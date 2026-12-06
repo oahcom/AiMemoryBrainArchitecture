@@ -206,11 +206,20 @@ _STANDALONE_VERDICT_TOKENS = frozenset({
 })
 _NEGATIVE_VERDICT_PREFIX_RE = re.compile(
     r"^(?:"
-    + "|".join(
+    + "(?:" + "|".join(
         re.escape(token)
         for token in sorted(_STANDALONE_VERDICT_TOKENS - {"APPROVE"}, key=len, reverse=True)
     )
-    + r")(?:$|[^A-Za-z0-9_])",
+    + r"|ACCEPT[\s_-]+WITH[\s_-]+CHANGES"
+    + r"|CHANGES[\s_-]+REQUESTED"
+    + r"|NEEDS[\s_-]+CHANGES"
+    + r"|NOT[\s_-]+APPROVED?"
+    + r"|NO[\s_-]+APPROVE"
+    + r"|REJECT(?:ED|ION)?"
+    + r"|BLOCK(?:ED|ING)?"
+    + r"|FAIL(?:ED|URE|ING)?)"
+    + r"(?:$|[^A-Za-z0-9_-])"
+    + r"|拒绝|驳回|不予通过|不通过|不批准|需要修改|需修改)",
     re.IGNORECASE,
 )
 
@@ -1202,6 +1211,9 @@ def run_release_train(
                         return
                     active_exception = sys.exc_info()[0] is not None
                     try:
+                        ckpt = _load_tx_checkpoint(lock_path)
+                        if ckpt and str(ckpt.get("today_branch") or "") == today_branch:
+                            return
                         if not gh.tag_exists(tag_base):
                             gh.reconcile_integration_release_protection(
                                 today_branch,
@@ -1244,6 +1256,9 @@ def run_release_train(
         # Cross-process crash recovery: if an unfinished Phase 2 checkpoint exists, resume it first!
         pending_tx = _load_tx_checkpoint(lock_path)
         if pending_tx is not None:
+            rec_today = str(pending_tx["today_branch"])
+            if rec_today == today_branch:
+                lifecycle["promoted"] = True
             with tempfile.TemporaryDirectory(prefix="aimba-release-recover-") as rdir:
                 repo_url = f"https://github.com/{repo}.git"
                 ref_repo = os.environ.get("AIMBA_GIT_REFERENCE_REPO", "").strip()
@@ -1262,7 +1277,6 @@ def run_release_train(
                 if live_main != target_sha:
                     with gh.brief_unlock("main", allow_force_push=False):
                         gh._git_remote(["push", "origin", f"{target_sha}:refs/heads/main"], cwd=rdir)
-                rec_today = str(pending_tx["today_branch"])
                 rec_next = str(pending_tx["next_branch"])
                 gh.ensure_branch(rec_today, main_before)
                 gh.reconcile_integration_release_protection(rec_today, load_required_checks(), locked=True)
@@ -1280,7 +1294,6 @@ def run_release_train(
                 gh.reconcile_integration_release_protection(rec_next, load_required_checks(), locked=False)
                 retarget_open_prs(gh, rec_today, rec_next)
                 _clear_tx_checkpoint(lock_path)
-                lifecycle["promoted"] = True
                 return {
                     "mode": "recovered_phase2",
                     "repo": repo,
@@ -1323,10 +1336,10 @@ def run_release_train(
             def _cleanup_staging_branch() -> None:
                 if not staging_state["pushed"]:
                     return
-                staging_state["pushed"] = False
                 active_exception = sys.exc_info()[0] is not None
                 try:
                     gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, timeout=30)
+                    staging_state["pushed"] = False
                 except Exception as cleanup_exc:
                     message = f"[release-train] WARNING: staging branch cleanup failed: {cleanup_exc}"
                     if active_exception:
@@ -1896,6 +1909,7 @@ def run_release_train(
                             "release_notes": full_notes,
                         },
                     )
+                    lifecycle["promoted"] = True
                     if live_main_sha != last_good_sha:
                         with gh.brief_unlock("main", allow_force_push=False):
                             gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
@@ -1907,7 +1921,6 @@ def run_release_train(
                         with gh.brief_unlock(today_branch, allow_force_push=False):
                             gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
                     promoted = True
-                    lifecycle["promoted"] = True
                     release_tag = gh.create_github_release(tag_base, last_good_sha, full_notes)
                     _clear_tx_checkpoint(lock_path)
             finally:

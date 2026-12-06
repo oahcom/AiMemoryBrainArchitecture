@@ -364,6 +364,44 @@ class StrictVerdictRegressionTests(unittest.TestCase):
             rt.parse_strict_final_verdict("Final Verdict: APPROVE\nThere are changes_requested issues.")[0]
         )
 
+    def test_rejects_negative_summary_phrases_and_chinese_prefixes(self) -> None:
+        summaries = [
+            "Conclusion: Changes requested",
+            "Status: Needs changes",
+            "Decision: Rejected",
+            "Status: Blocked",
+            "Conclusion: Failed",
+            "Conclusion: Not approved",
+            "结论: 拒绝",
+            "结论：驳回",
+            "结论: 不通过",
+            "结论: 不予通过",
+            "结论: 不批准",
+            "结论: 需修改",
+            "结论: 需要修改",
+        ]
+        for summary in summaries:
+            with self.subTest(summary=summary):
+                self.assertFalse(
+                    rt.parse_strict_final_verdict(
+                        f"{summary}\nFinal Verdict: APPROVE"
+                    )[0]
+                )
+
+    def test_negative_prefix_parser_does_not_match_ordinary_word_prefixes(self) -> None:
+        for summary in (
+            "Conclusion: No confirmed P0 or P1 blocking findings remain",
+            "Conclusion: Blockbuster coverage is excellent",
+            "Conclusion: Failure-free operation was observed",
+        ):
+            with self.subTest(summary=summary):
+                self.assertEqual(
+                    rt.parse_strict_final_verdict(
+                        f"{summary}\nFinal Verdict: APPROVE"
+                    ),
+                    (True, "ok"),
+                )
+
 
 class ReleaseTrainLockLifecycleRegressionTests(unittest.TestCase):
     """Regression tests for frozen today-branch and staging cleanup."""
@@ -417,6 +455,10 @@ class ReleaseTrainLockLifecycleRegressionTests(unittest.TestCase):
         protection_side_effect=None,
         protection_calls=None,
         remote_calls=None,
+        staging_cleanup_failures=0,
+        promote=False,
+        fail_today_push=False,
+        approved=True,
     ):
         db = root / "session.sqlite3"
         db.touch()
@@ -432,7 +474,23 @@ class ReleaseTrainLockLifecycleRegressionTests(unittest.TestCase):
         real_git_remote = rt.GitHubCLI._git_remote
 
         def record_git_remote(self_gh, args, *, cwd=None, timeout=None):
+            nonlocal staging_cleanup_failures
             remote_calls.append(list(args))
+            if (
+                fail_today_push
+                and len(args) >= 3
+                and args[0:2] == ["push", "origin"]
+                and str(args[-1]).endswith(f":refs/heads/{self.TODAY}")
+            ):
+                raise RuntimeError("simulated today-branch push failure (502)")
+            if (
+                staging_cleanup_failures > 0
+                and len(args) >= 3
+                and args[0:2] == ["push", "origin"]
+                and str(args[-1]).startswith(":refs/heads/release-staging/")
+            ):
+                staging_cleanup_failures -= 1
+                raise RuntimeError("simulated staging cleanup failure")
             return real_git_remote(self_gh, args, cwd=cwd, timeout=timeout)
 
         def record_protection(branch, checks, *, locked=False):
@@ -463,6 +521,23 @@ class ReleaseTrainLockLifecycleRegressionTests(unittest.TestCase):
             patches.append(mock.patch.object(rt, "audit_integrated_commits", side_effect=audit_side_effect))
         if ci_side_effect is not None:
             patches.append(mock.patch.object(rt, "wait_for_required_checks", side_effect=ci_side_effect))
+        if promote:
+            patches.extend([
+                mock.patch.object(rt.ra, "load_release_owners_from_git", return_value={}),
+                mock.patch.object(
+                    rt.ra,
+                    "resolve_impacted_owners",
+                    return_value=(set(), "test-owner"),
+                ),
+                mock.patch.object(
+                    rt.ra,
+                    "verify_all_owner_approvals",
+                    return_value=mock.Mock(approved=approved, approvals=[], rejected_prs=[]),
+                ),
+                mock.patch.object(rt.GitHubCLI, "brief_unlock", return_value=mock.MagicMock()),
+                mock.patch.object(rt.GitHubCLI, "create_github_release", return_value=self.TAG),
+                mock.patch.object(rt, "retarget_open_prs", return_value=[]),
+            ])
 
         try:
             for patcher in patches:
@@ -598,6 +673,140 @@ class ReleaseTrainLockLifecycleRegressionTests(unittest.TestCase):
                 )
             self.assertIn((self.TODAY, True), protection_calls)
             self.assertNotIn((self.TODAY, False), protection_calls)
+
+    def test_phase2_checkpoint_prevents_unlock_after_official_push_failure(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-phase2-checkpoint-") as tmp:
+            root = Path(tmp)
+            bare, _work, commit_sha = self._repository(root, integrated=True)
+            self.assertIsNotNone(commit_sha)
+            verified_item = {
+                "commit": {"sha": commit_sha, "subject": "integrated change (#101)"},
+                "pr_number": 101,
+                "pr_meta": {
+                    "number": 101,
+                    "title": "Integrated change",
+                    "headRefOid": "a" * 40,
+                    "createdAt": "2026-12-05T00:00:00Z",
+                    "mergedAt": "2026-12-05T00:00:00Z",
+                    "labels": [],
+                    "statusCheckRollup": [],
+                    "comments": [],
+                },
+            }
+            lock_path = root / "release-train.lock"
+            protection_calls = []
+            with self.assertRaisesRegex(RuntimeError, "today-branch push failure"):
+                self._run_train(
+                    root,
+                    bare,
+                    audit_side_effect=lambda *_a, **_kw: ([verified_item], []),
+                    ci_side_effect=lambda *_a, **_kw: (True, []),
+                    protection_calls=protection_calls,
+                    promote=True,
+                    fail_today_push=True,
+                )
+
+            self.assertTrue(rt._tx_checkpoint_path(lock_path).is_file())
+            self.assertIn((self.TODAY, True), protection_calls)
+            self.assertNotIn((self.TODAY, False), protection_calls)
+
+    def test_cross_day_pending_recovery_unlocks_current_today_branch(self) -> None:
+        today, nxt = self.TODAY, self.NEXT
+        previous_day_tx = {
+            "today_branch": "release/2026-12-04",
+            "next_branch": today,
+            "tag_base": "v2026.12.04",
+            "main_before": "b" * 40,
+            "target_sha": "a" * 40,
+            "release_notes": "recovered previous-day release",
+        }
+        with tempfile.TemporaryDirectory(prefix="release-cross-day-recovery-") as tmp:
+            root = Path(tmp)
+            db = root / "session.sqlite3"
+            db.touch()
+            protection_calls = []
+            gh = mock.Mock()
+            gh.branch_exists.return_value = True
+            gh.tag_exists.return_value = False
+            gh.list_ready_prs.return_value = []
+            gh._run.side_effect = ["a" * 40, "a" * 40]
+            gh.reconcile_integration_release_protection.side_effect = (
+                lambda branch, _checks, locked=False: protection_calls.append((branch, locked))
+            )
+
+            with (
+                mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+                mock.patch.object(rt, "daily_release_tag", return_value="v2026.12.05"),
+                mock.patch.object(rt, "GitHubCLI", return_value=gh),
+                mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+                mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+                mock.patch.object(rt, "_load_tx_checkpoint", return_value=previous_day_tx),
+                mock.patch.object(rt, "_clear_tx_checkpoint"),
+                mock.patch.object(rt, "retarget_open_prs", return_value=[]),
+            ):
+                result = rt.run_release_train(
+                    self.REPO,
+                    dry_run=False,
+                    lock_file=str(root / "release-train.lock"),
+                    require_review_evidence=False,
+                    session_db=str(db),
+                )
+
+            self.assertEqual(result["mode"], "recovered_phase2")
+            self.assertEqual(result["today_branch"], "release/2026-12-04")
+            self.assertIn((today, True), protection_calls)
+            self.assertIn((today, False), protection_calls)
+
+    def test_staging_cleanup_retries_after_first_delete_failure(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-staging-cleanup-retry-") as tmp:
+            root = Path(tmp)
+            bare, _work, commit_sha = self._repository(root, integrated=True)
+            self.assertIsNotNone(commit_sha)
+            verified_item = {
+                "commit": {"sha": commit_sha, "subject": "integrated change (#101)"},
+                "pr_number": 101,
+                "pr_meta": {
+                    "number": 101,
+                    "title": "Integrated change",
+                    "headRefOid": "a" * 40,
+                    "createdAt": "2026-12-05T00:00:00Z",
+                    "mergedAt": "2026-12-05T00:00:00Z",
+                    "labels": [],
+                    "statusCheckRollup": [],
+                    "comments": [],
+                },
+            }
+            remote_calls = []
+            self._run_train(
+                root,
+                bare,
+                audit_side_effect=lambda *_a, **_kw: ([verified_item], []),
+                ci_side_effect=lambda *_a, **_kw: (True, []),
+                remote_calls=remote_calls,
+                staging_cleanup_failures=1,
+                promote=True,
+                approved=False,
+            )
+
+            staging_ref = "refs/heads/release-staging/2026-12-05"
+            deletions = [
+                args for args in remote_calls
+                if len(args) >= 3
+                and args[0:2] == ["push", "origin"]
+                and args[-1] == f":{staging_ref}"
+            ]
+            self.assertEqual(len(deletions), 2)
+            proc = subprocess.run(
+                ["git", "show-ref", "--verify", staging_ref],
+                cwd=bare,
+                text=True,
+                capture_output=True,
+            )
+            self.assertNotEqual(
+                proc.returncode,
+                0,
+                "the ExitStack retry must delete the remote staging branch",
+            )
 
 
 class LocalGitReplayTests(unittest.TestCase):
