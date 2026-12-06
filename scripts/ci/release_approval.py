@@ -492,7 +492,16 @@ def _parse_single_approval_block(
                 f"got {raw_rejected!r} (Fail-Closed)"
             )
         inner = raw_rejected[1:-1].strip() if raw_rejected.startswith("[") and raw_rejected.endswith("]") else raw_rejected
-        tokens = [tok for tok in re.split(r"[,\s]+", inner) if tok]
+        if "," in inner:
+            parts = [part.strip() for part in inner.split(",")]
+            if any(not part for part in parts):
+                return None, (
+                    f"Owner {expected_owner}: empty element in REJECT rejected_prs "
+                    f"{raw_rejected!r} (Fail-Closed)"
+                )
+            tokens = parts
+        else:
+            tokens = inner.split()
         if not tokens:
             return None, (
                 f"Owner {expected_owner}: REJECT verdict requires a non-empty list of positive PR numbers, "

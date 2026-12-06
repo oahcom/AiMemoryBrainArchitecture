@@ -1092,7 +1092,7 @@ class ReleaseApprovalTestCase(unittest.TestCase):
 
     def test_reject_verdict_requires_strict_positive_pr_numbers(self) -> None:
         sid = "66666666-6666-4666-8666-666666666666"
-        for bad_rejected in ("none", "[]", "abc", "not-a-pr", "PR#0", "0", "PR#12x", "#2710, bad"):
+        for bad_rejected in ("none", "[]", "abc", "not-a-pr", "PR#0", "0", "PR#12x", "#2710, bad", "2710,,2711", "2710, ,2711", "2710,", ",2710"):
             with self.subTest(bad_rejected=bad_rejected):
                 text = (
                     f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {SHA}\n"
@@ -1114,6 +1114,7 @@ class ReleaseApprovalTestCase(unittest.TestCase):
             ("[#2710, #2712]", (2710, 2712)),
             ("PR#2715", (2715,)),
             ("2720", (2720,)),
+            ("2710  2711", (2710, 2711)),
         ):
             with self.subTest(good_rejected=good_rejected):
                 text = (
