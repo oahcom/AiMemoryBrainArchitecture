@@ -1,4 +1,5 @@
----
+
+<WritingBlock id="62842" variant="document">---
 document_metadata:
   domain: memory-context
   role: normative-standard
@@ -11,7 +12,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Normative architecture convergence only; no implementation verification is claimed."
     usage_status: Active
-    modification_status: New
+    modification_status: Revised
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
@@ -22,382 +23,659 @@ document_metadata:
 
 **Scope:** #1870, #961, #1120, #1121, #1142, #1143, #2621.
 
-**Authority:** G owns ContextVersion, ContextEntryVersion and ChangeSet
-semantics. I owns authorization decisions. D owns canonical revision
-resolution and Forget currentness. Storage owns durable persistence.
+## 0. Normative authority and document relationship
 
-**Relationship:** This document supplements
-`context-versioning.md` and
-`context-version-immutability-decision.md`.
-For the invariants and historical coverage rows explicitly identified
-below, this document is the controlling normative clarification.
-It does not replace unrelated requirements in either source document.
+G owns the ContextVersion, ContextEntryVersion and ChangeSet domain contract.
+I is the sole authority for authorization decisions, issuance of authorization
+evidence, and authoritative validity and revocation decisions for that evidence.
+D owns canonical revision resolution and Forget currentness only.
+Storage owns durable persistence, uniqueness enforcement, transactionality
+and recovery of committed state and idempotency records.
+
+These responsibilities are distinct:
+
+- **I:** decides whether a Principal may perform a specified operation as a
+  specified Actor on a Context and Scope, issues the decision evidence, and
+  remains authoritative for its validity and revocation.
+- **D:** resolves exact canonical revision references and decides applicable
+  Forget/currentness state. D does not issue or validate I authorization.
+- **G:** defines Context data and commit semantics; checks required fields,
+  shape, presence, bindings, equality predicates and rejection outcomes.
+  G does not become the authority for I authorization or D canonical state.
+- **Storage:** enforces durable uniqueness and atomic persistence. Storage
+  does not redefine the logical authorization or lineage contract.
+
+This document supplements `context-versioning.md` and
+`context-version-immutability-decision.md`. It is the controlling clarification
+for the clauses and historical coverage records explicitly identified here.
+Unrelated requirements in those documents remain in force.
+
+Normative requirements in this document are **SPEC-DEFINED** unless an
+independent implementation verification record explicitly establishes
+otherwise. No such implementation verification is claimed here.
 
 ## 1. Normative status vocabulary
 
-The following status vocabulary applies to architecture coverage
-statements governed by this convergence:
-
 | Status | Meaning |
 |---|---|
-| SPEC-DEFINED | The normative requirement and its acceptance predicate are defined. Implementation status is not established by this status. |
+| SPEC-DEFINED | The normative requirement and its acceptance predicate are defined. This does not establish implementation state. |
 | IMPL-VERIFIED | Implementation behavior has been independently verified against the stated predicate with reproducible evidence. This document assigns this status to no requirement. |
-| SUPERSEDED | A historical statement has been replaced by an identified controlling requirement. The original evidence remains traceable. |
+| IMPL-UNVERIFIED | An implementation claim has not been established by sufficient current, reproducible evidence. |
+| SUPERSEDED | A historical statement has been replaced by an identified controlling requirement. The original statement and its evidence remain traceable. |
 
-No architecture requirement may infer implementation completion from
-document approval, issue closure, a type declaration, or a historical
-test name.
+A deleted symbol, historical test name, issue closure, document approval,
+or type declaration is not by itself implementation evidence.
 
 ## 2. Exact revision lineage
 
-### 2.1 Required reference identity
+### 2.1 Typed immutable reference identity
 
-Every committed ContextVersion and every ContextEntryVersion MUST
-preserve the exact immutable source and evidence revisions from which
-its content and meaning are derived.
+Every committed ContextVersion and ContextEntryVersion MUST preserve the
+exact immutable source and evidence revisions from which its content and
+meaning are derived.
 
-A protected reference MUST identify, at minimum:
+Every typed revision reference MUST identify, at minimum:
 
 - authority/domain and reference kind;
-- stable source object identity;
+- stable canonical source-object identity;
 - exact immutable revision identity;
-- applicable ContextEntry identity;
-- dependency role (source or evidence);
-- applicable ForgetFence identity where required.
+- owning ContextEntry identity;
+- dependency role (`source` or `evidence`);
+- applicable ForgetFence cursor/reference where required.
 
-The logical reference set MUST distinguish at least:
+The logical reference model MUST distinguish at least:
 
-- ClaimRevisionRef;
-- FactRevisionRef;
-- MemoryVersionRef;
-- DerivedArtifactRevisionRef.
+- `ClaimRevisionRef`;
+- `FactRevisionRef`;
+- `MemoryVersionRef`;
+- `DerivedArtifactRevisionRef`.
 
-An untyped opaque identifier, a mutable object identifier, a current-head
-reference, or rendered text without its canonical revision dependency
-is not an exact revision reference.
+An opaque untyped identifier, mutable object identifier, current-head pointer,
+or rendered text without its canonical revision dependency is not an exact
+revision reference.
 
-### 2.2 Entry lineage presence
+A reference MUST NOT be silently retyped, rebound to another source object,
+or upgraded from a mutable head to an asserted immutable revision.
 
-Every committed ContextEntryVersion MUST contain at least one
-well-formed source lineage reference.
+### 2.2 Required reference types by Entry source
 
-Every supplied source_refs and evidence_refs member MUST identify an
-exact immutable revision of its declared type.
+The required reference type is determined by the canonical origin of the
+content represented by the Entry. A ContextEntry MAY carry multiple references
+when its rendered content has multiple independent dependencies.
 
-The ContextVersion dependency closure MUST be reconstructible from
-the committed entry set. An independent FactRevision MUST be included
-even when it is not embedded in a MemoryVersion.
-
-The following conditions are mandatory:
-
-1. No committed entry has an empty source lineage.
-2. No entry substitutes a current Claim or Fact head for a pinned revision.
-3. No unresolved reference is silently accepted as a valid reference.
-4. No source or evidence reference may be reinterpreted as another type.
-5. Serialization, replay and delivery preserve the exact revision identity.
-
-### 2.3 Authority boundary
-
-**D owns resolution.** D is responsible for resolving canonical
-revision references against the authoritative canonical state,
-including applicable Forget and currentness requirements.
-
-**G owns presence and shape.** G MUST require lineage presence, validate
-the declared reference shape and type, preserve the dependency closure,
-and reject missing or structurally inconsistent references.
-
-G MUST NOT invent a canonical revision, resolve a mutable head as a
-substitute for a pinned revision, or claim that structural validation
-proves D's canonical currentness decision.
-
-### 2.4 Rejection semantics
-
-The following conditions MUST reject the proposed commit:
-
-| Condition | Required disposition |
+| Entry source/content dependency | Required reference |
 |---|---|
-| Empty source lineage | MISSING_ENTRY_LINEAGE |
-| Missing revision identity | MISSING_REVISION_ID |
-| Untyped or malformed reference | INVALID_LINEAGE_REFERENCE |
-| Unresolved canonical revision | SOURCE_REVISION_UNRESOLVED |
-| Reference belongs to a different Context dependency binding | LINEAGE_BINDING_CONFLICT |
-| Currentness or Forget decision unavailable | AUTHORITY_STATE_UNKNOWN |
+| Content derived from a Claim revision | `ClaimRevisionRef` for the exact Claim revision |
+| Content derived from an independent Fact revision | `FactRevisionRef` for the exact Fact revision |
+| Content sourced from a Memory version | `MemoryVersionRef` for the exact Memory version |
+| Content derived from a non-Memory artifact | `DerivedArtifactRevisionRef` for the exact artifact revision, plus its required upstream lineage closure |
+| Content combining multiple source kinds | Every applicable typed reference in the rows above, with the complete dependency closure |
 
-Rejection MUST leave the committed ContextVersion, Context head and
-durable idempotency outcome unchanged.
+A `MemoryVersionRef` is mandatory for an Entry whose canonical source is a
+Memory version. It is not a substitute for an independent `FactRevisionRef`.
+Where a Memory version embeds Claim-derived content, the Entry MUST preserve
+the exact Claim revision dependency whenever that dependency is independently
+represented by the canonical source model; the Memory version reference alone
+MUST NOT be used to conceal a missing independent Claim revision.
+
+A non-Memory derived artifact MUST be represented by
+`DerivedArtifactRevisionRef`. Its lineage MUST include the transitive upstream
+typed revision references required to reconstruct the artifact's semantic
+dependencies. The artifact reference alone is insufficient when its upstream
+dependencies are separately addressable canonical revisions.
+
+The following rejection rule is exhaustive:
+
+- If an Entry has no source lineage at all, reject with
+  `MISSING_ENTRY_LINEAGE`.
+- If an Entry has lineage but omits a required reference type for its declared
+  source/content dependency, reject with
+  `MISSING_REQUIRED_LINEAGE_REFERENCE`.
+- If a supplied reference is untyped or malformed, reject with
+  `INVALID_LINEAGE_REFERENCE`.
+- If the exact canonical revision cannot be resolved, reject with
+  `SOURCE_REVISION_UNRESOLVED`.
+
+A caller MUST NOT downgrade a missing required reference to an optional
+reference merely by changing a caller-supplied type label.
+
+### 2.3 Authority boundary for lineage
+
+**D owns authoritative canonical revision resolution and Forget currentness.**
+D resolves each exact canonical revision reference against authoritative
+canonical state and decides applicable Forget/currentness conditions.
+
+**G owns lineage presence, shape and binding checks.** G MUST require all
+reference types mandated by Section 2.2, validate type and structural shape,
+bind each reference to its Entry and Context dependency identity, preserve
+the declared dependency closure, and reject missing or inconsistent bindings.
+
+G MUST NOT invent a canonical revision, resolve a mutable head as a substitute
+for a pinned revision, or claim that structural validation proves D's
+canonical revision resolution or Forget/currentness decision.
+
+I authorization is independent of D revision resolution. A successful D
+resolution MUST NOT be treated as I authorization, and an I authorization
+decision MUST NOT be treated as proof that a source revision is current or
+survives Forget.
+
+### 2.4 Lineage rejection semantics
+
+| Condition | Required rejection code |
+|---|---|
+| Entry has no source lineage | `MISSING_ENTRY_LINEAGE` |
+| Required typed reference omitted for the Entry source | `MISSING_REQUIRED_LINEAGE_REFERENCE` |
+| Revision identity missing | `MISSING_REVISION_ID` |
+| Reference untyped, malformed or retyped | `INVALID_LINEAGE_REFERENCE` |
+| Exact canonical revision unresolved | `SOURCE_REVISION_UNRESOLVED` |
+| Reference bound to a different Entry or Context dependency | `LINEAGE_BINDING_CONFLICT` |
+| D currentness or Forget decision unavailable | `AUTHORITY_STATE_UNKNOWN` |
+
+A rejection MUST leave the committed ContextVersion, Context head and durable
+idempotency outcome unchanged.
 
 ### 2.5 Governed unavailable disposition
 
-The only permitted exception to an ordinary source-reference
-requirement is an explicit, typed, governed unavailable disposition.
+The sole exception to requiring an ordinary source revision reference for
+an individual Entry is an explicit, typed, entry-scoped
+`GovernedUnavailableDisposition`.
 
-It MUST include an immutable authority decision reference, a reason,
-the affected entry and the applicable scope of the exception.
-The responsible authority MUST authorize that disposition.
+The permitted reason codes are closed:
 
-It MUST NOT be used to disguise an unresolved existing revision,
-an omitted source reference, an authorization failure or a failed
-Forget check.
+- `SOURCE_NOT_RETAINED_BY_AUTHORITY`: the responsible canonical authority
+  has formally declared that the source revision is not retained;
+- `SOURCE_WITHDRAWN_BEFORE_CAPTURE`: the responsible canonical authority
+  has formally withdrawn the source before the Entry could pin it;
+- `SOURCE_AUTHORITY_UNAVAILABLE`: the responsible canonical authority has
+  issued a formal, bounded declaration that the source service is unavailable
+  for this Entry's capture.
 
-There is no caller-controlled bypass, implicit latest-reference
-fallback or post-commit repair exception.
+No other reason is permitted. In particular, timeout, caller convenience,
+missing input, unresolved revision, unknown source identity, failed
+authorization, failed Forget evaluation or implementation incompleteness
+is not an allowed reason.
 
-**Status: SPEC-DEFINED.** This section resolves #1120 and #1121.
+**D is the sole approving authority** for this disposition because the
+exception concerns the authoritative canonical-source/Forget resolution
+boundary. The disposition MUST contain an immutable D decision reference.
+G validates the disposition's presence, shape, Entry binding and audit
+completeness; G MUST NOT self-approve it. I authorization remains separately
+required and cannot be waived by this disposition.
 
-## 3. I-07 — immutable committed version and complete entry lineage
+The exception applies to one identified Entry only. It MUST NOT be applied
+to an entire Context, ChangeSet, Session, Principal or batch by implication.
+Each affected Entry requires its own disposition record.
 
-I-07 is the combined decision invariant supplementing
-`context-version-immutability-decision.md`.
-It does not weaken CVI-01 through CVI-08.
+The immutable audit record MUST contain:
 
-### I-07.1 Committed-version immutability
+- disposition identifier and immutable D decision reference;
+- one closed reason code from the list above;
+- exact Context ID and Context Session ID;
+- exact Entry ID and Entry revision identity;
+- source authority/domain and expected reference kind;
+- capture/decision time and applicable policy epoch;
+- D decision outcome and decision version;
+- approving authority identity;
+- affected Scope and operation identity;
+- any applicable ForgetFence cursor/reference;
+- the canonical digest of the disposition payload.
 
-A committed ContextVersion MUST be immutable in identity, sequence,
-parent relationship, ordered entries, entry revisions, content,
-source/evidence references, snapshot reference, snapshot digest and
-commit attribution.
+A disposition MUST NOT disguise an unresolved existing revision, a missing
+required typed reference when the source is available, a malformed or
+mismatched reference, an authorization failure, or a failed/unknown Forget
+decision. It MUST NOT create an implicit latest-reference fallback or
+post-commit repair path.
 
-Any attempted in-place modification MUST be rejected as
-CONTEXT_VERSION_IMMUTABLE.
+**Status: SPEC-DEFINED.** This section resolves the lineage exception
+requirements under #1120 and #1121.
 
-### I-07.2 Mandatory entry lineage
+## 3. I-07 — immutable committed version and complete Entry lineage
 
-Every entry included in a committed ContextVersion MUST satisfy
-Sections 2.1 and 2.2, or the narrowly governed unavailable disposition
-in Section 2.5.
+I-07 supplements the decision in `context-version-immutability-decision.md`.
+It does not weaken or replace CVI-01 through CVI-08.
 
-Missing or malformed lineage MUST reject the entire proposed
-ChangeSet. Partial acceptance of an otherwise invalid entry set
-is prohibited.
+### 3.1 I-07.1 — immutable committed-version fields
 
-### I-07.3 Successor-only correction
+A committed ContextVersion MUST be immutable in all fields covered by
+CVI-01..08, including at least:
 
-Corrections, replacements, removals, source-revision changes and
-Forget invalidations MUST create a new authorized ChangeSet and
-successor ContextVersion.
+- Context identity and Context Session ID;
+- version identity, sequence and parent-version relationship;
+- ordered Entry identities and Entry revision identities;
+- Entry content, content digest, qualifiers and state;
+- all typed source/evidence references and their dependency closure;
+- canonical serialization profile and serialization profile version;
+- snapshot reference and snapshot digest;
+- delivery-relevant metadata and delivery binding;
+- commit identity, commit attribution and commit time;
+- policy/authorization decision references and applicable policy epoch;
+- ForgetFence cursor references and currentness evidence captured for commit;
+- immutable idempotency binding to the committed ChangeSet and resulting
+  ContextVersion.
 
-They MUST NOT rewrite an existing committed version or retroactively
-replace its source references.
+The list is inclusive, not an allowance to mutate other fields that are
+semantically part of the committed version. Any attempted in-place mutation
+of a committed version MUST be rejected as `CONTEXT_VERSION_IMMUTABLE`.
 
-### I-07.4 Deterministic review predicate
+### 3.2 I-07.2 — mandatory Entry lineage
 
-I-07 PASS requires all of the following:
+Every Entry in a committed ContextVersion MUST satisfy Sections 2.1–2.4,
+including all required typed source/evidence references and dependency closure,
+or satisfy the narrowly scoped `GovernedUnavailableDisposition` in Section 2.5.
 
-1. Every committed version is immutable.
-2. Every committed entry has complete typed source lineage.
-3. Every supplied evidence reference identifies an exact revision.
-4. Every reference remains bound to its declared source identity.
-5. Missing or unresolved mandatory evidence rejects the whole commit.
-6. Any correction follows the successor-only path.
+A missing required reference MUST NOT be excused by a disposition when the
+source is available and resolvable. A malformed reference, unresolved existing
+revision, authorization failure or failed/unknown Forget decision MUST reject
+the proposed ChangeSet.
 
-Failure of any predicate is I-07 FAIL.
+Missing or malformed lineage MUST reject the entire proposed ChangeSet.
+Partial acceptance of an otherwise invalid Entry set is prohibited.
 
-The governed unavailable disposition is the sole narrowly scoped
-lineage exception; it never authorizes mutation of an existing version.
+### 3.3 I-07.3 — successor-only correction
+
+Corrections, replacements, removals, source-revision changes, metadata
+corrections and Forget invalidations MUST create a new authorized ChangeSet
+and successor ContextVersion.
+
+They MUST NOT rewrite an existing committed version, alter its immutable
+fields, or retroactively replace its source/evidence references.
+
+### 3.4 I-07.4 — deterministic review predicate
+
+I-07 PASS requires every predicate below:
+
+1. Every committed ContextVersion is immutable across all fields listed in
+   Section 3.1 and all applicable CVI-01..08 fields.
+2. Every committed Entry has all required typed source lineage under
+   Section 2.2, or satisfies the entry-scoped governed unavailable
+   disposition in Section 2.5.
+3. Every supplied evidence reference identifies an exact immutable revision,
+   or the affected Entry satisfies the governed unavailable disposition
+   in Section 2.5 for the unavailable source.
+4. Every reference and every disposition remains bound to its declared
+   source identity, Entry, Context and Context Session.
+5. Missing required lineage, malformed references, unresolved existing
+   revisions, failed authorization or failed/unknown Forget decisions reject
+   the entire proposed commit; only the narrowly defined Section 2.5
+   disposition can satisfy its own unavailable-source exception.
+6. Every correction, replacement, removal or invalidation follows the
+   successor-only path in Section 3.3.
+7. The committed version preserves all applicable CVI-01..08 invariants,
+   including serialization, delivery, commit attribution/time and
+   ForgetFence cursor references.
+
+I-07 PASS explicitly includes **all CVI-01..08 acceptance predicates**.
+An I-07 PASS MUST NOT be interpreted as a partial CVI pass or as evidence
+that any implementation has passed those predicates.
+
+Failure of any predicate is `I_07_FAIL`. The governed unavailable
+disposition is the sole narrowly scoped lineage exception; it never
+authorizes mutation of an existing version.
 
 **Status: SPEC-DEFINED.**
 
-## 4. I authorization and actor binding
+## 4. I authorization and Actor binding
 
-### 4.1 Authorization credential
+### 4.1 Authorization decision and seven mandatory bindings
 
-Every committing ContextChangeSet MUST carry an I-issued authorization
-decision reference or credential.
+Every committing ContextChangeSet MUST carry an immutable I-issued
+authorization decision reference/credential. The decision MUST bind all
+seven fields below to the exact proposed operation:
 
-The authorization decision MUST be bound to:
+| Binding field | Required equality/binding | Missing, invalid or mismatched disposition |
+|---|---|---|
+| Authenticated Principal | Credential Principal equals the authenticated Principal that submits the commit | `AUTH_PRINCIPAL_MISMATCH` |
+| Actor | ChangeSet ActorRef and VersionMetadata ActorRef both equal the decision ActorRef | `AUTH_ACTOR_MISMATCH` |
+| Context | Decision Context ID equals ChangeSet and target Context ID | `AUTH_CONTEXT_MISMATCH` |
+| Scope | Decision Scope equals the effective target Scope and ChangeSet Scope binding | `AUTH_SCOPE_MISMATCH` |
+| Operation | Decision operation equals the exact permitted ChangeSet operation/family | `AUTH_OPERATION_MISMATCH` |
+| Payload digest | Decision digest equals the canonical digest of the normalized ChangeSet payload | `AUTH_PAYLOAD_DIGEST_MISMATCH` |
+| Policy epoch | Decision policy epoch equals the authoritative current policy epoch required for commit | `AUTH_POLICY_EPOCH_INVALID` |
 
-- authenticated Principal/workload;
-- authorized Actor;
-- target Context ID;
-- applicable Scope;
-- permitted operation;
-- normalized ChangeSet payload digest;
-- current policy epoch.
+Missing authorization decision evidence MUST be rejected as
+`AUTHORIZATION_DECISION_MISSING`. An unparseable, malformed or
+cryptographically invalid credential MUST be rejected as
+`AUTHORIZATION_CREDENTIAL_INVALID`. A credential whose authoritative
+validity has expired or been revoked MUST be rejected as
+`AUTHORIZATION_CREDENTIAL_INACTIVE`.
 
-A caller-supplied policy epoch or matching integer fields are not
-authorization evidence.
+A caller-supplied policy epoch, matching integer fields, or a caller-asserted
+authorization boolean is not authorization evidence.
 
-### 4.2 Actor equality
+### 4.2 Principal, ActorRef and Permission semantics
 
-The actor recorded in the prepared ChangeSet MUST equal the actor
-recorded in the committed ContextVersion metadata:
+These identities are not interchangeable:
+
+- **Principal** is the authenticated security subject making the request.
+  It may identify a human principal or a service/workload principal.
+- **ActorRef** identifies the effective operation actor to which the
+  committed ChangeSet is attributed. It is the actor on whose authority
+  the operation is performed, not an arbitrary source author.
+- **Permission** is the policy decision/result describing what operation
+  the Principal/Actor is permitted to perform on the target Context/Scope.
+  Permission is not an identity and MUST NOT be used as a Principal or ActorRef.
+
+`ActorRef` MUST declare an actor kind:
+
+- `HUMAN_OPERATION_ACTOR`;
+- `SERVICE_OPERATION_ACTOR`;
+- `DELEGATED_WORKLOAD_ACTOR`.
+
+For a delegated workload, ActorRef MUST preserve the effective delegate and
+an immutable delegation reference binding the delegating Principal/Actor,
+the delegated workload and the permitted operation. Delegation MUST NOT
+silently replace the authenticated Principal.
+
+A source author or provenance actor is a source-lineage attribute. It MUST
+NOT be substituted for the operation ActorRef unless the authorization
+decision explicitly identifies that same identity as the effective operation
+actor.
+
+### 4.3 Authority and actor equality
+
+I is the sole authority that issues the authorization decision and decides
+credential validity, expiry and revocation. The commit path MUST obtain or
+consume the authoritative I decision result before accepting the commit.
+G MUST NOT claim that field-shape validation constitutes signature
+verification or an I authorization decision.
+
+D has no role in authorization issuance, signature verification, credential
+validity or revocation. D's authority is limited to canonical revision
+resolution and Forget currentness.
+
+G MUST enforce these exact equalities:
+
+`authenticated_principal == authorization_decision.principal`
+
+`ChangeSet.actor_ref == authorization_decision.actor_ref`
+
+`VersionMetadata.actor_ref == authorization_decision.actor_ref`
+
+Therefore:
 
 `ChangeSet.actor_ref == VersionMetadata.actor_ref`
 
-Any mismatch MUST reject the commit as ACTOR_ATTRIBUTION_MISMATCH.
-The committed actor MUST NOT be silently replaced by another actor.
+G MUST also verify that the seven bindings in Section 4.1 are present,
+well-formed and internally consistent. I remains authoritative for whether
+the credential is active and valid. G rejects any missing, malformed,
+unbound or inconsistent evidence using the corresponding code in Section 4.1.
 
-### 4.3 Ownership
-
-Issuance and cryptographic verification of I authorization credentials,
-including authoritative validity and revocation decisions, belong to
-the I/D boundary.
-
-G owns the required field shape, presence, binding consistency and
-actor-equality rejection predicate. G MUST NOT claim that its shape
-validation is a successful I signature verification.
-
-Missing, malformed, stale or unverified authorization evidence MUST
-not produce a committed ContextVersion.
+A commit MUST NOT proceed when I validity/revocation state is unavailable.
+It MUST fail closed as `AUTHORIZATION_STATE_UNKNOWN`; this is not a
+Section 2.5 lineage-unavailable exception.
 
 **Status: SPEC-DEFINED.** This section resolves #1142.
 
-## 5. Context-scoped idempotency
+## 5. Context, Session and Scope-scoped idempotency
 
-### 5.1 Key namespace
+### 5.1 Key and uniqueness model
 
-The logical ChangeSet idempotency key MUST include:
+The logical idempotency primary key MUST be:
 
-- authenticated Principal or authorized Actor identity;
-- exact context_id;
-- operation family;
-- caller idempotency key;
-- applicable retention window.
+`(principal, context_id, operation_family, caller_key)`
 
-Context identity is mandatory. Principal plus caller key alone is
-insufficient.
+The durable idempotency ledger MUST additionally enforce an auxiliary
+unique index on:
 
-### 5.2 Replay predicate
+`(principal, caller_key)`
 
-An idempotency hit MUST validate:
+The primary key defines the Context-scoped logical operation identity.
+The auxiliary unique index exists specifically to detect reuse of the same
+caller key by the same Principal against a different Context. The two
+constraints MUST be enforced atomically by Storage.
 
-1. stored context_id equals incoming context_id;
-2. authenticated actor/principal binding matches;
-3. operation family matches;
-4. normalized payload digest matches;
-5. the stored result identifies the original committed ChangeSet
-   and its exact resulting ContextVersion.
+The idempotency record MUST additionally store and bind:
 
-Only when every predicate matches may the original result be replayed.
+- authenticated Principal;
+- authorized ActorRef and any delegation reference;
+- Context ID;
+- Context Session ID;
+- effective Scope identity and Scope binding revision;
+- operation family and exact operation identity;
+- caller key;
+- canonical normalized payload digest;
+- I authorization decision reference and policy epoch;
+- exact committed ChangeSet identity;
+- exact resulting ContextVersion identity;
+- durable outcome and commit identity.
 
-If the stored and incoming context_id differ, the request MUST return
-IDEMPOTENCY_CONTEXT_CONFLICT. It MUST NOT return the other Context's
-version or entries as a successful replay.
+A caller key MUST NOT be reinterpreted as a globally successful replay
+merely because a matching payload digest exists.
 
-Same Context and same identity/digest is idempotent.
-Same Context and different digest is IDEMPOTENCY_KEY_REUSE.
-Different Context is always a conflict, never a replay.
+### 5.2 Mandatory lookup and replay order
 
-### 5.3 Persistence boundary
+The lookup order is normative and MUST be executed atomically with the
+uniqueness constraints:
 
-Storage owns durable idempotency-ledger persistence, transactionality,
-crash recovery and uniqueness enforcement.
+1. Authenticate the Principal and obtain the I authorization decision.
+2. Look up the auxiliary unique index `(principal, caller_key)`.
+3. If a record exists and its `context_id` differs from the incoming
+   `context_id`, reject with `IDEMPOTENCY_CONTEXT_CONFLICT`. Do not return
+   the stored ContextVersion, Entries or outcome as a successful replay.
+4. If no record exists, attempt to reserve/insert the primary-key record
+   and auxiliary unique-index entry atomically. A concurrent uniqueness
+   conflict MUST restart the lookup from step 2; it MUST NOT bypass the
+   cross-Context check.
+5. If the existing record belongs to the same Context, compare every
+   replay binding below before returning the original result.
+6. Return the original result only if all replay bindings match exactly.
 
-G defines the logical key structure, replay predicates and conflict
-semantics only. An in-memory map or successful process-local retry
-does not establish durable idempotency.
+A matching `(principal, caller_key)` record in a different Context is
+always `IDEMPOTENCY_CONTEXT_CONFLICT`, even though the Context-scoped
+primary-key tuple would differ. This is why the auxiliary index and its
+lookup order are mandatory.
+
+### 5.3 Replay predicate and rejection codes
+
+A replay MUST verify all of the following:
+
+| Replay binding | Required condition | Rejection code |
+|---|---|---|
+| Principal | Stored authenticated Principal equals incoming authenticated Principal | `IDEMPOTENCY_PRINCIPAL_MISMATCH` |
+| Actor/delegation | Stored authorized ActorRef and delegation binding equal incoming decision binding | `IDEMPOTENCY_ACTOR_MISMATCH` |
+| Context | Stored Context ID equals incoming Context ID | `IDEMPOTENCY_CONTEXT_CONFLICT` |
+| Context Session | Stored Context Session ID equals incoming Context Session ID | `IDEMPOTENCY_SESSION_CONFLICT` |
+| Scope | Stored effective Scope identity and binding revision equal incoming Scope binding | `IDEMPOTENCY_SCOPE_CONFLICT` |
+| Operation | Stored operation family and exact operation identity equal incoming operation | `IDEMPOTENCY_OPERATION_CONFLICT` |
+| Payload | Stored canonical normalized payload digest equals incoming digest | `IDEMPOTENCY_KEY_REUSE` |
+| Authorization | Stored authorization decision is valid for this replay and all seven Section 4.1 bindings match | `IDEMPOTENCY_AUTHORIZATION_MISMATCH` |
+| Result | Stored result is bound to the exact original ChangeSet and resulting ContextVersion | `IDEMPOTENCY_RESULT_BINDING_CONFLICT` |
+
+Only a complete match permits replay of the original result.
+
+The following outcomes are mandatory:
+
+- Same Principal, same caller key, same Context, same Session, same Scope,
+  same operation and same payload: replay the exact original result after
+  authorization validation.
+- Same Principal and caller key but a different Context: reject
+  `IDEMPOTENCY_CONTEXT_CONFLICT`.
+- Same Context but a different Session: reject
+  `IDEMPOTENCY_SESSION_CONFLICT`.
+- Same Context/Session but a different Scope binding: reject
+  `IDEMPOTENCY_SCOPE_CONFLICT`.
+- Same namespace but a different operation: reject
+  `IDEMPOTENCY_OPERATION_CONFLICT`.
+- Same operation identity but a different payload digest: reject
+  `IDEMPOTENCY_KEY_REUSE`.
+
+A conflict MUST NOT disclose or return another Context's version or Entries.
+
+### 5.4 Durable persistence boundary
+
+Storage owns durable ledger persistence, both uniqueness constraints,
+atomic reservation and commit, crash recovery and consistency between
+the idempotency record and the committed ContextVersion.
+
+G defines the logical key, lookup order, replay bindings and conflict
+semantics only. An in-memory map, process-local retry or non-atomic
+check-then-insert does not establish durable idempotency.
 
 **Status: SPEC-DEFINED.** This section resolves #1143.
 
-## 6. #961 — selection, byte budget and coverage authority
+## 6. #961 — selection, budgets and coverage authority
 
-### 6.1 Distinct concerns
+### 6.1 Distinct normative concerns
 
-The following are separate normative concerns:
+The following are independent requirements and MUST NOT be conflated:
 
-1. Candidate eligibility and authority admission.
-2. Candidate ranking and selection.
-3. Entry-count budget.
-4. Rendered-byte budget.
-5. Selection omission reporting.
-6. Sufficiency and coverage reporting.
+1. Candidate authority admission and eligibility.
+2. Marginal-coverage scoring/ranking.
+3. Candidate selection.
+4. Entry-count budget.
+5. Rendered-byte budget.
+6. Omission reporting.
+7. Sufficiency and coverage reporting.
 
 Passing one concern MUST NOT be interpreted as passing another.
 
-### 6.2 Admission before ranking
+### 6.2 Authority admission
 
-Candidates MUST have the required authorization, Scope, Forget,
-temporal-validity, environment and evidence decisions before they
-can be treated as eligible for ranking.
+A candidate that requires authorization, Scope, Forget, temporal validity,
+environment or evidence decisions MUST have those decisions before it is
+treated as eligible for ranking or selection.
 
-The owning authority supplies its decision. G validates required
-decision presence, binding and admissibility; G does not acquire
-I's authorization or D's Forget authority by performing selection.
+The responsible authority supplies its decision. I owns authorization;
+D owns canonical revision and Forget currentness; G validates required
+decision presence, shape, binding and admissibility in the Context contract.
 
-Unknown or missing mandatory admission evidence MUST NOT be treated
-as approval.
+Unknown, absent or malformed mandatory admission evidence MUST NOT be
+treated as approval. Marginal-coverage scoring MUST NOT override a failed
+or unknown hard admission condition.
 
-### 6.3 Selection and omission
+This is a normative requirement. It does not claim that the current
+implementation performs hard-constraint admission.
 
-Selection MUST produce both:
+### 6.3 Marginal coverage and ranking
 
-- the ordered selected candidate set;
-- a deterministic omission set with a reason for each omitted candidate.
+Marginal-coverage scoring is a ranking concern. It evaluates the incremental
+coverage contribution of a candidate relative to the already selected set
+and the declared coverage dimensions.
 
-Silently discarding candidates is prohibited.
-An omission record MUST distinguish at least hard-constraint rejection,
-entry-budget exclusion, byte-budget exclusion and zero marginal gain.
+A marginal-coverage score or ranking result MUST NOT be represented as
+proof that authorization, Forget, temporal validity, environment or
+required-evidence admission has passed.
 
-### 6.4 Byte-budget semantics
+The historical marginal-coverage evidence identified in Section 6.6 is
+retained only for that scoring concern. It MUST NOT be extended to prove
+hard-constraint admission or byte-budget enforcement.
 
-The rendered-byte limit is an independent hard constraint on the
-selected result.
+### 6.4 Selection, budgets and omissions
 
-Selection MUST account for both entry-count and rendered-byte limits.
-A result that fits the entry count but exceeds the byte limit is not
-a valid selected result.
+The selection contract MUST account independently for:
 
-The specification does not assert that the existing implementation
-performs this combined selection. It defines the required outcome.
+- entry-count budget;
+- rendered-byte budget;
+- mandatory authority admission;
+- ranking/selection objective;
+- deterministic omission reasons.
 
-### 6.5 Coverage authority
+A result that fits the entry-count budget but exceeds the rendered-byte
+budget is invalid. A result that fits both budgets but includes a candidate
+that failed mandatory admission is also invalid.
 
-The coverage matrix is an informative evidence index, not an
-implementation authority and not a substitute for executable evidence.
+Selection MUST produce both the ordered selected candidate set and a
+deterministic omission set. Each omitted candidate MUST carry a reason
+distinguishing at least:
 
-Only independently reproducible implementation evidence may justify
-IMPL-VERIFIED. This convergence assigns SPEC-DEFINED only.
+- hard-constraint rejection;
+- entry-budget exclusion;
+- byte-budget exclusion;
+- zero marginal gain;
+- other explicitly defined policy exclusion.
 
-### 6.6 Historical supersession ledger
+Silently discarding candidates is prohibited by this contract. This
+specification does not claim that the current implementation produces
+the required omission set or enforces the combined budgets.
 
-The following source rows are superseded as implementation-status
-claims. Their original text and historical evidence remain preserved:
+### 6.5 Coverage matrix authority
 
-| Historical source | Status | Controlling replacement |
-|---|---|---|
-| `context-implementation-coverage.md:91` — budget implementation claim | SUPERSEDED | Sections 6.1 and 6.4: byte accounting and byte-constrained selection are distinct predicates; implementation is unverified. |
-| `context-implementation-coverage.md:94` — `select_candidates` / `selector.rs` hard-constraint implementation claim | SUPERSEDED | Sections 6.2 and 6.3: authority admission, selection and omission reporting are separate requirements; deleted symbols are not implementation evidence. |
+The coverage matrix is an informative evidence index. It is not an
+implementation authority and is not a substitute for current, reproducible
+implementation evidence.
 
-The historical row references MUST remain traceable. No replacement
-claim may cite deleted functions or tests as current evidence.
+A coverage row MUST separate:
+- the normative requirement;
+- the implementation claim, if any;
+- the exact evidence supporting that claim;
+- the scope that evidence actually establishes;
+- any unresolved or unverified portion.
 
-The status of a normative requirement is SPEC-DEFINED even when its
-implementation has not been verified.
+A deleted function, module or test name MUST NOT be cited as evidence
+that a current implementation satisfies a requirement.
+
+### 6.6 Historical coverage register: rows 91 and 94
+
+The following register deliberately splits the historical statements.
+The source line numbers refer to `06-memory-context/context-implementation-coverage.md`
+at the reviewed baseline. They are identical in the English and Chinese
+registers.
+
+| Historical source row | Retained statement/evidence | Unverified or superseded portion | Controlling replacement |
+|---|---|---|---|
+| `context-implementation-coverage.md:91` | The BudgetVector concept and its independent budget dimensions remain valid evidence for a vector budget model. This row is NOT wholly superseded. | The claim that byte-constrained selection is implemented is `IMPL-UNVERIFIED`; evidence for an independent budget vector does not prove that the selector enforces the rendered-byte limit. | Sections 6.1 and 6.4: entry-count and rendered-byte budgets are independent hard constraints; current combined enforcement is unverified. |
+| `context-implementation-coverage.md:94` — marginal coverage | Historical marginal-coverage scoring evidence is retained only for the marginal-coverage/ranking concern. It does not establish admission or byte-budget behavior. | No broader implementation conclusion is inferred from this retained evidence. | Section 6.3: marginal-coverage scoring is distinct from hard-constraint admission and budget enforcement. |
+| `context-implementation-coverage.md:94` — hard-constraint admission | No current implementation evidence is established by the historical `select_candidates` or `selector.rs` names. Deleted symbols and historical test names are not implementation evidence. | Hard-constraint admission remains `IMPL-UNVERIFIED`. Any historical claim that those deleted symbols implement admission is `SUPERSEDED`. | Sections 6.2 and 6.4: authority admission is a separate mandatory predicate before ranking/selection. |
+
+The retained row 91 BudgetVector evidence MUST remain traceable. The
+marginal-coverage evidence associated with row 94 MUST remain traceable
+only within its actual scope. Neither retained evidence set may be
+generalized to byte-constrained selection or hard-constraint admission.
+
+The superseded portion of row 94 MUST NOT be represented as current
+implementation evidence. The absence of `select_candidates` or
+`selector.rs` does not prove that an alternative implementation exists.
+
+No `IMPL-VERIFIED` status is assigned by this document. The byte-constrained
+selection and hard-constraint admission claims remain `IMPL-UNVERIFIED`.
 
 **Status: SPEC-DEFINED.** This section resolves #961.
 
-## 7. Conformance and non-claims
+## 7. Conformance predicates and non-claims
 
-The following are required architecture conformance predicates:
+The normative conformance predicates are:
 
-- exact revision references survive Context commit and replay;
-- every committed entry has mandatory source lineage;
-- committed ContextVersion data cannot be mutated;
-- I authorization evidence is required and actor attribution matches;
-- idempotency replay is confined to the exact Context identity;
-- byte and entry budgets are independently enforced by the selection
-  contract;
-- selection omissions are explicit and auditable.
+- exact typed source/evidence revisions and required upstream lineage survive
+  Context commit, serialization, delivery and replay;
+- each committed Entry has the reference types required by its source kind,
+  or its own valid Section 2.5 disposition;
+- committed ContextVersion fields covered by CVI-01..08 and Section 3.1
+  cannot be mutated;
+- I authorization binds Principal, Actor, Context, Scope, Operation,
+  payload digest and policy epoch;
+- ChangeSet ActorRef and VersionMetadata ActorRef both equal the I decision
+  ActorRef;
+- idempotency uses the specified primary key and auxiliary unique index,
+  and validates Context, Session, Scope and all other replay bindings;
+- entry-count and rendered-byte budgets are independent constraints;
+- hard admission, marginal coverage and omission reporting are distinct.
 
 This document does not claim:
 
-- that Rust implementation or tests satisfy these predicates;
-- that I credential issuance or signature verification is delivered;
-- that D canonical revision resolution or Forget currentness is delivered;
-- that Storage durable ledger persistence or atomic recovery is delivered;
+- that Rust implementation or tests satisfy any predicate;
+- that I authorization issuance, cryptographic verification, validity or
+  revocation has been delivered;
+- that D canonical revision resolution or Forget currentness has been
+  delivered;
+- that G lineage validation, actor binding or rejection paths have been
+  implemented;
+- that Storage durable uniqueness, atomicity, persistence or recovery has
+  been delivered;
+- that byte-constrained selection or hard-constraint admission is
+  implemented;
 - that any production Context or Adapter activation is authorized.
 
-The implementation evidence status remains Unverified.
+Implementation verification status remains **Unverified**.
 
-## 8. Issue closure mapping
+## 8. Issue mapping
 
-| Issue | Normative closure in this document |
+| Issue | Normative resolution |
 |---|---|
-| #961 | Sections 6.1–6.6; explicit separation of selection, budgets, omissions and coverage authority |
-| #1120 | Sections 2.1–2.4; exact ClaimRevision/FactRevision lineage and D/G boundary |
-| #1121 | Sections 2.2, 2.4, 2.5 and 3; mandatory entry source lineage |
-| #1142 | Section 4; I-issued authorization evidence and actor equality |
-| #1143 | Section 5; Context-scoped idempotency and cross-Context conflict |
+| #961 | Sections 6.1–6.6: separate admission, marginal coverage, budgets, omissions and coverage evidence; preserve and split rows 91 and 94 |
+| #1120 | Sections 2.1–2.5: exact typed Claim/Fact/Memory/DerivedArtifact revisions, upstream closure and D/G boundary |
+| #1121 | Sections 2.2, 2.5 and 3: required Entry lineage, narrowly governed unavailable disposition and I-07 predicates |
+| #1142 | Section 4: I-issued decision, seven binding fields, Principal/Actor/Permission semantics and exact Actor equalities |
+| #1143 | Section 5: primary key, auxiliary cross-Context unique index, lookup order and Context/Session/Scope replay binding |
+| #1870 | Umbrella tracking only; this document does not claim closure of all consolidated children |
 
-#1870 remains an umbrella tracking issue; this document does not
-claim closure of its other consolidated children.
+</WritingBlock>
