@@ -169,6 +169,15 @@ The commands below use Windows PowerShell syntax. `<WT>` denotes the worktree ro
 
 **SIX_Q_COMPLEXITY_GATE: PASS** — all six questions answered; the smallest supported repair was selected and no additional complexity was introduced. This is a complexity-gate result, not an assertion that the incomplete session-identity preflight or repository-wide legacy schema debt passed.
 
+### Current-head mechanical recheck
+
+- Exact head: `f3803d7493dcfb46fe59ae13dd7c334f1a111b07`.
+- `git diff --check`: PASS.
+- `scripts/check_bilingual_docs.py` with `BASE_SHA`, `HEAD_SHA`, and current `PR_BODY`: PASS; 6 changed paths inspected, 74 frozen bilingual baseline entries, 0 new gaps.
+- `check_work_item_manifest_schema.py --workspace`: AC4 violations 0; workspace-wide legacy schema violations 117, pre-existing and outside this work item.
+- Three-document scan: relative links 13/13 resolved; broken links 0; placeholders 0; worktree clean.
+- `check_session_identity.py --preflight`: INCOMPLETE due VM `OSError: [Errno 122] Disk quota exceeded`; no PASS is claimed.
+
 ## Review status
 
 - Review required: `true`
