@@ -40,9 +40,9 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2027-020 Session Evidence — M01 architecture roadmap bilingual alignment
+# AID-2027-046 Session Evidence — M01 architecture roadmap bilingual alignment
 
-Work Item ID: AID-2027-020
+Work Item ID: AID-2027-046
 
 implementing_ai_session: 6b151123-6eb8-83ee-b093-185b1b5e8ce9
 
@@ -115,7 +115,7 @@ This failure was reported before adding the Work Item ID field and this evidence
 3. Read GOV-DOC-001 and confirmed the bilingual documentation requirements.
 4. Prepared the same-file bilingual approach: preserve the English roadmap and append the Chinese §1–§8 counterpart.
 5. Kept all three `bilingual_counterpart` values as `null`; no separate counterpart file is declared.
-6. Prepared the AID-2027-020 prompt, manifest, and evidence record.
+6. Prepared the AID-2027-046 prompt, manifest, and evidence record.
 7. Prepared the PR body additions, including the empty per-Issue mapping table required when `Related issue(s): NONE`.
 
 ## Verification limitations and pending work

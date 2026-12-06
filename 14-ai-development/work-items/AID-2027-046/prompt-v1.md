@@ -40,7 +40,7 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2027-020 prompt v1 — M01 architecture roadmap bilingual alignment and evidence registration
+# AID-2027-046 prompt v1 — M01 architecture roadmap bilingual alignment and evidence registration
 
 ## Objective
 
@@ -54,14 +54,14 @@ Resolve the two documentation and evidence-registration findings raised by the i
 4. Preserve the original meaning, authority boundaries, caveats, non-guarantees, milestone exit conditions, and status classifications. Do not introduce commitments or maturity claims absent from the English source.
 5. Keep `bilingual_counterpart.source`, `bilingual_counterpart.en`, and `bilingual_counterpart.zh-CN` as `null`; no independent counterpart file is created.
 6. Add an explicit bilingual-format statement near the beginning of `ARCHITECTURE_ROADMAP.md`, explaining that both language versions are in the same file and that the three counterpart metadata values remain `null`.
-7. Create the three Work Item records under `14-ai-development/work-items/AID-2027-020/`: this prompt snapshot, `manifest.yaml`, and `session-evidence.md`.
+7. Create the three Work Item records under `14-ai-development/work-items/AID-2027-046/`: this prompt snapshot, `manifest.yaml`, and `session-evidence.md`.
 8. Include the implementing session UUID `6b151123-6eb8-83ee-b093-185b1b5e8ce9` in the manifest and evidence record.
 9. Record the reported verification commands and results without representing operator-reported output as a fresh execution by this worker.
 10. Leave the prompt digest, byte count, and Git blob SHA as `__PENDING__` until the operator mechanically calculates and fills them.
 
 ## Boundaries
 
-- Allowed paths: `ARCHITECTURE_ROADMAP.md`, `README.md`, and `14-ai-development/work-items/AID-2027-020/`.
+- Allowed paths: `ARCHITECTURE_ROADMAP.md`, `README.md`, and `14-ai-development/work-items/AID-2027-046/`.
 - Do not create `ARCHITECTURE_ROADMAP.zh-CN.md` or any other new root-level counterpart.
 - Do not modify `scripts/**`, `.github/**`, `00-governance/**`, `crates/**`, `benchmarks/**`, or files belonging to other work items or tracks.
 - You may adjust only `lifecycle.approval.approval_applicability` and `lifecycle.modification_status` when explicitly permitted by Rule L1 and supported by the applicable change context.
@@ -78,7 +78,7 @@ Resolve the two documentation and evidence-registration findings raised by the i
 3. Stable identifiers and paths are unchanged in both language versions.
 4. The bilingual-format statement accurately describes the same-file bilingual layout and null counterpart metadata.
 5. No separate Chinese roadmap file is created.
-6. `manifest.yaml` contains `work_item_id: AID-2027-020`, the required base SHA, `tracking_issue: null`, the implementing session UUID, `session_reference_status: RECORDED`, the prompt path, and the three operator-fillable `__PENDING__` values.
+6. `manifest.yaml` contains `work_item_id: AID-2027-046`, the required base SHA, `tracking_issue: null`, the implementing session UUID, `session_reference_status: RECORDED`, the prompt path, and the three operator-fillable `__PENDING__` values.
 7. The `session_evidence` entry uses `issue_refs: []`, not a non-empty inline list.
 8. `session-evidence.md` contains the exact line `implementing_ai_session: 6b151123-6eb8-83ee-b093-185b1b5e8ce9` and records the reported commands and outputs accurately.
 9. PR #2855 body contains the Work Item ID field, `Related issue(s): NONE`, the empty per-Issue mapping table with header and separator only, the same-file bilingual declaration, and the six-question review summary.
