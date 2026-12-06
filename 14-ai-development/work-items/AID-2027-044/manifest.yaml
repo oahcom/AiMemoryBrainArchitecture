@@ -1,4 +1,4 @@
-work_item_id: AID-2027-021
+work_item_id: AID-2027-044
 title: "Converge the 05-memory-runtime English and Chinese mirrors so their documented runtime status matches source evidence"
 class: DOC
 risk: R1
@@ -20,7 +20,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
 working_branch: docs/pure-arch-m15-docs-05-runtime
-prompt_file: "14-ai-development/work-items/AID-2027-021/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
 prompt_sha256: "4345d99a3e5c5b98c335dc56130ce08c7f52750bc5ca5876d537f368495c9345"
 prompt_bytes: 6487
 prompt_file_blob_sha: "3f17bc519eea7451e5e654b8f2f1b91bc84c60cb"
@@ -38,9 +38,9 @@ scope:
     - "docs/zh-CN/05-memory-runtime/README.md"
     - "docs/en/05-memory-runtime/runtime-overview.md"
     - "docs/zh-CN/05-memory-runtime/runtime-overview.md"
-    - "14-ai-development/work-items/AID-2027-021/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-021/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-021/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-044/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-044/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "crates/** runtime code, tests and Cargo manifests"
@@ -77,23 +77,23 @@ documentation:
     relationship: design
   - path: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
     relationship: design
-  - path: "14-ai-development/work-items/AID-2027-021/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-044/manifest.yaml"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-021/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-021/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-044/session-evidence.md"
     relationship: evidence
 
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
     implementing_ai_session: "6b151385-4608-83ee-a005-bccd5deb61dc"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-021/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
     executed_prompt_sha256: "4345d99a3e5c5b98c335dc56130ce08c7f52750bc5ca5876d537f368495c9345"
     executed_prompt_bytes: 6487
     executed_prompt_provenance: RECORDED_SNAPSHOT
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-021/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-044/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED
@@ -111,9 +111,9 @@ implementation:
     - "docs/zh-CN/05-memory-runtime/README.md"
     - "docs/en/05-memory-runtime/runtime-overview.md"
     - "docs/zh-CN/05-memory-runtime/runtime-overview.md"
-    - "14-ai-development/work-items/AID-2027-021/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-021/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-021/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-044/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-044/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PASS: local structural self-check on the exact head (paths, headings, links, encoding)"
