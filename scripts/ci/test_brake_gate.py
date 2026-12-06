@@ -669,6 +669,32 @@ class BrakeGateTestCase(unittest.TestCase):
                 )
                 self.assertIsNone(parsed)
 
+    def test_q6_completed_passive_and_still_unresolved_root_cause_fail(self):
+        for statement in (
+            "The root cause has not been fixed; therefore this prevents recurrence.",
+            "The root cause hasn't been addressed; therefore this prevents recurrence.",
+            "The root cause is still unresolved; therefore this prevents recurrence.",
+        ):
+            with self.subTest(statement=statement):
+                answers = dict(ENGLISH)
+                answers["q6_root_cause_and_value"] = statement
+                decision = evaluate(make_response(answers))
+                self.assertFalse(decision.approved)
+                self.assertIn("q6_root_cause_and_value", decision.failed_questions)
+
+    def test_q3_future_and_planned_testing_fail(self):
+        for statement in (
+            "Integration tests will run tomorrow in a production-like environment; this is the planned validation.",
+            "End-to-end tests are planned to be executed after merge in staging.",
+            "集成测试计划执行于合入后在预发环境验证。",
+        ):
+            with self.subTest(statement=statement):
+                answers = dict(ENGLISH)
+                answers["q3_practical_testing"] = statement
+                decision = evaluate(make_response(answers))
+                self.assertFalse(decision.approved)
+                self.assertIn("q3_practical_testing", decision.failed_questions)
+
 
 if __name__ == "__main__":
     unittest.main()

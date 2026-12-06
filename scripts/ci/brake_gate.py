@@ -47,7 +47,13 @@ _TRAILING_FENCE_RE = re.compile(
 )
 _NEGATIVE_TEST_RE = re.compile(
     r"未测试|未进行|未执行|未实测|跳过|没有测试|"
-    r"\b(?:no tests?|untested|not tested|not run|skipped|mock[- ]only)\b",
+    r"\b(?:no tests?|untested|not tested|not run|skipped|mock[- ]only)\b|"
+    r"\bwill\s+(?:be\s+)?(?:run|executed|tested)\b|"
+    r"\b(?:are|is|was|were)\s+planned\s+to\s+(?:be\s+)?"
+    r"(?:run|execute|executed|test|tested)\b|"
+    r"\bplanned\s+(?:validation|testing|test|tests|execution)\b|"
+    r"\bto\s+be\s+(?:run|executed|tested)\b|"
+    r"(?:计划(?:执行|测试|验证)|待(?:执行|测试|验证))",
     re.IGNORECASE,
 )
 _UNVERIFIED_RE = re.compile(
@@ -77,6 +83,10 @@ _ROOT_CAUSE_NEGATIVE_RE = re.compile(
     r"\b(?:band[- ]?aid|workaround|speculative logic|not root[- ]cause)\b|"
     r"\broot\s+cause\s+(?:(?:is|was|are|were)\s+not\s+(?:addressed|fixed|resolved)|"
     r"(?:isn't|wasn't|aren't|weren't)\s+(?:addressed|fixed|resolved)|remains?\s+unresolved)\b|"
+    r"\broot\s+cause\s+(?:has|have|had)\s+not\s+been\s+(?:addressed|fixed|resolved)\b|"
+    r"\broot\s+cause\s+(?:hasn't|haven't|hadn't)\s+been\s+(?:addressed|fixed|resolved)\b|"
+    r"\broot\s+cause\s+(?:is|was|are|were)\s+still\s+(?:unresolved|unaddressed|unfixed)\b|"
+    r"\broot\s+cause\s+(?:is|was|are|were)\s+not\s+yet\s+(?:addressed|fixed|resolved)\b|"
     r"\b(?:did|do|does|has|have|had)\s+not\s+(?:address|addressed|fix|fixed|resolve|resolved)\s+(?:the\s+)?root\s+cause\b|"
     r"\b(?:didn't|doesn't|don't|hasn't|haven't|hadn't)\s+(?:address|addressed|fix|fixed|resolve|resolved)\s+(?:the\s+)?root\s+cause\b|"
     r"(?:没有|未(?:能)?|并未)(?:解决|修复|触及|消除)根因",
