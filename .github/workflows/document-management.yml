@@ -14,18 +14,6 @@ concurrency:
 on:
   pull_request:
     branches: [main, "release/*"]
-    paths:
-      - "14-ai-development/**"
-      - "00-governance/**"
-      - "[0-1][0-9]-*/**"
-      - "docs/**"
-      - "scripts/check_document_management.py"
-      - "scripts/check_bilingual_docs.py"
-      - "scripts/test_check_document_management.py"
-      - "scripts/supersession_index.py"
-      - "scripts/render_work_item_index.py"
-      - "scripts/ci/**"
-      - ".github/workflows/document-management.yml"
   merge_group:
     types: [checks_requested]
   push:
@@ -51,6 +39,8 @@ jobs:
       - name: Self-check the gate
         run: python3 scripts/test_check_document_management.py
 
+      - name: Run v65 isolation and fail-closed unit tests
+        run: PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
       - name: Self-test work-item uniqueness gate
         run: python3 scripts/ci/test_work_item_uniqueness.py
 
