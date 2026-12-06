@@ -554,7 +554,7 @@ def run_preflight(
     repo: str,
     *,
     pr_number: Optional[int] = None,
-    lock_file: str = "/var/lib/aimba/release-train.lock",
+    lock_file: str = "/var/lib/aimba-release-train/release-train.lock",
     status_file: Optional[str] = None,
     now: Optional[dt.datetime] = None,
 ) -> Dict[str, Any]:
@@ -690,7 +690,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--pr", type=int, default=None)
     parser.add_argument(
         "--lock-file",
-        default="/var/lib/aimba/release-train.lock",
+        default="/var/lib/aimba-release-train/release-train.lock",
     )
     parser.add_argument("--status-file", default=None)
     parser.add_argument("--json", action="store_true")

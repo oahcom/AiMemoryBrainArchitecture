@@ -1054,10 +1054,12 @@ class ReleaseTrainStatusFileForwardingTests(unittest.TestCase):
                 return_value=scope_context,
             ) as scope,
             mock.patch.object(
-                release_train.fcntl,
-                "flock",
-                side_effect=BlockingIOError,
-            ),
+                release_train,
+                "_acquire_flock_with_retry",
+                side_effect=RuntimeError(
+                    "Another release train is already running"
+                ),
+            ) as acquire_lock,
         ):
             with self.assertRaisesRegex(
                 RuntimeError, "Another release train is already running"
@@ -1068,9 +1070,14 @@ class ReleaseTrainStatusFileForwardingTests(unittest.TestCase):
                 )
 
         scope.assert_called_once_with(
-            "/var/lib/aimba/release-train.lock",
+            release_train.DEFAULT_LOCK_FILE,
             dry_run=False,
             status_file="/tmp/custom/public.json",
+        )
+        acquire_lock.assert_called_once_with(
+            mock.ANY,
+            lock_file=release_train.DEFAULT_LOCK_FILE,
+            timeout_seconds=30.0,
         )
 
 
