@@ -65,9 +65,9 @@ The complete original source document exists at:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-At baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, this root-level file is 77,668 bytes and 627 lines. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
+At baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, this root-level canonical source artifact is 77,668 bytes and 626 lines (`wc -l`). Its metadata declares `canonical_status: Canonical` and `normative_status: Informative`. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
 
-The four documents linked below are bilingual split reading derivatives of that complete source. They reorganize the source material into parallel reading parts. They do not replace the root-level source artifact or independently establish a new canonical authority.
+The four documents linked below are bilingual split reading derivatives of that complete canonical source artifact. They reorganize the source material into parallel reading parts. They do not replace the root-level canonical source artifact or independently establish a new canonical authority.
 
 This page is a non-canonical navigation index. It provides access to the four split reading documents and their actual section anchors. It does not claim that the root-level source is absent, deleted, or superseded.
 
@@ -108,19 +108,15 @@ Part 2 covers:
 10. [Decision status and unresolved owners](forget-fence-operation-and-publication-gate-part2.md#10-decision-status-and-unresolved-owners)
 11. [D-local acceptance and non-claims](forget-fence-operation-and-publication-gate-part2.md#11-d-local-acceptance-and-non-claims)
 
-**Bilingual heading discrepancy — Part 2, §8.1:**
+**Bilingual §8.1 alignment — Part 2:**
 
-The English heading is:
+The English and Chinese §8.1 headings are now aligned: the Storage & Persistence Owner is designated, and implementation remains OPEN.
 
-`8.1 Storage/Consistency acceptance requirements — owner designated; implementation OPEN`
+The previous Chinese heading incorrectly stated `Owner 未指定`; this defect has been corrected in Part 2 by this PR.
 
-The Chinese heading is:
+The Chinese §8.1 body now identifies the designated Owner through `document_metadata.steward`, consistent with the English heading.
 
-`8.1 Storage/Consistency 验收要求 — Owner 未指定`
-
-The English heading explicitly records that the Owner is designated and implementation remains OPEN. The Chinese heading states that the Owner is not designated. The Chinese §8.1 body and §10 decision record identify Storage & Persistence Owner as designated.
-
-This discrepancy is recorded for transparency. This navigation index does not modify either Part 2 document, does not silently reconcile the two headings, and does not claim that the discrepancy has been resolved.
+This index records the §8.1 documentation correction only. It does not claim that implementation or conformance has been verified.
 
 ### Part 3 — Phase 3.6 linearization, state machine and proof matrix
 

@@ -2,7 +2,7 @@
 
 - 文档 ID：D-FORGET-GATE-001-P2
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：根级规范源 `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；627 行）。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示规范源已经缺失。
+- 源文件版本：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
 - 对应英文：[Part 2 — Derivative Visibility, Evidence, Fault Matrix and Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - 源规范：本文件是根级规范源拆分形成的四份阅读件中的第 2 部分，对应源文件第 6–11 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
 - 覆盖源规范第 6–11 节
@@ -50,9 +50,9 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 | Reconciliation | 带准确 High-water 和未解决数量的 D Barrier Receipt | 提供 Registration/Dependency/Publication/Terminal Evidence | I 消费 D 结果，但决定 Global Completion |
 | Global Forget | 仅 D-local Canonical Suppression Proof | 不得声称 Global Completion | I 拥有 Policy、Exceptions、Backup/External-copy 和 Physical Erasure |
 
-### 8.1 Storage/Consistency 验收要求 — Owner 未指定
+### 8.1 Storage/Consistency 验收要求 — Owner 已指定；implementation OPEN
 
-实施批准之前必须明确指定 Storage/Consistency Owner。该 Owner 必须选择并验证以下一种方案：
+Storage & Persistence Owner 已在 canonical contract metadata 中指定（`01-system-architecture/forget-fence-and-completion-contract.md`，`document_metadata.steward`；指派于 2026-12-02 获批）。该 Owner 必须选择并验证以下一种方案：
 - 一个 ACID Transaction 同时覆盖 Fence State、Registration Ledger/Dependency Record 和 Artifact Visibility Marker；
 - 共享可线性化 Fence Version/Publication Decision 的 Serializable Transaction 或 Conditional Write/CAS；
 - Durable Transactional Outbox + Hidden Prepare/Commit Protocol，且 Recovery 保证 Commit 前不可见；

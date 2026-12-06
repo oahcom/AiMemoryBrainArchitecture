@@ -65,9 +65,9 @@ document_metadata:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-在基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，该根级文件为 77,668 字节、627 行。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
+在基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，该根级 canonical source artifact 为 77,668 字节、626 行（`wc -l`）。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
 
-下方链接的四份文档是该完整源文件的双语拆分阅读派生件。它们将源材料组织为并行阅读的四个部分，不替代根级源文件，也不独立建立新的规范权威。
+下方链接的四份文档是该完整 canonical source artifact 的双语拆分阅读派生件。它们将源材料组织为并行阅读的四个部分，不替代根级 canonical source artifact，也不独立建立新的 canonical authority。
 
 本页是非规范导航索引，提供四份拆分阅读文档及其实际章节锚点。本页不声称根级源文件不存在、已删除或已被拆分文档取代。
 
@@ -103,24 +103,20 @@ document_metadata:
 6. [派生物可见性的原子边界](forget-fence-operation-and-publication-gate-part2.md#6-派生物可见性的原子边界)
 7. [Publish Gate Evidence — 最低不可变绑定](forget-fence-operation-and-publication-gate-part2.md#7-publish-gate-evidence--最低不可变绑定)
 8. [E / Storage / I 接口映射](forget-fence-operation-and-publication-gate-part2.md#8-e--storage--i-接口映射)
-   - [8.1 Storage/Consistency 验收要求 — Owner 未指定](forget-fence-operation-and-publication-gate-part2.md#81-storageconsistency-验收要求--owner-未指定)
+   - [8.1 Storage/Consistency 验收要求 — Owner 已指定；implementation OPEN](forget-fence-operation-and-publication-gate-part2.md#81-storageconsistency-验收要求--owner-已指定implementation-open)
 9. [Fault/Race Conformance Matrix — 设计预期，NOT RUN](forget-fence-operation-and-publication-gate-part2.md#9-faultrace-conformance-matrix--设计预期not-run)
 10. [决议状态与未解决 Owner](forget-fence-operation-and-publication-gate-part2.md#10-决议状态与未解决-owner)
 11. [D-local 验收与非声明](forget-fence-operation-and-publication-gate-part2.md#11-d-local-验收与非声明)
 
-**双语标题差异 — 第 2 部分 §8.1：**
+**双语 §8.1 已对齐 — 第 2 部分：**
 
-英文标题原文：
+英文与中文 §8.1 标题现已对齐：Storage & Persistence Owner 已指定，implementation 仍为 OPEN。
 
-`8.1 Storage/Consistency acceptance requirements — owner designated; implementation OPEN`
+此前中文标题错误地写为 `Owner 未指定`；本 PR 已在 Part 2 中修正该缺陷。
 
-中文标题原文：
+中文 §8.1 正文现通过 `document_metadata.steward` 指明已指定的 Owner，与英文标题一致。
 
-`8.1 Storage/Consistency 验收要求 — Owner 未指定`
-
-英文标题明确记录 Owner 已指定、实现仍为 OPEN。中文标题则表述为 Owner 未指定。中文 §8.1 正文及 §10 决议记录均将 Storage & Persistence Owner 记载为已指定。
-
-此处仅如实记录双语标题差异。本导航索引不修改任一 Part 2 文档，不静默统一两个标题，也不声称该差异已经解决。
+本索引仅记录 §8.1 文档修正，不表示实现或符合性已经得到验证。
 
 ### 第 3 部分 — Phase 3.6 线性化、状态机与证明矩阵
 
