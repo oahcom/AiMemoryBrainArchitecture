@@ -205,7 +205,9 @@ implementation:
     - "Forty-hex scan: every 40-character hexadecimal token in a delivered document was resolved with git cat-file -t; unresolved tokens were removed before the document was written."
     - "HTML scan: delivered Markdown was searched for component tags such as badge, box, row, divider, and title; all delivered files were clean."
     - "Path scope: git status --porcelain was read after every write and no path outside the declared in-scope list appeared."
-    - "Local gate runs, exact-Head CI conclusions, and mergeability are NOT YET MEASURED at the time this record was written."
+    - "Exact-Head checks on 719c6100e9e22edebab50e4254083d02a65a0937: BMCP conformance suite (hard gate) SUCCESS actions/runs/47639488639; GOV-DOC-001 structural checks SUCCESS actions/runs/47639518073; Test reachability SUCCESS actions/runs/47639518102; crate-layering SUCCESS actions/runs/47639488545; rt-gates SUCCESS actions/runs/47639488545; rust-workspace-test SUCCESS actions/runs/47639488531; Session Evidence SUCCESS actions/runs/47639518118."
+    - "Two checks are red on that same Head and are recorded as facts, not reclassified: GOV-DOC-002 metadata checks failed inside its work-item uniqueness step on a pre-existing AID-2027-020 claim ref that lacks records/ and attestations/, so its metadata step never ran; Repository hygiene (hard gate) failed on AID-2026-1013/manifest.yaml REVIEW_NODE_NOT_MAPPING, which is present at the base commit with an empty review-contract baseline. Neither finding is in this change's paths."
+    - "Mergeability read on that Head: MERGEABLE, merge state BLOCKED (required reviews and the two red non-required checks). No merge was performed."
 
 review:
   required: true
