@@ -44,7 +44,7 @@ document_metadata:
 
 ## Canonical-source structure mapping (explanatory mirror)
 
-This document is an explanatory guide, not a section-by-section replacement for the canonical source at `01-system-architecture/system-overview.md`. Its nine-section reader-oriented structure intentionally regroups the source's twelve sections. This mapping records the editorial difference; the canonical source remains authoritative for complete wording and semantics.
+This document is an explanatory guide, not a section-by-section replacement for the canonical source at `01-system-architecture/system-overview.md`. Its nine reader-oriented sections are followed by four evidence sections; the reader-oriented structure intentionally regroups the source's twelve sections. This mapping records the editorial difference; the canonical source remains authoritative for complete wording and semantics.
 
 | Canonical source section | Coverage in this explanatory guide |
 |---|---|
@@ -256,48 +256,10 @@ This guide describes the architecture baseline and candidate implementation dire
 6. Detailed Owner specifications
 7. [Technology Architecture Overview](../13-engineering-decisions/technology-architecture-overview.md)
 
-## 10. Implementation Mapping
-
-| Implementation location | Evidence | Status |
-|---|---|---|
-| `01-system-architecture/` | Canonical architecture source documents are available for mapping. | ASSET PRESENT |
-| `02-domain-model/` | Domain specifications describe intended memory semantics and boundaries. | DOCUMENTED |
-| `03-memory-brain/` | Canonical source index and reading companions are available. | ASSET PRESENT |
-| `crates/` | Complete architecture-to-code conformance has not been independently established. | UNKNOWN |
-
-## 11. Deviation Register
-
-| ID | Requirement | Evidence | Status |
-|---|---|---|---|
-| A-DEV-01 | Architecture responsibilities must map to implementation evidence. | Documentation establishes intended boundaries, not complete implementation conformance. | NOT ESTABLISHED |
-| A-DEV-02 | Quantitative targets require representative workloads and hardware baselines. | The canonical source explicitly leaves these targets OPEN. | OPEN BY DESIGN |
-
-## 12. Unimplemented and Unverified Items
-
-| ID | Item | Closure condition |
-|---|---|---|
-| A-OPEN-01 | Complete architecture-to-implementation crosswalk. | Record exact source paths, symbols, tests and reviewed commit evidence. |
-| A-OPEN-02 | Cross-component consistency and runtime guarantees. | Obtain independently reviewed integration evidence from responsible Owners. |
-| A-OPEN-03 | Quantitative performance and hardware targets. | Define representative workloads, baselines and acceptance criteria. |
-| A-OPEN-04 | Retention and physical-erasure guarantees. | Obtain evidence and acceptance from the responsible subsystem Owners and Governance. |
-
-## 13. Responsibility and Ownership
-
-| Responsibility | Role | Human assignment |
-|---|---|---|
-| Architecture and cross-component boundaries | A — Architecture | NEEDS-HUMAN |
-| Domain model | B — Domain Model | NEEDS-HUMAN |
-| Agent integration | C — Agent Integration | NEEDS-HUMAN |
-| Memory Brain | D — Memory Brain | NEEDS-HUMAN |
-| Compiler | E — Compiler | NEEDS-HUMAN |
-| Context | G — Context | NEEDS-HUMAN |
-| BMCP | H — BMCP | NEEDS-HUMAN |
-| Security Governance | I — Security Governance | NEEDS-HUMAN |
-
 ---
 **Chinese counterpart:** [AI Memory Brain 系统架构总览](../../zh-CN/01-system-architecture/system-overview.md)
 
-## Implementation mapping
+## 10. Implementation mapping
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Spec concern | Crate(s) | Entry point | Status |
@@ -313,7 +275,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | Authorization, scope and permission decisions | memory-authorization | memory-authorization src/lib.rs: AuthorizationDecision | PARTIAL |
 | CLI integration and end-to-end vertical-slice execution | brain-cli | brain-cli src/main.rs | IMPLEMENTED |
 
-## Deviations
+## 11. Deviations
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
@@ -325,7 +287,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | Brain owns activation policy and Adapters translate Agent-native telemetry | Context delivery and Adapter assembly are implemented; activation-policy completeness is not demonstrated | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
 | Context changes apply at the next inference boundary without overwriting protected regions | Managed-region isolation and write validation exist; complete external Agent inference-boundary behavior is not established | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
 
-## Unimplemented items
+## 12. Unimplemented items
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Item | Why not implemented | Owner of the gap | Blocking milestone |
@@ -337,7 +299,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | Four-section implementation documentation across ten entry documents | Verified complete at 4/4 across the 10 design-specification roots defined by OWNER-RULING-governance-freeze-correction-2026-12-03.md (evidence: four required sections in each module entry document) | ARCH_DOC | MO-5 |
 | Governance reduction to at most one META_GOV PR | No PR-count or governance-reduction evidence is supplied | META_GOV | MO-6 |
 
-## Responsible Owner
+## 13. Responsible Owner
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Area | Responsible Owner | Evidence of ownership |

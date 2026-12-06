@@ -44,7 +44,7 @@ document_metadata:
 
 ## 规范原文结构映射（解释性镜像）
 
-本文件是解释性指南，并非规范原文 `01-system-architecture/system-overview.md` 的逐节替代。本指南为便于阅读，有意将原文十二个章节重新组织为九个章节。下表记录这一编辑结构差异；完整措辞和语义仍以规范原文为准。
+本文件是解释性指南，并非规范原文 `01-system-architecture/system-overview.md` 的逐节替代。本指南包含九个读者导向章节，后接四个证据章节；前九个章节为便于阅读，有意将规范原文的十二个章节重新组织。下表记录这一编辑结构差异；完整措辞和语义仍以规范原文为准。
 
 | 规范原文章节 | 本解释性指南中的对应内容 |
 |---|---|
@@ -256,48 +256,10 @@ Global Forget Completion Decision
 6. 各模块 Owner 的详细规范
 7. [技术架构总览](../13-engineering-decisions/technology-architecture-overview.md)
 
-## 10. 实现映射
-
-| 实现位置 | 证据 | 状态 |
-|---|---|---|
-| `01-system-architecture/` | 架构规范源文件已经存在，可用于建立映射。 | ASSET PRESENT |
-| `02-domain-model/` | 领域规范描述了预期的记忆语义和职责边界。 | DOCUMENTED |
-| `03-memory-brain/` | 规范源索引和阅读伴随文档已经存在。 | ASSET PRESENT |
-| `crates/` | 尚未独立确认完整的架构到代码符合性。 | UNKNOWN |
-
-## 11. 偏差登记
-
-| ID | 要求 | 证据 | 状态 |
-|---|---|---|---|
-| A-DEV-01 | 架构职责必须映射到实际实现证据。 | 文档确立了预期边界，但尚未建立完整实现符合性证据。 | NOT ESTABLISHED |
-| A-DEV-02 | 定量目标必须有代表性工作负载和硬件基线。 | 规范源明确将这些目标保留为 OPEN。 | OPEN BY DESIGN |
-
-## 12. 未实现与未验证事项
-
-| ID | 事项 | 关闭条件 |
-|---|---|---|
-| A-OPEN-01 | 完整的架构到实现交叉映射。 | 记录每个组件的准确源码路径、符号、测试和经审查的 Commit 证据。 |
-| A-OPEN-02 | 跨组件一致性和运行时保证。 | 取得相关 Owner 独立复审的集成证据。 |
-| A-OPEN-03 | 定量性能和硬件目标。 | 定义代表性工作负载、硬件基线和验收标准。 |
-| A-OPEN-04 | 保留策略和物理擦除保证。 | 取得相关子系统 Owner 与治理方的证据和接受。 |
-
-## 13. 责任与所有权
-
-| 责任 | 角色 | 人员指派 |
-|---|---|---|
-| 架构和跨组件边界 | A — 架构 | NEEDS-HUMAN |
-| 领域模型 | B — 领域模型 | NEEDS-HUMAN |
-| Agent 集成 | C — Agent 集成 | NEEDS-HUMAN |
-| Memory Brain | D — 记忆脑 | NEEDS-HUMAN |
-| 编译器 | E — 编译器 | NEEDS-HUMAN |
-| 上下文 | G — 上下文 | NEEDS-HUMAN |
-| BMCP | H — BMCP | NEEDS-HUMAN |
-| 安全治理 | I — 安全治理 | NEEDS-HUMAN |
-
 ---
 **English counterpart:** [System Architecture Overview](../../en/01-system-architecture/system-overview.md)
 
-## Implementation mapping
+## 10. 实现映射
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Spec concern | Crate(s) | Entry point | Status |
@@ -313,7 +275,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | 授权、作用域与权限决策 | memory-authorization | memory-authorization src/lib.rs: AuthorizationDecision | PARTIAL |
 | CLI 集成与端到端纵向切片执行 | brain-cli | brain-cli src/main.rs | IMPLEMENTED |
 
-## Deviations
+## 11. 偏差
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
@@ -325,7 +287,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | Brain 拥有激活策略，Adapter 将 Agent 原生遥测转换为规范格式 | 已实现上下文交付与 Adapter 组装；尚未证明激活策略的完整性 | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
 | 上下文变更在下一推理边界应用，且不覆盖受保护区域 | 已实现受管理区域隔离与写入验证；尚未证明完整的外部 Agent 推理边界行为 | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
 
-## Unimplemented items
+## 12. 未实现事项
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Item | Why not implemented | Owner of the gap | Blocking milestone |
@@ -337,7 +299,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | 十份入口文档中的四个实现章节 | 已按 OWNER-RULING-governance-freeze-correction-2026-12-03.md 定义的 10 篇设计规格根核实为 4/4 齐全（证据：各模块入口文档的四要素章节） | ARCH_DOC | MO-5 |
 | 将治理工作缩减至最多一个 META_GOV PR | 未提供 PR 数量或治理精简的证据 | META_GOV | MO-6 |
 
-## Responsible Owner
+## 13. 责任归属
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Area | Responsible Owner | Evidence of ownership |
