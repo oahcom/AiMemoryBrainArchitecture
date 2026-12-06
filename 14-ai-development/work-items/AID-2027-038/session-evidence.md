@@ -187,3 +187,10 @@ The commands below use Windows PowerShell syntax. `<WT>` denotes the worktree ro
 - Reviewed head SHA: `null`
 
 This record establishes the implementation session and its prompt provenance. It does not represent independent review approval.
+
+
+## Post-Execution Correction
+
+The executed `prompt-v1.md` is an immutable historical input snapshot. Its original bytes, SHA-256 (`8effcb87c3840494591253fb20262339377b5866ac656bc86f78a75e47f58019`), byte count (`7353`), and Git blob SHA (`c2069f333c2053432573cc4b192a6d891291c010`) are intentionally unchanged; the historical statements in that snapshot are not rewritten in place.
+
+Post-execution reconciliation against the measured documentation diff establishes the actual three-document statistics as **+323 -218**: `docs/README.md` **+70/-62**, `docs/documentation-style-guide.md` **+141/-118**, and `docs/glossary/architecture-glossary.md` **+112/-38**. At the base commit `40afc35eb83761aa0f64dac893198bb064542a49`, five contract-referenced glossary terms—`PermissionEpoch`, `Producer Barrier`, `CanonicalCommitCursor`, `IndexWatermark`, and `Anti-resurrection`—already existed as glossary entries. Only `ForgetFenceGeneration` was added as a new standalone entry. Therefore, the prompt snapshot's historical +317/-217 figures and claim that all six terms were new are superseded by this post-execution correction for reporting purposes only.

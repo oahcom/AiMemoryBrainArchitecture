@@ -68,6 +68,22 @@ evidence:
       records the three integrity values in this manifest and the session
       evidence record.
     verification_status: VERIFIED
+  - type: post_execution_correction
+    description: >-
+      Post-execution correction only; the original prompt-v1.md remains an
+      immutable historical snapshot with unchanged SHA-256
+      8effcb87c3840494591253fb20262339377b5866ac656bc86f78a75e47f58019,
+      7353 bytes, and Git blob SHA
+      c2069f333c2053432573cc4b192a6d891291c010. The measured three-document
+      diff is +323/-218: docs/README.md +70/-62,
+      docs/documentation-style-guide.md +141/-118, and
+      docs/glossary/architecture-glossary.md +112/-38. At base commit
+      40afc35eb83761aa0f64dac893198bb064542a49, PermissionEpoch,
+      Producer Barrier, CanonicalCommitCursor, IndexWatermark, and
+      Anti-resurrection already existed; only ForgetFenceGeneration was
+      added as a new standalone glossary entry. The historical prompt text
+      is intentionally not edited.
+    verification_status: VERIFIED
 
 documentation:
   - path: "docs/README.md"
