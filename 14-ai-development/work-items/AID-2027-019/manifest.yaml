@@ -124,15 +124,15 @@ implementation:
     - "14-ai-development/work-items/AID-2027-019/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — "PASS (rc=0): scripts/check_document_management.py --require-changed origin/main"
-    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — "PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49; changed paths of this work item are RETIRED and permitted"
-    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — "PASS (rc=0): scripts/check_bilingual_docs.py with BILINGUAL-MANIFEST: COMPLETE"
-    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — "PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_work_item_manifest_schema.py; this manifest is not among the findings"
-    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — "PASS (rc=0): scripts/render_work_item_index.py --check"
-    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — "PASS (rc=0): scripts/ci/check_markdown_link_integrity.py"
-    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — "PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_owner_governance_traceability.py; this work item is not among the findings"
-    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — "PASS: Session Evidence Gate (AI-SESSION-EVIDENCE: PRESENT)"
-    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — "PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_work_item_uniqueness.py; the only remaining violation names AID-2027-020"
+    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PASS (rc=0): scripts/check_document_management.py --require-changed origin/main"
+    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49; changed paths of this work item are RETIRED and permitted"
+    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PASS (rc=0): scripts/check_bilingual_docs.py with BILINGUAL-MANIFEST: COMPLETE"
+    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_work_item_manifest_schema.py; this manifest is not among the findings"
+    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PASS (rc=0): scripts/render_work_item_index.py --check"
+    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PASS (rc=0): scripts/ci/check_markdown_link_integrity.py"
+    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_owner_governance_traceability.py; this work item is not among the findings"
+    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PASS: Session Evidence Gate (AI-SESSION-EVIDENCE: PRESENT)"
+    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_work_item_uniqueness.py; the only remaining violation names AID-2027-020"
 
 review:
   required: true
