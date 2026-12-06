@@ -1,19 +1,21 @@
 work_item_id: AID-2027-011
 title: "PR #2747: converge document-management CI and align architecture governance contracts"
 class: DOC/GOVERNANCE
-risk: R1
+risk: R3
 risk_rationale: >-
-  The work changes repository CI workflow configuration and architecture governance
-  documentation without introducing runtime business logic or new architecture crates.
-  The primary risk is an incorrect workflow enforcement boundary or a mismatch between
-  bilingual normative documents. Independent human review and exact-head CI verification
-  remain required.
+  PR #2747 introduced a privileged OWNER maintenance exception in
+  document-management workflow enforcement. The exception changes the
+  authorization boundary governing manifest immutability and privileged
+  repository maintenance. Under ai-development-standard.md section 4,
+  authorization and security-boundary changes require R3 classification.
+  NR-001 independent review covers the recorded implementation and
+  governance evidence, without claiming production certification.
 status: IMPLEMENTED
 id_status: PROVISIONAL
 
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
-acceptance_authority: NOT_ASSIGNED
+acceptance_authority: "USER-PRINCIPAL-DELEGATED (L0 Human Proxy, Issue #2837)"
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-04"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -150,11 +152,15 @@ implementation:
 
 review:
   required: true
-  status: PENDING
+  status: PASSED
   implementation_identity: "ChatGPT session content; user-authorized operator application and verification"
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
+  reviewer_identity: "chatgpt:6b14f998-678c-83ea-80ca-00b8bf0623b1 (NR-001 independent session)"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-011/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-011/session-evidence.md"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2837"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2747"
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
+  reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+  reviewed_head_sha: "a7834edfb0a401d1568555b781768c77edd65a35"
