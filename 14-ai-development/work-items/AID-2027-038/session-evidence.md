@@ -68,9 +68,9 @@ document_metadata:
 implementing_ai_session: 6b151178-41b4-83e8-bd03-56b5b850af6a
 
 - Snapshot file: `14-ai-development/work-items/AID-2027-038/prompt-v1.md`
-- SHA-256: `edf50790e8db0e2a10de02efdffbb95f71513515cf0f56574049f1600bfd6f08`
-- Bytes: `7032`
-- Git blob SHA: `4bb6a5f1d8b759267c9152a71d9bb02b9b4222ec`
+- SHA-256: `8effcb87c3840494591253fb20262339377b5866ac656bc86f78a75e47f58019`
+- Bytes: `7353`
+- Git blob SHA: `c2069f333c2053432573cc4b192a6d891291c010`
 
 ## AI-visible output
 
@@ -100,8 +100,9 @@ The following results were recorded for the three documentation files:
 - Diff statistics for the three documentation-only files:
   - `docs/README.md`: `+70 -61`
   - `docs/documentation-style-guide.md`: `+141 -118`
-  - `docs/glossary/architecture-glossary.md`: `+100 -38`
-  - Three-document subtotal: `+311 -217`
+  - `docs/glossary/architecture-glossary.md`: `+106 -38`
+  - Three-document subtotal: `+317 -217`
+- Glossary coverage: 6 previously-absent, contract-referenced terms added.
 - Work Item evidence files are newly added in this PR, so their own line counts are included in the PR aggregate; this record does not assert a self-referential PR-level aggregate. The documentation-subset figures are the reproducible assertion.
 - Bilingual manifest: `BILINGUAL-MANIFEST: COMPLETE`.
 
@@ -115,7 +116,7 @@ The commands below use Windows PowerShell syntax. `<WT>` denotes the worktree ro
 
    Command: `git -C <WT> diff --numstat 40afc35eb83761aa0f64dac893198bb064542a49`
 
-   Expected output: Exactly 6 rows; the three documentation rows are `70 61 docs/README.md`, `141 118 docs/documentation-style-guide.md`, and `100 38 docs/glossary/architecture-glossary.md`; documentation subtotal `+311 -217`.
+   Expected output: Exactly 6 rows; the three documentation rows are `70 61 docs/README.md`, `141 118 docs/documentation-style-guide.md`, and `106 38 docs/glossary/architecture-glossary.md`; documentation subtotal `+317 -217`.
 
 2. Path boundary and out-of-bound check
 
@@ -139,11 +140,11 @@ The commands below use Windows PowerShell syntax. `<WT>` denotes the worktree ro
 
    Command: `python -X utf8 -c "import hashlib;print(hashlib.sha256(open(r'<WT>\14-ai-development\work-items\AID-2027-038\prompt-v1.md','rb').read()).hexdigest())"`
 
-   Expected output: `edf50790e8db0e2a10de02efdffbb95f71513515cf0f56574049f1600bfd6f08`
+   Expected output: `8effcb87c3840494591253fb20262339377b5866ac656bc86f78a75e47f58019`
 
    Command: `git -C <WT> hash-object <WT>\14-ai-development\work-items\AID-2027-038\prompt-v1.md`
 
-   Expected output: `4bb6a5f1d8b759267c9152a71d9bb02b9b4222ec`; byte count: `7032`.
+   Expected output: `c2069f333c2053432573cc4b192a6d891291c010`; byte count: `7353`.
 
 6. Session identity preflight
 

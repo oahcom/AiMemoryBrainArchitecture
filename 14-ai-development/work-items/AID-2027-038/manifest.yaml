@@ -17,9 +17,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
 prompt_file: "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
-prompt_sha256: "edf50790e8db0e2a10de02efdffbb95f71513515cf0f56574049f1600bfd6f08"
-prompt_bytes: 7032
-prompt_file_blob_sha: "4bb6a5f1d8b759267c9152a71d9bb02b9b4222ec"
+prompt_sha256: "8effcb87c3840494591253fb20262339377b5866ac656bc86f78a75e47f58019"
+prompt_bytes: 7353
+prompt_file_blob_sha: "c2069f333c2053432573cc4b192a6d891291c010"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -52,12 +52,15 @@ evidence:
     description: >-
       Recorded mechanical checks for the three documentation files: exclusive
       documentation boundary, changed-path inventory, untracked/deleted path
-      counts, documentation-only diff statistics (+311/-217), relative Markdown
-      link resolution, placeholder scan, and bilingual manifest status.
-      Work Item evidence files are newly added in this PR, so their own line
-      counts are included in the PR aggregate; this record therefore makes no
-      self-referential PR-level aggregate assertion. The documentation-subset
-      figures are the reproducible assertion.
+      counts, documentation-only diff statistics (README +70/-61, style guide
+      +141/-118, glossary +106/-38; three-document subtotal +317/-217),
+      relative Markdown link resolution, placeholder scan, and bilingual
+      manifest status. Glossary coverage: 6 previously-absent,
+      contract-referenced terms added. Work Item evidence files are newly added
+      in this PR, so their own line counts are included in the PR aggregate;
+      this record therefore makes no self-referential PR-level aggregate
+      assertion. The documentation-subset figures are the reproducible
+      assertion.
     verification_status: VERIFIED
   - type: prompt_integrity
     description: >-
@@ -86,8 +89,8 @@ session_evidence:
     issue_refs: []
     implementing_ai_session: "6b151178-41b4-83e8-bd03-56b5b850af6a"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
-    executed_prompt_sha256: "edf50790e8db0e2a10de02efdffbb95f71513515cf0f56574049f1600bfd6f08"
-    executed_prompt_bytes: 7032
+    executed_prompt_sha256: "8effcb87c3840494591253fb20262339377b5866ac656bc86f78a75e47f58019"
+    executed_prompt_bytes: 7353
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-038/session-evidence.md"
@@ -111,14 +114,14 @@ implementation:
     - "RECORDED: untracked=0; deleted=0; out-of-bound paths=0."
     - "RECORDED: relative Markdown links 13/13 resolved; broken links=0."
     - "RECORDED: placeholder scan (TBD/TODO/XXX/待补) returned 0 matches."
-    - "RECORDED: documentation-only diff statistics: docs/README.md +70/-61; docs/documentation-style-guide.md +141/-118; docs/glossary/architecture-glossary.md +100/-38; three-document subtotal +311/-217."
+    - "RECORDED: documentation-only diff statistics: docs/README.md +70/-61; docs/documentation-style-guide.md +141/-118; docs/glossary/architecture-glossary.md +106/-38; three-document subtotal +317/-217. Glossary coverage: 6 previously-absent, contract-referenced terms added."
     - "RECORDED: Work Item evidence files are newly added in this PR, so their own line counts are included in the PR aggregate; this record does not assert a self-referential PR-level aggregate. The documentation-subset figures are the reproducible assertion."
     - "RECORDED: BILINGUAL-MANIFEST: COMPLETE."
     - >-
       REPRODUCTION: changed-path inventory and numstat:
       `git -C <WT> diff --numstat 40afc35eb83761aa0f64dac893198bb064542a49`;
       expected exactly 6 rows, with documentation rows 70/61, 141/118,
-      100/38 and subtotal +311/-217.
+      106/38 and subtotal +317/-217.
     - >-
       REPRODUCTION: path boundary:
       `git -C <WT> diff --name-only 40afc35eb83761aa0f64dac893198bb064542a49`;
@@ -130,17 +133,17 @@ implementation:
       expected empty output (untracked=0; modified=0; deleted=0).
     - >-
       REPRODUCTION: Markdown link and placeholder check:
-      `python -X utf8 -c "import pathlib,re; r=pathlib.Path(r'<WT>'); fs=[r/'docs/README.md',r/'docs/documentation-style-guide.md',r/'docs/glossary/architecture-glossary.md']; links=[(p,m.group(1).split('#',1)[0]) for p in fs for m in re.finditer(r'(?<!!)\[[^\]]*\]\(([^)]+)\)',p.read_text(encoding='utf-8')) if not m.group(1).startswith(('http://','https://','mailto:','#'))]; bad=[(str(p),u) for p,u in links if u and not (p.parent/u).resolve().exists()]; hits=[(str(p),x) for p in fs for x in re.findall(r'TBD|TODO|XXX|待补',p.read_text(encoding='utf-8'))]; print(f'links={len(links)} resolved={len(links)-len(bad)} broken={len(bad)} placeholders={len(hits)}'); assert len(links)==13 and not bad and not hits"`;
+      `python -X utf8 -c "import pathlib,re; r=pathlib.Path(r'<WT>'); fs=[r/'docs/README.md',r/'docs/documentation-style-guide.md',r/'docs/glossary/architecture-glossary.md']; links=[(p,m.group(1).split('#',1)[0]) for p in fs for m in re.finditer(r'(?<!!)\\[[^\\]]*\\]\\(([^)]+)\\)',p.read_text(encoding='utf-8')) if not m.group(1).startswith(('http://','https://','mailto:','#'))]; bad=[(str(p),u) for p,u in links if u and not (p.parent/u).resolve().exists()]; hits=[(str(p),x) for p in fs for x in re.findall(r'TBD|TODO|XXX|待补',p.read_text(encoding='utf-8'))]; print(f'links={len(links)} resolved={len(links)-len(bad)} broken={len(bad)} placeholders={len(hits)}'); assert len(links)==13 and not bad and not hits"`;
       expected links=13, resolved=13, broken=0, placeholders=0.
     - >-
       REPRODUCTION: prompt SHA-256:
       `python -X utf8 -c "import hashlib;print(hashlib.sha256(open(r'<WT>\14-ai-development\work-items\AID-2027-038\prompt-v1.md','rb').read()).hexdigest())"`;
-      expected edf50790e8db0e2a10de02efdffbb95f71513515cf0f56574049f1600bfd6f08;
-      byte count 7032.
+      expected 8effcb87c3840494591253fb20262339377b5866ac656bc86f78a75e47f58019;
+      byte count 7353.
     - >-
       REPRODUCTION: prompt Git blob:
       `git -C <WT> hash-object <WT>\14-ai-development\work-items\AID-2027-038\prompt-v1.md`;
-      expected 4bb6a5f1d8b759267c9152a71d9bb02b9b4222ec.
+      expected c2069f333c2053432573cc4b192a6d891291c010.
     - >-
       REPRODUCTION: session identity:
       `python -X utf8 <WT>\scripts\ci\check_session_identity.py --preflight --base-ref 40afc35eb83761aa0f64dac893198bb064542a49`;
