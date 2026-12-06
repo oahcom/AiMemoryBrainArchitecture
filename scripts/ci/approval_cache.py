@@ -6,8 +6,11 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import os
+import re
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass
@@ -20,7 +23,7 @@ if TYPE_CHECKING:
 CACHE_SCHEMA_VERSION = 1
 DEFAULT_TTL_SECONDS = 21600
 NON_CACHEABLE_ROLES = frozenset({"BRAKE_GATE", "BRAKE", "CHIEF_OWNER"})
-CACHE_STATUSES = frozenset({"HIT", "MISS", "INVALID", "EXPIRED", "BYPASSED"})
+CACHE_STATUSES = frozenset({"HIT", "MISS", "INVALID", "EXPIRED", "BYPASSED", "ERROR"})
 DEFAULT_GOVERNANCE_PATH = "scripts/ci/config/release-owners.json"
 
 
@@ -36,7 +39,7 @@ class CacheKeyInputs:
 
 @dataclass(frozen=True)
 class CacheLookupResult:
-    status: Literal["HIT", "MISS", "INVALID", "EXPIRED", "BYPASSED"]
+    status: Literal["HIT", "MISS", "INVALID", "EXPIRED", "BYPASSED", "ERROR"]
     approval: OwnerApproval | None
     cache_key: str
     original_release_sha: str
@@ -48,12 +51,17 @@ class CacheLookupResult:
             raise ValueError(f"Invalid cache status: {self.status!r}")
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-standard JSON numeric constant: {value}")
+
+
 def _canonical_json(value: Any) -> bytes:
     return json.dumps(
         value,
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=True,
+        allow_nan=False,
     ).encode("utf-8")
 
 
@@ -61,6 +69,27 @@ def _require_nonblank(value: Any, name: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{name} must be a non-empty string")
     return value.strip()
+
+
+def _finite_nonnegative(value: Any, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite non-negative number")
+    result = float(value)
+    if not math.isfinite(result) or result < 0:
+        raise ValueError(f"{name} must be a finite non-negative number")
+    return result
+
+
+def _normalize_forbidden_sessions(
+    forbidden_sessions: Sequence[str],
+) -> frozenset[str]:
+    if isinstance(forbidden_sessions, (str, bytes)):
+        raise ValueError("forbidden_sessions must be a sequence of strings")
+    return frozenset(
+        session.strip()
+        for session in forbidden_sessions
+        if isinstance(session, str) and session and session.strip()
+    )
 
 
 def _validate_inputs(inputs: CacheKeyInputs) -> dict[str, str]:
@@ -161,15 +190,26 @@ def filter_owner_paths(
 def compute_owner_tree_fingerprint(
     entries: Mapping[str, str | None],
 ) -> str:
-    """Fingerprint changed paths and their target blob identities."""
+    """Fingerprint paths and their Git object identities, including modes and gitlinks."""
     manifest: list[tuple[str, str]] = []
     for raw_path, blob_sha in entries.items():
         path = _normalize_owner_path(raw_path)
         if blob_sha is not None:
             blob_sha = _require_nonblank(blob_sha, "blob_sha")
-            if not all(char in "0123456789abcdefABCDEF" for char in blob_sha):
-                raise ValueError(f"Invalid Git blob SHA for {path}")
-            state = f"BLOB:{blob_sha.lower()}"
+            if re.fullmatch(r"[0-9a-fA-F]+", blob_sha):
+                state = f"BLOB:{blob_sha.lower()}"
+            else:
+                parts = blob_sha.split(":")
+                if len(parts) != 3:
+                    raise ValueError(f"Invalid Git object identity for {path}")
+                mode, obj_type, sha = parts
+                if (
+                    re.fullmatch(r"[0-7]{6}", mode) is None
+                    or obj_type not in {"blob", "commit"}
+                    or re.fullmatch(r"[0-9a-fA-F]+", sha) is None
+                ):
+                    raise ValueError(f"Invalid Git object identity for {path}")
+                state = f"{mode}:{obj_type}:{sha.lower()}"
         else:
             state = "DELETED"
         manifest.append((path, state))
@@ -233,6 +273,7 @@ def _git_blob_entries(
 
     raw = _git(
         repo_root,
+        "--literal-pathspecs",
         "ls-tree",
         "-z",
         clean_ref,
@@ -245,10 +286,12 @@ def _git_blob_entries(
         if not record:
             continue
         metadata, path_bytes = record.split(b"\t", 1)
-        _mode, obj_type, sha = metadata.decode("ascii").split(" ")
+        mode, obj_type, sha = metadata.decode("ascii").split(" ")
         path = path_bytes.decode("utf-8", errors="strict")
-        if obj_type == "blob":
-            found[_normalize_owner_path(path)] = sha
+        if obj_type in {"blob", "commit"}:
+            found[_normalize_owner_path(path)] = (
+                f"{mode}:{obj_type}:{sha.lower()}"
+            )
 
     return {path: found.get(path) for path in normalized}
 
@@ -297,6 +340,13 @@ def compute_shared_governance_fingerprint_from_git(
         _normalize_owner_path(prompt_path),
     }
     paths.update(_normalize_owner_path(p) for p in extra_paths)
+    source_baseline = config.get("source_baseline")
+    if source_baseline is not None:
+        if not isinstance(source_baseline, (list, tuple)):
+            raise ValueError("source_baseline must be a list or tuple")
+        paths.update(
+            _normalize_owner_path(path) for path in source_baseline
+        )
     entries = _git_blob_entries(repo_root, ref, tuple(sorted(paths)))
     return compute_shared_governance_fingerprint(entries)
 
@@ -337,6 +387,30 @@ def _approval_type() -> type:
     except ImportError:
         from release_approval import OwnerApproval
     return OwnerApproval
+
+
+def _approval_types() -> tuple[type, ...]:
+    """Recognize OwnerApproval classes loaded through either supported import path."""
+    found: list[type] = []
+    for module_name in (
+        "scripts.ci.release_approval",
+        "release_approval",
+    ):
+        module = sys.modules.get(module_name)
+        if module is not None:
+            candidate = getattr(module, "OwnerApproval", None)
+            if isinstance(candidate, type) and candidate not in found:
+                found.append(candidate)
+        try:
+            module = __import__(module_name, fromlist=["OwnerApproval"])
+        except ImportError:
+            continue
+        candidate = getattr(module, "OwnerApproval", None)
+        if isinstance(candidate, type) and candidate not in found:
+            found.append(candidate)
+    if not found:
+        found.append(_approval_type())
+    return tuple(found)
 
 
 def _safe_cache_directory(cache_dir: Path) -> Path:
@@ -429,40 +503,50 @@ class ApprovalCache:
         config: Mapping[str, Any],
         *,
         now: float | None = None,
+        forbidden_sessions: Sequence[str] = (),
     ) -> bool:
         """Persist only a valid APPROVE; failures never block real approval."""
         try:
             allowed, _ = is_owner_cacheable(inputs.owner_id, config)
             if not allowed:
                 return False
-            if not isinstance(approval, _approval_type()):
+            if not isinstance(approval, _approval_types()):
                 return False
-            if approval.owner.upper() != inputs.owner_id.upper():
+            normalized = _validate_inputs(inputs)
+            owner_id = normalized["owner_id"]
+            if (
+                not isinstance(approval.owner, str)
+                or approval.owner.strip().upper() != owner_id
+            ):
                 return False
             if approval.verdict != "APPROVE" or approval.rejected_prs:
                 return False
             if not isinstance(approval.session_id, str) or not approval.session_id.strip():
                 return False
+            session_id = approval.session_id.strip()
+            forbidden = _normalize_forbidden_sessions(forbidden_sessions)
+            if session_id in forbidden:
+                return False
             original_sha = _require_nonblank(
                 approval.release_sha, "original_release_sha"
             )
+            timestamp = _finite_nonnegative(
+                self.clock() if now is None else now, "now"
+            )
             key = compute_cache_key(inputs)
-            timestamp = self.clock() if now is None else float(now)
-            if timestamp < 0:
-                return False
 
             payload = {
                 "schema_version": CACHE_SCHEMA_VERSION,
                 "cache_key": key,
-                "inputs": _validate_inputs(inputs),
-                "owner_id": inputs.owner_id.upper(),
-                "release_candidate": inputs.release_candidate,
-                "policy_version": inputs.prompt_policy_version,
+                "inputs": normalized,
+                "owner_id": owner_id,
+                "release_candidate": normalized["release_candidate"],
+                "policy_version": normalized["prompt_policy_version"],
                 "verdict": "APPROVE",
                 "rejected_prs": [],
                 "summary": str(approval.summary),
                 "original_release_sha": original_sha,
-                "original_session_id": approval.session_id,
+                "original_session_id": session_id,
                 "created_at_epoch": timestamp,
                 "ttl_seconds": self.ttl_seconds,
             }
@@ -479,7 +563,13 @@ class ApprovalCache:
                     delete=False,
                 ) as handle:
                     temp_name = handle.name
-                    json.dump(record, handle, sort_keys=True, separators=(",", ":"))
+                    json.dump(
+                        record,
+                        handle,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                        allow_nan=False,
+                    )
                     handle.flush()
                     os.fsync(handle.fileno())
                 os.replace(temp_name, path)
@@ -511,6 +601,8 @@ class ApprovalCache:
         )
         key = ""
         try:
+            normalized = _validate_inputs(inputs)
+            forbidden = _normalize_forbidden_sessions(forbidden_sessions)
             key = compute_cache_key(inputs)
             allowed, reason = is_owner_cacheable(inputs.owner_id, config)
             if not allowed:
@@ -534,7 +626,10 @@ class ApprovalCache:
                     "Cache record is a symlink",
                 )
 
-            record = json.loads(path.read_text(encoding="utf-8"))
+            record = json.loads(
+                path.read_text(encoding="utf-8"),
+                parse_constant=_reject_json_constant,
+            )
             if not isinstance(record, dict):
                 raise ValueError("Cache record must be a JSON object")
 
@@ -553,13 +648,13 @@ class ApprovalCache:
                 raise ValueError("Unsupported cache schema version")
             if record["cache_key"] != key:
                 raise ValueError("Cache key mismatch")
-            if record["inputs"] != _validate_inputs(inputs):
+            if record["inputs"] != normalized:
                 raise ValueError("Cache key inputs mismatch")
-            if record["owner_id"] != inputs.owner_id.upper():
+            if record["owner_id"] != normalized["owner_id"]:
                 raise ValueError("Owner identity mismatch")
-            if record["release_candidate"] != inputs.release_candidate:
+            if record["release_candidate"] != normalized["release_candidate"]:
                 raise ValueError("Release candidate mismatch")
-            if record["policy_version"] != inputs.prompt_policy_version:
+            if record["policy_version"] != normalized["prompt_policy_version"]:
                 raise ValueError("Policy version mismatch")
             if record["verdict"] != "APPROVE" or record["rejected_prs"] != []:
                 raise ValueError("Non-APPROVE cache record")
@@ -584,14 +679,20 @@ class ApprovalCache:
                 or ttl != self.ttl_seconds
             ):
                 raise ValueError("Invalid cache timestamp or TTL")
-            current_time = self.clock() if now is None else float(now)
-            age = current_time - float(created)
-            if age < 0 or age > ttl:
+            created_at = _finite_nonnegative(created, "created_at_epoch")
+            _finite_nonnegative(ttl, "ttl_seconds")
+            current_time = _finite_nonnegative(
+                self.clock() if now is None else now, "now"
+            )
+            age = current_time - created_at
+            if not math.isfinite(age):
+                raise ValueError("age must be finite")
+            if not (0 <= age <= ttl):
                 return CacheLookupResult(
                     "EXPIRED", None, key, original_sha, current_sha,
                     "Cache expired or system clock moved backwards",
                 )
-            if session_id in set(forbidden_sessions):
+            if session_id.strip() in forbidden:
                 return CacheLookupResult(
                     "INVALID", None, key, original_sha, current_sha,
                     "Cached session conflicts with forbidden sessions",
@@ -599,7 +700,7 @@ class ApprovalCache:
 
             approval_type = _approval_type()
             view = approval_type(
-                owner=inputs.owner_id.upper(),
+                owner=normalized["owner_id"],
                 release_sha=current_sha,
                 session_id=session_id,
                 verdict="APPROVE",
@@ -636,45 +737,92 @@ def evaluate_owner_with_cache(
     forbidden_sessions: Sequence[str] = (),
 ) -> CacheLookupResult:
     """Reuse a verified APPROVE or run the supplied real approval evaluator."""
-    if owner_id.upper() != cache_inputs.owner_id.upper():
-        return CacheLookupResult(
-            "INVALID", None, "", "", current_release_sha,
-            "Owner ID does not match cache inputs",
+    current_sha = (
+        current_release_sha.strip()
+        if isinstance(current_release_sha, str)
+        else ""
+    )
+    try:
+        normalized_owner = _require_nonblank(owner_id, "owner_id").upper()
+        inputs_owner = _validate_inputs(cache_inputs)["owner_id"]
+        owner_matches = normalized_owner == inputs_owner
+        mismatch_reason = (
+            "Owner ID does not match cache inputs" if not owner_matches else ""
+        )
+    except Exception as exc:
+        owner_matches = False
+        mismatch_reason = (
+            f"Owner identity validation failed: {type(exc).__name__}: {exc}"
         )
 
-    result = cache.lookup(
-        cache_inputs,
-        config,
-        current_release_sha,
-        forbidden_sessions=forbidden_sessions,
-    )
-    if result.status == "HIT":
-        return result
+    if owner_matches:
+        result = cache.lookup(
+            cache_inputs,
+            config,
+            current_sha,
+            forbidden_sessions=forbidden_sessions,
+        )
+        if result.status == "HIT":
+            return result
+    else:
+        result = CacheLookupResult(
+            "INVALID", None, "", "", current_sha,
+            mismatch_reason,
+        )
 
     try:
         approval = approval_evaluator()
     except Exception as exc:
         return CacheLookupResult(
-            result.status, None, result.cache_key,
-            result.original_release_sha, current_release_sha,
+            "ERROR", None, result.cache_key,
+            result.original_release_sha, current_sha,
             f"Real approval evaluation failed: {type(exc).__name__}: {exc}",
         )
 
     if approval is None:
         return CacheLookupResult(
-            result.status, None, result.cache_key,
-            result.original_release_sha, current_release_sha,
+            "ERROR", None, result.cache_key,
+            result.original_release_sha, current_sha,
             "Real approval evaluator returned no approval",
         )
 
-    if approval.verdict == "APPROVE" and not approval.rejected_prs:
-        cache.store(cache_inputs, approval, config)
+    if not owner_matches:
+        return CacheLookupResult(
+            "INVALID", approval, result.cache_key,
+            result.original_release_sha, current_sha,
+            f"{mismatch_reason}; real approval executed without cache access",
+        )
+
+    try:
+        forbidden = _normalize_forbidden_sessions(forbidden_sessions)
+        approval_is_cacheable = (
+            isinstance(approval, _approval_types())
+            and isinstance(approval.owner, str)
+            and approval.owner.strip().upper() == normalized_owner
+            and approval.verdict == "APPROVE"
+            and not approval.rejected_prs
+            and isinstance(approval.release_sha, str)
+            and bool(approval.release_sha.strip())
+            and approval.release_sha.strip() == current_sha
+            and isinstance(approval.session_id, str)
+            and bool(approval.session_id.strip())
+            and approval.session_id.strip() not in forbidden
+        )
+        if approval_is_cacheable:
+            cache.store(
+                cache_inputs,
+                approval,
+                config,
+                forbidden_sessions=forbidden_sessions,
+            )
+    except Exception:
+        pass
 
     return CacheLookupResult(
         result.status,
         approval,
         result.cache_key,
         result.original_release_sha,
-        current_release_sha,
+        current_sha,
         f"Real approval executed after cache {result.status}",
     )
