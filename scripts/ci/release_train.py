@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_approval as ra
+import release_train_status
 from release_train_integration import (
     audit_integrated_commits,
     build_integration_protection_payload,
@@ -1277,14 +1278,24 @@ def run_release_train(
     chatgpt_eval_cmd: Optional[str] = None,
     approval_issue: Optional[int] = None,
     session_db: Optional[str] = DEFAULT_SESSION_DB,
+    status_file: Optional[str] = None,
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
     lock_fd = _open_lock_file(lock_path)
-    with os.fdopen(lock_fd, "r+", encoding="utf-8") as lf, contextlib.ExitStack() as release_guard:
-        _acquire_flock_with_retry(lf.fileno(), lock_file=lock_file, timeout_seconds=30.0)
+    with (
+        os.fdopen(lock_fd, "r+", encoding="utf-8") as lf,
+        release_train_status.train_status_scope(
+            lock_file, dry_run=dry_run, status_file=status_file
+        ) as _train_status,
+        contextlib.ExitStack() as release_guard,
+    ):
+        _acquire_flock_with_retry(
+            lf.fileno(), lock_file=lock_file, timeout_seconds=30.0
+        )
         _write_lock_metadata(lf.fileno())
 
         today_branch, next_branch = daily_release_branches()
+        _train_status.mark_running(today_branch=today_branch, next_branch=next_branch)
         tag_base = daily_release_tag()
         gh = GitHubCLI(repo, dry_run=dry_run)
         if require_review_evidence:
@@ -1402,6 +1413,10 @@ def run_release_train(
                 gh.reconcile_integration_release_protection(rec_next, load_required_checks(), locked=False)
                 retarget_open_prs(gh, rec_today, rec_next)
                 _clear_tx_checkpoint(lock_path)
+                _train_status.mark_finished(
+                    state="promoted", phase="recovered_phase2",
+                    target_sha=target_sha,
+                )
                 return {
                     "mode": "recovered_phase2",
                     "repo": repo,
@@ -2040,7 +2055,7 @@ def run_release_train(
                 # Normal unpromoted exit: propagate unlock failure loudly; exception unwind uses release_guard.
                 _unlock_today_branch_if_unpromoted(propagate_errors=True)
 
-        return {
+        result = {
             "mode": "execute",
             "repo": repo,
             "today_branch": today_branch,
@@ -2058,6 +2073,14 @@ def run_release_train(
             "ejected_prs": ejected,
             "skipped_prs": [{"number": n, "reason": r} for n, r in skipped],
         }
+        _train_status.mark_finished(
+            state="promoted" if promoted else "idle",
+            phase="completed",
+            target_sha=last_good_sha if promoted else main_sha,
+            accepted_prs=accepted,
+            ejected_prs=ejected,
+        )
+        return result
 
 
 def ensure_branch_locks(
@@ -2210,6 +2233,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Run daily AIMBA release train (release/YYYY-MM-DD -> main)")
     parser.add_argument("--repo", default="oahcom/AiMemoryBrainArchitecture")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--preflight", action="store_true", help="Read-only release train and PR boarding preflight")
+    parser.add_argument("--pr", type=int, default=None, help="PR number to inspect during preflight")
+    parser.add_argument("--status-file", default=None, help="Optional public release train status JSON")
     parser.add_argument("--ensure-locks", action="store_true", help="Watchdog mode: enforce lock_branch=true on main and release/*")
     parser.add_argument("--revert-tag", default=None, help="Emergency forward-revert a released tag (e.g. v2026.12.04) without rewriting main")
     parser.add_argument("--lock-file", default=DEFAULT_LOCK_FILE)
@@ -2221,6 +2247,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--approval-issue", type=int, default=None, help="GitHub Issue number containing AIMBA_RELEASE_APPROVAL comments")
     parser.add_argument("--session-db", default=DEFAULT_SESSION_DB, help="Read-only path to so-mcp work-items.sqlite3 (mandatory in strict mode)")
     args = parser.parse_args(argv)
+    if args.preflight:
+        try:
+            result = release_train_status.run_preflight(
+                args.repo, pr_number=args.pr,
+                lock_file=args.lock_file, status_file=args.status_file,
+            )
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return int(args.pr is not None and not result.get("eligible", False))
+        except Exception as exc:
+            print(json.dumps(
+                {"error": release_train_status._safe_error(str(exc))},
+                ensure_ascii=False,
+                indent=2,
+            ))
+            return 1
     if args.ensure_locks:
         print(json.dumps(ensure_branch_locks(args.repo, lock_file=args.lock_file), ensure_ascii=False, indent=2))
         return 0
@@ -2237,6 +2278,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         chatgpt_eval_cmd=args.chatgpt_eval_cmd,
         approval_issue=args.approval_issue,
         session_db=args.session_db,
+        status_file=args.status_file,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
