@@ -1704,7 +1704,7 @@ Vector Index 不得绕过统一写事务协调器，也不得通过独立连接�
 
 补充：
 
-`memory-compiler -> memory-event-store` 仍按现有 optional/dev 与生产依赖的实际声明分别判定，不纳入上述 12 条冲突清单。
+`memory-compiler -> memory-event-store` 已同时登记在 `declared_normal_edges` 和 `dev_edges`，未登记在 `declared_optional_edges`（该 baseline 的 `declared_optional_edges` 为空）。`crates/memory-compiler/Cargo.toml` 同时在 `[dependencies]` 中声明该普通依赖，并在 `[dev-dependencies]` 中再次声明该依赖、启用 `testing` feature。因此，该边并非尚未登记，也不是 optional-only：普通依赖已存在，开发依赖声明用于启用测试面；本附录不需要对该边作 baseline 登记变更。
 
 ## D.5 C 组：legacy 接受、V3 未列的历史冲突（3 条）
 

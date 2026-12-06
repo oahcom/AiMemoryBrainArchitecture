@@ -1056,7 +1056,7 @@ In particular:
 
 Additional item:
 
-`memory-compiler -> memory-event-store` continues to be evaluated according to its actual optional/dev and production declarations. It is not part of the 12 conflicts above.
+`memory-compiler -> memory-event-store` is registered in both `declared_normal_edges` and `dev_edges`, and is not registered in `declared_optional_edges` (that baseline's `declared_optional_edges` array is empty). `crates/memory-compiler/Cargo.toml` declares the dependency under `[dependencies]` and declares it again under `[dev-dependencies]` with the `testing` feature enabled. Therefore, this edge is neither unregistered nor optional-only: the normal dependency already exists, while the dev-dependency declaration enables the testing surface. No baseline registration change is needed for this edge.
 
 ## D.5 Group C — Historical Conflicts Between Legacy Acceptance and V3 (3)
 
