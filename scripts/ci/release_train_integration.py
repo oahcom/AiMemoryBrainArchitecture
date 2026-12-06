@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from typing import Any, Callable, Dict, List, Mapping, Sequence, Tuple
 
 _PR_SUBJECT_RE = re.compile(
@@ -323,6 +324,15 @@ def diagnose_superseded_integrations(
     return report
 
 
+
+def _is_valid_release_branch_date(branch: str) -> bool:
+    """Return whether a release branch suffix is a real YYYY-MM-DD calendar date."""
+    try:
+        datetime.strptime(branch.removeprefix("release/"), "%Y-%m-%d")
+    except ValueError:
+        return False
+    return True
+
 def diagnose_nonstandard_pr_bases(
     open_prs: Sequence[Mapping[str, Any]],
     today_branch: str,
@@ -346,6 +356,7 @@ def diagnose_nonstandard_pr_bases(
             r"release/[0-9]{4}-[0-9]{2}-[0-9]{2}",
             today_branch,
         ) is None
+        or _is_valid_release_branch_date(today_branch) is False
     ):
         report["status"] = "incomplete"
         report["invalid_open_prs"].append({

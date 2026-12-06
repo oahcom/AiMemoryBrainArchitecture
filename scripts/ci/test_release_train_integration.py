@@ -27,6 +27,21 @@ from scripts.ci.release_train_integration import (
 
 
 class IntegrationProtectionTests(unittest.TestCase):
+    def test_nonstandard_pr_bases_reject_invalid_calendar_release_dates(self) -> None:
+        for branch in ("release/2026-02-30", "release/2026-99-99"):
+            with self.subTest(branch=branch):
+                report = diagnose_nonstandard_pr_bases([], branch)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertIn("today_branch", report["invalid_open_prs"][0]["reason"])
+
+        invalid_base = diagnose_nonstandard_pr_bases(
+            [{"number": 42, "baseRefName": "release/2026-02-30", "issue_numbers": []}],
+            "release/2026-12-06",
+        )
+        self.assertEqual(invalid_base["status"], "complete")
+        self.assertEqual(invalid_base["diagnostics"][0]["pr_number"], 42)
+        self.assertEqual(invalid_base["diagnostics"][0]["status"], "nonstandard-base")
+
     def test_protection_payload_has_all_required_guards(self) -> None:
         checks = ["check-a", "check-b", "check-c", "check-d", "check-e", "check-f"]
         payload = build_integration_protection_payload(checks)
@@ -1088,6 +1103,45 @@ class ReleaseTrainP0Issue2858Tests(unittest.TestCase):
 
         self.assertEqual(report["status"], "incomplete")
         self.assertTrue(report["invalid_open_prs"])
+
+
+class ReleaseTrainDiagnosticIntegrationTests(unittest.TestCase):
+    def test_release_train_emits_both_production_diagnostics(self) -> None:
+        from contextlib import redirect_stderr
+        from unittest import mock
+
+        gh = mock.Mock()
+        gh.list_open_prs_for_diagnostics.return_value = [
+            {"number": 2901, "baseRefName": "feature/stacked", "closingIssuesReferences": [{"number": 2858}]},
+        ]
+        verified = [{
+            "pr_number": 2890,
+            "commit": {"sha": "a" * 40},
+            "pr_meta": {"closingIssuesReferences": [{"number": 2858}]},
+        }]
+        with (
+            mock.patch.object(rt, "diagnose_superseded_integrations", wraps=diagnose_superseded_integrations) as superseded,
+            mock.patch.object(rt, "diagnose_nonstandard_pr_bases", wraps=diagnose_nonstandard_pr_bases) as nonstandard,
+            redirect_stderr(io.StringIO()) as log,
+        ):
+            reports = rt._emit_integration_diagnostics(gh, verified, "release/2026-12-06")
+
+        superseded.assert_called_once()
+        nonstandard.assert_called_once()
+        self.assertEqual(reports["superseded_integrations"]["matches"][0]["pr_number"], 2901)
+        self.assertEqual(reports["nonstandard_pr_bases"]["diagnostics"][0]["pr_number"], 2901)
+        self.assertIn('"diagnostic": "superseded_integrations"', log.getvalue())
+        self.assertIn('"diagnostic": "nonstandard_pr_bases"', log.getvalue())
+
+    def test_release_train_diagnostics_are_explicitly_incomplete_without_open_pr_context(self) -> None:
+        from contextlib import redirect_stderr
+        gh = mock.Mock()
+        gh.list_open_prs_for_diagnostics.side_effect = RuntimeError("metadata unavailable")
+        with redirect_stderr(io.StringIO()):
+            reports = rt._emit_integration_diagnostics(gh, [], "release/2026-12-06")
+        self.assertEqual(reports["superseded_integrations"]["status"], "incomplete")
+        self.assertEqual(reports["nonstandard_pr_bases"]["status"], "incomplete")
+        self.assertIn("metadata unavailable", reports["nonstandard_pr_bases"]["open_prs_error"])
 
 
 if __name__ == "__main__":

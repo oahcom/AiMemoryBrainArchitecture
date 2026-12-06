@@ -30,6 +30,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_approval as ra
 from release_train_integration import (
     audit_integrated_commits,
+    diagnose_nonstandard_pr_bases,
+    diagnose_superseded_integrations,
     build_integration_protection_payload,
     fetch_release_branch,
     initialize_staging_branch,
@@ -965,7 +967,15 @@ class GitHubCLI:
     def get_pr_metadata(self, pr_number: int) -> Dict[str, Any]:
         out = self._run([
             "gh", "pr", "view", str(pr_number), "-R", self.repo,
-            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit",
+            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit,closingIssuesReferences",
+        ])
+        return json.loads(out)
+
+    def list_open_prs_for_diagnostics(self) -> List[Dict[str, Any]]:
+        """Fetch read-only open-PR issue/base metadata for integration diagnostics."""
+        out = self._run([
+            "gh", "pr", "list", "-R", self.repo, "--state", "open",
+            "--limit", "1000", "--json", "number,baseRefName,closingIssuesReferences",
         ])
         return json.loads(out)
 
@@ -1278,6 +1288,69 @@ class GitHubCLI:
         return final_tag
 
 
+def _emit_integration_diagnostics(
+    gh: Any,
+    verified_integrated: Sequence[Dict[str, Any]],
+    today_branch: str,
+) -> Dict[str, Dict[str, Any]]:
+    """Emit best-effort, read-only diagnostics without changing release eligibility."""
+    open_prs: Optional[List[Dict[str, Any]]] = None
+    open_prs_error: Optional[str] = None
+    try:
+        raw_open_prs = gh.list_open_prs_for_diagnostics()
+        open_prs = []
+        for item in raw_open_prs:
+            if isinstance(item, dict):
+                issue_refs = item.get("closingIssuesReferences") or []
+                issue_numbers = [
+                    issue.get("number") for issue in issue_refs
+                    if isinstance(issue, dict) and isinstance(issue.get("number"), int)
+                    and not isinstance(issue.get("number"), bool)
+                ]
+                open_prs.append({**item, "issue_numbers": issue_numbers})
+            else:
+                open_prs.append(item)
+    except Exception as exc:
+        open_prs_error = f"{type(exc).__name__}: {exc}"
+
+    integrated_records: List[Dict[str, Any]] = []
+    for item in verified_integrated:
+        meta = item.get("pr_meta") or {}
+        issue_refs = meta.get("closingIssuesReferences") or []
+        issue_numbers = [
+            issue.get("number") for issue in issue_refs
+            if isinstance(issue, dict) and isinstance(issue.get("number"), int)
+            and not isinstance(issue.get("number"), bool)
+        ]
+        commit = item.get("commit") or {}
+        integrated_records.append({
+            "sha": str(commit.get("sha") or "") if isinstance(commit, dict) else "",
+            "pr_number": item.get("pr_number"),
+            "issue_numbers": issue_numbers,
+        })
+
+    superseded = diagnose_superseded_integrations(open_prs, integrated_records)
+    nonstandard = diagnose_nonstandard_pr_bases(open_prs, today_branch)
+    if open_prs_error:
+        superseded["status"] = "incomplete"
+        nonstandard["status"] = "incomplete"
+        superseded["open_prs_error"] = open_prs_error
+        nonstandard["open_prs_error"] = open_prs_error
+    for name, report in (
+        ("superseded_integrations", superseded),
+        ("nonstandard_pr_bases", nonstandard),
+    ):
+        print(
+            f"[release-train] integration diagnostic: "
+            f"{json.dumps({'diagnostic': name, **report}, ensure_ascii=False, sort_keys=True)}",
+            file=sys.stderr,
+        )
+    return {
+        "superseded_integrations": superseded,
+        "nonstandard_pr_bases": nonstandard,
+    }
+
+
 def wait_for_required_checks(
     fetch_runs: Callable[[str], List[Dict[str, Any]]],
     sha: str,
@@ -1573,6 +1646,7 @@ def run_release_train(
                 verified_integrated, unverified_integrated = audit_integrated_commits(
                     integrated_commits, gh.get_pr_metadata, _verify_integrated_pr,
                 )
+                _emit_integration_diagnostics(gh, verified_integrated, today_branch)
                 if unverified_integrated:
                     details = "; ".join(
                         f"#{item.get('pr_number')}: {item.get('reason')}" for item in unverified_integrated
