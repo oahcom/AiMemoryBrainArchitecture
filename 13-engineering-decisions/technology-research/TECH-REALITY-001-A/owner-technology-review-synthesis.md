@@ -3,7 +3,8 @@
 
 - Task: `TECH-REALITY-001-A` | Owner A
 - Historical owner-review snapshot: `2026-11-17`
-- Normative architecture overlay: V3 contract Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`, approved `2026-12-02`
+- Historical approved V3 snapshot: commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`, approved `2026-12-02` (approval applies only to this exact snapshot)
+- Original PR-base V3 contract: commit `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`; current PR target base: `80f75fa8a692934648e158a84096e5e3bed26bf8`. Both resolve to Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a` with metadata `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`; no current-version approval is asserted
 - Currentness of this file against the Round 2 commit: **UNVERIFIED**. The reported Round 2 short SHA `dd8a2f5854` could not be resolved through the available GitHub ref lookup in this round.
 - Status: **OWNER REPORTS ARE DELEGATED STATIC REVIEWS, NOT INDEPENDENT OWNER APPROVALS / Owner 报告属于委派静态审查，不是独立 Owner 批准**
 
@@ -11,13 +12,13 @@
 
 Apply the following order when statements in this research package conflict:
 
-1. **V3 frozen contract** — normative architecture decisions for the approved Phase 1 scope and explicit Phase 2 boundary. Its `Approved` status does not mean RT acceptance gates passed.
+1. **Historical approved V3 snapshot** — the architecture decisions recorded in the exact snapshot at `40afc35eb83761aa0f64dac893198bb064542a49` are retained as historical research reference. That snapshot's approval does not transfer to the current PR-base contract, whose metadata is `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`.
 2. **Owner-owned source contracts and exact-version decisions** — authoritative only within the owning domain and only for the exact pinned version/revision. A delegated TAR or role-produced artifact is not an independent human Owner signature.
 3. **Owner TAR reports and Storage evidence packages** — design inputs and bounded evidence. Their verdicts do not silently upgrade to V3 APIs, implementation conformance, production readiness or independent approval.
 4. **Official external documentation and inspected public source trees** — evidence for the named external mechanism/version only; not proof of Brain-specific conformance.
 5. **A's synthesis and recommendations** — integration analysis only; not an Owner decision.
 
-V3 contract facts controlling this package:
+Historical V3 snapshot facts used as the technical comparison baseline (not a claim that the current PR-base contract is approved):
 
 - Phase 1 uses one physical SQLite file, `brain.sqlite`, with one shared `SqliteUnitOfWork`; SQLite writes follow the single coordination mechanism. The relevant ownership and dependency boundaries in V3 remain normative.
 - D Fence persistence authority belongs to `memory-event-store-sqlite`; `memory-runtime` is the unique `VerifiedReadAuthority` verification boundary; read-only projections cannot become independent authority.
@@ -25,7 +26,7 @@ V3 contract facts controlling this package:
 - `CachePolicy::Balanced` is the approved default. Numeric thresholds, SLA values and runtime calibration parameters remain unverified until measured.
 - Phase 1 uses minimal time semantics and read-only BMCP. Full `valid-time`/`system-time` bitemporal queries, BMCP writes and multi-Agent Principal Registry remain Phase 2.
 - BMCP 1.2.17 caller authentication, continuous taint propagation and declarative consistency validation are within the V3 contract scope; this does not establish implementation completion.
-- Owner approval of V3 is not RT-01–RT-20 acceptance, build/test success, security certification or production authorization.
+- The historical approval of the V3 snapshot is not RT-01–RT-20 acceptance, build/test success, security certification or production authorization; it also does not approve the current Draft/Pending-Reapproval revision.
 
 The `2026-11-17` TAR snapshot below is retained as a historical snapshot. Do not describe its branch HEADs as current on `2026-12-06`. Their present-day currentness is **UNVERIFIED** until exact current owner refs and blobs are re-read.
 
@@ -135,18 +136,18 @@ The `2026-11-17` TAR snapshot below is retained as a historical snapshot. Do not
 ## 4. Cross-owner synthesis / 跨 Owner 综合
 
 1. The shared historical design direction was a Rust modular host, relational transactional authority, DB outbox/workers, structured + lexical retrieval, optional isolated inference and language-neutral Agent protocol.
-2. V3 now controls the Phase 1 physical authority: one `brain.sqlite`, one `SqliteUnitOfWork`, D Fence authority in `memory-event-store-sqlite`, and unique `VerifiedReadAuthority` verification in `memory-runtime`.
+2. The historical approved V3 snapshot specifies the Phase 1 physical authority: one `brain.sqlite`, one `SqliteUnitOfWork`, D Fence authority in `memory-event-store-sqlite`, and unique `VerifiedReadAuthority` verification in `memory-runtime`; this is a snapshot-scoped reference, not approval of the current PR-base revision.
 3. The Storage/JF-10 research concerns a logical serializable transaction domain and prepared-participant recovery. It must not be used to reopen Phase 1 database choice or to claim that the JF-10 bridge is implemented.
 4. PostgreSQL 18.7 CI evidence is engine-level and bounded; it does not establish Brain D/I/COC application integration or production readiness.
 5. Historical F/G recommendations align on structured SQL + FTS5 as a baseline, Tantivy only if measured lexical limits require it, and ANN/vector only after labeled retrieval evaluation. V3 capability and RT evidence remain controlling.
 6. H/C recommendations align on language-neutral integration, but V3 BMCP 1.2.17 read-only Phase 1 requirements and exact H-owned protocol contracts control. Full Applied requires real final-request evidence.
 7. B's typed relational semantics and immutable revisions remain useful design inputs; do not infer that an old ADR blocker is current or resolved without the exact B contract review.
 8. I's identity/revocation/global Forget inventory and receipt trust remain critical acceptance domains. A policy engine cannot replace I authority.
-9. Every historical TAR verdict remains conditional and is not an independent human approval. No owner technology proposal in this file is promoted to a V3 frozen API.
+9. Every historical TAR verdict remains conditional and is not an independent human approval. No owner technology proposal in this file is promoted to an API of the historical V3 snapshot.
 
 ### 中文综合结论
 
-历史 Owner 研究共同指向 Rust 模块化 Host、关系型事务权威、DB Outbox/Worker、结构化与词法检索、可选隔离推理以及语言无关 Agent Protocol。V3 已进一步冻结 Phase 1 的物理边界：单一 `brain.sqlite`、单一 `SqliteUnitOfWork`、D Fence 唯一持久化权威归属 `memory-event-store-sqlite`，`memory-runtime` 是唯一 `VerifiedReadAuthority` 验证边界。
+历史 Owner 研究共同指向 Rust 模块化 Host、关系型事务权威、DB Outbox/Worker、结构化与词法检索、可选隔离推理以及语言无关 Agent Protocol。历史已批准 V3 快照记录了 Phase 1 的物理边界：单一 `brain.sqlite`、单一 `SqliteUnitOfWork`、D Fence 唯一持久化权威归属 `memory-event-store-sqlite`，`memory-runtime` 是唯一 `VerifiedReadAuthority` 验证边界；该历史批准不延伸至当前 Draft/Pending-Reapproval 版本。
 
 Storage/JF-10 的逻辑序列化域和 PostgreSQL Prepared-XID 研究不能重新打开 Phase 1 数据库选型，也不能证明 Brain 应用桥接已经实现。F/G 的 FTS5、Tantivy、ANN 建议仍是受工作负载证据约束的技术建议。H/C 的协议建议不得凌驾于 V3 BMCP 1.2.17 和 Phase 1 只读边界。所有 TAR 仍是条件性静态审查，不是独立人工批准。
 
@@ -162,7 +163,7 @@ Storage/JF-10 的逻辑序列化域和 PostgreSQL Prepared-XID 研究不能重�
 
 ### 6.1 当前性与证据等级
 
-本文件的 Owner TAR 表格是 `2026-11-17` 历史快照。V3 合同 Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37` 于 `2026-12-02` 获批，具有更高规范优先级。V3 的 Approved 仅表示架构决策获批，不代表 RT 门禁通过、实现完成或生产授权。
+本文件的 Owner TAR 表格是 `2026-11-17` 历史快照。历史已批准 V3 快照位于 commit `40afc35eb83761aa0f64dac893198bb064542a49`，Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`，批准日期为 `2026-12-02`；批准仅适用于该快照。原始 PR 基线 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 与当前 PR 目标基线 `80f75fa8a692934648e158a84096e5e3bed26bf8` 的 V3 Blob 均为 `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`，元数据均为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`，不得继承历史批准。
 
 ### 6.2 B–I 与 Storage 原始结论
 

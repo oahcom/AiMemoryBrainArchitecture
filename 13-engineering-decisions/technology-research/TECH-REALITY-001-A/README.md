@@ -6,8 +6,12 @@
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Research package: `13-engineering-decisions/technology-research/TECH-REALITY-001-A/`
 - Research baseline: `40afc35eb83761aa0f64dac893198bb064542a49`
-- Normative architecture reference: `13-engineering-decisions/architecture-freeze-v3-contract.md`
-- Normative reference Blob at the research baseline: `cee037f007882d9e2fdc55e3509c800dd5a22b37`
+- Historical approved V3 snapshot (research reference): `13-engineering-decisions/architecture-freeze-v3-contract.md` at `40afc35eb83761aa0f64dac893198bb064542a49`
+- Historical approved V3 snapshot Blob at the research baseline: `cee037f007882d9e2fdc55e3509c800dd5a22b37`
+- Original PR-base V3 contract revision at initial readback: `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
+- Current PR target base revision: `80f75fa8a692934648e158a84096e5e3bed26bf8` (same V3 contract Blob and metadata as the original PR base)
+- Current PR-base V3 contract Blob: `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`
+- Current PR-base V3 metadata: `decision_status: Draft`; `approval_applicability: Not-Applicable-To-Current-Version`; `modification_status: Pending-Reapproval`.
 - Document language: English and Chinese in the same file
 - Research conclusion: **NOT YET PROVEN**
 - Technology approval: **NO PRODUCTION TECHNOLOGY STACK APPROVED BY THIS RESEARCH**
@@ -18,14 +22,14 @@ This directory evaluates whether the Brain architecture can be implemented, depl
 
 It is a technology-reality research package. It is not an architecture authority, implementation authorization, production deployment approval, security certification or replacement for an Owner decision.
 
-The normative architecture reference is `13-engineering-decisions/architecture-freeze-v3-contract.md` (V3).
+The research package's approved V3 reference is the historical snapshot at `40afc35eb83761aa0f64dac893198bb064542a49` (Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`). Approval is version-bound: the original PR-base revision `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` and current PR target base `80f75fa8a692934648e158a84096e5e3bed26bf8` both resolve to Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`, with metadata `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`; the historical approval must not be represented as approval of either current-base reference.
 
-When a statement in this research package conflicts with V3:
+When interpreting conflicts against the historical approved V3 snapshot (not the current Draft PR-base revision):
 
-1. V3 governs the applicable architecture decision.
+1. The historical snapshot governs interpretation of this research baseline only; it does not establish approval of the current PR-base revision.
 2. This package must preserve the conflicting historical statement as historical research evidence where traceability matters.
-3. The historical statement must not continue to be presented as an unresolved alternative to an already approved V3 decision.
-4. A proposed departure from V3 requires the applicable Owner governance and explicit re-approval. A technology comparison cannot authorize that departure.
+3. Do not present a historical statement as an unresolved alternative to a decision recorded as approved in that exact historical snapshot.
+4. A proposed departure from the historical snapshot requires applicable Owner governance and explicit re-approval. The current PR-base contract remains Draft / Pending-Reapproval unless separately approved; a technology comparison cannot authorize a departure.
 
 The research package does not independently validate the approval evidence or implementation conformance of V3. Its own evidence verification status must remain distinct from the V3 decision status.
 
@@ -33,14 +37,14 @@ The research package does not independently validate the approval evidence or im
 
 它是技术现实性研究材料，不是架构权威、实现授权、生产部署批准、安全认证，也不能替代 Owner 决策。
 
-本目录以 `13-engineering-decisions/architecture-freeze-v3-contract.md`（V3）为规范性架构依据。
+本研究所引用的已批准 V3 版本是 `40afc35eb83761aa0f64dac893198bb064542a49` 的历史快照（Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`）。批准仅适用于该精确版本：原始 PR 基线 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 与当前 PR 目标基线 `80f75fa8a692934648e158a84096e5e3bed26bf8` 均对应 Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`，元数据均为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`；不得将历史批准表述为对任一当前基线版本的批准。
 
-当本目录与 V3 出现冲突时：
+当解释本研究与历史已批准 V3 快照之间的冲突时（而非将当前 Draft PR 基线视为已批准版本）：
 
-1. 适用范围内的架构决定以 V3 为准。
+1. 历史快照仅用于解释本研究的历史基线；它不构成对当前 PR 基线版本的批准。
 2. 为保持可追溯性，可以保留历史研究结论，但必须明确其历史属性。
-3. 不得继续将已经由 V3 批准的决定描述为尚未解决的同级候选方案。
-4. 如需偏离 V3，必须经过适用的 Owner 治理程序和明确重新批准。技术比较文件无权自行授权偏离。
+3. 不得将历史陈述继续描述为与该精确历史快照中已批准的决定并列、尚未解决的替代方案。
+4. 如需偏离历史快照，必须经过适用的 Owner 治理程序和明确重新批准。除非另行批准，当前 PR 基线合同仍为 Draft / Pending-Reapproval；技术比较文件无权自行授权偏离。
 
 本研究不独立验证 V3 的批准证据或实现符合性。研究证据验证状态必须与 V3 决策状态分开。
 
@@ -59,7 +63,7 @@ The following index is the single navigation point for interpreting decisions th
 | OD-03 — Runtime thresholds | CALIBRATION REQUIRED | Must be measured; not established by this research |
 | OD-04 — Time semantics | APPROVED | Phase 1 minimal time semantics; complete bitemporal queries deferred to Phase 2 |
 | OD-04 — BMCP scope | APPROVED | Phase 1 read-only BMCP; write operations and multi-Agent Principal Registry remain Phase 2 |
-| Production database/deployment qualification | OPEN | V3 Phase 1 layout is binding; production readiness is not established by this research |
+| Production database/deployment qualification | OPEN | The historical V3 snapshot specifies the Phase 1 layout; current-version approval and production readiness are not established by this research |
 | Retrieval engine and vector infrastructure | CANDIDATE / OPEN | Derived projection only; selection requires measured retrieval value |
 | External workflow engine or message broker | CONDITIONAL | Not a replacement for canonical SQL authority or Forget semantics |
 | Production identity/key custody and integrated security | OPEN / OWNER-OWNED | Requires exact Owner evidence and implementation validation |
@@ -79,14 +83,14 @@ The following index is the single navigation point for interpreting decisions th
 | OD-03 — 运行时阈值 | 待校准 | 必须实测，本研究没有建立这些数值 |
 | OD-04 — 时间语义 | APPROVED | Phase 1 最小时间语义；完整双时态查询延后至 Phase 2 |
 | OD-04 — BMCP 范围 | APPROVED | Phase 1 只读 BMCP；写操作和多 Agent Principal Registry 保留至 Phase 2 |
-| 生产数据库/部署资格 | OPEN | V3 Phase 1 布局具有约束力；本研究不证明生产就绪 |
+| 生产数据库/部署资格 | OPEN | 历史 V3 快照记录了 Phase 1 布局；本研究不据此声称当前版本获批或已具备生产就绪性 |
 | 检索引擎与向量设施 | CANDIDATE / OPEN | 只能作为派生投影；选择需要实测检索收益 |
 | 外部 Workflow Engine 或消息 Broker | CONDITIONAL | 不得替代 Canonical SQL 权威或 Forget 语义 |
 | 生产身份/密钥托管及集成安全 | OPEN / OWNER-OWNED | 需要精确 Owner 证据和实现验证 |
 | 工作负载容量和 SLO | UNVERIFIED | 需要批准的负载输入和可复现测量 |
 | 端到端可行性 | NOT YET PROVEN | 需要实现、故障、恢复和独立审查证据 |
 
-## 3. V3 binding constraints / V3 约束
+## 3. Historical V3 snapshot constraints / 历史 V3 快照约束
 
 The following constraints are not technology options within this research package.
 
@@ -118,7 +122,7 @@ Plaintext SQLite cannot be represented as providing L4 media-level irrecoverabil
 
 ### 3.5 Context, time and protocol
 
-- `CachePolicy::Balanced` is the approved default.
+- `CachePolicy::Balanced` is approved in the historical V3 snapshot; this does not imply approval of the current PR-base version.
 - Runtime thresholds remain subject to calibration.
 - Phase 1 uses minimal time semantics.
 - Full bitemporal queries are Phase 2.
@@ -157,7 +161,7 @@ Forget 使用独立的 T1 和 T2 阶段。T2 物理清理不是 T1 抑制的前�
 
 ### 3.5 Context、时间和协议
 
-- `CachePolicy::Balanced` 是批准的默认策略。
+- `CachePolicy::Balanced` 是历史已批准 V3 快照中的默认策略；这不代表当前 PR 基线版本已获批准。
 - 运行时阈值仍需校准。
 - Phase 1 使用最小时间语义。
 - 完整双时态查询属于 Phase 2。
@@ -214,7 +218,7 @@ The two Python reference-model tests in `owner-remediation/` are outside this do
 
 Every factual claim must be classified by its evidence.
 
-- **NORMATIVE:** directly required by V3 or another applicable approved contract.
+- **NORMATIVE:** directly required by the exact cited V3 snapshot or another applicable approved contract; version-specific approval must be checked.
 - **REPOSITORY-EVIDENCED:** supported by an exact repository file, commit or Blob.
 - **EXTERNAL-SOURCE:** supported by an inspected official project source or technical document.
 - **CANDIDATE:** a proposed mechanism without sufficient adoption or conformance evidence.
@@ -231,7 +235,7 @@ All bilingual sections must preserve the same status, qualifications, conditions
 
 每条事实必须按证据分类：
 
-- **NORMATIVE：** V3 或其他适用的已批准契约直接要求。
+- **NORMATIVE：** 精确引用的 V3 快照或其他适用的已批准契约直接要求；必须核验版本对应的批准状态。
 - **REPOSITORY-EVIDENCED：** 有精确仓库文件、Commit 或 Blob 支撑。
 - **EXTERNAL-SOURCE：** 已检查的官方项目来源或技术文档支撑。
 - **CANDIDATE：** 尚无充分采用或符合性证据的候选机制。
@@ -250,17 +254,17 @@ All bilingual sections must preserve the same status, qualifications, conditions
 
 **NOT YET PROVEN.**
 
-V3 establishes an approved Phase 1 architecture contract. It does not establish that the implementation, security properties, performance, operational recovery or production deployment have passed their required acceptance evidence.
+The historical V3 snapshot at `40afc35eb83761aa0f64dac893198bb064542a49` records an approved Phase 1 architecture contract for that exact version. The current PR-base contract is `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`; its approval is not established. Neither version status establishes that implementation, security properties, performance, operational recovery or production deployment have passed their required acceptance evidence.
 
 The research task is to determine whether mature technologies can satisfy that contract without duplicating authority or weakening its invariants.
 
-The research does not approve a production database beyond the applicable V3 constraints, select a vector service, authorize distributed deployment, or declare any implementation gate passed.
+The research does not approve a production database beyond the historical V3 snapshot constraints, select a vector service, authorize distributed deployment, or declare any implementation gate passed.
 
 **NOT YET PROVEN（尚未证明）。**
 
-V3 已经建立获批准的 Phase 1 架构契约，但这不代表实现、安全属性、性能、运维恢复或生产部署已经通过相应验收证据。
+历史 V3 快照 `40afc35eb83761aa0f64dac893198bb064542a49` 记录了仅适用于该精确版本的已批准 Phase 1 架构契约。当前 PR 基线合同为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`，其批准状态尚未建立。任何版本状态都不代表实现、安全属性、性能、运维恢复或生产部署已经通过相应验收证据。
 
 本研究的任务是判断成熟技术能否在不复制权威、不削弱架构不变量的前提下兑现该契约。
 
-本研究不批准超出 V3 适用约束的生产数据库、不选择向量服务、不授权分布式部署，也不宣布任何实现门禁通过。
+本研究不批准超出历史 V3 快照约束的生产数据库、不选择向量服务、不授权分布式部署，也不宣布任何实现门禁通过。
 
