@@ -21,7 +21,7 @@ technologies, or assert Owner review.
 
 The authoring and finalization work is attributed to:
 
-- implementing_ai_session: 6b0ff1b8-0f0c-83ee-aed4-5b7871e1e33a
+implementing_ai_session: 6b0ff1b8-0f0c-83ee-aed4-5b7871e1e33a
 - Session UUID: `6b0ff1b8-0f0c-83ee-aed4-5b7871e1e33a`
 
 The session produced the decision-register content and the subsequent

@@ -95,7 +95,7 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-054/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
-    relationship: registration
+    relationship: reference
 
 session_evidence:
   - role: implementation_authoring
@@ -133,7 +133,15 @@ implementation:
     - "14-ai-development/work-items/AID-2027-054/prompt-v2.md"
     - "14-ai-development/work-items/AID-2027-054/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
-
+  tests:
+    - "python -X utf8 scripts/ci/check_markdown_link_integrity.py → PASS (4 pre-existing dangling references)"
+    - "python -X utf8 scripts/ci/check_module_doc_map.py → RESULT: PASS (14 rows, 14 crates, 14 doc roots)"
+    - "python -X utf8 scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49 → PASS (incremental)"
+    - "python -X utf8 scripts/check_bilingual_docs.py（BASE_SHA/HEAD_SHA/PR_BODY 注入）→ PASS (2 changed paths inspected)"
+    - "python -X utf8 scripts/ci/check_work_item_claims.py --base-ref origin/main --head-ref HEAD --pull-request 2862 --repository oahcom/AiMemoryBrainArchitecture → PASS"
+    - "python -X utf8 scripts/ci/check_work_item_uniqueness.py --base origin/main --head HEAD → PASS"
+    - "python -X utf8 scripts/ci/check_repository_hygiene.py --base 40afc35eb83761aa0f64dac893198bb064542a49 --head <head> → 本 manifest 0 条 review-contract 发现（基线既有 1 条属 AID-2026-1013）"
+    - "结构对等校验：标题 15/15、层级序列相等、标识 38/38（对称差空）、表格行 61/61、NOT_CREATED 19/19"
 review:
   required: true
   status: PENDING
