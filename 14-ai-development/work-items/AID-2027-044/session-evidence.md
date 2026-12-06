@@ -64,8 +64,8 @@ memory-runtime primitives that exist.
 
 ## Coordinator verification (measured, not asserted)
 
-- Local structural self-check on the exact head: changed paths equal the four
-  declared files, no forbidden path, `git diff --check` clean, heading counts
+- Local structural self-check on the exact head: the four documentation paths
+  in the eight-file PR diff match the declared documentation set; no forbidden path, `git diff --check` clean, heading counts
   unchanged from base for all 14 files and identical between mirrors for all 7
   pairs, 0 broken relative links, UTF-8 without BOM, LF-only.
 - `scripts/check_bilingual_docs.py` with the exact base and head: PASS, 4

@@ -328,7 +328,7 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 | §9：Scope 和 Permission 均为必需条件；授权失败时必须 fail-closed。 | verified-read 准入和 suppression 门禁对其检查的维度执行 fail-closed；端到端 Recall 强制执行仍未确立。 | PARTIAL | `crates/memory-runtime/src/verified_read.rs`；`crates/memory-runtime/src/lib.rs`；`crates/memory-authorization/src/lib.rs` |
 | §10–§11：必须具备精确版本/代次新鲜度以及包含授权信息的缓存键。 | verified-read 路径已验证 FTS5/Vector Partition Watermark；完整的每通道/每候选新鲜度向量及 Runtime Cache 验证尚未映射。 | PARTIAL | `crates/memory-runtime/src/verified_read.rs`；`crates/memory-store/src/lib.rs`；`crates/memory-context/src/budget.rs` |
 | §12–§14：必须具备故障处理、经过标定的性能预算以及保护隐私的可观测性。 | 上下文预算和交付生命周期报告已经存在，但 Runtime 回退、数值标定以及 Runtime 跟踪覆盖尚未得到验证。 | PARTIAL | `crates/memory-context/src/observability.rs` |
-| §19：准入、精确命中规范复验、最终序列化和 G handoff 均要求重复执行授权与 Forget-fence 检查。 | Runtime verified-read、suppression 和最终结果输出检查点已有部分实现及测试覆盖；包含 G handoff 的完整端到端序列尚未确立。 | PARTIAL | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/tests/retrieval_suppression.rs`；`crates/memory-context/tests/forget_excludes_from_context.rs`；`crates/agent-integration/tests/context_snapshot_delivery.rs` |
+| §19：准入、精确命中规范复验、最终序列化和 G handoff 均要求重复执行授权与 Forget-fence 检查。 | Runtime verified-read、suppression 和最终结果输出检查点已有部分实现及测试覆盖；包含 G handoff 的完整端到端序列尚未确立。 | PARTIAL | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/tests/retrieval_suppression.rs`；`crates/brain-cli/tests/forget_excludes_from_context.rs`；`crates/agent-integration/tests/context_snapshot_delivery.rs` |
 
 ## 未实现项
 

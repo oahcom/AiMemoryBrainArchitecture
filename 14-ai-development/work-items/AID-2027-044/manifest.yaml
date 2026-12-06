@@ -46,7 +46,7 @@ scope:
     - "crates/** runtime code, tests and Cargo manifests"
     - "05-memory-runtime/** root phase documents (other lane; referenced only)"
     - "13-engineering-decisions/rt-evidence-ledger.md and architecture-freeze-v3-contract*"
-    - "docs/governance/**, 00-governance/**, 14-ai-development/** except this work item directory"
+    - "docs/governance/**, 00-governance/**, 14-ai-development/** except this work item directory and 14-ai-development/work-items/INDEX.md"
     - "scripts/**, .github/**"
   contract:
     - "Every status word in the changed rows is backed by a symbol or file that exists at the declared base commit; PARTIAL is the strongest status claimed."
@@ -56,7 +56,7 @@ scope:
 
 evidence:
   - type: local_test
-    description: "python -X utf8 m15_selfcheck.py: changed paths equal the four declared documentation files; no forbidden path; git diff --check clean; heading counts identical to base for all 14 files and identical between en and zh-CN for all 7 pairs (8/20/12/24/32/23/25); 0 broken relative links; all files UTF-8 without BOM and LF-only."
+    description: "python -X utf8 m15_selfcheck.py: the documentation-path subset of the eight-file PR diff equals the four declared documentation files (the other four are work-item registration files); no forbidden path; git diff --check clean; heading counts identical to base for all 14 files and identical between en and zh-CN for all 7 pairs (8/20/12/24/32/23/25); 0 broken relative links; all files UTF-8 without BOM and LF-only."
     verification_status: VERIFIED
   - type: local_test
     description: "python -X utf8 scripts/check_bilingual_docs.py with BASE_SHA=40afc35eb8, PR_BODY carrying BILINGUAL-MANIFEST: COMPLETE: PASS, 4 changed paths inspected, 0 new gaps, exit 0."
