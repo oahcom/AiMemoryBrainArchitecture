@@ -100,8 +100,8 @@ The following results were recorded for the three documentation files:
 - Diff statistics for the three documentation-only files:
   - `docs/README.md`: `+70 -62`
   - `docs/documentation-style-guide.md`: `+141 -118`
-  - `docs/glossary/architecture-glossary.md`: `+106 -38`
-  - Three-document subtotal: `+317 -218`
+  - `docs/glossary/architecture-glossary.md`: `+112 -38`
+  - Three-document subtotal: `+323 -218`
 - Glossary coverage: five of the six contract-referenced entries were already present in the base glossary; this revision expands those entries and adds a standalone `ForgetFenceGeneration` row. This is a coverage refinement, not six newly introduced terms.
 - Work Item evidence files are newly added in this PR, so their own line counts are included in the PR aggregate; this record does not assert a self-referential PR-level aggregate. The documentation-subset figures are the reproducible assertion.
 - Bilingual manifest: `BILINGUAL-MANIFEST: COMPLETE`.
@@ -116,7 +116,7 @@ The commands below use Windows PowerShell syntax. `<WT>` denotes the worktree ro
 
    Command: `git -C <WT> diff --numstat 40afc35eb83761aa0f64dac893198bb064542a49`
 
-   Expected output: Exactly 6 rows; the three documentation rows are `70 61 docs/README.md`, `141 118 docs/documentation-style-guide.md`, and `106 38 docs/glossary/architecture-glossary.md`; documentation subtotal `+317 -217`.
+   Expected output: Exactly 6 rows; the three documentation rows are `70 62 docs/README.md`, `141 118 docs/documentation-style-guide.md`, and `112 38 docs/glossary/architecture-glossary.md`; documentation subtotal `+323 -218`.
 
 2. Path boundary and out-of-bound check
 
