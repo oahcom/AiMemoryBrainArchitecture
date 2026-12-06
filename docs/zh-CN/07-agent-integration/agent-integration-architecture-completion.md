@@ -96,7 +96,7 @@ Issue #7 保留控制性实现状态 IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEER
 | 关注点 | MCP | BMCP |
 |---|---|---|
 | 关系 | Agent Host/Client 到 Tool/Resource Server | Agent Adapter/Runtime 到 Memory Brain |
-| 目的 | 标准化工具和资源交互 | Brain 记忆控制语义：Telemetry、Recall/Context 交换、Delivery/Applied Evidence |
+| 目的 | 标准化工具和资源交互 | Memory Brain 与 Agent Adapter 之间的 Brain Memory Context Protocol：Telemetry、Event Ingress 引用、Context Snapshot/Delta、Delivery Lifecycle、ACK、Capability Negotiation、Forget/Revocation 和 Administrative Governance |
 | 负责内容 | MCP Server 生命周期、方法、Tool/Resource 暴露、MCP 请求/响应与协议错误 | 记忆控制消息语义和版本化 BMCP 契约 |
 | Transport | 按采用的 MCP 规范选择并实现 | H 所有的 BMCP Transport Binding；尚未冻结 |
 | 权威性 | 本身不授予 Brain 数据访问权 | 不替代 I 授权、D 生命周期/Forget 或 G Context 权威 |
@@ -111,7 +111,9 @@ Issue #7 保留控制性实现状态 IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEER
 - Agent / Host：推理、规划、任务拆解、行动选择、工具调用、原生会话状态和 Agent 安全策略。
 - Agent Integration（C）：Agent 兼容性、MCP 分发映射、请求关联、校验和响应映射；不拥有 H Wire 契约。
 - MCP Server Runtime：Listener/进程生命周期和 MCP 协议处理；不拥有 Canonical Memory 语义。
-- BMCP Protocol / Adapter（H）：Wire Schema、Transport Envelope、ACK 语义、Validator 和协议符合性。
+- Context Synchronization Engine（Runtime 子系统；具体工程 Owner/Repository 留待工程阶段分配）：Delivery Attempt/Status 和对账；不创建 Context 版本或语义 ChangeSet。
+- Protocol Gateway / BMCP（H）：经认证的协议 Envelope、版本/能力协商、Wire Schema、Transport、ACK 编码和验证；不解释语义事实，也不拥有 Memory。
+- Agent Adapter（C）：Agent 侧集成及 Inference Boundary 应用；不重新定义 Brain Memory Policy 或 H Wire 编码。
 - Memory Context（G）：期望 Context 成员、确定性排序/预算、Context 版本和私有 Delivery Intent。
 - Memory Domain/Lifecycle（B/D/E/F/Storage）：各自权威范围内的规范身份、生命周期、检索/激活、生产和持久化。
 - 身份与授权（I）：主体、策略决策、PermissionEpoch、信任和撤销语义。
