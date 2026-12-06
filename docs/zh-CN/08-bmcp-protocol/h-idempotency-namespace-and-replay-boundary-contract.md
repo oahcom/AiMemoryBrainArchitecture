@@ -5,24 +5,20 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "c188b552534e11d4a4d4a1ffe4455baf82fe22b45503c0a252082c5ba0053e00"
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference:
-        - "Work Item AID-2026-099"
-        - "Issues #1212, #1208, #1135"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference: []
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Candidate only; implementation, production durability, multi-replica linearizability and cross-owner acceptance are not claimed."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null

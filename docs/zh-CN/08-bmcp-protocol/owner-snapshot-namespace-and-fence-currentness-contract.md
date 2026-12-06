@@ -11,19 +11,14 @@ document_metadata:
   domain: "protocol"
   lifecycle:
     approval:
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       approval_scope:
         type: "Full-document"
-      approved_version:
-        scheme: "content-hash"
-        value: "70af38e67ef9415e9e0a17b3de7c5441e6784b64d6d791b3b05818449df49146"
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-02"
-      decision_status: "Approved"
-      evidence_reference:
-        - "Issue #25 comments 7008208052 (NS-PR-01..05), 7008249894 (FC-01..04), 7009205234 (four decisions)"
-        - "Owner Architecture Ruling 2026-12-01 decision 2: Phase 1 DECIDED protocol baseline is BMCP 1.2.17 (#2062, #1999)"
-        - "Owner H design-stage approval 2026-12-02 (Phase 1 BMCP 1.2.17 DECIDED; 1.3.0 remains CANDIDATE Phase-2; implementation unverified)"
+      approved_version: null
+      approver: null
+      decision_date: null
+      decision_status: "Draft"
+      evidence_reference: []
       revocation: null
     archival:
       archival_reason: null
@@ -33,7 +28,7 @@ document_metadata:
       last_verification_note: "Body bytes below are preserved; only the section 1 version and status lines are updated for the Owner ruling. No implementation, conformance-vector or CI evidence is asserted."
       last_verified_date: null
       verification_status: "Unverified"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       effective_date: null
       supersedes: []
