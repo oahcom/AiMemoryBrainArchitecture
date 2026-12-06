@@ -95,7 +95,12 @@ session_evidence:
   - role: implementation_authoring
     issue_refs:
       - "#2877"
-    implementing_ai_session: "NOT_RECORDED"
+    implementing_ai_session: "6b151cd3-f124-83ec-b0bf-0b46be71fa4b"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-019/prompt-v1.md"
+    executed_prompt_sha256: "82ac1de62d9f4a7dc9d63802191010b39fd94d688f4fa2be3c6468ec54b1efb2"
+    executed_prompt_bytes: 4002
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-019/session-evidence.md"
 
 implementation:

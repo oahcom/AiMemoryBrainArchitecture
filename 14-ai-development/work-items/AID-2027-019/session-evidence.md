@@ -120,10 +120,13 @@ review completion.
 
 ## Session identity
 
-implementing_ai_session: NOT_RECORDED
+implementing_ai_session: 6b151cd3-f124-83ec-b0bf-0b46be71fa4b
 
-The actual session UUID has not been independently obtained. No session
-identifier is fabricated.
+This identifier is the authoring conversation recorded by the local session
+harness that stored the executed prompt and its reply
+(`reply-6b151cd3-164450.md`). It is the ChatGPT conversation that produced the
+document decisions implemented by this work item; it is not a human approver
+and carries no approval authority.
 
 ## Work-item claim
 
@@ -137,6 +140,67 @@ e2ae09cbc9adb05c286af5b4429a37d7cf7b2386
 
 Claim result and expiry are recorded as owner-supplied claim evidence.
 They are not a document approval or PR acceptance.
+
+## Actual AI input
+
+Executed prompt snapshot: `14-ai-development/work-items/AID-2027-019/prompt-v1.md`
+(SHA-256 `82ac1de62d9f4a7dc9d63802191010b39fd94d688f4fa2be3c6468ec54b1efb2`, 4002 bytes).
+
+Verbatim opening of the executed input:
+
+```
+# AID-2027-019 Authoring Prompt Snapshot
+
+Perform the M03 documentation-only work in `oahcom/AiMemoryBrainArchitecture` on branch `docs/pure-arch-m03-docs-04-compiler`, based on `40afc35eb83761aa0f64dac893198bb064542a49`, tracked by Issue #2877 and Work Item AID-2027-019.
+
+## Objective
+
+Converge the English and Simplified Chinese mirrors of the Memory Compiler reading guide and Accepted Receipt / Idempotency contract. Correct source pointers against the exact base tree, remove stale approval claims from modified mirrors, preserve the distinction between the informative reading guide and the normative Accepted Receipt specification, and register truthful session/work-item evidence.
+
+## Authorized scope
+
+May modify only:
+- `docs/en/04-memory-compiler/README.md`
+- `docs/zh-CN/04-memory-compiler/README.md`
+- `docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md`
+- `docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md`
+- `14-ai-development/work-items/AID-2027-019/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-019/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-019/session-evidence.md`
+- generated `14-ai-development/work-items/INDEX.md`
+
+Do not modify governance policy, scripts, workflows, Rust crates, benchmarks, Cargo files, root `04-memory-compiler/**`, or `docs/{en,zh-CN}/{00-governance,14-ai-development}/**`. Do not alter any baseline or the Issue #2877 body.
+
+## Required factual corrections
+
+```
+
+## AI-visible output
+
+Verbatim opening of the authoring session's reply (conversation `6b151cd3-f124-83ec-b0bf-0b46be71fa4b`):
+
+```
+## 1. 载体与基线核验
+
+| 项目 | 核验结果 |
+|---|---|
+| 仓库 | `oahcom/AiMemoryBrainArchitecture` |
+| Issue | #2877，OPEN |
+| 分支 | `docs/pure-arch-m03-docs-04-compiler`，存在 |
+| Base | `40afc35eb83761aa0f64dac893198bb064542a49` |
+| Work item | AID-2027-019，按你提供的 claim 结果使用 |
+| PR | 尚未创建，符合当前协议顺序 |
+| RMC | 设备仍离线，本轮不依赖它 |
+| SO MCP | 已检查会话列表；未将未确认的会话身份冒充实现者身份 |
+
+Issue #2877 的真实正文也已读取。其三个关键字段确实是：
+
+- AI-assisted work：YES
+- Session evidence reference：`14-ai-development/work-items/AID-2027-019/session-evidence.md`
+- Related issue(s)：NONE
+
+我不会修改这个 Issue。
+```
 
 ## Validation status
 
