@@ -70,7 +70,7 @@ memory-runtime primitives that exist.
   pairs, 0 broken relative links, UTF-8 without BOM, LF-only.
 - `scripts/check_bilingual_docs.py` with the exact base and head: PASS, 4
   changed paths inspected, 0 new gaps.
-- `scripts/ci/check_pr_body_path_claims.py`: 24/24 claims verified.
+- `scripts/ci/check_pr_body_path_claims.py`: 23/23 claims verified.
 - Source check: every cited symbol and file exists in the tree at the base
   commit.
 

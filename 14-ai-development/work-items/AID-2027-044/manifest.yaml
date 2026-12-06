@@ -62,7 +62,7 @@ evidence:
     description: "python -X utf8 scripts/check_bilingual_docs.py with BASE_SHA=40afc35eb8, PR_BODY carrying BILINGUAL-MANIFEST: COMPLETE: PASS, 4 changed paths inspected, 0 new gaps, exit 0."
     verification_status: VERIFIED
   - type: local_test
-    description: "python -X utf8 scripts/ci/check_pr_body_path_claims.py --head <head>: 24/24 claims verified, 0 violations, exit 0."
+    description: "python -X utf8 scripts/ci/check_pr_body_path_claims.py --head <head>: 23/23 claims verified, 0 violations, exit 0."
     verification_status: VERIFIED
   - type: source_check
     description: "Symbols cited by the changed rows were located in the tree at the base commit: ActivationPolicyEngine::evaluate_candidate, decide_activation, VerifiedReadContext::verify_with_partitions, DerivedIndexWatermark, CandidateRecord, ActivationDecision, plus worker_isolation.rs and tests/retrieval_suppression.rs."
@@ -118,7 +118,7 @@ implementation:
   tests:
     - "PASS: local structural self-check on the exact head (paths, headings, links, encoding)"
     - "PASS: check_bilingual_docs.py on the exact head (exit 0)"
-    - "PASS: check_pr_body_path_claims.py (24/24 claims)"
+    - "PASS: check_pr_body_path_claims.py (23/23 claims)"
 
 review:
   required: true
