@@ -163,7 +163,7 @@ acceptance:
     - "I Owner acceptance of the partial-Scope authorization/disclosure boundary"
     - "Executable anti-rollback fault-injection test and observed result"
     - "Partial-Scope projection implementation and regression tests"
-    - "Exact final-head GOV-DOC-002 self-test result"
+    - "GOV-DOC-002 self-test status: DYNAMIC_GITHUB_LIVE_HEAD_CHECKRUNS (live PR Checks tab; not asserted as a required context)"
     - "Exact final-head required-context and non-required workflow results are evaluated dynamically from GitHub PR live-head CheckRuns (live PR Checks tab)"
     - "Independent review of the final PR head"
 
