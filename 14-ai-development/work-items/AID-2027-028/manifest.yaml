@@ -55,7 +55,7 @@ evidence:
     description: "The PR author previously reported PASS for python scripts/check_bilingual_docs.py (9 changed paths, 74 frozen, 0 new gaps); python scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49; and python scripts/ci/check_line_endings.py (0 violations). These results remain author-reported and were not independently reproduced on the exact PR head."
     verification_status: "NOT_VERIFIED"
   - type: "review_limitation"
-    description: "Exact-head local reproduction in a clean checkout was NOT RUN. The available remote checkout was at a different HEAD and had unrelated modified files; it was not used as evidence of a clean checkout at d4f8ea7692fca5242d652b143658d697e8d6c230."
+    description: "Exact-head local reproduction in a clean checkout was NOT RUN. The available remote checkout was at a different HEAD and had unrelated modified files; it was not used as evidence of a clean checkout at the reviewed head."
     verification_status: "NOT_VERIFIED"
 
 documentation:
