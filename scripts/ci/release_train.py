@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_approval as ra
+import pure_arch_policy as pap
 from release_train_integration import (
     audit_integrated_commits,
     build_integration_protection_payload,
@@ -50,8 +51,8 @@ REQUIRED_CHECKS: Tuple[str, ...] = (
 
 READY_LABEL = "ready-for-release"
 EJECTED_LABEL = "release-ejected"
-BLOCKING_LABELS = (EJECTED_LABEL, "release-train-ejected", "do-not-merge", "needs-owner-triage", "rust-impl-out-of-scope")
-PURE_ARCH_EXEMPTION_LABEL = "owner-exempt-pure-arch"
+BLOCKING_LABELS = (EJECTED_LABEL, "release-train-ejected", "needs-owner-triage", *sorted(pap.ABSOLUTE_BLOCKING_LABELS))
+PURE_ARCH_EXEMPTION_LABEL = pap.OWNER_EXEMPTION_LABEL
 REQUIRED_CHECKS_APP_ID = 15368
 MAX_LOCK_HOLD_SECONDS = 5400
 
@@ -174,6 +175,7 @@ class CandidatePR:
     changed_paths: List[str] = field(default_factory=list)
     path_evidence_complete: bool = True
     path_exemption_verified: bool = False
+    path_entries: List[Dict[str, Any]] = field(default_factory=list)
 
 
 
@@ -696,39 +698,11 @@ def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str
 
 
 def is_forbidden_architecture_path(path: str) -> bool:
-    """Return whether a Git path crosses the pure-architecture implementation boundary."""
-    if not isinstance(path, str) or not path or "\x00" in path:
-        raise ValueError("invalid changed path")
-    normalized = path.replace("\\", "/")
-    if normalized.startswith("/") or re.match(r"^[A-Za-z]:", normalized):
-        raise ValueError(f"absolute changed path: {path!r}")
-    parts = normalized.split("/")
-    if any(part in ("", ".", "..") for part in parts):
-        raise ValueError(f"non-canonical changed path: {path!r}")
-    normalized = "/".join(parts).casefold()
-    return normalized == "crates" or normalized.startswith("crates/") or normalized == "benchmarks" or normalized.startswith("benchmarks/")
+    return pap.is_forbidden_path(path)
 
 
 def verify_pure_arch_owner_exemption(labels: Sequence[str], reviews: Sequence[Dict[str, Any]], head_sha: str) -> bool:
-    """Require the latest Owner review for this exact head to carry the exemption marker."""
-    if PURE_ARCH_EXEMPTION_LABEL not in {str(label).casefold() for label in labels}:
-        return False
-    owner_reviews = [
-        review for review in reviews
-        if isinstance(review, dict)
-        and str((review.get("user") or {}).get("login") or "").casefold() == "oahcom"
-        and review.get("commit_id") == head_sha
-    ]
-    if not owner_reviews:
-        return False
-    latest = max(owner_reviews, key=lambda review: str(review.get("submitted_at") or ""))
-    body = str(latest.get("body") or "")
-    return bool(
-        latest.get("state") == "APPROVED"
-        and "<!-- PURE_ARCH_EXEMPTION" in body
-        and re.search(r"(?im)^\s*head_sha:\s*" + re.escape(head_sha) + r"\s*$", body)
-        and re.search(r"(?im)^\s*reason:\s*\S.*$", body)
-    )
+    return pap.verify_owner_exemption(labels, reviews, head_sha)
 
 
 def select_eligible_prs(
@@ -1165,6 +1139,7 @@ class GitHubCLI:
                 if not head_sha or not isinstance(declared_count, int) or declared_count < 0:
                     raise RuntimeError(f"PR #{num} lacks trustworthy head SHA/changedFiles metadata")
                 changed_paths: List[str] = []
+                path_entries: List[Dict[str, Any]] = []
                 path_complete = declared_count <= 300
                 if path_complete:
                     raw_paths = self._run([
@@ -1179,14 +1154,33 @@ class GitHubCLI:
                         path_complete = False
                     else:
                         for record in records:
-                            changed_paths.append(record["filename"])
-                            if record.get("previous_filename") is not None:
-                                if not isinstance(record["previous_filename"], str):
+                            status_map = {"added": "A", "modified": "M", "removed": "D", "renamed": "R", "copied": "C", "changed": "T"}
+                            status = status_map.get(record.get("status"))
+                            if status is None:
+                                path_complete = False
+                                break
+                            paths = []
+                            previous = record.get("previous_filename")
+                            if (status in {"R", "C"}) != (isinstance(previous, str) and bool(previous)):
+                                path_complete = False
+                                break
+                            if previous is not None:
+                                if not isinstance(previous, str) or not previous:
                                     path_complete = False
                                     break
-                                changed_paths.append(record["previous_filename"])
+                                paths.append(previous)
+                            paths.append(record["filename"])
+                            try:
+                                for changed_path in paths:
+                                    pap.is_forbidden_path(changed_path)
+                            except ValueError:
+                                path_complete = False
+                                break
+                            changed_paths.extend(paths)
+                            path_entries.append({"status": status, "paths": paths, "sha": record.get("sha")})
                 exemption_verified = False
-                if PURE_ARCH_EXEMPTION_LABEL in {label.casefold() for label in labels}:
+                forbidden_entries = [entry for entry in path_entries if any(pap.is_forbidden_path(path) for path in entry["paths"])]
+                if path_complete and forbidden_entries and PURE_ARCH_EXEMPTION_LABEL in {label.casefold() for label in labels}:
                     raw_reviews = self._run([
                         "gh", "api", "--paginate", "--slurp",
                         f"repos/{self.repo}/pulls/{num}/reviews?per_page=100",
@@ -1195,7 +1189,30 @@ class GitHubCLI:
                     if not isinstance(review_pages, list) or any(not isinstance(page, list) for page in review_pages):
                         raise RuntimeError(f"PR #{num} Owner exemption review pagination is malformed")
                     reviews = [review for page in review_pages for review in page]
-                    exemption_verified = verify_pure_arch_owner_exemption(labels, reviews, head_sha)
+                    owner_approved = verify_pure_arch_owner_exemption(labels, reviews, head_sha)
+                    if owner_approved:
+                        main_sha = self._run(["gh", "api", f"repos/{self.repo}/branches/main", "--jq", ".commit.sha"]).strip()
+                        if not re.fullmatch(r"[0-9a-f]{40}", main_sha):
+                            raise RuntimeError("main baseline SHA is missing or malformed")
+                        self._git_remote(["fetch", "--no-tags", "origin", main_sha])
+                        self._git_remote(["fetch", "--no-tags", "origin", head_sha])
+                        baseline_blobs: Dict[str, str] = {}
+                        head_blobs: Dict[str, str] = {}
+                        for entry in forbidden_entries:
+                            if entry["status"] == "D":
+                                continue
+                            path = entry["paths"][-1]
+                            if not pap.is_forbidden_path(path):
+                                continue
+                            current = _git_blob_at(head_sha, path)
+                            if current:
+                                head_blobs[path] = current
+                            baseline = _git_blob_at(main_sha, path)
+                            if baseline:
+                                baseline_blobs[path] = baseline
+                        exemption_verified = pap.exemption_diff_is_baseline_restoration(
+                            forbidden_entries, baseline_blobs, head_blobs
+                        )
                 seen[num] = CandidatePR(
                     number=num,
                     title=str(item.get("title") or ""),
@@ -1209,6 +1226,7 @@ class GitHubCLI:
                     changed_paths=changed_paths,
                     path_evidence_complete=path_complete,
                     path_exemption_verified=exemption_verified,
+                    path_entries=path_entries,
                 )
         return list(seen.values())
 
@@ -2299,9 +2317,117 @@ def emergency_revert_tag(
         }
 
 
+
+def _run_checked(args: Sequence[str], *, env: Optional[Dict[str, str]] = None) -> str:
+    proc = subprocess.run(list(args), text=True, capture_output=True, env=env, check=False)
+    if proc.returncode:
+        raise RuntimeError(f"command failed ({proc.returncode}): {' '.join(args)}: {proc.stderr.strip()}")
+    return proc.stdout.strip()
+
+
+def _git_blob_at(commit: str, path: str) -> Optional[str]:
+    proc = subprocess.run(["git", "rev-parse", f"{commit}:{path}"], text=True, capture_output=True, check=False)
+    if proc.returncode:
+        return None
+    value = proc.stdout.strip()
+    if not re.fullmatch(r"[0-9a-f]{40,64}", value):
+        return None
+    object_type = subprocess.run(["git", "cat-file", "-t", value], text=True, capture_output=True, check=False)
+    return value if object_type.returncode == 0 and object_type.stdout.strip() == "blob" else None
+
+
+def _parse_name_status_z(raw: bytes) -> List[Dict[str, Any]]:
+    fields = raw.split(b"\x00")
+    if fields and fields[-1] == b"":
+        fields.pop()
+    entries: List[Dict[str, Any]] = []
+    index = 0
+    while index < len(fields):
+        status_text = fields[index].decode("ascii", "strict")
+        index += 1
+        match = re.fullmatch(r"(A|M|D|T|U|X|B|R[0-9]{1,3}|C[0-9]{1,3})", status_text)
+        if not match:
+            raise ValueError(f"unknown Git diff status: {status_text!r}")
+        status = match.group(1)[0]
+        count = 2 if status in {"R", "C"} else 1
+        if index + count > len(fields):
+            raise ValueError("truncated NUL-delimited Git diff record")
+        paths = [item.decode("utf-8", "strict") for item in fields[index:index + count]]
+        index += count
+        for path in paths:
+            pap.is_forbidden_path(path)
+        entries.append({"status": status, "paths": paths})
+    return entries
+
+
+def _check_pure_arch_guard() -> int:
+    event_path = os.environ.get("GITHUB_EVENT_PATH", "")
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if not event_path or not repo or not re.fullmatch(r"[^/]+/[^/]+", repo):
+        raise RuntimeError("GITHUB_EVENT_PATH/GITHUB_REPOSITORY missing or invalid")
+    event = json.loads(Path(event_path).read_text(encoding="utf-8"))
+    pr = event.get("pull_request") if isinstance(event, dict) else None
+    if not isinstance(pr, dict) or not isinstance(pr.get("number"), int):
+        raise RuntimeError("pull_request payload missing or malformed")
+    base = ((pr.get("base") or {}).get("sha") or "").strip()
+    head = ((pr.get("head") or {}).get("sha") or "").strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", base) or not re.fullmatch(r"[0-9a-f]{40}", head):
+        raise RuntimeError("missing or malformed exact base/head SHA")
+    labels_raw = pr.get("labels")
+    if not isinstance(labels_raw, list) or any(not isinstance(item, dict) or not isinstance(item.get("name"), str) for item in labels_raw):
+        raise RuntimeError("PR labels missing or malformed")
+    labels = [item["name"] for item in labels_raw]
+    if pap.has_absolute_blocker(labels):
+        raise RuntimeError("absolute blocking policy label present")
+    _run_checked(["git", "fetch", "--no-tags", "origin", base])
+    if _run_checked(["git", "rev-parse", "HEAD"]) != head:
+        raise RuntimeError("checked-out HEAD does not equal exact PR head SHA")
+    for commit in (base, head):
+        _run_checked(["git", "cat-file", "-e", f"{commit}^{{commit}}"] )
+    diff = subprocess.run(["git", "diff", "--name-status", "-z", "--find-renames", base, head], capture_output=True, check=False)
+    if diff.returncode:
+        raise RuntimeError(f"git diff failed: {diff.stderr.decode('utf-8', 'replace')}")
+    entries = _parse_name_status_z(diff.stdout)
+    forbidden = [path for entry in entries for path in entry["paths"] if pap.is_forbidden_path(path)]
+    if forbidden:
+        if not pap.verify_owner_exemption(labels, _fetch_owner_reviews(repo, pr["number"]), head):
+            raise RuntimeError("forbidden paths require current-head Owner approval and exemption label")
+        main_sha = _run_checked(["gh", "api", f"repos/{repo}/branches/main", "--jq", ".commit.sha"])
+        if not re.fullmatch(r"[0-9a-f]{40}", main_sha):
+            raise RuntimeError("main baseline SHA is missing or malformed")
+        _run_checked(["git", "fetch", "--no-tags", "origin", main_sha])
+        _run_checked(["git", "cat-file", "-e", f"{main_sha}^{{commit}}"] )
+        baseline_blobs: Dict[str, str] = {}
+        head_blobs: Dict[str, str] = {}
+        for entry in entries:
+            if entry["status"] == "D":
+                continue
+            path = entry["paths"][-1]
+            if pap.is_forbidden_path(path):
+                baseline = _git_blob_at(main_sha, path)
+                current = _git_blob_at(head, path)
+                if baseline:
+                    baseline_blobs[path] = baseline
+                if current:
+                    head_blobs[path] = current
+        if not pap.exemption_diff_is_baseline_restoration(entries, baseline_blobs, head_blobs):
+            raise RuntimeError("Owner exemption diff is not deletion or exact same-path main-baseline restoration")
+    print(f"PASS: inspected {sum(len(entry['paths']) for entry in entries)} changed path entries; main baseline={main_sha if forbidden else 'not-needed'}; head={head}")
+    return 0
+
+
+def _fetch_owner_reviews(repo: str, number: int) -> List[Dict[str, Any]]:
+    raw = _run_checked(["gh", "api", "--paginate", "--slurp", f"repos/{repo}/pulls/{number}/reviews?per_page=100"])
+    pages = json.loads(raw)
+    if not isinstance(pages, list) or any(not isinstance(page, list) for page in pages):
+        raise RuntimeError("Owner review pagination is incomplete or malformed")
+    return [review for page in pages for review in page if isinstance(review, dict)]
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Run daily AIMBA release train (release/YYYY-MM-DD -> main)")
     parser.add_argument("--repo", default="oahcom/AiMemoryBrainArchitecture")
+    parser.add_argument("--check-pure-arch-guard", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--ensure-locks", action="store_true", help="Watchdog mode: enforce lock_branch=true on main and release/*")
     parser.add_argument("--revert-tag", default=None, help="Emergency forward-revert a released tag (e.g. v2026.12.04) without rewriting main")
@@ -2314,6 +2440,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--approval-issue", type=int, default=None, help="GitHub Issue number containing AIMBA_RELEASE_APPROVAL comments")
     parser.add_argument("--session-db", default=DEFAULT_SESSION_DB, help="Read-only path to so-mcp work-items.sqlite3 (mandatory in strict mode)")
     args = parser.parse_args(argv)
+    if args.check_pure_arch_guard:
+        try:
+            return _check_pure_arch_guard()
+        except Exception as exc:
+            print(f"FAIL-CLOSED: {type(exc).__name__}: {exc}", file=sys.stderr)
+            return 1
     if args.ensure_locks:
         print(json.dumps(ensure_branch_locks(args.repo, lock_file=args.lock_file), ensure_ascii=False, indent=2))
         return 0

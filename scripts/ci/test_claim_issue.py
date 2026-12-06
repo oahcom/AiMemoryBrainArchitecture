@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import claim_issue  # noqa: E402
+import pure_arch_policy as pap  # noqa: E402
 
 
 class FakeClaimClient:
@@ -90,7 +91,7 @@ class ClaimIssueTestCase(unittest.TestCase):
             self.assertIn("in-progress", client.labels_added)
 
     def test_rust_impl_out_of_scope_issue_cannot_be_claimed_even_with_force(self) -> None:
-        for label in ("rust-impl-out-of-scope", "RUST-IMPL-OUT-OF-SCOPE", "do-not-merge"):
+        for label in (*pap.ABSOLUTE_BLOCKING_LABELS, *(item.upper() for item in pap.ABSOLUTE_BLOCKING_LABELS)):
             with self.subTest(label=label):
                 client = FakeClaimClient(labels=[{"name": label}])
                 with self.assertRaisesRegex(claim_issue.ClaimError, "blocked by policy label"):
