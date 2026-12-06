@@ -1,0 +1,91 @@
+work_item_id: AID-2027-047
+title: "Close PR #2884 Work Item evidence gap for Issue #2857"
+class: CI/GOVERNANCE
+risk: R1
+risk_rationale: "This work adds only provenance/evidence documentation, a Work Item index row, and a PR description field. It does not change runtime code, CI policy implementation, branch protection, release configuration, or protected branches."
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-06
+base_commit_sha: "8f72263e960dc8bb8272cc297d2d6e3567e1c9ea"
+prompt_file: "14-ai-development/work-items/AID-2027-047/prompt-v1.md"
+prompt_sha256: "654e7319d44e58083cb66dd24768c721a60b99600d6a04a502cb46bb01632dfa"
+prompt_bytes: 3485
+prompt_file_blob_sha: "ab540cbf7f63dfdead0f5d346d418a51145eafcf"
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: "Register a unique Work Item and complete the PR #2884 / Issue #2857 Session Evidence chain without changing the pure-architecture guard implementation."
+  in_scope:
+    - "Allocate AID-2027-047 only after checking the release tree, all open PR body declarations, and authoritative aid-claims refs."
+    - "Add a schema-conformant manifest, immutable prompt snapshot, and Session Evidence document with verified prompt provenance and issue_refs #2857."
+    - "Bind the authoritative create-only AID claim to PR #2884 and source branch feat/2857-pure-arch-guard."
+    - "Add the Work Item ID field to the PR body and synchronize the Work Item index using the repository renderer."
+    - "Verify Session Evidence and Work item ID claim outcomes from actual CI job logs."
+  out_of_scope:
+    - "Changes to crates/**, benchmarks/**, runtime implementation, or production binaries."
+    - "Changes to release-train integration/drift scripts, governance policy under 00-governance/**, workflows under .github/**, or main required-context configuration."
+    - "Merging PR #2884, reverting commits, changing protected branches, or changing unrelated Work Items."
+  contract:
+    - "The AID must be unique in the target tree, open PR declarations, and immutable claim refs."
+    - "The new manifest must pass the individual work-item manifest schema validator."
+    - "The prompt SHA-256, byte count, and Git blob SHA must match the exact committed prompt bytes."
+    - "Session Evidence must resolve from the PR head tree and its issue_refs must include #2857."
+    - "The PR body must explicitly declare Work Item ID: AID-2027-047 in its field block."
+evidence:
+  - type: ci_log
+    description: "Read the actual PR #2884 Session Evidence job log: the gate failed because the PR body had no Work Item ID field or AID identifier. The Work item ID claim job returned NOT_APPLICABLE with checked=0, not a duplicate-ID violation."
+    verification_status: VERIFIED
+  - type: claim_ref
+    description: "Created and read back refs/heads/aid-claims/AID-2027-047; the immutable claim record binds PR #2884 and feat/2857-pure-arch-guard."
+    verification_status: VERIFIED
+  - type: prompt_integrity
+    description: "Computed prompt SHA-256, byte count, and Git blob SHA from the exact prompt-v1.md bytes on the remote node."
+    verification_status: VERIFIED
+  - type: local_validation
+    description: "The individual manifest schema check, documentation link check, Work Item index renderer check, and incremental document-management check all exited 0."
+    verification_status: VERIFIED
+  - type: legacy_baseline
+    description: "The broad workspace manifest checker reports the same 117 pre-existing legacy findings on base and candidate; compliant count increases from 298 to 299 with AID-2027-047."
+    verification_status: VERIFIED
+documentation:
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-047/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-047/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-047/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+    relationship: reference
+session_evidence:
+  - role: work_item_registration_and_evidence_authoring
+    issue_refs:
+      - "#2857"
+    implementing_ai_session: "6b1517ba-cb90-83ec-83eb-04fa741e3cc2"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-047/prompt-v1.md"
+    executed_prompt_sha256: "654e7319d44e58083cb66dd24768c721a60b99600d6a04a502cb46bb01632dfa"
+    executed_prompt_bytes: 3485
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-047/session-evidence.md"
+implementation:
+  status: IMPLEMENTED
+  summary: "Registered AID-2027-047 and assembled the prompt/session evidence package for PR #2884, including the PR-body Work Item ID declaration and synchronized index row."
+  files_changed:
+    - "14-ai-development/work-items/AID-2027-047/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-047/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-047/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "PR #2884 body: Work Item ID field"
+  tests:
+    - "individual manifest schema validation via validate_text: exit 0"
+    - "python3 scripts/ci/check_work_item_documentation_links.py: exit 0"
+    - "python3 scripts/render_work_item_index.py --check: exit 0"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-06: exit 0"
+    - "GitHub Session Evidence Gate and Work item ID claim: pending final PR CI"
