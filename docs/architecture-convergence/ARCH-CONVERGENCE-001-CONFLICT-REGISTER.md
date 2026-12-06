@@ -44,7 +44,7 @@ document_metadata:
 # ARCH-CONVERGENCE-001 — Conflict Register
 # ARCH-CONVERGENCE-001 — 架构冲突登记册
 
-- Status: **OPEN REGISTER / NON-NORMATIVE — historical statistic: 2/16 RECONCILED (12.5%) at the historical W10 review; controlling current-round dispositions are in §7. The historical count is not a measurement at this baseline.**
+- Status: **OPEN REGISTER / NON-NORMATIVE — historical statistic: 2/16 RECONCILED (12.5%) at the historical W10 review; controlling current-round dispositions are in §6. The historical count is not a measurement at this baseline.**
 - Baseline: `main@40afc35eb83761aa0f64dac893198bb064542a49` (current control baseline); historical baseline: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa` (historical anchor only).
 - Rule: Conflicts remain visible until the authority owning the affected contract resolves them. This register does not decide Owner semantics.
 
@@ -52,7 +52,7 @@ document_metadata:
 
 | ID | Conflict | Evidence | Impact | Required owner(s) | Status / closure condition |
 |---|---|---|---|---|---|
-| CF-001 | README path map vs actual main tree | Main recursive tree has 126 entries; detailed D/E/F/G/H/I/Storage and testing roots absent | Normative source discoverability and implementation traceability | A + each affected Owner | OPEN — approve canonical paths and publish/link exact sources |
+| CF-001 | README path map vs actual main tree | HISTORICAL SNAPSHOT @ e52594f181d2edb77448adcfed64a0fbdffaf3aa: the recursive tree then had 126 entries; the tree size at the control baseline 40afc35eb83761aa0f64dac893198bb064542a49 is UNKNOWN until read. | Normative source discoverability and implementation traceability | A + each affected Owner | OPEN — approve canonical paths and publish/link exact sources |
 | CF-002 | PR #89 says `02-domain-model/` is missing | Main tree and Blob readback confirm six files under `02-domain-model/` | Source inventory in #89 is factually inaccurate | ARCH-CONVERGENCE integration | OPEN — correct report successor; preserve PR #89 as historical draft |
 | CF-003 | H path name `08-protocols/` vs Owner path `08-bmcp-protocol/` | README vs H branch tree | Broken references and duplicate/ambiguous protocol root | H + A | OPEN — H confirms canonical path; update portal map under governance |
 | CF-004 | I path name `10-security-and-governance/` vs actual Owner contracts under `09-security-governance/` | README, I branch tree; I tree contains both directory names | Ambiguous source of truth and potential duplicate contract copies | I + A | OPEN — identify canonical directory and disposition of alternate path |
@@ -73,7 +73,7 @@ document_metadata:
 
 | ID | 冲突 | 证据 | 影响 | 所需 Owner | 状态 / 关闭条件 |
 |---|---|---|---|---|---|
-| CF-001 | README 路径映射与 Main 实际目录树不一致 | Main 递归树有 126 项；详细 D/E/F/G/H/I/Storage 与 testing 根目录缺失 | 规范来源难以发现，实施追溯受阻 | A 及各受影响 Owner | OPEN — 批准规范路径并发布/链接精确来源 |
+| CF-001 | README 路径映射与 Main 实际目录树不一致 | 历史快照 @ e52594f181d2edb77448adcfed64a0fbdffaf3aa：当时递归树有 126 项；控制基线 40afc35eb83761aa0f64dac893198bb064542a49 的树规模在读取前为 UNKNOWN。 | 规范来源难以发现，实施追溯受阻 | A 及各受影响 Owner | OPEN — 批准规范路径并发布/链接精确来源 |
 | CF-002 | PR #89 错称 `02-domain-model/` 缺失 | Main tree 与 Blob 回读确认该目录有六个文件 | #89 来源清单存在事实错误 | ARCH-CONVERGENCE integration | OPEN — 发布更正后继报告；保留 #89 为历史草案 |
 | CF-003 | H 路径名 `08-protocols/` 与 Owner 路径 `08-bmcp-protocol/` 不同 | README 与 H branch tree | 引用失效，协议根目录重复/歧义 | H + A | OPEN — H 确认规范路径；治理 portal map 更新 |
 | CF-004 | I 路径名 `10-security-and-governance/` 与实际合同目录 `09-security-governance/` 不同 | README、I branch tree；I tree 同时包含两个目录 | 来源真相歧义，可能存在重复合同副本 | I + A | OPEN — 明确规范目录及替代目录处置 |
@@ -99,6 +99,8 @@ document_metadata:
 
 Priority is an integration planning classification, not a formal Owner severity change.
 
+优先级是集成规划分类，不是正式的 Owner 严重性变更。
+
 ## 3. Resolution protocol / 冲突解决规则
 
 For every conflict:
@@ -111,6 +113,16 @@ For every conflict:
 7. Preserve unresolved alternatives; do not resolve by silently copying a candidate into main.
 8. Update this register only with evidence and exact commit/PR pins.
 
+对每一项冲突：
+1. 确定拥有该决策的精确权威方和版本。
+2. 读取实时分支引用和精确 Blob；不得仅依赖旧 PR 正文。
+3. 记录受影响的下游消费者及不兼容假设。
+4. 要求 Owner 在其自身分支上接受、拒绝或修订拟议解决方案。
+5. 规范性变更必须满足中英语义一致。
+6. 对状态、并发、崩溃、重试、授权、Forget 和恢复声明，要求可执行的验收测试。
+7. 保留尚未解决的替代方案；不得通过静默复制候选内容到 main 来解决冲突。
+8. 只有在具备证据和精确 commit/PR 锚点时，才更新本登记册。
+
 ## 4. Explicit non-resolutions / 明确不作出的决定
 
 - No Fact/Claim model is selected.
@@ -121,12 +133,23 @@ For every conflict:
 - No external memory product is granted Canonical Truth, Evidence, Authorization, Forget, Lifecycle or Applied authority.
 - No implementation or production activation is authorized.
 
+- 不选择任何 Fact/Claim 模型。
+- 不选择任何物理数据库引擎或部署配置。
+- 不批准新的全局 Forget 状态机。
+- 不作出 Cedar/OPA/OpenFGA 的生产选型。
+- 不冻结任何 H/C/G Applied wire 映射。
+- 不授予任何外部 Memory 产品 Canonical Truth、Evidence、Authorization、Forget、Lifecycle 或 Applied 权威。
+- 不授权任何实现或生产激活。
+
 All conflicts remain OPEN unless the closure evidence above is supplied by the accountable Owner and governance process.
 
+除非责任 Owner 和治理流程提供上述关闭证据，否则所有冲突均保持 OPEN。
 
 ## 5. W10 closure review — 2026-11-27 (AID-2026-253)
 
 This review applies each row's existing closure condition literally. It does not substitute evidence of discussion, product maturity, or a candidate recommendation for the accountable Owner's required decision and acceptance evidence. The register remains DRAFT and NON-NORMATIVE.
+
+本次审查逐字适用每一行既有的关闭条件。讨论记录、产品成熟度或候选方案建议，均不能替代责任 Owner 必须作出的决定及其验收证据。本登记册仍为 DRAFT 且 NON-NORMATIVE。
 
 | ID | Prior status | W10 status | Missing closure evidence / accountable completion |
 |---|---|---|---|
@@ -147,15 +170,38 @@ This review applies each row's existing closure condition literally. It does not
 | CF-015 | OPEN | OPEN | All Owners must complete per-contract bilingual semantic parity and review. Missing: complete contract-by-contract parity evidence and Owner review. |
 | CF-016 | OPEN | OPEN | Product research Owners and Architecture Governance must issue exact Owner ADRs and measured conformance evidence. Missing: approved ADRs and reproducible conformance results. |
 
-### W10 reconciliation accounting
+| ID | 先前状态 | W10 状态 | 缺失的关闭证据 / 责任方待完成事项 |
+|---|---|---|---|
+| CF-001 | OPEN | OPEN | A 和各受影响 Owner 必须批准规范路径并发布/链接精确源文件。缺失：已批准的路径映射及各 Owner 的 source pins。 |
+| CF-002 | OPEN | OPEN | ARCH-CONVERGENCE integration 必须发布针对 PR #89 不准确报告的更正后继文件，同时保留 #89 为历史草案。缺失：更正文件及精确 main-tree/blob 回读。 |
+| CF-003 | OPEN | OPEN | H 必须确认规范路径，A 必须更新治理 portal map。缺失：H 确认及已提交的 portal-map 更正。 |
+| CF-004 | OPEN | OPEN | I 必须确定规范目录并处置替代副本。缺失：I 的明确决定及替代目录处置/回读。 |
+| CF-005 | OPEN | OPEN | Storage 必须发布规范 source index 并明确 L1/L4 状态。缺失：已接受的索引及精确 source/version/status pins。 |
+| CF-006 | ADR-BLOCKED | RECONCILED — SEMANTIC/IDENTITY DECISION ONLY | main 上已批准 OWNER-DECISION-FACT-CLAIM-001.md，blob 为 2225dcb469db37dbebe8d8bab202f3ea4f8b600b，批准版本为 003fa0063e1e359bc91de8c2950366f757bd1210；Owner delegation instrument 为 Issue #305 comment 7042461592。Schema、DDL、API、wire 和 runtime 实现仍明确未冻结。 |
+| CF-007 | OPEN | OPEN | D 和 Storage 必须确定 row ownership、物理引擎/profile，并提供 crash/failover/restore 证据。缺失：已接受的拓扑和可执行恢复证据。 |
+| CF-008 | P0 OPEN | P0 OPEN | D/I/Storage 必须提供闭世界清单、barriers、evidence joins 和 restore proof。缺失：已接受的清单及端到端 Forget/restore 证据。 |
+| CF-009 | OPEN | OPEN | H 和 A 必须固定精确 ancestry、live branch ref、tree digest 和恢复记录。缺失：完整且可复现的 incident-to-restoration 链。 |
+| CF-010 | RECONCILED FOR TREE CURRENTNESS | RECONCILED FOR TREE CURRENTNESS | 已重新核验 live C branch `session-c-agent-integration-2026-11-16`，head 为 `3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c`；tree `db46a6d75cad94040cd5d5be236ce0c68e0964b8` 返回 160 entries / 138 blobs / truncated=false；从 incident 比较返回 ahead=11、behind=0、merge-base=incident。此结论仅限 tree-currentness；Provider Outcome 19/19、exact tested-commit pinning 和端到端 C/Brain 证明仍不属于本次对账范围。 |
+| CF-011 | P0 OPEN | P0 OPEN | G/C/H/I/D/Storage 必须接受精确字段映射、身份、持久化和 crash recovery。缺失：完整映射和验收测试。 |
+| CF-012 | OPEN | OPEN | C/H/Storage 必须发布唯一精确兼容 bundle manifest，并针对该 bundle 触发成功的 schema-only CI。缺失：固定 manifest 和成功的 exact-bundle run。 |
+| CF-013 | CANDIDATE | CANDIDATE | I 必须接受 Cedar wrapper、fail-closed vectors 和撤销测试。缺失：版本固定的 wrapper vectors、撤销证据及 I 的明确批准。 |
+| CF-014 | OPEN | OPEN | Storage/D/Engineering 必须提供代表性 workload、原子性、HA、backup/restore 和运维比较。缺失：可复现 workload 结果及已接受的物理 profile 比较。 |
+| CF-015 | OPEN | OPEN | 所有 Owners 必须完成逐合同中英语义一致性及审查。缺失：完整的逐合同 parity 证据和 Owner review。 |
+| CF-016 | OPEN | OPEN | 产品研究 Owners 和 Architecture Governance 必须发布精确 Owner ADR 及实测 conformance 证据。缺失：已批准 ADR 和可复现符合性结果。 |
+
+### W10 reconciliation accounting / W10 对账
 
 - RECONCILED: 2/16 (12.5%): CF-006 semantic/identity decision only; CF-010 tree currentness only.
 - Unresolved: 14/16. The accountable Owners and missing evidence are listed above.
 - CF-006 meets its own bounded closure condition because an approved Owner-delegated semantic/identity decision is present on main. Its downstream schema/consumer implementation remains explicitly unfrozen and is not included in this reconciliation.
 - The pre-existing CF-010 evidence is retained as recorded in §1. This review does not claim a fresh shell command/output for it; no unexecuted command is represented as measured output.
 
+- RECONCILED：2/16（12.5%）：CF-006 仅语义/身份决议；CF-010 仅 tree currentness。
+- 未解决：14/16。责任 Owner 和缺失证据已在上文列明。
+- CF-006 满足其自身有限关闭条件，因为 main 上存在经 Owner 授权的已批准语义/身份决议。其下游 schema/consumer 实现仍明确未冻结，不包含在本次对账中。
+- 保留 §1 中既有的 CF-010 证据。本次审查不声称为其执行了新的 shell 命令/输出；任何未执行的命令都不会被表述为实测输出。
 
-### CF-006 reproducible evidence anchor
+### CF-006 reproducible evidence anchor / CF-006 可复现证据锚点
 
 - GitHub API: GET /repos/oahcom/AiMemoryBrainArchitecture/contents/14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md?ref=main
 - Observed blob SHA: 2225dcb469db37dbebe8d8bab202f3ea4f8b600b
@@ -163,8 +209,13 @@ This review applies each row's existing closure condition literally. It does not
 - Authority evidence: GET /repos/oahcom/AiMemoryBrainArchitecture/issues/comments/7042461592; comment authored by repository Owner (OWNER association), establishing the delegation instrument.
 - Bounded result: Fact/Claim semantic and identity decision reconciled. Schema, DDL, public API, BMCP wire and runtime implementation remain outside this closure.
 
+- GitHub API：GET /repos/oahcom/AiMemoryBrainArchitecture/contents/14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md?ref=main
+- 观察到的 blob SHA：2225dcb469db37dbebe8d8bab202f3ea4f8b600b
+- Metadata：decision_status=Approved；approved_version=003fa0063e1e359bc91de8c2950366f757bd1210
+- 权威证据：GET /repos/oahcom/AiMemoryBrainArchitecture/issues/comments/7042461592；该评论由仓库 Owner（OWNER association）发布，构成授权委托依据。
+- 有限结论：Fact/Claim 语义与身份冲突已解决。Schema、DDL、public API、BMCP wire 和 runtime 实现仍不属于本次关闭范围。
 
-### CF-010 reproducible evidence anchor
+### CF-010 reproducible evidence anchor / CF-010 可复现证据锚点
 
 - GET /repos/oahcom/AiMemoryBrainArchitecture/branches/session-c-agent-integration-2026-11-16
   - commit.sha = 3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c
@@ -174,14 +225,21 @@ This review applies each row's existing closure condition literally. It does not
 - Compare incident a5dff993e5c2928a28deb777c41023cfe923366f to live C branch head 3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c
   - ahead_by=11; behind_by=0; merge_base=incident commit
 
+- GET /repos/oahcom/AiMemoryBrainArchitecture/branches/session-c-agent-integration-2026-11-16
+  - commit.sha = 3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c
+  - commit.commit.tree.sha = db46a6d75cad94040cd5d5be236ce0c68e0964b8
+- GET /repos/oahcom/AiMemoryBrainArchitecture/git/trees/db46a6d75cad94040cd5d5be236ce0c68e0964b8?recursive=1
+  - truncated=false；tree.length=160；blob count=138
+- 将 incident `a5dff993e5c2928a28deb777c41023cfe923366f` 与 live C branch head `3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c` 比较
+  - ahead_by=11；behind_by=0；merge_base=incident commit
 
-## 7. Pinned-baseline disposition reconciliation / 固定基线处置对账
+## 6. Pinned-baseline disposition reconciliation / 固定基线处置对账
 
 本节是本轮对冲突状态的控制性补充。旧处置保留为历史证据；没有在 `40afc35eb83761aa0f64dac893198bb064542a49` 上重新验证的分支、PR、tree 或 CI 状态一律不得作为当前事实。
 
 This section is the controlling supplement for conflict status in this round. Prior dispositions remain historical evidence. Branch, PR, tree, or CI states not reverified at `40afc35eb83761aa0f64dac893198bb064542a49` must not be represented as current facts.
 
-### 7.1 Status and pointer rules / 状态与指针规则
+### 6.1 Status and pointer rules / 状态与指针规则
 
 - `RECONCILED` 只对明确列出的有限范围有效。/ `RECONCILED` applies only to its expressly stated bounded scope.
 - `DEFERRED` 必须保留 Owner、重开条件和替代指针。/ `DEFERRED` retains the Owner, reopening condition, and supersession pointer.
@@ -189,14 +247,14 @@ This section is the controlling supplement for conflict status in this round. Pr
 - 未有明确裁决来源时标记 `UNRESOLVED`，并写明所需裁决人及证据。/ Without an explicit decision source, use `UNRESOLVED` and identify the required decision-maker and evidence.
 - 状态更新不得删除原始裁决指针。/ Status updates must not delete original decision pointers.
 
-### 7.2 Reconciled and historical dispositions / 已裁决及历史处置
+### 6.2 Reconciled and historical dispositions / 已裁决及历史处置
 
 | ID | 本轮状态 / Round status | 裁决来源或替代指针 / Decision source or supersession pointer | 范围限制 / Scope limit |
 |---|---|---|---|
 | CF-006 | RECONCILED — SEMANTIC/IDENTITY ONLY | `OWNER-DECISION-FACT-CLAIM-001.md`; historical blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b`; approved version `003fa0063e1e359bc91de8c2950366f757bd1210`; Issue #305 comment `7042461592` | 仅 Fact/Claim 语义与身份；schema、DDL、API、wire、runtime 均不包含在裁决范围。该精确文件/blob 在 40afc35 上的存在性 UNKNOWN，需读取路径、blob 和 metadata。/ Semantics and identity only; downstream implementation remains open. Presence at 40afc35 is UNKNOWN pending readback. |
 | CF-010 | RECONCILED — TREE CURRENTNESS ONLY (HISTORICAL) | Historical branch `session-c-agent-integration-2026-11-16`; head `3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c`; tree `db46a6d75cad94040cd5d5be236ce0c68e0964b8`; 160 entries / 138 blobs / truncated=false; compare ahead=11, behind=0, merge-base=incident | 仅保留旧 tree-currentness 裁决；在 40afc35 重新核验 branch ref 前，不声明当前仍成立。Provider Outcome、tested-commit pinning 和 C/Brain E2E 不在范围内。/ Historical tree-currentness only; current validity is UNKNOWN until ref verification. |
 
-### 7.3 Current disposition table / 当前处置表
+### 6.3 Current disposition table / 当前处置表
 
 下表保留 16 条冲突的状态和唯一责任方。历史证据无法绑定到本轮基线时，明确标记 UNKNOWN。
 
@@ -209,11 +267,11 @@ The table retains the disposition and accountable owner for all 16 conflicts. Hi
 | CF-003 | DEFERRED | H；A 负责索引 | H Owner 的 canonical path 决定和引用检查。/ H canonical-path decision and reference scan. |
 | CF-004 | DEFERRED | I；A 负责索引 | I Owner 的 canonical directory 决定及 alternate files 处置。/ I directory decision and alternate-file disposition. |
 | CF-005 | BLOCKED | Storage + D | 精确 source index、L4 决策和可复核证据。/ Exact source index, L4 decision, and evidence. |
-| CF-006 | RECONCILED — 有限范围 / bounded | B + Architecture Governance | 保留 §7.2 决策指针；下游实现不属于关闭范围。/ Retain §7.2 pointer; downstream implementation remains open. |
+| CF-006 | RECONCILED — 有限范围 / bounded | B + Architecture Governance | 保留 §6.2 决策指针；下游实现不属于关闭范围。/ Retain §6.2 pointer; downstream implementation remains open. |
 | CF-007 | BLOCKED | D + Storage | row ownership、physical profile、crash/failover/restore 证据。/ Row ownership, physical profile, and recovery evidence. |
 | CF-008 | BLOCKED | D + I + Storage | 完整资源清单、barrier、evidence joins 和 restore proof。/ Complete inventory, barriers, evidence joins, and restore proof. |
 | CF-009 | BLOCKED | H；A 负责治理记录 | incident/restoration/live ancestry 和 tree digest；旧 commit 链当前状态 UNKNOWN。/ Ancestry and tree digests; current status of historical commits UNKNOWN. |
-| CF-010 | RECONCILED — 历史有限范围 / historical bounded | C + A | 保留 §7.2 替代指针；当前 branch ref 未重新核验。/ Retain §7.2 pointer; current branch ref not reverified. |
+| CF-010 | RECONCILED — 历史有限范围 / historical bounded | C + A | 保留 §6.2 替代指针；当前 branch ref 未重新核验。/ Retain §6.2 pointer; current branch ref not reverified. |
 | CF-011 | BLOCKED | G + C/H/I/D/Storage | 唯一 Applied mapping、外部边界证明、持久化、恢复及共同接受。/ Unique mapping, external proof, persistence, recovery, and joint acceptance. |
 | CF-012 | BLOCKED | C + H + Storage | 单一 bundle manifest、schema blob pins 和绑定该 manifest 的成功 CI run。/ One bundle manifest, schema pins, and bound successful CI run. |
 | CF-013 | BLOCKED | I + Security Governance | 固定版本 wrapper vectors、revocation、fail-closed 测试和 I 批准。/ Pinned vectors, revocation, fail-closed tests, and I approval. |
@@ -221,13 +279,13 @@ The table retains the disposition and accountable owner for all 16 conflicts. Hi
 | CF-015 | DEFERRED | All Owners；A 协调 | 逐规范文件双语配对、条款审查和 Owner review。/ Per-contract bilingual pairing, clause review, and Owner review. |
 | CF-016 | BLOCKED | Product Owners + Architecture Governance | 精确 Owner ADR、产品版本、适用边界和可复现 conformance evidence。/ Exact Owner ADRs, product versions, scope, and conformance evidence. |
 
-### 7.4 W10 reconciliation accounting / W10 对账
+### 6.4 W10 reconciliation accounting / W10 对账
 
 历史 W10 记录为 RECONCILED 2/16（12.5%）：CF-006 仅语义/身份，CF-010 仅 tree currentness；14/16 未解决。该统计是历史记录，不是本轮在 40afc35 上重新执行的测量。
 
 The historical W10 record counted 2/16 reconciled (12.5%): CF-006 semantic/identity only and CF-010 tree currentness only; 14/16 remained unresolved. This is a historical record, not a new measurement at 40afc35.
 
-### 7.5 Disposition accounting / 处置计数
+### 6.5 Disposition accounting / 处置计数
 
 | 状态 / Disposition | 数量 / Count | 冲突 / Conflicts |
 |---|---:|---|
@@ -236,7 +294,7 @@ The historical W10 record counted 2/16 reconciled (12.5%): CF-006 semantic/ident
 | BLOCKED | 9 | CF-002、CF-005、CF-007、CF-008、CF-009、CF-011、CF-012、CF-013、CF-016 |
 | 合计 / Total | 16 | — |
 
-### 7.6 What this disposition does not prove / 本处置不证明什么
+### 6.6 What this disposition does not prove / 本处置不证明什么
 
 - 不证明实现完成、生产发布获准或端到端验收通过。/ It does not prove implementation completion, production publication authorization, or end-to-end acceptance.
 - 不证明 S1/S2 本地铸造债务已清除。/ It does not prove S1/S2 local-minting debt is retired.
@@ -247,12 +305,15 @@ The historical W10 record counted 2/16 reconciled (12.5%): CF-006 semantic/ident
 
 **AC3 disposition: PARTIAL → PARTIAL.** 本节不升级为 PASS。
 
+**AC3 处置：PARTIAL → PARTIAL。** 本节不将其升级为 PASS。
 
 Recorded by the coordinating session acting under delegated Owner authority (operator instruction, 2026-11-29; not a natural-person signature). This section adds a disposition per conflict; it does not change any conflict's facts, evidence, impact or accountable owner as recorded in §1.
 
+本节由在委托 Owner 权限下执行的协调会话记录（操作指令，2026-11-29；并非自然人签名）。本节为每项冲突补充处置，不改变 §1 中记录的任何冲突事实、证据、影响或责任 Owner。
+
 | ID | Disposition | Basis（处置依据） | Accountable owner | Reopen / closure condition（机械判定） | Blocking dependency |
 |---|---|---|---|---|---|
-| CF-001 | DEFERRED | Main recursive tree 实测仅有 126 entries，详细 D/E/F/G/H/I/Storage 与 testing roots 缺失。现有 README path map 不能证明规范源文件的完整可发现性。尚无批准的 canonical path map，也无逐 Owner source pins。暂不接受现有路径映射为规范架构事实。 | A（Architecture Governance）及 D/E/F/G/H/I/Storage 各 Owner | **重开条件：** main 出现经 A 批准的 canonical path map；逐个受影响 Owner 的规范源文件均有可验证的仓库路径及 blob SHA；路径引用全部通过存在性检查。 | `README.md` 现有路径映射；各 Owner 尚未发布的规范源文件及 source pins。 |
+| CF-001 | DEFERRED | 历史快照 @ e52594f181d2edb77448adcfed64a0fbdffaf3aa 的 Main recursive tree 有 126 entries；控制基线 40afc35eb83761aa0f64dac893198bb064542a49 的 tree size 未读取，标记 UNKNOWN。现有 README path map 不能证明规范源文件的完整可发现性。尚无批准的 canonical path map，也无逐 Owner source pins。暂不接受现有路径映射为规范架构事实。 | A（Architecture Governance）及 D/E/F/G/H/I/Storage 各 Owner | **重开条件：** main 出现经 A 批准的 canonical path map；逐个受影响 Owner 的规范源文件均有可验证的仓库路径及 blob SHA；路径引用全部通过存在性检查。 | `README.md` 现有路径映射；各 Owner 尚未发布的规范源文件及 source pins。 |
 | CF-002 | BLOCKED | Main tree 与 Blob readback 已确认 `02-domain-model/` 下存在六个文件，直接否定 PR #89 中该目录缺失的事实陈述。PR #89 必须保留为历史草案，不能作为当前 source inventory。缺少 correction successor。 | ARCH-CONVERGENCE integration | **关闭条件：** correction successor 已合并 main；包含六个文件的精确路径和 blob SHA；PR #89 明确保留为历史记录且不再被引用为当前目录清单。可通过 GitHub PR 状态、main 文件检查和 blob 比对判定。 | PR #89；尚未发布的 correction successor。 |
 | CF-003 | DEFERRED | README 使用 `08-protocols/`，H branch tree 使用 `08-bmcp-protocol/`。现有证据证明命名不一致，但不能证明 H 已批准其中一个为 canonical path。不能由 A 单方面推定 H 的 Owner 语义。 | H Owner（路径裁定）；A（portal map） | **重开条件：** H 提交明确 canonical path 决定；A 将 portal map 修改为该路径；main 中不存在指向旧路径的未处置规范引用。通过决定文件、README/portal diff 和路径扫描判定。 | H Owner 尚未提交的 canonical path 决定；`README.md` 现有路径映射。 |
 | CF-004 | DEFERRED | README 与 I branch tree 显示 `10-security-and-governance/` 与 `09-security-governance/` 并存。I tree 同时包含两个目录，不能仅凭目录存在性推断哪个具有规范效力，也不能推断另一个目录可以删除。 | I Owner（目录裁定）；A（portal map） | **重开条件：** I 发布明确 canonical directory 决定；对 alternate directory 中每个文件给出保留、迁移或删除处置；main 中完成对应变更，并通过两目录文件清单及 blob 比对。 | I Owner 尚未发布的目录裁定；I branch tree 中两个目录的现存文件。 |
@@ -306,7 +367,7 @@ Recorded by the coordinating session acting under delegated Owner authority (ope
 
 本表补齐了 16 条冲突的 Owner disposition、裁定依据、责任方和机械重开/关闭条件，但 14 条仍未达到 `RECONCILED`。只有相应依赖交付、证据复核和 Owner 裁定实际落盘后，才可以重新计算 AC3。
 
-### 7.7 Owner disposition principles — English mirror
+### 6.7 Owner disposition principles — English mirror
 
 1. RECONCILED is assigned only where an explicit decision artifact exists and the evidence is sufficient to show that the conflict has been resolved.
 2. DEFERRED means the Owner has explicitly postponed the decision and specified a mechanically testable condition for reopening.
@@ -314,7 +375,7 @@ Recorded by the coordinating session acting under delegated Owner authority (ope
 4. ACCEPTED_RISK is not assigned because there is no evidence that an Owner accepted the risk.
 5. OUT_OF_SCOPE is not assigned because there is no evidence that the conflict is outside the repository or requirements scope.
 
-### 7.8 What this disposition does not prove — English mirror
+### 6.8 What this disposition does not prove — English mirror
 
 The following boundaries must remain explicit; this table is not evidence that any of these facts has been established:
 
