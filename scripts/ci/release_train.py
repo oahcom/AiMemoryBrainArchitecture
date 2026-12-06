@@ -831,6 +831,26 @@ class GitHubCLI:
             raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
         return proc.stdout
 
+    def _run_with_transient_retry(
+        self,
+        args: Sequence[str],
+        *,
+        attempts: int = 3,
+        backoff_seconds: float = 0.5,
+    ) -> str:
+        """Retry bounded GitHub transient gateway failures without retrying other errors."""
+        for attempt in range(attempts):
+            try:
+                return self._run(args)
+            except RuntimeError as exc:
+                message = str(exc)
+                if not any(code in message for code in ("HTTP 502", "HTTP 503", "HTTP 504", "502 Bad Gateway", "503 Service Unavailable", "504 Gateway Timeout")):
+                    raise
+                if attempt + 1 >= attempts:
+                    raise
+                time.sleep(backoff_seconds * (2 ** attempt))
+        raise AssertionError("unreachable retry loop")
+
     def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None, timeout: Optional[int] = 180) -> str:
         """Run a remote git command with GH_TOKEN injected strictly via env (zero argv /proc/cmdline or disk exposure)."""
         token = (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
@@ -1087,39 +1107,103 @@ class GitHubCLI:
 
     def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
         bases = ["main"]
-        if today_branch and today_branch not in bases:
+        if today_branch and re.fullmatch(r"release/\d{4}-\d{2}-\d{2}", today_branch) and today_branch not in bases:
             bases.append(today_branch)
-        seen: Dict[int, CandidatePR] = {}
+        metadata_by_number: Dict[int, Dict[str, Any]] = {}
         for base in bases:
-            out = self._run([
+            out = self._run_with_transient_retry([
                 "gh", "pr", "list", "-R", self.repo,
                 "--base", base,
                 "--state", "open",
                 "--limit", "500",
-                "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
+                "--json", "number,title,headRefOid,baseRefName,isDraft,labels,createdAt,updatedAt",
             ])
             for item in json.loads(out):
+                if not isinstance(item, dict):
+                    raise ValueError(f"Malformed PR metadata entry for base {base}: expected object")
                 num = int(item["number"])
-                if num in seen:
+                if num in metadata_by_number:
                     continue
-                checks: Dict[str, str] = {}
-                for c in item.get("statusCheckRollup") or []:
+                actual_base = item.get("baseRefName") or base
+                if not isinstance(actual_base, str) or actual_base not in bases:
+                    continue
+                item["_actual_base"] = actual_base
+                metadata_by_number[num] = item
+
+        candidates: List[CandidatePR] = []
+        for num, item in metadata_by_number.items():
+            raw_labels = item.get("labels")
+            if raw_labels is None:
+                raw_labels = []
+            if not isinstance(raw_labels, list):
+                raise ValueError(f"Malformed labels for PR #{num}: expected list or null")
+            labels: List[str] = []
+            for index, label in enumerate(raw_labels):
+                if not isinstance(label, dict) or not isinstance(label.get("name"), str):
+                    raise ValueError(
+                        f"Malformed label at index {index} for PR #{num}: expected object with string name"
+                    )
+                labels.append(label["name"])
+            is_draft = bool(item.get("isDraft", False))
+            # Keep draft/blocked entries in the CandidatePR result so the existing
+            # selector reports its established skip reason, but do not enrich them.
+            should_enrich = not is_draft and not any(lb in BLOCKING_LABELS for lb in labels)
+            checks: Dict[str, str] = {}
+            comments: List[str] = []
+            if should_enrich:
+                detail_out = self._run_with_transient_retry([
+                    "gh", "pr", "view", str(num), "-R", self.repo,
+                    "--json", "headRefOid,statusCheckRollup,comments",
+                ])
+                details = json.loads(detail_out)
+                if not isinstance(details, dict):
+                    raise ValueError(f"Malformed enrichment payload for PR #{num}: expected object")
+                if "headRefOid" in details:
+                    detail_head_sha = details["headRefOid"]
+                    if not isinstance(detail_head_sha, str):
+                        raise ValueError(f"Malformed headRefOid for PR #{num}: expected string when present")
+                    if detail_head_sha:
+                        item["headRefOid"] = detail_head_sha
+                raw_checks = details.get("statusCheckRollup")
+                if raw_checks is None:
+                    raw_checks = []
+                if not isinstance(raw_checks, list):
+                    raise ValueError(f"Malformed statusCheckRollup for PR #{num}: expected list or null")
+                for index, c in enumerate(raw_checks):
+                    if not isinstance(c, dict):
+                        raise ValueError(
+                            f"Malformed statusCheckRollup entry at index {index} for PR #{num}: expected object"
+                        )
                     name = c.get("name") or c.get("context") or ""
                     if name:
                         checks[name] = (c.get("conclusion") or c.get("state") or "").lower()
-                comments = [str(c.get("body") or "") for c in (item.get("comments") or [])]
-                seen[num] = CandidatePR(
-                    number=num,
-                    title=str(item.get("title") or ""),
-                    head_sha=str(item["headRefOid"]),
-                    created_at=str(item.get("createdAt") or ""),
-                    is_draft=bool(item.get("isDraft", False)),
-                    labels=[lb.get("name", "") for lb in (item.get("labels") or [])],
-                    checks=checks,
-                    comments=comments,
-                    base_branch=str(item.get("baseRefName") or base),
-                )
-        return list(seen.values())
+                raw_comments = details.get("comments")
+                if raw_comments is None:
+                    raw_comments = []
+                if not isinstance(raw_comments, list):
+                    raise ValueError(f"Malformed comments for PR #{num}: expected list or null")
+                for index, comment in enumerate(raw_comments):
+                    if not isinstance(comment, dict):
+                        raise ValueError(
+                            f"Malformed comment entry at index {index} for PR #{num}: expected object"
+                        )
+                    if comment.get("body") is not None and not isinstance(comment.get("body"), str):
+                        raise ValueError(
+                            f"Malformed comment body at index {index} for PR #{num}: expected string or null"
+                        )
+                comments = [c.get("body") or "" for c in raw_comments]
+            candidates.append(CandidatePR(
+                number=num,
+                title=str(item.get("title") or ""),
+                head_sha=str(item.get("headRefOid") or ""),
+                created_at=str(item.get("createdAt") or item.get("updatedAt") or ""),
+                is_draft=is_draft,
+                labels=labels,
+                checks=checks,
+                comments=comments,
+                base_branch=str(item["_actual_base"]),
+            ))
+        return candidates
 
     def get_check_runs(self, sha: str) -> List[Dict[str, Any]]:
         out = self._run(["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"])
