@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-1873
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1873
+  pull_request_number: 2852
+  source_branch: docs/arch-08-bmcp-convergence-1873
+  created_at: "2026-12-06T11:02:44Z"
+  expires_at: "2026-12-20T11:02:44Z"
+  nonce: "bb49adb390eef107db96d4330836f570"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-1873/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-1873
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
