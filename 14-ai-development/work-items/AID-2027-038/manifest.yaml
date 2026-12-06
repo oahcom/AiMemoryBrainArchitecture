@@ -1,0 +1,122 @@
+work_item_id: AID-2027-038
+title: "M18 architecture documentation convergence: README, style guide, and glossary"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Documentation-only convergence of the architecture documentation entry point,
+  documentation style guidance, and architecture glossary. The work does not
+  modify runtime implementation, executable contracts, or CI gate behavior.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+prompt_file: "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
+prompt_sha256: "fdbd675a318a957da673ca1f310e15deb426c988fb994275aa3f2f52be7a869a"
+prompt_bytes: 5993
+prompt_file_blob_sha: "bea6cdc540e5c8d2d3e135b043c4c3ff2eaac180"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Converge the M18 architecture documentation entry point, documentation
+    authoring guidance, and architecture glossary into a consistent,
+    maintainable, bilingual-aware documentation set without introducing
+    architecture decisions or implementation changes.
+  in_scope:
+    - "docs/README.md"
+    - "docs/documentation-style-guide.md"
+    - "docs/glossary/architecture-glossary.md"
+    - "14-ai-development/work-items/AID-2027-038/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-038/session-evidence.md"
+  out_of_scope:
+    - "Runtime implementation, source code, and executable behavior"
+    - "New or modified architecture decisions and canonical architecture invariants"
+    - "CI workflow or governance validator implementation"
+    - "New docs/en/** or docs/zh-CN/** mirrored documentation trees"
+  contract:
+    - "The documentation entry point, style guide, and glossary remain within the declared documentation-only boundary."
+    - "Existing MUST and MUST NOT constraints, governance boundaries, and non-guarantee statements are preserved where applicable."
+    - "Bilingual documentation requirements remain explicit and consistent across the touched documentation."
+    - "Relative documentation links resolve, and no placeholder markers remain in the three documentation files."
+    - "The work item prompt and session evidence identify the implementation session and preserve prompt integrity provenance."
+
+evidence:
+  - type: local_test
+    description: >-
+      Recorded mechanical checks for the three documentation files: exclusive
+      documentation boundary, changed-path inventory, untracked/deleted path
+      counts, diff statistics, relative Markdown link resolution, placeholder
+      scan, and bilingual manifest status.
+    verification_status: VERIFIED
+  - type: prompt_integrity
+    description: >-
+      The orchestrator calculated the SHA-256 digest, byte count, and Git blob
+      SHA from the original bytes and Git blob of prompt-v1.md, populated all
+      three integrity fields in this manifest and the session evidence record,
+      and confirmed that the recorded values match that file.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "docs/README.md"
+    relationship: reference
+  - path: "docs/documentation-style-guide.md"
+    relationship: reference
+  - path: "docs/glossary/architecture-glossary.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-038/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-038/manifest.yaml"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b151178-41b4-83e8-bd03-56b5b850af6a"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
+    executed_prompt_sha256: "fdbd675a318a957da673ca1f310e15deb426c988fb994275aa3f2f52be7a869a"
+    executed_prompt_bytes: 5993
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-038/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Converged the M18 documentation entry point, documentation style guide,
+    and architecture glossary. The recorded documentation changes preserve
+    the documentation-only scope, bilingual requirements, and existing
+    governance constraints.
+  files_changed:
+    - "docs/README.md"
+    - "docs/documentation-style-guide.md"
+    - "docs/glossary/architecture-glossary.md"
+    - "14-ai-development/work-items/AID-2027-038/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-038/session-evidence.md"
+  tests:
+    - "RECORDED: 3 documentation paths within the declared exclusive boundary."
+    - "RECORDED: untracked=0; deleted=0; out-of-bound paths=0."
+    - "RECORDED: relative Markdown links 13/13 resolved; broken links=0."
+    - "RECORDED: placeholder scan (TBD/TODO/XXX/待补) returned 0 matches."
+    - "RECORDED: documentation diff statistics total +194/-220."
+    - "RECORDED: BILINGUAL-MANIFEST: COMPLETE."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT acct3 session 6b151178-41b4-83e8-bd03-56b5b850af6a; orchestrator mechanical packaging"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
