@@ -43,3 +43,15 @@ JSON 必须保持为单行紧凑格式，不得包含原始换行；回复中的
 ## 5. 最小侵入原则
 
 不为文档任务修改代码、CI gate 或治理脚本；不复制已有规范；不扩大 Issue 范围。先核验现有契约，再做最小双语变更。所有结论必须可由仓库、Git 历史或实际命令输出复核。
+
+## 6. P0：ChatGPT MCP 工具自发现（每条提示词开头）
+
+**每一条发给 ChatGPT 的提示词，其第一个指令必须明确要求 ChatGPT 先检索自身可用工具列表（ALL_TOOLS），识别当前会话实际挂载的 GitHub MCP、远程主机/VM 执行 MCP 和会话编排 MCP，并直接调用适用工具完成读取、核验、执行与会话交接。** 远程执行和会话编排 MCP 的命名空间随账号及连接器配置变化，提示词不得写死其工具命名空间或工具名；必须让 ChatGPT 从 ALL_TOOLS 自行发现并按实际可用工具调用。
+
+不得预设 ChatGPT 没有工具，不得要求用户手工整包搬运大文件，不得以人工复制粘贴代替可用 MCP 读取、执行或会话交接。若某类连接器确实未挂载或调用失败，ChatGPT 必须报告实际发现的缺失/错误及受影响步骤，不得猜测工具存在，也不得伪称已完成。
+
+## 7. F-01：PowerShell 命令必须文件化执行
+
+Windows OpenCode 执行任何包含 $、$_、管道（|）或嵌套引号的 PowerShell 命令时，**禁止将该命令以内联 -Command 字符串嵌套转义方式传递**。必须先将完整脚本写入 C:\Users\Administrator\AppData\Local\Temp\opencode\ 下的 .ps1 文件，再使用 powershell -NoLogo -NoProfile -NonInteractive -File <script.ps1> 执行；若逻辑适合 Python，则写入同目录 .py 文件并使用 python -X utf8 <script.py> 执行。
+
+临时脚本必须使用 UTF-8，执行前核对目标路径与脚本内容；不得通过额外的 cmd /c、.bat 或 .cmd 包装器规避本规则。不得因命令看似简单而省略文件化步骤。
