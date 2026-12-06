@@ -26,6 +26,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+try:
+    from .brake_gate import (
+        BrakeGateDecision,
+        build_brake_gate_prompt,
+        evaluate_brake_gate,
+        parse_brake_gate_response,
+    )
+except ImportError:
+    from brake_gate import (
+        BrakeGateDecision,
+        build_brake_gate_prompt,
+        evaluate_brake_gate,
+        parse_brake_gate_response,
+    )
+
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "release-owners.json"
 
 APPROVAL_BLOCK_RE = re.compile(
@@ -533,6 +548,8 @@ def verify_all_owner_approvals(
     *,
     expected_sha: str,
     forbidden_sessions: Sequence[str] = (),
+    brake_decision: BrakeGateDecision | None = None,
+    require_brake_gate: bool = False,
 ) -> ApprovalGateDecision:
     """Verify every required B-I owner + Chief Owner A approved with distinct sessions (Fail-Closed on conflicts)."""
     required_all = [o.upper() for o in required_module_owners] + [chief_owner.upper()]
@@ -591,6 +608,63 @@ def verify_all_owner_approvals(
                 approvals=tuple(by_owner.values()),
             )
         used_sessions.add(item.session_id)
+
+    # Independent Brake Gate enforcement is opt-in for backwards compatibility.
+    if require_brake_gate:
+        if brake_decision is None:
+            return ApprovalGateDecision(
+                approved=False,
+                reason="Required independent Brake Gate decision is missing",
+                rejected_owners=("BRAKE_GATE",),
+                approvals=tuple(by_owner.values()),
+            )
+
+        if (
+            not brake_decision.approved
+            or brake_decision.verdict != "APPROVE"
+            or brake_decision.blocking_issues
+            or brake_decision.rejected_prs
+        ):
+            return ApprovalGateDecision(
+                approved=False,
+                reason=(
+                    "Independent Brake Gate triggered: "
+                    + brake_decision.reason
+                ),
+                rejected_owners=("BRAKE_GATE",),
+                rejected_prs=brake_decision.rejected_prs,
+                approvals=tuple(by_owner.values()),
+            )
+
+        if brake_decision.release_sha != expected_sha:
+            return ApprovalGateDecision(
+                approved=False,
+                reason="Brake Gate release_sha mismatch",
+                rejected_owners=("BRAKE_GATE",),
+                rejected_prs=brake_decision.rejected_prs,
+                approvals=tuple(by_owner.values()),
+            )
+
+        brake_session = brake_decision.session_id.strip()
+        if not brake_session:
+            return ApprovalGateDecision(
+                approved=False,
+                reason="Brake Gate session_id is missing",
+                rejected_owners=("BRAKE_GATE",),
+                approvals=tuple(by_owner.values()),
+            )
+
+        if brake_session in forbidden or brake_session in used_sessions:
+            return ApprovalGateDecision(
+                approved=False,
+                reason=(
+                    "Brake Gate session collides with an owner/worker session: "
+                    + brake_session
+                ),
+                rejected_owners=("BRAKE_GATE",),
+                rejected_prs=brake_decision.rejected_prs,
+                approvals=tuple(by_owner.values()),
+            )
 
     if rejected_owners:
         if conflict_owners:
@@ -686,3 +760,67 @@ def _resolve_owner_eval_timeout(explicit_timeout: int | None) -> int:
             "AIMBA_OWNER_EVAL_TIMEOUT_SECONDS must be a positive integer of at least 60 seconds"
         )
     return timeout
+
+
+def run_brake_gate_review(
+    eval_cmd: Sequence[str],
+    *,
+    release_branch: str,
+    release_sha: str,
+    pr_numbers: Sequence[int],
+    changed_files: Sequence[str],
+    diff_summary: str,
+    forbidden_sessions: Sequence[str] = (),
+    min_resolution_rate: float = 100.0,
+    timeout_seconds: int | None = None,
+) -> BrakeGateDecision:
+    """Dispatch an independent Brake Gate review and fail closed on every error."""
+    try:
+        prompt = build_brake_gate_prompt(
+            release_branch=release_branch,
+            release_sha=release_sha,
+            pr_numbers=pr_numbers,
+            changed_files=changed_files,
+            diff_summary=diff_summary,
+            min_resolution_rate=min_resolution_rate,
+        )
+
+        output, session_id = dispatch_chatgpt_owner_eval_with_session(
+            eval_cmd,
+            prompt,
+            timeout_seconds=timeout_seconds,
+            require_session_id=True,
+        )
+
+        if not session_id:
+            return evaluate_brake_gate(
+                None,
+                expected_sha=release_sha,
+                parse_error="Trusted dispatcher returned no Brake Gate session",
+            )
+
+        parsed, error = parse_brake_gate_response(
+            output,
+            expected_sha=release_sha,
+            expected_session_id=session_id,
+            require_expected_session_id=True,
+        )
+
+        return evaluate_brake_gate(
+            parsed,
+            expected_sha=release_sha,
+            expected_session_id=session_id,
+            forbidden_sessions=forbidden_sessions,
+            min_resolution_rate=min_resolution_rate,
+            parse_error=error,
+        )
+
+    except Exception as exc:
+        return evaluate_brake_gate(
+            None,
+            expected_sha=release_sha,
+            parse_error=(
+                "Brake Gate dispatcher/evaluation failed closed: "
+                f"{type(exc).__name__}: {str(exc)[:500]}"
+            ),
+        )

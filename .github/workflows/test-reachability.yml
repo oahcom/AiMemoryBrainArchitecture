@@ -35,3 +35,5 @@ jobs:
         run: python3 -m unittest scripts/ci/test_claim_issue.py -v
       - name: Self-test A-I release approval gate
         run: python3 -m unittest scripts/ci/test_release_approval.py -v
+      - name: Self-test independent Brake Gate (6-Question Engineering Gate)
+        run: python3 -m unittest scripts/ci/test_brake_gate.py -v
