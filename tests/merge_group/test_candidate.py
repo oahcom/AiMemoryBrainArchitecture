@@ -15,6 +15,9 @@ from unittest import mock
 
 from scripts.governance.merge_group import candidate
 from tests.merge_group import fixtures as fx
+import subprocess
+from pathlib import Path
+from scripts.governance.merge_group import candidate_isolation
 
 
 class CandidatePrefixTests(unittest.TestCase):
@@ -517,138 +520,199 @@ class CandidatePrefixTests(unittest.TestCase):
 
 class ExecCommandTests(unittest.TestCase):
     def test_shlex_preserves_quoted_argument_cross_platform(self):
-        """A quoted command argument works with the active Python executable.
-
-        Input: sys.executable plus a quoted -c program and output path.
-        Expected error: none.
-        Expected exit: 0.
-        Assertion: shlex preserves the executable path and one code argument.
-        """
-        with tempfile.TemporaryDirectory() as directory:
-            output_path = os.path.join(directory, "value.txt")
-            code = (
-                "import os; "
-                "open(os.environ['OUT'], 'w', encoding='utf-8').write('two words')"
+        def _fake_run_isolated(*args, **kwargs):
+            cmd = kwargs["command"] if "command" in kwargs else args[0]
+            source_env = kwargs.get("source_env") if "source_env" in kwargs else (args[4] if len(args) > 4 else {})
+            return subprocess.run(
+                cmd,
+                env={**os.environ, **(source_env or {})},
+                check=False,
             )
-            command = (
-                shlex.quote(sys.executable)
-                + " -c "
-                + shlex.quote(code)
-            )
-            member = {"number": 101, "body": "body one"}
 
-            with mock.patch.dict(os.environ, {"OUT": output_path}):
-                result = candidate._exec_members(command, [member])
+        with mock.patch.object(candidate_isolation, "run_isolated_candidate", side_effect=_fake_run_isolated):
+            """A quoted command argument works with the active Python executable.
 
-            self.assertEqual(0, result)
-            with open(output_path, encoding="utf-8") as stream:
-                self.assertEqual("two words", stream.read())
+            Input: sys.executable plus a quoted -c program and output path.
+            Expected error: none.
+            Expected exit: 0.
+            Assertion: shlex preserves the executable path and one code argument.
+            """
+            with tempfile.TemporaryDirectory() as directory:
+                output_path = os.path.join(directory, "value.txt")
+                code = (
+                    "import os; "
+                    "open(os.environ['OUT'], 'w', encoding='utf-8').write('two words')"
+                )
+                command = (
+                    shlex.quote(sys.executable)
+                    + " -c "
+                    + shlex.quote(code)
+                )
+                member = {"number": 101, "body": "body one"}
+
+                with mock.patch.dict(os.environ, {"OUT": output_path}):
+                    result = candidate._exec_members(command, [member], repo_dir=Path("."), base_sha="base123", head_sha="head456")
+
+                self.assertEqual(0, result)
+                with open(output_path, encoding="utf-8") as stream:
+                    self.assertEqual("two words", stream.read())
 
     def test_empty_command_returns_two(self):
-        """Whitespace-only command is incomplete.
-
-        Input: --exec command contains only spaces.
-        Expected error: empty command.
-        Expected exit: 2.
-        Assertion: subprocess is never called.
-        """
-        with mock.patch.object(candidate.subprocess, "run") as run:
-            result = candidate._exec_members("   ", [])
-        self.assertEqual(2, result)
-        run.assert_not_called()
+        with mock.patch.object(candidate_isolation, "run_isolated_candidate") as mock_run:
+            rc = candidate._exec_members(
+                "   ",
+                [{"number": 1, "body": "hello"}],
+                repo_dir=Path("."),
+                base_sha="base123",
+                head_sha="head456",
+            )
+        self.assertEqual(rc, 2)
+        mock_run.assert_not_called()
 
     def test_exit_zero_is_success(self):
-        """Member command returns zero.
-
-        Input: one member; subprocess returncode=0.
-        Expected error: none.
-        Expected exit: 0.
-        Assertion: aggregate exit code is zero.
-        """
         with mock.patch.object(
-            candidate.subprocess,
-            "run",
-            return_value=mock.Mock(returncode=0),
+            candidate_isolation,
+            "run_isolated_candidate",
+            return_value=subprocess.CompletedProcess(args=[], returncode=0),
         ):
-            result = candidate._exec_members(
-                "python -c pass",
-                [{"number": 101, "body": "body"}],
+            rc = candidate._exec_members(
+                "echo ok",
+                [{"number": 1, "body": "hello"}],
+                repo_dir=Path("."),
+                base_sha="base123",
+                head_sha="head456",
             )
-        self.assertEqual(0, result)
+        self.assertEqual(rc, 0)
 
     def test_exit_one_is_violation(self):
-        """Member command returns one.
-
-        Input: one member; subprocess returncode=1.
-        Expected error: member violation.
-        Expected exit: 1.
-        Assertion: aggregate exit code is one.
-        """
         with mock.patch.object(
-            candidate.subprocess,
-            "run",
-            return_value=mock.Mock(returncode=1),
+            candidate_isolation,
+            "run_isolated_candidate",
+            return_value=subprocess.CompletedProcess(args=[], returncode=1),
         ):
-            result = candidate._exec_members(
-                "python -c pass",
-                [{"number": 101, "body": "body"}],
+            rc = candidate._exec_members(
+                "echo fail",
+                [{"number": 1, "body": "hello"}],
+                repo_dir=Path("."),
+                base_sha="base123",
+                head_sha="head456",
             )
-        self.assertEqual(1, result)
+        self.assertEqual(rc, 1)
 
     def test_other_exit_code_is_incomplete(self):
-        """Member command returns an unexpected code.
-
-        Input: one member; subprocess returncode=7.
-        Expected error: incomplete execution.
-        Expected exit: 2.
-        Assertion: unexpected exit code is not normalized to success.
-        """
         with mock.patch.object(
-            candidate.subprocess,
-            "run",
-            return_value=mock.Mock(returncode=7),
+            candidate_isolation,
+            "run_isolated_candidate",
+            return_value=subprocess.CompletedProcess(args=[], returncode=3),
         ):
-            result = candidate._exec_members(
-                "python -c pass",
-                [{"number": 101, "body": "body"}],
+            rc = candidate._exec_members(
+                "echo err",
+                [{"number": 1, "body": "hello"}],
+                repo_dir=Path("."),
+                base_sha="base123",
+                head_sha="head456",
             )
-        self.assertEqual(2, result)
+        self.assertEqual(rc, 2)
 
     def test_member_body_is_bound_per_invocation(self):
-        """Every member receives its own PR_NUMBER and PR_BODY.
+        seen_envs = []
 
-        Input: two distinct member numbers and bodies.
-        Expected error: none.
-        Expected exit: 0.
-        Assertion: subprocess environments preserve each exact body.
-        """
-        calls = []
-
-        def record(argv, env, check):
-            calls.append((env["PR_NUMBER"], env["PR_BODY"]))
-            return mock.Mock(returncode=0)
+        def _capture(*args, **kwargs):
+            source_env = kwargs.get("source_env") if "source_env" in kwargs else args[4]
+            seen_envs.append(dict(source_env))
+            return subprocess.CompletedProcess(args=[], returncode=0)
 
         members = [
-            {"number": 101, "body": "body for one"},
-            {"number": 102, "body": "body for two"},
+            {"number": 101, "body": "first body"},
+            {"number": 202, "body": "second body"},
         ]
         with mock.patch.object(
-            candidate.subprocess,
-            "run",
-            side_effect=record,
+            candidate_isolation,
+            "run_isolated_candidate",
+            side_effect=_capture,
         ):
-            result = candidate._exec_members(
-                "python -c pass",
+            rc = candidate._exec_members(
+                "echo check",
                 members,
+                repo_dir=Path("."),
+                base_sha="base123",
+                head_sha="head456",
             )
-
-        self.assertEqual(0, result)
+        self.assertEqual(rc, 0)
         self.assertEqual(
+            seen_envs,
             [
-                ("101", "body for one"),
-                ("102", "body for two"),
+                {"PR_NUMBER": "101", "PR_BODY": "first body"},
+                {"PR_NUMBER": "202", "PR_BODY": "second body"},
             ],
-            calls,
+        )
+
+    def test_missing_isolation_context_returns_two(self):
+        with mock.patch.object(candidate_isolation, "run_isolated_candidate") as mock_run:
+            rc_two_arg = candidate._exec_members(
+                "echo ok",
+                [{"number": 1, "body": "hello"}],
+            )
+            rc_empty_repo = candidate._exec_members(
+                "echo ok",
+                [{"number": 1, "body": "hello"}],
+                repo_dir="",
+                base_sha="base123",
+                head_sha="head456",
+            )
+            rc_empty_base = candidate._exec_members(
+                "echo ok",
+                [{"number": 1, "body": "hello"}],
+                repo_dir=Path("."),
+                base_sha="",
+                head_sha="head456",
+            )
+            rc_empty_head = candidate._exec_members(
+                "echo ok",
+                [{"number": 1, "body": "hello"}],
+                repo_dir=Path("."),
+                base_sha="base123",
+                head_sha="",
+            )
+        self.assertEqual(rc_two_arg, 2)
+        self.assertEqual(rc_empty_repo, 2)
+        self.assertEqual(rc_empty_base, 2)
+        self.assertEqual(rc_empty_head, 2)
+        mock_run.assert_not_called()
+
+    def test_null_member_body_normalizes_to_empty_string(self):
+        seen_envs = []
+
+        def _capture(*args, **kwargs):
+            source_env = kwargs.get("source_env") if "source_env" in kwargs else args[4]
+            seen_envs.append(dict(source_env))
+            return subprocess.CompletedProcess(args=[], returncode=0)
+
+        members = [
+            {"number": 7, "body": None},
+            {"number": None, "body": None},
+            {"number": None, "pr_number": 123, "body": "ok"},
+        ]
+        with mock.patch.object(
+            candidate_isolation,
+            "run_isolated_candidate",
+            side_effect=_capture,
+        ):
+            rc = candidate._exec_members(
+                "echo check",
+                members,
+                repo_dir=Path("."),
+                base_sha="base123",
+                head_sha="head456",
+            )
+        self.assertEqual(rc, 0)
+        self.assertEqual(
+            seen_envs,
+            [
+                {"PR_NUMBER": "7", "PR_BODY": ""},
+                {"PR_NUMBER": "", "PR_BODY": ""},
+                {"PR_NUMBER": "123", "PR_BODY": "ok"},
+            ],
         )
 
 
