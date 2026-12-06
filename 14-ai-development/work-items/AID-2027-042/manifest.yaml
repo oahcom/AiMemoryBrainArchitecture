@@ -93,11 +93,11 @@ scope:
       modification_status: Pending-Reapproval
     current_version:
       content_sha256:
-        zh: "10255af3627404fd61ce23531fd1a8b4a65cef48f09c40dbbc25e45a80860371"
-        en: "3f1e1afc893d7a420649a9f1b5e4f189d2a896b04d294080c3cd1238f7777501"
+        zh: "f65356b7a56cf7d9e80cb8526e5cbf109870e9f8cec9f50467a0bd5015195c54"
+        en: "2a53a4aa0a2a5a8c27a9729f9dd42cf3876a2b1cca95eaf74a1dc0d5085e818d"
       git_blob:
-        zh: "cee037f007882d9e2fdc55e3509c800dd5a22b37"
-        en: "3b49c190779378fbd07922de054089f1da34af9c"
+        zh: "ce60ae0dc55622173c7fc968ffb4b046a5a92e2a"
+        en: "b20fc66c2dd0817c34499c60a575ebc6ba433bfa"
     provenance:
       binding_basis: >-
         The two referenced decision records contain the approval metadata and
