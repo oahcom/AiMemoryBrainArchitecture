@@ -35,3 +35,5 @@ jobs:
         run: python3 -m unittest scripts/ci/test_claim_issue.py -v
       - name: Self-test A-I release approval gate
         run: python3 -m unittest scripts/ci/test_release_approval.py -v
+      - name: Self-test incremental Owner approval cache
+        run: python3 -m unittest scripts/ci/test_approval_cache.py -v

@@ -742,6 +742,41 @@ def dispatch_chatgpt_owner_eval(
     return out
 
 
+def evaluate_owner_with_cache(
+    owner_id: str,
+    config: Mapping[str, Any],
+    cache: Any,
+    cache_inputs: Any,
+    current_release_sha: str,
+    approval_evaluator: Any,
+    *,
+    forbidden_sessions: Sequence[str] = (),
+) -> Any:
+    """Evaluate an Owner using verified cached approval or real evaluation.
+
+    Cache failures always fall back to the existing real approval evaluator.
+    Chief Owner and Brake Gate remain non-cacheable.
+    """
+    try:
+        from scripts.ci.approval_cache import (
+            evaluate_owner_with_cache as _evaluate_owner_with_cache,
+        )
+    except ImportError:
+        from approval_cache import (
+            evaluate_owner_with_cache as _evaluate_owner_with_cache,
+        )
+
+    return _evaluate_owner_with_cache(
+        owner_id=owner_id,
+        config=config,
+        cache=cache,
+        cache_inputs=cache_inputs,
+        current_release_sha=current_release_sha,
+        approval_evaluator=approval_evaluator,
+        forbidden_sessions=forbidden_sessions,
+    )
+
+
 def _resolve_owner_eval_timeout(explicit_timeout: int | None) -> int:
     """Resolve the owner evaluator deadline, failing loudly on unsafe configuration."""
     if explicit_timeout is not None:
