@@ -4659,8 +4659,11 @@ pub use replica_visibility::{AppliedPosition, ReplicaServingDecision};
 mod projection_gate;
 pub use projection_gate::{ProjectionGateDecision, ProjectionGateReason, ProjectionState};
 
+mod anchor_crypto;
 mod restore_gate;
-pub use restore_gate::{AnchorBinding, AntiRollbackAnchor, RestoreOutcome};
+pub use restore_gate::{
+    AnchorAuthKey, AnchorBinding, AntiRollbackAnchor, BackupPurgeReceipt, RestoreOutcome,
+};
 
 mod gid_ledger;
 pub use gid_ledger::{GidReplay, ParticipantIdentity, TerminalDecision, TerminalRecord};
