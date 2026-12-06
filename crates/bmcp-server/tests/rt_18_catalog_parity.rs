@@ -100,7 +100,6 @@ impl TestAuthenticator {
             ],
         }
     }
-
     fn without_scope() -> Self {
         Self {
             principal_class: "memory_reader",
@@ -108,7 +107,6 @@ impl TestAuthenticator {
             capabilities: vec!["memory.search_candidates".to_owned()],
         }
     }
-
     fn without_capability() -> Self {
         Self {
             principal_class: "memory_reader",
@@ -116,7 +114,6 @@ impl TestAuthenticator {
             capabilities: Vec::new(),
         }
     }
-
     fn wrong_class() -> Self {
         Self {
             principal_class: "auditor",
@@ -134,7 +131,6 @@ impl TransportAuthenticator for TestAuthenticator {
         if credential != b"rt-18-credential" {
             return Err(TransportAuthenticationError::InvalidCredential);
         }
-
         AuthenticatedTransportIdentity::from_verified_claims(
             "rt18-principal",
             "rt18-tenant",
@@ -177,7 +173,6 @@ impl MemoryReadPort for CountingMemoryPort {
             }],
         })
     }
-
     fn read_verified(
         &self,
         request: ReadVerifiedRequest,
@@ -396,6 +391,19 @@ fn rt18_validate_schema(value: &Value, schema: &Value, path: &str) -> Result<(),
     Ok(())
 }
 
+#[test]
+fn rt18_payload_rejects_extra_result_envelope_field() {
+    let response = serde_json::json!({
+        "jsonrpc": "2.0",
+        "result": {
+            "content": [{"type": "text", "text": "{}"}],
+            "isError": false,
+            "extra": true
+        }
+    });
+    assert!(std::panic::catch_unwind(|| rt18_payload(&response, false)).is_err());
+}
+
 fn rt18_payload(response: &Value, expected_error: bool) -> Value {
     assert_eq!(response["jsonrpc"], "2.0");
     assert!(
@@ -403,6 +411,16 @@ fn rt18_payload(response: &Value, expected_error: bool) -> Value {
         "tool result must use result envelope: {response}"
     );
     let result = &response["result"];
+    let result_object = result.as_object().expect("result must be an object");
+    assert_eq!(
+        result_object.len(),
+        2,
+        "result must contain exactly content and isError: {response}"
+    );
+    assert!(
+        result_object.contains_key("content") && result_object.contains_key("isError"),
+        "result must contain exactly content and isError: {response}"
+    );
     assert_eq!(
         result["isError"], expected_error,
         "unexpected isError: {response}"
@@ -460,23 +478,18 @@ fn rt18_output_schema_validator_rejects_contract_drift() {
         "taint":{"untrusted_source":false,"derived_from_untrusted":false}
     });
     rt18_validate_schema(&valid, &schema, "valid").expect("baseline payload must validate");
-
     let mut missing = valid.clone();
     missing.as_object_mut().unwrap().remove("candidate_id");
     assert!(rt18_validate_schema(&missing, &schema, "missing").is_err());
-
     let mut wrong_type = valid.clone();
     wrong_type["content"] = Value::Bool(true);
     assert!(rt18_validate_schema(&wrong_type, &schema, "wrong_type").is_err());
-
     let mut extra = valid.clone();
     extra["unexpected"] = Value::String("drift".to_owned());
     assert!(rt18_validate_schema(&extra, &schema, "extra").is_err());
-
     let mut enum_drift = valid.clone();
     enum_drift["provenance"]["source_level"] = Value::String("RemoteUnknown".to_owned());
     assert!(rt18_validate_schema(&enum_drift, &schema, "enum_drift").is_err());
-
     let mut nested_drift = valid;
     nested_drift["taint"]["unexpected_nested"] = Value::Bool(false);
     assert!(rt18_validate_schema(&nested_drift, &schema, "nested_drift").is_err());
@@ -495,7 +508,6 @@ fn rt18_real_handlers_match_pinned_success_and_error_payloads() {
             "validate_bmcp_message"
         ])
     );
-
     let search = call_authenticated(
         1841,
         &TestAuthenticator::full(),
@@ -505,7 +517,6 @@ fn rt18_real_handlers_match_pinned_success_and_error_payloads() {
     let payload = rt18_assert_pinned_payload("memory.search_candidates", &search, false);
     assert_eq!(payload["candidates"].as_array().unwrap().len(), 1);
     assert_eq!(payload["candidates"][0]["candidate_id"], "c-1");
-
     let search_error = call_authenticated(
         1842,
         &TestAuthenticator::full(),
@@ -513,7 +524,6 @@ fn rt18_real_handlers_match_pinned_success_and_error_payloads() {
         r#"{"query":"fail-search"}"#,
     );
     rt18_assert_pinned_payload("memory.search_candidates", &search_error, true);
-
     let read = call_authenticated(
         1843,
         &TestAuthenticator::full(),
@@ -522,7 +532,6 @@ fn rt18_real_handlers_match_pinned_success_and_error_payloads() {
     );
     let payload = rt18_assert_pinned_payload("memory.read_verified", &read, false);
     assert_eq!(payload["content"], "verified RT-18 content");
-
     let read_error = call_authenticated(
         1844,
         &TestAuthenticator::full(),
@@ -530,13 +539,11 @@ fn rt18_real_handlers_match_pinned_success_and_error_payloads() {
         r#"{"candidate_id":"c-missing"}"#,
     );
     rt18_assert_pinned_payload("memory.read_verified", &read_error, true);
-
     let fixture = include_str!("fixtures/valid.json");
     let fixture: Value = serde_json::from_str(fixture).expect("valid.json fixture must parse");
     let arguments = serde_json::json!({"message":fixture}).to_string();
     let valid_message = call_unauthenticated(1845, "validate_bmcp_message", &arguments);
     rt18_assert_pinned_payload("validate_bmcp_message", &valid_message, false);
-
     let invalid_message = call_unauthenticated(1846, "validate_bmcp_message", r#"{"message":{}}"#);
     rt18_assert_pinned_payload("validate_bmcp_message", &invalid_message, true);
 }
@@ -554,18 +561,15 @@ fn rt_18_published_catalog_matches_the_pinned_contract() {
         })
         .collect();
     listed.sort();
-
     let mut pinned: Vec<String> = PINNED_CATALOG
         .iter()
         .map(|pin| pin.name.to_owned())
         .collect();
     pinned.sort();
-
     assert_eq!(
         listed, pinned,
         "tools/list drifted from the pinned contract"
     );
-
     for tool in &tools {
         let schema = &tool["inputSchema"];
         assert_eq!(
@@ -584,7 +588,6 @@ fn rt_18_published_catalog_matches_the_pinned_contract() {
             tool["name"]
         );
     }
-
     for phase2 in PHASE2_ONLY {
         assert!(
             !listed.iter().any(|name| name == phase2),
@@ -610,7 +613,6 @@ fn rt18_probe_with_unexpected_member(arguments: &str) -> String {
 fn rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids() {
     for pin in PINNED_CATALOG {
         let probe = rt18_probe_with_unexpected_member(pin.valid_arguments);
-
         let response = call_authenticated(1801, &TestAuthenticator::full(), pin.name, &probe);
         assert_eq!(response["error"]["code"], -32602, "{}", pin.name);
         let message = response["error"]["message"]
@@ -622,7 +624,6 @@ fn rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids() {
             pin.name
         );
     }
-
     let nested_probe = rt18_probe_with_unexpected_member(r#"{"message":{}}"#);
     let response = call_authenticated(
         1804,
@@ -638,7 +639,6 @@ fn rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids() {
         message.contains("unexpected argument: __rt18_unexpected"),
         "validate_bmcp_message accepted an unexpected argument with an empty nested object: {message}"
     );
-
     let response = call_authenticated(
         1802,
         &TestAuthenticator::full(),
@@ -652,7 +652,6 @@ fn rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids() {
             .is_some_and(|m| m.contains("missing required argument: query")),
         "schema-declared required member was not enforced"
     );
-
     let response = call_authenticated(
         1803,
         &TestAuthenticator::full(),
@@ -671,7 +670,6 @@ fn rt_18_authz_parity_gates_every_identity_tool_fail_closed() {
         let Some((class, scope, capability)) = pin.authority else {
             continue;
         };
-
         let response = call_unauthenticated(1810, pin.name, r#"{}"#);
         assert_eq!(
             tool_error_code(&response),
