@@ -1,4 +1,10 @@
-# 架构收敛文档 (Architecture Convergence)
+# 架构收敛文档 / Architecture Convergence
+
+**基线 / Baseline:** `40afc35eb83761aa0f64dac893198bb064542a49`
+
+本目录是非规范性架构收敛材料。它记录事实来源、候选边界、依赖和冲突，不独立授予规范性权威。
+
+This directory contains non-normative architecture convergence material. It records fact provenance, candidate boundaries, dependencies, and conflicts; it does not independently grant normative authority.
 
 **状态**: 非规范性 (Non-normative)  
 **用途**: 架构探索、候选方案、演化记录
@@ -37,24 +43,37 @@
 
 ---
 
-## 📁 当前文档列表 (ARCH-CONVERGENCE-001 系列)
+## 当前文档 / Current documents
+本轮收敛范围为以下六份文件：
+1. `README.md` — 目录索引 / Directory index
+2. `STATUS-TRACKER.md` — 可验证里程碑 / Verifiable milestones
+3. `ARCH-CONVERGENCE-001-SOURCE-OF-TRUTH.md` — 唯一事实登记 / Canonical fact register
+4. `ARCH-CONVERGENCE-001-CANONICAL-TRANSACTION.md` — 规范事务边界 / Canonical transaction boundary
+5. `ARCH-CONVERGENCE-001-CONTRACT-DEPENDENCY-MAP.md` — 契约依赖图 / Contract dependency map
+6. `ARCH-CONVERGENCE-001-CONFLICT-REGISTER.md` — 冲突及 Owner 处置 / Conflict register and Owner dispositions
+The list above defines the six-file scope of this convergence round. Other candidate documents are not implicitly approved, superseded, or included.
 
-本目录包含第一轮架构收敛的 **11 个候选文档**：
+## V3 冻结契约的地位 / Status of the V3 frozen contract
 
-1. `ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md`
-2. `ARCH-CONVERGENCE-001-SOURCE-OF-TRUTH.md`
-3. `ARCH-CONVERGENCE-001-IMPLEMENTATION-ROADMAP.md`
-4. `ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md`
-5. `ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md`
-6. `ARCH-CONVERGENCE-001-CANONICAL-TRANSACTION.md`
-7. `ARCH-CONVERGENCE-001-CONFLICT-REGISTER.md`
-8. `ARCH-CONVERGENCE-001-CONTEXT-APPLIED-RUNTIME.md`
-9. `ARCH-CONVERGENCE-001-CONTRACT-DEPENDENCY-MAP.md`
-10. `ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md`
-11. `ARCH-CONVERGENCE-001-CURRENTNESS-ADDENDUM-2026-11-18.md`
+V3 冻结契约已批准，但批准仅针对精确契约版本；不等于实现完成、生产发布获准或验收通过。生产发布门禁事实见 SOT-F-04。
 
-**当前状态**: 待评审  
-**下一步**: 架构评审委员会评审后，决定提升或修订
+The V3 frozen contract is approved, but approval applies only to its exact contract version. It does not mean implementation is complete, production publication is authorized, or acceptance has passed. See SOT-F-04 for production publication-gate facts.
+
+## 生命周期 / Lifecycle
+
+探索与事实登记 → Owner 裁决 → 精确版本批准 → 纳入规范性契约 → 独立实现与验收。
+
+Exploration and fact registration → Owner disposition → exact-version approval → incorporation into a normative contract → independent implementation and acceptance.
+
+文档批准、设计冻结、代码存在、测试通过和生产发布是不同状态，不得相互推导。
+
+Document approval, design freeze, code presence, test passage, and production publication are distinct states and must not be inferred from one another.
+
+## 阅读顺序 / Reading order
+
+先读取 SOURCE-OF-TRUTH 的 SOT-F 编号，再读取事务契约和依赖图，最后读取冲突登记簿与状态追踪器。其他文件应引用事实编号，不重复定义事实。
+
+Read the SOT-F entries first, then the transaction contract and dependency map, and finally the conflict register and status tracker. Other documents should cite fact IDs rather than redefine facts.
 
 ---
 
@@ -66,4 +85,5 @@
 
 ---
 
-**最后更新**: 2026-11-20
+
+**BILINGUAL-MANIFEST: COMPLETE**

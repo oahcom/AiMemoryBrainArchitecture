@@ -153,7 +153,80 @@ This review applies each row's existing closure condition literally. It does not
 - Compare incident a5dff993e5c2928a28deb777c41023cfe923366f to live C branch head 3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c
   - ahead_by=11; behind_by=0; merge_base=incident commit
 
-## 6. Owner dispositions (2026-11-29)
+
+## 7. Pinned-baseline disposition reconciliation / 固定基线处置对账
+
+本节是本轮对冲突状态的控制性补充。旧处置保留为历史证据；没有在 `40afc35eb83761aa0f64dac893198bb064542a49` 上重新验证的分支、PR、tree 或 CI 状态一律不得作为当前事实。
+
+This section is the controlling supplement for conflict status in this round. Prior dispositions remain historical evidence. Branch, PR, tree, or CI states not reverified at `40afc35eb83761aa0f64dac893198bb064542a49` must not be represented as current facts.
+
+### 7.1 Status and pointer rules / 状态与指针规则
+
+- `RECONCILED` 只对明确列出的有限范围有效。/ `RECONCILED` applies only to its expressly stated bounded scope.
+- `DEFERRED` 必须保留 Owner、重开条件和替代指针。/ `DEFERRED` retains the Owner, reopening condition, and supersession pointer.
+- `BLOCKED` 必须列出缺少的交付物或验收证据。/ `BLOCKED` identifies missing deliverables or acceptance evidence.
+- 未有明确裁决来源时标记 `UNRESOLVED`，并写明所需裁决人及证据。/ Without an explicit decision source, use `UNRESOLVED` and identify the required decision-maker and evidence.
+- 状态更新不得删除原始裁决指针。/ Status updates must not delete original decision pointers.
+
+### 7.2 Reconciled and historical dispositions / 已裁决及历史处置
+
+| ID | 本轮状态 / Round status | 裁决来源或替代指针 / Decision source or supersession pointer | 范围限制 / Scope limit |
+|---|---|---|---|
+| CF-006 | RECONCILED — SEMANTIC/IDENTITY ONLY | `OWNER-DECISION-FACT-CLAIM-001.md`; historical blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b`; approved version `003fa0063e1e359bc91de8c2950366f757bd1210`; Issue #305 comment `7042461592` | 仅 Fact/Claim 语义与身份；schema、DDL、API、wire、runtime 均不包含在裁决范围。该精确文件/blob 在 40afc35 上的存在性 UNKNOWN，需读取路径、blob 和 metadata。/ Semantics and identity only; downstream implementation remains open. Presence at 40afc35 is UNKNOWN pending readback. |
+| CF-010 | RECONCILED — TREE CURRENTNESS ONLY (HISTORICAL) | Historical branch `session-c-agent-integration-2026-11-16`; head `3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c`; tree `db46a6d75cad94040cd5d5be236ce0c68e0964b8`; 160 entries / 138 blobs / truncated=false; compare ahead=11, behind=0, merge-base=incident | 仅保留旧 tree-currentness 裁决；在 40afc35 重新核验 branch ref 前，不声明当前仍成立。Provider Outcome、tested-commit pinning 和 C/Brain E2E 不在范围内。/ Historical tree-currentness only; current validity is UNKNOWN until ref verification. |
+
+### 7.3 Current disposition table / 当前处置表
+
+下表保留 16 条冲突的状态和唯一责任方。历史证据无法绑定到本轮基线时，明确标记 UNKNOWN。
+
+The table retains the disposition and accountable owner for all 16 conflicts. Historical evidence not bound to this round's baseline is explicitly marked UNKNOWN.
+
+| ID | 状态 / Status | 唯一责任方 / Accountable owner | 所需裁决或证据 / Required decision or evidence |
+|---|---|---|---|
+| CF-001 | DEFERRED | A + affected Owners | 批准的 canonical path map 和逐 Owner 精确 source pins。/ Approved path map and exact Owner source pins. |
+| CF-002 | BLOCKED | A | PR #89 correction artifact、指定基线 tree/blob readback；PR 状态及 merge SHA UNKNOWN。/ Correction artifact and pinned tree/blob readback; PR state and merge SHA UNKNOWN. |
+| CF-003 | DEFERRED | H；A 负责索引 | H Owner 的 canonical path 决定和引用检查。/ H canonical-path decision and reference scan. |
+| CF-004 | DEFERRED | I；A 负责索引 | I Owner 的 canonical directory 决定及 alternate files 处置。/ I directory decision and alternate-file disposition. |
+| CF-005 | BLOCKED | Storage + D | 精确 source index、L4 决策和可复核证据。/ Exact source index, L4 decision, and evidence. |
+| CF-006 | RECONCILED — 有限范围 / bounded | B + Architecture Governance | 保留 §7.2 决策指针；下游实现不属于关闭范围。/ Retain §7.2 pointer; downstream implementation remains open. |
+| CF-007 | BLOCKED | D + Storage | row ownership、physical profile、crash/failover/restore 证据。/ Row ownership, physical profile, and recovery evidence. |
+| CF-008 | BLOCKED | D + I + Storage | 完整资源清单、barrier、evidence joins 和 restore proof。/ Complete inventory, barriers, evidence joins, and restore proof. |
+| CF-009 | BLOCKED | H；A 负责治理记录 | incident/restoration/live ancestry 和 tree digest；旧 commit 链当前状态 UNKNOWN。/ Ancestry and tree digests; current status of historical commits UNKNOWN. |
+| CF-010 | RECONCILED — 历史有限范围 / historical bounded | C + A | 保留 §7.2 替代指针；当前 branch ref 未重新核验。/ Retain §7.2 pointer; current branch ref not reverified. |
+| CF-011 | BLOCKED | G + C/H/I/D/Storage | 唯一 Applied mapping、外部边界证明、持久化、恢复及共同接受。/ Unique mapping, external proof, persistence, recovery, and joint acceptance. |
+| CF-012 | BLOCKED | C + H + Storage | 单一 bundle manifest、schema blob pins 和绑定该 manifest 的成功 CI run。/ One bundle manifest, schema pins, and bound successful CI run. |
+| CF-013 | BLOCKED | I + Security Governance | 固定版本 wrapper vectors、revocation、fail-closed 测试和 I 批准。/ Pinned vectors, revocation, fail-closed tests, and I approval. |
+| CF-014 | DEFERRED | Storage + D + Engineering | 同一代表性 workload 的可复现比较和 Owner 决策。/ Reproducible comparison and Owner decision. |
+| CF-015 | DEFERRED | All Owners；A 协调 | 逐规范文件双语配对、条款审查和 Owner review。/ Per-contract bilingual pairing, clause review, and Owner review. |
+| CF-016 | BLOCKED | Product Owners + Architecture Governance | 精确 Owner ADR、产品版本、适用边界和可复现 conformance evidence。/ Exact Owner ADRs, product versions, scope, and conformance evidence. |
+
+### 7.4 W10 reconciliation accounting / W10 对账
+
+历史 W10 记录为 RECONCILED 2/16（12.5%）：CF-006 仅语义/身份，CF-010 仅 tree currentness；14/16 未解决。该统计是历史记录，不是本轮在 40afc35 上重新执行的测量。
+
+The historical W10 record counted 2/16 reconciled (12.5%): CF-006 semantic/identity only and CF-010 tree currentness only; 14/16 remained unresolved. This is a historical record, not a new measurement at 40afc35.
+
+### 7.5 Disposition accounting / 处置计数
+
+| 状态 / Disposition | 数量 / Count | 冲突 / Conflicts |
+|---|---:|---|
+| RECONCILED（有限范围 / bounded） | 2 | CF-006、CF-010 |
+| DEFERRED | 5 | CF-001、CF-003、CF-004、CF-014、CF-015 |
+| BLOCKED | 9 | CF-002、CF-005、CF-007、CF-008、CF-009、CF-011、CF-012、CF-013、CF-016 |
+| 合计 / Total | 16 | — |
+
+### 7.6 What this disposition does not prove / 本处置不证明什么
+
+- 不证明实现完成、生产发布获准或端到端验收通过。/ It does not prove implementation completion, production publication authorization, or end-to-end acceptance.
+- 不证明 S1/S2 本地铸造债务已清除。/ It does not prove S1/S2 local-minting debt is retired.
+- 不证明 G ACK 是外部 AppliedAttestation。/ It does not equate G ACK with external AppliedAttestation.
+- 不证明 L4 已达到或所有 RT 已通过。/ It does not prove L4 or passage of all RT checks.
+- 不扩大 CF-006/CF-010 的有限裁决范围。/ It does not expand the bounded CF-006/CF-010 dispositions.
+- 不证明历史 PR 已合并或旧 Actions run 仍对应当前基线。/ It does not prove historical PRs merged or old Actions runs map to the current baseline.
+
+**AC3 disposition: PARTIAL → PARTIAL.** 本节不升级为 PASS。
+
+**BILINGUAL-MANIFEST: COMPLETE**
 
 Recorded by the coordinating session acting under delegated Owner authority (operator instruction, 2026-11-29; not a natural-person signature). This section adds a disposition per conflict; it does not change any conflict's facts, evidence, impact or accountable owner as recorded in §1.
 

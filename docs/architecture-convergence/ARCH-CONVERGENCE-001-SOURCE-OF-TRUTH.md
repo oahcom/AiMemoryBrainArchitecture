@@ -4,7 +4,7 @@
 - Program: ARCH-CONVERGENCE-001
 - Workstream: A — Architecture Source of Truth & Contract Inventory
 - Status: **DRAFT / EVIDENCE INVENTORY / NON-NORMATIVE**
-- Review anchor: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
+- Review anchor: `main@40afc35eb83761aa0f64dac893198bb064542a49`
 - Inventory date: 2026-11-18
 - Rule: This inventory classifies source provenance; it does not approve, amend, supersede, or merge any Owner contract.
 
@@ -185,7 +185,51 @@ This graph is a dependency hypothesis grounded in the cited Owner documents, not
 9. Do not bulk-copy Owner branches into main. Publication must be through Owner-owned Draft PRs and exact approval gates.
 10. Keep all unapproved materials CANDIDATE/DRAFT/UNVERIFIED; do not infer APPROVED from branch presence.
 
-## 10. Workstream A disposition / A 工作流结论
+
+## 11. Pinned-baseline fact register / 固定基线事实登记
+
+本节是本目录唯一的事实定义位置。其他文件只引用 SOT-F 编号，不复制事实结论。以下事实只适用于指定 commit 和所列来源范围。
+
+This section is the sole fact-definition location for this directory. Other files cite SOT-F IDs and do not duplicate factual conclusions. The facts below apply only to the pinned commit and stated source scope.
+
+| ID | 事实 / Fact | 证据锚点 / Evidence anchor | 限制 / Limit |
+|---|---|---|---|
+| SOT-F-01 | 本轮唯一主干基线为 `40afc35eb83761aa0f64dac893198bb064542a49`。/ The sole mainline baseline for this round is the pinned commit. | Commit SHA | 不混入其他工作区或历史 HEAD。/ Excludes other workspaces and historical HEADs. |
+| SOT-F-02 | V3 冻结契约 metadata 为 Approved；approved_version 为 `f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d`。/ V3 contract metadata is Approved with the stated approved version. | `13-engineering-decisions/architecture-freeze-v3-contract.md` metadata | 批准不证明实现或验收完成。/ Approval does not prove implementation or acceptance. |
+| SOT-F-03 | V3 Phase 1 规定单一 `brain.sqlite` 与单一 `SqliteUnitOfWork` 协调 canonical data、D Fence、accepted events、`compile_outbox` 和 admission ledger。/ V3 Phase 1 specifies one database file and one coordinating UoW for the listed writes. | V3 §2.2、§3.1、OD-01 | 架构要求不等于每条生产路径已实现。/ Contract requirement is not proof every production path implements it. |
+| SOT-F-04 | 生产适配器 `publication_participant_admitted=false`、`protected_visibility_authorized=false`；生产路径返回 `PublicationDisposition::Suppressed`。/ The production adapter has both authorization bits false and its production path returns Suppressed. | `crates/memory-compiler/src/publication_authority.rs:152-153`; `crates/memory-compiler/src/lib.rs:608,655,664` | 仅能得出生产发布受抑制；不得称缺陷已修或可发布。/ This establishes suppression only, not a fix or publishability. |
+| SOT-F-05 | 两项测试分别验证生产适配器 gate blocked/not published，以及 validated record commit 后 gate 仍 suppress。/ Two tests verify production-adapter blocking and continued suppression after validated-record commit. | `publication_authority.rs:507` `gate_returns_blocked_not_published_for_the_production_adapter`; `:573` `a_validated_record_confirms_the_commit_and_the_gate_still_suppresses` | 测试中注入 authority 的 Published 分支不构成生产授权。/ A test-injected Published authority is not production authorization. |
+| SOT-F-06 | D Fence 持久化权威唯一归属于 `memory-event-store-sqlite`；V3 仍登记 S1/S2 本地铸造债务。/ D Fence persistence authority belongs uniquely to `memory-event-store-sqlite`; V3 still records S1/S2 local-minting debt. | V3 §3.1–3.2 | 不得声称生产本地铸造债务已消除。/ Do not claim the production debt is retired. |
+| SOT-F-07 | `PermissionEpoch`、`ForgetFenceCursor`、`CanonicalCommitCursor`、`LifecycleEventCursor` 不可互换、比较或合成。/ The four cursor/epoch domains are non-interchangeable, incomparable, and non-synthesizable. | V3 NT-01 | Index `generation` 不得替代 `CanonicalCommitCursor`。/ Index generation is not a substitute. |
+| SOT-F-08 | RT Evidence Ledger 对 RT 项分别登记状态和证据缺口。/ The RT Evidence Ledger records status and evidence gaps per RT item. | `13-engineering-decisions/rt-evidence-ledger.md` §3 | 局部测试不得推导全部 RT 通过。/ Partial tests do not prove all RT checks pass. |
+| SOT-F-09 | G 侧 ACK 不等于外部 `AppliedAttestation`。/ A G-side ACK is not an external `AppliedAttestation`. | V3 交付边界；`crates/agent-integration/src/applied_attestation.rs` | 具体生产调用链是否正确绑定仍需按调用者与持久化路径核验。/ Specific production binding requires caller and persistence-path verification. |
+
+## 12. Superseded observations / 过期观察
+
+以下旧观察不得继续作为 `40afc35` 的当前事实。UNKNOWN 项必须按所列方法重新核验。
+
+The prior observations below are not current facts for `40afc35`. UNKNOWN items require the stated verification.
+
+| ID | 旧观察 / Prior observation | 当前处理与核验方法 / Treatment and verification |
+|---|---|---|
+| SOT-H-01 | 旧 Main HEAD `e52594f181d2edb77448adcfed64a0fbdffaf3aa`。 | 已由 SOT-F-01 取代。/ Superseded by SOT-F-01. |
+| SOT-H-02 | 旧 PR #89、#74–#79 等状态。 | UNKNOWN；读取 PR state、draft、merged_at、merge_commit_sha，并检查该 SHA 是否属于指定 main 历史。/ UNKNOWN; inspect PR metadata and merge reachability. |
+| SOT-H-03 | 旧 Owner branch HEAD、tree 和 blob 计数。 | UNKNOWN；重新读取各 branch ref、commit、recursive tree 和 blob SHA。/ UNKNOWN; reread refs, commits, trees, and blobs. |
+| SOT-H-04 | 旧 RT run 数字与通过状态。 | UNKNOWN；读取 Actions run URL、head_sha、conclusion 和 workflow。/ UNKNOWN; inspect run URL, head SHA, conclusion, and workflow. |
+
+## 13. Missing specification register / 缺失规范登记
+
+缺失规范与过期事实分开登记。/ Missing specifications are tracked separately from superseded observations.
+
+| ID | 缺失或未决规范 / Missing or unresolved specification | 所需裁决或证据 / Required decision or evidence |
+|---|---|---|
+| SOT-N-01 | Storage L4 physical engine/deployment profile | Storage 与 D 的精确版本共同裁决。/ Joint exact-version Storage/D decision. |
+| SOT-N-02 | S1/S2 本地铸造债务退役 | V3 §3.2 全部删除条件及生产证据。/ All V3 §3.2 retirement conditions and production evidence. |
+| SOT-N-03 | 外部 Applied 字段映射、Owner 接受及 crash recovery | G/C/H/I/D/Storage 的共同接受和精确测试。/ Cross-Owner acceptance and pinned tests. |
+| SOT-N-04 | 生产发布从 Suppressed 转为可发布的授权 | 两个生产授权位的权威来源、门禁验证和 Owner 批准。/ Authority for both bits, gate verification, and Owner approval. |
+| SOT-N-05 | 全部规范性 Owner 文件的双语语义等价 | 逐文件配对、条款审查和 Owner review。/ Per-file pairing, clause review, and Owner review. |
+
+**BILINGUAL-MANIFEST: COMPLETE**
 
 **A status: IN PROGRESS — baseline and initial inventory verified; Owner-level approval provenance and several live ref discrepancies remain OPEN.**
 
