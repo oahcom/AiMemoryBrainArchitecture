@@ -37,7 +37,7 @@ implementing_ai_session: 6b15116c-b9c0-83ee-802d-f9ea4ba239ee
 - Base branch: `main`
 - Base commit: `40afc35eb83761aa0f64dac893198bb064542a49`
 - PR: `#2871`
-- PR head supplied for this task: `a9f2eb8137dc09d6efd2153140a4f4c24063c6ea`
+- PR head: use the authoritative `Head SHA` field in the PR body; it identifies the commit containing this session-evidence record.
 
 The scoped documentation files are:
 
@@ -96,7 +96,27 @@ Consequently:
 
 ## Pinned-deviation checker evidence
 
-The supplied checker invocation was:
+The lane-owner-supplied checker invocation was:
+
+```bash
+python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/main
+```
+
+The reported finding was:
+
+```text
+CHANGED APPROVED_WITHOUT_PROVENANCE docs/zh-CN/06-memory-context/context-versioning.md
+```
+
+The reported exit code was `1`.
+
+This result was supplied by the lane owner. This authoring session did not
+rerun the checker.
+
+The finding concerns the Chinese `context-versioning.md` body, which is
+pinned by the `approved-without-provenance` baseline. Closing this deviation
+requires a governance action, such as an approval record or baseline repin.
+It cannot be resolved by editing the file within this documentation lane.
 
 ## Actual AI input
 
