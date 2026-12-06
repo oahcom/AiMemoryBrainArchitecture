@@ -245,5 +245,15 @@ implementation:
       REPORTED: check_rt_gates.py recorded 20/20 Passed,
       exit code 0.
     - >-
-      NOT RUN: full cargo test, cargo clippy, and cargo fmt checks for this
-      documentation-only PR because no Rust files changed.
+      NOT RUN LOCALLY: the authoring session did not independently rerun
+      cargo test, cargo clippy, or cargo fmt --check.
+      CI EXECUTED: the PR-associated rust-workspace-test job
+      146057580978 completed successfully on PR head
+      4a6169b4d8a6aef6ebfa5a99c3237c0b42450da0, using the
+      GitHub-generated PR merge ref
+      78a4af120752bfaf967daf8a7c7e2e8ef7f999f1.
+      The job successfully executed cargo fmt --all -- --check,
+      cargo clippy --workspace --all-targets -- -D warnings,
+      cargo test --workspace --all-targets --no-fail-fast,
+      and cargo test --workspace --doc --no-fail-fast.
+      CI success does not imply an independent local rerun.
