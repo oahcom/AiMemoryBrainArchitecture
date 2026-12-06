@@ -1,0 +1,217 @@
+schema_version: 2
+work_item_id: AID-2027-042
+title: "Converge TECH-REALITY-001-C pure-architecture documents onto the V3 contract"
+class: DOC/ARCH
+risk: R1
+risk_rationale: >-
+  The change rewrites Markdown under one documentation directory. It touches no
+  Rust source, no benchmark, no workflow, no governance script, and no platform
+  protection. Its risk is therefore the risk of a false normative claim, not of
+  runtime behaviour: a document could assert a decision its Owner has not made,
+  or present a historical observation as current state. Both risks are answered
+  in the documents themselves by an explicit authority owner per clause, an
+  explicit evidence layer per record, and an explicit UNKNOWN state for values
+  that were not measured.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+prompt_id: AID-2027-042-PROMPT
+prompt_version: v1
+prompt_status: RECORDED
+prompt_file: "14-ai-development/work-items/AID-2027-042/prompt-v1.md"
+prompt_file_blob_sha: "3a3994e2aa0b452e6acf3138536cfc0fe9b1eb5d"
+prompt_sha256: "a7347a9a7334581f4e4f3d5293a6b198b0d696372d78400e3e7eab593789cb36"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Align the seventeen Markdown files under
+    13-engineering-decisions/technology-research/TECH-REALITY-001-C/ with the V3
+    contract, so that each file states its own evidence boundary, its own
+    authority limits, and a Chinese counterpart whose clause set is the same set
+    as the English clause set.
+  issue_refs: []
+  in_scope:
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/README.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-boundary.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-canonical-contract.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-conflict-register.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-cross-owner-contract-matrix.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-decision-record.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-failure-semantics.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-technology-assessment.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-telemetry.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-validation-plan.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/existing-integration-baseline.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/inference-boundary-and-trust-model.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/provider-integration-research.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/provider-outcome-and-execution-evidence.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/tool-execution-boundary.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/evidence/README.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/validation/README.md"
+    - "14-ai-development/work-items/AID-2027-042/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-042/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-042/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Do not modify crates/** or benchmarks/**."
+    - "Do not modify Cargo.toml or Cargo.lock."
+    - "Do not modify 00-governance/** or docs/{en,zh-CN}/00-governance/**."
+    - "Do not modify 14-ai-development/** other than the AID-2027-042 evidence carrier and its INDEX row."
+    - "Do not modify scripts/** or .github/**."
+    - "Do not modify the governance document trees docs/governance/** or docs/{en,zh-CN}/14-ai-development/**."
+    - "Do not add, remove, or reinterpret a required context."
+    - "Do not write branch protection, rulesets, or a merge."
+  change_boundary: >-
+    Every changed file is a Markdown document inside one research directory, plus
+    the work-item record that carries this change's session evidence. The change
+    does not alter any executable gate, any required context, or any platform
+    protection. A document may reference another Owner's decision; it may not
+    make it.
+
+evidence:
+  - >-
+    On 2026-12-06, the base commit was read locally as
+    40afc35eb83761aa0f64dac893198bb064542a49 on main, and the worktree branch
+    docs/pure-arch-m12-tech-reality-001c was created from that commit.
+  - >-
+    The seventeen-file inventory and its byte counts were measured locally with
+    Get-ChildItem over
+    13-engineering-decisions/technology-research/TECH-REALITY-001-C/.
+  - >-
+    The six required contexts were read from
+    scripts/ci/config/main-required-contexts.json as
+    "BMCP conformance suite (hard gate)", "GOV-DOC-001 structural checks",
+    "Test reachability", "crate-layering", "rt-gates", and
+    "rust-workspace-test", with strict=false and expected_app_id=15368.
+  - >-
+    Every forty-hexadecimal-character token that appears in a delivered document
+    was resolved locally with git cat-file -t before the document was written to
+    the tree; unresolved tokens were treated as defects and removed.
+  - >-
+    Bilingual parity was checked mechanically per document by comparing the
+    English clause identifier set with the Chinese clause identifier set, and by
+    comparing the Chinese negation count against the English MUST NOT count. A
+    document whose Chinese section was a summary rather than a mirror was sent
+    back rather than accepted.
+  - >-
+    The delivered Markdown was scanned for HTML component tags; every delivered
+    file was clean.
+  - >-
+    Local CI results, exact-Head check conclusions, and mergeability are NOT YET
+    MEASURED at the time this record was written, because no pull request existed
+    yet. They are recorded after the checks run, and are never asserted in advance.
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-042/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-042/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-042/prompt-v1.md"
+    relationship: evidence
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/README.md"
+    relationship: normative
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-canonical-contract.md"
+    relationship: normative
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/inference-boundary-and-trust-model.md"
+    relationship: normative
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/tool-execution-boundary.md"
+    relationship: normative
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/provider-outcome-and-execution-evidence.md"
+    relationship: normative
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-telemetry.md"
+    relationship: normative
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/existing-integration-baseline.md"
+    relationship: evidence
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/provider-integration-research.md"
+    relationship: reference
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-cross-owner-contract-matrix.md"
+    relationship: design
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-conflict-register.md"
+    relationship: design
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-decision-record.md"
+    relationship: design
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-boundary.md"
+    relationship: design
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-failure-semantics.md"
+    relationship: design
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-technology-assessment.md"
+    relationship: reference
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-validation-plan.md"
+    relationship: design
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/evidence/README.md"
+    relationship: reference
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-C/validation/README.md"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTATION_SESSION
+    issue_refs: []
+    implementing_ai_session: "6b1511b3-7abc-83ec-88b9-58454b1a8651"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-042/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-042/prompt-v1.md"
+    executed_prompt_sha256: "a7347a9a7334581f4e4f3d5293a6b198b0d696372d78400e3e7eab593789cb36"
+    executed_prompt_bytes: 9071
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+implementation:
+  status: IN_PROGRESS
+  summary: |
+    The seventeen documents were re-baselined onto the V3 contract. Each document
+    now states which evidence layer it belongs to, which Owner decides each
+    clause it references, and what it cannot prove. The English and Chinese
+    bodies carry one shared clause numbering so that the two clause sets can be
+    compared as sets instead of by keyword counts.
+
+    Historical commit identifiers were retained as historical observations with
+    an as-of date and an explicit HISTORICAL_ONLY label; none was refreshed to a
+    current value and none was presented as current state. Values that were not
+    measured are written as NOT YET MEASURED.
+
+    No Owner decision was frozen on that Owner's behalf. Items that require an
+    Owner ruling are recorded as OPEN with the deciding Owner named.
+  files_changed:
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/README.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-boundary.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-canonical-contract.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-conflict-register.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-cross-owner-contract-matrix.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-decision-record.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-failure-semantics.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-technology-assessment.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-telemetry.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-validation-plan.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/existing-integration-baseline.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/inference-boundary-and-trust-model.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/provider-integration-research.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/provider-outcome-and-execution-evidence.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/tool-execution-boundary.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/evidence/README.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/validation/README.md"
+    - "14-ai-development/work-items/AID-2027-042/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-042/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-042/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "Clause-set parity per document: compared the TR1C and C clause identifier sets of the English and Chinese bodies; a document with a non-empty symmetric difference was returned to the author, not accepted."
+    - "Forty-hex scan: every 40-character hexadecimal token in a delivered document was resolved with git cat-file -t; unresolved tokens were removed before the document was written."
+    - "HTML scan: delivered Markdown was searched for component tags such as badge, box, row, divider, and title; all delivered files were clean."
+    - "Path scope: git status --porcelain was read after every write and no path outside the declared in-scope list appeared."
+    - "Local gate runs, exact-Head CI conclusions, and mergeability are NOT YET MEASURED at the time this record was written."
+
+review:
+  status: NOT_REVIEWED
+  independent_reviewer: NOT_ASSIGNED
+  notes: >-
+    Independence is a property of the reviewing session, not of the GitHub
+    account. A separate session that did not author this change is an independent
+    review and may report through the same identity. Role simulation inside the
+    authoring session is not independent review.

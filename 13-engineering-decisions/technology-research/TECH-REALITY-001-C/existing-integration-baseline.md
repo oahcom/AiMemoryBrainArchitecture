@@ -1,206 +1,447 @@
-# Existing Integration Baseline / 现有集成基线
+# Existing Integration Baseline
 
-**Observed:** 2026-11-18 UTC | **Repository:** `oahcom/AiMemoryBrainArchitecture`
+**Document:** `TECH-REALITY-001-C`  
+**Repository:** `oahcom/AiMemoryBrainArchitecture`  
+**Purpose:** Preserve the evidence boundary between historical repository observations and the M12 working baseline. This document is a research snapshot, not an approval record.
 
-## Main baseline / Main 基线
-- Default branch: `main`; HEAD at original C branch creation: `b3c666e67982cb3d3374e759cfb6552c7765aacb`; current main HEAD at review refresh: `e52594f181d2edb77448adcfed64a0fbdffaf3aa`.
-- Repository is private; connected GitHub permissions observed: admin/maintain/push/pull.
-- Research branch `research/tech-reality-001-c` was created from the historical main SHA `b3c666e67982cb3d3374e759cfb6552c7765aacb`; it is not based on current main.
-- Historical C branch `session-c-agent-integration-2026-11-16`: HEAD `71047cdb51139ca4080ac67f451e38a48698859d`; compare against main is DIVERGED, 167 ahead / 56 behind, 104 changed files. It is not the new research base.
+## 1. Evidence classification and reading rules
 
-## Main source pins / Main 源文件
-| Area | Path | Blob SHA |
-|---|---|---|
-| Responsibility | `01-system-architecture/responsibility-matrix.md` | `fbeb6935fe874e6c843c25c3a891d6b3242cbfd3` |
-| AI development standard | `14-ai-development/ai-development-standard.md` | `f46867f97fc1860015adbe2a1f7b8262640c16fd` |
-| B domain overview | `02-domain-model/domain-model-overview.md` | `4d1debc0ec19b3917f9e76d04bb66da4df4cd346` |
-| B core entities | `02-domain-model/core-entities.md` | `8cb5a674eec8eac1f3c4d83c400dc08d00166f23` |
-| B epistemic/time | `02-domain-model/epistemic-and-temporal-semantics.md` | `8c03a20db1ed54c90db1d5c4c64f5ea7b1324ed7` |
-| B scope/permission | `02-domain-model/scope-and-permission-model.md` | `b5215ae27bd65a6c89c185b496f730b6cd52efa9` |
-| C overview | `07-agent-integration/agent-integration-overview.md` | `073ff4ddf71fbcaf959107bb06ab724bfa48e63b` |
-| C inference | `07-agent-integration/inference-boundary-model.md` | `e2d5cb6abd9ec40da6e3680531de5944fc8b14df` |
-| C capability tiers | `07-agent-integration/adapter-capability-tiers.md` | `09c5932350c48f950ee16f6b246f54e661f0c420` |
-| C telemetry | `07-agent-integration/telemetry-model.md` | `9bb4a77e4bd79caaf3e1faeaf77c6b42858998f0` |
-| Technology blueprint | `13-engineering-decisions/technology-architecture-blueprint.md` | `7b6f2d139217dbe13ab3a3af31bfbff525f20e71` |
+This baseline separates four evidence layers. A commit SHA identifies a Git object; it does not by itself establish that the associated design was accepted, deployed, or remains current.
 
-## A research / A 研究
-- PR #45: Open / Draft; branch `ai/TECH-REALITY-001-A/principal-technology-research`; head `6c7c5919c1b50f38c4d24be679a3885ee3c15b97`; historical base `b372b62c640a2b656e54b6db62a4ee67d7d8c001).
-- A README Blob `e69498b4945213e797e9c7ba1ab5a4a3080c2b6a`; technology recommendation Blob `cc2269dfd5d95fe85089287e1be9579bddce1ef2`; mature-project research Blob `115f47af30183235f9bfbd096ff02e860c230204`; topology comparison Blob `b5269966b5a073371a50ea675aee87c23306835d`.
-- PR #56 independent technology review: Open / Draft, verdict **REVISE**, feasibility **NOT YET PROVEN**. Review itself notes separate-session/context independence, not a different model/provider or human audit.
-- A candidate stacks are not approved technology decisions. Its source/currentness findings remain relevant and are not silently accepted.
+The following labels are mandatory when interpreting the records below:
 
-## B research / B 研究
-- PR #55: Open / Draft; branch `research/domain-reality-001-b`; head `8ba14b99f1c303d9a368eb65178b0d79d507f2ff`; PR base SHA `052715487bd5e95aab8b9bb386c162cf2d6bf6d3`.
-- PR metadata reports B0 PARTIAL / NOT PASSED, B5 BLOCKED / NOT PASSED, B6 INDEPENDENT_REVIEW_PENDING. Fact/Claim remains ADR-BLOCKED.
-- B's main-branch domain files above were read and their Blob SHAs verified. The complete B branch package and all changed files were not independently re-read in this C pass: **NOT VERIFIED**.
+- `HISTORICAL_ONLY`: a point-in-time record. It must not be treated as a current branch, current main, or current production state.
+- `HISTORICAL_BASELINE`: a historical main-branch commit used as a research reference.
+- `HISTORICAL_BRANCH_SNAPSHOT`: a historical Owner or research branch HEAD.
+- `HISTORICAL_PR_SNAPSHOT`: a historical pull-request HEAD and lifecycle state.
+- `CURRENT_M12_BASELINE`: the explicitly identified M12 documentation baseline. It is distinct from the historical records and from unrelated live checkouts.
 
-## Owner branch snapshots / Owner 分支快照
-| Owner | Branch | HEAD | Exact relevant Blob(s) read |
+### Normative requirements
+
+- **TR1C-MUST-01** — Every historical SHA and historical branch or PR state MUST retain its `HISTORICAL_ONLY` classification and an `as-of` date.
+- **TR1C-MUST-02** — A historical branch snapshot MUST identify its Owner or research role, branch name, HEAD SHA, and observation date whenever those values are available.
+- **TR1C-MUST-03** — A PR's closed state MUST NOT be described as approval. Approval, merge, and closure are distinct facts.
+- **TR1C-MUST-04** — Historical CI results MUST NOT be represented as CI results for the current M12 baseline or another current HEAD.
+- **TR1C-MUST-05** — The four evidence layers MUST remain separate; evidence from one layer MUST NOT be silently promoted into another.
+- **TR1C-MUST-06** — Unknown or unverified values MUST remain explicitly unknown or `NOT VERIFIED`; they MUST NOT be completed by inference.
+- **TR1C-MUST-07** — The M12 baseline MUST be identified independently from the historical baseline and branch snapshots.
+- **TR1C-MUST-08** — Relative commit counts not freshly recalculated for a named pair of refs and an `as-of` date MUST be marked as historical observations that are no longer maintained.
+
+## 2. HISTORICAL_BASELINE
+
+**Classification:** `HISTORICAL_ONLY`  
+**Evidence type:** Git commit objects and historical repository observations.  
+**Repository:** `oahcom/AiMemoryBrainArchitecture`
+
+| Historical role | Branch | Commit | Commit timestamp (UTC) | Classification |
+|---|---|---|---|---|
+| Original C research base | `main` | `b3c666e67982cb3d3374e759cfb6552c7765aacb` | 2026-11-17 12:13:55 | `HISTORICAL_ONLY` |
+| Subsequent main snapshot | `main` | `e52594f181d2edb77448adcfed64a0fbdffaf3aa` | 2026-11-17 16:35:22 | `HISTORICAL_ONLY` |
+
+The C research branch `research/tech-reality-001-c` was originally created from `b3c666e67982cb3d3374e759cfb6552c7765aacb`. It was therefore based on that historical main snapshot, not automatically on the later `e52594f181d2edb77448adcfed64a0fbdffaf3aa` snapshot.
+
+The two commits are separate historical points. The later commit records a main-branch tree restoration after an accidental review-document change; it does not retroactively change the base from which the C research branch was created.
+
+### What this layer proves
+
+- The exact identities and commit timestamps of the two historical main commits.
+- The historical main commit used as the original C research branch base.
+- That the research base and the subsequent main snapshot are different Git commits.
+
+### What this layer does not prove
+
+- The present-day HEAD of `main` or any Owner branch.
+- That all Owner branches were merged into either historical main commit.
+- That a proposal, schema, contract, or technology was approved merely because it existed in a commit.
+- Current CI status, production deployment, runtime readiness, or operational adoption.
+
+## 3. HISTORICAL_BRANCH_SNAPSHOT
+
+**Classification:** All rows are `HISTORICAL_ONLY`.  
+**Evidence type:** Historical Git branch HEAD observations and the associated research snapshot.  
+**Observation date:** 2026-11-18 UTC, unless a row explicitly identifies a PR snapshot elsewhere in this document.
+
+The following records preserve the branch names and HEADs captured in the historical integration-baseline research. They are not claims about present branch tips.
+
+| Owner / role | Historical branch | Historical HEAD | As-of | Classification |
+|---|---|---|---|---|
+| B research | `research/domain-reality-001-b` | `8ba14b99f1c303d9a368eb65178b0d79d507f2ff` | 2026-11-18 | `HISTORICAL_ONLY` |
+| C Owner | `session-c-agent-integration-2026-11-16` | `71047cdb51139ca4080ac67f451e38a48698859d` | 2026-11-18 | `HISTORICAL_ONLY` |
+| C research | `research/tech-reality-001-c` | `69783fea3507ac9913ab4eae75441e4232fa017d` | 2026-11-18 | `HISTORICAL_ONLY` |
+| D | `session-d-memory-brain-2026-11-16` | `194c4c8d64972547cdbcf3fe64bd806c4d1d6a2f` | 2026-11-18 | `HISTORICAL_ONLY` |
+| E | `session-e-memory-compiler-2026-11-16` | `ee098e14747d9915de5b3efb63b3a8dd77f670ed` | 2026-11-18 | `HISTORICAL_ONLY` |
+| F | `session-f-memory-runtime` | `1908ce4d233b20f7cafd00cb679affd01bd15174` | 2026-11-18 | `HISTORICAL_ONLY` |
+| G | `session-g-memory-context` | `763b3d31e910db8fd29c6e4dbaff9273b7fb66b8` | 2026-11-18 | `HISTORICAL_ONLY` |
+| H | `session-h-bmcp-protocol` | `6608cde89d959257db612d8ff8080f631333f3f3` | 2026-11-18 | `HISTORICAL_ONLY` |
+| I | `session-i-security-governance-2026-11-16` | `0d071bf1ee7cc71912398c6ae57e4496e08f44ab` | 2026-11-18 | `HISTORICAL_ONLY` |
+| Storage | `session-storage-consistency-forget-atomicity-2026-11-16` | `830a559bd2f4ec72608f5a51e1a0b43779f2b989` | 2026-11-18 | `HISTORICAL_ONLY` |
+
+The C Owner branch and C research branch are different branches with different recorded HEADs. The C research branch HEAD shown here is the PR #69 head snapshot; it must not be substituted for the C Owner branch HEAD.
+
+The B row is the historical B research branch snapshot. It is not evidence that every B research artifact was merged into `main` or that B's domain decisions were approved.
+
+### What this layer proves
+
+- The listed branch names and HEAD SHAs were recorded as historical branch snapshots.
+- Owner work existed on separate branches at the recorded observation point.
+- The C Owner branch, C research branch, and other Owner branches were separate Git references.
+
+### What this layer does not prove
+
+- That any listed branch still exists or retains the same HEAD.
+- That the branch content was merged into `main`, accepted by another Owner, or approved as a cross-owner contract.
+- That a branch HEAD's entire tree was independently reviewed merely because selected files or Blob SHAs were read.
+- That historical tests or CI runs apply to a later commit or to the current M12 baseline.
+
+### Historical branch interpretation notes
+
+- The historical C Owner branch was recorded as diverged from the historical main comparison point. The old comparison reported 167 commits ahead, 56 behind, and 104 changed files. Those are historical comparison observations, not current divergence measurements.
+- The historical H branch snapshot included H 1.2.15-related schema, validator, and test artifacts. Their presence in a historical branch does not establish that Storage or another Owner had jointly frozen that version.
+- The historical Storage v3.3.2 manifest was recorded as binding H 1.2.14. This is a historical compatibility observation, not a statement about the current Storage branch.
+- The historical G snapshot recorded Applied freeze as blocked and implementation/execution as not verified. A branch snapshot does not establish that the block was later resolved.
+
+## 4. HISTORICAL_PR_SNAPSHOT
+
+**Classification:** `HISTORICAL_ONLY`  
+**Evidence type:** GitHub pull-request metadata, including head/base refs, head/base SHAs, lifecycle state, and merge timestamps.  
+**Metadata read:** 2026-12-06 UTC.  
+**Lifecycle timestamps below:** GitHub-reported historical timestamps.
+
+| PR | Title / role | Head branch | Head SHA | Base branch | Base SHA | GitHub state | Merged | Merged at (UTC) |
+|---|---|---|---|---|---|---|---|---|
+| #69 | `research: TECH-REALITY-001-C agent integration and inference boundary` | `research/tech-reality-001-c` | `69783fea3507ac9913ab4eae75441e4232fa017d` | `main` | `b3c666e67982cb3d3374e759cfb6552c7765aacb` | closed | true | 2026-11-17 19:09:26 |
+| #92 | `review(C): C-REVIEW-001 evidence refresh and owner-boundary remediation` | `review/c-review-001-remediation-2026-11-18` | `104d288d1be8e6799b161a8da2a963ee6b2a2480` | `research/tech-reality-001-c` | `a69007a016aea4fcd60a05dfebf5a66ccf7f2538` | closed | true | 2026-11-17 18:51:14 |
+| #94 | `ci(C): trigger Provider Outcome conformance for schema 1.0.1` | `review/c-ci-trigger-1.0.1-2026-11-18` | `47e41a739de42621452a07e041b64d9826098c4a` | `session-c-agent-integration-2026-11-16` | `9826cba51132efc41b65dbb3ddc0a02f5e27907e` | closed | true | 2026-11-17 18:45:15 |
+
+All three PRs are recorded as merged by GitHub, not merely closed. Their recorded PR heads and merge outcomes are historical facts. A merged PR establishes that GitHub merged that PR's change into its stated base; it does not establish approval of every research conclusion, acceptance by every Owner, or production deployment.
+
+### What this layer proves
+
+- The recorded PR numbers, titles, head/base branch names, head/base SHAs, and GitHub lifecycle metadata.
+- GitHub reported all three PRs as merged, with the merge timestamps shown above.
+- PR #69 targeted the historical main base `b3c666e...`; PR #92 and PR #94 targeted their respective recorded base branches.
+
+### What this layer does not prove
+
+- That closing or merging a PR is equivalent to an architecture decision, Owner sign-off, or independent review approval.
+- That all claims in a PR description were independently verified.
+- That the PR head is the current HEAD of its source branch.
+- That a workflow result associated with one of these PRs is a current CI result for the M12 baseline.
+- That the merge made the resulting behavior available in a production deployment.
+
+### PR-specific interpretation
+
+- **PR #69:** merged research package. Its merge does not convert the research package into a blanket technology approval or production-readiness declaration.
+- **PR #92:** merged C review-remediation change. Its merge records the code/document change; it does not erase the distinction between evidence refreshed at that time and evidence still unproven.
+- **PR #94:** merged workflow trigger correction for the C Provider Outcome conformance workflow. Its recorded successful workflow runs are evidence about the relevant historical workflow commits and trigger paths only. They are not CI evidence for the current M12 baseline.
+
+## 5. Relative commit-count observations
+
+The earlier research material included relative counts such as “7 commits ahead / 2 behind” and, for the historical C branch comparison, “167 ahead / 56 behind.”
+
+This document chooses **not** to recompute or maintain those historical relative counts. They are retained only as historical observations when explicitly tied to their original comparison context. The reason is that ahead/behind counts depend on the exact base ref, head ref, and observation time; carrying them forward without a fresh comparison would create a false impression of current branch state.
+
+Accordingly:
+
+- The historical C comparison `167 ahead / 56 behind` is `HISTORICAL_ONLY`.
+- Any earlier “7 ahead / 2 behind” observation is also a historical observation, not a maintained current measurement.
+- No current ahead/behind relationship is asserted in this document.
+- A future comparison must identify both exact refs and its own `as-of` timestamp.
+
+## 6. CURRENT_M12_BASELINE
+
+**Classification:** `CURRENT_M12_BASELINE`  
+**Repository:** `oahcom/AiMemoryBrainArchitecture`  
+**M12 branch:** `docs/pure-arch-m12-tech-reality-001c`  
+**M12 baseline SHA:** `40afc35eb83761aa0f64dac893198bb064542a49`  
+**Acquisition method:** local Git checkout; `git rev-parse HEAD`.  
+**As-of:** 2026-12-06, based on the M12 baseline record supplied for this task.
+
+This is the designated M12 documentation baseline. It is not one of the historical commits above and must not be replaced by a historical Owner branch HEAD or PR head.
+
+### Independent live-checkout observations during this response
+
+The remote nodes were checked independently. Neither checkout was on the designated M12 branch at the time of inspection:
+
+| Node | Repository checkout | Observed branch | Observed `git rev-parse HEAD` |
 |---|---|---|---|
-| D | `session-d-memory-brain-2026-11-16` | `194c4c8d64972547cdbcf3fe64bd806c4d1d6a2f` | Forget contract `1f0391bc49d007c44ec74165bd33d37412cc7990` |
-| E | `session-e-memory-compiler-2026-11-16` | `ee098e14747d9915de5b3efb63b3a8dd77f670ed` | Local lifecycle producer `4fb9e58511941f59b4d777336f8f85ad88ecccf1` |
-| F | `session-f-memory-runtime` | `1908ce4d233b20f7cafd00cb679affd01bd15174` | Local lifecycle/runtime `29e9504c75d737c2dd200ebc3306eda555f0b0ac` |
-| G | `session-g-memory-context` | `763b3d31e910db8fd29c6e4dbaff9273b7fb66b8` | Applied/Forget baseline `aa3afa73d8a76cc6f025839c52bfbff6a983046a`; Applied persistence EN `bd297873bc1e593280484a43cb44b56058d9c4ff`; zh-CN `82553a47fae2d5e796e0742b46231afe465e75b2` |
-| H | `session-h-bmcp-protocol` | `6608cde89d959257db612d8ff8080f631333f3f3` | Restored H Owner tree current HEAD `6608cde...` (216 blobs); Unified 1.2.15 schema/validators/tests restored; Applied Delivery Evidence 1.0.0 candidate EN/zh-CN decision Blobs `f193113...` / `2c612ff...`, schema `2ce8776...`, validator `2f6de24...`, tests `bb2bb6c...`. Code artifacts are unchanged from tested commit `4e65a2...`; CI run `44130722532` passed 11/11. Earlier truncated snapshot `0277a8b...` is historical incident evidence. |
-| I | `session-i-security-governance-2026-11-16` | `0d071bf1ee7cc71912398c6ae57e4496e08f44ab` | Governance register `f5fd2558c657f4ef49396a7a00cdbcd0f226f853`; commit authorization `5a5304d48aa912dcf6f817099bd5659371d8cdc8` |
-| Storage | `session-storage-consistency-forget-atomicity-2026-11-16` | `830a559bd2f4ec72608f5a51e1a0b43779f2b989` | Option A ADR `bb544ba2f346bdc130d524bd5c7310d86f367988`; v3.3.2 manifest `5c614375e10698e4931d83deb57d20321445e068` |
+| `oachom-local` | `/mnt/d/code/AiMemoryBrainArchitecture` | `fix/m20-required-ctx-snapshot-test-reachability` | `b3afec4ffa9aa80adb5750b437c5431e48b1411a` |
+| `vm-43-ubuntu` | `/home/ubuntu/AiMemoryBrainArchitecture` | `fix/2803-release-train-stability-hardening` | `112b3aaf4729e95c239173985f178c3c5232b795` |
 
-## Verified gaps / 已确认缺口
-- Current main is a consolidated baseline and does not contain the full historical D/E/F/G/H/I owner trees. Those owner snapshots are separate branches, not main-merged contracts.
-- C historical branch diverges materially and is not current main.
-- H 1.2.15 schema/validator/CI artifacts were temporarily absent at the branch-integrity incident snapshot `0277a8b...` but are restored in current H Owner HEAD `4e65a2...`. H Phase 3.8.24 adds a separate Applied Delivery Evidence 1.0.0 schema/validator/test candidate with exact code-head CI 11/11 PASS at `4e65a2...`; bilingual decision docs were subsequently updated at H HEAD `6608cde...`. Wire mapping and production trust remain NOT FROZEN.
-- Storage v3.3.2 explicitly binds H 1.2.14 and CSubmitOutcome 1.0.1, not H 1.2.15 or the proposed Applied Delivery Evidence successor.
-- C crypto profile `AIMBA-C-CRYPTO-1.0` and I governance signature profile remain NOT REGISTERED in C Phase 3.11.0.
-- G states Applied contract freeze BLOCKED and implementation/execution NOT VERIFIED.
-- I governance register is candidate; no policy decision is effective merely because a document exists.
-- No complete production implementation is verified from these documents.
+These are separate live checkout observations, not replacements for the task-designated M12 baseline. The first checkout also had untracked files; the second had modified tracked files. Neither was used to claim that `40afc35...` was the live HEAD of those nodes.
 
-## 中文核验结论
-以上 HEAD、Blob 和 PR 状态均为本次直接读取的 GitHub 证据。A/B 的研究提交均处于 Draft/未完成独立审查状态；C 历史分支与 main 分叉；D/E/F/G/H/I/Storage 的独立分支快照不能被当作 main 已采纳合同。未读取的文件明确保持 NOT VERIFIED。C0 因此为 PARTIAL，而非 PASS。
+### What this layer proves
 
+- The exact M12 baseline SHA and branch designated for this documentation task.
+- The stated acquisition method: local `git rev-parse HEAD`.
+- That the two remote checkouts inspected during this response were on different branches and different HEADs at inspection time.
+
+### What this layer does not prove
+
+- That either inspected remote checkout currently contains the designated M12 branch.
+- That the two unrelated live checkout HEADs are descendants of the designated M12 baseline.
+- That the M12 baseline has passed CI, been merged, or been deployed.
+- That the task-designated baseline is the current default-branch HEAD.
+
+## 7. Cross-document compatibility boundaries
+
+This baseline must be read consistently with the other `TECH-REALITY-001-C` documents and the existing Owner authority boundaries.
+
+### Provider and inference
+
+- `HANDOFF_ACCEPTED` means that the handoff was accepted at the handoff boundary. It does not mean `Inference Completed`.
+- Provider acceptance, provider execution, output receipt, output validation, and downstream application are distinct evidence stages.
+- A Provider or Model response is not automatically a verified fact or trusted memory content.
+
+### Tool execution and Brain application
+
+- `Tool Success` does not mean `Brain Commit`.
+- A successful external tool operation does not by itself prove that the resulting information was validated, authorized, durably committed, or applied to canonical Brain state.
+- `Verified Read` does not mean `Content Trusted`. Read verification and content trust are separate judgments with separate evidence requirements.
+
+### Telemetry and audit
+
+- A Trace is observability correlation evidence, not immutable audit evidence.
+- Ordinary logs and traces do not replace the authoritative audit record or authorization decision owned by I.
+- Trace identifiers and request, operation, idempotency, and principal identities remain distinct.
+
+### BMCP and Owner authority
+
+- Phase 1 BMCP remains read-only. It must not be interpreted as write, mutation, commit, or authorization capability.
+- Historical H protocol artifacts do not authorize C, G, I, or Storage to assume H's protocol authority.
+- A historical Owner branch or merged PR does not transfer another Owner's decision authority.
+- I remains the authority for authorization and audit policy. A proposal or technical mechanism does not become effective I policy merely because it appears in a repository snapshot.
+
+## 8. Baseline conclusion
+
+The historical evidence establishes a sequence of main commits, separate Owner/research branch snapshots, and three merged PR records. It also establishes that the designated M12 documentation baseline is a separate, explicitly identified commit and branch.
+
+The evidence does **not** establish that all historical Owner work was jointly accepted, that historical CI results apply to the M12 baseline, or that the M12 baseline is deployed or production-ready. The two live remote checkouts inspected during this response were on other branches and were not treated as the M12 checkout.
+
+Any future update must preserve the four-layer separation, identify the exact refs and observation dates, and keep unknown or unmeasured state explicit.
+
+---
 
 ## 完整中文版本
 
-### 仓库基线
-2026-11-18 直接观察到仓库默认分支为 main，HEAD 为 `b3c666e67982cb3d3374e759cfb6552c7765aacb`。本研究分支从该 SHA 创建。历史 C 分支 HEAD 为 `71047cdb51139ca4080ac67f451e38a48698859d`，与 main 比较为分叉状态，领先 167 个提交、落后 56 个提交、104 个文件有差异，故不作为本次研究基线。
+# 现有集成基线
 
-### A/B 研究状态
-A 的 PR #45 仍为 Open/Draft，基于历史 main SHA，研究 HEAD 为 `6c7c5919c1b50f38c4d24be679a3885ee3c15b97`。PR #56 的独立技术审查结论为 REVISE，工程可行性仍 NOT YET PROVEN。A 的候选技术栈不能视为批准选型。
+**文档：** `TECH-REALITY-001-C`  
+**仓库：** `oahcom/AiMemoryBrainArchitecture`  
+**目的：** 保留历史仓库观察与 M12 工作基线之间的证据边界。本文件是研究快照，不是批准记录。
 
-B 的 PR #55 仍为 Open/Draft，HEAD 为 `8ba14b99f1c303d9a368eb65178b0d79d507f2ff`。B0 为 PARTIAL/NOT PASSED，B5 为 BLOCKED/NOT PASSED，Fact/Claim ADR 仍阻塞。本次读取并固定了 main 上 B 的领域模型文件，但未穷尽 B 研究分支全部文件，故未读部分保持 NOT VERIFIED。
+## 1. 证据分类与阅读规则
 
-### Owner 分支
-D、E、F、G、H、I、Storage 均有独立 Owner 分支。本次记录了精确 HEAD 和直接读取的关键 Blob。分支快照不等于 main 已合并，也不等于 Owner 已批准所有内容。H 1.2.15 是候选 Schema，而 Storage v3.3.2 Manifest 仍绑定 H 1.2.14。C 密钥配置与 I 治理签名配置尚未注册。G Applied 冻结仍阻塞。
+本基线将证据严格分为四层。Commit SHA 只能标识一个 Git 对象；它本身不能证明相关设计已被采纳、部署或仍然有效。
 
-### 基线结论
-C0 只能评为 PARTIAL。完整生产实现未由本次文档核验得到证明。所有未读取文件、未核验 Issue/PR Diff 和未完成的联合审查均应明确标记 NOT VERIFIED。
+解释下列记录时，必须遵守以下标签：
 
+- `HISTORICAL_ONLY`：某一时间点的历史记录。不得将其视为当前分支、当前 main 或当前生产状态。
+- `HISTORICAL_BASELINE`：研究时使用的历史 main 分支提交。
+- `HISTORICAL_BRANCH_SNAPSHOT`：历史 Owner 分支或研究分支 HEAD。
+- `HISTORICAL_PR_SNAPSHOT`：历史 Pull Request 的 HEAD 与生命周期状态。
+- `CURRENT_M12_BASELINE`：明确指定的 M12 文档基线。它与历史记录及其他无关的实时检出目录分别处理。
 
+### 规范性要求
 
-## Additional exact research pins and open issues / 补充精确研究 Pin 与开放 Issue
+- **TR1C-MUST-01** — 每个历史 SHA、历史分支状态或 PR 状态都必须保留 `HISTORICAL_ONLY` 分类及 `as-of` 日期。
+- **TR1C-MUST-02** — 历史分支快照在相关值可用时，必须标明 Owner 或研究角色、分支名称、HEAD SHA 和观察日期。
+- **TR1C-MUST-03** — 不得将 PR 的 closed 状态描述为已批准。批准、合并和关闭是不同事实。
+- **TR1C-MUST-04** — 不得将历史 CI 结果表述为当前 M12 基线或其他当前 HEAD 的 CI 结果。
+- **TR1C-MUST-05** — 四个证据层必须保持分离；不得将某一层的证据未经说明地提升为另一层的证据。
+- **TR1C-MUST-06** — 未知或未核验的值必须明确保持未知或标记为 `NOT VERIFIED`；不得通过推断补齐。
+- **TR1C-MUST-07** — M12 基线必须与历史基线和历史分支快照分别标识。
+- **TR1C-MUST-08** — 对于没有针对明确 refs 和 `as-of` 日期重新计算的相对提交数，必须标记为不再维护的历史观察值。
 
-### A complete 14-file research package / A 的 14 项完整研究文件
-All 14 PR #45 changed files were fetched from the exact A branch and their Blob SHAs verified. Key additional files:
-| Path | Blob SHA |
-|---|---|
-| `architecture-complexity-audit.md` | `ab49c7003b00279999d8a986bb54be7433c689ac` |
-| `baseline/architecture-baseline.md` | `ad62c4568bf641b02872c805dca1aeb9bd5a8202` |
-| `independent-review-handoff.md` | `9a65b3648f349453b0abbd81fba6f67b2dfeccb6` |
-| `open-questions.md` | `b83dbee047c84f0c80b19fc3ec5350ec4fbc3f90` |
-| `owner-dependency-register.md` | `58fd1ecb1ef318de92a2ad9fa3ab9147ec2999a5` |
-| `owner-technology-review-synthesis.md` | `1a683a265d8fba0cbfbdf0bb3bdd3e25a12a767a` |
-| `research-evidence-register.md` | `f314ccbe88a294aeebdfc43ee57942ec623b84ee` |
-| `rust-ecosystem-assessment.md` | `4e1601975d9bf3a30fc779f00a6130294bd9ef61` |
-| `technology-capability-matrix.md` | `a03981d6dc5e01cd4f5830292f4270403b9cc6fd` |
-| `workload-model.md` | `726ed06a80d52bcb0a1e12bff82d6f20e73469ca` |
+## 2. HISTORICAL_BASELINE（历史基线）
 
-Together with the four core pins above (README `e69498...`, recommendation `cc2269...`, mature research `115f47...`, topology `b526996...`), this accounts for all 14 changed files in PR #45. PR #56's independent review still requires remediation.
+**分类：** `HISTORICAL_ONLY`  
+**证据类型：** Git commit 对象及历史仓库观察记录。  
+**仓库：** `oahcom/AiMemoryBrainArchitecture`
 
-### B research package source pins / B 研究包来源 Pin
-The following key B artifacts were fetched from branch `research/domain-reality-001-b` at head `8ba14b99f1c303d9a368eb65178b0d79d507f2ff`:
-| Path | Blob SHA |
-|---|---|
-| `README.md` | `4c78c656c9c8a80e4bf2c9d440381d6eb2191019` |
-| `canonical-domain-model.md` | `ce441336e2fbba7c7a28c0b4c75482d524a4ade7` |
-| `canonical-identity-semantics.md` | `bc8816eadcd14a1dd01ae03ed68de553b2bb1483` |
-| `canonical-state-semantics.md` | `2c42b4b9d8311e218d0e6fadd7b1f3a7d9c10017` |
-| `canonical-temporal-evidence-semantics.md` | `636c28a4d06e61702665ec4e6d7c5a6f034aba1c` |
-| `canonical-domain-invariants.md` | `51792426bb71609ceecf8d13491f9ab0b36c91eb` |
-| `canonical-domain-glossary.md` | `2dbf2e7c402eb551bace71039120975783128f08` |
-| `canonical-domain-entity-inventory.md` | `ca84d9b6fa1c835fdcab08b4a62302b97a2b84a2` |
-| `canonical-domain-relationships.md` | `277e7955d3c111ef43d5eda94c65647228f6d1a6` |
-| `canonical-domain-invariants.md` | `51792426bb71609ceecf8d13491f9ab0b36c91eb` |
-| `cross-owner-canonical-semantics-matrix.md` | `ebb59e57259cd9bae5522004e3b493a70285915b` |
-| `domain-model-complexity-assessment.md` | `38bee7501e52798152524665778c69659be6cf33` |
-| `domain-model-decision-record.md` | `b8a7ceb25a4c28ea4d261a9383b5b16f7c4c2037` |
-| `domain-semantics-conflict-register.md` | `01cf84cf81ca009024e29b5355cd993342f0fd78` |
+| 历史角色 | 分支 | Commit | Commit 时间（UTC） | 分类 |
+|---|---|---|---|---|
+| C 研究的原始基线 | `main` | `b3c666e67982cb3d3374e759cfb6552c7765aacb` | 2026-11-17 12:13:55 | `HISTORICAL_ONLY` |
+| 后续 main 快照 | `main` | `e52594f181d2edb77448adcfed64a0fbdffaf3aa` | 2026-11-17 16:35:22 | `HISTORICAL_ONLY` |
 
-The complete B PR #55 package contains 21 files; 14 core model/research files listed here were read in this pass. Remaining seven files were not exhaustively read and remain NOT VERIFIED. PR #55 metadata records B0 PARTIAL/NOT PASSED, B5 BLOCKED/NOT PASSED, B6 INDEPENDENT_REVIEW_PENDING. The package is a research proposal, not approved domain authority.
+C 研究分支 `research/tech-reality-001-c` 最初从 `b3c666e67982cb3d3374e759cfb6552c7765aacb` 创建。因此，它基于该历史 main 快照，而不是自动基于后续的 `e52594f181d2edb77448adcfed64a0fbdffaf3aa` 快照。
 
-### C exact handoff contract / C 精确 Handoff 合同
-Historical C branch:
-- `07-agent-integration/phase-3.8.4-c-normative-provider-submit-outcome-contract.md` Blob `819705037da89834e10b6dd2ec6e66c1b8c70886`.
-- `07-agent-integration/schemas/c-submit-outcome-1.0.1.schema.json` Blob `a631bc7a519be7ce93fcfd7c548fa2ca8e8c1cda`.
-- `phase-3.11.1-c-submit-outcome-1.0.1-sequence-namespace-amendment.md` Blob `6fa67af110ebbc5ef57ed908bb4880d99c5e46fb`.
-C Phase 3.8.4 explicitly states C is authoritative only for whether the immutable final request crossed the Provider handoff boundary; it does not own model completion, answer correctness, H wire, G Applied, I authorization, D Forget or Storage outcome. The five-state enum and exact semantics are documented in the C Outcome file; it remains not shared-wire-frozen.
+这两个 Commit 是不同的历史时间点。后一个 Commit 记录了 main 分支在意外加入审查文档后的树恢复操作；它不会追溯性地改变 C 研究分支最初的创建基线。
 
-### Directly fetched open Issues / 本次直接读取的开放 Issue
-| Issue | State | Current title / relevance |
-|---|---|---|
-| #3 | OPEN | C/G/H Applied evidence and BMCP wire explicit owner freeze decision |
-| #4 | OPEN | I external dependencies: identity, authorization and Global Forget governance |
-| #5 | OPEN | Formal I36-GOV-01..10 governance approvals |
-| #7 | OPEN | Authoritative runtime implementation repository and accountable engineering owner not identified |
-| #10 | OPEN | JF-10 physical prepared-XID, persistent COC and fault recovery proof |
-| #25 | OPEN | D/E/I/Storage atomic producer admission and derivative visibility gate |
-| #29 | OPEN | HRC executable validation, bidirectional RecoveryJoin and physical topology proof |
-| #43 | OPEN | System-wide architecture consolidation and feasibility review |
+### 本层能够证明什么
 
-Issue #7's current body says this repository is intentionally an architecture repository and implementation is not started by design; no common root build entry point was found. This is a direct implementation-readiness blocker, not proof that no separate runtime repository exists.
+- 两个历史 main Commit 的精确身份和提交时间。
+- C 研究分支最初使用的历史 main 提交。
+- 研究基线与后续 main 快照是两个不同的 Git Commit。
 
-### 中文结论
-本次已直接读取 A 的 14 项 PR 文件；B 的 21 项研究文件中，已读取 README、规范领域模型、身份、状态、时间/证据、不变量、术语、实体清单、关系、跨 Owner 矩阵、复杂度、决策记录和冲突登记，共 14 项，剩余 7 项 NOT VERIFIED。另直接读取 Issue #3/#4/#5/#7/#10/#25/#29/#43，均为 OPEN。Issue #7 明确指出当前仓库是架构仓库，尚未启动实现，也未指定权威 Runtime 仓库和负责工程 Owner。
+### 本层不能证明什么
 
+- 当前 `main` 或任何 Owner 分支的 HEAD。
+- 所有 Owner 分支都已合并到上述任一历史 main Commit。
+- 某个提案、Schema、合同或技术仅因存在于某个 Commit 中就已经获批。
+- 当前 CI 状态、生产部署、运行时就绪状态或实际运营采纳情况。
 
+## 3. HISTORICAL_BRANCH_SNAPSHOT（历史分支快照）
 
-## Live PR/Issue and current-source refresh / 实时 PR、Issue 与当前性刷新
+**分类：** 所有记录均为 `HISTORICAL_ONLY`。  
+**证据类型：** 历史 Git 分支 HEAD 观察记录及相关研究快照。  
+**观察日期：** 2026-11-18 UTC；如某行另有 PR 快照说明，则以对应 PR 快照章节为准。
 
-### Open repository work / 仓库开放工作
-A direct GitHub API listing in the original research pass reported **40 OPEN PRs** and **24 OPEN Issues**. These are historical scan values, not asserted as the current totals in this review. The repository-wide population was not exhaustively reviewed.
+以下记录保留历史集成基线研究中记录的分支名称和 HEAD。它们不代表当前分支指针。
 
-| PR | State | Head SHA | C relevance / observed disposition |
+| Owner / 角色 | 历史分支 | 历史 HEAD | As-of | 分类 |
+|---|---|---|---|---|
+| B 研究 | `research/domain-reality-001-b` | `8ba14b99f1c303d9a368eb65178b0d79d507f2ff` | 2026-11-18 | `HISTORICAL_ONLY` |
+| C Owner | `session-c-agent-integration-2026-11-16` | `71047cdb51139ca4080ac67f451e38a48698859d` | 2026-11-18 | `HISTORICAL_ONLY` |
+| C 研究 | `research/tech-reality-001-c` | `69783fea3507ac9913ab4eae75441e4232fa017d` | 2026-11-18 | `HISTORICAL_ONLY` |
+| D | `session-d-memory-brain-2026-11-16` | `194c4c8d64972547cdbcf3fe64bd806c4d1d6a2f` | 2026-11-18 | `HISTORICAL_ONLY` |
+| E | `session-e-memory-compiler-2026-11-16` | `ee098e14747d9915de5b3efb63b3a8dd77f670ed` | 2026-11-18 | `HISTORICAL_ONLY` |
+| F | `session-f-memory-runtime` | `1908ce4d233b20f7cafd00cb679affd01bd15174` | 2026-11-18 | `HISTORICAL_ONLY` |
+| G | `session-g-memory-context` | `763b3d31e910db8fd29c6e4dbaff9273b7fb66b8` | 2026-11-18 | `HISTORICAL_ONLY` |
+| H | `session-h-bmcp-protocol` | `6608cde89d959257db612d8ff8080f631333f3f3` | 2026-11-18 | `HISTORICAL_ONLY` |
+| I | `session-i-security-governance-2026-11-16` | `0d071bf1ee7cc71912398c6ae57e4496e08f44ab` | 2026-11-18 | `HISTORICAL_ONLY` |
+| Storage | `session-storage-consistency-forget-atomicity-2026-11-16` | `830a559bd2f4ec72608f5a51e1a0b43779f2b989` | 2026-11-18 | `HISTORICAL_ONLY` |
+
+C Owner 分支与 C 研究分支是两个不同的分支，记录的 HEAD 也不同。本表中的 C 研究分支 HEAD 是 PR #69 的分支 HEAD 快照，不得用它替代 C Owner 分支 HEAD。
+
+B 行记录的是历史 B 研究分支快照。它不能证明所有 B 研究产物都已合并到 `main`，也不能证明 B 的领域决策已获批准。
+
+### 本层能够证明什么
+
+- 所列分支名称和 HEAD SHA 曾作为历史分支快照被记录。
+- 在记录的观察时间点，Owner 工作存在于彼此独立的分支上。
+- C Owner 分支、C 研究分支及其他 Owner 分支是不同的 Git 引用。
+
+### 本层不能证明什么
+
+- 所列分支目前仍然存在，或仍保留相同 HEAD。
+- 分支内容已合并到 `main`、被其他 Owner 接受，或已批准为跨 Owner 合同。
+- 仅因为读取了某些文件或 Blob SHA，就证明该分支 HEAD 的完整文件树已接受独立审查。
+- 历史测试或 CI 结果适用于后续 Commit 或当前 M12 基线。
+
+### 历史分支解释说明
+
+- 历史 C Owner 分支曾被记录为相对于历史 main 比较点处于分叉状态。旧比较报告为领先 167 个 Commit、落后 56 个 Commit、104 个文件存在变化。这些数字是历史比较观察值，不是当前分支差异测量。
+- 历史 H 分支快照包含与 H 1.2.15 相关的 Schema、Validator 和测试产物。这些产物存在于历史分支中，不代表 Storage 或其他 Owner 已联合冻结该版本。
+- 历史 Storage v3.3.2 Manifest 被记录为绑定 H 1.2.14。这是历史兼容性观察，不是当前 Storage 分支状态声明。
+- 历史 G 快照记录 Applied freeze 仍受阻，且实现/执行未核验。分支快照不能证明阻塞后来已经解除。
+
+## 4. HISTORICAL_PR_SNAPSHOT（历史 PR 快照）
+
+**分类：** `HISTORICAL_ONLY`  
+**证据类型：** GitHub Pull Request 元数据，包括 head/base 引用、head/base SHA、生命周期状态和合并时间。  
+**元数据读取时间：** 2026-12-06 UTC。  
+**下表生命周期时间：** GitHub 报告的历史时间戳。
+
+| PR | 标题 / 角色 | Head 分支 | Head SHA | Base 分支 | Base SHA | GitHub 状态 | 已合并 | 合并时间（UTC） |
+|---|---|---|---|---|---|---|---|---|
+| #69 | `research: TECH-REALITY-001-C agent integration and inference boundary` | `research/tech-reality-001-c` | `69783fea3507ac9913ab4eae75441e4232fa017d` | `main` | `b3c666e67982cb3d3374e759cfb6552c7765aacb` | closed | true | 2026-11-17 19:09:26 |
+| #92 | `review(C): C-REVIEW-001 evidence refresh and owner-boundary remediation` | `review/c-review-001-remediation-2026-11-18` | `104d288d1be8e6799b161a8da2a963ee6b2a2480` | `research/tech-reality-001-c` | `a69007a016aea4fcd60a05dfebf5a66ccf7f2538` | closed | true | 2026-11-17 18:51:14 |
+| #94 | `ci(C): trigger Provider Outcome conformance for schema 1.0.1` | `review/c-ci-trigger-1.0.1-2026-11-18` | `47e41a739de42621452a07e041b64d9826098c4a` | `session-c-agent-integration-2026-11-16` | `9826cba51132efc41b65dbb3ddc0a02f5e27907e` | closed | true | 2026-11-17 18:45:15 |
+
+GitHub 记录这三个 PR 均已合并，而不只是关闭。其 PR HEAD 和合并结果是历史事实。PR 已合并只能证明 GitHub 将该 PR 的变更合并到其指定 base；它不能证明所有研究结论都已批准、所有 Owner 都已接受，或相关内容已部署到生产环境。
+
+### 本层能够证明什么
+
+- 记录的 PR 编号、标题、head/base 分支名称、head/base SHA 及 GitHub 生命周期元数据。
+- GitHub 报告三个 PR 均已合并，合并时间如上表所示。
+- PR #69 指向历史 main 基线 `b3c666e...`；PR #92 和 PR #94 分别指向各自记录的 base 分支。
+
+### 本层不能证明什么
+
+- PR 关闭或合并等同于架构决策、Owner 签字或独立审查批准。
+- PR 描述中的所有主张都经过独立核验。
+- PR head 就是其源分支当前 HEAD。
+- 与这些 PR 相关的 Workflow 结果是当前 M12 基线的 CI 结果。
+- 合并操作已经使相应行为在生产部署中可用。
+
+### PR 专项解释
+
+- **PR #69：** 已合并的研究包。其合并不能将整个研究包转化为全面技术批准或生产就绪声明。
+- **PR #92：** 已合并的 C 审查整改变更。其合并记录了代码/文档变更，但不会消除当时已刷新证据与仍未证明事项之间的区别。
+- **PR #94：** 已合并的 C Provider Outcome conformance Workflow 触发路径修正。其记录的成功 Workflow Run 只证明相关历史 Workflow Commit 和触发路径，不是当前 M12 基线的 CI 证据。
+
+## 5. 相对 Commit 数观察值
+
+此前研究材料包含“领先 7 个 Commit / 落后 2 个 Commit”等相对数量；历史 C 分支比较还包含“领先 167 个 / 落后 56 个”。
+
+本文件选择**不重新计算或维护**这些历史相对数量。只有在明确绑定原始比较上下文时，才保留为历史观察值。原因是 ahead/behind 数量取决于精确的 base ref、head ref 和观察时间；如果没有重新比较就继续沿用，会制造当前分支状态仍已核验的错误印象。
+
+因此：
+
+- 历史 C 比较中的 `167 ahead / 56 behind` 属于 `HISTORICAL_ONLY`。
+- 此前任何“7 ahead / 2 behind”观察值也属于历史观察，不是持续维护的当前测量。
+- 本文件不声明任何当前 ahead/behind 关系。
+- 后续比较必须标明两个精确 refs 和本次比较的 `as-of` 时间戳。
+
+## 6. CURRENT_M12_BASELINE（当前 M12 基线）
+
+**分类：** `CURRENT_M12_BASELINE`  
+**仓库：** `oahcom/AiMemoryBrainArchitecture`  
+**M12 分支：** `docs/pure-arch-m12-tech-reality-001c`  
+**M12 基线 SHA：** `40afc35eb83761aa0f64dac893198bb064542a49`  
+**采集方式：** 本地 Git checkout，使用 `git rev-parse HEAD`。  
+**As-of：** 2026-12-06，依据本任务提供的 M12 基线记录。
+
+这是指定的 M12 文档基线。它不是上述历史 Commit 之一，也不得被历史 Owner 分支 HEAD 或 PR head 替代。
+
+### 本次响应期间的独立实时检出观察
+
+本次独立检查了远程节点。检查时两个检出目录都不在指定的 M12 分支上：
+
+| 节点 | 仓库检出目录 | 观察到的分支 | 观察到的 `git rev-parse HEAD` |
 |---|---|---|---|
-| #69 C research | OPEN / DRAFT | `a69007a016aea4fcd60a05dfebf5a66ccf7f2538` | Current PR head; original base/merge-base `b3c666...`; current main `e52594...`; compare 7 ahead / 2 behind |
-| #67 H validator/CI/trust review | OPEN / DRAFT | `abd9156d3e9aa171eeb03693b2be1e722e8d33ff` | A review disposition DEFERRED; local exact-head CI verified, production trust/replay open |
-| #73 A current-source remediation | OPEN / DRAFT | `7b4771b3766c616fa932b30b21c3bc0dc742f564` | A role-simulated remediation; REVISE / NOT YET PROVEN |
-| #66 D Phase 3.9 Forget closure | OPEN / DRAFT | `a085190360a27404ecb24e6f6b2103e72659307c` | D proposal, not normative; requires D/Storage/I concurrence |
-| #68 I/D Phase 3.9 authorization | OPEN / DRAFT | `a71985e360c7ab8aa8ca7e8d63b9460035cc9e02` | I proposal, not normative; no I/D approval |
-| #71 Storage Phase 3.9 review | OPEN / DRAFT | `65c03872cb1ea3407972ec371794f5bab976ace1` | Conditional logical review; not independent Storage Owner signature or physical proof |
-| #55 B research | OPEN / DRAFT | `8ba14b99f1c303d9a368eb65178b0d79d507f2ff` | Current branch head refreshed; B0 partial/B5 blocked |
-| #45 A research | OPEN / DRAFT | `6c7c5919c1b50f38c4d24be679a3885ee3c15b97` | Historical research base; PR #56 review says REVISE |
+| `oachom-local` | `/mnt/d/code/AiMemoryBrainArchitecture` | `fix/m20-required-ctx-snapshot-test-reachability` | `b3afec4ffa9aa80adb5750b437c5431e48b1411a` |
+| `vm-43-ubuntu` | `/home/ubuntu/AiMemoryBrainArchitecture` | `fix/2803-release-train-stability-hardening` | `112b3aaf4729e95c239173985f178c3c5232b795` |
 
-### A current-source remediation / A 当前性整改
-PR #73 is a current-main remediation branch, not an Owner approval. Directly read:
-- `owner-remediation/OWNER-REMEDIATION-001.md` Blob `52425a5207389ccf806d3f865eb74fb5745cf7ea`.
-- Updated A README Blob `3d0049dcdeddae42eaee41ce33e4a497ae81dad3`.
-- Updated A technology recommendation Blob `b03f8430ed4f76224386b75256eb83a547131cb5`.
-- Updated A evidence register Blob `43c55f4425a97623bd4e7be6e2a7514d57d90a3b`.
-- Updated A open questions Blob `869149a1cfa0851af10160b6a87050162498fd12`.
-The remediation explicitly preserves **REVISE / NOT YET PROVEN / ARCHITECTURE FREEZE NOT READY** and says role simulations cannot create real Owner approvals.
+这些是不同的实时检出观察，不是任务指定 M12 基线的替代品。第一个检出目录还存在未跟踪文件；第二个检出目录存在已修改的跟踪文件。本文件没有声称 `40afc35...` 是这两个节点的实时 HEAD。
 
-### H 1.2.15 exact CI evidence / H 1.2.15 精确 CI 证据
-A review PR #67 report (English Blob `582ed576f73d9096dcc77b3a559df8c3b997b895`, Chinese Blob `8b3118f5595dc0a8bbf49b17f7e7ecd5d1015116`) records:
-- H Provider Outcome run `44079842914`, job `134027249681`, commit `0d36324457e39bd50ad56ae902d477c4ea765b61`: SUCCESS, 91 tests, 0 failures. Directly fetched run metadata and decoded Job Logs.
-- H Recovery Cutoff run `44079842878`, job `134027249428`, same commit: SUCCESS, 288 tests, 22 skipped, 0 failures. Directly fetched run metadata and decoded Job Logs.
-- H local C Provider Outcome validator Blob `90a2d4b6f5b05590e3e0a7daecb5a01d9bf525c0`; Gateway Attestation validator Blob `9cc426d4c26deb452f39daff34c1008dd535e969`.
-- The review explicitly limits these to bounded local L1/L2 reference evidence. It does not prove production authentication, production signer registration, issuance ordering, durable replay or live I/D/Storage integration. Overall disposition DEFERRED; no schema freeze or Gate B/C advancement.
-- C Phase 3.8.27 order review Blob `3ca06dbfd7d59483e9604b7a68df924c719f60aa` and I Phase 3.8.23 order review Blob `85cdbad04ae4b688338cdf2b667c21d2f02d8b96` accept corrected order as reference contracts, not production trust deployment.
-- Storage v3.3.2 manifest Blob `5c614375e10698e4931d83deb57d20321445e068` still pins H 1.2.14, not H 1.2.15.
+### 本层能够证明什么
 
-### Phase 3.9 proposal delta / Phase 3.9 提案增量
-- D PR #66 proposal Blob `9c02b5680317f0092788ad0da66d621338b1c54c` proposes immediate read suppression at durable ForgetFence linearization, separate from later barrier drain; Forgotten LifecycleEvent requires D proof and I single-use COMMIT_WON receipt.
-- I PR #68 proposal Blob `362307f6fff84cbe81fb71f37d6319e691db4f89` defines COMMIT_WON / REVOCATION_WON / UNKNOWN-IN_DOUBT for a single-use receipt bound to exact Memory/version/Scope/Fence/proof/Event digest.
-- Storage PR #71 proposal Blob `1cd9f35f1e28fb5f71cd74599d1560fa36043ed8` conditionally accepts the logical direction and requires current D Fence + exact I receipt checks at final visibility transaction.
-All three are DRAFT proposals, not normative contracts, and none claims physical implementation or production evidence.
+- 本文档任务指定的 M12 基线 SHA 和分支。
+- 指定的采集方式：本地 `git rev-parse HEAD`。
+- 本次响应期间检查的两个远程检出目录，在检查时位于其他分支并具有不同 HEAD。
 
-### 中文当前性结论
-截至本次刷新，仓库有 40 个开放 PR、24 个开放 Issue。A 的 PR #73、H 的 PR #67、D/I/Storage 的 Phase 3.9 PR #66/#68/#71 均为 Draft。H 1.2.15 已有精确 HEAD 的 91 项 Provider Outcome 测试通过，以及 288 项 Recovery Cutoff 测试（22 项跳过）通过，但这些只是本地参考验证，不是生产信任、Durable Replay 或跨 Owner 证明。Storage v3.3.2 仍绑定 H 1.2.14。Phase 3.9 的 Fence 读抑制和 Forgotten 终态授权是提案，必须等待 D/I/Storage 精确版本批准。
+### 本层不能证明什么
 
+- 两个被检查的远程检出目录当前包含指定的 M12 分支。
+- 两个无关的实时检出 HEAD 是指定 M12 基线的后代。
+- M12 基线已通过 CI、已合并或已部署。
+- 任务指定的基线就是当前默认分支 HEAD。
 
-## C-REVIEW-001 currentness correction / 当前性纠正
+## 7. 跨文档兼容性边界
 
-- Current `main` HEAD is `e52594f181d2edb77448adcfed64a0fbdffaf3aa`; original C merge base is `b3c666e67982cb3d3374e759cfb6552c7765aacb`.
-- GitHub compare `main@e52594f...research/tech-reality-001-c@a69007a` reports **7 commits ahead / 2 behind**. All 17 C research paths are additions relative to main; this does not waive the need to validate the updated base before merge.
-- G branch HEAD is `763b3d31e910db8fd29c6e4dbaff9273b7fb66b8`; the English Applied Persistence contract Blob is unchanged at `bd297873...`, and the latest Chinese companion is `82553a47...`.
-- At the incident snapshot H HEAD was `0277a8b9ee63be850acc0b8b1b08625524aaa33b`; the tree was truncated. It was subsequently restored at Owner HEAD `4e65a2...` (215 blobs) and advanced docs-only to current HEAD `6608cde...` (216 blobs), including the Unified 1.2.15 artifacts and the new Applied Delivery Evidence 1.0.0 candidate.
-- H Phase 3.8.23 EN/zh-CN Blobs `be308261...` / `641abd9b...` accept the G identity semantics with enumerated exceptions and leave wire mapping NOT FROZEN. H Phase 3.8.24 now implements the separate 1.0.0 schema/validator/test candidate; exact-head CI passed 11/11, but production trust and durable replay remain open.
-- These are cross-owner blockers. C may refresh its source pins and consume the exact H mapping requirement; C must not recreate or edit H-owned schema/validator artifacts.
+本基线必须与其他 `TECH-REALITY-001-C` 文档及现有 Owner 权限边界一致阅读。
 
+### Provider 与 Inference
 
-## C-REVIEW-001 post-restoration Owner branch snapshot / 恢复后的 Owner 分支快照
+- `HANDOFF_ACCEPTED` 表示 handoff 边界接受了交接，不表示 `Inference Completed`。
+- Provider 接受、Provider 执行、输出接收、输出验证和下游应用是不同的证据阶段。
+- Provider 或 Model 响应不会自动成为已核验事实或可信 Memory 内容。
 
-- C Owner branch `session-c-agent-integration-2026-11-16` HEAD `88992da30331121b81cf2773acab11d921daf281`; parent `a5dff993e5c2928a28deb777c41023cfe923366f`; commit message `Restore complete branch tree and retain Phase 3.8.23 owner decisions`; recursive tree contains 136 blobs, including the CSubmitOutcome 1.0.1 schema, ten-vector fixture, conformance tests, and Phase 3.8.23 C/G identity decision. CI run `44129914790` succeeded; log reports 19 tests, 0 failures.
-- H Owner branch `session-h-bmcp-protocol` current HEAD `6608cde89d959257db612d8ff8080f631333f3f3` (docs-only advance from tested code commit `4e65a2ee0c6ac1c52a36f5d830ec7685dc4967e6`); recursive tree contains 216 blobs, including Unified 1.2.15, the separate Applied Delivery Evidence 1.0.0 schema/validator/test and H workflows. CI run `44130722532` succeeded; log reports 11 Applied Delivery Evidence tests, 0 failures. Recovery Cutoff run `44130722851` also succeeded.
-- H Applied Delivery Evidence 1.0.0 exact artifacts: decision `36dff0b2ca17773ebc2ef0252d17b2632ffe1b06`; schema `2ce8776ca5ee5e014b234dc3eb34a7cb7961e608`; validator `2f6de24eea737cf75a16ead7495bea4627bb1bb4`; tests `bb2bb6c94cc73293f736c6dcd450ab32bffc6ee5`.
-- These restored Owner branches are separate from PR #69's research head `a69007a016aea4fcd60a05dfebf5a66ccf7f2538` and PR #92's remediation branch. Do not silently substitute one branch's content for another.
-- The 11 H tests use injected verifier/commit callbacks; the positive fixture supplies all-True trust/identity callbacks and mocked `NEW`/replay/conflict dispositions. This is reference conformance only, not deployed crypto, durable observation ledger, or C/H integration.
+### Tool 执行与 Brain 应用
+
+- `Tool Success` 不等于 `Brain Commit`。
+- 外部 Tool 操作成功本身不能证明结果已经过验证、授权、持久化提交或应用到 Canonical Brain 状态。
+- `Verified Read` 不等于 `Content Trusted`。读取核验与内容信任是两个独立判断，具有各自的证据要求。
+
+### Telemetry 与 Audit
+
+- Trace 是可观测性关联证据，不是不可变审计证据。
+- 普通日志和 Trace 不能替代由 I 持有权威性的审计记录或授权决定。
+- Trace 标识符与 Request、Operation、Idempotency 和 Principal 身份必须保持区分。
+
+### BMCP 与 Owner 权限
+
+- Phase 1 BMCP 仍然是只读能力。不得将其解释为写入、变更、提交或授权能力。
+- 历史 H 协议产物不能授权 C、G、I 或 Storage 代行 H 的协议权限。
+- 历史 Owner 分支或已合并 PR 不会转移其他 Owner 的决策权。
+- I 仍然是授权和审计策略的权威方。提案或技术机制不会仅因出现在仓库快照中就自动成为有效的 I 策略。
+
+## 8. 基线结论
+
+历史证据建立了 main 分支提交序列、相互独立的 Owner/研究分支快照，以及三个已合并 PR 的记录。同时，证据也明确指定了一个独立的 M12 文档基线及其分支。
+
+这些证据**不能**证明所有历史 Owner 工作都已联合接受，不能证明历史 CI 结果适用于 M12 基线，也不能证明 M12 基线已经部署或达到生产就绪状态。本次响应期间检查的两个远程实时检出目录均位于其他分支，未被当作 M12 检出目录。
+
+任何后续更新都必须保留四层证据分离，标明精确 refs 和观察日期，并明确保留未知或尚未测量的状态。
