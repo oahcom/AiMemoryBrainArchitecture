@@ -1792,7 +1792,7 @@ class ReleaseTrainTests(unittest.TestCase):
             calls["n"] += 1
             if calls["n"] <= 5:
                 raise TimeoutError("transient")
-            return [{"name": "rt-gates", "status": "completed", "conclusion": "success"}]
+            return [{"name": "rt-gates", "status": "completed", "conclusion": "success", "app": {"id": 15368}}]
 
         buf = io.StringIO()
         with redirect_stderr(buf):
