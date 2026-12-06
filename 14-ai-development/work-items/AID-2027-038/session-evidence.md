@@ -1,5 +1,3 @@
->>
-<escape>>></escape>
 ---
 document_metadata:
   steward: "Architecture Governance"
@@ -70,9 +68,9 @@ document_metadata:
 implementing_ai_session: 6b151178-41b4-83e8-bd03-56b5b850af6a
 
 - Snapshot file: `14-ai-development/work-items/AID-2027-038/prompt-v1.md`
-- SHA-256: `fdbd675a318a957da673ca1f310e15deb426c988fb994275aa3f2f52be7a869a`
+- SHA-256: `6f8d5ba491d2ca8f1a341f733ecd074d36357455cb15ba80a1bfc17c0767b5a8`
 - Bytes: `5993`
-- Git blob SHA: `bea6cdc540e5c8d2d3e135b043c4c3ff2eaac180`
+- Git blob SHA: `4266eccfd77d3f761f14cebce7090d3a09167656`
 
 The three prompt integrity values were calculated by the orchestrator from the original bytes and Git blob of `prompt-v1.md`, recorded above, and are consistent with that file.
 
