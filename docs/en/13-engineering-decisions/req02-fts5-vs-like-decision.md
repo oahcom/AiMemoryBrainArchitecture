@@ -1,3 +1,29 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: storage-index
+  role: decision-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
+    en: null
+    zh-CN: "docs/zh-CN/13-engineering-decisions/req02-fts5-vs-like-decision.md"
+---
+
+
+
+
 # ADR-REQ02-LEXICAL-001 — Select SQLite FTS5 for the Initial Local Lexical Channel
 
 - Decision ID: ADR-REQ02-LEXICAL-001

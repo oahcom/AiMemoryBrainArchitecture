@@ -1,3 +1,29 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: storage-index
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
+    en: "docs/en/13-engineering-decisions/req02-fts5-vs-like-benchmark.md"
+    zh-CN: null
+---
+
+
+
+
 # REQ-02 证据：SQLite FTS5 与无索引 LIKE 扫描对比
 
 - 证据 ID：REQ02-LEXICAL-BENCH-001
