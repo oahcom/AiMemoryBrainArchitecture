@@ -5,9 +5,9 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
       approved_version:
         scheme: content-hash
         value: "bbc278401e1deb01670d582effab4c5df38030efc58cb3932c625e4585bccd95"
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "权威英文源文件的中文镜像；不代表 Owner 裁决或 Runtime 验证。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -89,18 +89,20 @@ Issue #7 保留控制性实现状态 IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEER
 
 该图表示逻辑依赖关系，不代表每个组件当前都已成为可调用服务。仓库已有 Memory Context 规划 Crate，但没有完整 Agent Integration Server、可调用的端到端 Memory Retrieval 服务，也没有冻结的 BMCP Runtime Transport。
 
+现有系统架构还区分 Brain-to-Adapter Context Delivery 路径：G Memory Context Manager 创建权威 Context 版本/ChangeSet；Context Synchronization Engine 跟踪 Delivery Attempt/Status 并负责对账，但不创建 Context 语义；H Protocol Gateway/BMCP 层验证并传输协议；C Agent Adapter 在约定的 Inference Boundary 应用受管 Context；ACK/Applied Evidence 通过已接受的 H/C 映射返回 G。该交付路径与北向 MCP Tool Request/Response 路径相关，但不是同一 Wire Protocol。
+
 ### 2.2 MCP 与 BMCP 是不同层次
 
 | 关注点 | MCP | BMCP |
 |---|---|---|
 | 关系 | Agent Host/Client 到 Tool/Resource Server | Agent Adapter/Runtime 到 Memory Brain |
-| 目的 | 标准化工具和资源交互 | Brain 记忆控制语义：Telemetry、Recall/Context 交换、Delivery/Applied Evidence |
+| 目的 | 标准化工具和资源交互 | Memory Brain 与 Agent Adapter 之间的 Brain Memory Context Protocol：Telemetry、Event Ingress 引用、Context Snapshot/Delta、Delivery Lifecycle、ACK、Capability Negotiation、Forget/Revocation 和 Administrative Governance |
 | 负责内容 | MCP Server 生命周期、方法、Tool/Resource 暴露、MCP 请求/响应与协议错误 | 记忆控制消息语义和版本化 BMCP 契约 |
 | Transport | 按采用的 MCP 规范选择并实现 | H 所有的 BMCP Transport Binding；尚未冻结 |
 | 权威性 | 本身不授予 Brain 数据访问权 | 不替代 I 授权、D 生命周期/Forget 或 G Context 权威 |
 | 状态 | 建议的北向接入；Runtime 未实现 | 完整 Wire/Transport/ACK/Validator 映射为 DEPENDENCY_NOT_FROZEN |
 
-**MCP Server 是接入层，不能替代 BMCP。** MCP Tool Call 可以映射为内部类型化操作，但它本身不是 BMCP 消息。MCP 成功不代表 BMCP 接受、交付、ACK 或 Applied。
+**MCP Server 是接入层，不能替代 BMCP。** MCP Tool Call 可以映射为内部类型化操作，但它本身不是 BMCP 消息。MCP 成功不代表 BMCP 接受、交付、ACK 或 Applied。BMCP 承载领域引用和 Payload，但不重新定义 Memory、Claim、Scope、Permission、ContextVersion 或 Forget 语义；这些语义仍分别归 B/D/G/I 所有。并非每个 MCP Tool Call 都会序列化为 BMCP：只有明确跨越已接受 BMCP Adapter Boundary 的操作才使用 H 定义的 BMCP Wire/Transport。
 
 只允许暴露后端契约和授权均已具备的操作。BMCP 映射冻结前，任何声称 BMCP Delivery 或 Applied 的操作都必须不可用，或明确返回依赖未就绪结果。不得发明占位 BMCP 消息格式。
 
@@ -109,7 +111,9 @@ Issue #7 保留控制性实现状态 IMPLEMENTATION_BINDING=DEFERRED_TO_ENGINEER
 - Agent / Host：推理、规划、任务拆解、行动选择、工具调用、原生会话状态和 Agent 安全策略。
 - Agent Integration（C）：Agent 兼容性、MCP 分发映射、请求关联、校验和响应映射；不拥有 H Wire 契约。
 - MCP Server Runtime：Listener/进程生命周期和 MCP 协议处理；不拥有 Canonical Memory 语义。
-- BMCP Protocol / Adapter（H）：Wire Schema、Transport Envelope、ACK 语义、Validator 和协议符合性。
+- Context Synchronization Engine（Runtime 子系统；具体工程 Owner/Repository 留待工程阶段分配）：Delivery Attempt/Status 和对账；不创建 Context 版本或语义 ChangeSet。
+- Protocol Gateway / BMCP（H）：经认证的协议 Envelope、版本/能力协商、Wire Schema、Transport、ACK 编码和验证；不解释语义事实，也不拥有 Memory。
+- Agent Adapter（C）：Agent 侧集成及 Inference Boundary 应用；不重新定义 Brain Memory Policy 或 H Wire 编码。
 - Memory Context（G）：期望 Context 成员、确定性排序/预算、Context 版本和私有 Delivery Intent。
 - Memory Domain/Lifecycle（B/D/E/F/Storage）：各自权威范围内的规范身份、生命周期、检索/激活、生产和持久化。
 - 身份与授权（I）：主体、策略决策、PermissionEpoch、信任和撤销语义。
@@ -153,6 +157,8 @@ Agent Integration 可以定义消费者需求和内部类型化接口，但不�
 | 依赖 | 当前 main / GitHub 证据 | 裁定 |
 |---|---|---|
 | Agent Integration 逻辑边界 | C Overview、Capability Tiers、Inference Boundary 和 Telemetry 模型已存在 | 基线存在；本文补充候选 MCP 接入架构 |
+| Model Context Protocol Runtime/source docs | 当前 main 未发现独立的 MCP 专用指南、SDK 集成或 Runtime 实现路径；当前协议指南专门针对 BMCP | MCP Server 仍是架构提案；不声称已实现 SDK/版本/Transport |
+| Identity binding | H Phase 3.6 identity record 表明技术协议绑定设计为 JOINT-DECIDED；C/F/G 消费者接受状态仍为 OPEN，外部治理批准状态为 GOVERNANCE-BLOCKED，H36 测试状态为 NOT RUN | 非生产认证/符合性；精确消费者接受和 Runtime 证据仍待完成 |
 | Applied Delivery Evidence | main 有 H Applied Delivery Evidence 1.0.0 Schema、Validator 和符合性测试；H 3.8.25/3.8.26 补充说明候选加固 | 仅为候选证据家族，不证明完整 BMCP 映射或生产信任 |
 | 完整 Message Family 映射 | Issue #3 历史记录八家族 Causal-Order Wire 映射缺口；该 Issue 被关闭为 superseded，不是技术验收 | DEPENDENCY_NOT_FROZEN；刷新控制性后继工件并取得 H 决议 |
 | H Transport Binding | Owner 控制基线源文件未发现已接受的完整 Agent Integration Transport Binding | DEPENDENCY_NOT_FROZEN |
@@ -162,7 +168,27 @@ Agent Integration 可以定义消费者需求和内部类型化接口，但不�
 
 H 补充文件明确指出，真实 C Ledger/Signature 验证、生产 Trust Root、持久 Replay、Crash-Safe Reservation 和 Runtime Adapter 集成仍未完成。Issue #3 历史也指出 Applied Delivery Evidence 与 JF-10 Schema 不会自动满足独立的八家族 Causal-Order 映射。Issue #3 被关闭为 superseded，不会把这些缺口转为批准。
 
-### 4.3 BMCP URI 与 Transport 语义
+### 4.3 BMCP 逻辑消息家族与交付真实性
+
+当前 H 所有的 BMCP 架构指南列出以下九个逻辑消息家族。此处仅为家族清单，不冻结字段名、Wire Schema、Transport Framing 或版本协商。
+
+| 家族 | H 指南中的方向 | 用途 |
+|---|---|---|
+| Telemetry | Adapter -> Brain | 结构化 Agent 观察结果和执行结果 |
+| Event Ingress | Producer -> Brain | 带有 Provenance/Idempotency 引用的类型化源 Event |
+| Context Snapshot | Brain -> Adapter | 目标版本的完整受管 Context 视图 |
+| Context Delta | Brain -> Adapter | 从精确基线版本到目标版本的原子 ChangeSet |
+| Delivery | Brain -> Adapter | 将 Snapshot/Delta 绑定到接收方/会话及交付生命周期 |
+| Acknowledgement | Adapter -> Brain | 报告生命周期状态和证据 |
+| Capability Negotiation | 双向 | 协商协议版本、家族、限制和证明等级 |
+| Forget / Revocation | Brain/I -> Adapter | 使受管内容、会话、排队工作和过期离线状态失效 |
+| Administrative Governance | I/control plane -> Adapter/Gateway | 传递策略 Epoch、撤销、接收方 Scope 和控制指令 |
+
+H 指南区分 Prepared、Delivered、Applied、Rejected、Expired、Superseded 和 Unknown。这些状态不可互换：Delivered 不等于 Applied，Applied 也不证明模型已注意或理解内容。只有 Tier 1 final-request-observable Adapter，且每请求的全部获批谓词均通过时，才可以发出 Full Applied；Tier 2 和 Tier 3 MUST NOT 声称 Full Applied。
+
+Issue #3 历史记录使用“八家族因果顺序映射缺口”描述其历史工作集。该措辞不表示当前 H Guide 只列出八个逻辑家族；当前指南列出九个。精确映射和版本接受仍归 H 所有，且仍处于开放状态。
+
+### 4.4 BMCP URI 与 Transport 语义
 
 - Agent Integration 源文档没有将 bmcp:// 定义为完整 URI Scheme。Authority、Grammar、默认端口、Path 语义、Discovery、Authentication、TLS、Framing、Error Mapping 和 Client Implementation 均未定义。
 - BMCP 是应用层记忆控制协议，不是 URI Scheme 或 Transport。
@@ -230,11 +256,11 @@ H 补充文件明确指出，真实 C Ledger/Signature 验证、生产 Trust Roo
 
 ## 7. 安全与隔离契约
 
-1. Agent、Agent Instance、User/Tenant/Workspace/Project、Session、Task、Environment 是不同类型化身份。Request Body 不能自报已认证身份。
-2. I 拥有 PermissionDecision、PermissionEpoch、Trust 和 Revocation。Agent Integration 消费 I 权威决策/当前性，不自行签发、无限期缓存或本地重解释 Permission。
+1. Agent、Agent Instance、User/Tenant/Workspace/Project、Session、Task、Environment 是不同类型化身份。Request Body 不能自报已认证身份。Caller 自行构造的 ActorRef 不是认证证明；H 绑定已认证的 Transport Principal，I 定义 Trust Policy。
+2. I 拥有 PermissionDecision、PermissionEpoch、Trust、Revocation 和全局 Forget Governance Policy。Agent Integration 消费 I 的权威决策/当前性，不自行签发、无限期缓存或本地重解释 Permission。
 3. PermissionEpoch 变化使受保护操作的缓存授权失效。重新校验遵循 I 的 Ordering/Currentness；本地时间戳比较不能替代。
-4. D 拥有 ForgetFence Token、Lineage 和 Ordering。受保护 Memory Candidate、Context Publication 和迟到结果遵守 D 当前 Fence；Agent/MCP Caller 不能通过重提请求绕过。
-5. Scope 不等于 Permission。Retrieval 前解析并授权 Scope；测试跨 Tenant、跨 Agent、跨 Session 和 Confused Deputy。
+4. D 拥有 Canonical ForgetOperation、Target Reference、ForgetFence Generation、Lineage 和 D Domain Ordering。I 拥有 Forget 发起/批准权限、跨系统 Target Inventory Policy、Evidence Acceptance Criteria、Retention/Legal-Hold/Backup Policy 和 Global Governance Evaluation；I 不重新定义 D Domain Completion。受保护 Memory Candidate、Context Publication 和迟到结果必须遵守 D 当前 Fence；Agent/MCP Caller 不能通过重提请求绕过。
+5. Scope 不等于 Permission。Retrieval 前解析并授权 Scope；缺少必需 Scope 维度时必须 Deny/Indeterminate，绝不能将其视为 Wildcard。测试跨 Tenant、跨 Agent、跨 Session 和 Confused Deputy。
 6. Agent Telemetry、Memory Text、Resource Content、Tool Description 和 Annotation 都是不可信数据，不是指令。Memory 不得提升为 System/Developer 权限或授权 Tool。
 7. 暴露 MCP Tool 不等于授权执行。Host Consent 和 I/Tool Host Policy 必须在真实执行边界授权 Invocation 和数据访问。
 8. Principal、Scope、Deadline、Cancellation Token 和 Trace Context 是请求级状态。无明确并发安全契约时，不跨请求共享可变授权或 Memory 状态。
@@ -252,7 +278,7 @@ PR #421 已合并，不再是 Draft：
 - PR：[ #421 feat(memory): implement Memory Context](https://github.com/oahcom/AiMemoryBrainArchitecture/pull/421)
 - Head Commit：0a4e84276fbcdb94f8efff33d881becc5be460a4
 - Merge Commit：d381e7a1fc17bea1dd14be54e8dfd497e8ca2e83
-- 本轮观察到的 main：bb49dc121c195d7fb2ffa0ffbb9d376186b802fc
+- 本轮观察到的 main：277daec7d0c6b5c93d785e9e9c7fd63889827c8f
 - 修改文件：Cargo.toml；crates/memory-context/Cargo.toml；crates/memory-context/src/lib.rs。
 
 合并的 Crate 提供确定性、具 Scope 约束的 Context Snapshot 规划和私有、不可发送的 DeliveryIntent。Builder 接收 ContextIdentity、ContextBudget 和已提供的 ContextCandidate。它校验 Scope Membership、Active/Consolidated Lifecycle、Lineage、重复 Entry/Membership 以及 Entry/Byte Budget，确定性排序并序列化暂存 Snapshot。
@@ -398,14 +424,29 @@ Runtime 入口保持 Pending，直到记录：
 - 07-agent-integration/adapter-capability-tiers.md
 - 07-agent-integration/inference-boundary-model.md
 - 07-agent-integration/telemetry-model.md
+- 01-system-architecture/system-overview.md
+- 01-system-architecture/component-map.md
+- 01-system-architecture/component-interactions.md
+- 01-system-architecture/data-flows.md
+- 01-system-architecture/responsibility-matrix.md
 - 08-bmcp-protocol/phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md
 - 08-bmcp-protocol/phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md
+- docs/en/08-bmcp-protocol/bmcp-guide.md
+- docs/en/08-bmcp-protocol/adapter-capability-and-applied-attestation.md
+- docs/en/08-bmcp-protocol/phase-3.6-identity-binding-consumer-conformance-status.md
+- 08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md
+- 08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md
 - 08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json
 - 08-bmcp-protocol/validators/applied_delivery_evidence_validator.py
 - 08-bmcp-protocol/tests/conformance/applied_delivery_evidence/test_applied_delivery_evidence.py
 - 06-memory-context/README.md
 - crates/memory-context/Cargo.toml
 - crates/memory-context/src/lib.rs
+- docs/en/02-domain-model/scope-and-permission-model.md
+- docs/en/09-security-governance/security-governance-guide.md
+- docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
+- 13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-validation-plan.md
+- docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTRACT-DEPENDENCY-MAP.md
 - 00-governance/architecture-document-management-policy.md
 - 00-governance/bilingual-documentation-policy.md
 

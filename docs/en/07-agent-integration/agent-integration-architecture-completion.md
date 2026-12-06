@@ -5,9 +5,9 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
       approved_version:
         scheme: content-hash
         value: "196a53a5559f374d52a55cf1f09c6cdefe3ab83909b02e1ff419e9211f9ca9a2"
