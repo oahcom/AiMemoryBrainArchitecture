@@ -1028,21 +1028,31 @@ class GitHubCLI:
                         time.sleep(1.0 * (attempt + 1))
             if last_exc is not None:
                 verify_status = "unknown"
+                restored = False
                 try:
                     live_prot = self.get_branch_protection(branch)
                     lb_obj = live_prot.get("lock_branch")
                     af_obj = live_prot.get("allow_force_pushes")
                     live_locked = lb_obj.get("enabled") if isinstance(lb_obj, dict) and "enabled" in lb_obj else "unknown"
                     live_force = af_obj.get("enabled") if isinstance(af_obj, dict) and "enabled" in af_obj else "unknown"
+                    restored = (live_locked is True) and (not allow_force_push or live_force is False)
                     verify_status = f"live_locked={live_locked}, live_allow_force_pushes={live_force}"
                 except Exception as get_exc:
                     verify_status = f"independent_get_failed={type(get_exc).__name__}: {get_exc}"
-                print(
-                    f"CRITICAL: brief_unlock failed to restore lock on {branch} after 3 attempts "
-                    f"({type(last_exc).__name__}: {last_exc}); {verify_status}",
-                    file=sys.stderr,
-                )
-                raise last_exc
+                if restored:
+                    print(
+                        f"WARNING: brief_unlock relock PUT failed on {branch} after 3 attempts "
+                        f"({type(last_exc).__name__}: {last_exc}), but independent GET confirmed "
+                        f"protection restored ({verify_status})",
+                        file=sys.stderr,
+                    )
+                else:
+                    print(
+                        f"CRITICAL: brief_unlock failed to restore lock on {branch} after 3 attempts "
+                        f"({type(last_exc).__name__}: {last_exc}); {verify_status}",
+                        file=sys.stderr,
+                    )
+                    raise last_exc
 
     def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
         bases = ["main"]
@@ -2065,53 +2075,59 @@ def emergency_revert_tag(
     repo: str,
     tag: str,
     *,
+    lock_file: str = DEFAULT_LOCK_FILE,
     timeout_seconds: int = 2700,
 ) -> Dict[str, Any]:
     """Forward-revert a released tag without rewriting main history."""
-    gh = GitHubCLI(repo, dry_run=False)
-    staging = f"release-staging/revert-{tag}"
-    revert_tag = f"{tag}-revert.1"
-    with tempfile.TemporaryDirectory(prefix="aimba-revert-") as tmpdir:
-        repo_url = f"https://github.com/{repo}.git"
-        gh._git_remote(["clone", "--branch", "main", repo_url, tmpdir])
-        gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
-        gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
-        active_required = load_required_checks(Path(tmpdir))
-        gh._git_remote(["fetch", "origin", "tag", tag], cwd=tmpdir)
-        main_before = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-        target_sha = gh._run(["git", "rev-parse", f"{tag}^{{commit}}"], cwd=tmpdir).strip()
-        parent_sha = gh._run(["git", "rev-parse", f"{target_sha}^1"], cwd=tmpdir).strip()
+    lock_path = Path(lock_file)
+    lock_fd = _open_lock_file(lock_path)
+    with os.fdopen(lock_fd, "r+", encoding="utf-8") as lf:
+        _acquire_flock_with_retry(lf.fileno(), lock_file=lock_file, timeout_seconds=30.0)
+        _write_lock_metadata(lf.fileno())
+        gh = GitHubCLI(repo, dry_run=False)
+        staging = f"release-staging/revert-{tag}"
+        revert_tag = f"{tag}-revert.1"
+        with tempfile.TemporaryDirectory(prefix="aimba-revert-") as tmpdir:
+            repo_url = f"https://github.com/{repo}.git"
+            gh._git_remote(["clone", "--branch", "main", repo_url, tmpdir])
+            gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
+            gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
+            active_required = load_required_checks(Path(tmpdir))
+            gh._git_remote(["fetch", "origin", "tag", tag], cwd=tmpdir)
+            main_before = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+            target_sha = gh._run(["git", "rev-parse", f"{tag}^{{commit}}"], cwd=tmpdir).strip()
+            parent_sha = gh._run(["git", "rev-parse", f"{target_sha}^1"], cwd=tmpdir).strip()
 
-        gh._run(["git", "checkout", "-B", staging, main_before], cwd=tmpdir)
-        gh._run(["git", "revert", "--no-edit", "-m", "1", f"{parent_sha}..{target_sha}"], cwd=tmpdir)
-        cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-        gh._git_remote(["push", "--force", "origin", f"{staging}:refs/heads/{staging}"], cwd=tmpdir)
+            gh._run(["git", "checkout", "-B", staging, main_before], cwd=tmpdir)
+            gh._run(["git", "revert", "--no-edit", "-m", "1", f"{parent_sha}..{target_sha}"], cwd=tmpdir)
+            cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+            gh._git_remote(["push", "--force", "origin", f"{staging}:refs/heads/{staging}"], cwd=tmpdir)
 
-        try:
-            ok, failed = wait_for_required_checks(
-                gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_seconds
-            )
-        finally:
             try:
-                gh._git_remote(["push", "origin", f":refs/heads/{staging}"], cwd=tmpdir, timeout=30)
-            except Exception:
-                pass
-        if not ok:
-            raise RuntimeError(f"Emergency revert checks failed for {tag}: {failed}")
+                ok, failed = wait_for_required_checks(
+                    gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_seconds
+                )
+            finally:
+                try:
+                    gh._git_remote(["push", "origin", f":refs/heads/{staging}"], cwd=tmpdir, timeout=30)
+                except Exception:
+                    pass
+            if not ok:
+                raise RuntimeError(f"Emergency revert checks failed for {tag}: {failed}")
 
-        with gh.brief_unlock("main", allow_force_push=False):
-            gh._git_remote(["push", "origin", f"{cand_sha}:refs/heads/main"], cwd=tmpdir)
-        notes = f"## Emergency Forward Revert `{revert_tag}`\n\n- Reverted release tag: `{tag}` (`{target_sha[:12]}`)\n- Main: `{main_before[:12]}` -> `{cand_sha[:12]}`\n"
-        created_tag = gh.create_github_release(revert_tag, cand_sha, notes)
+            with gh.brief_unlock("main", allow_force_push=False):
+                gh._git_remote(["push", "origin", f"{cand_sha}:refs/heads/main"], cwd=tmpdir)
+            notes = f"## Emergency Forward Revert `{revert_tag}`\n\n- Reverted release tag: `{tag}` (`{target_sha[:12]}`)\n- Main: `{main_before[:12]}` -> `{cand_sha[:12]}`\n"
+            created_tag = gh.create_github_release(revert_tag, cand_sha, notes)
 
-    return {
-        "mode": "emergency_revert",
-        "repo": repo,
-        "reverted_tag": tag,
-        "revert_tag": created_tag,
-        "main_before": main_before,
-        "main_after": cand_sha,
-    }
+        return {
+            "mode": "emergency_revert",
+            "repo": repo,
+            "reverted_tag": tag,
+            "revert_tag": created_tag,
+            "main_before": main_before,
+            "main_after": cand_sha,
+        }
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -2133,7 +2149,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(json.dumps(ensure_branch_locks(args.repo, lock_file=args.lock_file), ensure_ascii=False, indent=2))
         return 0
     if args.revert_tag:
-        print(json.dumps(emergency_revert_tag(args.repo, args.revert_tag, timeout_seconds=args.timeout_per_pr), ensure_ascii=False, indent=2))
+        print(json.dumps(emergency_revert_tag(args.repo, args.revert_tag, lock_file=args.lock_file, timeout_seconds=args.timeout_per_pr), ensure_ascii=False, indent=2))
         return 0
     summary = run_release_train(
         args.repo,

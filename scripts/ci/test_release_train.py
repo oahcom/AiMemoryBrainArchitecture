@@ -1850,5 +1850,65 @@ class ReleaseTrainTests(unittest.TestCase):
             self.assertIsNone(bad_txt)
             self.assertIn("SHA256 mismatch", bad_reason)
 
+    def test_2803_brief_unlock_independent_get_confirmed_locked_warns_without_critical(self) -> None:
+        import io
+        from contextlib import redirect_stderr
+        from unittest import mock
+        from scripts.ci import release_train as rt
+
+        gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture", dry_run=False)
+        def fake_update(branch, *, allow_force=None, locked=True):
+            if locked:
+                raise RuntimeError("transient 502 after lock applied")
+
+        # Independent GET confirms lock_branch=True -> WARNING only, no CRITICAL, no raise
+        buf = io.StringIO()
+        with (
+            mock.patch.object(gh, "_update_protection", side_effect=fake_update),
+            mock.patch.object(gh, "get_branch_protection", return_value={"lock_branch": {"enabled": True}, "allow_force_pushes": {"enabled": False}}),
+            mock.patch.object(rt.time, "sleep", return_value=None),
+            redirect_stderr(buf),
+        ):
+            with gh.brief_unlock("main", allow_force_push=True):
+                pass
+        err = buf.getvalue()
+        self.assertIn("WARNING:", err)
+        self.assertNotIn("CRITICAL:", err)
+        self.assertIn("live_locked=True", err)
+
+        # Independent GET fails -> CRITICAL + raises
+        buf2 = io.StringIO()
+        with (
+            mock.patch.object(gh, "_update_protection", side_effect=fake_update),
+            mock.patch.object(gh, "get_branch_protection", side_effect=RuntimeError("GET 503")),
+            mock.patch.object(rt.time, "sleep", return_value=None),
+            redirect_stderr(buf2),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "transient 502"):
+                with gh.brief_unlock("main"):
+                    pass
+        err2 = buf2.getvalue()
+        self.assertIn("CRITICAL:", err2)
+        self.assertIn("independent_get_failed=RuntimeError: GET 503", err2)
+
+    def test_2803_emergency_revert_tag_acquires_flock_before_git(self) -> None:
+        import fcntl, tempfile
+        from pathlib import Path
+        from unittest import mock
+        from scripts.ci import release_train as rt
+
+        orig_acquire = rt._acquire_flock_with_retry
+        with tempfile.TemporaryDirectory() as td:
+            lock_file = Path(td) / "rt.lock"
+            with open(lock_file, "w", encoding="utf-8") as holder:
+                fcntl.flock(holder.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with mock.patch.object(
+                    rt,
+                    "_acquire_flock_with_retry",
+                    side_effect=lambda fd, **kw: orig_acquire(fd, lock_file=kw["lock_file"], timeout_seconds=0.0),
+                ):
+                    with self.assertRaisesRegex(RuntimeError, "Another release train is already running"):
+                        rt.emergency_revert_tag("oahcom/AiMemoryBrainArchitecture", "v2026.12.06", lock_file=str(lock_file))
+
 if __name__ == "__main__":
     unittest.main()
