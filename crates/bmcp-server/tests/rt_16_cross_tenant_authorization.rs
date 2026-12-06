@@ -805,4 +805,5 @@ fn rt_16_sqlite_search_and_read_are_isolated_by_authenticated_tenant() {
 
     drop(composition);
     remove_sqlite_test_files(&path);
+    println!("RT16_CROSS_TENANT_SEARCH_READ_DENIED");
 }
