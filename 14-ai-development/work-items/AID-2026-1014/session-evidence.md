@@ -17,6 +17,16 @@ The material instructions included:
 
 The executed prompt snapshot is recorded at `14-ai-development/work-items/AID-2026-1014/prompt-v1.md`. Its recorded byte count is 7055 and SHA-256 is `4759abedcd337409003720cd09cb395688e8595831fc9d0690ce6d23348b9878`.
 
+## Subsequent authorization
+
+The original dispatch prompt explicitly prohibited modifying `14-ai-development/**`, including creating or changing Work Item files in that tree.
+
+After that prompt was issued, a subsequent explicit instruction from the Owner authorized creation of the PR-specific Work Item directory under `14-ai-development/work-items/AID-*/`. The three files in `14-ai-development/work-items/AID-2026-1014/` were created under that later, narrower authorization. The authorization did not expand the research-document scope or permit changes to other `14-ai-development/**` paths.
+
+Authorization source reference: `NOT_AVAILABLE`.
+
+Reason: the authorization was received as a subsequent instruction in this ChatGPT conversation. No repository-local authorization artifact or stable, independently verifiable authorization reference is available in the evidence recorded here. This record therefore identifies the source category and limitation without inventing a repository path, quotation, or session identifier.
+
 ## AI-visible output
 
 The session produced six append blocks and one replacement block for the six existing research documents:
@@ -33,8 +43,7 @@ The output is documentation content only. It does not assert that any product wa
 
 The following items remain outstanding and are not represented as completed:
 
-- Supplement the six-question self-check results with their actual results.
-- Complete an independent review of the exact PR head.
+- Complete an independent review of the exact current PR head.
 - Obtain Owner acceptance.
 
-No CI result, independent review conclusion, or Owner approval is asserted by this evidence record.
+No independent review conclusion or Owner approval is asserted by this evidence record.

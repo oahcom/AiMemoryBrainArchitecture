@@ -51,44 +51,86 @@ scope:
 evidence:
   - type: ci_check
     description: >-
-      At PR head cadf0c847fcef1a2e440037d307d810b5d6a1f63, all six required
-      context checks were green: rust-workspace-test, BMCP conformance suite
-      (hard gate), GOV-DOC-001 structural checks, rt-gates, crate-layering,
+      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      all six required contexts reported SUCCESS:
+      rust-workspace-test, BMCP conformance suite (hard gate),
+      GOV-DOC-001 structural checks, rt-gates, crate-layering,
       and Test reachability.
     verification_status: VERIFIED
   - type: ci_check
     description: >-
-      Session Evidence workflow completed successfully at PR head
-      cadf0c847fcef1a2e440037d307d810b5d6a1f63; workflow run 47629099028
-      reported SUCCESS.
-    verification_status: VERIFIED
-  - type: local_test
-    description: >-
-      scripts/check_bilingual_docs.py was run with BASE_SHA
-      40afc35eb83761aa0f64dac893198bb064542a49 and HEAD_SHA
-      cadf0c847fcef1a2e440037d307d810b5d6a1f63. Output:
-      "Bilingual documentation and prompt-library gate: PASS (6 changed paths inspected)";
-      exit code 0.
-    verification_status: VERIFIED
-  - type: local_test
-    description: >-
-      scripts/test_check_work_item_manifest_schema.py completed with
-      42 tests passing.
-    verification_status: VERIFIED
-  - type: local_test
-    description: >-
-      pytest scripts/test_build_legacy_ledger.py completed with 7 tests
-      passing; test_autofill_work_item_manifests.py completed with 12 tests
-      passing; test_apply_manifest_proposals.py completed with 60 tests
-      passing.
+      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      Session Evidence workflow SUCCESS, run 47630788598.
     verification_status: VERIFIED
   - type: ci_check
     description: >-
-      GOV-DOC-002 metadata checks remain failing for the six modified
-      research documents because they lack document_metadata (DM-01).
-      This finding is unresolved; this evidence does not represent the
-      metadata check as passed or waived.
+      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      Work Item manifest schema (read-only baseline) workflow SUCCESS,
+      run 47630788474.
+    verification_status: VERIFIED
+  - type: ci_check
+    description: >-
+      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      Bilingual docs coverage (ratchet) SUCCESS.
+    verification_status: VERIFIED
+  - type: ci_check
+    description: >-
+      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      GOV-DOC-002 metadata checks FAILURE with six DM-01 findings
+      for the modified research documents. This remains unresolved
+      and is not represented as passed or waived.
     verification_status: FAILED
+  - type: ci_check
+    description: >-
+      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      Repository hygiene FAILURE. The reported condition is also
+      present on main and is recorded as existing repository debt;
+      this evidence does not claim the check passed.
+    verification_status: FAILED
+  - type: ci_check
+    description: >-
+      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      Test reachability canary FAILURE while the required
+      Test reachability context reported SUCCESS.
+    verification_status: FAILED
+  - type: ci_check
+    description: >-
+      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      The Actions run list additionally reports FAILURE for Work item ID
+      claim, Session identity ratchet, Architecture document management
+      gate, and the aggregate Existing gates workflow. Their individual
+      failure causes are not established in this evidence record.
+    verification_status: FAILED
+  - type: ci_check
+    description: >-
+      HISTORICAL BASELINE ONLY — PR head cadf0c847fcef1a2e440037d307d810b5d6a1f63:
+      all six required contexts were reported green. This result is retained
+      only as historical evidence and does not establish the status of
+      current head fe9441371ddc508b1488ae226536d019e55bc6c3.
+    verification_status: VERIFIED
+  - type: ci_check
+    description: >-
+      HISTORICAL BASELINE ONLY — PR head cadf0c847fcef1a2e440037d307d810b5d6a1f63:
+      Session Evidence workflow SUCCESS, run 47629099028.
+      This result does not replace the current-head Session Evidence result.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      HISTORICAL BASELINE ONLY — scripts/check_bilingual_docs.py was run with
+      BASE_SHA 40afc35eb83761aa0f64dac893198bb064542a49 and
+      HEAD_SHA cadf0c847fcef1a2e440037d307d810b5d6a1f63.
+      Output: "Bilingual documentation and prompt-library gate: PASS
+      (6 changed paths inspected)"; exit code 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      HISTORICAL BASELINE ONLY — scripts/test_check_work_item_manifest_schema.py
+      completed with 42 tests passing; pytest scripts/test_build_legacy_ledger.py
+      completed with 7 tests passing; test_autofill_work_item_manifests.py
+      completed with 12 tests passing; test_apply_manifest_proposals.py
+      completed with 60 tests passing. These results are not represented as
+      tests run against current head fe9441371ddc508b1488ae226536d019e55bc6c3.
+    verification_status: VERIFIED
 
 documentation:
   - path: "docs/research/product-first/PRODUCT-FIRST-001-INTEGRATION-REVIEW.md"
@@ -126,8 +168,8 @@ implementation:
   summary: >-
     Produced six bilingual append blocks and one replacement block for the
     PRODUCT-FIRST-001 reconciliation. The six-question self-check results are
-    to be supplemented separately; this record does not represent them as
-    completed. Independent review and Owner acceptance remain outstanding.
+    recorded in the current review conversation; this manifest does not
+    represent independent review or Owner acceptance as completed.
   files_changed:
     - "docs/research/product-first/PRODUCT-FIRST-001-INTEGRATION-REVIEW.md"
     - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-02-DURABLE-EXECUTION.md"
