@@ -202,7 +202,14 @@ The architecture roadmap is specification-driven. Its five stages describe archi
 5. Specify BMCP compatibility and independent Agent Adapter conformance requirements.
 6. Preserve explicit distinctions between DECIDED, CANDIDATE, OPEN, and TO_VALIDATE.
 
-上述优先级均属于架构规范工作：解决领域语义、权威边界与跨模块矛盾；明确规范记忆生命周期、修订、冲突和来源链；定义 Runtime、上下文应用及 Adapter 对账契约；收敛遗忘、授权、一致性与恢复不变量；明确 BMCP 兼容性及独立 Adapter 符合性要求；持续区分 DECIDED、CANDIDATE、OPEN 和 TO_VALIDATE。
+上述优先级均属于架构规范工作：
+
+1. 解决基础领域语义、权威边界和跨模块矛盾。
+2. 明确规范记忆生命周期、修订、冲突和来源链要求。
+3. 定义 Runtime、上下文应用及 Adapter 对账契约。
+4. 收敛遗忘、授权、一致性与恢复不变量。
+5. 明确 BMCP 兼容性及独立 Agent Adapter 符合性要求。
+6. 明确区分 DECIDED、CANDIDATE、OPEN 和 TO_VALIDATE。
 
 These priorities do not authorize implementation work or establish that implementation and validation have been completed.
 
@@ -259,7 +266,7 @@ Recommended architecture entry points:
 
 ### Documentation and decision discipline / 文档与决策纪律
 
-This README contains Chinese and English in a single file; there is no separate Chinese README. **Translation status: PARTIAL.** Chinese coverage includes the project introduction, status explanation, problem summary, positioning, core three-layer model, strategic-value summary, interoperability summary, roadmap priorities summary, repository navigation, and long-term thesis. The following detailed material remains English-only in this revision and is explicitly **NOT_TRANSLATED**: the project-status table; the “What the architecture is designed to provide” and “What we are not” lists; the logical-architecture table; detailed subsections 4.1–4.5; the five-stage roadmap table and six-item near-term priority list; the success-metric list; the target-audience list; and the detailed repository entry-point list.
+This README contains Chinese and English in a single file; there is no separate Chinese README. **Translation status: PARTIAL.** Chinese coverage includes the project introduction, status explanation, problem summary, positioning, core three-layer model, strategic-value summary, interoperability summary, the complete five-stage roadmap table, all six architecture convergence priorities, repository navigation and detailed architecture entry points, and the long-term thesis. The following detailed material remains English-only in this revision and is explicitly **NOT_TRANSLATED**: the project-status table; the “What the architecture is designed to provide” and “What we are not” lists; the logical-architecture table; detailed subsections 4.1–4.5; the success-metric list; and the target-audience list.
 
 The repository's normative architecture documents are maintained in Chinese and English. Both versions must preserve the same meaning, constraints, stable identifiers, decision status, failure cases, and acceptance criteria. A translation must never promote a CANDIDATE, OPEN, or TO_VALIDATE item into a decided requirement.
 
@@ -271,7 +278,7 @@ Significant design statements use explicit status labels such as **DECIDED**, **
 
 Substantive development follows the repository's AI development governance: named accountable Owners, versioned prompts, isolated changes, reproducible verification, independent review, and preservation of the exact prompt version in the Work Item evidence bundle. Every AI session must use the [canonical Prompt Library](prompts/README.md). See [GOV-DOC-001](00-governance/bilingual-documentation-policy.md), the [AI Development Standard](14-ai-development/ai-development-standard.md), and the [Iteration Lifecycle](14-ai-development/iteration-lifecycle.md).
 
-本 README 在同一个文件中包含中英文内容；仓库没有单独的中文 README 文件。**翻译状态：PARTIAL（部分翻译）。** 已有中文内容覆盖项目介绍、状态说明、问题摘要、项目定位、三层核心模型、战略价值摘要、互操作摘要、路线图优先级摘要、仓库导航和长期判断。以下详细内容在本修订中仍仅提供英文，明确标记为 **NOT_TRANSLATED（尚未翻译）**：项目状态表；“架构目标”和“我们不是什么”列表；逻辑架构表；第 4.1–4.5 节详细说明；五阶段路线图表及六项近期优先级清单；成功指标清单；目标读者清单；仓库详细入口清单。
+本 README 在同一个文件中包含中英文内容；仓库没有单独的中文 README 文件。**翻译状态：PARTIAL（部分翻译）。** 已有中文内容覆盖项目介绍、状态说明、问题摘要、项目定位、三层核心模型、战略价值摘要、互操作摘要、完整的五阶段路线图表、六项架构收敛优先级、仓库导航及详细架构入口，以及长期判断。以下详细内容在本修订中仍仅提供英文，明确标记为 **NOT_TRANSLATED（尚未翻译）**：项目状态表；“架构目标”和“我们不是什么”列表；逻辑架构表；第 4.1–4.5 节详细说明；成功指标清单；目标读者清单。
 
 仓库规范性架构文档采用中英双语维护，两种语言必须保持相同的含义、约束、稳定标识、决策状态、故障场景和验收标准。翻译不得把 CANDIDATE、OPEN 或 TO_VALIDATE 提升为已决议要求。
 

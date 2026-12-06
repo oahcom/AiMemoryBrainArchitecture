@@ -5,23 +5,24 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
         scheme: content-hash
-        value: null
+        value: "4d0530c2957aa04ede121c6fdaac934aa51913c549a5669104fb7ef6bedd480f"
       approval_scope:
         type: Full-document
-      approval_applicability: Not Applicable
-      evidence_reference: []
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-905/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-05"
       last_verification_note: "Architecture-roadmap scope realignment only. No implementation or production verification is claimed."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
