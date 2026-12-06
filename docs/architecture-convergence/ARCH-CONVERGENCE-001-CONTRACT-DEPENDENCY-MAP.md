@@ -90,32 +90,32 @@ This map records dependencies between existing Owner authorities. It does not mo
 
 ## 3. Dependency edges / 依赖边
 
-| Edge | Contract dependency | Evidence observed | Unresolved acceptance |
+| Consumer → prerequisite | Contract dependency | Evidence observed | Unresolved acceptance |
 |---|---|---|---|
-| B → D | Domain identities and Fact/Claim shape constrain canonical schema | B ADR-001 and D Canonical Store both mark Fact/Claim ADR-BLOCKED | Governance decision and D consumer acceptance |
-| B → E | Compiler must emit candidate-neutral propositions until canonical model approved | E uses candidate/neutral proposal boundary | Exact candidate envelope and version contract |
+| D → B | Canonical schema depends on B domain identities and the Fact/Claim shape | B ADR-001 and D Canonical Store both mark Fact/Claim ADR-BLOCKED | Governance decision and D consumer acceptance |
+| E → B | Compiler output depends on B's candidate-neutral proposition semantics until the canonical model is approved | E uses candidate/neutral proposal boundary | Exact candidate envelope and version contract |
 | D ↔ Storage | Canonical fence/admission and final visibility must share a linearizable ordering mechanism | Storage L1 Option A selected; L4 engine/deployment OPEN | Exact D/Storage row ownership, schema, transaction and recovery proof |
-| D → E | E producer registration/publication must be admitted and fenced by D | D producer admission and E derived registration contracts exist on branches | Current exact APIs and atomic commit evidence |
-| I → D/E/F/G/H/Storage | Authorization, revocation, Forget governance and target inventory constrain all protected operations | I PermissionEpoch and global inventory contracts | Complete producer/recipient inventory and consumer conformance |
-| D/I → F | Candidate retrieval and cache/index return must respect current Forget and permission state | F suppression/invalidation contracts; D/I fence/epoch definitions | Exact final-read linearization and rebuild/restore tests |
-| F/I/D → G | Context may only include authorized, visible canonical references | G Applied contract requires own ContextVersion and D/I predicates | Exact read-to-context race and current-use checks |
+| E → D | E producer registration/publication depends on D admission and fencing | D producer admission and E derived registration contracts exist on branches | Current exact APIs and atomic commit evidence |
+| D/E/F/G/H/Storage → I | Protected operations depend on I authorization, revocation, Forget governance and target inventory | I PermissionEpoch and global inventory contracts | Complete producer/recipient inventory and consumer conformance |
+| F → D/I | Candidate retrieval and cache/index return depend on current D Forget and I permission state | F suppression/invalidation contracts; D/I fence/epoch definitions | Exact final-read linearization and rebuild/restore tests |
+| G → F/I/D | Context assembly depends on authorized, visible canonical references supplied through F and validated against I/D authority | G Applied contract requires own ContextVersion and D/I predicates | Exact read-to-context race and current-use checks |
 | C ↔ H | Provider outcome and authenticated wire envelope require lossless identity and outcome mapping | C schema 1.0.1, H schema 1.2.15 and mapping reviews | H/C tree-currentness, exact field mapping and Owner acceptance |
-| C/H/I/D/Storage → G | Full Applied requires exact provider request, authenticated evidence, authorization, Forget and applicable COC/Storage terminal evidence | G Phase 3.8.22 draft lists all evidence joins | C/H/G/I/D/Storage exact-version acceptance and physical test |
+| G → C/H/I/D/Storage | Full Applied depends on exact provider request, authenticated evidence, authorization, Forget and applicable COC/Storage terminal evidence | G Phase 3.8.22 draft lists all evidence joins | C/H/G/I/D/Storage exact-version acceptance and physical test |
 | Storage ↔ COC | JF-10 requires durable prepared participant and recovery evidence; COC is not silently folded into SQL | Storage branch contains JF-10 probes and COC design | Production topology and crash/failover/restore proof |
 
 ### 3.1 Dependency edges — Chinese mirror / 依赖边中文镜像
 
-| 边 | 契约依赖 | 已观察证据 | 尚未解决的接受条件 |
+| 消费者 → 前置依赖 | 契约依赖 | 已观察证据 | 尚未解决的接受条件 |
 |---|---|---|---|
-| B → D | 领域身份和 Fact/Claim 形态约束 canonical schema | B ADR-001 与 D Canonical Store 均标记 Fact/Claim ADR-BLOCKED | 治理决议及 D 消费者接受 |
-| B → E | canonical 模型批准前，Compiler 必须输出候选中立命题 | E 使用 candidate/neutral proposal 边界 | 精确候选 envelope 和版本合同 |
-| D ↔ Storage | canonical fence/admission 与最终可见性必须共享线性化顺序机制 | Storage L1 Option A 已选；L4 引擎/部署仍 OPEN | D/Storage 行所有权、schema、事务及恢复证明 |
-| D → E | E producer 注册/发布必须由 D 准入并受 fence 约束 | D producer admission 和 E derived registration 合同存在于分支 | 当前精确 API 和原子提交证据 |
-| I → D/E/F/G/H/Storage | 授权、撤销、Forget 治理和目标清单约束所有受保护操作 | I PermissionEpoch 与 global inventory 合同 | 完整 producer/recipient 清单及消费者符合性 |
-| D/I → F | 候选检索和 cache/index 返回必须遵守当前 Forget 与权限状态 | F suppression/invalidation 合同；D/I fence/epoch 定义 | 最终读取线性化及 rebuild/restore 测试 |
-| F/I/D → G | Context 只能包含已授权且可见的 canonical 引用 | G Applied 合同要求自身 ContextVersion 和 D/I 谓词 | 读取到 Context 之间的竞态及当前使用检查 |
+| D → B | Canonical Schema 依赖 B 的领域身份和 Fact/Claim 形态 | B ADR-001 与 D Canonical Store 均标记 Fact/Claim ADR-BLOCKED | 治理决议及 D 消费者接受 |
+| E → B | Canonical 模型获批前，Compiler 输出依赖 B 的候选中立命题语义 | E 使用 candidate/neutral proposal 边界 | 精确候选 envelope 和版本合同 |
+| D ↔ Storage | Canonical fence/admission 与最终可见性必须共享线性化顺序机制 | Storage L1 Option A 已选；L4 引擎/部署仍 OPEN | D/Storage 行所有权、schema、事务及恢复证明 |
+| E → D | E producer 注册/发布依赖 D 准入并受 D fence 约束 | D producer admission 和 E derived registration 合同存在于分支 | 当前精确 API 和原子提交证据 |
+| D/E/F/G/H/Storage → I | 受保护操作依赖 I 的授权、撤销、Forget 治理和目标清单 | I PermissionEpoch 与 global inventory 合同 | 完整 producer/recipient 清单及消费者符合性 |
+| F → D/I | 候选检索和 cache/index 返回依赖当前 D Forget 与 I 权限状态 | F suppression/invalidation 合同；D/I fence/epoch 定义 | 最终读取线性化及 rebuild/restore 测试 |
+| G → F/I/D | Context 组装依赖经 F 提供、并由 I/D 权威验证的已授权且可见的 canonical 引用 | G Applied 合同要求自身 ContextVersion 和 D/I 谓词 | 读取到 Context 之间的竞态及当前使用检查 |
 | C ↔ H | Provider outcome 与认证 wire envelope 需要无损身份和结果映射 | C schema 1.0.1、H schema 1.2.15 及 mapping review | H/C tree 当前性、精确字段映射及 Owner 接受 |
-| C/H/I/D/Storage → G | Full Applied 依赖精确 Provider 请求、认证证据、授权、Forget 和适用的 COC/Storage terminal 证据 | G Phase 3.8.22 draft 列出全部证据关联 | C/H/G/I/D/Storage 精确版本接受及物理测试 |
+| G → C/H/I/D/Storage | Full Applied 依赖精确 Provider 请求、认证证据、授权、Forget 和适用的 COC/Storage terminal 证据 | G Phase 3.8.22 draft 列出全部证据关联 | C/H/G/I/D/Storage 精确版本接受及物理测试 |
 | Storage ↔ COC | JF-10 要求持久化 prepared participant 与恢复证据；COC 不得被静默折叠进 SQL | Storage 分支包含 JF-10 probes 和 COC 设计 | 生产拓扑及 crash/failover/restore 证明 |
 
 ## 4. End-to-end dependency chain / 端到端依赖链
@@ -155,6 +155,41 @@ Versioned Context assembly (G)
 G-owned durable Applied decision
 ```
 
+```text
+已认证主体 / 工作负载 (I)
+        |
+        v
+入口身份 + Scope + 幂等性 (E / I / B)
+        |
+        v
+持久化接受 / 工作记录 (E + Storage)
+        |
+        v
+候选编译 + Evidence / Provenance (E；B 语义)
+        |
+        v
+D producer 准入 + ForgetFence + canonical 提交
+        |                          |
+        |                          +--> Storage 原子可见性 / outbox
+        v
+派生投影发布 (F) -- 永远不是真实 canonical
+        |
+        v
+检索候选集合 (F)
+        |
+        +--> 当前 canonical 可见性/版本 (D / Storage)
+        +--> 当前授权 / PermissionEpoch (I)
+        +--> 当前 ForgetFence / suppression (D / I)
+        v
+版本化 Context 组装 (G)
+        |
+        +--> 精确最终请求 + Provider 结果 (C)
+        +--> 已认证 Adapter / BMCP 证据 (H)
+        +--> COC / JF-10 / 恢复证据 (Storage)
+        v
+由 G 拥有的持久化 Applied 决策
+```
+
 This is a dependency outline, not an approved state machine. Each edge requires a pinned contract version and an explicit consumer acceptance record.
 
 这是依赖轮廓，不是已批准状态机。每条边都需要精确合同版本和明确的消费者接受记录。
@@ -162,6 +197,8 @@ This is a dependency outline, not an approved state machine. Each edge requires 
 ## 5. Critical ordering namespaces / 关键顺序命名空间
 
 The following values are not interchangeable and must never be numerically compared across namespaces:
+
+以下值不可互换，绝不能跨命名空间进行数值比较：
 
 | Namespace | Authority | Purpose |
 |---|---|---|
@@ -176,27 +213,72 @@ The following values are not interchangeable and must never be numerically compa
 | AdapterCapabilityEpoch | H | Adapter capability snapshot |
 | COC epoch/index / Prepared GID | COC / Storage | Durable coordination and participant recovery |
 
+| 命名空间 | 权威方 | 用途 |
+|---|---|---|
+| CanonicalCommitCursor | D | Canonical 提交顺序 |
+| ForgetFenceGeneration | D | Canonical suppression 代次 |
+| ProducerRegistrationHighWater / WorkItemBarrier | D | 每次 Forget 对应的已准入 producer 工作 |
+| PermissionEpoch | I | 授权策略/撤销的新鲜度 |
+| ProducerDomainInventoryEpoch | I | 封闭世界的 producer/recipient 清单 |
+| IndexWatermark | F | 每个索引/通道的投影进度 |
+| ContextVersion | G | Context 聚合版本 |
+| DeliveryAttempt / Applied identity | G | 投递与 Applied 幂等性 |
+| AdapterCapabilityEpoch | H | Adapter 能力快照 |
+| COC epoch/index / Prepared GID | COC / Storage | 持久化协调与参与者恢复 |
+
 A consumer must invoke the issuing authority's validation operation. Numeric equality or ordering across different namespaces is invalid.
+
+消费者必须调用签发权威方的验证操作。不同命名空间之间的数值相等或顺序比较均无效。
 
 ## 6. Unowned or multiply-described state / 未归属或重复描述状态
 
 1. **Evidence / Provenance ownership:** the high-level matrix calls Evidence a primary capability, while B defines semantic references and E performs ingestion/binding. The exact record authority and write API need a single explicit owner statement.
+
+   **Evidence / Provenance 所有权：** 高层矩阵将 Evidence 列为主要能力，而 B 定义语义引用、E 执行摄取/绑定。记录的确切权威方和写入 API 需要由单一明确的 Owner 声明。
+
 2. **Canonical lifecycle:** D's Canonical Store owns lifecycle event persistence; B owns lifecycle semantics. The exact transition evaluator/authorization boundary must be pinned.
+
+   **Canonical 生命周期：** D 的 Canonical Store 拥有生命周期事件持久化；B 拥有生命周期语义。必须固定精确的状态转换评估器/授权边界。
+
 3. **Canonical transaction:** D owns semantic commit; Storage supplies physical serialization and visibility. Exact schema/row ownership is not fully published in main.
+
+   **Canonical 事务：** D 拥有语义提交；Storage 提供物理序列化和可见性。精确的 schema/row 所有权尚未在 main 中完整发布。
+
 4. **Forget terminality:** D owns canonical suppression; I owns global completion/physical erasure policy. No single ACK may collapse local suppression, asynchronous cleanup and global physical erasure.
+
+   **Forget 终态性：** D 拥有 canonical suppression；I 拥有全局完成/物理擦除策略。任何单一 ACK 都不得将本地 suppression、异步清理和全局物理擦除合并为同一状态。
+
 5. **Applied evidence:** G owns Applied decision; C owns provider handoff; H owns transport evidence; I/D/Storage supply authorization, Forget and transaction proofs. No upstream participant may write G's Applied state.
+
+   **Applied 证据：** G 拥有 Applied 决策；C 拥有 Provider 交接；H 拥有传输证据；I/D/Storage 提供授权、Forget 和事务证明。任何上游参与者都不得写入 G 的 Applied 状态。
+
 6. **Durable work:** E owns compiler attempts and queues; Storage owns durable persistence; D owns canonical admission. The common work ledger schema/transaction contract is not frozen.
+
+   **持久化工作：** E 拥有 Compiler 尝试和队列；Storage 拥有持久化；D 拥有 canonical 准入。通用工作账本 schema/事务合同尚未冻结。
 
 ## 7. Dependency order for convergence / 收敛依赖顺序
 
 - A — freeze source provenance and resolve exact current Owner heads.
+
+  A — 冻结来源 provenance，并确定精确的当前 Owner heads。
+
 - B and C — resolve domain/transaction prerequisites and Forget/authorization/recovery contracts in parallel, with shared identity/epoch review.
+
+  B 和 C — 并行解决领域/事务前置条件以及 Forget/授权/恢复合同，并共同审查身份/epoch。
+
 - D — resolve runtime request/application evidence using only accepted B/C interfaces.
+
+  D — 仅使用已接受的 B/C 接口解决运行时请求/应用证据。
+
 - E — choose minimum topology and implementation sequence after transaction, security and Applied contracts are stable.
+
+  E — 在事务、安全和 Applied 合同稳定后，选择最小拓扑和实施顺序。
+
 - Final — cross-review all dependencies, adversarial scenarios and unresolved Owner approvals.
 
+  最终阶段 — 交叉审查所有依赖、对抗性场景以及尚未解决的 Owner 批准事项。
 
-## 9. Pinned dependency-edge register / 固定基线依赖边登记
+## 8. Pinned dependency-edge register / 固定基线依赖边登记
 
 本节为依赖边的唯一规范化索引。统一方向为 `consumer → prerequisite`：左侧消费者依赖右侧前置契约。禁止在其他章节反向重述同一条边。
 
@@ -217,7 +299,7 @@ This section is the sole normalized index of dependency edges. The sole directio
 
 Each edge has one decision owner. A contributing acceptance participant does not become a second decision owner. If another document states a different direction or owner, register a conflict rather than duplicating the edge.
 
-## 10. End-to-end dependency order / 端到端依赖顺序
+## 9. End-to-end dependency order / 端到端依赖顺序
 
 领域身份契约 → Canonical/Fence authority → 共享事务基底 → Compiler admission gate → Context/Protocol delivery evidence → 外部 Applied 证明。
 
@@ -227,18 +309,17 @@ Domain identity contract → Canonical/Fence authority → shared transaction su
 
 This order expresses dependencies; it does not assert that every stage is implemented or accepted.
 
-## 11. Unowned state / 未归属状态
+## 10. Unowned state / 未归属状态
 
 没有可定位 Owner 决策载体的状态必须标记 `UNOWNED / UNKNOWN`。不得根据相邻模块推断 Owner。冲突登记簿必须记录所需裁决人和证据。
 
 Any state without a locatable Owner decision artifact must be marked `UNOWNED / UNKNOWN`. Do not infer an owner from an adjacent module. The conflict register must identify the required decision-maker and evidence.
 
-## 12. Non-decision / 非决策
+## 11. Non-decision / 非决策
 
 本图不决定 Storage 物理引擎，不授权生产发布，不证明 RT 全部通过，也不改变 V3 冻结契约。
 
 This map does not select the Storage physical engine, authorize production publication, prove all RT checks pass, or amend the V3 frozen contract.
-
 
 This map does not approve any ADR, physical database, schema version, Owner contract, or implementation. A logical dependency does not imply a separate process, service, crate, database, broker or coordinator.
 
