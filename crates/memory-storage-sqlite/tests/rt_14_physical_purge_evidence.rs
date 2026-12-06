@@ -9,13 +9,26 @@ use memory_domain::{
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
 use memory_storage_sqlite::{
-    AnchorBinding, AntiRollbackAnchor, RestoreOutcome, SqliteMemoryStorage,
+    AnchorAuthKey, AnchorBinding, AntiRollbackAnchor, RestoreOutcome, SqliteMemoryStorage,
 };
 use rusqlite::types::ValueRef;
 use rusqlite::Connection;
 
 const CANARY: &str = "RT14CANARYSECRET";
 const CANARY_V2: &str = "RT14CANARYV2PAYLOAD";
+
+fn anchor_key() -> AnchorAuthKey {
+    AnchorAuthKey::new([0x42; 32]).unwrap()
+}
+
+/// Each call creates an isolated authenticated-anchor fixture.
+/// Removing the previous fixture is test-only isolation; production
+/// authenticated writes retain their same-path monotonicity checks.
+fn write_anchor_fixture(path: &Path, anchor: &AntiRollbackAnchor) {
+    let _ = std::fs::remove_file(path);
+    SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(path, anchor, &anchor_key())
+        .unwrap();
+}
 
 struct Paths {
     database: PathBuf,
@@ -343,10 +356,10 @@ fn assert_anti_rollback_matrix(
             i_permission_epoch,
             d_commit_cursor,
         };
-        SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &anchor).unwrap();
+        write_anchor_fixture(anchor_path, &anchor);
 
         assert!(matches!(
-            store.restore_backup_with_gate(backup, anchor_path),
+            store.restore_backup_with_authenticated_gate(backup, anchor_path, &anchor_key()),
             Err(StorageError::StaleVersion)
         ));
     }
@@ -357,8 +370,10 @@ fn assert_anti_rollback_matrix(
         i_permission_epoch: 1,
         d_commit_cursor: commit_cursor,
     };
-    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &altered_anchor).unwrap();
-    assert!(store.restore_backup_with_gate(backup, anchor_path).is_err());
+    write_anchor_fixture(anchor_path, &altered_anchor);
+    assert!(store
+        .restore_backup_with_authenticated_gate(backup, anchor_path, &anchor_key())
+        .is_err());
 
     let mut unbound_name = backup.as_os_str().to_os_string();
     unbound_name.push("-unbound");
@@ -369,7 +384,7 @@ fn assert_anti_rollback_matrix(
         conn.execute("DELETE FROM restore_anchor_binding", [])
             .unwrap();
     }
-    SqliteMemoryStorage::write_anti_rollback_anchor(
+    write_anchor_fixture(
         anchor_path,
         &AntiRollbackAnchor {
             anchor_id: "rt14-anchor".into(),
@@ -377,10 +392,9 @@ fn assert_anti_rollback_matrix(
             i_permission_epoch: 1,
             d_commit_cursor: commit_cursor,
         },
-    )
-    .unwrap();
+    );
     assert!(store
-        .restore_backup_with_gate(&unbound, anchor_path)
+        .restore_backup_with_authenticated_gate(&unbound, anchor_path, &anchor_key())
         .is_err());
     remove_database_files(&unbound);
 }
@@ -398,9 +412,9 @@ fn assert_isolated_cursor_rollback(
         i_permission_epoch: 1,
         d_commit_cursor: commit_cursor + 1,
     };
-    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &anchor).unwrap();
+    write_anchor_fixture(anchor_path, &anchor);
     assert_eq!(
-        store.restore_backup_with_gate(snapshot, anchor_path),
+        store.restore_backup_with_authenticated_gate(snapshot, anchor_path, &anchor_key()),
         Err(StorageError::StaleVersion)
     );
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
@@ -430,10 +444,10 @@ fn assert_canonical_commit_authority_gate(
         i_permission_epoch: 1,
         d_commit_cursor: commit_cursor,
     };
-    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &matching_anchor).unwrap();
+    write_anchor_fixture(anchor_path, &matching_anchor);
 
     assert_eq!(
-        store.restore_backup_with_gate(&missing_auth, anchor_path),
+        store.restore_backup_with_authenticated_gate(&missing_auth, anchor_path, &anchor_key()),
         Err(StorageError::InvalidSchema)
     );
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
@@ -464,10 +478,10 @@ fn assert_canonical_commit_authority_gate(
         i_permission_epoch: 1,
         d_commit_cursor: commit_cursor + 1,
     };
-    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &higher_anchor).unwrap();
+    write_anchor_fixture(anchor_path, &higher_anchor);
 
     assert_eq!(
-        store.restore_backup_with_gate(&lower_canonical, anchor_path),
+        store.restore_backup_with_authenticated_gate(&lower_canonical, anchor_path, &anchor_key()),
         Err(StorageError::StaleVersion)
     );
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
@@ -484,9 +498,9 @@ fn assert_canonical_commit_authority_gate(
             [],
         )
         .unwrap();
-    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &matching_anchor).unwrap();
+    write_anchor_fixture(anchor_path, &matching_anchor);
     assert_eq!(
-        store.restore_backup_with_gate(&zero_canonical, anchor_path),
+        store.restore_backup_with_authenticated_gate(&zero_canonical, anchor_path, &anchor_key()),
         Err(StorageError::StaleVersion)
     );
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
@@ -504,7 +518,7 @@ fn assert_canonical_commit_authority_gate(
         )
         .unwrap();
     assert_eq!(
-        store.restore_backup_with_gate(&neg_binding, anchor_path),
+        store.restore_backup_with_authenticated_gate(&neg_binding, anchor_path, &anchor_key()),
         Err(StorageError::InvalidSchema)
     );
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
@@ -539,10 +553,14 @@ fn assert_canonical_commit_authority_gate(
         i_permission_epoch: 1,
         d_commit_cursor: 1,
     };
-    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &higher_fence_anchor).unwrap();
+    write_anchor_fixture(anchor_path, &higher_fence_anchor);
 
     assert_eq!(
-        store.restore_backup_with_gate(&lower_binding_fence, anchor_path),
+        store.restore_backup_with_authenticated_gate(
+            &lower_binding_fence,
+            anchor_path,
+            &anchor_key()
+        ),
         Err(StorageError::StaleVersion)
     );
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
@@ -577,10 +595,14 @@ fn assert_canonical_commit_authority_gate(
         i_permission_epoch: 2,
         d_commit_cursor: 1,
     };
-    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &higher_epoch_anchor).unwrap();
+    write_anchor_fixture(anchor_path, &higher_epoch_anchor);
 
     assert_eq!(
-        store.restore_backup_with_gate(&lower_binding_epoch, anchor_path),
+        store.restore_backup_with_authenticated_gate(
+            &lower_binding_epoch,
+            anchor_path,
+            &anchor_key()
+        ),
         Err(StorageError::StaleVersion)
     );
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
@@ -597,7 +619,7 @@ fn assert_equal_anchor_restore(
     target_name.push("-equal-target");
     let target_path = PathBuf::from(target_name);
     let mut equal_store = SqliteMemoryStorage::open(&target_path).unwrap();
-    SqliteMemoryStorage::write_anti_rollback_anchor(
+    write_anchor_fixture(
         anchor_path,
         &AntiRollbackAnchor {
             anchor_id: "rt14-anchor".into(),
@@ -605,11 +627,10 @@ fn assert_equal_anchor_restore(
             i_permission_epoch: 1,
             d_commit_cursor: commit_cursor,
         },
-    )
-    .unwrap();
+    );
     assert_eq!(
         equal_store
-            .restore_backup_with_gate(snapshot, anchor_path)
+            .restore_backup_with_authenticated_gate(snapshot, anchor_path, &anchor_key())
             .unwrap(),
         RestoreOutcome::Activated
     );
@@ -733,7 +754,7 @@ fn restore_rejects_candidates_older_than_live_authority_and_cleans_staging() {
             .unwrap();
     }
 
-    SqliteMemoryStorage::write_anti_rollback_anchor(
+    write_anchor_fixture(
         &paths.anchor,
         &AntiRollbackAnchor {
             anchor_id: "rt14-stale-anchor".into(),
@@ -741,8 +762,7 @@ fn restore_rejects_candidates_older_than_live_authority_and_cleans_staging() {
             i_permission_epoch: 1,
             d_commit_cursor: 1,
         },
-    )
-    .unwrap();
+    );
 
     for (column, value) in [
         ("max_d_fence_generation", 2_i64),
@@ -765,7 +785,11 @@ fn restore_rejects_candidates_older_than_live_authority_and_cleans_staging() {
             .unwrap();
 
         assert_eq!(
-            store.restore_backup_with_gate(&paths.backup, &paths.anchor),
+            store.restore_backup_with_authenticated_gate(
+                &paths.backup,
+                &paths.anchor,
+                &anchor_key()
+            ),
             Err(StorageError::StaleVersion)
         );
         assert_eq!(
@@ -808,7 +832,11 @@ fn restore_rejects_candidates_older_than_live_authority_and_cleans_staging() {
         .unwrap();
 
     assert_eq!(
-        cursor_store.restore_backup_with_gate(&paths.backup, &paths.anchor),
+        cursor_store.restore_backup_with_authenticated_gate(
+            &paths.backup,
+            &paths.anchor,
+            &anchor_key()
+        ),
         Err(StorageError::StaleVersion)
     );
     assert_eq!(cursor_store.canonical_commit_cursor().unwrap(), 2);
@@ -1016,8 +1044,7 @@ fn restore_serializes_with_concurrent_live_authority_advance() {
         .expect("bind candidate restore anchor");
     drop(candidate_store);
     checkpoint_and_copy(&paths.database, &paths.backup);
-    SqliteMemoryStorage::write_anti_rollback_anchor(&paths.anchor, &anchor)
-        .expect("write external anti-rollback anchor");
+    write_anchor_fixture(&paths.anchor, &anchor);
 
     // Initialize a distinct live database at the same authority state.
     let store = SqliteMemoryStorage::open(&live_path).expect("open live database");
@@ -1046,7 +1073,8 @@ fn restore_serializes_with_concurrent_live_authority_advance() {
     let worker = thread::spawn(move || {
         let mut store = store;
         started_tx.send(()).expect("signal restore worker start");
-        let result = store.restore_backup_with_gate(&backup_path, &anchor_path);
+        let result =
+            store.restore_backup_with_authenticated_gate(&backup_path, &anchor_path, &anchor_key());
         (store, result)
     });
 
@@ -1126,13 +1154,12 @@ fn restore_updates_live_database_and_cleans_staging_artifacts() {
         .bind_restore_anchor(&anchor)
         .expect("bind source restore anchor");
     checkpoint_and_copy(&paths.database, &paths.backup);
-    SqliteMemoryStorage::write_anti_rollback_anchor(&paths.anchor, &anchor)
-        .expect("write external restore anchor");
+    write_anchor_fixture(&paths.anchor, &anchor);
 
     let mut target = SqliteMemoryStorage::open(&live_path).expect("open live restore target");
     assert_eq!(
         target
-            .restore_backup_with_gate(&paths.backup, &paths.anchor)
+            .restore_backup_with_authenticated_gate(&paths.backup, &paths.anchor, &anchor_key())
             .expect("restore backup into live database"),
         RestoreOutcome::Activated
     );
@@ -1256,8 +1283,7 @@ fn restore_rejects_different_live_anchor_identity_and_cleans_staging() {
         .expect("bind candidate restore anchor");
     drop(candidate_store);
     checkpoint_and_copy(&paths.database, &paths.backup);
-    SqliteMemoryStorage::write_anti_rollback_anchor(&paths.anchor, &candidate_anchor)
-        .expect("write candidate external anti-rollback anchor");
+    write_anchor_fixture(&paths.anchor, &candidate_anchor);
 
     // Give the live database equal counters but a different, already-bound identity.
     let mut live_store = SqliteMemoryStorage::open(&paths.snapshot).expect("open live database");
@@ -1304,7 +1330,11 @@ fn restore_rejects_different_live_anchor_identity_and_cleans_staging() {
     );
 
     assert_eq!(
-        live_store.restore_backup_with_gate(&paths.backup, &paths.anchor),
+        live_store.restore_backup_with_authenticated_gate(
+            &paths.backup,
+            &paths.anchor,
+            &anchor_key()
+        ),
         Err(StorageError::IdempotencyConflict)
     );
     assert_eq!(
@@ -1410,6 +1440,7 @@ struct PhysicalPurgeEvidenceMatrix {
     shm_canary_hits: usize,
     rollback_journal_absent_and_clean: bool,
     backup_anti_rollback_rejected: bool,
+    backup_physically_purged_and_unrecoverable: bool,
     snapshot_clean_integrity_and_d_fenced: bool,
 }
 
@@ -1540,6 +1571,29 @@ fn rt14_physical_purge_evidence_matrix() {
     );
     let backup_anti_rollback_rejected = true;
 
+    let purge_receipt = SqliteMemoryStorage::physically_purge_backup_file(&paths.backup)
+        .expect("physically purge pre-forget backup");
+    assert!(
+        purge_receipt.original_file_size > 0,
+        "pre-purge backup must have a non-empty primary file"
+    );
+    assert_eq!(
+        purge_receipt.overwritten_bytes, purge_receipt.original_file_size,
+        "physical purge must overwrite the complete primary backup file"
+    );
+    assert!(
+        purge_receipt.primary_file_removed,
+        "physical purge must remove the primary backup file"
+    );
+    assert!(
+        !paths.backup.exists(),
+        "primary backup path must not exist after physical purge"
+    );
+    let backup_physically_purged_and_unrecoverable = purge_receipt.original_file_size > 0
+        && purge_receipt.overwritten_bytes == purge_receipt.original_file_size
+        && purge_receipt.primary_file_removed
+        && !paths.backup.exists();
+
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
     let search = store
         .search_fts5(
@@ -1608,6 +1662,7 @@ fn rt14_physical_purge_evidence_matrix() {
         shm_canary_hits,
         rollback_journal_absent_and_clean,
         backup_anti_rollback_rejected,
+        backup_physically_purged_and_unrecoverable,
         snapshot_clean_integrity_and_d_fenced,
     };
 
@@ -1620,6 +1675,10 @@ fn rt14_physical_purge_evidence_matrix() {
     assert!(
         matrix.backup_anti_rollback_rejected,
         "pre-purge backup was not rejected by the anti-rollback gate"
+    );
+    assert!(
+        matrix.backup_physically_purged_and_unrecoverable,
+        "pre-forget backup was not fully overwritten and removed"
     );
     assert!(
         matrix.snapshot_clean_integrity_and_d_fenced,
