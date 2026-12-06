@@ -1,0 +1,137 @@
+
+work_item_id: AID-2027-026
+title: "Complete bilingual parity for M10 mature project research"
+class: DOC/RESEARCH
+risk: R1
+risk_rationale: >-
+  Pure architecture research documentation consolidation. No Rust source code,
+  CI scripts, governance-rule changes, schema changes, migrations, runtime
+  behavior or dependency changes. The requested full commit SHA was not
+  resolvable through GitHub MCP; the research document was instead read from
+  the named branch and its Blob SHA matched the supplied Blob SHA. Final Git
+  diff membership must be refreshed against the actual PR Head.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted research and documentation drafting; coordinator-managed integration"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+scope:
+  objective: >-
+    Complete Chinese/English semantic parity in the M10 technology research
+    document while preserving existing project entries, release and manifest
+    version distinctions, source URLs, evidence pins and Blob SHAs. Keep V3
+    architecture authority unchanged and retain all OPEN and UNVERIFIED gates.
+  in_scope:
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/"
+    - "14-ai-development/work-items/AID-2027-026/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Rust source code, tests, Cargo manifests and dependencies"
+    - "CI workflows, CI scripts and repository validators"
+    - "Governance rules, architecture authority and frozen V3 baseline"
+    - "Runtime, deployment, schema and migration changes"
+    - "Unrelated work items and other repository paths"
+  contract: >-
+    Preserve all project records, release versions, HEAD manifest versions,
+    official source URLs, source snapshot SHAs and evidence Blob SHAs. Translate
+    the English-only research and inference sections into concise Chinese
+    counterparts without removing the English source statements. Keep the
+    status vocabulary V3 已冻结 / 条件性候选 / OPEN / UNVERIFIED. Historical
+    versions and source observations must remain qualified as historical
+    snapshots and currentness observations. Restate SDK Release v0.12.1 and
+    HEAD Cargo Manifest 0.13.0 are distinct pin types and must not be collapsed.
+evidence:
+  - type: source_inspection
+    description: >-
+      GitHub MCP exact-commit read was attempted for
+      a360130b870cca8d4720c3b314262dc185c42472 and returned 404/422. The named
+      branch was read instead. mature-project-research.md returned Blob SHA
+      115f47af30183235f9bfbd096ff02e860c230204, matching the supplied Blob SHA.
+      This confirms branch-file identity by Blob SHA, not the requested commit
+      identity.
+    verification_status: VERIFIED
+  - type: repository_comparison
+    description: >-
+      GitHub compare_commits from base
+      40afc35eb83761aa0f64dac893198bb064542a49 to
+      docs/pure-arch-m10-tech-reality-001a returned ahead 3 / behind 0 and
+      listed 10 changed files. This is not evidence that all 14 Markdown files
+      in the research directory changed.
+    verification_status: VERIFIED
+  - type: documentation_draft
+    description: >-
+      A complete bilingual replacement body for mature-project-research.md
+      was authored in this conversation. It includes Chinese counterparts for
+      PydanticAI/Rig, Kafka/Redpanda, SQLite/PostgreSQL, FTS5/Tantivy, Qdrant,
+      LanceDB, Cedar, OpenFGA/SpiceDB, OPA, Observability, cross-project
+      conclusions, unverified items and focused implementation-boundary checks.
+      No repository write or commit was performed in this session.
+    verification_status: VERIFIED
+documentation:
+  - path: "13-engineering-decisions/technology-research/TECH-REALITY-001-A/mature-project-research.md"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2027-026/session-evidence.md"
+    relationship: evidence
+session_evidence:
+  - role: research_authoring
+    issue_refs: []
+    implementing_ai_session: "conversation:6b15204c-6f8c-83ec-8fa9-93c41d41b3eb"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-026/prompt-v1.md"
+    executed_prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    executed_prompt_bytes: 0
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-026/session-evidence.md"
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The bilingual replacement body and Work Item evidence drafts were produced
+    in this session. This status describes the authored deliverable content;
+    it does not assert that the files were written to the repository, committed,
+    or included in the current branch diff. Before PR submission, reconcile
+    files_changed with the exact final PR Head. The user's requested directory
+    scope contains 14 Markdown files; adding the two Work Item files and
+    generated INDEX.md yields 17 paths, not 15.
+  files_changed:
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/README.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/architecture-complexity-audit.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/baseline/architecture-baseline.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/deployment-topology-comparison.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/independent-review-handoff.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/mature-project-research.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/open-questions.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-dependency-register.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-technology-review-synthesis.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/research-evidence-register.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/rust-ecosystem-assessment.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/technology-capability-matrix.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/technology-recommendation.md"
+    - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/workload-model.md"
+    - "14-ai-development/work-items/AID-2027-026/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-026/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "NOT_RUN: scripts/check_bilingual_docs.py was not executed in this session."
+    - "NOT_RUN: Work Item manifest/session-evidence validator was not executed in this session."
+    - "NOT_RUN: CI and repository checks were not executed in this session."
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted documentation authoring; no repository write performed in this session"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-026/session-evidence.md"
+  blocker_reason: >-
+    Independent review and Owner acceptance are pending. The exact supplied
+    commit SHA could not be resolved; final branch tip and PR Head must be
+    confirmed. Reconcile the declared 17-path target list with the actual PR
+    diff before treating this manifest as final repository evidence.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
