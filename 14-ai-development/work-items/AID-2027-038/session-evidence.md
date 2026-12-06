@@ -98,10 +98,10 @@ The following results were recorded for the three documentation files:
 - Relative links checked: 13; resolved: 13; broken: 0.
 - Placeholder scan (`TBD/TODO/XXX/待补`): 0 matches.
 - Diff statistics for the three documentation-only files:
-  - `docs/README.md`: `+70 -61`
+  - `docs/README.md`: `+70 -62`
   - `docs/documentation-style-guide.md`: `+141 -118`
   - `docs/glossary/architecture-glossary.md`: `+106 -38`
-  - Three-document subtotal: `+317 -217`
+  - Three-document subtotal: `+317 -218`
 - Glossary coverage: five of the six contract-referenced entries were already present in the base glossary; this revision expands those entries and adds a standalone `ForgetFenceGeneration` row. This is a coverage refinement, not six newly introduced terms.
 - Work Item evidence files are newly added in this PR, so their own line counts are included in the PR aggregate; this record does not assert a self-referential PR-level aggregate. The documentation-subset figures are the reproducible assertion.
 - Bilingual manifest: `BILINGUAL-MANIFEST: COMPLETE`.
@@ -156,7 +156,18 @@ The commands below use Windows PowerShell syntax. `<WT>` denotes the worktree ro
 
    Command: `python -X utf8 <WT>\scripts\ci\check_work_item_manifest_schema.py --workspace`
 
-   Expected output: 0 schema violations for `AID-2027-038`.
+   Observed output: `AC4 violations: 0 manifest(s)`; the workspace-wide checker also reports 117 pre-existing legacy schema violations, none for `AID-2027-038`.
+
+## Six-question self-check and complexity-reduction gate
+
+1. **Problem / necessity:** the AID-2027-038 claim existed only on the immutable A-side ref, so the canonical B projection was missing and allocation could not be READY; the glossary evidence also overstated novelty relative to the base tree. Both are directly tied to the two reported P1s.
+2. **Smallest sufficient change:** add exactly one B projection for the existing A claim; correct the bilingual glossary's historical coverage note and established Chinese equivalents; correct the matching manifest/session-evidence/PR claims. No unrelated documentation or architecture changes.
+3. **Reuse before adding:** use the repository's existing `claim_work_item.py --repair-projection` path first. Its five CAS push attempts did not succeed, so the same canonical ledger path was updated through GitHub's file API with the current blob SHA; no new allocator, script, or schema was introduced.
+4. **Complexity / abstraction:** no new abstraction, dependency, runtime behavior, workflow, checker, or configuration. One append-only ledger row and narrowly scoped documentation/evidence corrections only.
+5. **Safety / side effects:** the A-side create-only claim was not changed; projection binds to the exact A ref object SHA `35bdc386901b3a4c0ec22076d6222950f4c4eb29`, PR #2864, and owner AID-2027-038. The ledger was read back from `work-item-claims`; no conflicting row existed before projection.
+6. **Verification / residuals:** base comparison confirms five entries already existed and only the standalone ForgetFenceGeneration row was new; 13 relative links resolve, placeholder count is zero, and AC4 manifest violations are zero. Workspace-wide schema check still reports 117 legacy violations; session-identity preflight was incomplete due VM disk-quota error; bilingual checker requires CI BASE_SHA/HEAD_SHA and is rerun with those inputs separately.
+
+**SIX_Q_COMPLEXITY_GATE: PASS** — all six questions answered; the smallest supported repair was selected and no additional complexity was introduced. This is a complexity-gate result, not an assertion that the incomplete session-identity preflight or repository-wide legacy schema debt passed.
 
 ## Review status
 
