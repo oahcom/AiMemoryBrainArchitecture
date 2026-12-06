@@ -17,9 +17,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
 prompt_file: "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
-prompt_sha256: "fdbd675a318a957da673ca1f310e15deb426c988fb994275aa3f2f52be7a869a"
+prompt_sha256: "6f8d5ba491d2ca8f1a341f733ecd074d36357455cb15ba80a1bfc17c0767b5a8"
 prompt_bytes: 5993
-prompt_file_blob_sha: "bea6cdc540e5c8d2d3e135b043c4c3ff2eaac180"
+prompt_file_blob_sha: "4266eccfd77d3f761f14cebce7090d3a09167656"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -82,7 +82,7 @@ session_evidence:
     issue_refs: []
     implementing_ai_session: "6b151178-41b4-83e8-bd03-56b5b850af6a"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
-    executed_prompt_sha256: "fdbd675a318a957da673ca1f310e15deb426c988fb994275aa3f2f52be7a869a"
+    executed_prompt_sha256: "6f8d5ba491d2ca8f1a341f733ecd074d36357455cb15ba80a1bfc17c0767b5a8"
     executed_prompt_bytes: 5993
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED

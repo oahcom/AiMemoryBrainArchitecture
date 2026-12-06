@@ -1,4 +1,4 @@
-# AID-2027-020 — M18 Architecture Documentation Convergence Prompt Snapshot
+# AID-2027-038 — M18 Architecture Documentation Convergence Prompt Snapshot
 
 ## Objective
 
@@ -13,7 +13,7 @@ The work consolidates the architecture documentation entry point, writing standa
 - Branch: `docs/pure-arch-m18-docs-glossary-hub`
 - Base branch: `main`
 - Base commit: `40afc35eb83761aa0f64dac893198bb064542a49`
-- Work Item ID: `AID-2027-020`
+- Work Item ID: `AID-2027-038`
 - Date: `2026-12-06`
 - Implementing ChatGPT session: `6b151178-41b4-83e8-bd03-56b5b850af6a`
 - Orchestration-side account attribution: `acct3`
@@ -43,7 +43,7 @@ The PR's three existing documentation paths are the only pre-existing files in t
 - Do not add `docs/en/**` or `docs/zh-CN/**` mirror trees.
 - Do not expand the three-file documentation scope.
 - The only additional authorized paths are the Work Item evidence files under:
-  `14-ai-development/work-items/AID-2027-020/`
+  `14-ai-development/work-items/AID-2027-038/`
 - Do not invent related Issues. This Work Item has `issue_refs: []`.
 - Preserve the existing PR declaration `Related issue(s): NONE` and `AI-assisted work: YES`.
 
@@ -68,9 +68,9 @@ The documentation change must remain limited to the three in-scope paths and pre
 
 Create the following three Work Item files under the authorized directory:
 
-- `14-ai-development/work-items/AID-2027-020/prompt-v1.md`
-- `14-ai-development/work-items/AID-2027-020/session-evidence.md`
-- `14-ai-development/work-items/AID-2027-020/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-038/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-038/session-evidence.md`
+- `14-ai-development/work-items/AID-2027-038/manifest.yaml`
 
 The manifest must use the established Work Item manifest structure and include one `session_evidence` entry with:
 
