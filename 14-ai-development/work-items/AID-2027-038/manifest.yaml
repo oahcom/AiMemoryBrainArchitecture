@@ -114,6 +114,41 @@ implementation:
     - "RECORDED: documentation-only diff statistics: docs/README.md +70/-61; docs/documentation-style-guide.md +141/-118; docs/glossary/architecture-glossary.md +100/-38; three-document subtotal +311/-217."
     - "RECORDED: Work Item evidence files are newly added in this PR, so their own line counts are included in the PR aggregate; this record does not assert a self-referential PR-level aggregate. The documentation-subset figures are the reproducible assertion."
     - "RECORDED: BILINGUAL-MANIFEST: COMPLETE."
+    - >-
+      REPRODUCTION: changed-path inventory and numstat:
+      `git -C <WT> diff --numstat 40afc35eb83761aa0f64dac893198bb064542a49`;
+      expected exactly 6 rows, with documentation rows 70/61, 141/118,
+      100/38 and subtotal +311/-217.
+    - >-
+      REPRODUCTION: path boundary:
+      `git -C <WT> diff --name-only 40afc35eb83761aa0f64dac893198bb064542a49`;
+      expected exactly 6 paths and no 00-governance/, crates/, scripts/, or
+      .github/ paths.
+    - >-
+      REPRODUCTION: clean post-commit state:
+      `git -C <WT> status --porcelain`;
+      expected empty output (untracked=0; modified=0; deleted=0).
+    - >-
+      REPRODUCTION: Markdown link and placeholder check:
+      `python -X utf8 -c "import pathlib,re; r=pathlib.Path(r'<WT>'); fs=[r/'docs/README.md',r/'docs/documentation-style-guide.md',r/'docs/glossary/architecture-glossary.md']; links=[(p,m.group(1).split('#',1)[0]) for p in fs for m in re.finditer(r'(?<!!)\[[^\]]*\]\(([^)]+)\)',p.read_text(encoding='utf-8')) if not m.group(1).startswith(('http://','https://','mailto:','#'))]; bad=[(str(p),u) for p,u in links if u and not (p.parent/u).resolve().exists()]; hits=[(str(p),x) for p in fs for x in re.findall(r'TBD|TODO|XXX|待补',p.read_text(encoding='utf-8'))]; print(f'links={len(links)} resolved={len(links)-len(bad)} broken={len(bad)} placeholders={len(hits)}'); assert len(links)==13 and not bad and not hits"`;
+      expected links=13, resolved=13, broken=0, placeholders=0.
+    - >-
+      REPRODUCTION: prompt SHA-256:
+      `python -X utf8 -c "import hashlib;print(hashlib.sha256(open(r'<WT>\14-ai-development\work-items\AID-2027-038\prompt-v1.md','rb').read()).hexdigest())"`;
+      expected edf50790e8db0e2a10de02efdffbb95f71513515cf0f56574049f1600bfd6f08;
+      byte count 7032.
+    - >-
+      REPRODUCTION: prompt Git blob:
+      `git -C <WT> hash-object <WT>\14-ai-development\work-items\AID-2027-038\prompt-v1.md`;
+      expected 4bb6a5f1d8b759267c9152a71d9bb02b9b4222ec.
+    - >-
+      REPRODUCTION: session identity:
+      `python -X utf8 <WT>\scripts\ci\check_session_identity.py --preflight --base-ref 40afc35eb83761aa0f64dac893198bb064542a49`;
+      expected SESSION IDENTITY PREFLIGHT RESULT: PASS.
+    - >-
+      REPRODUCTION: Work Item manifest schema:
+      `python -X utf8 <WT>\scripts\ci\check_work_item_manifest_schema.py --workspace`;
+      expected 0 violations for AID-2027-038.
 
 review:
   required: true
