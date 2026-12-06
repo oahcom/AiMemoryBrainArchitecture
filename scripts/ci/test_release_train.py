@@ -1815,6 +1815,11 @@ class ReleaseTrainTests(unittest.TestCase):
             "结论：不同意\n最终裁决：APPROVE",
             "结论：否决\n最终裁决：APPROVE",
             "结论：存在阻塞\n最终裁决：APPROVE",
+            "Conclusion: Rejecting this PR because the release gate is unsafe.\nFinal Verdict: APPROVE",
+            "Conclusion: Disapproving this PR pending security remediation.\nFinal Verdict: APPROVE",
+            "Status: DENIED-by-policy\nFinal Verdict: APPROVE",
+            "Decision: HOLD-until remediation\nFinal Verdict: APPROVE",
+            "Do not merge\nFinal Verdict: APPROVE",
             "Conclusion: No blocking findings remain.\n",
         ):
             ok_b, _ = parse_strict_final_verdict(bad)
