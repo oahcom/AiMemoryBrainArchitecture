@@ -80,11 +80,24 @@ Claim registration is separate from independent review. Claim ref: `refs/heads/a
 
 ## Independent bilingual review attestation
 
-An independent reviewer from a different account, operating in a cold-start session, reviewed the six bilingual specification files listed below at the exact frozen head `48cbaafbfe143e793850fc841ac6a213174ade40`. The reviewer returned `PASS` for pairing, semantic parity, identifier parity, status parity, and reciprocal-link parity. This attestation is limited to those six files and those five bilingual checks; it does not assert that the whole PR review is complete, that GOV-DOC-001 approval is complete, or that Owner acceptance has been granted.
+An independent reviewer from a different account, operating in a cold-start session, reviewed the six specification-file byte sequences identified by the Git blob SHAs below. The review was performed at PR head `48cbaafbfe143e793850fc841ac6a213174ade40`; the attestation is pinned to the six reviewed blobs rather than to a moving commit. At the current evidence-correction base `ccbb498d2880ddaf01367abb7f22698e86b67723`, all six paths resolve to the same Git blob SHAs, as shown by the reproducible command output below. The reviewer returned `PASS` for pairing, semantic parity, identifier parity, status parity, and reciprocal-link parity. This attestation is limited to those six files and those five bilingual checks; it does not assert that the whole PR review is complete, that GOV-DOC-001 approval is complete, or that Owner acceptance has been granted.
 
 ```yaml
 reviewer_identity: "conversation:6b154a0b-3210-83ec-bc86-f93d385f469c (independent reviewer session, account acct3)"
-reviewed_head: "48cbaafbfe143e793850fc841ac6a213174ade40"
+reviewed_pr_head_at_review: "48cbaafbfe143e793850fc841ac6a213174ade40"
+reviewed_spec_blobs:
+  - path: "07-agent-integration/applied-evidence-contract.md"
+    git_blob_sha1: "9ddf52ba388fc47893b7e023ec41baa9f262317a"
+  - path: "docs/en/07-agent-integration/applied-evidence-contract.md"
+    git_blob_sha1: "74f1e85ddffef57d254e193ab9c08422040716d2"
+  - path: "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+    git_blob_sha1: "86388def2514b78ba286e04b78b4fc32f9ca03dd"
+  - path: "07-agent-integration/inference-boundary-model.md"
+    git_blob_sha1: "91099b06d94152e3a480a52a1b95919ab3177062"
+  - path: "docs/en/07-agent-integration/inference-boundary-model.md"
+    git_blob_sha1: "e53d6387b6bdab086035e193ab9c08422040716d2"
+  - path: "docs/zh-CN/07-agent-integration/inference-boundary-model.md"
+    git_blob_sha1: "8d60ec6efe388e84f1c6007ba10bcc6b84925756"
 verdict: PASS
 reviewed_items:
   - pairing across the six files
@@ -98,6 +111,34 @@ prompt_sha256: "d848e86cabbbf15125c8e18979d2faa28c7f445b25b385faf45e5ff2488cee15
 prompt_sha256_status: EXTERNALLY_SUPPLIED
 ```
 
+Current-head blob verification (base HEAD `ccbb498d2880ddaf01367abb7f22698e86b67723`; Git object format SHA-1). Reproducible command executed in the repository root:
+
+```sh
+for f in \
+  07-agent-integration/applied-evidence-contract.md \
+  docs/en/07-agent-integration/applied-evidence-contract.md \
+  docs/zh-CN/07-agent-integration/applied-evidence-contract.md \
+  07-agent-integration/inference-boundary-model.md \
+  docs/en/07-agent-integration/inference-boundary-model.md \
+  docs/zh-CN/07-agent-integration/inference-boundary-model.md
+do
+  printf '%s ' "$f"
+  git cat-file -p "ccbb498d2880ddaf01367abb7f22698e86b67723:$f" | git hash-object --stdin
+done
+```
+
+Recorded output:
+
+```text
+07-agent-integration/applied-evidence-contract.md 9ddf52ba388fc47893b7e023ec41baa9f262317a
+docs/en/07-agent-integration/applied-evidence-contract.md 74f1e85ddffef57d254e193ab9c08422040716d2
+docs/zh-CN/07-agent-integration/applied-evidence-contract.md 86388def2514b78ba286e04b78b4fc32f9ca03dd
+07-agent-integration/inference-boundary-model.md 91099b06d94152e3a480a52a1b95919ab3177062
+docs/en/07-agent-integration/inference-boundary-model.md e53d6387b6bdab086035e193ab9c08422040716d2
+docs/zh-CN/07-agent-integration/inference-boundary-model.md 8d60ec6efe388e84f1c6007ba10bcc6b84925756
+```
+
+The six output values exactly match `reviewed_spec_blobs`. Thus the reviewed content is unchanged at this recorded current head, even though the PR commit SHA advanced after review. The same command can be rerun against any later head to establish whether the pinned reviewed bytes remain present.
 Reviewed files:
 - `07-agent-integration/applied-evidence-contract.md`
 - `docs/en/07-agent-integration/applied-evidence-contract.md`
