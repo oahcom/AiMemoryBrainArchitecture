@@ -12,6 +12,8 @@ pub struct EnvironmentFingerprint {
     pub cpu_count: Option<usize>,
     pub rustc_version: Option<String>,
     pub sqlite_version: Option<String>,
+    pub model_id: Option<String>,
+    pub model_revision: Option<String>,
     pub target_dir: PathBuf,
     pub profile: String,
 }
@@ -39,12 +41,21 @@ pub fn capture() -> EnvironmentFingerprint {
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| "unknown".to_owned());
 
+    let model_id = std::env::var("AIMB_BENCH_MODEL_ID")
+        .ok()
+        .filter(|value| !value.trim().is_empty());
+    let model_revision = std::env::var("AIMB_BENCH_MODEL_REVISION")
+        .ok()
+        .filter(|value| !value.trim().is_empty());
+
     EnvironmentFingerprint {
         os: std::env::consts::OS.to_owned(),
         arch: std::env::consts::ARCH.to_owned(),
         cpu_count,
         rustc_version,
-        sqlite_version: None,
+        sqlite_version: Some(rusqlite::version().to_owned()),
+        model_id,
+        model_revision,
         target_dir,
         profile,
     }

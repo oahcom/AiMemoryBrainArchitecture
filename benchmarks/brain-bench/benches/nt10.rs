@@ -17,9 +17,9 @@ mod calibration;
 
 use calibration::{
     assess_stability, benchmark_scope, capture, measure, measure_operation, next_id,
-    scope_for_tenant, tenant_scopes, write_fixture, EnvironmentFingerprint, ScenarioOutcome,
-    StabilityVerdict, TemporaryDatabase, CONCURRENT_READ_COUNT, FIXED_DIGEST, HUGE_SCOPE_COUNT,
-    TENANT_COUNT,
+    scope_for_tenant, tenant_scopes, write_fixture, write_fixture_with_canary,
+    EnvironmentFingerprint, ScenarioOutcome, StabilityVerdict, TemporaryDatabase,
+    CONCURRENT_READ_COUNT, FIXED_DIGEST, HUGE_SCOPE_COUNT, SIGNIFICANCE_SAMPLE_COUNT, TENANT_COUNT,
 };
 
 use std::time::Duration;
@@ -347,22 +347,109 @@ fn t1_online_forget_latency() -> ScenarioOutcome {
 // -----------------------------------------------------------------------------
 
 fn t2_physical_cleanup_latency() -> ScenarioOutcome {
-    // The current public API implements logical Forget visibility and
-    // index erasure/reindex operations.
-    //
-    // It does not expose:
-    // - a physical deletion job;
-    // - a cleanup completion receipt;
-    // - a physical reclamation watermark;
-    // - a supported VACUUM scheduling interface.
-    //
-    // Measuring file deletion in TemporaryDatabase::drop would measure
-    // benchmark fixture teardown, not production T2 cleanup.
+    measure_operation("nt10/t2_physical_cleanup_latency", || {
+        let database = TemporaryDatabase::new("t2-cleanup");
+        let scope = benchmark_scope();
+        let memory_name = next_id("t2-memory");
+        let version_id = format!("version-{memory_name}");
+        let canary = format!(
+            "AIMB_T2_CANARY_{}_{}",
+            std::process::id(),
+            next_id("unique")
+        );
 
-    ScenarioOutcome::unsupported(
-        "nt10/t2_physical_cleanup_latency",
-        "No production physical-cleanup job, completion receipt, or reclamation watermark is exposed",
-    )
+        let mut store = database.open_store()?;
+        let memory_id = write_fixture_with_canary(&mut store, &memory_name, &scope, Some(&canary))?;
+        let mut storage = store.into_storage();
+
+        storage
+            .upsert_fts5_entry(
+                memory_id.as_str(),
+                &version_id,
+                &canary,
+                std::slice::from_ref(&scope),
+            )
+            .map_err(|error| format!("T2 FTS5 canary seed failed: {error:?}"))?;
+
+        let before = storage
+            .canary_hits(canary.as_bytes())
+            .map_err(|error| format!("pre-T1 canary probe failed: {error:?}"))?;
+        if before == 0 {
+            return Err(format!(
+                "T2 fixture did not persist its canary; db={:?}, wal={}, shm={}",
+                database.path(),
+                file_fact(database.path(), "-wal"),
+                file_fact(database.path(), "-shm"),
+            ));
+        }
+
+        storage
+            .forget_t1(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
+            .map_err(|error| format!("T2 prerequisite T1 fence failed: {error:?}"))?;
+
+        let after_t1 = storage
+            .canary_hits(canary.as_bytes())
+            .map_err(|error| format!("post-T1 canary probe failed: {error:?}"))?;
+        if after_t1 == 0 {
+            return Err(format!(
+                "T1 unexpectedly removed the T2 canary; db={}, wal={}, shm={}",
+                file_fact(database.path(), ""),
+                file_fact(database.path(), "-wal"),
+                file_fact(database.path(), "-shm"),
+            ));
+        }
+
+        // The measured interval contains only the production T2 call.
+        let started = std::time::Instant::now();
+        let result = storage.forget_t2(&memory_id, canary.as_bytes());
+        let elapsed = started.elapsed();
+
+        let outcome = result.map_err(|error| {
+            format!(
+                "forget_t2 failed: {error:?}; db={}, wal={}, shm={}, pre_t1_hits={before}, post_t1_hits={after_t1}",
+                file_fact(database.path(), ""),
+                file_fact(database.path(), "-wal"),
+                file_fact(database.path(), "-shm"),
+            )
+        })?;
+
+        if outcome.canary_hits != 0 || outcome.cleanup_state != "done" {
+            return Err(format!(
+                "T2 did not complete: outcome={outcome:?}; db={}, wal={}, shm={}, pre_t1_hits={before}, post_t1_hits={after_t1}",
+                file_fact(database.path(), ""),
+                file_fact(database.path(), "-wal"),
+                file_fact(database.path(), "-shm"),
+            ));
+        }
+
+        eprintln!(
+            "nt10/t2_physical_cleanup_latency: fence_sequence={}, erased_documents={}, wal_log_frames={}, checkpointed_frames={}, canary_hits={}, cleanup_state={}, db={}, wal={}, shm={}",
+            outcome.fence_sequence,
+            outcome.erased_documents,
+            outcome.wal_log_frames,
+            outcome.checkpointed_frames,
+            outcome.canary_hits,
+            outcome.cleanup_state,
+            file_fact(database.path(), ""),
+            file_fact(database.path(), "-wal"),
+            file_fact(database.path(), "-shm"),
+        );
+
+        Ok(elapsed)
+    })
+}
+
+fn file_fact(database: &std::path::Path, suffix: &str) -> String {
+    let mut path = database.as_os_str().to_os_string();
+    path.push(suffix);
+    let path = std::path::PathBuf::from(path);
+    match std::fs::metadata(&path) {
+        Ok(metadata) => format!("{}:{}B", path.display(), metadata.len()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            format!("{}:absent", path.display())
+        }
+        Err(error) => format!("{}:metadata-error({error})", path.display()),
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -474,18 +561,30 @@ fn bench_scenario(
     report_environment_once();
 
     match scenario() {
-        ScenarioOutcome::Measured { .. } => {
+        ScenarioOutcome::Measured { latency, .. } => {
+            // Reuse the preflight batch and collect the remainder from the
+            // raw observations Criterion is already measuring. Do not invoke
+            // additional scenario batches solely for significance.
+            let mut significance_samples = latency.observations;
+            significance_samples.truncate(SIGNIFICANCE_SAMPLE_COUNT);
+            let mut significance_reported = false;
+
             c.bench_function(benchmark_name, |b| {
                 b.iter_custom(|iterations| {
                     let mut elapsed = Duration::ZERO;
-                    let mut samples = Vec::new();
 
                     for _ in 0..iterations {
                         match scenario() {
                             ScenarioOutcome::Measured { latency, .. } => {
+                                if significance_samples.len() < SIGNIFICANCE_SAMPLE_COUNT {
+                                    let remaining = SIGNIFICANCE_SAMPLE_COUNT
+                                        - significance_samples.len();
+                                    significance_samples.extend(
+                                        latency.observations.iter().take(remaining).copied(),
+                                    );
+                                }
                                 let sample = black_box(latency.total);
                                 elapsed += sample;
-                                samples.push(sample);
                             }
                             ScenarioOutcome::Failed { reason, .. } => {
                                 eprintln!(
@@ -502,15 +601,39 @@ fn bench_scenario(
                         }
                     }
 
-                    let verdict: StabilityVerdict = assess_stability(&samples);
-                    eprintln!(
-                        "{benchmark_name}: stability={verdict:?}, samples={}",
-                        samples.len()
-                    );
+                    if !significance_reported
+                        && significance_samples.len() >= SIGNIFICANCE_SAMPLE_COUNT
+                    {
+                        match assess_stability(&significance_samples) {
+                            StabilityVerdict::Stable => eprintln!(
+                                "{benchmark_name}: stability=Stable, significance_samples={}",
+                                significance_samples.len()
+                            ),
+                            StabilityVerdict::Unstable { reason } => {
+                                eprintln!(
+                                    "{benchmark_name}: stability=Unstable, significance_samples={}, reason={reason}; terminating with exit status 1",
+                                    significance_samples.len()
+                                );
+                                std::process::exit(1);
+                            }
+                            StabilityVerdict::InsufficientSamples { have, need } => eprintln!(
+                                "{benchmark_name}: InsufficientSamples {{ have: {have}, need: {need} }}; no stability conclusion; benchmark continues"
+                            ),
+                        }
+                        significance_reported = true;
+                    }
 
                     elapsed
                 })
             });
+
+            if !significance_reported {
+                eprintln!(
+                    "{benchmark_name}: InsufficientSamples {{ have: {}, need: {} }}; Criterion produced too few operation observations; no stability conclusion; benchmark continues",
+                    significance_samples.len(),
+                    SIGNIFICANCE_SAMPLE_COUNT
+                );
+            }
         }
         ScenarioOutcome::Failed { reason, .. } => {
             eprintln!(

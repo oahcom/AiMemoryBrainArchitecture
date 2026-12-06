@@ -8,7 +8,9 @@
 
 #![allow(dead_code)]
 
-use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
+use memory_domain::{
+    Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
+};
 
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, RevisionWrite};
@@ -112,6 +114,8 @@ pub struct LatencySummary {
     pub p50: Duration,
     pub p95: Duration,
     pub p99: Duration,
+    /// Raw operation-level observations used by the significance arm.
+    pub observations: Vec<Duration>,
 }
 
 #[derive(Clone, Debug)]
@@ -239,6 +243,17 @@ pub fn write_fixture(
     memory_id: &str,
     scope: &ScopeRef,
 ) -> Result<OpaqueId, String> {
+    write_fixture_with_canary(store, memory_id, scope, None)
+}
+
+/// Creates a normal fixture, optionally retaining a unique plaintext canary
+/// in the serialized claim payload. The caller seeds FTS5 separately.
+pub fn write_fixture_with_canary(
+    store: &mut MemoryStore<SqliteMemoryStorage>,
+    memory_id: &str,
+    scope: &ScopeRef,
+    canary: Option<&str>,
+) -> Result<OpaqueId, String> {
     let id =
         OpaqueId::new(memory_id).map_err(|error| format!("invalid memory identity: {error:?}"))?;
 
@@ -265,7 +280,26 @@ pub fn write_fixture(
         created_at: FIXED_TIMESTAMP.to_owned(),
         author_kind: "benchmark".to_owned(),
         change_reason: "initial".to_owned(),
-        claims: Vec::new(),
+        claims: canary
+            .map(|value| {
+                vec![Claim {
+                    claim_id: OpaqueId::new(format!("claim-{memory_id}"))
+                        .expect("valid claim identity"),
+                    subject_ref: OpaqueId::new("subject-benchmark")
+                        .expect("valid subject identity"),
+                    predicate: "notes".to_owned(),
+                    object_value: value.to_owned(),
+                    polarity: "positive".to_owned(),
+                    epistemic_status: EpistemicStatus::Observed,
+                    confidence: None,
+                    temporal_ref: None,
+                    asserted_at: FIXED_TIMESTAMP.to_owned(),
+                    scope_refs: vec![scope.clone()],
+                    qualifiers: Vec::new(),
+                    evidence_refs: Vec::new(),
+                }]
+            })
+            .unwrap_or_default(),
         entity_refs: Vec::new(),
         relation_refs: Vec::new(),
         source_refs: Vec::new(),
@@ -349,6 +383,7 @@ where
         p50: percentile(&observations, 50),
         p95: percentile(&observations, 95),
         p99: percentile(&observations, 99),
+        observations,
     };
 
     ScenarioOutcome::Measured { scenario, latency }
@@ -394,6 +429,7 @@ where
         p50: percentile(&observations, 50),
         p95: percentile(&observations, 95),
         p99: percentile(&observations, 99),
+        observations,
     };
 
     ScenarioOutcome::Measured { scenario, latency }

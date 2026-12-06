@@ -19,7 +19,7 @@ The first NT-10 batch covers nine required scenarios:
 | NT-10.4 | Oversized Scope | Large scope collection and MemoryStore read | Implemented |
 | NT-10.5 | Long read transaction + WAL growth | Requires a production transaction/snapshot API | Unsupported |
 | NT-10.6 | T1 online Forget latency | MemoryStore::forget_memory | Implemented |
-| NT-10.7 | T2 physical cleanup latency | Requires a physical cleanup API and receipt | Unsupported |
+| NT-10.7 | T2 physical cleanup latency | `SqliteMemoryStorage::forget_t2` with canary verification | Implemented |
 | NT-10.8 | Power-loss / crash recovery | Requires crash injection and interrupted-transaction fixtures | Unsupported |
 | NT-10.9 | Idempotent retry | Repeated Forget with identical reason digest | Implemented |
 
