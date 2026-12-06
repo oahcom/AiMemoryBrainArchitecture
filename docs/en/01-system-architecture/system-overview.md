@@ -44,7 +44,7 @@ document_metadata:
 
 ## Canonical-source structure mapping (explanatory mirror)
 
-This document is an explanatory guide, not a section-by-section replacement for the canonical source at `01-system-architecture/system-overview.md`. The nine reader-oriented sections reorganize canonical sections 1–12 as shown in the mapping table below. The guide's four evidence sections (sections 10–13) cover canonical sections 13–16—Implementation Mapping, Deviation Register, Unimplemented and Unverified Items, and Responsibility and Ownership—and retain the corresponding detailed evidence from the canonical source's four unnumbered tail sections. This mapping records the editorial difference; the canonical source remains authoritative for complete wording and semantics.
+This document is an explanatory guide, not a section-by-section replacement for the canonical source at `01-system-architecture/system-overview.md`. The nine reader-oriented sections reorganize canonical sections 1–12 as shown in the mapping table below. The guide's four evidence sections (sections 10–13) are topic-level counterparts to canonical sections 13–16—Implementation Mapping, Deviation Register, Unimplemented and Unverified Items, and Responsibility and Ownership. They retain the detailed evidence in the canonical source's four unnumbered tail sections, but do not reproduce the item-level `A-DEV-01`/`A-DEV-02` or `A-OPEN-01`–`A-OPEN-04` registers from canonical sections 14–15. This mapping records the editorial difference; the canonical source remains authoritative for complete wording and semantics.
 
 | Canonical source section | Coverage in this explanatory guide |
 |---|---|
@@ -287,7 +287,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | Brain owns activation policy and Adapters translate Agent-native telemetry | Context delivery and Adapter assembly are implemented; activation-policy completeness is not demonstrated | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
 | Context changes apply at the next inference boundary without overwriting protected regions | Managed-region isolation and write validation exist; complete external Agent inference-boundary behavior is not established | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
 
-## 12. Unimplemented items
+## 12. Unimplemented and unverified items
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Item | Why not implemented | Owner of the gap | Blocking milestone |

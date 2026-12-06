@@ -44,7 +44,7 @@ document_metadata:
 
 ## 规范原文结构映射（解释性镜像）
 
-本文件是解释性指南，并非规范原文 `01-system-architecture/system-overview.md` 的逐节替代。本指南的九个读者导向章节按下表重组规范原文第 1–12 节。另有四个证据章节（本指南第 10–13 节）覆盖规范原文第 13–16 节——实现映射、偏差登记、未实现与未验证事项、责任与所有权——并保留规范原文随后四个无编号尾节中的对应详细证据。下表记录这一编辑结构差异；完整措辞和语义仍以规范原文为准。
+本文件是解释性指南，并非规范原文 `01-system-architecture/system-overview.md` 的逐节替代。本指南的九个读者导向章节按下表重组规范原文第 1–12 节。本指南第 10–13 节的四个证据章节，在主题层面分别对应规范原文第 13–16 节——实现映射、偏差登记、未实现与未验证事项、责任与所有权。它们保留规范原文四个无编号尾节中的详细证据，但不逐项复现规范原文第 14–15 节中的 `A-DEV-01`/`A-DEV-02` 或 `A-OPEN-01`–`A-OPEN-04` 登记项。下表记录这一编辑结构差异；完整措辞和语义仍以规范原文为准。
 
 | 规范原文章节 | 本解释性指南中的对应内容 |
 |---|---|
@@ -282,12 +282,12 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 |---|---|---|---|
 | 规范记忆负责身份、生命周期、认知状态与时间限定 | 已提供领域类型、声明身份分类、修订注册表与溯源图 | NONE | crates/memory-domain/tests/phase2_acceptance.rs |
 | 摄取确认与同步语义整合相互分离 | 已表示已接收事件和分阶段编译执行；现有证据未能证明端到端时序保证 | PARTIAL | crates/memory-compiler/tests/authorization_authority.rs |
-| 规范记忆具有持久性和权威性 | 已存在存储门面与 SQLite 存储实现；尚未证明完整的存储一致性 | PARTIAL | crates/memory-store/tests/sqlite_integration.rs |
+| 规范记忆具有持久性和权威性 | 已存在存储门面与 SQLite 存储实现；尚未证明完整的存储符合性 | PARTIAL | crates/memory-store/tests/sqlite_integration.rs |
 | Forget 操作协调规范数据、派生数据与权威 Fence | 已存在事件存储 SQLite Fence 和上下文排除测试；尚未证明所有执行 Owner 的全局完成证据 | PARTIAL | crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs |
 | Brain 拥有激活策略，Adapter 将 Agent 原生遥测转换为规范格式 | 已实现上下文交付与 Adapter 组装；尚未证明激活策略的完整性 | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
 | 上下文变更在下一推理边界应用，且不覆盖受保护区域 | 已实现受管理区域隔离与写入验证；尚未证明完整的外部 Agent 推理边界行为 | PARTIAL | crates/agent-integration/tests/context_snapshot_delivery.rs |
 
-## 12. 未实现事项
+## 12. 未实现与未验证事项
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Item | Why not implemented | Owner of the gap | Blocking milestone |
@@ -295,7 +295,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | agent-integration 中 Forget 后的交付撤销 | 交付撤销是首个 crates PR 的明确要求；现有证据尚未证明该功能完成 | CRATES/C | MO-1 |
 | CORE_CODE(crates) 代码覆盖率至少达到 60% | 未提供覆盖率测量或符合要求的结果 | Architecture Owner | MO-2 |
 | Pillar B E2E-VS-01 纵向切片 | 存在专用测试，但尚未证明完整的里程碑验收 | CRATES/B | MO-3 |
-| BMCP 1.2.17 最终 Schema、Crate 与一致性验证 | 已存在统一信封验证和一致性测试；尚未证明最终里程碑验收 | CRATES/BMCP | MO-4 |
+| BMCP 1.2.17 最终 Schema、Crate 与符合性验证 | 已存在统一信封验证和符合性测试；尚未证明最终里程碑验收 | CRATES/BMCP | MO-4 |
 | 十份入口文档中的四个实现章节 | 已按 OWNER-RULING-governance-freeze-correction-2026-12-03.md 定义的 10 篇设计规格根核实为 4/4 齐全（证据：各模块入口文档的四要素章节） | ARCH_DOC | MO-5 |
 | 将治理工作缩减至最多一个 META_GOV PR | 未提供 PR 数量或治理精简的证据 | META_GOV | MO-6 |
 
@@ -311,7 +311,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | 记忆编译器、摄取与发布生命周期 | CRATES/E | 01-system-architecture/responsibility-matrix.md |
 | 记忆运行时检索与激活 | CRATES/F | 01-system-architecture/responsibility-matrix.md |
 | 上下文管理、交付与预算 | CRATES/G | 01-system-architecture/responsibility-matrix.md |
-| BMCP 协议 Schema、信封验证与一致性 | H Owner | 08-bmcp-protocol/protocol-index.md |
+| BMCP 协议 Schema、信封验证与符合性 | H Owner | 08-bmcp-protocol/protocol-index.md |
 | 安全、授权与治理 | META_GOV | 01-system-architecture/responsibility-matrix.md |
 | CLI 集成与纵向切片验证 | CRATES/CLI | e2e_vs_01_vertical_slice.rs |
 | 文档同步与入口文档完整性 | ARCH_DOC | 01-system-architecture/system-overview.md |
