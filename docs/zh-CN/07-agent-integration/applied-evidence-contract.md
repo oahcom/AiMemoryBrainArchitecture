@@ -77,6 +77,9 @@ context_id: "<Context ID>"
 context_session_id: "<Context Session ID>"
 context_version_id: "<不可变 ContextVersion ID>"
 context_version_sequence: 42
+region_registry_id: "agent-integration/context-region-registry"
+region_registry_version: 1
+region_inventory: "<完整、有序且经过认证的 region/fragment inventory>"
 snapshot_digest:
   algorithm_profile: "<已批准的规范摘要配置>"
   value: "<精确规范有序快照字节的摘要>"
@@ -148,7 +151,10 @@ G 在投影 Applied 前验证：Delivery ID 和 Attempt ID；Context ID/Session/
 以下 profile 是规范性且可直接执行的定义；解释它不依赖未来另行发布的 profile 文档。Profile 标识符必须精确为 `agent-integration/managed-region/v1+sha-256`。实现必须拒绝缺失、未知或拼写不同的 profile 标识符。Digest 算法是对下述 canonical byte string 执行 SHA-256；结果必须恰为 64 位小写十六进制字符。哈希前不得隐式执行文本规范化。
 
 1. 输入是在最终推理边界上的完整逻辑 `BrainManagedMemory` region，以权威 Context snapshot 及每个 entry 的精确 rendered bytes 表示。System/developer instructions、user input、安全策略、tool schemas、working state、传输 envelope，以及该 managed region 之外的字节均不纳入。
-2. 严格按以下顺序构造一个 byte string。首先写入 ASCII 字面字节 `agent-integration/managed-region/v1`（不带 NUL 终止符）。随后依次追加：(a) `context_id` 的 UTF-8 字节，前置其无符号 64 位 big-endian 字节长度；(b) `context_version`，作为无符号 64 位 big-endian 整数；(c) UTF-8 字面 region 标识符 `brain-managed-memory`，前置其无符号 64 位 big-endian 字节长度；(d) `entry_count`，作为无符号 64 位 big-endian 整数。
+2. 严格按以下顺序构造一个 byte string。首先写入 ASCII 字面字节 `agent-integration/managed-region/v1`（不带 NUL 终止符）。随后依次追加：(a) `context_id` 的 UTF-8 字节，前置其无符号 64 位 big-endian 字节长度；(b) `context_version_id` 的精确 UTF-8 字节，前置其无符号 64 位 big-endian 字节长度；(c) `context_version`，即 `context_version_sequence`，编码为无符号 64 位 big-endian 整数；(d) UTF-8 字面 region 标识符 `brain-managed-memory`，前置其无符号 64 位 big-endian 字节长度；(e) `entry_count`，作为无符号 64 位 big-endian 整数。
+
+**ContextVersion 规范绑定（强制）。** canonical bytes 中名为 `context_version` 的字段，唯一取值来源是权威 snapshot 的 `context_version_sequence`，并编码为一个无符号 64 位 big-endian 整数。它绝不能取自 `context_version_id`、显示标签、十进制字符串或实现本地计数器。权威 `context_version_id` 也必须紧接在 `context_version` 之前进入 canonical bytes：使用其精确 UTF-8 字节，并前置无符号 64 位 big-endian 字节长度。因此两个字段都参与 digest：`context_version_id` 是不可变身份，`context_version` 是数值序号；没有任何 ContextVersion 字段被排除。两个值必须来自同一权威 snapshot 记录并成对校验；ID 缺失、sequence 不在 `0..2^64-1` 范围内，或与 attestation/snapshot 身份不一致时，必须在 hash 前 fail-closed。字段顺序固定为 `(context_id, context_version_id, context_version, region_id, entry_count)`，所有实现必须完全一致。
+
 3. 按权威 snapshot 现有 `entries` 数组顺序逐项追加 entry；不得排序。每个 entry 严格按以下顺序追加：`entry_id`、`memory_id`、`memory_version_id`、`content_hash`，每项均编码为精确 UTF-8 字节并前置无符号 64 位 big-endian 字节长度；随后追加 `rendered_bytes`（无符号 64 位 big-endian 整数）；最后追加 `rendered_content` 的精确 UTF-8 字节，并前置其无符号 64 位 big-endian 字节长度。
 4. 除上述明确规定的长度前缀外，字段之间不得插入分隔符、delimiter、终止符、padding、JSON wrapper、BOM 或额外长度前缀。整数恰为 8 字节、无符号、big-endian。字符串长度按 UTF-8 octet 计数，不按字符计数。若 UTF-8 无效、整数溢出、entry 的 rendered-byte 数量不等于其 `rendered_content` 的 UTF-8 字节长度，或 snapshot 的 `rendered_bytes` 不等于逐项 rendered-byte 数量的 checked sum，必须拒绝。不得 trim 空白、规范化 Unicode、改写换行符、折叠标识符大小写或规范化 content hash；这些字节均有意义。
 5. Entry 顺序敏感：重排 entry 会改变 canonical bytes 和 digest。不得静默丢弃空内容。仅当权威 snapshot 的 entry 数量为零且 `rendered_bytes = 0` 时，空 managed region 才有效；此时仍须对 header（domain、context identity/version、region 标识符及零 entry count）计算 hash。region 缺失不等于空 region，必须失败。
@@ -187,6 +193,10 @@ Coverage 必须依据权威 inference-request assembler 在 request 冻结后、
 
 `UTF8(x)` 表示对 `x` 中精确 Unicode scalar 序列执行严格 RFC 3629 编码；无效 scalar 序列必须拒绝。`R` 是提供给 inference provider 的精确最终序列化 request 的不可变字节串。`len(x)` 按 octet 计数。所有 offset 均是 UTF-8 字节偏移；结束 offset 不包含在区间内。对每个 entry，必须满足 `0 <= entry_start_byte <= entry_end_byte <= len(R)`、`entry_byte_length = entry_end_byte - entry_start_byte`，且 `entry_end_byte = entry_start_byte + entry_byte_length`。Region span 必须满足 `0 <= region_start_byte <= region_end_byte <= len(R)`、`region_byte_length = region_end_byte - region_start_byte`，且 `region_end_byte = region_start_byte + region_byte_length`。Verifier 必须同时取得完整 inventory、精确 request 字节、冻结的 request identity 和权威 Context snapshot；任何一项不可用或不完整，coverage 都不能为 COMPLETE。
 
+
+
+**Registry/version identity 字段（规范结构）。** inventory envelope 必须包含 `region_registry_id: "agent-integration/context-region-registry"`（UTF-8 字符串，精确区分大小写）和 `region_registry_version: 1`（无符号 32 位整数）。每条逻辑 region record **以及**每条物理 fragment record 都必须重复携带这两个字段，且值必须与上述常量完全一致；字段缺失、值不同、类型错误或与 envelope 不一致，均产生 `UNKNOWN_REGION`。不得从 `region_id` 推断，也不得使用可选默认值。`region_registry_id` 标识此封闭 registry；`region_registry_version` 是 registry 的整数版本，不是 managed-region digest profile 版本。这两个精确字段以及完整、有序的 inventory（所有 region/fragment records，包括 span 和 binding）必须位于经过认证的 AppliedAttestation payload 内，或位于由该 attestation 以密码学方式绑定的可信不可变 verifier receipt 内。Verifier 在信任任何 region 分类前，必须逐条比较 record 中的 pair 与 envelope 及已认证 pair。认证绑定缺失/不可验证或任意值不一致，均产生 `UNKNOWN_REGION`；禁止通过替换当前 registry 来修复。当前 Rust 实现对生成和验证此认证 inventory binding 仍为 `OPEN / NOT_IMPLEMENTED`。
+
 v1 的封闭 region registry 定义如下。`region_id` 是精确、区分大小写的 UTF-8 标识符；禁止别名、大小写折叠、前缀匹配、marker 解析或将未知项默认归为 managed：
 
 | 精确 `region_id` | 分类 | Entry coverage |
@@ -209,6 +219,21 @@ Verifier 必须依据完整 inventory 和精确 request 字节应用以下规则
 4. 依据定义，每个 managed fragment 的完整字节 span 就是其绑定 entry 的字节 span；不存在独立的 fragment 字节 offset。按 `entry_index` 排序后，各区间必须两两不相交且连续：每个 fragment 的 `entry_start_byte` 必须等于前一个 fragment 的 `entry_end_byte`；首尾边界必须分别等于逻辑 managed region 的 start/end。因此 managed region 内不得存在未绑定、重复或被多个 entry 共同占用的字节。任何相交为 `ENTRY_SPAN_OVERLAP`；任何 gap、未覆盖 region 字节或 region 边界不匹配为 `ENTRY_SPAN_GAP`。逻辑 managed-region span 不得与任何 protected-region span 相交；此类相交或 managed entry reference 被分配到 protected region 均为 `PROTECTED_REGION_OVERLAP`。其他 region span 相交为 `REGION_SPAN_OVERLAP`。半开区间首尾相接不属于相交。零长度 entry 区间仅当其 snapshot `rendered_content` 为空且 `rendered_bytes = 0` 时有效；多个此类空 entry 区间可以共享同一 offset 而不构成重叠，但每个仍必须具有独立 fragment 和 index。
 5. 已绑定 entry 的有序序列必须与权威 snapshot 完整的有序 `entries` 数组完全相等。entry reference 重复为 `DUPLICATE_ENTRY`；预期 entry 没有 fragment 为 `MISSING_ENTRY`；snapshot 中不存在的引用为 `EXTRA_ENTRY`；集合相同但顺序不同为 `ENTRY_ORDER_MISMATCH`。按 AE-02-01B 重新检查所有身份字段和 rendered-byte 总数。若 `N = 0`，必须要求 managed region 存在、span 长度为零、fragment 数为零且 snapshot `rendered_bytes = 0`；region 缺失为 `MISSING_MANAGED_REGION`。
 6. 只有 inventory、绑定、字节相等、span 覆盖和 snapshot 检查全部通过后，Verifier 才可重新计算 canonical bytes 和 digest。声明的 digest 不匹配为 `DIGEST_MISMATCH`；精确 request 字节、inventory 或权威 snapshot 不可用为 `SNAPSHOT_UNAVAILABLE`。Producer 自报的 `coverage` 不能覆盖上述检查。
+
+
+
+**Failure code 触发条件表（强制；每个缺陷只归入一个主分类）。** 按下表顺序执行；一个缺陷一旦分类，不得再将同一根因归入后续 code。彼此独立的缺陷仍可产生多个 codes。
+
+| Failure code | 精确触发条件 | 主分类规则 |
+|---|---|---|
+| `ENTRY_CONTENT_MISMATCH` | 绑定 entry 的任一权威身份/内容元数据字段（`entry_id`、`memory_id`、`memory_version_id` 或 `content_hash`）与相同 `entry_index` 的 snapshot entry 不一致。 | 仅用于元数据不一致；不得用于 rendered bytes 差异。 |
+| `RENDERED_BYTE_COUNT_MISMATCH` | snapshot 级 `rendered_bytes` 总数不等于逐项核验后的 entry `rendered_bytes` 总和，或独立声明的 managed-region rendered-byte 总数不等于该核验总和。 | 仅用于聚合总数不一致；单个 entry 计数不一致使用 `ENTRY_BYTE_LENGTH_MISMATCH`。 |
+| `ENTRY_BYTE_LENGTH_MISMATCH` | 对于 span 有效且可定位的 entry，`entry_byte_length`、`len(UTF8(rendered_content))` 与该 snapshot entry 的 `rendered_bytes` 未全部相等。 | 仅用于单 entry 长度/计数不一致；在字节相等比较前判定。 |
+| `ENTRY_BYTES_MISMATCH` | span 有效且其字节长度等于预期 UTF-8 字节长度，但 `R[start:end]` 与 `UTF8(rendered_content)` 不逐字节相等。 | 仅用于精确字节内容不一致；不得用于元数据或长度不一致。 |
+| `ENTRY_SPAN_INVALID` | entry offset 为负、倒置、超出 `R`，或不满足 `end = start + declared_length`。 | 仅用于 span 算术/边界错误；对该 entry 优先于长度和内容比较。 |
+| `ENTRY_BYTES_UNLOCATABLE` | assembler 无法在冻结的最终 request 中提供唯一 entry span，或解析该 span 所需的 inventory/request identity 缺失。 | 不可定位与已提供但无效的 span 是不同情况。 |
+
+单个 entry 的判定优先级为：span 不可定位；span 无效；单 entry 字节长度不一致；字节内容不一致。`ENTRY_CONTENT_MISMATCH` 独立检查 snapshot 元数据，绝不能替代上述四项。`RENDERED_BYTE_COUNT_MISMATCH` 仅在逐 entry 计数检查之后评估，且只适用于聚合总数。对同一个观测差异，禁止发出两个 codes。
 
 只有 failure-code 集合为空时，Verifier 才返回 `COMPLETE`。否则返回 `INCOMPLETE` 及全部适用 codes；若接口只能返回一个主 code，则按以下固定优先级选择第一个适用项：`SNAPSHOT_UNAVAILABLE`、`UNKNOWN_REGION`、`INVALID_REGION_SPAN`、`DUPLICATE_REGION`、`MISSING_MANAGED_REGION`、`FRAGMENT_COUNT_MISMATCH`、`FRAGMENT_INDEX_DUPLICATE`、`FRAGMENT_INDEX_GAP`、`FRAGMENT_ENTRY_BINDING_MISMATCH`、`ENTRY_BYTES_UNLOCATABLE`、`ENTRY_SPAN_INVALID`、`ENTRY_BYTE_LENGTH_MISMATCH`、`ENTRY_BYTES_MISMATCH`、`ENTRY_SPAN_OVERLAP`、`ENTRY_SPAN_GAP`、`PROTECTED_REGION_OVERLAP`、`REGION_SPAN_OVERLAP`、`DUPLICATE_ENTRY`、`MISSING_ENTRY`、`EXTRA_ENTRY`、`ENTRY_ORDER_MISMATCH`、`ENTRY_CONTENT_MISMATCH`、`RENDERED_BYTE_COUNT_MISMATCH`、`DIGEST_MISMATCH`。主 code 不得抑制记录其他已检测到的失败。任何非空 failure set 均映射为 `INCOMPLETE`/Unknown，并禁止 Full Applied。
 
