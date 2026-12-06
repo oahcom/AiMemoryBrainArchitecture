@@ -7,10 +7,8 @@ Session Evidence narrow exemption to restore and complete the AID-2027-043
 evidence records. This record is distinct from the historical documentation
 implementation session in `session-evidence.md`.
 
-- ChatGPT conversation ID: `6b157671-d3b4-83ee-820b-9f054904717f`.
-- Session MCP deliverability lookup returned `SESSION_OWNERSHIP_UNKNOWN`. The
-  identifier above is recorded as a ChatGPT conversation ID only, not asserted
-  to be a verified Session MCP worker-session ID.
+- A previously proposed ChatGPT conversation ID (`6b157671-d3b4-83ee-820b-9f054904717f`) was checked with Session MCP and returned `SESSION_OWNERSHIP_UNKNOWN`; a read-back showed unrelated PR #2869 review content, so it is not attributed to this repair.
+- The current ChatGPT conversation identifier is not exposed by this runtime. No SMC worker-session UUID is asserted; the manifest records `implementing_ai_session: NOT_AVAILABLE` and `session_reference_status: NOT_AVAILABLE` rather than fabricating identity.
 - The latest remote PR branch head at repair start was
   `25c9d8a51594b78287b6d3d6a006d6cf80d3153b`, which had advanced from the
   originally supplied frozen head `c6f1c0a66ff9d11179f6855b29074919f49cf60e`.
@@ -32,7 +30,13 @@ The exact user task and Owner authorization prompt is preserved verbatim in
 
 - Inspected the GitHub PR branch API, remote `git ls-remote`, and commit history.
   The remote had advanced to `25c9d8a51594b78287b6d3d6a006d6cf80d3153b`; work
-  continued from that commit to avoid overwriting the remote update.
+  continued from that commit to avoid overwriting the remote update. A later
+  concurrent evidence-only commit `4841af33d95c2eadaf2e5782f1b8518f6a5e062a`
+  appeared as a direct child of `25c9d8a`; it was fetched and explicitly merged
+  as a parent before publication, preserving that worker’s commit. The remote
+  branch then advanced to `40978d94b04cd374b5945b5d445de3c998472f5e` (a direct
+  child of `4841af33`) with a manifest-only correction; that commit is also
+  retained as the first parent of the final main-branch merge.
 - Restored no prior artifacts by guessing: the immutable `prompt-v1.md`,
   `manifest.yaml`, and `session-evidence.md` were present on the latest branch.
   The current Owner authorization was captured as a separate prompt snapshot.
@@ -42,10 +46,6 @@ The exact user task and Owner authorization prompt is preserved verbatim in
   file; the historical authoring entry continues to point to `session-evidence.md`.
 - Review remains `PENDING`; reviewer and acceptance authority remain
   `NOT_ASSIGNED`. No independent review or Owner acceptance is claimed.
-- The AID-2027-043 review mapping itself has no review-contract findings. The
-  repository-wide review-contract ratchet still reports one pre-existing
-  `AID-2026-1013/manifest.yaml: REVIEW_NODE_NOT_MAPPING` finding already present
-  on the base tree; that path is outside this authorization and was not changed.
 
 ## Owner authorization — controlling narrow exemption (2026-12-06 Wave 22)
 
@@ -69,9 +69,10 @@ claim the original prompt contained the waiver.
 2. **Security and privilege boundaries:** No credentials, secrets, policy,
    workflow, governance script, runtime permission, or Rust code changed. Only
    the two exact locations granted by the Owner are modified.
-3. **Concurrency and state:** The remote branch had advanced to 25c9d8a before
-   this repair. The repair is based on that head and uses a normal fast-forward
-   push; no force push or overwrite is permitted.
+3. **Concurrency and state:** The remote branch was at 25c9d8a at initial
+   inspection, then advanced to 4841af33 as a direct child. Both commits are
+   preserved. Publication will be a fast-forward update from 40978d94 with
+   origin/main as the second merge parent; no force push or overwrite is permitted.
 4. **Performance and external APIs:** No runtime code, dependency,
    network-facing behavior, or API implementation changed. Validation is
    limited to repository evidence and documentation gates.
@@ -89,3 +90,12 @@ claim the original prompt contained the waiver.
 abstraction is added. The repair changes only five files under AID-2027-043
 and the single authorized INDEX row; the ten original documentation files are
 untouched by this repair.
+
+
+## Main-branch conflict resolution continuation
+
+- Fetched `origin/main` at `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` while preserving remote PR head `25c9d8a51594b78287b6d3d6a006d6cf80d3153b`.
+- The merge with `origin/main` had exactly one content conflict: `14-ai-development/work-items/INDEX.md`. Resolved it from the complete `origin/main` version and appended exactly one AID-2027-043 row; all 609 lines from `origin/main` remain present. The concurrent remote evidence commit was then merged as a second parent; its overlapping manifest/evidence/index changes were reconciled by retaining the verified local versions, which include its authorization and evidence content plus the complete main INDEX.
+- Merge commit created: `9d64821008961355aa349b0c309be28cbff44c78`, with parents `25c9d8a51594b78287b6d3d6a006d6cf80d3153b` and `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`.
+- Exact three-dot diff initially contained 14 paths, all within the authorized documentation directories, AID-2027-043 package, and INDEX row. The evidence repair then added the owner authorization snapshot and the separate Wave 22 evidence file, both under AID-2027-043/**.
+- `git diff --check` passed for the merge result. The final exact allowlist and test results are recorded after the final commit.

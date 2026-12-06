@@ -5,15 +5,14 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "user-authorized operator (delegated by account owner)"
-      decision_date: "2026-12-02"
-      approved_version:
-        scheme: content-hash
-        value: "a41a29aa6ea79712fdb1db9b14ae95a9e61ec400cdd313ce498367670b592a01"
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
@@ -41,14 +40,15 @@ The source files above are external read-only materials and are not distributed 
 
 ## Approval and Freeze Status
 
-- Owner approval time: `2026-12-02 18:10`.
-- Current decision status: `APPROVED` (`V3_APPROVED_EXECUTION_UNLOCKED`).
+- Historical Owner approval time: `2026-12-02 18:10` (Owner comment `7342121372` on issue #2180).
+- Historical version-specific approval record: `APR-2026-0008`, approved by `oahcom` at `2026-12-04 14:00 +08:00`; its external anchor is issue #2686 comment `7402952042`.
+- Current document version status: `Draft` / `Pending-Reapproval`. PR #2746 added Known Debt content after that approval record; no Owner reapproval for the current body is recorded.
 - Architecture review freeze order: `LIFTED`.
 - Approved scope: the complete V3 decision set, including OD-01–OD-04 and the per-issue decisions #2180–#2186.
 - Baseline recorded by the source: `origin/main @ 5df3a0daba`.
 - Latest tracked baseline recorded by the source, including #2206: `origin/main @ 44b05c15dc`.
 
-The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. Owner approval authorizes execution against the frozen decisions; it does not waive the evidence requirements or red-team acceptance gates.
+The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. The historical Owner approval authorized execution against those frozen decisions; it does not waive the evidence requirements or red-team acceptance gates, and it does not constitute approval of the current post-#2746 document body.
 
 # §1 Scope, Authority and Applicability
 
@@ -67,7 +67,7 @@ This document records the V3 architecture decisions for the `oahcom/AiMemoryBrai
 
 ## 1.2 Authority
 
-The Owner-approved V3 decisions are normative for implementation and review within their stated scope. Where an implementation, document, test, or existing interface conflicts with these decisions, the frozen decisions govern unless the Owner explicitly approves a subsequent change.
+The V3 decisions were historically approved by the Owner and remain normative within their stated scope. The current document body includes the later #2746 Known Debt registration and remains pending reapproval; the historical approval is not a claim that this current body is approved. Where an implementation, document, test, or existing interface conflicts with the historically approved decisions, those decisions govern unless the Owner explicitly approves a subsequent change.
 
 This document is `Non-Canonical` but `Normative`. It carries the approved decisions into the repository; it does not replace the external source record or claim to be the canonical source of every implementation detail.
 

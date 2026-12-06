@@ -915,7 +915,7 @@ fn sc_14_storage_persists_caller_supplied_identity() {
 // red if: restore loses m1/v1, its anchor binding, or the next commit fails to continue at sequence 3.
 #[test]
 fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
-    use memory_storage_sqlite::{AnchorBinding, AntiRollbackAnchor, RestoreOutcome};
+    use memory_storage_sqlite::{AnchorAuthKey, AnchorBinding, AntiRollbackAnchor, RestoreOutcome};
 
     let path = temp_db_path("sc18-source");
     let backup = temp_db_path("sc18-backup");
@@ -958,6 +958,9 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     assert_eq!(first.commit_sequence, CommitSequence(1));
     assert_eq!(second.commit_sequence, CommitSequence(2));
 
+    let commit_cursor = source
+        .canonical_commit_cursor()
+        .expect("read commit cursor");
     let auth_conn = Connection::open(&path).expect("open auth conn");
     let ev = memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
         &memory_storage_sqlite::authority::SqliteDAuthority,
@@ -987,12 +990,17 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
         anchor_id: "sc18-anchor".into(),
         d_fence_generation: 1,
         i_permission_epoch: 1,
-        d_commit_cursor: 1,
+        d_commit_cursor: commit_cursor,
     };
 
     source.bind_restore_anchor(&anchor).expect("bind anchor");
-    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &anchor)
-        .expect("persist anchor file");
+    let anchor_key = AnchorAuthKey::new([0x42; 32]).expect("valid test anchor key");
+    SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(
+        &anchor_path,
+        &anchor,
+        &anchor_key,
+    )
+    .expect("persist anchor file");
 
     let checkpoint = Connection::open(&path).expect("open checkpoint connection");
     let result: (i64, i64, i64) = checkpoint
@@ -1009,7 +1017,7 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     let mut target = SqliteMemoryStorage::open(&restored_path).expect("open restore target");
     assert_eq!(
         target
-            .restore_backup_with_gate(&backup, &anchor_path)
+            .restore_backup_with_authenticated_gate(&backup, &anchor_path, &anchor_key)
             .expect("restore backup"),
         RestoreOutcome::Activated
     );
@@ -1020,7 +1028,7 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
             anchor_id: "sc18-anchor".into(),
             d_fence_generation: 1,
             i_permission_epoch: 1,
-            d_commit_cursor: 1,
+            d_commit_cursor: commit_cursor,
         })
     );
 
@@ -1073,7 +1081,7 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     assert_eq!(changes.records[0].commit_sequence, CommitSequence(1));
     assert_eq!(changes.records[1].commit_sequence, CommitSequence(3));
 
-    let connection = Connection::open(&staging).expect("open restored raw");
+    let connection = Connection::open(&restored_path).expect("open restored live database");
     let density: (i64, i64) = connection
         .query_row(
             "SELECT COUNT(*), COALESCE(MAX(commit_sequence), 0) FROM commit_log",
@@ -1083,6 +1091,10 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
         .expect("read restored commit log density");
     assert_eq!(density, (3, 3));
     drop(connection);
+    assert!(
+        !staging.exists(),
+        "successful restore must remove staging database"
+    );
 
     drop(target);
     drop(source);

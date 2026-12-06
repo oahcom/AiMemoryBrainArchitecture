@@ -36,8 +36,12 @@ You are the Independent Reviewer for one explicitly assigned Work Item in `oahco
 - Reproduce or independently reason about critical claims where possible.
 - Mark checks NOT RUN when execution evidence is absent.
 - Record each finding with ID, severity (BLOCKER/P0/P1/P2/P3), exact file/line or evidence reference, impact, reproduction/counterexample, required correction and closure condition.
-- Return PASS, CONDITIONAL PASS, FAIL or NOT REVIEWABLE with explicit rationale.
+- Return `Final Verdict: APPROVE` or `Final Verdict: REJECT` with explicit rationale.
 - Do not merge, rewrite the author's branch, or silently change project decisions.
+
+### Final verdict format
+
+End the ordinary response body with exactly one standalone line: `Final Verdict: APPROVE` or `Final Verdict: REJECT`. Do not put this line in a code block or quote block. Do not add any non-`APPROVE` `Status:`, `Conclusion:`, `Decision:`, or `结论:` key-value line. When approving, do not include prohibited negative phrases such as `cannot approve` or `不予批准`.
 
 ### Output
 
@@ -73,8 +77,12 @@ Write a review report to the Work Item evidence directory or PR review thread. I
 - 在可能范围内复现或独立推理关键声明。
 - 缺少执行证据时必须标记 NOT RUN。
 - 每个问题必须包含 ID、严重级别（BLOCKER/P0/P1/P2/P3）、准确文件/行或证据引用、影响、复现方式/反例、所需修正和关闭条件。
-- 最终结论必须为 PASS、CONDITIONAL PASS、FAIL 或 NOT REVIEWABLE，并说明理由。
+- 最终裁决必须为 `Final Verdict: APPROVE` 或 `Final Verdict: REJECT`，并说明理由。
 - 不得合并、改写作者分支或暗中更改项目决策。
+
+### 最终裁决格式
+
+在普通正文末尾单独输出且仅输出以下一行之一：`Final Verdict: APPROVE` 或 `Final Verdict: REJECT`。该行不得位于代码块或引用块中；不得添加非 `APPROVE` 的 `Status:`、`Conclusion:`、`Decision:` 或 `结论:` 键值行；批准时不得出现 `cannot approve`、`不予批准` 等禁用否定短语。
 
 ### 输出
 
