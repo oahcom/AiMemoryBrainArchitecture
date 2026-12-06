@@ -1,5 +1,5 @@
-<!-- Source: session-h-bmcp-protocol / 08-bmcp-protocol/adapter-capability-and-applied-attestation.md / Blob 74be8374a67da385a5f0f8e34c7aef2b38b72bcf -->
-<!-- Chinese companion: ../../zh-CN/08-bmcp-protocol/adapter-capability-and-applied-attestation.md -->
+<!-- Source baseline: 40afc35eb83761aa0f64dac893198bb064542a49 -->
+<!-- Existing candidate clauses are retained. New normative proposals in §§1.1–1.4 and clarifications elsewhere are candidate constraints only; they are not represented as facts approved by BMCP 1.2.17. -->
 
 # Adapter Capability and Applied Attestation
 
@@ -12,6 +12,7 @@
 An Adapter advertises capabilities explicitly; capability is not inferred from product name or transport reachability.
 
 Candidate capability dimensions:
+
 - protocol major/minor range and payload schema IDs;
 - supported message families and Snapshot/Delta operations;
 - maximum payload size and compression;
@@ -29,11 +30,107 @@ Candidate capability dimensions:
 
 Capabilities are versioned by an Adapter capability epoch. A binary/configuration/runtime change that changes the declared capability set MUST create a new epoch and renegotiate. A previous attestation is evaluated against the capability epoch that produced it, not the current one.
 
+### 1.1 Closed capability declaration field set — proposed normative constraint
+
+**Applicability:** This subsection is a new H candidate normative design for capability declarations created or renegotiated after its adoption by the relevant owners. It does not assert that BMCP 1.2.17 already defines these field names, a wire schema, or an approved capability profile. Until the owners accept this proposal and H publishes an exact schema mapping, implementations MUST treat it as a candidate contract and MUST NOT claim 1.2.17 conformance on its basis.
+
+A capability declaration MUST be a single, authenticated, epoch-bound object. Its semantic field set is closed. The following table is exhaustive for this proposed profile.
+
+| Field | Requiredness | Value domain and normalization |
+|---|---|---|
+| `adapter_id` | REQUIRED | Stable, issuer-namespaced Adapter identity. Non-empty canonical identifier; exact case-sensitive comparison; no display-name substitution. |
+| `implementation_version` | REQUIRED | Non-empty immutable implementation/build identifier. Opaque string; exact byte-for-byte comparison after the profile's UTF-8 validity check. |
+| `capability_epoch` | REQUIRED | Positive monotonically increasing integer within the issuing Adapter identity. It MUST NOT be reused for a different capability set. |
+| `capability_profile_id` | REQUIRED | Stable identifier for the declaration profile. Non-empty canonical identifier; exact case-sensitive comparison. |
+| `protocol_range` | REQUIRED | Object containing required `major_min`, `minor_min`, `major_max`, and `minor_max` non-negative integers. Minimum MUST NOT exceed maximum under lexicographic `(major, minor)` ordering. |
+| `payload_schema_ids` | REQUIRED | Non-empty array of supported schema identifiers. Each item is a non-empty canonical identifier; duplicates are invalid; array order has no semantic meaning and is canonicalized by ascending identifier before digesting. |
+| `message_families` | REQUIRED | Non-empty array drawn only from the message-family registry accepted by the negotiated protocol profile. Unknown values and duplicates are invalid. |
+| `snapshot_delta_operations` | REQUIRED | Non-empty array drawn from `SNAPSHOT_READ`, `SNAPSHOT_WRITE`, `DELTA_READ`, and `DELTA_WRITE`. Each operation is explicit; an omitted operation is unsupported. |
+| `max_payload_bytes` | REQUIRED | Positive integer bounded by the receiver's independently configured hard limit. A declaration cannot raise that receiver limit. |
+| `compression` | REQUIRED | Non-empty array drawn from `NONE` and the compression identifiers explicitly negotiated by the protocol profile. `NONE` MUST be present if uncompressed payloads are supported. |
+| `durable_local_queue` | REQUIRED | Boolean. `true` claims durable queue behavior only within the declared Adapter-local durability boundary; `false` means no durable queue capability is declared. |
+| `queue_retention_seconds` | OPTIONAL, conditional | Positive integer REQUIRED when `durable_local_queue=true`; MUST be absent when `durable_local_queue=false`. It is the declared maximum retention horizon, not proof that a particular item remains queued. |
+| `idempotent_receipt_deduplication` | REQUIRED | Boolean. `true` claims the declared receipt/delivery deduplication feature; `false` declares it unsupported. It does not establish global or cross-owner idempotency. |
+| `managed_region_isolation` | REQUIRED | Enum: `ENFORCED`, `BEST_EFFORT`, `UNSUPPORTED`. Only `ENFORCED` can satisfy a proof predicate requiring enforced region separation. |
+| `final_request_observation` | REQUIRED | Boolean. `true` means the Adapter can observe the final request at the declared integration boundary; it does not by itself prove successful runtime submission. |
+| `runtime_submit_observation` | REQUIRED | Boolean. `true` means the Adapter can obtain evidence of successful handoff at the declared runtime submission boundary. It MUST NOT be `true` unless `final_request_observation=true`. |
+| `request_id_correlation` | REQUIRED | Boolean. `true` means exact request identity can be correlated across the declared evidence boundary; it does not permit synthesizing a Provider request ID. |
+| `managed_region_digest` | REQUIRED | Boolean. `true` means the Adapter can compute the negotiated digest over the exact managed region at the declared boundary. |
+| `integrity_protected_evidence` | REQUIRED | Boolean. `true` means the Adapter can emit evidence protected by the negotiated integrity profile. It does not establish that the profile is trusted or approved by I. |
+| `forget_controls` | REQUIRED | Object with exactly four required Boolean members: `future_assembly_suppression`, `volatile_buffer_enumeration_and_clear`, `persistent_cache_enumeration_and_purge`, and `queued_delivery_enumeration_and_cancel`. Each Boolean is an independently declared capability. |
+| `ack_states` | REQUIRED | Non-empty duplicate-free array drawn from the ACK state registry accepted by the negotiated protocol profile. |
+| `coverage_values` | REQUIRED | Non-empty duplicate-free array drawn from `FULL`, `PARTIAL`, `BYPASSED`, and `UNKNOWN`. Declaring a value does not authorize its use without the corresponding evidence. |
+| `max_context_bytes` | REQUIRED | Positive integer bounded by the receiver's independently configured hard limit. |
+| `truncation_reporting` | REQUIRED | Boolean. `true` means truncation/omission can be reported at the declared boundary; `false` means the Adapter cannot prove absence of truncation. |
+| `conformance_tier` | REQUIRED | Exactly one of `TIER_1`, `TIER_2`, or `TIER_3`, subject to the requirements in §2. It is a claimed ceiling and MUST be verified against evidence; it is not self-authenticating. |
+
+No other top-level field or nested member is permitted in this proposed profile. In particular, an implementation MUST reject undeclared extension members, vendor-specific fields, unrecognized enum values, duplicate object members, duplicate array entries where prohibited, type coercion, `null` in place of a required value, and malformed or non-canonical identifiers.
+
+`additionalProperties` is semantically **false** at the declaration root and at every nested object in this profile. This is a normative closed-object rule, not an optional JSON Schema validation preference. A parser that silently ignores unknown fields is non-conforming. A parser that preserves unknown fields but proceeds with capability evaluation is also non-conforming.
+
+Normalization rules:
+
+1. The declaration MUST be valid UTF-8. Invalid UTF-8, unpaired surrogates, NUL, and control characters in identifiers are rejected.
+2. Identifiers MUST be non-empty, case-sensitive, and compared exactly after the profile's prescribed Unicode normalization. This candidate profile uses Unicode NFC; it does not case-fold, lowercase, trim, or collapse whitespace.
+3. Identifiers containing leading/trailing whitespace are invalid. Internal whitespace is invalid unless the governing identifier registry explicitly permits it.
+4. Integers MUST be represented as integers, not strings, floating-point values, Booleans, or coercible numeric forms. Negative values and out-of-range values are rejected.
+5. Arrays whose order is semantically irrelevant MUST be canonicalized before computing the declaration digest. Array order MUST NOT be used to create distinct capability meaning.
+6. The declaration digest MUST cover the complete canonical declaration, including `adapter_id`, `capability_epoch`, and `capability_profile_id`. A digest that omits any declared field cannot authenticate the complete capability set.
+7. The authenticated issuer and Adapter instance binding MUST be verified independently of values asserted by the declaration payload.
+
+The exact wire encoding and schema publication remain OPEN with H and the relevant owners. The field set above is a proposed semantic contract, not a claim that a corresponding released schema already exists.
+
+### 1.2 Deny-by-default capability evaluation — proposed normative constraint
+
+**Applicability:** This subsection is a new candidate H enforcement rule. It does not retroactively describe an approved BMCP 1.2.17 implementation behavior.
+
+The receiver MUST evaluate capability declarations before accepting an operation, selecting an Adapter path, materializing a managed region, emitting a capability-dependent ACK, or accepting capability-dependent attestation evidence.
+
+The decision is deterministic:
+
+1. Authenticate the declaration issuer and bind the declaration to the exact Adapter identity, Adapter instance, and capability epoch.
+2. Validate the complete closed field set, value domains, normalization, declaration digest, and epoch freshness.
+3. Resolve the requested operation and every proof predicate it requires to explicit declared capability fields.
+4. Verify that each required capability is present and has a value that supports the requested operation at the required conformance tier.
+5. Only then permit the operation to proceed to its next protocol stage.
+
+If any required capability is absent, false, unsupported, unknown, stale, malformed, unverifiable, or inconsistent with another field, the requested capability-dependent operation MUST be rejected before the operation can produce an externally visible effect.
+
+The following are hard rules:
+
+- An omitted capability means **unsupported**, never implicitly supported.
+- An empty declaration is invalid and MUST NOT mean “all capabilities”.
+- A missing declaration MUST NOT be reconstructed from product name, Adapter family, transport reachability, prior deployment configuration, environment variables, local defaults, or an assumed implementation version.
+- Configuration defaults MAY constrain or reduce capabilities, but MUST NOT add a capability that the authenticated declaration does not explicitly claim.
+- A declaration cannot raise a receiver's local hard limits or override receiver-side security policy.
+- A capability declaration is not proof that a particular request was processed successfully. Per-request evidence remains mandatory.
+- A capability declared `true` does not authorize a higher conformance tier than the evidence actually supports.
+- Unknown enum values, unknown fields, invalid combinations, stale epochs, and failed signature/integrity checks are rejection conditions, not compatibility hints.
+
+The rejection semantic for a capability-dependent operation is `CAPABILITY_NOT_DECLARED` when a required capability is absent or explicitly false; `CAPABILITY_DECLARATION_INVALID` when the declaration is malformed, contains forbidden fields, or violates its closed schema; `CAPABILITY_EPOCH_MISMATCH` when the operation or evidence is bound to another epoch; and `CAPABILITY_EVIDENCE_INSUFFICIENT` when a declared capability cannot be substantiated for the specific request. These names are proposed candidate error semantics, not claims about existing registered wire error codes. Until H registers exact wire codes, implementations MUST preserve the distinction in their internal disposition and MUST fail closed at the protocol boundary.
+
+A receiver MUST NOT retry the same operation through an undeclared capability path as a fallback. It MAY return a rejection to the caller, but MUST NOT silently downgrade a required safety or proof property.
+
+### 1.3 Capability epoch and declaration immutability
+
+A declaration is immutable within one capability epoch. Any change that can alter a declared capability, its evidence boundary, or its proof ceiling MUST create a new epoch and require renegotiation. This includes Adapter identity/build changes, runtime hooks, prompt assembly middleware, managed-region isolation, local queue/cache inventory, clear/apply behavior, digest behavior, integrity key binding, and negotiated features.
+
+A receiver MUST reject a declaration whose epoch is older than the latest authoritative epoch known for that Adapter identity. It MUST NOT reinterpret an old attestation under a newer epoch or project a new declaration backward onto historical evidence.
+
+A declaration with a higher epoch is not automatically trusted: issuer authentication, integrity, instance binding, field validation, and policy checks still apply. If epoch ordering cannot be authoritatively established, capability status is UNKNOWN and capability-dependent operations are rejected.
+
+### 1.4 Capability declaration is not per-request proof
+
+A declaration states the maximum behavior the Adapter claims it can perform. It does not prove that the behavior occurred for a specific delivery, context, request, managed region, or runtime session.
+
+For each operation, the Adapter MUST emit or reference evidence for the actual per-request behavior. That evidence MUST identify the exact capability epoch and proof profile used. If the per-request path did not exercise a declared capability, the attestation MUST report the actual lower coverage or an unknown outcome; it MUST NOT inherit the declaration's maximum capability as proof.
+
 ## 2. Conformance tiers
 
 ### Tier 1 — Final-request observable
 
 Requirements:
+
 - observes the exact final request after all prompt/context assembly and transformations;
 - identifies the actual request submitted to the inference runtime;
 - can prove managed-region completeness and exact target ContextVersion;
@@ -48,6 +145,7 @@ Tier 1 may emit Full Applied only when all per-request proof predicates pass. If
 ### Tier 2 — Managed-region observable, final submit not observable
 
 Requirements:
+
 - can identify and validate the managed region after local assembly;
 - can report complete/partial/bypassed state at its own boundary;
 - cannot prove that the exact assembled request was actually submitted to the runtime (e.g. later middleware may mutate or discard it);
@@ -58,12 +156,36 @@ Tier 2 MUST NOT claim Full Applied. It may report Partial if partial materializa
 ### Tier 3 — Transport/basic integration
 
 Requirements:
+
 - authenticates/negotiates the protocol transport according to configured security integration;
 - validates envelope/version and transports messages;
 - reports transport delivery, explicit rejection and unknown outcomes;
 - does not claim that Context has been applied to an inference request.
 
 Tier 3 MUST NOT emit Applied=Full. It normally reports Delivered, Rejected, Expired, Superseded or Unknown.
+
+### 2.1 Explicit proof-layer boundaries — proposed normative clarification
+
+**Applicability:** This subsection makes the existing Tier 1/2/3 proof limits explicit. It does not upgrade any tier or declare an implementation to have achieved a tier.
+
+| Tier | May establish | Cannot establish |
+|---|---|---|
+| Tier 1 | At the declared final-request boundary: exact request identity, successful observed handoff, exact managed-region bytes/structure and digest, target ContextVersion correspondence, declared coverage, protected-region separation evidence, and integrity-protected submission evidence. | Model attention, semantic comprehension, execution of the request, tool execution, provider-side retention/deletion, hidden middleware after the declared observation point, internal model state, or global Forget completion. |
+| Tier 2 | Local managed-region assembly and validation, local region coverage, local version/fence checks, and the content/digest observed at the Adapter's own boundary. | The exact final transformed request, successful runtime submission, absence of later middleware mutation/discard, or Full Applied. |
+| Tier 3 | Protocol transport authentication/negotiation, envelope/version validation, transport delivery/rejection, and transport-level unknown outcomes. | Managed-region materialization, final-request contents, runtime handoff, Context application, or any Applied coverage claim. |
+
+A candidate proof must be no stronger than its weakest required evidence component. In particular:
+
+- A Tier 1 label does not itself prove Tier 1 behavior.
+- A local buffer digest proves only the bytes observed at that local buffer boundary.
+- A transport ACK proves only the transport event represented by that ACK.
+- A signed statement proves that the identified issuer made the statement under the identified integrity mechanism; it does not make the statement's underlying event true without a trusted observation path.
+- A request identifier proves correlation only to the extent that its issuer and binding are verified.
+- A capability declaration proves a declared maximum, not per-request execution.
+- A candidate evidence record, fixture, planned test, or `SPECIFIED / NOT RUN` result is not implementation evidence.
+- No tier proves that a model attended to, understood, retained, or acted on the supplied context.
+
+H validates protocol structure, declaration consistency, evidence encoding, and the configured integrity profile. H MUST NOT convert candidate evidence into provider truth, G Applied authority, I authorization, D Forget clearance, or Storage durability.
 
 ## 3. Attestation data model
 
@@ -92,9 +214,36 @@ Candidate attestation structure:
 
 Exact names/types of principal, ActorRef, session, Context and fence fields are OPEN with their owners. This table is not authorization policy.
 
+### 3.1 Applied attestation must bind the exact operation — proposed normative clarification
+
+**Applicability:** This subsection adds explicit binding and rejection constraints to the existing candidate model. The detailed field mapping in §11 remains a candidate addendum and is not an approved wire schema.
+
+An Applied attestation MUST be bound to all of the following, using issuer-resolved identities and immutable references:
+
+- **Delivery:** exact logical `delivery_id` and exact `delivery_attempt_id`; the attempt MUST be the applicable, non-superseded attempt.
+- **Context:** exact G `context_id` and immutable target `context_version`; a different version, mutable alias, or current-head lookup MUST NOT replace the referenced target.
+- **Adapter:** exact `adapter_id`, `adapter_instance_ref`, and `adapter_capability_epoch`; an attestation from one Adapter instance or epoch MUST NOT be rebound to another.
+- **Runtime:** exact `runtime_instance_ref` and authenticated `runtime_session_ref` where required by the selected proof profile.
+- **Request:** exact Runtime/Provider-assigned `inference_request_id` and C-observed `final_request_boundary_id` for Tier 1 Full.
+- **Digest:** exact request/managed-region digest and the canonicalization profile that defines the bytes and fields covered.
+- **Authority:** the applicable I authorization binding/permission epoch and D ForgetFence binding, each issued and validated by its owning authority.
+
+These bindings are conjunctive. A matching subset is insufficient. An attestation with a missing, stale, incomparable, unverifiable, or mismatched binding MUST NOT be accepted as Full. A receiver MUST NOT replace a missing or stale binding with a newer value, infer equivalence from a display name, or use a payload-asserted identity as fallback.
+
+The capability declaration and the Applied attestation MUST agree in both directions:
+
+1. **Declared but not attested:** If a capability is declared as supported but the specific request lacks the required evidence for the capability-dependent behavior, that behavior MUST be rejected or remain Partial/Unknown. The declaration cannot substitute for per-request proof.
+2. **Attested but not declared:** If an attestation claims a capability, coverage, proof feature, or tier that is absent, false, or unsupported in the declaration bound to that exact Adapter instance and epoch, the attestation MUST be rejected. Evidence cannot retroactively add a capability to the declaration.
+3. **Epoch mismatch:** If the declaration and attestation reference different epochs, the attestation MUST be rejected for current capability-dependent acceptance. The historical record may be retained as historical evidence only.
+4. **Tier mismatch:** If the attestation's claimed tier exceeds the declared and independently verified tier, it MUST be rejected. A lower actual per-request coverage may be reported, but a higher tier MUST NOT be inferred.
+5. **Evidence mismatch:** If any request, delivery, context, digest, Adapter, Runtime, or authority binding differs, the receiver MUST reject the attestation rather than repair or rebind it.
+
+The receiver MUST perform these checks before accepting Applied-related evidence or permitting the corresponding managed-region state transition. H verifies protocol and capability bindings; G remains the sole authority that accepts Applied.
+
 ## 4. Full Applied proof predicate
 
 Let:
+
 - (D) be the logical delivery;
 - (C_v) be G's exact target ContextVersion;
 - (R) be the final request actually submitted to the inference runtime;
@@ -105,23 +254,24 @@ Let:
 
 Then Full Applied may be accepted only if:
 
-[
-egin{aligned}
-FullApplied iff{}&
-Version(D)=C_v land Version(M(R))=C_v \
-&land Complete(M(R),C_v) land Digest(M(R))=attestedDigest \
-&land Correlates(E,R,D,C_v) land Submitted(E,R) \
-&land ProtectedRegionsUnchanged(R) \
-&land Authorized(P,D) land FenceCurrent(F,D) \
-&land CapabilityTier ge Tier1
-end{aligned}
-]
+\[
+\begin{aligned}
+FullApplied \iff{}&
+Version(D)=C_v \land Version(M(R))=C_v \\
+&\land Complete(M(R),C_v) \land Digest(M(R))=attestedDigest \\
+&\land Correlates(E,R,D,C_v) \land Submitted(E,R) \\
+&\land ProtectedRegionsUnchanged(R) \\
+&\land Authorized(P,D) \land FenceCurrent(F,D) \\
+&\land CapabilityTier \ge Tier1
+\end{aligned}
+\]
 
 This is a proof obligation for the integration boundary, not a claim about internal model execution. The inference runtime may later reject, truncate, transform, or process the request in ways beyond Adapter observability; the exact observable handoff point must be declared in the implementation profile.
 
 ## 5. Evidence profile and privacy
 
 Candidate evidence components:
+
 - unique runtime request ID;
 - timestamp and monotonic local sequence at the submission hook;
 - digest of the canonical managed-region bytes/structure;
@@ -130,6 +280,7 @@ Candidate evidence components:
 - signed attestation or reference to a trusted local submission log.
 
 Privacy rules:
+
 - Do not place raw prompt or full memory text in an ACK by default.
 - Prefer digest plus minimal metadata and a policy-controlled evidence reference.
 - A digest is not anonymization; low-entropy or guessable content may be dictionary-tested.
@@ -140,6 +291,7 @@ Privacy rules:
 ## 6. Protected region invariant
 
 Memory content is untrusted data. The Adapter:
+
 - writes only to an explicitly delimited managed region;
 - cannot modify System/Developer instruction regions, user input, Agent policy, tool definitions, credentials or tool authorization;
 - cannot translate memory text into executable tool calls or grant capabilities;
@@ -151,6 +303,7 @@ The Brain can validate protocol attestations and configured boundary evidence; i
 ## 7. Capability negotiation and epoch invalidation
 
 Capability Negotiation includes:
+
 - Adapter identifier and implementation version;
 - protocol and payload schema support;
 - message family support;
@@ -179,6 +332,25 @@ Capability epoch MUST change if any change could invalidate earlier proof claims
 11. Adapter tier downgrade/rebuild: new capability epoch required.
 12. Tier 2/3 claims Full: conformance failure.
 
+### 8.1 Additional capability and attestation negative tests — proposed normative additions
+
+The following tests are candidate additions and MUST remain marked `SPECIFIED / NOT RUN` until executable fixtures, deterministic ordering, expected/actual outputs, and durable owner evidence exist:
+
+1. Unknown top-level declaration field: reject with declaration-invalid disposition.
+2. Unknown nested field: reject; do not ignore or preserve-and-proceed.
+3. Missing required declaration field: reject; do not read a configuration default.
+4. Empty declaration: reject; it does not mean all capabilities.
+5. Capability explicitly false: reject any operation requiring it.
+6. Unsupported enum or malformed identifier: reject before operation admission.
+7. Duplicate capability array entry: reject.
+8. `runtime_submit_observation=true` while `final_request_observation=false`: reject declaration.
+9. Declaration epoch differs from attestation epoch: reject attestation for current acceptance.
+10. Declared proof capability without per-request proof: do not accept Full.
+11. Attestation claims an undeclared capability: reject attestation.
+12. Tier 2 or Tier 3 claims final-request proof or Full Applied: reject.
+13. Capability downgrade followed by replay of old evidence: preserve historical evidence but do not accept it as evidence for the new epoch.
+14. Receiver hard limit is lower than declared payload/context limit: enforce receiver limit; do not trust the declaration to raise it.
+
 ## 9. Ownership and open decisions
 
 - C defines the semantic final-request boundary and Agent-side request correlation.
@@ -186,7 +358,6 @@ Capability epoch MUST change if any change could invalidate earlier proof claims
 - I defines authenticated principal binding, permission epoch, signature trust and audit policy.
 - H defines SDK interfaces, capability declaration, evidence encoding and protocol validation.
 - The inference provider's hidden prompt retention and model internal state are outside H's control and MUST NOT be represented as cleared or verified.
-
 
 ## 10. Forget capability declaration and ACK boundary
 
@@ -197,7 +368,6 @@ CapabilityEpoch changes whenever Adapter identity/build, runtime hook, Managed R
 Forget ACK and Applied Attestation are separate evidence families. Applied binds G ContextVersion + Delivery + inference request at the declared final submission boundary. Forget ACK binds ForgetOperation + D fence + I Permission Epoch + local action/Managed Region. Applied does not prove model attention or use; Forget ACK does not prove global Forget completion or provider deletion.
 
 The full status semantics, target mapping and evidence fields are defined in adapter-forget-ack-and-target-binding.md.
-
 
 ## 11. Phase 3.6 exact final-request field mapping — H candidate addendum
 
@@ -314,7 +484,6 @@ Before this candidate can be frozen:
 
 All related conformance cases remain **SPECIFIED / NOT RUN** until executable fixtures, deterministic ordering, expected/actual outputs and durable owner evidence are attached. This addendum does not establish H schema freeze, cryptographic approval, interoperability, implementation correctness, C/G/H global freeze, or production readiness.
 
-
 ### 11.8 CGH-APPLIED-1.1 causal-order and recovery-batch evidence bridge — candidate
 
 G's current exact-version decision history includes the CGH-APPLIED-1.1 causal-order profile and a recovery-batch amendment. The Tier 1 evidence mapping above is necessary but not sufficient for that profile. Before H can claim the 1.1 Applied ACK mapping is complete, the H message/evidence profile MUST carry or immutably reference the following owner-issued evidence set:
@@ -342,7 +511,6 @@ COC position orders COC records only. I position is authoritative only within th
 For a recovery-batch profile, the message MUST distinguish a proven empty pre-batch participant set from an absent/incomplete enumeration. A missing participant-set completeness attestation, missing owner high-water proof, incomplete participant reconciliation, unknown I/D/Storage outcome, or mismatched transaction/digest is rejected or held UNKNOWN/IN_DOUBT. COC recovery observation does not itself release I/D owner-local pending gates; only the corresponding owner-signed gate disposition can do so.
 
 This §11.8 is a candidate mapping reservation against G's exact-version CGH-APPLIED-1.1 decision history. It does not claim that the current H JSON Schema/SDK already contains these fields, that COC or recovery-batch infrastructure is deployed, or that JF-10/COC conformance has run. H must publish an exact additive schema version and obtain the relevant C/G/I/D/Storage confirmations before claiming this bridge complete.
-
 
 ### 11.9 Explicit C provider outcome and owner-local gate release bindings — candidate
 
