@@ -35,7 +35,7 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     en: null
@@ -44,13 +44,13 @@ document_metadata:
 # ARCH-CONVERGENCE-001 — Implementation Roadmap
 # ARCH-CONVERGENCE-001 — 实施路线图
 
-## Normative language and authority boundary / 规范性用语与权威边界
+## Terminology and authority boundary / 术语与权威边界
 
-The uppercase terms MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL are to be interpreted as described by RFC 2119, with the capitalization clarification in RFC 8174; they carry those meanings only when written in uppercase. These requirements are normative within this draft's stated subject matter. They do not imply Owner approval, a frozen Owner contract, canonical authority, implementation authorization or acceptance. The metadata remains `decision_status: Draft` and `canonical_status: Non-Canonical`; an approved canonical Owner source prevails in any conflict.
+This document is an informative, non-approved draft. Uppercase requirement words (including MUST, MUST NOT, SHOULD and MAY) are descriptive proposal language only; this document does not assign them RFC 2119 normative force or establish an Owner-approved contract. `decision_status` remains `Draft`, `approver` remains `null`, and `canonical_status` remains `Non-Canonical`; an approved canonical Owner source prevails in any conflict.
 
 `Test-L4` denotes the end-to-end test execution layer defined in the adversarial test matrix. `Assurance-L4` denotes V3 media-level irrecoverability assurance: validated encryption coverage, cryptographic key destruction, and verified treatment of WAL, backups and residual copies. Assurance-L4 is not a database-engine selection, SQLite conformance result, crash-recovery result or test execution layer.
 
-大写术语 MUST、MUST NOT、REQUIRED、SHALL、SHALL NOT、SHOULD、SHOULD NOT、RECOMMENDED、MAY 和 OPTIONAL 应按照 RFC 2119 解释，并遵循 RFC 8174 对大小写的澄清；仅在全部使用大写时才具有这些规范含义。本草案仅在其明确规定的主题范围内提出规范性要求。这不代表 Owner 批准、Owner 契约冻结、规范权威、实现授权或验收。元数据仍保持 `decision_status: Draft` 和 `canonical_status: Non-Canonical`；发生冲突时，以已批准的规范性 Owner 来源为准。
+本文档是供参考的、未经批准的草案。大写要求用语（包括 MUST、MUST NOT、SHOULD 和 MAY）仅用于描述提案；本文档不赋予这些用语 RFC 2119 规范效力，也不建立经 Owner 批准的合同。`decision_status` 保持 `Draft`，`approver` 保持 `null`，`canonical_status` 保持 `Non-Canonical`；发生冲突时，以已批准的规范性 Owner 来源为准。
 
 `Test-L4` 表示对抗性测试矩阵定义的端到端测试执行层。`Assurance-L4` 表示 V3 媒体级不可恢复性保证：经过验证的加密覆盖、加密密钥销毁，以及对 WAL、备份和残留副本的经验证处置。Assurance-L4 不是数据库引擎选型、SQLite 符合性结果、崩溃恢复结果或测试执行层。
 
