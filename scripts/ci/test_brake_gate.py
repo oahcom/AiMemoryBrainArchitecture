@@ -549,5 +549,45 @@ class BrakeGateTestCase(unittest.TestCase):
         self.assertIn("collides", decision.reason)
 
 
+    def test_b2_chinese_failure_counts_do_not_strip_digit_suffix(self):
+        for phrase in ("10个失败", "20项失败"):
+            answers = dict(ENGLISH)
+            answers["q3_practical_testing"] = f"Executed pytest; {phrase}, 10 passed with recorded output"
+            parsed, _ = bg.parse_brake_gate_response(make_response(answers), expected_sha=SHA)
+            self.assertIn("q3_practical_testing", bg._question_failures(parsed, 100.0))
+        answers = dict(ENGLISH)
+        answers["q3_practical_testing"] = "Executed pytest; 0个失败, 10 passed with recorded output"
+        parsed, _ = bg.parse_brake_gate_response(make_response(answers), expected_sha=SHA)
+        self.assertNotIn("q3_practical_testing", bg._question_failures(parsed, 100.0))
+
+    def test_b3_unclosed_leading_fence_cannot_be_reused_as_trailing_block(self):
+        body = (
+            "```text\n拒绝发布：存在未解决问题\n"
+            "```yaml\n" + make_response(session="NOT_AVAILABLE") + "\n```\n"
+        )
+        parsed, _ = bg.parse_brake_gate_response(
+            body, expected_sha=SHA, expected_session_id=SID,
+            require_expected_session_id=True,
+        )
+        self.assertIsNone(parsed)
+
+    def test_b4_explicit_no_mitigation_fails_even_when_bugs_are_denied(self):
+        answers = dict(ENGLISH)
+        answers["q5_complexity_and_hidden_bugs"] = (
+            "No mitigation was performed; no unresolved hidden bugs remain."
+        )
+        decision = evaluate(make_response(answers))
+        self.assertFalse(decision.approved)
+        self.assertIn("q5_complexity_and_hidden_bugs", decision.failed_questions)
+
+    def test_b5_rejected_pr_numbers_must_be_positive(self):
+        for value in ("#0", "0"):
+            with self.subTest(value=value):
+                parsed, _ = bg.parse_brake_gate_response(
+                    make_response(rejected=value), expected_sha=SHA
+                )
+                self.assertIsNone(parsed)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -80,7 +80,7 @@ _PLACEHOLDERS = frozenset({"NOT_AVAILABLE", "N/A", "AUTO"})
 _PR_RE = re.compile(r"#?(\d+)")
 _STRUCTURED_OUTSIDE_RE = re.compile(r"(?im)^[ \t]*(?:verdict|blocking_issues|complexity_reduction_actions|rejected_prs|role|release_sha|session_id|q[1-6]_[a-z0-9_]+)\s*:")
 _TEST_FAILURE_RE = re.compile(r"\b(?:failed|failure|failures|error|errors|failing|broken|crashed)\b|失败|未通过|报错|异常退出|崩溃", re.IGNORECASE)
-_ZERO_FAILURE_RE = re.compile(r"\b(?:0\s+(?:failed|failures|errors?)|no\s+(?:failures?|errors?|failed)|zero\s+(?:failures?|errors?))\b|0\s*个?失败|无失败|零失败|0\s*失败|无报错", re.IGNORECASE)
+_ZERO_FAILURE_RE = re.compile(r"\b(?:0\s+(?:failed|failures|errors?)|no\s+(?:failures?|errors?|failed)|zero\s+(?:failures?|errors?))\b|(?<!\d)0\s*[个项条次]?\s*失败|无失败|零失败|(?<!\d)0\s*失败|无报错", re.IGNORECASE)
 MAX_PROMPT_CHARS = 30_000
 
 
@@ -138,7 +138,10 @@ def _parse_prs(value: str) -> tuple[int, ...]:
         raise ValueError("rejected_prs must contain only PR numbers")
     if not any(parts):
         raise ValueError("rejected_prs must contain at least one PR number")
-    return tuple(sorted({int(item.lstrip("#")) for item in parts if item}))
+    numbers = {int(item.lstrip("#")) for item in parts if item}
+    if any(number <= 0 for number in numbers):
+        raise ValueError("rejected_prs must contain positive PR numbers")
+    return tuple(sorted(numbers))
 
 
 def strip_non_authoritative_markdown(text: str) -> str:
@@ -367,8 +370,26 @@ def parse_brake_gate_response(
         # fenced block when trusted dispatcher provenance is required.
         if trailing.start() == 0:
             return None, "standalone fenced Brake Gate block is not authoritative"
-        inner = trailing.group("body")
-        if any(re.match(r"^[ \t]*(?:`{3,}|~{3,})", ln) for ln in inner.splitlines()):
+        # The candidate trailing fence must begin outside every leading fence.
+        # Otherwise it may actually close an unclosed preamble fence and
+        # swallowing it would erase rejection text before the real block.
+        fence_char = ""
+        fence_len = 0
+        for line in raw[:trailing.start()].splitlines():
+            fence_match = re.match(r"^[ \t]*(`{3,}|~{3,})(.*)$", line)
+            if fence_char:
+                if (fence_match and fence_match.group(1)[0] == fence_char
+                        and len(fence_match.group(1)) >= fence_len
+                        and not fence_match.group(2).strip()):
+                    fence_char = ""
+                    fence_len = 0
+            elif fence_match:
+                fence_char = fence_match.group(1)[0]
+                fence_len = len(fence_match.group(1))
+        if fence_char:
+            trailing = None
+        inner = trailing.group("body") if trailing is not None else ""
+        if trailing is not None and any(re.match(r"^[ \t]*(?:`{3,}|~{3,})", ln) for ln in inner.splitlines()):
             trailing = None
         if trailing is not None:
             outside = raw[:trailing.start()] + raw[trailing.end():]
@@ -566,7 +587,8 @@ def _question_failures(
         or re.search(r"(?:no|zero)\s+(?:unresolved\s+)?(?:hidden\s+)?(?:bugs?|leaks?|issues?|risks?|races?)\b.{0,80}\bexcept\b|\bexcept\s+for\s+(?:one|a)\s+(?:known\s+)?(?:leak|bug|issue|risk|race)\b|除了.{0,80}(?:bug|问题|泄漏|风险|竞态)", mitigation, re.I)
         or _COMPLEXITY_NEGATIVE_RE.search(mitigation)
         or re.search(
-            r"mitigation\s+(?:has\s+)?not\s+been\s+(?:performed|implemented|completed)"
+            r"\bno\s+mitigation\b|\bwithout\s+mitigation\b"
+            r"|mitigation\s+(?:has\s+)?not\s+been\s+(?:performed|implemented|completed)"
             r"|未进行复杂度降解|尚未完成复杂度治理",
             mitigation,
             re.IGNORECASE,
