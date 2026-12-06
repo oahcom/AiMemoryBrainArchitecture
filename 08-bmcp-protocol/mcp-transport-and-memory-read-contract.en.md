@@ -85,7 +85,7 @@ For stdio transport:
 
 For Streamable HTTP transport:
 
-- Each HTTP `POST` request body MUST be treated as the message boundary for the JSON-RPC message or messages carried in that request; HTTP response boundaries MUST be respected independently.
+- Each HTTP `POST` request body MUST contain exactly one JSON-RPC message permitted by the negotiated MCP protocol version; a JSON-RPC batch (array) MUST NOT be used as a valid Streamable HTTP `POST` message set. For MCP `2025-11-25`, that single message MAY be a request, notification, or response. For MCP `2026-07-28` and later, a client-originated `POST` body MUST contain exactly one request or notification, and MUST NOT contain a response or JSON-RPC batch. HTTP response boundaries MUST be respected independently.
 - For a stateful Streamable HTTP session using the legacy session mechanism, `Mcp-Session-Id` MUST be used to associate successive HTTP requests with the same logical session.
 - The logical session identified by `Mcp-Session-Id` MUST NOT be equated with, or made dependent on, one continuously open physical TCP connection. Separate HTTP requests MAY use separate underlying connections while referring to the same logical session.
 - A stateless Streamable HTTP exchange MUST be handled according to its request/response boundaries without inventing a persistent connection requirement.
@@ -152,7 +152,7 @@ An empty message frame MUST follow the same parse-failure semantics.
 
 Successful JSON parsing and a valid JSON-RPC request are two independent determinations.
 
-Any valid JSON message that does not conform to the JSON-RPC 2.0 Request Object envelope structure MUST uniformly be classified as `-32600`, not `-32700`, `-32601`, `-32602`, or `-32000`. This includes, but is not limited to: a top-level value that is not an object; a missing or incorrect `jsonrpc: "2.0"`; a missing `method` or a `method` whose type is not String; and a present `params` whose type is neither Object nor Array. This classification is wholly independent of whether an `id` is present, valid, or reliably extractable; even when a valid `id` can be reliably identified, the classification MUST remain `-32600`. The corresponding error response's `id` MUST be handled strictly under JSON-RPC 2.0 Section 5: echo the valid `id` member only when it can be reliably identified in the original request's top-level object; otherwise it MUST be JSON `null`.
+Any valid JSON message that does not conform to the JSON-RPC 2.0 Request Object envelope structure MUST uniformly be classified as `-32600`, not `-32700`, `-32601`, `-32602`, or `-32000`. This includes, but is not limited to: a top-level value that is not an object; a missing or incorrect `jsonrpc: "2.0"`; a missing `method` or a `method` whose type is not String; and a present `params` whose type is neither Object nor Array. This classification is wholly independent of whether an `id` is present, valid, or reliably extractable; even when a valid `id` can be reliably identified, the classification MUST remain `-32600`. The response object's `id` MUST follow the single authoritative definition in Section 3.2.
 
 Error-code classification MUST be determined solely by the decision stages and Request Object envelope structure specified in Section 3.1; the presence, validity, or extractability of an `id` MUST NOT change the error-code classification. Echoing the `id` or using `null` in an error response MUST follow strictly the JSON-RPC 2.0 Section 5 rule stated in Section 3.2.
 
