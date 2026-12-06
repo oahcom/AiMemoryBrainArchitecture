@@ -54,7 +54,7 @@ PR: `#2855`
 
 Base commit: `40afc35eb83761aa0f64dac893198bb064542a49`
 
-Frozen head under review: `691d53df19fa0b100b4a4b1ae84fafdee5268f29`
+Frozen head under review: `4e325ed1fb25493cb0687c8417699d2ec553271d`
 
 Scope: documentation-only architecture alignment and Work Item evidence registration.
 
@@ -88,7 +88,7 @@ The operator reports that BASE_SHA and HEAD_SHA were explicitly supplied:
 
 - BASE_SHA: `40afc35eb83761aa0f64dac893198bb064542a49`
 - HEAD_SHA used by this historical bilingual-check run: `d53c1dc11fdd9e5cbf7b12bbe0477904c5b8c0d4`
-- This historical check is not evidence of a PASS on the later frozen R1 review target `691d53df19fa0b100b4a4b1ae84fafdee5268f29`.
+- This historical check is not evidence of a PASS on the later frozen R1 review target `4e325ed1fb25493cb0687c8417699d2ec553271d`.
 
 Reported output:
 
@@ -128,7 +128,7 @@ The local `oachom-local` worktree inspected during this session was not at the f
 b3afec4ffa9aa80adb5750b437c5431e48b1411a
 ```
 
-It also contained unrelated untracked files. Therefore, no local command result from that worktree is claimed as verification of frozen PR head `691d53df19fa0b100b4a4b1ae84fafdee5268f29`.
+It also contained unrelated untracked files. Therefore, no local command result from that worktree is claimed as verification of frozen PR head `4e325ed1fb25493cb0687c8417699d2ec553271d`.
 
 The following values remain pending operator calculation:
 
