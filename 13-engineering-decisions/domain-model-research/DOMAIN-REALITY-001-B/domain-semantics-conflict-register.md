@@ -1,188 +1,578 @@
 # Domain Semantics Conflict Register
 # 领域语义冲突登记册
 
-- ID: B-CONFLICT-001
-- Status: OPEN REGISTER — no blocking conflict is declared resolved by this document
-- Baseline: main @ b372b62c640a2b656e54b6db62a4ee67d7d8c001
-- Companion: cross-owner-canonical-semantics-matrix.md
+- Register: DOMAIN-REALITY-001-B
+- Baseline commit: `40afc35eb83761aa0f64dac893198bb064542a49`
+- Companion: `cross-owner-canonical-semantics-matrix.md`
+- ADR companion: `fact-claim-identity-adr.md`
+- Scope: Cross-owner semantic conflicts recorded by B.
+- Rule: Existing conflict identifiers and original statuses are preserved.
+- Rule: No conflict is considered resolved merely because a candidate, recommendation or delegated review exists.
 
-## Severity definitions / 严重级别
+## 1. Status and disposition definitions / 状态与处置定义
 
-- BLOCKING: blocks affected cross-owner contract freeze, schema freeze or architecture gate.
-- HIGH: high-impact semantic ambiguity; affected path must fail closed or remain deferred.
-- MEDIUM: meaningful modeling ambiguity requiring resolution before dependent implementation.
-- LOW: localized terminology/documentation inconsistency.
-- INFORMATIONAL: no contradiction found; record for traceability.
+### Original status / 原始状态
 
-## Active conflicts / 未解决冲突
-
-| ID | Severity | Conflicting owners / sources | Exact evidence | Semantic difference and impact | Decision authority | Proposal / blocking gate | Status |
-|---|---|---|---|---|---|---|---|
-| B-CONFLICT-001 | BLOCKING | B root overview vs B bilingual guide; A | main domain overview Blob 4d1debc0ec19b3917f9e76d04bb66da4df4cd346; guide Blobs a9f53a453aec25c47c58c4aea75adc43c83028d3 / 8a19cebacf5aefb0aded5fdbfeaff406291a5cf1; architecture invariants I-04 Blob 33b037318e459ebb73bea33b3186f31a41d5dcfe; A PR #53 | Root overview describes Fact as qualified Claim and labels DECIDED; architecture invariant I-04 requires Fact to remain a distinct domain concept; bilingual guide keeps the Fact/Claim ADR BLOCKED and forbids schema freeze. The concepts may be distinct while object identity/type representation remains OPEN. Claim identity across Memory Versions is also OPEN. | B decides domain semantics through explicit ADR; A registers exact version; D/E consumers must accept | Preserve ADR-BLOCKED; publish exact B ADR with alternatives, evidence, schema impact and consumer acceptance. Blocks B2/B3 and dependent Schema freeze. | OPEN |
-| B-CONFLICT-002 | BLOCKING | C/G/H/I/D/A; Applied evidence | Issue #3; G Applied Blob aa3afa73d8a76cc6f025839c52bfbff6a983046a; C Final Request Blob fd2f47ba6c89bb270e9f2bec956873cb7ae3592b; H capability Blob 74be8374a67da385a5f0f8e34c7aef2b38b72bcf; A candidate package Blob 4961ffefc0f9920efb8425a9b2a7af42d8f64819 | G alone commits Applied; C proves exact actual final submit; H authenticates/transports; I authorization and D fence are independent prerequisites. Historical Applied and current-use eligibility differ. C/D/G/H/I/B exact CGH-APPLIED-1.1 recovery-batch decisions are recorded with enumerated exceptions and Storage confirmed its interface with changes (Issue #3 comments 6920620910 / 6929521979). H local CI reports 60 tests and G full-path fixture reports 38 methods; both use deterministic authority callback/test doubles only. Applied Contract Frozen remains NO; production authority integration, COC/Storage realization and G Applied persistence remain unverified. | G Applied predicate/state; C submission evidence; H wire; I auth; D fence; A registry only | Retain owner-specific exceptions; close only after H schema/crypto governance, C provider-specific idempotency and live provider truth, G Applied persistence, durable COC quorum, Storage same-GID recovery, and L3/L4 end-to-end conformance are proven. Unknown causal order => Unknown/suppress. Blocks B3 and C/G/H production freeze. | OPEN |
-| B-CONFLICT-003 | BLOCKING | I / D / E / Storage / C / A | D Forget Blob 1f0391bc49d007c44ec74165bd33d37412cc7990; Storage JF-10 Blob 94679897e84a6f58fd8b9467b5249e1a885cb0b0; C causal Blob 45a48249717c8cddb07ab96197730ef93d406c22; Issue #10 | I COMMIT_WON is authorization ordering, not Storage publication. Storage VisibilityPointer + PublicationReceipt and exact readback are required for Published. DE-S is candidate; JF-10 P0 open and no physical implementation proof. | I owns policy sequencer/authorization; D fence; Storage physical transaction/visibility; C actual provider boundary; A integrates | Exact I acceptance of JF-10 protocol, named DB engine/version, same-XID recovery, COC durable log, fault injection and independent readback. Blocks B3/B4 and system freeze. | OPEN |
-| B-CONFLICT-004 | BLOCKING | D / I / Storage / F / G / H / external recipients | D Forget Blob 1f0391bc49d007c44ec74165bd33d37412cc7990; I Global Forget Blob 9100061fa986fb6676656169de3fcf9fc1c72664; I joint trust Blob 0cbf6bb7480db873790c454817593a9b1c5548ba | D CanonicalSuppressionComplete is not global Forget completion; I owns global target inventory/exception policy; Storage/backup operators own physical erasure. InventorySealReceipt and external governance approvals are not evidenced. | D canonical suppression; I global policy/completion; Storage/backup physical erase; external recipients own copies | Preserve distinct state/evidence scopes. No physical purge/global completion claim until closed inventory, approvals, target proofs and backup/restore evidence. Blocks B3/B4 for global Forget claims. | OPEN |
-| B-CONFLICT-005 | HIGH | B / I / A / G | B typed identity Blob 0a6b78a842e550b58533b797cdfcd2d954ed6826; B formal type confirmation Blob 3a1e77889cd9a90cd5822d9f0cb3437880868706; I joint closure Blob 0cbf6bb7480db873790c454817593a9b1c5548ba; Issues #5/#6 | PrincipalRef, ActorRef, ScopeRef, EnvironmentRef are distinct and B formally APPROVED its semantic mapping. C/F/G BIH consumer design decisions are ACCEPT WITH ENUMERATED EXCEPTIONS and H ACCEPTED the exact BIH package (Issue #6 CLOSED). However Tenant/Workspace/Project/Agent/Session/Environment scope hierarchy and registry authority remain incomplete; I36 governance approval remains blocked. | B types; I scope isolation/trust/policy; A registry; G scope use | Keep typed refs; prohibit implicit string casts and inheritance. Exact taxonomy/issuer and cross-scope mappings require I/A decision. Consumer approvals apply only to exact pinned versions and do not prove runtime conformance. Blocks affected cross-tenant contracts. | OPEN |
-| B-CONFLICT-006 | HIGH | B / D / E / A | B core entities Blob 8cb5a674eec8eac1f3c4d83c400dc08d00166f23; B guide; A PR #53 | Claim has stable claim_id in legacy core schema, while MemoryVersion embeds ClaimSnapshot; identity continuity across versions is unresolved and Fact/Claim ADR is blocked. | B domain ADR; D versioning; E derivation consumer; A registry | Keep Claim identity/schema as OPEN; model ClaimSnapshot separately only as candidate; no downstream forced identity. Blocks B2/B4. | OPEN |
-| B-CONFLICT-007 | HIGH | B / D / Storage / E | B temporal Blob 8c03a20db1ed54c90db1d5c4c64f5ea7b1324ed7; D commit cursor Blob 4688a0ca487bf4d853c7f0220408abe8d743d159 | Event/Observed/Recorded/Valid times are distinct; canonical commit cursor/Storage Transaction Time is another operational axis. Exact Record Time vs Transaction Time and fuzzy-time schema are not fully bound. | B temporal semantics; D canonical cursor; Storage commit-time authority; E source-time capture | Preserve separate axes; selectively support bitemporal Claims/Relations; do not force all entities into bitemporal schema. Blocks dependent temporal query/schema freeze. | OPEN |
-| B-CONFLICT-008 | HIGH | B / C / G / H | B typed identity Blob 0a6b78...; G Phase 3.7 Blob c1de241...; Issue #3 | RuntimeSessionRef, Session ScopeRef, Conversation, Agent identity and Adapter/runtime instance are distinct. Exact Session/Conversation canonical relation and typed mappings are not fully accepted by C/G consumers. | B type semantics; C/G runtime/context semantics; H authenticated session; I Principal binding | Keep nominal types separate; do not alias conversation ID, session ID, runtime session or scope ID. Require exact consumer acceptance. | OPEN |
-| B-CONFLICT-009 | MEDIUM | B / E / D / I | B relationships Blob e762f84c59f69de7a44baad2123aed46e1ffea16; E derived registration Blob 00e37ba56596e710513c8d0568acd79141d9101b; D Forget Blob 1f0391bc49d007c44ec74165bd33d37412cc7990 | Provenance graph cycles, derivation-edge identity, lineage compaction and post-Forget retention of metadata remain open. | B provenance semantics; E compiler production; D lineage/fence; I retention; Storage persistence | Start with explicit acyclic derivation constraints; permit exceptions only with a well-defined non-recursive lineage proof and retention rules. | OPEN |
-| B-CONFLICT-010 | MEDIUM | B / D / E | B core entities Blob 8cb5...; relationships Blob e762... | Memory Source is modeled as a separately identified source association, but whether Source itself is a canonical entity vs typed origin reference is not justified for all source kinds. | B semantics; E source ingestion; D canonical source authority | Make MemorySource a typed association/value object by default; promote Source to entity only when independent lifecycle/reference/access is demonstrated. | CANDIDATE |
-| B-CONFLICT-011 | MEDIUM | B / G / F / E | G Phase 3.7 Blob c1de241...; F Phase 3.7 Blob 29e9504...; E Phase 3.7 Blob 4fb9e585...; Issue #21 | ContextVersion, F Working Set and E frozen compiler input bundle are distinct; exact relation of ContextEntry identity, ChangeSet and Context Snapshot needs G normative pin/consumer mapping. | G Context; F Runtime; E Compiler; B shared vocabulary | Preserve nominal type separation; no scalar version aliases; reconcile G exact schema and consumer acceptance. | OPEN |
-| B-CONFLICT-012 | MEDIUM | B / A / C / D / E / F / G / H / I / Storage | Responsibility matrix Blob fbeb6935fe874e6c843c25c3a891d6b3242cbfd3; issue #11; issue #7 | Architecture repository has no runtime implementation; no common executable conformance evidence was located. A requires canonical implementation repository and accountable engineering owner. | Project Governance Authority / appointed engineering authority; A coordinates | Do not mark validation/implementation/production ready; identify runtime repo and testing authority. | OPEN |
-
-| B-CONFLICT-013 | BLOCKING | C / H / I / Storage / A | C review Blob 8fd6052cabf58a78962cc2e776398b2a40604bcd; H P0 correction Blob 4ba7e1699215d02224f805a15484b1da2e40c03f; I trust review Blob b6d1ea45825a1c2090abfba42474814f02f073a3; Storage v3.2.11 manifest Blob 54a4f0dab7ab24f1f6fb01f8cc5c7da292f02c57; A blocking review Blob e12cd7b5c79e2234178014243fd51f2e7d51272e | C origin-signer/P0 and immutable C object are separate signed objects; H owns wire extraction/verification; I owns trust profile/issuer/key lifecycle and authorization; Storage owns durable authenticated ingress/replay. H 1.2.14 outer-auth gate remains reference orchestration; C signer profile candidate, I crypto suite/trust registration not approved, H P0 extractor/signature verification and durable replay not implemented. A explicitly says blocking gap / do not freeze. | C owns origin message/P0; H wire; I cryptographic governance/trust; Storage durable ingress; A integration | Require exact C P0/signature profile, I registered trust/key policy, H executable extractor/verification/channel binding/replay, Storage durable acceptance/recovery, independent tests and fresh A review. Gate A/B blocked. | OPEN |
-| B-CONFLICT-014 | HIGH | B / Storage / D / I / COC / E / F / A | B nominal-type review Blob e2bc4c8dde9706bfbe443269b702f1b5aa6965f6; Storage topology ADR Blob bb544ba2f346bdc130d524bd5c7310d86f367988; E review Blob 19d708bc29b6115d7bccb7d320781f452ee28b78; F review Blob 122238146830db6188f00a9788e018a82bfb3f90; Storage v3.2.11 manifest Blob 54a4f0dab7ab24f1f6fb01f8cc5c7da292f02c57 | Per-authority physical serialization anchor has distinct nominal types and must not merge BrainAuthorityRef, D fence/gate/barrier generations, I PermissionEpoch, C sequence, COC position or XID. B approves type boundary only; E/F accept with conditions; Storage manifest remains not jointly accepted/frozen and requires fresh A review. | B domain type semantics; Storage physical implementation; D/I/C/COC own their semantic counters; A integration | Keep anchor as IMPLEMENTATION_DETAIL; do not introduce global counter or domain entity. Require exact Storage ADR acceptance, same-GID recovery, HA/restore and L4 evidence before physical freeze. | OPEN |
-
-| B-CONFLICT-015 | HIGH | A architecture invariant I-10 vs G Applied contract / C final-request evidence / H ACK boundary | Architecture invariants Blob 33b037318e459ebb73bea33b3186f31a41d5dcfe; G Applied Blob aa3afa73d8a76cc6f025839c52bfbff6a983046a; G full-path review Blob 1894860c76336f8739d354b72beed3992cffd17e; C review Blob 8fd6052cabf58a78962cc2e776398b2a40604bcd | I-10 says Context delivery is Applied only after explicit Adapter acknowledgement. G requires complete per-request predicate and exact final-request/provider evidence; H ACK alone is not Applied and does not prove execution/understanding. These can be reconciled if I-10 is a necessary but insufficient condition, but current wording may be misread as sufficient. | A owns global invariant wording; G Applied semantics; C final request proof; H protocol ACK | Clarify I-10 as necessary condition only; define Applied solely by G-owned complete predicate and evidence, never by ACK alone. A should update invariant wording in a separate approved change. | OPEN — clarification required |
-| B-CONFLICT-016 | HIGH | A GOV-DOC-001 / I-23/I-24 vs current B research package | Bilingual policy Blob b51b054b9f1022133666542680df74dfe19de2fb; architecture invariants Blob 33b037318e459ebb73bea33b3186f31a41d5dcfe; current research files in this PR | The research package contains bilingual headings and some translated prose, but several detailed tables/normative sections are not full semantic peers. This violates the current same-change-set parity requirement for an architecture change. | A owns bilingual policy; B owns this research deliverable | Complete full Chinese/English semantic parity for every file and stable IDs before B5. No silent waiver. | OPEN — B5 BLOCKED |
-
-## 1A. 中文冲突严重级别
-
-- **BLOCKING（阻塞）：** 阻止受影响的跨 Owner 契约冻结、Schema 冻结或架构 Gate。
-- **HIGH（高）：** 高影响语义歧义；受影响路径必须 Fail Closed 或延后。
-- **MEDIUM（中）：** 在依赖实现开始前必须解决的建模歧义/复杂度。
-- **LOW（低）：** 不立即破坏不变量的局部术语/文档不一致。
-- **INFORMATIONAL（信息）：** 未发现矛盾，仅为追溯记录兼容差异或边界。
-
-## 1B. Chinese active-conflict mirror / 中文未解决冲突对照
-
-| Conflict ID / 冲突 ID | 严重级别 | 冲突含义与系统影响 | 决策权威 | 解除条件与当前状态 |
-|---|---|---|---|---|
-| B-CONFLICT-001 | BLOCKING | B Overview 将 Fact 描述为限定 Claim 并标记 DECIDED；架构不变量 I-04 要求 Fact 是独立领域概念；双语 Guide 将 Fact/Claim ADR 保持 BLOCKED。可以确认概念区分，但是否为独立对象/类型或限定 Claim 表示仍 OPEN；Claim 跨 MemoryVersion 身份也未决。 | B 通过明确 ADR 决定领域语义；A 登记精确版本；D/E 必须验收消费者影响。 | 保留 I-04 的概念区分和 ADR-BLOCKED；ADR 必须比较备选方案、证据、Schema 影响及 Owner 验收。阻塞 B2/B3 和下游 Schema 冻结。 |
-| B-CONFLICT-002 | BLOCKING | G 单独提交 Applied；C 证明真实 Final Submit；H 负责 Wire；I 授权和 D Fence 是独立前提。历史 Applied 与当前使用资格不同。CGH-APPLIED-1.1 设计决策已记录例外，但 Frozen=NO；H 60 项 CI 与 G 38 项 Full-path Fixture 使用确定性 Authority Double，不能证明生产集成。 | G 决定 Applied 谓词/状态；C 提供 Submit 证据；H 负责 Wire；I 负责认证/授权；D 负责 Fence；A 仅登记集成契约。 | 必须完成 H Schema/Crypto Governance、C Provider Idempotency/真实 Provider Truth、G Applied 持久化、COC Quorum、Storage same-GID Recovery 和 L3/L4 端到端验证。因果顺序未知必须 Unknown/Suppress。 |
-| B-CONFLICT-003 | BLOCKING | I COMMIT_WON 是授权顺序，不是 Storage Published。Published 必须有 Storage VisibilityPointer、PublicationReceipt 和精确读回。DE-S 仍是候选；JF-10 P0 和物理实现证明未完成。 | I 拥有 Policy Sequencer/Authorization；D Fence；Storage 物理事务/可见性；C Provider 边界；A 集成。 | I 精确接受 JF-10；指定数据库引擎/版本；完成 same-XID Recovery、COC Durable Log、故障注入和独立读回。阻塞 B3/B4/系统冻结。 |
-| B-CONFLICT-004 | BLOCKING | D CanonicalSuppressionComplete 不等于 I Global Forget Complete；Storage/备份操作方拥有物理擦除。InventorySealReceipt 和外部治理批准尚无证据。 | D 规范抑制；I 全局策略/完成；Storage/备份物理擦除；外部接收方拥有其副本。 | 保持状态/证据范围分离；完成封闭目标清单、治理批准、目标证明和备份/恢复证据前，不得宣称物理 Purge 或 Global Completion。 |
-| B-CONFLICT-005 | HIGH | PrincipalRef、ActorRef、ScopeRef、EnvironmentRef 不同；B 已正式批准类型映射；C/F/G 对 BIH 设计有例外地接受，H 接受精确包。但 Tenant/Workspace/Project/Agent/Session/Environment 层级和 Registry 权威仍不完整，I36 治理阻塞。 | B 定义类型；I 管 Scope 隔离/Trust/Policy；A 管 Registry；G 使用 Scope。 | 保留类型化引用，禁止隐式字符串转换/继承；I/A 决定精确分类、Issuer 和跨 Scope 映射。消费者接受仅对精确 Pin 有效，不证明运行时一致性。 |
-| B-CONFLICT-006 | HIGH | 旧 Core Schema 有稳定 claim_id，而 MemoryVersion 嵌入 ClaimSnapshot；跨版本身份连续性未决定，Fact/Claim ADR 阻塞。 | B Domain ADR；D 版本；E 派生消费者；A Registry。 | Claim 身份/Schema 保持 OPEN；ClaimSnapshot 仅作为候选，不得强制下游身份。 |
-| B-CONFLICT-007 | HIGH | Event/Observed/Recorded/Valid Time 不同；规范 Commit Cursor/Storage Transaction Time 又是操作时间轴。Record Time 与 Transaction Time 字段权威及模糊时间 Schema 未完全绑定。 | B 时间语义；D 规范 Cursor；Storage Commit Time；E 来源时间捕获。 | 保留独立时间轴；仅对 Claim/Relation 选择性支持双时态；不得强制所有实体使用双时态。 |
-| B-CONFLICT-008 | HIGH | RuntimeSessionRef、Session ScopeRef、Conversation、Agent 身份和 Adapter/Runtime Instance 不同；Session/Conversation 规范关系和类型映射仍需 C/G/H 确认。 | B 类型语义；C/G Runtime/Context；H 认证 Session；I Principal 绑定。 | 保持名义类型分离；不得混用 Conversation ID、Session ID、Runtime Session 或 Scope ID；需要精确消费者验收。 |
-| B-CONFLICT-009 | MEDIUM | Provenance 图循环、Derivation Edge 身份、谱系压缩和 Forget 后元数据保留仍 OPEN。 | B Provenance 语义；E Compiler；D 谱系/Fence；I 保留；Storage 持久化。 | 默认采用明确无环约束；只有具备非递归谱系证明和保留规则时才允许例外。 |
-| B-CONFLICT-010 | MEDIUM | Memory Source 当前为独立来源关联，但 Source 本身是否应成为规范实体，尚未证明适用于所有来源类型。 | B 语义；E 来源摄取；D 规范来源权威。 | 默认将 MemorySource 作为类型化关联/值对象；只有证明独立生命周期/引用/访问需求时才提升为实体。 |
-| B-CONFLICT-011 | MEDIUM | ContextVersion、F Working Set、E Frozen Compiler Input Bundle 不同；ContextEntry 身份、ChangeSet 和 Context Snapshot 的精确关系需 G 规范 Pin/消费者映射。 | G Context；F Runtime；E Compiler；B 共享词汇。 | 保留名义类型分离；禁止标量版本别名；协调 G 精确 Schema 和消费者验收。 |
-| B-CONFLICT-012 | MEDIUM | 架构仓库尚无 Runtime 实现；未找到覆盖全部契约的共同可执行一致性证据。A 要求指定规范实现仓库和负责 Engineering Owner。 | 项目治理权威/指定 Engineering Authority；A 协调。 | 不得标记 Validation/Implementation/Production Ready；必须确定 Runtime Repo 和测试权威。 |
-| B-CONFLICT-013 | BLOCKING | C Origin Signer/P0、H Wire 提取/验证、I Trust Profile/Issuer/Key 生命周期和 Storage Durable Authenticated Ingress/Replay 是独立边界。当前 H 1.2.14 只是 Reference Orchestration；C Signer Profile 候选；I Crypto Suite/Trust 注册未批准；H P0 验证和 Durable Replay 未实现。A 明确要求不得冻结。 | C 拥有 Origin Message/P0；H Wire；I Crypto Trust/Governance；Storage Durable Ingress；A 集成。 | 需要精确 C P0/签名 Profile、I 注册 Trust/Key Policy、H 可执行 Extractor/Verification/Channel Binding/Replay、Storage 持久接收/恢复、独立测试和 A 新审查。Gate A/B 阻塞。 |
-| B-CONFLICT-014 | HIGH | Per-authority 物理 Serialization Anchor 必须与 BrainAuthorityRef、D Fence/Gate/Barrier、I PermissionEpoch、C Sequence、COC Position 和 XID 区分。B 仅批准类型边界；E/F 有条件接受；Storage Manifest 未联合接受/冻结。 | B 领域类型语义；Storage 物理实现；D/I/C/COC 拥有各自计数器；A 集成。 | Anchor 保持 IMPLEMENTATION_DETAIL；不得引入全局计数器或领域实体。物理冻结前需 Storage ADR 验收、same-GID Recovery、HA/Restore 和 L4 证据。 |
-| B-CONFLICT-015 | HIGH | 架构不变量 I-10 表述 Context Delivery 在 Adapter ACK 后 Applied；G 要求完整逐请求谓词和精确 Final Request/Provider 证据。若把 I-10 误读为 ACK 充分条件，就会与 G 契约冲突。 | A 管全局不变量；G 管 Applied；C 管 Final Request 证明；H 管 Protocol ACK。 | A 应澄清 I-10：Adapter ACK 是必要但不充分条件；Applied 只能由 G 完整谓词和证据确定。当前 OPEN。 |
-| B-CONFLICT-016 | HIGH | GOV-DOC-001/I-23/I-24 要求同一变更集完整双语语义对等；当前研究包仍有部分英文单语表格/规范段落。 | A 管双语政策；B 负责本研究交付。 | 所有文件完成双语对等、稳定 ID 对齐后才可通过 B5；不得静默豁免。当前 B5 BLOCKED。 |
-
-## 2. Conflict resolution protocol / 冲突解决流程
-
-1. Pin the exact conflicting artifact branch/path/Blob and, where available, commit SHA. / 精确 Pin 冲突工件的 Branch/Path/Blob，并在可获得时记录 Commit SHA。
-2. Quote the exact semantic clauses and state why they are incompatible (not merely differently worded). / 引用精确语义条款，说明其为何不兼容，而非仅指出措辞不同。
-3. Identify the sole authority for each clause; do not assign a cross-owner authority by convenience. / 为每条语义识别唯一权威，不得为方便而赋予跨 Owner 权限。
-4. Mark affected contract/schema/gate and safe interim behavior (normally fail closed / defer). / 标记受影响的契约/Schema/Gate 及安全临时行为（通常为 Fail Closed/Deferred）。
-5. Obtain explicit Owner-authored decision with exact version and exceptions. / 获取 Owner 明确编写的决定，并记录精确版本和例外。
-6. Update only B-owned synthesis; never edit another Owner's normative file. / 只更新 B 拥有的综合文件；不得编辑其他 Owner 的规范文件。
-7. Re-run bilingual parity and invariant validation; retain superseded evidence and record explicit supersession. / 重新执行双语对等和不变量验证；保留已被替代的证据并明确记录 Supersession。
-
-## 3. Gate status / 门禁状态
-
-No BLOCKING conflict is closed. B3 is NOT PASSED. The latest Phase 3.8 branch reviews add B-CONFLICT-013 (outer-envelope authenticated ingress) and B-CONFLICT-014 (physical serialization anchor acceptance/implementation boundary). This register is an evidence-backed issue ledger, not a claim of independent review, owner acceptance or project governance approval.
-
-尚无 BLOCKING 冲突关闭。B3 未通过。本登记册是有证据支持的问题台账，不代表独立审查、Owner 验收或项目治理批准。
-
-
-## 1C. Resolved at manifest-consistency level — Storage v3.3.1 → v3.3.2 / Manifest 一致性层面已解决 — Storage v3.3.1 → v3.3.2
-
-| Field | Record |
+| Original status | Meaning |
 |---|---|
-| Conflict ID | **B-CONFLICT-017** |
-| Original severity | **BLOCKING** |
-| Original source A | Storage/D Option A topology ADR, Blob `bb544ba2f346bdc130d524bd5c7310d86f367988`: Option A selected as normative v1 logical architecture; L4 physical engine/deployment OPEN. |
-| Original source B | Storage v3.3.1 manifest, Blob `f6e61691ecdcfcbf1fb423cc45242868676ca925`: incorrectly called Option A a “conditional L1 candidate” and cited unpinned A-01–A-05 clarifications. |
-| Corrected successor | Storage v3.3.2 manifest, Blob `5c614375e10698e4931d83deb57d20321445e068`: corrects Option A to selected normative v1 logical architecture, preserves L4 OPEN, removes unsupported A-01–A-05 reference and retains ADR §8.7 anchor obligation. |
-| Exact A re-review | A Phase 3.12.2, Blob `eb3c946065aff4fbc6d76f384402fb9f75fa32dc`: **ACCEPT AS A CONSISTENT EXACT-VERSION CANDIDATE MANIFEST WITH ENUMERATED RELEASE BLOCKERS**; marks the prior inconsistency CLOSED at manifest-consistency level. |
-| Authority | Storage owns its manifest; A owns integration review; B records cross-owner consistency only. Both successor artifacts identify delegated-role provenance, not independent human Owner signatures. |
-| Closure scope | **CLOSED — MANIFEST CONSISTENCY REMEDIATED.** This closes only the Option A status wording and unsupported A-01–A-05 reference. |
-| Remaining limitations | Storage v3.3.2 is NOT JOINTLY ACCEPTED / NOT FROZEN; A review is delegated and exact-version scoped; H 1.2.15 is not included (v3.3.2 binds H 1.2.14); L4 and all production gates remain open. |
+| OPEN | Conflict remains unresolved |
+| CANDIDATE | A proposal exists, but it is not accepted |
+| CLOSED — manifest consistency level | Only the explicitly identified manifest inconsistency is closed |
 
-**English finding.** The original conflict was substantive, not stylistic. Storage v3.3.2 corrects the mismatch, and A Phase 3.12.2 explicitly closes it at manifest-consistency level. The closure is accepted as exact-version source evidence, but not upgraded to independent human Owner approval, global acceptance or production authorization.
+### Required disposition / 必需处置
 
-**中文发现。** 原冲突属于实质性状态矛盾，而非文风差异。Storage v3.3.2 已修正不一致，A Phase 3.12.2 明确在 Manifest 一致性层面将其关闭。该关闭作为精确版本来源证据记录，但不升级为独立人类 Owner 批准、全局验收或生产授权。
+| Disposition | Meaning |
+|---|---|
+| RESOLVED | Both sides have been reconciled by the responsible authorities with exact-version evidence |
+| PENDING | The conflict remains open or awaits the minimum required decision/evidence |
+| MITIGATED | A bounded inconsistency has been corrected or contained, but broader acceptance or closure is not established |
+| OUT-OF-SCOPE | The item is explicitly outside this register's decision scope; its original status remains preserved |
 
-B-CONFLICT-013 remains separately OPEN for authenticated ingress, H 1.2.15 successor binding, I trust/profile/key registration, durable replay and production verification. B-CONFLICT-014 remains separately open for physical serialization-anchor acceptance/implementation boundaries and L4 evidence. B3 remains NOT PASSED.
+### Source-location rule / 来源位置规则
 
-B-CONFLICT-013 仍单独 OPEN，涵盖 Authenticated Ingress、H 1.2.15 后继绑定、I Trust/Profile/Key 注册、Durable Replay 和生产验证。B-CONFLICT-014 仍单独开放，涵盖物理 Serialization Anchor 验收/实现边界及 L4 证据。B3 仍 NOT PASSED。
+`source_a` and `source_b` must identify the original conflicting artifacts by repository path and exact line range.
 
-## 3A. Updated gate / 更新后的门禁
+A Blob SHA, branch name, issue number, summary or reference to another register does not substitute for an original source line range.
 
-B-CONFLICT-017 is **CLOSED at manifest-consistency level**. No claim is made that all blocking conflicts are closed. B3 remains NOT PASSED. This is a source-backed author-side status reconciliation based on Storage v3.3.2 and delegated A Phase 3.12.2 review, not independent human Owner acceptance or governance approval.
+When the exact source line range has not been retrieved from the relevant pinned artifact, the field must use:
 
-B-CONFLICT-017 已在 **Manifest 一致性层面 CLOSED**。不声称所有阻塞冲突均已关闭。B3 仍 NOT PASSED。本次是基于 Storage v3.3.2 和委派 A Phase 3.12.2 复审的有来源作者侧状态协调，不代表独立人类 Owner 验收或治理批准。
+`UNVERIFIED(<reason>)`
 
+No line number may be inferred from a citation, heading number or approximate document structure.
 
-## 4. Current B Owner ADR and H ingress source correction / 当前 B Owner ADR 与 H 入口来源纠偏 — 2026-11-18
+`source_a` 和 `source_b` 必须通过仓库路径及精确行范围标识原始冲突工件。
 
-This section supersedes earlier recommendation wording where it conflicts with the live B Owner branch. It does not close any ADR or cross-owner blocker.
+Blob SHA、分支名、Issue 编号、摘要或其他登记簿引用均不能代替原始来源行号。
 
-本节在与实时 B Owner 分支不一致时，取代此前的建议表述；不关闭任何 ADR 或跨 Owner 阻塞项。
+未从对应 Pin 的原始工件中读取精确行范围时，必须使用 `UNVERIFIED(<原因>)`，不得推测行号。
 
-### 4.1 B-CONFLICT-001 — Fact / Claim / B-CONFLICT-001 — Fact / Claim
+## 2. Active conflicts / 未解决冲突
 
-- **Current B recommendation:** Option A — distinct Claim proposition thread and independently addressable Fact attestation object — is the preferred **CANDIDATE** in B's current Owner branch.
-- **Exact B evidence:** summary ADR Blob `a1024938ff5baba069cf128c69496a44e143330c`; detailed canonical ADR Blob `df77e4a93cb8fef689ae7c828888d960cbf381d6`; consumer map Blob `dd45a37199c9b69ab6b68f65e051a484a04691d4`; branch `session-b-domain-model-phase3` @ `2faf8ec38f14dba49e7263d7a60804dae1a74ee2`.
-- This supersedes the earlier C2/Option B recommendation in the B research ADR. Neither Option A nor B is approved. Both current B ADRs remain ADR-BLOCKED because no formal Architecture Governance authority/approver/timestamp/approval record is recorded.
-- I-04/P-04 require distinction; main Domain Overview and terminology still conflict with that baseline; bilingual guides retain ADR-BLOCKED. Option B would require an explicit Governance amendment to I-04/P-04/terminology before it could become normative.
-- **Status remains BLOCKING / OPEN.** B2 NOT PASSED; no schema freeze.
+### B-CONFLICT-001 — Fact / Claim conceptual identity
 
-- **当前 B 建议：** Option A——独立 Claim 命题线程与可独立寻址 Fact Attestation 对象——是 B 当前 Owner 分支优先推荐的 **CANDIDATE**。
-- **B 精确证据：** 摘要 ADR Blob `a1024938ff5baba069cf128c69496a44e143330c`；详细规范 ADR Blob `df77e4a93cb8fef689ae7c828888d960cbf381d6`；消费者映射 Blob `dd45a37199c9b69ab6b68f65e051a484a04691d4`；分支 `session-b-domain-model-phase3` @ `2faf8ec38f14dba49e7263d7a60804dae1a74ee2`。
-- 这取代 B 研究 ADR 此前倾向 C2/Option B 的建议。Option A 或 B 均未获批准。当前两份 B ADR 仍 ADR-BLOCKED，因为没有记录正式 Architecture Governance 权威/批准人/时间戳/批准记录。
-- I-04/P-04 要求概念区分；Main Domain Overview 和术语仍与该基线冲突；中英文指南保留 ADR-BLOCKED。Option B 若要成为规范方案，必须先由 Governance 明确修订 I-04/P-04/术语。
-- **状态仍为 BLOCKING / OPEN。** B2 未通过；不得冻结 Schema。
+- `original_status`: OPEN
+- `severity`: BLOCKING
+- `owners`: B, Architecture Governance, A, D, E
+- `source_a`: `UNVERIFIED(02-domain-model/domain-model-overview.md 的对应提交正文及精确行范围尚未读取)`
+- `source_b`: `UNVERIFIED(02-domain-model/ADR-001-fact-claim-semantics.md、I-04/P-04 和双语指南的对应精确行范围尚未读取)`
+- `conflict_type`: NORMATIVE_SEMANTIC_CONTRADICTION
+- `disposition`: PENDING
 
-### 4.2 B-CONFLICT-006 — Claim identity / B-CONFLICT-006 — Claim 身份
+**Conflict / 冲突：**
 
-B's current detailed ADR proposes stable ClaimRef + immutable ClaimRevisionRef and exact-revision-targeted Evidence/Provenance; ConflictSet groups incompatible exact ClaimRevisionRefs. These remain CANDIDATE. D owns canonical ID allocation, persistence, revision commit and ConflictSet lifecycle/commit shape after approval. E's CandidateProposition/ExtractionIR remains neutral. No ClaimRef, ClaimRevisionRef, FactRevision or ConflictSet schema is frozen.
+The root domain overview describes Fact as a qualified Claim and labels the decision DECIDED. I-04/P-04 distinguish Fact and Claim as separate domain concepts. The bilingual guides preserve ADR-BLOCKED and prohibit downstream schema freeze.
 
-B 当前详细 ADR 提出稳定 ClaimRef + 不可变 ClaimRevisionRef、针对精确 Revision 的 Evidence/Provenance，以及按不兼容精确 ClaimRevisionRef 分组的 ConflictSet。这些仍为 CANDIDATE。批准后 D 负责规范 ID 分配、持久化、Revision Commit 和 ConflictSet 生命周期/Commit 形态。E 的 CandidateProposition/ExtractionIR 保持中立。ClaimRef、ClaimRevisionRef、FactRevision 或 ConflictSet Schema 均未冻结。
+根领域总览将 Fact 描述为限定 Claim 并标记 DECIDED；I-04/P-04 要求区分 Fact 与 Claim；双语指南仍保留 ADR-BLOCKED，并禁止下游 Schema 冻结。
 
-### 4.3 B-CONFLICT-013 — H 1.2.15 authenticated ingress / B-CONFLICT-013 — H 1.2.15 认证入口
+**Required decision / 所需裁决：**
 
-A Phase 8 B-02 reconciliation Blob `8a0a428ebf9cd8c8fe00562d2267ff490d5c3205` and A H 1.2.15 exact review Blob `582ed576f73d9096dcc77b3a559df8c3b997b895` refine the earlier status:
-- C and I have accepted corrected 1.2.15 schema/P0/order reference contracts **WITH CONDITIONS**; this is not production trust registration or exact current-validator/issuer acceptance.
-- H has a local receiver validator and tests; A found no separate executable issuer pre-sign pipeline.
-- H exact-head CI reported 91 Provider Outcome tests and 288 Recovery Cutoff tests (22 skipped), but deterministic callbacks do not prove production crypto, I registration, durable replay or end-to-end integration.
-- D's exact 1.2.15 currentness/Forget/lineage review, I production trust registration, H issuer execution, Storage successor bundle and fresh A review remain OPEN.
-- Storage v3.3.2 remains H 1.2.14 / C 1.0.1 historical bundle.
+B must provide an explicit canonical ADR. Architecture Governance must identify the authorized decision-maker and approve an exact option. D/E must review their consumer boundaries.
 
-A Phase 8 B-02 协调 Blob `8a0a428ebf9cd8c8fe00562d2267ff490d5c3205` 和 A H 1.2.15 精确复审 Blob `582ed576f73d9096dcc77b3a559df8c3b997b895` 细化了此前状态：
-- C 和 I 已对修正后的 1.2.15 Schema/P0/顺序 Reference 契约作出 **WITH CONDITIONS** 验收；这不是生产 Trust 注册，也不是对当前 Validator/Issuer 的精确验收。
-- H 已有本地 Receiver Validator 和测试；A 未发现独立可执行 Issuer Pre-sign Pipeline。
-- H 精确 Head CI 报告 91 项 Provider Outcome 测试和 288 项 Recovery Cutoff 测试（22 项跳过），但确定性 Callback 不能证明生产 Crypto、I 注册、Durable Replay 或端到端集成。
-- D 对 1.2.15 的 Currentness/Forget/Lineage 精确复审、I 生产 Trust 注册、H Issuer 执行、Storage 后继 Bundle 和 A 新复审仍 OPEN。
-- Storage v3.3.2 仍是 H 1.2.14 / C 1.0.1 历史 Bundle。
+B 必须提供明确的规范 ADR；Architecture Governance 必须明确授权决策人并批准精确方案；D/E 必须审查消费者边界。
 
-B-CONFLICT-013 remains **BLOCKING / OPEN**. Do not confuse A's workstream label “B-02” (H gateway ingress) with B's B2 semantic gate.
+**Gate:** B2/B3 and dependent schema freeze remain blocked.
 
-B-CONFLICT-013 仍 **BLOCKING / OPEN**。不得将 A 工作流标签 “B-02”（H Gateway Ingress）与 B 的 B2 语义 Gate 混淆。
+### B-CONFLICT-002 — Applied authority and evidence
 
-### 4.4 Overall gate / 总体门禁
+- `original_status`: OPEN
+- `severity`: BLOCKING
+- `owners`: C, D, G, H, I, Storage, A
+- `source_a`: `UNVERIFIED(G Applied 契约及精确版本原文行号尚未读取)`
+- `source_b`: `UNVERIFIED(C Final Request、H ACK 和 I Authorization 原文行号尚未读取)`
+- `conflict_type`: AUTHORITY_AND_EVIDENCE_BOUNDARY
+- `disposition`: PENDING
 
-B-CONFLICT-017 remains closed only at manifest-consistency level. B2 remains IN PROGRESS / NOT PASSED; B3 remains NOT PASSED; B4 NOT READY; B5 BLOCKED / NOT PASSED; B6 INDEPENDENT_REVIEW_PENDING. No independent Owner acceptance, governance approval, production ingress, Applied freeze, Forget completion or L4 implementation is claimed.
+**Conflict / 冲突：**
 
-B-CONFLICT-017 仍仅在 Manifest 一致性层面关闭。B2 仍 IN PROGRESS / NOT PASSED；B3 仍 NOT PASSED；B4 NOT READY；B5 BLOCKED / NOT PASSED；B6 INDEPENDENT_REVIEW_PENDING。不宣称独立 Owner 验收、治理批准、生产 Ingress、Applied 冻结、Forget 完成或 L4 实现。
+G owns Applied state. C supplies exact final-submit evidence. H handles transport and ACK. I authorization and D fencing are separate prerequisites. An Adapter ACK alone cannot establish Applied.
 
+G 拥有 Applied 状态；C 提供精确 Final Submit 证据；H 负责传输和 ACK；I 授权及 D Fence 是独立前提。Adapter ACK 本身不能证明 Applied。
 
-### 4.5 B-CONFLICT-006 — D/E/F/G exact consumer status / B-CONFLICT-006 — D/E/F/G 精确消费者状态
+Historical Applied and current-use eligibility are separate. Deterministic test doubles do not establish production authority integration.
 
-The live Owner sources confirm alignment with the blocked boundary, not downstream acceptance:
-- D Canonical Store Blob `6b37c91033fda21f072e2a3bde6f274663b1e76e` explicitly keeps Fact/Claim persistence ADR-BLOCKED and allows only neutral PropositionRef until INT-P0-01 approval. D Memory Versioning Blob `af747f339d03bdd4684b6ed60fca05957dc8e1fb` calls stable Claim ID + immutable ClaimRevision **D Option A**, a candidate under INT-P1-02.
-- E Extraction Blob `c18780403de2d1dbcf471bdb8abdaa009a4a78e1` says CandidateProposition/ExtractionIR is pre-canonical and E excludes canonical Fact/Claim identity. E Evidence/Provenance Blob `38bcacafa89ebe7b3eedb6f38d174e0c6a1f3963` keeps final Evidence/Provenance contracts dependent on D/B/I.
-- F Retrieval Blob `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` assigns Claim identity/status to D, prohibits F from resolving disputed claims and leaves Claim revision identity OPEN.
-- G Context Versioning Blob `05c0739d0c22576a1fd5affc7d73c078c89049b1` pins exact MemoryVersion in ContextEntry; ContextVersion/ChangeSet are G-owned and do not mint Claim/Fact identity.
+历史 Applied 与当前使用资格必须区分。确定性测试替身不能证明生产授权集成。
 
-实时 Owner 来源确认的是与阻塞边界一致，而不是下游验收：
-- D Canonical Store Blob `6b37c91033fda21f072e2a3bde6f274663b1e76e` 明确保留 Fact/Claim 持久化 ADR-BLOCKED，INT-P0-01 批准前只允许中立 PropositionRef。D Memory Versioning Blob `af747f339d03bdd4684b6ed60fca05957dc8e1fb` 将稳定 Claim ID + 不可变 ClaimRevision 称为 **D Option A**，属于 INT-P1-02 下的候选。
-- E Extraction Blob `c18780403de2d1dbcf471bdb8abdaa009a4a78e1` 明确 CandidateProposition/ExtractionIR 属于规范化前表示，E 不负责规范 Fact/Claim 身份。E Evidence/Provenance Blob `38bcacafa89ebe7b3eedb6f38d174e0c6a1f3963` 将最终 Evidence/Provenance 契约保留为依赖 D/B/I 的事项。
-- F Retrieval Blob `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` 将 Claim 身份/状态权威分配给 D，禁止 F 裁决争议 Claim，并将 Claim Revision 身份保留为 OPEN。
-- G Context Versioning Blob `05c0739d0c22576a1fd5affc7d73c078c89049b1` 在 ContextEntry 中固定精确 MemoryVersion；ContextVersion/ChangeSet 由 G 拥有，不创建 Claim/Fact 身份。
+**Required decision / 所需裁决：**
 
-**Option-label warning / 方案编号警告:** D's “Option A” (stable Claim ID + immutable ClaimRevision) is a different decision from B's “Option A” (separate Fact attestation object + Claim proposition thread). Do not treat D's candidate as approval of B's Fact/Claim recommendation. Both remain CANDIDATE and schema freeze remains blocked.
+Require exact G predicate acceptance, C provider evidence, H wire/verification acceptance, I authorization integration, D fence semantics, Storage persistence and independent end-to-end evidence.
 
-**方案编号警告：** D 的 “Option A”（稳定 Claim ID + 不可变 ClaimRevision）与 B 的 “Option A”（独立 Fact Attestation 对象 + Claim 命题线程）是两个不同决策。不得将 D 的候选视为对 B Fact/Claim 建议的批准。两者均仍为 CANDIDATE，Schema 冻结仍受阻。
+必须取得 G 谓词验收、C Provider 证据、H Wire/验证验收、I 授权集成、D Fence 语义、Storage 持久化和独立端到端证据。
 
-B-CONFLICT-006 remains **HIGH / OPEN**. D's candidate is not an accepted revision identity contract; B's Fact/Claim ADR is still blocked; E/F/G provide no substitute approval. No ClaimRef, ClaimRevisionRef, FactRevisionRef or ConflictSet schema may be frozen.
+**Gate:** B3 and affected C/G/H production freeze remain blocked.
 
-B-CONFLICT-006 仍为 **HIGH / OPEN**。D 的候选不是已验收的 Revision 身份契约；B 的 Fact/Claim ADR 仍阻塞；E/F/G 不提供替代批准。不得冻结 ClaimRef、ClaimRevisionRef、FactRevisionRef 或 ConflictSet Schema。
+### B-CONFLICT-003 — Authorization commit versus Storage publication
+
+- `original_status`: OPEN
+- `severity`: BLOCKING
+- `owners`: I, D, Storage, C, A
+- `source_a`: `UNVERIFIED(I JF-10/COMMIT_WON 契约的原始文件及行号尚未读取)`
+- `source_b`: `UNVERIFIED(Storage VisibilityPointer/PublicationReceipt 契约的原始文件及行号尚未读取)`
+- `conflict_type`: STATE_AND_TRANSACTION_SEMANTICS
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+I COMMIT_WON represents authorization ordering, not proof that Storage has published the committed record. Published requires the Storage-owned visibility and readback evidence.
+
+I COMMIT_WON 表示授权顺序，不代表 Storage 已发布提交记录。Published 必须具有 Storage 所有的可见性和读回证据。
+
+**Required decision / 所需裁决：**
+
+Exact I protocol acceptance, named database engine/version, same-XID recovery, durable COC log, fault injection and independent readback.
+
+必须取得 I 精确协议验收、明确数据库引擎/版本、same-XID Recovery、持久 COC 日志、故障注入及独立读回证据。
+
+**Gate:** B3/B4 and system freeze remain blocked.
+
+### B-CONFLICT-004 — Canonical suppression versus global Forget
+
+- `original_status`: OPEN
+- `severity`: BLOCKING
+- `owners`: D, I, Storage, backup operators, F, G, H
+- `source_a`: `UNVERIFIED(D CanonicalSuppressionComplete 原始契约及行号尚未读取)`
+- `source_b`: `UNVERIFIED(I Global Forget、Storage 物理擦除及备份恢复契约原始行号尚未读取)`
+- `conflict_type`: LIFECYCLE_AND_ERASURE_AUTHORITY
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+Canonical suppression is not equivalent to global Forget completion. I owns global target inventory and exception policy; Storage and backup operators own physical erasure and recovery evidence.
+
+Canonical Suppression 不等于 Global Forget 完成。I 拥有全局目标清单及例外策略；Storage 和备份操作方拥有物理擦除及恢复证据。
+
+**Required decision / 所需裁决：**
+
+Closed target inventory, governance approvals, target-specific erasure proof and backup/restore evidence.
+
+必须取得封闭目标清单、治理批准、目标级擦除证明及备份/恢复证据。
+
+**Gate:** B3/B4 remain blocked for global Forget claims.
+
+### B-CONFLICT-005 — Typed identity and scope hierarchy
+
+- `original_status`: OPEN
+- `severity`: HIGH
+- `owners`: B, I, A, G
+- `source_a`: `UNVERIFIED(B typed identity and formal type confirmation source lines have not been retrieved)`
+- `source_b`: `UNVERIFIED(I scope hierarchy, trust and registry authority source lines have not been retrieved)`
+- `conflict_type`: TYPE_AND_AUTHORITY_BOUNDARY
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+PrincipalRef, ActorRef, ScopeRef and EnvironmentRef are distinct nominal types. B's semantic mapping and exact consumer acceptances do not establish a complete Tenant/Workspace/Project/Agent/Session/Environment hierarchy or complete I36 governance approval.
+
+PrincipalRef、ActorRef、ScopeRef 和 EnvironmentRef 是不同名义类型。B 的语义映射及精确消费者验收并不意味着 Tenant/Workspace/Project/Agent/Session/Environment 层级已经完整，也不意味着 I36 治理审批已经完成。
+
+**Required decision / 所需裁决：**
+
+I/A must establish exact taxonomy, issuer authority, scope mappings and registry ownership.
+
+I/A 必须确定精确分类、Issuer 权威、Scope 映射及 Registry 所有权。
+
+**Gate:** Affected cross-scope contracts remain blocked.
+
+### B-CONFLICT-006 — Claim identity across MemoryVersions
+
+- `original_status`: OPEN
+- `severity`: HIGH
+- `owners`: B, D, E, A
+- `source_a`: `UNVERIFIED(02-domain-model/core-entities.md 中 claim_id 和 ClaimSnapshot 定义的精确行号尚未读取)`
+- `source_b`: `UNVERIFIED(B 当前 Owner 详细 ADR、D Canonical Store 和 Memory Versioning 原始行号尚未读取)`
+- `conflict_type`: ENTITY_IDENTITY_AND_VERSION_SEMANTICS
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+The legacy core schema declares a stable claim_id and embeds ClaimSnapshot in MemoryVersion, but the identity continuity rule is unresolved.
+
+Current B Owner Option A proposes stable ClaimRef and immutable ClaimRevisionRef. D separately proposes stable Claim ID plus immutable ClaimRevision as its own candidate. D's candidate does not approve B's separate Fact/Claim Option A.
+
+旧 Core Schema 声明稳定 claim_id，并在 MemoryVersion 内嵌 ClaimSnapshot，但身份连续性规则尚未确定。
+
+B Owner 当前 Option A 提出稳定 ClaimRef 和不可变 ClaimRevisionRef。D 也单独提出稳定 Claim ID 加不可变 ClaimRevision 候选。D 的候选不构成对 B 独立 Fact/Claim Option A 的批准。
+
+**Required decision / 所需裁决：**
+
+B/Architecture Governance must decide the Fact/Claim boundary. D must accept canonical identity allocation, revision persistence and commit semantics. E/F/G must accept their respective exact-revision consumption boundaries.
+
+B/Architecture Governance 必须裁决 Fact/Claim 边界。D 必须验收规范身份分配、Revision 持久化和提交语义。E/F/G 必须验收各自的精确 Revision 消费边界。
+
+**Gate:** B2/B4 and dependent identity schema freeze remain blocked.
+
+### B-CONFLICT-007 — Domain time versus transaction time
+
+- `original_status`: OPEN
+- `severity`: HIGH
+- `owners`: B, D, Storage, E
+- `source_a`: `UNVERIFIED(B temporal semantics original clauses and exact lines not retrieved)`
+- `source_b`: `UNVERIFIED(D commit cursor and Storage transaction-time authority original clauses and exact lines not retrieved)`
+- `conflict_type`: TEMPORAL_SEMANTIC_BOUNDARY
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+Occurred, Observed, Recorded and Valid Time are different temporal dimensions. D canonical commit cursor and Storage Transaction Time are operational axes. Record Time and Transaction Time authority, including fuzzy-time representation, are not fully bound.
+
+Occurred、Observed、Recorded 和 Valid Time 是不同时间维度。D 规范 Commit Cursor 和 Storage Transaction Time 属于操作时间轴。Record Time 与 Transaction Time 的权威及模糊时间表达尚未完全绑定。
+
+**Required decision / 所需裁决：**
+
+B defines domain-time meaning; D defines canonical cursor; Storage defines commit-time authority; E defines source-time capture.
+
+B 定义领域时间语义；D 定义规范 Cursor；Storage 定义 Commit Time 权威；E 定义来源时间捕获。
+
+**Gate:** Dependent temporal query/schema freeze remains blocked.
+
+### B-CONFLICT-008 — Session and Conversation identity
+
+- `original_status`: OPEN
+- `severity`: HIGH
+- `owners`: B, C, G, H, I
+- `source_a`: `UNVERIFIED(B typed identity original clauses and exact lines not retrieved)`
+- `source_b`: `UNVERIFIED(C/G/H Session and Conversation consumer contracts and exact lines not retrieved)`
+- `conflict_type`: ENTITY_IDENTITY_AND_REFERENCE_MAPPING
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+RuntimeSessionRef, Session ScopeRef, Conversation, Agent identity and Adapter/Runtime Instance are distinct concepts. Their exact canonical relationships and consumer mappings are not completely accepted.
+
+RuntimeSessionRef、Session ScopeRef、Conversation、Agent 身份及 Adapter/Runtime Instance 是不同概念，其规范关系及消费者映射尚未完整验收。
+
+**Required decision / 所需裁决：**
+
+C/G/H must pin their exact consumer contracts; B maintains nominal type boundaries; I confirms Principal binding.
+
+C/G/H 必须固定精确消费者契约；B 保持名义类型边界；I 确认 Principal 绑定。
+
+**Gate:** Affected Session/Conversation contracts remain blocked.
+
+### B-CONFLICT-009 — Provenance lineage and retention
+
+- `original_status`: OPEN
+- `severity`: MEDIUM
+- `owners`: B, E, D, I, Storage
+- `source_a`: `UNVERIFIED(B relationships/provenance original source lines not retrieved)`
+- `source_b`: `UNVERIFIED(E derivation, D Forget, I retention and Storage persistence original lines not retrieved)`
+- `conflict_type`: PROVENANCE_AND_RETENTION_SEMANTICS
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+Provenance graph cycles, derivation-edge identity, lineage compaction and post-Forget metadata retention remain unresolved.
+
+Provenance 图循环、Derivation Edge 身份、谱系压缩以及 Forget 后元数据保留仍未解决。
+
+**Required decision / 所需裁决：**
+
+Define acyclic derivation constraints, permitted exceptions, non-recursive lineage proof and retention rules.
+
+定义无环派生约束、允许的例外、非递归谱系证明及保留规则。
+
+**Gate:** Dependent lineage and Forget implementation remains deferred.
+
+### B-CONFLICT-010 — MemorySource entity versus association
+
+- `original_status`: CANDIDATE
+- `severity`: MEDIUM
+- `owners`: B, D, E
+- `source_a`: `UNVERIFIED(B core entities and relationships exact source lines not retrieved)`
+- `source_b`: `UNVERIFIED(D canonical source authority and E ingestion contracts exact source lines not retrieved)`
+- `conflict_type`: ENTITY_CLASSIFICATION
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+MemorySource is represented as an independently identified source association. Whether every source type requires a canonical Source entity with an independent lifecycle has not been demonstrated.
+
+MemorySource 被表示为具有独立标识的来源关联，但尚未证明所有来源类型都需要具有独立生命周期的规范 Source 实体。
+
+**Existing candidate / 现有候选：**
+
+Use a typed association/value object by default. Promote Source to an entity only if an independent lifecycle, reference or access requirement is demonstrated.
+
+默认使用类型化关联/值对象。只有证明存在独立生命周期、引用或访问需求时才提升为实体。
+
+**Required decision / 所需裁决：**
+
+B/D/E must provide exact use cases and ownership evidence.
+
+B/D/E 必须提供精确使用场景及所有权证据。
+
+### B-CONFLICT-011 — ContextVersion, Working Set and compiler input
+
+- `original_status`: OPEN
+- `severity`: MEDIUM
+- `owners`: B, G, F, E
+- `source_a`: `UNVERIFIED(B shared vocabulary and relationship clauses exact lines not retrieved)`
+- `source_b`: `UNVERIFIED(G Context, F Working Set and E compiler input exact lines not retrieved)`
+- `conflict_type`: VERSION_AND_SNAPSHOT_SEMANTICS
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+ContextVersion, F Working Set and E frozen compiler input bundle are distinct objects. The exact relationship between ContextEntry identity, ChangeSet and Context Snapshot requires G's normative pin and consumer mapping.
+
+ContextVersion、F Working Set 和 E Frozen Compiler Input Bundle 是不同对象。ContextEntry 身份、ChangeSet 与 Context Snapshot 的精确关系仍需 G 的规范 Pin 和消费者映射。
+
+**Required decision / 所需裁决：**
+
+G must define exact Context semantics; F/E must accept the pinned references. No scalar version aliases.
+
+G 必须定义精确 Context 语义；F/E 必须验收固定引用。禁止标量版本别名。
+
+### B-CONFLICT-012 — Runtime implementation and conformance authority
+
+- `original_status`: OPEN
+- `severity`: MEDIUM
+- `owners`: Project Governance, A, B, C, D, E, F, G, H, I, Storage
+- `source_a`: `UNVERIFIED(Responsibility matrix exact original lines not retrieved)`
+- `source_b`: `UNVERIFIED(Implementation repository and Engineering Owner governance record exact lines not retrieved)`
+- `conflict_type`: GOVERNANCE_AND_IMPLEMENTATION_AUTHORITY
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+The architecture repository does not establish a common executable implementation/conformance authority. A requires a designated implementation repository and accountable Engineering Owner.
+
+架构仓库尚未建立共同的可执行实现/一致性权威。A 要求明确指定实现仓库及负责的 Engineering Owner。
+
+**Required decision / 所需裁决：**
+
+Project Governance must name the implementation repository and testing authority.
+
+Project Governance 必须指定实现仓库及测试权威。
+
+**Gate:** Validation, Implementation and Production Ready claims remain prohibited without the required evidence.
+
+### B-CONFLICT-013 — Authenticated ingress and replay
+
+- `original_status`: OPEN
+- `severity`: BLOCKING
+- `owners`: C, H, I, Storage, A
+- `source_a`: `UNVERIFIED(C origin-signer/P0 exact source file and line ranges not retrieved)`
+- `source_b`: `UNVERIFIED(H wire verification, I trust registration and Storage durable ingress/replay exact source lines not retrieved)`
+- `conflict_type`: SECURITY_AUTHORITY_AND_DURABILITY_BOUNDARY
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+C owns origin signer/P0 semantics. H owns wire extraction and verification. I owns trust profile, issuer/key lifecycle and authorization. Storage owns durable authenticated ingress and replay.
+
+The recorded H 1.2.14 outer-auth gate is reference orchestration rather than proof of complete production ingress. C signer profile and I trust registration are not established as approved production contracts. H executable verification and Storage durable replay remain separate evidence requirements.
+
+C 拥有 Origin Signer/P0 语义；H 拥有 Wire 提取和验证；I 拥有 Trust Profile、Issuer/Key 生命周期及授权；Storage 拥有持久化认证入口及 Replay。
+
+已记录的 H 1.2.14 Outer-auth Gate 属于 Reference Orchestration，并不能证明生产 Ingress 完整。C Signer Profile 和 I Trust 注册尚未证明为已批准生产契约。H 可执行验证及 Storage Durable Replay 仍是独立证据要求。
+
+**Required decision / 所需裁决：**
+
+Require exact C P0/signature profile, I registered trust/key policy, H executable verification/channel binding/replay, Storage durable acceptance/recovery, independent tests and fresh A review.
+
+必须取得精确 C P0/Signature Profile、I 注册 Trust/Key Policy、H 可执行验证/Channel Binding/Replay、Storage 持久接收/恢复、独立测试及 A 新审查。
+
+**Gate:** A/B affected release gates remain blocked.
+
+### B-CONFLICT-014 — Physical serialization anchor
+
+- `original_status`: OPEN
+- `severity`: HIGH
+- `owners`: B, Storage, D, I, COC, E, F, A
+- `source_a`: `UNVERIFIED(B nominal-type review exact original source lines not retrieved)`
+- `source_b`: `UNVERIFIED(Storage topology ADR/manifest and D/I/C/COC counter contracts exact original lines not retrieved)`
+- `conflict_type`: PHYSICAL_IMPLEMENTATION_AND_IDENTITY_BOUNDARY
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+The per-authority physical serialization anchor must remain distinct from BrainAuthorityRef, D Fence/Gate/Barrier generations, I PermissionEpoch, C Sequence, COC Position and XID.
+
+B's type-boundary approval does not establish Storage physical implementation acceptance or L4 completion. E/F conditional acceptance does not substitute for Storage acceptance.
+
+Per-authority 物理 Serialization Anchor 必须与 BrainAuthorityRef、D Fence/Gate/Barrier Generation、I PermissionEpoch、C Sequence、COC Position 和 XID 保持区分。
+
+B 的类型边界批准不代表 Storage 物理实现已经验收或 L4 已完成。E/F 有条件接受不能替代 Storage 验收。
+
+**Required decision / 所需裁决：**
+
+Keep the anchor as IMPLEMENTATION_DETAIL. Require exact Storage ADR acceptance, same-GID recovery, HA/restore and L4 evidence before physical freeze.
+
+Anchor 保持 IMPLEMENTATION_DETAIL。物理冻结前必须取得精确 Storage ADR 验收、same-GID Recovery、HA/Restore 和 L4 证据。
+
+### B-CONFLICT-015 — Applied predicate versus Adapter ACK
+
+- `original_status`: OPEN — clarification required
+- `severity`: HIGH
+- `owners`: A, G, C, H
+- `source_a`: `UNVERIFIED(A architecture invariant I-10 exact original line not retrieved)`
+- `source_b`: `UNVERIFIED(G Applied predicate, C Final Request evidence and H ACK boundary exact original lines not retrieved)`
+- `conflict_type`: NORMATIVE_PREDICATE_AND_EVIDENCE_SUFFICIENCY
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+I-10 describes Context Delivery as Applied after explicit Adapter acknowledgement. G requires a complete per-request predicate and exact Final Request/Provider evidence. H ACK alone cannot establish Applied.
+
+I-10 将 Context Delivery 描述为在 Adapter ACK 后 Applied。G 要求完整逐请求谓词及精确 Final Request/Provider 证据。H ACK 本身不能证明 Applied。
+
+The wording can be reconciled if ACK is necessary but insufficient. This interpretation has not been established by an approved clarification.
+
+若将 ACK 解释为必要但不充分条件，双方语义可以协调，但这一解释尚未通过正式批准的澄清建立。
+
+**Required decision / 所需裁决：**
+
+A must explicitly clarify I-10 in its own authorized change. G remains the authority for the complete Applied predicate.
+
+A 必须通过自己的授权变更明确澄清 I-10。G 仍是完整 Applied 谓词的权威。
+
+**Boundary:** This register does not authorize editing A's invariant.
+
+### B-CONFLICT-016 — Bilingual semantic parity
+
+- `original_status`: OPEN — B5 BLOCKED
+- `severity`: HIGH
+- `owners`: A, B
+- `source_a`: `UNVERIFIED(A GOV-DOC-001 and I-23/I-24 exact original lines not retrieved)`
+- `source_b`: `UNVERIFIED(Current B research package complete English/Chinese paired source lines not independently compared)`
+- `conflict_type`: GOVERNANCE_AND_BILINGUAL_PARITY
+- `disposition`: PENDING
+
+**Conflict / 冲突：**
+
+The same-change-set bilingual requirement requires semantic parity, not merely bilingual headings or partial translation. The existing register identifies English-only or non-equivalent normative tables and sections as a B5 blocker.
+
+同一变更集双语要求的是语义对等，而不是只有双语标题或部分翻译。现有登记簿指出，英文单语或语义不等价的规范表格及章节构成 B5 阻塞。
+
+**Required decision / 所需裁决：**
+
+Complete semantic parity for every affected file and stable identifier alignment; obtain A's exact-version validation.
+
+完成所有受影响文件的语义对等和稳定标识符对齐；取得 A 的精确版本验证。
+
+### B-CONFLICT-017 — Storage manifest consistency
+
+- `original_status`: CLOSED — manifest consistency level only
+- `severity`: Original BLOCKING
+- `owners`: Storage, D, A
+- `source_a`: `UNVERIFIED(Storage/D Option A topology ADR Blob bb544ba2f346bdc130d524bd5c7310d86f367988; original path and line range not retrieved)`
+- `source_b`: `UNVERIFIED(Storage v3.3.1 manifest Blob f6e61691ecdcfcbf1fb423cc45242868676ca925; original path and line range not retrieved)`
+- `conflict_type`: MANIFEST_STATUS_AND_VERSION_PIN_INCONSISTENCY
+- `disposition`: MITIGATED
+
+**Original conflict / 原始冲突：**
+
+Storage v3.3.1 manifest described Option A as a conditional L1 candidate, while the Storage/D Option A topology ADR identified it as the normative v1 logical architecture, with L4 physical engine/deployment still OPEN.
+
+Storage v3.3.1 Manifest 将 Option A 描述为 Conditional L1 Candidate，而 Storage/D Option A Topology ADR 将其标记为规范 v1 逻辑架构，同时 L4 物理引擎/部署仍 OPEN。
+
+**Recorded remediation / 已记录整改：**
+
+- Corrected successor: Storage v3.3.2 manifest, Blob `5c614375e10698e4931d83deb57d20321445e068`.
+- Recorded A review: Phase 3.12.2, Blob `eb3c946065aff4fbc6d76f384402fb9f75fa32dc`.
+- Recorded finding: ACCEPT AS A CONSISTENT EXACT-VERSION CANDIDATE MANIFEST WITH ENUMERATED RELEASE BLOCKERS.
+
+**Closure boundary / 关闭边界：**
+
+The recorded closure applies only to manifest-consistency wording and the unsupported A-01–A-05 reference.
+
+It does not establish:
+
+1. Independent human Owner approval.
+2. Global architecture acceptance.
+3. Joint Storage acceptance.
+4. L4 physical implementation completion.
+5. Production authorization.
+6. Acceptance of later successor artifacts not included in the pinned manifest.
+
+该关闭仅适用于 Manifest 一致性措辞和缺乏支持的 A-01–A-05 引用。
+
+它不代表独立人类 Owner 批准、全局架构验收、Storage 联合验收、L4 物理实现完成、生产授权，或未包含在固定 Manifest 中的后续工件已获接受。
+
+**Disposition rationale:** MITIGATED preserves the original bounded closure while preventing it from being misrepresented as complete architecture acceptance.
+
+**处置依据：** MITIGATED 保留原有有限范围的关闭状态，同时防止将其误报为完整架构验收。
+
+## 3. Conflict inventory summary / 冲突清单汇总
+
+| ID | Original status | Severity | Disposition |
+|---|---|---|---|
+| B-CONFLICT-001 | OPEN | BLOCKING | PENDING |
+| B-CONFLICT-002 | OPEN | BLOCKING | PENDING |
+| B-CONFLICT-003 | OPEN | BLOCKING | PENDING |
+| B-CONFLICT-004 | OPEN | BLOCKING | PENDING |
+| B-CONFLICT-005 | OPEN | HIGH | PENDING |
+| B-CONFLICT-006 | OPEN | HIGH | PENDING |
+| B-CONFLICT-007 | OPEN | HIGH | PENDING |
+| B-CONFLICT-008 | OPEN | HIGH | PENDING |
+| B-CONFLICT-009 | OPEN | MEDIUM | PENDING |
+| B-CONFLICT-010 | CANDIDATE | MEDIUM | PENDING |
+| B-CONFLICT-011 | OPEN | MEDIUM | PENDING |
+| B-CONFLICT-012 | OPEN | MEDIUM | PENDING |
+| B-CONFLICT-013 | OPEN | BLOCKING | PENDING |
+| B-CONFLICT-014 | OPEN | HIGH | PENDING |
+| B-CONFLICT-015 | OPEN — clarification required | HIGH | PENDING |
+| B-CONFLICT-016 | OPEN — B5 BLOCKED | HIGH | PENDING |
+| B-CONFLICT-017 | CLOSED — manifest consistency level | Original BLOCKING | MITIGATED |
+
+Disposition counts:
+
+- RESOLVED: 0
+- PENDING: 16
+- MITIGATED: 1
+- OUT-OF-SCOPE: 0
+- Total: 17
+
+No B-CONFLICT-018 is added. No independently verified new conflict has been established within this two-file slice.
+
+处置数量：
+
+- RESOLVED：0
+- PENDING：16
+- MITIGATED：1
+- OUT-OF-SCOPE：0
+- 合计：17
+
+本轮没有新增 B-CONFLICT-018，因为没有在本次限定范围内独立核实出新的冲突。
+
+## 4. Conflict resolution protocol / 冲突解决流程
+
+1. Pin both conflicting artifacts by repository, branch/ref, path and Blob SHA.
+2. Retrieve both complete source passages and record exact line ranges.
+3. Identify the semantic incompatibility rather than merely different wording.
+4. Identify the unique authority responsible for each conflicting clause.
+5. Record the affected contract, schema and architecture gate.
+6. Preserve the safe interim behavior, normally fail closed or defer.
+7. Obtain explicit Owner-authored decisions with exact versions and exceptions.
+8. Update only B-owned synthesis. Never change another Owner's normative artifact.
+9. Re-run bilingual parity and invariant validation.
+10. Retain superseded evidence and record explicit supersession.
+
+1. 使用 Repository、Branch/Ref、Path 和 Blob SHA 固定双方冲突工件。
+2. 读取双方完整原文并记录精确行范围。
+3. 识别实质语义冲突，而非仅指出措辞差异。
+4. 明确双方条款各自唯一的责任权威。
+5. 记录受影响契约、Schema 和架构 Gate。
+6. 保留安全临时行为，通常为 Fail Closed 或 Deferred。
+7. 取得 Owner 明确编写的决定及精确版本和例外。
+8. 只更新 B 所有的综合文件，不修改其他 Owner 的规范工件。
+9. 重新执行双语对等及不变量验证。
+10. 保留被替代证据并明确记录 Supersession。
+
+## 5. Gate status / 门禁状态
+
+No claim is made that all blocking conflicts are closed.
+
+B-CONFLICT-017 remains mitigated only at manifest-consistency level.
+
+B-CONFLICT-001 and B-CONFLICT-006 remain unresolved. The Fact/Claim ADR remains OPEN. B2/B3 remain NOT PASSED. B4 remains NOT READY. B5 remains BLOCKED pending bilingual parity. B6 remains subject to independent review.
+
+本登记簿不声称所有阻塞冲突已经关闭。
+
+B-CONFLICT-017 仍仅在 Manifest 一致性层面得到缓解。
+
+B-CONFLICT-001 和 B-CONFLICT-006 仍未解决。Fact/Claim ADR 仍为 OPEN。B2/B3 仍 NOT PASSED；B4 仍 NOT READY；B5 仍因双语对等要求而 BLOCKED；B6 仍须独立审查。
+
+This register records source-backed status and explicit verification gaps. It does not constitute independent human Owner acceptance, Architecture Governance approval, production authorization or architecture freeze.
+
+本登记簿记录有来源支持的状态及明确的核验缺口，不构成独立人类 Owner 验收、Architecture Governance 批准、生产授权或架构冻结。
