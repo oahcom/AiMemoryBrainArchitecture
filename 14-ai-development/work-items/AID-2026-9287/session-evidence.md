@@ -19,10 +19,12 @@ document_metadata:
       last_verification_note: >-
         The manifest structure and citation repair were inspected during
         preparation of this record. The operator reports 21 passing carrier
-        tests. The four requested Work Item gates have not yet been run against
-        the committed candidate tree by this AI session. Historical original
-        prompt and full session transcript are not available as verifiable
-        exports.
+        tests and supplies the executed Round 1 prompt artifact's byte count,
+        SHA-256 digest, and Git blob ID. The four requested Work Item gates
+        were reported green on the preceding candidate tree; the revised
+        manifest and prompt artifact still require validation against the
+        resulting candidate tree. The historical session transcript and
+        session identifier remain unavailable as verifiable exports.
     usage_status: Active
     modification_status: Active-Modified
     supersession:
@@ -62,7 +64,7 @@ document_metadata:
 
 ## Session role / use case
 
-This AI-assisted session prepared a schema-compliant Work Item manifest and
+This AI-assisted work prepared a schema-compliant Work Item manifest and
 its supporting Session Evidence record for the documentation-only repair
 associated with PR #2870.
 
@@ -75,18 +77,29 @@ repository files, execute repository tests, or claim CI results.
 
 ## Actual AI input
 
-NOT_RECORDED
+The executed Round 1 prompt is recorded as:
 
-The complete historical executed prompt and transcript for the original
-M21 Round 1 authoring session are not available as verifiable exports in this
-record. The current repair request is visible in the active conversation,
-but it is not substituted for the historical original prompt snapshot.
+`14-ai-development/work-items/AID-2026-9287/prompt-v1.md`
 
-No historical prompt bytes, digest, or session identifier are claimed.
-The manifest therefore records prompt provenance as `NOT_AVAILABLE` and
-session reference status as `NOT_RECORDED`. The referenced snapshot path is
-intentionally absent; the validator permits this when the prompt provenance
-is not `VERIFIED` and the session reference is not `RECORDED`.
+The operator reports that this file is a byte-for-byte copy of the actual
+Round 1 task prompt from `p01_round1.md`, without wrapper text. The supplied
+byte-level identity data is:
+
+- Bytes: `7167`
+- SHA-256: `e08ee1f7bf618f1299f71419313d2fad6aeee9eda4b28279692a3cc7f804d167`
+- Git blob SHA-1: `0129f5a3822e0c3debb1712f743bce5edb0827a8`
+
+The manifest pins this prompt artifact using its repository path, Git blob
+ID, SHA-256 digest, and byte count. Its
+`executed_prompt_provenance` is `VERIFIED`, based on the operator-supplied
+byte-level verification facts. This record does not claim that this AI
+session independently recomputed those values from the candidate Git tree.
+
+The prompt artifact records the executed prompt bytes; it is not a transcript
+of the complete historical session. The historical session identifier and
+full transcript remain unavailable as verifiable exports. Accordingly,
+`implementing_ai_session` remains `NOT_RECORDED` and
+`session_reference_status` remains `NOT_RECORDED`.
 
 ## AI-visible output
 
@@ -107,43 +120,51 @@ but do not claim to reproduce the complete earlier authoring session.
 3. Read the existing AID-2026-345 and AID-2026-1013 manifest examples.
 4. Read the Session Evidence validator's manifest-entry and prompt-snapshot
    validation logic.
-5. Confirmed that the schema requires all 20 top-level keys, including
-   `session_evidence`.
+5. Confirmed that the schema requires all 20 original top-level keys,
+   including `session_evidence`.
 6. Confirmed that `implementation.status` accepts `NOT_APPLICABLE`.
-7. Confirmed that an absent prompt snapshot is permitted when its provenance
-   is not `VERIFIED` and its session reference is not `RECORDED`.
-8. Drafted the manifest with an empty Issue reference list because this PR
+7. Inspected the validator rules relevant to prompt snapshot presence and
+   prompt digest/byte matching.
+8. Recorded the operator-supplied Round 1 prompt path, byte count, SHA-256,
+   and Git blob ID as the prompt artifact's provenance data.
+9. Drafted the manifest with an empty Issue reference list because this PR
    does not link an Issue.
-9. Recorded the operator-reported 21 passing carrier tests without claiming
-   that this AI session executed them.
+10. Recorded the operator-reported 21 passing carrier tests without claiming
+    that this AI session executed them.
 
 ## Not performed
 
 - No repository file write, commit, push, or PR update by this AI session.
 - No executable implementation or test-file creation.
 - No independent rerun of the 21 carrier tests.
-- No execution of `check_work_item_manifest_schema.py` against the candidate
-  Git tree.
-- No execution of `check_work_item_registry.py` against the candidate tree.
-- No execution of `check_work_item_documentation_links.py` against the
+- No execution of `check_work_item_manifest_schema.py` against the revised
+  candidate Git tree.
+- No execution of `check_work_item_registry.py` against the revised
   candidate tree.
-- No execution of `check_work_item_placeholders.py` against the candidate
-  checkout.
-- No post-repair CI run.
+- No execution of `check_work_item_documentation_links.py` against the
+  revised candidate tree.
+- No execution of `check_work_item_placeholders.py` against the revised
+  candidate checkout.
+- No independent recomputation of the prompt file's byte count, SHA-256,
+  or Git blob ID from the candidate Git tree.
+- No post-revision CI run.
 - No independent architecture review or Owner acceptance.
 
 ## Result status
 
 - Citation repair: operator reports 21 carrier tests passed.
-- Manifest schema: drafted against the inspected schema; candidate-tree
-  execution remains pending.
-- Session Evidence: required manifest fields are supplied; historical
-  original prompt and transcript remain `NOT_RECORDED`.
+- Prompt artifact: operator reports the executed Round 1 prompt was copied
+  byte-for-byte and supplies its byte count, SHA-256, and Git blob ID.
+- Manifest schema: drafted against the inspected schema; revised
+  candidate-tree execution remains pending.
+- Session Evidence: prompt snapshot path and digest metadata are pinned;
+  historical session identifier and transcript remain `NOT_RECORDED`.
 - Implementation: `NOT_APPLICABLE`.
-- CI: `NOT_ESTABLISHED`.
+- CI: `NOT_ESTABLISHED` for this revised candidate.
 - Independent review: `PENDING`.
 - Owner acceptance: `PENDING`.
 
-This record distinguishes inspected source, operator-reported test results,
-and work not performed by this AI session. It does not convert reported
-results into independently verified execution evidence.
+This record distinguishes inspected source, operator-reported test and
+prompt-artifact facts, and work not performed by this AI session. It does
+not convert reported results into independently verified execution
+evidence.
