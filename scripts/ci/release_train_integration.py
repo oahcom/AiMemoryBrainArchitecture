@@ -480,6 +480,11 @@ def initialize_staging_branch(
             if getattr(head, "returncode", 1) != 0:
                 raise RuntimeError(f"Could not resolve staging HEAD for {staging_branch}")
             return str(head.stdout).strip(), [dict(item) for item in verified], []
+        if getattr(ancestor, "returncode", 1) != 1:
+            raise RuntimeError(
+                "Could not verify integration ancestry "
+                f"(returncode={ancestor.returncode}; stderr={getattr(ancestor, 'stderr', '').strip()})"
+            )
     checkout = run_git(["checkout", "-B", staging_branch, main_sha])
     if getattr(checkout, "returncode", 1) != 0:
         raise RuntimeError(f"Could not initialize {staging_branch} at main {main_sha}")
