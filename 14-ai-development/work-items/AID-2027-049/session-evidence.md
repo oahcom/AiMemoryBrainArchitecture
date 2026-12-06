@@ -72,38 +72,55 @@ AID-2026-345 carrier data pins that exact path and line; the 1:N statement for t
 is carried on the following line instead. `scripts/ci/aid_2026_345_carrier_validation.py`
 returns `AID-2026-345 CARRIER CHECK PASS`.
 
+### Required contexts
+
+Observed head: `3e9a38759a7aa159d00a3ba052d4bc69c6c2eec5`.
+
+The six contexts pinned in `scripts/ci/config/main-required-contexts.json` pass:
+`BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `Test reachability`,
+`crate-layering`, `rt-gates` and `rust-workspace-test`. `Session Evidence` also passes.
+
 ### Repository hygiene
 
-PR run: 47624325894.
+Run: 47643287496.
 
-The PR body contained an invalid path claim: `scripts/check_line_endings.py`. The actual repository
-path is `scripts/ci/check_line_endings.py`. This is a PR description defect, not a source-code
-defect.
+The only finding is `'14-ai-development/work-items/AID-2026-1013/manifest.yaml':
+REVIEW_NODE_NOT_MAPPING`. The check reports `review_contract_base_findings=1` and
+`review_contract_head_findings=1` with `baseline_growth=0`, so the base tree and this head tree
+carry the same single finding. `scripts/ci/baselines/review-contract.txt` holds no entries and the
+ratchet rule permits it to shrink only, so this is a post-freeze regression in an untouched work
+item and is not repaired here.
 
-### Session Evidence
+### Work-item claim uniqueness
 
-PR run: 47624325953.
+Run: 47643287572.
 
-The validator reported: `MISSING: Issue #1866: undeclared historical Issue must use
-LEGACY_UNDECLARED and N/A`. Issue #1866 was created on 2026-11-30, before the 2026-12-04 policy
-effective date, so the PR mapping now declares it as a legacy undeclared Issue.
+The gate reports `CLAIM_INVALID` for `refs/heads/aid-claims/AID-2027-020` (`efafff2f`) and
+`refs/heads/aid-claims/AID-2027-063` (`508f60f2`): neither commit carries `records/` or
+`attestations/`. Running the same gate with `--base` and `--head` both set to the origin/main tip
+`40afc35eb83761aa0f64dac893198bb064542a49` reproduces both violations with `introduced=0`, so the
+failure exists independently of this branch.
 
 ### Test reachability canary
 
-Main baseline run: 47512048185. PR run: 47624325999.
+Run: 47643287611.
 
-Both runs fail in the same unchanged test `test_noop_rerun_keeps_already_released_today_branch_locked`
-with the same unexpected `timeout` keyword argument TypeError in `local_remote_run()`. This is
-recorded as a pre-existing failure and is not repaired within this documentation-only PR.
+The required `Test reachability` context passes. The canary workflow additionally runs
+`test_release_train.py`, `test_release_train_integration.py`, `test_claim_issue.py` and
+`test_release_approval.py`; this branch changes 18 files, none under `scripts/`, so any self-test
+failure there is inherited and is not repaired within this documentation-only PR.
 
 ### GOV-DOC-002
 
-Main baseline run: 47512048466. PR run: 47624325895.
+Run: 47643287572.
 
-The baseline already contains four pre-existing provenance findings. The PR additionally produces
-twelve changed-document findings. The historical Approved decisions cannot be rewritten under Rule
-L1, and the approval-record directory is outside the authorized scope. No GOV-DOC-002 PASS is
-asserted.
+A detached worktree at the origin/main tip reproduces
+`scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49`
+exiting 1 with four pre-existing `APPROVED_WITHOUT_PROVENANCE` findings. This branch adds twelve
+changed-document findings because the four root, four English and four Simplified Chinese domain
+model documents are Approved and carry no approval record. Historical Approved decisions cannot be
+rewritten under Rule L1 and `09-security-governance/approval-records/` is outside the authorized
+scope, so no GOV-DOC-002 PASS is asserted.
 
 ## Verification boundary
 
