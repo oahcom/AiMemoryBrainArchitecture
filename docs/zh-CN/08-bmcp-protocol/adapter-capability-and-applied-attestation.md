@@ -194,7 +194,8 @@ H 验证协议结构、声明一致性、证据编码和配置的完整性配置
 | 字段 | 必需性 | 用途 |
 |---|---|---|
 | attestation_id | Required | 唯一、不可变的证据记录 |
-| delivery_id / attempt_id | Required | 绑定逻辑 Delivery 和 Attempt |
+| delivery_id | Required | 绑定逻辑 Delivery |
+| delivery_attempt_id | Required | 绑定具体且适用、未被 supersede 的 Delivery Attempt |
 | context_ref / target_context_version | Required | 绑定 G 权威目标 |
 | applied_context_version | Required | 实际物化的 G 版本 |
 | coverage | Required | Full / Partial / Bypassed / Unknown |
@@ -212,7 +213,7 @@ H 验证协议结构、声明一致性、证据编码和配置的完整性配置
 | created_at | Required | Attestation 创建时间 |
 | integrity | Required | 按 I 批准的安全机制生成的 Signature/MAC/Reference |
 
-Principal、ActorRef、Session、Context 和 Fence 字段的精确名称/类型仍由其 Owner 开放决议。本表不是授权策略。
+Principal、ActorRef、Session、Context 和 Fence 字段的精确名称/类型仍由其 Owner 开放决议。本表不是授权策略。`attempt_id` 这一拼写属于非规范字段名；凡其作为字段名出现在任何 Schema、Attestation 或校验实现中，MUST 被拒绝，不得提供别名或兼容映射。
 
 ### 3.1 Applied Attestation 必须绑定精确操作 — 新增候选规范澄清
 

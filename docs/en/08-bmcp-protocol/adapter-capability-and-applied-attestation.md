@@ -194,7 +194,8 @@ Candidate attestation structure:
 | Field | Required | Purpose |
 |---|---|---|
 | attestation_id | Required | Unique immutable evidence record |
-| delivery_id / attempt_id | Required | Bind to logical delivery and attempt |
+| delivery_id | Required | Bind to the logical delivery |
+| delivery_attempt_id | Required | Bind to the specific, applicable non-superseded delivery attempt |
 | context_ref / target_context_version | Required | Bind to G authoritative target |
 | applied_context_version | Required | Actual materialized G version |
 | coverage | Required | Full / Partial / Bypassed / Unknown |
@@ -212,7 +213,7 @@ Candidate attestation structure:
 | created_at | Required | Attestation creation time |
 | integrity | Required | Signature/MAC/reference under approved I security mechanism |
 
-Exact names/types of principal, ActorRef, session, Context and fence fields are OPEN with their owners. This table is not authorization policy.
+Exact names/types of principal, ActorRef, session, Context and fence fields are OPEN with their owners. This table is not authorization policy. The spelling `attempt_id` is non-canonical and MUST be rejected wherever it appears as a field name in any schema, attestation, or validation implementation; no alias or compatibility mapping is permitted.
 
 ### 3.1 Applied attestation must bind the exact operation — proposed normative clarification
 
