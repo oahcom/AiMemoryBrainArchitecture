@@ -70,10 +70,12 @@ Related GitHub objects:
 
 ## Historical validation commit and frozen PR HEAD boundary
 
-GitHub compare confirms that base
-`40afc35eb83761aa0f64dac893198bb064542a49` to historical local content-validation commit
+The historical dispatch baseline / comparison merge-base
+`40afc35eb83761aa0f64dac893198bb064542a49` to historical local
+content-validation commit
 `3ff255fc894e3e0f8c4007b8a774b20628a8e328` is five commits ahead and
-contains exactly 13 changed paths.
+contains exactly 13 changed paths. This is historical comparison metadata,
+not the live GitHub pull-request base.
 
 The historical local content-validation commit `3ff255fc894e3e0f8c4007b8a774b20628a8e328`
 contains the round-2 corrections and refreshed verification evidence. The
@@ -171,9 +173,13 @@ historical local content-validation commit:
 
 ## MCP evidence actually obtained
 
-- GitHub MCP fetched PR #2869. The PR is open and unmerged; its base is
-  `40afc35eb83761aa0f64dac893198bb064542a49`. Before this correction,
-  the frozen PR HEAD was
+- GitHub MCP fetched PR #2869. At that fetch, the PR was open and
+  unmerged, targeted base branch `main`, and reported live base SHA
+  `80f75fa8a692934648e158a84096e5e3bed26bf8`. The historical dispatch
+  baseline / comparison merge-base
+  `40afc35eb83761aa0f64dac893198bb064542a49` is historical snapshot
+  metadata, not the live PR base; live PR base metadata is authoritative
+  and may advance independently. Before this correction, the frozen PR HEAD was
   `8fc6b1534c8146c529aabdd4a1c48fef9202a3df`; the new carrier SHA is
   recorded in the PR body after the branch update.
 - GitHub compare confirms five commits ahead and exactly 13 changed
