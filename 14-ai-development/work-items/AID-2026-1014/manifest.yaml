@@ -48,6 +48,48 @@ scope:
     - "No gate exemption, allowlist, baseline relaxation, acceptance waiver, or additional Phase 1 capability is introduced."
     - "No implementation gate or RT-01 through RT-20 verification obligation is represented as passed by this documentation work."
 
+evidence:
+  - type: ci_check
+    description: >-
+      At PR head cadf0c847fcef1a2e440037d307d810b5d6a1f63, all six required
+      context checks were green: rust-workspace-test, BMCP conformance suite
+      (hard gate), GOV-DOC-001 structural checks, rt-gates, crate-layering,
+      and Test reachability.
+    verification_status: VERIFIED
+  - type: ci_check
+    description: >-
+      Session Evidence workflow completed successfully at PR head
+      cadf0c847fcef1a2e440037d307d810b5d6a1f63; workflow run 47629099028
+      reported SUCCESS.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      scripts/check_bilingual_docs.py was run with BASE_SHA
+      40afc35eb83761aa0f64dac893198bb064542a49 and HEAD_SHA
+      cadf0c847fcef1a2e440037d307d810b5d6a1f63. Output:
+      "Bilingual documentation and prompt-library gate: PASS (6 changed paths inspected)";
+      exit code 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      scripts/test_check_work_item_manifest_schema.py completed with
+      42 tests passing.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      pytest scripts/test_build_legacy_ledger.py completed with 7 tests
+      passing; test_autofill_work_item_manifests.py completed with 12 tests
+      passing; test_apply_manifest_proposals.py completed with 60 tests
+      passing.
+    verification_status: VERIFIED
+  - type: ci_check
+    description: >-
+      GOV-DOC-002 metadata checks remain failing for the six modified
+      research documents because they lack document_metadata (DM-01).
+      This finding is unresolved; this evidence does not represent the
+      metadata check as passed or waived.
+    verification_status: FAILED
+
 documentation:
   - path: "docs/research/product-first/PRODUCT-FIRST-001-INTEGRATION-REVIEW.md"
     relationship: reference
@@ -96,6 +138,7 @@ implementation:
     - "14-ai-development/work-items/AID-2026-1014/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-1014/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-1014/session-evidence.md"
+  tests: []
 
 review:
   required: true
