@@ -95,7 +95,7 @@ reviewed_spec_blobs:
   - path: "07-agent-integration/inference-boundary-model.md"
     git_blob_sha1: "91099b06d94152e3a480a52a1b95919ab3177062"
   - path: "docs/en/07-agent-integration/inference-boundary-model.md"
-    git_blob_sha1: "e53d6387b6bdab086035e193ab9c08422040716d2"
+    git_blob_sha1: "e53d6387b6bdab086035b2e3b4c71947a2d2072f"
   - path: "docs/zh-CN/07-agent-integration/inference-boundary-model.md"
     git_blob_sha1: "8d60ec6efe388e84f1c6007ba10bcc6b84925756"
 verdict: PASS
@@ -134,7 +134,7 @@ Recorded output:
 docs/en/07-agent-integration/applied-evidence-contract.md 74f1e85ddffef57d254e193ab9c08422040716d2
 docs/zh-CN/07-agent-integration/applied-evidence-contract.md 86388def2514b78ba286e04b78b4fc32f9ca03dd
 07-agent-integration/inference-boundary-model.md 91099b06d94152e3a480a52a1b95919ab3177062
-docs/en/07-agent-integration/inference-boundary-model.md e53d6387b6bdab086035e193ab9c08422040716d2
+docs/en/07-agent-integration/inference-boundary-model.md e53d6387b6bdab086035b2e3b4c71947a2d2072f
 docs/zh-CN/07-agent-integration/inference-boundary-model.md 8d60ec6efe388e84f1c6007ba10bcc6b84925756
 ```
 
