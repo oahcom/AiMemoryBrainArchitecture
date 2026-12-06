@@ -865,6 +865,8 @@ Verified reads must attach `ProvenanceRecord`, `ContentTrust`, and `TaintSet`. T
 
 The available frozen decision material does not provide a separate, independently specified BR-06 finding text. No additional BR-06 requirement is inferred or fabricated here. Any more detailed BR-06 wording must be taken from the authoritative red-team source rather than reconstructed from an issue number or neighboring findings.
 
+**Status: `NOT-IN-REPO` — the original BR-06 text is not present in this repository; it stays pending verification against the authoritative red-team source.**
+
 ## BR-07 — Seven Explicit Event-Store Ports
 
 The event-store boundary must be split into seven explicit Ports:
