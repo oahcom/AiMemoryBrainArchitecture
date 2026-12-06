@@ -196,12 +196,12 @@ _LEADING_VERDICT_TOKEN_RE = re.compile(
     re.IGNORECASE,
 )
 _NARRATIVE_CONFLICT_RE = re.compile(
-    r"(?:(?<![A-Za-z\-])(?:request[\s_-]+changes|changes[\s_-]+requested|accept[\s_-]+with[\s_-]+changes|needs[\s_-]+changes|not[\s_-]+approve(?:d)?|no[\s_-]+approve|conditional(?:ly)?[\s_-]+approv\w*|reject(?:ed)?|blocked\s+by)\b|驳回|打回|退回修改|需修改|需要修改|不通过|拒绝|有条件通过|有条件批准)",
+    r"(?:(?<![A-Za-z\-])(?:request[\s_-]+changes|changes[\s_-]+requested|accept[\s_-]+with[\s_-]+changes|needs[\s_-]+changes|not[\s_-]+approve(?:d)?|no[\s_-]+approve|conditional(?:ly)?[\s_-]+approv\w*|reject(?:ed)?|blocked|cannot\s+proceed|prohibited)\b|驳回|打回|退回修改|需修改|需要修改|不通过|拒绝|有条件通过|有条件批准)",
     re.IGNORECASE,
 )
 _VERDICT_JSON_RE = re.compile(r'"(?:final[\s_-]+)?verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
 _GLOBAL_CONFLICT_RE = re.compile(
-    r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested|approval\s+(?:(?:is|was|remains|has\s+been)\s+)?(?:conditional|contingent|subject\s+to|revoked|withdrawn|rescinded)|(?:conditional|revoked|withdrawn|rescinded)\s+approval|conditionally\s+approved|not\s+an\s+unconditional\s+approval|(?:do\s+not|don't)\s+recommend\s+approv\w*|recommend\s+against\s+approv\w*|approval\s+is\s+not\s+recommended|oppose\s+approv\w*)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布|有条件批准|有条件通过)",
+    r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested|approval\s+(?:(?:is|was|remains|has\s+been)\s+)?(?:conditional|contingent|subject\s+to|revoked|withdrawn|rescinded)|(?:conditional|revoked|withdrawn|rescinded)\s+approval|conditionally\s+approved|not\s+an\s+unconditional\s+approval|(?:do\s+not|don't|cannot|can't|would\s+not|wouldn't|unable\s+to|not)\s+recommend(?:ing)?\s+approv\w*|recommend\s+against\s+approv\w*|approval\s+is\s+not\s+recommended|oppose\s+approv\w*)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布|有条件批准|有条件通过)",
     re.IGNORECASE,
 )
 _STANDALONE_VERDICT_TOKENS = frozenset({

@@ -1789,6 +1789,13 @@ class ReleaseTrainTests(unittest.TestCase):
             "Conclusion: I recommend against approval.\nFinal Verdict: APPROVE",
             "Conclusion: Approval is not recommended.\nFinal Verdict: APPROVE",
             "Conclusion: I oppose approving this PR.\nFinal Verdict: APPROVE",
+            "Conclusion: The PR remains blocked pending P1 remediation.\nFinal Verdict: APPROVE",
+            "Conclusion: The release is blocked until CI passes.\nFinal Verdict: APPROVE",
+            "Conclusion: This PR cannot proceed until fixed.\nFinal Verdict: APPROVE",
+            "Conclusion: Merge remains prohibited until resolved.\nFinal Verdict: APPROVE",
+            "Conclusion: I would not recommend approval.\nFinal Verdict: APPROVE",
+            "Conclusion: I cannot recommend approval.\nFinal Verdict: APPROVE",
+            "Conclusion: I am unable to recommend approval.\nFinal Verdict: APPROVE",
             "Conclusion: No blocking findings remain.\n",
         ):
             ok_b, _ = parse_strict_final_verdict(bad)
