@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "993be1c1a7c0bd8845de18bcb23b1279d592c214fac42644d4f42322a82d0fdf"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner F/R 设计阶段批准 2026-12-02（§3.1-§3.6 与 §4.1-§4.4 已批准；实现未验证）"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-12-01"
       last_verification_note: "Owner F/R 设计阶段批准已于 2026-12-02 完成（§1.3 闭合条件与实现仍待完成/Unverified）。"
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
   authority:
     canonical_status: "Non-Canonical"
     normative_status: "Normative"
@@ -41,21 +41,33 @@ document_metadata:
 - **主要关注点：** 在激活、检索、调度、Working Set 和缓存操作中，对 D 权威 Forget Fence 状态的运行时消费与强制执行。
 - **权限边界：** D 拥有并签发权威 Forget Fence 状态，并确定其当前性。F 消费该状态并强制执行抑制。本文件不授予 F 签发、推进、重建或独立认证 D Forget Fence 的权限。
 
-这是 `05-memory-runtime` 中第一份 Phase 3.8 修订文档。所提供的 `05-memory-runtime/README.md` 清单列出了五份现有文档，并未列出 Phase 3.8 修订。README 在第 65 行声明 “All five documents below”，第 67 行为表头，第 68 行为分隔行，并在第 69–73 行列出五份现有文档。其清单计数 `5/15` 出现在第 88 行。目录索引没有本修订的条目，因此本修订在 `05-memory-runtime/README.md` 中的载体状态为 `NOT STATED`（第 67–73 行的表格；第 88 行的 `5/15`）。
+当前目录根目录包含八个文件：
 
-五份现有文档如下：
-
-1. `runtime-overview.md`
+1. `README.md`
 2. `activation-policy-engine.md`
-3. `retrieval-engine.md`
-4. `runtime-scheduling.md`
-5. `working-set-and-cache.md`
+3. `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`
+4. `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md`
+5. `retrieval-engine.md`
+6. `runtime-overview.md`
+7. `runtime-scheduling.md`
+8. `working-set-and-cache.md`
 
-现有文档均将自身标记为 Draft、Unverified 和 Informative。它们存在于仓库中，并不能证明已获得 Owner 批准、已实现或符合 BMCP 1.2.17。
+该目录包含五份核心 Runtime 设计规范、一份导航索引，以及一组双语 Phase 3.8.1-R 修订文件。
+
+核心设计规范的当前元数据记录为 Approved / Canonical / Normative，但证据验证仍为 Unverified。当前 Phase 3.8.1-R 修订的状态为 Under-Review / Non-Canonical / Normative，其实现和闭合证据仍为 Unverified。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。
+
+不得混淆以下元数据语义：
+
+- 文档批准不等于实现验收。
+- 文档的 Canonical 状态不授予其 Owner 对其他子系统的权威。
+- 消费方规范性要求不证明生产方 schema 或权威已经实现。
+- 双语文件存在不独立证明语义一致性。
+
+目录索引还需要单独进行一致性修正：现有描述文本和库存计数没有一致反映八文件目录清单及当前批准元数据。本修订不将目录索引视为独立的子系统权威。
 
 ### 1.2 生命周期与规范性解释
 
-本修订的状态为 **Approved (Design Only) / Unverified / Non-Canonical**（Owner F/R 2026-12-02 设计阶段批准；§1.3 闭合条件与实现仍待完成/Unverified）。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
+本修订当前版本的状态为 **Under-Review / Unverified / Non-Canonical**。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 闭合条件与实现仍待完成/Unverified。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
 
 关键字 **MUST**、**MUST NOT**、**SHOULD**、**SHOULD NOT** 和 **MAY** 应解释为以下规范性要求级别：
 
@@ -64,7 +76,7 @@ document_metadata:
 - **MAY** 表示允许采用的选项。
 - **NOT STATED** 表示所提供的权威基线或所引用的运行时源文件没有说明相关要求。这并不意味着可以推断、弱化或默默补全该要求。
 
-未提供 Owner 审批人或批准日期。未提供实现验证。本文件 MUST NOT 被描述为已获 Owner 批准、已认证、已验证、已实现或已被 Owner 接受。
+未提供适用于当前版本的 Owner 审批人或批准日期。元数据中保留的审批人和批准日期仅对应 `approved_version` 所标识的上一内容哈希版本，不能证明当前版本已获得批准。未提供实现验证。本文件 MUST NOT 被描述为已获 Owner 批准、已认证、已验证、已实现或已被 Owner 接受。
 
 ### 1.3 仓库落地的闭合条件
 
@@ -92,11 +104,11 @@ document_metadata:
    - `unknown_currentness_fails_closed`；
    - `numeric_generation_order_does_not_establish_currentness`；
    - `restore_reconciles_fence_before_working_set_repopulation`。
-4. `05-memory-runtime/README.md` MUST 为本修订添加索引行，并一致地更新清单计数和描述性文本。
+4. `05-memory-runtime/README.md` 的索引行、清单计数和描述性文本修正，以及相应的外部双语镜像，MUST 通过单独的配对后续 PR 处理；这些不是本 PR 内要求修改的内容。
 5. 仓库适用的 schema 与文档验证门禁 MUST 全部通过。至少，`git diff --check` MUST 成功退出。适用于已变更文件的任何仓库配置 schema、文档、格式化和测试门禁也 MUST 成功退出。
 6. 落地记录 MUST 标明经过测试的确切 commit 以及实际命令结果。缺失的工件、缺失的命令结果或未运行的检查 MUST 记录为 `NOT_SUPPLIED` 或 `NOT RUN`，不得将其表述为通过。
 
-这些闭合条件说明了需要提供哪些内容才能证明仓库已具备落地条件。它们并不声称当前已经存在任何所列工件、测试、README 变更或门禁结果。
+这些闭合条件说明了需要提供哪些内容才能证明仓库已具备落地条件。对 `05-memory-runtime/README.md` 及其外部双语镜像的单独配对修正属于本 PR 之外的后续工作；此处并不声称该修正已经完成。
 
 ## 2. 范围
 
@@ -144,6 +156,226 @@ document_metadata:
 **D 权威当前性不变量。** proof generation 与 high-water 值之间的数值关系本身并不能证明该 generation 是最新适用的 Fence。F MUST NOT 通过本地比较计数器来推断当前性。只有成功的 D 权威当前性判定，且该判定由通过必要绑定和验证检查的有效 proof 表示，才能确立当前性。
 
 **三值结果不变量。** 运行时当前性评估 MUST 恰好产生 `VALID`、`INVALID` 或 `UNKNOWN` 三种结果之一。运行时代码 MUST NOT 增加第四种结果，也 MUST NOT 将 `UNKNOWN` 重新解释为成功、过期但仍可使用或尽力而为的授权状态。
+
+### 2.4 F 子能力归属与状态隔离
+
+Memory Runtime 包含三个不同的逻辑子能力：Runtime Lifecycle、Retrieval 和 Activation。
+
+这些是架构职责边界，不代表独立进程、服务、crate 或独立部署组件。
+
+#### Runtime Lifecycle
+
+F 拥有：
+
+- Runtime Session 身份绑定与会话本地执行生命周期；
+- 请求准入、执行状态、取消和终止；
+- 有界的请求本地协调状态；
+- 可丢弃 Working Set 的生命周期及 F 本地失效 generation；
+- 执行截止时间、配额和资源释放。
+
+F 不拥有：
+
+- Canonical Memory、Claim、Entity 或 Relation 的身份；
+- Canonical Memory Version 或生命周期迁移；
+- ForgetOperation、ForgetFence namespace 或权威 Forget generation；
+- CanonicalCommitCursor 或 D 签发的生命周期权威；
+- Event acceptance、Event payload custody 或 compile-outbox 终态；
+- 全局保留策略、授权策略或安全审计权威。
+
+Runtime Session 终止不等于 Canonical Memory 删除、Forget 完成、Event 拒绝或编译完成。
+
+#### Retrieval
+
+F Retrieval 拥有：
+
+- Recall 请求解释与执行计划；
+- 受 Scope 约束的检索通道路由；
+- 已授权候选生成；
+- 精确版本的规范状态重新验证；
+- 候选融合、去重和排序；
+- 按通道报告完整性和新鲜度；
+- 不可变 RetrievalResult 构建。
+
+Retrieval 消费 D 所有的规范身份和生命周期状态、E 所有的索引发布与 watermark 信息，以及 I 所有的授权决策。
+
+Retrieval MUST NOT 创建或修改 Canonical Memory、推进 D cursor、发布索引、签发权限证据或修改 G ContextVersion。
+
+#### Activation
+
+F Activation 拥有：
+
+- 对已经授权且通过规范状态验证的候选项进行资格评估；
+- 相关性、效用、时间适用性和风险评估；
+- 推荐优先级、延迟/排除决策及 reason codes；
+- 有界的推荐和成本估计；
+- 推荐新鲜度及重新验证。
+
+Activation MUST NOT 确立规范真值、覆盖 Permission 或 Forget 门禁、裁决 Claim 冲突或提交 Context 变更。
+
+ActivationRecommendation 是提供给 G 的建议输出，不是 Canonical Memory 状态迁移、ContextEntry、ChangeSet、ContextVersion、delivery receipt 或 Applied acknowledgement。
+
+#### 允许的数据流
+
+允许的逻辑流如下：
+
+1. Runtime Lifecycle 建立经过身份验证和授权的请求上下文。
+2. Retrieval 获取并验证符合资格的候选引用。
+3. Activation 仅评估已授权且通过规范验证的 Retrieval 候选项。
+4. F 返回不可变结果和推荐。
+5. G 独立重新验证，并决定是否接受任何提案。
+
+Activation MUST NOT 发起无界的递归 Retrieval 操作。
+
+Retrieval MUST NOT 将 ActivationRecommendation 当作规范资格证明。
+
+任何一个能力都不得通过修改 Runtime Lifecycle 状态来替代自身的完成结果或授权结果。
+
+#### 状态隔离
+
+三个能力 MUST NOT 建立隐藏的共享可变权威。
+
+它们的内部执行状态可以通过 request ID、不可变精确版本引用、类型化授权证据、policy epoch 和 D 签发的 fence 引用进行关联。
+
+这些引用不转移权威归属。
+
+特别是：
+
+- F 本地 invalidation generation 不等于 D ForgetFenceGeneration。
+- Retrieval completeness 不等于索引发布权威。
+- Activation eligibility 不等于 I authorization。
+- Runtime Session 状态不等于 Canonical Memory lifecycle。
+- Recommendation 状态不等于 G Context 状态。
+
+未知或冲突的权威状态 MUST NOT 通过本地默认值、计数器比较或推断归属来解决。
+
+### 2.5 Event 授权与 Compile-Outbox 权威边界
+
+Event Store 是 E 所有的持久化 ingress 和处理边界。F 不拥有 Event acceptance、Event payload custody、compile-outbox 持久化、编译执行状态或终态化权威。
+
+#### Event Acceptance 授权
+
+Event 成为持久化 accepted Event 之前，ingress 边界 MUST 要求 I 签发或经 I 验证的授权决策。
+
+该决策至少 MUST 绑定：
+
+- 已认证的 Principal 或 workload identity；
+- 已认证的 producer 和 Actor/source identity；
+- 精确的 producer class 和允许的 operation；
+- 权威 Scope 集合；
+- 适用的 I policy domain 和 PermissionEpoch；
+- 精确的 EventEnvelope identity 和 digest；
+- acceptance decision reference。
+
+调用者提供的 ScopeRefs 和 producer attribution 字段不是授权证据。
+
+授权在持久化 acceptance 边界 MUST 保持有效。Ingress MUST 防止授权 receipt 被替换用于其他 Event、producer、operation 或 Scope 集合。
+
+如果授权被拒绝、缺失、过期、不匹配或不可用：
+
+- Event MUST NOT 被持久化接受；
+- 其 payload MUST NOT 通过 accepted-event 路径变为持久可用；
+- 不得创建符合资格的 compile-outbox intent；
+- 调用方获得 fail-closed denial 或 unavailable 结果，且不得泄露受保护信息。
+
+Event、payload、初始 accepted-processing state 和 compile intent MUST 共享经过授权的持久化 acceptance 边界。它们的原子性与恢复 MUST 遵循适用的 E/Storage 事务契约。
+
+#### Event 状态和 Payload 读取
+
+Event status、有序 Event 读取、payload 读取、pending-intent 读取和 replay 都是独立受保护的操作。
+
+每次生产读取 MUST 要求经 I 验证的授权决策，并绑定：
+
+- 已认证 Principal/workload；
+- 精确 read operation；
+- 精确 Event ID 或 cursor/range；
+- 权威 Scope；
+- 适用的 PermissionEpoch；
+- 请求的 metadata 或 payload access。
+
+Payload access MUST NOT 仅因为 metadata access 已成功就获得授权。
+
+调用者 MUST NOT 仅通过提供匹配的 ScopeRef 获取 Event metadata 或 payload。
+
+基于原始 Scope 的 EventStore 接口 MUST NOT 作为生产信任边界暴露。
+
+披露受保护内容之前，必须重新验证当前 I authorization 和适用的 D Forget suppression。I/D 权威不可用时 MUST fail closed。
+
+#### Compile-Outbox 归属
+
+E 拥有持久化 compile-outbox 状态机及其处理操作。
+
+F MUST NOT：
+
+- claim 或 lease compile-outbox work；
+- 推进 Event processing state；
+- 将 Event 标记为 Compiled、Suppressed 或 DeadLetter；
+- 重放 dead-lettered compile intent；
+- 从 pending row 缺失推断编译成功；
+- 将 Runtime Session 终止视为编译完成。
+
+Compile-outbox 是 E 所有的持久化工作状态，不是 F Working Set 状态。
+
+#### 拟议状态模型——CANDIDATE，尚未获得 Owner 批准
+
+现有需求识别了以下状态：
+
+- `Pending`
+- `Processing`
+- `Compiled`
+- `Suppressed`
+- `DeadLetter`
+
+以下迁移模型是提交 E/D/I 审查的候选方案，不代表当前 V3 契约已经批准所有迁移：
+
+| 迁移 | 触发者 | 必需门禁 |
+|---|---|---|
+| Pending -> Processing | E 原子 claim | 当前 I 授权、D Forget eligibility、唯一 attempt 和 lease |
+| Processing -> Processing | E lease renewal | 相同的有效 lease identity 和 attempt |
+| Processing -> Pending | 可重试失败或过期 lease 恢复 | 通过条件迁移阻止 stale worker |
+| Processing -> Compiled | 持久化发布成功 | 精确 Event/WorkItem 绑定和持久化 publication evidence |
+| Pending -> Suppressed | 适用的 D Forget Fence | D 权威 fence 验证 |
+| Processing -> Suppressed | Forget 与处理中工作竞争 | Fence 验证以及拒绝延迟发布 |
+| Processing -> DeadLetter | 永久验证失败或达到重试策略上限 | 持久化失败分类和 attempt evidence |
+| DeadLetter -> 新 Pending attempt | 显式授权重放 | 新 attempt identity、当前 I 授权和 D Forget 重新验证 |
+
+对应 accepted intent 的 `Compiled` 和 `Suppressed` MUST 是不可逆终态。
+
+`DeadLetter` MUST 从普通 pending work 中排除。任何获准重放 MUST 创建独立可识别的 attempt，并且 MUST 保留先前 attempt 的失败证据。
+
+任何 retry、replay 或 recovery 操作都不得逆转 Forget suppression 或绕过 canonical publication idempotency。
+
+#### 必需的持久化与恢复属性
+
+E 的最终契约 MUST 确立：
+
+1. 稳定的 Event、compile-intent、WorkItem、attempt 和 lease identity。
+2. 原子 claim 和 lease acquisition。
+3. 能够拒绝 stale worker 的条件迁移。
+4. 绑定到精确 Event 和 publication result 的幂等完成。
+5. Canonical publication evidence 与 Compiled 之间原子或可证明可恢复的关系。
+6. 适用 D Forget 状态下的持久化 suppression。
+7. 明确的可重试和永久失败分类。
+8. 从持久状态恢复，而不是依赖进程本地内存。
+9. 保留历史 attempt 记录的 DLQ replay。
+10. 普通 eligible-work 查询排除 Compiled、Suppressed 和 DeadLetter。
+
+当这些记录参与 Phase 1 同一持久化事务时，必须遵守 V3 单一 SQLite 文件及共享 SqliteUnitOfWork 约束。禁止独立事务协调器及虚假的原子性声明。
+
+#### UNRESOLVED——需要 E/D/I Owner 决策
+
+当前提供的 V3 冻结契约及合并后的 #1131 需求没有确立：
+
+- 精确 lease expiry 和 renewal policy；
+- 可重试/永久错误分类；
+- 最大重试次数和 backoff policy；
+- DLQ replay actor 及其授权 operation；
+- 精确 publication-completion evidence schema；
+- publication 与 outbox terminalization 之间完整的崩溃窗口证明；
+- D Forget advancement 与 E processing 之间精确的序列化契约。
+
+这些细节 MUST NOT 被静默提升为 Approved。
+
+在解决之前，不得从本架构修订推断已有实现或符合性。
 
 ## 3. 规范性要求
 
@@ -322,17 +554,24 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 本修订仅限于 F 对 Forget Fence 状态的运行时消费与强制执行。本修订不作出以下任何声明：
 
 1. **不声明已实现。** 本修订不声称 BMCP 1.2.17、本修订或任何所列运行时行为已在任何仓库、分支、二进制文件、服务或部署中实现。
-2. **不声明已获 Owner 批准。** 本修订不声称已获得 Owner D、Owner F、Owner H 或任何其他 Owner 的批准。未提供审批人或批准日期。
+2. **不声明当前版本已获 Owner 批准。** 本修订不声称当前版本已获得 Owner D、Owner F、Owner H 或任何其他 Owner 的批准。元数据中保留的 `approver` 和 `decision_date` 仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本；未提供适用于当前版本的审批人或批准日期。
 3. **不替代规范权威。** 本修订不取代、修订或替换 `08-bmcp-protocol/` 中的规范权威。当运行时消费者行为依赖 D 所有的语义时，适用的 BMCP 和 D-owner 契约仍具有权威性。
 4. **不声明测试符合性。** 本修订不声称运行时测试、schema 测试、集成测试或仓库门禁已覆盖或通过本文件中的要求。
 5. **不声明 D 已签发。** 本修订不声称 D 已签发 `forgetFenceCurrentnessProof`、接受拟议的 proof 结构、确认其签名语义，或提供所需的当前性查询。
 6. **不声明存在 Storage 证据。** 本修订不声称 storage、索引、投影、副本、缓存或物理清理能够提供 Forget 完成或全局擦除的证据。
 7. **不声明 proof 真实性。** 本修订不声称某个 proof reference、digest、字段集合、snapshot 或 signature 仅仅因为运行时能够解析它，或因为它符合拟议的 schema，就具有真实性。
-8. **不声明物理擦除。** 运行时抑制、失效、拒绝、隔离或驱逐并不能证明已完成物理删除或全局 Forget。
+8. **不声明物理擦除。** 运行时抑制、失效、拒绝（包括 Event 读取拒绝）、隔离或驱逐并不能证明已完成物理删除或全局 Forget。
 9. **不声明 schema 完整性。** 此处的运行时要求不能证明 BMCP schema 增补、D owner-snapshot schema、membership-proof schema 或 Forget evidence schema 已经落地。
 10. **不假设 digest 域相同。** 本修订不定义缺失的规范化或 digest 域规则，也不假定 `target_set_digest` 和 `lineage_manifest_digest` 可以互换。
 11. **不赋予本地当前性权威。** F 不拥有 ForgetFence namespace、其 high-water、最新适用 Fence 的判定，或权威当前性 proof 的签发和签名权限。
 12. **不声明仅凭存在即可获得批准。** 本文件的存在、README 索引条目或将其纳入某个仓库 commit，本身均不能确立 Owner 接受或实现符合性。
+
+13. **不转移 EventStore 权威。** 本文件不将 E 的 Event ingress、持久化 Event 存储、compile-outbox 处理或终态化权威转移给 F。
+
+14. **不允许 I 授权替代。** Producer identity、ScopeRef、Event ID、cursor、本地 Runtime Session 或 cache key 均不是 I authorization decision。
+
+15. **不声明 Outbox 迁移已经实现。** §2.5 的候选状态模型不能证明 durable claim/lease、终态化、重启恢复或 DLQ replay 符合性。
+
 
 适用权威未提供的任何必需事实均保持为 `NOT_SUPPLIED`。任何未实际执行的验证均保持为 `NOT RUN`。
 
@@ -340,4 +579,4 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 
 | 日期 | 来源 | 变更 |
 |---|---|---|
-| 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行。Approved（仅设计阶段，Owner F/R 2026-12-02）；Unverified；Non-Canonical；§1.3 闭合条件与实现验证仍未完成。 |
+| 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行。当前版本：Under-Review；Unverified；Non-Canonical。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 闭合条件与实现验证仍未完成。 |
