@@ -125,7 +125,7 @@ document_metadata:
 | 决策点/预算 | 唯一最终 Owner | 其他 Owner 的受限职责 |
 |---|---|---|
 | B1 规范写入持久性；100% 持久化确认、未确认写入为零 | Owner D | 物理执行方提供证据；Owner E 提交已接收源材料 |
-| B2 跨分区快照；缺失分区为零、共同切面证明、有限正数 `max_snapshot_assembly_wait` 毫秒 | Owner D | 分区参与方提供游标/切面证据；F/G 消费已建立切面 |
+| B2 跨分区快照；缺失分区为零、共同切面证明、有限正数 `max_snapshot_assembly_wait` 毫秒 | Owner D | 分区参与方提供游标/切面证据；Owner F 与 Owner G 消费已建立切面 |
 | B3 派生索引追平；水位差 ≤ 有限正数 `max_watermark_lag` | Owner F | D/E 单向发布不可变上游进度；不得回调读取 F 内部状态 |
 | B4 Forget 防回滚；零暴露且控制面校验可达并通过 | Owner I | D 拥有规范 ForgetFence；受影响 Owner 证明自身抑制状态 |
 | B5 离线/重启恢复；证据 100% 完整且 `max_recovery_convergence_duration` 为有限正数毫秒 | Owner A（仅就绪协调） | 各领域 Owner 对自身证据负责并提供证明；A 不得豁免缺失的领域证据 |
