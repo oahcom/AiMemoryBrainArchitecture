@@ -28,9 +28,9 @@ The central conclusion remains:
 
 ### 2.1 Governing contract
 
-The V3 architecture-freeze contract is approved and normative.
+The V3 decision set was historically approved by the Owner and remains normative within its approved scope. The current amended contract text carries `decision_status: Draft` (`approver: null`) and is pending Owner re-approval; the historical approval does not constitute approval of this current text.
 
-Its approval establishes the architecture decision baseline, not implementation completion.
+The historical approval establishes the architecture decision baseline, not implementation completion.
 
 The following constraints are particularly relevant:
 

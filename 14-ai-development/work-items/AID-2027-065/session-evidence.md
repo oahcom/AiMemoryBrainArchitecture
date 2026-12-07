@@ -59,8 +59,8 @@ implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Pull request: #2870
 - Branch: `docs/pure-arch-m21-reviews-breakthrough-md`
-- Base branch: `main`
-- Base commit: `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
+- Initial authoring base (historical): `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
+- Reconciled PR target baseline: `release/2026-12-07@261cce47897d8fa5a93492f8004c462dd344e47d`
 - Original task HEAD: `8bc9df37f6af5fa8decb95f47627c9e6344f19da`
 - Date: `2026-12-06`
 - Owner authorization: Wave 23, 2026-12-06; narrow Session Evidence exception equivalent in scope to PR #2878
