@@ -166,7 +166,7 @@ review:
   required: true
   status: PASSED
   implementation_identity: "ChatGPT session 6b1586c9-1bd0-83ec-bea9-9340624b54fa (acct1); oachom-local coordinator performed mechanical packaging and verification"
-  reviewer_identity: "Recorded in local orchestration archives as acct8 / session 6b168c7f-84b4-83ec-a38b-723bcd801b67 (independent L3 reviewer 1) and acct6 / session 6b168fd1-a400-83ec-9c02-306bed8e135f (independent L3 reviewer 2); identities and session ownership are not independently verifiable from the repository"
+  reviewer_identity: "Historical review dispositions recorded in local orchestration archives: acct8 / session 6b168c7f-84b4-83ec-a38b-723bcd801b67 (independent L3 reviewer 1) and acct6 / session 6b168fd1-a400-83ec-9c02-306bed8e135f (independent L3 reviewer 2). Provenance verification status: NOT_INDEPENDENTLY_VERIFIED; reviewer identities, session ownership, and original reply contents are not independently verifiable from the repository. These recorded dispositions do not constitute independent third-party certification or audit attestation."
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-065/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
