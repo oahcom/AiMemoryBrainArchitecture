@@ -274,7 +274,7 @@ The task carrier is part of the delivery, not optional administration.
 - [ ] Link prompt, manifest, implementation, test, review and decision artifacts.
 - [ ] Disclose same-author reviews and delegated role simulations; do not represent them as independent Owner approval.
 - [ ] Record exact merge target and merge SHA only when actually merged; include post-merge verification.
-- [ ] Update `14-ai-development/work-items/INDEX.md`.
+- [ ] Ensure the Work Item directory has a `manifest.yaml` that passes the minimum registration-validity criterion defined in `14-ai-development/work-items/INDEX.md`: a matching unique identity, non-empty string `title` and `date` for ordinary Work Items, and the established stricter Stage 0 requirements, parsed under the shared YAML-node policy. Full manifest-schema compliance beyond this minimum is evaluated by the separate `Work Item manifest schema` check; whether that check is a required status context is determined by repository configuration and is outside this criterion. Schema validity does not determine INDEX exemption. A legacy/non-manifest directory still requires an INDEX row.
 - [ ] For blocked/no-change work, record the blocker, accountable resolver and objective exit condition.
 
 The Integration Owner checks the index for orphan sessions, missing closeouts, stale SHAs and unlinked PRs at each integration checkpoint. This traceability check does not replace technical review, Owner authority or merge gates.
@@ -296,7 +296,7 @@ The Integration Owner checks the index for orphan sessions, missing closeouts, s
 - [ ] 关联提示词、Manifest、实现、测试、审查和决策工件。
 - [ ] 披露同作者审查和委派角色模拟，不得冒充独立 Owner 批准。
 - [ ] 仅在确实合并后记录准确目标分支和 Merge SHA，并补充合并后验证。
-- [ ] 更新 `14-ai-development/work-items/INDEX.md`。
+- [ ] 确保 Work Item 目录中的 `manifest.yaml` 满足 `14-ai-development/work-items/INDEX.md` 定义的最低注册有效性判据：普通 Work Item 必须具有匹配且唯一的身份键、非空字符串 `title` 和 `date`；Stage 0 必须满足既有的更严格要求；所有字段均按共享 YAML 节点判据解析。超出该最低要求的完整 manifest schema 合规由独立的 `Work Item manifest schema` 检查评估；该检查是否作为必需状态上下文由仓库配置决定，不属于本判据的范围。schema 有效性不决定 INDEX 豁免。legacy/非 manifest 目录仍必须具有 INDEX 行。
 - [ ] 对受阻/无变更工作，记录阻塞、负责解决者和客观退出条件。
 
 Integration Owner 在每个集成检查点核对索引中的孤立会话、缺失 Closeout、过期 SHA 和未关联 PR。本追溯检查不替代技术审查、Owner 权限或合并门禁。
