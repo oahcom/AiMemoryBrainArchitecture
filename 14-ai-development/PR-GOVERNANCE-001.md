@@ -338,3 +338,21 @@ Promotion then requires the Fail-Closed cold-start approval gate in `scripts/ci/
 No PR is merged directly to `main`, including by an administrator or automation outside the release-train promotion transaction. Contributors must keep work on PR branches and treat `release-ejected` as a blocking disposition requiring remediation and fresh evidence. The release-train scripts and their machine-checked contracts are authoritative implementation references; this section is the contributor-facing normative rule.
 
 任何 PR 均不得直接合并到 `main`，管理员或发布列车晋级事务之外的自动化也不例外。贡献者必须将工作保留在 PR 分支上，并将 `release-ejected` 视为阻断处置，完成修复并重新提供证据后方可重新准入。发布列车脚本及其机器检查契约是权威实现依据；本节是面向贡献者的规范规则。
+
+### 11.1 Release-branch iron rules / 发布分支三条铁律
+
+The following three normative iron rules govern `release/YYYY-MM-DD` and Owner A–I branch lifecycle across all contributors and automation:
+
+1. **No pre-creation or use of next-day/future release branches:** Never pre-create, check out, or target a `release/YYYY-MM-DD` branch dated later than the current `CST` (`UTC+08:00`) calendar date (`release/YYYY-MM-DD+1` or later).
+2. **Same-day release promotion to `main` only (stale defect-carryover exception):** Merging a non-same-day `release/YYYY-MM-DD` branch into `main` is strictly prohibited. The sole narrow exception is an older (`< today CST`) `release/YYYY-MM-DD` branch with unresolved defects that must be carried over into `main`, which MUST be explicitly declared via the `allow-stale-release-carryover` label or a non-empty `STALE_RELEASE_CARRYOVER_REASON: <reason>` line in the PR body.
+3. **Privileged creation of `release/*` and Owner A–I branches:** Creating `release/*` branches and Owner A–I branches is restricted exclusively to `sudo`/administrator privileges; creating them under ordinary `ubuntu` user privileges is strictly prohibited.
+
+以下三条规范性铁律约束所有贡献者与自动化流程对 `release/YYYY-MM-DD` 及 A–I 主理人分支的生命周期操作：
+
+1. **严禁提前创建或使用次日/未来发布分支：** 严禁提前创建、检出或作为 PR 目标使用日期晚于当前 `CST`（`UTC+08:00`）日历日的 `release/YYYY-MM-DD` 分支（即 `release/YYYY-MM-DD+1` 及更晚日期）。
+2. **严禁非当天 `release` 分支合入 `main`（旧 `release` 未解缺陷收尾例外）：** 严禁将非当天的 `release/YYYY-MM-DD` 分支合入 `main`。唯一窄范围例外为早于当日 `CST` 的旧 `release/YYYY-MM-DD` 分支存在未解缺陷确需收尾合入，且必须通过 `allow-stale-release-carryover` 标签或在 PR 正文显式填写非空 `STALE_RELEASE_CARRYOVER_REASON: <原因>` 声明放行。
+3. **`release/*` 与 A–I 主理人分支仅限特权创建：** `release/*` 分支与 A–I 主理人分支只能使用 `sudo`/管理员特权创建，严禁使用普通 `ubuntu` 权限创建。
+
+**Enforcement boundary:** Rules 1 and 2 are currently enforced fail-closed by `scripts/ci/check_pr_base_release_guard.py`, invoked for PR events by `.github/workflows/pr-base-release-guard.yml`. Rule 1 checks release-branch names and rejects invalid or future-dated `release/YYYY-MM-DD` refs before allowing the PR; release bases must also match the verified active, same-day release. Rule 2 blocks non-same-day `release/* -> main` promotions unless the PR carries the explicit `allow-stale-release-carryover` label or a non-empty top-level `STALE_RELEASE_CARRYOVER_REASON: <reason>` declaration; Markdown code examples, indented code, and HTML comments do not count as declarations. A `main`-base PR is also blocked when no active release can be verified, unless it has the explicit `allow-main-base` label. Rule 3 remains a host/repository-authorization boundary (requiring managed workstation `sudo` isolation and server-side GitHub ref-creation controls); it is not claimed to be enforceable solely by the PR guard workflow.
+
+**强制执行边界：** 第 1、2 条目前已由 `scripts/ci/check_pr_base_release_guard.py` 执行 fail-closed 机检，并由 `.github/workflows/pr-base-release-guard.yml` 在 PR 事件中调用。第 1 条会校验 release 分支命名，拒绝非法或未来日期的 `release/YYYY-MM-DD` ref；release base 还必须与已验证的当日活跃 release 一致。第 2 条会阻断非当天 `release/* -> main` 晋级，除非 PR 带有明确的 `allow-stale-release-carryover` 标签，或在顶层正文行填写非空 `STALE_RELEASE_CARRYOVER_REASON: <原因>`；Markdown 代码示例、缩进代码块及 HTML 注释均不构成有效声明。若无法验证活跃 release，面向 `main` 的 PR 同样 fail-closed 阻断，除非显式带有 `allow-main-base` 标签。第 3 条仍属于宿主机与仓库远端授权边界（依赖受管宿主机 `sudo` 权限隔离与 GitHub 服务端分支创建权限控制）；不声称仅靠 PR 守卫工作流即可单独强制执行。
