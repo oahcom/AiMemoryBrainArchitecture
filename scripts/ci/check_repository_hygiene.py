@@ -865,27 +865,34 @@ def check_index_membership(root, commit, head_paths):
     )
     manifests = set()
     if manifest_paths:
-        archive_bytes = run_git([
-            "-C", root, "archive", "--format=tar", commit,
-            "--", *manifest_paths,
-        ])
-        with tarfile.open(
-            fileobj=io.BytesIO(archive_bytes), mode="r:"
-        ) as archive:
-            for member in archive.getmembers():
-                parts = member.name.split("/")
-                if len(parts) != 4 or not member.isfile():
-                    continue
-                source = archive.extractfile(member)
-                if source is None:
-                    continue
-                try:
-                    manifest_text = source.read().decode("utf-8", errors="strict")
-                except UnicodeDecodeError:
-                    continue
-                aid = parts[2]
-                if _manifest_identity_is_valid(manifest_text, aid):
-                    manifests.add(aid)
+        try:
+            archive_bytes = run_git([
+                "-C", root, "archive", "--format=tar", commit,
+                "--", *manifest_paths,
+            ])
+            with tarfile.open(
+                fileobj=io.BytesIO(archive_bytes), mode="r:"
+            ) as archive:
+                for member in archive.getmembers():
+                    parts = member.name.split("/")
+                    if len(parts) != 4 or not member.isfile():
+                        continue
+                    source = archive.extractfile(member)
+                    if source is None:
+                        continue
+                    try:
+                        manifest_text = source.read().decode(
+                            "utf-8", errors="strict"
+                        )
+                    except UnicodeDecodeError:
+                        continue
+                    aid = parts[2]
+                    if _manifest_identity_is_valid(manifest_text, aid):
+                        manifests.add(aid)
+        except (tarfile.TarError, EOFError, OSError) as exc:
+            raise RuntimeError(
+                f"cannot parse Work Item manifest archive for '{commit}': {exc}"
+            ) from exc
     required_rows = {
         name for name in directories
         if not (name.startswith("AID-") and name in manifests)

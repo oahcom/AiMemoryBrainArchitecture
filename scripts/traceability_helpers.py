@@ -290,6 +290,15 @@ def stage0_nested_scalars(lines: List[str]) -> Dict[str, Optional[str]]:
     if not isinstance(nested_data, dict):
         raise ValueError("work_item must be a YAML mapping")
 
+    if any(
+        isinstance(key_node, ScalarNode)
+        and key_node.tag == "tag:yaml.org,2002:merge"
+        for key_node, _ in work_item_node.value
+    ):
+        raise ValueError(
+            "work_item YAML merge keys are not supported for identity validation"
+        )
+
     found: Dict[str, Optional[str]] = {}
     for key_node, _ in work_item_node.value:
         if not isinstance(key_node, ScalarNode):

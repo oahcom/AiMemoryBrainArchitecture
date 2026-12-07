@@ -273,6 +273,27 @@ class TraceabilityTests(unittest.TestCase):
                 ):
                     stage0_nested_scalars(source)
 
+    def test_stage0_nested_scalars_rejects_work_item_yaml_merge_key(self) -> None:
+        source = (
+            "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+            "registration_status: PENDING\n"
+            'date: "2026-12-01"\n'
+            "work_item_id: AID-2026-002\n"
+            'title: "Stage 0"\n'
+            "\n"
+            "nested_bad: &nested_bad\n"
+            "  proposed_id: null\n"
+            "  title: null\n"
+            "\n"
+            "work_item:\n"
+            "  <<: *nested_bad\n"
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "work_item YAML merge keys are not supported for identity validation",
+        ):
+            stage0_nested_scalars(source.splitlines())
+
     def test_t01_valid_unique_requirement_and_issue_url_passes(self) -> None:
         code, output = self.check()
         self.assertEqual(code, 0, output)

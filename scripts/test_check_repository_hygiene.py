@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 EMPTY_SCHEMA_REGISTRY = (
@@ -142,6 +143,48 @@ class RepositoryHygieneTests(unittest.TestCase):
         return self.commit({
             "README.md": "Base repository content\n",
         })
+
+    def test_index_exemption_rejects_stage0_work_item_yaml_merge_key(self):
+        manifest = (
+            "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+            "registration_status: PENDING\n"
+            'date: "2026-12-01"\n'
+            "work_item_id: AID-2026-002\n"
+            'title: "Stage 0"\n'
+            "\n"
+            "nested_bad: &nested_bad\n"
+            "  proposed_id: null\n"
+            "  title: null\n"
+            "\n"
+            "work_item:\n"
+            "  <<: *nested_bad\n"
+        )
+        self.assertFalse(
+            check_repository_hygiene._manifest_identity_is_valid(
+                manifest, "AID-2026-002"
+            )
+        )
+
+    def test_index_membership_normalizes_invalid_tar_archive_to_runtime_error(self):
+        head_paths = {
+            "14-ai-development/work-items/AID-2026-001/manifest.yaml",
+            "14-ai-development/work-items/INDEX.md",
+        }
+        index_bytes = (
+            b"| [AID-2026-001](AID-2026-001/manifest.yaml) |\n"
+        )
+        with mock.patch.object(
+            check_repository_hygiene,
+            "run_git",
+            side_effect=[index_bytes, b""],
+        ):
+            with self.assertRaisesRegex(
+                RuntimeError,
+                "cannot parse Work Item manifest archive",
+            ):
+                check_repository_hygiene.check_index_membership(
+                    str(self.repo), "test-commit", head_paths
+                )
 
     def checker_environment(self):
         """Expose the main checkout's immutable Git objects to fixture repos."""

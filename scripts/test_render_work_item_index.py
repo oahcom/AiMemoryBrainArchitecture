@@ -138,6 +138,32 @@ class RenderTest(IndexFixture):
         self.assertIn("Second item", added[0])
         self.assertIn("b" * 64, added[0])
 
+    def test_load_manifest_rejects_stage0_work_item_yaml_merge_key(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        manifest = directory / "manifest.yaml"
+        manifest.write_text(
+            "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+            "registration_status: PENDING\n"
+            'date: "2026-12-01"\n'
+            "work_item_id: AID-2026-002\n"
+            'title: "Stage 0"\n'
+            "\n"
+            "nested_bad: &nested_bad\n"
+            "  proposed_id: null\n"
+            "  title: null\n"
+            "\n"
+            "work_item:\n"
+            "  <<: *nested_bad\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "work_item YAML merge keys are not supported for identity validation",
+        ):
+            renderer._load_manifest(manifest, aid)
+
     def test_render_is_idempotent(self) -> None:
         self.add_item("AID-2026-002", "Second item", "b" * 64)
         once = renderer.render(self.root)
