@@ -13,7 +13,7 @@ document_metadata:
         value: "89fa35480b8f3f6f9baa6d7626a12d8b12c45d5ef6528f5a77d9749654ee46a5"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Source body matches source blob 4688a0ca487bf4d853c7f0220408abe8d743d159 byte-for-byte after GOV-DOC-002 frontmatter; Owner acceptance is not asserted."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -32,7 +32,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: Non-Canonical
     canonical_scope: "D canonical commit cursor, aggregate revision and lifecycle cursor semantics"
     canonical_scope_id: "memory-brain/commit-cursor-semantics"
     canonical_scope_keywords:
@@ -56,13 +56,13 @@ document_metadata:
 
 ## 1. Decision
 
-D chooses one globally ordered `CanonicalCommitCursor` per Canonical Memory authority, plus independent per-aggregate revisions and per-Memory LifecycleEvent cursors. There is no per-aggregate canonical commit sequence. This choice makes cross-aggregate transaction order explicit while preserving local revision numbering. It does not imply a distributed global clock across multiple Brain authorities.
+D issues `CanonicalCommitCursor` independently within each tenant/shard partition. Its identity is `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`; cursors from different partitions, authorities or epochs are incomparable. `MemoryVersion` is an immutable content version for one Memory, not a commit position. AggregateRevision and LifecycleEventCursor remain separate local identities.
 
 ## 2. Typed cursor registry
 
 | Type | Shape (domain-level, not wire schema) | Owner | What it orders / proves | What it does not prove |
 |---|---|---|---|---|
-| `CanonicalCommitCursor` | `(brain_authority_id, commit_sequence)` | D | Successful canonical transactions in one Brain authority | Index application, Context state, Forget suppression or physical deletion |
+| `CanonicalCommitCursor` | `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` | D | Successful canonical transactions within exactly one tenant/shard partition | Cross-partition order or Memory content version |
 | `AggregateRevision` | `(aggregate_type, aggregate_id, revision_sequence)` | D | Immutable revisions of one aggregate | Global order across aggregates |
 | `LifecycleEventCursor` | `(memory_id, lifecycle_event_sequence, event_id)` | D | Append-only lifecycle events for one Memory | Aggregate revision or cross-aggregate order without its commit cursor |
 | `IndexWatermark` | `(index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version)` | F | Contiguous canonical commit prefix accounted for by one index partition | That every target is deleted/suppressed or that Forget is complete |
@@ -74,19 +74,19 @@ Fields shown are semantic components for agreement, not final serialized schemas
 
 ## 3. Commit and transaction visibility
 
-A canonical transaction validates scope/domain invariants and expected aggregate heads, then commits all canonical writes, new aggregate revisions, aggregate-head updates, LifecycleEvent appends (if any), CanonicalCommit record and outbox intent atomically or through a proven recoverable equivalent. The successful transaction receives one commit sequence in the serialized commit order. Cursor assignment and durable commit are one atomic visibility boundary. Rejected, aborted or rolled-back transactions receive no committed cursor.
+A canonical transaction validates scope/domain invariants and expected aggregate heads, then commits all canonical writes, new aggregate revisions, aggregate-head updates, LifecycleEvent appends (if any), CanonicalCommit record and outbox intent atomically or through a proven recoverable equivalent. The successful transaction receives the next commit sequence only within the exact `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` partition; no sequence order is defined across any differing identity component. Cursor assignment and durable commit are one atomic visibility boundary. Rejected, aborted or rolled-back transactions receive no committed cursor.
 
-A read at cursor N sees all canonical effects of transactions through N and none of later transactions. It never sees only one object from a multi-object transaction. A MemoryVersion has its own per-Memory revision sequence and stores the transaction cursor; an EntityVersion and RelationRevision do likewise.
+A read at cursor N is scoped to the exact authority, epoch and tenant/shard partition and sees all canonical effects in that partition through N, never a partial multi-object transaction. No scalar N defines a cut across other partitions. A MemoryVersion has its own per-Memory revision sequence and stores the transaction cursor; an EntityVersion and RelationRevision do likewise.
 
 ## 4. Gaps, replay, resume and outbox
 
-The canonical committed sequence is contiguous within its authority. A gap observed by a consumer means it has not accounted for every committed transaction, not that the canonical authority skipped an aborted transaction. Consumers persist the last contiguous applied cursor and resume exclusively after it. Delivery is at-least-once; stable event/operation IDs make replay idempotent. An out-of-order event can be staged, but the contiguous watermark cannot advance over it.
+Within each exact `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` partition, the committed sequence is contiguous; no authority-wide or cross-partition continuity is defined. A gap observed by a consumer means it has not accounted for every committed transaction, not that the canonical authority skipped an aborted transaction. Consumers persist the last contiguous applied cursor and resume exclusively after it. Delivery is at-least-once; stable event/operation IDs make replay idempotent. An out-of-order event can be staged, but the contiguous watermark cannot advance over it.
 
 Outbox intent is committed with canonical data. Publication can be delayed, duplicated or retried; publication order is not allowed to redefine canonical order. A consumer's private transport offset is not a CanonicalCommitCursor. If an event is missing, the consumer requests replay/reconciliation; if canonical history retention prevents replay, it loads a consistent snapshot tagged with its base cursor and continues after that cursor. No consumer may silently reset to latest while claiming continuity.
 
 ## 5. LifecycleEvent semantics
 
-LifecycleEvent is append-only and authoritative for lifecycle transitions. Its sequence is contiguous per Memory ID, not global. It records its enclosing CanonicalCommitCursor. Multiple lifecycle events for one Memory are ordered by LifecycleEventCursor; events across Memories are ordered by CanonicalCommitCursor. A LifecycleProjection is rebuildable and records the last LifecycleEventCursor folded; that field is not an index watermark.
+LifecycleEvent is append-only and authoritative for lifecycle transitions. Its sequence is contiguous per Memory ID, not global. It records its enclosing CanonicalCommitCursor. Multiple lifecycle events for one Memory are ordered by LifecycleEventCursor; events across Memories are ordered by CanonicalCommitCursor only when they belong to the same tenant/shard partition; events across partitions are incomparable. A LifecycleProjection is rebuildable and records the last LifecycleEventCursor folded; that field is not an index watermark.
 
 ## 6. IndexWatermark semantics
 
@@ -121,3 +121,37 @@ ForgetFenceCursor is a monotonic generation scoped to a ForgetOperation and its 
 - Fence installation has a commit cursor for audit, but its generation is not computed from that cursor.
 
 **Acceptance status:** domain semantics decided; storage/recovery implementation and E/F/G cursor conformance remain OPEN. No SLO or implementation result is asserted.
+
+## 10. Cross-partition snapshot contract
+
+This section is a downstream implementation contract that references and carries forward the sole normative authority for the commit-cursor model and cross-partition snapshot protocol: §15 of `01-system-architecture/system-boundaries.md`. It does not establish a separate or competing normative authority. CanonicalCommitCursor is the tuple `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`.  Sequence is strictly increasing only within that exact authority, epoch and tenant/shard partition. Cursors from different partitions, authorities or epochs are incomparable and MUST NOT be compared, sorted into a synthetic total order, or coerced to a scalar. Cross-partition comparison MUST return CROSS_PARTITION_CURSOR_NOT_COMPARABLE.
+
+MemoryVersion identifies an immutable content snapshot and its parent/content lineage for one Memory. It is not a commit position, is not globally or cross-Memory comparable, and MUST NOT be substituted for or numerically compared with CanonicalCommitCursor. A committed MemoryVersion records the exact partition-scoped cursor that made it visible.
+
+Six mandatory contracts:
+1. **Partition-local total order:** D assigns a strictly increasing cursor only to durably committed transactions within one tenant/shard. Identity includes authority, epoch/incarnation, partition and sequence. Aborted transactions receive no committed cursor; observed gaps require replay/reconciliation and MUST NOT be silently skipped.
+2. **Cross-partition rejection:** Cursors from different tenant/shard partitions are incomparable regardless of numeric values. APIs, consumers and diagnostics MUST explicitly reject comparison.
+3. **Snapshot identity and cut proof:** A multi-partition snapshot MUST carry one immutable snapshot_id, the complete participant partition/cursor set, and a verifiable common-cut proof from the snapshot authority. Independently sampled cursors are not a snapshot. Missing, mismatched, stale or unverifiable proof invalidates it.
+4. **Atomic commit envelope:** A cross-partition atomic transaction MUST carry one globally unique immutable commit_identity binding every participating partition to its exact target cursor. Visibility is all-or-none. This identity is not a global ordering cursor.
+5. **Fail-closed recovery:** Snapshot assembly and recovery MUST reject any missing participant cursor, partition identity or cut-proof component. No participant may be skipped and no partial view may be returned as a complete snapshot.
+6. **Idempotent replay and three-way outcome:** Replay MUST key on the original commit_identity and return the original per-partition cursor set without duplicate writes. Recovery MUST distinguish Committed, Aborted/Failed and Unknown; Unknown remains unresolved and MUST NOT be guessed as success or failure.
+
+### 10.1 Snapshot assembly budget
+
+max_snapshot_assembly_wait is a required explicit configuration in milliseconds and MUST parse as a finite positive number. Missing, zero, negative, non-finite or unparseable values MUST be rejected before assembly starts. The budget starts when the request is accepted. If all participants and the common-cut proof are not available before expiry, assembly MUST immediately fail closed with a timeout diagnostic and return no partial snapshot. No infinite default, silent downgrade or unbounded wait is permitted.
+
+### 10.2 Phase 1 acceptance vectors
+
+| ID | Required scenario | Pass condition |
+|---|---|---|
+| A3-1 | Concurrent commits in one tenant/shard, including abort | Complete cursor identity and strict partition-local order; aborted work gets no cursor; gaps trigger reconciliation. |
+| A3-2 | Compare cursors from two partitions | Explicit incomparable error; no numeric/global ordering. |
+| A3-3 | F/G request multi-partition snapshot | One snapshot identity, complete cursor set and verifiable common-cut proof. |
+| A3-4 | Cross-partition atomic commit | One immutable commit identity binds every participant cursor; all-or-none visibility. |
+| A3-5 | Recovery with missing participant cursor | Fail-closed rejection and missing-participant diagnosis; no partial view. |
+| A3-6 | F and G consume same snapshot handle | Identical commit-visibility cut. |
+| A3-7 | Replay same committed identity | Original cursor set returned; no duplicate write or new cursor. |
+| A3-8 | Timeout/crash outcome lookup | Committed, Aborted/Failed and Unknown remain distinct; Unknown is not guessed. |
+| A3-9 | Assembly timeout and invalid config | Explicit finite positive budget required; timeout/invalid config rejects immediately with no incomplete snapshot. |
+
+**Non-goals:** No Raft/Paxos algorithm design; no Phase 1 multi-policy-domain cross-tenant atomic transaction; no ForgetFence/Bug-07 changes; no Prepare-Hidden/Bug-08 changes.
