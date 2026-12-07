@@ -33,7 +33,7 @@ Compiler MUST NOT 宣告 Canonical Truth、授权 Forget、批准 Schema、批�
 | 1 | Ingestion | Accepted Event、Receipt、持久化 Intent | Ingested Event |
 | 2 | Extraction | Ingested Event、不可变 Payload | Extraction IR |
 | 3 | Normalization | Extraction IR | Normalized IR |
-| 4 | Staging | Normalized IR、Lineage、Dependency Registration | `PREPARED_HIDDEN` 派生物 |
+| 4 | Staging | Normalized IR、Lineage、Dependency Registration | `STAGED_PRIVATE` 派生物及其 `PREPARED_HIDDEN` Publication Tuple（等价于 `PREPARE_HIDDEN`） |
 | 5 | Publication Gate | Staged Derivative、权威准入证据 | Publication Disposition |
 
 每个 Stage MUST 具有：
@@ -204,7 +204,7 @@ Normalization MUST 能够重新启动，且 MUST NOT 改变上游 Extraction IR�
 - 完整 Lineage Registration。
 - Dependency Registration Identity。
 - Publication Tuple Identity。
-- `PREPARED_HIDDEN` 状态。
+- 派生物状态 `STAGED_PRIVATE`；Publication Tuple 为 `PREPARED_HIDDEN`（等价于 `PREPARE_HIDDEN`），并在 Publication Gate 处确认。
 
 **前置条件**
 
@@ -322,48 +322,30 @@ Publication Recovery MUST 查询权威终态证据。MUST NOT 从 Worker Local S
 
 ForgetFence/Admission Ordering Anchor 与 per-BrainAuthorityRef Serialization Anchor MUST 指向同一个权威 Ordering Anchor。
 
-## 6. 执行与恢复状态机
+## 6. 执行与恢复状态映射
 
-Compiler Execution State MUST 使用以下生命周期：
+本节不新增任何转换。唯一规范状态机是 `compiler-state-and-producer-admission.md` §2；下表是本文件本地执行词汇到该状态机的映射。
 
-```text
-PENDING
-   |
-   v
-LEASED
-   |
-   v
-RUNNING
-   |
-   v
-STAGED
-   |
-   v
-PREPARED_HIDDEN
-   |
-   v
-PUBLICATION_ADMISSION
-   |
-   +------> PUBLISHED
-   |
-   +------> SUPPRESSED
-   |
-   +------> BLOCKED
-   |
-   +------> FAILED
-```
+| 本地标签 | 规范状态（§2） | 规则 |
+|---|---|---|
+| `PENDING` | `QUEUED` | 已登记 Intent 等待 Dispatch；Retry 重新进入 `RETRY_QUEUED`，不是新状态 |
+| `LEASED` | `LEASED` | Attempt/Lease Identity 必须可关联到已登记 Work |
+| `RUNNING` | `RUNNING` | Stage 执行；进度只是遥测，不是 Barrier 完成 |
+| `STAGED` | `STAGED_PRIVATE` | 不可变 Staged 字节；私有且不可查询 |
+| `PREPARED_HIDDEN` | `PREPARE_HIDDEN` | 同一状态在 Storage 侧的标签：`PREPARED_HIDDEN` 等价于 `PREPARE_HIDDEN`，不是独立的可见性状态 |
+| `PUBLICATION_ADMISSION` | `DECISION_PENDING` → `COMMIT_DECIDED` → `OWNER_COMMIT_PENDING` | 覆盖协调者决策、Owner Commit 与 Receipt 回读 |
+| `PUBLISHED` | `PUBLISHED` | 必须具备参与者 Commit 及匹配的持久 PublicationReceipt 回读 |
+| `SUPPRESSED` | `SUPPRESSED_QUARANTINED` | 在具备持久“未来不可能再发布”证据并获得 D 接受前不是终态 |
+| `REJECTED` | `REJECTED` | 仅表示准入前拒绝，不存在 Accepted Receipt。准入后发生的永久拒绝映射为 `SUPPRESSED_QUARANTINED`，只有取得持久化的“未来不可能再发布”证明并获得 D 接受后才具备终态性 |
+| `BLOCKED`（缺少依赖或规范提交证据） | `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | 仍保持私有；在门禁前完成或对账登记 |
+| `BLOCKED`（提交结果未知） | `UNKNOWN_RECONCILIATION` | 可恢复；MUST NOT 被视为成功终态 |
+| `FAILED` | `RETRY_QUEUED` / `DLQ_PARKED` | Replay 或 Publication 仍可能时不是终态 |
 
-终态：
-
-- `PUBLISHED`
-- `SUPPRESSED`
-- `FAILED`
-
-`BLOCKED` MUST 保持可恢复，MUST NOT 被视为成功终态。
+只有 §2 中的 `TERMINAL` 是终态。本文件中的 `PUBLISHED`、`SUPPRESSED`、`FAILED` 是本地处置；只有满足 §2 证据谓词并获得 D 接受后才具备终态性。
 
 ### 6.1 Retry
 
-- 可重试失败 MUST 返回 `PENDING`。
+- 可重试失败 MUST 返回 `RETRY_QUEUED`（本地标签 `PENDING`）。
 - Retry MUST 保留逻辑 Stage Identity。
 - Retry MUST 增加 Attempt Generation。
 - 已终态 Suppressed 的 Publication MUST NOT 在同一 Identity 下重试为发布成功。
