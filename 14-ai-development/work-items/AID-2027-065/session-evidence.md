@@ -137,7 +137,7 @@ The following table is generated from the final committed tree relative to the e
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md` | 206 | 130 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 106 | 30 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 106 | 31 |
-| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 154 | 0 |
+| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 160 | 0 |
 | `14-ai-development/work-items/AID-2027-065/prompt-v1.md` | 24 | 0 |
 | `14-ai-development/work-items/AID-2027-065/session-evidence.md` | 156 | 0 |
 | `14-ai-development/work-items/INDEX.md` | 1 | 0 |
