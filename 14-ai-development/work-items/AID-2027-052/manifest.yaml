@@ -16,7 +16,10 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-07
-base_commit_sha: "261cce47897d8fa5a93492f8004c462dd344e47d"
+# Work Item creation baseline: original claim parent, 40afc35eb83761aa0f64dac893198bb064542a49.
+# Work Item re-anchor before the current PR base: 261cce47897d8fa5a93492f8004c462dd344e47d.
+# Current PR target base at this manifest snapshot: recorded in base_commit_sha below.
+base_commit_sha: "96379d9e278541acec2de0e16fd141e69019e877"
 prompt_sha256: "4759abedcd337409003720cd09cb395688e8595831fc9d0690ce6d23348b9878"
 prompt_file: "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
 prompt_file_blob_sha: "c046991017cb3ac6a7e46c8ef7ecd9752bd0273b"
@@ -45,8 +48,9 @@ scope:
     - ".github/**"
     - "crates/**"
     - "benchmarks/**"
-    - "14-ai-development/** except 14-ai-development/work-items/AID-2027-052/** and 14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/** except 14-ai-development/work-items/AID-2027-052/manifest.yaml, 14-ai-development/work-items/AID-2027-052/prompt-v1.md, 14-ai-development/work-items/AID-2027-052/session-evidence.md, and 14-ai-development/work-items/INDEX.md"
   contract:
+    - "The scope.in_scope list is exhaustive. No path not explicitly listed in scope.in_scope is authorized, including any additional file or subdirectory under 14-ai-development/work-items/AID-2027-052/."
     - "The approved V3 architecture contract takes precedence over conflicting historical product recommendations."
     - "Historical research remains non-normative and does not authorize product adoption or implementation."
     - "No gate exemption, allowlist, baseline relaxation, acceptance waiver, or additional Phase 1 capability is introduced."

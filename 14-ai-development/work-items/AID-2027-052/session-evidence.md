@@ -21,13 +21,13 @@ The executed prompt snapshot is recorded at `14-ai-development/work-items/AID-20
 
 ## Subsequent authorization
 
-The original dispatch prompt explicitly prohibited modifying `14-ai-development/**`, including creating or changing Work Item files in that tree.
+The original dispatch prompt explicitly prohibited modifying `14-ai-development/**`, including creating or changing Work Item files in that tree. A subsequent explicit instruction from the Owner separately authorized creation of the PR-specific Work Item directory under `14-ai-development/work-items/AID-*/`; the three files in `14-ai-development/work-items/AID-2027-052/` were created under that later, narrower authorization.
 
-A subsequent explicit instruction from the Owner authorized creation of the PR-specific Work Item directory under `14-ai-development/work-items/AID-*/`. The three files in `14-ai-development/work-items/AID-2027-052/` were created under that later, narrower authorization. The original dispatch prompt prohibited modifying `14-ai-development/**`, including governance-registry paths. A subsequent Owner-issued lane instruction for state-driven auto-convergence, §10.4, explicitly names `14-ai-development/work-items/INDEX.md` among the mechanically-closable items. That later instruction is the authorization basis for the single `AID-2027-052` existence row now present in `INDEX.md`; it supersedes the earlier path prohibition only to that narrow extent.
+The later Owner-lane instruction for state-driven auto-convergence, §10.4, explicitly identifies `14-ai-development/work-items/INDEX.md` among mechanically closable items. It authorizes the single `AID-2027-052` existence row now present in `INDEX.md`, and supersedes the original path prohibition only to that extent. It does not authorize broader INDEX reconciliation, rows for unrelated Work Items, other governance-registry changes, formal Stage 0 registration or readback, reviewer approval, Owner acceptance, or any gate waiver.
 
-This authorization permits adding that one existence row for `AID-2027-052`. It does not authorize a broader INDEX rewrite, rows for unrelated Work Items, other governance-registry changes, formal Stage 0 registration or readback, reviewer approval, Owner acceptance, or any gate waiver. The instruction was delivered in the Owner lane outside the repository; this record identifies its basis and limited effect without representing the repository claim record as proof of the instruction itself.
+The Owner has independently confirmed this authorization in the PR discussion: [Owner authorization confirmation — comment 7482602438](https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2851#issuecomment-7482602438). The comment is posted by the repository Owner account `oahcom` and explicitly confirms both issuance of the instruction and authorization of exactly the one `AID-2027-052` existence row, subject to the limits stated above. The verbatim instruction transcription and its SHA-256 digest are recorded in the later "Owner lane instruction record" section of this file.
 
-The authorization instruction itself was delivered in this ChatGPT conversation and is not archived as a repository-local artifact. The repository evidence below independently verifies the PR-specific Work Item ID allocation and registration; it does not purport to reproduce or independently prove the contents of that off-repository instruction.
+The repository transcription and digest make the quoted instruction reproducible and allow a later copy to be compared byte-for-byte. The Owner-account comment supplies an independently inspectable authorization confirmation bound to the GitHub account and comment reference. Together these records support auditability of the authorization; they are not a cryptographic signature and do not prove authorship through a cryptographic identity mechanism. The repository claim evidence below independently verifies Work Item ID allocation and PR binding, not the Owner instruction itself.
 
 The official Work Item claim operation for PR #2851 returned `CLAIMED AID-2027-052; A authority; B projection updated` with exit code 0. The authoritative claim ref is `refs/heads/aid-claims/AID-2027-052`, and `git ls-remote origin` resolves it to commit `00d8529814b68e6c0f8b174c9ec173c8ed49e3c2`. That commit has parent `40afc35eb83761aa0f64dac893198bb064542a49` and adds `scripts/ci/aid-claims/records/AID-2027-052.yaml`.
 
@@ -41,6 +41,26 @@ At frozen review head `6468020e428050e87deeae6820274fdc071cbd10`, a full-tree `g
 
 This establishes the repository-side allocation, PR binding, and old-ID migration evidence without treating the claim record as a substitute for the off-repository authorization instruction.
 
+
+### Owner lane instruction record — transcription and provenance limits
+
+- **Recorded date:** 2026-12-07
+- **Delivery channel:** Owner lane, delivered as a user-turn directive in the owning ChatGPT conversation.
+- **Instruction text:** The following is a verbatim transcription of the operative sentence supplied for this authorization record:
+
+  > 若本赛道已产出阶段审计报告但尚未把机械可解问题（如 INDEX.md、双语配对 BILINGUAL-CATCH-UP:、claim、worktree 清理）或已获授权的收敛动作闭环，立即继续推进
+
+- **Encoding and digest:** UTF-8; 205 bytes; SHA-256:
+  `37722c5688d664db3e24e1b54245306e493f48f6008245d4be6489b86b863e65`
+
+The digest identifies the exact UTF-8 text transcribed above. A later copy can be compared byte-for-byte by recomputing its SHA-256. The instruction was delivered in the owning conversation, not as a repository artifact.
+
+**Owner confirmation reference:** `oahcom` posted the Owner confirmation on PR #2851 as comment `7482602438` on 2026-12-07T12:52:11Z
+(`https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2851#issuecomment-7482602438`). The comment states that the instruction was issued, that it authorizes the single `AID-2027-052` existence row in `14-ai-development/work-items/INDEX.md`, and that the authorization is limited to that one row. The comment's author identity, comment id, and timestamp are independently inspectable in the repository's PR timeline.
+
+**Authorization scope recorded:** The instruction and its confirmation are cited as the basis for the single `AID-2027-052` existence row in `14-ai-development/work-items/INDEX.md`. They do not authorize unrelated INDEX rows, a broader registry rewrite, other governance-registry changes, formal Stage 0 registration or readback, reviewer approval, Owner acceptance, or gate waivers.
+
+**Proof boundary:** The confirmation establishes that the repository Owner account asserts the instruction and its narrow scope at the recorded time. It does not cryptographically bind the original user-turn directive to that account, and the repository claim record still proves only Work Item allocation and PR binding.
 
 ## AI-visible output
 
