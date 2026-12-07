@@ -14,6 +14,7 @@ from scripts.ci import release_train as rt
 from scripts.ci.release_train_integration import audit_integrated_commits
 from scripts.ci.release_train_integration_evidence import (
     _ensure_commit,
+    _resolve_evidence_sha,
     verify_rebased_review_evidence,
     verify_replay_patch_id,
 )
@@ -402,6 +403,111 @@ class IntegrationEvidenceContractTests(unittest.TestCase):
         )
         self.assertTrue(ok)
         self.assertEqual(reason, "verified_via=identical_commit")
+
+    def test_empty_integrated_commit_sha_rejects_valid_review_evidence(self) -> None:
+        valid_merge = self.git.commit_file(
+            "integrated.txt", "reviewed\n", "integrated commit",
+        )
+        reviewed = self.git.commit_file(
+            "reviewed.txt", "reviewed evidence\n", "reviewed head",
+        )
+        evidence_calls = []
+
+        def verify_evidence(_meta):
+            evidence_calls.append(True)
+            return True, "valid review evidence"
+
+        verified, rejected = audit_integrated_commits(
+            [{"sha": "", "subject": "integration (#2847)"}],
+            lambda _number: {"state": "MERGED", "mergeCommit": {"oid": valid_merge}},
+            verify_evidence,
+            repo_dir=self.temp.name,
+        )
+        self.assertEqual(verified, [])
+        self.assertEqual(len(rejected), 1)
+        self.assertIn("integrated commit SHA is missing or invalid", rejected[0]["reason"])
+        self.assertEqual(evidence_calls, [])
+
+        def accepts_valid_head(_comments, head, **_kwargs):
+            return head == reviewed, "valid review evidence"
+
+        ok, reason, via = verify_rebased_review_evidence(
+            [], reviewed, "",
+            review_verifier=accepts_valid_head,
+            session_verifier=None,
+            pr_number=2847,
+            repo="example/repo",
+            repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+        self.assertEqual(via, "")
+        self.assertIn("reviewed head or integrated commit object is unavailable", reason)
+
+    def test_identical_well_formed_nonexistent_sha_is_rejected(self) -> None:
+        nonexistent = "a" * 40
+        self.assertNotEqual(
+            subprocess.run(
+                ["git", "cat-file", "-e", f"{nonexistent}^{{commit}}"],
+                cwd=self.temp.name, check=False,
+            ).returncode,
+            0,
+        )
+        ok, reason = verify_replay_patch_id(
+            nonexistent, nonexistent, "MERGED", repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+        self.assertEqual(reason, "commit object unavailable or invalid")
+
+    def test_valid_head_evidence_with_different_integrated_tree_is_rejected(self) -> None:
+        reviewed = self.git.commit_file(
+            "reviewed.txt", "reviewed tree\n", "reviewed head",
+        )
+        integrated = self.git.commit_file(
+            "integrated.txt", "different tree\n", "different integrated tree",
+        )
+
+        def accepts_reviewed_head(_comments, head, **_kwargs):
+            return head == reviewed, "valid head review evidence"
+
+        ok, reason, via = verify_rebased_review_evidence(
+            [], reviewed, integrated,
+            review_verifier=accepts_reviewed_head,
+            session_verifier=None,
+            pr_number=2847,
+            repo="example/repo",
+            repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+        self.assertEqual(via, "")
+        self.assertIn("integrated commit tree does not match reviewed head tree", reason)
+
+    def test_whitespace_padded_sha_inputs_are_rejected(self) -> None:
+        padded = f" {self.base} "
+        self.assertIsNone(_ensure_commit(padded, self.temp.name, None))
+        self.assertIsNone(_resolve_evidence_sha(padded, self.temp.name))
+
+        ok, reason = verify_replay_patch_id(
+            padded, padded, "MERGED", repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+        self.assertEqual(reason, "commit SHA or merge SHA is invalid")
+
+        reviewed = self.git.commit_file(
+            "reviewed.txt", "reviewed\n", "reviewed for whitespace test",
+        )
+
+        def accepts_only_reviewed_sha(_comments, head, **_kwargs):
+            return head == reviewed, "review evidence verified"
+
+        ok, _, _ = verify_rebased_review_evidence(
+            [{"body": self.marker(padded)}], "f" * 40, reviewed,
+            review_verifier=accepts_only_reviewed_sha,
+            session_verifier=None,
+            pr_number=2847,
+            repo="example/repo",
+            repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
 
 
 

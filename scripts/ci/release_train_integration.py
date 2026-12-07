@@ -115,7 +115,7 @@ def audit_integrated_commits(
             record["pr_meta"] = meta
 
             commit_sha = (
-                str(commit.get("sha") or "").strip()
+                str(commit.get("sha") or "")
                 if isinstance(commit, Mapping)
                 else ""
             )
@@ -127,19 +127,24 @@ def audit_integrated_commits(
             )
 
             merge_sha = (
-                str(merge_obj.get("oid") or "").strip()
+                str(merge_obj.get("oid") or "")
                 if isinstance(merge_obj, Mapping)
                 else ""
             )
 
-            if commit_sha and not merge_sha:
+            if not re.fullmatch(r"[0-9a-fA-F]{40}", commit_sha):
+                record["reason"] = "integrated commit SHA is missing or invalid"
+                unverified.append(record)
+                continue
+
+            if not re.fullmatch(r"[0-9a-fA-F]{40}", merge_sha):
                 record["reason"] = (
-                    "PR metadata is missing its squash merge commit SHA"
+                    "PR metadata is missing or has an invalid squash merge commit SHA"
                 )
                 unverified.append(record)
                 continue
 
-            if commit_sha and merge_sha != commit_sha:
+            if merge_sha != commit_sha:
                 if not repo_dir:
                     record["reason"] = (
                         "integrated commit SHA does not match "

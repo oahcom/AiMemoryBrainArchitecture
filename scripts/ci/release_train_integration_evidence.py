@@ -21,9 +21,8 @@ def _git(repo_dir: str, *args: str) -> subprocess.CompletedProcess[str]:
 def _ensure_commit(
     sha: str, repo_dir: str, fetch_commit: Callable[[str], Any] | None,
 ) -> str | None:
-    if not isinstance(sha, str) or not _HEX40.fullmatch(sha.strip()):
+    if not isinstance(sha, str) or not _HEX40.fullmatch(sha):
         return None
-    sha = sha.strip()
     resolved = _git(repo_dir, "rev-parse", "--verify", f"{sha}^{{commit}}")
     if resolved.returncode != 0 and fetch_commit is not None:
         try:
@@ -76,17 +75,20 @@ def verify_replay_patch_id(
         return False, "replay patch verification requires a merged PR and merge SHA"
     if not isinstance(commit_sha, str) or not isinstance(merge_sha, str):
         return False, "commit SHA or merge SHA is invalid"
-    commit_clean = commit_sha.strip()
-    merge_clean = merge_sha.strip()
+    commit_clean = commit_sha
+    merge_clean = merge_sha
     if not _HEX40.fullmatch(commit_clean) or not _HEX40.fullmatch(merge_clean):
         return False, "commit SHA or merge SHA is invalid"
-    if commit_clean.lower() == merge_clean.lower():
-        return True, "verified_via=identical_commit"
     try:
         commit = _ensure_commit(commit_clean, repo_dir, fetch_commit)
         merge = _ensure_commit(merge_clean, repo_dir, fetch_commit)
         if not commit or not merge:
             return False, "commit object unavailable or invalid"
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        return False, f"replay patch verification error: {exc}"
+    if commit_clean.lower() == merge_clean.lower():
+        return True, "verified_via=identical_commit"
+    try:
         if not _single_parent(commit, repo_dir) or not _single_parent(merge, repo_dir):
             return False, "root or merge commits are not eligible for patch replay"
         left, right = _patch_id(commit, repo_dir), _patch_id(merge, repo_dir)
@@ -141,6 +143,20 @@ def verify_rebased_review_evidence(
             pr_number=pr_number, repo=repo,
         )
         if ok:
+            reviewed = _ensure_commit(head_sha, repo_dir, fetch_commit)
+            integrated = _ensure_commit(commit_sha, repo_dir, fetch_commit)
+            if not reviewed or not integrated:
+                return False, "reviewed head or integrated commit object is unavailable", ""
+            reviewed_tree = _git(repo_dir, "rev-parse", "--verify", f"{reviewed}^{{tree}}")
+            integrated_tree = _git(repo_dir, "rev-parse", "--verify", f"{integrated}^{{tree}}")
+            if reviewed_tree.returncode != 0 or integrated_tree.returncode != 0:
+                return False, "reviewed head or integrated commit tree is unavailable", ""
+            reviewed_tree_sha = reviewed_tree.stdout.strip().lower()
+            integrated_tree_sha = integrated_tree.stdout.strip().lower()
+            if not _HEX40.fullmatch(reviewed_tree_sha) or not _HEX40.fullmatch(integrated_tree_sha):
+                return False, "reviewed head or integrated commit tree SHA is invalid", ""
+            if reviewed_tree_sha != integrated_tree_sha:
+                return False, "integrated commit tree does not match reviewed head tree", ""
             return True, str(reason), "head_sha"
     except Exception as exc:
         reason = f"head evidence verification error: {exc}"
@@ -160,7 +176,7 @@ def verify_rebased_review_evidence(
                 continue
             if not isinstance(marker, dict):
                 continue
-            raw_sha = str(marker.get("head_sha") or "").strip()
+            raw_sha = str(marker.get("head_sha") or "")
             if not (_HEX40.fullmatch(raw_sha) or _HEX_PREFIX.fullmatch(raw_sha)):
                 continue
             candidates.append((match.group(0), raw_sha))
