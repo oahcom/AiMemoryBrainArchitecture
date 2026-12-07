@@ -13,7 +13,7 @@
 1. **锁定 main：** `main` 上的 `lock_branch: true` 属于 GitHub 仓库级服务端保护，本地文档或配置不能改写。代理侧可执行的硬边界是严禁尝试向 `main` push 或 merge PR。只有六项必需门禁全部通过，且两名独立 reviewer 在连续两轮零缺陷审查中均（2/2）输出精确纯文本行 `Final Verdict: APPROVE` 后，才可在 PR 评论区发布完整 11 字段 `AIMBA_REVIEW_EVIDENCE` 证据评论，随后停止并交由人工/发布门禁处理。严禁解锁、绕过、push 或 merge。
 2. **独立证据：** 禁止自审、在作者会话中模拟独立审查者、伪造或篡改证据、虚报测试结果，或复用绑定旧 SHA 的审批。
 3. **双语治理：** 禁止在受治理的 `00-*` 至 `14-*` 根目录下新增或修改未配对的 `.md`。遵循 `GOV-DOC-001`；适用的规范性双语变更必须在 PR 正文包含 `BILINGUAL-MANIFEST: COMPLETE`。
-4. **架构完整性：** 严守 `00-governance/architecture-invariants.md` 中全部 24 条不变量及 14 crate ↔ 14 文档双射。禁止创建幽灵 crate；三个幽灵模块均归属 `memory-runtime`。
+4. **架构完整性：** 严守 `00-governance/architecture-invariants.md` 中全部 24 条不变量；14 crate ↔ 14 文档映射仅为非规范导航参考（`01-system-architecture/system-boundaries.md` §3.5），不构成架构要求，`crates/**` 零架构权威。禁止创建幽灵 crate；三个幽灵模块均归属 `memory-runtime`。
 5. **Issue 范围与测试：** 仅实现明确认领的 Issue 范围。禁止擅自扩大范围、削弱/删除/绕过测试、减少断言，或仅为使测试通过而改变预期行为。
 
 ## 2. 三步安全闭环
@@ -26,7 +26,7 @@
    - 如何治理复杂度，还存在哪些隐藏 bug 或失效模式？
    - 每项改动是否 100% 针对已验证根因，且无无关范围？
    读取 `.aimba/baseline_digest.md`，记录精确的 `origin/main` SHA，并创建干净任务分支。
-2. **实现与预检：** 将 diff 限定在 Issue 范围内并检查每个变更路径。运行相关本地测试；核验双语配对及 `GOV-DOC-001`；确认 24 条不变量和 crate 双射仍然成立。上车/批量处理前，必须将完整变更路径集合与同一发布批次的所有候选/开放 PR 比对；任何路径重叠都必须阻断上车，直至明确解决并重新核验。不得声称运行过未执行的测试。
+2. **实现与预检：** 将 diff 限定在 Issue 范围内并检查每个变更路径。运行相关本地测试；核验双语配对及 `GOV-DOC-001`；确认 24 条不变量仍然成立，且模块/文档映射门禁仍通过。上车/批量处理前，必须将完整变更路径集合与同一发布批次的所有候选/开放 PR 比对；任何路径重叠都必须阻断上车，直至明确解决并重新核验。不得声称运行过未执行的测试。
 3. **交付并停止：** 创建目标为 `main` 的 PR。适用受治理双语文档时，在 PR 正文包含 `BILINGUAL-MANIFEST: COMPLETE`。等待精确 HEAD 上六项必选检查全部通过：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`。随后执行三方六维审查：作者/worker 加**两个严格独立的冷启动审查会话**（会话不同，不共享作者上下文，不得角色模拟）。两名 reviewer 均须各自在**连续两轮**完成完整六维审查、零缺陷/零发现，并且**每轮 2/2 均输出精确纯文本行 `Final Verdict: APPROVE`**。任何发现、歧义、HEAD/范围变化或维度缺失都会将连续轮次计数清零。只有六项必需门禁全绿且满足上述 2/2 两轮条件后，才可在 PR 评论区发布完整 11 字段 `AIMBA_REVIEW_EVIDENCE` 证据评论；随后停止并交由人工/发布门禁处理。不得自批、push main、合并 PR 或继续发布操作。
 
 ## 3. 必读规范

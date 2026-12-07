@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "DRAFT A-H architectural evidence-gate matrix; no implementation-order authority."
+      last_verification_note: "DRAFT A-H architectural evidence-gate matrix subordinate to applicable approved normative specifications and contracts; no implementation-order or crate-layer authority."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -59,9 +59,9 @@ This document is an informative, non-approved draft. Uppercase requirement words
 - Baseline: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
 - Companion: `ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md`
 
-> **Authority boundary:** This document is a DRAFT architectural evidence-gate roadmap. It does not establish canonical implementation sequencing or physical crate-layer mapping. The A–H gates in §2 describe evidence prerequisites only; implementation sequencing and workspace structure remain governed by the approved V3 contract and separately recorded Owner decisions.
+> **Authority boundary:** `ARCHITECTURE_ROADMAP.md` is an informative, non-normative index; its §4 is *Architecture Authority and Evidence Boundaries*, and it carries no canonical authority over implementation sequencing or physical crate-layer mapping. `crates/**` has zero architecture authority. This document is a **DRAFT** architectural evidence-gate roadmap subordinate to the applicable approved normative specifications and contracts. The A–H gates in §2 describe evidence prerequisites only; they do not establish an independent or competing implementation order or physical crate-layer mapping.
 >
-> The A–H gates are architectural evidence gates, not numbered implementation phases. Completion of one gate does not authorize unresolved Owner contracts, implementation, independent acceptance or release. Each capability claim requires its own evidence and applicable Owner approval.
+> The A–H gates are architectural evidence gates, not numbered implementation phases. Completion of one gate does not authorize unresolved Owner contracts, implementation, independent acceptance or release. Each capability claim requires its own evidence and applicable Owner approval. If this matrix conflicts with canonical sequencing, the applicable approved normative specifications and contracts govern, and this DRAFT matrix must be reconciled.
 
 ## 1. Executive roadmap / 执行路线摘要
 

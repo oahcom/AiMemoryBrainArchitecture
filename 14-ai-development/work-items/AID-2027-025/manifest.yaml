@@ -15,7 +15,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "ChatGPT-assisted; implementing session reference recorded: 6b1510a8-2ae8-83ec-bb71-db0b06221b96 (session ownership not independently verified)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: main
+base_branch: release/2026-12-07
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
 prompt_commit_trace_initial_registration: true
 prompt_file: "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
@@ -39,11 +39,11 @@ scope:
     - "14-ai-development/work-items/AID-2027-025/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-025/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
+
   non_goals:
     - "Governance registry artifacts and registry membership records are out of scope and remain untouched; no registry compliance outcome is claimed."
     - "No changes to 00-governance/**."
-    - "Exactly one appended row for AID-2027-025 in 14-ai-development/work-items/INDEX.md; no other INDEX.md changes."
+    - "No changes to 14-ai-development/work-items/INDEX.md per #2940 Concurrent Registration (manifest-backed AIDs register via AID-*/manifest.yaml only)."
     - "No mutation of the existing create-only claim ref or append-only claim events; the existing claim ref remains immutable."
     - "No changes to governance scripts, .github/**, crates/**, or benchmarks/**."
     - "No claim of exact-Head CI success, independent review, or Owner acceptance."
@@ -121,8 +121,8 @@ session_evidence:
 implementation:
   status: BLOCKED
   summary: >-
-    The seven architecture-convergence documents and the AID-2027-025 INDEX
-    row are present in PR #2866. The create-only claim ref exists; its record
+    The seven architecture-convergence documents and AID-2027-025
+    manifest-backed work-item files are present in PR #2866 (INDEX.md untouched per #2940). The create-only claim ref exists; its record
     declares PR #2866 and the expected source branch, but no PR_BOUND event ref
     is present, so a completed validator-authorized PR binding is not asserted.
     The prompt snapshot remains NOT_VERIFIED, governance registry artifacts
@@ -139,7 +139,7 @@ implementation:
     - "14-ai-development/work-items/AID-2027-025/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-025/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
+
   tests:
     - >-
       Historical pre-consolidation pull_request workflow results for exact
