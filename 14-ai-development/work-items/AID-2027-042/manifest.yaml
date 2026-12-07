@@ -108,7 +108,23 @@ scope:
       decision_status_subject: approved_version
       approver: "Owner (external approval record; not represented in the repository V3 structured approval fields)"
       decision_date: "2026-12-02"
-      scope: Full-document
+      scope: "OD-01..OD-04 recommendation decisions only"
+      scope_binding: >-
+        The directly verifiable evidence for the 2026-12-02 Owner approval
+        establishes approval of the recommended decisions OD-01 through
+        OD-04 and the lifting of ARCHITECTURE_REVIEW_FREEZE. This approval
+        scope is limited to those four recommended decisions.
+      scope_not_verified: >-
+        Approval of the complete V3 documents (Full-document approval)
+        and the binding of that approval to both approved_version content
+        hashes below cannot be independently verified from repository
+        evidence. The 2026-12-02 direct evidence does not establish approval
+        of the entire V3 documents or approval of either hash as an
+        approved document version. The Owner approval dated 2026-12-04
+        recorded in Issue #2686 is a separate approval record, concerning
+        different documents, a different date, and different version
+        bindings. It must not be attributed to or used as evidence for
+        this 2026-12-02 approval.
       approved_version:
         scheme: content-hash
         zh: "f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d"
