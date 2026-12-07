@@ -289,6 +289,17 @@ Fact 生命周期状态唯一归属于可变 Fact 聚合：`UNSUPPORTED`、`REAS
 5. Domain Schema 版本非法、不受支持、无法解析或未声明。不得通过默认版本、隐式版本转换或猜测兼容性绕过验证。
 6. 必填字段缺失、字段类型非法、引用不存在或不匹配、完整性校验失败，或字段及依赖完整性无法确认。
 
-所有规范持久化写入 MUST 经过同一个权威 CandidateEnvelope 准入与校验边界，包括外部写入、内部写入、重放、迁移和恢复。任何内部写入、重放、迁移、恢复或替代写入路径 MUST NOT 绕过上述六项硬拒绝条件。
+**CandidateEnvelope 适用范围与操作边界（规范性要求）。** CandidateEnvelope MUST 仅约束候选领域内容准入，即首次将新的 Fact、Claim 或 Evidence 候选写入 canonical store。上述六项 CandidateEnvelope 硬拒绝条件仅适用于该准入操作。CandidateEnvelope MUST NOT 约束既有已准入内容的生命周期转换、Evidence 源侧撤回、EvidenceLink 失效传播、Fact 支持重评、Fact 恢复、可见性恢复、迁移或历史重放。
+
+**Bug-03 操作级授权与独立校验路径（规范性要求）。**
+
+1. **Fact 准入：** CandidateEnvelope + 明确授权的 ACCEPTED Resolution + 独立 V3 Attestation + 精确 supporting EvidenceLink 引用 + Schema 校验 + 原子准入。
+2. **Evidence 源侧撤回：** 获授权的源侧撤回决定 + 保护标记 + 持久幂等记录，三者 MUST 组成单一原子源侧写集合。该事务 MUST NOT 包含任何下游 EvidenceLink 或 Fact 聚合。
+3. **EvidenceLink 失效传播：** 已提交的源侧 Evidence 撤回事实即为传播授权触发条件。每个受影响聚合 MUST 通过独立持久事务处理，失效适用 EvidenceLink 并更新 Fact 聚合生命周期。MUST NOT 要求新的 Fact 准入 Attestation 或 Resolution。
+4. **Fact 支持重评：** 已完成的权威重评结果 + 所需独立授权 + 有效 V3 Attestation + 针对当前 aggregate_revision 的 CAS。
+5. **Fact 恢复与可见性恢复：** 已完成的重评 + 所需授权 + 有效 V3 Attestation + 针对当前 aggregate_revision 的成功 CAS。完整授权转换成功提交之前，可见性 MUST 保持 fail-closed。
+6. **迁移与历史重放：** 对既有已提交记录进行完整性及 Provenance 校验 + 适用的 Schema 准入校验 + 幂等重放。迁移或重放 MUST NOT 将既有已提交记录重新解释为新的候选准入。
+
+**强制操作分离与失败安全不变量。** 非准入操作 MUST NOT 因缺少新的 Fact 准入 Attestation 或 Resolution 而被拒绝，也 MUST NOT 被认定为绕过 CandidateEnvelope。每项操作 MUST 由自身的操作级授权证据与校验路径约束。全部六类操作 MUST 幂等；凡修改可变权威状态，MUST 受 CAS 保护；MUST 全有或全无、零部分写入；失败时 MUST fail-closed，并保留持久审计记录。下游传播 pending 或不可用时，源侧撤回 MUST 保持已提交状态及保护。EvidenceLink 传播 MUST 独立持久化且可恢复。任何操作 MUST NOT 暴露陈旧聚合状态，也 MUST NOT 在授权 CAS 成功之前恢复可见性。
 
 准入校验、V3 Attestation 独立验证、Attestor 授权及 `AuthorizationDecisionRef` 独立验证、幂等身份/Digest 冲突检查和规范持久化 MUST 在同一个原子事务中执行。所有必需记录只有在全部验证成功后才能共同提交；任何验证失败都必须整体拒绝，不得产生部分规范记录、部分 FactRevision、悬空绑定或提前可见结果。拒绝 MUST 原子且幂等。相同幂等键和规范 payload digest 返回原结果；相同幂等键但 Digest 不同 MUST 作为可审计冲突拒绝。

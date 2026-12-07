@@ -389,7 +389,18 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 
 五类记录拥有不同身份、字段归属和生命周期。引用必须绑定精确不可变修订；Evidence 是来源材料，EvidenceLink 是绑定目标的关联，Provenance 记录派生过程，不代表证据强度或授权。
 
-CandidateEnvelope 在规范持久化前，遇到以下任一情况 MUST 硬拒绝：(1) 来源身份缺失或非法；(2) 缺少绑定精确目标的有效 Evidence/EvidenceLink；(3) 绕过 Claim-to-Fact 准入，包括 ACCEPTED Resolution 未得到独立验证、当前有效且明确获授权的 V3 Attestation 支撑，或该 Attestation 未绑定精确 Resolution 及其支持性 Evidence 和 Provenance 引用；(4) 独立 V3 Attestation 缺失、非法、过期、陈旧、无法验证或未获授权，或 Attestor 授权及精确 AuthorizationDecisionRef 未经独立验证；(5) 领域 Schema 版本非法、不受支持或未声明；(6) 必填字段、类型、引用、完整性或字段完整性校验失败。仅有 ACCEPTED Resolution MUST NOT 授权 Fact 准入或 FactRevision 创建。所有规范持久化写入 MUST 通过同一个权威 CandidateEnvelope 准入与校验边界，包括内部写入、重放、迁移和恢复。任何替代写入路径或恢复机制均 MUST NOT 绕过上述任一硬拒绝条件。准入校验、独立 Attestation 及授权验证、幂等身份/Digest 冲突检查和规范持久化 MUST 原子执行。拒绝 MUST 原子且幂等，不留下部分规范记录或悬空绑定。
+**CandidateEnvelope 适用范围与强制准入契约（规范性要求）。** CandidateEnvelope MUST 仅约束候选领域内容准入，即首次将新的 Fact、Claim 或 Evidence 候选写入 canonical store。MUST NOT 将其解释为覆盖既有已准入规范内容的生命周期转换、Evidence 源侧撤回、EvidenceLink 失效传播、Fact 支持重评、Fact 恢复、可见性恢复、迁移或历史重放。对于候选领域内容准入，CandidateEnvelope MUST 校验来源身份、绑定精确目标的有效 Evidence/EvidenceLink、绑定精确 ClaimRevisionRef 与 FactRef 的明确授权 ACCEPTED Resolution、独立 V3 Attestation、精确 Method identifier/version、适用 Scope、获授权的 Attestor、支持性 EvidenceLink 引用、可独立验证的 AuthorizationDecisionRef、已声明且受支持的 Schema 版本，以及全部必填字段、类型、引用、完整性和完整性约束。仅有 ACCEPTED Resolution MUST NOT 授权 Fact 准入。准入校验、授权验证、幂等身份与 Digest 冲突检查及规范持久化 MUST 在同一原子事务中执行。任何校验失败 MUST 整体拒绝，不得产生部分规范记录或悬空绑定。
+
+**Bug-03 操作边界与独立校验路径（规范性要求）。** 以下六类操作是不同的领域操作，MUST 分别遵循各自的授权与校验路径：
+
+1. **Fact 准入：** 首次写入新的 Fact 候选 MUST 使用 CandidateEnvelope、明确授权的 ACCEPTED Resolution、独立 V3 Attestation、精确 supporting EvidenceLink 引用、Schema 校验和原子准入。全部准入校验成功之前 MUST NOT 使规范记录可见。
+2. **Evidence 源侧撤回：** MUST 要求获授权的源侧撤回决定。其单一原子写集合 MUST 包含来源 Evidence 撤回元数据、fail-closed 保护标记及持久幂等记录。源侧撤回提交后 MUST 不可逆。该事务 MUST NOT 包含下游 EvidenceLink 或 Fact 聚合写入。
+3. **EvidenceLink 失效传播：** MUST 以已经提交的源侧 Evidence 撤回事实为前提。每个受影响聚合 MUST 通过独立持久事务处理，完成适用 EvidenceLink 的 INVALIDATED 转换及相应 Fact 聚合生命周期更新。此操作 MUST NOT 要求新的 Fact 准入 Attestation 或 Resolution。
+4. **Fact 支持重评：** MUST 要求已完成且权威的重评结果、该操作所需的独立授权及有效 V3 Attestation，并对当前 aggregate_revision 执行 CAS。CAS 陈旧 MUST 拒绝转换，不得发布状态或可见性变更。
+5. **Fact 恢复与可见性恢复：** MUST 要求重评完成、所需授权、有效 V3 Attestation，以及针对当前 aggregate_revision 的成功 CAS。完整授权聚合转换成功提交之前 MUST NOT 恢复可见性。仅新增 supporting Evidence MUST NOT 使 UNSUPPORTED Fact 自动恢复为 ACTIVE。
+6. **迁移与历史重放：** MUST 校验既有已提交记录的完整性和 Provenance，执行适用的 Schema 准入校验，并实施幂等重放。不得仅因记录正在迁移或重放，就将其视为新的候选领域内容准入。任何新引入的候选内容仍 MUST 独立满足 Fact 准入要求。
+
+**强制操作分离与失败安全不变量。** 除首次候选领域内容准入之外的所有操作，MUST NOT 仅因缺少新的 Fact 准入 Attestation 或 Resolution 而被拒绝，也 MUST NOT 被认定为绕过强制 CandidateEnvelope 准入。上述操作 MUST 由其自身的操作级授权证据及校验路径约束。全部六类操作 MUST 幂等；凡修改可变权威状态，MUST 受 CAS 保护；MUST 全有或全无、零部分写入；失败时 MUST fail-closed，并保留持久审计记录。EvidenceLink 传播 MUST 通过独立持久事务保持可恢复性，同时持续维持源侧撤回保护。任何操作 MUST NOT 静默恢复已撤回 Evidence、发布陈旧聚合状态或提前恢复 Fact 可见性。
 
 **Bug-03 既有实现隔离规范（规范性要求）。** 本契约冻结的是权威领域语义，而不是任何既有实现表示的权威性。现有遗留结构，包括 `Evidence.role`、`EvidenceRole`、内嵌或持有初始修订的 `Fact` 结构，以及直接持有 `EvidenceRef` 值的 `FactRevision` 字段，均属于遗留、非权威表示，MUST 仅作为 migration-only 历史数据处理。这些遗留字段和结构 MUST NOT 作为支持计数、support-eligibility-loss 重算、Evidence 撤回传播或 Fact 准入的权威输入。在实现授权之前，必须通过明确记录的兼容边界将其隔离，或迁移至权威 Evidence/EvidenceLink 与可变 Fact/不可变 FactRevision 模型。任何兼容边界 MUST 阻止遗留字段和结构影响权威判定、派生支持状态或可见性。仅仅保留、读取、反序列化或暴露遗留值 MUST NOT 使其获得领域权威性。 **既有 ProvenanceGraph 兼容边界（规范性要求）。** 现有 `ProvenanceGraph` 将 `parent_provenance_refs` 作为唯一派生边来源、不将遗留 `source_refs` 解释为谱系，并容忍悬空/不可解析引用以等待后续注册解析的行为，均属于遗留且非权威行为。MUST NOT 将其用作权威 DAG 校验结果或环检测结果，且 MUST NOT 据此授权权威 Provenance 写入。权威判定 MUST 在权威写入边界完成：解析并合并 `parent_provenance_refs` 与 `source_edges` 为一张统一有向图，在该合并图上执行环检测，并对不可解析、未声明或越界引用 fail-closed。校验及其对应写入 MUST 在同一原子事务中完成，且 MUST 实现零部分写入。在实现阶段获得明确授权并采用符合本契约的实现之前，现有遗留行为 MUST 通过明确记录的兼容边界隔离，MUST NOT 影响权威校验、写入或可见性。
 
