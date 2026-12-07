@@ -6,6 +6,10 @@ use std::io::{copy, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+#[path = "restore_reconcile.rs"]
+mod reconcile;
+pub use reconcile::*;
+
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
 static ANCHOR_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -166,25 +170,26 @@ fn lock_path(path: &Path) -> PathBuf {
 }
 
 struct AnchorFileLock {
-    path: PathBuf,
+    _file: File,
 }
 
 impl AnchorFileLock {
     fn acquire(path: &Path) -> Result<Self, StorageError> {
         let lock = lock_path(path);
-        OpenOptions::new()
-            .write(true)
-            .create_new(true)
+        let mut options = OpenOptions::new();
+        options.read(true).write(true).create(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let file = options
             .open(&lock)
             .map_err(|_| StorageError::TransactionUnavailable)?;
+        file.try_lock()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        Ok(Self { path: lock })
-    }
-}
-
-impl Drop for AnchorFileLock {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.path);
+        Ok(Self { _file: file })
     }
 }
 
@@ -687,6 +692,16 @@ impl super::SqliteMemoryStorage {
         anchor_path: impl AsRef<Path>,
         key: &AnchorAuthKey,
     ) -> Result<RestoreOutcome, StorageError> {
+        self.restore_backup_with_authenticated_gate_and_participants(backup, anchor_path, key, &mut [])
+    }
+
+    pub fn restore_backup_with_authenticated_gate_and_participants(
+        &mut self,
+        backup: impl AsRef<Path>,
+        anchor_path: impl AsRef<Path>,
+        key: &AnchorAuthKey,
+        participants: &mut [&mut dyn RestoreReconciliationParticipant],
+    ) -> Result<RestoreOutcome, StorageError> {
         let backup = backup.as_ref();
         let anchor_path = anchor_path.as_ref();
 
@@ -696,31 +711,30 @@ impl super::SqliteMemoryStorage {
             .ok_or(StorageError::InvalidSchema)?
             .to_string_lossy();
 
-        let staging_path: PathBuf = parent.join(format!(
-            "{}-restore-staging-{}",
-            file_name,
-            STAGING_COUNTER.fetch_add(1, Ordering::SeqCst)
-        ));
+        let restore_seq = STAGING_COUNTER.fetch_add(1, Ordering::SeqCst);
+        let staging_path: PathBuf =
+            parent.join(format!("{file_name}-restore-staging-{restore_seq}"));
+        let restore_id = format!("restore-{}-{restore_seq}", std::process::id());
 
         let mut source =
             fs::File::open(backup).map_err(|_| StorageError::TransactionUnavailable)?;
-        let mut staging_file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
+        let mut staging_options = OpenOptions::new();
+        staging_options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            staging_options.mode(0o600);
+        }
+        let mut staging_file = staging_options
             .open(&staging_path)
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let staging_result = (|| -> Result<(), StorageError> {
-            copy(&mut source, &mut staging_file)
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-            staging_file
-                .sync_all()
-                .map_err(|_| StorageError::TransactionUnavailable)?;
+            copy(&mut source, &mut staging_file).map_err(|_| StorageError::TransactionUnavailable)?;
+            staging_file.sync_all().map_err(|_| StorageError::TransactionUnavailable)?;
             Ok(())
         })();
-
         drop(staging_file);
-
         if let Err(error) = staging_result {
             let _ = remove_staging_files(&staging_path);
             return Err(error);
@@ -728,7 +742,6 @@ impl super::SqliteMemoryStorage {
 
         let validation =
             Self::validate_restore_candidate_details_with_key(&staging_path, anchor_path, key);
-
         let (candidate_binding, candidate_watermarks) = match validation {
             Ok(details) => details,
             Err(error) => {
@@ -740,14 +753,11 @@ impl super::SqliteMemoryStorage {
         let staging_connection_result = (|| -> Result<Connection, StorageError> {
             let staging_connection = Connection::open(&staging_path)
                 .map_err(|_| StorageError::TransactionUnavailable)?;
-
             staging_connection
                 .busy_timeout(std::time::Duration::from_secs(5))
                 .map_err(|_| StorageError::TransactionUnavailable)?;
-
             super::enable_wal(&staging_connection)
                 .map_err(|_| StorageError::TransactionUnavailable)?;
-
             staging_connection
                 .execute_batch(
                     "PRAGMA synchronous = FULL;
@@ -756,7 +766,14 @@ impl super::SqliteMemoryStorage {
                      PRAGMA busy_timeout = 5000;",
                 )
                 .map_err(|_| StorageError::TransactionUnavailable)?;
-
+            reconcile::write_fenced_state_in_tx(
+                &staging_connection,
+                &restore_id,
+                &candidate_binding.anchor_id,
+                candidate_binding.d_fence_generation,
+                candidate_binding.i_permission_epoch,
+                candidate_binding.d_commit_cursor,
+            )?;
             Ok(staging_connection)
         })();
 
@@ -768,63 +785,35 @@ impl super::SqliteMemoryStorage {
             }
         };
 
-        if self.connection.execute_batch("BEGIN IMMEDIATE;").is_err() {
-            drop(staging_connection);
-            let _ = remove_staging_files(&staging_path);
-            return Err(StorageError::TransactionUnavailable);
-        }
-
-        if let Err(error) =
-            self.validate_live_authority_for_restore(&candidate_binding, candidate_watermarks)
-        {
-            let _ = self.connection.execute_batch("ROLLBACK;");
-            drop(staging_connection);
-            let _ = remove_staging_files(&staging_path);
-            return Err(error);
-        }
-
-        if self.connection.execute_batch("ROLLBACK;").is_err() {
-            drop(staging_connection);
-            let _ = remove_staging_files(&staging_path);
-            return Err(StorageError::TransactionUnavailable);
-        }
-
-        if self
-            .connection
-            .execute_batch("PRAGMA locking_mode = EXCLUSIVE;")
-            .is_err()
-        {
-            drop(staging_connection);
-            let _ = remove_staging_files(&staging_path);
-            return Err(StorageError::TransactionUnavailable);
-        }
-
-        if self.connection.execute_batch("BEGIN IMMEDIATE;").is_err() {
-            let _ = release_exclusive_lock(&self.connection);
-            drop(staging_connection);
-            let _ = remove_staging_files(&staging_path);
-            return Err(StorageError::TransactionUnavailable);
-        }
-
-        if let Err(error) =
-            self.validate_live_authority_for_restore(&candidate_binding, candidate_watermarks)
-        {
-            let _ = self.connection.execute_batch("ROLLBACK;");
-            let _ = release_exclusive_lock(&self.connection);
-            drop(staging_connection);
-            let _ = remove_staging_files(&staging_path);
-            return Err(error);
-        }
-
-        if self.connection.execute_batch("COMMIT;").is_err() {
-            let _ = self.connection.execute_batch("ROLLBACK;");
-            let _ = release_exclusive_lock(&self.connection);
-            drop(staging_connection);
-            let _ = remove_staging_files(&staging_path);
-            return Err(StorageError::TransactionUnavailable);
-        }
-
+        let mut exclusive_acquired = false;
         let restore_result = (|| -> Result<(), StorageError> {
+            self.connection
+                .execute_batch("BEGIN IMMEDIATE;")
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            if let Err(error) =
+                self.validate_live_authority_for_restore(&candidate_binding, candidate_watermarks)
+            {
+                let _ = self.connection.execute_batch("ROLLBACK;");
+                return Err(error);
+            }
+            self.connection
+                .execute_batch("ROLLBACK; PRAGMA locking_mode = EXCLUSIVE;")
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            exclusive_acquired = true;
+
+            self.connection
+                .execute_batch("BEGIN IMMEDIATE;")
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            if let Err(error) =
+                self.validate_live_authority_for_restore(&candidate_binding, candidate_watermarks)
+            {
+                let _ = self.connection.execute_batch("ROLLBACK;");
+                return Err(error);
+            }
+            self.connection
+                .execute_batch("COMMIT;")
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
             let backup = Backup::new(&staging_connection, &mut self.connection)
                 .map_err(|_| StorageError::TransactionUnavailable)?;
             let result = backup
@@ -845,14 +834,18 @@ impl super::SqliteMemoryStorage {
             Ok(())
         })();
 
-        let locking_mode_result = release_exclusive_lock(&self.connection);
+        let locking_mode_result = if exclusive_acquired {
+            release_exclusive_lock(&self.connection)
+        } else {
+            Ok(())
+        };
         drop(staging_connection);
         let cleanup_result = remove_staging_files(&staging_path);
 
         restore_result?;
         locking_mode_result?;
         cleanup_result?;
-        Ok(RestoreOutcome::Activated)
+        self.drive_restore_phases(anchor_path, key, participants)
     }
 
     /// Overwrites and removes a backup file and its SQLite sidecars.

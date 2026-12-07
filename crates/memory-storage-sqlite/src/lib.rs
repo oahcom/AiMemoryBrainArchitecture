@@ -132,6 +132,7 @@ impl SqliteMemoryStorage {
     fn initialize(&self) -> Result<(), StorageError> {
         Self::init_fts5_schema(&self.connection)?;
         Self::init_forget_cleanup_schema(&self.connection)?;
+        Self::init_restore_gate_state_schema(&self.connection)?;
         Self::init_identity_authority_schema(&self.connection)
             .map_err(|_| StorageError::TransactionUnavailable)?;
         self.connection
@@ -4662,7 +4663,9 @@ pub use projection_gate::{ProjectionGateDecision, ProjectionGateReason, Projecti
 mod anchor_crypto;
 mod restore_gate;
 pub use restore_gate::{
-    AnchorAuthKey, AnchorBinding, AntiRollbackAnchor, BackupPurgeReceipt, RestoreOutcome,
+    AnchorAuthKey, AnchorBinding, AntiRollbackAnchor, BackupPurgeReceipt,
+    RestoreAuthoritySnapshot, RestoreGatePhase, RestoreOutcome,
+    RestoreReconciliationParticipant, SqliteVectorIndexRestoreParticipant,
 };
 
 mod gid_ledger;

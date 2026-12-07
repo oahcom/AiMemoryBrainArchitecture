@@ -16,6 +16,11 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+#[path = "forget_domains.rs"]
+mod domains;
+pub use domains::*;
+pub(crate) use domains::{checkpoint_truncate, reject_sqlite_symlinks};
+
 use crate::authoritative_fence::CanonicalFenceTargetKind;
 use crate::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
 use crate::fts5::{Fts5SearchCompleteness, Fts5SearchHit, Fts5SearchRequest, Fts5SearchResponse};
@@ -145,7 +150,8 @@ impl SqliteMemoryStorage {
                  state TEXT NOT NULL CHECK(state IN ('pending','done'))
              );",
         )
-        .map_err(|_| StorageError::TransactionUnavailable)
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+        domains::init_forget_domains_schema(conn)
     }
 
     /// Flips one memory's canonical lifecycle to `Forgotten` on `connection`.
@@ -199,6 +205,7 @@ impl SqliteMemoryStorage {
         reason_digest: &str,
         scope: &[ScopeRef],
     ) -> Result<i64, StorageError> {
+        self.ensure_restore_activated()?;
         let mut tx = self.begin_write()?;
         let sequence = Self::forget_t1_in_tx(&mut tx, memory_id, reason_digest, scope)?;
         tx.commit()?;
@@ -218,6 +225,7 @@ impl SqliteMemoryStorage {
         scope: &[ScopeRef],
         authorization: &ForgetAuthorization<'_>,
     ) -> Result<i64, StorageError> {
+        self.ensure_restore_activated()?;
         let mut tx = self.begin_write()?;
 
         Self::authorize_forget_in_tx(
@@ -326,6 +334,16 @@ impl SqliteMemoryStorage {
         memory_id: &OpaqueId,
         canary: &[u8],
     ) -> Result<ForgetT2Outcome, StorageError> {
+        self.forget_t2_with_participants(memory_id, canary, &mut [])
+    }
+
+    pub fn forget_t2_with_participants(
+        &mut self,
+        memory_id: &OpaqueId,
+        canary: &[u8],
+        participants: &mut [&mut dyn ForgetStorageParticipant],
+    ) -> Result<ForgetT2Outcome, StorageError> {
+        self.ensure_restore_activated()?;
         if canary.is_empty() {
             return Err(StorageError::InvalidSchema);
         }
@@ -360,36 +378,30 @@ impl SqliteMemoryStorage {
             return Err(StorageError::InvalidReference);
         }
 
-        // Order matters: scrub the index while the content rows still exist so
-        // FTS5 gets a proper 'delete' per document, then drop the payload, then
-        // truncate the WAL. secure_delete is on for every step so no freed cell
-        // keeps its old bytes.
-        //
-        // FTS5 exposes no table-level `secure-delete` switch in this SQLite
-        // build (`INSERT ... VALUES('secure-delete=1')` fails with a SQL logic
-        // error). The shadow tables are ordinary tables, so `PRAGMA
-        // secure_delete` applies SQLite secure deletion to them. The
-        // `erase_and_reindex` path performs per-document FTS5 `'delete'`,
-        // commits the deletion transaction, checkpoints the WAL, and runs
-        // `VACUUM`; it does not execute FTS5 `'rebuild'`.
-        //
-        // Overwritten content must be zeroed, not merely unlinked.
         self.connection
             .execute_batch("PRAGMA secure_delete = ON;")
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        // One maintenance sequence, in this order: payload purge, then
-        // `erase_and_reindex` — which owns checkpoint(TRUNCATE) -> VACUUM ->
-        // checkpoint(TRUNCATE), and nothing here repeats it — then the canary,
-        // and only then the done mark. Marking done first is how a T2 reports
-        // success while the bytes are still on disk.
-        self.tombstone_payload(memory_id)?;
-        let (erased_documents, wal_log_frames, checkpointed_frames) =
-            self.erase_and_reindex_with_wal_stats(std::slice::from_ref(memory_id))?;
+        let mut tx = self.begin_write()?;
+        let erased_documents = crate::fts5::erase_and_reindex_in_tx(
+            &mut tx,
+            &SqliteDAuthority,
+            std::slice::from_ref(memory_id),
+        )?;
+        Self::tombstone_payload_in_tx(tx.connection(), memory_id, None)?;
+        tx.commit()?;
+
+        checkpoint_truncate(&self.connection)?;
+        self.connection
+            .execute_batch("VACUUM")
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let (wal_log_frames, checkpointed_frames) = checkpoint_truncate(&self.connection)?;
 
         let canary_hits = self.canary_hits(canary)?;
+        let participants_ok =
+            self.run_forget_participants(memory_id, fence_sequence, canary, participants)?;
 
-        if canary_hits > 0 {
+        if canary_hits > 0 || !participants_ok {
             return Ok(ForgetT2Outcome {
                 fence_sequence,
                 erased_documents,
@@ -547,8 +559,19 @@ impl SqliteMemoryStorage {
         scope: &[ScopeRef],
     ) -> Result<Fts5SearchResponse, StorageError> {
         match mode {
-            RetrievalMode::Fts5 => self.search_fts5(request, scope),
-            RetrievalMode::LexicalFallback => Ok(self.lexical_fallback(request, scope)),
+            RetrievalMode::Fts5 => {
+                self.ensure_restore_activated()?;
+                self.search_fts5(request, scope)
+            }
+            RetrievalMode::LexicalFallback => {
+                if self.ensure_restore_activated().is_err() {
+                    return Ok(Fts5SearchResponse {
+                        hits: Vec::new(),
+                        completeness: Fts5SearchCompleteness::Partial,
+                    });
+                }
+                Ok(self.lexical_fallback(request, scope))
+            }
         }
     }
 
@@ -739,7 +762,7 @@ impl SqliteMemoryStorage {
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        Ok(())
+        domains::enqueue_required_domain_cleanup_in_tx(connection, memory_id, sequence)
     }
 
     /// Completes only the cleanup debt for the fence generation T2 processed.
@@ -750,17 +773,7 @@ impl SqliteMemoryStorage {
         memory_id: &str,
         fence_sequence: i64,
     ) -> Result<bool, StorageError> {
-        let changed = connection
-            .execute(
-                "UPDATE forget_cleanup_tasks
-                 SET state = 'done'
-                 WHERE memory_id = ?1
-                   AND fence_sequence = ?2",
-                params![memory_id, fence_sequence],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        Ok(changed == 1)
+        domains::complete_cleanup_task_atomic(connection, memory_id, fence_sequence)
     }
 
     /// Strips payload from the storage projection so nothing readable is left
@@ -814,13 +827,6 @@ impl SqliteMemoryStorage {
         Self::invalidate_vector_index(connection, memory_id.as_str())?;
 
         Ok(())
-    }
-
-    /// Opens its own transaction for callers that have none (T2).
-    fn tombstone_payload(&mut self, memory_id: &OpaqueId) -> Result<(), StorageError> {
-        let tx = self.begin_write()?;
-        Self::tombstone_payload_in_tx(tx.connection(), memory_id, None)?;
-        tx.commit()
     }
 }
 

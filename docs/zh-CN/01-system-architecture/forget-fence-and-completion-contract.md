@@ -154,6 +154,13 @@ Proof 不可变且不能反向重建内容：只包含标识符、Digest、状�
 
 I 的策略决定全局完成是否要求 Cleanup ACK、离线 Adapter ACK、Backup、外部接收方或物理擦除。例外只有在 I 提供持久化、策略批准的引用时才有效，其中必须包含 Target、Scope、理由、过期/复核条件和残余风险。D 不得自行发明或批准例外。
 
+### 5.1 离线 Adapter 活性逃生与重连强制隔离（Fence-out on Reconnect）
+
+- **禁止墙钟超时自动成功：** 离线超过 I 定义的策略窗口（`offline_ack_timeout`）或会话租约过期，绝不得将离线 Adapter 目标自动转为 `suppression_confirmed` 或 `cleanup_confirmed`。
+- **受控自动转移前置条件（I 权威）：** 当离线 Adapter 超过 I 定义的 `offline_ack_timeout` 阈值后，仅在严格且持久化满足以下三项不可逆的 I 域前提时，才允许自动触发活性逃生转移：(a) I 吊销该离线 Adapter 的全部活跃凭证与会话租约；(b) I 单调推进受影响主体的 `PermissionEpoch`，使旧凭证与离线缓存永久失效；(c) I 签发不可变且受审计的 `ResidualExceptionRef`（绑定 `adapter_id`、`revoked_credential_id`、`revocation_permission_epoch`、`forget_operation_id`、`fence_generation`、残余风险与复审/重连条件）。
+- **D 闭世界解死锁转移：** D 校验 `ResidualExceptionRef` 已持久化绑定上述 I 凭证吊销与 `PermissionEpoch` 推进证据后，允许将该目标状态由 `unknown` 或 `suppression_requested` 单调转为 `excepted`，从而解除闭世界 Barrier 活性死锁，并在 D 证明中永久保留受审计的残余例外引用（不覆盖或伪造物理清除）。
+- **重连强制隔离（Fence-out on Reconnect）：** 曾转入 `excepted` 的离线 Adapter 后续重连时，H 接入边界必须强制执行 Fence-out：(a) 拒绝所有旧凭证、旧 `PermissionEpoch` 请求以及任何迟到的 `Applied` ACK（迟到 ACK 仅可归档为历史证据，严禁恢复状态或回滚 Fence）；(b) 即使设备通过 I 重新签发的新凭证完成重认证，H 仍必须将其保持在隔离态，禁止读取或复用任何本地受管区缓存、Snapshot 或 Delta；(c) 仅当设备拉取最新 D `ForgetFenceCursor`、彻底清除本地陈旧受管区并提交可信清零证明（Reconciliation Attestation）后，H 方可解除隔离并向 D 与 I 追加重连闭环审计记录。
+
 ## 6. 必需竞争矩阵与边界要求
 
 | 竞争场景/子系统 | D Canonical 要求 | Owner 模块执行义务 | 失败结果 |
@@ -168,6 +175,8 @@ I 的策略决定全局完成是否要求 Cleanup ACK、离线 Adapter ACK、Bac
 | G Prepared/Delivered Work | Pending Delivery 已登记并绑定准确 ContextVersion | G 尽可能取消/Supersede，并在 Delivery 前立即检查 Tombstone/Fence | Delivery 保持 Pending/Unknown/Superseded；不得迟到提升 Applied |
 | H Adapter 在线 Delivery | Adapter/Session 是已登记派生目标；D 不定义 Wire 字段 | H 消费 Fence/Revocation 并返回其拥有的 ACK | 抑制受管区域；缺失 ACK 保持 Unknown |
 | H Adapter 离线重连 | 离线 Adapter 仍是未解决目标；Offline 不等于成功 | H 认证并协调最新 Fence，丢弃陈旧 Snapshot/Delta，应用安全状态并在复用前证明 | 不得复用缓存 Context；在 H 的标准满足前保持 Unknown/Blocked |
+| H Adapter 离线超时（活性逃生 / liveness escape） | 墙钟超时绝不等于抑制或清理；仅当 I 签发的 `ResidualExceptionRef` 绑定凭证吊销与 `PermissionEpoch` 推进证据时，D 才允许 `unknown`/`suppression_requested` 单调转为 `excepted` | I 吊销该 Adapter 全部活跃凭证与租约、单调推进 `PermissionEpoch` 并签发受审计 `ResidualExceptionRef`；D 校验绑定后解除 Barrier 死锁 | 缺少 I 吊销或 `PermissionEpoch` 推进证据时保持 `unknown` 且 Barrier 不关闭；严禁自动确认抑制 |
+| 已吊销 Adapter 重连（Fence-out） | `excepted` 目标在重连后仍受 Fence 约束；迟到 `Applied` ACK 不得复活状态或回滚 Fence | H 拒绝旧凭证、旧 `PermissionEpoch` 与迟到 ACK；对持新凭证重认证的设备保持隔离，直至拉取最新 `ForgetFenceCursor`、彻底清除本地受管区并提交 Reconciliation Attestation，再向 D/I 追加重连闭环审计 | 旧凭证与迟到 ACK 被拒；隔离期间严禁读取或复用本地缓存、Snapshot 或 Delta |
 | 迟到 Applied ACK | 迟到 ACK 不得覆盖更新的 Fence 或恢复陈旧 Target | G/H 拒绝对当前状态应用陈旧 Target Version；只保留为历史证据 | 记录迟到证据；不得复活或回滚 Head |
 | Backup / 外部副本 | 清单/ACK 要求由 I 定义；D 记录发现的 Target/Ref | I 和指定 Owner 执行 Retention、Backup 和外部接收方策略 | D 不得声称物理删除；全局完成仍由 I 拥有 |
 | 并发 Canonical Write | Fence 与写入 Gate 必须针对相同 Target Lineage 串行化 | D 在 Canonical Transaction Commit 时检查最新 Fence | 拒绝/隔离写入；不得出现 Fence 后可见派生物 |
@@ -197,6 +206,8 @@ ForgetOperation 状态不是 Memory Lifecycle。D 的 Operation 阶段包括 Req
 10. 重复 Forget Request 返回相同 Operation；相同 Idempotency Key 配不同 Target Digest 时冲突。
 11. 迟到的未登记派生物使既有 Proof 失效并重新打开协调；不得静默成功。
 12. Proof 不包含已遗忘明文，也不声称 Backup/Provider 已物理擦除。
+13. 离线 Adapter 超过 `offline_ack_timeout` 但未先完成 I 凭证吊销与 `PermissionEpoch` 推进时，严禁转入 `excepted`（亦不得自动转为 `suppression_confirmed` 或 `cleanup_confirmed`）；完成 I 凭证吊销、`PermissionEpoch` 推进并签发绑定证据的 `ResidualExceptionRef` 后，D 解除闭世界 Barrier 死锁并在证明中永久保留受审计残余例外引用。
+14. 已转 `excepted` 的离线 Adapter 携带旧凭证、旧 `PermissionEpoch` 或迟到 `Applied` ACK 重连时，必须被 H Fence-out 拒绝（迟到 ACK 仅归档为历史证据）；以 I 新凭证重认证后，在同步最新 D `ForgetFenceCursor`、彻底清除本地陈旧受管区并提交可信清零证明（Reconciliation Attestation）前，H 保持隔离并严禁复用旧 Context、缓存、Snapshot 或 Delta。
 
 **验收状态：** 语义已定义；实现一致性、I 策略批准和 E/F/G/H 执行证据仍为 OPEN。本文不代表 INT-P0-03 已在全局关闭。
 
