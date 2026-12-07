@@ -15,7 +15,7 @@ document_metadata:
     normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
-    source: "08-bmcp-protocol/protocol-index.md"
+    source: "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
 ---
 
 # BMCP Protocol Message Index
@@ -25,6 +25,7 @@ document_metadata:
 - Purpose: inventory actual `message_type` constraints by schema source and artifact presence. This index does not certify semantic correctness or production conformance.
 - Checker: `python3 08-bmcp-protocol/scripts/check_protocol_index.py`
 - Regression tests: `python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
+- Chinese counterpart: [BMCP 协议消息类型索引](../../zh-CN/08-bmcp-protocol/protocol-index.md)
 
 ## Inventory method and measured result
 
@@ -109,14 +110,17 @@ All 32 JSON Schema files in the audited `schemas/` directory:
 
 ## Unified Schema version declaration
 
-**Latest observed artifact:** `bmcp.coc-jf10-unified-1.2.17.schema.json`; **canonical current version: NOT DECLARED**.
+**Phase 1 protocol baseline: BMCP Unified 1.2.17 — DECIDED.** This is the adjudicated Phase 1 baseline decision recorded in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`.
+
+**Canonical current version: NOT DECLARED.** This is a separate declaration status. The Phase 1 baseline decision does not declare a canonical current version, does not establish a version-release/supersession policy, and does not change the index frontmatter's `canonical_status: Non-Canonical`.
 
 Evidence:
+
 - The audited directory contains the 18 distinct Unified artifacts numbered 1.2.0 through 1.2.17.
 - 1.2.17 has the highest observed semantic version and its own description identifies it as artifact revision 1.2.17. That does not declare it the canonical current version.
 - No release/supersession rule or authoritative current-version declaration was found in the Unified schemas or this index.
 - Conformance material still explicitly references earlier versions, including 1.2.8, 1.2.10, 1.2.11, 1.2.12, 1.2.14, 1.2.15 and 1.2.16. The 1.2.10 test has a local skip annotation saying its semantics are superseded by 1.2.11/1.2.12; that test annotation is not a repository-wide release policy.
-- Therefore this index MUST NOT say `Current unified schema: ...1.2.17...` until an authority decision is recorded.
+- Therefore this index MUST NOT say `Current unified schema: ...1.2.17...` until an authority decision is recorded for the canonical-current declaration.
 
 **Required authority decision:** BMCP Protocol Owner (Owner H) must provide the version-release/supersession rule and recommend the canonical version; Architecture Owner must ratify the canonical-current declaration. Neither role is silently substituted by filename ordering in this index.
 
@@ -146,6 +150,7 @@ The same boundary applies to I/D/Storage-owned trust, membership, fence, and pre
 ## Index consistency gate
 
 The checker enforces:
+
 1. Every finite message type found in a Schema is indexed exactly once.
 2. Every indexed message type exists in at least one Schema.
 3. Duplicate index rows fail.
@@ -196,13 +201,13 @@ The document frontmatter remains authoritative: `decision_status: Draft`, `verif
 
 ### Proposed Candidate Baseline
 
-Proposed candidate baseline: `bmcp.coc-jf10-unified-1.2.17.schema.json`. Its highest observed version number establishes artifact ordering only, not canonical authority or production readiness.
+Historical proposal retained for traceability: `bmcp.coc-jf10-unified-1.2.17.schema.json`. Its highest observed version number established artifact ordering only. The Phase 1 baseline question has since been adjudicated separately: BMCP Unified 1.2.17 is the DECIDED Phase 1 protocol baseline. This does not declare a canonical current version or establish production readiness.
 
 ### Proposed Lifecycle Dispositions
 
-- `bmcp.coc-jf10-unified-1.2.0` through `bmcp.coc-jf10-unified-1.2.16`: **PROPOSED SUPERSESSION**. These versions MUST NOT be marked `SUPERSEDED` until formal approval by both the H Owner and Architecture Owner is recorded.
-- `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`: **PROPOSED ARCHIVAL**. It MUST NOT be marked `ARCHIVED` until formal approval by both the H Owner and Architecture Owner is recorded.
-- `bmcp.coc-jf10-unified-1.2.17.schema.json`: proposed candidate baseline only; canonical-current status remains undeclared pending the same approvals.
+- `bmcp.coc-jf10-unified-1.2.0` through `bmcp.coc-jf10-unified-1.2.16`: **PROPOSED SUPERSESSION**. These versions MUST NOT be marked `SUPERSEDED` until formal approval of the lifecycle transition by both the H Owner and Architecture Owner is recorded.
+- `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`: **PROPOSED ARCHIVAL**. It MUST NOT be marked `ARCHIVED` until formal approval of the lifecycle transition by both the H Owner and Architecture Owner is recorded.
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`: the DECIDED Phase 1 protocol baseline; canonical-current status remains NOT DECLARED.
 
 ### Equivalence Requirements
 
@@ -212,9 +217,9 @@ Equivalence MUST include field-level and semantic mapping of message types, requ
 
 ### Ratification Gate (historical threshold record)
 
-The Phase 1 baseline question this gate guarded was adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` (BMCP Unified 1.2.17 = DECIDED); `canonical current version` remains NOT DECLARED, and the version-release/publication rules remain OPEN. The conditions below are retained as the historical threshold record. The H Owner MUST review the version-release policy, schema compatibility, and proposed lifecycle dispositions. The Architecture Owner MUST independently ratify the canonical baseline and lifecycle transitions. Both approvals MUST identify the exact reviewed revision and provide auditable evidence.
+The Phase 1 baseline question this gate guarded was adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` (BMCP Unified 1.2.17 = DECIDED). The conditions below are retained as the historical threshold record for the separate version-release/publication rules, canonical-current declaration, and lifecycle transitions; they are not an open request to re-ratify the Phase 1 baseline. The H Owner MUST review the version-release policy, schema compatibility, and proposed lifecycle dispositions. The Architecture Owner MUST independently ratify any canonical-current declaration and lifecycle transitions. Both approvals MUST identify the exact reviewed revision and provide auditable evidence.
 
-Until both approvals are recorded, all dispositions remain proposals. No implementation, index entry, or test result independently converts a proposed status into a terminal lifecycle state.
+Until the applicable approvals are recorded, lifecycle dispositions remain proposals and `canonical current version` remains NOT DECLARED. No implementation, index entry, or test result independently converts a proposed status into a terminal lifecycle state.
 
 ## Unified 1.2.17 Candidate Baseline Convergence Ledger (CANDIDATE)
 
@@ -224,9 +229,9 @@ Until both approvals are recorded, all dispositions remain proposals. No impleme
 
 This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not elevate the existing document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
 
-The existing declaration remains exactly: **canonical current version: NOT DECLARED** (`08-bmcp-protocol/protocol-index.md:114`). The observed highest artifact revision, 1.2.17, and the proposed candidate baseline are not declarations of a canonical current version (`08-bmcp-protocol/protocol-index.md:114-121`; `08-bmcp-protocol/protocol-index.md:193-205`).
+The existing declaration remains exactly: **canonical current version: NOT DECLARED** (`08-bmcp-protocol/protocol-index.md:114`). The observed highest artifact revision, 1.2.17, and the DECIDED Phase 1 baseline are not declarations of a canonical current version (`08-bmcp-protocol/protocol-index.md:114-121`; `08-bmcp-protocol/protocol-index.md:193-205`).
 
-This ledger does not constitute ratification, approval, supersession, or archival. Earlier artifact revisions retain their recorded identities and evidence; any proposed replacement disposition below remains a proposal, not a terminal lifecycle transition (`08-bmcp-protocol/protocol-index.md:195-205`).
+This ledger does not constitute ratification of a canonical current version, approval of lifecycle transitions, supersession, or archival. Earlier artifact revisions retain their recorded identities and evidence; any proposed replacement disposition below remains a proposal, not a terminal lifecycle transition (`08-bmcp-protocol/protocol-index.md:195-205`).
 
 The existing `## Message types` section and its 22-row, six-column table remain outside this ledger. This ledger is an appended section and does not modify that table (`08-bmcp-protocol/protocol-index.md` §Message types; `08-bmcp-protocol/scripts/check_protocol_index.py`).
 
@@ -320,6 +325,80 @@ This candidate ledger does not claim:
 - That Unified schema artifact revision 1.2.17 has passed a complete safety audit; the available evidence establishes non-empty-constraint audit coverage, not a general safety-audit result (`08-bmcp-protocol/schema-nonempty-audit.md:22-26`).
 - That `canonical current version` has been declared; the existing declaration remains `NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`).
 
+## Related protocol contracts and section index
+
+### H Idempotency Namespace and Replay Boundary Contract
+
+File: [`docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](h-idempotency-namespace-and-replay-boundary-contract.md)
+
+- [§1. Reading rules and vocabulary](h-idempotency-namespace-and-replay-boundary-contract.md#1-reading-rules-and-vocabulary)
+- [§2. Authority boundaries and exact source pins](h-idempotency-namespace-and-replay-boundary-contract.md#2-authority-boundaries-and-exact-source-pins)
+- [§3. Idempotency namespace and key ownership](h-idempotency-namespace-and-replay-boundary-contract.md#3-idempotency-namespace-and-key-ownership)
+- [§3.1 Proposed lookup identity](h-idempotency-namespace-and-replay-boundary-contract.md#31-proposed-lookup-identity)
+- [§3.2 Canonicalization and deterministic tuple encoding](h-idempotency-namespace-and-replay-boundary-contract.md#32-canonicalization-and-deterministic-tuple-encoding)
+- [§3.3 Generation and collision isolation](h-idempotency-namespace-and-replay-boundary-contract.md#33-generation-and-collision-isolation)
+- [§3.4 Request digest binding](h-idempotency-namespace-and-replay-boundary-contract.md#34-request-digest-binding)
+- [§4. Deduplication window and persistence](h-idempotency-namespace-and-replay-boundary-contract.md#4-deduplication-window-and-persistence)
+- [§5. Linearization points](h-idempotency-namespace-and-replay-boundary-contract.md#5-linearization-points)
+- [§6. Durable receipt and immutability](h-idempotency-namespace-and-replay-boundary-contract.md#6-durable-receipt-and-immutability)
+- [§7. Failure and duplicate semantics](h-idempotency-namespace-and-replay-boundary-contract.md#7-failure-and-duplicate-semantics)
+- [§8. Replay and crash recovery](h-idempotency-namespace-and-replay-boundary-contract.md#8-replay-and-crash-recovery)
+- [§8.1 C/G Applied join](h-idempotency-namespace-and-replay-boundary-contract.md#81-cg-applied-join)
+- [§9. Fence and replay disclosure](h-idempotency-namespace-and-replay-boundary-contract.md#9-fence-and-replay-disclosure)
+- [§10. Non-goals and unresolved decisions](h-idempotency-namespace-and-replay-boundary-contract.md#10-non-goals-and-unresolved-decisions)
+- [§11. Reviewer checkpoints](h-idempotency-namespace-and-replay-boundary-contract.md#11-reviewer-checkpoints)
+- [§12. Current disposition](h-idempotency-namespace-and-replay-boundary-contract.md#12-current-disposition)
+
+### Owner Snapshot Namespace and Fence Currentness Contract
+
+File: [`docs/en/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md`](owner-snapshot-namespace-and-fence-currentness-contract.md)
+
+- §1. Document identity and status
+- §2. Scope and out-of-scope
+- §2.1. Owner Snapshot capture boundary — NEW DESIGN PROPOSAL, NOT A BMCP 1.2.17 APPROVED FACT
+- §3. Namespace definition (NS-PR-01..05)
+- §3.1. Three independent namespaces and their decision points — NEW DESIGN PROPOSAL, NOT A BMCP 1.2.17 APPROVED FACT
+- §4. Canonicalization algorithm
+- §5. Dual high-water comparison
+- §6. Currentness determination
+- §6.1. Mandatory authoritative-state availability and rejection — NEW DESIGN PROPOSAL, NOT A BMCP 1.2.17 APPROVED FACT
+- §7. Issuer identity and keys
+- §8. Decision table
+- §9. NOT_DECIDED items
+- §10. Conformance status
+
+### Adapter Capability and Applied Attestation
+
+File: [`docs/en/08-bmcp-protocol/adapter-capability-and-applied-attestation.md`](adapter-capability-and-applied-attestation.md)
+
+- [§1. Capability declaration](adapter-capability-and-applied-attestation.md#1-capability-declaration)
+- [§1.1 Closed capability declaration field set — proposed normative constraint](adapter-capability-and-applied-attestation.md#11-closed-capability-declaration-field-set--proposed-normative-constraint)
+- [§1.2 Deny-by-default capability evaluation — proposed normative constraint](adapter-capability-and-applied-attestation.md#12-deny-by-default-capability-evaluation--proposed-normative-constraint)
+- [§1.3 Capability epoch and declaration immutability](adapter-capability-and-applied-attestation.md#13-capability-epoch-and-declaration-immutability)
+- [§1.4 Capability declaration is not per-request proof](adapter-capability-and-applied-attestation.md#14-capability-declaration-is-not-per-request-proof)
+- [§2. Conformance tiers](adapter-capability-and-applied-attestation.md#2-conformance-tiers)
+- [§2.1 Explicit proof-layer boundaries — proposed normative clarification](adapter-capability-and-applied-attestation.md#21-explicit-proof-layer-boundaries--proposed-normative-clarification)
+- [§3. Attestation data model](adapter-capability-and-applied-attestation.md#3-attestation-data-model)
+- [§3.1 Applied attestation must bind the exact operation — proposed normative clarification](adapter-capability-and-applied-attestation.md#31-applied-attestation-must-bind-the-exact-operation--proposed-normative-clarification)
+- [§4. Full Applied proof predicate](adapter-capability-and-applied-attestation.md#4-full-applied-proof-predicate)
+- [§5. Evidence profile and privacy](adapter-capability-and-applied-attestation.md#5-evidence-profile-and-privacy)
+- [§6. Protected region invariant](adapter-capability-and-applied-attestation.md#6-protected-region-invariant)
+- [§7. Capability negotiation and epoch invalidation](adapter-capability-and-applied-attestation.md#7-capability-negotiation-and-epoch-invalidation)
+- [§8. Required conformance tests](adapter-capability-and-applied-attestation.md#8-required-conformance-tests)
+- [§8.1 Additional capability and attestation negative tests — proposed normative additions](adapter-capability-and-applied-attestation.md#81-additional-capability-and-attestation-negative-tests--proposed-normative-additions)
+- [§9. Ownership and open decisions](adapter-capability-and-applied-attestation.md#9-ownership-and-open-decisions)
+- [§10. Forget capability declaration and ACK boundary](adapter-capability-and-applied-attestation.md#10-forget-capability-declaration-and-ack-boundary)
+- [§11. Phase 3.6 exact final-request field mapping — H candidate addendum](adapter-capability-and-applied-attestation.md#11-phase-36-exact-final-request-field-mapping--h-candidate-addendum)
+- [§11.1 Canonical request and delivery binding](adapter-capability-and-applied-attestation.md#111-canonical-request-and-delivery-binding)
+- [§11.2 Managed Region completeness and digest](adapter-capability-and-applied-attestation.md#112-managed-region-completeness-and-digest)
+- [§11.3 Protected identity and authority bindings](adapter-capability-and-applied-attestation.md#113-protected-identity-and-authority-bindings)
+- [§11.4 Evidence provenance, integrity and correlation](adapter-capability-and-applied-attestation.md#114-evidence-provenance-integrity-and-correlation)
+- [§11.5 Per-request coverage and capability ceiling](adapter-capability-and-applied-attestation.md#115-per-request-coverage-and-capability-ceiling)
+- [§11.6 Idempotency, replay and temporal rules](adapter-capability-and-applied-attestation.md#116-idempotency-replay-and-temporal-rules)
+- [§11.7 Required owner decisions and non-claims](adapter-capability-and-applied-attestation.md#117-required-owner-decisions-and-non-claims)
+- [§11.8 CGH-APPLIED-1.1 causal-order and recovery-batch evidence bridge — candidate](adapter-capability-and-applied-attestation.md#118-cgh-applied-11-causal-order-and-recovery-batch-evidence-bridge--candidate)
+- [§11.9 Explicit C provider outcome and owner-local gate release bindings — candidate](adapter-capability-and-applied-attestation.md#119-explicit-c-provider-outcome-and-owner-local-gate-release-bindings--candidate)
+
 ## Implementation mapping
 
 This section maps the protocol inventory and validation controls to verified crate and repository entry points.
@@ -352,7 +431,7 @@ This section identifies unresolved implementation or verification gaps and their
 
 | Item | Why not implemented | Owner of the gap | Blocking milestone |
 |---|---|---|---|
-| Formal 1.2.17 canonical-current declaration | Candidate ratification remains pending H Owner and Architecture Owner decisions. | H Owner | MO-4 |
+| Formal canonical-current declaration | A separate canonical-current decision and version-release/publication rules remain open; this is distinct from the DECIDED Phase 1 baseline. | H Owner | MO-4 |
 | CSubmitOutcome semantic conformance verification | Supplied crate evidence does not establish the required conformance implementation. | CRATES/A | MO-4 |
 | RecoveryJoin 1.0.2 semantic conformance verification | Supplied crate evidence does not establish the required conformance implementation. | CRATES/A | MO-4 |
 | Index consistency gate CI enforcement | Checker and test existence do not prove CI integration. | ARCH_DOC | MO-5 |

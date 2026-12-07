@@ -86,7 +86,7 @@ This document does not define identity provider, ACL storage engine, cryptograph
 A typed Scope reference includes:
 - scope_id: stable opaque identifier;
 - scope_kind: registered scope kind;
-- owner_ref: principal or parent scope;
+- owner_ref: a structural reference to the owning PrincipalRef or parent ScopeRef; this reference does not authenticate the Principal, grant permission, or establish inherited authority;
 - parent_scope_id: optional parent;
 - namespace_key: opaque stable discriminator;
 - status: active, suspended, closed, revoked;
@@ -101,7 +101,7 @@ Display names, task titles, Agent labels, and world names are never safe unique 
 
 **DECIDED:** An object may carry multiple scope references. Composition is not a free-form union that grants access. Every scope must be resolved and validated; effective scope is interpreted under declared policy.
 
-**CANDIDATE default rules:**
+**SUPERSEDED — former CANDIDATE default rules:** The former candidate list is retained immediately below for historical traceability only. Its allowance for shared ownership and its unqualified ownership assumptions are superseded by §5.1.
 1. Ownership scope is singular or represented by explicit shared ownership.
 2. Additional scopes narrow applicability or qualify context (Agent, task, session, environment).
 3. Read requires authorization for ownership scope and satisfaction of mandatory applicability constraints.
@@ -109,6 +109,33 @@ Display names, task titles, Agent labels, and world names are never safe unique 
 5. Environment Scope is mandatory where facts can differ by world, tenant, simulation, save, or environment version.
 6. Child task/session cannot outlive or escape owning parent.
 7. Closing a scope blocks new ordinary writes except authorized archival/reconciliation.
+
+### 5.1 Principal, Scope and Memory ownership
+
+**DECIDED domain binding contract; authoritative identity and authorization binding remains dependent on I/H.**
+
+1. **Principal identity.** A Principal is an authenticated security subject identified within an issuer namespace. A Principal identity MUST be established by the trusted I/H identity and caller-authentication contracts. A payload field, Agent label, `ActorRef`, `scope_id`, or matching display name MUST NOT establish Principal identity.
+
+2. **Actor and workload identity.** An Actor is the Agent, workload, component, or process attributed with performing an operation. An Actor may act on behalf of a Principal, but the two identities MUST remain distinct whenever their authority differs. `ActorRef` is attribution/provenance metadata; it is not a Principal credential, an ownership grant, or a Permission decision. Delegated or acting-for relationships require authoritative I/H binding and MUST NOT be inferred from an Actor identifier.
+
+3. **Scope identity.** A Scope is a stable namespace/applicability identity determined by its opaque `scope_id`, registered `scope_kind`, and namespace discriminator. Scope identity is not Principal identity. `owner_ref` and `parent_scope_id` are structural references, not proof of authentication, ownership authority, or permission inheritance.
+
+4. **Single Memory ownership boundary.** Each canonical Memory MUST have exactly one designated ownership Scope among its declared Scope references. The ownership role MUST be explicitly resolved by the applicable resource contract; an absent or ambiguous ownership designation MUST be rejected rather than inferred. Other Scope references express applicability or contextual constraints and MUST NOT silently become additional owners. This is a semantic binding rule, not approval of a new physical storage field or DDL.
+
+5. **Scope-kind interpretation.**
+   - User Scope identifies a user namespace; its binding to an authenticated Principal depends on I/H authority.
+   - Project Scope identifies a project namespace; project ownership and administration authority depend on the applicable governance/issuer policy.
+   - Agent and Agent Instance Scopes identify workload namespaces. Their existence or activity does not, by itself, make an Agent or workload the owner of canonical Memory.
+   - Task, Session and Environment Scopes qualify applicability and context; they do not become Memory owners merely by appearing in `scope_refs`.
+   - System Scope identifies Brain-governed operational metadata; its authority is not delegated to an Agent by namespace membership.
+
+6. **No implicit inheritance.** Parent/child Scope references do not automatically transfer ownership, membership, grants, or Permission. A child Scope cannot broaden access beyond its explicit authority. Cross-Scope references and sharing require independently validated source-side authority and target-side authorization.
+
+7. **Sharing does not transfer ownership.** Sharing requires an explicit grant, source-owner authorization, recipient Scope, declared purpose/operations, and applicable expiry, revocation and audit controls. A grant changes permitted access only; it does not change the canonical Memory ownership Scope.
+
+8. **Fail closed.** If the authenticated Principal, ownership Scope, required Scope binding, or applicable I/H authorization cannot be established, the operation MUST be denied or remain unresolved. No Agent, Adapter, Project label, or payload assertion may fill the gap by inference.
+
+**OPEN:** The complete parent/child Scope algebra, multi-owner Scope semantics, issuer federation, Principal/workload/delegation binding, and cross-owner acceptance remain outside this document's authority until accepted by the relevant I/H Owners.
 
 **DECIDED:** Required dimensions MUST be explicitly declared by each action/resource class and MUST NOT be inferred from the required scope set. Every scope binding MUST carry provenance and validity. A scope declaration from an unauthenticated source MUST result in DENY; identity asserted by a payload MUST NOT substitute for authenticated binding.
 
@@ -184,7 +211,9 @@ Every asynchronous operation repeats authorization at execution. Scope resolutio
 
 ## 10. Data ownership and consistency
 
-User owns user-originated information under applicable policy. Project owner/admin governs shared project assets. Agent supplies telemetry and may have scoped access but does not own Brain semantics. Brain owns canonical identity, version history, lifecycle metadata, and managed Context authority. Environment Adapter supplies observations but not retention policy. Evidence source may have stricter policy than derived Memory.
+Memory ownership is assigned to exactly one explicitly designated ownership Scope, not inferred directly from the identity of the Actor that created or modified it. User-originated information may be associated with a User Scope, but the authenticated Principal-to-Scope binding is authoritative only when established through I/H. Project assets are governed by the applicable project authority policy. Agent and Agent Instance Scopes identify workload namespaces and do not automatically own canonical Memory. Task, Session and Environment Scopes qualify applicability unless explicitly designated by an authoritative resource contract. Brain retains responsibility for its canonical identity/version and managed Context authority. Environment Adapters provide observations, not retention authority. Evidence sources may have stricter policies than derived Memory.
+
+Canonical assets preserve their designated ownership Scope separately from applicability references. Grants are separately governed and versioned; revocation affects future operations and triggers context/index/cache reconciliation without rewriting historical ownership. Sharing never silently transfers ownership. Parent Scope references do not establish implicit membership, permission inheritance or owner authority.
 
 Canonical assets store ownership/applicability scope. Grants are separately managed/versioned by Governance. Revocation affects future operations and triggers context/index/cache reconciliation; it does not rewrite historical ownership.
 

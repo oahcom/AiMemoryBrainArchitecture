@@ -13,7 +13,7 @@ document_metadata:
         value: "1b44e6b85e44450bca500f0f4e86c99e65a8b743cf6a6b0c4751f92c969631e5"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: Core semantics DECIDED). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: a674e21756cdbf8c07683083bfdcb58a33f48a20."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -138,7 +138,7 @@ Provenance includes target_ref, source edges, derivation_kind, method/component 
 
 ClaimRevision is the exact immutable assertion state referenced by downstream governed objects.
 
-FactRevision MUST reference exact ClaimRevisionRef values and the relevant EvidenceRef and ProvenanceRef values.
+FactRevision MUST reference one or more exact ClaimRevisionRef values and the relevant EvidenceRef and ProvenanceRef values. The V3 multiplicity is `FactRevision -> ClaimRevision 1:N`. Claim revisions remain governed by Canonical Commit and Authorization boundaries. Provenance, Trust and Taint MUST be preserved across revision creation, transformation and replacement without loss or weakening.
 
 A relationship between FactRevision and ClaimRevision is an explicit governed reference, not an implicit current-head relationship.
 
@@ -150,7 +150,13 @@ Historical lineage does not grant authorization to read forgotten content.
 
 Evidence strength is assessed relative to a Claim and role. It may depend on directness, integrity, temporal proximity, corroboration, contradiction, and source independence. It is distinct from source Trust and Claim Confidence.
 
-Copies of one source are not independent corroboration. Provenance exposes common ancestry; duplicate derivatives must not inflate support.
+Copies, excerpts, transformed derivatives, or separately registered Evidence/Provenance records of the same underlying source are not independent corroboration merely because their record IDs differ.
+
+Evidence independence MUST account for both source identity/version and Provenance lineage. Shared exact source identity, shared source-version identity, or common Provenance ancestry MUST NOT be counted as independent support. Distinct Provenance IDs alone never establish independence. Different versions of one source are not automatically independent observations; independence requires an explicit, governed basis showing that the underlying observations are genuinely independent.
+
+When source identity or lineage is unavailable, redacted, or unverifiable, independence is UNKNOWN and MUST NOT be promoted to independent corroboration. Where policy permits, a stable non-content lineage key MUST be retained so that redaction does not manufacture apparent independence.
+
+Provenance exposes common ancestry and source reuse. Duplicate derivatives MUST NOT inflate support, confidence, or corroboration. No numeric Evidence Strength formula is established by this rule.
 
 **TO_VALIDATE:** evidence-strength rubric and independence assessment. No numeric formula is normative.
 
@@ -200,6 +206,9 @@ Acceptance:
 - Forget dependency discovery reaches registered derivatives/projections.
 
 ## 11. Open decisions and interfaces
+
+- **OPEN — Provenance graph class:** whether canonical Provenance is a strict DAG remains unresolved in the normative corpus. Issue #1164 contains a directional strict-DAG ruling, but subsequent revalidation explicitly states that the decision was not recorded and the final issue update says the required normative resolution remains unmet. Neither existing cycle-rejecting implementation behavior nor an unrecorded issue comment may be treated as a frozen domain contract.
+- Until the graph-class decision is authoritatively recorded, lineage and dependency traversals MUST be cycle-safe, terminate deterministically, avoid duplicate ancestry counting, and preserve source identity/version. This operational safety requirement does not itself decide whether canonical cycles are permitted.
 
 - **OPEN:** relation vocabulary governance and extension compatibility.
 - **CANDIDATE:** canonical edge with derived inverse traversal.
