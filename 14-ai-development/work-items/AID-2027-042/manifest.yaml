@@ -323,11 +323,12 @@ implementation:
   summary: |
     The seventeen documents were aligned against the V3 contract as the controlling
     architecture reference for this work item under the 2026-12-06 track instruction.
-    The 2026-12-02 approval is bound to the language-specific approved_version
-    content hashes; both current files are marked
-    Not-Applicable-To-Current-Version. This work item does not claim that the
-    current V3 contents have been re-approved or that approval applicability has
-    been restored. The English and Chinese
+    The record retains the language-specific approved_version content hashes
+    associated with the external historical approval record; their binding to
+    the 2026-12-02 approval has not been independently verified. Both current
+    files are marked Not-Applicable-To-Current-Version. This work item does not
+    claim that the current V3 contents have been re-approved or that approval
+    applicability has been restored. The English and Chinese
     bodies carry one shared clause numbering so that the two clause sets can be
     compared as sets instead of by keyword counts.
 

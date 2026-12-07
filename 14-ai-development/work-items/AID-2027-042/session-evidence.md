@@ -42,12 +42,12 @@ implementing_ai_session: 6b1511b3-7abc-83ec-88b9-58454b1a8651
 
 Machine-readable authority: `14-ai-development/work-items/AID-2027-042/manifest.yaml` → `scope.controlling_architecture_basis`. That mapping is the single source for the document paths, the approved-version content hashes, the applicability state, the current-version pins, and the provenance statement. This record deliberately does not restate those values, so the two copies cannot drift apart; any change to the basis is made once, in the manifest.
 
-- Approval is bound to the `approved_version` content hashes. The current files' SHA-256 values differ from those approved hashes; therefore `approval_applicability` is `Not-Applicable-To-Current-Version`.
+- The record retains the `approved_version` hashes associated with the external historical approval record; their binding to the 2026-12-02 approval has not been independently verified. The current files' SHA-256 values differ from those historical hashes; therefore `approval_applicability` is `Not-Applicable-To-Current-Version`.
 - This work item does not claim that the current V3 contents have been re-approved or that this applicability can be restored by this work item. Restoring applicability requires the approver to approve the current content again.
 
 ## AI-visible output
 
-- The step-one convergence design: all seventeen files retained, none deleted, merged, superseded, or moved; ten rewrites and seven keeps; the bilingual manifest judged by semantic equivalence rather than heading presence; historical SHAs retained as historical snapshots rather than refreshed.
+- The step-one convergence design classified ten files as REWRITE and seven as KEEP; these classifications describe the initial design, not the final change statistics. In the final PR diff, all seventeen architecture documents entered the modification set because V3 alignment also required convergence of evidence-layer boundaries, Owner responsibilities, and historical-state wording in files initially classified as KEEP. None was deleted, merged, superseded, or moved. The bilingual manifest was judged by semantic equivalence rather than heading presence; historical SHAs were retained as historical snapshots rather than refreshed.
 - The rewritten `README.md` and the rewritten `agent-integration-canonical-contract.md`, the latter carrying a shared `C-MUST-nn` / `C-MUSTNOT-nn` numbering across both languages.
 - The rewritten `inference-boundary-and-trust-model.md` and `tool-execution-boundary.md`, each with a Chinese counterpart mirroring the English clause set one to one.
 - The rewritten `provider-outcome-and-execution-evidence.md` and `agent-integration-telemetry.md`, separating the request/attempt/handoff/provider/validation/commit/applied chain and the four signal classes.
