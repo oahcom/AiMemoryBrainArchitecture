@@ -236,8 +236,10 @@ Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记�
 
 ### 11.3 Evidence 撤回的确定性状态转换表
 
-下表是 Phase 1 撤回传播的规范性且穷尽性状态转换。所有状态变更和可见性影响必须原子提交；传播及重新评估期间和之后均不得暴露已失效链接。 A2-4 中，独立有效支撑 EvidenceLink MUST 处于 `ACTIVE` 状态且角色为 `supporting`，并指向有效、`availability_state` 为 `ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同 `source_identity` 的链接才可互相计为独立支撑；指向同一 Evidence 的多条链接，或指向具有相同 `source_identity` 的 Evidence 记录（包括重复副本或衍生副本）的多条链接，MUST NOT 互相计为独立支撑。
+下表是 Phase 1 撤回传播的规范性且穷尽性状态转换。所有状态变更和可见性影响必须原子提交；传播及重新评估期间和之后均不得暴露已失效链接。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并指向 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。
 **A2-4 独立性下限；与 §6 累加适用。** 上述 `evidence_id` 不同且 `source_identity` 不同的双条件仅为必要下限条件，必须与既有 §6 Evidence Strength、来源版本及 Provenance 祖先谱系独立性规则叠加适用，MUST NOT 取代、放宽或削弱既有规则。即使 A2-4 两个标识均不同，只要证据共享来源版本身份或 Provenance 共同祖先，MUST NOT 计为独立支撑。当来源身份、来源版本身份或 Provenance 祖先谱系无法验证时，独立性 MUST 保持 `UNKNOWN`，不得推断或提升为独立支撑。
+
+**A2-4 并发撤回传播串行化与冲突契约。** 每个受影响 Fact MUST 具有唯一规范传播写入者，或使用以精确当前 Fact 修订为 `expected_revision` 的等效 compare-and-swap 仲裁边界。撤回批次 MUST 基于最新已提交的来源级 Evidence 撤回集合和最新已提交的 Fact 修订计算。如果两个或更多撤回批次并发影响同一 Fact，只有 `expected_revision` 仍匹配当前已提交修订的批次才可发布。失败批次 MUST 收到可审计的 CAS/陈旧修订冲突，MUST NOT 发布此前基于旧快照计算的 `UNSUPPORTED` 或 `REASSESSMENT_REQUIRED` 结果。冲突后，必须基于最新已提交的全部撤回集合和最新 Fact 修订重新计算完整受影响 EvidenceLink 集合及 Fact 支撑状态，并包含所有已经独立提交的竞争撤回。基于陈旧快照计算的传播结果 MUST NOT 覆盖更新的 Fact 状态或可见性决策。只有完整评估最新已提交撤回集合成功后，EvidenceLink 失效、Fact 支撑状态转换、expected_revision 推进及可见性影响才可原子发布。评估后若不再存在任何独立有效支撑 EvidenceLink，唯一结果 MUST 为 `UNSUPPORTED`；否则 MUST 为 `REASSESSMENT_REQUIRED`。
 
 **A2-4 撤回传播失败安全与恢复契约。** 已提交的来源级 Evidence 撤回是不可逆事实；传播失败 MUST NOT 回滚该事实或将来源 Evidence 恢复为 `ACTIVE`。撤回传播批次必须全有或全无：当非法目标、自引用或越界循环触发 `FAIL_CLOSED` 时，该批次 MUST NOT 提交部分 EvidenceLink 失效，也 MUST NOT 提交部分 Fact 状态更新。传播失败或尚未完成期间，所有可能受该已撤回 Evidence 影响的 Fact MUST 受到 fail-closed 可见性保护，MUST NOT 基于可能已失效的支撑关系对外暴露。领域状态 MUST 保留可审计的传播失败/冲突记录及待恢复状态。幂等恢复 MUST 基于最新已提交的来源级撤回状态，重新计算完整的受影响 EvidenceLink 集合及 Fact 支撑状态。在完整重算及其原子提交成功、且 Fact 已重新验证之前，不得重新对外暴露任何受影响 Fact。
 

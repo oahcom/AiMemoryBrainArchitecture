@@ -178,7 +178,9 @@ Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一�
 |---|---|---|
 | evidence_id | OpaqueId，必填 | 稳定身份 |
 | evidence_kind | Enum，必填 | source_span、user_statement、document、observation、tool_result、attestation、derived_excerpt |
-| source_ref | TypedObjectRef，必填 | Event/Document/外部来源 |
+| source_ref | TypedObjectRef，必填 | Event/Document/外部来源的规范化来源引用，仅标识来源对象，不承载来源身份或来源版本身份 |
+| source_identity | CanonicalSourceIdentity，可验证时必填 | 来源对象的规范化来源级身份；无法验证时 MUST 保持 `UNKNOWN` |
+| source_version_identity | CanonicalSourceVersionIdentity，可选 | 本 Evidence 所表示精确来源版本的规范化身份；无法验证时 MUST 保持 `UNKNOWN` |
 | locator | Locator，可空 | 消息片段、页码、JSON Path、时间范围、环境 Tick |
 | excerpt_ref | ContentRef，可空 | 策略允许时保留的摘录 |
 | observed_at | Instant，可空 | 观察时间 |
@@ -188,7 +190,7 @@ Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一�
 | evidential_role | Enum，必填 | supports、refutes、qualifies、context_only |
 | source_reliability_ref | OpaqueId，可空 | 独立的来源可靠性评估 |
 | scope_refs | ScopeRef[]，必填 | Evidence 访问范围 |
-| availability_state | Enum，必填 | available、restricted、expired、forgotten、external_unavailable |
+| availability_state | Enum，必填 | ACTIVE、RESTRICTED、EXPIRED、FORGOTTEN、EXTERNAL_UNAVAILABLE、RETRACTED；来源撤回 MUST 将 Evidence 转为不可逆的 `RETRACTED`。该状态属于来源级生命周期；EvidenceLink 的 `INVALIDATED` 属于独立的关联级生命周期，两者不得混淆。来源撤回时，引用该 Evidence 的有效 EvidenceLink MUST 转为 `INVALIDATED`，但该转换 MUST NOT 改变 EvidenceLink 生命周期以外的来源级状态。 |
 
 Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持久可靠。
 
@@ -329,13 +331,13 @@ OPEN: 权威跨副本 Fence 服务、所选持久化机制的崩溃一致性保�
 ## Bug-03 — Claim/Fact、Evidence 与 Provenance 字段归属闭环
 
 Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未验证、有争议、已取代或被拒绝；**Fact** 是独立治理且已明确采信的领域断言。Fact 不是 Claim 状态别名、置信度阈值，也不是客观真理标志。Claim MUST NOT 成为或披露为 Fact，除非通过 outcome 为 `ACCEPTED` 的明确授权 Resolution，并绑定精确 ClaimRevisionRef、目标 Fact/FactRevision、Scope、授权主体、理由、支持性 EvidenceLink 和 AuthorizationDecisionRef。不可变 FactRevision 保留这些决策引用。摄取、重复、置信度、Verified 标签或 Evidence 存在本身 MUST NOT 晋升 Claim。
-**A2-1 Resolution 并发仲裁（领域契约）。** 针对同一精确 `ClaimRevisionRef` 和目标 `FactRevision` 的并发 Resolution 尝试，MUST 由规范存储单写仲裁边界串行化，并在接受决策前依据当前已提交修订校验 `expected_revision`（期望修订）。`ACCEPTED` Resolution 的授权校验与其目标 `FactRevision` 创建 MUST 作为一个领域状态转换原子提交：要么两者同时成为规范记录，要么两者均不提交。陈旧 `expected_revision`、基于陈旧 `FactRevision` 的决策或后到达的竞争写入，MUST 收到 stale-write rejection（陈旧写拒绝）并产生可审计的冲突结果；MUST NOT 静默覆盖或替换先赢得仲裁的 Resolution。完全相同的请求身份和规范决策摘要重放属于 idempotent replay（幂等重放）：返回原 Resolution/FactRevision 结果，不重复执行变更。同一幂等键用于同一目标但决策摘要不同，MUST 作为 conflicting-digest rejection（决策摘要冲突拒绝）拒绝并记录审计，不得视为重试。摘要覆盖完整决策意图，包括精确 ClaimRevisionRef、目标 FactRevision、结果、权威/授权绑定、理由及支持性 EvidenceLink 引用。本条是领域层原子性与仲裁契约，不规定具体存储引擎或实现语言。
+**A2-1 Resolution 并发仲裁与独立 Attestation 准入（领域契约）。** 针对同一精确 `ClaimRevisionRef` 和目标 Fact 身份的并发 Resolution 尝试，MUST 由规范存储单写仲裁边界串行化，并在接受决策前依据当前已提交的 Fact 修订校验 `expected_revision`。请求 MUST 区分稳定目标 `FactRef`、提交前当前已提交的 `expected_revision`，以及成功事务将新生成的 `FactRevision` 身份。新 FactRevision 身份 MUST NOT 被用作或混淆为提交前的 expected revision。`ACCEPTED` Resolution 是 Fact 准入的必要条件，但不是充分条件。创建新 FactRevision 前，事务 MUST 按 V3 Attestation 契约独立验证完整 Attestation，包括精确且不可变的 Attestation Method 标识及版本、适用 Scope、精确 Evidence 和 Provenance 引用，以及独立获授权的 Attestor。I MUST 验证 Attestor 的授权及精确 `AuthorizationDecisionRef`；D MUST 校验并持久化该授权引用，MUST NOT 制造或推断 Attestor 权威。缺少、非法、过期或无法验证的 Attestation 或 Attestor 授权 MUST 导致拒绝，且不得创建 FactRevision。已授权 `ACCEPTED` Resolution、独立授权的 Attestation、授权引用校验及新不可变 FactRevision 的创建 MUST 作为一个领域事务原子提交：要么全部成为规范记录，要么全部不提交。缺少必需 Attestation 时，MUST NOT 将 ACCEPTED Resolution 提交为成功的 Fact 准入。陈旧 `expected_revision`、基于陈旧 Fact 修订的决策或后到达的竞争写入，MUST 收到 stale-write rejection（陈旧写拒绝）并产生可审计的冲突结果；MUST NOT 静默覆盖或替换先赢得仲裁的 Resolution。完全相同的请求身份和规范决策摘要重放属于 idempotent replay（幂等重放）：返回原 Resolution、Attestation 和 FactRevision 结果，不重复执行变更。同一幂等键用于同一目标但决策摘要不同，MUST 作为 conflicting-digest rejection（决策摘要冲突拒绝）拒绝并记录审计，不得视为重试。摘要覆盖完整决策意图，包括精确 ClaimRevisionRef、稳定目标 FactRef、expected_revision、结果、Attestor 身份、Attestation Method/Version、权威/授权绑定、理由及支持性 EvidenceLink 引用。本条是领域层原子性与仲裁契约，不规定具体存储引擎或实现语言。
 
 | 记录 | 独立身份及字段归属 | 生命周期 |
 |---|---|---|
 | Claim / ClaimRevision | 稳定 claim_id/ClaimRef；每个不可变 ClaimRevision 拥有独立修订身份、父修订引用、命题、认知状态、有效时间、精确 Evidence/Provenance 引用及 Scope | Claim 身份持续存在；修订不可变。未验证、有争议、已取代、被拒绝是认知/修订状态，不构成 Fact 准入。 |
-| Fact / FactRevision | 独立 Fact 身份；不可变 FactRevision 绑定精确 ClaimRevisionRef、EvidenceLink 引用、Provenance 引用、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef | 独立治理的已采信断言，不是客观真理标志；仅独立、有效且角色为 supporting 的 EvidenceLink 计入支撑；contradicting（反驳型）和 contextual（上下文型）关联 MUST NOT 计入。此类支撑全部丧失时按确定性撤回规则改变可见性/状态。 A2-4 中，独立有效支撑 EvidenceLink MUST 处于 `ACTIVE` 状态且角色为 `supporting`，并指向有效、`availability_state` 为 `ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同 `source_identity` 的链接才可互相计为独立支撑；指向同一 Evidence 的多条链接，或指向具有相同 `source_identity` 的 Evidence 记录（包括重复副本或衍生副本）的多条链接，MUST NOT 互相计为独立支撑。 |
-| Evidence（来源级） | evidence_id、evidence_kind、source_ref/来源身份、payload_ref/locator、observed_at、recorded_at、collector_ref、integrity_digest、source_reliability_ref、scope_refs | 来源身份独立。来源级撤回事件 MUST 在 Evidence 记录本体上记录相应的 `availability_state` 和明确撤回元数据。该撤回 MUST 触发正向传播：所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`。 |
+| Fact / FactRevision | 独立 Fact 身份；不可变 FactRevision 绑定精确 ClaimRevisionRef、EvidenceLink 引用、Provenance 引用、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef | 独立治理的已采信断言，不是客观真理标志；仅独立、有效且角色为 supporting 的 EvidenceLink 计入支撑；contradicting（反驳型）和 contextual（上下文型）关联 MUST NOT 计入。此类支撑全部丧失时按确定性撤回规则改变可见性/状态。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并引用 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。 |
+| Evidence（来源级） | evidence_id、evidence_kind、source_ref、source_identity、source_version_identity、payload_ref/locator、observed_at、recorded_at、collector_ref、integrity_digest、source_reliability_ref、scope_refs | 来源身份和来源版本身份是独立规范化引用。来源级撤回事件 MUST 设置 `availability_state = RETRACTED` 并在 Evidence 记录本体上记录明确撤回元数据。来源级转换不可逆，并 MUST 向所有引用该来源的有效 EvidenceLink 触发正向传播。 |
 | EvidenceLink（关联级） | 唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选 assessment_ref、created_at | 独立 active/retracted/invalidated 关联生命周期，并记录 ended_at/reason。EvidenceLink 失效或撤回 MUST NOT 回写、改变或以其他方式篡改原始 Evidence 记录本体。正向传播仅更新 EvidenceLink 记录状态。 |
 | Provenance（因果级） | provenance_id、target_ref、直接 source_edges、derivation_kind、method_ref/version、derived_at、input_digest_refs、parent_provenance_refs、不完整时的 unavailable_reason | 不可变派生记录。新派生创建新的 Provenance 记录；绝不改写既有血缘。 |
 
