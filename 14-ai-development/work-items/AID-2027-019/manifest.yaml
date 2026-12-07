@@ -14,7 +14,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized documentation work; human identity not independently recorded"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
-# Integration-base snapshot only; live PR base SHA is resolved dynamically from GitHub PR #2885 metadata.
+# Frozen comparison anchor: GitHub PR #2885 base.sha; release/2026-12-07 advances independently and its moving tip is not the PR comparison target.
 base_branch: release/2026-12-07
 base_commit_sha: "9cef7e293b90c2988ae85461ed4df040abb5b8f8"
 
@@ -70,9 +70,19 @@ evidence:
       snapshot at release/2026-12-07 commit 96379d9e278541acec2de0e16fd141e69019e877
       (HISTORICAL_ONLY) pinned root reading-guide blob
       87f0ad2499635b8860642719b5ed5cc3b508ba20 and root Accepted Receipt blob
-      f6578f7fc72c32e81ef79e151bc66f2eab3edc96 (both HISTORICAL_ONLY blob-pin
-      provenance). The live PR base SHA and head SHA are resolved dynamically
-      from GitHub PR #2885 metadata; the integration baseline is recorded above.
+      f6578f7fc72c32e81ef79e151bc66f2eab3edc96. The current frozen comparison
+      target is the live GitHub PR #2885 base.sha:
+      9cef7e293b90c2988ae85461ed4df040abb5b8f8. At that exact commit,
+      the canonical root reading-guide blob is
+      87f0ad2499635b8860642719b5ed5cc3b508ba20 and the canonical root
+      Accepted Receipt blob is f6578f7fc72c32e81ef79e151bc66f2eab3edc96;
+      both blob identities were directly verified against the PR base commit.
+      The release/2026-12-07 branch tip advances independently of the PR
+      base.sha and is a moving reference, not the frozen comparison target.
+      Its current tip must not replace the explicit PR-base pin merely because
+      the release branch advances. Both historical commits and their associated
+      provenance remain HISTORICAL_ONLY. The current PR base identity is
+      determined by GitHub PR #2885 base.sha, not by the release branch tip.
     verification_status: VERIFIED
   - type: claim_record
     description: >-
