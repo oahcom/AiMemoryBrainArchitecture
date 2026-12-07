@@ -5,12 +5,12 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
       approved_version:
-        scheme: git
-        value: null
+        scheme: content-hash
+        value: "b500bd45a68532298ce5170aedfa30dcc51e58323eb646ca2753d8ee63418505"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -20,9 +20,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "语言镜像。本次修订将原先的“规范源不存在”表述替换为指向根目录 Canonical 规范性源的指针，并记录基线版本与基线 Blob；正文其余部分保持不变。独立语义审查尚未完成。"
+      last_verification_note: "语言镜像。本次修订将原先的“规范源不存在”表述替换为指向根目录 Canonical 规范性源的指针，并记录基线版本与基线 Blob。Status 行也由“Storage 实现”修改为“durable Storage 实现”。独立语义审查尚未完成。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null

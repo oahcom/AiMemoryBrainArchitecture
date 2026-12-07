@@ -5,12 +5,12 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: USER-PRINCIPAL-DELEGATED
+      decision_date: "2026-12-03"
       approved_version:
-        scheme: git
-        value: null
+        scheme: content-hash
+        value: "4bc5e1891bed49886e0667978c374a217aa2d31e9ac36bcd534dcb5579fb7ef9"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "R53 已 supersede Issue #564 comment 7074302216 对 Memory Compiler 阅读指南范围的相反分类。根 README 的结构化 frontmatter 声明 normative_status: Normative；依治理优先级，本文 Non-Canonical 简体中文镜像也标记为 Normative。根 README 第 23 行和第 74 行既有的 Informative 验证说明/正文保持不变，因为根文件不在本 PR 范围内。镜像分类遵循根 frontmatter，而非这些范围外的正文表述。历史 Issue #564 评论保持不变。内容验收、独立语义审查和 CI 仍待完成。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"

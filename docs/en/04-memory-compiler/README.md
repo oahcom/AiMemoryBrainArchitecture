@@ -5,12 +5,12 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: USER-PRINCIPAL-DELEGATED
+      decision_date: "2026-12-03"
       approved_version:
-        scheme: git
-        value: null
+        scheme: content-hash
+        value: "520e9b01baa6e3c1c88aea190cfd6f1fdf6a168fbee38d81270e1acbb27650dd"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README structured frontmatter declares normative_status: Normative, so this Non-Canonical English mirror is Normative under governance precedence. The root README's pre-existing verification note and prose at lines 23 and 74 say Informative; they remain unchanged because the root file is outside this PR scope. The mirror classification follows the root frontmatter, not those out-of-scope prose statements. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"

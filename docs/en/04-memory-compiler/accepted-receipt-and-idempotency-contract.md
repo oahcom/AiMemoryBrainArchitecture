@@ -5,12 +5,12 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
       approved_version:
-        scheme: git
-        value: null
+        scheme: content-hash
+        value: "034ae55c037efeab18d3660f130bd93ecbafd3249ba6c633287224a71af024f6"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -20,9 +20,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Language mirror. This revision replaces the previous source-absence statement with a pointer to the canonical root normative source and records the base revision and base blob; the rest of the body is preserved. Independent semantic review has not completed."
+      last_verification_note: "Language mirror. This revision replaces the previous source-absence statement with a pointer to the canonical root normative source and records the base revision and base blob. The Status line also changes from 'Storage realization' to 'durable Storage realization'. Independent semantic review has not completed."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
