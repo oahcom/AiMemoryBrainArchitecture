@@ -16,13 +16,13 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-07
-base_commit_sha: "09cd57841727d52982f440a7e8dfbcb19fc2f9b8"
+base_commit_sha: "11a422135311855858b59b7d13b2b79bfaefa0fc"
 initial_authoring_base:
   branch: main
   commit_sha: "6cbcc2521611c11ef977fb02a85c71eaf3cc02bb"
 reconciled_pr_target_base:
   branch: release/2026-12-07
-  commit_sha: "09cd57841727d52982f440a7e8dfbcb19fc2f9b8"
+  commit_sha: "11a422135311855858b59b7d13b2b79bfaefa0fc"
 baseline_reconciliation_exception: "Owner retrospective baseline-reconciliation exception approved; active PR base is release/2026-12-07."
 prompt_file: "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
 prompt_sha256: "dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d"
@@ -34,7 +34,7 @@ scope:
   objective: >-
     Register the authorized Session Evidence package for PR #2870 while
     preserving its eight-document architecture-research scope and recording
-    the historical initial authoring rebase onto main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb separately from authoritative PR target origin/release/2026-12-07@09cd57841727d52982f440a7e8dfbcb19fc2f9b8.
+    the historical initial authoring rebase onto main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb separately from authoritative PR target origin/release/2026-12-07@11a422135311855858b59b7d13b2b79bfaefa0fc.
   in_scope:
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md"
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-zh-CN.md"
@@ -66,7 +66,7 @@ scope:
 evidence:
   - type: local_test
     description: >-
-      Exact `git diff --numstat 09cd57841727d52982f440a7e8dfbcb19fc2f9b8..HEAD`
+      Exact `git diff --numstat 11a422135311855858b59b7d13b2b79bfaefa0fc..HEAD`
       documentation subset: eight original Markdown files, 1,399 additions
       and 752 deletions. Per-file counts are recorded in session-evidence.md.
       The evidence-package files and one-line INDEX append are itemized
@@ -129,7 +129,7 @@ implementation:
   summary: >-
     Initially rebased the eight-document M21 Round 1 architecture-breakthrough
     review set onto historical main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb;
-    then reconciled the PR target against authoritative origin/release/2026-12-07@09cd57841727d52982f440a7e8dfbcb19fc2f9b8
+    then reconciled the PR target against authoritative origin/release/2026-12-07@11a422135311855858b59b7d13b2b79bfaefa0fc
     and added the Owner-authorized Work Item evidence package and one INDEX row.
     No runtime implementation or architecture approval is claimed.
   files_changed:

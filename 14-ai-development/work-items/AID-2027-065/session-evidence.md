@@ -60,7 +60,7 @@ implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 - Pull request: #2870
 - Branch: `docs/pure-arch-m21-reviews-breakthrough-md`
 - Initial authoring base (historical): `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
-- Reconciled PR target baseline: `origin/release/2026-12-07@09cd57841727d52982f440a7e8dfbcb19fc2f9b8`
+- Reconciled PR target baseline: `origin/release/2026-12-07@11a422135311855858b59b7d13b2b79bfaefa0fc`
 - Baseline reconciliation exception: Owner retrospective baseline-reconciliation exception approved; active PR base is release/2026-12-07. See [Owner Authorization Record (Wave 23)](#owner-authorization-record-wave-23).
 - Original task HEAD: `8bc9df37f6af5fa8decb95f47627c9e6344f19da`
 - Date: `2026-12-06`
@@ -90,7 +90,7 @@ This work item records the Round 1 architecture-breakthrough documentation conve
 ## Rebase and authorized path boundary
 
 - Historical initial-authoring provenance only: the PR branch was initially rebased onto `origin/main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` in an isolated worktree; this is not the final PR comparison baseline.
-- That historical initial rebase completed successfully: 7 original commits replayed, zero conflicts. The authoritative reconciled PR target and final comparison baseline is `origin/release/2026-12-07@09cd57841727d52982f440a7e8dfbcb19fc2f9b8`.
+- That historical initial rebase completed successfully: 7 original commits replayed, zero conflicts. The authoritative reconciled PR target and final comparison baseline is `origin/release/2026-12-07@11a422135311855858b59b7d13b2b79bfaefa0fc`.
 - The original eight review documents were retained unchanged by the rebase.
 - Authorized final path set: those eight review documents, this Work Item's three files, and one appended `INDEX.md` row.
 - No other `14-ai-development/**`, `00-governance/**`, `scripts/**`, `.github/**`, or Rust path is authorized or included.
@@ -99,13 +99,13 @@ This work item records the Round 1 architecture-breakthrough documentation conve
 
 - Verbatim from `prompt-v1.md:5`: `【Owner 2026-12-06 Wave 23 正式批准的窄程序性豁免】：`
 - Prompt snapshot integrity: SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`.
-- Owner-approved decisions: the Wave 23 narrow procedural exemption for PR #2870; and the retrospective baseline-reconciliation exception, with active PR base `release/2026-12-07` at `09cd57841727d52982f440a7e8dfbcb19fc2f9b8`.
+- Owner-approved decisions: the Wave 23 narrow procedural exemption for PR #2870; and the retrospective baseline-reconciliation exception, with active PR base `release/2026-12-07` at `11a422135311855858b59b7d13b2b79bfaefa0fc`.
 - Authorized scope: exactly 12 paths — eight research documents, the three AID-2027-065 evidence-package files (`manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`), and one appended `INDEX.md` row.
 - Verification boundary: no independently verifiable Owner-signed credential is retained in the repository; this section is an in-repository transcription of the Owner instruction; independent signature verification_status: PENDING.
 
 ## Exact documentation diff statistics
 
-The eight pre-existing documentation paths have the following `git diff --numstat 09cd57841727d52982f440a7e8dfbcb19fc2f9b8..HEAD` values against the active PR base. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the eight-document subtotal.
+The eight pre-existing documentation paths have the following `git diff --numstat 11a422135311855858b59b7d13b2b79bfaefa0fc..HEAD` values against the active PR base. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the eight-document subtotal.
 
 | Path | Added | Deleted |
 |---|---:|---:|
@@ -134,7 +134,7 @@ The repository does not define a separate canonical checklist by that exact name
 
 ## Final `git diff --numstat` ledger
 
-The following table is generated from the final committed tree using `git diff --numstat 09cd57841727d52982f440a7e8dfbcb19fc2f9b8..HEAD`, the active PR comparison baseline. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The self-evidence row records this file's actual final line count.
+The following table is generated from the final committed tree using `git diff --numstat 11a422135311855858b59b7d13b2b79bfaefa0fc..HEAD`, the active PR comparison baseline. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The self-evidence row records this file's actual final line count.
 
 | Path | Added | Deleted |
 |---|---:|---:|
