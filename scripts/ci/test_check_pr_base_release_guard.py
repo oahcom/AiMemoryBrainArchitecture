@@ -304,9 +304,11 @@ class GuardTests(unittest.TestCase):
             / ".github" / "workflows" / "pr-base-release-guard.yml"
         ).read_text(encoding="utf-8")
         self.assertIn("uses: actions/checkout@v4", workflow)
-        self.assertIn("persist-credentials: false", workflow)
+        self.assertIn('branches: [main, "release/**"]', workflow)
         self.assertIn("      - labeled", workflow)
         self.assertIn("      - unlabeled", workflow)
+        self.assertIn("persist-credentials: false", workflow)
+        self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
 
 
 if __name__ == "__main__":
