@@ -9,7 +9,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scripts.ci.gh_transient_retry import is_not_found_error, is_transient_error, run_with_transient_retry
+from scripts.ci import release_train_status
+from scripts.ci.gh_transient_retry import (
+    is_not_found_error,
+    is_transient_error,
+    run_git_clone_with_retry,
+    run_with_transient_retry,
+)
 from scripts.ci.release_train import GitHubCLI
 
 
@@ -207,6 +213,72 @@ class TestGitHubCLITransientRetry(unittest.TestCase):
             self.assertEqual(run_mock.call_count, 1)
             sleep_mock.assert_not_called()
             self.assertTrue((non_empty / "keep.txt").is_file())
+
+    def test_git_clone_symlink_dest_never_retries_or_cleans(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            dangling_link = Path(td) / "dangling_repo"
+            dangling_link.symlink_to(Path(td) / "missing_target")
+            sleeps: list[float] = []
+            calls = 0
+
+            def fail_clone() -> str:
+                nonlocal calls
+                calls += 1
+                raise RuntimeError("unexpected EOF")
+
+            with self.assertRaisesRegex(RuntimeError, "EOF"):
+                run_git_clone_with_retry(
+                    ["clone", "https://github.com/o/r.git", str(dangling_link)],
+                    fail_clone,
+                    sleep_fn=sleeps.append,
+                )
+            self.assertEqual(calls, 1)
+            self.assertEqual(sleeps, [])
+            self.assertTrue(dangling_link.is_symlink())
+
+
+class TestReleaseTrainStatusTransientRetry(unittest.TestCase):
+    def test_gh_api_retries_transient_eof_and_succeeds(self) -> None:
+        eof_proc = subprocess.CompletedProcess(
+            ["gh", "api", "repos/o/r/pulls/1"],
+            1,
+            stdout="",
+            stderr='Get "https://api.github.com/repos/o/r/pulls/1": EOF',
+        )
+        ok_proc = subprocess.CompletedProcess(
+            ["gh", "api", "repos/o/r/pulls/1"],
+            0,
+            stdout='{"number": 1}',
+            stderr="",
+        )
+        with mock.patch("scripts.ci.release_train_status.subprocess.run", side_effect=[eof_proc, ok_proc]) as run_mock, \
+             mock.patch("scripts.ci.release_train_status.time.sleep") as sleep_mock:
+            data = release_train_status._gh_api("repos/o/r/pulls/1")
+        self.assertEqual(data, {"number": 1})
+        self.assertEqual(run_mock.call_count, 2)
+        self.assertEqual(sleep_mock.call_count, 1)
+
+    def test_gh_optional_404_returns_none_while_502_not_found_and_eof_raise(self) -> None:
+        not_found = subprocess.CompletedProcess(
+            ["gh", "api", "x"], 1, stdout="", stderr="gh: Not Found (HTTP 404)"
+        )
+        with mock.patch("scripts.ci.release_train_status.subprocess.run", return_value=not_found) as run_mock, \
+             mock.patch("scripts.ci.release_train_status.time.sleep") as sleep_mock:
+            self.assertIsNone(release_train_status._gh_optional("x"))
+        self.assertEqual(run_mock.call_count, 1)
+        sleep_mock.assert_not_called()
+
+        for stderr_msg in (
+            "HTTP 502 Bad Gateway: resource not found",
+            'Get "https://api.github.com/repos/o/r/git/ref/tags/v1": EOF',
+        ):
+            err_proc = subprocess.CompletedProcess(["gh", "api", "x"], 1, stdout="", stderr=stderr_msg)
+            with mock.patch("scripts.ci.release_train_status.subprocess.run", return_value=err_proc) as run_mock, \
+                 mock.patch("scripts.ci.release_train_status.time.sleep") as sleep_mock:
+                with self.assertRaises(RuntimeError):
+                    release_train_status._gh_optional("x")
+            self.assertEqual(run_mock.call_count, 3)
+            self.assertEqual(sleep_mock.call_count, 2)
 
 
 if __name__ == "__main__":
