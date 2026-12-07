@@ -1,6 +1,7 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
@@ -52,7 +53,7 @@ document_metadata:
 决议 ID：INFERENCE-BOUNDARY-02  
 状态：语义边界已 DECIDED；实现映射与精确版本 Owner 验收仍为 Under-Review。  
 Owner：C — 推理边界真相；H — Adapter/传输证据；G — ContextVersion 与只读投影。  
-规范性配套文件：[Cross-Owner Applied Evidence Contract](../../../07-agent-integration/applied-evidence-contract.md)。双语镜像：[English](../en/07-agent-integration/inference-boundary-model.md) 与 [简体中文](inference-boundary-model.md)。
+规范性配套文件：[Cross-Owner Applied Evidence Contract](../../../07-agent-integration/applied-evidence-contract.md)。双语镜像：[English](../../en/07-agent-integration/inference-boundary-model.md) 与 [简体中文](inference-boundary-model.md)。
 
 ## 1. 目的与范围
 
