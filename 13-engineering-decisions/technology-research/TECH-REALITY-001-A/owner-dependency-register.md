@@ -1,103 +1,80 @@
+
 # Owner Dependency Register / Owner 依赖登记表
 
-- Task: TECH-REALITY-001-A | Owner A | Date: 2026-11-17
-- Status: **INPUT REQUIRED — NO OWNER DECISION INFERRED / 需要输入，不推断 Owner 决策**
+- Task: `TECH-REALITY-001-A` | Owner A
+- Snapshot source: historical `2026-11-17` Owner/TAR package plus V3 contract approved `2026-12-02`
+- V3 contract Blob: `cee037f007882d9e2fdc55e3509c800dd5a22b37`
+- Status: **OWNER INPUT / ACCEPTANCE EVIDENCE REQUIRED — V3-RESOLVED INPUTS ARE READ-ONLY PREREQUISITES**
+- Round 2 currentness: **UNVERIFIED** because `dd8a2f5854` could not be resolved to a readable GitHub ref in Round 3.
 
-## 1. Register / 登记表
+## 1. Purpose and exclusion / 目的与排除项
 
-| Owner | Required confirmation | A's concrete question | Technology impact | Blocking? |
-|---|---|---|---|---|
-| B — Domain Model | Fact/Claim ADR; typed IDs and Scope/Principal/Actor mapping; temporal/epistemic constraints | Which canonical types and uniqueness/identity constraints must persist independently? Which fields remain blocked by Fact/Claim? | SQL schema, keys, indexes, serialization, migrations, provenance | Yes for schema freeze |
-| C — Agent Integration | Adapter deployment tiers; final inference-request Applied evidence; provider egress and identity binding | What exact adapter capabilities and evidence are available in Tier 1/2/3, and where is the final request boundary? | Protocol, SDK language, process topology, auth, context delivery, provider side effects | Yes for Applied/adapter topology |
-| D — Canonical Memory | CanonicalCommitCursor, lifecycle and Forget authority; fence semantics | What exact durable operation linearizes producer admission against Forget and canonical visibility? | SQL transaction, lock/CAS, cursor schema, restore and publication gate | Critical |
-| E — Memory Compiler | Accepted Event, idempotency, durable work state, lease/retry and staged derivatives | Can Event + outbox + blob registration be committed/recovered without false Accepted? What is the durable work and fence admission sequence? | Outbox/worker, queue choice, model isolation, blob staging, DLQ/replay | Critical |
-| F — Memory Runtime | Retrieval channels, ranking, activation, watermarks, cache/fence filtering | What is the minimum channel set for first vertical slice? Which filters are authoritative before ranking/context? | FTS5/Tantivy/vector selection, cache, index topology and rebuild | Yes for search selection |
-| G — Memory Context | ContextVersion authority, ChangeSet, delivery and Applied consumption | Which state is durable vs recomputable, and what evidence can G accept as Applied? | Context persistence, delivery queue, snapshot/delta, retry and protocol | Critical for context sync |
-| H — BMCP Protocol | Wire schema/version, capability negotiation, ACK taxonomy | What message encoding/transport and compatibility rules are normative? How does ACK bind to C final-request evidence? | JSON/CBOR/gRPC/HTTP/IPC, SDKs, versioning and identity envelope | Yes for protocol freeze |
-| I — Security & Governance | Principal/Actor identity, Scope/Permission, PermissionEpoch, revocation, Forget targets, key custody | Is Cedar-like embedded policy compatible? What revocation and restore guarantees are required? Which target classes are mandatory? | Policy engine, auth boundary, cache semantics, audit, crypto and backup | Critical |
-| Storage / Consistency | Physical transaction topology; COC/JF-10 protocol bridge; prepared transaction support | Which database/topology is approved, and what exact transaction/participant evidence proves the required cross-owner operations? | SQLite vs PostgreSQL, prepared XID, locks, durable COC, recovery cutoff | Critical |
-| Testing / Quality | Executable reference model, race/fault matrix, conformance vectors | Which test harness can prove both serial orders, crash windows, replay, restore and no-resurrection? | Prototype scope, CI, fault injection and acceptance gates | Critical |
-| Observability / Performance | Correlation IDs, redaction, queue/index/Forget/Applied metrics | Which metrics and audit records are mandatory and which latency/capacity objectives are measurable? | tracing, OTel, exporters, dashboards, SLOs | Yes for SLO baseline |
-| Release / Operations | Target OS, packaging, upgrade, backup/restore, deployment and RTO/RPO | Which platforms and operator responsibilities are in scope for first release? | systemd/OCI, migration, key store, backup and restore | Yes for deployment acceptance |
+This register records only residual Owner-owned inputs and acceptance evidence that are not already decided by V3. It is not a second open-question list. Questions already tracked in `open-questions.md` remain there; do not duplicate them here.
 
-## 2. Required response format / 输入要求
+V3-resolved matters are read-only prerequisites, not pending Owner questions:
 
-Each Owner response should identify:
+| V3-resolved prerequisite | Controlling V3 boundary | Register treatment |
+|---|---|---|
+| Phase 1 physical SQLite layout | One `brain.sqlite`; shared `SqliteUnitOfWork`; Phase 1 multi-file layout rejected | Do not ask Owners to choose SQLite vs PostgreSQL or single-file vs multi-file for Phase 1 |
+| D Fence authority / verification | D persistence authority in `memory-event-store-sqlite`; `memory-runtime` unique `VerifiedReadAuthority` boundary; projections read-only | Do not ask which layer owns D Fence or VerifiedRead |
+| Forget lifecycle and assurance | T1/T2; plaintext SQLite max L3; L4 requires validated encryption and key destruction | Ask only for remaining I-owned evidence and operational acceptance, not a new T1/T2 design |
+| Cache default | `CachePolicy::Balanced` approved | Do not reopen default policy; measured thresholds remain calibration evidence |
+| Phase 1 time and BMCP scope | Minimal time semantics; read-only BMCP; full bitemporal and BMCP write/multi-Agent registry in Phase 2 | Do not ask whether Phase 1 should ship full bitemporal or BMCP writes |
+| Phase and gate distinction | V3 Approved does not mean RT gates passed | Track implementation/acceptance evidence separately from architecture approval |
+
+## 2. Residual Owner input and acceptance register / 剩余 Owner 输入与验收登记
+
+| Owner | Residual input / evidence still required | Required artifact or test evidence | Status |
+|---|---|---|---|
+| B — Domain Model | Exact current B-owned Fact/Claim version/identity and typed-reference mapping where V3 leaves domain-specific detail; confirm no conflict with V3 time/identity semantics | Current branch + commit + Blob pins; B decision/contract; schema and migration/conformance tests for the exact approved semantics | **UNVERIFIED** pending current B source review |
+| C — Agent Integration | Real final immutable request-submit boundary; exact binding of authenticated caller, context version, delivery, Applied and provider outcome; provider idempotency/UNKNOWN recovery | Adapter/runtime exact version; final-submit hook test; lost-ACK/retry/reconnect/Forget/revocation tests; provider same-key outcome evidence | **OPEN** as acceptance evidence; old TAR was not implementation proof |
+| D — Canonical Memory | Executable evidence that D-issued authority is consumed correctly across admission, fence, dependency completeness, canonical visibility and restore | Exact D source pins; authority issuance/verification tests; both serial race orders; crash/restart/restore and no-resurrection evidence | **OPEN** as acceptance evidence |
+| E — Memory Compiler | Durable acceptance and work-state evidence; staging/registration/dependency/publication ordering; no false Accepted and no premature visibility | Exact E/Storage implementation pins; outbox/lease/retry/idempotency tests; staged blob orphan/recovery tests; D/E/Storage integrated publication tests | **OPEN** as acceptance evidence |
+| F — Memory Runtime | Verified read path, cursor/watermark conversion, authorization/Forget revalidation, retrieval quality and bounded lexical behavior | Exact F/runtime source pins; RT conformance; corpus-labelled FTS5/search tests; cache invalidation/rebuild/reconnect/security tests | **OPEN** as acceptance evidence |
+| G — Memory Context | Durable ContextVersion/ChangeSet/Delivery semantics and the exact distinction between Delivered and Applied; Forget snapshot/delta/reconnect behavior | Exact G source pins; durable transaction tests; C/H/G/I Applied verifier tests; stale/lost delivery and reconnect tests | **OPEN** as acceptance evidence |
+| H — BMCP Protocol | Exact current BMCP 1.2.17 contract realization: authenticated caller binding, continuous taint, declarative consistency, version/compatibility and Phase 1 read-only enforcement | Exact H contract/schema/implementation Blobs; authenticated request tests; taint propagation and downgrade/invalid-input tests; Phase 1 write rejection tests | **OPEN** as acceptance evidence |
+| I — Security & Governance | Principal/Actor/Scope/PermissionEpoch trust binding, revocation, key lifecycle, audit integrity, Forget inventory/seal, restore quarantine and physical assurance evidence | Exact I-owned current decision; key/trust lifecycle tests; signed receipt verification; complete target inventory/seal and restore/revocation tests; L3/L4 evidence | **OPEN** as acceptance evidence |
+| Storage / Consistency | Demonstrate V3 Phase 1 single-file/UoW realization and identify how the historical logical serializable-domain/JF-10 work maps without changing V3; backup/restore and recovery acceptance | Current Storage decision package; exact schema/DB/runtime pins; shared-UoW atomicity tests; backup/restore and fault-injection evidence; JF-10 gate status | **UNVERIFIED** current package; implementation evidence remains **OPEN** |
+| Testing / Quality | RT-01–RT-20 acceptance evidence and reproducible test matrix | Exact test source and CI run IDs; deterministic race/fault/replay/restore/conformance outputs | **OPEN** until actual test evidence is pinned |
+| Observability / Performance | Measured calibration values and privacy-safe observability needed for operational acceptance | `brain-bench` results; workload/hardware profile; P95/concurrency/SLA measurements; redaction and audit verification | **OPEN**; V3 numeric values remain calibration-dependent |
+| Release / Operations | Target platform, packaging, backup/restore rehearsal, operator and RPO/RTO evidence consistent with V3 deployment boundary | Release/operations owner decision; supported OS matrix; restore rehearsal; runbook/on-call; key custody and measured RPO/RTO | **OPEN** as release acceptance |
+
+### 中文登记表
+
+| Owner | 仍需输入/证据 | 必需工件或测试 | 状态 |
+|---|---|---|---|
+| B — Domain Model | V3 未覆盖的 Fact/Claim 精确版本/身份及 Typed Reference 领域映射；确认不冲突于 V3 时间/身份语义 | 当前分支/Commit/Blob；B 决策契约；Schema/Migration/Conformance 测试 | **UNVERIFIED**，待读取当前 B 源 |
+| C — Agent Integration | 真实最终不可变请求提交边界；认证调用方、Context Version、Delivery、Applied、Provider Outcome 的精确绑定；Provider 幂等/UNKNOWN 恢复 | Adapter/Runtime 精确版本；Final-submit Hook；丢 ACK/重试/重连/Forget/撤销测试 | **OPEN**，旧 TAR 不是实现证明 |
+| D — Canonical Memory | D 签发权威在 Admission、Fence、Dependency、Canonical Visibility、Restore 中被正确消费的可执行证据 | D 精确源码 Pin；签发/验证测试；双向竞争顺序；崩溃/恢复/防复活证据 | **OPEN** |
+| E — Memory Compiler | Durable Acceptance、Work State、Staging/Registration/Dependency/Publication 顺序；无虚假 Accepted 和过早可见 | E/Storage 精确源码 Pin；Outbox/Lease/Retry/幂等测试；Blob Orphan/Recovery；D/E/Storage 集成测试 | **OPEN** |
+| F — Memory Runtime | Verified Read、Cursor/Watermark 转换、Authorization/Forget 重验、检索质量与有界词法行为 | F 精确源码 Pin；RT Conformance；标注语料检索测试；Cache/重建/重连/安全测试 | **OPEN** |
+| G — Memory Context | ContextVersion/ChangeSet/Delivery 持久化语义；Delivered 与 Applied 区别；Forget Snapshot/Delta/重连 | G 精确源码 Pin；事务测试；C/H/G/I Applied 验证；过期/丢失 Delivery 和重连测试 | **OPEN** |
+| H — BMCP Protocol | BMCP 1.2.17 的认证调用方绑定、连续 Taint、声明式一致性、版本兼容及 Phase 1 只读限制 | H 精确契约/Schema/实现 Blob；认证、Taint、降级/非法输入、Phase 1 写入拒绝测试 | **OPEN** |
+| I — Security & Governance | Principal/Actor/Scope/PermissionEpoch 信任绑定、撤销、密钥、审计、Forget Inventory/Seal、Restore Quarantine、物理保证 | I 当前决策；密钥/信任测试；签名 Receipt 验证；完整 Inventory/Seal、Restore/撤销测试；L3/L4 证据 | **OPEN** |
+| Storage / Consistency | 证明 V3 Phase 1 单文件/UoW 实现；说明逻辑序列化域/JF-10 如何映射且不修改 V3；备份/恢复验收 | 当前 Storage 决策包；Schema/DB/Runtime 精确 Pin；共享 UoW 原子性、备份恢复、故障注入证据；JF-10 Gate 状态 | 当前资料 **UNVERIFIED**；实现证据 **OPEN** |
+| Testing / Quality | RT-01–RT-20 验收证据及可复现测试矩阵 | 测试源码/CI Run ID；确定性竞争、故障、Replay、Restore、Conformance 输出 | **OPEN** |
+| Observability / Performance | 运行验收所需的实测校准参数和隐私安全观测 | `brain-bench` 结果；工作负载/硬件；P95/并发/SLA 测量；脱敏与审计验证 | **OPEN** |
+| Release / Operations | 与 V3 部署边界一致的平台、打包、备份恢复演练、Operator、RPO/RTO | Release/Ops 决策；OS 矩阵；恢复演练；Runbook/值班；密钥托管和实测 RPO/RTO | **OPEN** |
+
+## 3. Required response format / Owner 输入格式
+
+Each Owner response must identify:
+
 1. Exact source branch, commit SHA, path and Blob SHA.
-2. Current status (DECIDED / CANDIDATE / OPEN / ADR-BLOCKED / TO_VALIDATE).
-3. Normative contract and explicit non-guarantees.
-4. Physical technology capabilities required.
-5. Required tests and evidence.
-6. Dependencies on other Owners and unresolved conflicts.
+2. Whether the statement is a normative decision, a conditional candidate, an implementation fact or an acceptance result.
+3. The V3 clause(s) it implements and any explicit non-guarantees.
+4. Required tests and evidence, including exact CI run IDs and test source pins.
+5. Dependencies on other Owners and unresolved conflicts.
 
-Each Owner's domain decision remains with that Owner. A's role is to map dependencies, expose incompatibilities and produce system-level alternatives, not to decide on their behalf.
+An Owner's domain decision remains with that Owner. A maps dependencies and exposes incompatibilities; A does not manufacture Owner approval or promote a proposal to a frozen API.
 
-各 Owner 的领域决策仍由对应 Owner 负责。A 的职责是映射依赖、暴露不兼容项并提出系统级备选方案，而不是代替 Owner 决策。
-
-## 3. Current known blocking inputs / 当前已知阻塞输入
-
-- B Fact/Claim ADR remains ADR-BLOCKED according to current consolidation issue #43 and PR #44.
-- D/Storage serialization topology remains ADR-BLOCKED; exact physical transaction proof is incomplete.
-- D/E/Storage producer admission, fence and publication gate remains critical OPEN work tracked by Issue #25.
-- C/G/H Applied chain is not frozen; Issue #3 says Applied Contract Frozen = NO.
-- I Global Forget target inventory/governance remains blocked per Issues #4/#5 and PR #44.
-- JF-10 Gate B/C remain blocked; COC recovery-cutoff and JF-10 prepared-participant bridge are distinct protocols and automatic composition is not approved.
+每个 Owner 必须给出精确 Source Branch、Commit SHA、Path、Blob SHA；说明其内容属于规范决策、条件性候选、实现事实还是验收结果；列出对应 V3 条款及不保证项；提供精确测试/CI 证据；说明跨 Owner 依赖和未解决冲突。领域决策仍归对应 Owner。A 负责依赖映射，不代替 Owner 批准，也不将提案提升为冻结 API。
 
 ## 4. Escalation rule / 升级规则
 
-If an owner-owned semantic contract is missing or conflicting, mark the affected technology recommendation **BLOCKED**. Do not fill the gap with a library default, a model inference, or a simulated owner approval.
+If a required owner-owned semantic contract is missing or conflicts with V3, mark the affected implementation/technology item **OPEN** or **UNVERIFIED** and escalate to that Owner. Do not fill the gap with a library default, inference, simulation or delegated role artifact.
 
-## 5. 完整中文版本 / Chinese Version
+If the V3 contract already resolves the architecture input, treat it as a read-only prerequisite. Do not reopen the same architecture choice in this register. If implementation evidence is missing, keep the acceptance item **OPEN** without re-opening the architecture decision.
 
-### 5.1 Owner 输入需求
+若 Owner 语义契约缺失或与 V3 冲突，将受影响实现/技术事项标为 **OPEN** 或 **UNVERIFIED** 并升级给该 Owner；不得用库默认值、推断、模拟或角色委派工件填补。V3 已解决的架构输入只作为只读前提；实现证据缺失时只保持验收项 OPEN，不重新打开架构决策。
 
-| Owner | 必须确认的事项 | A 需要回答的问题 | 技术影响 | 是否阻塞 |
-|---|---|---|---|---|
-| B 领域模型 | Fact/Claim ADR、Typed ID、Scope/Principal/Actor 映射、时间/认知约束 | 哪些 Canonical Type 和唯一性约束必须持久化？哪些字段被 Fact/Claim 阻塞？ | SQL Schema、Key、Index、Protocol、Migration | Schema 冻结阻塞 |
-| C Agent 集成 | Adapter Tier、Final Inference Request Applied、Provider Egress | 各 Tier 能力和最终请求边界是什么？ | Protocol、SDK、部署、Auth、Provider 副作用 | Applied/Adapter 拓扑阻塞 |
-| D Canonical Memory | CanonicalCommitCursor、Lifecycle、Forget Fence | Producer Admission 与 Forget Fence 的线性化点是什么？ | SQL Transaction、Lock/CAS、Cursor、Restore | 严重阻塞 |
-| E Compiler | Accepted Event、Idempotency、Work State、Lease/Retry、Derivative | Event+Outbox+Blob 如何持久且不产生虚假 Accepted？ | Outbox/Worker、Queue、Inference、Blob | 严重阻塞 |
-| F Retrieval | 检索通道、Ranking、Activation、Watermark、Cache/Fence | 首个切片的最小通道是什么？候选前如何权威过滤？ | FTS5/Tantivy/Vector/Cache | Search 选型阻塞 |
-| G Context | ContextVersion、ChangeSet、Delivery、Applied | 哪些状态持久化，哪些可重建？Applied 如何验证？ | Context DB、Outbox、Snapshot/Delta | Context 同步阻塞 |
-| H Protocol | Wire Schema/Version、Capability、ACK | 编码/传输/兼容规则是什么？ACK 如何绑定 C Final Request？ | JSON/CBOR/gRPC/HTTP/IPC | Protocol 冻结阻塞 |
-| I Security | Principal/Actor、Scope/Permission、PermissionEpoch、Revocation、Forget Inventory、Key Custody | Cedar 是否符合 I 语义？撤销和 Restore 要求是什么？ | Policy、Auth、Cache、Audit、Crypto | 严重阻塞 |
-| Storage/Consistency | 物理事务拓扑、COC/JF-10、Prepared XID | 批准何种 DB/拓扑？哪些证据证明跨 Owner 操作？ | SQLite/PostgreSQL、Lock、Recovery | 严重阻塞 |
-| Testing | Reference Model、Race/Fault Matrix、Conformance | 哪些 Harness 能证明双向竞争、崩溃、Replay、Restore？ | Prototype、CI、Fault Injection | 严重阻塞 |
-| Observability | Correlation、Redaction、Queue/Index/Forget/Applied Metrics | 必须记录哪些指标？哪些 SLO 可测？ | tracing、OTel、Dashboard | SLO 基线阻塞 |
-| Release/Ops | OS、Packaging、Upgrade、Backup、RTO/RPO | 首发支持哪些平台？谁负责运维？ | systemd/OCI、Migration、Key、Backup | 部署验收阻塞 |
-
-### 5.2 Owner 回答格式
-
-每个 Owner 必须给出精确 Source Branch/Commit/Path/Blob、状态（DECIDED/CANDIDATE/OPEN/ADR-BLOCKED/TO_VALIDATE）、规范契约及不保证项、物理技术能力要求、测试证据、跨 Owner 依赖和未解决冲突。A 只负责集成映射和暴露不兼容，不代替领域决策。
-
-### 5.3 当前已知阻塞
-
-- B Fact/Claim ADR 仍 ADR-BLOCKED。
-- D/Storage 序列化物理实现和 JF-10 应用桥接仍未闭合；Storage 最新 ADR 只关闭逻辑 v1 序列化档案。
-- D/E/Storage Producer Admission、Fence、Dependency、Publication 仍是关键 OPEN。
-- C/G/H Applied Contract Frozen = NO。
-- I Global Forget Target Inventory 和治理审批仍阻塞。
-- JF-10 Gate B 修订协议需要精确 Owner 复审，Gate C 延后到工程阶段，Runtime P0 仍 OPEN。
-
-
-## 6. Current successor-bundle dependency update — 2026-11-17 / 后继 Bundle 依赖更新
-
-Storage v3.2.6 manifest Blob `dbfa37617d109d5891a067769e858085e2ce547a` binds the current candidate interfaces, but explicitly records **NOT JOINTLY FROZEN** and H 1.2.13 exact CI OPEN. This is a delegated Storage-role manifest, not independent human Owner approval.
-
-- **C:** CSubmitOutcome 1.0.1 candidate CI (19 tests) is recorded SUCCESS; provider-specific idempotency and UNKNOWN outcome recovery remain OPEN.
-- **D:** structural carrier candidate reviewed; lineage completeness, late-discovery and final release CAS remain OPEN.
-- **H:** Unified 1.2.13 / wire 1.3.0, RecoveryJoin 1.0.2 and RecoveryCutoff 1.0.5 are pinned; exact 1.2.13 CI is NOT RUN, despite predecessor H 1.2.12 CI.
-- **I:** structural I P0 candidate and crypto profile architecture are recorded; L3 family vectors, production trust/key status, anti-rollback and production activation remain OPEN.
-- **Storage:** PostgreSQL 18.7 has seven isolated CI capability subtests PASS; Gate A remains PARTIAL PASS / OPEN. Live COC/I/D application integration and production deployment are not proven.
-
-These statuses refine the earlier TAR currentness snapshot; they do not replace Owner authority or authorize a technology choice.
-
-Storage v3.2.6 Manifest 绑定当前候选接口，但明确记录 **NOT JOINTLY FROZEN**，H 1.2.13 精确 CI OPEN。该 Manifest 是委派 Storage 角色工件，不是独立人工 Owner 批准。
-
-- **C：** CSubmitOutcome 1.0.1 候选 CI（19 项）记录为 SUCCESS；Provider 特定幂等和 UNKNOWN 结果恢复仍 OPEN。
-- **D：** 结构载体候选已有审查；Lineage 完整性、迟到发现和最终 Barrier Release CAS 仍 OPEN。
-- **H：** Unified 1.2.13 / wire 1.3.0、RecoveryJoin 1.0.2、RecoveryCutoff 1.0.5 已绑定；精确 1.2.13 CI 未运行，旧 H 1.2.12 CI 不可转移。
-- **I：** I P0 结构候选和 Crypto Profile 架构已有记录；L3 家族向量、生产信任/密钥状态、防回滚和生产激活仍 OPEN。
-- **Storage：** PostgreSQL 18.7 七项隔离 CI 能力子测试 PASS；Gate A 仍 PARTIAL PASS / OPEN。实时 COC/I/D 应用集成和生产部署未证明。
-
-这些状态用于细化此前 TAR 当前性快照，不替代 Owner 权威，也不授权技术选型。
