@@ -39,8 +39,11 @@ class FakeGitHub:
         self.created_releases: list[str] = []
         self.branches: list[tuple[str, str]] = []
         self.pushes: list[list[str]] = []
+        self.fetches: list[list[str]] = []
 
     def _git_remote(self, args, *, cwd=None, timeout=180):
+        if args and args[0] == "fetch":
+            self.fetches.append(list(args))
         if args and args[0] == "push":
             self.pushes.append(list(args))
         proc = subprocess.run(["git", *args], cwd=cwd or self.cwd, text=True, capture_output=True, timeout=timeout)
@@ -283,6 +286,42 @@ class Phase2DAGTests(unittest.TestCase):
         self.assertEqual(self.gh.pushes, [])
         self.assertNotIn(("main", False), self.gh.unlocks)
         self.assertFalse(self.cleared)
+
+    def test_k_recovery_with_today_synced_skips_today_fetch_and_push(self):
+        target = self.git.commit("recovery-today.txt", "target\n", "recovery today target")
+        self.git.run("push", "origin", "main")
+        self.git.run("branch", "-f", self.today, target)
+        self.git.run("checkout", self.today)
+        later = self.git.commit("later-today.txt", "later\n", "later today commit")
+        self.git.run("push", "origin", self.today)
+        tx = self.tx(target)
+        tx["completed_stages"] = ["main_pushed", "today_synced", "release_created"]
+        tx["release_tag"] = "v2026.12.06"
+
+        self.promote(tx)
+
+        self.assertEqual(
+            self.git.run("ls-remote", "origin", f"refs/heads/{self.today}").split()[0], later,
+        )
+        self.assertFalse(any(args[:3] == ["fetch", "origin", self.today] for args in self.gh.fetches))
+        self.assertFalse(any(f"refs/heads/{self.today}" in args for args in self.gh.pushes))
+
+    def test_l_target_ancestor_of_live_today_never_force_pushes_backwards(self):
+        target = self.git.commit("target-today.txt", "target\n", "target today commit")
+        self.git.run("push", "origin", "main")
+        self.git.run("branch", "-f", self.today, target)
+        self.git.run("checkout", self.today)
+        later = self.git.commit("later-today-2.txt", "later\n", "later today descendant")
+        self.git.run("push", "origin", self.today)
+        self.git.run("checkout", "main")
+
+        self.promote(self.tx(target))
+
+        self.assertEqual(
+            self.git.run("ls-remote", "origin", f"refs/heads/{self.today}").split()[0], later,
+        )
+        self.assertNotIn((self.today, True), self.gh.unlocks)
+        self.assertFalse(any(f"refs/heads/{self.today}" in args for args in self.gh.pushes))
 
 
 if __name__ == "__main__":

@@ -483,7 +483,7 @@ def initialize_staging_branch(
         if getattr(ancestor, "returncode", 1) != 1:
             raise RuntimeError(
                 "Could not verify integration ancestry "
-                f"(returncode={ancestor.returncode}; stderr={getattr(ancestor, 'stderr', '').strip()})"
+                f"(returncode={ancestor.returncode}; stderr={(getattr(ancestor, 'stderr', None) or '').strip()})"
             )
     checkout = run_git(["checkout", "-B", staging_branch, main_sha])
     if getattr(checkout, "returncode", 1) != 0:
