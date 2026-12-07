@@ -109,7 +109,7 @@ impl VerifiedContextBuilder {
 /// Verifies the verifier-bound seal tag, revalidates revocation epoch and
 /// forget-fence freshness in O(1), and enforces `stamp.tenant_id() == expected_tenant`
 /// before any candidate validation, budget selection, or rendering runs.
-pub fn build_context_from_verified_batch(
+fn build_context_from_verified_batch(
     identity: ContextIdentity,
     context_version: u64,
     budget: ContextBudget,

@@ -10,7 +10,7 @@ use memory_domain::{
 };
 
 mod verified_batch_builder;
-pub use verified_batch_builder::{build_context_from_verified_batch, VerifiedContextBuilder};
+pub use verified_batch_builder::VerifiedContextBuilder;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 

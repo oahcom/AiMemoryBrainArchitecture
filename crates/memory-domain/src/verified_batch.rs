@@ -29,14 +29,28 @@
 //! let _forged = BatchSealVerifier { authority_id: 1, secret: [0; 32] };
 //! ```
 
-use std::collections::hash_map::RandomState;
 use std::fmt;
-use std::hash::{BuildHasher, Hasher};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::{CanonicalCommitCursor, DomainError, ForgetFenceCursor, PermissionEpoch};
 
 static NEXT_AUTHORITY_ID: AtomicU64 = AtomicU64::new(1);
+
+/// Error returned when OS CSPRNG entropy is unavailable for sealing keys.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BatchSealError {
+    EntropyUnavailable,
+}
+
+impl fmt::Display for BatchSealError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::EntropyUnavailable => f.write_str("OS CSPRNG entropy unavailable"),
+        }
+    }
+}
+
+impl std::error::Error for BatchSealError {}
 
 /// In-process capability token authorizing [`VerifiedCandidateBatch`] sealing
 /// and verification. Intentionally non-`Clone` and non-`Default`.
@@ -46,24 +60,28 @@ pub struct BatchSealAuthority {
 }
 
 impl BatchSealAuthority {
-    /// Generates a fresh authority with a unique process-local ID and secret.
+    /// Generates a fresh authority from the OS CSPRNG (`/dev/urandom`), failing
+    /// closed without falling back to non-CSPRNG entropy if unavailable.
+    pub fn try_generate() -> Result<Self, BatchSealError> {
+        let mut file = std::fs::File::open("/dev/urandom")
+            .map_err(|_| BatchSealError::EntropyUnavailable)?;
+        Self::try_generate_from_reader(&mut file)
+    }
+
+    /// Generates a fresh authority from the OS CSPRNG (`/dev/urandom`), panicking
+    /// fail-closed if OS CSPRNG entropy is unavailable.
     pub fn generate() -> Self {
+        Self::try_generate()
+            .expect("OS CSPRNG /dev/urandom unavailable: refusing non-CSPRNG fallback")
+    }
+
+    fn try_generate_from_reader<R: std::io::Read>(reader: &mut R) -> Result<Self, BatchSealError> {
         let authority_id = NEXT_AUTHORITY_ID.fetch_add(1, Ordering::Relaxed);
         let mut secret = [0u8; 32];
-        let os_ok = std::fs::File::open("/dev/urandom")
-            .and_then(|mut file| std::io::Read::read_exact(&mut file, &mut secret))
-            .is_ok();
-        if !os_ok {
-            for lane in 0u64..4 {
-                let mut hasher = RandomState::new().build_hasher();
-                hasher.write_u64(authority_id);
-                hasher.write_u64(lane);
-                let word = hasher.finish().to_be_bytes();
-                let start = (lane as usize) * 8;
-                secret[start..start + 8].copy_from_slice(&word);
-            }
-        }
-        Self { authority_id, secret }
+        reader
+            .read_exact(&mut secret)
+            .map_err(|_| BatchSealError::EntropyUnavailable)?;
+        Ok(Self { authority_id, secret })
     }
 
     /// Derives a verification-only handle bound to this authority.
@@ -394,6 +412,15 @@ mod tests {
         assert_eq!(
             hex(hmac_sha256(b"Jefe", b"what do ya want for nothing?")),
             "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+        );
+    }
+
+    #[test]
+    fn authority_generation_fails_closed_when_csprng_reader_fails() {
+        let mut empty = std::io::Cursor::new(&[][..]);
+        assert_eq!(
+            BatchSealAuthority::try_generate_from_reader(&mut empty).unwrap_err(),
+            BatchSealError::EntropyUnavailable
         );
     }
 }
