@@ -286,9 +286,12 @@ Break-glass is a separate, short-lived human/admin path and MUST NOT be treated 
 Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
 
 
+<a id="credential-freshness-key-rollover-anti-replay"></a>
 ## 16. Credential freshness, key rollover and anti-replay
 
 Every cryptographically authenticated protected request MUST be evaluated against a bounded evidence window and a single-use replay identity. The verification context MUST bind the issuer, authenticated Principal, credential ID, registered key ID/version, supported algorithm/version, audience, action/resource/Scope, signed time, not-before/expiry bounds and a nonce or unique request ID. Payload identity fields remain claims and cannot supply any of these bindings.
+
+The canonical payload encoding, protected-header structure, signature envelope and exact signing-input byte construction are normative requirements defined by [the Principal/Actor authorization contract](principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope). This section consumes that contract and MUST NOT define an alternative serialization or signature format.
 
 - **Freshness:** Owner I MUST define a finite maximum evidence age and permitted clock-skew bound for each credential class. A request passes only when its signed time is not beyond the allowed future skew, its credential is currently within not-before/expiry bounds, and its evidence age does not exceed the configured maximum. Missing bounds, stale/expired evidence, invalid timestamps or time beyond the future-skew bound MUST be denied. Trusted time or freshness-policy unavailability MUST fail closed. No universal numeric window is implied by this policy.
 - **Key/algorithm version:** The verifier MUST accept only a registered key version and an explicitly supported algorithm version. Any overlap during rotation MUST have a registered start and end boundary. A retired key MAY be accepted only within that bounded overlap, only while not revoked, and only for credentials whose own validity window remains current. Unknown key versions, unsupported/deprecated algorithms, downgrade attempts and old-key credentials after the overlap end MUST be denied. Revocation takes precedence over overlap.
@@ -299,6 +302,7 @@ Every cryptographically authenticated protected request MUST be evaluated agains
 The contract freezes verification behavior and bounded old-key acceptance only. Automated key rotation, KMS scheduling/orchestration and transparent credential migration remain Phase 2 candidates.
 
 
+<a id="mandatory-adversarial-rejection-cases-a10-2"></a>
 ### 17. Mandatory adversarial rejection cases (A10-2)
 
 | Attack/request condition | Required verdict | Governing check |
