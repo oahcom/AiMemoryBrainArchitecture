@@ -27,13 +27,13 @@ mod forget_authorized_tests;
 
 use memory_domain::{
     scope_set_contains_all, scopes_intersect, ContentTrust, ContentTrustState, Memory,
-    MemoryVersion, OpaqueId, ScopeRef, TaintSet,
+    MemoryVersion, OpaqueId, ScopeKind, ScopeRef, TaintSet,
 };
 use memory_storage::{
     ChangePage, ChangeRecord, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage,
     PrepareRequest, PreparedCommitReceipt, PublicationState, StorageError,
 };
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, params_from_iter, types::Value, Connection, OptionalExtension};
 use std::time::Duration;
 
 use crate::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
@@ -165,6 +165,13 @@ impl SqliteMemoryStorage {
                    memory_id TEXT NOT NULL REFERENCES memories(memory_id),
                    version_id TEXT NOT NULL UNIQUE REFERENCES versions(version_id)
                  );
+                 CREATE TABLE IF NOT EXISTS commit_log_scopes (
+                   scope_id TEXT NOT NULL,
+                   scope_kind TEXT NOT NULL,
+                   namespace_key TEXT NOT NULL,
+                   commit_sequence INTEGER NOT NULL REFERENCES commit_log(commit_sequence),
+                   PRIMARY KEY (scope_id, scope_kind, namespace_key, commit_sequence)
+                 ) WITHOUT ROWID;
                  CREATE TABLE IF NOT EXISTS publication_preparations (
                    version_id TEXT PRIMARY KEY REFERENCES versions(version_id),
                    memory_id TEXT NOT NULL REFERENCES memories(memory_id),
@@ -198,9 +205,180 @@ impl SqliteMemoryStorage {
                    declared_by TEXT NOT NULL
                  );
                  CREATE INDEX IF NOT EXISTS version_content_trust_memory_idx
-                   ON version_content_trust(memory_id);",
+                   ON version_content_trust(memory_id);
+                 CREATE TRIGGER IF NOT EXISTS commit_log_scopes_prune_on_canonical_fence
+                   AFTER INSERT ON canonical_forget_fences
+                   WHEN NEW.target_kind IN ('Memory', 'Version')
+                 BEGIN
+                   DELETE FROM commit_log_scopes
+                   WHERE commit_sequence IN (
+                     SELECT c.commit_sequence
+                     FROM commit_log c
+                     WHERE (NEW.target_kind = 'Memory' AND c.memory_id = NEW.target_id)
+                        OR (NEW.target_kind = 'Version' AND c.version_id = NEW.target_id)
+                   );
+                 END;
+                 CREATE TRIGGER IF NOT EXISTS commit_log_scopes_prune_on_authoritative_fence
+                   AFTER INSERT ON authoritative_canonical_fences
+                   WHEN NEW.target_kind IN ('Memory', 'Version')
+                 BEGIN
+                   DELETE FROM commit_log_scopes
+                   WHERE commit_sequence IN (
+                     SELECT c.commit_sequence
+                     FROM commit_log c
+                     WHERE (NEW.target_kind = 'Memory' AND c.memory_id = NEW.target_id)
+                        OR (NEW.target_kind = 'Version' AND c.version_id = NEW.target_id)
+                   );
+                 END;",
             )
-            .map_err(|_| StorageError::TransactionUnavailable)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        self.backfill_commit_log_scopes()
+    }
+
+    fn scope_kind_label(kind: &ScopeKind) -> &'static str {
+        match kind {
+            ScopeKind::User => "User",
+            ScopeKind::Project => "Project",
+            ScopeKind::Agent => "Agent",
+            ScopeKind::AgentInstance => "AgentInstance",
+            ScopeKind::Task => "Task",
+            ScopeKind::Session => "Session",
+            ScopeKind::Environment => "Environment",
+            ScopeKind::System => "System",
+        }
+    }
+
+    fn insert_commit_log_scopes_in_tx(
+        connection: &Connection,
+        sequence: i64,
+        scopes: &[ScopeRef],
+    ) -> Result<(), StorageError> {
+        let mut stmt = connection
+            .prepare_cached(
+                "INSERT OR IGNORE INTO commit_log_scopes(scope_id, scope_kind, namespace_key, commit_sequence)
+                 VALUES (?1, ?2, ?3, ?4)",
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        for scope in scopes {
+            stmt.execute(params![
+                scope.scope_id.as_str(),
+                Self::scope_kind_label(&scope.scope_kind),
+                scope.namespace_key.as_str(),
+                sequence
+            ])
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        }
+        Ok(())
+    }
+
+    fn backfill_commit_log_scopes(&self) -> Result<(), StorageError> {
+        let tx = self
+            .connection
+            .unchecked_transaction()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let pending: Vec<(i64, String)> = {
+            let mut stmt = tx
+                .prepare(
+                    "SELECT c.commit_sequence, m.scope_json
+                     FROM commit_log c
+                     JOIN memories m ON m.memory_id = c.memory_id
+                     WHERE NOT EXISTS (
+                         SELECT 1 FROM commit_log_scopes s
+                         WHERE s.commit_sequence = c.commit_sequence
+                     )
+                       AND NOT EXISTS (
+                         SELECT 1 FROM canonical_forget_fences f
+                         WHERE (f.target_kind = 'Memory' AND f.target_id = c.memory_id)
+                            OR (f.target_kind = 'Version' AND f.target_id = c.version_id)
+                     )
+                       AND NOT EXISTS (
+                         SELECT 1 FROM authoritative_canonical_fences af
+                         WHERE (af.target_kind = 'Memory' AND af.target_id = c.memory_id)
+                            OR (af.target_kind = 'Version' AND af.target_id = c.version_id)
+                     )
+                     ORDER BY c.commit_sequence ASC",
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            let rows = stmt
+                .query_map([], |row| {
+                    Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+                })
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            let mut collected = Vec::new();
+            for row in rows {
+                collected.push(row.map_err(|_| StorageError::TransactionUnavailable)?);
+            }
+            collected
+        };
+
+        for (sequence, scope_json) in pending {
+            let scopes: Vec<ScopeRef> = Self::decode(&scope_json)?;
+            Self::validate_scope_set(&scopes)?;
+            Self::insert_commit_log_scopes_in_tx(&tx, sequence, &scopes)?;
+        }
+
+        tx.commit().map_err(|_| StorageError::TransactionUnavailable)
+    }
+
+    fn build_list_changes_query(
+        start: i64,
+        scope: &[ScopeRef],
+        limit: usize,
+    ) -> (String, Vec<Value>) {
+        let mut deduped: Vec<(&str, &'static str, &str)> = Vec::with_capacity(scope.len());
+        for item in scope {
+            let key = (
+                item.scope_id.as_str(),
+                Self::scope_kind_label(&item.scope_kind),
+                item.namespace_key.as_str(),
+            );
+            if !deduped.contains(&key) {
+                deduped.push(key);
+            }
+        }
+
+        let per_scope_budget = i64::try_from(limit.saturating_add(1)).unwrap_or(i64::MAX);
+        let final_limit = i64::try_from(limit).unwrap_or(i64::MAX);
+
+        let mut sql = String::from("WITH candidate_sequences(commit_sequence) AS (");
+        let mut values: Vec<Value> = Vec::with_capacity(deduped.len() * 5 + 1);
+        for (idx, (scope_id, scope_kind, namespace_key)) in deduped.iter().enumerate() {
+            if idx > 0 {
+                sql.push_str(" UNION ");
+            }
+            sql.push_str(
+                "SELECT commit_sequence FROM (\
+                 SELECT commit_sequence FROM commit_log_scopes \
+                 WHERE scope_id = ? AND scope_kind = ? AND namespace_key = ? AND commit_sequence > ? \
+                 ORDER BY commit_sequence ASC LIMIT ?)",
+            );
+            values.push(Value::Text((*scope_id).to_owned()));
+            values.push(Value::Text((*scope_kind).to_owned()));
+            values.push(Value::Text((*namespace_key).to_owned()));
+            values.push(Value::Integer(start));
+            values.push(Value::Integer(per_scope_budget));
+        }
+        sql.push_str(
+            ") \
+             SELECT c.commit_sequence, c.memory_id, c.version_id, m.scope_json \
+             FROM candidate_sequences cs \
+             JOIN commit_log c ON c.commit_sequence = cs.commit_sequence \
+             JOIN memories m ON m.memory_id = c.memory_id \
+             WHERE NOT EXISTS (\
+                 SELECT 1 FROM canonical_forget_fences f \
+                 WHERE (f.target_kind = 'Memory' AND f.target_id = c.memory_id) \
+                    OR (f.target_kind = 'Version' AND f.target_id = c.version_id)\
+             ) \
+               AND NOT EXISTS (\
+                 SELECT 1 FROM authoritative_canonical_fences af \
+                 WHERE (af.target_kind = 'Memory' AND af.target_id = c.memory_id) \
+                    OR (af.target_kind = 'Version' AND af.target_id = c.version_id)\
+             ) \
+             ORDER BY c.commit_sequence ASC \
+             LIMIT ?",
+        );
+        values.push(Value::Integer(final_limit));
+        (sql, values)
     }
 
     fn encode<T: serde::Serialize>(value: &T) -> Result<String, StorageError> {
@@ -571,6 +749,7 @@ impl SqliteMemoryStorage {
                 ],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
+        Self::insert_commit_log_scopes_in_tx(tx.connection(), next_sequence, &memory_scopes)?;
 
         let receipt = CommitReceipt {
             memory_id: request.memory_id.clone(),
@@ -1257,6 +1436,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                 params![next_sequence, memory_id.as_str(), version_id.as_str()],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
+        Self::insert_commit_log_scopes_in_tx(tx.connection(), next_sequence, &memory_scopes)?;
 
         let receipt = CommitReceipt {
             memory_id: memory_id.clone(),
@@ -1423,27 +1603,13 @@ impl MemoryStorage for SqliteMemoryStorage {
             });
         }
         let start = after.map(|c| c.0 as i64).unwrap_or(0);
+        let (sql, bind_values) = Self::build_list_changes_query(start, scope, limit);
         let mut stmt = self
             .connection
-            .prepare(
-                "SELECT c.commit_sequence, c.memory_id, c.version_id, m.scope_json
-                 FROM commit_log c JOIN memories m ON m.memory_id = c.memory_id
-                 WHERE c.commit_sequence > ?1
-                   AND NOT EXISTS (
-                       SELECT 1 FROM canonical_forget_fences f
-                       WHERE (f.target_kind = 'Memory' AND f.target_id = c.memory_id)
-                          OR (f.target_kind = 'Version' AND f.target_id = c.version_id)
-                   )
-                   AND NOT EXISTS (
-                       SELECT 1 FROM authoritative_canonical_fences af
-                       WHERE (af.target_kind = 'Memory' AND af.target_id = c.memory_id)
-                          OR (af.target_kind = 'Version' AND af.target_id = c.version_id)
-                   )
-                 ORDER BY c.commit_sequence ASC",
-            )
+            .prepare(&sql)
             .map_err(|_| StorageError::TransactionUnavailable)?;
         let rows = stmt
-            .query_map(params![start], |row| {
+            .query_map(params_from_iter(bind_values), |row| {
                 Ok((
                     row.get::<_, i64>(0)?,
                     row.get::<_, String>(1)?,
@@ -1453,32 +1619,16 @@ impl MemoryStorage for SqliteMemoryStorage {
             })
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        // Apply the page limit to authorized records, not raw commit-log rows.
-        // Read until one extra visible record is found so the cursor never
-        // advances past an item that belongs on the next page.
         let mut records = Vec::new();
         for row in rows {
             let (sequence, memory_id, version_id, scope_json) =
                 row.map_err(|_| StorageError::TransactionUnavailable)?;
-            match Self::scope_allowed(&scope_json, scope) {
-                Ok(()) => {
-                    records.push(ChangeRecord {
-                        commit_sequence: CommitSequence(sequence as u64),
-                        memory_id: OpaqueId::new(memory_id)
-                            .map_err(|_| StorageError::InvalidSchema)?,
-                        version_id: OpaqueId::new(version_id)
-                            .map_err(|_| StorageError::InvalidSchema)?,
-                    });
-                    if records.len() > limit {
-                        break;
-                    }
-                }
-                Err(StorageError::ScopeMismatch) => continue,
-                Err(error) => return Err(error),
-            }
-        }
-        if records.len() > limit {
-            records.pop();
+            Self::scope_allowed(&scope_json, scope)?;
+            records.push(ChangeRecord {
+                commit_sequence: CommitSequence(sequence as u64),
+                memory_id: OpaqueId::new(memory_id).map_err(|_| StorageError::InvalidSchema)?,
+                version_id: OpaqueId::new(version_id).map_err(|_| StorageError::InvalidSchema)?,
+            });
         }
         let next_cursor = records.last().map(|r| r.commit_sequence);
         Ok(ChangePage {
@@ -4645,6 +4795,546 @@ mod tests {
 
         drop(file_store);
         remove_db_files(&path);
+    }
+
+    #[test]
+    fn list_changes_pushes_scope_filter_to_index_without_full_commit_log_scan() {
+        let mut store = SqliteMemoryStorage::in_memory().unwrap();
+        let visible_scope = scope();
+        let hidden_scope = ScopeRef {
+            scope_id: id("s_hidden"),
+            scope_kind: ScopeKind::User,
+            namespace_key: "user:s_hidden".into(),
+        };
+
+        let mut m_vis_1 = memory();
+        m_vis_1.memory_id = id("m_vis_1");
+        m_vis_1.scope_refs = vec![visible_scope.clone()];
+        store
+            .create_memory(m_vis_1, std::slice::from_ref(&visible_scope))
+            .unwrap();
+        let mut v_vis_1 = version("v_vis_1", 1, None);
+        v_vis_1.memory_id = id("m_vis_1");
+        let r1 = store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m_vis_1"),
+                    expected_current_version: None,
+                    new_version: v_vis_1,
+                    idempotency_key: "vis-1".into(),
+                    request_digest: "d-vis-1".into(),
+                },
+                std::slice::from_ref(&visible_scope),
+            )
+            .unwrap();
+
+        let mut m_hidden = memory();
+        m_hidden.memory_id = id("m_hidden");
+        m_hidden.scope_refs = vec![hidden_scope.clone()];
+        store
+            .create_memory(m_hidden, std::slice::from_ref(&hidden_scope))
+            .unwrap();
+        let hidden_scope_json = SqliteMemoryStorage::encode(&vec![hidden_scope.clone()]).unwrap();
+
+        // Bulk-insert 20,000 hidden-scope commits directly in one transaction.
+        {
+            let tx = store.connection.unchecked_transaction().unwrap();
+            let mut ver_stmt = tx
+                .prepare(
+                    "INSERT INTO versions(version_id, memory_id, version_number, parent_version_id, scope_json, version_json, commit_sequence)
+                     VALUES (?1, 'm_hidden', ?2, NULL, ?3, '{}', ?4)",
+                )
+                .unwrap();
+            let mut log_stmt = tx
+                .prepare(
+                    "INSERT INTO commit_log(commit_sequence, memory_id, version_id) VALUES (?1, 'm_hidden', ?2)",
+                )
+                .unwrap();
+            let mut idx_stmt = tx
+                .prepare(
+                    "INSERT INTO commit_log_scopes(scope_id, scope_kind, namespace_key, commit_sequence)
+                     VALUES ('s_hidden', 'User', 'user:s_hidden', ?1)",
+                )
+                .unwrap();
+            for i in 1..=20_000_i64 {
+                let seq = r1.commit_sequence.0 as i64 + i;
+                let vid = format!("v_hidden_{i}");
+                ver_stmt
+                    .execute(params![vid, i, hidden_scope_json, seq])
+                    .unwrap();
+                log_stmt.execute(params![seq, vid]).unwrap();
+                idx_stmt.execute(params![seq]).unwrap();
+            }
+            tx.execute(
+                "UPDATE canonical_commit_authority SET max_d_commit_cursor = ?1 WHERE singleton = 1",
+                params![r1.commit_sequence.0 as i64 + 20_000],
+            )
+            .unwrap();
+            drop(ver_stmt);
+            drop(log_stmt);
+            drop(idx_stmt);
+            tx.commit().unwrap();
+        }
+
+        let mut m_vis_2 = memory();
+        m_vis_2.memory_id = id("m_vis_2");
+        m_vis_2.scope_refs = vec![visible_scope.clone()];
+        store
+            .create_memory(m_vis_2, std::slice::from_ref(&visible_scope))
+            .unwrap();
+        let mut v_vis_2 = version("v_vis_2", 1, None);
+        v_vis_2.memory_id = id("m_vis_2");
+        let r2 = store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m_vis_2"),
+                    expected_current_version: None,
+                    new_version: v_vis_2,
+                    idempotency_key: "vis-2".into(),
+                    request_digest: "d-vis-2".into(),
+                },
+                std::slice::from_ref(&visible_scope),
+            )
+            .unwrap();
+
+        let mut v_vis_3 = version("v_vis_3", 2, Some("v_vis_2"));
+        v_vis_3.memory_id = id("m_vis_2");
+        let r3 = store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m_vis_2"),
+                    expected_current_version: Some(id("v_vis_2")),
+                    new_version: v_vis_3,
+                    idempotency_key: "vis-3".into(),
+                    request_digest: "d-vis-3".into(),
+                },
+                std::slice::from_ref(&visible_scope),
+            )
+            .unwrap();
+
+        let (sql, bind_values) = SqliteMemoryStorage::build_list_changes_query(
+            0,
+            std::slice::from_ref(&visible_scope),
+            2,
+        );
+        let explain_sql = format!("EXPLAIN QUERY PLAN {sql}");
+        let mut explain_stmt = store.connection.prepare(&explain_sql).unwrap();
+        let plan_lines: Vec<String> = explain_stmt
+            .query_map(params_from_iter(bind_values), |row| row.get::<_, String>(3))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert!(
+            plan_lines
+                .iter()
+                .any(|line| line.contains("SEARCH commit_log_scopes USING PRIMARY KEY")),
+            "expected primary-key search on commit_log_scopes, got plan: {plan_lines:?}"
+        );
+        assert!(
+            !plan_lines
+                .iter()
+                .any(|line| line.contains("SCAN commit_log") || line.contains("SCAN c")),
+            "unexpected full scan of commit_log in plan: {plan_lines:?}"
+        );
+
+        let page1 = store
+            .list_changes(None, std::slice::from_ref(&visible_scope), 2)
+            .unwrap();
+        assert_eq!(page1.records.len(), 2);
+        assert_eq!(page1.records[0].commit_sequence, r1.commit_sequence);
+        assert_eq!(page1.records[1].commit_sequence, r2.commit_sequence);
+        assert_eq!(page1.next_cursor, Some(r2.commit_sequence));
+
+        let page2 = store
+            .list_changes(page1.next_cursor, std::slice::from_ref(&visible_scope), 2)
+            .unwrap();
+        assert_eq!(page2.records.len(), 1);
+        assert_eq!(page2.records[0].commit_sequence, r3.commit_sequence);
+        assert_eq!(page2.next_cursor, Some(r3.commit_sequence));
+
+        let page3 = store
+            .list_changes(page2.next_cursor, std::slice::from_ref(&visible_scope), 2)
+            .unwrap();
+        assert!(page3.records.is_empty());
+        assert_eq!(page3.next_cursor, None);
+    }
+
+    #[test]
+    fn list_changes_backfills_legacy_commit_log_scopes_idempotently() {
+        let path = temp_db_path("legacy_backfill_idempotent");
+        remove_db_files(&path);
+
+        let s1 = scope();
+        let s2 = ScopeRef {
+            scope_id: id("s2"),
+            scope_kind: ScopeKind::Project,
+            namespace_key: "project:s2".into(),
+        };
+        let multi_scope_json = SqliteMemoryStorage::encode(&vec![s1.clone(), s2.clone()]).unwrap();
+        let s1_scope_json = SqliteMemoryStorage::encode(&vec![s1.clone()]).unwrap();
+
+        {
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE memories (
+                   memory_id TEXT PRIMARY KEY,
+                   scope_json TEXT NOT NULL,
+                   current_version_id TEXT,
+                   memory_json TEXT NOT NULL
+                 );
+                 CREATE TABLE versions (
+                   version_id TEXT PRIMARY KEY,
+                   memory_id TEXT NOT NULL REFERENCES memories(memory_id),
+                   version_number INTEGER NOT NULL,
+                   parent_version_id TEXT,
+                   scope_json TEXT NOT NULL,
+                   version_json TEXT NOT NULL,
+                   commit_sequence INTEGER NOT NULL UNIQUE
+                 );
+                 CREATE TABLE commit_log (
+                   commit_sequence INTEGER PRIMARY KEY,
+                   memory_id TEXT NOT NULL REFERENCES memories(memory_id),
+                   version_id TEXT NOT NULL UNIQUE REFERENCES versions(version_id)
+                 );
+                 CREATE TABLE canonical_forget_fences (
+                   target_kind TEXT NOT NULL CHECK (target_kind IN ('Memory', 'Version')),
+                   target_id TEXT NOT NULL,
+                   fence_sequence INTEGER NOT NULL UNIQUE CHECK (fence_sequence > 0),
+                   reason_digest TEXT NOT NULL,
+                   recorded_at TEXT NOT NULL,
+                   PRIMARY KEY (target_kind, target_id)
+                 );",
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO memories(memory_id, scope_json, current_version_id, memory_json)
+                 VALUES ('m_live', ?1, 'v_live', '{}'), ('m_fenced', ?2, 'v_fenced', '{}')",
+                params![multi_scope_json, s1_scope_json],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO versions(version_id, memory_id, version_number, parent_version_id, scope_json, version_json, commit_sequence)
+                 VALUES ('v_live', 'm_live', 1, NULL, ?1, '{}', 1),
+                        ('v_fenced', 'm_fenced', 1, NULL, ?2, '{}', 2)",
+                params![multi_scope_json, s1_scope_json],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO commit_log(commit_sequence, memory_id, version_id)
+                 VALUES (1, 'm_live', 'v_live'), (2, 'm_fenced', 'v_fenced')",
+                [],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO canonical_forget_fences(target_kind, target_id, fence_sequence, reason_digest, recorded_at)
+                 VALUES ('Memory', 'm_fenced', 1, 'legacy-forget', '2026-12-08T00:00:00Z')",
+                [],
+            )
+            .unwrap();
+        }
+
+        let store = SqliteMemoryStorage::open(&path).unwrap();
+        let page_s1 = store.list_changes(None, std::slice::from_ref(&s1), 10).unwrap();
+        assert_eq!(page_s1.records.len(), 1);
+        assert_eq!(page_s1.records[0].memory_id, id("m_live"));
+        let page_s2 = store.list_changes(None, std::slice::from_ref(&s2), 10).unwrap();
+        assert_eq!(page_s2.records.len(), 1);
+        assert_eq!(page_s2.records[0].memory_id, id("m_live"));
+        let index_count_first: i64 = store
+            .connection
+            .query_row("SELECT COUNT(*) FROM commit_log_scopes", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(index_count_first, 2);
+        drop(store);
+
+        let reopened = SqliteMemoryStorage::open(&path).unwrap();
+        let index_count_second: i64 = reopened
+            .connection
+            .query_row("SELECT COUNT(*) FROM commit_log_scopes", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(index_count_second, 2);
+        drop(reopened);
+        remove_db_files(&path);
+
+        // Corrupt scope_json in a legacy database must fail backfill and roll back atomically.
+        let corrupt_path = temp_db_path("legacy_backfill_corrupt");
+        remove_db_files(&corrupt_path);
+        {
+            let conn = Connection::open(&corrupt_path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE memories (
+                   memory_id TEXT PRIMARY KEY,
+                   scope_json TEXT NOT NULL,
+                   current_version_id TEXT,
+                   memory_json TEXT NOT NULL
+                 );
+                 CREATE TABLE versions (
+                   version_id TEXT PRIMARY KEY,
+                   memory_id TEXT NOT NULL REFERENCES memories(memory_id),
+                   version_number INTEGER NOT NULL,
+                   parent_version_id TEXT,
+                   scope_json TEXT NOT NULL,
+                   version_json TEXT NOT NULL,
+                   commit_sequence INTEGER NOT NULL UNIQUE
+                 );
+                 CREATE TABLE commit_log (
+                   commit_sequence INTEGER PRIMARY KEY,
+                   memory_id TEXT NOT NULL REFERENCES memories(memory_id),
+                   version_id TEXT NOT NULL UNIQUE REFERENCES versions(version_id)
+                 );",
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO memories(memory_id, scope_json, current_version_id, memory_json)
+                 VALUES ('m_ok', ?1, 'v_ok', '{}'), ('m_bad', 'not-valid-json', 'v_bad', '{}')",
+                params![s1_scope_json],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO versions(version_id, memory_id, version_number, parent_version_id, scope_json, version_json, commit_sequence)
+                 VALUES ('v_ok', 'm_ok', 1, NULL, ?1, '{}', 1),
+                        ('v_bad', 'm_bad', 1, NULL, 'not-valid-json', '{}', 2)",
+                params![s1_scope_json],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO commit_log(commit_sequence, memory_id, version_id)
+                 VALUES (1, 'm_ok', 'v_ok'), (2, 'm_bad', 'v_bad')",
+                [],
+            )
+            .unwrap();
+        }
+
+        let err = SqliteMemoryStorage::open(&corrupt_path).err().unwrap();
+        assert_eq!(err, StorageError::InvalidSchema);
+        let check_conn = Connection::open(&corrupt_path).unwrap();
+        let remaining_rows: i64 = check_conn
+            .query_row("SELECT COUNT(*) FROM commit_log_scopes", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(remaining_rows, 0);
+        drop(check_conn);
+        remove_db_files(&corrupt_path);
+    }
+
+    #[test]
+    fn list_changes_deduplicates_multi_scope_memories_and_preserves_cursor() {
+        let mut store = SqliteMemoryStorage::in_memory().unwrap();
+        let s1 = scope();
+        let s2 = ScopeRef {
+            scope_id: id("s2"),
+            scope_kind: ScopeKind::User,
+            namespace_key: "user:s2".into(),
+        };
+
+        let mut multi = memory();
+        multi.scope_refs = vec![s1.clone(), s2.clone()];
+        store
+            .create_memory(multi, &[s1.clone(), s2.clone()])
+            .unwrap();
+
+        let r1 = store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m1"),
+                    expected_current_version: None,
+                    new_version: version("v1", 1, None),
+                    idempotency_key: "multi-1".into(),
+                    request_digest: "d-multi-1".into(),
+                },
+                &[s1.clone(), s2.clone()],
+            )
+            .unwrap();
+        let r2 = store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m1"),
+                    expected_current_version: Some(id("v1")),
+                    new_version: version("v2", 2, Some("v1")),
+                    idempotency_key: "multi-2".into(),
+                    request_digest: "d-multi-2".into(),
+                },
+                &[s1.clone(), s2.clone()],
+            )
+            .unwrap();
+        let r3 = store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m1"),
+                    expected_current_version: Some(id("v2")),
+                    new_version: version("v3", 3, Some("v2")),
+                    idempotency_key: "multi-3".into(),
+                    request_digest: "d-multi-3".into(),
+                },
+                &[s1.clone(), s2.clone()],
+            )
+            .unwrap();
+
+        for query_scopes in [
+            vec![s1.clone(), s2.clone()],
+            vec![s1.clone(), s1.clone()],
+        ] {
+            let p0 = store
+                .list_changes(Some(r1.commit_sequence), &query_scopes, 0)
+                .unwrap();
+            assert!(p0.records.is_empty());
+            assert_eq!(p0.next_cursor, Some(r1.commit_sequence));
+
+            let p1 = store.list_changes(None, &query_scopes, 2).unwrap();
+            assert_eq!(
+                p1.records
+                    .iter()
+                    .map(|r| r.commit_sequence)
+                    .collect::<Vec<_>>(),
+                vec![r1.commit_sequence, r2.commit_sequence]
+            );
+            assert_eq!(p1.next_cursor, Some(r2.commit_sequence));
+
+            let p2 = store.list_changes(p1.next_cursor, &query_scopes, 2).unwrap();
+            assert_eq!(
+                p2.records
+                    .iter()
+                    .map(|r| r.commit_sequence)
+                    .collect::<Vec<_>>(),
+                vec![r3.commit_sequence]
+            );
+            assert_eq!(p2.next_cursor, Some(r3.commit_sequence));
+            assert!(p2.next_cursor.unwrap().0 > p1.next_cursor.unwrap().0);
+
+            let p3 = store.list_changes(p2.next_cursor, &query_scopes, 2).unwrap();
+            assert!(p3.records.is_empty());
+            assert_eq!(p3.next_cursor, None);
+        }
+    }
+
+    #[test]
+    fn list_changes_prunes_scope_index_on_forget_without_mutating_commit_log() {
+        let mut store = SqliteMemoryStorage::in_memory().unwrap();
+        let s1 = scope();
+
+        let mut m_mem = memory();
+        m_mem.memory_id = id("m_mem");
+        store
+            .create_memory(m_mem, std::slice::from_ref(&s1))
+            .unwrap();
+        let mut v_mem = version("v_mem_1", 1, None);
+        v_mem.memory_id = id("m_mem");
+        store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m_mem"),
+                    expected_current_version: None,
+                    new_version: v_mem,
+                    idempotency_key: "prune-mem-1".into(),
+                    request_digest: "d-prune-mem-1".into(),
+                },
+                std::slice::from_ref(&s1),
+            )
+            .unwrap();
+
+        let mut m_ver = memory();
+        m_ver.memory_id = id("m_ver");
+        store
+            .create_memory(m_ver, std::slice::from_ref(&s1))
+            .unwrap();
+        let mut v_ver_1 = version("v_ver_1", 1, None);
+        v_ver_1.memory_id = id("m_ver");
+        store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m_ver"),
+                    expected_current_version: None,
+                    new_version: v_ver_1,
+                    idempotency_key: "prune-ver-1".into(),
+                    request_digest: "d-prune-ver-1".into(),
+                },
+                std::slice::from_ref(&s1),
+            )
+            .unwrap();
+        let mut v_ver_2 = version("v_ver_2", 2, Some("v_ver_1"));
+        v_ver_2.memory_id = id("m_ver");
+        let r_survive = store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m_ver"),
+                    expected_current_version: Some(id("v_ver_1")),
+                    new_version: v_ver_2,
+                    idempotency_key: "prune-ver-2".into(),
+                    request_digest: "d-prune-ver-2".into(),
+                },
+                std::slice::from_ref(&s1),
+            )
+            .unwrap();
+
+        let mut m_legacy = memory();
+        m_legacy.memory_id = id("m_legacy");
+        store
+            .create_memory(m_legacy, std::slice::from_ref(&s1))
+            .unwrap();
+        let mut v_legacy = version("v_legacy_1", 1, None);
+        v_legacy.memory_id = id("m_legacy");
+        store
+            .commit_version(
+                CommitRequest {
+                    memory_id: id("m_legacy"),
+                    expected_current_version: None,
+                    new_version: v_legacy,
+                    idempotency_key: "prune-legacy-1".into(),
+                    request_digest: "d-prune-legacy-1".into(),
+                },
+                std::slice::from_ref(&s1),
+            )
+            .unwrap();
+
+        let commit_log_before: i64 = store
+            .connection
+            .query_row("SELECT COUNT(*) FROM commit_log", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(commit_log_before, 4);
+
+        // 1) Memory-level forget via forget_memory (authoritative_canonical_fences trigger)
+        apply_memory_fence(&mut store, &id("m_mem"), 1);
+        store
+            .forget_memory(&id("m_mem"), "reason-mem", std::slice::from_ref(&s1))
+            .unwrap();
+
+        // 2) Version-level forget via forget_version (authoritative_canonical_fences trigger)
+        store
+            .forget_version(
+                &id("m_ver"),
+                &id("v_ver_1"),
+                "reason-ver",
+                std::slice::from_ref(&s1),
+            )
+            .unwrap();
+
+        // 3) Direct insert into legacy canonical_forget_fences (canonical trigger)
+        store
+            .connection
+            .execute(
+                "INSERT INTO canonical_forget_fences(target_kind, target_id, fence_sequence, reason_digest, recorded_at)
+                 VALUES ('Memory', 'm_legacy', 99, 'reason-legacy', '2026-12-08T00:00:00Z')",
+                [],
+            )
+            .unwrap();
+
+        let commit_log_after: i64 = store
+            .connection
+            .query_row("SELECT COUNT(*) FROM commit_log", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(commit_log_after, 4, "commit_log rows must remain untouched");
+
+        let scope_index_after: i64 = store
+            .connection
+            .query_row("SELECT COUNT(*) FROM commit_log_scopes", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(scope_index_after, 1);
+
+        let visible = store
+            .list_changes(None, std::slice::from_ref(&s1), 10)
+            .unwrap();
+        assert_eq!(visible.records.len(), 1);
+        assert_eq!(visible.records[0].commit_sequence, r_survive.commit_sequence);
+        assert_eq!(visible.records[0].version_id, id("v_ver_2"));
     }
 }
 

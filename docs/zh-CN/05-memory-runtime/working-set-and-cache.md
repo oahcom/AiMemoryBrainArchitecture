@@ -83,14 +83,14 @@ Cache 只是优化：Cache Miss 必须保持正确性；Cache Hit 不能削弱�
 
 ## 5. 数据模型
 
-WorkingSet：runtime_session_id、session_generation、principal_ref、normalized_scope_digest、environment_scope_id、permission_epoch_ref + policy_domain/issuer、forget_fence_ref + forget_fence_generation、entries[]、byte/entry budget、created_at、expires_at。
+WorkingSet：runtime_session_id、session_generation、principal_ref、normalized_scope_digest、environment_scope_id、permission_epoch_ref + policy_domain/issuer、F-local `scope_invalidation_generation` / `scope_generation_vector`（按规范 `ScopeRef` / `normalized_scope_digest` 分区的查找主键维度）、校验水线元数据（`forget_fence_ref` + `observed_d_fence_generation`，非查找主键）、entries[]、byte/entry budget、created_at、expires_at。
 
-WorkingSetEntry：memory_id、memory_version_id、scope_digest、permission_epoch_ref、forget_fence_ref/generation、适用时的 source_index_partition/generation、lifecycle snapshot、provenance refs、可选的有界 Rendering、inserted_at、last_accessed_at、expiry、F-local invalidation generation。优先保存 Reference；Materialized Content 是可选项，并需单独 Access Control。
+WorkingSetEntry：memory_id、memory_version_id、scope_digest、permission_epoch_ref、校验水线元数据（`forget_fence_ref` + `observed_d_fence_generation`，非查找主键）、适用时的 source_index_partition/generation、lifecycle snapshot、provenance refs / `evidence_refs`、可选的有界 Rendering、inserted_at、last_accessed_at、expiry、F-local `scope_invalidation_generation`。优先保存 Reference；Materialized Content 是可选项，并需单独 Access Control。
 
 Cache Family：
-- Hot Memory Cache：准确 Memory Version Metadata/Rendering；Key 包含 memory_id + version_id + scope/auth epochs。
-- Entity Cache：Canonical Entity Identity/Profile Version 和已授权 Alias；包含 Entity Scope 和 Policy Epoch。
-- Query Cache：Query Fingerprint + Principal/Scope/Environment + Policy/Forget Epoch + Retrieval Config + Index Watermark + Consistency Fence。
+- Hot Memory Cache：准确 Memory Version Metadata/Rendering；查找主键包含 memory_id + version_id + scope/auth epochs + F-local `scope_invalidation_generation`（禁止编入 D 全局 `forget_fence_generation`）；条目保留 `forget_fence_ref` + `observed_d_fence_generation` 作为校验水线元数据。
+- Entity Cache：Canonical Entity Identity/Profile Version 和已授权 Alias；查找主键包含 Entity Scope、Policy Epoch 和 F-local `scope_invalidation_generation`（禁止编入 D 全局 `forget_fence_generation`）；条目保留 `forget_fence_ref` + `observed_d_fence_generation` 作为校验水线元数据。
+- Query Cache：查找主键绑定 Query Fingerprint + Principal/Scope/Environment + I PermissionEpoch + F-local `scope_invalidation_generation` / `scope_generation_vector`（按规范 `ScopeRef` / `normalized_scope_digest` 分区，禁止将 D 全局单调 `forget_fence_generation` 编入跨 Scope 共享查询缓存主键）+ Retrieval Config + Index Watermark + Consistency Fence；条目保留 `forget_fence_ref` + `observed_d_fence_generation` 作为校验水线元数据。
 - Index Cache：Backend-local Posting/Vector/Graph/Temporal Page；必须物理分区，或实施安全的 Scoped Access Semantics。
 
 ## 6. Session Isolation
@@ -103,17 +103,19 @@ Session Close 时销毁 Working Set Namespace，或使其不可访问，并等�
 
 ## 7. Cache Key
 
-Cache Key 必须绑定所有可能改变可见性/语义的维度：
+Cache 查找主键必须绑定所有可能改变可见性/语义的维度，同时按 Scope 隔离失效爆炸半径：
 - authenticated principal/tenant；
 - ownership/applicability Scope Set（Canonical Sorted ID，不是 Display Name）；
 - 需要时的 Agent/Instance/Session/Task/Environment 维度；
 - I PermissionEpoch Ref 及其 Policy-domain/Issuer Binding（不透明，由 I 校验）；
-- D ForgetFence Ref/Generation 及适用 Target/Lineage Coverage（不透明，由 D 校验）；
+- F-local 的 Scope/分区级失效代次（`scope_invalidation_generation` / `scope_generation_vector`，按规范 `ScopeRef` / `normalized_scope_digest` 分区）；**禁止**将 D 的全局单调 `forget_fence_generation` 直接编入跨 Scope 共享缓存主键或 WorkingSet 查找主键（防止单 Scope Forget 引发全局缓存雪崩）；
 - 准确 Memory/Entity Version，或 Index Generation/Watermark；
 - Normalized Query Fingerprint 和 Filter；
 - Retrieval/Activation Policy Configuration Version；
 - 时间改变 Validity 时使用的 Temporal Bucket；
 - 缓存 Evidence 时使用的 Evidence Access Class。
+
+D 的 `forget_fence_ref` + `observed_d_fence_generation` 及适用 Target/Lineage Coverage（不透明，仅由 D 校验）必须保留为**条目/WorkingSet 校验水线元数据**，而非查找主键维度。
 
 缺少任何必需维度时，不得缓存受保护结果。Cache Key 本身不是 Authorization；Hit 必须通过当前 Authorization 和 Canonical/Forget Validation。
 
@@ -121,13 +123,19 @@ Cache Key 必须绑定所有可能改变可见性/语义的维度：
 
 Forget 是异步 Physical Cleanup 之前的 Logical Access Barrier。I/D 发布持久化 Forget Fence 后：
 
-1. 读取持久化 D ForgetFence Ref/Generation，并将所有覆盖的 Target/Descendant 标记为不可读。只有 D 能推进 ForgetFenceGeneration；F 只能推进自己的 Local Invalidation Generation。
+1. 读取持久化 D ForgetFence Ref/Generation，并将所有覆盖的 Target/Descendant 标记为不可读。只有 D 能推进全局单调 `d_fence_generation`（`ForgetFenceGeneration`）；F 只能推进受影响 Scope（含多 Scope 记忆的所有覆盖 Scope）对应的 F-local `scope_invalidation_generation`，无关 Scope 保持不变（零跨 Scope 缓存雪崩）。
 2. 立即阻止该 Target 的 Candidate Generation 和 Cache Return，包括 In-flight Result。
-3. 从所有受影响 Working Set 中移除或隔离 Target Reference/Materialized Data。
-4. 取消或标记 In-flight Retrieval/Activation Task 为 Stale；Response/G Handoff 前再次检查 Fence。
-5. 使 Hot-memory、Entity、Query 和 Index-derived Cache Entry 失效；即使 Physical Purge 延迟，也必须通过 Fence 拒绝 Read。
+3. 从所有受影响 Working Set 中移除或隔离 Target Reference/Materialized Data，并使每个受影响 Scope 的 Query Cache 整体逻辑失效（防止结果条数或排名侧信道）。
+4. 取消或标记受影响 Scope/Target 的 In-flight Retrieval/Activation Task 与 In-flight Fill 为 Stale；Response/G Handoff 前再次检查 Fence。
+5. 使受影响 Scope 的 Hot-memory、Entity、Query 和 Index-derived Cache Entry 失效；即使 Physical Purge 延迟，也必须通过 Fence 拒绝 Read。
 6. 持久化 Invalidation Progress 并报告逐 Target Status；Runtime 不得声称已完成 Global Physical Erasure。
 7. Rebuild/Index Replay 必须检查 Canonical Forget State 和 Tombstone，防止已遗忘内容复活。
+
+零漏删命中校验状态机：
+- **O(1) 快速放行：** 若全局 `d_fence_generation` 未推进超过条目/WorkingSet 的 `observed_d_fence_generation` 且 `I PermissionEpoch` 有效，直接 O(1) 放行命中。
+- **全局栅栏推进（Scope 级隔离）：** 若全局 `d_fence_generation` 已推进，仅受影响 Scope（含多 Scope 记忆的所有覆盖 Scope）推进其 `scope_invalidation_generation`——使受影响 Scope 的 Query Cache 整体逻辑失效以防条数/排名侧信道，并驱逐/隔离受影响的 WorkingSet/Hot/Entity 条目及取消匹配 In-flight Fill——无关 Scope 保持原有代次，零雪崩。
+- **定向复验与水线更新：** 命中时若 `observed_d_fence_generation` 落后于当前全局 `d_fence_generation`，必须对条目的 `memory_id`、`memory_version_id` 以及所有绑定的 `provenance`/`evidence_refs` 执行独立的 D target/lineage Forget 栅栏校验；仅在全部校验通过后方可更新本地水线 `observed_d_fence_generation`（否则立即丢弃/隔离并拒绝返回）。
+- **权威不可达或检查点断层 Fail-closed：** 若 D/I 权威不可达或检测到检查点断层（checkpoint gap），强制 fail-closed 并隔离受影响命名空间，绝不将 stale 条目降级为有效命中。
 
 Runtime 不拥有 Forget Completion。它向 I 报告 Suppression、Cache/Working Set Invalidation 和 Residual Status。Tombstone Retention 由 I/D 管理，不得违反 Policy 保留被遗忘内容。
 
@@ -203,13 +211,13 @@ Scheduler 在插入前强制执行 Per-session/Global Entry/Byte Budget；Intera
 
 ### 必需 Cache/Working Set Binding
 
-每个受保护 Cache Key 和 Working Set Namespace，按适用情况绑定：Authenticated Principal/Issuer/Security Domain；Canonical ScopeRef Set；Agent/Instance/Task/Session/Environment；I PermissionEpoch；D ForgetFence Ref/Generation；准确 Memory/Entity Version 或 Index+Partition+Generation+Watermark+Coverage/Schema；Query/Filter Fingerprint；Retrieval Configuration；Temporal Validity；Evidence Access Class。
+每个受保护 Cache 查找主键和 Working Set 查找命名空间，按适用情况绑定：Authenticated Principal/Issuer/Security Domain；Canonical ScopeRef Set；Agent/Instance/Task/Session/Environment；I PermissionEpoch；F-local `scope_invalidation_generation` / `scope_generation_vector`（按规范 `ScopeRef` / `normalized_scope_digest` 分区）；准确 Memory/Entity Version 或 Index+Partition+Generation+Watermark+Coverage/Schema；Query/Filter Fingerprint；Retrieval Configuration；Temporal Validity；Evidence Access Class。**禁止**将 D 的全局单调 `forget_fence_generation` 直接编入跨 Scope 共享缓存主键或 WorkingSet 查找主键；D 的 `forget_fence_ref` + `observed_d_fence_generation` 保留为条目/WorkingSet 校验水线元数据。
 
-缺少必需维度时不得 Admission 受保护 Cache。Key 不是 Authorization：每次 Hit 都必须重新验证当前 I Permission 和 D Fence/Lifecycle。
+缺少必需维度时不得 Admission 受保护 Cache。Key 不是 Authorization：每次 Hit 都必须执行零漏删校验状态机，验证当前 I Permission 和 D Fence/Lifecycle。
 
 ### Invalidation 后置条件
 
-- **Forget：** 立即拒绝 Target/Descendant/Lineage Read；Evict/Quarantine Hot-memory/Entity/Query/Index-derived Entry；移除或使匹配 Working Set Ref/Snippet 不可访问；取消 In-flight Retrieval/Fill；在 Fill Publication 和 Final Return 前再次检查。
+- **Forget：** 立即拒绝 Target/Descendant/Lineage Read；仅受影响 Scope（含多 Scope 记忆的所有覆盖 Scope）推进 F-local `scope_invalidation_generation`，确保无关 Scope 零雪崩；使受影响 Scope 的 Query Cache 整体逻辑失效以防条数/排名侧信道；Evict/Quarantine 受影响的 Hot-memory/Entity/Index-derived Entry；移除或使匹配 Working Set Ref/Snippet 不可访问；取消 In-flight Retrieval/Fill；命中时若全局 `d_fence_generation` 已推进，必须对 `memory_id`、`memory_version_id` 及所有绑定 `provenance`/`evidence_refs` 完成独立 D target/lineage 校验后方可更新 `observed_d_fence_generation`；在 Fill Publication 和 Final Return 前再次检查。
 - **Permission Revocation：** 立即拒绝旧 Epoch Access；即使 Physical Eviction 延迟，也必须使受影响 Principal/Scope/Resource Namespace 和 Working Set 失效。
 - **Duplicates：** 相同 Event/Operation ID + 相同 Target Digest 是幂等操作；Digest 改变则冲突。重复请求不得回退 Tombstone 或恢复 Entry。
 - **Lost Notifications：** Durable D/I State 是权威。每次 Read 都重新验证；Reconnect/Anti-entropy 通过连续 Checkpoint 协调。存在 Gap 或 Authority 不可用时，受影响 Namespace 必须 Quarantine，直到 Resync。
@@ -217,9 +225,9 @@ Scheduler 在插入前强制执行 Per-session/Global Entry/Byte Budget；Intera
 
 ### Cache Miss 与 Stale Entry
 
-**Cache Miss** 表示完整 Key 对应的 Entry 不存在，允许正常的已授权 Source Read。
+**Cache Miss** 表示完整查找主键对应的 Entry 不存在，允许正常的已授权 Source Read。
 
-**Stale Entry** 表示 Entry 存在，但其 Authorization、Fence、Scope、Version、Watermark/Schema、Session 或 Environment Dimension 已过期/无法验证；必须 Drop/Quarantine，绝不能返回。如果 D/I Authority 不可用，不得将 Stale Hit 降级为 Miss 后继续提供。
+**Stale Entry** 表示 Entry 存在，但其 Authorization、Fence 校验水线、Scope 失效代次、Scope、Version、Watermark/Schema、Session 或 Environment Dimension 已过期/无法验证；必须 Drop/Quarantine，绝不能返回。如果 D/I Authority 不可达或存在 Checkpoint 断层，必须强制 fail-closed，绝不得将 Stale 条目降级为有效命中或降级为 Miss 后继续提供。
 
 TTL 只是优化，不是 Forget/Revocation Mechanism。F-local Invalidation Evidence 不构成 Global Completion 或 Physical Erasure 证明。
 
@@ -227,11 +235,11 @@ TTL 只是优化，不是 Forget/Revocation Mechanism。F-local Invalidation Evi
 
 本节取代上文任何通用的 “Forget Epoch” 用法：F 不创建或推进 D Fence。
 
-1. 每个受保护 Cache Key/Working Set Namespace 绑定 Authenticated Principal/Security Domain、Canonical Owner/Applicability ScopeRef、必需的 Agent/Instance/Task/Session/Environment Dimension、I PermissionEpoch Domain/Issuer、D ForgetFence Ref/Generation、准确 MemoryVersion/EntityVersion 或 Index+Partition+Generation+Coverage/Schema/Watermark，以及适用的 Query/Config/Temporal/Evidence Dimension。
-2. Key 永远不是 Authorization。Hit 必须在 Payload Access 前验证当前 I Permission 和 D Target/Lineage Fence，然后验证 Canonical Version/Lifecycle，以及独立的 Evidence/Provenance Authorization。
-3. Forget 时，F 只推进自己的 Invalidation Generation；阻止 Target/Descendant；Evict/Quarantine 匹配的 Hot/Entity/Query/Index-derived Entry；清除或使匹配 Working Set Ref/Snippet 不可访问；取消匹配的 In-flight Work/Fill；阻止迟到 Fill Publication。Revocation 对受影响 Principal/Scope/Resource Namespace 产生同样的逻辑拒绝效果。
-4. Notification 只是优化。权威来源是 Durable D Fence/Target State 和 I PermissionEpoch/Revocation State。Checkpoint 丢失/出现 Gap 时，受影响 Namespace 必须 Quarantine，直到通过 Snapshot + Contiguous Replay 协调；没有经过验证的 Snapshot Base，绝不能将 Checkpoint 重置到 Latest。
+1. 每个受保护 Cache 查找主键/Working Set 查找命名空间绑定 Authenticated Principal/Security Domain、Canonical Owner/Applicability ScopeRef、必需的 Agent/Instance/Task/Session/Environment Dimension、I PermissionEpoch Domain/Issuer、F-local `scope_invalidation_generation` / `scope_generation_vector`（按规范 `ScopeRef` / `normalized_scope_digest` 分区）、准确 MemoryVersion/EntityVersion 或 Index+Partition+Generation+Coverage/Schema/Watermark，以及适用的 Query/Config/Temporal/Evidence Dimension。**禁止**将 D 的全局单调 `forget_fence_generation` 直接编入跨 Scope 共享缓存主键或 WorkingSet 查找主键；D 的 `forget_fence_ref` + `observed_d_fence_generation` 仅作为条目/WorkingSet 校验水线元数据保存。
+2. Key 永远不是 Authorization。命中时：若全局 `d_fence_generation` 未推进且 `I PermissionEpoch` 有效，O(1) 放行；若全局 `d_fence_generation` 已推进，必须在 Payload Access 及更新本地 `observed_d_fence_generation` 水线之前，对 `memory_id`、`memory_version_id` 及所有绑定 `provenance`/`evidence_refs` 执行独立 D Target/Lineage Fence 校验，然后验证 Canonical Version/Lifecycle 以及独立的 Evidence/Provenance Authorization。
+3. Forget 时，F 仅推进受影响 Scope（含多 Scope 记忆的所有覆盖 Scope，无关 Scope 零雪崩）的 F-local `scope_invalidation_generation`；阻止 Target/Descendant；使受影响 Scope 的 Query Cache 整体逻辑失效以防条数/排名侧信道；Evict/Quarantine 匹配的 Hot/Entity/Index-derived Entry；清除或使匹配 Working Set Ref/Snippet 不可访问；取消匹配的 In-flight Work/Fill；阻止迟到 Fill Publication。Revocation 对受影响 Principal/Scope/Resource Namespace 产生同样的逻辑拒绝效果。
+4. Notification 只是优化。权威来源是 Durable D Fence/Target State 和 I PermissionEpoch/Revocation State。Checkpoint 丢失/出现 Gap 或 D/I 权威不可达时，必须强制 fail-closed 隔离受影响 Namespace，直到通过 Snapshot + Contiguous Replay 协调；没有经过验证的 Snapshot Base，绝不能将 Checkpoint 重置到 Latest。
 5. Reconnect 顺序：Authenticate → 获取当前 I PermissionEpoch → 获取当前 D ForgetFence → 协调 G Context Target/Delivery State → Invalidate 旧 Working Set → 只恢复经过独立授权且未被 Fence 覆盖的准确 Version。禁止 Restore-first/Clean-later。
 6. I 拥有 TargetId 和 Sealed Closed-world Inventory。F 报告 Per-index/Per-partition Watermark、Coverage/Schema、Suppression/Invalidation Checkpoint、受影响 Scope/Lineage Digest 和本地 Residual Status；F 不创建 TargetId，也不将 I 的 Global Target/Component 标记为 Confirmed。
-7. Cache Miss 表示完整 Key 无 Entry，允许正常授权 Read。Stale Entry 表示一个或多个绑定维度已过期、不匹配、不完整或无法验证；必须 Drop/Quarantine，绝不能 Serve。D/I Authority 不可用时，不得将 Stale 降级为 Miss 后提供。
+7. Cache Miss 表示完整查找主键无 Entry，允许正常授权 Read。Stale Entry 表示一个或多个绑定维度或校验水线已过期、不匹配、不完整或无法验证；必须 Drop/Quarantine，绝不能 Serve。D/I Authority 不可达或 Checkpoint 存在断层时，必须强制 fail-closed，绝不得将 Stale 条目降级为有效命中或降级为 Miss 后提供。
 8. 相同 Owner Namespace + Operation/Event ID + Target Digest 的重复 Invalidation 必须幂等。相同 Idempotency Identity 配不同 Digest 属于冲突；重复或重试都不得恢复内容或回退 Tombstone。

@@ -3142,5 +3142,31 @@ mod tests {
 }
 
 pub mod engineering_memory;
+pub mod nfc_tables;
 pub mod owner_admission_entry;
+pub mod phase1_nfc_digest;
+pub mod semantic_validators;
 pub mod unified_1_2_17;
+
+/// Result of strictly parsing and semantically validating any of the 22 BMCP message types.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SemanticDispatchMessage {
+    pub report: semantic_validators::SemanticValidationReport,
+    pub value: serde_json::Value,
+}
+
+/// Strictly parse raw wire JSON bytes (rejecting duplicate keys) and run the
+/// dedicated semantic validator for all 22 BMCP message types.
+///
+/// Existing `parse_dispatch` remains untouched for backward compatibility.
+pub fn parse_dispatch_semantic(
+    raw: &[u8],
+) -> Result<SemanticDispatchMessage, semantic_validators::SemanticValidationError> {
+    let value = strict_json::parse_strict(raw).map_err(|e| {
+        semantic_validators::SemanticValidationError::Evidence(validate::EvidenceError::InvalidJson(
+            e,
+        ))
+    })?;
+    let report = semantic_validators::validate_any_bmcp_message_semantics(&value)?;
+    Ok(SemanticDispatchMessage { report, value })
+}

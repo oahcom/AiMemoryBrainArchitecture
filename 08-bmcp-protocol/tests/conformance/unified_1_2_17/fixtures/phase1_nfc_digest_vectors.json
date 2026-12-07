@@ -1,0 +1,301 @@
+{
+  "profile_id": "BMCP-PHASE1-NFC-V1",
+  "unicode_version": "15.0.0",
+  "domains": [
+    "target_set_digest",
+    "lineage_manifest_digest",
+    "managed_region_hash",
+    "final_request_hash"
+  ],
+  "vectors": [
+    {
+      "id": "nfc_precomposed_latin_and_hangul",
+      "description": "Precomposed NFC Latin (café), Hangul (한글), and CJK with integers/booleans/null",
+      "mode": "strict_verify",
+      "payload": {
+        "text": "café",
+        "hangul": "한글",
+        "count": 42,
+        "ok": true,
+        "empty": null
+      },
+      "expected_canonical_json": "{\"count\":42,\"empty\":null,\"hangul\":\"한글\",\"ok\":true,\"text\":\"café\"}",
+      "expected_digests": {
+        "target_set_digest": "47db4f5936c63335677d925e604daffc5b124108b34043480d375a39a739ccca",
+        "lineage_manifest_digest": "3bbd03bc8ea3be3518f551d8755444053403df8ad9e6224c9d4dfbf8e595c4d0",
+        "managed_region_hash": "3dcb652786399d160ac1ee0371be9a2dfd576fb6945a403b6c87c04b8bb5f2c5",
+        "final_request_hash": "f75c4f5570651f8a65ed555973b7760f7f01e00583ed18e2c4c96708bee95ba0"
+      }
+    },
+    {
+      "id": "nfd_canonicalize_matches_nfc",
+      "description": "NFD input (cafe\\u0301 + Hangul Jamo) in canonicalize mode must match precomposed NFC digest",
+      "mode": "canonicalize",
+      "payload": {
+        "text": "café",
+        "hangul": "한글",
+        "count": 42,
+        "ok": true,
+        "empty": null
+      },
+      "expected_canonical_json": "{\"count\":42,\"empty\":null,\"hangul\":\"한글\",\"ok\":true,\"text\":\"café\"}",
+      "expected_digests": {
+        "target_set_digest": "47db4f5936c63335677d925e604daffc5b124108b34043480d375a39a739ccca",
+        "lineage_manifest_digest": "3bbd03bc8ea3be3518f551d8755444053403df8ad9e6224c9d4dfbf8e595c4d0",
+        "managed_region_hash": "3dcb652786399d160ac1ee0371be9a2dfd576fb6945a403b6c87c04b8bb5f2c5",
+        "final_request_hash": "f75c4f5570651f8a65ed555973b7760f7f01e00583ed18e2c4c96708bee95ba0"
+      }
+    },
+    {
+      "id": "nfkc_no_fold_fullwidth_a",
+      "description": "Fullwidth A (U+FF21) must NOT fold to ASCII A",
+      "mode": "strict_verify",
+      "payload": {
+        "token": "Ａ"
+      },
+      "expected_canonical_json": "{\"token\":\"Ａ\"}",
+      "expected_digests": {
+        "target_set_digest": "91c6f11dd3d2be94adbd8c739514a2347ac94187b347a7048a4d72913ef31fdc",
+        "lineage_manifest_digest": "9c16e956eb84f87b2abf2db6bc173608a84b9c6d3c5f28097bf5a07fa724e7bb",
+        "managed_region_hash": "3f7f64c83d4cdffedbd350cdaa9f5ddbb3be6e76a843874ae24581392a575393",
+        "final_request_hash": "b051cbb73fd8cbef49aef9cc7cad89f4580d06bef420bcab9493dc93cacfcefc"
+      }
+    },
+    {
+      "id": "nfkc_no_fold_ascii_a",
+      "description": "ASCII A baseline for fullwidth A non-folding check",
+      "mode": "strict_verify",
+      "payload": {
+        "token": "A"
+      },
+      "expected_canonical_json": "{\"token\":\"A\"}",
+      "expected_digests": {
+        "target_set_digest": "a10d65728d781fa62fd9a157b117b571d8380b4dc18637b600ad2397fc0a3c70",
+        "lineage_manifest_digest": "41b645c1f2f87c83ff2bf28bf5268612af4870f25e062b7c086222d2bb63106d",
+        "managed_region_hash": "63cd9421a12c472f72132815f54730d6a0724ae95d1da06ed65a1f262b985d95",
+        "final_request_hash": "e35c6267685e5b326e22effe62350e66beaa9079745cb9bff35700c1bcffdfc9"
+      }
+    },
+    {
+      "id": "nfkc_no_fold_ligature_fi",
+      "description": "Ligature fi (U+FB01) must NOT fold to ASCII fi",
+      "mode": "strict_verify",
+      "payload": {
+        "token": "ﬁ"
+      },
+      "expected_canonical_json": "{\"token\":\"ﬁ\"}",
+      "expected_digests": {
+        "target_set_digest": "86f272ffcc6e50b6a281256c81527bbae8a85983ab27a37ee3bd44b40dc7ada7",
+        "lineage_manifest_digest": "8b430250da752be4377098baec89d3d03d85dcbef00de90212e66c7bda9a52be",
+        "managed_region_hash": "940ad6920481335a58952d20c0f5ad850e8a716a6b0c4e2d619cc92882e99ed7",
+        "final_request_hash": "85301388760d1f8eaeb649475b6b1ffae5129bd5f6b51480b1912d550d54386b"
+      }
+    },
+    {
+      "id": "nfkc_no_fold_ascii_fi",
+      "description": "ASCII fi baseline for ligature fi non-folding check",
+      "mode": "strict_verify",
+      "payload": {
+        "token": "fi"
+      },
+      "expected_canonical_json": "{\"token\":\"fi\"}",
+      "expected_digests": {
+        "target_set_digest": "b11c92f723717ba8c54d107f96ac0c7927580c364f4b44fa5a0a8d9222c7c713",
+        "lineage_manifest_digest": "97f4fb93372d6e4a19aa9e9b6a0a82ba63a8e7c8b49135d5fe9d1ed12d030f98",
+        "managed_region_hash": "7aa3bde2913e0585bfe46615b2a10e099d1f6dba86dbbf7ca95a69322fb235c7",
+        "final_request_hash": "7379a245280fac855b231cdf060ea26175a89ca9d291b680fca831276224854d"
+      }
+    },
+    {
+      "id": "nfkc_no_fold_fullwidth_slash",
+      "description": "Fullwidth solidus (U+FF0F) must NOT fold to ASCII /",
+      "mode": "strict_verify",
+      "payload": {
+        "path": "a／b"
+      },
+      "expected_canonical_json": "{\"path\":\"a／b\"}",
+      "expected_digests": {
+        "target_set_digest": "63477854760bcd9f41eacf4eb29bddbf7a8c15b58b604699100d469f372c30e4",
+        "lineage_manifest_digest": "dfa32a6e528187dc2ccd579e588a4687d700784b99e5b938a4b0e8911417e36c",
+        "managed_region_hash": "829138eff756a6bfccb044fbf138e2a64d6759dab029bc95a6c8185595dffa1a",
+        "final_request_hash": "29204bb2007b6917a32d654a6070e6c445b1a4d0039c11dc62837e7eb64c71ea"
+      }
+    },
+    {
+      "id": "nfkc_no_fold_ascii_slash",
+      "description": "ASCII slash baseline for fullwidth slash non-folding check",
+      "mode": "strict_verify",
+      "payload": {
+        "path": "a/b"
+      },
+      "expected_canonical_json": "{\"path\":\"a/b\"}",
+      "expected_digests": {
+        "target_set_digest": "50dd529a25e856350da7b254b3d2a1a95059e09d5b66f0272ff898b9dae71555",
+        "lineage_manifest_digest": "7b26e3342c792641598040b3cc3514f03145aebae22b9b8bc9c6ccbd78c4c56f",
+        "managed_region_hash": "699bb5b3923e3185e77a2e9e79fb8061b3ba073a21b434504abdc670478bc756",
+        "final_request_hash": "33d00b9beacbf20729fa106f5257642868d854349338f94975ba24f242cdfc05"
+      }
+    },
+    {
+      "id": "no_case_folding_upper",
+      "description": "Case folding is forbidden (Abc vs abc)",
+      "mode": "strict_verify",
+      "payload": {
+        "name": "Abc"
+      },
+      "expected_canonical_json": "{\"name\":\"Abc\"}",
+      "expected_digests": {
+        "target_set_digest": "52f5f841da07b23fcc2fcc5e1b72b8f8b7303c942174528c9d7424a3b3273033",
+        "lineage_manifest_digest": "804a124ba96115ee3d2701d3ef8f391769201215fef507e34dc6bdd6048b3b92",
+        "managed_region_hash": "18813e8783d7d45770ea943c34a28713321afb0dd4e6ba8d94e62a9e95b06f74",
+        "final_request_hash": "0656e19a3fb9c29f84a7d05aed568006e0f9eabfecd12d383ed9892b26259feb"
+      }
+    },
+    {
+      "id": "no_case_folding_lower",
+      "description": "Case folding baseline (abc)",
+      "mode": "strict_verify",
+      "payload": {
+        "name": "abc"
+      },
+      "expected_canonical_json": "{\"name\":\"abc\"}",
+      "expected_digests": {
+        "target_set_digest": "e9d989d401b7fd5288f6e5d91158fee3a5310d2be3aebec1db6e3898ddd6c953",
+        "lineage_manifest_digest": "5954f67a1ffad5478dc898bf1e604e668f5df9ef2b61f7233768c806c0faac20",
+        "managed_region_hash": "bf2ec36ffc090558e44063209277cae0bf2012e19dbfdb330737757db8919c60",
+        "final_request_hash": "59498cc4623a37442c5d1d9676fd663e5423908ddcdc77555a9c9b1cde65ec47"
+      }
+    },
+    {
+      "id": "no_implicit_trim_padded",
+      "description": "Implicit trimming is forbidden (' x ' vs 'x')",
+      "mode": "strict_verify",
+      "payload": {
+        "name": " x "
+      },
+      "expected_canonical_json": "{\"name\":\" x \"}",
+      "expected_digests": {
+        "target_set_digest": "7273f5ff6400dbcb5646648a74663416cc12259e8ea0276c0c4a8d18676335ed",
+        "lineage_manifest_digest": "735d725a740dddc2e2f98e01a46b64fa09654141bc58decfd637eff0932d0107",
+        "managed_region_hash": "d2543ac1fa522be0c53e19031466187a35cb062a701f57bb9704a4c242ce5856",
+        "final_request_hash": "d5e747c2eab29354a85fb6289e864aca031122a1ca2ae98df0e80bcd605d2abf"
+      }
+    },
+    {
+      "id": "no_implicit_trim_plain",
+      "description": "Implicit trimming baseline ('x')",
+      "mode": "strict_verify",
+      "payload": {
+        "name": "x"
+      },
+      "expected_canonical_json": "{\"name\":\"x\"}",
+      "expected_digests": {
+        "target_set_digest": "e480b77f6941d8042a9ead43e6ff267b6e0f587d74e352bcf87007ad5db70612",
+        "lineage_manifest_digest": "3c0012c74ef8d64d2e0e456a9f6fd20a0883bee4d12767d325d65a547937fcfd",
+        "managed_region_hash": "47affbd931257f1ab09dd6e00f238b12309e63cf1a6a93741960fc994cd4c23f",
+        "final_request_hash": "cd7cbe3cb197799b6fa4cf958024b93dbc410310b2018499aa143d3b640c7789"
+      }
+    },
+    {
+      "id": "non_bmp_key_ordering",
+      "description": "Object keys sorted by Unicode scalar / UTF-8 byte order: U+FF00 precedes U+1F600 (😀)",
+      "mode": "strict_verify",
+      "payload": {
+        "😀": "emoji",
+        "＀": "bmp_high",
+        "z": "ascii",
+        "é": "latin"
+      },
+      "expected_canonical_json": "{\"z\":\"ascii\",\"é\":\"latin\",\"＀\":\"bmp_high\",\"😀\":\"emoji\"}",
+      "expected_digests": {
+        "target_set_digest": "33bae090b8028d5c0047e27e94d456414ae47016c7d01ba8ad231b5bb1ccf8de",
+        "lineage_manifest_digest": "ca5867d457d353ca9389ead4a533f9e8236df1ea7b38159a0e9208e7a90bb037",
+        "managed_region_hash": "bf092215313364f2625818b6630f0e1ab3b5564b9da7ccb47e8d988cfaa9b2df",
+        "final_request_hash": "8f9aba9d8a585c76e37086c9776c29492be545a8b200850914e4c611d20d8eea"
+      }
+    },
+    {
+      "id": "combining_order_and_quotes",
+      "description": "Quotes, backslashes, and reordered combining marks in canonicalize mode",
+      "mode": "canonicalize",
+      "payload": {
+        "quote": "a\"b\\c",
+        "reordered": "ộ"
+      },
+      "expected_canonical_json": "{\"quote\":\"a\\\"b\\\\c\",\"reordered\":\"ộ\"}",
+      "expected_digests": {
+        "target_set_digest": "cd73ae7bed1e4cc4e1a83a30789544133cb3093ae1daf4a836c0a805ccc47b00",
+        "lineage_manifest_digest": "d5f40060ad8a74ceba07035510c2e8f16a0f70ed26054ffbe28c062551fb74ce",
+        "managed_region_hash": "8aabf7f54555f160808c510f45d8b9985d0410e6a6dde4a53879c929ee3b6e87",
+        "final_request_hash": "6a4bb06d9098b19946a4c011779b0aa251bd81440e9b3b195b36f1bedc53a1a9"
+      }
+    }
+  ],
+  "rejected_vectors": [
+    {
+      "id": "reject_nfd_in_strict_verify",
+      "mode": "strict_verify",
+      "payload": {
+        "text": "café"
+      },
+      "expected_error_code": "non_nfc_string"
+    },
+    {
+      "id": "reject_nfd_key_in_strict_verify",
+      "mode": "strict_verify",
+      "payload": {
+        "café": 1
+      },
+      "expected_error_code": "non_nfc_string"
+    },
+    {
+      "id": "reject_embedded_nul",
+      "mode": "strict_verify",
+      "payload": {
+        "text": "abc\u0000def"
+      },
+      "expected_error_code": "control_character"
+    },
+    {
+      "id": "reject_control_lf",
+      "mode": "strict_verify",
+      "payload": {
+        "text": "line1\nline2"
+      },
+      "expected_error_code": "control_character"
+    },
+    {
+      "id": "reject_control_del",
+      "mode": "strict_verify",
+      "payload": {
+        "text": "delchar"
+      },
+      "expected_error_code": "control_character"
+    },
+    {
+      "id": "reject_float_fraction",
+      "mode": "strict_verify",
+      "payload": {
+        "score": 1.5
+      },
+      "expected_error_code": "floating_point_not_allowed"
+    },
+    {
+      "id": "reject_float_whole",
+      "mode": "strict_verify",
+      "payload": {
+        "score": 1.0
+      },
+      "expected_error_code": "floating_point_not_allowed"
+    },
+    {
+      "id": "reject_nfc_key_collision_in_canonicalize",
+      "mode": "canonicalize",
+      "payload": {
+        "é": 1,
+        "é": 2
+      },
+      "expected_error_code": "nfc_key_collision"
+    }
+  ]
+}
