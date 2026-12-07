@@ -117,3 +117,17 @@ document_metadata:
 - 正式责任归属必须明确引用 `Owner A` 至 `Owner I`，并使用上方 Owner 交叉映射。不得使用单独 A–I 字母或未限定的能力标签作为 Owner 引用。
 - 子系统标识使用 Component Map 定义的 `SYS-*` 命名空间。
 - 模糊引用的自动检测由 Issue #1237 跟踪。在检查器合并前，本规则仅供人工遵循，不代表已有自动强制执行。
+
+## Bug-02 一致性预算 Owner 裁决
+
+上方 P/S 矩阵仅记录组件参与情况，不建立 Owner 身份或共同最终权威。组件与 Owner 允许多对多映射；下列每个决策点均只有一个最终裁决 Owner。
+
+| 决策点/预算 | 唯一最终 Owner | 其他 Owner 的受限职责 |
+|---|---|---|
+| B1 规范写入持久性；100% 持久化确认、未确认写入为零 | Owner D | 物理执行方提供证据；Owner E 提交已接收源材料 |
+| B2 跨分区快照；缺失分区为零、共同切面证明、有限正数 `max_snapshot_assembly_wait` 毫秒 | Owner D | 分区参与方提供游标/切面证据；F/G 消费已建立切面 |
+| B3 派生索引追平；水位差 ≤ 有限正数 `max_watermark_lag` | Owner F | D/E 单向发布不可变上游进度；不得回调读取 F 内部状态 |
+| B4 Forget 防回滚；零暴露且控制面校验可达并通过 | Owner I | D 拥有规范 ForgetFence；受影响 Owner 证明自身抑制状态 |
+| B5 离线/重启恢复；证据 100% 完整且 `max_recovery_convergence_duration` 为有限正数毫秒 | Owner A（仅就绪协调） | 各领域 Owner 对自身证据负责并提供证明；A 不得豁免缺失的领域证据 |
+
+FC-01 至 FC-07 七项 Fail-closed 条件由 `system-boundaries.md` §16 定义，必须无例外适用。不存在独立 Storage/Consistency Owner。

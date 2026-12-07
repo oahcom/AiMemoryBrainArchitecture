@@ -315,3 +315,45 @@ max_snapshot_assembly_wait is a required explicit configuration in milliseconds 
 | A3-9 | Assembly timeout and invalid config | Explicit finite positive budget required; timeout/invalid config rejects immediately with no incomplete snapshot. |
 
 **Non-goals:** No Raft/Paxos algorithm design; no Phase 1 multi-policy-domain cross-tenant atomic transaction; no ForgetFence/Bug-07 changes; no Prepare-Hidden/Bug-08 changes.
+
+## 16. Local-first consistency budgets and Fail-closed gates — Bug-02 (#2908)
+
+This architecture-level contract preserves the Bug-01 three-layer authority boundary: approved normative architecture contracts govern; logical/implementation mappings are non-normative; implementation drift under `crates/**` has no authority to reinterpret or veto architecture. Issue #1874 remains a non-normative reference model and staged evidence-tracking mechanism only.
+
+### 16.1 Five mandatory budgets (A4-1)
+
+| Budget | Constrained object and applicability | Sole final adjudicating Owner | Deterministic threshold | Over-budget / invalid-state behavior |
+|---|---|---|---|---|
+| B1 — normative-write durability | Every canonical normative write and its durable acknowledgement; applies before any success response | Owner D | Durable confirmation = 100%; unconfirmed durable writes = 0 | If the durable receipt is absent, incomplete, or does not prove persistence, reject; MUST NOT return success |
+| B2 — cross-partition snapshot visibility | Every read requiring a multi-partition consistent cut across participating partitions | Owner D | Complete participant set and common-cut proof as required by §§15.6–15.8; `max_snapshot_assembly_wait` governed exclusively by §15.7 | Any missing participant, invalid cut proof, invalid configuration or deadline failure under §15.7 => Fail-closed; no partial or stitched view |
+| B3 — derived-index catch-up | Freshness of derived indexes (including FTS5) relative to canonical commits; applies to freshness-sensitive retrieval | Owner F | Watermark lag MUST be no greater than explicitly configured finite positive `max_watermark_lag` | Invalid/missing/unbounded bound or lag above bound => mark stale and deny freshness-sensitive use or return an explicit restricted/degraded result; never present stale index data as canonical fact |
+| B4 — forgetting anti-rollback | Visibility of targets after Forget and all reads/restores that could re-expose them | Owner I | Exposure window = 0; Forget control-plane validation is reachable and passes | Control plane unreachable, validation fails/incomplete, or exposure is non-zero => Fail-closed for affected reads, publication, and restore |
+| B5 — offline/restart recovery convergence | Reconciliation after offline operation, process restart, power loss, or restore; applies before readiness | Owner A (system-level readiness coordination only) | Evidence completeness = 100%, requiring all participating partition cursors, Forget catch-up proof, and pending-commit tri-state evidence; any missing class means incomplete; explicit finite positive `max_recovery_convergence_duration` in milliseconds, measured from recovery-flow start | Invalid/missing/unbounded bound, any missing evidence class, incomplete evidence, or deadline expiry => remain not-ready and reject readiness-dependent reads/writes |
+
+A budget's Owner is the only final adjudicator for that budget. Other Owners retain their own domain authority and supply evidence or execute their own steps; this table does not transfer those authorities. The B2 configuration, acceptance-time starting point and timeout semantics are governed exclusively by §15.7. The B3 and B5 limits MUST be explicit, finite, parseable, and strictly positive. No implicit infinity, unbounded wait, default-success, or silent fallback is permitted.
+
+### 16.2 Seven mandatory Fail-closed conditions
+
+1. **FC-01 — unconfirmed normative persistence:** any canonical write lacks complete durable confirmation; reject and do not return success.
+2. **FC-02 — invalid snapshot wait budget:** any `max_snapshot_assembly_wait` configuration that fails the normative validation requirements in §15.7 MUST cause rejection before assembly begins.
+3. **FC-03 — incomplete/late snapshot cut:** any participating partition or common-cut proof is missing, or assembly does not complete within the §15.7 budget; reject without returning a partial view. Participant identity, cursor comparability and snapshot completeness MUST satisfy §§15.6–15.8.
+4. **FC-04 — invalid/exceeded index lag budget:** `max_watermark_lag` is missing/invalid/non-finite/non-positive/unbounded or measured lag exceeds it; do not serve the stale index as current/canonical.
+5. **FC-05 — Forget control-plane failure or exposure:** control-plane validation is unreachable, fails, is incomplete, or any forgotten target has exposure greater than zero; deny affected read/publication/restore.
+6. **FC-06 — invalid/incomplete recovery prerequisites:** `max_recovery_convergence_duration` is missing/invalid/non-finite/non-positive/unbounded, or recovery evidence completeness is below 100%. A complete set MUST include all participating partition cursors, Forget catch-up proof, and pending-commit tri-state evidence; any missing class is incomplete and MUST fail closed, leaving the system not-ready.
+7. **FC-07 — recovery deadline exceeded:** convergence has not completed by the configured recovery deadline; remain not-ready and reject readiness-dependent operations.
+
+### 16.3 A4-2 — no implicit tenth Owner
+
+All storage and consistency responsibilities MUST be assigned to one or more existing Owners A–I at the contract/task level. There is no independent Storage Owner, Consistency Owner, or tenth Owner. Physical storage operators provide execution and evidence under the responsible domain Owner's contract; they do not define domain truth or acquire competing fence/cursor authority.
+
+### 16.4 A4-3 — component/Owner decoupling
+
+Logical components and Owners are many-to-many. A component may involve several Owners and an Owner may govern several components. For every individual decision point, exactly one Owner is the final adjudicator; supporting Owners may execute or attest but cannot create a second final decision. The four-source authority is: MODULE_DOC_MAP (navigation only), component-map (logical crosswalk), system-boundaries (normative decision/budget contract), and responsibility-matrix (capability participation and Owner adjudication).
+
+### 16.5 A4-4 — one-way IndexWatermark dependency
+
+Owner F is a read-only consumer of immutable watermark-advancement events. Upstream canonical/accepted-event publishers (including Owner D for canonical commit progression and Owner E for accepted-event/derivative-production progression) publish immutable, monotonically advancing events toward F. F MUST NOT call back into, mutate, or become a prerequisite for upstream publication; upstream publishers MUST NOT read F's internal watermark state. No circular dependency is permitted. IndexWatermark is a derived progress signal, never canonical truth.
+
+### 16.6 Explicit downstream ownership boundary
+
+Bug-02 defines architecture-level budgets, owner allocation, and dependency direction only. Bug-04 owns concrete multi-partition cursor protocol details; Bug-07 owns concrete Forget control-plane protocol; Bug-08 owns concrete cross-authority transaction and crash-recovery protocol. This allocation does not modify or supersede the §15.8 non-goals, including the exclusion of Prepare-Hidden/Bug-08 changes. This section does not specify their implementation schemas, algorithms, database parameters, or code.

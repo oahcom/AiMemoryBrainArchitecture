@@ -117,3 +117,17 @@ These questions remain design questions; this matrix does not silently decide th
 - Formal accountability must cite `Owner A` through `Owner I` explicitly and use the Owner crosswalk above. Bare A–I letters and unqualified capability labels MUST NOT be used as Owner references.
 - Subsystem identifiers use the `SYS-*` namespace defined by the Component Map.
 - Automated detection of ambiguous references is tracked in Issue #1237. Until its checker is merged, this is a manual documentation rule, not a claim of automated enforcement.
+
+## Bug-02 consistency-budget Owner adjudication
+
+The P/S matrix above records component participation only. It does not establish Owner identity or shared final authority. Components and Owners may map many-to-many; each decision point below has exactly one final adjudicating Owner.
+
+| Decision point / budget | Sole final Owner | Other Owners' bounded role |
+|---|---|---|
+| B1 canonical normative-write durability; 100% durable confirmation, zero unconfirmed writes | Owner D | Physical executor provides evidence; Owner E submits accepted source material |
+| B2 cross-partition snapshot; zero missing partitions, common-cut proof, finite positive `max_snapshot_assembly_wait` ms | Owner D | Partition participants provide cursor/cut evidence; F/G consume the established cut |
+| B3 derived-index catch-up; lag ≤ finite positive `max_watermark_lag` | Owner F | D/E publish immutable upstream progress; no callback into F internals |
+| B4 Forget anti-rollback; zero exposure and reachable/passing control-plane validation | Owner I | D owns canonical ForgetFence; affected Owners attest their own suppression |
+| B5 offline/restart recovery; 100% evidence and finite positive `max_recovery_convergence_duration` ms | Owner A (readiness coordination only) | Each domain Owner owns and attests its evidence; A cannot waive missing domain evidence |
+
+The seven Fail-closed conditions FC-01 through FC-07 are defined in `system-boundaries.md` §16 and apply without exception. No standalone Storage/Consistency Owner exists.
