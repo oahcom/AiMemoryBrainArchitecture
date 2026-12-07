@@ -61,10 +61,10 @@ implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 - Branch: `docs/pure-arch-m21-reviews-breakthrough-md`
 - Initial authoring base (historical): `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
 - Reconciled PR target baseline: `origin/release/2026-12-07@11a422135311855858b59b7d13b2b79bfaefa0fc`
-- Baseline reconciliation exception: Owner retrospective baseline-reconciliation exception approved; active PR base is release/2026-12-07. See [Owner Authorization Record (Wave 23)](#owner-authorization-record-wave-23).
+- Baseline reconciliation exception: the prompt snapshot transcribes an operator-reported retrospective baseline-reconciliation instruction; it is not independent evidence of Owner approval. Independent authorization verification remains `PENDING` (`NOT_INDEPENDENTLY_VERIFIED`); the exception is not established as independently approved. Active PR base: `release/2026-12-07`. See [Owner Authorization Record (Wave 23)](#owner-authorization-record-wave-23).
 - Original task HEAD: `8bc9df37f6af5fa8decb95f47627c9e6344f19da`
 - Date: `2026-12-06`
-- Owner instruction provenance: prompt-v1.md records the Wave 23 (2026-12-06) narrow Session Evidence procedural-exception instruction; SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`; no independent authorization credential is retained in the repository; independent authorization verification_status: PENDING. See [Owner Authorization Record (Wave 23)](#owner-authorization-record-wave-23).
+- Operator-reported instruction provenance: prompt-v1.md contains an in-repository transcription of the reported Wave 23 (2026-12-06) narrow Session Evidence procedural-exception instruction; SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`. This establishes only what was transcribed, not who authorized it or whether the Owner approved it. No independently verifiable Owner-signed credential is retained; independent authorization verification_status: `PENDING` / `NOT_INDEPENDENTLY_VERIFIED`. See [Owner Authorization Record (Wave 23)](#owner-authorization-record-wave-23).
 
 ## Identifier allocation evidence
 
@@ -81,11 +81,11 @@ implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 - SHA-256: `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`
 - Bytes: `2972`
 - Git blob SHA: `1370b6de379bd1e534e1427d73bf6d0f36a38046`
-- The snapshot preserves the operative user instruction, including the recorded Owner Wave 23 narrow procedural-exception instruction, and the requested output contract. This establishes prompt provenance only; it does not constitute an independently retained authorization credential or independent authorization verification. The snapshot SHA-256 is `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d` and Git blob is `1370b6de379bd1e534e1427d73bf6d0f36a38046`; independent authorization verification_status: PENDING. Integrity values were calculated from the committed candidate bytes, not estimated.
+- The snapshot preserves the operator-reported Wave 23 narrow procedural-exception instruction and the requested output contract. This establishes prompt-transcription provenance only; it does not independently establish the instruction's author, Owner approval, or authorization. No independently verifiable Owner-signed credential is retained. Independent authorization verification_status: `PENDING` / `NOT_INDEPENDENTLY_VERIFIED`. The snapshot SHA-256 is `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d` and Git blob is `1370b6de379bd1e534e1427d73bf6d0f36a38046`. Integrity values were calculated from the committed candidate bytes, not estimated.
 
 ## AI-visible output
 
-This work item records the Round 1 architecture-breakthrough documentation convergence across the eight authorized English/Chinese review documents, together with the narrowly authorized AID-2027-065 evidence package and one INDEX row. The output preserves V3 as normative, labels unvalidated proposals as candidates, and claims neither runtime implementation nor architecture approval.
+This work item records the Round 1 architecture-breakthrough documentation convergence across the eight authorized English/Chinese review documents, together with the AID-2027-065 evidence package and one INDEX row; the Wave 23 procedural-exception instruction is operator-reported and remains independently unverified. The output preserves V3 as normative, labels unvalidated proposals as candidates, and claims neither runtime implementation nor architecture approval.
 
 ## Rebase and authorized path boundary
 
@@ -97,11 +97,11 @@ This work item records the Round 1 architecture-breakthrough documentation conve
 
 ## Owner Authorization Record (Wave 23)
 
-- Verbatim from `prompt-v1.md:5`: `【Owner 2026-12-06 Wave 23 正式批准的窄程序性豁免】：`
+- Operator-reported wording transcribed from `prompt-v1.md:5` (not independently authenticated): `【Owner 2026-12-06 Wave 23 正式批准的窄程序性豁免】：` The quoted label is part of the prompt snapshot, not proof of Owner identity, signature, or approval.
 - Prompt snapshot integrity: SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`.
-- Owner-approved decisions: the Wave 23 narrow procedural exemption for PR #2870; and the retrospective baseline-reconciliation exception, with active PR base `release/2026-12-07` at `11a422135311855858b59b7d13b2b79bfaefa0fc`.
+- The prompt snapshot records an operator-reported instruction describing a Wave 23 narrow procedural exemption for PR #2870 and a retrospective baseline-reconciliation exception, with active PR base `release/2026-12-07` at `11a422135311855858b59b7d13b2b79bfaefa0fc`. This is a transcription claim only; neither exception is established here as independently approved by the Owner.
 - Authorized scope: exactly 12 paths — eight research documents, the three AID-2027-065 evidence-package files (`manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`), and one appended `INDEX.md` row.
-- Verification boundary: no independently verifiable Owner-signed credential is retained in the repository; this section is an in-repository transcription of the Owner instruction; independent signature verification_status: PENDING.
+- Verification boundary: no independently verifiable Owner-signed credential is retained in the repository; this section is an in-repository transcription of an operator-reported instruction, not verified Owner authorization. Independent authorization/signature verification_status: `PENDING` / `NOT_INDEPENDENTLY_VERIFIED`.
 
 ## Exact documentation diff statistics
 

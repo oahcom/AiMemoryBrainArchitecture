@@ -23,7 +23,7 @@ initial_authoring_base:
 reconciled_pr_target_base:
   branch: release/2026-12-07
   commit_sha: "11a422135311855858b59b7d13b2b79bfaefa0fc"
-baseline_reconciliation_exception: "Owner retrospective baseline-reconciliation exception approved; active PR base is release/2026-12-07."
+baseline_reconciliation_exception: "Operator-reported retrospective baseline-reconciliation exception is transcribed in prompt-v1.md; independent Owner authorization verification remains PENDING (NOT_INDEPENDENTLY_VERIFIED). Active PR base is release/2026-12-07; the exception is not established as independently approved."
 prompt_file: "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
 prompt_sha256: "dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d"
 prompt_bytes: 2972
@@ -57,7 +57,7 @@ scope:
     - "Runtime implementation, production behavior, architecture approval, and deployment"
   contract:
     - "The eight original review documents remain the only pre-existing documentation paths changed by PR #2870."
-    - "The only additional paths are the AID-2027-065 three-file evidence package and one appended INDEX.md row; their Wave 23 authorization provenance and verification boundary are recorded in session-evidence.md#owner-authorization-record-wave-23."
+    - "The only additional paths are the AID-2027-065 three-file evidence package and one appended INDEX.md row; session-evidence.md#owner-authorization-record-wave-23 records the operator-reported Wave 23 instruction and states that independent Owner authorization verification is PENDING (NOT_INDEPENDENTLY_VERIFIED)."
     - "V3 remains normative; research candidates are not represented as approved architecture or production implementation."
     - "No new canonical authority, universal domain object, universal cursor, runtime service, or production state store is introduced."
     - "The prompt snapshot integrity values match the exact committed prompt bytes and Git blob."
@@ -130,7 +130,7 @@ implementation:
     Initially rebased the eight-document M21 Round 1 architecture-breakthrough
     review set onto historical main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb;
     then reconciled the PR target against authoritative origin/release/2026-12-07@11a422135311855858b59b7d13b2b79bfaefa0fc
-    and added the Owner-authorized Work Item evidence package and one INDEX row.
+    and added the Work Item evidence package and one INDEX row; the recorded Wave 23 instruction is operator-reported and is not independently verified as Owner authorization.
     No runtime implementation or architecture approval is claimed.
   files_changed:
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md"
