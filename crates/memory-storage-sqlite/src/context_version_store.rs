@@ -546,11 +546,9 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
         expected_fence_namespace: &str,
         recorded_at: &str,
     ) -> Result<AppliedPersistOutcome, Self::Error> {
-        if commit.identity_key.len() != 64
-            || !commit.identity_key.bytes().all(|b| b.is_ascii_hexdigit())
-            || commit.evidence_digest.len() != 64
-            || !commit.evidence_digest.bytes().all(|b| b.is_ascii_hexdigit())
-            || commit.context_id.trim().is_empty()
+        let identity_key = normalize_hex64(&commit.identity_key)?;
+        let evidence_digest = normalize_hex64(&commit.evidence_digest)?;
+        if commit.context_id.trim().is_empty()
             || commit.context_version_id.trim().is_empty()
             || commit.canonical_evidence_json.trim().is_empty()
             || commit.forget_fence_currentness_proof_ref.trim().is_empty()
@@ -566,15 +564,23 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
             return Err(DomainError::EmptyId.into());
         }
 
-        let identity_key = commit.identity_key.to_ascii_lowercase();
-        let evidence_digest = commit.evidence_digest.to_ascii_lowercase();
+        // 1. Fail closed on ForgetFence namespace mismatch BEFORE touching
+        //    the durable ledger (prevents cross-namespace receipt probing or
+        //    conflict-table pollution).
+        if commit.forget_fence_namespace_ref != expected_fence_namespace {
+            return Ok(AppliedPersistOutcome::BlockedByFenceNamespaceMismatch {
+                expected_namespace: expected_fence_namespace.to_string(),
+                observed_namespace: commit.forget_fence_namespace_ref.clone(),
+            });
+        }
+
         let evidence_json = commit.canonical_evidence_json.as_str();
         let claimed_high_water = commit.forget_fence_generation_high_water;
         let claimed_high_water_sql = to_sqlite_integer(claimed_high_water)?;
 
         let tx = SqliteUnitOfWork::begin(&mut self.connection)?;
 
-        // 1. Check durable uniqueness first: exact replay returns original
+        // 2. Check durable uniqueness: exact replay returns original
         //    receipt (including any subsequent InvalidatedForCurrentUse status);
         //    conflicting digest is quarantined without overwriting original row.
         let existing: Option<(i64, String, String, Option<i64>, String, i64)> = tx
@@ -636,14 +642,6 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
             }));
         }
 
-        // 2. Fail closed on ForgetFence namespace mismatch.
-        if commit.forget_fence_namespace_ref != expected_fence_namespace {
-            return Ok(AppliedPersistOutcome::BlockedByFenceNamespaceMismatch {
-                expected_namespace: expected_fence_namespace.to_string(),
-                observed_namespace: commit.forget_fence_namespace_ref.clone(),
-            });
-        }
-
         // 3. Verify ContextVersion exists and matches context_id inside the same
         //    BEGIN IMMEDIATE transaction (no TOCTOU window).
         let version = tx
@@ -692,14 +690,19 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
         let observed_cursor = u64::try_from(observed_cursor_sql).map_err(|_| {
             ContextVersionStoreError::CorruptedVersion("negative forget fence cursor".into())
         })?;
-        if observed_cursor > claimed_high_water {
+        // Strict equality fail-closed: both stale (`claimed < observed`) and
+        // unknown future/forged (`claimed > observed`) high-waters are blocked,
+        // matching `agent-integration::DeliveryPayload::require_forget_fence_currentness`.
+        if observed_cursor != claimed_high_water {
             return Ok(AppliedPersistOutcome::BlockedByForgetFence {
                 observed_cursor,
                 claimed_high_water,
             });
         }
 
-        // 5. Commit the unique immutable Full Applied row.
+        // 5. Commit the unique immutable Full Applied row and clear any prior
+        //    unresolved row for the same identity_key in the same transaction
+        //    to prevent cross-table split-brain.
         tx.connection().execute(
             "INSERT INTO context_g_applied (
                identity_key,
@@ -725,6 +728,10 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
             ],
         )?;
         let record_id = tx.connection().last_insert_rowid();
+        tx.connection().execute(
+            "DELETE FROM context_g_applied_unresolved WHERE identity_key = ?1",
+            params![identity_key.as_str()],
+        )?;
         tx.commit()?;
 
         Ok(AppliedPersistOutcome::Committed(AppliedReceipt {
@@ -742,11 +749,9 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
         record: &AppliedUnresolvedCommit,
         recorded_at: &str,
     ) -> Result<(), Self::Error> {
-        if record.identity_key.len() != 64
-            || !record.identity_key.bytes().all(|b| b.is_ascii_hexdigit())
-            || record.evidence_digest.len() != 64
-            || !record.evidence_digest.bytes().all(|b| b.is_ascii_hexdigit())
-            || record.block_reason.trim().is_empty()
+        let identity_key = normalize_hex64(&record.identity_key)?;
+        let evidence_digest = normalize_hex64(&record.evidence_digest)?;
+        if record.block_reason.trim().is_empty()
             || record.record_json.trim().is_empty()
             || recorded_at.trim().is_empty()
         {
@@ -760,9 +765,17 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
                 "invalid unresolved outcome_kind".into(),
             ));
         }
-        let identity_key = record.identity_key.to_ascii_lowercase();
-        let evidence_digest = record.evidence_digest.to_ascii_lowercase();
         let tx = SqliteUnitOfWork::begin(&mut self.connection)?;
+        // Never allow an already-committed Full Applied identity to be
+        // shadowed by an unresolved row (prevents cross-table split-brain).
+        let already_applied: bool = tx.connection().query_row(
+            "SELECT EXISTS(SELECT 1 FROM context_g_applied WHERE identity_key = ?1)",
+            params![identity_key.as_str()],
+            |row| row.get(0),
+        )?;
+        if already_applied {
+            return Err(ContextVersionStoreError::AlreadyExists);
+        }
         tx.connection().execute(
             "INSERT INTO context_g_applied_unresolved (
                identity_key,
@@ -795,6 +808,7 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
         &self,
         identity_key: &str,
     ) -> Result<Option<AppliedReceipt>, Self::Error> {
+        let identity_key = normalize_hex64(identity_key)?;
         let row: Option<(i64, String, String, Option<i64>, String, i64)> = self
             .connection
             .query_row(
@@ -802,7 +816,7 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
                         forget_fence_namespace_ref, forget_fence_generation_high_water
                  FROM context_g_applied
                  WHERE identity_key = ?1",
-                params![identity_key],
+                params![identity_key.as_str()],
                 |row| {
                     Ok((
                         row.get(0)?,
@@ -830,7 +844,7 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
 
         decode_applied_receipt(
             record_id,
-            identity_key,
+            &identity_key,
             evidence_digest,
             &use_status_raw,
             invalidated_cursor,
@@ -844,13 +858,14 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
         &self,
         identity_key: &str,
     ) -> Result<Option<AppliedUnresolvedCommit>, Self::Error> {
+        let identity_key = normalize_hex64(identity_key)?;
         let row: Option<(String, String, String, String)> = self
             .connection
             .query_row(
                 "SELECT outcome_kind, block_reason, evidence_digest, record_json
                  FROM context_g_applied_unresolved
                  WHERE identity_key = ?1",
-                params![identity_key],
+                params![identity_key.as_str()],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
             )
             .optional()?;
@@ -859,7 +874,7 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
             return Ok(None);
         };
         Ok(Some(AppliedUnresolvedCommit {
-            identity_key: identity_key.to_string(),
+            identity_key,
             outcome_kind,
             block_reason,
             evidence_digest,
@@ -868,15 +883,23 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
     }
 
     fn conflict_count(&self, identity_key: &str) -> Result<u64, Self::Error> {
+        let identity_key = normalize_hex64(identity_key)?;
         let count: i64 = self.connection.query_row(
             "SELECT COUNT(*) FROM context_g_applied_conflicts WHERE identity_key = ?1",
-            params![identity_key],
+            params![identity_key.as_str()],
             |row| row.get(0),
         )?;
         u64::try_from(count).map_err(|_| {
             ContextVersionStoreError::CorruptedVersion("negative conflict count".into())
         })
     }
+}
+
+fn normalize_hex64(raw: &str) -> Result<String, ContextVersionStoreError> {
+    if raw.len() != 64 || !raw.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(DomainError::EmptyId.into());
+    }
+    Ok(raw.to_ascii_lowercase())
 }
 
 fn version_pins_reference(
