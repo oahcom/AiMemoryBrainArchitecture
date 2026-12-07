@@ -2829,6 +2829,110 @@ class RepositoryHygieneTests(unittest.TestCase):
             result.stdout,
         )
 
+    def test_index_membership_rejects_borrowed_link_label(self):
+        self.index_fixture(
+            "| [AID-2026-001](AID-2026-001/legacy.txt) |\n"
+            "| [AID-2026-001](AID-2026-002/legacy.txt) |\n",
+            ["AID-2026-001", "AID-2026-002"],
+            manifest_directories=[],
+        )
+
+        result = self.run_checker_args("--head-tree-only")
+        self.assertEqual(result.returncode, 1, msg=result.stderr)
+        self.assertIn(
+            "14-ai-development/work-items/AID-2026-002",
+            result.stderr,
+        )
+
+    def test_index_membership_ignores_links_outside_registration_cells(self):
+        self.index_fixture(
+            "| [AID-2026-001](AID-2026-001/legacy.txt) | Notes |\n"
+            "| Notes | [AID-2026-002](AID-2026-002/legacy.txt) |\n",
+            ["AID-2026-001", "AID-2026-002"],
+            manifest_directories=[],
+        )
+
+        result = self.run_checker_args("--head-tree-only")
+        self.assertEqual(result.returncode, 1, msg=result.stderr)
+        self.assertIn(
+            "14-ai-development/work-items/AID-2026-002",
+            result.stderr,
+        )
+
+    def test_index_membership_rejects_directory_only_target(self):
+        self.index_fixture(
+            "| [AID-2026-001](AID-2026-001/legacy.txt) |\n"
+            "| [AID-2026-002](AID-2026-002) |\n",
+            ["AID-2026-001", "AID-2026-002"],
+            manifest_directories=[],
+        )
+
+        result = self.run_checker_args("--head-tree-only")
+        self.assertEqual(result.returncode, 1, msg=result.stderr)
+        self.assertIn(
+            "14-ai-development/work-items/AID-2026-002",
+            result.stderr,
+        )
+
+    def test_index_membership_duplicate_rows_do_not_cover_another_directory(self):
+        self.index_fixture(
+            "| [AID-2026-001](AID-2026-001/legacy.txt) |\n"
+            "| [AID-2026-001](AID-2026-001/legacy.txt) |\n",
+            ["AID-2026-001", "AID-2026-002"],
+            manifest_directories=[],
+        )
+
+        result = self.run_checker_args("--head-tree-only")
+        self.assertEqual(result.returncode, 1, msg=result.stderr)
+        self.assertIn(
+            "14-ai-development/work-items/AID-2026-002",
+            result.stderr,
+        )
+
+    def test_index_membership_accepts_all_twelve_existing_registration_shapes(self):
+        rows = (
+            "| [AID-2026-001](AID-2026-001/manifest.yaml) |\n"
+            "| [FIX-2026-P1-MANIFEST-YAML-001](FIX-2026-P1-MANIFEST-YAML-001/authorization-manifest.yaml) |\n"
+            "| [FIX-2026-P1-T4-FU3](FIX-2026-P1-T4-FU3/authorization-manifest.yaml) |\n"
+            "| [FIX-2026-P1-T4-FU2](FIX-2026-P1-T4-FU2/authorization-manifest.yaml) |\n"
+            "| [FIX-2026-P1-T4-FU1](FIX-2026-P1-T4-FU1/authorization-manifest.yaml) |\n"
+            "| [FIX-2026-P1-T4](FIX-2026-P1-T4/authorization-manifest.yaml) |\n"
+            "| [FIX-2026-P1-T1](FIX-2026-P1-T1/manifest.yaml) |\n"
+            "| [ADOPTION-EVIDENCE-2026-P1](ADOPTION-EVIDENCE-2026-P1/authorization-manifest.yaml) |\n"
+            "| [FIX-2026-P1-GATE-ROOTS-001](FIX-2026-P1-GATE-ROOTS-001/authorization-manifest.yaml) |\n"
+            "| [FIX-2026-P1-INDEX-REFRESH-001](FIX-2026-P1-INDEX-REFRESH-001/authorization-manifest.yaml) |\n"
+            "| `2026-11-19-FIX-P1-T3-BILINGUAL-TIERING` | [FIX-2026-P1-T3](FIX-2026-P1-T3/authorization-manifest.yaml) |\n"
+            "| [P2-T2-MEMORY-SCHEMA](P2-T2-MEMORY-SCHEMA/design-proposal.md) |\n"
+            "| [AID-2026-986](AID-2026-986/prompt-v1.md) |\n"
+        )
+        directories = [
+            "AID-2026-001",
+            "FIX-2026-P1-MANIFEST-YAML-001",
+            "FIX-2026-P1-T4-FU3",
+            "FIX-2026-P1-T4-FU2",
+            "FIX-2026-P1-T4-FU1",
+            "FIX-2026-P1-T4",
+            "FIX-2026-P1-T1",
+            "ADOPTION-EVIDENCE-2026-P1",
+            "FIX-2026-P1-GATE-ROOTS-001",
+            "FIX-2026-P1-INDEX-REFRESH-001",
+            "FIX-2026-P1-T3",
+            "P2-T2-MEMORY-SCHEMA",
+            "AID-2026-986",
+        ]
+        self.index_fixture(rows, directories, manifest_directories=[])
+
+        result = self.run_checker_args("--head-tree-only")
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
+        )
+        self.assertIn(
+            "directories=13 manifest_backed=0 indexed=13 rows_required=13",
+            result.stdout,
+        )
+
     def manifest_consistency_fixture(self, manifest_text):
         return self.commit({
             "14-ai-development/work-items/INDEX.md":

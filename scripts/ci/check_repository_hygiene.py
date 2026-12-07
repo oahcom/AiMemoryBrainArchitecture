@@ -696,24 +696,26 @@ def work_item_directories(head_paths):
     return names
 
 def index_entry_directories(text):
-    """First path segment of every repository-relative link in a table row.
+    """Return directories with a structurally identifiable registration row.
 
-    Only a table row registers: a line whose first non-space character is `|`,
-    after HTML comment spans are removed and outside a fenced code block. A
-    link in prose, in an `<!-- -->` comment or in a fence is not a registry
-    entry and registers nothing. Before this rule any link anywhere in the
-    file counted, so a row commented out kept the check green while the row
-    was gone from the table (#944).
+    A registration row has either:
+      * a direct [directory](directory/file) link in its first cell; or
+      * a date-prefixed session key in its first cell and that link in its
+        second cell.
 
-    What this deliberately does NOT verify: that the row is in the work-item
-    registry table, or that any cell in it says something true. A row in the
-    file's other, unrelated table counts the same, and cell contents are not
-    read at all. Two ceilings are accepted rather than handled: an `<!--` with
-    no `-->` removes nothing, so the text after it is still read, and an
-    unbalanced fence inverts the in-fence test for the rest of the file.
+    The link label must exactly equal the first target path segment, and the
+    target must name a file below that directory. Links in other cells,
+    unrelated table rows, prose, comments and fences do not register a
+    directory. The set makes duplicate rows idempotent.
+
+    Two ceilings are still accepted rather than handled: an `<!--` with no
+    `-->` removes nothing, and an unbalanced fence inverts the in-fence test
+    for the rest of the file.
     """
     names = set()
     in_fence = False
+    registration_link = re.compile(r"\[([^\]]+)\]\(([^)#?\s]+)\)")
+    dated_session_key = re.compile(r"`\d{4}-\d{2}-\d{2}-[^`]+`")
     # A comment span is removed before lines are read, so a commented-out row
     # is not a row. Newlines inside the span are kept, so removing a comment
     # cannot splice the lines on either side into one.
@@ -726,11 +728,31 @@ def index_entry_directories(text):
             continue
         if in_fence or not line.lstrip().startswith("|"):
             continue
-        for target in LOCAL_LINK_RE.findall(line):
-            if target.startswith(("http://", "https://", "mailto:")):
-                continue
-            name, sep, _ = target.partition("/")
-            if sep and name not in {".", ".."}:
+        cells = line.strip().strip("|").split("|")
+        if not cells:
+            continue
+
+        first_cell = cells[0].strip()
+        registration_cells = [first_cell]
+        if len(cells) > 1 and dated_session_key.fullmatch(first_cell):
+            registration_cells.append(cells[1].strip())
+
+        for cell in registration_cells:
+            for label, target in registration_link.findall(cell):
+                if target.startswith(("http://", "https://", "mailto:")):
+                    continue
+                parts = target.split("/")
+                if len(parts) < 2:
+                    continue
+                name = parts[0]
+                file_parts = parts[1:]
+                if (
+                    not name
+                    or name in {".", ".."}
+                    or any(part in {"", ".", ".."} for part in file_parts)
+                    or label != name
+                ):
+                    continue
                 names.add(name)
     return names
 
