@@ -73,12 +73,9 @@ Owner-selected direction — Option B, corresponding exclusively to convergence 
 
 For every partial-Scope read, the implementation MUST compute the authorized visible Claim set before serialization and filter every Claim-dependent aggregate reference and metadata field, including entity_refs, relation_refs, source_refs, provenance_refs, equivalent references, counts, summaries and content_digest. No identifier, count contribution, summary or digest derived from a hidden Claim or hidden target may escape through the projection.
 
-Every aggregate reference disclosed by a partial-Scope projection MUST be derived from the
-ClaimRevision membership that is visible under the reader's validated authorization, and MUST NOT
-be copied from the canonical reference set. A reference that cannot be derived from a visible
-ClaimRevision MUST NOT be disclosed, whatever its provenance.
+Only if and when the separate #1191 Owner decision establishes ClaimRevision-derived references as the basis for partial-Scope disclosures does the following requirement apply: every aggregate reference disclosed by a partial-Scope projection MUST be derived from the ClaimRevision membership visible under the reader's validated authorization, and MUST NOT be copied from the canonical reference set. A reference that cannot be derived from a visible ClaimRevision MUST NOT be disclosed, whatever its provenance. Until that Owner decision is recorded, this companion asserts no operative requirement for ClaimRevision-derived references and does not implement that requirement.
 
-The ClaimRevision-derived reference requirement above depends on the separate #1191 Owner decision, and this companion records that dependency. This companion claims no acceptance, closure or supersession of #1191 and does not replace the canonical Scope and Revocation Policy.
+This companion records the dependency on the separate #1191 Owner decision. It claims no acceptance, closure or supersession of #1191 and does not replace the canonical Scope and Revocation Policy.
 
 Each projection MUST carry its own explicit projection identity and recomputed projection digest. The projection identity and digest MUST NOT be represented as the canonical MemoryVersion identity or canonical digest. The canonical MemoryVersion remains immutable; its canonical identity and full canonical digest MUST NOT be disclosed to a partial-Scope reader as metadata for the projection.
 
