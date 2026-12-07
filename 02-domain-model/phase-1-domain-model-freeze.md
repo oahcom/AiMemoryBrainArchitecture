@@ -400,7 +400,7 @@ Evidence 撤回的确定性状态转换（Phase 1，穷尽适用）：(1) Eviden
 **Fact 聚合生命周期、撤回保护与并发仲裁（Phase 1，规范性）。** Fact 生命周期状态唯一属于可变 Fact 聚合，且仅允许 `ACTIVE`、`UNSUPPORTED`、`REASSESSMENT_REQUIRED`、`INVALIDATED`。聚合 MUST 单独保存单调递增的 `aggregate_revision` 和当前不可变 `current_fact_revision_ref`；FactRevision 本身不可变。每次聚合变更 MUST 推进 `aggregate_revision`。CAS 的 `expected_revision` MUST 对应 `aggregate_revision`，MUST NOT 使用 FactRevisionRef 作为 CAS token。可见性 MUST 以聚合为唯一权威，并携带 fencing generation；读取或投影无法验证聚合修订及 fencing generation 时 MUST fail-closed。来源撤回提交即 MUST 激活所有潜在受影响 Fact 的保护标记；只有完整重算最新撤回集合、并原子提交 EvidenceLink、聚合状态及可见性后才可解除。`UNSUPPORTED` 不得因新增支撑自动恢复 `ACTIVE`；新增支撑必须先进入 `REASSESSMENT_REQUIRED`，经过重新评估、独立授权、V3 Attestation 和成功的聚合 CAS 后才能恢复 `ACTIVE`。
 **A2-4 独立性下限；与 §6 累加适用。** 上述 `evidence_id` 不同且 `source_identity` 不同的双条件仅为必要下限条件，必须与既有 §6 Evidence Strength、来源版本及 Provenance 祖先谱系独立性规则叠加适用，MUST NOT 取代、放宽或削弱既有规则。即使 A2-4 两个标识均不同，只要证据共享来源版本身份或 Provenance 共同祖先，MUST NOT 计为独立支撑。当来源身份、来源版本身份或 Provenance 祖先谱系无法验证时，独立性 MUST 保持 `UNKNOWN`，不得推断或提升为独立支撑。
 
-**CandidateEnvelope 规范写入前硬拒绝（Phase 1，六项完整准入条件）：** 遇到以下任一情况 MUST 拒绝，且不得创建或暴露任何规范记录：
+**CandidateEnvelope 首次候选域内容准入硬拒绝条件（Phase 1，六项完整条件）：** 仅在新的 Fact、Claim 或 Evidence 候选首次进入规范存储时适用；遇到以下任一情况 MUST 硬拒绝，且不得创建或暴露任何规范记录：
 1. 来源身份缺失、非法或无法验证；不得使用 locator、URL、evidence_id 或其他记录身份替代来源身份。
 2. 缺少有效 Evidence 或 EvidenceLink，或 EvidenceLink 未绑定精确目标及其不可变修订；不得推断或补造绑定关系。
 3. 绕过 Claim→Fact 准入，将 Claim 或未经准入的声明作为已采信 Fact。必须具有明确授权且绑定精确 ClaimRevisionRef、FactRef 和相关证据的 Resolution，且其结果为 `ACCEPTED`。仅有 `ACCEPTED` Resolution 不足以准入 Fact。
@@ -408,6 +408,6 @@ Evidence 撤回的确定性状态转换（Phase 1，穷尽适用）：(1) Eviden
 5. Domain Schema 版本非法、不受支持、无法解析或未声明；不得通过默认版本、隐式版本转换或兼容性猜测绕过校验。
 6. 必填字段缺失、字段类型错误、引用不存在或不匹配、完整性校验失败，或字段及依赖完整性无法确认。
 
-所有规范持久化写入 MUST 经过同一个权威 CandidateEnvelope 准入与校验边界，包括 external write、internal write、replay、migration 和 recovery。任何内部写入、重放、迁移、恢复或替代写入路径 MUST NOT 绕过上述六项硬拒绝条件。
+上述六项条件及 CandidateEnvelope 准入边界仅适用于首次候选域内容准入（新的 Fact、Claim 或 Evidence 候选首次进入规范存储）。它们 MUST NOT 管辖已准入规范内容的生命周期转换、Evidence 撤回、EvidenceLink 失效传播、Fact 支撑重评估或恢复、可见性恢复、历史重放、迁移或恢复操作。上述操作必须分别遵循其独立的操作级授权、校验、CAS/fencing、幂等性、原子性及来源完整性不变量；已存在记录的重放或迁移不得仅因执行重放或迁移而被重新分类为新候选准入。只有新引入的候选域内容才必须独立满足相应的首次准入条件。
 
-准入校验、V3 Attestation 独立验证、Attestor 授权及 `AuthorizationDecisionRef` 独立验证、幂等身份/Digest 冲突检查和规范持久化 MUST 作为一个原子事务执行：全部验证成功后才能共同提交；任一验证失败则全部拒绝，不得产生部分规范记录、部分 FactRevision、悬空绑定或提前可见结果。拒绝 MUST 原子且幂等。相同幂等身份和规范 Digest 返回原结果；相同幂等身份但 Digest 不同 MUST 作为可审计冲突拒绝。
+仅对首次候选域内容准入，准入校验、V3 Attestation 独立验证、Attestor 授权及 `AuthorizationDecisionRef` 独立验证、幂等身份/Digest 冲突检查和规范持久化 MUST 作为一个原子事务执行：全部验证成功后才能共同提交；任一验证失败则全部拒绝，不得产生部分规范记录、部分 FactRevision、悬空绑定或提前可见结果。拒绝 MUST 原子且幂等。相同幂等身份和规范 Digest 返回原结果；相同幂等身份但 Digest 不同 MUST 作为可审计冲突拒绝。
