@@ -20,8 +20,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: main
-base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+base_branch: release/2026-12-07
+base_commit_sha: "11a422135311855858b59b7d13b2b79bfaefa0fc"
 prompt_id: AID-2027-042-PROMPT
 prompt_version: v1
 prompt_status: RECORDED
@@ -232,9 +232,13 @@ scope:
 
 evidence:
   - >-
-    On 2026-12-06, the base commit was read locally as
-    40afc35eb83761aa0f64dac893198bb064542a49 on main, and the worktree branch
-    docs/pure-arch-m12-tech-reality-001c was created from that commit.
+    HISTORICAL_ONLY — original authoring origin on 2026-12-06: the work item
+    began from main at 40afc35eb83761aa0f64dac893198bb064542a49. This records
+    the original authoring history and is not the active integration base.
+  - >-
+    Active integration base: release/2026-12-07 at
+    11a422135311855858b59b7d13b2b79bfaefa0fc. This exact release tip was merged
+    into docs/pure-arch-m12-tech-reality-001c before the remediation edits.
   - >-
     The seventeen-file inventory and its byte counts were measured locally with
     Get-ChildItem over

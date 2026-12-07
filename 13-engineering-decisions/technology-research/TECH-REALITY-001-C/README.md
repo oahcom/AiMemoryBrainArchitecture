@@ -70,6 +70,28 @@ Relevant areas:
 - Temporal semantics and commit-time revalidation.
 - BMCP caller authentication, Taint, and Tool Catalog parity.
 
+### V3 clause-to-document traceability
+
+V3 remains the controlling source. This index locates C's integration treatment; it does not restate or redefine V3 requirements.
+
+| V3 clause | C-owned document(s) | C responsibility boundary |
+|---|---|---|
+| §1.2 Authority/dependency | `agent-integration-boundary.md`; `agent-integration-cross-owner-contract-matrix.md`; `agent-integration-decision-record.md` | Define Agent integration ownership and record dependencies; do not assume another Owner's authority. |
+| §1.3 Phase applicability | `inference-boundary-and-trust-model.md`; `tool-execution-boundary.md` | Keep inference and tool surfaces phase-bounded; do not expand Brain/BMCP authority. |
+| §1.4 Freeze/acceptance | `agent-integration-decision-record.md`; `agent-integration-validation-plan.md` | Separate proposal, freeze, implementation evidence, and acceptance; C does not approve V3. |
+| §2.5 Phase 1 time/read-only BMCP | `provider-outcome-and-execution-evidence.md`; `agent-integration-failure-semantics.md`; `tool-execution-boundary.md`; `agent-integration-telemetry.md` | Correlate outcomes and observations while preserving read-only boundaries; do not define canonical time/storage semantics. |
+| §3.1 Workspace DAG/ownership/SQLite UoW | `agent-integration-boundary.md`; `agent-integration-cross-owner-contract-matrix.md`; `agent-integration-technology-assessment.md` | State Agent integration dependencies only; crate DAG and SQLite transaction ownership remain with controlling Owners. |
+| §3.2 D Authority/anti-forgery Evidence | `provider-outcome-and-execution-evidence.md`; `inference-boundary-and-trust-model.md`; `agent-integration-telemetry.md` | Preserve provenance and carry D-issued references; C neither mints nor validates D-authoritative evidence. |
+| §3.4 Context/Prompt-Wire | `inference-boundary-and-trust-model.md`; `provider-integration-research.md`; `agent-integration-canonical-contract.md` | Specify Agent/Provider adapter boundary; Brain semantic regions and Context ownership remain external. |
+| §3.6 Temporal/Fact→Claim/CAS-Lease | `provider-outcome-and-execution-evidence.md`; `agent-integration-failure-semantics.md`; `agent-integration-canonical-contract.md` | Correlate outcomes/revalidation; do not redefine temporal fields, revision relations, or storage linearizability. |
+| §3.7 BMCP auth/Taint/Tool Catalog | `tool-execution-boundary.md`; `inference-boundary-and-trust-model.md`; `agent-integration-telemetry.md` | Integrate authenticated dispatch and propagate Taint; caller-auth and catalog authority stay with designated Owners. |
+| Appendix A BR-02 | `provider-outcome-and-execution-evidence.md`; `agent-integration-telemetry.md`; `evidence/README.md` | Consume/correlate authoritative evidence only; D retains evidence authority. |
+| Appendix A BR-05 | `tool-execution-boundary.md`; `agent-integration-boundary.md` | Carry caller identity/transport context; do not create or override caller-auth authority. |
+| Appendix A BR-05b | `inference-boundary-and-trust-model.md`; `tool-execution-boundary.md` | Preserve verified-read versus trusted-content distinction; integration does not elevate trust. |
+| Appendix B NT-07 | `tool-execution-boundary.md`; `agent-integration-cross-owner-contract-matrix.md` | Integrate with the declared catalog; do not create a competing catalog. |
+| Appendix B NT-08 | `tool-execution-boundary.md`; `agent-integration-validation-plan.md`; `validation/README.md` | Reference parity validation/evidence; do not claim gate execution or own catalog policy. |
+
+
 Evidence: REPOSITORY_OBSERVED; V3 approval applicability remains NOT APPLICABLE TO CURRENT VERSION.
 Decision Owner: the V3 architecture approval authority.
 Cannot prove: current V3 approval, implementation completion, or acceptance of any C proposal.
@@ -237,32 +259,30 @@ Cannot prove: semantic parity from heading presence alone.
 
 ## 10. Verification snapshot
 
-**Observation date:** 2026-12-07  
-**Repository:** `oahcom/AiMemoryBrainArchitecture`  
-**PR:** #2888  
-**Head branch:** `docs/pure-arch-m12-tech-reality-001c`  
-**Observed Head:** `7fd33db142655f4de525af6917b3b121cee5a50f`  
-**Target:** `release/2026-12-07`
+**HISTORICAL_ONLY — observation date:** 2026-12-07
+**Repository:** `oahcom/AiMemoryBrainArchitecture`
+**PR:** #2888
+**Head branch at that observation:** `docs/pure-arch-m12-tech-reality-001c`
+**HISTORICAL_ONLY observed Head:** `7fd33db142655f4de525af6917b3b121cee5a50f`
+**Target branch at that observation:** `release/2026-12-07`
 
-The live PR metadata reports the target branch and exact Head above. The PR remains open and unmerged.
+The SHA `7fd33db142655f4de525af6917b3b121cee5a50f` is retained as `HISTORICAL_ONLY`; it is not the current or authoritative PR Head.
 
-The observed current-Head Workflow Runs snapshot contains:
+**HISTORICAL_ONLY Workflow Runs snapshot for that observation:**
 - 9 successful Workflow Runs.
 - 4 failed Workflow Runs.
 - 1 Workflow Run in progress.
+- Reported failures included Repository hygiene, Session Evidence Gate, Architecture document management gate, and Existing gates; Rust Phase 1 Workspace Tests was in progress at that observation.
 
-The failures include Repository hygiene, Session Evidence Gate, Architecture document management gate, and Existing gates. The Rust Phase 1 Workspace Tests run was still in progress at observation time.
+These are historical Workflow Run observations only. They do not establish the status of any later commit, do not imply that all six Required Contexts passed or failed, and must not be inherited by a later Head. The combined commit-status response at that observation contained no status entries; that absence is not evidence that CheckRuns were missing or passing.
 
-These are Workflow Run observations, not a declaration that all six Required Contexts passed or failed. The combined commit-status response contained no status entries. Do not infer missing CheckRuns.
+**Current Head and CI authority:** `DYNAMIC_GITHUB_LIVE_HEAD_CHECKRUNS`. Resolve the current exact `head.sha`, base branch, and base SHA from live GitHub PR #2888 metadata at the time of review; inspect CheckRuns attached only to that exact `head.sha`. This README intentionally contains no static current-Head SHA or current CI conclusion.
 
-Current CI authority:
 `https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2888/checks`
-
-The exact current Head must be re-read before any subsequent verification conclusion. Historical run IDs or results must not be inherited by a later Head.
 
 The independent review evidence is to be recorded in the PR #2888 review-evidence comment after the independent reviews are completed. This README does not claim that such a comment or Owner acceptance already exists.
 
-Evidence: REPOSITORY_OBSERVED at the exact Head above; individual Workflow Runs have their own current conclusions.
+Evidence: the dated snapshot above is `HISTORICAL_ONLY`; current state is dynamically resolved from live PR metadata and exact-Head CheckRuns.
 Decision Owner: repository CI authority for checks; C Owner for C acceptance; designated reviewers for review conclusions.
 Cannot prove: complete merge readiness, independent review completion, Owner acceptance, or production readiness.
 
@@ -283,13 +303,13 @@ Cannot prove: approval or completion from a change-log entry.
 
 # 首席 Agent 集成技术现实性研究
 
-**任务：** TECH-REALITY-001-C  
-**Owner：** C — Agent Integration  
-**评审级别：** R2  
-**状态：** RESEARCH IN PROGRESS；NOT FROZEN；INDEPENDENT REVIEW PENDING  
-**定位：** 研究提案；不是实现就绪或跨 Owner 已接受的合同。  
-**证据层：** 本文件为 REPOSITORY_OBSERVED；各项具体证据分类仍以对应来源文件为准。  
-**裁决 Owner：** C 负责 Agent Integration；其他 Owner 保留其原有裁决权。  
+**任务：** TECH-REALITY-001-C
+**Owner：** C — Agent Integration
+**评审级别：** R2
+**状态：** RESEARCH IN PROGRESS；NOT FROZEN；INDEPENDENT REVIEW PENDING
+**定位：** 研究提案；不是实现就绪或跨 Owner 已接受的合同。
+**证据层：** 本文件为 REPOSITORY_OBSERVED；各项具体证据分类仍以对应来源文件为准。
+**裁决 Owner：** C 负责 Agent Integration；其他 Owner 保留其原有裁决权。
 **不能证明：** 本 README 不能证明实现、生产就绪、跨 Owner 批准或任何验证 Gate 已完成。
 
 ## 1. 目的
@@ -300,8 +320,8 @@ Cannot prove: approval or completion from a change-log entry.
 
 本包属于研究和规范提案，不是生产实现、架构批准、跨 Owner Wire 冻结、Provider 批准、安全认证或实现验收。
 
-证据：REPOSITORY_OBSERVED / PROPOSED。  
-裁决 Owner：C。  
+证据：REPOSITORY_OBSERVED / PROPOSED。
+裁决 Owner：C。
 不能证明：部署行为、外部 Owner 接受或生产正确性。
 
 ## 2. 范围与非目标
@@ -323,8 +343,8 @@ Cannot prove: approval or completion from a change-log entry.
 - 声称生产实现、性能或安全验证已经完成。
 - 替代 V3 架构合同。
 
-证据：REPOSITORY_OBSERVED / PROPOSED。  
-裁决 Owner：C，同时遵守外部 Owner 的既有边界。  
+证据：REPOSITORY_OBSERVED / PROPOSED。
+裁决 Owner：C，同时遵守外部 Owner 的既有边界。
 不能证明：任何非目标事项已经获得独立批准或实现。
 
 ## 3. 合同一致性
@@ -352,8 +372,30 @@ V3 详细条款不在此复制，必须直接查阅控制文件。
 - 时间语义和提交时重新验证。
 - BMCP 调用方认证、Taint 和 Tool Catalog 一致性。
 
-证据：REPOSITORY_OBSERVED；V3 当前版本的批准适用性仍为 NOT APPLICABLE TO CURRENT VERSION。  
-裁决 Owner：V3 架构批准权威。  
+### V3 条款到文档的可追溯性
+
+V3 仍是控制性来源。本索引定位 C 对集成影响的处理位置，不复述或重新定义 V3 要求。
+
+| V3 条款 | C 负责的文档 | C 的责任边界 |
+|---|---|---|
+| §1.2 权威/依赖 | `agent-integration-boundary.md`；`agent-integration-cross-owner-contract-matrix.md`；`agent-integration-decision-record.md` | 定义 Agent 集成归属并记录依赖；不代行其他 Owner 权威。 |
+| §1.3 Phase 适用性 | `inference-boundary-and-trust-model.md`；`tool-execution-boundary.md` | 保持推理和 Tool 表面的阶段边界；不扩大 Brain/BMCP 权威。 |
+| §1.4 冻结/验收 | `agent-integration-decision-record.md`；`agent-integration-validation-plan.md` | 区分提案、冻结、实现证据与验收；C 不批准 V3。 |
+| §2.5 Phase 1 时间/只读 BMCP | `provider-outcome-and-execution-evidence.md`；`agent-integration-failure-semantics.md`；`tool-execution-boundary.md`；`agent-integration-telemetry.md` | 关联结果与观察并保持只读边界；不定义规范时间/存储语义。 |
+| §3.1 Workspace DAG/归属/SQLite UoW | `agent-integration-boundary.md`；`agent-integration-cross-owner-contract-matrix.md`；`agent-integration-technology-assessment.md` | 仅说明 Agent 集成依赖；Crate DAG 与 SQLite 事务归属仍由控制性 Owner 决定。 |
+| §3.2 D Authority/防伪 Evidence | `provider-outcome-and-execution-evidence.md`；`inference-boundary-and-trust-model.md`；`agent-integration-telemetry.md` | 保留来源链并传递 D 签发引用；C 不铸造或验证 D 权威证据。 |
+| §3.4 Context/Prompt-Wire | `inference-boundary-and-trust-model.md`；`provider-integration-research.md`；`agent-integration-canonical-contract.md` | 规定 Agent/Provider Adapter 边界；Brain 语义区域和 Context 归属仍属外部 Owner。 |
+| §3.6 Temporal/Fact→Claim/CAS-Lease | `provider-outcome-and-execution-evidence.md`；`agent-integration-failure-semantics.md`；`agent-integration-canonical-contract.md` | 关联结果/重新验证；不重定义时间字段、修订关系或存储线性化。 |
+| §3.7 BMCP 认证/Taint/Tool Catalog | `tool-execution-boundary.md`；`inference-boundary-and-trust-model.md`；`agent-integration-telemetry.md` | 集成认证 Dispatch 并传播 Taint；调用方认证和 Catalog 权威仍归指定 Owner。 |
+| 附录 A BR-02 | `provider-outcome-and-execution-evidence.md`；`agent-integration-telemetry.md`；`evidence/README.md` | 仅消费/关联权威证据；D 保留证据权威。 |
+| 附录 A BR-05 | `tool-execution-boundary.md`；`agent-integration-boundary.md` | 传递调用方身份/传输上下文；不创建或覆盖认证权威。 |
+| 附录 A BR-05b | `inference-boundary-and-trust-model.md`；`tool-execution-boundary.md` | 保留已验证读取与可信内容的区别；集成本身不提升信任。 |
+| 附录 B NT-07 | `tool-execution-boundary.md`；`agent-integration-cross-owner-contract-matrix.md` | 集成声明式 Catalog；不创建竞争性 Catalog。 |
+| 附录 B NT-08 | `tool-execution-boundary.md`；`agent-integration-validation-plan.md`；`validation/README.md` | 引用一致性验证/证据；不声称 Gate 已执行或拥有 Catalog 策略。 |
+
+
+证据：REPOSITORY_OBSERVED；V3 当前版本的批准适用性仍为 NOT APPLICABLE TO CURRENT VERSION。
+裁决 Owner：V3 架构批准权威。
 不能证明：当前 V3 已获批准、实现已经完成或任何 C 提案已被接受。
 
 ## 4. 文件索引
@@ -379,8 +421,8 @@ V3 详细条款不在此复制，必须直接查阅控制文件。
 | `evidence/README.md` | 证据索引及限制 | HISTORICAL_ONLY; REPOSITORY_OBSERVED; NOT_VERIFIED; NOT YET MEASURED | 来源权威；审计权威归 I | 真实性、批准或不可变审计 |
 | `validation/README.md` | 验证资产及结果术语 | NOT YET MEASURED; NOT VERIFIED; PASS/FAIL 仅在有证据时 | Criterion Owner 和 Gate Owner | 没有实际执行的 Gate 通过 |
 
-证据：各项分类受对应来源文件约束。  
-裁决 Owner：各行明确指定的 Owner。  
+证据：各项分类受对应来源文件约束。
+裁决 Owner：各行明确指定的 Owner。
 不能证明：文件存在或完整就意味着文件中的声明为真。
 
 ## 5. 逐条款 Owner 映射
@@ -399,8 +441,8 @@ V3 详细条款不在此复制，必须直接查阅控制文件。
 | 持久提交、持久化和可见性 | Storage | 保留提交证据边界 | 从 Provider 响应推断持久提交 |
 | 系统集成和部署 | A | 遵守集成约束 | 从研究推断部署验收 |
 
-证据：REPOSITORY_OBSERVED；Owner 引用仅构成约束。  
-裁决 Owner：表中指定的 Owner。  
+证据：REPOSITORY_OBSERVED；Owner 引用仅构成约束。
+裁决 Owner：表中指定的 Owner。
 不能证明：其他 Owner 的合同已联合采纳、批准或实现。
 
 ## 6. 必须保留的语义与安全约束
@@ -426,8 +468,8 @@ V3 详细条款不在此复制，必须直接查阅控制文件。
 17. Storage 持久性和提交可见性保持在 Storage 权威之下。
 18. 未测量阈值、历史结果和不完整证据不得升级为当前已验证声明。
 
-证据：REPOSITORY_OBSERVED / PROPOSED / OPEN / NOT YET MEASURED，以控制性来源为准。  
-裁决 Owner：C 负责 C 自有集成要求；外部决策由相应 Owner 裁决。  
+证据：REPOSITORY_OBSERVED / PROPOSED / OPEN / NOT YET MEASURED，以控制性来源为准。
+裁决 Owner：C 负责 C 自有集成要求；外部决策由相应 Owner 裁决。
 不能证明：这些约束已经实现或得到跨 Owner 接受。
 
 ## 7. OPEN 决策和未决风险
@@ -451,8 +493,8 @@ V3 详细条款不在此复制，必须直接查阅控制文件。
 
 不得通过 README 重组解决、降级或删除任何 OPEN 项。
 
-证据：OPEN；证据不足时为 NOT VERIFIED。  
-裁决 Owner：各来源条目指定的确切 Owner。  
+证据：OPEN；证据不足时为 NOT VERIFIED。
+裁决 Owner：各来源条目指定的确切 Owner。
 不能证明：问题已经解决、达成一致或获得批准。
 
 ## 8. 本研究包不能证明什么
@@ -485,8 +527,8 @@ V3 详细条款不在此复制，必须直接查阅控制文件。
 24. 研究文档本身构成 Owner 批准。
 25. 本 README 建立任何引用证据的真实性或完整性。
 
-证据：REPOSITORY_OBSERVED / NOT VERIFIED / NOT YET MEASURED，以声明为准。  
-裁决 Owner：所声明属性对应的权威。  
+证据：REPOSITORY_OBSERVED / NOT VERIFIED / NOT YET MEASURED，以声明为准。
+裁决 Owner：所声明属性对应的权威。
 不能证明：超出明确检查证据范围的任何事实。
 
 ## 9. 双语文档
@@ -513,39 +555,37 @@ V3 详细条款不在此复制，必须直接查阅控制文件。
 
 条款标识符、Owner 归属、文件路径、SHA、日期、阈值、例外、失败语义和 Phase 限制必须保持一致。
 
-证据：BILINGUAL-MANIFEST: COMPLETE；实际一致性仍须依据对应文件内容检查。  
-裁决 Owner：C 负责本研究包；各外部 Owner 保留其条款裁决权。  
+证据：BILINGUAL-MANIFEST: COMPLETE；实际一致性仍须依据对应文件内容检查。
+裁决 Owner：C 负责本研究包；各外部 Owner 保留其条款裁决权。
 不能证明：仅凭标题存在就能证明语义一致。
 
 ## 10. 验证快照
 
-**观察日期：** 2026-12-07  
-**Repository：** `oahcom/AiMemoryBrainArchitecture`  
-**PR：** #2888  
-**Head branch：** `docs/pure-arch-m12-tech-reality-001c`  
-**观察到的 Head：** `7fd33db142655f4de525af6917b3b121cee5a50f`  
-**Target：** `release/2026-12-07`
+**HISTORICAL_ONLY — 观察日期：** 2026-12-07
+**Repository：** `oahcom/AiMemoryBrainArchitecture`
+**PR：** #2888
+**该次观察时的 Head branch：** `docs/pure-arch-m12-tech-reality-001c`
+**HISTORICAL_ONLY 观察到的 Head：** `7fd33db142655f4de525af6917b3b121cee5a50f`
+**该次观察时的目标分支：** `release/2026-12-07`
 
-实时 PR 元数据报告了以上目标分支和精确 Head。PR 仍为开放状态，尚未合并。
+SHA `7fd33db142655f4de525af6917b3b121cee5a50f` 仅作为 `HISTORICAL_ONLY` 保留；它不是当前或权威 PR Head。
 
-当前 Head 的 Workflow Runs 观察快照：
+**该次观察对应的 HISTORICAL_ONLY Workflow Runs 快照：**
 - 9 项 Workflow Run 成功。
 - 4 项 Workflow Run 失败。
 - 1 项 Workflow Run 进行中。
+- 当时报告的失败包括 Repository hygiene、Session Evidence Gate、Architecture document management gate 和 Existing gates；Rust Phase 1 Workspace Tests 当时仍在进行。
 
-失败项目包括 Repository hygiene、Session Evidence Gate、Architecture document management gate 和 Existing gates。Rust Phase 1 Workspace Tests 在观察时仍在进行。
+这些只是历史 Workflow Run 观察，不证明任何后续提交的状态，不代表六项 Required Context 全部通过或全部失败，也不得由后续 Head 继承。该次观察中的 combined commit-status 响应没有 Status 条目；缺少该类条目不能证明 CheckRuns 缺失或通过。
 
-这些结果是 Workflow Run 观察，不能宣称六项 Required Context 全部通过或全部失败。Combined commit-status API 没有返回 Status 条目。不得推断缺失的 CheckRuns。
+**当前 Head 与 CI 权威：** `DYNAMIC_GITHUB_LIVE_HEAD_CHECKRUNS`。在审查时从 GitHub PR #2888 实时元数据解析当前精确 `head.sha`、目标分支和 base SHA；只检查附着于该精确 `head.sha` 的 CheckRuns。本 README 不静态记录当前 Head SHA 或当前 CI 结论。
 
-当前 CI 权威入口：
 `https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2888/checks`
-
-任何后续验证结论都必须重新读取精确的当前 Head。历史 Run 或历史结果不得继承给后续 Head。
 
 独立审查完成后，应将审查证据记录到 PR #2888 的 review-evidence 评论。本 README 不声称该评论或 Owner 接受已经存在。
 
-证据：上述精确 Head 上的 REPOSITORY_OBSERVED；每个 Workflow Run 保留自己的实际结论。  
-裁决 Owner：仓库 CI 权威负责检查；C Owner 负责 C 验收；指定审查者负责审查结论。  
+证据：上述带日期快照为 `HISTORICAL_ONLY`；当前状态必须从实时 PR 元数据和精确 Head 的 CheckRuns 动态解析。
+裁决 Owner：仓库 CI 权威负责检查；C Owner 负责 C 验收；指定审查者负责审查结论。
 不能证明：完整合并就绪、独立审查完成、Owner 接受或生产就绪。
 
 ## 11. 变更日志
@@ -555,6 +595,6 @@ V3 详细条款不在此复制，必须直接查阅控制文件。
 - 完整会话及作者证据：`14-ai-development/work-items/AID-2027-042/session-evidence.md`。
 - 结构化 Work Item 证据：`14-ai-development/work-items/AID-2027-042/manifest.yaml`。
 
-证据：HISTORICAL_ONLY / REPOSITORY_OBSERVED。  
-裁决 Owner：C 负责研究包维护；外部 Owner 保留各自决策权。  
+证据：HISTORICAL_ONLY / REPOSITORY_OBSERVED。
+裁决 Owner：C 负责研究包维护；外部 Owner 保留各自决策权。
 不能证明：变更日志条目本身构成批准或完成。
