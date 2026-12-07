@@ -13,13 +13,13 @@ document_metadata:
         value: "cfd269049313a9e655f3bbd2b671ba5a387d6ee855a2ce8f75641dada364ce1b"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
       last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; content acceptance, bilingual semantic parity, independent review and CI remain pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler design specification: extraction-normalization"
@@ -137,7 +137,7 @@ CandidateProposition {
 
 EntityMention 保留 Surface String、Source Span、候选 Entity Type、局部上下文、Scope 和 Resolution Status。TimeMention 保留原始表达式、Source Locale/Timezone、Anchor Time、解析边界、精度和解析方法。Unknown Time 必须显式表示，不能用空区间代替。
 
-## 7. Pipeline / 状态机
+## 7. 抽取阶段流水线（阶段局部状态）
 
 ~~~mermaid
 flowchart TD
@@ -154,7 +154,7 @@ flowchart TD
  J --> K[Evidence/Provenance derivation (cross-cutting)]
 ~~~
 
-状态：PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTED → VALIDATED → NORMALIZED。错误状态转为 RETRYABLE、PARTIAL、QUARANTINED 或 UNSUPPORTED。Partial IR 只能让 Provenance 已验证的字段继续流转；未解决字段仍保持 Unknown。
+阶段局部状态：PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTED → VALIDATED → NORMALIZED。错误状态转为 RETRYABLE、PARTIAL、QUARANTINED 或 UNSUPPORTED。Partial IR 只能让 Provenance 已验证的字段继续流转；未解决字段仍保持 Unknown。这些仅是抽取阶段子状态，不是 Compiler Work/Publication 状态；整体生命周期仅定义于 `compiler-state-and-producer-admission.md` §2。
 
 ## 8. 不变量
 

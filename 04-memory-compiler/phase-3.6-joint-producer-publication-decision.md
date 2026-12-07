@@ -13,7 +13,7 @@ document_metadata:
         value: "fa0ba5e0bd12bcea7f60247a447daaa0a598bc3a551b759dd728e5575a092594"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Restored byte-for-byte from Owner source branch; Owner acceptance remains pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -67,11 +67,21 @@ document_metadata:
 
 Recompile of the same obligation retains the root `WorkItemId` and creates a new `DerivationRunId`. If it is independently scheduled, E must register a child WorkItem with D before enqueue/lease/execute. The child is linked to the root and participates in the same root barrier accounting. E may not create a fresh unlinked root to evade a fence.
 
-## 2. Required lifecycle
+## 2. Required lifecycle — canonical state mapping
 
-`Accepted → Registered → Queued → Leased → Running → StagedPrivate → DependenciesRegistered → PublishGatePending → Published`
+The normative work/publication transitions are defined only in `compiler-state-and-producer-admission.md` §2. The labels historically used by this phase record are aliases, not a second state machine.
 
-Terminal dispositions are separate from queue state. `DLQ`, `LeaseExpired`, `WorkerLost`, `RetryPending` and `StagedPrivate` are non-terminal. A root with multiple outputs/children becomes terminal only after every declared output and descendant has a durable terminal disposition and no attempt can publish.
+| Phase 3.6 label | Canonical state | Required meaning |
+|---|---|---|
+| `Accepted` | `ACCEPTED` | Durable E acceptance; no execution until D registration |
+| `Registered` | `REGISTERED` | D's durable ProducerRegistrationReceipt is confirmed |
+| `Queued` / `Leased` / `Running` | Same canonical states | Dispatch and execution; a lease is not a canonical transaction lock |
+| `StagedPrivate` | `STAGED_PRIVATE` | Immutable bytes remain private and non-queryable |
+| `DependenciesRegistered` | `DEPENDENCIES_COMPLETE` | Complete direct/transitive dependency set and D receipts exist |
+| `PublishGatePending` | `PREPARE_HIDDEN` or `DECISION_PENDING` | Prepare-Hidden applies only after every required participant is durably prepared; otherwise remain private/pending |
+| `Published` | `PUBLISHED` | Requires durable participant commit and matching PublicationReceipt/visibility readback |
+| `RetryPending` / `DLQ` / `LeaseExpired` / `WorkerLost` | `RETRY_QUEUED` / `DLQ_PARKED` / attempt condition | Nonterminal; none closes D's barrier |
+| `Terminal` | `TERMINAL` | All outputs/replays are reconciled and D accepts durable terminal evidence |
 
 E MUST obtain D's durable ProducerRegistrationReceipt before queue insertion, leasing, execution, source dereference or staging. A lost response is resolved by retrying the same idempotency key and request digest; it must return the original receipt or a deterministic conflict.
 

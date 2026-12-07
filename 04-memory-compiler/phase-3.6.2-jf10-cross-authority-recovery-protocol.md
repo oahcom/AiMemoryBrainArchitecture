@@ -13,7 +13,7 @@ document_metadata:
         value: "55f2e223309ddf5cdfbfee1aef621f8e60ec5d6039a461163a61d344f7d56cac"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Restored byte-for-byte from Owner source branch; Owner acceptance remains pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -312,23 +312,39 @@ D fence installation and the Storage prepared participant share the same Canonic
 
 This is not an I override of D. It is the shared local ordering mechanism that prevents a fence from slipping between the D check and the owner visibility commit.
 
-## D. Durable state machine
+## D. Mapping to the canonical compiler/publication state machine
 
-| State | Authority | Legal next state | Forbidden shortcut |
-|---|---|---|---|
-| PRIVATE_STAGED | E/Storage | DEPENDENCIES_COMPLETE | Reader visibility or Published |
-| DEPENDENCIES_COMPLETE | D/E | OWNER_PREPARED or REJECTED | Publish without full lineage |
-| OWNER_PREPARED | Storage DB participant | I_ORDER_PENDING | Release locks or expose bytes |
-| I_ORDER_PENDING | I coordinator | I_COMMIT_DECIDED, I_ABORT_DECIDED or IN_DOUBT | Treat timeout as abort/success |
-| I_COMMIT_DECIDED | I coordinator | OWNER_COMMITTED after participant commit | Mint another ID; report Published before DB commit |
-| I_ABORT_DECIDED | I coordinator | OWNER_ABORTED after participant rollback | Publish or retry under changed digest |
-| IN_DOUBT | I + Storage recovery | I_COMMIT_DECIDED or I_ABORT_DECIDED after authoritative recovery | Release locks, advance revocation past unknown order, or expose bytes |
-| OWNER_COMMITTED | Storage | PUBLISHED receipt readback; E may terminalize | Duplicate visibility effect |
-| OWNER_ABORTED | Storage | REJECTED/SUPPRESSED after all outputs resolved | Reopen same intent with changed digest |
+The sole normative compiler/publication transition system is `04-memory-compiler/compiler-state-and-producer-admission.md` §2. The following JF-10 labels are protocol-local evidence labels only; they do not form a second compiler state machine.
 
-COMMIT_WON is the I ordering/commit decision; PUBLISHED is the Storage participant commit plus exact PublicationReceipt readback. These are distinct states. The complete cross-authority operation is successful only when both are evidenced.
+| JF-10 v2 label | Canonical state | Required interpretation |
+|---|---|---|
+| `PRIVATE_STAGED` | `STAGED_PRIVATE` | Staged bytes are private and non-queryable |
+| `DEPENDENCIES_COMPLETE` | `DEPENDENCIES_COMPLETE` | Complete D dependency/lineage receipts exist |
+| `OWNER_PREPARED` | `PREPARE_HIDDEN` | Every required participant is durably prepared; no visibility pointer is published |
+| `I_ORDER_PENDING` | `DECISION_PENDING` | Await the same operation's authoritative I coordinator decision |
+| `IN_DOUBT` | `UNKNOWN_RECONCILIATION` | Keep participants hidden/locked and reconcile the same ID/digest |
+| `I_COMMIT_DECIDED` | `COMMIT_DECIDED` | Coordinator COMMIT is not reader visibility |
+| `I_ABORT_DECIDED` | `ABORT_DECIDED` | Roll back the exact prepared participant(s) |
+| `OWNER_COMMITTED` | `OWNER_COMMIT_PENDING` until receipt readback; then `PUBLISHED` | Only the durable Storage participant commit plus exact PublicationReceipt readback permits `PUBLISHED` |
+| `OWNER_ABORTED` | `SUPPRESSED_QUARANTINED` | Remains nonterminal until all outputs are resolved and D accepts terminal evidence |
+
+`COMMIT_WON` is the I ordering result; it is never a substitute for the Storage visibility commit. The coordinator's durable decision, participant completion, visibility pointer and PublicationReceipt must all bind the same immutable operation ID/digest, participant/XID and owner boundary.
 
 ## E. Recovery and crash matrix
+
+
+**Normative Prepare-Hidden four-scenario decision table (issue #2914 acceptance item A9-2):**
+
+| Scenario | Visibility before resolution | Deterministic recovery | Fail-closed condition |
+|---|---|---|---|
+| 1. Prepared, no durable commit decision | Every participant remains hidden | On timeout, start deterministic reconciliation/cleanup while keeping data hidden. Roll back and release the prepared participant only after durable ABORT or authoritative proof of non-admission; otherwise retain it in UNKNOWN and continue reconciliation with the original operation ID/digest | Timeout, missing ACK or absent local row is not abort evidence |
+| 2. Hidden participant not yet published | Prepared bytes remain private | On durable COMMIT, forward-commit the exact prepared XID and read back the matching PublicationReceipt; on durable ABORT, roll back the exact XID | Unknown decision or incomplete participant result remains hidden |
+| 3. One participant succeeds while another is unconfirmed | No participant exposes data independently | Resolve one durable coordinator decision, then uniformly complete all exact participants on COMMIT or roll all back on ABORT | Partial success or unresolved participant remains hidden; no half-visible state |
+| 4. Both sides / coordinator result unknown | Isolate the operation and reject affected reads/publication | Authenticated deterministic coordinator lookup and participant reconciliation using the same IDs/digests | Until the unique durable decision and all participant outcomes are proven, remain `UNKNOWN_RECONCILIATION` |
+
+Ordinary concurrent reads have zero visibility before canonical `PUBLISHED`. Absence of a decision, timeout, process death or stale replica is never by itself a NOT_COMMITTED result.
+
+**Failure-point matrix:**
 
 | Failure point | Required durable state | Recovery |
 |---|---|---|
