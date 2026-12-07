@@ -2533,6 +2533,36 @@ class RepositoryHygieneTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn("directories=3 manifest_backed=3 indexed=2 rows_required=0", result.stdout)
 
+    def test_stage_zero_null_nested_identity_does_not_exempt_index_row(self):
+        files = {
+            "14-ai-development/work-items/INDEX.md": "",
+            "14-ai-development/work-items/AID-2026-998/manifest.yaml": (
+                'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+                'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+                'date: "2026-12-01"\n'
+                'work_item_id: "AID-2026-998"\n'
+                'title: "Stage 0"\n'
+                "work_item:\n"
+                "  proposed_id: null\n"
+            ),
+            "14-ai-development/work-items/AID-2026-999/manifest.yaml": (
+                'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+                'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+                'date: "2026-12-01"\n'
+                'work_item_id: "AID-2026-999"\n'
+                'title: "Stage 0"\n'
+                "work_item:\n"
+                '  proposed_id: "AID-2026-999"\n'
+                "  title: null\n"
+            ),
+        }
+        self.commit(files)
+
+        result = self.run_checker_args("--head-tree-only")
+        self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
+        self.assertIn("AID-2026-998", result.stderr)
+        self.assertIn("AID-2026-999", result.stderr)
+
     def test_invalid_manifest_identity_does_not_exempt_index_row(self):
         self.commit({
             "14-ai-development/work-items/INDEX.md": "",

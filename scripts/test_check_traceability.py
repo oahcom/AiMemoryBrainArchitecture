@@ -261,6 +261,18 @@ class TraceabilityTests(unittest.TestCase):
                 ):
                     stage0_nested_scalars(["work_item: {}".format(value)])
 
+    def test_stage0_nested_scalars_rejects_explicit_null_identity_scalars(self) -> None:
+        for key in ("proposed_id", "title"):
+            with self.subTest(key=key):
+                source = [
+                    "work_item:",
+                    "  {}: null".format(key),
+                ]
+                with self.assertRaisesRegex(
+                    ValueError, "must be a non-null string scalar"
+                ):
+                    stage0_nested_scalars(source)
+
     def test_t01_valid_unique_requirement_and_issue_url_passes(self) -> None:
         code, output = self.check()
         self.assertEqual(code, 0, output)

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Check committed repository hygiene and PR new-file admission."""
+"""Check committed repository hygiene and PR new-file admission.
+
+INDEX membership exempts identity-valid manifests only. Full manifest-schema
+compliance is evaluated independently by the Work Item manifest schema check.
+"""
 
 import argparse
 import hashlib
@@ -739,7 +743,12 @@ def index_entry_directories(text):
 
 
 def _manifest_identity_is_valid(text, aid):
-    """Return whether committed manifest YAML grants registration authority."""
+    """Return whether a committed manifest is identity-valid for INDEX exemption.
+
+    This checks YAML shape and shared identity rules, not the complete manifest
+    schema. Full schema compliance belongs to the independent Work Item
+    manifest schema check and is not an INDEX membership prerequisite.
+    """
     try:
         data = yaml.safe_load(text)
         root_node = yaml.compose(text, Loader=yaml.SafeLoader)
@@ -788,6 +797,12 @@ def check_index_membership(root, commit, head_paths):
     checked, so a deleted row and a deleted directory each fail. The set of
     directories is read from the committed tree, like the denylist above, so a
     working-copy edit cannot launder a missing entry.
+
+    A manifest exempts its AID directory from a physical INDEX row only when it
+    is identity-valid under the shared identity policy. This is deliberately
+    not full schema validation; the independent Work Item manifest schema
+    check owns that requirement. Directories without identity-valid manifests
+    remain legacy/non-manifest entries and still require INDEX rows.
 
     What this deliberately does NOT verify: membership only. It does not check
     that a row's Status/Review/Acceptance text agrees with the item's own
@@ -893,7 +908,9 @@ def check_index_membership(root, commit, head_paths):
         f"directories={len(directories)} "
         f"manifest_backed={len(manifests)} "
         f"indexed={len(entries)} "
-        f"rows_required={len(required_rows)}"
+        f"rows_required={len(required_rows)} "
+        "exemption_basis=identity-valid-only "
+        "full_schema_validation=independent"
     )
 
     return violations

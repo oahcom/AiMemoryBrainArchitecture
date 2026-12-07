@@ -262,7 +262,7 @@ def manifest_identity_error(
 
 
 def stage0_nested_scalars(lines: List[str]) -> Dict[str, Optional[str]]:
-    """Read direct Stage 0 identity scalars using PyYAML's YAML semantics."""
+    """Read direct Stage 0 identity scalars; present values must be non-null strings."""
     source = "\n".join(lines)
     try:
         document = yaml.safe_load(source)
@@ -306,8 +306,10 @@ def stage0_nested_scalars(lines: List[str]) -> Dict[str, Optional[str]]:
         if result_key in found:
             raise ValueError("duplicate nested Stage 0 key %s" % key)
         value = nested_data.get(key)
-        if value is not None and not isinstance(value, str):
-            raise ValueError("work_item.{} must be a string scalar".format(key))
+        if not isinstance(value, str):
+            raise ValueError(
+                "work_item.{} must be a non-null string scalar".format(key)
+            )
         found[result_key] = value
 
     return found
