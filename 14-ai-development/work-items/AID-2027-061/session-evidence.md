@@ -51,7 +51,7 @@ document_metadata:
 - Role: CORRECTOR
 - Date: 2026-12-06
 - Attribution: user-authorized operator (delegated by account owner)
-- Implementing AI session identifier (historical session; earlier revision only): `6b15a721-2e40-83ee-8844-46d1390ca17c` (RECORDED; independent session readback retrieved a transcript describing an earlier Option C revision at PR head `92e60c2a457073fc0cc07b43078c59a0cae8c153`. This transcript is NOT evidence for the frozen Option B text at PR HEAD `2342107159c22a8d4594316b47495c2a9f3157e8`.)
+- Implementing AI session identifier (historical session; earlier revision only): `6b15a721-2e40-83ee-8844-46d1390ca17c` (RECORDED; independent session readback retrieved a transcript describing an earlier Option C revision at PR head `92e60c2a457073fc0cc07b43078c59a0cae8c153`. This transcript is NOT evidence for the Option B text on the PR branch.)
 implementing_ai_session: 6b15a721-2e40-83ee-8844-46d1390ca17c
 - Earlier initial-drafting AI session identifier: NOT_RECORDED (it was not captured; no historical UUID is inferred or fabricated)
 - Executed prompt source: `D:\code\chatgpt-session-ops\prompts\1872-arch-09-convergence-07.md`
@@ -99,14 +99,14 @@ The committed snapshot SHA-256 and byte count were measured from the local file 
 - The authoritative A allocation exists at `refs/heads/aid-claims/AID-2027-061` with claim commit `fb3fe313fa76c933d19de7484265359b43162a35`. Its immutable record binds `AID-2027-061` to PR #2865, branch `docs/arch-09-security-convergence-1872`, and manifest `14-ai-development/work-items/AID-2027-061/manifest.yaml`.
 - The B projection exists in `refs/heads/work-item-claims` at registry commit `9ecc71701ab4fe4ffafee8c96eba5691b94082ab`; its `AID-2027-061` row points to the same A claim ref and commit SHA.
 - The repository's authorized idempotent repair command was executed from an isolated temporary worktree: `python3 scripts/ci/claim_work_item.py --id AID-2027-061 --pull-request 2865 --repository oahcom/AiMemoryBrainArchitecture --source-branch docs/arch-09-security-convergence-1872 --repair-projection`. Result: `CLAIMED AID-2027-061; existing A authority; B projection updated` (exit 0). The existing matching A ref was not recreated or modified.
-- A read-only census of `refs/heads/aid-claims/*` observed `AID-2027-065` as the maximum registered identifier at `2026-12-07T10:09:40Z`; the manifest records that observation separately from the original claim timestamp.
+- A read-only census of `refs/heads/aid-claims/*` was recorded at `2026-12-07T10:09:40Z`, but the maximum registered identifier was not verified; the manifest records `observed_max_registered_id: NOT_VERIFIED`.
 
 3. The work-item record preserves the M08 ownership boundary.
    - M08 owns the Principal/Actor/Authorization axis.
    - PR #2865 excludes Principal files and does not claim to close #1136.
 
 4. Session history and evidence limits remain explicit.
-   - Session identifier `6b15a721-2e40-83ee-8844-46d1390ca17c` remains recorded, but its retrieved transcript describes an earlier Option C revision at PR head `92e60c2a457073fc0cc07b43078c59a0cae8c153`; it is NOT evidence for the frozen Option B text at PR HEAD `2342107159c22a8d4594316b47495c2a9f3157e8`.
+   - Session identifier `6b15a721-2e40-83ee-8844-46d1390ca17c` remains recorded, but its retrieved transcript describes an earlier Option C revision at PR head `92e60c2a457073fc0cc07b43078c59a0cae8c153`; it is NOT evidence for the Option B text on the PR branch.
    - The earlier initial-drafting session identifier was not captured and remains `NOT_RECORDED`; no historical UUID is inferred.
    - The Round 1 reviewer reference was operator-supplied; direct session readback was not established by the original evidence.
    - No session identifier, Owner approval or external prompt-source provenance is inferred.
@@ -132,11 +132,11 @@ The complete response from the original implementing session was not captured as
 
 ## AI-visible output limitations
 
-- The three in-scope files in this corrective update are committed through GitHub MCP directly to the PR branch; no local `git push` is used.
+- The three in-scope files in this corrective update are committed to the PR branch; the branch was pushed from the operator workstation.
 - The PR description is updated to remove the stale historical HEAD SHA and avoid duplicating a drifting live HEAD value.
 - No CI workflow is rerun by this session; exact-head CI results remain pending until observed on the live PR head.
 - The immutable prompt snapshot is preserved; its external source provenance remains `NOT_VERIFIED`.
-- The session identifier `6b15a721-2e40-83ee-8844-46d1390ca17c` is recorded, but independent readback shows that its transcript describes an earlier Option C revision at PR head `92e60c2a457073fc0cc07b43078c59a0cae8c153`. It is not evidence for the frozen Option B text at PR HEAD `2342107159c22a8d4594316b47495c2a9f3157e8`. The earlier initial-drafting session remains `NOT_RECORDED`; `review.status` remains `PENDING`.
+- The session identifier `6b15a721-2e40-83ee-8844-46d1390ca17c` is recorded, but independent readback shows that its transcript describes an earlier Option C revision at PR head `92e60c2a457073fc0cc07b43078c59a0cae8c153`. It is not evidence for the Option B text on the PR branch. The earlier initial-drafting session remains `NOT_RECORDED`; `review.status` remains `PENDING`.
 - No Owner approval, domain-owner acceptance, runtime implementation/conformance, physical erasure or Global Forget Completion is claimed.
 - The Round 1 reviewer result remains operator-supplied; direct session readback is not newly established here.
 
