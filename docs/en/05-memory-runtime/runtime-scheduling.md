@@ -13,7 +13,7 @@ document_metadata:
         value: "09b8a19d0f2fa1a823200e7d6c829ba59e64243254327f21560e1ee1b582efcb"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Mirror body retained unchanged; semantic parity checked at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -62,8 +62,11 @@ Owns request classification, admission, retrieval routing, parallel channel exec
 ## 3. Responsibilities / Non-Responsibilities
 Runtime scheduler is an internal Brain execution coordinator. Agent intent/plan/observation/outcome are signals for relevance and priority, not instructions that can override Brain limits, authorization or policy. Scheduler never interprets memory text as executable control.
 
+### Typed authority boundary
+D is the sole logical ForgetFence issuer and canonical-commit authority; only D issues/advances `ForgetFenceGeneration`/`ForgetFenceCursor`. I owns authorization, `PermissionEpoch`, revocation, and global Forget policy/completion, and MUST NOT issue/advance D's fence. E owns compilation and derived-index projection/publication. F only consumes D/I authority and maintains local `IndexWatermark` and `runtime-local invalidation generation`. G alone owns `ContextVersion`. These are opaque owner/domain-scoped strong types: cross-type/authority comparison, conversion, increment, or substitution MUST NOT occur. Before cache reads, candidate admission, activation output, queue dequeue, final serialization, and G handoff, F MUST revalidate current I PermissionEpoch and D ForgetFence through their respective authorities; notifications, cancellation, eviction, and local invalidation are optimizations, never safety proof.
+
 ## 4. Inputs / Outputs
-Input: authenticated RecallRequest, resolved scopes/permission epoch, query class, deadline, candidate/evidence budgets, required consistency fence, cancellation token, policy and resource configuration. Output: admitted/rejected/deferred request, execution plan, channel outcomes, completeness/omissions, resource/timing metrics.
+Input: authenticated RecallRequest, resolved scopes/I `PermissionEpoch`, query class, deadline, candidate/evidence budgets, required consistency fence, cancellation token, policy and resource configuration. Output: admitted/rejected/deferred request, execution plan, channel outcomes, completeness/omissions, resource/timing metrics.
 
 ## 5. Request Classification
 CANDIDATE classes:
@@ -108,13 +111,13 @@ Cancellation is cooperative and propagated through channel tasks, graph traversa
 Per-principal and per-session quotas prevent noisy-neighbor starvation. Separate interactive Recall from background refresh pools. CPU for parsing, query planning, fusion and graph traversal; RAM for bounded candidates, Working Sets and caches; disk I/O for structured/full-text/vector/temporal indexes; optional GPU for embedding inference or optional reranking only. GPU queue saturation must not block deterministic lexical/structured Recall. No GPU requirement for default path.
 
 ## 12. Scope / Permission
-Admission occurs only after authenticated identity and authorization. Each channel independently enforces Scope-before-Candidate. Priority cannot broaden Scope. Queue entries carry principal, scopes, policy epoch, Forget epoch and expiry. Recheck authorization when dequeued and before final response; if policy changes, cancel or replan.
+Admission occurs only after authenticated identity and authorization. Each channel independently enforces Scope-before-Candidate. Priority cannot broaden Scope. Queue entries carry principal, scopes, I `PermissionEpoch`, D `ForgetFenceGeneration`/`ForgetFenceCursor` and expiry. Recheck authorization when dequeued and before final response; if policy changes, cancel or replan.
 
 ## 13. Version / Freshness
 Scheduler carries requested canonical/index fence and per-channel watermarks through execution. It may wait for publication only within deadline; otherwise return partial with exact lag. Canonical/Forget status rechecked at commit-to-response boundary. Stale channels cannot be marked complete.
 
 ## 14. Cache Semantics
-Scheduler can coalesce identical safe requests only when principal/scope/environment/permission/Forget epochs, query fingerprint, config and consistency fence match. Shared in-flight work must not mix authorization contexts. Cancellation of one waiter must not cancel shared work still needed by other authorized waiters; per-waiter response authorization is still required.
+Scheduler can coalesce identical safe requests only when principal/scope/environment/I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor`, query fingerprint, config and consistency fence match. Shared in-flight work must not mix authorization contexts. Cancellation of one waiter must not cancel shared work still needed by other authorized waiters; per-waiter response authorization is still required.
 
 ## 15. Failure Handling
 Overload -> typed rejection/defer; channel failure -> partial; canonical/auth failure -> fail closed where safety cannot be proven; GPU failure -> deterministic non-GPU route; disk saturation -> bounded retry or partial/unavailable; cancellation -> no late response; scheduler crash -> request lost/failed, never false complete. Retry policy is bounded and read-only/idempotent.
@@ -126,7 +129,7 @@ Measure admission wait, queue age, per-stage latency, parallelism, CPU time, RAM
 Track queue depth/age by priority and scope class, rejected/deferred rate, per-channel latency, deadline misses, cancellation propagation, budget exhaustion, graph fan-out, CPU/RAM/disk/GPU saturation, partial results and noisy-neighbor throttling. IDs in traces, not metric labels. Logs exclude raw Memory/evidence content and unauthorized counts.
 
 ## 18. Interfaces
-H/I provide authenticated identity, policy epoch and authorization; Retrieval Engine provides channel plan and candidate streams; Cache/Working Set provides scoped reads and invalidation; E provides index watermarks; D provides canonical fences; G receives result/completeness and recommendation. Typed outcomes must distinguish rejected, overloaded, cancelled, partial, degraded, complete and unavailable. Exact wire codes belong to H.
+H/I provide authenticated identity, I `PermissionEpoch` and authorization; Retrieval Engine provides channel plan and candidate streams; Cache/Working Set provides scoped reads and invalidation; E provides index watermarks; D provides canonical fences; G receives result/completeness and recommendation. Typed outcomes must distinguish rejected, overloaded, cancelled, partial, degraded, complete and unavailable. Exact wire codes belong to H.
 
 ## 19. Test Scenarios
 Burst Recall; one principal noisy-neighbor; graph fan-out adversarial input; slow vector channel while lexical succeeds; GPU offline; disk saturation; deadline/cancel mid-ANN; permission revoked while queued; Forget while running; index watermark below required fence; identical request coalescing with different scope must not share; partial result never reported complete.
@@ -137,6 +140,5 @@ D canonical read/fence; E index adapters/watermarks; G context requirements and 
 ## 21. Open Questions
 OPEN: workload classes and SLO targets; H cancellation/error codes; I per-principal quota identity; E watermark semantics. CANDIDATE: async task groups in modular monolith, bounded per-class queues, deterministic fallback. TO_VALIDATE: scheduler policy, parallelism, queue caps, resource isolation and hardware benchmarks.
 
-
 ## 22. Data Model
-ScheduledRequest binds request_id, authenticated principal, normalized Scope refs, environment/task/session refs, permission_epoch, Forget_epoch, request_class, deadline, cancellation state, required canonical/index fence, reserved CPU/RAM/candidate/evidence budgets and correlation_id. ChannelTask binds channel_id, scoped predicate digest, local candidate/fan-out/time budgets, source watermark, task state and outcome. SchedulerLease records admitted quota reservation, expiry and release state. These are Runtime execution records, not canonical domain objects or Agent Planning State.
+ScheduledRequest binds request_id, authenticated principal, normalized Scope refs, environment/task/session refs, permission_epoch, forget_fence_generation: D `ForgetFenceGeneration`, forget_fence_cursor: D `ForgetFenceCursor`, request_class, deadline, cancellation state, required canonical/index fence, reserved CPU/RAM/candidate/evidence budgets and correlation_id. ChannelTask binds channel_id, scoped predicate digest, local candidate/fan-out/time budgets, source watermark, task state and outcome. SchedulerLease records admitted quota reservation, expiry and release state. These are Runtime execution records, not canonical domain objects or Agent Planning State.

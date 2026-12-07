@@ -77,6 +77,9 @@ Memory Runtime 是 Brain 有界的在线读取/激活执行层。它解释 Recal
 
 Runtime 选择哪些已授权 Memory 是有用的 Candidate，并提出 Activation Recommendation。它不能判断 Claim 是否真实、解决 ConflictSet、提升 Claim，或宣布 Memory 已 Forgotten。它为 G 保留 Disputed/Retracted/Superseded 状态。Canonical Memory 是权威；Index、Cache 和 Working Set 都是可丢弃 Projection。结果引用准确的 Canonical Memory Version，不创建 Memory。
 
+### 类型化权威边界
+D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签发/推进 `ForgetFenceGeneration`/`ForgetFenceCursor`；I 拥有授权、`PermissionEpoch`、撤销及全局 Forget 政策/完成权威，不得签发/推进 D Fence；E 负责编译和派生索引投影/发布；F 只消费 D/I 权威并维护本地 `IndexWatermark` 与 `runtime-local invalidation generation`；G 独占 `ContextVersion`。这些是按 Owner/Domain 限定的不透明强类型，跨类型/权威比较、转换、递增或替代均 MUST NOT。F 在缓存读取、候选准入、激活输出、队列出队、最终序列化及 G Handoff 前，MUST 分别向 I/D 重新验证当前 PermissionEpoch 与 ForgetFence；通知、取消、驱逐和本地失效仅是优化，不是安全证明。
+
 ## 4. 输入 / 输出
 
 输入：来自 I/H 的已认证 Principal 和已解析 Scope Context；Recall Request（Query Text/Structured Filter、Purpose、Target Context Hint、Task/Session/Environment Ref、Result/Evidence Budget、Consistency Requirement、Deadline/Cancellation）；作为不可信 Relevance Signal 的 Agent Telemetry；D Canonical Metadata 和已授权 Evidence；E Commit Event、Index Publication 和 Watermark；Policy/Configuration Version 与 Resource Limit。
@@ -85,7 +88,7 @@ Runtime 选择哪些已授权 Memory 是有用的 Candidate，并提出 Activati
 
 ## 5. 数据模型
 
-RuntimeSession 绑定不透明 Session ID、已认证 Principal、Agent/Instance、User/Project/Agent/Task/Session/Environment Scope、Permission Epoch/Policy Version、Generation/Cancellation State、有界 Working Set、Quota 和 Expiry。它不是 Agent Planning State，也不是 Memory Context。
+RuntimeSession 绑定不透明 Session ID、已认证 Principal、Agent/Instance、User/Project/Agent/Task/Session/Environment Scope、I `PermissionEpoch`/Policy Version、Generation/Cancellation State、有界 Working Set、Quota 和 Expiry。它不是 Agent Planning State，也不是 Memory Context。
 
 RecallRequest 在 Admission 后不可变。RetrievalResult 是不可变响应快照。Candidate Ref 指向准确 Memory Version。WorkingSetEntry 是带 Invalidation Metadata 的有界 Projection/Reference。
 
@@ -133,7 +136,7 @@ Scope 是 Namespace/Applicability；Permission 是 Operation Authorization。二
 
 ## 11. Cache 语义
 
-Cache Key 包含 Authenticated Principal、Normalized Scope Set、Environment、Permission Epoch/Policy Version、Query Fingerprint、Retrieval Config Version、Index Generation/Freshness Fence 和 Canonical/Forget Epoch。Cache Hit 在披露前重新验证 Revocation/Forget 和 Canonical Version。默认不缓存敏感 Evidence Payload。
+Cache Key 包含 Authenticated Principal、Normalized Scope Set、Environment、I `PermissionEpoch`/Policy Version、Query Fingerprint、Retrieval Config Version、Index Generation/Freshness Fence 和 D `CanonicalCommitCursor` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`。Cache Hit 在披露前重新验证 Revocation/Forget 和 Canonical Version。默认不缓存敏感 Evidence Payload。
 
 ## 12. 故障处理
 
@@ -149,11 +152,11 @@ Auth/Policy 不可用：Fail-closed。Canonical Store 不可用：不得依赖�
 
 ## 15. 接口
 
-D → F：按 ID/准确 Version 进行 Canonical Read；Typed Ref；Lifecycle/Epistemic/Validity；已授权 Evidence/Provenance Dereference。
+D → F：按 ID/准确 Version 的 Canonical Read、Canonical Commit/Lifecycle 与唯一权威 ForgetFence。
 
-E → F：Canonical Commit Event、Projection Publication、Index Watermark、Forget/Retraction Feed。
+E → F：Derived-index Projection/Publication 与 Projection Progress。
 
-I → F：Authenticated Principal、Scope Resolution、Permission Decision/Epoch、Revocation 和 Forget Fence。
+I → F：Authenticated Principal、Scope Resolution、PermissionEpoch、Authorization Decision、Revocation 和 Global Forget Policy/Completion（不签发 D Fence）。F 维护本地 IndexWatermark/Invalidation Generation；G 独占 ContextVersion。
 
 F → G：RetrievalResult、CandidateMemory、ActivationRecommendation、EvidenceSummary、Completeness、Freshness、Memory Version 和 Reason Code。
 
@@ -169,7 +172,7 @@ D Canonical Schema/Lifecycle；E Canonical Commit/Index Publication/Watermark；
 
 ## 18. 开放问题
 
-OPEN：D Canonical Read/Lifecycle Snapshot Consistency；E Watermark Granularity/Replay Ordering；I Permission Epoch/Revocation SLA；G Candidate/Evidence Payload；H Request Envelope。CANDIDATE：Modular Monolith Task Group。TO_VALIDATE：Routing Quality、Channel Budget、Cache Benefit 和 Local Hardware Limit。
+OPEN：D Canonical Read/Lifecycle Snapshot Consistency；E Watermark Granularity/Replay Ordering；I I `PermissionEpoch`/Revocation SLA；G Candidate/Evidence Payload；H Request Envelope。CANDIDATE：Modular Monolith Task Group。TO_VALIDATE：Routing Quality、Channel Budget、Cache Benefit 和 Local Hardware Limit。
 
 ## Phase 3.5 — Forget 与 Cursor 集成
 
@@ -212,7 +215,7 @@ Owner E 负责编译、派生索引投影、索引发布，以及 `IndexWatermar
 
 Owner F 负责检索阶段对 `IndexWatermark` 的消费、新鲜度评估、检索一致性执行，以及对过期或未授权候选项的 Runtime 抑制。
 
-Owner I 负责授权策略、`PermissionEpoch`、权限决策、撤销和全局 Forget 策略。I 不负责派生索引编译、投影、发布或 Watermark 正确性。
+Owner I 负责授权策略、`PermissionEpoch`、权限决策、撤销和全局 Forget 政策/完成；Owner D 独占 `ForgetFenceGeneration`/`ForgetFenceCursor` 签发推进权及 Canonical Commit Authority。I 不负责派生索引编译、投影、发布或 Watermark 正确性。
 
 Owner H 负责协议级消息与传输合同定义及其相关协议权威边界。协议采纳必须经过 H Owner 和 Architecture Owner 的明确批准。
 

@@ -74,11 +74,14 @@ document_metadata:
 
 Runtime 拥有执行计划和 Candidate Response。D 拥有 Memory/Version/Claim/Entity/Relation/Evidence Identity 及 Canonical Status。E 拥有 Compilation、Canonical Commit Publication 和 Index Projection。I 拥有 Identity/Authorization。Runtime 不能从 Index Metadata 推断授权，也不能解决 Disputed Claim。
 
+### 类型化权威边界
+D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签发/推进 `ForgetFenceGeneration`/`ForgetFenceCursor`；I 拥有授权、`PermissionEpoch`、撤销及全局 Forget 政策/完成权威，不得签发/推进 D Fence；E 负责编译和派生索引投影/发布；F 只消费 D/I 权威并维护本地 `IndexWatermark` 与 `runtime-local invalidation generation`；G 独占 `ContextVersion`。这些是按 Owner/Domain 限定的不透明强类型，跨类型/权威比较、转换、递增或替代均 MUST NOT。F 在缓存读取、候选准入、激活输出、队列出队、最终序列化及 G Handoff 前，MUST 分别向 I/D 重新验证当前 PermissionEpoch 与 ForgetFence；通知、取消、驱逐和本地失效仅是优化，不是安全证明。
+
 ## 4. 输入 / 输出
 
 RecallQuery：Request/Schema ID、Trusted Principal、Purpose、Query Text 和 Structured Predicate、Required Scope/Environment/Task/Session、Time Window/Mode、Entity Ref/Mention、Relation Constraint、Channel Hint、Consistency Fence、Result/Candidate/Evidence Budget、Deadline/Cancellation 和 Runtime Config Version。
 
-RetrievalResult：Result/Request ID、Candidate Ref、Completeness、Omission、按 Channel 的 Freshness、Canonical Fence、Policy Epoch、Timing 和 Warning。CandidateRef：memory_id、memory_version_id、claim_refs、match_channels、Per-channel Feature、Rank Explanation、Lifecycle/Epistemic/Validity、Provenance Ref 和 Evidence Summary。
+RetrievalResult：Result/Request ID、Candidate Ref、Completeness、Omission、按 Channel 的 Freshness、Canonical Fence、I `PermissionEpoch`、Timing 和 Warning。CandidateRef：memory_id、memory_version_id、claim_refs、match_channels、Per-channel Feature、Rank Explanation、Lifecycle/Epistemic/Validity、Provenance Ref 和 Evidence Summary。
 
 ## 5. 数据模型与 Channel 语义
 
@@ -102,12 +105,12 @@ RetrievalResult：Result/Request ID、Candidate Ref、Completeness、Omission、
 
 执行步骤：
 1. 认证 Principal，并通过 I 解析权威 Scope/Permission Envelope。
-2. 根据已解析 Scope 和 Policy Epoch 构建 Trusted Scope Predicate。Caller 原始 Filter 不能授予访问权。
+2. 根据已解析 Scope 和 I `PermissionEpoch` 构建 Trusted Scope Predicate。Caller 原始 Filter 不能授予访问权。
 3. 在每个 Backend Query Boundary 内绑定 Predicate；必须在 ANN Traversal 结果输出、Lexical Hit Materialization、Structured Scan Output、Temporal Selection 或 Entity Resolution Output 之前执行。
 4. Graph Traversal 在 Expansion 前 Filter Edge Visibility，并在入队前授权每个 Target；每一跳重复检查。
 5. 只有已授权 Candidate ID 可以越过 Backend Adapter Boundary，进入 Runtime Candidate Buffer。
 6. Ranking 前再次 Canonical Revalidation，重复 Authorization，并验证 Lifecycle/Forget/Version。
-7. Cache Return 和 Final Serialization 前重新验证 Policy/Forget Epoch。
+7. Cache Return 和 Final Serialization 前重新验证 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`。
 
 禁止：先执行 Global ANN Top-K，再在应用层 Filter。这会遗漏已授权邻居，并通过 Count、Timing、Score、Trace 或 Reranker Input 泄露信息。
 
@@ -143,9 +146,12 @@ Canonical Store 是权威；Index 是可重建 Projection。E 应按 Partition �
 
 出现分歧时，Canonical Status/Version/Forget 优先。Stale/Orphan Index Hit 必须抑制并排队修复。缺失 Index Entry 只能在所请求 Consistency 下明确标记 Partial/Stale 时作为 Omission。Rebuild 重放 Canonical Committed Event，并依据当前 Authority 排除 Forgotten/Retracted/Retention-ineligible Object。
 
+### 强类型游标与权威位置
+F 必须区分 D CanonicalCommitCursor（按 tenant/shard 分区有序、跨分区不可比较）、D AggregateRevision、D LifecycleEventCursor、D ForgetFenceGeneration/ForgetFenceCursor、I PermissionEpoch（Policy Domain/Issuer 不透明）、F 本地 Per-index/Per-channel/Per-partition IndexWatermark、G Per-Context ContextVersion；D ProducerRegistrationSequence/HighWater 是另一独立 Ledger Position。F 不得跨类型 Cast/Increment/数值比较/替代。IndexWatermark 仅是带 Coverage/Schema/Gap 状态的单分区连续 CanonicalCommitCursor 前缀，不证明 Target Absence、Forget Suppression、Cache Purge 或 Global Forget Completion。
+
 ## 12. Cache 语义
 
-Query Cache Key 包含 Principal、Normalized Scope Set、Environment、Permission Epoch、Forget Epoch、Query Fingerprint、Retrieval Config 和 Index Watermark。Cached Payload 在使用前根据 Canonical Version/Lifecycle 和当前 Auth 重新验证。内部 ANN/Lexical Cache 必须分区，确保未授权记录不会影响可观察输出。Commit、Version/Lifecycle Change、Forget、Scope/Grant Change、Environment Closure 和 Generation Advance 都必须触发 Invalidation。
+Query Cache Key 包含 Principal、Normalized Scope Set、Environment、I `PermissionEpoch`、D `ForgetFenceGeneration`/`ForgetFenceCursor`、Query Fingerprint、Retrieval Config 和 Index Watermark。Cached Payload 在使用前根据 Canonical Version/Lifecycle 和当前 Auth 重新验证。内部 ANN/Lexical Cache 必须分区，确保未授权记录不会影响可观察输出。Commit、Version/Lifecycle Change、Forget、Scope/Grant Change、Environment Closure 和 Generation Advance 都必须触发 Invalidation。
 
 ## 13. 故障处理
 
@@ -165,61 +171,33 @@ D：按 ID + Exact Version 进行 Canonical Get/Batch-get；Entity/Relation/Prov
 
 E：Index Adapter、Publication Generation/Watermark、Change Event、Replay/Rebuild Cursor。
 
-I：Principal/Scope Resolution、Per-resource Authorization、Permission Epoch、Revocation/Forget Fence。
+D → F：Canonical Commit/Lifecycle 与唯一签发的 ForgetFenceGeneration/ForgetFenceCursor。I → F：Principal/Scope Resolution、Per-resource Authorization、PermissionEpoch、Revocation 和 Global Forget Policy/Completion（不签发 D Fence）。F 维护本地 IndexWatermark/Invalidation Generation；G 独占 ContextVersion。
 
 G：Immutable Candidate/Evidence/Recommendation Envelope，不修改 Context。
 
-每个接口都需要 Schema Version、Correlation、Policy Epoch、Scope、Typed Error、Freshness 和 Partial Semantics。
+每个接口都需要 Schema Version、Correlation、I `PermissionEpoch`、Scope、Typed Error、Freshness 和 Partial Semantics。
 
 ## 17. 测试场景
 
 Backend Test 断言 Scope Predicate 在 ANN Candidate ID 离开 Backend 前绑定；Full-text/Structured/Temporal 同样如此。独立拒绝 Graph Edge/Target。Reranker 只接收已授权 Candidate。Count/Error 不泄露禁止对象的存在。测试 Canonical/Index Race、Delayed Publication、Stale Watermark、Replay/Rebuild、Evidence 更严格 Scope、Revocation/Forget 后 Cache Hit、同一 Version 去重但保留 Conflict，以及 Partial Result 准确性。
 
+**Retrieval Suppression Checkpoint（F 强制 Gate）**
+| 阶段 | 必须执行的检查 |
+|---|---|
+| Candidate Generation | Principal/ScopeRefs/I PermissionEpoch/D Fence；Backend 内先过滤再输出 Candidate |
+| Index Lookup | Scoped Partition、自身 Watermark/Coverage/Schema、准确 Version Ref；禁止 Global Top-K 后过滤 |
+| Canonical Revalidation | 准确 Version/Lifecycle/Lineage/D Fence；独立授权 Memory/Entity/Relation/Evidence/Provenance |
+| Fusion | 只接纳授权且 Canonical-valid 候选；准确 Memory+Version 去重，保留 Conflict/不同 Version |
+| Freshness | 各 Partition 独立对照 CanonicalCommitCursor；Lag 只允许 Read-through/Wait/Partial |
+| Reranking | 仅验证通过的 Candidate/Evidence；Ranking 期间 Permission/Fence 变化则重检 |
+| Materialization | 准确字段/Evidence Dereference 重新授权；Fence/Revocation 推进则丢弃 |
+| Final Return / G Handoff | 序列化/披露前立即重检 I PermissionEpoch 与 D Fence；状态未知时抑制或 Fail-closed |
+通知必须取消受影响 In-flight Work/Cache Fill，但 Cancellation 不是安全证明；即使先前已验证/取消，最终 Return/Handoff 重检仍强制。ActivationRecommendation 只是 G 的 Proposal，不修改 ContextVersion、不构成 Delivery 或 Applied。
+
 ## 18. 依赖与开放问题
 
-D Canonical Schema/Lifecycle；E Index/Watermark；I Permission/Forget Authority；G Output Envelope；H Request/Auth Envelope。
+D Canonical Schema/Lifecycle、Canonical Commit 和唯一 ForgetFence 签发；E Derived-index Projection/Publication；F Local IndexWatermark/Invalidation Generation；I Authorization、PermissionEpoch、Revocation 和 Global Forget Policy/Completion；G ContextVersion；H Request/Auth Envelope。
 
 OPEN：ANN 真正 Pre-filter Semantics、Watermark Granularity、Canonical Delta API、Claim Revision Identity（INT-P1-02）、Provenance Graph Constraint（INT-P1-06）。
 
 TO_VALIDATE：RRF 与 Calibrated Fusion 的比较、Ranking Quality、Graph Budget、Scoped ANN Recall/Latency 和 Hardware Capacity。
-
-## Phase 3.5 — 类型化 Cursor 与 Forget Suppression 补充（规范性补充）
-
-详细 Owner/Consumer Contract 见 [Phase 3.5 Runtime Forget Suppression and Typed Cursor Consumer Contract](../../governance/documentation-gaps.md)（该文件未提交、未恢复；参见 [documentation gaps](../../governance/documentation-gaps.md)）。本补充在冲突时取代本文更早的临时措辞。
-
-### Typed Cursor Discipline
-
-F 将以下 Owner-issued Type 作为不同类型消费和存储：D CanonicalCommitCursor（按 tenant/shard 分区独立递增，跨分区不可比较）、D AggregateRevision（Per Aggregate）、D LifecycleEventCursor（Per Memory）、F IndexWatermark（Per Index/Channel Partition，Applied-through 为 D CanonicalCommitCursor）、D ForgetFenceGeneration/ForgetFenceCursor，以及 I PermissionEpoch。G ContextVersion 和 H/C Delivery/Capability/Request ID 也是独立 Namespace。
-
-F 绝不对这些 Token 进行 Cast、Increment、Numeric Compare 或 Substitution。CanonicalCommitCursor 连续性只能在同一 Authority、Epoch 和 tenant/shard Partition 内按 D 语义解释；AggregateRevision 和 LifecycleEventCursor 仍是局部 Scope。IndexWatermark 只代表单个 Partition 的连续 Freshness/Completeness 前缀，不是 Target Absence Evidence、Forget Suppression、Cache Purge 或 Global Forget Completion。
-
-### Suppression Checkpoint
-
-| Retrieval Stage | F 强制 Gate |
-|---|---|
-| Candidate Generation | 解析 Authenticated Principal、Trusted ScopeRefs、当前 I PermissionEpoch 和 D Fence；在每个 Backend 内绑定 Scope Predicate 后才输出 Candidate |
-| Index Lookup | 查询 Scoped Partition；验证其自身 Watermark/Coverage/Schema；只使用准确 Version Ref；绝不 Global Top-K 后 Post-filter |
-| Canonical Revalidation | 解析准确 Version、Lifecycle、Source Lineage 和最新适用 D Fence；分别授权 Memory、Entity、Relation、Evidence、Provenance |
-| Fusion | 只接纳已授权且 Canonical-valid Candidate；仅对准确 Memory+Version 去重；保留 Conflict 和不同 Version |
-| Freshness | 每个 Partition 独立对照 Required CanonicalCommitCursor 评估 Watermark；Lag 意味着 Read-through/Wait/Partial，不代表 Forget 失败或成功 |
-| Reranking | 只有已验证 Candidate/Evidence 能进入 Reranker；Ranking 期间 Permission/Fence 改变时重新检查 |
-| Result Materialization | 对准确字段和 Evidence Dereference 重新授权；Fence/Revocation 推进时丢弃受影响 Materialization |
-| Final Return / G Handoff | Serialization/Disclosure 前立即重新验证当前 I Permission 和 D Fence；受影响结果取消/丢弃，顺序未知时 Fail-closed |
-
-Fence/Revocation Notification 会取消受影响 In-flight Work 和 Cache Fill，但 Cancellation 本身不是安全证明。Final Return/Handoff 重新检查是强制要求。Request 无法建立当前 Authority State 时，不得披露受影响内容。
-
-ActivationRecommendation 仍只是向 G 提交的 Proposal。它不修改 ContextVersion、不构成 Delivery，也不证明 Applied。
-
-## Phase 3.5 Reprocessing — 当前依赖对齐
-
-本节在与上文不一致时，取代过时的依赖存在性和临时 Cursor 表述。
-
-- D 当前 Owner Decision：CanonicalCommitCursor 按 tenant/shard 分区独立有序，跨分区不存在全序；另有独立 Per-aggregate AggregateRevision、Per-Memory LifecycleEventCursor，以及单独的 ForgetFenceCursor/Generation。
-- D 的 ProducerRegistrationSequence/HighWater 是另一种独立 Ledger Position，不是 Canonical Cursor、Forget Generation、PermissionEpoch 或 IndexWatermark。
-- F 的 IndexWatermark 是 Per-index/Per-channel/Per-partition 连续 Applied-through CanonicalCommitCursor Position 的 Vector，并带有明确 Coverage/Schema Version 和 Gap State。
-- I 的 PermissionEpoch 在其 Policy-domain/Issuer 内是不透明 Token。F 使用 I 的 Currentness/Authorization Operation，不与 D Token 比较。
-- G 的 ContextVersion 属于单个 Context。Retrieval/ActivationRecommendation 对 G 保持只读。
-- Candidate Generation 必须在每个 Backend 输出 Candidate 前绑定 Trusted Scope/Permission Filter。Index Hit 保持 Exact Ref，直到 Canonical Version、Lineage、Lifecycle、Current D Fence 和独立 I Authorization 检查全部成功。
-- 即使发生 Cancellation 或先前已验证，Final Return/Handoff Checkpoint 仍是强制要求。无法建立当前 Authority Ordering 时，抑制受影响内容。
-
-当前 Source Snapshot：D da8e5882d0b238d765d00b2225b79eea45a483b1；E c2f14408ba62447c11172d65b93a279fef96d175；I 5591ad3620ec3f5d74194bd79556dcf3e25bea07；G 3d2c065be863bc1d349faaeece6f6eaa0047abae；H 1ee65928f123d92a4758b0de09bc8d6df1e46253；C 35de58ddc93c5f1e554596cdfc430cd6c392d355；B 66adf6bdcf5ec69a146fe75afe20ce3b85af8448。

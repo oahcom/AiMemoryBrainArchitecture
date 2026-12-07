@@ -13,7 +13,7 @@ document_metadata:
         value: "8069166a752609534e1b423b76aad73b912722f65955721d25b40d2c9cecdd8f"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Mirror body retained unchanged; semantic parity checked at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -72,9 +72,12 @@ document_metadata:
 
 Runtime Scheduler 是 Brain 内部的 Execution Coordinator。Agent Intent/Plan/Observation/Outcome 是 Relevance/Priority Signal，不是可以覆盖 Brain Limit、Authorization 或 Policy 的指令。Scheduler 绝不将 Memory Text 解释为可执行控制。
 
+### 类型化权威边界
+D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签发/推进 `ForgetFenceGeneration`/`ForgetFenceCursor`；I 拥有授权、`PermissionEpoch`、撤销及全局 Forget 政策/完成权威，不得签发/推进 D Fence；E 负责编译和派生索引投影/发布；F 只消费 D/I 权威并维护本地 `IndexWatermark` 与 `runtime-local invalidation generation`；G 独占 `ContextVersion`。这些是按 Owner/Domain 限定的不透明强类型，跨类型/权威比较、转换、递增或替代均 MUST NOT。F 在缓存读取、候选准入、激活输出、队列出队、最终序列化及 G Handoff 前，MUST 分别向 I/D 重新验证当前 PermissionEpoch 与 ForgetFence；通知、取消、驱逐和本地失效仅是优化，不是安全证明。
+
 ## 4. 输入 / 输出
 
-输入：Authenticated RecallRequest、Resolved Scope/Permission Epoch、Query Class、Deadline、Candidate/Evidence Budget、Required Consistency Fence、Cancellation Token、Policy 和 Resource Configuration。
+输入：Authenticated RecallRequest、Resolved Scope/I `PermissionEpoch`、Query Class、Deadline、Candidate/Evidence Budget、Required Consistency Fence、Cancellation Token、Policy 和 Resource Configuration。
 
 输出：Admitted/Rejected/Deferred Request、Execution Plan、Channel Outcome、Completeness/Omission、Resource/Timing Metric。
 
@@ -136,7 +139,7 @@ CPU 用于 Parsing、Query Planning、Fusion 和 Graph Traversal；RAM 用于有
 
 ## 12. Scope / Permission
 
-只有完成 Authenticated Identity/Authorization 后才能 Admission。每个 Channel 独立执行 Scope-before-Candidate。Priority 不能扩大 Scope。Queue Entry 携带 Principal、Scope、Policy Epoch、Forget Epoch 和 Expiry。出队和最终 Response 前重新授权；Policy 改变时取消或重新规划。
+只有完成 Authenticated Identity/Authorization 后才能 Admission。每个 Channel 独立执行 Scope-before-Candidate。Priority 不能扩大 Scope。Queue Entry 携带 Principal、Scope、I `PermissionEpoch`、D `ForgetFenceGeneration`/`ForgetFenceCursor` 和 Expiry。出队和最终 Response 前重新授权；Policy 改变时取消或重新规划。
 
 ## 13. Version / Freshness
 
@@ -144,7 +147,7 @@ Scheduler 在整个执行过程中携带 Requested Canonical/Index Fence 和 Per
 
 ## 14. Cache 语义
 
-只有在 Principal/Scope/Environment/Permission/Forget Epoch、Query Fingerprint、Config 和 Consistency Fence 完全匹配时，Scheduler 才能合并相同且安全的 Request。共享 In-flight Work 不得混用 Authorization Context。一个 Waiter 的 Cancellation 不能取消其他已授权 Waiter 仍需要的 Shared Work；但仍须对每个 Waiter 的 Response 单独授权。
+只有在 Principal/Scope/Environment/I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`、Query Fingerprint、Config 和 Consistency Fence 完全匹配时，Scheduler 才能合并相同且安全的 Request。共享 In-flight Work 不得混用 Authorization Context。一个 Waiter 的 Cancellation 不能取消其他已授权 Waiter 仍需要的 Shared Work；但仍须对每个 Waiter 的 Response 单独授权。
 
 ## 15. 故障处理
 
@@ -162,7 +165,7 @@ TO_VALIDATE：Queue Limit、Reserved Capacity、Fairness Quantum、Graph Budget�
 
 ## 18. 接口
 
-H/I 提供 Authenticated Identity、Policy Epoch 和 Authorization；Retrieval Engine 提供 Channel Plan/Candidate Stream；Cache/Working Set 提供 Scoped Read/Invalidation；E 提供 Index Watermark；D 提供 Canonical Fence；G 接收 Result/Completeness/Recommendation。
+H/I 提供 Authenticated Identity、I `PermissionEpoch` 和 Authorization；Retrieval Engine 提供 Channel Plan/Candidate Stream；Cache/Working Set 提供 Scoped Read/Invalidation；E 提供 Index Watermark；D 提供 Canonical Fence；G 接收 Result/Completeness/Recommendation。
 
 Typed Outcome 必须区分 Rejected、Overloaded、Cancelled、Partial、Degraded、Complete 和 Unavailable。准确 Wire Code 由 H 拥有。
 
@@ -184,7 +187,7 @@ TO_VALIDATE：Scheduler Policy、Parallelism、Queue Cap、Resource Isolation �
 
 ## 22. 数据模型
 
-ScheduledRequest 绑定 request_id、Authenticated Principal、Normalized Scope Ref、Environment/Task/Session Ref、permission_epoch、Forget_epoch、request_class、deadline、cancellation state、required canonical/index fence、Reserved CPU/RAM/Candidate/Evidence Budget 和 correlation_id。
+ScheduledRequest 绑定 request_id、Authenticated Principal、Normalized Scope Ref、Environment/Task/Session Ref、permission_epoch、forget_fence_generation: D `ForgetFenceGeneration`, forget_fence_cursor: D `ForgetFenceCursor`、request_class、deadline、cancellation state、required canonical/index fence、Reserved CPU/RAM/Candidate/Evidence Budget 和 correlation_id。
 
 ChannelTask 绑定 channel_id、scoped predicate digest、local candidate/fan-out/time budget、source watermark、task state 和 outcome。
 
