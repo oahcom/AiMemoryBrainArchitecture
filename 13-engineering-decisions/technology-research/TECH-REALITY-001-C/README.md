@@ -68,7 +68,7 @@ The initial HEAD equals the declared base commit. No M12 commit had been created
 
 The baseline above is the M12 work baseline. It MUST NOT be confused with any historical research baseline, Owner branch snapshot, historical PR HEAD, or historical CI commit.
 
-The M12 exact-Head snapshot in this section is `HISTORICAL_ONLY`, as-of 2026-12-06. It records the Head at which the values below were measured; it is not a claim about the current pull-request Head. The current Head and its own conclusions are recorded in the pull-request review-evidence comment, and this file does not chase a moving Head.
+The M12 exact-Head snapshot in this section is `HISTORICAL_ONLY`, as-of 2026-12-06. It records the Head at which the values below were measured; it is not a claim about the current pull-request Head. The current Head and its CheckRuns are resolved dynamically from live GitHub PR metadata and the CheckRuns attached to that exact Head. The review-evidence comment is recorded only after the independent reviews are complete; no such comment is currently asserted. This file does not chase a moving Head.
 
 The Head measured for this snapshot is:
 
@@ -237,7 +237,7 @@ The following Gate states are retained. Document restructuring MUST NOT upgrade 
 | C4 — Telemetry / Failure | **RESEARCHED; IMPLEMENTATION AND PRIVACY RETENTION APPROVAL OPEN** | Research exists; implementation and applicable privacy approval remain outstanding |
 | C5 — Cross-Owner | **BLOCKED-PARTIAL** | Relevant contracts have been examined, but joint adoption and all required Owner decisions are not proven |
 | C6 — Validation | **PLAN READY-NOT RUN** | Validation plan exists; required execution evidence has not been established |
-| C7 — GitHub Delivery | **M12 DELIVERY IN PROGRESS** | The M12 work branch is operator-provided; final PR number and CI evidence are not yet available |
+| C7 — GitHub Delivery | **M12 DELIVERY IN PROGRESS** | PR #2888 has been created. The six required CI contexts and Session Evidence were measured as SUCCESS on exact Head `8fbc060ae910fb6155a1e2a9a6b4b47ebcf4ce02` (HISTORICAL_ONLY observation, as-of 2026-12-07; not evidence for any later Head). Independent review and Owner acceptance remain incomplete. Complete gate status is determined from live GitHub CheckRuns attached to the current PR Head. |
 | C8 — Independent Review | **INDEPENDENT_REVIEW_PENDING** | Independent review and disposition remain outstanding |
 
 ### 5.1 Gate invariants
@@ -831,7 +831,7 @@ V3 架构合同在其批准范围内具有规范性。V3 获批不会自动批�
 
 上述基线是 M12 工作基线，不得与历史研究基线、Owner 分支快照、历史 PR HEAD 或历史 CI Commit 混淆。
 
-本节是 `HISTORICAL_ONLY` 的精确 Head 快照，as-of 2026-12-06。它记录下方各值被测量时的那个 Head，不主张它就是当前 Pull Request 的 Head。当前 Head 及其对应结论记录在 Pull Request 的 review-evidence 评论中，本文件不追一个会移动的 Head。
+本节是 `HISTORICAL_ONLY` 的精确 Head 快照，as-of 2026-12-06。它记录下方各值被测量时的那个 Head，不主张它就是当前 Pull Request 的 Head。当前 Head 及其 CheckRuns 从 GitHub 实时 PR 元数据和该精确 Head 对应的 CheckRuns 动态读取。review-evidence 评论仅在独立审查完成后记录；目前不声称该评论已经存在。本文件不追一个会移动的 Head。
 
 本快照所测量的 Head 为：
 
@@ -1000,7 +1000,7 @@ C 规范要求记录在：
 | C4 — Telemetry / Failure | **RESEARCHED; IMPLEMENTATION AND PRIVACY RETENTION APPROVAL OPEN** | 已完成研究；实现和适用隐私批准仍未完成 |
 | C5 — Cross-Owner | **BLOCKED-PARTIAL** | 已检查相关合同，但未证明联合采纳及全部必要 Owner 决策 |
 | C6 — Validation | **PLAN READY-NOT RUN** | 验证计划已存在；尚未建立所需执行证据 |
-| C7 — GitHub Delivery | **M12 DELIVERY IN PROGRESS** | M12 工作分支由操作方提供；最终 PR 编号和 CI 证据尚不可用 |
+| C7 — GitHub Delivery | **M12 DELIVERY IN PROGRESS** | PR #2888 已创建。六个必需 CI context 与 Session Evidence 已在精确 Head `8fbc060ae910fb6155a1e2a9a6b4b47ebcf4ce02` 上实测为 SUCCESS（HISTORICAL_ONLY 观测，as-of 2026-12-07，不作为任何更晚 Head 的证据）。独立审查与 Owner 接受尚未完成。完整门禁状态以 GitHub 实时读取的当前 PR Head 对应 CheckRuns 为准。 |
 | C8 — Independent Review | **INDEPENDENT_REVIEW_PENDING** | 独立审查及处置仍未完成 |
 
 ### 5.1 Gate 不变量

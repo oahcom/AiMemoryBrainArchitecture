@@ -106,7 +106,7 @@ scope:
     approval:
       decision_status: Approved
       decision_status_subject: approved_version
-      approver: "user-authorized operator (delegated by account owner)"
+      approver: "Owner (external approval record; not represented in the repository V3 structured approval fields)"
       decision_date: "2026-12-02"
       scope: Full-document
       approved_version:
@@ -114,7 +114,7 @@ scope:
         zh: "f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d"
         en: "a41a29aa6ea79712fdb1db9b14ae95a9e61ec400cdd313ce498367670b592a01"
       applicability: Not-Applicable-To-Current-Version
-      evidence_verification: Unverified
+      evidence_verification: NOT_VERIFIED
       modification_status: Pending-Reapproval
     current_version:
       content_sha256:
@@ -125,16 +125,28 @@ scope:
         en: "b20fc66c2dd0817c34499c60a575ebc6ba433bfa"
     provenance:
       binding_basis: >-
-        The two referenced decision records contain the approval metadata and
-        bind approval to the language-specific approved_version content hashes.
-        The 2026-12-06 track instruction identifies these records as the
-        controlling architecture basis for this work item.
+        The approved_version content hashes and the 2026-12-02 approval
+        originate from external Owner approval records and the 2026-12-06
+        track instruction. They are not sourced from structured approval
+        fields in either repository V3 document. The external approval
+        records are the stated basis for retaining these approved-version
+        hashes and their Full-document approval scope.
       not_proven: >-
-        This record does not assert that the current V3 contents have been
-        re-approved, that approval applicability has been restored, or that
-        evidence verification is complete. The supporting Owner ruling and
-        freeze-review source records are described by the decision documents as
-        external read-only materials and are not included in this repository.
+        The repository copies of both V3 documents declare
+        approval.decision_status as Draft; approval.approver,
+        approval.decision_date, and approval.approved_version are null,
+        and approval.evidence_reference is empty. Their structured
+        approval_scope.type is Full-document, while
+        evidence_verification.verification_status is Unverified.
+        Their bodies separately record historical approval identifier
+        APR-2026-0007 (zh) and APR-2026-0008 (en). These are two
+        independent historical approval records, not one bilingual
+        approval record. Neither document contains the approved_version
+        hashes recorded above. Consequently, the repository contents
+        cannot independently verify the external approval-to-hash
+        binding. This record does not assert that the current V3
+        contents have been re-approved, that approval applicability
+        has been restored, or that evidence verification is complete.
       current_version_pin_policy: >-
         The current_version hashes are a snapshot taken at the commit that
         carries this record. Any later change to either V3 file makes them
