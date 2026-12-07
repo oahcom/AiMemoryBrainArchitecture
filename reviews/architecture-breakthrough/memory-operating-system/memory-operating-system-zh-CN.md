@@ -1,48 +1,132 @@
-# Memory Operating System — 架构突破研究
 
-**结论：推荐将 B 作为候选方案；尚未批准任何正式架构变更。**
+# Memory Operating System — 架构研究
 
-## 核心判断
+- 修订轮次：M21 Round 1
+- 状态：CANDIDATE / TO_VALIDATE
+- 审计基线：`40afc35eb83761aa0f64dac893198bb064542a49`
+- 规范依据：V3 架构冻结契约
 
-项目不需要完整的 Memory OS 内核。真正可能有价值的是建立一个共享资源控制平面，在并发任务之间分配有限的计算、缓存、检索和上下文容量。这个控制平面不能成为记忆身份、访问权限、Forget、Context 成员关系或模型应用状态的权威。
+## 1. 核心论点
 
-## 主要发现
+现有证据不足以证明项目需要完整 Memory OS Kernel。研究应聚焦共享资源控制机制，在并发任务间分配有限的计算、检索、缓存和上下文容量。它不得拥有 Memory 身份、生命周期、Permission、Forget、Context 成员关系、Verified Read 或 Adapter Application 权威。
 
-1. Retrieval 与 Activation 应继续区分。Retrieval 回答“发现了哪些符合条件的候选记忆，证据与完整性如何”；Activation 回答“哪些候选应立即推荐、延后、排除或要求显式 Recall”。最终 Context 成员资格仍由 G 决定。
-2. Context Budget 与 Cache Eviction 可以共享资源核算概念，但不能共享语义。G 的 Budget 是任务相关的语义覆盖约束；F 的 Eviction 是回收可丢弃的缓存/Working Set 投影。可以共享 ResourceVector，不能合并为一个 Eviction 状态机。
-3. Working Memory 应继续作为 Runtime View，而不是新的规范存储。F Working Set 是会话级、可丢弃的；G Context 是独立版本化的受管理推理区域；Agent 规划状态又是另一回事。
-4. Residency 仅适合作为临时投影元数据。不应引入持久化的全局 Residency 状态机。Canonical Lifecycle、Index Generation、Cache Presence、Working Set Membership、Context Membership、Adapter Application 必须保持为不同维度。
-5. 并发任务需要按 Principal/Task 进行 Reservation、加权公平调度、最低保障额度、受限借用、等待老化、Deadline 和 Cancellation。任何任务都不能耗尽所有共享容量。
-6. 通过最低保障额度和单任务上限，避免单一任务饿死其他任务。借用的容量必须能在安全阶段边界回收。
-7. Forget、Permission、Security、Scope 和 Authority 必须先于排序执行硬门禁。权威状态未知或过期时，阻止受保护内容使用。资源优先级永远不等于权限。
-8. 重要性变化应更新软效用和后续资源预留，并采用迟滞机制；不能改变 Canonical Lifecycle，也不能追溯修改已提交的不可变 Context Version。
-9. 不同资源类别需要不同策略：交互式 Recall、显式 Recall、Context Planning、后台刷新、缓存回收、压缩和维护。
-10. 只有共享分配器真正替代重复的 Reservation/Fairness 逻辑时，模块数量才会减少。完整内核反而可能增加可信计算复杂度和跨模块状态耦合。
+## 2. 主要发现
 
-## 三种架构方案
+### 2.1 Retrieval 与 Activation
 
-- A：保留 F/G 独立模块。迁移风险最低，但局部预算可能出现漂移。
-- B：建立共享 Memory Resource Manager，保留 F/G 领域权责。在存在资源竞争时最平衡。
-- C：完整 Memory OS 内核。复杂度最高、影响面最大，并引入新的单点故障。
+Retrieval 发现符合条件的候选并报告证据与完整性；Activation 决定推荐、延后、排除或要求显式 Recall 的候选。两者都不转移 Canonical Authority 或最终 Context Membership。
 
-## 候选资源合同
+### 2.2 Context Budget 与 Cache Eviction
 
-MemoryResourceRequest 声明类型化身份/Scope、任务类别、Deadline、Freshness、预算向量、最低预留、最大上限、取消引用，以及由 Owner 验证的 Permission/Forget 引用。ResourceDecision 记录批准、缩减、延后或拒绝，并给出 Reservation、资源向量和可解释的公平调度轨迹。它不是授权令牌。
+两者可共享记账原语，不可混同语义：Context Budget 限制语义覆盖；Cache Eviction 回收可丢弃投影。Context 缩减须遵循获授权的 Context 操作。Canonical Memory 不得作为普通缓存回收目标。共享 ResourceVector 可研究，统一 Eviction 状态机没有依据。
 
-## 安全与故障模型
+### 2.3 Working Memory 与 Residency
 
-资源管理器不是权威。F/G 必须在每次受保护读取、Context Commit 和 Delivery 边界重新验证 D/I。若资源管理器不可用，新受保护任务应延后或拒绝，除非存在明确批准的有界静态策略。任何旧 Reservation 都不能跨越 Permission 或 Forget 变化继续生效。Canonical Memory 和 Context 状态必须能独立恢复。
+Working Memory 保持为 Runtime View，而非 Canonical Store。以下维度须独立：Canonical Lifecycle、Index Generation、Cache Presence、Working Set Membership、Context Membership、Adapter Application。证据不足以支持持久化全局 Residency 状态。
 
-## 定量原型
+### 2.4 公平性与资源分配
 
-固定随机种子的合成实验：30 个任务、720 个候选记忆、共享预算 9,000 tokens：
+可研究按 Principal/Task 预留、加权公平调度、最低保障、有界借用、等待老化、Deadline、Cancellation 和安全阶段回收。单一任务不得耗尽共享容量；借用容量须可回收且不违反活动领域操作。
 
-- Direct Top-K：Recall 0.5333，Precision 0.4741，Jain 公平度 0.8325，1 个任务饥饿。
-- Rerank+Budget：Recall 0.5417，Precision 0.2863，Jain 公平度 0.8141，无任务饥饿。
-- Unified RM：Recall 0.5083，Precision 0.2699，Jain 公平度 0.8554，无任务饥饿。
+### 2.5 权威优先级
 
-RM 提高了公平性，但降低了 Recall/Precision，并增加本地选择延迟（中位数 0.324ms，对比 Top-K 的 0.099ms）。这只是合成算法实验，不是真实用户行为或生产容量证据。
+Forget、Permission、Security、Scope 和 Authority 是独立于资源优先级的硬门禁。分配器 Grant 不是授权；资源预留不能使过期或未知的权威状态变得可用。
 
-## 最终建议
+### 2.6 资源类别
 
-当前继续保留 A。先建立基线监控，再将 B 作为 Shadow Mode 候选进行 Owner 审查。不要实施 C。严格保留 F/G/D/E/I/H/C 的权责边界和所有 Forget/Permission 约束。
+调度可区分交互式 Recall、显式 Recall、Context Planning、后台刷新、缓存回收、Compaction 和 Maintenance。这些是调度输入，不是领域权限。
+
+提交 MemoryResourceRequest 前，必须将调度输入规范化为 RM 的 resource_class 枚举，映射如下：
+
+- 交互式 Recall 和显式 Recall -> interactive_recall。
+- Context Planning -> context_plan。
+- 后台刷新 -> background_refresh。
+- 缓存回收、Compaction 和 Maintenance -> maintenance。
+
+RM 契约仅接受以上四种 resource_class 值。未知或未映射的资源类别必须拒绝，不得静默转换为其他类别。此映射不授予领域权限，也不改变 Forget、Permission、Security、Scope 和 Authority 的独立硬门禁。
+
+## 3. 三种架构方案
+
+| 方案 | 描述 | 评估 |
+|---|---|---|
+| A | 保留 F/G 各自资源机制 | 当前架构；迁移风险最低 |
+| B | 共享 Runtime Resource Manager，保留 F/G 权威 | 可 Shadow 评估的 CANDIDATE |
+| C | 完整 Memory OS Kernel | 缺乏复杂度依据，REJECTED |
+
+### 3.1 方案 A — 保留现有所有权
+
+资源策略留在现有模块。改动最小且权威边界清晰，但相似记账或调度机制可能漂移。
+
+### 3.2 方案 B — 共享 Resource Manager
+
+以 Shadow 方式评估进程内、非权威机制，范围可含资源账本、分层预算、预留、准入/调度、公平性、取消及可丢弃投影回收。
+
+### 3.3 方案 C — 完整 Kernel
+
+完整 Kernel 增加共享状态、协调成本和故障影响范围。没有证据证明其复杂度必要，故不作为当前采用方向。
+
+## 4. 候选资源合同
+
+窄范围原型可评估两个概念结构。
+
+### 4.1 MemoryResourceRequest
+
+潜在字段：Request Identity；Principal/Scope 引用；Task Class；Deadline；Freshness Requirement；Resource Budget Vector；Minimum Reservation；Maximum Cap；Cancellation Reference；以及独立验证的 Permission/Forget 状态引用。这些字段均不构成授权。
+
+### 4.2 ResourceDecision
+
+结果为 Grant、Reduce、Defer 或 Reject。说明可包含 Reservation Reference、已分配资源向量、公平性理由及过期/取消条件。它不是可复用授权凭证。
+
+## 5. 安全、故障与定量证据
+
+### 5.1 安全规则
+
+1. 资源分配不能覆盖 Forget 或 Permission。
+2. Context 缩减遵循 Context 所有权。
+3. Canonical Memory 不是普通回收目标。
+4. Reservation 不得跨越使其失效的权威变化。
+5. 受保护状态未知时 fail closed。
+6. 管理器故障不能隐式授予无限容量。
+
+### 5.2 故障行为
+
+管理器不可用时，受保护任务应延后或拒绝，除非有明确批准的有界回退。F/G 须在受保护读取、Context Commit 和 Delivery 边界独立重验适用权威。Canonical Memory 与 Context 必须能独立于分配器状态恢复。
+
+### 5.3 历史合成实验
+
+固定种子合成实验报告：30 个任务、720 个候选、9,000-token 预算。
+
+| 策略 | Recall | Precision | Jain 公平度 | 饥饿 |
+|---|---:|---:|---:|---|
+| Direct Top-K | 0.5333 | 0.4741 | 0.8325 | 1 个任务 |
+| Rerank+Budget | 0.5417 | 0.2863 | 0.8141 | 无 |
+| Unified RM | 0.5083 | 0.2699 | 0.8554 | 无 |
+
+历史中位选择延迟标记为 TO_VALIDATE。Unified RM 报告值 0.324 ms 与 Direct Top-K 报告值 0.099 ms，分别与 prototype-and-benchmarks.md 中对应的 0.306 ms 和 0.095 ms 不一致。现有文档没有提供共同的实验 ID，无法证明这些数值来自同一实验，也无法确定哪组数值应作为权威结果。因此，延迟比较必须保持未验证状态。以上仅为历史合成结果，不是生产测量，也不足以支持替换现有架构。
+
+## 6. 未决问题
+
+**OQ-01 — 记账复用**
+
+F/G 哪些记账职责确有重叠，而非仅术语相似？
+
+**OQ-02 — 故障隔离**
+
+共享分配器能否独立故障，而不削弱授权、Forget、Context 或恢复保证？
+
+**OQ-03 — 可测量收益**
+
+公平性或资源效率至少改善多少，才足以承担额外协调和维护成本，同时不造成不可接受的检索质量下降？
+
+## 7. 最终建议
+
+| 决策 | 状态 |
+|---|---|
+| 保留现有 F/G 权威 | DECIDED |
+| Canonical Memory 不可驱逐 | DECIDED |
+| 共享资源记账 | CANDIDATE |
+| Shadow Mode 评估 | RECOMMENDED |
+| 生产 Resource Manager | NOT APPROVED |
+| 完整 Memory OS Kernel | REJECTED |
+
+当前保留现有架构。共享机制仅可在 Shadow Mode 下，按可测量的质量、公平性、延迟和故障隔离标准评估。
