@@ -107,7 +107,7 @@ This work item records the Round 1 architecture-breakthrough documentation conve
 
 ## Exact documentation diff statistics
 
-The eleven research-document paths have the following `git diff --numstat origin/release/2026-12-07...HEAD` values against the active PR base. The three follow-ups beyond the initial 12 paths are review-remediation additions: the English/Chinese prototype benchmark pair restores bilingual parity and removes the unsupported 3.3x latency claim; `resource-manager-contract.md` records the related resource-class mapping clarification. These figures exclude the four Work Item/INDEX paths.
+The eleven research-document paths have the following `git diff --numstat origin/release/2026-12-07...HEAD` values against the active PR base. The three follow-ups beyond the initial 12 paths are review-remediation additions: the English/Chinese prototype benchmark pair restores bilingual parity and removes the unsupported 3.3x latency claim; `resource-manager-contract.md` records the related resource-class mapping clarification. These figures exclude the three Work Item evidence paths; `INDEX.md` is not part of the PR scope.
 
 | Path | Added | Deleted |
 |---|---:|---:|
@@ -155,9 +155,9 @@ The following table records the complete 14-path `git diff --numstat origin/rele
 | `reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.zh-CN.md` | 4 | 2 |
 | `reviews/architecture-breakthrough/memory-operating-system/resource-manager-contract.md` | 1 | 1 |
 | **Eleven-document subtotal** | **1426** | **757** |
-| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 178 | 0 |
+| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 181 | 0 |
 | `14-ai-development/work-items/AID-2027-065/prompt-v1.md` | 24 | 0 |
-| `14-ai-development/work-items/AID-2027-065/session-evidence.md` | 188 | 0 |
+| `14-ai-development/work-items/AID-2027-065/session-evidence.md` | 190 | 0 |
 
 ## Verification record
 
