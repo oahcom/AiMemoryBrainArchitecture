@@ -13,7 +13,7 @@ document_metadata:
         value: "5d6e6004336801c6ad2c19f3c16c5f16bd230404a12301930c06ea315d540424"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "从 Owner 源分支恢复；Owner 接受仍待定。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -148,18 +148,29 @@ E 必须向 D 提供持久化清单：
 
 不得从队列行缺失、租约过期、进程死亡、陈旧副本、缺少回执或时间推断终态。对正在进行操作的恢复，保留相同不可变发布元组。
 
-## 9. E 状态转换概要
+## 9. 映射到唯一规范 E 编译/发布状态机
 
-- INGRESS_ACCEPTED → D_REGISTRATION_PENDING → D_REGISTERED
-- D_REGISTERED → QUEUED → LEASED → RUNNING
-- RUNNING → PRIVATE_STAGED → DEPENDENCY_PENDING → DEPENDENCY_COMPLETE
-- DEPENDENCY_COMPLETE → STORAGE_PREPARED_HIDDEN → D_PUBLICATION_ADMITTED
-- D_PUBLICATION_ADMITTED → I_COMMIT_WON（或 REVOCATION_WON / UNKNOWN）
-- I_COMMIT_WON → STORAGE_COMMIT_PENDING → COMMITTED_VISIBLE（或 NO_PUBLICATION / UNKNOWN）
-- UNKNOWN → RECONCILIATION_REQUIRED（绝不自动中止）
-- local output disposition → D_TERMINAL_PENDING → D_TERMINAL_CONFIRMED
+唯一规范编译/Work 转换定义于 `compiler-state-and-producer-admission.md` §2。以下 Phase 3.8 标签仅是编排/证据映射，不构成独立状态机。
 
-这些是 E 编排标签，不替代 Owner 回执或 Owner 权威状态。
+| Phase 3.8 标签 | 规范状态 | 必需解释 |
+|---|---|---|
+| `INGRESS_ACCEPTED` | `ACCEPTED` | E 已持久接受；仍必须完成 D 登记 |
+| `D_REGISTRATION_PENDING` | `D_REGISTRATION_PENDING` | 派发前使用同一登记 ID/Digest 解析结果 |
+| `D_REGISTERED` | `REGISTERED` | 已确认持久 D 回执 |
+| `QUEUED` / `LEASED` / `RUNNING` | 相同规范状态 | Work 生命周期；Lease 不是提交锁 |
+| `PRIVATE_STAGED` | `STAGED_PRIVATE` | 字节保持不可查询 |
+| `DEPENDENCY_PENDING` / `DEPENDENCY_COMPLETE` | `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | 部分或未知依赖集合继续保持私有 |
+| `STORAGE_PREPARED_HIDDEN` | `PREPARE_HIDDEN` | 所有必要参与者均已持久 Prepare；Phase 1 仅限单一 I Policy Domain |
+| `D_PUBLICATION_ADMITTED` | `DECISION_PENDING` | D 准入不等于协调器提交决议或可见性 |
+| `I_COMMIT_WON` / `REVOCATION_WON` | `COMMIT_DECIDED` / `ABORT_DECIDED` | 持久协调器决议；任何标签单独都不代表 Reader 可见 |
+| `UNKNOWN` / `RECONCILIATION_REQUIRED` | `UNKNOWN_RECONCILIATION` | 保留同一不可变操作元组；绝不自动中止或暴露 |
+| `STORAGE_COMMIT_PENDING` | `OWNER_COMMIT_PENDING` | 完成精确参与者结果并回读回执 |
+| `COMMITTED_VISIBLE` | `PUBLISHED` | 必须持久化 VisibilityPointer 并回读匹配 PublicationReceipt |
+| `NO_PUBLICATION` | `SUPPRESSED_QUARANTINED` | 在回滚及未来不发布证明前不得发布 |
+| `D_TERMINAL_PENDING` | 非终态 | D 尚未接受终态证据 |
+| `D_TERMINAL_CONFIRMED` | `TERMINAL` | D 终态回执已被接受 |
+
+Phase 1 限定单一 I Policy Domain；多 I Policy Domain 原子性仍是 Phase 2 候选。已接受的单一 I Policy Domain JF-10 限制继续有效；多 I Policy Domain 原子性仍处于阻塞状态。
 
 ## 10. E 必需测试
 
