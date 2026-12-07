@@ -1,24 +1,18 @@
 #!/usr/bin/env python3
-"""Check committed repository hygiene and PR new-file admission.
-
-INDEX membership exempts identity-valid manifests only. Full manifest-schema
-compliance is evaluated independently by the Work Item manifest schema check.
-"""
+"""Check committed repository hygiene and PR new-file admission."""
 
 import argparse
 import hashlib
-import io
 import json
 import re
 import subprocess
 import sys
-import tarfile
 from pathlib import Path, PurePosixPath
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from traceability_helpers import manifest_identity_error, parse_manifest_fields
+from traceability_helpers import (
+    check_work_item_index_membership, manifest_identity_is_valid,
+)
 
 
 # Version note: 2026-11-27.1 is not a rule change -- the allowlist below is
@@ -742,153 +736,16 @@ def index_entry_directories(text):
 
 
 def _manifest_identity_is_valid(text, aid):
-    """Return whether a committed manifest is identity-valid for INDEX exemption.
-
-    This checks YAML shape and shared minimum registration-validity rules, not
-    the complete manifest schema. Full schema compliance belongs to the
-    independent Work Item manifest schema check and is not an INDEX membership
-    prerequisite.
-    """
-    try:
-        fields = parse_manifest_fields(text)
-    except (ValueError, yaml.YAMLError):
-        return False
-
-    return manifest_identity_error(aid, fields) is None
+    """Compatibility facade for the shared minimum registration predicate."""
+    return manifest_identity_is_valid(text, aid)
 
 
 def check_index_membership(root, commit, head_paths):
-    """Validate the logical union of manifest-backed AIDs and legacy INDEX rows.
-
-    #858 is the standing evidence that a hand-kept list drifts: the directory
-    is the fact and the index is the claim about it. Both directions are
-    checked, so a deleted row and a deleted directory each fail. The set of
-    directories is read from the committed tree, like the denylist above, so a
-    working-copy edit cannot launder a missing entry.
-
-    A manifest exempts its AID directory from a physical INDEX row only when it
-    is identity-valid under the shared identity policy. This is deliberately
-    not full schema validation; the independent Work Item manifest schema
-    check owns that requirement. Directories without identity-valid manifests
-    remain legacy/non-manifest entries and still require INDEX rows.
-
-    What this deliberately does NOT verify: membership only. It does not check
-    that a row's Status/Review/Acceptance text agrees with the item's own
-    manifest. That is a different relation and it is not cheap here: measured
-    on main at b40463cd, a naive `status:`-prefixes-cell comparison fails on
-    24 of 46 rows. Cells carry dated activity assertions (`PR OPEN`,
-    `MERGED 2026-11-19T18:11:20Z`) while manifests carry lifecycle states
-    (`VERIFIED`, `REMEDIATION_IN_PROGRESS`), and ten indexed items have no
-    `manifest.yaml` at all -- a fix item's `authorization-manifest.yaml` is a
-    different document. A gate that red on half the registry the day it landed
-    would be switched off, so this one does not pretend to cover it.
-
-    The separate manifest-consistency check verifies only internal lifecycle
-    field combinations in work-item manifests. It does not compare INDEX.md
-    Status cells with manifest lifecycle fields, and does not verify external
-    PR or GitHub state.
-
-    Both sides fail closed when absent (#1212). An empty side is not a satisfied
-    relation, it is an unbound one: with no directories the summary printed
-    `directories=0 linked=N` and reported every entry missing, and with no index
-    it printed nothing at all and returned no violations. Either way, renaming
-    `work-items/` or deleting a Canonical index silenced the check, and a
-    silent pass is indistinguishable from a real one in the log. `RuntimeError`
-    is this file's "cannot be determined" channel, so `main()` turns it into
-    exit 2, the same answer the other checks give for a missing input.
-    """
-    directories = work_item_directories(head_paths)
-    if not directories:
-        raise RuntimeError(
-            f"no work-item directories under '{WORK_ITEMS_DIR}'; the membership "
-            "relation has no directory side to verify, so a renamed or deleted "
-            "directory must not read as a pass"
-        )
-
-    if WORK_ITEMS_INDEX not in head_paths:
-        raise RuntimeError(
-            f"the work-item index '{WORK_ITEMS_INDEX}' is absent from the tree; "
-            "the index side of the membership relation cannot be read, and its "
-            "absence is not a pass"
-        )
-
-    try:
-        text = run_git(
-            ["-C", root, "show", f"{commit}:{WORK_ITEMS_INDEX}"]
-        ).decode("utf-8", errors="strict")
-    except UnicodeDecodeError as exc:
-        raise RuntimeError(
-            f"'{WORK_ITEMS_INDEX}' is not valid UTF-8"
-        ) from exc
-    except RuntimeError as exc:
-        raise RuntimeError(f"cannot read '{WORK_ITEMS_INDEX}': {exc}") from exc
-
-    entries = index_entry_directories(text)
-    manifest_paths = sorted(
-        path
-        for path in head_paths
-        if path.startswith(WORK_ITEMS_DIR + "/AID-")
-        and path.endswith("/manifest.yaml")
-        and len(path.split("/")) == 4
+    """Thin CLI adapter for the shared Work Item membership policy."""
+    return check_work_item_index_membership(
+        root, commit, head_paths, run_git, CHECK_VERSION,
+        WORK_ITEMS_DIR, WORK_ITEMS_INDEX, index_entry_directories,
     )
-    manifests = set()
-    if manifest_paths:
-        try:
-            archive_bytes = run_git([
-                "-C", root, "archive", "--format=tar", commit,
-                "--", *manifest_paths,
-            ])
-            with tarfile.open(
-                fileobj=io.BytesIO(archive_bytes), mode="r:"
-            ) as archive:
-                for member in archive.getmembers():
-                    parts = member.name.split("/")
-                    if len(parts) != 4 or not member.isfile():
-                        continue
-                    source = archive.extractfile(member)
-                    if source is None:
-                        continue
-                    try:
-                        manifest_text = source.read().decode(
-                            "utf-8", errors="strict"
-                        )
-                    except UnicodeDecodeError:
-                        continue
-                    aid = parts[2]
-                    if _manifest_identity_is_valid(manifest_text, aid):
-                        manifests.add(aid)
-        except (tarfile.TarError, EOFError, OSError) as exc:
-            raise RuntimeError(
-                f"cannot parse Work Item manifest archive for '{commit}': {exc}"
-            ) from exc
-    required_rows = {
-        name for name in directories
-        if not (name.startswith("AID-") and name in manifests)
-    }
-
-    violations = [
-        f"index membership violation: directory present, no manifest or index entry: "
-        f"{WORK_ITEMS_DIR}/{name}"
-        for name in sorted(required_rows - entries)
-    ]
-    violations += [
-        f"index membership violation: index entry present, no directory: "
-        f"{WORK_ITEMS_DIR}/{name}"
-        for name in sorted(entries - directories)
-    ]
-
-    print(
-        "Work-item logical registry "
-        f"version={CHECK_VERSION} "
-        f"directories={len(directories)} "
-        f"manifest_backed={len(manifests)} "
-        f"indexed={len(entries)} "
-        f"rows_required={len(required_rows)} "
-        "exemption_basis=identity-valid-only "
-        "full_schema_validation=independent"
-    )
-
-    return violations
 
 def _mapping_scalar(lines, key, indent):
     """Return a scalar only when key is a direct child at the exact indent."""

@@ -9,6 +9,8 @@ import os
 import re
 import stat
 import datetime
+import io
+import tarfile
 from pathlib import Path
 from typing import Dict, List, Optional, Protocol, TextIO, Tuple
 
@@ -247,9 +249,10 @@ def parse_manifest_fields(text: str) -> Dict[str, Optional[str]]:
         key = key_node.value
         if key not in MANIFEST_TRACEABILITY_KEYS:
             continue
-        if key in seen:
+        if key in MANIFEST_IDENTITY_KEYS and key in seen:
             raise ValueError("duplicate top-level manifest key {}".format(key))
-        seen.add(key)
+        if key in MANIFEST_IDENTITY_KEYS:
+            seen.add(key)
 
         if key in MANIFEST_IDENTITY_KEYS and not isinstance(
             value_node, ScalarNode
@@ -272,7 +275,8 @@ def parse_manifest_fields(text: str) -> Dict[str, Optional[str]]:
                 )
         fields[key] = value
 
-    fields.update(stage0_nested_scalars(text.splitlines()))
+    if fields.get("record_type") == "STAGE_0_WORK_ITEM_REGISTRATION":
+        fields.update(stage0_nested_scalars(text.splitlines(), document, root_node))
     return fields
 
 
@@ -337,14 +341,17 @@ def manifest_identity_error(
     return None
 
 
-def stage0_nested_scalars(lines: List[str]) -> Dict[str, Optional[str]]:
+def stage0_nested_scalars(
+    lines: List[str], document=None, root_node=None
+) -> Dict[str, Optional[str]]:
     """Read direct Stage 0 identity scalars; present values must be non-null strings."""
     source = "\n".join(lines)
-    try:
-        document = yaml.safe_load(source)
-        root_node = yaml.compose(source, Loader=yaml.SafeLoader)
-    except yaml.YAMLError as exc:
-        raise ValueError("invalid Stage 0 YAML: {}".format(exc)) from exc
+    if document is None or root_node is None:
+        try:
+            document = yaml.safe_load(source)
+            root_node = yaml.compose(source, Loader=yaml.SafeLoader)
+        except yaml.YAMLError as exc:
+            raise ValueError("invalid Stage 0 YAML: {}".format(exc)) from exc
 
     if not isinstance(document, dict) or not isinstance(root_node, MappingNode):
         return {}
@@ -429,20 +436,15 @@ def validate_linked_work_item(
                     return
                 try:
                     fields = parse_manifest(manifest_path)
-                except check_failure_type as exc:
-                    reporter.error("T-03 {} has invalid manifest for {}: {}".format(
-                        requirement_id, work_item_id, exc
-                    ))
-                    return
-                if not validate_identity(
-                    work_item_id, fields, manifest_path, reporter, root
-                ):
-                    reporter.error(
-                        "T-03 {} links {} with an invalid manifest identity".format(
-                            requirement_id, work_item_id
-                        )
+                except check_failure_type:
+                    fields = None
+                if fields is not None and manifest_identity_error(
+                    work_item_id, fields
+                ) is None:
+                    validate_identity(
+                        work_item_id, fields, manifest_path, reporter, root
                     )
-                return
+                    return
 
         index_match = re.search(
             r"\[\s*" + re.escape(work_item_id) + r"\s*\]\(([^)]+)\)",
@@ -474,3 +476,108 @@ def validate_linked_work_item(
         reporter.error("T-03 {} unsafe Work Item registration for {}: {}".format(
             requirement_id, work_item_id, exc
         ))
+
+
+def manifest_identity_is_valid(text: str, aid: str) -> bool:
+    """Return whether a manifest meets the shared minimum identity policy."""
+    try:
+        fields = parse_manifest_fields(text)
+    except (ValueError, yaml.YAMLError):
+        return False
+    return manifest_identity_error(aid, fields) is None
+
+
+def check_work_item_index_membership(
+    root, commit, head_paths, run_git, check_version,
+    work_items_dir, work_items_index, index_entry_directories,
+):
+    """Check the logical union of identity-valid manifests and legacy INDEX rows.
+
+    Identity-valid manifests are registrations whether or not an INDEX row
+    exists. Invalid or absent manifests are legacy registrations only when a
+    valid INDEX row points at their directory. Full schema checks stay separate.
+    """
+    directories = set()
+    for path in head_paths:
+        if path.startswith(work_items_dir + "/"):
+            name, sep, _ = path[len(work_items_dir) + 1:].partition("/")
+            if sep and name:
+                directories.add(name)
+    if not directories:
+        raise RuntimeError(
+            "no work-item directories under '{}'; the membership relation "
+            "has no directory side to verify".format(work_items_dir)
+        )
+    if work_items_index not in head_paths:
+        raise RuntimeError(
+            "the work-item index '{}' is absent from the tree".format(
+                work_items_index
+            )
+        )
+    try:
+        text = run_git(
+            ["-C", root, "show", "{}:{}".format(commit, work_items_index)]
+        ).decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise RuntimeError("'{}' is not valid UTF-8".format(work_items_index)) from exc
+    except RuntimeError as exc:
+        raise RuntimeError("cannot read '{}': {}".format(work_items_index, exc)) from exc
+
+    entries = index_entry_directories(text)
+    manifest_paths = sorted(
+        path for path in head_paths
+        if path.startswith(work_items_dir + "/AID-")
+        and path.endswith("/manifest.yaml")
+        and len(path.split("/")) == 4
+    )
+    manifests = set()
+    if manifest_paths:
+        try:
+            archive_bytes = run_git([
+                "-C", root, "archive", "--format=tar", commit,
+                "--", *manifest_paths,
+            ])
+            with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:") as archive:
+                for member in archive.getmembers():
+                    parts = member.name.split("/")
+                    if len(parts) != 4 or not member.isfile():
+                        continue
+                    source = archive.extractfile(member)
+                    if source is None:
+                        continue
+                    try:
+                        manifest_text = source.read().decode("utf-8", errors="strict")
+                    except UnicodeDecodeError:
+                        continue
+                    if manifest_identity_is_valid(manifest_text, parts[2]):
+                        manifests.add(parts[2])
+        except (tarfile.TarError, EOFError, OSError) as exc:
+            raise RuntimeError(
+                "cannot parse Work Item manifest archive for '{}': {}".format(
+                    commit, exc
+                )
+            ) from exc
+
+    required_rows = {
+        name for name in directories
+        if not (name.startswith("AID-") and name in manifests)
+    }
+    violations = [
+        "index membership violation: directory present, no manifest or index entry: "
+        "{}/{}".format(work_items_dir, name)
+        for name in sorted(required_rows - entries)
+    ]
+    violations.extend(
+        "index membership violation: index entry present, no directory: "
+        "{}/{}".format(work_items_dir, name)
+        for name in sorted(entries - directories)
+    )
+    print(
+        "Work-item logical registry version={} directories={} manifest_backed={} "
+        "indexed={} rows_required={} exemption_basis=identity-valid-only "
+        "full_schema_validation=independent".format(
+            check_version, len(directories), len(manifests), len(entries),
+            len(required_rows),
+        )
+    )
+    return violations

@@ -3206,6 +3206,7 @@ def _work_item_index_fixture(root: Path, aids: list[str]) -> None:
         (aid_dir / "manifest.yaml").write_text(
             f'work_item_id: "{aid}"\n'
             f'title: "{aid}"\n'
+            'date: "2026-12-01"\n'
             'sponsor: "Architecture Governance"\n'
             'class: "governance"\n'
             'risk: "low"\n'

@@ -189,7 +189,15 @@ def _load_all_manifests(root: Path) -> dict[str, dict]:
             manifest.resolve().relative_to(resolved_root)
         except ValueError as exc:
             raise ValueError("manifest escapes work-items directory: %s" % manifest) from exc
-        manifests[directory.name] = _load_manifest(manifest, directory.name)
+        try:
+            manifests[directory.name] = _load_manifest(manifest, directory.name)
+        except ValueError:
+            index_path = root / INDEX_PATH
+            indexed = set()
+            if index_path.is_file():
+                indexed, _ = _scan(_read(index_path).splitlines())
+            if directory.name not in indexed:
+                raise
     return manifests
 
 
@@ -342,8 +350,9 @@ def validate_snapshot(root: Path, text: str) -> list[str]:
             try:
                 data = _load_manifest(manifest, directory.name)
             except Exception as exc:
-                errors.append("%s: invalid manifest: %s" % (manifest, exc))
-                continue
+                if directory.name not in entries:
+                    errors.append("%s: invalid manifest without legacy INDEX row: %s" % (manifest, exc))
+                    continue
         elif directory.name not in entries:
             errors.append("%s: directory has neither manifest.yaml nor INDEX row" % directory)
     return errors

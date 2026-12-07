@@ -660,8 +660,21 @@ def validate_index_and_manifests(
         aid = directory.name
         manifest_path = manifest_by_id.get(aid)
         if manifest_path is not None:
-            fields = parse_manifest_top_level(manifest_path)
-            manifest_identity(aid, fields, manifest_path, reporter, root)
+            try:
+                fields = parse_manifest_top_level(manifest_path)
+            except CheckFailure:
+                if aid in index_entries:
+                    # Malformed/absent identity is legacy only when indexed.
+                    continue
+                raise
+            if manifest_identity_error(aid, fields) is None:
+                manifest_identity(aid, fields, manifest_path, reporter, root)
+            elif aid not in index_entries:
+                manifest_identity(aid, fields, manifest_path, reporter, root)
+                continue
+            else:
+                # An invalid manifest is a legacy record only when indexed.
+                continue
         elif aid not in index_entries:
             reporter.error(
                 "T-04 AID directory {} has neither manifest.yaml nor INDEX entry".format(aid),

@@ -2670,6 +2670,17 @@ class RepositoryHygieneTests(unittest.TestCase):
             result.stderr,
         )
 
+    def test_invalid_manifest_identity_with_index_row_is_legacy(self):
+        self.commit({
+            "14-ai-development/work-items/INDEX.md":
+                "| [AID-2026-001](AID-2026-001/manifest.yaml) |\n"
+                "| [AID-2026-998](AID-2026-998/manifest.yaml) |\n",
+            "14-ai-development/work-items/AID-2026-998/manifest.yaml":
+                "work_item_id: AID-2026-997\n",
+        })
+        result = self.run_checker_args("--head-tree-only")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_index_membership_fails_on_a_directory_with_no_entry(self):
         self.index_fixture(
             "| [AID-2026-001](AID-2026-001/manifest.yaml) |\n",

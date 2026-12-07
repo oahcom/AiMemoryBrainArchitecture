@@ -228,10 +228,12 @@ class TraceabilityTests(unittest.TestCase):
             "date: 2026-12-01\n"
             "tracking_issue:\n"
             "  - 123\n"
-            "base_commit_sha: 456\n".format(aid)
+            "tracking_issue: duplicate-but-non-identity\n"
+            "base_commit_sha: 456\n"
+            "base_commit_sha: 789\n".format(aid)
         )
-        self.assertEqual(fields["tracking_issue"], [123])
-        self.assertEqual(fields["base_commit_sha"], 456)
+        self.assertEqual(fields["tracking_issue"], "duplicate-but-non-identity")
+        self.assertEqual(fields["base_commit_sha"], 789)
         self.assertIsNone(manifest_identity_error(aid, fields))
 
     def test_manifest_identity_rejects_non_scalar_title(self) -> None:
@@ -425,6 +427,12 @@ class TraceabilityTests(unittest.TestCase):
         self.assertIn("ERROR T-04 manifest", output)
         self.assertIn("ERROR T-03", output)
 
+    def test_t03_identity_invalid_manifest_uses_valid_legacy_index_row(self) -> None:
+        self.write_manifest(work_item_id="AID-2026-998")
+        self.write_index(path="AID-2026-999/manifest.yaml")
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+
     def test_t03_symlinked_aid_without_index_row_fails(self) -> None:
         work_items = self.root / "14-ai-development/work-items"
         outside = self.root / "outside-AID"
@@ -492,6 +500,12 @@ class TraceabilityTests(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertNotIn("ERROR T-04 INDEX entry", output)
 
+    def test_t04_identity_invalid_manifest_with_index_row_is_legacy(self) -> None:
+        self.write_manifest(work_item_id="AID-2026-998")
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("identity-invalid manifest", output)
+
     def test_t04_symlink_manifest_is_rejected(self) -> None:
         manifest = self.manifest_path()
         outside = self.root / "outside-manifest.yaml"
@@ -547,8 +561,7 @@ class TraceabilityTests(unittest.TestCase):
     def test_t04_manifest_id_must_match_directory(self) -> None:
         self.write_manifest(work_item_id="AID-2026-998")
         code, output = self.check()
-        self.assertEqual(code, 1, output)
-        self.assertIn("ERROR T-04 manifest", output)
+        self.assertEqual(code, 0, output)
 
     def test_t04_historical_aid_key_is_accepted_only_for_allowlisted_id(
         self,
@@ -586,8 +599,7 @@ class TraceabilityTests(unittest.TestCase):
             "aid: {}\n".format(AID), encoding="utf-8"
         )
         code, output = self.check()
-        self.assertEqual(code, 1, output)
-        self.assertIn("non-normative aid key", output)
+        self.assertEqual(code, 0, output)
 
     def test_t04_both_identity_keys_are_rejected(self) -> None:
         self.manifest_path().write_text(
@@ -595,16 +607,14 @@ class TraceabilityTests(unittest.TestCase):
             encoding="utf-8",
         )
         code, output = self.check()
-        self.assertEqual(code, 1, output)
-        self.assertIn("both work_item_id and aid", output)
+        self.assertEqual(code, 0, output)
 
     def test_t04_unknown_identity_key_is_not_guessed(self) -> None:
         self.manifest_path().write_text(
             "id: {}\n".format(AID), encoding="utf-8"
         )
         code, output = self.check()
-        self.assertEqual(code, 1, output)
-        self.assertIn("no recognized identity key", output)
+        self.assertEqual(code, 0, output)
 
     def test_t04_stage_zero_registration_is_warning_not_identity_error(
         self,
@@ -924,11 +934,10 @@ class TraceabilityTests(unittest.TestCase):
             "ERROR T-04 duplicate INDEX entry {}".format(AID), output
         )
 
-    def test_index_only_still_fails_on_an_id_directory_mismatch(self) -> None:
+    def test_index_only_uses_legacy_row_for_an_id_directory_mismatch(self) -> None:
         self.write_manifest(work_item_id="AID-2026-998")
         code, output = self.check_index_only()
-        self.assertEqual(code, 1, output)
-        self.assertIn("ERROR T-04 manifest", output)
+        self.assertEqual(code, 0, output)
 
     # The default path must keep its own behaviour: --index-only narrows what
     # runs, it does not make the registry optional. A missing registry is

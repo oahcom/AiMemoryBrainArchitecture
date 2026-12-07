@@ -418,6 +418,16 @@ class RenderTest(IndexFixture):
         self.assertEqual(self.run_main("--write"), 1)
         self.assertEqual(self.read_index(), before)
 
+    def test_identity_invalid_manifest_with_valid_index_row_is_legacy(self) -> None:
+        manifest = self.work_items / "AID-2026-001" / "manifest.yaml"
+        manifest.write_text(
+            MANIFEST.format(aid="AID-2026-998", title="Legacy", digest="b" * 64),
+            encoding="utf-8",
+        )
+        result = self.run_cli("--check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(renderer.render(self.root), self.read_index())
+
     def test_write_rejects_stage_zero_missing_identity_without_mutating_index(self) -> None:
         aid = "AID-2026-002"
         directory = self.work_items / aid
