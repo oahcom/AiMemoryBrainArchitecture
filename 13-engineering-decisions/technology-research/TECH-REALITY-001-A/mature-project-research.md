@@ -621,7 +621,7 @@ No benchmark, integration or fault test was run. All recommendations remain cond
 ## 13. PydanticAI durable execution addendum / PydanticAI 持久执行补充
 
 - Official documentation: https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/
-- Source documentation snapshot consulted: https://github.com/pydantic/pydantic-ai/blob/main/docs/durable_execution/overview.md
+- Source documentation reference (mutable branch URL; unpinned; currentness **UNVERIFIED**): https://github.com/pydantic/pydantic-ai/blob/main/docs/durable_execution/overview.md
 - PydanticAI is a Python Agent framework, not a Rust Brain runtime. Its current durable-execution integration documents Temporal, DBOS, Prefect, Restate and additional engines (including AWS Lambda, Absurd, pgtask, Azure Durable Task and Airflow integrations).
 - The integration journals model requests and wrapped tool calls as durable units. A restarted run replays completed operations from the journal and retries the in-flight operation, subject to each engine's semantics.
 - PydanticAI explicitly distinguishes durable execution from persistence: step snapshots/checkpoint persistence can save and resume settled steps without providing crash-safe mid-step execution. It also documents one durable execution engine per Agent.
@@ -639,7 +639,7 @@ No benchmark, integration or fault test was run. All recommendations remain cond
 
 **中文对应**
 - 官方文档：https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/
-- 查阅的源码文档快照：https://github.com/pydantic/pydantic-ai/blob/main/docs/durable_execution/overview.md
+- 源码文档引用（可变分支 URL；未固定版本；当前性 **UNVERIFIED**）：https://github.com/pydantic/pydantic-ai/blob/main/docs/durable_execution/overview.md
 - PydanticAI 是 Python Agent Framework，不是 Rust Brain Runtime。其当前 Durable Execution 集成文档列出 Temporal、DBOS、Prefect、Restate，以及 AWS Lambda、Absurd、pgtask、Azure Durable Task 和 Airflow 等引擎。上述“当前”仅表示该次文档采集时的观察，正式采用前须重新核验。
 - 集成会把 Model Request 和封装后的 Tool Call 记录为 Durable Unit。Run 重启后会从 Journal 重放已完成操作，并按各 Engine 的语义重试在途操作。
 - PydanticAI 明确区分 Durable Execution 与 Persistence：Step Snapshot/Checkpoint Persistence 可以保存并恢复已完成的 Step，但不提供 Step 中途崩溃时的 Crash-safe Execution；文档还说明每个 Agent 使用一个 Durable Execution Engine。

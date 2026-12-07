@@ -9,7 +9,7 @@
 - Historical approved V3 snapshot (research reference): `13-engineering-decisions/architecture-freeze-v3-contract.md` at `40afc35eb83761aa0f64dac893198bb064542a49`
 - Historical approved V3 snapshot Blob at the research baseline: `cee037f007882d9e2fdc55e3509c800dd5a22b37`
 - Original PR-base V3 contract revision at initial readback: `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
-- Current PR target base revision: `11a422135311855858b59b7d13b2b79bfaefa0fc`
+- Current PR target base revision: `613dc4e5f92f6e0563d053fab07f3670ebe20ca7`
 - Current PR-base V3 contract Blob: `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`
 - Current PR-base V3 metadata: `decision_status: Draft`; `approval_applicability: Not-Applicable-To-Current-Version`; `modification_status: Pending-Reapproval`.
 - Document language: English and Chinese in the same file
@@ -26,7 +26,7 @@ The research package's approved V3 reference is the historical snapshot at `40af
 
 The original PR-base revision `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` resolves to Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a` and is retained as historical baseline evidence only.
 
-The current PR target base is `release/2026-12-07` at commit `11a422135311855858b59b7d13b2b79bfaefa0fc`. Its V3 contract at `13-engineering-decisions/architecture-freeze-v3-contract.md` resolves to Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`.
+The current PR target base is `release/2026-12-07` at commit `613dc4e5f92f6e0563d053fab07f3670ebe20ca7`. Its V3 contract at `13-engineering-decisions/architecture-freeze-v3-contract.md` resolves to Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`.
 
 The current target-base contract metadata is `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`. The historical approval does not transfer to the current target-base contract.
 
@@ -47,7 +47,7 @@ The research package does not independently validate the approval evidence or im
 
 原始 PR 基线 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 对应 Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`，仅作为历史基线证据保留。
 
-当前 PR 目标基线为 `release/2026-12-07`，Commit 为 `11a422135311855858b59b7d13b2b79bfaefa0fc`。该基线上的 V3 合约文件 `13-engineering-decisions/architecture-freeze-v3-contract.md` 对应 Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。
+当前 PR 目标基线为 `release/2026-12-07`，Commit 为 `613dc4e5f92f6e0563d053fab07f3670ebe20ca7`。该基线上的 V3 合约文件 `13-engineering-decisions/architecture-freeze-v3-contract.md` 对应 Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。
 
 当前目标基线合约的元数据为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`。历史批准不自动延伸至当前目标基线合约。
 
