@@ -60,11 +60,11 @@ implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 - Pull request: #2870
 - Branch: `docs/pure-arch-m21-reviews-breakthrough-md`
 - Initial authoring base (historical): `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
-- Reconciled PR target baseline: `origin/release/2026-12-07@986d6d968bfeb906821df1a9f1eb4bed66b15c9b`
-- Baseline reconciliation exception: Owner retrospective baseline-reconciliation exception approved; active PR base is release/2026-12-07.
+- Reconciled PR target baseline: `origin/release/2026-12-07@09cd57841727d52982f440a7e8dfbcb19fc2f9b8`
+- Baseline reconciliation exception: Owner retrospective baseline-reconciliation exception approved; active PR base is release/2026-12-07. See [Owner Authorization Record (Wave 23)](#owner-authorization-record-wave-23).
 - Original task HEAD: `8bc9df37f6af5fa8decb95f47627c9e6344f19da`
 - Date: `2026-12-06`
-- Owner instruction provenance: prompt-v1.md records the Wave 23 (2026-12-06) narrow Session Evidence procedural-exception instruction; SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`; no independent authorization credential is retained in the repository; independent authorization verification_status: PENDING
+- Owner instruction provenance: prompt-v1.md records the Wave 23 (2026-12-06) narrow Session Evidence procedural-exception instruction; SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`; no independent authorization credential is retained in the repository; independent authorization verification_status: PENDING. See [Owner Authorization Record (Wave 23)](#owner-authorization-record-wave-23).
 
 ## Identifier allocation evidence
 
@@ -90,14 +90,22 @@ This work item records the Round 1 architecture-breakthrough documentation conve
 ## Rebase and authorized path boundary
 
 - Historical initial-authoring provenance only: the PR branch was initially rebased onto `origin/main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` in an isolated worktree; this is not the final PR comparison baseline.
-- That historical initial rebase completed successfully: 7 original commits replayed, zero conflicts. The authoritative reconciled PR target and final comparison baseline is `origin/release/2026-12-07@52dd4e8b09740348825ac8e340dbf07493340f06`.
+- That historical initial rebase completed successfully: 7 original commits replayed, zero conflicts. The authoritative reconciled PR target and final comparison baseline is `origin/release/2026-12-07@09cd57841727d52982f440a7e8dfbcb19fc2f9b8`.
 - The original eight review documents were retained unchanged by the rebase.
 - Authorized final path set: those eight review documents, this Work Item's three files, and one appended `INDEX.md` row.
 - No other `14-ai-development/**`, `00-governance/**`, `scripts/**`, `.github/**`, or Rust path is authorized or included.
 
+## Owner Authorization Record (Wave 23)
+
+- Verbatim from `prompt-v1.md:5`: `【Owner 2026-12-06 Wave 23 正式批准的窄程序性豁免】：`
+- Prompt snapshot integrity: SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`.
+- Owner-approved decisions: the Wave 23 narrow procedural exemption for PR #2870; and the retrospective baseline-reconciliation exception, with active PR base `release/2026-12-07` at `09cd57841727d52982f440a7e8dfbcb19fc2f9b8`.
+- Authorized scope: exactly 12 paths — eight research documents, the three AID-2027-065 evidence-package files (`manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`), and one appended `INDEX.md` row.
+- Verification boundary: no independently verifiable Owner-signed credential is retained in the repository; this section is an in-repository transcription of the Owner instruction; independent signature verification_status: PENDING.
+
 ## Exact documentation diff statistics
 
-The eight pre-existing documentation paths have the following `git diff --numstat origin/release/2026-12-07...HEAD` values against the authoritative reconciled PR target. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the eight-document subtotal.
+The eight pre-existing documentation paths have the following `git diff --numstat 09cd57841727d52982f440a7e8dfbcb19fc2f9b8..HEAD` values against the active PR base. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the eight-document subtotal.
 
 | Path | Added | Deleted |
 |---|---:|---:|
@@ -126,7 +134,7 @@ The repository does not define a separate canonical checklist by that exact name
 
 ## Final `git diff --numstat` ledger
 
-The following table is generated from the final committed tree using `git diff --numstat origin/release/2026-12-07...HEAD`, the authoritative reconciled PR comparison baseline. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The self-evidence row records this file's actual final line count.
+The following table is generated from the final committed tree using `git diff --numstat 09cd57841727d52982f440a7e8dfbcb19fc2f9b8..HEAD`, the active PR comparison baseline. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The self-evidence row records this file's actual final line count.
 
 | Path | Added | Deleted |
 |---|---:|---:|
@@ -138,9 +146,9 @@ The following table is generated from the final committed tree using `git diff -
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md` | 206 | 130 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 106 | 30 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 106 | 31 |
-| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 161 | 0 |
+| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 162 | 0 |
 | `14-ai-development/work-items/AID-2027-065/prompt-v1.md` | 24 | 0 |
-| `14-ai-development/work-items/AID-2027-065/session-evidence.md` | 156 | 0 |
+| `14-ai-development/work-items/AID-2027-065/session-evidence.md` | 166 | 0 |
 | `14-ai-development/work-items/INDEX.md` | 1 | 0 |
 
 ## Verification record
@@ -149,6 +157,7 @@ The following table is generated from the final committed tree using `git diff -
 - Exact final path boundary: verified against the authorized 12-path PR scope; final P1 remediation is limited to the two Forget reports and two AID-2027-065 evidence files.
 - `git diff --check`: PASS.
 - Manifest parse: 420 parsed, 0 failed; session identity preflight: PASS (1 changed entry, 0 violations); prompt SHA-256/bytes/blob: PASS. Workspace schema scan: 122 pre-existing legacy findings, with no finding for AID-2027-065; blob-pin scan checked 1266/1266 pins with zero mismatch/path-missing/unbound but exited 2 INCOMPLETE on an invalid declaration in the unchanged scripts/ci/manifest-pin-ledger.md.
+- RT-gates flake: `rt03_concurrent_forget_read_index_zero_split_brain` panicked in runs associated with commits `97c6823e` and `2d3c6e7c`; empty-commit retriggers subsequently turned green over the same code range. No Rust files were changed in this PR; this records observed test jitter, not a code-level fix.
 - Six-question self-check and complexity-reduction gate: PASS as scoped above.
 - CI and required-check results are evaluated from GitHub Actions runs for the current immutable PR head; this record does not pin mutable run state.
 
