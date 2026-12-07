@@ -56,7 +56,7 @@ scope:
     - "Runtime implementation, production behavior, architecture approval, and deployment"
   contract:
     - "The eight original review documents remain the only pre-existing documentation paths changed by PR #2870."
-    - "The only additional paths are the AID-2027-065 three-file evidence package and one appended INDEX.md row, under the Owner Wave 23 narrow procedural exception."
+    - "The only additional paths are the AID-2027-065 three-file evidence package and one appended INDEX.md row; their stated Wave 23 procedural-exception provenance is the Owner instruction recorded in prompt-v1.md (SHA-256 dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d; Git blob 1370b6de379bd1e534e1427d73bf6d0f36a38046), not an independently retained authorization credential; independent authorization verification_status: PENDING."
     - "V3 remains normative; research candidates are not represented as approved architecture or production implementation."
     - "No new canonical authority, universal domain object, universal cursor, runtime service, or production state store is introduced."
     - "The prompt snapshot integrity values match the exact committed prompt bytes and Git blob."
@@ -66,7 +66,7 @@ evidence:
   - type: local_test
     description: >-
       Exact `git diff --numstat 6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
-      documentation subset: eight original Markdown files, 1,395 additions
+      documentation subset: eight original Markdown files, 1,399 additions
       and 752 deletions. Per-file counts are recorded in session-evidence.md.
       The evidence-package files and one-line INDEX append are itemized
       separately so the documentation subtotal is not overstated.
@@ -156,6 +156,6 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: null
-  exception_ref: "Owner Wave 23 (2026-12-06), PR #2870 Session Evidence narrow procedural exception"
+  exception_ref: "provenance: prompt-v1.md records the Owner Wave 23 (2026-12-06) narrow procedural-exception instruction; SHA-256 dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d; Git blob 1370b6de379bd1e534e1427d73bf6d0f36a38046; independent authorization credential not retained in repository; verification_status: PENDING"
   reviewed_base_sha: null
   reviewed_head_sha: null

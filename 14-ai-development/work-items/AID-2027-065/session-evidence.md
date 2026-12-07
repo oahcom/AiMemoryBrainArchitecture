@@ -63,7 +63,7 @@ implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 - Reconciled PR target baseline: `origin/release/2026-12-07@52dd4e8b09740348825ac8e340dbf07493340f06`
 - Original task HEAD: `8bc9df37f6af5fa8decb95f47627c9e6344f19da`
 - Date: `2026-12-06`
-- Owner authorization: Wave 23, 2026-12-06; narrow Session Evidence exception equivalent in scope to PR #2878
+- Owner instruction provenance: prompt-v1.md records the Wave 23 (2026-12-06) narrow Session Evidence procedural-exception instruction; SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`; no independent authorization credential is retained in the repository; independent authorization verification_status: PENDING
 
 ## Identifier allocation evidence
 
@@ -80,7 +80,7 @@ implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 - SHA-256: `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`
 - Bytes: `2972`
 - Git blob SHA: `1370b6de379bd1e534e1427d73bf6d0f36a38046`
-- The snapshot preserves the operative user instruction, Owner Wave 23 narrow authorization and requested output contract. Integrity values were calculated from the committed candidate bytes, not estimated.
+- The snapshot preserves the operative user instruction, including the recorded Owner Wave 23 narrow procedural-exception instruction, and the requested output contract. This establishes prompt provenance only; it does not constitute an independently retained authorization credential or independent authorization verification. The snapshot SHA-256 is `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d` and Git blob is `1370b6de379bd1e534e1427d73bf6d0f36a38046`; independent authorization verification_status: PENDING. Integrity values were calculated from the committed candidate bytes, not estimated.
 
 ## AI-visible output
 
