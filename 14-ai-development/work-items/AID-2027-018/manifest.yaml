@@ -189,7 +189,6 @@ session_evidence:
     executed_prompt_bytes: 63001
     executed_prompt_provenance: NOT_VERIFIED
     prompt_file_blob_sha: "4223f93812bc68e61947edca96f58b61ade55d15"
-    prompt_file_bytes: 63001
     session_evidence_ref: "14-ai-development/work-items/AID-2027-018/session-evidence.md"
 
 review:

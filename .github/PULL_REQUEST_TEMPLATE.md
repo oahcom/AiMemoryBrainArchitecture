@@ -101,7 +101,7 @@ COMMENT 不是 APPROVE。独立性是审查会话的属性，不是 GitHub 账�
 - Merge method:
 
 ## Closeout / 结项
-- [ ] Work Item index updated at `14-ai-development/work-items/INDEX.md` where applicable
+- [ ] Work Item has a valid `14-ai-development/work-items/AID-*/manifest.yaml`; update `INDEX.md` only for legacy/non-manifest entries or optional snapshot refresh
 - [ ] Related Issue/PR links updated bidirectionally where practical
 - Actual merge status (do not claim before merge):
 - Target branch:

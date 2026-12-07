@@ -62,15 +62,15 @@ document_metadata:
 
 ## 本目录现有文档
 
-以下五份设计文档的 front matter 均记录 `decision_status: Approved`、`normative_status: Normative`、`canonical_status: Non-Canonical` 和 `verification_status: Unverified`。其中 Runtime Overview 的已记录批准不适用于当前版本，且 `modification_status` 为 `Pending-Reapproval`；其余四份记录的批准适用于当前版本，且 `modification_status` 为 `Unchanged`。各文档内部仍可将具体策略、阈值或接口标记为 CANDIDATE、TO_VALIDATE 或 OPEN。F Owner 对精确版本的验收及双语语义等价审查仍是单独的待办事项。源 blob 固定和双语镜像仅证明来源与文件存在，不证明语义等价或实现符合性。
+以下五份设计文档的 front matter 均记录 `decision_status: Approved`、`normative_status: Normative`、`canonical_status: Non-Canonical` 和 `verification_status: Unverified`。其中 Runtime Overview 和 Retrieval Engine 的已记录批准均不适用于当前版本，且二者的 `modification_status` 均为 `Pending-Reapproval`；其余三份记录的批准适用于当前版本，且 `modification_status` 均为 `Unchanged`。各文档内部仍可将具体策略、阈值或接口标记为 CANDIDATE、TO_VALIDATE 或 OPEN。F Owner 对精确版本的验收及双语语义等价审查仍是单独的待办事项。源 blob 固定和双语镜像仅证明来源与文件存在，不证明语义等价或实现符合性。
 
 | 文档 | 状态与待审事项 | 源 blob |
 |---|---|---|
 | [Runtime Overview](runtime-overview.md) | 已记录批准不适用于当前版本；Pending-Reapproval；Unverified | `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` |
-| [Activation Policy Engine](activation-policy-engine.md) | 已记录批准适用于当前版本；Unverified；F Owner 验收及 watermark 证据待完成 | `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
-| [Retrieval Engine](retrieval-engine.md) | 已记录批准适用于当前版本；Unverified；逐版本语义审查及 F Owner 验收待完成 | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
-| [Runtime Scheduling](runtime-scheduling.md) | 已记录批准适用于当前版本；Unverified；逐版本语义审查及 F Owner 验收待完成 | `ca35d8cddd012c1ff067328ee22177f57c40ae36` |
-| [Working Set and Cache](working-set-and-cache.md) | 已记录批准适用于当前版本；Unverified；逐版本语义审查及 F Owner 验收待完成 | `a934491950c876701e8ac592a0e6aaea983b44e3` |
+| [Activation Policy Engine](activation-policy-engine.md) | 已记录批准适用于当前版本；Unchanged；Unverified；F Owner 验收及 watermark 证据待完成 | `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
+| [Retrieval Engine](retrieval-engine.md) | 已记录批准不适用于当前版本；Pending-Reapproval；Unverified；逐版本语义审查及 F Owner 验收待完成 | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
+| [Runtime Scheduling](runtime-scheduling.md) | 已记录批准适用于当前版本；Unchanged；Unverified；逐版本语义审查及 F Owner 验收待完成 | `ca35d8cddd012c1ff067328ee22177f57c40ae36` |
+| [Working Set and Cache](working-set-and-cache.md) | 已记录批准适用于当前版本；Unchanged；Unverified；逐版本语义审查及 F Owner 验收待完成 | `a934491950c876701e8ac592a0e6aaea983b44e3` |
 
 ## 治理说明
 
