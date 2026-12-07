@@ -70,19 +70,13 @@ evidence:
       snapshot at release/2026-12-07 commit 96379d9e278541acec2de0e16fd141e69019e877
       (HISTORICAL_ONLY) pinned root reading-guide blob
       87f0ad2499635b8860642719b5ed5cc3b508ba20 and root Accepted Receipt blob
-      f6578f7fc72c32e81ef79e151bc66f2eab3edc96. The current frozen comparison
-      target is the live GitHub PR #2885 base.sha:
-      9cef7e293b90c2988ae85461ed4df040abb5b8f8. At that exact commit,
-      the canonical root reading-guide blob is
-      87f0ad2499635b8860642719b5ed5cc3b508ba20 and the canonical root
-      Accepted Receipt blob is f6578f7fc72c32e81ef79e151bc66f2eab3edc96;
-      both blob identities were directly verified against the PR base commit.
-      The release/2026-12-07 branch tip advances independently of the PR
-      base.sha and is a moving reference, not the frozen comparison target.
-      Its current tip must not replace the explicit PR-base pin merely because
-      the release branch advances. Both historical commits and their associated
-      provenance remain HISTORICAL_ONLY. The current PR base identity is
-      determined by GitHub PR #2885 base.sha, not by the release branch tip.
+      f6578f7fc72c32e81ef79e151bc66f2eab3edc96. The 9cef7e293b90c2988ae85461ed4df040abb5b8f8 comparison snapshot and
+      its associated source-blob observations are HISTORICAL_ONLY; they are not
+      a live PR base assertion. The current PR base and head are resolved
+      dynamically from GitHub PR #2885 metadata (base.sha and head.sha) whenever
+      a review or comparison is performed. The release/2026-12-07 integration
+      base recorded above is a branch-tip snapshot for work-item provenance,
+      not a substitute for the live PR base metadata.
     verification_status: VERIFIED
   - type: claim_record
     description: >-
@@ -175,7 +169,6 @@ implementation:
     - "14-ai-development/work-items/AID-2027-019/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-019/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-019/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
   tests:
     - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PASS (rc=0): scripts/check_document_management.py --require-changed origin/main"
     - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49 (HISTORICAL_ONLY test baseline); changed paths of this work item are RETIRED and permitted"
