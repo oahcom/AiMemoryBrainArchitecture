@@ -76,7 +76,7 @@ evidence:
       Historical-only diff snapshot: `git diff --numstat 09a8bd548a8f23434fec8111816150975ae753af..HEAD` (HISTORICAL_ONLY; not a live PR base pin)
       research subset: eleven Markdown files, 1,426 additions and 757
       deletions. The three review-remediation follow-ups are included;
-      per-file counts and the complete 15-path ledger are in session-evidence.md.
+      per-file counts and the complete 14-path ledger are in session-evidence.md.
     verification_status: VERIFIED
   - type: prompt_integrity
     description: >-
