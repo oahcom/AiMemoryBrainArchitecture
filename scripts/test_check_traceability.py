@@ -277,6 +277,68 @@ class TraceabilityTests(unittest.TestCase):
             stage0_identity_error(AID, fields),
         )
 
+    def test_stage0_explicit_top_level_null_cannot_fall_back_to_nested_identity(self) -> None:
+        source = (
+            "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+            "registration_status: PENDING_COORDINATOR_REGISTRATION\n"
+            'date: "2026-12-01"\n'
+            "work_item_id: null\n"
+            "title: null\n"
+            "work_item:\n"
+            "  proposed_id: {}\n"
+            '  title: "Valid nested title"\n'
+        ).format(AID)
+        fields = parse_manifest_fields(source)
+        self.assertIn("work_item_id", fields)
+        self.assertIn("title", fields)
+        self.assertIsNone(fields["work_item_id"])
+        self.assertIsNone(fields["title"])
+        error = stage0_identity_error(AID, fields)
+        self.assertIsNotNone(error)
+        self.assertIn("explicit top-level work_item_id", error)
+
+    def test_stage0_explicit_empty_top_level_scalars_cannot_fall_back_to_nested(self) -> None:
+        for key in ("work_item_id", "title"):
+            with self.subTest(key=key):
+                source = (
+                    "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+                    "registration_status: PENDING_COORDINATOR_REGISTRATION\n"
+                    'date: "2026-12-01"\n'
+                    "work_item_id: {}\n"
+                    "title: {}\n"
+                    "work_item:\n"
+                    '  proposed_id: "{}"\n'
+                    '  title: "Valid nested title"\n'
+                ).format(
+                    '""' if key == "work_item_id" else AID,
+                    '""' if key == "title" else '"Valid top-level title"',
+                    AID,
+                )
+                fields = parse_manifest_fields(source)
+                self.assertIsNotNone(stage0_identity_error(AID, fields))
+
+    def test_stage0_explicit_nested_null_cannot_be_hidden_by_valid_top_level_identity(self) -> None:
+        for key in ("proposed_id", "title"):
+            with self.subTest(key=key):
+                source = (
+                    "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+                    "registration_status: PENDING_COORDINATOR_REGISTRATION\n"
+                    'date: "2026-12-01"\n'
+                    "work_item_id: {}\n"
+                    'title: "Valid top-level title"\n'
+                    "work_item:\n"
+                    "  proposed_id: {}\n"
+                    "  title: {}\n"
+                ).format(
+                    AID,
+                    "null" if key == "proposed_id" else AID,
+                    "null" if key == "title" else '"Valid nested title"',
+                )
+                with self.assertRaisesRegex(
+                    ValueError, "must be a non-null string scalar"
+                ):
+                    parse_manifest_fields(source)
+
     def test_nested_stage_zero_quoted_scalar_with_comment_matches_yaml(self) -> None:
         source = (
             'work_item:\n'

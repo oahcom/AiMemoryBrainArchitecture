@@ -495,6 +495,75 @@ class RenderTest(IndexFixture):
                 ):
                     renderer._load_manifest(manifest, aid)
 
+    def test_renderer_rejects_top_level_null_with_valid_nested_stage_zero_identity(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        manifest = directory / "manifest.yaml"
+        manifest.write_text(
+            'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+            'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+            'date: "2026-12-01"\n'
+            "work_item_id: null\n"
+            "title: null\n"
+            "work_item:\n"
+            '  proposed_id: "AID-2026-002"\n'
+            '  title: "Valid nested title"\n',
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "explicit top-level work_item_id"):
+            renderer._load_manifest(manifest, aid)
+
+    def test_renderer_rejects_empty_top_level_stage_zero_scalars_with_valid_nested_values(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        manifest = directory / "manifest.yaml"
+        for key in ("work_item_id", "title"):
+            with self.subTest(key=key):
+                manifest.write_text(
+                    'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+                    'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+                    'date: "2026-12-01"\n'
+                    "work_item_id: {}\n"
+                    "title: {}\n"
+                    "work_item:\n"
+                    '  proposed_id: "AID-2026-002"\n'
+                    '  title: "Valid nested title"\n'.format(
+                        '""' if key == "work_item_id" else '"AID-2026-002"',
+                        '""' if key == "title" else '"Valid top-level title"',
+                    ),
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(ValueError, "explicit top-level work_item_id|missing required identity fields"):
+                    renderer._load_manifest(manifest, aid)
+
+    def test_renderer_rejects_nested_null_with_valid_top_level_stage_zero_identity(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        manifest = directory / "manifest.yaml"
+        for key in ("proposed_id", "title"):
+            with self.subTest(key=key):
+                manifest.write_text(
+                    'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+                    'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+                    'date: "2026-12-01"\n'
+                    'work_item_id: "AID-2026-002"\n'
+                    'title: "Valid top-level title"\n'
+                    "work_item:\n"
+                    "  proposed_id: {}\n"
+                    "  title: {}\n".format(
+                        "null" if key == "proposed_id" else '"AID-2026-002"',
+                        "null" if key == "title" else '"Valid nested title"',
+                    ),
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(
+                    ValueError, "must be a non-null string scalar"
+                ):
+                    renderer._load_manifest(manifest, aid)
+
     def test_stage_zero_nested_legacy_identity_is_accepted(self) -> None:
         aid = "AID-2026-002"
         directory = self.work_items / aid

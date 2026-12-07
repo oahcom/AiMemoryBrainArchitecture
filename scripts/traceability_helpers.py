@@ -282,14 +282,29 @@ def parse_manifest_fields(text: str) -> Dict[str, Optional[str]]:
 
 def stage0_identity_error(aid: str, fields: Dict[str, Optional[str]]) -> Optional[str]:
     """Validate the two historical Stage 0 identity layouts."""
+    identity_fields = (
+        ("work_item_id", "top-level work_item_id"),
+        ("work_item.proposed_id", "work_item.proposed_id"),
+        ("title", "top-level title"),
+        ("work_item.title", "work_item.title"),
+    )
+    for key, label in identity_fields:
+        if key not in fields:
+            continue
+        value = fields[key]
+        if not isinstance(value, str) or not value.strip():
+            if key in ("title", "work_item.title"):
+                return "missing required identity fields: title/work_item.title"
+            return "explicit {} must be a non-empty string".format(label)
+
     top_id = fields.get("work_item_id")
     nested_id = fields.get("work_item.proposed_id")
-    if top_id and nested_id and top_id != nested_id:
+    if top_id is not None and nested_id is not None and top_id != nested_id:
         return "conflicting work_item_id {!r} and work_item.proposed_id {!r}".format(
             top_id, nested_id
         )
-    manifest_id = top_id or nested_id
-    title = fields.get("title") or fields.get("work_item.title")
+    manifest_id = top_id if "work_item_id" in fields else nested_id
+    title = fields["title"] if "title" in fields else fields.get("work_item.title")
     required = {
         "work_item_id/work_item.proposed_id": manifest_id,
         "title/work_item.title": title,
