@@ -13,7 +13,7 @@ document_metadata:
         value: "3da70efdfbdab7576d68edf1901e6df20b142b956b2211777f65b75ac0bf6998"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-110/restore-evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Existing language mirror; only GOV-DOC-002 frontmatter is added. Body bytes are preserved."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -72,46 +72,76 @@ document_metadata:
 
 ID 必须不透明并持久分配。不得信任 Payload 提供的 ID 作为权威。Recompile 创建新的 DerivationRunId，并重新检查授权/Fence；D 是否要求新的 ProducerWorkItemId，还是在原 Work 下登记 Child，仍为 OPEN 的 D Interface Decision。无论哪种方式，都不得绕过原始 Source Lineage 或 Barrier。
 
-## 2. 状态转换
+Owner C 对可见性/恢复决策表的参与仍记录为 Issue #2914 中的待决事项；本文不声称 C 已接受。
+
+## 2. 唯一规范编译与发布状态机
+
+本文将下表所列的 D 侧标签映射到 §2。`03-memory-brain/forget-fence-operation-and-publication-gate.md` 仍是 D 语义的权威来源。如果本文映射与该文档不一致，应以 D 文档为准，直至 D Owner 另行记录。本文不暗示 D Owner 已确认该映射。本文映射的 Phase 3.6 和 Phase 3.6.2 标签仅为兼容标签，不定义独立的转换体系。`Prepare-Hidden` 是跨权威的**架构目标**，不代表仓库或已部署系统已经实现该能力。
 
 ```text
-Received
-  -> Validating
-  -> Accepted
-  -> D_Registration_Pending
-  -> Registered
-  -> Queued
-  -> Leased
-  -> Running
-  -> Staged
-  -> Dependency_Registration_Pending
-  -> DependencyRegistered
-  -> Publication_Gate_Pending
-  -> Published
-  -> Terminal
+RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
+  -> QUEUED -> LEASED -> RUNNING -> STAGED_PRIVATE
+  -> DEPENDENCY_REGISTRATION_PENDING -> DEPENDENCIES_COMPLETE
+  -> PREPARE_HIDDEN -> DECISION_PENDING
+  -> COMMIT_DECIDED -> OWNER_COMMIT_PENDING -> PUBLISHED -> TERMINAL
 ```
 
-其他出口：
-- Validating → Rejected（没有 Accepted Receipt；除非另行定义持久化且符合策略安全要求的拒绝 Receipt）。
-- Accepted / Queued / Leased / Running / Staged → Cancelled 或 Suppressed；只有在持久化“不会发布”的证据后才 Terminal。
-- Running / Staged / Dependency Pending → Retry，再使用相同 ProducerWorkItemId 和新 AttemptId 返回 Queued；必须重新授权/检查 Fence。
-- Retry Budget 耗尽 → DeadLettered；只要仍可能 Replay，就**不是终态**。
-- D Canonical Write → CanonicalCommitted 是独立结果/证据轴，不是 Published 的别名。
-- LeaseExpired 是运维状态，只使该 Lease 失效，不终结 Work Item，也不将其从 D Barrier 移除。
+唯一允许的替代/恢复转换如下：
+
+- `VALIDATING -> REJECTED`：拒绝项没有 Accepted Receipt，不得进入普通执行。`REJECTED` 不存在任何发布路径，只有在 D 记录拒绝处置后才到达 `TERMINAL`。
+- 当 ACK、权威查询或参与者结果不可用时，`D_REGISTRATION_PENDING / DEPENDENCY_REGISTRATION_PENDING / DEPENDENCIES_COMPLETE / PREPARE_HIDDEN / DECISION_PENDING / OWNER_COMMIT_PENDING -> UNKNOWN_RECONCILIATION`。必须沿用同一 Operation ID/Digest；保持私有，绝不能根据超时、行缺失、进程退出或陈旧副本推断提交或中止。丢失的准入或依赖 ACK 仍按稳定身份查询其所属权威；若该查询不可达或超时，必须进入并保持 `UNKNOWN_RECONCILIATION`，同时 Fail-closed。
+- 必须按未决操作的**权威归属**解析 `UNKNOWN_RECONCILIATION`，不得把所有 UNKNOWN 一律导向 Coordinator 决议。对于 Storage Participant / Coordinator 决议类未决操作，按同一 Operation ID、Digest、Participant 集合和 Owner Boundary 回读持久化 Coordinator 决议：COMMIT -> 幂等前滚提交完全相同的已 Prepare 参与者，并验证 Visibility / PublicationReceipt 证据；ABORT -> 回滚并清理 Prepare-Hidden 暂存产物。对于 Owner D Registration / Dependency Registration 未决操作，使用稳定幂等键查询 Owner D 权威登记目录：已注册 -> 绑定权威回执并推进至 `REGISTERED` / `DEPENDENCIES_COMPLETE`；权威确认未注册 -> 安全终止准入，并回滚/清理未绑定暂存产物，不得用 Coordinator 决议替代 Owner D 权威。对于 Owner I Authorization 未决操作，使用请求凭证查询 Owner I 权威策略/决策记录：已批准且未撤销 -> 在绑定的 PermissionEpoch 下继续；拒绝、撤销或权威确认不存在 -> Fail-closed 抑制/终止，并回滚/清理私有产物。若相应权威查询本身不可达或超时，必须保持 `UNKNOWN_RECONCILIATION`、私有和 Fail-closed；不得提升可见性或伪造终态。
+- 存在持久协调器决议时，`DECISION_PENDING -> COMMIT_DECIDED` 或 `DECISION_PENDING -> ABORT_DECIDED`；持久中止不要求先经过 `UNKNOWN_RECONCILIATION`。
+- 只有幂等完成所有必要参与者，并重新读取匹配的持久化 Visibility Pointer 与 PublicationReceipt 后，`COMMIT_DECIDED -> OWNER_COMMIT_PENDING -> PUBLISHED` 才合法。协调器的 `COMMIT_WON` 本身不代表已发布。
+- 只有所有已 Prepare 参与者均已持久回滚，且不存在任何后续发布/重放路径后，`ABORT_DECIDED -> SUPPRESSED_QUARANTINED -> TERMINAL` 才合法。仅仅没有提交决议或发生超时不能证明中止；必须取得权威的中止/未准入结果。
+- `RUNNING / STAGED_PRIVATE / DEPENDENCY_REGISTRATION_PENDING -> RETRY_QUEUED`：保留 WorkItemId 和血缘，分配新的 AttemptId/LeaseId，并在读取源或执行前重新验证当前 D Fence 与 I 授权。
+- `RETRY_QUEUED -> DLQ_PARKED` 在仍可能重放或发布时属于非终态。`LEASE_EXPIRED` 是 Attempt/Lease 条件，不是 Work 终态。
+- Lease 过期时允许 `LEASED -> RETRY_QUEUED`；保留相同 WorkItemId 和血缘，分配新的 AttemptId/LeaseId，并在读取源或执行前重新验证当前 D Fence 与 I 授权。
+- 只有经过授权的重放才允许 `DLQ_PARKED -> RETRY_QUEUED`；保留相同 WorkItemId 和血缘，分配新的 AttemptId/LeaseId，并在 Dispatch 前重新验证当前 D Fence 与 I 授权。
+- Fence/Permission 拒绝或已接受的中止可使私有 Work 转为 `SUPPRESSED_QUARANTINED`；只有持久化证明未来不可能发布且 D 接受后才能终结。
+- `QUEUED / LEASED / RUNNING / STAGED_PRIVATE / DEPENDENCIES_COMPLETE -> SUPPRESSED_QUARANTINED` 覆盖取消、策略抑制与永久拒绝处置（例如 `CANCELLED_NO_OUTPUT`）。只有在取得“未来不可能再发布”的持久证明并获得 D 接受后才到达 `TERMINAL`；本状态机不另设 Cancelled 状态。
+
+| 规范状态 | 必需证据/可见性规则 | 提交准入/后继状态条件 |
+|---|---|---|
+| `REJECTED` | 无 Accepted Receipt 且无发布路径；拒绝原因已持久化 | D 记录拒绝处置后进入 `TERMINAL` |
+| `STAGED_PRIVATE` | 不可变暂存字节保持私有且不可查询 | 完整登记直接/传递依赖及 D 回执 |
+| `DEPENDENCIES_COMPLETE` | 完整血缘/依赖集已持久登记 | 验证当前 D Fence、I PermissionEpoch/授权、WorkItem/Attempt/Lease 及不可变 Digest |
+| `PREPARE_HIDDEN` | 所有已 Prepare 参与者均保持隐藏；任何 Reader、Index、Cache、Snapshot 或 Delivery 均不得暴露 | Phase 1 限定单一 I Policy Domain（JF-10 已接受边界）；在请求终态决议前持久化同一 Operation ID/Digest 与参与者身份 |
+| `DECISION_PENDING` | 所有受影响数据保持隐藏；必要时阻塞冲突操作 | 仅由经过认证的权威持久 Coordinator 决议解除决议待定状态 |
+| `UNKNOWN_RECONCILIATION` | 所有受影响数据保持隐藏；必要时阻塞冲突操作 | 按未决操作的权威归属解析：Storage Participant / 决议类查询 Coordinator 持久决议；丢失的 Owner D Registration / Dependency Registration ACK 按稳定幂等键查询 Owner D 权威登记目录；Owner I Authorization 未决按请求凭证查询 Owner I 权威策略/决策记录。权威查询不可达或超时则继续保持 `UNKNOWN_RECONCILIATION` 并 Fail-closed。 |
+| `COMMIT_DECIDED` | 已记录持久提交决议，但数据仍隐藏 | 前滚提交完全相同的已 Prepare 参与者，不得创建替代 ID |
+| `ABORT_DECIDED` | 已记录持久中止决议；数据仍隐藏 | 回滚完全相同的已 Prepare 参与者，并证明不可见 |
+| `OWNER_COMMIT_PENDING` | 部分参与者工作可能已完成，但操作仍不可见 | 完成并重新读取所有必要参与者提交及准确 PublicationReceipt |
+| `PUBLISHED` | 所有必要提交均已持久化；Visibility Pointer 与匹配的 PublicationReceipt 已重新读取 | 只有在所有 Attempt 与重放路径完成协调后，D 才接受终态证据 |
+| `SUPPRESSED_QUARANTINED` | 禁止普通读取/发布；暂存数据已隔离 | 持久证明不可能再发布，然后由 D 接受终态 |
+| `TERMINAL` | D 已接受持久化最终处置 | 不允许进一步转换或发布 |
+
+**Prepare-Hidden 崩溃/恢复决策表（四个必需场景）：**
+
+| 场景 | 解决前的可见性 | 确定性恢复动作 | Fail-closed 条件 |
+|---|---|---|---|
+| 1. 已 Prepare；尚无提交决议 | 所有参与者继续隐藏 | 超时触发确定性对账/清理流程，但数据继续隐藏。只有取得权威 ABORT 或权威的“从未准入”证明后才能回滚并释放已 Prepare 参与者；否则保留 UNKNOWN 状态，并使用原 ID/Digest 继续对账 | 超时、无响应或本地行缺失均不证明中止；绝不暴露 |
+| 2. 隐藏态数据尚未发布 | 任何 Reader 均不可观察已 Prepare 数据 | 持久决议为 COMMIT 时，幂等完成相同参与者提交并重新读取 PublicationReceipt；为 ABORT 时，回滚并隔离 | 决议未知/不可用或参与者结果不完整时，数据继续隐藏 |
+| 3. 一方参与者成功、另一方尚未确认 | 任何参与者均不得独立暴露数据 | 先解析唯一协调器决议；COMMIT 时统一前滚所有原参与者，ABORT 时统一回滚所有参与者 | 部分成功、结果冲突或参与者未决均保持隐藏；禁止半可见状态 |
+| 4. 双方/所属权威结果均未知 | 隔离该操作；拒绝受影响的读取与发布 | 使用原操作身份、Digest、幂等键或请求凭证，查询拥有该未决操作的权威：Storage Participant / 决议查询 Coordinator；Registration / Dependency Registration 查询 Owner D；Authorization 查询 Owner I。仅执行该权威持久结果对应的前滚或回滚/清理动作 | 所属权威不可达时保持 `UNKNOWN_RECONCILIATION`；不得提升可见性、推断结果或伪造终态 |
+
+普通并发读取在进入 `PUBLISHED` 前必须保持**零可见**。后续成功读取不得把 Prepare、本地参与者成功、Outbox 事件或 `COMMIT_WON` 当作已发布。
+
+Phase 1 限定单一 I Policy Domain。跨多个 I Policy Domain 的原子性属于 Phase 2 候选，不由本契约暗示已经具备。Phase 3.6.2 Owner Disposition 接受的单一 I Policy Domain 边界仍然适用；多 I Policy Domain 原子性仍处于阻塞状态。Agent Applied 证据、分区游标顺序及 Forget 防回滚仍由各自契约权威负责，本节不重新定义。
 
 ## 3. Admission 与 Barrier 映射
 
-| E 事件/状态 | D Ledger 必须表达的含义 |
-|---|---|
-| Accepted | 不意味着 D Admission |
-| D_Registration_Pending | 请求可能已提交；E 必须按稳定 ProducerWorkItemId/Digest 查询 |
-| Registered | D Registration Receipt 已存在；Barrier High-water/Registration Identity 已持久化 |
-| Queued / Retry / DeadLettered | 同一个 D Registration 仍然开放；Retry/DLQ 不会从 Barrier 消失 |
-| Leased / LeaseExpired | D 可以关联活动/过期 LeaseId + AttemptId；过期不是终态 |
-| Running / Staged | D Registration 仍然开放；E 进度只是遥测，不代表 Barrier 完成 |
-| DependencyRegistered | D Dependency Inventory 已有所有必需的直接/传递 Edge Receipt |
-| Published / CanonicalCommitted | Durable Gate 和/或 Canonical Commit 证据独立记录 |
-| Cancelled / Rejected / Terminal | E 提交持久化 Terminal Disposition；D 只有在验证证据且确认不可能再发布后才关闭 Barrier Item |
+| E 事件/状态 | 规范状态（§2） | D Ledger 必须表达的含义 |
+|---|---|---|
+| Accepted | `ACCEPTED` | 不意味着 D Admission |
+| D_Registration_Pending | `D_REGISTRATION_PENDING` | 请求可能已提交；E 必须按稳定 ProducerWorkItemId/Digest 查询 |
+| Registered | `REGISTERED` | D Registration Receipt 已存在；Barrier High-water/Registration Identity 已持久化 |
+| Queued / Retry / DeadLettered | `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | 同一个 D Registration 仍然开放；Retry/DLQ 不会从 Barrier 消失 |
+| Leased / LeaseExpired | `LEASED` | D 可以关联活动/过期 LeaseId + AttemptId；过期不是终态 |
+| Running / Staged | `RUNNING` / `STAGED_PRIVATE` | D Registration 仍然开放；E 进度只是遥测，不代表 Barrier 完成 |
+| DependencyRegistered | `DEPENDENCIES_COMPLETE` | D Dependency Inventory 已有所有必需的直接/传递 Edge Receipt |
+| Published / CanonicalCommitted | `PUBLISHED` | Durable Gate 和/或 Canonical Commit 证据独立记录；`CanonicalCommitted` 是独立 D 证据，不是生命周期状态 |
+| Cancelled / Rejected / Terminal | `SUPPRESSED_QUARANTINED` / `TERMINAL` | E 提交持久化 Terminal Disposition；D 只有在验证证据且确认不可能再发布后才关闭 Barrier Item |
 
 D 的 Forget 契约要求：Fence 的 Producer Registration High-water 之前接纳的每个 Work Item 都必须达到持久化 Terminal Disposition。E 绝不能删除 Registration、隐藏 DLQ Item，或把丢失的 Worker 当成已完成。
 
@@ -266,7 +296,7 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 
 ## Phase 3.5 重新验证 — Producer Lifecycle 与 D 语义消费
 
-本节取代可能暗示 D 尚未定义语义 Operation 输入/输出、幂等、错误或线性化的旧措辞。D 的权威语义来源是 `03-memory-brain/forget-fence-operation-and-publication-gate.md`；Cursor 权威来源是 `commit-cursor-semantics.md`。E 消费这些语义，不得自行发明可调用 API 或 Wire Schema。
+本节取代可能暗示 D 尚未定义语义 Operation 输入/输出、幂等、错误或线性化的旧措辞。D 的权威语义来源是 `03-memory-brain/forget-fence-operation-and-publication-gate.md`；Cursor 权威来源是 `03-memory-brain/commit-cursor-semantics.md`。E 消费这些语义，不得自行发明可调用 API 或 Wire Schema。
 
 | Lifecycle 元素 | Identity/State | E 必需行为与 D Barrier 影响 |
 |---|---|---|
@@ -281,7 +311,7 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 | Recompile | 新 DerivationRunId，链接原始 Source/Intent | D 要求明确的 Linked Child/Re-admission 决策。是否需要独立 Child ProducerWorkItemId 仍为 OPEN-RECOMPILE-01。 |
 | Terminal Disposition | D ProducerWorkTerminalReceipt + 全部 Output/Attempt Evidence | 只有每个 Output 都有 Publication Receipt，或已 Suppressed/Quarantined 且不存在后续发布可能时，才可 CompleteProducerWork。 |
 
-正常路径：`REGISTERED → QUEUED → LEASED → RUNNING → STAGED → DEPENDENCY_REGISTERED → PUBLISH_PENDING → PUBLISHED`。Retry 在相同 WorkItemId 下以新 AttemptId 返回 QUEUED。DLQ/Lease Expiry 都不是终态。Suppression/Quarantine Terminal Path 必须具有持久化证据，证明未来不可能再发布。
+本节消费的 Work 生命周期是本文 §2 的唯一规范状态机；本 Phase 3.5 复述不新增状态、不新增转换。Retry 在相同 WorkItemId 下以新 AttemptId 重新进入 `RETRY_QUEUED`；`DLQ_PARKED` 与 Lease Expiry 都不是终态。Suppression/Quarantine Path 必须具备持久化的“未来不可能再发布”证据，并获得 D 终态接受。
 
 **D 已 DECIDED：** ProducerClass/WorkItem 区分；RegisterProducerWork/InstallForgetFence 共享排序；不可变 ProducerRegistryVersion + ProducerRegistrationHighWater；Dependency 在 Visibility 前持久化；最终 Publish Linearization；Terminal/Reconciliation Receipt。**OPEN：** 可调用 Transport/API 和 Wire Error；H/B/I Identity Serialization；I PermissionEpoch 当前决策绑定；I 全局 Inventory Reconciliation；准确 Recompile Child Identity；指定 Storage Owner 和已验证原子实现；可执行一致性测试。本文不声称任何 Endpoint/Implementation 已存在或通过。
 
@@ -332,17 +362,29 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 - 只有在所有 Attempt 均已撤销/过期、所有 Output 均已带 Receipt 发布或被抑制/隔离、没有 Dependency/Publication UNKNOWN、没有 Outbox/DLQ/Replay Dispatch 路径，且 D 接受 CompleteProducerWork 后，才允许 Terminal Disposition。FAILED_PARKED 不是 Terminal。
 - 旧 Worker 不得在新 Attempt/Lease 接管后发布或终结 Work。D Final Gate 必须校验活动 Attempt/Lease；Storage 必须将该校验与 Visibility 串行化。
 
-### 4. 类型化状态转换
+### 4. 规范状态机映射（不构成独立状态机）
 
-`RECEIVED -> DURABLE_INGESTION -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED -> QUEUED -> LEASED -> RUNNING -> CANDIDATE_PRIVATE -> STAGED_PRIVATE -> DEPENDENCY_REGISTRATION_PENDING -> DEPENDENCY_REGISTERED -> PUBLISH_PENDING -> PUBLISHED -> TERMINAL`
+唯一规范转换定义于 `compiler-state-and-producer-admission.md` §2。本阶段记录仅将其生命周期术语映射如下；不增加任何转换，也不另行定义终态规则。
 
-替代转换：
-- 任一 D Operation 结果不明确：`*_PENDING -> UNKNOWN_RECONCILIATION`；在相同 Operation Identity 解析前，不得推进、Dispatch 或暴露。
-- Retry/Worker Recovery：`RUNNING/STAGED/UNKNOWN -> RETRY_QUEUED`；同一 WorkItemId、新 AttemptId/LeaseId，并重新授权/检查 Fence。
-- DLQ：`RETRY_QUEUED -> DLQ_PARKED`；仍已登记且 Barrier-open。
-- Recompile：在相同 WorkItemId 下使用新 DerivationRunId；旧 Run/Output Evidence 保持不可变并关联。
-- Fence/Permission Denial：`*_PRIVATE -> SUPPRESSED_QUARANTINED`；禁用 Publication；只有持久化“不可能再发布”证明且 D 接受后才可 Terminal。
-- 任一部分 Dependency Registration 或不明确 Publication：保持 Private 和未解决状态。
+| Phase 3.6 标签 | 规范状态 | 说明 |
+|---|---|---|
+| `CANDIDATE_PRIVATE` / `STAGED_PRIVATE` | `STAGED_PRIVATE` | 仅私有字节；Reader 永不可见 |
+| `DEPENDENCY_REGISTRATION_PENDING` | `DEPENDENCY_REGISTRATION_PENDING` | 未知/部分登记仍保持私有 |
+| `DEPENDENCY_REGISTERED` | `DEPENDENCIES_COMPLETE` | 必须具备完整 D Dependency Receipt 集 |
+| `PUBLISH_PENDING` | `PREPARE_HIDDEN` 或 `DECISION_PENDING` | 仅当每个必要参与者均已持久 Prepare 时使用 `PREPARE_HIDDEN`；否则继续 Pending/Private |
+| `UNKNOWN_RECONCILIATION` | `UNKNOWN_RECONCILIATION` | 使用相同 Operation ID/Digest 查询；不得根据超时推断 |
+| `PUBLISHED` | `PUBLISHED` | 必须重新读取参与者提交与匹配的持久化 PublicationReceipt |
+| `SUPPRESSED_QUARANTINED` | `SUPPRESSED_QUARANTINED` | 在证明未来不可能发布且 D 接受前仍为非终态 |
+| `RETRY_QUEUED` / `DLQ_PARKED` | 相同规范状态 | 只要仍可 Replay，DLQ 就不是终态 |
+| D `ProducerWork.ABSENT` | `RECEIVED` / `VALIDATING` | D 侧准入前状态。如果登记请求可能已发送但 ACK 丢失，必须保持 `D_REGISTRATION_PENDING`，并按稳定 ProducerWorkItemId + Digest 解析；观察到记录缺失本身不能证明未准入 |
+| D Phase 3.6.2 `OUTCOME_UNKNOWN` | `UNKNOWN_RECONCILIATION` | D 侧发布/决议结果歧义；必须使用相同 Operation ID/Digest 对账，不得根据超时或本地状态缺失推断提交或中止 |
+| D `ProducerWork.STAGED` | `STAGED_PRIVATE` | D 侧投影标签；私有暂存 |
+| D `Publish.PRIVATE_STAGED` | `STAGED_PRIVATE` | D 侧投影标签，指同一私有暂存状态 |
+| D `Publish.DEPENDENCIES_DURABLE` | `DEPENDENCIES_COMPLETE` | D 侧投影标签；完整集合已持久 |
+| D `Publish.FINAL_GATE_PENDING` | `PREPARE_HIDDEN` / `DECISION_PENDING` | D 侧投影标签，指开放的 Prepare/决议窗口 |
+| D `Publish.VISIBLE` | `PUBLISHED` | D 侧投影标签；同一回读谓词，绝不从本地行推断 |
+
+`COMMIT_WON` 是协调器决议，不是 `PUBLISHED`。在满足规范 `PUBLISHED` 证据谓词前，`OWNER_COMMITTED` 也不是 Compiler 终态。Phase 1 Prepare-Hidden 仍是单一 I Policy Domain 架构目标；不声称已经实现，也不声称具备多域原子性。
 
 ### 5. E/D 证据分离
 
