@@ -98,7 +98,7 @@ ActivationDecision: policy_id/version, candidate ref, outcome, reason list, feat
 - Decision impact: expected consequence of omission; never authorization.
 - Risk: sensitivity, harmfulness, uncertainty, conflict and injection-risk indicators. High risk may require explicit review.
 - Context coverage gap: whether G context already contains equivalent valid information; Runtime sees authorized summary only.
-- Validity: lifecycle, valid-time, supersession and Forget state from D/I.
+- Validity: lifecycle, valid-time and supersession from canonical D state; D `ForgetFence` state; and I global Forget policy/completion.
 - Confidence, Trust and Evidence are separate; confidence is not truth, trust is not permission, evidence may support/refute/qualify.
 - Injection cost: tokens/bytes/distraction/latency; low cost never overrides safety.
 

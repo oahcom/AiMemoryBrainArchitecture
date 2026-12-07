@@ -114,7 +114,7 @@ ActivationDecision：policy_id/version、candidate ref、outcome、reason list�
 - Decision Impact：遗漏该记忆可能造成的预期后果；绝不代表 Authorization。
 - Risk：Sensitivity、Harmfulness、Uncertainty、Conflict 和 Injection-risk Indicator。高风险可能需要显式 Review。
 - Context Coverage Gap：G Context 是否已包含等价的有效信息；Runtime 只能看到已授权 Summary。
-- Validity：来自 D/I 的 Lifecycle、Valid-time、Supersession 和 Forget State。
+- Validity：Canonical D State 中的 Lifecycle、Valid-time 与 Supersession；D `ForgetFence` 状态；以及 I 全局 Forget 政策/完成状态。
 - Confidence、Trust 和 Evidence 相互独立；Confidence 不是真相，Trust 不是 Permission，Evidence 可以支持/反驳/限定。
 - Injection Cost：Token/Byte/Distraction/Latency；低成本不能覆盖安全要求。
 

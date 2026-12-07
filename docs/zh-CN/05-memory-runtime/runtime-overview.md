@@ -88,7 +88,9 @@ D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签�
 
 ## 5. 数据模型
 
-RuntimeSession 绑定不透明 Session ID、已认证 Principal、Agent/Instance、User/Project/Agent/Task/Session/Environment Scope、I `PermissionEpoch`/Policy Version、Generation/Cancellation State、有界 Working Set、Quota 和 Expiry。它不是 Agent Planning State，也不是 Memory Context。
+RuntimeSession 绑定不透明 Session ID、已认证 Principal、Agent/Instance、User/Project/Agent/Task/Session/Environment Scope、I `PermissionEpoch`（含其 Policy-domain/Issuer 绑定）、D `ForgetFenceGeneration` 与 D `ForgetFenceCursor`（含 D Fence Ref）、Generation/Cancellation State、有界 Working Set、Quota 和 Expiry。它不是 Agent Planning State，也不是 Memory Context。
+
+WorkingSet 独立绑定当前 I `PermissionEpoch`（含 Policy-domain/Issuer）以及 D `ForgetFenceGeneration`/`ForgetFenceCursor`（含 D Fence Ref）。每个 WorkingSetEntry 均携带授权并约束该 Entry 的 I `PermissionEpoch`（含 Policy-domain/Issuer）与 D `ForgetFenceGeneration`/`ForgetFenceCursor`；复用或披露前，必须分别向其权威 Owner 重新验证。
 
 RecallRequest 在 Admission 后不可变。RetrievalResult 是不可变响应快照。Candidate Ref 指向准确 Memory Version。WorkingSetEntry 是带 Invalidation Metadata 的有界 Projection/Reference。
 

@@ -76,7 +76,9 @@ Inputs: authenticated Principal and resolved Scope context from I/H; Recall requ
 Outputs to G/caller: RetrievalResult (request ID, candidates, completeness, freshness vector, warnings/timing); CandidateMemory (Memory ID + immutable Version ID, canonical reference, match channels, score features, lifecycle/epistemic state, validity, provenance refs and evidence summary); ActivationRecommendation (include/defer/exclude, reason codes, urgency/expiry hints and budget estimate); explicit uncertainty/conflict/retraction/evidence-unavailable markers. No output creates or advances Context Version.
 
 ## 5. Data Model
-RuntimeSession binds opaque session ID, authenticated principal, Agent/instance, user/project/agent/task/session/environment scopes, I `PermissionEpoch`/policy version, generation/cancellation state, bounded Working Set, quotas and expiry. It is not Agent planning state or Memory Context.
+RuntimeSession binds opaque session ID, authenticated principal, Agent/instance, user/project/agent/task/session/environment scopes, I `PermissionEpoch` (including its policy-domain/issuer binding), D `ForgetFenceGeneration` and D `ForgetFenceCursor` (with the D fence reference), generation/cancellation state, bounded Working Set, quotas and expiry. It is not Agent planning state or Memory Context.
+
+WorkingSet independently binds the current I `PermissionEpoch` (including policy-domain/issuer) and D `ForgetFenceGeneration`/`ForgetFenceCursor` (with the D fence reference). Each WorkingSetEntry carries the I `PermissionEpoch` (including policy-domain/issuer) and D `ForgetFenceGeneration`/`ForgetFenceCursor` that authorized and fenced that entry; both are revalidated against their owning authorities before reuse or disclosure.
 
 RecallRequest is immutable after admission. RetrievalResult is an immutable response snapshot. Candidate references identify exact Memory Version. WorkingSetEntry is a bounded projection/reference with invalidation metadata.
 
