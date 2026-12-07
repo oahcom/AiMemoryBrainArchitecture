@@ -1,0 +1,158 @@
+work_item_id: AID-2027-044
+title: "Converge the 05-memory-runtime English and Chinese mirrors so their documented runtime status matches source evidence"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Documentation-only convergence inside two language directories of one
+  documentation domain. It rewrites status claims so they restate recorded
+  front matter and existing source symbols instead of claiming that no Runtime
+  implementation exists. It changes no Rust crate, no Cargo manifest, no CI gate
+  script, and no normative text outside docs/en/05-memory-runtime and
+  docs/zh-CN/05-memory-runtime.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+working_branch: docs/pure-arch-m15-docs-05-runtime
+prompt_file: "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
+prompt_sha256: "4345d99a3e5c5b98c335dc56130ce08c7f52750bc5ca5876d537f368495c9345"
+prompt_bytes: 6487
+prompt_file_blob_sha: "3f17bc519eea7451e5e654b8f2f1b91bc84c60cb"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Replace claims in the two 05-memory-runtime language mirrors that the
+    repository itself contradicts: that the runtime implementation rows are
+    UNKNOWN, that no Runtime crate exists, and that the Runtime Overview front
+    matter says Draft / Informative when it records Approved / Normative /
+    Unverified with an approval that does not apply to the current version.
+  in_scope:
+    - "docs/en/05-memory-runtime/README.md"
+    - "docs/zh-CN/05-memory-runtime/README.md"
+    - "docs/en/05-memory-runtime/runtime-overview.md"
+    - "docs/zh-CN/05-memory-runtime/runtime-overview.md"
+    - "14-ai-development/work-items/AID-2027-044/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-044/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/** runtime code, tests and Cargo manifests"
+    - "05-memory-runtime/** root phase documents (other lane; referenced only)"
+    - "13-engineering-decisions/rt-evidence-ledger.md and architecture-freeze-v3-contract*"
+    - "docs/governance/**, 00-governance/**, 14-ai-development/** except the narrowly scoped Session Evidence registration files 14-ai-development/work-items/AID-2027-044/manifest.yaml and 14-ai-development/work-items/AID-2027-044/session-evidence.md, and the single work-item registration line for AID-2027-044 in 14-ai-development/work-items/INDEX.md; prompt-v1.md is a frozen snapshot and must not be modified"
+    - "scripts/**, .github/**"
+  authorization_erratum:
+    source: >-
+      The user-issued M15 第 7 轮 remediation instruction for PR #2873 at
+      frozen head 85db87deee09d628082be458df79fb8268b98692.
+    authority: >-
+      This is task-scoped user authorization for the registration corrections
+      listed below. It is not an Architecture Governance or Owner approval.
+    supersedes: >-
+      The blanket prohibition on modifying 14-ai-development/** in prompt-v1.md
+      is superseded only for the exact registration changes listed here.
+    authorized_registration_changes:
+      - "14-ai-development/work-items/AID-2027-044/manifest.yaml: add this authorization_erratum and maintain the work-item registration."
+      - "14-ai-development/work-items/AID-2027-044/session-evidence.md: maintain this work item's session evidence only."
+      - "14-ai-development/work-items/INDEX.md: modify only the AID-2027-044 registration row."
+    immutable_prompt_snapshot:
+      path: "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
+      role: "Registered executed-prompt snapshot; not an editable work-item artifact."
+      sha256: "4345d99a3e5c5b98c335dc56130ce08c7f52750bc5ca5876d537f368495c9345"
+      bytes: 6487
+      blob_sha: "3f17bc519eea7451e5e654b8f2f1b91bc84c60cb"
+      modification_authorized: false
+    boundary: >-
+      No other path under 14-ai-development/** is authorized by this erratum.
+      No change to prompt-v1.md, 09-security-governance/**, scripts/**,
+      .github/**, crates/**, root 05-memory-runtime/**, or
+      13-engineering-decisions/** is authorized.
+  contract:
+    - "Every status word in the changed rows is backed by a symbol or file that exists at the declared base commit; PARTIAL is the strongest status claimed."
+    - "Heading structure is unchanged from base and identical between the English and Chinese mirrors of each file."
+    - "The mirror's authority.normative_status stays equal to its source document's value, as GOV-DOC-002 DM-12 requires."
+    - "F Owner exact-version acceptance and bilingual semantic-parity review stay recorded as pending."
+
+evidence:
+  - type: local_test
+    description: "python -X utf8 m15_selfcheck.py: the documentation-path subset of the eight-file PR diff equals the four declared documentation files (the other four are work-item registration files); no forbidden path; git diff --check clean; heading counts identical to base for all 14 files and identical between en and zh-CN for all 7 pairs (8/20/12/24/32/23/25); 0 broken relative links; all files UTF-8 without BOM and LF-only."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/check_bilingual_docs.py with BASE_SHA=40afc35eb8, PR_BODY carrying BILINGUAL-MANIFEST: COMPLETE: PASS, 4 changed paths inspected, 0 new gaps, exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/ci/check_pr_body_path_claims.py --head <head>: 23/23 claims verified, 0 violations, exit 0."
+    verification_status: VERIFIED
+  - type: source_check
+    description: "Symbols cited by the changed rows were located in the tree at the base commit: ActivationPolicyEngine::evaluate_candidate, decide_activation, VerifiedReadContext::verify_with_partitions, DerivedIndexWatermark, CandidateRecord, ActivationDecision, plus worker_isolation.rs and tests/retrieval_suppression.rs."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "docs/en/05-memory-runtime/README.md"
+    relationship: design
+  - path: "docs/zh-CN/05-memory-runtime/README.md"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/runtime-overview.md"
+    relationship: design
+  - path: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-044/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-044/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b151385-4608-83ee-a005-bccd5deb61dc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
+    executed_prompt_sha256: "4345d99a3e5c5b98c335dc56130ce08c7f52750bc5ca5876d537f368495c9345"
+    executed_prompt_bytes: 6487
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-044/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Both language indexes now restate the recorded front-matter status of the
+    five design documents, map the runtime implementation rows to existing
+    memory-runtime source files and symbols at PARTIAL status, and link the
+    fence-aware convergence design document in their own language. The Runtime
+    Overview residual-status paragraph in both languages now quotes the actual
+    front matter instead of asserting Draft / Informative, and its
+    implementation-mapping and unimplemented-items tables cite the primitives
+    that exist rather than claiming that no memory-runtime crate exists.
+  files_changed:
+    - "docs/en/05-memory-runtime/README.md"
+    - "docs/zh-CN/05-memory-runtime/README.md"
+    - "docs/en/05-memory-runtime/runtime-overview.md"
+    - "docs/zh-CN/05-memory-runtime/runtime-overview.md"
+    - "14-ai-development/work-items/AID-2027-044/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-044/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: local structural self-check on the exact head (paths, headings, links, encoding)"
+    - "PASS: check_bilingual_docs.py on the exact head (exit 0)"
+    - "PASS: check_pr_body_path_claims.py (23/23 claims)"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session conversation:6b151385-4608-83ee-a005-bccd5deb61dc; coordinator mechanical application and local verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

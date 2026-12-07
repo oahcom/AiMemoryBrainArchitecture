@@ -1,80 +1,88 @@
-> **重要提示**：本项目正处于架构设计与收敛阶段，不是功能实现阶段。
-> 
-> - ✅ 设计探索、方案对比、架构评审
-> - ❌ 功能开发、代码实现、性能优化
-> 
-> 详见 [架构收敛状态追踪器](./architecture-convergence/STATUS-TRACKER.md)
-
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: architecture
+  role: index
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-06"
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
 ---
 
-> **🎨 当前阶段：架构设计** - 正在完善架构规范,试点项目 ai-memory-adapter 已启动 MVP 开发
+# AI Memory Brain Documentation / AI Memory Brain 文档入口
 
----
+This directory provides navigation to architecture specifications, explanatory material, convergence records, and documentation governance.
 
-**这些文档是架构的权威定义,开发必须遵循**
+本目录提供架构规范、说明性资料、架构收敛记录及文档治理入口。
 
-| 目录 | 说明 | 入口 |
-|------|------|------|
-| `en/` | 英文规范性文档 | [📖 English Docs](./en/) |
-| `zh-CN/` | 中文规范性文档 | [📖 中文文档](./zh-CN/) |
+**This README is navigation only. Document metadata determines authority and approval status.**
 
-**核心规范**:
-- [ADR: Architecture Decision Records](../14-ai-development/adr/) - ADR 规范
-- [MVP Architecture Decisions](./architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md) - 试点项目最小可用架构
+**本 README 仅负责导航。文档的权威性和批准状态以各文档自身的元数据为准。**
 
----
+## 1. Documentation navigation / 文档导航
 
+| Directory | English description | 中文说明 |
+|---|---|---|
+| [`en/`](./en/) | English architecture documentation. | 英文架构文档入口。 |
+| [`zh-CN/`](./zh-CN/) | Chinese architecture documentation. | 中文架构文档入口。 |
+| [`architecture-convergence/`](./architecture-convergence/) | Architecture proposals and convergence records. | 架构候选方案及收敛记录。 |
+| [`governance/`](./governance/) | Documentation governance and audit records. | 文档治理及审计记录。 |
+| [`../00-governance/templates/`](../00-governance/templates/) | Governance templates, including document metadata and bilingual templates. | 治理类模板目录，包括文档元数据模板和双语模板。 |
 
-**这些是待评审的架构方案,非规范性文档,不可直接实现**
+## 2. Shared documentation references / 共享文档参考
 
-| 目录 | 说明 |
-|------|------|
-| `architecture-convergence/` | 候选架构文档集 + 进度追踪 |
+- [Architecture Glossary / 架构术语表](./glossary/architecture-glossary.md)
+- [Documentation Style Guide / 文档编写规范](./documentation-style-guide.md)
+- [Bilingual Documentation Coverage / 双语文档覆盖记录](./governance/translation-status.md)
 
-⚠️ **警告**: 候选架构文档正在评审中,不代表最终决策。查看 [收敛进度追踪](./architecture-convergence/STATUS-TRACKER.md)
+## 3. Architecture convergence / 架构收敛
 
----
+- [Convergence Status Tracker / 收敛状态追踪器](./architecture-convergence/STATUS-TRACKER.md)
+- [ARCH-CONVERGENCE-001 — Minimum Runnable Architecture](./architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md)
 
+Candidate proposals and convergence records MUST be interpreted according to their own approval, authority, and evidence metadata. A README link does not make a candidate normative.
 
-| 目录 | 说明 |
-|------|------|
-| `governance/` | 文档治理、审计报告、归档 |
-| `templates/` | ADR 和文档模板 |
+候选方案和收敛记录 MUST 根据其自身的批准、权威性和证据元数据进行解释。README 链接不会使候选文档自动取得规范效力。
 
----
+## 4. Navigation principles / 导航原则
 
+- Use `en/` and `zh-CN/` for language-specific documentation.
+- Use `architecture-convergence/` for proposals and convergence evidence.
+- Use `governance/` for documentation governance and audit records.
+- Use `../00-governance/templates/` for governance document templates.
+- Check document authority and status before treating its contents as binding.
 
-**开发者**:
-- **试点项目开发** → [MVP Architecture Decisions](./architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md)
-- **提交新 ADR** → [ADR 目录](../14-ai-development/adr/)
-- **查看规范** → [中文文档](./zh-CN/) / [English Docs](./en/)
-
-**架构师**:
-- **候选架构评审** → [architecture-convergence/](./architecture-convergence/)
-- **收敛进度** → [STATUS-TRACKER.md](./architecture-convergence/STATUS-TRACKER.md)
-- **文档治理** → [governance/](./governance/)
-
----
-
-
-```
-候选架构 → 评审 → 规范性文档 → 实现 → 归档
-   ↓                    ↓
-待处理              开发依据
-```
-
----
-
-
-- [x] 建立 ADR 规范 (AID-2026-000)
-- [x] MVP 架构裁决 (2026-11-20)
-- [x] 文档治理体系建立 (2026-11-20)
-- [ ] 候选架构收敛 (进行中)
-- [ ] 试点项目验证 (ai-memory-adapter)
-
----
-
-
-- 新架构决策 → 先创建候选架构,提交到 `architecture-convergence/`
-- 修改规范性文档 → 必须通过评审,遵循 ADR 流程
-- 翻译状态 → 查看 [governance/translation-status.md](./governance/translation-status.md)
+- 使用 `en/` 和 `zh-CN/` 查找对应语言文档。
+- 使用 `architecture-convergence/` 查找候选方案和收敛证据。
+- 使用 `governance/` 查找文档治理及审计记录。
+- 使用 `../00-governance/templates/` 查找治理类文档模板。
+- 将文档内容视为强制规范前，必须检查其权威性和状态。

@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README structured frontmatter declares normative_status: Normative, so this Non-Canonical English mirror is Normative under governance precedence. The root README's pre-existing verification note and prose at lines 23 and 74 say Informative; they remain unchanged because the root file is outside this PR scope. The mirror classification follows the root frontmatter, not those out-of-scope prose statements. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
@@ -145,3 +145,7 @@ CANDIDATE descriptions are not approved schemas. E emits neutral CandidatePropos
 | Global Forget completion semantics and authoritative Forget ownership; E does not own global completion. | I — Security Governance | NEEDS-HUMAN |
 | Persistence contract, storage integration, and cross-owner storage behavior required by compiler consumers. | Storage — Storage/Consistency | NEEDS-HUMAN |
 | Cross-owner consistency, lifecycle coordination, and consistency guarantees spanning admission, publication, Forget, and storage. | Storage — Storage/Consistency | NEEDS-HUMAN |
+
+## BMCP protocol-version lifecycle compatibility
+
+BMCP producer admission and publication MUST consult [the lifecycle state machine](../../../08-bmcp-protocol/version-lifecycle-state-machine.md) and [the machine registry](../../../08-bmcp-protocol/version-release-policy.yaml). Emit new requests only under the Phase 1 Baseline or a formally declared Canonical Current; when Canonical Current is NOT_DECLARED, the valid Phase 1 Baseline remains admissible. All new requests for a `Deprecated` version MUST currently fail closed (be rejected): no approved `legacy_compat_grant` schema, independent validator, or runtime execution path exists. Only after the grant schema, validation rules, and runtime execution path are all formally approved and enabled may a new `Deprecated` request be admitted under authorization within a controlled compatibility window. Candidate, Superseded, Archived, and formally retired versions fail closed. Never infer supersession from version ordering. This is a documentation obligation, not evidence of implementation.

@@ -13,7 +13,7 @@ document_metadata:
         value: "13012c271b1e84cc3ee9d4d85500d78ba60ad2af7d10ceb70a6ff798172251d2"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "从 Owner 源分支逐字节恢复；Owner 接受仍待定。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -173,9 +173,21 @@ E 将 D 的 CanonicalCommitCursor 与 LifecycleEventCursor 作为两个独立的
 
 ## 9. 依赖契约
 
+编译器依赖要求以 V3 依赖矩阵为唯一权威。
+legacy 依赖登记册和 Cargo manifest 是实现证据，
+不能成为削弱或覆盖 V3 的依据。
+
+以下状态分别区分规范依赖要求、Cargo 依赖是否存在、
+以及运行时集成是否经过验证。
+
 | 依赖 | 提供方 | 必需契约 | 当前状态 |
 |---|---|---|---|
 | 规范 schema/提交/游标/栅栏/生产者账本 | D | 类型化规范写入、持久的生产者/依赖回执、最终栅栏门 | D 语义已 DECIDED；可调用 API/原子化实现 OPEN |
+| memory-authorization | I | 当前授权决策、PermissionEpoch、撤销及受保护操作绑定 | V3 REQUIRED（D.4 #9）；基线 Cargo 直接依赖不存在；集成 NOT VERIFIED |
+| memory-store | D | 规范 Memory/MemoryVersion 读取、修订构造与提交边界 | V3 REQUIRED（D.4 #10）；Cargo 直接依赖存在；完整规范准入/发布一致性 NOT VERIFIED |
+| memory-event-store | Event Store | 持久化已接受事件入口、稳定回执及幂等边界 | V3 REQUIRED；Cargo 直接依赖存在；legacy 依赖登记册仍标记为 optional；optional→required 分类必须服从 V3 |
+| memory-storage | Storage | 物理可见性、已准备参与者及恢复权威 | OWNER-DECISION-REQUIRED（D.5）；基线 Cargo 直接依赖不存在；不得推定已获准依赖 |
+| memory-event-store-sqlite | Storage adapter | 物理事件存储 adapter | DEP-ADAPTER-02 禁止作为编译器直接依赖；保留现有 ratchet |
 | 权限/PermissionEpoch/撤销 | I | 当前决策与精确的受保护操作绑定 | 归 I 策略所有；实现 NOT VERIFIED |
 | 持久可见性 / 已准备参与者 | Storage | 同 XID 准备/恢复、原子指针+回执+outbox、恢复证明 | 数据库引擎 NOT SELECTED / NOT VERIFIED |
 | 入站身份/线上协议 | H | 已认证的 ProducerIdentity、稳定幂等与范围绑定 | 归 H 所有；精确 schema 接受另议 |

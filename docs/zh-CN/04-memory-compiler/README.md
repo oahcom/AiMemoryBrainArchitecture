@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "R53 已 supersede Issue #564 comment 7074302216 对 Memory Compiler 阅读指南范围的相反分类。根 README 的结构化 frontmatter 声明 normative_status: Normative；依治理优先级，本文 Non-Canonical 简体中文镜像也标记为 Normative。根 README 第 23 行和第 74 行既有的 Informative 验证说明/正文保持不变，因为根文件不在本 PR 范围内。镜像分类遵循根 frontmatter，而非这些范围外的正文表述。历史 Issue #564 评论保持不变。内容验收、独立语义审查和 CI 仍待完成。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
@@ -145,3 +145,7 @@ CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/
 | 全局 Forget 完成语义及权威 Forget 所有权；E 不拥有全局完成语义。 | I — Security Governance | NEEDS-HUMAN |
 | 编译器消费者所需的持久化契约、存储集成及跨 Owner 存储行为。 | Storage — Storage/Consistency | NEEDS-HUMAN |
 | 跨 Owner 一致性、生命周期协调，以及涵盖准入、发布、Forget 和存储的整体一致性保证。 | Storage — Storage/Consistency | NEEDS-HUMAN |
+
+## BMCP 协议版本生命周期兼容义务
+
+BMCP producer 准入与发布必须遵循[生命周期状态机](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)及[机器登记簿](../../../08-bmcp-protocol/version-release-policy.yaml)。新请求只能使用 Phase 1 Baseline 或正式声明的 Canonical Current；当 Canonical Current 为 NOT_DECLARED 时，仍允许有效的 Phase 1 Baseline。当前针对 `Deprecated` 版本的所有新请求 MUST 严格 Fail-closed（拒绝）：目前尚无获批的 `legacy_compat_grant` schema、独立 validator 或运行时执行路径。只有在 grant schema、验证规则及运行时执行路径均获正式批准并启用后，方可在受控兼容窗口内按授权放行 `Deprecated` 新请求。Candidate、Superseded、Archived 及已正式废止的版本仍必须 fail-closed。不得依据版本号顺序推断替代关系。本段是文档义务，不代表实现已经完成。

@@ -119,3 +119,7 @@ PARTIAL 表示符号存在、但同一张表中列出的证据边界仍未建立
 | 入口文档治理与双语文档闸门 | ARCH_DOC; META_GOV | `scripts/check_bilingual_docs.py` |
 
 本页只登记存在性与所有权，不宣称符合性、不宣称 Owner 验收、不宣称任何运行时测试结果。
+
+## BMCP 协议版本生命周期兼容义务
+
+Context 消费者必须保留 BMCP 协议版本身份，并遵循[生命周期状态机](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)及[机器登记簿](../../../08-bmcp-protocol/version-release-policy.yaml)。历史审计与恢复必须保留原始协议版本绑定；不得将 BMCP 生命周期与 ContextVersion 混为一谈。运行时仅消费有效 Phase 1 Baseline 或已声明的 Canonical Current。当前针对 `Deprecated` 版本的所有新请求 MUST 严格 Fail-closed（拒绝）：目前尚无获批的 `legacy_compat_grant` schema、独立 validator 或运行时执行路径。只有在 grant schema、验证规则及运行时执行路径均获正式批准并启用后，方可在受控兼容窗口内按授权放行 `Deprecated` 新请求。本义务不修改 ContextVersion 或 ForgetFence。这是文档义务，不代表实现已经完成。

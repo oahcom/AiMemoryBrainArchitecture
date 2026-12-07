@@ -13,7 +13,7 @@ document_metadata:
         value: "da143bebbcd613d5942e60f779eb393140a64399b5b47c4b9f54d7c76d1faa98"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Restored byte-for-byte from Owner source branch; Owner acceptance remains pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -563,3 +563,11 @@ CanonicalCommitReceipt and Derived PublicationReceipt are separate facts. When c
 ### 7. Explicit non-claims
 
 This document is not evidence that D callable endpoints, Storage transaction/CAS, distributed coordinator, outbox, lease fencing, object-store ACL enforcement, index gating, or fault recovery exist. Storage's proposed report is design evidence only. No race/fault tests are claimed passed.
+
+## Bug-07 consumer convergence — ForgetFence and derived indexes
+
+The compiler and every derived-publication/rebuild path consume D's current `ForgetFence`; they do not issue or infer it. A fenced source/ancestor remains non-publishable across queued, leased, retry, DLQ, replay and late-result paths. The final visibility boundary and every later rebuild revalidate the current fence and exact source lineage. Missing/stale/unverifiable D fence or independent I anchor keeps artifacts private and affected reads/rebuilds denied.
+
+E preserves the shared Forget metadata envelope from the Global Forget Target Inventory contract: operation, stable target, tenant/partition/scope, D fence reference, target-set digest, source lineage, producer work/attempt identity, disposition and evidence references. E's producer high-water and F's index watermark are typed projections, not substitutes for D's fence. All ten domain records share the same authority fields; E adds only producer/dependency/publication evidence.
+
+FTS5 and all indexes are disposable one-way projections of canonical source/lineage. They MUST NOT establish canonical existence, Forget completion or restore safety. Rebuild filters each candidate against the latest fence before materialization; index purge/rebuild, logical suppression and physical erasure remain separate. Forget versus restore/rebuild serializes on `(TenantId, PartitionId, ForgetTargetScopeDigest)`. Lease loss requires stale-holder fencing, D/I revalidation and reconciliation; a catch-up proof covering the same target-set digest is required before reads/publication resume. I control-plane unavailability means no rebuild, publication or exposure.
