@@ -58,7 +58,7 @@ document_metadata:
   - G: `session-g-memory-context` @ `3d2c065be863bc1d349faaeece6f6eaa0047abae`.
   - H: `session-h-bmcp-protocol` @ `fcc5103399b4c322e52d642cae5a2414969399a7` — six candidate BMCP design documents reviewed.
 - Governance baseline: all three files under `00-governance/` on the stated main baseline.
-- Status: Phase 1 identity, scope, authorization-epoch, and revocation semantics are **DECIDED**, including strongly typed Principal / ActorRef / ScopeRef and authenticated binding provenance, monotonic PermissionEpoch validation and invalidation, revocation semantics, and prohibition of silent reinstatement. External issuer federation, key rotation and KMS, cross-domain trust, and deployment consistency SLAs remain **CANDIDATE (Phase-2)**. This document is not a production security policy or implementation certification.
+- Status: Phase 1 identity, scope, authorization-epoch, and revocation semantics are **DECIDED**, including strongly typed Principal / ActorRef / ScopeRef and authenticated binding provenance, monotonic PermissionEpoch validation and invalidation, revocation semantics, and prohibition of silent reinstatement. Phase 1 key/algorithm version validation and bounded old-key grace/revocation are DECIDED; automated key-rotation orchestration, KMS scheduling, external issuer federation, cross-domain trust, and deployment consistency SLAs remain **CANDIDATE (Phase-2)**. This document is not a production security policy or implementation certification.
 - Related issues: INT-P0-02, INT-P0-03, INT-P0-04, INT-P1-03, INT-P1-04, INT-P1-05, INT-X-02, INT-X-03, INT-X-04, INT-X-06, INT-X-07, D-REV-P1-003.
 - Authority: I owns global identity/authorization policy, delegation/revocation, retention, audit governance, backup/external-copy policy, global Forget completion policy and physical-erasure requirements. D/E/F/G retain local mechanisms; H owns wire encoding; C owns Agent-side boundary semantics.
 
@@ -115,7 +115,8 @@ Authentication answers *who presented a verifiable identity*. Authorization answ
 | Ownership vs applicability Scope | Preserve the domain distinction between ownership and applicability. Scope references MUST use the closed eight-kind ScopeKind enumeration; authorization remains a separate decision. | DECIDED (Phase 1) |
 | Permission decision / epoch | Use current, valid, monotonically validated PermissionEpoch. Reject stale epochs; expired authorization and local caches MUST NOT override authoritative current state. | DECIDED (Phase 1) |
 | Reauthorization points | Reauthorization is required from ingress through the final inference boundary. Required dimensions MUST be explicitly declared by each action/resource class; missing, undeclared, or ambiguous dimensions MUST result in DENY/INDETERMINATE. | DECIDED (Phase 1) |
-| External issuer federation / key rotation | External issuer federation, credential formats, key rotation and KMS, cross-domain trust, and deployment consistency SLAs require further security engineering and deployment threat assessment. | CANDIDATE (Phase-2); I |
+| Registered key/algorithm version validation & bounded old-key grace/revocation | Validate registered key and algorithm versions; enforce a bounded, revocable old-key grace period. | DECIDED (Phase 1); I |
+| External issuer federation / automated key-rotation & KMS orchestration | External issuer federation, automated key rotation and KMS orchestration require further security engineering and deployment threat assessment. | CANDIDATE (Phase 2); I |
 | Forget suppression/cleanup/erasure | Three independent states with global inventory and barrier | CANDIDATE; D + I, E/F/G/H implement |
 | Fact / Claim model | I consumes B's typed references; does not adjudicate model | **ADR-BLOCKED INT-P0-01** |
 | BMCP envelope | H owns serialization and wire fields | CANDIDATE (Phase-2)；外部联邦身份字段、跨域信任绑定及高扇出传播协议尚待冻结；不阻塞 Phase 1。H transport/wire schema 不改变 Phase 1 已 DECIDED 的 ActorRef / ScopeRef / Epoch 语义 |
@@ -179,7 +180,7 @@ Current I-owned outcomes:
 
 ## Phase 3.5 governance alignment
 
-The authoritative Phase 3.5 I-owned mapping and its decision approval status have not been restored as submitted normative documents. Their historical references are `phase-3.5-global-identity-forget-governance.md` and `governance-decision-register.md`; both are unsubmitted and not restored. See [documentation gaps](../../governance/documentation-gaps.md) and [AID-2026-107 evidence](../../../14-ai-development/work-items/AID-2026-107/evidence.md).
+The historical Phase 3.5 I-owned mapping and decision register are unsubmitted artifacts absent from this repository. No current authority or approval is inferred from those historical references; the Phase 1 trust-chain and revocation contracts are stated in the maintained security-governance documents.
 
 - Principal/Issuer/ProducerIdentity/AdapterIdentity are authenticated and issuer-bound; ActorRef/ScopeRef remain B-owned typed references.
 - Every protected operation revalidates current authorization at its boundary; old Context, cached ALLOW, lease or session is not a perpetual grant.
@@ -209,7 +210,7 @@ Observed crate symbols establish structural capabilities, not complete conforman
 | ActorRef / ScopeRef and monotonic Epoch jointly govern authorization | ActorRef and ScopeRef exist; PermissionEpoch exists separately; monotonic enforcement is not demonstrated | PARTIAL | crates/memory-domain/src/lib.rs: ActorRef, ScopeRef; crates/memory-authorization/src/lib.rs: PermissionEpoch |
 | Reinstatement must append new provenance and never silently reuse old records | Provenance and forget operations exist; reinstatement enforcement is not demonstrated | PARTIAL | crates/memory-domain/src/lib.rs: Provenance; crates/memory-store/src/lib.rs: forget_memory |
 | Provenance graph supports derivation and independent evidence validation | ProvenanceGraph and validate_independent are present | NONE | crates/memory-domain/src/provenance_graph.rs: ProvenanceGraph, validate_independent |
-| External federation and key rotation are CANDIDATE (Phase-2), not approved decisions | No corresponding implementation evidence supplied; no production commitment implied | NONE | NOT VERIFIED |
+| External issuer federation and automated key-rotation orchestration are CANDIDATE (Phase-2); Phase 1 key/algorithm version validation and bounded grace/revocation are DECIDED | No corresponding implementation evidence supplied; no production commitment implied | NONE | NOT VERIFIED |
 
 ## Unimplemented items
 
@@ -219,7 +220,7 @@ The following gaps remain distinct from approved policy decisions and must not b
 |---|---|---|---|
 | Enforce monotonic Epoch jointly with ActorRef / ScopeRef during authorization | Available symbols do not prove integrated runtime validation | CRATES/memory-authorization | MO-2 |
 | Enforce new provenance on every reinstatement and prohibit historical-record reuse | No verified reinstatement enforcement entry point | CRATES/memory-domain | MO-2 |
-| External federation and key rotation | CANDIDATE (Phase-2); intentionally not a current implementation commitment | Architecture Owner | MO-5 |
+| Automated key-rotation orchestration, KMS scheduling and external issuer federation | CANDIDATE (Phase-2); Phase 1 key/algorithm version validation and bounded grace/revocation remain required | Architecture Owner | MO-5 |
 
 ## Responsible Owner
 
@@ -231,4 +232,13 @@ Ownership follows the Owner Ruling 2026-12-01; crate ownership does not imply co
 | Authorization, ActorRef / ScopeRef and Epoch enforcement | CRATES/memory-authorization | Owner Ruling 2026-12-01 |
 | Provenance, claim identity and reinstatement invariants | CRATES/memory-domain | Owner Ruling 2026-12-01 |
 | Forget and lifecycle enforcement | CRATES/memory-store | Owner Ruling 2026-12-01 |
-| External federation and key rotation Phase-2 decisions | Architecture Owner | Owner Ruling 2026-12-01 |
+| Automated key-rotation orchestration, KMS scheduling and external federation Phase-2 decisions | Architecture Owner | Owner Ruling 2026-12-01 |
+
+
+## Phase 1 trust-chain verification boundary
+
+The security trust chain has two distinct stages. **Preliminary resolution only:** parse the presented credential, resolve its claimed issuer/subject and candidate Principal/ActorRef binding, and obtain the mathematical signature-verification result. These are preliminary facts only; neither identity resolution nor a mathematically valid signature establishes a trusted credential or authorizes an operation. The signature result MUST NOT be relied upon until the configured trust root and registered key/algorithm policy have been validated.
+
+**Final trust and authorization:** at every protected boundary, all seven elements of the authoritative matrix in `principal-actor-and-authorization-contract.md` are mandatory and independent: (1) the credential chain terminates at the configured active Root of Trust; (2) the authenticated identity is bound to the exact Principal/ActorRef, producer, action, resource, audience and Scope authorization; (3) the registered key version and supported algorithm allowlist/no-downgrade policy are validated before relying on the signature result; (4) current revocation and bounded legacy-key handling pass; (5) evidence freshness and clock-skew bounds pass; (6) the nonce/request ID passes single-use anti-replay; and (7) the verification service returns a definitive result against current state. Only after every mandatory check passes may the credential be treated as finally trusted and the exact operation receive final authorization. Any missing, stale, revoked, mismatched or indeterminate input, or unavailable verification service, results in DENY; there is no permissive fallback.
+
+Owner I owns the normative trust, authorization and revocation policy; H owns authenticated transport/time/nonce extraction; E/F/G/H enforce the decision at their ingress, read/write, delivery and final disclosure boundaries. B remains authoritative for ActorRef/ScopeRef type semantics. Phase 1 requires explicit registered key and algorithm versions, a bounded and revocable overlap/grace interval, freshness and clock-skew bounds, and nonce/request-ID replay protection. These are normative requirements, not a claim that cryptographic verification or runtime conformance has already been implemented. Automated key-rotation scheduling, KMS orchestration and transparent migration remain Phase 2 candidates; freshness and replay semantics are detailed in `scope-and-revocation-policy.md`.
