@@ -5,7 +5,11 @@
   "version_ordering": {
     "scheme": "semver-major-minor-patch",
     "comparison": "numeric-tuple",
-    "components": ["major", "minor", "patch"],
+    "components": [
+      "major",
+      "minor",
+      "patch"
+    ],
     "allow_lexicographic_comparison": false,
     "require_ascending_registration": true,
     "require_contiguous_patch_series": true
@@ -35,7 +39,19 @@
     "require_signature_evidence_reference": true,
     "require_decision_evidence_reference": true,
     "require_record_signature": true,
-    "cryptographic_verification": "NOT_IMPLEMENTED"
+    "cryptographic_verification": "NOT_IMPLEMENTED",
+    "verification_contract": {
+      "trust_root": "CONFIGURED_ACTIVE_ANCHOR_REQUIRED",
+      "identity_binding": "AUTHENTICATED_SIGNER_MUST_MATCH_REQUIRED_SIGNATORY",
+      "key_versioning": "REGISTERED_ACTIVE_VERSION_OR_BOUNDED_OVERLAP",
+      "algorithm_policy": "SUPPORTED_ALLOWLIST_NO_DOWNGRADE",
+      "revocation": "CURRENT_AUTHORITATIVE_STATE_REQUIRED",
+      "freshness": "BOUNDED_SIGNED_TIME_AND_EXPIRY_REQUIRED",
+      "anti_replay": "UNIQUE_UNEXPIRED_NONCE_OR_REQUEST_ID_REQUIRED",
+      "verification_service_unavailable": "DENY",
+      "indeterminate_result": "DENY",
+      "runtime_implementation_status": "NOT_IMPLEMENTED"
+    }
   },
   "decision_references": [
     {
