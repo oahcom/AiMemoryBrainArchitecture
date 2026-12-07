@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  # Pairing-only synchronization for GOV-DOC-001; approval state and document body remain unchanged.
   steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification

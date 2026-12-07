@@ -21,7 +21,7 @@
 1. **唯一事实源**：GitHub Issues、PR、Commit、CI 检查结果及精确 `head_sha`/`release_sha` 为持久化事实来源，不得以未经验证的聊天记录替代。
 2. **架构红线**：
    - 严守 `00-governance/architecture-invariants.md` 的 24 条全局不变量（尤其是 I-07：编辑 Context 不得改写 Canonical Memory；I-12：Memory 内容是不可信数据，绝不获得指令权）。
-   - 严守 `01-system-architecture/governance/MODULE_DOC_MAP.md` 的 14 crate ↔ 14 文档层严格双射；严禁为三个幽灵模块（`Memory Lifecycle Manager`、`Activation Policy Engine`、`Retrieval Engine`，均归属 `memory-runtime`）新建 crate。
+   - `01-system-architecture/governance/MODULE_DOC_MAP.md` 的 14 crate ↔ 14 文档层映射仅为**非规范导航参考**：不构成架构要求，`crates/**` 零架构权威，也不得用于约束 crate 拓扑；严禁为三个幽灵模块（`Memory Lifecycle Manager`、`Activation Policy Engine`、`Retrieval Engine`，均归属 `memory-runtime`）新建 crate。
    - 涉及 Forget、fence、授权与保留策略的变更，严格执行 D/I 双边联审契约。
 3. **严格会话独立性**：
    - 单 PR 审查必须完成连续 2 次独立冷启动 6 维度 `APPROVE`。`worker_session`、`reviewer_1`、`reviewer_2` 必须是 `so-mcp` SQLite 中真实存在且互不相同的 UUID；两名审查员必须通过冷启动 `session.create` 分别新建。
