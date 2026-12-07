@@ -72,9 +72,12 @@ Owner 已选定的方向——Option B，即唯一对应收敛路径 (3)，是�
 
 对于每一次 partial-Scope 读取，实现 MUST 在序列化之前计算获准可见的 Claim 集合，并过滤所有依赖 Claim 的聚合引用和元数据字段，包括 entity_refs、relation_refs、source_refs、provenance_refs、等价引用、计数、摘要和 content_digest。任何源自隐藏 Claim 或隐藏目标的标识符、计数贡献、摘要或 digest 均不得通过该投影泄露。
 
-仅当且在单独的 #1191 Owner 决策确立以 ClaimRevision 派生引用作为 partial-Scope 披露的依据之后，以下要求才适用：partial-Scope 投影披露的每一个聚合引用 MUST 派生自读者经验证授权后可见的 ClaimRevision 成员关系，MUST NOT 从规范引用集合复制。任何无法从可见 ClaimRevision 派生的引用，无论其来源如何，MUST NOT 披露。在该 Owner 决策正式记录之前，本文不主张 ClaimRevision 派生引用具有任何可操作的要求，也不实现该要求。
+#1191 Owner 决策状态：
+- **DECIDED：** Issue 讨论串已记录 Owner 的 Option C 决策：`claim_revision_refs` 是权威成员关系；`entity_refs`、`relation_refs`、`source_refs` 和 `provenance_refs` 是确定性派生投影。
+- **NOT_RECORDED：** 该决策尚未记录到规范双语领域模型文档中。
+- **NOT_ESTABLISHED：** 该决策的实现和正式验收尚未确立。
 
-本文记录了对单独的 #1191 Owner 决策的依赖关系。本文不主张 #1191 已获接受、已关闭或已被取代，也不替代规范 Scope and Revocation Policy。
+因此，Option B partial-Scope 投影 MUST 从经 I 授权后可见的 `ClaimRevision` 子集派生其聚合引用，MUST NOT 从规范引用数组复制。这项要求仍以单独完成 #1191 的规范记录以及实现/正式验收工作为前提。本文仅记录依赖关系和方向；不声称 #1191 已实现、已获验收、已关闭或已被取代，也不替代规范 Scope and Revocation Policy。
 
 每个投影 MUST 携带独立且明确的 projection identity，并重新计算 projection digest。投影 identity 和 digest MUST NOT 被表示为规范 MemoryVersion identity 或规范 digest。规范 MemoryVersion 保持不可变；不得向 partial-Scope 读者披露其规范 identity 或完整规范 digest，令其成为该投影的元数据。
 

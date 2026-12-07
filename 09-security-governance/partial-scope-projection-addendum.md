@@ -73,9 +73,12 @@ Owner-selected direction — Option B, corresponding exclusively to convergence 
 
 For every partial-Scope read, the implementation MUST compute the authorized visible Claim set before serialization and filter every Claim-dependent aggregate reference and metadata field, including entity_refs, relation_refs, source_refs, provenance_refs, equivalent references, counts, summaries and content_digest. No identifier, count contribution, summary or digest derived from a hidden Claim or hidden target may escape through the projection.
 
-Only if and when the separate #1191 Owner decision establishes ClaimRevision-derived references as the basis for partial-Scope disclosures does the following requirement apply: every aggregate reference disclosed by a partial-Scope projection MUST be derived from the ClaimRevision membership visible under the reader's validated authorization, and MUST NOT be copied from the canonical reference set. A reference that cannot be derived from a visible ClaimRevision MUST NOT be disclosed, whatever its provenance. Until that Owner decision is recorded, this companion asserts no operative requirement for ClaimRevision-derived references and does not implement that requirement.
+#1191 Owner decision status:
+- **DECIDED:** The Issue thread records Owner Option C: `claim_revision_refs` is authoritative membership; `entity_refs`, `relation_refs`, `source_refs` and `provenance_refs` are deterministic derived projections.
+- **NOT_RECORDED:** This decision has not yet been recorded in the canonical bilingual domain-model documentation.
+- **NOT_ESTABLISHED:** Implementation and formal acceptance of the decision have not been established.
 
-This companion records the dependency on the separate #1191 Owner decision. It claims no acceptance, closure or supersession of #1191 and does not replace the canonical Scope and Revocation Policy.
+Accordingly, the Option B partial-Scope projection MUST derive its aggregate references from the I-authorized visible `ClaimRevision` subset and MUST NOT copy them from the canonical reference arrays. This requirement remains subject to the separate #1191 canonical recording and implementation/formal acceptance work. This companion records the dependency and direction only; it does not claim #1191 implementation, acceptance, closure or supersession, and does not replace the canonical Scope and Revocation Policy.
 
 Each projection MUST carry its own explicit projection identity and recomputed projection digest. The projection identity and digest MUST NOT be represented as the canonical MemoryVersion identity or canonical digest. The canonical MemoryVersion remains immutable; its canonical identity and full canonical digest MUST NOT be disclosed to a partial-Scope reader as metadata for the projection.
 
