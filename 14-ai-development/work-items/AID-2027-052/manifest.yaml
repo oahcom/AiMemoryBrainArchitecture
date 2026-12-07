@@ -15,8 +15,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: main
-base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+base_branch: release/2026-12-07
+base_commit_sha: "261cce47897d8fa5a93492f8004c462dd344e47d"
 prompt_sha256: "4759abedcd337409003720cd09cb395688e8595831fc9d0690ce6d23348b9878"
 prompt_file: "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
 prompt_file_blob_sha: "c046991017cb3ac6a7e46c8ef7ecd9752bd0273b"
@@ -38,14 +38,14 @@ scope:
     - "14-ai-development/work-items/AID-2027-052/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-052/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "00-governance/**"
     - "scripts/**"
     - ".github/**"
     - "crates/**"
     - "benchmarks/**"
-    - "14-ai-development/** except 14-ai-development/work-items/AID-2027-052/**"
-    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/** except 14-ai-development/work-items/AID-2027-052/** and 14-ai-development/work-items/INDEX.md"
   contract:
     - "The approved V3 architecture contract takes precedence over conflicting historical product recommendations."
     - "Historical research remains non-normative and does not authorize product adoption or implementation."
@@ -400,6 +400,29 @@ evidence:
       status after the measured head.
     verification_status: VERIFIED
 
+  - type: local_test
+    description: >-
+      PRE-FIX local INDEX membership diagnostic for PR head
+      1f21ac0a1953253ade35b54e56aec63ef83ce6c8. The recorded command,
+      executed from the Windows head worktree
+      `D:\code\wt-m19-1f21`, was:
+      `python -X utf8 scripts\ci\check_repository_hygiene.py --base 261cce47897d8fa5a93492f8004c462dd344e47d --head 1f21ac0a1953253ade35b54e56aec63ef83ce6c8`.
+      This single invocation exited 1 and reported all four INDEX
+      membership violations together: AID-2026-1017, AID-2027-022,
+      and AID-2027-038 are base-side inherited findings; AID-2027-052
+      is introduced by this PR. The same output reported
+      review_contract_baseline_entries=0,
+      review_contract_base_findings=0,
+      review_contract_head_findings=0,
+      review_contract_new_findings=0,
+      review_contract_baseline_growth=0,
+      review_contract_scan_complete=true, and
+      Work-item index membership version=2026-12-04.1
+      directories=452 linked=448. This entry records the pre-fix
+      diagnosis only. No post-fix command result or CI result is
+      asserted.
+    verification_status: FAILED
+
 documentation:
   - path: "docs/research/product-first/PRODUCT-FIRST-001-INTEGRATION-REVIEW.md"
     relationship: reference
@@ -436,12 +459,12 @@ implementation:
   summary: >-
     Produced six append-only bilingual V3 reconciliation addenda across the
     six existing PRODUCT-FIRST-001 research documents, together with the three
-    AID-2027-052 work-item records. The live aggregate PR diff contains those
-    six research documents and three work-item records; it contains no
-    research-document deletions and no governance-file changes. Earlier
-    intermediate-branch cleanup concerning document_metadata and the governance
-    registry is historical commit/worktree context, not a net change delivered
-    by this PR. The six-question self-check and complexity gate are recorded
+    AID-2027-052 work-item records and one Work Item index existence row. The
+    corrected aggregate scope contains six research documents, three work-item
+    records, and the single registry row; it contains no research-document
+    deletions and no governance-file changes. Earlier intermediate-branch
+    cleanup concerning document_metadata and the governance registry is
+    historical commit/worktree context, not a net change delivered by this PR. The six-question self-check and complexity gate are recorded
     in session-evidence.md. Independent review and Owner acceptance remain pending.
   files_changed:
     - "docs/research/product-first/PRODUCT-FIRST-001-INTEGRATION-REVIEW.md"
@@ -453,6 +476,7 @@ implementation:
     - "14-ai-development/work-items/AID-2027-052/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-052/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
   tests:
     - "HISTORICAL ONLY: prior document-management check was run before the corrective removal of document_metadata; it does not validate the corrective head."
     - "HISTORICAL ONLY: document-management test result 427/427 belongs to the earlier measured head, not the corrective head."
@@ -463,7 +487,7 @@ implementation:
     - "HISTORICAL ONLY: manifest schema check belongs to the earlier measured head, not the corrective head."
     - "HISTORICAL ONLY: session identity preflight belongs to the earlier measured head, not the corrective head."
     - "PASS: six-question author self-check and complexity-degradation gate; details in session-evidence.md."
-    - "PASS: live aggregate PR changed-file audit matches the nine paths listed above: six research documents and three AID-2027-052 records; no governance-file path is changed."
+    - "PENDING: rerun the aggregate PR changed-file audit after adding the INDEX row; the expected aggregate diff is ten paths: six research documents, three AID-2027-052 work-item records, and the AID-2027-052 INDEX registry row. No post-correction aggregate audit is asserted here."
     - "PASS: live aggregate PR diff review confirms the six research-document changes are append-only V3 reconciliation addenda, with no research-document deletions."
     - "HISTORICAL INTERMEDIATE-BRANCH CHECK, disclosed: an earlier document-management check reported six DM-01 metadata findings plus unrelated DM-14 prompt-snapshot baseline drift; this is not asserted as a test result for the live aggregate PR diff."
     - "HISTORICAL, FAIL disclosed: an earlier manifest-schema check reported new_manifest_noncompliance=16 across five other manifests and regressions=0; AID-2027-052 was not listed. This is not a current-head test result."
