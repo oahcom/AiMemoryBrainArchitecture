@@ -15,6 +15,10 @@ This document is an informative navigation reference between logical architectur
 
 This document and every mapping in it are **Non-normative Reference** only and have no architecture decision authority. No one-to-one relationship between documentation layers and Rust crates, Cargo packages, or physical code units is required or implied.
 
+**Current CI transition limitation / 当前 CI 过渡期限制：** The existing `scripts/ci/check_module_doc_map.py` hard gate still mechanically validates the carrier table against the workspace: it checks crate/document-root pairing, uniqueness, and row-count equality. Consequently, a crate-topology change or a changed table row can currently fail CI even though this document grants the table no architecture authority. This is a temporary repository-process constraint, not a normative architecture requirement or evidence that crate layout defines architecture. Until the checker is changed outside this documentation-only scope, maintainers must treat such failures as an operational migration blocker—not as grounds to amend or reinterpret an approved architecture contract. Exit condition: the hard gate no longer requires crate/document-root bijection or row-count equality; its replacement validation must pass when crate topology changes without any normative-specification change.
+
+**当前 CI 过渡期限制：** 现有 `scripts/ci/check_module_doc_map.py` hard gate 仍会将承载表与 workspace 实际状态进行机械校验，包括 crate/文档根路径配对、唯一性及行数相等。因此，即使本文件不赋予该表任何架构权威，当前 crate 拓扑变化或表格行变化仍可能导致 CI 失败。这是临时仓库流程约束，不是规范架构要求，也不表示 crate 布局定义架构。在本纯文档变更范围之外的 checker 修改完成前，维护者必须将此类失败视为操作性迁移阻塞，不得据此修改或重新解释已批准的架构契约。退出条件：hard gate 不再要求 crate 与文档根路径双射或行数相等；替代校验必须能够在 crate 拓扑变化、规范文件不变时通过。
+
 ## 2. 逻辑领域导航 / Logical Domain Navigation
 
 | 逻辑领域 / Logical domain | 规范文档导航路径 / Specification navigation path | 导航范围 / Navigation scope |
@@ -39,7 +43,7 @@ These paths locate the relevant domain specifications. They do not define physic
 
 下表只记录"当前仓库里，某文档根路径由哪个 crate 就近承载"这一事实性导航信息，供读者定位代码。它不是一一对应契约，不是代码模块注册表，也不构成对本文件之外任何架构规范、crate 数量或依赖图的约束；`crates/**` 对架构规范具有零权威。
 
-The table below only records the factual navigation fact "which crate currently happens to host the code nearest to a given documentation root". It is not a one-to-one contract, not a code-module registry, and it constrains no architecture specification, crate count, or dependency graph outside this file.
+The table below only records the factual navigation fact "which crate currently happens to host the code nearest to a given documentation root". It is not a normative one-to-one architecture contract, not a code-module registry, and it constrains no architecture specification, crate count, or dependency graph. **Operational caveat:** the current CI hard gate nevertheless enforces a temporary one-to-one inventory check, as disclosed in §1; that enforcement is not architecture authority and remains an unresolved migration limitation.
 
 | # | 文档根路径 / Documentation root | 承载 crate / Carrier crate | 导航说明 / Navigation note |
 |---:|---|---|---|

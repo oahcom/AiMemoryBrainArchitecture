@@ -11,6 +11,8 @@ This document is an informative navigation reference between logical architectur
 
 This document and every mapping in it are **Non-normative Reference** only and have no architecture decision authority. No one-to-one relationship between documentation layers and Rust crates, Cargo packages, or physical code units is required or implied.
 
+**Current CI transition limitation:** The existing `scripts/ci/check_module_doc_map.py` hard gate still mechanically validates the carrier table against the workspace: it checks crate/document-root pairing, uniqueness, and row-count equality. Consequently, a crate-topology change or a changed table row can currently fail CI even though this document grants the table no architecture authority. This is a temporary repository-process constraint, not a normative architecture requirement or evidence that crate layout defines architecture. Until the checker is changed outside this documentation-only scope, maintainers must treat such failures as an operational migration blocker—not as grounds to amend or reinterpret an approved architecture contract. Exit condition: the hard gate no longer requires crate/document-root bijection or row-count equality; its replacement validation must pass when crate topology changes without any normative-specification change.
+
 ## 2. Logical Domain Navigation
 
 | Logical domain | Specification navigation path | Navigation scope |
@@ -31,7 +33,7 @@ These paths locate the relevant domain specifications. They do not define physic
 
 ### 2.1 Documentation Root and Carrier Crate Navigation (Non-normative Reference)
 
-The table below only records the factual navigation fact "which crate currently happens to host the code nearest to a given documentation root". It is not a one-to-one contract, not a code-module registry, and it constrains no architecture specification, crate count, or dependency graph outside this file. `crates/**` has zero authority over architecture specifications.
+The table below only records the factual navigation fact "which crate currently happens to host the code nearest to a given documentation root". It is not a normative one-to-one architecture contract, not a code-module registry, and it constrains no architecture specification, crate count, or dependency graph. **Operational caveat:** the current CI hard gate nevertheless enforces a temporary one-to-one inventory check, as disclosed in §1; that enforcement is not architecture authority and remains an unresolved migration limitation. `crates/**` has zero authority over architecture specifications.
 
 | # | Documentation root / 文档根路径 | Carrier crate / 承载 crate | Navigation note |
 |---:|---|---|---|
