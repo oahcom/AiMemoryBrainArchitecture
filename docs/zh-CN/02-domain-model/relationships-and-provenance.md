@@ -284,12 +284,14 @@ Fact 生命周期状态唯一归属于可变 Fact 聚合：`UNSUPPORTED`、`REAS
 **CandidateEnvelope 规范持久化前硬拒绝条件（六项完整条件）：** 遇到以下任一情况，CandidateEnvelope MUST 硬拒绝：
 1. 来源身份缺失、非法或无法验证。不得使用 locator、URL、evidence_id 或其他记录身份替代来源身份。
 2. 缺少有效 Evidence 或 EvidenceLink 绑定，或 EvidenceLink 未绑定精确目标及其不可变修订。不得推断或伪造缺失绑定。
-3. 绕过 Claim→Fact 准入，将 Claim 或未经准入的声明作为已采信 Fact。必须具有绑定精确 ClaimRevisionRef、FactRef 和相关证据的明确授权 Resolution，且结果为 `ACCEPTED`。仅有 ACCEPTED Resolution 是必要条件，但不足以单独授权 Fact 准入。
-4. 独立 V3 Attestation 缺失、无效、过期、陈旧、无法验证或未获授权。即使 Resolution 为 `ACCEPTED`，上述任一失败仍 MUST 硬拒绝。Attestation 必须独立验证其精确 Method identifier/version、适用 Scope、Attestor 授权及支持性 EvidenceLink 引用。其精确 `AuthorizationDecisionRef` 必须能够独立验证；缺失、无效、无法验证或授权不匹配均 MUST 拒绝，不得推断、制造或继承授权。
+3. **仅适用于 Fact 候选：** 绕过 Claim→Fact 准入，将 Claim 或未经准入的声明作为已采信 Fact。必须具有绑定精确 ClaimRevisionRef、FactRef 和相关证据的明确授权 Resolution，且结果为 `ACCEPTED`。仅有 ACCEPTED Resolution 是必要条件，但不足以单独授权 Fact 准入。
+4. **仅适用于 Fact 候选：** 独立 V3 Attestation 缺失、无效、过期、陈旧、无法验证或未获授权。即使 Resolution 为 `ACCEPTED`，上述任一失败仍 MUST 硬拒绝。Attestation 必须独立验证其精确 Method identifier/version、适用 Scope、Attestor 授权及支持性 EvidenceLink 引用。其精确 `AuthorizationDecisionRef` 必须能够独立验证；缺失、无效、无法验证或授权不匹配均 MUST 拒绝，不得推断、制造或继承授权。
 5. Domain Schema 版本非法、不受支持、无法解析或未声明。不得通过默认版本、隐式版本转换或猜测兼容性绕过验证。
 6. 必填字段缺失、字段类型非法、引用不存在或不匹配、完整性校验失败，或字段及依赖完整性无法确认。
 
 **CandidateEnvelope 适用范围与操作边界（规范性要求）。** CandidateEnvelope MUST 仅约束候选领域内容准入，即首次将新的 Fact、Claim 或 Evidence 候选写入 canonical store。上述六项 CandidateEnvelope 硬拒绝条件仅适用于该准入操作。CandidateEnvelope MUST NOT 约束既有已准入内容的生命周期转换、Evidence 源侧撤回、EvidenceLink 失效传播、Fact 支持重评、Fact 恢复、可见性恢复、迁移或历史重放。
+
+**按候选类型区分的准入要求（规范性）。** 所有候选类型 MUST 通过适用于其类型的 CandidateEnvelope 通用门禁：已声明且受支持的 Schema、必填字段及类型、来源与来源链身份/完整性验证、该类型所需的精确引用和绑定、完整性，以及适用的准入策略授权。(1) **Fact 候选：** MUST 满足 CandidateEnvelope 全部六项硬拒绝条件；绑定精确 ClaimRevisionRef 与 FactRef 的明确授权 `ACCEPTED` Resolution，以及独立 V3 Attestation（包括精确 Method identifier/version、Scope、获授权 Attestor、支持性 EvidenceLink 引用和可独立验证的 AuthorizationDecisionRef）均为 Fact 准入的专属强制条件。(2) **Claim 候选：** 作为未经验证的命题准入；MUST 满足通用 Schema、身份、来源链、完整性及策略门禁，但 MUST NOT 被提前要求提供 Fact 专属的 `ACCEPTED` Resolution 或 V3 Attestation。(3) **Evidence 候选：** 作为来源级对象准入；MUST 满足来源身份、来源完整性、Schema、完整性及策略准入门禁，但 MUST NOT 被要求提供 Fact 专属的 `ACCEPTED` Resolution 或 V3 Attestation。
 
 **Bug-03 操作级授权与独立校验路径（规范性要求）。**
 

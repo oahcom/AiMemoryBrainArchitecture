@@ -403,10 +403,12 @@ Evidence 撤回的确定性状态转换（Phase 1，穷尽适用）：(1) Eviden
 **CandidateEnvelope 首次候选域内容准入硬拒绝条件（Phase 1，六项完整条件）：** 仅在新的 Fact、Claim 或 Evidence 候选首次进入规范存储时适用；遇到以下任一情况 MUST 硬拒绝，且不得创建或暴露任何规范记录：
 1. 来源身份缺失、非法或无法验证；不得使用 locator、URL、evidence_id 或其他记录身份替代来源身份。
 2. 缺少有效 Evidence 或 EvidenceLink，或 EvidenceLink 未绑定精确目标及其不可变修订；不得推断或补造绑定关系。
-3. 绕过 Claim→Fact 准入，将 Claim 或未经准入的声明作为已采信 Fact。必须具有明确授权且绑定精确 ClaimRevisionRef、FactRef 和相关证据的 Resolution，且其结果为 `ACCEPTED`。仅有 `ACCEPTED` Resolution 不足以准入 Fact。
-4. 独立 V3 Attestation 缺失、无效、过期、陈旧、无法验证或未获授权。即使 Resolution 为 `ACCEPTED`，上述任一 Attestation 失败仍 MUST 硬拒绝。Attestation 必须独立验证其精确 Method identifier/version、适用 Scope、Attestor 授权及支持性 EvidenceLink。精确 `AuthorizationDecisionRef` 必须能够独立验证；缺失、无效、无法验证或授权不匹配均 MUST 拒绝，不得推断、制造或继承授权。
+3. **仅适用于 Fact 候选：** 绕过 Claim→Fact 准入，将 Claim 或未经准入的声明作为已采信 Fact。必须具有明确授权且绑定精确 ClaimRevisionRef、FactRef 和相关证据的 Resolution，且其结果为 `ACCEPTED`。仅有 `ACCEPTED` Resolution 不足以准入 Fact。
+4. **仅适用于 Fact 候选：** 独立 V3 Attestation 缺失、无效、过期、陈旧、无法验证或未获授权。即使 Resolution 为 `ACCEPTED`，上述任一 Attestation 失败仍 MUST 硬拒绝。Attestation 必须独立验证其精确 Method identifier/version、适用 Scope、Attestor 授权及支持性 EvidenceLink。精确 `AuthorizationDecisionRef` 必须能够独立验证；缺失、无效、无法验证或授权不匹配均 MUST 拒绝，不得推断、制造或继承授权。
 5. Domain Schema 版本非法、不受支持、无法解析或未声明；不得通过默认版本、隐式版本转换或兼容性猜测绕过校验。
 6. 必填字段缺失、字段类型错误、引用不存在或不匹配、完整性校验失败，或字段及依赖完整性无法确认。
+
+**Candidate-type admission differentiation (normative).** All candidate types MUST pass the common CandidateEnvelope gates applicable to their type: declared/supported schema, required fields and types, source and provenance identity/integrity verification, exact references and bindings required for that type, completeness, and applicable admission-policy authorization. (1) **Fact candidate:** MUST satisfy all six hard-rejection conditions above; the explicitly authorized `ACCEPTED` Resolution bound to the exact ClaimRevisionRef and FactRef AND the independent V3 Attestation (including exact Method identifier/version, Scope, authorized Attestor, supporting EvidenceLink refs, and independently verifiable AuthorizationDecisionRef) are both mandatory specifically for Fact admission. (2) **Claim candidate:** is admitted as an unverified proposition; MUST satisfy the common schema, identity, provenance, integrity, completeness, and policy gates, but MUST NOT be required to have a Fact-specific `ACCEPTED` Resolution or V3 Attestation. (3) **Evidence candidate:** is admitted as a source-level object; MUST satisfy source-identity, source-integrity, schema, completeness, and policy admission gates, but MUST NOT be required to have a Fact-specific `ACCEPTED` Resolution or V3 Attestation.
 
 上述六项条件及 CandidateEnvelope 准入边界仅适用于首次候选域内容准入（新的 Fact、Claim 或 Evidence 候选首次进入规范存储）。它们 MUST NOT 管辖已准入规范内容的生命周期转换、Evidence 撤回、EvidenceLink 失效传播、Fact 支撑重评估或恢复、可见性恢复、历史重放、迁移或恢复操作。上述操作必须分别遵循其独立的操作级授权、校验、CAS/fencing、幂等性、原子性及来源完整性不变量；已存在记录的重放或迁移不得仅因执行重放或迁移而被重新分类为新候选准入。只有新引入的候选域内容才必须独立满足相应的首次准入条件。
 

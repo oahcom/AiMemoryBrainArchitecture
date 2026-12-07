@@ -192,11 +192,11 @@ Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一�
 | integrity_digest | String，可空 | 来源完整性引用 |
 | source_reliability_ref | OpaqueId，可空 | 独立的来源可靠性评估 |
 | scope_refs | ScopeRef[]，必填 | Evidence 访问范围 |
+| availability_state | Enum，必填 | ACTIVE、RESTRICTED、EXPIRED、FORGOTTEN、EXTERNAL_UNAVAILABLE、RETRACTED；来源撤回 MUST 将 Evidence 转为不可逆的 `RETRACTED`。该状态属于来源级生命周期；EvidenceLink 的 `INVALIDATED` 属于独立的关联级生命周期，两者不得混淆。来源撤回时，引用该 Evidence 的有效 EvidenceLink MUST 转为 `INVALIDATED`，但该转换 MUST NOT 改变 EvidenceLink 生命周期以外的来源级状态。 |
 
 Evidence 记录属于来源级对象，MUST NOT 持有目标特定的证据角色。`supporting`、`contradicting` 和 `contextual` 专属于 EvidenceLink 关联级角色，因为同一 Evidence 对不同目标可以具有不同角色。EvidenceLink.role 是支撑计数和撤回重新评估的唯一权威字段。
 
 **历史 Evidence 角色规范的明确取代：** 任何较早规范文档（包括 `02-domain-model/domain-model-overview.md`）中将目标特定的 `evidence_role` 或等价证据角色归属于 Evidence 的表述，均由本契约明确取代（superseded）。Evidence MUST NOT 承载或拥有目标特定角色。该角色唯一属于具有独立身份的 EvidenceLink，并 MUST 根据该 EvidenceLink 所引用的精确目标修订进行判定。历史实现中存储在 Evidence 上的角色字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支撑计数、撤回重新评估或 Fact 准入判定。需要保留时，迁移 MUST 将历史值作为非权威元数据保存；未经明确且唯一可验证的目标映射，MUST NOT 将历史值静默提升为权威 EvidenceLink 角色。
-| availability_state | Enum，必填 | ACTIVE、RESTRICTED、EXPIRED、FORGOTTEN、EXTERNAL_UNAVAILABLE、RETRACTED；来源撤回 MUST 将 Evidence 转为不可逆的 `RETRACTED`。该状态属于来源级生命周期；EvidenceLink 的 `INVALIDATED` 属于独立的关联级生命周期，两者不得混淆。来源撤回时，引用该 Evidence 的有效 EvidenceLink MUST 转为 `INVALIDATED`，但该转换 MUST NOT 改变 EvidenceLink 生命周期以外的来源级状态。 |
 
 Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持久可靠。
 
@@ -389,7 +389,9 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 
 五类记录拥有不同身份、字段归属和生命周期。引用必须绑定精确不可变修订；Evidence 是来源材料，EvidenceLink 是绑定目标的关联，Provenance 记录派生过程，不代表证据强度或授权。
 
-**CandidateEnvelope 适用范围与强制准入契约（规范性要求）。** CandidateEnvelope MUST 仅约束候选领域内容准入，即首次将新的 Fact、Claim 或 Evidence 候选写入 canonical store。MUST NOT 将其解释为覆盖既有已准入规范内容的生命周期转换、Evidence 源侧撤回、EvidenceLink 失效传播、Fact 支持重评、Fact 恢复、可见性恢复、迁移或历史重放。对于候选领域内容准入，CandidateEnvelope MUST 校验来源身份、绑定精确目标的有效 Evidence/EvidenceLink、绑定精确 ClaimRevisionRef 与 FactRef 的明确授权 ACCEPTED Resolution、独立 V3 Attestation、精确 Method identifier/version、适用 Scope、获授权的 Attestor、支持性 EvidenceLink 引用、可独立验证的 AuthorizationDecisionRef、已声明且受支持的 Schema 版本，以及全部必填字段、类型、引用、完整性和完整性约束。仅有 ACCEPTED Resolution MUST NOT 授权 Fact 准入。准入校验、授权验证、幂等身份与 Digest 冲突检查及规范持久化 MUST 在同一原子事务中执行。任何校验失败 MUST 整体拒绝，不得产生部分规范记录或悬空绑定。
+**CandidateEnvelope 适用范围与强制准入契约（规范性要求）。** CandidateEnvelope MUST 仅约束候选领域内容准入，即首次将新的 Fact、Claim 或 Evidence 候选写入 canonical store。MUST NOT 将其解释为覆盖既有已准入规范内容的生命周期转换、Evidence 源侧撤回、EvidenceLink 失效传播、Fact 支持重评、Fact 恢复、可见性恢复、迁移或历史重放。对于候选领域内容准入，CandidateEnvelope MUST 按候选类型校验通用 Schema、身份、来源链、完整性、精确引用及适用策略门禁。Fact 专属的 Resolution 和 V3 Attestation 要求仅适用于 Fact 候选，具体区分如下。仅有 ACCEPTED Resolution MUST NOT 授权 Fact 准入。准入校验、授权验证、幂等身份与 Digest 冲突检查及规范持久化 MUST 在同一原子事务中执行。任何校验失败 MUST 整体拒绝，不得产生部分规范记录或悬空绑定。
+
+**按候选类型区分的准入要求（规范性）。** 所有候选类型 MUST 通过适用于其类型的 CandidateEnvelope 通用门禁：已声明且受支持的 Schema、必填字段及类型、来源与来源链身份/完整性验证、该类型所需的精确引用和绑定、完整性，以及适用的准入策略授权。(1) **Fact 候选：** MUST 满足 Phase-1 CandidateEnvelope 契约的全部六项硬拒绝条件；明确授权且绑定精确 ClaimRevisionRef 与 FactRef 的 `ACCEPTED` Resolution，以及独立 V3 Attestation（包括精确 Method identifier/version、Scope、获授权 Attestor、支持性 EvidenceLink 引用和可独立验证的 AuthorizationDecisionRef）均为 Fact 准入的专属强制条件。(2) **Claim 候选：** 作为未经验证的命题准入；MUST 满足通用 Schema、身份、来源链、完整性及策略门禁，但 MUST NOT 被提前要求提供 Fact 专属的 `ACCEPTED` Resolution 或 V3 Attestation。(3) **Evidence 候选：** 作为来源级对象准入；MUST 满足来源身份、来源完整性、Schema、完整性及策略准入门禁，但 MUST NOT 被要求提供 Fact 专属的 `ACCEPTED` Resolution 或 V3 Attestation。
 
 **Bug-03 操作边界与独立校验路径（规范性要求）。** 以下六类操作是不同的领域操作，MUST 分别遵循各自的授权与校验路径：
 
@@ -404,7 +406,7 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 
 **Bug-03 既有实现隔离规范（规范性要求）。** 本契约冻结的是权威领域语义，而不是任何既有实现表示的权威性。现有遗留结构，包括 `Evidence.role`、`EvidenceRole`、内嵌或持有初始修订的 `Fact` 结构，以及直接持有 `EvidenceRef` 值的 `FactRevision` 字段，均属于遗留、非权威表示，MUST 仅作为 migration-only 历史数据处理。这些遗留字段和结构 MUST NOT 作为支持计数、support-eligibility-loss 重算、Evidence 撤回传播或 Fact 准入的权威输入。在实现授权之前，必须通过明确记录的兼容边界将其隔离，或迁移至权威 Evidence/EvidenceLink 与可变 Fact/不可变 FactRevision 模型。任何兼容边界 MUST 阻止遗留字段和结构影响权威判定、派生支持状态或可见性。仅仅保留、读取、反序列化或暴露遗留值 MUST NOT 使其获得领域权威性。 **既有 ProvenanceGraph 兼容边界（规范性要求）。** 现有 `ProvenanceGraph` 将 `parent_provenance_refs` 作为唯一派生边来源、不将遗留 `source_refs` 解释为谱系，并容忍悬空/不可解析引用以等待后续注册解析的行为，均属于遗留且非权威行为。MUST NOT 将其用作权威 DAG 校验结果或环检测结果，且 MUST NOT 据此授权权威 Provenance 写入。权威判定 MUST 在权威写入边界完成：解析并合并 `parent_provenance_refs` 与 `source_edges` 为一张统一有向图，在该合并图上执行环检测，并对不可解析、未声明或越界引用 fail-closed。校验及其对应写入 MUST 在同一原子事务中完成，且 MUST 实现零部分写入。在实现阶段获得明确授权并采用符合本契约的实现之前，现有遗留行为 MUST 通过明确记录的兼容边界隔离，MUST NOT 影响权威校验、写入或可见性。
 
-**Bug-03 持久化契约范围边界（规范性要求）。** 本 PR 仅冻结领域语义及其要求的原子性保证，不对现有 `phase-1-storage-trait-contract.md`、`phase-1-sqlite-adapter-contract.md`、`10-storage-consistency/**` 或 `crates/memory-storage/**` 的后端一致性、事务支持、持久性或恢复行为作任何符合性声明。覆盖 Resolution、Attestation、Fact 聚合及 FactRevision、EvidenceLink 生命周期、聚合 CAS 与 fencing、持久幂等记录的完整权威持久化端口契约，属于单独授权的后续交付物。在该交付物获得授权、完成规范定义并经过验证之前，实现 MUST NOT 声称现有存储接口或后端已经满足本领域契约冻结的原子性保证。
+**Bug-03 持久化契约范围边界（规范性要求）。** 本 PR 对领域级权威持久化端口义务作出规范性定义并予以闭合：权威记录归属；事务单元边界及完整参与者；精确的全有或全无写集；聚合 CAS 与 fencing；持久幂等；提交/确认状态；以及恢复、重放和失败不变量。上述领域级义务属于本 PR 的闭合范围，MUST NOT 延期至后续交付物。本 PR 不对现有存储接口、适配器或后端的具体行为作符合性声明，包括 `phase-1-storage-trait-contract.md`、`phase-1-sqlite-adapter-contract.md`、`10-storage-consistency/**` 或 `crates/memory-storage/**`。仅具体存储/后端契约、适配器实现，以及实际后端/适配器符合性认证属于单独授权的后续交付物。后续交付物 MUST 实现并证明符合本 PR 已冻结的领域级义务，MUST NOT 重新定义、削弱或延期这些义务。在实际后端及适配器通过规定的符合性验证之前，实现 MUST NOT 声称现有存储接口或后端已满足本领域契约冻结的原子性、持久性或恢复保证。
 **Bug-03 权威持久化端口要求（领域级规范义务）。**
 
 本节仅闭合领域级持久化端口语义，规定任何权威端口 MUST 满足的义务及符合性证据；不定义具体数据库、存储引擎、分布式事务技术或适配器实现。以下每一项 MUST 均为规范性要求。
