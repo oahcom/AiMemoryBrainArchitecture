@@ -1237,7 +1237,7 @@ R-09 风险根因措辞修改为：现有证据尚未建立与安全声明相匹
 
 `01-system-architecture/system-boundaries.md:251`
 
-正确行号也得到 `14-ai-development/work-items/AID-2026-345/carrier-data.yaml:240` 的独立佐证。
+正确行号也得到 `14-ai-development/work-items/AID-2026-345/carrier-data.yaml:50`（R-08 的 `path_line` pin；第 240 行是 `evidence_gap` 字段）的独立佐证。
 
 错误引用共出现四次：
 
@@ -1409,7 +1409,7 @@ R-09 风险根因措辞修改为：现有证据尚未建立与安全声明相匹
 
 R-08 证据引用在两个语言版本及其对应修订记录快照中，均由 `01-system-architecture/system-boundaries.md:239` 修正为 `01-system-architecture/system-boundaries.md:251`。
 
-另有一处：R-05 证据引用 `01-system-architecture/forget-fence-and-completion-contract.md:53` 在两个语言版本及其修订记录快照中修正为 `:54`。main 上该源文件新增一行导致被引行号位移；`tests/session_evidence/test_aid_2026_345_register_quotes.py` 的引用复算测试发现了该问题，而两个语言版本此前彼此一致、引用却已偏离源行。
+另有一处：R-05 证据引用 `01-system-architecture/forget-fence-and-completion-contract.md:53` 在两个语言版本及其修订记录快照中修正为 `:56`。main 上该源文件新增一行导致被引行号位移；`tests/session_evidence/test_aid_2026_345_register_quotes.py` 的引用复算测试发现了该问题，而两个语言版本此前彼此一致、引用却已偏离源行。
 
 以下为中文登记册 R-08 和 R-09 条目的完整修订后原文。
 

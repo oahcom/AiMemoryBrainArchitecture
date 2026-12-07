@@ -1238,7 +1238,7 @@ The actual cited authorization-and-revocation entry is at:
 
 `01-system-architecture/system-boundaries.md:251`
 
-The correct line is independently corroborated by `14-ai-development/work-items/AID-2026-345/carrier-data.yaml:240`.
+The correct line is independently corroborated by `14-ai-development/work-items/AID-2026-345/carrier-data.yaml:50` (the R-08 `path_line` pin; line 240 is the `evidence_gap` field).
 
 The incorrect reference occurs four times:
 
@@ -1410,7 +1410,7 @@ The two original bilingual differences and the post-application result are docum
 
 The R-08 evidence reference is corrected from `01-system-architecture/system-boundaries.md:239` to `01-system-architecture/system-boundaries.md:251` in both language versions and their corresponding revision-log snapshots.
 
-Separately, the R-05 evidence reference `01-system-architecture/forget-fence-and-completion-contract.md:53` is corrected to `:54` in both language versions and their revision-log snapshots. A source-file line shift on main moved the cited line; the citation-recomputation test at `tests/session_evidence/test_aid_2026_345_register_quotes.py` identified it, and the two language versions had remained identical while the citation drifted.
+Separately, the R-05 evidence reference `01-system-architecture/forget-fence-and-completion-contract.md:53` is corrected to `:56` in both language versions and their revision-log snapshots. A source-file line shift on main moved the cited line; the citation-recomputation test at `tests/session_evidence/test_aid_2026_345_register_quotes.py` identified it, and the two language versions had remained identical while the citation drifted.
 
 The following are the complete post-change English register rows for R-08 and R-09.
 

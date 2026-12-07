@@ -35,7 +35,7 @@ These paths locate the relevant domain specifications. They do not define physic
 
 The table below only records the factual navigation fact "which crate currently happens to host the code nearest to a given documentation root". It is not a normative one-to-one architecture contract, not a code-module registry, and it constrains no architecture specification, crate count, or dependency graph. **Operational caveat:** the current CI hard gate nevertheless enforces a temporary one-to-one inventory check, as disclosed in §1; that enforcement is not architecture authority and remains an unresolved migration limitation. `crates/**` has zero authority over architecture specifications.
 
-| # | Documentation root / 文档根路径 | Carrier crate / 承载 crate | Navigation note |
+| # | Documentation root | Carrier crate | Navigation note |
 |---:|---|---|---|
 | 1 | `00-governance` | `memory-authorization` | Governance and authorization conventions |
 | 2 | `01-system-architecture` | `bmcp-server` | System architecture and service boundary |
