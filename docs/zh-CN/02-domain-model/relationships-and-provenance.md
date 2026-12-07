@@ -258,4 +258,14 @@ Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记�
 
 Fact 生命周期状态唯一归属于可变 Fact 聚合：`UNSUPPORTED`、`REASSESSMENT_REQUIRED` 和终态 `INVALIDATED` MUST NOT 写入或原地修改不可变 FactRevision。聚合 MUST 持久化生命周期状态、单调递增的 `aggregate_revision` 和当前不可变 `FactRevisionRef`。可见性是派生投影，不是独立状态权威。撤回传播 MUST 使用 `expected_revision` 对聚合执行 CAS；陈旧批次 MUST NOT 发布状态或可见性。恢复 MUST 根据最新已提交撤回集合和聚合修订重新计算，原子提交聚合状态及可见性，并在成功前维持 fail-closed 保护。
 
-规范写入前硬拒绝 CandidateEnvelope：(1) 缺少合法来源身份；(2) 缺少绑定精确目标的有效 Evidence/EvidenceLink；(3) 绕过明确授权 Claim-to-Fact Resolution 或独立 V3 Attestation 而声明已采信 Fact；(4) 非法、不支持或未声明的领域 Schema Version；(5) 必填字段、类型、引用、完整性或字段完整性校验失败。所有规范持久化写入 MUST 通过 CandidateEnvelope 的同一准入边界，包括内部写入、重放、迁移和恢复。不得存在绕过五项硬拒绝规则的规范写入路径。验证、幂等身份/digest 冲突检查和持久化 MUST 位于同一原子事务边界。相同幂等键与相同规范 payload digest 返回原结果；相同键与不同 digest MUST 作为可审计冲突拒绝。拒绝原子且幂等，不留部分规范记录或悬空绑定。
+**CandidateEnvelope 规范持久化前硬拒绝条件（六项完整条件）：** 遇到以下任一情况，CandidateEnvelope MUST 硬拒绝：
+1. 来源身份缺失、非法或无法验证。不得使用 locator、URL、evidence_id 或其他记录身份替代来源身份。
+2. 缺少有效 Evidence 或 EvidenceLink 绑定，或 EvidenceLink 未绑定精确目标及其不可变修订。不得推断或伪造缺失绑定。
+3. 绕过 Claim→Fact 准入，将 Claim 或未经准入的声明作为已采信 Fact。必须具有绑定精确 ClaimRevisionRef、FactRef 和相关证据的明确授权 Resolution，且结果为 `ACCEPTED`。仅有 ACCEPTED Resolution 是必要条件，但不足以单独授权 Fact 准入。
+4. 独立 V3 Attestation 缺失、无效、过期、陈旧、无法验证或未获授权。即使 Resolution 为 `ACCEPTED`，上述任一失败仍 MUST 硬拒绝。Attestation 必须独立验证其精确 Method identifier/version、适用 Scope、Attestor 授权及支持性 EvidenceLink 引用。其精确 `AuthorizationDecisionRef` 必须能够独立验证；缺失、无效、无法验证或授权不匹配均 MUST 拒绝，不得推断、制造或继承授权。
+5. Domain Schema 版本非法、不受支持、无法解析或未声明。不得通过默认版本、隐式版本转换或猜测兼容性绕过验证。
+6. 必填字段缺失、字段类型非法、引用不存在或不匹配、完整性校验失败，或字段及依赖完整性无法确认。
+
+所有规范持久化写入 MUST 经过同一个权威 CandidateEnvelope 准入与校验边界，包括外部写入、内部写入、重放、迁移和恢复。任何内部写入、重放、迁移、恢复或替代写入路径 MUST NOT 绕过上述六项硬拒绝条件。
+
+准入校验、V3 Attestation 独立验证、Attestor 授权及 `AuthorizationDecisionRef` 独立验证、幂等身份/Digest 冲突检查和规范持久化 MUST 在同一个原子事务中执行。所有必需记录只有在全部验证成功后才能共同提交；任何验证失败都必须整体拒绝，不得产生部分规范记录、部分 FactRevision、悬空绑定或提前可见结果。拒绝 MUST 原子且幂等。相同幂等键和规范 payload digest 返回原结果；相同幂等键但 Digest 不同 MUST 作为可审计冲突拒绝。

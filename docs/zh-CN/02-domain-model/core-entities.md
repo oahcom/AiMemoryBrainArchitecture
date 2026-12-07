@@ -197,6 +197,8 @@ Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持
 
 Evidence 撤回属于来源级事件：记录撤回时，只能更新 Evidence 记录本身的来源可用性/撤回元数据。EvidenceLink 的失效或撤回仅属于关联级操作，MUST NOT 回写、改变或以其他方式修改原始 Evidence 记录本体。当某条 Evidence 被撤回时，所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`；该传播仅更新关联的 EvidenceLink 记录，绝不修改原始 Evidence 记录本体。
 
+**统一的支持资格丧失触发契约。** 当 Evidence `availability_state` 变更为 `RESTRICTED`、`EXPIRED`、`FORGOTTEN`、`EXTERNAL_UNAVAILABLE` 或 `RETRACTED`，或 EvidenceLink 经独立治理转为 `RETRACTED`，或 EvidenceLink 变为 `INVALIDATED` 时，均构成 `support-eligibility-loss` 事件。每个事件 MUST 针对所有可能受影响的 Fact，依据最新已提交的 Evidence 可用性、EvidenceLink 生命周期/角色及来源/版本/Provenance 独立性规则，完整重算其全部支持集合；仅重算变更链接或增量计算均不充分。完整重算提交前，所有可能受影响 Fact 的可见性 MUST fail-closed。若不再存在任何独立且有效的 supporting EvidenceLink，Fact 聚合 MUST 转为 `UNSUPPORTED`；若仍存在一个或多个，则 MUST 转为 `REASSESSMENT_REQUIRED`。每个受影响 Fact MUST 使用 `expected_revision` 对当前可变聚合的 `aggregate_revision` 执行 CAS 仲裁，绝不得使用 FactRevisionRef。并发竞争中 CAS 失败的一方 MUST 不得发布任何状态或可见性结果，并须基于最新已提交输入完整重算支持集合后再重试。重复、并发或重放事件 MUST 幂等。适用的 EvidenceLink 生命周期更新、Fact 聚合状态/修订更新及可见性/ fencing 更新 MUST 作为一个全有或全无单元提交，零部分写入；失败时必须持续保持 fail-closed 保护并记录可审计的待恢复状态，直至完整重算及聚合 CAS 成功提交。EvidenceLink 的独立撤回/失效 MUST NOT 改变来源级 Evidence 可用性。
+
 **A2-4 撤回传播的原子性、可见性与恢复契约。** 来源级 Evidence 撤回元数据一旦提交，撤回事实即不可逆：下游传播失败 MUST NOT 将来源 Evidence 回滚恢复为 `ACTIVE`、清除撤回元数据或以其他方式逆转来源级撤回。每个撤回传播批次 MUST 全有或全无（all-or-nothing）。若任一目标非法、存在自引用，或越过有界因果边界/引入循环而触发 `FAIL_CLOSED`，该批次 MUST NOT 提交任何部分成功的 EvidenceLink 失效或部分 Fact 状态更新。传播失败或尚未完成期间，所有可能受该已撤回 Evidence 影响的 Fact MUST 进入 fail-closed 可见性保护；MUST NOT 继续依赖可能已经失效的支撑关系对外暴露。领域状态 MUST 记录可审计的传播失败/冲突记录及明确的待恢复状态。恢复执行 MUST 具备幂等性，并基于最新已提交的来源级撤回状态重新计算全部受影响 EvidenceLink 与 Fact 支撑状态，不得信任或续用可能部分完成的旧计算结果。在完整重算及其原子提交成功前，任何受影响 Fact 均不得未经重新验证而重新对外暴露。
 
 
@@ -335,6 +337,25 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 **A2-1 Resolution 并发仲裁与独立 Attestation 准入（领域契约）。** 针对同一精确 `ClaimRevisionRef` 和稳定目标 `FactRef` 的并发 Resolution 尝试，MUST 由规范存储单写仲裁边界串行化。请求 MUST 携带稳定 `FactRef` 和提交前当前已提交的 `expected_revision`。`expected_revision` 是提交前的并发条件，MUST NOT 被成功事务新生成的 `FactRevision` 身份替代。成功事务 MUST 创建新的不可变 `FactRevision`；该新身份仅是成功结果身份，不是提交前输入或版本条件。`ACCEPTED` Resolution 是 Fact 准入的必要条件，但不是充分条件。创建新 FactRevision 前，事务 MUST 独立验证完整 V3 Attestation，包括精确不可变 Attestation Method 标识及版本、适用 Scope、精确 supporting EvidenceLink refs，以及独立获授权的 Attestor。I MUST 验证 Attestor 的授权及精确 `AuthorizationDecisionRef`；D MUST 校验并持久化该授权引用，MUST NOT 制造或推断 Attestor 权威。缺少、非法、过期或无法验证的 Attestation 或 Attestor 授权 MUST 导致拒绝，且不得创建 FactRevision。已授权 `ACCEPTED` Resolution、独立授权的 Attestation、授权引用校验及新不可变 FactRevision 的创建 MUST 作为一个领域事务原子提交：要么全部成为规范记录，要么全部不提交。缺少必需 Attestation 时，MUST NOT 将 ACCEPTED Resolution 提交为成功的 Fact 准入。陈旧 `expected_revision`、基于陈旧 Fact 修订的决策或后到达的竞争写入，MUST 收到 stale-write rejection（陈旧写拒绝）并产生可审计的冲突结果；MUST NOT 静默覆盖或替换先赢得仲裁的 Resolution。完全相同的请求身份和规范决策摘要重放属于 idempotent replay（幂等重放）：返回原 Resolution、Attestation 和 FactRevision 结果，不重复执行变更。同一幂等键用于同一目标但决策摘要不同，MUST 作为 conflicting-digest rejection（决策摘要冲突拒绝）拒绝并记录审计，不得视为重试。
 
 **规范 digest 输入集合（A2-1，三语统一）：** 决策 digest MUST 且仅 MUST 覆盖以下规范输入：精确 `ClaimRevisionRef`、稳定目标 `FactRef`、提交前 `expected_revision`、`outcome`、`Attestor` 身份、精确不可变 `Attestation Method` 标识及版本、精确 `AuthorizationDecisionRef`、适用 `Scope`、`rationale` 及全部 supporting `EvidenceLink` refs。上述字段共同标识提交的完整决策意图及其授权、证据和适用范围。成功事务新生成的 `FactRevision` 仅是成功结果身份，MUST NOT 纳入该输入集合以替代提交前 `expected_revision`，MUST NOT 被解释为提交前版本条件。任何输入字段缺失、含糊或不匹配，MUST 拒绝准入。完全相同的请求身份及上述规范 digest 重放 MUST 返回原 Resolution、Attestation 和 FactRevision 结果而不重复执行变更；同一幂等键对应不同 digest MUST 作为 conflicting-digest rejection 拒绝并记录审计。本条是领域层原子性与仲裁契约，不规定具体存储引擎或实现语言。
+
+**Resolution 身份、请求身份与不可变结果生命周期（A2-1；与另外两个语言版本语义一致）。** 每个已持久化 Resolution MUST 具有稳定、全局唯一、不透明的 `resolution_id`，以及标识该精确不可变决议记录的类型化 `ResolutionRef`。`ResolutionRef` MUST 唯一解析到一个 Resolution，且 MUST NOT 被复用、重新分配，或从可变显示字段、请求载荷或 FactRevision 身份推导。不可变 Resolution 记录 MUST 至少保留其 `resolution_id`、精确 ClaimRevisionRef(s)、目标 FactRef、提交前 `expected_revision`、outcome、Scope、授权决策主体、理由、支持性 EvidenceLink refs、精确 `AuthorizationDecisionRef`、请求身份、幂等键、规范决策 digest、创建时间及任何明确的取代引用。
+
+以下身份具有不同用途，MUST NOT 混为一谈：
+
+- `request_identity` 标识一次逻辑提交的请求，并 MUST 在其授权 Scope、Actor 身份和操作类型范围内唯一；所有重试 MUST 保持该身份不变。
+- `idempotency_key` 标识同一授权 Scope、Actor 身份和操作类型范围内的重试去重槽位。一个逻辑请求身份 MUST 且仅 MUST 映射到一个幂等键和一个规范决策 digest。请求身份或幂等槽位 MUST NOT 被静默重新绑定到其他请求。
+- `canonical decision digest` 使用上述规范输入集合标识精确决策意图。它是内容完整性与冲突检测值，不是记录标识、请求标识、授权凭证或并发控制令牌。
+- `ResolutionRef` 标识已持久化的不可变决议结果，在决议提交时仅分配一次，MUST NOT 替代请求身份、幂等键、规范 digest 或提交前 `expected_revision`。
+
+上述唯一性映射 MUST 原子强制执行。请求身份、幂等键及规范 digest 完全相同的精确重试 MUST 返回原始 `ResolutionRef` 和原始结果，不得创建另一个 Resolution 或重复执行变更。使用不同 digest 重用幂等键或请求身份 MUST 产生可审计冲突，MUST NOT 创建或覆盖 Resolution。不同请求身份即使具有匹配的 digest，也 MUST NOT 仅凭 digest 就被认定为同一逻辑请求。
+
+已持久化的 Resolution 是不可变决议记录。其 `outcome` MUST 保留实际决议结果，并使用明确值 `ACCEPTED`、`REJECTED`、`SUPERSEDED` 和 `UNRESOLVED`；拒绝及未解决结果 MUST 保持独立可寻址、可审计，不得丢弃或表示为成功决议。其生命周期 MUST 区分已记录的最终决议与后续取代状态。后续决议 MUST 创建新的 `resolution_id` 和 `ResolutionRef`，适用时显式记录 `supersedes_resolution_ref`。取代 MUST NOT 改写前序记录的原始 outcome、digest、授权引用或决议内容。被拒绝、已取代或未解决的 Resolution MUST NOT 被静默升级为 `ACCEPTED`；重新考虑必须创建新的授权 Resolution 和新的不可变记录。生命周期历史 MUST 仅追加并可审计。
+
+`AuthorizationDecisionRef` 是由授权权威独立签发的授权决议身份。Resolution MUST 保留授权其决议的精确 `AuthorizationDecisionRef`；`AuthorizationDecisionRef` MUST NOT 从 `ResolutionRef` 推断、由其替代，或被视为与其相同。任一引用都不能证明另一引用有效。授权校验 MUST 独立确认该授权适用于精确 Actor、操作、目标、Scope 和决策意图。
+
+用于 Fact 准入的每个 V3 Attestation MUST 绑定其所证明的精确不可变 `ResolutionRef`，同时绑定精确支持性 EvidenceLink refs、适用 Scope、不可变 Attestation Method 标识及版本、获授权的 Attestor 和精确 `AuthorizationDecisionRef`。Attestation MUST NOT 仅绑定请求身份、幂等键、digest、可变 Claim 状态或未明确指定的 Resolution。Resolution outcome 发生变化或创建替代决议时，必须创建单独绑定的新 V3 Attestation。仅有 `ACCEPTED` outcome MUST NOT 推定 V3 Attestation 已存在或 Fact 准入已经成功。
+
+提交前 `expected_revision` 仍然是目标 Fact 聚合的并发条件，并 MUST 在提交时针对当前 `aggregate_revision` 验证。`ResolutionRef`、`resolution_id`、`request_identity`、`idempotency_key`、规范 digest 和新生成的 `FactRevision` 均 MUST NOT 替代或推进该提交前条件。新生成的 `FactRevision` 始终仅是成功 Fact 变更的结果身份。Resolution 持久化、独立授权校验、V3 Attestation 绑定及 Fact 准入 MUST 保持既定原子性；事务失败 MUST NOT 留下看似成功的部分准入或无效的 Resolution-to-Attestation 绑定。
 
 | 记录 | 独立身份及字段归属 | 生命周期 |
 |---|---|---|
