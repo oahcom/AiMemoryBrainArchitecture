@@ -72,20 +72,20 @@ document_metadata:
 
 | 能力列 | 主责 Owner | 协作 Owner | 权威边界 |
 |---|---|---|---|
-| Domain Model | B | D、E、G | B 拥有领域语义和身份含义；持久化/生命周期执行仍由 D 负责。 |
-| Canonical Store | D | B、E、F、G | D 拥有 Canonical Memory 机制；B 定义含义；E 提交候选写入；F/G 消费规范状态。 |
-| Lifecycle | D | B、I | D 拥有 Canonical 生命周期转换；I 拥有全局策略约束、授权及 Retention/Legal Hold 策略。 |
-| Entity/Relation | B | D、E | B 拥有身份和关系语义；D 持久化规范状态；E 可提出派生关系。 |
-| Ingestion | E | D、I、H、C | E 拥有接收流程；D 拥有规范事务机制；I 负责授权；H 负责协议；C 负责 Agent 侧映射。 |
-| Extraction | E | B、D | E 生产候选项；B 定义领域语义；D 控制 Canonical 接纳。 |
-| Evidence | E | B、I、D | E 管理证据/来源链生产；B 定义语义引用；I 管理策略/授权；D 拥有规范生命周期。 |
-| Consolidation | E | B、D、I | E 转换候选项；B 拥有语义；D 拥有规范提交/生命周期；I 提供策略约束。 |
-| Retrieval | F | D、B、G | F 拥有检索；D 仍是 Canonical 权威；B 定义语义；G 拥有 Context 边界。 |
-| Activation | F | G、C、D | F 拥有激活策略；G 拥有 Context Version 权威；C 负责 Agent 边界集成；D 拥有规范状态。 |
-| MCM | G | F、D、C、H | G 拥有 Memory Context 语义/版本；F 提供检索/激活输入；D 拥有 Canonical 身份；C/H 执行 Adapter/协议边界。 |
-| Sync | 联合：G（交付意图/状态）、H（Wire 与 ACK 语义）、C（Agent 侧应用） | D、F | 整条路径不存在单一 Owner。G 不拥有 BMCP Wire 语义；H 不拥有 Context 含义；C 不选择 Canonical Memory。 |
-| Governance | I | D 及所有执行 Owner | I 拥有全局授权、Retention/Legal Hold、外部副本策略、目标清单和完成标准；各 Owner 执行本地约束；D 拥有 Canonical Forget 机制。 |
-| Consistency | 联合/按契约确定；无唯一主责 Owner | 按具体契约由 A、B、C、D、E、F、G、H、I 参与 | 事务、重放和恢复权威按契约分配。Owner A 协调跨 Owner 冲突；不发生笼统的领域权威转移。 |
+| Domain Model | Owner B | Owner D、Owner E、Owner G | Owner B 拥有领域语义和身份含义；持久化/生命周期执行仍由 Owner D 负责。 |
+| Canonical Store | Owner D | Owner B、Owner E、Owner F、Owner G | Owner D 拥有 Canonical Memory 机制；Owner B 定义含义；Owner E 提交候选写入；Owner F/Owner G 消费规范状态。 |
+| Lifecycle | Owner D | Owner B、Owner I | Owner D 拥有 Canonical 生命周期转换；Owner I 拥有全局策略约束、授权及 Retention/Legal Hold 策略。 |
+| Entity/Relation | Owner B | Owner D、Owner E | Owner B 拥有身份和关系语义；Owner D 持久化规范状态；Owner E 可提出派生关系。 |
+| Ingestion | Owner E | Owner D、Owner I、Owner H、Owner C | Owner E 拥有接收流程；Owner D 拥有规范事务机制；Owner I 负责授权；Owner H 负责协议；Owner C 负责 Agent 侧映射。 |
+| Extraction | Owner E | Owner B、Owner D | Owner E 生产候选项；Owner B 定义领域语义；Owner D 控制 Canonical 接纳。 |
+| Evidence | Owner E | Owner B、Owner I、Owner D | Owner E 管理证据/来源链生产；Owner B 定义语义引用；Owner I 管理策略/授权；Owner D 拥有规范生命周期。 |
+| Consolidation | Owner E | Owner B、Owner D、Owner I | Owner E 转换候选项；Owner B 拥有语义；Owner D 拥有规范提交/生命周期；Owner I 提供策略约束。 |
+| Retrieval | Owner F | Owner D、Owner B、Owner G | Owner F 拥有检索；Owner D 仍是 Canonical 权威；Owner B 定义语义；Owner G 拥有 Context 边界。 |
+| Activation | Owner F | Owner G、Owner C、Owner D | Owner F 拥有激活策略；Owner G 拥有 Context Version 权威；Owner C 负责 Agent 边界集成；Owner D 拥有规范状态。 |
+| MCM | Owner G | Owner F、Owner D、Owner C、Owner H | Owner G 拥有 Memory Context 语义/版本；Owner F 提供检索/激活输入；Owner D 拥有 Canonical 身份；Owner C/Owner H 执行 Adapter/协议边界。 |
+| Sync | 联合：Owner G（交付意图/状态）、Owner H（Wire 与 ACK 语义）、Owner C（Agent 侧应用） | Owner D、Owner F | 整条路径不存在单一 Owner。Owner G 不拥有 BMCP Wire 语义；Owner H 不拥有 Context 含义；Owner C 不选择 Canonical Memory。 |
+| Governance | Owner I | Owner D 及所有执行 Owner | Owner I 拥有全局授权、Retention/Legal Hold、外部副本策略、目标清单和完成标准；各 Owner 执行本地约束；Owner D 拥有 Canonical Forget 机制。 |
+| Consistency | 联合/按契约确定；无唯一主责 Owner | 按具体契约由 Owner A、Owner B、Owner C、Owner D、Owner E、Owner F、Owner G、Owner H、Owner I 参与 | 事务、重放和恢复权威按契约分配。Owner A 协调跨 Owner 冲突；不发生笼统的领域权威转移。 |
 
 共享职责明确保持联合归属；本交叉映射不会在权威分离时强行指定唯一 Owner。
 
@@ -117,3 +117,17 @@ document_metadata:
 - 正式责任归属必须明确引用 `Owner A` 至 `Owner I`，并使用上方 Owner 交叉映射。不得使用单独 A–I 字母或未限定的能力标签作为 Owner 引用。
 - 子系统标识使用 Component Map 定义的 `SYS-*` 命名空间。
 - 模糊引用的自动检测由 Issue #1237 跟踪。在检查器合并前，本规则仅供人工遵循，不代表已有自动强制执行。
+
+## Bug-02 一致性预算 Owner 裁决
+
+上方 P/S 矩阵仅记录组件参与情况，不建立 Owner 身份或共同最终权威。组件与 Owner 允许多对多映射；下列每个决策点均只有一个最终裁决 Owner。
+
+| 决策点/预算 | 唯一最终 Owner | 其他 Owner 的受限职责 |
+|---|---|---|
+| B1 规范写入持久性；100% 持久化确认、未确认写入为零 | Owner D | 物理执行方提供证据；Owner E 提交已接收源材料 |
+| B2 跨分区快照；缺失分区为零、共同切面证明、有限正数 `max_snapshot_assembly_wait` 毫秒 | Owner D | 分区参与方提供游标/切面证据；Owner F 与 Owner G 消费已建立切面 |
+| B3 派生索引追平；水位差 ≤ 有限正数 `max_watermark_lag` | Owner F | Owner D/Owner E 单向发布不可变上游进度；不得回调读取 Owner F 内部状态 |
+| B4 Forget 防回滚；零暴露且控制面校验可达并通过 | Owner I | Owner D 拥有规范 ForgetFence；受影响 Owner 证明自身抑制状态 |
+| B5 离线/重启恢复；证据 100% 完整且 `max_recovery_convergence_duration` 为有限正数毫秒 | Owner A（仅就绪协调） | 各领域 Owner 对自身证据负责并提供证明；Owner A 不得豁免缺失的领域证据 |
+
+FC-01 至 FC-07 七项 Fail-closed 条件由 `system-boundaries.md` §16 定义，必须无例外适用。不存在独立 Storage/Consistency Owner。
