@@ -3,7 +3,7 @@ title: "PR #2870: M21 architecture-breakthrough research documentation convergen
 class: DOC
 risk: R1
 risk_rationale: >-
-  Documentation-only research convergence across eight English/Chinese review
+  Documentation-only research convergence across eleven English/Chinese review
   documents. The PR preserves the frozen V3 architecture contract, explicitly
   labels unvalidated proposals, and introduces no runtime, Rust, schema, CI,
   workflow, governance-policy, or production behavior change.
@@ -33,7 +33,7 @@ prompt_commit_trace_initial_registration: true
 scope:
   objective: >-
     Register the authorized Session Evidence package for PR #2870 while
-    preserving its ten-document architecture-research scope and recording
+    preserving its eleven-document architecture-research scope and recording
     the historical initial authoring rebase onto main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb separately from authoritative PR target origin/release/2026-12-07@613dc4e5f92f6e0563d053fab07f3670ebe20ca7.
   in_scope:
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md"
@@ -59,8 +59,9 @@ scope:
     - "All Rust source, tests, Cargo manifests and lockfiles"
     - "Runtime implementation, production behavior, architecture approval, and deployment"
   contract:
-    - "The ten research-document paths are the documentation scope of PR #2870; the two additional memory-operating-system documents were added by the P2 closeout commit."
-    - "The only additional paths are the AID-2027-065 three-file evidence package and one appended INDEX.md row; session-evidence.md#owner-authorization-record-wave-23 records the operator-reported Wave 23 instruction and states that independent Owner authorization verification is PENDING (NOT_INDEPENDENTLY_VERIFIED)."
+    - "PR #2870 contains exactly 15 paths: eleven research documents and four Work Item/INDEX files. The three research follow-ups beyond the initial 12 paths are prototype-and-benchmarks.md, prototype-and-benchmarks.zh-CN.md, and resource-manager-contract.md; they are review-remediation follow-ups for bilingual parity and benchmark honesty, including removal of the unsupported 3.3x latency claim."
+    - "prompt-v1.md is an immutable input snapshot and must not be edited. The operator-reported scope-expansion/authorization note remains PENDING / NOT_INDEPENDENTLY_VERIFIED; no Owner signature or approval is asserted."
+    - "The four Work Item/INDEX paths are the three AID-2027-065 evidence-package files and one appended INDEX.md row; session-evidence.md#owner-authorization-record-wave-23 preserves the operator-reported instruction and its unverified status."
     - "V3 remains normative; research candidates are not represented as approved architecture or production implementation."
     - "No new canonical authority, universal domain object, universal cursor, runtime service, or production state store is introduced."
     - "The prompt snapshot integrity values match the exact committed prompt bytes and Git blob."
@@ -70,10 +71,9 @@ evidence:
   - type: local_test
     description: >-
       Exact `git diff --numstat 613dc4e5f92f6e0563d053fab07f3670ebe20ca7..HEAD`
-      documentation subset: ten original Markdown files, 1,421 additions
-      and 754 deletions. Per-file counts are recorded in session-evidence.md.
-      The evidence-package files and one-line INDEX append are itemized
-      separately so the documentation subtotal is not overstated.
+      research subset: eleven Markdown files, 1,426 additions and 757
+      deletions. The three review-remediation follow-ups are included;
+      per-file counts and the complete 15-path ledger are in session-evidence.md.
     verification_status: VERIFIED
   - type: prompt_integrity
     description: >-
@@ -139,7 +139,7 @@ implementation:
     Initially rebased the eight-document M21 Round 1 architecture-breakthrough
     review set onto historical main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb;
     then reconciled the PR target against authoritative origin/release/2026-12-07@613dc4e5f92f6e0563d053fab07f3670ebe20ca7
-    and added the Work Item evidence package and one INDEX row; the recorded Wave 23 instruction is operator-reported and is not independently verified as Owner authorization.
+    added three review-remediation research follow-ups for bilingual parity and benchmark honesty, then added the Work Item evidence package and one INDEX row; the operator-reported scope-expansion instruction remains PENDING / NOT_INDEPENDENTLY_VERIFIED.
     No runtime implementation or architecture approval is claimed.
   files_changed:
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md"
