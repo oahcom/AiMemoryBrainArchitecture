@@ -1,0 +1,35 @@
+name: PR base release guard
+
+on:
+  pull_request:
+    branches: [main, "release/**"]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-base-release-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-base-release-guard:
+    name: PR base release guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Self-test PR base release guard
+        run: python3 scripts/ci/test_check_pr_base_release_guard.py
+
+      - name: Enforce active release base
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/ci/check_pr_base_release_guard.py --event "${GITHUB_EVENT_PATH}"
