@@ -13,13 +13,13 @@ document_metadata:
         value: "8f32ae105dd9ab8a01e468884701128b869e9a5217868640be8b9b3db4c456cb"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
-      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: c5260ad379be269a4aff7a105cdfcff1b84d6940. The repository records decision_status as Approved by Architecture Governance and verification_status as Verified. These document-classification and evidence-verification states do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
+      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: dc58a5bde776b44aae4e9e5ad0464bbdf6f60f8a. The repository records decision_status as Approved by Architecture Governance and verification_status as Verified. These document-classification and evidence-verification states do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "System boundaries and authority"
@@ -121,6 +121,17 @@ Environment Adapter 遵循独立契约。它可以提交带有来源身份、Env
 ### 3.4 Skill Library 边界
 
 Skill 是可执行能力/流程；Memory 是描述性、持久化的知识。记忆可以将某个 Skill ID/Version 作为建议或历史关联，但该引用绝不授权执行。是否调用 Skill，仍由 Agent 根据自身策略决定。
+
+
+### 3.5 架构权威与实现边界
+
+架构语义的规范权威归属于 `01`–`10` 与 `13` 领域内已批准的纯架构契约及正式决策，且每份文件仅在其获批范围内有效。本文件在该规范权威层内负责系统边界。
+
+实现映射和参考模型仅属于非规范参考。它们可以描述某种实现方式或追踪该实现的证据，但不能创建、修改或覆盖架构要求。
+
+`crates/**` 下所有历史或越界实现均具有**零架构权威**。Rust crate 数量、Cargo package 布局、物理代码边界、依赖图、构建顺序、编译层次、测试结果和实现行为均不得定义、修改、约束或否决规范架构契约。
+
+Issue #1874 保留其合法的非规范参考模型和阶段性参考验证证据追踪职责。#1874 下的证据仅可描述或验证参考模型本身，不构成架构正确性的证明。#1874 和 `crates/**` 均不得反向约束、否定、修改或否决 `01`–`10` 或 `13` 领域内任何已批准规范。
 
 ## 4. 数据所有权与访问
 

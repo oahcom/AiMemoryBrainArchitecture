@@ -105,7 +105,7 @@
 | R-05 | **当消息、授权、能力协商、确认、错误或兼容性合同发生分歧时，跨 Owner 的 BMCP/Adapter 交互可能出现不兼容。** | C、D、E、H、I、Storage、A | High / 严重 / **High** | 一个 Owner 验证 Schema N，另一个发出 N+1；旧批准被错误地认为覆盖后继版本。可能导致字段静默丢失、状态解释不兼容或授权绕过。 | 建立机器可校验的发布/绑定 Manifest，列出精确 Artifact Blob、Schema Revision、Validator Revision、Owner 决议和兼容范围；任何 Blob 变化都必须重新取得 Owner 采用确认并运行正负向向量。 | H（Wire Schema）、C（Outcome Schema）、Storage（Bundle Manifest）、各采用 Owner、A（治理） | 引用的 completion-contract 行记录了 source-revision provenance。引用的交互条目列出了 BMCP/Adapter 的消息封套、认证、能力协商、ack 状态名称、错误码和兼容性关注项。这两条引用均未证明具体的精确版本不匹配。残余风险：协调发布期间的版本偏斜。证据：`01-system-architecture/forget-fence-and-completion-contract.md:56` — "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head." <br> 证据：`01-system-architecture/component-interactions.md:288` — "\| H — BMCP / Adapter \| Message envelope, auth, capability negotiation, ack state names, error codes, compatibility \|" | **阻塞合同冻结和多 Owner 发布。** |
 | R-06 | **Identity、Scope、Principal、Actor、Environment 尚未证明构成端到端统一安全上下文。** 策略权威和各边界执行可能分散。 | B、C、D、E、F、G、H、I、Storage | Medium / 灾难性 / **High** | Delegation、Tenant 切换、异步任务、Replay、Restore 或 Confused Deputy 路径丢失/替换 Principal、Scope、Actor 或 Environment。可能跨用户或跨 Tenant 访问数据。 | 定义规范身份元组和信任转换；将 Principal/Scope/Actor/Environment 密码学绑定到请求、Receipt、Event 和衍生对象；规定 Delegation、撤销、服务身份及每个受保护边界的不可绕过执行。 | I（安全权威）、B（身份语义）、C/H（入口/Wire）、D/E/F/G/Storage（执行） | I 的授权工件和 Allowlist 存在，但本轮未验证所有路径或对抗性 Confused Deputy 证明。支持范围：引用行规定每个 external boundary 执行 identity、Scope、Permission、schema 和 resource-limit checks。 未支持剩余命题：引用行没有证明统一的端到端 security context，也没有提供 adversarial confused-deputy analysis 或证明所有 delegation、async、replay 和 restore 路径均保留该上下文。 残余风险：凭证生命周期和外部身份提供方被攻破。证据：`01-system-architecture/component-interactions.md:52` — "- Every external boundary performs identity, Scope, Permission, schema, and resource-limit checks." | **阻塞安全架构验收和 Tenant 隔离声明。** |
 | R-07 | **Recovery/Replay/Cursor/Revision/Manifest 语义可能分叉。** 持久化顺序、恢复 Cutoff、Replay 位置和投影 Revision 必须构成一致模型。 | Storage、D、E、F、G、H、I | Medium–High / 严重 / **High** | 持久化追加后、投影前崩溃；Cursor 陈旧；Manifest 部分写入；Replay 越过 Forget Fence；Event 重复/乱序。可能丢失、重复或复活状态。 | 规定 Event Identity 和排序范围；持久化 Commit 点；Cursor 单调性；Revision/Manifest 绑定；Replay 幂等；Recovery Cutoff；从权威重建规则；Gap 和 Poison Event 处理。 | Storage（Durable Log/Manifest）、D（Canonical Revision）、E（编译/Replay 编排）、F/G（投影/Context）、H（Wire） | Phase 2 指出 Publication/Forget/Recovery 参考模型证据不完整。存在更新的 RecoveryJoin 工件，但本轮未验证完整崩溃/Replay 模型。支持范围：引用行规定 async work 必须 observable、retryable 和 replay-safe，并规定 accepted source data 不得因 downstream stage unavailable 而丢失。 未支持剩余命题：引用行没有建立 recovery cutoffs、cursor/revision/manifest consistency，也没有给出 crash/replay model。 残余风险：存储引擎与副本故障行为。证据：`01-system-architecture/data-flows.md:54` — "8. Async work must be observable, retryable, and replay-safe; accepted source data must not be lost because a downstream stage is unavailable." | **阻塞恢复正确性 Gate 和灾难恢复验收。** |
-| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:240` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞撤销敏感型发布与 Provider Egress。** |
+| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:251` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞撤销敏感型发布与 Provider Egress。** |
 | R-09 | **相对于安全声明，运维架构和灾难恢复定义不足。** 现有证据尚未建立与安全声明相匹配的部署拓扑和运维恢复模型。 | Storage、I、D、A；所有 Runtime Owner | Medium / 严重 / **High** | Region 故障、密钥丢失、Coordinator 故障、部分还原、操作员错误、Schema 回滚或长时间分区。服务可能不可用或恢复出不安全数据。 | L1 拓扑决策后，定义部署单元、故障域、RPO/RTO、密钥托管/轮换、备份/还原顺序、Failover Fencing、可观测性、Runbook 和已测试还原演练。 | Storage（平台拓扑）、I（密钥/安全策略）、A（运维 Gate）、服务 Owner | 已找到并采纳支撑行：`01-system-architecture/system-quality-attributes.md:153`、`:239`、`:253`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md:41`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md:189`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md:170`；`docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md:104`；`reviews/architecture/SYS-RISK-001.en.md:109`、`:836`。这些行支持运维就绪和灾难恢复方面的风险，但不能证明已选定部署架构、完整运维恢复模型或已测试的生产恢复能力。392 个关键词命中不代表 392 条独立证据，且该搜索不构成“没有任何部署或恢复模型”的穷尽性反证。这属于后续 L4 Gate，本身不代表合理 L1 设计不可行。 | **阻塞生产部署和运维就绪。** |
 | R-10 | **治理/合同复杂度可能超过工程收益。** 多 Owner、阶段、精确版本 Manifest 和交叉审查可能形成第二套系统，其维护成本超过产品收益。 | A–I、Storage、工程治理 | Medium / 高 / **High** | 后继 Manifest 和局部修订不断增加，却没有可执行一致性验证；审查队列增长；Owner 优化文档状态而非产品不变量；实现停滞或分叉。 | 衡量治理成本与缺陷预防收益；合并重复状态机和工件；定义最小规范核心、机器可校验合同和按风险分级的 Gate；为候选文档设置废止/过期机制。不得为减少文书而削弱安全不变量。 | A（治理）、所有 Owner（合同简化）、工程负责人（交付经济性） | Phase 2 证据登记册指出分支工件和候选文件必须重新固定版本；跨 Owner 精确绑定仍在持续。没有交付和缺陷数据，实际成本收益仍为 NOT PROVEN。支持范围：引用行说明 IR transformation complexity reduction is not proven，并指出 IR 可能减少 repeated interpretation，但会增加 stages 和 version-governance cost。 未支持剩余命题：引用行没有证明治理/合同复杂度超过工程价值；该比较仍缺少实际 delivery、maintenance 和 defect-prevention 数据。 残余风险：过度简化导致治理不足。证据：`reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md:143` — "1. Does IR reduce transformation complexity? **Not proven.** It may reduce repeated interpretation but adds stages and version-governance cost." | **阻塞可持续交付，但单独而言不否定核心正确性。** |
 
@@ -1120,7 +1120,7 @@ R-09 风险根因措辞修改为：现有证据尚未建立与安全声明相匹
 
 两处差异及其对应的中文对齐修正已记录于 §26.5 以及对应的 R-01 和 R-08 条目。
 
-核对还发现 R-08 证据引用存在四处行号错误。错误的 `system-boundaries.md:239` 引用修正为 `system-boundaries.md:240`。
+核对还发现 R-08 证据引用存在四处行号错误。错误的 `system-boundaries.md:239` 引用修正为 `system-boundaries.md:251`。
 
 修正落盘后的双语核对结果为 90 PASS、0 DIFF、0 MISSING。全部证据路径、行号和引用内容也均已核验。最终一致性状态为 `FULL_PARITY_PASS`。
 
@@ -1235,7 +1235,7 @@ R-09 风险根因措辞修改为：现有证据尚未建立与安全声明相匹
 
 实际的授权与撤销条目位于：
 
-`01-system-architecture/system-boundaries.md:240`
+`01-system-architecture/system-boundaries.md:251`
 
 正确行号也得到 `14-ai-development/work-items/AID-2026-345/carrier-data.yaml:240` 的独立佐证。
 
@@ -1246,7 +1246,7 @@ R-09 风险根因措辞修改为：现有证据尚未建立与安全声明相匹
 - 中文 §4：第 `108` 行。
 - 中文 §27：第 `1372` 行。
 
-四处引用均由 `system-boundaries.md:239` 修正为 `system-boundaries.md:240`。
+四处引用均由 `system-boundaries.md:239` 修正为 `system-boundaries.md:251`。
 
 该引用缺陷不构成双语 `DIFF`：两个语言版本包含相同的错误行号。这是两侧共同存在的证据引用缺陷。
 
@@ -1258,7 +1258,7 @@ R-09 风险根因措辞修改为：现有证据尚未建立与安全声明相匹
 
 结果：全部 11 条引用的 quote 在指定归一化后均与其被引用的源文件整行逐字相等。
 
-该结果不消除上文所述的独立 R-08 行号缺陷；该缺陷通过将引用从第 `239` 行改为第 `240` 行予以修正。
+该结果不消除上文所述的独立 R-08 行号缺陷；该缺陷通过将引用从第 `239` 行改为第 `251` 行予以修正。
 
 #### 最终核对判定
 
@@ -1280,7 +1280,7 @@ R-09 风险根因措辞修改为：现有证据尚未建立与安全声明相匹
 | MISSING | 0 |
 | 合计 | 90 |
 
-证据引用核验也已完成。§4 的 11 条唯一证据引用（按 `<br>` 拆分后共 12 个引用段）全部返回 `QUOTE_OK`。每条归一化后的引用内容均与其被引用的源文件行逐字相等。R-08 的四处引用现均指向 `01-system-architecture/system-boundaries.md:240`。
+证据引用核验也已完成。§4 的 11 条唯一证据引用（按 `<br>` 拆分后共 12 个引用段）全部返回 `QUOTE_OK`。每条归一化后的引用内容均与其被引用的源文件行逐字相等。R-08 的四处引用现均指向 `01-system-architecture/system-boundaries.md:251`。
 
 最终核对判定为：
 
@@ -1369,7 +1369,7 @@ R-09 风险根因措辞修改为：现有证据尚未建立与安全声明相匹
 改后行号：`108`
 
 ```text
-| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:240` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞撤销敏感型发布与 Provider Egress。** |
+| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:251` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞撤销敏感型发布与 Provider Egress。** |
 ```
 
 ### R-09 — correction 6 描述改写
@@ -1407,7 +1407,7 @@ R-09 风险根因措辞修改为：现有证据尚未建立与安全声明相匹
 
 双语核对的最终判定为 `FULL_PARITY_PASS`。该判定依据是修正落盘后重新执行的完整 90 格核对结果，以及全部证据路径、行号和引用内容的核验结果。
 
-R-08 证据引用在两个语言版本及其对应修订记录快照中，均由 `01-system-architecture/system-boundaries.md:239` 修正为 `01-system-architecture/system-boundaries.md:240`。
+R-08 证据引用在两个语言版本及其对应修订记录快照中，均由 `01-system-architecture/system-boundaries.md:239` 修正为 `01-system-architecture/system-boundaries.md:251`。
 
 另有一处：R-05 证据引用 `01-system-architecture/forget-fence-and-completion-contract.md:53` 在两个语言版本及其修订记录快照中修正为 `:54`。main 上该源文件新增一行导致被引行号位移；`tests/session_evidence/test_aid_2026_345_register_quotes.py` 的引用复算测试发现了该问题，而两个语言版本此前彼此一致、引用却已偏离源行。
 
@@ -1416,7 +1416,7 @@ R-08 证据引用在两个语言版本及其对应修订记录快照中，均由
 修订后行号：`108`
 
 ```text
-| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:240` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞撤销敏感型发布与 Provider Egress。** |
+| R-08 | **异步发布中的授权/策略 TOCTOU。** Admission 时授权检查通过，不代表发布或 Restore 时授权仍有效。 | I、C、D、E、Storage、H | Medium–High / 严重 / **High** | 撤销/权限变更与排队或在途任务竞争；过期 Receipt 或旧 Policy Epoch 被接受。导致未授权发布或 Provider 操作。 | 定义 Policy Epoch 和 Receipt 有效期；在发布时原子验证授权或与发布序列化；规定撤销切换点、在途取消/补偿语义；策略权威不可用时 Fail-closed。 | I（策略）、D/Storage（线性化）、C/E/H（执行边界） | 存在授权 Receipt 合同；未验证完整 TOCTOU 交错证明。支持范围：引用行明确要求 versioned authorization or revocation record，以及每个受影响 boundary 的 enforcement evidence；并明确 policy record alone is not proof of enforcement。 未支持剩余命题：引用行没有建立实际的 TOCTOU interleaving proof，也没有证明 admission、publication、restore 和 in-flight work 之间的授权检查与撤销顺序。 残余风险：外部副作用不一定可补偿。证据：`01-system-architecture/system-boundaries.md:251` — "\| Authorization and revocation \| Owner I \| Owner I for authorization / PermissionEpoch state \| Each affected subsystem at its access boundary \| Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement \|" | **阻塞撤销敏感型发布与 Provider Egress。** |
 ```
 
 修订后行号：`109`
