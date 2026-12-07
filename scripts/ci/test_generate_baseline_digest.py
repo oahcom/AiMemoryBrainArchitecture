@@ -311,7 +311,11 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         rules = self.document.get("release_train_rules")
         self.assertIsInstance(rules, dict)
         self.assertFalse(rules["direct_merge_main_allowed"])
-        self.assertEqual(rules["pr_target_branch"], "main")
+        self.assertEqual(rules["pr_target_branch"], "release/YYYY-MM-DD")
+        self.assertEqual(
+            rules["base_alignment_rule"],
+            "All development branches, conflict resolution, rebases and PR bases use the latest release/YYYY-MM-DD; only the Release Train promotes release to main.",
+        )
         self.assertEqual(rules["ready_label"], "ready-for-release")
         self.assertIn("AIMBA_REVIEW_EVIDENCE", rules["review_evidence_marker"])
         self.assertIn("3 distinct sessions", rules["review_evidence_marker"])
