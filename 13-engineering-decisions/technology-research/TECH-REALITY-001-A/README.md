@@ -77,7 +77,7 @@ The following index is the single navigation point for interpreting decisions th
 | OD-04 — BMCP scope | APPROVED | Phase 1 read-only BMCP; write operations and multi-Agent Principal Registry remain Phase 2 |
 | Production database/deployment qualification | OPEN | The historical V3 snapshot specifies the Phase 1 layout; current-version approval and production readiness are not established by this research |
 | Retrieval engine and vector infrastructure | CANDIDATE / OPEN | Derived projection only; selection requires measured retrieval value |
-| External workflow engine or message broker | CONDITIONAL | Not a replacement for canonical SQL authority or Forget semantics |
+| External workflow engine or message broker | CANDIDATE / OPEN | Not a replacement for canonical SQL authority or Forget semantics |
 | Production identity/key custody and integrated security | OPEN / OWNER-OWNED | Requires exact Owner evidence and implementation validation |
 | Workload capacity and SLOs | UNVERIFIED | Requires approved workload inputs and reproducible measurements |
 | End-to-end feasibility | NOT YET PROVEN | Requires implementation, fault, recovery and independent review evidence |
@@ -97,7 +97,7 @@ The following index is the single navigation point for interpreting decisions th
 | OD-04 — BMCP 范围 | APPROVED | Phase 1 只读 BMCP；写操作和多 Agent Principal Registry 保留至 Phase 2 |
 | 生产数据库/部署资格 | OPEN | 历史 V3 快照记录了 Phase 1 布局；本研究不据此声称当前版本获批或已具备生产就绪性 |
 | 检索引擎与向量设施 | CANDIDATE / OPEN | 只能作为派生投影；选择需要实测检索收益 |
-| 外部 Workflow Engine 或消息 Broker | CONDITIONAL | 不得替代 Canonical SQL 权威或 Forget 语义 |
+| 外部 Workflow Engine 或消息 Broker | CANDIDATE / OPEN | 不得替代 Canonical SQL 权威或 Forget 语义 |
 | 生产身份/密钥托管及集成安全 | OPEN / OWNER-OWNED | 需要精确 Owner 证据和实现验证 |
 | 工作负载容量和 SLO | UNVERIFIED | 需要批准的负载输入和可复现测量 |
 | 端到端可行性 | NOT YET PROVEN | 需要实现、故障、恢复和独立审查证据 |
