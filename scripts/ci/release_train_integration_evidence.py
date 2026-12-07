@@ -21,7 +21,7 @@ def _git(repo_dir: str, *args: str) -> subprocess.CompletedProcess[str]:
 def _ensure_commit(
     sha: str, repo_dir: str, fetch_commit: Callable[[str], Any] | None,
 ) -> str | None:
-    if not isinstance(sha, str) or not sha.strip():
+    if not isinstance(sha, str) or not _HEX40.fullmatch(sha.strip()):
         return None
     sha = sha.strip()
     resolved = _git(repo_dir, "rev-parse", "--verify", f"{sha}^{{commit}}")
@@ -32,7 +32,7 @@ def _ensure_commit(
             return None
         resolved = _git(repo_dir, "rev-parse", "--verify", f"{sha}^{{commit}}")
     elif resolved.returncode != 0:
-        fetched = _git(repo_dir, "fetch", "--no-tags", "origin", sha)
+        fetched = _git(repo_dir, "fetch", "--no-tags", "origin", "--", sha)
         if fetched.returncode == 0:
             resolved = _git(repo_dir, "rev-parse", "--verify", f"{sha}^{{commit}}")
     if resolved.returncode != 0:
@@ -56,7 +56,7 @@ def _patch_id(sha: str, repo_dir: str) -> str | None:
     if diff.returncode != 0 or not diff.stdout:
         return None
     patch = subprocess.run(
-        ["git", "patch-id", "--stable"], cwd=repo_dir,
+        ["git", "patch-id", "--verbatim"], cwd=repo_dir,
         input=diff.stdout, capture_output=True, text=True, check=False, timeout=60,
     )
     if patch.returncode != 0:
@@ -72,13 +72,19 @@ def verify_replay_patch_id(
     repo_dir: str, fetch_commit: Callable[[str], Any] | None = None,
 ) -> tuple[bool, str]:
     """Accept only identical stable patch IDs for merged, single-parent commits."""
-    if commit_sha and merge_sha and commit_sha == merge_sha:
-        return True, "verified_via=identical_commit"
-    if str(pr_state or "").upper() != "MERGED" or not merge_sha:
+    if str(pr_state or "").upper() != "MERGED":
         return False, "replay patch verification requires a merged PR and merge SHA"
+    if not isinstance(commit_sha, str) or not isinstance(merge_sha, str):
+        return False, "commit SHA or merge SHA is invalid"
+    commit_clean = commit_sha.strip()
+    merge_clean = merge_sha.strip()
+    if not _HEX40.fullmatch(commit_clean) or not _HEX40.fullmatch(merge_clean):
+        return False, "commit SHA or merge SHA is invalid"
+    if commit_clean.lower() == merge_clean.lower():
+        return True, "verified_via=identical_commit"
     try:
-        commit = _ensure_commit(commit_sha, repo_dir, fetch_commit)
-        merge = _ensure_commit(merge_sha, repo_dir, fetch_commit)
+        commit = _ensure_commit(commit_clean, repo_dir, fetch_commit)
+        merge = _ensure_commit(merge_clean, repo_dir, fetch_commit)
         if not commit or not merge:
             return False, "commit object unavailable or invalid"
         if not _single_parent(commit, repo_dir) or not _single_parent(merge, repo_dir):

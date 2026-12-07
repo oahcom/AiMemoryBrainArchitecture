@@ -13,6 +13,7 @@ from pathlib import Path
 from scripts.ci import release_train as rt
 from scripts.ci.release_train_integration import audit_integrated_commits
 from scripts.ci.release_train_integration_evidence import (
+    _ensure_commit,
     verify_rebased_review_evidence,
     verify_replay_patch_id,
 )
@@ -292,6 +293,115 @@ class IntegrationEvidenceContractTests(unittest.TestCase):
             verified[0]["verified_via"],
             "replay_patch_id+rebase_tree_equivalence",
         )
+
+    def test_flag_injection_is_rejected_without_fetch_or_execution(self) -> None:
+        marker_file = Path(self.temp.name) / "injection-marker"
+        payload = f"--upload-pack=touch {marker_file}"
+        valid_sha = self.base
+        fetch_calls = []
+
+        def fetch_commit(sha):
+            fetch_calls.append(sha)
+
+        for commit_sha, merge_sha in (
+            (payload, valid_sha),
+            (valid_sha, payload),
+            (payload, payload),
+        ):
+            with self.subTest(commit_sha=commit_sha, merge_sha=merge_sha):
+                ok, _ = verify_replay_patch_id(
+                    commit_sha, merge_sha, "MERGED",
+                    repo_dir=self.temp.name, fetch_commit=fetch_commit,
+                )
+                self.assertFalse(ok)
+
+        self.assertIsNone(
+            _ensure_commit(payload, self.temp.name, fetch_commit),
+        )
+
+        reviewed = self.git.commit_file(
+            "reviewed.py", "def reviewed():\n    return True\n",
+            "reviewed evidence",
+        )
+        review_marker = self.marker(reviewed)
+
+        def review_verifier(comments, head, **kwargs):
+            if head == "f" * 40:
+                return False, "head evidence unavailable"
+            return (head == reviewed), "review evidence verified"
+
+        ok, _, _ = verify_rebased_review_evidence(
+            [{"body": review_marker}],
+            "f" * 40,
+            payload,
+            review_verifier=review_verifier,
+            session_verifier=None,
+            pr_number=2847,
+            repo="example/repo",
+            repo_dir=self.temp.name,
+            fetch_commit=fetch_commit,
+        )
+        self.assertFalse(ok)
+        self.assertEqual(fetch_calls, [])
+        self.assertFalse(marker_file.exists())
+
+    def test_replay_patch_id_preserves_python_indentation(self) -> None:
+        original = (
+            "def run(flag):\n"
+            "    if flag:\n"
+            "        pass\n"
+            "        value = 'inside'\n"
+            "    return value\n"
+        )
+        tampered = (
+            "def run(flag):\n"
+            "    if flag:\n"
+            "        pass\n"
+            "    value = 'inside'\n"
+            "    return value\n"
+        )
+
+        reviewed = self.git.commit_file(
+            "indentation.py", original, "reviewed indentation",
+        )
+        parent = self.git.git("rev-parse", f"{reviewed}^")
+        self.git.git("checkout", "--force", parent)
+        replay = self.git.commit_file(
+            "indentation.py", tampered, "tampered indentation",
+        )
+
+        self.assertEqual(
+            self.git.git("rev-parse", f"{reviewed}^"),
+            self.git.git("rev-parse", f"{replay}^"),
+        )
+        ok, reason = verify_replay_patch_id(
+            reviewed, replay, "MERGED", repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+        self.assertEqual(
+            reason, "stable patch IDs are missing or unequal",
+        )
+
+    def test_identical_sha_fast_path_requires_merged_and_valid_shas(self) -> None:
+        valid_sha = self.git.commit_file(
+            "identical.txt", "valid\n", "identical commit",
+        )
+
+        ok, _ = verify_replay_patch_id(
+            "--evil", "--evil", "OPEN", repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+
+        ok, _ = verify_replay_patch_id(
+            valid_sha, valid_sha, "OPEN", repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+
+        ok, reason = verify_replay_patch_id(
+            valid_sha, valid_sha, "MERGED", repo_dir=self.temp.name,
+        )
+        self.assertTrue(ok)
+        self.assertEqual(reason, "verified_via=identical_commit")
 
 
 

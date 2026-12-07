@@ -1660,7 +1660,7 @@ def run_release_train(
                         pr_number=int(meta.get("number") or 0), repo=repo,
                         repo_dir=tmpdir,
                         fetch_commit=lambda sha: gh._git_remote(
-                            ["fetch", "--no-tags", "origin", sha], cwd=tmpdir,
+                            ["fetch", "--no-tags", "origin", "--", sha], cwd=tmpdir,
                         ),
                     )
                     return evidence_ok, evidence_reason
@@ -1670,7 +1670,7 @@ def run_release_train(
                         integrated_commits, gh.get_pr_metadata, _verify_integrated_pr,
                         repo_dir=tmpdir,
                         fetch_commit=lambda sha: gh._git_remote(
-                            ["fetch", "--no-tags", "origin", sha], cwd=tmpdir,
+                            ["fetch", "--no-tags", "origin", "--", sha], cwd=tmpdir,
                         ),
                     )
                 except TypeError as exc:
