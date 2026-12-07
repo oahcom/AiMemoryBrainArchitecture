@@ -225,7 +225,9 @@ CI 结果（实跑）：
 
 ## AI-visible output
 
-The following excerpts are verbatim text from the actual files retrieved at PR head `46701d25c5ca3e81a770991ef79e43502525ad44`. Each entry gives the corresponding output path and the byte count of the complete retrieved file. Round 9 records the actual GitHub PR description, which is PR metadata rather than a repository file.
+The following excerpts are verbatim historical captures from the actual files retrieved at PR head `46701d25c5ca3e81a770991ef79e43502525ad44`; they are not represented as a fresh retrieval from frozen head `052d2a5299d17afc399dcecf22ea745f50a94dde` or any later head. Each entry gives the corresponding output path and the byte count of the complete retrieved file. Round 9 records the actual GitHub PR description, which is PR metadata rather than a repository file.
+
+CI evidence is head-specific: each workflow run/job result MUST be recorded against the exact commit SHA it observed and MUST NOT be represented as a result for a later SHA. Recording those results in a subsequent evidence commit changes the PR head, so the recorded CI evidence necessarily describes the preceding observed head rather than the evidence-recording commit itself. Every subsequent PR commit triggers the same configured workflow set again; the new head must be observed, its actual results recorded, and the process repeated. This one-commit evidence lag does not waive, hide, reclassify or supersede any failure: every red result remains explicitly recorded against the SHA on which it occurred. No statement here claims that frozen head `052d2a5299d17afc399dcecf22ea745f50a94dde` is fully green.
 
 ### Round 1 — BMCP documentation baseline and guide entry point
 

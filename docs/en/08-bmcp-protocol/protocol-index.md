@@ -353,6 +353,8 @@ File: [`docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-con
 
 File: [`docs/en/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md`](owner-snapshot-namespace-and-fence-currentness-contract.md)
 
+The § entries below are labels for the bold subsection headings in the body, not clickable section anchors. Section-level navigation would require converting those pseudo-headings to Markdown headings first.
+
 - §1. Document identity and status
 - §2. Scope and out-of-scope
 - §2.1. Owner Snapshot capture boundary — NEW DESIGN PROPOSAL, NOT A BMCP 1.2.17 APPROVED FACT
