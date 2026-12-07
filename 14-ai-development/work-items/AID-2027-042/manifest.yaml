@@ -138,11 +138,11 @@ scope:
       modification_status: Pending-Reapproval
     current_version:
       content_sha256:
-        zh: "f65356b7a56cf7d9e80cb8526e5cbf109870e9f8cec9f50467a0bd5015195c54"
-        en: "2a53a4aa0a2a5a8c27a9729f9dd42cf3876a2b1cca95eaf74a1dc0d5085e818d"
+        zh: "2dbaf329f2b3ecf07de14ebccabb2caf6fdb7527d09f61fb40fbf8a1c5184245"
+        en: "0f0647dd3d9346c1f8f215737926e26d6e0f096a956fe1e9e019d56023dfefa4"
       git_blob:
-        zh: "ce60ae0dc55622173c7fc968ffb4b046a5a92e2a"
-        en: "b20fc66c2dd0817c34499c60a575ebc6ba433bfa"
+        zh: "9744edb5ce54e2d7099d3f0a6f856e87a63a5314"
+        en: "0bd9598270879dd7bb6f9ac7e6622cd0b407bc23"
     provenance:
       binding_basis: >-
         The approved_version content hashes and the 2026-12-02 approval
