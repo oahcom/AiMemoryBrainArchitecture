@@ -148,9 +148,12 @@ scope:
         The approved_version content hashes and the 2026-12-02 approval
         originate from external Owner approval records and the 2026-12-06
         track instruction. They are not sourced from structured approval
-        fields in either repository V3 document. The external approval
-        records are the stated basis for retaining these approved-version
-        hashes and their Full-document approval scope.
+        fields in either repository V3 document. The external Owner
+        approval records are the historical source for retaining these
+        approved-version hashes; they do not establish Full-document
+        approval under the 2026-12-02 decision. That decision remains
+        limited to OD-01..OD-04 recommendation decisions only, and the
+        binding of either hash to Full-document approval remains UNVERIFIED.
       not_proven: >-
         The repository copies of both V3 documents declare
         approval.decision_status as Draft; approval.approver,
