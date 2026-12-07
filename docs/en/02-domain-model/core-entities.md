@@ -152,7 +152,7 @@ This logical entity definition does not approve DDL or physical Schema.
 | merged_into_entity_id | OpaqueId, nullable | Required when merged |
 | identity_evidence_refs | OpaqueId[], required | Resolution evidence or provisional reason |
 
-Same label does not prove same identity. Merge/split preserves redirects, history, and auditable reference migration.
+**Normative Entity identity, conflict and lifecycle contract.** The unique external-identity key MUST be the four-tuple `(identity_namespace, scope_ref, normalized_external_key, normalization_profile_version)`. `entity_id` MUST be an immutable, never-reused surrogate key and MUST NOT be derived from any external identifier. The authoritative identity registry MUST normalize and classify the complete tuple; writers MUST NOT choose merge, isolation or coexistence outcomes. For the same four-tuple and equivalent profiles, differing profile/content records MUST NOT be automatically merged: both records and their evidence MUST be retained in an explicit `QUARANTINED`/`PENDING_CONFLICT` state with an auditable conflict record until an authorized merge decision. Different normalization-profile versions are incomparable: records MUST NOT be merged or overwritten, and the profile/mapping version MUST be recorded. Retired external identifiers MUST be re-evaluated against the same four-tuple conflict rule on reappearance and MUST NOT silently bind to a new Entity. Entity lifecycle MUST be an explicit state machine `active → merged | split | retired`; merge/split MUST atomically persist successor mappings and all migrated references in one transaction, with no partial migration. A single authoritative writer MUST arbitrate merge/split and commit by CAS; retries MUST be idempotent. Reuse of merged or retired `entity_id` is forbidden. If equivalence cannot be established or a conflict cannot be resolved, processing MUST fail closed and retain an audit record; guessing or writer-selected outcomes are forbidden.
 
 ## 7. Relation
 
@@ -255,7 +255,8 @@ Scope-filter objects and references before disclosure. Evidence access may be st
 
 ## 14. Open decisions
 
-- **OPEN:** ID strategy, timestamp precision, Claim identity across versions.
+- **DECIDED:** Claim identity semantics are fixed: each Claim has a stable `ClaimRef`; each `ClaimRevision` is immutable and has its own `ClaimRevisionRef`; revisions belong to the same Claim exactly when they reference the same stable `ClaimRef`, and changes create new revisions without changing Claim identity across versions. The relationship between `ClaimRef` and `ClaimRevisionRef`, and the identity classification in DOMAIN-MODEL-001 §2.4, are DECIDED in alignment with Phase-1 Domain Model Freeze §7. **OPEN/CANDIDATE:** only the identifier-generation algorithm and ID encoding format remain open; that implementation choice MUST NOT change, weaken, or reopen the decided Claim identity semantics.
+- **OPEN:** ID strategy and timestamp precision.
 - **OPEN:** Exact extensible vocabulary registry.
 - **CANDIDATE:** Typed references shaped as object_type + object_id + optional version_id.
 - **TO_VALIDATE:** Schema and provenance performance at high fan-out.

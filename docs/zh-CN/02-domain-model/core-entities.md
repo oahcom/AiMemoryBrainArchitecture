@@ -152,7 +152,7 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 | merged_into_entity_id | OpaqueId，可空 | 合并时必填 |
 | identity_evidence_refs | OpaqueId[]，必填 | 身份解析证据或暂定原因 |
 
-名称相同不能证明身份相同。Merge/Split 必须保留 Redirect、历史和可审计的引用迁移记录。
+**Entity 身份、冲突与生命周期规范契约。** 外部身份唯一键 MUST 定义为四元组 `(identity_namespace, scope_ref, normalized_external_key, normalization_profile_version)`。`entity_id` MUST 是不可变且永不复用的代理键，MUST NOT 从任何外部标识符推导。权威身份注册表 MUST 对完整四元组执行规范化与分类；写入方 MUST NOT 自行选择合并、隔离或并存结果。对于四元组相同且规范化 profile 等价、但 profile/内容记录不同的情况，MUST NOT 自动合并：双方记录及其证据 MUST 保留，并进入显式 `QUARANTINED`/`PENDING_CONFLICT` 冲突态，等待获授权的合并决策，同时保留审计记录。不同规范化 profile 版本不可比较：MUST NOT 合并或覆盖，并 MUST 记录所用 profile/映射版本。已退役的外部标识符再次出现时，MUST 按同一四元组冲突规则重新判定，MUST NOT 静默绑定到新 Entity。Entity 生命周期 MUST 是显式状态机 `active → merged | split | retired`；merge/split MUST 在单笔原子事务中写入 successor 映射及全部迁移后的引用，MUST NOT 部分迁移。merge/split MUST 由权威单写者仲裁并通过 CAS 提交，重试 MUST 幂等。已合并或已退役的 `entity_id` 禁止复用。无法确认等价或无法解决冲突时，处理 MUST fail-closed 并保留审计记录；禁止猜测性合并或由写入方自行选择结果。
 
 ## 7. Relation（关系）
 
@@ -255,7 +255,8 @@ Environment Scope 字段：environment_scope_id、environment_kind、environment
 
 ## 14. 开放决策
 
-- **OPEN：** ID 策略、时间戳精度、跨版本 Claim 身份。
+- **DECIDED：** Claim 身份语义已确定：每个 Claim 具有稳定的 `ClaimRef`；每个 `ClaimRevision` 均不可变且具有独立的 `ClaimRevisionRef`；仅当修订引用同一稳定 `ClaimRef` 时才属于同一 Claim，任何变更均创建新修订且不改变跨版本 Claim 身份。`ClaimRef` 与 `ClaimRevisionRef` 的关系以及 DOMAIN-MODEL-001 §2.4 中的身份分类均与 Phase-1 Domain Model Freeze §7 一致，状态为 DECIDED。**OPEN/CANDIDATE：** 仅标识符生成算法和 ID 编码格式仍可保持未决；该实现选择 MUST NOT 改变、削弱或重新打开已决的 Claim 身份语义。
+- **OPEN：** ID 策略和时间戳精度。
 - **OPEN：** 可扩展词汇表注册机制的精确定义。
 - **CANDIDATE：** 类型化引用采用 object_type + object_id + 可选 version_id 结构。
 - **TO_VALIDATE：** 高扇出情况下 Schema 和 Provenance 性能。

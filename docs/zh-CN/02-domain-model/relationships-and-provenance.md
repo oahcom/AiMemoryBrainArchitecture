@@ -54,7 +54,7 @@ document_metadata:
 
 本文定义类型化关联，并说明被保留的声明来自哪里。它支持检查、质疑、重新推导、修正和治理，同时避免将来源材料与派生解释混为一谈。
 
-Domain Model 拥有语义、基数和不变量。Entity & Relationship Manager 负责身份解析和关系一致性。Evidence & Provenance Manager 负责记录定位信息和来源链。Compiler 提出链接；Canonical Store 持久化不可变版本；Governance 控制可见性和 Forget 传播。
+Domain Model 拥有语义、基数和不变量。Entity & Relationship Manager 是唯一权威身份解析与关系一致性边界，MUST 执行 Entity Identity Resolution and Lifecycle Contract（EIRLC）：外部身份唯一键为 `(identity_namespace, scope_ref, normalized_external_key, normalization_profile_version)`；`entity_id` 是不可变且永不复用的代理键，不得从外部标识符推导；同键且 profile 等价时的内容冲突必须隔离并等待授权处置，禁止自动合并；不同 profile 版本不可比较，MUST NOT 合并或覆盖；等价性无法判定时必须 fail-closed 并留审计。Entity 生命周期为 `active → merged | split | retired`；merge/split MUST 原子写入 successor 映射及迁移后的引用，由权威单写者仲裁，以 CAS 提交，重试幂等且不得部分迁移。退役标识符再次出现时 MUST 重新执行相同四元组冲突判定，MUST NOT 静默绑定到新 Entity。Entity 写入方 MUST NOT 自行选择合并、隔离或并存结果。Evidence & Provenance Manager 负责记录定位信息和来源链。Compiler 提出链接；Canonical Store 持久化不可变版本；Governance 控制可见性和 Forget 传播。
 
 本文不负责实体解析算法、图引擎选型、Trust 评分、提取模型、排序或物理删除。
 
@@ -229,7 +229,7 @@ Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据�
 - **CANDIDATE：** 规范边加查询时推导逆向遍历。
 - **Phase 1 已关闭：** 直接 Provenance 因果引用必须无环；完整图持久化/遍历推迟至 Phase 2。
 - **TO_VALIDATE：** Evidence 评估规则和血缘压缩阈值。
-- Entity Manager 确认 Merge/Split 引用迁移。
+- **EIRLC（Entity Identity Resolution and Lifecycle Contract，实体身份解析与生命周期契约）规范性必需输出：** 规范四元组唯一键；确定性冲突分类（等价 profile 的内容冲突 → 隔离/等待授权；跨 profile → 不可比较、不得合并或覆盖）；显式 `active → merged | split | retired` 生命周期迁移；原子 successor 与引用迁移；以及持久审计记录。Entity & Relationship Manager 是 merge/split 的唯一权威单写者，必须使用 CAS 和幂等重试。任何算法选择均不得削弱上述领域级结果；身份无法判定时 MUST fail-closed。
 - Compiler 输出来源 Version/Locator 和 Method/Input Digest。
 - Store 保证目标 Version 与 Provenance 可见性。
 - Governance 定义删除/Tombstone 限制。

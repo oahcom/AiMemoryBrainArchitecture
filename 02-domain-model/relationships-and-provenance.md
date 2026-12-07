@@ -49,7 +49,7 @@ document_metadata:
 
 This specification defines typed associations and explains where retained assertions came from. It enables inspection, challenge, re-derivation, correction, and governance without confusing source material with derived interpretation.
 
-Domain Model owns semantics, cardinalities, and invariants. Entity & Relationship Manager resolves identity and maintains relation consistency. Evidence & Provenance Manager captures locators and lineage. Compiler proposes links; Canonical Store persists immutable versions; Governance controls visibility and Forget propagation.
+Domain Model owns semantics, cardinalities, and invariants. Entity & Relationship Manager is the sole authoritative identity-resolution and relation-consistency boundary. It MUST apply the Entity Identity Resolution and Lifecycle Contract (EIRLC): the unique external key is `(identity_namespace, scope_ref, normalized_external_key, normalization_profile_version)`; `entity_id` is an immutable, never-reused surrogate key, never derived from external identifiers; same-key/equivalent-profile content conflicts are quarantined pending authorized resolution without automatic merge; different profile versions are incomparable and MUST NOT merge or overwrite; and unresolved equivalence fails closed with audit. Entity lifecycle is `active → merged | split | retired`; merge/split MUST atomically persist successor mappings and migrated references, with one authoritative writer, CAS and idempotent retries, and zero partial migration. Retired identifiers MUST re-enter the same tuple conflict check and MUST NOT silently bind to a new Entity. Entity writers MUST NOT select merge/isolate/coexist outcomes. Evidence & Provenance Manager captures locators and lineage. Compiler proposes links; Canonical Store persists immutable versions; Governance controls visibility and Forget propagation.
 
 Not owned: entity resolution algorithms, graph engine choice, trust scoring, extraction models, ranking, or physical deletion.
 
@@ -222,7 +222,7 @@ Acceptance:
 - **CANDIDATE:** canonical edge with derived inverse traversal.
 - **CLOSED for Phase 1:** direct Provenance causality is acyclic; full graph persistence/traversal is deferred to Phase 2.
 - **TO_VALIDATE:** evidence rubric and lineage compaction threshold.
-- Entity Manager confirms merge/split reference migration.
+- **EIRLC (Entity Identity Resolution and Lifecycle Contract) — normative required outputs:** the canonical four-part unique key; deterministic conflict classes (equivalent-profile content conflict → quarantine/pending authorization; cross-profile → incomparable/no merge/no overwrite); explicit `active → merged | split | retired` lifecycle transitions; atomic successor and reference migration; and durable audit records. The Entity & Relationship Manager is the sole authoritative single writer for merge/split, using CAS and idempotent retries. No algorithmic choice may weaken these domain-level outcomes; unresolved identity MUST fail closed.
 - Compiler emits source version/locator and method/input digest.
 - Store guarantees target-version and provenance visibility.
 - Governance defines deletion/tombstone limits.
