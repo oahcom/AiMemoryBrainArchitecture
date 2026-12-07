@@ -132,5 +132,5 @@ review:
     - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2848"
   blocker_reason: "Work Item-wide independent review remains PENDING. The supplied reviewer PASS is limited to blob-pinned bilingual parity across the six specification files; the session-evidence record is contextual only and is not substituted for the Review Contract's permitted exact-head evidence."
   exception_ref: null
-  reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
-  reviewed_head_sha: "6fe006f69e81df458918a5604011a0348bb95248"
+  reviewed_base_sha: null
+  reviewed_head_sha: null # Historical parity-only head remains recorded in session-evidence.md; Work Item review is pending.
