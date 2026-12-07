@@ -2,13 +2,14 @@
 """Bounded transient-retry helpers for read-only GitHub CLI and git network calls."""
 from __future__ import annotations
 
+import json
 import random
 import re
 import shutil
 import subprocess
 import time
 from pathlib import Path
-from typing import Callable, Sequence, TypeVar
+from typing import Any, Callable, Dict, Sequence, TypeVar
 
 T = TypeVar("T")
 
@@ -168,3 +169,61 @@ def run_git_clone_with_retry(
         jitter_ratio=jitter_ratio,
         sleep_fn=sleep_fn,
     )
+
+
+def enrich_pr_via_rest(
+    repo: str,
+    pr_number: int,
+    run_fn: Callable[[Sequence[str]], str],
+) -> Dict[str, Any]:
+    """Fetch PR enrichment through single-attempt REST calls after transient GraphQL failure."""
+    pull = json.loads(run_fn(["gh", "api", f"repos/{repo}/pulls/{pr_number}"]))
+    head_sha = str(((pull.get("head") or {}).get("sha")) or "").strip()
+    if not head_sha:
+        raise ValueError(f"REST PR response for #{pr_number} has no head SHA")
+    check_runs = json.loads(run_fn([
+        "gh", "api", f"repos/{repo}/commits/{head_sha}/check-runs?per_page=100",
+    ])).get("check_runs", [])
+    statuses = json.loads(run_fn([
+        "gh", "api", f"repos/{repo}/commits/{head_sha}/status",
+    ])).get("statuses", [])
+    pages = json.loads(run_fn([
+        "gh", "api", "--paginate", "--slurp",
+        f"repos/{repo}/issues/{pr_number}/comments?per_page=100",
+    ]))
+    rollup = [
+        {"name": check.get("name"), "conclusion": check.get("conclusion"), "state": check.get("status")}
+        for check in check_runs
+    ]
+    rollup.extend(
+        {"context": status.get("context"), "state": status.get("state")}
+        for status in statuses
+    )
+    if not isinstance(pages, list):
+        raise ValueError(f"Malformed REST comments response for PR #{pr_number}")
+    comments = [
+        comment
+        for page in pages
+        for comment in (page if isinstance(page, list) else [page])
+    ]
+    return {
+        "headRefOid": head_sha,
+        "statusCheckRollup": rollup,
+        "comments": [{"body": comment.get("body") or ""} for comment in comments],
+    }
+
+
+def enrich_pr_with_rest_fallback(
+    graphql_fn: Callable[[], str],
+    rest_fallback_fn: Callable[[], Dict[str, Any]],
+) -> Any:
+    """Run GraphQL PR enrichment and fall back to REST once on transient errors."""
+    try:
+        return json.loads(graphql_fn())
+    except Exception as original_exc:
+        if not is_transient_error(original_exc):
+            raise
+        try:
+            return rest_fallback_fn()
+        except Exception:
+            raise original_exc

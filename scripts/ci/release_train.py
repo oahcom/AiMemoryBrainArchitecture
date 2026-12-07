@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gh_transient_retry import is_not_found_error, is_transient_error, run_git_clone_with_retry, run_with_transient_retry
+from gh_transient_retry import enrich_pr_via_rest, enrich_pr_with_rest_fallback, is_not_found_error, run_git_clone_with_retry, run_with_transient_retry
 import release_approval as ra
 import release_train_status
 from release_train_integration import (
@@ -849,16 +849,8 @@ class GitHubCLI:
         timeout: Optional[int] = None,
         input_text: Optional[str] = None,
     ) -> str:
-        """Retry bounded read-only GitHub/git transient failures with exponential backoff + jitter."""
-        run_kwargs: Dict[str, Any] = {}
-        if cwd is not None:
-            run_kwargs["cwd"] = cwd
-        if env is not None:
-            run_kwargs["env"] = env
-        if timeout is not None:
-            run_kwargs["timeout"] = timeout
-        if input_text is not None:
-            run_kwargs["input_text"] = input_text
+        """Retry bounded GitHub/git transient failures with exponential backoff + jitter."""
+        run_kwargs = {k: v for k, v in (("cwd", cwd), ("env", env), ("timeout", timeout), ("input_text", input_text)) if v is not None}
         return run_with_transient_retry(
             lambda: self._run(args, **run_kwargs),
             attempts=attempts,
@@ -1120,41 +1112,7 @@ class GitHubCLI:
                     raise last_exc
 
     def _enrich_pr_via_rest(self, pr_number: int) -> Dict[str, Any]:
-        """Fetch PR enrichment through single-attempt REST calls after transient GraphQL failure."""
-        pull = json.loads(self._run(["gh", "api", f"repos/{self.repo}/pulls/{pr_number}"]))
-        head_sha = str(((pull.get("head") or {}).get("sha")) or "").strip()
-        if not head_sha:
-            raise ValueError(f"REST PR response for #{pr_number} has no head SHA")
-        check_runs = json.loads(self._run([
-            "gh", "api", f"repos/{self.repo}/commits/{head_sha}/check-runs?per_page=100",
-        ])).get("check_runs", [])
-        statuses = json.loads(self._run([
-            "gh", "api", f"repos/{self.repo}/commits/{head_sha}/status",
-        ])).get("statuses", [])
-        pages = json.loads(self._run([
-            "gh", "api", "--paginate", "--slurp",
-            f"repos/{self.repo}/issues/{pr_number}/comments?per_page=100",
-        ]))
-        rollup = [
-            {"name": check.get("name"), "conclusion": check.get("conclusion"), "state": check.get("status")}
-            for check in check_runs
-        ]
-        rollup.extend(
-            {"context": status.get("context"), "state": status.get("state")}
-            for status in statuses
-        )
-        if not isinstance(pages, list):
-            raise ValueError(f"Malformed REST comments response for PR #{pr_number}")
-        comments = [
-            comment
-            for page in pages
-            for comment in (page if isinstance(page, list) else [page])
-        ]
-        return {
-            "headRefOid": head_sha,
-            "statusCheckRollup": rollup,
-            "comments": [{"body": comment.get("body") or ""} for comment in comments],
-        }
+        return enrich_pr_via_rest(self.repo, pr_number, self._run)
 
     def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
         bases = ["main"]
@@ -1202,20 +1160,13 @@ class GitHubCLI:
             checks: Dict[str, str] = {}
             comments: List[str] = []
             if should_enrich:
-                try:
-                    detail_out = self._run_with_transient_retry([
+                details = enrich_pr_with_rest_fallback(
+                    lambda: self._run_with_transient_retry([
                         "gh", "pr", "view", str(num), "-R", self.repo,
                         "--json", "headRefOid,statusCheckRollup,comments",
-                    ])
-                except Exception as original_exc:
-                    if not is_transient_error(original_exc):
-                        raise
-                    try:
-                        details = self._enrich_pr_via_rest(num)
-                    except Exception:
-                        raise original_exc
-                else:
-                    details = json.loads(detail_out)
+                    ]),
+                    lambda: self._enrich_pr_via_rest(num),
+                )
                 if not isinstance(details, dict):
                     raise ValueError(f"Malformed enrichment payload for PR #{num}: expected object")
                 if "headRefOid" in details:
