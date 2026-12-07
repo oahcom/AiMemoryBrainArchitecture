@@ -9,6 +9,11 @@ import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from traceability_helpers import (
+    check_work_item_index_membership, manifest_identity_is_valid,
+)
+
 
 # Version note: 2026-11-27.1 is not a rule change -- the allowlist below is
 # unchanged -- but it is a contract change and it has to be distinguishable in
@@ -730,87 +735,17 @@ def index_entry_directories(text):
     return names
 
 
+def _manifest_identity_is_valid(text, aid):
+    """Compatibility facade for the shared minimum registration predicate."""
+    return manifest_identity_is_valid(text, aid)
+
+
 def check_index_membership(root, commit, head_paths):
-    """Require one index entry per work-item directory, and the converse.
-
-    #858 is the standing evidence that a hand-kept list drifts: the directory
-    is the fact and the index is the claim about it. Both directions are
-    checked, so a deleted row and a deleted directory each fail. The set of
-    directories is read from the committed tree, like the denylist above, so a
-    working-copy edit cannot launder a missing entry.
-
-    What this deliberately does NOT verify: membership only. It does not check
-    that a row's Status/Review/Acceptance text agrees with the item's own
-    manifest. That is a different relation and it is not cheap here: measured
-    on main at b40463cd, a naive `status:`-prefixes-cell comparison fails on
-    24 of 46 rows. Cells carry dated activity assertions (`PR OPEN`,
-    `MERGED 2026-11-19T18:11:20Z`) while manifests carry lifecycle states
-    (`VERIFIED`, `REMEDIATION_IN_PROGRESS`), and ten indexed items have no
-    `manifest.yaml` at all -- a fix item's `authorization-manifest.yaml` is a
-    different document. A gate that red on half the registry the day it landed
-    would be switched off, so this one does not pretend to cover it.
-
-    The separate manifest-consistency check verifies only internal lifecycle
-    field combinations in work-item manifests. It does not compare INDEX.md
-    Status cells with manifest lifecycle fields, and does not verify external
-    PR or GitHub state.
-
-    Both sides fail closed when absent (#1212). An empty side is not a satisfied
-    relation, it is an unbound one: with no directories the summary printed
-    `directories=0 linked=N` and reported every entry missing, and with no index
-    it printed nothing at all and returned no violations. Either way, renaming
-    `work-items/` or deleting a Canonical index silenced the check, and a
-    silent pass is indistinguishable from a real one in the log. `RuntimeError`
-    is this file's "cannot be determined" channel, so `main()` turns it into
-    exit 2, the same answer the other checks give for a missing input.
-    """
-    directories = work_item_directories(head_paths)
-    if not directories:
-        raise RuntimeError(
-            f"no work-item directories under '{WORK_ITEMS_DIR}'; the membership "
-            "relation has no directory side to verify, so a renamed or deleted "
-            "directory must not read as a pass"
-        )
-
-    if WORK_ITEMS_INDEX not in head_paths:
-        raise RuntimeError(
-            f"the work-item index '{WORK_ITEMS_INDEX}' is absent from the tree; "
-            "the index side of the membership relation cannot be read, and its "
-            "absence is not a pass"
-        )
-
-    try:
-        text = run_git(
-            ["-C", root, "show", f"{commit}:{WORK_ITEMS_INDEX}"]
-        ).decode("utf-8", errors="strict")
-    except UnicodeDecodeError as exc:
-        raise RuntimeError(
-            f"'{WORK_ITEMS_INDEX}' is not valid UTF-8"
-        ) from exc
-    except RuntimeError as exc:
-        raise RuntimeError(f"cannot read '{WORK_ITEMS_INDEX}': {exc}") from exc
-
-    entries = index_entry_directories(text)
-
-    violations = [
-        f"index membership violation: directory present, no index entry: "
-        f"{WORK_ITEMS_DIR}/{name}"
-        for name in sorted(directories - entries)
-    ]
-    violations += [
-        f"index membership violation: index entry present, no directory: "
-        f"{WORK_ITEMS_DIR}/{name}"
-        for name in sorted(entries - directories)
-    ]
-
-    print(
-        "Work-item index membership "
-        f"version={CHECK_VERSION} "
-        f"directories={len(directories)} "
-        f"linked={len(entries)}"
+    """Thin CLI adapter for the shared Work Item membership policy."""
+    return check_work_item_index_membership(
+        root, commit, head_paths, run_git, CHECK_VERSION,
+        WORK_ITEMS_DIR, WORK_ITEMS_INDEX, index_entry_directories,
     )
-
-    return violations
 
 def _mapping_scalar(lines, key, indent):
     """Return a scalar only when key is a direct child at the exact indent."""

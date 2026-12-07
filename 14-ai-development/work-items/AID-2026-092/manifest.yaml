@@ -1,4 +1,5 @@
 RENUMBERED_AT_MERGE: "2026-11-26"
+date: "2026-11-26"
 RENUMBERED_FROM: AID-2026-083
 RENUMBERED_INTERMEDIATE: "AID-2026-091 was provisional and unmerged; main allocated 091 to PR #1242 before this PR's merge."
 renumbering_reason: "Current main INDEX max is AID-2026-091 (PR #1242); this Work Item receives next identifier AID-2026-092."
