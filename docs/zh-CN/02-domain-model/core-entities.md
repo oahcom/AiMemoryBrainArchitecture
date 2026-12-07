@@ -195,6 +195,8 @@ Evidence 记录属于来源级对象，MUST NOT 持有目标特定的证据角�
 
 Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持久可靠。
 
+**A2-4 对 UNKNOWN 支撑资格的确定性处理。** 任何无法验证其支撑关系、来源身份、来源版本身份或 Provenance 谱系的 supporting EvidenceLink，MUST 视为不构成独立有效支撑，其资格 MUST 保持为 `UNKNOWN`，不得视为有效支撑。`UNKNOWN` MUST NOT 计入有效或独立支撑，且 MUST NOT 使 Fact 保持 `ACTIVE`。排除所有此类无法验证的支撑后，若不再存在独立且有效的 supporting EvidenceLink，Fact 聚合 MUST 转换为 `UNSUPPORTED`，且 Fact MUST 不可见。
+
 Evidence 撤回属于来源级事件：记录撤回时，只能更新 Evidence 记录本身的来源可用性/撤回元数据。EvidenceLink 的失效或撤回仅属于关联级操作，MUST NOT 回写、改变或以其他方式修改原始 Evidence 记录本体。当某条 Evidence 被撤回时，所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`；该传播仅更新关联的 EvidenceLink 记录，绝不修改原始 Evidence 记录本体。
 
 **统一的支持资格丧失触发契约。** 当 Evidence `availability_state` 变更为 `RESTRICTED`、`EXPIRED`、`FORGOTTEN`、`EXTERNAL_UNAVAILABLE` 或 `RETRACTED`，或 EvidenceLink 经独立治理转为 `RETRACTED`，或 EvidenceLink 变为 `INVALIDATED` 时，均构成 `support-eligibility-loss` 事件。每个事件 MUST 针对所有可能受影响的 Fact，依据最新已提交的 Evidence 可用性、EvidenceLink 生命周期/角色及来源/版本/Provenance 独立性规则，完整重算其全部支持集合；仅重算变更链接或增量计算均不充分。完整重算提交前，所有可能受影响 Fact 的可见性 MUST fail-closed。若不再存在任何独立且有效的 supporting EvidenceLink，Fact 聚合 MUST 转为 `UNSUPPORTED`；若仍存在一个或多个，则 MUST 转为 `REASSESSMENT_REQUIRED`。每个受影响 Fact MUST 使用 `expected_revision` 对当前可变聚合的 `aggregate_revision` 执行 CAS 仲裁，绝不得使用 FactRevisionRef。并发竞争中 CAS 失败的一方 MUST 不得发布任何状态或可见性结果，并须基于最新已提交输入完整重算支持集合后再重试。重复、并发或重放事件 MUST 幂等。适用的 EvidenceLink 生命周期更新、Fact 聚合状态/修订更新及可见性/ fencing 更新 MUST 作为一个全有或全无单元提交，零部分写入；失败时必须持续保持 fail-closed 保护并记录可审计的待恢复状态，直至完整重算及聚合 CAS 成功提交。EvidenceLink 的独立撤回/失效 MUST NOT 改变来源级 Evidence 可用性。
