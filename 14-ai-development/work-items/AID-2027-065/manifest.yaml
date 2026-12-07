@@ -16,13 +16,13 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-07
-base_commit_sha: "11a422135311855858b59b7d13b2b79bfaefa0fc"
+base_commit_sha: "613dc4e5f92f6e0563d053fab07f3670ebe20ca7"
 initial_authoring_base:
   branch: main
   commit_sha: "6cbcc2521611c11ef977fb02a85c71eaf3cc02bb"
 reconciled_pr_target_base:
   branch: release/2026-12-07
-  commit_sha: "11a422135311855858b59b7d13b2b79bfaefa0fc"
+  commit_sha: "613dc4e5f92f6e0563d053fab07f3670ebe20ca7"
 baseline_reconciliation_exception: "Operator-reported retrospective baseline-reconciliation exception is transcribed in prompt-v1.md; independent Owner authorization verification remains PENDING (NOT_INDEPENDENTLY_VERIFIED). Active PR base is release/2026-12-07; the exception is not established as independently approved."
 prompt_file: "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
 prompt_sha256: "dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d"
@@ -33,8 +33,8 @@ prompt_commit_trace_initial_registration: true
 scope:
   objective: >-
     Register the authorized Session Evidence package for PR #2870 while
-    preserving its eight-document architecture-research scope and recording
-    the historical initial authoring rebase onto main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb separately from authoritative PR target origin/release/2026-12-07@11a422135311855858b59b7d13b2b79bfaefa0fc.
+    preserving its ten-document architecture-research scope and recording
+    the historical initial authoring rebase onto main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb separately from authoritative PR target origin/release/2026-12-07@613dc4e5f92f6e0563d053fab07f3670ebe20ca7.
   in_scope:
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md"
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-zh-CN.md"
@@ -44,6 +44,8 @@ scope:
     - "reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md"
     - "reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md"
     - "reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md"
+    - "reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.md"
+    - "reviews/architecture-breakthrough/memory-operating-system/resource-manager-contract.md"
     - "14-ai-development/work-items/AID-2027-065/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-065/session-evidence.md"
@@ -56,7 +58,7 @@ scope:
     - "All Rust source, tests, Cargo manifests and lockfiles"
     - "Runtime implementation, production behavior, architecture approval, and deployment"
   contract:
-    - "The eight original review documents remain the only pre-existing documentation paths changed by PR #2870."
+    - "The ten research-document paths are the documentation scope of PR #2870; the two additional memory-operating-system documents were added by the P2 closeout commit."
     - "The only additional paths are the AID-2027-065 three-file evidence package and one appended INDEX.md row; session-evidence.md#owner-authorization-record-wave-23 records the operator-reported Wave 23 instruction and states that independent Owner authorization verification is PENDING (NOT_INDEPENDENTLY_VERIFIED)."
     - "V3 remains normative; research candidates are not represented as approved architecture or production implementation."
     - "No new canonical authority, universal domain object, universal cursor, runtime service, or production state store is introduced."
@@ -66,9 +68,9 @@ scope:
 evidence:
   - type: local_test
     description: >-
-      Exact `git diff --numstat 11a422135311855858b59b7d13b2b79bfaefa0fc..HEAD`
-      documentation subset: eight original Markdown files, 1,399 additions
-      and 752 deletions. Per-file counts are recorded in session-evidence.md.
+      Exact `git diff --numstat 613dc4e5f92f6e0563d053fab07f3670ebe20ca7..HEAD`
+      documentation subset: ten original Markdown files, 1,421 additions
+      and 754 deletions. Per-file counts are recorded in session-evidence.md.
       The evidence-package files and one-line INDEX append are itemized
       separately so the documentation subtotal is not overstated.
     verification_status: VERIFIED
@@ -104,6 +106,10 @@ documentation:
     relationship: reference
   - path: "reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md"
     relationship: reference
+  - path: "reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.md"
+    relationship: reference
+  - path: "reviews/architecture-breakthrough/memory-operating-system/resource-manager-contract.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-065/manifest.yaml"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
@@ -129,7 +135,7 @@ implementation:
   summary: >-
     Initially rebased the eight-document M21 Round 1 architecture-breakthrough
     review set onto historical main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb;
-    then reconciled the PR target against authoritative origin/release/2026-12-07@11a422135311855858b59b7d13b2b79bfaefa0fc
+    then reconciled the PR target against authoritative origin/release/2026-12-07@613dc4e5f92f6e0563d053fab07f3670ebe20ca7
     and added the Work Item evidence package and one INDEX row; the recorded Wave 23 instruction is operator-reported and is not independently verified as Owner authorization.
     No runtime implementation or architecture approval is claimed.
   files_changed:
@@ -141,6 +147,8 @@ implementation:
     - "reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md"
     - "reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md"
     - "reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md"
+    - "reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.md"
+    - "reviews/architecture-breakthrough/memory-operating-system/resource-manager-contract.md"
     - "14-ai-development/work-items/AID-2027-065/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-065/session-evidence.md"
@@ -157,6 +165,6 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: null
-  exception_ref: "session-evidence.md#owner-authorization-record-wave-23; prompt SHA-256 dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d; Git blob 1370b6de379bd1e534e1427d73bf6d0f36a38046; independent signature verification_status: PENDING"
+  exception_ref: "session-evidence.md#owner-authorization-record-wave-23; operator-reported transcription of prompt-v1.md, not independent evidence of Owner authorization; no independently verifiable Owner-signed credential retained; independent authorization/signature verification_status: PENDING / NOT_INDEPENDENTLY_VERIFIED; prompt SHA-256 dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d; Git blob 1370b6de379bd1e534e1427d73bf6d0f36a38046"
   reviewed_base_sha: null
   reviewed_head_sha: null

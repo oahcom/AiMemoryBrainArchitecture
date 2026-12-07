@@ -60,7 +60,7 @@ implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 - Pull request: #2870
 - Branch: `docs/pure-arch-m21-reviews-breakthrough-md`
 - Initial authoring base (historical): `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
-- Reconciled PR target baseline: `origin/release/2026-12-07@11a422135311855858b59b7d13b2b79bfaefa0fc`
+- Reconciled PR target baseline: `origin/release/2026-12-07@613dc4e5f92f6e0563d053fab07f3670ebe20ca7`
 - Baseline reconciliation exception: the prompt snapshot transcribes an operator-reported retrospective baseline-reconciliation instruction; it is not independent evidence of Owner approval. Independent authorization verification remains `PENDING` (`NOT_INDEPENDENTLY_VERIFIED`); the exception is not established as independently approved. Active PR base: `release/2026-12-07`. See [Owner Authorization Record (Wave 23)](#owner-authorization-record-wave-23).
 - Original task HEAD: `8bc9df37f6af5fa8decb95f47627c9e6344f19da`
 - Date: `2026-12-06`
@@ -90,7 +90,7 @@ This work item records the Round 1 architecture-breakthrough documentation conve
 ## Rebase and authorized path boundary
 
 - Historical initial-authoring provenance only: the PR branch was initially rebased onto `origin/main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` in an isolated worktree; this is not the final PR comparison baseline.
-- That historical initial rebase completed successfully: 7 original commits replayed, zero conflicts. The authoritative reconciled PR target and final comparison baseline is `origin/release/2026-12-07@11a422135311855858b59b7d13b2b79bfaefa0fc`.
+- That historical initial rebase completed successfully: 7 original commits replayed, zero conflicts. The authoritative reconciled PR target and final comparison baseline is `origin/release/2026-12-07@613dc4e5f92f6e0563d053fab07f3670ebe20ca7`.
 - The original eight review documents were retained unchanged by the rebase.
 - Authorized final path set: those eight review documents, this Work Item's three files, and one appended `INDEX.md` row.
 - No other `14-ai-development/**`, `00-governance/**`, `scripts/**`, `.github/**`, or Rust path is authorized or included.
@@ -99,13 +99,13 @@ This work item records the Round 1 architecture-breakthrough documentation conve
 
 - Operator-reported wording transcribed from `prompt-v1.md:5` (not independently authenticated): `【Owner 2026-12-06 Wave 23 正式批准的窄程序性豁免】：` The quoted label is part of the prompt snapshot, not proof of Owner identity, signature, or approval.
 - Prompt snapshot integrity: SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`.
-- The prompt snapshot records an operator-reported instruction describing a Wave 23 narrow procedural exemption for PR #2870 and a retrospective baseline-reconciliation exception, with active PR base `release/2026-12-07` at `11a422135311855858b59b7d13b2b79bfaefa0fc`. This is a transcription claim only; neither exception is established here as independently approved by the Owner.
-- Authorized scope: exactly 12 paths — eight research documents, the three AID-2027-065 evidence-package files (`manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`), and one appended `INDEX.md` row.
+- The prompt snapshot records an operator-reported instruction describing a Wave 23 narrow procedural exemption for PR #2870 and a retrospective baseline-reconciliation exception, with active PR base `release/2026-12-07` at `613dc4e5f92f6e0563d053fab07f3670ebe20ca7`. This is a transcription claim only; neither exception is established here as independently approved by the Owner.
+- Authorized scope: exactly 14 paths — ten research documents (including two added by the P2 closeout commit), the three AID-2027-065 evidence-package files (`manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`), and one appended `INDEX.md` row.
 - Verification boundary: no independently verifiable Owner-signed credential is retained in the repository; this section is an in-repository transcription of an operator-reported instruction, not verified Owner authorization. Independent authorization/signature verification_status: `PENDING` / `NOT_INDEPENDENTLY_VERIFIED`.
 
 ## Exact documentation diff statistics
 
-The eight pre-existing documentation paths have the following `git diff --numstat 11a422135311855858b59b7d13b2b79bfaefa0fc..HEAD` values against the active PR base. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the eight-document subtotal.
+The ten research-document paths have the following `git diff --numstat 613dc4e5f92f6e0563d053fab07f3670ebe20ca7..HEAD` values against the active PR base. The two additional memory-operating-system documents were added by the P2 closeout commit. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the ten-document subtotal.
 
 | Path | Added | Deleted |
 |---|---:|---:|
@@ -115,9 +115,11 @@ The eight pre-existing documentation paths have the following `git diff --numsta
 | `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-zh-CN.md` | 201 | 43 |
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md` | 209 | 129 |
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md` | 206 | 130 |
-| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 106 | 30 |
-| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 106 | 31 |
-| **Eight-document subtotal** | **1399** | **752** |
+| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 115 | 30 |
+| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 115 | 31 |
+| `reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.md` | 3 | 1 |
+| `reviews/architecture-breakthrough/memory-operating-system/resource-manager-contract.md` | 1 | 1 |
+| **Ten-document subtotal** | **1421** | **754** |
 
 ## Six-Question Self-Check & Complexity-Reduction Gate
 
@@ -134,7 +136,7 @@ The repository does not define a separate canonical checklist by that exact name
 
 ## Final `git diff --numstat` ledger
 
-The following table is generated from the final committed tree using `git diff --numstat 11a422135311855858b59b7d13b2b79bfaefa0fc..HEAD`, the active PR comparison baseline. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The self-evidence row records this file's actual final line count.
+The following table is generated from the final committed tree using `git diff --numstat 613dc4e5f92f6e0563d053fab07f3670ebe20ca7..HEAD`, the active PR comparison baseline. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The self-evidence row records this file's actual final line count.
 
 | Path | Added | Deleted |
 |---|---:|---:|
@@ -144,17 +146,19 @@ The following table is generated from the final committed tree using `git diff -
 | `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-zh-CN.md` | 201 | 43 |
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md` | 209 | 129 |
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md` | 206 | 130 |
-| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 106 | 30 |
-| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 106 | 31 |
-| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 162 | 0 |
+| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 115 | 30 |
+| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 115 | 31 |
+| `reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.md` | 3 | 1 |
+| `reviews/architecture-breakthrough/memory-operating-system/resource-manager-contract.md` | 1 | 1 |
+| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 170 | 0 |
 | `14-ai-development/work-items/AID-2027-065/prompt-v1.md` | 24 | 0 |
-| `14-ai-development/work-items/AID-2027-065/session-evidence.md` | 166 | 0 |
+| `14-ai-development/work-items/AID-2027-065/session-evidence.md` | 170 | 0 |
 | `14-ai-development/work-items/INDEX.md` | 1 | 0 |
 
 ## Verification record
 
 - Reconciliation with `origin/release/2026-12-07`: PASS, automatic merge completed with zero conflicts; the authorized `INDEX.md` row remains exactly `+1 / -0`.
-- Exact final path boundary: verified against the authorized 12-path PR scope; final P1 remediation is limited to the two Forget reports and two AID-2027-065 evidence files.
+- Exact final path boundary: verified against the 14-path PR scope; the two additional memory-operating-system documents were added by the P2 closeout commit; final P1 remediation is limited to the two Forget reports and two AID-2027-065 evidence files.
 - `git diff --check`: PASS.
 - Manifest parse: 420 parsed, 0 failed; session identity preflight: PASS (1 changed entry, 0 violations); prompt SHA-256/bytes/blob: PASS. Workspace schema scan: 122 pre-existing legacy findings, with no finding for AID-2027-065; blob-pin scan checked 1266/1266 pins with zero mismatch/path-missing/unbound but exited 2 INCOMPLETE on an invalid declaration in the unchanged scripts/ci/manifest-pin-ledger.md.
 - RT-gates flake: `rt03_concurrent_forget_read_index_zero_split_brain` panicked in runs associated with commits `97c6823e` and `2d3c6e7c`; empty-commit retriggers subsequently turned green over the same code range. No Rust files were changed in this PR; this records observed test jitter, not a code-level fix.
@@ -163,4 +167,4 @@ The following table is generated from the final committed tree using `git diff -
 
 ## Acceptance boundary
 
-This record documents the eight research-document changes and their authorized evidence registration. It does not assert architecture approval, production implementation, formal-model completion, production transaction conformance, benchmark improvement, or independent review. Independent review remains pending.
+This record documents the ten research-document changes and their evidence registration. It does not assert architecture approval, production implementation, formal-model completion, production transaction conformance, benchmark improvement, or independent review. Independent review remains pending.
