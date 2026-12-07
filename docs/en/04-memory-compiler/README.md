@@ -18,9 +18,9 @@ document_metadata:
         - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
       revocation: null
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
+      last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README structured frontmatter declares normative_status: Normative, so this Non-Canonical English mirror is Normative under governance precedence. The root README's pre-existing verification note and prose at lines 23 and 74 say Informative; they remain unchanged because the root file is outside this PR scope. The mirror classification follows the root frontmatter, not those out-of-scope prose statements. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: E-READING-GUIDE-001
 - Version: 1.2
 - Stage A frozen-snapshot base: `c58878fce24528a0842b4f8887c93ddbf465b566`; source Blob: `5f50d470bf26d46dfffad48ad23059fc7a36c489`.
-- Canonical (Informative) root reading-guide source: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md); source Blob: `88f1a451830b4c7b455462edd6453543778793e4`. This is its Non-Canonical English mirror.
+- Canonical (Normative) root reading-guide source: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md); source Blob: `87f0ad2499635b8860642719b5ed5cc3b508ba20`. This is its Non-Canonical English mirror.
 
 ## Available bilingual source specifications
 
@@ -69,15 +69,15 @@ E owns source ingestion/compilation orchestration, candidate generation, stage l
 
 CANDIDATE descriptions are not approved schemas. E emits neutral CandidateProposition/ExtractionIR only; it does not mint ClaimRef/ClaimRevisionRef/FactRef/FactRevisionRef or infer Fact from confidence. D owns canonical identity/revision/currentness/lifecycle and D ForgetFence; I owns authorization/PermissionEpoch, attestor authorization, retention and global Forget policy/completion. Exact B/D/I/H/Storage consumer contracts and transaction/compatibility evidence remain OPEN. No schema, DDL, public API, wire or Runtime freeze is authorized.
 
-**Source/mirror status:** this is the Non-Canonical English mirror of the Canonical / Informative root reading guide `04-memory-compiler/README.md`; the ZH-CN file is its Non-Canonical sibling language mirror. R53 superseded the contrary reading-guide classification in Issue #564 comment 7074302216; that historical comment remains unchanged. The normative specifications have separate canonical root sources.
+**Source/mirror status:** this is the Non-Canonical / Normative English mirror of the Canonical / Normative root reading guide `04-memory-compiler/README.md`; the ZH-CN file is its Non-Canonical / Normative sibling language mirror. The root file's structured frontmatter declares `normative_status: Normative`, which governs the mirror classification by governance precedence. The root README's pre-existing verification note and prose at lines 23 and 74 say Informative; those statements remain unchanged because the root file is outside this PR's authorized scope. This follow-up aligns only the mirrors and does not claim to edit or reconcile the root prose. R53 superseded the contrary reading-guide classification in Issue #564 comment 7074302216; that historical comment remains unchanged. The normative specifications have separate canonical root sources.
 
 ## Implementation Mapping
 
 | Implementation location | Evidence | Status |
 |---|---|---|
-| `04-memory-compiler/README.md` | Canonical / Informative reading guide for the E — Memory Compiler module. | ASSET PRESENT |
-| `docs/en/04-memory-compiler/README.md` | Non-Canonical English language mirror of the root reading guide. | ASSET PRESENT |
-| `docs/zh-CN/04-memory-compiler/README.md` | Non-Canonical Simplified Chinese language mirror of the root reading guide. | ASSET PRESENT |
+| `04-memory-compiler/README.md` | Canonical / Normative reading guide for the E — Memory Compiler module. | ASSET PRESENT |
+| `docs/en/04-memory-compiler/README.md` | Non-Canonical / Normative English language mirror of the root reading guide. | ASSET PRESENT |
+| `docs/zh-CN/04-memory-compiler/README.md` | Non-Canonical / Normative Simplified Chinese language mirror of the root reading guide. | ASSET PRESENT |
 | `crates/memory-compiler/src/lib.rs` | Defines the compiler's core types and contracts, including `StageName`, `StageExecution`, `IngestedEvent`, `ExtractionIR`, `NormalizedIR`, `StagingInput`, `StagedDerivative`, `PublishedDerivative`, `PublicationDisposition`, `WorkerLease`, `PublicationProof`, `PublicationGate`, `MemoryCompiler`, `Provenance`, and `Identity`; also provides `canonical_subject_digest` and `accepted_event_from`. | ASSET PRESENT |
 | `crates/memory-compiler/src/admission.rs` | Implements the WorkItem / Attempt / Lease admission state machine and Retry / Replay decisions. | ASSET PRESENT |
 | `crates/memory-compiler/src/pipeline.rs` | Implements `deduplicate`, `invalidate_superseded`, `trim_to_budget`, and `run_minimal_pipeline` as the reference pipeline operations. | ASSET PRESENT |
@@ -129,7 +129,7 @@ CANDIDATE descriptions are not approved schemas. E emits neutral CandidatePropos
 | E-OPEN-05 | Production integration evidence for the compiler reference crate is absent. | Establish and document production integration, including evidence that the integrated behavior satisfies the applicable acceptance requirements. |
 | E-OPEN-06 | Cross-owner Forget consumer contracts involving B/D/I/H/Storage are absent. | Establish and approve the consumer-side contracts, ownership boundaries, and verification evidence; preserve I ownership of global Forget completion semantics and E ownership of producer-side suppression. |
 | E-OPEN-07 | The canonical root source file `04-memory-compiler/compiler-stage-contract.md` is absent. | Create the root canonical source, reconcile its English and Simplified Chinese mirrors, and update the root reading guide to reference the canonical source. |
-| E-OPEN-08 | Complete bilingual pairing of all eight core specifications is absent. | Complete the Forget Fence and Derived Registration translation pair and update `docs/governance/translation-status.md` to reflect the verified completion state. |
+| E-OPEN-08 | The canonical root source `04-memory-compiler/forget-fence-and-derived-registration.md` exists, but both its EN and ZH-CN mirror files are absent (HTTP 404); detailed-spec bilingual coverage remains 7/8 paired, with this as the one remaining pair. | Add both language mirrors, reconcile them to the canonical root source, and complete bilingual semantic acceptance and canonical-counterpart approval; update the translation-status register through its owning workstream. |
 | E-OPEN-09 | Human ownership assignments for the E module and its cross-module responsibility boundaries are absent. | Obtain explicit human Owner assignments for every responsibility row and record the assignments in the authoritative ownership documentation. |
 
 ## Responsibility and Ownership
