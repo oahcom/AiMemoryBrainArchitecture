@@ -47,14 +47,14 @@ document_metadata:
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
 - 源版本： 45db73e553446a37abc39637648877df3f06664a
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
-- 状态：核心语义为 DECIDED；图表示和血缘压缩为 CANDIDATE/OPEN
+- 状态：核心语义为 DECIDED；完整规范图表示/持久化/遍历为 OPEN（Phase 2）；血缘压缩为 CANDIDATE/OPEN
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
 
 ## 1. 目的与边界
 
 本文定义类型化关联，并说明被保留的声明来自哪里。它支持检查、质疑、重新推导、修正和治理，同时避免将来源材料与派生解释混为一谈。
 
-Domain Model 拥有语义、基数和不变量。Entity & Relationship Manager 负责身份解析和关系一致性。Evidence & Provenance Manager 负责记录定位信息和来源链。Compiler 提出链接；Canonical Store 持久化不可变版本；Governance 控制可见性和 Forget 传播。
+Domain Model 拥有语义、基数和不变量。Entity & Relationship Manager 是唯一权威身份解析与关系一致性边界，MUST 执行 Entity Identity Resolution and Lifecycle Contract（EIRLC）：外部身份唯一键为 `(identity_namespace, scope_ref, normalized_external_key, normalization_profile_version)`；`entity_id` 是不可变且永不复用的代理键，不得从外部标识符推导；同键且 profile 等价时的内容冲突必须隔离并等待授权处置，禁止自动合并；不同 profile 版本不可比较，MUST NOT 合并或覆盖；等价性无法判定时必须 fail-closed 并留审计。Entity 生命周期为 `active → merged | split | retired`；merge/split MUST 原子写入 successor 映射及迁移后的引用，由权威单写者仲裁，以 CAS 提交，重试幂等且不得部分迁移。退役标识符再次出现时 MUST 重新执行相同四元组冲突判定，MUST NOT 静默绑定到新 Entity。Entity 写入方 MUST NOT 自行选择合并、隔离或并存结果。Evidence & Provenance Manager 负责记录定位信息和来源链。Compiler 提出链接；Canonical Store 持久化不可变版本；Governance 控制可见性和 Forget 传播。
 
 本文不负责实体解析算法、图引擎选型、Trust 评分、提取模型、排序或物理删除。
 
@@ -90,6 +90,9 @@ Relation 通常是多对多。唯一性取决于 Relation Type、Scope 和有效
 
 更新应创建不可变修订或后继边。时间重叠的变更必须显式处理冲突。
 
+**Relation 端点生命周期与引用完整性规范契约。** 任一 active Relation 的任一端点发生 merge 或 split 时，所有受影响的 active Relation MUST 在单笔原子事务中转为 `superseded`，并 MUST 写入指向替代 Relation 记录（一条或多条）及后继 Entity 端点的显式 successor 引用，其中必须包含无歧义的端点到后继端点映射。旧 Relation MUST NOT 继续保持 `active`，也 MUST NOT 通过原地静默改写端点来重定向。Split MAY 需要多条后继 Relation；每条后继 Relation 及其映射 MUST 显式记录。任一端点 retired 或逻辑删除（不包括物理 Forget）时，所有受影响的 active Relation MUST 转为 `retracted`，并记录原因和转换时间；历史 Relation 记录 MUST 保留且可追溯，MUST NOT 物理删除。所有受影响 Relation 转换及后继记录 MUST 由权威单写者仲裁，使用 CAS 提交，重试时保持幂等，并实现零部分写入。若 successor、端点映射、原因或适用边界无法确定或验证，操作 MUST fail-closed，保持权威 Relation 状态不变，并保留可审计的失败记录。这些逻辑生命周期规则与物理 Forget/redaction 边界不同；MUST NOT 从 `retired`、`merged`、`split`、`superseded` 或 `retracted` 推断发生物理 Forget。
+
+
 ## 4. Evidence 模型
 
 Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观察。它包含：
@@ -99,10 +102,13 @@ Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观�
 - 可选的保留摘录/内容引用；
 - observed_at 和 recorded_at；
 - 收集者身份和可选完整性 Digest；
-- evidential_role：supports、refutes、qualifies、context_only；
 - Scope 引用和可用状态。
 
-一条 Evidence 可以支持多个 Claim；一个 Claim 可以关联多条 Evidence。这是多对多关系。如果不同 Claim 对应的角色/强度不同，应使用显式评估/链接记录。
+`EvidenceLink.role` 是唯一权威的角色归属字段，用于定义 Evidence 相对于其精确目标修订的角色。角色词汇包括 `supporting`（支持）、`contradicting`（反驳）、`contextual`（上下文）和 `context_only`（仅供上下文参考）；其他角色值由 EvidenceLink 角色词汇统一治理。Evidence 本身 MUST NOT 拥有 evidential role 字段。
+
+历史 `Evidence.evidential_role` 值仅可作为迁移线索，不得视为权威角色。如果历史值无法唯一映射到具体的 EvidenceLink 及其精确目标修订，迁移后的角色 MUST 标记为 `UNKNOWN`；不得推断为支持。
+
+一条 Evidence 可以通过不同的 EvidenceLink 关联多个 Claim。每条 EvidenceLink 独立记录适用于其精确目标的角色；不得从 Evidence 记录本身推断角色或强度。
 
 **DECIDED：** Evidence 不是 Truth Score。指向可变外部 URL 的 Locator 不保证构成持久证据。如果禁止保留来源，或来源不可用，应保留允许的元数据并准确标记可用状态。
 
@@ -145,7 +151,7 @@ Provenance 包含 target_ref、source edges、derivation_kind、method/component
 
 ClaimRevision 是下游治理对象所引用的精确不可变断言状态。
 
-FactRevision MUST 引用一个或多个精确 ClaimRevisionRef，以及相关 EvidenceRef 和 ProvenanceRef。V3 规定的关系基数为 `FactRevision -> ClaimRevision 1:N`。Claim Revision 必须受到 Canonical Commit 和 Authorization 边界约束。在创建、转换和替代 Revision 时，Provenance、Trust 和 Taint MUST 保留，不得丢失或弱化。
+FactRevision MUST 权威引用一个或多个精确 ClaimRevisionRef、EvidenceLinkRef 和 ProvenanceRef；EvidenceRef 只能通过 EvidenceLink 到达，FactRevision 不拥有直接 EvidenceRef 字段。任何直接 EvidenceRef 字段均仅为 migration-only 非权威遗留数据。V3 规定的关系基数为 `FactRevision -> ClaimRevision 1:N`。Claim Revision 必须受到 Canonical Commit 和 Authorization 边界约束。在创建、转换和替代 Revision 时，Provenance、Trust 和 Taint MUST 保留，不得丢失或弱化。
 
 FactRevision 与 ClaimRevision 之间的关系是明确的受治理引用，不是隐式的当前 Head 关系。
 
@@ -160,6 +166,8 @@ Evidence Strength 相对于特定 Claim 和角色进行评估。它可能取决�
 同一底层来源的副本、摘录、转换派生物，或分别注册的 Evidence/Provenance 记录，不会仅因记录 ID 不同而成为独立佐证。
 
 Evidence 独立性 MUST 同时考虑来源身份/版本和 Provenance 谱系。共享精确来源身份、共享来源版本身份或存在共同 Provenance 祖先的记录，不得被计为独立支持。不同 Provenance ID 本身永远不能证明独立性。同一来源的不同版本也不会自动成为独立观察；只有存在明确、受治理的依据，能够证明底层观察确实相互独立时，才可认定为独立。
+
+**Canonical source identity 与版本比较契约（规范性要求）。** 本节使用的 `source_identity` MUST 是由 Evidence 准入裁决方依据已登记源注册记录和规范化 profile 建立的精确 `CanonicalSourceIdentity` 三元组 `(identity_namespace, normalized_key, normalization_profile_version)`。只有三个分量全部相等时才可判定身份相同。下游关系评估方 MUST 使用不可变准入审计记录，MUST NOT 从 URL、locator、内容或 Evidence ID 各自推导来源身份。`CanonicalSourceVersionIdentity` MUST 使用同一 profile 定义的版本键。来源版本相等性 MUST 仅在该 profile 内判定；跨 profile 比较必须使用显式登记、不可变且可审计的映射版本，否则版本不可比较。重复 URL、重定向、替代定位符、镜像、转载和派生副本 MUST 遵循已登记的 alias 及派生映射，MUST NOT 仅因 locator 或记录 ID 不同而成为独立来源。镜像和派生副本默认属于同一 canonical source，除非源注册记录明确证明其独立来源并记录依据。独立支持 MUST 根据 canonical 来源身份、来源版本身份和 Provenance 祖先谱系共同计算，绝不得使用 locator 差异作为独立依据。canonical identity 或必需版本映射为未知、不可用或无法验证时，独立性 MUST 保持 `UNKNOWN`，MUST NOT 计为独立支持。后续 alias 或身份纠正 MUST 采用只追加方式，保留旧映射及其审计历史，MUST NOT 改写既有 Evidence 历史身份。重算 MUST 显式标明使用的映射版本。
 
 当来源身份或谱系不可用、已脱敏或无法验证时，独立性为 UNKNOWN，不得提升为独立佐证。在策略允许的情况下，MUST 保留稳定且不含内容的谱系键，避免脱敏反而制造虚假的独立性。
 
@@ -214,14 +222,85 @@ Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据�
 
 ## 11. 开放决策与接口
 
-- **OPEN — Provenance 图结构：** 规范 Provenance 是否必须为严格 DAG，仍未在规范文档体系中完成闭合。Issue #1164 曾记录 strict-DAG 的方向性裁定，但后续重新核验明确指出该决定尚未写入规范，最终 Issue 更新也明确指出规范性决议要求仍未满足。不得把现有拒绝环的实现行为或尚未记录的 Issue 评论当作已冻结领域契约。
-- 在图结构决定被权威记录之前，血缘和依赖遍历 MUST 保证能够安全处理环、确定性终止、避免重复计算共同祖先，并保留来源身份/版本。这项遍历安全要求本身不决定规范图是否允许环。
+- **OPEN（Phase 2）— 完整规范 Provenance 图：** 完整图类别表示、图持久化和高级全图遍历延期至 Phase 2；该延期不得重新打开或削弱 Phase 1 直接因果引用的 DAG 不变量。
+- Phase 1 的任何血缘遍历 MUST 作为防御性护栏，安全处理环、确定性终止、避免重复计算共同祖先，并保留来源身份/版本。该护栏不授权持久化自引用或因果循环；完整图遍历语义仍属于 Phase 2 边界。Phase 2 延期 MUST NOT 削弱 Phase 1 直接因果严格 DAG 的写入约束。
 
 - **OPEN：** Relation 词汇治理和扩展兼容性。
 - **CANDIDATE：** 规范边加查询时推导逆向遍历。
-- **OPEN：** Provenance 必须是 DAG，还是允许有限环。
+- **Phase 1 已关闭：** 直接 Provenance 因果引用必须无环；完整图持久化/遍历推迟至 Phase 2。
 - **TO_VALIDATE：** Evidence 评估规则和血缘压缩阈值。
-- Entity Manager 确认 Merge/Split 引用迁移。
+- **EIRLC（Entity Identity Resolution and Lifecycle Contract，实体身份解析与生命周期契约）规范性必需输出：** 规范四元组唯一键；确定性冲突分类（等价 profile 的内容冲突 → 隔离/等待授权；跨 profile → 不可比较、不得合并或覆盖）；显式 `active → merged | split | retired` 生命周期迁移；原子 successor 与引用迁移；以及持久审计记录。Entity & Relationship Manager 是 merge/split 的唯一权威单写者，必须使用 CAS 和幂等重试。任何算法选择均不得削弱上述领域级结果；身份无法判定时 MUST fail-closed。
 - Compiler 输出来源 Version/Locator 和 Method/Input Digest。
 - Store 保证目标 Version 与 Provenance 可见性。
 - Governance 定义删除/Tombstone 限制。
+
+## 11. EvidenceLink、Provenance DAG 与撤回决议规范条款（Bug-03）
+
+### 11.1 独立记录边界
+Evidence（来源级）拥有 evidence_id、来源身份/引用、kind、payload/locator、采集/记录时间、完整性摘要、采集者、Scope 和来源可用/撤回状态。EvidenceLink（关联级）拥有唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选评估引用、创建时间、active/retracted/invalidated 生命周期及终止时间/原因。Provenance（因果级）拥有 provenance_id、target_ref、直接 source_edges、derivation_kind、method/version、derived_at、input_digest_refs、parent_provenance_refs 和不完整时的 unavailable_reason。三者身份、字段和生命周期独立。EvidenceLink 的失效或撤回严格为单向操作，MUST NOT 回写、改变或以其他方式修改原始 Evidence 记录本体。源 Evidence 的撤回是正向传播触发事件：所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`。该传播仅更新关联 EvidenceLink 记录；MUST NOT 修改原始 Evidence 记录本体。任何较早规范文档（包括 `domain-model-overview`）中将 target-specific evidence role 赋予 Evidence 的表述，均由本契约取代。Evidence MUST NOT 承载 target-specific role；该角色唯一属于具有独立标识的 EvidenceLink。历史实现中已存在于 Evidence 上的 role 字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支持计数、撤回重算或 Fact 准入判定。
+### 11.2 Phase 1 DAG 决议；Phase 2 延期
+Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记录声明目标和直接输入；禁止 self-parent 与 self-source。环检测 MUST 在一个统一的有向因果图上执行，其节点身份 MUST 包含 `target_ref` 所指向的已解析对象身份及其对应的 `provenance_id`。该图 MUST 将每条 Provenance 记录与其精确目标对象身份进行一致关联。以下两类边 MUST 同时纳入同一环检测图：(a) `parent_provenance_refs`，表示从父 Provenance 到子 Provenance 的有向派生边；(b) `source_edges` 所声明的因果来源关系，表示从来源对象到派生目标对象的有向边。两类边 MUST 规范化并合并到同一张图中，不得分别检查或分开执行环检测。每个 Phase 1 因果 Provenance 写事务 MUST 在权威串行化仲裁边界内，针对最新已提交图评估合并后的因果图。任何通过父 Provenance 关系与来源对象关系组合形成的环 MUST 被拒绝并 MUST FAIL_CLOSED，包括单独检查任一边集合时不存在、但合并后形成的环。无法解析的节点身份、无法解析的 `target_ref` 或 `parent_provenance_refs`、未声明或越界关系，以及无法将端点解析到统一图中的来源边，均 MUST fail-closed。事务 MUST 拒绝任何 self-parent、self-source、组合因果环、无法解析的目标或越界因果边，并 MUST 提交零部分写入。环检测及其对应的 Provenance 写入 MUST 在同一原子事务中完成。发生冲突后的重试 MUST 重新加载最新已提交图，并在再次尝试写入前重新计算两类边合并后的环检测。完整规范图类别表示、图持久化和高级全图遍历仍为 OPEN（Phase 2）。Phase 2 延期 MUST NOT 削弱 Phase 1 统一因果 DAG 写入时必须无环的约束。Phase 1 的 cycle-safe lineage traversal 仅是防御性遍历护栏，不授权写入因果环；完整图遍历仍属于 Phase 2 边界。Phase 1 不要求图数据库或全图遍历。
+
+**既有 ProvenanceGraph 兼容边界（规范性要求）。** 现有 `ProvenanceGraph` 将 `parent_provenance_refs` 作为唯一派生边来源、不将遗留 `source_refs` 解释为谱系，并容忍悬空/不可解析引用以等待后续注册解析的行为，均属于遗留且非权威行为。MUST NOT 将其用作权威 DAG 校验结果或环检测结果，且 MUST NOT 据此授权权威 Provenance 写入。权威判定 MUST 在权威写入边界完成：解析并合并 `parent_provenance_refs` 与 `source_edges` 为一张统一有向图，在该合并图上执行环检测，并对不可解析、未声明或越界引用 fail-closed。校验及其对应写入 MUST 在同一原子事务中完成，且 MUST 实现零部分写入。在实现阶段获得明确授权并采用符合本契约的实现之前，现有遗留行为 MUST 通过明确记录的兼容边界隔离，MUST NOT 影响权威校验、写入或可见性。
+
+
+### 11.3 Evidence 撤回的确定性状态转换表
+
+### 11.3.1 支持资格丧失的统一触发契约
+
+发生以下任一情况时，MUST 产生 `support-eligibility-loss` 事件：Evidence 的 `availability_state` 变更为 `RESTRICTED`、`EXPIRED`、`FORGOTTEN`、`EXTERNAL_UNAVAILABLE` 或 `RETRACTED`；EvidenceLink 经独立治理撤回为 `RETRACTED`；或 EvidenceLink 变为 `INVALIDATED`。这些是相互独立的触发类别：即使来源 Evidence 仍为 `ACTIVE`，EvidenceLink 的独立撤回或失效也 MUST 触发传播。每个事件 MUST 识别其支持集合可能包含受影响 EvidenceLink 的全部 Fact，并 MUST 针对每个 Fact 的完整支持集合执行全量重算；重算必须依据最新已提交的 Evidence 可用状态、EvidenceLink 生命周期/角色及 §6/A2-4 独立性规则。仅重算发生变化的链接或仅应用增量更新均不满足要求。
+
+**来源可用性转换的源侧原子性与披露读取契约。** 每次来源侧 Evidence 可用性从 ACTIVE 转为 RESTRICTED、EXPIRED、FORGOTTEN、EXTERNAL_UNAVAILABLE 或 RETRACTED，MUST 与其 fail-closed 保护标记/判定位、标识受影响 Fact 聚合的持久化传播意图/工作记录，以及持久化源侧幂等记录原子提交。上述四项 MUST 共享完全相同的源侧提交/回滚边界；下游 EvidenceLink 与 Fact 聚合写入 MUST 保持在该事务之外。每条 Fact 披露读取路径 MUST 独立校验每个支撑 Evidence 的权威当前 availability_state，而不只是检查撤回/撤销元数据或 EvidenceLink 生命周期。任何非 ACTIVE 值，或任何未知/无法验证的当前可用状态，均 MUST fail-closed。此校验用于关闭来源可用性提交与保护标记激活之间的崩溃窗口，即使保护标记已存在也仍为强制要求。
+
+在完整重算提交之前，所有可能受影响 Fact 的可见性 MUST 在全部读取方和投影路径上 fail-closed。若不存在任何独立且有效的 supporting EvidenceLink，Fact 聚合的 `lifecycle_state` MUST 变为 `UNSUPPORTED`；若仍存在一条或多条独立且有效的 supporting EvidenceLink，则 MUST 变为 `REASSESSMENT_REQUIRED`。链接失去支持资格本身 MUST NOT 修改其来源 Evidence；`INVALIDATED` 与经独立治理撤回的 `RETRACTED` 链接状态 MUST 保持明确区分。
+
+每个受影响 Fact MUST 使用 `expected_revision` 对当前可变 Fact 聚合的 `aggregate_revision` 执行 CAS 仲裁；不可变 `FactRevisionRef` MUST NOT 充当 CAS token。陈旧或竞争失败的操作 MUST NOT 发布任何状态或可见性结果；重试前 MUST 重新加载最新已提交输入，并重新计算完整支持集合。重复投递、并发事件和重放事件 MUST 保持幂等：相同事件身份及相同结果聚合状态 MUST NOT 产生额外状态转换。适用的 EvidenceLink 生命周期更新、Fact 聚合生命周期/修订更新以及可见性/fencing 更新 MUST 作为一个全有或全无的原子单元提交；MUST NOT 产生部分链接、部分聚合或部分可见性写入。发生失败时，可见性保护和可审计的待恢复记录 MUST 保持有效；恢复 MUST 重复执行完整重算，且在原子 CAS 提交成功之前 MUST NOT 解除保护。
+
+**Bug-03 既有实现隔离规范（规范性要求）。** 本契约冻结的是权威领域语义，而不是任何既有实现表示的权威性。现有遗留结构，包括 `Evidence.role`、`EvidenceRole`、内嵌或持有初始修订的 `Fact` 结构，以及直接持有 `EvidenceRef` 值的 `FactRevision` 字段，均属于遗留、非权威表示，MUST 仅作为 migration-only 历史数据处理。这些遗留字段和结构 MUST NOT 作为支持计数、support-eligibility-loss 重算、Evidence 撤回传播或 Fact 准入的权威输入。在实现授权之前，必须通过明确记录的兼容边界将其隔离，或迁移至权威 Evidence/EvidenceLink 与可变 Fact/不可变 FactRevision 模型。任何兼容边界 MUST 阻止遗留字段和结构影响权威判定、派生支持状态或可见性。仅仅保留、读取、反序列化或暴露遗留值 MUST NOT 使其获得领域权威性。
+
+**Bug-03 持久化契约范围边界（规范性要求）。** 本 PR 仅冻结领域语义及其要求的原子性保证，不对现有 `phase-1-storage-trait-contract.md`、`phase-1-sqlite-adapter-contract.md`、`10-storage-consistency/**` 或 `crates/memory-storage/**` 的后端一致性、事务支持、持久性或恢复行为作任何符合性声明。权威持久化端口必须具备的领域级语义义务，已在本 PR 的 `core-entities.md`、**Bug-03 authoritative persistence-port requirements (domain-level normative obligations)** 中作出规范性定义，并属于本次 Bug-03 闭合范围。这些 MUST 义务涵盖：权威记录与唯一写入归属；完整事务参与者；精确的全有或全无原子写集；CAS 与隔离；持久幂等；持久 fencing；三种提交与确认状态（`NOT_COMMITTED`、`COMMITTED_UNPUBLISHED` 和 `FULLY_RECONCILED`）；恢复与重放边界；每个写入边界的确定性失败语义；以及适配器符合性要求和验证证据。上述领域级义务均为规范性要求，MUST NOT 延期、削弱或视为等待后续交付物的可选事项。仅具体后端实现及各适配器/后端符合性认证，属于单独授权的后续交付物。后续实现与认证工作 MUST 满足本 PR 已冻结的领域级义务，MUST NOT 重新定义或削弱这些义务。在实际后端及适配器通过规定的符合性验证之前，实现 MUST NOT 声称现有存储接口或后端已经满足本领域契约冻结的原子性、持久性或恢复保证。
+
+下表是 Phase 1 支持资格丧失传播的规范性且穷尽性状态转换。所有状态变更和可见性影响必须原子提交；传播及重新评估期间和之后均不得暴露已失效链接。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并指向 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。
+
+**A2-4 canonical identity 与累积排除语义（规范性要求）。** 成对独立来源判定 MUST 比较完整的 `CanonicalSourceIdentity` 三元组，MUST NOT 使用 `evidence_id`、URL、locator 或任何本地推导标识。`(identity_namespace, normalized_key, normalization_profile_version)` 三元组相等 MUST 判定为同一来源。`CanonicalSourceVersionIdentity` MUST 使用其已登记 profile 定义的版本键比较。即使来源记录 ID 或 locator 不同，只要来源版本身份相同，该证据对 MUST 排除在独立支持之外。跨 profile 来源版本比较 MUST NOT 猜测；没有显式声明映射时，版本不可比较，MUST NOT 据此认定独立支持。Provenance 共同祖先构成独立的排除条件，不受来源或版本标识差异影响。因此，独立性 MUST 同时满足全部适用条件：Evidence 记录不同、已验证的 canonical source identity 不同、不共享精确来源版本身份、不存在 Provenance 共同祖先，并具有任何所需的、证明底层观察真正独立的明确依据。任何身份、alias 映射、profile 映射或祖先谱系无法解析时，资格 MUST 保持 `UNKNOWN`，MUST NOT 计为独立支持。
+
+**A2-4 并发撤回传播串行化与冲突契约。** 每个受影响 Fact MUST 通过唯一权威可变 Fact 聚合进行串行化。每次聚合变更 MUST 单调递增 `aggregate_revision`。CAS MUST 使用 `expected_revision` 与当前 `aggregate_revision` 比较；不可变 `FactRevisionRef` 及单独保存的 `current_fact_revision_ref` MUST NOT 作为 CAS token。每个撤回批次 MUST 基于最新已提交的来源级 Evidence 撤回集合和聚合状态计算。多个批次并发影响同一 Fact 时，只有 `expected_revision` 与当前聚合修订匹配的批次才可提交。失败批次 MUST 收到可审计的陈旧修订冲突，MUST NOT 发布陈旧支撑状态或可见性结果。发生冲突后，必须基于最新已提交撤回集合及聚合修订，重新计算完整受影响 EvidenceLink 集合和 Fact 支撑状态，并纳入所有已独立提交的竞争撤回。EvidenceLink 失效、Fact 聚合生命周期转换、聚合修订推进及可见性影响 MUST 原子提交。若不存在任何独立有效支撑 EvidenceLink，聚合状态 MUST 为 `UNSUPPORTED`；否则 MUST 为 `REASSESSMENT_REQUIRED`。新增支撑 MUST NOT 自动将 `UNSUPPORTED` 恢复为 `ACTIVE`；必须先进入 `REASSESSMENT_REQUIRED`，完成重新评估、独立授权、V3 Attestation，并成功执行聚合 CAS，方可恢复为 `ACTIVE`。
+
+**A2-4 撤回传播失败安全、fencing 与恢复契约。** 来源级 Evidence 撤回一经提交，所有可能受影响的 Fact MUST 立即激活 fail-closed 可见性保护。只有在基于最新已提交撤回集合完成全部受影响 EvidenceLink 和 Fact 支撑状态的全量重算，并将其与权威聚合及可见性状态原子提交后，才可解除保护。可见性 MUST 仅以 Fact 聚合为唯一权威，并携带绑定聚合修订的 fencing generation。读取方和投影 MUST 验证当前 generation；无法验证、陈旧或乱序的 generation MUST fail-closed。**撤回崩溃安全边界与读取路径保护：** 来源级撤回记录一经提交，即成为权威状态。所有可能暴露 Fact 的读取、查询、缓存、索引、导出及投影路径，除验证聚合修订与 fencing generation 外，MUST 独立校验该 Fact 所有支撑 Evidence 的权威来源级撤回状态。只要任一支撑 Evidence 已提交撤回，或无法确认其当前撤回状态，所有可能受影响的 Fact MUST fail-closed，直至完整传播和成功的聚合 CAS 均已提交。即使预期保护标记已经存在，该读取侧校验仍为强制要求，以关闭撤回提交与保护激活之间的崩溃窗口。重启恢复 MUST 对先前传播工作者执行 fencing，并 MUST 根据最新已提交的权威撤回记录重新计算受影响 Fact 集合及其支撑状态。恢复 MUST NOT 信任、续用或依赖可能不完整的保护标记或部分完成的传播计算。完整重算、EvidenceLink 失效、聚合 CAS 和可见性更新全部成功前，保护 MUST 持续有效。恢复 fencing MUST 阻止旧工作者或陈旧投影在更新的撤回或恢复 generation 之后清除保护或发布可见性。传播失败 MUST NOT 回滚不可逆的来源撤回，也 MUST NOT 将 Evidence 恢复为 `ACTIVE`。撤回批次必须全有或全无：非法目标、自引用或越界循环触发 `FAIL_CLOSED` 时，批次 MUST NOT 提交部分 EvidenceLink 失效或部分 Fact 聚合更新。领域状态 MUST 保留可审计的传播失败/冲突记录及待恢复状态。幂等恢复 MUST 根据最新已提交的来源级撤回状态重新计算完整受影响 EvidenceLink 集合及 Fact 支撑状态。只有全量重算及原子提交成功且聚合重新验证后，才可解除保护。崩溃注入验证 MUST 覆盖以下五个边界：(1) 来源撤回提交；(2) 初始可见性保护激活；(3) EvidenceLink 失效；(4) Fact 聚合 CAS；(5) 可见性更新。每个注入崩溃点之后，重启 MUST 保持 fail-closed，MUST 根据最新已提交的撤回状态恢复，并 MUST NOT 暴露任何仍依赖已撤回支撑的 Fact。
+
+
+| 规则 | 触发条件 | 唯一确定输出 |
+|---|---|---|
+| 1. Evidence 撤回 | 一条 Evidence 记录被撤回 | 所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`。此次传播仅更新关联 EvidenceLink 的生命周期/状态；EvidenceLink 失效绝不回写或修改原始 Evidence 记录本体。任何来源级撤回元数据均属于 Evidence 撤回事件本身，而非链接状态更新。 |
+| 2. Fact 失去全部支撑 | 规则 1 执行后，Fact 剩余独立、有效且角色为 supporting 的 EvidenceLink 数量为零（contradicting（反驳型）与 contextual（上下文型）关联不计入支撑） | Fact 立即退出有效可见态并确定性转为受治理的 `UNSUPPORTED`。严禁继续作为有效 Fact 对外暴露。只有经过独立、明确的治理撤回/失效裁决，才可由 `UNSUPPORTED` 转为终态 `INVALIDATED`。 |
+| 3. Fact 仍有独立支撑 | Fact 至少保留一条其他独立、有效且角色为 supporting 的 EvidenceLink（contradicting（反驳型）与 contextual（上下文型）关联不计入支撑） | 保留所有剩余独立有效链接及 Fact 历史；确定性设置 `REASSESSMENT_REQUIRED` 并触发重新评估。重新评估期间严禁暴露已失效链接。 |
+| 4. 传播越界或身份非法 | 目标身份缺失/非法、存在自引用，或传播将越出 Phase 1 直接因果边界/引入循环 | 确定性执行 `FAIL_CLOSED`：拒绝发布、记录冲突，并提交零部分写入。 |
+
+上述状态名称是规范性确定输出，不是实现建议。规则评估必须使用精确目标/修订身份，并遵守最新已提交的 Evidence 撤回。
+
+Fact 生命周期状态唯一归属于可变 Fact 聚合：`UNSUPPORTED`、`REASSESSMENT_REQUIRED` 和终态 `INVALIDATED` MUST NOT 写入或原地修改不可变 FactRevision。聚合 MUST 持久化生命周期状态、单调递增的 `aggregate_revision` 和当前不可变 `FactRevisionRef`。可见性是派生投影，不是独立状态权威。撤回传播 MUST 使用 `expected_revision` 对聚合执行 CAS；陈旧批次 MUST NOT 发布状态或可见性。恢复 MUST 根据最新已提交撤回集合和聚合修订重新计算，原子提交聚合状态及可见性，并在成功前维持 fail-closed 保护。
+
+**CandidateEnvelope 规范持久化前硬拒绝条件（六项完整条件）：** 遇到以下任一情况，CandidateEnvelope MUST 硬拒绝：
+1. 来源身份缺失、非法或无法验证。不得使用 locator、URL、evidence_id 或其他记录身份替代来源身份。
+2. 缺少有效 Evidence 或 EvidenceLink 绑定，或 EvidenceLink 未绑定精确目标及其不可变修订。不得推断或伪造缺失绑定。
+3. **仅适用于 Fact 候选：** 绕过 Claim→Fact 准入，将 Claim 或未经准入的声明作为已采信 Fact。必须具有绑定精确 ClaimRevisionRef、FactRef 和相关证据的明确授权 Resolution，且结果为 `ACCEPTED`。仅有 ACCEPTED Resolution 是必要条件，但不足以单独授权 Fact 准入。
+4. **仅适用于 Fact 候选：** 独立 V3 Attestation 缺失、无效、过期、陈旧、无法验证或未获授权。即使 Resolution 为 `ACCEPTED`，上述任一失败仍 MUST 硬拒绝。Attestation 必须独立验证其精确 Method identifier/version、适用 Scope、Attestor 授权及支持性 EvidenceLink 引用。其精确 `AuthorizationDecisionRef` 必须能够独立验证；缺失、无效、无法验证或授权不匹配均 MUST 拒绝，不得推断、制造或继承授权。
+5. Domain Schema 版本非法、不受支持、无法解析或未声明。不得通过默认版本、隐式版本转换或猜测兼容性绕过验证。
+6. 必填字段缺失、字段类型非法、引用不存在或不匹配、完整性校验失败，或字段及依赖完整性无法确认。
+
+**CandidateEnvelope 适用范围与操作边界（规范性要求）。** CandidateEnvelope MUST 仅约束候选领域内容准入，即首次将新的 Fact、Claim 或 Evidence 候选写入 canonical store。上述六项 CandidateEnvelope 硬拒绝条件仅适用于该准入操作。CandidateEnvelope MUST NOT 约束既有已准入内容的生命周期转换、Evidence 源侧撤回、EvidenceLink 失效传播、Fact 支持重评、Fact 恢复、可见性恢复、迁移或历史重放。
+
+**按候选类型区分的准入要求（规范性）。** 所有候选类型 MUST 通过适用于其类型的 CandidateEnvelope 通用门禁：已声明且受支持的 Schema、必填字段及类型、来源与来源链身份/完整性验证、该类型所需的精确引用和绑定、完整性，以及适用的准入策略授权。(1) **Fact 候选：** MUST 满足 CandidateEnvelope 全部六项硬拒绝条件；绑定精确 ClaimRevisionRef 与 FactRef 的明确授权 `ACCEPTED` Resolution，以及独立 V3 Attestation（包括精确 Method identifier/version、Scope、获授权 Attestor、支持性 EvidenceLink 引用和可独立验证的 AuthorizationDecisionRef）均为 Fact 准入的专属强制条件。(2) **Claim 候选：** 作为未经验证的命题准入；MUST 满足通用 Schema、身份、来源链、完整性及策略门禁，但 MUST NOT 被提前要求提供 Fact 专属的 `ACCEPTED` Resolution 或 V3 Attestation。(3) **Evidence 候选：** 作为来源级对象准入；MUST 满足来源身份、来源完整性、Schema、完整性及策略准入门禁，但 MUST NOT 被要求提供 Fact 专属的 `ACCEPTED` Resolution 或 V3 Attestation。
+
+**Bug-03 操作级授权与独立校验路径（规范性要求）。**
+
+1. **Fact 准入：** CandidateEnvelope + 明确授权的 ACCEPTED Resolution + 独立 V3 Attestation + 精确 supporting EvidenceLink 引用 + Schema 校验 + 原子准入。
+2. **Evidence 源侧撤回：** 获授权的源侧撤回决定 + 保护标记 + 持久幂等记录，三者 MUST 组成单一原子源侧写集合。该事务 MUST NOT 包含任何下游 EvidenceLink 或 Fact 聚合。
+3. **EvidenceLink 失效传播：** 已提交的源侧 Evidence 撤回事实即为传播授权触发条件。每个受影响聚合 MUST 通过独立持久事务处理，失效适用 EvidenceLink 并更新 Fact 聚合生命周期。MUST NOT 要求新的 Fact 准入 Attestation 或 Resolution。
+4. **Fact 支持重评：** 已完成的权威重评结果 + 所需独立授权 + 有效 V3 Attestation + 针对当前 aggregate_revision 的 CAS。
+5. **Fact 恢复与可见性恢复：** 已完成的重评 + 所需授权 + 有效 V3 Attestation + 针对当前 aggregate_revision 的成功 CAS。完整授权转换成功提交之前，可见性 MUST 保持 fail-closed。
+6. **迁移与历史重放：** 对既有已提交记录进行完整性及 Provenance 校验 + 适用的 Schema 准入校验 + 幂等重放。迁移或重放 MUST NOT 将既有已提交记录重新解释为新的候选准入。
+
+**强制操作分离与失败安全不变量。** 非准入操作 MUST NOT 因缺少新的 Fact 准入 Attestation 或 Resolution 而被拒绝，也 MUST NOT 被认定为绕过 CandidateEnvelope。每项操作 MUST 由自身的操作级授权证据与校验路径约束。全部六类操作 MUST 幂等；凡修改可变权威状态，MUST 受 CAS 保护；MUST 全有或全无、零部分写入；失败时 MUST fail-closed，并保留持久审计记录。下游传播 pending 或不可用时，源侧撤回 MUST 保持已提交状态及保护。EvidenceLink 传播 MUST 独立持久化且可恢复。任何操作 MUST NOT 暴露陈旧聚合状态，也 MUST NOT 在授权 CAS 成功之前恢复可见性。
+
+准入校验、V3 Attestation 独立验证、Attestor 授权及 `AuthorizationDecisionRef` 独立验证、幂等身份/Digest 冲突检查和规范持久化 MUST 在同一个原子事务中执行。所有必需记录只有在全部验证成功后才能共同提交；任何验证失败都必须整体拒绝，不得产生部分规范记录、部分 FactRevision、悬空绑定或提前可见结果。拒绝 MUST 原子且幂等。相同幂等键和规范 payload digest 返回原结果；相同幂等键但 Digest 不同 MUST 作为可审计冲突拒绝。
