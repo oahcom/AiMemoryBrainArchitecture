@@ -105,7 +105,7 @@ The P/S matrix above records component participation only. It does not establish
 | Decision point / budget | Sole final Owner | Other Owners' bounded role |
 |---|---|---|
 | B1 canonical normative-write durability; 100% durable confirmation, zero unconfirmed writes | Owner D | Physical executor provides evidence; Owner E submits accepted source material |
-| B2 cross-partition snapshot; zero missing partitions, common-cut proof, finite positive `max_snapshot_assembly_wait` ms | Owner D | Partition participants provide cursor/cut evidence; F/G consume the established cut |
+| B2 cross-partition snapshot; zero missing partitions, common-cut proof, finite positive `max_snapshot_assembly_wait` ms | Owner D | Partition participants provide cursor/cut evidence; Owner F and Owner G consume the established cut |
 | B3 derived-index catch-up; lag ≤ finite positive `max_watermark_lag` | Owner F | D/E publish immutable upstream progress; no callback into F internals |
 | B4 Forget anti-rollback; zero exposure and reachable/passing control-plane validation | Owner I | D owns canonical ForgetFence; affected Owners attest their own suppression |
 | B5 offline/restart recovery; 100% evidence and finite positive `max_recovery_convergence_duration` ms | Owner A (readiness coordination only) | Each domain Owner owns and attests its evidence; A cannot waive missing domain evidence |

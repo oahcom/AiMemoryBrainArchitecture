@@ -473,7 +473,7 @@ FTS5 在所有指定检查点及 Forget 擦除一致性条件完成验证之前�
 
 ## 架构收敛补充条款——Single-UoW 与 SC-13 Restore Forget Authority Alignment（2026-12-05）
 
-**状态：** 本文提出规范性要求；D Owner、I Owner、Storage Owner 的接受及实现证据仍为 OPEN。本文继续保持 Candidate，不声称后端、崩溃/断电、Restore 或生产耐久性符合性。不晋升任何实现或默认值。
+**状态：** 本文提出规范性要求；D Owner、I Owner 及物理存储执行角色的接受与实现证据仍为 OPEN。本文继续保持 Candidate，不声称后端、崩溃/断电、Restore 或生产耐久性符合性。不晋升任何实现或默认值。
 
 ### Single-UoW 物理边界
 
@@ -513,7 +513,7 @@ Single-UoW 是 Canonical 操作唯一允许的写单元。其提交边界 MUST �
 **接受与证据仍为 OPEN。**
 - **D Owner：** 确认 D Anchor 身份、Scope/Lineage 语义、ForgetFence High-Water 证明及协调判据。
 - **I Owner：** 确认独立 PermissionEpoch/Revocation Anchor、Scope/Lineage 语义及协调判据。
-- **Storage Owner：** 以可复现证据证明原子激活/Path Metadata 绑定、陈旧/冲突拒绝、崩溃/断电恢复、Backup/Restore 行为及 fail-closed Gate。
+- **物理存储执行角色：** 以可复现证据证明原子激活/Path Metadata 绑定、陈旧/冲突拒绝、崩溃/断电恢复、Backup/Restore 行为及 fail-closed Gate。
 - **Architecture Governance：** 解决跨 Owner 冲突、记录接受并授权状态晋升。所有必要 Owner 接受且证据经独立审查前，SC-13 保持 OPEN，不授权生产耐久性或 Restore 安全声明。
 
 ## Bug-07 闭环——独立控制面、锁与追平证明

@@ -143,7 +143,7 @@ document_metadata:
 | 决策点 | 逻辑组件（示例） | 唯一最终 Owner | 协作参与（不构成共同裁决） |
 |---|---|---|---|
 | 规范写入持久性与成功确认 | MB-02 Canonical Memory Store；MC-01 Event Ingestion | Owner D | Owner E 提议/接收源事件；物理执行方提供持久回执 |
-| 跨分区快照切面完整性 | MB-02；MR-01 Retrieval；XF-04 Consistency/Recovery | Owner D | Owner F/G 消费已证明切面；参与分区 Owner 提供游标证据 |
+| 跨分区快照切面完整性 | MB-02；MR-01 Retrieval；XF-04 Consistency/Recovery | Owner D | Owner F 与 Owner G 消费已证明切面；参与分区 Owner 提供游标证据 |
 | 派生索引新鲜度与水位差裁决 | MR-01 Retrieval；XF-01 Storage/Index/Cache | Owner F | Owner D 发布规范进度；Owner E 发布已接收事件进度 |
 | 遗忘防回滚策略门控 | XF-02 Governance；XF-04 Consistency/Recovery | Owner I | Owner D 提供规范 ForgetFence 状态；各执行 Owner 提供抑制证据 |
 | 离线/重启恢复就绪裁决 | XF-04 Consistency/Recovery 及受影响组件 | Owner A（仅系统级就绪协调） | 各领域 Owner 对自身证据负责；A 不得取代领域或策略权威 |

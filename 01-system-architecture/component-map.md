@@ -137,7 +137,7 @@ Logical components and Owners are distinct namespaces and may map many-to-many. 
 | Decision point | Logical components (examples) | Sole final Owner | Supporting participation (not co-adjudication) |
 |---|---|---|---|
 | Canonical normative-write durability and success confirmation | MB-02 Canonical Memory Store; MC-01 Event Ingestion | Owner D | Owner E proposes/accepts source events; physical executor supplies durable receipt |
-| Cross-partition snapshot cut completeness | MB-02; MR-01 Retrieval; XF-04 Consistency/Recovery | Owner D | Owner F/G consume the proven cut; participating partition Owners supply cursor evidence |
+| Cross-partition snapshot cut completeness | MB-02; MR-01 Retrieval; XF-04 Consistency/Recovery | Owner D | Owner F and Owner G consume the proven cut; participating partition Owners supply cursor evidence |
 | Derived-index freshness and lag decision | MR-01 Retrieval; XF-01 Storage/Index/Cache | Owner F | Owner D publishes canonical progress; Owner E publishes accepted-event progress |
 | Forget anti-rollback policy gate | XF-02 Governance; XF-04 Consistency/Recovery | Owner I | Owner D supplies canonical ForgetFence state; each execution Owner supplies suppression evidence |
 | Offline/restart recovery readiness | XF-04 Consistency/Recovery and affected components | Owner A (system-level readiness coordination only) | Each domain Owner attests its own evidence; A cannot replace domain or policy authority |

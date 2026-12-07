@@ -471,7 +471,7 @@ Ownership follows Owner Ruling 2026-12-01; implementation evidence identifies ve
 
 ## Architecture convergence addendum — Single-UoW and SC-13 Restore Forget Authority Alignment (2026-12-05)
 
-**Status:** normative requirements proposed; D Owner, I Owner and Storage Owner acceptance and implementation evidence remain OPEN. This document remains Candidate. No backend, crash/power-loss, restore or production durability conformance is asserted. No implementation or default is promoted.
+**Status:** normative requirements proposed; Acceptance and implementation evidence from D Owner, I Owner, and the physical storage execution role remain OPEN. This document remains Candidate. No backend, crash/power-loss, restore or production durability conformance is asserted. No implementation or default is promoted.
 
 ### Single-UoW physical boundary
 
@@ -511,7 +511,7 @@ A prior proof, prepared state, local sequence, successful transport delivery or 
 **Acceptance and evidence remain OPEN.**
 - **D Owner:** confirm D anchor identity, scope/lineage semantics, ForgetFence high-water proof and reconciliation criteria.
 - **I Owner:** confirm independent PermissionEpoch/revocation anchor, scope/lineage semantics and reconciliation criteria.
-- **Storage Owner:** demonstrate atomic activation/path metadata binding, stale/conflict rejection, crash/power-loss recovery, backup/restore behavior and fail-closed gating with reproducible evidence.
+- **Physical storage execution role:** demonstrate atomic activation/path metadata binding, stale/conflict rejection, crash/power-loss recovery, backup/restore behavior and fail-closed gating with reproducible evidence.
 - **Architecture Governance:** resolve cross-owner conflicts, record acceptance and authorize any status promotion. Until all required owners accept and evidence is independently reviewed, SC-13 remains OPEN; no production durability or restore-safety claim is authorized.
 
 ## Bug-07 closure — independent control plane, lock and catch-up proof
