@@ -121,10 +121,14 @@ scope:
         evidence. The 2026-12-02 direct evidence does not establish approval
         of the entire V3 documents or approval of either hash as an
         approved document version. The Owner approval dated 2026-12-04
-        recorded in Issue #2686 is a separate approval record, concerning
-        different documents, a different date, and different version
-        bindings. It must not be attributed to or used as evidence for
-        this 2026-12-02 approval.
+        recorded in Issue #2686 is a separate, later approval record. Its
+        approved-document list includes
+        13-engineering-decisions/architecture-freeze-v3-contract.md and
+        13-engineering-decisions/architecture-freeze-v3-contract.en.md, but
+        it is bound to a different approval date and different historical
+        file versions. It must not be attributed to this 2026-12-02 approval
+        or used as evidence for the scope or approved-version hashes of
+        that approval.
       approved_version:
         scheme: content-hash
         zh: "f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d"

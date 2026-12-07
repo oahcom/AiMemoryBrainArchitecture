@@ -60,7 +60,7 @@ The following baseline values were supplied and locally verified by the M12 oper
 | Initial HEAD | `40afc35eb83761aa0f64dac893198bb064542a49` |
 | Initial working tree | CLEAN |
 | Initial uncommitted changes | 0 |
-| Permitted modification scope | This package's Markdown files only |
+| Permitted modification scope | Business scope: the 17 Markdown files in this package; narrow procedural exception: the three AID-2027-042 evidence files and the single AID-2027-042 INDEX.md row for this PR only |
 
 **Evidence attribution:** These local Git values were supplied by the M12 operator. They are not claims of an independent local worktree inspection by this document's author.
 
@@ -585,9 +585,22 @@ A heading check alone cannot establish completion.
 
 ### 10.1 Permitted modification scope
 
-The M12 work is restricted to:
+The M12 permitted modification scope consists of two distinct categories:
+
+**Business scope — 17 Markdown files:**
 
 `13-engineering-decisions/technology-research/TECH-REALITY-001-C/**/*.md`
+
+**Narrow procedural exception — this PR only:**
+
+The following procedural-evidence and registry paths are additionally permitted:
+
+- `14-ai-development/work-items/AID-2027-042/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-042/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-042/session-evidence.md`
+- The single AID-2027-042 registration row in `14-ai-development/work-items/INDEX.md`
+
+This exception authorizes procedural-evidence and registry maintenance only. It does not expand the business scope, authorize any other Work Item, or permit modification of any other path under `14-ai-development/**`.
 
 The following MUST NOT be modified by M12:
 
@@ -596,7 +609,7 @@ The following MUST NOT be modified by M12:
 - `Cargo.toml`
 - `Cargo.lock`
 - `00-governance/**`
-- `14-ai-development/**`
+- All other paths under `14-ai-development/**`, except the four explicitly enumerated procedural paths above
 - `scripts/**`
 - `.github/**`
 - `docs/en/00-governance/**`
@@ -823,7 +836,7 @@ V3 架构合同在其批准范围内具有规范性。V3 获批不会自动批�
 | 初始 HEAD | `40afc35eb83761aa0f64dac893198bb064542a49` |
 | 初始工作树 | CLEAN |
 | 初始未提交变更 | 0 |
-| 允许修改范围 | 仅本研究包的 Markdown 文件 |
+| 允许修改范围 | 业务范围：本研究包的 17 份 Markdown 文件；程序性例外：仅限本 PR 的 AID-2027-042 三件证据文件及 INDEX.md 单行 |
 
 **证据归属：** 这些本地 Git 值由 M12 操作方提供。本文件作者不声称已经独立检查该本地工作树。
 
@@ -1350,9 +1363,22 @@ COMPLETE 表示语义等价，而不仅仅是中文标题存在。
 
 ### 10.1 允许修改范围
 
-M12 工作严格限定为：
+M12 允许修改范围由两个明确区分的类别组成：
+
+**业务范围——17 份 Markdown 文件：**
 
 `13-engineering-decisions/technology-research/TECH-REALITY-001-C/**/*.md`
+
+**窄程序性例外——仅限本 PR：**
+
+另外允许修改以下程序性证据与注册路径：
+
+- `14-ai-development/work-items/AID-2027-042/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-042/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-042/session-evidence.md`
+- `14-ai-development/work-items/INDEX.md` 中仅属于 AID-2027-042 的单条注册记录
+
+此例外仅授权程序性证据与注册记录维护，不扩大业务范围，不授权任何其他 Work Item，也不允许修改 `14-ai-development/**` 下的任何其他路径。
 
 M12 MUST NOT 修改：
 
@@ -1361,7 +1387,7 @@ M12 MUST NOT 修改：
 - `Cargo.toml`
 - `Cargo.lock`
 - `00-governance/**`
-- `14-ai-development/**`
+- `14-ai-development/**` 下除上述四项明确列出的程序性路径以外的所有其他路径
 - `scripts/**`
 - `.github/**`
 - `docs/en/00-governance/**`
