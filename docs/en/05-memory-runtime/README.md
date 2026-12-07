@@ -62,15 +62,15 @@ document_metadata:
 
 ## Documents in this directory
 
-All five design documents carry `decision_status: Approved`, `normative_status: Normative`, `canonical_status: Non-Canonical`, and `verification_status: Unverified` in their front matter. The recorded approval for Runtime Overview is not applicable to its current version and its `modification_status` is `Pending-Reapproval`; the other four record approval applicable to the current version and `modification_status: Unchanged`. Individual sections may still contain CANDIDATE, TO_VALIDATE, or OPEN items. F Owner exact-version acceptance and bilingual semantic-parity review remain separate pending items. Source-blob pins and bilingual mirrors establish provenance and availability, not semantic parity or implementation conformance.
+All five design documents carry `decision_status: Approved`, `normative_status: Normative`, `canonical_status: Non-Canonical`, and `verification_status: Unverified` in their front matter. The recorded approvals for Runtime Overview and Retrieval Engine are not applicable to their current versions, and both have `modification_status: Pending-Reapproval`; the other three record approval applicable to the current version and `modification_status: Unchanged`. Individual sections may still contain CANDIDATE, TO_VALIDATE, or OPEN items. F Owner exact-version acceptance and bilingual semantic-parity review remain separate pending items. Source-blob pins and bilingual mirrors establish provenance and availability, not semantic parity or implementation conformance.
 
 | Document | Status and pending review | Source blob |
 |---|---|---|
 | [Runtime Overview](runtime-overview.md) | Recorded approval does not apply to current version; Pending-Reapproval; Unverified | `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` |
-| [Activation Policy Engine](activation-policy-engine.md) | Approval applies to current version; Unverified; F Owner acceptance and watermark evidence pending | `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
-| [Retrieval Engine](retrieval-engine.md) | Approval applies to current version; Unverified; exact-version semantic review and F Owner acceptance pending | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
-| [Runtime Scheduling](runtime-scheduling.md) | Approval applies to current version; Unverified; exact-version semantic review and F Owner acceptance pending | `ca35d8cddd012c1ff067328ee22177f57c40ae36` |
-| [Working Set and Cache](working-set-and-cache.md) | Approval applies to current version; Unverified; exact-version semantic review and F Owner acceptance pending | `a934491950c876701e8ac592a0e6aaea983b44e3` |
+| [Activation Policy Engine](activation-policy-engine.md) | Recorded approval applies to current version; Unchanged; Unverified; F Owner acceptance and watermark evidence pending | `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
+| [Retrieval Engine](retrieval-engine.md) | Recorded approval does not apply to current version; Pending-Reapproval; Unverified; exact-version semantic review and F Owner acceptance pending | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
+| [Runtime Scheduling](runtime-scheduling.md) | Recorded approval applies to current version; Unchanged; Unverified; exact-version semantic review and F Owner acceptance pending | `ca35d8cddd012c1ff067328ee22177f57c40ae36` |
+| [Working Set and Cache](working-set-and-cache.md) | Recorded approval applies to current version; Unchanged; Unverified; exact-version semantic review and F Owner acceptance pending | `a934491950c876701e8ac592a0e6aaea983b44e3` |
 
 ## Governance
 
