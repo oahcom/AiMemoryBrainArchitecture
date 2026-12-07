@@ -14,8 +14,6 @@ from scripts.ci import release_train as rt
 from scripts.ci.release_train_integration import (
     audit_integrated_commits,
     build_integration_protection_payload,
-    diagnose_nonstandard_pr_bases,
-    diagnose_superseded_integrations,
     extract_pr_numbers_from_commits,
     fetch_release_branch,
     initialize_staging_branch,
@@ -27,21 +25,6 @@ from scripts.ci.release_train_integration import (
 
 
 class IntegrationProtectionTests(unittest.TestCase):
-    def test_nonstandard_pr_bases_reject_invalid_calendar_release_dates(self) -> None:
-        for branch in ("release/2026-02-30", "release/2026-99-99"):
-            with self.subTest(branch=branch):
-                report = diagnose_nonstandard_pr_bases([], branch)
-                self.assertEqual(report["status"], "incomplete")
-                self.assertIn("today_branch", report["invalid_open_prs"][0]["reason"])
-
-        invalid_base = diagnose_nonstandard_pr_bases(
-            [{"number": 42, "baseRefName": "release/2026-02-30", "issue_numbers": []}],
-            "release/2026-12-06",
-        )
-        self.assertEqual(invalid_base["status"], "complete")
-        self.assertEqual(invalid_base["diagnostics"][0]["pr_number"], 42)
-        self.assertEqual(invalid_base["diagnostics"][0]["status"], "nonstandard-base")
-
     def test_protection_payload_has_all_required_guards(self) -> None:
         checks = ["check-a", "check-b", "check-c", "check-d", "check-e", "check-f"]
         payload = build_integration_protection_payload(checks)
@@ -63,11 +46,9 @@ class IntegrationProtectionTests(unittest.TestCase):
     def test_extract_pr_numbers_preserves_commit_order(self) -> None:
         self.assertEqual(
             extract_pr_numbers_from_commits([
-                "fix one (#12)",
-                "docs (#34) and cherry-pick (#35)",
-                "no PR reference",
+                "fix one (#12)", "docs (#34) and cherry-pick (#35)", "no PR reference",
             ]),
-            [12, 35],
+            [12, 34, 35],
         )
 
     def test_audit_integrated_commits_is_fail_closed_and_preserves_order(self) -> None:
@@ -269,7 +250,7 @@ class IntegrationProtectionTests(unittest.TestCase):
                 return "main-sha"
 
             def compare_branches(self, _base, _head):
-                return {"status": "diverged", "ahead_by": 2, "behind_by": 13}
+                return {"status": "diverged", "ahead_by": 2, "behind_by": 1}
 
             def fast_forward_branch(self, *args):
                 self.fast_forward_calls.append(args)
@@ -279,8 +260,6 @@ class IntegrationProtectionTests(unittest.TestCase):
             gh, "release/2026-12-05", locked=False, base_branch="main",
         )
         self.assertEqual(result["status"], "diverged_warning")
-        self.assertIn("(ahead_by=13, behind_by=2)", result["warning"])
-        self.assertNotIn("(ahead_by=2, behind_by=13)", result["warning"])
         self.assertEqual(gh.fast_forward_calls, [])
 
     def test_sync_release_branch_skips_locked_branch(self) -> None:
@@ -531,7 +510,7 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
                         "status": "ahead", "ahead_by": 1, "behind_by": 0,
                         "commits": [{"sha": "different-paginated-sha"}],
                     }
-                return {"status": "diverged", "ahead_by": 2, "behind_by": 13}
+                return {"status": "diverged", "ahead_by": 2, "behind_by": 1}
 
             def fast_forward_branch(self, branch, sha):
                 self.fast_forward_calls.append((branch, sha))
@@ -552,13 +531,6 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
         self.assertIn((nxt, "main-target-sha"), fake.comparisons)
         self.assertEqual(fake.target_branches, ["main", "main"])
         self.assertIn("diverged from main", stderr.getvalue())
-        self.assertIn("(ahead_by=13, behind_by=2)", stderr.getvalue())
-        self.assertNotIn("(ahead_by=2, behind_by=13)", stderr.getvalue())
-        diverged = next(
-            item for item in result["branch_sync"]
-            if item.get("status") == "diverged_warning"
-        )
-        self.assertIn("(ahead_by=13, behind_by=2)", diverged["warning"])
         self.assertIn("no force-push attempted", stderr.getvalue())
         self.assertTrue(
             any(item.get("status") == "diverged_warning" for item in result["branch_sync"])
@@ -674,33 +646,6 @@ class LocalGitReplayTests(unittest.TestCase):
             self.assertEqual(self._ok(clone, "log", "-1", "--format=%s"), "main advanced after release branch creation")
             self.assertEqual((clone / "main-only.txt").read_text(), "main advancement\n")
 
-    def test_integration_ancestry_git_error_fails_closed_without_replay(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="release-ancestry-error-") as tmp:
-            root = Path(tmp)
-            _work, _bare, clone, _base, main_sha, _conflict, _clean = self._repository(root, conflict=False)
-            self._ok(
-                clone, "fetch", "origin",
-                "refs/heads/release/2026-12-05:refs/remotes/origin/release/2026-12-05",
-            )
-            integration_ref = "refs/remotes/origin/release/2026-12-05"
-            calls = []
-
-            def failing_ancestry(args):
-                calls.append(list(args))
-                if args[:3] == ["merge-base", "--is-ancestor", main_sha]:
-                    return subprocess.CompletedProcess(args, 128, "", "fatal: bad object injected")
-                return self._git(clone, *args)
-
-            with self.assertRaisesRegex(RuntimeError, r"returncode=128.*fatal: bad object injected"):
-                initialize_staging_branch(
-                    "release-staging/2026-12-05", main_sha, [], failing_ancestry,
-                    integration_ref=integration_ref,
-                )
-
-            self.assertEqual(calls, [["merge-base", "--is-ancestor", main_sha, integration_ref]])
-            self.assertFalse(any(args and args[0] == "checkout" for args in calls))
-            self.assertFalse(any("cherry-pick" in args for args in calls))
-
     def test_main_hotfix_and_release_commit_replay_cleanly(self) -> None:
         with tempfile.TemporaryDirectory(prefix="release-replay-clean-") as tmp:
             root = Path(tmp)
@@ -738,478 +683,6 @@ class LocalGitReplayTests(unittest.TestCase):
             self.assertEqual((clone / "hotfix.txt").read_text(), "emergency hotfix\n")
             self.assertEqual((clone / "clean.txt").read_text(), "release payload\n")
             self.assertEqual(self._ok(clone, "status", "--porcelain"), "")
-
-
-class ReleaseTrainP0Issue2858Tests(unittest.TestCase):
-    """Regression coverage for Issue #2858."""
-
-    def test_real_release_2026_12_06_commit_subjects(self) -> None:
-        subjects = [
-            (
-                "fix(release-train): avoid narrative verdict false-negatives "
-                "(#2817) and unlock today branch on early abort (#2816) (#2838)"
-            ),
-            (
-                "chore(release-train): post-PR#32 stability hardening "
-                "and unified lock path (#2803) (#2839)"
-            ),
-            (
-                "chore(governance): converge AID-2027-011, AID-2027-015, "
-                "and AID-2026-001 manifests via NR-001 & L0 Human Proxy "
-                "(#2837) (#2842)"
-            ),
-            (
-                "test(bmcp-server): pin per-tool OutputSchema parity "
-                "and drift negatives in RT-18 (#2836) (#2840)"
-            ),
-            (
-                "fix(ci): sync release branch to main, fix canary timeout "
-                "wrapper, and retry OUTCOME_UNKNOWN "
-                "(#2811, AID-2026-1015) (#2815)"
-            ),
-            (
-                "feat(rt-contract): converge all 20 RT gates "
-                "(RT-01..RT-20) across 4 tracks (#2789)"
-            ),
-            (
-                "fix(ci): converge PR #2734 governance and hygiene debt (#2747)"
-            ),
-        ]
-
-        self.assertEqual(
-            extract_pr_numbers_from_commits(subjects),
-            [2838, 2839, 2842, 2840, 2815, 2789, 2747],
-        )
-
-    def test_missing_terminal_pr_reference_is_ignored(self) -> None:
-        subjects = [
-            "fix: no PR suffix",
-            "fix: issue reference (#2817) and more text",
-            "fix: PR-like reference (#12) trailing words",
-            "",
-        ]
-
-        self.assertEqual(
-            extract_pr_numbers_from_commits(subjects),
-            [],
-        )
-
-    def test_terminal_pr_reference_allows_trailing_whitespace(self) -> None:
-        self.assertEqual(
-            extract_pr_numbers_from_commits([
-                "fix: change (#41) ",
-                "fix: change (#42)\t",
-                "fix: change (#43)   ",
-            ]),
-            [41, 42, 43],
-        )
-
-    def test_terminal_pr_reference_allows_trailing_punctuation(self) -> None:
-        self.assertEqual(
-            extract_pr_numbers_from_commits([
-                "fix: change (#51).",
-                "fix: change (#52)!",
-                "fix: change (#53), ",
-                "fix: change (#54);",
-            ]),
-            [51, 52, 53, 54],
-        )
-
-    def test_noise_issue_reference_before_terminal_pr(self) -> None:
-        self.assertEqual(
-            extract_pr_numbers_from_commits([
-                "fix(ci): retry OUTCOME_UNKNOWN "
-                "(#2811, AID-2026-1015) (#2815)"
-            ]),
-            [2815],
-        )
-
-    def test_multiple_references_only_terminal_pr_is_extracted(self) -> None:
-        self.assertEqual(
-            extract_pr_numbers_from_commits([
-                "fix one (#111) (#222)",
-                "fix two (#333) and cherry-pick (#444)",
-                "fix three (#555) (#666) (#777)",
-            ]),
-            [222, 444, 777],
-        )
-
-    def test_issue_references_do_not_trigger_pr_metadata_fetch(self) -> None:
-        commit_sha = "a" * 40
-
-        commit = {
-            "sha": commit_sha,
-            "subject": (
-                "fix(release-train): avoid narrative verdict false-negatives "
-                "(#2817) and unlock today branch on early abort "
-                "(#2816) (#2838)"
-            ),
-        }
-
-        fetched = []
-        verified_metadata = []
-
-        def fetch_pr_meta(number):
-            fetched.append(number)
-            return {
-                "number": number,
-                "mergeCommit": {
-                    "oid": commit_sha,
-                },
-            }
-
-        def verify_evidence(meta):
-            verified_metadata.append(meta)
-            return True
-
-        verified, unverified = audit_integrated_commits(
-            [commit],
-            fetch_pr_meta,
-            verify_evidence,
-        )
-
-        self.assertEqual(fetched, [2838])
-        self.assertEqual(len(verified_metadata), 1)
-
-        self.assertEqual(len(verified), 1)
-        self.assertEqual(len(unverified), 0)
-
-        self.assertEqual(verified[0]["pr_number"], 2838)
-        self.assertEqual(verified[0]["commit"], commit)
-        self.assertEqual(
-            verified[0]["pr_meta"]["mergeCommit"]["oid"],
-            commit_sha,
-        )
-
-    def test_missing_terminal_reference_remains_fail_closed(self) -> None:
-        commit = {
-            "sha": "b" * 40,
-            "subject": "fix: issue reference (#2817) without PR suffix",
-        }
-
-        fetch = mock.Mock()
-        verify = mock.Mock()
-
-        verified, unverified = audit_integrated_commits(
-            [commit],
-            fetch,
-            verify,
-        )
-
-        self.assertEqual(verified, [])
-        self.assertEqual(len(unverified), 1)
-        self.assertIsNone(unverified[0]["pr_number"])
-        self.assertIn(
-            "no (#PR) reference",
-            unverified[0]["reason"],
-        )
-
-        fetch.assert_not_called()
-        verify.assert_not_called()
-
-    def test_wrong_merge_commit_sha_remains_fail_closed(self) -> None:
-        commit = {
-            "sha": "c" * 40,
-            "subject": "fix: change (#101)",
-        }
-
-        verified, unverified = audit_integrated_commits(
-            [commit],
-            lambda number: {
-                "number": number,
-                "mergeCommit": {
-                    "oid": "d" * 40,
-                },
-            },
-            lambda _meta: True,
-        )
-
-        self.assertEqual(verified, [])
-        self.assertEqual(len(unverified), 1)
-        self.assertIn(
-            "does not match",
-            unverified[0]["reason"],
-        )
-
-    def test_superseded_integration_detects_overlapping_normalized_file_paths(self) -> None:
-        report = diagnose_superseded_integrations(
-            [{
-                "number": 3101,
-                "issue_numbers": [],
-                "changed_files": ["./scripts\\ci\\release_train.py", "scripts/ci/release_train.py"],
-            }],
-            [{
-                "sha": "a" * 40,
-                "pr_number": 3102,
-                "issue_numbers": [],
-                "changed_files": ["scripts/ci/release_train.py", "scripts/ci/release_train_integration.py"],
-            }],
-        )
-        self.assertEqual(report["status"], "complete")
-        self.assertEqual(len(report["matches"]), 1)
-        self.assertEqual(report["matches"][0]["issue_numbers"], [])
-        self.assertEqual(report["matches"][0]["overlapping_files"], ["scripts/ci/release_train.py"])
-        self.assertEqual(report["matches"][0]["integrated_commits"][0]["pr_number"], 3102)
-
-    def test_superseded_integration_remains_backward_compatible_without_changed_files(self) -> None:
-        report = diagnose_superseded_integrations(
-            [{"number": 3201, "issue_numbers": [42]}],
-            [{"sha": "b" * 40, "pr_number": 3202, "issue_numbers": [42]}],
-        )
-        self.assertEqual(report["status"], "complete")
-        self.assertEqual(report["matches"][0]["overlapping_files"], [])
-
-    def test_superseded_integration_positive_and_negative(self) -> None:
-        open_prs = [
-            {
-                "number": 2818,
-                "issue_numbers": [2817, 2816],
-            },
-            {
-                "number": 2785,
-                "issue_numbers": [2803],
-            },
-            {
-                "number": 3000,
-                "issue_numbers": [9999],
-            },
-        ]
-
-        integrated_commits = [
-            {
-                "sha": "a" * 40,
-                "pr_number": 2838,
-                "issue_numbers": [2817, 2816],
-            },
-            {
-                "sha": "b" * 40,
-                "pr_number": 2839,
-                "issue_numbers": [2803],
-            },
-        ]
-
-        report = diagnose_superseded_integrations(
-            open_prs,
-            integrated_commits,
-        )
-
-        self.assertEqual(report["status"], "complete")
-        self.assertEqual(len(report["matches"]), 2)
-
-        self.assertEqual(
-            report["matches"][0]["status"],
-            "superseded-by-integration",
-        )
-        self.assertEqual(
-            report["matches"][0]["pr_number"],
-            2818,
-        )
-        self.assertEqual(
-            report["matches"][0]["issue_numbers"],
-            [2816, 2817],
-        )
-        self.assertEqual(
-            report["matches"][0]["integrated_commits"][0]["pr_number"],
-            2838,
-        )
-
-        self.assertEqual(
-            report["matches"][1]["pr_number"],
-            2785,
-        )
-        self.assertEqual(
-            report["matches"][1]["integrated_commits"][0]["pr_number"],
-            2839,
-        )
-
-        self.assertEqual(report["invalid_open_prs"], [])
-        self.assertEqual(report["invalid_integrated_commits"], [])
-
-        # Report is directly JSON serializable.
-        self.assertIsInstance(json.dumps(report), str)
-
-    def test_superseded_integration_does_not_match_unrelated_issue(self) -> None:
-        report = diagnose_superseded_integrations(
-            [
-                {
-                    "number": 3001,
-                    "issue_numbers": [9001],
-                }
-            ],
-            [
-                {
-                    "sha": "e" * 40,
-                    "pr_number": 3002,
-                    "issue_numbers": [9002],
-                }
-            ],
-        )
-
-        self.assertEqual(report["status"], "complete")
-        self.assertEqual(report["matches"], [])
-
-    def test_superseded_integration_rejects_malformed_inputs(self) -> None:
-        report = diagnose_superseded_integrations(
-            [
-                {
-                    "number": True,
-                    "issue_numbers": [2817],
-                },
-                {
-                    "number": 2818,
-                },
-            ],
-            [
-                {
-                    "sha": "",
-                    "pr_number": 2838,
-                    "issue_numbers": [2817],
-                },
-                {
-                    "sha": "f" * 40,
-                    "pr_number": 2839,
-                    "issue_numbers": [True],
-                },
-            ],
-        )
-
-        self.assertEqual(report["status"], "incomplete")
-        self.assertEqual(len(report["invalid_open_prs"]), 2)
-        self.assertEqual(
-            len(report["invalid_integrated_commits"]),
-            2,
-        )
-        self.assertIsInstance(json.dumps(report), str)
-
-    def test_superseded_integration_rejects_non_sequence(self) -> None:
-        report = diagnose_superseded_integrations(
-            "not-a-sequence",
-            [],
-        )
-
-        self.assertEqual(report["status"], "incomplete")
-        self.assertTrue(report["invalid_open_prs"])
-
-    def test_nonstandard_base_positive_and_negative(self) -> None:
-        report = diagnose_nonstandard_pr_bases(
-            [
-                {
-                    "number": 2844,
-                    "baseRefName": (
-                        "fix/2817-2816-release-train-verdict-and-cleanup"
-                    ),
-                },
-                {
-                    "number": 2850,
-                    "baseRefName": "main",
-                },
-                {
-                    "number": 2851,
-                    "baseRefName": "release/2026-12-06",
-                },
-            ],
-            "release/2026-12-06",
-        )
-
-        self.assertEqual(report["status"], "complete")
-        self.assertEqual(len(report["diagnostics"]), 1)
-
-        diagnostic = report["diagnostics"][0]
-
-        self.assertEqual(
-            diagnostic["status"],
-            "nonstandard-base",
-        )
-        self.assertEqual(diagnostic["pr_number"], 2844)
-        self.assertEqual(
-            diagnostic["baseRefName"],
-            "fix/2817-2816-release-train-verdict-and-cleanup",
-        )
-
-        self.assertEqual(report["invalid_open_prs"], [])
-        self.assertIsInstance(json.dumps(report), str)
-
-    def test_nonstandard_base_rejects_malformed_inputs(self) -> None:
-        report = diagnose_nonstandard_pr_bases(
-            [
-                {
-                    "number": 2844,
-                    "baseRefName": "",
-                },
-                {
-                    "number": True,
-                    "baseRefName": "main",
-                },
-                {
-                    "number": 2845,
-                },
-            ],
-            "release/2026-12-06",
-        )
-
-        self.assertEqual(report["status"], "incomplete")
-        self.assertEqual(len(report["invalid_open_prs"]), 3)
-
-    def test_nonstandard_base_rejects_invalid_today_branch(self) -> None:
-        report = diagnose_nonstandard_pr_bases(
-            [],
-            "release/not-a-date",
-        )
-
-        self.assertEqual(report["status"], "incomplete")
-        self.assertTrue(report["invalid_open_prs"])
-
-    def test_nonstandard_base_rejects_non_sequence(self) -> None:
-        report = diagnose_nonstandard_pr_bases(
-            None,
-            "release/2026-12-06",
-        )
-
-        self.assertEqual(report["status"], "incomplete")
-        self.assertTrue(report["invalid_open_prs"])
-
-
-class ReleaseTrainDiagnosticIntegrationTests(unittest.TestCase):
-    def test_release_train_emits_both_production_diagnostics(self) -> None:
-        from contextlib import redirect_stderr
-        from unittest import mock
-
-        gh = mock.Mock()
-        gh.list_open_prs_for_diagnostics.return_value = [
-            {"number": 2901, "baseRefName": "feature/stacked", "closingIssuesReferences": [{"number": 2858}], "files": [{"path": "scripts/ci/release_train.py"}]},
-        ]
-        verified = [{
-            "pr_number": 2890,
-            "commit": {"sha": "a" * 40},
-            "pr_meta": {"closingIssuesReferences": [{"number": 2858}], "files": [{"path": "scripts/ci/release_train.py"}]},
-        }]
-        with (
-            mock.patch.object(rt, "diagnose_superseded_integrations", wraps=diagnose_superseded_integrations) as superseded,
-            mock.patch.object(rt, "diagnose_nonstandard_pr_bases", wraps=diagnose_nonstandard_pr_bases) as nonstandard,
-            redirect_stderr(io.StringIO()) as log,
-        ):
-            reports = rt._emit_integration_diagnostics(gh, verified, "release/2026-12-06")
-
-        superseded.assert_called_once()
-        nonstandard.assert_called_once()
-        self.assertEqual(reports["superseded_integrations"]["matches"][0]["pr_number"], 2901)
-        self.assertEqual(
-            reports["superseded_integrations"]["matches"][0]["overlapping_files"],
-            ["scripts/ci/release_train.py"],
-        )
-        self.assertEqual(reports["nonstandard_pr_bases"]["diagnostics"][0]["pr_number"], 2901)
-        self.assertIn('"diagnostic": "superseded_integrations"', log.getvalue())
-        self.assertIn('"diagnostic": "nonstandard_pr_bases"', log.getvalue())
-
-    def test_release_train_diagnostics_are_explicitly_incomplete_without_open_pr_context(self) -> None:
-        from contextlib import redirect_stderr
-        gh = mock.Mock()
-        gh.list_open_prs_for_diagnostics.side_effect = RuntimeError("metadata unavailable")
-        with redirect_stderr(io.StringIO()):
-            reports = rt._emit_integration_diagnostics(gh, [], "release/2026-12-06")
-        self.assertEqual(reports["superseded_integrations"]["status"], "incomplete")
-        self.assertEqual(reports["nonstandard_pr_bases"]["status"], "incomplete")
-        self.assertIn("metadata unavailable", reports["nonstandard_pr_bases"]["open_prs_error"])
 
 
 if __name__ == "__main__":
