@@ -187,7 +187,7 @@ TO_VALIDATE：Scheduler Policy、Parallelism、Queue Cap、Resource Isolation �
 
 ## 22. 数据模型
 
-ScheduledRequest 绑定 request_id、Authenticated Principal、Normalized Scope Ref、Environment/Task/Session Ref、permission_epoch、forget_fence_generation: D `ForgetFenceGeneration`, forget_fence_cursor: D `ForgetFenceCursor`、request_class、deadline、cancellation state、required canonical/index fence、Reserved CPU/RAM/Candidate/Evidence Budget 和 correlation_id。
+ScheduledRequest 绑定 request_id、Authenticated Principal、Normalized Scope Ref、Environment/Task/Session Ref、permission_epoch: I `PermissionEpoch`、forget_fence_generation: D `ForgetFenceGeneration`, forget_fence_cursor: D `ForgetFenceCursor`、request_class、deadline、cancellation state、required canonical/index fence、Reserved CPU/RAM/Candidate/Evidence Budget 和 correlation_id。
 
 ChannelTask 绑定 channel_id、scoped predicate digest、local candidate/fan-out/time budget、source watermark、task state 和 outcome。
 
