@@ -162,7 +162,7 @@ review:
   evidence_refs: []
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: 40afc35eb83761aa0f64dac893198bb064542a49
+  reviewed_base_sha: null
   reviewed_head_sha: null
 
 acceptance:
