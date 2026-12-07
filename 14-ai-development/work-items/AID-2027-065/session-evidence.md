@@ -100,12 +100,12 @@ This work item records the Round 1 architecture-breakthrough documentation conve
 - Operator-reported wording transcribed from `prompt-v1.md:5` (not independently authenticated): `【Owner 2026-12-06 Wave 23 正式批准的窄程序性豁免】：` The quoted label is part of the prompt snapshot, not proof of Owner identity, signature, or approval.
 - Prompt snapshot integrity: SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`.
 - The prompt snapshot records an operator-reported instruction describing a Wave 23 narrow procedural exemption for PR #2870 and a retrospective baseline-reconciliation exception, with active PR base `release/2026-12-07` at `613dc4e5f92f6e0563d053fab07f3670ebe20ca7`. This is a transcription claim only; neither exception is established here as independently approved by the Owner.
-- Authorized scope: exactly 14 paths — ten research documents (including two added by the P2 closeout commit), the three AID-2027-065 evidence-package files (`manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`), and one appended `INDEX.md` row.
+- Authorized scope: exactly 15 paths — eleven research documents (including two added by the P2 closeout commit), the three AID-2027-065 evidence-package files (`manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`), and one appended `INDEX.md` row.
 - Verification boundary: no independently verifiable Owner-signed credential is retained in the repository; this section is an in-repository transcription of an operator-reported instruction, not verified Owner authorization. Independent authorization/signature verification_status: `PENDING` / `NOT_INDEPENDENTLY_VERIFIED`.
 
 ## Exact documentation diff statistics
 
-The ten research-document paths have the following `git diff --numstat 613dc4e5f92f6e0563d053fab07f3670ebe20ca7..HEAD` values against the active PR base. The two additional memory-operating-system documents were added by the P2 closeout commit. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the ten-document subtotal.
+The eleven research-document paths have the following `git diff --numstat 613dc4e5f92f6e0563d053fab07f3670ebe20ca7..4ddd93554e1f75583189ba9eb49cc0d1b672118e` values against the active PR base. The two additional memory-operating-system documents were added by the P2 closeout commit. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the eleven-document subtotal.
 
 | Path | Added | Deleted |
 |---|---:|---:|
@@ -117,9 +117,10 @@ The ten research-document paths have the following `git diff --numstat 613dc4e5f
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md` | 206 | 130 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 115 | 30 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 115 | 31 |
-| `reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.md` | 3 | 1 |
+| `reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.md` | 4 | 2 |
+| `reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.zh-CN.md` | 4 | 2 |
 | `reviews/architecture-breakthrough/memory-operating-system/resource-manager-contract.md` | 1 | 1 |
-| **Ten-document subtotal** | **1421** | **754** |
+| **Eleven-document subtotal** | **1426** | **757** |
 
 ## Six-Question Self-Check & Complexity-Reduction Gate
 
@@ -136,7 +137,7 @@ The repository does not define a separate canonical checklist by that exact name
 
 ## Final `git diff --numstat` ledger
 
-The following table is generated from the final committed tree using `git diff --numstat 613dc4e5f92f6e0563d053fab07f3670ebe20ca7..HEAD`, the active PR comparison baseline. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The self-evidence row records this file's actual final line count.
+The following table records the final documentation numstat against the active PR comparison baseline `613dc4e5f92f6e0563d053fab07f3670ebe20ca7`, frozen at reviewed head `4ddd93554e1f75583189ba9eb49cc0d1b672118e`. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The evidence-file line counts are recorded at the frozen reviewed head `4ddd9355`; this evidence-registration submission does not change the eleven-document research-document numstat subtotal.
 
 | Path | Added | Deleted |
 |---|---:|---:|
@@ -148,8 +149,10 @@ The following table is generated from the final committed tree using `git diff -
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md` | 206 | 130 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 115 | 30 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 115 | 31 |
-| `reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.md` | 3 | 1 |
+| `reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.md` | 4 | 2 |
+| `reviews/architecture-breakthrough/memory-operating-system/prototype-and-benchmarks.zh-CN.md` | 4 | 2 |
 | `reviews/architecture-breakthrough/memory-operating-system/resource-manager-contract.md` | 1 | 1 |
+| **Eleven-document subtotal** | **1426** | **757** |
 | `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 170 | 0 |
 | `14-ai-development/work-items/AID-2027-065/prompt-v1.md` | 24 | 0 |
 | `14-ai-development/work-items/AID-2027-065/session-evidence.md` | 170 | 0 |
@@ -158,7 +161,7 @@ The following table is generated from the final committed tree using `git diff -
 ## Verification record
 
 - Reconciliation with `origin/release/2026-12-07`: PASS, automatic merge completed with zero conflicts; the authorized `INDEX.md` row remains exactly `+1 / -0`.
-- Exact final path boundary: verified against the 14-path PR scope; the two additional memory-operating-system documents were added by the P2 closeout commit; final P1 remediation is limited to the two Forget reports and two AID-2027-065 evidence files.
+- Exact final path boundary: verified against the 15-path PR scope; the two additional memory-operating-system documents were added by the P2 closeout commit; final P1 remediation is limited to the two Forget reports and two AID-2027-065 evidence files.
 - `git diff --check`: PASS.
 - Manifest parse: 420 parsed, 0 failed; session identity preflight: PASS (1 changed entry, 0 violations); prompt SHA-256/bytes/blob: PASS. Workspace schema scan: 122 pre-existing legacy findings, with no finding for AID-2027-065; blob-pin scan checked 1266/1266 pins with zero mismatch/path-missing/unbound but exited 2 INCOMPLETE on an invalid declaration in the unchanged scripts/ci/manifest-pin-ledger.md.
 - RT-gates flake: `rt03_concurrent_forget_read_index_zero_split_brain` panicked in runs associated with commits `97c6823e` and `2d3c6e7c`; empty-commit retriggers subsequently turned green over the same code range. No Rust files were changed in this PR; this records observed test jitter, not a code-level fix.
@@ -167,4 +170,8 @@ The following table is generated from the final committed tree using `git diff -
 
 ## Acceptance boundary
 
-This record documents the ten research-document changes and their evidence registration. It does not assert architecture approval, production implementation, formal-model completion, production transaction conformance, benchmark improvement, or independent review. Independent review remains pending.
+This record documents the research-document changes and their evidence registration, with the reviewed PR head frozen at `4ddd93554e1f75583189ba9eb49cc0d1b672118e` and target baseline `release/2026-12-07@613dc4e5f92f6e0563d053fab07f3670ebe20ca7`.
+Two independent cold-start L3 review tracks reached acceptance: acct8 (session `6b168c7f-84b4-83ec-a38b-723bcd801b67`) initially returned REJECT with one finding concerning the unvalidated 3.3x benchmark claim and unsynchronized Chinese TO_VALIDATE table.
+The finding was closed by commit `4ddd93554e1f75583189ba9eb49cc0d1b672118e`, which removed the residual claim and restored English/Chinese table and explanatory-text parity; the same-head re-review returned APPROVE with no nits and P2-1 CLOSED.
+The independent acct6 review (session `6b168fd1-a400-83ec-9c02-306bed8e135f`) returned APPROVE, FINDINGS: NONE, EN_ZH_PARITY PASS, V3_BOUNDARY PASS, and P2-2 CLOSED.
+This review disposition does not constitute architecture approval, Memory OS production adoption approval, benchmark validation, or production safety certification; V3 remains normative and research candidates remain unapproved.
