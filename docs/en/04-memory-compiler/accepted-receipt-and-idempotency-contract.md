@@ -50,8 +50,12 @@ document_metadata:
 - Document ID: E-RECEIPT-001
 - Version: 1.0
 - Canonical source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-- Base source revision: `11a422135311855858b59b7d13b2b79bfaefa0fc`
-- Base source Blob: `f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
+- PR base source revision: `96379d9e278541acec2de0e16fd141e69019e877`
+- PR base source Blob: `f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
+
+These pins identify the canonical root source as it exists at the current
+PR base; they do not identify the historical commit where its content
+originated.
 - Chinese counterpart: [Accepted Receipt、Compiler 完成与幂等契约](../../zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 - Status: CANDIDATE E contract; durable Storage realization, D producer APIs, H envelope and I policy approval remain OPEN
 

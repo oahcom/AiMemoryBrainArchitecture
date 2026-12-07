@@ -15,7 +15,7 @@ attribution: "User-authorized documentation work; human identity not independent
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-07
-base_commit_sha: "261cce47897d8fa5a93492f8004c462dd344e47d"
+base_commit_sha: "96379d9e278541acec2de0e16fd141e69019e877"
 
 prompt_file: "14-ai-development/work-items/AID-2027-019/prompt-v1.md"
 prompt_sha256: "801bffd0670dd070b3f4b45110eea8afac93e21575222f15df7eb5dc9adac1bd"
@@ -62,9 +62,15 @@ scope:
 evidence:
   - type: repository_inspection
     description: >-
-      GitHub base-tree inspection verified the four language mirror blobs,
-      root reading-guide blob ae40a320a491bf7bd4056830eec8fad769c367d8 (at historical base 40afc35eb83761aa0f64dac893198bb064542a49; updated to 87f0ad2499635b8860642719b5ed5cc3b508ba20 at release/2026-12-07 baseline 261cce47897d8fa5a93492f8004c462dd344e47d),
-      and root Accepted Receipt blob 4076c72a26906f0d44395fc80103a4e519f76699.
+      GitHub base-tree inspection verified the historical authoring snapshot
+      at main commit 40afc35eb83761aa0f64dac893198bb064542a49: root reading-guide
+      blob ae40a320a491bf7bd4056830eec8fad769c367d8 and root Accepted Receipt
+      blob 4076c72a26906f0d44395fc80103a4e519f76699. The current PR target base
+      is release/2026-12-07 commit 96379d9e278541acec2de0e16fd141e69019e877:
+      root reading-guide blob 87f0ad2499635b8860642719b5ed5cc3b508ba20 and
+      root Accepted Receipt blob f6578f7fc72c32e81ef79e151bc66f2eab3edc96.
+      The latter pair establishes current-base provenance; the former pair
+      is retained only as historical authoring evidence.
     verification_status: VERIFIED
   - type: claim_record
     description: >-
@@ -177,5 +183,5 @@ review:
   evidence_refs: []
   blocker_reason: "Implementing session identity, claim binding and local validation are recorded; independent exact-HEAD review has not completed."
   exception_ref: null
-  reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+  reviewed_base_sha: null
   reviewed_head_sha: null

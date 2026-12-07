@@ -50,8 +50,11 @@ document_metadata:
 - 文档 ID：E-RECEIPT-001
 - 版本：1.0
 - Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-- 基线规范版本：`11a422135311855858b59b7d13b2b79bfaefa0fc`
-- 基线来源 Blob：`f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
+- PR 目标基线源版本：`96379d9e278541acec2de0e16fd141e69019e877`
+- PR 目标基线源 Blob：`f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
+
+以上固定值表示当前 PR 目标基线中的 Canonical 根源版本，
+不表示该内容最初形成时的历史提交。
 - 对应英文：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 - 状态：E 的 CANDIDATE 契约；durable Storage 实现、D Producer API、H Envelope 和 I Policy 批准仍为 OPEN
 

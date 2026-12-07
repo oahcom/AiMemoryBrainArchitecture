@@ -50,9 +50,9 @@ Use case: converge the bilingual Memory Compiler documentation mirrors, correct 
 
 Repository: oahcom/AiMemoryBrainArchitecture
 
-Base branch: main
+Authoring snapshot branch: main
 
-Base commit: 40afc35eb83761aa0f64dac893198bb064542a49
+Authoring snapshot commit: 40afc35eb83761aa0f64dac893198bb064542a49
 
 Work item: AID-2027-019
 
@@ -79,7 +79,7 @@ The following are prohibited:
 Issue #2877 is an immutable evidence carrier for this task. Its body must not
 be edited after the session-evidence reference has been registered.
 
-## Base-tree observations
+## Historical authoring-base observations
 
 The English reading-guide mirror Blob is:
 ed2c4fd2720b923ec8310953d451d2c71633955d
@@ -105,8 +105,36 @@ The canonical normative Accepted Receipt source exists at:
 Its base Blob is:
 4076c72a26906f0d44395fc80103a4e519f76699
 
-These are base-tree observations only. They must not be represented as
-the final PR HEAD Blob identities.
+These are historical authoring-base observations from main commit
+40afc35eb83761aa0f64dac893198bb064542a49. They must not be represented as
+the current PR target-base observations or final PR HEAD Blob identities.
+
+## Current PR target-base snapshot
+
+PR: #2885
+
+Target base branch: release/2026-12-07
+
+Target base commit: 96379d9e278541acec2de0e16fd141e69019e877
+
+Canonical root reading-guide:
+04-memory-compiler/README.md
+
+Target-base Blob: 87f0ad2499635b8860642719b5ed5cc3b508ba20
+
+Canonical root Accepted Receipt source:
+04-memory-compiler/accepted-receipt-and-idempotency-contract.md
+
+Target-base Blob: f6578f7fc72c32e81ef79e151bc66f2eab3edc96
+
+These pins describe the canonical sources at the current PR target base,
+not the historical authoring snapshot and not the PR head.
+
+Manifest review pins:
+- reviewed_base_sha: null
+- reviewed_head_sha: null
+
+Independent review of the corrected revision remains pending.
 
 ## Approval handling
 
