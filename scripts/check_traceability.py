@@ -24,6 +24,8 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, TextIO, Tuple
 
+import yaml
+
 from traceability_helpers import (
     LEGACY_AID_KEY_IDS, manifest_identity_error, reject_symlink_path,
     safe_work_item_manifest_path, sanitize_index_text, stage0_nested_scalars,
@@ -133,7 +135,7 @@ def parse_registry(path: Path) -> List[dict]:
 
 
 def parse_manifest_top_level(path: Path) -> Dict[str, Optional[str]]:
-    """Read selected top-level YAML scalars without a YAML dependency."""
+    """Read selected top-level YAML scalars."""
     found: Dict[str, Optional[str]] = {}
 
     try:
@@ -219,9 +221,17 @@ def parse_manifest_top_level(path: Path) -> Dict[str, Optional[str]]:
                 found[key] = None
             else:
                 if key == "title" and value.startswith(("|", ">")):
-                    # A block scalar is a valid non-empty title; its body is
-                    # intentionally outside this identity-only parser.
-                    found[key] = "<block-scalar>"
+                    # Use the YAML-decoded scalar: a block header alone, or
+                    # a block containing only whitespace, is not a title.
+                    document = yaml.safe_load("\n".join(lines))
+                    parsed_title = (
+                        document.get(key)
+                        if isinstance(document, dict)
+                        else None
+                    )
+                    found[key] = (
+                        parsed_title if isinstance(parsed_title, str) else None
+                    )
                     continue
                 if value.startswith(("[", "{", "!", "&", "*", "|", ">")):
                     raise CheckFailure(

@@ -228,7 +228,14 @@ def stage0_identity_error(aid: str, fields: Dict[str, Optional[str]]) -> Optiona
         "registration_status": fields.get("registration_status"),
         "date": fields.get("date"),
     }
-    missing = [key for key, value in required.items() if not value]
+    missing = [
+        key for key, value in required.items()
+        if not value or (
+            key == "title/work_item.title"
+            and isinstance(value, str)
+            and not value.strip()
+        )
+    ]
     if missing:
         return "missing required identity fields: {}".format(", ".join(missing))
     if manifest_id != aid:

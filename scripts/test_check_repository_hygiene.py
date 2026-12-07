@@ -165,6 +165,23 @@ class RepositoryHygieneTests(unittest.TestCase):
             )
         )
 
+    def test_index_exemption_rejects_empty_and_whitespace_stage0_block_title(self):
+        aid = "AID-2026-002"
+        for block_title in ("title: |\n", "title: |\n  \n"):
+            with self.subTest(block_title=block_title):
+                manifest = (
+                    "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+                    "registration_status: PENDING_COORDINATOR_REGISTRATION\n"
+                    'date: "2026-12-01"\n'
+                    "work_item_id: {}\n".format(aid)
+                    + block_title
+                )
+                self.assertFalse(
+                    check_repository_hygiene._manifest_identity_is_valid(
+                        manifest, aid
+                    )
+                )
+
     def test_index_membership_normalizes_invalid_tar_archive_to_runtime_error(self):
         head_paths = {
             "14-ai-development/work-items/AID-2026-001/manifest.yaml",

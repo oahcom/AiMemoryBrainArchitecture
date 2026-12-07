@@ -274,7 +274,7 @@ The task carrier is part of the delivery, not optional administration.
 - [ ] Link prompt, manifest, implementation, test, review and decision artifacts.
 - [ ] Disclose same-author reviews and delegated role simulations; do not represent them as independent Owner approval.
 - [ ] Record exact merge target and merge SHA only when actually merged; include post-merge verification.
-- [ ] Ensure the Work Item directory has a `manifest.yaml` that passes both the shared identity check used for INDEX membership exemption and the independent full manifest-schema check; update `INDEX.md` only for legacy/non-manifest entries or historical snapshot maintenance.
+- [ ] Ensure the Work Item directory has a `manifest.yaml` that passes the identity-valid criterion defined in `14-ai-development/work-items/INDEX.md`; the independent full manifest-schema check remains mandatory but does not determine INDEX exemption. A legacy/non-manifest directory still requires an INDEX row.
 - [ ] For blocked/no-change work, record the blocker, accountable resolver and objective exit condition.
 
 The Integration Owner checks the index for orphan sessions, missing closeouts, stale SHAs and unlinked PRs at each integration checkpoint. This traceability check does not replace technical review, Owner authority or merge gates.
@@ -296,7 +296,7 @@ The Integration Owner checks the index for orphan sessions, missing closeouts, s
 - [ ] 关联提示词、Manifest、实现、测试、审查和决策工件。
 - [ ] 披露同作者审查和委派角色模拟，不得冒充独立 Owner 批准。
 - [ ] 仅在确实合并后记录准确目标分支和 Merge SHA，并补充合并后验证。
-- [ ] 确保 Work Item 目录中的 `manifest.yaml` 同时通过用于 INDEX membership 豁免的共享身份检查和独立的完整 manifest schema 检查；仅在 legacy/non-manifest 条目或维护历史快照时更新 `INDEX.md`。
+- [ ] 确保 Work Item 目录中的 `manifest.yaml` 满足 `14-ai-development/work-items/INDEX.md` 定义的 identity-valid 判据；独立的完整 manifest schema 检查仍为强制要求，但不决定 INDEX 豁免。legacy/非 manifest 目录仍必须具有 INDEX 行。
 - [ ] 对受阻/无变更工作，记录阻塞、负责解决者和客观退出条件。
 
 Integration Owner 在每个集成检查点核对索引中的孤立会话、缺失 Closeout、过期 SHA 和未关联 PR。本追溯检查不替代技术审查、Owner 权限或合并门禁。

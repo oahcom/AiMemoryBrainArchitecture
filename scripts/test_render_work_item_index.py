@@ -164,6 +164,27 @@ class RenderTest(IndexFixture):
         ):
             renderer._load_manifest(manifest, aid)
 
+    def test_load_manifest_rejects_empty_and_whitespace_stage0_block_title(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        manifest = directory / "manifest.yaml"
+        for block_title in ("title: |\n", "title: |\n  \n"):
+            with self.subTest(block_title=block_title):
+                manifest.write_text(
+                    "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+                    "registration_status: PENDING_COORDINATOR_REGISTRATION\n"
+                    'date: "2026-12-01"\n'
+                    "work_item_id: {}\n".format(aid)
+                    + block_title,
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "missing required identity fields: title/work_item.title",
+                ):
+                    renderer._load_manifest(manifest, aid)
+
     def test_render_is_idempotent(self) -> None:
         self.add_item("AID-2026-002", "Second item", "b" * 64)
         once = renderer.render(self.root)

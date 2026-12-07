@@ -19,7 +19,8 @@ sys.path.insert(0, str(HERE))
 
 from check_traceability import parse_manifest_top_level, run_check, run_index_check
 from traceability_helpers import (
-    Reporter, stage0_nested_scalars, strip_yaml_comment, summarize, verdict,
+    Reporter, stage0_identity_error, stage0_nested_scalars, strip_yaml_comment,
+    summarize, verdict,
 )
 
 
@@ -205,6 +206,37 @@ class TraceabilityTests(unittest.TestCase):
         yaml_parsed = yaml.safe_load(manifest.read_text(encoding="utf-8"))
         self.assertEqual(parsed["work_item_id"], yaml_parsed["work_item_id"])
         self.assertEqual(parsed["work_item_id"], AID)
+
+    def test_stage0_top_level_block_title_uses_decoded_yaml_value(self) -> None:
+        manifest = self.manifest_path()
+        for block_title in ("title: |\n", "title: |\n  \n"):
+            with self.subTest(block_title=block_title):
+                manifest.write_text(
+                    "record_type: STAGE_0_WORK_ITEM_REGISTRATION\n"
+                    "registration_status: PENDING_COORDINATOR_REGISTRATION\n"
+                    'date: "2026-12-01"\n'
+                    "work_item_id: {}\n".format(AID)
+                    + block_title,
+                    encoding="utf-8",
+                )
+                fields = parse_manifest_top_level(manifest)
+                self.assertEqual(fields["title"], "")
+                self.assertIn(
+                    "title/work_item.title",
+                    stage0_identity_error(AID, fields),
+                )
+
+    def test_stage0_identity_rejects_whitespace_only_title(self) -> None:
+        fields = {
+            "work_item_id": AID,
+            "title": " \t\n",
+            "registration_status": "PENDING_COORDINATOR_REGISTRATION",
+            "date": "2026-12-01",
+        }
+        self.assertIn(
+            "title/work_item.title",
+            stage0_identity_error(AID, fields),
+        )
 
     def test_nested_stage_zero_quoted_scalar_with_comment_matches_yaml(self) -> None:
         source = (
