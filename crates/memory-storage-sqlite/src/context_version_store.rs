@@ -4,7 +4,10 @@ use memory_domain::{
     ActorRef, ClaimRevisionRef, ConflictSetId, DomainError, FactRevisionRef, OpaqueId, ScopeRef,
     TimeValue,
 };
-use memory_storage::StorageError;
+use memory_storage::{
+    AppliedConflict, AppliedDecisionCommit, AppliedLedgerStore, AppliedPersistOutcome,
+    AppliedReceipt, AppliedUnresolvedCommit, AppliedUseStatus, StorageError,
+};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::{fmt, path::Path, time::Duration};
@@ -200,6 +203,7 @@ impl SqliteContextVersionStore {
         connection.busy_timeout(Duration::from_millis(5_000))?;
         connection.execute_batch(
             "PRAGMA journal_mode = WAL;
+             PRAGMA synchronous = FULL;
              PRAGMA foreign_keys = ON;
              PRAGMA busy_timeout = 5000;",
         )?;
@@ -240,6 +244,38 @@ impl SqliteContextVersionStore {
                ref_id TEXT NOT NULL,
                fence_cursor INTEGER NOT NULL CHECK (fence_cursor >= 0),
                PRIMARY KEY (ref_kind, ref_id)
+             );
+             CREATE TABLE IF NOT EXISTS context_g_applied (
+               record_id INTEGER PRIMARY KEY AUTOINCREMENT,
+               identity_key TEXT NOT NULL UNIQUE,
+               context_id TEXT NOT NULL,
+               context_version_id TEXT NOT NULL,
+               evidence_digest TEXT NOT NULL,
+               evidence_json TEXT NOT NULL,
+               forget_fence_namespace_ref TEXT NOT NULL,
+               forget_fence_generation_high_water INTEGER NOT NULL CHECK (forget_fence_generation_high_water >= 0),
+               use_status TEXT NOT NULL DEFAULT 'Current'
+                 CHECK (use_status IN ('Current', 'InvalidatedForCurrentUse')),
+               invalidated_by_fence_cursor INTEGER,
+               created_at TEXT NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS context_g_applied_version_idx
+               ON context_g_applied(context_version_id, use_status);
+             CREATE TABLE IF NOT EXISTS context_g_applied_conflicts (
+               identity_key TEXT NOT NULL,
+               conflicting_evidence_digest TEXT NOT NULL,
+               evidence_json TEXT NOT NULL,
+               created_at TEXT NOT NULL,
+               PRIMARY KEY (identity_key, conflicting_evidence_digest)
+             );
+             CREATE TABLE IF NOT EXISTS context_g_applied_unresolved (
+               identity_key TEXT PRIMARY KEY,
+               outcome_kind TEXT NOT NULL
+                 CHECK (outcome_kind IN ('HANDOFF_ACCEPTED', 'HANDOFF_REJECTED', 'NOT_INVOKED', 'UNKNOWN', 'IN_DOUBT')),
+               block_reason TEXT NOT NULL,
+               evidence_digest TEXT NOT NULL,
+               record_json TEXT NOT NULL,
+               created_at TEXT NOT NULL
              );",
         )?;
         Ok(())
@@ -369,13 +405,50 @@ impl SqliteContextVersionStore {
             return Err(DomainError::EmptyId.into());
         }
         let cursor = to_sqlite_integer(fence_cursor)?;
-        self.connection.execute(
+        let tx = SqliteUnitOfWork::begin(&mut self.connection)?;
+        tx.connection().execute(
             "INSERT INTO context_forget_fences(ref_kind, ref_id, fence_cursor)
              VALUES (?1, ?2, ?3)
              ON CONFLICT(ref_kind, ref_id) DO UPDATE SET
                fence_cursor = MAX(context_forget_fences.fence_cursor, excluded.fence_cursor)",
             params![ref_kind, ref_id, cursor],
         )?;
+
+        // Atomically invalidate current-use projection for historical Applied
+        // records whose ContextVersion pins the newly forgotten reference,
+        // preserving the immutable historical Applied row itself.
+        let mut affected_version_ids = Vec::new();
+        {
+            let mut stmt = tx
+                .connection()
+                .prepare("SELECT context_version_id, version_json FROM context_versions")?;
+            let rows = stmt.query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?;
+            for row in rows {
+                let (version_id, version_json) = row?;
+                let version = decode_version(&version_json)?;
+                if version_pins_reference(&version, ref_kind, ref_id) {
+                    affected_version_ids.push(version_id);
+                }
+            }
+        }
+        for version_id in affected_version_ids {
+            tx.connection().execute(
+                "UPDATE context_g_applied
+                 SET use_status = 'InvalidatedForCurrentUse',
+                     invalidated_by_fence_cursor = CASE
+                         WHEN invalidated_by_fence_cursor IS NULL THEN ?1
+                         WHEN invalidated_by_fence_cursor < ?1 THEN ?1
+                         ELSE invalidated_by_fence_cursor
+                     END
+                 WHERE context_version_id = ?2
+                   AND use_status = 'Current'",
+                params![cursor, version_id],
+            )?;
+        }
+
+        tx.commit()?;
         Ok(())
     }
 
@@ -462,6 +535,422 @@ impl SqliteContextVersionStore {
         tx.commit()?;
         Ok(Some(version))
     }
+}
+
+impl AppliedLedgerStore for SqliteContextVersionStore {
+    type Error = ContextVersionStoreError;
+
+    fn commit_applied_decision(
+        &mut self,
+        commit: &AppliedDecisionCommit,
+        expected_fence_namespace: &str,
+        recorded_at: &str,
+    ) -> Result<AppliedPersistOutcome, Self::Error> {
+        if commit.identity_key.len() != 64
+            || !commit.identity_key.bytes().all(|b| b.is_ascii_hexdigit())
+            || commit.evidence_digest.len() != 64
+            || !commit.evidence_digest.bytes().all(|b| b.is_ascii_hexdigit())
+            || commit.context_id.trim().is_empty()
+            || commit.context_version_id.trim().is_empty()
+            || commit.canonical_evidence_json.trim().is_empty()
+            || commit.forget_fence_currentness_proof_ref.trim().is_empty()
+            || commit.forget_fence_currentness_proof_digest.chars().count() < 16
+            || commit
+                .forget_fence_currentness_proof_digest
+                .chars()
+                .any(char::is_whitespace)
+            || commit.forget_fence_namespace_ref.trim().is_empty()
+            || expected_fence_namespace.trim().is_empty()
+            || recorded_at.trim().is_empty()
+        {
+            return Err(DomainError::EmptyId.into());
+        }
+
+        let identity_key = commit.identity_key.to_ascii_lowercase();
+        let evidence_digest = commit.evidence_digest.to_ascii_lowercase();
+        let evidence_json = commit.canonical_evidence_json.as_str();
+        let claimed_high_water = commit.forget_fence_generation_high_water;
+        let claimed_high_water_sql = to_sqlite_integer(claimed_high_water)?;
+
+        let tx = SqliteUnitOfWork::begin(&mut self.connection)?;
+
+        // 1. Check durable uniqueness first: exact replay returns original
+        //    receipt (including any subsequent InvalidatedForCurrentUse status);
+        //    conflicting digest is quarantined without overwriting original row.
+        let existing: Option<(i64, String, String, Option<i64>, String, i64)> = tx
+            .connection()
+            .query_row(
+                "SELECT record_id, evidence_digest, use_status, invalidated_by_fence_cursor,
+                        forget_fence_namespace_ref, forget_fence_generation_high_water
+                 FROM context_g_applied
+                 WHERE identity_key = ?1",
+                params![identity_key],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                        row.get(5)?,
+                    ))
+                },
+            )
+            .optional()?;
+
+        if let Some((
+            record_id,
+            existing_digest,
+            use_status_raw,
+            invalidated_cursor,
+            ns_ref,
+            hw_sql,
+        )) = existing
+        {
+            if existing_digest == evidence_digest {
+                let receipt = decode_applied_receipt(
+                    record_id,
+                    &identity_key,
+                    existing_digest,
+                    &use_status_raw,
+                    invalidated_cursor,
+                    ns_ref,
+                    hw_sql,
+                )?;
+                tx.commit()?;
+                return Ok(AppliedPersistOutcome::IdempotentReplay(receipt));
+            }
+
+            tx.connection().execute(
+                "INSERT OR IGNORE INTO context_g_applied_conflicts
+                   (identity_key, conflicting_evidence_digest, evidence_json, created_at)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![identity_key, evidence_digest, evidence_json, recorded_at],
+            )?;
+            tx.commit()?;
+            return Ok(AppliedPersistOutcome::Conflict(AppliedConflict {
+                identity_key,
+                original_evidence_digest: existing_digest,
+                conflicting_evidence_digest: evidence_digest,
+                record_id,
+            }));
+        }
+
+        // 2. Fail closed on ForgetFence namespace mismatch.
+        if commit.forget_fence_namespace_ref != expected_fence_namespace {
+            return Ok(AppliedPersistOutcome::BlockedByFenceNamespaceMismatch {
+                expected_namespace: expected_fence_namespace.to_string(),
+                observed_namespace: commit.forget_fence_namespace_ref.clone(),
+            });
+        }
+
+        // 3. Verify ContextVersion exists and matches context_id inside the same
+        //    BEGIN IMMEDIATE transaction (no TOCTOU window).
+        let version = tx
+            .connection()
+            .query_row(
+                "SELECT context_version_id, context_id, sequence, parent_version_id, version_json
+                 FROM context_versions
+                 WHERE context_version_id = ?1",
+                params![commit.context_version_id.as_str()],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                    ))
+                },
+            )
+            .optional()?
+            .map(decode_version_row_tuple)
+            .transpose()?;
+
+        let Some(version) = version else {
+            return Ok(AppliedPersistOutcome::BlockedByContextVersionNotFound);
+        };
+        if version.context_id.as_str() != commit.context_id {
+            return Ok(AppliedPersistOutcome::BlockedByContextVersionNotFound);
+        }
+
+        // 4. Atomically verify pinned truths are not forgotten and ForgetFence
+        //    high-water has not advanced past the claimed carrier generation.
+        match ensure_pinned_truth_not_forgotten(tx.connection(), &version.pinned_truths) {
+            Ok(()) => {}
+            Err(ContextVersionStoreError::ForgottenReference) => {
+                return Ok(AppliedPersistOutcome::BlockedByForgottenReference);
+            }
+            Err(other) => return Err(other),
+        }
+
+        let observed_cursor_sql: i64 = tx.connection().query_row(
+            "SELECT COALESCE(MAX(fence_cursor), 0) FROM context_forget_fences",
+            [],
+            |row| row.get(0),
+        )?;
+        let observed_cursor = u64::try_from(observed_cursor_sql).map_err(|_| {
+            ContextVersionStoreError::CorruptedVersion("negative forget fence cursor".into())
+        })?;
+        if observed_cursor > claimed_high_water {
+            return Ok(AppliedPersistOutcome::BlockedByForgetFence {
+                observed_cursor,
+                claimed_high_water,
+            });
+        }
+
+        // 5. Commit the unique immutable Full Applied row.
+        tx.connection().execute(
+            "INSERT INTO context_g_applied (
+               identity_key,
+               context_id,
+               context_version_id,
+               evidence_digest,
+               evidence_json,
+               forget_fence_namespace_ref,
+               forget_fence_generation_high_water,
+               use_status,
+               invalidated_by_fence_cursor,
+               created_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'Current', NULL, ?8)",
+            params![
+                identity_key.as_str(),
+                commit.context_id.as_str(),
+                commit.context_version_id.as_str(),
+                evidence_digest.as_str(),
+                evidence_json,
+                commit.forget_fence_namespace_ref.as_str(),
+                claimed_high_water_sql,
+                recorded_at,
+            ],
+        )?;
+        let record_id = tx.connection().last_insert_rowid();
+        tx.commit()?;
+
+        Ok(AppliedPersistOutcome::Committed(AppliedReceipt {
+            record_id,
+            identity_key,
+            evidence_digest,
+            use_status: AppliedUseStatus::Current,
+            forget_fence_namespace_ref: commit.forget_fence_namespace_ref.clone(),
+            forget_fence_generation_high_water: claimed_high_water,
+        }))
+    }
+
+    fn record_unresolved_outcome(
+        &mut self,
+        record: &AppliedUnresolvedCommit,
+        recorded_at: &str,
+    ) -> Result<(), Self::Error> {
+        if record.identity_key.len() != 64
+            || !record.identity_key.bytes().all(|b| b.is_ascii_hexdigit())
+            || record.evidence_digest.len() != 64
+            || !record.evidence_digest.bytes().all(|b| b.is_ascii_hexdigit())
+            || record.block_reason.trim().is_empty()
+            || record.record_json.trim().is_empty()
+            || recorded_at.trim().is_empty()
+        {
+            return Err(DomainError::EmptyId.into());
+        }
+        if !matches!(
+            record.outcome_kind.as_str(),
+            "HANDOFF_ACCEPTED" | "HANDOFF_REJECTED" | "NOT_INVOKED" | "UNKNOWN" | "IN_DOUBT"
+        ) {
+            return Err(ContextVersionStoreError::Sqlite(
+                "invalid unresolved outcome_kind".into(),
+            ));
+        }
+        let identity_key = record.identity_key.to_ascii_lowercase();
+        let evidence_digest = record.evidence_digest.to_ascii_lowercase();
+        let tx = SqliteUnitOfWork::begin(&mut self.connection)?;
+        tx.connection().execute(
+            "INSERT INTO context_g_applied_unresolved (
+               identity_key,
+               outcome_kind,
+               block_reason,
+               evidence_digest,
+               record_json,
+               created_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+             ON CONFLICT(identity_key) DO UPDATE SET
+               outcome_kind = excluded.outcome_kind,
+               block_reason = excluded.block_reason,
+               evidence_digest = excluded.evidence_digest,
+               record_json = excluded.record_json,
+               created_at = excluded.created_at",
+            params![
+                identity_key,
+                record.outcome_kind.as_str(),
+                record.block_reason.as_str(),
+                evidence_digest,
+                record.record_json.as_str(),
+                recorded_at,
+            ],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    fn read_applied_receipt(
+        &self,
+        identity_key: &str,
+    ) -> Result<Option<AppliedReceipt>, Self::Error> {
+        let row: Option<(i64, String, String, Option<i64>, String, i64)> = self
+            .connection
+            .query_row(
+                "SELECT record_id, evidence_digest, use_status, invalidated_by_fence_cursor,
+                        forget_fence_namespace_ref, forget_fence_generation_high_water
+                 FROM context_g_applied
+                 WHERE identity_key = ?1",
+                params![identity_key],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                        row.get(5)?,
+                    ))
+                },
+            )
+            .optional()?;
+
+        let Some((
+            record_id,
+            evidence_digest,
+            use_status_raw,
+            invalidated_cursor,
+            ns_ref,
+            hw_sql,
+        )) = row
+        else {
+            return Ok(None);
+        };
+
+        decode_applied_receipt(
+            record_id,
+            identity_key,
+            evidence_digest,
+            &use_status_raw,
+            invalidated_cursor,
+            ns_ref,
+            hw_sql,
+        )
+        .map(Some)
+    }
+
+    fn read_unresolved_outcome(
+        &self,
+        identity_key: &str,
+    ) -> Result<Option<AppliedUnresolvedCommit>, Self::Error> {
+        let row: Option<(String, String, String, String)> = self
+            .connection
+            .query_row(
+                "SELECT outcome_kind, block_reason, evidence_digest, record_json
+                 FROM context_g_applied_unresolved
+                 WHERE identity_key = ?1",
+                params![identity_key],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .optional()?;
+
+        let Some((outcome_kind, block_reason, evidence_digest, record_json)) = row else {
+            return Ok(None);
+        };
+        Ok(Some(AppliedUnresolvedCommit {
+            identity_key: identity_key.to_string(),
+            outcome_kind,
+            block_reason,
+            evidence_digest,
+            record_json,
+        }))
+    }
+
+    fn conflict_count(&self, identity_key: &str) -> Result<u64, Self::Error> {
+        let count: i64 = self.connection.query_row(
+            "SELECT COUNT(*) FROM context_g_applied_conflicts WHERE identity_key = ?1",
+            params![identity_key],
+            |row| row.get(0),
+        )?;
+        u64::try_from(count).map_err(|_| {
+            ContextVersionStoreError::CorruptedVersion("negative conflict count".into())
+        })
+    }
+}
+
+fn version_pins_reference(
+    version: &ImmutableContextVersion,
+    ref_kind: &str,
+    ref_id: &str,
+) -> bool {
+    version.pinned_truths.iter().any(|pinned| match ref_kind {
+        "FactRevision" => pinned
+            .fact_revision_ref
+            .as_ref()
+            .is_some_and(|r| r.as_str() == ref_id),
+        "ClaimRevision" => pinned
+            .claim_revision_ref
+            .as_ref()
+            .is_some_and(|r| r.as_str() == ref_id),
+        "ConflictSet" => pinned
+            .conflict_set_id
+            .as_ref()
+            .is_some_and(|r| r.as_str() == ref_id),
+        _ => false,
+    })
+}
+
+fn decode_applied_receipt(
+    record_id: i64,
+    identity_key: &str,
+    evidence_digest: String,
+    use_status_raw: &str,
+    invalidated_cursor: Option<i64>,
+    forget_fence_namespace_ref: String,
+    forget_fence_generation_high_water: i64,
+) -> Result<AppliedReceipt, ContextVersionStoreError> {
+    if identity_key.len() != 64 || !identity_key.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(ContextVersionStoreError::CorruptedVersion(
+            "corrupted identity_key hex".into(),
+        ));
+    }
+    let identity_key = identity_key.to_ascii_lowercase();
+    let high_water = u64::try_from(forget_fence_generation_high_water).map_err(|_| {
+        ContextVersionStoreError::CorruptedVersion("negative forget fence high-water".into())
+    })?;
+    let use_status = match use_status_raw {
+        "Current" => AppliedUseStatus::Current,
+        "InvalidatedForCurrentUse" => {
+            let cursor_sql = invalidated_cursor.ok_or_else(|| {
+                ContextVersionStoreError::CorruptedVersion(
+                    "InvalidatedForCurrentUse row missing invalidated_by_fence_cursor".into(),
+                )
+            })?;
+            let cursor = u64::try_from(cursor_sql).map_err(|_| {
+                ContextVersionStoreError::CorruptedVersion(
+                    "negative invalidated_by_fence_cursor".into(),
+                )
+            })?;
+            AppliedUseStatus::InvalidatedForCurrentUse {
+                invalidated_by_fence_cursor: cursor,
+            }
+        }
+        other => {
+            return Err(ContextVersionStoreError::CorruptedVersion(format!(
+                "unknown applied use_status: {other}"
+            )));
+        }
+    };
+
+    Ok(AppliedReceipt {
+        record_id,
+        identity_key,
+        evidence_digest,
+        use_status,
+        forget_fence_namespace_ref,
+        forget_fence_generation_high_water: high_water,
+    })
 }
 
 fn decode_version_row_tuple(

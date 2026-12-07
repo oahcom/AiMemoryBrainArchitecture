@@ -21,6 +21,7 @@ pub use applied_attestation::{
     AttestationVerifier, BoundAppliedAttestation, BoundDeliveryRecord, BoundDeliveryState,
     DeliveryIdentity,
 };
+pub use memory_context::ForgetFenceCurrentnessCarrier;
 
 /// Capability tier demonstrated by an adapter.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -462,6 +463,7 @@ pub fn validate_full_boundary_apply(
 pub struct DeliveryPayload {
     version: u64,
     content: String,
+    forget_fence_currentness: Option<ForgetFenceCurrentnessCarrier>,
 }
 
 impl DeliveryPayload {
@@ -480,6 +482,7 @@ impl DeliveryPayload {
         Ok(Self {
             version: snapshot.context_version,
             content,
+            forget_fence_currentness: None,
         })
     }
 
@@ -490,22 +493,99 @@ impl DeliveryPayload {
         &self.content
     }
 
+    /// Attach the four-field D-owned ForgetFence currentness carrier to this
+    /// delivery payload after fail-closed structural validation.
+    pub fn with_forget_fence_currentness(
+        mut self,
+        carrier: ForgetFenceCurrentnessCarrier,
+    ) -> Result<Self, AdapterError> {
+        carrier
+            .validate()
+            .map_err(|_| AdapterError::InvalidCurrentnessWitness {
+                field: "forget_fence_currentness",
+                reason: "carrier fields must be non-empty and proof digest must be >= 16 non-whitespace chars",
+            })?;
+        self.forget_fence_currentness = Some(carrier);
+        Ok(self)
+    }
+
+    /// Returns the attached four-field ForgetFence currentness carrier, if any.
+    pub fn forget_fence_currentness(&self) -> Option<&ForgetFenceCurrentnessCarrier> {
+        self.forget_fence_currentness.as_ref()
+    }
+
+    /// Fail-closed verification of the four-field ForgetFence currentness
+    /// carrier against an authoritative namespace and generation high-water.
+    ///
+    /// Missing carrier, malformed fields, cross-namespace proof reuse, stale
+    /// generation (`claimed < authoritative`), or unknown future generation
+    /// (`claimed > authoritative`) are all rejected fail-closed.
+    pub fn require_forget_fence_currentness(
+        &self,
+        expected_namespace: &str,
+        authoritative_high_water: u64,
+    ) -> Result<&ForgetFenceCurrentnessCarrier, AdapterError> {
+        if expected_namespace.trim().is_empty() {
+            return Err(AdapterError::InvalidCurrentnessWitness {
+                field: "forget_fence_namespace_ref",
+                reason: "expected namespace must not be empty",
+            });
+        }
+        let Some(carrier) = self.forget_fence_currentness.as_ref() else {
+            return Err(AdapterError::ForgetFenceNotCurrent {
+                observed_generation: 0,
+                current_generation: authoritative_high_water,
+            });
+        };
+        carrier
+            .validate()
+            .map_err(|_| AdapterError::InvalidCurrentnessWitness {
+                field: "forget_fence_currentness",
+                reason: "carrier fields failed fail-closed structural validation",
+            })?;
+        if carrier.forget_fence_namespace_ref != expected_namespace {
+            return Err(AdapterError::ForgetFenceNotCurrent {
+                observed_generation: carrier.forget_fence_generation_high_water,
+                current_generation: authoritative_high_water,
+            });
+        }
+        if carrier.forget_fence_generation_high_water != authoritative_high_water {
+            return Err(AdapterError::ForgetFenceNotCurrent {
+                observed_generation: carrier.forget_fence_generation_high_water,
+                current_generation: authoritative_high_water,
+            });
+        }
+        Ok(carrier)
+    }
+
     /// Test-only fixture constructor; production code must use `from_snapshot`.
     #[cfg(test)]
     fn new_for_test(version: u64, content: impl Into<String>) -> Self {
         Self {
             version,
             content: content.into(),
+            forget_fence_currentness: None,
         }
     }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ApplyOutcome {
+    /// Legacy compatibility variant; adapters must not mint G-owned Full Applied.
     Applied,
+    /// Legacy compatibility variant; adapters must not mint G-owned Full Applied.
     AlreadyApplied,
     MaterializedLocally,
     AlreadyMaterializedLocally,
+}
+
+impl ApplyOutcome {
+    /// Adapter-local delivery outcomes are never authoritative Owner G Full
+    /// Applied decisions (`phase-3.8.22` §1).
+    pub const fn is_authoritative_g_applied(self) -> bool {
+        let _ = self;
+        false
+    }
 }
 
 /// Delivery lifecycle states (inference-boundary-model.md §5).
@@ -987,7 +1067,11 @@ fn decode_state(text: &str) -> Option<SessionState> {
         if !tail.trim().is_empty() {
             return None;
         }
-        Some(DeliveryPayload { version, content })
+        Some(DeliveryPayload {
+            version,
+            content,
+            forget_fence_currentness: None,
+        })
     };
 
     Some(SessionState { applied, connected })
