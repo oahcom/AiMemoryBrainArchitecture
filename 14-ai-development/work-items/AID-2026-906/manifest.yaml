@@ -39,7 +39,7 @@ evidence: 14-ai-development/work-items/AID-2026-906/session-evidence.md
 documentation:
   - {path: "14-ai-development/work-items/AID-2026-906/prompt-v1.md", relationship: reference}
   - {path: "14-ai-development/work-items/AID-2026-906/session-evidence.md", relationship: evidence}
-  - {path: "ARCHITECTURE_ROADMAP.md", relationship: normative}
+  - {path: "ARCHITECTURE_ROADMAP.md", relationship: reference}
   - {path: "10-storage-consistency/storage-physical-consistency-contract.md", relationship: normative}
   - {path: "docs/en/10-storage-consistency/storage-physical-consistency-contract.md", relationship: normative}
   - {path: "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md", relationship: normative}

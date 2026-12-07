@@ -1,6 +1,6 @@
 # BASELINE_PROMPT — oahcom/AiMemoryBrainArchitecture
 - Baseline: latest `origin/release/YYYY-MM-DD`; `main` is promotion-only.
-- 14 Rust crates map 1:1 to 14 spec layers. `ai-memory-adapter`: SQLite `memory-stdio` and WorkItem context injection; `chatgpt-session-ops`: session transport only, zero business tables; `vm43-ops`: isolated `vm-43-ubuntu` deployment/systemd. 三个幽灵模块归属 `memory-runtime`，严禁独立建 crate。
+- 14 Rust crates are currently paired 1:1 with 14 spec layers as a **non-normative navigation reference** only; the mapping establishes no architecture requirement and `crates/**` has zero architecture authority. `ai-memory-adapter`: SQLite `memory-stdio` and WorkItem context injection; `chatgpt-session-ops`: session transport only, zero business tables; `vm43-ops`: isolated `vm-43-ubuntu` deployment/systemd. 三个幽灵模块归属 `memory-runtime`，严禁独立建 crate。
 
 ## English
 - Claim Issues atomically: `python3 scripts/ci/claim_issue.py --issue <N> --session <ID>`.
@@ -14,7 +14,7 @@
 - Never overwrite historical prompts/contracts, cite deprecated v1 bans against local coding agents or `so-mcp`, self-approve, bypass the Release Train, or emit >4096-byte/non-deterministic digests.
 
 ## 中文
-- 14 个核心 Rust crate 与 14 层规范一一对应。`ai-memory-adapter`：SQLite `memory-stdio` 和 WorkItem 上下文注入；`chatgpt-session-ops`：仅会话传输、零业务表；`vm43-ops`：`vm-43-ubuntu` 隔离部署/systemd。Memory Lifecycle Manager、Activation Policy Engine、Retrieval Engine 均归属 `memory-runtime`，严禁独立建 crate。
+- 14 个核心 Rust crate 与 14 层规范当前一一对应，但该映射仅为**非规范导航参考**：不构成架构要求，`crates/**` 零架构权威。`ai-memory-adapter`：SQLite `memory-stdio` 和 WorkItem 上下文注入；`chatgpt-session-ops`：仅会话传输、零业务表；`vm43-ops`：`vm-43-ubuntu` 隔离部署/systemd。Memory Lifecycle Manager、Activation Policy Engine、Retrieval Engine 均归属 `memory-runtime`，严禁独立建 crate。
 - 原子认领 Issue：`python3 scripts/ci/claim_issue.py --issue <N> --session <ID>`。
 - **永久基线：** 所有开发分支从最新 `origin/release/YYYY-MM-DD` 创建；冲突解决、变基均对齐该发布分支；所有 PR 均以最新活动发布分支为 base。开发、冲突解决、变基及 PR 目标严禁使用 `origin/main`。`main` 仅为发布列车晋升目标；只有发布列车可将 `release/YYYY-MM-DD` 晋升至 `main`。
 - `ready-for-release` 须通过必选 CI 及连续两次独立冷启动审查。每个 PR 须有两次绑定精确 `head_sha` 的独立六维审查及 `AIMBA_REVIEW_EVIDENCE`；worker、reviewer_1、reviewer_2 UUID 互异。
