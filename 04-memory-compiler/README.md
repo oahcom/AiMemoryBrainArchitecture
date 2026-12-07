@@ -13,7 +13,7 @@ document_metadata:
         value: "bad5cd8c2a426ed2a439342d0fdf1c62ef17897974d3cd5e9f2a4855ab0bf99e"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: this root README is Canonical / Informative, while the EN and ZH-CN files are Non-Canonical / Informative mirrors. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
@@ -147,3 +147,7 @@ CANDIDATE descriptions are not approved schemas. E emits neutral CandidatePropos
 | Global Forget completion semantics and authoritative Forget ownership; E does not own global completion. | I — Security Governance | NEEDS-HUMAN |
 | Persistence contract, storage integration, and cross-owner storage behavior required by compiler consumers. | Storage — Storage/Consistency | NEEDS-HUMAN |
 | Cross-owner consistency, lifecycle coordination, and consistency guarantees spanning admission, publication, Forget, and storage. | Storage — Storage/Consistency | NEEDS-HUMAN |
+
+## BMCP protocol-version lifecycle compatibility
+
+BMCP producer admission and publication MUST consult [`08-bmcp-protocol/version-lifecycle-state-machine.md`](../08-bmcp-protocol/version-lifecycle-state-machine.md) and [`version-release-policy.yaml`](../08-bmcp-protocol/version-release-policy.yaml). Emit new requests only under the Phase 1 Baseline or a formally declared Canonical Current; when Canonical Current is `NOT_DECLARED`, the valid Phase 1 Baseline remains admissible. All new requests for a `Deprecated` version MUST currently fail closed (be rejected): no approved `legacy_compat_grant` schema, independent validator, or runtime execution path exists. Only after the grant schema, validation rules, and runtime execution path are all formally approved and enabled may a new `Deprecated` request be admitted under authorization within a controlled compatibility window. Candidate, Superseded, Archived, and formally retired versions fail closed. Never infer supersession from version ordering. This is a documentation obligation, not evidence of implementation.
