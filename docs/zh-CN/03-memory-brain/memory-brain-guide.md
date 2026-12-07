@@ -93,11 +93,11 @@ Relation 是带类型的关联，必须验证端点、方向性、Scope、时间
 
 ## 6. Canonical Cursor 模型
 
-D 为每个 Canonical Memory Authority 定义一个全局有序 CanonicalCommitCursor。其他游标属于独立的类型化命名空间：
+D 在每个 tenant/shard 分区内独立签发 CanonicalCommitCursor；跨分区、跨 Authority 或跨 Epoch 不可比较。MemoryVersion 表示内容版本，不是提交位置。其他游标属于独立的类型化命名空间：
 
 | Cursor | 作用范围 | 排序对象 |
 |---|---|---|
-| CanonicalCommitCursor | 一个 Brain Authority | 成功的 Canonical Transaction |
+| CanonicalCommitCursor | 一个 tenant/shard 分区（绑定 Authority + Epoch） | 该分区内成功的 Canonical Transaction；跨分区无顺序 |
 | AggregateRevision | 一个 Aggregate | 该 Aggregate 的不可变修订 |
 | LifecycleEventCursor | 一个 Memory | 追加式 Lifecycle Event |
 | IndexWatermark | 一个 Index Partition | 该分区已连续处理的 Canonical Commit 前缀 |
