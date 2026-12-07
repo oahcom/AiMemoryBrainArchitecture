@@ -66,7 +66,7 @@ The Work Item's shared evidence and registration context remains in:
 
 The first-round review disposition remains `REJECT` for Reviewers A, B, and C. Recording and applying finalization corrections does not change those review outcomes. No second-round review completion, second-round approval, or Owner acceptance is claimed by this file.
 
-## First-Round P1 Disposition & Provenance Matrix (10 Recorded Findings)
+## First-Round P1 Disposition & Provenance Matrix (6 Itemized Findings; 4 Transcript-Unavailable Placeholders)
 
 This matrix separates the six itemized Reviewer B/C findings preserved in `prompt-v2.md` from the four Reviewer A findings whose individual transcript text is unavailable. Line references below refer to the current PR decision-register files at the time this evidence update was prepared; Chinese and English references are both supplied.
 
