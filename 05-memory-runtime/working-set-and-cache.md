@@ -76,7 +76,7 @@ Cache families:
 - Index Cache: backend-local posting/vector/graph/temporal pages; must be physically partitioned or enforce safe scoped access semantics.
 
 ## 6. Session Isolation
-Each Runtime Session has its own Working Set namespace. No implicit sharing across Agent, Agent Instance, Task, Session or Environment. Cross-session reuse is permitted only in lower-level caches when the key fully partitions principal, scopes, environment, permission/Forget epochs and exact versions, and every read is reauthorized. Session close destroys the Working Set namespace or makes it unreachable pending bounded cleanup.
+Each Runtime Session has its own Working Set namespace. No implicit sharing across Agent, Agent Instance, Task, Session or Environment. Cross-session reuse is permitted only in lower-level caches when the key fully partitions principal, scopes, environment, permission epoch and scope/partition invalidation generation (with independent D Forget fence validation) and exact versions, and every read is reauthorized. Session close destroys the Working Set namespace or makes it unreachable pending bounded cleanup.
 
 ## 7. Cache Key
 A cache lookup key must bind every dimension that can change visibility or semantics while isolating invalidation blast radius by Scope:

@@ -296,6 +296,22 @@
         "é": 2
       },
       "expected_error_code": "nfc_key_collision"
+    },
+    {
+      "id": "reject_integer_above_u64_max",
+      "mode": "strict_verify",
+      "payload": {
+        "n": 18446744073709551616
+      },
+      "expected_error_code": "integer_out_of_range"
+    },
+    {
+      "id": "reject_integer_below_i64_min",
+      "mode": "strict_verify",
+      "payload": {
+        "n": -9223372036854775809
+      },
+      "expected_error_code": "integer_out_of_range"
     }
   ]
 }

@@ -173,20 +173,42 @@ pub enum Phase1Mode {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Phase1CanonicalError {
-    ControlCharacter { path: String, codepoint: u32 },
-    FloatingPointNotAllowed { path: String },
-    NonNfcString { path: String },
-    NfcKeyCollision { path: String, normalized_key: String },
+    ControlCharacter {
+        path: String,
+        codepoint: u32,
+    },
+    FloatingPointNotAllowed {
+        path: String,
+    },
+    IntegerOutOfRange {
+        path: String,
+    },
+    NonNfcString {
+        path: String,
+    },
+    NfcKeyCollision {
+        path: String,
+        normalized_key: String,
+    },
 }
 
 impl fmt::Display for Phase1CanonicalError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::ControlCharacter { path, codepoint } => {
-                write!(f, "{path}: control character U+{codepoint:04X} is forbidden in Phase 1")
+                write!(
+                    f,
+                    "{path}: control character U+{codepoint:04X} is forbidden in Phase 1"
+                )
             }
             Self::FloatingPointNotAllowed { path } => {
                 write!(f, "{path}: floating-point numbers are forbidden in Phase 1")
+            }
+            Self::IntegerOutOfRange { path } => {
+                write!(
+                    f,
+                    "{path}: integer is outside supported 64-bit range [-(2^63), 2^64 - 1]"
+                )
             }
             Self::NonNfcString { path } => {
                 write!(f, "{path}: string is not in Unicode NFC form")
@@ -206,6 +228,25 @@ impl fmt::Display for Phase1CanonicalError {
 
 impl std::error::Error for Phase1CanonicalError {}
 
+fn classify_non_64bit_number(n: &serde_json::Number, path: &str) -> Phase1CanonicalError {
+    const MIN_I64_F64: f64 = -9_223_372_036_854_775_808.0; // -2^63 (exact in IEEE-754 f64)
+    const MAX_U64_PLUS_ONE_F64: f64 = 18_446_744_073_709_551_616.0; // 2^64 (exact in IEEE-754 f64)
+    let raw = n.to_string();
+    let is_plain_integer_repr = !raw.contains('.') && !raw.contains('e') && !raw.contains('E');
+    if is_plain_integer_repr
+        || n.as_f64()
+            .is_some_and(|f| f.is_finite() && (f <= MIN_I64_F64 || f >= MAX_U64_PLUS_ONE_F64))
+    {
+        Phase1CanonicalError::IntegerOutOfRange {
+            path: path.to_owned(),
+        }
+    } else {
+        Phase1CanonicalError::FloatingPointNotAllowed {
+            path: path.to_owned(),
+        }
+    }
+}
+
 fn check_no_control_chars(s: &str, path: &str) -> Result<(), Phase1CanonicalError> {
     for ch in s.chars() {
         let cp = ch as u32;
@@ -219,11 +260,7 @@ fn check_no_control_chars(s: &str, path: &str) -> Result<(), Phase1CanonicalErro
     Ok(())
 }
 
-fn process_string(
-    s: &str,
-    path: &str,
-    mode: Phase1Mode,
-) -> Result<String, Phase1CanonicalError> {
+fn process_string(s: &str, path: &str, mode: Phase1Mode) -> Result<String, Phase1CanonicalError> {
     check_no_control_chars(s, path)?;
     match mode {
         Phase1Mode::StrictVerify => {
@@ -270,9 +307,7 @@ fn write_canonical_value(
             } else if let Some(u) = n.as_u64() {
                 out.push_str(&u.to_string());
             } else {
-                return Err(Phase1CanonicalError::FloatingPointNotAllowed {
-                    path: path.to_owned(),
-                });
+                return Err(classify_non_64bit_number(n, path));
             }
         }
         Value::String(s) => {
@@ -340,9 +375,7 @@ pub fn verify_value_phase1_nfc(value: &Value) -> Result<(), Phase1CanonicalError
                 if n.as_i64().is_some() || n.as_u64().is_some() {
                     Ok(())
                 } else {
-                    Err(Phase1CanonicalError::FloatingPointNotAllowed {
-                        path: path.to_owned(),
-                    })
+                    Err(classify_non_64bit_number(n, path))
                 }
             }
             Value::String(s) => {
@@ -357,7 +390,8 @@ pub fn verify_value_phase1_nfc(value: &Value) -> Result<(), Phase1CanonicalError
             }
             Value::Object(map) => {
                 for (k, v) in map {
-                    let _ = process_string(k, &format!("{path}.<key:{k}>"), Phase1Mode::StrictVerify)?;
+                    let _ =
+                        process_string(k, &format!("{path}.<key:{k}>"), Phase1Mode::StrictVerify)?;
                     walk(v, &format!("{path}.{k}"))?;
                 }
                 Ok(())
@@ -427,10 +461,7 @@ pub struct FinalRequestHash(String);
 macro_rules! impl_typed_digest {
     ($ty:ident, $domain:expr) => {
         impl $ty {
-            pub fn compute(
-                value: &Value,
-                mode: Phase1Mode,
-            ) -> Result<Self, Phase1CanonicalError> {
+            pub fn compute(value: &Value, mode: Phase1Mode) -> Result<Self, Phase1CanonicalError> {
                 let bytes = canonicalize_phase1_json(value, mode)?;
                 Ok(Self(sha256_hex_with_domain($domain, &bytes)))
             }

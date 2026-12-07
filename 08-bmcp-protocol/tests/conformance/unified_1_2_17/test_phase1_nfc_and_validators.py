@@ -23,9 +23,13 @@ from phase1_nfc_digest import (  # noqa: E402
     FinalRequestHash,
     LineageManifestDigest,
     ManagedRegionHash,
+    PHASE1_NFC_PINNED_UNICODE_VERSION,
     Phase1CanonicalError,
+    Phase1NfcDigestError,
     Phase1Mode,
+    RUNTIME_UNICODE_VERSION,
     TargetSetDigest,
+    assert_unicode_version_compatible,
     canonicalize_phase1_json,
     is_nfc,
     normalize_nfc,
@@ -187,6 +191,143 @@ def _valid_legacy_samples() -> dict[str, dict]:
             "request_member_set_root": _hex64("1"),
             "admission_member_set_root": _hex64("2"),
             "participant_manifest_record_digest": _hex64("3"),
+        },
+        "RECOVERY_EPOCH_COMPLETED": {
+            "schema_id": "bmcp.recovery-cutoff",
+            "schema_version": "1.0.5",
+            "message_type": "RECOVERY_EPOCH_COMPLETED",
+            "message_id": "msg:epoch:done:1",
+            "recovery_epoch_ref": "epoch:1",
+            "final_batch_ref": "batch:1",
+            "final_batch_digest": _hex64("a"),
+            "participant_manifest_content_digest": _hex64("b"),
+            "required_owner_release_refs": ["rel:I:1", "rel:D:1", "rel:C:1"],
+            "all_rounds_root": _hex64("c"),
+            "completion_observation_ref": "obs:1",
+            "quorum_commit_proof_ref": "quorum:1",
+            "envelope": _recovery_envelope(),
+            "participant_manifest_record_digest": _hex64("d"),
+        },
+        "JF10_PREPARE_INTENT_REGISTERED": {
+            "schema_id": "bmcp.applied-ack",
+            "schema_version": "1.1.1",
+            "message_type": "JF10_PREPARE_INTENT_REGISTERED",
+            "message_id": "msg-pi-1",
+            "message_nonce": "nonce-1",
+            "audience": "aud",
+            "runtime_session_ref": "sess-1",
+            "causal_order_profile_ref": "CausalOrderProfile/1.0",
+            "causal_order_coordinator_ref": "coc-1",
+            "causal_order_domain_ref": "dom-1",
+            "causal_order_transaction_ref": "tx-1",
+            "canonicalization_profile_id": "BMCP-PHASE1-NFC-V1",
+            "digest_algorithm": "SHA-256",
+            "payload_digest": _hex64("a"),
+            "integrity_proof_ref": "proof-1",
+            "channel_binding_proof_ref": "cb-1",
+            "sender_authority_ref": "auth-coc",
+            "publication_operation_id": "pub-1",
+            "request_digest": _hex64("b"),
+            "owner_boundary": "boundary-1",
+            "participant_intent_ref": "intent-1",
+            "policy_domain_ref": "policy-1",
+            "participant_digest": _hex64("c"),
+            "storage_authority_db_ref": "db-1",
+            "prepare_intent_state": "REGISTERED",
+            "prepare_intent_coc_position": "pos-1",
+            "prepare_intent_coc_epoch": "1",
+            "prepare_intent_entry_digest": _hex64("d"),
+            "applicable_d_fence_request_refs": [],
+            "d_fence_completeness_attestation_ref": "att-1",
+            "registration_commit_proof_ref": "reg-proof-1",
+            "prepared_participant_ref": "part-1",
+            "prepared_transaction_gid": "GID_1",
+        },
+        "JF10_PREPARED_PARTICIPANT_REGISTERED": {
+            "schema_id": "bmcp.applied-ack",
+            "schema_version": "1.1.1",
+            "message_type": "JF10_PREPARED_PARTICIPANT_REGISTERED",
+            "message_id": "msg-pp-1",
+            "message_nonce": "nonce-2",
+            "audience": "aud",
+            "runtime_session_ref": "sess-1",
+            "causal_order_profile_ref": "CausalOrderProfile/1.0",
+            "causal_order_coordinator_ref": "coc-1",
+            "causal_order_domain_ref": "dom-1",
+            "causal_order_transaction_ref": "tx-1",
+            "canonicalization_profile_id": "BMCP-PHASE1-NFC-V1",
+            "digest_algorithm": "SHA-256",
+            "payload_digest": _hex64("a"),
+            "integrity_proof_ref": "proof-1",
+            "channel_binding_proof_ref": "cb-1",
+            "sender_authority_ref": "auth-coc",
+            "publication_operation_id": "pub-1",
+            "request_digest": _hex64("b"),
+            "owner_boundary": "boundary-1",
+            "participant_intent_ref": "intent-1",
+            "policy_domain_ref": "policy-1",
+            "participant_digest": _hex64("c"),
+            "storage_authority_db_ref": "db-1",
+            "prepared_participant_receipt_ref": "rcpt-1",
+            "prepared_participant_receipt_digest": _hex64("d"),
+            "storage_prepare_state": "PREPARED_DURABLE",
+            "prepared_coc_position": "pos-2",
+            "prepared_coc_epoch": "1",
+            "prepared_entry_digest": _hex64("e"),
+            "prepare_intent_coc_position": "pos-1",
+            "prepare_intent_entry_digest": _hex64("f"),
+            "storage_private_visibility_state": "NOT_VISIBLE",
+            "storage_lock_retention_state": "RETAINED",
+            "registration_commit_proof_ref": "reg-proof-2",
+            "prepared_participant_ref": "part-1",
+            "prepared_transaction_gid": "GID_1",
+            "engine_native_transaction_xid_ref": "12345",
+            "postgres_system_identifier": "1234567890",
+            "target_database_oid": "16384",
+            "prepare_timeline": 1,
+            "prepare_lsn": "0/16B3748",
+            "storage_signer_key_version": "1",
+        },
+        "JF10_BRIDGE_RECONCILIATION_RECORDED": {
+            "schema_id": "bmcp.applied-ack",
+            "schema_version": "1.1.1",
+            "message_type": "JF10_BRIDGE_RECONCILIATION_RECORDED",
+            "message_id": "msg-br-1",
+            "message_nonce": "nonce-3",
+            "audience": "aud",
+            "runtime_session_ref": "sess-1",
+            "causal_order_profile_ref": "CausalOrderProfile/1.0",
+            "causal_order_coordinator_ref": "coc-1",
+            "causal_order_domain_ref": "dom-1",
+            "causal_order_transaction_ref": "tx-1",
+            "canonicalization_profile_id": "BMCP-PHASE1-NFC-V1",
+            "digest_algorithm": "SHA-256",
+            "payload_digest": _hex64("a"),
+            "integrity_proof_ref": "proof-1",
+            "channel_binding_proof_ref": "cb-1",
+            "sender_authority_ref": "auth-coc",
+            "publication_operation_id": "pub-1",
+            "request_digest": _hex64("b"),
+            "owner_boundary": "boundary-1",
+            "participant_intent_ref": "intent-1",
+            "policy_domain_ref": "policy-1",
+            "participant_digest": _hex64("c"),
+            "storage_authority_db_ref": "db-1",
+            "reconciliation_id": "rec-1",
+            "reconciliation_digest": _hex64("d"),
+            "reconciliation_state": "RECONCILED_TERMINAL",
+            "reconciled_coc_prefix_position": "pos-5",
+            "reconciled_coc_prefix_digest": _hex64("e"),
+            "i_authoritative_lookup_ref": "i-lookup-1",
+            "i_lookup_state": "COMMIT_WON",
+            "storage_authoritative_lookup_ref": "s-lookup-1",
+            "storage_lookup_state": "UNKNOWN",
+            "d_barrier_lookup_ref": "d-lookup-1",
+            "d_barrier_state": "SATISFIED",
+            "reconciliation_observation_ref": "obs-1",
+            "coc_commit_proof_ref": "coc-proof-3",
+            "prepared_participant_ref": "part-1",
+            "prepared_transaction_gid": "GID_1",
         },
         "I_JF10_TERMINAL_DECISION_OBSERVED": {
             "schema_id": "bmcp.applied-ack",
@@ -443,6 +584,24 @@ class Phase1NfcAndSemanticValidatorsTests(unittest.TestCase):
             TargetSetDigest.compute({"v": "A"}).hex_digest,
         )
 
+    def test_02b_unicode_version_pin_and_integer_bounds(self) -> None:
+        self.assertEqual(PHASE1_NFC_PINNED_UNICODE_VERSION, "15.0.0")
+        self.assertEqual(RUNTIME_UNICODE_VERSION, "15.0.0")
+        assert_unicode_version_compatible()
+
+        self.assertEqual(
+            canonicalize_phase1_json({"n": -(1 << 63)}).decode("utf-8"),
+            '{"n":-9223372036854775808}',
+        )
+        self.assertEqual(
+            canonicalize_phase1_json({"n": (1 << 64) - 1}).decode("utf-8"),
+            '{"n":18446744073709551615}',
+        )
+        for bad in (1 << 64, -(1 << 63) - 1):
+            with self.assertRaises(Phase1NfcDigestError) as ctx:
+                canonicalize_phase1_json({"n": bad})
+            self.assertEqual(ctx.exception.code, "integer_out_of_range")
+
     def test_03_unified_1_2_17_semantic_validator_all_11_valid_and_negatives(self) -> None:
         covered: set[str] = set()
         for path in sorted(VALID_UNIFIED_DIR.glob("*.json")):
@@ -487,6 +646,11 @@ class Phase1NfcAndSemanticValidatorsTests(unittest.TestCase):
         ]
         res = validate_legacy_message(bad_join)
         self.assertEqual(res["status"], "INVALID")
+
+        # Negative: Unified 1.2.17 overlapping message_type must not route as legacy
+        unified_epoch = json.loads((VALID_UNIFIED_DIR / "recovery_epoch_completed.json").read_text())
+        res_u = validate_legacy_message(unified_epoch)
+        self.assertEqual(res_u["status"], "INVALID")
 
 
 if __name__ == "__main__":

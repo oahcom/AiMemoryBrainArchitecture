@@ -70,12 +70,50 @@ MESSAGE_TYPE_TO_FAMILY = {
     "OWNER_ADMISSION_SNAPSHOT_ATTESTATION": "recovery_cutoff_1_0_5",
     "RECOVERY_CUTOFF_BATCH": "recovery_cutoff_1_0_5",
     "OWNER_GATE_RELEASE_ATTESTATION": "recovery_cutoff_1_0_5",
+    "RECOVERY_EPOCH_COMPLETED": "recovery_cutoff_1_0_5",
+    "JF10_PREPARE_INTENT_REGISTERED": "applied_ack_1_1_1",
+    "JF10_PREPARED_PARTICIPANT_REGISTERED": "applied_ack_1_1_1",
+    "JF10_BRIDGE_RECONCILIATION_RECORDED": "applied_ack_1_1_1",
     "I_JF10_TERMINAL_DECISION_OBSERVED": "applied_ack_1_1_1",
     "STORAGE_JF10_PARTICIPANT_RESOLVED": "applied_ack_1_1_1",
     "RECOVERY_JOIN_PROOF": "recovery_join_1_0_2",
     "Storage.PreparedParticipantReceipt": "storage_proof_1_0_0",
     "Storage.StorageResolutionProof": "storage_proof_1_0_0",
 }
+
+_LEGACY_OVERLAP_RECOVERY_105 = {"RECOVERY_EPOCH_COMPLETED"}
+_LEGACY_OVERLAP_APPLIED_ACK_111 = {
+    "JF10_PREPARE_INTENT_REGISTERED",
+    "JF10_PREPARED_PARTICIPANT_REGISTERED",
+    "JF10_BRIDGE_RECONCILIATION_RECORDED",
+}
+
+
+def _resolve_legacy_family(message: dict[str, Any]) -> tuple[str | None, str | None]:
+    """Route by (schema_id, schema_version/schema_artifact_revision, message_type)."""
+    mt = message.get("message_type")
+    if not isinstance(mt, str):
+        return None, f"unsupported legacy message_type: {mt!r}"
+    schema_id = message.get("schema_id")
+    schema_version = message.get("schema_version")
+    schema_rev = message.get("schema_artifact_revision")
+
+    if schema_id == "bmcp.coc-jf10-unified" or schema_rev == "1.2.17":
+        return None, (
+            f"message {mt!r} belongs to Unified 1.2.17 (schema_id={schema_id!r}, "
+            f"schema_artifact_revision={schema_rev!r}); use unified_1_2_17_semantic_validator"
+        )
+    if mt in _LEGACY_OVERLAP_RECOVERY_105:
+        if schema_id == "bmcp.recovery-cutoff" or (schema_rev is None and schema_version == "1.0.5"):
+            return "recovery_cutoff_1_0_5", None
+        return None, f"{mt}: expected legacy recovery-cutoff 1.0.5 header"
+    if mt in _LEGACY_OVERLAP_APPLIED_ACK_111:
+        if schema_id == "bmcp.applied-ack" or (schema_rev is None and schema_version == "1.1.1"):
+            return "applied_ack_1_1_1", None
+        return None, f"{mt}: expected legacy applied-ack 1.1.1 header"
+    if mt in MESSAGE_TYPE_TO_FAMILY:
+        return MESSAGE_TYPE_TO_FAMILY[mt], None
+    return None, f"unsupported legacy message_type: {mt!r}"
 
 
 class DuplicateJSONKeyError(ValueError):
@@ -148,14 +186,9 @@ def validate_legacy_message(message: dict[str, Any]) -> dict[str, Any]:
         return _fail(None, None, ["root message must be an object"])
 
     mt = message.get("message_type")
-    if not isinstance(mt, str) or mt not in MESSAGE_TYPE_TO_FAMILY:
-        return _fail(
-            mt if isinstance(mt, str) else None,
-            None,
-            [f"unsupported legacy message_type: {mt!r}"],
-        )
-
-    family = MESSAGE_TYPE_TO_FAMILY[mt]
+    family, route_err = _resolve_legacy_family(message)
+    if family is None:
+        return _fail(mt if isinstance(mt, str) else None, None, [route_err or "invalid route"])
     validator = (
         _OWNER_SNAPSHOT_VALIDATOR
         if mt == "OWNER_ADMISSION_SNAPSHOT_ATTESTATION"
@@ -230,6 +263,25 @@ def validate_legacy_message(message: dict[str, Any]) -> dict[str, Any]:
         if message.get("release_kind") != "OUTAGE_ADMISSION_RELEASE_ONLY":
             errors.append("release_kind must be OUTAGE_ADMISSION_RELEASE_ONLY")
         checked.append("release_kind_outage_admission_only")
+
+    elif mt == "RECOVERY_EPOCH_COMPLETED":
+        refs = message.get("required_owner_release_refs")
+        if not isinstance(refs, list) or len(refs) < 3 or len(set(refs)) != len(refs):
+            errors.append("required_owner_release_refs must contain at least 3 unique refs")
+        checked.append("required_owner_release_refs_min3_unique")
+
+    elif mt == "JF10_PREPARE_INTENT_REGISTERED":
+        fences = message.get("applicable_d_fence_request_refs")
+        if isinstance(fences, list) and len(fences) == 0:
+            if not isinstance(message.get("d_fence_completeness_attestation_ref"), str) or not message.get("d_fence_completeness_attestation_ref"):
+                errors.append("empty applicable_d_fence_request_refs requires d_fence_completeness_attestation_ref")
+        checked.append("jf10_prepare_intent_1_1_1_fence_completeness")
+
+    elif mt == "JF10_PREPARED_PARTICIPANT_REGISTERED":
+        checked.append("jf10_prepared_participant_1_1_1_binding")
+
+    elif mt == "JF10_BRIDGE_RECONCILIATION_RECORDED":
+        checked.append("jf10_bridge_reconciliation_1_1_1_binding")
 
     elif mt == "I_JF10_TERMINAL_DECISION_OBSERVED":
         checked.append("revocation_request_state_conditional")

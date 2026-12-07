@@ -97,7 +97,7 @@ Cache Family：
 
 每个 Runtime Session 都有自己的 Working Set Namespace。Agent、Agent Instance、Task、Session 或 Environment 之间不得隐式共享。
 
-只有当低层 Cache Key 完整分区 Principal、Scope、Environment、Permission/Forget Epoch 和准确 Version，且每次 Read 都重新授权时，才允许跨 Session 复用。
+只有当低层 Cache Key 完整分区 Principal、Scope、Environment、Permission Epoch 和 Scope/分区级失效代次（并辅以独立的 D Forget 栅栏校验）以及准确 Version，且每次 Read 都重新授权时，才允许跨 Session 复用。
 
 Session Close 时销毁 Working Set Namespace，或使其不可访问，并等待有界清理。
 

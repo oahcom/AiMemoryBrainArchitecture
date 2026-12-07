@@ -15,7 +15,13 @@ from enum import Enum
 from typing import Any
 
 PHASE1_NFC_PROFILE_ID = "BMCP-PHASE1-NFC-V1"
-PHASE1_NFC_UNICODE_VERSION = unicodedata.unidata_version
+PHASE1_NFC_PINNED_UNICODE_VERSION = "15.0.0"
+RUNTIME_UNICODE_VERSION = unicodedata.unidata_version
+PHASE1_NFC_UNICODE_VERSION = PHASE1_NFC_PINNED_UNICODE_VERSION
+
+# Exact 64-bit integer range matching Rust serde_json::Number (i64 | u64)
+PHASE1_INT_MIN = -(1 << 63)
+PHASE1_INT_MAX = (1 << 64) - 1
 
 
 class Phase1Mode(str, Enum):
@@ -42,6 +48,22 @@ class Phase1CanonicalError(ValueError):
         self.code = code
         self.path = path
         self.message = message
+
+
+Phase1NfcDigestError = Phase1CanonicalError
+
+
+def assert_unicode_version_compatible() -> None:
+    """Assert Python's runtime Unicode database matches the pinned Phase 1 NFC version."""
+    if RUNTIME_UNICODE_VERSION != PHASE1_NFC_PINNED_UNICODE_VERSION:
+        raise Phase1NfcDigestError(
+            "unicode_version_mismatch",
+            "$",
+            (
+                f"runtime Unicode version {RUNTIME_UNICODE_VERSION!r} does not match "
+                f"pinned Phase 1 NFC Unicode version {PHASE1_NFC_PINNED_UNICODE_VERSION!r}"
+            ),
+        )
 
 
 def is_nfc(text: str) -> bool:
@@ -86,6 +108,15 @@ def _transform_value(value: Any, path: str, mode: Phase1Mode) -> Any:
     if value is None or isinstance(value, bool):
         return value
     if isinstance(value, int):
+        if value < PHASE1_INT_MIN or value > PHASE1_INT_MAX:
+            raise Phase1NfcDigestError(
+                "integer_out_of_range",
+                path,
+                (
+                    f"integer {value} is outside supported 64-bit range "
+                    f"[{PHASE1_INT_MIN}, {PHASE1_INT_MAX}]"
+                ),
+            )
         return value
     if isinstance(value, float):
         raise Phase1CanonicalError(
@@ -129,6 +160,7 @@ def canonicalize_phase1_json(
     value: Any, mode: Phase1Mode = Phase1Mode.STRICT_VERIFY
 ) -> bytes:
     """Serialize a JSON-compatible value into Phase 1 deterministic canonical UTF-8 bytes."""
+    assert_unicode_version_compatible()
     transformed = _transform_value(value, "$", mode)
     text = json.dumps(
         transformed,
@@ -142,6 +174,7 @@ def canonicalize_phase1_json(
 
 def verify_value_phase1_nfc(value: Any) -> None:
     """Verify every string/key is NFC and free of Phase 1 forbidden control chars or floats."""
+    assert_unicode_version_compatible()
     _transform_value(value, "$", Phase1Mode.STRICT_VERIFY)
 
 

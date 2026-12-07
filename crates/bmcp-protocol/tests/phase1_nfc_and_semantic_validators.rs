@@ -11,7 +11,9 @@ use bmcp_protocol::semantic_validators::{
     validate_unified_1_2_17_semantics, ExternalAuthorityStatus, MessageFamily,
     SemanticValidationError,
 };
-use bmcp_protocol::{parse_dispatch_semantic, LEGACY_DISPATCH_MESSAGE_TYPES, UNIFIED_1_2_17_MESSAGE_TYPES};
+use bmcp_protocol::{
+    parse_dispatch_semantic, LEGACY_DISPATCH_MESSAGE_TYPES, UNIFIED_1_2_17_MESSAGE_TYPES,
+};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::fs;
@@ -108,7 +110,10 @@ fn valid_legacy_messages() -> Vec<(&'static str, Value)> {
             .expect("parse join fixture");
 
     vec![
-        ("APPLIED_DELIVERY_EVIDENCE_RECORDED", valid_applied_delivery_evidence()),
+        (
+            "APPLIED_DELIVERY_EVIDENCE_RECORDED",
+            valid_applied_delivery_evidence(),
+        ),
         (
             "OWNER_ADMISSION_ENTRY",
             json!({
@@ -491,7 +496,10 @@ fn phase1_nfc_shared_vectors_match_python_byte_for_byte() {
         let expected_canon = entry["expected_canonical_json"].as_str().unwrap();
         let actual_canon =
             String::from_utf8(canonicalize_phase1_json(payload, mode).expect(id)).unwrap();
-        assert_eq!(actual_canon, expected_canon, "canonical JSON mismatch for {id}");
+        assert_eq!(
+            actual_canon, expected_canon,
+            "canonical JSON mismatch for {id}"
+        );
 
         let expected_digests = entry["expected_digests"].as_object().unwrap();
         let d_ts = TargetSetDigest::compute(payload, mode).expect(id);
@@ -499,10 +507,16 @@ fn phase1_nfc_shared_vectors_match_python_byte_for_byte() {
         let d_mr = ManagedRegionHash::compute(payload, mode).expect(id);
         let d_fr = FinalRequestHash::compute(payload, mode).expect(id);
 
-        assert_eq!(d_ts.as_hex(), expected_digests["target_set_digest"].as_str().unwrap(), "{id}");
+        assert_eq!(
+            d_ts.as_hex(),
+            expected_digests["target_set_digest"].as_str().unwrap(),
+            "{id}"
+        );
         assert_eq!(
             d_lm.as_hex(),
-            expected_digests["lineage_manifest_digest"].as_str().unwrap(),
+            expected_digests["lineage_manifest_digest"]
+                .as_str()
+                .unwrap(),
             "{id}"
         );
         assert_eq!(
@@ -516,18 +530,20 @@ fn phase1_nfc_shared_vectors_match_python_byte_for_byte() {
             "{id}"
         );
 
-        let distinct: BTreeSet<&str> = [
-            d_ts.as_hex(),
-            d_lm.as_hex(),
-            d_mr.as_hex(),
-            d_fr.as_hex(),
-        ]
-        .into_iter()
-        .collect();
-        assert_eq!(distinct.len(), 4, "4 domains must stay strictly separated for {id}");
+        let distinct: BTreeSet<&str> = [d_ts.as_hex(), d_lm.as_hex(), d_mr.as_hex(), d_fr.as_hex()]
+            .into_iter()
+            .collect();
+        assert_eq!(
+            distinct.len(),
+            4,
+            "4 domains must stay strictly separated for {id}"
+        );
     }
 
-    for entry in doc["rejected_vectors"].as_array().expect("rejected_vectors") {
+    for entry in doc["rejected_vectors"]
+        .as_array()
+        .expect("rejected_vectors")
+    {
         let id = entry["id"].as_str().unwrap();
         let mode = match entry["mode"].as_str().unwrap() {
             "strict_verify" => Phase1Mode::StrictVerify,
@@ -539,11 +555,48 @@ fn phase1_nfc_shared_vectors_match_python_byte_for_byte() {
         match (entry["expected_error_code"].as_str().unwrap(), err) {
             ("non_nfc_string", Phase1CanonicalError::NonNfcString { .. }) => {}
             ("control_character", Phase1CanonicalError::ControlCharacter { .. }) => {}
-            ("floating_point_not_allowed", Phase1CanonicalError::FloatingPointNotAllowed { .. }) => {}
+            (
+                "floating_point_not_allowed",
+                Phase1CanonicalError::FloatingPointNotAllowed { .. },
+            ) => {}
+            ("integer_out_of_range", Phase1CanonicalError::IntegerOutOfRange { .. }) => {}
             ("nfc_key_collision", Phase1CanonicalError::NfcKeyCollision { .. }) => {}
             (expected, actual) => panic!("{id}: expected {expected}, got {actual:?}"),
         }
     }
+}
+
+#[test]
+fn phase1_nfc_integer_64bit_bounds_match_python() {
+    let min_i64: Value = serde_json::from_str(r#"{"n":-9223372036854775808}"#).unwrap();
+    let max_u64: Value = serde_json::from_str(r#"{"n":18446744073709551615}"#).unwrap();
+    assert_eq!(
+        String::from_utf8(canonicalize_phase1_json(&min_i64, Phase1Mode::StrictVerify).unwrap())
+            .unwrap(),
+        r#"{"n":-9223372036854775808}"#
+    );
+    assert_eq!(
+        String::from_utf8(canonicalize_phase1_json(&max_u64, Phase1Mode::StrictVerify).unwrap())
+            .unwrap(),
+        r#"{"n":18446744073709551615}"#
+    );
+
+    let above_u64: Value = serde_json::from_str(r#"{"n":18446744073709551616}"#).unwrap();
+    let below_i64: Value = serde_json::from_str(r#"{"n":-9223372036854775809}"#).unwrap();
+    assert!(matches!(
+        canonicalize_phase1_json(&above_u64, Phase1Mode::StrictVerify),
+        Err(Phase1CanonicalError::IntegerOutOfRange { .. })
+    ));
+    assert!(matches!(
+        canonicalize_phase1_json(&below_i64, Phase1Mode::StrictVerify),
+        Err(Phase1CanonicalError::IntegerOutOfRange { .. })
+    ));
+
+    let float_val: Value = serde_json::from_str(r#"{"n":1.0}"#).unwrap();
+    assert!(matches!(
+        canonicalize_phase1_json(&float_val, Phase1Mode::StrictVerify),
+        Err(Phase1CanonicalError::FloatingPointNotAllowed { .. })
+    ));
 }
 
 #[test]
@@ -557,16 +610,46 @@ fn phase1_nfc_forbids_nfkc_and_handles_composition_exclusions() {
     assert_eq!(normalize_nfc("\u{FF0F}"), "\u{FF0F}");
 
     assert_ne!(
-        compute_domain_digest(DigestDomain::TargetSetDigest, &json!({"v": "\u{FF21}"}), Phase1Mode::StrictVerify).unwrap(),
-        compute_domain_digest(DigestDomain::TargetSetDigest, &json!({"v": "A"}), Phase1Mode::StrictVerify).unwrap(),
+        compute_domain_digest(
+            DigestDomain::TargetSetDigest,
+            &json!({"v": "\u{FF21}"}),
+            Phase1Mode::StrictVerify
+        )
+        .unwrap(),
+        compute_domain_digest(
+            DigestDomain::TargetSetDigest,
+            &json!({"v": "A"}),
+            Phase1Mode::StrictVerify
+        )
+        .unwrap(),
     );
     assert_ne!(
-        compute_domain_digest(DigestDomain::TargetSetDigest, &json!({"v": "\u{FB01}"}), Phase1Mode::StrictVerify).unwrap(),
-        compute_domain_digest(DigestDomain::TargetSetDigest, &json!({"v": "fi"}), Phase1Mode::StrictVerify).unwrap(),
+        compute_domain_digest(
+            DigestDomain::TargetSetDigest,
+            &json!({"v": "\u{FB01}"}),
+            Phase1Mode::StrictVerify
+        )
+        .unwrap(),
+        compute_domain_digest(
+            DigestDomain::TargetSetDigest,
+            &json!({"v": "fi"}),
+            Phase1Mode::StrictVerify
+        )
+        .unwrap(),
     );
     assert_ne!(
-        compute_domain_digest(DigestDomain::TargetSetDigest, &json!({"v": "\u{FF0F}"}), Phase1Mode::StrictVerify).unwrap(),
-        compute_domain_digest(DigestDomain::TargetSetDigest, &json!({"v": "/"}), Phase1Mode::StrictVerify).unwrap(),
+        compute_domain_digest(
+            DigestDomain::TargetSetDigest,
+            &json!({"v": "\u{FF0F}"}),
+            Phase1Mode::StrictVerify
+        )
+        .unwrap(),
+        compute_domain_digest(
+            DigestDomain::TargetSetDigest,
+            &json!({"v": "/"}),
+            Phase1Mode::StrictVerify
+        )
+        .unwrap(),
     );
 
     // Composition exclusion check: U+0958 (DEVANAGARI LETTER QA) decomposes canonically to U+0915 + U+093C
@@ -578,7 +661,8 @@ fn phase1_nfc_forbids_nfkc_and_handles_composition_exclusions() {
 
 #[test]
 fn unified_1_2_17_semantic_validator_covers_all_11_valid_fixtures_and_negatives() {
-    let valid_dir = repo_root().join("08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid");
+    let valid_dir =
+        repo_root().join("08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid");
     let mut covered = BTreeSet::new();
 
     for entry in fs::read_dir(&valid_dir).expect("read valid dir") {
@@ -599,7 +683,10 @@ fn unified_1_2_17_semantic_validator_covers_all_11_valid_fixtures_and_negatives(
     }
 
     let expected: BTreeSet<&str> = UNIFIED_1_2_17_MESSAGE_TYPES.iter().copied().collect();
-    assert_eq!(covered, expected, "must cover all 11 unified 1.2.17 message types");
+    assert_eq!(
+        covered, expected,
+        "must cover all 11 unified 1.2.17 message types"
+    );
 
     // Negative 1: COC_RECOVERY_CUTOFF_BATCH manifest_member_count mismatch
     let mut batch: Value = serde_json::from_str(
@@ -696,4 +783,234 @@ fn legacy_semantic_validators_cover_all_11_legacy_types_and_domain_separation() 
             ..
         })
     ));
+}
+
+#[test]
+fn legacy_malformed_field_types_and_array_elements_are_rejected() {
+    let samples = valid_legacy_messages();
+    let find = |name: &str| {
+        samples
+            .iter()
+            .find(|(mt, _)| *mt == name)
+            .unwrap()
+            .1
+            .clone()
+    };
+
+    // 1. I_JF10_TERMINAL_DECISION_OBSERVED opaqueRef fields reject null / "" / 123 / {}
+    for bad in [json!(null), json!(""), json!(123), json!({})] {
+        let mut m = find("I_JF10_TERMINAL_DECISION_OBSERVED");
+        m["i_authorization_terminal_ref"] = bad.clone();
+        assert!(validate_any_bmcp_message_semantics(&m).is_err());
+
+        let mut m2 = find("STORAGE_JF10_PARTICIPANT_RESOLVED");
+        m2["storage_publication_receipt_ref"] = bad;
+        assert!(validate_any_bmcp_message_semantics(&m2).is_err());
+    }
+
+    // 2. Storage.StorageResolutionProof signature_envelope, COMMITTED fields, recovery_observations
+    let mut proof = find("Storage.StorageResolutionProof");
+    proof["signature_envelope"]["issuer_principal_ref"] = json!("");
+    assert!(validate_any_bmcp_message_semantics(&proof).is_err());
+
+    let mut proof2 = find("Storage.StorageResolutionProof");
+    proof2["payload"]["owner_final_gate_participant_ref"] = json!(123);
+    assert!(validate_any_bmcp_message_semantics(&proof2).is_err());
+
+    let mut proof3 = find("Storage.StorageResolutionProof");
+    proof3["payload"]["recovery_observations"] = json!([{
+        "recovery_epoch_ref": null,
+        "observed_database_incarnation_ref": "inc-1",
+        "postgresql_system_identifier": "123456",
+        "recovery_timeline": 1,
+        "recovery_lsn": "0/1A",
+        "source_role": "RECOVERY_AUTHORITY",
+        "observed_at": "2026-11-21T12:00:00Z",
+        "evidence_ref": "ev-1",
+        "evidence_digest": hex64('a')
+    }]);
+    assert!(validate_any_bmcp_message_semantics(&proof3).is_err());
+
+    // 3. COC_PARTICIPANT_MANIFEST.participant_entries malformed elements
+    let mut manifest = find("COC_PARTICIPANT_MANIFEST");
+    manifest["enumeration_status"] = json!("COMPLETE_NON_EMPTY");
+    manifest["participant_count"] = json!(1);
+    manifest["participant_entries"] = json!([123]);
+    assert!(validate_any_bmcp_message_semantics(&manifest).is_err());
+
+    manifest["participant_entries"] = json!([{
+        "participant_intent_ref": "intent:1",
+        "owner_kind": "INVALID_OWNER",
+        "operation_identity_ref": "op:1",
+        "participant_digest": hex64('a'),
+        "prefix_term": "1",
+        "prefix_index": "1",
+        "entry_digest": hex64('b'),
+        "owner_admission_ref": "adm:1"
+    }]);
+    assert!(validate_any_bmcp_message_semantics(&manifest).is_err());
+
+    // 4. OWNER_ADMISSION_SNAPSHOT_ATTESTATION.request_members malformed elements
+    let mut snap = find("OWNER_ADMISSION_SNAPSHOT_ATTESTATION");
+    snap["request_enumeration_status"] = json!("COMPLETE_NON_EMPTY");
+    snap["request_member_count"] = json!(1);
+    snap["request_members"] = json!([{}]);
+    assert!(validate_any_bmcp_message_semantics(&snap).is_err());
+}
+
+#[test]
+fn overlapping_legacy_message_types_route_without_unified_collision() {
+    let legacy_epoch_completed = json!({
+        "schema_id": "bmcp.recovery-cutoff",
+        "schema_version": "1.0.5",
+        "message_type": "RECOVERY_EPOCH_COMPLETED",
+        "message_id": "msg:epoch:done:1",
+        "recovery_epoch_ref": "epoch:1",
+        "final_batch_ref": "batch:1",
+        "final_batch_digest": hex64('a'),
+        "participant_manifest_content_digest": hex64('b'),
+        "required_owner_release_refs": ["rel:I:1", "rel:D:1", "rel:C:1"],
+        "all_rounds_root": hex64('c'),
+        "completion_observation_ref": "obs:1",
+        "quorum_commit_proof_ref": "quorum:1",
+        "envelope": recovery_envelope(),
+        "participant_manifest_record_digest": hex64('d')
+    });
+    let r = parse_dispatch_semantic(&serde_json::to_vec(&legacy_epoch_completed).unwrap())
+        .expect("legacy 1.0.5 RECOVERY_EPOCH_COMPLETED should route to RecoveryCutoff105");
+    assert_eq!(r.report.family, MessageFamily::RecoveryCutoff105);
+    assert_eq!(r.report.message_type, "RECOVERY_EPOCH_COMPLETED");
+
+    let legacy_prepare_intent = json!({
+        "schema_id": "bmcp.applied-ack",
+        "schema_version": "1.1.1",
+        "message_type": "JF10_PREPARE_INTENT_REGISTERED",
+        "message_id": "msg-pi-1",
+        "message_nonce": "nonce-1",
+        "audience": "aud",
+        "runtime_session_ref": "sess-1",
+        "causal_order_profile_ref": "CausalOrderProfile/1.0",
+        "causal_order_coordinator_ref": "coc-1",
+        "causal_order_domain_ref": "dom-1",
+        "causal_order_transaction_ref": "tx-1",
+        "canonicalization_profile_id": "BMCP-PHASE1-NFC-V1",
+        "digest_algorithm": "SHA-256",
+        "payload_digest": hex64('a'),
+        "integrity_proof_ref": "proof-1",
+        "channel_binding_proof_ref": "cb-1",
+        "sender_authority_ref": "auth-coc",
+        "publication_operation_id": "pub-1",
+        "request_digest": hex64('b'),
+        "owner_boundary": "boundary-1",
+        "participant_intent_ref": "intent-1",
+        "policy_domain_ref": "policy-1",
+        "participant_digest": hex64('c'),
+        "storage_authority_db_ref": "db-1",
+        "prepare_intent_state": "REGISTERED",
+        "prepare_intent_coc_position": "pos-1",
+        "prepare_intent_coc_epoch": "1",
+        "prepare_intent_entry_digest": hex64('d'),
+        "applicable_d_fence_request_refs": [],
+        "d_fence_completeness_attestation_ref": "att-1",
+        "registration_commit_proof_ref": "reg-proof-1",
+        "prepared_participant_ref": "part-1",
+        "prepared_transaction_gid": "GID_1"
+    });
+    let r1 = parse_dispatch_semantic(&serde_json::to_vec(&legacy_prepare_intent).unwrap())
+        .expect("legacy 1.1.1 JF10_PREPARE_INTENT_REGISTERED should route to AppliedAck111");
+    assert_eq!(r1.report.family, MessageFamily::AppliedAck111);
+
+    let legacy_prepared = json!({
+        "schema_id": "bmcp.applied-ack",
+        "schema_version": "1.1.1",
+        "message_type": "JF10_PREPARED_PARTICIPANT_REGISTERED",
+        "message_id": "msg-pp-1",
+        "message_nonce": "nonce-2",
+        "audience": "aud",
+        "runtime_session_ref": "sess-1",
+        "causal_order_profile_ref": "CausalOrderProfile/1.0",
+        "causal_order_coordinator_ref": "coc-1",
+        "causal_order_domain_ref": "dom-1",
+        "causal_order_transaction_ref": "tx-1",
+        "canonicalization_profile_id": "BMCP-PHASE1-NFC-V1",
+        "digest_algorithm": "SHA-256",
+        "payload_digest": hex64('a'),
+        "integrity_proof_ref": "proof-1",
+        "channel_binding_proof_ref": "cb-1",
+        "sender_authority_ref": "auth-coc",
+        "publication_operation_id": "pub-1",
+        "request_digest": hex64('b'),
+        "owner_boundary": "boundary-1",
+        "participant_intent_ref": "intent-1",
+        "policy_domain_ref": "policy-1",
+        "participant_digest": hex64('c'),
+        "storage_authority_db_ref": "db-1",
+        "prepared_participant_receipt_ref": "rcpt-1",
+        "prepared_participant_receipt_digest": hex64('d'),
+        "storage_prepare_state": "PREPARED_DURABLE",
+        "prepared_coc_position": "pos-2",
+        "prepared_coc_epoch": "1",
+        "prepared_entry_digest": hex64('e'),
+        "prepare_intent_coc_position": "pos-1",
+        "prepare_intent_entry_digest": hex64('f'),
+        "storage_private_visibility_state": "NOT_VISIBLE",
+        "storage_lock_retention_state": "RETAINED",
+        "registration_commit_proof_ref": "reg-proof-2",
+        "prepared_participant_ref": "part-1",
+        "prepared_transaction_gid": "GID_1",
+        "engine_native_transaction_xid_ref": "12345",
+        "postgres_system_identifier": "1234567890",
+        "target_database_oid": "16384",
+        "prepare_timeline": 1,
+        "prepare_lsn": "0/16B3748",
+        "storage_signer_key_version": "1"
+    });
+    let r2 = parse_dispatch_semantic(&serde_json::to_vec(&legacy_prepared).unwrap())
+        .expect("legacy 1.1.1 JF10_PREPARED_PARTICIPANT_REGISTERED should route to AppliedAck111");
+    assert_eq!(r2.report.family, MessageFamily::AppliedAck111);
+
+    let legacy_bridge = json!({
+        "schema_id": "bmcp.applied-ack",
+        "schema_version": "1.1.1",
+        "message_type": "JF10_BRIDGE_RECONCILIATION_RECORDED",
+        "message_id": "msg-br-1",
+        "message_nonce": "nonce-3",
+        "audience": "aud",
+        "runtime_session_ref": "sess-1",
+        "causal_order_profile_ref": "CausalOrderProfile/1.0",
+        "causal_order_coordinator_ref": "coc-1",
+        "causal_order_domain_ref": "dom-1",
+        "causal_order_transaction_ref": "tx-1",
+        "canonicalization_profile_id": "BMCP-PHASE1-NFC-V1",
+        "digest_algorithm": "SHA-256",
+        "payload_digest": hex64('a'),
+        "integrity_proof_ref": "proof-1",
+        "channel_binding_proof_ref": "cb-1",
+        "sender_authority_ref": "auth-coc",
+        "publication_operation_id": "pub-1",
+        "request_digest": hex64('b'),
+        "owner_boundary": "boundary-1",
+        "participant_intent_ref": "intent-1",
+        "policy_domain_ref": "policy-1",
+        "participant_digest": hex64('c'),
+        "storage_authority_db_ref": "db-1",
+        "reconciliation_id": "rec-1",
+        "reconciliation_digest": hex64('d'),
+        "reconciliation_state": "RECONCILED_TERMINAL",
+        "reconciled_coc_prefix_position": "pos-5",
+        "reconciled_coc_prefix_digest": hex64('e'),
+        "i_authoritative_lookup_ref": "i-lookup-1",
+        "i_lookup_state": "COMMIT_WON",
+        "storage_authoritative_lookup_ref": "s-lookup-1",
+        "storage_lookup_state": "UNKNOWN",
+        "d_barrier_lookup_ref": "d-lookup-1",
+        "d_barrier_state": "SATISFIED",
+        "reconciliation_observation_ref": "obs-1",
+        "coc_commit_proof_ref": "coc-proof-3",
+        "prepared_participant_ref": "part-1",
+        "prepared_transaction_gid": "GID_1"
+    });
+    let r3 = parse_dispatch_semantic(&serde_json::to_vec(&legacy_bridge).unwrap())
+        .expect("legacy 1.1.1 JF10_BRIDGE_RECONCILIATION_RECORDED should route to AppliedAck111");
+    assert_eq!(r3.report.family, MessageFamily::AppliedAck111);
 }

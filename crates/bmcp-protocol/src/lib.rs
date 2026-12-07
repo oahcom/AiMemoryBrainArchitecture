@@ -3163,9 +3163,9 @@ pub fn parse_dispatch_semantic(
     raw: &[u8],
 ) -> Result<SemanticDispatchMessage, semantic_validators::SemanticValidationError> {
     let value = strict_json::parse_strict(raw).map_err(|e| {
-        semantic_validators::SemanticValidationError::Evidence(validate::EvidenceError::InvalidJson(
-            e,
-        ))
+        semantic_validators::SemanticValidationError::Evidence(
+            validate::EvidenceError::InvalidJson(e),
+        )
     })?;
     let report = semantic_validators::validate_any_bmcp_message_semantics(&value)?;
     Ok(SemanticDispatchMessage { report, value })
