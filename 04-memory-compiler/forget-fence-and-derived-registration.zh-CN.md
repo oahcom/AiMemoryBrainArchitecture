@@ -13,7 +13,7 @@ document_metadata:
         value: "02832dda068bb7d34248530e49991b032dde9f91833e1968ef6b446c9eb737a0"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "从 Owner 源分支逐字节恢复；Owner 接受仍待定。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -563,3 +563,11 @@ CanonicalCommitReceipt 与派生 PublicationReceipt 是两个独立事实。当�
 ### 7. 明确不作的声明
 
 本文档不构成下列存在的证据：D 可调用端点、Storage 事务/CAS、分布式协调器、outbox、租约栅栏、对象存储 ACL 执行约束、索引门控或故障恢复。Storage 的拟议报告仅为设计证据。不声称任何竞争/故障测试通过。
+
+## Bug-07 消费方收敛——ForgetFence 与派生索引
+
+Compiler 及所有派生发布/重建路径消费 D 当前 `ForgetFence`，不得签发或推断。被 Fence 覆盖的源/祖先在排队、租约、重试、DLQ、Replay 及迟到结果路径中均保持不可发布。最终可见性边界及每次后续重建都重新校验当前 Fence 与精确源 Lineage。D Fence 或独立 I Anchor 缺失、陈旧、不可验证时，制品保持私有，受影响读取/重建必须拒绝。
+
+E 保留 Global Forget Target Inventory 契约定义的公共 Forget 元数据：操作、稳定目标、租户/分区/范围、D Fence 引用、目标集摘要、源 Lineage、Producer Work/Attempt 身份、处置结果及证据引用。E 的 Producer 高水位与 F 的 Index Watermark 是类型不同的投影，不得替代 D Fence。十个域记录共享相同权威字段；E 仅增加 Producer/Dependency/Publication 证据。
+
+FTS5 及所有索引都是规范源/Lineage 的可丢弃单向投影。它们 MUST NOT 判断规范存在性、Forget 完成或恢复安全性。重建物化前按最新 Fence 过滤每个候选；索引清理/重建、逻辑抑制与物理擦除相互独立。Forget 与 Restore/重建按 `(TenantId, PartitionId, ForgetTargetScopeDigest)` 串行化。租约丢失要求隔离陈旧持有者、重新校验 D/I 并协调；读取/发布恢复前必须有覆盖同一目标集摘要的追平证明。I 控制面不可用时禁止重建、发布或暴露。

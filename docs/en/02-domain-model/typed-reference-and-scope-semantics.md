@@ -1,3 +1,41 @@
+---
+document_metadata:
+  steward: "Memory Domain Model (B)"
+  domain: domain-model
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope_id: domain-model/typed-reference-and-scope-semantics
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "No in-repository canonical source path exists at this PR head; the historical companion source is identified by exact source Blob SHA e9a6bd21e06bc02a5208619f5a949217860b1c00."
+    en: null
+    zh-CN: "docs/zh-CN/02-domain-model/typed-reference-and-scope-semantics.md"
+---
 # Typed Reference and Scope Semantics
 
 - **Companion status:** BILINGUAL READING COMPANION; exact source Blob `e9a6bd21e06bc02a5208619f5a949217860b1c00`; source status remains CANDIDATE.
@@ -121,7 +159,7 @@ H owns encoding. The above is semantic content, not a prescribed JSON/protobuf e
 ### 3.9 EventRef
 
 - **Target:** one immutable accepted source Event identity.
-- **Uniqueness:** `(BrainAuthority, event_id)); producer-local IDs are namespaced by authenticated producer/source identity and mapped to the Brain-issued EventRef.
+- **Uniqueness:** `(BrainAuthority, event_id)`; producer-local IDs are namespaced by authenticated producer/source identity and mapped to the Brain-issued EventRef.
 - **Version:** Event payload is immutable for a given digest/version. Corrections are new EventRefs or explicit correction events linked to the original; no in-place mutation.
 - **Scope:** Scope and Environment Scope are captured from trusted ingress metadata; source text cannot self-assign them.
 - **Lifecycle:** accepted, processing, processed, quarantined, expired or forgotten are separate ingestion/retention states; these are not Claim epistemic statuses. EventRef remains an audit identity even if payload dereference becomes unavailable.

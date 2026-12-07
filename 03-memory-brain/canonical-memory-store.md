@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "db2dc8e5439190280334186a944021277c2d360cd3ef626f7d35a8e4e426bf75"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-242/evidence.md"
@@ -25,7 +25,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Historical source restored; §17 Fence-owner wording is explicitly superseded by AID-2026-089. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -70,7 +70,7 @@ Owns Memory identity, MemoryVersion, canonical Claim revision references (subjec
 
 - Allocate stable opaque IDs and enforce uniqueness.
 - Append immutable MemoryVersion snapshots; never overwrite historical content.
-- Maintain a CAS-protected current-version pointer and monotonic commit sequence.
+- Maintain a CAS-protected current-version pointer and a monotonic commit sequence independently within each tenant/shard partition.
 - Validate references, scope compatibility, required evidence/provenance and schema versions.
 - Commit canonical data and publication intent atomically or through a recoverable transaction/outbox.
 - Support exact version reads and bitemporal “valid at T, known by T2” queries.
@@ -122,7 +122,7 @@ Commit sequence:
 - A Memory ID is stable across versions and never reused.
 - A MemoryVersion is immutable and has at most one parent.
 - Current pointer references a committed version of the same Memory.
-- Commit sequence is monotonic within the canonical authority.
+- Commit sequence is monotonic only within the exact authority, epoch and tenant/shard partition; no cross-partition total order exists.
 - A stale expected version never overwrites a newer version.
 - Required provenance is committed with the target version or is explicitly marked unavailable.
 - No cross-scope reference is accepted without explicit authorized sharing.
@@ -179,7 +179,7 @@ Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for p
 - OPEN: INT-P0-01 ADR must resolve Fact/Claim before schema freeze.
 - CANDIDATE: stable Claim ID + immutable ClaimRevision; confirm with E/F/G.
 - OPEN: transaction/outbox implementation and atomicity guarantees.
-- OPEN: canonical sequence partitioning and multi-tenant ordering.
+- DECIDED: `CanonicalCommitCursor` defines a tenant/shard-partition partial order only; cursors from different partitions are incomparable (see `01-system-architecture/system-boundaries.md` §§15.6–15.8 and `03-memory-brain/commit-cursor-semantics.md` §10).
 - OPEN: legal retention/tombstone fields after Forget; coordinate with I.
 - TO_VALIDATE: storage engines, snapshot cadence, read/write and recovery benchmarks.
 
@@ -190,7 +190,7 @@ This section supersedes any earlier untyped use of “sequence”, “watermark�
 
 | Type | Authority / scope | Meaning and ordering |
 |---|---|---|
-| `CanonicalCommitCursor` | D Canonical Store; one Brain authority | Globally ordered committed transaction position. Assigned only at successful atomic commit. It orders canonical transactions, not aggregate revisions or downstream application. |
+| `CanonicalCommitCursor` | D Canonical Store; one tenant/shard partition | (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence); orders committed transactions only within that partition; cross-partition incomparable. |
 | `AggregateRevision` | D; one aggregate identity (Memory, Entity, Relation, etc.) | Monotonic revision number within that aggregate. It is not globally comparable and does not imply a commit-stream position. A committed revision also carries its `CanonicalCommitCursor`. |
 | `LifecycleEventCursor` | D; one Memory lifecycle stream | Tuple `(memory_id, lifecycle_event_sequence, event_id)`; sequence is contiguous within that Memory's append-only lifecycle stream. Each event also records its enclosing `CanonicalCommitCursor`. |
 | `IndexWatermark` | F; one index/channel/partition | Tuple `(index_id, partition_id, applied_through: CanonicalCommitCursor, coverage/schema metadata)`. It means the partition has accounted for every canonical commit through the stated prefix; it is not a D commit cursor and never proves Forget completion. |
@@ -200,7 +200,7 @@ A ContextVersion remains G-owned and is not any of the above. BMCP delivery/requ
 
 ### Canonical transaction visibility and replay
 
-A successful canonical transaction atomically makes visible its canonical object/revision writes, aggregate-head CAS updates, any LifecycleEvent append, a durable CanonicalCommit record, and recoverable outbox intent. The transaction receives exactly one globally ordered `CanonicalCommitCursor` at commit serialization. Aborted/rejected transactions receive no cursor; therefore the committed canonical stream has no holes caused by rolled-back sequence allocation. Readers at an `as_of` cursor observe the whole transaction or none of it. A cursor is visible only after durable commit.
+A successful canonical transaction atomically makes visible its canonical object/revision writes, aggregate-head CAS updates, any LifecycleEvent append, a durable CanonicalCommit record, and recoverable outbox intent. The transaction receives exactly one `CanonicalCommitCursor` ordered only within its tenant/shard partition at commit serialization. Aborted/rejected transactions receive no cursor; therefore the committed canonical stream has no holes caused by rolled-back sequence allocation. Readers at an `as_of` cursor observe the whole transaction or none of it. A cursor is visible only after durable commit.
 
 Consumers resume strictly after the last durably applied cursor. Re-delivery is allowed and must be idempotent by stable event/operation ID. A consumer may not advance its contiguous applied prefix past a missing commit, failed transaction application, or unknown schema. Out-of-order work may be staged, but the watermark remains at the last contiguous prefix until the gap is repaired. If retained history no longer covers a requested cursor, the consumer must bootstrap from a consistent snapshot carrying its base cursor and then resume; it must not silently jump to “latest”. Outbox publication may lag or retry, but it cannot change canonical commit order or authority. A projection watermark reports applied coverage only; it never changes canonical truth.
 
@@ -213,7 +213,7 @@ LifecycleEvent sequence is local to a Memory lifecycle stream, allocated only wh
 
 ### Commit cursor decision
 
-**DECIDED (D domain contract):** `CanonicalCommitCursor` is a globally ordered cursor within one Canonical Memory authority, not a per-aggregate revision. The per-aggregate revision remains a separate `AggregateRevision`. The canonical transaction record is the join point: it records the commit cursor and the exact aggregate revision(s) created by that transaction. A transaction may advance multiple aggregate heads while receiving one commit cursor.
+**DECIDED (D domain contract):** `CanonicalCommitCursor` is partition-scoped within one tenant/shard partition, not globally ordered within the authority and not a per-aggregate revision. The per-aggregate revision remains a separate `AggregateRevision`. The canonical transaction record is the join point: it records the commit cursor and the exact aggregate revision(s) created by that transaction. A transaction may advance multiple aggregate heads while receiving one commit cursor.
 
 The cursor is allocated in the serialized commit path only after all validation/CAS checks succeed and the transaction is durably committed. The commit record, immutable writes, head changes, LifecycleEvent appends and outbox intent become visible atomically. A rejected CAS or aborted transaction consumes no cursor. Readers never observe a partially committed transaction.
 
@@ -237,3 +237,50 @@ The canonical committed stream is contiguous by definition. A consumer-observed 
 - G consumes D lifecycle/change signals and exact MemoryVersion refs; G's ContextVersion is independent.
 - H transports opaque typed refs and acknowledgements; D defines no wire encoding.
 - I supplies authorization/revocation policy; D defines no policy epoch or global completion rule.
+
+
+## Architecture convergence addendum — Single-UoW, admission and canonical visibility (2026-12-05)
+
+**Contract status:** normative requirements proposed by this addendum; cross-owner acceptance and implementation conformance remain OPEN. This addendum does not change this document's Candidate authority status or assert production conformance. It supersedes earlier candidate wording that conflicts with the D/I authority split below.
+
+### Single-UoW boundary
+
+The only permitted canonical write unit is one logical operation's **Single Unit of Work (Single-UoW)**. Its indivisible outcome comprises: (a) durable ProducerWork registration and its barrier-count increment, where the operation can produce compile output; (b) binding of the exact request, payload digest, actor and Scope set to the operation; (c) commit-time validation of the current D-issued ForgetFence/Cursor state and the independently I-issued PermissionEpoch; (d) all canonical object/revision writes and aggregate-head compare-and-set changes; (e) any lifecycle transition included in the operation; (f) one canonical commit receipt/cursor; and (g) durable, recoverable outbox intent for the exact committed result. A participant may be absent only when the operation's declared semantics make it inapplicable; omission must be explicit.
+
+The logical participants are the producer/admission authority (including ProducerWork registration and barrier accounting), D as the sole logical ForgetFence/Cursor issuer and canonical commit authority, I as the independent authorization/PermissionEpoch issuer, the canonical Memory Store, and the Storage transaction/recovery coordinator that provides the physical atomicity boundary. Outbox delivery and downstream projections are consumers, not additional canonical commit authorities. Storage MUST NOT mint or advance D or I authority.
+
+### Mandatory read–check–write order
+
+1. Resolve the actor, exact operation identity, payload/request digest and authorized Scope set. Reject an absent or ambiguous binding.
+2. Register ProducerWork and increment the applicable publication-barrier count durably **before any corresponding compile-outbox record can become visible**. Registration is idempotent for the same operation identity and cannot be inferred after publication.
+3. Read the current D-issued ForgetFence/Cursor anchor and the current I-issued PermissionEpoch independently. They are distinct authority domains and MUST NOT be collapsed into a Storage-local sequence.
+4. Enter the Single-UoW serialization boundary. Revalidate both D and I values against their current authoritative state, and recheck actor, Scope, target set, request digest, expected aggregate heads and all domain invariants. A prior or cached proof is insufficient unless bound to this exact operation and still current at the linearization point.
+5. Only after every check succeeds, write the canonical revisions and head changes, required lifecycle records, ProducerWork/barrier state, commit receipt and durable outbox intent as one atomic or proven recoverable commit.
+6. Make canonical visibility and outbox intent visible only after durable commit. The commit receipt identifies that committed operation; it does not claim downstream application.
+
+A D or I authority change racing with admission MUST serialize before the operation or cause it to fail/retry. A system unable to establish that ordering MUST fail closed. A multi-step prepare/commit protocol is acceptable only if durable recovery prevents partial canonical visibility and is demonstrably equivalent to the Single-UoW boundary; unproven independent writes are not equivalent.
+
+### Failure, rollback and event acceptance
+
+Before commit, any validation, authorization, stale-anchor, CAS, persistence or recovery failure MUST leave no canonical revision/head change, accepted canonical commit cursor, visible compile-outbox event or partially accepted canonical event. ProducerWork/barrier accounting MUST either roll back with the UoW or be durably resolved as rejected/aborted so no barrier leak or phantom in-flight producer remains. A rolled-back operation consumes no canonical commit cursor. After durable commit, a lost response is resolved by the same idempotency identity and digest; it MUST NOT create a second commit.
+
+An event is accepted as a canonical committed event only when its immutable payload identity/digest and operation identity are bound to the successful Single-UoW receipt and durable outbox intent. Outbox delivery may be delayed, duplicated or retried; stable event identity makes replay idempotent. Delivery, acknowledgement, projection application or an index watermark does not itself create or amend canonical truth, prove Forget completion, or substitute for the commit receipt.
+
+### D/I admission and canonical visibility — normative requirements and decision tests
+
+- **#1130 — ProducerWork before compile-outbox visibility.** MUST register ProducerWork and increment the applicable barrier count before the matching compile-outbox event is visible. **PASS:** every visible event has a prior-in-the-same-UoW durable registration and matching barrier accounting; rejection/abort leaves no phantom count. **FAIL:** an event is observable without registration, or the barrier passes while its producer remains unaccounted. Consequence: the event is not eligible for canonical publication; reject the operation.
+- **#1132 — no publish_prepared bypass.** A prepared object MUST NOT become visible through any publication entry point unless the exact operation carries current D and I proofs and passes the Single-UoW commit gate. **PASS:** every successful publication is traceable to the same operation-bound proof set and durable commit receipt. **FAIL:** direct or alternate publication exposes prepared content without that proof and gate. Consequence: deny publication; preparation is not authorization.
+- **#1133 — no write_revision bypass.** A canonical revision MUST NOT be written outside the authorized Single-UoW commit boundary. **PASS:** every new revision is atomically associated with the exact authorized operation, current D/I proof set, aggregate-head transition and commit receipt. **FAIL:** a direct revision write persists or becomes visible without commit authorization. Consequence: the write is non-canonical and MUST NOT be exposed as a committed MemoryVersion.
+- **#1139 — no Scope-filtered content under canonical identity.** A read MUST NOT return a Scope-filtered subset, redacted projection or incomplete payload while labeling it as the canonical MemoryVersion identity/content. **PASS:** canonical identity resolves only to the complete immutable version under caller authorization, or the read is denied/not-visible; any filtered projection has a distinct non-canonical view identity and disclosure contract. **FAIL:** filtered content is returned under the canonical MemoryVersion identity or digest. Consequence: reject the response; do not cache, index, cite or publish it as canonical.
+
+These tests are normative contract criteria, not claims that source code or current deployments pass them. D owns logical Fence/Cursor and canonical Memory identity/commit semantics; I owns authorization and PermissionEpoch; Storage owns physical transaction, durability and recovery evidence. Cross-owner acceptance remains OPEN.
+
+### Restore dependency
+
+Restore activation and post-restore read/publication gating are governed by the SC-13 Restore Forget Authority Alignment contract in the Storage/Consistency specification. A locally consistent fence projection is not an independent authority source. This document grants no permission to bypass that gate through canonical reads, retrieval, compile publication or Context assembly.
+
+## Partition-scoped commit position and MemoryVersion
+
+CanonicalCommitCursor is partition-scoped, not globally ordered within a Brain authority. Its identity is (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence); only sequence values sharing all preceding identity components are ordered. Cross-partition, cross-authority or cross-epoch comparisons are rejected. MemoryVersion remains an immutable content version for one Memory and is not a commit position; each committed MemoryVersion records the exact partition-scoped cursor of its committing transaction.
+
+A multi-partition read MUST use the common snapshot identity and cut proof defined by System Boundaries §15.6–§15.7. A scalar cursor, independently sampled cursor list, or maximum sequence is not a valid cross-partition snapshot. The atomic transaction envelope binds one immutable commit identity to every participant cursor. Replay by that identity is idempotent and returns the original cursor set. Recovery preserves Committed, Aborted/Failed and Unknown as distinct outcomes. Missing participant cursors or invalid/expired max_snapshot_assembly_wait MUST fail closed.

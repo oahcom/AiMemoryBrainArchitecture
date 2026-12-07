@@ -13,7 +13,7 @@ document_metadata:
         value: "02c47470f4073da93302b0b5d39d039a21afa4219d82e669e48ea0e9708ac9d2"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -183,7 +183,7 @@ Context 的隔离键包含必要的所有权和适用性维度：Principal/tenan
 | PermissionEpoch | I | 当前授权/撤销有效性 |
 | ForgetFenceCursor / ForgetFenceGeneration | D | 对 Memory 身份及其谱系进行规范抑制 |
 | ProducerRegistrationSequence / HighWater | D | G 生产者工作项的准入/屏障记账 |
-| CanonicalCommitCursor | D | 规范提交排序和协调水位 |
+| CanonicalCommitCursor | D | 同一 tenant/shard 分区内的提交排序位置；不是跨分区协调水位 |
 | ProducerDomainInventoryEpoch / TargetInventorySeal / TargetId | I | 全局生产者/接收方清单及目标专属证据 |
 | IndexWatermark | F，按索引和分区 | 仅用于检索新鲜度/完整性 |
 | ContextVersion | G，按 Context | 目标受管理区域状态 |

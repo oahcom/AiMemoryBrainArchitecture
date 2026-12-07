@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: agent-integration
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Candidate final-request evidence contract; not yet accepted by the relevant Owners."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "C-owned final-request submission evidence, evidence integrity and invalidation, capability ceilings, and C-side Applied acceptance and conformance boundaries."
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - final-request
+      - submission-evidence
+      - evidence-integrity
+      - capability-ceilings
+      - applied-acceptance
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "The final-request evidence candidate pair is available only on branch session-c-agent-integration-2026-11-16; neither side is an authoritative governed source in the main-branch document set."
+    zh-CN: "docs/zh-CN/07-agent-integration/phase-3.6-final-request-evidence-contract.md"
+---
 # Phase 3.6 — Final Request Evidence Contract
 
 - Companion status: BILINGUAL READING COMPANION; exact source Blob `fd2f47ba6c89bb270e9f2bec956873cb7ae3592b`; source status unchanged.

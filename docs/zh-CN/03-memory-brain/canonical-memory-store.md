@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "2a0e3919a713de72ed5a5c2f807f8ed259fbb70ffe8ec3dc58faed0cb62038d7"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-242/evidence.md"
@@ -25,7 +25,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Historical source restored; §17 Fence-owner wording is explicitly superseded by AID-2026-089. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -66,7 +66,7 @@ document_metadata:
 
 - 分配稳定的不透明 ID 并强制唯一性。
 - 追加不可变 MemoryVersion Snapshot；绝不覆盖历史内容。
-- 维护受 CAS 保护的 Current Version Pointer 和单调 Commit Sequence。
+- 维护受 CAS 保护的 Current Version Pointer，以及按 tenant/shard 分区单调递增的 Commit Sequence。
 - 校验引用、Scope 兼容性、必需 Evidence/Provenance 和 Schema Version。
 - 通过原子事务或可恢复 Transaction/Outbox 提交 Canonical Data 和发布意图。
 - 支持精确版本读取和双时态查询：“在 T 时有效，并在 T2 时已知”。
@@ -114,7 +114,7 @@ Lifecycle 不是可变列权威：追加式 LifecycleEvent Stream 才是权威�
 - Memory ID 在不同 Version 之间稳定且永不复用。
 - MemoryVersion 不可变，最多只有一个 Parent。
 - Current Pointer 必须指向同一个 Memory 的已提交 Version。
-- Commit Sequence 在 Canonical Authority 内单调递增。
+- Commit Sequence 仅在相同 Authority、Epoch 和 tenant/shard 分区内单调递增；跨分区不存在全序。
 - 过期 Expected Version 不得覆盖新版本。
 - 必需 Provenance 与目标 Version 一起提交，或明确标记不可用。
 - 没有明确授权共享时，不接受跨 Scope 引用。
@@ -171,7 +171,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 - OPEN：INT-P0-01 ADR 必须在 Schema Freeze 前解决 Fact/Claim。
 - CANDIDATE：稳定 Claim ID + 不可变 ClaimRevision；需与 E/F/G 确认。
 - OPEN：Transaction/Outbox 实现及原子性保证。
-- OPEN：Canonical Sequence 分区和多租户排序。
+- DECIDED：`CanonicalCommitCursor` 仅定义 tenant/shard 分区内的偏序；不同分区的游标不可比较（详见 `01-system-architecture/system-boundaries.md` §15.6–§15.8 与 `03-memory-brain/commit-cursor-semantics.md` §10）。
 - OPEN：Forget 后合法的 Retention/Tombstone 字段；与 I 协调。
 - TO_VALIDATE：Storage Engine、Snapshot 周期、读写和恢复基准。
 
@@ -181,7 +181,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 
 | 类型 | 权威/范围 | 含义与排序 |
 |---|---|---|
-| CanonicalCommitCursor | D Canonical Store；单个 Brain Authority | 全局有序的已提交事务位置；仅在成功原子提交时分配；排序 Canonical Transaction，不排序 Aggregate Revision 或下游应用 |
+| CanonicalCommitCursor | D Canonical Store；单个 tenant/shard 分区 | (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)；仅在同一分区内排序已提交事务，跨分区不可比较 |
 | AggregateRevision | D；单个 Aggregate Identity | 单个 Aggregate 内单调递增的 Revision；不可全局比较；已提交 Revision 同时携带 CanonicalCommitCursor |
 | LifecycleEventCursor | D；单个 Memory Lifecycle Stream | (memory_id, lifecycle_event_sequence, event_id)；在单个 Memory Stream 内连续；每个 Event 也记录所属 CanonicalCommitCursor |
 | IndexWatermark | F；单个 Index/Channel/Partition | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage/schema metadata)；仅表示 Partition 覆盖进度，绝不是 Forget Proof |
@@ -191,7 +191,7 @@ ContextVersion 仍由 G 拥有。BMCP Delivery/Request ID 仍由 H 拥有。I �
 
 ### Canonical Transaction 可见性与 Replay
 
-成功的 Canonical Transaction 原子暴露 Canonical Write/Revision、Aggregate Head CAS 更新、LifecycleEvent 追加、CanonicalCommit Record 和可恢复 Outbox Intent。它在 Commit Serialization 时获得唯一一个全局有序 CanonicalCommitCursor。中止/拒绝的事务不获得 Cursor；因此回滚的序列分配不会在已提交 Canonical Stream 中造成空洞。按 As-of Cursor 读取时，必须观察到整个事务或完全看不到。Cursor 只有在持久化提交后才可见。
+成功的 Canonical Transaction 原子暴露 Canonical Write/Revision、Aggregate Head CAS 更新、LifecycleEvent 追加、CanonicalCommit Record 和可恢复 Outbox Intent。它在 Commit Serialization 时获得该 tenant/shard 分区内唯一的 CanonicalCommitCursor。中止/拒绝的事务不获得 Cursor；因此回滚的序列分配不会在已提交 Canonical Stream 中造成空洞。按 As-of Cursor 读取时，必须观察到整个事务或完全看不到。Cursor 只有在持久化提交后才可见。
 
 Consumer 严格从最后一个持久化应用的 Cursor 之后恢复。允许重新投递，但必须按稳定 Event/Operation ID 保证幂等。Consumer 不得越过缺失 Commit、应用失败或未知 Schema 推进连续前缀。乱序工作可以暂存，但 Watermark 必须停留在最后一个连续前缀，直到缺口修复。如果保留历史已不覆盖请求 Cursor，则加载带 Base Cursor 的一致 Snapshot，再继续；不得静默跳到 Latest。Outbox 发布可以延迟/重试，但不能改变 Canonical 顺序。Projection Watermark 只报告应用覆盖情况，不能改变 Canonical Truth。
 
@@ -201,7 +201,7 @@ LifecycleEvent Sequence 属于单个 Memory Stream，只有在 Event 和所属 C
 
 ## Phase 3 整改 — Canonical Commit 契约
 
-**DECIDED（D 领域契约）：** CanonicalCommitCursor 在单个 Canonical Memory Authority 内全局有序，不是 Per-Aggregate Revision。AggregateRevision 保持独立。Canonical Transaction Record 将 Commit Cursor 与该事务创建的准确 Aggregate Revision 关联起来。一个事务可以推进多个 Aggregate Head，但只获得一个 Commit Cursor。
+**DECIDED（D 领域契约）：** CanonicalCommitCursor 仅在单个 tenant/shard 分区内有序，不是全局游标，也不是 Per-Aggregate Revision。AggregateRevision 保持独立。Canonical Transaction Record 将 Commit Cursor 与该事务创建的准确 Aggregate Revision 关联起来。一个事务可以推进多个 Aggregate Head，但只获得一个 Commit Cursor。
 
 只有在 Validation/CAS 成功且事务已持久化提交后，Cursor 才能在串行化提交路径中分配。Commit Record、不可变写入、Head 变更、LifecycleEvent 追加和 Outbox Intent 必须原子可见。被拒绝的 CAS/中止事务不消耗 Cursor。读取方永远不能看到部分提交。
 
@@ -225,3 +225,50 @@ Canonical Committed Stream 按定义连续。Consumer 观察到的 Gap 是运维
 - G 消费 D Lifecycle/Change Signal 和准确 MemoryVersion 引用；G 的 ContextVersion 独立。
 - H 传输不透明类型化引用和 ACK；D 不定义 Wire Encoding。
 - I 提供授权/撤销策略；D 不定义 Policy Epoch 或全局完成规则。
+
+
+## 架构收敛补充条款——Single-UoW、准入与 Canonical 可见性（2026-12-05）
+
+**契约状态：** 本补充条款提出规范性要求；跨 Owner 接受与实现符合性仍为 OPEN。本条款不改变本文的 Candidate 权威状态，也不声称生产符合性。若此前候选措辞与 D/I 权威分工冲突，以本补充条款为准。
+
+### Single-UoW 边界
+
+唯一允许的 Canonical 写单元是一个逻辑操作的 **Single Unit of Work（Single-UoW）**。其不可分割结果包括：(a) 持久化 ProducerWork 注册及对应屏障计数递增（适用于可能产生 Compile 输出的操作）；(b) 将准确请求、Payload Digest、Actor 与 Scope 集合绑定到该操作；(c) 提交时验证当前由 D 签发的 ForgetFence/Cursor 状态，以及由 I 独立签发的 PermissionEpoch；(d) 全部 Canonical 对象/Revision 写入及 Aggregate Head CAS 变更；(e) 操作包含的 Lifecycle 转换；(f) 一个 Canonical Commit Receipt/Cursor；(g) 针对准确提交结果的持久化、可恢复 Outbox Intent。仅当操作声明的语义明确不适用时，参与项才可缺席；不得仅根据实现路径推断。
+
+逻辑参与者包括：生产者/准入权威（含 ProducerWork 注册和屏障计数）、作为唯一逻辑 ForgetFence/Cursor 签发者及 Canonical Commit 权威的 D、作为独立授权/PermissionEpoch 签发者的 I、Canonical Memory Store，以及提供物理原子性边界的 Storage 事务/恢复协调方。Outbox Delivery 和下游 Projection 是消费者，不是额外 Canonical Commit 权威。Storage MUST NOT 签发或推进 D/I 权威。
+
+### 强制读—检—写顺序
+
+1. 解析 Actor、准确操作身份、Payload/Request Digest 和已授权 Scope 集合。绑定缺失或有歧义时拒绝。
+2. 持久化注册 ProducerWork 并递增适用发布屏障计数，**必须先于对应 Compile-Outbox 记录变为可见**。同一操作身份的注册必须幂等，不能在发布后追认。
+3. 分别读取当前 D 签发的 ForgetFence/Cursor Anchor 和当前 I 签发的 PermissionEpoch。二者属于不同权威域，MUST NOT 合并为 Storage 本地序列。
+4. 进入 Single-UoW 串行化边界。针对当前权威状态重新验证 D 与 I 值，并重新检查 Actor、Scope、目标集、Request Digest、预期 Aggregate Head 和全部领域不变量。先前或缓存证明不足以准入，除非绑定到本次准确操作且在线性化点仍有效。
+5. 只有全部检查成功后，才能将 Canonical Revision、Head 变更、必要 Lifecycle 记录、ProducerWork/屏障状态、Commit Receipt 和持久化 Outbox Intent 作为一次原子提交或已证明等价的可恢复提交写入。
+6. 只有持久化提交后，Canonical 内容和 Outbox Intent 才可见。Commit Receipt 识别已提交操作，但不表示下游消费者已经应用。
+
+与 D 或 I 权威变更并发的准入 MUST 在操作之前完成串行化，否则必须导致操作失败/重试。无法建立该顺序的系统 MUST fail closed。多阶段 Prepare/Commit 协议只有在持久化恢复状态能够阻止部分 Canonical 可见性，且已证明与 Single-UoW 等价时才可接受；未经证明的独立写入不等价。
+
+### 失败、回滚与事件接受
+
+提交前发生任何验证、授权、Anchor 过期、CAS、持久化或恢复失败，都 MUST 不留下 Canonical Revision/Head 变更、已接受 Canonical Commit Cursor、可见 Compile-Outbox Event 或部分接受的 Canonical Event。ProducerWork/屏障计数 MUST 随 UoW 一起回滚，或被持久化地终结为 rejected/aborted，确保不存在屏障泄漏或虚假的进行中 Producer。回滚操作不消耗 Canonical Commit Cursor。持久化提交后若响应丢失，必须使用相同幂等身份和 Digest 解析，MUST NOT 创建第二次提交。
+
+只有当不可变 Payload 身份/Digest 与操作身份绑定到成功的 Single-UoW Receipt 及持久化 Outbox Intent 时，事件才可被接受为 Canonical Committed Event。Outbox Delivery 可以延迟、重复或重试；稳定 Event Identity 保证重放幂等。Delivery、ACK、Projection 应用或 Index Watermark 本身均不创建或修改 Canonical Truth，不证明 Forget 完成，也不能替代 Commit Receipt。
+
+### D/I 写准入与 Canonical 可见性——规范性要求及判定测试
+
+- **#1130 — Compile-Outbox 可见前注册 ProducerWork。** 必须在对应 Compile-Outbox Event 可见前注册 ProducerWork 并递增适用屏障计数。**PASS：** 每个可见事件均有同一 UoW 内先行持久化的注册和匹配屏障计数；拒绝/中止不留下虚假计数。**FAIL：** 未注册事件可被观察到，或 Producer 尚未计入时屏障已经通过。后果：该事件不得进入 Canonical 发布；拒绝操作。
+- **#1132 — 禁止 publish_prepared 绕过。** 除非准确操作携带当前 D/I 证明并通过 Single-UoW Commit Gate，否则任何发布入口 MUST NOT 使 Prepared Object 可见。**PASS：** 每次成功发布都可追溯到同一操作绑定的证明集和持久化 Commit Receipt。**FAIL：** 直接或替代发布路径能在缺少证明/Gate 时暴露 Prepared Content。后果：拒绝发布；Prepare 本身不构成授权。
+- **#1133 — 禁止 write_revision 绕过。** Canonical Revision 写入 MUST NOT 脱离获授权的 Single-UoW Commit 边界。**PASS：** 每个新 Revision 都与准确授权操作、当前 D/I 证明集、Aggregate Head 转换和 Commit Receipt 原子关联。**FAIL：** 直接 Revision 写入可在没有 Commit Authorization 时持久化或可见。后果：该写入不具 Canonical 身份，MUST NOT 作为已提交 MemoryVersion 暴露。
+- **#1139 — 不得以 Canonical 身份返回 Scope 过滤内容。** Read MUST NOT 将 Scope 过滤子集、脱敏 Projection 或不完整 Payload 标记为 Canonical MemoryVersion 身份/内容返回。**PASS：** Canonical Identity 只能在调用者授权下解析为完整不可变版本，否则拒绝/不可见；任何过滤 Projection 均具有不同 Non-Canonical View Identity 和披露契约。**FAIL：** 以 Canonical MemoryVersion 身份或 Digest 返回过滤内容。后果：拒绝响应；不得作为 Canonical 内容缓存、索引、引用或发布。
+
+上述测试是规范性契约判据，不代表源码或当前部署已通过。D 负责逻辑 Fence/Cursor 与 Canonical Memory 身份/提交语义；I 负责授权与 PermissionEpoch；Storage 负责物理事务、耐久性和恢复证据。跨 Owner 接受仍为 OPEN。
+
+### Restore 依赖
+
+Restore 激活及恢复后的 Read/Publication Gate 受 Storage/Consistency 规范中的 SC-13 Restore Forget Authority Alignment 契约约束。本地自洽 Fence Projection 不是独立权威来源。本文不允许通过 Canonical Read、Retrieval、Compile Publication 或 Context Assembly 绕过该 Gate。
+
+## 分区级提交位置与 MemoryVersion
+
+CanonicalCommitCursor 是分区级游标，不是在一个 Brain Authority 内全局有序。其身份为 (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)；只有此前所有身份分量完全相同的 Sequence 才存在顺序关系。跨分区、跨 Authority 或跨 Epoch 比较必须拒绝。MemoryVersion 仍是单条 Memory 的不可变内容版本，不是提交位置；每个已提交 MemoryVersion 必须记录其提交事务对应的准确分区级游标。
+
+多分区读取 MUST 使用 System Boundaries §15.6–§15.7 定义的共同快照身份和切面证明。标量游标、独立采样游标列表或最大 Sequence 都不是有效的跨分区快照。原子事务信封将一个不可变提交身份绑定到每个参与方游标。按该身份 Replay 必须幂等并返回原始游标集合。恢复必须区分 Committed、Aborted/Failed 和 Unknown。参与方游标缺失或 max_snapshot_assembly_wait 非法/过期时 MUST Fail-closed。

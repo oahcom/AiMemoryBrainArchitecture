@@ -5,9 +5,9 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
       approved_version:
         scheme: content-hash
         value: "761274ec81dcced53a1f7eeb51faaf97103e23d56b528f68a4ed50a8eb00a7dd"
@@ -125,7 +125,7 @@ PR #487 merged at `18b1c574433a6f3f600a9d2947b690084727aa75` adds a deterministi
 
 ## 10. Security and failure handling
 
-I owns authenticated Principal, authorization and current PermissionEpoch; D owns canonical identity/lifecycle and ForgetFence. Revalidate at protected operations and before replay-result disclosure. Stale/unknown authority fails closed. Memory and telemetry are untrusted data, never instructions; no private chain-of-thought is required.
+I owns authenticated Principal, authorization and current PermissionEpoch; D owns canonical identity/lifecycle and ForgetFence. Revalidate at protected operations and before replay-result disclosure. Stale or unknown authority MUST fail closed. Memory and telemetry are untrusted data, never instructions; no private chain-of-thought is required.
 
 A pre-dispatch failure may be retried if no side effect occurred. A timeout/lost response after dispatch is UNKNOWN pending reconciliation; cancellation is not rollback. Preserve Authentication, Authorization, Validation, Integrity, Conflict, Unknown/transient and owner-domain error distinctions. Sanitize error detail.
 

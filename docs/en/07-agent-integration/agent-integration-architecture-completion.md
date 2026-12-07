@@ -5,9 +5,9 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
       approved_version:
         scheme: content-hash
         value: "196a53a5559f374d52a55cf1f09c6cdefe3ab83909b02e1ff419e9211f9ca9a2"
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Reader mirror of candidate source; no Owner decision or Runtime verification implied."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null

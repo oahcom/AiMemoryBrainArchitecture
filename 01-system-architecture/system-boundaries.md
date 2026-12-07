@@ -13,13 +13,13 @@ document_metadata:
         value: "d90933d6e9c9e95a52ba63f56e2732cace646f7ab99f2c49df4638283af6835d"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
-      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: dc58a5bde776b44aae4e9e5ad0464bbdf6f60f8a. Approval remains Draft; evidence verification remains Unverified."
+      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: dc58a5bde776b44aae4e9e5ad0464bbdf6f60f8a. The repository records decision_status as Approved by Architecture Governance and verification_status as Verified. These document-classification and evidence-verification states do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Canonical
     canonical_scope: "System boundaries and authority"
@@ -280,4 +280,38 @@ The D canonical contract at [01-system-architecture/forget-fence-and-completion-
 
 ### 15.5 Open implementation boundary
 
-This decision does not define the serialized representation of a multi-shard transaction's cursor-entry set or the consistent snapshot/cut protocol used by F/G consumers. Those details remain open for the corresponding D/F/G contracts; they must not be inferred from a single scalar cursor. This record does not authorize code or runtime implementation.
+This decision leaves the wire encoding and serialized representation of a multi-shard transaction's cursor-entry set, as well as the underlying consensus and implementation algorithms, for subsequent definition. The normative requirements for consistent snapshots and cross-shard cuts are formally defined in §§15.6–15.8 and are not open. These requirements must not be inferred from a single scalar cursor. This record does not authorize code or runtime implementation.
+
+### 15.6 Normative partition cursor and MemoryVersion contract
+
+This section is the sole normative anchor for commit-cursor ordering. CanonicalCommitCursor is the tuple (authority_identity, epoch_or_incarnation, partition_identity, sequence), where partition identity is the tenant/shard pair. Sequence is strictly increasing only within that exact authority, epoch and tenant/shard partition. Cursors from different partitions, authorities or epochs are incomparable and MUST NOT be compared, sorted into a synthetic total order, or coerced to a scalar. Cross-partition comparison MUST return CROSS_PARTITION_CURSOR_NOT_COMPARABLE.
+
+MemoryVersion identifies an immutable content snapshot and its parent/content lineage for one Memory. It is not a commit position, is not globally or cross-Memory comparable, and MUST NOT be substituted for or numerically compared with CanonicalCommitCursor. A committed MemoryVersion records the exact partition-scoped cursor that made it visible.
+
+Six mandatory contracts:
+1. **Partition-local total order:** D assigns a strictly increasing cursor only to durably committed transactions within one tenant/shard. Identity includes authority, epoch/incarnation, partition and sequence. Aborted transactions receive no committed cursor; observed gaps require replay/reconciliation and MUST NOT be silently skipped.
+2. **Cross-partition rejection:** Cursors from different tenant/shard partitions are incomparable regardless of numeric values. APIs, consumers and diagnostics MUST explicitly reject comparison.
+3. **Snapshot identity and cut proof:** A multi-partition snapshot MUST carry one immutable snapshot_id, the complete participant partition/cursor set, and a verifiable common-cut proof from the snapshot authority. Independently sampled cursors are not a snapshot. Missing, mismatched, stale or unverifiable proof invalidates it.
+4. **Atomic commit envelope:** A cross-partition atomic transaction MUST carry one globally unique immutable commit_identity binding every participating partition to its exact target cursor. Visibility is all-or-none. This identity is not a global ordering cursor.
+5. **Fail-closed recovery:** Snapshot assembly and recovery MUST reject any missing participant cursor, partition identity or cut-proof component. No participant may be skipped and no partial view may be returned as a complete snapshot.
+6. **Idempotent replay and three-way outcome:** Replay MUST key on the original commit_identity and return the original per-partition cursor set without duplicate writes. Recovery MUST distinguish Committed, Aborted/Failed and Unknown; Unknown remains unresolved and MUST NOT be guessed as success or failure.
+
+### 15.7 Snapshot assembly budget
+
+max_snapshot_assembly_wait is a required explicit configuration in milliseconds and MUST parse as a finite positive number. Missing, zero, negative, non-finite or unparseable values MUST be rejected before assembly starts. The budget starts when the request is accepted. If all participants and the common-cut proof are not available before expiry, assembly MUST immediately fail closed with a timeout diagnostic and return no partial snapshot. No infinite default, silent downgrade or unbounded wait is permitted.
+
+### 15.8 Phase 1 acceptance vectors
+
+| ID | Required scenario | Pass condition |
+|---|---|---|
+| A3-1 | Concurrent commits in one tenant/shard, including abort | Complete cursor identity and strict partition-local order; aborted work gets no cursor; gaps trigger reconciliation. |
+| A3-2 | Compare cursors from two partitions | Explicit incomparable error; no numeric/global ordering. |
+| A3-3 | F/G request multi-partition snapshot | One snapshot identity, complete cursor set and verifiable common-cut proof. |
+| A3-4 | Cross-partition atomic commit | One immutable commit identity binds every participant cursor; all-or-none visibility. |
+| A3-5 | Recovery with missing participant cursor | Fail-closed rejection and missing-participant diagnosis; no partial view. |
+| A3-6 | F and G consume same snapshot handle | Identical commit-visibility cut. |
+| A3-7 | Replay same committed identity | Original cursor set returned; no duplicate write or new cursor. |
+| A3-8 | Timeout/crash outcome lookup | Committed, Aborted/Failed and Unknown remain distinct; Unknown is not guessed. |
+| A3-9 | Assembly timeout and invalid config | Explicit finite positive budget required; timeout/invalid config rejects immediately with no incomplete snapshot. |
+
+**Non-goals:** No Raft/Paxos algorithm design; no Phase 1 multi-policy-domain cross-tenant atomic transaction; no ForgetFence/Bug-07 changes; no Prepare-Hidden/Bug-08 changes.

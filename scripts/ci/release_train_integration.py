@@ -5,7 +5,7 @@ from __future__ import annotations
 import posixpath
 import re
 from datetime import datetime
-from typing import Any, Callable, Dict, List, Mapping, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 _PR_SUBJECT_RE = re.compile(
     r"\(#([1-9][0-9]*)\)[ \t.,;:!?]*\Z"
@@ -501,8 +501,26 @@ def initialize_staging_branch(
     main_sha: str,
     verified: Sequence[Mapping[str, Any]],
     run_git: Callable[[Sequence[str]], Any],
+    *,
+    integration_ref: Optional[str] = None,
+    has_unverified: bool = False,
 ) -> Tuple[str, List[Dict[str, Any]], List[Dict[str, Any]]]:
-    """Always anchor staging at main; replay only commits that passed the audit."""
+    """Preserve an already-integrated clean release DAG; otherwise replay on main."""
+    if integration_ref and not has_unverified:
+        ancestor = run_git(["merge-base", "--is-ancestor", main_sha, integration_ref])
+        if getattr(ancestor, "returncode", 1) == 0:
+            checkout = run_git(["checkout", "-B", staging_branch, integration_ref])
+            if getattr(checkout, "returncode", 1) != 0:
+                raise RuntimeError(f"Could not initialize {staging_branch} at {integration_ref}")
+            head = run_git(["rev-parse", "HEAD"])
+            if getattr(head, "returncode", 1) != 0:
+                raise RuntimeError(f"Could not resolve staging HEAD for {staging_branch}")
+            return str(head.stdout).strip(), [dict(item) for item in verified], []
+        if getattr(ancestor, "returncode", 1) != 1:
+            raise RuntimeError(
+                "Could not verify integration ancestry "
+                f"(returncode={ancestor.returncode}; stderr={(getattr(ancestor, 'stderr', None) or '').strip()})"
+            )
     checkout = run_git(["checkout", "-B", staging_branch, main_sha])
     if getattr(checkout, "returncode", 1) != 0:
         raise RuntimeError(f"Could not initialize {staging_branch} at main {main_sha}")
@@ -591,9 +609,14 @@ def sync_release_branch_to_main(
         ahead_by > 0
         and behind_by > 0
     ):
+        # compare_branches(branch, target_sha) compares branch...main.
+        # GitHub's ahead_by counts main-ahead commits, opposite to
+        # the branch-relative wording used in this warning.
+        branch_ahead_by = behind_by
+        branch_behind_by = ahead_by
         warning = (
             f"{branch} diverged from {base_branch} "
-            f"(ahead_by={ahead_by}, behind_by={behind_by}); "
+            f"(ahead_by={branch_ahead_by}, behind_by={branch_behind_by}); "
             "manual/train reconciliation is required; no force-push attempted"
         )
         return {
@@ -620,3 +643,13 @@ def retarget_open_prs(gh: Any, old_base: str, new_base: str) -> List[int]:
         gh.retarget_pr_base(number, new_base)
         retargeted.append(number)
     return retargeted
+
+
+def eject_replay_failures(gh: Any, replay_ejections: Sequence[Mapping[str, Any]], today_branch: str) -> None:
+    """Apply Phase 0 replay failures to GitHub PR state when a PR number exists."""
+    for item in replay_ejections:
+        if item.get("number") is not None:
+            gh.eject_pr(
+                int(item["number"]),
+                f"Failed Phase 0 replay on {today_branch}: {item.get('reason') or 'replay_conflict'}",
+            )

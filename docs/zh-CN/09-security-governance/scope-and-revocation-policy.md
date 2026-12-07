@@ -13,7 +13,7 @@ document_metadata:
         value: "34328ae98d22852600ba7da92ef324754779433a529b7e2c0113c71a5ad2c1b0"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 71df6aaf21bb1767cd9fe5c947581b871325e023 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -21,9 +21,9 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
-      last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
+      last_verification_note: "The Chinese mirror contains a complete section-by-section semantic translation of the English source; the English source is retained below for parity review."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -47,26 +47,267 @@ document_metadata:
 ---
 # Scope 与撤销政策
 
-## 中文镜像状态
+- Owner：Session I
+- 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
+- ActorRef / ScopeRef 强类型及引用语义以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
+- Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
+- **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限与撤销处理均为必需门禁。
+- 外部身份联邦、跨域信任、自动密钥轮换编排及高扇出传播协议为 **CANDIDATE（Phase 2）**，不阻塞 Phase 1。
+- Related：INT-P0-02、INT-P1-03、INT-X-03、INT-X-04。
 
-本文件定义 Scope 授权、撤销、缓存新鲜度与重新授权要求。当前权限检查不得由历史 receipt 或过期缓存替代。
+## 1. Scope 是领域边界，不是授权
 
-**翻译状态：** 本镜像目前提供中文标题与摘要；为防止未经审定的政策译文被误认为权威，下方保留英文 canonical 正文逐字副本。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
+B 将 ScopeRef 定义为强类型领域引用；I 定义 Scope 如何参与授权。必须评估以下四个彼此独立的维度：
 
-- **DECIDED（Phase 1）：** 撤销语义、`PermissionEpoch` 单调推进与传播、边界重新授权矩阵及禁止静默恢复均已决定；撤销后的恢复 MUST 通过追加携带新 provenance 和新 epoch 的独立后继对象完成，历史严格保持 append-only。
-- 外部接收方证明与端到端执行证据仍为 **OPEN**，不改变已决定的 Phase 1 撤销与恢复语义。
+1. 已认证的 Principal / ActorRef；
+2. 资源所有权 Scope；
+3. 资源适用性 Scope；
+4. 针对具体操作的 Permission 与义务。
 
-**本次语义收敛摘要：**
+任一维度匹配都不能替代其他维度。不得根据显示名称、Agent 家族、项目标签、环境名称或推断的父子关系扩大访问范围。
 
-- 撤销句柄绑定目标类型、目标标识、issuer、policy domain、PermissionEpoch 和权威事件序号；权威事件流追加推进 epoch 的事件时撤销生效。
-- 消费者只有在对应 domain+issuer 的高水位达到句柄 epoch，且包含句柄事件在内的全部事件已认证、完整、连续应用后，才能认定撤销已应用。
-- 在途操作以自身 commit/disclosure 线性化点为界：越过前必须复查，若新 epoch 拒绝则中止；越过后不得声称能够撤回，必须停止后续工作并记录竞态。
-- 每个 policy domain+issuer 独立维护连续应用 epoch 高水位。Admission、canonical commit、disclosure/final inference、cache read/write、lease reuse、adapter apply/reconnect、export、backup/restore 均为强制复查点。
-- 事件缺失、不完整、序列 gap、issuer 不匹配、domain 映射未知或离线撤销状态均使高水位进入 `uncertain`。不确定期间必须停止所有受保护操作，同步对账、失效旧决策/缓存/租约并恢复连续高水位后才能继续。
-- 撤销 grantor 底层权限时，全部直接及间接依赖 delegation 和后代在同一 PermissionEpoch 一次性失效，不依赖逐条撤销。委托必须显式允许 `delegate`，深度必须有界，环必须拒绝；完整链的签名/issuer、audience、purpose、time、grantor authority/epoch、revocation、actions/Scope、depth/cycle 任一条件无法验证即阻断。
-- 决策缓存键包含 Principal、ActorRef、action、resource、ownership/applicability Scope、audience、purpose、environment、policy version、PermissionEpoch 和 ForgetFence version。决策及租约按八种失效条件中最早者失效；撤销或 epoch 前进立即失效。TTL 只是最长生命周期，不是授权或撤销状态证明。
-- capability 撤销、授权变更、决策缓存失效分别沿独立链路传播：capability epoch 前进并 quarantine；PermissionEpoch 前进并使旧决策及租约失效；缓存按 epoch 和撤销事件立即失效。三种 epoch/fence 不得混用。
-- Break-glass 最长 15 分钟，必须绑定 reason code、审批证据、审计记录、action/resource/scope/audience 限定及 PermissionEpoch，并在每次受保护操作检查有效性，到期自动失效；不得越权、绕过 fail-closed、隐式授予 `delegate`、使下游委托合法、恢复已撤销权限或用于常态自动化。
+## 2. Scope 解析
+
+ScopeRef 必须解析为权威、带版本的注册表条目，包含：
+- 不透明 Scope ID 与已注册类型；
+- 所有者/租户边界；
+- 可选父引用及明确的关系类型；
+- 状态（active、suspended、retired）；
+- 绑定的 Issuer/来源；
+- 生效区间与注册表版本；
+- 分类及适用策略配置。
+
+安全绑定元组为 tenant/user/project/Agent/Agent-instance/task/session/environment。每类操作声明其必需子集。该元组作为经过认证且已解析的上下文传递，不得信任请求文本中的声明。
+
+### 2.1 所有权与适用性
+
+除非 B 明确定义复合所有者，普通受保护资产只有一个所有权 Scope。适用性 Scope 可以是零个或多个强类型上下文。适用性只缩小语义用途范围，不会使内容自动可读。共享授权可以允许接收方访问资源，但不会改变资源所有者。
+
+跨 Scope 关系遍历必须分别授权：
+- 边/关系本身；
+- 每个端点对象；
+- 每个展开的 Evidence/Provenance 引用；
+- 返回的任何派生聚合或摘要。
+
+调用方不得通过图计数、排名影响、错误详情或时间侧信道推断其无权访问的端点。F 必须在候选发出前完成过滤；事后过滤不充分。
+
+## 3. 重新授权矩阵
+
+| 阶段 | 必需的重新授权 | 撤销效果 |
+|---|---|---|
+| Ingress | Producer、`event.ingest`、来源 Scope、保留类别 | 拒绝新 Ingress；重新检查已排队工作 |
+| Compile 启动/每次解引用 | Actor、来源/内容、用途、当前 Scope | 取消或隔离工作；不再派生 |
+| 派生对象创建/发布 | 在提交/发布点检查当前权限与 Forget Fence | 拒绝陈旧任务输出；可见前登记依赖 |
+| 规范提交/生命周期 | Actor、操作、所有者 Scope、预期版本、当前 Epoch/Fence | 若线性化点处状态陈旧则拒绝提交 |
+| 检索候选生成 | 在候选/计数/融合前检查 Scope 与操作 | 候选绝不发给调用方 |
+| 检索最终化 | 重新检查每个候选和 Evidence 引用 | 若与撤销竞态则丢弃或 Fail-closed |
+| 缓存读/写 | Principal、Scopes、环境、Permission Epoch、Forget Epoch 与版本 | 失效/绕过缓存；不得命中陈旧受保护结果 |
+| Evidence/Provenance 解引用 | 独立的资源级授权 | 即使父 Memory 可见也必须拒绝 |
+| Context 规划/编辑/协调 | 条目的精确 MemoryVersion、Scope、权限、生命周期、Forget | Tombstone/阻断无效条目 |
+| Context 快照/增量交付 | 接收方、Session/环境、目标版本、当前 Epoch | 取消/隔离待交付内容 |
+| Adapter 应用/重连 | 最新策略/Fence、能力 Epoch 与快照版本 | 使用前必须清除/隔离陈旧受管区域 |
+| 最终推理请求 | 提交前立即重新授权精确受管区域 | 阻断请求或省略/隔离 Memory 区域；绝不静默提交陈旧内容 |
+| 导出/备份/恢复 | 目的地及保留/Forget 策略 | 在抑制 Fence 下拒绝复制或恢复 |
+
+## 4. 撤销语义
+
+撤销是权威策略事件，并伴随单调递增的 PermissionEpoch。撤销对象可以包括：
+- Principal 凭据与 ProducerIdentity；
+- 委派授权及其后代；
+- 资源/操作授权；
+- 外部接收方权限；
+- Adapter 能力注册；
+- Session/Task/Environment 绑定。
+
+撤销具有两种效果：
+
+- **停止准入：** 撤销权限下的新操作一律拒绝。
+- **使在途操作失效：** 尚未越过其定义的提交/披露线性化点的工作，必须重新验证；若新 Epoch 拒绝则中止。
+
+系统无法撤回已经披露给接收方的字节。对于已披露副本，I 启动适用的外部接收方/Forget 流程，并记录哪些事项可以确认、哪些无法确认。
+
+### 4.1 Epoch 传播
+
+每个策略域发布有序 Epoch/失效事件流。消费者保存已连续应用的最高 Epoch。事件缺口、事件缺失、未知 Epoch、离线状态或订阅者故障都不等于当前状态。消费者必须：
+1. 停止受保护读/写/交付；
+2. 同步获取权威当前策略/Epoch 及受影响 Fence 状态；
+3. 失效本地决策/缓存/租约状态；
+4. 仅在成功对账后恢复。
+
+不得仅因缓存 TTL 尚未过期就使用陈旧缓存条目。TTL 是最长生命周期，不是撤销证明。
+
+### 4.2 租约
+
+决策租约绑定 Principal、Actor、操作、资源类别/ID、所有权/适用性 Scopes、受众、用途、策略版本、PermissionEpoch 与到期时间。租约必须短期且不可转让。高风险操作必须在提交/披露时在线检查。离线模式仅可在经批准的有界陈旧策略下服务明确分类的非敏感数据；不得声称受保护 Memory 当前已获授权，也不得确认 Forget 已完成。
+
+### 4.3 撤销后的重新授权/恢复
+
+**DECIDED（Phase 1）：**
+
+1. 禁止静默恢复。撤销生效后，不得通过改写既有对象状态、复用旧标识、将 `revoked` 或 `closed` 改回 `active`、清除撤销时间戳，或重放旧决策/租约/缓存条目来恢复权限或数据可用性。
+2. 重新授权只有一种有效形式：追加携带新 Provenance 和新 Epoch 的新 Revision、Claim 或 grant。新 Provenance 必须标识新的 Actor、时间戳、理由、审批证据和策略版本。旧对象必须作为历史事实保持不可变；其状态语义只能指向后继对象。
+3. 历史必须严格 append-only。不得改写历史记录。通过恢复创建的每个后继对象必须可与已撤销前驱区分；审计记录必须允许同时观察历史撤销和新追加的后继对象。
+4. 撤销后新建授权 grant 不等于恢复旧授权。新 grant 必须是具有独立标识、独立 Epoch 和独立有效期的独立对象。
+5. 如果无法确立恢复 Provenance 的有效性，操作必须 DENY。
+
+## 5. 边界专属规则
+
+### E — Ingress 与 Compile
+载荷中的 `producer_id`、`actor_ref`、tenant、project 和 environment 字段都只是声明。E 必须将其与已认证传输上下文比较。来源解引用、提取、实体匹配、合并、重放、DLQ 和重试都必须重新授权。持久化 Accepted receipt 不是长期权限。
+
+### D — 规范存储与生命周期
+D 必须在事务最终提交路径检查当前策略决策和 Forget Fence。在长时间验证阶段之前执行一次检查并不足够。如果策略或 Fence 在检查与提交之间前进，提交必须中止或针对当前状态重启。
+
+### F — 检索与缓存
+F 必须在词法、ANN、结构化、时间、图、Evidence 或 Provenance 候选影响输出前按 Scope 过滤。规范状态和 Forget Fence 优先于陈旧投影。缓存命名空间必须包含 Principal、Scope、环境、Permission Epoch、规范版本/水位及 Forget Fence。查询结果计数和排名特征也属于信息披露。
+
+### G/H/C — Context、交付与推理
+G 在 Context 变更和协调时重新授权；H 在 Adapter 应用前重新验证；C 定义受保护的最终请求边界。陈旧/离线 Adapter 保持 Pending/Unknown，不得重新应用旧快照。除非 H 能观察精确最终请求和当前 Epoch，否则不得声称 Full Applied。Applied 不证明模型确实关注内容或行为符合要求。
+
+## 6. 故障与降级模式
+
+以下情况必须 Fail-closed：
+- 身份/Issuer/凭据存在歧义；
+- 缺少必需 Scope 绑定；
+- 受保护访问时策略服务不可用；
+- PermissionEpoch 未知/陈旧或事件流缺口未解决；
+- ForgetFence 缺失或陈旧；
+- 委派或外部接收方未验证；
+- Evidence/Provenance 目标未获独立授权；
+- 受保护 Memory 将被应用时 Adapter 离线；
+- 备份恢复无法查询 Forget 台账。
+
+降级模式必须明确数据类别、允许操作、最大陈旧时间、到期时间、Owner 和审批。“尽力而为”不是策略。
+
+## 7. 对抗场景
+
+- 载荷中伪造 tenant/user/Agent/environment 字段。
+- Principal A 重用 Principal B 的幂等键或缓存响应。
+- 撤销与提交、Evidence 解引用、缓存命中或最终推理提交发生竞态。
+- 父 Memory 可读，但其附属 Evidence 受限。
+- 图边可见，但端点位于调用方 Scope 之外。
+- 陈旧 Adapter 使用旧 ContextVersion 和 Permission Epoch 重连。
+- ANN 全局 top-k 在过滤前泄露跨 Scope 候选计数。
+- Permission 事件流缺失 Epoch，或消费者处于网络分区。
+
+## 8. 开放依赖
+
+- B 必须批准强类型 ScopeRef/ActorRef 和显式 Scope 层级语义。
+- H 必须绑定已认证传输 Principal、受众、Producer 和能力 Epoch；本文不规定 I 的线协议字段。
+- C 必须公开最终推理边界，并区分受管区域纳入与模型行为。
+- D/E/F/G 必须将本地重新授权映射到各自事务、Worker、查询、缓存和交付线性化点。
+- A 必须注册通用强类型 Epoch/Cursor，但不得混淆 PermissionEpoch、ForgetFence、规范提交序列、索引水位、ContextVersion 或 Adapter 能力 Epoch。
+
+---
+
+## Phase 3 定向整改 — Permission Epoch、撤销与边界义务
+
+**状态：DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义。**
+
+ActorRef / ScopeRef 强类型及 Epoch 单调性校验以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。授权判定必须使用当前有效 Epoch；撤销状态与重新授权规则不得被本地缓存、过期授权或旧 Epoch 绕过。
+
+端到端强制执行符合性仍为 **TO_VALIDATE**；语义冻结不代表实现验证已通过。外部身份联邦、自动密钥轮换编排、跨域信任和高扇出传播细节为 **CANDIDATE（Phase 2）**，不阻塞 Phase 1。
+
+### 7. PermissionEpoch 契约
+
+PermissionEpoch 是由 I 的策略权威方针对命名策略域签发的不透明强类型代次。其域标识、Issuer、代次、策略版本、生效时间和撤销事件流位置均属于验证上下文。代次仅在该精确域与 Issuer 内单调递增；不同域之间不得进行数值运算或排序。
+
+影响 Principal、委派、grant、ProducerIdentity、AdapterIdentity、Scope 成员关系或受保护资源的策略域变更，必须依据权威方发布的扇出映射递增受影响 Epoch。只有在消费者持有截至所需位置连续且经过认证的视图，或已与权威方同步重新验证时，才可依赖该 Epoch。分区映射未知、存在缺口、Issuer 不匹配、缓存陈旧或撤销状态离线时必须 Fail-closed。
+
+PermissionEpoch 到期不构成授权。决策在以下最早时间失效：决策到期、凭据到期、委派到期、Session 到期、策略有效期结束或资源/Scope 绑定到期。到期后消费者必须重新授权，不得在本地延长先前 ALLOW。
+
+### 8. Forget 并发
+
+权限撤销与 Forget 是彼此独立的并发工作流：
+- 撤销拒绝被撤销权限下的未来操作，并使尚未越过声明提交/披露点的在途操作失效；
+- Forget 抑制仍由 D 的 ForgetFence 和 I 的全局完成策略治理；
+- 撤销请求者权限不会回滚已提交 Fence，也不会把待处理目标转换为完成；
+- 如果请求者在 Forget 授权/Fence 提交前失去权限，操作必须停止，或由当前获授权 Principal 重新授权；
+- 请求者撤销后仍可继续清理，但仅限使用已注册服务 Principal 和有 Scope 限定、可审计的委派/策略授权；
+- 证据必须分别绑定适用的 PermissionEpoch 与 D ForgetFence 引用。
+
+### 9. 边界重新授权要求
+
+| 边界 | 必需身份/策略证据 | Fail-closed 行为 |
+|---|---|---|
+| Ingress / Producer 注册 | 已认证 Principal、Issuer、ProducerIdentity、ActorRef 声明匹配、ScopeRef 和当前 PermissionEpoch | 拒绝接收/注册 |
+| Compiler 执行/重放 | Producer 与 Actor 绑定、来源 ScopeRef、用途、委派、当前 PermissionEpoch 和 D Fence | 取消/隔离工作；不解引用/发布 |
+| 规范提交 | Actor/Principal、操作/资源、所有权 ScopeRef、当前权限决策及提交时 D Fence | 按当前策略中止/重试 |
+| Runtime 候选/最终化 | 调用方身份、请求 ScopeRef、当前 Epoch 和目标授权 | 发出前过滤；最终复查不可用时 Fail-closed |
+| Cache / Working Set | Principal、Scope、环境、PermissionEpoch、ForgetFence 和版本命名空间 | 绕过/失效；绝不提供陈旧受保护命中 |
+| Context 协调/交付 | 接收方 Principal/AdapterIdentity、Context 目标、ScopeRef、PermissionEpoch 和 D Fence | Pending/Unknown；不应用陈旧内容 |
+| Adapter 重连/最终推理 | 已认证 AdapterIdentity、能力 Epoch、当前 PermissionEpoch、D Fence 和 G 目标 | 协调完成前隔离受管区域 |
+| 外部接收方/导出 | 已认证接收方身份、受众、用途、ScopeRef、当前 Epoch 和保留策略 | 停止新导出；撤销凭据并发起撤回 |
+| 备份/恢复 | 存储工作负载 Principal、恢复目标 Scope、当前权限和持久 Forget 台账 | 恢复到隔离区；协调完成前不得提供服务 |
+
+### 10. 撤销状态与恢复
+
+**状态：DECIDED。** 撤销状态为 `Active | RevocationPending | Revoked | Expired | Unknown`。只有具有当前、已验证且单调有效 Epoch 的 Active 状态可以授权。RevocationPending/Unknown 阻断受保护操作。恢复要求经过认证的重新同步、当前策略决策、旧决策/缓存/租约失效及审计记录。不得因为本地缓存 TTL 尚未到期就忽略迟到的失效事件。
+
+ActorRef / ScopeRef 强类型及 Epoch 单调性校验以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
+
+**重新授权（撤销后恢复）— DECIDED：** Phase 1 禁止静默恢复；恢复必须以新 Provenance append-only 追加新 Revision / Claim，不得复活、重新激活或覆盖旧 Revision / Claim。不得沿用旧实体 Provenance 作为新授权依据。
+
+### 11. 撤销句柄与线性化
+
+撤销句柄必须且只能绑定一个目标类型和目标标识、Issuer、策略域、PermissionEpoch 以及权威撤销事件序号。目标类型/标识对必须解析为被撤销的 Principal、ProducerIdentity、委派、grant、资源/操作权限、外部接收方权限、Adapter 能力注册或 Session/Task/Environment 绑定；Issuer 必须标识权威事件签发者，domain 和 epoch 标识受影响授权代次，序号标识该 Issuer 有序域事件流中的对应事件。
+
+撤销在权威事件流持久追加推进受影响 PermissionEpoch 的事件瞬间生效。该追加是撤销生效的线性化点；事件创建、通知、订阅者接收和 TTL 到期都不是。只有当消费者针对精确策略域+Issuer 的高水位不低于句柄 Epoch，且截至该高水位的每个事件（包括标识的序号）均已认证、完整、连续应用且无缺口时，才可将句柄视为已应用。来自其他 Issuer 或域的数值更大 Epoch 不满足此条件。
+
+每个在途受保护操作必须携带授权上下文，标明自身提交/披露线性化点，并在该点之前立即重新检查当前策略决策、受影响 PermissionEpoch、撤销状态和必需 ForgetFence。如果尚未越过该点且新 Epoch 拒绝，则必须中止，不得提交或披露。如果已经越过该点，系统不得声称能追溯撤回已提交变更或已披露字节；必须停止后续工作和披露，阻止继续使用已撤销权限，并记录竞态、句柄、Epoch 和操作结果。
+
+### 12. Epoch 高水位与强制复查点
+
+每个消费者必须针对精确策略域+Issuer 维护独立的、连续已应用 PermissionEpoch 最大高水位。它表示所有前置必需事件均已认证、完整并按序应用的最大 Epoch，而不是仅仅观察或接收过的最大 Epoch。消费者必须在以下八个位置复查适用高水位及连续性：准入（接受/启动受保护工作前）；规范提交（提交线性化前）；披露/最终推理（受保护内容、Evidence、Provenance 或受管 Memory 越过披露/最终请求点前）；缓存读/写（读取缓存 ALLOW/受保护结果前，以及发布/更新受保护条目前）；租约复用（每次受保护复用前）；Adapter 应用/重连（应用受管区域前及重连恢复前）；导出（每次受保护导出/交付披露前）；备份/恢复（恢复内容进入服务状态或可访问前）。
+
+事件缺失/不完整、序号缺口、Issuer 不匹配、域映射未知或撤销状态离线，必须使受影响域+Issuer 的高水位进入 `uncertain`。`uncertain` 无论缓存决策、租约或凭据年龄如何，都必须阻断所有受保护操作。不确定期间，消费者必须停止受保护读、写、提交、披露、导出、交付、缓存复用和 Adapter 应用；获取权威事件流及策略状态，认证并对账缺失事件，使受影响决策/缓存/租约失效，并在恢复前建立连续高水位。超时或假设“没有发生撤销”不得清除不确定状态。只有当权威 Issuer 为精确域确立当前决策及适用 Epoch 时，同步重新验证才算有效；无法确立 Issuer 身份或事件完整性必须 Fail-closed。PermissionEpoch、ForgetFence 和 Adapter 能力 Epoch 必须保持独立强类型命名空间，不得合并为标量、跨命名空间比较或互相替代。
+
+### 13. 委派撤销与链验证
+
+委派必须默认拒绝且显式授予。受托方不得超出授予方当前权限、被委派操作、Scope、受众、用途和时间的交集，也不得取得所有权或数据主体权利。撤销授予方底层权限时，所有直接或间接依赖的委派及后代必须在同一个受影响 PermissionEpoch 失效。该级联必须通过该 Epoch 变更完成，而不是逐条签发、接收或应用后代撤销；这是一次 Epoch 范围的失效。除非显式授予 `delegate`，否则必须拒绝再次委派。委派深度必须有有限配置上限，且必须拒绝循环。
+
+每次依赖委派执行受保护操作前，完整链中每个条目都必须满足八项条件：签名有效且 Issuer 已认证；受众正确；用途匹配；有效时间覆盖授权时点；授予方当前权限及适用 PermissionEpoch 有效；该条目及所有祖先的当前撤销状态有效；符合委派操作和 Scope 限制；符合最大深度且无循环。未知 Issuer、签名无效、Issuer 不匹配、受众错误、用途不匹配、条目过期/尚未生效、条目已撤销、链不可用、Epoch 不确定或祖先无法验证，都必须阻断操作。先前 ALLOW 不得证明委派链有效。即使后代自身尚未到期且没有收到单独撤销事件，所有依赖后代也必须在新 Epoch 下被拒绝。
+
+### 14. 决策缓存与租约有效性
+
+每个受保护决策缓存键必须包含全部十二个绑定维度：已认证 Principal、已认证 ActorRef、操作、资源标识与类别、所有权 ScopeRef、适用性 ScopeRef 或完整适用 ScopeRef 集合、受众、用途、环境、策略版本、PermissionEpoch 和 ForgetFence 版本。不同值之间不得共享条目；维度缺失、有歧义或未经验证时不得命中受保护缓存。
+
+缓存决策或租约必须在以下八种事件中最早发生者处失效：决策到期、凭据到期、委派到期、Session 到期、策略有效期结束、所有权/适用性 Scope 绑定失效、适用 PermissionEpoch 前进，或收到适用撤销事件。同一规则必须适用于租约复用；租约不得延长其决策，也不得在绑定维度失效后继续存在。PermissionEpoch 前进必须使绑定旧受影响 Epoch 的决策和租约失效；收到适用撤销必须立即失效匹配决策、租约和受保护缓存条目，不得等待 TTL 或定期刷新。
+
+缓存读取必须证明绑定 PermissionEpoch 仍为当前值且高水位连续；缓存写入必须在发布前证明相同条件。失败必须导致绕过/失效，并拒绝或同步重新授权。TTL 只是最长生命周期上限，不是当前授权有效、没有撤销或已应用当前 Epoch 的证明。TTL 未到期不得保留陈旧命中、补偿不确定状态、延长 ALLOW 或证明租约可复用。
+
+### 15. 能力传播与 Break-glass 边界
+
+撤销必须通过三条独立路径传播：(1) Adapter 能力注册撤销必须推进 H 适用能力 Epoch，并立即隔离受影响受管区域；H 不得在该能力下应用/重新应用快照，复用要求已认证 AdapterIdentity、当前能力 Epoch、当前 PermissionEpoch、当前 ForgetFence 和区域协调；不得因为快照或租约仍可用而接受旧能力 Epoch。(2) 授权 grant、撤销或策略变更必须在其策略域+Issuer 下推进受影响 PermissionEpoch，使绑定旧 Epoch 的决策和租约失效，并要求在每个受保护提交/披露点重新授权。(3) 缓存条目必须绑定 PermissionEpoch 和 ForgetFence 版本；适用撤销事件或绑定 Epoch 前进必须立即使受影响条目失效，不得因 TTL 尚在而继续受保护命中。能力 Epoch、PermissionEpoch 和 ForgetFence 必须独立；验证或推进其中一个不得证明另一个有效。
+
+Break-glass 是独立、短期的人类/管理员路径，不得视为隐式超级用户访问或 Fail-closed 要求的豁免。每次授权必须满足七项条件：自记录激活起最长 15 分钟；非空理由码；可验证审批证据；激活、使用、到期和终止记录可审计；明确限制操作、资源、所有权/适用性 Scope 和受众；激活时记录适用 PermissionEpoch 并在每次受保护操作检查其当前有效性；在最长时限或任何更早的凭据、策略、Session 或 Scope 到期时自动失效。
+
+Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不得绕过 Issuer 验证、身份绑定、Epoch 连续性、撤销检查、ForgetFence 检查或任何 Fail-closed 条件。策略权威不可用、高水位不确定或撤销状态无法验证时，必须阻断受保护 Break-glass 操作。Break-glass 不得隐式授予 `delegate`、验证下游委派或延长/恢复已撤销授予方权限；下游委派必须独立满足第 13 节。Break-glass 不得用于常规自动化、计划任务、后台重试、普通 Adapter 操作或周期性服务授权。自动化操作必须使用可独立验证的 Principal、Scope 和授权；过期 Break-glass 记录不得复用为长期权限。
+
+## 16. 凭据新鲜度、密钥轮换与防重放
+
+每个经过密码学认证的受保护请求都必须依据有界证据窗口和单次使用的重放标识进行验证。验证上下文必须绑定 Issuer、已认证 Principal、凭据 ID、已注册 key ID/版本、受支持算法/版本、受众、操作/资源/Scope、签名时间、not-before/expiry 边界以及 Nonce 或唯一请求编号。载荷中的身份字段仍只是声明，不能充当上述任何绑定的依据。
+
+- **新鲜度：** Owner I 必须针对每类凭据定义有限的证据最大年龄和允许时钟偏差。只有签名时间未超出允许的未来偏差、凭据处于当前 not-before/expiry 有效区间内、且证据年龄不超过已配置最大值时，请求才可通过。缺少边界、证据陈旧/过期、时间戳无效或超出未来偏差均必须拒绝。可信时间或新鲜度策略不可用时必须 Fail-closed。本政策不隐含任何统一数值窗口。
+- **密钥/算法版本：** 验证器只能接受已注册密钥版本和显式支持的算法版本。轮换期间的任何重叠期都必须注册明确的起止边界。退役密钥仅可在该有界重叠期内接受，且必须未被撤销，凭据自身也必须仍在有效期内。未知密钥版本、不支持/已淘汰算法、降级尝试以及重叠期结束后的旧密钥凭据均必须拒绝。撤销优先于重叠期。
+- **撤销：** 验证器必须确认 Issuer/策略域当前撤销状态，以及连续的 PermissionEpoch/事件高水位。凭据/密钥已撤销、快照过期、事件缺失、序号断档或撤销权威不可用时，即使签名有效、本地 TTL 未过期或先前曾 ALLOW，也必须拒绝请求。
+- **防重放：** Nonce/请求编号在其 Issuer/Principal/受众/操作绑定及有效区间内必须唯一。首次使用必须在受保护操作跨越提交/披露点之前以原子方式登记。重复或过期值必须拒绝。重放状态读取/写入失败或状态不确定时必须拒绝；不得将其当作缓存未命中或新请求。
+- **服务故障与恢复：** 验证超时、服务不可用、响应格式错误或结果不确定时，所有边界都必须拒绝受保护操作。服务恢复后，边界必须认证验证服务、将权威信任与撤销状态核对至连续高水位、使陈旧决策/租约/缓存失效，并在恢复操作前重新授权。不得重放先前的 ALLOW，也不得要求人工删除陈旧状态。
+
+本契约仅冻结验证行为和有界旧密钥接受规则。自动密钥轮换、KMS 调度/编排和无感凭据迁移仍属于 Phase 2 候选。
+
+### 17. 强制攻击对抗拒绝用例（A10-2）
+
+| 攻击/请求条件 | 必须给出的裁决 | 对应门禁 |
+|---|---|---|
+| 签名有效，但 Principal 没有执行目标操作/资源/Scope 的授权 | DENY | 身份与授权绑定 |
+| 凭据或签名密钥已撤销 | DENY | 当前权威 RevocationState / PermissionEpoch |
+| 签名证据陈旧、过期或超出允许的未来时钟偏差 | DENY | 证据新鲜度窗口 |
+| 重放此前已接受的 Nonce/请求编号 | DENY | 原子防重放状态 |
+| 签名使用不支持或已淘汰的算法 | DENY | 已注册密钥/算法版本策略 |
+| 凭据在已注册的重叠/宽限边界之后仍使用退役密钥 | DENY | 有界旧密钥处置 |
+
+与在途请求竞态的撤销事件，必须在请求自身的提交/披露线性化点重新检查。如果该点尚未越过，则当前 Epoch 拒绝时请求中止；如果已经越过，则不得声称能追溯回滚已披露字节，但必须停止所有后续受保护工作并审计该竞态。
 
 ---
 
@@ -78,7 +319,7 @@ document_metadata:
 - Status: **DECIDED — Phase 1 scope、revocation、Epoch 与 authorization semantics; end-to-end enforcement conformance remains TO_VALIDATE**
 - ActorRef / ScopeRef 强类型以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。
 - Epoch 必须单调；授权判定只允许使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
-- 外部身份联邦、跨域信任、密钥轮换及高扇出传播协议为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
+- 外部身份联邦、跨域信任、自动密钥轮换编排及高扇出传播协议为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
 - Related: INT-P0-02, INT-P1-03, INT-X-03, INT-X-04.
 
 ## 1. Scope is a domain boundary, not a grant
@@ -222,7 +463,7 @@ A degraded mode must name the data class, permitted action, maximum staleness, e
 
 ActorRef / ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。授权判定必须使用当前有效 Epoch；撤销状态及重新授权规则不得被本地缓存、过期授权或旧 Epoch 绕过。
 
-端到端 enforcement conformance 为 **TO_VALIDATE**，不因语义冻结而宣称实现验证通过。外部身份联邦、密钥轮换、跨域信任及高扇出传播细节为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
+端到端 enforcement conformance 为 **TO_VALIDATE**，不因语义冻结而宣称实现验证通过。外部身份联邦、自动密钥轮换编排、跨域信任及高扇出传播细节为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
 
 ### 7. PermissionEpoch contract
 
@@ -299,3 +540,30 @@ Revocation MUST propagate through three independent paths: (1) Adapter capabilit
 Break-glass is a separate, short-lived human/admin path and MUST NOT be treated as implicit superuser access or exemption from fail-closed requirements. Each authorization MUST satisfy all seven conditions: maximum duration of 15 minutes from recorded activation; a non-empty reason code; verifiable approval evidence; auditable activation, use, expiry and termination records; explicit restrictions on actions, resources, ownership/applicability scopes and audience; recording of the applicable PermissionEpoch at activation and checking its current validity at every protected operation; and automatic expiry at the maximum duration or any earlier bound credential, policy, session or scope expiry.
 
 Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
+
+
+## 16. 凭据新鲜度、密钥轮换与防重放
+
+每个经过密码学认证的受保护请求都必须依据有界证据窗口和单次使用的重放标识进行验证。验证上下文必须绑定 Issuer、已认证 Principal、凭据 ID、已注册 key ID/版本、受支持算法/版本、受众、操作/资源/Scope、签名时间、not-before/expiry 边界以及 Nonce 或唯一请求编号。载荷中的身份字段仍只是声明，不能充当上述任何绑定的依据。
+
+- **新鲜度：** Owner I 必须针对每类凭据定义有限的证据最大年龄和允许时钟偏差。只有签名时间未超出允许的未来偏差、凭据处于当前 not-before/expiry 有效区间内、且证据年龄不超过已配置最大值时，请求才可通过。缺少边界、证据陈旧/过期、时间戳无效或超出未来偏差均必须拒绝。可信时间或新鲜度策略不可用时必须 Fail-closed。本政策不隐含任何统一数值窗口。
+- **密钥/算法版本：** 验证器只能接受已注册密钥版本和显式支持的算法版本。轮换期间的任何重叠期都必须注册明确的起止边界。退役密钥仅可在该有界重叠期内接受，且必须未被撤销，凭据自身也必须仍在有效期内。未知密钥版本、不支持/已淘汰算法、降级尝试以及重叠期结束后的旧密钥凭据均必须拒绝。撤销优先于重叠期。
+- **撤销：** 验证器必须确认 Issuer/策略域当前撤销状态，以及连续的 PermissionEpoch/事件高水位。凭据/密钥已撤销、快照过期、事件缺失、序号断档或撤销权威不可用时，即使签名有效、本地 TTL 未过期或先前曾 ALLOW，也必须拒绝请求。
+- **防重放：** Nonce/请求编号在其 Issuer/Principal/受众/操作绑定及有效区间内必须唯一。首次使用必须在受保护操作跨越提交/披露点之前以原子方式登记。重复或过期值必须拒绝。重放状态读取/写入失败或状态不确定时必须拒绝；不得将其当作缓存未命中或新请求。
+- **服务故障与恢复：** 验证超时、服务不可用、响应格式错误或结果不确定时，所有边界都必须拒绝受保护操作。服务恢复后，边界必须认证验证服务、将权威信任与撤销状态核对至连续高水位、使陈旧决策/租约/缓存失效，并在恢复操作前重新授权。不得重放先前的 ALLOW，也不得要求人工删除陈旧状态。
+
+本契约仅冻结验证行为和有界旧密钥接受规则。自动密钥轮换、KMS 调度/编排和无感凭据迁移仍属于 Phase 2 候选。
+
+
+### 17. 强制攻击对抗拒绝用例（A10-2）
+
+| 攻击/请求条件 | 必须给出的裁决 | 对应门禁 |
+|---|---|---|
+| 签名有效，但 Principal 没有执行目标操作/资源/Scope 的授权 | DENY | 身份与授权绑定 |
+| 凭据或签名密钥已撤销 | DENY | 当前权威 RevocationState / PermissionEpoch |
+| 签名证据陈旧、过期或超出允许的未来时钟偏差 | DENY | 证据新鲜度窗口 |
+| 重放此前已接受的 Nonce/请求编号 | DENY | 原子防重放状态 |
+| 签名使用不支持或已淘汰的算法 | DENY | 已注册密钥/算法版本策略 |
+| 凭据使用已退役密钥且超过注册的重叠/宽限边界 | DENY | 有界旧密钥处置 |
+
+与在途请求并发的撤销事件必须在该请求自身的提交/披露线性化点再次检查。若尚未跨越该点，当前 Epoch 拒绝时请求必须中止；若已跨越该点，不得声称能够追溯撤回已披露字节，但必须停止后续所有受保护操作并审计该竞态。

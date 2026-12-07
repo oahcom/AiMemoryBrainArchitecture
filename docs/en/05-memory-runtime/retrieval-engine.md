@@ -13,7 +13,7 @@ document_metadata:
         value: "130a351c1954daa80fb5c20c42e52b8de808b045e439331df5ffeb45db11b076"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Mirror body retained unchanged; semantic parity checked at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -121,7 +121,7 @@ Scope filtering is mandatory inside each candidate-producing adapter. Permission
 ## 11. Version / Freshness and AR-004
 Canonical Store is authority; indexes are rebuildable projections. E should publish committed events with interpretable generation/watermark per partition; exact format OPEN pending E/I.
 
-For required canonical snapshot/read position N: compare only the same partition's IndexWatermark.applied_through CanonicalCommitCursor with N using D's same-authority cursor semantics. If the watermark covers N, the partition may satisfy projection freshness subject to canonical/lifecycle/Scope/Permission/Forget revalidation. If it lags or has a gap, use a D-supported bounded canonical read-through/delta, wait within deadline, or return explicitly partial/degraded/unavailable. Never compare IndexWatermarks across partitions as one scalar, and never treat any watermark as Forget suppression/completion evidence.
+For required canonical snapshot/read position N: compare only the same partition's IndexWatermark.applied_through CanonicalCommitCursor with N using D's same-authority, same-epoch and same-tenant/shard-partition cursor semantics. If the watermark covers N, the partition may satisfy projection freshness subject to canonical/lifecycle/Scope/Permission/Forget revalidation. If it lags or has a gap, use a D-supported bounded canonical read-through/delta, wait within deadline, or return explicitly partial/degraded/unavailable. Never compare IndexWatermarks across partitions as one scalar, and never treat any watermark as Forget suppression/completion evidence.
 
 On disagreement, canonical status/version/Forget wins. Stale/orphan index hits are suppressed and queued for repair. Missing index entries may cause omission only when marked partial/stale under requested consistency. Rebuild replays canonical committed events and excludes Forgotten/retracted/retention-ineligible objects according to current authority.
 
@@ -153,9 +153,9 @@ The detailed owner/consumer contract is in [Phase 3.5 Runtime Forget Suppression
 
 ### Typed cursor discipline
 
-F consumes and stores these as distinct owner-issued types: D `CanonicalCommitCursor` (one global sequence per Brain authority), D `AggregateRevision` (per aggregate), D `LifecycleEventCursor` (per Memory), F `IndexWatermark` (per index/channel partition, applied through a D CanonicalCommitCursor), D `ForgetFenceGeneration/ForgetFenceCursor`, and I `PermissionEpoch`. G `ContextVersion` and H/C delivery/capability/request identifiers are additional independent namespaces.
+F consumes and stores these as distinct owner-issued types: D `CanonicalCommitCursor` (independently increasing per tenant/shard partition; incomparable across partitions), D `AggregateRevision` (per aggregate), D `LifecycleEventCursor` (per Memory), F `IndexWatermark` (per index/channel partition, applied through a D CanonicalCommitCursor), D `ForgetFenceGeneration/ForgetFenceCursor`, and I `PermissionEpoch`. G `ContextVersion` and H/C delivery/capability/request identifiers are additional independent namespaces.
 
-F never casts, increments, numerically compares or substitutes these tokens. Same-authority CanonicalCommitCursor continuity is interpreted only under D semantics; AggregateRevision and LifecycleEventCursor remain locally scoped. IndexWatermark is a contiguous freshness/completeness prefix for one partition only. It is not target-absence evidence, Forget suppression, cache purge or global Forget completion.
+F never casts, increments, numerically compares or substitutes these tokens. CanonicalCommitCursor continuity is interpreted only within the same authority, epoch and tenant/shard partition under D semantics; AggregateRevision and LifecycleEventCursor remain locally scoped. IndexWatermark is a contiguous freshness/completeness prefix for one partition only. It is not target-absence evidence, Forget suppression, cache purge or global Forget completion.
 
 ### Suppression checkpoints
 
@@ -179,7 +179,7 @@ ActivationRecommendation remains a proposal to G. It does not mutate ContextVers
 
 This section supersedes stale dependency-presence and provisional cursor wording above where inconsistent.
 
-- D's current owner decision is one globally ordered `CanonicalCommitCursor` per BrainAuthority, with independent per-aggregate `AggregateRevision`, per-Memory `LifecycleEventCursor`, and separate `ForgetFenceCursor/Generation`.
+- D's current owner decision is a partition-scoped `CanonicalCommitCursor` independently ordered per tenant/shard, with no cross-partition total order, with independent per-aggregate `AggregateRevision`, per-Memory `LifecycleEventCursor`, and separate `ForgetFenceCursor/Generation`.
 - D's `ProducerRegistrationSequence/HighWater` is a further distinct ledger position. It is not a canonical cursor, Forget generation, PermissionEpoch or IndexWatermark.
 - F's `IndexWatermark` is a vector of per-index/per-channel/per-partition contiguous applied-through CanonicalCommitCursor positions, with explicit coverage/schema versions and gap state.
 - I's `PermissionEpoch` is opaque within its policy-domain/issuer. F uses I's currentness/authorization operation; it does not compare it with D tokens.

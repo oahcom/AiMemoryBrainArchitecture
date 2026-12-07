@@ -269,7 +269,7 @@ class IntegrationProtectionTests(unittest.TestCase):
                 return "main-sha"
 
             def compare_branches(self, _base, _head):
-                return {"status": "diverged", "ahead_by": 2, "behind_by": 1}
+                return {"status": "diverged", "ahead_by": 2, "behind_by": 13}
 
             def fast_forward_branch(self, *args):
                 self.fast_forward_calls.append(args)
@@ -279,6 +279,8 @@ class IntegrationProtectionTests(unittest.TestCase):
             gh, "release/2026-12-05", locked=False, base_branch="main",
         )
         self.assertEqual(result["status"], "diverged_warning")
+        self.assertIn("(ahead_by=13, behind_by=2)", result["warning"])
+        self.assertNotIn("(ahead_by=2, behind_by=13)", result["warning"])
         self.assertEqual(gh.fast_forward_calls, [])
 
     def test_sync_release_branch_skips_locked_branch(self) -> None:
@@ -529,7 +531,7 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
                         "status": "ahead", "ahead_by": 1, "behind_by": 0,
                         "commits": [{"sha": "different-paginated-sha"}],
                     }
-                return {"status": "diverged", "ahead_by": 2, "behind_by": 1}
+                return {"status": "diverged", "ahead_by": 2, "behind_by": 13}
 
             def fast_forward_branch(self, branch, sha):
                 self.fast_forward_calls.append((branch, sha))
@@ -550,6 +552,13 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
         self.assertIn((nxt, "main-target-sha"), fake.comparisons)
         self.assertEqual(fake.target_branches, ["main", "main"])
         self.assertIn("diverged from main", stderr.getvalue())
+        self.assertIn("(ahead_by=13, behind_by=2)", stderr.getvalue())
+        self.assertNotIn("(ahead_by=2, behind_by=13)", stderr.getvalue())
+        diverged = next(
+            item for item in result["branch_sync"]
+            if item.get("status") == "diverged_warning"
+        )
+        self.assertIn("(ahead_by=13, behind_by=2)", diverged["warning"])
         self.assertIn("no force-push attempted", stderr.getvalue())
         self.assertTrue(
             any(item.get("status") == "diverged_warning" for item in result["branch_sync"])
@@ -664,6 +673,33 @@ class LocalGitReplayTests(unittest.TestCase):
             self.assertEqual(self._ok(clone, "rev-parse", "HEAD"), main_sha)
             self.assertEqual(self._ok(clone, "log", "-1", "--format=%s"), "main advanced after release branch creation")
             self.assertEqual((clone / "main-only.txt").read_text(), "main advancement\n")
+
+    def test_integration_ancestry_git_error_fails_closed_without_replay(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-ancestry-error-") as tmp:
+            root = Path(tmp)
+            _work, _bare, clone, _base, main_sha, _conflict, _clean = self._repository(root, conflict=False)
+            self._ok(
+                clone, "fetch", "origin",
+                "refs/heads/release/2026-12-05:refs/remotes/origin/release/2026-12-05",
+            )
+            integration_ref = "refs/remotes/origin/release/2026-12-05"
+            calls = []
+
+            def failing_ancestry(args):
+                calls.append(list(args))
+                if args[:3] == ["merge-base", "--is-ancestor", main_sha]:
+                    return subprocess.CompletedProcess(args, 128, "", "fatal: bad object injected")
+                return self._git(clone, *args)
+
+            with self.assertRaisesRegex(RuntimeError, r"returncode=128.*fatal: bad object injected"):
+                initialize_staging_branch(
+                    "release-staging/2026-12-05", main_sha, [], failing_ancestry,
+                    integration_ref=integration_ref,
+                )
+
+            self.assertEqual(calls, [["merge-base", "--is-ancestor", main_sha, integration_ref]])
+            self.assertFalse(any(args and args[0] == "checkout" for args in calls))
+            self.assertFalse(any("cherry-pick" in args for args in calls))
 
     def test_main_hotfix_and_release_commit_replay_cleanly(self) -> None:
         with tempfile.TemporaryDirectory(prefix="release-replay-clean-") as tmp:

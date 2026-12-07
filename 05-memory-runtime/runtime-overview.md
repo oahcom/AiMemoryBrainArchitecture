@@ -150,7 +150,7 @@ OPEN: D canonical read/lifecycle snapshot consistency; E watermark granularity/r
 
 The normative F consumer matrix, retrieval-stage suppression matrix, cache/Working Set invalidation contract, index rebuild contract and ten conformance specifications are historically associated with `phase-3.5-forget-suppression-and-cursor-consumption.md` (unsubmitted and not restored; see [documentation gaps](../docs/governance/documentation-gaps.md)).
 
-Runtime consumes D's per-authority global CanonicalCommitCursor, per-aggregate AggregateRevision, per-Memory LifecycleEventCursor and ForgetFenceGeneration as separate types; F owns per-index/per-partition IndexWatermark; I owns PermissionEpoch; G owns ContextVersion. These values are not interchangeable. IndexWatermark is only contiguous projection freshness evidence and never proves Forget completion.
+Runtime consumes D's CanonicalCommitCursor independently ordered per tenant/shard partition and incomparable across partitions, per-aggregate AggregateRevision, per-Memory LifecycleEventCursor and ForgetFenceGeneration as separate types; F owns per-index/per-partition IndexWatermark; I owns PermissionEpoch; G owns ContextVersion. These values are not interchangeable. IndexWatermark is only contiguous projection freshness evidence and never proves Forget completion.
 
 Retrieval enforces Scope, current permission and latest applicable Forget Fence at candidate generation, index lookup, canonical validation, fusion, freshness, reranking, materialization and final return. Cache hits and Working Set reuse are reauthorized. Fence/revocation advancement cancels affected in-flight work; final disclosure still requires an authoritative recheck.
 
@@ -200,7 +200,7 @@ The following are distinct strong types: `CanonicalCommitCursor`, `AggregateRevi
 
 Implicit conversion, integer coercion, equality comparison, ordering, or substitution across these types MUST NOT be permitted.
 
-`CanonicalCommitCursor` identifies canonical commit order; `AggregateRevision` identifies aggregate state; `LifecycleEventCursor` identifies lifecycle-event progress.
+`CanonicalCommitCursor` identifies canonical commit order only within its tenant/shard partition; `AggregateRevision` identifies aggregate state; `LifecycleEventCursor` identifies lifecycle-event progress.
 
 `IndexWatermark` identifies projection progress and MUST retain its projection identity, generation, and applied canonical/lifecycle positions.
 

@@ -316,7 +316,7 @@ This contract does not prove deployed code, runtime suppression, physical media 
 
 ## Phase 3.5 reconciliation addendum
 
-The detailed I-owned identity and two-layer producer inventory mapping is historically described as normative candidate policy in `phase-3.5-global-identity-forget-governance.md` §§2–3 (unsubmitted and not restored; see [documentation gaps](../docs/governance/documentation-gaps.md)). The following clarifications apply to this inventory contract:
+The detailed I-owned identity and producer-inventory mapping is not restored from the unsubmitted historical draft. This inventory contract does not rely on that absent artifact; current authorization semantics remain in the maintained Principal/Authorization and Scope/Revocation contracts.
 
 1. I's `ProducerDomainInventoryEpoch` covers the global catalogue of producer/recipient classes and instances. D's `ProducerRegistrationHighWater` / per-operation `WorkItemBarrier` covers concrete admitted work for one ForgetOperation. They are separate mandatory evidence references; neither substitutes for the other.
 2. A target inventory entry is not valid merely because a payload or module reports its own ID. Issuer, Principal, instance, ScopeRef coverage and owner must be authenticated and resolved.
@@ -364,3 +364,31 @@ This addendum supplements the existing architecture contract without superseding
 | G | Forget enforcement at governance and policy boundaries | G Owner | Policy decision records and enforcement tests | PENDING | REQUIRED |
 | H | Forget propagation through integration and downstream interfaces | H Owner | Integration acknowledgment trace and E2E tests | PENDING | REQUIRED |
 | Storage | Canonical deletion, derived-index cleanup, and persistence verification | Storage Owner | Deletion receipts, consistency checks, and recovery tests | PENDING | REQUIRED |
+
+
+## Bug-07 convergence — shared Forget metadata and anti-rollback record
+
+All ten domain-local Forget records MUST use one shared typed envelope: `ForgetOperationId`, stable `TargetId`, exact `ScopeRef` (tenant/partition/target scope), D-issued `ForgetFenceCursor`/generation reference, `TargetSetDigest`, canonical `SourceLineageRefs`, domain/action and attempt identity, lifecycle disposition, and target-bound `EvidenceRefs`. Include `ProducerRegistrationHighWater`/`WorkItemBarrier` only where producer work applies; include `IndexWatermark` only as an F-owned derived-projection watermark. Neither replaces or numerically substitutes for D's fence. Domain-specific fields may extend this envelope but MUST NOT redefine or contradict its authority fields. Each domain record is a projection/evidence item, never a new authority.
+
+The ten records are an explicit record-family mapping, not a claim that the nine broad target classes above are one-to-one with records. The same shared envelope in the preceding paragraph is mandatory on every row; row-specific fields are additive only:
+
+| # | Domain-local record family | Accountable domain/owner | Record-specific evidence carried in addition to the shared envelope |
+|---:|---|---|---|
+| 1 | Canonical Forget operation and fence record | D | Immutable operation/fence reference, generation, suppression linearization receipt and canonical dependency lineage |
+| 2 | Producer registration and admitted-work barrier record | E consuming D authority | Producer class/instance, registration receipt, `ProducerRegistrationHighWater`, `WorkItemBarrier`, work/attempt terminal disposition |
+| 3 | Derived-index and retrieval-projection record | F | Projection identity/generation, `IndexWatermark`, purge/rebuild result and source lineage; indexes remain disposable views |
+| 4 | Context membership and delivery record | G | Context revision/snapshot/delta, delivery intent/receipt, stale-delivery cancellation and reconciliation watermark |
+| 5 | Adapter managed-region record | H | Authenticated adapter/region identity, declared capabilities, clear/quarantine ACK and session/queue coverage |
+| 6 | Producer/recipient domain registry record | I | `ProducerDomainInventoryEpoch`, registry version, complete authenticated member enumeration, scope/capability coverage and inventory seal |
+| 7 | Independent anti-rollback control-plane anchor record | I | I control-plane high-water, independently witnessed checkpoint, external-anchor receipt, D-anchor reference and integrity/audit verification |
+| 8 | Physical storage/media erasure record | Storage | Per-primary/replica/WAL/cache/object/media disposition, deletion receipt, physical postcondition or separately approved retention-exception reference |
+| 9 | External recipient and onward-copy record | Recipient owner / I governance | Recipient identity, onward-copy scope, delivery/recall/deletion receipt, provider limitation and unresolved status |
+| 10 | Backup/replica/restore-path record | Storage + I control-plane governance | Backup-set/object-version identity, quarantine/expiry/deletion evidence, restore-path binding and post-restore catch-up proof |
+
+The nine broad inventory classes in §3.1 are coverage categories, not the record count. Derived/copied artifacts are represented under F or their owning recipient/storage record; audit/observability references are evidence attached to the relevant record. The ten rows above are the exhaustive domain-local record-family mapping for the shared envelope. A missing row, owner, member enumeration or evidence binding is an inventory gap and blocks a sealed/complete result.
+
+D alone creates/advances Forget operation and fence fields. I alone governs the independent anti-rollback control plane and audits D-issued anchors; I does not mint/repair fences. Each effective D fence anchor is durably recorded outside the protected local database/backup set, bound to authenticated D issuer/lineage, tenant, partition, exact target scope, target-set digest, D fence reference, integrity and audit time. I's record is independent evidence of D's fence, not a second fence generation. `ProducerDomainInventoryEpoch`, `ProducerRegistrationHighWater`, `ForgetFenceCursor`, `PermissionEpoch` and `IndexWatermark` remain distinct typed namespaces.
+
+Every domain consumer preserves the shared envelope when registering, projecting, purging, restoring or reporting a target. Missing, ambiguous, stale or mismatched fields yield `Unknown`/blocked, never `Confirmed`. FTS5 and all search indexes are one-way disposable projections; they MUST NOT decide canonical existence, Forget completion or restore safety. Rebuilds consult current D fence and I anchor before an item becomes queryable.
+
+The shared lock key is `(TenantId, PartitionId, ForgetTargetScopeDigest)`. Lease expiry/process death does not close a target: takeover invalidates the stale holder, rereads both authorities, reconciles registered work and keeps the deny barrier until a catch-up proof covers the same target-set digest. The proof binds both high-water references, applied operations, projection coverage, zero unresolved targets, verifier and time. If I control plane is unreachable/unverifiable, affected targets remain `Unknown`; reads, rebuilds and restore activation fail closed.

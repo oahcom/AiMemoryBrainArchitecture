@@ -86,7 +86,7 @@ Domain Model 定义 Scope 类型、对象绑定、组合语义和引用约束。
 类型化 Scope 引用包含：
 - scope_id：稳定不透明标识符；
 - scope_kind：已注册的 Scope 类型；
-- owner_ref：Principal 或父 Scope；
+- owner_ref：指向所有者 PrincipalRef 或父 ScopeRef 的结构化引用；该引用本身不认证 Principal、不授予 Permission，也不建立继承权威；
 - parent_scope_id：可选父级；
 - namespace_key：稳定不透明区分符；
 - status：active、suspended、closed、revoked；
@@ -101,7 +101,7 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
 
 **DECIDED：** 一个对象可以携带多个 Scope 引用。组合不是可以自由联合并自动授予访问权。每个 Scope 都必须解析和校验；Effective Scope 必须根据声明策略解释。
 
-**CANDIDATE 默认规则：**
+**SUPERSEDED —— 原 CANDIDATE 默认规则：** 以下原候选列表仅为历史追溯而保留。其中允许共享所有权及未经限定的所有权假设，均已由 §5.1 取代。
 1. 所有权 Scope 必须唯一，或通过明确的共享所有权表达。
 2. 附加 Scope 用于收窄适用范围或限定上下文（Agent、Task、Session、Environment）。
 3. 读取需要获得所有权 Scope 的授权，并满足强制适用条件。
@@ -109,6 +109,33 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
 5. 当事实可能因 World、Tenant、Simulation、Save 或 Environment Version 而不同时，Environment Scope 必须存在。
 6. 子 Task/Session 不得超出其父级生命周期或范围。
 7. Scope 关闭后阻止新的普通写入，授权归档/协调除外。
+
+### 5.1 Principal、Scope 与 Memory 所有权
+
+**领域绑定契约为 DECIDED；权威身份和授权绑定仍依赖 I/H。**
+
+1. **Principal 身份。** Principal 是在 Issuer 命名空间中具有经过认证身份的安全主体。Principal 身份 MUST 由可信 I/H 身份与调用方认证契约确立。Payload 字段、Agent Label、`ActorRef`、`scope_id` 或相同显示名称均 MUST NOT 用来建立 Principal 身份。
+
+2. **Actor 与 Workload 身份。** Actor 是被记录为执行某项操作的 Agent、Workload、组件或进程。Actor 可以代表 Principal 行事，但只要二者的权威不同，就 MUST 保持身份区分。`ActorRef` 是归属/Provenance 元数据，不是 Principal 凭证、所有权授权或 Permission 决策。委托或代表关系必须具有权威 I/H 绑定，不得根据 Actor 标识推断。
+
+3. **Scope 身份。** Scope 是稳定的命名空间/适用性身份，由不透明 `scope_id`、已注册 `scope_kind` 和命名空间区分符确定。Scope 身份不等于 Principal 身份。`owner_ref` 和 `parent_scope_id` 是结构化引用，不是认证证明、所有权权威或 Permission 继承证明。
+
+4. **单一 Memory 所有权边界。** 每个规范 Memory MUST 在其已声明的 Scope 引用中具有且仅具有一个明确指定的所有权 Scope。所有权角色 MUST 由适用的资源契约显式解析；缺失或存在歧义时 MUST 拒绝，而不是推断。其他 Scope 引用表达适用性或上下文约束，不得静默成为额外所有者。这是一项语义绑定规则，不代表批准新增物理存储字段或 DDL。
+
+5. **Scope 类型解释。**
+   - User Scope 标识用户命名空间；其与已认证 Principal 的绑定依赖 I/H 权威。
+   - Project Scope 标识项目命名空间；项目所有权和管理权限依赖适用的 Governance/Issuer 策略。
+   - Agent 和 Agent Instance Scope 标识 Workload 命名空间。仅凭其存在或活动状态，不得认定 Agent 或 Workload 是规范 Memory 的所有者。
+   - Task、Session 和 Environment Scope 限定适用性与上下文；仅仅出现在 `scope_refs` 中，不会使它们成为 Memory 所有者。
+   - System Scope 标识由 Brain 治理的操作元数据；Agent 不会因属于某个命名空间而获得其权威。
+
+6. **禁止隐式继承。** 父子 Scope 引用不会自动转移所有权、成员资格、Grant 或 Permission。子 Scope 不得超出其明确授权而扩大访问。跨 Scope 引用和共享必须分别验证来源侧权威与目标侧授权。
+
+7. **共享不转移所有权。** 共享必须具有明确 Grant、来源所有者授权、接收方 Scope、声明目的/操作，以及适用的过期、撤销和审计控制。Grant 只改变允许的访问行为，不改变规范 Memory 的所有权 Scope。
+
+8. **Fail-closed。** 如果无法确立已认证 Principal、所有权 Scope、必需 Scope 绑定或适用的 I/H 授权，操作 MUST 被拒绝或保持未解决。不得根据 Agent、Adapter、Project Label 或 Payload 声明填补身份缺口。
+
+**OPEN：** 完整父子 Scope 代数、多所有者 Scope 语义、Issuer Federation、Principal/Workload/Delegation 绑定及跨 Owner 验收，仍须由相关 I/H Owner 接受后才能闭合。
 
 **DECIDED：** 必需维度 MUST 由每个 action/resource class 显式声明，MUST NOT 从 required scope 集合推导。每个 Scope 绑定 MUST 携带来源与有效性信息。来自未认证来源的 Scope 声明一律 DENY；payload 自报身份 MUST NOT 替代经过认证的绑定。
 
@@ -184,7 +211,9 @@ flowchart TD
 
 ## 10. 数据所有权与一致性
 
-User 根据适用策略拥有用户来源信息。Project Owner/Admin 管理共享项目资产。Agent 提供遥测并可能具有有 Scope 的访问权，但不拥有 Brain 语义。Brain 拥有 Canonical Identity、版本历史、Lifecycle 元数据和受管 Context 权威。Environment Adapter 提供观察，但不拥有保留策略。Evidence 来源的策略可以比派生 Memory 更严格。
+Memory 的所有权必须归属于一个明确指定的所有权 Scope，不得直接根据创建或修改它的 Actor 身份推断。用户来源信息可以关联到 User Scope，但只有通过 I/H 建立的已认证 Principal-to-Scope 绑定才具有权威性。Project 资产由适用的项目权威策略治理。Agent 和 Agent Instance Scope 标识 Workload 命名空间，不会自动拥有规范 Memory。Task、Session 和 Environment Scope 用于限定适用性，除非权威资源契约明确指定其所有权角色。Brain 继续负责其规范身份/版本和受管 Context 权威。Environment Adapter 提供观察，不提供保留策略权威。Evidence 来源的策略可以比派生 Memory 更严格。
+
+规范资产必须分别保留指定的所有权 Scope 和适用性引用。Grant 由 Governance 独立治理并带有版本；撤销影响未来操作，并触发 Context/Index/Cache 协调，但不得改写历史所有权。共享不得静默转移所有权。父 Scope 引用不建立隐式成员资格、Permission 继承或所有者权威。
 
 Canonical 资产保存所有权/适用范围。Grant 由 Governance 单独管理并带版本。撤销影响未来操作，并触发 Context/Index/Cache 协调；它不会重写历史所有权。
 
