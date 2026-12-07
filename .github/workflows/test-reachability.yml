@@ -37,3 +37,7 @@ jobs:
         run: python3 -m unittest scripts/ci/test_claim_issue.py -v
       - name: Self-test A-I release approval gate
         run: python3 -m unittest scripts/ci/test_release_approval.py -v
+      - name: Self-test release train status
+        run: python3 -m unittest scripts/ci/test_release_train_status.py -v
+      - name: Self-test release train status preflight
+        run: python3 -m unittest scripts/ci/test_release_train_status_preflight.py -v
