@@ -223,10 +223,10 @@ Global result:
 
 - `SuppressionStatus`: Pending | Confirmed | Failed | Unknown
 - `CleanupStatus`: Pending | Confirmed | Failed | Unknown | PolicyException
-- `PhysicalErasureStatus`: Pending | PhysicalErasureComplete | ApprovedRetentionException | Failed | Unknown
+- `PhysicalErasureStatus`: Pending | Confirmed | Failed | Unknown | PolicyException
 - `OverallCompletion`: NotComplete | Completed | CompletedWithPolicyException | Failed
 
-`Completed` requires all required targets Confirmed, barriers closed, restore safety proven, and physical erasure confirmed where the policy's promise requires it. `CompletedWithPolicyException` requires each residual target to be explicitly excepted and approved; it must never be displayed as unconditional erasure. `PhysicalErasureComplete` and `ApprovedRetentionException` are mutually exclusive outcomes, and the latter is never a physical-erasure success. A system may report suppression confirmed while cleanup and erasure remain pending.
+`Completed` requires all required targets Confirmed, barriers closed, restore safety proven, and physical erasure confirmed where the policy's promise requires it. `CompletedWithPolicyException` requires each residual target to be explicitly excepted and approved; it must never be displayed as unconditional erasure. A system may report suppression confirmed while cleanup and erasure remain pending.
 
 ## 12. Open dependencies
 
@@ -424,7 +424,7 @@ These are specification-level cases only. No PASS is claimed without executable 
 
 ## Phase 3.5 governance reconciliation
 
-The authoritative I-owned Producer/Recipient Domain Inventory, ACK-to-Target mapping and Global Forget Completion Vector are historically referenced in `phase-3.5-global-identity-forget-governance.md` §§3–5 and the detailed target contract. The referenced document is unsubmitted and not restored; see [documentation gaps](../../governance/documentation-gaps.md).
+The detailed Producer/Recipient Domain Inventory, ACK-to-Target mapping and Global Forget Completion Vector were described in an unsubmitted historical draft that is absent from this repository; this policy does not rely on that artifact as a current normative dependency.
 
 For avoidance of doubt:
 - I's global `ProducerDomainInventoryEpoch` and D's per-Forget `ProducerRegistrationHighWater` / `WorkItemBarrier` are separate and both required.
@@ -436,32 +436,3 @@ For avoidance of doubt:
 - Physical erasure remains a separate result requiring media/key-scope evidence under the applicable retention and jurisdiction policy.
 
 All policy decisions remain subject to the OPEN register. This document does not claim that any target has actually been cleared, any backup expired, or any content physically erased.
-
-## Bug-07 收敛——四个独立 Forget 生命周期
-
-**Owner I 控制面自身的防回滚与锚定时序：** Owner I MUST 使用独立于 I 控制面存储及受保护数据库/Backup 集合的可信单调检查点验证自身当前状态（例如独立见证的只追加检查点或外部锚定回执）。验证必须证明观察到的 I 高水位不早于最后一个可信检查点，且检查点摘要/序号及前驱连续性匹配。I 本地计数器或同一 I 数据库的副本不构成独立见证。D 先持久提交拒绝型 ForgetFence，再将精确 D Fence 引用、经认证的签发者/Lineage、租户、分区、目标范围及目标集摘要提交给 I；I 验证绑定并在受保护数据库/Backup 集合之外持久记录 Anchor，随后返回绑定 D Fence 与 I 检查点的可归属持久锚定 ACK。ACK 未验证前，D Fence 只能作为拒绝指令，MUST NOT 被读取、发布、索引构建、Context/交付或 Restore 路径视为暴露数据的许可。此顺序不得延迟初始抑制；I ACK 缺失只能使拒绝屏障继续关闭。
-
-**多目标锁顺序与租约失效：** 多目标操作 MUST 使用稳定标识编码规范化锁元组，按 `(TenantId, PartitionId, ForgetTargetScopeDigest)` 字典序升序获取，并按获取顺序逆序释放。部分获取失败时，只按逆序释放已成功获取的锁，操作保持拒绝/可重试；禁止调用方自选顺序或依赖 HashMap 遍历顺序。租约携带单调递增的 fencing generation/token。租约到期或持有者丢失时，旧持有者立即失去提交/暴露权限；只有接管者取得更新的 fencing token，并验证当前 D Fence、I 持久锚定 ACK 及 I 检查点后，锁才可视为安全接管。接管者必须重新读取两个权威并协调在途工作后方可解除拒绝屏障。只有终态处置与证明完成后才可显式释放；多目标锁按逆序释放。在安全接管/协调前，资源保持不可用。
-
-**物理擦除互斥结果：** `PhysicalErasureComplete` 表示范围内每一份物理副本均有独立验证的删除证据，且不存在获批保留残留。`ApprovedRetentionException` 表示至少一份范围内副本仍依据明确、当前且范围受限的批准而保留，并具备 Owner、法律/政策依据、到期/复核日期及补偿控制。一个目标/操作 MUST NOT 同时具有这两种结果；`ApprovedRetentionException` MUST NOT 设置或暗示 `PhysicalErasureComplete`，不得计为物理擦除成功，只能计入 `CompletedWithPolicyException`。若两种结果均未得到证明，物理擦除状态保持 Pending/Unknown/Failed（按实际情况）。
-
-
-四个生命周期保持独立，不合并为单一状态机。但所有可能重新暴露已遗忘目标的操作都必须受同一 D 签发的当前 `ForgetFence` 与 I 独立防回滚校验约束。逻辑抑制绝不证明索引清理或物理擦除完成。Owner I 与 Owner C 联合协调 Bug-07 治理及物理一致性验收；D 仍是 ForgetFence 唯一签发者，E 负责编译准入/发布执行，F 拥有派生索引投影语义。该协作不新增 Owner。
-
-| 生命周期 | 独立事实来源 | 逻辑完成条件 | 物理完成条件 | 必需完成证据 | 失败/恢复 |
-|---|---|---|---|---|---|
-| 逻辑抑制 | D `ForgetFence` 与服务边界按目标绑定的证明 | 所有受保护读取、检索、编译/发布、Context、交付及恢复暴露均拒绝目标 | 抑制不声明物理擦除；字节移除仅由“物理擦除”生命周期裁决 | Fence 引用、精确目标/范围绑定、各边界抑制结果及已观察的 Fence 覆盖 | 证明缺失/陈旧/未知时持续拒绝；服务前重新读取 D 并重新施加 |
-| 派生索引清理 | 规范源/Lineage 与 F 所有的投影/水位 | 所有已登记派生投影排除目标；物化前按当前 Fence 过滤 | 只有后端介质证据才能证明索引页/段已物理回收；逻辑排除不证明字节移除 | 按目标绑定的清理/重建结果、索引代际/水位、Lineage 覆盖；若声明物理回收还需独立介质证据 | 清理/重建完成前持续拒绝；仅在当前 Fence 过滤后从规范输入重建 |
-| 物理擦除 | Storage/介质清单及后端物理证据 | 规范/Storage API 与所有 Restore 路径均保持目标不可用 | 仅当范围内主存储、副本、WAL、缓存和 Backup 全部擦除时才是 `PhysicalErasureComplete`；获批保留残留只能记为互斥的 `ApprovedRetentionException`，绝非物理完成 | 按目标/介质删除回执及可独立验证的擦除证据；例外批准须单独记录，不能作为删除证据 | 保持抑制并逐介质重试/协调；保留副本是例外，不是擦除成功 |
-| Backup/Restore 防回滚 | D 当前 `ForgetFence` 与 I 独立防回滚控制面 Anchor | 两个权威协调且 Catch-up Proof 通过前，恢复目标持续受抑制；之后仅可服务未受影响数据 | 只有制品身份已验证、路径绑定原子完成且双 Anchor 覆盖成立，Restore Artifact/Path 才可激活；Restore 不等于物理擦除 | D Fence 高水位、I Anchor、制品/路径身份、协调覆盖及可归属追平证明 | 权威陈旧/缺失/冲突/不可验证时隔离并 fail closed；禁止本地序列回退 |
-
-### 独立防回滚控制面与六项并发规则
-
-1. **权威分离：** Owner D 是单调 `ForgetFence` 代际/游标的唯一签发者。Owner I 拥有独立防回滚控制面的治理、完整性与审计裁决权。I MUST NOT 签发、推进、修复或重签 D Fence。每条生效 D Fence 都必须持久锚定在 I 控制面，且该控制面位于受保护数据库及 Backup/Restore 集合之外，并绑定租户、分区、目标范围及经认证的权威 Lineage。
-2. **统一暴露屏障：** 读取、发布、派生索引重建/物化、Context/交付及 Restore 激活 MUST 校验当前 D Fence 与所需 I Anchor。FTS5 及所有索引均为单向派生视图，不是第二规范事实来源，也无权裁决记忆是否存在。
-3. **锁键：** Forget 推进与冲突的 Restore/Recovery MUST 按 `(TenantId, PartitionId, ForgetTargetScopeDigest)` 串行化；较大范围操作获取对应目标范围锁集合。
-4. **租约/崩溃：** 租约到期不代表完成或安全释放。接管者先隔离陈旧持有者，在提交/暴露时校验当前租约/Owner Token，重新读取 D、I Anchor 并协调在途工作。完成前资源不可用；过期持有者不得提交。
-5. **追平证明：** 崩溃/恢复后，重新施加截至已验证 D 高水位的全部生效 Forget 指令，协调 I Anchor 与受影响投影，并生成可审计证明，绑定租户/分区/范围、D 高水位、I Anchor/高水位、已应用操作区间、目标集摘要、投影覆盖、零未解决目标、验证者及时间。证明验证前持续拒绝读取/发布。
-6. **Fail-closed：** I 控制面不可用、损坏、不完整、回滚或不可验证时，拒绝 Restore，并拒绝受影响读取、发布、索引重建及交付。Backup 本地计数器、本地投影、缓存或人工覆盖均不可替代。仅在 D/I 协调及证明通过后解除闭锁。
-
-以上是架构义务，不代表生产控制面、分布式锁、物理擦除执行器或恢复测试已经存在。
