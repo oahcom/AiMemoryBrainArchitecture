@@ -126,11 +126,14 @@ RT gate evaluation: PASS (passed=20 failed=0 not_runnable=0 path_missing=0 regis
 
 这证明 `rt_gates.json` 中登记的 20 个测试目标均产生了成功执行记录。它不证明每个目标覆盖了 V3 对应 RT 的全部子要求；测试函数选择、断言内容和未覆盖的契约边界仍按源码逐项审查。
 
+这 `20/20` 只由 `rt-gates-report.json` artifact（含 `commit_sha`）背书，不由注册器里的字段背书：`rt_gates.json` 已删除每条的 `status` 与 `evidence_run_url`，注册器不再保存第二种真值。门禁状态唯一来源是 `check_rt_gates.py --run` 的实时输出及其报告；本文件、注册器注释或任何历史记录都不能把红判成绿。
+
 特别说明：
 
 - RT-03、RT-14、RT-18 在 `rt_contract.json` 中没有可执行 command，但在 `rt_gates.json` 中有测试目标，并由本次 `check_rt_gates.py --run` 执行。
 - RT-20 在 `rt_contract.json` 中有 command；其 command 所执行的 crate graph 测试与 NT-10 runtime 压力场景不是同一覆盖范围。
-- `rt_gates.json` 的 `20/20` 是注册目标执行结果，不是本台账的 `20/20 PROVEN`。
+- `rt-gates-report.json` 的 `20/20` 是注册目标执行结果，不是本台账的 `20/20 PROVEN`。
+- 本文件正文里引用的 `rt_gates.json:NN-MM` 行号是删除 `status` / `evidence_run_url` 之前的位置；删除后每个 gate 块向上偏移，行号仅作历史定位，判定以 gate `id` 为准。
 
 ### 2.4 RT-06 / RT-07 专用测试的独立实测
 
@@ -206,7 +209,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 “注册器状态”同时列出两套注册器，避免把不同执行入口的状态混为一谈：
 
 - `contract`：`scripts/ci/rt_contract.json` 经 `check_rt_contract.py` 得出的状态。
-- `gates`：`scripts/ci/rt_gates.json` 经 `check_rt_gates.py --run` 得出的状态。
+- `gates`：`check_rt_gates.py --run` 对 `scripts/ci/rt_gates.json` 的实时判定，由 `rt-gates-report.json` artifact（含 `commit_sha`）记录；注册器自身不再保存状态字段。
 - `Passed` / `PASS` / `UNVERIFIED` 均是注册器自身状态，不是本台账 verdict。
 
 | gate | verdict | 缺口数 | umbrella | 注册器状态 |
@@ -975,7 +978,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 注册器 | 基线实测状态 | 含义 |
 |---|---|---|
 | `scripts/ci/rt_contract.json` + `check_rt_contract.py` | **3 PASS / 17 UNVERIFIED** | 仅 RT-12、RT-13、RT-19 达到 contract checker 的 PASS 条件；其余 17 条因空命令、缺失路径、覆盖不完整或 selector/预期标记不满足而保持 UNVERIFIED |
-| `scripts/ci/rt_gates.json` + `check_rt_gates.py` | **20/20 Passed** | 20 个 gate 记录的目标通过；不表示 contract coverage 完整，也不表示 NT-10 所有 runtime scenarios 均已执行 |
+| `scripts/ci/rt_gates.json` + `check_rt_gates.py` | **20/20 PASSED（`rt-gates-report.json` artifact 背书，含 `commit_sha`）** | 20 个 gate 记录的目标通过；不表示 contract coverage 完整，也不表示 NT-10 所有 runtime scenarios 均已执行；注册器内已无 `status` / `evidence_run_url` 字段 |
 
 ### 5.2 逐条差异
 

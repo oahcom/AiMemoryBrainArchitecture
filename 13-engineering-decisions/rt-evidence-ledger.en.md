@@ -126,11 +126,14 @@ The `commit_sha` bound to this execution report is:
 
 This proves that all 20 test targets registered in `rt_gates.json` produced successful execution records. It does not prove that every target covers all sub-requirements of its corresponding V3 RT. Test-function selection, assertion content, and uncovered contract boundaries are still reviewed individually against the source.
 
+That `20/20` is backed only by the `rt-gates-report.json` artifact (which carries a `commit_sha`), never by a registry field: `status` and `evidence_run_url` have been removed from every `rt_gates.json` row, so the registry no longer stores a second truth. The only source of gate state is the live output of `check_rt_gates.py --run` and its report; this document, a registry comment, or any historical record cannot turn a red run green.
+
 In particular:
 
 - RT-03, RT-14, and RT-18 have no executable command in `rt_contract.json`, but they have test targets in `rt_gates.json`, which were executed by this run of `check_rt_gates.py --run`.
 - RT-20 has a command in `rt_contract.json`; the crate graph tests executed by that command do not cover the same scope as the NT-10 runtime stress scenarios.
-- `20/20` in `rt_gates.json` is the execution result for registered targets, not `20/20 PROVEN` in this ledger.
+- `20/20` in `rt-gates-report.json` is the execution result for registered targets, not `20/20 PROVEN` in this ledger.
+- The `rt_gates.json:NN-MM` line references used throughout this document point at positions from before `status` / `evidence_run_url` were removed; each gate block shifted up by the deletion, so those ranges are historical locators only and the gate `id` is authoritative.
 
 ### 2.4 Independent measured execution of the dedicated RT-06 / RT-07 tests
 
@@ -206,7 +209,7 @@ This section provides summary results only. It does not expand on the detailed e
 The "Registry status" column lists both registries to avoid conflating the statuses of different execution entry points:
 
 - `contract`: the status produced by `check_rt_contract.py` for `scripts/ci/rt_contract.json`.
-- `gates`: the status produced by `check_rt_gates.py --run` for `scripts/ci/rt_gates.json`.
+- `gates`: the live verdict `check_rt_gates.py --run` produces for `scripts/ci/rt_gates.json`, recorded in the `rt-gates-report.json` artifact (which carries a `commit_sha`); the registry itself no longer stores a status field.
 - `Passed` / `PASS` / `UNVERIFIED` are statuses belonging to the registries themselves, not verdicts in this ledger.
 
 | gate | verdict | Gap count | umbrella | Registry status |
@@ -975,7 +978,7 @@ This section records separately the execution/coverage status of the contract re
 | Registry | Measured baseline status | Meaning |
 |---|---|---|
 | `scripts/ci/rt_contract.json` + `check_rt_contract.py` | **3 PASS / 17 UNVERIFIED** | Only RT-12, RT-13, and RT-19 meet the contract checker's PASS conditions. The remaining 17 entries stay UNVERIFIED due to empty commands, missing paths, incomplete coverage, or unmet selector/expected-marker conditions. |
-| `scripts/ci/rt_gates.json` + `check_rt_gates.py` | **20/20 Passed** | The targets recorded by all 20 gates passed; this does not mean contract coverage is complete or that all NT-10 runtime scenarios have been executed. |
+| `scripts/ci/rt_gates.json` + `check_rt_gates.py` | **20/20 PASSED (backed by the `rt-gates-report.json` artifact, which carries a `commit_sha`)** | The targets recorded by all 20 gates passed; this does not mean contract coverage is complete or that all NT-10 runtime scenarios have been executed; the registry no longer carries `status` / `evidence_run_url` fields |
 
 ### 5.2 Per-Item Differences
 
