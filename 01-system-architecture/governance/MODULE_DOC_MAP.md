@@ -9,11 +9,11 @@
 
 本文件仅提供逻辑架构领域与规范文档路径之间的导航参考。它不是代码模块注册表、实现映射规范或 CI 一致性契约。
 
-本文件及其任何映射均为 **Non-normative Reference（非规范参考）**，不具有架构裁决权。不得据此要求文档层与 Rust crate、Cargo package 或任何物理代码单元一一对应。
+本文件及其映射均为 **Non-normative Reference（非规范参考）**：它们不建立、批准或定义任何架构层面的文档路径与 Rust crate、Cargo package 或物理代码单元一一对应要求。此处的“非规范”仅指架构权威层级，不表示仓库当前没有相关操作性门禁；现行 CI 对承载表实施的机械校验及其合并阻断效果，作为独立的仓库流程约束，详见下文“当前 CI 过渡期限制”。
 
 This document is an informative navigation reference between logical architecture domains and specification paths. It is not a code-module registry, implementation-mapping specification, or CI consistency contract.
 
-This document and every mapping in it are **Non-normative Reference** only and have no architecture decision authority. No one-to-one relationship between documentation layers and Rust crates, Cargo packages, or physical code units is required or implied.
+This document and its mappings are **Non-normative Reference**: they do not establish, approve, or define an architecture-level one-to-one requirement between documentation paths and Rust crates, Cargo packages, or physical code units. “Non-normative” here describes architecture authority only; it does not mean that the repository currently has no operational gate. The mechanical validation and merge-blocking effect currently applied by CI to the carrier table are a separate repository-process constraint, as described in the “Current CI transition limitation” below.
 
 **Current CI transition limitation / 当前 CI 过渡期限制：** The existing `scripts/ci/check_module_doc_map.py` hard gate still mechanically validates the carrier table against the workspace: it checks crate/document-root pairing, uniqueness, and row-count equality. Consequently, a crate-topology change or a changed table row can currently fail CI even though this document grants the table no architecture authority. This is a temporary repository-process constraint, not a normative architecture requirement or evidence that crate layout defines architecture. Until the checker is changed outside this documentation-only scope, maintainers must treat such failures as an operational migration blocker—not as grounds to amend or reinterpret an approved architecture contract. Exit condition: the hard gate no longer requires crate/document-root bijection or row-count equality; its replacement validation must pass when crate topology changes without any normative-specification change.
 
@@ -62,7 +62,7 @@ The table below only records the factual navigation fact "which crate currently 
 | 13 | `13-engineering-decisions` | `memory-event-store` | 工程决策与技术裁决 / Engineering decisions and technical rulings |
 | 14 | `14-ai-development` | `memory-event-store-sqlite` | AI 开发治理与执行约束 / AI development governance and execution constraints |
 
-该表的存在与否、行数多少均不产生架构效力。Any change to architecture requirements must be made in the owning normative specification, never by editing this table.
+该表的内容及行数不定义、修改或裁决架构要求；但在当前 checker 移除相应检查前，表格变更或 crate 拓扑变化仍可能触发 CI 合并门禁失败。该失败属于仓库流程层面的操作性约束，不会因此使表格成为架构规范或赋予其架构裁决权。Any change to architecture requirements must be made in the owning normative specification, never by editing this table.
 
 ## 3. 双语文档导航 / Bilingual Documentation Navigation
 

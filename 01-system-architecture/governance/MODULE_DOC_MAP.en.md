@@ -9,7 +9,7 @@
 
 This document is an informative navigation reference between logical architecture domains and specification paths. It is not a code-module registry, implementation-mapping specification, or CI consistency contract.
 
-This document and every mapping in it are **Non-normative Reference** only and have no architecture decision authority. No one-to-one relationship between documentation layers and Rust crates, Cargo packages, or physical code units is required or implied.
+This document and its mappings are **Non-normative Reference**: they do not establish, approve, or define an architecture-level one-to-one requirement between documentation paths and Rust crates, Cargo packages, or physical code units. “Non-normative” describes architecture authority only; it does not mean that the repository currently has no operational gate. The mechanical validation and merge-blocking effect currently applied by CI to the carrier table are a separate repository-process constraint, as described in the “Current CI transition limitation” below.
 
 **Current CI transition limitation:** The existing `scripts/ci/check_module_doc_map.py` hard gate still mechanically validates the carrier table against the workspace: it checks crate/document-root pairing, uniqueness, and row-count equality. Consequently, a crate-topology change or a changed table row can currently fail CI even though this document grants the table no architecture authority. This is a temporary repository-process constraint, not a normative architecture requirement or evidence that crate layout defines architecture. Until the checker is changed outside this documentation-only scope, maintainers must treat such failures as an operational migration blocker—not as grounds to amend or reinterpret an approved architecture contract. Exit condition: the hard gate no longer requires crate/document-root bijection or row-count equality; its replacement validation must pass when crate topology changes without any normative-specification change.
 
@@ -52,7 +52,7 @@ The table below only records the factual navigation fact "which crate currently 
 | 13 | `13-engineering-decisions` | `memory-event-store` | Engineering decisions and technical rulings |
 | 14 | `14-ai-development` | `memory-event-store-sqlite` | AI development governance and execution constraints |
 
-Neither the presence of this table nor its row count carries architecture authority. Any change to architecture requirements must be made in the owning normative specification, never by editing this table.
+The table's contents and row count do not define, amend, or adjudicate architecture requirements. However, until the current checker removes the corresponding checks, a table change or crate-topology change may still trigger a CI merge-gate failure. Such a failure is an operational repository-process constraint; it does not make the table an architecture specification or grant it architecture decision authority. Any change to architecture requirements must be made in the owning normative specification, never by editing this table.
 
 ## 3. Bilingual Documentation Navigation
 
