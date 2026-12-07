@@ -190,7 +190,7 @@ Extend TimeValue/TemporalRef to preserve explicit precision, timezone, certainty
 
 Ruling provenance: GitHub Issue #265, comment 7064801226 — https://github.com/oahcom/AiMemoryBrainArchitecture/issues/265#issuecomment-7064801226
 
-A FactRevision pins exact ClaimRevisionRef values. When a pinned ClaimRevision is subsequently assigned `Retracted`, the FactRevision MUST NOT be modified or deleted, and its pinned `ClaimRevisionRef` values MUST NOT be rewritten. The governed response is to append a successor FactRevision with `outcome = FactOutcome::Revoked`, `parent_revision_ref` pointing at the prior revision, and a non-empty `correction_or_revocation_reason`. This requires no new types: `FactOutcome::Revoked`, `parent_revision_ref` and `correction_or_revocation_reason` already exist, and `FactRevision::successor()` already enforces same-`FactRef` parentage.
+A FactRevision pins one or more exact immutable ClaimRevisionRef values. When a pinned ClaimRevision is subsequently assigned `Retracted`, the FactRevision MUST NOT be modified or deleted, and its pinned `ClaimRevisionRef` values MUST NOT be rewritten. The governed response is to append a successor FactRevision with `outcome = FactOutcome::Revoked`, `parent_revision_ref` pointing at the prior revision, and a non-empty `correction_or_revocation_reason`. This requires no new types: `FactOutcome::Revoked`, `parent_revision_ref` and `correction_or_revocation_reason` already exist, and `FactRevision::successor()` already enforces same-`FactRef` parentage.
 
 Candidate 1 (continue visible) is excluded by `domain-model-overview.md` §8.1 item 3, which already makes Fact visibility conjunctive over every disclosed dependency. Candidate 2 (mark invalid) is excluded by this section's prohibition on a mutable `retracted` field and by the append-only revision invariant in §3.15 and `epistemic-and-temporal-semantics.md` §§2 and 9.
 
@@ -237,7 +237,7 @@ The eventual implementation must provide deterministic tests for at least:
 - DM2-02: invalid/mismatched revision parent rejected; accepted revisions are immutable.
 - DM2-03: all CI-01–CI-13 classification vectors produce the specified NEW_CLAIM/NEW_REVISION outcome.
 - DM2-04: exact ClaimRevisionRef resolution; no current-head substitution.
-- DM2-05: Fact and Claim identities are distinct; FactRevision pins exact ClaimRevision/Evidence/Provenance.
+- DM2-05: Fact and Claim identities are distinct; each FactRevision pins one or more exact immutable ClaimRevisionRef values, together with its Evidence and Provenance references.
 - DM2-06: missing or invalid I authorization reference prevents Fact publication (after I decision is frozen).
 - DM2-07: Entity label alias does not merge identity; referent change requires new identity and lineage.
 - DM2-08: invalid typed Relation endpoint and unregistered relation type are rejected.
