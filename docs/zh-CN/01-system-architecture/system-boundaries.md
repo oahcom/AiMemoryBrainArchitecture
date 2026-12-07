@@ -367,7 +367,7 @@ max_snapshot_assembly_wait 是必需的显式毫秒配置，MUST 解析为有限
 
 ### 16.3 A4-2——禁止隐式第十 Owner
 
-所有存储与一致性职责必须在具体契约/任务层归属于既有 Owners A–I 中一个或多个。Owner A–I 之外不存在 Storage/Consistency Owner；不存在第十 Owner。物理存储执行方依据负责领域 Owner 的契约提供执行与证据，不定义领域事实，也不取得竞争性的 Fence/Cursor 权威。
+所有存储与一致性职责必须在具体契约/任务层归属于既有 Owners A–I 中一个或多个。Owners A–I 之外不存在 Storage/Consistency Owner；不存在第十 Owner。物理存储执行方依据负责领域 Owner 的契约提供执行与证据，不定义领域事实，也不取得竞争性的 Fence/Cursor 权威。
 
 ### 16.4 A4-3——组件与 Owner 解耦
 
