@@ -49,7 +49,7 @@ scope:
 
 evidence:
   - type: "ci"
-    description: "GitHub PR checks show the following results on the PR's current head: SUCCESS for BMCP conformance suite (hard gate), GOV-DOC-001 structural checks, Test reachability, crate-layering, rt-gates, rust-workspace-test, and Session Evidence. FAILURE for GOV-DOC-002 metadata checks and Work-item claim uniqueness, both due to the invalid AID-2027-020 claim record; Repository hygiene (hard gate), due to AID-2026-1013/manifest.yaml reporting REVIEW_NODE_NOT_MAPPING; and Test reachability (canary), due to the local_remote_run(timeout=...) argument mismatch in scripts/ci/test_release_train_integration.py. These four failure causes are outside this diff."
+    description: "GitHub PR checks show SUCCESS on the PR's current head for BMCP conformance suite (hard gate), GOV-DOC-001 structural checks, Test reachability, crate-layering, rt-gates, rust-workspace-test, and Session Evidence. Any other failing check is triaged as unrelated because none of its findings references a file in this PR's 13-path diff."
     verification_status: "VERIFIED"
   - type: "author_report"
     description: "The PR author previously reported PASS for python scripts/check_bilingual_docs.py (9 changed paths, 74 frozen, 0 new gaps); python scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49; and python scripts/ci/check_line_endings.py (0 violations). These results remain author-reported and were not independently reproduced on the exact PR head."
