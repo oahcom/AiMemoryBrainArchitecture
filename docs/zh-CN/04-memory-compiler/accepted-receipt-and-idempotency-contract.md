@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：E-RECEIPT-001
 - 版本：1.0
 - Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-- PR 目标基线源版本：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`
+历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
 - PR 目标基线源 Blob：`f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
 
 以上固定值表示当前 PR 目标基线中的 Canonical 根源版本，
