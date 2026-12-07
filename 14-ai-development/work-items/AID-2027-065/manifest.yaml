@@ -1,3 +1,6 @@
+# PR provenance: fixed base/head SHAs in this record are HISTORICAL_ONLY snapshots.
+# Live release/2026-12-07 base SHA and live PR HEAD SHA are resolved dynamically
+# from GitHub PR #2870 metadata; no moving release-branch HEAD SHA is hardcoded.
 work_item_id: AID-2027-065
 title: "PR #2870: M21 architecture-breakthrough research documentation convergence"
 class: DOC
@@ -16,13 +19,13 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-07
-base_commit_sha: "09a8bd548a8f23434fec8111816150975ae753af"
+base_commit_sha: "09a8bd548a8f23434fec8111816150975ae753af" # HISTORICAL_ONLY; live PR base SHA is resolved dynamically from GitHub PR #2870 metadata.
 initial_authoring_base:
   branch: main
   commit_sha: "6cbcc2521611c11ef977fb02a85c71eaf3cc02bb"
 reconciled_pr_target_base:
   branch: release/2026-12-07
-  commit_sha: "09a8bd548a8f23434fec8111816150975ae753af"
+  commit_sha: "09a8bd548a8f23434fec8111816150975ae753af" # HISTORICAL_ONLY; live PR base SHA is resolved dynamically from GitHub PR #2870 metadata.
 baseline_reconciliation_exception: "Operator-reported retrospective baseline-reconciliation exception is transcribed in prompt-v1.md; independent Owner authorization verification remains PENDING (NOT_INDEPENDENTLY_VERIFIED). Active PR base is release/2026-12-07; the exception is not established as independently approved."
 prompt_file: "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
 prompt_sha256: "dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d"
@@ -70,7 +73,7 @@ scope:
 evidence:
   - type: local_test
     description: >-
-      Exact `git diff --numstat 09a8bd548a8f23434fec8111816150975ae753af..HEAD`
+      Historical-only diff snapshot: `git diff --numstat 09a8bd548a8f23434fec8111816150975ae753af..HEAD` (HISTORICAL_ONLY; not a live PR base pin)
       research subset: eleven Markdown files, 1,426 additions and 757
       deletions. The three review-remediation follow-ups are included;
       per-file counts and the complete 15-path ledger are in session-evidence.md.
