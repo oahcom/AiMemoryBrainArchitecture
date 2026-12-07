@@ -226,7 +226,7 @@ The **historical approved V3 research baseline** is the exact source snapshot at
 
 The **historical original PR-base V3 contract** is `13-engineering-decisions/architecture-freeze-v3-contract.md` at commit `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`, Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`. This revision is retained as historical evidence only and is not the current PR target base.
 
-The **current PR target base** is branch `release/2026-12-07` at commit `96379d9e278541acec2de0e16fd141e69019e877`.
+The **current PR target branch** is `release/2026-12-07`; base tip `9cef7e293b90c2988ae85461ed4df040abb5b8f8` is a readback observation as of `2026-12-07`, not a permanent pin; the V3 contract Blob is `9744edb5ce54e2d7099d3f0a6f856e87a63a5314` with metadata `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`.
 
 The **current PR target-base V3 contract** is `13-engineering-decisions/architecture-freeze-v3-contract.md` at that base commit, Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`. Its recorded status is `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`. The historical approval above does not transfer to this current target-base Blob; reapproval of the current contract remains pending.
 
@@ -234,7 +234,7 @@ The **current PR target-base V3 contract** is `13-engineering-decisions/architec
 
 历史原始 PR 基线上的 V3 合约文件为 `13-engineering-decisions/architecture-freeze-v3-contract.md`，Commit `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`，Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`。该版本仅作为历史证据保留，不是当前 PR 目标基线。
 
-当前 PR 目标基线为分支 `release/2026-12-07`，Commit `96379d9e278541acec2de0e16fd141e69019e877`。
+当前 PR 目标分支为 `release/2026-12-07`；截至 `2026-12-07` 的只读回读观察（非永久固定）显示 base tip 为 `9cef7e293b90c2988ae85461ed4df040abb5b8f8`；V3 合约 Blob 为 `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`，metadata 为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`。
 
 当前 PR 目标基线上的 V3 合约文件为 `13-engineering-decisions/architecture-freeze-v3-contract.md`，对应 Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。其记录状态为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`。上述历史批准不延伸至当前目标基线 Blob；当前合约仍需重新批准。
 

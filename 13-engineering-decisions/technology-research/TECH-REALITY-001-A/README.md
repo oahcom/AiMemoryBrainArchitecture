@@ -9,7 +9,7 @@
 - Historical approved V3 snapshot (research reference): `13-engineering-decisions/architecture-freeze-v3-contract.md` at `40afc35eb83761aa0f64dac893198bb064542a49`
 - Historical approved V3 snapshot Blob at the research baseline: `cee037f007882d9e2fdc55e3509c800dd5a22b37`
 - Original PR-base V3 contract revision at initial readback: `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
-- Current PR target base revision: `96379d9e278541acec2de0e16fd141e69019e877`
+- PR target branch: `release/2026-12-07`; readback observation as of `2026-12-07` (not a permanent pin): base tip `9cef7e293b90c2988ae85461ed4df040abb5b8f8`; V3 contract Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`, with metadata `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`.
 - Current PR-base V3 contract Blob: `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`
 - Current PR-base V3 metadata: `decision_status: Draft`; `approval_applicability: Not-Applicable-To-Current-Version`; `modification_status: Pending-Reapproval`.
 - Document language: English and Chinese in the same file
@@ -26,7 +26,7 @@ The research package's approved V3 reference is the historical snapshot at `40af
 
 The original PR-base revision `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` resolves to Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a` and is retained as historical baseline evidence only.
 
-The current PR target base is `release/2026-12-07` at commit `96379d9e278541acec2de0e16fd141e69019e877`. Its V3 contract at `13-engineering-decisions/architecture-freeze-v3-contract.md` resolves to Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`.
+The PR target branch is `release/2026-12-07`; the base tip `9cef7e293b90c2988ae85461ed4df040abb5b8f8` is a readback observation as of `2026-12-07`, not a permanent pin; its V3 contract at `13-engineering-decisions/architecture-freeze-v3-contract.md` resolves to Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`, with metadata `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`.
 
 The current target-base contract metadata is `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`. The historical approval does not transfer to the current target-base contract.
 
@@ -47,7 +47,7 @@ The research package does not independently validate the approval evidence or im
 
 原始 PR 基线 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 对应 Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`，仅作为历史基线证据保留。
 
-当前 PR 目标基线为 `release/2026-12-07`，Commit 为 `96379d9e278541acec2de0e16fd141e69019e877`。该基线上的 V3 合约文件 `13-engineering-decisions/architecture-freeze-v3-contract.md` 对应 Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。
+当前 PR 目标分支为 `release/2026-12-07`；截至 `2026-12-07` 的只读回读观察（非永久固定）显示 base tip 为 `9cef7e293b90c2988ae85461ed4df040abb5b8f8`；该分支上的 V3 合约文件 `13-engineering-decisions/architecture-freeze-v3-contract.md` 对应 Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`，metadata 为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`。
 
 当前目标基线合约的元数据为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`。历史批准不自动延伸至当前目标基线合约。
 
