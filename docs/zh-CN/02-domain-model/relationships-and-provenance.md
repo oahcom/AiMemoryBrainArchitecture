@@ -99,10 +99,13 @@ Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观�
 - 可选的保留摘录/内容引用；
 - observed_at 和 recorded_at；
 - 收集者身份和可选完整性 Digest；
-- evidential_role：supports、refutes、qualifies、context_only；
 - Scope 引用和可用状态。
 
-一条 Evidence 可以支持多个 Claim；一个 Claim 可以关联多条 Evidence。这是多对多关系。如果不同 Claim 对应的角色/强度不同，应使用显式评估/链接记录。
+`EvidenceLink.role` 是唯一权威的角色归属字段，用于定义 Evidence 相对于其精确目标修订的角色。角色词汇包括 `supporting`（支持）、`contradicting`（反驳）、`contextual`（上下文）和 `context_only`（仅供上下文参考）；其他角色值由 EvidenceLink 角色词汇统一治理。Evidence 本身 MUST NOT 拥有 evidential role 字段。
+
+历史 `Evidence.evidential_role` 值仅可作为迁移线索，不得视为权威角色。如果历史值无法唯一映射到具体的 EvidenceLink 及其精确目标修订，迁移后的角色 MUST 标记为 `UNKNOWN`；不得推断为支持。
+
+一条 Evidence 可以通过不同的 EvidenceLink 关联多个 Claim。每条 EvidenceLink 独立记录适用于其精确目标的角色；不得从 Evidence 记录本身推断角色或强度。
 
 **DECIDED：** Evidence 不是 Truth Score。指向可变外部 URL 的 Locator 不保证构成持久证据。如果禁止保留来源，或来源不可用，应保留允许的元数据并准确标记可用状态。
 
@@ -239,9 +242,9 @@ Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记�
 下表是 Phase 1 撤回传播的规范性且穷尽性状态转换。所有状态变更和可见性影响必须原子提交；传播及重新评估期间和之后均不得暴露已失效链接。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并指向 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。
 **A2-4 独立性下限；与 §6 累加适用。** 上述 `evidence_id` 不同且 `source_identity` 不同的双条件仅为必要下限条件，必须与既有 §6 Evidence Strength、来源版本及 Provenance 祖先谱系独立性规则叠加适用，MUST NOT 取代、放宽或削弱既有规则。即使 A2-4 两个标识均不同，只要证据共享来源版本身份或 Provenance 共同祖先，MUST NOT 计为独立支撑。当来源身份、来源版本身份或 Provenance 祖先谱系无法验证时，独立性 MUST 保持 `UNKNOWN`，不得推断或提升为独立支撑。
 
-**A2-4 并发撤回传播串行化与冲突契约。** 每个受影响 Fact MUST 具有唯一规范传播写入者，或使用以精确当前 Fact 修订为 `expected_revision` 的等效 compare-and-swap 仲裁边界。撤回批次 MUST 基于最新已提交的来源级 Evidence 撤回集合和最新已提交的 Fact 修订计算。如果两个或更多撤回批次并发影响同一 Fact，只有 `expected_revision` 仍匹配当前已提交修订的批次才可发布。失败批次 MUST 收到可审计的 CAS/陈旧修订冲突，MUST NOT 发布此前基于旧快照计算的 `UNSUPPORTED` 或 `REASSESSMENT_REQUIRED` 结果。冲突后，必须基于最新已提交的全部撤回集合和最新 Fact 修订重新计算完整受影响 EvidenceLink 集合及 Fact 支撑状态，并包含所有已经独立提交的竞争撤回。基于陈旧快照计算的传播结果 MUST NOT 覆盖更新的 Fact 状态或可见性决策。只有完整评估最新已提交撤回集合成功后，EvidenceLink 失效、Fact 支撑状态转换、expected_revision 推进及可见性影响才可原子发布。评估后若不再存在任何独立有效支撑 EvidenceLink，唯一结果 MUST 为 `UNSUPPORTED`；否则 MUST 为 `REASSESSMENT_REQUIRED`。
+**A2-4 并发撤回传播串行化与冲突契约。** 每个受影响 Fact MUST 通过唯一权威可变 Fact 聚合进行串行化。每次聚合变更 MUST 单调递增 `aggregate_revision`。CAS MUST 使用 `expected_revision` 与当前 `aggregate_revision` 比较；不可变 `FactRevisionRef` 及单独保存的 `current_fact_revision_ref` MUST NOT 作为 CAS token。每个撤回批次 MUST 基于最新已提交的来源级 Evidence 撤回集合和聚合状态计算。多个批次并发影响同一 Fact 时，只有 `expected_revision` 与当前聚合修订匹配的批次才可提交。失败批次 MUST 收到可审计的陈旧修订冲突，MUST NOT 发布陈旧支撑状态或可见性结果。发生冲突后，必须基于最新已提交撤回集合及聚合修订，重新计算完整受影响 EvidenceLink 集合和 Fact 支撑状态，并纳入所有已独立提交的竞争撤回。EvidenceLink 失效、Fact 聚合生命周期转换、聚合修订推进及可见性影响 MUST 原子提交。若不存在任何独立有效支撑 EvidenceLink，聚合状态 MUST 为 `UNSUPPORTED`；否则 MUST 为 `REASSESSMENT_REQUIRED`。新增支撑 MUST NOT 自动将 `UNSUPPORTED` 恢复为 `ACTIVE`；必须先进入 `REASSESSMENT_REQUIRED`，完成重新评估、独立授权、V3 Attestation，并成功执行聚合 CAS，方可恢复为 `ACTIVE`。
 
-**A2-4 撤回传播失败安全与恢复契约。** 已提交的来源级 Evidence 撤回是不可逆事实；传播失败 MUST NOT 回滚该事实或将来源 Evidence 恢复为 `ACTIVE`。撤回传播批次必须全有或全无：当非法目标、自引用或越界循环触发 `FAIL_CLOSED` 时，该批次 MUST NOT 提交部分 EvidenceLink 失效，也 MUST NOT 提交部分 Fact 状态更新。传播失败或尚未完成期间，所有可能受该已撤回 Evidence 影响的 Fact MUST 受到 fail-closed 可见性保护，MUST NOT 基于可能已失效的支撑关系对外暴露。领域状态 MUST 保留可审计的传播失败/冲突记录及待恢复状态。幂等恢复 MUST 基于最新已提交的来源级撤回状态，重新计算完整的受影响 EvidenceLink 集合及 Fact 支撑状态。在完整重算及其原子提交成功、且 Fact 已重新验证之前，不得重新对外暴露任何受影响 Fact。
+**A2-4 撤回传播失败安全、fencing 与恢复契约。** 来源级 Evidence 撤回一经提交，所有可能受影响的 Fact MUST 立即激活 fail-closed 可见性保护。只有在基于最新已提交撤回集合完成全部受影响 EvidenceLink 和 Fact 支撑状态的全量重算，并将其与权威聚合及可见性状态原子提交后，才可解除保护。可见性 MUST 仅以 Fact 聚合为唯一权威，并携带绑定聚合修订的 fencing generation。读取方和投影 MUST 验证当前 generation；无法验证、陈旧或乱序的 generation MUST fail-closed。传播失败 MUST NOT 回滚不可逆的来源撤回，也 MUST NOT 将 Evidence 恢复为 `ACTIVE`。撤回批次必须全有或全无：非法目标、自引用或越界循环触发 `FAIL_CLOSED` 时，批次 MUST NOT 提交部分 EvidenceLink 失效或部分 Fact 聚合更新。领域状态 MUST 保留可审计的传播失败/冲突记录及待恢复状态。幂等恢复 MUST 根据最新已提交的来源级撤回状态重新计算完整受影响 EvidenceLink 集合及 Fact 支撑状态。只有全量重算及原子提交成功且聚合重新验证后，才可解除保护。
 
 
 | 规则 | 触发条件 | 唯一确定输出 |
