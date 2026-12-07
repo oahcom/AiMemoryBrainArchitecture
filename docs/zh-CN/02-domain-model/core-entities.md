@@ -172,6 +172,9 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 
 Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一性约束。共同出现不等于 Relation。
 
+**Relation 端点生命周期与引用完整性规范契约。** 任一 active Relation 的任一端点发生 merge 或 split 时，所有受影响的 active Relation MUST 在单笔原子事务中转为 `superseded`，并 MUST 写入指向替代 Relation 记录（一条或多条）及后继 Entity 端点的显式 successor 引用，其中必须包含无歧义的端点到后继端点映射。旧 Relation MUST NOT 继续保持 `active`，也 MUST NOT 通过原地静默改写端点来重定向。Split MAY 需要多条后继 Relation；每条后继 Relation 及其映射 MUST 显式记录。任一端点 retired 或逻辑删除（不包括物理 Forget）时，所有受影响的 active Relation MUST 转为 `retracted`，并记录原因和转换时间；历史 Relation 记录 MUST 保留且可追溯，MUST NOT 物理删除。所有受影响 Relation 转换及后继记录 MUST 由权威单写者仲裁，使用 CAS 提交，重试时保持幂等，并实现零部分写入。若 successor、端点映射、原因或适用边界无法确定或验证，操作 MUST fail-closed，保持权威 Relation 状态不变，并保留可审计的失败记录。这些逻辑生命周期规则与物理 Forget/redaction 边界不同；MUST NOT 从 `retired`、`merged`、`split`、`superseded` 或 `retracted` 推断发生物理 Forget。
+
+
 ## 8. Evidence（证据）
 
 | 字段 | 类型/是否可空 | 含义与约束 |
@@ -377,7 +380,7 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 
 CandidateEnvelope 在规范持久化前，遇到以下任一情况 MUST 硬拒绝：(1) 来源身份缺失或非法；(2) 缺少绑定精确目标的有效 Evidence/EvidenceLink；(3) 绕过 Claim-to-Fact 准入，包括 ACCEPTED Resolution 未得到独立验证、当前有效且明确获授权的 V3 Attestation 支撑，或该 Attestation 未绑定精确 Resolution 及其支持性 Evidence 和 Provenance 引用；(4) 独立 V3 Attestation 缺失、非法、过期、陈旧、无法验证或未获授权，或 Attestor 授权及精确 AuthorizationDecisionRef 未经独立验证；(5) 领域 Schema 版本非法、不受支持或未声明；(6) 必填字段、类型、引用、完整性或字段完整性校验失败。仅有 ACCEPTED Resolution MUST NOT 授权 Fact 准入或 FactRevision 创建。所有规范持久化写入 MUST 通过同一个权威 CandidateEnvelope 准入与校验边界，包括内部写入、重放、迁移和恢复。任何替代写入路径或恢复机制均 MUST NOT 绕过上述任一硬拒绝条件。准入校验、独立 Attestation 及授权验证、幂等身份/Digest 冲突检查和规范持久化 MUST 原子执行。拒绝 MUST 原子且幂等，不留下部分规范记录或悬空绑定。
 
-**Bug-03 既有实现隔离规范（规范性要求）。** 本契约冻结的是权威领域语义，而不是任何既有实现表示的权威性。现有遗留结构，包括 `Evidence.role`、`EvidenceRole`、内嵌或持有初始修订的 `Fact` 结构，以及直接持有 `EvidenceRef` 值的 `FactRevision` 字段，均属于遗留、非权威表示，MUST 仅作为 migration-only 历史数据处理。这些遗留字段和结构 MUST NOT 作为支持计数、support-eligibility-loss 重算、Evidence 撤回传播或 Fact 准入的权威输入。在实现授权之前，必须通过明确记录的兼容边界将其隔离，或迁移至权威 Evidence/EvidenceLink 与可变 Fact/不可变 FactRevision 模型。任何兼容边界 MUST 阻止遗留字段和结构影响权威判定、派生支持状态或可见性。仅仅保留、读取、反序列化或暴露遗留值 MUST NOT 使其获得领域权威性。
+**Bug-03 既有实现隔离规范（规范性要求）。** 本契约冻结的是权威领域语义，而不是任何既有实现表示的权威性。现有遗留结构，包括 `Evidence.role`、`EvidenceRole`、内嵌或持有初始修订的 `Fact` 结构，以及直接持有 `EvidenceRef` 值的 `FactRevision` 字段，均属于遗留、非权威表示，MUST 仅作为 migration-only 历史数据处理。这些遗留字段和结构 MUST NOT 作为支持计数、support-eligibility-loss 重算、Evidence 撤回传播或 Fact 准入的权威输入。在实现授权之前，必须通过明确记录的兼容边界将其隔离，或迁移至权威 Evidence/EvidenceLink 与可变 Fact/不可变 FactRevision 模型。任何兼容边界 MUST 阻止遗留字段和结构影响权威判定、派生支持状态或可见性。仅仅保留、读取、反序列化或暴露遗留值 MUST NOT 使其获得领域权威性。 **既有 ProvenanceGraph 兼容边界（规范性要求）。** 现有 `ProvenanceGraph` 将 `parent_provenance_refs` 作为唯一派生边来源、不将遗留 `source_refs` 解释为谱系，并容忍悬空/不可解析引用以等待后续注册解析的行为，均属于遗留且非权威行为。MUST NOT 将其用作权威 DAG 校验结果或环检测结果，且 MUST NOT 据此授权权威 Provenance 写入。权威判定 MUST 在权威写入边界完成：解析并合并 `parent_provenance_refs` 与 `source_edges` 为一张统一有向图，在该合并图上执行环检测，并对不可解析、未声明或越界引用 fail-closed。校验及其对应写入 MUST 在同一原子事务中完成，且 MUST 实现零部分写入。在实现阶段获得明确授权并采用符合本契约的实现之前，现有遗留行为 MUST 通过明确记录的兼容边界隔离，MUST NOT 影响权威校验、写入或可见性。
 
 **Bug-03 持久化契约范围边界（规范性要求）。** 本 PR 仅冻结领域语义及其要求的原子性保证，不对现有 `phase-1-storage-trait-contract.md`、`phase-1-sqlite-adapter-contract.md`、`10-storage-consistency/**` 或 `crates/memory-storage/**` 的后端一致性、事务支持、持久性或恢复行为作任何符合性声明。覆盖 Resolution、Attestation、Fact 聚合及 FactRevision、EvidenceLink 生命周期、聚合 CAS 与 fencing、持久幂等记录的完整权威持久化端口契约，属于单独授权的后续交付物。在该交付物获得授权、完成规范定义并经过验证之前，实现 MUST NOT 声称现有存储接口或后端已经满足本领域契约冻结的原子性保证。
 **Bug-03 权威持久化端口要求（领域级规范义务）。**
