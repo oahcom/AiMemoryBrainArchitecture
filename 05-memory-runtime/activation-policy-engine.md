@@ -13,7 +13,7 @@ document_metadata:
         value: "8e3c83a4644866887217fa92a1ab0056b99c41373a81bce3b03a3a5489fc0f58"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Source blob provenance and mirror pairing were checked; semantic parity was reviewed at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -68,15 +68,18 @@ Activation separates:
 
 A memory can exist but be irrelevant; relevant but invalid; valid but unsafe to inject; suitable but non-urgent. None changes canonical truth.
 
+### Typed authority boundary
+D is the sole logical ForgetFence issuer and canonical-commit authority; only D issues/advances `ForgetFenceGeneration`/`ForgetFenceCursor`. I owns authorization, `PermissionEpoch`, revocation, and global Forget policy/completion, and MUST NOT issue/advance D's fence. E owns compilation and derived-index projection/publication. F only consumes D/I authority and maintains local `IndexWatermark` and `runtime-local invalidation generation`. G alone owns `ContextVersion`. These are opaque owner/domain-scoped strong types: cross-type/authority comparison, conversion, increment, or substitution MUST NOT occur. Before cache reads, candidate admission, activation output, queue dequeue, final serialization, and G handoff, F MUST revalidate current I PermissionEpoch and D ForgetFence through their respective authorities; notifications, cancellation, eviction, and local invalidation are optimizations, never safety proof.
+
 ## 4. Inputs / Outputs
-Inputs: authorized CandidateMemory; task/environment/session signals; explicit Recall purpose; read-only Context summary/version hint from G; budget hint; policy/config version; permission and Forget epochs.
+Inputs: authorized CandidateMemory; task/environment/session signals; explicit Recall purpose; read-only Context summary/version hint from G; budget hint; policy/config version; I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor`.
 
 Output ActivationRecommendation: candidate/version refs; decision (CANDIDATE: recommend_now, recommend_deferred, exclude, require_explicit_recall); reason codes and per-factor evidence; urgency/expiry/refresh hints; estimated token/byte cost; unresolved conflict/evidence warnings; policy version and freshness timestamp. G may accept, reject, transform, compact or defer. Recommendation is not ContextEntry or Context Version.
 
 ## 5. Data Model
 ActivationFeatures: semantic_relevance; entity_match_strength; temporal_relevance/validity; decision_impact/task criticality; risk/sensitivity; context_coverage_gap; lifecycle eligibility; epistemic status; method-qualified confidence; source trust; evidence support/refute/qualify balance; provenance completeness; injection cost; freshness/index lag; duplicate/context-present state.
 
-ActivationDecision: policy_id/version, candidate ref, outcome, reason list, feature snapshot, uncertainty, evaluated_at, expires_at, authorization/Forget epochs.
+ActivationDecision: policy_id/version, candidate ref, outcome, reason list, feature snapshot, uncertainty, evaluated_at, expires_at, I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor`.
 
 ## 6. Routing / Decision Flow
     Authorized candidates
@@ -95,7 +98,7 @@ ActivationDecision: policy_id/version, candidate ref, outcome, reason list, feat
 - Decision impact: expected consequence of omission; never authorization.
 - Risk: sensitivity, harmfulness, uncertainty, conflict and injection-risk indicators. High risk may require explicit review.
 - Context coverage gap: whether G context already contains equivalent valid information; Runtime sees authorized summary only.
-- Validity: lifecycle, valid-time, supersession and Forget state from D/I.
+- Validity: lifecycle, valid-time and supersession from canonical D state; D `ForgetFence` state; and I global Forget policy/completion.
 - Confidence, Trust and Evidence are separate; confidence is not truth, trust is not permission, evidence may support/refute/qualify.
 - Injection cost: tokens/bytes/distraction/latency; low cost never overrides safety.
 
@@ -114,13 +117,13 @@ A malicious memory may still influence an LLM after injection; Runtime cannot gu
 Do not silently choose a winner among conflicting Claims. Preserve Conflict Set membership, support/refute Evidence, temporal applicability and disputed/retracted/superseded state. For explicit conflict queries, include both sides with compact evidence summary. For narrow current-state tasks, a current non-disputed view may be recommended only if D lifecycle semantics say eligible, while retaining conflict markers. Defer/require explicit Recall when ambiguity is material. Runtime cannot adjudicate truth or mutate Claim status. Claim revision identity and Conflict Set contract remain OPEN pending B/D/E.
 
 ## 10. Scope / Permission
-Only authorized candidates enter policy evaluation. Recheck permission/Forget epoch before output. Evidence may be more restricted than Memory; inaccessible Evidence is represented unavailable/restricted, not fetched. No score grants access.
+Only authorized candidates enter policy evaluation. Recheck I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` before output. Evidence may be more restricted than Memory; inaccessible Evidence is represented unavailable/restricted, not fetched. No score grants access.
 
 ## 11. Version / Freshness
-Recommendation binds exact Memory Version and policy version. If canonical version, lifecycle, valid-time, policy, permission epoch or Forget fence changes before handoff, mark stale and re-evaluate. Expiry is a hint, not canonical TTL. G independently validates before Context commit.
+Recommendation binds exact Memory Version and policy version. If canonical version, lifecycle, valid-time, policy, I `PermissionEpoch` or Forget fence changes before handoff, mark stale and re-evaluate. Expiry is a hint, not canonical TTL. G independently validates before Context commit.
 
 ## 12. Cache Semantics
-Cache deterministic feature computations keyed by candidate version, query/task fingerprint, Context summary version, policy version, authorization epoch, Forget epoch and temporal time bucket. Invalidate on canonical version/lifecycle, Evidence/Provenance update, Context version, policy, revocation, Forget and environment/task change. Never cache final Context decisions.
+Cache deterministic feature computations keyed by candidate version, query/task fingerprint, Context summary version, policy version, I `PermissionEpoch`, D `ForgetFenceGeneration`/`ForgetFenceCursor` and temporal time bucket. Invalidate on canonical version/lifecycle, Evidence/Provenance update, Context version, policy, revocation, Forget and environment/task change. Never cache final Context decisions.
 
 ## 13. Failure Handling
 Missing required safety metadata: fail closed or require explicit Recall. Optional feature source failure: emit explicit uncertainty/partial feature set only if policy permits. G unavailable: no Context mutation is inferred. Unknown policy version rejects activation.
@@ -132,7 +135,7 @@ Deterministic bounded CPU work over candidate features. No synchronous large-LLM
 Track outcomes, feature availability, policy version, reason codes, stale rate, false positives/negatives, token cost, risk exclusions, conflict preservation and G acceptance/rejection feedback. Do not log memory text or Evidence payloads.
 
 ## 16. Interfaces
-From Retrieval: exact candidate/version, match features, completeness, freshness, lifecycle and provenance refs. From D/I: validity/lifecycle, epistemic status, trust metadata, current Forget/permission. From G: read-only Context summary/version and budget hint. To G: ActivationRecommendation and evidence-aware CandidateMemory with reasons, uncertainty, version and expiry. Provisional until G/D/E/I/H review; include schema/policy version, authorization/Forget epoch and typed partial/failure semantics.
+From Retrieval: exact candidate/version, match features, completeness, freshness, lifecycle and provenance refs. From D: validity/lifecycle, epistemic status, trust metadata and current ForgetFence; from I: current `PermissionEpoch` and authorization decision. From G: read-only Context summary/version and budget hint. To G: ActivationRecommendation and evidence-aware CandidateMemory with reasons, uncertainty, version and expiry. Provisional until G/D/E/I/H review; include schema/policy version, I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` and typed partial/failure semantics.
 
 ## 17. Test Scenarios
 Exists but irrelevant; relevant but expired; valid but disputed; suitable but not urgent. High similarity cannot override Scope/Forget/retraction. Prompt-injection text remains inert data. Preserve support and refutation. Do not conflate Trust/confidence/relevance. Avoid duplicate Context version. Re-evaluate if policy/permission changes before handoff. Model feature unavailable but deterministic path works. G rejection causes no Context mutation by F.
