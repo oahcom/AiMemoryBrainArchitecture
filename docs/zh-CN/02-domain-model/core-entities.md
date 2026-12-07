@@ -194,6 +194,9 @@ Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持
 
 Evidence 撤回属于来源级事件：记录撤回时，只能更新 Evidence 记录本身的来源可用性/撤回元数据。EvidenceLink 的失效或撤回仅属于关联级操作，MUST NOT 回写、改变或以其他方式修改原始 Evidence 记录本体。当某条 Evidence 被撤回时，所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`；该传播仅更新关联的 EvidenceLink 记录，绝不修改原始 Evidence 记录本体。
 
+**A2-4 撤回传播的原子性、可见性与恢复契约。** 来源级 Evidence 撤回元数据一旦提交，撤回事实即不可逆：下游传播失败 MUST NOT 将来源 Evidence 回滚恢复为 `ACTIVE`、清除撤回元数据或以其他方式逆转来源级撤回。每个撤回传播批次 MUST 全有或全无（all-or-nothing）。若任一目标非法、存在自引用，或越过有界因果边界/引入循环而触发 `FAIL_CLOSED`，该批次 MUST NOT 提交任何部分成功的 EvidenceLink 失效或部分 Fact 状态更新。传播失败或尚未完成期间，所有可能受该已撤回 Evidence 影响的 Fact MUST 进入 fail-closed 可见性保护；MUST NOT 继续依赖可能已经失效的支撑关系对外暴露。领域状态 MUST 记录可审计的传播失败/冲突记录及明确的待恢复状态。恢复执行 MUST 具备幂等性，并基于最新已提交的来源级撤回状态重新计算全部受影响 EvidenceLink 与 Fact 支撑状态，不得信任或续用可能部分完成的旧计算结果。在完整重算及其原子提交成功前，任何受影响 Fact 均不得未经重新验证而重新对外暴露。
+
+
 ## 9. Provenance 与 Memory Source
 
 Provenance 字段：provenance_id（必填）、target_ref（必填）、source_edges（必填）、derivation_kind（必填：direct_capture、extraction、normalization、summarization、consolidation、inference、human_correction、migration）、method_ref（必填）、derived_at（必填）、input_digest_refs（必填）、parent_provenance_refs（必填）、unavailable_reason（可空，但不完整时必填）。
