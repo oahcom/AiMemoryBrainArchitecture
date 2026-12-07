@@ -13,7 +13,7 @@ document_metadata:
         value: "527eb99c56186e3b29fc0119c6db67de05d6ff73d5d67726a3f3a62fd074ce50"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "从 Owner 源分支恢复；Owner 接受仍待定。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -67,13 +67,23 @@ document_metadata:
 
 对同一义务重新编译时保留根 `WorkItemId`，并创建新的 `DerivationRunId`。若重新编译被独立调度，E 必须在入队/租约/执行之前向 D 注册子 WorkItem。子项与根项关联，并参与同一根屏障的计数。E 不得创建新的、未关联的根项来规避 fence。
 
-## 2. 必需生命周期
+## 2. 必需生命周期——规范状态映射
 
-`Accepted → Registered → Queued → Leased → Running → StagedPrivate → DependenciesRegistered → PublishGatePending → Published`
+规范 Work/Publication 转换仅定义于 `compiler-state-and-producer-admission.md` §2。本阶段记录历史使用的标签均为别名，不构成第二套状态机。
 
-终结处置与队列状态分开。 `DLQ`、`LeaseExpired`、`WorkerLost`、`RetryPending` 和 `StagedPrivate` 都不是终态。一个根项可能有多个输出/子项；只有在每个已声明输出和后代都具有持久化终态处置，且没有任何执行尝试仍可发布时，根项才成为终态。
+| Phase 3.6 标签 | 规范状态 | 必需含义 |
+|---|---|---|
+| `Accepted` | `ACCEPTED` | E 已持久接受；D 登记完成前不得执行 |
+| `Registered` | `REGISTERED` | 已确认 D 持久化 ProducerRegistrationReceipt |
+| `Queued` / `Leased` / `Running` | 相同规范状态 | 派发与执行；Lease 不是规范事务锁 |
+| `StagedPrivate` | `STAGED_PRIVATE` | 不可变字节保持私有且不可查询 |
+| `DependenciesRegistered` | `DEPENDENCIES_COMPLETE` | 完整直接/传递依赖集合及 D 回执均已存在 |
+| `PublishGatePending` | `PREPARE_HIDDEN` 或 `DECISION_PENDING` | 只有所有必要参与者均已持久 Prepare 后才适用 Prepare-Hidden；否则继续 Private/Pending |
+| `Published` | `PUBLISHED` | 必须持久化参与者提交，并回读匹配 PublicationReceipt/可见性结果 |
+| `RetryPending` / `DLQ` / `LeaseExpired` / `WorkerLost` | `RETRY_QUEUED` / `DLQ_PARKED` / Attempt 条件 | 均为非终态；不得关闭 D 屏障 |
+| `Terminal` | `TERMINAL` | 所有输出/重放均已对账，且 D 已接受持久终态证据 |
 
-E 必须在入队、租约、执行、源解引用或暂存之前取得 D 的持久化 ProducerRegistrationReceipt。响应丢失时，应使用相同幂等键和请求摘要重试；必须返回原回执或确定性冲突。
+E MUST 在入队、租约、执行、源解引用或暂存前取得 D 的持久化 ProducerRegistrationReceipt。响应丢失时，使用相同幂等键和请求摘要重试；必须返回原回执或确定性冲突。
 
 ## 3. 依赖与发布协议
 
