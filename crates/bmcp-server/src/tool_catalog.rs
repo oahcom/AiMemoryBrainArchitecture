@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fmt;
 
 use crate::transport_auth::AuthenticatedTransportIdentity;
@@ -228,8 +229,9 @@ pub(crate) struct AuthenticatedCaller {
     tenant_id: String,
 
     principal_class: String,
-    scopes: Vec<String>,
+    scopes: BTreeSet<String>,
     capabilities: Vec<String>,
+    permission_epoch: Option<u64>,
 }
 
 impl AuthenticatedCaller {
@@ -242,8 +244,9 @@ impl AuthenticatedCaller {
             principal_id: identity.principal_id,
             tenant_id: identity.tenant_id,
             principal_class: identity.principal_class,
-            scopes: identity.scopes.into_iter().collect(),
+            scopes: identity.scopes,
             capabilities: identity.capabilities.into_iter().collect(),
+            permission_epoch: identity.permission_epoch,
         }
     }
 
@@ -261,6 +264,10 @@ impl AuthenticatedCaller {
     /// JSON-RPC tool arguments.
     pub(crate) fn tenant_id(&self) -> &str {
         &self.tenant_id
+    }
+
+    pub(crate) fn permission_epoch(&self) -> Option<u64> {
+        self.permission_epoch
     }
 }
 
@@ -280,6 +287,7 @@ impl AuthenticatedCaller {
                 .iter()
                 .map(|value| (*value).to_owned())
                 .collect(),
+            permission_epoch: None,
         }
     }
 }
@@ -583,6 +591,8 @@ fn dispatch_descriptor_with_memory_port(
             let request = crate::memory_read::SearchCandidatesRequest {
                 principal_id: caller.principal_id().to_owned(),
                 tenant_id: tenant_id.clone(),
+                scopes: BTreeSet::from(["memory.candidates.read".to_owned()]),
+                permission_epoch: caller.permission_epoch(),
                 query: query.to_owned(),
                 limit,
             };
@@ -633,6 +643,8 @@ fn dispatch_descriptor_with_memory_port(
             let request = crate::memory_read::ReadVerifiedRequest {
                 principal_id: caller.principal_id().to_owned(),
                 tenant_id: tenant_id.clone(),
+                scopes: BTreeSet::from(["memory.verified.read".to_owned()]),
+                permission_epoch: caller.permission_epoch(),
                 candidate_id: candidate_id.to_owned(),
             };
 
@@ -1150,14 +1162,15 @@ mod tests {
             principal_id: "test-principal".to_owned(),
             tenant_id: "   ".to_owned(),
             principal_class: "memory_reader".to_owned(),
-            scopes: vec![
+            scopes: BTreeSet::from([
                 "memory.candidates.read".to_owned(),
                 "memory.verified.read".to_owned(),
-            ],
+            ]),
             capabilities: vec![
                 "memory.search_candidates".to_owned(),
                 "memory.read_verified".to_owned(),
             ],
+            permission_epoch: None,
         };
 
         for name in ["memory.search_candidates", "memory.read_verified"] {

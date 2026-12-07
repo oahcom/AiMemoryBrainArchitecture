@@ -227,7 +227,9 @@ impl super::SqliteMemoryStorage {
         principal_id: &str,
         expected_tenant_id: &str,
     ) -> Result<AuthorizationSnapshot, AuthorityLookupError> {
-        Self::read_authorization_snapshot_on(&self.connection, principal_id, expected_tenant_id)
+        let tx = Transaction::new_unchecked(&self.connection, TransactionBehavior::Deferred)
+            .map_err(|_| AuthorityLookupError::Unavailable)?;
+        Self::read_authorization_snapshot_on(&tx, principal_id, expected_tenant_id)
     }
 
     /// Atomically advances the persisted epoch for one principal's memory

@@ -10,10 +10,15 @@ use bmcp_server::{
 use memory_domain::{
     Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
+use memory_runtime::{
+    AuthorityPortResult, CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch,
+    ResolvedPrincipal, VerifiedIndexAuthority, VerifiedIndexGeneration,
+};
 use memory_storage::{CommitRequest, MemoryStorage};
 use memory_storage_sqlite::SqliteMemoryStorage;
+use rusqlite::params;
 use serde_json::Value;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 struct Authenticator {
     scopes: Vec<String>,
@@ -36,6 +41,7 @@ impl TransportAuthenticator for Authenticator {
             self.scopes.clone(),
             self.capabilities.clone(),
         )
+        .and_then(|identity| identity.with_permission_epoch(1))
     }
 }
 
@@ -252,8 +258,13 @@ impl TransportAuthenticator for TenantAuthenticator {
             return Err(TransportAuthenticationError::InvalidCredential);
         }
 
+        let principal_id = match self.tenant_id {
+            "tenant-b" => "tenant-b-principal",
+            _ => "tenant-a-principal",
+        };
+
         AuthenticatedTransportIdentity::from_verified_claims(
-            "tenant-a-principal",
+            principal_id,
             self.tenant_id,
             "memory_reader",
             [
@@ -265,6 +276,7 @@ impl TransportAuthenticator for TenantAuthenticator {
                 "memory.read_verified".to_owned(),
             ],
         )
+        .and_then(|identity| identity.with_permission_epoch(1))
     }
 }
 
@@ -622,6 +634,57 @@ fn remove_sqlite_test_files(path: &std::path::Path) {
     let _ = std::fs::remove_file(path.with_extension("db-shm"));
 }
 
+struct TestVerifiedIndexAuthority;
+
+impl VerifiedIndexAuthority for TestVerifiedIndexAuthority {
+    fn verified_generation(
+        &self,
+        _principal: &ResolvedPrincipal,
+        _permission_epoch: PermissionEpoch,
+        _fence_cursor: ForgetFenceCursor,
+        _commit_cursor: CanonicalCommitCursor,
+    ) -> AuthorityPortResult<VerifiedIndexGeneration> {
+        Ok(VerifiedIndexGeneration(1))
+    }
+}
+
+fn seed_sqlite_authority(path: &std::path::Path, principal_id: &str, tenant_id: &str) {
+    let conn = rusqlite::Connection::open(path).expect("open sqlite for authority seeding");
+    conn.execute(
+        "INSERT INTO memory_transport_identities \
+         (principal_id, tenant_id, principal_class, status, created_at, revoked_at) \
+         VALUES (?1, ?2, 'memory_reader', 'active', '2026-12-08T00:00:00Z', NULL)",
+        params![principal_id, tenant_id],
+    )
+    .expect("seed transport identity");
+    conn.execute(
+        "INSERT INTO memory_authorization_epochs \
+         (principal_id, tenant_id, grant_domain, epoch) \
+         VALUES (?1, ?2, 'memory', 1)",
+        params![principal_id, tenant_id],
+    )
+    .expect("seed authorization epoch");
+    for scope in ["memory.candidates.read", "memory.verified.read"] {
+        conn.execute(
+            "INSERT INTO memory_authorization_grants \
+             (principal_id, tenant_id, grant_domain, scope_id, epoch, status) \
+             VALUES (?1, ?2, 'memory', ?3, 1, 'active')",
+            params![principal_id, tenant_id, scope],
+        )
+        .expect("seed authorization grant");
+    }
+    conn.execute(
+        "UPDATE canonical_authority_watermarks SET max_d_fence_generation = 1 WHERE singleton = 1",
+        [],
+    )
+    .expect("seed fence watermark");
+    conn.execute(
+        "UPDATE canonical_commit_authority SET max_d_commit_cursor = 1 WHERE singleton = 1",
+        [],
+    )
+    .expect("seed commit cursor");
+}
+
 #[test]
 fn rt_16_sqlite_search_and_read_are_isolated_by_authenticated_tenant() {
     let path = std::env::temp_dir().join(format!(
@@ -651,8 +714,8 @@ fn rt_16_sqlite_search_and_read_are_isolated_by_authenticated_tenant() {
         );
     }
 
-    let composition =
-        ProductionMemoryReadComposition::open(&path).expect("open production composition");
+    seed_sqlite_authority(&path, "tenant-a-principal", "tenant-a");
+    seed_sqlite_authority(&path, "tenant-b-principal", "tenant-b");
 
     let auth_a = TenantAuthenticator {
         tenant_id: "tenant-a",
@@ -660,6 +723,44 @@ fn rt_16_sqlite_search_and_read_are_isolated_by_authenticated_tenant() {
     let auth_b = TenantAuthenticator {
         tenant_id: "tenant-b",
     };
+
+    // Without a configured VerifiedIndexAuthority, ProductionMemoryReadComposition::open
+    // must fail closed with Unavailable rather than bypassing VerifiedReadAuthorityFactory.
+    {
+        let unconfigured =
+            ProductionMemoryReadComposition::open(&path).expect("open unconfigured composition");
+        let denied_search = call_with_composition(
+            &sqlite_request(
+                "memory.search_candidates",
+                serde_json::json!({"query": SQLITE_TENANT_A_CONTENT}),
+            ),
+            LEAK_CREDENTIAL,
+            &auth_a,
+            &unconfigured,
+        );
+        assert_eq!(tool_error_code(&denied_search), "Unavailable");
+        assert!(!denied_search.to_string().contains(SQLITE_TENANT_A_CONTENT));
+
+        let denied_read = call_with_composition(
+            &sqlite_request(
+                "memory.read_verified",
+                serde_json::json!({
+                    "candidate_id": sqlite_candidate_id("memory-a", "version-a")
+                }),
+            ),
+            LEAK_CREDENTIAL,
+            &auth_a,
+            &unconfigured,
+        );
+        assert_eq!(tool_error_code(&denied_read), "Unavailable");
+        assert!(!denied_read.to_string().contains(SQLITE_TENANT_A_CONTENT));
+    }
+
+    let composition = ProductionMemoryReadComposition::open_with_verified_index(
+        &path,
+        Arc::new(TestVerifiedIndexAuthority),
+    )
+    .expect("open production composition with verified index");
 
     let foreign_search = call_with_composition(
         &sqlite_request(

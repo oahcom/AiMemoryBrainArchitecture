@@ -16,6 +16,7 @@ pub struct AuthenticatedTransportIdentity {
     pub principal_class: String,
     pub scopes: BTreeSet<String>,
     pub capabilities: BTreeSet<String>,
+    pub permission_epoch: Option<u64>,
 }
 
 impl AuthenticatedTransportIdentity {
@@ -53,7 +54,20 @@ impl AuthenticatedTransportIdentity {
             principal_class,
             scopes,
             capabilities,
+            permission_epoch: None,
         })
+    }
+
+    /// Attaches a verified transport permission epoch (must be >= 1).
+    pub fn with_permission_epoch(
+        mut self,
+        epoch: u64,
+    ) -> Result<Self, TransportAuthenticationError> {
+        if epoch == 0 {
+            return Err(TransportAuthenticationError::InvalidIdentity);
+        }
+        self.permission_epoch = Some(epoch);
+        Ok(self)
     }
 }
 

@@ -321,6 +321,9 @@ pub enum AuthorityProviderError {
     Unknown,
     Unavailable,
     InvalidSnapshot,
+    /// Authority security dimensions (identity, authorization, or forget fence)
+    /// changed during snapshot assembly or before result emission.
+    SnapshotDrifted,
 }
 
 /// A provider-issued snapshot with private fields.
@@ -486,6 +489,11 @@ impl VerifiedReadAuthority {
             commit_cursor: Some(commit_cursor),
             index_generation: Some(index_generation),
         })
+    }
+
+    /// Returns the authoritative permission epoch captured in this snapshot, if known.
+    pub fn permission_epoch(&self) -> Option<PermissionEpoch> {
+        self.permission_epoch
     }
 }
 

@@ -429,6 +429,8 @@ struct CompilerStageRequest<'a> {
     publication_id: &'a str,
     storage_path: &'a Path,
     admission_path: &'a Path,
+    observed_fence_cursor: u64,
+    permission_epoch: u64,
     /// Issue a durable dev-baseline canonical commit record for this run's
     /// derivative. Off by default so the ordinary path keeps the legacy pending
     /// reference and the unchanged `blocked` disposition.
@@ -643,8 +645,11 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
             causation_id: None,
             admission_canonical_commit_cursor: Some(cursor),
             canonical_commit_ref: reference,
-            observed_fence_cursor: identifier("fence:0")?,
-            permission_epoch: identifier("permission-epoch:1")?,
+            observed_fence_cursor: identifier(format!("fence:{}", request.observed_fence_cursor))?,
+            permission_epoch: identifier(format!(
+                "permission-epoch:{}",
+                request.permission_epoch.max(1)
+            ))?,
             request_digest: format!("producer-request:{event_id}"),
             producer_schema_version: "1".into(),
         })
@@ -807,6 +812,7 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut verbose = false;
     let mut issue_canonical_commit = false;
     let mut recall_limit: Option<usize> = None;
+    let mut candidate_permission_epoch: Option<PermissionEpoch> = None;
 
     let mut recall_max_scan_bytes: Option<usize> = None;
     let mut recall_max_versions: Option<usize> = None;
@@ -865,6 +871,14 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
                     .ok_or_else(|| "--recall-limit requires a value".to_owned())?;
 
                 recall_limit = Some(parse_positive::<usize>("--recall-limit", &value)?);
+            }
+            "--permission-epoch" => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| "--permission-epoch requires a value".to_owned())?;
+
+                let epoch = parse_positive::<u64>("--permission-epoch", &value)?;
+                candidate_permission_epoch = Some(PermissionEpoch::new(epoch));
             }
             // NT-05 budgets. Each is an explicit override of the embedded
             // default; zero is refused so a bound can never mean "unbounded".
@@ -1158,7 +1172,7 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     // collection. It carries the authority watermarks and namespace-level fence
     // state; it deliberately makes no claim about candidate-level targets,
     // which need concrete Memory/Version ids and are validated below.
-    let authority_snapshot =
+    let pre_snapshot =
         read_authority_snapshot(storage_database_path, event_database_path, &identity)?;
 
     let tokens = recall_tokens_from_text(&input.payload)?;
@@ -1178,8 +1192,16 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         &collection.candidates,
     )?;
 
+    let post_snapshot =
+        read_authority_snapshot(storage_database_path, event_database_path, &identity)?;
+    if post_snapshot != pre_snapshot {
+        return Err(
+            "authority changed during candidate collection; refusing activation".to_owned(),
+        );
+    }
+
     let authority = merge_authority_snapshot(
-        authority_snapshot,
+        post_snapshot,
         target_validation,
         &collection.candidates,
     );
@@ -1188,6 +1210,7 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         gate_candidates_with_activation_policy_and_cursors(
             &collection.candidates,
             Some(&collection.commit_cursors),
+            candidate_permission_epoch,
             &identity,
             &authority,
             if collection.complete {
@@ -1227,12 +1250,13 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     )
     .map_err(|error| format!("build_context failed: {error:?}"))?;
 
-    // The admission ledger is per-run scratch, not a durable artifact: every
-    // row it holds is keyed by this event (`work:{event_id}`,
-    // `dependency:{event_id}`, `operation:{event_id}`), and no other verb reads
-    // it. Making it durable would make the second compile of the same event
-    // fail on a unique key rather than re-decide admission. So it stays
-    // temporary; only the memory store is what a later process needs.
+    // Per the 2026-11-22 Owner ruling, the admission database stays a per-run
+    // temporary database: no cross-process consumer reads it, and because
+    // `issue_canonical_commit` uses real-time timestamps (`SystemTime::now()`),
+    // switching it to a durable database or alternating modes would trigger
+    // re-compile idempotency conflicts (`work:{event_id}`,
+    // `dependency:{event_id}`, `operation:{event_id}`). Only the memory store
+    // is durable across processes.
     let admission_database = TemporaryDatabase::new("admission");
     let stage = run_compiler_stage(CompilerStageRequest {
         intent: pending_intent,
@@ -1244,6 +1268,8 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         publication_id: &publication_id,
         storage_path: storage_database_path,
         admission_path: admission_database.path(),
+        observed_fence_cursor: authority.active_forget_fence_cursor,
+        permission_epoch: authority.required_permission_epoch.max(1),
         issue_canonical_commit,
     })?;
     let notice = stage.notice();
@@ -1256,22 +1282,16 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let output = snapshot
         .serialize()
         .map_err(|error| format!("cannot serialize ContextSnapshot: {error:?}"))?;
-    if let Err(error) = revalidate_cli_authority_snapshot(
-        storage_database_path,
-        event_database_path,
-        &identity,
-        &collection.candidates,
-        &authority,
-        &retained_memory_ids,
-    ) {
-        return Err(cleanup_compile_artifacts(
-            Path::new(&output_path),
-            &sidecar_path,
-            error,
-        ));
-    }
-    fs::write(&output_path, &output)
-        .map_err(|error| format!("cannot write output {}: {error}", output_path))?;
+    write_recheck_and_publish_output(Path::new(&output_path), output.as_bytes(), || {
+        revalidate_cli_authority_snapshot(
+            storage_database_path,
+            event_database_path,
+            &identity,
+            &collection.candidates,
+            &authority,
+            &retained_memory_ids,
+        )
+    })?;
 
     // The scan reports its own completeness: a budget that fired leaves a
     // deterministic prefix, never a silent "complete".
@@ -1322,27 +1342,35 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         .append(true)
         .open(&samples_path)
         .map_err(|error| {
-            format!(
-                "cannot open candidate samples {}: {error}",
-                samples_path.display()
+            cleanup_compile_artifacts(
+                Path::new(&output_path),
+                &sidecar_path,
+                format!(
+                    "cannot open candidate samples {}: {error}",
+                    samples_path.display()
+                ),
             )
         })?;
 
-    writeln!(
-        samples_file,
-        "{}",
-        serde_json::to_string(&sample)
-            .map_err(|error| format!("cannot serialize candidate sample: {error}"))?
-    )
-    .map_err(|error| {
-        format!(
-            "cannot append candidate sample {}: {error}",
-            samples_path.display()
+    let sample_line = serde_json::to_string(&sample).map_err(|error| {
+        cleanup_compile_artifacts(
+            Path::new(&output_path),
+            &sidecar_path,
+            format!("cannot serialize candidate sample: {error}"),
         )
     })?;
 
-    // Context delivery is independent of the compiler publication gate.
-    // Delivery failures are observable but must not change CLI success.
+    if let Err(error) = writeln!(samples_file, "{sample_line}") {
+        return Err(cleanup_compile_artifacts(
+            Path::new(&output_path),
+            &sidecar_path,
+            format!(
+                "cannot append candidate sample {}: {error}",
+                samples_path.display()
+            ),
+        ));
+    }
+
     if let Err(error) = revalidate_cli_authority_snapshot(
         storage_database_path,
         event_database_path,
@@ -1357,6 +1385,9 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             error,
         ));
     }
+
+    // Context delivery is independent of the compiler publication gate.
+    // Delivery failures are observable but must not change CLI success.
     let session_id = snapshot.identity.session_id.as_str();
     let delivery = delivery_adapter(delivery_root.as_deref())
         .and_then(|mut adapter| deliver_snapshot(adapter.as_mut(), session_id, &snapshot));
@@ -1375,10 +1406,13 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         }
     }
     if let Err(error) = fs::write(&sidecar_path, sidecar_content.as_bytes()) {
-        let _ = fs::remove_file(&output_path);
-        return Err(format!(
-            "cannot write compiler status {}: {error}",
-            sidecar_path.display()
+        return Err(cleanup_compile_artifacts(
+            Path::new(&output_path),
+            &sidecar_path,
+            format!(
+                "cannot write compiler status {}: {error}",
+                sidecar_path.display()
+            ),
         ));
     }
 
@@ -2431,11 +2465,13 @@ struct CliAuthoritySnapshot {
     active_forget_fence_cursor: u64,
     required_commit_cursor: u64,
     required_permission_epoch: u64,
+    fenced_namespaces: BTreeSet<String>,
     fenced_memory_ids: BTreeSet<String>,
     authority_verified: bool,
 }
 
 /// Authority snapshot captured before any production candidate collection.
+#[derive(Debug, Eq, PartialEq)]
 struct AuthoritySnapshot {
     active_forget_fence_cursor: u64,
     required_commit_cursor: u64,
@@ -2446,6 +2482,45 @@ struct AuthoritySnapshot {
 /// Candidate-level fence result, produced only after collection.
 struct CandidateFenceValidation {
     fenced_memory_ids: BTreeSet<String>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct StorageAuthorityWatermarks {
+    active_forget_fence_cursor: u64,
+    required_commit_cursor: u64,
+    required_permission_epoch: u64,
+}
+
+fn read_storage_authority(
+    storage: &SqliteMemoryStorage,
+) -> Result<StorageAuthorityWatermarks, String> {
+    let storage_watermarks = storage
+        .canonical_authority_watermarks()
+        .map_err(|error| format!("cannot read canonical authority watermarks: {error:?}"))?;
+    if storage_watermarks.max_d_fence_generation > i64::MAX as u64
+        || storage_watermarks.max_i_permission_epoch > i64::MAX as u64
+    {
+        return Err(
+            "canonical authority watermarks exceed signed 64-bit SQLite bounds".to_owned(),
+        );
+    }
+
+    let storage_authority_commit_cursor = storage
+        .canonical_commit_cursor()
+        .map_err(|error| format!("cannot read canonical commit cursor: {error:?}"))?;
+    let storage_target_commit_cursor = storage
+        .max_canonical_commit_cursor()
+        .map_err(|error| format!("cannot read canonical target commit cursor: {error:?}"))?;
+    let required_commit_cursor = storage_authority_commit_cursor.max(storage_target_commit_cursor);
+    if required_commit_cursor > i64::MAX as u64 {
+        return Err("canonical commit cursor exceeds signed 64-bit SQLite bounds".to_owned());
+    }
+
+    Ok(StorageAuthorityWatermarks {
+        active_forget_fence_cursor: storage_watermarks.max_d_fence_generation,
+        required_commit_cursor,
+        required_permission_epoch: storage_watermarks.max_i_permission_epoch,
+    })
 }
 
 /// Read the authoritative watermarks and namespace fences before retrieval.
@@ -2459,67 +2534,82 @@ fn read_authority_snapshot(
     event_database_path: &Path,
     identity: &ContextIdentity,
 ) -> Result<AuthoritySnapshot, String> {
+    read_authority_snapshot_with_hook(storage_database_path, event_database_path, identity, || {
+        Ok(())
+    })
+}
+
+fn read_authority_snapshot_with_hook(
+    storage_database_path: &Path,
+    event_database_path: &Path,
+    identity: &ContextIdentity,
+    mut after_fence_read: impl FnMut() -> Result<(), String>,
+) -> Result<AuthoritySnapshot, String> {
     let storage = SqliteMemoryStorage::open(storage_database_path)
         .map_err(|error| format!("cannot open authoritative memory storage: {error:?}"))?;
 
-    let storage_watermarks = storage
-        .canonical_authority_watermarks()
-        .map_err(|error| format!("cannot read canonical authority watermarks: {error:?}"))?;
-
-    let storage_commit_cursor = storage
-        .max_canonical_commit_cursor()
-        .map_err(|error| format!("cannot read canonical target commit cursor: {error:?}"))?;
+    // Step A1: read canonical storage watermarks and commit cursor singleton.
+    let storage_before = read_storage_authority(&storage)?;
 
     let fence_store = AuthoritativeForgetFence::open(event_database_path)
         .map_err(|error| format!("cannot open authoritative Forget Fence: {error}"))?;
 
-    let mut active_forget_fence_cursor = storage_watermarks.max_d_fence_generation;
-    let mut required_commit_cursor = storage_commit_cursor;
-    let mut required_permission_epoch = storage_watermarks.max_i_permission_epoch;
+    // Step B: read EventStore namespace projections in a single snapshot query
+    // and filter to the namespaces authorized by `identity.scope_refs`.
+    let identity_namespaces: BTreeSet<&str> = identity
+        .scope_refs
+        .iter()
+        .map(|scope| scope.namespace_key.as_str())
+        .collect();
+
+    let projections = fence_store
+        .projections()
+        .map_err(|error| format!("cannot read authoritative Forget Fence projections: {error}"))?;
+
+    let mut active_forget_fence_cursor = storage_before.active_forget_fence_cursor;
+    let mut required_commit_cursor = storage_before.required_commit_cursor;
+    let mut required_permission_epoch = storage_before.required_permission_epoch;
     let mut fenced_namespaces = BTreeSet::new();
 
-    for scope in &identity.scope_refs {
-        let namespace_key = scope.namespace_key.as_str();
+    for projection in projections {
+        if !identity_namespaces.contains(projection.namespace_key.as_str()) {
+            continue;
+        }
 
-        let namespace_fenced = fence_store
-            .is_namespace_fenced(namespace_key)
-            .map_err(|error| {
-                format!(
-                    "cannot check namespace Forget Fence {}: {error}",
-                    namespace_key
-                )
-            })?;
-
-        let projection = fence_store.projection_for(namespace_key).map_err(|error| {
-            format!(
-                "cannot read authoritative projection {}: {error}",
-                namespace_key
-            )
-        })?;
-
-        if let Some(projection) = projection {
-            if projection.issuer != D_AUTHORITY_ISSUER {
-                return Err(format!(
-                    "namespace {} has a non-D-authoritative Forget Fence projection",
-                    namespace_key
-                ));
-            }
-
-            active_forget_fence_cursor =
-                active_forget_fence_cursor.max(projection.d_fence_generation);
-            required_commit_cursor = required_commit_cursor.max(projection.d_commit_cursor);
-            required_permission_epoch =
-                required_permission_epoch.max(projection.i_permission_epoch);
-        } else if namespace_fenced {
+        if projection.issuer != D_AUTHORITY_ISSUER {
             return Err(format!(
-                "namespace {} reports a Forget Fence but has no readable projection",
-                namespace_key
+                "namespace {} has a non-D-authoritative Forget Fence projection",
+                projection.namespace_key
+            ));
+        }
+        if projection.d_fence_generation > i64::MAX as u64
+            || projection.d_commit_cursor > i64::MAX as u64
+            || projection.i_permission_epoch > i64::MAX as u64
+        {
+            return Err(format!(
+                "namespace {} Forget Fence projection exceeds signed 64-bit SQLite bounds",
+                projection.namespace_key
             ));
         }
 
-        if namespace_fenced {
-            fenced_namespaces.insert(namespace_key.to_owned());
-        }
+        active_forget_fence_cursor =
+            active_forget_fence_cursor.max(projection.d_fence_generation);
+        required_commit_cursor = required_commit_cursor.max(projection.d_commit_cursor);
+        required_permission_epoch =
+            required_permission_epoch.max(projection.i_permission_epoch);
+        fenced_namespaces.insert(projection.namespace_key);
+    }
+
+    after_fence_read()?;
+
+    // Step A2: re-read storage watermarks and commit cursor after EventStore
+    // reads to close the two-DB assembly window against concurrent advancement.
+    let storage_after = read_storage_authority(&storage)?;
+    if storage_before != storage_after {
+        return Err(
+            "authoritative storage watermarks or commit cursor advanced during authority snapshot assembly"
+                .into(),
+        );
     }
 
     Ok(AuthoritySnapshot {
@@ -2634,6 +2724,7 @@ fn merge_authority_snapshot(
         active_forget_fence_cursor: snapshot.active_forget_fence_cursor,
         required_commit_cursor: snapshot.required_commit_cursor,
         required_permission_epoch: snapshot.required_permission_epoch,
+        fenced_namespaces: snapshot.fenced_namespaces,
         fenced_memory_ids,
         authority_verified: true,
     }
@@ -2662,6 +2753,69 @@ fn cleanup_compile_artifacts(
     }
 }
 
+fn temp_output_path_in_same_dir(output_path: &Path) -> PathBuf {
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    static TEMP_OUTPUT_COUNTER: AtomicU64 = AtomicU64::new(0);
+    let seq = TEMP_OUTPUT_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let file_name = output_path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("context-snapshot");
+    let temp_name = format!(".{file_name}.tmp-{}-{unique}-{seq}", std::process::id());
+    match output_path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent.join(temp_name),
+        _ => PathBuf::from(temp_name),
+    }
+}
+
+fn write_recheck_and_publish_output(
+    output_path: &Path,
+    output: &[u8],
+    recheck: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    let temp_path = temp_output_path_in_same_dir(output_path);
+    let mut temp_file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temp_path)
+        .map_err(|error| {
+            format!(
+                "cannot create temporary output {}: {error}",
+                temp_path.display()
+            )
+        })?;
+    if let Err(error) = temp_file
+        .write_all(output)
+        .and_then(|()| temp_file.sync_all())
+    {
+        drop(temp_file);
+        let _ = fs::remove_file(&temp_path);
+        return Err(format!(
+            "cannot write temporary output {}: {error}",
+            temp_path.display()
+        ));
+    }
+    drop(temp_file);
+
+    if let Err(error) = recheck() {
+        let _ = fs::remove_file(&temp_path);
+        return Err(error);
+    }
+
+    if let Err(error) = fs::rename(&temp_path, output_path) {
+        let _ = fs::remove_file(&temp_path);
+        return Err(format!(
+            "cannot atomically publish output {}: {error}",
+            output_path.display()
+        ));
+    }
+
+    Ok(())
+}
+
 fn revalidate_cli_authority_snapshot(
     storage_database_path: &Path,
     event_database_path: &Path,
@@ -2670,14 +2824,15 @@ fn revalidate_cli_authority_snapshot(
     original: &CliAuthoritySnapshot,
     retained_memory_ids: &BTreeSet<String>,
 ) -> Result<(), String> {
-    let snapshot = read_authority_snapshot(storage_database_path, event_database_path, identity)?;
     let validation =
         validate_candidate_fences(storage_database_path, event_database_path, candidates)?;
+    let snapshot = read_authority_snapshot(storage_database_path, event_database_path, identity)?;
     let recheck = merge_authority_snapshot(snapshot, validation, candidates);
 
     if recheck.active_forget_fence_cursor != original.active_forget_fence_cursor
         || recheck.required_commit_cursor != original.required_commit_cursor
         || recheck.required_permission_epoch != original.required_permission_epoch
+        || recheck.fenced_namespaces != original.fenced_namespaces
         || retained_memory_ids
             .iter()
             .any(|id| recheck.fenced_memory_ids.contains(id))
@@ -2705,6 +2860,7 @@ fn gate_candidates_with_activation_policy(
     gate_candidates_with_activation_policy_and_cursors(
         candidates,
         None,
+        None,
         identity,
         authority,
         verified_index_gap_state,
@@ -2714,6 +2870,7 @@ fn gate_candidates_with_activation_policy(
 fn gate_candidates_with_activation_policy_and_cursors(
     candidates: &[ContextCandidate],
     candidate_commit_cursors: Option<&[u64]>,
+    candidate_permission_epoch: Option<PermissionEpoch>,
     identity: &ContextIdentity,
     authority: &CliAuthoritySnapshot,
     verified_index_gap_state: memory_runtime::verified_read::GapState,
@@ -2860,7 +3017,8 @@ fn gate_candidates_with_activation_policy_and_cursors(
                 forget_fence_cursor: Some(ForgetFenceCursor::new(
                     authority.active_forget_fence_cursor,
                 )),
-                permission_epoch: PermissionEpoch::new(0),
+                permission_epoch: candidate_permission_epoch
+                    .unwrap_or_else(|| PermissionEpoch::new(0)),
                 conflict_set_id: None,
                 evaluated_at_unix_secs: now_unix_secs,
                 expires_at_unix_secs: None,
@@ -3649,6 +3807,7 @@ mod tests {
             active_forget_fence_cursor: 20,
             required_commit_cursor: 100,
             required_permission_epoch: 7,
+            fenced_namespaces: BTreeSet::new(),
             fenced_memory_ids: BTreeSet::new(),
             authority_verified: true,
         };
@@ -3682,6 +3841,7 @@ mod tests {
             active_forget_fence_cursor: 20,
             required_commit_cursor: 100,
             required_permission_epoch: 7,
+            fenced_namespaces: BTreeSet::new(),
             fenced_memory_ids: BTreeSet::new(),
             authority_verified: true,
         };
@@ -3828,12 +3988,15 @@ mod tests {
             active_forget_fence_cursor: 20,
             required_commit_cursor: 100,
             required_permission_epoch: 7,
+            fenced_namespaces: BTreeSet::new(),
             fenced_memory_ids: BTreeSet::new(),
             authority_verified: true,
         };
 
-        let (retained, audit) = gate_candidates_with_activation_policy(
+        let (retained, audit) = gate_candidates_with_activation_policy_and_cursors(
             &[candidate],
+            Some(&[100]),
+            None,
             &identity,
             &authority,
             memory_runtime::verified_read::GapState::KnownNoGap,
@@ -3857,12 +4020,15 @@ mod tests {
             active_forget_fence_cursor: 20,
             required_commit_cursor: 0,
             required_permission_epoch: 7,
+            fenced_namespaces: BTreeSet::new(),
             fenced_memory_ids: BTreeSet::new(),
             authority_verified: true,
         };
 
-        let (_, records) = gate_candidates_with_activation_policy(
+        let (_, records) = gate_candidates_with_activation_policy_and_cursors(
             &[candidate],
+            None,
+            Some(PermissionEpoch::new(7)),
             &identity,
             &authority,
             memory_runtime::verified_read::GapState::KnownNoGap,
@@ -3892,7 +4058,7 @@ mod tests {
         for line in lines {
             let row: serde_json::Value = serde_json::from_str(line).unwrap();
 
-            assert_eq!(row["permission_epoch"], 0);
+            assert_eq!(row["permission_epoch"], 7);
             assert_eq!(row["forget_fence_cursor"], 20);
 
             assert!(
@@ -4068,9 +4234,9 @@ mod tests {
         let authority =
             merge_authority_snapshot(snapshot, validation, std::slice::from_ref(&candidate));
 
-        // The canonical commit log has rows, but no D fence frontier exists.
-        // The candidate cursor alone is candidate metadata, never authority.
-        assert_eq!(authority.required_commit_cursor, 0);
+        // Even without a D fence frontier, `canonical_commit_authority` tracks
+        // the D-owned canonical commit cursor (1 after one revision write).
+        assert_eq!(authority.required_commit_cursor, 1);
 
         let (admitted, audit) = gate_candidates_with_activation_policy(
             std::slice::from_ref(&candidate),
@@ -4140,13 +4306,14 @@ mod tests {
         let authority = merge_authority_snapshot(snapshot, validation, &collection.candidates);
 
         assert!(authority.authority_verified);
-        // No D fence frontier is recorded, so no commit-log maximum is
-        // consulted or synthesized: distinct committed cursors stay eligible.
-        assert_eq!(authority.required_commit_cursor, 0);
+        // `canonical_commit_authority` advances to 2 after two revision writes;
+        // both distinct committed cursors (1 and 2) are covered and stay eligible.
+        assert_eq!(authority.required_commit_cursor, 2);
 
         let (admitted, audit) = gate_candidates_with_activation_policy_and_cursors(
             &collection.candidates,
             Some(&collection.commit_cursors),
+            None,
             &identity,
             &authority,
             memory_runtime::verified_read::GapState::KnownNoGap,
@@ -4174,6 +4341,7 @@ mod tests {
                 active_forget_fence_cursor: 20,
                 required_commit_cursor: 0,
                 required_permission_epoch: 7,
+                fenced_namespaces: BTreeSet::new(),
                 fenced_memory_ids: fenced,
                 authority_verified: true,
             },
@@ -4205,6 +4373,7 @@ mod tests {
                 active_forget_fence_cursor: 20,
                 required_commit_cursor: 0,
                 required_permission_epoch: 7,
+                fenced_namespaces: BTreeSet::new(),
                 fenced_memory_ids: BTreeSet::new(),
                 authority_verified: true,
             },
@@ -4235,6 +4404,7 @@ mod tests {
                 active_forget_fence_cursor: 20,
                 required_commit_cursor: 100,
                 required_permission_epoch: 7,
+                fenced_namespaces: BTreeSet::new(),
                 fenced_memory_ids: BTreeSet::new(),
                 authority_verified: false,
             },
@@ -4309,6 +4479,7 @@ mod tests {
             active_forget_fence_cursor: 0,
             required_commit_cursor: 0,
             required_permission_epoch: 0,
+            fenced_namespaces: BTreeSet::new(),
             fenced_memory_ids: BTreeSet::new(),
             authority_verified: true,
         };
@@ -4341,6 +4512,7 @@ mod tests {
             active_forget_fence_cursor: 0,
             required_commit_cursor: 0,
             required_permission_epoch: 0,
+            fenced_namespaces: BTreeSet::new(),
             fenced_memory_ids: BTreeSet::new(),
             authority_verified: true,
         };
@@ -4375,6 +4547,7 @@ mod tests {
             active_forget_fence_cursor: 0,
             required_commit_cursor: 0,
             required_permission_epoch: 0,
+            fenced_namespaces: BTreeSet::new(),
             fenced_memory_ids: BTreeSet::new(),
             authority_verified: false,
         };
@@ -4403,6 +4576,7 @@ mod tests {
             active_forget_fence_cursor: 20,
             required_commit_cursor: 100,
             required_permission_epoch: 0,
+            fenced_namespaces: BTreeSet::new(),
             fenced_memory_ids: BTreeSet::new(),
             authority_verified: true,
         };
@@ -4701,6 +4875,7 @@ mod tests {
             active_forget_fence_cursor: 0,
             required_commit_cursor: 0,
             required_permission_epoch: 0,
+            fenced_namespaces: BTreeSet::new(),
             fenced_memory_ids: BTreeSet::new(),
             authority_verified: true,
         };
@@ -4708,6 +4883,7 @@ mod tests {
         let (admitted, audit) = gate_candidates_with_activation_policy_and_cursors(
             &collection.candidates,
             Some(&collection.commit_cursors),
+            None,
             &identity,
             &authority,
             if collection.complete {
@@ -4910,5 +5086,502 @@ mod tests {
         let effective_limit = recall_limit.min(baseline.max_candidates);
 
         assert_eq!(effective_limit, baseline.max_candidates);
+    }
+
+    #[test]
+    fn positive_candidate_permission_epoch_admits_match_and_rejects_mismatch() {
+        let scope = test_scope("positive-permission-epoch");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidate = activation_test_candidate(&scope, "positive-permission-epoch-memory");
+        let authority = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 20,
+            required_commit_cursor: 100,
+            required_permission_epoch: 7,
+            fenced_namespaces: BTreeSet::new(),
+            fenced_memory_ids: BTreeSet::new(),
+            authority_verified: true,
+        };
+
+        let (retained, audit) = gate_candidates_with_activation_policy_and_cursors(
+            std::slice::from_ref(&candidate),
+            Some(&[100]),
+            Some(PermissionEpoch::new(7)),
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
+        assert_eq!(retained.len(), 1);
+        assert_eq!(audit.len(), 1);
+        assert_eq!(audit[0].outcome, ActivationOutcome::RecommendNow);
+        assert_eq!(audit[0].permission_epoch, PermissionEpoch::new(7));
+
+        let (rejected, rejected_audit) = gate_candidates_with_activation_policy_and_cursors(
+            std::slice::from_ref(&candidate),
+            Some(&[100]),
+            Some(PermissionEpoch::new(6)),
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
+        assert!(rejected.is_empty());
+        assert_eq!(rejected_audit.len(), 1);
+        assert_eq!(rejected_audit[0].outcome, ActivationOutcome::Exclude);
+        assert!(rejected_audit[0].reason_codes.contains(
+            &memory_runtime::activation_policy::ActivationReasonCode::PermissionEpochMismatch
+        ));
+
+        let (missing_rejected, missing_audit) = gate_candidates_with_activation_policy_and_cursors(
+            std::slice::from_ref(&candidate),
+            Some(&[100]),
+            None,
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
+        assert!(missing_rejected.is_empty());
+        assert_eq!(missing_audit.len(), 1);
+        assert!(missing_audit[0].reason_codes.contains(
+            &memory_runtime::activation_policy::ActivationReasonCode::PermissionEpochMismatch
+        ));
+    }
+
+    #[test]
+    fn atomic_output_publish_never_creates_output_path_when_recheck_fails() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "brain-cli-atomic-publish-{}-{unique}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let output_path = dir.join("snapshot.json");
+
+        let err = write_recheck_and_publish_output(&output_path, b"{\"secret\":true}", || {
+            assert!(
+                !output_path.exists(),
+                "target output_path must not exist before recheck completes"
+            );
+            Err("authority drifted".into())
+        })
+        .unwrap_err();
+        assert!(err.contains("authority drifted"));
+        assert!(!output_path.exists());
+        let leftover: Vec<_> = fs::read_dir(&dir).unwrap().collect();
+        assert!(
+            leftover.is_empty(),
+            "temporary staged file must be cleaned up on recheck failure"
+        );
+
+        write_recheck_and_publish_output(&output_path, b"{\"ok\":true}", || {
+            assert!(!output_path.exists());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(fs::read_to_string(&output_path).unwrap(), "{\"ok\":true}");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn read_authority_snapshot_fails_closed_when_storage_advances_in_assembly_window() {
+        let scope = test_scope("assembly-window-drift");
+        let identity = test_identity(vec![scope]);
+        let storage_db = TemporaryDatabase::new("assembly-window-storage");
+        let event_db = TemporaryDatabase::new("assembly-window-event");
+
+        let _storage = SqliteMemoryStorage::open(storage_db.path()).unwrap();
+        let _fence = AuthoritativeForgetFence::open(event_db.path()).unwrap();
+
+        let storage_path = storage_db.path().to_path_buf();
+        let err = read_authority_snapshot_with_hook(
+            storage_db.path(),
+            event_db.path(),
+            &identity,
+            move || {
+                let conn = rusqlite::Connection::open(&storage_path).unwrap();
+                conn.execute(
+                    "UPDATE canonical_authority_watermarks SET max_d_fence_generation = 2 WHERE singleton = 1",
+                    [],
+                )
+                .unwrap();
+                Ok(())
+            },
+        )
+        .expect_err("watermark advance in assembly window must fail closed");
+        assert!(err.contains("advanced during authority snapshot assembly"));
+
+        let storage_path = storage_db.path().to_path_buf();
+        let err_commit = read_authority_snapshot_with_hook(
+            storage_db.path(),
+            event_db.path(),
+            &identity,
+            move || {
+                let conn = rusqlite::Connection::open(&storage_path).unwrap();
+                conn.execute(
+                    "UPDATE canonical_commit_authority SET max_d_commit_cursor = 5 WHERE singleton = 1",
+                    [],
+                )
+                .unwrap();
+                Ok(())
+            },
+        )
+        .expect_err("commit cursor advance in assembly window must fail closed");
+        assert!(err_commit.contains("advanced during authority snapshot assembly"));
+    }
+
+    #[test]
+    fn compile_publish_recheck_fails_closed_on_concurrent_fence_or_epoch_advance() {
+        let scope = test_scope("concurrent-publish-drift");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidate = activation_test_candidate(&scope, "concurrent-publish-memory");
+        let storage_db = TemporaryDatabase::new("concurrent-publish-storage");
+        let event_db = TemporaryDatabase::new("concurrent-publish-event");
+
+        let _storage = SqliteMemoryStorage::open(storage_db.path()).unwrap();
+        let _fence = AuthoritativeForgetFence::open(event_db.path()).unwrap();
+
+        let original = read_cli_authority_snapshot(
+            storage_db.path(),
+            event_db.path(),
+            &identity,
+            std::slice::from_ref(&candidate),
+        )
+        .unwrap();
+        let retained = BTreeSet::from([candidate.memory_id.as_str().to_owned()]);
+
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "brain-cli-concurrent-drift-{}-{unique}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let output_path = dir.join("compile-output.json");
+
+        let conn = rusqlite::Connection::open(storage_db.path()).unwrap();
+        conn.execute(
+            "UPDATE canonical_authority_watermarks SET max_i_permission_epoch = 3 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+
+        let result = write_recheck_and_publish_output(&output_path, b"{\"compiled\":true}", || {
+            revalidate_cli_authority_snapshot(
+                storage_db.path(),
+                event_db.path(),
+                &identity,
+                std::slice::from_ref(&candidate),
+                &original,
+                &retained,
+            )
+        });
+        assert!(result.is_err());
+        assert!(
+            !output_path.exists(),
+            "output_path must never be created when fence/epoch advances concurrently"
+        );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn nonzero_permission_epoch_after_forget_recalls_unfenced_memory_and_audits_real_epoch() {
+        let scope = test_scope("nonzero-epoch-after-forget");
+        let identity = test_identity(vec![scope.clone()]);
+        let storage_db = TemporaryDatabase::new("nonzero-epoch-after-forget-storage");
+        let event_db = TemporaryDatabase::new("nonzero-epoch-after-forget-event");
+
+        let mut store = MemoryStore::new(SqliteMemoryStorage::open(storage_db.path()).unwrap());
+        let (forgotten_id, _) = write_test_memory(
+            &mut store,
+            "nonzero-epoch-forgotten-memory",
+            "needle forgotten claim",
+            std::slice::from_ref(&scope),
+            &["nonzero-epoch-forgotten-source"],
+        );
+
+        let auth_conn = rusqlite::Connection::open(storage_db.path()).unwrap();
+        memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
+            &memory_storage_sqlite::authority::SqliteDAuthority,
+            &auth_conn,
+            &memory_storage_sqlite::authority::AdvanceFenceRequest {
+                target_kind: StorageCanonicalFenceTargetKind::Memory,
+                target_id: test_id(&forgotten_id),
+                memory_id: test_id(&forgotten_id),
+                reason_digest: "nonzero-epoch-forget-reason".into(),
+            },
+        )
+        .unwrap();
+        drop(auth_conn);
+
+        let (retained_id, _) = write_test_memory(
+            &mut store,
+            "nonzero-epoch-retained-memory",
+            "needle retained claim",
+            std::slice::from_ref(&scope),
+            &["nonzero-epoch-retained-source"],
+        );
+
+        let pre_snapshot =
+            read_authority_snapshot(storage_db.path(), event_db.path(), &identity).unwrap();
+        assert_eq!(
+            pre_snapshot.required_permission_epoch, 1,
+            "one forget must advance required_permission_epoch to 1"
+        );
+
+        let (store, collection) = collect_lexical_candidates(
+            store,
+            &identity,
+            &recall_tokens(),
+            32,
+            &LexicalFallbackLimits::default(),
+        )
+        .unwrap();
+        drop(store);
+
+        let post_snapshot =
+            read_authority_snapshot(storage_db.path(), event_db.path(), &identity).unwrap();
+        assert_eq!(post_snapshot, pre_snapshot);
+
+        let target_validation = validate_candidate_fences(
+            storage_db.path(),
+            event_db.path(),
+            &collection.candidates,
+        )
+        .unwrap();
+        let authority =
+            merge_authority_snapshot(post_snapshot, target_validation, &collection.candidates);
+
+        // Without an independently supplied permission epoch, activation must fail closed.
+        let (blocked, blocked_audit) = gate_candidates_with_activation_policy_and_cursors(
+            &collection.candidates,
+            Some(&collection.commit_cursors),
+            None,
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
+        assert!(blocked.is_empty());
+        assert!(blocked_audit.iter().any(|record| {
+            record.memory_id == retained_id
+                && record.reason_codes.contains(
+                    &memory_runtime::activation_policy::ActivationReasonCode::PermissionEpochMismatch,
+                )
+        }));
+
+        // With an independently provided matching permission epoch, unfenced memory is recalled.
+        let (retained, audit) = gate_candidates_with_activation_policy_and_cursors(
+            &collection.candidates,
+            Some(&collection.commit_cursors),
+            Some(PermissionEpoch::new(1)),
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
+
+        assert_eq!(retained.len(), 1);
+        assert_eq!(retained[0].memory_id.as_str(), retained_id);
+
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let audit_path = std::env::temp_dir().join(format!(
+            "brain-cli-nonzero-epoch-audit-{}-{unique}.jsonl",
+            std::process::id()
+        ));
+        persist_activation_audit(&audit_path, &audit).unwrap();
+        let content = fs::read_to_string(&audit_path).unwrap();
+        let _ = fs::remove_file(&audit_path);
+
+        let rows: Vec<serde_json::Value> = content
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert!(!rows.is_empty());
+        for row in &rows {
+            assert_eq!(row["permission_epoch"], 1);
+        }
+    }
+
+    #[test]
+    fn read_authority_snapshot_incorporates_canonical_commit_authority_singleton() {
+        let scope = test_scope("commit-authority-singleton");
+        let identity = test_identity(vec![scope]);
+        let storage_db = TemporaryDatabase::new("commit-authority-singleton-storage");
+        let event_db = TemporaryDatabase::new("commit-authority-singleton-event");
+
+        let _storage = SqliteMemoryStorage::open(storage_db.path()).unwrap();
+        let auth_conn = rusqlite::Connection::open(storage_db.path()).unwrap();
+        for expected in 1..=3 {
+            let cursor = memory_storage_sqlite::authority::DAuthorityPort::advance_commit_cursor(
+                &memory_storage_sqlite::authority::SqliteDAuthority,
+                &auth_conn,
+            )
+            .unwrap();
+            assert_eq!(cursor, expected);
+        }
+        drop(auth_conn);
+
+        let snapshot =
+            read_authority_snapshot(storage_db.path(), event_db.path(), &identity).unwrap();
+        assert_eq!(snapshot.required_commit_cursor, 3);
+        assert_eq!(snapshot.active_forget_fence_cursor, 0);
+        assert_eq!(snapshot.required_permission_epoch, 0);
+        assert!(snapshot.fenced_namespaces.is_empty());
+    }
+
+    #[test]
+    fn post_collection_and_pre_exposure_authority_or_fenced_namespace_drift_fails_closed() {
+        let scope = test_scope("authority-drift-fail-closed");
+        let identity = test_identity(vec![scope.clone()]);
+        let storage_db = TemporaryDatabase::new("authority-drift-storage");
+        let event_db = TemporaryDatabase::new("authority-drift-event");
+
+        let _storage = SqliteMemoryStorage::open(storage_db.path()).unwrap();
+        let pre_snapshot =
+            read_authority_snapshot(storage_db.path(), event_db.path(), &identity).unwrap();
+
+        let auth_conn = rusqlite::Connection::open(storage_db.path()).unwrap();
+        memory_storage_sqlite::authority::DAuthorityPort::advance_commit_cursor(
+            &memory_storage_sqlite::authority::SqliteDAuthority,
+            &auth_conn,
+        )
+        .unwrap();
+        drop(auth_conn);
+
+        let post_snapshot =
+            read_authority_snapshot(storage_db.path(), event_db.path(), &identity).unwrap();
+        assert_ne!(
+            post_snapshot, pre_snapshot,
+            "commit authority advance between pre_snapshot and post_snapshot must be detected"
+        );
+
+        let original =
+            read_cli_authority_snapshot(storage_db.path(), event_db.path(), &identity, &[])
+                .unwrap();
+
+        let auth_conn = rusqlite::Connection::open(storage_db.path()).unwrap();
+        memory_storage_sqlite::authority::DAuthorityPort::advance_commit_cursor(
+            &memory_storage_sqlite::authority::SqliteDAuthority,
+            &auth_conn,
+        )
+        .unwrap();
+        drop(auth_conn);
+
+        assert!(
+            revalidate_cli_authority_snapshot(
+                storage_db.path(),
+                event_db.path(),
+                &identity,
+                &[],
+                &original,
+                &BTreeSet::new(),
+            )
+            .is_err(),
+            "pre-exposure revalidation must fail closed when commit cursor watermark drifts"
+        );
+
+        // Verify fenced_namespaces drift fails closed even when numeric
+        // watermarks remain identical and retained_memory_ids is empty.
+        let baseline_with_same_watermarks = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 10,
+            required_commit_cursor: 10,
+            required_permission_epoch: 10,
+            fenced_namespaces: BTreeSet::new(),
+            fenced_memory_ids: BTreeSet::new(),
+            authority_verified: true,
+        };
+        let fence = AuthoritativeForgetFence::open(event_db.path()).unwrap();
+        fence
+            .apply_projection(
+                &memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection {
+                    namespace_key: scope.namespace_key.clone(),
+                    issuer: D_AUTHORITY_ISSUER.into(),
+                    d_fence_generation: 10,
+                    d_commit_cursor: 10,
+                    i_permission_epoch: 10,
+                    reason_digest: "fenced-namespace-drift-test".into(),
+                },
+            )
+            .unwrap();
+
+        assert!(
+            revalidate_cli_authority_snapshot(
+                storage_db.path(),
+                event_db.path(),
+                &identity,
+                &[],
+                &baseline_with_same_watermarks,
+                &BTreeSet::new(),
+            )
+            .is_err(),
+            "pre-exposure revalidation must fail closed when fenced_namespaces drifts"
+        );
+    }
+
+    #[test]
+    fn read_authority_snapshot_fails_closed_on_negative_wrapped_authority_watermark() {
+        let scope = test_scope("negative-wrapped-watermark");
+        let identity = test_identity(vec![scope]);
+        let storage_db = TemporaryDatabase::new("negative-watermark-storage");
+        let event_db = TemporaryDatabase::new("negative-watermark-event");
+
+        let _storage = SqliteMemoryStorage::open(storage_db.path()).unwrap();
+        let _fence = AuthoritativeForgetFence::open(event_db.path()).unwrap();
+
+        let conn = rusqlite::Connection::open(storage_db.path()).unwrap();
+        conn.execute_batch(
+            "PRAGMA ignore_check_constraints = ON;
+             UPDATE canonical_authority_watermarks
+             SET max_d_fence_generation = -1
+             WHERE singleton = 1;",
+        )
+        .unwrap();
+        drop(conn);
+
+        let error = read_authority_snapshot(storage_db.path(), event_db.path(), &identity)
+            .expect_err("negative watermark wrapping above i64::MAX must fail closed");
+        assert!(
+            error.contains("exceed signed 64-bit SQLite bounds"),
+            "unexpected error: {error}"
+        );
+    }
+
+    #[test]
+    fn read_authority_snapshot_fails_closed_on_non_d_authoritative_forget_projection() {
+        let scope = test_scope("non-d-issuer-projection");
+        let identity = test_identity(vec![scope.clone()]);
+        let storage_db = TemporaryDatabase::new("non-d-issuer-storage");
+        let event_db = TemporaryDatabase::new("non-d-issuer-event");
+
+        let _storage = SqliteMemoryStorage::open(storage_db.path()).unwrap();
+        let _fence = AuthoritativeForgetFence::open(event_db.path()).unwrap();
+
+        let conn = rusqlite::Connection::open(event_db.path()).unwrap();
+        conn.execute(
+            "INSERT INTO authoritative_forget_projections
+                (namespace_key, issuer, d_fence_generation, d_commit_cursor, i_permission_epoch, reason_digest, recorded_at)
+             VALUES (?1, 'rogue-issuer', 1, 1, 1, 'rogue-digest', '2026-12-08T00:00:00Z')",
+            rusqlite::params![scope.namespace_key.as_str()],
+        )
+        .unwrap();
+        drop(conn);
+
+        let error = read_authority_snapshot(storage_db.path(), event_db.path(), &identity)
+            .expect_err("non-D-authoritative Forget Fence projection must fail closed");
+        assert!(
+            error.contains("non-D-authoritative Forget Fence projection"),
+            "unexpected error: {error}"
+        );
     }
 }

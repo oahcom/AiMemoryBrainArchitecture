@@ -28,6 +28,7 @@ pub use memory_read::{
 pub use transport_auth::{
     AuthenticatedTransportIdentity, TransportAuthenticationError, TransportAuthenticator,
 };
+pub use composition::{ServerRuntimePorts, TransportCredentialExtractor};
 
 pub const DEFAULT_MAX_CONCURRENCY: usize = 4;
 pub const DEFAULT_REQUEST_DEADLINE_MS: u64 = 5_000;
@@ -39,6 +40,7 @@ pub struct ServerConfig {
     pub bind_addr: String,
     pub max_concurrency: usize,
     pub request_deadline_ms: u64,
+    runtime_ports: Option<ServerRuntimePorts>,
 }
 
 impl ServerConfig {
@@ -47,6 +49,7 @@ impl ServerConfig {
             bind_addr: bind_addr.into(),
             max_concurrency: DEFAULT_MAX_CONCURRENCY,
             request_deadline_ms: DEFAULT_REQUEST_DEADLINE_MS,
+            runtime_ports: None,
         }
     }
 
@@ -57,6 +60,11 @@ impl ServerConfig {
 
     pub fn with_request_deadline_ms(mut self, ms: u64) -> Self {
         self.request_deadline_ms = ms;
+        self
+    }
+
+    pub fn with_runtime_ports(mut self, ports: ServerRuntimePorts) -> Self {
+        self.runtime_ports = Some(ports);
         self
     }
 }
@@ -155,6 +163,7 @@ impl RunningServer {
 
         let max_concurrency = config.max_concurrency.max(1);
         let request_deadline_ms = config.request_deadline_ms.max(1);
+        let runtime_ports = config.runtime_ports;
 
         let accept_thread = thread::Builder::new()
             .name("bmcp-server-accept".to_owned())
@@ -165,6 +174,7 @@ impl RunningServer {
                     max_concurrency,
                     request_deadline_ms,
                     enforce,
+                    runtime_ports,
                     observer,
                 );
             })
@@ -210,6 +220,7 @@ fn accept_loop(
     max_concurrency: usize,
     request_deadline_ms: u64,
     enforce_tools_list_hash: bool,
+    runtime_ports: Option<ServerRuntimePorts>,
     observer: Option<Sender<TestServerEvent>>,
 ) {
     let active = Arc::new(AtomicUsize::new(0));
@@ -240,6 +251,7 @@ fn accept_loop(
 
                 let worker_active = Arc::clone(&active);
                 let worker_deadline_ms = request_deadline_ms;
+                let worker_runtime_ports = runtime_ports.clone();
                 let worker_observer = observer.clone();
 
                 match thread::Builder::new()
@@ -253,6 +265,7 @@ fn accept_loop(
                             stream,
                             worker_deadline_ms,
                             enforce_tools_list_hash,
+                            worker_runtime_ports,
                             worker_observer,
                         );
                     }) {
@@ -297,6 +310,7 @@ fn handle_connection(
     mut stream: TcpStream,
     request_deadline_ms: u64,
     enforce_tools_list_hash: bool,
+    runtime_ports: Option<ServerRuntimePorts>,
     observer: Option<Sender<TestServerEvent>>,
 ) {
     let timeout = Duration::from_millis(request_deadline_ms);
@@ -356,8 +370,35 @@ fn handle_connection(
         body.truncate(newline);
     }
 
-    let outcome =
-        handle_request_body_with_policy(&body, request_deadline_ms, enforce_tools_list_hash);
+    let outcome = match runtime_ports {
+        Some(ports) => {
+            let catalog = enforce_tools_list_hash.then(tools_catalog);
+            match ports.credential_extractor.extract(&body) {
+                Some((credential, rpc_body)) => {
+                    let caller =
+                        transport_auth::authenticate(ports.authenticator.as_ref(), credential)
+                            .map(tool_catalog::AuthenticatedCaller::from_transport);
+                    handle_request_body_with_deadline_catalog_caller_and_memory_port(
+                        rpc_body,
+                        request_deadline_ms,
+                        catalog.as_deref(),
+                        caller.as_ref(),
+                        Some(ports.memory_port.as_ref()),
+                    )
+                }
+                None => handle_request_body_with_deadline_catalog_caller_and_memory_port(
+                    &body,
+                    request_deadline_ms,
+                    catalog.as_deref(),
+                    None,
+                    Some(ports.memory_port.as_ref()),
+                ),
+            }
+        }
+        None => {
+            handle_request_body_with_policy(&body, request_deadline_ms, enforce_tools_list_hash)
+        }
+    };
 
     if let RequestOutcome::Responded { body } = outcome {
         let _ = response_writer::write_response_until(

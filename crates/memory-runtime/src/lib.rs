@@ -87,6 +87,7 @@ pub enum RuntimeSuppressionError {
     IndexStale,
     AuthorityIndeterminate,
     CursorRegression,
+    AuthorityDrifted,
 }
 
 pub fn candidate_generation(
@@ -200,6 +201,9 @@ pub fn emit_results(
                 .contains(&candidate.memory_id)
                 && !fenced.contains(candidate.memory_id.as_str())
                 && candidate.permission_epoch == *current_permission_epoch
+                && candidate
+                    .forget_fence_cursor
+                    .is_some_and(|cursor| cursor >= *active_fence_cursor)
         })
         .collect())
 }
@@ -233,6 +237,36 @@ pub fn verified_suppression_pipeline(
     checkpoint: &mut SuppressionCheckpoint,
     final_authority: &SuppressionAuthorityState,
 ) -> Result<Vec<CandidateRecord>, VerifiedSuppressionError> {
+    verified_suppression_pipeline_with_recheck(
+        request,
+        authority,
+        watermarks,
+        expected_partitions,
+        registry,
+        candidates,
+        checkpoint,
+        final_authority,
+        || final_authority.clone(),
+    )
+}
+
+/// End-to-end verified suppression pipeline with a live authority recheck
+/// between suppression checkpointing and result emission.
+#[allow(clippy::too_many_arguments)]
+pub fn verified_suppression_pipeline_with_recheck<F>(
+    request: &VerifiedReadRequest,
+    authority: &VerifiedReadAuthority,
+    watermarks: &[DerivedIndexWatermark],
+    expected_partitions: (&str, &str),
+    registry: &dyn TrustedPartitionRegistry,
+    candidates: &[CandidateRecord],
+    checkpoint: &mut SuppressionCheckpoint,
+    initial_authority: &SuppressionAuthorityState,
+    mut fetch_final_authority: F,
+) -> Result<Vec<CandidateRecord>, VerifiedSuppressionError>
+where
+    F: FnMut() -> SuppressionAuthorityState,
+{
     let context = VerifiedReadContext::verify_with_partitions(
         request,
         authority,
@@ -251,11 +285,47 @@ pub fn verified_suppression_pipeline(
             candidates: admitted,
         },
         checkpoint,
-        final_authority,
+        initial_authority,
     )
     .map_err(VerifiedSuppressionError::Suppression)?;
 
-    emit_results(checked, checkpoint, final_authority)
+    let SuppressionAuthorityState::Current {
+        active_fence_cursor: initial_fence,
+        current_permission_epoch: initial_epoch,
+        ..
+    } = initial_authority
+    else {
+        return Err(VerifiedSuppressionError::Suppression(
+            RuntimeSuppressionError::AuthorityIndeterminate,
+        ));
+    };
+
+    let final_authority = fetch_final_authority();
+    match &final_authority {
+        SuppressionAuthorityState::Unknown => {
+            return Err(VerifiedSuppressionError::Suppression(
+                RuntimeSuppressionError::AuthorityIndeterminate,
+            ));
+        }
+        SuppressionAuthorityState::Current {
+            active_fence_cursor: final_fence,
+            current_permission_epoch: final_epoch,
+            ..
+        } => {
+            if final_fence < initial_fence {
+                return Err(VerifiedSuppressionError::Suppression(
+                    RuntimeSuppressionError::CursorRegression,
+                ));
+            }
+            if final_fence != initial_fence || final_epoch != initial_epoch {
+                return Err(VerifiedSuppressionError::Suppression(
+                    RuntimeSuppressionError::AuthorityDrifted,
+                ));
+            }
+        }
+    }
+
+    emit_results(checked, checkpoint, &final_authority)
         .map_err(VerifiedSuppressionError::Suppression)
 }
 
@@ -536,5 +606,180 @@ mod verified_suppression_pipeline_tests {
         let emitted = emit_results(checked, &checkpoint, &final_authority()).unwrap();
 
         assert_eq!(emitted, raw);
+    }
+
+    #[test]
+    fn verified_pipeline_with_recheck_emits_when_final_authority_is_unchanged() {
+        let request = request();
+        let authority = crate::verified_read::test_authority_for(&request);
+        let registry = TestPartitionRegistry::new();
+        let candidates = vec![
+            candidate("memory-live", 99),
+            candidate("memory-deleted", 99),
+        ];
+        let mut checkpoint = SuppressionCheckpoint::default();
+        let initial = final_authority();
+
+        let result = verified_suppression_pipeline_with_recheck(
+            &request,
+            &authority,
+            &watermarks(),
+            (FTS5_ID, VECTOR_ID),
+            &registry,
+            &candidates,
+            &mut checkpoint,
+            &initial,
+            || initial.clone(),
+        )
+        .unwrap();
+
+        assert_eq!(result, vec![candidate("memory-live", 99)]);
+        assert!(checkpoint.suppressed_memory_ids.contains("memory-deleted"));
+    }
+
+    #[test]
+    fn verified_pipeline_with_recheck_fails_closed_when_fence_advances_before_emit() {
+        let request = request();
+        let authority = crate::verified_read::test_authority_for(&request);
+        let registry = TestPartitionRegistry::new();
+        let candidates = vec![candidate("memory-live", 99)];
+        let mut checkpoint = SuppressionCheckpoint::default();
+        let initial = final_authority();
+
+        let result = verified_suppression_pipeline_with_recheck(
+            &request,
+            &authority,
+            &watermarks(),
+            (FTS5_ID, VECTOR_ID),
+            &registry,
+            &candidates,
+            &mut checkpoint,
+            &initial,
+            || SuppressionAuthorityState::Current {
+                active_fence_cursor: ForgetFenceCursor::new(21),
+                fenced_memory_ids: vec![],
+                current_permission_epoch: PermissionEpoch::new(7),
+            },
+        );
+
+        assert_eq!(
+            result,
+            Err(VerifiedSuppressionError::Suppression(
+                RuntimeSuppressionError::AuthorityDrifted
+            ))
+        );
+    }
+
+    #[test]
+    fn verified_pipeline_with_recheck_fails_closed_when_epoch_advances_before_emit() {
+        let request = request();
+        let authority = crate::verified_read::test_authority_for(&request);
+        let registry = TestPartitionRegistry::new();
+        let candidates = vec![candidate("memory-live", 99)];
+        let mut checkpoint = SuppressionCheckpoint::default();
+        let initial = final_authority();
+
+        let result = verified_suppression_pipeline_with_recheck(
+            &request,
+            &authority,
+            &watermarks(),
+            (FTS5_ID, VECTOR_ID),
+            &registry,
+            &candidates,
+            &mut checkpoint,
+            &initial,
+            || SuppressionAuthorityState::Current {
+                active_fence_cursor: ForgetFenceCursor::new(20),
+                fenced_memory_ids: vec![],
+                current_permission_epoch: PermissionEpoch::new(8),
+            },
+        );
+
+        assert_eq!(
+            result,
+            Err(VerifiedSuppressionError::Suppression(
+                RuntimeSuppressionError::AuthorityDrifted
+            ))
+        );
+    }
+
+    #[test]
+    fn verified_pipeline_with_recheck_fails_closed_when_final_authority_is_unknown() {
+        let request = request();
+        let authority = crate::verified_read::test_authority_for(&request);
+        let registry = TestPartitionRegistry::new();
+        let candidates = vec![candidate("memory-live", 99)];
+        let mut checkpoint = SuppressionCheckpoint::default();
+        let initial = final_authority();
+
+        let result = verified_suppression_pipeline_with_recheck(
+            &request,
+            &authority,
+            &watermarks(),
+            (FTS5_ID, VECTOR_ID),
+            &registry,
+            &candidates,
+            &mut checkpoint,
+            &initial,
+            || SuppressionAuthorityState::Unknown,
+        );
+
+        assert_eq!(
+            result,
+            Err(VerifiedSuppressionError::Suppression(
+                RuntimeSuppressionError::AuthorityIndeterminate
+            ))
+        );
+    }
+
+    #[test]
+    fn verified_pipeline_with_recheck_fails_closed_on_cursor_regression_before_emit() {
+        let request = request();
+        let authority = crate::verified_read::test_authority_for(&request);
+        let registry = TestPartitionRegistry::new();
+        let candidates = vec![candidate("memory-live", 99)];
+        let mut checkpoint = SuppressionCheckpoint::default();
+        let initial = final_authority();
+
+        let result = verified_suppression_pipeline_with_recheck(
+            &request,
+            &authority,
+            &watermarks(),
+            (FTS5_ID, VECTOR_ID),
+            &registry,
+            &candidates,
+            &mut checkpoint,
+            &initial,
+            || SuppressionAuthorityState::Current {
+                active_fence_cursor: ForgetFenceCursor::new(19),
+                fenced_memory_ids: vec![],
+                current_permission_epoch: PermissionEpoch::new(7),
+            },
+        );
+
+        assert_eq!(
+            result,
+            Err(VerifiedSuppressionError::Suppression(
+                RuntimeSuppressionError::CursorRegression
+            ))
+        );
+    }
+
+    #[test]
+    fn emit_results_drops_candidates_behind_active_fence_cursor() {
+        let mut stale = candidate("memory-stale-fence", 99);
+        stale.forget_fence_cursor = Some(ForgetFenceCursor::new(19));
+        let fresh = candidate("memory-fresh-fence", 99);
+
+        let checked = CheckedBatch {
+            candidates: vec![stale, fresh.clone()],
+        };
+        let checkpoint = SuppressionCheckpoint {
+            suppressed_memory_ids: BTreeSet::new(),
+            observed_fence_cursor: Some(ForgetFenceCursor::new(20)),
+        };
+
+        let emitted = emit_results(checked, &checkpoint, &final_authority()).unwrap();
+        assert_eq!(emitted, vec![fresh]);
     }
 }

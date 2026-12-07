@@ -267,9 +267,72 @@ use memory_domain::{
     Claim, ContentTrust, ContentTrustState, EpistemicStatus, Memory, MemoryLifecycle,
     MemoryVersion, OpaqueId, ScopeKind, ScopeRef, TaintedInputError,
 };
+use memory_runtime::{
+    AuthorityPortResult, CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch,
+    ResolvedPrincipal, VerifiedIndexAuthority, VerifiedIndexGeneration,
+};
 use memory_storage::{CommitRequest, MemoryStorage};
 use memory_storage_sqlite::SqliteMemoryStorage;
+use rusqlite::params;
 use serde_json::Value;
+use std::sync::Arc;
+
+struct TrustVerifiedIndexAuthority;
+
+impl VerifiedIndexAuthority for TrustVerifiedIndexAuthority {
+    fn verified_generation(
+        &self,
+        _principal: &ResolvedPrincipal,
+        _permission_epoch: PermissionEpoch,
+        _fence_cursor: ForgetFenceCursor,
+        _commit_cursor: CanonicalCommitCursor,
+    ) -> AuthorityPortResult<VerifiedIndexGeneration> {
+        Ok(VerifiedIndexGeneration(1))
+    }
+}
+
+fn open_trust_composition(path: &std::path::Path) -> ProductionMemoryReadComposition {
+    let conn = rusqlite::Connection::open(path).expect("open sqlite for trust authority seed");
+    conn.execute(
+        "INSERT OR REPLACE INTO memory_transport_identities \
+         (principal_id, tenant_id, principal_class, status, created_at, revoked_at) \
+         VALUES (?1, ?2, 'memory_reader', 'active', '2026-12-08T00:00:00Z', NULL)",
+        params!["trust-principal", TRUST_TENANT],
+    )
+    .expect("seed trust identity");
+    conn.execute(
+        "INSERT OR REPLACE INTO memory_authorization_epochs \
+         (principal_id, tenant_id, grant_domain, epoch) \
+         VALUES (?1, ?2, 'memory', 1)",
+        params!["trust-principal", TRUST_TENANT],
+    )
+    .expect("seed trust epoch");
+    for scope in ["memory.candidates.read", "memory.verified.read"] {
+        conn.execute(
+            "INSERT OR REPLACE INTO memory_authorization_grants \
+             (principal_id, tenant_id, grant_domain, scope_id, epoch, status) \
+             VALUES (?1, ?2, 'memory', ?3, 1, 'active')",
+            params!["trust-principal", TRUST_TENANT, scope],
+        )
+        .expect("seed trust grant");
+    }
+    conn.execute(
+        "UPDATE canonical_authority_watermarks SET max_d_fence_generation = 1 WHERE singleton = 1",
+        [],
+    )
+    .expect("seed trust fence watermark");
+    conn.execute(
+        "UPDATE canonical_commit_authority SET max_d_commit_cursor = 1 WHERE singleton = 1",
+        [],
+    )
+    .expect("seed trust commit cursor");
+    drop(conn);
+    ProductionMemoryReadComposition::open_with_verified_index(
+        path,
+        Arc::new(TrustVerifiedIndexAuthority),
+    )
+    .expect("open composition with verified index")
+}
 
 const TRUST_TENANT: &str = "tenant-trust";
 const TRUST_CREDENTIAL: &[u8] = b"tenant-trust-credential";
@@ -298,6 +361,7 @@ impl TransportAuthenticator for TrustAuthenticator {
                 "memory.read_verified".to_owned(),
             ],
         )
+        .and_then(|identity| identity.with_permission_epoch(1))
     }
 }
 
@@ -513,7 +577,7 @@ fn search_and_read_return_the_declared_taint_not_a_constant() {
             )),
         );
     }
-    let composition = ProductionMemoryReadComposition::open(&path).expect("open composition");
+    let composition = open_trust_composition(&path);
 
     let search = call_tool(
         &composition,
@@ -571,7 +635,7 @@ fn undeclared_rows_stay_conservative_in_the_adapter() {
             None,
         );
     }
-    let composition = ProductionMemoryReadComposition::open(&path).expect("open composition");
+    let composition = open_trust_composition(&path);
 
     let read = call_tool(
         &composition,
@@ -605,7 +669,7 @@ fn clean_content_entering_context_stays_clean_across_projection() {
             Some(declared),
         );
     }
-    let composition = ProductionMemoryReadComposition::open(&path).expect("open composition");
+    let composition = open_trust_composition(&path);
 
     let read = call_tool(
         &composition,
@@ -654,7 +718,7 @@ fn untrusted_content_stays_tainted_across_search_read_compression_projection() {
             )),
         );
     }
-    let composition = ProductionMemoryReadComposition::open(&path).expect("open composition");
+    let composition = open_trust_composition(&path);
 
     let search = call_tool(
         &composition,

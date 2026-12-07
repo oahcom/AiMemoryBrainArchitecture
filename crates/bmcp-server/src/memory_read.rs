@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fmt;
 use std::fmt::Write as _;
 
@@ -115,6 +116,8 @@ impl TaintSetDto {
 pub struct SearchCandidatesRequest {
     pub principal_id: String,
     pub tenant_id: String,
+    pub scopes: BTreeSet<String>,
+    pub permission_epoch: Option<u64>,
     pub query: String,
     pub limit: u32,
 }
@@ -124,6 +127,8 @@ pub struct SearchCandidatesRequest {
 pub struct ReadVerifiedRequest {
     pub principal_id: String,
     pub tenant_id: String,
+    pub scopes: BTreeSet<String>,
+    pub permission_epoch: Option<u64>,
     pub candidate_id: String,
 }
 

@@ -7,7 +7,7 @@ fn candidate(memory: &str, version: &str, scope: &str, epoch: u64) -> CandidateR
         scope_id: scope.into(),
         tenant_id: "tenant-a".into(),
         canonical_cursor: CanonicalCommitCursor::new(10),
-        forget_fence_cursor: None,
+        forget_fence_cursor: Some(ForgetFenceCursor::new(10)),
         permission_epoch: PermissionEpoch::new(epoch),
     }
 }
@@ -56,6 +56,22 @@ fn happy_path_emits_authorized_unfenced_candidates() {
             .unwrap()
             .len(),
         1
+    );
+}
+
+#[test]
+fn emit_results_drops_candidates_missing_forget_fence_cursor() {
+    let mut checkpoint = SuppressionCheckpoint::default();
+    let mut missing_fence = candidate("m-missing-fence", "v1", "trusted", 2);
+    missing_fence.forget_fence_cursor = None;
+    let batch = generated(&[missing_fence]);
+    let checked =
+        apply_suppression_checkpoint(batch, &mut checkpoint, &authority(1, &[], 2)).unwrap();
+    assert!(
+        emit_results(checked, &checkpoint, &authority(1, &[], 2))
+            .unwrap()
+            .is_empty(),
+        "candidates without a forget_fence_cursor must fail closed at emit_results"
     );
 }
 
