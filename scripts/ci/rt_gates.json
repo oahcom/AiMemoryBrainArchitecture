@@ -36,11 +36,9 @@
         "#2181",
         "#2182"
       ],
-      "status": "Passed",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_01_single_uow.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-02",
@@ -49,7 +47,6 @@
         "#2181",
         "#2182"
       ],
-      "status": "Passed",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs",
       "planned_test_paths": [
@@ -64,8 +61,7 @@
         "rt02_stale_when_cursor_advances_without_generation_change",
         "rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence"
       ],
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-03",
@@ -75,11 +71,9 @@
         "#2182",
         "#2185"
       ],
-      "status": "Passed",
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-04",
@@ -87,11 +81,9 @@
       "primary_issues": [
         "#2181"
       ],
-      "status": "Passed",
       "verification_kind": "unit_test",
       "planned_test_path": "crates/bmcp-server/tests/rt_04_evidence_construction.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-05",
@@ -100,8 +92,6 @@
         "#2181",
         "#2185"
       ],
-      "status": "Passed",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
       "planned_test_paths": [
@@ -130,7 +120,6 @@
         "#2181",
         "#2185"
       ],
-      "status": "Passed",
       "verification_kind": "unit_test",
       "planned_test_path": "crates/bmcp-server/tests/rt_06_permission_epoch_invalidation.rs",
       "planned_test_paths": [
@@ -150,8 +139,7 @@
         "concurrent_epoch_advance_and_evidence_check_fail_closed_after_advance",
         "concurrent_advances_are_monotonic_and_grants_follow_the_epoch"
       ],
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-07",
@@ -159,8 +147,6 @@
       "primary_issues": [
         "#2181"
       ],
-      "status": "Passed",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "unit_test",
       "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
       "case_names": [
@@ -180,11 +166,9 @@
         "#2183",
         "#2184"
       ],
-      "status": "Passed",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-context/tests/rt_08_history_ordering.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-09",
@@ -192,11 +176,9 @@
       "primary_issues": [
         "#2183"
       ],
-      "status": "Passed",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-context/tests/rt_09_thinking_readback_isolation.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-10",
@@ -205,11 +187,9 @@
         "#2183",
         "#2184"
       ],
-      "status": "Passed",
       "verification_kind": "benchmark",
       "planned_test_path": "crates/memory-context/tests/rt_10_cache_policy_equivalence.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-11",
@@ -218,11 +198,9 @@
         "#2183",
         "#2184"
       ],
-      "status": "Passed",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-context/tests/rt_11_conversation_turn_rotation.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-12",
@@ -231,11 +209,9 @@
         "#2182",
         "#2184"
       ],
-      "status": "Passed",
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-13",
@@ -243,7 +219,6 @@
       "primary_issues": [
         "#2182"
       ],
-      "status": "Passed",
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs",
       "case_names": [
@@ -254,8 +229,7 @@
         "t2_retry_scheduler_completes_after_reader_releases_during_backoff",
         "t2_pending_cleanup_resumes_after_database_reopen"
       ],
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-14",
@@ -263,8 +237,6 @@
       "primary_issues": [
         "#2182"
       ],
-      "status": "Passed",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
@@ -275,11 +247,9 @@
       "primary_issues": [
         "#2186"
       ],
-      "status": "Passed",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/bmcp-server/tests/rt_15_transport_identity.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-16",
@@ -287,11 +257,9 @@
       "primary_issues": [
         "#2186"
       ],
-      "status": "Passed",
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-17",
@@ -300,11 +268,9 @@
         "#2184",
         "#2186"
       ],
-      "status": "Passed",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/bmcp-server/tests/rt_17_untrusted_taint_propagation.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47313579165"
+      "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-18",
@@ -312,8 +278,6 @@
       "primary_issues": [
         "#2186"
       ],
-      "status": "Passed",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "ci_parity",
       "planned_test_path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
@@ -324,8 +288,6 @@
       "primary_issues": [
         "#2180"
       ],
-      "status": "Passed",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "ci_parity",
       "planned_test_path": "scripts/ci/test_rt_19_crate_layering.py",
       "must_not_claim": "Do not claim PASS without a recorded run"
@@ -338,8 +300,6 @@
         "#2184",
         "#2186"
       ],
-      "status": "Passed",
-      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "benchmark",
       "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py",
       "must_not_claim": "Do not claim PASS without a recorded run"
