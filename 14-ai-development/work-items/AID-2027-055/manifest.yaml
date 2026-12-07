@@ -85,11 +85,11 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-055/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-055/prompt-v1.md"
-    relationship: frozen_prompt_snapshot
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-055/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
-    relationship: registry
+    relationship: reference
   - path: "docs/architecture-convergence/README.md"
     relationship: reference
   - path: "docs/architecture-convergence/STATUS-TRACKER.md"
