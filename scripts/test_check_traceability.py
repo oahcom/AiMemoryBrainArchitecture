@@ -220,6 +220,75 @@ class TraceabilityTests(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("ERROR T-03", output)
 
+    def test_t03_manifest_backed_link_passes_without_index_row(self) -> None:
+        (self.root / "14-ai-development/work-items/INDEX.md").write_text(
+            "# Historical index; manifest is authoritative\n", encoding="utf-8"
+        )
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+
+    def test_t03_identity_conflicting_manifest_without_index_row_fails(self) -> None:
+        self.write_manifest(work_item_id="AID-2026-998")
+        self.write_index(path="AID-2026-999/prompt-v1.md")
+        (self.root / "14-ai-development/work-items/INDEX.md").write_text(
+            "# Historical index; no row for linked AID\n", encoding="utf-8"
+        )
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertIn("ERROR T-04 manifest", output)
+        self.assertIn("ERROR T-03", output)
+
+    def test_t03_symlinked_aid_without_index_row_fails(self) -> None:
+        work_items = self.root / "14-ai-development/work-items"
+        outside = self.root / "outside-AID"
+        outside.mkdir()
+        (outside / "manifest.yaml").write_text(
+            "work_item_id: AID-2026-998\n", encoding="utf-8"
+        )
+        (work_items / "AID-2026-998").symlink_to(
+            outside, target_is_directory=True
+        )
+        item = self.registry_item()
+        item["linked_work_items"] = ["AID-2026-998"]
+        self.write_registry([item])
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertIn("ERROR T-03", output)
+
+    def test_t03_legacy_index_path_traversal_fails_closed(self) -> None:
+        self.manifest_path().unlink()
+        outside = self.root / "outside.md"
+        outside.write_text("legacy\n", encoding="utf-8")
+        self.write_index(path="../outside.md")
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertIn("ERROR T-03", output)
+        self.assertIn("unsafe INDEX path", output)
+
+    def test_t03_legacy_index_absolute_path_fails_closed(self) -> None:
+        self.manifest_path().unlink()
+        outside = self.root / "outside.md"
+        outside.write_text("legacy\n", encoding="utf-8")
+        self.write_index(path=str(outside))
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertIn("ERROR T-03", output)
+        self.assertIn("unsafe INDEX path", output)
+
+    def test_t03_legacy_index_intermediate_symlink_escape_fails(self) -> None:
+        self.manifest_path().unlink()
+        work_items = self.root / "14-ai-development/work-items"
+        outside = self.root / "outside-dir"
+        outside.mkdir()
+        (outside / "legacy.md").write_text("legacy\n", encoding="utf-8")
+        link_dir = work_items / AID / "linked"
+        link_dir.symlink_to(outside, target_is_directory=True)
+        self.write_index(path=AID + "/linked/legacy.md")
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertIn("ERROR T-03", output)
+        self.assertIn("refusing symlink INDEX target", output)
+
     def test_t04_index_row_with_manifest_and_matching_id_passes(self) -> None:
         code, output = self.check()
         self.assertEqual(code, 0, output)

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 import stat
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 
@@ -27,6 +28,41 @@ def reject_symlink_path(path, label: str) -> None:
     if stat.S_ISLNK(mode):
         raise ValueError("refusing symlink {}: {}".format(label, path))
 
+
+def safe_work_item_manifest_path(
+    repository_root: Path, relative_to_work_items: str
+) -> Optional[Path]:
+    """Resolve an INDEX target within work-items, rejecting symlink components."""
+    work_items_root = repository_root / "14-ai-development/work-items"
+    if not isinstance(relative_to_work_items, str) or not relative_to_work_items:
+        return None
+
+    relative = Path(relative_to_work_items)
+    if relative.is_absolute() or ".." in relative.parts:
+        return None
+
+    current = work_items_root
+    try:
+        if stat.S_ISLNK(work_items_root.lstat().st_mode):
+            raise ValueError("refusing symlink work-items directory")
+    except FileNotFoundError:
+        return None
+
+    for part in relative.parts:
+        current = current / part
+        try:
+            if stat.S_ISLNK(current.lstat().st_mode):
+                raise ValueError("refusing symlink INDEX target {}".format(relative))
+        except FileNotFoundError:
+            continue
+
+    resolved_root = work_items_root.resolve()
+    resolved = (work_items_root / relative).resolve()
+    try:
+        resolved.relative_to(resolved_root)
+    except ValueError:
+        return None
+    return resolved
 
 def sanitize_index_text(text: str) -> str:
     """Remove HTML comments and fenced code while preserving line positions."""
@@ -192,3 +228,79 @@ def stage0_nested_scalars(lines: List[str]) -> Dict[str, Optional[str]]:
                     value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
                 found[key] = value or None
     return found
+
+
+def validate_linked_work_item(
+    root, work_item_id, requirement_id, index_text, reporter,
+    parse_manifest, validate_identity, check_failure_type,
+) -> None:
+    """Validate a registry link against a manifest first, then legacy INDEX."""
+    try:
+        aid_directory = safe_work_item_manifest_path(root, work_item_id)
+        if aid_directory is None:
+            reporter.error("T-03 {} has unsafe Work Item directory {}".format(
+                requirement_id, work_item_id
+            ))
+            return
+        if aid_directory.is_dir():
+            manifest_path = safe_work_item_manifest_path(
+                root, work_item_id + "/manifest.yaml"
+            )
+            if manifest_path is None:
+                reporter.error("T-03 {} has unsafe manifest path for {}".format(
+                    requirement_id, work_item_id
+                ))
+                return
+            if manifest_path.exists():
+                if not manifest_path.is_file():
+                    reporter.error("T-03 {} manifest for {} is not a regular file".format(
+                        requirement_id, work_item_id
+                    ))
+                    return
+                try:
+                    fields = parse_manifest(manifest_path)
+                except check_failure_type as exc:
+                    reporter.error("T-03 {} has invalid manifest for {}: {}".format(
+                        requirement_id, work_item_id, exc
+                    ))
+                    return
+                if not validate_identity(
+                    work_item_id, fields, manifest_path, reporter, root
+                ):
+                    reporter.error(
+                        "T-03 {} links {} with an invalid manifest identity".format(
+                            requirement_id, work_item_id
+                        )
+                    )
+                return
+
+        index_match = re.search(
+            r"\[\s*" + re.escape(work_item_id) + r"\s*\]\(([^)]+)\)",
+            index_text or "",
+        )
+        if not index_match:
+            reporter.error("T-03 {} links {} but it has neither a valid manifest "
+                           "nor an INDEX.md entry".format(requirement_id, work_item_id))
+            return
+
+        index_target = index_match.group(1).strip()
+        target_path = safe_work_item_manifest_path(root, index_target)
+        if target_path is None:
+            reporter.error("T-03 {} has unsafe INDEX path for {}: {}".format(
+                requirement_id, work_item_id, index_target
+            ))
+            return
+        target_parts = Path(index_target).parts
+        if not target_parts or target_parts[0] != work_item_id:
+            reporter.error("T-03 {} INDEX target for {} does not match its AID path: {}".format(
+                requirement_id, work_item_id, index_target
+            ))
+            return
+        if not target_path.exists():
+            reporter.error("T-03 {} INDEX target for {} does not exist: {}".format(
+                requirement_id, work_item_id, index_target
+            ))
+    except ValueError as exc:
+        reporter.error("T-03 {} unsafe Work Item registration for {}: {}".format(
+            requirement_id, work_item_id, exc
+        ))

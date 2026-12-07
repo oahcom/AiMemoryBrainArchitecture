@@ -24,7 +24,8 @@ from typing import Dict, List, Optional, TextIO, Tuple
 
 from traceability_helpers import (
     LEGACY_AID_KEY_IDS, manifest_identity_error, reject_symlink_path,
-    sanitize_index_text, stage0_nested_scalars, summarize, verdict,
+    safe_work_item_manifest_path, sanitize_index_text,
+    stage0_nested_scalars, summarize, validate_linked_work_item, verdict,
 )
 
 
@@ -248,31 +249,6 @@ def safe_repo_path(root: Path, relative: str) -> Optional[Path]:
         return None
 
     return resolved
-
-
-def safe_work_item_manifest_path(
-    repository_root: Path,
-    manifest_relative_to_work_items: str,
-) -> Optional[Path]:
-    """Resolve an INDEX link relative to WORK_ITEMS_DIR."""
-    work_items_root = repository_root / WORK_ITEMS_DIR
-
-    if not isinstance(manifest_relative_to_work_items, str):
-        return None
-
-    relative = Path(manifest_relative_to_work_items)
-    if relative.is_absolute() or ".." in relative.parts:
-        return None
-
-    resolved_work_items_root = work_items_root.resolve()
-    resolved_manifest = (work_items_root / relative).resolve()
-
-    try:
-        resolved_manifest.relative_to(resolved_work_items_root)
-    except ValueError:
-        return None
-
-    return resolved_manifest
 
 
 def repo_relative_path(root: Path, path: Path) -> str:
@@ -624,15 +600,10 @@ def validate_registry(
                 )
                 continue
 
-            if not re.search(
-                r"\[\s*" + re.escape(work_item_id) + r"\s*\]\(",
-                index_text or "",
-            ):
-                reporter.error(
-                    "T-03 {} links {} but it is absent from INDEX.md".format(
-                        rid, work_item_id
-                    )
-                )
+            validate_linked_work_item(
+                root, work_item_id, rid, index_text, reporter,
+                parse_manifest_top_level, manifest_identity, CheckFailure,
+            )
 
         if not linked:
             no_item = item.get("no_work_item_yet")
@@ -738,7 +709,15 @@ def validate_index_and_manifests(
 
     # INDEX rows are editorial; manifests are parsed once from their own AID directories.
     for aid, manifest_relative in index_entries.items():
-        expected = safe_work_item_manifest_path(root, manifest_relative)
+        try:
+            expected = safe_work_item_manifest_path(root, manifest_relative)
+        except ValueError as exc:
+            reporter.error(
+                "T-04 {} has unsafe manifest path {}: {}".format(
+                    aid, manifest_relative, exc
+                )
+            )
+            continue
         if expected is None:
             reporter.error(
                 "T-04 {} has unsafe manifest path {}".format(aid, manifest_relative)

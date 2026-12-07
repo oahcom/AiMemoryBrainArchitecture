@@ -55,6 +55,12 @@ SIGNATURE_REQUIREMENT_KEYS = {
     "require_decision_evidence_reference",
     "require_record_signature",
     "cryptographic_verification",
+    "verification_contract",
+}
+VERIFICATION_CONTRACT_KEYS = {
+    "trust_root", "identity_binding", "key_versioning", "algorithm_policy",
+    "revocation", "freshness", "anti_replay", "verification_service_unavailable",
+    "indeterminate_result", "runtime_implementation_status",
 }
 DECISION_REFERENCE_KEYS = {
     "id",
@@ -553,6 +559,24 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 errors.append(f"signature_requirements.{key} must be true")
         if signature_requirements.get("cryptographic_verification") != "NOT_IMPLEMENTED":
             errors.append("signature_requirements.cryptographic_verification must be NOT_IMPLEMENTED")
+        contract = signature_requirements.get("verification_contract")
+        if _check_keys(contract, VERIFICATION_CONTRACT_KEYS, VERIFICATION_CONTRACT_KEYS,
+                       "signature_requirements.verification_contract", errors):
+            expected = {
+                "trust_root": "CONFIGURED_ACTIVE_ANCHOR_REQUIRED",
+                "identity_binding": "AUTHENTICATED_SIGNER_MUST_MATCH_REQUIRED_SIGNATORY",
+                "key_versioning": "REGISTERED_ACTIVE_VERSION_OR_BOUNDED_OVERLAP",
+                "algorithm_policy": "SUPPORTED_ALLOWLIST_NO_DOWNGRADE",
+                "revocation": "CURRENT_AUTHORITATIVE_STATE_REQUIRED",
+                "freshness": "BOUNDED_SIGNED_TIME_AND_EXPIRY_REQUIRED",
+                "anti_replay": "UNIQUE_UNEXPIRED_NONCE_OR_REQUEST_ID_REQUIRED",
+                "verification_service_unavailable": "DENY",
+                "indeterminate_result": "DENY",
+                "runtime_implementation_status": "NOT_IMPLEMENTED",
+            }
+            for key, value in expected.items():
+                if contract.get(key) != value:
+                    errors.append(f"signature_requirements.verification_contract.{key} must be {value}")
 
     # External ruling files may live outside the repository. Their symbolic IDs,
     # not filesystem paths, are the auditable policy references.
