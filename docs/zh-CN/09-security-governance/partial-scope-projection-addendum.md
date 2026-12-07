@@ -73,6 +73,8 @@ Owner 已选定的方向——Option B，即唯一对应收敛路径 (3)，是�
 
 对于每一次 partial-Scope 读取，实现 MUST 在序列化之前计算获准可见的 Claim 集合，并过滤所有依赖 Claim 的聚合引用和元数据字段，包括 entity_refs、relation_refs、source_refs、provenance_refs、等价引用、计数、摘要和 content_digest。任何源自隐藏 Claim 或隐藏目标的标识符、计数贡献、摘要或 digest 均不得通过该投影泄露。
 
+partial-Scope 投影披露的每一个聚合引用 MUST 派生自读者经 I 验证授权后可见的 ClaimRevision 成员关系，MUST NOT 从规范引用集合复制。任何无法从可见 ClaimRevision 派生的引用，无论其来源如何，MUST NOT 披露。
+
 每个投影 MUST 携带独立且明确的 projection identity，并重新计算 projection digest。投影 identity 和 digest MUST NOT 被表示为规范 MemoryVersion identity 或规范 digest。规范 MemoryVersion 保持不可变；不得向 partial-Scope 读者披露其规范 identity 或完整规范 digest，令其成为该投影的元数据。
 
 请求中的 Scope 集合仅是投影选择器，绝不是授权。它 MUST 来源于经 I 验证的授权结果，并在适用的披露边界重新验证。调用方自行提供的 Scope 集合本身 MUST NOT 授权访问，也不得扩大读者获准访问的 Claim 集合。
