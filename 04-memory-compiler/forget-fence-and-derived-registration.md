@@ -93,25 +93,28 @@ Source read: `session-d-memory-brain-2026-11-16@30dbffdc7d47af0888ecf7b42cfa686d
 
 Suggested stable work identity derivation is a persisted opaque ID allocated at acceptance/compile-intent creation, not a recomputed hash of payload text. D must receive the same ProducerWorkItemId on every retry/recovery of that logical work.
 
-### 3.2 State machine
+### 3.2 Canonical lifecycle mapping and D barrier projection
 
-| State | Owner / meaning | D barrier visibility |
+The only normative compiler/work transitions are in `compiler-state-and-producer-admission.md` §2. This table describes the D barrier's view of those states; it does not define a separate lifecycle or new transitions.
+
+| Canonical state | Existing E/D label and owner meaning | D barrier visibility |
 |---|---|---|
-| Accepted | E: Event + payload reference + idempotency receipt + CompileIntent durably committed | Not yet admitted; no execution allowed |
-| Registered | D has durably accepted ProducerWorkItem registration and returned/queryable Registration Receipt | **Yes**; included in D registration ledger/high-water |
-| Queued | E: registered intent waiting for dispatch | D registration remains open |
-| Leased | E: attempt/lease acquired; includes observed PermissionEpoch and ForgetFenceCursor | D must be able to correlate lease/attempt identity to registered work |
-| Running | E: protected reads/extraction/consolidation executing | D registration remains open |
-| Staged | E/Storage: immutable output persisted in private staging; not queryable or publishable | D registration remains open |
-| DependencyRegistered | Every required source/transitive dependency has a durable D Registration Receipt; no partial set is publishable | D dependency inventory reflects all dependencies |
-| Published | Final Publication Gate succeeded; publication receipt is durable and artifact visibility switched atomically | D sees successful terminal disposition only after gate evidence |
-| CanonicalCommitted | Separate D evidence confirms canonical write; contains CanonicalCommitCursor + exact aggregate revision refs | D canonical transaction is authoritative; not implied by Published |
-| Retry | E: retry scheduled against same work/lineage, new AttemptId; current auth/fence rechecked | Registration remains open; retry is not a new admission bypass |
-| DeadLettered | E: parked after retry budget/permanent error; replay may still occur | **Not terminal** while replay/publication remains possible; barrier stays open |
-| Cancelled / Rejected | Durable terminal disposition; no publication possible; cancellation/suppression reason recorded | D receives terminal evidence |
-| Terminal | E declares work unable to publish again; all outputs are published, canonical-committed, or suppressed/rejected and reconciled | D may count it toward barrier only after durable terminal acknowledgement |
+| `ACCEPTED` | Accepted: E has durably committed Event, payload reference, idempotency receipt and CompileIntent | Not yet admitted; no execution allowed |
+| `REGISTERED` | Registered: D has durably accepted ProducerWorkItem registration and returned/queryable Registration Receipt | **Yes**; included in D registration ledger/high-water |
+| `QUEUED` | Queued: E registered intent waiting for dispatch | D registration remains open |
+| `LEASED` | Leased: E attempt/lease acquired with observed PermissionEpoch and ForgetFenceCursor | D correlates lease/attempt to registered work |
+| `RUNNING` | Running: E protected reads/extraction/consolidation executing | D registration remains open |
+| `STAGED_PRIVATE` | Staged: E/Storage immutable output in private, non-queryable staging | D registration remains open |
+| `DEPENDENCIES_COMPLETE` | DependencyRegistered: all required direct/transitive dependencies have durable D receipts | D dependency inventory reflects all dependencies |
+| `PREPARE_HIDDEN` / `DECISION_PENDING` | Storage prepared / final gate pending; every participant remains hidden | D barrier remains open; no visibility implied |
+| `PUBLISHED` | Published: final gate succeeded and matching durable PublicationReceipt/visibility outcome is read back | D sees successful terminal disposition only after gate evidence |
+| Separate evidence axis | CanonicalCommitted: D evidence for canonical write with CanonicalCommitCursor and exact aggregate revisions | D canonical transaction is authoritative; not implied by `PUBLISHED` |
+| `RETRY_QUEUED` | Retry: same work/lineage, new AttemptId; current authorization/fence rechecked | Registration remains open; no admission bypass |
+| `DLQ_PARKED` | DeadLettered: parked; replay may still occur | **Not terminal** while replay/publication remains possible |
+| `SUPPRESSED_QUARANTINED` | Cancelled / Rejected: durable no-publication disposition and reason | D receives terminal evidence only after reconciliation |
+| `TERMINAL` | Terminal: all outputs published or suppressed/rejected, no publication path remains, and D accepted terminal evidence | D may count it only after durable terminal acknowledgement |
 
-`Published` and `CanonicalCommitted` are separate evidence dimensions: a derivative may be published without being a canonical Memory, and a canonical commit does not imply a derived projection/index has been published. A work item may carry both outcomes where applicable. `DeadLettered` is a parked state, not automatic barrier completion. Lease expiry is not Terminal.
+`Published` and `CanonicalCommitted` remain separate evidence dimensions. DLQ/lease expiry is not terminal; an E-local label never closes D's barrier without D's accepted terminal receipt.
 
 ### 3.3 D-observed versus E-internal states
 

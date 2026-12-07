@@ -148,15 +148,15 @@ CandidateProposition 继续作为中立的 Pre-canonical Extraction IR，记录�
 
 每个阶段记录 Input/Output Digest 或引用、Stage Version、确定性/模型辅助模式、Actor/Method、开始/完成时间、Attempt、Authorization/Fence Epoch，以及终态/可重试结果。普通日志不得复制原始来源 Payload。
 
-## 7. Pipeline / 状态机
+## 7. Pipeline 阶段 / 规范 Work 状态引用
 
 ~~~mermaid
 flowchart TD
  A[Durably Accepted Event + Receipt + Intent] --> B[Ingestion]
  B --> C[Extraction]
  C --> D[Normalization]
- D --> E[Staging / PREPARED_HIDDEN]
- E --> F{PublicationGate}
+ D --> E[Private staging / STAGED_PRIVATE]
+ E --> F{Prepare-Hidden publication gate (architecture target)}
  F -->|owner evidence permits| G[Publication disposition]
  F -->|defer / reject / unknown| H[Keep private; reasoned outcome]
  P[(Provenance — cross-cutting)] -. records immutable lineage .-> B
@@ -167,6 +167,8 @@ flowchart TD
 ~~~
 
 五个命名阶段为 Ingestion → Extraction → Normalization → Staging → PublicationGate。Evidence 创建、Entity/Relation 假设、Consolidation 和 Conflict Proposal 是这些阶段内部的职责，不是额外阶段。Provenance 横切所有阶段并随每个阶段输出传递，不是第六阶段。
+
+本图是阶段流水线，不是第二套 Compiler Work 状态机。唯一规范 Work/Publication 生命周期定义于 `compiler-state-and-producer-admission.md` §2。`STAGED_PRIVATE` 表示编译后的私有暂存；`PREPARE_HIDDEN` 是 `DEPENDENCIES_COMPLETE` 之后独立的跨权威架构目标，不是暂存的另一种名称，也不代表已实现能力。
 
 | 阶段 | 默认执行方式 | 模型使用 |
 |---|---|---|
@@ -180,8 +182,6 @@ flowchart TD
 | Scope 兼容性/授权 | 确定性策略执行 | 绝不委托模型 |
 | Dedup/Conflict Candidate 生成 | 确定性过滤 + 可选语义相似度 | 模型可提案，不裁决 |
 | Canonical Commit | 由 D/Lifecycle 拥有的事务 | 绝不委托模型 |
-
-Work State：RECEIVED → READY → LEASED → STAGE_RUNNING → STAGE_COMMITTED → READY(next stage) → PROPOSAL_READY → CANONICAL_PENDING → COMMITTED / DEFERRED / REJECTED / DEAD_LETTER。Lease 不是 Canonical Transaction Lock。每个阶段必须先提交幂等结果，再推进持久化 Cursor。
 
 ## 8. 不变量
 

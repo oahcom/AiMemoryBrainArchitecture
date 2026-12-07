@@ -13,7 +13,7 @@ document_metadata:
         value: "256b04e7ae6431360efe091a56c9ff49fcabc597157d9631c54ccd4bbda3e6eb"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "从 Owner 源分支逐字节恢复；Owner 接受仍待定。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -312,23 +312,38 @@ D 栅栏安装与 Storage 已准备参与者共享同一 Canonical Authority DB 
 
 这不是 I 对 D 的覆盖。它是共享的本地排序机制，用于防止栅栏在 D 检查与所有者可见性提交之间插入。
 
-## D. 持久状态机
+## D. 映射到唯一规范编译/发布状态机
 
-| 状态 | 权威 | 合法后继状态 | 禁止的捷径 |
-|---|---|---|---|
-| PRIVATE_STAGED | E/Storage | DEPENDENCIES_COMPLETE | 读者可见或 Published |
-| DEPENDENCIES_COMPLETE | D/E | OWNER_PREPARED 或 REJECTED | 血缘不完整即发布 |
-| OWNER_PREPARED | Storage DB 参与者 | I_ORDER_PENDING | 释放锁或暴露字节 |
-| I_ORDER_PENDING | I 协调器 | I_COMMIT_DECIDED、I_ABORT_DECIDED 或 IN_DOUBT | 把超时当作中止/成功 |
-| I_COMMIT_DECIDED | I 协调器 | 参与者提交后 OWNER_COMMITTED | 铸造另一 ID；在 DB 提交前报告 Published |
-| I_ABORT_DECIDED | I 协调器 | 参与者回滚后 OWNER_ABORTED | 发布，或以已变更摘要重试 |
-| IN_DOUBT | I + Storage 恢复 | 权威恢复后 I_COMMIT_DECIDED 或 I_ABORT_DECIDED | 释放锁、把撤销推进越过未知顺序，或暴露字节 |
-| OWNER_COMMITTED | Storage | PUBLISHED 回执回读；E 可终结 | 重复可见性副作用 |
-| OWNER_ABORTED | Storage | 全部输出解决后 REJECTED/SUPPRESSED | 以已变更摘要重开同一意图 |
+唯一规范编译/发布转换体系定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。以下 JF-10 标签仅是协议局部证据标签，不构成第二套编译状态机。
 
-COMMIT_WON 是 I 的排序/提交决策；PUBLISHED 是 Storage 参与者提交加精确 PublicationReceipt 回读。它们是不同状态。完整的跨权威操作只有在两者均有证据时才成功。
+| JF-10 v2 标签 | 规范状态 | 必需解释 |
+|---|---|---|
+| `PRIVATE_STAGED` | `STAGED_PRIVATE` | 暂存字节保持私有且不可查询 |
+| `DEPENDENCIES_COMPLETE` | `DEPENDENCIES_COMPLETE` | 完整 D 依赖/血缘回执已存在 |
+| `OWNER_PREPARED` | `PREPARE_HIDDEN` | 所有必要参与者均已持久 Prepare；不得发布 Visibility Pointer |
+| `I_ORDER_PENDING` | `DECISION_PENDING` | 等待同一操作的 I 权威协调器决议 |
+| `IN_DOUBT` | `UNKNOWN_RECONCILIATION` | 保持参与者隐藏/持锁，并用相同 ID/Digest 对账 |
+| `I_COMMIT_DECIDED` | `COMMIT_DECIDED` | 协调器 COMMIT 不代表 Reader 可见 |
+| `I_ABORT_DECIDED` | `ABORT_DECIDED` | 回滚完全相同的已 Prepare 参与者 |
+| `OWNER_COMMITTED` | 回执回读前为 `OWNER_COMMIT_PENDING`；之后为 `PUBLISHED` | 只有 Storage 参与者持久提交并精确回读 PublicationReceipt 才允许 `PUBLISHED` |
+| `OWNER_ABORTED` | `SUPPRESSED_QUARANTINED` | 所有输出解决且 D 接受终态证据前仍为非终态 |
+
+`COMMIT_WON` 是 I 的排序结果，绝不能替代 Storage 可见性提交。协调器持久决议、参与者完成、Visibility Pointer 与 PublicationReceipt 必须绑定同一不可变 Operation ID/Digest、Participant/XID 和 Owner Boundary。
 
 ## E. 恢复与崩溃矩阵
+
+**Prepare-Hidden 四场景规范决策表（A9-2）：**
+
+| 场景 | 解决前可见性 | 确定性恢复 | Fail-closed 条件 |
+|---|---|---|---|
+| 1. 已 Prepare，尚无持久提交决议 | 每个参与者继续隐藏 | 超时触发确定性对账/清理，但数据继续隐藏。使用原 Operation ID/Digest 查询 I 权威协调器；只有持久化 ABORT 或权威“未准入”证明后才回滚并释放已 Prepare 参与者，否则保留 UNKNOWN 并继续对账 | 超时、ACK 缺失或本地行缺失均不是中止证据 |
+| 2. 隐藏参与者尚未发布 | 已 Prepare 字节保持私有 | 持久 COMMIT 时前向提交精确的已 Prepare XID 并回读匹配 PublicationReceipt；持久 ABORT 时回滚精确 XID | 决议未知或参与者结果不完整时继续隐藏 |
+| 3. 一方参与者成功，另一方未确认 | 任何参与者均不得独立暴露数据 | 解析唯一持久协调器决议；COMMIT 时统一完成所有原参与者，ABORT 时全部回滚 | 部分成功或参与者未决时继续隐藏，禁止半可见 |
+| 4. 双方/协调器结果未知 | 隔离操作并拒绝受影响的读取/发布 | 使用相同 ID/Digest 进行经过认证的确定性协调器查询与参与者对账 | 在唯一持久决议及所有参与者结果得到证明前，保持 `UNKNOWN_RECONCILIATION` |
+
+在规范 `PUBLISHED` 前，普通并发读取必须保持零可见。仅凭决议缺失、超时、进程死亡或陈旧副本，绝不能得出 NOT_COMMITTED。
+
+
 
 | 失败点 | 必需持久状态 | 恢复 |
 |---|---|---|
