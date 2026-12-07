@@ -113,18 +113,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-  - path: "scripts/ci/check_merge_group_coverage.py"
-    relationship: implementation
-  - path: "scripts/ci/check_merge_group_payload_dependencies.py"
-    relationship: implementation
-  - path: "scripts/ci/test_check_merge_group_coverage.py"
-    relationship: implementation
-  - path: "scripts/ci/test_check_merge_group_payload_dependencies.py"
-    relationship: implementation
-  - path: ".github/workflows/merge-group-coverage.yml"
-    relationship: implementation
-  - path: ".github/workflows/merge-group-payload-dependencies.yml"
-    relationship: implementation
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: reference
 
 session_evidence:
   - role: implementation_authoring

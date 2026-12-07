@@ -101,10 +101,6 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-  - path: ".github/workflows/merge-group-payload-dependencies.yml"
-    relationship: implementation
-  - path: "scripts/ci/test_check_merge_group_payload_dependencies.py"
-    relationship: implementation
   - path: "scripts/ci/config/main-required-contexts.json"
     relationship: implementation
   - path: "scripts/ci/baselines/protection-fingerprint.json"

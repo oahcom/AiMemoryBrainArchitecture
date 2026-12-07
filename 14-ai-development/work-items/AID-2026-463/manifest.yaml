@@ -92,12 +92,6 @@ evidence:
   - "Acceptance authority is NOT_ASSIGNED."
 
 documentation:
-  - path: ".github/workflows/merge-group-coverage.yml"
-    relationship: implementation
-  - path: "scripts/ci/check_merge_group_coverage.py"
-    relationship: implementation
-  - path: "scripts/ci/test_check_merge_group_coverage.py"
-    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-463/manifest.yaml"
     relationship: schema
   - path: "14-ai-development/work-items/AID-2026-463/evidence.md"
@@ -107,6 +101,8 @@ documentation:
   - path: "14-ai-development/work-items/AID-2026-463/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
     relationship: reference
 
 session_evidence:

@@ -58,10 +58,6 @@ documentation:
     relationship: reference
   - path: "scripts/governance/session_evidence/validate.py"
     relationship: implementation
-  - path: "scripts/ci/check_merge_group_coverage.py"
-    relationship: implementation
-  - path: "scripts/ci/test_check_merge_group_coverage.py"
-    relationship: evidence
   - path: "tests/session_evidence/test_validate_api_retry.py"
     relationship: evidence
 

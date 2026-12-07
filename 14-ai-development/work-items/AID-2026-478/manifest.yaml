@@ -151,18 +151,6 @@ evidence:
   - "Independent review, Owner acceptance, merge, and Issue closure have not occurred or are not asserted."
 
 documentation:
-  - path: "scripts/ci/check_merge_group_payload_dependencies.py"
-    kind: source_code
-    relationship: implementation
-    normative_status: Informative
-  - path: "scripts/ci/test_check_merge_group_payload_dependencies.py"
-    kind: test_code
-    relationship: evidence
-    normative_status: Informative
-  - path: ".github/workflows/merge-group-payload-dependencies.yml"
-    kind: workflow
-    relationship: implementation
-    normative_status: Informative
   - path: "14-ai-development/work-items/AID-2026-478/prompt-v1.md"
     kind: work_item_prompt
     relationship: reference
@@ -183,6 +171,8 @@ documentation:
     kind: work_item_index
     relationship: reference
     normative_status: Normative
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: reference
 
 session_evidence:
   - role: authoring
