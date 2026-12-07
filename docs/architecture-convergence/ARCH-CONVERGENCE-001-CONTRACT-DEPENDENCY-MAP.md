@@ -58,75 +58,79 @@ This map records dependencies between existing Owner authorities. It does not mo
 
 ## 2. Authority map / 权威映射
 
-For this authority map, the “Depends on” column uses the same direction as the dependency-edge register: the authority/capability in the left column is the consumer, and each listed dependency is its prerequisite. Do not restate the same dependency edge in the reverse direction.
-
-本权威映射中的 “Depends on / 依赖项” 列与依赖边登记表采用相同方向：左侧权威/能力是消费者，列出的每项依赖均为其前置条件。不得反向重述同一条依赖边。
-
-| Authority / capability | Primary owner indicated by inspected sources | Depends on | Must not be delegated to |
-|---|---|---|---|
-| Domain meaning, identity, Fact/Claim semantics | B | Governance decision for Fact/Claim; D/E/F/G consumer mappings | Storage engine, extraction model, search product |
-| Canonical Memory identity/version/commit/lifecycle | D with Storage physical realization | B domain references; Storage transaction; I commit authorization; E admission/publication | External memory product, workflow ACK |
-| Evidence / Provenance semantics | Brain-owned Evidence authority (B/D/E contract split requires exact owner mapping) | E ingestion/lineage; D canonical refs; source integrity | Product episode IDs, model confidence |
-| Ingestion acceptance and compilation | E | I identity/scope/auth; D producer admission; Storage durable work; B neutral candidate semantics | Provider ACK, queue delivery |
-| Derived registration/publication | E producer; D canonical admission/fence; Storage atomic visibility | D fence/producer barrier; I policy; Storage same serialization domain | Search index, graph projection |
-| Retrieval/activation and derived read path | F | D canonical visibility/version; I authorization; D ForgetFence; F index watermarks | Vector filter, cache hit, product RBAC |
-| Context version/delivery/Applied decision | G | F candidate input; I authorization; D Forget; C Provider Outcome; H authenticated evidence; Storage/COC recovery | H transport ACK, workflow completion, search hit |
-| Agent/provider dispatch and inference boundary | C | I authorization; G exact request binding; H wire/evidence; D Forget currentness | Agent runtime, provider receipt alone |
-| BMCP wire and Adapter evidence transport | H | C/G/I/D/Storage exact schema mapping and identity semantics | MCP as substitute for BMCP or Brain authorization |
-| Principal, policy, revocation, PermissionEpoch, global Forget policy | I | Authenticated issuer/workload identity; D canonical fence; all registered producers/recipients | PDP product as authority, Agent permissions |
-| Canonical transaction substrate, visibility, COC/JF-10 and restore | Storage / Consistency | D row/semantic ownership; I pre-commit proof; E producer state; C/H/G evidence joins | Async outbox alone, process mutex, detached coordinator ACK |
+| Authority / capability | Primary owner indicated by inspected sources | Must not be delegated to |
+|---|---|---|
+| Domain meaning, identity, Fact/Claim semantics | B | Storage engine, extraction model, search product |
+| Canonical Memory identity/version/commit/lifecycle | D with Storage physical realization | External memory product, workflow ACK |
+| Evidence / Provenance semantics | Brain-owned Evidence authority (B/D/E contract split requires exact owner mapping) | Product episode IDs, model confidence |
+| Ingestion acceptance and compilation | E | Provider ACK, queue delivery |
+| Derived registration/publication | E producer; D canonical admission/fence; Storage atomic visibility | Search index, graph projection |
+| Retrieval/activation and derived read path | F | Vector filter, cache hit, product RBAC |
+| Context version/delivery/Applied decision | G | H transport ACK, workflow completion, search hit |
+| Agent/provider dispatch and inference boundary | C | Agent runtime, provider receipt alone |
+| BMCP wire and Adapter evidence transport | H | MCP as substitute for BMCP or Brain authorization |
+| Principal, policy, revocation, PermissionEpoch, global Forget policy | I | PDP product as authority, Agent permissions |
+| Canonical transaction substrate, visibility, COC/JF-10 and restore | Storage / Consistency | Async outbox alone, process mutex, detached coordinator ACK |
 
 ### 2.1 Authority map — Chinese mirror / 权威映射中文镜像
 
-| 权威 / 能力 | 主要 Owner | 依赖项 | 不得委托给 |
-|---|---|---|---|
-| 领域含义、身份及 Fact/Claim 语义 | B | Fact/Claim 治理决议；D/E/F/G 消费者映射 | Storage 引擎、抽取模型、搜索产品 |
-| Canonical Memory 身份、版本、提交及生命周期 | D（Storage 提供物理实现） | B 领域引用；Storage 事务；I 提交授权；E 准入/发布 | 外部 Memory 产品、工作流 ACK |
-| Evidence / Provenance 语义 | Brain Evidence 权威（B/D/E 合同拆分仍需精确归属） | E 摄取/谱系；D canonical 引用；来源完整性 | 产品 episode ID、模型置信度 |
-| 摄取接受与编译 | E | I 身份/范围/授权；D producer admission；Storage 持久化工作；B 中立候选语义 | Provider ACK、队列投递 |
-| 派生注册/发布 | E producer；D canonical admission/fence；Storage 原子可见性 | D fence/producer barrier；I policy；Storage 同一序列化域 | 搜索索引、图投影 |
-| 检索/激活及派生读取 | F | D canonical 可见性/版本；I 授权；D ForgetFence；F 索引水位 | Vector filter、cache hit、产品 RBAC |
-| Context 版本/投递/Applied 决策 | G | F 候选输入；I 授权；D Forget；C Provider Outcome；H 认证证据；Storage/COC 恢复 | H transport ACK、工作流完成、搜索命中 |
-| Agent/Provider 分发与推理边界 | C | I 授权；G 精确请求绑定；H wire/证据；D Forget 当前性 | Agent runtime、单独 Provider receipt |
-| BMCP wire 与 Adapter 证据传输 | H | C/G/I/D/Storage 精确 schema 映射及身份语义 | 用 MCP 替代 BMCP 或 Brain 授权 |
-| Principal、policy、revocation、PermissionEpoch、global Forget policy | I | 认证 issuer/workload 身份；D canonical fence；全部登记 producer/recipient | 作为权威的 PDP 产品、Agent 权限 |
-| Canonical 事务基底、可见性、COC/JF-10 与恢复 | Storage / Consistency | D 行/语义所有权；I pre-commit proof；E producer 状态；C/H/G 证据关联 | 单独 async outbox、进程 mutex、脱离协调器的 ACK |
+| 权威 / 能力 | 主要 Owner | 不得委托给 |
+|---|---|---|
+| 领域含义、身份及 Fact/Claim 语义 | B | Storage 引擎、抽取模型、搜索产品 |
+| Canonical Memory 身份、版本、提交及生命周期 | D（Storage 提供物理实现） | 外部 Memory 产品、工作流 ACK |
+| Evidence / Provenance 语义 | Brain Evidence 权威（B/D/E 合同拆分仍需精确归属） | 产品 episode ID、模型置信度 |
+| 摄取接受与编译 | E | Provider ACK、队列投递 |
+| 派生注册/发布 | E producer；D canonical admission/fence；Storage 原子可见性 | 搜索索引、图投影 |
+| 检索/激活及派生读取 | F | Vector filter、cache hit、产品 RBAC |
+| Context 版本/投递/Applied 决策 | G | H transport ACK、工作流完成、搜索命中 |
+| Agent/Provider 分发与推理边界 | C | Agent runtime、单独 Provider receipt |
+| BMCP wire 与 Adapter 证据传输 | H | 用 MCP 替代 BMCP 或 Brain 授权 |
+| Principal、policy、revocation、PermissionEpoch、global Forget policy | I | 作为权威的 PDP 产品、Agent 权限 |
+| Canonical 事务基底、可见性、COC/JF-10 与恢复 | Storage / Consistency | 单独 async outbox、进程 mutex、脱离协调器的 ACK |
 
 ## 3. Dependency edges / 依赖边
 
-| Consumer → prerequisite | Contract dependency | Evidence observed | Unresolved acceptance |
-|---|---|---|---|
-| D → B | Canonical schema depends on B domain identities and the Fact/Claim shape | B ADR-001 and D Canonical Store both mark Fact/Claim ADR-BLOCKED | Governance decision and D consumer acceptance |
-| E → B | Compiler output depends on B's candidate-neutral proposition semantics until the canonical model is approved | E uses candidate/neutral proposal boundary | Exact candidate envelope and version contract |
-| D → Storage | D canonical fence/admission and final visibility depend on Storage's shared linearizable transaction substrate | Storage L1 Option A selected; L4 engine/deployment OPEN | D semantic ownership and exact Storage transaction/recovery proof |
-| Storage → D | Storage fence projection and canonical visibility records depend on D-issued fence authority and semantic ownership | D Fence authority is recorded as the semantic owner | Exact D/Storage row ownership, schema and recovery proof |
-| E → D | E producer registration/publication depends on D admission and fencing | D producer admission and E derived registration contracts exist on branches | Current exact APIs and atomic commit evidence |
-| D/E/F/G/H/Storage → I | Protected operations depend on I authorization, revocation, Forget governance and target inventory | I PermissionEpoch and global inventory contracts | Complete producer/recipient inventory and consumer conformance |
-| F → D/I | Candidate retrieval and cache/index return depend on current D Forget and I permission state | F suppression/invalidation contracts; D/I fence/epoch definitions | Exact final-read linearization and rebuild/restore tests |
-| G → F/I/D | Context assembly depends on authorized, visible canonical references supplied through F and validated against I/D authority | G Applied contract requires own ContextVersion and D/I predicates | Exact read-to-context race and current-use checks |
-| C → H | C provider-outcome processing depends on H's authenticated wire/evidence envelope | C schema 1.0.1, H schema 1.2.15 and mapping reviews | H/C tree-currentness, exact field mapping and Owner acceptance |
-| H → C | H evidence transport depends on C's provider request/outcome identity mapping | C schema 1.0.1, H schema 1.2.15 and mapping reviews | Exact field mapping and both Owners' acceptance |
-| G → C/H/I/D/Storage | Full Applied depends on exact provider request, authenticated evidence, authorization, Forget and applicable COC/Storage terminal evidence | G Phase 3.8.22 draft lists all evidence joins | C/H/G/I/D/Storage exact-version acceptance and physical test |
-| Storage → COC | Storage recovery depends on COC prepared-participant and terminal recovery evidence required by JF-10 | Storage branch contains JF-10 probes and COC design | Production topology and crash/failover/restore proof |
-| COC → Storage | COC coordination depends on Storage's durable participant state and visibility/outcome evidence | Storage branch contains JF-10 probes and COC design | Production topology and crash/failover/restore proof |
+| Observed dependency statement | Normalized register mapping | Registration status / reason |
+|---|---|---|
+| Canonical schema; B domain identities and Fact/Claim shape | — | `NOT-IN-REGISTER` — no one-to-one entry exists in DEP-01..DEP-08; the governance decision and consumer acceptance remain unresolved. |
+| Compiler output; B candidate-neutral proposition semantics before canonical-model approval | — | `NOT-IN-REGISTER` — no one-to-one entry exists in DEP-01..DEP-08; the candidate envelope and version contract remain unresolved. |
+| D canonical fence/admission and final visibility; Storage shared linearizable transaction substrate | DEP-02 | Registered by DEP-02. |
+| Storage fence projection and canonical visibility records; D-issued fence authority and semantic ownership | DEP-03 | Registered by DEP-03. |
+| E producer registration/publication; D admission and fencing | DEP-01 | Registered by DEP-01. |
+| Protected operations; I authorization, revocation, Forget governance and target inventory | — | `NOT-IN-REGISTER` — this aggregate observation is broader than a single registered edge; partial authorization relationships are represented separately where an exact DEP entry exists. |
+| Candidate retrieval and cache/index return; current D Forget and I permission state | DEP-06 | Registered by DEP-06. |
+| Context assembly; F candidate input, I authorization and D authority | — | `NOT-IN-REGISTER` — this combined observation has no one-to-one DEP entry; do not infer additional registered edges from it. |
+| C provider-outcome processing; H authenticated wire/evidence envelope | — | `NOT-IN-REGISTER` — no matching DEP-01..DEP-08 entry records this contract observation. |
+| H evidence transport; C provider request/outcome identity mapping | — | `NOT-IN-REGISTER` — no matching DEP-01..DEP-08 entry records this contract observation. |
+| Full Applied evidence; provider request, authenticated evidence, authorization, Forget and applicable COC/Storage terminal evidence | DEP-04; DEP-05 | Partial mapping only: DEP-04 and DEP-05 cover the registered H-evidence and I-authorization portions; the remaining combined observation is not a separate registered edge. |
+| Storage recovery; COC prepared-participant and terminal recovery evidence required by JF-10 | — | `NOT-IN-REGISTER` — no matching DEP-01..DEP-08 entry records this recovery relationship. |
+| COC coordination; Storage durable participant state and visibility/outcome evidence | — | `NOT-IN-REGISTER` — no matching DEP-01..DEP-08 entry records this coordination relationship. |
+
+The two Storage/D observations are distinct register entries, DEP-02 and DEP-03; this note distinguishes their evidence subjects and does not define another edge. The two C/H observations concern different evidence subjects—provider-outcome processing and request/outcome identity mapping—and neither is registered as a reciprocal pair.
+
+Any observation marked `NOT-IN-REGISTER` remains an observation, not a normalized dependency edge. Where its Owner decision artifact cannot be located, record the state as `UNOWNED / UNKNOWN` under §10 rather than inferring an Owner.
 
 ### 3.1 Dependency edges — Chinese mirror / 依赖边中文镜像
 
-| 消费者 → 前置依赖 | 契约依赖 | 已观察证据 | 尚未解决的接受条件 |
-|---|---|---|---|
-| D → B | Canonical Schema 依赖 B 的领域身份和 Fact/Claim 形态 | B ADR-001 与 D Canonical Store 均标记 Fact/Claim ADR-BLOCKED | 治理决议及 D 消费者接受 |
-| E → B | Canonical 模型获批前，Compiler 输出依赖 B 的候选中立命题语义 | E 使用 candidate/neutral proposal 边界 | 精确候选 envelope 和版本合同 |
-| D → Storage | D 规范 fence/准入及最终可见性依赖 Storage 的共享线性化事务底座 | Storage L1 Option A 已选；L4 引擎/部署仍 OPEN | D 语义所有权及精确 Storage 事务/恢复证明 |
-| Storage → D | Storage fence 投影和规范可见性记录依赖 D 签发的 fence 权威及语义所有权 | D Fence 权威登记为语义 Owner | 精确 D/Storage 行所有权、schema 及恢复证明 |
-| E → D | E producer 注册/发布依赖 D 准入并受 D fence 约束 | D producer admission 和 E derived registration 合同存在于分支 | 当前精确 API 和原子提交证据 |
-| D/E/F/G/H/Storage → I | 受保护操作依赖 I 的授权、撤销、Forget 治理和目标清单 | I PermissionEpoch 与 global inventory 合同 | 完整 producer/recipient 清单及消费者符合性 |
-| F → D/I | 候选检索和 cache/index 返回依赖当前 D Forget 与 I 权限状态 | F suppression/invalidation 合同；D/I fence/epoch 定义 | 最终读取线性化及 rebuild/restore 测试 |
-| G → F/I/D | Context 组装依赖经 F 提供、并由 I/D 权威验证的已授权且可见的 canonical 引用 | G Applied 合同要求自身 ContextVersion 和 D/I 谓词 | 读取到 Context 之间的竞态及当前使用检查 |
-| C → H | C Provider outcome 处理依赖 H 的认证 wire/evidence envelope | C schema 1.0.1、H schema 1.2.15 及 mapping review | H/C tree 当前性、精确字段映射及 Owner 接受 |
-| H → C | H 证据传输依赖 C 的 Provider request/outcome 身份映射 | C schema 1.0.1、H schema 1.2.15 及 mapping review | 精确字段映射及双方 Owner 接受 |
-| G → C/H/I/D/Storage | Full Applied 依赖精确 Provider 请求、认证证据、授权、Forget 和适用的 COC/Storage terminal 证据 | G Phase 3.8.22 draft 列出全部证据关联 | C/H/G/I/D/Storage 精确版本接受及物理测试 |
-| Storage → COC | Storage 恢复依赖 JF-10 要求的 COC prepared-participant 与终态恢复证据 | Storage 分支包含 JF-10 probes 和 COC 设计 | 生产拓扑及 crash/failover/restore 证明 |
-| COC → Storage | COC 协调依赖 Storage 的持久 participant 状态及可见性/结果证据 | Storage 分支包含 JF-10 probes 和 COC 设计 | 生产拓扑及 crash/failover/restore 证明 |
+| 已观察到的依赖陈述 | 规范化登记映射 | 登记状态 / 原因 |
+|---|---|---|
+| Canonical schema；B 领域身份及 Fact/Claim 形态 | — | `NOT-IN-REGISTER` — DEP-01..DEP-08 中不存在一一对应的登记项；治理决议和消费者接受仍未解决。 |
+| Canonical 模型获批前的 Compiler 输出；B 候选中立命题语义 | — | `NOT-IN-REGISTER` — DEP-01..DEP-08 中不存在一一对应的登记项；候选 envelope 和版本合同仍未解决。 |
+| D canonical fence/准入及最终可见性；Storage 共享线性化事务底座 | DEP-02 | 已由 DEP-02 登记。 |
+| Storage fence 投影和 canonical 可见性记录；D 签发的 fence 权威及语义所有权 | DEP-03 | 已由 DEP-03 登记。 |
+| E producer 注册/发布；D 准入及 fencing | DEP-01 | 已由 DEP-01 登记。 |
+| 受保护操作；I 授权、撤销、Forget 治理及目标清单 | — | `NOT-IN-REGISTER` — 此聚合观察超出单条已登记边；存在精确 DEP 登记项的部分授权关系另行映射。 |
+| 候选检索和 cache/index 返回；当前 D Forget 与 I 权限状态 | DEP-06 | 已由 DEP-06 登记。 |
+| Context 组装；F 候选输入、I 授权及 D 权威 | — | `NOT-IN-REGISTER` — 此组合观察没有一一对应的 DEP 登记项；不得据此推断其他已登记边。 |
+| C Provider outcome 处理；H 认证 wire/evidence envelope | — | `NOT-IN-REGISTER` — DEP-01..DEP-08 中没有登记与此合同观察相匹配的条目。 |
+| H 证据传输；C Provider request/outcome 身份映射 | — | `NOT-IN-REGISTER` — DEP-01..DEP-08 中没有登记与此合同观察相匹配的条目。 |
+| Full Applied 证据；Provider 请求、认证证据、授权、Forget 及适用的 COC/Storage 终态证据 | DEP-04；DEP-05 | 仅部分映射：DEP-04 和 DEP-05 覆盖已登记的 H 证据及 I 授权部分；其余组合观察不构成单独的已登记边。 |
+| Storage 恢复；JF-10 要求的 COC prepared-participant 与终态恢复证据 | — | `NOT-IN-REGISTER` — DEP-01..DEP-08 中没有登记与此恢复关系相匹配的条目。 |
+| COC 协调；Storage 持久 participant 状态及可见性/结果证据 | — | `NOT-IN-REGISTER` — DEP-01..DEP-08 中没有登记与此协调关系相匹配的条目。 |
+
+两项 Storage/D 观察分别对应不同的登记项 DEP-02 和 DEP-03；本注释只区分其证据对象，不定义另一条边。两项 C/H 观察涉及不同证据对象，分别是 Provider outcome 处理和 request/outcome 身份映射；二者均未登记为互为反向的一对边。
+
+标记为 `NOT-IN-REGISTER` 的观察仍只是观察，不是规范化依赖边。若无法定位其 Owner 决策载体，则依照 §10 将状态记录为 `UNOWNED / UNKNOWN`，不得推断 Owner。
 
 ## 4. End-to-end dependency chain / 端到端依赖链
 

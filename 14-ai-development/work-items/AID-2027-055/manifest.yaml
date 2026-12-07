@@ -23,6 +23,21 @@ prompt_sha256: "f4ab0be1c5c264e0b0240af07da78aaaee9b7e290dd49527e3b5ee05dc2af1b5
 
 scope:
   objective: "Align the M02 architecture convergence documentation in PR #2863 with the V3 frozen contract and the pinned main baseline, preserve bilingual semantic parity and historical evidence boundaries, and record this PR's session evidence under its dedicated Work Item."
+  authorization_boundary: >-
+    Within the work authorized by the frozen prompt, lines 11 and 13 define
+    the hard boundary for architecture-document content rewriting: only the
+    six listed docs/architecture-convergence/*.md paths may be rewritten.
+    The frozen prompt itself does not authorize edits to 14-ai-development/**,
+    and its prompt snapshot is not amended by this record. Separately, the
+    coordinating party authorizes exactly the three AID-2027-055 Work Item
+    files (manifest.yaml, prompt-v1.md, and session-evidence.md) and exactly
+    one AID-2027-055 row in 14-ai-development/work-items/INDEX.md as the
+    repository-mandated Session Evidence / Work-Item Registry carriers
+    required by the repository CI gates. These evidence and registry
+    carriers are outside the frozen prompt's authorization scope and do not
+    constitute architecture-document rewriting or a general authorization
+    to modify 14-ai-development/**. The frozen prompt snapshot remains
+    byte-for-byte unchanged.
   in_scope:
     - "docs/architecture-convergence/README.md"
     - "docs/architecture-convergence/STATUS-TRACKER.md"
