@@ -4890,9 +4890,9 @@ pub mod applied_ledger;
 
 pub use applied_ledger::{
     AppliedDecisionError, CSubmitOutcomeKind, ForgetFenceCurrentnessCarrier, GAppliedAuthority,
-    GAppliedEvaluation, GAppliedEvidenceSet, GAppliedGates, GAppliedIdentity, GAppliedIdentityKey,
-    NonFullAppliedRecord, ValidatedAppliedDecision, EVIDENCE_DOMAIN_SEPARATOR,
-    IDENTITY_DOMAIN_SEPARATOR, MIN_FORGET_FENCE_DIGEST_LEN,
+    GAppliedEvaluation, GAppliedEvidenceSet, GAppliedEvidenceVerifier, GAppliedGates,
+    GAppliedIdentity, GAppliedIdentityKey, NonFullAppliedRecord, ValidatedAppliedDecision,
+    EVIDENCE_DOMAIN_SEPARATOR, IDENTITY_DOMAIN_SEPARATOR, MIN_FORGET_FENCE_DIGEST_LEN,
 };
 
 pub mod delivery_lifecycle;

@@ -18,7 +18,10 @@ pub enum AppliedUseStatus {
 
 /// Verified input passed from Owner G (`ValidatedAppliedDecision`) into the
 /// durable storage port.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// Intentionally does not implement `Deserialize` so external untrusted JSON
+/// payloads cannot bypass Owner G validation directly into storage.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct AppliedDecisionCommit {
     pub identity_key: String,
     pub context_id: String,

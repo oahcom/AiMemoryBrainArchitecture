@@ -4,6 +4,7 @@
 pub mod authority;
 pub mod canonical_commit_authority;
 pub mod conflict_store;
+mod context_applied_ledger;
 pub mod context_version_store;
 pub mod forget;
 pub mod fts5;

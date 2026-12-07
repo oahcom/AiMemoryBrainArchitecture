@@ -560,7 +560,33 @@ impl GAppliedEvaluation {
 /// Exclusive Owner G authority capable of minting `ValidatedAppliedDecision`.
 pub struct GAppliedAuthority;
 
+/// Independent authority-evidence verifier port consumed by `GAppliedAuthority`.
+///
+/// Production callers must supply an implementation backed by real C/H/COC/I/D/Storage
+/// verifiers rather than trusting caller-asserted booleans.
+pub trait GAppliedEvidenceVerifier {
+    fn verify_gates(
+        &self,
+        identity: &GAppliedIdentity,
+        evidence: &GAppliedEvidenceSet,
+    ) -> GAppliedGates;
+}
+
 impl GAppliedAuthority {
+    /// Evaluates a candidate identity and evidence bundle using an independent
+    /// `GAppliedEvidenceVerifier`, replacing any caller-supplied gate flags with
+    /// the verifier's authoritative gate results before evaluation.
+    pub fn evaluate_with_verifier(
+        identity: GAppliedIdentity,
+        mut evidence: GAppliedEvidenceSet,
+        verifier: &impl GAppliedEvidenceVerifier,
+    ) -> Result<GAppliedEvaluation, AppliedDecisionError> {
+        identity.validate()?;
+        evidence.validate()?;
+        evidence.gates = verifier.verify_gates(&identity, &evidence);
+        Self::evaluate(identity, evidence)
+    }
+
     /// Evaluates a candidate identity and evidence bundle.
     ///
     /// - Fails closed with `Err(AppliedDecisionError)` if identity, forget-fence,

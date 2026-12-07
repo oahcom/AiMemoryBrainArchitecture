@@ -11,6 +11,9 @@ use memory_storage::{
 use memory_storage_sqlite::context_version_store::{
     ContextVersionStoreError, ImmutableContextVersion, PinnedTruthRef, SqliteContextVersionStore,
 };
+use sha2::{Digest, Sha256};
+
+const EVIDENCE_DOMAIN_SEPARATOR: &[u8] = b"AIMBA-G-APPLIED-EVIDENCE-v1\0";
 
 fn temp_db_path(label: &str) -> PathBuf {
     let nanos = SystemTime::now()
@@ -37,6 +40,19 @@ fn scope(raw: &str) -> ScopeRef {
 
 fn hex64(ch: char) -> String {
     std::iter::repeat_n(ch, 64).collect()
+}
+
+fn compute_evidence_digest(canonical_json: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(EVIDENCE_DOMAIN_SEPARATOR);
+    hasher.update(canonical_json.as_bytes());
+    let digest = hasher.finalize();
+    let mut hex = String::with_capacity(64);
+    for byte in digest {
+        use std::fmt::Write;
+        let _ = write!(&mut hex, "{byte:02x}");
+    }
+    hex
 }
 
 fn sample_context_version(
@@ -70,18 +86,24 @@ fn sample_commit(
     identity_key: String,
     context_id: &str,
     version_id: &str,
-    evidence_digest: String,
+    c_record_ref: &str,
     namespace: &str,
     high_water: u64,
 ) -> AppliedDecisionCommit {
+    let proof_ref = "d-proof-1";
+    let proof_digest = "0123456789abcdef0123456789abcdef";
+    let canonical_evidence_json = format!(
+        "{{\"c_outcome\":\"HANDOFF_ACCEPTED\",\"c_outcome_record_ref\":\"{c_record_ref}\",\"extra_evidence\":{{}},\"forget_fence\":{{\"forget_fence_currentness_proof_digest\":\"{proof_digest}\",\"forget_fence_currentness_proof_ref\":\"{proof_ref}\",\"forget_fence_generation_high_water\":{high_water},\"forget_fence_namespace_ref\":\"{namespace}\"}},\"gates\":{{\"c_outcome_authenticated\":true,\"coc_terminal_proof_valid\":true,\"d_forget_fence_clear\":true,\"g_context_delivery_current\":true,\"h_evidence_authenticated\":true,\"i_authorization_current\":true,\"storage_terminal_resolution_valid\":true}},\"h_evidence_ref\":\"h-ev-1\",\"permission_epoch\":1}}"
+    );
+    let evidence_digest = compute_evidence_digest(&canonical_evidence_json);
     AppliedDecisionCommit {
         identity_key,
         context_id: context_id.to_string(),
         context_version_id: version_id.to_string(),
         evidence_digest,
-        canonical_evidence_json: format!("{{\"c_outcome\":\"HANDOFF_ACCEPTED\",\"hw\":{high_water}}}"),
-        forget_fence_currentness_proof_ref: "d-proof-1".to_string(),
-        forget_fence_currentness_proof_digest: "0123456789abcdef0123456789abcdef".to_string(),
+        canonical_evidence_json,
+        forget_fence_currentness_proof_ref: proof_ref.to_string(),
+        forget_fence_currentness_proof_digest: proof_digest.to_string(),
         forget_fence_namespace_ref: namespace.to_string(),
         forget_fence_generation_high_water: high_water,
     }
@@ -90,7 +112,7 @@ fn sample_commit(
 #[test]
 fn full_applied_commits_and_survives_restart_idempotent_replay() {
     let path = temp_db_path("restart_replay");
-    let commit = sample_commit(hex64('a'), "ctx-1", "cv-1", hex64('1'), "ns:ws-1", 0);
+    let commit = sample_commit(hex64('a'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 0);
 
     let first_receipt = {
         let mut store = SqliteContextVersionStore::open(&path).unwrap();
@@ -106,7 +128,6 @@ fn full_applied_commits_and_survives_restart_idempotent_replay() {
         }
     };
 
-    // Simulate process restart by opening a fresh store handle on the same file.
     let mut restarted = SqliteContextVersionStore::open(&path).unwrap();
     let loaded = restarted
         .read_applied_receipt(&commit.identity_key)
@@ -115,7 +136,6 @@ fn full_applied_commits_and_survives_restart_idempotent_replay() {
     assert_eq!(loaded, first_receipt);
     assert_eq!(loaded.use_status, AppliedUseStatus::Current);
 
-    // Same identity + same evidence digest replays idempotently with original record_id.
     let replay = restarted
         .commit_applied_decision(&commit, "ns:ws-1", "2026-12-08T00:00:02Z")
         .unwrap();
@@ -132,7 +152,7 @@ fn same_identity_changed_evidence_quarantines_conflict_without_overwriting_origi
         .commit_version(&sample_context_version("ctx-1", "cv-1", "fact-1"))
         .unwrap();
 
-    let first = sample_commit(hex64('b'), "ctx-1", "cv-1", hex64('1'), "ns:ws-1", 0);
+    let first = sample_commit(hex64('b'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 0);
     let committed = match store
         .commit_applied_decision(&first, "ns:ws-1", "2026-12-08T00:00:01Z")
         .unwrap()
@@ -141,7 +161,7 @@ fn same_identity_changed_evidence_quarantines_conflict_without_overwriting_origi
         other => panic!("expected Committed, got {other:?}"),
     };
 
-    let conflicting = sample_commit(hex64('b'), "ctx-1", "cv-1", hex64('2'), "ns:ws-1", 0);
+    let conflicting = sample_commit(hex64('b'), "ctx-1", "cv-1", "c-rec-2-tampered", "ns:ws-1", 0);
     let outcome = store
         .commit_applied_decision(&conflicting, "ns:ws-1", "2026-12-08T00:00:02Z")
         .unwrap();
@@ -154,7 +174,6 @@ fn same_identity_changed_evidence_quarantines_conflict_without_overwriting_origi
         other => panic!("expected Conflict, got {other:?}"),
     }
 
-    // Original Applied row remains immutable and conflict count is 1 after restart.
     drop(store);
     let reopened = SqliteContextVersionStore::open(&path).unwrap();
     let stored = reopened
@@ -195,7 +214,22 @@ fn non_accepted_and_unknown_outcomes_persist_as_unresolved_and_never_promote() {
         assert!(store.read_applied_receipt(key).unwrap().is_none());
     }
 
-    // Restart: unresolved records stay unresolved, never promoted to Applied.
+    // Conflicting digest for an existing unresolved key is quarantined without overwriting.
+    let conflicting_unresolved = AppliedUnresolvedCommit {
+        identity_key: cases[0].0.clone(),
+        outcome_kind: "IN_DOUBT".to_string(),
+        block_reason: "c_outcome=IN_DOUBT".to_string(),
+        evidence_digest: hex64('f'),
+        record_json: "{\"outcome\":\"IN_DOUBT\"}".to_string(),
+    };
+    assert_eq!(
+        store
+            .record_unresolved_outcome(&conflicting_unresolved, "2026-12-08T00:00:02Z")
+            .unwrap_err(),
+        ContextVersionStoreError::AlreadyExists
+    );
+    assert_eq!(store.conflict_count(&cases[0].0).unwrap(), 1);
+
     drop(store);
     let reopened = SqliteContextVersionStore::open(&path).unwrap();
     let persisted = reopened
@@ -216,7 +250,7 @@ fn forget_fence_before_applied_blocks_commit_atomically() {
         .unwrap();
     store.record_forget_fence("FactRevision", "fact-1", 5).unwrap();
 
-    let commit = sample_commit(hex64('c'), "ctx-1", "cv-1", hex64('1'), "ns:ws-1", 5);
+    let commit = sample_commit(hex64('c'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 5);
     let outcome = store
         .commit_applied_decision(&commit, "ns:ws-1", "2026-12-08T00:00:01Z")
         .unwrap();
@@ -235,7 +269,7 @@ fn forget_after_applied_preserves_history_and_invalidates_current_use_without_re
         .commit_version(&sample_context_version("ctx-1", "cv-1", "fact-1"))
         .unwrap();
 
-    let commit = sample_commit(hex64('d'), "ctx-1", "cv-1", hex64('1'), "ns:ws-1", 0);
+    let commit = sample_commit(hex64('d'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 0);
     let committed = match store
         .commit_applied_decision(&commit, "ns:ws-1", "2026-12-08T00:00:01Z")
         .unwrap()
@@ -245,7 +279,6 @@ fn forget_after_applied_preserves_history_and_invalidates_current_use_without_re
     };
     assert_eq!(committed.use_status, AppliedUseStatus::Current);
 
-    // Later effective Forget must preserve historical record_id/digest and mark InvalidatedForCurrentUse.
     store.record_forget_fence("FactRevision", "fact-1", 42).unwrap();
 
     let after_forget = store
@@ -261,7 +294,6 @@ fn forget_after_applied_preserves_history_and_invalidates_current_use_without_re
         }
     );
 
-    // Replaying the same decision after Forget MUST NOT resurrect Current use_status.
     let replay = store
         .commit_applied_decision(&commit, "ns:ws-1", "2026-12-08T00:00:05Z")
         .unwrap();
@@ -278,8 +310,7 @@ fn stale_high_water_namespace_mismatch_and_missing_version_fail_closed() {
         .unwrap();
     store.record_forget_fence("FactRevision", "fact-other", 20).unwrap();
 
-    // 1. Stale high-water (10 < 20)
-    let stale = sample_commit(hex64('5'), "ctx-1", "cv-1", hex64('1'), "ns:ws-1", 10);
+    let stale = sample_commit(hex64('5'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 10);
     assert_eq!(
         store
             .commit_applied_decision(&stale, "ns:ws-1", "2026-12-08T00:00:01Z")
@@ -290,8 +321,7 @@ fn stale_high_water_namespace_mismatch_and_missing_version_fail_closed() {
         }
     );
 
-    // 2. Namespace mismatch
-    let wrong_ns = sample_commit(hex64('6'), "ctx-1", "cv-1", hex64('1'), "ns:other", 20);
+    let wrong_ns = sample_commit(hex64('6'), "ctx-1", "cv-1", "c-rec-1", "ns:other", 20);
     assert_eq!(
         store
             .commit_applied_decision(&wrong_ns, "ns:ws-1", "2026-12-08T00:00:01Z")
@@ -302,8 +332,7 @@ fn stale_high_water_namespace_mismatch_and_missing_version_fail_closed() {
         }
     );
 
-    // 3. Missing context version
-    let missing_cv = sample_commit(hex64('7'), "ctx-1", "cv-missing", hex64('1'), "ns:ws-1", 20);
+    let missing_cv = sample_commit(hex64('7'), "ctx-1", "cv-missing", "c-rec-1", "ns:ws-1", 20);
     assert_eq!(
         store
             .commit_applied_decision(&missing_cv, "ns:ws-1", "2026-12-08T00:00:01Z")
@@ -323,7 +352,7 @@ fn concurrent_forget_and_applied_threads_linearize_without_toctou() {
         }
 
         let key = format!("{round:064x}");
-        let commit = sample_commit(key.clone(), "ctx-race", "cv-race", hex64('f'), "ns:race", 0);
+        let commit = sample_commit(key.clone(), "ctx-race", "cv-race", "c-race", "ns:race", 0);
 
         let barrier = Arc::new(Barrier::new(2));
         let p1 = path.clone();
@@ -388,8 +417,7 @@ fn future_high_water_fails_closed_strictly() {
         .record_forget_fence("FactRevision", "fact-other", 10)
         .unwrap();
 
-    // Claiming a future/forged high-water (99 > 10) MUST fail closed.
-    let future = sample_commit(hex64('8'), "ctx-1", "cv-1", hex64('1'), "ns:ws-1", 99);
+    let future = sample_commit(hex64('8'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 99);
     assert_eq!(
         store
             .commit_applied_decision(&future, "ns:ws-1", "2026-12-08T00:00:01Z")
@@ -411,7 +439,8 @@ fn uppercase_hex_keys_normalize_symmetrically_across_reads_and_writes() {
 
     let upper_key = hex64('A');
     let lower_key = hex64('a');
-    let commit = sample_commit(upper_key.clone(), "ctx-1", "cv-1", hex64('B'), "ns:ws-1", 0);
+    let mut commit = sample_commit(upper_key.clone(), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 0);
+    commit.evidence_digest = commit.evidence_digest.to_ascii_uppercase();
     let receipt = match store
         .commit_applied_decision(&commit, "ns:ws-1", "2026-12-08T00:00:01Z")
         .unwrap()
@@ -433,7 +462,6 @@ fn committed_and_unresolved_tables_are_mutually_exclusive() {
         .unwrap();
 
     let key = hex64('9');
-    // 1. Record UNKNOWN first
     let unresolved = AppliedUnresolvedCommit {
         identity_key: key.clone(),
         outcome_kind: "UNKNOWN".to_string(),
@@ -446,8 +474,7 @@ fn committed_and_unresolved_tables_are_mutually_exclusive() {
         .unwrap();
     assert!(store.read_unresolved_outcome(&key).unwrap().is_some());
 
-    // 2. Subsequent valid Full Applied clears unresolved atomically
-    let commit = sample_commit(key.clone(), "ctx-1", "cv-1", hex64('1'), "ns:ws-1", 0);
+    let commit = sample_commit(key.clone(), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 0);
     assert!(matches!(
         store
             .commit_applied_decision(&commit, "ns:ws-1", "2026-12-08T00:00:02Z")
@@ -456,7 +483,6 @@ fn committed_and_unresolved_tables_are_mutually_exclusive() {
     ));
     assert!(store.read_unresolved_outcome(&key).unwrap().is_none());
 
-    // 3. Attempting to record unresolved for an already-committed key is rejected
     let err = store
         .record_unresolved_outcome(&unresolved, "2026-12-08T00:00:03Z")
         .unwrap_err();
@@ -471,7 +497,7 @@ fn wrong_namespace_cannot_probe_receipt_or_pollute_conflicts_for_existing_key() 
         .unwrap();
 
     let key = hex64('7');
-    let legit = sample_commit(key.clone(), "ctx-1", "cv-1", hex64('1'), "ns:ws-1", 0);
+    let legit = sample_commit(key.clone(), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 0);
     assert!(matches!(
         store
             .commit_applied_decision(&legit, "ns:ws-1", "2026-12-08T00:00:01Z")
@@ -479,8 +505,7 @@ fn wrong_namespace_cannot_probe_receipt_or_pollute_conflicts_for_existing_key() 
         AppliedPersistOutcome::Committed(_)
     ));
 
-    // Wrong namespace with conflicting digest must be rejected BEFORE touching conflicts table.
-    let probe = sample_commit(key.clone(), "ctx-1", "cv-1", hex64('2'), "ns:attacker", 0);
+    let probe = sample_commit(key.clone(), "ctx-1", "cv-1", "c-rec-2", "ns:attacker", 0);
     assert_eq!(
         store
             .commit_applied_decision(&probe, "ns:ws-1", "2026-12-08T00:00:02Z")
@@ -491,4 +516,44 @@ fn wrong_namespace_cannot_probe_receipt_or_pollute_conflicts_for_existing_key() 
         }
     );
     assert_eq!(store.conflict_count(&key).unwrap(), 0);
+}
+
+#[test]
+fn forged_digest_non_accepted_or_failed_gate_rejected_by_storage_boundary() {
+    let mut store = SqliteContextVersionStore::in_memory().unwrap();
+    store
+        .commit_version(&sample_context_version("ctx-1", "cv-1", "fact-1"))
+        .unwrap();
+
+    // 1. Forged evidence_digest (does not match canonical_evidence_json)
+    let mut forged_digest = sample_commit(hex64('e'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 0);
+    forged_digest.evidence_digest = hex64('0');
+    assert!(matches!(
+        store.commit_applied_decision(&forged_digest, "ns:ws-1", "2026-12-08T00:00:01Z"),
+        Err(ContextVersionStoreError::CorruptedVersion(_))
+    ));
+
+    // 2. Non-HANDOFF_ACCEPTED c_outcome with matching digest is still rejected
+    let mut bad_outcome = sample_commit(hex64('e'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 0);
+    bad_outcome.canonical_evidence_json = bad_outcome
+        .canonical_evidence_json
+        .replace("HANDOFF_ACCEPTED", "UNKNOWN");
+    bad_outcome.evidence_digest = compute_evidence_digest(&bad_outcome.canonical_evidence_json);
+    assert!(matches!(
+        store.commit_applied_decision(&bad_outcome, "ns:ws-1", "2026-12-08T00:00:01Z"),
+        Err(ContextVersionStoreError::CorruptedVersion(_))
+    ));
+
+    // 3. Single failed gate with matching digest is rejected
+    let mut bad_gate = sample_commit(hex64('e'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 0);
+    bad_gate.canonical_evidence_json = bad_gate
+        .canonical_evidence_json
+        .replace("\"d_forget_fence_clear\":true", "\"d_forget_fence_clear\":false");
+    bad_gate.evidence_digest = compute_evidence_digest(&bad_gate.canonical_evidence_json);
+    assert!(matches!(
+        store.commit_applied_decision(&bad_gate, "ns:ws-1", "2026-12-08T00:00:01Z"),
+        Err(ContextVersionStoreError::CorruptedVersion(_))
+    ));
+
+    assert!(store.read_applied_receipt(&hex64('e')).unwrap().is_none());
 }
