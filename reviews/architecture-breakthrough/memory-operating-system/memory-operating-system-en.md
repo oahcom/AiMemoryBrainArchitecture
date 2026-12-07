@@ -36,6 +36,15 @@ Forget, Permission, Security, Scope and Authority are hard gates independent of 
 
 Scheduling may distinguish interactive Recall, explicit Recall, Context planning, background refresh, cache reclaim, compaction and maintenance. These are scheduling inputs, not domain permissions.
 
+Before submitting a MemoryResourceRequest, scheduling inputs must be normalized to the RM resource_class enum as follows:
+
+- Interactive Recall and explicit Recall -> interactive_recall.
+- Context planning -> context_plan.
+- Background refresh -> background_refresh.
+- Cache reclaim, compaction and maintenance -> maintenance.
+
+The RM contract accepts only these four resource_class values. Unknown or unmapped resource classes must be rejected; they must not be silently coerced into another class. This mapping does not grant domain permission or change the independent Forget, Permission, Security, Scope or Authority gates.
+
 ## 3. Three Alternatives
 
 | Alternative | Description | Assessment |
@@ -93,7 +102,7 @@ A fixed-seed synthetic experiment reported 30 tasks, 720 candidates and a 9,000-
 | Rerank+Budget | 0.5417 | 0.2863 | 0.8141 | None |
 | Unified RM | 0.5083 | 0.2699 | 0.8554 | None |
 
-Unified RM's reported local selection latency was 0.324 ms median vs 0.099 ms for Direct Top-K. It improved fairness but reduced recall/precision and increased latency. These are historical synthetic results, not production measurements or grounds to replace the architecture.
+Historical median selection latency is TO_VALIDATE. The reported values of 0.324 ms for Unified RM and 0.099 ms for Direct Top-K do not match the corresponding 0.306 ms and 0.095 ms values in prototype-and-benchmarks.md. No shared experiment ID establishes that these figures belong to the same experiment or identifies which values should be authoritative. The latency comparison must therefore remain unvalidated. These are historical synthetic results, not production measurements or grounds to replace the architecture.
 
 ## 6. Open Questions
 

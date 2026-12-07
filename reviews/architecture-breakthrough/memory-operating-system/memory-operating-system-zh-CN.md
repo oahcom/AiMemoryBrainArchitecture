@@ -36,6 +36,15 @@ Forget、Permission、Security、Scope 和 Authority 是独立于资源优先级
 
 调度可区分交互式 Recall、显式 Recall、Context Planning、后台刷新、缓存回收、Compaction 和 Maintenance。这些是调度输入，不是领域权限。
 
+提交 MemoryResourceRequest 前，必须将调度输入规范化为 RM 的 resource_class 枚举，映射如下：
+
+- 交互式 Recall 和显式 Recall -> interactive_recall。
+- Context Planning -> context_plan。
+- 后台刷新 -> background_refresh。
+- 缓存回收、Compaction 和 Maintenance -> maintenance。
+
+RM 契约仅接受以上四种 resource_class 值。未知或未映射的资源类别必须拒绝，不得静默转换为其他类别。此映射不授予领域权限，也不改变 Forget、Permission、Security、Scope 和 Authority 的独立硬门禁。
+
 ## 3. 三种架构方案
 
 | 方案 | 描述 | 评估 |
@@ -93,7 +102,7 @@ Forget、Permission、Security、Scope 和 Authority 是独立于资源优先级
 | Rerank+Budget | 0.5417 | 0.2863 | 0.8141 | 无 |
 | Unified RM | 0.5083 | 0.2699 | 0.8554 | 无 |
 
-Unified RM 本地选择延迟中位数为 0.324 ms，Direct Top-K 为 0.099 ms。前者提高公平度，但降低 Recall/Precision 并增加延迟。以上仅为历史合成结果，不是生产测量，也不足以支持替换现有架构。
+历史中位选择延迟标记为 TO_VALIDATE。Unified RM 报告值 0.324 ms 与 Direct Top-K 报告值 0.099 ms，分别与 prototype-and-benchmarks.md 中对应的 0.306 ms 和 0.095 ms 不一致。现有文档没有提供共同的实验 ID，无法证明这些数值来自同一实验，也无法确定哪组数值应作为权威结果。因此，延迟比较必须保持未验证状态。以上仅为历史合成结果，不是生产测量，也不足以支持替换现有架构。
 
 ## 6. 未决问题
 

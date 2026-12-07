@@ -50,7 +50,9 @@ Does a shared resource allocator improve fairness under contention, and what qua
 | Starved tasks | 1 | 0 | **0** |
 | Jain fairness | 0.8325 | 0.8141 | **0.8554** |
 | Budget utilization | 0.9997 | 0.9996 | 0.9973 |
-| Median selection latency (ms) | **0.095** | 0.119 | 0.306 |
+| Median selection latency (ms) | TO_VALIDATE | 0.119 | TO_VALIDATE |
+
+The Direct Top-K and Unified RM median selection latency values are TO_VALIDATE. Their values cannot be reconciled with memory-operating-system-en.md and memory-operating-system-zh-CN.md because the documents provide no shared experiment ID or sufficient provenance to establish which reported values are authoritative. The Rerank + Budget value remains the historical reported value and is not independently validated by this clarification.
 
 ## Interpretation
 
