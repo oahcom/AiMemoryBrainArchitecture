@@ -30,13 +30,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_approval as ra
 from release_train_integration import (
     audit_integrated_commits,
+    diagnose_nonstandard_pr_bases,
+    diagnose_superseded_integrations,
     build_integration_protection_payload,
     fetch_release_branch,
+    eject_replay_failures,
     initialize_staging_branch,
     retarget_open_prs,
     should_keep_release_branch_locked,
     sync_release_branch_to_main,
 )
+from release_train_phase2 import run_phase2_promotion
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 REQUIRED_CHECKS: Tuple[str, ...] = (
@@ -830,6 +834,26 @@ class GitHubCLI:
             raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
         return proc.stdout
 
+    def _run_with_transient_retry(
+        self,
+        args: Sequence[str],
+        *,
+        attempts: int = 3,
+        backoff_seconds: float = 0.5,
+    ) -> str:
+        """Retry bounded GitHub transient gateway failures without retrying other errors."""
+        for attempt in range(attempts):
+            try:
+                return self._run(args)
+            except RuntimeError as exc:
+                message = str(exc)
+                if not any(code in message for code in ("HTTP 502", "HTTP 503", "HTTP 504", "502 Bad Gateway", "503 Service Unavailable", "504 Gateway Timeout")):
+                    raise
+                if attempt + 1 >= attempts:
+                    raise
+                time.sleep(backoff_seconds * (2 ** attempt))
+        raise AssertionError("unreachable retry loop")
+
     def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None, timeout: Optional[int] = 180) -> str:
         """Run a remote git command with GH_TOKEN injected strictly via env (zero argv /proc/cmdline or disk exposure)."""
         token = (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
@@ -945,7 +969,15 @@ class GitHubCLI:
     def get_pr_metadata(self, pr_number: int) -> Dict[str, Any]:
         out = self._run([
             "gh", "pr", "view", str(pr_number), "-R", self.repo,
-            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit",
+            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit,closingIssuesReferences,files",
+        ])
+        return json.loads(out)
+
+    def list_open_prs_for_diagnostics(self) -> List[Dict[str, Any]]:
+        """Fetch read-only open-PR issue/base metadata for integration diagnostics."""
+        out = self._run([
+            "gh", "pr", "list", "-R", self.repo, "--state", "open",
+            "--limit", "1000", "--json", "number,baseRefName,closingIssuesReferences,files",
         ])
         return json.loads(out)
 
@@ -1086,39 +1118,103 @@ class GitHubCLI:
 
     def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
         bases = ["main"]
-        if today_branch and today_branch not in bases:
+        if today_branch and re.fullmatch(r"release/\d{4}-\d{2}-\d{2}", today_branch) and today_branch not in bases:
             bases.append(today_branch)
-        seen: Dict[int, CandidatePR] = {}
+        metadata_by_number: Dict[int, Dict[str, Any]] = {}
         for base in bases:
-            out = self._run([
+            out = self._run_with_transient_retry([
                 "gh", "pr", "list", "-R", self.repo,
                 "--base", base,
                 "--state", "open",
                 "--limit", "500",
-                "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
+                "--json", "number,title,headRefOid,baseRefName,isDraft,labels,createdAt,updatedAt",
             ])
             for item in json.loads(out):
+                if not isinstance(item, dict):
+                    raise ValueError(f"Malformed PR metadata entry for base {base}: expected object")
                 num = int(item["number"])
-                if num in seen:
+                if num in metadata_by_number:
                     continue
-                checks: Dict[str, str] = {}
-                for c in item.get("statusCheckRollup") or []:
+                actual_base = item.get("baseRefName") or base
+                if not isinstance(actual_base, str) or actual_base not in bases:
+                    continue
+                item["_actual_base"] = actual_base
+                metadata_by_number[num] = item
+
+        candidates: List[CandidatePR] = []
+        for num, item in metadata_by_number.items():
+            raw_labels = item.get("labels")
+            if raw_labels is None:
+                raw_labels = []
+            if not isinstance(raw_labels, list):
+                raise ValueError(f"Malformed labels for PR #{num}: expected list or null")
+            labels: List[str] = []
+            for index, label in enumerate(raw_labels):
+                if not isinstance(label, dict) or not isinstance(label.get("name"), str):
+                    raise ValueError(
+                        f"Malformed label at index {index} for PR #{num}: expected object with string name"
+                    )
+                labels.append(label["name"])
+            is_draft = bool(item.get("isDraft", False))
+            # Keep draft/blocked entries in the CandidatePR result so the existing
+            # selector reports its established skip reason, but do not enrich them.
+            should_enrich = not is_draft and not any(lb in BLOCKING_LABELS for lb in labels)
+            checks: Dict[str, str] = {}
+            comments: List[str] = []
+            if should_enrich:
+                detail_out = self._run_with_transient_retry([
+                    "gh", "pr", "view", str(num), "-R", self.repo,
+                    "--json", "headRefOid,statusCheckRollup,comments",
+                ])
+                details = json.loads(detail_out)
+                if not isinstance(details, dict):
+                    raise ValueError(f"Malformed enrichment payload for PR #{num}: expected object")
+                if "headRefOid" in details:
+                    detail_head_sha = details["headRefOid"]
+                    if not isinstance(detail_head_sha, str):
+                        raise ValueError(f"Malformed headRefOid for PR #{num}: expected string when present")
+                    if detail_head_sha:
+                        item["headRefOid"] = detail_head_sha
+                raw_checks = details.get("statusCheckRollup")
+                if raw_checks is None:
+                    raw_checks = []
+                if not isinstance(raw_checks, list):
+                    raise ValueError(f"Malformed statusCheckRollup for PR #{num}: expected list or null")
+                for index, c in enumerate(raw_checks):
+                    if not isinstance(c, dict):
+                        raise ValueError(
+                            f"Malformed statusCheckRollup entry at index {index} for PR #{num}: expected object"
+                        )
                     name = c.get("name") or c.get("context") or ""
                     if name:
                         checks[name] = (c.get("conclusion") or c.get("state") or "").lower()
-                comments = [str(c.get("body") or "") for c in (item.get("comments") or [])]
-                seen[num] = CandidatePR(
-                    number=num,
-                    title=str(item.get("title") or ""),
-                    head_sha=str(item["headRefOid"]),
-                    created_at=str(item.get("createdAt") or ""),
-                    is_draft=bool(item.get("isDraft", False)),
-                    labels=[lb.get("name", "") for lb in (item.get("labels") or [])],
-                    checks=checks,
-                    comments=comments,
-                    base_branch=str(item.get("baseRefName") or base),
-                )
-        return list(seen.values())
+                raw_comments = details.get("comments")
+                if raw_comments is None:
+                    raw_comments = []
+                if not isinstance(raw_comments, list):
+                    raise ValueError(f"Malformed comments for PR #{num}: expected list or null")
+                for index, comment in enumerate(raw_comments):
+                    if not isinstance(comment, dict):
+                        raise ValueError(
+                            f"Malformed comment entry at index {index} for PR #{num}: expected object"
+                        )
+                    if comment.get("body") is not None and not isinstance(comment.get("body"), str):
+                        raise ValueError(
+                            f"Malformed comment body at index {index} for PR #{num}: expected string or null"
+                        )
+                comments = [c.get("body") or "" for c in raw_comments]
+            candidates.append(CandidatePR(
+                number=num,
+                title=str(item.get("title") or ""),
+                head_sha=str(item.get("headRefOid") or ""),
+                created_at=str(item.get("createdAt") or item.get("updatedAt") or ""),
+                is_draft=is_draft,
+                labels=labels,
+                checks=checks,
+                comments=comments,
+                base_branch=str(item["_actual_base"]),
+            ))
+        return candidates
 
     def get_check_runs(self, sha: str) -> List[Dict[str, Any]]:
         out = self._run(["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"])
@@ -1192,6 +1288,81 @@ class GitHubCLI:
             "--notes", notes,
         ])
         return final_tag
+
+
+def _emit_integration_diagnostics(
+    gh: Any,
+    verified_integrated: Sequence[Dict[str, Any]],
+    today_branch: str,
+) -> Dict[str, Dict[str, Any]]:
+    """Emit best-effort, read-only diagnostics without changing release eligibility."""
+    open_prs: Optional[List[Dict[str, Any]]] = None
+    open_prs_error: Optional[str] = None
+    try:
+        raw_open_prs = gh.list_open_prs_for_diagnostics()
+        open_prs = []
+        for item in raw_open_prs:
+            if isinstance(item, dict):
+                issue_refs = item.get("closingIssuesReferences") or []
+                issue_numbers = [
+                    issue.get("number") for issue in issue_refs
+                    if isinstance(issue, dict) and isinstance(issue.get("number"), int)
+                    and not isinstance(issue.get("number"), bool)
+                ]
+                changed_files = [
+                    entry.get("path") for entry in (item.get("files") or [])
+                    if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+                ]
+                open_prs.append({
+                    **item,
+                    "issue_numbers": issue_numbers,
+                    "changed_files": changed_files,
+                })
+            else:
+                open_prs.append(item)
+    except Exception as exc:
+        open_prs_error = f"{type(exc).__name__}: {exc}"
+
+    integrated_records: List[Dict[str, Any]] = []
+    for item in verified_integrated:
+        meta = item.get("pr_meta") or {}
+        issue_refs = meta.get("closingIssuesReferences") or []
+        issue_numbers = [
+            issue.get("number") for issue in issue_refs
+            if isinstance(issue, dict) and isinstance(issue.get("number"), int)
+            and not isinstance(issue.get("number"), bool)
+        ]
+        commit = item.get("commit") or {}
+        integrated_records.append({
+            "sha": str(commit.get("sha") or "") if isinstance(commit, dict) else "",
+            "pr_number": item.get("pr_number"),
+            "issue_numbers": issue_numbers,
+            "changed_files": [
+                entry.get("path") for entry in (meta.get("files") or [])
+                if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+            ],
+        })
+
+    superseded = diagnose_superseded_integrations(open_prs, integrated_records)
+    nonstandard = diagnose_nonstandard_pr_bases(open_prs, today_branch)
+    if open_prs_error:
+        superseded["status"] = "incomplete"
+        nonstandard["status"] = "incomplete"
+        superseded["open_prs_error"] = open_prs_error
+        nonstandard["open_prs_error"] = open_prs_error
+    for name, report in (
+        ("superseded_integrations", superseded),
+        ("nonstandard_pr_bases", nonstandard),
+    ):
+        print(
+            f"[release-train] integration diagnostic: "
+            f"{json.dumps({'diagnostic': name, **report}, ensure_ascii=False, sort_keys=True)}",
+            file=sys.stderr,
+        )
+    return {
+        "superseded_integrations": superseded,
+        "nonstandard_pr_bases": nonstandard,
+    }
 
 
 def wait_for_required_checks(
@@ -1374,43 +1545,17 @@ def run_release_train(
                     clone_args.extend(["--reference-if-able", ref_repo])
                 gh._git_remote([*clone_args, repo_url, rdir])
                 gh._git_remote(["fetch", "origin", pending_tx["target_sha"]], cwd=rdir)
-                live_main = gh._run(["git", "rev-parse", "HEAD"], cwd=rdir).strip()
-                target_sha = str(pending_tx["target_sha"])
-                main_before = str(pending_tx["main_before"])
-                if live_main not in (main_before, target_sha):
-                    raise RuntimeError(
-                        f"Phase 2 recovery aborted: main diverged ({live_main[:12]} not in {main_before[:12]}, {target_sha[:12]})"
-                    )
-                if live_main != target_sha:
-                    with gh.brief_unlock("main", allow_force_push=False):
-                        gh._git_remote(["push", "origin", f"{target_sha}:refs/heads/main"], cwd=rdir)
-                rec_today = str(pending_tx["today_branch"])
-                rec_next = str(pending_tx["next_branch"])
-                gh.ensure_branch(rec_today, main_before)
-                gh.reconcile_integration_release_protection(rec_today, load_required_checks(), locked=True)
-                gh._git_remote(["fetch", "origin", rec_today], cwd=rdir)
-                live_today = gh._run(["git", "rev-parse", "FETCH_HEAD"], cwd=rdir).strip()
-                if live_today != target_sha:
-                    with gh.brief_unlock(rec_today, allow_force_push=False):
-                        gh._git_remote(["push", "origin", f"{target_sha}:refs/heads/{rec_today}"], cwd=rdir)
-                rec_tag = gh.create_github_release(
-                    str(pending_tx["tag_base"]),
-                    target_sha,
-                    str(pending_tx.get("release_notes") or f"Recovered release {pending_tx['tag_base']}"),
+                rec_tag = run_phase2_promotion(
+                    gh, rdir, pending_tx, lock_path, load_required_checks(),
+                    _write_tx_checkpoint, _clear_tx_checkpoint, retarget_open_prs,
                 )
-                gh.ensure_branch(rec_next, target_sha)
-                gh.reconcile_integration_release_protection(rec_next, load_required_checks(), locked=False)
-                retarget_open_prs(gh, rec_today, rec_next)
-                _clear_tx_checkpoint(lock_path)
                 return {
-                    "mode": "recovered_phase2",
-                    "repo": repo,
-                    "today_branch": rec_today,
-                    "next_branch": rec_next,
+                    "mode": "recovered_phase2", "repo": repo,
+                    "today_branch": pending_tx["today_branch"],
+                    "next_branch": pending_tx["next_branch"],
                     "release_tag": rec_tag,
-                    "main_before": main_before,
-                    "main_after": target_sha,
-                    "promoted": True,
+                    "main_before": pending_tx["main_before"],
+                    "main_after": pending_tx["target_sha"], "promoted": True,
                 }
 
         # Enforce freeze on main before starting.
@@ -1489,6 +1634,7 @@ def run_release_train(
                 verified_integrated, unverified_integrated = audit_integrated_commits(
                     integrated_commits, gh.get_pr_metadata, _verify_integrated_pr,
                 )
+                _emit_integration_diagnostics(gh, verified_integrated, today_branch)
                 if unverified_integrated:
                     details = "; ".join(
                         f"#{item.get('pr_number')}: {item.get('reason')}" for item in unverified_integrated
@@ -1501,7 +1647,10 @@ def run_release_train(
                 integration_base_sha, replayed_integrated, replay_ejections = initialize_staging_branch(
                     staging_branch, main_sha, verified_integrated,
                     lambda args: subprocess.run(["git", *args], cwd=tmpdir, capture_output=True, text=True, timeout=120),
+                    integration_ref=integration_ref,
+                    has_unverified=bool(unverified_integrated),
                 )
+                eject_replay_failures(gh, replay_ejections, today_branch)
                 ejected.extend(replay_ejections)
                 for item in replayed_integrated:
                     meta = item["pr_meta"]
@@ -2000,43 +2149,26 @@ def run_release_train(
                         raise RuntimeError(
                             f"TOCTOU abort: main moved during approval ({main_sha[:12]} -> {live_main_sha[:12]}); official branches untouched"
                         )
-                    # Persist cross-process Phase 2 recovery checkpoint before mutating official refs
-                    _write_tx_checkpoint(
-                        lock_path,
-                        {
-                            "repo": repo,
-                            "today_branch": today_branch,
-                            "next_branch": next_branch,
-                            "tag_base": tag_base,
-                            "main_before": main_sha,
-                            "target_sha": last_good_sha,
-                            "accepted": accepted,
-                            "release_notes": full_notes,
-                        },
-                    )
+                    phase2_tx = {
+                        "repo": repo, "today_branch": today_branch, "next_branch": next_branch,
+                        "tag_base": tag_base, "main_before": main_sha,
+                        "target_sha": last_good_sha, "accepted": accepted,
+                        "release_notes": full_notes, "completed_stages": [],
+                    }
+                    _write_tx_checkpoint(lock_path, phase2_tx)
                     promotion_started = True
-                    if live_main_sha != last_good_sha:
-                        with gh.brief_unlock("main", allow_force_push=False):
-                            gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
-                    gh.ensure_branch(today_branch, main_sha)
-                    gh.reconcile_integration_release_protection(today_branch, active_required, locked=True)
-                    gh._git_remote(["fetch", "origin", today_branch], cwd=tmpdir)
-                    live_today_sha = gh._run(["git", "rev-parse", "FETCH_HEAD"], cwd=tmpdir).strip()
-                    if live_today_sha != last_good_sha:
-                        with gh.brief_unlock(today_branch, allow_force_push=False):
-                            gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
+                    release_tag = run_phase2_promotion(
+                        gh, tmpdir, phase2_tx, lock_path, active_required,
+                        _write_tx_checkpoint, _clear_tx_checkpoint, retarget_open_prs,
+                    )
                     promoted = True
-                    release_tag = gh.create_github_release(tag_base, last_good_sha, full_notes)
-                    _clear_tx_checkpoint(lock_path)
             finally:
                 staging_guard.close()
 
-            next_base = last_good_sha if promoted else main_sha
-            gh.ensure_branch(next_branch, next_base)
-            gh.reconcile_integration_release_protection(next_branch, active_required, locked=False)
-            if promoted:
-                retarget_open_prs(gh, today_branch, next_branch)
-            elif today_branch_exists:
+            if not promoted:
+                gh.ensure_branch(next_branch, main_sha)
+                gh.reconcile_integration_release_protection(next_branch, active_required, locked=False)
+            if not promoted and today_branch_exists:
                 # Normal unpromoted exit: propagate unlock failure loudly; exception unwind uses release_guard.
                 _unlock_today_branch_if_unpromoted(propagate_errors=True)
 
