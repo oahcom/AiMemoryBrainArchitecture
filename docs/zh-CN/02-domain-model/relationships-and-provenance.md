@@ -253,4 +253,6 @@ Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记�
 
 上述状态名称是规范性确定输出，不是实现建议。规则评估必须使用精确目标/修订身份，并遵守最新已提交的 Evidence 撤回。
 
-规范写入前硬拒绝 CandidateEnvelope：(1) 缺少合法来源身份；(2) 缺少绑定精确目标的有效 Evidence/EvidenceLink；(3) 绕过明确授权 Claim-to-Fact Resolution 而声明已采信 Fact；(4) 非法、不支持或未声明的领域 Schema Version；(5) 必填字段、类型、引用、完整性或字段完整性校验失败。拒绝原子且幂等，不留部分记录或悬空绑定。
+Fact 生命周期状态唯一归属于可变 Fact 聚合：`UNSUPPORTED`、`REASSESSMENT_REQUIRED` 和终态 `INVALIDATED` MUST NOT 写入或原地修改不可变 FactRevision。聚合 MUST 持久化生命周期状态、单调递增的 `aggregate_revision` 和当前不可变 `FactRevisionRef`。可见性是派生投影，不是独立状态权威。撤回传播 MUST 使用 `expected_revision` 对聚合执行 CAS；陈旧批次 MUST NOT 发布状态或可见性。恢复 MUST 根据最新已提交撤回集合和聚合修订重新计算，原子提交聚合状态及可见性，并在成功前维持 fail-closed 保护。
+
+规范写入前硬拒绝 CandidateEnvelope：(1) 缺少合法来源身份；(2) 缺少绑定精确目标的有效 Evidence/EvidenceLink；(3) 绕过明确授权 Claim-to-Fact Resolution 或独立 V3 Attestation 而声明已采信 Fact；(4) 非法、不支持或未声明的领域 Schema Version；(5) 必填字段、类型、引用、完整性或字段完整性校验失败。所有规范持久化写入 MUST 通过 CandidateEnvelope 的同一准入边界，包括内部写入、重放、迁移和恢复。不得存在绕过五项硬拒绝规则的规范写入路径。验证、幂等身份/digest 冲突检查和持久化 MUST 位于同一原子事务边界。相同幂等键与相同规范 payload digest 返回原结果；相同键与不同 digest MUST 作为可审计冲突拒绝。拒绝原子且幂等，不留部分规范记录或悬空绑定。

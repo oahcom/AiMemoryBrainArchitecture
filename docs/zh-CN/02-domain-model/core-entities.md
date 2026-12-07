@@ -187,9 +187,10 @@ Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一�
 | recorded_at | Instant，必填 | Brain 记录时间 |
 | collector_ref | ActorRef，必填 | 捕获该证据的 Actor/组件 |
 | integrity_digest | String，可空 | 来源完整性引用 |
-| evidential_role | Enum，必填 | supports、refutes、qualifies、context_only |
 | source_reliability_ref | OpaqueId，可空 | 独立的来源可靠性评估 |
 | scope_refs | ScopeRef[]，必填 | Evidence 访问范围 |
+
+Evidence 记录属于来源级对象，MUST NOT 持有目标特定的证据角色。`supporting`、`contradicting` 和 `contextual` 专属于 EvidenceLink 关联级角色，因为同一 Evidence 对不同目标可以具有不同角色。EvidenceLink.role 是支撑计数和撤回重新评估的唯一权威字段。
 | availability_state | Enum，必填 | ACTIVE、RESTRICTED、EXPIRED、FORGOTTEN、EXTERNAL_UNAVAILABLE、RETRACTED；来源撤回 MUST 将 Evidence 转为不可逆的 `RETRACTED`。该状态属于来源级生命周期；EvidenceLink 的 `INVALIDATED` 属于独立的关联级生命周期，两者不得混淆。来源撤回时，引用该 Evidence 的有效 EvidenceLink MUST 转为 `INVALIDATED`，但该转换 MUST NOT 改变 EvidenceLink 生命周期以外的来源级状态。 |
 
 Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持久可靠。
@@ -336,7 +337,7 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 | 记录 | 独立身份及字段归属 | 生命周期 |
 |---|---|---|
 | Claim / ClaimRevision | 稳定 claim_id/ClaimRef；每个不可变 ClaimRevision 拥有独立修订身份、父修订引用、命题、认知状态、有效时间、精确 Evidence/Provenance 引用及 Scope | Claim 身份持续存在；修订不可变。未验证、有争议、已取代、被拒绝是认知/修订状态，不构成 Fact 准入。 |
-| Fact / FactRevision | 独立 Fact 身份；不可变 FactRevision 绑定精确 ClaimRevisionRef、EvidenceLink 引用、Provenance 引用、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef | 独立治理的已采信断言，不是客观真理标志；仅独立、有效且角色为 supporting 的 EvidenceLink 计入支撑；contradicting（反驳型）和 contextual（上下文型）关联 MUST NOT 计入。此类支撑全部丧失时按确定性撤回规则改变可见性/状态。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并引用 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。 |
+| Fact / FactRevision | 独立稳定 FactRef；不可变 FactRevision 绑定精确 ClaimRevisionRef、EvidenceLink 引用、Provenance 引用、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef | Fact 生命周期状态唯一归属于可变 Fact 聚合，不归属于不可变 FactRevision。聚合 MUST 持久化 `lifecycle_state`，取值为 `ACTIVE`、`REASSESSMENT_REQUIRED`、`UNSUPPORTED` 和终态 `INVALIDATED`，同时持久化单调递增的 `aggregate_revision` 及当前不可变 `FactRevisionRef`。`UNSUPPORTED` 和 `REASSESSMENT_REQUIRED` 属于聚合生命周期状态；`INVALIDATED` 必须经过独立明确的治理决定。可见性是派生投影，不是独立状态权威。每次状态转换 MUST 使用 `expected_revision` 对聚合执行 CAS；陈旧写入 MUST 被拒绝。恢复 MUST 根据最新已提交撤回集合和聚合修订重新计算，原子发布聚合状态及可见性投影，并在成功前保持 fail-closed 可见性保护。 | 独立治理的已采信断言，不是客观真理标志；仅独立、有效且角色为 supporting 的 EvidenceLink 计入支撑；contradicting（反驳型）和 contextual（上下文型）关联 MUST NOT 计入。此类支撑全部丧失时按确定性撤回规则改变可见性/状态。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并引用 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。 |
 | Evidence（来源级） | evidence_id、evidence_kind、source_ref、source_identity、source_version_identity、payload_ref/locator、observed_at、recorded_at、collector_ref、integrity_digest、source_reliability_ref、scope_refs | 来源身份和来源版本身份是独立规范化引用。来源级撤回事件 MUST 设置 `availability_state = RETRACTED` 并在 Evidence 记录本体上记录明确撤回元数据。来源级转换不可逆，并 MUST 向所有引用该来源的有效 EvidenceLink 触发正向传播。 |
 | EvidenceLink（关联级） | 唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选 assessment_ref、created_at | 独立 active/retracted/invalidated 关联生命周期，并记录 ended_at/reason。EvidenceLink 失效或撤回 MUST NOT 回写、改变或以其他方式篡改原始 Evidence 记录本体。正向传播仅更新 EvidenceLink 记录状态。 |
 | Provenance（因果级） | provenance_id、target_ref、直接 source_edges、derivation_kind、method_ref/version、derived_at、input_digest_refs、parent_provenance_refs、不完整时的 unavailable_reason | 不可变派生记录。新派生创建新的 Provenance 记录；绝不改写既有血缘。 |
