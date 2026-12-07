@@ -12,6 +12,8 @@
 
 The V3 contract establishes the normative Forget architecture.
 
+G's Applied persistence artifact remains a normative design draft pending cross-owner acceptance. Only a fresh Applied state accepted by G's Owner under the applicable current contract may be reused; a transport ACK is not Applied, and historical Applied state MUST NOT be treated as current reusable state.
+
 This report evaluates the remaining verification questions without treating historical model results as current implementation proof.
 
 The essential distinction is:

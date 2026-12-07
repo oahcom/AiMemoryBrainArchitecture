@@ -32,8 +32,8 @@ prompt_commit_trace_initial_registration: true
 scope:
   objective: >-
     Register the authorized Session Evidence package for PR #2870 while
-    preserving its eight-document architecture-research scope and rebasing the
-    branch cleanly onto the latest main.
+    preserving its eight-document architecture-research scope and recording
+    the historical initial authoring rebase onto main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb separately from authoritative PR target origin/release/2026-12-07@52dd4e8b09740348825ac8e340dbf07493340f06.
   in_scope:
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md"
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-zh-CN.md"
@@ -126,10 +126,11 @@ session_evidence:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Rebased the eight-document M21 Round 1 architecture-breakthrough review
-    set onto current main and added the Owner-authorized Work Item evidence
-    package and one INDEX row. No runtime implementation or architecture
-    approval is claimed.
+    Initially rebased the eight-document M21 Round 1 architecture-breakthrough
+    review set onto historical main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb;
+    then reconciled the PR target against authoritative origin/release/2026-12-07@52dd4e8b09740348825ac8e340dbf07493340f06
+    and added the Owner-authorized Work Item evidence package and one INDEX row.
+    No runtime implementation or architecture approval is claimed.
   files_changed:
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md"
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-zh-CN.md"

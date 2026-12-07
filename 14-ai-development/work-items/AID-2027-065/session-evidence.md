@@ -60,7 +60,7 @@ implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 - Pull request: #2870
 - Branch: `docs/pure-arch-m21-reviews-breakthrough-md`
 - Initial authoring base (historical): `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
-- Reconciled PR target baseline: `release/2026-12-07@261cce47897d8fa5a93492f8004c462dd344e47d`
+- Reconciled PR target baseline: `origin/release/2026-12-07@52dd4e8b09740348825ac8e340dbf07493340f06`
 - Original task HEAD: `8bc9df37f6af5fa8decb95f47627c9e6344f19da`
 - Date: `2026-12-06`
 - Owner authorization: Wave 23, 2026-12-06; narrow Session Evidence exception equivalent in scope to PR #2878
@@ -88,27 +88,27 @@ This work item records the Round 1 architecture-breakthrough documentation conve
 
 ## Rebase and authorized path boundary
 
-- The PR branch was fetched and rebased onto `origin/main` at `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` in an isolated worktree.
-- Rebase completed successfully: 7 original commits replayed, zero conflicts.
+- Historical initial-authoring provenance only: the PR branch was initially rebased onto `origin/main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` in an isolated worktree; this is not the final PR comparison baseline.
+- That historical initial rebase completed successfully: 7 original commits replayed, zero conflicts. The authoritative reconciled PR target and final comparison baseline is `origin/release/2026-12-07@52dd4e8b09740348825ac8e340dbf07493340f06`.
 - The original eight review documents were retained unchanged by the rebase.
 - Authorized final path set: those eight review documents, this Work Item's three files, and one appended `INDEX.md` row.
 - No other `14-ai-development/**`, `00-governance/**`, `scripts/**`, `.github/**`, or Rust path is authorized or included.
 
 ## Exact documentation diff statistics
 
-The eight pre-existing documentation paths have the following `git diff --numstat origin/main...HEAD` values. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the eight-document subtotal.
+The eight pre-existing documentation paths have the following `git diff --numstat origin/release/2026-12-07...HEAD` values against the authoritative reconciled PR target. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the eight-document subtotal.
 
 | Path | Added | Deleted |
 |---|---:|---:|
 | `reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md` | 184 | 173 |
 | `reviews/architecture-breakthrough/architecture-breakthrough-overview-zh-CN.md` | 187 | 174 |
-| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-en.md` | 198 | 42 |
-| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-zh-CN.md` | 199 | 43 |
+| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-en.md` | 200 | 42 |
+| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-zh-CN.md` | 201 | 43 |
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md` | 209 | 129 |
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md` | 206 | 130 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 106 | 30 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 106 | 31 |
-| **Eight-document subtotal** | **1395** | **752** |
+| **Eight-document subtotal** | **1399** | **752** |
 
 ## Six-Question Self-Check & Complexity-Reduction Gate
 
@@ -125,27 +125,27 @@ The repository does not define a separate canonical checklist by that exact name
 
 ## Final `git diff --numstat` ledger
 
-The following table is generated from the final committed tree relative to the exact base commit above. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The self-evidence row records this file's actual final line count.
+The following table is generated from the final committed tree using `git diff --numstat origin/release/2026-12-07...HEAD`, the authoritative reconciled PR comparison baseline. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The self-evidence row records this file's actual final line count.
 
 | Path | Added | Deleted |
 |---|---:|---:|
 | `reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md` | 184 | 173 |
 | `reviews/architecture-breakthrough/architecture-breakthrough-overview-zh-CN.md` | 187 | 174 |
-| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-en.md` | 198 | 42 |
-| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-zh-CN.md` | 199 | 43 |
+| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-en.md` | 200 | 42 |
+| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-zh-CN.md` | 201 | 43 |
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md` | 209 | 129 |
 | `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md` | 206 | 130 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 106 | 30 |
 | `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 106 | 31 |
-| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 160 | 0 |
+| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 161 | 0 |
 | `14-ai-development/work-items/AID-2027-065/prompt-v1.md` | 24 | 0 |
 | `14-ai-development/work-items/AID-2027-065/session-evidence.md` | 156 | 0 |
 | `14-ai-development/work-items/INDEX.md` | 1 | 0 |
 
 ## Verification record
 
-- Rebase: PASS, 7 commits replayed, zero conflicts.
-- Exact final path boundary: verified against the authorized 12-path PR scope; this remediation changes only the two evidence files.
+- Reconciliation with `origin/release/2026-12-07`: PASS, automatic merge completed with zero conflicts; the authorized `INDEX.md` row remains exactly `+1 / -0`.
+- Exact final path boundary: verified against the authorized 12-path PR scope; final P1 remediation is limited to the two Forget reports and two AID-2027-065 evidence files.
 - `git diff --check`: PASS.
 - Manifest parse: 420 parsed, 0 failed; session identity preflight: PASS (1 changed entry, 0 violations); prompt SHA-256/bytes/blob: PASS. Workspace schema scan: 122 pre-existing legacy findings, with no finding for AID-2027-065; blob-pin scan checked 1266/1266 pins with zero mismatch/path-missing/unbound but exited 2 INCOMPLETE on an invalid declaration in the unchanged scripts/ci/manifest-pin-ledger.md.
 - Six-question self-check and complexity-reduction gate: PASS as scoped above.
