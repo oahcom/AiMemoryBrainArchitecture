@@ -14,6 +14,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized documentation work; human identity not independently recorded"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
+# Integration-base snapshot only; live PR base SHA is resolved dynamically from GitHub PR #2885 metadata.
 base_branch: release/2026-12-07
 base_commit_sha: "9cef7e293b90c2988ae85461ed4df040abb5b8f8"
 
@@ -63,14 +64,15 @@ evidence:
   - type: repository_inspection
     description: >-
       GitHub base-tree inspection verified the historical authoring snapshot
-      at main commit 40afc35eb83761aa0f64dac893198bb064542a49: root reading-guide
+      at main commit 40afc35eb83761aa0f64dac893198bb064542a49 (HISTORICAL_ONLY): root reading-guide
       blob ae40a320a491bf7bd4056830eec8fad769c367d8 and root Accepted Receipt
-      blob 4076c72a26906f0d44395fc80103a4e519f76699. The current PR target base
-      is release/2026-12-07 commit 9cef7e293b90c2988ae85461ed4df040abb5b8f8:
-      root reading-guide blob 87f0ad2499635b8860642719b5ed5cc3b508ba20 and
-      root Accepted Receipt blob f6578f7fc72c32e81ef79e151bc66f2eab3edc96.
-      The latter pair establishes current-base provenance; the former pair
-      is retained only as historical authoring evidence.
+      blob 4076c72a26906f0d44395fc80103a4e519f76699. The prior target-base
+      snapshot at release/2026-12-07 commit 96379d9e278541acec2de0e16fd141e69019e877
+      (HISTORICAL_ONLY) pinned root reading-guide blob
+      87f0ad2499635b8860642719b5ed5cc3b508ba20 and root Accepted Receipt blob
+      f6578f7fc72c32e81ef79e151bc66f2eab3edc96 (both HISTORICAL_ONLY blob-pin
+      provenance). The live PR base SHA and head SHA are resolved dynamically
+      from GitHub PR #2885 metadata; the integration baseline is recorded above.
     verification_status: VERIFIED
   - type: claim_record
     description: >-
@@ -166,7 +168,7 @@ implementation:
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PASS (rc=0): scripts/check_document_management.py --require-changed origin/main"
-    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49; changed paths of this work item are RETIRED and permitted"
+    - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49 (HISTORICAL_ONLY test baseline); changed paths of this work item are RETIRED and permitted"
     - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PASS (rc=0): scripts/check_bilingual_docs.py with BILINGUAL-MANIFEST: COMPLETE"
     - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_work_item_manifest_schema.py; this manifest is not among the findings"
     - "Parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899 — PASS (rc=0): scripts/render_work_item_index.py --check"

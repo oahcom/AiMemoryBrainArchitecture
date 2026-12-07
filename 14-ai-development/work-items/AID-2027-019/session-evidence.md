@@ -105,7 +105,7 @@ The canonical normative Accepted Receipt source exists at:
 Its base Blob is:
 4076c72a26906f0d44395fc80103a4e519f76699
 
-These are historical authoring-base observations from main commit
+These are HISTORICAL_ONLY authoring-base observations from main commit
 40afc35eb83761aa0f64dac893198bb064542a49. They must not be represented as
 the current PR target-base observations or final PR HEAD Blob identities.
 
@@ -113,22 +113,13 @@ the current PR target-base observations or final PR HEAD Blob identities.
 
 PR: #2885
 
-Target base branch: release/2026-12-07
+Integration baseline: release/2026-12-07; the live PR base SHA and head SHA are resolved dynamically from GitHub PR #2885 metadata.
 
-Target base commit: 9cef7e293b90c2988ae85461ed4df040abb5b8f8
+Historical blob-pin provenance (HISTORICAL_ONLY):
+- Authoring snapshot commit 40afc35eb83761aa0f64dac893198bb064542a49 (HISTORICAL_ONLY); root reading-guide blob ae40a320a491bf7bd4056830eec8fad769c367d8 and root Accepted Receipt blob 4076c72a26906f0d44395fc80103a4e519f76699.
+- Prior PR target-base commit 96379d9e278541acec2de0e16fd141e69019e877 (HISTORICAL_ONLY); root reading-guide blob 87f0ad2499635b8860642719b5ed5cc3b508ba20 and root Accepted Receipt blob f6578f7fc72c32e81ef79e151bc66f2eab3edc96.
 
-Canonical root reading-guide:
-04-memory-compiler/README.md
-
-Target-base Blob: 87f0ad2499635b8860642719b5ed5cc3b508ba20
-
-Canonical root Accepted Receipt source:
-04-memory-compiler/accepted-receipt-and-idempotency-contract.md
-
-Target-base Blob: f6578f7fc72c32e81ef79e151bc66f2eab3edc96
-
-These pins describe the canonical sources at the current PR target base,
-not the historical authoring snapshot and not the PR head.
+These historical blob pins are provenance only; neither is asserted as the live PR base SHA or PR head SHA.
 
 Manifest review pins:
 - reviewed_base_sha: null
@@ -208,6 +199,8 @@ Verbatim opening of the executed input:
 ```
 # AID-2027-019 Authoring Prompt Snapshot
 
+The embedded authoring-base SHA `40afc35eb83761aa0f64dac893198bb064542a49` is HISTORICAL_ONLY prompt provenance and is retained verbatim; it is not the integration baseline.
+
 Perform the M03 documentation-only work in `oahcom/AiMemoryBrainArchitecture` on branch `docs/pure-arch-m03-docs-04-compiler`, based on `40afc35eb83761aa0f64dac893198bb064542a49`, tracked by Issue #2877 and Work Item AID-2027-019.
 
 ## Objective
@@ -277,7 +270,7 @@ results, not claims of local execution on the later INDEX-only commit
 `9fba827f27a48a65347d6ddf1e71f002f119ea97`.
 
 - `python scripts/check_document_management.py --require-changed origin/main` — PASS (rc=0).
-- `python scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49` — PRE-EXISTING-FINDINGS-ONLY (rc=1); changed paths of this work item are RETIRED and permitted.
+- `python scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49` (HISTORICAL_ONLY test baseline) — PRE-EXISTING-FINDINGS-ONLY (rc=1); changed paths of this work item are RETIRED and permitted.
 - `python scripts/check_bilingual_docs.py` with `BILINGUAL-MANIFEST: COMPLETE` — PASS (rc=0).
 - `python scripts/ci/check_work_item_manifest_schema.py` — PRE-EXISTING-FINDINGS-ONLY (rc=1); this manifest is not among the findings.
 - `python scripts/render_work_item_index.py --check` — PASS (rc=0).
