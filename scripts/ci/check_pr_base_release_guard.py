@@ -50,17 +50,38 @@ def parse_event(path: str) -> dict[str, Any]:
     if not isinstance(labels, list):
         raise MetadataError("Invalid pull_request.labels")
 
+    base_ref = base["ref"]
+    head_ref = head["ref"]
+    if not base_ref or base_ref != base_ref.strip():
+        raise MetadataError(
+            "Invalid pull_request.base.ref: empty or surrounding whitespace"
+        )
+    if not head_ref or head_ref != head_ref.strip():
+        raise MetadataError(
+            "Invalid pull_request.head.ref: empty or surrounding whitespace"
+        )
+
     base_repo = base.get("repo")
     if (
         not isinstance(base_repo, dict)
         or not isinstance(base_repo.get("full_name"), str)
         or not base_repo["full_name"].strip()
+        or base_repo["full_name"] != base_repo["full_name"].strip()
     ):
         raise MetadataError("Invalid pull_request.base.repo.full_name")
+    # GitHub may set head.repo to null for deleted/unavailable repositories.
+    # Missing repository identity is invalid metadata, never an implicit fork.
     head_repo = head.get("repo")
+    if (
+        not isinstance(head_repo, dict)
+        or not isinstance(head_repo.get("full_name"), str)
+        or not head_repo["full_name"].strip()
+        or head_repo["full_name"] != head_repo["full_name"].strip()
+    ):
+        raise MetadataError("Invalid pull_request.head.repo.full_name")
     is_same_repo = (
-        isinstance(head_repo, dict)
-        and head_repo.get("full_name") == base_repo["full_name"]
+        head_repo["full_name"].casefold()
+        == base_repo["full_name"].casefold()
     )
 
     names = []
@@ -68,9 +89,6 @@ def parse_event(path: str) -> dict[str, Any]:
         if not isinstance(label, dict) or not isinstance(label.get("name"), str):
             raise MetadataError("Invalid pull request label metadata")
         names.append(label["name"].strip().casefold())
-
-    if not base["ref"] or not head["ref"]:
-        raise MetadataError("Empty base or head branch")
 
     return {
         "number": number,
@@ -152,32 +170,47 @@ def write_summary(message: str) -> None:
 
 def evaluate(event: dict[str, Any], active: str | None) -> tuple[int, str]:
     """Return (exit code, explanation)."""
-    if event["base_ref"] != "main":
-        return 0, f"Allowed: PR base is {event['base_ref']!r}, not main."
+    base_ref = event["base_ref"]
 
-    if active is None:
-        return 0, "Allowed: no valid active release branch exists."
+    if base_ref == "main":
+        if active is None:
+            return 0, "Allowed: no valid active release branch exists."
 
-    if "allow-main-base" in event["labels"]:
-        return 0, "Allowed: explicit allow-main-base label."
+        if "allow-main-base" in event["labels"]:
+            return 0, "Allowed: explicit allow-main-base label."
 
-    if (
-        event["is_same_repo"]
-        and valid_release_branch(event["head_ref"]) is not None
-    ):
-        return 0, "Allowed: release promotion PR."
+        if (
+            event["is_same_repo"]
+            and valid_release_branch(event["head_ref"]) is not None
+        ):
+            return 0, "Allowed: release promotion PR."
 
-    number = event["number"]
-    command = f"gh pr edit {number} --base {active}"
+        number = event["number"]
+        command = f"gh pr edit {number} --base {active}"
+        message = (
+            f"PR #{number} targets main, but the active release branch is "
+            f"{active}.\n"
+            "Reason: daily business PRs must target the active release train.\n"
+            f"Fix: {command}\n"
+            "Infrastructure PR exception: add the allow-main-base label."
+        )
+        return 1, message
 
-    message = (
-        f"PR #{number} targets main, but the active release branch is "
-        f"{active}.\n"
-        f"Reason: daily business PRs must target the active release train.\n"
-        f"Fix: {command}\n"
-        "Infrastructure PR exception: add the allow-main-base label."
-    )
-    return 1, message
+    if base_ref.startswith("release/"):
+        if active is None:
+            return 0, "Allowed: no valid active release branch exists."
+        if base_ref != active:
+            command = f"gh pr edit {event['number']} --base {active}"
+            message = (
+                f"PR #{event['number']} targets stale release base {base_ref!r}, "
+                f"but the latest valid release branch is {active}.\n"
+                "Reason: PRs must target the latest active release train.\n"
+                f"Fix: {command}"
+            )
+            return 1, message
+        return 0, f"Allowed: PR base is the active release branch {active}."
+
+    return 0, f"Allowed: PR base is {base_ref!r}, not main or a release branch."
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -190,11 +223,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         event = parse_event(args[0])
 
-        if event["base_ref"] != "main":
-            code, message = evaluate(event, None)
-        else:
+        base_ref = event["base_ref"]
+        if base_ref == "main" or base_ref.startswith("release/"):
             active = discover_active_release()
-            code, message = evaluate(event, active)
+        else:
+            active = None
+        code, message = evaluate(event, active)
 
         if code == 1:
             print(f"::error::{message.replace(chr(10), ' ')}", file=sys.stderr)
