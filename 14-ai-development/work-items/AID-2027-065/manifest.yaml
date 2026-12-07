@@ -166,12 +166,13 @@ review:
   required: true
   status: APPROVED
   implementation_identity: "ChatGPT session 6b1586c9-1bd0-83ec-bea9-9340624b54fa (acct1); oachom-local coordinator performed mechanical packaging and verification"
-  reviewer_identity: "acct8 / session 6b168c7f-84b4-83ec-a38b-723bcd801b67 (independent L3 reviewer 1); acct6 / session 6b168fd1-a400-83ec-9c02-306bed8e135f (independent L3 reviewer 2)"
+  reviewer_identity: "Recorded in local orchestration archives as acct8 / session 6b168c7f-84b4-83ec-a38b-723bcd801b67 (independent L3 reviewer 1) and acct6 / session 6b168fd1-a400-83ec-9c02-306bed8e135f (independent L3 reviewer 2); identities and session ownership are not independently verifiable from the repository"
   evidence_refs:
-    - "session:6b168c7f-84b4-83ec-a38b-723bcd801b67 (acct8; Round 1 finding and post-fix same-head re-review)"
-    - "session:6b168fd1-a400-83ec-9c02-306bed8e135f (acct6; independent cold-start APPROVE, FINDINGS: NONE, EN_ZH_PARITY PASS, V3_BOUNDARY PASS, P2-2 CLOSED)"
+    - "local-orchestration-archive: acct8 reply archive; session 6b168c7f-84b4-83ec-a38b-723bcd801b67; Round 1 finding and post-fix same-head re-review; archive is outside the repository and is not independently verifiable from the Git tree"
+    - "local-orchestration-archive: acct6 reply archive; session 6b168fd1-a400-83ec-9c02-306bed8e135f; recorded independent cold-start APPROVE, FINDINGS: NONE, EN_ZH_PARITY PASS, V3_BOUNDARY PASS, P2-2 CLOSED; archive is outside the repository and is not independently verifiable from the Git tree"
     - "commit:c0d518bca5033cb3821da67e74e8ab22b443a66c:reviews/architecture-breakthrough/memory-operating-system/"
     - "commit:4ddd93554e1f75583189ba9eb49cc0d1b672118e:reviews/architecture-breakthrough/memory-operating-system/"
+  provenance_boundary: "APPROVED records the review outcomes as present in the local orchestration reply archives. The underlying reply files are outside the repository; the Git tree contains only this registration and cannot independently verify the reviewer identities, session UUID ownership, or original reply contents. SO-MCP currently returns SESSION_OWNERSHIP_UNKNOWN for both recorded session UUIDs. Accordingly, this registration is an operator-maintained record of locally archived review outcomes, not independently reproducible repository evidence and not third-party audit attestation."
   blocker_reason: null
   exception_ref: "session-evidence.md#owner-authorization-record-wave-23; operator-reported transcription of prompt-v1.md, not independent evidence of Owner authorization; no independently verifiable Owner-signed credential retained; independent authorization/signature verification_status: PENDING / NOT_INDEPENDENTLY_VERIFIED; prompt SHA-256 dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d; Git blob 1370b6de379bd1e534e1427d73bf6d0f36a38046"
   reviewed_base_sha: "613dc4e5f92f6e0563d053fab07f3670ebe20ca7"
