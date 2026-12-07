@@ -63,7 +63,6 @@ MemoryVersion 是规范版本化对象；其聚合引用和摘要属于可披露
 | 读者仅获准访问部分 Claim | 在构建聚合引用或摘要前计算可见 Claim 集合 | 仅可披露由可见 Claim 派生的引用 |
 | Entity、relation、source 或 provenance 引用无法绑定到独立获准的 Claim 和目标 | 不返回该引用、标识符、标签、计数贡献或可解引用句柄 | 抑制该引用；无法证明绑定即 DENY |
 | 聚合摘要、计数或 content digest 依赖隐藏 Claim 或隐藏目标 | 不向 partial-Scope 读者返回规范聚合值 | 抑制该值，或重新计算具有独立标识的 Scope 专属投影 |
-| 写入期策略禁止跨 Scope 聚合 | 拒绝或分区该写入，使规范 MemoryVersion 不会混合披露范围不兼容的引用 | MUST NOT 创建混合 Scope 的规范聚合 |
 | 使用 Claim 绑定过滤 | 为每个聚合引用持久化可验证的源 Claim 与目标关联；序列化前同时过滤二者 | 仅返回获准子集；不得残留隐藏引用 |
 | 返回部分投影 | 明确标记为非规范，并将其身份、Scope 和 digest 绑定到该投影；不得将其标记为规范 MemoryVersion 或规范 digest | 披露仅限显式投影；隐藏规范身份/digest |
 

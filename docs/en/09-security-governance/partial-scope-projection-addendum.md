@@ -63,7 +63,6 @@ The rule applies to `entity_refs`, `relation_refs`, `source_refs`, `provenance_r
 | Reader is authorized for only a subset of Claims | Compute the visible Claim set before constructing aggregate references or summaries | Only references derived from visible Claims may be disclosed |
 | Entity, relation, source or provenance reference cannot be bound to an independently authorized Claim and target | Do not return the reference, its identifier, label, count contribution or dereferenceable handle | Suppress the reference; inability to prove binding is DENY |
 | Aggregate summary, count or content digest depends on hidden Claims or hidden targets | Do not return the canonical aggregate value to the partial-Scope reader | Suppress it or recompute a separately identified Scope-specific projection |
-| Write-time policy prevents cross-Scope aggregation | Reject or partition the write so a canonical MemoryVersion never mixes references across incompatible disclosure scopes | Mixed-Scope canonical aggregate MUST NOT be created |
 | Claim-bound filtering is used | Persist a verifiable association from each aggregate reference to its source Claim and target; filter both before serialization | Return only the authorized subset; no hidden reference may survive |
 | A partial projection is returned | Mark it explicitly non-canonical and bind its identity, Scope and digest to the projection; never label it as the canonical MemoryVersion or canonical digest | Disclosure is limited to the explicit projection; canonical identity/digest remains hidden |
 
