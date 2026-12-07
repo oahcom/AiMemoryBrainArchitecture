@@ -627,17 +627,19 @@ Storage L4 保持 OPEN / NOT APPROVED。
 - OPEN：INT-P0-01 中尚未由 Claim 身份决策解决的 Fact 专属建模及批准事项。
 - OPEN：ContextVersion/ChangeSet Schema 由 G 拥有；Brain 只提供固定引用。
 - OPEN：不确定 TimeValue 规范化和时区策略（DM-006）。
-- OPEN：Sequence 范围（Per-Aggregate 还是 Global Commit Stream）。
+- **SUPERSEDED — 历史问题已解决：** 原“Per-Aggregate 还是 Global Commit Stream”的选择不再开放。`CanonicalCommitCursor` 仅构成分区内偏序；跨分区游标不可比较。当前契约以 [`01-system-architecture/system-boundaries.md` §§15.6–15.7](../01-system-architecture/system-boundaries.md) 和 [`03-memory-brain/commit-cursor-semantics.md` §10](commit-cursor-semantics.md) 为准。
 - OPEN：Schema/Vocabulary Registry 和 Migration 兼容性（DM-013）。
 - TO_VALIDATE：不可变 Snapshot 与 Delta Storage、历史查询和迁移性能。
 
-## Phase 3 整改 — 规范 Cursor 边界
+## Phase 3 整改 — 历史 Cursor 说明（SUPERSEDED）
+
+**SUPERSEDED — 非规范性内容。** 本文是已解除引用（dereferenced）的历史文档；以下保留的旧表述仅用于历史追溯。凡声称存在单一 Authority 全局提交顺序、全局 Commit Stream 或全局有序 `CanonicalCommitCursor` 的内容，均已被 [`01-system-architecture/system-boundaries.md` §§15.6–15.7](../01-system-architecture/system-boundaries.md) 和 [`03-memory-brain/commit-cursor-semantics.md` §10](commit-cursor-semantics.md) 中当前规范性的分区级偏序契约取代。当前契约要求：(1) `CanonicalCommitCursor` 仅在精确的 Authority + Epoch/Incarnation + tenant/shard 分区内有序，跨分区不可比较；(2) 多分区快照具有不可变快照身份及可验证共同切面证明；(3) 一个不可变原子 `commit_identity` 绑定每个参与方的准确游标，并保证可见性全有或全无；(4) Fail-closed 恢复，以及按原始 `commit_identity` 幂等 Replay，并保留 Committed / Aborted-Failed / Unknown 三种不同结果。不得将下文历史文本解释为与当前契约并存或冲突的全局排序规则。本文仍为 DEREFERENCED；本提示不恢复其规范权威地位。
 
 以下是不同类型，**MUST NOT** 将它们比较、相加、替代或序列化为一个通用整数：
 
 | 类型 | 权威/范围 | 含义 |
 |---|---|---|
-| CanonicalCommitCursor | D；单个 Brain Authority | 全局有序的已提交事务位置，仅在成功原子提交时分配 |
+| CanonicalCommitCursor | D；单个 Brain Authority | **SUPERSEDED：** 旧定义曾称其为全局有序的已提交事务位置。当前含义为分区级；跨分区不可比较。 |
 | AggregateRevision | D；单个 Aggregate | Aggregate 内单调 Revision，不可全局比较；已提交 Revision 同时携带 CanonicalCommitCursor |
 | LifecycleEventCursor | D；单个 Memory Lifecycle Stream | (memory_id, lifecycle_event_sequence, event_id)；按 Memory 连续，同时记录所属 CanonicalCommitCursor |
 | IndexWatermark | F；单个 Index/Channel/Partition | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage/schema metadata)；仅表示覆盖进度，绝不是 Forget Proof |
@@ -647,7 +649,7 @@ ContextVersion 仍由 G 拥有；BMCP Delivery/Request ID 仍由 H 拥有；I Pe
 
 ### Canonical Transaction 可见性与 Replay
 
-成功的 Canonical Transaction 原子暴露对象/Revision 写入、Aggregate Head CAS 更新、LifecycleEvent 追加、CanonicalCommit Record 和可恢复 Outbox Intent。它在 Commit Serialization 时获得一个全局有序 CanonicalCommitCursor。中止/拒绝事务不获得 Cursor；回滚分配不会在已提交 Stream 中造成空洞。As-of Reader 看到整个事务或完全看不到。Cursor 只有在持久化提交后才可见。
+**SUPERSEDED — 历史全局排序描述：** 以下旧契约中的“它在 Commit Serialization 时获得一个全局有序 CanonicalCommitCursor”仅作为历史记录保留。当前有效规则是：每个已提交事务获得的游标仅在其精确的 Authority、Epoch/Incarnation 和 tenant/shard 分区内有序。跨分区游标 MUST NOT 比较，也不得拼接成虚构的全局 Stream。多分区快照必须使用一个不可变快照身份及可验证共同切面证明；跨分区原子提交必须使用一个不可变 `commit_identity` 绑定所有参与方游标，并保证可见性全有或全无。Replay 按原始身份幂等；恢复 Fail-closed，并区分 Committed / Aborted-Failed / Unknown。详见上述当前规范性引用。其余历史原子可见性描述不得覆盖这些要求。
 
 Consumer 从最后一个持久化应用 Cursor 之后恢复。允许重新投递，但必须幂等。任何 Consumer 都不得越过缺失 Commit、应用失败或未知 Schema 推进。乱序工作可以暂存，但 Watermark 必须停留在最后连续前缀。历史过期时，使用带 Base Cursor 的一致 Snapshot Bootstrap，再继续；不得跳到 Latest。Outbox 延迟/重试不能改变 Canonical 顺序。Projection Watermark 只报告覆盖进度。
 
@@ -665,7 +667,7 @@ LifecycleEvent Sequence 属于单个 Memory Stream，只有 Event 和所属 Tran
 
 ### 历史读取与 Replay
 
-历史读取使用已提交 CanonicalCommitCursor/As-of Snapshot 和准确 Aggregate Revision 引用，绝不依赖 Projection 到达顺序。Replay Cursor 是 Exclusive：从最后一个已提交且已应用 Cursor 之后恢复。重复 Replay 必须幂等；缺失 Cursor 阻止连续推进。Replay Window 过期时，使用带 Base Cursor 的一致 Snapshot。由于其他 Aggregate 可能在两个 Revision 之间提交，一个 Aggregate 的历史在全局 Commit Stream 中可以是稀疏的；这不代表该 Aggregate 自己的 Revision Sequence 有缺口。
+**SUPERSEDED — 历史全局 Stream 表述：** 历史读取 MUST 使用适用分区内已提交游标及权威 As-of Snapshot/共同切面证明，并结合准确 Aggregate Revision 引用；Projection 到达顺序绝非权威。Replay 仍须幂等并保留原始 `commit_identity`；缺失游标只阻止其所属分区内的推进。Replay Window 过期时，恢复 MUST 使用带权威共同切面证明和完整参与方游标集合的一致 Snapshot，不得使用独立采样或虚构的全局 Base Cursor。旧语句“一个 Aggregate 的历史在全局 Commit Stream 中可以是稀疏的”仅作为历史措辞保留：Aggregate Revision 历史可能相对于其他 Aggregate 的提交呈稀疏状态，但不存在跨分区全局 Commit Stream 或全序。详见上述当前规范性引用。
 
 ### Claim / ConflictSet 冻结门禁
 
