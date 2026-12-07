@@ -154,7 +154,7 @@ modules:
   - path_line: 04-memory-compiler/accepted-receipt-and-idempotency-contract.md:61
     quote: '| AcceptedReceipt | E | Immutable source Event, payload ref/digest, idempotency record and compile intent are durably recoverable | D admission, compiler completion, canonical commit, dependency registration, publication or indexing |'
     supports: 'change_surface: AcceptedReceipt 的证据链跨越 D admission、compiler completion、canonical commit、dependency registration、publication 和 indexing。coupling: E 的接收记录与 D 及多个下游阶段存在明确依赖。irreversibility: source Event 被标记为 immutable，相关 payload、idempotency record 和 compile intent 要求 durable recovery。'
-  - path_line: 04-memory-compiler/compiler-state-and-producer-admission.md:286
+  - path_line: 04-memory-compiler/compiler-state-and-producer-admission.md:314
     quote: '| Lease acquire/renew | LeaseId + monotonic lease epoch/expiry | Conditional current-owner lease; revalidate identity, PermissionEpoch and ForgetFence. A lease is not new admission authority. |'
     supports: 'coupling: Lease acquire/renew 必须重新验证 identity、PermissionEpoch 和 ForgetFence。concurrency_state: current-owner 条件、monotonic lease epoch/expiry 和条件式续租明确处理 worker 并发竞争及过期状态。'
   evidence_gap: null
