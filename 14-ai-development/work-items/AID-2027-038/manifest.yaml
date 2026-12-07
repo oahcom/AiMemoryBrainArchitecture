@@ -16,10 +16,10 @@ date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
-prompt_file: "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
-prompt_sha256: "8effcb87c3840494591253fb20262339377b5866ac656bc86f78a75e47f58019"
-prompt_bytes: 7353
-prompt_file_blob_sha: "c2069f333c2053432573cc4b192a6d891291c010"
+prompt_file: "14-ai-development/work-items/AID-2027-038/prompt-v2.md"
+prompt_sha256: "6bb30d9e1c01a4eeb0c07befe8ff4f3833b5ee49dad5e0ae5afb505ab2d3f3de"
+prompt_bytes: 8438
+prompt_file_blob_sha: "109d0b0ce9760a023c99ff6671ef48f08949b5a9"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -178,3 +178,35 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+registry_refresh:
+  type: index_existence_row
+  index_path: "14-ai-development/work-items/INDEX.md"
+  row_kind: EXISTENCE_ROW_ONLY
+  work_item_id: AID-2027-038
+  registration_assertion: false
+  stage_0_registration_assertion: false
+  authorization_assertion: false
+  gate_closure_assertion: false
+  membership:
+    baseline_violation_count: 3
+    candidate_expected_violation_count: 2
+    repaired_directory: "AID-2027-038"
+    remaining_out_of_scope_directories:
+      - "AID-2026-1017"
+      - "AID-2027-022"
+    candidate_verification: COMMITTED_BRANCH_REPRODUCTION
+    repository_commit_created: true
+  carrier:
+    pull_request: 2864
+    state: MERGED
+    head_sha: "fe0fdf4c36e6f5d15002002fc6e9901090ac2094"
+    base_branch: "release/2026-12-07"
+    merged_at: "2026-12-07T02:59:22Z"
+    merge_commit_sha: "6977e0e3ffbb47a1c50cbb9ebbcadf4c152a09b5"
+    main_squash_commit: "8662e6f534"
+    label: "ready-for-release"
+  limitations:
+    - "Membership was recalculated after the candidate changes were committed to the branch, using scripts/ci/check_repository_hygiene.py::check_index_membership; the expected result is 3→2."
+    - "The two remaining membership findings are explicitly outside this task."
+    - "No Stage 0 registration, independent review approval, or Owner acceptance is asserted."
