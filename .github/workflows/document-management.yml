@@ -31,6 +31,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           # Full history: DM-10 compares the current body against the body at
           # approval.approved_version, which may be any ancestor commit.
           # The uniqueness gate also needs the merge-base and target history.
@@ -265,6 +266,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Self-test work-item uniqueness gate
