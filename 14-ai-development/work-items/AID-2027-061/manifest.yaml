@@ -192,5 +192,5 @@ session_evidence:
     executed_prompt_sha256: "7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00"
     executed_prompt_bytes: 5255
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED # Retrieved transcript describes an earlier Option C revision at PR head 92e60c2a457073fc0cc07b43078c59a0cae8c153; NOT evidence for frozen Option B text at PR HEAD 2342107159c22a8d4594316b47495c2a9f3157e8.
+    session_reference_status: RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-061/session-evidence.md
