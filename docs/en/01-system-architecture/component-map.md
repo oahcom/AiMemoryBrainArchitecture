@@ -95,8 +95,8 @@ The Level-1 groups below are logical aggregations, not Owner identities and not 
 | Logical group | Primary Owner authority | Supporting Owners | Authority boundary |
 |---|---|---|---|
 | SYS-MEMORY-BRAIN | Owner B for domain semantics; Owner D for canonical Memory identity, persistence/lifecycle and Forget Fence; Owner I for global policy | Owner E, Owner F, Owner G as their workflows require | Aggregate group has no single Owner. Owner B defines domain meaning; Owner D owns canonical mechanics; Owner I owns authorization, retention/legal-hold, external-copy policy and global completion criteria. |
-| SYS-MEMORY-COMPILER | E | B, D, I | Owner E owns ingestion/compilation and derivative production; Owner B owns semantic definitions; D controls canonical acceptance/lifecycle; I controls authorization and policy. |
-| SYS-MEMORY-RUNTIME | Owner F for retrieval/activation; Owner G for Memory Context authority | B, D, C, H | Owner F owns retrieval/activation; Owner G owns context semantics/version; D remains canonical source; C applies at Agent inference boundary; Owner H owns BMCP wire/protocol semantics. |
+| SYS-MEMORY-COMPILER | Owner E | Owner B, Owner D, Owner I | Owner E owns ingestion/compilation and derivative production; Owner B owns semantic definitions; Owner D controls canonical acceptance/lifecycle; Owner I controls authorization and policy. |
+| SYS-MEMORY-RUNTIME | Owner F for retrieval/activation; Owner G for Memory Context authority | Owner B, Owner D, Owner C, Owner H | Owner F owns retrieval/activation; Owner G owns context semantics/version; Owner D remains canonical source; Owner C applies at Agent inference boundary; Owner H owns BMCP wire/protocol semantics. |
 | SYS-CROSS-CUTTING | Owner I for global security/governance policy; Owner H for BMCP protocol; Owner C for Agent-side integration | Owner A, Owner B, Owner C, Owner D, Owner E, Owner F, Owner G, Owner H, Owner I according to the specific contract | Storage/consistency execution is shared and contract-specific; no aggregate Owner is invented. Owner A retains cross-system integration/conflict-resolution authority. |
 
 Subsystem IDs (for example, MB-01, MC-01, MR-01, XF-01) identify logical components only. They are not Owner IDs.
@@ -146,6 +146,6 @@ Logical components and Owners are distinct namespaces and may map many-to-many. 
 | Cross-partition snapshot cut completeness | MB-02; MR-01 Retrieval; XF-04 Consistency/Recovery | Owner D | Owner F and Owner G consume the proven cut; participating partition Owners supply cursor evidence |
 | Derived-index freshness and lag decision | MR-01 Retrieval; XF-01 Storage/Index/Cache | Owner F | Owner D publishes canonical progress; Owner E publishes accepted-event progress |
 | Forget anti-rollback policy gate | XF-02 Governance; XF-04 Consistency/Recovery | Owner I | Owner D supplies canonical ForgetFence state; each execution Owner supplies suppression evidence |
-| Offline/restart recovery readiness | XF-04 Consistency/Recovery and affected components | Owner A (system-level readiness coordination only) | Each domain Owner attests its own evidence; A cannot replace domain or policy authority |
+| Offline/restart recovery readiness | XF-04 Consistency/Recovery and affected components | Owner A (system-level readiness coordination only) | Each domain Owner attests its own evidence; Owner A cannot replace domain or policy authority |
 
 The five budget thresholds and seven mandatory Fail-closed conditions are normatively defined in `system-boundaries.md` §16. This component map does not create a Storage/Consistency Owner or transfer canonical, policy, protocol, context, or Agent authority.

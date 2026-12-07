@@ -72,20 +72,20 @@ The capability columns above are a component taxonomy, not Owner identities. The
 
 | Capability column | Primary Owner(s) | Supporting Owner(s) | Authority boundary |
 |---|---|---|---|
-| Domain Model | B | D, E, G | B owns domain semantics and identity meaning; persistence/lifecycle execution remains D. |
-| Canonical Store | D | B, E, F, G | D owns canonical Memory mechanics; B defines meaning; E proposes writes; F/G consume canonical state. |
-| Lifecycle | D | B, I | D owns canonical lifecycle transitions; I owns global policy constraints, authorization and retention/legal-hold policy. |
-| Entity/Relation | B | D, E | B owns identity and relation semantics; D persists canonical state; E may propose derived relations. |
-| Ingestion | E | D, I, H, C | E owns ingestion workflow; D owns canonical transaction mechanics; I authorization; H protocol; C Agent-side mapping. |
-| Extraction | E | B, D | E produces candidates; B defines domain semantics; D controls canonical acceptance. |
-| Evidence | E | B, I, D | E manages evidence/provenance production; B defines semantic references; I governs policy/authorization; D owns canonical lifecycle. |
-| Consolidation | E | B, D, I | E transforms candidates; B owns semantics; D owns canonical commit/lifecycle; I supplies policy constraints. |
-| Retrieval | F | D, B, G | F owns retrieval; D remains canonical authority; B defines semantics; G owns context boundary. |
-| Activation | F | G, C, D | F owns activation policy; G owns context version authority; C supplies Agent-boundary integration; D owns canonical state. |
-| MCM | G | F, D, C, H | G owns Memory Context semantics/version; F supplies retrieval/activation input; D canonical identity; C/H execute adapter/protocol boundaries. |
-| Sync | Joint: G (delivery intent/state), H (wire and acknowledgement semantics), C (Agent-side application) | D, F | No single Owner controls the whole path. G does not own BMCP wire semantics; H does not own context meaning; C does not choose canonical memories. |
-| Governance | I | D and every executing Owner | I owns global authorization, retention/legal hold, external-copy policy, target inventory and completion criteria; each Owner performs local enforcement; D owns canonical Forget mechanics. |
-| Consistency | Joint / contract-specific; no single primary Owner | A, B, C, D, E, F, G, H, I as applicable | Transaction, replay and recovery authority is allocated per contract. Owner A coordinates cross-owner conflicts; no blanket transfer of domain authority occurs. |
+| Domain Model | Owner B | Owner D, Owner E, Owner G | Owner B owns domain semantics and identity meaning; persistence/lifecycle execution remains Owner D. |
+| Canonical Store | Owner D | Owner B, Owner E, Owner F, Owner G | Owner D owns canonical Memory mechanics; Owner B defines meaning; Owner E proposes writes; Owner F/Owner G consume canonical state. |
+| Lifecycle | Owner D | Owner B, Owner I | Owner D owns canonical lifecycle transitions; Owner I owns global policy constraints, authorization and retention/legal-hold policy. |
+| Entity/Relation | Owner B | Owner D, Owner E | Owner B owns identity and relation semantics; Owner D persists canonical state; Owner E may propose derived relations. |
+| Ingestion | Owner E | Owner D, Owner I, Owner H, Owner C | Owner E owns ingestion workflow; Owner D owns canonical transaction mechanics; Owner I authorization; Owner H protocol; Owner C Agent-side mapping. |
+| Extraction | Owner E | Owner B, Owner D | Owner E produces candidates; Owner B defines domain semantics; Owner D controls canonical acceptance. |
+| Evidence | Owner E | Owner B, Owner I, Owner D | Owner E manages evidence/provenance production; Owner B defines semantic references; Owner I governs policy/authorization; Owner D owns canonical lifecycle. |
+| Consolidation | Owner E | Owner B, Owner D, Owner I | Owner E transforms candidates; Owner B owns semantics; Owner D owns canonical commit/lifecycle; Owner I supplies policy constraints. |
+| Retrieval | Owner F | Owner D, Owner B, Owner G | Owner F owns retrieval; Owner D remains canonical authority; Owner B defines semantics; Owner G owns context boundary. |
+| Activation | Owner F | Owner G, Owner C, Owner D | Owner F owns activation policy; Owner G owns context version authority; Owner C supplies Agent-boundary integration; Owner D owns canonical state. |
+| MCM | Owner G | Owner F, Owner D, Owner C, Owner H | Owner G owns Memory Context semantics/version; Owner F supplies retrieval/activation input; Owner D canonical identity; Owner C/Owner H execute adapter/protocol boundaries. |
+| Sync | Joint: Owner G (delivery intent/state), Owner H (wire and acknowledgement semantics), Owner C (Agent-side application) | Owner D, Owner F | No single Owner controls the whole path. Owner G does not own BMCP wire semantics; Owner H does not own context meaning; Owner C does not choose canonical memories. |
+| Governance | Owner I | Owner D and every executing Owner | Owner I owns global authorization, retention/legal hold, external-copy policy, target inventory and completion criteria; each Owner performs local enforcement; Owner D owns canonical Forget mechanics. |
+| Consistency | Joint / contract-specific; no single primary Owner | Owner A, Owner B, Owner C, Owner D, Owner E, Owner F, Owner G, Owner H, Owner I as applicable | Transaction, replay and recovery authority is allocated per contract. Owner A coordinates cross-owner conflicts; no blanket transfer of domain authority occurs. |
 
 Shared rows are intentionally joint; this crosswalk does not force a sole Owner where the authority is split.
 
@@ -126,8 +126,8 @@ The P/S matrix above records component participation only. It does not establish
 |---|---|---|
 | B1 canonical normative-write durability; 100% durable confirmation, zero unconfirmed writes | Owner D | Physical executor provides evidence; Owner E submits accepted source material |
 | B2 cross-partition snapshot; zero missing partitions, common-cut proof, finite positive `max_snapshot_assembly_wait` ms | Owner D | Partition participants provide cursor/cut evidence; Owner F and Owner G consume the established cut |
-| B3 derived-index catch-up; lag ≤ finite positive `max_watermark_lag` | Owner F | D/E publish immutable upstream progress; no callback into F internals |
-| B4 Forget anti-rollback; zero exposure and reachable/passing control-plane validation | Owner I | D owns canonical ForgetFence; affected Owners attest their own suppression |
-| B5 offline/restart recovery; 100% evidence and finite positive `max_recovery_convergence_duration` ms | Owner A (readiness coordination only) | Each domain Owner owns and attests its evidence; A cannot waive missing domain evidence |
+| B3 derived-index catch-up; lag ≤ finite positive `max_watermark_lag` | Owner F | Owner D/Owner E publish immutable upstream progress; no callback into Owner F internals |
+| B4 Forget anti-rollback; zero exposure and reachable/passing control-plane validation | Owner I | Owner D owns canonical ForgetFence; affected Owners attest their own suppression |
+| B5 offline/restart recovery; 100% evidence and finite positive `max_recovery_convergence_duration` ms | Owner A (readiness coordination only) | Each domain Owner owns and attests its evidence; Owner A cannot waive missing domain evidence |
 
 The seven Fail-closed conditions FC-01 through FC-07 are defined in `system-boundaries.md` §16 and apply without exception. No standalone Storage/Consistency Owner exists.

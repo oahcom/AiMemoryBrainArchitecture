@@ -95,8 +95,8 @@ document_metadata:
 | 逻辑分组 | 主责 Owner 权威 | 协作 Owner | 权威边界 |
 |---|---|---|---|
 | SYS-MEMORY-BRAIN | Owner B 负责领域语义；Owner D 负责 Canonical Memory 身份、持久化/生命周期及 Forget Fence；Owner I 负责全局策略 | Owner E、Owner F、Owner G 按各自流程参与 | 聚合分组没有唯一 Owner。Owner B 定义领域含义；Owner D 拥有规范记忆机制；Owner I 拥有授权、Retention/Legal Hold、外部副本策略及全局完成标准。 |
-| SYS-MEMORY-COMPILER | E | B、D、I | Owner E 负责接收/编译及派生物生产；Owner B 负责语义定义；D 控制 Canonical 接纳和生命周期；I 控制授权与策略。 |
-| SYS-MEMORY-RUNTIME | Owner F 负责检索/激活；Owner G 负责 Memory Context 权威 | B、D、C、H | Owner F 负责检索/激活；Owner G 负责 Context 语义/版本；D 仍是 Canonical 来源；C 在 Agent 推理边界应用；Owner H 拥有 BMCP Wire/协议语义。 |
+| SYS-MEMORY-COMPILER | Owner E | Owner B、Owner D、Owner I | Owner E 负责接收/编译及派生物生产；Owner B 负责语义定义；Owner D 控制 Canonical 接纳和生命周期；Owner I 控制授权与策略。 |
+| SYS-MEMORY-RUNTIME | Owner F 负责检索/激活；Owner G 负责 Memory Context 权威 | Owner B、Owner D、Owner C、Owner H | Owner F 负责检索/激活；Owner G 负责 Context 语义/版本；Owner D 仍是 Canonical 来源；Owner C 在 Agent 推理边界应用；Owner H 拥有 BMCP Wire/协议语义。 |
 | SYS-CROSS-CUTTING | Owner I 负责全局安全/治理策略；Owner H 负责 BMCP 协议；Owner C 负责 Agent 侧集成 | Owner A、Owner B、Owner C、Owner D、Owner E、Owner F、Owner G、Owner H、Owner I 按具体契约参与 | Storage/Consistency 执行职责按契约共享，不虚构聚合 Owner。Owner A 保留跨系统集成/冲突协调权。 |
 
 子系统 ID（例如 MB-01、MC-01、MR-01、XF-01）仅标识逻辑组件，不是 Owner ID。
@@ -146,6 +146,6 @@ document_metadata:
 | 跨分区快照切面完整性 | MB-02；MR-01 Retrieval；XF-04 Consistency/Recovery | Owner D | Owner F 与 Owner G 消费已证明切面；参与分区 Owner 提供游标证据 |
 | 派生索引新鲜度与水位差裁决 | MR-01 Retrieval；XF-01 Storage/Index/Cache | Owner F | Owner D 发布规范进度；Owner E 发布已接收事件进度 |
 | 遗忘防回滚策略门控 | XF-02 Governance；XF-04 Consistency/Recovery | Owner I | Owner D 提供规范 ForgetFence 状态；各执行 Owner 提供抑制证据 |
-| 离线/重启恢复就绪裁决 | XF-04 Consistency/Recovery 及受影响组件 | Owner A（仅系统级就绪协调） | 各领域 Owner 对自身证据负责；A 不得取代领域或策略权威 |
+| 离线/重启恢复就绪裁决 | XF-04 Consistency/Recovery 及受影响组件 | Owner A（仅系统级就绪协调） | 各领域 Owner 对自身证据负责；Owner A 不得取代领域或策略权威 |
 
 五类预算门槛及七项强制 Fail-closed 条件由 `system-boundaries.md` §16 规范性定义。本组件图不创建 Storage/Consistency Owner，也不转移规范记忆、策略、协议、上下文或 Agent 权威。
