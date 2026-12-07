@@ -523,6 +523,27 @@ fn known_empty_initial_store_preserves_over_budget_deferral() {
 }
 
 #[test]
+fn known_empty_initial_store_rejects_positive_canonical_cursor() {
+    let engine = engine();
+    let mut candidate = candidate("memory-empty-store-positive-cursor");
+    candidate.canonical_cursor = CanonicalCommitCursor::new(1);
+    candidate.permission_epoch = PermissionEpoch::new(0);
+    candidate.forget_fence_cursor = Some(ForgetFenceCursor::new(0));
+
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor::new(0);
+    gate.required_permission_epoch = PermissionEpoch::new(0);
+    gate.active_forget_fence_cursor = ForgetFenceCursor::new(0);
+    gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
+    gate.require_candidate_fence_proof = false;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+}
+
+#[test]
 fn zero_token_candidate_fits_zero_token_budget() {
     let mut policy = config();
     policy.remaining_token_budget = 0;

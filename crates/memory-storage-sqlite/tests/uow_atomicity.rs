@@ -720,3 +720,68 @@ fn create_memory_fails_closed_for_fenced_memory_in_transaction() {
     drop(store);
     remove_db_files(&path);
 }
+
+#[test]
+fn in_memory_storage_initializes_gid_ledger_and_rolls_back_active_tx() {
+    use memory_event_store::uow_ports::{
+        GidDecisionPort, GidParticipantPrepare, GidTerminalDecision, GidTerminalVerdict,
+    };
+    use memory_storage_sqlite::uow_ports::SqliteGidDecision;
+    use memory_storage_sqlite::{ParticipantIdentity, TerminalDecision};
+
+    let mut store = SqliteMemoryStorage::in_memory().expect("open in-memory storage");
+
+    // 1. ActiveWriteTx rollback leaves both GID ledger tables with zero rows.
+    {
+        let mut tx = store.begin_write().expect("begin rollback tx");
+        SqliteGidDecision
+            .record_participant_prepare(
+                &mut tx,
+                &GidParticipantPrepare {
+                    gid: "gid-rollback".into(),
+                    participant_id: "p-1".into(),
+                    participant_tuple_digest: "digest-1".into(),
+                },
+            )
+            .expect("prepare inside active tx");
+        SqliteGidDecision
+            .record_terminal_decision(
+                &mut tx,
+                &GidTerminalDecision {
+                    gid: "gid-rollback".into(),
+                    decision: GidTerminalVerdict::Commit,
+                    decision_authority: "authority-d".into(),
+                    d_commit_cursor: 1,
+                },
+            )
+            .expect("terminal decision inside active tx");
+        drop(tx);
+    }
+
+    let rolled_back = store
+        .replay_gid("gid-rollback")
+        .expect("replay after rollback without manual schema init");
+    assert!(rolled_back.participants.is_empty());
+    assert!(rolled_back.terminal.is_none());
+
+    // 2. Fresh in_memory() storage directly accepts prepare & terminal decision without manual init.
+    store
+        .record_participant_prepare(&ParticipantIdentity {
+            gid: "gid-direct".into(),
+            participant_id: "p-1".into(),
+            participant_tuple_digest: "digest-direct".into(),
+        })
+        .expect("record_participant_prepare on fresh in_memory storage");
+    let terminal = store
+        .record_terminal_decision("gid-direct", TerminalDecision::Commit, "authority-d", 2)
+        .expect("record_terminal_decision on fresh in_memory storage");
+    assert_eq!(terminal.gid, "gid-direct");
+    assert_eq!(terminal.decision, TerminalDecision::Commit);
+    assert_eq!(terminal.d_commit_cursor, 2);
+
+    let replayed = store
+        .replay_gid("gid-direct")
+        .expect("replay committed gid");
+    assert_eq!(replayed.participants.len(), 1);
+    assert_eq!(replayed.terminal, Some(terminal));
+}

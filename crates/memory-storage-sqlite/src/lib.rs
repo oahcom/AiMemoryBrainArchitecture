@@ -134,6 +134,7 @@ impl SqliteMemoryStorage {
         Self::init_forget_cleanup_schema(&self.connection)?;
         Self::init_identity_authority_schema(&self.connection)
             .map_err(|_| StorageError::TransactionUnavailable)?;
+        Self::init_gid_ledger_schema(&self.connection)?;
         self.connection
             .execute_batch(
                 "PRAGMA foreign_keys = ON;

@@ -518,11 +518,12 @@ impl ActivationPolicyEngine {
                     if !verified_empty_store {
                         return Some(ActivationReasonCode::CommitCursorLag);
                     }
-                } else if gate.required_commit_cursor != CanonicalCommitCursor::new(0)
-                    && Self::candidate_cursor_exceeds_frontier(
-                        candidate.canonical_cursor,
-                        gate.required_commit_cursor,
-                    )
+                } else if verified_empty_store
+                    || (gate.required_commit_cursor != CanonicalCommitCursor::new(0)
+                        && Self::candidate_cursor_exceeds_frontier(
+                            candidate.canonical_cursor,
+                            gate.required_commit_cursor,
+                        ))
                 {
                     return Some(ActivationReasonCode::CommitCursorLag);
                 }
