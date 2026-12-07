@@ -99,7 +99,7 @@ The committed snapshot SHA-256 and byte count were measured from the local file 
    - PR #2865 excludes Principal files and does not claim to close #1136.
 
 4. Session history and evidence limits remain explicit.
-   - The active convergence-authoring session is `6b15a721-2e40-83ee-8844-46d1390ca17c` and is recorded from the live session orchestration record.
+   - The active convergence-authoring session identifier `6b15a721-2e40-83ee-8844-46d1390ca17c` is operator-recorded from the live session; independent session-orchestration readback remains `NOT_VERIFIED`.
    - The earlier initial-drafting session identifier was not captured and remains `NOT_RECORDED`; no historical UUID is inferred.
    - The Round 1 reviewer reference was operator-supplied; direct session readback was not established by the original evidence.
    - No session identifier, Owner approval or external prompt-source provenance is inferred.
