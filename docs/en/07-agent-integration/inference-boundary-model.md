@@ -1,6 +1,7 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
@@ -51,7 +52,7 @@ document_metadata:
 Decision ID: INFERENCE-BOUNDARY-02  
 Status: DECIDED semantic boundary; implementation mapping and exact-version Owner acceptance remain Under-Review.  
 Owner: C — inference-boundary truth; H — Adapter/transport evidence; G — ContextVersion and read-only projection.  
-Normative companion: [Cross-Owner Applied Evidence Contract](applied-evidence-contract.md). Bilingual mirrors: [English](inference-boundary-model.md) and [简体中文](../zh-CN/07-agent-integration/inference-boundary-model.md).
+Normative companion: [Cross-Owner Applied Evidence Contract](applied-evidence-contract.md). Bilingual mirrors: [English](inference-boundary-model.md) and [简体中文](../../zh-CN/07-agent-integration/inference-boundary-model.md).
 
 ## 1. Purpose and scope
 
