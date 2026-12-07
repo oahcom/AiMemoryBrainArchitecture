@@ -16,7 +16,7 @@ acceptance_authority: "Affected domain Owners retain acceptance within their own
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-07
-base_commit_sha: 96379d9e278541acec2de0e16fd141e69019e877
+base_commit_sha: 9cef7e293b90c2988ae85461ed4df040abb5b8f8
 prompt_commit_trace_initial_registration: true
 prompt_file: 14-ai-development/work-items/AID-2027-061/prompt-v1.md
 prompt_history:
@@ -35,7 +35,7 @@ attribution: "user-authorized operator (delegated by account owner); no natural-
 
 evidence:
   main_base_sha: 40afc35eb83761aa0f64dac893198bb064542a49
-  repo_checks: "python -X utf8 scripts/render_work_item_index.py --check: INDEX.md is up to date with 440 work-item directories (exit 0); python -X utf8 scripts/check_document_management.py --require-changed 96379d9e278541acec2de0e16fd141e69019e877: exit 1, 15 findings (14 DM-12, 1 DM-14), all in unchanged files, no finding names a changed path; reported conflict: scope 'BMCP-UNIFIED-1.2.17-PHASE-1' has no authoritative source; python -X utf8 scripts/test_check_document_management.py: 426/426;1 skipped (exit 0); python -X utf8 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json: exit 1, new_manifest_noncompliance: 16 across 5 existing manifests (AID-2026-463, AID-2026-478, AID-2026-504, AID-2026-543, AID-2026-551), regressions: 0, AID-2027-061 not among them; python -X utf8 scripts/check_bilingual_docs.py (BASE_SHA, HEAD_SHA, PR_BODY set): PASS (10 changed paths inspected), exit 0; python -X utf8 scripts/ci/check_line_endings.py: 3769 files inspected, 1 binary skipped, 0 violations (exit 0); python -X utf8 scripts/supersession_index.py --check: exit 1, two missing successor artifacts under 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/, no changed path involved; git diff --check 613dc4e5..HEAD: no output (exit 0)"
+  repo_checks: "python -X utf8 scripts/render_work_item_index.py --check: INDEX.md is up to date with 440 work-item directories (exit 0); python -X utf8 scripts/check_document_management.py --require-changed 9cef7e293b90c2988ae85461ed4df040abb5b8f8: exit 1, 15 findings (14 DM-12, 1 DM-14), all in unchanged files, no finding names a changed path; reported conflict: scope 'BMCP-UNIFIED-1.2.17-PHASE-1' has no authoritative source; python -X utf8 scripts/test_check_document_management.py: 426/426;1 skipped (exit 0); python -X utf8 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json: exit 1, new_manifest_noncompliance: 16 across 5 existing manifests (AID-2026-463, AID-2026-478, AID-2026-504, AID-2026-543, AID-2026-551), regressions: 0, AID-2027-061 not among them; python -X utf8 scripts/check_bilingual_docs.py (BASE_SHA, HEAD_SHA, PR_BODY set): PASS (10 changed paths inspected), exit 0; python -X utf8 scripts/ci/check_line_endings.py: 3769 files inspected, 1 binary skipped, 0 violations (exit 0); python -X utf8 scripts/supersession_index.py --check: exit 1, two missing successor artifacts under 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/, no changed path involved; git diff --check 613dc4e5..HEAD: no output (exit 0)"
   runtime_tests: "NOT RUN; documentation and evidence change only"
   independent_review: "NOT RECORDED"
   exact_head_ci: DYNAMIC_GITHUB_LIVE_HEAD_CHECKRUNS
@@ -142,7 +142,7 @@ implementation:
     - 14-ai-development/work-items/INDEX.md
   tests:
     - "python -X utf8 scripts/render_work_item_index.py --check -> INDEX.md is up to date with 440 work-item directories, exit 0"
-    - "python -X utf8 scripts/check_document_management.py --require-changed 96379d9e278541acec2de0e16fd141e69019e877 -> 15 findings (14 DM-12, 1 DM-14), all in unchanged files, no finding names a changed path; conflict: scope 'BMCP-UNIFIED-1.2.17-PHASE-1' has no authoritative source, exit 1"
+    - "python -X utf8 scripts/check_document_management.py --require-changed 9cef7e293b90c2988ae85461ed4df040abb5b8f8 -> 15 findings (14 DM-12, 1 DM-14), all in unchanged files, no finding names a changed path; conflict: scope 'BMCP-UNIFIED-1.2.17-PHASE-1' has no authoritative source, exit 1"
     - "python -X utf8 scripts/test_check_document_management.py -> 426/426;1 skipped, exit 0"
     - "python -X utf8 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json -> new_manifest_noncompliance: 16 across 5 existing manifests (AID-2026-463, AID-2026-478, AID-2026-504, AID-2026-543, AID-2026-551); AID-2027-061 not among them; regressions: 0, exit 1"
     - "python -X utf8 scripts/check_bilingual_docs.py (BASE_SHA, HEAD_SHA, PR_BODY set) -> PASS (10 changed paths inspected), exit 0; python -X utf8 scripts/ci/check_line_endings.py -> 3769 files inspected, 1 binary skipped, 0 violations, exit 0"
