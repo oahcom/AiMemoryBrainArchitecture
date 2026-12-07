@@ -1,0 +1,31 @@
+name: Test release train split
+
+on:
+  pull_request:
+    branches: [main, "release/*"]
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || (github.event_name == 'workflow_dispatch' && github.run_id) || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test-release-train-split:
+    name: Test release train split
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Self-test daily release train review tests
+        run: python3 -m unittest scripts/ci/test_release_train_review.py -v
+      - name: Self-test daily release train operations tests
+        run: python3 -m unittest scripts/ci/test_release_train_ops.py -v
