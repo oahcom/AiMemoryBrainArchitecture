@@ -126,3 +126,7 @@ document_metadata:
 | Fence-aware Context 交互 | G — Memory Context | I | NEEDS-HUMAN |
 | 安全与撤销约束 | I — Security & Governance | A、G | NEEDS-HUMAN |
 | Compiler 输出契约 | E — Memory Compiler | B | NEEDS-HUMAN |
+
+## BMCP 协议版本生命周期兼容义务
+
+Runtime 准入、激活与检索必须执行[生命周期状态机](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)，并以[机器登记簿](../../../08-bmcp-protocol/version-release-policy.yaml)为准。必须区分 Phase 1 Baseline 与 Canonical Current；当 Canonical Current 为 NOT_DECLARED 时仍接受有效 Baseline。当前针对 `Deprecated` 版本的所有新请求 MUST 严格 Fail-closed（拒绝）：目前尚无获批的 `legacy_compat_grant` schema、独立 validator 或运行时执行路径。只有在 grant schema、验证规则及运行时执行路径均获正式批准并启用后，方可在受控兼容窗口内按授权放行 `Deprecated` 新请求。Candidate、Superseded、Archived 版本仍禁止运行时执行。本义务不扩展或重新定义 ForgetFence。这是文档义务，不代表实现已经完成。

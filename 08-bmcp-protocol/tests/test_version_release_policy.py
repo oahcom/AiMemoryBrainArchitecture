@@ -141,6 +141,18 @@ def _make_policy(
             "require_decision_evidence_reference": True,
             "require_record_signature": True,
             "cryptographic_verification": "NOT_IMPLEMENTED",
+            "verification_contract": {
+                "trust_root": "CONFIGURED_ACTIVE_ANCHOR_REQUIRED",
+                "identity_binding": "AUTHENTICATED_SIGNER_MUST_MATCH_REQUIRED_SIGNATORY",
+                "key_versioning": "REGISTERED_ACTIVE_VERSION_OR_BOUNDED_OVERLAP",
+                "algorithm_policy": "SUPPORTED_ALLOWLIST_NO_DOWNGRADE",
+                "revocation": "CURRENT_AUTHORITATIVE_STATE_REQUIRED",
+                "freshness": "BOUNDED_SIGNED_TIME_AND_EXPIRY_REQUIRED",
+                "anti_replay": "UNIQUE_UNEXPIRED_NONCE_OR_REQUEST_ID_REQUIRED",
+                "verification_service_unavailable": "DENY",
+                "indeterminate_result": "DENY",
+                "runtime_implementation_status": "NOT_IMPLEMENTED",
+            },
         },
         "decision_references": [
             {
@@ -280,6 +292,14 @@ class VersionReleasePolicyTests(unittest.TestCase):
         self.assertEqual(result["phase1_baseline"], "bmcp.sample-1.2.10")
         self.assertEqual(result["phase1_baseline_status"], "DECIDED")
         self.assertEqual(result["canonical_current"], "NOT DECLARED")
+
+    def test_verification_contract_denies_when_service_is_unavailable(self) -> None:
+        contract = self.policy["signature_requirements"]["verification_contract"]
+        contract["verification_service_unavailable"] = "ALLOW"
+        self._write_policy()
+        self._assert_error(
+            "signature_requirements.verification_contract.verification_service_unavailable must be DENY"
+        )
 
     def test_numeric_version_order_accepts_1_2_10_after_1_2_9(self) -> None:
         result = self._audit()

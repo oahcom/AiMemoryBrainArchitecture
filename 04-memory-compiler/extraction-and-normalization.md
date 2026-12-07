@@ -13,13 +13,13 @@ document_metadata:
         value: "3fc7fd0661b9145d5c9d55923668a90a7329e5f4d815bedc468bdcbad8e693d1"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
       last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; content acceptance, bilingual semantic parity, independent review and CI remain pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Canonical
     canonical_scope: "Memory Compiler design specification: extraction-normalization"
@@ -137,7 +137,7 @@ This is not a Claim or Fact schema; it is compiler IR. Option A + I1 is the appr
 
 EntityMention retains surface string, source span, candidate entity types, local context, scope and resolution status. TimeMention retains raw expression, source locale/timezone, anchor time, parsed bounds, precision and parse method. Unknown time is explicit, not an empty interval.
 
-## 7. Pipeline / state machine
+## 7. Extraction stage pipeline (stage-local state)
 
 ~~~mermaid
 flowchart TD
@@ -154,7 +154,7 @@ flowchart TD
  J --> K[Evidence/Provenance derivation (cross-cutting)]
 ~~~
 
-State: PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTED → VALIDATED → NORMALIZED. Errors transition to RETRYABLE, PARTIAL, QUARANTINED or UNSUPPORTED. A partial IR may proceed only for fields with validated provenance; unresolved fields remain unknown.
+Stage-local state: PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTED → VALIDATED → NORMALIZED. Errors transition to RETRYABLE, PARTIAL, QUARANTINED or UNSUPPORTED. A partial IR may proceed only for fields with validated provenance; unresolved fields remain unknown. These are extraction-stage substates, not compiler Work/publication states; the overall lifecycle is defined only in `compiler-state-and-producer-admission.md` §2.
 
 ## 8. Invariants
 

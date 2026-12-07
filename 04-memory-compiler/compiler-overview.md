@@ -147,15 +147,16 @@ CandidateProposition remains neutral pre-canonical extraction IR. It records pro
 
 Each stage records input/output digest or reference, stage version, deterministic/model-assisted mode, actor/method, start/completion time, attempt, authorization/fence epoch, and terminal/retryable result. Raw source payload is not copied into ordinary logs.
 
-## 7. Pipeline / state machine
+## 7. Pipeline stages / canonical work-state reference
 
 ~~~mermaid
 flowchart TD
  A[Durably Accepted Event + Receipt + Intent] --> B[Ingestion]
  B --> C[Extraction]
  C --> D[Normalization]
- D --> E[Staging / PREPARED_HIDDEN]
- E --> F{PublicationGate}
+ D --> E[Private staging / STAGED_PRIVATE]
+ E --> X[DEPENDENCIES_COMPLETE]
+ X --> F{Publication gate / DECISION_PENDING}
  F -->|owner evidence permits| G[Publication disposition]
  F -->|defer / reject / unknown| H[Keep private; reasoned outcome]
  P[(Provenance — cross-cutting)] -. records immutable lineage .-> B
@@ -166,6 +167,10 @@ flowchart TD
 ~~~
 
 The five named stages are Ingestion → Extraction → Normalization → Staging → PublicationGate. Evidence creation, entity/relation hypotheses, consolidation and conflict proposals are responsibilities within those stages, not additional pipeline stages. Provenance is cross-cutting and accompanies every stage output; it is not a sixth stage.
+
+This is a stage pipeline, not a second compiler Work state machine. The sole normative Work/publication lifecycle is `compiler-state-and-producer-admission.md` §2. `STAGED_PRIVATE` is private staging after compilation; `PREPARE_HIDDEN` is a separate cross-authority architecture target after `DEPENDENCIES_COMPLETE`, not another name for staging. It is not a claim of implemented capability.
+
+Each stage MUST commit its idempotent result before advancing the durable cursor; a stage that has not durably committed its result MUST NOT advance the pipeline position. This is a stage rule, not a Work state machine.
 
 | Stage | Default execution | Model use |
 |---|---|---|
@@ -179,8 +184,6 @@ The five named stages are Ingestion → Extraction → Normalization → Staging
 | Scope compatibility/authorization | Deterministic policy enforcement | Never delegated |
 | Dedup/conflict candidate generation | Deterministic filters + optional semantic similarity | Model may propose, not adjudicate |
 | Canonical commit | D/Lifecycle-owned transaction | Never delegated |
-
-Work state: RECEIVED → READY → LEASED → STAGE_RUNNING → STAGE_COMMITTED → READY(next stage) → PROPOSAL_READY → CANONICAL_PENDING → COMMITTED / DEFERRED / REJECTED / DEAD_LETTER. Lease is not a canonical transaction lock. Each stage commits an idempotent result before advancing its durable cursor.
 
 ## 8. Invariants
 

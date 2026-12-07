@@ -325,7 +325,7 @@ This contract does not prove deployed code, runtime suppression, physical media 
 
 ## Phase 3.5 reconciliation addendum
 
-The detailed I-owned identity and two-layer producer inventory mapping is historically described as normative candidate policy in `phase-3.5-global-identity-forget-governance.md` §§2–3 (unsubmitted and not restored; see [documentation gaps](../../governance/documentation-gaps.md)). The following clarifications apply to this inventory contract:
+The detailed I-owned identity and producer-inventory mapping is not restored from the unsubmitted historical draft. This inventory contract does not rely on that absent artifact; current authorization semantics remain in the maintained Principal/Authorization and Scope/Revocation contracts.
 
 1. I's `ProducerDomainInventoryEpoch` covers the global catalogue of producer/recipient classes and instances. D's `ProducerRegistrationHighWater` / per-operation `WorkItemBarrier` covers concrete admitted work for one ForgetOperation. They are separate mandatory evidence references; neither substitutes for the other.
 2. A target inventory entry is not valid merely because a payload or module reports its own ID. Issuer, Principal, instance, ScopeRef coverage and owner must be authenticated and resolved.
@@ -373,6 +373,7 @@ No new implementation or runtime test result is asserted by this addendum.
 | G | Forget 在治理和策略边界上的强制执行 | G Owner | 策略决策记录及执行测试 | PENDING | REQUIRED |
 | H | Forget 经集成接口向下游传播 | H Owner | 集成确认追踪记录及端到端测试 | PENDING | REQUIRED |
 | Storage | 规范数据删除、派生索引清理及持久化验证 | Storage Owner | 删除回执、一致性检查及恢复测试 | PENDING | REQUIRED |
+
 
 ## Bug-07 收敛——共享 Forget 元数据与防回滚记录
 
