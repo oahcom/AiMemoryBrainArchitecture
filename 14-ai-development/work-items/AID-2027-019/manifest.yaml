@@ -14,7 +14,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized documentation work; human identity not independently recorded"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
-# Frozen comparison anchor: GitHub PR #2885 base.sha; release/2026-12-07 advances independently and its moving tip is not the PR comparison target.
+# Integration-base snapshot only; live PR base SHA is resolved dynamically from PR #2885 metadata.
 base_branch: release/2026-12-07
 base_commit_sha: "71c4c861cae8eab529247bc33401e8fb710b988c"
 
