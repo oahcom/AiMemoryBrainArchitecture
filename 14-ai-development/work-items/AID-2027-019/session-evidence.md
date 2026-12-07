@@ -110,13 +110,11 @@ the final PR HEAD Blob identities.
 
 ## Approval handling
 
-All four modified language mirrors are to be Draft.
+The four modified language mirrors preserve their historical `decision_status: Approved` metadata strictly under DM-10 in `14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md`. Each remains paired with `modification_status: Pending-Reapproval`, `approval_applicability: Not-Applicable-To-Current-Version`, and `verification_status: Unverified`.
 
-No new human approver, approval timestamp, approval record, or approval
-SHA has been established by this evidence.
+That historical approval records the previously approved version only. It is not current-version Owner approval, independent Architecture Owner acceptance, provenance PASS, or completed semantic review; no new approval is asserted here.
 
-Draft does not establish provenance PASS, owner acceptance, or semantic
-review completion.
+The executed `prompt-v1.md` remains immutable and untouched. Its original Draft/Modified instruction is superseded for these mirrors by repository governance rule DM-10, as documented above; the prompt snapshot is not rewritten.
 
 ## P1-01 — Reading-guide classification reconciliation
 
