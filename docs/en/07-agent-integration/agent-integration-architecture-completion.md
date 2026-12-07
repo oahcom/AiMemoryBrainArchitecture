@@ -1,6 +1,5 @@
 ---
 document_metadata:
-  # Pairing-only synchronization for GOV-DOC-001; approval state and document body remain unchanged.
   steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
@@ -14,7 +13,7 @@ document_metadata:
         value: "196a53a5559f374d52a55cf1f09c6cdefe3ab83909b02e1ff419e9211f9ca9a2"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "07-agent-integration/agent-integration-architecture-completion.md"
       revocation: null
@@ -23,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Reader mirror of candidate source; no Owner decision or Runtime verification implied."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
