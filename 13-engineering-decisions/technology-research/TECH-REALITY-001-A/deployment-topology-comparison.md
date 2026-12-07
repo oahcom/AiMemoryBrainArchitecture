@@ -391,7 +391,7 @@ The historical Storage serialization decision and PostgreSQL dossier remain evid
 
 以下历史证据用于避免混淆两套独立的 A/B/C 命名系统。
 
-### 9.1 Storage ADR Option A/B/C
+### 9.4 Storage ADR Option A/B/C
 
 Storage ADR Option A/B/C 指序列化拓扑，不是部署拓扑。
 
@@ -403,7 +403,7 @@ Storage ADR Option A/B/C 指序列化拓扑，不是部署拓扑。
 
 该决定没有选择本文件的部署 Option A，也没有独立选定物理生产数据库。
 
-### 9.2 PostgreSQL 18.7 证据
+### 9.5 PostgreSQL 18.7 证据
 
 历史 PostgreSQL 18.7 档案 Blob：
 
@@ -420,7 +420,7 @@ Storage ADR Option A/B/C 指序列化拓扑，不是部署拓扑。
 
 SQLite 本地事务行为与 PostgreSQL Prepared-XID 引擎能力属于不同证据范围。两者都不得用于声称超出测试边界的保证。
 
-### 9.3 V3 下的解释
+### 9.6 V3 下的解释
 
 V3 Phase 1 单文件 SQLite 要求约束本研究的 Phase 1 实现建议。
 

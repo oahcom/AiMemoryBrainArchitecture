@@ -280,7 +280,7 @@ V3 契约在冻结研究基线上的 Blob 为：
 | Workload | 硬件、并发、语料和 SLO 未知 | 本文件不建立新的数值容量声明 | UNVERIFIED |
 | 生产部署 | 历史基线没有批准拓扑 | Phase 1 物理约束适用；生产资格独立评估 | OPEN |
 
-### 6.1 决策状态解释
+### 6.3 决策状态解释
 
 使用与研究目录 README 相同的状态词汇：
 
@@ -296,7 +296,7 @@ V3 契约在冻结研究基线上的 Blob 为：
 
 不得把架构决策状态、实现状态和证据状态合并为一个标签。
 
-### 6.2 历史解释校正
+### 6.4 历史解释校正
 
 以下历史陈述仅在原始快照范围内继续有效：
 
@@ -344,7 +344,7 @@ These identifiers are preserved. Their historical open/closed state must not be 
 
 以上 PR 和 Issue 状态是原始采集时观察到的历史治理证据，仅作为历史记录保留。
 
-### 7.1 历史 PR
+### 7.3 历史 PR
 
 | PR | 历史主题 | 历史观察 |
 |---|---|---|
@@ -357,7 +357,7 @@ These identifiers are preserved. Their historical open/closed state must not be 
 | #23 | AID-2026-001 治理 Owner 审查 | Open |
 | #1 | Session G Memory Context 架构 | Open |
 
-### 7.2 历史 Issue
+### 7.4 历史 Issue
 
 原始采集时记录的技术和可行性 Issue：
 

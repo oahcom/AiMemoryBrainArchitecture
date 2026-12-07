@@ -255,7 +255,7 @@ This historical V3 baseline does not remove any historical source URL, source SH
 
 ## 10. 完整中文版本 / Chinese Version
 
-### 7.1 外部项目源码证据
+### 10.1 外部项目源码证据
 
 | 项目 | 仓库/观察到的版本 | 源码 Tree SHA | 许可证/语言 | 检查的核心路径 | 主要发现 |
 |---|---|---|---|---|---|
@@ -277,7 +277,7 @@ This historical V3 baseline does not remove any historical source URL, source SH
 | Rig | 0xPlaygrounds/rig，v0.46.0 | `6428714f6be50fdc8c05eece015c6adebbcb7233` | MIT/Rust | `rig-core` Provider/Tool | Agent/LLM 库，不是 Durable Workflow 或 Brain Store |
 | OpenTelemetry Rust | opentelemetry-rust，0.33.1 | `1e29b1fe1d03bde8e48eb564a3dee8ec9efed6a7` | Apache-2.0/Rust | API、SDK、Exporter | Metrics/Logs 与 Tracing 的成熟度需分信号核验 |
 
-### 7.2 官方技术文档
+### 10.2 官方技术文档
 
 - SQLite Isolation：确认 SQLite 写入串行化，同一时间只有一个 Writer。
 - SQLite WAL：Reader/Writer 可并行，但仍只有一个 Writer；依赖同主机共享内存，不支持网络文件系统。
@@ -295,11 +295,11 @@ This historical V3 baseline does not remove any historical source URL, source SH
 - OPA Wasm：Rego 编译为 Wasm，Host 提供数据/Imports。
 - OpenTelemetry Rust：各 Signal 独立成熟度状态。
 
-### 7.3 Rust Crate 证据
+### 10.3 Rust Crate 证据
 
 Tokio 1.54.1、SQLx 0.9.0、rusqlite 0.43.0、Tantivy Release 0.26.1（HEAD 0.27.0）、Moka 0.12.16、Temporalio SDK 1.2.0、Restate SDK Release 0.12.1（HEAD 0.13.0）、Cedar Crate docs.rs 4.14.1（CLI Tag v4.15.0）、ort 2.0.0-rc.15、Candle Core 0.11.1、OpenTelemetry 0.33.1。具体 Crate 版本必须与 Server/CLI/Exporter 版本分别核对。
 
-### 7.4 证据标签和限制
+### 10.4 证据标签和限制
 
 - **SOURCE INSPECTED：** 已检查精确公开仓库 Tree SHA 和实现路径。
 - **OFFICIAL DOC INSPECTED：** 已读取官方文档。

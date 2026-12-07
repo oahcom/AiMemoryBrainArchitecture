@@ -145,13 +145,13 @@ These constraints must be reflected consistently in all technical comparisons, w
 
 以下约束不是本研究可以重新选择的技术选项。
 
-### 3.1 单一 SQLite 物理权威
+### 3.6 单一 SQLite 物理权威
 
 Phase 1 使用一个物理文件 `brain.sqlite`，共同保存 canonical data、D Fence、accepted events、`compile_outbox` 和 admission ledger。
 
 所有 SQLite 写入必须通过唯一的 `SqliteUnitOfWork` 协调机制。不得声称 SQLite WAL 提供跨文件原子提交。
 
-### 3.2 权威与投影
+### 3.7 权威与投影
 
 - `memory-domain` 拥有纯领域值对象。
 - `memory-event-store-sqlite` 拥有 D Fence 持久化权威。
@@ -159,19 +159,19 @@ Phase 1 使用一个物理文件 `brain.sqlite`，共同保存 canonical data、
 - Storage Fence 和 Watermark 的投影不得成为独立权威。
 - `IndexWatermark` 与 `DerivedIndexWatermark` 必须保留不同的归属和验证语义。
 
-### 3.3 Evidence 与信任
+### 3.8 Evidence 与信任
 
 Authorization、Forget Fence 和 Commit Evidence 必须防止外部伪造和不可信反序列化。
 
 验证必须绑定要求的身份、Scope、Operation、Epoch、Fence 和 Canonical Commit 维度。未知或不匹配的证据必须 fail closed。
 
-### 3.4 Forget
+### 3.9 Forget
 
 Forget 使用独立的 T1 和 T2 阶段。T2 物理清理不是 T1 抑制的前置条件。
 
 明文 SQLite 不得声明具备 L4 媒介级不可恢复性。数值 SLA 仍须校准。
 
-### 3.5 Context、时间和协议
+### 3.10 Context、时间和协议
 
 - `CachePolicy::Balanced` 是历史已批准 V3 快照中的默认策略；这不代表当前 PR 基线版本已获批准。
 - 运行时阈值仍需校准。

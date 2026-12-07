@@ -91,7 +91,7 @@ These questions remain independent of the fact that OD-01 through OD-04 have bee
 
 Their closure depends on the relevant Owner's evidence and must not be inferred from architecture approval, schema existence, candidate CI or historical review status.
 
-### 2.1 OQ-01：原始问题与处理
+### 2.5 OQ-01：原始问题与处理
 
 原始问题询问哪种物理 Storage 拓扑能够证明 Canonical Commit、Cursor 和 Forget Admission/Publication 语义。
 
@@ -99,7 +99,7 @@ Their closure depends on the relevant Owner's evidence and must not be inferred 
 
 物理架构决策已经由 V3 确定。剩余问题是实际实现是否符合该架构。
 
-### 2.2 OQ-02：协议组合
+### 2.6 OQ-02：协议组合
 
 历史证据区分 COC Recovery-Cutoff 与 JF-10 Prepared-Participant 协议。
 
@@ -107,7 +107,7 @@ Their closure depends on the relevant Owner's evidence and must not be inferred 
 
 在依据适用契约证明之前，精确 Runtime 集成、Participant Identity、Recovery Join、故障处理和验收证据仍然 OPEN。
 
-### 2.3 OQ-03 和 OQ-04：准入与发布
+### 2.7 OQ-03 和 OQ-04：准入与发布
 
 原始 Forget 线性化和 Publication 原子性问题保留为实现验证义务。
 
@@ -123,7 +123,7 @@ Their closure depends on the relevant Owner's evidence and must not be inferred 
 - Replay 和重复处理。
 - Projection 不能覆盖 Canonical Authority 的证据。
 
-### 2.4 OQ-05 至 OQ-10
+### 2.8 OQ-05 至 OQ-10
 
 这些问题独立于 OD-01 至 OD-04 已经批准这一事实。
 
@@ -397,7 +397,7 @@ The historical update did not authorize:
 
 以上精确工件来自历史晚期状态更新。它们作为证据 Pin 保留，不静默提升为当前状态。
 
-### 7.1 历史状态向量
+### 7.4 历史状态向量
 
 | 领域 | 历史证据 | 记录状态 |
 |---|---|---|
@@ -413,7 +413,7 @@ The historical update did not authorize:
 | JF-10 Gate C | 端到端分布式故障活动延后 | NOT RUN |
 | Runtime P0/Production | 没有实时 Brain Runtime 集成或生产激活 | OPEN / NOT AUTHORIZED |
 
-### 7.2 该快照记录的剩余证据
+### 7.5 该快照记录的剩余证据
 
 1. 完成 Storage v3.2.6 后继 Bundle 的精确 Owner 审查与冻结，包括 H 1.2.13 精确 CI 和任何修订。
 2. 完成 I L3 Family Vectors、生产 Trust/Key Registration、Signer/Audience/Revocation/Anti-rollback 和 Policy-Domain 控制。
@@ -424,7 +424,7 @@ The historical update did not authorize:
 7. 明确生产 Host/故障域、持久介质、KMS/HSM 托管、备份保留、人工 Operator/On-call、Runbook、监控、RPO/RTO 和恢复演练。
 8. 在独立协议及证明获批之前，继续将多 PolicyDomain 原子性标记为 BLOCKED。
 
-### 7.3 授权边界
+### 7.6 授权边界
 
 该历史更新没有授权：
 
