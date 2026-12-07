@@ -13,7 +13,7 @@ document_metadata:
         value: "ab0ad206d662cba49935d9a7ee2e3da16ca0208c758f46f3bba451f35a30cdc5"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "03-memory-brain/memory-lifecycle-manager.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Bilingual mirror of a candidate root restored by AID-2026-100; content acceptance and semantic parity review remain pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -223,4 +223,4 @@ Fence 安装按 ForgetOperation ID 单调且幂等。Worker 崩溃不能降低 F
 
 ### Cursor 引用
 
-LifecycleEventCursor 为 (memory_id, lifecycle_event_sequence, event_id)，每个已提交 Event 还携带 CanonicalCommitCursor。LifecycleEvent Sequence 按 Memory 连续；CanonicalCommitCursor 对所属事务进行全局排序。LifecycleProjection.last_event_cursor 是 LifecycleEventCursor，绝不是 IndexWatermark。F 的 IndexWatermark 和 D 的 ForgetFenceCursor 仍是不同类型。
+LifecycleEventCursor 为 (memory_id, lifecycle_event_sequence, event_id)，每个已提交 Event 还携带 CanonicalCommitCursor。LifecycleEvent Sequence 按 Memory 连续；CanonicalCommitCursor 仅在所属 tenant/shard 分区内对事务排序；跨分区事务不可比较。LifecycleProjection.last_event_cursor 是 LifecycleEventCursor，绝不是 IndexWatermark。F 的 IndexWatermark 和 D 的 ForgetFenceCursor 仍是不同类型。

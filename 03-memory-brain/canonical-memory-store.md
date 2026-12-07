@@ -70,7 +70,7 @@ Owns Memory identity, MemoryVersion, canonical Claim revision references (subjec
 
 - Allocate stable opaque IDs and enforce uniqueness.
 - Append immutable MemoryVersion snapshots; never overwrite historical content.
-- Maintain a CAS-protected current-version pointer and monotonic commit sequence.
+- Maintain a CAS-protected current-version pointer and a monotonic commit sequence independently within each tenant/shard partition.
 - Validate references, scope compatibility, required evidence/provenance and schema versions.
 - Commit canonical data and publication intent atomically or through a recoverable transaction/outbox.
 - Support exact version reads and bitemporal “valid at T, known by T2” queries.
@@ -122,7 +122,7 @@ Commit sequence:
 - A Memory ID is stable across versions and never reused.
 - A MemoryVersion is immutable and has at most one parent.
 - Current pointer references a committed version of the same Memory.
-- Commit sequence is monotonic within the canonical authority.
+- Commit sequence is monotonic only within the exact authority, epoch and tenant/shard partition; no cross-partition total order exists.
 - A stale expected version never overwrites a newer version.
 - Required provenance is committed with the target version or is explicitly marked unavailable.
 - No cross-scope reference is accepted without explicit authorized sharing.
@@ -179,7 +179,7 @@ Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for p
 - OPEN: INT-P0-01 ADR must resolve Fact/Claim before schema freeze.
 - CANDIDATE: stable Claim ID + immutable ClaimRevision; confirm with E/F/G.
 - OPEN: transaction/outbox implementation and atomicity guarantees.
-- OPEN: canonical sequence partitioning and multi-tenant ordering.
+- DECIDED: `CanonicalCommitCursor` defines a tenant/shard-partition partial order only; cursors from different partitions are incomparable (see `01-system-architecture/system-boundaries.md` §§15.6–15.8 and `03-memory-brain/commit-cursor-semantics.md` §10).
 - OPEN: legal retention/tombstone fields after Forget; coordinate with I.
 - TO_VALIDATE: storage engines, snapshot cadence, read/write and recovery benchmarks.
 
@@ -190,7 +190,7 @@ This section supersedes any earlier untyped use of “sequence”, “watermark�
 
 | Type | Authority / scope | Meaning and ordering |
 |---|---|---|
-| `CanonicalCommitCursor` | D Canonical Store; one Brain authority | Globally ordered committed transaction position. Assigned only at successful atomic commit. It orders canonical transactions, not aggregate revisions or downstream application. |
+| `CanonicalCommitCursor` | D Canonical Store; one tenant/shard partition | (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence); orders committed transactions only within that partition; cross-partition incomparable. |
 | `AggregateRevision` | D; one aggregate identity (Memory, Entity, Relation, etc.) | Monotonic revision number within that aggregate. It is not globally comparable and does not imply a commit-stream position. A committed revision also carries its `CanonicalCommitCursor`. |
 | `LifecycleEventCursor` | D; one Memory lifecycle stream | Tuple `(memory_id, lifecycle_event_sequence, event_id)`; sequence is contiguous within that Memory's append-only lifecycle stream. Each event also records its enclosing `CanonicalCommitCursor`. |
 | `IndexWatermark` | F; one index/channel/partition | Tuple `(index_id, partition_id, applied_through: CanonicalCommitCursor, coverage/schema metadata)`. It means the partition has accounted for every canonical commit through the stated prefix; it is not a D commit cursor and never proves Forget completion. |
@@ -200,7 +200,7 @@ A ContextVersion remains G-owned and is not any of the above. BMCP delivery/requ
 
 ### Canonical transaction visibility and replay
 
-A successful canonical transaction atomically makes visible its canonical object/revision writes, aggregate-head CAS updates, any LifecycleEvent append, a durable CanonicalCommit record, and recoverable outbox intent. The transaction receives exactly one globally ordered `CanonicalCommitCursor` at commit serialization. Aborted/rejected transactions receive no cursor; therefore the committed canonical stream has no holes caused by rolled-back sequence allocation. Readers at an `as_of` cursor observe the whole transaction or none of it. A cursor is visible only after durable commit.
+A successful canonical transaction atomically makes visible its canonical object/revision writes, aggregate-head CAS updates, any LifecycleEvent append, a durable CanonicalCommit record, and recoverable outbox intent. The transaction receives exactly one `CanonicalCommitCursor` ordered only within its tenant/shard partition at commit serialization. Aborted/rejected transactions receive no cursor; therefore the committed canonical stream has no holes caused by rolled-back sequence allocation. Readers at an `as_of` cursor observe the whole transaction or none of it. A cursor is visible only after durable commit.
 
 Consumers resume strictly after the last durably applied cursor. Re-delivery is allowed and must be idempotent by stable event/operation ID. A consumer may not advance its contiguous applied prefix past a missing commit, failed transaction application, or unknown schema. Out-of-order work may be staged, but the watermark remains at the last contiguous prefix until the gap is repaired. If retained history no longer covers a requested cursor, the consumer must bootstrap from a consistent snapshot carrying its base cursor and then resume; it must not silently jump to “latest”. Outbox publication may lag or retry, but it cannot change canonical commit order or authority. A projection watermark reports applied coverage only; it never changes canonical truth.
 
@@ -213,7 +213,7 @@ LifecycleEvent sequence is local to a Memory lifecycle stream, allocated only wh
 
 ### Commit cursor decision
 
-**DECIDED (D domain contract):** `CanonicalCommitCursor` is a globally ordered cursor within one Canonical Memory authority, not a per-aggregate revision. The per-aggregate revision remains a separate `AggregateRevision`. The canonical transaction record is the join point: it records the commit cursor and the exact aggregate revision(s) created by that transaction. A transaction may advance multiple aggregate heads while receiving one commit cursor.
+**DECIDED (D domain contract):** `CanonicalCommitCursor` is partition-scoped within one tenant/shard partition, not globally ordered within the authority and not a per-aggregate revision. The per-aggregate revision remains a separate `AggregateRevision`. The canonical transaction record is the join point: it records the commit cursor and the exact aggregate revision(s) created by that transaction. A transaction may advance multiple aggregate heads while receiving one commit cursor.
 
 The cursor is allocated in the serialized commit path only after all validation/CAS checks succeed and the transaction is durably committed. The commit record, immutable writes, head changes, LifecycleEvent appends and outbox intent become visible atomically. A rejected CAS or aborted transaction consumes no cursor. Readers never observe a partially committed transaction.
 
@@ -278,3 +278,9 @@ These tests are normative contract criteria, not claims that source code or curr
 ### Restore dependency
 
 Restore activation and post-restore read/publication gating are governed by the SC-13 Restore Forget Authority Alignment contract in the Storage/Consistency specification. A locally consistent fence projection is not an independent authority source. This document grants no permission to bypass that gate through canonical reads, retrieval, compile publication or Context assembly.
+
+## Partition-scoped commit position and MemoryVersion
+
+CanonicalCommitCursor is partition-scoped, not globally ordered within a Brain authority. Its identity is (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence); only sequence values sharing all preceding identity components are ordered. Cross-partition, cross-authority or cross-epoch comparisons are rejected. MemoryVersion remains an immutable content version for one Memory and is not a commit position; each committed MemoryVersion records the exact partition-scoped cursor of its committing transaction.
+
+A multi-partition read MUST use the common snapshot identity and cut proof defined by System Boundaries §15.6–§15.7. A scalar cursor, independently sampled cursor list, or maximum sequence is not a valid cross-partition snapshot. The atomic transaction envelope binds one immutable commit identity to every participant cursor. Replay by that identity is idempotent and returns the original cursor set. Recovery preserves Committed, Aborted/Failed and Unknown as distinct outcomes. Missing participant cursors or invalid/expired max_snapshot_assembly_wait MUST fail closed.

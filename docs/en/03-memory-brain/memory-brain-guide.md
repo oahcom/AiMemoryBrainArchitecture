@@ -93,11 +93,11 @@ A Relation is a typed association with validated endpoints, directionality, scop
 
 ## 6. Canonical cursor model
 
-D defines one globally ordered CanonicalCommitCursor per Canonical Memory authority. Other cursors remain separate typed namespaces:
+D issues a partition-scoped CanonicalCommitCursor independently within each tenant/shard; cross-partition, cross-authority and cross-epoch comparison is rejected. MemoryVersion identifies content version, not commit position. Other cursors remain separate typed namespaces:
 
 | Cursor | Scope | What it orders |
 |---|---|---|
-| CanonicalCommitCursor | One Brain authority | Successful canonical transactions |
+| CanonicalCommitCursor | One tenant/shard partition (authority + epoch bound) | Successful canonical transactions within that partition; no cross-partition order |
 | AggregateRevision | One aggregate | Immutable revisions of that aggregate |
 | LifecycleEventCursor | One Memory | Append-only lifecycle events |
 | IndexWatermark | One index partition | Contiguous canonical commit prefix accounted for by that partition |

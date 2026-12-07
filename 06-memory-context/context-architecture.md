@@ -13,7 +13,7 @@ document_metadata:
         value: "a12f525426264b25a0e3023f9dcd588df66543b0bae073b00e7b17241d6e26e1"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -191,7 +191,7 @@ The following are distinct opaque typed namespaces. **CA-01** — G and consumer
 | PermissionEpoch | I | Current authorization/revocation validity |
 | ForgetFenceCursor / ForgetFenceGeneration | D | Canonical suppression of a Memory identity and its lineage |
 | ProducerRegistrationSequence / HighWater | D | Admission/barrier accounting for G producer work |
-| CanonicalCommitCursor | D | Canonical commit ordering and reconciliation watermark |
+| CanonicalCommitCursor | D | Commit ordering within one tenant/shard partition; not a cross-partition reconciliation watermark |
 | ProducerDomainInventoryEpoch / TargetInventorySeal / TargetId | I | Global producer/recipient inventory and target-specific evidence |
 | IndexWatermark | F, per index and partition | Retrieval freshness/completeness only |
 | ContextVersion | G, per Context | Desired managed-region state |
