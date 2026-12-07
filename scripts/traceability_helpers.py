@@ -5,11 +5,43 @@ below the repository's single-file size limit.
 """
 from __future__ import annotations
 
-import json
 import re
 import stat
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Protocol, TextIO, Tuple
+
+import yaml
+from yaml.nodes import MappingNode, ScalarNode
+
+
+def strip_yaml_comment(value: str) -> str:
+    """Remove a YAML comment while preserving hashes inside quoted scalars."""
+    quote = None
+    escaped = False
+    position = 0
+
+    while position < len(value):
+        char = value[position]
+        if quote == '"':
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                quote = None
+        elif quote == "'":
+            if char == "'":
+                if position + 1 < len(value) and value[position + 1] == "'":
+                    position += 1
+                else:
+                    quote = None
+        elif char in ("'", '"'):
+            quote = char
+        elif char == "#" and (position == 0 or value[position - 1].isspace()):
+            return value[:position].rstrip()
+        position += 1
+
+    return value.rstrip()
 
 
 LEGACY_AID_KEY_IDS = {
@@ -117,6 +149,13 @@ def sanitize_index_text(text: str) -> str:
 
 
 
+class Reporter(Protocol):
+    errors: int
+    indeterminate: bool
+    warnings: int
+    warning_stream: TextIO
+
+
 def verdict(reporter: Reporter) -> Tuple[str, int]:
     """Map the measured state to one word and one exit code.
 
@@ -203,30 +242,54 @@ def manifest_identity_error(
 
 
 def stage0_nested_scalars(lines: List[str]) -> Dict[str, Optional[str]]:
-    """Read the two identity scalars in the historical nested Stage 0 shape."""
+    """Read direct Stage 0 identity scalars using PyYAML's YAML semantics."""
+    source = "\n".join(lines)
+    try:
+        document = yaml.safe_load(source)
+        root_node = yaml.compose(source, Loader=yaml.SafeLoader)
+    except yaml.YAMLError as exc:
+        raise ValueError("invalid Stage 0 YAML: {}".format(exc)) from exc
+
+    if not isinstance(document, dict) or not isinstance(root_node, MappingNode):
+        return {}
+
+    work_item_nodes = [
+        value_node
+        for key_node, value_node in root_node.value
+        if isinstance(key_node, ScalarNode) and key_node.value == "work_item"
+    ]
+    if not work_item_nodes:
+        return {}
+    if len(work_item_nodes) != 1:
+        raise ValueError("duplicate work_item mapping")
+
+    work_item_node = work_item_nodes[0]
+    nested_data = document.get("work_item")
+    if not isinstance(work_item_node, MappingNode) or not isinstance(
+        nested_data, dict
+    ):
+        return {}
+
     found: Dict[str, Optional[str]] = {}
-    in_work_item = False
-    for line in lines:
-        if not line or line.lstrip().startswith("#"):
+    for key_node, _ in work_item_node.value:
+        if not isinstance(key_node, ScalarNode):
             continue
-        if line.startswith("work_item:") and line[10:].strip() in ("", "{}"):
-            in_work_item = True
+        key = key_node.value
+        if key not in ("proposed_id", "title"):
             continue
-        if not line[0].isspace():
-            in_work_item = False
-        elif in_work_item:
-            match = re.match(r"^\s{2}(proposed_id|title):\s*(.*?)\s*$", line)
-            if match:
-                key, value = "work_item." + match.group(1), match.group(2)
-                if key in found:
-                    raise ValueError("duplicate nested Stage 0 key %s" % key)
-                if value.startswith('"'):
-                    value = json.loads(value)
-                elif value.startswith("'") and value.endswith("'"):
-                    value = value[1:-1].replace("''", "'")
-                else:
-                    value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
-                found[key] = value or None
+        if key_node.start_mark.column not in (2, 4):
+            raise ValueError(
+                "work_item.{} must use 2 or 4 spaces of indentation".format(key)
+            )
+
+        result_key = "work_item." + key
+        if result_key in found:
+            raise ValueError("duplicate nested Stage 0 key %s" % key)
+        value = nested_data.get(key)
+        if value is not None and not isinstance(value, str):
+            raise ValueError("work_item.{} must be a string scalar".format(key))
+        found[result_key] = value
+
     return found
 
 

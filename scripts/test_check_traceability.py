@@ -8,13 +8,19 @@ import json
 import subprocess
 import sys
 import tempfile
+import typing
 import unittest
 from pathlib import Path
+
+import yaml
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from check_traceability import run_check, run_index_check
+from check_traceability import parse_manifest_top_level, run_check, run_index_check
+from traceability_helpers import (
+    Reporter, stage0_nested_scalars, strip_yaml_comment, summarize, verdict,
+)
 
 
 AID = "AID-2026-999"
@@ -175,6 +181,77 @@ class TraceabilityTests(unittest.TestCase):
         (directory / "manifest.yaml").write_text(
             content, encoding="utf-8"
         )
+
+    def test_strip_yaml_comment_preserves_quoted_hashes(self) -> None:
+        cases = (
+            ('"AID-2026-001" # canonical identity', '"AID-2026-001"'),
+            ('"a # b"', '"a # b"'),
+            ("'it''s # x' # trailing", "'it''s # x'"),
+            ("plain # trailing", "plain"),
+            ("plain", "plain"),
+            ('"unterminated # text', '"unterminated # text'),
+        )
+        for source, expected in cases:
+            with self.subTest(source=source):
+                self.assertEqual(strip_yaml_comment(source), expected)
+
+    def test_manifest_quoted_scalar_with_comment_matches_yaml(self) -> None:
+        manifest = self.root / "14-ai-development/work-items" / AID / "manifest.yaml"
+        manifest.write_text(
+            'work_item_id: "{}" # canonical identity\n'.format(AID),
+            encoding="utf-8",
+        )
+        parsed = parse_manifest_top_level(manifest)
+        yaml_parsed = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+        self.assertEqual(parsed["work_item_id"], yaml_parsed["work_item_id"])
+        self.assertEqual(parsed["work_item_id"], AID)
+
+    def test_nested_stage_zero_quoted_scalar_with_comment_matches_yaml(self) -> None:
+        source = (
+            'work_item:\n'
+            '  proposed_id: "AID-2026-998" # canonical identity\n'
+            '  title: "Nested # title" # title comment\n'
+        )
+        parsed = stage0_nested_scalars(source.splitlines())
+        yaml_parsed = yaml.safe_load(source)
+        self.assertEqual(parsed["work_item.proposed_id"],
+                         yaml_parsed["work_item"]["proposed_id"])
+        self.assertEqual(parsed["work_item.title"],
+                         yaml_parsed["work_item"]["title"])
+
+    def test_reporter_protocol_type_hints_resolve(self) -> None:
+        self.assertEqual(
+            set(Reporter.__annotations__),
+            {"errors", "indeterminate", "warnings", "warning_stream"},
+        )
+        self.assertIs(typing.get_type_hints(verdict)["reporter"], Reporter)
+        self.assertIs(typing.get_type_hints(summarize)["reporter"], Reporter)
+
+    def test_stage0_nested_scalars_accepts_four_space_indent_and_comments(self) -> None:
+        source = (
+            'work_item:\n'
+            '    proposed_id: "AID-2026-998" # canonical identity\n'
+            '    title: "Nested # title" # title comment\n'
+        )
+        parsed = stage0_nested_scalars(source.splitlines())
+        yaml_parsed = yaml.safe_load(source)
+        self.assertEqual(
+            parsed["work_item.proposed_id"],
+            yaml_parsed["work_item"]["proposed_id"],
+        )
+        self.assertEqual(
+            parsed["work_item.title"],
+            yaml_parsed["work_item"]["title"],
+        )
+
+    def test_stage0_nested_scalars_rejects_six_space_direct_indent(self) -> None:
+        source = (
+            'work_item:\n'
+            '      proposed_id: "AID-2026-998"\n'
+            '      title: "Nested Stage 0"\n'
+        )
+        with self.assertRaisesRegex(ValueError, "2 or 4 spaces"):
+            stage0_nested_scalars(source.splitlines())
 
     def test_t01_valid_unique_requirement_and_issue_url_passes(self) -> None:
         code, output = self.check()

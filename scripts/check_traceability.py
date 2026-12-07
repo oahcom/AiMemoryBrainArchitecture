@@ -24,8 +24,8 @@ from typing import Dict, List, Optional, TextIO, Tuple
 
 from traceability_helpers import (
     LEGACY_AID_KEY_IDS, manifest_identity_error, reject_symlink_path,
-    safe_work_item_manifest_path, sanitize_index_text,
-    stage0_nested_scalars, summarize, validate_linked_work_item, verdict,
+    safe_work_item_manifest_path, sanitize_index_text, stage0_nested_scalars,
+    strip_yaml_comment, summarize, validate_linked_work_item, verdict,
 )
 
 
@@ -182,6 +182,7 @@ def parse_manifest_top_level(path: Path) -> Dict[str, Optional[str]]:
             continue
 
         value = value.strip()
+        value = strip_yaml_comment(value)
 
         if value.startswith('"'):
             try:

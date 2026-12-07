@@ -90,6 +90,12 @@ class IndexFixture(unittest.TestCase):
             cwd=str(self.root),
             capture_output=True,
             text=True,
+            env={
+                **os.environ,
+                "PYTHONPATH": str(HERE) + os.pathsep + os.environ.get(
+                    "PYTHONPATH", ""
+                ),
+            },
         )
 
     def run_main(self, *argv: str) -> int:
@@ -395,6 +401,9 @@ class GateTest(IndexFixture):
         ), encoding="utf-8")
         real = self.run_checker(checker_copy)
         self.assertEqual(real.returncode, 1, real.stdout + real.stderr)
+        output = real.stdout + real.stderr
+        self.assertRegex(output, r"ERROR T-04 manifest .+ mutation(?:\r?\n|$)")
+        self.assertNotIn("ModuleNotFoundError", output)
 
 
 
