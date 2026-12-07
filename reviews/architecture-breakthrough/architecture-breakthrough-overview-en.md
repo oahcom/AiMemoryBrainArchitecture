@@ -1,242 +1,253 @@
+
 # AI Memory Brain — Architecture Breakthrough Research Overview
 
 - Research ID: ABR-SESSION-0-2026-11-18
+- Revision: M21 Round 1
 - Status: **CANDIDATE / TO_VALIDATE; not an architecture approval**
-- Research branch: `research/architecture-breakthrough-session-0-2026-11-18`
-- Baseline: `main@28fb37e21fa4ba2b871f7816fe669128618c063e`
-- Date: 2026-11-18
+- Audit baseline: `40afc35eb83761aa0f64dac893198bb064542a49`
+- Governing architecture: The V3 contract remains the normative governance basis; the historical decision set was Owner-approved, while the current amended contract text is Draft and pending Owner re-approval
+- Scope: Forget verification, Memory IR / Compiler, Memory Operating System
 
-## 1. Executive summary
+## 1. Executive Summary
 
-The research does not propose a rewrite. It seeks the smallest changes that reduce duplicated mechanisms and cross-owner coordination without weakening safety invariants.
+This research evaluates three possible simplifications to the existing Memory Brain architecture:
 
-Three hypotheses emerge:
+1. **Forget verification:** establish whether the independently owned admission, dependency registration, publication, visibility and physical cleanup mechanisms compose into a safe protocol.
+2. **Memory IR:** determine whether a typed, versioned intermediate representation can reduce duplicated interpretation between existing compiler stages without creating a second domain or canonical authority.
+3. **Runtime resource management:** determine whether shared resource accounting and scheduling can reduce duplicated resource-policy mechanisms while preserving existing domain ownership.
 
-1. **Forget:** build a small executable cross-authority state model before adding more prose contracts. TLA+/TLC is the primary candidate for interleavings, crashes, replay, safety and liveness. Alloy is complementary for closed-world identity, target, lineage, Scope and authority relations. A passing model is not implementation proof.
-2. **Runtime:** unify resource accounting, hierarchical budgets, admission, scheduling and reclaim—not domain authority. F's request scheduling, candidate/evidence budgets, cache/Working Set capacity and G's Context token/byte budgets can share one in-process Resource Manager. D canonical identity, F retrieval/activation, G ContextVersion, I authorization/Forget and H Applied evidence must remain separate.
-3. **Compiler:** introduce a narrow, versioned Memory IR as a typed stage contract inside E, not a generic compiler platform. It should carry source identity/version/digest, Scope, evidence roles, temporal/epistemic qualifiers, transformation versions, uncertainty, conflicts and provenance. Model extraction produces candidates; deterministic validation and D canonical commit remain authoritative.
+None of these research directions authorizes an implementation change.
 
-There is **no evidence yet that the proposed architecture outperforms the current architecture**. No controlled benchmark, formal model check, deployment, or fault campaign was run. The supported outcome is a set of testable simplification hypotheses and a minimal experiment plan.
+The V3 architecture-freeze contract is the governing normative reference. Research recommendations cannot override its decisions, expand its approved implementation scope, or convert unverified requirements into completed capabilities.
 
-## 2. Independence and evidence limitations
+The central conclusion remains:
 
-Session 0 read the live GitHub main ref, Issue #43, PR metadata, and relevant files on the current D/E/F/G/I/Storage/C/H owner branches. Public technical documentation was consulted for TLA+/Alloy, PostgreSQL, SQLite, Temporal, Kafka, Lucene, Tantivy, Qdrant, Redis, Linux cgroup v2 and OpenTelemetry.
+**Preserve the frozen authority model. Investigate narrow mechanism reuse only where measurable benefits justify additional complexity.**
 
-This is not a blind organizational review: Session 0 shares the same repository and historical Issue #43 context as other owner sessions. Relevant owner artifacts were independently re-read at the current branch heads and blob SHAs listed below. Historical Issue #43 summaries were discovery aids only. No TLA+/Alloy checker was executed; no benchmark, database deployment or production fault drill was performed. Product documentation establishes mechanisms, not correctness of this project's integration.
+## 2. Authority, Baseline and Evidence
 
-### Live baseline and source pins
+### 2.1 Governing contract
 
-| Source | Current branch HEAD | Read artifacts / blob SHA |
-|---|---|---|
-| main | `28fb37e21fa4ba2b871f7816fe669128618c063e` | `01-system-architecture/system-overview.md` / `995a1c5a3815d7e7b81b8d7f2ccc546c91d4c256`; new B-02 Phase 8 / `8a0a428ebf9cd8c8fe00562d2267ff490d5c3205` |
-| A | `session-a-integration-2026-11-16` @ `6e05831d264040e0e3b3359245b1e01ea613b46c` | responsibility matrix / `fbeb6935fe874e6c843c25c3a891d6b3242cbfd3`; governance baseline / `a43a8f2fa3d31681d64b79d584364fdae80f8866` |
-| B | `session-b-domain-model-phase3` @ `2faf8ec38f14dba49e7263d7a60804dae1a74ee2` | Fact/Claim ADR / `a1024938ff5baba069cf128c69496a44e143330c`; consumer mapping / `dd45a37199c9b69ab6b68f65e051a484a04691d4` |
-| D | `session-d-memory-brain-2026-11-16` @ `194c4c8d64972547cdbcf3fe64bd806c4d1d6a2f` | Forget contract / `1f0391bc49d007c44ec74165bd33d37412cc7990`; publication gate / `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` |
-| E | `session-e-memory-compiler-2026-11-16` @ `ee098e14747d9915de5b3efb63b3a8dd77f670ed` | producer admission / `e59f517fff161ab882aa0ddc4a5bda513964ae1a`; derived registration / `00e37ba56596e710513c8d0568acd79141d9101b`; evidence/provenance / `38bcacafa89ebe7b3eedb6f38d174e0c6a1f3963` |
-| F | `session-f-memory-runtime` @ `1908ce4d233b20f7cafd00cb679affd01bd15174` | runtime overview / `b7a948f014c3ad882a35a18bfc8ce025b26ab85a`; scheduling / `ca35d8cddd012c1ff067328ee22177f57c40ae36`; working set / `a934491950c876701e8ac592a0e6aaea983b44e3`; activation / `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
-| G | `session-g-memory-context` @ `763b3d31e910db8fd29c6e4dbaff9273b7fb66b8` | context reconciliation / `87063aceebed1c30b7840045ada8e3f348732688`; context architecture/budget also read at this HEAD |
-| I | `session-i-security-governance-2026-11-16` @ `0d071bf1ee7cc71912398c6ae57e4496e08f44ab` | global inventory / `9100061fa986fb6676656169de3fcf9fc1c72664`; retention/erasure / `f14cb2149ca3f817229533005ab89dbdc7f0b3a8` |
-| Storage | `session-storage-consistency-forget-atomicity-2026-11-16` @ `830a559bd2f4ec72608f5a51e1a0b43779f2b989` | COC design v3.2.3 / `5cee0d58575adc0fb3dd20a5c7ab68c2a2711792`; topology ADR / `bb544ba2f346bdc130d524bd5c7310d86f367988` |
-| C / H | C @ `71047cdb51139ca4080ac67f451e38a48698859d`; H @ `0d36324457e39bd50ad56ae902d477c4ea765b61` | live branch heads checked; Applied/recovery limitations require further exact-source review |
+The V3 decision set was historically approved by the Owner and remains normative within its approved scope. The current amended contract text carries `decision_status: Draft` (`approver: null`) and is pending Owner re-approval; the historical approval does not constitute approval of this current text.
 
-Issue #43 records G's prior HEAD as `3367438...`; the live GitHub branch listing now returns `763b3d...`. This report uses the live branch head, not the stale issue value.
+The historical approval establishes the architecture decision baseline, not implementation completion.
 
-### PR snapshot
+The following constraints are particularly relevant:
 
-PRs #46, #49, #55, #69, #70 and #71 were all Open / Draft / Unmerged at read time. PR #71 targets the Storage branch, not main. PR state is not an approval signal.
+- One physical `brain.sqlite` file for Phase 1.
+- One shared `SqliteUnitOfWork` for coordinated writes.
+- `memory-event-store-sqlite` as the sole D Fence persistence authority.
+- `memory-runtime` as the unique `VerifiedReadAuthority` verification boundary.
+- Separate T1 logical Forget and T2 physical cleanup.
+- Plaintext SQLite physical-erasure claims are limited to L3.
+- Phase 1 uses minimal time semantics and read-only BMCP.
+- Full bitemporal queries and BMCP writes remain Phase 2 capabilities.
+- Runtime calibration values remain pending empirical verification.
 
-## 3. Workstream A — Forget model checking
+### 2.2 Evidence classification
 
-### 3.1 The real question
+| Classification | Meaning |
+|---|---|
+| DECIDED | Explicitly established by the V3 contract |
+| CANDIDATE | Research proposal requiring owner review |
+| TO_VALIDATE | Requires reproducible implementation or empirical evidence |
+| UNRESOLVED | Insufficient evidence or an outstanding decision |
+| REJECTED | Incompatible with the frozen architecture or unjustified complexity |
 
-The problem is not a shortage of Forget state names. It is whether locally owned state machines compose into a linearizable, recoverable, anti-resurrection protocol:
+### 2.3 Historical evidence limitations
 
-- D: ForgetOperation, ForgetFence, ProducerWork registration/barrier, dependency inventory and publication semantics;
-- E: compiler work/attempt/lease/retry/DLQ/replay, staged derivatives and dependency-registration calls;
-- I: PermissionEpoch, global Producer Domain Inventory, inventory sealing, global completion criteria and exceptions;
-- Storage: physical transaction, prepared XID, visibility pointer, COC and recovery cutoff;
-- F/G/H: indexes/cache/Working Sets, Context snapshots/deltas and Adapter application/reconnect.
+The original research reports were produced against historical November 2026 source snapshots.
 
-Logical suppression, asynchronous cleanup and physical erasure remain distinct. D's CanonicalSuppressionComplete is not I's Global Forget Completed.
+Their historical experiments and observations remain historical evidence. They must not be presented as verification of the December 2026 V3 baseline.
 
-### 3.2 Smallest useful formal model
+In particular:
 
-Start with one BrainAuthority, one target and lineage, two producers, two derived artifacts, one index, one Context, one Adapter and two concurrent operations (Forget and Publish). Model only:
+- A bounded model result does not prove implementation correctness.
+- A synthetic experiment does not prove production performance.
+- A documented interface does not prove its implementation exists.
+- An approved architecture contract does not establish that its acceptance tests have passed.
 
-- `fenceGeneration`, `permissionEpoch`;
-- `producerRegistered`, `producerTerminal`;
-- `dependencyRegistered`;
-- `artifactPrivate/Visible`;
-- `targetSuppressed`;
-- `inventorySealed`, `barrierClosed`;
-- `restoreGeneration`, `adapterAckGeneration`.
+## 3. Workstream A — Forget Formal Verification
 
-Safety properties:
+### 3.1 Research question
 
-1. **NoPostFenceVisibility:** an artifact covered by the current fence/lineage cannot become visible.
-2. **RegisterBeforePublish:** every visible derivative has stable ProducerWork registration and complete dependency registration.
-3. **BarrierSoundness:** a barrier closes only when every pre-fence work item has verifiable terminal disposition and no unresolved lease/DLQ/replay remains.
-4. **UnknownIsNotSuccess:** timeout, lost ACK and unknown state never imply success, terminality or cleanup completion.
-5. **RestoreCannotRollbackControl:** current control high-waters are applied before reads/writes after restore; an old snapshot cannot lower fence or permission generations.
-6. **NoCrossEpochCompare:** PermissionEpoch, ForgetFenceGeneration, ProducerRegistrationHighWater, CanonicalCommitCursor, IndexWatermark and ContextVersion remain distinct namespaces.
+Can the Forget protocol prevent resurrection and unauthorized visibility across concurrent admission, publication, indexing, caching, restore and physical cleanup?
 
-Counterexample classes: producer registration racing with fence installation; partial dependency registration; lost ACK after visibility commit; expired lease with a still-running stale worker; DLQ replay; index rebuild; offline Adapter reconnect with old Context; restore rollback; and Permission revocation racing final commit.
+The critical boundary is the composition of:
 
-**The current TLA+ file is only a first-stage skeleton, not the complete model above:** it currently abstracts one target set, producer registration, fence high-water capture, dependency registration, visibility suppression, terminalization and restore control-high-water overlay. It does not yet encode lost ACK, Lease/Attempt, DLQ/Replay, PermissionEpoch, I's global inventory, index/Context/Adapter state, and TLC has not been run. Those scenarios are the next extension backlog, not coverage already verified in this submission.
+- D: canonical Forget Fence and suppression authority.
+- E: compiler work, derivative registration and publication.
+- I: authorization, Permission and global governance.
+- Storage: atomic persistence and recovery.
+- F/G/H: retrieval, Context and Adapter delivery/application.
 
-### 3.3 Tool selection
+These responsibilities must not be collapsed into one interchangeable state machine.
 
-- **TLA+/TLC — CANDIDATE, preferred first.** Suitable for concurrent state machines and temporal properties; checks safety and liveness and produces counterexample traces. State space must be bounded.
-- **Apalache — CANDIDATE, alternative.** Symbolic checking is useful for bounded safety over finite structures; its documentation still describes experimental aspects, so do not make it the sole verifier.
-- **Alloy 6 — CANDIDATE, complementary.** Strong for relational constraints over producer/target/lineage/Scope/authority and bounded counterexamples. No instance within a finite scope does not establish an unbounded theorem.
-- **PostgreSQL — CANDIDATE physical mechanism.** Serializable isolation detects concurrent read/write dependency patterns that cannot correspond to any serial execution and aborts a transaction. It only covers the transaction boundary of that database; it does not atomically include an external COC, Adapter, vector store or cloud service.
+### 3.2 Frozen architectural constraints
 
-### 3.4 Preliminary disposition
+The V3 contract establishes:
 
-**CANDIDATE: TLA+ as the primary model, Alloy as a relational supplement.** Storage's current topology ADR §§8.2–8.7 has already marked the L1 logical topology DECIDED: one Serializable Transaction Domain and one CanonicalAuthoritySerializationAnchor per BrainAuthorityRef. Option B is not an automatic v1 fallback and requires a successor ADR. This research does not reopen that L1 choice; it tests D/E/I adoption of the exact contract, whether the actual DB/adapter satisfies L4, and whether physical Fence/Admission/Dependency/Visibility tests match the model.
+1. T1 atomically commits logical suppression, projection synchronization, index invalidation and durable cleanup enqueue.
+2. T2 performs asynchronous physical cleanup.
+3. T1 must not wait for `VACUUM`, WAL checkpoint truncation or global connection closure.
+4. T1 and T2 have independent completion conditions.
+5. The D Fence has one persistence authority.
+6. Participating writes use the shared transaction boundary.
+7. Unknown or stale authority state must fail closed.
+8. Physical-erasure guarantees must not exceed the verified L1–L4 assurance level.
 
-## 4. Workstream B — Memory Operating System
+The V3 contract does not permit a research model to substitute for actual database, recovery and fault testing.
 
-### 4.1 Existing overlap
+### 3.3 Research disposition
 
-F already owns retrieval routing, activation recommendations, Working Sets/cache, Runtime scheduling, admission, cancellation and per-request candidate/evidence/latency budgets. G owns Context membership, ContextVersion, ordering, expiry, token/byte budget, sufficiency, snapshots/deltas and reconciliation.
+<badge color="success">DECIDED</badge> Preserve the V3 T1/T2 and authority boundaries.
 
-This is a real overlap in resource policy, not proof that domain ownership should merge. The best breakthrough is a single **in-process Runtime Resource Manager (logical module, not a new service)**:
+<badge color="warning">CANDIDATE</badge> Extend formal models to cover concurrent admission, publication, dependency registration, restore and replay.
 
-- resource ledger for CPU, RAM/VRAM, candidates, evidence bytes, tokens, concurrency slots and deadlines;
-- hierarchical budgets: global → principal/scope → session/context → request/stage;
-- reservations before fan-out, reranking and context expansion;
-- scheduling: interactive Recall priority, deferrable background refresh, cross-principal fairness;
-- residency: common byte/entry accounting for Working Sets and caches;
-- reclaim: evict only rebuildable projections; Context reduction must go through G's authorized operations;
-- feedback from pressure, queue age, cache misses, token budget and sufficiency outcomes.
+<badge color="warning">TO_VALIDATE</badge> Establish refinement between the model, actual SQLite transaction behavior and cross-module execution.
 
-### 4.2 What must not be unified
+### 3.4 Principal risks
+
+- Partial dependency registration.
+- Publication racing with Fence advancement.
+- Stale worker execution after lease expiration.
+- Lost acknowledgements.
+- Restore from a snapshot with older control state.
+- Physical cleanup incorrectly reported as complete.
+- Local projections incorrectly treated as authoritative Fence state.
+
+## 4. Workstream B — Memory IR / Compiler
+
+### 4.1 Research question
+
+Can a shared typed intermediate representation reduce duplicated stage conversions, improve provenance completeness and make incremental recompilation easier?
+
+The existing Compiler remains the execution and transformation domain.
+
+IR must not become a second canonical data model.
+
+### 4.2 Frozen architectural constraints
+
+- `memory-domain` owns the canonical domain value objects.
+- D owns canonical commit and Forget authority.
+- The Compiler must coordinate through the approved Ports.
+- The Compiler must not establish independent SQLite or D Fence authority.
+- Evidence and provenance must remain traceable.
+- The V3 temporal and Fact/Claim revision decisions must be respected.
+- Phase 2 capabilities must not be silently introduced into Phase 1.
+
+The frozen Fact/Claim relationship is:
+
+`FactRevision -> ClaimRevision 1:N`
+
+This is no longer an unresolved research decision.
+
+### 4.3 Research disposition
+
+<badge color="warning">CANDIDATE</badge> Evaluate a lightweight, typed and versioned IR inside the existing Compiler.
+
+<badge color="success">DECIDED</badge> Canonical identity, lifecycle, authorization, Forget and canonical commit are not IR responsibilities.
+
+<badge color="warning">TO_VALIDATE</badge> Determine whether existing Compiler contracts already provide equivalent capabilities before introducing another representation.
+
+### 4.4 Principal risks
+
+- Duplicate schemas and conversions.
+- Confusion between candidate assertions and canonical revisions.
+- Provenance loss during transformations.
+- Incremental recompilation using obsolete authorization or Fence evidence.
+- Historical IR migration costs.
+- Introducing a general compiler framework without measurable benefit.
+
+## 5. Workstream C — Memory Operating System
+
+### 5.1 Research question
+
+Can shared resource accounting reduce duplicated budgets and scheduling logic without merging independent domain authorities?
+
+The research target is resource coordination, not a new Memory OS kernel.
+
+### 5.2 Frozen architectural constraints
 
 - Canonical Memory is not an evictable cache.
-- Forget and Permission are not resource policies; priority/budget can never override them.
-- RetrievalResult and ActivationRecommendation remain F semantics; ContextEntry and ContextVersion remain G semantics.
-- Context budget is a semantic/user-visible budget, not merely a RAM budget.
-- Applied Context is Adapter evidence, not residency state.
+- Context membership and Context versioning retain their existing ownership.
+- Retrieval and Activation are distinct concepts.
+- Forget, Permission, Scope and Security are hard gates.
+- Resource priority cannot establish authorization.
+- Applied Context is not cache residency.
+- Phase 1 architecture and acceptance boundaries remain governed by V3.
 
-### 4.3 Mature mechanisms
+### 5.3 Research disposition
 
-- Linux cgroup v2 distinguishes protection (`memory.low`), throttling under pressure (`memory.high`) and a hard limit (`memory.max`). Borrow hierarchical control and pressure feedback, not a literal cross-platform memory algorithm.
-- Redis approximated LRU/LFU demonstrates that maintaining an exact global access order is not always worth its metadata/CPU cost. Select eviction only after hit-rate and overhead measurements.
-- Qdrant's payload indexes plus HNSW show that vector retrieval and filter execution must be co-designed. A resource manager can schedule retrieval but cannot replace index filter semantics.
-- OpenTelemetry context propagation can correlate reservations, cancellation, eviction and Context updates. High-cardinality IDs should not be metric labels.
+<badge color="warning">CANDIDATE</badge> Evaluate a shared in-process Runtime Resource Manager.
 
-### 4.4 Preliminary disposition
+It may coordinate:
 
-**CANDIDATE: one Resource Manager for resource ledger, hierarchical budgets, admission/scheduling/reclaim; preserve F/G domain authority.** No new microservice, no renaming Context Manager into an OS, and no predictive scheduler in the first iteration.
+- Resource accounting.
+- Hierarchical budgets.
+- Admission and scheduling.
+- Fairness.
+- Cancellation and bounded reservations.
+- Reclaim of disposable projections.
 
-## 5. Workstream C — Memory IR / Memory Compiler
+It must not own:
 
-### 5.1 Existing foundation
+- Canonical identity.
+- Forget or Permission.
+- Context membership.
+- Canonical lifecycle.
+- Verified reads.
+- Adapter application state.
 
-E already has durable acceptance, recoverable work items, deterministic normalization, optional model extraction, Evidence/Provenance, candidate proposals, conflict proposals and D canonical commit coordination. Its Evidence/Provenance contract requires exact source version/digest, locator, support/refute/qualify role, method/model lineage and Forget dependency registration.
+### 5.4 Principal risks
 
-Memory IR should therefore not create another pipeline. It should replace unstable intermediate DTOs with a typed, versioned contract between existing stages.
+- Resource coordination becoming an accidental authorization layer.
+- Cache eviction being confused with Context reduction.
+- Cross-owner state coupling.
+- A shared allocator becoming a new single point of failure.
+- Synthetic fairness improvements hiding retrieval-quality regressions.
 
-### 5.2 Minimal IR
+## 6. Consolidated Architecture Assessment
 
-Top-level envelope:
-- `ir_version`, `schema_digest`, `producer`, `derivation_run_id`;
-- immutable `source_refs[]` (version/digest/locator);
-- `scope_refs[]`, `observed_at`, `recorded_at`;
-- typed candidate `nodes[]`: Fact/Claim/Event/Entity/Relation/Procedure etc.;
-- `evidence_links[]`: support/refute/qualify/context-only;
-- `provenance[]`: parents, transform kind, tool/model/prompt/policy version, input/output digest;
-- `uncertainty[]`, `conflicts[]`, `validation_findings[]`;
-- `forget_dependencies[]` referencing D receipts, not inventing D authority fields.
-
-Fact/Claim types must respect B's ADR status. While the B ADR remains blocked, use an explicitly provisional discriminant or opaque proposal; do not freeze a wire/storage schema that depends on the unresolved choice.
-
-### 5.3 Compiler passes
-
-1. Parse/Normalize — deterministic; never overwrite source.
-2. Extract — optional model stage; emits candidates and source spans, not truth.
-3. Type/Scope Validate — deterministic hard gate; reject or quarantine failures.
-4. Evidence/Provenance Attach — exact source version, digest and transform lineage.
-5. Conflict/Consolidation Propose — preserve conflicts; propose rather than silently adjudicate.
-6. Optimize — semantic-preserving deduplication, normalization and redundancy reduction; record input/output digest for each pass.
-7. D Commit Request — commit through D authority; IR never writes canonical store directly.
-8. Projection Publish — only after dependency registration, current Fence/Permission and final visibility gate.
-
-### 5.4 Incremental recompilation
-
-Fingerprint using `source_digest + parser_version + extraction_policy/model_version + IR_schema_version + transform_versions`. Recompile only affected lineage subgraphs when an input or pass version changes. Old authorization/Fence receipts are never reused as current publication permission. Historical derivations remain auditable; a new DerivationRun creates new provenance rather than overwriting history.
-
-### 5.5 Preliminary disposition
-
-**CANDIDATE: introduce Memory IR as an internal E stage contract; do not create a Compiler service or plugin framework.** The first version needs only 5–7 stable types, schema version, source/provenance, validation report and deterministic normalization.
-
-## 6. Product adoption boundaries
-
-| Product | Original problem / mechanism | Fit | Inappropriate use / cost |
+| Research direction | Current disposition | What is established | What remains unproven |
 |---|---|---|---|
-| PostgreSQL | ACID, MVCC, Serializable Snapshot Isolation | Canonical transaction, idempotency, outbox, same-domain linearization candidate | Transaction boundary must be physically closed; serialization retries, connections, backup and HA operations |
-| SQLite | Embedded transactions, WAL, multi-reader/single-writer | Minimal local single-host vertical slice | WAL relies on same-host shared memory; not for network filesystems or multi-host writers |
-| Lucene / Tantivy | Inverted index, immutable segments, background merge | Adopt a mature lexical index library instead of writing one | Internal doc IDs/segment IDs are not canonical identity; merge/rebuild resource cost |
-| Qdrant | HNSW + payload indexes + filtered vector search | Adopt when corpus/filter/vector needs justify a separate service | Extra process/deployment, data copy, filter schema and Forget/version consistency |
-| Temporal | Event History, deterministic replay, Activities isolate external side effects | Reconsider if workflows become long-running, multi-service and recovery-heavy | Full service operation may be unnecessary for a local-first modular monolith |
-| Kafka | Partitioned append log, offsets, consumer replay, compaction | Only when multi-consumer throughput/retention/cross-node streaming is measured | Not a default queue; broker, partition-order constraints, retention/replay and operations |
-| TLA+/Alloy | Concurrent state model / relational constraints and counterexample search | Critical Forget and authorization linearization paths | Abstraction still requires refinement/conformance to implementation |
-| OpenTelemetry | Trace/metric/log correlation | Adopt APIs/SDKs/conventions directly | Avoid high-cardinality labels and sensitive payload leakage |
+| Forget verification | Preserve V3 contract | T1/T2 and authority boundaries | Full cross-module implementation safety |
+| Memory IR | Shadow candidate | Existing Compiler authority boundaries | Incremental and provenance benefits |
+| Resource Manager | Shadow candidate | Independent domain ownership | Measurable performance and complexity improvements |
+| Full Memory OS kernel | REJECTED | No requirement established | No justification for additional kernel complexity |
 
-## 7. Preliminary assessment of the current architecture
+No research recommendation supersedes the V3 contract.
 
-### Worth preserving (DECIDED baseline; not changed here)
+## 7. Next Experiments
 
-- Canonical Memory / Memory Context / Applied Context separation.
-- D/I/F/G/H/C authority and Scope/Permission/Forget constraints.
-- Separation of Durable Accepted, Compiled, CanonicalCommitted, Indexed, Delivered and Applied.
-- Evidence/Provenance, typed cursors/epochs and fail-closed unknowns.
-- Brain does not own Agent planning or tool execution.
+1. **Forget:** model T1/T2, registration, publication, crash recovery and restore. Compare counterexamples against actual transaction and recovery behavior.
+2. **Compiler:** compare the existing pipeline with a narrow Shadow IR using identical inputs, measuring deterministic output, provenance completeness, conversion count and resource overhead.
+3. **Runtime:** compare existing resource management with a shared accounting prototype using identical workloads. Measure fairness, retrieval quality, tail latency, resource consumption and starvation.
 
-### Complexity risks (CANDIDATE; evidence required)
+All experiments must preserve the current production path until the relevant Owners approve a change.
 
-- Repeated race/failure contracts across Owners and repeated version-bundle/exact-adoption reconciliation.
-- F request budgets and Working Set limits may duplicate accounting with G Context budgets.
-- E intermediate objects may cause repeated DTO/schema/provenance conversions without a common IR.
-- COC, Storage prepared XID, owner-local gates, receipts/sequencers and recovery cutoffs may create high integration overhead; document count alone does not prove overengineering. Compare against a minimal single-transaction implementation.
-- Multiple cursor namespaces are not inherently bad complexity when they represent distinct authorities and ordering semantics; collapsing them could make the system less safe.
+## 8. Open Questions
 
-## 8. Three highest-value next experiments
+**OQ-01 — Forget refinement**
 
-1. **Forget Model + Counterexample Suite:** model ProducerRegistration / FenceInstall / DependencyRegister / Publish / LostACK / Restore / Replay in a small TLA+ spec. Produce counterexample traces and explicit model bounds; then map actions to D/E/Storage APIs and a SQL transaction prototype.
-2. **Runtime Resource Manager A/B:** compare current distributed budgets with hierarchical shared budgets on the same real task set. Measure p50/p95, token waste, RAM peak, cache hit rate, partial results, fairness and Forget/revocation latency.
-3. **Memory IR Vertical Slice:** use 20–50 representative experiences to compare current stage DTOs with typed IR. Measure schema/adapter count, repeated parsing, determinism, incremental recompilation scope, provenance completeness and review cost.
+What exact model-to-implementation refinement evidence is sufficient to establish the V3 Forget invariants across all participating modules?
 
-## 9. Status
+**OQ-02 — Compiler representation**
 
-| Conclusion | Status |
-|---|---|
-| TLA+ primary model, Alloy supplement | CANDIDATE |
-| Resource Manager unifies accounting, not Owner authority | CANDIDATE |
-| Memory IR as internal E stage contract | CANDIDATE |
-| Exact PostgreSQL/SQLite/Lucene/Tantivy/Qdrant/Temporal/Kafka adoption mix | TO_VALIDATE |
-| New architecture is better than current architecture | UNRESOLVED (no comparative experiment) |
-| Modify A–I authority specs / approve ADR | NOT AUTHORIZED |
+Do the current detailed Compiler contracts already provide equivalent typed intermediate representation and provenance capabilities, making a separate IR unnecessary?
 
-## 10. External references
+**OQ-03 — Resource coordination**
 
-- TLA+ tools / TLC / Apalache: https://lamport.org/tla/tools.html
-- Alloy 6 model and bounded traces: https://alloytools.org/spec.html
-- PostgreSQL 18 transaction isolation: https://www.postgresql.org/docs/18/transaction-iso.html
-- SQLite WAL constraints: https://sqlite.org/wal.html
-- Temporal Event History and replay: https://docs.temporal.io/encyclopedia/event-history
-- Kafka log design: https://kafka.apache.org/design/
-- Lucene segment model: https://lucene.apache.org/core/10_2_1/core/org/apache/lucene/index/package-summary.html
-- Tantivy architecture: https://docs.rs/tantivy/latest/tantivy/
-- Qdrant indexing: https://qdrant.tech/documentation/manage-data/indexing/
-- Linux cgroup v2 memory controller: https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html
-- Redis eviction: https://redis.io/docs/latest/develop/reference/eviction/
-- OpenTelemetry context propagation: https://opentelemetry.io/docs/concepts/context-propagation/
+Can shared resource accounting produce measurable improvements without increasing trusted state, recovery complexity or cross-owner coupling?
 
+## 9. Final Disposition
 
-## 11. Main baseline delta (2026-11-18)
+- V3 architecture: DECIDED.
+- Forget formal verification extension: CANDIDATE.
+- Memory IR: CANDIDATE.
+- Shared Runtime Resource Manager: CANDIDATE.
+- Full Memory OS kernel: REJECTED.
+- Production implementation approval: NOT GRANTED.
+- Production safety certification: NOT ESTABLISHED.
 
-During research, main advanced one commit from `b3c666e...` to `28fb37e21fa4ba2b871f7816fe669128618c063e`, adding only A's B-02 Phase 8 correction report (Blob `8a0a428ebf9cd8c8fe00562d2267ff490d5c3205`). The research branch now includes this main update through merge commit `a1bf0d0b6d4a79d0690941218bcf57461aa8d258`; main itself was not modified by this research.
-
-The new report corrects H 1.2.15 evidence: C/I have conditionally reviewed the schema and corrected issuance order at contract level; I production profile/issuer/trust registration remains OPEN; an H receiver validator exists but a distinct executable issuer path was not found; D's exact review of current H 1.2.15 remains OPEN. Contract review, executable issuer, production trust registration and independent Owner adoption must be tracked separately.
+**Conclusion: preserve V3, validate narrow improvements, and do not promote research candidates into normative architecture without Owner approval.**
