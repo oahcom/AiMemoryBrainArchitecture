@@ -192,7 +192,7 @@ Runtime components MUST preserve the separation between Canonical Memory, Memory
 
 ### Strong Types and Cursor Semantics
 
-The following are distinct strong types: `CanonicalCommitCursor`, `AggregateRevision`, `LifecycleEventCursor`, `IndexWatermark`, `ContextVersion`, `PermissionEpoch`, and `ForgetFenceGeneration`.
+The following are distinct strong types: `CanonicalCommitCursor`, `AggregateRevision`, `LifecycleEventCursor`, `IndexWatermark`, `ContextVersion`, `PermissionEpoch`, `ForgetFenceGeneration`, and `ForgetFenceCursor`.
 
 Implicit conversion, integer coercion, equality comparison, ordering, or substitution across these types MUST NOT be permitted.
 
@@ -216,11 +216,11 @@ Owner E is responsible for derived-index projection/publication and emitting pro
 
 ### Forget Fence & Commit Boundary
 
-F MUST send G a `RuntimeContextProposal` containing tenant/context scope, proposal and idempotency identifiers, exact candidate versions, activation recommendations, source cursors, `IndexWatermark`, `PermissionEpoch`, `ForgetFenceGeneration`, budget estimates, sufficiency assessment, completeness, policy version, and deadline.
+F MUST send G a `RuntimeContextProposal` containing tenant/context scope, proposal and idempotency identifiers, exact candidate versions, activation recommendations, source cursors, `IndexWatermark`, `PermissionEpoch`, `ForgetFenceGeneration`, `ForgetFenceCursor`, budget estimates, sufficiency assessment, completeness, policy version, and deadline.
 
 F MUST NOT create, modify, or persist `ContextVersion` or `DeliveryLedger` records. G exclusively validates and commits `ContextEntry`/`ChangeSet` mutations, creates and persists immutable `ContextVersion` snapshots, and manages `DeliveryLedger` delivery records.
 
-G MUST revalidate candidate versions, `PermissionEpoch`, `ForgetFenceGeneration`, budget, sufficiency, and current `ContextVersion` at the commit boundary. A stale or unverifiable authority state MUST cause rejection or fail-closed behavior.
+G MUST revalidate candidate versions, `PermissionEpoch`, `ForgetFenceGeneration`, `ForgetFenceCursor`, budget, sufficiency, and current `ContextVersion` at the commit boundary. A stale or unverifiable authority state MUST cause rejection or fail-closed behavior.
 
 ContextVersion commit success MUST NOT be interpreted as delivery success; delivery outcome MUST be represented independently by `DeliveryLedger`.
 

@@ -93,7 +93,7 @@ G 可以接受、拒绝、转换、压缩或延后。Recommendation 不是 Conte
 
 ActivationFeatures：semantic_relevance；entity_match_strength；temporal_relevance/validity；decision_impact/task criticality；risk/sensitivity；context_coverage_gap；lifecycle eligibility；epistemic status；method-qualified confidence；source trust；evidence support/refute/qualify balance；provenance completeness；injection cost；freshness/index lag；duplicate/context-present state。
 
-ActivationDecision：policy_id/version、candidate ref、outcome、reason list、feature snapshot、uncertainty、evaluated_at、expires_at、authorization/Forget epochs。
+ActivationDecision：policy_id/version、candidate ref、outcome、reason list、feature snapshot、uncertainty、evaluated_at、expires_at、I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`。
 
 ## 6. Routing / Decision Flow
 
@@ -152,7 +152,7 @@ Recommendation 固定准确 Memory Version 和 Policy Version。如果在 Handof
 
 ## 12. Cache 语义
 
-Cache Deterministic Feature Computation，Key 包含 Candidate Version、Query/Task Fingerprint、Context Summary Version、Policy Version、Authorization Epoch、D `ForgetFenceGeneration`/`ForgetFenceCursor` 和 Temporal Time Bucket。
+Cache Deterministic Feature Computation，Key 包含 Candidate Version、Query/Task Fingerprint、Context Summary Version、Policy Version、I `PermissionEpoch`、D `ForgetFenceGeneration`/`ForgetFenceCursor` 和 Temporal Time Bucket。
 
 Canonical Version/Lifecycle、Evidence/Provenance Update、Context Version、Policy、Revocation、Forget 和 Environment/Task Change 都必须触发 Invalidation。绝不缓存最终 Context Decision。
 

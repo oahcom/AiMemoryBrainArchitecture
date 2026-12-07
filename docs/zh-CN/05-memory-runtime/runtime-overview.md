@@ -223,7 +223,7 @@ Runtime 组件 MUST 保持 Canonical Memory、Memory Context 和 Applied Context
 
 ### Strong Types 与 Cursor 语义
 
-以下类型是相互独立的强类型：`CanonicalCommitCursor`、`AggregateRevision`、`LifecycleEventCursor`、`IndexWatermark`、`ContextVersion`、`PermissionEpoch` 和 `ForgetFenceGeneration`。
+以下类型是相互独立的强类型：`CanonicalCommitCursor`、`AggregateRevision`、`LifecycleEventCursor`、`IndexWatermark`、`ContextVersion`、`PermissionEpoch`、`ForgetFenceGeneration` 和 `ForgetFenceCursor`。
 
 这些类型之间 MUST NOT 允许隐式转换、整数强制转换、相等性比较、排序比较或相互替代。
 
@@ -247,11 +247,11 @@ Owner E 负责 Derived-index Projection/Publication 并发出 Projection-progres
 
 ### Forget Fence 与 Commit 边界
 
-F MUST 向 G 发送 `RuntimeContextProposal`，其中包含 tenant/context scope、proposal 和幂等标识符、精确候选版本、激活建议、源 Cursor、`IndexWatermark`、`PermissionEpoch`、`ForgetFenceGeneration`、预算估算、充分性评估、完整性、策略版本和截止时间。
+F MUST 向 G 发送 `RuntimeContextProposal`，其中包含 tenant/context scope、proposal 和幂等标识符、精确候选版本、激活建议、源 Cursor、`IndexWatermark`、`PermissionEpoch`、`ForgetFenceGeneration`、`ForgetFenceCursor`、预算估算、充分性评估、完整性、策略版本和截止时间。
 
 F MUST NOT 创建、修改或持久化 `ContextVersion` 或 `DeliveryLedger` 记录。G 独占负责验证并提交 `ContextEntry`/`ChangeSet` 变更、创建并持久化不可变 `ContextVersion` 快照，以及管理 `DeliveryLedger` 投递记录。
 
-G MUST 在提交边界重新验证候选版本、`PermissionEpoch`、`ForgetFenceGeneration`、预算、充分性和当前 `ContextVersion`。过期或无法验证的权威状态 MUST 导致拒绝或 Fail-Closed 行为。
+G MUST 在提交边界重新验证候选版本、`PermissionEpoch`、`ForgetFenceGeneration`、`ForgetFenceCursor`、预算、充分性和当前 `ContextVersion`。过期或无法验证的权威状态 MUST 导致拒绝或 Fail-Closed 行为。
 
 `ContextVersion` 提交成功 MUST NOT 被解释为投递成功；投递结果 MUST 由 `DeliveryLedger` 独立表示。
 

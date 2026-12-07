@@ -86,9 +86,9 @@ D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签�
 
 ## 5. 数据模型
 
-WorkingSet：runtime_session_id、session_generation、principal_ref、normalized_scope_digest、environment_scope_id、permission_epoch_ref + policy_domain/issuer、forget_fence_ref + forget_fence_generation、entries[]、byte/entry budget、created_at、expires_at。
+WorkingSet：runtime_session_id、session_generation、principal_ref、normalized_scope_digest、environment_scope_id、permission_epoch_ref + policy_domain/issuer、forget_fence_ref + forget_fence_generation + forget_fence_cursor、entries[]、byte/entry budget、created_at、expires_at。
 
-WorkingSetEntry：memory_id、memory_version_id、scope_digest、permission_epoch_ref、forget_fence_ref/generation、适用时的 source_index_partition/generation、lifecycle snapshot、provenance refs、可选的有界 Rendering、inserted_at、last_accessed_at、expiry、F-local invalidation generation。优先保存 Reference；Materialized Content 是可选项，并需单独 Access Control。
+WorkingSetEntry：memory_id、memory_version_id、scope_digest、permission_epoch_ref、forget_fence_ref/generation/cursor、适用时的 source_index_partition/generation、lifecycle snapshot、provenance refs、可选的有界 Rendering、inserted_at、last_accessed_at、expiry、F-local invalidation generation。优先保存 Reference；Materialized Content 是可选项，并需单独 Access Control。
 
 Cache Family：
 - Hot Memory Cache：准确 Memory Version Metadata/Rendering；Key 包含 memory_id + version_id + scope/auth epochs。
@@ -199,7 +199,7 @@ TO_VALIDATE：TTL、Eviction Algorithm、Memory Limit 和目标硬件上的 Hit-
 
 ### Cache Fill Publication Gate（缓存回填发布门）
 
-在缓存回填发布前（即 Source Read/Materialization 完成后、Entry 对其他读取可见或可复用前），F MUST 分别向 I 重新验证当前 `PermissionEpoch`，并向 D 重新验证当前 `ForgetFenceGeneration`/`ForgetFenceCursor`。若任一值已推进、目标/Lineage 已被 Fence 覆盖、任一权威不可用，或无法取得权威验证结果，F MUST 丢弃本次回填并 Fail-closed；不得发布、披露或在之后复用该 Entry。Read-time 的先前检查、Cancellation、Notification 或 F-local Invalidation 均不能替代此 Publication-time Check。
+在缓存回填发布前（即 Source Read/Materialization 完成后、Entry 对其他读取可见或可复用前），F MUST 分别向 I 重新验证当前 `PermissionEpoch`，并向 D 重新验证当前 `ForgetFenceGeneration`/`ForgetFenceCursor`。若任一值已推进、目标/Lineage 已被 Fence 覆盖、任一权威不可用，或无法取得权威验证结果，F MUST 丢弃本次回填并 Fail-closed；不得发布、披露或在之后复用该 Entry。Read-time 的先前检查、Cancellation、Notification 或 F-local Invalidation 均不能替代此 Publication-time Check。 回填发布 MUST 采用绑定权威版本的条件/线性化发布边界：将已验证的 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` 绑定到 Entry 对外可见的原子状态转换。若在校验与对外可见发布之间任一权威值推进（T1 校验 → T2 推进 → T3 发布），或无法建立原子条件，F MUST 拒绝发布、隔离或丢弃暂存 Entry 并 Fail-closed；禁止先独立校验、后无条件发布。
 
 ## 19. Routing / Scheduling
 
