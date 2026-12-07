@@ -35,7 +35,7 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Non-Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     source_absence_reason: null
@@ -196,7 +196,7 @@ A restored Canonical Authority starts quarantined as `RESTORE_FENCED`. PITR succ
 | StorageParticipantLedgerProof | Storage | DB incarnation, backup/snapshot/LSN, all PreparedParticipant/GID/native-XID tuples and terminal states | COC/I/D semantic authority |
 | RestoreReconciliationReceipt | Storage | Restore operation, DB authority, exact backup/WAL target and all proof refs/digests | Global Forget, authorization grant or permission to serve |
 
-IControlHighWaterProof is accepted as a technical boundary by I, but proof API, signed format, audience/key verification and real restore integration are not implemented/not run. Storage restore contract remains a candidate requiring exact I/D/A review.
+IControlHighWaterProof is a proposed technical boundary for I review; no I acceptance evidence is recorded. The proof API, signed format, audience/key verification and real restore integration are not implemented or run. The Storage restore contract remains a candidate requiring exact I/D/A review.
 
 ### 6.2 Required restore order
 

@@ -35,7 +35,7 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Non-Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     source_absence_reason: null
@@ -194,9 +194,9 @@ PR #121 合并提交为 `ab1fa87d74ca4a632155aa19569533ea560109d5`，发布了 H
 PR #121 将 H-ADE-001 和 H-ADE-003 从“没有候选修复”推进到“候选代码与负向测试已发布；精确 CI 与 Owner 集成待完成”。它不关闭生产/Owner 层发现。H-ADE-002、G 消费者验收、G Durable Persistence/Restore、生产密码学/信任，以及 C/G/H/I/D/Storage 接受仍开放。
 
 
-## 9. Latest mainline currentness / 最新主线当前性 — 2026-11-18
+## 9. Historical mainline observation / 历史主线观察 — 2026-11-18
 
-This section supersedes any interpretation of §3 as describing today's main tree. After PR #124 merged, the current main HEAD is `e8d5e5e374627ac0c472d2bb179e8e940cc6a6de`. The H Applied Delivery Evidence candidate directory `08-bmcp-protocol/` is present on main following PR #121; §3 records only the earlier frozen baseline and must not be read as the current tree state.
+This section records a mainline snapshot observed on 2026-11-18; it does not describe today's main tree. Following PR #124, the main HEAD observed at that time was `e8d5e5e374627ac0c472d2bb179e8e940cc6a6de`. The H Applied Delivery Evidence candidate directory `08-bmcp-protocol/` was present on main following PR #121, as observed at that time; §3 records only the earlier frozen baseline and must not be read as the current tree state.
 
 PR #124 merged the corrected currentness overlay at `e8d5e5e374627ac0c472d2bb179e8e940cc6a6de`. Draft PR #125 attempted another copy of this addendum from the pre-#124 baseline and contained stale/currentness inconsistencies; it is superseded by this mainline refresh and must not be merged.
 

@@ -149,7 +149,7 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 | External message broker | DEFER | SQL Outbox polling first | Add only when measured throughput/backpressure requires it |
 | Distributed workflow engine | DEFER | Durable SQL state and bounded workers first | Execution ACK never proves business completion |
 
-**Phase 1 技术依赖裁定：** OD-01 已批准单一物理 SQLite 文件 `brain.sqlite`，并要求所有受治理写入经由单一 `SqliteUnitOfWork`。SQLite + WAL 是 Phase 1 已批准配置；PostgreSQL 不是 Phase 1 替代方案。SQL Migration 必须在该单文件配置内验证；SQLite FTS5 仅为 `TO_VALIDATE` 候选；pgvector 与 DBOS 不属于 Phase 1，除非未来另行批准架构变更。锁定/并发、崩溃恢复、备份/恢复验证以及 Assurance-L4 媒体级不可恢复性保证（加密覆盖及密钥销毁）均是独立的符合性或安全验证工作，不会重新开启数据库选型。
+**Phase 1 技术依赖裁定：** OD-01 已批准单一物理 SQLite 文件 `brain.sqlite`，并要求所有受治理写入经由单一 `SqliteUnitOfWork`。OD-01 本身并未批准 WAL 模式或其运行参数；WAL operation、锁定/并发、崩溃恢复、备份/恢复及运行包络均须通过实现证据和校准验证。PostgreSQL 不是 Phase 1 替代方案。SQL Migration 必须在该单文件配置内验证；SQLite FTS5 仅为 `TO_VALIDATE` 候选；pgvector 与 DBOS 不属于 Phase 1，除非未来另行批准架构变更。Assurance-L4 媒体级不可恢复性保证（加密覆盖及密钥销毁）是独立的符合性或安全验证工作，不会重新开启数据库选型。
 
 **Lexical retrieval scope note / 词法检索范围限定（2026-12-02）：** `ADOPT` in this matrix selects a **candidate** technology for the storage profile. It is not an FTS5 admission decision, a physical-erasure decision, or a production-readiness claim. This PR's authorized scope is pure-architecture documentation: it records architectural constraints and does not implement or certify runtime code. Runtime implementation artifacts and their verification are outside this PR's authorized change scope and must be evidenced separately. FTS5 remains **`TO_VALIDATE`**; this architecture record does not establish an approved public memory-storage Port integration or a running lexical fallback. Promotion requires separate implementation evidence that the public Port is wired plus `SC-04..18` / `TAB-G1..G5` / Forget physical erasure verified green and consistent, including WAL, backup copies (`Connection.backup()`, `VACUUM INTO`, pre-delete copies) and connection-level PRAGMA state — not only the main database file. **词法检索范围限定（2026-12-02）：** 此矩阵中的 `ADOPT` 仅表示为存储配置选择**候选**技术，不构成 FTS5 准入决定、物理擦除决定或生产就绪声明。本 PR 的授权范围仅限纯架构文档：记录架构约束，不实现或认证运行时代码。运行时实现工件及其验证不属于本 PR 的授权变更范围，必须由独立证据证明。FTS5 仍为 **`TO_VALIDATE`**；本架构记录并未证明公共 memory-storage Port 已获批准并完成集成，也未证明存在正在运行的词法回退路径。晋级必须由独立实现证据证明公共 Port 已接通，并证明 `SC-04..18` / `TAB-G1..G5` / Forget 物理擦除验证均为绿色且一致；物理擦除范围包括 WAL、备份副本（`Connection.backup()`、`VACUUM INTO`、删除前副本）及连接级 PRAGMA 状态，而不仅是主数据库文件。
 
@@ -183,7 +183,6 @@ No alternative database profile is being evaluated for Phase 1. Any future chang
 
 **Assurance-L4 媒体级不可恢复性边界：** Assurance-L4 要求验证加密覆盖、加密密钥销毁及 WAL、备份和残留副本的处置，以证明相关物理副本不可恢复。该证明独立于数据库产品选择，不会重新打开 OD-01 已冻结的 Phase 1 SQLite 决策。
 
-
 Validation MUST establish that the approved SQLite architecture satisfies the required invariants. It is not a process for choosing between database products.
 
 Required evidence includes:
@@ -212,9 +211,9 @@ D, Storage and I MUST validate their respective authority and evidence obligatio
 | Protocol/Adapter (H) | BMCP envelope, versioning, authenticated Adapter evidence, delivery/Forget ACK | Wire adapter; exact schema and trust acceptance |
 | Composition root (A/app) | Configuration, dependency wiring, lifecycle and health endpoints | No new semantic authority |
 
-### 5.1 Proposed Rust workspace (minimum) / 建议 Rust Workspace（最小）
+### 5.1 Frozen Rust workspace boundary (reference only) / 冻结 Rust Workspace 边界（仅作引用）
 
-The workspace decomposition and dependency graph are frozen by the approved V3 architecture contract, §3.1. That contract is the sole authority for the complete workspace member list, layer assignments, ownership boundaries and permitted dependency edges, including the benchmark workspace member.
+The workspace decomposition and dependency graph are defined by the approved V3 architecture contract. This document references that frozen boundary only; it does not create or redefine the workspace member list, layer assignments, ownership boundaries or permitted dependency edges. Consult the approved contract for the authoritative workspace inventory and dependency graph.
 
 This document does not propose, rename, merge, split or otherwise redefine crates. In particular, it does not establish an alternative four-crate workspace or a supplemental ports crate.
 
@@ -244,7 +243,7 @@ The end-to-end path is retained. Each step below has an authority and a testable
 | 7 | Fact/Claim validation / B | Candidate proposition → validated neutral proposal or blocked | B semantic rules; canonical identity blocked by ADR-001 | If unresolved semantics needed, stop before canonical write | ADR gate; candidate-neutral test |
 | 8 | Evidence/Provenance bind / E+B | Source refs + evidence locators → immutable lineage bundle | Evidence authority mapping remains to be finalized | Stable digest; partial evidence fails/explicit unavailable reason | Source integrity, actor/time/scope, no fabricated provenance |
 | 9 | Canonical commit / D+Storage | Validated proposal + expected head → MemoryId/MemoryVersion/CanonicalCommitReceipt | One per-authority serializable transaction: canonical writes + CAS heads + LifecycleEvent if any + commit receipt/cursor + outbox | Same key/digest returns original; CAS conflict rejects; UNKNOWN resolved by lookup | Current I auth and D fence in commit; atomic visibility tests |
-| 10 | Projection schedule / Storage+F | Committed outbox event → F work item | Outbox is committed with canonical transaction; projection state is derived | At-least-once; stable event/aggregate IDs | Contiguous IndexWatermark; duplicate/out-of-order delivery tests |
+| 10 | Projection schedule / Storage+F | Committed outbox event → F work item | Outbox is committed with canonical transaction; projection state is derived | At-least-once; stable event/aggregate IDs | Contiguous DerivedIndexWatermark (distinct from the D-owned IndexWatermark); duplicate/out-of-order delivery tests |
 | 11 | Retrieval / F | Query + trusted scope → authorized candidates | F index/read path; canonical D remains truth | Partial/degraded/unavailable is explicit | Scope filter before candidate generation; no ANN post-filter |
 | 12 | Revalidate / D+I+F | Candidate refs → current exact versions/permission/fence | D canonical state + I policy state; final disclosure boundary | Unknown currentness suppresses affected candidate | PermissionEpoch and ForgetFence independently checked |
 | 13 | Assemble Context / G | Authorized refs → immutable ContextVersion/ChangeSet | G Context transaction | Stable Context/ChangeSet identity; CAS/reconcile | Exact MemoryVersion refs, Scope/Environment, digest |
@@ -260,6 +259,16 @@ The end-to-end path is retained. Each step below has an authority and a testable
 - G Applied is a separate G-owned durable decision after exact request evidence.
 - I revocation sequencer and COC quorum log remain separate authorities; no cross-log atomicity is implied.
 - Storage JF-10 prepared participant/final visibility applies where required by the accepted COC/Storage protocol. It must not be omitted merely to make the local demo pass.
+
+### Single authoritative IndexWatermark conversion boundary / IndexWatermark 唯一权威转换边界
+
+The persisted `IndexWatermark` is D-owned canonical commit evidence; it is not a runtime-verified projection watermark. Conversion to `DerivedIndexWatermark` is permitted only at the single authoritative verification boundary defined by the V3 contract: the boundary at which projection progress is verified against D's persisted commit evidence. This conversion must use the single explicitly designated, auditable, pure conversion function. No other consumer, adapter, fallback, helper, or alternate execution path may perform or imply this conversion.
+
+`verified_generation` MUST be supplied by verifiable evidence at that authoritative boundary. It MUST NOT be defaulted, inferred, fabricated, or synthesized. `has_gap` MUST be explicit and supported by evidence from the same verification boundary. Omission, defaulting, or an absent conversion result MUST NOT implicitly establish `has_gap = false`.
+
+`DerivedIndexWatermark` is derived runtime projection evidence only. It MUST NOT replace, advance, or be cited as D's canonical commit evidence. D's persisted `IndexWatermark` and canonical commit receipt remain authoritative for proving canonical commit.
+
+This clause defines an evidence-conversion constraint only. It creates no additional state machine, lifecycle, implementation plan, or test-matrix entry.
 
 ## 7. Durable work and outbox minimum / Durable Work 与 Outbox 最小合同
 
@@ -294,7 +303,7 @@ Required rules:
 |---|---|---|---|
 | Rust + Tokio + Serde | RECOMMENDED | TAB-001 direction and core implementation fit | Revisit only for measured ecosystem/latency issue |
 | SQL migrations | BUILD/ADOPT | Versioned schema and repeatable migration for the approved SQLite profile | Migration compatibility and rollback evidence within the single-file profile |
-| SQLite + WAL | APPROVED — OD-01 Phase 1 | The sole physical database file is `brain.sqlite`; governed writes use one `SqliteUnitOfWork` | Verify locking/concurrency, crash recovery, backup/restore and the declared operating envelope; no alternate Phase 1 database |
+| SQLite single-file profile | APPROVED — OD-01 Phase 1 | The sole physical database file is `brain.sqlite`; governed writes use one `SqliteUnitOfWork` | Validate WAL mode/operation, locking/concurrency, crash recovery, backup/restore and the declared operating envelope; no alternate Phase 1 database |
 | PostgreSQL | NOT A PHASE 1 ALTERNATIVE | OD-01 freezes Phase 1 to one physical SQLite file, `brain.sqlite` | Any future change requires an explicit superseding Owner/governance decision; it is not an L4 validation outcome |
 | SQL Outbox + Work Table | WRAP | Narrow durable execution with one transaction authority | Throughput/backpressure/worker scaling measurements |
 | SQLite FTS5 | CANDIDATE ONLY (`TO_VALIDATE`; see §3 scope note) | Native lexical retrieval within the approved Phase 1 SQLite profile | Multilingual corpus and Forget/WAL/backup physical-erasure evidence pass; no PostgreSQL FTS alternative in Phase 1 |

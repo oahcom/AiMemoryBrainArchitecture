@@ -35,7 +35,7 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Non-Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     source_absence_reason: null
@@ -75,11 +75,11 @@ Remaining blockers concern Evidence/Provenance ownership, B Fact/Claim semantics
 
 **Disposition: continue contract resolution and owner acceptance. Do not claim a complete Brain implementation or full acceptance.** Work may proceed only within the frozen OD-01 physical constraints and the explicitly accepted semantic and safety boundaries. Unresolved operational parameters and unexecuted verification remain open evidence items; they do not reopen frozen architecture decisions.
 
-## 2. Refreshed GitHub baseline / 已刷新 GitHub 基线
+## 2. Historical GitHub baseline snapshot / 历史 GitHub 基线快照
 
 ### 2.1 Repository and PR state
 
-| Item | Live observation |
+| Item | Historical observation (2026-11-18; not revalidated) |
 |---|---|
 | Repository | `oahcom/AiMemoryBrainArchitecture` |
 | Default branch | `main` |
@@ -220,7 +220,7 @@ The register distinguishes **FROZEN** architecture constraints from **OPEN** con
 - **O-08 — Retrieval and runtime:** final-read currentness, cache/index rebuild, reconnect and dispatch/replay races require production-equivalent tests.
 - **O-09 — Source and governance:** historical GitHub observations, path corrections, exact compatible schema bundles, bilingual parity and Owner approvals require their own pinned evidence.
 
-Historical conflict-register entries describing SQLite/PostgreSQL as alternative profiles or physical database selection as open are superseded by F-01 and F-02. They may remain in historical records but MUST NOT be treated as current open architecture choices. Product adoption, external brokers, distributed storage and topology expansion remain separate proposals requiring their own approval; none changes the frozen Phase 1 storage boundary.
+OD-01 fixes the Phase 1 physical database boundary to one SQLite file, `brain.sqlite`, coordinated by one `SqliteUnitOfWork`. That decision supersedes only Phase 1 SQLite/PostgreSQL selection alternatives; it does not close separate L4 physical-erasure assurance, deployment-profile or operational-validation questions. This draft does not amend sibling Owner records; their stated OPEN items remain open unless the owning source is updated through its own authority process. Product adoption, external brokers, distributed storage and topology expansion remain separate proposals requiring their own approval.
 
 ## 5. Workstream dependency and execution order / 工作流依赖与执行顺序
 

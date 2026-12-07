@@ -79,12 +79,14 @@ At pre-consolidation PR HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`, the cha
 
 The four additional files are `14-ai-development/work-items/AID-2027-025/manifest.yaml`, `14-ai-development/work-items/AID-2027-025/prompt-v1.md`, `14-ai-development/work-items/AID-2027-025/session-evidence.md`, and `14-ai-development/work-items/INDEX.md` (with exactly one appended AID-2027-025 row). Together, these seven architecture documents and four work-item/index files form the 11-file set; this explicit file set, rather than insertion/deletion totals, defines the scope.
 
-The Owner-reported GOV-DOC-002 measurements show a mutually exclusive
-condition under the frozen registry: omitting the five metadata blocks
-leaves five DM-01 errors; retaining them makes DM-01 clean but leaves five
-stale `declared-backlog.baseline` memberships under DM-14. This evidence
-record preserves DM-14 as the red arm if the seven-document convergence
-is retained. No registry edit is proposed.
+The Owner-reported GOV-DOC-002 measurements for the frozen registry report
+8 stale `declared-backlog.baseline` memberships on the trusted base
+`96379d9e278541acec2de0e16fd141e69019e877` and 13 on this PR head
+`173cfca9fbfa9c47aaee1225047c8923df13e5c0`. This implies five additional
+memberships on the candidate relative to the reported base, while eight
+were already present on the base. These counts are Owner-reported and
+remain UNVERIFIED until the exact checker output, script version, and
+registry/tree digests are retained. No registry edit is proposed.
 
 ## Historical validation — pre-consolidation HEAD only
 
@@ -103,8 +105,8 @@ These are historical results for the pre-consolidation HEAD only. No test comman
 
 ### (b) Facts reported by the Owner
 
-- The GOV-DOC-002 DM-14 measurement is Owner-reported. The Owner reports that the coordinator re-ran the measurement locally and observed five stale `declared-backlog.baseline` paths while the document-scope registry remained frozen byte-identical.
-- The Owner-reported DM-01/DM-14 comparison is that removing the five front-matter metadata blocks produces five DM-01 errors, while retaining them makes DM-01 clean but leaves the five stale DM-14 paths. This session did not independently execute the coordinator's local GOV-DOC-002 checker.
+- The GOV-DOC-002 DM-14 measurement is Owner-reported, not independently reproduced in this session. The Owner reports 8 stale `declared-backlog.baseline` paths on trusted base `96379d9e278541acec2de0e16fd141e69019e877` and 13 on candidate `173cfca9fbfa9c47aaee1225047c8923df13e5c0`. The five-path delta is arithmetic from those reported counts. Raw checker output and input tree/registry digests are not attached; the counts and inherited/new classification remain UNVERIFIED.
+- The Owner-reported DM-01/DM-14 comparison is that removing the five front-matter metadata blocks reportedly produces five DM-01 errors, while retaining them makes DM-01 clean but leaves the DM-14 memberships. This session did not independently execute GOV-DOC-002 against isolated base and candidate worktrees.
 
 ### (c) Facts neither party has independently verified
 

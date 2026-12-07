@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "DRAFT detailed P0-P8 phase matrix subordinate to ARCHITECTURE_ROADMAP.md §4."
+      last_verification_note: "DRAFT A-H architectural evidence-gate matrix; no implementation-order authority."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -59,9 +59,9 @@ This document is an informative, non-approved draft. Uppercase requirement words
 - Baseline: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
 - Companion: `ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md`
 
-> **Canonical implementation-order boundary:** `ARCHITECTURE_ROADMAP.md` §4, *Architecture Implementation Order (DECIDED)*, is the single canonical authority for implementation sequencing and physical crate-layer mapping. This document remains **DRAFT** and subordinate to that canonical section. Its P0–P8 phases provide the detailed phase matrix, including Owner responsibilities, hard prerequisites, evidence requirements, and exit gates; they do not establish an independent or competing implementation order.
+> **Authority boundary:** This document is a DRAFT architectural evidence-gate roadmap. It does not establish canonical implementation sequencing or physical crate-layer mapping. The A–H gates in §2 describe evidence prerequisites only; implementation sequencing and workspace structure remain governed by the approved V3 contract and separately recorded Owner decisions.
 >
-> P2 cannot authorize contracts lacking P1 approval. P6 retains P3–P5 and JF-10 as hard prerequisites. P7 independent acceptance remains mandatory and is not satisfied or replaced by completion of P0–P6. If this matrix conflicts with canonical sequencing, `ARCHITECTURE_ROADMAP.md` §4 governs, and this DRAFT matrix must be reconciled.
+> The A–H gates are architectural evidence gates, not numbered implementation phases. Completion of one gate does not authorize unresolved Owner contracts, implementation, independent acceptance or release. Each capability claim requires its own evidence and applicable Owner approval.
 
 ## 1. Executive roadmap / 执行路线摘要
 
@@ -235,11 +235,11 @@ A physical split is justified only by measured independent scaling, failure isol
 ## 11. Roadmap disposition / 路线图结论
 
 - **Current implementation status:** NOT STARTED by repository design; no code is claimed.
-- **Current earliest runnable milestone:** M1 can begin after P1/P2 contracts; it is not a complete Brain.
-- **Full minimum Brain:** M3 + P6 + P7.
+- **Current earliest runnable milestone:** NOT ESTABLISHED by this roadmap; implementation timing requires separately approved prerequisites and implementation authorization.
+- **Full minimum Brain:** Not asserted by this roadmap; see the architectural evidence states in §7 and independent-acceptance gate in §9.
 - **Phase 1 storage:** FROZEN by OD-01 as one physical SQLite file, `brain.sqlite`, with one `SqliteUnitOfWork`; remaining work is conformance, locking/concurrency, crash-recovery and backup/restore verification of this approved profile. Assurance-L4 media-level irrecoverability verification (validated encryption coverage, cryptographic key destruction, and treatment of WAL, backups and residual copies) is a separate safety dimension, not a database-selection gate.
 - **Product stack:** no Qdrant/Temporal/Restate/DBOS/Redis/Neo4j/external broker required for the minimum candidate.
 - **Architecture freeze:** NOT AUTHORIZED by this roadmap.
 - **Implementation authorization:** requires Owner and governance gates.
 
-本路线图不授权架构冻结或生产实现。Phase 1 存储已由 OD-01 冻结为单一物理 SQLite 文件 `brain.sqlite`，并由单一 `SqliteUnitOfWork` 协调写入；剩余工作是验证该批准配置的符合性、锁定/并发、崩溃恢复及备份/恢复。Assurance-L4 媒体级不可恢复性验证（经过验证的加密覆盖、加密密钥销毁，以及 WAL、备份和残留副本的处置）属于独立安全维度，不是数据库选型门槛。实现启动仍必须遵守 Owner 合同、P6 恢复测试和 P7 独立验收门槛。
+本路线图不授权架构冻结或生产实现。Phase 1 存储已由 OD-01 冻结为单一物理 SQLite 文件 `brain.sqlite`，并由单一 `SqliteUnitOfWork` 协调写入；剩余工作是验证该批准配置的符合性、锁定/并发、崩溃恢复及备份/恢复。Assurance-L4 媒体级不可恢复性验证（经过验证的加密覆盖、加密密钥销毁，以及 WAL、备份和残留副本的处置）属于独立安全维度，不是数据库选型门槛。实现启动仍必须遵守 Owner 合同、适用的恢复与恢复验证要求，以及独立验收门槛。

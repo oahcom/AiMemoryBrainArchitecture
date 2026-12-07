@@ -35,7 +35,7 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Non-Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     source_absence_reason: null
