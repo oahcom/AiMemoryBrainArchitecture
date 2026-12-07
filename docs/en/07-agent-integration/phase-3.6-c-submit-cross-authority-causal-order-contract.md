@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: agent-integration
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Candidate C-side causal-order contract; not yet accepted by the relevant Owners."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "C-owned final-request provider-submit ordering, participant reservation, I authorization and D ForgetFence coordination, and C-side terminal evidence requirements."
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - causal-ordering
+      - provider-submit
+      - participant-reservation
+      - forget-fence
+      - terminal-evidence
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "The C-submit candidate pair is available only on branch session-c-agent-integration-2026-11-16; neither side is an authoritative governed source in the main-branch document set."
+    zh-CN: "docs/zh-CN/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md"
+---
 <!-- Source: session-c-agent-integration-2026-11-16 / 07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md / Blob 45a48249717c8cddb07ab96197730ef93d406c22 -->
 <!-- Chinese companion: ../../zh-CN/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md -->
 

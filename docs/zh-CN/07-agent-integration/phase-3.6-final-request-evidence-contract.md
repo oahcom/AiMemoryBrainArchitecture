@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: agent-integration
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "候选最终请求证据契约；尚未获得相关 Owner 验收。"
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "C 所有的最终请求提交证据、证据完整性与失效、能力上限，以及 C 侧 Applied 验收和一致性边界。"
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - final-request
+      - submission-evidence
+      - evidence-integrity
+      - capability-ceilings
+      - applied-acceptance
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "The final-request evidence candidate pair is available only on branch session-c-agent-integration-2026-11-16; neither side is an authoritative governed source in the main-branch document set."
+    en: "docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md"
+---
 # Phase 3.6 — 最终请求证据契约
 
 - **Owner：** Session C — Agent Integration、Telemetry 与 Final Request Boundary
