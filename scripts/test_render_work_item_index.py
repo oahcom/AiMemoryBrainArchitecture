@@ -121,6 +121,20 @@ class RenderTest(IndexFixture):
     def test_unchanged_tree_renders_byte_identical(self) -> None:
         self.assertEqual(renderer.render(self.root), self.read_index())
 
+    def test_write_rejects_legacy_directory_without_index_row(self) -> None:
+        legacy = self.work_items / "AID-2026-002"
+        legacy.mkdir()
+        before = self.read_index()
+
+        result = self.run_cli("--write")
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            "directory has neither manifest.yaml nor INDEX row",
+            result.stderr,
+        )
+        self.assertEqual(self.read_index(), before)
+
     def test_existing_editorial_cells_are_not_rewritten(self) -> None:
         self.add_item("AID-2026-002", "Second item", "b" * 64)
         rendered = renderer.render(self.root)

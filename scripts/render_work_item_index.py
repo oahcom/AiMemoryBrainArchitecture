@@ -424,6 +424,13 @@ def main(argv: list[str] | None = None) -> int:
         print("refusing to render: %s" % exc, file=sys.stderr)
         return 1
 
+    if options.write:
+        errors = validate_snapshot(root, rendered)
+        if errors:
+            for error in errors:
+                print("%s" % error, file=sys.stderr)
+            return 1
+
     if current == rendered:
         print("INDEX.md is up to date with %d work-item directories"
               % len(list((root / WORK_ITEMS_DIR).glob("AID-*/manifest.yaml"))))
