@@ -46,16 +46,16 @@ The previous ledger used four verdicts: `PROVEN`, `PARTIAL`, `NO-TEST-EXISTS`, a
 - The former `NO-TEST-EXISTS` is no longer an independent tier. If the corresponding requirement has no test or other acceptable evidence, it must be classified as `PARTIAL`, with the specific sub-requirement lacking a test or evidence explicitly identified.
 - The former `PENDING` is no longer an independent tier. If a test exists but has not been executed, cannot be executed, or its execution result cannot prove the requirement, it must be classified as `PARTIAL`, with the reason for non-execution or the unverified boundary recorded.
 - A former `PROVEN` verdict may remain `PROVEN` only if it still satisfies the complete-coverage requirement after re-verification in this review.
-- Registry `Passed`, `coverage_complete=true`, CI workflow success, and this document's `PROVEN` verdict are different concepts. They must be recorded separately and must not substitute for one another.
+- Execution-report `PASSED`, `coverage_complete=true`, CI workflow success, and this document's `PROVEN` verdict are different concepts. They must be recorded separately and must not substitute for one another.
 - `UNVERIFIED` is a status in a registry or execution report, not a third verdict tier in this document. If a registry reports `UNVERIFIED`, but tests at another entry point, exact-SHA test source, and actual execution evidence are sufficient to prove complete coverage, this document may independently classify the gate as `PROVEN`; the registry status and its reason must still be retained.
 
 ### 1.2 Freshness rules (anti-rot)
 
 This ledger is an evidence snapshot bound to an exact commit, not a statement of continuously current facts. Every subsequent change must be assessable for whether it has made the evidence stale.
 
-1. **Exact SHA binding**: Every `Last verified` value must contain the full 40-character commit SHA and must equal the baseline on which the evidence was actually verified. A short SHA, `main`, `HEAD`, a date, or a value such as "recently" must not be used as a substitute. The baseline for this review is `40afc35eb83761aa0f64dac893198bb064542a49`.
-2. **Refresh in the same PR**: Any PR that touches implementation, tests, registries, check scripts, or workflows referenced by this ledger must refresh the affected evidence, verdict, and `Last verified` value in that same PR. Implementation must not be changed while retaining stale evidence.
-3. **Path-touch invalidation rule**: Once a path referenced by an evidence entry changes after that entry's `Last verified` SHA, the evidence entry must be re-verified. The fact that a test function name has not changed must not be used to assume that its test semantics have not changed.
+1. **Exact SHA binding**: Every `Last verified` value must contain the full 40-character commit SHA and must equal the baseline on which the evidence was actually verified. A short SHA, `main`, `HEAD`, a date, or a value such as "recently" must not be used as a substitute. The historical M20 audit baseline for this ledger is `40afc35eb83761aa0f64dac893198bb064542a49` (recording only the Issue #2620 source-coverage snapshot, not live gate runs for subsequent PRs).
+2. **Refresh in the same PR**: Any PR that touches implementation, tests, registries, check scripts, or workflows referenced by this ledger must refresh the affected evidence, verdict, and `Last verified` value in that same PR; where a PR only removes unbacked status fields from `rt_gates.json` without changing `crates/**` or RT test targets (such as PR #2974), it must not fabricate an ungenerated Run ID or overwrite the historical audit SHA, and must instead state that live gate status is governed strictly by the current `head` commit's live `check_rt_gates.py --run` and `rt-gates-report.json` measurement.
+3. **Path-touch invalidation rule**: Once a path referenced by an evidence entry changes after that entry's `Last verified` SHA, the evidence entry must be re-verified. Neither an unchanged test function name nor a historical report bound to `40afc35eb83761aa0f64dac893198bb064542a49` may be treated as a substitute for live gate verification on the current PR `head`.
 4. **Commit-count threshold**: As an additional freshness warning, count the commits touching each entry's referenced paths after its `Last verified` SHA. When the count reaches or exceeds 10, mark that entry as requiring refresh. This threshold is an alert; it does not replace the path-change check and does not automatically prove that the evidence is invalid.
 5. **Preserve registry differences**: The independent statuses of `rt_contract.json`, `rt_gates.json`, check scripts, workflows, and this ledger must be recorded separately. If their statuses or coverage differ, the differences and root causes must be retained; do not erase those differences by changing the ledger's wording.
 6. **Failures and skips must not be converted into passes**: A test command returning 0 while executing 0 tests, filtering out the target test, a benchmark scenario reported as `SKIPPED`, or compilation without execution must not be treated as evidence that the corresponding behavior passed.
@@ -70,7 +70,7 @@ This ledger is an evidence snapshot bound to an exact commit, not a statement of
 - GitHub MCP: Read the V3 frozen contract, existing Chinese and English ledgers, `scripts/ci/rt_contract.json`, `scripts/ci/check_rt_contract.py`, `scripts/ci/rt_gates.json`, `scripts/ci/check_rt_gates.py`, and the designated RT-01–RT-20 test sources at the SHA above.
 - Remote execution node: `vm-43-ubuntu`.
 - Independent worktree: `/tmp/rt2620-audit-40afc35`.
-- Worktree baseline: `git rev-parse HEAD` returned `40afc35eb83761aa0f64dac893198bb064542a49`; at the start of the audit, `git status --short --branch` showed a clean working tree.
+- Worktree baseline: During the historical Issue #2620 audit, `git rev-parse HEAD` returned `40afc35eb83761aa0f64dac893198bb064542a49` on a clean working tree; this historical baseline is strictly distinct from live gate-verification runs executed on the current PR #2974 `head`.
 - Toolchain: The VM provides Python 3 and Cargo; Cargo is located at `/home/ubuntu/.cargo/bin`. To avoid modifying the repository or polluting the working directory, execution set `TMPDIR` to `/var/tmp/rt2620-tmp` and `CARGO_TARGET_DIR` to `/var/tmp/rt2620-cargo-target`.
 - No repository implementation, test, registry, or workflow files were modified during this review.
 
@@ -118,19 +118,22 @@ RT SUMMARY: passed=20 failed=0 not_runnable=0 path_missing=0 registered_pending=
 RT gate evaluation: PASS (passed=20 failed=0 not_runnable=0 path_missing=0 registered_pending=0; 20/20 recorded runs)
 ```
 
-The `commit_sha` bound to this execution report is:
+The historical audit baseline `commit_sha` bound to the execution report above is (Issue #2620 historical snapshot only, not a live CI run for PR #2974's current `head`):
 
 ```text
 40afc35eb83761aa0f64dac893198bb064542a49
 ```
 
-This proves that all 20 test targets registered in `rt_gates.json` produced successful execution records. It does not prove that every target covers all sub-requirements of its corresponding V3 RT. Test-function selection, assertion content, and uncovered contract boundaries are still reviewed individually against the source.
+This proves only that all 20 test targets registered in `rt_gates.json` produced successful execution records at the historical audit baseline `40afc35eb83761aa0f64dac893198bb064542a49`. It does not prove that every target covers all sub-requirements of its corresponding V3 RT. Test-function selection, assertion content, and uncovered contract boundaries are still reviewed individually against the source.
+
+Per §1.2, PR #2974 neither fabricates an ungenerated Run ID nor substitutes the historical `40afc35eb83761aa0f64dac893198bb064542a49` snapshot for live verification: `status` and `evidence_run_url` have been removed from every `rt_gates.json` row, so the registry no longer stores a second truth. For PR #2974 and every subsequent commit, live gate status is governed strictly by the real-time `check_rt_gates.py --run` output and its `rt-gates-report.json` artifact (GitHub Actions `pull_request` workflows check out the synthetic merge commit `refs/pull/<n>/merge` and record its `commit_sha`, while push/local runs record current `HEAD`); this document, a registry comment, or any historical record cannot turn a red run green.
 
 In particular:
 
 - RT-03, RT-14, and RT-18 have no executable command in `rt_contract.json`, but they have test targets in `rt_gates.json`, which were executed by this run of `check_rt_gates.py --run`.
 - RT-20 has a command in `rt_contract.json`; the crate graph tests executed by that command do not cover the same scope as the NT-10 runtime stress scenarios.
-- `20/20` in `rt_gates.json` is the execution result for registered targets, not `20/20 PROVEN` in this ledger.
+- `20/20` in `rt-gates-report.json` is the execution result for registered targets, not `20/20 PROVEN` in this ledger.
+- The `rt_gates.json:NN-MM` line references used throughout this document point at positions from before `status` / `evidence_run_url` were removed; each gate block shifted up by the deletion, so those ranges are historical locators only and the gate `id` is authoritative.
 
 ### 2.4 Independent measured execution of the dedicated RT-06 / RT-07 tests
 
@@ -206,31 +209,31 @@ This section provides summary results only. It does not expand on the detailed e
 The "Registry status" column lists both registries to avoid conflating the statuses of different execution entry points:
 
 - `contract`: the status produced by `check_rt_contract.py` for `scripts/ci/rt_contract.json`.
-- `gates`: the status produced by `check_rt_gates.py --run` for `scripts/ci/rt_gates.json`.
-- `Passed` / `PASS` / `UNVERIFIED` are statuses belonging to the registries themselves, not verdicts in this ledger.
+- `gates`: the live verdict `check_rt_gates.py --run` produces for `scripts/ci/rt_gates.json`, recorded in the `rt-gates-report.json` artifact (which carries a `commit_sha`); the registry itself no longer stores a status field.
+- `PASSED` (from live `check_rt_gates.py --run` and its `rt-gates-report.json` output report, not a static field in `rt_gates.json`) / `PASS` / `UNVERIFIED` are gate/registry statuses, not verdicts in this ledger.
 
 | gate | verdict | Gap count | umbrella | Registry status |
 |---|---|---:|---|---|
-| RT-01 | `PARTIAL` | 2 | #1867 | contract: `UNVERIFIED`; gates: `Passed` |
-| RT-02 | `PARTIAL` | 2 | #1867 | contract: `UNVERIFIED` (expected marker not observed); gates: `Passed` |
-| RT-03 | `PROVEN` | 0 | #1867 | contract: `UNVERIFIED` (command is empty); gates: `Passed` |
-| RT-04 | `PROVEN` | 0 | #1866 | contract: `UNVERIFIED`; gates: `Passed` |
-| RT-05 | `PROVEN` | 0 | #1866 | contract: `UNVERIFIED`; gates: `Passed` |
-| RT-06 | `PARTIAL` | 1 | #1872 | contract: `UNVERIFIED`; gates: `Passed` (dedicated 4/4 test run separately) |
-| RT-07 | `PARTIAL` | 1 | #1869 | contract: `UNVERIFIED`; gates: `Passed` (dedicated 8/8 test run separately) |
-| RT-08 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`; gates: `Passed` |
-| RT-09 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`; gates: `Passed` |
-| RT-10 | `PARTIAL` | 1 | #1870 | contract: `UNVERIFIED`; gates: `Passed` |
-| RT-11 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`; gates: `Passed` |
-| RT-12 | `PROVEN` | 0 | #1867 | contract: `PASS`; gates: `Passed` |
-| RT-13 | `PROVEN` | 0 | #1867 | contract: `PASS`; gates: `Passed` |
-| RT-14 | `PROVEN` | 0 | #1867 | contract: `UNVERIFIED` (command is empty); gates: `Passed` |
-| RT-15 | `PROVEN` | 0 | #1872 | contract: `UNVERIFIED`; gates: `Passed` |
-| RT-16 | `PROVEN` | 0 | #1872 | contract: `UNVERIFIED`; gates: `Passed` |
-| RT-17 | `PROVEN` | 0 | #1869 | contract: `UNVERIFIED` (`unverified_reason` is stale); gates: `Passed` |
-| RT-18 | `PARTIAL` | 2 | #1873 | contract: `UNVERIFIED` (command is empty); gates: `Passed` |
-| RT-19 | `PROVEN` | 0 | #1868 | contract: `PASS`; gates: `Passed` |
-| RT-20 | `PARTIAL` | 4 | #1874 | contract: `UNVERIFIED` (`coverage_complete=false`); gates: `Passed` |
+| RT-01 | `PARTIAL` | 2 | #1867 | contract: `UNVERIFIED`; gates: `PASSED` |
+| RT-02 | `PARTIAL` | 2 | #1867 | contract: `UNVERIFIED` (expected marker not observed); gates: `PASSED` |
+| RT-03 | `PROVEN` | 0 | #1867 | contract: `UNVERIFIED` (command is empty); gates: `PASSED` |
+| RT-04 | `PROVEN` | 0 | #1866 | contract: `UNVERIFIED`; gates: `PASSED` |
+| RT-05 | `PROVEN` | 0 | #1866 | contract: `UNVERIFIED`; gates: `PASSED` |
+| RT-06 | `PARTIAL` | 1 | #1872 | contract: `UNVERIFIED`; gates: `PASSED` (dedicated 4/4 test run separately) |
+| RT-07 | `PARTIAL` | 1 | #1869 | contract: `UNVERIFIED`; gates: `PASSED` (dedicated 8/8 test run separately) |
+| RT-08 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`; gates: `PASSED` |
+| RT-09 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`; gates: `PASSED` |
+| RT-10 | `PARTIAL` | 1 | #1870 | contract: `UNVERIFIED`; gates: `PASSED` |
+| RT-11 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`; gates: `PASSED` |
+| RT-12 | `PROVEN` | 0 | #1867 | contract: `PASS`; gates: `PASSED` |
+| RT-13 | `PROVEN` | 0 | #1867 | contract: `PASS`; gates: `PASSED` |
+| RT-14 | `PROVEN` | 0 | #1867 | contract: `UNVERIFIED` (command is empty); gates: `PASSED` |
+| RT-15 | `PROVEN` | 0 | #1872 | contract: `UNVERIFIED`; gates: `PASSED` |
+| RT-16 | `PROVEN` | 0 | #1872 | contract: `UNVERIFIED`; gates: `PASSED` |
+| RT-17 | `PROVEN` | 0 | #1869 | contract: `UNVERIFIED` (`unverified_reason` is stale); gates: `PASSED` |
+| RT-18 | `PARTIAL` | 2 | #1873 | contract: `UNVERIFIED` (command is empty); gates: `PASSED` |
+| RT-19 | `PROVEN` | 0 | #1868 | contract: `PASS`; gates: `PASSED` |
+| RT-20 | `PARTIAL` | 4 | #1874 | contract: `UNVERIFIED` (`coverage_complete=false`); gates: `PASSED` |
 
 **Independent verdict counts for this review: `PROVEN=13`, `PARTIAL=7`.** Any gate where registry results differ from the independent verdict must retain both statuses, with the specific reason explained in the detailed section; registry green status must not be equated directly with complete contract coverage to erase the difference.
 
@@ -278,8 +281,8 @@ The "Registry status" column lists both registries to avoid conflating the statu
     - Missing boundary: joint fault rollback covering the write paths of all seven Ports.
     - Why existing evidence is insufficient: current rollback tests cover D fence, projection, canonical mutation, and index invalidation (`rt_01_single_uow.rs:420-493`), while event/outbox rollback is tested separately (event-store `:205-222`). These two groups of evidence do not include AdmissionLedger, GID, and all other Port writes in the same transaction.
     - Additional testing required: in the seven-Port integration test from G1, inject a failure once after each Port write. After each failure, discard the transaction and use a new connection to compare every table against its pre-transaction snapshot. Assert that none of the affected tables for any of the seven Ports retains residual data, and that cursors, projection, outbox, and admission/GID state all roll back.
-- registry_status: contract **UNVERIFIED** (the command exists, but `coverage_complete=false`; its `unverified_reason` explicitly states that the existing rollback test does not prove that all seven Ports share the same `ActiveWriteTx`, see `rt_contract.json:11-38`); gates **Passed** (`rt_gates.json:31-43`, proving only that the target test recorded by that gate passed, not complete seven-Port coverage).
-- audit_reason: RT-01 already has fairly specific empirical evidence for its transaction core: within the same storage UoW, the fence, projection, canonical mutation, and index watermark use the same commit cursor; a second begin and writes through an independent connection are rejected; the storage snapshot is restored on failure; and event/outbox and GID each separately demonstrate writes through the caller's transaction. However, the normative V3 object is the seven orthogonal Ports, not several separate transaction tests. `AdmissionLedgerPort` retains a transitional transaction shape, and there is no unified success and failure path covering all seven Ports. Therefore, the gate's Passed status cannot be elevated to complete PROVEN. Retain PARTIAL, with the gaps limited to shared tx binding and joint rollback across all seven Ports.
+- registry_status: contract **UNVERIFIED** (the command exists, but `coverage_complete=false`; its `unverified_reason` explicitly states that the existing rollback test does not prove that all seven Ports share the same `ActiveWriteTx`, see `rt_contract.json:11-38`); gates **PASSED** (`rt_gates.json:31-43`, proving only that the target test recorded by that gate passed, not complete seven-Port coverage).
+- audit_reason: RT-01 already has fairly specific empirical evidence for its transaction core: within the same storage UoW, the fence, projection, canonical mutation, and index watermark use the same commit cursor; a second begin and writes through an independent connection are rejected; the storage snapshot is restored on failure; and event/outbox and GID each separately demonstrate writes through the caller's transaction. However, the normative V3 object is the seven orthogonal Ports, not several separate transaction tests. `AdmissionLedgerPort` retains a transitional transaction shape, and there is no unified success and failure path covering all seven Ports. Therefore, the gate's PASSED status cannot be elevated to complete PROVEN. Retain PARTIAL, with the gaps limited to shared tx binding and joint rollback across all seven Ports.
 
 #### RT-02 — FTS Writes Must Be Authorized by the Current D Authority
 
@@ -319,8 +322,8 @@ The "Registry status" column lists both registries to avoid conflating the statu
     - Missing boundary: the contract's exact test selector must actually execute the existing test rather than pass with zero tests run.
     - Why existing evidence is insufficient: the function name registered in the contract is `rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected` (`rt_contract.json:44-55`), while the actual function name in source is `rt02_d_fence_advanced_in_same_tx_fails_closed` (`rt02_single_uow_fence.rs:40`). When `--exact` is used with the registered name, the execution output is `running 0 tests` and `1 filtered out`, while the exit code is still 0. Therefore, the exit code does not prove that the test assertions actually ran.
     - Additional testing required: align the contract test name with the actual function name in source. After running, assert that stdout contains exactly the target test's `... ok` and `running 1 test`. Also add a negative checker test: when the exact name does not exist, it must be classified as failure or UNVERIFIED and must not be marked PASS solely because the exit code is 0.
-- registry_status: contract **UNVERIFIED** (the exact test name does not match, and `coverage_complete=false`; `rt_contract.json:41-68`); gates **Passed** (`rt_gates.json:45-68`, recording the correctly named function as a case along with other supplementary cases).
-- audit_reason: RT-02 has evidence that advancing the D fence within the same transaction causes stale state to fail closed, as well as tests showing that controlled FTS writes succeed and are searchable. However, the raw FTS insert bypass test reveals a write boundary that must be explicitly closed; current evidence is insufficient to infer whether production callers can reach that raw path. At the same time, the contract's exact filter name is incorrect, and the empirical run still exits with code 0 despite running zero tests. These are, respectively, insufficient write-surface coverage and inaccurate registry execution. Therefore, retain PARTIAL; gates Passed cannot justify upgrading it to PROVEN.
+- registry_status: contract **UNVERIFIED** (the exact test name does not match, and `coverage_complete=false`; `rt_contract.json:41-68`); gates **PASSED** (`rt_gates.json:45-68`, recording the correctly named function as a case along with other supplementary cases).
+- audit_reason: RT-02 has evidence that advancing the D fence within the same transaction causes stale state to fail closed, as well as tests showing that controlled FTS writes succeed and are searchable. However, the raw FTS insert bypass test reveals a write boundary that must be explicitly closed; current evidence is insufficient to infer whether production callers can reach that raw path. At the same time, the contract's exact filter name is incorrect, and the empirical run still exits with code 0 despite running zero tests. These are, respectively, insufficient write-surface coverage and inaccurate registry execution. Therefore, retain PARTIAL; gates PASSED cannot justify upgrading it to PROVEN.
 
 #### RT-03 — Concurrent Forget, Read, and Index Must Not Expose Suppressed Data
 
@@ -347,7 +350,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | Covered; T1 return is used as the visibility boundary, and bounded write-lock waiting is checked | `rt_03_concurrent_forget_read_index.rs:183-298,383-...` |
 
 - gaps: N/A (no uncovered mandatory acceptance gap in this round's verdict).
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the registered reason still claims that there is no complete concurrent integration test, see `rt_contract.json:71-83`); gates **Passed** (`rt_gates.json:70-82`, with the target file registered as fault-injection/integration evidence).
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the registered reason still claims that there is no complete concurrent integration test, see `rt_contract.json:71-83`); gates **PASSED** (`rt_gates.json:70-82`, with the target file registered as fault-injection/integration evidence).
 - audit_reason: the empirical test file contains three tests directly corresponding to the acceptance objectives: a reader no longer observes the target after T1 returns; an index rebuild racing with Forget does not resurrect the target; and write-lock waiting is bounded without leaving partial state. The test scope matches V3's core assertions for fail-closed concurrent Forget/Read/Index behavior. The contract registry still has no executable command, and its `unverified_reason` does not match the test file that actually exists. This is a registry-status issue and is insufficient to overturn behavioral evidence already recorded by the gate and supported by test source. Therefore, classify as PROVEN under the established matrix while retaining the factual contract status of UNVERIFIED.
 
 #### RT-04 — Authority Evidence Must Not Be Forged Through External Construction or Deserialization
@@ -383,8 +386,8 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | Covered; epoch tampering is rejected as expired Evidence | `rt_04_evidence_construction.rs:361-392` |
 
 - gaps: N/A (no uncovered mandatory acceptance gap in this round's verdict).
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `rt_contract.json:86-99`); gates **Passed** (`rt_gates.json:84-95`).
-- audit_reason: this test file verifies not only rejection of serde deserialization, but also struct literals, unchecked/numeric constructors, the Issuer boundary, and tampering with epoch, identity dimensions, cursor/canonical commit, and fence state. It also includes the positive baseline `an_untampered_triple_is_accepted`, preventing the tests from proving only that “everything is rejected.” These assertions directly correspond to the anti-forgery Evidence requirement of BR-02. The contract has no executable command, so the contract registry remains UNVERIFIED; however, the independent gate has registered the target tests and recorded Passed, and source coverage is sufficient to support the PROVEN verdict for this item.
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `rt_contract.json:86-99`); gates **PASSED** (`rt_gates.json:84-95`).
+- audit_reason: this test file verifies not only rejection of serde deserialization, but also struct literals, unchecked/numeric constructors, the Issuer boundary, and tampering with epoch, identity dimensions, cursor/canonical commit, and fence state. It also includes the positive baseline `an_untampered_triple_is_accepted`, preventing the tests from proving only that “everything is rejected.” These assertions directly correspond to the anti-forgery Evidence requirement of BR-02. The contract has no executable command, so the contract registry remains UNVERIFIED; however, the independent gate has registered the target tests and recorded PASSED, and source coverage is sufficient to support the PROVEN verdict for this item.
 
 #### RT-05 — Cursor/Epoch Type Isolation and Rejection of Principal, Tenant, and Scope Replay
 
@@ -420,7 +423,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | Covered; cursor/epoch domains are non-interchangeable, and matching cursors cannot bypass the scope check | domain `:184-280`; runtime `:119-...` |
 
 - gaps: N/A (no uncovered mandatory acceptance gap in this round's verdict).
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `rt_contract.json:101-114`); gates **Passed** (`rt_gates.json:97-124`).
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `rt_contract.json:101-114`); gates **PASSED** (`rt_gates.json:97-124`).
 - audit_reason: domain tests use compile-time negative cases to verify that the four cursor/epoch domains cannot be compared, added, converted, or default-constructed, and also prohibit cross-domain max/min synthesis. Runtime tests further verify rejection of principal, tenant, and scope replay, with positive acceptance of a consistent triple. In particular, matching fence/commit cursors must not short-circuit the scope check, covering a path where comparing cursor values alone could incorrectly allow access. This evidence aligns with the binding requirements of NT-01 and BR-02, so the verdict is PROVEN under the matrix. The missing contract registration does not change the coverage conclusion supported by the gate and source evidence.
 
 #### RT-06 — Advancing PermissionEpoch Must Reject Old Authorization Evidence
@@ -456,8 +459,8 @@ The "Registry status" column lists both registries to avoid conflating the statu
     - Missing boundary: the four dedicated RT-06 tests must be explicitly bound as auditable gate selections and, together with the additional final-handoff/retrieval-suppression cases, form a reproducible complete acceptance set.
     - Why existing evidence is insufficient: the dedicated file empirically passes 4/4, but the `planned_test_paths` list in `rt_gates.json:135-152` includes only `epoch_monotonic_authorization.rs` and `retrieval_suppression.rs`, and does not include the primary target `rt_06_permission_epoch_invalidation.rs` in `planned_test_paths`. The same gate lists 11 case selectors, while only four actual functions can be confirmed line by line in the dedicated file. Independent test success and complete binding to gate selectors are two different facts.
     - Additional testing required: explicitly add `rt_06_permission_epoch_invalidation.rs` to the gate's actual execution path; list the four dedicated functions and the cases from the two additional test files in separate groups; when running the gate, assert that each target test executes at least once, report the actual run count, and verify that it is nonzero. Retain the assertion that final handoff rejects old authorization after epoch advancement.
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`, and its old explanation states that existing epoch-monotonicity tests do not establish end-to-end invalidation of stale Evidence; `rt_contract.json:116-129`); gates **Passed** (`rt_gates.json:127-154`); dedicated test file's independent execution result: **4 passed, 0 failed**.
-- audit_reason: RT-06 does have behavioral evidence: the dedicated tests verify epoch persistence, rejection of old Evidence after persisted advancement, fail-closed behavior during concurrent advancement and verification, and monotonicity of concurrent advances. Independent execution passed 4/4. The reason for retaining PARTIAL is that the gate's primary target path does not match its `planned_test_paths` list, and the registry selectors do not clearly map execution of the four dedicated-file functions one by one. This gap concerns auditable execution binding; it should not be misstated as a complete absence of tests for core PermissionEpoch behavior, nor should gate Passed alone be taken to prove that selector execution is complete.
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`, and its old explanation states that existing epoch-monotonicity tests do not establish end-to-end invalidation of stale Evidence; `rt_contract.json:116-129`); gates **PASSED** (`rt_gates.json:127-154`); dedicated test file's independent execution result: **4 passed, 0 failed**.
+- audit_reason: RT-06 does have behavioral evidence: the dedicated tests verify epoch persistence, rejection of old Evidence after persisted advancement, fail-closed behavior during concurrent advancement and verification, and monotonicity of concurrent advances. Independent execution passed 4/4. The reason for retaining PARTIAL is that the gate's primary target path does not match its `planned_test_paths` list, and the registry selectors do not clearly map execution of the four dedicated-file functions one by one. This gap concerns auditable execution binding; it should not be misstated as a complete absence of tests for core PermissionEpoch behavior, nor should gate PASSED alone be taken to prove that selector execution is complete.
 
 #### RT-07 — The Single Authoritative Conversion from IndexWatermark to DerivedIndexWatermark
 
@@ -493,7 +496,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
     - Missing boundary: when `generation == 0`, it must remain unknown and must not produce a seemingly verified generation 0.
     - Why existing evidence is insufficient: the gate case explicitly registers `a_zero_generation_stays_unknown_instead_of_becoming_generation_zero` (`rt_gates.json:166-172`), but that function does not exist in the actual test file. The current file has gap/unknown and partition-imbalance tests (`rt_07_watermark_conversion.rs:143-170`), but they cannot replace an independent assertion for the zero-value boundary.
     - Additional testing required: add the test `a_zero_generation_stays_unknown_instead_of_becoming_generation_zero`, with an `IndexWatermark` input whose generation is 0 and with no verified metadata. Assert that the conversion result does not produce a verified generation in the form `Some(0)`, and that the unknown/gap state is retained as required by the contract. Then add this function to the gate case list that is actually executed.
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `rt_contract.json:131-143`); gates **Passed** (`rt_gates.json:157-174`); dedicated test file's independent execution result: **8 passed, 0 failed**.
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `rt_contract.json:131-143`); gates **PASSED** (`rt_gates.json:157-174`); dedicated test file's independent execution result: **8 passed, 0 failed**.
 - audit_reason: current conversion tests cover determinism, authoritative metadata, reported/unreported gaps, partition imbalance, commit-ahead, unregistered partitions, duplicate partition IDs, and the single conversion entry point in the workspace. Independent execution passed 8/8, which is sufficient to prove most conversion constraints. However, the gate explicitly lists a zero-generation-specific case, while the source has no corresponding test function. Other unknown/gap tests cannot replace a direct assertion that the zero value is not incorrectly treated as a valid generation. Therefore, retain one PARTIAL gap that can be addressed with a direct test.
 
 #### RT-08 — Region Stage Changes Must Not Alter Multi-Turn User/Assistant History Ordering
@@ -519,8 +522,8 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | Session-turn ordering is covered; this is not expanded into a claim of timestamp or epoch persistence verification | `rt_08_history_ordering.rs:51-... ,91-...` |
 
 - gaps: N/A (no uncovered mandatory acceptance gap in this round's verdict).
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `rt_contract.json:146-158`); gates **Passed** (`rt_gates.json:177-187`).
-- audit_reason: this test constructs three rounds of User/Assistant history and performs Stage2-to-Stage1 promotion, Stage1-to-Stage2 demotion, and an entity/symbol jump that promotes only the target Region. It then asserts that unaffected Regions retain their original values, that the global stage reflects the remaining Region state, and that User/Assistant content and original order remain unchanged across every turn (`rt_08_history_ordering.rs:51-...`). These assertions directly cover RT-08's Region-local transition and multi-turn history-ordering objectives. The contract registry has no executable command, but the independent gate has registered the target file and recorded Passed; therefore, classify this item as PROVEN under the matrix.
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `rt_contract.json:146-158`); gates **PASSED** (`rt_gates.json:177-187`).
+- audit_reason: this test constructs three rounds of User/Assistant history and performs Stage2-to-Stage1 promotion, Stage1-to-Stage2 demotion, and an entity/symbol jump that promotes only the target Region. It then asserts that unaffected Regions retain their original values, that the global stage reflects the remaining Region state, and that User/Assistant content and original order remain unchanged across every turn (`rt_08_history_ordering.rs:51-...`). These assertions directly cover RT-08's Region-local transition and multi-turn history-ordering objectives. The contract registry has no executable command, but the independent gate has registered the target file and recorded PASSED; therefore, classify this item as PROVEN under the matrix.
 
 #### RT-09 — Host Thinking Read-Back Must Be Isolated from Historical Assistant Text
 
@@ -552,7 +555,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | Covered; stale epoch, forget watermark, digest changes, and lifecycle validation preceding digest validation are verified | `rt_09_thinking_readback_isolation.rs:310-385` |
 
 - gaps: N/A (no uncovered mandatory acceptance gap in this round's verdict).
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `rt_contract.json:161-174`); gates **Passed** (`rt_gates.json:189-199`).
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `rt_contract.json:161-174`); gates **PASSED** (`rt_gates.json:189-199`).
 - audit_reason: this file covers isolation of readback from historical text, non-disclosure of body for Redacted/Hidden states, rejection of DigestOnly references, fail-closed behavior for reference construction and deserialization, digest sensitivity to semantic changes, and rejection during resolution of stale epochs/forgotten bodies/stale digests/lifecycle states. The final test exhaustively covers all 12 combinations of three lifecycle states and four body states; only Active + BodyAuthoritative can be resolved successfully. The evidence aligns with RT-09's isolation and digest-invalidation objectives, so classify it as PROVEN. The absence of a contract command remains separately recorded as registry UNVERIFIED.
 
 #### RT-10 — Semantic Equivalence of High-Cache, Balanced, and Low-Cache
@@ -586,7 +589,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
     - Missing boundary: semantic equivalence of the three CachePolicy variants for non-clean Taint/Trust inputs.
     - Why existing evidence is insufficient: the test helper `candidate()` always sets taint to `TaintSet::clean()` (`rt_10_cache_policy_equivalence.rs:41-57`). Although the five tests cover layout, lifecycle, scope, provenance/digest, and ordering/truncation (`:85-237`), they do not construct untrusted/tainted candidates or assert that the three policies preserve the same security semantics for trust/taint propagation or presentation. The V3 gate criterion explicitly requires Trust/Taint among the five semantic invariants (`rt_contract.json:176-188`).
     - Additional testing required: construct at least three input classes for the same candidate set: clean, untrusted-source, and tainted. Execute the complete selection/render path under HighCache, Balanced, and LowCache. Assert that the taint set, trust state, rejection/degradation behavior, and visible content are completely identical. Add a differential test that fails if any policy produces higher trust or loses taint.
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`, with the reason explicitly stating that there is no three-policy differential semantic-equivalence test; `rt_contract.json:176-188`); gates **Passed** (`rt_gates.json:201-212`).
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`, with the reason explicitly stating that there is no three-policy differential semantic-equivalence test; `rt_contract.json:176-188`); gates **PASSED** (`rt_gates.json:201-212`).
 - audit_reason: current tests do cover layout differences with unchanged selection semantics across the three policies, Forget lifecycle suppression, scope enforcement, provenance/digest integrity, and ordering/truncation determinism. Therefore, there is evidence of policy equivalence; it is not absent. However, candidate construction always uses clean taint, so the tests cannot prove that different policies do not alter the trust state, taint propagation, or presentation-security semantics of non-clean content. V3 explicitly includes Trust/Taint among the five equivalence invariants, making this a substantive coverage gap that must not be replaced by the other four categories of tests. Retain PARTIAL under the established matrix.
 
 #### RT-11 — High-Cache Tail Rotation Must Preserve Complete ConversationTurns
@@ -617,7 +620,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | Covered for turn ordering and tail-truncation boundaries; turn ordering is not over-interpreted as Epoch persistence | `rt_11_conversation_turn_rotation.rs:106-225` |
 
 - gaps: N/A (this round's verdict identifies no uncovered mandatory acceptance gap).
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the RT-11 entry in `rt_contract.json` still says that the whole-ConversationTurn test is not registered); gates **Passed** (RT-11 entry in `rt_gates.json`).
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the RT-11 entry in `rt_contract.json` still says that the whole-ConversationTurn test is not registered); gates **PASSED** (RT-11 entry in `rt_gates.json`).
 - audit_reason: The test uses complete `ConversationTurn` objects as the rotation unit. It verifies retention/discarding when max_turns is 0, 1, equal to the input length, and greater than the input length. It also asserts the ordering of dropped and kept turns, that the two sets do not overlap, and—through the exchange-integrity helper assertions—that ToolCall/ToolResult exchanges are not split apart. `max_turns_one_drops_oldest_two_complete_turns_and_keeps_newest` also emits the contract's expected marker `RT11_COMPLETE_CONVERSATION_TURN_ROTATION`. The contract registry has not been updated, which is a registration omission; source code and the gate already provide direct evidence covering this core invariant. Therefore, under the established matrix, the verdict is PROVEN.
 
 #### RT-12 — T1 Online Forget Completes the Authority-State and Visibility Transition in a Single Commit
@@ -647,7 +650,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | Covered; checks D fence generation, D cursor, permission epoch, immediate T1 effectiveness, idempotent replay, and subsequent T2 completion | `rt_12_online_forget.rs:200-319,381-442` |
 
 - gaps: N/A (this round's verdict identifies no uncovered mandatory acceptance gap).
-- registry_status: contract **PASS** (the command and `required_paths` are registered, with `coverage_complete=true`; RT-12 entry in `rt_contract.json`); gates **Passed** (RT-12 entry in `rt_gates.json`). The old test filename registered in the contract and the gate's current dedicated test file are different paths. Therefore, PASS only means that the contract command itself passed; the two paths are not treated as the same test.
+- registry_status: contract **PASS** (the command and `required_paths` are registered, with `coverage_complete=true`; RT-12 entry in `rt_contract.json`); gates **PASSED** (RT-12 entry in `rt_gates.json`). The old test filename registered in the contract and the gate's current dedicated test file are different paths. Therefore, PASS only means that the contract command itself passed; the two paths are not treated as the same test.
 - audit_reason: The dedicated test covers T1 advancing the D Fence, updating the projection, clearing FTS documents, writing the payload tombstone, and persisting T2 cleanup debt in one commit. It also verifies that T1 does not wait for the old reader to release, does not perform physical compaction, and that a fresh connection immediately observes the invisible state. Additional tests cover T2 canary zero-hit, T1 idempotency, and the absence of residual state after a rejected request. Together, this evidence covers the core lifecycle requirement that T1 and T2 remain separate. The mismatch between the old contract command's target file and the gate target is a registry-maintenance issue, not a behavioral gap that remains open in this round's matrix.
 
 #### RT-13 — T2 Safely Retries Around Long-Running Readers and Completes Maintenance
@@ -684,7 +687,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | Covered; verifies bounded retry counts/backoff while the reader blocks, and that the scheduler completes cleanup and clears debt after the reader releases | `rt_13_maintenance_reader_contention.rs:251-388` |
 
 - gaps: N/A (this round's verdict identifies no uncovered mandatory acceptance gap).
-- registry_status: contract **PASS** (the command, target path, and `coverage_complete=true` are registered; RT-13 entry in `rt_contract.json`); gates **Passed** (RT-13 entry in `rt_gates.json`, listing six cases).
+- registry_status: contract **PASS** (the command, target path, and `coverage_complete=true` are registered; RT-13 entry in `rt_contract.json`); gates **PASSED** (RT-13 entry in `rt_gates.json`, listing six cases).
 - audit_reason: The tests cover checkpoint busy while a reader is holding a snapshot, T2 debt remaining pending, retry-exhaustion alerts, direct retry after the reader releases, and scheduler detection of reader release during backoff followed by cleanup completion. They also verify that cleanup debt can be recovered after reopening the database. The six cases in the dedicated test file match the gate selection, and the contract command also points to the successful-retry function in that dedicated file. The reopen evidence is not overstated as cross-process crash recovery; RT-13's core acceptance requirement is safe waiting/retrying and eventual completion of T2 when blocked by a long-running reader. The existing evidence is sufficient to support PROVEN.
 
 #### RT-14 — WAL, SHM, Journal, Backup, and Snapshot Purge Results Must Be Audited Separately
@@ -711,8 +714,8 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | N/A; this RT does not accept Fence/Epoch monotonicity | `rt_14_purge_state_audit.rs:114-...` |
 
 - gaps: N/A (this round's verdict identifies no uncovered mandatory acceptance gap).
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the registered reason says an independent WAL/SHM/Journal/Backup/Snapshot purge matrix is missing; RT-14 entry in `rt_contract.json`); gates **Passed** (RT-14 entry in `rt_gates.json`).
-- audit_reason: The source already contains the dedicated `rt_14_each_purge_artifact_is_audited_separately` test and helper functions for independent artifact auditing. These can separately observe physical file state, size, integrity, journal mode, and digest. The test target directly corresponds to the physical purge audit registered in the gate, whose status is Passed. The contract still has no command, and its `unverified_reason` conflicts with the current source test's existence. This is stale registry content rather than missing behavioral evidence. Therefore, under the established matrix, this round's verdict is PROVEN while the contract status remains accurately recorded as UNVERIFIED.
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the registered reason says an independent WAL/SHM/Journal/Backup/Snapshot purge matrix is missing; RT-14 entry in `rt_contract.json`); gates **PASSED** (RT-14 entry in `rt_gates.json`).
+- audit_reason: The source already contains the dedicated `rt_14_each_purge_artifact_is_audited_separately` test and helper functions for independent artifact auditing. These can separately observe physical file state, size, integrity, journal mode, and digest. The test target directly corresponds to the physical purge audit registered in the gate, whose status is PASSED. The contract still has no command, and its `unverified_reason` conflicts with the current source test's existence. This is stale registry content rather than missing behavioral evidence. Therefore, under the established matrix, this round's verdict is PROVEN while the contract status remains accurately recorded as UNVERIFIED.
 
 #### RT-15 — BMCP Transport Identity Must Originate from a Verified TransportContext
 
@@ -738,8 +741,8 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | N/A; this RT does not accept PermissionEpoch or D Fence advancement | `rt_15_transport_identity.rs:65-145` |
 
 - gaps: N/A (this round's verdict identifies no uncovered mandatory acceptance gap).
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the registered explanation considers the existing inline transport_auth test insufficient to form an end-to-end params.principal_id dispatch test; RT-15 entry in `rt_contract.json`); gates **Passed** (RT-15 entry in `rt_gates.json`).
-- audit_reason: The dedicated test directly passes transport identity through to the Memory Port and uses params.principal_id spoofing as a counterexample. Another test verifies that an invalid credential never reaches the Memory Port. These assertions directly cover RT-15's authoritative identity source and fail-closed boundary. The contract's empty command and outdated explanation do not reflect the dedicated test file; this is registry lag. The gate has registered that file and recorded Passed, so under the established matrix the verdict is PROVEN.
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the registered explanation considers the existing inline transport_auth test insufficient to form an end-to-end params.principal_id dispatch test; RT-15 entry in `rt_contract.json`); gates **PASSED** (RT-15 entry in `rt_gates.json`).
+- audit_reason: The dedicated test directly passes transport identity through to the Memory Port and uses params.principal_id spoofing as a counterexample. Another test verifies that an invalid credential never reaches the Memory Port. These assertions directly cover RT-15's authoritative identity source and fail-closed boundary. The contract's empty command and outdated explanation do not reflect the dedicated test file; this is registry lag. The gate has registered that file and recorded PASSED, so under the established matrix the verdict is PROVEN.
 
 #### RT-16 — BMCP Search/Read Must Reject Cross-Tenant Resource Access
 
@@ -771,8 +774,8 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | N/A; this RT does not verify permission epoch changes | `rt_16_cross_tenant_authorization.rs:135-200,390-497` |
 
 - gaps: N/A (this round's verdict identifies no uncovered mandatory acceptance gap).
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the old explanation says there is no end-to-end cross-tenant search/read test; RT-16 entry in `rt_contract.json`); gates **Passed** (RT-16 entry in `rt_gates.json`).
-- audit_reason: The tests cover more than parameter spoofing and missing permissions. They directly construct cross-tenant resource requests and assert that rejection does not disclose resource facts; the same-tenant path verifies that exact facts are returned, and the SQLite combined path further covers Search and Read isolation under the authenticated tenant. This evidence directly corresponds to RT-16's cross-tenant fail-closed objective. The contract's missing command and outdated explanation have fallen behind the current test file; the gate has registered the dedicated test and recorded Passed. Therefore, under the established matrix, the verdict is PROVEN.
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the old explanation says there is no end-to-end cross-tenant search/read test; RT-16 entry in `rt_contract.json`); gates **PASSED** (RT-16 entry in `rt_gates.json`).
+- audit_reason: The tests cover more than parameter spoofing and missing permissions. They directly construct cross-tenant resource requests and assert that rejection does not disclose resource facts; the same-tenant path verifies that exact facts are returned, and the SQLite combined path further covers Search and Read isolation under the authenticated tenant. This evidence directly corresponds to RT-16's cross-tenant fail-closed objective. The contract's missing command and outdated explanation have fallen behind the current test file; the gate has registered the dedicated test and recorded PASSED. Therefore, under the established matrix, the verdict is PROVEN.
 
 #### RT-17 — Untrusted Taint Must Propagate Through Search, Read, Compression, and Projection
 
@@ -814,7 +817,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | Partially covered; proves taint merge is monotonic and is not cleared, but does not prove PermissionEpoch or D Fence temporal behavior | `rt_17_untrusted_taint_propagation.rs:242-270,642-...` |
 
 - gaps: N/A (this round's verdict identifies no uncovered mandatory acceptance gap).
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `unverified_reason` claims that `TaintSet`, `ContentTrust`, and `untrusted_source` do not exist; RT-17 entry in `rt_contract.json`); gates **Passed** (RT-17 entry in `rt_gates.json`).
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; `unverified_reason` claims that `TaintSet`, `ContentTrust`, and `untrusted_source` do not exist; RT-17 entry in `rt_contract.json`); gates **PASSED** (RT-17 entry in `rt_gates.json`).
 - audit_reason: The contract's `unverified_reason` directly contradicts source facts at this SHA: `ContentTrust` is defined at `trust.rs:161`, `TaintSet` at `trust.rs:196`, and `untrusted_source()` at `trust.rs:217`. The tests also cover protocol serialization and four propagation paths—Search, Read, Compression, and Projection—verifying that clean content is not incorrectly elevated and untrusted content is not incorrectly cleared, while rejecting incomplete or malformed taint representations. What the contract needs corrected is its outdated existence statement and its missing command registration; neither constitutes an implementation-level gap. Therefore, the matrix verdict is PROVEN.
 
 #### RT-18 — BMCP Catalog, Schema, Dispatch, Authorization, and Return Parity
@@ -853,8 +856,8 @@ The "Registry status" column lists both registries to avoid conflating the statu
     - Missing boundary: Runtime consistency proof for OutputTaintPolicy and EffectParity.
     - Why the existing evidence is insufficient: The current return-shape test checks the JSON-RPC result structure, content array, text part, and `isError` type (`rt_18_catalog_parity.rs:432-481`); this is not equivalent to validating the taint policy of returned content and tool side-effect semantics. Current authz parity also cannot replace per-tool verification of EffectParity.
     - Additional testing required: Add OutputTaintPolicy tests: provide different states such as clean, untrusted, and redacted/hidden, and assert that output does not lose taint or incorrectly expose restricted content. Add EffectParity tests: declare the expected effect class for each tool and separately assert successful execution, rejection, and repeated invocation, verifying that actual side effects match the catalog/protocol declarations. Add both test groups to the RT-18 gate and check that each case executes at least once.
-- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the old explanation acknowledges that current tests do not cover complete eight-dimension parity; RT-18 entry in `rt_contract.json`); gates **Passed** (RT-18 entry in `rt_gates.json`).
-- audit_reason: The current dedicated tests already provide important Phase 1 parity evidence: comparison of the tool catalog with the pinned catalog, schema/dispatcher parameter consistency, fail-closed authorization for identity tools, rejection of unknown/Phase 2 tools, and the successful return-envelope structure. However, V3's acceptance criterion is complete eight-dimension parity, not merely passing several major dispatch tests. Structural checks of OutputSchema also cannot prove OutputTaintPolicy and EffectParity. The gaps are therefore limited to complete dimension mapping and proof of these two runtime semantics. The gate's Passed status only means that the registered target passed; the contract remains UNVERIFIED. The verdict therefore remains PARTIAL.
+- registry_status: contract **UNVERIFIED** (`command=[]`, `required_paths=[]`, `coverage_complete=false`; the old explanation acknowledges that current tests do not cover complete eight-dimension parity; RT-18 entry in `rt_contract.json`); gates **PASSED** (RT-18 entry in `rt_gates.json`).
+- audit_reason: The current dedicated tests already provide important Phase 1 parity evidence: comparison of the tool catalog with the pinned catalog, schema/dispatcher parameter consistency, fail-closed authorization for identity tools, rejection of unknown/Phase 2 tools, and the successful return-envelope structure. However, V3's acceptance criterion is complete eight-dimension parity, not merely passing several major dispatch tests. Structural checks of OutputSchema also cannot prove OutputTaintPolicy and EffectParity. The gaps are therefore limited to complete dimension mapping and proof of these two runtime semantics. The gate's PASSED status only means that the registered target passed; the contract remains UNVERIFIED. The verdict therefore remains PARTIAL.
 
 #### RT-19 — Memory Compiler Must Not Depend on the SQLite Adapter or rusqlite
 
@@ -891,7 +894,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
 | Temporal & Epoch | Partially covered; the subset ratchet between the head baseline and base-branch baseline performs version comparison, but does not involve business Epochs | `test_rt_19_crate_layering.py:42-80,219-247` |
 
 - gaps: N/A (this round's verdict identifies no uncovered mandatory acceptance gap).
-- registry_status: contract **PASS** (the command, target path, and `coverage_complete=true` are registered; RT-19 entry in `rt_contract.json`); gates **Passed** (RT-19 entry in `rt_gates.json`).
+- registry_status: contract **PASS** (the command, target path, and `coverage_complete=true` are registered; RT-19 entry in `rt_contract.json`); gates **PASSED** (RT-19 entry in `rt_gates.json`).
 - audit_reason: The RT-19 tests do not merely check the current Cargo graph. They also check that the `memory-compiler` manifest contains no banned dependency/feature, that source code does not reference rusqlite, that neither the default nor all-features graph includes prohibited dependencies, and that the baseline ratchet prevents new edges or expanded exemptions from concealing new edges. The tests also include negative cases that deliberately inject a banned edge or expand the baseline, verifying that the gate actually fails. The contract command and gate target both point to the same test file, and the coverage marker is complete. Therefore, under the matrix, the verdict is PROVEN.
 
 #### RT-20 — Dependency Graph for Fourteen Crates and brain-bench, and NT-10 Runtime Stress
@@ -945,7 +948,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
     - Missing boundary: Complete CI registration of NT-10 runtime scenarios and aggregation of acceptance results.
     - Why the existing evidence is insufficient: The contract command runs only `test_rt_20_crate_graph.py`, with `coverage_complete=false`, and the eight tests in that file mainly prove crate-graph and graph-algorithm concurrency stability (`rt_contract.json` RT-20 entry; `test_rt_20_crate_graph.py:44-184`). NT-10 benchmark scenarios must be executed separately. In the measured output for this baseline, `long_read_transaction_wal`, `t2_physical_cleanup_latency`, and `crash_recovery` were all `SKIPPED ... unsupported`; these cannot be substituted by pytest PASS or Architecture Gates 20/20.
     - Additional testing required: Establish an independent NT-10 CI job that explicitly runs `cargo bench --offline -p brain-bench --bench nt10 -- --test`; write each scenario's executed/skipped/failed status to a machine-readable report; require every V3-mandatory scenario to be executed, and keep RT-20 incomplete if any scenario is unsupported/skipped.
-- registry_status: contract **UNVERIFIED** (the command covers only `test_rt_20_crate_graph.py`, `coverage_complete=false`, and the registered reason explicitly identifies missing concurrent stress coverage; RT-20 entry in `rt_contract.json`); gates **Passed** (RT-20 entry in `rt_gates.json`). The NT-10 baseline measurements separately show three unsupported scenarios: `nt10/long_read_transaction_wal`, `nt10/t2_physical_cleanup_latency`, and `nt10/crash_recovery`.
+- registry_status: contract **UNVERIFIED** (the command covers only `test_rt_20_crate_graph.py`, `coverage_complete=false`, and the registered reason explicitly identifies missing concurrent stress coverage; RT-20 entry in `rt_contract.json`); gates **PASSED** (RT-20 entry in `rt_gates.json`). The NT-10 baseline measurements separately show three unsupported scenarios: `nt10/long_read_transaction_wal`, `nt10/t2_physical_cleanup_latency`, and `nt10/crash_recovery`.
 - audit_reason: The crate-graph half of RT-20 is not without coverage: pytest checks workspace membership for the 14 layered packages plus brain-bench, crate-directory ownership, layer ordering, reverse edges, acyclicity, and concurrent stress for metadata resolution and graph derivation; the synthetic graph also injects a cycle to verify that the algorithm can detect an anomaly. However, this cannot replace NT-10 production runtime stress. In the measured NT-10 results, three scenarios are unsupported because production APIs are missing; the contract command also runs only the graph pytest and does not execute NT-10. Therefore, this item retains four actionable gaps: long-reader WAL, T2 latency, crash recovery, and integration of runtime scenarios into independent CI with a requirement for complete execution.
 
 ## 4. Gap Register
@@ -968,47 +971,47 @@ The "Registry status" column lists both registries to avoid conflating the statu
 
 ## 5. Registry Status and Differences from Independent Verdicts
 
-This section records separately the execution/coverage status of the contract registry, the registration status of the gate registry, and the verdicts in this ledger based on source code and measured results. **Registry status is not a substitute for a verdict**: contract `PASS` means only that its registered command satisfies the checker's conditions; gates `Passed` means only that the target recorded by the gate passed, and does not automatically prove that all V3 coverage requirements are met.
+This section records separately the execution/coverage status of the contract registry, the live execution-report status of the gates, and the verdicts in this ledger based on source code and measured results. **Registry/execution-report status is not a substitute for a verdict**: contract `PASS` means only that its registered command satisfies the checker's conditions; gates `PASSED` (from live `check_rt_gates.py --run` and its `rt-gates-report.json` output) means only that the registered gate target passed, and does not automatically prove that all V3 coverage requirements are met.
 
 ### 5.1 Global Status
 
 | Registry | Measured baseline status | Meaning |
 |---|---|---|
 | `scripts/ci/rt_contract.json` + `check_rt_contract.py` | **3 PASS / 17 UNVERIFIED** | Only RT-12, RT-13, and RT-19 meet the contract checker's PASS conditions. The remaining 17 entries stay UNVERIFIED due to empty commands, missing paths, incomplete coverage, or unmet selector/expected-marker conditions. |
-| `scripts/ci/rt_gates.json` + `check_rt_gates.py` | **20/20 Passed** | The targets recorded by all 20 gates passed; this does not mean contract coverage is complete or that all NT-10 runtime scenarios have been executed. |
+| `scripts/ci/rt_gates.json` + `check_rt_gates.py` | **20/20 PASSED (backed by the `rt-gates-report.json` artifact, which carries a `commit_sha`)** | The targets recorded by all 20 gates passed; this does not mean contract coverage is complete or that all NT-10 runtime scenarios have been executed; the registry no longer carries `status` / `evidence_run_url` fields |
 
 ### 5.2 Per-Item Differences
 
 | RT | contract | gates | Ledger verdict | Reason for difference |
 |---|---|---|---|---|
-| RT-01 | UNVERIFIED | Passed | PARTIAL | The gate passes the existing UoW tests, but there is no joint success/failure proof that all seven Ports use the same `ActiveWriteTx`. |
-| RT-02 | UNVERIFIED | Passed | PARTIAL | The contract exact selector does not match the actual function name; the measured result was `running 0 tests`, `1 filtered out`, exit code 0. The gate uses the actual case name, but whether production-reachable raw FTS write entry points can be bypassed remains unresolved. |
-| RT-03 | UNVERIFIED (`command=[]`) | Passed | PROVEN | Dedicated concurrent Forget/Read/Index tests exist in source; the contract's empty command and outdated explanation do not reflect the actual tests. |
-| RT-04 | UNVERIFIED (`command=[]`) | Passed | PROVEN | There are direct tests for private Evidence construction, serde rejection, tampering rejection, and positive validation; the contract has no registered command. |
-| RT-05 | UNVERIFIED (`command=[]`) | Passed | PROVEN | Domain cursor/epoch type isolation and runtime principal/tenant/scope replay rejection already have direct tests. |
-| RT-06 | UNVERIFIED (`command=[]`) | Passed | PARTIAL | The dedicated test independently executes 4/4, but the gate's `planned_test_paths` does not fully bind the four functions in the dedicated file. |
-| RT-07 | UNVERIFIED (`command=[]`) | Passed | PARTIAL | The dedicated test independently executes 8/8, but the zero-generation case declared by the gate has no corresponding test function in source. |
-| RT-08 | UNVERIFIED (`command=[]`) | Passed | PROVEN | There are dedicated tests for Region Stage transitions and User/Assistant history ordering. |
-| RT-09 | UNVERIFIED (`command=[]`) | Passed | PROVEN | Dedicated tests cover Thinking readback, digest invalidation, and lifecycle/body-state combinations. |
-| RT-10 | UNVERIFIED (`command=[]`) | Passed | PARTIAL | Existing tests for the three policies always use clean taint and do not verify differential equivalence for non-clean Trust/Taint. |
-| RT-11 | UNVERIFIED (`command=[]`) | Passed | PROVEN | Whole-ConversationTurn rotation tests exist and include ToolCall/ToolResult integrity assertions; the contract's “not registered” explanation is outdated. |
-| RT-12 | PASS | Passed | PROVEN | Both the contract command and gate pass; dedicated T1/T2 tests additionally verify atomic commit, old-reader behavior, idempotency, and cleanup. |
-| RT-13 | PASS | Passed | PROVEN | The contract command, six gate cases, and dedicated test file correspond. |
-| RT-14 | UNVERIFIED (`command=[]`) | Passed | PROVEN | `rt_14_each_purge_artifact_is_audited_separately` exists; the contract's empty command and “no independent matrix” explanation are outdated. |
-| RT-15 | UNVERIFIED (`command=[]`) | Passed | PROVEN | An end-to-end transport identity test exists; the contract's old explanation does not reflect the dedicated test. |
-| RT-16 | UNVERIFIED (`command=[]`) | Passed | PROVEN | Cross-tenant search/read, spoofing, and no-disclosure tests exist; the contract's old explanation is outdated. |
-| RT-17 | UNVERIFIED (`command=[]`) | Passed | PROVEN | `ContentTrust`, `TaintSet`, and `untrusted_source()` all exist; `unverified_reason` claims that these symbols do not exist, which is an outdated fact. |
-| RT-18 | UNVERIFIED (`command=[]`) | Passed | PARTIAL | The gate covers the tested Phase 1 catalog/schema/authz/return dimensions, but evidence for complete eight-dimension parity, OutputTaintPolicy, and EffectParity remains missing. |
-| RT-19 | PASS | Passed | PROVEN | The contract pytest, crate-layering gate, and source/dependency-graph assertions correspond. |
-| RT-20 | UNVERIFIED (`coverage_complete=false`) | Passed | PARTIAL | The contract command executes only the crate-graph pytest, not the NT-10 benchmark; three NT-10 runtime scenarios measured as unsupported, and the fourth gap is the CI registration/complete-execution closure. |
+| RT-01 | UNVERIFIED | PASSED | PARTIAL | The gate passes the existing UoW tests, but there is no joint success/failure proof that all seven Ports use the same `ActiveWriteTx`. |
+| RT-02 | UNVERIFIED | PASSED | PARTIAL | The contract exact selector does not match the actual function name; the measured result was `running 0 tests`, `1 filtered out`, exit code 0. The gate uses the actual case name, but whether production-reachable raw FTS write entry points can be bypassed remains unresolved. |
+| RT-03 | UNVERIFIED (`command=[]`) | PASSED | PROVEN | Dedicated concurrent Forget/Read/Index tests exist in source; the contract's empty command and outdated explanation do not reflect the actual tests. |
+| RT-04 | UNVERIFIED (`command=[]`) | PASSED | PROVEN | There are direct tests for private Evidence construction, serde rejection, tampering rejection, and positive validation; the contract has no registered command. |
+| RT-05 | UNVERIFIED (`command=[]`) | PASSED | PROVEN | Domain cursor/epoch type isolation and runtime principal/tenant/scope replay rejection already have direct tests. |
+| RT-06 | UNVERIFIED (`command=[]`) | PASSED | PARTIAL | The dedicated test independently executes 4/4, but the gate's `planned_test_paths` does not fully bind the four functions in the dedicated file. |
+| RT-07 | UNVERIFIED (`command=[]`) | PASSED | PARTIAL | The dedicated test independently executes 8/8, but the zero-generation case declared by the gate has no corresponding test function in source. |
+| RT-08 | UNVERIFIED (`command=[]`) | PASSED | PROVEN | There are dedicated tests for Region Stage transitions and User/Assistant history ordering. |
+| RT-09 | UNVERIFIED (`command=[]`) | PASSED | PROVEN | Dedicated tests cover Thinking readback, digest invalidation, and lifecycle/body-state combinations. |
+| RT-10 | UNVERIFIED (`command=[]`) | PASSED | PARTIAL | Existing tests for the three policies always use clean taint and do not verify differential equivalence for non-clean Trust/Taint. |
+| RT-11 | UNVERIFIED (`command=[]`) | PASSED | PROVEN | Whole-ConversationTurn rotation tests exist and include ToolCall/ToolResult integrity assertions; the contract's “not registered” explanation is outdated. |
+| RT-12 | PASS | PASSED | PROVEN | Both the contract command and gate pass; dedicated T1/T2 tests additionally verify atomic commit, old-reader behavior, idempotency, and cleanup. |
+| RT-13 | PASS | PASSED | PROVEN | The contract command, six gate cases, and dedicated test file correspond. |
+| RT-14 | UNVERIFIED (`command=[]`) | PASSED | PROVEN | `rt_14_each_purge_artifact_is_audited_separately` exists; the contract's empty command and “no independent matrix” explanation are outdated. |
+| RT-15 | UNVERIFIED (`command=[]`) | PASSED | PROVEN | An end-to-end transport identity test exists; the contract's old explanation does not reflect the dedicated test. |
+| RT-16 | UNVERIFIED (`command=[]`) | PASSED | PROVEN | Cross-tenant search/read, spoofing, and no-disclosure tests exist; the contract's old explanation is outdated. |
+| RT-17 | UNVERIFIED (`command=[]`) | PASSED | PROVEN | `ContentTrust`, `TaintSet`, and `untrusted_source()` all exist; `unverified_reason` claims that these symbols do not exist, which is an outdated fact. |
+| RT-18 | UNVERIFIED (`command=[]`) | PASSED | PARTIAL | The gate covers the tested Phase 1 catalog/schema/authz/return dimensions, but evidence for complete eight-dimension parity, OutputTaintPolicy, and EffectParity remains missing. |
+| RT-19 | PASS | PASSED | PROVEN | The contract pytest, crate-layering gate, and source/dependency-graph assertions correspond. |
+| RT-20 | UNVERIFIED (`coverage_complete=false`) | PASSED | PARTIAL | The contract command executes only the crate-graph pytest, not the NT-10 benchmark; three NT-10 runtime scenarios measured as unsupported, and the fourth gap is the CI registration/complete-execution closure. |
 
 ### 5.3 Registry Corrections That Must Be Preserved
 
 1. **RT-02 zero-test exit code 0**: The exact test name registered in the contract is `rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected`, while the actual function name in source is `rt02_d_fence_advanced_in_same_tx_fails_closed`. When the registered name is used with `--exact`, the output is `running 0 tests`, `1 filtered out`, while the exit code remains 0. The checker must verify the actual number of target tests executed and the test marker; it must not rely only on the exit code.
 2. **RT-17 `unverified_reason` is outdated**: `ContentTrust`, `TaintSet`, and `untrusted_source()` are defined at `crates/memory-domain/src/trust.rs:161,196,217`; this UNVERIFIED status reflects stale registry content, not missing symbols.
 3. **RT-03, RT-14, RT-18 `command=[]`**: All three RTs have dedicated test files and are registered in `rt_gates.json`, but the contract has no executable command. The contract registrations should be completed; an empty command must not be interpreted as meaning the source code does not exist.
-4. **RT-20 command is not equivalent to NT-10**: `test_rt_20_crate_graph.py` covers crate graphs, layering, and concurrent stability of graph algorithms; NT-10's long-reader WAL, T2 cleanup latency, and crash recovery are independent runtime benchmark scenarios. pytest PASS and gate Passed cannot replace complete NT-10 execution.
-5. **gates 20/20 and PARTIAL are not contradictory**: Passed means the currently registered gate targets were executed successfully; PARTIAL means that explicit gaps remain in the evidence set required by V3. RT-01, RT-02, RT-06, RT-07, RT-10, RT-18, and RT-20 can be reconsidered only after all corresponding gaps have been closed and re-verified.
+4. **RT-20 command is not equivalent to NT-10**: `test_rt_20_crate_graph.py` covers crate graphs, layering, and concurrent stability of graph algorithms; NT-10's long-reader WAL, T2 cleanup latency, and crash recovery are independent runtime benchmark scenarios. pytest PASS and gate PASSED cannot replace complete NT-10 execution.
+5. **gates 20/20 and PARTIAL are not contradictory**: PASSED means the currently registered gate targets were executed successfully; PARTIAL means that explicit gaps remain in the evidence set required by V3. RT-01, RT-02, RT-06, RT-07, RT-10, RT-18, and RT-20 can be reconsidered only after all corresponding gaps have been closed and re-verified.
 
 ## 6. Bilingual Synchronization and Subsequent Maintenance
 
@@ -1019,9 +1022,9 @@ This section records separately the execution/coverage status of the contract re
    - the Gap Register's gap_id values, count, statuses, and additional test entry points must match;
    - umbrella issue mappings must match;
    - per-item contract and gates statuses and reasons for differences must match.
-3. The V3 contract `13-engineering-decisions/architecture-freeze-v3-contract.md` is the source of normative requirements; `scripts/ci/rt_contract.json` is the executable registration source for the contract checker; `scripts/ci/rt_gates.json` is the registration source for gate targets/statuses. This ledger is an evidence and verdict index. It does not replace the above files and has no authority to modify their normative clauses or gate behavior.
+3. The V3 contract `13-engineering-decisions/architecture-freeze-v3-contract.md` is the source of normative requirements; `scripts/ci/rt_contract.json` is the executable registration source for the contract checker; `scripts/ci/rt_gates.json` is the registration source for gate targets (gate status comes solely from a live `check_rt_gates.py --run` and its `rt-gates-report.json` output report). This ledger is an evidence and verdict index. It does not replace the above files and has no authority to modify their normative clauses or gate behavior.
 4. This ledger must not change any gate definition through modifications to verdict descriptions, the Gap Register, or bilingual text. To change BR/NT acceptance requirements, contract commands, required paths, coverage_complete, gate targets, or case selectors, the respective authoritative source files must be modified and reviewed through the repository process; the corresponding checkers/gates must then be rerun and the new SHA recorded.
-5. Closing any gap requires, together, locatable source tests, actual execution records, proof of nonzero test execution, and mapping to the corresponding BR/NT clauses. Merely adding a test function without including it in the gate/contract, or merely changing registry status to Passed/PASS, is insufficient to close a gap.
+5. Closing any gap requires, together, locatable source tests, actual execution records, proof of nonzero test execution, and mapping to the corresponding BR/NT clauses. Merely adding a test function without including it in the gate/contract, or merely marking registry/report status as PASSED/PASS, is insufficient to close a gap.
 6. Any detail in this verification that cannot be supported by source line numbers or execution output must be marked `UNVERIFIED-BY-ME`; it must not be filled in by inference. Subsequent maintainers should reread the corresponding baseline and complete the evidence before updating the status.
 
 ## 7. Conclusion

@@ -2,9 +2,9 @@
 """Validate the RT-01..RT-20 Red-Team acceptance gate registry.
 
 Evidence policy:
-- Passed gates require a non-empty evidence_run_url or evidence_log_path.
-- Pending and Failed gates must not carry either evidence field.
-- Violations of either rule are errors.
+- A gate row carries no status and no run URL. Gate state is derived from a
+  live run, never read from the registry, so the registry holds one truth only.
+- `evidence_log_path`, when present, must be a non-empty string.
 
 The validator reports all discoverable schema and evidence errors rather
 than stopping at the first invalid gate.
@@ -111,7 +111,6 @@ REQUIRED_GATE_KEYS = frozenset(
         "id",
         "title",
         "primary_issues",
-        "status",
         "verification_kind",
         "planned_test_path",
         "must_not_claim",
@@ -120,7 +119,6 @@ REQUIRED_GATE_KEYS = frozenset(
 
 EVIDENCE_KEYS = frozenset(
     {
-        "evidence_run_url",
         "evidence_log_path",
     }
 )
@@ -130,14 +128,6 @@ ALLOWED_GATE_KEYS = REQUIRED_GATE_KEYS | EVIDENCE_KEYS | {
     "case_names",
     "case_name_pattern",
 }
-
-ALLOWED_STATUSES = frozenset(
-    {
-        "Pending",
-        "Passed",
-        "Failed",
-    }
-)
 
 ALLOWED_VERIFICATION_KINDS = frozenset(
     {
@@ -727,16 +717,6 @@ def validate_registry(data: Any) -> list[str]:
                 )
             )
 
-        status = gate.get("status")
-
-        if status not in ALLOWED_STATUSES:
-            errors.append(
-                _error(
-                    "E_STATUS",
-                    f"{position} has invalid status: {status!r}.",
-                )
-            )
-
         verification_kind = gate.get("verification_kind")
 
         if verification_kind not in ALLOWED_VERIFICATION_KINDS:
@@ -878,45 +858,7 @@ def validate_registry(data: Any) -> list[str]:
                 )
             )
 
-        present_evidence = [
-            key
-            for key in EVIDENCE_KEYS
-            if key in gate
-        ]
-
-        if status == "Passed":
-            if not present_evidence:
-                errors.append(
-                    _error(
-                        "E_PASSED_WITHOUT_EVIDENCE",
-                        f"{position} is Passed but has neither "
-                        "evidence_run_url nor evidence_log_path.",
-                    )
-                )
-            else:
-                has_valid_evidence = any(
-                    _is_nonempty_string(gate.get(key))
-                    for key in present_evidence
-                )
-
-                if not has_valid_evidence:
-                    errors.append(
-                        _error(
-                            "E_EMPTY_EVIDENCE",
-                            f"{position} is Passed but all supplied "
-                            "evidence fields are empty.",
-                        )
-                    )
-        elif status in {"Pending", "Failed"} and present_evidence:
-            errors.append(
-                _error(
-                    "E_EVIDENCE_ON_UNPASSED_GATE",
-                    f"{position} has evidence fields but status is "
-                    f"{status}; only Passed gates may carry evidence.",
-                )
-            )
-
-        for key in present_evidence:
+        for key in sorted(EVIDENCE_KEYS & gate_keys):
             if not _is_nonempty_string(gate[key]):
                 errors.append(
                     _error(
@@ -1927,7 +1869,6 @@ def make_valid_fixture() -> dict[str, Any]:
                 "id": gate_id,
                 "title": f"Fixture gate {number}",
                 "primary_issues": ["#2180"],
-                "status": "Pending",
                 "verification_kind": "unit_test",
                 "planned_test_path": (
                     f"scripts/ci/tests/fixture_rt_{number:02d}.py"
@@ -1969,17 +1910,6 @@ def run_self_test() -> int:
         )
     )
 
-    bad_status = make_valid_fixture()
-    bad_status["gates"][0]["status"] = "Unknown"
-
-    cases.append(
-        (
-            "bad status",
-            bad_status,
-            1,
-        )
-    )
-
     duplicate_id = make_valid_fixture()
     duplicate_id["gates"][1]["id"] = "RT-01"
 
@@ -1987,17 +1917,6 @@ def run_self_test() -> int:
         (
             "duplicate id",
             duplicate_id,
-            1,
-        )
-    )
-
-    passed_without_evidence = make_valid_fixture()
-    passed_without_evidence["gates"][0]["status"] = "Passed"
-
-    cases.append(
-        (
-            "Passed without evidence",
-            passed_without_evidence,
             1,
         )
     )
@@ -2042,15 +1961,6 @@ def run_self_test() -> int:
         ):
             failures.append(
                 "duplicate id: E_DUPLICATE_ID was not emitted."
-            )
-
-        if name == "Passed without evidence" and not any(
-            error.startswith("E_PASSED_WITHOUT_EVIDENCE:")
-            for error in errors
-        ):
-            failures.append(
-                "Passed without evidence: "
-                "E_PASSED_WITHOUT_EVIDENCE was not emitted."
             )
 
         if name == "unknown gate key" and not any(
