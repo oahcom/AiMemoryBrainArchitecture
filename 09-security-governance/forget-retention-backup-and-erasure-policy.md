@@ -416,7 +416,7 @@ These are specification-level cases only. No PASS is claimed without executable 
 
 ## Phase 3.5 governance reconciliation
 
-The authoritative I-owned Producer/Recipient Domain Inventory, ACK-to-Target mapping and Global Forget Completion Vector are historically referenced in `phase-3.5-global-identity-forget-governance.md` §§3–5 and the detailed target contract. The referenced document is unsubmitted and not restored; see [documentation gaps](../docs/governance/documentation-gaps.md).
+The detailed Producer/Recipient Domain Inventory, ACK-to-Target mapping and Global Forget Completion Vector were described in an unsubmitted historical draft that is absent from this repository; this policy does not rely on that artifact as a current normative dependency.
 
 For avoidance of doubt:
 - I's global `ProducerDomainInventoryEpoch` and D's per-Forget `ProducerRegistrationHighWater` / `WorkItemBarrier` are separate and both required.
@@ -428,6 +428,7 @@ For avoidance of doubt:
 - Physical erasure remains a separate result requiring media/key-scope evidence under the applicable retention and jurisdiction policy.
 
 All policy decisions remain subject to the OPEN register. This document does not claim that any target has actually been cleared, any backup expired, or any content physically erased.
+
 
 ## Bug-07 convergence — four independent Forget lifecycles
 

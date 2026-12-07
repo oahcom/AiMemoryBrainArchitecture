@@ -13,7 +13,7 @@ document_metadata:
         value: "fd85f7de612398ecb5ce6813eba7037848402ee87e65fe4e745ea562a706780a"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Source branch session-i-security-governance-2026-11-16 @ 8abddf814467b271344a9814613a6b7ca6a446c6; original blob 03765efac4bb1153f303ce0030f9e277d602e81d"
         - "AID-2026-109 — bounded restoration provenance; no Owner approval asserted"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Original source body bytes are preserved after this metadata block. Restoration does not grant normative approval, cross-owner acceptance or implementation conformance."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -55,7 +55,7 @@ document_metadata:
 - **DECIDED (Phase 1):** `ActorRef` and `ScopeRef` MUST use the strong types and reference semantics already merged in `crates/memory-domain` and `crates/memory-authorization` as the authoritative implementation baseline.
 - **DECIDED (Phase 1):** `PermissionEpoch` MUST be validated monotonically. Epoch regression MUST be rejected.
 - **DECIDED (Phase 1):** Authorization decisions MUST use the current valid epoch. Older epochs, expired authorization, and local caches MUST NOT override current authoritative authorization state.
-- **CANDIDATE (Phase-2):** External identity federation, credential formats, key rotation, cross-domain trust, and deployment consistency SLAs remain Phase 2 evolution items and MUST NOT block Phase 1.
+- **CANDIDATE (Phase-2):** External identity federation, credential formats, cross-domain trust, deployment consistency SLAs and automated key-rotation orchestration remain Phase 2 evolution items and MUST NOT block Phase 1; registered key/algorithm version validation and bounded old-key grace/revocation are Phase 1 requirements.
 - Related: INT-P0-02, INT-P1-03, INT-P1-04, INT-X-03, INT-X-06.
 
 ## 1. Identity model
@@ -109,7 +109,7 @@ C's telemetry `producer_id` is a payload-level reference that must match or reso
 
 ### 1.4 Issuer and trust
 
-An Issuer is accepted only if its trust configuration is active for the relevant tenant, audience, credential type and time. Issuer trust is not transitive by default. Key rotation supports overlap windows, explicit key IDs, revocation and audit. Unknown issuer, unknown key, invalid signature, wrong audience, expired/not-yet-valid credential or revoked credential fails closed.
+An Issuer is accepted only if its trust configuration is active for the relevant tenant, audience, credential type and time. Issuer trust is not transitive by default. Key rollover requires explicit key IDs, registered versions, a bounded overlap/grace window, immediate revocation precedence and audit; acceptance of an old key ends at the registered grace boundary. Unknown issuer, unknown key, invalid signature, wrong audience, expired/not-yet-valid credential or revoked credential fails closed.
 
 ## 2. Scope binding
 
@@ -264,18 +264,18 @@ Audit the decision ID, policy version, epoch, actor/issuer references, action/re
 - **DECIDED INT-P0-02 (Phase 1):** Typed `ActorRef` / `ScopeRef`, authenticated principal binding, and their authorization semantics are decided. The authoritative baseline is the merged implementation in `crates/memory-domain` and `crates/memory-authorization`, as specified in the Phase 1 decisions above.
 - **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
 - **OPEN INT-P1-04:** E/H/I/storage must finalize durable Accepted receipt and retention horizon.
-- **CANDIDATE (Phase-2):** External issuer federation, credential formats, key rotation and KMS, epoch partitioning, cross-domain trust, and consistency SLAs require security engineering and deployment threat assessment. These items MUST NOT block Phase 1 baseline freeze or integration.
+- **CANDIDATE (Phase 2):** Automated key-rotation orchestration and KMS scheduling, external issuer federation, credential formats, epoch partitioning, cross-domain trust, and consistency SLAs require security engineering and deployment threat assessment. Registered key/algorithm version validation and bounded old-key grace/revocation remain DECIDED Phase 1 requirements, not Phase 2 candidates. These items MUST NOT block Phase 1 baseline freeze or integration.
 - **OPEN:** B's typed ActorRef/ScopeRef details are candidate and must be reconciled before public schema freeze.
 
 ---
 
 ## Phase 3 targeted remediation — authenticated identity and permission binding
 
-**Status: DECIDED (Phase 1) for authenticated identity binding, scope-binding provenance and PermissionEpoch invalidation; CANDIDATE (Phase-2) for external issuer federation and key rotation.**
+**Status: DECIDED (Phase 1) for authenticated identity binding, scope-binding provenance, PermissionEpoch invalidation, registered key/algorithm version validation and bounded old-key grace/revocation; CANDIDATE (Phase 2) for external issuer federation and automated key-rotation/KMS orchestration.**
 
 The Phase 1 decisions use the same authoritative baseline defined in this document's B3 and B4 sections: the merged strong types and reference semantics in `crates/memory-domain` and `crates/memory-authorization`, authenticated scope-binding provenance, and monotonic `PermissionEpoch` validation.
 
-Phase 1 type semantics and authenticated binding are decided and MUST NOT be treated as pending coordination or alignment items. External federation and key-rotation details remain Phase 2 evolution items.
+Phase 1 type semantics and authenticated binding are decided and MUST NOT be treated as pending coordination or alignment items. External federation and automated key-rotation orchestration remain Phase 2 evolution items; registered key/algorithm version validation and bounded old-key grace/revocation are Phase 1 requirements.
 
 ### 9. Cross-module identity binding
 
@@ -319,13 +319,34 @@ I does not define or freeze ActorRef/ScopeRef wire or domain types. B owns their
 
 ## Phase 3.5 explicit boundary requirements
 
-The Principal/Permission Mapping and Producer/Recipient inventory reconciliation were historically specified in `phase-3.5-global-identity-forget-governance.md` §§2–3 (unsubmitted and not restored; see [documentation gaps](../docs/governance/documentation-gaps.md)).
+The Principal/Permission Mapping and Producer/Recipient inventory reconciliation were described in an unsubmitted historical artifact that is absent from this repository; it is not a current normative dependency.
 
 Normative clarification: each protected operation is independently authorized at its own boundary using the current I policy decision and current PermissionEpoch. A previously authenticated Context, old cached ALLOW, queued-work admission decision, lease, session or accepted receipt is not a reusable grant. Revalidate before protected dereference, sensitive stage commit, dependency registration where protected, canonical commit, final publication, retrieval finalization, Context delivery, Adapter apply/reconnect, final inference submission, export, backup and restore. If current policy/epoch/revocation cannot be established, stop the protected action. B remains the authority for ActorRef/ScopeRef type semantics; H remains the transport binding authority.
 
 
 ## Phase 3.6 trust-chain and revocation closure addendum
 
-The end-to-end trust-chain sequence, Issuer Trust Registry requirements, Producer/Agent/Adapter/Runtime Session binding rules, complete authorization tuple, PermissionEpoch contract, revocation race matrix, Governance Decision Register and I36-T01..T20 test specifications were historically specified in `phase-3.6-principal-trust-chain-authorization-revocation.md` (unsubmitted and not restored; see [documentation gaps](../docs/governance/documentation-gaps.md)).
+The end-to-end trust-chain sequence, Issuer Trust Registry requirements, Producer/Agent/Adapter/Runtime Session binding rules, complete authorization tuple, PermissionEpoch contract, revocation race matrix, Governance Decision Register and I36-T01..T20 test specifications were described in an unsubmitted historical artifact that is absent from this repository; they are not a current normative dependency. The Phase 1 contract is stated in the seven-element matrix above.
 
 This addendum does not redefine B's ActorRef/ScopeRef types or H's transport/wire schema. It consumes the currently available B/C/D/E/H branch artifacts as provisional evidence. A's Phase 3.5 closure review still records INT-P0-02 OPEN and no formal cross-owner approval. Separate Phase 3.6 B/H/C owner artifacts were not present in the inspected branch trees; therefore the Phase 3.6 mapping remains **CANDIDATE / GOVERNANCE-BLOCKED**, and no Contract Freeze or implementation conformance is claimed.
+
+
+## Phase 1 security trust-chain verification contract
+
+The following seven-element matrix is the normative, auditable verification contract for protected requests. Owner I owns the trust and authorization policy; the named boundary owners enforce the checks at their respective ingress or execution boundaries. A successful check at one element never substitutes for another. Every `UNKNOWN`, missing input, stale state or indeterminate result is a denial.
+
+| Element | Accountable owner / enforcing boundary | Verification inputs | Pass condition | Reject condition | Fail-closed result when unverifiable |
+|---|---|---|---|---|---|
+| 1. Root of Trust | Owner I; H validates the presented chain at ingress | Configured trust-anchor identity and version; certificate/public-key chain; issuer metadata | The complete chain terminates at an explicitly configured, active trust anchor for the relevant policy domain | Unknown/unapproved anchor, invalid chain, issuer mismatch or broken chain | Deny if the trust-anchor registry, trust material or chain status cannot be read or authenticated |
+| 2. Identity-to-Authorization Binding | Owner I with the receiving boundary owner (E/H/G as applicable) | Authenticated issuer and subject; candidate credential; mathematical signature-verification result; resolved Principal and ActorRef; Producer/Adapter identity; action, resource, audience and ScopeRef | The mathematical signature result is only a preliminary cryptographic fact. It MUST NOT be treated as a trusted credential or authorization result. The resolved Principal is authorized for the exact action/resource/audience/Scope only after Element 1 trust-root validation, Element 3 key/algorithm policy validation, and all remaining mandatory checks pass | A valid mathematical signature without the required grant, an untrusted/unregistered key or algorithm, mismatched payload claim, wrong audience or out-of-scope action is DENY | Deny if identity binding or authorization cannot be resolved; signature mathematics alone never permits ALLOW |
+| 3. Key Version and Algorithm Versioning (Phase 1) | Owner I defines the allowlist and grace policy; Owner H enforces before relying on a signature result | Registered key ID/version; algorithm identifier/version; activation/retirement times; explicitly bounded rotation-overlap/grace boundary | The verifier MUST validate the registered key version and supported algorithm allowlist/no-downgrade policy before relying on the mathematical signature result. Only after trust-root, key/version, algorithm, identity/authorization, current revocation, freshness and anti-replay checks all pass may the credential be treated as finally trusted | Unknown/unregistered key version, deprecated/unsupported algorithm, downgrade, or old key beyond the grace boundary; key/algorithm checks MUST NOT be deferred, skipped or bypassed | Deny if key/algorithm policy cannot be loaded or its current version cannot be established; automated rotation orchestration remains Phase 2 |
+| 4. Revocation and Legacy Credential Handling | Owner I; all protected boundaries consume the authoritative revocation state | Credential/key identifier; issuer and policy domain; current revocation event/sequence and PermissionEpoch; credential validity | Credential is not revoked and remains valid under the current issuer/domain state; an old-key credential is accepted only inside the declared grace boundary | Revoked credential/key, expired credential, or credential relying on an old key after grace expiry | Deny if the revocation source is unreachable, stale, incomplete or has a sequence gap; cached ALLOW/TTL is not a substitute |
+| 5. Evidence Freshness Window | Owner H supplies authenticated time context; Owner I defines policy | Signed timestamp, not-before/expiry, trusted current time and the configured maximum age/clock-skew bounds | Evidence is within its configured bounded freshness interval and is not from the disallowed future | Expired/stale evidence, timestamp beyond allowed future skew, missing time bound or invalid timestamp | Deny if trusted time or the freshness policy cannot be established |
+| 6. Anti-Replay Protection | Owner H at request ingress with Owner G/other stateful protected boundaries as applicable | Nonce or unique request ID; issuer/principal/audience/action binding; issue/expiry interval; authoritative replay-state record | The nonce/request ID is valid, unexpired, correctly bound and atomically accepted as first use | Duplicate/reused nonce or request ID, expired challenge, or binding mismatch | Deny if replay state cannot be read or atomically updated; do not treat a retry as a fresh request |
+| 7. Verification-Service Availability and Fail-Closed Gate | Owner I defines the invariant; Owners E/F/G/H enforce at every protected entry and final commit/disclosure point | Verification-service reachability, bounded response time, deterministic result, trust/revocation-state freshness and integrity | The service is reachable within the declared timeout and returns a definitive valid result against current state | Timeout, unreachable service, malformed/error response, stale state, signature/identity/authorization failure or indeterminate result | Deny the protected operation across the entire path; zero permissive fallback and never reinterpret “cannot verify” as “verified” |
+
+The freshness maximum age, allowed clock skew, verification timeout and key-overlap grace are policy values that must be explicitly configured for the applicable credential class; this contract does not invent universal numeric values or permit unbounded windows. A key overlap is temporary compatibility, not continued acceptance: revocation takes precedence immediately, and every old-key credential is rejected after the registered grace boundary.
+
+After a verification or revocation service recovers, protected work may resume only after the boundary re-establishes authenticated service identity, obtains a definitive current trust/key/revocation decision, reconciles any event gap, invalidates stale decisions/leases/caches and rechecks the operation at its own commit/disclosure point. Recovery must not require manual deletion of stale authorization state and must not replay an earlier ALLOW.
+
+Phase 1 freezes verification and rejection semantics, including registered key/algorithm versions and bounded grace handling. Automated key rotation scheduling, KMS orchestration and transparent credential migration are Phase 2 candidates and are not prerequisites for this contract.
