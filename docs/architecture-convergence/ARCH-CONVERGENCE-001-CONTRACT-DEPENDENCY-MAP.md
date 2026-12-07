@@ -1,45 +1,3 @@
----
-document_metadata:
-  steward: "Architecture Governance"
-  domain: architecture
-  role: reference
-  lifecycle:
-    approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
-      approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
-      revocation: null
-    evidence_verification:
-      verification_status: Unverified
-      last_verified_date: "2026-12-02"
-      last_verification_note: "Informative architecture proposal target, not a technology freeze. Phase 1 physical storage is fixed by V3 OD-01 as one SQLite file; only operational SQLite validation remains."
-    usage_status: Active
-    modification_status: Modified
-    supersession:
-      supersedes: []
-      supersession_reason: null
-      effective_date: null
-    archival:
-      archived_date: null
-      archival_reason: null
-      archival_reference: null
-  authority:
-    canonical_status: Non-Canonical
-    canonical_scope: "Contract dependency map between Brain authorities"
-    canonical_scope_id: "architecture-convergence/arch-convergence-001-contract-dependency-map"
-    canonical_scope_keywords:
-      - "architecture-convergence"
-      - "contract-dependency-map"
-      - "dependency-edges"
-    canonical_conflict_status: None
-    canonical_conflict_resolution: null
-    normative_status: Informative
----
 # ARCH-CONVERGENCE-001 — Contract Dependency Map
 # ARCH-CONVERGENCE-001 — 契约依赖关系图
 
@@ -75,7 +33,7 @@ This map records dependencies between existing Owner authorities. It does not mo
 |---|---|---|---|
 | B → D | Domain identities and Fact/Claim shape constrain canonical schema | B ADR-001 and D Canonical Store both mark Fact/Claim ADR-BLOCKED | Governance decision and D consumer acceptance |
 | B → E | Compiler must emit candidate-neutral propositions until canonical model approved | E uses candidate/neutral proposal boundary | Exact candidate envelope and version contract |
-| D ↔ Storage | Canonical fence/admission and final visibility must share a linearizable ordering mechanism | Storage L1 Option A selected; V3 OD-01 fixes Phase 1 to one SQLite file, `brain.sqlite` | Exact D/Storage row ownership, schema, SQLite transaction and recovery proof |
+| D ↔ Storage | Canonical fence/admission and final visibility must share a linearizable ordering mechanism | Storage L1 Option A selected; L4 engine/deployment OPEN | Exact D/Storage row ownership, schema, transaction and recovery proof |
 | D → E | E producer registration/publication must be admitted and fenced by D | D producer admission and E derived registration contracts exist on branches | Current exact APIs and atomic commit evidence |
 | I → D/E/F/G/H/Storage | Authorization, revocation, Forget governance and target inventory constrain all protected operations | I PermissionEpoch and global inventory contracts | Complete producer/recipient inventory and consumer conformance |
 | D/I → F | Candidate retrieval and cache/index return must respect current Forget and permission state | F suppression/invalidation contracts; D/I fence/epoch definitions | Exact final-read linearization and rebuild/restore tests |
@@ -163,4 +121,4 @@ A consumer must invoke the issuing authority's validation operation. Numeric equ
 
 ## 8. Non-decision / 非决议
 
-This map does not approve or amend any ADR, schema version, Owner contract or implementation. The Phase 1 physical database is already fixed by V3 OD-01 as one SQLite file, `brain.sqlite`; this map does not alter that decision. A logical dependency does not imply a separate process, service, crate, database, broker or coordinator.
+This map does not approve any ADR, physical database, schema version, Owner contract, or implementation. A logical dependency does not imply a separate process, service, crate, database, broker or coordinator.
