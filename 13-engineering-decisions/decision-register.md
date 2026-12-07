@@ -202,6 +202,7 @@ C-DEC-006 提出使用 OTel trace context（采用 W3C Trace Context）进行因
 
 本节所引用的蓝图来源固定为 commit `40afc35eb83761aa0f64dac893198bb064542a49`，对应文件 `13-engineering-decisions/technology-architecture-blueprint.md` 的 Git blob SHA-1 为 `19c469475875afcd9c32038ce037f697a5ee359e`。引用位置为该文件 §15、D/E/Storage 原子契约限制第 90 行、Fact/Claim 限制第 91 行，以及初始建议表第 643–660 行。上述 pin 用于标识本登记所依据的不可变来源，不改变来源文本的含义或权威性。复算 blob 与行号时，可在仓库根目录直接执行以下命令；命令先校验 blob SHA-1，再输出所引用的原始行号：
 
+```bash
 set -eu
 commit=40afc35eb83761aa0f64dac893198bb064542a49
 path=13-engineering-decisions/technology-architecture-blueprint.md
@@ -210,6 +211,7 @@ actual="$(git rev-parse "${commit}:${path}")"
 test "$actual" = "$expected"
 printf 'Verified blob SHA-1: %s\n' "$actual"
 git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
+```
 
 本节每行的 `NOT_CREATED` 只表示相应 ADR 记录尚未创建。它不表示该 ADR 已经批准、已形成决策、已冻结，或其中列出的初始建议已经成为正式架构要求。初始建议和状态仅按蓝图第 643–660 行所列内容登记；未提供对应初始建议的主题不作推断。
 

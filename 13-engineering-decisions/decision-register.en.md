@@ -148,7 +148,7 @@ Source record: `13-engineering-decisions/technology-research/TECH-REALITY-001-C/
 
 | ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
-| C-DEC-001 | `DECIDED (boundary principle; based on existing main C overview and responsibility matrix)` | C | Agent Runtime is outside Brain's domain authority boundary; Brain retains canonical Memory authority. | `INDEX_ONLY` |
+| C-DEC-001 | `DECIDED (boundary principle; based on existing main C overview and responsibility matrix)` | C | Agent Runtime is outside Brain's canonical domain authority boundary; Brain retains canonical Memory authority. | `INDEX_ONLY` |
 | C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | Model output is untrusted candidate data. Generation does not establish truth, verification, or canonical status; validation/provenance and D/E rules remain mandatory, while the exact pipeline remains open. | `INDEX_ONLY` |
 | C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | Preserve the C Provider Handoff Outcome algebra: `HANDOFF_ACCEPTED`, `HANDOFF_REJECTED`, `NOT_INVOKED`, `UNKNOWN`, and `IN_DOUBT`; exact joint adoption remains open. | `INDEX_ONLY` |
 | C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry remains a candidate and is not an approved implementation contract. | `INDEX_ONLY` |
@@ -173,7 +173,7 @@ The following five records index explicit Owner decisions with bounded scope. Th
 
 ### 5.2 Qualifications
 
-C-DEC-001 records the boundary principle that Agent Runtime remains outside Brain's domain authority boundary.
+C-DEC-001 records the boundary principle that Agent Runtime remains outside Brain's canonical domain authority boundary.
 
 C-DEC-002 records that model output is untrusted candidate data. The exact pipeline remains open.
 
@@ -204,6 +204,7 @@ Section 15 of `technology-architecture-blueprint.md` requires the following ADRs
 
 The blueprint source cited in this section is pinned to commit `40afc35eb83761aa0f64dac893198bb064542a49`; the Git blob SHA-1 for `13-engineering-decisions/technology-architecture-blueprint.md` at that commit is `19c469475875afcd9c32038ce037f697a5ee359e`. The cited locations are §15, the D/E/Storage atomic-contract qualification at line 90, the Fact/Claim restriction at line 91, and the initial-recommendation table at lines 643–660. This pin identifies the immutable source used by this register; it does not change the meaning or authority of that source text. To reproduce both the blob check and cited line numbers, run the following from the repository root. The command verifies the blob SHA-1 before printing the source lines:
 
+```bash
 set -eu
 commit=40afc35eb83761aa0f64dac893198bb064542a49
 path=13-engineering-decisions/technology-architecture-blueprint.md
@@ -212,6 +213,7 @@ actual="$(git rev-parse "${commit}:${path}")"
 test "$actual" = "$expected"
 printf 'Verified blob SHA-1: %s\n' "$actual"
 git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
+```
 
 For each row, `NOT_CREATED` means only that the corresponding ADR record has not yet been created. It does not mean that the ADR has been approved, that a decision has been made or frozen, or that any initial recommendation listed below has become a formal architecture decision. Initial recommendations and statuses are recorded only as stated in the blueprint's lines 643–660; no recommendation is inferred where the blueprint does not provide one.
 
