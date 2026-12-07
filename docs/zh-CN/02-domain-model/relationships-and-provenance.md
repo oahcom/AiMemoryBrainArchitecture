@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 45db73e553446a37abc39637648877df3f06664a
+- 源版本： dec409a69cbd78c201370081ad3e17be2250f6e0
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义为 DECIDED；图表示和血缘压缩为 CANDIDATE/OPEN
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约

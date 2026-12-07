@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-REL-PROV-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/relationships-and-provenance.md)
-- Source revision: 45db73e553446a37abc39637648877df3f06664a
+- Source revision: dec409a69cbd78c201370081ad3e17be2250f6e0
 - Chinese counterpart: [关系与来源链模型](../../zh-CN/02-domain-model/relationships-and-provenance.md)
 - Status: Core semantics DECIDED; graph representation and lineage compaction CANDIDATE/OPEN
 - Owner: Memory Domain Model, with Evidence & Provenance and Entity/Relationship Managers executing the contracts

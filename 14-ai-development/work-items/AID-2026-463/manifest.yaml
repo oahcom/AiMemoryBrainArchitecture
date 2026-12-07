@@ -92,12 +92,9 @@ evidence:
   - "Acceptance authority is NOT_ASSIGNED."
 
 documentation:
-  - path: ".github/workflows/merge-group-coverage.yml"
-    relationship: implementation
-  - path: "scripts/ci/check_merge_group_coverage.py"
-    relationship: implementation
-  - path: "scripts/ci/test_check_merge_group_coverage.py"
-    relationship: evidence
+  # Retired merge-group CI paths (.github/workflows/merge-group-coverage.yml,
+  # scripts/ci/check_merge_group_coverage.py, scripts/ci/test_check_merge_group_coverage.py)
+  # were removed by PR #2813 (commit e1471191e).
   - path: "14-ai-development/work-items/AID-2026-463/manifest.yaml"
     relationship: schema
   - path: "14-ai-development/work-items/AID-2026-463/evidence.md"
@@ -146,7 +143,9 @@ implementation:
     writes a summary, and propagates the checker exit code. Local tests and
     both offline/live-input evaluations produced the results recorded in
     evidence.md. GitHub Actions CI, independent review, and Owner acceptance
-    remain outstanding.
+    remain outstanding. Note: the three merge-group-coverage workflow/checker/test
+    files originally added here were retired and removed by PR #2813 (commit
+    e1471191e); their paths were pruned from documentation[] under Issue #2987.
   pull_request: PENDING
   merge_commit: ""
   implementation_commit: ""

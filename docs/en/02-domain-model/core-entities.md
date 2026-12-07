@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-ENTITIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/core-entities.md)
-- Source revision: 3510a2a2c5f8fa334019c2c3530e4a1f9270a13f
+- Source revision: 21c017f6e96ec1aac028fa6f6e199d3b84801173
 - Chinese counterpart: [核心领域实体](../../zh-CN/02-domain-model/core-entities.md)
 - Status: DECIDED semantics unless explicitly marked otherwise
 - Owner: Memory Domain Model (MB-01)

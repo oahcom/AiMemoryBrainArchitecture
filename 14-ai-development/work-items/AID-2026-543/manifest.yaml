@@ -58,10 +58,9 @@ documentation:
     relationship: reference
   - path: "scripts/governance/session_evidence/validate.py"
     relationship: implementation
-  - path: "scripts/ci/check_merge_group_coverage.py"
-    relationship: implementation
-  - path: "scripts/ci/test_check_merge_group_coverage.py"
-    relationship: evidence
+  # Retired merge-group CI paths (scripts/ci/check_merge_group_coverage.py,
+  # scripts/ci/test_check_merge_group_coverage.py) were removed by PR #2813
+  # (commit e1471191e).
   - path: "tests/session_evidence/test_validate_api_retry.py"
     relationship: evidence
 
@@ -100,6 +99,10 @@ implementation:
     on the new main baseline. This work item carries the implementation
     forward independently of closed PR #1858. Independent exact-Head review,
     corrected-head CI verification and Owner acceptance are not asserted.
+    Note: scripts/ci/check_merge_group_coverage.py and
+    scripts/ci/test_check_merge_group_coverage.py were retired and removed
+    by PR #2813 (commit e1471191e) and pruned from documentation[] under
+    Issue #2987.
   files_changed:
     - "scripts/governance/session_evidence/validate.py"
     - "scripts/ci/check_merge_group_coverage.py"

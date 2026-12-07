@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 3510a2a2c5f8fa334019c2c3530e4a1f9270a13f
+- 源版本： 21c017f6e96ec1aac028fa6f6e199d3b84801173
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）

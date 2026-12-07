@@ -54,9 +54,10 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P1
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
+- 源文件版本：807b9f4c9e5656ce767c5c55f0e5945e48ff159f
 - 对应英文：[Part 1 — Forget Fence Atomicity, Producer Admission and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
-- 源规范：本文件是根级规范源拆分形成的四份阅读件中的第 1 部分，对应源文件第 1–5 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
+- 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 1 部分，对应源文件第 1–5 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
 - 覆盖源规范第 1–5 节
 
 ## 1. 规范性不变量

@@ -151,18 +151,10 @@ evidence:
   - "Independent review, Owner acceptance, merge, and Issue closure have not occurred or are not asserted."
 
 documentation:
-  - path: "scripts/ci/check_merge_group_payload_dependencies.py"
-    kind: source_code
-    relationship: implementation
-    normative_status: Informative
-  - path: "scripts/ci/test_check_merge_group_payload_dependencies.py"
-    kind: test_code
-    relationship: evidence
-    normative_status: Informative
-  - path: ".github/workflows/merge-group-payload-dependencies.yml"
-    kind: workflow
-    relationship: implementation
-    normative_status: Informative
+  # Retired merge-group CI paths (scripts/ci/check_merge_group_payload_dependencies.py,
+  # scripts/ci/test_check_merge_group_payload_dependencies.py,
+  # .github/workflows/merge-group-payload-dependencies.yml) were removed by PR #2813
+  # (commit e1471191e).
   - path: "14-ai-development/work-items/AID-2026-478/prompt-v1.md"
     kind: work_item_prompt
     relationship: reference
@@ -216,7 +208,10 @@ implementation:
     contexts. The workflow makes those findings visible as a warning while
     preserving exit 2 as a hard failure for incomplete platform evidence.
     No GitHub Actions execution, independent review, Owner acceptance, merge,
-    or Issue closure is claimed.
+    or Issue closure is claimed. Note: the three merge-group-payload-dependencies
+    checker/test/workflow files originally added here were retired and removed by
+    PR #2813 (commit e1471191e); their paths were pruned from documentation[]
+    under Issue #2987.
   pull_request: 1896
   merge_commit: ""
   implementation_commit: ""
