@@ -567,14 +567,15 @@ class GuardTests(unittest.TestCase):
         self.assertIn("PASSED", summary)
 
 
-    def test_release_promotion_is_allowed(self) -> None:
-        for branch in (ACTIVE,):
-            with self.subTest(branch=branch):
-                code, out, _ = self.run_guard(
-                    make_event(head=branch), ref(ACTIVE)
-                )
-                self.assertEqual(code, 0)
-                self.assertIn("promotion", out)
+    def test_same_day_promotion_blocked_without_verified_active(self) -> None:
+        """A same-day head cannot be promoted when no active release verifies."""
+        code, out, err = self.run_guard(make_event(head=ACTIVE), "")
+
+        self.assertEqual(code, 1)
+        self.assertIn("not the remotely verified active release", err)
+        self.assertIn("No valid active release", err)
+        self.assertIn("verified active release", err)
+        self.assertEqual(out, "")
 
     def test_release_promotion_repository_name_casefold(self) -> None:
         code, out, err = self.run_guard(
@@ -598,13 +599,16 @@ class GuardTests(unittest.TestCase):
         self.assertIn("stale release base", err)
         self.assertIn("gh pr edit 81 --base release/2026-12-07", err)
 
-    def test_active_release_base_is_allowed(self) -> None:
-        code, out, err = self.run_guard(
-            make_event(base=ACTIVE), ref(ACTIVE)
+    def test_previous_day_base_blocked_after_rollover_window_advances(self) -> None:
+        """Once a newer release exists, the previous day's base is stale."""
+        code, _, err = self.run_guard(
+            make_event(base="release/2026-12-07", number=95),
+            ref("release/2026-12-07") + "\n" + ref("release/2026-12-08"),
+            today=date(2026, 12, 9),
         )
-        self.assertEqual(code, 0)
-        self.assertIn("active release branch", out)
-        self.assertEqual(err, "")
+        self.assertEqual(code, 1)
+        self.assertIn("stale release base", err)
+        self.assertIn("gh pr edit 95 --base release/2026-12-08", err)
 
     def test_non_release_non_main_base_is_allowed_without_git(self) -> None:
         code, out, _ = self.run_guard(

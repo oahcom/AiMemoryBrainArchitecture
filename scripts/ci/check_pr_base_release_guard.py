@@ -319,6 +319,11 @@ def evaluate(
             message += f"\nActive release status: {active_problem}"
         if active is not None:
             message += f"\nFix: gh pr edit {number} --base {active}"
+        else:
+            message += (
+                "\nFix: verify or create the active release branch, then run "
+                f"gh pr edit {number} --base <verified active release>."
+            )
         return 1, message
 
     if base_date is not None and base_ref == active:
@@ -336,9 +341,23 @@ def evaluate(
                 "promoted into main."
             )
             return 1, message
-        if head_date == today_cst:
-            return 0, f"Allowed: same-day release promotion PR ({head_ref} -> main)."
+        if head_date == today_cst and head_ref != active:
+            message = (
+                f"PR #{number} promotes same-day release branch {head_ref} "
+                "into main, but it is not the remotely verified active release.\n"
+                "Reason: promotion requires the verified active release branch; "
+                "the active release could not be confirmed or has expired."
+            )
+            if active_problem:
+                message += f"\nActive release status: {active_problem}"
+            message += (
+                f"\nFix: verify or create today's release branch, then run "
+                f"gh pr edit {number} --base <verified active release>."
+            )
+            return 1, message
         if head_ref == active:
+            if head_date == today_cst:
+                return 0, f"Allowed: same-day release promotion PR ({head_ref} -> main)."
             return 0, f"Allowed: active release promotion PR ({head_ref} -> main)."
         if has_stale_carryover_exception(event):
             return (
@@ -371,6 +390,10 @@ def evaluate(
         )
         if active_problem:
             message += f"\nActive release status: {active_problem}"
+        message += (
+            "\nFix: create or verify the active release branch, then run "
+            f"gh pr edit {number} --base <verified active release>."
+        )
         return 1, message
 
     command = f"gh pr edit {number} --base {active}"
