@@ -22,7 +22,13 @@ This directory evaluates whether the Brain architecture can be implemented, depl
 
 It is a technology-reality research package. It is not an architecture authority, implementation authorization, production deployment approval, security certification or replacement for an Owner decision.
 
-The research package's approved V3 reference is the historical snapshot at `40afc35eb83761aa0f64dac893198bb064542a49` (Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`). Approval is version-bound: the original PR-base revision `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` resolves to Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`; the current PR target base revision `986d6d968bfeb906821df1a9f1eb4bed66b15c9b` resolves to Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`. Both revisions have metadata `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`; the historical approval must not be represented as approval of either current-base reference.
+The research package's approved V3 reference is the historical snapshot at `40afc35eb83761aa0f64dac893198bb064542a49` (Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`). Approval is version-bound and applies only to that historical snapshot.
+
+The original PR-base revision `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` resolves to Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a` and is retained as historical baseline evidence only.
+
+The current PR target base is `release/2026-12-07` at commit `986d6d968bfeb906821df1a9f1eb4bed66b15c9b`. Its V3 contract at `13-engineering-decisions/architecture-freeze-v3-contract.md` resolves to Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`.
+
+The current target-base contract metadata is `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`. The historical approval does not transfer to the current target-base contract.
 
 When interpreting conflicts against the historical approved V3 snapshot (not the current Draft PR-base revision):
 
@@ -37,7 +43,13 @@ The research package does not independently validate the approval evidence or im
 
 它是技术现实性研究材料，不是架构权威、实现授权、生产部署批准、安全认证，也不能替代 Owner 决策。
 
-本研究所引用的已批准 V3 版本是 `40afc35eb83761aa0f64dac893198bb064542a49` 的历史快照（Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`）。批准仅适用于该精确版本：原始 PR 基线 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 对应 Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`；当前 PR 目标基线 `986d6d968bfeb906821df1a9f1eb4bed66b15c9b` 对应 Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。两个版本的元数据均为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`；不得将历史批准表述为对任一当前基线版本的批准。
+本研究所引用的已批准 V3 版本是历史快照 `40afc35eb83761aa0f64dac893198bb064542a49`（Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`）。批准具有严格的版本限定，仅适用于该历史快照。
+
+原始 PR 基线 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 对应 Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`，仅作为历史基线证据保留。
+
+当前 PR 目标基线为 `release/2026-12-07`，Commit 为 `986d6d968bfeb906821df1a9f1eb4bed66b15c9b`。该基线上的 V3 合约文件 `13-engineering-decisions/architecture-freeze-v3-contract.md` 对应 Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。
+
+当前目标基线合约的元数据为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`。历史批准不自动延伸至当前目标基线合约。
 
 当解释本研究与历史已批准 V3 快照之间的冲突时（而非将当前 Draft PR 基线视为已批准版本）：
 

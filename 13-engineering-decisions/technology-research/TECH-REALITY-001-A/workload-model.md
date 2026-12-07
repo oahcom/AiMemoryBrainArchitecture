@@ -196,14 +196,14 @@ Profile S/M/L 均为**假设区间**，不是已批准产品要求、预测、�
 
 ## 10. Workload evidence classification / 工作负载证据分类
 
-| Evidence class | Meaning | Permitted use |
+| Evidence class / 证据类别 | Meaning / 含义 | Permitted use / 允许用途 |
 |---|---|---|
-| Approved owner requirement | Explicitly approved by the responsible authority with provenance | May constrain implementation and acceptance |
-| Direct Brain telemetry | Captured from a traceable Brain build and declared environment | May characterize only the measured environment and period |
-| Reproducible benchmark | Exact commit, hardware, corpus, workload generator, commands and correctness oracle retained | May compare the tested configurations |
-| Historical snapshot | Older research observation with capture date and currentness qualification | Background only; revalidation required |
-| Assumption envelope | Hypothetical test input without product approval | Scenario design only |
-| UNVERIFIED | Evidence missing, incomplete, stale or not independently reproduced | No decision or commitment may rely on it |
+| Approved owner requirement / 已批准的 Owner 需求 | Explicitly approved by the responsible authority with provenance / 经责任权威明确批准，并具有可追溯的证据来源 | May constrain implementation and acceptance / 可以约束实现与验收 |
+| Direct Brain telemetry / Brain 直接遥测 | Captured from a traceable Brain build and declared environment / 从可追溯的 Brain 构建版本及明确声明的环境中采集 | May characterize only the measured environment and period / 只能描述实际测量的环境与时间范围 |
+| Reproducible benchmark / 可复现基准测试 | Exact commit, hardware, corpus, workload generator, commands and correctness oracle retained / 保留精确 Commit、硬件、语料库、工作负载生成器、执行命令及正确性判定依据 | May compare the tested configurations / 可以比较实际测试过的配置 |
+| Historical snapshot / 历史快照 | Older research observation with capture date and currentness qualification / 带有采集日期和当前有效性限定的历史研究观察 | Background only; revalidation required / 仅供背景参考；必须重新验证 |
+| Assumption envelope / 假设范围 | Hypothetical test input without product approval / 未获得产品批准的假设性测试输入 | Scenario design only / 仅用于场景设计 |
+| UNVERIFIED / 未验证 | Evidence missing, incomplete, stale or not independently reproduced / 证据缺失、不完整、过期或未经独立复现 | No decision or commitment may rely on it / 任何决策或承诺均不得依赖该证据 |
 
 A benchmark result must not silently promote an assumption envelope into an approved requirement. Any promotion requires an explicit owner decision and traceable evidence.
 

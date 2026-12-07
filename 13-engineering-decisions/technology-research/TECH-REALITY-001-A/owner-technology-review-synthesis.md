@@ -4,7 +4,10 @@
 - Task: `TECH-REALITY-001-A` | Owner A
 - Historical owner-review snapshot: `2026-11-17`
 - Historical approved V3 snapshot: commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`, approved `2026-12-02` (approval applies only to this exact snapshot)
-- Original PR-base V3 contract: commit `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`; current PR target base: `80f75fa8a692934648e158a84096e5e3bed26bf8`. Both resolve to Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a` with metadata `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`; no current-version approval is asserted
+- Historical original PR-base V3 contract: commit `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`, Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a` (historical evidence only; not the current PR target base).
+- Current PR target base: branch `release/2026-12-07`, commit `986d6d968bfeb906821df1a9f1eb4bed66b15c9b`.
+- Current PR target-base V3 contract: `13-engineering-decisions/architecture-freeze-v3-contract.md`, Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`.
+- Current target-base contract metadata: `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`; no current-version approval is asserted.
 - Currentness of this file against the Round 2 commit: **UNVERIFIED**. The reported Round 2 short SHA `dd8a2f5854` could not be resolved through the available GitHub ref lookup in this round.
 - Status: **OWNER REPORTS ARE DELEGATED STATIC REVIEWS, NOT INDEPENDENT OWNER APPROVALS / Owner 报告属于委派静态审查，不是独立 Owner 批准**
 
@@ -163,7 +166,13 @@ Storage/JF-10 的逻辑序列化域和 PostgreSQL Prepared-XID 研究不能重�
 
 ### 6.1 当前性与证据等级
 
-本文件的 Owner TAR 表格是 `2026-11-17` 历史快照。历史已批准 V3 快照位于 commit `40afc35eb83761aa0f64dac893198bb064542a49`，Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`，批准日期为 `2026-12-02`；批准仅适用于该快照。原始 PR 基线 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 与当前 PR 目标基线 `80f75fa8a692934648e158a84096e5e3bed26bf8` 的 V3 Blob 均为 `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`，元数据均为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`，不得继承历史批准。
+本文件的 Owner TAR 表格是 `2026-11-17` 历史快照。历史已批准 V3 快照位于 commit `40afc35eb83761aa0f64dac893198bb064542a49`，Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`，批准日期为 `2026-12-02`；批准仅适用于该精确历史快照。
+
+原始 PR 基线为 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`，对应历史 V3 合约 Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`，仅作为历史证据保留。
+
+当前 PR 目标基线为 `release/2026-12-07`，Commit `986d6d968bfeb906821df1a9f1eb4bed66b15c9b`。当前目标基线上的 V3 合约 Blob 为 `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。
+
+当前目标基线合约元数据为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`。历史批准不得继承至当前目标基线。
 
 ### 6.2 B–I 与 Storage 原始结论
 

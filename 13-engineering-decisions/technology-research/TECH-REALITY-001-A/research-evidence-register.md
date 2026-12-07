@@ -222,7 +222,21 @@ Qdrant 精确源码路径为 `segments_searcher/mod.rs`，文件 Blob 为 `c2108
 
 The **historical approved V3 research baseline** is the exact source snapshot at commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`. Its approval applies only to that historical snapshot. The following decisions summarize that historical baseline; they must not be read as proof that a later/current contract revision is approved.
 
-The **current PR-base V3 contract** is `13-engineering-decisions/architecture-freeze-v3-contract.md` at base commit `80f75fa8a692934648e158a84096e5e3bed26bf8`, Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`. Its recorded status is `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`. The historical approval above does not transfer to this current-base Blob; reapproval of the current contract remains pending.
+The **historical approved V3 research baseline** is the exact source snapshot at commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`. Its approval applies only to that historical snapshot. The following decisions summarize that historical baseline; they must not be read as proof that a later/current contract revision is approved.
+
+The **historical original PR-base V3 contract** is `13-engineering-decisions/architecture-freeze-v3-contract.md` at commit `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`, Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`. This revision is retained as historical evidence only and is not the current PR target base.
+
+The **current PR target base** is branch `release/2026-12-07` at commit `986d6d968bfeb906821df1a9f1eb4bed66b15c9b`.
+
+The **current PR target-base V3 contract** is `13-engineering-decisions/architecture-freeze-v3-contract.md` at that base commit, Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`. Its recorded status is `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`. The historical approval above does not transfer to this current target-base Blob; reapproval of the current contract remains pending.
+
+历史已批准的 V3 研究基线是精确源码快照 commit `40afc35eb83761aa0f64dac893198bb064542a49`，Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`。其批准仅适用于该历史快照。以下决策总结的是该历史基线，不得将其解释为后续或当前合约版本已经获得批准。
+
+历史原始 PR 基线上的 V3 合约文件为 `13-engineering-decisions/architecture-freeze-v3-contract.md`，Commit `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`，Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`。该版本仅作为历史证据保留，不是当前 PR 目标基线。
+
+当前 PR 目标基线为分支 `release/2026-12-07`，Commit `986d6d968bfeb906821df1a9f1eb4bed66b15c9b`。
+
+当前 PR 目标基线上的 V3 合约文件为 `13-engineering-decisions/architecture-freeze-v3-contract.md`，对应 Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。其记录状态为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`。上述历史批准不延伸至当前目标基线 Blob；当前合约仍需重新批准。
 
 The historical baseline's relevant decisions are:
 
