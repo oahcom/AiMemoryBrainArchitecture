@@ -167,6 +167,17 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("same-day release promotion", out)
 
+    def test_active_release_promotion_is_allowed_after_cst_midnight(self) -> None:
+        next_day = date(2026, 12, 8)
+        code, out, err = self.run_guard(
+            make_event(base="main", head=ACTIVE),
+            ref(ACTIVE),
+            today=next_day,
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("active release promotion", out)
+        self.assertEqual(err, "")
+
     def test_stale_release_promotion_without_exception_is_blocked(self) -> None:
         code, _, err = self.run_guard(
             make_event(head="release/2026-12-06"), ref(ACTIVE)
@@ -420,6 +431,19 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("active release branch", out)
 
+    def test_active_release_base_remains_allowed_after_cst_midnight(self) -> None:
+        next_day = date(2026, 12, 8)
+        # No release/2026-12-08 exists yet. The latest valid release
+        # remains release/2026-12-07.
+        code, out, err = self.run_guard(
+            make_event(base=ACTIVE),
+            ref(ACTIVE),
+            today=next_day,
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("active release branch", out)
+        self.assertEqual(err, "")
+
     def test_git_failure_is_fail_closed(self) -> None:
         code, _, err = self.run_guard(
             make_event(),
@@ -495,6 +519,7 @@ class GuardTests(unittest.TestCase):
         code, _, err = self.run_guard(
             make_event(base="release/2026-12-06", number=81),
             ref("release/2026-12-06") + "\n" + ref(ACTIVE),
+            today=TODAY,
         )
         self.assertEqual(code, 1)
         self.assertIn("stale release base", err)

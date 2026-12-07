@@ -287,7 +287,7 @@ def evaluate(
         )
         return 1, message
 
-    if base_date is not None and (base_date < today_cst or base_ref != active):
+    if base_date is not None and base_ref != active:
         active_description = active or "no active release branch could be verified"
         message = (
             f"PR #{number} targets stale release base {base_ref!r}; "
@@ -316,6 +316,8 @@ def evaluate(
             return 1, message
         if head_date == today_cst:
             return 0, f"Allowed: same-day release promotion PR ({head_ref} -> main)."
+        if head_ref == active:
+            return 0, f"Allowed: active release promotion PR ({head_ref} -> main)."
         if has_stale_carryover_exception(event):
             return (
                 0,
