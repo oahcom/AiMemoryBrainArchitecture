@@ -336,7 +336,7 @@ This section adds no transition. The single normative state machine is `compiler
 | `PUBLICATION_ADMISSION` | `DECISION_PENDING` → `COMMIT_DECIDED` → `OWNER_COMMIT_PENDING` | Covers coordinator decision, owner commit and receipt readback |
 | `PUBLISHED` | `PUBLISHED` | Requires participant commits plus matching durable PublicationReceipt readback |
 | `SUPPRESSED` | `SUPPRESSED_QUARANTINED` | Nonterminal until durable no-future-publication proof and D acceptance |
-| `REJECTED` | `SUPPRESSED_QUARANTINED` | Admission denial is a suppression disposition; terminal only after D acceptance |
+| `REJECTED` | `REJECTED` | Pre-acceptance admission denial only; no Accepted receipt. A permanent rejection after acceptance maps to `SUPPRESSED_QUARANTINED` and is terminal only after durable no-future-publication proof and D acceptance |
 | `BLOCKED` (dependency or canonical-commit evidence missing) | `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | Still private; complete or reconcile registration before the gate |
 | `BLOCKED` (commit outcome unknown) | `UNKNOWN_RECONCILIATION` | Recoverable; MUST NOT be treated as terminal success |
 | `FAILED` | `RETRY_QUEUED` / `DLQ_PARKED` | Nonterminal while replay or publication remains possible |

@@ -111,7 +111,7 @@ document_metadata:
 
 `Prepare-Hidden` 表示所有必要参与者可以持久化预备其工作，但相关字节与 Visibility Pointer 对普通 Reader 仍不可用。它是**跨权威架构目标**，不表示已部署或已验证具备该能力。Phase 1 限定单一 I Policy Domain；跨多个 I Policy Domain 的原子性属于 Phase 2 候选，不是 Phase 1 要求。本范围不覆盖已接受的单一 I Policy Domain JF-10 边界；多 I Policy Domain 原子性仍须等待获接受的全局协议，因此保持阻塞。
 
-编译域唯一规范生命周期与状态转换定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。Storage 只实现分配给它的物理参与者与可见性谓词。D 保留逻辑 Fence/Producer Barrier 权威，E 保留 Compiler/Work State 权威，I 按 JF-10 保留 Policy Domain 授权与协调器决议权威，Storage 保留物理提交/可见性实现权。任何参与者的单独回执都不能提升其他 Owner 的语义状态。
+编译域唯一规范生命周期与状态转换定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。Storage 只能实现明确分配给它的物理参与者与可见性谓词，并且仅限于已明确同意由其承担的工作。OPEN-STORAGE-01 仍保持开放；本声明不分配任何尚未接受的实现义务，也不指定 Storage Owner。D 保留逻辑 Fence/Producer Barrier 权威，E 保留 Compiler/Work State 权威，I 按 JF-10 保留 Policy Domain 授权与协调器决议权威。任何参与者的单独回执都不能提升其他 Owner 的语义状态。
 
 | 崩溃/恢复场景 | 必需可见性 | 确定性动作 | Fail-closed 规则 |
 |---|---|---|---|

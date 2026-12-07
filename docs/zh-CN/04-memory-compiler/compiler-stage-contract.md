@@ -336,7 +336,7 @@ ForgetFence/Admission Ordering Anchor 与 per-BrainAuthorityRef Serialization An
 | `PUBLICATION_ADMISSION` | `DECISION_PENDING` → `COMMIT_DECIDED` → `OWNER_COMMIT_PENDING` | 覆盖协调者决策、Owner Commit 与 Receipt 回读 |
 | `PUBLISHED` | `PUBLISHED` | 必须具备参与者 Commit 及匹配的持久 PublicationReceipt 回读 |
 | `SUPPRESSED` | `SUPPRESSED_QUARANTINED` | 在具备持久“未来不可能再发布”证据并获得 D 接受前不是终态 |
-| `REJECTED` | `SUPPRESSED_QUARANTINED` | 准入被拒属于抑制处置；只有 D 接受后才具备终态性 |
+| `REJECTED` | `REJECTED` | 仅表示准入前拒绝，不存在 Accepted Receipt。准入后发生的永久拒绝映射为 `SUPPRESSED_QUARANTINED`，只有取得持久化的“未来不可能再发布”证明并获得 D 接受后才具备终态性 |
 | `BLOCKED`（缺少依赖或规范提交证据） | `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | 仍保持私有；在门禁前完成或对账登记 |
 | `BLOCKED`（提交结果未知） | `UNKNOWN_RECONCILIATION` | 可恢复；MUST NOT 被视为成功终态 |
 | `FAILED` | `RETRY_QUEUED` / `DLQ_PARKED` | Replay 或 Publication 仍可能时不是终态 |

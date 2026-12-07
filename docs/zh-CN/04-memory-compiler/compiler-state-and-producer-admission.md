@@ -72,9 +72,11 @@ document_metadata:
 
 ID 必须不透明并持久分配。不得信任 Payload 提供的 ID 作为权威。Recompile 创建新的 DerivationRunId，并重新检查授权/Fence；D 是否要求新的 ProducerWorkItemId，还是在原 Work 下登记 Child，仍为 OPEN 的 D Interface Decision。无论哪种方式，都不得绕过原始 Source Lineage 或 Barrier。
 
+Owner C 对可见性/恢复决策表的参与仍记录为 Issue #2914 中的待决事项；本文不声称 C 已接受。
+
 ## 2. 唯一规范编译与发布状态机
 
-以下状态机是 E 编译工作及其 D/Storage 发布边界的**唯一规范状态机**。本文 Phase 3.6 与 `phase-3.6.2-jf10-cross-authority-recovery-protocol.md` §D 中映射的 Phase 3.6.2 状态名称，均仅作为本状态机的兼容标签，不再定义独立的转换体系。`03-memory-brain/forget-fence-operation-and-publication-gate.md` 中的 D 侧 `ProducerWork` 与 `Publish` 标签链是本状态机的 D 侧投影，不是第二套生命周期：其标签在下文 Phase 3.6 第 4 节表中逐项映射。`Prepare-Hidden` 是跨权威的**架构目标**，不代表仓库或已部署系统已经实现该能力。
+本文将下表所列的 D 侧标签映射到 §2。`03-memory-brain/forget-fence-operation-and-publication-gate.md` 仍是 D 语义的权威来源。如果本文映射与该文档不一致，应以 D 文档为准，直至 D Owner 另行记录。本文不暗示 D Owner 已确认该映射。本文映射的 Phase 3.6 和 Phase 3.6.2 标签仅为兼容标签，不定义独立的转换体系。`Prepare-Hidden` 是跨权威的**架构目标**，不代表仓库或已部署系统已经实现该能力。
 
 ```text
 RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
@@ -87,13 +89,15 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 唯一允许的替代/恢复转换如下：
 
 - `VALIDATING -> REJECTED`：拒绝项没有 Accepted Receipt，不得进入普通执行。`REJECTED` 不存在任何发布路径，只有在 D 记录拒绝处置后才到达 `TERMINAL`。
-- 当 ACK、权威查询或参与者结果不可用时，`PREPARE_HIDDEN / DECISION_PENDING / OWNER_COMMIT_PENDING -> UNKNOWN_RECONCILIATION`。必须沿用同一 Operation ID/Digest；保持私有，绝不能根据超时、行缺失、进程退出或陈旧副本推断提交或中止。丢失的准入或依赖 ACK 在其自身的 Pending 状态内按稳定身份解析，绝不进入 `UNKNOWN_RECONCILIATION`。
+- 当 ACK、权威查询或参与者结果不可用时，`D_REGISTRATION_PENDING / DEPENDENCY_REGISTRATION_PENDING / DEPENDENCIES_COMPLETE / PREPARE_HIDDEN / DECISION_PENDING / OWNER_COMMIT_PENDING -> UNKNOWN_RECONCILIATION`。必须沿用同一 Operation ID/Digest；保持私有，绝不能根据超时、行缺失、进程退出或陈旧副本推断提交或中止。丢失的准入或依赖 ACK 仍按稳定身份查询其所属权威；若该查询不可达或超时，必须进入并保持 `UNKNOWN_RECONCILIATION`，同时 Fail-closed。
 - 必须按未决操作的**权威归属**解析 `UNKNOWN_RECONCILIATION`，不得把所有 UNKNOWN 一律导向 Coordinator 决议。对于 Storage Participant / Coordinator 决议类未决操作，按同一 Operation ID、Digest、Participant 集合和 Owner Boundary 回读持久化 Coordinator 决议：COMMIT -> 幂等前滚提交完全相同的已 Prepare 参与者，并验证 Visibility / PublicationReceipt 证据；ABORT -> 回滚并清理 Prepare-Hidden 暂存产物。对于 Owner D Registration / Dependency Registration 未决操作，使用稳定幂等键查询 Owner D 权威登记目录：已注册 -> 绑定权威回执并推进至 `REGISTERED` / `DEPENDENCIES_COMPLETE`；权威确认未注册 -> 安全终止准入，并回滚/清理未绑定暂存产物，不得用 Coordinator 决议替代 Owner D 权威。对于 Owner I Authorization 未决操作，使用请求凭证查询 Owner I 权威策略/决策记录：已批准且未撤销 -> 在绑定的 PermissionEpoch 下继续；拒绝、撤销或权威确认不存在 -> Fail-closed 抑制/终止，并回滚/清理私有产物。若相应权威查询本身不可达或超时，必须保持 `UNKNOWN_RECONCILIATION`、私有和 Fail-closed；不得提升可见性或伪造终态。
 - 存在持久协调器决议时，`DECISION_PENDING -> COMMIT_DECIDED` 或 `DECISION_PENDING -> ABORT_DECIDED`；持久中止不要求先经过 `UNKNOWN_RECONCILIATION`。
 - 只有幂等完成所有必要参与者，并重新读取匹配的持久化 Visibility Pointer 与 PublicationReceipt 后，`COMMIT_DECIDED -> OWNER_COMMIT_PENDING -> PUBLISHED` 才合法。协调器的 `COMMIT_WON` 本身不代表已发布。
 - 只有所有已 Prepare 参与者均已持久回滚，且不存在任何后续发布/重放路径后，`ABORT_DECIDED -> SUPPRESSED_QUARANTINED -> TERMINAL` 才合法。仅仅没有提交决议或发生超时不能证明中止；必须取得权威的中止/未准入结果。
 - `RUNNING / STAGED_PRIVATE / DEPENDENCY_REGISTRATION_PENDING -> RETRY_QUEUED`：保留 WorkItemId 和血缘，分配新的 AttemptId/LeaseId，并在读取源或执行前重新验证当前 D Fence 与 I 授权。
 - `RETRY_QUEUED -> DLQ_PARKED` 在仍可能重放或发布时属于非终态。`LEASE_EXPIRED` 是 Attempt/Lease 条件，不是 Work 终态。
+- Lease 过期时允许 `LEASED -> RETRY_QUEUED`；保留相同 WorkItemId 和血缘，分配新的 AttemptId/LeaseId，并在读取源或执行前重新验证当前 D Fence 与 I 授权。
+- 只有经过授权的重放才允许 `DLQ_PARKED -> RETRY_QUEUED`；保留相同 WorkItemId 和血缘，分配新的 AttemptId/LeaseId，并在 Dispatch 前重新验证当前 D Fence 与 I 授权。
 - Fence/Permission 拒绝或已接受的中止可使私有 Work 转为 `SUPPRESSED_QUARANTINED`；只有持久化证明未来不可能发布且 D 接受后才能终结。
 - `QUEUED / LEASED / RUNNING / STAGED_PRIVATE / DEPENDENCIES_COMPLETE -> SUPPRESSED_QUARANTINED` 覆盖取消、策略抑制与永久拒绝处置（例如 `CANCELLED_NO_OUTPUT`）。只有在取得“未来不可能再发布”的持久证明并获得 D 接受后才到达 `TERMINAL`；本状态机不另设 Cancelled 状态。
 
@@ -104,7 +108,7 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 | `DEPENDENCIES_COMPLETE` | 完整血缘/依赖集已持久登记 | 验证当前 D Fence、I PermissionEpoch/授权、WorkItem/Attempt/Lease 及不可变 Digest |
 | `PREPARE_HIDDEN` | 所有已 Prepare 参与者均保持隐藏；任何 Reader、Index、Cache、Snapshot 或 Delivery 均不得暴露 | Phase 1 限定单一 I Policy Domain（JF-10 已接受边界）；在请求终态决议前持久化同一 Operation ID/Digest 与参与者身份 |
 | `DECISION_PENDING` | 所有受影响数据保持隐藏；必要时阻塞冲突操作 | 仅由经过认证的权威持久 Coordinator 决议解除决议待定状态 |
-| `UNKNOWN_RECONCILIATION` | 所有受影响数据保持隐藏；必要时阻塞冲突操作 | 按未决操作的权威归属解析：Storage Participant / 决议类查询 Coordinator 持久决议；Registration / Dependency Registration 按幂等键查询 Owner D 权威登记目录；Authorization 按请求凭证查询 Owner I 权威策略/决策记录。权威查询不可达或超时则继续保持 `UNKNOWN_RECONCILIATION` 并 Fail-closed。 |
+| `UNKNOWN_RECONCILIATION` | 所有受影响数据保持隐藏；必要时阻塞冲突操作 | 按未决操作的权威归属解析：Storage Participant / 决议类查询 Coordinator 持久决议；丢失的 Owner D Registration / Dependency Registration ACK 按稳定幂等键查询 Owner D 权威登记目录；Owner I Authorization 未决按请求凭证查询 Owner I 权威策略/决策记录。权威查询不可达或超时则继续保持 `UNKNOWN_RECONCILIATION` 并 Fail-closed。 |
 | `COMMIT_DECIDED` | 已记录持久提交决议，但数据仍隐藏 | 前滚提交完全相同的已 Prepare 参与者，不得创建替代 ID |
 | `ABORT_DECIDED` | 已记录持久中止决议；数据仍隐藏 | 回滚完全相同的已 Prepare 参与者，并证明不可见 |
 | `OWNER_COMMIT_PENDING` | 部分参与者工作可能已完成，但操作仍不可见 | 完成并重新读取所有必要参与者提交及准确 PublicationReceipt |
@@ -292,7 +296,7 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 
 ## Phase 3.5 重新验证 — Producer Lifecycle 与 D 语义消费
 
-本节取代可能暗示 D 尚未定义语义 Operation 输入/输出、幂等、错误或线性化的旧措辞。D 的权威语义来源是 `03-memory-brain/forget-fence-operation-and-publication-gate.md`；Cursor 权威来源是 `commit-cursor-semantics.md`。E 消费这些语义，不得自行发明可调用 API 或 Wire Schema。
+本节取代可能暗示 D 尚未定义语义 Operation 输入/输出、幂等、错误或线性化的旧措辞。D 的权威语义来源是 `03-memory-brain/forget-fence-operation-and-publication-gate.md`；Cursor 权威来源是 `03-memory-brain/commit-cursor-semantics.md`。E 消费这些语义，不得自行发明可调用 API 或 Wire Schema。
 
 | Lifecycle 元素 | Identity/State | E 必需行为与 D Barrier 影响 |
 |---|---|---|
@@ -372,6 +376,8 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 | `PUBLISHED` | `PUBLISHED` | 必须重新读取参与者提交与匹配的持久化 PublicationReceipt |
 | `SUPPRESSED_QUARANTINED` | `SUPPRESSED_QUARANTINED` | 在证明未来不可能发布且 D 接受前仍为非终态 |
 | `RETRY_QUEUED` / `DLQ_PARKED` | 相同规范状态 | 只要仍可 Replay，DLQ 就不是终态 |
+| D `ProducerWork.ABSENT` | `RECEIVED` / `VALIDATING` | D 侧准入前状态。如果登记请求可能已发送但 ACK 丢失，必须保持 `D_REGISTRATION_PENDING`，并按稳定 ProducerWorkItemId + Digest 解析；观察到记录缺失本身不能证明未准入 |
+| D Phase 3.6.2 `OUTCOME_UNKNOWN` | `UNKNOWN_RECONCILIATION` | D 侧发布/决议结果歧义；必须使用相同 Operation ID/Digest 对账，不得根据超时或本地状态缺失推断提交或中止 |
 | D `ProducerWork.STAGED` | `STAGED_PRIVATE` | D 侧投影标签；私有暂存 |
 | D `Publish.PRIVATE_STAGED` | `STAGED_PRIVATE` | D 侧投影标签，指同一私有暂存状态 |
 | D `Publish.DEPENDENCIES_DURABLE` | `DEPENDENCIES_COMPLETE` | D 侧投影标签；完整集合已持久 |

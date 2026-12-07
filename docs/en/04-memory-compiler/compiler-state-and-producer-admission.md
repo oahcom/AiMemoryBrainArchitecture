@@ -45,21 +45,13 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md"
 ---
-# Compiler State Machine and D Producer Admission Interface
 
-- Document ID: E-PRODUCER-ADMISSION-001
-- Version: 1.0
-- Source branch: session-e-memory-compiler-2026-11-16
-- Source revision: DEREFERENCED — historical source blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a` retained; no current normative source path exists.
-- Source: DEREFERENCED — original normative path `04-memory-compiler/compiler-state-and-producer-admission.md` is absent from the current main tree; alternative: [surviving Chinese counterpart](../../zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md) (blob `ac26ce694021aeefd1dbf0db0099903b98387be9`; translation only, not an authoritative substitute).
-- Chinese counterpart: [Compiler 状态机与 D Producer Admission 接口](../../zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md)
-- Status: E lifecycle semantics CANDIDATE; D semantic operations DECIDED; callable API/transport and Storage atomicity OPEN
 
 # Compiler State Machine and D Producer Admission Interface
 
 **Status:** CANDIDATE E lifecycle/adapter contract; D semantic operation contracts and linearization are DECIDED; callable transport/API binding and Storage atomic realization remain OPEN.
 **Owner:** Session E — Memory Compiler.
-**Authority boundary:** E owns compiler-internal work/attempt/stage state. D owns Producer Registration ledger, Forget barrier and canonical gate semantics. I owns authorization/PermissionEpoch and global Forget policy. H owns authenticated transport binding. Storage owns physical transaction/visibility realization only when explicitly agreed.
+**Authority boundary:** E owns compiler-internal work/attempt/stage state. D owns Producer Registration ledger, Forget barrier and canonical gate semantics. I owns authorization/PermissionEpoch and global Forget policy. H owns authenticated transport binding. Storage owns physical transaction/visibility realization only when explicitly agreed. Owner C's participation in the visibility/recovery decision table is recorded as pending in Issue #2914; no C acceptance is asserted here.
 
 ## 1. Identity hierarchy
 
@@ -80,7 +72,7 @@ IDs are opaque and allocated durably. Payload-supplied IDs are never trusted as 
 
 ## 2. Canonical compiler and publication state machine
 
-The following is the **single normative state machine** for E compiler work and its D/Storage publication boundary. The Phase 3.6 labels in this document and the Phase 3.6.2 labels mapped in `phase-3.6.2-jf10-cross-authority-recovery-protocol.md` section D are compatibility labels for this machine; they do not define independent transition systems. D's `ProducerWork` and `Publish` label chains in `03-memory-brain/forget-fence-operation-and-publication-gate.md` are D-side projections of this machine, not a second lifecycle: their labels are mapped in the Phase 3.6 section 4 table below. `Prepare-Hidden` is a cross-authority **architecture target**, not a claim that the repository or deployed system implements it.
+This document maps the D-side labels listed in the table below onto §2. `03-memory-brain/forget-fence-operation-and-publication-gate.md` remains authoritative for D semantics. If this mapping diverges from that document, the D document governs until D's owner records otherwise. No D-owner acknowledgement is implied. The Phase 3.6 and Phase 3.6.2 labels mapped here are compatibility labels; they do not define independent transition systems. `Prepare-Hidden` is a cross-authority **architecture target**, not a claim that the repository or deployed system implements it.
 
 ```text
 RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
@@ -93,13 +85,15 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 The only alternate/recovery transitions are:
 
 - `VALIDATING -> REJECTED`; a rejected item has no Accepted receipt and cannot enter ordinary execution. `REJECTED` has no publication path and reaches `TERMINAL` only when D records the rejection disposition.
-- `PREPARE_HIDDEN / DECISION_PENDING / OWNER_COMMIT_PENDING -> UNKNOWN_RECONCILIATION` when an acknowledgement, authoritative lookup, or participant result is unavailable. Keep the same operation ID/digest; remain private and do not infer commit or abort from timeout, row absence, process death, or a stale replica. A lost admission or dependency acknowledgement is resolved inside its own pending state by stable identity and never enters `UNKNOWN_RECONCILIATION`.
+- `D_REGISTRATION_PENDING / DEPENDENCY_REGISTRATION_PENDING / DEPENDENCIES_COMPLETE / PREPARE_HIDDEN / DECISION_PENDING / OWNER_COMMIT_PENDING -> UNKNOWN_RECONCILIATION` when an acknowledgement, authoritative lookup, or participant result is unavailable. Keep the same operation ID/digest; remain private and do not infer commit or abort from timeout, row absence, process death, or a stale replica. Resolve lost admission and dependency acknowledgements through the same stable-identity owning-authority lookup; if that lookup is unavailable or times out, remain in `UNKNOWN_RECONCILIATION` and fail closed.
 - Resolve `UNKNOWN_RECONCILIATION` against the authority that owns the uncertain operation; never route every UNKNOWN through a Coordinator decision. For Storage Participant / Coordinator-decision uncertainty, read back the durable Coordinator decision bound to the same operation ID, digest, participant set and owner boundary: COMMIT -> idempotently forward-commit the exact prepared participants and verify the visibility/PublicationReceipt evidence; ABORT -> roll back and clean up the Prepare-Hidden staged artifacts. For Owner D Registration / Dependency Registration uncertainty, query Owner D's authoritative registry by the stable idempotency key: registered -> bind the authoritative receipt and advance to `REGISTERED` / `DEPENDENCIES_COMPLETE`; authoritatively not registered -> safely terminate admission and roll back/clean up unbound staged artifacts, without substituting a Coordinator decision for Owner D authority. For Owner I Authorization uncertainty, query Owner I's authoritative policy/decision record using the request credential: approved and not revoked -> continue under the bound PermissionEpoch; denied, revoked or authoritatively absent -> fail closed, suppress/terminate and roll back/clean up private artifacts. If the required authority lookup is itself unavailable or times out, remain `UNKNOWN_RECONCILIATION`, private and fail-closed; do not advance visibility or fabricate a terminal outcome.
 - `DECISION_PENDING -> COMMIT_DECIDED` or `DECISION_PENDING -> ABORT_DECIDED` on a durable coordinator decision; a durable abort never requires passing through `UNKNOWN_RECONCILIATION`.
 - `COMMIT_DECIDED -> OWNER_COMMIT_PENDING -> PUBLISHED` only by idempotently completing every required participant and reading back the matching durable visibility pointer and PublicationReceipt. A coordinator `COMMIT_WON` alone is not publication.
 - `ABORT_DECIDED -> SUPPRESSED_QUARANTINED -> TERMINAL` only after every prepared participant is durably rolled back and no publication/replay path remains. Absence of a commit decision or timeout alone is not proof of abort; a deterministic authoritative abort/no-admission result is required.
 - `RUNNING / STAGED_PRIVATE / DEPENDENCY_REGISTRATION_PENDING -> RETRY_QUEUED`; preserve WorkItemId and lineage, allocate a new AttemptId/LeaseId, and revalidate current D fence and I authorization before source access or execution.
 - `RETRY_QUEUED -> DLQ_PARKED` is nonterminal while replay or publication remains possible. `LEASE_EXPIRED` is an attempt/lease condition, not a terminal work state.
+- `LEASED -> RETRY_QUEUED` on lease expiry; preserve the same WorkItemId and lineage, allocate a new AttemptId/LeaseId, and revalidate the current D fence and I authorization before source access or execution.
+- `DLQ_PARKED -> RETRY_QUEUED` only on authorized replay; preserve the same WorkItemId and lineage, allocate a new AttemptId/LeaseId, and revalidate the current D fence and I authorization before dispatch.
 - Fence/permission denial or an accepted abort may move private work to `SUPPRESSED_QUARANTINED`; terminality still requires durable no-future-publication evidence and D acceptance.
 - `QUEUED / LEASED / RUNNING / STAGED_PRIVATE / DEPENDENCIES_COMPLETE -> SUPPRESSED_QUARANTINED` covers cancellation, policy suppression and permanent-rejection dispositions such as `CANCELLED_NO_OUTPUT`. These reach `TERMINAL` only with durable no-future-publication proof and D acceptance; there is no separate cancelled state.
 
@@ -110,7 +104,7 @@ The only alternate/recovery transitions are:
 | `DEPENDENCIES_COMPLETE` | Complete lineage/dependency set is durably registered | Current D fence, I PermissionEpoch/authorization, WorkItem/Attempt/Lease and immutable digest validated |
 | `PREPARE_HIDDEN` | Every prepared participant remains hidden; no reader, index, cache, snapshot or delivery may expose it | Phase 1 scope is one I policy domain, under the accepted JF-10 boundary; persist the same operation ID/digest and participant identities before seeking a terminal decision |
 | `DECISION_PENDING` | All affected data remains hidden; conflicting operations remain blocked where required | Only an authenticated, authoritative, durable Coordinator decision resolves the decision-pending state |
-| `UNKNOWN_RECONCILIATION` | All affected data remains hidden; conflicting operations remain blocked where required | Resolve against the owning authority: Coordinator durable decision for Storage Participant / decision uncertainty; Owner D authoritative registry by idempotency key for Registration / Dependency Registration; Owner I authoritative policy/decision record by request credential for Authorization. An unavailable or timed-out authority lookup leaves the operation in `UNKNOWN_RECONCILIATION` and fail-closed. |
+| `UNKNOWN_RECONCILIATION` | All affected data remains hidden; conflicting operations remain blocked where required | Resolve by the authority that owns the uncertain operation: read the durable Coordinator decision for Storage Participant / decision uncertainty; query Owner D's authoritative registry by stable idempotency key for lost Registration / Dependency Registration acknowledgements; query Owner I's authoritative policy/decision record by request credential for Authorization uncertainty. If the owning-authority lookup is unavailable or times out, retain `UNKNOWN_RECONCILIATION` and fail closed. |
 | `COMMIT_DECIDED` | Durable commit decision is recorded, but data is still hidden | Forward-commit the exact prepared participant identities; do not mint replacement IDs |
 | `ABORT_DECIDED` | Durable abort decision is recorded; data remains hidden | Roll back the exact prepared participants and prove no visibility |
 | `OWNER_COMMIT_PENDING` | Some participant work may have completed, but the operation is not visible | Complete/read back all required participant commits and the exact PublicationReceipt |
@@ -313,7 +307,7 @@ E must consume D's semantic fields unchanged. In particular, ProducerRegistratio
 
 ## Phase 3.5 Revalidation — Producer Lifecycle and D Semantic Consumption
 
-This section supersedes earlier wording that could imply D has not defined semantic operation inputs, outputs, idempotency, errors or linearization. D's authoritative semantic source is `03-memory-brain/forget-fence-operation-and-publication-gate.md`; cursor authority is `commit-cursor-semantics.md`. E consumes those semantics without inventing callable API or wire schemas.
+This section supersedes earlier wording that could imply D has not defined semantic operation inputs, outputs, idempotency, errors or linearization. D's authoritative semantic source is `03-memory-brain/forget-fence-operation-and-publication-gate.md`; cursor authority is `03-memory-brain/commit-cursor-semantics.md`. E consumes those semantics without inventing callable API or wire schemas.
 
 | Lifecycle element | Identity / state | Required E behavior and D barrier effect |
 |---|---|---|
@@ -396,6 +390,8 @@ The only normative transitions are in `compiler-state-and-producer-admission.md`
 | `PUBLISHED` | `PUBLISHED` | Requires participant commit and matching durable PublicationReceipt readback |
 | `SUPPRESSED_QUARANTINED` | `SUPPRESSED_QUARANTINED` | Remains nonterminal until no-future-publication proof and D acceptance |
 | `RETRY_QUEUED` / `DLQ_PARKED` | Same canonical state | DLQ remains nonterminal while replay is possible |
+| D `ProducerWork.ABSENT` | `RECEIVED` / `VALIDATING` | D-side pre-registration status. If a registration request may have been sent and its acknowledgement was lost, remain in `D_REGISTRATION_PENDING` and resolve by stable ProducerWorkItemId + digest; an observed absence alone is not proof of non-admission |
+| D Phase 3.6.2 `OUTCOME_UNKNOWN` | `UNKNOWN_RECONCILIATION` | D-side publication/decision outcome ambiguity; reconcile the same operation ID/digest and do not infer commit or abort from timeout or missing local state |
 | D `ProducerWork.STAGED` | `STAGED_PRIVATE` | D-side projection label; private staging |
 | D `Publish.PRIVATE_STAGED` | `STAGED_PRIVATE` | D-side projection label for the same private staging state |
 | D `Publish.DEPENDENCIES_DURABLE` | `DEPENDENCIES_COMPLETE` | D-side projection label; the complete set is durable |
