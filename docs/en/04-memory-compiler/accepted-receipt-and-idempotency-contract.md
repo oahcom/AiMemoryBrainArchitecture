@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Language mirror. This revision replaces the previous source-absence statement with a pointer to the canonical root normative source and records the base revision and base blob; the rest of the body is preserved. Independent semantic review has not completed."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null

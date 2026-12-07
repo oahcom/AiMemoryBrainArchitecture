@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "语言镜像。本次修订将原先的“规范源不存在”表述替换为指向根目录 Canonical 规范性源的指针，并记录基线版本与基线 Blob；正文其余部分保持不变。独立语义审查尚未完成。"
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
