@@ -13,7 +13,7 @@ document_metadata:
         value: "8ce2d93b80cc44d6b21de8692193cd935e91e06c40ada50c6d26a238ccba9ec9"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED semantics unless marked otherwise). The Phase 3.6 / 3.8.18 / 3.8 constraint sections that issue #1988 (squash 8492044f7) delivered into the two mirrors only are backfilled here from the English mirror, so this file is the normative source for those sections and the mirrors are its translations. Pre-metadata content blob: 06a914699813e36d8bfd69e96c46debb3c3e0cf3."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -131,6 +131,8 @@ Fact is an independent governed Attestation object.
 
 FactRevision is immutable and references exact ClaimRevisionRef, Evidence, Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values.
 
+FactRevision binds one or more exact immutable `ClaimRevisionRef` values; the V3 relationship is `FactRevision -> ClaimRevision 1:N`.
+
 A Fact is not a Verified Claim alias or an objective-truth flag.
 
 This logical entity definition does not approve DDL or physical Schema.
@@ -229,7 +231,9 @@ Scope-filter objects and references before disclosure. Evidence access may be st
 - **CANDIDATE:** typed references shaped as object_type + object_id + optional version_id.
 - **TO_VALIDATE:** schema and provenance performance at high fan-out.
 
-## Fact/Claim Boundary & Resolution Addendum
+## SUPERSEDED — Fact/Claim Boundary & Resolution Addendum (Historical)
+
+**SUPERSEDED notice:** The former candidate-status declaration and its assertion that this document's frontmatter was Draft / Unverified / Non-Canonical are obsolete. The actual document authority and current Fact/Claim contract are governed by this document's frontmatter, the V3 freeze contract, and the normative contract below. The historical text is retained for traceability; it MUST NOT override the current contract.
 
 **Status: CANDIDATE ADDENDUM — PENDING OWNER B & CROSS-OWNER ACCEPTANCE (D/E/F/G/I).**
 
@@ -246,6 +250,34 @@ This Addendum does not override the document frontmatter: `decision_status: Draf
 9. **Fail-Closed Invariant.** Unknown scope, ambiguous identity, missing authorization, unresolved conflict, or unverifiable Forget status MUST NOT authorize promotion, exposure, or restoration. Such cases MUST remain unresolved until authoritative evidence and authorized resolution establish a valid outcome.
 10. **Resolution and Lifecycle Consistency.** Every Fact promotion, Claim resolution, scope transition, and Forget state change MUST preserve immutable historical references, enforce permissions and suppression controls, and produce independently auditable evidence. Downstream projections MUST NOT weaken these invariants or become independent authorities.
 
+
+## Fact/Claim, Resolution and Attestation Contract (V3-aligned)
+
+This section consolidates the current domain-level Fact/Claim semantics. It does not approve physical Schema, DDL, public API, wire encoding, production keys, or implementation conformance.
+
+1. **Independent identities.** `Claim` and `Fact` are distinct canonical identities. A Claim represents a proposition identity with a stable `ClaimRef` and immutable `ClaimRevision` history. A Fact represents an independently governed Attestation identity. Neither identity may be derived from the other by aliasing, renaming, confidence changes, or textual similarity.
+
+2. **Exact revision binding.** A `FactRevision` MUST reference one or more exact immutable `ClaimRevisionRef` values. The V3 relationship is `FactRevision -> ClaimRevision 1:N`. It MUST NOT follow a Claim's mutable current head or silently substitute a newer revision. Claim revisions remain governed by Canonical Commit and Authorization boundaries.
+
+3. **No implicit promotion.** Repetition, ingestion, source count, confidence, Evidence strength, or `Claim` epistemic status `Verified` MUST NOT independently create a Fact. Fact formation requires an explicit governed Attestation, an authorized Attestor, an exact immutable Attestation Method identifier and version, the applicable Scope, exact Evidence and Provenance references, and the corresponding I `AuthorizationDecisionRef`.
+
+4. **Resolution is not Attestation.** A `Resolution` is a separately identifiable governed disposition of one or more exact Claim identities/revisions. It MUST preserve the affected Claim references, Scope, authorized decision authority, rationale, supporting/refuting Evidence, and decision history. Its outcomes distinguish `ACCEPTED`, `REJECTED`, `SUPERSEDED`, and `UNRESOLVED`. Resolution MUST NOT mutate or erase Claim history. An `ACCEPTED` Resolution is not itself a Fact and does not bypass I's Attestor authorization. A Fact exists only through the independent Attestation contract.
+
+5. **Conflict coexistence.** Contradictory Claims MUST retain independent identities, revision history, attribution, Scope, Evidence and Provenance bindings. Conflict detection does not prove either proposition false. No implicit winner selection, merge, deletion, or Fact promotion is permitted.
+
+6. **Evidence and Provenance separation.** Evidence identifies supporting, refuting, qualifying, or contextual source material. Provenance records source identity, lineage, derivation, method/version, input digests and derivation time. Neither Evidence nor Provenance independently grants authority, permission, execution rights, or instruction authority.
+
+7. **V3 continuity.** Provenance, Trust and Taint information MUST be preserved across Claim revision creation, transformation and replacement. Their meaning MUST NOT be weakened or dropped at revision boundaries. FactRevision and ClaimRevision references MUST remain exact and independently auditable.
+
+8. **Authority separation.** B owns domain semantics; I is the authority for Attestor authorization and applicable governance decisions; D owns canonical persistence and commit mechanics; H owns the applicable authenticated caller/transport boundary. D validates and persists the exact I authorization reference but MUST NOT manufacture I authority. Actor or workload identity supplied by a payload is not authenticated Principal evidence.
+
+9. **Historical immutability.** Corrections, reassessment, withdrawal and revocation MUST create governed successor history. Existing ClaimRevision and FactRevision records MUST NOT be overwritten. Retraction and Forget remain distinct dispositions; historical reference existence does not authorize disclosure of suppressed content.
+
+10. **No implementation inference.** This contract does not freeze physical Schema, DDL, production Attestation key material, Trust Root, cryptographic profile, storage topology, or implementation acceptance.
+
+**Document-management metadata boundary:** `modification_status` is governed exclusively by `00-governance/architecture-document-management-policy.md`. Rule L1 defines the stale-approval transition; Rule L3 permits `Pending-Reapproval` to persist indefinitely. This document does not define the legal enum values or their transition model. Normative binding force is determined by `normative_status`, not inferred from `usage_status` or `modification_status`.
+
+---
 
 ## Phase 3.6 Final Request Evidence Domain Constraints (CANDIDATE)
 
