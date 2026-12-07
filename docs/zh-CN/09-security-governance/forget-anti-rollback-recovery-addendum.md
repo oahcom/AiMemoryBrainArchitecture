@@ -78,6 +78,8 @@ Storage/Consistency 对物理持久化和备份/恢复保管负责。Storage/Con
 
 D MUST 生成经过认证的 checkpoint，标识权威 ledger、已提交 generation 或 sequence、checkpoint 标识符及 checkpoint digest。Storage/Consistency MUST 独立保管该见证，并在激活任何恢复候选数据之前，使用独立取得的当前见证校验该候选数据。见证用于证明新鲜度并检测回滚；它不决定 ForgetOperation 或 ForgetFence 的逻辑含义或有效性。D 仍是唯一逻辑权威。
 
+为使本信息性伴生文件与规范策略定义的 D/I 双 Anchor 协议保持一致，Owner D 是单调 `ForgetFence` generation/cursor 的唯一签发者和推进者。D 持久提交拒绝型 Fence 后，MUST 向 Owner I 提交精确的 D fence reference、authenticated issuer/lineage、tenant、partition、target scope 及 target-set digest。Owner I 拥有独立防回滚控制面的治理、完整性与审计裁决权。I MUST 校验上述绑定，在受保护数据库及 Backup/Restore 集合之外持久记录独立 Anchor，并返回与 D Fence 及 I checkpoint 绑定的、可归属的持久锚定 acknowledgement。每次受保护读取、发布、派生索引重建/物化、Context/交付操作及 Restore 激活，MUST 同时要求当前 D Fence、与其匹配的持久 I acknowledgement，以及 I 当前的防回滚 checkpoint。三者未经验证之前，受影响范围 MUST 持续保持拒绝状态。Storage/Consistency 仅作为物理保管方，负责见证持久化及 Backup/Restore 保管；不因此获得 I 控制面的治理、完整性裁决或审计权限，且 MUST NOT 签发、替代或冒充 I Anchor 或 acknowledgement。本要求与规范策略组合适用，不取代或修改规范策略。本信息性伴生文件不声明 Owner 批准、实现完成或运行时符合性。
+
 恢复后的 Fence 数据库或 snapshot 在被激活、提供受保护读取、授权发布或推进 cursor 之前，恢复流程 MUST 先将其隔离，并验证其经过认证的 checkpoint 是否为独立见证所代表的当前 checkpoint。校验 MUST 确认 ledger 身份和 namespace 匹配、checkpoint digest 有效，并且恢复 generation 不低于见证的 high-water mark。校验还 MUST 确认 checkpoint 当前有效，而不只是内部自洽。D MUST NOT 仅通过声明恢复数据库当前有效，或依赖从同一回滚域恢复的状态，来证明当前性；见证必须独立证明候选数据没有回滚到最新已提交 D 状态之前。
 
 如果见证缺失、陈旧、已回滚、未认证、不可用、不一致，或无法绑定到恢复的 ledger 和 checkpoint，恢复激活及所有受影响的受保护操作 MUST FAIL-CLOSED。恢复后的数据库 MUST 持续隔离。对受影响数据的受保护读取、发布、cursor 推进、索引、交付和推理 MUST 被拒绝，直到当前 D 权威状态已得到独立验证，并且恢复存储已与其完成协调。本地完整性检查、snapshot 时间戳、本地存储的 generation，或从同一回滚域恢复出来的见证副本，均 MUST NOT 替代独立的新鲜度证明。

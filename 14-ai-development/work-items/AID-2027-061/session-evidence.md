@@ -51,7 +51,7 @@ document_metadata:
 - Role: CORRECTOR
 - Date: 2026-12-06
 - Attribution: user-authorized operator (delegated by account owner)
-- Implementing AI session identifier (active convergence-authoring session): `6b15a721-2e40-83ee-8844-46d1390ca17c` (RECORDED by the operator from the live session; independent session-orchestration readback remains NOT_VERIFIED)
+- Implementing AI session identifier (historical session; earlier revision only): `6b15a721-2e40-83ee-8844-46d1390ca17c` (RECORDED; independent session readback retrieved a transcript describing an earlier Option C revision at PR head `92e60c2a457073fc0cc07b43078c59a0cae8c153`. This transcript is NOT evidence for the frozen Option B text at PR HEAD `2342107159c22a8d4594316b47495c2a9f3157e8`.)
 implementing_ai_session: 6b15a721-2e40-83ee-8844-46d1390ca17c
 - Earlier initial-drafting AI session identifier: NOT_RECORDED (it was not captured; no historical UUID is inferred or fabricated)
 - Executed prompt source: `D:\code\chatgpt-session-ops\prompts\1872-arch-09-convergence-07.md`
@@ -99,7 +99,7 @@ The committed snapshot SHA-256 and byte count were measured from the local file 
    - PR #2865 excludes Principal files and does not claim to close #1136.
 
 4. Session history and evidence limits remain explicit.
-   - The active convergence-authoring session identifier `6b15a721-2e40-83ee-8844-46d1390ca17c` is operator-recorded from the live session; independent session-orchestration readback remains `NOT_VERIFIED`.
+   - Session identifier `6b15a721-2e40-83ee-8844-46d1390ca17c` remains recorded, but its retrieved transcript describes an earlier Option C revision at PR head `92e60c2a457073fc0cc07b43078c59a0cae8c153`; it is NOT evidence for the frozen Option B text at PR HEAD `2342107159c22a8d4594316b47495c2a9f3157e8`.
    - The earlier initial-drafting session identifier was not captured and remains `NOT_RECORDED`; no historical UUID is inferred.
    - The Round 1 reviewer reference was operator-supplied; direct session readback was not established by the original evidence.
    - No session identifier, Owner approval or external prompt-source provenance is inferred.
@@ -129,7 +129,7 @@ The complete response from the original implementing session was not captured as
 - The PR description is updated to remove the stale historical HEAD SHA and avoid duplicating a drifting live HEAD value.
 - No CI workflow is rerun by this session; exact-head CI results remain pending until observed on the live PR head.
 - The immutable prompt snapshot is preserved; its external source provenance remains `NOT_VERIFIED`.
-- The earlier initial-drafting AI session identifier remains `NOT_RECORDED`; the active convergence-authoring session is recorded above. `review.status` remains `PENDING`.
+- The session identifier `6b15a721-2e40-83ee-8844-46d1390ca17c` is recorded, but independent readback shows that its transcript describes an earlier Option C revision at PR head `92e60c2a457073fc0cc07b43078c59a0cae8c153`. It is not evidence for the frozen Option B text at PR HEAD `2342107159c22a8d4594316b47495c2a9f3157e8`. The earlier initial-drafting session remains `NOT_RECORDED`; `review.status` remains `PENDING`.
 - No Owner approval, domain-owner acceptance, runtime implementation/conformance, physical erasure or Global Forget Completion is claimed.
 - The Round 1 reviewer result remains operator-supplied; direct session readback is not newly established here.
 
