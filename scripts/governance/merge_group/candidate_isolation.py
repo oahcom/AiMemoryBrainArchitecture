@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import errno
 import io
+import json
 import os
+import pwd
 import shutil
 import stat
 import subprocess
@@ -15,6 +17,7 @@ from typing import Callable, Mapping, Sequence
 
 ISOLATION_UNAVAILABLE_EXIT_CODE = 2
 ISOLATION_UNAVAILABLE_TOKEN = "ISOLATION_UNAVAILABLE"
+DEFAULT_CANDIDATE_TIMEOUT_S = 300
 
 PR_READONLY_ENV_KEYS: tuple[str, ...] = (
     "PR_NUMBER",
@@ -31,6 +34,7 @@ PR_READONLY_ENV_KEYS: tuple[str, ...] = (
 FORBIDDEN_ENV_KEYS: frozenset[str] = frozenset(
     {
         "GITHUB_TOKEN",
+        "GH_TOKEN",
         "CARGO_TARGET_DIR",
         "GITHUB_ENV",
         "GITHUB_PATH",
@@ -44,27 +48,183 @@ FORBIDDEN_ENV_KEYS: frozenset[str] = frozenset(
 )
 
 _WRAPPER_SCRIPT = r"""
+import ctypes
 import errno
+import fcntl
+import json
 import os
+import signal
 import socket
+import struct
+import subprocess
 import sys
+import time
+
+MS_RDONLY = 1
+MS_NOSUID = 2
+MS_NODEV = 4
+MS_NOEXEC = 8
+MS_REC = 1 << 14
+MS_PRIVATE = 1 << 18
+PR_SET_NO_NEW_PRIVS = 38
+PR_GET_NO_NEW_PRIVS = 39
 
 def _fail() -> None:
     sys.stderr.write("ISOLATION_UNAVAILABLE\n")
     sys.stderr.flush()
-    raise SystemExit(2)
+    os._exit(2)
+
+def _load_libc() -> ctypes.CDLL:
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.mount.argtypes = [
+        ctypes.c_char_p,
+        ctypes.c_char_p,
+        ctypes.c_char_p,
+        ctypes.c_ulong,
+        ctypes.c_char_p,
+    ]
+    libc.mount.restype = ctypes.c_int
+    libc.prctl.argtypes = [
+        ctypes.c_int,
+        ctypes.c_ulong,
+        ctypes.c_ulong,
+        ctypes.c_ulong,
+        ctypes.c_ulong,
+    ]
+    libc.prctl.restype = ctypes.c_int
+    return libc
+
+def _bring_up_loopback() -> None:
+    SIOCGIFFLAGS = 0x8913
+    SIOCSIFFLAGS = 0x8914
+    IFF_UP = 0x1
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        ifreq = struct.pack("16sH14s", b"lo", 0, b"")
+        res = fcntl.ioctl(sock.fileno(), SIOCGIFFLAGS, ifreq)
+        flags = struct.unpack("16sH14s", res)[1]
+        if not (flags & IFF_UP):
+            req = struct.pack("16sH14s", b"lo", flags | IFF_UP, b"")
+            fcntl.ioctl(sock.fileno(), SIOCSIFFLAGS, req)
+    except OSError:
+        pass
+    finally:
+        sock.close()
+
+def _mask_host_paths(libc: ctypes.CDLL, mask_paths: list[str]) -> None:
+    # Make mount propagation private so over-mounts never leak to host.
+    if libc.mount(None, b"/", None, MS_REC | MS_PRIVATE, None) != 0:
+        _fail()
+    ro_flags = MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC
+    for raw_path in mask_paths:
+        if not raw_path or not os.path.isdir(raw_path):
+            continue
+        target = raw_path.encode("utf-8")
+        if libc.mount(b"tmpfs", target, b"tmpfs", ro_flags, b"size=1m,mode=0555") != 0:
+            _fail()
+
+def _reap_namespace_and_exit(exit_code: int, message: str | None = None) -> None:
+    try:
+        os.kill(-1, signal.SIGTERM)
+    except OSError:
+        pass
+    deadline = time.monotonic() + 5.0
+    while time.monotonic() < deadline:
+        try:
+            pid, _ = os.waitpid(-1, os.WNOHANG)
+            if pid == 0:
+                time.sleep(0.05)
+        except ChildProcessError:
+            break
+        except OSError:
+            break
+    try:
+        os.kill(-1, signal.SIGKILL)
+    except OSError:
+        pass
+    if message:
+        sys.stderr.write(message)
+        sys.stderr.flush()
+    os._exit(exit_code)
 
 def main() -> None:
     if len(sys.argv) < 3:
         _fail()
-    parent_ns = sys.argv[1]
+    cfg_path = sys.argv[1]
     cmd = sys.argv[2:]
     try:
-        current_ns = os.readlink("/proc/self/ns/net")
+        with open(cfg_path, "r", encoding="utf-8") as fh:
+            cfg = json.load(fh)
     except OSError:
-        current_ns = ""
-    if not parent_ns or not current_ns or current_ns == parent_ns:
         _fail()
+    try:
+        os.unlink(cfg_path)
+    except OSError:
+        pass
+
+    parent_net_ns = cfg.get("parent_net_ns", "")
+    parent_pid_ns = cfg.get("parent_pid_ns", "")
+    parent_mnt_ns = cfg.get("parent_mnt_ns", "")
+    target_uid = int(cfg.get("target_uid", -1))
+    target_gid = int(cfg.get("target_gid", -1))
+    drop_privs = bool(cfg.get("drop_privs", False))
+    timeout_s = float(cfg.get("timeout_s", 300))
+    cwd = cfg.get("cwd", "/")
+    env = cfg.get("env", {})
+    mask_paths = cfg.get("mask_paths", [])
+    ready_marker = cfg.get("ready_marker", "")
+
+    if not cmd or not isinstance(cmd, list) or not ready_marker:
+        _fail()
+
+    libc = _load_libc()
+
+    # Initialize loopback and mask sensitive host paths while privileged in new mount+net namespaces.
+    _bring_up_loopback()
+    _mask_host_paths(libc, mask_paths if isinstance(mask_paths, list) else [])
+
+    # Open ready_marker with O_CLOEXEC before privilege drop so candidate cannot inherit or spoof it.
+    try:
+        ready_fd = os.open(ready_marker, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_CLOEXEC, 0o644)
+    except OSError:
+        _fail()
+
+    # Irreversibly drop privileges to non-root user before verification & execution.
+    if drop_privs:
+        if target_uid <= 0 or target_gid <= 0:
+            _fail()
+        try:
+            os.setgroups([])
+            os.setgid(target_gid)
+            os.setuid(target_uid)
+        except OSError:
+            _fail()
+
+    # Kernel-enforced lock preventing setuid/sudo privilege re-escalation (e.g. runner NOPASSWD: ALL).
+    if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0:
+        _fail()
+    if libc.prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1:
+        _fail()
+
+    # Hard isolation assertions after privilege drop.
+    if os.getpid() != 1:
+        _fail()
+    if os.getuid() == 0 or os.geteuid() == 0 or os.getgid() == 0 or os.getegid() == 0:
+        _fail()
+    try:
+        current_net_ns = os.readlink("/proc/self/ns/net")
+        current_pid_ns = os.readlink("/proc/self/ns/pid")
+        current_mnt_ns = os.readlink("/proc/self/ns/mnt")
+    except OSError:
+        _fail()
+    if not parent_net_ns or not current_net_ns or current_net_ns == parent_net_ns:
+        _fail()
+    if not parent_pid_ns or not current_pid_ns or current_pid_ns == parent_pid_ns:
+        _fail()
+    if not parent_mnt_ns or not current_mnt_ns or current_mnt_ns == parent_mnt_ns:
+        _fail()
+
+    # Verify external network is unreachable.
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         sock.settimeout(0.5)
@@ -76,7 +236,27 @@ def main() -> None:
                 _fail()
     finally:
         sock.close()
-    os.execvpe(cmd[0], cmd, os.environ)
+
+    # Register SIGTERM handler on PID 1 so outer timeout cleanly reaps entire PID namespace.
+    def _on_sigterm(_signum: int, _frame: object) -> None:
+        _reap_namespace_and_exit(124, f"CANDIDATE_TIMEOUT: outer SIGTERM received\n")
+
+    signal.signal(signal.SIGTERM, _on_sigterm)
+
+    # Mark isolation setup complete right before launching candidate.
+    try:
+        os.write(ready_fd, b"READY\n")
+        os.close(ready_fd)
+    except OSError:
+        _fail()
+
+    # Run candidate in its own session (PID 2+); PID 1 reaps entire PID namespace on timeout/exit.
+    proc = subprocess.Popen(cmd, cwd=cwd, env=env, start_new_session=True)
+    try:
+        rc = proc.wait(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        _reap_namespace_and_exit(124, f"CANDIDATE_TIMEOUT: exceeded {timeout_s}s\n")
+    _reap_namespace_and_exit(rc)
 
 if __name__ == "__main__":
     main()
@@ -192,11 +372,72 @@ def export_readonly_source(repo_dir: Path, head_sha: str, dest_dir: Path) -> Pat
     return dest_dir
 
 
-def _read_current_net_ns() -> str:
+def _read_ns(name: str) -> str:
     try:
-        return os.readlink("/proc/self/ns/net")
+        return os.readlink(f"/proc/self/ns/{name}")
     except OSError:
         return ""
+
+
+def _read_current_net_ns() -> str:
+    return _read_ns("net")
+
+
+def _can_passwordless_sudo() -> bool:
+    if shutil.which("sudo") is None:
+        return False
+    try:
+        r = subprocess.run(["sudo", "-n", "true"], capture_output=True, check=False, timeout=5)
+        return r.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def _is_same_or_ancestor(candidate: Path, target: Path) -> bool:
+    return candidate == target or candidate in target.parents
+
+
+def _compute_host_mask_paths(
+    temp_root: Path,
+    repo_dir: Path,
+    host_env: Mapping[str, str],
+) -> list[str]:
+    temp_real = temp_root.resolve()
+    exe_real = Path(sys.executable).resolve()
+    protected_roots = (Path("/"), Path("/tmp"), Path("/usr"), Path("/lib"), Path("/lib64"), Path("/opt"))
+
+    raw_candidates: list[str] = ["/home/runner", "/var/run", "/run", "/root"]
+    for env_key in ("RUNNER_TEMP", "GITHUB_WORKSPACE"):
+        val = host_env.get(env_key)
+        if val:
+            raw_candidates.append(val)
+    raw_candidates.append(str(repo_dir))
+
+    # If /home/runner contains sys.executable or temp_root, still mask /home/runner/work specifically.
+    raw_candidates.append("/home/runner/work")
+
+    resolved_unique: list[Path] = []
+    for raw in raw_candidates:
+        try:
+            p = Path(raw).resolve()
+        except OSError:
+            continue
+        if not p.is_dir():
+            continue
+        if p in protected_roots:
+            continue
+        if _is_same_or_ancestor(p, temp_real) or _is_same_or_ancestor(p, exe_real):
+            continue
+        if p not in resolved_unique:
+            resolved_unique.append(p)
+
+    # Drop child paths already covered by a parent path in the list.
+    final_paths: list[str] = []
+    for p in resolved_unique:
+        if any(other != p and other in p.parents for other in resolved_unique):
+            continue
+        final_paths.append(str(p))
+    return final_paths
 
 
 def _is_isolation_error(returncode: int, stderr: str, stdout: str) -> bool:
@@ -205,10 +446,53 @@ def _is_isolation_error(returncode: int, stderr: str, stdout: str) -> bool:
         return True
     if returncode != 0:
         lower = combined.lower()
-        markers = ("operation not permitted", "function not implemented", "eperm", "enosys", "unshare failed", "cannot change network namespace")
+        markers = (
+            "operation not permitted",
+            "function not implemented",
+            "eperm",
+            "enosys",
+            "unshare failed",
+            "cannot change network namespace",
+            "write failed /proc/self/uid_map",
+            "a password is required",
+        )
         if any(m in lower for m in markers):
             return True
     return False
+
+
+def _build_isolation_command(
+    command: Sequence[str],
+    *,
+    config_path: Path,
+    timeout_s: float,
+    use_sudo: bool,
+    is_root: bool,
+) -> list[str]:
+    outer_timeout = max(int(timeout_s) + 15, 20)
+    timeout_prefix = (
+        ["timeout", "--signal=TERM", "--kill-after=5", str(outer_timeout)]
+        if shutil.which("timeout")
+        else []
+    )
+    wrapper_tail = [sys.executable, "-c", _WRAPPER_SCRIPT, str(config_path), *command]
+    if is_root:
+        return [*timeout_prefix, "unshare", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *wrapper_tail]
+    if use_sudo:
+        return ["sudo", "-n", *timeout_prefix, "unshare", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *wrapper_tail]
+    return [
+        *timeout_prefix,
+        "unshare",
+        "--user",
+        "--map-current-user",
+        "--mount",
+        "--pid",
+        "--fork",
+        "--mount-proc",
+        "--net",
+        "--",
+        *wrapper_tail,
+    ]
 
 
 def run_isolated_candidate(
@@ -218,6 +502,7 @@ def run_isolated_candidate(
     command: Sequence[str],
     source_env: Mapping[str, str] | None = None,
     runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
+    timeout_s: float = DEFAULT_CANDIDATE_TIMEOUT_S,
 ) -> CandidateResult:
     if not command:
         raise ValueError("command must not be empty")
@@ -225,23 +510,111 @@ def run_isolated_candidate(
     exec_runner = subprocess.run if runner is None else runner
     temp_root = Path(tempfile.mkdtemp(prefix="candidate_iso_"))
     try:
+        orig_uid = os.getuid()
+        orig_gid = os.getgid()
+        is_root = os.geteuid() == 0
+        use_sudo = (not is_root) and (runner is None) and _can_passwordless_sudo()
+
+        if is_root:
+            try:
+                nobody = pwd.getpwnam("nobody")
+            except KeyError:
+                return CandidateResult(
+                    returncode=ISOLATION_UNAVAILABLE_EXIT_CODE,
+                    stdout="",
+                    stderr=f"{ISOLATION_UNAVAILABLE_TOKEN}\n",
+                )
+            target_uid = nobody.pw_uid
+            target_gid = nobody.pw_gid
+            drop_privs = True
+            os.chmod(temp_root, 0o755)
+        else:
+            target_uid = orig_uid
+            target_gid = orig_gid
+            drop_privs = use_sudo and orig_uid > 0 and orig_gid > 0
+            os.chmod(temp_root, 0o700)
+
         src_dir = temp_root / "src"
         home_dir = temp_root / "home"
         tmp_dir = temp_root / "tmp"
         home_dir.mkdir(parents=True, exist_ok=True)
         tmp_dir.mkdir(parents=True, exist_ok=True)
+        if is_root:
+            os.chown(home_dir, target_uid, target_gid)
+            os.chown(tmp_dir, target_uid, target_gid)
+            os.chmod(home_dir, 0o700)
+            os.chmod(tmp_dir, 0o700)
+
         export_readonly_source(Path(repo_dir), head_sha, src_dir)
         sanitized_env = build_sanitized_env(env_source, base_sha, head_sha, home_dir, tmp_dir)
-        parent_net_ns = _read_current_net_ns()
-        wrapped_cmd = ["unshare", "--net", "--", sys.executable, "-c", _WRAPPER_SCRIPT, parent_net_ns, *command]
+
+        ready_marker = temp_root / ".iso_ready"
+        mask_paths = _compute_host_mask_paths(temp_root, Path(repo_dir), os.environ)
+
+        cfg_path = temp_root / "iso_cfg.json"
+        cfg_data = {
+            "parent_net_ns": _read_ns("net"),
+            "parent_pid_ns": _read_ns("pid"),
+            "parent_mnt_ns": _read_ns("mnt"),
+            "target_uid": target_uid,
+            "target_gid": target_gid,
+            "drop_privs": drop_privs,
+            "timeout_s": float(timeout_s),
+            "cwd": str(src_dir),
+            "command": list(command),
+            "env": sanitized_env,
+            "mask_paths": mask_paths,
+            "ready_marker": str(ready_marker),
+        }
+        fd = os.open(str(cfg_path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(cfg_data, fh)
+
+        wrapped_cmd = _build_isolation_command(
+            command=command,
+            config_path=cfg_path,
+            timeout_s=timeout_s,
+            use_sudo=use_sudo,
+            is_root=is_root,
+        )
+        outer_timeout = max(float(timeout_s) + 15.0, 20.0)
         try:
-            proc = exec_runner(wrapped_cmd, cwd=str(src_dir), env=sanitized_env, capture_output=True, text=True, check=False)
+            proc = exec_runner(
+                wrapped_cmd,
+                cwd=str(src_dir),
+                env=sanitized_env,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=outer_timeout,
+            )
+        except subprocess.TimeoutExpired:
+            return CandidateResult(
+                returncode=124,
+                stdout="",
+                stderr=f"CANDIDATE_TIMEOUT: outer timeout exceeded {outer_timeout}s\n",
+            )
         except OSError as exc:
             if exc.errno in (errno.EPERM, errno.ENOSYS, errno.ENOENT):
-                return CandidateResult(returncode=ISOLATION_UNAVAILABLE_EXIT_CODE, stdout="", stderr=f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
+                return CandidateResult(
+                    returncode=ISOLATION_UNAVAILABLE_EXIT_CODE,
+                    stdout="",
+                    stderr=f"{ISOLATION_UNAVAILABLE_TOKEN}\n",
+                )
             raise
-        if _is_isolation_error(proc.returncode, proc.stderr, proc.stdout):
-            return CandidateResult(returncode=ISOLATION_UNAVAILABLE_EXIT_CODE, stdout="", stderr=f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
+
+        isolation_ready = False
+        try:
+            isolation_ready = ready_marker.exists() and ready_marker.read_text(encoding="utf-8", errors="ignore").strip() == "READY"
+        except OSError:
+            isolation_ready = False
+
+        if (not isolation_ready) and _is_isolation_error(proc.returncode, proc.stderr, proc.stdout):
+            return CandidateResult(
+                returncode=ISOLATION_UNAVAILABLE_EXIT_CODE,
+                stdout="",
+                stderr=f"{ISOLATION_UNAVAILABLE_TOKEN}\n",
+            )
         return CandidateResult(returncode=proc.returncode, stdout=proc.stdout, stderr=proc.stderr)
     finally:
         _cleanup_readonly_tree(temp_root)

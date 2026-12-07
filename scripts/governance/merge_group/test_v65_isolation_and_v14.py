@@ -165,5 +165,127 @@ class V14StatsTests(unittest.TestCase):
             self.assertEqual(compute_v14_stats(repo, base_sha, "deadbeef" * 5).status, INCOMPLETE_STATUS)
 
 
+class CandidateIsolationHardeningTests(unittest.TestCase):
+    def test_sudo_command_builder_uses_mount_pid_mount_proc_net_and_timeout(self) -> None:
+        from candidate_isolation import _build_isolation_command
+
+        cmd = _build_isolation_command(
+            command=["python3", "-c", "print(1)"],
+            config_path=Path("/tmp/cfg.json"),
+            timeout_s=30,
+            use_sudo=True,
+            is_root=False,
+        )
+        self.assertEqual(cmd[:2], ["sudo", "-n"])
+        self.assertIn("unshare", cmd)
+        for flag in ("--mount", "--pid", "--fork", "--mount-proc", "--net"):
+            self.assertIn(flag, cmd)
+        self.assertNotIn("--map-root-user", cmd)
+
+    def test_outer_timeout_passed_to_runner_and_returns_124(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            base_sha = _init_repo(repo)
+            seen_timeouts: list[float] = []
+
+            def _timeout_runner(*_args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+                seen_timeouts.append(float(kwargs["timeout"]))  # type: ignore[arg-type]
+                raise subprocess.TimeoutExpired(cmd="fake", timeout=float(kwargs["timeout"]))  # type: ignore[arg-type]
+
+            res = run_isolated_candidate(repo, base_sha, base_sha, ["echo", "x"], runner=_timeout_runner, timeout_s=5.0)
+            self.assertEqual(res.returncode, 124)
+            self.assertIn("CANDIDATE_TIMEOUT", res.stderr)
+            self.assertEqual(seen_timeouts, [20.0])
+
+    def test_real_namespace_isolation_on_capable_runner(self) -> None:
+        from candidate_isolation import _can_passwordless_sudo
+
+        is_root = os.geteuid() == 0
+        can_sudo = _can_passwordless_sudo()
+        in_github_linux_ci = os.environ.get("GITHUB_ACTIONS") == "true" and sys.platform == "linux"
+        if not (is_root or can_sudo):
+            if in_github_linux_ci:
+                self.fail("GitHub Actions Linux runner MUST execute real namespace isolation tests without skipping")
+            self.skipTest("Runner lacks root or passwordless sudo for mount+pid+net namespace isolation")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            repo.mkdir()
+            base_sha = _init_repo(repo)
+            parent_pid = os.getpid()
+            repo_str = str(repo.resolve())
+            check_runner_work = os.path.isdir("/home/runner/work")
+
+            probe_lines = [
+                "import ctypes, errno, os, shutil, socket, subprocess, sys",
+                "assert os.getuid() != 0 and os.geteuid() != 0",
+                "libc = ctypes.CDLL(None, use_errno=True)",
+                "assert libc.prctl(39, 0, 0, 0, 0) == 1, 'PR_GET_NO_NEW_PRIVS must be 1'",
+                "assert 'GITHUB_TOKEN' not in os.environ",
+                "assert os.environ.get('PR_NUMBER') == '2810'",
+                f"assert not os.path.exists('/proc/{parent_pid}/environ') or os.getpid() == {parent_pid}",
+                f"assert os.listdir({repo_str!r}) == [], 'host repo dir must be masked'",
+            ]
+            if check_runner_work:
+                probe_lines.append(
+                    "assert (not os.path.exists('/home/runner/work')) or (os.listdir('/home/runner/work') == []), '/home/runner/work must be masked'"
+                )
+            probe_lines.extend([
+                "if shutil.which('sudo'):",
+                "    r = subprocess.run(['sudo', '-n', 'true'], capture_output=True, check=False)",
+                "    assert r.returncode != 0, 'sudo -n must fail under PR_SET_NO_NEW_PRIVS'",
+                "s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)",
+                "s.bind(('127.0.0.1', 0))",
+                "s.close()",
+                "s2 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)",
+                "try:",
+                "    s2.connect(('1.1.1.1', 53))",
+                "    raise AssertionError('external network reachable')",
+                "except OSError as e:",
+                "    assert e.errno in (errno.ENETUNREACH, errno.EHOSTUNREACH, errno.EACCES, errno.EPERM)",
+                "finally:",
+                "    s2.close()",
+                "print('ISOLATION_OK')",
+            ])
+            probe_py = "\n".join(probe_lines)
+
+            res = run_isolated_candidate(
+                repo,
+                base_sha,
+                base_sha,
+                [sys.executable, "-c", probe_py],
+                source_env={"PR_NUMBER": "2810", "GITHUB_TOKEN": "ghp_must_not_leak"},
+                timeout_s=15,
+            )
+            self.assertEqual(res.returncode, 0, msg=res.stderr)
+            self.assertIn("ISOLATION_OK", res.stdout)
+
+            # Verify anti-spoofing: candidate printing ISOLATION_UNAVAILABLE / EPERM keeps its real exit code (1), not 2.
+            res_spoof = run_isolated_candidate(
+                repo,
+                base_sha,
+                base_sha,
+                [sys.executable, "-c", "import sys; sys.stderr.write('Operation not permitted\\nISOLATION_UNAVAILABLE\\n'); raise SystemExit(1)"],
+                source_env={"PR_NUMBER": "2810"},
+                timeout_s=10,
+            )
+            self.assertEqual(res_spoof.returncode, 1, msg=res_spoof.stderr)
+            self.assertIn("ISOLATION_UNAVAILABLE", res_spoof.stderr)
+
+            # Verify timeout reaps even setsid() escaped children via PID namespace os.kill(-1) and returns 124.
+            res_to = run_isolated_candidate(
+                repo,
+                base_sha,
+                base_sha,
+                ["sh", "-c", "setsid sleep 30 >/dev/null 2>&1 </dev/null & sleep 30"],
+                source_env={"PR_NUMBER": "2810"},
+                timeout_s=1.0,
+            )
+            self.assertEqual(res_to.returncode, 124, msg=res_to.stderr)
+            self.assertIn("CANDIDATE_TIMEOUT", res_to.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
