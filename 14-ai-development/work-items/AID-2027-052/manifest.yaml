@@ -18,7 +18,8 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-07
 # Work Item creation baseline: original claim parent, 40afc35eb83761aa0f64dac893198bb064542a49.
 # Work Item re-anchor before the current PR base: 261cce47897d8fa5a93492f8004c462dd344e47d.
-# Current PR target base at this manifest snapshot: recorded in base_commit_sha below.
+# HISTORICAL_ONLY: initial PR base snapshot; not the live PR base.
+# Live PR base SHA and live PR HEAD SHA are resolved dynamically from GitHub PR #2851 metadata.
 base_commit_sha: "96379d9e278541acec2de0e16fd141e69019e877"
 prompt_sha256: "4759abedcd337409003720cd09cb395688e8595831fc9d0690ce6d23348b9878"
 prompt_file: "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
@@ -41,20 +42,20 @@ scope:
     - "14-ai-development/work-items/AID-2027-052/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-052/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "00-governance/**"
     - "scripts/**"
     - ".github/**"
     - "crates/**"
     - "benchmarks/**"
-    - "14-ai-development/** except 14-ai-development/work-items/AID-2027-052/manifest.yaml, 14-ai-development/work-items/AID-2027-052/prompt-v1.md, 14-ai-development/work-items/AID-2027-052/session-evidence.md, and 14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/** except 14-ai-development/work-items/AID-2027-052/manifest.yaml, 14-ai-development/work-items/AID-2027-052/prompt-v1.md, 14-ai-development/work-items/AID-2027-052/session-evidence.md"
   contract:
     - "The scope.in_scope list is exhaustive. No path not explicitly listed in scope.in_scope is authorized, including any additional file or subdirectory under 14-ai-development/work-items/AID-2027-052/."
     - "The approved V3 architecture contract takes precedence over conflicting historical product recommendations."
     - "Historical research remains non-normative and does not authorize product adoption or implementation."
     - "No gate exemption, allowlist, baseline relaxation, acceptance waiver, or additional Phase 1 capability is introduced."
     - "No implementation gate or RT-01 through RT-20 verification obligation is represented as passed by this documentation work."
+    - "14-ai-development/work-items/INDEX.md is excluded from this PR scope and restored identically to origin/release/2026-12-07; it was decoupled by merged PR #2940."
 
 evidence:
   - type: ci_check
@@ -474,10 +475,10 @@ implementation:
   summary: >-
     Produced six append-only bilingual V3 reconciliation addenda across the
     six existing PRODUCT-FIRST-001 research documents, together with the three
-    AID-2027-052 work-item records and one Work Item index existence row. The
-    corrected aggregate scope contains six research documents, three work-item
-    records, and the single registry row; it contains no research-document
-    deletions and no governance-file changes. Earlier intermediate-branch
+    AID-2027-052 work-item files, for exactly nine changed paths. The immutable
+    prompt-v1.md snapshot remains byte-for-byte unchanged. INDEX.md is excluded
+    from this scope and restored identically to origin/release/2026-12-07 per
+    merged PR #2940; it is not a current PR change. Earlier intermediate-branch
     cleanup concerning document_metadata and the governance registry is
     historical commit/worktree context, not a net change delivered by this PR. The six-question self-check and complexity gate are recorded
     in session-evidence.md. Independent review and Owner acceptance remain pending.
@@ -491,7 +492,6 @@ implementation:
     - "14-ai-development/work-items/AID-2027-052/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-052/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
   tests:
     - "HISTORICAL ONLY: prior document-management check was run before the corrective removal of document_metadata; it does not validate the corrective head."
     - "HISTORICAL ONLY: document-management test result 427/427 belongs to the earlier measured head, not the corrective head."
@@ -502,7 +502,7 @@ implementation:
     - "HISTORICAL ONLY: manifest schema check belongs to the earlier measured head, not the corrective head."
     - "HISTORICAL ONLY: session identity preflight belongs to the earlier measured head, not the corrective head."
     - "PASS: six-question author self-check and complexity-degradation gate; details in session-evidence.md."
-    - "PENDING: rerun the aggregate PR changed-file audit after adding the INDEX row; the expected aggregate diff is ten paths: six research documents, three AID-2027-052 work-item records, and the AID-2027-052 INDEX registry row. No post-correction aggregate audit is asserted here."
+    - "PENDING: rerun the aggregate PR changed-file audit after INDEX.md decoupling by merged PR #2940; the intended aggregate diff is exactly nine paths: six research documents and three AID-2027-052 work-item files, with zero INDEX.md changes."
     - "PASS: live aggregate PR diff review confirms the six research-document changes are append-only V3 reconciliation addenda, with no research-document deletions."
     - "HISTORICAL INTERMEDIATE-BRANCH CHECK, disclosed: an earlier document-management check reported six DM-01 metadata findings plus unrelated DM-14 prompt-snapshot baseline drift; this is not asserted as a test result for the live aggregate PR diff."
     - "HISTORICAL, FAIL disclosed: an earlier manifest-schema check reported new_manifest_noncompliance=16 across five other manifests and regressions=0; AID-2027-052 was not listed. This is not a current-head test result."
