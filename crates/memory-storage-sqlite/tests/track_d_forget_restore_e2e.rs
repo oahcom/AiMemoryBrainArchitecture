@@ -8,9 +8,9 @@ use memory_domain::{
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::forget::{
-    ForgetDomainCleanupState, ForgetDomainKind, ForgetDomainPurgeReceipt,
-    ForgetDomainPurgeRequest, ForgetStorageParticipant, RetrievalMode,
-    SqliteVectorIndexFileParticipant, sign_residual_exception_proof,
+    sign_residual_exception_proof, ForgetDomainCleanupState, ForgetDomainKind,
+    ForgetDomainPurgeReceipt, ForgetDomainPurgeRequest, ForgetStorageParticipant, RetrievalMode,
+    SqliteVectorIndexFileParticipant,
 };
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest};
 use memory_storage_sqlite::vector_index::SqliteVectorIndex;
@@ -281,7 +281,10 @@ fn partial_domain_failure_and_audited_exception_flow() {
     let statuses = store
         .forget_domain_cleanup_status(&id("m-partial"))
         .expect("statuses");
-    let vec_status = statuses.iter().find(|s| s.domain_id == "vec-shard-2").unwrap();
+    let vec_status = statuses
+        .iter()
+        .find(|s| s.domain_id == "vec-shard-2")
+        .unwrap();
     let adapter_status = statuses
         .iter()
         .find(|s| s.domain_id == "offline-adapter")
@@ -291,11 +294,27 @@ fn partial_domain_failure_and_audited_exception_flow() {
 
     // Invalid proof inputs are rejected at signing.
     assert_eq!(
-        sign_residual_exception_proof(&id("m-partial"), "offline-adapter", seq, "   ", "cred-1", 7, &key),
+        sign_residual_exception_proof(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            "   ",
+            "cred-1",
+            7,
+            &key
+        ),
         Err(StorageError::InvalidSchema)
     );
     assert_eq!(
-        sign_residual_exception_proof(&id("m-partial"), "offline-adapter", seq, "ticket-1", "cred-1", 0, &key),
+        sign_residual_exception_proof(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            "ticket-1",
+            "cred-1",
+            0,
+            &key
+        ),
         Err(StorageError::InvalidSchema)
     );
 
@@ -311,7 +330,13 @@ fn partial_domain_failure_and_audited_exception_flow() {
     )
     .expect("sign valid proof");
     assert_eq!(
-        store.record_forget_domain_exception(&id("m-partial"), "offline-adapter", seq, &valid_proof, &key),
+        store.record_forget_domain_exception(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            &valid_proof,
+            &key
+        ),
         Err(StorageError::PermissionDenied)
     );
 
@@ -325,11 +350,60 @@ fn partial_domain_failure_and_audited_exception_flow() {
         .unwrap();
     }
 
+    // Before I-authority key is bound to the store, even a validly signed proof is rejected.
+    assert_eq!(
+        store.record_forget_domain_exception(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            &valid_proof,
+            &key
+        ),
+        Err(StorageError::PermissionDenied)
+    );
+    store
+        .bind_exception_authority_key(&key)
+        .expect("bind I-authority key");
+    store
+        .bind_exception_authority_key(&key)
+        .expect("idempotent re-bind same key");
+    let rogue_key = AnchorAuthKey::new([0x99; 32]).unwrap();
+    assert_eq!(
+        store.bind_exception_authority_key(&rogue_key),
+        Err(StorageError::IdempotencyConflict)
+    );
+    let rogue_proof = sign_residual_exception_proof(
+        &id("m-partial"),
+        "offline-adapter",
+        seq,
+        "audit-ticket-I-2026-01",
+        "cred-revoked-01",
+        42,
+        &rogue_key,
+    )
+    .unwrap();
+    assert_eq!(
+        store.record_forget_domain_exception(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            &rogue_proof,
+            &rogue_key
+        ),
+        Err(StorageError::PermissionDenied)
+    );
+
     // Forged MAC is rejected.
     let mut forged_mac = valid_proof.clone();
     forged_mac.mac = "00".repeat(32);
     assert_eq!(
-        store.record_forget_domain_exception(&id("m-partial"), "offline-adapter", seq, &forged_mac, &key),
+        store.record_forget_domain_exception(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            &forged_mac,
+            &key
+        ),
         Err(StorageError::PermissionDenied)
     );
 
@@ -345,7 +419,13 @@ fn partial_domain_failure_and_audited_exception_flow() {
     )
     .unwrap();
     assert_eq!(
-        store.record_forget_domain_exception(&id("m-partial"), "offline-adapter", seq, &wrong_domain_proof, &key),
+        store.record_forget_domain_exception(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            &wrong_domain_proof,
+            &key
+        ),
         Err(StorageError::PermissionDenied)
     );
 
@@ -361,7 +441,13 @@ fn partial_domain_failure_and_audited_exception_flow() {
     )
     .unwrap();
     assert_eq!(
-        store.record_forget_domain_exception(&id("m-partial"), "offline-adapter", seq, &future_epoch_proof, &key),
+        store.record_forget_domain_exception(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            &future_epoch_proof,
+            &key
+        ),
         Err(StorageError::PermissionDenied)
     );
 
@@ -821,7 +907,10 @@ fn phase2_crash_resume_enforces_required_participants_and_fenced_blocks_core_sto
         .restore_backup_with_authenticated_gate(&backup_db, &anchor_path, &key)
         .expect_err("missing required participant fails in Phase 2");
     assert_eq!(err, StorageError::TransactionUnavailable);
-    assert_eq!(live.restore_gate_phase().unwrap(), RestoreGatePhase::RestoreFenced);
+    assert_eq!(
+        live.restore_gate_phase().unwrap(),
+        RestoreGatePhase::RestoreFenced
+    );
 
     // Core storage reads/writes and domain registration are blocked while RestoreFenced.
     assert_eq!(
@@ -863,12 +952,16 @@ fn phase2_crash_resume_enforces_required_participants_and_fenced_blocks_core_sto
         RestoreGatePhase::ParticipantsReconciled
     );
 
-    let mut vec_participant = SqliteVectorIndexRestoreParticipant::new("vec-crash-shard", &vec_path);
+    let mut vec_participant =
+        SqliteVectorIndexRestoreParticipant::new("vec-crash-shard", &vec_path);
     let outcome = live
         .resume_fenced_restore(&anchor_path, &key, &mut [&mut vec_participant])
         .expect("resume succeeds with required participant");
     assert_eq!(outcome, RestoreOutcome::Activated);
-    assert!(live.read_memory(&id("m-crash"), &[scope()]).unwrap().is_some());
+    assert!(live
+        .read_memory(&id("m-crash"), &[scope()])
+        .unwrap()
+        .is_some());
 
     drop(live);
     cleanup_sqlite(&live_db);

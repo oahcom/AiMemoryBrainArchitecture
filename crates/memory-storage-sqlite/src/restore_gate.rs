@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 #[path = "restore_reconcile.rs"]
 mod reconcile;
-pub use reconcile::*;
+pub use self::reconcile::*;
 
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
 static ANCHOR_COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -198,8 +198,11 @@ impl AnchorFileLock {
             use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600);
         }
-        let file = options.open(&lock).map_err(|_| StorageError::TransactionUnavailable)?;
-        file.try_lock().map_err(|_| StorageError::TransactionUnavailable)?;
+        let file = options
+            .open(&lock)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        file.try_lock()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
         Ok(Self { _file: file })
     }
 }
@@ -703,7 +706,12 @@ impl super::SqliteMemoryStorage {
         anchor_path: impl AsRef<Path>,
         key: &AnchorAuthKey,
     ) -> Result<RestoreOutcome, StorageError> {
-        self.restore_backup_with_authenticated_gate_and_participants(backup, anchor_path, key, &mut [])
+        self.restore_backup_with_authenticated_gate_and_participants(
+            backup,
+            anchor_path,
+            key,
+            &mut [],
+        )
     }
 
     pub fn restore_backup_with_authenticated_gate_and_participants(
@@ -718,7 +726,10 @@ impl super::SqliteMemoryStorage {
         reject_non_regular_file(backup, false)?;
 
         let parent = backup.parent().unwrap_or_else(|| Path::new("."));
-        let file_name = backup.file_name().ok_or(StorageError::InvalidSchema)?.to_string_lossy();
+        let file_name = backup
+            .file_name()
+            .ok_or(StorageError::InvalidSchema)?
+            .to_string_lossy();
         let pid = std::process::id();
         let restore_seq = STAGING_COUNTER.fetch_add(1, Ordering::SeqCst);
         let staging_path = parent.join(format!("{file_name}-restore-staging-{pid}-{restore_seq}"));
@@ -738,8 +749,11 @@ impl super::SqliteMemoryStorage {
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let staging_result = (|| -> Result<(), StorageError> {
-            copy(&mut source, &mut staging_file).map_err(|_| StorageError::TransactionUnavailable)?;
-            staging_file.sync_all().map_err(|_| StorageError::TransactionUnavailable)?;
+            copy(&mut source, &mut staging_file)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            staging_file
+                .sync_all()
+                .map_err(|_| StorageError::TransactionUnavailable)?;
             Ok(())
         })();
         drop(staging_file);
@@ -943,46 +957,5 @@ impl super::SqliteMemoryStorage {
         }
 
         Ok(receipt)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[cfg(unix)]
-    #[test]
-    fn sync_parent_directory_returns_error_when_parent_is_missing() {
-        let missing_parent = std::env::temp_dir().join(format!(
-            "restore-gate-missing-parent-{}-{}",
-            std::process::id(),
-            ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst)
-        ));
-        assert!(!missing_parent.exists());
-        let path = missing_parent.join("anchor.json");
-        assert!(matches!(sync_parent_directory(&path), Err(StorageError::TransactionUnavailable)));
-    }
-
-    #[test]
-    fn sync_parent_directory_supports_relative_path_without_parent() {
-        assert!(sync_parent_directory(Path::new("anchor-relative.json")).is_ok());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn anchor_exists_fails_closed_for_non_not_found_errors() {
-        let base = std::env::temp_dir().join(format!(
-            "restore-gate-anchor-parent-{}-{}",
-            std::process::id(),
-            ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst)
-        ));
-        let missing = base.with_extension("missing");
-        assert!(matches!(anchor_exists(&missing), Ok(false)));
-        fs::write(&base, b"file").unwrap();
-        assert!(matches!(
-            anchor_exists(&base.join("anchor.json")),
-            Err(StorageError::TransactionUnavailable)
-        ));
-        fs::remove_file(&base).unwrap();
     }
 }

@@ -191,6 +191,51 @@ impl RestoreReconciliationParticipant for SqliteVectorIndexRestoreParticipant {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_parent_directory_returns_error_when_parent_is_missing() {
+        let missing_parent = std::env::temp_dir().join(format!(
+            "restore-gate-missing-parent-{}-{}",
+            std::process::id(),
+            ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+        assert!(!missing_parent.exists());
+        assert!(matches!(
+            sync_parent_directory(&missing_parent.join("anchor.json")),
+            Err(StorageError::TransactionUnavailable)
+        ));
+    }
+
+    #[test]
+    fn sync_parent_directory_supports_relative_path_without_parent() {
+        assert!(sync_parent_directory(Path::new("anchor-relative.json")).is_ok());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn anchor_exists_fails_closed_for_non_not_found_errors() {
+        let base = std::env::temp_dir().join(format!(
+            "restore-gate-anchor-parent-{}-{}",
+            std::process::id(),
+            ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+        assert!(matches!(
+            anchor_exists(&base.with_extension("missing")),
+            Ok(false)
+        ));
+        fs::write(&base, b"file").unwrap();
+        assert!(matches!(
+            anchor_exists(&base.join("anchor.json")),
+            Err(StorageError::TransactionUnavailable)
+        ));
+        fs::remove_file(&base).unwrap();
+    }
+}
+
 pub(crate) fn table_exists(conn: &Connection, table: &str) -> Result<bool, StorageError> {
     conn.query_row(
         "SELECT EXISTS(
@@ -616,11 +661,9 @@ impl SqliteMemoryStorage {
                     .map_err(|_| StorageError::TransactionUnavailable)?
             } else {
                 self.connection
-                    .query_row(
-                        "SELECT EXISTS(SELECT 1 FROM gid_participants)",
-                        [],
-                        |row| row.get(0),
-                    )
+                    .query_row("SELECT EXISTS(SELECT 1 FROM gid_participants)", [], |row| {
+                        row.get(0)
+                    })
                     .map_err(|_| StorageError::TransactionUnavailable)?
             };
 
@@ -694,7 +737,8 @@ impl SqliteMemoryStorage {
         let mut tx = self.begin_write()?;
 
         for (memory_id_str, fence_seq) in memory_fences {
-            let memory_id = OpaqueId::new(memory_id_str).map_err(|_| StorageError::InvalidSchema)?;
+            let memory_id =
+                OpaqueId::new(memory_id_str).map_err(|_| StorageError::InvalidSchema)?;
             if has_memories {
                 let exists: bool = tx
                     .connection()
@@ -719,6 +763,14 @@ impl SqliteMemoryStorage {
             }
             if has_versions {
                 Self::tombstone_payload_in_tx(tx.connection(), &memory_id, None)?;
+            }
+            if has_vector {
+                tx.connection()
+                    .execute(
+                        "DELETE FROM vector_documents WHERE memory_id = ?1",
+                        params![memory_id.as_str()],
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
             }
             if has_cleanup {
                 Self::enqueue_cleanup_task_in_tx(tx.connection(), memory_id.as_str(), *fence_seq)?;

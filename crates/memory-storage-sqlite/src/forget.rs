@@ -18,8 +18,8 @@ use std::time::Duration;
 
 #[path = "forget_domains.rs"]
 mod domains;
-pub use domains::*;
-pub(crate) use domains::{checkpoint_truncate, reject_sqlite_symlinks};
+pub use self::domains::*;
+pub(crate) use self::domains::{checkpoint_truncate, reject_sqlite_symlinks};
 
 use crate::authoritative_fence::CanonicalFenceTargetKind;
 use crate::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};

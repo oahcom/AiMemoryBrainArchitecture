@@ -115,6 +115,13 @@ pub struct ResidualExceptionProof {
     pub mac: String,
 }
 
+fn exception_key_fp(key: &AnchorAuthKey) -> String {
+    hex_encode(&hmac_sha256(
+        key.as_bytes(),
+        b"memory-storage-sqlite/i-exception-authority-v1",
+    ))
+}
+
 fn residual_exception_payload(
     memory_id: &str,
     domain_id: &str,
@@ -306,6 +313,11 @@ pub(crate) fn init_forget_domains_schema(conn: &Connection) -> Result<(), Storag
                      AND revocation_permission_epoch > 0
                  )
              )
+         );
+         CREATE TABLE IF NOT EXISTS forget_exception_authority_binding (
+             singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
+             key_fingerprint TEXT NOT NULL,
+             bound_at TEXT NOT NULL
          );",
     )
     .map_err(|_| StorageError::TransactionUnavailable)
@@ -678,9 +690,7 @@ impl SqliteMemoryStorage {
                 None => None,
             };
             let revocation_permission_epoch = match revocation_epoch_raw {
-                Some(epoch) => {
-                    Some(u64::try_from(epoch).map_err(|_| StorageError::InvalidSchema)?)
-                }
+                Some(epoch) => Some(u64::try_from(epoch).map_err(|_| StorageError::InvalidSchema)?),
                 None => None,
             };
 
@@ -696,6 +706,29 @@ impl SqliteMemoryStorage {
             });
         }
         Ok(statuses)
+    }
+
+    pub fn bind_exception_authority_key(
+        &mut self,
+        key: &AnchorAuthKey,
+    ) -> Result<(), StorageError> {
+        self.ensure_restore_activated()?;
+        let fp = exception_key_fp(key);
+        let tx = self.begin_write()?;
+        let conn = tx.connection();
+        let existing: Option<String> = conn
+            .query_row("SELECT key_fingerprint FROM forget_exception_authority_binding WHERE singleton = 1", [], |r| r.get(0))
+            .optional().map_err(|_| StorageError::TransactionUnavailable)?;
+        if let Some(bound) = existing {
+            return if constant_time_eq(bound.as_bytes(), fp.as_bytes()) {
+                tx.commit()
+            } else {
+                Err(StorageError::IdempotencyConflict)
+            };
+        }
+        conn.execute("INSERT INTO forget_exception_authority_binding (singleton, key_fingerprint, bound_at) VALUES (1, ?1, strftime('%Y-%m-%dT%H:%M:%fZ','now'))", params![fp])
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        tx.commit()
     }
 
     pub fn record_forget_domain_exception(
@@ -738,6 +771,16 @@ impl SqliteMemoryStorage {
 
         let tx = self.begin_write()?;
         let conn = tx.connection();
+
+        let bound_fp: Option<String> = conn
+            .query_row("SELECT key_fingerprint FROM forget_exception_authority_binding WHERE singleton = 1", [], |r| r.get(0))
+            .optional().map_err(|_| StorageError::TransactionUnavailable)?;
+        if !bound_fp
+            .as_deref()
+            .is_some_and(|b| constant_time_eq(b.as_bytes(), exception_key_fp(key).as_bytes()))
+        {
+            return Err(StorageError::PermissionDenied);
+        }
 
         let max_i_epoch: Option<i64> = conn
             .query_row(
@@ -926,46 +969,29 @@ impl SqliteMemoryStorage {
             Some(h) => Some(i64::try_from(h).map_err(|_| StorageError::InvalidSchema)?),
             None => None,
         };
-
-        if confirmed {
-            conn.execute(
-                "INSERT INTO forget_domain_cleanup_status (
-                     memory_id, domain_id, fence_sequence, state,
-                     tombstone_confirmed, canary_hits, exception_ref,
-                     revocation_permission_epoch, updated_at
-                 )
-                 VALUES (?1, ?2, ?3, 'confirmed', 1, 0, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-                 ON CONFLICT(memory_id, domain_id) DO UPDATE SET
-                     fence_sequence = excluded.fence_sequence,
-                     state = 'confirmed',
-                     tombstone_confirmed = 1,
-                     canary_hits = 0,
-                     exception_ref = NULL,
-                     revocation_permission_epoch = NULL,
-                     updated_at = excluded.updated_at",
-                params![memory_id, domain_id, fence_sequence],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let (state, tomb, hits) = if confirmed {
+            ("confirmed", 1i64, Some(0i64))
         } else {
-            conn.execute(
-                "INSERT INTO forget_domain_cleanup_status (
-                     memory_id, domain_id, fence_sequence, state,
-                     tombstone_confirmed, canary_hits, exception_ref,
-                     revocation_permission_epoch, updated_at
-                 )
-                 VALUES (?1, ?2, ?3, 'pending', 0, ?4, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-                 ON CONFLICT(memory_id, domain_id) DO UPDATE SET
-                     fence_sequence = excluded.fence_sequence,
-                     state = 'pending',
-                     tombstone_confirmed = 0,
-                     canary_hits = excluded.canary_hits,
-                     exception_ref = NULL,
-                     revocation_permission_epoch = NULL,
-                     updated_at = excluded.updated_at",
-                params![memory_id, domain_id, fence_sequence, hits_i64],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        }
+            ("pending", 0i64, hits_i64)
+        };
+        conn.execute(
+            "INSERT INTO forget_domain_cleanup_status (
+                 memory_id, domain_id, fence_sequence, state,
+                 tombstone_confirmed, canary_hits, exception_ref,
+                 revocation_permission_epoch, updated_at
+             )
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+             ON CONFLICT(memory_id, domain_id) DO UPDATE SET
+                 fence_sequence = excluded.fence_sequence,
+                 state = excluded.state,
+                 tombstone_confirmed = excluded.tombstone_confirmed,
+                 canary_hits = excluded.canary_hits,
+                 exception_ref = NULL,
+                 revocation_permission_epoch = NULL,
+                 updated_at = excluded.updated_at",
+            params![memory_id, domain_id, fence_sequence, state, tomb, hits],
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
 
         tx.commit()
     }
