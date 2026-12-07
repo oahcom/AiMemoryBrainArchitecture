@@ -167,3 +167,77 @@ class V14StatsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CandidateIsolationHardeningTests(unittest.TestCase):
+    def test_sudo_command_builder_uses_pid_mount_proc_net_and_timeout(self) -> None:
+        from candidate_isolation import _build_isolation_command
+
+        cmd = _build_isolation_command(
+            command=["python3", "-c", "print(1)"],
+            config_path=Path("/tmp/cfg.json"),
+            timeout_s=30,
+            use_sudo=True,
+            is_root=False,
+        )
+        self.assertEqual(cmd[:2], ["sudo", "-n"])
+        self.assertIn("unshare", cmd)
+        for flag in ("--pid", "--fork", "--mount-proc", "--net"):
+            self.assertIn(flag, cmd)
+        self.assertNotIn("--map-root-user", cmd)
+
+    def test_real_namespace_isolation_on_capable_runner(self) -> None:
+        from candidate_isolation import _can_passwordless_sudo
+
+        can_sudo = _can_passwordless_sudo()
+        can_userns = False
+        if not can_sudo:
+            probe = subprocess.run(
+                ["unshare", "--user", "--map-current-user", "--pid", "--fork", "--mount-proc", "--net", "--", "true"],
+                capture_output=True,
+                check=False,
+            )
+            can_userns = probe.returncode == 0
+        if not (can_sudo or can_userns):
+            self.skipTest("Runner lacks both passwordless sudo and unprivileged userns")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            repo.mkdir()
+            base_sha = _init_repo(repo)
+            parent_pid = os.getpid()
+            parent_uid = os.getuid()
+            probe_py = (
+                "import os, socket, sys; "
+                "assert os.getuid() != 0; "
+                f"assert os.getuid() == {parent_uid}; "
+                "assert 'GITHUB_TOKEN' not in os.environ; "
+                "assert os.environ.get('PR_NUMBER') == '2810'; "
+                f"assert not os.path.exists('/proc/{parent_pid}/environ') or os.getpid() == {parent_pid}; "
+                "s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); "
+                "s.bind(('127.0.0.1', 0)); s.close(); "
+                "print('ISOLATION_OK')"
+            )
+            res = run_isolated_candidate(
+                repo,
+                base_sha,
+                base_sha,
+                [sys.executable, "-c", probe_py],
+                source_env={"PR_NUMBER": "2810", "GITHUB_TOKEN": "ghp_must_not_leak"},
+                timeout_s=15,
+            )
+            self.assertEqual(res.returncode, 0, msg=res.stderr)
+            self.assertIn("ISOLATION_OK", res.stdout)
+
+            # Verify timeout kills entire process group and returns 124
+            res_to = run_isolated_candidate(
+                repo,
+                base_sha,
+                base_sha,
+                ["sh", "-c", "sleep 30 & wait"],
+                source_env={"PR_NUMBER": "2810"},
+                timeout_s=1.0,
+            )
+            self.assertEqual(res_to.returncode, 124, msg=res_to.stderr)
+            self.assertIn("CANDIDATE_TIMEOUT", res_to.stderr)
