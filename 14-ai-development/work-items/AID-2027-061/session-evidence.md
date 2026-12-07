@@ -41,7 +41,6 @@ document_metadata:
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
-implementing_ai_session: 6b15a721-2e40-83ee-8844-46d1390ca17c
 ---
 
 # AID-2027-061 session evidence
