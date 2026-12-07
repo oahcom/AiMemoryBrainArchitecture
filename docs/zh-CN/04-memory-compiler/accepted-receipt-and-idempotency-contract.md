@@ -113,6 +113,16 @@ Receipt Replay 读取原记录，不重新运行 Compilation、不延长 Retenti
 规范 Compiler/Work 生命周期与 D Barrier 映射定义于 `compiler-state-and-producer-admission.md` §2。本节仅定义完成回执证据，不构成第二套状态机。E 对具备派生能力的 Work 执行 Queue/Lease/Execute 前，D 登记必须已持久化。E 本地进度标签映射到规范状态；D 跟踪准入、屏障成员关系、依赖回执及已接受的终态处置。DLQ/Lease 过期不是终态。
 
 `CompilerCompletionReceipt` 绑定：
+- CompileIntentId、ProducerWorkItemId、DerivationRunId 和最终 AttemptId；
+- EventRef 和来源血缘 Digest/引用；
+- Compiler/Extractor/Normalizer/Consolidator/Model/Prompt Template/Schema Version；
+- Stage Outcome、Provenance Ref 和 Terminal Disposition；
+- 已存在的 DerivedRegistrationReceipt ID、PublicationReceipt ID 和 CanonicalCommitReceipt 引用，分别作为独立可选证据；
+- 已观察到的 PermissionEpoch 和 ForgetFenceCursor，仅作为历史观察，不是当前授权；
+- 完成时间、结构化结果/错误和 Idempotency Digest。
+
+Candidate-only Compilation 可以没有 CanonicalCommitReceipt 或 PublicationReceipt。它仍然只是 Compiler Output，不会自动成为 Canonical Claim/Fact。
+
 ## 5. 类型化 Cursor 与 Epoch 使用
 
 | 字段 | 正确类型/Owner | E 的规则 |

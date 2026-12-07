@@ -110,6 +110,16 @@ Receipt replay reads the original record; it does not rerun compilation, renew r
 The canonical compiler/work lifecycle and D barrier mapping are defined in `compiler-state-and-producer-admission.md` §2. This section defines only the completion-receipt evidence; it is not a second state machine. D registration must be durable before E queues, leases or executes derivative-capable work. E's local progress labels map to the canonical states; D tracks admission, barrier membership, dependency receipts and accepted terminal disposition. DLQ/lease expiry is not terminal.
 
 A CompilerCompletionReceipt binds:
+- CompileIntentId, ProducerWorkItemId, DerivationRunId and final AttemptId;
+- EventRef and source lineage digest/reference;
+- compiler/extractor/normalizer/consolidator/model/prompt/schema versions;
+- stage outcomes, provenance references and terminal disposition;
+- any DerivedRegistrationReceipt IDs, PublicationReceipt IDs and CanonicalCommitReceipt reference, each as separate optional evidence;
+- observed PermissionEpoch and ForgetFenceCursor as historical observations, not current authorization;
+- completion time, structured result/error and idempotency digest.
+
+Candidate-only compilation may complete without CanonicalCommitReceipt or PublicationReceipt. It remains a compiler output and is not automatically a Canonical Claim/Fact.
+
 ## 5. Typed cursor and epoch use
 
 | Field | Correct type / owner | E rule |

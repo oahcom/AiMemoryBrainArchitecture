@@ -324,46 +324,26 @@ The ForgetFence/Admission ordering anchor and per-BrainAuthorityRef serializatio
 
 ## 6. Execution and recovery state machine
 
-The Compiler execution state MUST use the following lifecycle:
+This section adds no transition. The single normative state machine is `compiler-state-and-producer-admission.md` §2; the labels below are this document's local execution vocabulary mapped onto it.
 
-```text
-PENDING
-   |
-   v
-LEASED
-   |
-   v
-RUNNING
-   |
-   v
-STAGED
-   |
-   v
-PREPARED_HIDDEN
-   |
-   v
-PUBLICATION_ADMISSION
-   |
-   +------> PUBLISHED
-   |
-   +------> SUPPRESSED
-   |
-   +------> BLOCKED
-   |
-   +------> FAILED
-```
+| Local label | Canonical state (§2) | Rule |
+|---|---|---|
+| `PENDING` | `QUEUED` | Registered intent awaiting dispatch; a retry re-enters `RETRY_QUEUED`, which is not a new state |
+| `LEASED` | `LEASED` | Attempt/lease identity must correlate to the registered work |
+| `RUNNING` | `RUNNING` | Stage execution; progress is telemetry, not barrier completion |
+| `STAGED` | `STAGED_PRIVATE` | Immutable staged bytes; private and non-queryable |
+| `PREPARED_HIDDEN` | `PREPARE_HIDDEN` | The same state under the Storage-side label: `PREPARED_HIDDEN` is equivalent to `PREPARE_HIDDEN` and is not an independent visibility state |
+| `PUBLICATION_ADMISSION` | `DECISION_PENDING` → `COMMIT_DECIDED` → `OWNER_COMMIT_PENDING` | Covers coordinator decision, owner commit and receipt readback |
+| `PUBLISHED` | `PUBLISHED` | Requires participant commits plus matching durable PublicationReceipt readback |
+| `SUPPRESSED` | `SUPPRESSED_QUARANTINED` | Nonterminal until durable no-future-publication proof and D acceptance |
+| `BLOCKED` | `UNKNOWN_RECONCILIATION` | Recoverable; MUST NOT be treated as terminal success |
+| `FAILED` | `RETRY_QUEUED` / `DLQ_PARKED` | Nonterminal while replay or publication remains possible |
 
-Terminal states:
-
-- `PUBLISHED`
-- `SUPPRESSED`
-- `FAILED`
-
-`BLOCKED` MUST remain recoverable and MUST NOT be treated as terminal success.
+Only `TERMINAL` in §2 is terminal. `PUBLISHED`, `SUPPRESSED` and `FAILED` are local dispositions here; they acquire terminality only through the §2 evidence predicate and D acceptance.
 
 ### 6.1 Retry
 
-- Retryable failure MUST return to `PENDING`.
+- Retryable failure MUST return to `RETRY_QUEUED` (local label `PENDING`).
 - Retry MUST preserve the logical stage identity.
 - Retry MUST increment attempt generation.
 - A terminally suppressed publication MUST NOT be retried into publication success under the same identity.

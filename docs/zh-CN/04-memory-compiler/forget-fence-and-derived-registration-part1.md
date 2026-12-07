@@ -53,23 +53,26 @@ Staged Artifact 必须 Private 且不可查询。Queue Membership、Accepted Rec
 
 ### 3.2 状态机
 
-| 状态 | Owner / 含义 | D Barrier 可见性 |
-|---|---|---|
-| Accepted | E：Event + Payload Ref + Idempotency Receipt + CompileIntent 已持久提交 | 尚未 Admission；不允许执行 |
-| Registered | D 已持久接受 ProducerWorkItem Registration，并返回/可查询 Registration Receipt | **是**；纳入 D Registration Ledger/High-water |
-| Queued | E：已登记 Intent 等待 Dispatch | D Registration 仍开放 |
-| Leased | E：取得 Attempt/Lease；包含 Observed PermissionEpoch 和 ForgetFenceCursor | D 必须能把 Lease/Attempt Identity 关联到已登记 Work |
-| Running | E：正在执行受保护读取/Extraction/Consolidation | D Registration 仍开放 |
-| Staged | E/Storage：不可变输出保存在 Private Staging；不可查询、不可发布 | D Registration 仍开放 |
-| DependencyRegistered | 每个必需 Source/Transitive Dependency 都有持久 D Registration Receipt；部分集合不可 Publish | D Dependency Inventory 已反映所有 Dependency |
-| Published | Final Publication Gate 成功；Publication Receipt 持久化，Artifact Visibility 原子切换 | 只有 Gate Evidence 后，D 才看到成功 Terminal Disposition |
-| CanonicalCommitted | 独立 D Evidence 确认 Canonical Write；包含 CanonicalCommitCursor + 准确 Aggregate Revision Ref | D Canonical Transaction 是权威；不由 Published 推断 |
-| Retry | E：针对相同 Work/Lineage 安排 Retry，使用新 AttemptId；重新检查当前 Auth/Fence | Registration 仍开放；Retry 不是新 Admission 绕过 |
-| DeadLettered | E：达到 Retry Budget/永久错误后停放；仍可能 Replay | **不是 Terminal**；Replay/Publication 仍可能时 Barrier 保持开放 |
-| Cancelled / Rejected | 持久化 Terminal Disposition；不可能 Publication；记录取消/抑制原因 | D 收到 Terminal Evidence |
-| Terminal | E 声明 Work 不可能再次 Publish；所有 Output 已 Publish/Canonical-committed，或 Suppressed/Rejected 并完成协调 | 只有 D 收到持久化 Terminal ACK 后，才可计入 Barrier |
+唯一规范状态机是 `compiler-state-and-producer-admission.md` §2。下表即该状态机的规范状态；本节不新增状态、不新增转换。
 
-Published 与 CanonicalCommitted 是独立 Evidence 维度：派生物可以 Published，但不是 Canonical Memory；Canonical Commit 也不代表派生 Projection/Index 已 Published。适用时一个 Work Item 可以同时具有两种结果。DeadLettered 是停放状态，不会自动完成 Barrier。Lease Expiry 不是 Terminal。
+| 规范状态 | Owner / 含义 | D Barrier 可见性 |
+|---|---|---|
+| `ACCEPTED` | E：Event + Payload Ref + Idempotency Receipt + CompileIntent 已持久提交 | 尚未 Admission；不允许执行 |
+| `D_REGISTRATION_PENDING` | E：Registration 请求可能已提交；用稳定 ProducerWorkItemId/Digest 解析 | 未知；不得 Queue、Lease 或解引用 Source |
+| `REGISTERED` | D 已持久接受 ProducerWorkItem Registration，并返回/可查询 Registration Receipt | **是**；纳入 D Registration Ledger/High-water |
+| `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | E：已登记 Intent 等待 Dispatch、Retry 或 Replay；相同 ProducerWorkItemId，新 AttemptId | D Registration 仍开放；DLQ 与 Lease Expiry 都不是终态 |
+| `LEASED` | E：取得 Attempt/Lease；包含 Observed PermissionEpoch 和 ForgetFenceCursor | D 必须能把 Lease/Attempt Identity 关联到已登记 Work |
+| `RUNNING` | E：正在执行受保护读取/Extraction/Consolidation | D Registration 仍开放 |
+| `STAGED_PRIVATE` | E/Storage：不可变输出保存在 Private Staging；不可查询、不可发布 | D Registration 仍开放 |
+| `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | 每个必需 Source/Transitive Dependency 都有持久 D Registration Receipt；部分集合不可 Publish | D Dependency Inventory 已反映完整 Dependency 集 |
+| `PREPARE_HIDDEN` | Storage 侧标签 `PREPARED_HIDDEN`：每个已 Prepare 参与者继续隐藏；任何 Reader/Index/Cache/Snapshot/Delivery 都不得暴露。`PREPARED_HIDDEN` 等价于 `PREPARE_HIDDEN`，不是独立状态 | D Barrier 保持开放；不代表可见 |
+| `DECISION_PENDING` / `UNKNOWN_RECONCILIATION` | 协调者决策尚未持久化；受影响数据保持隐藏 | 只有按相同 Operation ID/Digest 回读到权威持久决策后 Barrier 才推进 |
+| `COMMIT_DECIDED` / `OWNER_COMMIT_PENDING` | 决策已持久化但操作仍不可见；参与者 Commit 尚未完成 | 在回读全部必需参与者 Commit 与匹配 PublicationReceipt 之前，D 看不到可见性 |
+| `PUBLISHED` | Final Publication Gate 成功；Publication Receipt 持久化，Artifact Visibility 原子切换 | 只有 Gate Evidence 后，D 才看到成功 Terminal Disposition |
+| `SUPPRESSED_QUARANTINED` | 无常规读取/发布；Staged 数据被隔离；记录抑制/取消/拒绝原因 | 在具备持久“未来不可能再发布”证据并获得 D 终态接受前不是终态 |
+| `TERMINAL` | D 接受的持久最终处置 | 只有 D 收到持久化 Terminal ACK 后，才可计入 Barrier |
+
+Published 与 CanonicalCommitted 是独立 Evidence 维度：派生物可以 Published，但不是 Canonical Memory；Canonical Commit 也不代表派生 Projection/Index 已 Published。`CanonicalCommitted` 是 D 证据，不是生命周期状态。适用时一个 Work Item 可以同时具有两种结果。`DeadLettered` 即 `DLQ_PARKED` 停放状态，不会自动完成 Barrier。Lease Expiry 不是 Terminal。
 
 ### 3.3 D 可观察状态与 E 内部状态
 

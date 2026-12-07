@@ -303,7 +303,7 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 | Recompile | 新 DerivationRunId，链接原始 Source/Intent | D 要求明确的 Linked Child/Re-admission 决策。是否需要独立 Child ProducerWorkItemId 仍为 OPEN-RECOMPILE-01。 |
 | Terminal Disposition | D ProducerWorkTerminalReceipt + 全部 Output/Attempt Evidence | 只有每个 Output 都有 Publication Receipt，或已 Suppressed/Quarantined 且不存在后续发布可能时，才可 CompleteProducerWork。 |
 
-正常路径：`REGISTERED → QUEUED → LEASED → RUNNING → STAGED → DEPENDENCY_REGISTERED → PUBLISH_PENDING → PUBLISHED`。Retry 在相同 WorkItemId 下以新 AttemptId 返回 QUEUED。DLQ/Lease Expiry 都不是终态。Suppression/Quarantine Terminal Path 必须具有持久化证据，证明未来不可能再发布。
+本节消费的 Work 生命周期是本文 §2 的唯一规范状态机；本 Phase 3.5 复述不新增状态、不新增转换。Retry 在相同 WorkItemId 下以新 AttemptId 重新进入 `RETRY_QUEUED`；`DLQ_PARKED` 与 Lease Expiry 都不是终态。Suppression/Quarantine Path 必须具备持久化的“未来不可能再发布”证据，并获得 D 终态接受。
 
 **D 已 DECIDED：** ProducerClass/WorkItem 区分；RegisterProducerWork/InstallForgetFence 共享排序；不可变 ProducerRegistryVersion + ProducerRegistrationHighWater；Dependency 在 Visibility 前持久化；最终 Publish Linearization；Terminal/Reconciliation Receipt。**OPEN：** 可调用 Transport/API 和 Wire Error；H/B/I Identity Serialization；I PermissionEpoch 当前决策绑定；I 全局 Inventory Reconciliation；准确 Recompile Child Identity；指定 Storage Owner 和已验证原子实现；可执行一致性测试。本文不声称任何 Endpoint/Implementation 已存在或通过。
 
