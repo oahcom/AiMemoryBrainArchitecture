@@ -53,9 +53,9 @@ document_metadata:
 
 本台账是绑定精确 commit 的证据快照，不是持续事实。任何后续变更都必须能判断它是否过期。
 
-1. **精确 SHA 绑定**：每条 `Last verified` 必须写完整 40 位 commit SHA，且必须等于本条证据实际核验的基线。不得使用短 SHA、`main`、`HEAD`、日期或“最近”等替代值。本轮基线为 `40afc35eb83761aa0f64dac893198bb064542a49`。
-2. **同 PR 刷新**：任何 PR 触及本台账引用的实现、测试、注册器、检查脚本或 workflow 时，必须在同一 PR 中刷新受影响的证据、判定和 `Last verified`。不得只修改实现而保留旧证据。
-3. **路径触及失效规则**：某条证据的 `Last verified` 之后，只要其引用路径发生变更，该条证据就必须重新核验；不得因为测试函数名未变而假定测试语义未变。
+1. **精确 SHA 绑定**：每条 `Last verified` 必须写完整 40 位 commit SHA，且必须等于本条证据实际核验的基线。不得使用短 SHA、`main`、`HEAD`、日期或“最近”等替代值。本台账历史 M20 审查基线为 `40afc35eb83761aa0f64dac893198bb064542a49`（仅对应 Issue #2620 源码覆盖审查快照，不代表后续 PR 的实时门禁运行）。
+2. **同 PR 刷新**：任何 PR 触及本台账引用的实现、测试、注册器、检查脚本或 workflow 时，必须在同一 PR 中刷新受影响的证据、判定和 `Last verified`；若 PR 仅移除 `rt_gates.json` 伪状态字段而未改动 `crates/**` 或 RT 测试目标（如 PR #2974），严禁伪造未生成的新 Run ID 或覆写历史审查 SHA，须明确以当前 `head` 的实时 `check_rt_gates.py --run` 及 `rt-gates-report.json` 实测为准。
+3. **路径触及失效规则**：某条证据的 `Last verified` 之后，只要其引用路径发生变更，该条证据就必须重新核验；不得因为测试函数名未变而假定测试语义未变，也不得以历史基线 `40afc35eb83761aa0f64dac893198bb064542a49` 的旧报告替代当前 PR `head` 的实时门禁实测。
 4. **提交数量阈值**：作为额外保鲜告警，统计每条 `Last verified` 之后触及其引用路径的提交数。达到或超过 10 个提交时，该条标记为需要刷新；该阈值是告警，不替代路径变更检查，也不自动证明证据失效。
 5. **注册器差异保留**：`rt_contract.json`、`rt_gates.json`、检查脚本、workflow 与本台账的独立判定必须分开记录。若它们之间存在状态或覆盖差异，必须保留差异及根因，不得通过修改台账文字将差异抹平。
 6. **失败与跳过不可折算为通过**：测试返回 0 但执行了 0 个测试、过滤掉目标测试、benchmark 场景 `SKIPPED`、只编译未执行，均不得作为对应行为已通过的证据。
@@ -70,7 +70,7 @@ document_metadata:
 - GitHub MCP：已按上述 SHA 读取 V3 冻结契约、中文与英文既有台账、`scripts/ci/rt_contract.json`、`scripts/ci/check_rt_contract.py`、`scripts/ci/rt_gates.json`、`scripts/ci/check_rt_gates.py` 及 RT-01–RT-20 指定测试源码。
 - 远程执行节点：`vm-43-ubuntu`。
 - 独立 worktree：`/tmp/rt2620-audit-40afc35`。
-- worktree 基线：`git rev-parse HEAD` 返回 `40afc35eb83761aa0f64dac893198bb064542a49`；审查开始时 `git status --short --branch` 显示工作树干净。
+- worktree 基线：历史 Issue #2620 审查时 `git rev-parse HEAD` 返回 `40afc35eb83761aa0f64dac893198bb064542a49` 且工作树干净；该历史基线与后续 PR #2974 在当前 `head` 上执行的实时门禁验证 Run 严格区分。
 - 工具链：VM 提供 Python 3 与 Cargo；Cargo 位于 `/home/ubuntu/.cargo/bin`。为避免改动仓库及污染工作目录，执行时将 `TMPDIR` 指向 `/var/tmp/rt2620-tmp`，将 `CARGO_TARGET_DIR` 指向 `/var/tmp/rt2620-cargo-target`。
 - 本轮执行没有修改仓库实现、测试、注册器或 workflow 文件。
 
@@ -118,15 +118,15 @@ RT SUMMARY: passed=20 failed=0 not_runnable=0 path_missing=0 registered_pending=
 RT gate evaluation: PASS (passed=20 failed=0 not_runnable=0 path_missing=0 registered_pending=0; 20/20 recorded runs)
 ```
 
-该执行报告绑定的 `commit_sha` 为：
+上述历史实测报告绑定的审查基线 `commit_sha` 为（仅属 Issue #2620 历史快照，不代表 PR #2974 当前 `head` 的实时 CI Run）：
 
 ```text
 40afc35eb83761aa0f64dac893198bb064542a49
 ```
 
-这证明 `rt_gates.json` 中登记的 20 个测试目标均产生了成功执行记录。它不证明每个目标覆盖了 V3 对应 RT 的全部子要求；测试函数选择、断言内容和未覆盖的契约边界仍按源码逐项审查。
+这仅证明历史审查基线 `40afc35eb83761aa0f64dac893198bb064542a49` 上 `rt_gates.json` 登记的 20 个测试目标均产生了成功执行记录，不代表每个目标覆盖了 V3 对应 RT 的全部子要求；测试函数选择、断言内容和未覆盖的契约边界仍按源码逐项审查。
 
-这 `20/20` 只由 `rt-gates-report.json` artifact（含 `commit_sha`）背书，不由注册器里的字段背书：`rt_gates.json` 已删除每条的 `status` 与 `evidence_run_url`，注册器不再保存第二种真值。门禁状态唯一来源是 `check_rt_gates.py --run` 的实时输出及其报告；本文件、注册器注释或任何历史记录都不能把红判成绿。
+按 §1.2 口径，PR #2974 不伪造未生成的新 Run ID，也不以 `40afc35eb83761aa0f64dac893198bb064542a49` 历史快照冒充当前验证：`rt_gates.json` 已删除每条的 `status` 与 `evidence_run_url`，注册器不再保存第二种真值。任何当前 PR 或分支的实时门禁状态均以 `check_rt_gates.py --run` 实时输出及其 `rt-gates-report.json` artifact 实测为准（GitHub Actions `pull_request` 工作流检出合成合并提交 `refs/pull/<n>/merge` 并记录其 `commit_sha`，直推/本地运行记录当前 `HEAD`）；本文件、注册器注释或任何历史记录都不能把红判成绿。
 
 特别说明：
 

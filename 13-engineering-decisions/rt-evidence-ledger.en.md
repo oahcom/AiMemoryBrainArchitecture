@@ -53,9 +53,9 @@ The previous ledger used four verdicts: `PROVEN`, `PARTIAL`, `NO-TEST-EXISTS`, a
 
 This ledger is an evidence snapshot bound to an exact commit, not a statement of continuously current facts. Every subsequent change must be assessable for whether it has made the evidence stale.
 
-1. **Exact SHA binding**: Every `Last verified` value must contain the full 40-character commit SHA and must equal the baseline on which the evidence was actually verified. A short SHA, `main`, `HEAD`, a date, or a value such as "recently" must not be used as a substitute. The baseline for this review is `40afc35eb83761aa0f64dac893198bb064542a49`.
-2. **Refresh in the same PR**: Any PR that touches implementation, tests, registries, check scripts, or workflows referenced by this ledger must refresh the affected evidence, verdict, and `Last verified` value in that same PR. Implementation must not be changed while retaining stale evidence.
-3. **Path-touch invalidation rule**: Once a path referenced by an evidence entry changes after that entry's `Last verified` SHA, the evidence entry must be re-verified. The fact that a test function name has not changed must not be used to assume that its test semantics have not changed.
+1. **Exact SHA binding**: Every `Last verified` value must contain the full 40-character commit SHA and must equal the baseline on which the evidence was actually verified. A short SHA, `main`, `HEAD`, a date, or a value such as "recently" must not be used as a substitute. The historical M20 audit baseline for this ledger is `40afc35eb83761aa0f64dac893198bb064542a49` (recording only the Issue #2620 source-coverage snapshot, not live gate runs for subsequent PRs).
+2. **Refresh in the same PR**: Any PR that touches implementation, tests, registries, check scripts, or workflows referenced by this ledger must refresh the affected evidence, verdict, and `Last verified` value in that same PR; where a PR only removes unbacked status fields from `rt_gates.json` without changing `crates/**` or RT test targets (such as PR #2974), it must not fabricate an ungenerated Run ID or overwrite the historical audit SHA, and must instead state that live gate status is governed strictly by the current `head` commit's live `check_rt_gates.py --run` and `rt-gates-report.json` measurement.
+3. **Path-touch invalidation rule**: Once a path referenced by an evidence entry changes after that entry's `Last verified` SHA, the evidence entry must be re-verified. Neither an unchanged test function name nor a historical report bound to `40afc35eb83761aa0f64dac893198bb064542a49` may be treated as a substitute for live gate verification on the current PR `head`.
 4. **Commit-count threshold**: As an additional freshness warning, count the commits touching each entry's referenced paths after its `Last verified` SHA. When the count reaches or exceeds 10, mark that entry as requiring refresh. This threshold is an alert; it does not replace the path-change check and does not automatically prove that the evidence is invalid.
 5. **Preserve registry differences**: The independent statuses of `rt_contract.json`, `rt_gates.json`, check scripts, workflows, and this ledger must be recorded separately. If their statuses or coverage differ, the differences and root causes must be retained; do not erase those differences by changing the ledger's wording.
 6. **Failures and skips must not be converted into passes**: A test command returning 0 while executing 0 tests, filtering out the target test, a benchmark scenario reported as `SKIPPED`, or compilation without execution must not be treated as evidence that the corresponding behavior passed.
@@ -70,7 +70,7 @@ This ledger is an evidence snapshot bound to an exact commit, not a statement of
 - GitHub MCP: Read the V3 frozen contract, existing Chinese and English ledgers, `scripts/ci/rt_contract.json`, `scripts/ci/check_rt_contract.py`, `scripts/ci/rt_gates.json`, `scripts/ci/check_rt_gates.py`, and the designated RT-01–RT-20 test sources at the SHA above.
 - Remote execution node: `vm-43-ubuntu`.
 - Independent worktree: `/tmp/rt2620-audit-40afc35`.
-- Worktree baseline: `git rev-parse HEAD` returned `40afc35eb83761aa0f64dac893198bb064542a49`; at the start of the audit, `git status --short --branch` showed a clean working tree.
+- Worktree baseline: During the historical Issue #2620 audit, `git rev-parse HEAD` returned `40afc35eb83761aa0f64dac893198bb064542a49` on a clean working tree; this historical baseline is strictly distinct from live gate-verification runs executed on the current PR #2974 `head`.
 - Toolchain: The VM provides Python 3 and Cargo; Cargo is located at `/home/ubuntu/.cargo/bin`. To avoid modifying the repository or polluting the working directory, execution set `TMPDIR` to `/var/tmp/rt2620-tmp` and `CARGO_TARGET_DIR` to `/var/tmp/rt2620-cargo-target`.
 - No repository implementation, test, registry, or workflow files were modified during this review.
 
@@ -118,15 +118,15 @@ RT SUMMARY: passed=20 failed=0 not_runnable=0 path_missing=0 registered_pending=
 RT gate evaluation: PASS (passed=20 failed=0 not_runnable=0 path_missing=0 registered_pending=0; 20/20 recorded runs)
 ```
 
-The `commit_sha` bound to this execution report is:
+The historical audit baseline `commit_sha` bound to the execution report above is (Issue #2620 historical snapshot only, not a live CI run for PR #2974's current `head`):
 
 ```text
 40afc35eb83761aa0f64dac893198bb064542a49
 ```
 
-This proves that all 20 test targets registered in `rt_gates.json` produced successful execution records. It does not prove that every target covers all sub-requirements of its corresponding V3 RT. Test-function selection, assertion content, and uncovered contract boundaries are still reviewed individually against the source.
+This proves only that all 20 test targets registered in `rt_gates.json` produced successful execution records at the historical audit baseline `40afc35eb83761aa0f64dac893198bb064542a49`. It does not prove that every target covers all sub-requirements of its corresponding V3 RT. Test-function selection, assertion content, and uncovered contract boundaries are still reviewed individually against the source.
 
-That `20/20` is backed only by the `rt-gates-report.json` artifact (which carries a `commit_sha`), never by a registry field: `status` and `evidence_run_url` have been removed from every `rt_gates.json` row, so the registry no longer stores a second truth. The only source of gate state is the live output of `check_rt_gates.py --run` and its report; this document, a registry comment, or any historical record cannot turn a red run green.
+Per §1.2, PR #2974 neither fabricates an ungenerated Run ID nor substitutes the historical `40afc35eb83761aa0f64dac893198bb064542a49` snapshot for live verification: `status` and `evidence_run_url` have been removed from every `rt_gates.json` row, so the registry no longer stores a second truth. For PR #2974 and every subsequent commit, live gate status is governed strictly by the real-time `check_rt_gates.py --run` output and its `rt-gates-report.json` artifact (GitHub Actions `pull_request` workflows check out the synthetic merge commit `refs/pull/<n>/merge` and record its `commit_sha`, while push/local runs record current `HEAD`); this document, a registry comment, or any historical record cannot turn a red run green.
 
 In particular:
 
