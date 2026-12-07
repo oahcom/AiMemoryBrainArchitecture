@@ -292,4 +292,3 @@ The following are historical observations recorded by this workstream's source r
 **Workstream D status:** the final-request semantic boundary is defined in this proposal; Full Applied cross-owner freeze and runtime execution remain unverified. This is the document's bounded disposition, not a live repository or CI status assertion.
 
 No Applied schema is established as globally frozen by this review. No production Adapter certification, model attention/use claim or executed end-to-end test is asserted.
-

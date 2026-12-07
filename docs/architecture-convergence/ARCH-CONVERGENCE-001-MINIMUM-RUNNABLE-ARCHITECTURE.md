@@ -400,4 +400,3 @@ This proposal may be considered aligned with the approved Phase 1 architecture o
 The Phase 1 physical database decision is not an exit criterion awaiting selection: OD-01 has already approved one physical SQLite file, `brain.sqlite`. What remains is implementation conformance, operational calibration and evidence-based acceptance. No PostgreSQL or multi-file alternative is implied.
 
 **Disposition: Phase 1 uses one physical SQLite file (`brain.sqlite`), one coordinated SQLite write transaction boundary, and the workspace dependency architecture frozen by V3. Implementation readiness and production claims remain conditional on the required conformance and safety evidence.**
-
