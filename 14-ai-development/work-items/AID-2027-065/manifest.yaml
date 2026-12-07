@@ -22,7 +22,7 @@ initial_authoring_base:
   commit_sha: "6cbcc2521611c11ef977fb02a85c71eaf3cc02bb"
 reconciled_pr_target_base:
   branch: release/2026-12-07
-  commit_sha: "261cce47897d8fa5a93492f8004c462dd344e47d"
+  commit_sha: "52dd4e8b09740348825ac8e340dbf07493340f06"
 prompt_file: "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
 prompt_sha256: "dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d"
 prompt_bytes: 2972
