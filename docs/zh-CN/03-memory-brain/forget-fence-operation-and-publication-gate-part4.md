@@ -1,3 +1,55 @@
+---
+document_metadata:
+  domain: "memory-brain"
+  role: "design-specification"
+  lifecycle:
+    approval:
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approved_version:
+        scheme: "content-hash"
+        value: "d0312a2b0c37a84238e2a7bd4665b06467d7d67026324977ef4fb491fb98e047"
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "Split reading copy (Part 4, Chinese) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Storage & Persistence Owner designation is traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02). Implementation and conformance verification remain OPEN/Unverified."
+    usage_status: "Active"
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "D ForgetFence, producer admission, barrier and publication eligibility semantics"
+    canonical_scope_id: "memory-brain/forget-fence-publication-gate-part4"
+    canonical_scope_keywords:
+      - "memory-brain"
+      - "forget-fence"
+      - "producer-admission"
+      - "publication-gate"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Informative"
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with the Storage & Persistence Owner designation traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02)."
+    en: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    zh-CN: null
+  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+---
+
 # Forget Fence 原子性 — 第 4 部分：JF-10 / COC Owner 决议
 
 - 文档 ID：D-FORGET-GATE-001-P4
