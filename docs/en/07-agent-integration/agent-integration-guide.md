@@ -13,7 +13,7 @@ document_metadata:
         value: "761274ec81dcced53a1f7eeb51faaf97103e23d56b528f68a4ed50a8eb00a7dd"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "07-agent-integration/agent-integration-overview.md"
         - "PR #430 comments 7061007191, 7061333647 and 7061563540"
@@ -24,7 +24,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Explanatory guide paired with the current C canonical source; exact operation registry remains open."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null

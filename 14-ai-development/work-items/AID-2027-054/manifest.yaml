@@ -11,12 +11,12 @@ status: IMPLEMENTED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
-acceptance_authority: NOT_ASSIGNED
+acceptance_authority: Owner
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: main
-base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+base_branch: main # implementation/source baseline on origin/main; not the PR integration target
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49" # implementation/source baseline SHA; PR #2862 integration base was release/2026-12-07 at 6be0154123b214177cbae29f76cd7bb82db72016
 prompt_file: "14-ai-development/work-items/AID-2027-054/prompt-v1.md"
 prompt_sha256: "8121474d7f9d3c15d63562ce2ef02a51ea3fd7bcdf54163cf79aee5aa0c217e8"
 prompt_bytes: 8861
@@ -155,5 +155,5 @@ review:
   evidence_refs: []
   blocker_reason: "The first cold-start review round returned REJECT: Reviewer A 0 P0 / 4 P1, Reviewer B 0 P0 / 4 P1, Reviewer C 0 P0 / 2 P1. Finalization corrections are recorded; the second independent cold-start review round has not started and remains pending."
   exception_ref: null
-  reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
-  reviewed_head_sha: "4c30aa8a94ec2bddabe32c9a6eb2fa264e44ee46" # HISTORICAL_ONLY: pre-finalization review snapshot; not the current PR HEAD.
+  reviewed_base_sha: null # HISTORICAL_ONLY: prior review base; no current Work Item review binding.
+  reviewed_head_sha: null # HISTORICAL_ONLY: pre-finalization snapshot 4c30aa8a94ec2bddabe32c9a6eb2fa264e44ee46; no current Work Item review binding.

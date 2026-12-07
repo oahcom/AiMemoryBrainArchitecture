@@ -1,20 +1,18 @@
 work_item_id: AID-2027-015
 title: "RT-20 Contract Convergence and Restore Gate Hardening"
 class: CODE/TEST
-risk: R3
+risk: R2
 risk_rationale: >-
-  The implementation covers Forget/deletion, authorization, recovery,
-  restore-gate protection, anti-rollback integrity and physical purge
-  evidence. These are explicitly R3 categories under
-  ai-development-standard.md section 4. The NR-001 independent review
-  evaluates the exact historical implementation and its governance
-  evidence. Review completion does not constitute production-level
-  physical erasure certification.
+  This work changes cross-crate runtime contract tests, SQLite restore-gate
+  behavior, and CI contract validation. The affected boundaries include
+  authorization, forget, replay, evidence construction, and storage
+  consistency. The changes remain within existing architecture boundaries
+  and are covered by focused verification across RT-01 through RT-20.
 status: IMPLEMENTED
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
-acceptance_authority: "USER-PRINCIPAL-DELEGATED (L0 Human Proxy, Issue #2837)"
+acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-05"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -139,49 +137,11 @@ implementation:
 
 review:
   required: true
-  status: PASSED
+  status: PENDING
   implementation_identity: "6b139e7e-cf28-83ec-85f4-3cb46c0708b8"
-  reviewer_identity: "chatgpt:6b14f998-678c-83ea-80ca-00b8bf0623b1 (NR-001 independent session)"
-  evidence_refs:
-    - "14-ai-development/work-items/AID-2027-015/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-015/session-evidence.md"
-    - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2837"
-    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2789"
-    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2833"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "a7834edfb0a401d1568555b781768c77edd65a35"
-  reviewed_head_sha: "87540589cba75c762228d33bfaaa26e3241fe9ce"
-
-human_proxy_di_convergence:
-  issue: 2837
-  date: "2026-12-06"
-  authority:
-    type: repository_owner_delegation
-    delegated_team: L0
-    role: Human Proxy
-    scope: release_train_governance_convergence
-    direct_owner_impersonation: false
-  status: RECORDED
-  owner_d_contract:
-    responsibility: canonical_forget_lifecycle_and_domain_completion
-    convergence_status: RECORDED_BY_HUMAN_PROXY
-  owner_i_contract:
-    responsibility: authorization_security_privacy_retention_and_evidence
-    convergence_status: RECORDED_BY_HUMAN_PROXY
-  joint_contract:
-    convergence_status: ACCEPTED_FOR_RELEASE_TRAIN_GOVERNANCE
-    historical_owner_records_preserved: true
-  implementation_evidence:
-    pr_2789_merge_commit: "87540589cba75c762228d33bfaaa26e3241fe9ce"
-    pr_2833_code_change_commit: "23d2bd25f47b5e1b3bf9a210af0b695a6805d096"
-    pr_2833_merge_status: NOT_ASSERTED_BY_THIS_RECORD
-  production_boundary:
-    production_physical_erasure_certification: PENDING
-    production_restore_certification: PENDING
-    production_gate_required: true
-  disclosure: >-
-    Proxy sign-off is limited to release-train governance convergence.
-    Production-level physical erasure certification remains subject to
-    separate subsequent production gates. No individual Owner D or Owner I
-    signature is fabricated or implied.
+  reviewed_base_sha: null
+  reviewed_head_sha: null
