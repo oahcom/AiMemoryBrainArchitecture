@@ -48,6 +48,10 @@ class ReleaseTrainTests(unittest.TestCase):
             if args[1:3] == ["pr", "view"]:
                 return json.dumps({
                     "headRefOid": f"{int(args[3]):040x}",
+                    "state": "OPEN",
+                    "baseRefName": "main",
+                    "labels": [{"name": READY_LABEL}],
+                    "isDraft": False,
                     "statusCheckRollup": [{"name": REQUIRED_CHECKS[0], "conclusion": "success"}],
                     "comments": [{"body": f"evidence for {args[3]}"}],
                 })
@@ -83,7 +87,10 @@ class ReleaseTrainTests(unittest.TestCase):
             calls.append(list(args))
             if args[1:3] == ["pr", "list"]:
                 return json.dumps(metadata)
-            return json.dumps({"statusCheckRollup": [], "comments": []})
+            return json.dumps({
+                "state": "OPEN", "baseRefName": "main", "labels": [],
+                "isDraft": False, "statusCheckRollup": [], "comments": [],
+            })
 
         gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
         with mock.patch.object(gh, "_run", side_effect=fake_run):
@@ -101,7 +108,10 @@ class ReleaseTrainTests(unittest.TestCase):
         metadata = [{"number": 1, "title": "candidate", "headRefOid": "a" * 40, "baseRefName": "main", "isDraft": False, "labels": []}]
         gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
         list_output = json.dumps(metadata)
-        detail_output = json.dumps({"headRefOid": "a" * 40, "statusCheckRollup": [], "comments": []})
+        detail_output = json.dumps({
+            "headRefOid": "a" * 40, "state": "OPEN", "baseRefName": "main",
+            "labels": [], "isDraft": False, "statusCheckRollup": [], "comments": [],
+        })
         with mock.patch.object(gh, "_run", side_effect=[RuntimeError("HTTP 502: Bad Gateway"), list_output, detail_output]) as run, \
              mock.patch("scripts.ci.release_train.time.sleep") as sleep:
             prs = gh.list_ready_prs()
@@ -125,7 +135,10 @@ class ReleaseTrainTests(unittest.TestCase):
                 if args[args.index("--base") + 1] == "main":
                     return "[]"
                 return json.dumps([{"number": 9, "title": "release candidate", "headRefOid": "9" * 40, "isDraft": False, "labels": []}])
-            return json.dumps({"headRefOid": "9" * 40, "statusCheckRollup": [], "comments": []})
+            return json.dumps({
+                "headRefOid": "9" * 40, "state": "OPEN", "baseRefName": release,
+                "labels": [], "isDraft": False, "statusCheckRollup": [], "comments": [],
+            })
 
         with mock.patch.object(gh, "_run", side_effect=fake_run):
             prs = gh.list_ready_prs(today_branch=release)
@@ -145,7 +158,12 @@ class ReleaseTrainTests(unittest.TestCase):
             if args[1:3] == ["pr", "list"]:
                 return json.dumps(metadata)
             self.assertIn("headRefOid,statusCheckRollup,comments", args[-1])
-            return json.dumps({"headRefOid": stage_two_sha, "statusCheckRollup": [{"name": "CI", "conclusion": "success"}], "comments": [{"body": "snapshot for new head"}]})
+            return json.dumps({
+                "headRefOid": stage_two_sha, "state": "OPEN", "baseRefName": "main",
+                "labels": [], "isDraft": False,
+                "statusCheckRollup": [{"name": "CI", "conclusion": "success"}],
+                "comments": [{"body": "snapshot for new head"}],
+            })
 
         with mock.patch.object(gh, "_run", side_effect=fake_run):
             prs = gh.list_ready_prs()
@@ -166,7 +184,15 @@ class ReleaseTrainTests(unittest.TestCase):
             if args[1:3] == ["pr", "list"]:
                 return json.dumps(metadata)
             if args[3] == "1":
-                return json.dumps({"headRefOid": "a" * 40, "statusCheckRollup": [], "comments": []})
+                return json.dumps({
+                    "headRefOid": "a" * 40,
+                    "state": "OPEN",
+                    "baseRefName": "main",
+                    "labels": [],
+                    "isDraft": False,
+                    "statusCheckRollup": [],
+                    "comments": [],
+                })
             raise RuntimeError("HTTP 502: Bad Gateway")
 
         with mock.patch.object(gh, "_run", side_effect=fake_run) as run, \
@@ -201,12 +227,17 @@ class ReleaseTrainTests(unittest.TestCase):
             "number": 988, "title": "candidate", "headRefOid": "f" * 40,
             "baseRefName": "main", "isDraft": False, "labels": [],
         }]
+        phase_two_fields = {
+            "state": "OPEN", "baseRefName": "main", "labels": [],
+            "isDraft": False,
+        }
         malformed_details = (
-            {"statusCheckRollup": "success", "comments": []},
-            {"statusCheckRollup": ["success"], "comments": []},
-            {"statusCheckRollup": [], "comments": "looks fine"},
-            {"statusCheckRollup": [], "comments": ["not an object"]},
-            {"headRefOid": 123, "statusCheckRollup": [], "comments": []},
+            {**phase_two_fields, "statusCheckRollup": "success", "comments": []},
+            {**phase_two_fields, "statusCheckRollup": ["success"], "comments": []},
+            {**phase_two_fields, "statusCheckRollup": [], "comments": "looks fine"},
+            {**phase_two_fields, "statusCheckRollup": [], "comments": ["not an object"]},
+            {**phase_two_fields, "headRefOid": 123, "statusCheckRollup": [], "comments": []},
+            {**phase_two_fields, "labels": ["malformed"], "statusCheckRollup": [], "comments": []},
         )
         for details in malformed_details:
             with self.subTest(details=details):
@@ -251,6 +282,192 @@ class ReleaseTrainTests(unittest.TestCase):
                 gh._run_with_transient_retry(["gh", "pr", "view", "1"])
         self.assertEqual(nontransient.call_count, 1)
         no_sleep.assert_not_called()
+
+    def test_list_ready_prs_revalidates_phase_two_readiness_state_and_base(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import BLOCKING_LABELS, GitHubCLI
+
+        metadata = [{
+            "number": 321, "title": "candidate", "headRefOid": "a" * 40,
+            "baseRefName": "main", "isDraft": False, "labels": [{"name": READY_LABEL}],
+        }]
+        valid_detail = {
+            "headRefOid": "a" * 40, "state": "OPEN", "baseRefName": "main",
+            "labels": [{"name": READY_LABEL}], "isDraft": False,
+            "statusCheckRollup": [], "comments": [],
+        }
+        invalid_details = (
+            {"labels": []},
+            {"isDraft": True},
+            {"labels": [{"name": READY_LABEL}, {"name": BLOCKING_LABELS[0]}]},
+            {"state": "CLOSED"},
+            {"state": "MERGED"},
+            {"state": None},
+            {"state": "__missing__"},
+            {"baseRefName": "develop"},
+            {"baseRefName": None},
+            {"baseRefName": "__missing__"},
+        )
+
+        for changes in invalid_details:
+            with self.subTest(changes=changes):
+                gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+                detail = dict(valid_detail)
+                for key, value in changes.items():
+                    if value == "__missing__":
+                        detail.pop(key, None)
+                    else:
+                        detail[key] = value
+
+                def fake_run(args, **kwargs):
+                    if args[1:3] == ["pr", "list"]:
+                        return json.dumps(metadata)
+                    requested = args[args.index("--json") + 1]
+                    self.assertIn("headRefOid,statusCheckRollup,comments", requested)
+                    for field in ("state", "baseRefName", "labels", "isDraft"):
+                        self.assertIn(field, requested.split(","))
+                    return json.dumps(detail)
+
+                with mock.patch.object(gh, "_run", side_effect=fake_run):
+                    self.assertEqual(gh.list_ready_prs(), [])
+
+    def test_list_ready_prs_uses_phase_two_labels_for_candidate_snapshot(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        metadata = [{
+            "number": 322, "title": "candidate", "headRefOid": "b" * 40,
+            "baseRefName": "main", "isDraft": False, "labels": [],
+        }]
+        detail = {
+            "headRefOid": "b" * 40, "state": "OPEN", "baseRefName": "main",
+            "labels": [{"name": READY_LABEL}], "isDraft": False,
+            "statusCheckRollup": [], "comments": [],
+        }
+
+        def fake_run(args, **kwargs):
+            return json.dumps(metadata if args[1:3] == ["pr", "list"] else detail)
+
+        with mock.patch.object(gh, "_run", side_effect=fake_run):
+            candidates = gh.list_ready_prs()
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0].labels, [READY_LABEL])
+        self.assertFalse(candidates[0].is_draft)
+
+    def test_read_only_queries_and_git_fetch_clone_retry_transient_gateway_errors(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        cases = (
+            ("list_open_prs_by_base", lambda: gh.list_open_prs_by_base("main"), "[]"),
+            ("get_pr_metadata", lambda: gh.get_pr_metadata(1), "{}"),
+            ("list_open_prs_for_diagnostics", gh.list_open_prs_for_diagnostics, "[]"),
+            ("get_branch_sha", lambda: gh.get_branch_sha("main"), json.dumps({"object": {"sha": "a" * 40}})),
+            ("compare_branches", lambda: gh.compare_branches("main", "release/test"), "{}"),
+            ("get_branch_protection", lambda: gh.get_branch_protection("main"), "{}"),
+            ("get_check_runs", lambda: gh.get_check_runs("a" * 40), '{"check_runs": []}'),
+            (
+                "_resolve_tag_commit_sha",
+                lambda: gh._resolve_tag_commit_sha({"object": {"type": "tag", "sha": "tag-sha"}}),
+                json.dumps({"object": {"sha": "b" * 40}}),
+            ),
+        )
+        for name, call, response in cases:
+            with self.subTest(query=name):
+                with mock.patch.object(
+                    gh, "_run",
+                    side_effect=[RuntimeError("HTTP 502: Bad Gateway"), response],
+                ) as run, mock.patch("scripts.ci.release_train.time.sleep"):
+                    call()
+                self.assertEqual(run.call_count, 2)
+
+        for subargs in (
+            ["fetch", "origin", "main"],
+            ["clone", "https://github.com/oahcom/example.git", "/tmp/example"],
+        ):
+            with self.subTest(git_command=subargs[0]):
+                with mock.patch.object(
+                    gh, "_run",
+                    side_effect=[RuntimeError("HTTP 503: Service Unavailable"), "ok"],
+                ) as run, mock.patch("scripts.ci.release_train.time.sleep"):
+                    self.assertEqual(
+                        gh._git_remote(subargs, cwd="/tmp/work", timeout=37), "ok"
+                    )
+                self.assertEqual(run.call_count, 2)
+                for call in run.call_args_list:
+                    self.assertEqual(call.kwargs["cwd"], "/tmp/work")
+                    self.assertIsNotNone(call.kwargs["env"])
+                    self.assertEqual(call.kwargs["timeout"], 37)
+
+    def test_transient_retry_refuses_mutations_and_mutating_call_sites_do_not_retry(self) -> None:
+        from types import SimpleNamespace
+        from unittest import mock
+        from scripts.ci import release_train as rt
+
+        gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        mutating_commands = (
+            ["gh", "api", "-X", "POST", "repos/example/issues"],
+            ["gh", "api", "-X", "PUT", "repos/example/branches/main/protection"],
+            ["gh", "api", "-X", "PATCH", "repos/example/git/refs/heads/main"],
+            ["gh", "api", "-X", "DELETE", "repos/example/issues/1/labels/ready"],
+            ["gh", "api", "-f=body=duplicate-risk", "repos/example/issues"],
+            ["gh", "api", "-F=body=duplicate-risk", "repos/example/issues"],
+            ["gh", "api", "-fbody=duplicate-risk", "repos/example/issues"],
+            ["gh", "api", "-Fbody=duplicate-risk", "repos/example/issues"],
+            ["gh", "api", "--input=-", "repos/example/issues"],
+            ["gh", "api", "--input=payload.json", "repos/example/issues"],
+            ["gh", "api", "graphql"],
+            ["gh", "pr", "edit", "1", "--base", "main"],
+            ["gh", "pr", "merge", "1"],
+            ["gh", "release", "create", "v1"],
+            ["git", "push", "origin", "main"],
+        )
+        for command in mutating_commands:
+            with self.subTest(command=command):
+                with self.assertRaisesRegex(ValueError, "read-only"):
+                    gh._run_with_transient_retry(command)
+
+        failed_process = SimpleNamespace(returncode=1, stdout="", stderr="HTTP 502: Bad Gateway")
+        with mock.patch.object(rt.subprocess, "run", return_value=failed_process) as proc:
+            with self.assertRaisesRegex(RuntimeError, "502"):
+                gh._run(["gh", "pr", "merge", "1"])
+        self.assertEqual(proc.call_count, 1)
+
+        with mock.patch.object(
+            gh, "_run", side_effect=RuntimeError("HTTP 502: Bad Gateway")
+        ) as run:
+            with self.assertRaisesRegex(RuntimeError, "502"):
+                gh._git_remote(["push", "origin", "main"])
+        run.assert_called_once()
+
+        with mock.patch.object(rt.subprocess, "run", return_value=failed_process):
+            with mock.patch.object(
+                gh, "_run", side_effect=RuntimeError("HTTP 502: Bad Gateway")
+            ) as run:
+                with self.assertRaisesRegex(RuntimeError, "502"):
+                    gh.ensure_branch("release/test", "a" * 40)
+            run.assert_called_once()
+
+        with mock.patch.object(rt.subprocess, "run", return_value=failed_process):
+            with mock.patch.object(
+                gh, "_run", side_effect=RuntimeError("HTTP 502: Bad Gateway")
+            ) as run:
+                with self.assertRaisesRegex(RuntimeError, "502"):
+                    gh.create_github_release("v2026.12.06", "a" * 40, "notes")
+            run.assert_called_once()
+
+        with mock.patch.object(rt.subprocess, "run", return_value=SimpleNamespace(
+            returncode=0, stdout="", stderr=""
+        )):
+            with mock.patch.object(gh, "_run", side_effect=["", RuntimeError(
+                "HTTP 502: Bad Gateway"
+            )]) as run:
+                with self.assertRaisesRegex(RuntimeError, "502"):
+                    gh.eject_pr(1, "test")
+            self.assertEqual(run.call_count, 2)
+            self.assertIn("/issues/1/comments", run.call_args_list[-1].args[0][4])
 
     def test_daily_release_branches_and_tag_cst_year_rollover(self) -> None:
         dt = datetime(2026, 12, 31, 14, 0, 0, tzinfo=timezone.utc)

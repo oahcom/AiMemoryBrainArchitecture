@@ -839,11 +839,50 @@ class GitHubCLI:
         *,
         attempts: int = 3,
         backoff_seconds: float = 0.5,
+        cwd: Optional[str] = None,
+        env: Optional[Dict[str, str]] = None,
+        timeout: Optional[int] = None,
     ) -> str:
-        """Retry bounded GitHub transient gateway failures without retrying other errors."""
+        """Retry transient gateway failures only for explicitly read-only commands."""
+        argv = [str(arg) for arg in args]
+        retryable = (
+            len(argv) >= 3
+            and argv[:2] == ["gh", "pr"]
+            and argv[2] in {"list", "view"}
+        )
+        if len(argv) >= 2 and argv[:2] == ["gh", "api"]:
+            method = "GET"
+            for index, arg in enumerate(argv[2:], start=2):
+                if arg in {"-X", "--method"}:
+                    if index + 1 >= len(argv):
+                        method = ""
+                        break
+                    method = argv[index + 1].upper()
+                elif arg.startswith("--method="):
+                    method = arg.split("=", 1)[1].upper()
+                elif arg.startswith("-X") and len(arg) > 2:
+                    method = arg[2:].upper()
+                elif arg == "--" or arg.strip("/").lower() == "graphql" or arg.startswith("-"):
+                    method = ""
+                    break
+            retryable = method == "GET"
+        if len(argv) >= 2 and argv[0] == "git" and argv[1] in {"fetch", "clone"}:
+            retryable = True
+        if not retryable:
+            raise ValueError(
+                "Transient retry is restricted to read-only gh queries and git fetch/clone"
+            )
+
         for attempt in range(attempts):
             try:
-                return self._run(args)
+                run_kwargs = {}
+                if cwd is not None:
+                    run_kwargs["cwd"] = cwd
+                if env is not None:
+                    run_kwargs["env"] = env
+                if timeout is not None:
+                    run_kwargs["timeout"] = timeout
+                return self._run(args, **run_kwargs)
             except RuntimeError as exc:
                 message = str(exc)
                 if not any(code in message for code in ("HTTP 502", "HTTP 503", "HTTP 504", "502 Bad Gateway", "503 Service Unavailable", "504 Gateway Timeout")):
@@ -872,7 +911,12 @@ class GitHubCLI:
         for idx, (k, v) in enumerate(cfg_items):
             env[f"GIT_CONFIG_KEY_{idx}"] = k
             env[f"GIT_CONFIG_VALUE_{idx}"] = v
-        return self._run(["git", *subargs], cwd=cwd, env=env, timeout=timeout)
+        command = ["git", *subargs]
+        if subargs and subargs[0] in {"fetch", "clone"}:
+            return self._run_with_transient_retry(
+                command, cwd=cwd, env=env, timeout=timeout
+            )
+        return self._run(command, cwd=cwd, env=env, timeout=timeout)
 
     def reconcile_main_protection(self, required_checks: Sequence[str], *, locked: bool = True) -> None:
         """Declaratively reconcile main branch protection against the authoritative required contexts."""
@@ -923,7 +967,7 @@ class GitHubCLI:
         raise RuntimeError(f"Unable to inspect branch {branch}: {error.strip()}")
 
     def get_branch_sha(self, branch: str) -> str:
-        out = self._run([
+        out = self._run_with_transient_retry([
             "gh", "api",
             f"repos/{self.repo}/git/ref/heads/{urllib.parse.quote(branch, safe='/')}",
         ])
@@ -934,7 +978,7 @@ class GitHubCLI:
         return sha
 
     def compare_branches(self, base: str, head: str) -> Dict[str, Any]:
-        out = self._run([
+        out = self._run_with_transient_retry([
             "gh", "api",
             f"repos/{self.repo}/compare/"
             f"{urllib.parse.quote(base, safe='')}...{urllib.parse.quote(head, safe='')}",
@@ -954,7 +998,7 @@ class GitHubCLI:
         ], input_text=json.dumps({"sha": sha, "force": False}))
 
     def list_open_prs_by_base(self, base: str) -> List[Dict[str, Any]]:
-        out = self._run([
+        out = self._run_with_transient_retry([
             "gh", "pr", "list", "-R", self.repo, "--base", base,
             "--state", "open", "--limit", "1000", "--json", "number",
         ])
@@ -966,7 +1010,7 @@ class GitHubCLI:
         self._run(["gh", "pr", "edit", str(pr_number), "-R", self.repo, "--base", new_base])
 
     def get_pr_metadata(self, pr_number: int) -> Dict[str, Any]:
-        out = self._run([
+        out = self._run_with_transient_retry([
             "gh", "pr", "view", str(pr_number), "-R", self.repo,
             "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit,closingIssuesReferences,files",
         ])
@@ -974,7 +1018,7 @@ class GitHubCLI:
 
     def list_open_prs_for_diagnostics(self) -> List[Dict[str, Any]]:
         """Fetch read-only open-PR issue/base metadata for integration diagnostics."""
-        out = self._run([
+        out = self._run_with_transient_retry([
             "gh", "pr", "list", "-R", self.repo, "--state", "open",
             "--limit", "1000", "--json", "number,baseRefName,closingIssuesReferences,files",
         ])
@@ -1031,7 +1075,9 @@ class GitHubCLI:
         )
 
     def get_branch_protection(self, branch: str) -> Dict[str, Any]:
-        out = self._run(["gh", "api", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection"])
+        out = self._run_with_transient_retry(
+            ["gh", "api", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection"]
+        )
         return json.loads(out)
 
     def _update_protection(self, branch: str, *, allow_force: Optional[bool], locked: bool) -> None:
@@ -1163,11 +1209,42 @@ class GitHubCLI:
             if should_enrich:
                 detail_out = self._run_with_transient_retry([
                     "gh", "pr", "view", str(num), "-R", self.repo,
-                    "--json", "headRefOid,statusCheckRollup,comments",
+                    "--json", "headRefOid,statusCheckRollup,comments,state,baseRefName,labels,isDraft",
                 ])
                 details = json.loads(detail_out)
                 if not isinstance(details, dict):
                     raise ValueError(f"Malformed enrichment payload for PR #{num}: expected object")
+
+                raw_detail_labels = details.get("labels")
+                if raw_detail_labels is None:
+                    raw_detail_labels = []
+                if not isinstance(raw_detail_labels, list):
+                    raise ValueError(f"Malformed labels for PR #{num}: expected list or null")
+                detail_labels: List[str] = []
+                for index, label in enumerate(raw_detail_labels):
+                    if not isinstance(label, dict) or not isinstance(label.get("name"), str):
+                        raise ValueError(
+                            f"Malformed label at index {index} for PR #{num}: expected object with string name"
+                        )
+                    detail_labels.append(label["name"])
+
+                detail_is_draft = details.get("isDraft")
+                if not isinstance(detail_is_draft, bool):
+                    raise ValueError(f"Malformed isDraft for PR #{num}: expected boolean")
+
+                # The second snapshot is authoritative for eligibility. Keep phase-one
+                # unlabeled entries available to the selector's existing skip reporting,
+                # but never let a previously-ready PR remain eligible after its label,
+                # draft state, blocking labels, state, or base changed.
+                if (
+                    details.get("state") != "OPEN"
+                    or details.get("baseRefName") != item["_actual_base"]
+                    or detail_is_draft
+                    or any(lb in BLOCKING_LABELS for lb in detail_labels)
+                    or (READY_LABEL in labels and READY_LABEL not in detail_labels)
+                ):
+                    continue
+
                 if "headRefOid" in details:
                     detail_head_sha = details["headRefOid"]
                     if not isinstance(detail_head_sha, str):
@@ -1207,8 +1284,8 @@ class GitHubCLI:
                 title=str(item.get("title") or ""),
                 head_sha=str(item.get("headRefOid") or ""),
                 created_at=str(item.get("createdAt") or item.get("updatedAt") or ""),
-                is_draft=is_draft,
-                labels=labels,
+                is_draft=detail_is_draft if should_enrich else is_draft,
+                labels=detail_labels if should_enrich else labels,
                 checks=checks,
                 comments=comments,
                 base_branch=str(item["_actual_base"]),
@@ -1216,7 +1293,9 @@ class GitHubCLI:
         return candidates
 
     def get_check_runs(self, sha: str) -> List[Dict[str, Any]]:
-        out = self._run(["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"])
+        out = self._run_with_transient_retry(
+            ["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"]
+        )
         return json.loads(out).get("check_runs", [])
 
     def eject_pr(self, pr_number: int, reason: str) -> None:
@@ -1244,7 +1323,9 @@ class GitHubCLI:
         if not sha:
             return None
         if obj.get("type") == "tag":
-            tag_obj = json.loads(self._run(["gh", "api", f"repos/{self.repo}/git/tags/{sha}"]))
+            tag_obj = json.loads(self._run_with_transient_retry(
+                ["gh", "api", f"repos/{self.repo}/git/tags/{sha}"]
+            ))
             return str((tag_obj.get("object") or {}).get("sha") or "").strip() or None
         return sha
 
