@@ -42,7 +42,7 @@ The Compiler must preserve the approved dependency and transaction architecture.
 
 The historical report treated the Fact/Claim relationship as ADR-BLOCKED.
 
-That statement is obsolete under the V3 frozen contract.
+OWNER-DECISION-FACT-CLAIM-001 supersedes only the earlier statement that no semantic option had been selected: it selects Option A (separate Fact attestation and Claim proposition), with FactRevision -> ClaimRevision 1:N as the semantic relationship; B-ADR-FACT-CLAIM-001 remains ADR-BLOCKED for canonical schema freeze and downstream implementation mapping until its own §8 conditions are satisfied, and no consumer may treat this semantic selection as schema-freeze authority.
 
 The frozen relationship is:
 

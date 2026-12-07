@@ -43,7 +43,7 @@ Compiler 必须遵守批准的依赖和事务架构。
 
 历史报告曾将 Fact/Claim 关系描述为 ADR-BLOCKED。
 
-根据 V3 冻结契约，该表述已经过时。
+OWNER-DECISION-FACT-CLAIM-001 仅取代了“尚未选择任何语义选项”这一早期表述：该决议已选择 Option A（Fact attestation 与 Claim proposition 分离），并确定 FactRevision -> ClaimRevision 1:N 为语义关系；在该决议自身 §8 条件满足之前，B-ADR-FACT-CLAIM-001 对规范 Schema 冻结及下游实现映射仍保持 ADR-BLOCKED，任何消费者均不得将该语义选择视为 Schema 冻结授权。
 
 当前冻结关系为：
 
