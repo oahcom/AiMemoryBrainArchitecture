@@ -161,7 +161,7 @@ ActivationRecommendation is advisory only. G alone decides Context mutations and
 
 - Request admission binds authenticated Principal, trusted owner/applicability ScopeRefs, purpose, I PermissionEpoch (policy-domain/issuer scoped) and current D ForgetFence. Query text and payload-supplied ActorRef/ScopeRef/producer labels are not authority.
 - Each candidate-producing adapter enforces Scope and permission before candidate emission. Each exact hit is canonical-revalidated for MemoryVersion, AggregateRevision where relevant, LifecycleEventCursor, source lineage, D fence coverage and independent authorization of Memory, Entity, Relation, Evidence and Provenance.
-- Fusion/reranking/materialization accept only revalidated candidates. Any epoch/fence change or unverifiable ordering causes cancellation plus suppression; cancellation is not the safety proof.
+- Fusion/reranking/materialization accept only revalidated candidates. Any I `PermissionEpoch` or D `ForgetFenceGeneration`/`ForgetFenceCursor` change or unverifiable ordering causes cancellation plus suppression; cancellation is not the safety proof.
 - Final response serialization and G handoff perform a current D fence and I authorization checkpoint. No affected content is disclosed when current authority cannot be established.
 - Freshness is a per-index/per-partition vector. Each IndexWatermark represents a contiguous prefix of D CanonicalCommitCursor for that partition and explicit coverage/schema version; a lagging partition cannot be masked by another. It never proves target absence, Forget completion or physical erasure.
 - F ActivationRecommendation is immutable and advisory. G alone validates and mutates Context/ContextVersion; H/C own Adapter/final-request evidence. F never claims Applied.

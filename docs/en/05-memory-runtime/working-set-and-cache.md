@@ -72,11 +72,11 @@ Inputs: RuntimeSession trusted identity/scopes, exact Memory Version refs, autho
 ## 5. Data Model
 WorkingSet: runtime_session_id, session_generation, principal_ref, normalized_scope_digest, environment_scope_id, permission_epoch_ref + policy_domain/issuer, forget_fence_ref + forget_fence_generation + forget_fence_cursor, entries[], byte/entry budget, created_at, expires_at.
 
-WorkingSetEntry: memory_id, memory_version_id, scope_digest, permission_epoch_ref, forget_fence_ref/generation/cursor, source_index_partition/generation where applicable, lifecycle snapshot, provenance refs, optional bounded rendering, inserted_at, last_accessed_at, expiry, F-local invalidation generation. Store references preferentially; materialized content is optional and separately access-controlled.
+WorkingSetEntry: memory_id, memory_version_id, scope_digest, permission_epoch_ref + policy_domain/issuer, forget_fence_ref/generation/cursor, source_index_partition/generation where applicable, lifecycle snapshot, provenance refs, optional bounded rendering, inserted_at, last_accessed_at, expiry, F-local invalidation generation. Store references preferentially; materialized content is optional and separately access-controlled.
 
 Cache families:
-- Hot Memory Cache: exact Memory Version metadata/rendering; key includes memory_id + version_id + scope/auth epochs.
-- Entity Cache: canonical entity identity/profile version and authorized aliases; entity scope and policy epochs included.
+- Hot Memory Cache: exact Memory Version metadata/rendering; key includes memory_id + version_id + scope + I `PermissionEpoch` + D `ForgetFenceGeneration`/`ForgetFenceCursor`.
+- Entity Cache: canonical entity identity/profile version and authorized aliases; entity scope, I `PermissionEpoch`, and D `ForgetFenceGeneration`/`ForgetFenceCursor` included.
 - Query Cache: query fingerprint + principal/scope/environment + I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` + retrieval config + index watermarks + consistency fence.
 - Index Cache: backend-local posting/vector/graph/temporal pages; must be physically partitioned or enforce safe scoped access semantics.
 
@@ -122,21 +122,21 @@ A new canonical version invalidates exact-version hot entries and query results 
 TTL is an optimization bound, not a substitute for revocation or Forget. Use separate candidate TTLs by cache family and sensitivity; all are CANDIDATE/TO_VALIDATE. Capacity eviction may use LRU/LFU/segmented policy, but must never evict authoritative data because none is owned here. On eviction, correctness falls back to authorized source reads. Working Set has strict per-session and global byte/entry limits with admission control.
 
 ## 12. Failure Handling
-Invalidation event loss is repaired through epoch/fence comparison on every read. Cache service failure degrades to uncached retrieval. Stale cache entry is discarded, not returned with warning if it could disclose forbidden data. Session identity mismatch or scope ambiguity clears access. Partial invalidation status is observable and fail-closed for affected targets.
+Invalidation event loss is repaired through I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` revalidation on every read. Cache service failure degrades to uncached retrieval. Stale cache entry is discarded, not returned with warning if it could disclose forbidden data. Session identity mismatch or scope ambiguity clears access. Partial invalidation status is observable and fail-closed for affected targets.
 
 Cache Miss: no entry exists for the complete key and a normal authorized source read is permitted. Stale Entry: an entry exists but authorization/fence/scope/version/watermark/schema/session/environment is outdated, mismatched, incomplete, or unverifiable; drop/quarantine it and never serve it. If D/I authority is unavailable, never downgrade stale to miss. TTL is only an optimization; F-local invalidation proves neither global completion nor physical erasure.
 
 ## 13. Performance Budget
-Bound memory by per-session bytes/entries, global cache bytes, entry size, query cardinality, and in-flight fills. Avoid caching large Evidence payloads. CPU spent hashing keys/validating epochs is measured; RAM is budgeted; disk cache is optional and encrypted/partitioned under I policy; GPU memory is not used for Runtime cache. Numeric limits/TTL are TO_VALIDATE.
+Bound memory by per-session bytes/entries, global cache bytes, entry size, query cardinality, and in-flight fills. Avoid caching large Evidence payloads. CPU spent hashing keys and validating I `PermissionEpoch` plus D `ForgetFenceGeneration`/`ForgetFenceCursor` is measured; RAM is budgeted; disk cache is optional and encrypted/partitioned under I policy; GPU memory is not used for Runtime cache. Numeric limits/TTL are TO_VALIDATE.
 
 ## 14. Observability
-Metrics: hit/miss/eviction by cache family, invalidation lag, stale-entry suppression, Working Set size/age, per-session quota pressure, invalidation failures, cache rebuild, and epoch mismatch. Never expose unauthorized object counts or content. Audit Forget/revocation invalidation state transitions with correlation IDs and policy-safe resource refs.
+Metrics: hit/miss/eviction by cache family, invalidation lag, stale-entry suppression, Working Set size/age, per-session quota pressure, invalidation failures, cache rebuild, and I `PermissionEpoch` or D `ForgetFenceGeneration`/`ForgetFenceCursor` mismatch. Never expose unauthorized object counts or content. Audit Forget/revocation invalidation state transitions with correlation IDs and policy-safe resource refs.
 
 ## 15. Interfaces
-D supplies canonical version/lifecycle, canonical commit and sole authoritative ForgetFence. E supplies derived-index generation/projection/publication events. F consumes D/I state and maintains local IndexWatermark/invalidation generation. I supplies authorization, PermissionEpoch, revocation and global Forget policy/completion, not D Fence issuance. G owns ContextVersion; Runtime Scheduler controls session teardown/cancellation. Event payloads require resource/scope refs, epochs, generation, idempotency, schema version and retry semantics.
+D supplies canonical version/lifecycle, canonical commit and sole authoritative ForgetFence. E supplies derived-index generation/projection/publication events. F consumes D/I state and maintains local IndexWatermark/invalidation generation. I supplies authorization, PermissionEpoch, revocation and global Forget policy/completion, not D Fence issuance. G owns ContextVersion; Runtime Scheduler controls session teardown/cancellation. Event payloads require resource/scope refs, I `PermissionEpoch`, D `ForgetFenceGeneration`/`ForgetFenceCursor`, generation, idempotency, schema version and retry semantics.
 
 ## 16. Test Scenarios
-Cross-session and cross-environment key collision; same query under different principal/I `PermissionEpoch`; permission revoked after cache fill; Forget while query is in flight; cache service down; invalidation event lost but epoch advanced; Memory version changed; stale index cache after rebuild; session close; capacity eviction; no forgotten memory reappears after index rebuild/replay.
+Cross-session and cross-environment key collision; same query under different principal/I `PermissionEpoch`; permission revoked after cache fill; Forget while query is in flight; cache service down; invalidation event lost but I `PermissionEpoch` or D `ForgetFenceGeneration`/`ForgetFenceCursor` advanced; Memory version changed; stale index cache after rebuild; session close; capacity eviction; no forgotten memory reappears after index rebuild/replay.
 Tests MUST also cover duplicate invalidation idempotency/conflict, lost notifications, checkpoint-gap quarantine, snapshot+contiguous replay, reconnect ordering, Cache Miss/Stale Entry distinction, and TargetId ownership/reporting boundary.
 
 ## 17. Dependencies

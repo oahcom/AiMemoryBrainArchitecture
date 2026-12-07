@@ -88,11 +88,11 @@ D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签�
 
 WorkingSet：runtime_session_id、session_generation、principal_ref、normalized_scope_digest、environment_scope_id、permission_epoch_ref + policy_domain/issuer、forget_fence_ref + forget_fence_generation + forget_fence_cursor、entries[]、byte/entry budget、created_at、expires_at。
 
-WorkingSetEntry：memory_id、memory_version_id、scope_digest、permission_epoch_ref、forget_fence_ref/generation/cursor、适用时的 source_index_partition/generation、lifecycle snapshot、provenance refs、可选的有界 Rendering、inserted_at、last_accessed_at、expiry、F-local invalidation generation。优先保存 Reference；Materialized Content 是可选项，并需单独 Access Control。
+WorkingSetEntry：memory_id、memory_version_id、scope_digest、permission_epoch_ref + policy_domain/issuer、forget_fence_ref/generation/cursor、适用时的 source_index_partition/generation、lifecycle snapshot、provenance refs、可选的有界 Rendering、inserted_at、last_accessed_at、expiry、F-local invalidation generation。优先保存 Reference；Materialized Content 是可选项，并需单独 Access Control。
 
 Cache Family：
-- Hot Memory Cache：准确 Memory Version Metadata/Rendering；Key 包含 memory_id + version_id + scope/auth epochs。
-- Entity Cache：Canonical Entity Identity/Profile Version 和已授权 Alias；包含 Entity Scope 和 I `PermissionEpoch`。
+- Hot Memory Cache：准确 Memory Version Metadata/Rendering；Key 包含 memory_id + version_id + scope + I `PermissionEpoch` + D `ForgetFenceGeneration`/`ForgetFenceCursor`。
+- Entity Cache：Canonical Entity Identity/Profile Version 和已授权 Alias；包含 Entity Scope、I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`。
 - Query Cache：Query Fingerprint + Principal/Scope/Environment + I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` + Retrieval Config + Index Watermark + Consistency Fence。
 - Index Cache：Backend-local Posting/Vector/Graph/Temporal Page；必须物理分区，或实施安全的 Scoped Access Semantics。
 
@@ -158,7 +158,7 @@ Working Set 必须具有严格的 Per-session/Global Byte/Entry Limit，并实�
 
 ## 12. 故障处理
 
-Invalidation Event 丢失时，通过每次 Read 比较 Epoch/Fence 修复。Cache Service 故障时降级为 Uncached Retrieval。Stale Cache Entry 必须丢弃；如果可能泄露被禁止内容，不能仅加 Warning 后返回。
+Invalidation Event 丢失时，通过每次 Read 重新验证 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` 修复。Cache Service 故障时降级为 Uncached Retrieval。Stale Cache Entry 必须丢弃；如果可能泄露被禁止内容，不能仅加 Warning 后返回。
 
 Session Identity 不匹配或 Scope 有歧义时，清除访问资格。Partial Invalidation Status 必须可观察；受影响 Target 必须 Fail-closed。
 
@@ -166,11 +166,11 @@ Cache Miss：完整 Key 无 Entry，允许正常授权 Source Read。Stale Entry
 
 ## 13. 性能预算
 
-按 Per-session Bytes/Entries、Global Cache Bytes、Entry Size、Query Cardinality 和 In-flight Fill 限制内存。避免缓存大型 Evidence Payload。测量 Key Hashing/Epoch Validation 的 CPU 成本；预算 RAM；Disk Cache 可选，但必须按照 I Policy 加密/分区；Runtime Cache 不使用 GPU Memory。数值限制/TTL 为 TO_VALIDATE。
+按 Per-session Bytes/Entries、Global Cache Bytes、Entry Size、Query Cardinality 和 In-flight Fill 限制内存。避免缓存大型 Evidence Payload。测量 Key Hashing 以及 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` Validation 的 CPU 成本；预算 RAM；Disk Cache 可选，但必须按照 I Policy 加密/分区；Runtime Cache 不使用 GPU Memory。数值限制/TTL 为 TO_VALIDATE。
 
 ## 14. 可观测性
 
-指标包括：按 Cache Family 区分的 Hit/Miss/Eviction、Invalidation Lag、Stale-entry Suppression、Working Set Size/Age、Per-session Quota Pressure、Invalidation Failure、Cache Rebuild 和 Epoch Mismatch。
+指标包括：按 Cache Family 区分的 Hit/Miss/Eviction、Invalidation Lag、Stale-entry Suppression、Working Set Size/Age、Per-session Quota Pressure、Invalidation Failure、Cache Rebuild，以及 I `PermissionEpoch` 或 D `ForgetFenceGeneration`/`ForgetFenceCursor` 不匹配。
 
 绝不暴露未授权 Object Count/Content。使用 Correlation ID 和符合 Policy 的 Resource Ref 审计 Forget/Revocation Invalidation State Transition。
 
@@ -178,11 +178,11 @@ Cache Miss：完整 Key 无 Entry，允许正常授权 Source Read。Stale Entry
 
 D 提供 Canonical Version/Lifecycle、Canonical Commit 和唯一权威 ForgetFence；E 提供 Derived-index Generation/Projection/Publication Event；F 消费 D/I 权威并维护本地 IndexWatermark/Invalidation Generation；I 提供 Authorization、PermissionEpoch、Revocation 和 Global Forget Policy/Completion（不签发 D Fence）；G 独占 ContextVersion；Runtime Scheduler 控制 Session Teardown/Cancellation。
 
-Event Payload 必须包含 Resource/Scope Ref、Epoch、Generation、Idempotency、Schema Version 和 Retry Semantics。
+Event Payload 必须包含 Resource/Scope Ref、I `PermissionEpoch`、D `ForgetFenceGeneration`/`ForgetFenceCursor`、Generation、Idempotency、Schema Version 和 Retry Semantics。
 
 ## 16. 测试场景
 
-跨 Session/Environment Key Collision；不同 Principal/I `PermissionEpoch` 下的同一 Query；Cache Fill 后 Permission 被撤销；Query In-flight 时发生 Forget；Cache Service 宕机；Invalidation Event 丢失但 Epoch 已推进；Memory Version 改变；Rebuild 后 Stale Index Cache；Session Close；Capacity Eviction；Index Rebuild/Replay 后已遗忘 Memory 不得复现。
+跨 Session/Environment Key Collision；不同 Principal/I `PermissionEpoch` 下的同一 Query；Cache Fill 后 Permission 被撤销；Query In-flight 时发生 Forget；Cache Service 宕机；Invalidation Event 丢失，但 I `PermissionEpoch` 或 D `ForgetFenceGeneration`/`ForgetFenceCursor` 已推进；Memory Version 改变；Rebuild 后 Stale Index Cache；Session Close；Capacity Eviction；Index Rebuild/Replay 后已遗忘 Memory 不得复现。
 测试还必须覆盖 Duplicate Invalidation 幂等/Conflict、Lost Notification、Checkpoint Gap Quarantine、Snapshot+Contiguous Replay、Reconnect 顺序、Cache Miss/Stale Entry 区分及 TargetId Owner 报告边界。
 
 ## 17. 依赖

@@ -192,7 +192,7 @@ ActivationRecommendation 仅供建议。只有 G 能决定 Context Mutation 和 
 
 - Request Admission 绑定已认证 Principal、可信 Ownership/Applicability ScopeRefs、Purpose、I PermissionEpoch（按 Policy Domain/Issuer 限定）和当前 D ForgetFence。Query Text 和 Payload 中提供的 ActorRef/ScopeRef/Producer Label 不具有权威性。
 - 每个 Candidate-producing Adapter 在 Candidate 输出前执行 Scope/Permission。每个准确 Hit 都要重新验证 MemoryVersion、相关 AggregateRevision、LifecycleEventCursor、Source Lineage、D Fence Coverage，以及 Memory/Entity/Relation/Evidence/Provenance 的独立授权。
-- 只有重新验证的 Candidate 才能进入 Fusion/Reranking/Materialization。任何 Epoch/Fence 变化或无法验证的排序都必须触发 Cancellation + Suppression；Cancellation 本身不是安全证明。
+- 只有重新验证的 Candidate 才能进入 Fusion/Reranking/Materialization。任何 I `PermissionEpoch` 或 D `ForgetFenceGeneration`/`ForgetFenceCursor` 变化或无法验证的排序都必须触发 Cancellation + Suppression；Cancellation 本身不是安全证明。
 - Final Response Serialization 和 G Handoff 都要执行当前 D Fence 和 I Authorization Checkpoint。无法建立当前权威状态时，不披露受影响内容。
 - Freshness 是 Per-index/Per-partition Vector。每个 IndexWatermark 表示该 Partition 已应用的 D CanonicalCommitCursor 连续前缀，并带有明确 Coverage/Schema Version；一个 Partition 的滞后不能被另一个掩盖。它绝不证明 Target 不存在、Forget 完成或 Physical Erasure。
 - F ActivationRecommendation 不可变且仅供建议。G 独自校验并修改 Context/ContextVersion；H/C 拥有 Adapter/Final-request Evidence。F 永不声称 Applied。
