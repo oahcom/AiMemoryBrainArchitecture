@@ -24,12 +24,10 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, TextIO, Tuple
 
-import yaml
-
 from traceability_helpers import (
-    LEGACY_AID_KEY_IDS, manifest_identity_error, reject_symlink_path,
-    safe_work_item_manifest_path, sanitize_index_text, stage0_nested_scalars,
-    strip_yaml_comment, summarize, validate_linked_work_item, verdict,
+    LEGACY_AID_KEY_IDS, manifest_identity_error, parse_manifest_fields,
+    reject_symlink_path, safe_work_item_manifest_path, sanitize_index_text,
+    summarize, validate_linked_work_item, verdict,
 )
 
 
@@ -50,17 +48,6 @@ REQ_REF_RE = re.compile(r"\bREQ-[0-9]{2,}\b")
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40,64}$")
 
 STAGE_0_RECORD_TYPE = "STAGE_0_WORK_ITEM_REGISTRATION"
-
-MANIFEST_KEYS = {
-    "work_item_id",
-    "aid",
-    "record_type",
-    "tracking_issue",
-    "base_commit_sha",
-    "registration_status",
-    "date",
-    "title",
-}
 
 
 class CheckFailure(Exception):
@@ -135,113 +122,20 @@ def parse_registry(path: Path) -> List[dict]:
 
 
 def parse_manifest_top_level(path: Path) -> Dict[str, Optional[str]]:
-    """Read selected top-level YAML scalars."""
-    found: Dict[str, Optional[str]] = {}
-
+    """Read manifest fields using the shared YAML-node identity policy."""
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        text = path.read_text(encoding="utf-8")
     except OSError as exc:
         raise CheckFailure(
             "cannot read manifest {}: {}".format(path, exc)
         ) from exc
 
     try:
-        found.update(stage0_nested_scalars(lines))
+        return parse_manifest_fields(text)
     except ValueError as exc:
-        raise CheckFailure("invalid nested Stage 0 identity in {}: {}".format(path, exc)) from exc
-
-    for line_number, line in enumerate(lines, 1):
-        if not line or line.lstrip().startswith("#"):
-            continue
-
-        if line[0].isspace():
-            continue
-
-        match = re.match(
-            r"^([A-Za-z_][A-Za-z0-9_-]*):(?:\s*(.*))?$",
-            line,
-        )
-        if not match:
-            if ":" in line:
-                raise CheckFailure(
-                    "unsupported top-level YAML syntax at {}:{}".format(
-                        path, line_number
-                    )
-                )
-            continue
-
-        key, value = match.group(1), match.group(2)
-        if key not in MANIFEST_KEYS:
-            continue
-
-        if key in found:
-            raise CheckFailure(
-                "duplicate top-level manifest key {} in {}".format(key, path)
-            )
-
-        if value is None or value == "" or value in (
-            "null", "Null", "NULL", "~"
-        ):
-            found[key] = None
-            continue
-
-        value = value.strip()
-        value = strip_yaml_comment(value)
-
-        if value.startswith('"'):
-            try:
-                parsed = json.loads(value)
-            except json.JSONDecodeError as exc:
-                raise CheckFailure(
-                    "invalid double-quoted scalar {}:{}: {}".format(
-                        path, line_number, exc
-                    )
-                ) from exc
-
-            if not isinstance(parsed, str):
-                raise CheckFailure(
-                    "expected string scalar for {} in {}".format(key, path)
-                )
-
-            found[key] = parsed
-
-        elif value.startswith("'"):
-            if len(value) < 2 or not value.endswith("'"):
-                raise CheckFailure(
-                    "invalid single-quoted scalar {}:{}".format(
-                        path, line_number
-                    )
-                )
-            found[key] = value[1:-1].replace("''", "'")
-
-        else:
-            value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
-
-            if value in ("null", "Null", "NULL", "~", ""):
-                found[key] = None
-            else:
-                if key == "title" and value.startswith(("|", ">")):
-                    # Use the YAML-decoded scalar: a block header alone, or
-                    # a block containing only whitespace, is not a title.
-                    document = yaml.safe_load("\n".join(lines))
-                    parsed_title = (
-                        document.get(key)
-                        if isinstance(document, dict)
-                        else None
-                    )
-                    found[key] = (
-                        parsed_title if isinstance(parsed_title, str) else None
-                    )
-                    continue
-                if value.startswith(("[", "{", "!", "&", "*", "|", ">")):
-                    raise CheckFailure(
-                        "unsupported scalar form for {} in {}".format(
-                            key, path
-                        )
-                    )
-                found[key] = value
-
-    return found
+        raise CheckFailure(
+            "invalid manifest {}: {}".format(path, exc)
+        ) from exc
 
 
 def safe_repo_path(root: Path, relative: str) -> Optional[Path]:
@@ -780,7 +674,7 @@ def validate_index_and_manifests(
 
         tracking = fields.get("tracking_issue")
 
-        if tracking:
+        if isinstance(tracking, str) and tracking:
             issue_numbers = set(ISSUE_NUMBER_RE.findall(tracking))
             req_refs = set(REQ_REF_RE.findall(tracking))
             matched = issue_numbers.intersection(authority_issues)
@@ -800,6 +694,12 @@ def validate_index_and_manifests(
                     "no authoritative requirement mapping can be inferred"
                     .format(aid)
                 )
+        elif tracking:
+            reporter.warn(
+                "T-05 {} tracking_issue={!r} is not a string; "
+                "it is descriptive/free text and cannot establish authority"
+                .format(aid, tracking)
+            )
 
         base_sha = fields.get("base_commit_sha")
 
@@ -808,7 +708,7 @@ def validate_index_and_manifests(
                 "T-06 {} has no base_commit_sha; historical baseline is "
                 "NOT_RECORDED".format(aid)
             )
-        elif not SHA_RE.fullmatch(base_sha):
+        elif not isinstance(base_sha, str) or not SHA_RE.fullmatch(base_sha):
             reporter.warn(
                 "T-06 {} base_commit_sha={!r} is not a full hexadecimal SHA"
                 .format(aid, base_sha)

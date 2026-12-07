@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import re
 import stat
+import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Protocol, TextIO, Tuple
 
@@ -212,6 +213,69 @@ def summarize(
     return code
 
 
+MANIFEST_IDENTITY_KEYS = {
+    "work_item_id",
+    "aid",
+    "record_type",
+    "registration_status",
+    "date",
+    "title",
+}
+
+MANIFEST_TRACEABILITY_KEYS = MANIFEST_IDENTITY_KEYS | {
+    "tracking_issue",
+    "base_commit_sha",
+}
+
+
+def parse_manifest_fields(text: str) -> Dict[str, Optional[str]]:
+    """Parse selected manifest fields with one shared YAML-node policy."""
+    try:
+        document = yaml.safe_load(text)
+        root_node = yaml.compose(text, Loader=yaml.SafeLoader)
+    except yaml.YAMLError as exc:
+        raise ValueError("invalid manifest YAML: {}".format(exc)) from exc
+
+    if not isinstance(document, dict) or not isinstance(root_node, MappingNode):
+        raise ValueError("manifest root must be a YAML mapping")
+
+    fields: Dict[str, Optional[str]] = {}
+    seen = set()
+    for key_node, value_node in root_node.value:
+        if not isinstance(key_node, ScalarNode):
+            continue
+        key = key_node.value
+        if key not in MANIFEST_TRACEABILITY_KEYS:
+            continue
+        if key in seen:
+            raise ValueError("duplicate top-level manifest key {}".format(key))
+        seen.add(key)
+
+        if key in MANIFEST_IDENTITY_KEYS and not isinstance(
+            value_node, ScalarNode
+        ):
+            raise ValueError(
+                "manifest identity field {} must be a YAML scalar".format(key)
+            )
+
+        value = document.get(key)
+        if key in MANIFEST_IDENTITY_KEYS:
+            if key == "date" and isinstance(
+                value, (datetime.date, datetime.datetime)
+            ):
+                value = value.isoformat()
+            elif value is not None and not isinstance(value, str):
+                raise ValueError(
+                    "manifest field {} must be a string scalar or null".format(
+                        key
+                    )
+                )
+        fields[key] = value
+
+    fields.update(stage0_nested_scalars(text.splitlines()))
+    return fields
+
+
 def stage0_identity_error(aid: str, fields: Dict[str, Optional[str]]) -> Optional[str]:
     """Validate the two historical Stage 0 identity layouts."""
     top_id = fields.get("work_item_id")
@@ -246,7 +310,7 @@ def stage0_identity_error(aid: str, fields: Dict[str, Optional[str]]) -> Optiona
 def manifest_identity_error(
     aid: str, fields: Dict[str, Optional[str]]
 ) -> Optional[str]:
-    """Shared fail-closed identity policy for renderer and traceability."""
+    """Shared minimum registration-validity policy for all INDEX gates."""
     if fields.get("record_type") == "STAGE_0_WORK_ITEM_REGISTRATION":
         return stage0_identity_error(aid, fields)
 
@@ -254,18 +318,23 @@ def manifest_identity_error(
     has_aid = "aid" in fields
     if has_work_item_id and has_aid:
         return "contains both work_item_id and aid"
-    if has_work_item_id:
-        manifest_id = fields.get("work_item_id")
-        if manifest_id != aid:
-            return "work_item_id={!r} does not match directory".format(manifest_id)
-        return None
+    if not has_work_item_id and not has_aid:
+        return "has no recognized identity key (work_item_id required)"
     if has_aid:
         if aid not in LEGACY_AID_KEY_IDS:
             return "uses non-normative aid key outside the explicit legacy compatibility list"
         if fields.get("aid") != aid:
             return "aid={!r} does not match directory".format(fields.get("aid"))
-        return None
-    return "has no recognized identity key (work_item_id required)"
+    else:
+        manifest_id = fields.get("work_item_id")
+        if manifest_id != aid:
+            return "work_item_id={!r} does not match directory".format(manifest_id)
+
+    for key in ("title", "date"):
+        value = fields.get(key)
+        if not isinstance(value, str) or not value.strip():
+            return "missing or invalid required registration field {}".format(key)
+    return None
 
 
 def stage0_nested_scalars(lines: List[str]) -> Dict[str, Optional[str]]:

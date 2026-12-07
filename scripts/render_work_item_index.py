@@ -51,8 +51,8 @@ import sys
 from pathlib import Path
 
 from traceability_helpers import (
-    manifest_identity_error, reject_symlink_path,
-    safe_work_item_manifest_path, stage0_nested_scalars,
+    manifest_identity_error, parse_manifest_fields, reject_symlink_path,
+    safe_work_item_manifest_path,
 )
 
 WORK_ITEMS_DIR = Path("14-ai-development/work-items")
@@ -150,36 +150,18 @@ def _load_manifest(path: Path, expected_aid: str | None = None) -> dict:
     """Load and validate one manifest before it can influence a render."""
     try:
         import yaml
-        from yaml.nodes import MappingNode, ScalarNode
     except ImportError as exc:  # pragma: no cover - environment failure
         raise RuntimeError("PyYAML is required to validate manifests: %s" % exc)
     try:
         manifest_text = _read(path)
         data = yaml.safe_load(manifest_text)
-        root_node = yaml.compose(manifest_text, Loader=yaml.SafeLoader)
     except (OSError, UnicodeError, yaml.YAMLError) as exc:
         raise ValueError("invalid manifest YAML: %s" % exc) from exc
     if not isinstance(data, dict):
         raise ValueError("manifest root must be a YAML mapping")
-    if not isinstance(root_node, MappingNode):
-        raise ValueError("manifest root must be a YAML mapping")
-
-    identity_keys = {
-        "work_item_id", "aid", "record_type",
-        "registration_status", "date", "title",
-    }
-    seen_identity_keys = set()
-    for key_node, _ in root_node.value:
-        if not isinstance(key_node, ScalarNode) or key_node.value not in identity_keys:
-            continue
-        key = key_node.value
-        if key in seen_identity_keys:
-            raise ValueError("duplicate manifest identity key %s" % key)
-        seen_identity_keys.add(key)
 
     aid = expected_aid or path.parent.name
-    identity_fields = dict(data)
-    identity_fields.update(stage0_nested_scalars(manifest_text.splitlines()))
+    identity_fields = parse_manifest_fields(manifest_text)
     error = manifest_identity_error(aid, identity_fields)
     if error:
         raise ValueError("manifest %s" % error)

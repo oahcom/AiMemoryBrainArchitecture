@@ -19,7 +19,8 @@ sys.path.insert(0, str(HERE))
 
 from check_traceability import parse_manifest_top_level, run_check, run_index_check
 from traceability_helpers import (
-    Reporter, stage0_identity_error, stage0_nested_scalars, strip_yaml_comment,
+    Reporter, manifest_identity_error, parse_manifest_fields,
+    stage0_identity_error, stage0_nested_scalars, strip_yaml_comment,
     summarize, verdict,
 )
 
@@ -93,6 +94,8 @@ class TraceabilityTests(unittest.TestCase):
         sha = base_commit_sha or self.base_sha
         content = (
             "work_item_id: {}\n"
+            'title: "Traceability fixture"\n'
+            'date: "2026-12-01"\n'
             "status: VERIFIED\n"
             'tracking_issue: "{}"\n'
             "base_commit_sha: {}\n"
@@ -206,6 +209,40 @@ class TraceabilityTests(unittest.TestCase):
         yaml_parsed = yaml.safe_load(manifest.read_text(encoding="utf-8"))
         self.assertEqual(parsed["work_item_id"], yaml_parsed["work_item_id"])
         self.assertEqual(parsed["work_item_id"], AID)
+
+    def test_manifest_identity_normalizes_unquoted_yaml_date(self) -> None:
+        aid = "AID-2026-999"
+        fields = parse_manifest_fields(
+            "work_item_id: {}\n"
+            "title: Valid title\n"
+            "date: 2026-12-01\n".format(aid)
+        )
+        self.assertEqual(fields["date"], "2026-12-01")
+        self.assertIsNone(manifest_identity_error(aid, fields))
+
+    def test_non_identity_traceability_fields_do_not_fail_identity(self) -> None:
+        aid = "AID-2026-999"
+        fields = parse_manifest_fields(
+            "work_item_id: {}\n"
+            "title: Valid title\n"
+            "date: 2026-12-01\n"
+            "tracking_issue:\n"
+            "  - 123\n"
+            "base_commit_sha: 456\n".format(aid)
+        )
+        self.assertEqual(fields["tracking_issue"], [123])
+        self.assertEqual(fields["base_commit_sha"], 456)
+        self.assertIsNone(manifest_identity_error(aid, fields))
+
+    def test_manifest_identity_rejects_non_scalar_title(self) -> None:
+        aid = "AID-2026-999"
+        with self.assertRaisesRegex(ValueError, "title must be a YAML scalar"):
+            parse_manifest_fields(
+                "work_item_id: {}\n"
+                "title:\n"
+                "  - malformed\n"
+                "date: 2026-12-01\n".format(aid)
+            )
 
     def test_stage0_top_level_block_title_uses_decoded_yaml_value(self) -> None:
         manifest = self.manifest_path()
@@ -521,6 +558,8 @@ class TraceabilityTests(unittest.TestCase):
         directory.mkdir(parents=True)
         (directory / "manifest.yaml").write_text(
             "aid: AID-2026-023\n"
+            'title: "Legacy aid identity"\n'
+            'date: "2026-12-01"\n'
             'tracking_issue: "legacy"\n'
             "base_commit_sha: {}\n".format(self.base_sha),
             encoding="utf-8",
@@ -588,7 +627,9 @@ class TraceabilityTests(unittest.TestCase):
         unindexed = "AID-2026-998"
         self.add_unindexed_manifest(
             unindexed,
-            "work_item_id: {}\n".format(unindexed),
+            "work_item_id: {}\n"
+            'title: "Manifest-backed without a row"\n'
+            'date: "2026-12-01"\n'.format(unindexed),
         )
         code, output = self.check()
         self.assertEqual(code, 0, output)

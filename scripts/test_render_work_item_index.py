@@ -9,6 +9,7 @@ proves the fixture would catch a checker that stopped refusing.
 
 from __future__ import annotations
 
+import datetime
 import os
 import subprocess
 import sys
@@ -32,6 +33,7 @@ role: index
 
 MANIFEST = """work_item_id: {aid}
 title: "{title}"
+date: "2026-12-01"
 class: GATE/CI/TEST
 risk: R1
 status: DISPATCHED
@@ -437,7 +439,7 @@ class RenderTest(IndexFixture):
             "work_item_id: AID-2026-998\n",
             encoding="utf-8",
         )
-        with self.assertRaisesRegex(ValueError, "duplicate manifest identity key"):
+        with self.assertRaisesRegex(ValueError, "duplicate top-level manifest key"):
             renderer._load_manifest(manifest, aid)
 
     def test_renderer_rejects_non_mapping_stage_zero_work_item(self) -> None:
@@ -516,11 +518,47 @@ class RenderTest(IndexFixture):
         with self.assertRaisesRegex(ValueError, "non-normative aid key"):
             renderer._load_manifest(directory / "manifest.yaml", aid)
 
+    def test_load_manifest_accepts_unquoted_yaml_date(self) -> None:
+        aid = "AID-2026-999"
+        directory = self.work_items / aid
+        directory.mkdir()
+        manifest = directory / "manifest.yaml"
+        manifest.write_text(
+            "work_item_id: {}\n"
+            "title: Valid title\n"
+            "date: 2026-12-01\n".format(aid),
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            renderer._load_manifest(manifest, aid)["date"],
+            datetime.date(2026, 12, 1),
+        )
+
+    def test_load_manifest_rejects_non_scalar_title(self) -> None:
+        aid = "AID-2026-999"
+        directory = self.work_items / aid
+        directory.mkdir()
+        manifest = directory / "manifest.yaml"
+        manifest.write_text(
+            "work_item_id: {}\n"
+            "title:\n"
+            "  - malformed\n"
+            "date: 2026-12-01\n".format(aid),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "title must be a YAML scalar"):
+            renderer._load_manifest(manifest, aid)
+
     def test_renderer_accepts_allowlisted_aid_identity_key(self) -> None:
         aid = "AID-2026-023"
         directory = self.work_items / aid
         directory.mkdir()
-        (directory / "manifest.yaml").write_text("aid: {}\n".format(aid), encoding="utf-8")
+        (directory / "manifest.yaml").write_text(
+            "aid: {}\n"
+            'title: "Legacy aid identity"\n'
+            'date: "2026-12-01"\n'.format(aid),
+            encoding="utf-8",
+        )
         self.assertEqual(renderer._load_manifest(directory / "manifest.yaml", aid)["aid"], aid)
 
     def test_renderer_rejects_conflicting_stage_zero_identity_fields(self) -> None:

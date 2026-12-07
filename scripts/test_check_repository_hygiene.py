@@ -182,6 +182,36 @@ class RepositoryHygieneTests(unittest.TestCase):
                     )
                 )
 
+    def test_index_exemption_accepts_unquoted_yaml_date(self):
+        aid = "AID-2026-999"
+        manifest = (
+            "work_item_id: {}\n"
+            "title: Valid title\n"
+            "date: 2026-12-01\n"
+            "tracking_issue:\n"
+            "  - 123\n"
+            "base_commit_sha: 456\n"
+        ).format(aid)
+        self.assertTrue(
+            check_repository_hygiene._manifest_identity_is_valid(
+                manifest, aid
+            )
+        )
+
+    def test_index_exemption_rejects_non_scalar_title(self):
+        aid = "AID-2026-999"
+        manifest = (
+            "work_item_id: {}\n"
+            "title:\n"
+            "  - malformed\n"
+            "date: 2026-12-01\n"
+        ).format(aid)
+        self.assertFalse(
+            check_repository_hygiene._manifest_identity_is_valid(
+                manifest, aid
+            )
+        )
+
     def test_index_membership_normalizes_invalid_tar_archive_to_runtime_error(self):
         head_paths = {
             "14-ai-development/work-items/AID-2026-001/manifest.yaml",
@@ -2557,6 +2587,8 @@ class RepositoryHygieneTests(unittest.TestCase):
         for name in manifest_directories:
             files[f"14-ai-development/work-items/{name}/manifest.yaml"] = (
                 f"work_item_id: {name}\n"
+                'title: "Index fixture"\n'
+                'date: "2026-12-01"\n'
             )
         # Create directory-only legacy carriers without introducing files.
         for name in set(directories) - set(manifest_directories):
