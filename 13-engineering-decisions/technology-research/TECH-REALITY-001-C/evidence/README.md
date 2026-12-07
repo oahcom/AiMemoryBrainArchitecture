@@ -1,135 +1,127 @@
 # Evidence Index
 
-**Document:** `TECH-REALITY-001-C`  
-**Purpose:** Define how evidence references in this directory are classified, recorded, and consumed.
+Evidence layer: EVIDENCE.
+Purpose: Index source material and independently verifiable observations.
 
 ## 1. Directory scope
 
-`evidence/` is a **reference-oriented evidence index**. It identifies source material, captured observations, and verifiable handles so reviewers can locate and independently inspect the underlying material.
-
-It is not an immutable audit store. Immutable security and audit authority belongs to Owner I and its governed systems. A file in this directory, a copied log, or a trace excerpt MUST NOT be represented as the authoritative audit record.
+`evidence/` is a reference index, not an immutable audit store. Owner I retains security/audit authority. A copied log or Trace is not automatically an authoritative audit record.
 
 ## 2. Evidence classifications
 
-- `HISTORICAL_ONLY` — Evidence captured for a past state, version, or time window. It may explain prior decisions but MUST NOT be presented as proof of current behavior without a fresh check.
-- `REPOSITORY_OBSERVED` — Bytes, metadata, or repository state directly inspected at a stated revision or time. This establishes what was observed in that scope, not whether the content is correct or approved.
-- `NOT_VERIFIED` — A claim or source has been identified, but the required inspection or independent verification has not been completed.
-- `NOT YET MEASURED` — A required runtime, CI, performance, integration, or other measurement has not been performed. Do not replace this status with an estimate or expected result.
+- `HISTORICAL_ONLY`: evidence for an earlier state/version/time; not proof of current behavior without a fresh check.
+- `REPOSITORY_OBSERVED`: directly inspected repository bytes/metadata/state at a stated revision/time; proves only that observation.
+- `NOT_VERIFIED`: required inspection or independent verification is incomplete.
+- `NOT YET MEASURED`: required runtime, CI, performance or integration measurement has not been performed.
 
-Classification describes evidence maturity and scope; it does not grant authority or imply approval.
+Classification does not grant authority or imply approval.
 
 ## 3. What this directory proves
 
-When the reference is complete and its handle remains accessible, an entry can establish:
+A complete accessible reference can identify:
+- Source type and collection method.
+- Applicable as-of time or revision.
+- Exact bytes, revision or run available for independent inspection.
 
-- Which source type was consulted.
-- How the source was collected or inspected.
-- The `as-of` time or revision to which the observation applies.
-- Which specific bytes, revision, or run can be independently checked.
+It cannot prove truth, Owner approval, production readiness, runtime behavior or immutable audit status.
 
-An entry does **not**, by itself, establish:
+## 4. Evidence reference format
 
-- Factual truth, correctness, completeness, or runtime behavior beyond the observed scope.
-- Approval by any Owner, including cross-owner approval.
-- Authorization, immutable audit admissibility, or production readiness.
-- That a historical observation remains true at the present time.
+Each reference records:
 
-## 4. Required evidence reference format
-
-Every evidence entry MUST include all four fields:
-
-| Required field | Meaning |
+| Field | Required value |
 |---|---|
-| Source type | Repository file, commit, blob, CI run, official specification, runtime observation, or other explicit source category |
-| Collection method | How it was obtained: direct repository fetch, pinned source inspection, CI log inspection, controlled execution, etc. |
-| `as-of` | Timestamp, revision, version, or explicitly bounded observation time |
-| Verifiable handle | Exact commit, blob, or run ID that allows the observation to be checked |
+| Source type | Repository file, Commit, Blob, CI Run, official specification or Runtime observation |
+| Collection method | Direct read, pinned source inspection, CI log or controlled execution |
+| `as-of` | Timestamp, revision, version or bounded observation time |
+| Verifiable handle | Exact Commit, Blob or Run ID |
 
-If any field is absent, mark the entry `INCOMPLETE`. A URL or descriptive filename alone is not a substitute for a required verifiable handle where a commit, blob, or run ID is applicable. Never invent, abbreviate, or infer an identifier.
+Missing fields make the reference `INCOMPLETE`. A URL or descriptive filename does not replace a required immutable handle. Never invent or abbreviate identifiers.
 
-For a source that has no commit/blob/run handle, state that limitation explicitly and mark the reference `INCOMPLETE` until an acceptable independently verifiable handle is available. For work not performed, use `NOT YET MEASURED`; do not fabricate a run.
+Unperformed work remains `NOT YET MEASURED`.
 
-## 5. Relationship to files in this directory
+## 5. Relationship to evidence files
 
-This README defines the index conventions only. Other files under `evidence/` contain source inventories, pinned references, captured observations, or evidence-specific notes. They remain responsible for their own scope, dates, limitations, and handles.
+This README defines indexing only. Other evidence files own their source inventory, pinned references and observations. Do not duplicate their substantive analysis; link to the relevant entry and retain its classification and limits.
 
-Do not duplicate another file's substantive analysis here. Link to the relevant evidence entry and preserve its classification and limitations when citing it elsewhere.
+## 6. Non-claims
 
-## 6. Normative requirements
+This directory cannot prove authorization, audit admissibility, Commit, Applied, production behavior or cross-owner acceptance.
 
-- **TR1C-E-001:** `evidence/` MUST be treated as a reference index, not as the immutable audit authority; I retains audit authority.
-- **TR1C-E-002:** Each evidence entry MUST state its evidence classification and scope.
-- **TR1C-E-003:** Each evidence reference MUST contain source type, collection method, `as-of`, and a verifiable handle; otherwise it MUST be marked `INCOMPLETE`.
-- **TR1C-E-004:** Historical or repository-observed evidence MUST NOT be represented as proof of present truth, Owner approval, or production readiness.
-- **TR1C-E-005:** Unperformed measurements MUST be marked `NOT YET MEASURED`; expected outcomes MUST NOT be reported as observed results.
-- **TR1C-E-006:** Referencing evidence MUST preserve the source's limitations and MUST NOT upgrade its authority or classification.
+## 7. Normative requirements
 
----
+- **TR1C-E-001:** `evidence/` MUST remain a reference index, not immutable audit authority; I retains audit authority.
+- **TR1C-E-002:** Each reference MUST state evidence classification and scope.
+- **TR1C-E-003:** Each reference MUST include source type, collection method, `as-of` and verifiable handle; otherwise mark `INCOMPLETE`.
+- **TR1C-E-004:** `HISTORICAL_ONLY` and `REPOSITORY_OBSERVED` MUST NOT be represented as current fact, Owner approval or production readiness.
+- **TR1C-E-005:** Unperformed measurements MUST be `NOT YET MEASURED`; expected outcomes are not observations.
+- **TR1C-E-006:** Evidence limitations and classifications MUST NOT be upgraded by citation.
 
 ## 完整中文版本
 
 # 证据索引
 
-**文档：** `TECH-REALITY-001-C`  
-**目的：** 定义本目录中证据引用的分类、记录和使用方式。
+证据层：EVIDENCE。
+目的：索引来源材料和可独立核验的观察。
 
 ## 1. 目录定位
 
-`evidence/` 是**引用型证据索引**，用于标识来源材料、已采集观察和可核验句柄，使审查者能够定位并独立检查底层材料。
-
-本目录不是不可变审计存储。不可变安全与审计权威归 Owner I 及其治理系统所有。本目录中的文件、复制的日志或 Trace 摘录 MUST NOT 被表述为权威审计记录。
+`evidence/` 是引用索引，不是不可变审计存储。Owner I 保留安全/审计权威。复制日志或 Trace 不会自动成为权威审计记录。
 
 ## 2. 证据分类
 
-- `HISTORICAL_ONLY` — 为过去的状态、版本或时间窗口采集的证据。它可以解释历史决策，但未经重新检查 MUST NOT 被用作当前行为的证明。
-- `REPOSITORY_OBSERVED` — 在明确的修订版本或时间点直接检查到的字节、元数据或仓库状态。它只能证明该范围内观察到了什么，不能证明内容正确或已获批准。
-- `NOT_VERIFIED` — 已识别某项主张或来源，但尚未完成所需检查或独立验证。
-- `NOT YET MEASURED` — 尚未执行所需的 Runtime、CI、性能、集成或其他测量。不得用估计值或预期结果替代。
+- `HISTORICAL_ONLY`：较早状态/版本/时间的证据；未经重新检查不能证明当前行为。
+- `REPOSITORY_OBSERVED`：在指定修订/时间直接检查的仓库内容/元数据/状态；仅证明该观察。
+- `NOT_VERIFIED`：所需检查或独立核验尚未完成。
+- `NOT YET MEASURED`：尚未执行所需 Runtime、CI、性能或集成测量。
 
-分类描述证据成熟度和适用范围；它不授予权威，也不意味着已经批准。
+分类不授予权威或暗示批准。
 
-## 3. 本目录能证明什么、不能证明什么
+## 3. 本目录能证明什么
 
-当引用完整且句柄仍可访问时，条目可以证明：
+完整且可访问的引用可以标明：
+- 来源类型和采集方法。
+- 适用的 as-of 时间或修订版本。
+- 可供独立检查的精确内容、修订或 Run。
 
-- 查阅了哪种来源类型。
-- 如何采集或检查该来源。
-- 观察适用的 `as-of` 时间或修订版本。
-- 哪些具体字节、修订版本或运行记录可以被独立核验。
+不能证明真实性、Owner 批准、生产就绪、Runtime 行为或不可变审计状态。
 
-条目本身不能证明：
+## 4. 证据引用格式
 
-- 事实真实性、正确性、完整性，或超出观察范围的运行时行为。
-- 任何 Owner 的批准，包括跨 Owner 批准。
-- 授权、不可变审计可采信性或生产就绪。
-- 历史观察在当前时点仍然成立。
+每条引用记录：
 
-## 4. 必需的证据引用格式
-
-每条证据 MUST 包含以下四个字段：
-
-| 必需字段 | 含义 |
+| 字段 | 必需值 |
 |---|---|
-| 来源类型 | 仓库文件、Commit、Blob、CI Run、官方规范、Runtime 观察或其他明确的来源类别 |
-| 采集方式 | 获取方式，例如直接仓库读取、固定版本来源检查、CI 日志检查、受控执行等 |
-| `as-of` | 时间戳、修订版本、版本号或明确限定的观察时间 |
-| 可核验句柄 | 可供检查该观察的精确 Commit、Blob 或 Run ID |
+| 来源类型 | 仓库文件、Commit、Blob、CI Run、官方规范或 Runtime 观察 |
+| 采集方式 | 直接读取、固定来源检查、CI 日志或受控执行 |
+| `as-of` | 时间戳、修订、版本或限定观察时间 |
+| 可核验句柄 | 精确 Commit、Blob 或 Run ID |
 
-缺少任何字段时，必须将条目标记为 `INCOMPLETE`。如果适用 Commit、Blob 或 Run ID，仅有 URL 或描述性文件名不能替代必需的可核验句柄。不得编造、缩写或推断标识符。
+缺少字段时标记 `INCOMPLETE`。URL 或描述性文件名不能替代必需的不可变句柄。不得编造或缩写标识符。
 
-如果来源没有 Commit/Blob/Run 句柄，必须明确说明这一限制；在获得可接受的独立核验句柄前，将引用标记为 `INCOMPLETE`。尚未执行的工作应标记为 `NOT YET MEASURED`，不得伪造 Run。
+未执行工作仍为 `NOT YET MEASURED`。
 
-## 5. 与本目录其他文件的关系
+## 5. 与其他证据文件的关系
 
-本 README 只定义索引约定。`evidence/` 下的其他文件负责保存来源清单、固定引用、采集观察或特定证据说明。每个文件仍须对自身范围、日期、限制和句柄负责。
+本 README 仅定义索引。其他 evidence 文件负责自己的来源清单、固定引用和观察。不得重复其主体分析；引用相关条目并保留其分类和限制。
 
-不要在此重复其他文件的实质分析。引用时应链接到相关证据条目，并在其他文档中保留其分类和限制。
+## 6. 非声明
 
-## 6. 规范性要求
+本目录不能证明授权、审计可采信性、Commit、Applied、生产行为或跨 Owner 接受。
 
-- **TR1C-E-001：** `evidence/` MUST 被视为引用索引，而不是不可变审计权威；审计权威由 I 保留。
-- **TR1C-E-002：** 每条证据 MUST 声明其证据分类和适用范围。
-- **TR1C-E-003：** 每条证据引用 MUST 包含来源类型、采集方式、`as-of` 和可核验句柄；否则 MUST 标记为 `INCOMPLETE`。
-- **TR1C-E-004：** 历史证据或仓库观察证据 MUST NOT 被表述为当前事实、Owner 批准或生产就绪的证明。
-- **TR1C-E-005：** 未执行的测量 MUST 标记为 `NOT YET MEASURED`；不得将预期结果报告为观察结果。
-- **TR1C-E-006：** 引用证据 MUST 保留来源本身的限制，MUST NOT 提升其权威级别或分类。
+## 7. 规范性要求
+
+- **TR1C-E-001：** `evidence/` MUST 保持为引用索引，不是不可变审计权威；I 保留审计权威。
+- **TR1C-E-002：** 每条引用 MUST 声明证据分类和范围。
+- **TR1C-E-003：** 每条引用 MUST 包含来源类型、采集方式、`as-of` 和可核验句柄；否则标记 `INCOMPLETE`。
+- **TR1C-E-004：** `HISTORICAL_ONLY` 和 `REPOSITORY_OBSERVED` MUST NOT 被表述为当前事实、Owner 批准或生产就绪。
+- **TR1C-E-005：** 未执行测量 MUST 标记 `NOT YET MEASURED`；预期结果不是观察结果。
+- **TR1C-E-006：** 引用 MUST NOT 提升证据限制或分类。
+
+## Removed clauses
+
+| 原章节 | 删除理由 |
+|---|---|
+| §3 证据能力展开 | 压缩为证明/非证明边界 |
+| §4 引用字段长说明 | 保留字段表 |
+| §5 文件关系展开 | 压缩为目录职责 |
