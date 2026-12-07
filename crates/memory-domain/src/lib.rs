@@ -2429,4 +2429,7 @@ pub use delivery_stage::{
 };
 
 pub mod verified_batch;
-pub use verified_batch::{BatchFreshnessError, BatchVerificationStamp, VerifiedCandidateBatch};
+pub use verified_batch::{
+    BatchFreshnessError, BatchSealAuthority, BatchVerificationStamp, VerifiedCandidateBatch,
+    VerifiedItemDigest,
+};

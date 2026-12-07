@@ -533,16 +533,7 @@ impl DeliveryLifecycle {
             return Err(ContextError::MissingEntry);
         }
         let replacement = self.records.get(&by).ok_or(ContextError::MissingEntry)?;
-        if matches!(
-            replacement.state,
-            DeliveryState::Abandoned | DeliveryState::Superseded
-        ) || matches!(
-            replacement.stage,
-            DeliveryStage::Abandoned
-                | DeliveryStage::Superseded
-                | DeliveryStage::Rejected
-                | DeliveryStage::Expired
-        ) {
+        if replacement.state.is_terminal() || replacement.stage.is_terminal() {
             return Err(ContextError::IneligibleLifecycle);
         }
 

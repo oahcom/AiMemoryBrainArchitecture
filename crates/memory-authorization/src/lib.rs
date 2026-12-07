@@ -2518,4 +2518,93 @@ mod pep_core_tests {
         })
         .is_ok());
     }
+
+    #[test]
+    fn pep_core_rejects_operation_binding_mismatches_without_burning_replay_guard() {
+        let cap = fixture_capability("pep-op-binding-1", 2);
+        let target = fixture_target();
+        let domain = fixture_domain();
+        let authority = StaticAuthority {
+            high_watermark: PermissionEpoch::new(2),
+        };
+        let replay_guard = CapabilityReplayGuard::new();
+        let auth_ctx = fixture_auth_ctx();
+        let ok_claims = PayloadClaims {
+            tenant_id: Some(OpaqueId::new("tenant-1").unwrap()),
+            ..PayloadClaims::default()
+        };
+        let scope_binding = fixture_scope_binding();
+        let fence = ForgetFence::new();
+
+        // 1. MemoryReadVersion with FenceOperation::ManagementMetadata must fail closed.
+        let err = evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &ok_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::ManagementMetadata,
+            management_metadata_permitted: false,
+        })
+        .unwrap_err();
+        assert_eq!(err, PepCoreError::CrossObjectBindingMismatch);
+
+        // 2. MemoryReadVersion with FenceOperation::ManagementMetadata + permitted=true must fail closed.
+        let err = evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &ok_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::ManagementMetadata,
+            management_metadata_permitted: true,
+        })
+        .unwrap_err();
+        assert_eq!(err, PepCoreError::CrossObjectBindingMismatch);
+
+        // 3. FenceOperation::Read with management_metadata_permitted=true must fail closed.
+        let err = evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &ok_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::Read,
+            management_metadata_permitted: true,
+        })
+        .unwrap_err();
+        assert_eq!(err, PepCoreError::CrossObjectBindingMismatch);
+
+        // 4. Replay guard remains unburned: the same capability succeeds with valid Read binding.
+        assert!(evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &ok_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::Read,
+            management_metadata_permitted: false,
+        })
+        .is_ok());
+    }
 }

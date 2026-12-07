@@ -2,12 +2,37 @@
 
 use std::collections::BTreeSet;
 
-use memory_domain::{BatchVerificationStamp, VerifiedCandidateBatch};
+use memory_domain::{
+    BatchSealAuthority, BatchVerificationStamp, VerifiedCandidateBatch, VerifiedItemDigest,
+};
 
 use crate::{
     CandidateRecord, RuntimeSuppressionError, SuppressionAuthorityState, SuppressionCheckpoint,
     VerifiedReadContext, VerifiedReadError, VerifiedSuppressionError,
 };
+
+impl VerifiedItemDigest for CandidateRecord {
+    fn verified_item_digest(&self) -> String {
+        let fence = self
+            .forget_fence_cursor
+            .map(|cursor| cursor.value().to_string())
+            .unwrap_or_else(|| "none".to_owned());
+        format!(
+            "memory_id={}:{}|version_id={}:{}|tenant_id={}:{}|scope_id={}:{}|commit_cursor={}|permission_epoch={}|forget_fence_cursor={}",
+            self.memory_id.len(),
+            self.memory_id,
+            self.version_id.len(),
+            self.version_id,
+            self.tenant_id.len(),
+            self.tenant_id,
+            self.scope_id.len(),
+            self.scope_id,
+            self.canonical_cursor.value(),
+            self.permission_epoch.value(),
+            fence,
+        )
+    }
+}
 
 impl VerifiedReadContext {
     /// Admits and filters candidates in a single pass, returning a sealed
@@ -21,6 +46,7 @@ impl VerifiedReadContext {
         candidates: &[CandidateRecord],
         checkpoint: &mut SuppressionCheckpoint,
         authority: &SuppressionAuthorityState,
+        seal_authority: &BatchSealAuthority,
     ) -> Result<VerifiedCandidateBatch<CandidateRecord>, VerifiedSuppressionError> {
         let SuppressionAuthorityState::Current {
             active_fence_cursor,
@@ -99,7 +125,7 @@ impl VerifiedReadContext {
         )
         .map_err(|_| VerifiedSuppressionError::VerifiedRead(VerifiedReadError::InvalidTenant))?;
 
-        Ok(VerifiedCandidateBatch::seal(stamp, admitted))
+        Ok(VerifiedCandidateBatch::seal(seal_authority, stamp, admitted))
     }
 }
 
@@ -107,7 +133,7 @@ impl VerifiedReadContext {
 mod tests {
     use std::collections::BTreeSet;
 
-    use memory_domain::BatchFreshnessError;
+    use memory_domain::{BatchFreshnessError, BatchSealAuthority};
 
     use crate::{
         convert_persisted_watermarks, test_authority_for, CandidateRecord, CanonicalCommitCursor,
@@ -177,6 +203,8 @@ mod tests {
     fn single_pass_admit_verified_batch_filters_suppressed_and_revalidates_freshness() {
         let ctx = verified_context(2, 10, 20);
         let mut checkpoint = SuppressionCheckpoint::default();
+        let seal_authority = BatchSealAuthority::generate();
+        let wrong_authority = BatchSealAuthority::generate();
         let authority = SuppressionAuthorityState::Current {
             active_fence_cursor: ForgetFenceCursor::new(10),
             fenced_memory_ids: vec!["m-fenced".to_owned()],
@@ -188,7 +216,9 @@ mod tests {
             candidate("m-fenced", "v1", "tenant-a"),
         ];
 
-        let batch = ctx.admit_verified_batch(&candidates, &mut checkpoint, &authority).unwrap();
+        let batch = ctx
+            .admit_verified_batch(&candidates, &mut checkpoint, &authority, &seal_authority)
+            .unwrap();
         assert_eq!(batch.len(), 1);
         assert_eq!(batch.items()[0].memory_id, "m-keep");
         assert!(checkpoint.suppressed_memory_ids.contains("m-fenced"));
@@ -209,8 +239,24 @@ mod tests {
                 current: ForgetFenceCursor::new(11),
             })
         );
-        let projected = batch.map_items(|item| item.memory_id);
-        assert_eq!(projected.items(), &["m-keep".to_owned()]);
+        assert_eq!(
+            batch.clone().verify_and_unpack(
+                &wrong_authority,
+                PermissionEpoch::new(2),
+                ForgetFenceCursor::new(10),
+            ),
+            Err(BatchFreshnessError::InvalidSeal)
+        );
+        let (stamp, items) = batch
+            .verify_and_unpack(
+                &seal_authority,
+                PermissionEpoch::new(2),
+                ForgetFenceCursor::new(10),
+            )
+            .unwrap();
+        assert_eq!(stamp.tenant_id(), "tenant-a");
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].memory_id, "m-keep");
     }
 
     #[test]
@@ -218,6 +264,7 @@ mod tests {
         let ctx = verified_context(2, 10, 20);
         let mut checkpoint = SuppressionCheckpoint::default();
         let original = checkpoint.clone();
+        let seal_authority = BatchSealAuthority::generate();
         let authority = SuppressionAuthorityState::Current {
             active_fence_cursor: ForgetFenceCursor::new(10),
             fenced_memory_ids: vec!["m-fenced".to_owned()],
@@ -228,7 +275,9 @@ mod tests {
             candidate("m-foreign", "v1", "tenant-b"),
         ];
 
-        let err = ctx.admit_verified_batch(&candidates, &mut checkpoint, &authority).unwrap_err();
+        let err = ctx
+            .admit_verified_batch(&candidates, &mut checkpoint, &authority, &seal_authority)
+            .unwrap_err();
         assert_eq!(err, VerifiedSuppressionError::VerifiedRead(VerifiedReadError::CandidateTenantMismatch));
         assert_eq!(checkpoint, original);
     }
@@ -239,6 +288,7 @@ mod tests {
         let mut checkpoint = SuppressionCheckpoint::default();
         assert_eq!(checkpoint.observed_fence_cursor, None);
         let original = checkpoint.clone();
+        let seal_authority = BatchSealAuthority::generate();
         let authority = SuppressionAuthorityState::Current {
             active_fence_cursor: ForgetFenceCursor::new(9),
             fenced_memory_ids: vec!["m-fenced".to_owned()],
@@ -247,7 +297,7 @@ mod tests {
         let candidates = vec![candidate("m-keep", "v1", "tenant-a")];
 
         let err = ctx
-            .admit_verified_batch(&candidates, &mut checkpoint, &authority)
+            .admit_verified_batch(&candidates, &mut checkpoint, &authority, &seal_authority)
             .unwrap_err();
         assert_eq!(
             err,

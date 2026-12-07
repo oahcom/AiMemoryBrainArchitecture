@@ -657,3 +657,98 @@ fn acknowledged_terminal_state_rejects_subsequent_stage_transitions() {
     assert_eq!(record.canonical_stage(), DeliveryStage::Delivered);
     assert!(record.stage_evidence().received().is_none());
 }
+
+#[test]
+fn supersede_rejects_all_terminal_replacements() {
+    use memory_domain::delivery_stage::{
+        AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, ReceivedEvidence,
+    };
+    use memory_domain::{CanonicalCommitCursor, OpaqueId};
+
+    // 1. Replacement in Acknowledged state is rejected.
+    let (mut lifecycle, old) = setup(2, "delivery-old-ack");
+    let acked_replacement = delivery("delivery-rep-ack");
+    lifecycle.enqueue(acked_replacement.clone()).unwrap();
+    lifecycle
+        .record_attempt(first(&acked_replacement, "rep-ack-a1"))
+        .unwrap();
+    lifecycle.mark_delivered(&acked_replacement).unwrap();
+    assert_eq!(
+        lifecycle
+            .consume_ack(&ack(&acked_replacement, "rep-ack-a1"))
+            .unwrap(),
+        AckOutcome::Accepted
+    );
+    assert_eq!(
+        lifecycle.supersede(&old, acked_replacement),
+        Err(ContextError::IneligibleLifecycle)
+    );
+    assert_eq!(lifecycle.state(&old), Some(&DeliveryState::Pending));
+    assert!(lifecycle.record(&old).unwrap().superseded_by().is_none());
+
+    // 2. Replacement in Applied canonical stage is rejected.
+    let applied_replacement = delivery("delivery-rep-applied");
+    lifecycle.enqueue(applied_replacement.clone()).unwrap();
+    lifecycle
+        .record_attempt(first(&applied_replacement, "rep-app-a1"))
+        .unwrap();
+    lifecycle.mark_delivered(&applied_replacement).unwrap();
+    let oid = OpaqueId::new(applied_replacement.as_str()).unwrap();
+    let received = ReceivedEvidence::new(
+        oid.clone(),
+        OpaqueId::new("receiver-1").unwrap(),
+        "2026-12-08T00:00:00Z",
+        "sha256:digest",
+    )
+    .unwrap();
+    let accepted = AcceptedEvidence::new(
+        oid.clone(),
+        OpaqueId::new("acceptor-1").unwrap(),
+        "2026-12-08T00:00:01Z",
+        OpaqueId::new("ev-rec").unwrap(),
+    )
+    .unwrap();
+    let applied = AppliedEvidenceRef::new(
+        oid,
+        CanonicalCommitCursor::new(42),
+        "2026-12-08T00:00:02Z",
+        OpaqueId::new("ev-acc").unwrap(),
+    )
+    .unwrap();
+    lifecycle.record_received(&applied_replacement, received).unwrap();
+    lifecycle.record_accepted(&applied_replacement, accepted).unwrap();
+    lifecycle.record_applied(&applied_replacement, applied).unwrap();
+    assert_eq!(
+        lifecycle.canonical_stage(&applied_replacement),
+        Some(DeliveryStage::Applied)
+    );
+    assert_eq!(
+        lifecycle.supersede(&old, applied_replacement),
+        Err(ContextError::IneligibleLifecycle)
+    );
+    assert_eq!(lifecycle.state(&old), Some(&DeliveryState::Pending));
+    assert!(lifecycle.record(&old).unwrap().superseded_by().is_none());
+
+    // 3. Replacement in Abandoned state is rejected.
+    let abandoned_replacement = delivery("delivery-rep-abandoned");
+    lifecycle.enqueue(abandoned_replacement.clone()).unwrap();
+    let abandoned_first = first(&abandoned_replacement, "rep-ab-a1");
+    lifecycle
+        .record_attempt(abandoned_first.clone())
+        .unwrap();
+    lifecycle
+        .record_attempt(
+            DeliveryAttempt::retry(&abandoned_first, attempt_id("rep-ab-a2")).unwrap(),
+        )
+        .unwrap();
+    assert_eq!(
+        lifecycle.state(&abandoned_replacement),
+        Some(&DeliveryState::Abandoned)
+    );
+    assert_eq!(
+        lifecycle.supersede(&old, abandoned_replacement),
+        Err(ContextError::IneligibleLifecycle)
+    );
+    assert_eq!(lifecycle.state(&old), Some(&DeliveryState::Pending));
+    assert!(lifecycle.record(&old).unwrap().superseded_by().is_none());
+}

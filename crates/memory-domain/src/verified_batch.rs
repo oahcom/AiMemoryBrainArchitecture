@@ -1,56 +1,69 @@
 //! Sealed verified candidate batch with O(1) freshness revalidation.
 //!
-//! External callers cannot forge [`VerifiedCandidateBatch`] or
-//! [`BatchVerificationStamp`] via struct literals because every field is private:
-//!
+//! Private fields prevent external struct-literal forgery:
 //! ```compile_fail
-//! use memory_domain::{
-//!     BatchVerificationStamp, CanonicalCommitCursor, ForgetFenceCursor,
-//!     PermissionEpoch, VerifiedCandidateBatch,
-//! };
-//! let stamp = BatchVerificationStamp {
-//!     tenant_id: "tenant-a".to_owned(),
-//!     permission_epoch: PermissionEpoch::new(1),
-//!     forget_fence_cursor: ForgetFenceCursor::new(1),
-//!     commit_cursor: CanonicalCommitCursor::new(1),
-//! };
-//! let _batch: VerifiedCandidateBatch<()> = VerifiedCandidateBatch { stamp, items: Vec::new() };
+//! use memory_domain::{BatchVerificationStamp, CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch, VerifiedCandidateBatch};
+//! let stamp = BatchVerificationStamp { tenant_id: "t".into(), permission_epoch: PermissionEpoch::new(1), forget_fence_cursor: ForgetFenceCursor::new(1), commit_cursor: CanonicalCommitCursor::new(1) };
+//! let _b: VerifiedCandidateBatch<()> = VerifiedCandidateBatch { authority_id: 1, stamp, items: Vec::new(), seal_tag: [0; 32] };
 //! ```
-#![cfg_attr(
-    not(feature = "verified-batch-mint"),
-    doc = r#"
-Under default features (without `verified-batch-mint`), external crates
-cannot invoke `BatchVerificationStamp::new` or
-`VerifiedCandidateBatch::seal`:
+//! `map_items` is intentionally absent to prevent content tampering:
+//! ```compile_fail
+//! use memory_domain::{BatchSealAuthority, BatchVerificationStamp, CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch, VerifiedCandidateBatch, VerifiedItemDigest};
+//! struct Item(&'static str);
+//! impl VerifiedItemDigest for Item { fn verified_item_digest(&self) -> String { self.0.into() } }
+//! let auth = BatchSealAuthority::generate();
+//! let stamp = BatchVerificationStamp::new("t", PermissionEpoch::new(1), ForgetFenceCursor::new(1), CanonicalCommitCursor::new(1)).unwrap();
+//! let _tampered = VerifiedCandidateBatch::seal(&auth, stamp, vec![Item("a")]).map_items(|_| Item("b"));
+//! ```
 
-```compile_fail
-use memory_domain::{
-    BatchVerificationStamp, CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch,
-};
-let _stamp = BatchVerificationStamp::new(
-    "tenant-a",
-    PermissionEpoch::new(1),
-    ForgetFenceCursor::new(1),
-    CanonicalCommitCursor::new(1),
-);
-```
+use std::collections::hash_map::RandomState;
+use std::fmt;
+use std::hash::{BuildHasher, Hasher};
+use std::sync::atomic::{AtomicU64, Ordering};
 
-```compile_fail
-use memory_domain::{BatchVerificationStamp, VerifiedCandidateBatch};
-fn forge(stamp: BatchVerificationStamp) -> VerifiedCandidateBatch<()> {
-    VerifiedCandidateBatch::seal(stamp, Vec::new())
+use crate::{CanonicalCommitCursor, DomainError, ForgetFenceCursor, PermissionEpoch};
+
+static NEXT_AUTHORITY_ID: AtomicU64 = AtomicU64::new(1);
+
+/// In-process capability token authorizing [`VerifiedCandidateBatch`] sealing
+/// and verification. Intentionally non-`Clone` and non-`Default`.
+pub struct BatchSealAuthority {
+    authority_id: u64,
+    secret: [u8; 32],
 }
-```
-"#
-)]
 
-#[cfg(any(test, feature = "verified-batch-mint"))]
-use crate::DomainError;
-use crate::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
+impl BatchSealAuthority {
+    /// Generates a fresh authority with a unique process-local ID and secret.
+    pub fn generate() -> Self {
+        let authority_id = NEXT_AUTHORITY_ID.fetch_add(1, Ordering::Relaxed);
+        let mut secret = [0u8; 32];
+        for lane in 0u64..4 {
+            let mut hasher = RandomState::new().build_hasher();
+            hasher.write_u64(authority_id);
+            hasher.write_u64(lane);
+            let word = hasher.finish().to_be_bytes();
+            let start = (lane as usize) * 8;
+            secret[start..start + 8].copy_from_slice(&word);
+        }
+        Self { authority_id, secret }
+    }
+}
 
-/// Error returned when a verified batch is stale against the current epoch or fence.
+impl fmt::Debug for BatchSealAuthority {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("BatchSealAuthority").field("authority_id", &self.authority_id).finish_non_exhaustive()
+    }
+}
+
+/// Canonical digest of a verified candidate item bound into a batch seal tag.
+pub trait VerifiedItemDigest {
+    fn verified_item_digest(&self) -> String;
+}
+
+/// Error returned when a verified batch fails seal verification or freshness checks.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BatchFreshnessError {
+    InvalidSeal,
     PermissionEpochStale { verified: PermissionEpoch, current: PermissionEpoch },
     ForgetFenceStale { verified: ForgetFenceCursor, current: ForgetFenceCursor },
 }
@@ -58,6 +71,7 @@ pub enum BatchFreshnessError {
 impl std::fmt::Display for BatchFreshnessError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::InvalidSeal => write!(f, "verified batch seal verification failed"),
             Self::PermissionEpochStale { verified, current } => write!(
                 f,
                 "verified batch permission epoch {} is stale against current {}",
@@ -86,7 +100,6 @@ pub struct BatchVerificationStamp {
 }
 
 impl BatchVerificationStamp {
-    #[cfg(any(test, feature = "verified-batch-mint"))]
     pub fn new(
         tenant_id: impl Into<String>,
         permission_epoch: PermissionEpoch,
@@ -107,24 +120,50 @@ impl BatchVerificationStamp {
 }
 
 /// Sealed batch of candidates that passed single-pass admission under a
-/// [`BatchVerificationStamp`].
+/// [`BatchVerificationStamp`] and [`BatchSealAuthority`].
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct VerifiedCandidateBatch<T> {
+    authority_id: u64,
     stamp: BatchVerificationStamp,
     items: Vec<T>,
+    seal_tag: [u8; 32],
+}
+
+impl<T: VerifiedItemDigest> VerifiedCandidateBatch<T> {
+    pub fn seal(
+        authority: &BatchSealAuthority,
+        stamp: BatchVerificationStamp,
+        items: Vec<T>,
+    ) -> Self {
+        let seal_tag = compute_seal_tag(authority, &stamp, &items);
+        Self { authority_id: authority.authority_id, stamp, items, seal_tag }
+    }
+
+    /// Verifies the authority-bound seal tag, revalidates epoch/fence freshness
+    /// in O(1), and unpacks `(stamp, items)` only if every check succeeds.
+    pub fn verify_and_unpack(
+        self,
+        authority: &BatchSealAuthority,
+        current_epoch: PermissionEpoch,
+        current_fence: ForgetFenceCursor,
+    ) -> Result<(BatchVerificationStamp, Vec<T>), BatchFreshnessError> {
+        if self.authority_id != authority.authority_id {
+            return Err(BatchFreshnessError::InvalidSeal);
+        }
+        let expected = compute_seal_tag(authority, &self.stamp, &self.items);
+        if !constant_time_eq(&self.seal_tag, &expected) {
+            return Err(BatchFreshnessError::InvalidSeal);
+        }
+        self.revalidate_freshness(current_epoch, current_fence)?;
+        Ok((self.stamp, self.items))
+    }
 }
 
 impl<T> VerifiedCandidateBatch<T> {
-    #[cfg(any(test, feature = "verified-batch-mint"))]
-    pub fn seal(stamp: BatchVerificationStamp, items: Vec<T>) -> Self {
-        Self { stamp, items }
-    }
-
     pub fn stamp(&self) -> &BatchVerificationStamp { &self.stamp }
     pub fn items(&self) -> &[T] { &self.items }
     pub fn len(&self) -> usize { self.items.len() }
     pub fn is_empty(&self) -> bool { self.items.is_empty() }
-    pub fn into_items(self) -> Vec<T> { self.items }
 
     /// O(1) revocation and forget-fence freshness gate.
     pub fn revalidate_freshness(
@@ -146,73 +185,137 @@ impl<T> VerifiedCandidateBatch<T> {
         }
         Ok(())
     }
+}
 
-    /// Pure projection over verified items that preserves the verification stamp.
-    pub fn map_items<U, F>(self, f: F) -> VerifiedCandidateBatch<U>
-    where
-        F: FnMut(T) -> U,
-    {
-        VerifiedCandidateBatch {
-            stamp: self.stamp,
-            items: self.items.into_iter().map(f).collect(),
-        }
+fn constant_time_eq(left: &[u8; 32], right: &[u8; 32]) -> bool {
+    let mut diff = 0u8;
+    for (a, b) in left.iter().zip(right.iter()) { diff |= a ^ b; }
+    diff == 0
+}
+
+fn push_len_prefixed(buf: &mut Vec<u8>, bytes: &[u8]) {
+    buf.extend_from_slice(&(bytes.len() as u64).to_be_bytes());
+    buf.extend_from_slice(bytes);
+}
+
+fn compute_seal_tag<T: VerifiedItemDigest>(
+    authority: &BatchSealAuthority,
+    stamp: &BatchVerificationStamp,
+    items: &[T],
+) -> [u8; 32] {
+    let mut payload = Vec::with_capacity(128 + items.len() * 64);
+    payload.extend_from_slice(b"aimba.verified_candidate_batch.seal.v1\0");
+    payload.extend_from_slice(&authority.secret);
+    payload.extend_from_slice(&authority.authority_id.to_be_bytes());
+    push_len_prefixed(&mut payload, stamp.tenant_id.as_bytes());
+    payload.extend_from_slice(&stamp.permission_epoch.value().to_be_bytes());
+    payload.extend_from_slice(&stamp.forget_fence_cursor.value().to_be_bytes());
+    payload.extend_from_slice(&stamp.commit_cursor.value().to_be_bytes());
+    payload.extend_from_slice(&(items.len() as u64).to_be_bytes());
+    for item in items {
+        let digest = item.verified_item_digest();
+        push_len_prefixed(&mut payload, digest.as_bytes());
     }
+    payload.extend_from_slice(&authority.secret);
+    sha256_bytes(&payload)
+}
+
+fn sha256_bytes(input: &[u8]) -> [u8; 32] {
+    const K: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    let mut msg = input.to_vec();
+    let bit_len = (input.len() as u64).wrapping_mul(8);
+    msg.push(0x80);
+    while msg.len() % 64 != 56 { msg.push(0); }
+    msg.extend_from_slice(&bit_len.to_be_bytes());
+    let mut h = [0x6a09e667u32, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    for chunk in msg.chunks_exact(64) {
+        let mut w = [0u32; 64];
+        for (i, word) in w.iter_mut().take(16).enumerate() {
+            *word = u32::from_be_bytes([chunk[i * 4], chunk[i * 4 + 1], chunk[i * 4 + 2], chunk[i * 4 + 3]]);
+        }
+        for i in 16..64 {
+            let (x, y) = (w[i - 15], w[i - 2]);
+            let s0 = x.rotate_right(7) ^ x.rotate_right(18) ^ (x >> 3);
+            let s1 = y.rotate_right(17) ^ y.rotate_right(19) ^ (y >> 10);
+            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
+        for i in 0..64 {
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let ch = (e & f) ^ (!e & g);
+            let t1 = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let maj = (a & b) ^ (a & c) ^ (b & c);
+            let t2 = s0.wrapping_add(maj);
+            hh = g; g = f; f = e; e = d.wrapping_add(t1);
+            d = c; c = b; b = a; a = t1.wrapping_add(t2);
+        }
+        for (slot, delta) in h.iter_mut().zip([a, b, c, d, e, f, g, hh]) { *slot = slot.wrapping_add(delta); }
+    }
+    let mut out = [0u8; 32];
+    for (i, word) in h.into_iter().enumerate() { out[i * 4..i * 4 + 4].copy_from_slice(&word.to_be_bytes()); }
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[derive(Clone, Debug, Eq, PartialEq)]
+    struct TestItem(&'static str);
+    impl VerifiedItemDigest for TestItem { fn verified_item_digest(&self) -> String { self.0.to_owned() } }
+
     fn stamp() -> BatchVerificationStamp {
-        BatchVerificationStamp::new(
-            "tenant-a",
-            PermissionEpoch::new(3),
-            ForgetFenceCursor::new(10),
-            CanonicalCommitCursor::new(25),
-        )
-        .unwrap()
+        BatchVerificationStamp::new("tenant-a", PermissionEpoch::new(3), ForgetFenceCursor::new(10), CanonicalCommitCursor::new(25)).unwrap()
     }
 
     #[test]
     fn stamp_rejects_blank_tenant() {
         assert_eq!(
-            BatchVerificationStamp::new(
-                "   ",
-                PermissionEpoch::new(1),
-                ForgetFenceCursor::new(1),
-                CanonicalCommitCursor::new(1),
-            ),
+            BatchVerificationStamp::new("   ", PermissionEpoch::new(1), ForgetFenceCursor::new(1), CanonicalCommitCursor::new(1)),
             Err(DomainError::EmptyRequiredField("tenant_id"))
         );
     }
 
     #[test]
     fn revalidate_freshness_rejects_epoch_or_fence_drift() {
-        let batch = VerifiedCandidateBatch::seal(stamp(), vec!["m1", "m2"]);
+        let authority = BatchSealAuthority::generate();
+        let batch = VerifiedCandidateBatch::seal(&authority, stamp(), vec![TestItem("m1"), TestItem("m2")]);
         assert_eq!(batch.revalidate_freshness(PermissionEpoch::new(3), ForgetFenceCursor::new(10)), Ok(()));
         assert_eq!(
             batch.revalidate_freshness(PermissionEpoch::new(4), ForgetFenceCursor::new(10)),
-            Err(BatchFreshnessError::PermissionEpochStale {
-                verified: PermissionEpoch::new(3),
-                current: PermissionEpoch::new(4),
-            })
+            Err(BatchFreshnessError::PermissionEpochStale { verified: PermissionEpoch::new(3), current: PermissionEpoch::new(4) })
         );
         assert_eq!(
             batch.revalidate_freshness(PermissionEpoch::new(3), ForgetFenceCursor::new(11)),
-            Err(BatchFreshnessError::ForgetFenceStale {
-                verified: ForgetFenceCursor::new(10),
-                current: ForgetFenceCursor::new(11),
-            })
+            Err(BatchFreshnessError::ForgetFenceStale { verified: ForgetFenceCursor::new(10), current: ForgetFenceCursor::new(11) })
         );
     }
 
     #[test]
-    fn map_items_preserves_verification_stamp() {
-        let batch = VerifiedCandidateBatch::seal(stamp(), vec![1_u32, 2_u32]);
-        let mapped = batch.map_items(|value| value * 10);
-        assert_eq!(mapped.stamp(), &stamp());
-        assert_eq!(mapped.items(), &[10, 20]);
-        assert_eq!(mapped.len(), 2);
-        assert!(!mapped.is_empty());
+    fn verify_and_unpack_rejects_forged_authority_and_accepts_matching_authority() {
+        let trusted = BatchSealAuthority::generate();
+        let forged = BatchSealAuthority::generate();
+        let items = vec![TestItem("m1"), TestItem("m2")];
+        let forged_batch = VerifiedCandidateBatch::seal(&forged, stamp(), items.clone());
+        assert_eq!(
+            forged_batch.verify_and_unpack(&trusted, PermissionEpoch::new(3), ForgetFenceCursor::new(10)),
+            Err(BatchFreshnessError::InvalidSeal)
+        );
+        let valid_batch = VerifiedCandidateBatch::seal(&trusted, stamp(), items.clone());
+        let (unpacked_stamp, unpacked_items) = valid_batch
+            .verify_and_unpack(&trusted, PermissionEpoch::new(3), ForgetFenceCursor::new(10))
+            .unwrap();
+        assert_eq!(unpacked_stamp, stamp());
+        assert_eq!(unpacked_items, items);
     }
 }
