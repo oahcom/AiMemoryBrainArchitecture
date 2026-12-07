@@ -60,7 +60,7 @@ The Direct Top-K and Unified RM median selection latency values are TO_VALIDATE.
 - The fairness gain is purchased by reserving capacity for every task, including tasks whose candidates are lower value. That is an intentional service guarantee, not free efficiency.
 - Direct Top-K had the best precision and token efficiency but starved one task and left some tasks less evenly covered.
 - Rerank+Budget gave the best aggregate recall/task coverage, but the lowest Jain fairness.
-- RM's measured latency was about 3.3x Direct Top-K in this tiny Python prototype. This is algorithm overhead, not a production performance estimate.
+- The latency observed in this small Python prototype reflects algorithm overhead only; the quantitative latency comparison with Direct Top-K remains TO_VALIDATE and is not a production performance estimate.
 - The benchmark supports only a conditional conclusion: shared resource arbitration is useful when fairness is a product requirement; it does not prove a universal retrieval-quality improvement.
 
 ## Re-run command
