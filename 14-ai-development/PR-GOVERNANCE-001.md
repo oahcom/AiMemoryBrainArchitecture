@@ -100,17 +100,17 @@ Do not create a PR solely to restate an already merged conclusion. Do not split 
 
 不得仅为重复已合并结论而创建 PR；不得为了制造活动记录而把一个完整变更拆成多个 PR。只有 Owner、发布顺序、风险边界或可独立验收要求确实不同，才允许拆分 PR。
 
-A pull request is mandatory **if and only if the merge target is `main`**, regardless of the source branch (Owner primary, child/work, research or recovery branch). Every change targeting `main` must enter through a PR and satisfy the applicable exact-Head checks and review gates.
+A pull request is mandatory for every ordinary change being integrated into the current latest active `release/YYYY-MM-DD` branch, regardless of the source branch (Owner primary, child/work, research or recovery branch). That PR must target the latest active release branch under §11 and satisfy the applicable exact-Head checks and review gates. A PR targeting `main` is permitted only under the §11 exceptions; `main` is not the ordinary integration target.
 
-A merge whose target is any non-`main` branch does **not** require a PR. This includes child/work → Owner primary, ordinary work → Owner primary, and Owner primary → another non-`main` branch. The responsible Owner may integrate directly after the required scope, test, evidence, safety and authority checks; record material results in the existing Work Item/Issue. Do not create a PR solely to represent an Owner-internal merge.
+A direct merge between internal working branches does not by itself constitute release-train integration. Whenever a change is ready for ordinary integration into the active release branch, it MUST enter through a PR targeting that latest active release branch; direct integration into `main` remains prohibited outside the release-train promotion transaction. Internal Owner coordination does not waive the release-branch PR, exact-Head checks or review requirements.
 
-This exception must not be used to bypass the `main` PR gate indirectly. If the intended integration target is `main`, open a PR targeting `main` from the source branch and do not route the change through a non-`main` branch to evade review.
+The `main` exception must not be used to bypass the release-branch PR gate indirectly. If an authorized §11 exception requires a `main` target, record the approval and reconciliation plan; otherwise, open the ordinary PR against the latest active release branch and do not route the change through `main` or an internal branch to evade review.
 
-只有合并目标为 `main` 时才必须创建 PR，且不受来源分支类型限制（Owner 主分支、子/工作分支、研究分支或恢复分支均适用）。所有目标为 `main` 的变更都必须通过 PR 集成，并满足适用的精确 Head 检查和审查门禁。
+所有准备合入当前最新活跃 `release/YYYY-MM-DD` 分支的常规变更都必须创建 PR，且不受来源分支类型限制（Owner 主分支、子/工作分支、研究分支或恢复分支均适用）。该 PR 必须按 §11 以最新活跃发布分支为目标，并满足适用的精确 Head 检查和审查门禁。只有符合 §11 例外时才允许以 `main` 为 PR 目标；`main` 不是常规集成目标。
 
-合并目标为任何非 `main` 分支时，**不需要 PR**。包括子/工作分支 → Owner 主分支、普通工作分支 → Owner 主分支，以及 Owner 主分支 → 其他非 `main` 分支。责任 Owner 可在完成必要的范围、测试、证据、安全和权威检查后直接集成，并将重要结果记录到已有 Work Item/Issue。不得仅为表示 Owner 内部合并而创建 PR。
+工作分支之间的直接合并本身不构成登上发布列车。任何准备常规集成到活跃发布分支的变更，都 MUST 通过以当前最新活跃发布分支为目标的 PR 进入；除发布列车晋级事务外，仍禁止直接集成到 `main`。Owner 内部协调不得豁免发布分支 PR、精确 Head 检查或审查要求。
 
-此例外不得用于间接绕过 `main` 的 PR 门禁。如果预期集成目标是 `main`，应从来源分支创建目标为 `main` 的 PR，不得先绕经非 `main` 分支规避审查。
+不得利用 `main` 例外间接绕过发布分支 PR 门禁。如果 §11 授权的例外确实要求以 `main` 为目标，必须记录批准与回归计划；否则，常规 PR 必须以最新活跃发布分支为目标，不得先绕经 `main` 或内部工作分支规避审查。
 
 ## 4. Exact-Head verification gate / 精确 Head 验证门禁
 
@@ -338,3 +338,11 @@ Promotion then requires the Fail-Closed cold-start approval gate in `scripts/ci/
 No PR is merged directly to `main`, including by an administrator or automation outside the release-train promotion transaction. Contributors must keep work on PR branches and treat `release-ejected` as a blocking disposition requiring remediation and fresh evidence. The release-train scripts and their machine-checked contracts are authoritative implementation references; this section is the contributor-facing normative rule.
 
 任何 PR 均不得直接合并到 `main`，管理员或发布列车晋级事务之外的自动化也不例外。贡献者必须将工作保留在 PR 分支上，并将 `release-ejected` 视为阻断处置，完成修复并重新提供证据后方可重新准入。发布列车脚本及其机器检查契约是权威实现依据；本节是面向贡献者的规范规则。
+
+**Release-train baseline alignment is mandatory.** While one or more active `release/YYYY-MM-DD` integration branches exist, every foundational requirement baseline, development/work branch, branch refresh, rebase, and ordinary PR MUST be created from, kept aligned with, and target the latest active release integration branch—not `main`. “Latest active” means the newest dated `release/YYYY-MM-DD` branch that the release process identifies as open for integration; contributors MUST refresh their remote refs and verify that branch immediately before branching, rebasing, or opening/updating a PR. A PR is formally aboard the release train only when it is merged into that current latest active `release/YYYY-MM-DD` integration branch. Merely targeting `main`, opening a PR, passing checks, or receiving an approval does not constitute boarding. Aligning ordinary work to `main` while a release branch is active creates avoidable divergence: release-only integration changes and main's promotion history can differ, causing rebase conflicts, duplicated conflict resolution, stale assumptions, and baseline drift; a green result against `main` therefore does not establish readiness against the release candidate.
+
+The only permitted `main`-alignment exceptions are: (1) no active `release/YYYY-MM-DD` integration branch exists; (2) a change is specifically a release-train infrastructure repair whose safe implementation requires the `main` baseline and whose scope is limited to that infrastructure; or (3) an emergency `main` exception has been explicitly approved by the authorized release authority before work begins, with the approver, rationale, scope, and evidence recorded in the owning Issue/PR. These exceptions do not silently authorize ordinary work to target `main`; where an active release branch exists, any exception must state how and when the resulting change is reconciled into that release train. No contributor may self-approve an emergency exception.
+
+**发布列车基线对齐是强制要求。** 只要存在一个或多个活跃的 `release/YYYY-MM-DD` 集成分支，所有基础需求基线、开发/工作分支、分支更新、rebase 与常规 PR 都 MUST 从当前最新活跃发布集成分支创建、持续对齐并以其为 PR 目标，而不是 `main`。 “当前最新活跃”是指发布流程认定仍开放集成的、日期最新的 `release/YYYY-MM-DD` 分支；贡献者在创建分支、rebase 或创建/更新 PR 前 MUST 刷新远端引用并核实该分支。只有 PR 实际合入当前最新活跃的 `release/YYYY-MM-DD` 集成分支，才正式视为登上发布列车。仅以 `main` 为目标、创建 PR、检查通过或获得批准，均不构成上车。活跃发布分支存在时仍以 `main` 对齐常规工作，会造成可避免的分叉：发布分支专属集成变更与 main 的晋级历史可能不同，进而引发 rebase 冲突、重复解决冲突、假设过期和基线漂移；因此，针对 `main` 的绿色结果不能证明针对发布候选版本已就绪。
+
+仅以下情形允许对齐 `main`： (1) 不存在活跃的 `release/YYYY-MM-DD` 集成分支；(2) 变更专属于发布列车基础设施修复，且安全实施确实要求以 `main` 为基线，范围严格限于该基础设施；或 (3) 在开始工作前，已由授权发布权威明确批准紧急 `main` 例外，并在所属 Issue/PR 中记录批准人、理由、范围和证据。这些例外不默认为常规工作授权以 `main` 为目标；若活跃发布分支仍存在，任何例外都必须说明产出如何及何时回归该发布列车。任何贡献者均不得自行批准紧急例外。

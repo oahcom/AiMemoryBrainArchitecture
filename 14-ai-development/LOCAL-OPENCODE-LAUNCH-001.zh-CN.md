@@ -1,3 +1,21 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: guide
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Normative
+    canonical_conflict_status: None
+---
+
 # 本地 OpenCode / Agent 启动与上车指南（每日 22:00 CST 发布列车）
 
 - 指南编号：AI-PROMPT-LOCAL-LAUNCH-001
@@ -15,12 +33,12 @@
      --issue <ISSUE_NUMBER> \
      --session <UNIQUE_SESSION_ID>
    ```
-2. 读取 `.aimba/baseline_digest.md`（若存在）以获取最新 `main` 基线、必选检查项与当前治理状态。
-3. 从 `origin/main` 拉取干净特性分支：`git checkout -b feat/issue-<N>-<slug> origin/main`。
+2. 获取并确认最新活跃的 `origin/release/YYYY-MM-DD` 集成分支；读取 `.aimba/baseline_digest.md`（若存在）以获取治理/检查信息，但只要发布分支活跃，就不得将其中的 `main` SHA 作为常规开发基线。
+3. 只要存在活跃发布分支，就必须从该最新分支创建干净工作分支，例如：`git checkout -b feat/issue-<N>-<slug> origin/release/YYYY-MM-DD`。仅在符合 `PR-GOVERNANCE-001` §11 例外（不存在活跃发布分支、发布列车基础设施修复或事先明确批准的紧急例外）时才可使用 `origin/main`。
 
 ## 2. PR 与机器可校验审查门禁
 
-1. 向 `main` 提交 PR（禁止直接向 `release/*` 提交）。
+1. 常规 PR 必须以最新活跃的 `release/YYYY-MM-DD` 分支为目标（不得以 `main` 为目标）。创建/更新 PR 前必须刷新并核实最新活跃发布分支。只有实际合入该分支后，变更才算登上发布列车。
 2. 确保以下 6 项必选检查在最新 PR HEAD SHA 上全部通过：
    - `BMCP conformance suite (hard gate)`
    - `GOV-DOC-001 structural checks`
@@ -38,7 +56,7 @@
 ### `release-ejected` 后重新上车
 
 被 `release-ejected` 弹出后，必须依次完成：
-1. 基于最新 `origin/main` 变基，并解决冲突、修复由冲突引入的问题。
+1. 基于最新活跃的 `origin/release/YYYY-MM-DD` 变基，并解决冲突、修复由冲突引入的问题。仅在符合 §11 明确例外时才可基于 `origin/main`。
 2. 将修复后的新提交推送到 PR 分支，产生新的精确 `head_sha`。
 3. 针对新 HEAD 重新运行全部 6 项必选 CI 检查，确认全部通过。
 4. 针对新的精确 `head_sha` 重新执行 2/2 独立冷启动审查；审查 prompt 必须包含仓库、PR 编号、新 SHA 和 `review` 意图词。

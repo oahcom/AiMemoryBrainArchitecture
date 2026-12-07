@@ -2,6 +2,10 @@
 
 # Release Train Admission / 发布列车准入（必读）
 
+**EN:** While an active `release/YYYY-MM-DD` integration branch exists, every ordinary PR MUST target the latest active dated release branch, not `main`; its source branch and rebase baseline must also be aligned with that same release branch. A PR is aboard the release train only after it is merged into that current latest active release branch. `main` is permitted only when no active release branch exists, for release-train infrastructure repairs, or under an explicitly pre-approved emergency `main` exception.
+
+**中文：** 只要存在活跃的 `release/YYYY-MM-DD` 集成分支，所有常规 PR 都 MUST 以日期最新的活跃发布分支为目标，而不是 `main`；其来源分支与 rebase 基线也必须对齐同一发布分支。只有实际合入当前最新活跃发布分支后，PR 才算登上发布列车。仅在不存在活跃发布分支、修复发布列车基础设施，或获得事先明确批准的紧急 `main` 例外时，才允许使用 `main`。
+
 **EN:** `main` is locked (`lock_branch=true`, `enforce_admins=true`, `strict=true`); direct manual/API merges are blocked (HTTP 405). The sole promotion path is the daily 22:00 CST `aimba-release-train`: speculative batch on `release/YYYY-MM-DD`, six required exact-Head checks (`rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, `Test reachability`; `app_id=15368`), automatic `bisect_batch` ejection (`release-ejected`), all impacted Module Owners B–I (with Security/Governance Owner I co-triggered when its bilateral triggers apply), plus Chief Release Owner A cold-start `APPROVE`, then fast-forward `main` and publish `vYYYY.MM.DD` tag/Release. **Do not request or attempt direct merge to `main`.**
 
 **中文：** `main` 已锁定（`lock_branch=true`、`enforce_admins=true`、`strict=true`），禁止直接手动/API 合并（HTTP 405）。唯一晋级路径为每日 22:00 CST 的 `aimba-release-train`：试探性批量合并至 `release/YYYY-MM-DD`、六项精确 Head 必需检查（`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`；`app_id=15368`）、自动 `bisect_batch` 剔除失败 PR（`release-ejected`）、所有受影响的模块 Owner B–I（双边触发条件适用时共同触发 Security/Governance Owner I），以及 Chief Release Owner A 的冷启动 `APPROVE`，最后快进 `main` 并发布 `vYYYY.MM.DD` 标签/Release。**不得请求或尝试直接合并到 `main`。**

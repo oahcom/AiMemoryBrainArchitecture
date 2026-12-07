@@ -1,3 +1,21 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: guide
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Normative
+    canonical_conflict_status: None
+---
+
 # Local OpenCode / Agent Launch Guide (Daily 22:00 CST Release Train)
 
 - Guide ID: AI-PROMPT-LOCAL-LAUNCH-001
@@ -15,12 +33,12 @@ Before picking up a task in a local OpenCode / Codex / Claude Code session:
      --issue <ISSUE_NUMBER> \
      --session <UNIQUE_SESSION_ID>
    ```
-2. Read `.aimba/baseline_digest.md` (if present) for the latest `main` SHA, required checks, and active governance baseline.
-3. Branch cleanly from `origin/main` using `git checkout -b feat/issue-<N>-<slug> origin/main`.
+2. Fetch and identify the latest active `origin/release/YYYY-MM-DD` integration branch; read `.aimba/baseline_digest.md` (if present) for governance/check information, but do not treat its `main` SHA as the ordinary development baseline while a release branch is active.
+3. While an active release branch exists, branch cleanly from that exact latest branch, for example `git checkout -b feat/issue-<N>-<slug> origin/release/YYYY-MM-DD`. Use `origin/main` only under the §11 exceptions in `PR-GOVERNANCE-001` (no active release branch, release-train infrastructure repair, or explicitly pre-approved emergency exception).
 
 ## 2. PR & Machine-Verifiable Review Gate
 
-1. Open a Pull Request targeting `main` (never submit directly to `release/*`).
+1. Open an ordinary Pull Request targeting the latest active `release/YYYY-MM-DD` branch (not `main`). Refresh and verify the latest active release branch immediately before opening/updating the PR. A change is aboard the release train only after it is merged into that branch.
 2. Ensure all six required checks pass on the latest PR HEAD SHA:
    - `BMCP conformance suite (hard gate)`
    - `GOV-DOC-001 structural checks`
@@ -38,7 +56,7 @@ Before picking up a task in a local OpenCode / Codex / Claude Code session:
 ### Re-boarding after `release-ejected`
 
 After ejection with `release-ejected`, complete these steps in order:
-1. Rebase onto the latest `origin/main`, resolve conflicts, and fix any issues introduced by conflict resolution.
+1. Rebase onto the latest active `origin/release/YYYY-MM-DD`, resolve conflicts, and fix any issues introduced by conflict resolution. Use `origin/main` only when one of the documented §11 exceptions applies.
 2. Push the repaired branch to create a new exact `head_sha`.
 3. Rerun all six required CI checks against the new HEAD and confirm every check passes.
 4. Repeat the 2/2 independent cold-start reviews against the new exact `head_sha`; reviewer prompts must include the repository, PR number, new SHA, and `review` intent.
