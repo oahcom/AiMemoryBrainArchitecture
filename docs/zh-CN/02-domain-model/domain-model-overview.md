@@ -246,13 +246,13 @@ ContextEntry 是 MemoryContext 内的一条引用/呈现。
 
 ### 3.12 ScopeRef
 
-ScopeRef 标识对象或操作所属的命名空间。
+ScopeRef 标识对象或操作所属的稳定命名空间及适用性边界。Scope 身份不同于经过认证的 Principal 身份。ScopeRef 不会认证其所有者、不授予 Permission，也不建立 Issuer/Delegation 关系。所有权角色和适用性角色 MUST 根据适用的资源契约显式解析。
 
 Scope 与 Permission 分离。Phase 1 不从对象所有权推导 Permission；跨 Scope 访问必须有授权决策。
 
 ### 3.13 ActorRef
 
-ActorRef 标识负责操作或来源的主体，是审计/Provenance 元数据，不是领域 Permission 授权本身。
+ActorRef 标识被归属为执行操作或捕获来源的 Actor/组件，是审计/Provenance 元数据，不是经过认证的 Principal 身份、所有权授权或领域 Permission 决策。当 Actor 或 Workload 代表 Principal 行事时，Actor 身份与经过认证的 Principal/Delegation 身份 MUST 保持区分。二者的权威绑定依赖 I/H 契约。
 
 ### 3.14 TemporalRef
 
@@ -271,7 +271,7 @@ FactRevision 是该 Attestation 的不可变版本。
 每个 FactRevision MUST 引用：
 
 - 精确 FactRef 和 FactRevisionRef。
-- 被 Attest 的精确 ClaimRevisionRef。
+- 被 Attest 的一个或多个精确、不可变的 ClaimRevisionRef。
 - 精确 EvidenceRef。
 - 精确 ProvenanceRef。
 - ScopeRef 及适用的可见性约束。
@@ -357,9 +357,9 @@ Attestation Method 身份只能证明调用了哪个声明程序，不能证明�
 | Claim | Domain Model | 具有稳定 ClaimRef 和不可变 ClaimRevision 历史的命题身份 |
 | ClaimRevision | Domain Model / D | 具有精确 Parent、Evidence 和 Provenance 引用的不可变命题状态 |
 | Fact | Domain Model / I Governance | 独立的受治理 Attestation 身份；不是客观真理，也不是 Verified Claim 的别名 |
-| FactRevision | Domain Model / D | 不可变 Attestation 状态，绑定精确 ClaimRevisionRef、Evidence、Provenance、Scope、Attestor、Method/Version 和 I 授权决定 |
+| FactRevision | Domain Model / D | 不可变 Attestation 状态，绑定一个或多个精确、不可变的 ClaimRevisionRef，以及 Evidence、Provenance、Scope、Attestor、Method/Version 和 I 授权决定 |
 
-Claim 与 Fact 具有独立身份。FactRevision 引用精确 ClaimRevision 值，不得使用当前 Claim Head 替代历史引用。
+Claim 与 Fact 具有独立身份。每个 FactRevision 均引用一个或多个精确、不可变的 ClaimRevisionRef，不得使用当前 Claim Head 替代历史引用。
 
 D 拥有规范持久化和 Revision 机制。I 拥有 Attestor 授权和治理策略。B 拥有领域语义。
 
@@ -580,7 +580,7 @@ Claim 与 Fact 的概念区分、稳定 Claim 身份与不可变 ClaimRevision �
 | 保持命题身份的 Revision 之间使用稳定 ClaimRef | DECIDED FOR CONVERGENCE |
 | ClaimRevision 不可变且可通过精确引用寻址 | DECIDED FOR CONVERGENCE |
 | FactRef 和 FactRevisionRef 独立于 Claim 身份 | DECIDED FOR CONVERGENCE |
-| FactRevision 绑定准确 ClaimRevision、Evidence、Provenance、Scope、Attestor 和 Method/Version | DECIDED FOR CONVERGENCE |
+| FactRevision 绑定一个或多个精确、不可变的 ClaimRevisionRef，以及 Evidence、Provenance、Scope、Attestor 和 Method/Version | DECIDED FOR CONVERGENCE |
 | FactRevision 绑定 I AuthorizationDecisionRef | DECIDED FOR CONVERGENCE |
 | Claim 身份分类遵循 §2.4 | DECIDED FOR CONVERGENCE |
 | Fact/Claim 物理 Schema | NOT APPROVED |
