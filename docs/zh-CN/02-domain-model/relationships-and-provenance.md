@@ -238,6 +238,20 @@ Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记�
 
 ### 11.3 Evidence 撤回的确定性状态转换表
 
+### 11.3.1 支持资格丧失的统一触发契约
+
+发生以下任一情况时，MUST 产生 `support-eligibility-loss` 事件：Evidence 的 `availability_state` 变更为 `RESTRICTED`、`EXPIRED`、`FORGOTTEN`、`EXTERNAL_UNAVAILABLE` 或 `RETRACTED`；EvidenceLink 经独立治理撤回为 `RETRACTED`；或 EvidenceLink 变为 `INVALIDATED`。这些是相互独立的触发类别：即使来源 Evidence 仍为 `ACTIVE`，EvidenceLink 的独立撤回或失效也 MUST 触发传播。每个事件 MUST 识别其支持集合可能包含受影响 EvidenceLink 的全部 Fact，并 MUST 针对每个 Fact 的完整支持集合执行全量重算；重算必须依据最新已提交的 Evidence 可用状态、EvidenceLink 生命周期/角色及 §6/A2-4 独立性规则。仅重算发生变化的链接或仅应用增量更新均不满足要求。
+
+在完整重算提交之前，所有可能受影响 Fact 的可见性 MUST 在全部读取方和投影路径上 fail-closed。若不存在任何独立且有效的 supporting EvidenceLink，Fact 聚合的 `lifecycle_state` MUST 变为 `UNSUPPORTED`；若仍存在一条或多条独立且有效的 supporting EvidenceLink，则 MUST 变为 `REASSESSMENT_REQUIRED`。链接失去支持资格本身 MUST NOT 修改其来源 Evidence；`INVALIDATED` 与经独立治理撤回的 `RETRACTED` 链接状态 MUST 保持明确区分。
+
+每个受影响 Fact MUST 使用 `expected_revision` 对当前可变 Fact 聚合的 `aggregate_revision` 执行 CAS 仲裁；不可变 `FactRevisionRef` MUST NOT 充当 CAS token。陈旧或竞争失败的操作 MUST NOT 发布任何状态或可见性结果；重试前 MUST 重新加载最新已提交输入，并重新计算完整支持集合。重复投递、并发事件和重放事件 MUST 保持幂等：相同事件身份及相同结果聚合状态 MUST NOT 产生额外状态转换。适用的 EvidenceLink 生命周期更新、Fact 聚合生命周期/修订更新以及可见性/fencing 更新 MUST 作为一个全有或全无的原子单元提交；MUST NOT 产生部分链接、部分聚合或部分可见性写入。发生失败时，可见性保护和可审计的待恢复记录 MUST 保持有效；恢复 MUST 重复执行完整重算，且在原子 CAS 提交成功之前 MUST NOT 解除保护。
+
+**Bug-03 既有实现隔离规范（规范性要求）。** 本契约冻结的是权威领域语义，而不是任何既有实现表示的权威性。现有遗留结构，包括 `Evidence.role`、`EvidenceRole`、内嵌或持有初始修订的 `Fact` 结构，以及直接持有 `EvidenceRef` 值的 `FactRevision` 字段，均属于遗留、非权威表示，MUST 仅作为 migration-only 历史数据处理。这些遗留字段和结构 MUST NOT 作为支持计数、support-eligibility-loss 重算、Evidence 撤回传播或 Fact 准入的权威输入。在实现授权之前，必须通过明确记录的兼容边界将其隔离，或迁移至权威 Evidence/EvidenceLink 与可变 Fact/不可变 FactRevision 模型。任何兼容边界 MUST 阻止遗留字段和结构影响权威判定、派生支持状态或可见性。仅仅保留、读取、反序列化或暴露遗留值 MUST NOT 使其获得领域权威性。
+
+**Bug-03 持久化契约范围边界（规范性要求）。** 本 PR 仅冻结领域语义及其要求的原子性保证，不对现有 `phase-1-storage-trait-contract.md`、`phase-1-sqlite-adapter-contract.md`、`10-storage-consistency/**` 或 `crates/memory-storage/**` 的后端一致性、事务支持、持久性或恢复行为作任何符合性声明。覆盖 Resolution、Attestation、Fact 聚合及 FactRevision、EvidenceLink 生命周期、聚合 CAS 与 fencing、持久幂等记录的完整权威持久化端口契约，属于单独授权的后续交付物。在该交付物获得授权、完成规范定义并经过验证之前，实现 MUST NOT 声称现有存储接口或后端已经满足本领域契约冻结的原子性保证。
+
+下表是 Phase 1 撤回传播的规范性且穷尽性状态转换。所有状态变更和可见性影响必须原子提交；传播及重新评估期间和之后均不得暴露已失效链接。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并指向 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。
+
 下表是 Phase 1 撤回传播的规范性且穷尽性状态转换。所有状态变更和可见性影响必须原子提交；传播及重新评估期间和之后均不得暴露已失效链接。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并指向 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。
 **A2-4 独立性下限；与 §6 累加适用。** 上述 `evidence_id` 不同且 `source_identity` 不同的双条件仅为必要下限条件，必须与既有 §6 Evidence Strength、来源版本及 Provenance 祖先谱系独立性规则叠加适用，MUST NOT 取代、放宽或削弱既有规则。即使 A2-4 两个标识均不同，只要证据共享来源版本身份或 Provenance 共同祖先，MUST NOT 计为独立支撑。当来源身份、来源版本身份或 Provenance 祖先谱系无法验证时，独立性 MUST 保持 `UNKNOWN`，不得推断或提升为独立支撑。
 
