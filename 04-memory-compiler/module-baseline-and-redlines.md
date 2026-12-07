@@ -13,7 +13,7 @@ document_metadata:
         value: "90efc76004ff15af2edcea22f0ecd76c9168809cbfb4b5b01a1c2692badccd3f"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Restored byte-for-byte from Owner source branch; Owner acceptance remains pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -173,9 +173,21 @@ E consumes D CanonicalCommitCursor and LifecycleEventCursor as separate typed va
 
 ## 9. Dependency Contracts
 
+The V3 dependency matrix is authoritative for compiler dependency
+requirements. The legacy dependency ledger and Cargo manifest are
+implementation evidence, not authority to weaken or override V3.
+
+The following statuses distinguish normative dependency requirements
+from the presence of a Cargo edge and from verified runtime integration.
+
 | Dependency | Provider | Required contract | Current status |
 |---|---|---|---|
 | Canonical schema/commit/cursor/fence/producer ledger | D | Typed canonical write, durable producer/dependency receipts, final fence gate | D semantics DECIDED; callable API/atomic realization OPEN |
+| memory-authorization | I | Current authorization decision, PermissionEpoch, revocation and protected-operation binding | V3 REQUIRED (D.4 #9); direct Cargo dependency ABSENT at baseline; integration NOT VERIFIED |
+| memory-store | D | Canonical Memory/MemoryVersion read, revision construction and commit boundary | V3 REQUIRED (D.4 #10); direct Cargo dependency PRESENT; complete canonical admission/publication conformance NOT VERIFIED |
+| memory-event-store | Event Store | Durable accepted-event ingress, stable receipt and idempotency boundary | V3 REQUIRED; direct Cargo dependency PRESENT; legacy dependency ledger says optional; optional-to-required classification MUST follow V3 |
+| memory-storage | Storage | Physical visibility, prepared participant and recovery authority | OWNER-DECISION-REQUIRED (D.5); direct Cargo dependency ABSENT; no dependency authorization inferred |
+| memory-event-store-sqlite | Storage adapter | Physical event-store adapter | FORBIDDEN direct compiler dependency under DEP-ADAPTER-02; preserve existing ratchet |
 | Permission/PermissionEpoch/revocation | I | Current decision and exact protected-operation binding | I policy owns; implementation NOT VERIFIED |
 | Durable visibility / prepared participant | Storage | Same-XID prepare/recovery, atomic pointer+receipt+outbox, restore proof | DB engine NOT SELECTED / NOT VERIFIED |
 | Ingress identity/wire | H | Authenticated ProducerIdentity, stable idempotency and scope binding | H-owned; exact schema acceptance separate |

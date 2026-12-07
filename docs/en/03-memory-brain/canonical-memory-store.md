@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "db2dc8e5439190280334186a944021277c2d360cd3ef626f7d35a8e4e426bf75"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
         - "14-ai-development/work-items/AID-2026-242/evidence.md"
@@ -25,7 +25,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Historical source restored; §17 Fence-owner wording is explicitly superseded by AID-2026-089. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -237,3 +237,44 @@ The canonical committed stream is contiguous by definition. A consumer-observed 
 - G consumes D lifecycle/change signals and exact MemoryVersion refs; G's ContextVersion is independent.
 - H transports opaque typed refs and acknowledgements; D defines no wire encoding.
 - I supplies authorization/revocation policy; D defines no policy epoch or global completion rule.
+
+
+## Architecture convergence addendum — Single-UoW, admission and canonical visibility (2026-12-05)
+
+**Contract status:** normative requirements proposed by this addendum; cross-owner acceptance and implementation conformance remain OPEN. This addendum does not change this document's Candidate authority status or assert production conformance. It supersedes earlier candidate wording that conflicts with the D/I authority split below.
+
+### Single-UoW boundary
+
+The only permitted canonical write unit is one logical operation's **Single Unit of Work (Single-UoW)**. Its indivisible outcome comprises: (a) durable ProducerWork registration and its barrier-count increment, where the operation can produce compile output; (b) binding of the exact request, payload digest, actor and Scope set to the operation; (c) commit-time validation of the current D-issued ForgetFence/Cursor state and the independently I-issued PermissionEpoch; (d) all canonical object/revision writes and aggregate-head compare-and-set changes; (e) any lifecycle transition included in the operation; (f) one canonical commit receipt/cursor; and (g) durable, recoverable outbox intent for the exact committed result. A participant may be absent only when the operation's declared semantics make it inapplicable; omission must be explicit.
+
+The logical participants are the producer/admission authority (including ProducerWork registration and barrier accounting), D as the sole logical ForgetFence/Cursor issuer and canonical commit authority, I as the independent authorization/PermissionEpoch issuer, the canonical Memory Store, and the Storage transaction/recovery coordinator that provides the physical atomicity boundary. Outbox delivery and downstream projections are consumers, not additional canonical commit authorities. Storage MUST NOT mint or advance D or I authority.
+
+### Mandatory read–check–write order
+
+1. Resolve the actor, exact operation identity, payload/request digest and authorized Scope set. Reject an absent or ambiguous binding.
+2. Register ProducerWork and increment the applicable publication-barrier count durably **before any corresponding compile-outbox record can become visible**. Registration is idempotent for the same operation identity and cannot be inferred after publication.
+3. Read the current D-issued ForgetFence/Cursor anchor and the current I-issued PermissionEpoch independently. They are distinct authority domains and MUST NOT be collapsed into a Storage-local sequence.
+4. Enter the Single-UoW serialization boundary. Revalidate both D and I values against their current authoritative state, and recheck actor, Scope, target set, request digest, expected aggregate heads and all domain invariants. A prior or cached proof is insufficient unless bound to this exact operation and still current at the linearization point.
+5. Only after every check succeeds, write the canonical revisions and head changes, required lifecycle records, ProducerWork/barrier state, commit receipt and durable outbox intent as one atomic or proven recoverable commit.
+6. Make canonical visibility and outbox intent visible only after durable commit. The commit receipt identifies that committed operation; it does not claim downstream application.
+
+A D or I authority change racing with admission MUST serialize before the operation or cause it to fail/retry. A system unable to establish that ordering MUST fail closed. A multi-step prepare/commit protocol is acceptable only if durable recovery prevents partial canonical visibility and is demonstrably equivalent to the Single-UoW boundary; unproven independent writes are not equivalent.
+
+### Failure, rollback and event acceptance
+
+Before commit, any validation, authorization, stale-anchor, CAS, persistence or recovery failure MUST leave no canonical revision/head change, accepted canonical commit cursor, visible compile-outbox event or partially accepted canonical event. ProducerWork/barrier accounting MUST either roll back with the UoW or be durably resolved as rejected/aborted so no barrier leak or phantom in-flight producer remains. A rolled-back operation consumes no canonical commit cursor. After durable commit, a lost response is resolved by the same idempotency identity and digest; it MUST NOT create a second commit.
+
+An event is accepted as a canonical committed event only when its immutable payload identity/digest and operation identity are bound to the successful Single-UoW receipt and durable outbox intent. Outbox delivery may be delayed, duplicated or retried; stable event identity makes replay idempotent. Delivery, acknowledgement, projection application or an index watermark does not itself create or amend canonical truth, prove Forget completion, or substitute for the commit receipt.
+
+### D/I admission and canonical visibility — normative requirements and decision tests
+
+- **#1130 — ProducerWork before compile-outbox visibility.** MUST register ProducerWork and increment the applicable barrier count before the matching compile-outbox event is visible. **PASS:** every visible event has a prior-in-the-same-UoW durable registration and matching barrier accounting; rejection/abort leaves no phantom count. **FAIL:** an event is observable without registration, or the barrier passes while its producer remains unaccounted. Consequence: the event is not eligible for canonical publication; reject the operation.
+- **#1132 — no publish_prepared bypass.** A prepared object MUST NOT become visible through any publication entry point unless the exact operation carries current D and I proofs and passes the Single-UoW commit gate. **PASS:** every successful publication is traceable to the same operation-bound proof set and durable commit receipt. **FAIL:** direct or alternate publication exposes prepared content without that proof and gate. Consequence: deny publication; preparation is not authorization.
+- **#1133 — no write_revision bypass.** A canonical revision MUST NOT be written outside the authorized Single-UoW commit boundary. **PASS:** every new revision is atomically associated with the exact authorized operation, current D/I proof set, aggregate-head transition and commit receipt. **FAIL:** a direct revision write persists or becomes visible without commit authorization. Consequence: the write is non-canonical and MUST NOT be exposed as a committed MemoryVersion.
+- **#1139 — no Scope-filtered content under canonical identity.** A read MUST NOT return a Scope-filtered subset, redacted projection or incomplete payload while labeling it as the canonical MemoryVersion identity/content. **PASS:** canonical identity resolves only to the complete immutable version under caller authorization, or the read is denied/not-visible; any filtered projection has a distinct non-canonical view identity and disclosure contract. **FAIL:** filtered content is returned under the canonical MemoryVersion identity or digest. Consequence: reject the response; do not cache, index, cite or publish it as canonical.
+
+These tests are normative contract criteria, not claims that source code or current deployments pass them. D owns logical Fence/Cursor and canonical Memory identity/commit semantics; I owns authorization and PermissionEpoch; Storage owns physical transaction, durability and recovery evidence. Cross-owner acceptance remains OPEN.
+
+### Restore dependency
+
+Restore activation and post-restore read/publication gating are governed by the SC-13 Restore Forget Authority Alignment contract in the Storage/Consistency specification. A locally consistent fence projection is not an independent authority source. This document grants no permission to bypass that gate through canonical reads, retrieval, compile publication or Context assembly.

@@ -1,3 +1,46 @@
+---
+document_metadata:
+  domain: ai-development
+  role: guide
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-07"
+      last_verification_note: "Metadata aligned with the repository document-management schema."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
 # Local OpenCode / Agent Launch Guide (Daily 22:00 CST Release Train)
 
 - Guide ID: AI-PROMPT-LOCAL-LAUNCH-001
@@ -15,12 +58,12 @@ Before picking up a task in a local OpenCode / Codex / Claude Code session:
      --issue <ISSUE_NUMBER> \
      --session <UNIQUE_SESSION_ID>
    ```
-2. Read `.aimba/baseline_digest.md` (if present) for the latest `main` SHA, required checks, and active governance baseline.
-3. Branch cleanly from `origin/main` using `git checkout -b feat/issue-<N>-<slug> origin/main`.
+2. Read `.aimba/baseline_digest.md` (if present) for the latest active `release/YYYY-MM-DD` SHA, required checks, and active governance baseline.
+3. Branch cleanly from the latest release baseline using `git checkout -b feat/issue-<N>-<slug> origin/release/YYYY-MM-DD`. Never use `origin/main` as the development baseline.
 
 ## 2. PR & Machine-Verifiable Review Gate
 
-1. Open a Pull Request targeting `main` (never submit directly to `release/*`).
+1. Open a Pull Request targeting the latest active `release/YYYY-MM-DD` branch. Never target `main`; only the Release Train promotes the release branch to `main`.
 2. Ensure all six required checks pass on the latest PR HEAD SHA:
    - `BMCP conformance suite (hard gate)`
    - `GOV-DOC-001 structural checks`
@@ -38,7 +81,7 @@ Before picking up a task in a local OpenCode / Codex / Claude Code session:
 ### Re-boarding after `release-ejected`
 
 After ejection with `release-ejected`, complete these steps in order:
-1. Rebase onto the latest `origin/main`, resolve conflicts, and fix any issues introduced by conflict resolution.
+1. Rebase onto the latest `origin/release/YYYY-MM-DD`, resolve conflicts, and fix any issues introduced by conflict resolution. Never rebase onto `origin/main`.
 2. Push the repaired branch to create a new exact `head_sha`.
 3. Rerun all six required CI checks against the new HEAD and confirm every check passes.
 4. Repeat the 2/2 independent cold-start reviews against the new exact `head_sha`; reviewer prompts must include the repository, PR number, new SHA, and `review` intent.

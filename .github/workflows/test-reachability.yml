@@ -31,7 +31,11 @@ jobs:
         run: python3 -m unittest scripts/ci/test_release_train.py -v
       - name: Self-test daily release train integration helpers
         run: python3 -m unittest scripts/ci/test_release_train_integration.py -v
+      - name: Self-test daily release train Phase 2 promotion
+        run: python3 -m unittest scripts/ci/test_release_train_phase2.py -v
       - name: Self-test atomic Issue claim CLI
         run: python3 -m unittest scripts/ci/test_claim_issue.py -v
       - name: Self-test A-I release approval gate
         run: python3 -m unittest scripts/ci/test_release_approval.py -v
+      - name: Self-test release train status
+        run: python3 -m unittest scripts/ci/test_release_train_status.py -v
