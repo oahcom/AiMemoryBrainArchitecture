@@ -231,12 +231,12 @@ Required semantics: entry_id, context_id, referenced memory_version_id, ordering
 Removing or replacing an entry does not mutate or delete its referenced canonical Memory.
 
 ### 3.12 ScopeRef
-ScopeRef identifies the namespace in which an object or operation is valid.
+ScopeRef identifies the stable namespace and applicability boundary in which an object or operation is valid. Scope identity is distinct from authenticated Principal identity. A ScopeRef does not authenticate its owner, grant Permission, or establish an issuer/delegation relationship. Ownership and applicability roles MUST be explicitly resolved under the applicable resource contract.
 
 Scope is distinct from Permission. Phase 1 does not infer permission from object ownership. Cross-scope access requires an authorization decision.
 
 ### 3.13 ActorRef
-ActorRef identifies the principal responsible for an operation or source. It is audit/provenance metadata, not a domain permission grant.
+ActorRef identifies the Actor or component attributed with performing an operation or capturing a source. It is audit/Provenance metadata, not an authenticated Principal identity, ownership grant, or domain Permission decision. When an Actor or workload acts on behalf of a Principal, the Actor identity and authenticated Principal/delegation identity MUST remain distinct. Their authoritative binding depends on I/H contracts.
 
 ### 3.14 TemporalRef
 TemporalRef preserves the distinction between event time, recording time, and validity time.
@@ -341,9 +341,9 @@ These values are not interchangeable.
 | Claim | Domain Model | Proposition identity with stable ClaimRef and immutable ClaimRevision history |
 | ClaimRevision | Domain Model / D | Immutable proposition state with exact parent, evidence and provenance references |
 | Fact | Domain Model / I Governance | Independent governed Attestation identity; not objective truth or a Verified Claim alias |
-| FactRevision | Domain Model / D | Immutable Attestation state bound to exact ClaimRevisionRef, Evidence, Provenance, Scope, Attestor, Method/Version and I authorization decision |
+| FactRevision | Domain Model / D | Immutable Attestation state bound to one or more exact immutable ClaimRevisionRef values, Evidence, Provenance, Scope, Attestor, Method/Version and I authorization decision |
  
-Claim and Fact have independent identities. FactRevision references exact ClaimRevision values and never substitutes a current Claim head for a historical reference.
+Claim and Fact have independent identities. Each FactRevision references one or more exact immutable ClaimRevisionRef values and never substitutes a current Claim head for a historical reference.
 
 D owns canonical persistence and revision mechanics. I owns Attestor authorization and governance policy. B owns domain semantics.
 
@@ -553,7 +553,7 @@ This does not freeze any Schema, DDL, public interface or production security co
 | ClaimRef is stable across proposition-preserving revisions | DECIDED FOR CONVERGENCE |
 | ClaimRevision is immutable and exact-reference-addressable | DECIDED FOR CONVERGENCE |
 | FactRef and FactRevisionRef are independent of Claim identity | DECIDED FOR CONVERGENCE |
-| FactRevision binds exact ClaimRevision, Evidence, Provenance, Scope, Attestor and Method/Version | DECIDED FOR CONVERGENCE |
+| FactRevision binds one or more exact immutable ClaimRevisionRef values, Evidence, Provenance, Scope, Attestor and Method/Version | DECIDED FOR CONVERGENCE |
 | FactRevision binds an I AuthorizationDecisionRef | DECIDED FOR CONVERGENCE |
 | Claim identity classification follows §2.4 | DECIDED FOR CONVERGENCE |
 | Fact/Claim physical Schema | NOT APPROVED |

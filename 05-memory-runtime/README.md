@@ -126,3 +126,7 @@ All five documents below are **Draft / Candidate / Informative**. Their source b
 | Fence-aware context interaction | G — Memory Context | I | NEEDS-HUMAN |
 | Security and revocation constraints | I — Security & Governance | A, G | NEEDS-HUMAN |
 | Compiler output contract | E — Memory Compiler | B | NEEDS-HUMAN |
+
+## BMCP protocol-version lifecycle compatibility
+
+Runtime admission, activation, and retrieval MUST apply [`08-bmcp-protocol/version-lifecycle-state-machine.md`](../08-bmcp-protocol/version-lifecycle-state-machine.md) with [`version-release-policy.yaml`](../08-bmcp-protocol/version-release-policy.yaml) as the machine registry. Keep Phase 1 Baseline distinct from Canonical Current; accept the valid Baseline when Canonical Current is `NOT_DECLARED`. All new requests for a `Deprecated` version MUST currently fail closed (be rejected): no approved `legacy_compat_grant` schema, independent validator, or runtime execution path exists. Only after the grant schema, validation rules, and runtime execution path are all formally approved and enabled may a new `Deprecated` request be admitted under authorization within a controlled compatibility window. Reject Candidate, Superseded, and Archived for runtime execution. This does not extend or redefine ForgetFence. This is a documentation obligation, not evidence of implementation.

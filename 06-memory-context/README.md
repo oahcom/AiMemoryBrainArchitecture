@@ -119,3 +119,7 @@ Reproduced from `06-memory-context/context-architecture.md:329` (Owner Ruling 20
 | Entry-document governance and bilingual documentation gates | ARCH_DOC; META_GOV | `scripts/check_bilingual_docs.py` |
 
 This index records presence and ownership only. It claims no conformance, no Owner acceptance and no runtime test.
+
+## BMCP protocol-version lifecycle compatibility
+
+Context consumers MUST preserve the BMCP protocol-version identity and follow [`08-bmcp-protocol/version-lifecycle-state-machine.md`](../08-bmcp-protocol/version-lifecycle-state-machine.md) plus [`version-release-policy.yaml`](../08-bmcp-protocol/version-release-policy.yaml). Historical audit and recovery retain the original protocol-version binding; BMCP lifecycle MUST NOT be conflated with ContextVersion. Runtime consumption is limited to the valid Phase 1 Baseline or a declared Canonical Current. All new requests for a `Deprecated` version MUST currently fail closed (be rejected): no approved `legacy_compat_grant` schema, independent validator, or runtime execution path exists. Only after the grant schema, validation rules, and runtime execution path are all formally approved and enabled may a new `Deprecated` request be admitted under authorization within a controlled compatibility window. This does not modify ContextVersion or ForgetFence. This is a documentation obligation, not evidence of implementation.
