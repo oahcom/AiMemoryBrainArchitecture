@@ -43,18 +43,16 @@ evidence:
 identifier_allocation:
   id_status: CLAIMED
   observed_main: 40afc35eb83761aa0f64dac893198bb064542a49
-  observed_max_registered_id: NOT_VERIFIED
+  observed_max_registered_id: AID-2027-065
+  observed_at: "2026-12-07T10:09:40Z"
   assigned_id: AID-2027-061
-  claim_provenance:
-    registry_status: CLAIMED
-    registry_ref: refs/heads/aid-claims/AID-2027-061
-    registry_ref_commit_sha: fb3fe313fa76c933d19de7484265359b43162a35
-    verification_note: >-
-      The authoritative claim ref was confirmed to resolve to the commit above;
-      the registry records this identifier as CLAIMED. The repository-wide
-      maximum registered identifier was not independently enumerated, so
-      observed_max_registered_id remains NOT_VERIFIED.
-  allocation_rule: "Owner-designated identifier; this record does not independently allocate or assert global uniqueness"
+  claim_ref: refs/heads/aid-claims/AID-2027-061
+  claim_commit_sha: fb3fe313fa76c933d19de7484265359b43162a35
+  registry_ref: refs/heads/work-item-claims
+  registry_commit_sha: 9ecc71701ab4fe4ffafee8c96eba5691b94082ab
+  pull_request: 2865
+  tracking_issue: "#1872"
+  allocation_rule: "Unique allocation verified from the create-only A claim ref and its B work-item-claims registry projection"
 
 authority:
   attribution: "user-authorized operator (delegated by account owner)"
