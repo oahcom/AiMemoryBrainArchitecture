@@ -380,3 +380,32 @@ CandidateEnvelope 在规范持久化前，遇到以下任一情况 MUST 硬拒�
 **Bug-03 既有实现隔离规范（规范性要求）。** 本契约冻结的是权威领域语义，而不是任何既有实现表示的权威性。现有遗留结构，包括 `Evidence.role`、`EvidenceRole`、内嵌或持有初始修订的 `Fact` 结构，以及直接持有 `EvidenceRef` 值的 `FactRevision` 字段，均属于遗留、非权威表示，MUST 仅作为 migration-only 历史数据处理。这些遗留字段和结构 MUST NOT 作为支持计数、support-eligibility-loss 重算、Evidence 撤回传播或 Fact 准入的权威输入。在实现授权之前，必须通过明确记录的兼容边界将其隔离，或迁移至权威 Evidence/EvidenceLink 与可变 Fact/不可变 FactRevision 模型。任何兼容边界 MUST 阻止遗留字段和结构影响权威判定、派生支持状态或可见性。仅仅保留、读取、反序列化或暴露遗留值 MUST NOT 使其获得领域权威性。
 
 **Bug-03 持久化契约范围边界（规范性要求）。** 本 PR 仅冻结领域语义及其要求的原子性保证，不对现有 `phase-1-storage-trait-contract.md`、`phase-1-sqlite-adapter-contract.md`、`10-storage-consistency/**` 或 `crates/memory-storage/**` 的后端一致性、事务支持、持久性或恢复行为作任何符合性声明。覆盖 Resolution、Attestation、Fact 聚合及 FactRevision、EvidenceLink 生命周期、聚合 CAS 与 fencing、持久幂等记录的完整权威持久化端口契约，属于单独授权的后续交付物。在该交付物获得授权、完成规范定义并经过验证之前，实现 MUST NOT 声称现有存储接口或后端已经满足本领域契约冻结的原子性保证。
+**Bug-03 权威持久化端口要求（领域级规范义务）。**
+
+本节仅闭合领域级持久化端口语义，规定任何权威端口 MUST 满足的义务及符合性证据；不定义具体数据库、存储引擎、分布式事务技术或适配器实现。以下每一项 MUST 均为规范性要求。
+
+1. **权威记录与唯一写入归属。** Resolution 是权威准入决策记录，且每条记录恰有一个 Resolution-authority 写入方。AuthorizationDecisionRef MUST 不可变，并解析到恰有一个 authorization-authority 写入方的权威授权决策记录。V3 Attestation 是独立权威证明记录，恰由一个获授权的 Attestation 签发方/写入方写入。可变 Fact 聚合（包括 aggregate_revision、生命周期状态和当前 FactRevisionRef）按每个 FactRef 恰有一个串行化写入方。FactRevision 不可变且仅追加；只有该 Fact 聚合的授权写入方可以追加修订，任何写入方 MUST NOT 更新或删除既有修订。每个 EvidenceRef 的来源身份、可用状态和撤回元数据恰有一个 Evidence/source-authority 写入方。每个 EvidenceLink 生命周期针对其目标聚合恰有一个串行化 association/Fact-domain 写入方。可见性和 fencing generation 恰有一个权威 visibility/fencing 发布方；缓存、索引和投影绝非权威写入方。每条幂等记录在端口边界恰有一个 request-identity 所有者。上述归属 MUST 实际强制执行；同一记录的竞争权威写入方 MUST NOT 被接受。
+
+2. **完整事务参与者。** 每个领域事务 MUST 纳入所有为验证而读取状态或被操作改变状态的权威记录及其权威方，并纳入持久化提交/幂等元数据。Fact 准入参与者：Resolution；通过 AuthorizationDecisionRef 解析的权威授权决策；V3 Attestation；目标 Fact 聚合；新建不可变 FactRevision；幂等记录。撤回传播参与者：来源 Evidence 撤回元数据；全部受影响 EvidenceLink；全部受影响 Fact 聚合；每个受影响 Fact 的可见性/fencing 状态；传播审计记录及 pending-recovery 记录。重评估/恢复参与者：重评估结果；所需授权决策及 V3 Attestation；目标 Fact 聚合及其 CAS 修订；可见性/fencing 状态；幂等记录。端口 MUST 在提交前依据最新已提交权威状态确定完整受影响集合。任何必需参与者缺失、不可用、无法验证或未加入事务，均使事务无效；端口 MUST 拒绝且 MUST NOT 提交任何子集。
+
+3. **精确的全有或全无写集。** 以下为完整最低写集；实现改变的任何其他权威记录 MUST 一并加入同一原子提交。
+   - **(a) Fact 准入：** Resolution + AuthorizationDecisionRef 及其解析出的权威授权决策 + V3 Attestation + Fact 聚合初始创建或 aggregate_revision 推进及当前修订指针 + 新的不可变 FactRevision + 包含 request identity、canonical digest 和结果的持久幂等记录。以上 MUST 全有或全无地提交。
+   - **(b) 撤回传播：** 来源 Evidence 撤回元数据 + 全部受影响 EvidenceLink 生命周期变更 + 每个受影响 Fact 聚合的生命周期状态及 aggregate_revision 变更 + 每个受影响 Fact 的可见性状态和 fencing generation + 传播审计记录及持久 pending-recovery 记录。以上 MUST 全有或全无地提交。必需传播参与者缺失时，来源撤回 MUST NOT 被独立提交。无法准备完整写集时，MUST 拒绝并回滚整个事务；若已提交批次尚未完成对账/发布，则 MUST 保持 fail-closed 可见性及持久 pending-recovery，直至对账完成。
+   - **(c) 重评估/恢复：** 权威重评估结果 + 所需授权决策及 V3 Attestation + Fact 聚合 CAS 转换（包括 aggregate_revision 推进和当前修订引用）+ 可见性恢复及对应 fencing generation + 包含 request identity、canonical digest 和结果的持久幂等记录。若重评估产生新的不可变 FactRevision，该修订 MUST 同样加入此写集。以上 MUST 全有或全无地提交；成功完成聚合 CAS 和完整写集提交之前 MUST NOT 恢复可见性。
+
+4. **CAS 与隔离。** expected_revision MUST 与当前权威 aggregate_revision 比较，且相应聚合变更 MUST 在同一可串行化隔离域/原子提交中完成。验证、读取当前修订、CAS 决策及适用写集的全部写入，相对于竞争写入方 MUST 不可分割；在该隔离域之外先检查后写入属于禁止的 TOCTOU 竞态。同一 FactRef 的并发写入方 MUST 由唯一聚合写入方串行仲裁。陈旧 expected_revision MUST 被拒绝，且 MUST NOT 发布状态或可见性变更；重试 MUST 重新加载最新已提交输入并重新计算完整决策/写集。
+
+5. **持久幂等性。** 每个操作 MUST 具有稳定 request identity、canonical payload digest 和持久化结果记录。幂等记录 MUST 与业务写集在同一原子事务中提交。崩溃或确认丢失后，使用相同 request identity 和 digest 重试 MUST 返回原已提交结果，不得重复状态转换或副作用。同一 request identity 配以不同 digest MUST 被作为可审计冲突拒绝，且 MUST NOT 改变业务状态。操作已确认提交但幂等记录不存在，即构成符合性失败。
+
+6. **持久 fencing。** Fencing generation MUST 持久化、单调递增，并绑定权威聚合修订及可见性发布。即使发生重启、回滚恢复、故障切换或工作者替换，generation 也 MUST NOT 重用或递减。每条可能暴露 Fact 的读取、查询、缓存、索引、导出及投影路径 MUST 验证当前权威 generation 和聚合修订；缺失、陈旧、无法验证或乱序的 fencing MUST fail-closed。陈旧工作者或投影 MUST NOT 清除更新的保护或发布可见性。
+
+7. **提交与确认状态。** 端口 MUST 对外持久地区分以下三种有意义的状态。**NOT_COMMITTED（未提交）：** 不存在权威提交记录，完整写集没有任何已提交效果；MUST 报告拒绝/未提交，并允许使用相同 request identity 重试。**COMMITTED_UNPUBLISHED（已提交未发布）：** 完整写集及提交/幂等记录已持久原子提交，但发布/对账或下游 fencing 确认尚未完成；MUST 报告已接受/待处理，MUST NOT 表示为完全可见或已对账，所有受影响读取 MUST 保持 fail-closed。**FULLY_RECONCILED（已完全对账）：** 已对提交写集完成对账，当前 fencing generation 已持久发布并验证，且所有必需读取路径保护均已生效；只有此时才可报告完成成功，并允许领域生命周期所许可的可见性。提交后确认丢失 MUST 通过读取持久幂等/提交记录解决，绝不能猜测或发起第二个逻辑操作。
+
+8. **恢复与重放边界。** 恢复 MUST 对先前工作者执行 fencing，从最新已提交的权威 Evidence、EvidenceLink、Fact 聚合、授权、Attestation 和 fencing 状态加载数据，并从这些记录重新计算完整受影响集合及结果状态。恢复 MUST NOT 信任、续用或视为权威的任何可能部分完成的中间标记、缓存计算、投影或未提交进度游标。恢复和事件重放 MUST 在原 request/event identity 及 canonical digest 下保持幂等。完整适用写集提交并完全对账前，MUST 保持 fail-closed 保护。重放已提交操作 MUST 返回记录结果，且 MUST NOT 重复创建修订、状态转换、审计副作用或外部副作用。
+
+9. **每个写入边界的确定性失败行为。** 原子提交点之前，在 (a)、(b) 或 (c) 中读取、验证、纳入事务或写入任一参与者失败（包括引用缺失、授权/Attestation 失败、digest 冲突、CAS 冲突、参与者不可用、约束违反或进程崩溃），均 MUST 拒绝并回滚整个未提交写集；任何参与者均不得部分提交或变为可见。对于 (a)，Resolution、授权决策、Attestation、Fact 聚合创建/CAS、FactRevision 追加或幂等持久化任一环节失败，均 MUST 不留下已准入 Fact 或部分修订。对于 (b)，撤回元数据、任一 EvidenceLink 更新、任一 Fact 聚合/CAS 更新、任一可见性/fencing 更新或审计/pending-recovery 持久化任一环节失败，均 MUST NOT 暴露受影响 Fact，也 MUST NOT 提交子集。若原子批次已提交但发布/对账中断，状态 MUST 为 COMMITTED_UNPUBLISHED，fail-closed 保护 MUST 持续有效，且 pending-recovery MUST 持久保留，直至完整重算和对账完成。对于 (c)，重评估结果、授权、Attestation、聚合 CAS、适用时的 FactRevision 追加、可见性/fencing 恢复或幂等持久化任一环节失败，均 MUST 保持 Fact 不可见，且 MUST NOT 发布部分恢复；若已持久提交但尚未对账，MUST 保持 COMMITTED_UNPUBLISHED 和 fail-closed。每个边界的结果 MUST 由持久提交记录确定：提交前失败即回滚/拒绝；提交后未对账即 pending-recovery/fail-closed；只有完全对账的提交才允许完成和恢复可见性。超时、本地进程标志或尽力补偿 MUST NOT 替代此规则。
+
+10. **适配器符合性。** 每个后端和适配器 MUST 通过针对上述每个完整写集、并发 CAS 仲裁、重复及冲突重试、持久 fencing、确认丢失、重启/重放，以及每个参与者写入和发布边界之前/期间/之后的崩溃注入符合性测试。测试 MUST 验证权威写入零部分提交、无提前可见性、fencing 单调、幂等结果精确，以及从最新已提交状态确定性恢复。针对实际适配器/后端配置通过这些测试之前，该实现 MUST NOT 声称符合本契约，也 MUST NOT 声称具备本契约要求的原子性、持久性或崩溃安全保证。
+
+**范围与闭合声明（规范性要求）。** 本 PR 在领域规范层面闭合 Bug-03：定义权威持久化端口必须满足的语义义务、完整领域写集、失败/确认行为及客观适配器符合性条件。本 PR 不实现、不选择，也不认证任何具体后端、数据库、存储适配器或分布式事务机制。在某个实现通过上述符合性验证之前，该实现 MUST NOT 声称满足本契约的原子性、持久性、fencing 或崩溃安全保证。本领域级闭合不削弱或取代任何既有领域不变量；它仅明确持久化端口义务，同时保留已单独界定的实现与存储契约工作范围。
+
