@@ -110,3 +110,14 @@ These are session outputs, not evidence that the checker, tests, searches or ind
 - AC8: `PENDING_INDEPENDENT_REVIEW`.
 
 This record describes the work performed in the implementing AI session only. It is not CI output, coordinator attestation, Owner acceptance or independent review. Any later path-line verification, search execution, checker execution, unit-test execution, mutation testing or repository-gate execution performed by the coordinator belongs to that separate execution context and is not attributed to this session.
+
+## ARCH-2973 Applied citation re-pin (2026-12-07)
+
+`tests/session_evidence/test_aid_2026_345_carriers.py` requires each carrier `quote` to equal the whole source line its `path_line` names. Both AID-2026-345 references to `07-agent-integration/applied-evidence-contract.md` pinned line 62; after later document edits the quoted `- G Applied: ...` sentence sits at line 65, while line 62 holds the `- G Delivered: ...` bullet.
+
+- Change: both `path_line` pins moved from `applied-evidence-contract.md:62` to `:65` in `carrier-data.yaml`.
+- Unchanged: the quoted document, the carrier `quote` text and the test assertion.
+- Verification: `python -X utf8 -m unittest discover -s tests\session_evidence -p "test_*.py"` runs 295 tests and reports `OK` on `release/2026-12-07` (`9cef7e293b90c2988ae85461ed4df040abb5b8f8`) plus this change; before the change the same command reported `FAILED (failures=2)`.
+- Scope note: that run verifies every remaining AID-2026-345 citation, not only the two moved pins. CI status, independent review and Owner acceptance for this re-pin are recorded on the pull request and are not claimed here.
+- Declared implementing AI session (from manifest.yaml): implementing_ai_session: 6b0a1b12-1ddc-83ec-a062-a1ba87fe6020 -- restated here verbatim because the session identity preflight requires the declared evidence file to carry the exact declaration line.
+implementing_ai_session: 6b0a1b12-1ddc-83ec-a062-a1ba87fe6020
