@@ -94,6 +94,13 @@ The committed snapshot SHA-256 and byte count were measured from the local file 
    - The work was subsequently carried forward/reassigned and registered as `AID-2027-061`; the current manifest and this evidence record disclose that relationship.
    - The snapshot is not edited or retroactively relabeled. Its recorded SHA-256 and UTF-8 byte count remain unchanged; source provenance remains `NOT_VERIFIED`.
 
+## Work-item ID registration verification
+
+- The authoritative A allocation exists at `refs/heads/aid-claims/AID-2027-061` with claim commit `fb3fe313fa76c933d19de7484265359b43162a35`. Its immutable record binds `AID-2027-061` to PR #2865, branch `docs/arch-09-security-convergence-1872`, and manifest `14-ai-development/work-items/AID-2027-061/manifest.yaml`.
+- The B projection exists in `refs/heads/work-item-claims` at registry commit `9ecc71701ab4fe4ffafee8c96eba5691b94082ab`; its `AID-2027-061` row points to the same A claim ref and commit SHA.
+- The repository's authorized idempotent repair command was executed from an isolated temporary worktree: `python3 scripts/ci/claim_work_item.py --id AID-2027-061 --pull-request 2865 --repository oahcom/AiMemoryBrainArchitecture --source-branch docs/arch-09-security-convergence-1872 --repair-projection`. Result: `CLAIMED AID-2027-061; existing A authority; B projection updated` (exit 0). The existing matching A ref was not recreated or modified.
+- A read-only census of `refs/heads/aid-claims/*` observed `AID-2027-065` as the maximum registered identifier at `2026-12-07T10:09:40Z`; the manifest records that observation separately from the original claim timestamp.
+
 3. The work-item record preserves the M08 ownership boundary.
    - M08 owns the Principal/Actor/Authorization axis.
    - PR #2865 excludes Principal files and does not claim to close #1136.
