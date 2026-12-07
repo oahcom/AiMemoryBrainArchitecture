@@ -239,8 +239,7 @@ Use the same status vocabulary as the research package README:
 - **APPROVED:** a V3 architecture decision is binding within its stated scope.
 - **APPROVED BOUNDARY:** the guarantee boundary is frozen, but does not imply all implementation work is complete.
 - **CALIBRATION REQUIRED:** architecture is decided, but numeric operating parameters remain to be measured.
-- **CANDIDATE / OPEN:** a technology mechanism remains under investigation.
-- **CONDITIONAL:** adoption depends on demonstrated need and conformance.
+- **CANDIDATE / OPEN:** a technology mechanism remains under investigation; adoption depends on demonstrated need and conformance.
 - **OPEN:** a required decision, Owner input or acceptance item remains unresolved.
 - **OPEN / OWNER-OWNED:** closure depends on the responsible Owner's evidence or decision.
 - **UNVERIFIED:** available evidence does not establish the claimed implementation or operational guarantee.
@@ -287,8 +286,7 @@ V3 契约在冻结研究基线上的 Blob 为：
 - **APPROVED：** V3 架构决策在其规定范围内具有约束力。
 - **APPROVED BOUNDARY：** 保证边界已冻结，但不代表所有实现工作已经完成。
 - **CALIBRATION REQUIRED：** 架构已确定，但数值运行参数仍需实测。
-- **CANDIDATE / OPEN：** 技术机制仍在研究。
-- **CONDITIONAL：** 采用取决于已证明的需求和符合性。
+- **CANDIDATE / OPEN：** 技术机制仍在研究；采用取决于已证明的需求和符合性。
 - **OPEN：** 必需决策、Owner 输入或验收事项仍未解决。
 - **OPEN / OWNER-OWNED：** 关闭取决于责任 Owner 的证据或决策。
 - **UNVERIFIED：** 现有证据不能证明所声称的实现或运维保证。
