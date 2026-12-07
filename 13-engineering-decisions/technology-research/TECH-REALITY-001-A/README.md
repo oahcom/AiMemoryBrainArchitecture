@@ -9,8 +9,8 @@
 - Historical approved V3 snapshot (research reference): `13-engineering-decisions/architecture-freeze-v3-contract.md` at `40afc35eb83761aa0f64dac893198bb064542a49`
 - Historical approved V3 snapshot Blob at the research baseline: `cee037f007882d9e2fdc55e3509c800dd5a22b37`
 - Original PR-base V3 contract revision at initial readback: `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
-- Current PR target base revision: `80f75fa8a692934648e158a84096e5e3bed26bf8` (same V3 contract Blob and metadata as the original PR base)
-- Current PR-base V3 contract Blob: `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`
+- Current PR target base revision: `986d6d968bfeb906821df1a9f1eb4bed66b15c9b`
+- Current PR-base V3 contract Blob: `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`
 - Current PR-base V3 metadata: `decision_status: Draft`; `approval_applicability: Not-Applicable-To-Current-Version`; `modification_status: Pending-Reapproval`.
 - Document language: English and Chinese in the same file
 - Research conclusion: **NOT YET PROVEN**
@@ -22,7 +22,7 @@ This directory evaluates whether the Brain architecture can be implemented, depl
 
 It is a technology-reality research package. It is not an architecture authority, implementation authorization, production deployment approval, security certification or replacement for an Owner decision.
 
-The research package's approved V3 reference is the historical snapshot at `40afc35eb83761aa0f64dac893198bb064542a49` (Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`). Approval is version-bound: the original PR-base revision `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` and current PR target base `80f75fa8a692934648e158a84096e5e3bed26bf8` both resolve to Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`, with metadata `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`; the historical approval must not be represented as approval of either current-base reference.
+The research package's approved V3 reference is the historical snapshot at `40afc35eb83761aa0f64dac893198bb064542a49` (Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`). Approval is version-bound: the original PR-base revision `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` resolves to Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`; the current PR target base revision `986d6d968bfeb906821df1a9f1eb4bed66b15c9b` resolves to Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`. Both revisions have metadata `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`; the historical approval must not be represented as approval of either current-base reference.
 
 When interpreting conflicts against the historical approved V3 snapshot (not the current Draft PR-base revision):
 
@@ -37,7 +37,7 @@ The research package does not independently validate the approval evidence or im
 
 它是技术现实性研究材料，不是架构权威、实现授权、生产部署批准、安全认证，也不能替代 Owner 决策。
 
-本研究所引用的已批准 V3 版本是 `40afc35eb83761aa0f64dac893198bb064542a49` 的历史快照（Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`）。批准仅适用于该精确版本：原始 PR 基线 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 与当前 PR 目标基线 `80f75fa8a692934648e158a84096e5e3bed26bf8` 均对应 Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`，元数据均为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`；不得将历史批准表述为对任一当前基线版本的批准。
+本研究所引用的已批准 V3 版本是 `40afc35eb83761aa0f64dac893198bb064542a49` 的历史快照（Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`）。批准仅适用于该精确版本：原始 PR 基线 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 对应 Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`；当前 PR 目标基线 `986d6d968bfeb906821df1a9f1eb4bed66b15c9b` 对应 Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。两个版本的元数据均为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`；不得将历史批准表述为对任一当前基线版本的批准。
 
 当解释本研究与历史已批准 V3 快照之间的冲突时（而非将当前 Draft PR 基线视为已批准版本）：
 

@@ -125,7 +125,7 @@ implementation:
     - "PASS: scripts/check_bilingual_docs.py — 74 frozen, 0 new gaps; bilingual exception declaration recognized."
     - "PASS: scripts/ci/check_prompt_commit_trace.py — emit-baseline and ratchet."
     - "BASELINE_ONLY_FINDING: scripts/ci/check_repository_hygiene.py — only AID-2026-1013 has the existing REVIEW_NODE_NOT_MAPPING finding; that work-item file is not changed by this PR."
-    - "CI_NOT_GREEN: four reported failures remain — Repository hygiene (hard gate), GOV-DOC-002 metadata checks, Work-item claim uniqueness and Test reachability (canary). They are reported as Base-existing or attributable to unchanged files/other AID claims; this does not count as a passing result for the PR diff."
+    - "CI_NOT_GREEN: six reported failures remain — Repository hygiene (hard gate), GOV-DOC-002 metadata checks, Work-item claim uniqueness, Session Evidence self-test (base), Session Evidence self-test (head), and Work Item manifest schema (read-only baseline). These failures must remain explicitly reported and must not be represented as passing results. Test reachability (canary) completed successfully and is not a failure."
 review:
   required: true
   status: PENDING
