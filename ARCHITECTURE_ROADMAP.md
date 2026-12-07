@@ -32,9 +32,9 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
-    canonical_scope: "Authoritative architecture roadmap and strategic direction"
-    canonical_scope_id: "system-architecture/architecture-roadmap"
+    canonical_status: Non-Canonical
+    canonical_scope: "Informative architecture roadmap index and navigation only"
+    canonical_scope_id: "system-architecture/architecture-roadmap-reference"
     canonical_scope_keywords:
       - "architecture-roadmap"
       - "architecture-milestones"
@@ -46,7 +46,7 @@ document_metadata:
       - "owner-rulings"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Non-Normative
   bilingual_counterpart:
     source: null
     en: null
@@ -55,11 +55,19 @@ document_metadata:
 
 **Bilingual format / 双语形式：** This document presents its English text first and its corresponding Chinese text in the same file. The `bilingual_counterpart.source`, `bilingual_counterpart.en`, and `bilingual_counterpart.zh-CN` front-matter fields remain `null` because no separate counterpart file exists. / 本文件先列出英文正文，再在同一文件中提供逐节对应的中文对照。由于不存在独立的对应文件，front matter 中的 `bilingual_counterpart.source`、`bilingual_counterpart.en` 和 `bilingual_counterpart.zh-CN` 均保持 `null`。
 
+## 0. Three-layer architecture authority boundary
+
+1. **Normative Authority Layer:** Approved pure-architecture contracts and formal decisions within domains `01`–`10` and `13`, each limited to its approved scope. These artifacts alone decide the architecture requirements they own.
+2. **Non-normative Implementation Mapping Layer:** Implementation mappings, package/module cross-references, and reference models are informative only. They cannot create, amend, or override architecture requirements.
+3. **Out-of-scope Implementation Drift Layer:** All historical or out-of-scope implementation under `crates/**`, including Rust crate count, Cargo layout, dependency graphs, build order, and compilation layers, has zero architecture authority.
+
+No implementation artifact, build result, test result, crate count, or mapping may reverse-constrain or veto the normative architecture contracts. Where sources conflict, the applicable approved normative contract governs.
+
 # Architecture Roadmap
 
 ## 1. Purpose and Architecture-First Principle
 
-This document is the authoritative architecture roadmap for the architecture-design and specification-convergence work of AI Memory Brain, establishing strategic direction, architecture milestones, specification-convergence priorities, and logical module navigation within its declared scope.
+This document is an informative, non-normative roadmap and navigation index for AI Memory Brain architecture-design and specification-convergence work. It summarizes strategic direction, milestones, priorities, and logical module navigation; it does not create or amend architecture requirements.
 
 AI Memory Brain is an architecture-first project. Product-level runtime implementation, integrated product delivery, and production validation are outside the completion claims of this roadmap.
 
@@ -75,33 +83,17 @@ It does not define a Rust implementation schedule, prescribe Cargo compilation o
 
 ### 1.1 Architecture Contract Authority
 
-Architecture contract authority belongs to the applicable approved normative specifications and their formally recorded decisions.
+Normative architecture authority resides in approved pure-architecture contracts and formally recorded decisions within domains `01`–`10` and `13`, limited to each artifact's approved scope. These specifications and decisions—not this roadmap or any implementation—decide architecture semantics, responsibilities, boundaries, invariants, state transitions, and failure behavior.
 
-The V3 Architecture Freeze Contract, including its stated scope and authority rules, remains normative for the decisions it covers.
+The V3 Architecture Freeze Contract remains normative only for the decisions and scope it explicitly covers. This roadmap is an informative index and cannot amend, duplicate, supersede, or independently extend those requirements.
 
-A contract establishes the required semantics, responsibilities, boundaries, invariants, state transitions, and failure behavior within its approved scope.
+### 1.2 Implementation Mapping — Non-normative Reference
 
-This roadmap does not amend, duplicate, or supersede those requirements.
+Implementation mapping describes one possible realization of an approved architecture contract. It is a non-normative reference only and has zero architecture decision authority.
 
-### 1.2 Implementation Mapping
+Examples may include physical source-code and package boundaries, crate dependency graphs, language-specific module organization, database adapter placement, feature-gated dependencies, build/compilation ordering, CI jobs, tests, and implementation evidence. These examples describe implementation choices; they do not prescribe them.
 
-Implementation mapping describes how a particular implementation realizes an architecture contract.
-
-Examples include:
-
-- Physical source-code and package boundaries.
-- Crate dependency graphs.
-- Language-specific module organization.
-- Database adapter placement and DDL ownership.
-- Feature-gated dependencies.
-- Build and compilation ordering.
-- CI jobs, executable tests, and implementation evidence.
-
-These details must not be inferred from logical architecture diagrams or roadmap milestones.
-
-Where an approved normative contract explicitly freezes an implementation boundary, that requirement remains authoritative within its stated scope. This roadmap neither weakens nor independently extends it.
-
-Implementation mappings and evidence records cannot create new contract authority, declare a canonical current version, or turn an unverified capability into an accepted architectural fact.
+No crate count, Cargo package layout, dependency graph, build order, or compilation layer is a normative or canonical architecture requirement. Mapping and evidence cannot create contract authority, declare a canonical current version, or turn an unverified capability into an accepted architectural fact. Where a mapping conflicts with an approved architecture contract, the contract governs.
 
 ### 1.3 Architectural Progression
 
@@ -110,6 +102,15 @@ Progress is measured by the maturity and consistency of architecture specificati
 A milestone is complete only when its architecture-level deliverables have an explicit status, identifiable authority source, documented boundaries, and reviewable acceptance criteria.
 
 Implementation completion and production readiness are separate claims requiring their own evidence.
+
+### 1.4 A1-1 Fail-closed authority rules
+
+The following rules are explicit acceptance gates for the three-layer authority boundary. If a rule cannot be established from the approved architecture source, the roadmap or implementation mapping MUST NOT be promoted to normative authority.
+
+1. **FC-1 — Normative source boundary:** Only approved pure-architecture contracts and formally recorded decisions within domains `01`–`10` and `13`, within their approved scope, may decide architecture requirements. Any claim that this roadmap or an implementation artifact is itself a normative source is rejected.
+2. **FC-2 — Roadmap status boundary:** This roadmap remains an informative, Non-Canonical / Non-Normative index. If its metadata or text claims Canonical / Normative authority, or purports to create, amend, supersede, or independently extend an approved contract, fail closed and reject that claim.
+3. **FC-3 — Implementation-mapping boundary:** Package/crate mappings, physical module boundaries, crate counts, Cargo layout, dependency graphs, build order, and compilation layers are non-normative examples only. If any is stated as a required architecture constraint, fail closed and reject the constraint.
+4. **FC-4 — Conflict and evidence boundary:** When an implementation mapping, crate structure, build/test/CI result, or reference-model observation conflicts with an applicable approved architecture contract, the approved contract governs. Implementation evidence cannot override, veto, or reverse-constrain it; if the applicable contract or its scope is unclear, keep the issue unresolved rather than infer authority from implementation.
 
 ## 2. Strategic Architecture Pillars
 
@@ -144,15 +145,18 @@ The following modules describe architecture responsibilities. They are not physi
 | Logical area | Architecture responsibility | Navigation |
 |---|---|---|
 | System architecture | Mission, boundaries, logical components, and data flows | `01-system-architecture/` |
-| Memory domain | Canonical identity, semantics, lifecycle, and evidence | `02-memory-domain/` |
-| Memory compiler | Ingestion, extraction, normalization, and consolidation | `03-memory-compiler/` |
-| Memory runtime | Retrieval, activation, and working-context planning | `04-memory-runtime/` |
+| Domain model | Domain concepts, identity, relationships, and provenance | `02-domain-model/` |
+| Memory Brain | Canonical memory concepts and lifecycle | `03-memory-brain/` |
+| Memory compiler | Ingestion, extraction, normalization, and consolidation | `04-memory-compiler/` |
+| Memory runtime | Retrieval, activation, and working-context planning | `05-memory-runtime/` |
+| Memory context | Context model, versioning, and synchronization | `06-memory-context/` |
 | Agent integration | Context application and adapter boundaries | `07-agent-integration/` |
 | BMCP protocol | Protocol contracts and interoperability | `08-bmcp-protocol/` |
+| Security governance | Security, identity, authorization, and Forget governance | `09-security-governance/` |
 | Storage consistency | Persistence, transaction semantics, recovery, and consistency | `10-storage-consistency/` |
+| Engineering decisions | Formal decisions and technical rulings | `13-engineering-decisions/` |
 
 The module names are navigation aids. Their detailed responsibilities and normative constraints must be read from the corresponding authoritative specifications.
-
 ## 3. Five Architecture Milestones
 
 The five milestones below correspond directly to the five stages in `README.md` §6.
@@ -294,13 +298,13 @@ A milestone does not declare a BMCP canonical current version, publish a protoco
 
 ## 4. Architecture Authority and Evidence Boundaries
 
-The following hierarchy distinguishes this roadmap's authoritative strategic direction and milestone guidance from contract-level requirements, implementation details, and evidence summaries governed by their respective authority records.
+The following table distinguishes approved normative contract authority from this roadmap's informative navigation role, implementation references, and evidence summaries governed by their respective authority records.
 
 | Information category | Authority and permitted use |
 |---|---|
 | Approved normative architecture contracts | Establish binding requirements within their approved scope |
 | Formal architecture and Owner decision records | Establish the decisions and limitations explicitly recorded in those records |
-| This architecture roadmap | Establishes the authoritative architecture roadmap, strategic direction, milestone sequencing, and logical module navigation within its declared scope; it does not independently amend approved contract requirements |
+| This architecture roadmap | Informative, non-normative index for strategic context, milestone navigation, and references; it creates no architecture requirements or decision authority |
 | Implementation mappings | Describe implementation-specific realization of approved contracts |
 | RT evidence ledger | Records validation evidence and gaps; does not replace the normative V3 contract |
 | README | Provides an informative bilingual project overview and navigation entry point |
@@ -423,7 +427,7 @@ References are navigation aids. Their presence does not change the approval stat
 
 ---
 
-**Document status:** Canonical / Normative architecture roadmap.
+**Document status:** Informative / Non-Canonical / Non-Normative architecture roadmap.
 
 **Implementation status:** Not established by this document.
 
@@ -433,11 +437,19 @@ References are navigation aids. Their presence does not change the approval stat
 
 ---
 
+## 0. 三层架构权威边界
+
+1. **规范权威层：** `01`–`10` 与 `13` 领域内已批准的纯架构契约及正式决策，且每份文件仅在其获批范围内有效。只有这些工件能够裁决其负责的架构要求。
+2. **非规范实现映射层：** 实现映射、软件包/模块交叉引用和参考模型仅供说明，不得创建、修改或覆盖架构要求。
+3. **越界实现偏差层：** `crates/**` 下所有历史或越界实现（包括 Rust crate 数量、Cargo 布局、依赖图、构建顺序和编译层次）均具有零架构权威。
+
+任何实现工件、构建结果、测试结果、crate 数量或映射均不得反向约束或否决规范架构契约。来源冲突时，以适用且已批准的规范契约为准。
+
 # 架构路线图（中文对照）
 
 ## 1. 目的与架构优先原则
 
-本文档是 AI Memory Brain 架构设计与规范收敛工作的权威架构路线图，在其声明的范围内确立战略方向、架构里程碑、规范收敛优先级和逻辑模块导航。
+本文档是 AI Memory Brain 架构设计与规范收敛工作的说明性、非规范性路线图与导航索引，用于概述战略背景、架构里程碑、规范收敛优先级和逻辑模块导航；不创建或修改架构要求。
 
 AI Memory Brain 是一个架构优先项目。产品级 Runtime 实现、集成产品交付和生产验证均不属于本路线图所声称的完成范围。
 
@@ -453,33 +465,17 @@ AI Memory Brain 是一个架构优先项目。产品级 Runtime 实现、集成�
 
 ### 1.1 架构契约权威
 
-架构契约的权威归属于适用的、已批准的规范性文件及其正式记录的决策。
+架构规范权威归属于 `01`–`10` 与 `13` 领域内已批准的纯架构契约及正式记录的决策，并严格受各自获批范围限制。这些规范和决策——而非本路线图或任何实现——裁决架构语义、职责、边界、不变量、状态转换和故障行为。
 
-V3 Architecture Freeze Contract（V3 架构冻结契约）在其明确规定的范围内继续具有规范效力。
+V3 Architecture Freeze Contract 仅在其明确规定的决策和范围内具有规范效力。本路线图仅作说明性索引，不得修改、重复制定、取代或独立扩展这些要求。
 
-契约在其获批范围内确立所要求的语义、职责、边界、不变量、状态转换和故障行为。
+### 1.2 实现映射——非规范参考
 
-本路线图不修改、不重复制定，也不取代这些要求。
+实现映射描述某种实现如何落实已批准的架构契约，仅属于非规范参考，不具有架构裁决权。
 
-### 1.2 实现映射
+示例可以包括物理源代码和软件包边界、crate 依赖图、特定语言的模块组织、数据库 Adapter 放置位置、Feature Gate 依赖、构建/编译顺序、CI Job、测试和实现证据。这些示例仅描述实现选择，不构成实现要求。
 
-实现映射描述特定实现如何落实某项架构契约。
-
-示例包括：
-
-- 物理源代码和软件包边界。
-- Crate 依赖图。
-- 特定语言的模块组织。
-- 数据库 Adapter 的放置位置和 DDL 所有权。
-- 由 Feature Gate 控制的依赖。
-- 构建和编译顺序。
-- CI Job、可执行测试和实现证据。
-
-不得从逻辑架构图或路线图里程碑中推断这些细节。
-
-如果已批准的规范性契约明确冻结了某项实现边界，该要求仍在其规定范围内具有权威性。本路线图既不削弱该要求，也不独立扩展该要求。
-
-实现映射和证据记录不能创建新的契约权威，不能声明 canonical current version，也不能把未经验证的能力转化为已接受的架构事实。
+任何 crate 数量、Cargo 软件包布局、依赖图、构建顺序或编译层次均不是规范性或 canonical 架构要求。映射和证据不能创建契约权威、声明 canonical current version，或将未经验证的能力转化为已接受的架构事实。映射与已批准架构契约冲突时，以该契约为准。
 
 ### 1.3 架构演进
 
@@ -522,15 +518,18 @@ V3 Architecture Freeze Contract（V3 架构冻结契约）在其明确规定的�
 | 逻辑领域 | 架构职责 | 导航路径 |
 |---|---|---|
 | 系统架构 | 使命、边界、逻辑组件和数据流 | `01-system-architecture/` |
-| 记忆领域 | 规范身份、语义、生命周期和证据 | `02-memory-domain/` |
-| 记忆编译器 | 摄取、提取、规范化和整合 | `03-memory-compiler/` |
-| 记忆 Runtime | 检索、激活和工作上下文规划 | `04-memory-runtime/` |
+| 领域模型 | 领域概念、身份、关系和来源信息 | `02-domain-model/` |
+| Memory Brain | 规范记忆概念和生命周期 | `03-memory-brain/` |
+| 记忆编译器 | 摄取、提取、规范化和整合 | `04-memory-compiler/` |
+| 记忆 Runtime | 检索、激活和工作上下文规划 | `05-memory-runtime/` |
+| 记忆上下文 | 上下文模型、版本管理和同步 | `06-memory-context/` |
 | Agent 集成 | 上下文应用和 Adapter 边界 | `07-agent-integration/` |
 | BMCP 协议 | 协议契约和互操作 | `08-bmcp-protocol/` |
+| 安全治理 | 安全、身份、授权和 Forget 治理 | `09-security-governance/` |
 | 存储一致性 | 持久化、事务语义、恢复和一致性 | `10-storage-consistency/` |
+| 工程决策 | 正式决策和技术裁定 | `13-engineering-decisions/` |
 
 模块名称仅用于导航。其详细职责和规范性约束必须以相应权威规范为准。
-
 ## 3. 五个架构里程碑
 
 以下五个里程碑与 `README.md` §6 中的五个阶段直接对应。
@@ -672,13 +671,13 @@ V3 Architecture Freeze Contract（V3 架构冻结契约）在其明确规定的�
 
 ## 4. 架构权威与证据边界
 
-以下层级用于区分本路线图所确立的权威战略方向与里程碑指导，以及分别由其权威记录管理的契约级要求、实现细节和证据摘要。
+以下表格用于区分已批准规范契约的权威性、本路线图的说明性导航角色、实现参考以及分别由其权威记录管理的证据摘要。
 
 | 信息类别 | 权威性和允许用途 |
 |---|---|
 | 已批准的规范性架构契约 | 在获批范围内确立具有约束力的要求 |
 | 正式架构和 Owner 决策记录 | 确立这些记录中明确记载的决策和限制 |
-| 本架构路线图 | 在其声明的范围内确立权威架构路线图、战略方向、里程碑排序和逻辑模块导航；但不会独立修改已批准的契约要求 |
+| 本架构路线图 | 仅作为战略背景、里程碑导航和引用的说明性非规范索引；不创建架构要求或裁决权 |
 | 实现映射 | 描述已批准契约的特定实现方式 |
 | RT 证据台账 | 记录验证证据和缺口；不取代规范性 V3 契约 |
 | README | 提供说明性的双语项目概览和导航入口 |
@@ -801,7 +800,7 @@ README 仍然是说明性项目入口。其五阶段路线图必须保留与本�
 
 ---
 
-**文档状态：** Canonical / Normative（规范性）架构路线图。
+**文档状态：** Informative / Non-Canonical / Non-Normative（说明性、非规范）架构路线图。
 
 **实现状态：** 本文档不确立实现状态。
 
