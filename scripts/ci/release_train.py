@@ -1586,6 +1586,10 @@ def run_release_train(
                     state="promoted", phase="recovered_phase2",
                     target_sha=target_sha,
                 )
+                _train_status.mark_finished(
+                    state="promoted", phase="recovered_phase2",
+                    target_sha=str(pending_tx["target_sha"]),
+                )
                 return {
                     "mode": "recovered_phase2",
                     "repo": repo,

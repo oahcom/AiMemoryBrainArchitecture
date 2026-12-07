@@ -269,7 +269,7 @@ class IntegrationProtectionTests(unittest.TestCase):
                 return "main-sha"
 
             def compare_branches(self, _base, _head):
-                return {"status": "diverged", "ahead_by": 2, "behind_by": 1}
+                return {"status": "diverged", "ahead_by": 2, "behind_by": 13}
 
             def fast_forward_branch(self, *args):
                 self.fast_forward_calls.append(args)
@@ -279,6 +279,8 @@ class IntegrationProtectionTests(unittest.TestCase):
             gh, "release/2026-12-05", locked=False, base_branch="main",
         )
         self.assertEqual(result["status"], "diverged_warning")
+        self.assertIn("(ahead_by=13, behind_by=2)", result["warning"])
+        self.assertNotIn("(ahead_by=2, behind_by=13)", result["warning"])
         self.assertEqual(gh.fast_forward_calls, [])
 
     def test_sync_release_branch_skips_locked_branch(self) -> None:
@@ -529,7 +531,7 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
                         "status": "ahead", "ahead_by": 1, "behind_by": 0,
                         "commits": [{"sha": "different-paginated-sha"}],
                     }
-                return {"status": "diverged", "ahead_by": 2, "behind_by": 1}
+                return {"status": "diverged", "ahead_by": 2, "behind_by": 13}
 
             def fast_forward_branch(self, branch, sha):
                 self.fast_forward_calls.append((branch, sha))
@@ -550,6 +552,13 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
         self.assertIn((nxt, "main-target-sha"), fake.comparisons)
         self.assertEqual(fake.target_branches, ["main", "main"])
         self.assertIn("diverged from main", stderr.getvalue())
+        self.assertIn("(ahead_by=13, behind_by=2)", stderr.getvalue())
+        self.assertNotIn("(ahead_by=2, behind_by=13)", stderr.getvalue())
+        diverged = next(
+            item for item in result["branch_sync"]
+            if item.get("status") == "diverged_warning"
+        )
+        self.assertIn("(ahead_by=13, behind_by=2)", diverged["warning"])
         self.assertIn("no force-push attempted", stderr.getvalue())
         self.assertTrue(
             any(item.get("status") == "diverged_warning" for item in result["branch_sync"])
