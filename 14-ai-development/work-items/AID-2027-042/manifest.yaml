@@ -21,7 +21,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-07
-base_commit_sha: "11a422135311855858b59b7d13b2b79bfaefa0fc"
+base_commit_sha: "96379d9e278541acec2de0e16fd141e69019e877"
 prompt_id: AID-2027-042-PROMPT
 prompt_version: v1
 prompt_status: RECORDED
@@ -236,9 +236,12 @@ evidence:
     began from main at 40afc35eb83761aa0f64dac893198bb064542a49. This records
     the original authoring history and is not the active integration base.
   - >-
-    Active integration base: release/2026-12-07 at
-    11a422135311855858b59b7d13b2b79bfaefa0fc. This exact release tip was merged
-    into docs/pure-arch-m12-tech-reality-001c before the remediation edits.
+    Active integration base: release/2026-12-07. The live PR base SHA is
+    resolved from PR #2888 metadata. HISTORICAL_ONLY (as-of 2026-12-07):
+    11a422135311855858b59b7d13b2b79bfaefa0fc was the release tip merged before
+    the remediation edits, and 96379d9e278541acec2de0e16fd141e69019e877 was the
+    base observed when this record was written; neither is a standing claim
+    about later base heads.
   - >-
     The seventeen-file inventory and its byte counts were measured locally with
     Get-ChildItem over
