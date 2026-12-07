@@ -984,6 +984,11 @@ pub fn evaluate_pep_core(input: &PepCoreInput<'_>) -> Result<FenceAdmissionRecei
             .authenticated_context
             .policy_domain()
             .is_some_and(|attested_domain| attested_domain != input.domain)
+        || !fence_operation_matches_target(
+            input.target.operation,
+            input.fence_operation,
+            input.management_metadata_permitted,
+        )
     {
         return Err(PepCoreError::CrossObjectBindingMismatch);
     }
@@ -1008,6 +1013,42 @@ pub fn evaluate_pep_core(input: &PepCoreInput<'_>) -> Result<FenceAdmissionRecei
     )
     .map_err(PepCoreError::Authorization)?;
     Ok(receipt)
+}
+
+fn fence_operation_matches_target(
+    operation: AuthorizationOperation,
+    fence_operation: FenceOperation,
+    management_metadata_permitted: bool,
+) -> bool {
+    if management_metadata_permitted && fence_operation != FenceOperation::ManagementMetadata {
+        return false;
+    }
+    match fence_operation {
+        FenceOperation::ManagementMetadata => matches!(
+            operation,
+            AuthorizationOperation::MemoryResolveIdempotency
+                | AuthorizationOperation::PublicationReadState
+                | AuthorizationOperation::EventReadStatus
+        ),
+        FenceOperation::Delete => matches!(
+            operation,
+            AuthorizationOperation::MemoryForget | AuthorizationOperation::MemoryForgetVersion
+        ),
+        FenceOperation::Write => matches!(
+            operation,
+            AuthorizationOperation::MemoryCreate
+                | AuthorizationOperation::MemoryWriteVersion
+                | AuthorizationOperation::MemoryPrepareVersion
+                | AuthorizationOperation::MemoryPublishPrepared
+        ),
+        FenceOperation::Read | FenceOperation::Export | FenceOperation::Delivery => matches!(
+            operation,
+            AuthorizationOperation::MemoryReadVersion
+                | AuthorizationOperation::MemoryReadAggregate
+                | AuthorizationOperation::MemoryListChanges
+                | AuthorizationOperation::EventReplay
+        ),
+    }
 }
 
 // ---------------------------------------------------------------------------

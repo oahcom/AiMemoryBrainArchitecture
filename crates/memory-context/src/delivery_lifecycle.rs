@@ -532,6 +532,19 @@ impl DeliveryLifecycle {
         if !self.records.contains_key(&by) {
             return Err(ContextError::MissingEntry);
         }
+        let replacement = self.records.get(&by).ok_or(ContextError::MissingEntry)?;
+        if matches!(
+            replacement.state,
+            DeliveryState::Abandoned | DeliveryState::Superseded
+        ) || matches!(
+            replacement.stage,
+            DeliveryStage::Abandoned
+                | DeliveryStage::Superseded
+                | DeliveryStage::Rejected
+                | DeliveryStage::Expired
+        ) {
+            return Err(ContextError::IneligibleLifecycle);
+        }
 
         let old_record = self
             .records
