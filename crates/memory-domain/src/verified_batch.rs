@@ -16,19 +16,37 @@
 //! };
 //! let _batch: VerifiedCandidateBatch<()> = VerifiedCandidateBatch { stamp, items: Vec::new() };
 //! ```
-//!
-//! ```compile_fail
-//! use memory_domain::{
-//!     BatchVerificationStamp, CanonicalCommitCursor, ForgetFenceCursor,
-//!     PermissionEpoch, VerifiedCandidateBatch,
-//! };
-//! let stamp = BatchVerificationStamp::new(
-//!     "tenant-a", PermissionEpoch::new(1), ForgetFenceCursor::new(1), CanonicalCommitCursor::new(1),
-//! ).unwrap();
-//! let _batch: VerifiedCandidateBatch<()> = VerifiedCandidateBatch { stamp, items: Vec::new() };
-//! ```
+#![cfg_attr(
+    not(feature = "verified-batch-mint"),
+    doc = r#"
+Under default features (without `verified-batch-mint`), external crates
+cannot invoke `BatchVerificationStamp::new` or
+`VerifiedCandidateBatch::seal`:
 
-use crate::{CanonicalCommitCursor, DomainError, ForgetFenceCursor, PermissionEpoch};
+```compile_fail
+use memory_domain::{
+    BatchVerificationStamp, CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch,
+};
+let _stamp = BatchVerificationStamp::new(
+    "tenant-a",
+    PermissionEpoch::new(1),
+    ForgetFenceCursor::new(1),
+    CanonicalCommitCursor::new(1),
+);
+```
+
+```compile_fail
+use memory_domain::{BatchVerificationStamp, VerifiedCandidateBatch};
+fn forge(stamp: BatchVerificationStamp) -> VerifiedCandidateBatch<()> {
+    VerifiedCandidateBatch::seal(stamp, Vec::new())
+}
+```
+"#
+)]
+
+#[cfg(any(test, feature = "verified-batch-mint"))]
+use crate::DomainError;
+use crate::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
 
 /// Error returned when a verified batch is stale against the current epoch or fence.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -68,6 +86,7 @@ pub struct BatchVerificationStamp {
 }
 
 impl BatchVerificationStamp {
+    #[cfg(any(test, feature = "verified-batch-mint"))]
     pub fn new(
         tenant_id: impl Into<String>,
         permission_epoch: PermissionEpoch,
@@ -96,6 +115,7 @@ pub struct VerifiedCandidateBatch<T> {
 }
 
 impl<T> VerifiedCandidateBatch<T> {
+    #[cfg(any(test, feature = "verified-batch-mint"))]
     pub fn seal(stamp: BatchVerificationStamp, items: Vec<T>) -> Self {
         Self { stamp, items }
     }

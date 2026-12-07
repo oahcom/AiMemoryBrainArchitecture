@@ -526,3 +526,134 @@ fn canonical_stage_rejects_illegal_skips_and_mismatched_delivery_evidence() {
     );
     assert!(lifecycle.stage_evidence(&id).unwrap().applied().is_none());
 }
+
+#[test]
+fn applied_stage_syncs_terminal_state_and_rejects_consume_ack() {
+    use memory_domain::delivery_stage::{
+        AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, ReceivedEvidence,
+    };
+    use memory_domain::{CanonicalCommitCursor, OpaqueId};
+
+    let (mut lifecycle, id) = setup(3, "delivery-applied-sync");
+    lifecycle.record_attempt(first(&id, "attempt-1")).unwrap();
+    lifecycle.mark_delivered(&id).unwrap();
+
+    let oid = OpaqueId::new(id.as_str()).unwrap();
+    let received = ReceivedEvidence::new(
+        oid.clone(),
+        OpaqueId::new("receiver-1").unwrap(),
+        "2026-12-08T00:00:00Z",
+        "sha256:digest",
+    )
+    .unwrap();
+    lifecycle.record_received(&id, received).unwrap();
+
+    let accepted = AcceptedEvidence::new(
+        oid.clone(),
+        OpaqueId::new("acceptor-1").unwrap(),
+        "2026-12-08T00:00:01Z",
+        OpaqueId::new("ev-rec").unwrap(),
+    )
+    .unwrap();
+    lifecycle.record_accepted(&id, accepted).unwrap();
+
+    let applied = AppliedEvidenceRef::new(
+        oid,
+        CanonicalCommitCursor::new(42),
+        "2026-12-08T00:00:02Z",
+        OpaqueId::new("ev-acc").unwrap(),
+    )
+    .unwrap();
+    lifecycle.record_applied(&id, applied).unwrap();
+
+    assert_eq!(lifecycle.canonical_stage(&id), Some(DeliveryStage::Applied));
+    assert_eq!(lifecycle.state(&id), Some(&DeliveryState::Acknowledged));
+    assert!(lifecycle.state(&id).unwrap().is_terminal());
+
+    // Terminal Applied stage must reject subsequent consume_ack without mutating state or counters.
+    assert_eq!(
+        lifecycle.consume_ack(&ack(&id, "attempt-1")),
+        Err(ContextError::IneligibleLifecycle)
+    );
+    let record = lifecycle.record(&id).unwrap();
+    assert_eq!(record.state(), &DeliveryState::Acknowledged);
+    assert_eq!(record.canonical_stage(), DeliveryStage::Applied);
+    assert_eq!(record.ack_count(), 0);
+}
+
+#[test]
+fn acknowledged_terminal_state_rejects_subsequent_stage_transitions() {
+    use memory_domain::delivery_stage::{
+        AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, DeliveryTransitionError,
+        ReceivedEvidence,
+    };
+    use memory_domain::{CanonicalCommitCursor, OpaqueId};
+
+    let (mut lifecycle, id) = setup(3, "delivery-acked-lock");
+    lifecycle.record_attempt(first(&id, "attempt-1")).unwrap();
+    lifecycle.mark_delivered(&id).unwrap();
+    assert_eq!(
+        lifecycle.consume_ack(&ack(&id, "attempt-1")).unwrap(),
+        AckOutcome::Accepted
+    );
+    assert_eq!(lifecycle.state(&id), Some(&DeliveryState::Acknowledged));
+    assert_eq!(
+        lifecycle.canonical_stage(&id),
+        Some(DeliveryStage::Delivered)
+    );
+
+    let oid = OpaqueId::new(id.as_str()).unwrap();
+    let received = ReceivedEvidence::new(
+        oid.clone(),
+        OpaqueId::new("receiver-1").unwrap(),
+        "2026-12-08T00:00:00Z",
+        "sha256:digest",
+    )
+    .unwrap();
+    let accepted = AcceptedEvidence::new(
+        oid.clone(),
+        OpaqueId::new("acceptor-1").unwrap(),
+        "2026-12-08T00:00:01Z",
+        OpaqueId::new("ev-rec").unwrap(),
+    )
+    .unwrap();
+    let applied = AppliedEvidenceRef::new(
+        oid,
+        CanonicalCommitCursor::new(42),
+        "2026-12-08T00:00:02Z",
+        OpaqueId::new("ev-acc").unwrap(),
+    )
+    .unwrap();
+
+    assert_eq!(
+        lifecycle.record_received(&id, received),
+        Err(ContextError::InvalidDeliveryStageTransition(
+            DeliveryTransitionError {
+                from: DeliveryStage::Delivered,
+                to: DeliveryStage::Received,
+            }
+        ))
+    );
+    assert_eq!(
+        lifecycle.record_accepted(&id, accepted),
+        Err(ContextError::InvalidDeliveryStageTransition(
+            DeliveryTransitionError {
+                from: DeliveryStage::Delivered,
+                to: DeliveryStage::Accepted,
+            }
+        ))
+    );
+    assert_eq!(
+        lifecycle.record_applied(&id, applied),
+        Err(ContextError::InvalidDeliveryStageTransition(
+            DeliveryTransitionError {
+                from: DeliveryStage::Delivered,
+                to: DeliveryStage::Applied,
+            }
+        ))
+    );
+    let record = lifecycle.record(&id).unwrap();
+    assert_eq!(record.state(), &DeliveryState::Acknowledged);
+    assert_eq!(record.canonical_stage(), DeliveryStage::Delivered);
+    assert!(record.stage_evidence().received().is_none());
+}

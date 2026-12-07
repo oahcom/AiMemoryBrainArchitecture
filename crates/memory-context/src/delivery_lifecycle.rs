@@ -18,7 +18,8 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use memory_domain::delivery_stage::{
-    AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, ReceivedEvidence,
+    AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, DeliveryTransitionError,
+    ReceivedEvidence,
 };
 
 use super::{
@@ -275,6 +276,15 @@ impl DeliveryLifecycle {
             .get_mut(delivery_id)
             .ok_or(ContextError::MissingEntry)?;
 
+        if record.state.is_terminal() {
+            return Err(ContextError::InvalidDeliveryStageTransition(
+                DeliveryTransitionError {
+                    from: record.stage,
+                    to: DeliveryStage::Received,
+                },
+            ));
+        }
+
         record
             .stage
             .validate_transition(DeliveryStage::Received)
@@ -300,6 +310,15 @@ impl DeliveryLifecycle {
             .records
             .get_mut(delivery_id)
             .ok_or(ContextError::MissingEntry)?;
+
+        if record.state.is_terminal() {
+            return Err(ContextError::InvalidDeliveryStageTransition(
+                DeliveryTransitionError {
+                    from: record.stage,
+                    to: DeliveryStage::Accepted,
+                },
+            ));
+        }
 
         record
             .stage
@@ -331,6 +350,15 @@ impl DeliveryLifecycle {
             .get_mut(delivery_id)
             .ok_or(ContextError::MissingEntry)?;
 
+        if record.state.is_terminal() {
+            return Err(ContextError::InvalidDeliveryStageTransition(
+                DeliveryTransitionError {
+                    from: record.stage,
+                    to: DeliveryStage::Applied,
+                },
+            ));
+        }
+
         record
             .stage
             .validate_transition(DeliveryStage::Applied)
@@ -341,6 +369,7 @@ impl DeliveryLifecycle {
         }
 
         record.stage = DeliveryStage::Applied;
+        record.state = DeliveryState::Acknowledged;
         record.stage_evidence.applied = Some(evidence);
         Ok(())
     }
@@ -356,12 +385,15 @@ impl DeliveryLifecycle {
             return Ok(AckOutcome::UnknownDelivery);
         };
 
-        // Copy out the two state-dependent values so the record borrow ends
+        // Copy out the state-dependent values so the record borrow ends
         // before the counters are mutated.
         let state = record.state;
+        let stage = record.stage;
         let superseded_by = record.superseded_by.clone();
 
-        if state == DeliveryState::Abandoned {
+        if state == DeliveryState::Abandoned
+            || (stage.is_terminal() && stage != DeliveryStage::Superseded)
+        {
             return Err(ContextError::IneligibleLifecycle);
         }
 

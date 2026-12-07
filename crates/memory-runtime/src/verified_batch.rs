@@ -33,16 +33,17 @@ impl VerifiedReadContext {
             ));
         };
 
-        if checkpoint
-            .observed_fence_cursor
-            .is_some_and(|observed| *active_fence_cursor < observed)
+        let key = self.isolation_key();
+        if *active_fence_cursor < key.fence_cursor
+            || checkpoint
+                .observed_fence_cursor
+                .is_some_and(|observed| *active_fence_cursor < observed)
         {
             return Err(VerifiedSuppressionError::Suppression(
                 RuntimeSuppressionError::CursorRegression,
             ));
         }
 
-        let key = self.isolation_key();
         let fenced: BTreeSet<&str> = fenced_memory_ids.iter().map(String::as_str).collect();
         let mut seen: BTreeSet<(&str, &str)> = BTreeSet::new();
         let mut admitted = Vec::with_capacity(candidates.len());
@@ -229,6 +230,30 @@ mod tests {
 
         let err = ctx.admit_verified_batch(&candidates, &mut checkpoint, &authority).unwrap_err();
         assert_eq!(err, VerifiedSuppressionError::VerifiedRead(VerifiedReadError::CandidateTenantMismatch));
+        assert_eq!(checkpoint, original);
+    }
+
+    #[test]
+    fn cold_start_lagging_authority_cursor_is_rejected_without_mutating_checkpoint() {
+        let ctx = verified_context(2, 10, 20);
+        let mut checkpoint = SuppressionCheckpoint::default();
+        assert_eq!(checkpoint.observed_fence_cursor, None);
+        let original = checkpoint.clone();
+        let authority = SuppressionAuthorityState::Current {
+            active_fence_cursor: ForgetFenceCursor::new(9),
+            fenced_memory_ids: vec!["m-fenced".to_owned()],
+            current_permission_epoch: PermissionEpoch::new(2),
+        };
+        let candidates = vec![candidate("m-keep", "v1", "tenant-a")];
+
+        let err = ctx
+            .admit_verified_batch(&candidates, &mut checkpoint, &authority)
+            .unwrap_err();
+        assert_eq!(
+            err,
+            VerifiedSuppressionError::Suppression(crate::RuntimeSuppressionError::CursorRegression)
+        );
+        assert_eq!(checkpoint.observed_fence_cursor, None);
         assert_eq!(checkpoint, original);
     }
 }

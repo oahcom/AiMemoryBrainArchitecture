@@ -961,6 +961,7 @@ pub struct PepCoreInput<'a> {
 /// Errors returned by [`evaluate_pep_core`].
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PepCoreError {
+    CrossObjectBindingMismatch,
     PayloadBinding(PayloadBindingMismatch),
     ScopeBinding(ScopeBindingError),
     ForgetFence(ForgetFenceError),
@@ -968,12 +969,24 @@ pub enum PepCoreError {
 }
 
 /// Evaluates the core PEP trust chain in fail-closed order:
+/// 0. Cross-object consistency across `authenticated_context`, `domain`, and `target`.
 /// 1. Payload claim binding against the authenticated transport context.
 /// 2. Required scope dimension binding.
 /// 3. ForgetFence admission (before consuming the one-time replay guard).
 /// 4. Capability validation (decision ref, effect, principal, op, resource,
 ///    audience, scopes, epoch watermark, expiry, revocation, revalidation, replay guard).
 pub fn evaluate_pep_core(input: &PepCoreInput<'_>) -> Result<FenceAdmissionReceipt, PepCoreError> {
+    if input.authenticated_context.tenant_id() != &input.domain.tenant
+        || input.authenticated_context.actor_ref().actor_id.as_str()
+            != input.target.expected_principal.as_str()
+        || input.authenticated_context.issuer_id().as_str() != input.domain.issuer.as_str()
+        || input
+            .authenticated_context
+            .policy_domain()
+            .is_some_and(|attested_domain| attested_domain != input.domain)
+    {
+        return Err(PepCoreError::CrossObjectBindingMismatch);
+    }
     verify_payload_binding(input.authenticated_context, input.payload_claims)
         .map_err(PepCoreError::PayloadBinding)?;
     validate_scope_binding(input.scope_binding, input.required_dimensions)
@@ -2347,6 +2360,107 @@ mod pep_core_tests {
 
         // 3. Clearing the fence allows the same unburned capability to succeed.
         fence.set_state(target.resource.clone(), ForgetFenceState::Inactive);
+        assert!(evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &ok_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::Read,
+            management_metadata_permitted: false,
+        })
+        .is_ok());
+    }
+
+    #[test]
+    fn pep_core_rejects_cross_tenant_and_cross_principal_without_burning_replay_guard() {
+        let cap = fixture_capability("pep-cross-object-1", 2);
+        let target = fixture_target();
+        let domain = fixture_domain();
+        let authority = StaticAuthority {
+            high_watermark: PermissionEpoch::new(2),
+        };
+        let replay_guard = CapabilityReplayGuard::new();
+        let auth_ctx = fixture_auth_ctx();
+        let ok_claims = PayloadClaims {
+            tenant_id: Some(OpaqueId::new("tenant-1").unwrap()),
+            ..PayloadClaims::default()
+        };
+        let scope_binding = fixture_scope_binding();
+        let fence = ForgetFence::new();
+
+        // 1. Cross-tenant PolicyDomain mismatch fails closed before replay guard consumption.
+        let foreign_domain = PolicyDomain::new(
+            OpaqueId::new("tenant-foreign").unwrap(),
+            OpaqueId::new("grant-1").unwrap(),
+            IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+        );
+        let err = evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &foreign_domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &ok_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::Read,
+            management_metadata_permitted: false,
+        })
+        .unwrap_err();
+        assert_eq!(err, PepCoreError::CrossObjectBindingMismatch);
+
+        // 2. Cross-principal AuthorizationTarget mismatch fails closed before replay guard consumption.
+        let mut foreign_target = fixture_target();
+        foreign_target.expected_principal = PrincipalRef::new("principal-foreign").unwrap();
+        let err = evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &foreign_target,
+            domain: &domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &ok_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::Read,
+            management_metadata_permitted: false,
+        })
+        .unwrap_err();
+        assert_eq!(err, PepCoreError::CrossObjectBindingMismatch);
+
+        // 3. PolicyDomain grant_domain mismatch against attested policy_domain fails closed.
+        let foreign_grant_domain = PolicyDomain::new(
+            OpaqueId::new("tenant-1").unwrap(),
+            OpaqueId::new("grant-other").unwrap(),
+            IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+        );
+        let err = evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &foreign_grant_domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &ok_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::Read,
+            management_metadata_permitted: false,
+        })
+        .unwrap_err();
+        assert_eq!(err, PepCoreError::CrossObjectBindingMismatch);
+
+        // 4. Replay guard remains unburned: the same capability succeeds with consistent objects.
         assert!(evaluate_pep_core(&PepCoreInput {
             capability: &cap,
             target: &target,
