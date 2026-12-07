@@ -30,6 +30,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gh_transient_retry import enrich_pr_via_rest, enrich_pr_with_rest_fallback, is_not_found_error, run_git_clone_with_retry, run_with_transient_retry
 import release_approval as ra
 import release_train_status
+from release_github_resilience import (
+    flatten_paginated_check_runs,
+    flatten_paginated_items,
+    run_command_with_retries,
+)
 from release_train_integration import (
     audit_integrated_commits,
     diagnose_nonstandard_pr_bases,
@@ -822,20 +827,18 @@ class GitHubCLI:
         cwd: Optional[str] = None,
         env: Optional[Dict[str, str]] = None,
         timeout: Optional[int] = 120,
+        allow_retry: Optional[bool] = None,
     ) -> str:
-        run_kwargs: Dict[str, Any] = {"text": True, "capture_output": True}
-        if input_text is not None:
-            run_kwargs["input"] = input_text
-        if cwd is not None:
-            run_kwargs["cwd"] = cwd
-        if env is not None:
-            run_kwargs["env"] = env
-        if timeout is not None:
-            run_kwargs["timeout"] = timeout
-        proc = subprocess.run(list(args), **run_kwargs)
-        if proc.returncode != 0:
-            raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
-        return proc.stdout
+        return run_command_with_retries(
+            args,
+            runner=subprocess.run,
+            input_text=input_text,
+            cwd=cwd,
+            env=env,
+            timeout=timeout,
+            sleep=time.sleep,
+            allow_retry=allow_retry,
+        )
 
     def _run_with_transient_retry(
         self,
@@ -982,7 +985,11 @@ class GitHubCLI:
             "gh", "pr", "view", str(pr_number), "-R", self.repo,
             "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit,closingIssuesReferences,files",
         ])
-        return json.loads(out)
+        metadata = json.loads(out)
+        comments = metadata.get("comments") or []
+        if isinstance(comments, list) and len(comments) >= 100:
+            metadata["comments"] = self.list_issue_comments(pr_number)
+        return metadata
 
     def list_open_prs_for_diagnostics(self) -> List[Dict[str, Any]]:
         """Fetch read-only open-PR issue/base metadata for integration diagnostics."""
@@ -990,7 +997,18 @@ class GitHubCLI:
             "gh", "pr", "list", "-R", self.repo, "--state", "open",
             "--limit", "1000", "--json", "number,baseRefName,closingIssuesReferences,files",
         ])
-        return json.loads(out)
+        metadata = json.loads(out)
+        comments = metadata.get("comments") or []
+        if isinstance(comments, list) and len(comments) >= 100:
+            metadata["comments"] = self.list_issue_comments(pr_number)
+        return metadata
+
+    def list_issue_comments(self, pr_number: int) -> List[Dict[str, Any]]:
+        out = self._run([
+            "gh", "api", "--paginate", "--slurp",
+            f"repos/{self.repo}/issues/{pr_number}/comments?per_page=100",
+        ])
+        return flatten_paginated_items(out)
 
     def tag_exists(self, tag: str) -> bool:
         return self._gh_exists(["gh", "api", f"repos/{self.repo}/git/ref/tags/{urllib.parse.quote(tag, safe='')}"])
@@ -1193,6 +1211,8 @@ class GitHubCLI:
                     raw_comments = []
                 if not isinstance(raw_comments, list):
                     raise ValueError(f"Malformed comments for PR #{num}: expected list or null")
+                if len(raw_comments) >= 100:
+                    raw_comments = self.list_issue_comments(num)
                 for index, comment in enumerate(raw_comments):
                     if not isinstance(comment, dict):
                         raise ValueError(
@@ -1216,9 +1236,19 @@ class GitHubCLI:
             ))
         return candidates
 
+    def list_issue_comments(self, pr_number: int) -> List[Dict[str, Any]]:
+        out = self._run_with_transient_retry([
+            "gh", "api", "--paginate", "--slurp",
+            f"repos/{self.repo}/issues/{pr_number}/comments?per_page=100",
+        ])
+        return flatten_paginated_items(out)
+
     def get_check_runs(self, sha: str) -> List[Dict[str, Any]]:
-        out = self._run_with_transient_retry(["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"])
-        return json.loads(out).get("check_runs", [])
+        out = self._run_with_transient_retry([
+            "gh", "api", "--paginate", "--slurp",
+            f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100",
+        ])
+        return flatten_paginated_check_runs(out)
 
     def eject_pr(self, pr_number: int, reason: str) -> None:
         if self.dry_run:
@@ -1803,12 +1833,20 @@ def run_release_train(
                     approval_prs = [*integrated_prs, *surviving_prs]
                     accepted = [p.number for p in approval_prs]
                     raw_changed = gh._run(
-                        ["git", "-c", "core.quotePath=false", "diff", "--name-only", "-z", f"{main_sha}..{last_good_sha}"],
+                        [
+                            "git", "-c", "core.quotePath=false", "diff",
+                            "--no-renames", "--name-only", "-z",
+                            f"{main_sha}..{last_good_sha}",
+                        ],
                         cwd=tmpdir,
                     )
                     changed_files = [p for p in raw_changed.split("\x00") if p]
                     diff_summary = gh._run(
-                        ["git", "-c", "core.quotePath=false", "diff", "--stat", f"{main_sha}..{last_good_sha}"],
+                        [
+                            "git", "-c", "core.quotePath=false", "diff",
+                            "--stat=1000,1000",
+                            f"{main_sha}..{last_good_sha}",
+                        ],
                         cwd=tmpdir,
                     )
                     impacted_module_owners, chief_owner = ra.resolve_impacted_owners(changed_files, owners_cfg)

@@ -41,3 +41,7 @@ jobs:
         run: python3 -m unittest scripts/ci/test_release_approval.py -v
       - name: Self-test release train status
         run: python3 -m unittest scripts/ci/test_release_train_status.py -v
+      - name: Self-test release prompt domain sharding and hard budget
+        run: python3 -m unittest scripts/ci/test_release_prompt_budget.py -v
+      - name: Self-test release train GitHub CLI pagination and retry resilience
+        run: python3 -m unittest scripts/ci/test_release_github_resilience.py -v
