@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Source body matches source blob; Storage & Persistence Owner designation is traced to `01-system-architecture/forget-fence-and-completion-contract.md` (`document_metadata.steward`, assignment approved 2026-12-02); CR-P1-01, JF-10, and implementation verification remain OPEN/Unverified."
+      last_verification_note: "The root-level source document exists as a complete, unsplit source artifact. The four bilingual part documents are derived reading copies. Storage & Persistence Owner designation is traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02). CR-P1-01, JF-10 and implementation verification remain OPEN/Unverified."
     usage_status: "Active"
     modification_status: Pending-Reapproval
     supersession:
@@ -48,23 +48,116 @@ document_metadata:
     zh-CN: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
   steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
 ---
+
 # Forget Fence Operation and Publication Gate
 
 - Document ID: D-FORGET-GATE-001
 - Version: 1.0 (split bilingual companion)
 - Source branch: session-d-memory-brain-2026-11-16
 - Source revision: 807b9f4c9e5656ce767c5c55f0e5945e48ff159f
-- Source: [restored root document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) (source body blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5`; restored file includes GOV-DOC-002 metadata). This page remains a non-canonical navigation stub; the split family is pending Owner disposition.
+- Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md).
 - Chinese counterpart: [Forget Fence Operation and Publication Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - Status: D semantic contract DECIDED; E/Storage enforcement, I authorization freshness and cross-module conformance OPEN
 
-The source contract is long and is split into four parallel bilingual reading parts. The source file remains the normative source artifact; the split documents preserve its section coverage.
+## Document authority and reading structure
 
-1. [Part 1 — Normative invariants, typed evidence and operation contracts](forget-fence-operation-and-publication-gate-part1.md)
-2. [Part 2 — Visibility boundary, evidence, fault matrix and owner decisions](forget-fence-operation-and-publication-gate-part2.md)
-3. [Part 3 — Phase 3.6 linearization, state machine and proof matrix](forget-fence-operation-and-publication-gate-part3.md)
-4. [Part 4 — Phase 3.6.2 JF-10 / COC exact-version Owner decisions](forget-fence-operation-and-publication-gate-part4.md)
+The complete original source document exists at:
 
-**Important:** DECIDED describes D-owned domain semantics only. It does not assert that Storage atomicity is implemented, that E/F/G/H/I enforcement is complete, that JF-10 is production-ready, or that Forget is globally/physically complete.
+`03-memory-brain/forget-fence-operation-and-publication-gate.md`
+
+At baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, this root-level canonical source artifact is 77,668 bytes and 626 lines (`wc -l`). Its metadata declares `canonical_status: Canonical` and `normative_status: Informative`. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
+
+The four documents linked below are bilingual split reading derivatives of that complete canonical source artifact. They reorganize the source material into parallel reading parts. They do not replace the root-level canonical source artifact or independently establish a new canonical authority.
+
+This page is a non-canonical navigation index. It provides access to the four split reading documents and their actual section anchors. It does not claim that the root-level source is absent, deleted, or superseded.
+
+## Split reading documents
+
+### Part 1 — Normative invariants, typed evidence and operation contracts
+
+[Read Part 1](forget-fence-operation-and-publication-gate-part1.md#forget-fence-atomicity-producer-admission-and-publication-gate--part-1)
+
+Part 1 covers:
+
+1. [Normative invariants](forget-fence-operation-and-publication-gate-part1.md#1-normative-invariants)
+2. [Typed identity and evidence vocabulary](forget-fence-operation-and-publication-gate-part1.md#2-typed-identity-and-evidence-vocabulary)
+3. [Operation contracts](forget-fence-operation-and-publication-gate-part1.md#3-operation-contracts)
+   - [3.1 RegisterProducerClass](forget-fence-operation-and-publication-gate-part1.md#31-registerproducerclass)
+   - [3.2 RegisterProducerWork](forget-fence-operation-and-publication-gate-part1.md#32-registerproducerwork)
+   - [3.3 InstallForgetFence](forget-fence-operation-and-publication-gate-part1.md#33-installforgetfence)
+   - [3.4 CaptureProducerRegistrationHighWater](forget-fence-operation-and-publication-gate-part1.md#34-captureproducerregistrationhighwater)
+   - [3.5 RegisterDerivedDependency](forget-fence-operation-and-publication-gate-part1.md#35-registerderiveddependency)
+   - [3.6 PublishDerivedIfFenceCurrent](forget-fence-operation-and-publication-gate-part1.md#36-publishderivediffencecurrent)
+   - [3.7 CompleteProducerWork](forget-fence-operation-and-publication-gate-part1.md#37-completeproducerwork)
+   - [3.8 ResolveProducerWork](forget-fence-operation-and-publication-gate-part1.md#38-resolveproducerwork)
+   - [3.9 ReconcileForgetBarrier](forget-fence-operation-and-publication-gate-part1.md#39-reconcileforgetbarrier)
+4. [Registration/Fence/Publish state transitions](forget-fence-operation-and-publication-gate-part1.md#4-registrationfencepublish-state-transitions)
+5. [Registration/Fence race: only two legal outcomes](forget-fence-operation-and-publication-gate-part1.md#5-registrationfence-race-only-two-legal-outcomes)
+
+### Part 2 — Visibility boundary, evidence, fault matrix and owner decisions
+
+[Read Part 2](forget-fence-operation-and-publication-gate-part2.md#forget-fence-atomicity-producer-admission-and-publication-gate--part-2)
+
+Part 2 covers:
+
+6. [Derivative visibility atomic boundary](forget-fence-operation-and-publication-gate-part2.md#6-derivative-visibility-atomic-boundary)
+7. [Publish Gate Evidence — minimum immutable binding](forget-fence-operation-and-publication-gate-part2.md#7-publish-gate-evidence--minimum-immutable-binding)
+8. [E / Storage / I interface mapping](forget-fence-operation-and-publication-gate-part2.md#8-e--storage--i-interface-mapping)
+   - [8.1 Storage/Consistency acceptance requirements — owner designated; implementation OPEN](forget-fence-operation-and-publication-gate-part2.md#81-storageconsistency-acceptance-requirements--owner-designated-implementation-open)
+9. [Fault/Race Conformance Matrix — design expectations, NOT RUN](forget-fence-operation-and-publication-gate-part2.md#9-faultrace-conformance-matrix--design-expectations-not-run)
+10. [Decision status and unresolved owners](forget-fence-operation-and-publication-gate-part2.md#10-decision-status-and-unresolved-owners)
+11. [D-local acceptance and non-claims](forget-fence-operation-and-publication-gate-part2.md#11-d-local-acceptance-and-non-claims)
+
+**§8.1 requirement-strength note — Part 2:**
+
+The English and Chinese indexes identify the designated Storage & Persistence Owner and retain `implementation OPEN`; this shared status description does not assert that the §8.1 normative MUST counts are identical.
+
+To preserve Issue #2868 Acceptance Criterion 6 and the zero-requirement-strength-change rule in `AID-2027-022/prompt-v1.md`, Chinese Part 2 §8.1 retains its original pre-approval Owner-designation MUST sentence. Canonical contract metadata separately records the designated Owner (`document_metadata.steward`, approved 2026-12-02), while implementation remains OPEN.
+
+Any future harmonization of requirement strength between the English and Chinese normative text requires a separate explicitly authorized work item. This index does not claim implementation or conformance has been verified.
+
+### Part 3 — Phase 3.6 linearization, state machine and proof matrix
+
+[Read Part 3](forget-fence-operation-and-publication-gate-part3.md#forget-fence-atomicity--part-3-phase-36-linearization-and-proof-matrix)
+
+Part 3 covers:
+
+[Phase 3.6 — Forget Fence Linearization & Atomicity Semantics](forget-fence-operation-and-publication-gate-part3.md#phase-36--forget-fence-linearization--atomicity-semantics)
+
+1. [Forget Atomicity Invariants](forget-fence-operation-and-publication-gate-part3.md#1-forget-atomicity-invariants)
+   - [1.1 Unique safety invariant](forget-fence-operation-and-publication-gate-part3.md#11-unique-safety-invariant)
+   - [1.2 Distinct durable stages](forget-fence-operation-and-publication-gate-part3.md#12-distinct-durable-stages)
+   - [1.3 Barrier and visibility rules](forget-fence-operation-and-publication-gate-part3.md#13-barrier-and-visibility-rules)
+2. [Operation Linearization Table](forget-fence-operation-and-publication-gate-part3.md#2-operation-linearization-table)
+3. [Producer Work State Machine](forget-fence-operation-and-publication-gate-part3.md#3-producer-work-state-machine)
+   - [3.1 States](forget-fence-operation-and-publication-gate-part3.md#31-states)
+   - [3.2 Allowed transitions and guards](forget-fence-operation-and-publication-gate-part3.md#32-allowed-transitions-and-guards)
+   - [3.3 Retry, lease and replay identity](forget-fence-operation-and-publication-gate-part3.md#33-retry-lease-and-replay-identity)
+4. [Fence / Permission Dual Validation Contract](forget-fence-operation-and-publication-gate-part3.md#4-fence--permission-dual-validation-contract)
+5. [Storage Semantic Requirements (implementation-neutral)](forget-fence-operation-and-publication-gate-part3.md#5-storage-semantic-requirements-implementation-neutral)
+   - [5.1 Explicit rejection criteria](forget-fence-operation-and-publication-gate-part3.md#51-explicit-rejection-criteria)
+6. [Fault / Race Proof Matrix](forget-fence-operation-and-publication-gate-part3.md#6-fault--race-proof-matrix)
+7. [D / E / Storage OPEN Decision Register](forget-fence-operation-and-publication-gate-part3.md#7-d--e--storage-open-decision-register)
+8. [Baseline and evidence boundary](forget-fence-operation-and-publication-gate-part3.md#8-baseline-and-evidence-boundary)
+9. [Exact source baseline manifest (pre-edit discovery snapshot)](forget-fence-operation-and-publication-gate-part3.md#9-exact-source-baseline-manifest-pre-edit-discovery-snapshot)
+
+### Part 4 — Phase 3.6.2 JF-10 / COC exact-version Owner decisions
+
+[Read Part 4](forget-fence-operation-and-publication-gate-part4.md#forget-fence-atomicity--part-4-jf-10--coc-owner-decisions)
+
+Part 4 covers:
+
+- [Phase 3.6.2 — D owner acceptance of revised JF-10 v2](forget-fence-operation-and-publication-gate-part4.md#phase-362--d-owner-acceptance-of-revised-jf-10-v2)
+  - [D36 §9 rows 11–13 — offline rejoin, inventory epoch change and stale task recovery](forget-fence-operation-and-publication-gate-part4.md#d36-9-rows-1113--offline-rejoin-inventory-epoch-change-and-stale-task-recovery)
+- [Phase 3.6.2 — D confirmation of Forget ordering at the Applied submission boundary](forget-fence-operation-and-publication-gate-part4.md#phase-362--d-confirmation-of-forget-ordering-at-the-applied-submission-boundary)
+- [Phase 3.6.2 — D exact-version acceptance of JF-10 prepared participant ↔ COC bridge](forget-fence-operation-and-publication-gate-part4.md#phase-362--d-exact-version-acceptance-of-jf-10-prepared-participant--coc-bridge)
+- [Phase 3.6.2 — D exact acceptance of complete JF-10 ↔ COC decision bundle](forget-fence-operation-and-publication-gate-part4.md#phase-362--d-exact-acceptance-of-complete-jf-10--coc-decision-bundle)
+  - [Exact bundle reviewed](forget-fence-operation-and-publication-gate-part4.md#exact-bundle-reviewed)
+  - [D-owned accepted semantics](forget-fence-operation-and-publication-gate-part4.md#d-owned-accepted-semantics)
+  - [Enumerated exceptions / closure conditions](forget-fence-operation-and-publication-gate-part4.md#enumerated-exceptions--closure-conditions)
+
+## Status and approval boundary
+
+**Important:** DECIDED describes D-owned domain semantics only. It does not assert that Storage atomicity is implemented, that E/F/G/H/I enforcement is complete, that JF-10 is production-ready, or that Forget is globally or physically complete.
 
 > **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.
