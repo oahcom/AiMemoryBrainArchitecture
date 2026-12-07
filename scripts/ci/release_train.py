@@ -34,11 +34,13 @@ from release_train_integration import (
     diagnose_superseded_integrations,
     build_integration_protection_payload,
     fetch_release_branch,
+    eject_replay_failures,
     initialize_staging_branch,
     retarget_open_prs,
     should_keep_release_branch_locked,
     sync_release_branch_to_main,
 )
+from release_train_phase2 import run_phase2_promotion
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 REQUIRED_CHECKS: Tuple[str, ...] = (
@@ -1543,43 +1545,17 @@ def run_release_train(
                     clone_args.extend(["--reference-if-able", ref_repo])
                 gh._git_remote([*clone_args, repo_url, rdir])
                 gh._git_remote(["fetch", "origin", pending_tx["target_sha"]], cwd=rdir)
-                live_main = gh._run(["git", "rev-parse", "HEAD"], cwd=rdir).strip()
-                target_sha = str(pending_tx["target_sha"])
-                main_before = str(pending_tx["main_before"])
-                if live_main not in (main_before, target_sha):
-                    raise RuntimeError(
-                        f"Phase 2 recovery aborted: main diverged ({live_main[:12]} not in {main_before[:12]}, {target_sha[:12]})"
-                    )
-                if live_main != target_sha:
-                    with gh.brief_unlock("main", allow_force_push=False):
-                        gh._git_remote(["push", "origin", f"{target_sha}:refs/heads/main"], cwd=rdir)
-                rec_today = str(pending_tx["today_branch"])
-                rec_next = str(pending_tx["next_branch"])
-                gh.ensure_branch(rec_today, main_before)
-                gh.reconcile_integration_release_protection(rec_today, load_required_checks(), locked=True)
-                gh._git_remote(["fetch", "origin", rec_today], cwd=rdir)
-                live_today = gh._run(["git", "rev-parse", "FETCH_HEAD"], cwd=rdir).strip()
-                if live_today != target_sha:
-                    with gh.brief_unlock(rec_today, allow_force_push=False):
-                        gh._git_remote(["push", "origin", f"{target_sha}:refs/heads/{rec_today}"], cwd=rdir)
-                rec_tag = gh.create_github_release(
-                    str(pending_tx["tag_base"]),
-                    target_sha,
-                    str(pending_tx.get("release_notes") or f"Recovered release {pending_tx['tag_base']}"),
+                rec_tag = run_phase2_promotion(
+                    gh, rdir, pending_tx, lock_path, load_required_checks(),
+                    _write_tx_checkpoint, _clear_tx_checkpoint, retarget_open_prs,
                 )
-                gh.ensure_branch(rec_next, target_sha)
-                gh.reconcile_integration_release_protection(rec_next, load_required_checks(), locked=False)
-                retarget_open_prs(gh, rec_today, rec_next)
-                _clear_tx_checkpoint(lock_path)
                 return {
-                    "mode": "recovered_phase2",
-                    "repo": repo,
-                    "today_branch": rec_today,
-                    "next_branch": rec_next,
+                    "mode": "recovered_phase2", "repo": repo,
+                    "today_branch": pending_tx["today_branch"],
+                    "next_branch": pending_tx["next_branch"],
                     "release_tag": rec_tag,
-                    "main_before": main_before,
-                    "main_after": target_sha,
-                    "promoted": True,
+                    "main_before": pending_tx["main_before"],
+                    "main_after": pending_tx["target_sha"], "promoted": True,
                 }
 
         # Enforce freeze on main before starting.
@@ -1671,7 +1647,10 @@ def run_release_train(
                 integration_base_sha, replayed_integrated, replay_ejections = initialize_staging_branch(
                     staging_branch, main_sha, verified_integrated,
                     lambda args: subprocess.run(["git", *args], cwd=tmpdir, capture_output=True, text=True, timeout=120),
+                    integration_ref=integration_ref,
+                    has_unverified=bool(unverified_integrated),
                 )
+                eject_replay_failures(gh, replay_ejections, today_branch)
                 ejected.extend(replay_ejections)
                 for item in replayed_integrated:
                     meta = item["pr_meta"]
@@ -2170,43 +2149,26 @@ def run_release_train(
                         raise RuntimeError(
                             f"TOCTOU abort: main moved during approval ({main_sha[:12]} -> {live_main_sha[:12]}); official branches untouched"
                         )
-                    # Persist cross-process Phase 2 recovery checkpoint before mutating official refs
-                    _write_tx_checkpoint(
-                        lock_path,
-                        {
-                            "repo": repo,
-                            "today_branch": today_branch,
-                            "next_branch": next_branch,
-                            "tag_base": tag_base,
-                            "main_before": main_sha,
-                            "target_sha": last_good_sha,
-                            "accepted": accepted,
-                            "release_notes": full_notes,
-                        },
-                    )
+                    phase2_tx = {
+                        "repo": repo, "today_branch": today_branch, "next_branch": next_branch,
+                        "tag_base": tag_base, "main_before": main_sha,
+                        "target_sha": last_good_sha, "accepted": accepted,
+                        "release_notes": full_notes, "completed_stages": [],
+                    }
+                    _write_tx_checkpoint(lock_path, phase2_tx)
                     promotion_started = True
-                    if live_main_sha != last_good_sha:
-                        with gh.brief_unlock("main", allow_force_push=False):
-                            gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
-                    gh.ensure_branch(today_branch, main_sha)
-                    gh.reconcile_integration_release_protection(today_branch, active_required, locked=True)
-                    gh._git_remote(["fetch", "origin", today_branch], cwd=tmpdir)
-                    live_today_sha = gh._run(["git", "rev-parse", "FETCH_HEAD"], cwd=tmpdir).strip()
-                    if live_today_sha != last_good_sha:
-                        with gh.brief_unlock(today_branch, allow_force_push=False):
-                            gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
+                    release_tag = run_phase2_promotion(
+                        gh, tmpdir, phase2_tx, lock_path, active_required,
+                        _write_tx_checkpoint, _clear_tx_checkpoint, retarget_open_prs,
+                    )
                     promoted = True
-                    release_tag = gh.create_github_release(tag_base, last_good_sha, full_notes)
-                    _clear_tx_checkpoint(lock_path)
             finally:
                 staging_guard.close()
 
-            next_base = last_good_sha if promoted else main_sha
-            gh.ensure_branch(next_branch, next_base)
-            gh.reconcile_integration_release_protection(next_branch, active_required, locked=False)
-            if promoted:
-                retarget_open_prs(gh, today_branch, next_branch)
-            elif today_branch_exists:
+            if not promoted:
+                gh.ensure_branch(next_branch, main_sha)
+                gh.reconcile_integration_release_protection(next_branch, active_required, locked=False)
+            if not promoted and today_branch_exists:
                 # Normal unpromoted exit: propagate unlock failure loudly; exception unwind uses release_guard.
                 _unlock_today_branch_if_unpromoted(propagate_errors=True)
 
