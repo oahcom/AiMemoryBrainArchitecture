@@ -102,8 +102,8 @@ read `status`, and the six rows that pointed at run `47085642458` cited a red
 run while the other fourteen cited `47313579165`, whose tree still reported
 RT-08..RT-11 as Pending. A pointer that no consumer checks is a second truth.
 
-Both fields are gone from every row. Gate state now comes only from a live
-`check_rt_gates.py --run` and from the `rt-gates-report.json` artifact it
-writes (schema_version, `commit_sha`, per-gate command/exit code/state). This
-record backs no gate: it is prose, and only the artifact of a recorded run can
-turn a row green.
+Both fields are gone from every row. Gate state is now determined solely by a
+live `check_rt_gates.py --run` execution, which writes `rt-gates-report.json`
+as its output artifact (schema_version, `commit_sha`, per-gate command/exit
+code/state); the checker never reads historical reports back as input. This
+record backs no gate: it is prose only.

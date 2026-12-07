@@ -1043,5 +1043,32 @@ class RustBuildRetryTest(unittest.TestCase):
             self.assertEqual(result["attempts"], [])
 
 
+
+class EvidenceLogPathValidationTest(unittest.TestCase):
+    def test_accepts_nonempty_evidence_log_path(self):
+        fixture = gate.make_valid_fixture()
+        fixture["gates"][0]["evidence_log_path"] = "scripts/ci/rt-evidence/RT_EVIDENCE.txt"
+        self.assertEqual(gate.validate_registry(fixture), [])
+
+    def test_rejects_empty_or_whitespace_evidence_log_path(self):
+        for bad_value in ("", "   "):
+            fixture = gate.make_valid_fixture()
+            fixture["gates"][0]["evidence_log_path"] = bad_value
+            errors = gate.validate_registry(fixture)
+            self.assertTrue(
+                any(err.startswith("E_EVIDENCE_FIELD:") for err in errors),
+                f"expected E_EVIDENCE_FIELD for {bad_value!r}, got {errors}",
+            )
+
+    def test_rejects_non_string_evidence_log_path(self):
+        for bad_value in (123, None, ["log.txt"]):
+            fixture = gate.make_valid_fixture()
+            fixture["gates"][0]["evidence_log_path"] = bad_value
+            errors = gate.validate_registry(fixture)
+            self.assertTrue(
+                any(err.startswith("E_EVIDENCE_FIELD:") for err in errors),
+                f"expected E_EVIDENCE_FIELD for {bad_value!r}, got {errors}",
+            )
+
 if __name__ == "__main__":
     unittest.main()
