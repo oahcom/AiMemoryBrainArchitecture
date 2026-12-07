@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gh_transient_retry import is_not_found_error, run_git_clone_with_retry, run_with_transient_retry
+from gh_transient_retry import is_not_found_error, is_transient_error, run_git_clone_with_retry, run_with_transient_retry
 import release_approval as ra
 import release_train_status
 from release_train_integration import (
@@ -847,6 +847,7 @@ class GitHubCLI:
         cwd: Optional[str] = None,
         env: Optional[Dict[str, str]] = None,
         timeout: Optional[int] = None,
+        input_text: Optional[str] = None,
     ) -> str:
         """Retry bounded read-only GitHub/git transient failures with exponential backoff + jitter."""
         run_kwargs: Dict[str, Any] = {}
@@ -856,6 +857,8 @@ class GitHubCLI:
             run_kwargs["env"] = env
         if timeout is not None:
             run_kwargs["timeout"] = timeout
+        if input_text is not None:
+            run_kwargs["input_text"] = input_text
         return run_with_transient_retry(
             lambda: self._run(args, **run_kwargs),
             attempts=attempts,
@@ -917,7 +920,7 @@ class GitHubCLI:
             "allow_deletions": False,
             "lock_branch": locked,
         }
-        self._run(
+        self._run_with_transient_retry(
             ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/main/protection", "--input", "-"],
             input_text=json.dumps(payload),
         )
@@ -929,7 +932,7 @@ class GitHubCLI:
         if self.dry_run:
             return
         payload = build_integration_protection_payload(required_checks, locked=locked)
-        self._run(
+        self._run_with_transient_retry(
             ["gh", "api", "-X", "PUT",
              f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection",
              "--input", "-"],
@@ -1061,7 +1064,7 @@ class GitHubCLI:
             "lock_branch": locked,
             "allow_fork_syncing": bool((cur.get("allow_fork_syncing") or {}).get("enabled", False)),
         }
-        self._run(
+        self._run_with_transient_retry(
             ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection", "--input", "-"],
             input_text=json.dumps(payload),
         )
@@ -1116,6 +1119,43 @@ class GitHubCLI:
                     )
                     raise last_exc
 
+    def _enrich_pr_via_rest(self, pr_number: int) -> Dict[str, Any]:
+        """Fetch PR enrichment through single-attempt REST calls after transient GraphQL failure."""
+        pull = json.loads(self._run(["gh", "api", f"repos/{self.repo}/pulls/{pr_number}"]))
+        head_sha = str(((pull.get("head") or {}).get("sha")) or "").strip()
+        if not head_sha:
+            raise ValueError(f"REST PR response for #{pr_number} has no head SHA")
+        check_runs = json.loads(self._run([
+            "gh", "api", f"repos/{self.repo}/commits/{head_sha}/check-runs?per_page=100",
+        ])).get("check_runs", [])
+        statuses = json.loads(self._run([
+            "gh", "api", f"repos/{self.repo}/commits/{head_sha}/status",
+        ])).get("statuses", [])
+        pages = json.loads(self._run([
+            "gh", "api", "--paginate", "--slurp",
+            f"repos/{self.repo}/issues/{pr_number}/comments?per_page=100",
+        ]))
+        rollup = [
+            {"name": check.get("name"), "conclusion": check.get("conclusion"), "state": check.get("status")}
+            for check in check_runs
+        ]
+        rollup.extend(
+            {"context": status.get("context"), "state": status.get("state")}
+            for status in statuses
+        )
+        if not isinstance(pages, list):
+            raise ValueError(f"Malformed REST comments response for PR #{pr_number}")
+        comments = [
+            comment
+            for page in pages
+            for comment in (page if isinstance(page, list) else [page])
+        ]
+        return {
+            "headRefOid": head_sha,
+            "statusCheckRollup": rollup,
+            "comments": [{"body": comment.get("body") or ""} for comment in comments],
+        }
+
     def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
         bases = ["main"]
         if today_branch and re.fullmatch(r"release/\d{4}-\d{2}-\d{2}", today_branch) and today_branch not in bases:
@@ -1162,11 +1202,20 @@ class GitHubCLI:
             checks: Dict[str, str] = {}
             comments: List[str] = []
             if should_enrich:
-                detail_out = self._run_with_transient_retry([
-                    "gh", "pr", "view", str(num), "-R", self.repo,
-                    "--json", "headRefOid,statusCheckRollup,comments",
-                ])
-                details = json.loads(detail_out)
+                try:
+                    detail_out = self._run_with_transient_retry([
+                        "gh", "pr", "view", str(num), "-R", self.repo,
+                        "--json", "headRefOid,statusCheckRollup,comments",
+                    ])
+                except Exception as original_exc:
+                    if not is_transient_error(original_exc):
+                        raise
+                    try:
+                        details = self._enrich_pr_via_rest(num)
+                    except Exception:
+                        raise original_exc
+                else:
+                    details = json.loads(detail_out)
                 if not isinstance(details, dict):
                     raise ValueError(f"Malformed enrichment payload for PR #{num}: expected object")
                 if "headRefOid" in details:

@@ -14,14 +14,20 @@ T = TypeVar("T")
 
 _TRANSIENT_PATTERNS = (
     re.compile(r"\bhttp\s*(?:502|503|504)\b", re.IGNORECASE),
+    re.compile(r"\bhttp\s*429\b|\b429\s+too\s+many\s+requests\b|\btoo\s+many\s+requests\b", re.IGNORECASE),
     re.compile(r"\b502\s+bad\s+gateway\b", re.IGNORECASE),
     re.compile(r"\b503\s+service\s+unavailable\b", re.IGNORECASE),
     re.compile(r"\b504\s+gateway\s+timeout\b", re.IGNORECASE),
     re.compile(r"(?:^|[\s:\"'])(?:unexpected\s+)?eof(?:\s|$|[\"',.])", re.IGNORECASE),
     re.compile(r"\b(?:connection\s+reset(?:\s+by\s+peer)?|connection\s+refused|broken\s+pipe)\b", re.IGNORECASE),
-    re.compile(r"\b(?:i/o\s+timeout|client\.timeout\s+exceeded|context\s+deadline\s+exceeded|timed\s+out)\b", re.IGNORECASE),
+    re.compile(r"\b(?:i/o\s+timeout|request\s+timeout|client\.timeout\s+exceeded|context\s+deadline\s+exceeded|timed\s+out)\b", re.IGNORECASE),
     re.compile(r"\b(?:stream\s+error|http2:\s*client\s+connection\s+lost|(?:server\s+sent\s+)?goaway)\b", re.IGNORECASE),
-    re.compile(r"\b(?:gnutls|tls\s+handshake\s+timeout|remote\s+error:\s*tls:|bad\s+record\s+mac)\b", re.IGNORECASE),
+    re.compile(r"\b(?:gnutls|tls\s+handshake\s+timeout|tls\s+connection\s+(?:error|reset|closed)|remote\s+error:\s*tls:|bad\s+record\s+mac)\b", re.IGNORECASE),
+)
+
+_RATE_LIMIT_INDICATORS = re.compile(
+    r"\b(?:rate[ -]?limit|too\s+many\s+requests|abuse\s+detection)\b",
+    re.IGNORECASE,
 )
 
 _NON_TRANSIENT_CERT_ERROR = re.compile(
@@ -50,7 +56,7 @@ _CLONE_FLAGS_WITH_VALUE = frozenset({
 
 
 def is_transient_error(exc: BaseException) -> bool:
-    """Return True when exc represents a transient network/gateway/TLS-handshake failure."""
+    """Return True for transient network, gateway, or GitHub rate-limit failures."""
     if isinstance(exc, (TimeoutError, subprocess.TimeoutExpired)):
         return True
     message = str(exc)
@@ -58,8 +64,10 @@ def is_transient_error(exc: BaseException) -> bool:
         return False
     if _NON_TRANSIENT_AUTH_OR_VALIDATION.search(message):
         return False
-    if re.search(r"\bhttp\s*403\b", message, re.IGNORECASE) and "rate limit" not in message.lower():
-        return False
+    if re.search(r"\bhttp\s*403\b", message, re.IGNORECASE):
+        return bool(_RATE_LIMIT_INDICATORS.search(message))
+    if _RATE_LIMIT_INDICATORS.search(message):
+        return True
     return any(pat.search(message) for pat in _TRANSIENT_PATTERNS)
 
 

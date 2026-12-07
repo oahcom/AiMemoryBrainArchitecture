@@ -31,6 +31,14 @@ class TestTransientRetryClassifier(unittest.TestCase):
             "write: broken pipe",
             "HTTP 502: Bad Gateway",
             "http2: GOAWAY received from api.github.com",
+            "TLS connection error",
+            "request timeout",
+            "HTTP 429: Too Many Requests",
+            "429 Too Many Requests",
+            "too many requests",
+            "HTTP 403: API rate limit exceeded",
+            "HTTP 403: You have exceeded a secondary rate limit",
+            "HTTP 403: abuse detection",
         ]
         for msg in transient_msgs:
             with self.subTest(msg=msg):
@@ -42,11 +50,16 @@ class TestTransientRetryClassifier(unittest.TestCase):
             "gh: Bad Request (HTTP 400)",
             "HTTP 401: Unauthorized",
             "gh: Resource not accessible by integration (HTTP 403)",
+            "Resource not accessible by personal access token (HTTP 403)",
+            "HTTP 403: Forbidden",
+            "Must have admin rights (HTTP 403)",
             "gh: Not Found (HTTP 404)",
             "HTTP 422: Unprocessable Entity",
             "x509: certificate signed by unknown authority",
             "GnuTLS: certificate verification failed: untrusted issuer",
             "thereof no match",
+            "invalid timeout value in config",
+            "tls option requires cert path",
         ]
         for msg in non_transient_msgs:
             with self.subTest(msg=msg):
@@ -58,6 +71,9 @@ class TestTransientRetryClassifier(unittest.TestCase):
         self.assertFalse(is_not_found_error("HTTP 500: Internal Server Error - not found"))
         self.assertFalse(is_not_found_error("HTTP 502 Bad Gateway: resource not found"))
         self.assertFalse(is_not_found_error("HTTP 403 Forbidden: endpoint not found"))
+        self.assertFalse(is_not_found_error("HTTP 429: Too Many Requests"))
+        self.assertFalse(is_not_found_error("HTTP 403: API rate limit exceeded"))
+        self.assertFalse(is_not_found_error("HTTP 403: secondary rate limit"))
 
     def test_exponential_backoff_with_deterministic_jitter(self) -> None:
         sleeps: list[float] = []
@@ -279,6 +295,143 @@ class TestReleaseTrainStatusTransientRetry(unittest.TestCase):
                     release_train_status._gh_optional("x")
             self.assertEqual(run_mock.call_count, 3)
             self.assertEqual(sleep_mock.call_count, 2)
+
+    def test_get_check_runs_retries_rate_limits_and_fails_closed_on_permission_403(self) -> None:
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        payload = json.dumps({"check_runs": [{"name": "CI", "status": "completed", "conclusion": "success"}]})
+        for message in ("HTTP 429: Too Many Requests", "HTTP 403: API rate limit exceeded"):
+            with self.subTest(message=message):
+                with mock.patch.object(gh, "_run", side_effect=[RuntimeError(message), payload]) as run_mock, \
+                     mock.patch("scripts.ci.release_train.time.sleep") as sleep_mock:
+                    self.assertEqual(gh.get_check_runs("abc")[0]["name"], "CI")
+                self.assertEqual(run_mock.call_count, 2)
+                self.assertEqual(sleep_mock.call_count, 1)
+        with mock.patch.object(gh, "_run", side_effect=RuntimeError("HTTP 403: Resource not accessible by integration")) as run_mock, \
+             mock.patch("scripts.ci.release_train.time.sleep") as sleep_mock:
+            with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                gh.get_check_runs("abc")
+        self.assertEqual(run_mock.call_count, 1)
+        sleep_mock.assert_not_called()
+
+    def test_cleanup_unlock_protection_put_retries_and_preserves_payload(self) -> None:
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture", dry_run=False)
+        for message in ("unexpected EOF", "HTTP 429: Too Many Requests", "HTTP 403: API rate limit exceeded"):
+            with self.subTest(message=message):
+                with mock.patch.object(gh, "_run", side_effect=[RuntimeError(message), "{}"]) as run_mock, \
+                     mock.patch("scripts.ci.release_train.time.sleep") as sleep_mock:
+                    gh.reconcile_integration_release_protection(
+                        "release/2026-12-07", ["rt-gates"], locked=False,
+                    )
+                self.assertEqual(run_mock.call_count, 2)
+                self.assertEqual(sleep_mock.call_count, 1)
+                args, kwargs = run_mock.call_args
+                self.assertIn("PUT", args[0])
+                self.assertFalse(json.loads(kwargs["input_text"])["lock_branch"])
+        with mock.patch.object(gh, "_run", side_effect=RuntimeError("HTTP 403: Forbidden")) as run_mock, \
+             mock.patch("scripts.ci.release_train.time.sleep") as sleep_mock:
+            with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                gh.reconcile_integration_release_protection(
+                    "release/2026-12-07", ["rt-gates"], locked=False,
+                )
+        self.assertEqual(run_mock.call_count, 1)
+        sleep_mock.assert_not_called()
+
+    def test_tag_exists_retries_rate_limits_and_fails_closed_on_permission_403(self) -> None:
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        for message in ("HTTP 429: Too Many Requests", "HTTP 403: You have exceeded a secondary rate limit"):
+            with self.subTest(message=message):
+                with mock.patch.object(gh, "_run", side_effect=[RuntimeError(message), "{}"]) as run_mock, \
+                     mock.patch("scripts.ci.release_train.time.sleep") as sleep_mock:
+                    self.assertTrue(gh.tag_exists("v2026.12.07"))
+                self.assertEqual(run_mock.call_count, 2)
+                self.assertEqual(sleep_mock.call_count, 1)
+        with mock.patch.object(gh, "_run", side_effect=RuntimeError("HTTP 403: Must have admin rights")) as run_mock, \
+             mock.patch("scripts.ci.release_train.time.sleep") as sleep_mock:
+            with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                gh.tag_exists("v2026.12.07")
+        self.assertEqual(run_mock.call_count, 1)
+        sleep_mock.assert_not_called()
+
+    def test_main_and_update_protection_puts_retry_transient_errors(self) -> None:
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture", dry_run=False)
+        operations = (
+            lambda: gh.reconcile_main_protection(["rt-gates"]),
+            lambda: gh._update_protection("main", allow_force=None, locked=True),
+        )
+        for operation in operations:
+            with mock.patch.object(gh, "get_branch_protection", return_value={}), \
+                 mock.patch.object(gh, "_run", side_effect=[RuntimeError("unexpected EOF"), ""]) as run_mock, \
+                 mock.patch("scripts.ci.release_train.time.sleep") as sleep_mock:
+                operation()
+            self.assertEqual(run_mock.call_count, 2)
+            self.assertEqual(sleep_mock.call_count, 1)
+            self.assertTrue(all(call.kwargs.get("input_text") for call in run_mock.call_args_list))
+
+    def test_list_ready_prs_uses_rest_fallback_after_transient_graphql_exhaustion(self) -> None:
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        metadata = json.dumps([{
+            "number": 2959, "title": "candidate", "headRefOid": "oldsha",
+            "baseRefName": "main", "isDraft": False, "labels": [],
+        }])
+        responses = {
+            "pulls/2959": json.dumps({"head": {"sha": "newsha"}}),
+            "check-runs?per_page=100": json.dumps({
+                "check_runs": [
+                    {"name": "CI", "conclusion": "success", "status": "completed"},
+                    {"name": "build", "conclusion": None, "status": "in_progress"},
+                ],
+            }),
+            "commits/newsha/status": json.dumps({
+                "statuses": [{"context": "legacy-ci", "state": "success"}],
+            }),
+            "issues/2959/comments?per_page=100": json.dumps([
+                [{"body": "first comment"}], [{"body": "second comment"}],
+            ]),
+        }
+        for graphql_error in ("Post https://api.github.com/graphql: EOF", "HTTP 403: API rate limit exceeded"):
+            with self.subTest(graphql_error=graphql_error):
+                calls = []
+
+                def fake_run(args, **kwargs):
+                    calls.append(args)
+                    if args[1:3] == ["pr", "list"]:
+                        return metadata
+                    if args[1:3] == ["pr", "view"]:
+                        raise RuntimeError(graphql_error)
+                    for suffix, response in responses.items():
+                        if suffix in args[-1]:
+                            return response
+                    raise AssertionError(f"Unexpected REST request: {args}")
+
+                with mock.patch.object(gh, "_run", side_effect=fake_run), \
+                     mock.patch("scripts.ci.release_train.time.sleep") as sleep_mock:
+                    prs = gh.list_ready_prs()
+                self.assertEqual(len(prs), 1)
+                self.assertEqual(prs[0].head_sha, "newsha")
+                self.assertEqual(prs[0].checks, {"CI": "success", "build": "in_progress", "legacy-ci": "success"})
+                self.assertEqual(prs[0].comments, ["first comment", "second comment"])
+                self.assertEqual(sum(call[1:3] == ["pr", "view"] for call in calls), 3)
+                self.assertEqual(len([call for call in calls if "pulls/2959" in call[-1]]), 1)
+                self.assertEqual(sleep_mock.call_count, 2)
+
+    def test_list_ready_prs_does_not_use_rest_fallback_for_permission_403(self) -> None:
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        metadata = json.dumps([{
+            "number": 2959, "title": "candidate", "headRefOid": "oldsha",
+            "baseRefName": "main", "isDraft": False, "labels": [],
+        }])
+
+        def fake_run(args, **kwargs):
+            if args[1:3] == ["pr", "list"]:
+                return metadata
+            raise RuntimeError("HTTP 403: Resource not accessible by personal access token")
+
+        with mock.patch.object(gh, "_run", side_effect=fake_run) as run_mock, \
+             mock.patch("scripts.ci.release_train.time.sleep") as sleep_mock:
+            with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                gh.list_ready_prs()
+        self.assertEqual(run_mock.call_count, 2)
+        sleep_mock.assert_not_called()
 
 
 if __name__ == "__main__":
