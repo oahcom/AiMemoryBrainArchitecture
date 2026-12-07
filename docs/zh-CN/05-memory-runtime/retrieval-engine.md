@@ -13,7 +13,7 @@ document_metadata:
         value: "205b6e18a558a27b4b5f9a015062b59f1fb30fe8b0c8e3e3cd135e2e01f2c826"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Mirror body retained unchanged; semantic parity checked at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -139,7 +139,7 @@ Deadline/Budget 到达、Required Channel Sufficiency 达成，或边际收益�
 
 Canonical Store 是权威；Index 是可重建 Projection。E 应按 Partition 发布可解释的 Commit Event Generation/Watermark；准确格式等待 E/I，仍为 OPEN。
 
-对于所需 Canonical Snapshot/Read Position N：只能比较同一 Partition 的 IndexWatermark.applied_through CanonicalCommitCursor 与 N，并使用 D 的同 Authority Cursor 语义。如果 Watermark 覆盖 N，则该 Partition 可以满足 Projection Freshness，但仍需 Canonical/Lifecycle/Scope/Permission/Forget Revalidation。如果 Watermark 滞后或存在 Gap，则使用 D 支持的有界 Canonical Read-through/Delta、在 Deadline 内等待，或明确返回 Partial/Degraded/Unavailable。绝不能将不同 Partition 的 IndexWatermark 当作一个 Scalar 比较，也不能把任何 Watermark 当作 Forget Suppression/Completion Evidence。
+对于所需 Canonical Snapshot/Read Position N：只能比较同一 Partition 的 IndexWatermark.applied_through CanonicalCommitCursor 与 N，并使用 D 的同 Authority、同 Epoch、同 tenant/shard Partition 游标语义。如果 Watermark 覆盖 N，则该 Partition 可以满足 Projection Freshness，但仍需 Canonical/Lifecycle/Scope/Permission/Forget Revalidation。如果 Watermark 滞后或存在 Gap，则使用 D 支持的有界 Canonical Read-through/Delta、在 Deadline 内等待，或明确返回 Partial/Degraded/Unavailable。绝不能将不同 Partition 的 IndexWatermark 当作一个 Scalar 比较，也不能把任何 Watermark 当作 Forget Suppression/Completion Evidence。
 
 出现分歧时，Canonical Status/Version/Forget 优先。Stale/Orphan Index Hit 必须抑制并排队修复。缺失 Index Entry 只能在所请求 Consistency 下明确标记 Partial/Stale 时作为 Omission。Rebuild 重放 Canonical Committed Event，并依据当前 Authority 排除 Forgotten/Retracted/Retention-ineligible Object。
 
@@ -189,9 +189,9 @@ TO_VALIDATE：RRF 与 Calibrated Fusion 的比较、Ranking Quality、Graph Budg
 
 ### Typed Cursor Discipline
 
-F 将以下 Owner-issued Type 作为不同类型消费和存储：D CanonicalCommitCursor（每个 Brain Authority 一个全局 Sequence）、D AggregateRevision（Per Aggregate）、D LifecycleEventCursor（Per Memory）、F IndexWatermark（Per Index/Channel Partition，Applied-through 为 D CanonicalCommitCursor）、D ForgetFenceGeneration/ForgetFenceCursor，以及 I PermissionEpoch。G ContextVersion 和 H/C Delivery/Capability/Request ID 也是独立 Namespace。
+F 将以下 Owner-issued Type 作为不同类型消费和存储：D CanonicalCommitCursor（按 tenant/shard 分区独立递增，跨分区不可比较）、D AggregateRevision（Per Aggregate）、D LifecycleEventCursor（Per Memory）、F IndexWatermark（Per Index/Channel Partition，Applied-through 为 D CanonicalCommitCursor）、D ForgetFenceGeneration/ForgetFenceCursor，以及 I PermissionEpoch。G ContextVersion 和 H/C Delivery/Capability/Request ID 也是独立 Namespace。
 
-F 绝不对这些 Token 进行 Cast、Increment、Numeric Compare 或 Substitution。同一 Authority 的 CanonicalCommitCursor 连续性只能按 D 语义解释；AggregateRevision 和 LifecycleEventCursor 仍是局部 Scope。IndexWatermark 只代表单个 Partition 的连续 Freshness/Completeness 前缀，不是 Target Absence Evidence、Forget Suppression、Cache Purge 或 Global Forget Completion。
+F 绝不对这些 Token 进行 Cast、Increment、Numeric Compare 或 Substitution。CanonicalCommitCursor 连续性只能在同一 Authority、Epoch 和 tenant/shard Partition 内按 D 语义解释；AggregateRevision 和 LifecycleEventCursor 仍是局部 Scope。IndexWatermark 只代表单个 Partition 的连续 Freshness/Completeness 前缀，不是 Target Absence Evidence、Forget Suppression、Cache Purge 或 Global Forget Completion。
 
 ### Suppression Checkpoint
 
@@ -214,7 +214,7 @@ ActivationRecommendation 仍只是向 G 提交的 Proposal。它不修改 Contex
 
 本节在与上文不一致时，取代过时的依赖存在性和临时 Cursor 表述。
 
-- D 当前 Owner Decision：每个 BrainAuthority 一个全局有序 CanonicalCommitCursor；另有独立 Per-aggregate AggregateRevision、Per-Memory LifecycleEventCursor，以及单独的 ForgetFenceCursor/Generation。
+- D 当前 Owner Decision：CanonicalCommitCursor 按 tenant/shard 分区独立有序，跨分区不存在全序；另有独立 Per-aggregate AggregateRevision、Per-Memory LifecycleEventCursor，以及单独的 ForgetFenceCursor/Generation。
 - D 的 ProducerRegistrationSequence/HighWater 是另一种独立 Ledger Position，不是 Canonical Cursor、Forget Generation、PermissionEpoch 或 IndexWatermark。
 - F 的 IndexWatermark 是 Per-index/Per-channel/Per-partition 连续 Applied-through CanonicalCommitCursor Position 的 Vector，并带有明确 Coverage/Schema Version 和 Gap State。
 - I 的 PermissionEpoch 在其 Policy-domain/Issuer 内是不透明 Token。F 使用 I 的 Currentness/Authorization Operation，不与 D Token 比较。

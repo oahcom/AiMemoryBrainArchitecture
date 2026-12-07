@@ -13,7 +13,7 @@ document_metadata:
         value: "774be7e1bcdb6a157ec849bda785cb348a931e8cb61c434fee68438821a283c6"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "AID-2026-11-26-SOURCE-RESTORE-02"
         - "Issue #1177"
@@ -26,7 +26,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Candidate restoration; D Owner acceptance and semantic mirror review pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -218,4 +218,4 @@ Fence installation is monotonic and idempotent by ForgetOperation ID. A worker c
 
 ### Cursor references
 
-LifecycleEventCursor is `(memory_id, lifecycle_event_sequence, event_id)`, with each committed event also carrying CanonicalCommitCursor. LifecycleEvent sequence is contiguous per Memory; CanonicalCommitCursor orders the enclosing transaction globally. LifecycleProjection.last_event_cursor is a LifecycleEventCursor, never an IndexWatermark. F's IndexWatermark and D's ForgetFenceCursor remain separate types.
+LifecycleEventCursor is `(memory_id, lifecycle_event_sequence, event_id)`, with each committed event also carrying CanonicalCommitCursor. LifecycleEvent sequence is contiguous per Memory; CanonicalCommitCursor orders the enclosing transaction only within its tenant/shard partition; transactions across partitions are incomparable. LifecycleProjection.last_event_cursor is a LifecycleEventCursor, never an IndexWatermark. F's IndexWatermark and D's ForgetFenceCursor remain separate types.
