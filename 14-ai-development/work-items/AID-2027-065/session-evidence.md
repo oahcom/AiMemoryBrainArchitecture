@@ -175,4 +175,15 @@ Two independent cold-start L3 review tracks reached acceptance: acct8 (session `
 The finding was closed by commit `4ddd93554e1f75583189ba9eb49cc0d1b672118e`, which removed the residual claim and restored English/Chinese table and explanatory-text parity; the same-head re-review returned APPROVE with no nits and P2-1 CLOSED.
 The independent acct6 review (session `6b168fd1-a400-83ec-9c02-306bed8e135f`) returned APPROVE, FINDINGS: NONE, EN_ZH_PARITY PASS, V3_BOUNDARY PASS, and P2-2 CLOSED.
 This review disposition does not constitute architecture approval, Memory OS production adoption approval, benchmark validation, or production safety certification; V3 remains normative and research candidates remain unapproved.
-The review outcomes recorded above derive from local orchestration-archive replies; the repository cannot independently verify the reviewer session UUIDs, SO-MCP returned SESSION_OWNERSHIP_UNKNOWN for both UUIDs, and this registration does not constitute third-party audit attestation.
+
+
+### Independent review archive provenance
+
+The following reviewer-session identifiers and reply-file digests are recorded from the local orchestration archives:
+
+- acct8, independent L3 reviewer 1: session UUID `6b168c7f-84b4-83ec-a38b-723bcd801b67`; reply-file SHA-256 `15c8550acfe285bc2edf2ea1483287441e444ddb08cc1a5f430f8ffda51a9138`.
+- acct6, independent L3 reviewer 2: session UUID `6b168fd1-a400-83ec-9c02-306bed8e135f`; reply-file SHA-256 `0ac4eaff2ba28f231cd262a516ea7efd7f759e92e28e8e8f05c1f68819f98691`.
+
+The recorded P2 closure commits are `c0d518bca5033cb3821da67e74e8ab22b443a66c` and `4ddd93554e1f75583189ba9eb49cc0d1b672118e`. The reviewed content head remains `4ddd93554e1f75583189ba9eb49cc0d1b672118e`; these identifiers are recorded here as review-history metadata, not as `evidence_refs`.
+
+The reviewer reply files are archived outside this repository. Their session UUIDs, reply contents, and SHA-256 digests are operator-recorded archive metadata and cannot be independently verified from the repository tree. SO-MCP session-deliverability checks for both recorded UUIDs returned `SESSION_OWNERSHIP_UNKNOWN`; this result does not establish session ownership or independently authenticate either reviewer. Accordingly, this record preserves the reported review history but does not constitute independently reproducible repository evidence or third-party audit attestation.
