@@ -88,7 +88,7 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 
 - `VALIDATING -> REJECTED`：拒绝项没有 Accepted Receipt，不得进入普通执行。`REJECTED` 不存在任何发布路径，只有在 D 记录拒绝处置后才到达 `TERMINAL`。
 - 当 ACK、权威查询或参与者结果不可用时，`PREPARE_HIDDEN / DECISION_PENDING / OWNER_COMMIT_PENDING -> UNKNOWN_RECONCILIATION`。必须沿用同一 Operation ID/Digest；保持私有，绝不能根据超时、行缺失、进程退出或陈旧副本推断提交或中止。丢失的准入或依赖 ACK 在其自身的 Pending 状态内按稳定身份解析，绝不进入 `UNKNOWN_RECONCILIATION`。
-- 只有权威协调器决议被重新读取，且绑定同一 Operation ID、Digest、Participant 和 Owner Boundary 后，`UNKNOWN_RECONCILIATION -> COMMIT_DECIDED` 或 `ABORT_DECIDED` 才合法。当被对账的边界是准入、依赖登记或决议本身时，解析后的状态分别是 `REGISTERED`、`DEPENDENCIES_COMPLETE` 或 `DECISION_PENDING`；该状态绝不是终态收容所。
+- 必须按未决操作的**权威归属**解析 `UNKNOWN_RECONCILIATION`，不得把所有 UNKNOWN 一律导向 Coordinator 决议。对于 Storage Participant / Coordinator 决议类未决操作，按同一 Operation ID、Digest、Participant 集合和 Owner Boundary 回读持久化 Coordinator 决议：COMMIT -> 幂等前滚提交完全相同的已 Prepare 参与者，并验证 Visibility / PublicationReceipt 证据；ABORT -> 回滚并清理 Prepare-Hidden 暂存产物。对于 Owner D Registration / Dependency Registration 未决操作，使用稳定幂等键查询 Owner D 权威登记目录：已注册 -> 绑定权威回执并推进至 `REGISTERED` / `DEPENDENCIES_COMPLETE`；权威确认未注册 -> 安全终止准入，并回滚/清理未绑定暂存产物，不得用 Coordinator 决议替代 Owner D 权威。对于 Owner I Authorization 未决操作，使用请求凭证查询 Owner I 权威策略/决策记录：已批准且未撤销 -> 在绑定的 PermissionEpoch 下继续；拒绝、撤销或权威确认不存在 -> Fail-closed 抑制/终止，并回滚/清理私有产物。若相应权威查询本身不可达或超时，必须保持 `UNKNOWN_RECONCILIATION`、私有和 Fail-closed；不得提升可见性或伪造终态。
 - 存在持久协调器决议时，`DECISION_PENDING -> COMMIT_DECIDED` 或 `DECISION_PENDING -> ABORT_DECIDED`；持久中止不要求先经过 `UNKNOWN_RECONCILIATION`。
 - 只有幂等完成所有必要参与者，并重新读取匹配的持久化 Visibility Pointer 与 PublicationReceipt 后，`COMMIT_DECIDED -> OWNER_COMMIT_PENDING -> PUBLISHED` 才合法。协调器的 `COMMIT_WON` 本身不代表已发布。
 - 只有所有已 Prepare 参与者均已持久回滚，且不存在任何后续发布/重放路径后，`ABORT_DECIDED -> SUPPRESSED_QUARANTINED -> TERMINAL` 才合法。仅仅没有提交决议或发生超时不能证明中止；必须取得权威的中止/未准入结果。
@@ -103,7 +103,8 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 | `STAGED_PRIVATE` | 不可变暂存字节保持私有且不可查询 | 完整登记直接/传递依赖及 D 回执 |
 | `DEPENDENCIES_COMPLETE` | 完整血缘/依赖集已持久登记 | 验证当前 D Fence、I PermissionEpoch/授权、WorkItem/Attempt/Lease 及不可变 Digest |
 | `PREPARE_HIDDEN` | 所有已 Prepare 参与者均保持隐藏；任何 Reader、Index、Cache、Snapshot 或 Delivery 均不得暴露 | Phase 1 限定单一 I Policy Domain（JF-10 已接受边界）；在请求终态决议前持久化同一 Operation ID/Digest 与参与者身份 |
-| `DECISION_PENDING` / `UNKNOWN_RECONCILIATION` | 所有受影响数据保持隐藏；必要时阻塞冲突操作 | 仅由经过认证的权威持久协调器决议解除 |
+| `DECISION_PENDING` | 所有受影响数据保持隐藏；必要时阻塞冲突操作 | 仅由经过认证的权威持久 Coordinator 决议解除决议待定状态 |
+| `UNKNOWN_RECONCILIATION` | 所有受影响数据保持隐藏；必要时阻塞冲突操作 | 按未决操作的权威归属解析：Storage Participant / 决议类查询 Coordinator 持久决议；Registration / Dependency Registration 按幂等键查询 Owner D 权威登记目录；Authorization 按请求凭证查询 Owner I 权威策略/决策记录。权威查询不可达或超时则继续保持 `UNKNOWN_RECONCILIATION` 并 Fail-closed。 |
 | `COMMIT_DECIDED` | 已记录持久提交决议，但数据仍隐藏 | 前滚提交完全相同的已 Prepare 参与者，不得创建替代 ID |
 | `ABORT_DECIDED` | 已记录持久中止决议；数据仍隐藏 | 回滚完全相同的已 Prepare 参与者，并证明不可见 |
 | `OWNER_COMMIT_PENDING` | 部分参与者工作可能已完成，但操作仍不可见 | 完成并重新读取所有必要参与者提交及准确 PublicationReceipt |
@@ -118,7 +119,7 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 | 1. 已 Prepare；尚无提交决议 | 所有参与者继续隐藏 | 超时触发确定性对账/清理流程，但数据继续隐藏。只有取得权威 ABORT 或权威的“从未准入”证明后才能回滚并释放已 Prepare 参与者；否则保留 UNKNOWN 状态，并使用原 ID/Digest 继续对账 | 超时、无响应或本地行缺失均不证明中止；绝不暴露 |
 | 2. 隐藏态数据尚未发布 | 任何 Reader 均不可观察已 Prepare 数据 | 持久决议为 COMMIT 时，幂等完成相同参与者提交并重新读取 PublicationReceipt；为 ABORT 时，回滚并隔离 | 决议未知/不可用或参与者结果不完整时，数据继续隐藏 |
 | 3. 一方参与者成功、另一方尚未确认 | 任何参与者均不得独立暴露数据 | 先解析唯一协调器决议；COMMIT 时统一前滚所有原参与者，ABORT 时统一回滚所有参与者 | 部分成功、结果冲突或参与者未决均保持隐藏；禁止半可见状态 |
-| 4. 双方/协调器结果均未知 | 隔离该操作；拒绝受影响的读取与发布 | 使用相同 ID/Digest 执行经过认证的确定性决议查询与参与者协调 | 在唯一持久决议及所有必要参与者结果得到证明前，保持 `UNKNOWN_RECONCILIATION` 并 Fail-closed |
+| 4. 双方/所属权威结果均未知 | 隔离该操作；拒绝受影响的读取与发布 | 使用原操作身份、Digest、幂等键或请求凭证，查询拥有该未决操作的权威：Storage Participant / 决议查询 Coordinator；Registration / Dependency Registration 查询 Owner D；Authorization 查询 Owner I。仅执行该权威持久结果对应的前滚或回滚/清理动作 | 所属权威不可达时保持 `UNKNOWN_RECONCILIATION`；不得提升可见性、推断结果或伪造终态 |
 
 普通并发读取在进入 `PUBLISHED` 前必须保持**零可见**。后续成功读取不得把 Prepare、本地参与者成功、Outbox 事件或 `COMMIT_WON` 当作已发布。
 
