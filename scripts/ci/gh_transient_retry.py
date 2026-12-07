@@ -138,7 +138,7 @@ def run_git_clone_with_retry(
 ) -> T:
     """Retry transient git clone failures safely by cleaning only newly created partial dirs."""
     dest = _extract_clone_dest(subargs)
-    if dest is None:
+    if dest is None or dest.is_symlink():
         return operation()
     existed_before = dest.exists()
     was_empty_before = existed_before and dest.is_dir() and not any(dest.iterdir())
