@@ -19,6 +19,7 @@ base_commit_sha: 709914f5af50fedabc5abe5531033a6d1ad1e073
 tracking_issue: "NONE — task is tracked by this AID manifest and its delivery PR; no new Issue requested"
 
 created_at: 2026-11-22
+date: "2026-11-22"
 updated_at: 2026-11-22
 
 prompt_id: AID-2026-047-PROMPT

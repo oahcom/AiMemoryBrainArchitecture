@@ -33,7 +33,6 @@ scope:
   in_scope:
     - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/"
     - "14-ai-development/work-items/AID-2027-026/"
-    - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Rust source code, tests, Cargo manifests and dependencies"
     - "CI workflows, CI scripts and repository validators"
@@ -118,7 +117,6 @@ implementation:
     - "14-ai-development/work-items/AID-2027-026/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-026/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-026/prompt-v1.md"
-    - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PASS: scripts/ci/check_session_identity.py --preflight."
     - "PASS: scripts/render_work_item_index.py --check — 411 directories."
