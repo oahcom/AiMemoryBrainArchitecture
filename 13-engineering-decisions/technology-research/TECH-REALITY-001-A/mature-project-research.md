@@ -550,6 +550,10 @@ Sources: https://www.postgresql.org/docs/18/sql-prepare-transaction.html ; https
 **中文对应**
 PostgreSQL 将 `PREPARE TRANSACTION` 定义为供外部 Transaction Manager 使用的机制。Prepared Transaction 具有持久性，之后可由另一个 Session Commit 或 Rollback；但 PostgreSQL 警告，长期保留 Prepared Transaction 会持有 Lock 并干扰 VACUUM。因此 Brain 的 JF-10 实现必须具备有界的 Prepare-to-Decision 时间、持久 Coordinator Ownership、Orphan Detection、Operator Recovery，以及经过测试的 UNKNOWN/Private 行为。仅启用 `max_prepared_transactions` 并不构成协议。
 
+### 12.8 PostgreSQL Prepared Transactions 的能力强大，但运维边界尖锐
+
+PostgreSQL 将 `PREPARE TRANSACTION` 定义为供外部 Transaction Manager 使用的机制。Prepared Transaction 具有持久性，之后可由另一个 Session Commit 或 Rollback；但 PostgreSQL 警告，长期保留 Prepared Transaction 会持有 Lock 并干扰 VACUUM。因此 Brain 的 JF-10 实现必须具备有界的 Prepare-to-Decision 时间、持久 Coordinator Ownership、Orphan Detection、Operator Recovery，以及经过测试的 UNKNOWN/Private 行为。仅启用 `max_prepared_transactions` 并不构成协议。
+
 ### 12.2 SQLite WAL is appropriate only inside a narrow physical envelope
 
 SQLite WAL allows readers and a writer to overlap but still serializes writers. Its wal-index uses shared memory, requiring all participating processes to be on the same host; WAL is not supported when clients on different machines access a network filesystem. SQLite remains a reasonable local prototype candidate only if Brain's selected Storage topology is single-host and the serialized writer/fence protocol is proven under crash and concurrency tests.
@@ -557,6 +561,10 @@ SQLite WAL allows readers and a writer to overlap but still serializes writers. 
 Source: https://www.sqlite.org/wal.html
 
 **中文对应**
+SQLite WAL 允许 Reader 与 Writer 重叠执行，但仍会串行化 Writer。其 wal-index 使用共享内存，要求所有参与进程位于同一主机；不同机器上的客户端通过 Network Filesystem 访问时不支持 WAL。只有当 Brain 选定的 Storage Topology 是单主机，并且 Serialized Writer/Fence Protocol 已通过 Crash/Concurrency Test 证明时，SQLite 才仍是合理的本地原型候选。
+
+### 12.9 SQLite WAL 仅适用于狭窄的物理部署边界
+
 SQLite WAL 允许 Reader 与 Writer 重叠执行，但仍会串行化 Writer。其 wal-index 使用共享内存，要求所有参与进程位于同一主机；不同机器上的客户端通过 Network Filesystem 访问时不支持 WAL。只有当 Brain 选定的 Storage Topology 是单主机，并且 Serialized Writer/Fence Protocol 已通过 Crash/Concurrency Test 证明时，SQLite 才仍是合理的本地原型候选。
 
 ### 12.3 Durable workflow replay requires deterministic workflow code
@@ -568,6 +576,10 @@ Source: https://docs.temporal.io/workflows
 **中文对应**
 Temporal Event History 是按序记录，用于重放 Workflow Code 并重建状态。决策必须满足 Replay Determinism；时间、随机数和外部副作用必须通过 Replay-safe API 或 Activity 中介。该能力适合长时间编译/维护任务，但 Workflow Engine History 不会因此成为 Brain Canonical Memory Ledger，也不会原子关闭 Forget/Publication Race。
 
+### 12.10 Durable Workflow Replay 要求 Workflow Code 具备确定性
+
+Temporal Event History 是按序记录，用于重放 Workflow Code 并重建状态。决策必须满足 Replay Determinism；时间、随机数和外部副作用必须通过 Replay-safe API 或 Activity 中介。该能力适合长时间编译/维护任务，但 Workflow Engine History 不会因此成为 Brain Canonical Memory Ledger，也不会原子关闭 Forget/Publication Race。
+
 ### 12.4 Broker delivery semantics do not eliminate domain idempotency
 
 JetStream adds persistence, replay and at-least-once delivery to NATS. Publish acknowledgements and consumer acknowledgements still have failure windows in which a sender may retry or a consumer may receive a message again. The application must keep idempotent operation identity and durable deduplication in the owning transaction domain; a broker's "exactly once" feature label must be scoped to its documented broker boundary.
@@ -577,6 +589,10 @@ Source: https://docs.nats.io/concepts/jetstream
 **中文对应**
 JetStream 为 NATS 增加持久化、Replay 和 At-least-once Delivery。Publish ACK 与 Consumer ACK 仍存在失败窗口，发送方可能重试，Consumer 也可能再次收到消息。应用必须在拥有该业务操作的事务域中保存幂等 Operation Identity 和持久化 Deduplication；Broker 的 “Exactly Once” 功能标签必须严格限定在其文档描述的 Broker Boundary 内。
 
+### 12.11 Broker Delivery Semantics 不能消除领域幂等性要求
+
+JetStream 为 NATS 增加持久化、Replay 和 At-least-once Delivery。Publish ACK 与 Consumer ACK 仍存在失败窗口，发送方可能重试，Consumer 也可能再次收到消息。应用必须在拥有该业务操作的事务域中保存幂等 Operation Identity 和持久化 Deduplication；Broker 的 "Exactly Once" 功能标签必须严格限定在其文档描述的 Broker Boundary 内。
+
 ### 12.5 Filtered ANN is a workload-specific retrieval capability, not an access-control boundary
 
 Qdrant uses HNSW for dense vector search and supports filter-aware indexing through payload indexes and filterable HNSW edges. The docs emphasize indexing fields used in filters and note that strict or combined filters affect query strategy/recall. Brain must test recall under actual Scope/tenant/time/Forget filters and still enforce authorization and visibility in the authoritative read path. A vector store must remain a derived projection.
@@ -584,6 +600,10 @@ Qdrant uses HNSW for dense vector search and supports filter-aware indexing thro
 Sources: https://qdrant.tech/documentation/manage-data/indexing/ ; https://qdrant.tech/documentation/search-design/vector-search-filtering/
 
 **中文对应**
+Qdrant 使用 HNSW 进行 Dense Vector Search，并通过 Payload Index 和可过滤 HNSW Edge 支持 Filter-aware Indexing。官方文档强调应为 Filter 字段建立索引，并指出严格或组合过滤会影响 Query Strategy/Recall。Brain 必须在真实 Scope/Tenant/Time/Forget Filter 下测试 Recall，并仍在权威读取路径执行 Authorization/Visibility Enforcement。Vector Store 必须保持为 Derived Projection，不能成为访问控制边界。
+
+### 12.12 Filtered ANN 是特定工作负载的检索能力，不是访问控制边界
+
 Qdrant 使用 HNSW 进行 Dense Vector Search，并通过 Payload Index 和可过滤 HNSW Edge 支持 Filter-aware Indexing。官方文档强调应为 Filter 字段建立索引，并指出严格或组合过滤会影响 Query Strategy/Recall。Brain 必须在真实 Scope/Tenant/Time/Forget Filter 下测试 Recall，并仍在权威读取路径执行 Authorization/Visibility Enforcement。Vector Store 必须保持为 Derived Projection，不能成为访问控制边界。
 
 ### 12.6 Embedded policy evaluation still depends on host-owned identity and entity data
@@ -595,6 +615,10 @@ Source: https://docs.cedarpolicy.com/auth/authorization.html
 **中文对应**
 Cedar 使用 Principal、Action、Resource 和 Context 评估授权；除非 Permit Policy 授予访问，否则默认 Deny。Evaluation Error 可用于诊断。这使 Cedar 成为合理的 Embedded Policy Engine 候选，却不构成完整 Identity/Revocation System：Brain 仍拥有 Trusted Identity Binding、Entity Freshness、Scope Mapping、Revocation 和 Audit Evidence。
 
+### 12.13 Embedded Policy Evaluation 仍依赖 Host 管理的身份与实体数据
+
+Cedar 使用 Principal、Action、Resource 和 Context 评估授权；除非 Permit Policy 授予访问，否则默认 Deny。Evaluation Error 可用于诊断。这使 Cedar 成为合理的 Embedded Policy Engine 候选，却不构成完整 Identity/Revocation System：Brain 仍拥有 Trusted Identity Binding、Entity Freshness、Scope Mapping、Revocation 和 Audit Evidence。
+
 ### 12.7 Rust observability signals have different maturity levels
 
 The official OpenTelemetry Rust status page lists Traces as Beta and Metrics/Logs as Stable. Integrations should therefore be selected per signal and exporter, with a stable instrumentation facade and explicit privacy filtering. No protected Memory payload should be emitted by default.
@@ -604,7 +628,11 @@ Source: https://opentelemetry.io/docs/languages/rust/
 **中文对应**
 OpenTelemetry Rust 官方状态页将 Traces 列为 Beta，将 Metrics/Logs 列为 Stable。因此应按 Signal 和 Exporter 分别选择集成方式，并使用稳定的 Instrumentation Facade 与明确的隐私过滤。默认不得输出受保护 Memory Payload。
 
-### 12.8 中文综合判断
+### 12.14 Rust Observability Signals 的成熟度各不相同
+
+OpenTelemetry Rust 官方状态页将 Traces 列为 Beta，将 Metrics/Logs 列为 Stable。因此应按 Signal 和 Exporter 分别选择集成方式，并使用稳定的 Instrumentation Facade 与明确的隐私过滤。默认不得输出受保护 Memory Payload。
+
+### 12.15 中文综合判断
 
 1. PostgreSQL 2PC 是强能力，但同时引入 Prepared-XID 的协调器、超时、孤儿事务、人工恢复和运维责任；不能只把数据库参数打开就宣称 JF-10 完成。
 2. SQLite WAL 适用于同主机、单写者约束可接受的原型；跨主机共享数据库文件不符合 WAL 物理前提。

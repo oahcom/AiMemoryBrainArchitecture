@@ -221,7 +221,7 @@ A proposal that changes a V3-approved invariant is not an ordinary technology su
 
 ## 8. 完整中文版本 / Chinese Version
 
-### 7.1 分类方法
+### 8.1 分类方法
 
 - **M1 成熟直接支持：** 成熟组件直接提供核心原语，但仍需正确配置。
 - **M2 成熟组件组合：** 组件成熟，但需要 Brain 自己编排和适配。
@@ -229,7 +229,7 @@ A proposal that changes a V3-approved invariant is not an ordinary technology su
 - **M4 可行但未证明：** 技术上合理，但需要原型、竞争和故障证据。
 - **M5 根本风险：** 候选物理拓扑可能无法满足承诺的保证。
 
-### 7.2 能力映射
+### 8.2 能力映射
 
 | 能力 | 候选成熟机制 | 真实支持能力 | Brain 自有缺口 | 分类/风险 |
 |---|---|---|---|---|
@@ -248,7 +248,7 @@ A proposal that changes a V3-approved invariant is not an ordinary technology su
 | Backup/Recovery | SQLite Backup API、PostgreSQL Backup/PITR | 数据库快照与恢复 | DB/Blob 协同、版本清单、恢复隔离和防复活 | M2/M4，严重 |
 | Deployment | Rust Binary、systemd、OCI | 打包、重启、资源限制 | Migration、升级、密钥、OS 矩阵和运维流程 | M2/M4，中高 |
 
-### 7.3 关键能力边界
+### 8.3 关键能力边界
 
 1. Storage Repository 接口不是事务证明。每个关键迁移必须明确具体事务、锁/CAS、隔离级别、唯一约束、提交点和恢复读取。跨 DB 或文件系统的操作需要阶段状态、补偿和对账。
 2. 数据库本身不提供完整 Forget。它不知道所有 Producer、Worker、Provider、Index、Cache、Adapter、副本、备份和恢复目标。Brain 必须管理目标清单和跨 Owner 协议。
@@ -257,7 +257,7 @@ A proposal that changes a V3-approved invariant is not an ordinary technology su
 5. 当前 Storage 分支新增的 v1 逻辑档案要求每个 Canonical Memory Authority 一个 Serializable Transaction Domain，覆盖 D Admission/Fence/Dependency/PublicationParticipant 和 Storage Visibility/Outcome/Outbox；I Sequencer 与 COC Log 仍独立。
 6. PostgreSQL 18.7 的 Prepared-XID/故障恢复 CI 能力测试是有限引擎证据，不等于 Brain 的 D/I/COC 应用集成或生产部署证明。
 
-### 7.4 当前关键缺口
+### 8.4 当前关键缺口
 
 - D/E/Storage 的 Admission/Fence/Dependency/Publication 物理语义仍需真实 Adapter 和竞争测试。
 - B Fact/Claim ADR 仍阻塞 Schema、索引和协议冻结。
@@ -266,6 +266,6 @@ A proposal that changes a V3-approved invariant is not an ordinary technology su
 - 没有真实工作负载和检索评估集，无法做定量技术选择。
 - Brain 原型尚未证明上述能力组合。
 
-### 7.5 决策规则
+### 8.5 决策规则
 
 矩阵不会自动把任何技术改成 DECIDED。每个选型必须进入对应 Owner ADR，并完成精确契约 Pin、竞争方案比较、最小原型、崩溃/竞争/故障测试、迁移恢复计划和独立审查。
