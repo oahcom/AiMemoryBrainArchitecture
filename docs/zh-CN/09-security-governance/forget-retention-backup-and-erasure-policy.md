@@ -437,9 +437,6 @@ For avoidance of doubt:
 
 All policy decisions remain subject to the OPEN register. This document does not claim that any target has actually been cleared, any backup expired, or any content physically erased.
 
-## Bug-07 release-baseline clauses restored from release/2026-12-07
-
-The authoritative I-owned Producer/Recipient Domain Inventory, ACK-to-Target mapping and Global Forget Completion Vector are historically referenced in `phase-3.5-global-identity-forget-governance.md` §§3–5 and the detailed target contract. The referenced document is unsubmitted and not restored; see [documentation gaps](../../governance/documentation-gaps.md).
 
 ## Bug-07 收敛——四个独立 Forget 生命周期
 

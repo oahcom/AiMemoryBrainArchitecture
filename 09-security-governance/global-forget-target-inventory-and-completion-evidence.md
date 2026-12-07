@@ -365,9 +365,6 @@ This addendum supplements the existing architecture contract without superseding
 | H | Forget propagation through integration and downstream interfaces | H Owner | Integration acknowledgment trace and E2E tests | PENDING | REQUIRED |
 | Storage | Canonical deletion, derived-index cleanup, and persistence verification | Storage Owner | Deletion receipts, consistency checks, and recovery tests | PENDING | REQUIRED |
 
-## Bug-07 release-baseline clauses restored from release/2026-12-07
-
-The detailed I-owned identity and two-layer producer inventory mapping is historically described as normative candidate policy in `phase-3.5-global-identity-forget-governance.md` §§2–3 (unsubmitted and not restored; see [documentation gaps](../docs/governance/documentation-gaps.md)). The following clarifications apply to this inventory contract:
 
 ## Bug-07 convergence — shared Forget metadata and anti-rollback record
 

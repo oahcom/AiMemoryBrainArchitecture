@@ -374,9 +374,6 @@ No new implementation or runtime test result is asserted by this addendum.
 | H | Forget 经集成接口向下游传播 | H Owner | 集成确认追踪记录及端到端测试 | PENDING | REQUIRED |
 | Storage | 规范数据删除、派生索引清理及持久化验证 | Storage Owner | 删除回执、一致性检查及恢复测试 | PENDING | REQUIRED |
 
-## Bug-07 release-baseline clauses restored from release/2026-12-07
-
-The detailed I-owned identity and two-layer producer inventory mapping is historically described as normative candidate policy in `phase-3.5-global-identity-forget-governance.md` §§2–3 (unsubmitted and not restored; see [documentation gaps](../../governance/documentation-gaps.md)). The following clarifications apply to this inventory contract:
 
 ## Bug-07 收敛——共享 Forget 元数据与防回滚记录
 
