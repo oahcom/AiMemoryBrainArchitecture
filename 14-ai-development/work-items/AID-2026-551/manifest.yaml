@@ -113,6 +113,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: reference
   # Retired merge-group CI paths (6 files across merge-group-coverage and
   # merge-group-payload-dependencies) were removed by PR #2813 (commit e1471191e).
 

@@ -175,6 +175,10 @@ documentation:
     kind: work_item_index
     relationship: reference
     normative_status: Normative
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    kind: governance_spec
+    relationship: reference
+    normative_status: Normative
 
 session_evidence:
   - role: authoring
