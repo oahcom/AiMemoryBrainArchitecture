@@ -138,19 +138,48 @@ It does not establish joint acceptance of historical Owner work, transfer of his
 **Evidence layer:** HISTORICAL_ONLY / CURRENT_M12_BASELINE / REPOSITORY_OBSERVED / NOT VERIFIED.
 **Cannot prove:** Current default-branch state, production status, CI success, external approval or runtime behavior.
 
-## 9. 中文要点
+## 9. 完整中文版本
 
-本文件区分历史基线、历史 Owner 分支快照、历史 PR 快照和指定 M12 文档基线。Git SHA 只能标识 Git 对象，不能证明批准、部署或当前性。
+**文档：** TECH-REALITY-001-C。
+**Owner：** C — Agent 集成。C 负责基线研究记录；每个外部 Owner 保留自己的架构决策权。
+**目的：** 保留历史仓库观察与指定 M12 文档基线之间的证据边界。
+**状态：** 研究快照，不是批准记录。
+**证据分类：** HISTORICAL_ONLY / HISTORICAL_BASELINE / HISTORICAL_BRANCH_SNAPSHOT / HISTORICAL_PR_SNAPSHOT / CURRENT_M12_BASELINE / REPOSITORY_OBSERVED / NOT VERIFIED。
 
-历史 Commit、CI 和 PR 状态必须保留 HISTORICAL_ONLY 及观察时间。PR 关闭、合并和批准是不同事实。未知状态不得通过推断补齐。
+Git Commit SHA 只能标识 Git 对象，不能证明设计已接受、已部署或仍为当前状态。`HISTORICAL_ONLY` 表示某一时间点证据，不代表当前分支、main 或生产状态；`HISTORICAL_BASELINE` 是历史 main 分支研究 Commit；`HISTORICAL_BRANCH_SNAPSHOT` 是历史 Owner/研究分支 HEAD；`HISTORICAL_PR_SNAPSHOT` 是历史 PR Head 与生命周期状态；`CURRENT_M12_BASELINE` 是指定的 M12 文档基线，与历史记录及无关的实时 Checkout 分开。文档验证、运行时验证、版本固定和许可证批准是不同事项。
 
-指定 M12 基线为 `40afc35eb83761aa0f64dac893198bb064542a49`，不得与历史分支或 PR Head 混淆。远程节点的不同分支状态不构成对 M12 基线的替代。
+### 规范要求
 
-Provider、Tool、Brain、Telemetry、Audit 和 BMCP 仍须遵守各自 Owner 的权威边界。
+- **TR1C-MUST-01：** 每个历史 SHA 及历史分支/PR 状态都必须保留 `HISTORICAL_ONLY` 分类和 `as-of` 日期。
+- **TR1C-MUST-02：** 在信息可用时，历史分支快照必须标识 Owner/研究角色、分支、HEAD SHA 和观察日期。
+- **TR1C-MUST-03：** PR 关闭状态不等于批准；批准、合并和关闭是不同事实。
+- **TR1C-MUST-04：** 历史 CI 结果不得被当作当前 M12 基线或其他当前 HEAD 的 CI 结果。
+- **TR1C-MUST-05：** 四种证据层必须保持区分；不得静默将证据从一层提升到另一层。
+- **TR1C-MUST-06：** 未知/未验证值必须明确保留为未知或 `NOT VERIFIED`，不得通过推断补齐。
+- **TR1C-MUST-07：** M12 基线必须独立于历史基线和分支快照进行标识。
+- **TR1C-MUST-08：** 未针对具名 Ref 和 `as-of` 日期重新计算的相对 Commit 数量，必须继续标为历史且未维护的观察值。
 
-证据层：HISTORICAL_ONLY / CURRENT_M12_BASELINE / REPOSITORY_OBSERVED / NOT VERIFIED。
-裁决 Owner：C 负责基线记录；其他 Owner 保留其决策权。
-不能证明：当前生产状态、批准、部署或当前 CI。
+### 历史基线与快照的解释
+
+`HISTORICAL_BASELINE` 记录的历史 main Commit 为：原始 C 研究基线 `b3c666e67982cb3d3374e759cfb6552c7765aacb`（2026-11-17 12:13:55 UTC），后续 main 快照 `e52594f181d2edb77448adcfed64a0fbdffaf3aa`（2026-11-17 16:35:22 UTC）。C 研究分支 `research/tech-reality-001-c` 从第一个 Commit 创建，而不是自动从后一个 main 快照创建；后一个 Commit 记录的是意外审查文档变更后的 main 树恢复，不会追溯改变研究分支的起点。该层只证明两个 Commit 的身份、时间及不同历史角色，不能证明当前 main、Owner 分支尖端、联合 Owner 接受、当前 CI、生产部署或运行时就绪。
+
+`HISTORICAL_BRANCH_SNAPSHOT` 中 B、C、D、E、F、G、H、I 与 Storage 的分支/HEAD 记录全部是历史记录（观察日期为 2026-11-18 UTC，除非另有说明）。这些记录只证明当时记录的分支/HEAD 关系，不证明当前尖端、合并进当前 main、批准或部署。
+
+`HISTORICAL_PR_SNAPSHOT` 中 PR #69、#92、#94 的用途、Head/Base SHA 与关闭/合并时间均为历史记录。#69 合并研究包，不代表批准所有技术或生产就绪；#92 合并 C 审查修复，不证明每项证据；#94 修正 Workflow Trigger，其成功运行只适用于当时历史 Commit 和触发路径。PR 关闭或合并本身不构成全面架构或技术批准。
+
+早先观察到的 `7 ahead / 2 behind` 和 `167 ahead / 56 behind` 均为历史计数；不得声称当前 ahead/behind 关系。今后比较必须标明两个精确 Ref 及自身 `as-of` 时间。
+
+### CURRENT_M12_BASELINE
+
+指定 M12 文档基线记录为：Repository `oahcom/AiMemoryBrainArchitecture`；分支 `docs/pure-arch-m12-tech-reality-001c`；基线 SHA `40afc35eb83761aa0f64dac893198bb064542a49`；采集方式为本地 Git Checkout 的 `git rev-parse HEAD`；日期为 2026-12-06，依据本任务提供的指定 M12 基线记录。该基线不是上述历史 Commit，不得由历史 Owner 分支 HEAD 或历史 PR HEAD 替代。
+
+记录的实时 Checkout 观察为：`oachom-local` 当时位于 `/mnt/d/code/AiMemoryBrainArchitecture`，分支 `fix/m20-required-ctx-snapshot-test-reachability`，HEAD `b3afec4ffa9aa80adb5750b437c5431e48b1411a`；`vm-43-ubuntu` 当时位于 `/home/ubuntu/AiMemoryBrainArchitecture`，分支 `fix/2803-release-train-stability-hardening`，HEAD `112b3aaf4729e95c239173985f178c3c5232b795`。这些只是当时实时 Checkout 观察，不替代指定 M12 基线。第一个 Checkout 有未跟踪文件，第二个 Checkout 有已修改跟踪文件；没有任何一个被用来声称 `40afc35...` 是这些节点的实时 HEAD。该层不能证明这些 Checkout 当前仍在 M12 分支、无关 HEAD 是否派生自 M12 基线、基线是否通过 CI/合并/部署，或其是否为当前默认分支 HEAD。
+
+### 跨文档兼容边界与结论
+
+Provider/Inference：`HANDOFF_ACCEPTED` 只表示交接被接受，不表示 `Inference Completed`；Provider 接受、执行、输出接收、验证和下游应用是不同阶段。Provider/Model 响应不会自动成为可信内容。Tool/Brain：Tool Success 不等于 Brain Commit；外部 Tool 成功不能证明验证、授权、持久 Commit 或规范应用成功；`Verified Read` 不等于 `Content Trusted`。Telemetry/Audit：Trace 是可观察性关联，不是不可变 Audit 证据；Logs/Trace 不替代 I 的审计记录或授权决定；Trace、Request、Operation、幂等和 Principal 身份必须区分。BMCP/Owner 权威：Phase 1 BMCP 保持只读；历史 H 协议制品不转移 H 权威；历史 Owner 分支或已合并 PR 不转移 Owner 决策权；I 保留授权与审计政策权威。
+
+证据确立了历史 main Commit、Owner/研究分支快照、三项历史 PR 记录，以及独立指定的 M12 基线；不确立历史 Owner 工作的联合接受、不将历史 CI 结果转移到 M12、不证明部署或生产就绪。**裁决 Owner：** C 负责本基线记录；每个外部 Owner 保留自身决策。**不能证明：** 当前默认分支状态、生产状态、CI 成功、外部批准或运行时行为。
 
 ## 10. Removed clauses
 

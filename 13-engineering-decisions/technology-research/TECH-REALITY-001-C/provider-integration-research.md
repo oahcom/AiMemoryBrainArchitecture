@@ -170,17 +170,49 @@ The defensible research direction remains a narrow Provider boundary, per-versio
 
 Adapter selection, framework adoption, dependency approval, retry policy, persistence semantics and Owner-level architecture decisions remain with their respective authorities.
 
-## 13. 中文要点
+## 13. 完整中文版本
 
-本研究是桌面研究和仓库观察，不是 Provider 认证、基准测试、安全审查、依赖批准或生产就绪证明。
+**文档：** TECH-REALITY-001-C。
+**Owner：** C — Agent 集成。C 负责 Agent 集成研究；H、B、I、D、G 与 Storage 分别保留各自权威。
+**状态：** 研究基线，不是实现批准。
+**研究证据截止：** 2026-12-06。
+**证据层：** OFFICIAL_DOC_VERIFIED / REPOSITORY_OBSERVED / NOT_VERIFIED / NOT YET MEASURED。
 
-官方文档只能证明文档所描述的行为，不能证明部署版本一致。兼容请求格式不等于生命周期兼容。Tool Call Proposal 不等于授权或执行。传输成功不等于推理完成。缺失的 ID、Usage、终态和取消证据不得编造。
+本研究记录 Provider 与 Agent Framework 集成现实，不将 API 形状兼容转化为语义保证，也不冻结其他架构领域拥有的决策。`OFFICIAL_DOC_VERIFIED` 表示行为在已检查的官方文档中有描述，只验证文档声明，不验证部署版本；`REPOSITORY_OBSERVED` 表示在仓库 Checkout 或记录制品中观察到的事实，不证明该 Checkout 以外的行为；`NOT_VERIFIED` 表示证据不足，既不能证明能力存在，也不能证明能力不存在；`NOT YET MEASURED` 表示尚未进行运行时测量。文档核验、运行时核验、版本固定与许可证批准相互独立。
 
-Provider、SDK、Model、Protocol 和 License 必须分别核对。性能、缓存、Timeout、Retry、Cancellation、成本及 Tool 往返均须按具体工作负载测量。Phase 1 BMCP 只读。
+这是桌面研究和仓库检查，不是 Provider 认证、基准测试、安全审查、依赖批准或生产就绪评估。`REPOSITORY_OBSERVED`：被检查仓库包含先前研究制品。本轮研究没有发起实时外部 Model Provider 请求；Provider 延迟、缓存命中率、超时、重试、取消和 Model 输出一致性均未测量。
 
-证据层：OFFICIAL_DOC_VERIFIED / REPOSITORY_OBSERVED / NOT_VERIFIED / NOT YET MEASURED。
-裁决 Owner：C 负责集成研究；外部决策由 H、B、I、D、G、Storage 各自负责。
-不能证明：生产部署、版本兼容、许可证批准、性能优势或跨 Owner 接受。
+官方文档观察包括：OpenAI Responses API 的流式传输、Tool/Function Call 流程和受约束 Structured Outputs JSON Schema 表面（不意味着每个关键字或 Model 均支持）；Anthropic Messages API 的已检查版本 `2026-10-21`、`POST /v1/messages`、SSE、消息/Model/Stop Reason/Usage 字段、由客户端执行的 `tool_use`/`tool_result`，以及运行中的 Batch Request 可能无法中断；Google Gemini API 的 `streamGenerateContent`、响应/Model/Usage 元数据和返回给调用方的 Function Call Proposal（Proposal 不执行 Tool）；vLLM 的部分 OpenAI 兼容 Chat Completions、Responses 与 Embeddings Endpoint（适用性依 Model/任务而异，`--api-key` 不认证所有 Endpoint，包括 `/invocations`）；llama.cpp Server 的部分 OpenAI/Anthropic 兼容路由、流式、结构化 JSON、多模态和 Tool/Function Calling（依赖 Template，不声称完整 OpenAI API 兼容）；Ollama Chat API 的 `/api/chat` 流式、可选 Tools、JSON/JSON Schema 输出、完成标记、计时和 Token 计数器（没有通用 Operation ID 或取消保证）；Hugging Face Inference Providers 的 Router 可选择 Serving Provider 并可能重试另一 Provider（路由级重试不同于客户端 Attempt 与 Brain 幂等）。通用 OpenAI-compatible Endpoint 的熟悉请求形状不证明生命周期、错误、流、Tool、取消、幂等或安全语义等价，证据为 NOT_VERIFIED。
+
+每个 Provider 的精确部署 API 日期、SDK Release、Model Snapshot/Revision、Server Build、Template、依赖清单及许可证状态都必须单独固定/审查。`latest`、`stable`、`main` 与 `v1beta` 等可移动引用不是部署版本固定。Provider 特定文档观察不能证明本仓库已完成集成或一致性验证。
+
+Framework/Protocol 官方文档观察包括：Hermes Agent 的 Provider 解析、Model/Tool Loop、集中 Tool Registry、SQLite Session、Gateway 与 Profile 隔离（是 Agent Runtime 参考，不是 Brain 核心）；LangGraph 的 Checkpoint Pause/Resume（恢复的 Node 可能从起点重跑，因此先前副作用需要幂等保护或显式 Guard）；PydanticAI 的类型化 Agent/Tool 接口、Retry 控制和 Deferred Tool Result（Retry Budget 不证明外部副作用安全）；OpenAI Agents SDK 的 Agent、Tool、MCP、Session、人机协同及 Tracing（Tracing 存在数据/组织限制，包括 Zero Data Retention 限制）；AutoGen/Microsoft Agent Framework 的官方迁移路径及 Client、Orchestration、功能覆盖差异（不是可互换的包别名）；Model Context Protocol 是 Host/Client/Server Tool 与 Context 交换协议，不建立应用授权、Brain 身份或规范 Memory 权威。Framework Bundle 不替代 Provider Adapter、执行权威、Memory 权威或审计职责。
+
+### 必须保留的语义区别
+
+1. Request 形状兼容不等于生命周期兼容：Response ID、事件顺序、Finish Reason、Usage 与取消行为可能不同。
+2. Tool/Function Call 对象是 Proposal，不是授权、Dispatch、执行或副作用 Commit。
+3. Stream 关闭不必然表示推理成功；部分输出、Provider 错误、安全拦截与正常完成必须区分。
+4. Provider 路由/重试不建立客户端 Attempt 或应用幂等。
+5. Provider 报告的 Usage 是 Provider 证据；缺失、延迟、估算或定义不同的字段不得静默归一化。
+6. Provider 能力不意味着每个 Model、Revision、Region、Endpoint 或 Serving Template 都支持。
+
+这些是集成约束，不是宣称未经验证的能力不存在。SDK、Server、Model、Protocol 与 License 状态必须分别记录。本文件不批准任何 Provider、Agent Framework、SDK、Server Build、传递依赖或 Model License。确切版本、包来源、源 Revision、Build 选项、依赖清单和许可证声明须由适用 Owner 单独审查。缓存、超时、Retry、Cancellation、成本及 Tool 往返必须按具体 Provider/Model/工作负载测量；不得跨 Provider 推定统一性能常量。Phase 1 BMCP 保持只读。
+
+### 规范约束
+
+- **TR1C-001 — 证据范围：** 每项能力声明都必须带有 `OFFICIAL_DOC_VERIFIED`、`REPOSITORY_OBSERVED` 或 `NOT_VERIFIED` 分类，并标明证据范围。
+- **TR1C-002 — 未验证声明：** `NOT_VERIFIED` 必须保持未知；不得据此证明某项能力存在或不存在。
+- **TR1C-003 — 版本与许可证：** SDK、Server、Model、Protocol 和 License 状态必须分别记录；不得将文档存在视为版本固定或许可证批准。
+- **TR1C-004 — 兼容性：** OpenAI 兼容请求形状不得证明生命周期、流式、错误、Tool、取消、幂等或安全语义等价。
+- **TR1C-005 — Tool 执行：** 不得将 Provider Tool/Function Call Proposal 视为授权、Dispatch、执行或副作用 Commit。
+- **TR1C-006 — 完成：** Provider 传输成功、交接接受、限流恢复或部分 Stream 交付均不得视为 `Inference Completed`。
+- **TR1C-007 — 信任：** Provider 响应成功读取或解析后，若未执行适用的下游信任与政策检查，不得视为可信内容。
+- **TR1C-008 — 校准：** 缓存阈值、Timeout、Retry 次数及 Retry Backoff 必须针对相关 Provider/Model/工作负载进行实测校准；不得声明为跨 Provider 常量。
+- **TR1C-009 — 证据保留：** 缺失的 Provider 标识符、Usage、终态和取消证据必须继续保持缺失或明确标记未知；实现不得伪造这些信息。
+- **TR1C-010 — 权属：** 本研究不得冻结 H/B/I/D/G/Storage 所有的决策，也不得授予 Phase 1 BMCP 写权限。
+
+**裁决 Owner：** C 负责 Agent 集成研究；H、B、I、D、G 与 Storage 保留各自权威。**不能证明：** 生产部署、版本兼容、许可证批准、性能优势或跨 Owner 接受。所有未测量的性能/运行行为保持 NOT YET MEASURED；未核实的能力保持 NOT_VERIFIED。
 
 ## 14. Removed clauses
 
