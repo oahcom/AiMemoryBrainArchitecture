@@ -9,7 +9,8 @@ pub use composition::{
 };
 
 pub use memory_storage::{
-    IndexPartitionKind, IndexWatermark, MemoryStorage, PrepareRequest, PublicationState,
+    IndexPartitionKind, IndexWatermark, MemoryStorage, PersistedIndexWatermark, PrepareRequest,
+    PublicationState,
 };
 
 use memory_storage::{

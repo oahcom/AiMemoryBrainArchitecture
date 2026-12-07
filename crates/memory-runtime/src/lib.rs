@@ -29,9 +29,10 @@ pub use memory_domain::{
     CanonicalCommitCursor, ForgetFenceCursor, LifecycleEventCursor, PermissionEpoch,
 };
 
-/// `IndexWatermark` and `IndexPartitionKind` are owned by `memory-storage`
+/// `PersistedIndexWatermark` (aliased as `IndexWatermark`) and
+/// `IndexPartitionKind` are owned by `memory-storage`
 /// and exposed through the L3 `memory-store` facade (V3:36).
-pub use memory_store::{IndexPartitionKind, IndexWatermark};
+pub use memory_store::{IndexPartitionKind, IndexWatermark, PersistedIndexWatermark};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RetrievalScopeFilter {
@@ -128,6 +129,25 @@ pub fn apply_suppression_checkpoint(
     checkpoint: &mut SuppressionCheckpoint,
     authority: &SuppressionAuthorityState,
 ) -> Result<CheckedBatch, RuntimeSuppressionError> {
+    apply_suppression_checkpoint_with_authorizer(batch, checkpoint, authority, |_, _| Ok(true))
+}
+
+/// Applies D `ForgetFence` suppression and live Owner I authorization to a
+/// candidate batch.
+///
+/// `checkpoint.suppressed_memory_ids` records only D `ForgetFence` permanent
+/// suppression. Authorization denials (`Ok(false)`) and future-epoch rejects
+/// drop a candidate for the current read without polluting the checkpoint;
+/// authorizer errors (`Err`) fail closed without mutating the checkpoint.
+pub fn apply_suppression_checkpoint_with_authorizer<F>(
+    batch: CandidateBatch,
+    checkpoint: &mut SuppressionCheckpoint,
+    authority: &SuppressionAuthorityState,
+    mut is_authorized: F,
+) -> Result<CheckedBatch, RuntimeSuppressionError>
+where
+    F: FnMut(&CandidateRecord, PermissionEpoch) -> Result<bool, RuntimeSuppressionError>,
+{
     let SuppressionAuthorityState::Current {
         active_fence_cursor,
         fenced_memory_ids,
@@ -144,26 +164,30 @@ pub fn apply_suppression_checkpoint(
         return Err(RuntimeSuppressionError::CursorRegression);
     }
 
-    checkpoint.observed_fence_cursor = Some(*active_fence_cursor);
     let fenced: BTreeSet<&str> = fenced_memory_ids.iter().map(String::as_str).collect();
+    let mut newly_fenced = Vec::new();
+    let mut candidates = Vec::with_capacity(batch.candidates.len());
 
-    let candidates = batch
-        .candidates
-        .into_iter()
-        .filter(|candidate| {
-            let suppressed = fenced.contains(candidate.memory_id.as_str())
-                || checkpoint
-                    .suppressed_memory_ids
-                    .contains(&candidate.memory_id)
-                || candidate.permission_epoch != *current_permission_epoch;
-            if suppressed {
-                checkpoint
-                    .suppressed_memory_ids
-                    .insert(candidate.memory_id.clone());
-            }
-            !suppressed
-        })
-        .collect();
+    for candidate in batch.candidates {
+        let permanently_fenced = fenced.contains(candidate.memory_id.as_str())
+            || checkpoint
+                .suppressed_memory_ids
+                .contains(&candidate.memory_id);
+        if permanently_fenced {
+            newly_fenced.push(candidate.memory_id);
+            continue;
+        }
+        if candidate.permission_epoch > *current_permission_epoch {
+            continue;
+        }
+        if !is_authorized(&candidate, *current_permission_epoch)? {
+            continue;
+        }
+        candidates.push(candidate);
+    }
+
+    checkpoint.observed_fence_cursor = Some(*active_fence_cursor);
+    checkpoint.suppressed_memory_ids.extend(newly_fenced);
 
     Ok(CheckedBatch { candidates })
 }
@@ -173,6 +197,23 @@ pub fn emit_results(
     checkpoint: &SuppressionCheckpoint,
     final_authority: &SuppressionAuthorityState,
 ) -> Result<Vec<CandidateRecord>, RuntimeSuppressionError> {
+    emit_results_with_authorizer(checked, checkpoint, final_authority, |_, _| Ok(true))
+}
+
+/// Final handoff recheck with D `ForgetFence` and live Owner I authorization.
+///
+/// Authorizer errors fail closed. Authorization denials (`Ok(false)`) and
+/// future-epoch candidates are dropped for this read without mutating any
+/// permanent suppression state.
+pub fn emit_results_with_authorizer<F>(
+    checked: CheckedBatch,
+    checkpoint: &SuppressionCheckpoint,
+    final_authority: &SuppressionAuthorityState,
+    mut is_authorized: F,
+) -> Result<Vec<CandidateRecord>, RuntimeSuppressionError>
+where
+    F: FnMut(&CandidateRecord, PermissionEpoch) -> Result<bool, RuntimeSuppressionError>,
+{
     let SuppressionAuthorityState::Current {
         active_fence_cursor,
         fenced_memory_ids,
@@ -190,18 +231,26 @@ pub fn emit_results(
     }
 
     let fenced: BTreeSet<&str> = fenced_memory_ids.iter().map(String::as_str).collect();
+    let mut emitted = Vec::with_capacity(checked.candidates.len());
 
-    Ok(checked
-        .candidates
-        .into_iter()
-        .filter(|candidate| {
-            !checkpoint
-                .suppressed_memory_ids
-                .contains(&candidate.memory_id)
-                && !fenced.contains(candidate.memory_id.as_str())
-                && candidate.permission_epoch == *current_permission_epoch
-        })
-        .collect())
+    for candidate in checked.candidates {
+        if checkpoint
+            .suppressed_memory_ids
+            .contains(&candidate.memory_id)
+            || fenced.contains(candidate.memory_id.as_str())
+        {
+            continue;
+        }
+        if candidate.permission_epoch > *current_permission_epoch {
+            continue;
+        }
+        if !is_authorized(&candidate, *current_permission_epoch)? {
+            continue;
+        }
+        emitted.push(candidate);
+    }
+
+    Ok(emitted)
 }
 
 pub mod verified_read;

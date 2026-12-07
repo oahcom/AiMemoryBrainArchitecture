@@ -40,7 +40,7 @@ The following paths are the final retained public names.
 | R05 | `bmcp-protocol::evidence::EvidenceKind` | Protocol wire event type |
 | R06 | `memory-authorization::ForgetFence` | OWNER-side in-memory policy object |
 | R07 | `memory-authorization::ForgetFenceError` | OWNER-side policy error type |
-| R08 | `memory-runtime::IndexWatermark` | OWNER-side runtime watermark |
+| R08 | `memory-storage::PersistedIndexWatermark` (alias `IndexWatermark`) + `memory-runtime::DerivedIndexWatermark` | V3 `BR-02b` / `RT-07` layered watermarks (persisted prototype vs verified consumption state) |
 | R09 | `memory-authorization::PermissionEpoch`, `memory-runtime::PermissionEpoch` | The runtime path points to the authorization OWNER type through re-export |
 | R10 | `memory-domain::Provenance` | OWNER-side domain provenance entity |
 
@@ -58,7 +58,7 @@ The retained paths define the intended public API after implementation. R01 and 
 | R05 | `EvidenceKind` | `EvidenceSourceKind` | `memory-domain` | No |
 | R06 | `ForgetFence` | `SqliteForgetFenceStore` | `memory-event-store-sqlite` | No |
 | R07 | `ForgetFenceError` | `SqliteForgetFenceStoreError` | `memory-event-store-sqlite` | No |
-| R08 | `IndexWatermark` | `Fts5PersistedIndexWatermark` | `memory-storage-sqlite` | No |
+| R08 | `IndexWatermark` / `VectorWatermark` | `PersistedIndexWatermark` (alias `IndexWatermark`) + `DerivedIndexWatermark` | `memory-storage` / `memory-runtime` / `memory-storage-sqlite` | Keep `IndexWatermark` compatibility alias |
 | R10 | `Provenance` | `CompilerStageProvenance` | `memory-compiler` | No |
 
 R01 and R09 are not rename groups; they use re-export:
@@ -297,7 +297,7 @@ The review must verify each item individually:
 - [ ] R05 OWNER is `bmcp-protocol`.
 - [ ] R06 OWNER is `memory-authorization`.
 - [ ] R07 OWNER is `memory-authorization`.
-- [ ] R08 OWNER is `memory-runtime`.
+- [x] R08 unified per V3 `BR-02b` / `RT-07`: `memory-storage` owns persisted `PersistedIndexWatermark` (alias `IndexWatermark`); `memory-runtime` owns verified `DerivedIndexWatermark`.
 - [ ] R09 OWNER is `memory-authorization`.
 - [ ] R10 OWNER is `memory-domain`.
 
@@ -310,7 +310,7 @@ The review must verify each item individually:
 - [ ] The domain type in R05 is renamed to `EvidenceSourceKind`.
 - [ ] The SQLite type in R06 is renamed to `SqliteForgetFenceStore`.
 - [ ] The SQLite error type in R07 is renamed to `SqliteForgetFenceStoreError`.
-- [ ] The SQLite type in R08 is renamed to `Fts5PersistedIndexWatermark`.
+- [x] R08 SQLite FTS5 and Vector (`VectorWatermark::to_persisted_watermark()`) converge onto `PersistedIndexWatermark` (superseding obsolete `Fts5PersistedIndexWatermark`).
 - [ ] Runtime uses and re-exports the authorization type in R09.
 - [ ] The compiler type in R10 is renamed to `CompilerStageProvenance`.
 

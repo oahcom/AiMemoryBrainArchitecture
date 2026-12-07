@@ -3,7 +3,10 @@ use std::fmt;
 use crate::authoritative_fence::CanonicalFenceTargetKind;
 use crate::authority::DAuthorityPort;
 use crate::uow::{ActiveWriteTx, SqliteUnitOfWork};
-use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};
+use memory_domain::{
+    scopes_intersect, CanonicalCommitCursor, ForgetFenceCursor, OpaqueId, PermissionEpoch, ScopeRef,
+};
+use memory_storage::{IndexPartitionKind, PersistedIndexWatermark};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
@@ -74,6 +77,25 @@ pub struct VectorWatermark {
     pub permission_epoch: u64,
     pub verified_generation: u64,
     pub has_gap: bool,
+}
+
+impl VectorWatermark {
+    /// Projects this vector partition watermark into the single workspace
+    /// `PersistedIndexWatermark` contract without promoting or inventing
+    /// unobserved dimensions.
+    pub fn to_persisted_watermark(&self) -> PersistedIndexWatermark {
+        PersistedIndexWatermark {
+            partition_id: self.partition_id.clone(),
+            partition_kind: IndexPartitionKind::Vector,
+            applied_through: CanonicalCommitCursor::new(self.applied_through),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(self.applied_fence_cursor)),
+            permission_epoch: Some(PermissionEpoch::new(self.permission_epoch)),
+            applied_lifecycle_cursor: None,
+            index_generation: self.verified_generation,
+            schema_version: None,
+            has_gap: self.has_gap,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -439,7 +461,7 @@ impl SqliteVectorIndex {
 
         {
             let mut statement = transaction.prepare(
-                "SELECT memory_id, scope_refs_json, embedding_json,
+                "SELECT memory_id, version_id, scope_refs_json, embedding_json,
                         canonical_cursor, forget_fence_cursor, permission_epoch
                  FROM vector_documents
                  WHERE partition_id = ?1",
@@ -448,11 +470,12 @@ impl SqliteVectorIndex {
 
             while let Some(row) = rows.next()? {
                 let memory_id: String = row.get(0)?;
-                let scope_refs_json: String = row.get(1)?;
-                let embedding_json: String = row.get(2)?;
-                let canonical_cursor: i64 = row.get(3)?;
-                let forget_fence_cursor_raw: i64 = row.get(4)?;
-                let document_permission_epoch: i64 = row.get(5)?;
+                let version_id: String = row.get(1)?;
+                let scope_refs_json: String = row.get(2)?;
+                let embedding_json: String = row.get(3)?;
+                let canonical_cursor: i64 = row.get(4)?;
+                let forget_fence_cursor_raw: i64 = row.get(5)?;
+                let document_permission_epoch: i64 = row.get(6)?;
 
                 let scope_refs: Vec<ScopeRef> =
                     serde_json::from_str(&scope_refs_json).map_err(|error| {
@@ -490,11 +513,14 @@ impl SqliteVectorIndex {
                 if authority
                     .is_fenced(transaction, CanonicalFenceTargetKind::Memory, &memory_id)
                     .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?
+                    || authority
+                        .is_fenced(transaction, CanonicalFenceTargetKind::Version, &version_id)
+                        .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?
                 {
                     return Err(VectorIndexError::Forgotten);
                 }
 
-                if document_permission_epoch != permission_epoch {
+                if document_permission_epoch > permission_epoch {
                     return Err(VectorIndexError::PermissionEpochMismatch);
                 }
                 if canonical_cursor > applied_through {
@@ -531,6 +557,15 @@ impl SqliteVectorIndex {
         partition_id: &str,
     ) -> Result<Option<VectorWatermark>, VectorIndexError> {
         Self::load_watermark_from(&self.connection, partition_id)
+    }
+
+    pub fn load_persisted_watermark(
+        &self,
+        partition_id: &str,
+    ) -> Result<Option<PersistedIndexWatermark>, VectorIndexError> {
+        Ok(self
+            .load_watermark(partition_id)?
+            .map(|watermark| watermark.to_persisted_watermark()))
     }
 
     fn load_watermark_from(
@@ -643,6 +678,13 @@ impl SqliteVectorIndex {
                 doc.memory_id.as_str(),
             )
             .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?
+            || authority
+                .is_fenced(
+                    transaction,
+                    CanonicalFenceTargetKind::Version,
+                    doc.version_id.as_str(),
+                )
+                .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?
         {
             return Err(VectorIndexError::Forgotten);
         }
@@ -678,6 +720,20 @@ impl SqliteVectorIndex {
         &self,
         query: &VectorSearchQuery,
         authority: &dyn DAuthorityPort,
+    ) -> Result<Vec<VectorSearchHit>, VectorIndexError> {
+        self.search_with_authorizer(query, authority, |_, _| Ok(true))
+    }
+
+    /// Executes vector search with live Owner I authorization before ranking
+    /// and truncation.
+    ///
+    /// Authorizer errors fail closed (`Err` propagates); `Ok(false)` excludes
+    /// the candidate for this read without mutating any persistent state.
+    pub fn search_with_authorizer(
+        &self,
+        query: &VectorSearchQuery,
+        authority: &dyn DAuthorityPort,
+        is_authorized: impl Fn(&OpaqueId, &[ScopeRef]) -> Result<bool, VectorIndexError>,
     ) -> Result<Vec<VectorSearchHit>, VectorIndexError> {
         if query.partition_id.trim().is_empty() {
             return Err(VectorIndexError::InvalidQuery(
@@ -721,7 +777,7 @@ impl SqliteVectorIndex {
         if watermark.applied_fence_cursor < query.required_fence_cursor {
             return Err(VectorIndexError::FenceLag);
         }
-        if watermark.permission_epoch != query.required_permission_epoch {
+        if watermark.permission_epoch > query.required_permission_epoch {
             return Err(VectorIndexError::PermissionEpochMismatch);
         }
         if watermark.verified_generation != query.required_verified_generation {
@@ -793,18 +849,30 @@ impl SqliteVectorIndex {
                     CanonicalFenceTargetKind::Memory,
                     memory_id.as_str(),
                 )
+                .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?
+                || authority
+                    .is_fenced(
+                        connection,
+                        CanonicalFenceTargetKind::Version,
+                        version_id.as_str(),
+                    )
                 .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?;
 
             if is_fenced
                 || canonical_cursor > query.required_commit_cursor
                 || forget_fence_cursor > query.required_fence_cursor
-                || permission_epoch != query.required_permission_epoch
+                || permission_epoch > query.required_permission_epoch
             {
                 continue;
             }
 
             // Scope filtering must happen before ranking and truncation.
             if !scopes_intersect(&doc_scopes, &query.caller_scopes) {
+                continue;
+            }
+
+            // Live Owner I authorization also precedes ranking and truncation.
+            if !is_authorized(&memory_id, &doc_scopes)? {
                 continue;
             }
 

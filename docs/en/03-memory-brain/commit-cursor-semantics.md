@@ -55,7 +55,7 @@ document_metadata:
 - Source branch: session-d-memory-brain-2026-11-16
 - Source revision: Current source: ../../../03-memory-brain/commit-cursor-semantics.md; source revision b9d04b21050c07f2d65b8e609103c7aa8de40242.
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
-- Source: DEREFERENCED — original normative path `03-memory-brain/commit-cursor-semantics.md` is absent from the current main tree; alternative: [surviving Chinese counterpart](../../zh-CN/03-memory-brain/commit-cursor-semantics.md) (blob `dd3887a46cf34e9958282fb0a495ae79c2f655e7`; translation only, not an authoritative substitute).
+- Source: [03-memory-brain/commit-cursor-semantics.md](../../../03-memory-brain/commit-cursor-semantics.md) (canonical root source).
 - Chinese counterpart: [Canonical Commit 与 Cursor 语义](../../zh-CN/03-memory-brain/commit-cursor-semantics.md)
 - Owner: Session D — Memory Brain Principal Architect (canonical cursor authority only)
 - Status: D canonical semantics DECIDED; storage-engine implementation and E/F/G consumer conformance OPEN
@@ -72,7 +72,7 @@ D issues CanonicalCommitCursor independently within each tenant/shard partition.
 | CanonicalCommitCursor | (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence) | D | Successful canonical transactions ordered only within the exact tenant/shard partition under the same authority and epoch | Cross-partition/authority/epoch order, Index application, Context state, Forget suppression or physical deletion |
 | AggregateRevision | (aggregate_type, aggregate_id, revision_sequence) | D | Immutable revisions of one aggregate | Global order across aggregates |
 | LifecycleEventCursor | (memory_id, lifecycle_event_sequence, event_id) | D | Append-only lifecycle events for one Memory | Aggregate revision or cross-aggregate order without its commit cursor |
-| IndexWatermark | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version) | F | Contiguous canonical commit prefix accounted for by one index partition | That every target is deleted/suppressed or that Forget is complete |
+| IndexWatermark (`PersistedIndexWatermark` / `DerivedIndexWatermark`) | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version) | L1 `memory-storage` (`PersistedIndexWatermark`, alias `IndexWatermark`) / F `memory-runtime` (`DerivedIndexWatermark`) | Contiguous canonical commit prefix accounted for by one index partition | That every target is deleted/suppressed, that Forget is complete, or that historical records fail on `PermissionEpoch` increment |
 | ForgetFenceCursor | (forget_operation_id, fence_generation, target_set_digest) | D | Monotonic suppression fence for exact target set/lineage | A commit position, index progress, G ContextVersion or I policy epoch |
 | ContextVersion | G-owned immutable version ref/sequence | G | Desired managed Context state | Canonical Memory revision or Adapter application |
 | DeliveryId / AdapterEpoch / InferenceRequestId | H/C-owned identifiers | H/C | Delivery and final inference-boundary correlation | Canonical commit order |
@@ -97,7 +97,7 @@ LifecycleEvent is append-only and authoritative for lifecycle transitions. Its s
 
 ## 6. IndexWatermark semantics
 
-F owns IndexWatermark. It is scoped to a named index/channel partition and records the highest contiguous CanonicalCommitCursor for which all relevant changes have been accounted for, including explicit no-op/irrelevant coverage. If a relevant commit is delayed, failed or schema-incompatible, the watermark stops before it. Rebuild starts from a consistent snapshot cursor and replays subsequent canonical commits. The index must not emit a candidate from a segment until canonical eligibility and current ForgetFence are rechecked.
+Per V3 `BR-02b` / `RT-07`, persisted prototype watermarks (`PersistedIndexWatermark`, compatibility alias `IndexWatermark`) are owned by L1 `memory-storage` (including SQLite FTS5 and Vector projections via `VectorWatermark::to_persisted_watermark()`), while Owner F (`memory-runtime`) owns the verified consumption-state `DerivedIndexWatermark` produced through the single auditable conversion boundary. It is scoped to a named index/channel partition and records the highest contiguous CanonicalCommitCursor for which all relevant changes have been accounted for, including explicit no-op/irrelevant coverage. If a relevant commit is delayed, failed or schema-incompatible, the watermark stops before it. Rebuild starts from a consistent snapshot cursor and replays subsequent canonical commits. The index must not emit a candidate from a segment until canonical eligibility and current ForgetFence are rechecked.
 
 A watermark is a freshness/completeness signal only. It is not a proof that a target is absent, that a cache was cleared, that Context was reconciled, or that physical erasure occurred.
 
@@ -124,7 +124,7 @@ ForgetFenceCursor is a monotonic generation scoped to a ForgetOperation and its 
 - A consumer gap blocks watermark advancement; duplicate replay is idempotent.
 - Snapshot bootstrap + exclusive replay reproduces the same canonical state.
 - Two aggregates in one transaction share commit cursor but have independent revisions.
-- IndexWatermark is partition-scoped and cannot be passed as ForgetFenceCursor.
+- IndexWatermark (`PersistedIndexWatermark` / `DerivedIndexWatermark`) is partition-scoped and cannot be passed as `ForgetFenceCursor` or `PermissionEpoch`; historical indexed documents and candidates MUST NOT be silently invalidated by static `permission_epoch ==` equality filtering and MUST instead rely on live Owner I authorization, `ScopeRef` intersection, and D `ForgetFence` gates.
 - Fence installation has a commit cursor for audit, but its generation is not computed from that cursor.
 
 **Acceptance status:** domain semantics decided; storage/recovery implementation and E/F/G cursor conformance remain OPEN. No SLO or implementation result is asserted.

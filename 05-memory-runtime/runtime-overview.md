@@ -184,7 +184,7 @@ Owner G owns Memory Context validation, mutation, `ContextVersion` creation and 
 
 Owner D owns Canonical Memory commit-position semantics, authoritative `CanonicalCommitCursor`, and `ForgetFenceGeneration`.
 
-Owner E owns compilation, derived-index projection, index publication, and `IndexWatermark` generation and advancement.
+Owner E owns compilation, derived-index projection, and index publication input progress; it does NOT own `IndexWatermark` type/semantic authority (per V3 `BR-02b` / `RT-07`, L1 `memory-storage` owns persisted `PersistedIndexWatermark` [compatibility alias `IndexWatermark`], and Owner F `memory-runtime` owns verified consumption-state `DerivedIndexWatermark`).
 
 Owner F owns retrieval-stage consumption of `IndexWatermark`, freshness evaluation, retrieval consistency enforcement, and runtime suppression of stale or unauthorized candidates.
 
@@ -216,7 +216,7 @@ When `IndexWatermark` does not cover the requested `CanonicalCommitCursor`, STRI
 
 Non-STRICT consistency MAY return results only as explicitly `PARTIAL` when coverage is insufficient and policy permits degradation; it MUST NOT report `COMPLETE` or bypass permission or Forget validation.
 
-Owner E is responsible for producing and publishing projection watermarks. Owner F is responsible for consuming and evaluating them. Owner I remains authoritative for permission and global Forget policy; Owner D remains authoritative for canonical commit and Forget fence state.
+Owner E supplies derived-index projection and publication progress into L1 `memory-storage::PersistedIndexWatermark` (compatibility alias `IndexWatermark`). Owner F (`memory-runtime`) owns the verified consumption-state `DerivedIndexWatermark` (via the `RT-07` single auditable conversion) and retrieval freshness evaluation. Owner I remains authoritative for live authorization, `PermissionEpoch`, and global Forget policy; Owner D remains authoritative for canonical commit and Forget fence state.
 
 ### Forget Fence & Commit Boundary
 
@@ -265,7 +265,7 @@ The following acceptance register is part of this Candidate Addendum. No accepta
 | Owner | Required confirmation scope | Signature status |
 |---|---|---|
 | D | CanonicalCommitCursor, ForgetFenceGeneration, canonical commit and fence authority | PENDING |
-| E | Compilation, derived-index projection, publication, IndexWatermark and replay semantics | PENDING |
+| E | Compilation, derived-index projection, publication progress input and replay semantics (non-owner of `IndexWatermark` authority) | PENDING |
 | F | Retrieval, activation, watermark consumption, freshness and runtime enforcement | PENDING |
 | G | RuntimeContextProposal acceptance, Context commit boundary and DeliveryLedger separation | PENDING |
 | I | PermissionEpoch, authorization, revocation and global Forget policy | PENDING |

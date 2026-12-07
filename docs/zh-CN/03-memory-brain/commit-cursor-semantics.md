@@ -53,9 +53,9 @@ document_metadata:
 - 文档 ID：D-CURSOR-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：DEREFERENCED — 保留历史源 Blob `4688a0ca487bf4d853c7f0220408abe8d743d159`；当前仓库不存在可解析的规范性源文件。
+- 源文件版本：与根目录规范源文件 `03-memory-brain/commit-cursor-semantics.md` 同步。
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
-- 源规范：DEREFERENCED — 原规范源路径 `03-memory-brain/commit-cursor-semantics.md` 在当前 main tree 中不存在；替代物：[英文对照版](../../en/03-memory-brain/commit-cursor-semantics.md)（Blob `2de7fe35229372ae5b06093e5e031c2c243fbd7c`；仅为对照文本，不是规范性替代源）。
+- 源规范：[03-memory-brain/commit-cursor-semantics.md](../../../03-memory-brain/commit-cursor-semantics.md)（根目录唯一规范源）。
 - 对应英文：[Canonical Commit and Cursor Semantics](../../en/03-memory-brain/commit-cursor-semantics.md)
 - Owner：Session D — Memory Brain Principal Architect（仅拥有 Canonical Cursor 权威）
 - 状态：D 的 Canonical 语义为 DECIDED；Storage Engine 实现和 E/F/G 消费者一致性为 OPEN
@@ -72,7 +72,7 @@ D 按 tenant/shard 分区独立签发 CanonicalCommitCursor；身份包含 Autho
 | CanonicalCommitCursor | (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence) | D | 仅在相同 Authority、Epoch 和 tenant/shard 分区内排序的成功 Canonical Transaction | 跨分区/Authority/Epoch 顺序、Index 应用、Context 状态、Forget 抑制或物理删除 |
 | AggregateRevision | (aggregate_type, aggregate_id, revision_sequence) | D | 单个 Aggregate 的不可变修订 | 不同 Aggregate 之间的全局顺序 |
 | LifecycleEventCursor | (memory_id, lifecycle_event_sequence, event_id) | D | 单个 Memory 的追加式 Lifecycle Event | 不带 Commit Cursor 时的 Aggregate Revision 或跨 Aggregate 顺序 |
-| IndexWatermark | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version) | F | 某个 Index Partition 已核算的连续 Canonical Commit 前缀 | 所有目标均已删除/抑制，或 Forget 已完成 |
+| IndexWatermark（`PersistedIndexWatermark` / `DerivedIndexWatermark`） | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version) | L1 `memory-storage`（`PersistedIndexWatermark`，兼容别名 `IndexWatermark`）/ F `memory-runtime`（`DerivedIndexWatermark`） | 某个 Index Partition 已核算的连续 Canonical Commit 前缀 | 所有目标均已删除/抑制、Forget 已完成，或因 `PermissionEpoch` 递增导致历史记录失效 |
 | ForgetFenceCursor | (forget_operation_id, fence_generation, target_set_digest) | D | 针对精确目标集合/血缘的单调抑制 Fence | Commit 位置、Index 进度、G ContextVersion 或 I Policy Epoch |
 | ContextVersion | G 拥有的不可变 Version 引用/序列 | G | 期望的受管 Context 状态 | Canonical Memory Revision 或 Adapter 应用 |
 | DeliveryId / AdapterEpoch / InferenceRequestId | H/C 拥有的标识符 | H/C | Delivery 和最终推理边界关联 | Canonical Commit 顺序 |
@@ -97,7 +97,7 @@ LifecycleEvent 是追加式、权威的 Lifecycle Transition 记录。其序列�
 
 ## 6. IndexWatermark 语义
 
-IndexWatermark 由 F 拥有。它限定在指定 Index/Channel Partition 内，并记录已核算所有相关变更的最高连续 CanonicalCommitCursor，包括明确标记的 No-op/Irrelevant Coverage。如果相关 Commit 延迟、失败或 Schema 不兼容，Watermark 必须停在它之前。重建从一致 Snapshot Cursor 开始，并重放后续 Canonical Commit。Index 在重新检查 Canonical Eligibility 和当前 ForgetFence 之前，不得从某个 Segment 输出候选。
+按 V3 `BR-02b` / `RT-07` 分层权威：持久化原型水位 `PersistedIndexWatermark`（兼容别名 `IndexWatermark`）由 L1 `memory-storage` 唯一拥有（含 SQLite FTS5 与经 `VectorWatermark::to_persisted_watermark()` 收口的 Vector 投影），消费态验证水位 `DerivedIndexWatermark` 由 Owner F（`memory-runtime`）经单一可审计转换边界拥有。它限定在指定 Index/Channel Partition 内，并记录已核算所有相关变更的最高连续 CanonicalCommitCursor，包括明确标记的 No-op/Irrelevant Coverage。如果相关 Commit 延迟、失败或 Schema 不兼容，Watermark 必须停在它之前。重建从一致 Snapshot Cursor 开始，并重放后续 Canonical Commit。Index 在重新检查 Canonical Eligibility 和当前 ForgetFence 之前，不得从某个 Segment 输出候选。
 
 Watermark 只是新鲜度/完整性信号。它不能证明某个目标已经不存在、Cache 已清除、Context 已协调或物理擦除已完成。
 
@@ -124,7 +124,7 @@ ForgetFenceCursor 是限定于某个 ForgetOperation 和其 Target Set Digest �
 - 消费者存在缺口时阻止 Watermark 推进；重复 Replay 必须幂等。
 - Snapshot Bootstrap + Exclusive Replay 必须重现相同 Canonical State。
 - 同一事务中的两个 Aggregate 共享 Commit Cursor，但拥有独立 Revision。
-- IndexWatermark 必须限定于 Partition，不能作为 ForgetFenceCursor 传入。
+- IndexWatermark（`PersistedIndexWatermark` / `DerivedIndexWatermark`）必须限定于 Partition，严禁与 `ForgetFenceCursor` 或 `PermissionEpoch` 混用；历史索引文档与候选不得按静态 `permission_epoch ==` 等值过滤静默失效，必须由实时 Owner I 鉴权、`ScopeRef` 交集与 D `ForgetFence` 门禁把关。
 - Fence 安装具有用于审计的 Commit Cursor，但其 Generation 不由该 Cursor 计算。
 
 **验收状态：** 领域语义已决议；Storage/Recovery 实现和 E/F/G Cursor 一致性仍为 OPEN。本文不声称任何 SLO 或实现结果。

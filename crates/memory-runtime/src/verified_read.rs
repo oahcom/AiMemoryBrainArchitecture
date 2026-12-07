@@ -809,7 +809,7 @@ impl VerifiedReadContext {
             if !key.scopes.contains(&candidate.scope_id) {
                 return Err(VerifiedReadError::CandidateScopeNotAuthorized);
             }
-            if candidate.permission_epoch != key.permission_epoch {
+            if candidate.permission_epoch > key.permission_epoch {
                 return Err(VerifiedReadError::CandidatePermissionEpochMismatch);
             }
 
@@ -1697,6 +1697,18 @@ mod tests {
         assert_eq!(
             context.admit_candidates(&[bad_epoch]),
             Err(VerifiedReadError::CandidatePermissionEpochMismatch)
+        );
+
+        // Historical candidates recorded under an earlier permission epoch
+        // remain admissible for live Owner I authorization; only forged future
+        // epochs are rejected here.
+        let advanced = request(principal("alice", "tenant-a"), 3, 10, 20, 3);
+        let advanced_context =
+            verify(&advanced, &authority(&advanced), &watermarks(&advanced)).unwrap();
+        let historical_epoch = candidate("m8", "v8", "memory:read", 20, Some(10), 1);
+        assert_eq!(
+            advanced_context.admit_candidates(std::slice::from_ref(&historical_epoch)),
+            Ok(vec![historical_epoch])
         );
     }
 

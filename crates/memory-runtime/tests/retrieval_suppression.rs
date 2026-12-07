@@ -204,32 +204,116 @@ fn suppression_is_idempotent() {
 }
 
 #[test]
-fn stale_permission_epoch_is_suppressed() {
+fn advanced_permission_epoch_keeps_historical_candidates_without_checkpoint_pollution() {
     let mut checkpoint = SuppressionCheckpoint::default();
+    let historical = candidate("m1", "v1", "trusted", 1);
+    let future = candidate("m2", "v1", "trusted", 3);
+
     let checked = apply_suppression_checkpoint(
-        generated(&[candidate("m1", "v1", "trusted", 1)]),
+        generated(&[historical.clone(), future]),
         &mut checkpoint,
         &authority(1, &[], 2),
     )
     .unwrap();
-    assert!(checked.candidates.is_empty());
-    assert!(checkpoint.suppressed_memory_ids.contains("m1"));
+    assert_eq!(checked.candidates, vec![historical.clone()]);
+    assert!(
+        checkpoint.suppressed_memory_ids.is_empty(),
+        "epoch differences must never pollute permanent forget suppression"
+    );
+
+    let emitted = emit_results(checked, &checkpoint, &authority(1, &[], 2)).unwrap();
+    assert_eq!(emitted, vec![historical]);
+}
+
+#[test]
+fn live_authorizer_denial_and_error_fail_closed_without_polluting_checkpoint() {
+    let mut checkpoint = SuppressionCheckpoint::default();
+    let historical = candidate("m1", "v1", "trusted", 1);
+
+    // Live Owner I error fails closed without mutating the checkpoint.
+    let err = apply_suppression_checkpoint_with_authorizer(
+        generated(std::slice::from_ref(&historical)),
+        &mut checkpoint,
+        &authority(1, &[], 2),
+        |_, _| Err(RuntimeSuppressionError::AuthorityIndeterminate),
+    );
+    assert_eq!(err, Err(RuntimeSuppressionError::AuthorityIndeterminate));
+    assert_eq!(checkpoint, SuppressionCheckpoint::default());
+
+    // Live Owner I revocation (Ok(false)) drops the candidate for this read
+    // only and never records it in permanent ForgetFence suppression.
+    let revoked = apply_suppression_checkpoint_with_authorizer(
+        generated(std::slice::from_ref(&historical)),
+        &mut checkpoint,
+        &authority(1, &[], 2),
+        |_, _| Ok(false),
+    )
+    .unwrap();
+    assert!(revoked.candidates.is_empty());
+    assert!(!checkpoint.suppressed_memory_ids.contains("m1"));
+
+    // Once Owner I restores access, the historical candidate is visible again.
+    let restored = apply_suppression_checkpoint_with_authorizer(
+        generated(std::slice::from_ref(&historical)),
+        &mut checkpoint,
+        &authority(1, &[], 3),
+        |_, _| Ok(true),
+    )
+    .unwrap();
+    assert_eq!(restored.candidates, vec![historical.clone()]);
+
+    // Live Owner I error at emit_results fails closed too.
+    assert_eq!(
+        emit_results_with_authorizer(
+            restored.clone(),
+            &checkpoint,
+            &authority(1, &[], 3),
+            |_, _| Err(RuntimeSuppressionError::AuthorityIndeterminate),
+        ),
+        Err(RuntimeSuppressionError::AuthorityIndeterminate)
+    );
+
+    // Live Owner I revocation at emit_results drops only for that handoff.
+    assert!(emit_results_with_authorizer(
+        restored.clone(),
+        &checkpoint,
+        &authority(1, &[], 3),
+        |_, _| Ok(false),
+    )
+    .unwrap()
+    .is_empty());
+    assert_eq!(
+        emit_results_with_authorizer(restored, &checkpoint, &authority(1, &[], 3), |_, _| {
+            Ok(true)
+        })
+        .unwrap(),
+        vec![historical]
+    );
 }
 
 #[test]
 fn final_handoff_rechecks_advanced_fence_epoch_and_regression() {
     let mut checkpoint = SuppressionCheckpoint::default();
+    let m1 = candidate("m1", "v1", "trusted", 2);
+    let m2 = candidate("m2", "v1", "trusted", 2);
     let checked = apply_suppression_checkpoint(
-        generated(&[
-            candidate("m1", "v1", "trusted", 2),
-            candidate("m2", "v1", "trusted", 2),
-        ]),
+        generated(&[m1, m2.clone()]),
         &mut checkpoint,
         &authority(1, &[], 2),
     )
     .unwrap();
+    // m1 is fenced at handoff; m2 (historical epoch 2 <= 3) stays eligible
+    // until live Owner I denies it.
     let output = emit_results(checked.clone(), &checkpoint, &authority(2, &["m1"], 3)).unwrap();
-    assert!(output.is_empty());
+    assert_eq!(output, vec![m2]);
+    let revoked = emit_results_with_authorizer(
+        checked.clone(),
+        &checkpoint,
+        &authority(2, &["m1"], 3),
+        |_, _| Ok(false),
+    )
+    .unwrap();
+    assert!(revoked.is_empty());
     assert_eq!(
         emit_results(checked, &checkpoint, &authority(0, &[], 2)),
         Err(RuntimeSuppressionError::CursorRegression)

@@ -861,3 +861,162 @@ fn vector_projection_equal_to_authority_is_served() {
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].memory_id, opaque("projection-equal"));
 }
+
+fn record_version_fence(index: &SqliteVectorIndex, version_id: &str) {
+    ensure_authority_table(index);
+
+    index
+        .connection()
+        .execute(
+            "INSERT INTO authoritative_canonical_fences (
+                 target_kind, target_id, d_fence_generation, d_commit_cursor,
+                 i_permission_epoch, reason_digest, recorded_at
+             ) VALUES ('Version', ?1, 2, 2, 1, 'test-version-fence', CURRENT_TIMESTAMP)",
+            [version_id],
+        )
+        .expect("record authoritative version fence");
+}
+
+#[test]
+fn vector_index_serves_historical_epoch_and_enforces_live_authorizer() {
+    let mut index = SqliteVectorIndex::in_memory().unwrap();
+    set_watermark(&mut index, watermark()).unwrap();
+
+    let historical = document(
+        "historical-epoch-doc",
+        vec![scope("tenant-a")],
+        vec![1.0, 0.0],
+        10,
+    );
+    upsert(&mut index, "partition-a", &historical).unwrap();
+
+    // Owner I advances PermissionEpoch from 7 to 9: historical partition and
+    // document remain searchable instead of silently vanishing.
+    let mut advanced_query = query(vec![scope("tenant-a")], vec![1.0, 0.0], 10);
+    advanced_query.required_permission_epoch = 9;
+
+    let hits = search(&index, &advanced_query).unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].memory_id, opaque("historical-epoch-doc"));
+
+    // Live Owner I revocation (Ok(false)) excludes the candidate before
+    // ranking/truncation without mutating persistent state.
+    ensure_authority_table(&index);
+    let revoked = index
+        .search_with_authorizer(&advanced_query, &SqliteDAuthority, |_, _| Ok(false))
+        .unwrap();
+    assert!(revoked.is_empty());
+
+    // Live Owner I authorizer error fails closed.
+    let err = index.search_with_authorizer(&advanced_query, &SqliteDAuthority, |_, _| {
+        Err(VectorIndexError::ScopeMismatch)
+    });
+    assert_eq!(err, Err(VectorIndexError::ScopeMismatch));
+
+    // Once Owner I grants access again, the historical document is visible.
+    let restored = index
+        .search_with_authorizer(&advanced_query, &SqliteDAuthority, |_, _| Ok(true))
+        .unwrap();
+    assert_eq!(restored.len(), 1);
+    assert_eq!(restored[0].memory_id, opaque("historical-epoch-doc"));
+}
+
+#[test]
+fn vector_index_version_fence_suppresses_search_upsert_and_gap_recovery() {
+    let mut index = SqliteVectorIndex::in_memory().unwrap();
+    set_authority_generation(&index, 4);
+    set_watermark(&mut index, watermark()).unwrap();
+
+    let fenced_version_doc = document(
+        "memory-with-fenced-version",
+        vec![scope("tenant-a")],
+        vec![1.0, 0.0],
+        10,
+    );
+    let healthy_doc = document("memory-healthy", vec![scope("tenant-a")], vec![0.9, 0.1], 11);
+
+    upsert(&mut index, "partition-a", &fenced_version_doc).unwrap();
+    upsert(&mut index, "partition-a", &healthy_doc).unwrap();
+
+    record_version_fence(&index, fenced_version_doc.version_id.as_str());
+
+    let hits = search(&index, &query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)).unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].memory_id, opaque("memory-healthy"));
+
+    assert_eq!(
+        upsert(&mut index, "partition-a", &fenced_version_doc),
+        Err(VectorIndexError::Forgotten)
+    );
+
+    let mut gapped = watermark();
+    gapped.has_gap = true;
+    set_watermark(&mut index, gapped.clone()).unwrap();
+
+    let mut recovered = gapped;
+    recovered.has_gap = false;
+    recovered.verified_generation += 1;
+    assert_eq!(
+        verify_and_clear_gap(&mut index, recovered),
+        Err(VectorIndexError::Forgotten)
+    );
+}
+
+#[test]
+fn vector_index_gap_recovery_allows_historical_document_epoch() {
+    let mut index = SqliteVectorIndex::in_memory().unwrap();
+    set_authority_generation(&index, 4);
+
+    let mut gapped = watermark();
+    gapped.has_gap = true;
+    set_watermark(&mut index, gapped.clone()).unwrap();
+
+    // Historical document written at epoch 7 while recovery runs at epoch 9.
+    let historical = document(
+        "historical-gap-doc",
+        vec![scope("tenant-a")],
+        vec![1.0, 0.0],
+        10,
+    );
+    upsert(&mut index, "partition-a", &historical).unwrap();
+
+    let mut recovered = gapped;
+    recovered.has_gap = false;
+    recovered.permission_epoch = 9;
+    recovered.verified_generation += 1;
+    verify_and_clear_gap(&mut index, recovered).expect("historical epoch must not block recovery");
+
+    let loaded = index.load_watermark("partition-a").unwrap().unwrap();
+    assert!(!loaded.has_gap);
+    assert_eq!(loaded.permission_epoch, 9);
+}
+
+#[test]
+fn vector_watermark_projects_to_persisted_index_watermark_faithfully() {
+    use memory_domain::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
+    use memory_storage::{IndexPartitionKind, PersistedIndexWatermark};
+
+    let mut index = SqliteVectorIndex::in_memory().unwrap();
+    let mut raw = watermark();
+    raw.has_gap = true;
+    set_watermark(&mut index, raw.clone()).unwrap();
+
+    let expected = PersistedIndexWatermark {
+        partition_id: "partition-a".to_owned(),
+        partition_kind: IndexPartitionKind::Vector,
+        applied_through: CanonicalCommitCursor::new(100),
+        applied_fence_cursor: Some(ForgetFenceCursor::new(100)),
+        permission_epoch: Some(PermissionEpoch::new(7)),
+        applied_lifecycle_cursor: None,
+        index_generation: 3,
+        schema_version: None,
+        has_gap: true,
+    };
+
+    assert_eq!(raw.to_persisted_watermark(), expected);
+    assert_eq!(
+        index.load_persisted_watermark("partition-a").unwrap(),
+        Some(expected)
+    );
+    assert_eq!(index.load_persisted_watermark("missing").unwrap(), None);
+}

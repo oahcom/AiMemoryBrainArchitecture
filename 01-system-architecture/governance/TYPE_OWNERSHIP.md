@@ -101,7 +101,7 @@ This document establishes the authoritative ownership registry for ten public ty
 | R05 | `EvidenceKind` | `bmcp-protocol` | `memory-domain` | rename | `EvidenceSourceKind` | 不破 | 破 | 中 | R05 | planned |
 | R06 | `ForgetFence` | `memory-authorization` | `memory-event-store-sqlite` | rename | `SqliteForgetFenceStore` | 本类型无 serde | 破 | 中 | R06+R07 | planned |
 | R07 | `ForgetFenceError` | `memory-authorization` | `memory-event-store-sqlite` | rename | `SqliteForgetFenceStoreError` | 本类型无 serde | 破 | 中 | R06+R07 | planned |
-| R08 | `IndexWatermark` | `memory-runtime` | `memory-storage-sqlite` | rename | `Fts5PersistedIndexWatermark` | 不破 | 破 | 中 | R08 | planned |
+| R08 | `IndexWatermark` (`PersistedIndexWatermark` / `DerivedIndexWatermark`) | `memory-storage` (L1 persisted) + `memory-runtime` (F derived) | `memory-storage-sqlite` (`VectorWatermark` -> `to_persisted_watermark()`) | V3 `BR-02b` / `RT-07` unify | `PersistedIndexWatermark` (alias `IndexWatermark`) + `DerivedIndexWatermark` | 不破 | 不破 | 低 | R08 | converged |
 | R09 | `PermissionEpoch` | `memory-authorization` | `memory-runtime` | re-export | — | 本类型无 serde | 破 | 高 | R09 | planned |
 | R10 | `Provenance` | `memory-domain` | `memory-compiler` | rename | `CompilerStageProvenance` | 不破 | 破 | 中 | R10 | planned |
 
@@ -447,26 +447,16 @@ SQLite 消费者迁移至 `SqliteForgetFenceStoreError`。
 
 ### 10.1 语义判定 / Semantic Decision
 
-OWNER：`memory-runtime`
+OWNER（按 V3 `BR-02b` / `RT-07` 分层权威统一，取代旧 `Fts5PersistedIndexWatermark` 方案）：
 
-另一侧：`memory-storage-sqlite`
-
-两侧同名类型语义不同：
-
-- `memory-runtime::IndexWatermark` 使用 `CanonicalCommitCursor` 并表达 `has_gap`。
-- `memory-storage-sqlite::IndexWatermark` 是 FTS5 持久化水位，具有 generation、canonical/lifecycle 游标、schema version，共五个字段并使用 serde。
-
-SQLite 侧必须改名为：
-
-`Fts5PersistedIndexWatermark`
+- L1 持久化原型水位：`memory-storage::PersistedIndexWatermark`（保留 `pub type IndexWatermark = PersistedIndexWatermark;` 兼容别名）；SQLite FTS5 与 Vector（通过 `VectorWatermark::to_persisted_watermark()`）统一收口至此契约。
+- Owner F 消费态验证水位：`memory-runtime::DerivedIndexWatermark`，仅能经 `convert_persisted_watermarks`（`RT-07`）单一可审计边界产生。
 
 ### 10.2 消费者影响 / Consumer Impact
 
-runtime 消费者继续使用 `IndexWatermark`。
+runtime 与跨轨消费者可通过 `PersistedIndexWatermark`（或兼容别名 `IndexWatermark`）向 `DerivedIndexWatermark` 转换；SQLite FTS5 与 Vector 统一投影至 `PersistedIndexWatermark`。
 
-SQLite 消费者迁移至 `Fts5PersistedIndexWatermark`。
-
-serde 线格式保持不变。公开 API 发生破坏性变更。
+serde 线格式与既有公开 API 均保持向后兼容（零破坏）。
 
 ### 10.3 依赖边变化 / Dependency Changes
 
@@ -478,8 +468,8 @@ R08 独立提交。
 
 ### 10.5 验收方式 / Acceptance Criteria
 
-- runtime 保留原类型。
-- SQLite 侧改用 `Fts5PersistedIndexWatermark`。
+- L1 `memory-storage` 拥有持久化 `PersistedIndexWatermark`（保留 `IndexWatermark` 兼容别名），`memory-runtime` 拥有消费态 `DerivedIndexWatermark`（保留 `RT-07` 单一可审计转换）。
+- SQLite FTS5 与 Vector（`VectorWatermark::to_persisted_watermark()`）统一收口至 `PersistedIndexWatermark`。
 - 五个字段及既有 serde 线格式不变。
 - `cargo check --workspace` 通过。
 

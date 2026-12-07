@@ -100,7 +100,7 @@ This document establishes the authoritative ownership registry for ten public ty
 | R05 | `EvidenceKind` | `bmcp-protocol` | `memory-domain` | rename | `EvidenceSourceKind` | No | Yes | Medium | R05 | planned |
 | R06 | `ForgetFence` | `memory-authorization` | `memory-event-store-sqlite` | rename | `SqliteForgetFenceStore` | This type has no serde | Yes | Medium | R06+R07 | planned |
 | R07 | `ForgetFenceError` | `memory-authorization` | `memory-event-store-sqlite` | rename | `SqliteForgetFenceStoreError` | This type has no serde | Yes | Medium | R06+R07 | planned |
-| R08 | `IndexWatermark` | `memory-runtime` | `memory-storage-sqlite` | rename | `Fts5PersistedIndexWatermark` | No | Yes | Medium | R08 | planned |
+| R08 | `IndexWatermark` (`PersistedIndexWatermark` / `DerivedIndexWatermark`) | `memory-storage` (L1 persisted) + `memory-runtime` (F derived) | `memory-storage-sqlite` (`VectorWatermark` -> `to_persisted_watermark()`) | V3 `BR-02b` / `RT-07` unify | `PersistedIndexWatermark` (alias `IndexWatermark`) + `DerivedIndexWatermark` | No | No | Low | R08 | converged |
 | R09 | `PermissionEpoch` | `memory-authorization` | `memory-runtime` | re-export | — | This type has no serde | Yes | High | R09 | planned |
 | R10 | `Provenance` | `memory-domain` | `memory-compiler` | rename | `CompilerStageProvenance` | No | Yes | Medium | R10 | planned |
 
@@ -444,26 +444,16 @@ R07 and R06 should preferably be completed in the same commit.
 
 ### 10.1 Semantic Decision
 
-OWNER: `memory-runtime`
+OWNER (unified per V3 `BR-02b` / `RT-07`, superseding the obsolete `Fts5PersistedIndexWatermark` plan):
 
-Other side: `memory-storage-sqlite`
-
-The identically named types on the two sides have different semantics:
-
-- `memory-runtime::IndexWatermark` uses `CanonicalCommitCursor` and expresses `has_gap`.
-- `memory-storage-sqlite::IndexWatermark` is an FTS5 persisted watermark with generation, canonical/lifecycle cursors, and schema version; it has five fields and uses serde.
-
-The SQLite side must be renamed to:
-
-`Fts5PersistedIndexWatermark`
+- L1 persisted prototype watermark: `memory-storage::PersistedIndexWatermark` (with `pub type IndexWatermark = PersistedIndexWatermark;` compatibility alias); SQLite FTS5 and Vector (`VectorWatermark::to_persisted_watermark()`) converge onto this contract.
+- Owner F verified consumption-state watermark: `memory-runtime::DerivedIndexWatermark`, produced solely through `convert_persisted_watermarks` (`RT-07`).
 
 ### 10.2 Consumer Impact
 
-Runtime consumers continue using `IndexWatermark`.
+Runtime and cross-track consumers convert `PersistedIndexWatermark` (or alias `IndexWatermark`) into `DerivedIndexWatermark`; SQLite FTS5 and Vector converge onto `PersistedIndexWatermark`.
 
-SQLite consumers migrate to `Fts5PersistedIndexWatermark`.
-
-The serde wire format remains unchanged. The public API undergoes a breaking change.
+Both serde wire format and existing public APIs remain backward compatible (zero breaking changes).
 
 ### 10.3 Dependency Changes
 
@@ -475,8 +465,8 @@ R08 is committed independently.
 
 ### 10.5 Acceptance Criteria
 
-- Runtime retains the original type.
-- The SQLite side changes to `Fts5PersistedIndexWatermark`.
+- L1 `memory-storage` owns persisted `PersistedIndexWatermark` (with `IndexWatermark` compatibility alias), and `memory-runtime` owns verified `DerivedIndexWatermark` (`RT-07`).
+- SQLite FTS5 and Vector (`VectorWatermark::to_persisted_watermark()`) converge onto `PersistedIndexWatermark`.
 - The five fields and existing serde wire format remain unchanged.
 - `cargo check --workspace` passes.
 

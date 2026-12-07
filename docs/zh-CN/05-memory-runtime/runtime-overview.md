@@ -208,7 +208,7 @@ Owner G 负责 Memory Context 验证、变更、`ContextVersion` 创建与持久
 
 Owner D 负责 Canonical Memory 提交位置语义、权威 `CanonicalCommitCursor` 和 `ForgetFenceGeneration`。
 
-Owner E 负责编译、派生索引投影、索引发布，以及 `IndexWatermark` 的生成与推进。
+Owner E 负责编译、派生索引投影与索引发布进度输入，不拥有 `IndexWatermark` 类型或语义权威（按 V3 `BR-02b` / `RT-07`，L1 `memory-storage` 拥有持久化原型 `PersistedIndexWatermark`［兼容别名 `IndexWatermark`］，Owner F `memory-runtime` 拥有消费态验证水位 `DerivedIndexWatermark`）。
 
 Owner F 负责检索阶段对 `IndexWatermark` 的消费、新鲜度评估、检索一致性执行，以及对过期或未授权候选项的 Runtime 抑制。
 
@@ -240,7 +240,7 @@ Activation MUST 在相关性、优先级或预算评估之前执行 Forget、权
 
 当覆盖不足且策略允许降级时，Non-STRICT 一致性 MAY 仅返回明确标记为 `PARTIAL` 的结果；MUST NOT 报告 `COMPLETE`，也 MUST NOT 绕过权限或 Forget 验证。
 
-Owner E 负责生成并发布投影 Watermark。Owner F 负责消费和评估这些 Watermark。Owner I 仍然是权限和全局 Forget 策略的权威负责人；Owner D 仍然是规范提交与 Forget Fence 状态的权威负责人。
+Owner E 向 L1 `memory-storage::PersistedIndexWatermark`（兼容别名 `IndexWatermark`）提供派生索引投影与发布进度输入；Owner F（`memory-runtime`）经 `RT-07` 单一可审计转换拥有消费态验证水位 `DerivedIndexWatermark` 与检索新鲜度裁决；Owner I 仍然是实时鉴权、`PermissionEpoch` 和全局 Forget 策略的权威负责人；Owner D 仍然是规范提交与 Forget Fence 状态的权威负责人。
 
 ### Forget Fence 与 Commit 边界
 
@@ -289,7 +289,7 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 | Owner | 必须确认的范围 | 签署状态 |
 |---|---|---|
 | D | CanonicalCommitCursor、ForgetFenceGeneration、规范提交和 Fence 权威性 | PENDING |
-| E | 编译、派生索引投影、发布、IndexWatermark 和重放语义 | PENDING |
+| E | 编译、派生索引投影、发布进度输入和重放语义（非 `IndexWatermark` 权威） | PENDING |
 | F | 检索、激活、Watermark 消费、新鲜度和 Runtime 执行 | PENDING |
 | G | RuntimeContextProposal 接收、Context 提交边界和 DeliveryLedger 分离 | PENDING |
 | I | PermissionEpoch、授权、撤销和全局 Forget 策略 | PENDING |

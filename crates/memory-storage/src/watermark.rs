@@ -38,7 +38,7 @@ pub struct IndexAuthoritySnapshot {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct IndexWatermark {
+pub struct PersistedIndexWatermark {
     pub partition_id: String,
     pub partition_kind: IndexPartitionKind,
     /// Highest canonical commit the partition claims to have applied.
@@ -57,7 +57,11 @@ pub struct IndexWatermark {
     pub has_gap: bool,
 }
 
-impl IndexWatermark {
+/// Compatibility alias preserving the legacy `IndexWatermark` name for
+/// downstream callers while `PersistedIndexWatermark` is the canonical contract.
+pub type IndexWatermark = PersistedIndexWatermark;
+
+impl PersistedIndexWatermark {
     /// Watermark of a partition that reports no fence, epoch, lifecycle cursor
     /// or schema tag.
     ///

@@ -41,7 +41,7 @@ Upon integration of this document, the public type names and ownership decisions
 | R05 | `bmcp-protocol::evidence::EvidenceKind` | 协议 wire 事件类型 |
 | R06 | `memory-authorization::ForgetFence` | OWNER 侧内存策略对象 |
 | R07 | `memory-authorization::ForgetFenceError` | OWNER 侧策略错误类型 |
-| R08 | `memory-runtime::IndexWatermark` | OWNER 侧 runtime 水位 |
+| R08 | `memory-storage::PersistedIndexWatermark`（别名 `IndexWatermark`）+ `memory-runtime::DerivedIndexWatermark` | V3 `BR-02b` / `RT-07` 分层水位（持久化原型 vs 消费态验证水位） |
 | R09 | `memory-authorization::PermissionEpoch`、`memory-runtime::PermissionEpoch` | runtime 路径通过 re-export 指向 authorization OWNER 类型 |
 | R10 | `memory-domain::Provenance` | OWNER 侧领域溯源实体 |
 
@@ -61,7 +61,7 @@ The retained paths define the intended public API after implementation. R01 and 
 | R05 | `EvidenceKind` | `EvidenceSourceKind` | `memory-domain` | 不保留 |
 | R06 | `ForgetFence` | `SqliteForgetFenceStore` | `memory-event-store-sqlite` | 不保留 |
 | R07 | `ForgetFenceError` | `SqliteForgetFenceStoreError` | `memory-event-store-sqlite` | 不保留 |
-| R08 | `IndexWatermark` | `Fts5PersistedIndexWatermark` | `memory-storage-sqlite` | 不保留 |
+| R08 | `IndexWatermark` / `VectorWatermark` | `PersistedIndexWatermark`（别名 `IndexWatermark`）+ `DerivedIndexWatermark` | `memory-storage` / `memory-runtime` / `memory-storage-sqlite` | 保留 `IndexWatermark` 兼容别名 |
 | R10 | `Provenance` | `CompilerStageProvenance` | `memory-compiler` | 不保留 |
 
 R01、R09 不属于改名组，采用 re-export：
@@ -312,7 +312,7 @@ The eight commit units and their order are frozen. R03/R04 and all seven R09 cha
 - [ ] R05 OWNER 为 `bmcp-protocol`。
 - [ ] R06 OWNER 为 `memory-authorization`。
 - [ ] R07 OWNER 为 `memory-authorization`。
-- [ ] R08 OWNER 为 `memory-runtime`。
+- [x] R08 按 V3 `BR-02b` / `RT-07` 统一：`memory-storage` 拥有持久化 `PersistedIndexWatermark`（别名 `IndexWatermark`），`memory-runtime` 拥有消费态 `DerivedIndexWatermark`。
 - [ ] R09 OWNER 为 `memory-authorization`。
 - [ ] R10 OWNER 为 `memory-domain`。
 
@@ -325,7 +325,7 @@ The eight commit units and their order are frozen. R03/R04 and all seven R09 cha
 - [ ] R05 领域类型改名为 `EvidenceSourceKind`。
 - [ ] R06 SQLite 类型改名为 `SqliteForgetFenceStore`。
 - [ ] R07 SQLite 错误类型改名为 `SqliteForgetFenceStoreError`。
-- [ ] R08 SQLite 类型改名为 `Fts5PersistedIndexWatermark`。
+- [x] R08 SQLite FTS5 与 Vector（`VectorWatermark::to_persisted_watermark()`）统一收口至 `PersistedIndexWatermark`（取代旧 `Fts5PersistedIndexWatermark` 方案）。
 - [ ] R09 runtime 使用 authorization 类型并 re-export。
 - [ ] R10 compiler 类型改名为 `CompilerStageProvenance`。
 

@@ -4,9 +4,10 @@ use memory_runtime::{
     convert_persisted_watermarks, AuthorityPortResult, AuthorizationAuthority,
     AuthorizationSnapshot, CanonicalCommitAuthority, CanonicalCommitCursor, ForgetFenceAuthority,
     ForgetFenceCursor, GapState, IdentityResolver, IndexPartitionKind, IndexWatermark,
-    PermissionEpoch, ResolvedPrincipal, TrustedPartitionRegistry, VerifiedIndexAuthority,
-    VerifiedIndexGeneration, VerifiedReadAuthority, VerifiedReadAuthorityFactory,
-    VerifiedReadContext, VerifiedReadError, VerifiedReadRequest, WatermarkConvertError,
+    PermissionEpoch, PersistedIndexWatermark, ResolvedPrincipal, TrustedPartitionRegistry,
+    VerifiedIndexAuthority, VerifiedIndexGeneration, VerifiedReadAuthority,
+    VerifiedReadAuthorityFactory, VerifiedReadContext, VerifiedReadError, VerifiedReadRequest,
+    WatermarkConvertError,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -690,4 +691,28 @@ fn rt07_watermark_conversion_preserves_gaps() {
     assert_eq!(observed, vec![expected]);
 
     println!("RT07_WATERMARK_CONVERSION_PRESERVES_GAPS");
+}
+
+#[test]
+fn persisted_index_watermark_contract_feeds_convert_persisted_watermarks() {
+    let vector_persisted = PersistedIndexWatermark {
+        partition_id: "vector-primary".to_owned(),
+        partition_kind: IndexPartitionKind::Vector,
+        applied_through: CanonicalCommitCursor::new(120),
+        applied_fence_cursor: Some(ForgetFenceCursor::new(40)),
+        permission_epoch: Some(PermissionEpoch::new(7)),
+        applied_lifecycle_cursor: None,
+        index_generation: 9,
+        schema_version: None,
+        has_gap: false,
+    };
+    let converted = convert(&[vector_persisted]).expect("vector persisted watermark converts");
+    assert_eq!(converted.len(), 1);
+    assert_eq!(converted[0].partition_id(), "vector-primary");
+    assert_eq!(converted[0].partition_kind(), IndexPartitionKind::Vector);
+    assert_eq!(converted[0].gap_state(), GapState::KnownNoGap);
+    assert_eq!(
+        converted[0].verified_generation(),
+        Some(VerifiedIndexGeneration(9))
+    );
 }

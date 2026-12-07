@@ -7,7 +7,7 @@ use memory_domain::{
     MemoryVersion, OpaqueId, PermissionEpoch, ScopeRef,
 };
 use memory_storage::{IndexAuthoritySnapshot, StorageError};
-pub use memory_storage::{IndexPartitionKind, IndexWatermark};
+pub use memory_storage::{IndexPartitionKind, IndexWatermark, PersistedIndexWatermark};
 use rusqlite::{params, Connection, OptionalExtension};
 
 const FTS_SCHEMA_VERSION: &str = "2";
@@ -184,6 +184,20 @@ impl SqliteMemoryStorage {
         read_fts5_partition_authority(&self.connection, partition_id)
     }
 
+    /// Read the FTS5 partition watermark joined with its optional persisted
+    /// authority snapshot in a single SQLite read statement.
+    ///
+    /// When no authority row exists, `applied_fence_cursor`, `permission_epoch`
+    /// remain `None` and `has_gap` stays `false` so downstream `GapState`
+    /// fails closed as `Unknown`. `index_generation` always reflects the
+    /// FTS5-local generation and is never overwritten by `verified_generation`.
+    pub fn fts5_index_watermark_with_authority(
+        &self,
+        partition_id: &str,
+    ) -> Result<Option<PersistedIndexWatermark>, StorageError> {
+        read_fts5_watermark_with_authority(&self.connection, partition_id)
+    }
+
     pub fn rebuild_fts5_index(
         &mut self,
         partition_id: &str,
@@ -276,6 +290,7 @@ impl SqliteMemoryStorage {
         let authority = SqliteDAuthority;
 
         let watermark = self.fts5_watermark(&request.partition_id)?;
+        let partition_authority = self.fts5_partition_authority(&request.partition_id)?;
 
         // The authoritative canonical commit cursor is read from
         // authoritative_canonical_fences; it is not interchangeable with
@@ -284,7 +299,12 @@ impl SqliteMemoryStorage {
             i64::try_from(authority.read_canonical_commit_cursor(&self.connection)?)
                 .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        let stale = match watermark.as_ref() {
+        let authority_has_gap = partition_authority
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.has_gap);
+
+        let stale = authority_has_gap
+            || match watermark.as_ref() {
             Some(watermark) => {
                 // A value that no longer fits i64 is necessarily ahead of any
                 // stored cursor, so it cannot be stale on the cursor axis.
@@ -574,6 +594,142 @@ fn read_fts5_watermark(
         index_generation: generation,
         schema_version: Some(schema_version),
         has_gap: false,
+    }))
+}
+
+#[allow(clippy::type_complexity)]
+fn read_fts5_watermark_with_authority(
+    connection: &Connection,
+    partition_id: &str,
+) -> Result<Option<PersistedIndexWatermark>, StorageError> {
+    let row: Option<(
+        String,
+        i64,
+        i64,
+        i64,
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    )> = connection
+        .query_row(
+            "SELECT w.partition_id, w.generation,
+                    w.applied_canonical_cursor, w.applied_lifecycle_cursor,
+                    w.schema_version,
+                    a.partition_id,
+                    typeof(a.applied_fence_cursor),
+                    CAST(a.applied_fence_cursor AS TEXT),
+                    typeof(a.permission_epoch),
+                    CAST(a.permission_epoch AS TEXT),
+                    typeof(a.verified_generation),
+                    CAST(a.verified_generation AS TEXT),
+                    typeof(a.has_gap),
+                    CAST(a.has_gap AS TEXT)
+             FROM fts5_index_watermarks AS w
+             LEFT JOIN fts5_partition_authority AS a
+               ON a.partition_id = w.partition_id
+             WHERE w.partition_id = ?1",
+            params![partition_id],
+            |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                    row.get(6)?,
+                    row.get(7)?,
+                    row.get(8)?,
+                    row.get(9)?,
+                    row.get(10)?,
+                    row.get(11)?,
+                    row.get(12)?,
+                    row.get(13)?,
+                ))
+            },
+        )
+        .optional()
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    let Some((
+        partition_id,
+        generation,
+        canonical,
+        lifecycle,
+        schema_version,
+        authority_partition_id,
+        fence_type,
+        fence_text,
+        epoch_type,
+        epoch_text,
+        verified_gen_type,
+        verified_gen_text,
+        gap_type,
+        gap_text,
+    )) = row
+    else {
+        return Ok(None);
+    };
+
+    let generation = u64::try_from(generation).map_err(|_| StorageError::InvalidSchema)?;
+    let canonical = u64::try_from(canonical).map_err(|_| StorageError::InvalidSchema)?;
+    let lifecycle = u64::try_from(lifecycle).map_err(|_| StorageError::InvalidSchema)?;
+
+    let (applied_fence_cursor, permission_epoch, has_gap) = if authority_partition_id.is_some() {
+        fn parse_strict_integer(
+            type_name: Option<String>,
+            value: Option<String>,
+        ) -> Result<i64, StorageError> {
+            if type_name.as_deref() != Some("integer") {
+                return Err(StorageError::InvalidSchema);
+            }
+            value
+                .as_deref()
+                .ok_or(StorageError::InvalidSchema)?
+                .parse::<i64>()
+                .map_err(|_| StorageError::InvalidSchema)
+        }
+
+        let fence = parse_strict_integer(fence_type, fence_text)?;
+        let epoch = parse_strict_integer(epoch_type, epoch_text)?;
+        let verified_generation = parse_strict_integer(verified_gen_type, verified_gen_text)?;
+        let gap = parse_strict_integer(gap_type, gap_text)?;
+
+        let fence = u64::try_from(fence).map_err(|_| StorageError::InvalidSchema)?;
+        let epoch = u64::try_from(epoch).map_err(|_| StorageError::InvalidSchema)?;
+        let verified_generation =
+            u64::try_from(verified_generation).map_err(|_| StorageError::InvalidSchema)?;
+
+        if verified_generation == 0 || (gap != 0 && gap != 1) {
+            return Err(StorageError::InvalidSchema);
+        }
+
+        (
+            Some(ForgetFenceCursor::new(fence)),
+            Some(PermissionEpoch::new(epoch)),
+            gap == 1,
+        )
+    } else {
+        (None, None, false)
+    };
+
+    Ok(Some(PersistedIndexWatermark {
+        partition_id,
+        partition_kind: IndexPartitionKind::Fts5,
+        applied_through: CanonicalCommitCursor::new(canonical),
+        applied_fence_cursor,
+        permission_epoch,
+        applied_lifecycle_cursor: Some(LifecycleEventCursor::new(lifecycle)),
+        index_generation: generation,
+        schema_version: Some(schema_version),
+        has_gap,
     }))
 }
 
@@ -2019,5 +2175,74 @@ mod tests {
             db.fts5_partition_authority("bad-generation"),
             Err(StorageError::InvalidSchema)
         );
+    }
+
+    #[test]
+    fn f_tc_20_index_watermark_with_authority_joins_faithfully_and_preserves_gap() {
+        let mut db = storage();
+        let wm = watermark("p-auth", 7, 100, 30);
+        let snap = authority_snapshot(12, 9, 44, false);
+
+        db.advance_fts5_watermark_with_authority(&wm, Some(&snap))
+            .unwrap();
+
+        let joined = db
+            .fts5_index_watermark_with_authority("p-auth")
+            .unwrap()
+            .unwrap();
+        assert_eq!(joined.partition_id, "p-auth");
+        assert_eq!(joined.partition_kind, IndexPartitionKind::Fts5);
+        assert_eq!(joined.applied_through, CanonicalCommitCursor::new(100));
+        assert_eq!(joined.applied_fence_cursor, Some(ForgetFenceCursor::new(12)));
+        assert_eq!(joined.permission_epoch, Some(PermissionEpoch::new(9)));
+        assert_eq!(joined.index_generation, 7);
+        assert!(!joined.has_gap);
+
+        // Gap flag persisted in fts5_partition_authority must surface through
+        // the single-statement join and block Strict search.
+        let scope = scope("gap-scope");
+        insert(&mut db, "m-gap", "gap searchable token", std::slice::from_ref(&scope)).unwrap();
+        let gap_snap = authority_snapshot(12, 9, 45, true);
+        db.advance_fts5_watermark_with_authority(&wm, Some(&gap_snap))
+            .unwrap();
+
+        let gapped = db
+            .fts5_index_watermark_with_authority("p-auth")
+            .unwrap()
+            .unwrap();
+        assert!(gapped.has_gap);
+        assert_eq!(gapped.index_generation, 7);
+
+        assert!(matches!(
+            search(
+                &db,
+                "p-auth",
+                "searchable",
+                std::slice::from_ref(&scope),
+                Fts5ConsistencyMode::Strict,
+            ),
+            Err(StorageError::StaleVersion)
+        ));
+        let partial = search(
+            &db,
+            "p-auth",
+            "searchable",
+            &[scope],
+            Fts5ConsistencyMode::NonStrict,
+        )
+        .unwrap();
+        assert_eq!(partial.completeness, Fts5SearchCompleteness::Partial);
+
+        // Without an authority row, authority dimensions stay None.
+        db.advance_fts5_watermark(&watermark("p-no-auth", 3, 50, 10))
+            .unwrap();
+        let unverified = db
+            .fts5_index_watermark_with_authority("p-no-auth")
+            .unwrap()
+            .unwrap();
+        assert_eq!(unverified.applied_fence_cursor, None);
+        assert_eq!(unverified.permission_epoch, None);
+        assert!(!unverified.has_gap);
+        assert_eq!(unverified.index_generation, 3);
     }
 }

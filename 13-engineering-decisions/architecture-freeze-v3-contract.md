@@ -186,7 +186,7 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 | Crate / Workspace Member | Layer | Dependencies / Ownership |
 |---|---|---|
 | `memory-domain` | L0 | none |
-| `memory-storage` | L1 | `memory-domain`（`IndexWatermark` 的唯一所有者） |
+| `memory-storage` | L1 | `memory-domain`（持久化原型 `PersistedIndexWatermark`［兼容别名 `IndexWatermark`］的唯一所有者） |
 | `memory-event-store` | L1 | `memory-domain`；依据 `BR-07` 拆分为 7 个正交能力 Ports |
 | `memory-authorization` | L1 | `memory-domain`（签发 `AuthorizationEvidence`；不持有任何 D Fence 持久化权威） |
 | `memory-context` | — | `memory-domain` |
@@ -296,7 +296,7 @@ Lock timeout、busy retry limits、WAL init、migration write locks 和 full-tab
 
 必须保持以下两者相互独立：
 
-- `memory-storage::IndexWatermark`：持久化状态。
+- `memory-storage::PersistedIndexWatermark`（兼容别名 `IndexWatermark`）：持久化原型水位状态（SQLite FTS5 与 Vector `VectorWatermark::to_persisted_watermark()` 统一收口）。
 - `memory-runtime::DerivedIndexWatermark`：经过验证的运行时状态。
 
 两者之间只能通过一个明确、可审计的纯转换函数关联。
@@ -1139,7 +1139,7 @@ SQLite 写入协调及 D Fence 权威必须避免物理文件、连接、事务�
 
 **冻结约束：**
 
-- `memory-storage::IndexWatermark` 表示 persisted state。
+- `memory-storage::PersistedIndexWatermark`（兼容别名 `IndexWatermark`）表示 persisted state。
 - `memory-runtime::DerivedIndexWatermark` 表示 verified runtime state。
 - 两者通过一个明确、可审计的纯转换函数关联。
 - 不得伪造 `verified_generation`。
