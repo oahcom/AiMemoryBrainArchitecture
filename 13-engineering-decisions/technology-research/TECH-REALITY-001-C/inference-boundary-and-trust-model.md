@@ -222,7 +222,7 @@ The following distinctions are normative and must remain visible in implementati
 
 ## 完整中文版本
 
-# 推理边界与信任模型
+## 推理边界与信任模型
 
 ## 1. 目的与状态
 

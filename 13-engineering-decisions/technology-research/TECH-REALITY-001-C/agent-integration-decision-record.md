@@ -93,7 +93,7 @@ A decision entry is not approval evidence. This file cannot prove Owner acceptan
 
 ## 完整中文版本
 
-# Agent 集成决策记录
+## Agent 集成决策记录
 
 证据层：EVIDENCE；除非存在可归属的 Owner 批准，决策仍为提案。
 本登记不是架构宪章、实现规范或批准记录。

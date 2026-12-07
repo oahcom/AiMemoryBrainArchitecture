@@ -1,5 +1,5 @@
 # TECH-REALITY-001-C — Principal Agent Integration Research
-# 首席 Agent 集成技术现实性研究
+## 首席 Agent 集成技术现实性研究
 
 **Task:** TECH-REALITY-001-C
 **Owner:** C — Agent Integration
@@ -301,7 +301,7 @@ Cannot prove: approval or completion from a change-log entry.
 
 ## 完整中文版本
 
-# 首席 Agent 集成技术现实性研究
+## 首席 Agent 集成技术现实性研究
 
 **任务：** TECH-REALITY-001-C
 **Owner：** C — Agent Integration

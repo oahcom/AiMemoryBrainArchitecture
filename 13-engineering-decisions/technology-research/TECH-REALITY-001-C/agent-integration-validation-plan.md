@@ -75,7 +75,7 @@ C validation covers C-owned artifacts and evidence binding only. I and G retain 
 
 ## 完整中文版本
 
-# Agent 集成验证计划
+## Agent 集成验证计划
 
 证据层：EVIDENCE。
 执行状态：除非绑定精确测试 HEAD，否则为 NOT YET MEASURED。

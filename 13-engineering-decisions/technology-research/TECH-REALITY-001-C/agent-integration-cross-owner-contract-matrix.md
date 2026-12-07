@@ -89,7 +89,7 @@ This matrix cannot prove production behavior, authorization, Forget completion, 
 
 ## 完整中文版本
 
-# Agent Integration 跨 Owner 契约矩阵
+## Agent Integration 跨 Owner 契约矩阵
 
 证据层：EVIDENCE。
 状态：跨 Owner 约束，不代表 Owner 批准或架构冻结。

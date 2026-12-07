@@ -61,7 +61,7 @@ This directory cannot prove that validation ran, that a gate passed, or that pro
 
 ## 完整中文版本
 
-# 校验索引
+## 校验索引
 
 证据层：EVIDENCE。
 执行状态：除非记录了已检查结果，否则为 NOT YET MEASURED。

@@ -64,7 +64,7 @@ It does not select a framework, Provider SDK, language, process topology, reposi
 
 ## 完整中文版本
 
-# Agent 集成边界
+## Agent 集成边界
 
 证据层：C 侧集成边界提案。
 状态：EVIDENCE；实现符合性仍为 NOT YET MEASURED。

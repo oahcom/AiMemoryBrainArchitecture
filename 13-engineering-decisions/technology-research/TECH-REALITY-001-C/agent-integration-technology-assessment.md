@@ -66,7 +66,7 @@ No comparative performance benchmark, production failure test or end-to-end resu
 
 ## 完整中文版本
 
-# Agent 集成技术评估
+## Agent 集成技术评估
 
 证据层：EVIDENCE。
 技术决定是 C 侧研究处置，不是生产或跨 Owner 批准。

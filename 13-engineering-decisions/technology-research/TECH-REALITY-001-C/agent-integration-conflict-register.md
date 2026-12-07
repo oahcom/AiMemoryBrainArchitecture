@@ -94,7 +94,7 @@ This register cannot prove authorization, audit admissibility, Forget completion
 
 ## 完整中文版本
 
-# Agent 集成冲突登记
+## Agent 集成冲突登记
 
 证据层：EVIDENCE；未决记录保持 OPEN。
 目的：登记跨 Owner 冲突，不替其他 Owner 作出契约决定。

@@ -80,7 +80,7 @@ This document cannot prove runtime implementation, exactly-once effects, Provide
 
 ## 完整中文版本
 
-# Agent 集成失败语义
+## Agent 集成失败语义
 
 证据层：EVIDENCE；全 Runtime 符合性为 NOT YET MEASURED。
 本文是 C 侧语义提案，不是实现证明。
