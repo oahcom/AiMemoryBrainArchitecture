@@ -2430,6 +2430,6 @@ pub use delivery_stage::{
 
 pub mod verified_batch;
 pub use verified_batch::{
-    BatchFreshnessError, BatchSealAuthority, BatchVerificationStamp, VerifiedCandidateBatch,
-    VerifiedItemDigest,
+    BatchFreshnessError, BatchSealAuthority, BatchSealVerifier, BatchVerificationStamp,
+    VerifiedCandidateBatch, VerifiedItemDigest,
 };

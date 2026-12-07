@@ -1,7 +1,7 @@
 //! Type-gated context builder accepting only a sealed [`VerifiedCandidateBatch`].
 
 use memory_domain::{
-    BatchSealAuthority, ForgetFenceCursor, OpaqueId, PermissionEpoch, VerifiedCandidateBatch,
+    BatchSealVerifier, ForgetFenceCursor, OpaqueId, PermissionEpoch, VerifiedCandidateBatch,
     VerifiedItemDigest,
 };
 
@@ -68,9 +68,42 @@ impl VerifiedItemDigest for ContextCandidate {
     }
 }
 
+/// Composition-root context builder holding an immutable verification-only
+/// [`BatchSealVerifier`]. Callers cannot supply an ad-hoc authority at call time.
+#[derive(Clone, Debug)]
+pub struct VerifiedContextBuilder {
+    verifier: BatchSealVerifier,
+}
+
+impl VerifiedContextBuilder {
+    pub fn new(verifier: BatchSealVerifier) -> Self {
+        Self { verifier }
+    }
+
+    pub fn build_context(
+        &self,
+        identity: ContextIdentity,
+        context_version: u64,
+        budget: ContextBudget,
+        batch: VerifiedCandidateBatch<ContextCandidate>,
+        current_epoch: PermissionEpoch,
+        current_fence: ForgetFenceCursor,
+    ) -> Result<ContextBuildOutcome, ContextError> {
+        build_context_from_verified_batch(
+            identity,
+            context_version,
+            budget,
+            batch,
+            &self.verifier,
+            current_epoch,
+            current_fence,
+        )
+    }
+}
+
 /// Type-gated context builder accepting only a sealed [`VerifiedCandidateBatch`].
 ///
-/// Verifies the authority-bound seal tag and revalidates revocation epoch and
+/// Verifies the verifier-bound seal tag and revalidates revocation epoch and
 /// forget-fence freshness in O(1) before any candidate validation, budget
 /// selection, or rendering runs. Forged or stale batches fail closed immediately.
 pub fn build_context_from_verified_batch(
@@ -78,12 +111,12 @@ pub fn build_context_from_verified_batch(
     context_version: u64,
     budget: ContextBudget,
     batch: VerifiedCandidateBatch<ContextCandidate>,
-    seal_authority: &BatchSealAuthority,
+    seal_verifier: &BatchSealVerifier,
     current_epoch: PermissionEpoch,
     current_fence: ForgetFenceCursor,
 ) -> Result<ContextBuildOutcome, ContextError> {
     let (_stamp, items) = batch
-        .verify_and_unpack(seal_authority, current_epoch, current_fence)
+        .verify_and_unpack(seal_verifier, current_epoch, current_fence)
         .map_err(ContextError::BatchFreshness)?;
 
     build_context_with_selection(identity, context_version, budget, items)
@@ -94,8 +127,8 @@ mod tests {
     use super::*;
     use crate::{content_hash_for, ContextTier};
     use memory_domain::{
-        BatchFreshnessError, BatchVerificationStamp, CanonicalCommitCursor, MemoryLifecycle,
-        ScopeKind, ScopeRef, TaintSet,
+        BatchFreshnessError, BatchSealAuthority, BatchVerificationStamp, CanonicalCommitCursor,
+        MemoryLifecycle, ScopeKind, ScopeRef, TaintSet,
     };
 
     fn id(value: &str) -> OpaqueId {
@@ -154,6 +187,7 @@ mod tests {
     #[test]
     fn build_context_from_verified_batch_succeeds_for_fresh_batch() {
         let seal_authority = BatchSealAuthority::generate();
+        let verifier = seal_authority.verifier();
         let (epoch, fence) = (PermissionEpoch::new(5), ForgetFenceCursor::new(12));
         let candidates = vec![
             candidate("b", ContextTier::P1, 2, "second"),
@@ -161,7 +195,7 @@ mod tests {
         ];
         let batch = VerifiedCandidateBatch::seal(&seal_authority, stamp(epoch, fence), candidates.clone());
         let outcome = build_context_from_verified_batch(
-            identity(), 3, budget(), batch, &seal_authority, epoch, fence,
+            identity(), 3, budget(), batch, &verifier, epoch, fence,
         ).unwrap();
         let expected = build_context_with_selection(identity(), 3, budget(), candidates).unwrap();
         assert_eq!(outcome, expected);
@@ -173,6 +207,7 @@ mod tests {
     #[test]
     fn build_context_from_verified_batch_fails_closed_on_epoch_drift() {
         let seal_authority = BatchSealAuthority::generate();
+        let verifier = seal_authority.verifier();
         let (verified_epoch, current_epoch) = (PermissionEpoch::new(5), PermissionEpoch::new(6));
         let fence = ForgetFenceCursor::new(12);
         let batch = VerifiedCandidateBatch::seal(
@@ -182,7 +217,7 @@ mod tests {
         );
         let invalid_budget = ContextBudget { max_entries: 0, max_rendered_bytes: 0 };
         let err = build_context_from_verified_batch(
-            identity(), 1, invalid_budget, batch, &seal_authority, current_epoch, fence,
+            identity(), 1, invalid_budget, batch, &verifier, current_epoch, fence,
         ).unwrap_err();
         assert_eq!(err, ContextError::BatchFreshness(BatchFreshnessError::PermissionEpochStale {
             verified: verified_epoch, current: current_epoch,
@@ -192,6 +227,7 @@ mod tests {
     #[test]
     fn build_context_from_verified_batch_fails_closed_on_forget_fence_drift() {
         let seal_authority = BatchSealAuthority::generate();
+        let verifier = seal_authority.verifier();
         let epoch = PermissionEpoch::new(5);
         let (verified_fence, current_fence) = (ForgetFenceCursor::new(12), ForgetFenceCursor::new(13));
         let batch = VerifiedCandidateBatch::seal(
@@ -200,7 +236,7 @@ mod tests {
             vec![candidate("a", ContextTier::P0, 1, "ok")],
         );
         let err = build_context_from_verified_batch(
-            identity(), 0, budget(), batch, &seal_authority, epoch, current_fence,
+            identity(), 0, budget(), batch, &verifier, epoch, current_fence,
         ).unwrap_err();
         assert_eq!(err, ContextError::BatchFreshness(BatchFreshnessError::ForgetFenceStale {
             verified: verified_fence, current: current_fence,
@@ -211,6 +247,7 @@ mod tests {
     fn build_context_from_verified_batch_fails_closed_on_forged_seal_authority() {
         let trusted_authority = BatchSealAuthority::generate();
         let forged_authority = BatchSealAuthority::generate();
+        let trusted_verifier = trusted_authority.verifier();
         let (epoch, fence) = (PermissionEpoch::new(5), ForgetFenceCursor::new(12));
         let forged_batch = VerifiedCandidateBatch::seal(
             &forged_authority,
@@ -219,8 +256,37 @@ mod tests {
         );
         let invalid_budget = ContextBudget { max_entries: 0, max_rendered_bytes: 0 };
         let err = build_context_from_verified_batch(
-            identity(), 0, invalid_budget, forged_batch, &trusted_authority, epoch, fence,
+            identity(), 0, invalid_budget, forged_batch, &trusted_verifier, epoch, fence,
         ).unwrap_err();
         assert_eq!(err, ContextError::BatchFreshness(BatchFreshnessError::InvalidSeal));
+    }
+
+    #[test]
+    fn verified_context_builder_accepts_trusted_and_rejects_forged_authority_batch() {
+        let trusted_authority = BatchSealAuthority::generate();
+        let forged_authority = BatchSealAuthority::generate();
+        let builder = VerifiedContextBuilder::new(trusted_authority.verifier());
+        let (epoch, fence) = (PermissionEpoch::new(5), ForgetFenceCursor::new(12));
+
+        let forged_batch = VerifiedCandidateBatch::seal(
+            &forged_authority,
+            stamp(epoch, fence),
+            vec![candidate("a", ContextTier::P0, 1, "forged")],
+        );
+        let err = builder
+            .build_context(identity(), 1, budget(), forged_batch, epoch, fence)
+            .unwrap_err();
+        assert_eq!(err, ContextError::BatchFreshness(BatchFreshnessError::InvalidSeal));
+
+        let trusted_batch = VerifiedCandidateBatch::seal(
+            &trusted_authority,
+            stamp(epoch, fence),
+            vec![candidate("a", ContextTier::P0, 1, "trusted")],
+        );
+        let outcome = builder
+            .build_context(identity(), 1, budget(), trusted_batch, epoch, fence)
+            .unwrap();
+        assert_eq!(outcome.snapshot.entries.len(), 1);
+        assert_eq!(outcome.snapshot.entries[0].rendered_content, "trusted");
     }
 }

@@ -241,7 +241,7 @@ mod tests {
         );
         assert_eq!(
             batch.clone().verify_and_unpack(
-                &wrong_authority,
+                &wrong_authority.verifier(),
                 PermissionEpoch::new(2),
                 ForgetFenceCursor::new(10),
             ),
@@ -249,7 +249,7 @@ mod tests {
         );
         let (stamp, items) = batch
             .verify_and_unpack(
-                &seal_authority,
+                &seal_authority.verifier(),
                 PermissionEpoch::new(2),
                 ForgetFenceCursor::new(10),
             )

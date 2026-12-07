@@ -15,6 +15,19 @@
 //! let stamp = BatchVerificationStamp::new("t", PermissionEpoch::new(1), ForgetFenceCursor::new(1), CanonicalCommitCursor::new(1)).unwrap();
 //! let _tampered = VerifiedCandidateBatch::seal(&auth, stamp, vec![Item("a")]).map_items(|_| Item("b"));
 //! ```
+//! `BatchSealVerifier` holds verification-only privilege and cannot seal or be forged:
+//! ```compile_fail
+//! use memory_domain::{BatchSealAuthority, BatchSealVerifier, BatchVerificationStamp, CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch, VerifiedCandidateBatch, VerifiedItemDigest};
+//! struct Item(&'static str);
+//! impl VerifiedItemDigest for Item { fn verified_item_digest(&self) -> String { self.0.into() } }
+//! let verifier: BatchSealVerifier = BatchSealAuthority::generate().verifier();
+//! let stamp = BatchVerificationStamp::new("t", PermissionEpoch::new(1), ForgetFenceCursor::new(1), CanonicalCommitCursor::new(1)).unwrap();
+//! let _forged = VerifiedCandidateBatch::seal(&verifier, stamp, vec![Item("a")]);
+//! ```
+//! ```compile_fail
+//! use memory_domain::BatchSealVerifier;
+//! let _forged = BatchSealVerifier { authority_id: 1, secret: [0; 32] };
+//! ```
 
 use std::collections::hash_map::RandomState;
 use std::fmt;
@@ -47,11 +60,30 @@ impl BatchSealAuthority {
         }
         Self { authority_id, secret }
     }
+
+    /// Derives a verification-only handle bound to this authority.
+    pub fn verifier(&self) -> BatchSealVerifier {
+        BatchSealVerifier { authority_id: self.authority_id, secret: self.secret }
+    }
 }
 
 impl fmt::Debug for BatchSealAuthority {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("BatchSealAuthority").field("authority_id", &self.authority_id).finish_non_exhaustive()
+    }
+}
+
+/// Read-only verification handle derived from a [`BatchSealAuthority`].
+/// Can verify and unpack batches, but cannot mint or seal new ones.
+#[derive(Clone)]
+pub struct BatchSealVerifier {
+    authority_id: u64,
+    secret: [u8; 32],
+}
+
+impl fmt::Debug for BatchSealVerifier {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("BatchSealVerifier").field("authority_id", &self.authority_id).finish_non_exhaustive()
     }
 }
 
@@ -135,22 +167,22 @@ impl<T: VerifiedItemDigest> VerifiedCandidateBatch<T> {
         stamp: BatchVerificationStamp,
         items: Vec<T>,
     ) -> Self {
-        let seal_tag = compute_seal_tag(authority, &stamp, &items);
+        let seal_tag = compute_seal_tag(authority.authority_id, &authority.secret, &stamp, &items);
         Self { authority_id: authority.authority_id, stamp, items, seal_tag }
     }
 
-    /// Verifies the authority-bound seal tag, revalidates epoch/fence freshness
+    /// Verifies the verifier-bound seal tag, revalidates epoch/fence freshness
     /// in O(1), and unpacks `(stamp, items)` only if every check succeeds.
     pub fn verify_and_unpack(
         self,
-        authority: &BatchSealAuthority,
+        verifier: &BatchSealVerifier,
         current_epoch: PermissionEpoch,
         current_fence: ForgetFenceCursor,
     ) -> Result<(BatchVerificationStamp, Vec<T>), BatchFreshnessError> {
-        if self.authority_id != authority.authority_id {
+        if self.authority_id != verifier.authority_id {
             return Err(BatchFreshnessError::InvalidSeal);
         }
-        let expected = compute_seal_tag(authority, &self.stamp, &self.items);
+        let expected = compute_seal_tag(verifier.authority_id, &verifier.secret, &self.stamp, &self.items);
         if !constant_time_eq(&self.seal_tag, &expected) {
             return Err(BatchFreshnessError::InvalidSeal);
         }
@@ -199,14 +231,15 @@ fn push_len_prefixed(buf: &mut Vec<u8>, bytes: &[u8]) {
 }
 
 fn compute_seal_tag<T: VerifiedItemDigest>(
-    authority: &BatchSealAuthority,
+    authority_id: u64,
+    secret: &[u8; 32],
     stamp: &BatchVerificationStamp,
     items: &[T],
 ) -> [u8; 32] {
     let mut payload = Vec::with_capacity(128 + items.len() * 64);
     payload.extend_from_slice(b"aimba.verified_candidate_batch.seal.v1\0");
-    payload.extend_from_slice(&authority.secret);
-    payload.extend_from_slice(&authority.authority_id.to_be_bytes());
+    payload.extend_from_slice(secret);
+    payload.extend_from_slice(&authority_id.to_be_bytes());
     push_len_prefixed(&mut payload, stamp.tenant_id.as_bytes());
     payload.extend_from_slice(&stamp.permission_epoch.value().to_be_bytes());
     payload.extend_from_slice(&stamp.forget_fence_cursor.value().to_be_bytes());
@@ -216,7 +249,7 @@ fn compute_seal_tag<T: VerifiedItemDigest>(
         let digest = item.verified_item_digest();
         push_len_prefixed(&mut payload, digest.as_bytes());
     }
-    payload.extend_from_slice(&authority.secret);
+    payload.extend_from_slice(secret);
     sha256_bytes(&payload)
 }
 
@@ -304,16 +337,17 @@ mod tests {
     #[test]
     fn verify_and_unpack_rejects_forged_authority_and_accepts_matching_authority() {
         let trusted = BatchSealAuthority::generate();
+        let verifier = trusted.verifier();
         let forged = BatchSealAuthority::generate();
         let items = vec![TestItem("m1"), TestItem("m2")];
         let forged_batch = VerifiedCandidateBatch::seal(&forged, stamp(), items.clone());
         assert_eq!(
-            forged_batch.verify_and_unpack(&trusted, PermissionEpoch::new(3), ForgetFenceCursor::new(10)),
+            forged_batch.verify_and_unpack(&verifier, PermissionEpoch::new(3), ForgetFenceCursor::new(10)),
             Err(BatchFreshnessError::InvalidSeal)
         );
         let valid_batch = VerifiedCandidateBatch::seal(&trusted, stamp(), items.clone());
         let (unpacked_stamp, unpacked_items) = valid_batch
-            .verify_and_unpack(&trusted, PermissionEpoch::new(3), ForgetFenceCursor::new(10))
+            .verify_and_unpack(&verifier, PermissionEpoch::new(3), ForgetFenceCursor::new(10))
             .unwrap();
         assert_eq!(unpacked_stamp, stamp());
         assert_eq!(unpacked_items, items);
