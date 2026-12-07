@@ -13,7 +13,7 @@ document_metadata:
         value: "93d1d5a6ef728da99c49d721ea207a292cf1a96a10160bb0e0d2861d4c545a48"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "07-agent-integration/agent-integration-overview.md"
         - "PR #430 comments 7061007191, 7061333647 and 7061563540"
@@ -24,7 +24,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "与当前 C 规范源配对的解释性指南；精确 Operation Registry 仍未冻结。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
