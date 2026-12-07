@@ -265,6 +265,20 @@ class TraceabilityTests(unittest.TestCase):
                     stage0_identity_error(AID, fields),
                 )
 
+    def test_stage0_identity_rejects_whitespace_only_date_and_registration_status(self) -> None:
+        for key in ("date", "registration_status"):
+            with self.subTest(key=key):
+                fields = {
+                    "work_item_id": AID,
+                    "title": "Valid title",
+                    "registration_status": "PENDING_COORDINATOR_REGISTRATION",
+                    "date": "2026-12-01",
+                }
+                fields[key] = " \t\n"
+                error = stage0_identity_error(AID, fields)
+                self.assertIsNotNone(error)
+                self.assertIn(key, error)
+
     def test_stage0_identity_rejects_whitespace_only_title(self) -> None:
         fields = {
             "work_item_id": AID,
