@@ -373,3 +373,34 @@ No new implementation or runtime test result is asserted by this addendum.
 | G | Forget 在治理和策略边界上的强制执行 | G Owner | 策略决策记录及执行测试 | PENDING | REQUIRED |
 | H | Forget 经集成接口向下游传播 | H Owner | 集成确认追踪记录及端到端测试 | PENDING | REQUIRED |
 | Storage | 规范数据删除、派生索引清理及持久化验证 | Storage Owner | 删除回执、一致性检查及恢复测试 | PENDING | REQUIRED |
+
+## Bug-07 release-baseline clauses restored from release/2026-12-07
+
+The detailed I-owned identity and two-layer producer inventory mapping is historically described as normative candidate policy in `phase-3.5-global-identity-forget-governance.md` §§2–3 (unsubmitted and not restored; see [documentation gaps](../../governance/documentation-gaps.md)). The following clarifications apply to this inventory contract:
+
+## Bug-07 收敛——共享 Forget 元数据与防回滚记录
+
+全部十个域内 Forget 记录 MUST 使用同一类型化公共信封：`ForgetOperationId`、稳定 `TargetId`、精确 `ScopeRef`（租户/分区/目标范围）、D 签发的 `ForgetFenceCursor`/代际引用、`TargetSetDigest`、规范 `SourceLineageRefs`、域/动作及尝试身份、生命周期处置结果、按目标绑定的 `EvidenceRefs`。仅在涉及 Producer Work 时包含 `ProducerRegistrationHighWater`/`WorkItemBarrier`；`IndexWatermark` 仅作为 F 所有的派生投影水位。二者均不得替代或数值冒充 D Fence。域专属字段可以扩展信封，但 MUST NOT 重新定义或矛盾解释权威字段。域记录只是投影/证据项，不是新权威。
+
+十类记录是明确的域内记录族映射，并不表示上文九个宽泛目标类别与记录一一对应。上一段定义的同一公共信封对下表每一行均为强制要求；各行专属字段只能作为附加字段：
+
+| # | 域内记录族 | 负责域/Owner | 除公共信封外必须携带的记录专属证据 |
+|---:|---|---|---|
+| 1 | 规范 Forget 操作与 Fence 记录 | D | 不可变操作/Fence 引用、代际、抑制线性化回执及规范依赖 Lineage |
+| 2 | Producer 登记与准入工作屏障记录 | E（消费 D 权威） | Producer 类别/实例、登记回执、`ProducerRegistrationHighWater`、`WorkItemBarrier`、工作/尝试终态处置 |
+| 3 | 派生索引与检索投影记录 | F | 投影身份/代际、`IndexWatermark`、清理/重建结果及源 Lineage；索引始终是可丢弃视图 |
+| 4 | Context 成员关系与交付记录 | G | Context 修订/快照/增量、交付意图/回执、陈旧交付取消及协调水位 |
+| 5 | Adapter 托管区域记录 | H | 经认证的 Adapter/区域身份、声明能力、清理/隔离 ACK 及会话/队列覆盖 |
+| 6 | Producer/Recipient 域注册表记录 | I | `ProducerDomainInventoryEpoch`、注册表版本、完整且经认证的成员枚举、范围/能力覆盖及 Inventory Seal |
+| 7 | 独立防回滚控制面锚定记录 | I | I 控制面高水位、独立见证检查点、外部锚定回执、D Anchor 引用及完整性/审计验证 |
+| 8 | 物理 Storage/介质擦除记录 | Storage | 按主存储/副本/WAL/缓存/对象/介质记录处置、删除回执、物理后置条件或单独批准的保留例外引用 |
+| 9 | 外部 Recipient 与下游副本记录 | Recipient Owner / I 治理 | Recipient 身份、下游副本范围、交付/召回/删除回执、提供方限制及未解决状态 |
+| 10 | Backup/副本/Restore 路径记录 | Storage + I 控制面治理 | Backup 集合/对象版本身份、隔离/到期/删除证据、Restore 路径绑定及恢复后追平证明 |
+
+§3.1 的九个宽泛清单类别是覆盖分类，不是记录数量。派生/复制产物归入 F 或其所属 Recipient/Storage 记录；审计/可观测性引用作为证据附着于相关记录。以上十行是公共信封的完整域内记录族映射。任何记录行、Owner、成员枚举或证据绑定缺失，均构成清单缺口并阻断 Seal/Complete。
+
+D 单独创建/推进 Forget 操作及 Fence 字段。I 单独治理独立防回滚控制面并审计 D 签发的 Anchor；I 不签发/修复 Fence。每条生效 D Fence Anchor 必须持久记录在受保护本地数据库/Backup 集合之外，并绑定经认证的 D 签发者/Lineage、租户、分区、精确目标范围、目标集摘要、D Fence 引用、完整性及审计时间。I 记录是 D Fence 的独立证据，不是第二个 Fence 代际。`ProducerDomainInventoryEpoch`、`ProducerRegistrationHighWater`、`ForgetFenceCursor`、`PermissionEpoch` 与 `IndexWatermark` 始终属于不同类型化命名空间。
+
+各域消费者在登记、投影、清理、恢复或报告目标时均保留公共信封。字段缺失、歧义、陈旧或不匹配时结果为 `Unknown`/阻断，不得为 `Confirmed`。FTS5 及所有搜索索引都是单向可丢弃投影，MUST NOT 裁决规范存在性、Forget 完成或恢复安全性。条目可查询前，重建必须校验当前 D Fence 与 I Anchor。
+
+共享锁键为 `(TenantId, PartitionId, ForgetTargetScopeDigest)`。租约到期/进程死亡不代表目标已关闭：接管必须使陈旧持有者失效，重新读取两个权威，协调已登记工作，并保持拒绝屏障，直到追平证明覆盖同一目标集摘要。证明绑定两个高水位引用、已应用操作、投影覆盖、零未解决目标、验证者及时间。I 控制面不可达/不可验证时，受影响目标保持 `Unknown`；读取、重建及 Restore 激活均 fail closed。
