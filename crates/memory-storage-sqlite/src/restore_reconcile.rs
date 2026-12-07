@@ -122,16 +122,26 @@ impl RestoreReconciliationParticipant for SqliteVectorIndexRestoreParticipant {
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let mut deleted = 0usize;
-        if table_exists(&conn, "vector_documents")? {
-            for memory_id in &authority.fenced_memory_ids {
-                let changed = conn
-                    .execute(
-                        "DELETE FROM vector_documents WHERE memory_id = ?1",
-                        params![memory_id.as_str()],
-                    )
-                    .map_err(|_| StorageError::TransactionUnavailable)?;
-                deleted = deleted.saturating_add(changed);
-            }
+        if !table_exists(&conn, "vector_documents")? {
+            return Err(StorageError::InvalidSchema);
+        }
+        for memory_id in &authority.fenced_memory_ids {
+            let changed = conn
+                .execute(
+                    "DELETE FROM vector_documents WHERE memory_id = ?1",
+                    params![memory_id.as_str()],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            deleted = deleted.saturating_add(changed);
+        }
+        for (memory_id, version_id) in &authority.fenced_version_targets {
+            let changed = conn
+                .execute(
+                    "DELETE FROM vector_documents WHERE memory_id = ?1 AND version_id = ?2",
+                    params![memory_id.as_str(), version_id.as_str()],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            deleted = deleted.saturating_add(changed);
         }
 
         checkpoint_truncate(&conn)?;
@@ -150,7 +160,7 @@ impl RestoreReconciliationParticipant for SqliteVectorIndexRestoreParticipant {
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         if !table_exists(&conn, "vector_documents")? {
-            return Ok(());
+            return Err(StorageError::InvalidSchema);
         }
 
         for memory_id in &authority.fenced_memory_ids {
@@ -158,6 +168,18 @@ impl RestoreReconciliationParticipant for SqliteVectorIndexRestoreParticipant {
                 .query_row(
                     "SELECT COUNT(*) FROM vector_documents WHERE memory_id = ?1",
                     params![memory_id.as_str()],
+                    |row| row.get(0),
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            if remaining > 0 {
+                return Err(StorageError::PublicationStateConflict);
+            }
+        }
+        for (memory_id, version_id) in &authority.fenced_version_targets {
+            let remaining: i64 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM vector_documents WHERE memory_id = ?1 AND version_id = ?2",
+                    params![memory_id.as_str(), version_id.as_str()],
                     |row| row.get(0),
                 )
                 .map_err(|_| StorageError::TransactionUnavailable)?;
@@ -494,6 +516,7 @@ impl SqliteMemoryStorage {
         if phase == RestoreGatePhase::Active {
             return Ok(RestoreOutcome::Activated);
         }
+        self.verify_required_participants_present(participants)?;
 
         let binding = self.restore_anchor_binding()?;
         let (memory_fences, version_targets) = collect_fenced_targets(&self.connection)?;
@@ -538,7 +561,6 @@ impl SqliteMemoryStorage {
         // Phase 2: RestoreFenced -> ParticipantsReconciled
         if phase == RestoreGatePhase::RestoreFenced {
             let gid_replays = self.collect_decided_gid_replays_or_fail_closed()?;
-            self.verify_required_participants_present(participants)?;
             for participant in participants.iter_mut() {
                 participant.reconcile_gid_decisions(&gid_replays, &snapshot)?;
             }
@@ -667,6 +689,7 @@ impl SqliteMemoryStorage {
         let has_fts = table_exists(&self.connection, "fts5_documents")?;
         let has_cleanup = table_exists(&self.connection, "forget_cleanup_tasks")?;
         let has_versions = table_exists(&self.connection, "versions")?;
+        let has_vector = table_exists(&self.connection, "vector_documents")?;
 
         let mut tx = self.begin_write()?;
 
@@ -702,9 +725,20 @@ impl SqliteMemoryStorage {
             }
         }
 
-        if has_versions {
-            for (memory_id, version_id) in version_targets {
+        for (memory_id, version_id) in version_targets {
+            if has_versions {
                 Self::tombstone_payload_in_tx(tx.connection(), memory_id, Some(version_id))?;
+            }
+            if has_fts {
+                crate::fts5::erase_documents_in_tx(tx.connection(), memory_id, Some(version_id))?;
+            }
+            if has_vector {
+                tx.connection()
+                    .execute(
+                        "DELETE FROM vector_documents WHERE memory_id = ?1 AND version_id = ?2",
+                        params![memory_id.as_str(), version_id.as_str()],
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
             }
         }
 
@@ -758,6 +792,19 @@ impl SqliteMemoryStorage {
                     return Err(StorageError::PublicationStateConflict);
                 }
             }
+            for (memory_id, version_id) in &snapshot.fenced_version_targets {
+                let remaining: i64 = self
+                    .connection
+                    .query_row(
+                        "SELECT COUNT(*) FROM fts5_documents WHERE memory_id = ?1 AND version_id = ?2",
+                        params![memory_id.as_str(), version_id.as_str()],
+                        |row| row.get(0),
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+                if remaining > 0 {
+                    return Err(StorageError::PublicationStateConflict);
+                }
+            }
         }
 
         if table_exists(&self.connection, "vector_documents")? {
@@ -767,6 +814,19 @@ impl SqliteMemoryStorage {
                     .query_row(
                         "SELECT COUNT(*) FROM vector_documents WHERE memory_id = ?1",
                         params![memory_id.as_str()],
+                        |row| row.get(0),
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+                if remaining > 0 {
+                    return Err(StorageError::PublicationStateConflict);
+                }
+            }
+            for (memory_id, version_id) in &snapshot.fenced_version_targets {
+                let remaining: i64 = self
+                    .connection
+                    .query_row(
+                        "SELECT COUNT(*) FROM vector_documents WHERE memory_id = ?1 AND version_id = ?2",
+                        params![memory_id.as_str(), version_id.as_str()],
                         |row| row.get(0),
                     )
                     .map_err(|_| StorageError::TransactionUnavailable)?;

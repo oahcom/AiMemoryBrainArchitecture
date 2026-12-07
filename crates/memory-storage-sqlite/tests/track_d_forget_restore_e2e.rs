@@ -10,7 +10,7 @@ use memory_storage_sqlite::authority::{AdvanceFenceRequest, DAuthorityPort, Sqli
 use memory_storage_sqlite::forget::{
     ForgetDomainCleanupState, ForgetDomainKind, ForgetDomainPurgeReceipt,
     ForgetDomainPurgeRequest, ForgetStorageParticipant, RetrievalMode,
-    SqliteVectorIndexFileParticipant,
+    SqliteVectorIndexFileParticipant, sign_residual_exception_proof,
 };
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest};
 use memory_storage_sqlite::vector_index::SqliteVectorIndex;
@@ -123,7 +123,12 @@ fn seed_memory_with_fts(
         .expect("index fts5");
 }
 
-fn seed_vector_shard(vec_path: &Path, memory_id: &str, version_id: &str) {
+fn seed_vector_shard_in_partition(
+    vec_path: &Path,
+    partition_id: &str,
+    memory_id: &str,
+    version_id: &str,
+) {
     let _index = SqliteVectorIndex::open(vec_path).expect("open vector shard");
     let conn = Connection::open(vec_path).expect("open vector shard conn");
     let scope_json = serde_json::to_string(&vec![scope()]).unwrap();
@@ -132,9 +137,13 @@ fn seed_vector_shard(vec_path: &Path, memory_id: &str, version_id: &str) {
              partition_id, memory_id, version_id, scope_refs_json,
              canonical_cursor, forget_fence_cursor, permission_epoch, embedding_json
          ) VALUES (?1, ?2, ?3, ?4, 1, 0, 1, '[1.0,0.0,0.0]')",
-        params!["partition-a", memory_id, version_id, scope_json],
+        params![partition_id, memory_id, version_id, scope_json],
     )
     .expect("insert vector document");
+}
+
+fn seed_vector_shard(vec_path: &Path, memory_id: &str, version_id: &str) {
+    seed_vector_shard_in_partition(vec_path, "partition-a", memory_id, version_id);
 }
 
 struct FailingAdapterParticipant {
@@ -237,6 +246,7 @@ fn partial_domain_failure_and_audited_exception_flow() {
     let db_path = temp_path("partial-fail-main", "sqlite");
     let vec_path = temp_path("partial-fail-vec", "sqlite");
     let canary = "CANARY_PARTIAL_FAIL_54321";
+    let key = AnchorAuthKey::new([0x77; 32]).unwrap();
 
     let mut store = SqliteMemoryStorage::open(&db_path).expect("open main store");
     store
@@ -279,43 +289,145 @@ fn partial_domain_failure_and_audited_exception_flow() {
     assert_eq!(vec_status.state, ForgetDomainCleanupState::Confirmed);
     assert_eq!(adapter_status.state, ForgetDomainCleanupState::Pending);
 
-    // Invalid exceptions are rejected.
+    // Invalid proof inputs are rejected at signing.
     assert_eq!(
-        store.record_forget_domain_exception(&id("m-partial"), "offline-adapter", seq, "   ", 7),
+        sign_residual_exception_proof(&id("m-partial"), "offline-adapter", seq, "   ", "cred-1", 7, &key),
         Err(StorageError::InvalidSchema)
     );
     assert_eq!(
-        store.record_forget_domain_exception(
-            &id("m-partial"),
-            "offline-adapter",
-            seq,
-            "ticket-1",
-            0
-        ),
+        sign_residual_exception_proof(&id("m-partial"), "offline-adapter", seq, "ticket-1", "cred-1", 0, &key),
         Err(StorageError::InvalidSchema)
     );
+
+    // Before I authority watermark is advanced (max_i_permission_epoch == 0), any exception is rejected.
+    let valid_proof = sign_residual_exception_proof(
+        &id("m-partial"),
+        "offline-adapter",
+        seq,
+        "audit-ticket-I-2026-01",
+        "cred-revoked-01",
+        42,
+        &key,
+    )
+    .expect("sign valid proof");
+    assert_eq!(
+        store.record_forget_domain_exception(&id("m-partial"), "offline-adapter", seq, &valid_proof, &key),
+        Err(StorageError::PermissionDenied)
+    );
+
+    // Advance persisted I authority watermark to 42.
+    {
+        let conn = Connection::open(&db_path).unwrap();
+        conn.execute(
+            "UPDATE canonical_authority_watermarks SET max_i_permission_epoch = 42 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+    }
+
+    // Forged MAC is rejected.
+    let mut forged_mac = valid_proof.clone();
+    forged_mac.mac = "00".repeat(32);
+    assert_eq!(
+        store.record_forget_domain_exception(&id("m-partial"), "offline-adapter", seq, &forged_mac, &key),
+        Err(StorageError::PermissionDenied)
+    );
+
+    // Wrong domain_id binding is rejected.
+    let wrong_domain_proof = sign_residual_exception_proof(
+        &id("m-partial"),
+        "other-domain",
+        seq,
+        "audit-ticket-I-2026-01",
+        "cred-revoked-01",
+        42,
+        &key,
+    )
+    .unwrap();
+    assert_eq!(
+        store.record_forget_domain_exception(&id("m-partial"), "offline-adapter", seq, &wrong_domain_proof, &key),
+        Err(StorageError::PermissionDenied)
+    );
+
+    // Future revocation_permission_epoch > max_i_permission_epoch is rejected.
+    let future_epoch_proof = sign_residual_exception_proof(
+        &id("m-partial"),
+        "offline-adapter",
+        seq,
+        "audit-ticket-I-2026-01",
+        "cred-revoked-01",
+        43,
+        &key,
+    )
+    .unwrap();
+    assert_eq!(
+        store.record_forget_domain_exception(&id("m-partial"), "offline-adapter", seq, &future_epoch_proof, &key),
+        Err(StorageError::PermissionDenied)
+    );
+
     // Cannot downgrade an already confirmed domain.
+    let downgrade_proof = sign_residual_exception_proof(
+        &id("m-partial"),
+        "vec-shard-2",
+        seq,
+        "ticket-downgrade",
+        "cred-revoked-02",
+        7,
+        &key,
+    )
+    .unwrap();
     assert_eq!(
         store.record_forget_domain_exception(
             &id("m-partial"),
             "vec-shard-2",
             seq,
-            "ticket-downgrade",
-            7
+            &downgrade_proof,
+            &key,
         ),
         Err(StorageError::PublicationStateConflict)
     );
 
-    // Record audited exception for the offline adapter.
+    // Record audited exception for the offline adapter; same proof is idempotent.
     store
         .record_forget_domain_exception(
             &id("m-partial"),
             "offline-adapter",
             seq,
-            "audit-ticket-I-2026-01",
-            42,
+            &valid_proof,
+            &key,
         )
         .expect("record exception");
+    store
+        .record_forget_domain_exception(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            &valid_proof,
+            &key,
+        )
+        .expect("idempotent re-recording of same exception proof");
+
+    // Overwriting an existing exception with different ref/epoch must fail with IdempotencyConflict.
+    let overwrite_proof = sign_residual_exception_proof(
+        &id("m-partial"),
+        "offline-adapter",
+        seq,
+        "audit-ticket-I-2026-99",
+        "cred-revoked-99",
+        42,
+        &key,
+    )
+    .unwrap();
+    assert_eq!(
+        store.record_forget_domain_exception(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            &overwrite_proof,
+            &key,
+        ),
+        Err(StorageError::IdempotencyConflict)
+    );
 
     let final_outcome = store
         .forget_t2(&id("m-partial"), canary.as_bytes())
@@ -614,5 +726,317 @@ fn anchor_file_lock_survives_stale_lock_file_and_blocks_active_holder() {
     SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(&anchor_path, &anchor2, &key)
         .expect("releasing active lock restores anchor writes");
 
+    cleanup_sqlite(&anchor_path);
+}
+
+#[test]
+fn cannot_downgrade_required_domain_while_cleanup_pending() {
+    let db_path = temp_path("downgrade-main", "sqlite");
+    let vec_path = temp_path("downgrade-vec", "sqlite");
+    let canary = "CANARY_DOWNGRADE_GUARD_111";
+
+    let mut store = SqliteMemoryStorage::open(&db_path).expect("open main store");
+    store
+        .register_forget_storage_domain("vec-guard", ForgetDomainKind::VectorIndex, true)
+        .expect("register required domain");
+    seed_memory_with_fts(&mut store, "m-dg", "v-dg", canary);
+    seed_vector_shard(&vec_path, "m-dg", canary);
+    store
+        .forget_t1(&id("m-dg"), "erasure", &[scope()])
+        .expect("forget_t1");
+
+    assert_eq!(
+        store.register_forget_storage_domain("vec-guard", ForgetDomainKind::VectorIndex, false),
+        Err(StorageError::PublicationStateConflict)
+    );
+
+    let mut vec_participant = SqliteVectorIndexFileParticipant::new("vec-guard", &vec_path);
+    let outcome = store
+        .forget_t2_with_participants(&id("m-dg"), canary.as_bytes(), &mut [&mut vec_participant])
+        .expect("forget_t2");
+    assert_eq!(outcome.cleanup_state, "done");
+
+    store
+        .register_forget_storage_domain("vec-guard", ForgetDomainKind::VectorIndex, false)
+        .expect("downgrade allowed once no cleanup is pending");
+
+    drop(store);
+    cleanup_sqlite(&db_path);
+    cleanup_sqlite(&vec_path);
+}
+
+#[test]
+fn phase2_crash_resume_enforces_required_participants_and_fenced_blocks_core_storage() {
+    let live_db = temp_path("phase2-live", "sqlite");
+    let backup_db = temp_path("phase2-backup", "sqlite");
+    let vec_path = temp_path("phase2-vec", "sqlite");
+    let anchor_path = temp_path("phase2-anchor", "anchor");
+    let key = AnchorAuthKey::new([0x66; 32]).unwrap();
+
+    {
+        let conn = Connection::open(&backup_db).unwrap();
+        SqliteMemoryStorage::init_restore_anchor_schema(&conn).unwrap();
+    }
+    {
+        let mut src = SqliteMemoryStorage::open(&backup_db).unwrap();
+        src.register_forget_storage_domain("vec-crash-shard", ForgetDomainKind::VectorIndex, true)
+            .unwrap();
+        seed_memory_with_fts(&mut src, "m-crash", "v-crash", "crash_token");
+        seed_vector_shard(&vec_path, "m-crash", "v-crash");
+    }
+    {
+        let conn = Connection::open(&backup_db).unwrap();
+        conn.execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_d_fence_generation = 1, max_i_permission_epoch = 1
+             WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE canonical_commit_authority SET max_d_commit_cursor = 1 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+    }
+    {
+        let mut src = SqliteMemoryStorage::open(&backup_db).unwrap();
+        let anchor = AntiRollbackAnchor {
+            anchor_id: "anchor-phase2".into(),
+            d_fence_generation: 1,
+            i_permission_epoch: 1,
+            d_commit_cursor: 1,
+        };
+        src.bind_restore_anchor(&anchor).unwrap();
+        SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(&anchor_path, &anchor, &key)
+            .unwrap();
+    }
+    {
+        let conn = Connection::open(&live_db).unwrap();
+        SqliteMemoryStorage::init_restore_anchor_schema(&conn).unwrap();
+    }
+
+    let mut live = SqliteMemoryStorage::open(&live_db).unwrap();
+    let err = live
+        .restore_backup_with_authenticated_gate(&backup_db, &anchor_path, &key)
+        .expect_err("missing required participant fails in Phase 2");
+    assert_eq!(err, StorageError::TransactionUnavailable);
+    assert_eq!(live.restore_gate_phase().unwrap(), RestoreGatePhase::RestoreFenced);
+
+    // Core storage reads/writes and domain registration are blocked while RestoreFenced.
+    assert_eq!(
+        live.read_memory(&id("m-crash"), &[scope()]),
+        Err(StorageError::PublicationStateConflict)
+    );
+    assert_eq!(
+        live.create_memory(memory("m-blocked-create"), &[scope()]),
+        Err(StorageError::PublicationStateConflict)
+    );
+    assert_eq!(
+        live.register_forget_storage_domain("blocked-domain", ForgetDomainKind::Custom, false),
+        Err(StorageError::PublicationStateConflict)
+    );
+    drop(live);
+
+    // Simulate crash after Phase 2 persisted ParticipantsReconciled.
+    {
+        let conn = Connection::open(&live_db).unwrap();
+        conn.execute(
+            "UPDATE restore_gate_state SET state = 'ParticipantsReconciled' WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+    }
+
+    let mut live = SqliteMemoryStorage::open(&live_db).unwrap();
+    assert_eq!(
+        live.restore_gate_phase().unwrap(),
+        RestoreGatePhase::ParticipantsReconciled
+    );
+    // Resuming from ParticipantsReconciled without required participants MUST fail closed.
+    assert_eq!(
+        live.resume_fenced_restore(&anchor_path, &key, &mut []),
+        Err(StorageError::TransactionUnavailable)
+    );
+    assert_eq!(
+        live.restore_gate_phase().unwrap(),
+        RestoreGatePhase::ParticipantsReconciled
+    );
+
+    let mut vec_participant = SqliteVectorIndexRestoreParticipant::new("vec-crash-shard", &vec_path);
+    let outcome = live
+        .resume_fenced_restore(&anchor_path, &key, &mut [&mut vec_participant])
+        .expect("resume succeeds with required participant");
+    assert_eq!(outcome, RestoreOutcome::Activated);
+    assert!(live.read_memory(&id("m-crash"), &[scope()]).unwrap().is_some());
+
+    drop(live);
+    cleanup_sqlite(&live_db);
+    cleanup_sqlite(&backup_db);
+    cleanup_sqlite(&vec_path);
+    cleanup_sqlite(&anchor_path);
+}
+
+#[test]
+fn version_level_forget_fence_replays_fts5_and_vector_shard_and_corrupt_shard_fails_closed() {
+    let live_db = temp_path("ver-replay-live", "sqlite");
+    let backup_db = temp_path("ver-replay-backup", "sqlite");
+    let vec_path = temp_path("ver-replay-vec", "sqlite");
+    let corrupt_vec_path = temp_path("ver-replay-corrupt-vec", "sqlite");
+    let anchor_path = temp_path("ver-replay-anchor", "anchor");
+    let key = AnchorAuthKey::new([0x88; 32]).unwrap();
+
+    // Create a corrupt vector shard SQLite file missing `vector_documents`.
+    {
+        let conn = Connection::open(&corrupt_vec_path).unwrap();
+        conn.execute_batch("CREATE TABLE unrelated (id INTEGER PRIMARY KEY);")
+            .unwrap();
+    }
+    let mut corrupt_forget_participant =
+        SqliteVectorIndexFileParticipant::new("vec-ver-shard", &corrupt_vec_path);
+    assert_eq!(
+        corrupt_forget_participant.purge_and_verify(&ForgetDomainPurgeRequest {
+            memory_id: &id("m-ver"),
+            fence_sequence: 1,
+            canary: b"secret_v2",
+        }),
+        Err(StorageError::InvalidSchema)
+    );
+
+    {
+        let conn = Connection::open(&backup_db).unwrap();
+        SqliteMemoryStorage::init_restore_anchor_schema(&conn).unwrap();
+    }
+    {
+        let mut src = SqliteMemoryStorage::open(&backup_db).unwrap();
+        src.register_forget_storage_domain("vec-ver-shard", ForgetDomainKind::VectorIndex, true)
+            .unwrap();
+        seed_memory_with_fts(&mut src, "m-ver", "v-keep", "keep_text_alpha");
+        let mut v2 = version("m-ver", "v-fenced", "secret_v2_beta");
+        v2.version_number = 2;
+        v2.parent_version_id = Some(id("v-keep"));
+        src.commit_version(
+            CommitRequest {
+                memory_id: id("m-ver"),
+                expected_current_version: Some(id("v-keep")),
+                new_version: v2,
+                idempotency_key: "op-v-fenced".into(),
+                request_digest: "req-v-fenced".into(),
+            },
+            &[scope()],
+        )
+        .unwrap();
+        src.upsert_fts5_entry("m-ver", "v-fenced", "secret_v2_beta", &[scope()])
+            .unwrap();
+        seed_vector_shard_in_partition(&vec_path, "partition-a", "m-ver", "v-keep");
+        seed_vector_shard_in_partition(&vec_path, "partition-b", "m-ver", "v-fenced");
+    }
+
+    // Record a Version-level authoritative fence on v-fenced without scrubbing FTS5/vector shard.
+    {
+        let conn = Connection::open(&backup_db).unwrap();
+        SqliteDAuthority
+            .advance_fence_for_target(
+                &conn,
+                &AdvanceFenceRequest {
+                    target_kind: CanonicalFenceTargetKind::Version,
+                    target_id: id("v-fenced"),
+                    memory_id: id("m-ver"),
+                    reason_digest: "version-erasure".into(),
+                },
+            )
+            .unwrap();
+        conn.execute(
+            "UPDATE canonical_authority_watermarks SET max_i_permission_epoch = 1 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE canonical_commit_authority SET max_d_commit_cursor = 2 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+    }
+    {
+        let mut src = SqliteMemoryStorage::open(&backup_db).unwrap();
+        let anchor = AntiRollbackAnchor {
+            anchor_id: "anchor-ver-replay".into(),
+            d_fence_generation: 1,
+            i_permission_epoch: 1,
+            d_commit_cursor: 2,
+        };
+        src.bind_restore_anchor(&anchor).unwrap();
+        SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(&anchor_path, &anchor, &key)
+            .unwrap();
+    }
+    {
+        let conn = Connection::open(&live_db).unwrap();
+        SqliteMemoryStorage::init_restore_anchor_schema(&conn).unwrap();
+    }
+
+    let mut live = SqliteMemoryStorage::open(&live_db).unwrap();
+    // Corrupt vector shard missing `vector_documents` must fail closed in Phase 3.
+    let mut corrupt_restore =
+        SqliteVectorIndexRestoreParticipant::new("vec-ver-shard", &corrupt_vec_path);
+    let err = live
+        .restore_backup_with_authenticated_gate_and_participants(
+            &backup_db,
+            &anchor_path,
+            &key,
+            &mut [&mut corrupt_restore],
+        )
+        .expect_err("corrupt vector shard must fail closed");
+    assert_eq!(err, StorageError::InvalidSchema);
+    assert_ne!(live.restore_gate_phase().unwrap(), RestoreGatePhase::Active);
+
+    // Resume with healthy vector shard participant.
+    let mut healthy_restore = SqliteVectorIndexRestoreParticipant::new("vec-ver-shard", &vec_path);
+    let outcome = live
+        .resume_fenced_restore(&anchor_path, &key, &mut [&mut healthy_restore])
+        .expect("resume with healthy vector shard");
+    assert_eq!(outcome, RestoreOutcome::Activated);
+    drop(live);
+
+    // Verify main DB FTS5 and vector shard erased v-fenced while keeping v-keep.
+    let main_conn = Connection::open(&live_db).unwrap();
+    let fts_fenced: i64 = main_conn
+        .query_row(
+            "SELECT COUNT(*) FROM fts5_documents WHERE memory_id = 'm-ver' AND version_id = 'v-fenced'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let fts_keep: i64 = main_conn
+        .query_row(
+            "SELECT COUNT(*) FROM fts5_documents WHERE memory_id = 'm-ver' AND version_id = 'v-keep'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(fts_fenced, 0);
+    assert_eq!(fts_keep, 1);
+
+    let vec_conn = Connection::open(&vec_path).unwrap();
+    let vec_fenced: i64 = vec_conn
+        .query_row(
+            "SELECT COUNT(*) FROM vector_documents WHERE memory_id = 'm-ver' AND version_id = 'v-fenced'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let vec_keep: i64 = vec_conn
+        .query_row(
+            "SELECT COUNT(*) FROM vector_documents WHERE memory_id = 'm-ver' AND version_id = 'v-keep'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(vec_fenced, 0);
+    assert_eq!(vec_keep, 1);
+
+    cleanup_sqlite(&live_db);
+    cleanup_sqlite(&backup_db);
+    cleanup_sqlite(&vec_path);
+    cleanup_sqlite(&corrupt_vec_path);
     cleanup_sqlite(&anchor_path);
 }

@@ -80,8 +80,11 @@ impl AnchorAuthKey {
         if bytes.iter().all(|byte| *byte == 0) {
             return Err(StorageError::InvalidSchema);
         }
-
         Ok(Self { bytes })
+    }
+
+    pub(crate) fn as_bytes(&self) -> &[u8; 32] {
+        &self.bytes
     }
 }
 
@@ -173,9 +176,21 @@ struct AnchorFileLock {
     _file: File,
 }
 
+fn reject_non_regular_file(path: &Path, allow_missing: bool) -> Result<(), StorageError> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() || !meta.is_file() => {
+            Err(StorageError::PermissionDenied)
+        }
+        Ok(_) => Ok(()),
+        Err(err) if allow_missing && err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(_) => Err(StorageError::TransactionUnavailable),
+    }
+}
+
 impl AnchorFileLock {
     fn acquire(path: &Path) -> Result<Self, StorageError> {
         let lock = lock_path(path);
+        reject_non_regular_file(&lock, true)?;
         let mut options = OpenOptions::new();
         options.read(true).write(true).create(true);
         #[cfg(unix)]
@@ -183,12 +198,8 @@ impl AnchorFileLock {
             use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600);
         }
-        let file = options
-            .open(&lock)
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        file.try_lock()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
+        let file = options.open(&lock).map_err(|_| StorageError::TransactionUnavailable)?;
+        file.try_lock().map_err(|_| StorageError::TransactionUnavailable)?;
         Ok(Self { _file: file })
     }
 }
@@ -704,17 +715,14 @@ impl super::SqliteMemoryStorage {
     ) -> Result<RestoreOutcome, StorageError> {
         let backup = backup.as_ref();
         let anchor_path = anchor_path.as_ref();
+        reject_non_regular_file(backup, false)?;
 
         let parent = backup.parent().unwrap_or_else(|| Path::new("."));
-        let file_name = backup
-            .file_name()
-            .ok_or(StorageError::InvalidSchema)?
-            .to_string_lossy();
-
+        let file_name = backup.file_name().ok_or(StorageError::InvalidSchema)?.to_string_lossy();
+        let pid = std::process::id();
         let restore_seq = STAGING_COUNTER.fetch_add(1, Ordering::SeqCst);
-        let staging_path: PathBuf =
-            parent.join(format!("{file_name}-restore-staging-{restore_seq}"));
-        let restore_id = format!("restore-{}-{restore_seq}", std::process::id());
+        let staging_path = parent.join(format!("{file_name}-restore-staging-{pid}-{restore_seq}"));
+        let restore_id = format!("restore-{pid}-{restore_seq}");
 
         let mut source =
             fs::File::open(backup).map_err(|_| StorageError::TransactionUnavailable)?;
@@ -950,22 +958,14 @@ mod tests {
             std::process::id(),
             ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst)
         ));
-
         assert!(!missing_parent.exists());
-
         let path = missing_parent.join("anchor.json");
-
-        assert!(matches!(
-            sync_parent_directory(&path),
-            Err(StorageError::TransactionUnavailable)
-        ));
+        assert!(matches!(sync_parent_directory(&path), Err(StorageError::TransactionUnavailable)));
     }
 
     #[test]
     fn sync_parent_directory_supports_relative_path_without_parent() {
-        let path = Path::new("anchor-relative.json");
-
-        assert!(sync_parent_directory(path).is_ok());
+        assert!(sync_parent_directory(Path::new("anchor-relative.json")).is_ok());
     }
 
     #[cfg(unix)]
@@ -977,16 +977,12 @@ mod tests {
             ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst)
         ));
         let missing = base.with_extension("missing");
-
         assert!(matches!(anchor_exists(&missing), Ok(false)));
-
         fs::write(&base, b"file").unwrap();
-
         assert!(matches!(
             anchor_exists(&base.join("anchor.json")),
             Err(StorageError::TransactionUnavailable)
         ));
-
         fs::remove_file(&base).unwrap();
     }
 }

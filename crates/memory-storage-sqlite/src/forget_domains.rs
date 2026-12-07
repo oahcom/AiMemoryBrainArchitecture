@@ -8,6 +8,8 @@ use memory_domain::OpaqueId;
 use memory_storage::StorageError;
 use rusqlite::{params, Connection, OptionalExtension};
 
+use crate::anchor_crypto::{constant_time_eq, hex_decode, hex_encode, hmac_sha256};
+use crate::restore_gate::AnchorAuthKey;
 use crate::SqliteMemoryStorage;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -102,6 +104,80 @@ pub struct ForgetDomainPurgeReceipt {
     pub canary_hits: usize,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ResidualExceptionProof {
+    pub memory_id: String,
+    pub domain_id: String,
+    pub fence_sequence: i64,
+    pub exception_ref: String,
+    pub revoked_credential_id: String,
+    pub revocation_permission_epoch: u64,
+    pub mac: String,
+}
+
+fn residual_exception_payload(
+    memory_id: &str,
+    domain_id: &str,
+    fence_sequence: i64,
+    exception_ref: &str,
+    revoked_credential_id: &str,
+    revocation_permission_epoch: u64,
+) -> Result<Vec<u8>, StorageError> {
+    fn append_field(out: &mut Vec<u8>, field: &[u8]) -> Result<(), StorageError> {
+        let len = u64::try_from(field.len()).map_err(|_| StorageError::InvalidSchema)?;
+        out.extend_from_slice(&len.to_be_bytes());
+        out.extend_from_slice(field);
+        Ok(())
+    }
+    let mut out = Vec::with_capacity(160);
+    append_field(&mut out, b"memory-storage-sqlite/residual-exception-proof")?;
+    append_field(&mut out, memory_id.as_bytes())?;
+    append_field(&mut out, domain_id.as_bytes())?;
+    append_field(&mut out, &fence_sequence.to_be_bytes())?;
+    append_field(&mut out, exception_ref.as_bytes())?;
+    append_field(&mut out, revoked_credential_id.as_bytes())?;
+    append_field(&mut out, &revocation_permission_epoch.to_be_bytes())?;
+    Ok(out)
+}
+
+pub fn sign_residual_exception_proof(
+    memory_id: &OpaqueId,
+    domain_id: &str,
+    fence_sequence: i64,
+    exception_ref: &str,
+    revoked_credential_id: &str,
+    revocation_permission_epoch: u64,
+    key: &AnchorAuthKey,
+) -> Result<ResidualExceptionProof, StorageError> {
+    if domain_id.trim().is_empty()
+        || exception_ref.trim().is_empty()
+        || revoked_credential_id.trim().is_empty()
+        || fence_sequence <= 0
+        || revocation_permission_epoch == 0
+        || revocation_permission_epoch > i64::MAX as u64
+    {
+        return Err(StorageError::InvalidSchema);
+    }
+    let payload = residual_exception_payload(
+        memory_id.as_str(),
+        domain_id,
+        fence_sequence,
+        exception_ref,
+        revoked_credential_id,
+        revocation_permission_epoch,
+    )?;
+    let mac = hex_encode(&hmac_sha256(key.as_bytes(), &payload));
+    Ok(ResidualExceptionProof {
+        memory_id: memory_id.as_str().to_owned(),
+        domain_id: domain_id.to_owned(),
+        fence_sequence,
+        exception_ref: exception_ref.to_owned(),
+        revoked_credential_id: revoked_credential_id.to_owned(),
+        revocation_permission_epoch,
+        mac,
+    })
+}
+
 pub trait ForgetStorageParticipant {
     fn domain_id(&self) -> &str;
     fn domain_kind(&self) -> ForgetDomainKind;
@@ -167,13 +243,14 @@ impl ForgetStorageParticipant for SqliteVectorIndexFileParticipant {
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        if has_vector_table {
-            conn.execute(
-                "DELETE FROM vector_documents WHERE memory_id = ?1",
-                params![request.memory_id.as_str()],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        if !has_vector_table {
+            return Err(StorageError::InvalidSchema);
         }
+        conn.execute(
+            "DELETE FROM vector_documents WHERE memory_id = ?1",
+            params![request.memory_id.as_str()],
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
 
         checkpoint_truncate(&conn)?;
         conn.execute_batch("VACUUM;")
@@ -424,6 +501,12 @@ pub(crate) fn complete_cleanup_task_atomic(
                                  )
                              )
                          )
+                   )
+                   AND NOT EXISTS (
+                       SELECT 1 FROM forget_domain_cleanup_status s2
+                       WHERE s2.memory_id = ?1
+                         AND s2.fence_sequence = ?2
+                         AND s2.state = 'pending'
                    )",
                 params![memory_id, fence_sequence],
             )
@@ -453,24 +536,44 @@ impl SqliteMemoryStorage {
         domain_kind: ForgetDomainKind,
         required: bool,
     ) -> Result<(), StorageError> {
+        self.ensure_restore_activated()?;
         if domain_id.trim().is_empty() {
             return Err(StorageError::InvalidSchema);
         }
 
         let tx = self.begin_write()?;
-        let existing_kind: Option<String> = tx
+        let existing: Option<(String, i64)> = tx
             .connection()
             .query_row(
-                "SELECT domain_kind FROM forget_storage_domains WHERE domain_id = ?1",
+                "SELECT domain_kind, required FROM forget_storage_domains WHERE domain_id = ?1",
                 params![domain_id],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        if let Some(existing_kind) = existing_kind {
+        if let Some((existing_kind, existing_required)) = existing {
             if existing_kind != domain_kind.as_str() {
                 return Err(StorageError::IdempotencyConflict);
+            }
+            if existing_required != 0 && !required {
+                let has_pending: bool = tx
+                    .connection()
+                    .query_row(
+                        "SELECT EXISTS(
+                             SELECT 1 FROM forget_domain_cleanup_status
+                             WHERE domain_id = ?1 AND state = 'pending'
+                         ) OR EXISTS(
+                             SELECT 1 FROM forget_cleanup_tasks
+                             WHERE state = 'pending'
+                         )",
+                        params![domain_id],
+                        |row| row.get(0),
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+                if has_pending {
+                    return Err(StorageError::PublicationStateConflict);
+                }
             }
             tx.connection()
                 .execute(
@@ -600,20 +703,56 @@ impl SqliteMemoryStorage {
         memory_id: &OpaqueId,
         domain_id: &str,
         fence_sequence: i64,
-        exception_ref: &str,
-        revocation_permission_epoch: u64,
+        proof: &ResidualExceptionProof,
+        key: &AnchorAuthKey,
     ) -> Result<(), StorageError> {
+        self.ensure_restore_activated()?;
         if domain_id.trim().is_empty()
-            || exception_ref.trim().is_empty()
+            || proof.exception_ref.trim().is_empty()
+            || proof.revoked_credential_id.trim().is_empty()
             || fence_sequence <= 0
-            || revocation_permission_epoch == 0
-            || revocation_permission_epoch > i64::MAX as u64
+            || proof.revocation_permission_epoch == 0
+            || proof.revocation_permission_epoch > i64::MAX as u64
         {
             return Err(StorageError::InvalidSchema);
+        }
+        if proof.memory_id != memory_id.as_str()
+            || proof.domain_id != domain_id
+            || proof.fence_sequence != fence_sequence
+        {
+            return Err(StorageError::PermissionDenied);
+        }
+        let payload = residual_exception_payload(
+            &proof.memory_id,
+            &proof.domain_id,
+            proof.fence_sequence,
+            &proof.exception_ref,
+            &proof.revoked_credential_id,
+            proof.revocation_permission_epoch,
+        )?;
+        let expected_mac = hmac_sha256(key.as_bytes(), &payload);
+        let supplied_mac = hex_decode(&proof.mac)?;
+        if !constant_time_eq(&expected_mac, &supplied_mac) {
+            return Err(StorageError::PermissionDenied);
         }
 
         let tx = self.begin_write()?;
         let conn = tx.connection();
+
+        let max_i_epoch: Option<i64> = conn
+            .query_row(
+                "SELECT max_i_permission_epoch FROM canonical_authority_watermarks WHERE singleton = 1",
+                [],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let Some(max_i_epoch) = max_i_epoch else {
+            return Err(StorageError::PermissionDenied);
+        };
+        if max_i_epoch <= 0 || proof.revocation_permission_epoch > max_i_epoch as u64 {
+            return Err(StorageError::PermissionDenied);
+        }
 
         let domain_registered: bool = conn
             .query_row(
@@ -642,23 +781,34 @@ impl SqliteMemoryStorage {
             return Err(StorageError::InvalidReference);
         }
 
-        let existing: Option<(i64, String)> = conn
+        let existing: Option<(i64, String, Option<String>, Option<i64>)> = conn
             .query_row(
-                "SELECT fence_sequence, state
+                "SELECT fence_sequence, state, exception_ref, revocation_permission_epoch
                  FROM forget_domain_cleanup_status
                  WHERE memory_id = ?1 AND domain_id = ?2",
                 params![memory_id.as_str(), domain_id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
             )
             .optional()
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        if let Some((existing_seq, existing_state)) = existing {
+        if let Some((existing_seq, existing_state, existing_ref, existing_epoch)) = existing {
             if existing_seq > fence_sequence {
                 return Err(StorageError::StaleVersion);
             }
-            if existing_seq == fence_sequence && existing_state == "confirmed" {
-                return Err(StorageError::PublicationStateConflict);
+            if existing_seq == fence_sequence {
+                if existing_state == "confirmed" {
+                    return Err(StorageError::PublicationStateConflict);
+                }
+                if existing_state == "excepted" {
+                    if existing_ref.as_deref() == Some(proof.exception_ref.as_str())
+                        && existing_epoch == Some(proof.revocation_permission_epoch as i64)
+                    {
+                        tx.commit()?;
+                        return Ok(());
+                    }
+                    return Err(StorageError::IdempotencyConflict);
+                }
             }
         }
 
@@ -681,8 +831,8 @@ impl SqliteMemoryStorage {
                 memory_id.as_str(),
                 domain_id,
                 fence_sequence,
-                exception_ref,
-                revocation_permission_epoch as i64,
+                proof.exception_ref.as_str(),
+                proof.revocation_permission_epoch as i64,
             ],
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;

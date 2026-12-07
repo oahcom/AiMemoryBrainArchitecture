@@ -407,6 +407,7 @@ impl SqliteMemoryStorage {
         trust: Option<ContentTrustState>,
         scope: &[ScopeRef],
     ) -> Result<CommitReceipt, StorageError> {
+        self.ensure_restore_activated()?;
         Self::validate_scope_set(scope)?;
         if request.memory_id != request.new_version.memory_id {
             return Err(StorageError::InvalidReference);
@@ -600,6 +601,7 @@ impl SqliteMemoryStorage {
         trust: Option<ContentTrustState>,
         scope: &[ScopeRef],
     ) -> Result<PreparedCommitReceipt, StorageError> {
+        self.ensure_restore_activated()?;
         Self::validate_scope_set(scope)?;
         if request.memory_id != request.new_version.memory_id {
             return Err(StorageError::InvalidReference);
@@ -830,6 +832,7 @@ impl SqliteMemoryStorage {
 
 impl MemoryStorage for SqliteMemoryStorage {
     fn create_memory(&mut self, memory: Memory, scope: &[ScopeRef]) -> Result<(), StorageError> {
+        self.ensure_restore_activated()?;
         Self::validate_scope_set(scope)?;
         memory.validate().map_err(|_| StorageError::InvalidSchema)?;
         if memory.current_version_id.is_some() {
@@ -862,6 +865,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         memory_id: &OpaqueId,
         scope: &[ScopeRef],
     ) -> Result<Option<Memory>, StorageError> {
+        self.ensure_restore_activated()?;
         Self::validate_scope_set(scope)?;
         let row = self
             .connection
@@ -902,6 +906,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         memory_id: &OpaqueId,
         scope: &[ScopeRef],
     ) -> Result<Option<MemoryVersion>, StorageError> {
+        self.ensure_restore_activated()?;
         Self::validate_scope_set(scope)?;
         let row = self
             .connection
@@ -933,6 +938,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         version_id: &OpaqueId,
         scope: &[ScopeRef],
     ) -> Result<Option<MemoryVersion>, StorageError> {
+        self.ensure_restore_activated()?;
         Self::validate_scope_set(scope)?;
         self.read_version_row(memory_id, version_id, scope)
     }
@@ -1086,6 +1092,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         expected_current_version: Option<OpaqueId>,
         scope: &[ScopeRef],
     ) -> Result<CommitReceipt, StorageError> {
+        self.ensure_restore_activated()?;
         Self::validate_scope_set(scope)?;
         if publication_id.is_empty() {
             return Err(StorageError::InvalidSchema);

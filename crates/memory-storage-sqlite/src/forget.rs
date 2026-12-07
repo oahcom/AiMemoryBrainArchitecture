@@ -534,6 +534,7 @@ impl SqliteMemoryStorage {
         let Some(path) = self.db_path.as_deref() else {
             return Ok(0);
         };
+        reject_sqlite_symlinks(path, false)?;
 
         let mut hits = 0usize;
         for candidate in [
