@@ -467,6 +467,11 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     let barrier = Arc::new(Barrier::new(4));
     let published = Arc::new(AtomicBool::new(false));
     let done = Arc::new(AtomicBool::new(false));
+    // Sampling is an event, not a duration: the forget thread waits for these
+    // acks instead of sleeping and hoping a worker got scheduled in time.
+    let (pre_publish_tx, pre_publish_rx) = mpsc::channel::<()>();
+    let (reader_post_tx, reader_post_rx) = mpsc::channel::<()>();
+    let (index_post_tx, index_post_rx) = mpsc::channel::<()>();
     let post_publish_fts_reads = Arc::new(AtomicUsize::new(0));
     let post_publish_lexical_reads = Arc::new(AtomicUsize::new(0));
     let post_publish_current_reads = Arc::new(AtomicUsize::new(0));
@@ -482,7 +487,10 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     let forget_thread = thread::spawn(move || {
         let mut store = SqliteMemoryStorage::open(&forget_path).expect("open forget store");
         forget_barrier.wait();
-        thread::sleep(Duration::from_millis(5));
+        // Happens-before: at least one index operation landed before T1 opens
+        // its write transaction. Without this the "pre-publish index attempts"
+        // assertion would rest on the scheduler running the index thread first.
+        recv_or_fail(&pre_publish_rx, "pre-publish index sample");
 
         loop {
             match store.forget_t1(&id(VICTIM), "rt03-reason", &[scope()]) {
@@ -495,7 +503,11 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
         }
 
         forget_published.store(true, Ordering::Release);
-        thread::sleep(Duration::from_millis(20));
+        // Happens-before: one full read pass and one full index pass started
+        // after publication. A fixed sleep here only samples whoever the
+        // scheduler happened to run, which is what made this gate flaky.
+        recv_or_fail(&reader_post_rx, "post-publish read sample");
+        recv_or_fail(&index_post_rx, "post-publish index sample");
         forget_done.store(true, Ordering::Release);
     });
 
@@ -507,6 +519,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     let read_post_publish_current = Arc::clone(&post_publish_current_reads);
     let read_post_publish_memory = Arc::clone(&post_publish_memory_reads);
     let read_path = fx.path.clone();
+    let mut read_post_ack = Some(reader_post_tx);
     let read_thread = thread::spawn(move || {
         let store = SqliteMemoryStorage::open(&read_path).expect("open read store");
         read_barrier.wait();
@@ -580,6 +593,14 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
                     "memory remained visible after forget_t1 returned"
                 );
             }
+
+            // One completed pass that began after publication is the evidence
+            // the assertions below require; report it instead of racing a sleep.
+            if fts_started_after_publish {
+                if let Some(ack) = read_post_ack.take() {
+                    let _ = ack.send(());
+                }
+            }
         }
     });
 
@@ -590,6 +611,8 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     let index_post_publish_upsert = Arc::clone(&post_publish_upsert_attempts);
     let index_post_publish_rebuild = Arc::clone(&post_publish_rebuild_attempts);
     let index_path = fx.path.clone();
+    let mut index_pre_ack = Some(pre_publish_tx);
+    let mut index_post_ack = Some(index_post_tx);
     let index_thread = thread::spawn(move || {
         let mut store = SqliteMemoryStorage::open(&index_path).expect("open index store");
         index_barrier.wait();
@@ -635,6 +658,19 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
                 ),
                 "unexpected FTS rebuild result: {rebuild:?}"
             );
+
+            // The forget thread is blocked on this ack before T1, so the first
+            // completed pass is provably pre-publication.
+            if let Some(ack) = index_pre_ack.take() {
+                let _ = ack.send(());
+            }
+            // A pass that sampled publication on entry sampled it for the
+            // rebuild too, so one ack covers both post-publish counters.
+            if upsert_started_after_publish {
+                if let Some(ack) = index_post_ack.take() {
+                    let _ = ack.send(());
+                }
+            }
         }
     });
 
