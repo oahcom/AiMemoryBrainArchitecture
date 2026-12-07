@@ -42,7 +42,7 @@ document_metadata:
 ---
 # Relationships and Provenance Model
 
-**Status:** Core semantics DECIDED; graph representation and lineage compaction CANDIDATE/OPEN.  
+**Status:** Core semantics DECIDED; full canonical graph representation/persistence/traversal OPEN (Phase 2); lineage compaction CANDIDATE/OPEN.
 **Owner:** Memory Domain Model, with Evidence & Provenance and Entity/Relationship Managers executing the contracts.
 
 ## 1. Purpose and boundaries
@@ -207,14 +207,41 @@ Acceptance:
 
 ## 11. Open decisions and interfaces
 
-- **OPEN — Provenance graph class:** whether canonical Provenance is a strict DAG remains unresolved in the normative corpus. Issue #1164 contains a directional strict-DAG ruling, but subsequent revalidation explicitly states that the decision was not recorded and the final issue update says the required normative resolution remains unmet. Neither existing cycle-rejecting implementation behavior nor an unrecorded issue comment may be treated as a frozen domain contract.
-- Until the graph-class decision is authoritatively recorded, lineage and dependency traversals MUST be cycle-safe, terminate deterministically, avoid duplicate ancestry counting, and preserve source identity/version. This operational safety requirement does not itself decide whether canonical cycles are permitted.
+- **OPEN (Phase 2) — Full canonical Provenance graph:** full graph-class representation, graph persistence, and advanced full-graph traversal remain deferred to Phase 2. This deferral does not reopen or weaken the Phase 1 direct-causality DAG invariant.
+- Any Phase 1 lineage traversal MUST remain cycle-safe, terminate deterministically, avoid duplicate ancestry counting, and preserve source identity/version as a defensive traversal guard. This guard is not permission to persist self-references or causal cycles. Full-graph traversal semantics remain a Phase 2 boundary; Phase 2 deferral MUST NOT weaken the Phase 1 direct-causality strict-DAG write constraint.
 
 - **OPEN:** relation vocabulary governance and extension compatibility.
 - **CANDIDATE:** canonical edge with derived inverse traversal.
-- **OPEN:** provenance DAG requirement versus limited cycles.
+- **CLOSED for Phase 1:** direct Provenance causality is acyclic; full graph persistence/traversal is deferred to Phase 2.
 - **TO_VALIDATE:** evidence rubric and lineage compaction threshold.
 - Entity Manager confirms merge/split reference migration.
 - Compiler emits source version/locator and method/input digest.
 - Store guarantees target-version and provenance visibility.
 - Governance defines deletion/tombstone limits.
+
+## 11. Normative EvidenceLink, Provenance DAG and withdrawal decision (Bug-03)
+
+### 11.1 Independent record boundaries
+Evidence (source-level) owns evidence_id, source identity/reference, kind, payload/locator, acquisition/recording times, integrity digest, collector, Scope, and source availability/revocation state. EvidenceLink (association-level) owns unique evidence_link_id, exact evidence_ref, exact target revision reference, supporting/contradicting/contextual role, optional assessment reference, creation time, active/retracted/invalidated lifecycle, and termination time/reason. Provenance (causal lineage) owns provenance_id, target_ref, direct source_edges, derivation_kind, method/version, derived_at, input_digest_refs, parent_provenance_refs, and unavailable_reason when incomplete. Their identities, fields and lifecycles are independent. EvidenceLink invalidation or retraction is strictly one-way and MUST NOT write back to, alter, or otherwise mutate the original Evidence record. Withdrawal of the source Evidence is the forward-propagation trigger: every valid EvidenceLink referencing that exact Evidence MUST deterministically transition to `INVALIDATED`. This propagation updates the associated EvidenceLink records only; it MUST NOT mutate the original Evidence record.
+
+### 11.2 Phase 1 DAG decision; Phase 2 deferral
+Phase 1 direct causal Provenance references are CLOSED as a strict DAG. Each record declares its target and direct inputs; self-parent and self-source references are forbidden. Any attempted self-reference, causal cycle, unresolved target, or out-of-boundary causal edge MUST fail closed with no partial write. Full canonical graph-class representation, graph persistence, and advanced full-graph traversal remain OPEN (Phase 2). The Phase 2 deferral MUST NOT weaken the Phase 1 direct-causality acyclic-write invariant. Any cycle-safe lineage traversal in Phase 1 is only a defensive traversal guard, not authorization to write causal cycles; full-graph traversal remains within the Phase 2 boundary. No Phase 1 graph database or full-graph traversal is required.
+
+### 11.3 Deterministic Evidence withdrawal state transitions
+
+The following transition table is normative and exhaustive for Phase 1 withdrawal propagation. All state changes and visibility effects are committed atomically; no invalidated link may be exposed during or after reassessment. For A2-4, an independent, effective supporting EvidenceLink MUST be in `ACTIVE` state with role `supporting` and reference an effective source-level Evidence whose `availability_state` is `ACTIVE`. Independence is source-level and pairwise: qualifying links count as independent support only when they reference distinct `evidence_id` values and distinct `source_identity` values; multiple links to the same Evidence, or to Evidence records sharing one `source_identity` (including duplicate or derived copies), MUST NOT count as independent of one another.
+**A2-4 independence floor; cumulative application of §6.** The distinct-`evidence_id` AND distinct-`source_identity` test above is a necessary minimum condition only. It is cumulative with, and MUST NOT replace or relax, the existing §6 Evidence Strength, source-version, and Provenance-ancestry independence rules. Evidence sharing a source-version identity or a common Provenance ancestor MUST NOT be counted as independent support, even when both A2-4 identifiers differ. If source identity, source-version identity, or Provenance ancestry cannot be verified, independence MUST remain `UNKNOWN`
+
+**A2-4 failed-withdrawal propagation safety and recovery contract.** The committed source-level Evidence withdrawal is an irreversible fact; propagation failure MUST NOT roll it back or restore the source Evidence to `ACTIVE`. A propagation batch is all-or-nothing: when an illegal target, self-reference, or out-of-boundary cycle triggers `FAIL_CLOSED`, the batch MUST commit neither a partial set of EvidenceLink invalidations nor partial Fact-state updates. During failure or incomplete propagation, every Fact potentially affected by the withdrawn Evidence MUST be held behind fail-closed visibility protection and MUST NOT be exposed on potentially invalid support. The domain MUST retain an auditable propagation-failure/conflict record and pending-recovery state. Idempotent recovery MUST recompute the complete affected EvidenceLink set and Fact support states from the latest committed source-level withdrawal state. No affected Fact may be re-exposed until that full recomputation and its atomic commit have succeeded and the Fact has been revalidated.
+; it MUST NOT be inferred or promoted to independent support.
+
+| Rule | Trigger / condition | Deterministic output |
+|---|---|---|
+| 1. Evidence withdrawal | An Evidence record is withdrawn | Every valid EvidenceLink referencing that exact Evidence MUST deterministically transition to `INVALIDATED`. Only the associated EvidenceLink lifecycle/status is updated by this propagation; the original Evidence record is never written back or mutated by EvidenceLink invalidation. Any source-level withdrawal metadata belongs to the Evidence withdrawal event itself, not to the link update. |
+| 2. Fact loses all support | A Fact has zero remaining independent, effective supporting EvidenceLinks after Rule 1 (contradicting and contextual EvidenceLinks do not count as support) | The Fact immediately leaves the valid-visible state and transitions to governed `UNSUPPORTED`. It MUST NOT be exposed as a valid Fact. Only a separate explicit governance withdrawal/invalidation decision may transition `UNSUPPORTED` to terminal `INVALIDATED`. |
+| 3. Fact retains independent support | A Fact retains at least one other independent, effective supporting EvidenceLink (contradicting and contextual EvidenceLinks do not count as support) | Preserve all remaining independent effective links and Fact history; deterministically set `REASSESSMENT_REQUIRED` and trigger reassessment. Invalidated links MUST NOT be exposed during reassessment. |
+| 4. Invalid propagation boundary | A target identity is missing/illegal, a self-reference is present, or propagation would cross the Phase 1 direct-causality boundary / introduce a cycle | Deterministic `FAIL_CLOSED`: reject publication, record the conflict, and commit zero partial writes. |
+
+The state names above are normative outputs, not implementation suggestions. Rule evaluation uses exact target/revision identities and the latest committed Evidence withdrawal.
+
+Before canonical write, reject CandidateEnvelope with (1) missing/invalid source identity; (2) missing valid Evidence/EvidenceLink bound to exact target; (3) accepted-Fact declaration bypassing explicit authorized Claim-to-Fact Resolution; (4) invalid, unsupported or undeclared domain schema version; or (5) failed required-field, type, reference, integrity or completeness validation. Rejection is atomic/idempotent and leaves no partial records or dangling bindings.
