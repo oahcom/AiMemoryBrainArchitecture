@@ -111,7 +111,7 @@ document_metadata:
 
 `Prepare-Hidden` 表示所有必要参与者可以持久化预备其工作，但相关字节与 Visibility Pointer 对普通 Reader 仍不可用。它是**跨权威架构目标**，不表示已部署或已验证具备该能力。Phase 1 限定单一 I Policy Domain；跨多个 I Policy Domain 的原子性属于 Phase 2 候选，不是 Phase 1 要求。本范围不覆盖已接受的单一 I Policy Domain JF-10 边界；多 I Policy Domain 原子性仍须等待获接受的全局协议，因此保持阻塞。
 
-编译域唯一规范生命周期与状态转换定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。Storage 只能实现明确分配给它的物理参与者与可见性谓词，并且仅限于已明确同意由其承担的工作。OPEN-STORAGE-01 仍保持开放；本声明不分配任何尚未接受的实现义务，也不指定 Storage Owner。D 保留逻辑 Fence/Producer Barrier 权威，E 保留 Compiler/Work State 权威，I 按 JF-10 保留 Policy Domain 授权与协调器决议权威。任何参与者的单独回执都不能提升其他 Owner 的语义状态。
+编译域唯一规范生命周期与状态转换定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。Storage 只能实现明确分配给它的物理参与者与可见性谓词，并且仅限于已明确同意由其承担的工作。OPEN-STORAGE-01 仍保持开放；本声明不分配任何尚未接受的实现义务，也不创建独立存储权威。Owner D 保留逻辑 Fence/Producer Barrier 与 Cursor 权威，Owner E 保留 Compiler/Work State 权威，Owner I 按 JF-10 保留独立 Policy Domain 授权与协调器决议权威；物理存储执行角色仅提供已约定的物理执行与证据。任何参与者的单独回执都不能提升其他 Owner 的语义状态。
 
 | 崩溃/恢复场景 | 必需可见性 | 确定性动作 | Fail-closed 规则 |
 |---|---|---|---|
@@ -219,7 +219,7 @@ AID-2026-089 / 已合并 PR #1232 是本边界的治理方向依据：
 
 当前实现的真实 fail-closed 位置为 `crates/memory-storage-sqlite/src/forget.rs` 第 344 行，返回 `StorageError::InvalidReference`。权威注入形状见 `authoritative_fence.rs` 第 12 行的 `AuthoritativeCanonicalFence`；三项值由调用方提供，schema 正值 CHECK 仅作为兜底约束。历史符号 `FenceAuthorityRequired` 不属于当前实现。
 
-`check_fence_issuer.py` 按设计属于 advisory：它执行符号/allowlist 静态扫描，不构成运行时符合性证明，因此不是 required status check。Fence 拓扑或签发路径发生变更时，由 D/Storage Owner 复核；扫描报错必须处理后才能接受变更。
+`check_fence_issuer.py` 按设计属于 advisory：它执行符号/allowlist 静态扫描，不构成运行时符合性证明，因此不是 required status check。Fence 拓扑或签发路径发生变更时，由 Owner D 复核；Owner D 保留逻辑 Fence/Cursor 签发专属权威，物理存储执行角色仅提供执行证据；扫描报错必须处理后才能接受变更。
 
 ### 6.2 投影新鲜度与服务门控
 
@@ -273,7 +273,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | G — context/delivery | ContextVersion、delivery intent/projection 和 Applied decision | 持久化 G 记录/回执；隐藏 prepared 或过期版本；提供可恢复读取 | 签发 Delivered、Accepted-by-Adapter 或 Applied；从 Storage durability 推断 Applied |
 | H — protocol | Wire/transport/ACK evidence | 持久化提供的证据引用 | 签发 H ACK 或协议状态 |
 | I — security/governance | Authorization、PermissionEpoch、retention/global Forget policy 和 Global Forget Completion | 持久化/验证提供的决策及 epoch 引用 | 授权、豁免策略或签发全局完成 |
-| Storage/Consistency | Physical transaction、durability、log/recovery、replica/backup/restore 和 physical visibility | 提供物理事实及执行机制 | 成为竞争性的领域权威 |
+| 物理存储执行角色 | Physical transaction、durability、log/recovery、replica/backup/restore 和 physical visibility | 在 Owner D 的逻辑 Fence/Cursor 权威及 Owner I 的独立授权权威下提供物理事实与执行机制 | 成为竞争性的领域权威 |
 
 跨域回执必须通过稳定引用和摘要关联，不得复用同一个命名空间表达不同事实。物理 COMMITTED 回执只证明物理参与者。崩溃后相关 Owner 必须独立解析自身语义状态。Unknown GID 在参与者回执与协调器决策完成对账前必须保持隐藏。
 
@@ -473,7 +473,7 @@ FTS5 在所有指定检查点及 Forget 擦除一致性条件完成验证之前�
 
 ## 架构收敛补充条款——Single-UoW 与 SC-13 Restore Forget Authority Alignment（2026-12-05）
 
-**状态：** 本文提出规范性要求；D Owner、I Owner 及物理存储执行角色的接受与实现证据仍为 OPEN。本文继续保持 Candidate，不声称后端、崩溃/断电、Restore 或生产耐久性符合性。不晋升任何实现或默认值。
+**状态：** 本文提出规范性要求；Owner D、Owner I 及物理存储执行角色的接受与实现证据仍为 OPEN。本文继续保持 Candidate，不声称后端、崩溃/断电、Restore 或生产耐久性符合性。不晋升任何实现或默认值。
 
 ### Single-UoW 物理边界
 
@@ -508,11 +508,11 @@ Single-UoW 是 Canonical 操作唯一允许的写单元。其提交边界 MUST �
 
 **激活前后抑制 Gate。** 激活前，Restore Target 不可用于 Canonical Read 或 Publication。激活后，在恢复的本地 Fence Projection 尚未针对两个当前 Anchor 完成协调，并证明其覆盖 D ForgetFence Lineage 和 I PermissionEpoch/Revocation Lineage 各自权威 High-Water Mark 之前，该 Projection 仍不具权威性。此 Gate 满足前，所有受影响操作 MUST 持续被围栏：首次 Read、Retrieval/Search 结果暴露、Compile/Publication、Index/Projection 物化，以及 Context Assembly/Delivery。已激活但尚未协调的 Target 上同样禁止任何 Canonical Mutation：Revision 写入、Aggregate Head 变更、Lifecycle 迁移、删除、ProducerWork/Outbox 发射与管理性写入；只有为建立双权威覆盖所必需的隔离 Recovery 与 Reconciliation 操作可以作用于该 Target。该限制在激活后立即生效，且**早于任何人工重新投影、重建、缓存预热或操作员触发的协调**。后续人工 Projection 不能追溯性地使此前暴露变安全。
 
-**确定性结果。** SC-13 PASS 必须同时满足：获取两个独立当前 Anchor；Lineage/Namespace 匹配；Backup 引用不陈旧且无冲突；Artifact/Path/Metadata 身份一致；激活与已验证 Path Metadata 原子绑定；双权威 Projection 覆盖得到证明前持续阻断暴露。SC-13 FAIL 包括 Anchor 缺失/不可验证、引用陈旧或冲突、仅依赖本地自检、Artifact/Path 不匹配、部分激活，或双权威对齐前发生暴露。FAIL 意味着拒绝/隔离 Restore、保持 Read/Publication 禁用，并要求 D Owner、I Owner 权威协调及 Storage Owner 恢复证据。禁止回退到本地生成序列。
+**确定性结果。** SC-13 PASS 必须同时满足：获取两个独立当前 Anchor；Lineage/Namespace 匹配；Backup 引用不陈旧且无冲突；Artifact/Path/Metadata 身份一致；激活与已验证 Path Metadata 原子绑定；双权威 Projection 覆盖得到证明前持续阻断暴露。SC-13 FAIL 包括 Anchor 缺失/不可验证、引用陈旧或冲突、仅依赖本地自检、Artifact/Path 不匹配、部分激活，或双权威对齐前发生暴露。FAIL 意味着拒绝/隔离 Restore、保持 Read/Publication 禁用，并要求 Owner D、Owner I 权威协调（分别保留 Owner D 的逻辑 Fence/Cursor 权威与 Owner I 的独立授权权威）及物理存储执行角色恢复证据。禁止回退到本地生成序列。
 
 **接受与证据仍为 OPEN。**
-- **D Owner：** 确认 D Anchor 身份、Scope/Lineage 语义、ForgetFence High-Water 证明及协调判据。
-- **I Owner：** 确认独立 PermissionEpoch/Revocation Anchor、Scope/Lineage 语义及协调判据。
+- **Owner D：** 确认 D Anchor 身份、Scope/Lineage 语义、ForgetFence High-Water 证明及协调判据。
+- **Owner I：** 确认独立 PermissionEpoch/Revocation Anchor、Scope/Lineage 语义及协调判据。
 - **物理存储执行角色：** 以可复现证据证明原子激活/Path Metadata 绑定、陈旧/冲突拒绝、崩溃/断电恢复、Backup/Restore 行为及 fail-closed Gate。
 - **Architecture Governance：** 解决跨 Owner 冲突、记录接受并授权状态晋升。所有必要 Owner 接受且证据经独立审查前，SC-13 保持 OPEN，不授权生产耐久性或 Restore 安全声明。
 

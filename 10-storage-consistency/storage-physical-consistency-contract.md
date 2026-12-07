@@ -119,7 +119,7 @@ For a single resource, the physical linearization point is the durable database 
 
 `Prepare-Hidden` means that every required participant may durably prepare its work while the associated bytes and visibility pointer remain unavailable to ordinary readers. It is a **cross-authority architecture target**, not a statement of deployed or verified capability. Phase 1 is limited to one I policy domain; atomicity across multiple I policy domains is a Phase 2 candidate, not a Phase 1 requirement. This scope does not override the accepted single-I-policy-domain JF-10 boundary; multi-I-policy-domain atomicity remains blocked pending an accepted global protocol.
 
-The compiler's sole normative lifecycle and state transitions are defined in `04-memory-compiler/compiler-state-and-producer-admission.md` §2. Storage may realize only the physical participant and visibility predicates assigned to it, and only where that work is explicitly agreed. OPEN-STORAGE-01 remains open; this statement does not assign an unaccepted implementation obligation or name a Storage owner. D retains logical Fence/producer-barrier authority, E retains compiler/work-state authority, and I retains policy-domain authorization and coordinator-decision authority under JF-10. No participant receipt alone promotes another Owner's semantic state.
+The compiler's sole normative lifecycle and state transitions are defined in `04-memory-compiler/compiler-state-and-producer-admission.md` §2. Storage may realize only the physical participant and visibility predicates assigned to it, and only where that work is explicitly agreed. OPEN-STORAGE-01 remains open; this statement does not assign an unaccepted implementation obligation or create a separate storage authority. Owner D retains logical Fence/producer-barrier and Cursor authority, Owner E retains compiler/work-state authority, and Owner I retains independent policy-domain authorization and coordinator-decision authority under JF-10; the physical storage execution role supplies only the agreed physical execution and evidence. No participant receipt alone promotes another Owner's semantic state.
 
 | Crash/recovery scenario | Required visibility | Deterministic action | Fail-closed rule |
 |---|---|---|---|
@@ -230,7 +230,7 @@ D 是逻辑 Fence / Cursor 的唯一签发者（唯一权威）。Storage projec
 
 当前 fail-closed 证据为 `crates/memory-storage-sqlite/src/forget.rs:344`：缺少 D 提供的 fence sequence 时返回 `StorageError::InvalidReference`；权威注入形状为 `crates/memory-storage-sqlite/src/authoritative_fence.rs:12` 的 `AuthoritativeCanonicalFence`，其中 `d_fence_generation`、`d_commit_cursor`、`i_permission_epoch` 均由调用方提供，schema 的正值 CHECK 约束提供额外防线。历史符号 `FenceAuthorityRequired` 已不属于当前实现，不应再作为实现门禁类型引用。
 
-`.github/workflows/gates.yml` 中的 `Fence/Cursor single-issuer gate` 保持 advisory by design：`check_fence_issuer.py` 执行符号及 allowlist 静态扫描，不构成运行时签发行为或端到端 fail-closed 的证明，因此不作为 required status check。D/Storage Owner 在 Fence 拓扑或签发路径变更时复核；扫描报错时必须复核并处理后才能接受相关变更。该复核要求不改变 gate 的 advisory 属性。
+`.github/workflows/gates.yml` 中的 `Fence/Cursor single-issuer gate` 保持 advisory by design：`check_fence_issuer.py` 执行符号及 allowlist 静态扫描，不构成运行时签发行为或端到端 fail-closed 的证明，因此不作为 required status check。Owner D 在 Fence 拓扑或签发路径变更时复核；Owner D 保留逻辑 Fence/Cursor 签发权威，物理存储执行角色仅提供相关执行证据；扫描报错时必须复核并处理后才能接受相关变更。该复核要求不改变 gate 的 advisory 属性。
 
 ### 6.2 Projection freshness and serving gate
 
@@ -260,7 +260,7 @@ The exact independent anti-rollback anchor, trust root, key lifecycle and multi-
 | G — context/delivery | ContextVersion, delivery intent/projection and Applied decision | Persist G records/receipts; hide prepared or stale versions; expose recoverable reads | Issue Delivered, Accepted-by-Adapter or Applied; infer Applied from durable storage |
 | H — protocol | Wire/transport/ACK evidence | Persist supplied evidence references | Mint H ACK or protocol state |
 | I — security/governance | Authorization, PermissionEpoch, retention/global Forget policy and Global Forget Completion | Persist/validate supplied decision and epoch references | Authorize, waive policy or issue global completion |
-| Storage/Consistency | Physical transaction, durability, log/recovery, replica/backup/restore and physical visibility | Provide physical facts and enforcement mechanisms | Become a competing domain authority |
+| Physical storage execution role | Physical transaction, durability, log/recovery, replica/backup/restore and physical visibility | Provide physical facts and enforcement mechanisms under Owner D's logical Fence/Cursor authority and Owner I's independent authorization | Become a competing domain authority |
 
 Cross-domain receipts MUST join by stable references and digests, not by overloading one namespace. A physical COMMITTED receipt proves only the physical participant. The relevant Owner must separately resolve its semantic state after crash. An Unknown GID remains hidden until its participant receipts and coordinator decision are reconciled.
 
@@ -460,7 +460,7 @@ Ownership follows Owner Ruling 2026-12-01; implementation evidence identifies ve
 
 ## Architecture convergence addendum — Single-UoW and SC-13 Restore Forget Authority Alignment (2026-12-05)
 
-**Status:** normative requirements proposed; Acceptance and implementation evidence from D Owner, I Owner, and the physical storage execution role remain OPEN. This document remains Candidate. No backend, crash/power-loss, restore or production durability conformance is asserted. No implementation or default is promoted.
+**Status:** normative requirements proposed; Acceptance and implementation evidence from Owner D, Owner I, and the physical storage execution role remain OPEN. This document remains Candidate. No backend, crash/power-loss, restore or production durability conformance is asserted. No implementation or default is promoted.
 
 ### Single-UoW physical boundary
 
@@ -495,11 +495,11 @@ A prior proof, prepared state, local sequence, successful transport delivery or 
 
 **Pre- and post-activation suppression gate.** Before activation, the restore target is unavailable for canonical reads or publication. After activation, the restored local fence projection remains non-authoritative until reconciled against both current anchors and proven to cover D ForgetFence lineage and I PermissionEpoch/revocation lineage through their respective authoritative high-water marks. Until then, all affected operations MUST remain fenced: the first read, retrieval/search exposure, compile/publication, index or projection materialization, and Context assembly/delivery. Canonical mutations are likewise prohibited on the activated but unreconciled target: revision writes, aggregate-head changes, lifecycle transitions, deletion, ProducerWork/outbox emission and administrative writes. Only the isolated recovery and reconciliation operations required to establish dual-authority coverage may act on that target. This applies immediately after activation and **before any manual re-projection, rebuild, cache warm-up or operator-triggered reconciliation**. Later manual projection cannot retroactively make earlier exposure safe.
 
-**Deterministic outcomes.** SC-13 PASS requires both independent current anchors; matching lineage/namespace; no stale or conflicting backup reference; matching artifact/path/metadata identity; atomic activation with validated path metadata; and blocked exposure until projection coverage is proven for both authorities. SC-13 FAIL includes a missing/unverifiable anchor, stale/conflicting reference, local-only self-validation, artifact/path mismatch, partial activation, or exposure before dual-authority alignment. FAIL means reject/quarantine restore, keep reads/publication disabled, and require D Owner and I Owner authoritative reconciliation plus Storage Owner recovery evidence. No fallback to a locally generated sequence is permitted.
+**Deterministic outcomes.** SC-13 PASS requires both independent current anchors; matching lineage/namespace; no stale or conflicting backup reference; matching artifact/path/metadata identity; atomic activation with validated path metadata; and blocked exposure until projection coverage is proven for both authorities. SC-13 FAIL includes a missing/unverifiable anchor, stale/conflicting reference, local-only self-validation, artifact/path mismatch, partial activation, or exposure before dual-authority alignment. FAIL means reject/quarantine restore, keep reads/publication disabled, and require Owner D and Owner I authoritative reconciliation, preserving Owner D's logical Fence/Cursor authority and Owner I's independent authorization authority, plus physical storage execution-role recovery evidence. No fallback to a locally generated sequence is permitted.
 
 **Acceptance and evidence remain OPEN.**
-- **D Owner:** confirm D anchor identity, scope/lineage semantics, ForgetFence high-water proof and reconciliation criteria.
-- **I Owner:** confirm independent PermissionEpoch/revocation anchor, scope/lineage semantics and reconciliation criteria.
+- **Owner D:** confirm D anchor identity, scope/lineage semantics, ForgetFence high-water proof and reconciliation criteria.
+- **Owner I:** confirm independent PermissionEpoch/revocation anchor, scope/lineage semantics and reconciliation criteria.
 - **Physical storage execution role:** demonstrate atomic activation/path metadata binding, stale/conflict rejection, crash/power-loss recovery, backup/restore behavior and fail-closed gating with reproducible evidence.
 - **Architecture Governance:** resolve cross-owner conflicts, record acceptance and authorize any status promotion. Until all required owners accept and evidence is independently reviewed, SC-13 remains OPEN; no production durability or restore-safety claim is authorized.
 
