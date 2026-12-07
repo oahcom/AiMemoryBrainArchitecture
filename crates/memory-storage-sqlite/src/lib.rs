@@ -4670,9 +4670,9 @@ pub use projection_gate::{ProjectionGateDecision, ProjectionGateReason, Projecti
 mod anchor_crypto;
 mod restore_gate;
 pub use restore_gate::{
-    AnchorAuthKey, AnchorBinding, AntiRollbackAnchor, BackupPurgeReceipt,
-    RestoreAuthoritySnapshot, RestoreGatePhase, RestoreOutcome,
-    RestoreReconciliationParticipant, SqliteVectorIndexRestoreParticipant,
+    AnchorAuthKey, AnchorBinding, AntiRollbackAnchor, BackupPurgeReceipt, RestoreAuthoritySnapshot,
+    RestoreGatePhase, RestoreOutcome, RestoreReconciliationParticipant,
+    SqliteVectorIndexRestoreParticipant,
 };
 
 mod gid_ledger;
