@@ -326,7 +326,7 @@ Until the required approvals and evidence are recorded, all cross-owner interfac
 |---|---|---|
 | Runtime session, Recall contract and request admission | CRATES/Runtime | Owner Ruling 2026-12-01; `crates/` |
 | Cross-pillar interface and acceptance decisions | Architecture Owner | Owner Ruling 2026-12-01 |
-| Authorization and permission-epoch primitives consumed by Runtime | CRATES/Domain | Owner Ruling 2026-12-01; `crates/memory-authorization/` |
+| Authorization and I `PermissionEpoch` primitives consumed by Runtime | CRATES/Domain | Owner Ruling 2026-12-01; `crates/memory-authorization/` |
 | Canonical read and storage commit primitives consumed by Runtime | CRATES/Storage | Owner Ruling 2026-12-01; `crates/memory-store/`; `crates/memory-storage/` |
 | Context budget and delivery primitives consumed by Runtime | CRATES/Context | Owner Ruling 2026-12-01; `crates/memory-context/` |
 | Entry-document consistency and governance metadata | ARCH_DOC | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |

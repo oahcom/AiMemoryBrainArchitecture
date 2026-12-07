@@ -138,7 +138,7 @@ Runtime 不拥有 Forget Completion。它向 I 报告 Suppression、Cache/Workin
 
 ## 9. Permission Revocation
 
-Revocation Epoch 改变时，即使 Physical Eviction 尚未完成，受影响 Entry 也必须立即不可读。Cache Hit Return、Working Set Reuse、Evidence Dereference 和 G Handoff 前都要重新验证。如果无法取得当前 I `PermissionEpoch`，则 Fail-closed。
+I `PermissionEpoch` 撤销变更时，即使 Physical Eviction 尚未完成，受影响 Entry 也必须立即不可读。Cache Hit Return、Working Set Reuse、Evidence Dereference 和 G Handoff 前都要重新验证。如果无法取得当前 I `PermissionEpoch`，则 Fail-closed。
 
 Revocation 可能只影响 Session 的一部分；Invalidation 必须准确识别受影响的 Principal/Scope/Resource Dimension。
 
@@ -191,7 +191,7 @@ D Canonical Version/Lifecycle/Forget Identifier；E Index Generation/Rebuild Fee
 
 ## 18. 开放问题
 
-OPEN：I Revocation Epoch Scope/Propagation SLA；D/E Forget Tombstone Format/Retention；G Minimal Context Summary；H Session Identity Semantics。
+OPEN：I `PermissionEpoch` 作用域与传播 SLA；D/E Forget Tombstone Format/Retention；G Minimal Context Summary；H Session Identity Semantics。
 
 CANDIDATE：In-memory Per-session Working Set + Shared but Strictly Partitioned Read-through Cache。
 

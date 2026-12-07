@@ -111,7 +111,7 @@ Runtime does not own Forget completion. It reports suppression, cache/Working Se
 Lost notifications, duplicates, and recovery: D fence/target state and I PermissionEpoch/revocation state are authoritative and every read revalidates. Same owner namespace+operation/event ID+target digest is idempotent; a changed digest under the same idempotency identity is a conflict; retries never restore content or regress tombstones. Lost/gapped checkpoints or unavailable authority quarantine affected namespaces until contiguous replay from a verified snapshot base; never reset directly to “latest”. Reconnect order: authenticate → obtain I PermissionEpoch → obtain D ForgetFence → reconcile G Context target/delivery → invalidate old Working Set → restore only independently reauthorized, non-fenced exact versions; restore-first/clean-later is forbidden. I owns TargetId/sealed closed-world inventory; F only reports per-index/partition watermark, coverage/schema, suppression/invalidation checkpoint, scope/lineage digest and local residual status, and never creates TargetId or confirms I's global target/component.
 
 ## 9. Permission Revocation
-On revocation epoch change, affected entries become unreadable immediately, even if physical eviction is asynchronous. Revalidate before returning cache hit, before Working Set reuse, before evidence dereference and before G handoff. If current I `PermissionEpoch` cannot be obtained, fail closed. Revocation may be narrower than a whole session; invalidation identifies affected principal/scope/resource dimensions.
+On I `PermissionEpoch` revocation change, affected entries become unreadable immediately, even if physical eviction is asynchronous. Revalidate before returning cache hit, before Working Set reuse, before evidence dereference and before G handoff. If current I `PermissionEpoch` cannot be obtained, fail closed. Revocation may be narrower than a whole session; invalidation identifies affected principal/scope/resource dimensions.
 
 ## 10. Memory Version Change / Lifecycle
 A new canonical version invalidates exact-version hot entries and query results dependent on the old version. Old immutable versions may remain accessible only if canonical policy permits historical reads. Lifecycle transition (superseded, retracted, archived, forgotten) invalidates derived recommendations; Forget is always suppressive. Index generation changes invalidate or age out index-dependent query entries.
@@ -141,7 +141,7 @@ Tests MUST also cover duplicate invalidation idempotency/conflict, lost notifica
 D canonical version/lifecycle/Forget identifiers; E index generation and rebuild feed; G Context read-only hints; H authenticated session identity; I I `PermissionEpoch`/revocation/Forget contract and storage protection.
 
 ## 18. Open Questions
-OPEN: I's revocation epoch scope and propagation SLA; D/E Forget tombstone format and retention; G's minimal context summary; H session identity semantics. CANDIDATE: in-memory per-session Working Set + shared but strictly partitioned read-through caches. TO_VALIDATE: TTL, eviction algorithm, memory limits and hit-rate benefit on target hardware.
+OPEN: I `PermissionEpoch` scope and propagation SLA; D/E Forget tombstone format and retention; G's minimal context summary; H session identity semantics. CANDIDATE: in-memory per-session Working Set + shared but strictly partitioned read-through caches. TO_VALIDATE: TTL, eviction algorithm, memory limits and hit-rate benefit on target hardware.
 
 ### Cache Fill Publication Gate
 

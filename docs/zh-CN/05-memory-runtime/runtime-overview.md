@@ -102,7 +102,7 @@ RecallRequest 在 Admission 后不可变。RetrievalResult 是不可变响应快
 
     Agent/Adapter -> Runtime: Recall(query, scopes, purpose, budgets)
     Runtime -> I: authenticate, resolve scopes, authorize
-    I -> Runtime: principal + policy/permission epoch
+    I -> Runtime: principal + policy/I `PermissionEpoch`
     Runtime -> D: current canonical/Forget fence
     Runtime -> E: scope-constrained channel queries
     E -> Runtime: authorized candidate refs + index watermarks
@@ -357,7 +357,7 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 |---|---|---|
 | Runtime 会话、Recall 契约与请求准入 | CRATES/Runtime | Owner Ruling 2026-12-01; `crates/` |
 | 跨领域接口与接受决策 | Architecture Owner | Owner Ruling 2026-12-01 |
-| Runtime 使用的授权与 permission-epoch 原语 | CRATES/Domain | Owner Ruling 2026-12-01; `crates/memory-authorization/` |
+| Runtime 使用的授权与 I `PermissionEpoch` 原语 | CRATES/Domain | Owner Ruling 2026-12-01; `crates/memory-authorization/` |
 | Runtime 使用的规范读取与存储提交原语 | CRATES/Storage | Owner Ruling 2026-12-01; `crates/memory-store/`; `crates/memory-storage/` |
 | Runtime 使用的上下文预算与交付原语 | CRATES/Context | Owner Ruling 2026-12-01; `crates/memory-context/` |
 | 入口文档一致性与治理元数据 | ARCH_DOC | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |
