@@ -13,7 +13,7 @@ document_metadata:
         value: "8b8f2c5e32a0f1aa8d3e37dc595653e6581dcd38ba72695a870210e051a7479d"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Restored byte-for-byte from Owner source branch; Owner acceptance remains pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -147,18 +147,29 @@ Restore starts in isolated non-serving mode:
 
 Never infer terminality from missing queue rows, expired lease, process death, stale replica, absent receipt or age. Preserve the same immutable publication tuple across recovery of an in-flight operation.
 
-## 9. E state transition outline
+## 9. Mapping to the canonical E compiler/publication state machine
 
-- INGRESS_ACCEPTED → D_REGISTRATION_PENDING → D_REGISTERED
-- D_REGISTERED → QUEUED → LEASED → RUNNING
-- RUNNING → PRIVATE_STAGED → DEPENDENCY_PENDING → DEPENDENCY_COMPLETE
-- DEPENDENCY_COMPLETE → STORAGE_PREPARED_HIDDEN → D_PUBLICATION_ADMITTED
-- D_PUBLICATION_ADMITTED → I_COMMIT_WON (or REVOCATION_WON / UNKNOWN)
-- I_COMMIT_WON → STORAGE_COMMIT_PENDING → COMMITTED_VISIBLE (or NO_PUBLICATION / UNKNOWN)
-- UNKNOWN → RECONCILIATION_REQUIRED (never auto-abort)
-- local output disposition → D_TERMINAL_PENDING → D_TERMINAL_CONFIRMED
+The only normative compiler/work transitions are in `compiler-state-and-producer-admission.md` §2. These Phase 3.8 labels are orchestration/evidence mappings, not an independent state machine.
 
-These are E orchestration labels. They do not replace owner receipts or owner authority states.
+| Phase 3.8 label | Canonical state | Required interpretation |
+|---|---|---|
+| `INGRESS_ACCEPTED` | `ACCEPTED` | Durable E acceptance; D registration is still required |
+| `D_REGISTRATION_PENDING` | `D_REGISTRATION_PENDING` | Resolve the same registration ID/digest before dispatch |
+| `D_REGISTERED` | `REGISTERED` | Durable D receipt confirmed |
+| `QUEUED` / `LEASED` / `RUNNING` | Same canonical states | Work lifecycle; lease is not a commit lock |
+| `PRIVATE_STAGED` | `STAGED_PRIVATE` | Bytes remain non-queryable |
+| `DEPENDENCY_PENDING` / `DEPENDENCY_COMPLETE` | `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | Partial or unknown dependency set remains private |
+| `STORAGE_PREPARED_HIDDEN` | `PREPARE_HIDDEN` | All required participants durably prepared; Phase 1 single I policy domain only |
+| `D_PUBLICATION_ADMITTED` | `DECISION_PENDING` | D admission is not a coordinator commit decision or visibility |
+| `I_COMMIT_WON` / `REVOCATION_WON` | `COMMIT_DECIDED` / `ABORT_DECIDED` | Durable coordinator decision; neither label alone is reader visibility |
+| `UNKNOWN` / `RECONCILIATION_REQUIRED` | `UNKNOWN_RECONCILIATION` | Same immutable operation tuple; never auto-abort or expose |
+| `STORAGE_COMMIT_PENDING` | `OWNER_COMMIT_PENDING` | Complete exact participant outcome and receipt readback |
+| `COMMITTED_VISIBLE` | `PUBLISHED` | Requires durable VisibilityPointer and matching PublicationReceipt readback |
+| `NO_PUBLICATION` | `SUPPRESSED_QUARANTINED` | No publication until rollback and no-future-publication proof |
+| `D_TERMINAL_PENDING` | Not terminal | D has not yet accepted terminal evidence |
+| `D_TERMINAL_CONFIRMED` | `TERMINAL` | D terminal receipt accepted |
+
+Phase 1 is one I policy domain. Multi-I-policy-domain atomicity remains a Phase 2 candidate. The accepted single-I-policy-domain JF-10 restriction remains in force; multi-I-policy-domain atomicity remains blocked.
 
 ## 10. Required E tests
 

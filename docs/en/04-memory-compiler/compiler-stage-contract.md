@@ -33,7 +33,7 @@ The existing Extraction and Normalization contract §19.1 and §19.2 remains aut
 | 1 | Ingestion | Accepted Event, Receipt, durable intent | Ingested Event |
 | 2 | Extraction | Ingested Event, immutable payload | Extraction IR |
 | 3 | Normalization | Extraction IR | Normalized IR |
-| 4 | Staging | Normalized IR, lineage, dependency registration | `PREPARED_HIDDEN` derivative |
+| 4 | Staging | Normalized IR, lineage, dependency registration | `STAGED_PRIVATE` derivative plus its `PREPARED_HIDDEN` publication tuple (equivalent to `PREPARE_HIDDEN`) |
 | 5 | Publication Gate | Staged derivative, authoritative admission evidence | Publication disposition |
 
 Every stage MUST have:
@@ -204,7 +204,7 @@ Normalization MUST be restartable without changing upstream Extraction IR.
 - Complete lineage registration.
 - Dependency registration identity.
 - Publication tuple identity.
-- State `PREPARED_HIDDEN`.
+- Derivative state `STAGED_PRIVATE`; the publication tuple is `PREPARED_HIDDEN` (equivalent to `PREPARE_HIDDEN`) and is confirmed at the Publication Gate.
 
 **Preconditions**
 
@@ -322,48 +322,30 @@ The two admission operations MUST remain distinct.
 
 The ForgetFence/Admission ordering anchor and per-BrainAuthorityRef serialization anchor MUST refer to the same authoritative ordering anchor.
 
-## 6. Execution and recovery state machine
+## 6. Execution and recovery state mapping
 
-The Compiler execution state MUST use the following lifecycle:
+This section adds no transition. The single normative state machine is `compiler-state-and-producer-admission.md` §2; the labels below are this document's local execution vocabulary mapped onto it.
 
-```text
-PENDING
-   |
-   v
-LEASED
-   |
-   v
-RUNNING
-   |
-   v
-STAGED
-   |
-   v
-PREPARED_HIDDEN
-   |
-   v
-PUBLICATION_ADMISSION
-   |
-   +------> PUBLISHED
-   |
-   +------> SUPPRESSED
-   |
-   +------> BLOCKED
-   |
-   +------> FAILED
-```
+| Local label | Canonical state (§2) | Rule |
+|---|---|---|
+| `PENDING` | `QUEUED` | Registered intent awaiting dispatch; a retry re-enters `RETRY_QUEUED`, which is not a new state |
+| `LEASED` | `LEASED` | Attempt/lease identity must correlate to the registered work |
+| `RUNNING` | `RUNNING` | Stage execution; progress is telemetry, not barrier completion |
+| `STAGED` | `STAGED_PRIVATE` | Immutable staged bytes; private and non-queryable |
+| `PREPARED_HIDDEN` | `PREPARE_HIDDEN` | The same state under the Storage-side label: `PREPARED_HIDDEN` is equivalent to `PREPARE_HIDDEN` and is not an independent visibility state |
+| `PUBLICATION_ADMISSION` | `DECISION_PENDING` → `COMMIT_DECIDED` → `OWNER_COMMIT_PENDING` | Covers coordinator decision, owner commit and receipt readback |
+| `PUBLISHED` | `PUBLISHED` | Requires participant commits plus matching durable PublicationReceipt readback |
+| `SUPPRESSED` | `SUPPRESSED_QUARANTINED` | Nonterminal until durable no-future-publication proof and D acceptance |
+| `REJECTED` | `REJECTED` | Pre-acceptance admission denial only; no Accepted receipt. A permanent rejection after acceptance maps to `SUPPRESSED_QUARANTINED` and is terminal only after durable no-future-publication proof and D acceptance |
+| `BLOCKED` (dependency or canonical-commit evidence missing) | `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | Still private; complete or reconcile registration before the gate |
+| `BLOCKED` (commit outcome unknown) | `UNKNOWN_RECONCILIATION` | Recoverable; MUST NOT be treated as terminal success |
+| `FAILED` | `RETRY_QUEUED` / `DLQ_PARKED` | Nonterminal while replay or publication remains possible |
 
-Terminal states:
-
-- `PUBLISHED`
-- `SUPPRESSED`
-- `FAILED`
-
-`BLOCKED` MUST remain recoverable and MUST NOT be treated as terminal success.
+Only `TERMINAL` in §2 is terminal. `PUBLISHED`, `SUPPRESSED` and `FAILED` are local dispositions here; they acquire terminality only through the §2 evidence predicate and D acceptance.
 
 ### 6.1 Retry
 
-- Retryable failure MUST return to `PENDING`.
+- Retryable failure MUST return to `RETRY_QUEUED` (local label `PENDING`).
 - Retry MUST preserve the logical stage identity.
 - Retry MUST increment attempt generation.
 - A terminally suppressed publication MUST NOT be retried into publication success under the same identity.

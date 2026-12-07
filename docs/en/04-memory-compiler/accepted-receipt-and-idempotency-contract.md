@@ -13,7 +13,7 @@ document_metadata:
         value: "034ae55c037efeab18d3660f130bd93ecbafd3249ba6c633287224a71af024f6"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-110/restore-evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Existing language mirror; only GOV-DOC-002 frontmatter is added. Body bytes are preserved."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -115,9 +115,9 @@ The semantic request digest includes immutable payload bytes/digest, event famil
 
 Receipt replay reads the original record; it does not rerun compilation, renew retention or bypass current authorization/Forget. A controlled recompile is a new DerivationRunId and must pass current I/D checks.
 
-## 4. Compiler completion is a separate state machine
+## 4. Compiler completion evidence is separate from the work lifecycle
 
-Compiler work lifecycle and D barrier mapping are defined normatively for E in `compiler-state-and-producer-admission.md`. Key rule: D registration must be durable before E queues, leases or executes derivative-capable work. E tracks Accepted, Queued, Leased, Running, Staged, DependencyRegistered, Retry, DeadLettered and Terminal; D tracks admission, barrier membership, dependency receipts and terminal disposition. DLQ/lease expiry is not terminal.
+The canonical compiler/work lifecycle and D barrier mapping are defined in `compiler-state-and-producer-admission.md` §2. This section defines only the completion-receipt evidence; it is not a second state machine. D registration must be durable before E queues, leases or executes derivative-capable work. E's local progress labels map to the canonical states; D tracks admission, barrier membership, dependency receipts and accepted terminal disposition. DLQ/lease expiry is not terminal.
 
 A CompilerCompletionReceipt binds:
 - CompileIntentId, ProducerWorkItemId, DerivationRunId and final AttemptId;
