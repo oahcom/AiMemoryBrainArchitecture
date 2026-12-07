@@ -319,6 +319,10 @@ Version 1.1 的执行细节见[英文强制执行与证据补充规范](../docs/
 
 **本节适用于所有目标为 `main` 的变更，并优先于本文任何暗示可直接手动/API 合并或即时集成到 `main` 的早期描述。** `main` 分支保护配置为 `lock_branch: true`、`enforce_admins: true`、`strict: true`。直接手动或 API 合并到 `main` 会被有意阻止（HTTP 405）；任何贡献者、管理员、机器人或 PR 作者均不得将 PR 检查全绿视为绕过发布列车的许可。
 
+**Mandatory development baseline:** All foundational requirements, routine development, fixes, and refactoring MUST branch from and rebase onto the latest active `release/YYYY-MM-DD`; the PR base MUST be that same `release/*` branch. `main` MUST NOT be used as the development baseline or default PR base and is advanced only by the scheduled `aimba-release-train.service`. The sole exception is an emergency bootstrap/unblock fix for the release train itself, explicitly labeled `allow-main-base`.
+
+**强制开发基线：** 所有基础需求、日常开发、修复与重构，**必须基于当前最新活跃的 `release/YYYY-MM-DD` 分支创建分支并变基，且 PR base 必须是同一 `release/*` 分支**。严禁以 `main` 作为开发基线或默认 PR base；`main` 仅由定时运行的 `aimba-release-train.service` 自动晋级。唯一例外是紧急修复发布列车自身阻断的引导问题，并显式打标 `allow-main-base`。
+
 The sole production promotion path is the daily `22:00 CST` (`UTC+08:00`) `aimba-release-train`, implemented by `scripts/ci/release_train.py`. It speculatively batch-merges eligible PRs onto `release/YYYY-MM-DD`, then requires all six exact-Head status checks, emitted by required-check app `app_id=15368`: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, and `Test reachability`. Missing, pending, skipped, failed, stale-Head, or wrong-app checks are not PASS. On batch failure the train automatically runs `bisect_batch`, ejects the failing PR(s), and marks them `release-ejected`; ejection is not a merge or an approval.
 
 唯一生产晋级路径是每日 `22:00 CST`（`UTC+08:00`）运行的 `aimba-release-train`，实现位于 `scripts/ci/release_train.py`。列车先将符合条件的 PR 试探性批量合并到 `release/YYYY-MM-DD`，随后要求由必需检查应用 `app_id=15368` 产出的六项精确 Head 状态检查全部通过：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`。缺失、待定、跳过、失败、Head 过期或应用 ID 不符的检查均不算 PASS。批次失败时，列车自动运行 `bisect_batch`，剔除失败 PR，并标记 `release-ejected`；剔除不等于合并或批准。

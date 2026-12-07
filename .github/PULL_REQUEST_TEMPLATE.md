@@ -4,14 +4,20 @@
 
 **EN:** `main` is locked (`lock_branch=true`, `enforce_admins=true`, `strict=true`); direct manual/API merges are blocked (HTTP 405). The sole promotion path is the daily 22:00 CST `aimba-release-train`: speculative batch on `release/YYYY-MM-DD`, six required exact-Head checks (`rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, `Test reachability`; `app_id=15368`), automatic `bisect_batch` ejection (`release-ejected`), all impacted Module Owners B–I (with Security/Governance Owner I co-triggered when its bilateral triggers apply), plus Chief Release Owner A cold-start `APPROVE`, then fast-forward `main` and publish `vYYYY.MM.DD` tag/Release. **Do not request or attempt direct merge to `main`.**
 
+**Mandatory development baseline / 强制开发基线:** All foundational requirements, routine development, fixes, and refactoring MUST branch from and rebase onto the latest active `release/YYYY-MM-DD`, and the PR base MUST be that same `release/*` branch. `main` is never the development baseline or default PR base; it advances only through the scheduled `aimba-release-train.service`. The sole exception is an emergency bootstrap/unblock fix for the release train itself, explicitly labeled `allow-main-base`.
+
 **中文：** `main` 已锁定（`lock_branch=true`、`enforce_admins=true`、`strict=true`），禁止直接手动/API 合并（HTTP 405）。唯一晋级路径为每日 22:00 CST 的 `aimba-release-train`：试探性批量合并至 `release/YYYY-MM-DD`、六项精确 Head 必需检查（`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`；`app_id=15368`）、自动 `bisect_batch` 剔除失败 PR（`release-ejected`）、所有受影响的模块 Owner B–I（双边触发条件适用时共同触发 Security/Governance Owner I），以及 Chief Release Owner A 的冷启动 `APPROVE`，最后快进 `main` 并发布 `vYYYY.MM.DD` 标签/Release。**不得请求或尝试直接合并到 `main`。**
 
+**强制开发基线：** 所有基础需求、日常开发、修复与重构，**必须基于当前最新活跃的 `release/YYYY-MM-DD` 分支创建分支并变基，PR 目标 base 必须是同一 `release/*` 分支**。`main` 绝不能作为开发基线或默认 PR base；它仅由定时运行的 `aimba-release-train.service` 自动晋级。唯一例外是紧急修复发布列车自身阻断的引导问题，并显式打标 `allow-main-base`。
+
 **Admission evidence / 准入证据 checklist**
+- [ ] Confirm the branch was created from and rebased onto the latest active `release/YYYY-MM-DD`, and the PR base is that same `release/*` branch; never use `main` by default. Exception only for an emergency release-train self-unblock explicitly labeled `allow-main-base`.
 - [ ] Add a machine-verifiable `<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<full-40-char-SHA>","worker_session":"<worker-session-UUID>","reviewer_1":"<reviewer-1-session-UUID>","reviewer_2":"<reviewer-2-session-UUID>","verdict":"APPROVE_2X","reviewer_1_prompt_sha256":"<sha256>","reviewer_2_prompt_sha256":"<sha256>","reviewer_1_reply_sha256":"<sha256>","reviewer_2_reply_sha256":"<sha256>","reviewer_1_reply":"<exact raw reviewer 1 reply>","reviewer_2_reply":"<exact raw reviewer 2 reply>"} -->` comment bound to this exact Head.
 - [ ] Three strictly distinct durable `so-mcp` sessions (1 worker + 2 cold-start reviewers); both reviewer prompts bind this Head SHA.
 - [ ] Distinct durable reviewer `reply_sha256` values and Fail-Closed `Final Verdict: APPROVE` from each reviewer.
 - [ ] Refresh evidence whenever Head SHA changes; missing, stale, duplicate, malformed or non-APPROVE evidence means NOT ADMITTED.
 
+- [ ] 确认分支基于当前最新活跃的 `release/YYYY-MM-DD` 创建并已变基，且 PR base 为同一 `release/*` 分支；严禁默认使用 `main`。唯一例外是紧急解除发布列车自身阻断并显式打标 `allow-main-base`。
 - [ ] 添加绑定本 PR 当前准确 Head 的机器可验证 `AIMBA_REVIEW_EVIDENCE` 评论（标记格式见上方英文示例）。
 - [ ] 三个严格不同且可持久验证的 `so-mcp` 会话：1 个 worker + 2 个冷启动 reviewer；两个 reviewer 的提示词均绑定此 Head SHA。
 - [ ] 两个 reviewer 各自具有不同且可持久验证的 `reply_sha256`，并分别给出 Fail-Closed 的 `Final Verdict: APPROVE`。

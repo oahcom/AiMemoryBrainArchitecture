@@ -12,6 +12,11 @@ AI Memory Brain 致力于构建一个持久、可治理的 AI 记忆层，让不
   <strong>Agent 可以更换，模型可以更换；记忆应当持续存在、可追溯、可治理、可迁移。</strong>
 </p>
 
+> [!IMPORTANT]
+> **Release-train baseline is mandatory:** All foundational requirements, routine development, fixes, and refactoring MUST start from the latest active `release/YYYY-MM-DD` branch, rebase onto that release branch, and target that same `release/*` branch as the PR base. **Never use `main` as the development baseline or default PR base.** `main` is advanced only by the scheduled `aimba-release-train.service`. The sole temporary exception is an emergency bootstrap/unblock fix for the release train itself, explicitly labeled `allow-main-base`.
+>
+> **发布列车基线强制规范：** 所有基础需求、日常开发、修复与重构，**必须基于当前最新活跃的 `release/YYYY-MM-DD` 分支创建分支、变基，并以该 `release/*` 分支为 PR 目标 base**。**严禁以 `main` 作为开发基线或默认 PR 目标分支。** `main` 仅由定时运行的 `aimba-release-train.service` 自动晋级。唯一临时例外是紧急修复发布列车自身阻断的引导问题，并显式打标 `allow-main-base`。
+
 ---
 
 ## Project status / 项目状态
