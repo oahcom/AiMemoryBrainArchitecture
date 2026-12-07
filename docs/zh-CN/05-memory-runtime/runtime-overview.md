@@ -71,7 +71,7 @@ Memory Runtime 是 Brain 有界的在线读取/激活执行层。它解释 Recal
 
 拥有 Runtime Session Lifecycle、请求级执行状态、Query Interpretation/Routing、Scope-filtered Retrieval、Candidate Fusion/Dedup/Ranking、Completeness/Freshness Semantics、Activation Recommendation、有界 Working Set/Cache、Scheduling/Admission/Cancellation 和 Read-path Freshness Check。
 
-不拥有 Canonical Memory/Claim/Entity/Relation Identity、Version、Lifecycle 或权威 Forget State（D）；Compilation、Canonical Commit 或 Index Publication（E）；ContextEntry Mutation 或 Context Version（G）；Permission Policy/Global Retention/Audit（I）；Agent Planning、Action Selection、Tool Authorization 或 Prompt Policy。
+不拥有 Canonical Memory/Claim/Entity/Relation Identity、Version、Lifecycle 或权威 Forget State（D）；Compilation 与 Derived-index Projection/Publication（E）；Canonical Commit Authority 与权威 Forget State（D）；ContextEntry Mutation 或 Context Version（G）；Permission Policy/Global Retention/Audit（I）；Agent Planning、Action Selection、Tool Authorization 或 Prompt Policy。
 
 ## 3. 职责 / 非职责
 
@@ -168,7 +168,7 @@ F → G：RetrievalResult、CandidateMemory、ActivationRecommendation、Evidenc
 
 ## 17. 依赖
 
-D Canonical Schema/Lifecycle；E Canonical Commit/Index Publication/Watermark；G Context Contract；H Authenticated Protocol；I Identity、Scope、Permission、Revocation 和 Forget；Storage/Observability Infrastructure。
+D Canonical Schema/Lifecycle、Canonical Commit 与 Forget Fence Authority；E Compilation、Derived-index Projection/Publication 与 Projection-progress Event；F Local IndexWatermark/Invalidation-generation Maintenance；G Context Contract；H Authenticated Protocol；I Identity、Scope、Permission、Revocation 与 Global Forget Policy/Completion；Storage/Observability Infrastructure。
 
 ## 18. 开放问题
 
@@ -209,11 +209,11 @@ Owner F 负责 Runtime 编排、检索、激活、调度、Working Set 管理，
 
 Owner G 负责 Memory Context 验证、变更、`ContextVersion` 创建与持久化，以及 `DeliveryLedger` 管理。
 
-Owner D 负责 Canonical Memory 提交位置语义、权威 `CanonicalCommitCursor` 和 `ForgetFenceGeneration`。
+Owner D 负责 Canonical Memory 提交位置语义、权威 `CanonicalCommitCursor`、Canonical Commit Authority，以及 `ForgetFenceGeneration`/`ForgetFenceCursor` 的唯一逻辑签发/推进权。
 
-Owner E 负责编译、派生索引投影、索引发布，以及 `IndexWatermark` 的生成与推进。
+Owner E 负责编译和派生索引投影/发布。
 
-Owner F 负责检索阶段对 `IndexWatermark` 的消费、新鲜度评估、检索一致性执行，以及对过期或未授权候选项的 Runtime 抑制。
+Owner F 负责本地 Per-index/Per-partition `IndexWatermark` 与 `runtime-local invalidation generation` 的维护、检索阶段 Watermark 消费、新鲜度评估、检索一致性执行，以及对过期或未授权候选项的 Runtime 抑制。
 
 Owner I 负责授权策略、`PermissionEpoch`、权限决策、撤销和全局 Forget 政策/完成；Owner D 独占 `ForgetFenceGeneration`/`ForgetFenceCursor` 签发推进权及 Canonical Commit Authority。I 不负责派生索引编译、投影、发布或 Watermark 正确性。
 
@@ -243,7 +243,7 @@ Activation MUST 在相关性、优先级或预算评估之前执行 Forget、权
 
 当覆盖不足且策略允许降级时，Non-STRICT 一致性 MAY 仅返回明确标记为 `PARTIAL` 的结果；MUST NOT 报告 `COMPLETE`，也 MUST NOT 绕过权限或 Forget 验证。
 
-Owner E 负责生成并发布投影 Watermark。Owner F 负责消费和评估这些 Watermark。Owner I 仍然是权限和全局 Forget 策略的权威负责人；Owner D 仍然是规范提交与 Forget Fence 状态的权威负责人。
+Owner E 负责 Derived-index Projection/Publication 并发出 Projection-progress 信息。Owner F 负责维护本地 Per-index/Per-partition `IndexWatermark` 与 `runtime-local invalidation generation`，并消费和评估 Watermark Coverage。Owner I 是 Authorization、`PermissionEpoch`、Revocation 和 Global Forget Policy/Completion 的权威负责人；Owner D 是 Canonical Commit 与 Forget Fence 唯一签发/推进权的权威负责人。
 
 ### Forget Fence 与 Commit 边界
 
@@ -292,7 +292,7 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 | Owner | 必须确认的范围 | 签署状态 |
 |---|---|---|
 | D | CanonicalCommitCursor、ForgetFenceGeneration、规范提交和 Fence 权威性 | PENDING |
-| E | 编译、派生索引投影、发布、IndexWatermark 和重放语义 | PENDING |
+| E | 编译、派生索引投影/发布与 Projection-progress Event | PENDING |
 | F | 检索、激活、Watermark 消费、新鲜度和 Runtime 执行 | PENDING |
 | G | RuntimeContextProposal 接收、Context 提交边界和 DeliveryLedger 分离 | PENDING |
 | I | PermissionEpoch、授权、撤销和全局 Forget 策略 | PENDING |

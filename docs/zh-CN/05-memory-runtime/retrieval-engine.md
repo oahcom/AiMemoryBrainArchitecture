@@ -72,7 +72,7 @@ document_metadata:
 
 ## 3. 职责 / 非职责
 
-Runtime 拥有执行计划和 Candidate Response。D 拥有 Memory/Version/Claim/Entity/Relation/Evidence Identity 及 Canonical Status。E 拥有 Compilation、Canonical Commit Publication 和 Index Projection。I 拥有 Identity/Authorization。Runtime 不能从 Index Metadata 推断授权，也不能解决 Disputed Claim。
+Runtime 负责执行计划、Retrieval/Activation 编排和 Candidate Response。D 拥有 Canonical Commit Authority，并且是 `ForgetFenceGeneration`/`ForgetFenceCursor` 的唯一逻辑签发/推进者。E 负责编译和 Derived-index Projection/Publication。I 拥有 Identity、Authorization、`PermissionEpoch`、Revocation 和 Global Forget Policy/Completion，且 MUST NOT 签发/推进 D 的 Forget Fence。F 消费 D/I 权威并维护本地 Per-index/Per-partition `IndexWatermark` 与 `runtime-local invalidation generation`；G 独占 `ContextVersion`。Runtime 不能从 Index Metadata 推断授权，也不能解决 Disputed Claim。
 
 ### 类型化权威边界
 D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签发/推进 `ForgetFenceGeneration`/`ForgetFenceCursor`；I 拥有授权、`PermissionEpoch`、撤销及全局 Forget 政策/完成权威，不得签发/推进 D Fence；E 负责编译和派生索引投影/发布；F 只消费 D/I 权威并维护本地 `IndexWatermark` 与 `runtime-local invalidation generation`；G 独占 `ContextVersion`。这些是按 Owner/Domain 限定的不透明强类型，跨类型/权威比较、转换、递增或替代均 MUST NOT。F 在缓存读取、候选准入、激活输出、队列出队、最终序列化及 G Handoff 前，MUST 分别向 I/D 重新验证当前 PermissionEpoch 与 ForgetFence；通知、取消、驱逐和本地失效仅是优化，不是安全证明。
@@ -171,7 +171,7 @@ D：按 ID + Exact Version 进行 Canonical Get/Batch-get；Entity/Relation/Prov
 
 E：Index Adapter、Publication Generation/Watermark、Change Event、Replay/Rebuild Cursor。
 
-D → F：Canonical Commit/Lifecycle 与唯一签发的 ForgetFenceGeneration/ForgetFenceCursor。I → F：Principal/Scope Resolution、Per-resource Authorization、PermissionEpoch、Revocation 和 Global Forget Policy/Completion（不签发 D Fence）。F 维护本地 IndexWatermark/Invalidation Generation；G 独占 ContextVersion。
+D → F：Canonical Commit Authority/Lifecycle 与唯一签发/推进的 `ForgetFenceGeneration`/`ForgetFenceCursor`。E → F：Compilation 后的 Derived-index Projection/Publication 与 Projection-progress Event。I → F：Principal/Scope Resolution、Per-resource Authorization、`PermissionEpoch`、Revocation 和 Global Forget Policy/Completion（绝不签发/推进 D Fence）。F 维护本地 Per-index/Per-partition `IndexWatermark`/Invalidation Generation；G 独占 `ContextVersion`。
 
 G：Immutable Candidate/Evidence/Recommendation Envelope，不修改 Context。
 
@@ -196,7 +196,7 @@ Backend Test 断言 Scope Predicate 在 ANN Candidate ID 离开 Backend 前绑�
 
 ## 18. 依赖与开放问题
 
-D Canonical Schema/Lifecycle、Canonical Commit 和唯一 ForgetFence 签发；E Derived-index Projection/Publication；F Local IndexWatermark/Invalidation Generation；I Authorization、PermissionEpoch、Revocation 和 Global Forget Policy/Completion；G ContextVersion；H Request/Auth Envelope。
+D Canonical Schema/Lifecycle、Canonical Commit Authority 和唯一 ForgetFence 签发/推进；E Compilation 与 Derived-index Projection/Publication；F Local Per-index/Per-partition IndexWatermark/Invalidation Generation；I Authorization、PermissionEpoch、Revocation 和 Global Forget Policy/Completion（不签发 D Fence）；G ContextVersion；H Request/Auth Envelope。
 
 OPEN：ANN 真正 Pre-filter Semantics、Watermark Granularity、Canonical Delta API、Claim Revision Identity（INT-P1-02）、Provenance Graph Constraint（INT-P1-06）。
 

@@ -197,6 +197,10 @@ CANDIDATE：In-memory Per-session Working Set + Shared but Strictly Partitioned 
 
 TO_VALIDATE：TTL、Eviction Algorithm、Memory Limit 和目标硬件上的 Hit-rate Benefit。
 
+### Cache Fill Publication Gate（缓存回填发布门）
+
+在缓存回填发布前（即 Source Read/Materialization 完成后、Entry 对其他读取可见或可复用前），F MUST 分别向 I 重新验证当前 `PermissionEpoch`，并向 D 重新验证当前 `ForgetFenceGeneration`/`ForgetFenceCursor`。若任一值已推进、目标/Lineage 已被 Fence 覆盖、任一权威不可用，或无法取得权威验证结果，F MUST 丢弃本次回填并 Fail-closed；不得发布、披露或在之后复用该 Entry。Read-time 的先前检查、Cancellation、Notification 或 F-local Invalidation 均不能替代此 Publication-time Check。
+
 ## 19. Routing / Scheduling
 
 Working Set Admission 只能发生在 Request Authorization 和 Session Binding 之后。Retrieval 只能将通过 Scope-before-Candidate 和 Canonical/Forget Revalidation 的 Candidate 放入 Working Set。

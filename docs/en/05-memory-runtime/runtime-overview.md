@@ -62,7 +62,7 @@ Memory Runtime is the Brain's bounded online read/activation execution layer. It
 ## 2. Scope
 Owns Runtime Session lifecycle, request-local execution state, query interpretation/routing, scope-filtered retrieval, candidate fusion/dedup/ranking, completeness/freshness semantics, activation recommendations, bounded Working Sets/caches, scheduling/admission/cancellation and read-path freshness checks.
 
-Does not own canonical Memory/Claim/Entity/Relation identity, versions, lifecycle or authoritative Forget state (D); compilation, canonical commit or index publication (E); ContextEntry mutation or Context Version (G); permission policy/global retention/audit (I); Agent planning, action selection, tool authorization or prompt policy.
+Does not own canonical Memory/Claim/Entity/Relation identity, versions, lifecycle or authoritative Forget state (D); compilation and derived-index projection/publication (E); canonical commit authority and authoritative Forget state (D); ContextEntry mutation or Context Version (G); permission policy/global retention/audit (I); Agent planning, action selection, tool authorization or prompt policy.
 
 ## 3. Responsibilities / Non-Responsibilities
 Runtime chooses which authorized memories are useful candidates and recommends activation. It cannot decide whether a Claim is true, settle a Conflict Set, promote a Claim, or declare a memory forgotten. It preserves disputed/retracted/superseded state for G. Canonical Memory is authoritative; indexes, caches and Working Sets are disposable projections. Results reference exact canonical Memory Versions and do not create memories.
@@ -138,7 +138,7 @@ All are provisional until D/E/G/H/I review. Each needs schema version, correlati
 Cross-user/Agent/instance/task/environment negative Recall; assert Scope predicate before ANN/lexical/graph candidate materialization; unauthorized graph target; revocation between channel completion and serialization; Forget during query; lagging watermark; disputed/retracted/superseded state; Evidence stricter than Memory; inert prompt-injection content; channel timeout/cancellation never yields false completeness.
 
 ## 17. Dependencies
-D canonical schema/lifecycle; E canonical commit/index publication/watermarks; G Context contract; H authenticated protocol; I identity, Scope, Permission, revocation and Forget; storage/observability infrastructure.
+D canonical schema/lifecycle, canonical commit and Forget-fence authority; E compilation and derived-index projection/publication; F local IndexWatermark/invalidation-generation maintenance; G Context contract; H authenticated protocol; I identity, Scope, Permission, revocation and global Forget policy/completion; storage/observability infrastructure.
 
 ## 18. Open Questions
 OPEN: D canonical read/lifecycle snapshot consistency; E watermark granularity/replay ordering; I I `PermissionEpoch`/revocation SLA; G candidate/evidence payload; H request envelope. CANDIDATE: modular-monolith task groups. TO_VALIDATE: routing quality, channel budgets, cache benefit and local hardware limits.
@@ -178,11 +178,11 @@ Owner F owns runtime orchestration, retrieval, activation, scheduling, working-s
 
 Owner G owns Memory Context validation, mutation, `ContextVersion` creation and persistence, and `DeliveryLedger` management.
 
-Owner D owns Canonical Memory commit-position semantics, authoritative `CanonicalCommitCursor`, and `ForgetFenceGeneration`.
+Owner D owns Canonical Memory commit-position semantics, authoritative `CanonicalCommitCursor`, canonical commit authority, and the sole logical issuance/advancement of `ForgetFenceGeneration`/`ForgetFenceCursor`.
 
-Owner E owns compilation, derived-index projection, index publication, and `IndexWatermark` generation and advancement.
+Owner E owns compilation and derived-index projection/publication.
 
-Owner F owns retrieval-stage consumption of `IndexWatermark`, freshness evaluation, retrieval consistency enforcement, and runtime suppression of stale or unauthorized candidates.
+Owner F owns local per-index/per-partition `IndexWatermark` and `runtime-local invalidation generation` maintenance, retrieval-stage watermark consumption, freshness evaluation, retrieval consistency enforcement, and runtime suppression of stale or unauthorized candidates.
 
 Owner I owns authorization policy, `PermissionEpoch`, permission decisions, revocation, and global Forget policy/completion; Owner D alone issues and advances `ForgetFenceGeneration`/`ForgetFenceCursor` and owns canonical commit authority. I does not own derived-index compilation, projection, publication, or watermark correctness.
 
@@ -212,7 +212,7 @@ When `IndexWatermark` does not cover the requested `CanonicalCommitCursor`, STRI
 
 Non-STRICT consistency MAY return results only as explicitly `PARTIAL` when coverage is insufficient and policy permits degradation; it MUST NOT report `COMPLETE` or bypass permission or Forget validation.
 
-Owner E is responsible for producing and publishing projection watermarks. Owner F is responsible for consuming and evaluating them. Owner I remains authoritative for permission and global Forget policy; Owner D remains authoritative for canonical commit and Forget fence state.
+Owner E is responsible for derived-index projection/publication and emitting projection-progress information. Owner F is responsible for maintaining the local per-index/per-partition `IndexWatermark` and `runtime-local invalidation generation`, consuming and evaluating watermark coverage. Owner I remains authoritative for authorization, `PermissionEpoch`, revocation and global Forget policy/completion; Owner D remains authoritative for canonical commit and sole Forget-fence issuance/advancement.
 
 ### Forget Fence & Commit Boundary
 
@@ -261,7 +261,7 @@ The following acceptance register is part of this Candidate Addendum. No accepta
 | Owner | Required confirmation scope | Signature status |
 |---|---|---|
 | D | CanonicalCommitCursor, ForgetFenceGeneration, canonical commit and fence authority | PENDING |
-| E | Compilation, derived-index projection, publication, IndexWatermark and replay semantics | PENDING |
+| E | Compilation, derived-index projection/publication and projection-progress events | PENDING |
 | F | Retrieval, activation, watermark consumption, freshness and runtime enforcement | PENDING |
 | G | RuntimeContextProposal acceptance, Context commit boundary and DeliveryLedger separation | PENDING |
 | I | PermissionEpoch, authorization, revocation and global Forget policy | PENDING |
