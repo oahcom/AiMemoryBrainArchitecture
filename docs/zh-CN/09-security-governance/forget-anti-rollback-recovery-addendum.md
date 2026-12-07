@@ -78,7 +78,7 @@ Storage/Consistency 对物理持久化和备份/恢复保管负责。Storage/Con
 
 D MUST 生成经过认证的 checkpoint，标识权威 ledger、已提交 generation 或 sequence、checkpoint 标识符及 checkpoint digest。Storage/Consistency MUST 独立保管该见证，并在激活任何恢复候选数据之前，使用独立取得的当前见证校验该候选数据。见证用于证明新鲜度并检测回滚；它不决定 ForgetOperation 或 ForgetFence 的逻辑含义或有效性。D 仍是唯一逻辑权威。
 
-D 仍是 `ForgetFence` generation/cursor 的唯一签发者和推进者，并保留逻辑权威。任何 D-to-I 绑定、持久锚定 acknowledgement 或 I checkpoint 义务，均仅属于规范策略所定义的 D/I 双 Anchor 协议，并以该策略的定义为准。本伴生文件不改变该协议，也不在此重述、扩展或将其中任何义务确立为新的前置条件。Storage/Consistency 仍仅作为物理保管方，负责见证持久化及 Backup/Restore 保管；其不具有治理、完整性裁决或审计权限。上述声明与规范策略组合适用，不取代或修改规范策略。本信息性伴生文件不声明 Owner 批准、实现完成或运行时符合性。
+D 仍是 `ForgetFence` generation/cursor 的唯一签发者和推进者，并保留逻辑权威。任何 D-to-I 绑定、持久锚定 acknowledgement 或 I checkpoint 义务，均仅属于规范策略所定义的 D/I 双 Anchor 协议，并以该策略的定义为准。本伴生文件不改变该协议，也不在此重述、扩展或将其中任何义务确立为新的前置条件。Storage/Consistency 仍仅作为物理保管方，负责见证持久化及 Backup/Restore 保管；其不具有治理、完整性裁决或审计权限。上述声明与规范策略组合适用，不取代或修改规范策略。本信息性伴生文件不声明 Owner 批准、实现完成或运行时符合性。规范 Forget/Fence 契约仍将 D 公开 snapshot/read API、精确目标与 lineage schema 验收以及跨 owner 执行顺序列为未决项；本伴生文件既不定义也不假设这些内容。在该契约仍处于未决状态期间，任何无法获得当前且精确目标的 D snapshot 或 cursor 的消费者 MUST FAIL-CLOSED，且 MUST NOT 将 Storage 本地行、缓存、副本或旧 snapshot 视为权威。
 
 恢复后的 Fence 数据库或 snapshot 在被激活、提供受保护读取、授权发布或推进 cursor 之前，恢复流程 MUST 先将其隔离，并验证其经过认证的 checkpoint 是否为独立见证所代表的当前 checkpoint。校验 MUST 确认 ledger 身份和 namespace 匹配、checkpoint digest 有效，并且恢复 generation 不低于见证的 high-water mark。校验还 MUST 确认 checkpoint 当前有效，而不只是内部自洽。D MUST NOT 仅通过声明恢复数据库当前有效，或依赖从同一回滚域恢复的状态，来证明当前性；见证必须独立证明候选数据没有回滚到最新已提交 D 状态之前。
 

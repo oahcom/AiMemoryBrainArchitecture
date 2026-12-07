@@ -43,7 +43,7 @@ evidence:
 identifier_allocation:
   id_status: CLAIMED
   observed_main: 40afc35eb83761aa0f64dac893198bb064542a49
-  observed_max_registered_id: AID-2027-065
+  observed_max_registered_id: NOT_VERIFIED
   observed_at: "2026-12-07T10:09:40Z"
   assigned_id: AID-2027-061
   claim_ref: refs/heads/aid-claims/AID-2027-061
