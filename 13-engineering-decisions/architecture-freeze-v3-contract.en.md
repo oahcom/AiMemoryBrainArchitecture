@@ -42,13 +42,13 @@ The source files above are external read-only materials and are not distributed 
 
 - Historical Owner approval time: `2026-12-02 18:10` (Owner comment `7342121372` on issue #2180).
 - Historical version-specific approval record: `APR-2026-0008`, approved by `oahcom` at `2026-12-04 14:00 +08:00`; its external anchor is issue #2686 comment `7402952042`.
-- Current document version status: `Draft` / `Pending-Reapproval`. PR #2746 added Known Debt content after that approval record; no Owner reapproval for the current body is recorded.
+- Current document version status: `Draft` / `Pending-Reapproval`. PR #2746 added Known Debt content after that approval record, and PR #2832 subsequently reconciled Appendix D and recorded the BR-06 provenance verdict. Neither change is covered by the historical version-specific approval; no Owner reapproval for the current body is recorded.
 - Architecture review freeze order: `LIFTED`.
 - Approved scope: the complete V3 decision set, including OD-01–OD-04 and the per-issue decisions #2180–#2186.
 - Baseline recorded by the source: `origin/main @ 5df3a0daba`.
 - Latest tracked baseline recorded by the source, including #2206: `origin/main @ 44b05c15dc`.
 
-The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. The historical Owner approval authorized execution against those frozen decisions; it does not waive the evidence requirements or red-team acceptance gates, and it does not constitute approval of the current post-#2746 document body.
+The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. The historical Owner approval authorized execution against those frozen decisions; it does not waive the evidence requirements or red-team acceptance gates, and it does not constitute approval of the current document body after PR #2746's Known Debt registration and PR #2832's Appendix D reconciliation. Neither the historical approval nor the current `Draft` / `Pending-Reapproval` status means that any acceptance gate has passed. Every acceptance gate must still be verified item by item against actual implementation and test evidence.
 
 # §1 Scope, Authority and Applicability
 
@@ -67,7 +67,7 @@ This document records the V3 architecture decisions for the `oahcom/AiMemoryBrai
 
 ## 1.2 Authority
 
-The V3 decisions were historically approved by the Owner and remain normative within their stated scope. The current document body includes the later #2746 Known Debt registration and remains pending reapproval; the historical approval is not a claim that this current body is approved. Where an implementation, document, test, or existing interface conflicts with the historically approved decisions, those decisions govern unless the Owner explicitly approves a subsequent change.
+The V3 decisions were historically approved by the Owner and remain normative within their stated scope. The current document body includes the later #2746 Known Debt registration and the subsequent #2832 Appendix D reconciliation, and remains pending reapproval; the historical approval is not a claim that this current body is approved. Where an implementation, document, test, or existing interface conflicts with the historically approved decisions, those decisions govern unless the Owner explicitly approves a subsequent change.
 
 This document is `Non-Canonical` but `Normative`. It carries the approved decisions into the repository; it does not replace the external source record or claim to be the canonical source of every implementation detail.
 
@@ -865,6 +865,8 @@ Verified reads must attach `ProvenanceRecord`, `ContentTrust`, and `TaintSet`. T
 
 The available frozen decision material does not provide a separate, independently specified BR-06 finding text. No additional BR-06 requirement is inferred or fabricated here. Any more detailed BR-06 wording must be taken from the authoritative red-team source rather than reconstructed from an issue number or neighboring findings.
 
+**Status: `NOT-IN-REPO` — the original BR-06 text is not present in this repository; it stays pending verification against the authoritative red-team source.**
+
 ## BR-07 — Seven Explicit Event-Store Ports
 
 The event-store boundary must be split into seven explicit Ports:
@@ -955,87 +957,182 @@ In particular, it must:
 
 # Appendix D — Dependency Matrix Reconciliation
 
-## D.1 Authority and Scope
+## D.1 Authority and Current Measured Baseline
 
-The `#2180` V3 dependency matrix is the **sole authority** for the workspace dependency-edge set. Basis: Owner approval (`2026-12-02`) and the fact that it is already merged into this repository (this file, commit `70564dcd10`).
+The `#2180` V3 dependency matrix is the sole normative authority for the production dependency-edge set of this repository. Its basis is the Owner-approved freeze decision three.
 
-The `rules` and `baseline` blocks of `scripts/ci/crate_layers.json`, together with the decision logic in `scripts/ci/check_crate_layering.py`, are historical artifacts that were never reconciled against V3. This appendix records every difference and its disposition.
+This appendix distinguishes three separate facts:
 
-Reconciliation discipline:
+1. Dependencies required by the V3 freeze decision.
+2. Normal, optional, and dev edges registered in `scripts/ci/crate_layers.json`.
+3. Dependencies actually declared in each crate's `Cargo.toml` at the specified commit.
 
-1. The legacy check is not loosened so that V3 can pass. The only rule narrowing is the single edge in D.3.
-2. This appendix changes **no** baseline value (`declared_normal_edges`, `declared_optional_edges`, `dev_edges`, `known_violations`).
-3. Group C conflicts are recorded only; neither code nor baseline changes.
+These facts must not be used interchangeably. In particular:
 
-Measured baseline: `origin/main @ c70edbf8e6` (2026-12-02), where `python scripts/ci/check_crate_layering.py --mode ratchet` exits 0 (30 required normal edges, 2 optional, 13 dev).
+- A dev-dependency is not a production dependency.
+- A rule exception does not mean that the Cargo dependency has been implemented.
+- An edge missing from the baseline does not prove that the dependency is absent from code.
+- A historical baseline is not the current baseline.
+
+Current review baseline:
+
+`40afc35eb83761aa0f64dac893198bb064542a49`
+
+Measured `scripts/ci/crate_layers.json` at this commit:
+
+| Item | Count |
+|---|---:|
+| `rules_version` | 4 |
+| `declared_normal_edges` | 38 |
+| `declared_optional_edges` | 0 |
+| `dev_edges` | 19 |
+
+The historical reconciliation baseline `origin/main @ c70edbf8e6` (2026-12-02) remains historical evidence and must not be presented as the current state.
+
+This reconciliation changes documentation only. It does not modify crates, Cargo manifests, layering rules, or baseline values.
 
 ## D.2 Disposition Vocabulary
 
 | Disposition | Meaning |
 |---|---|
-| `PERMITTED-BY-RULING` | V3 requires the edge and a legacy rule directly forbids it; the rule is narrowed for that edge only, with counterexample assertions |
-| `TO-BE-BASELINED-AS-IMPLEMENTED` | V3 requires the edge but the code does not declare it yet; baseline registration happens together with the implementation |
-| `V3-DOES-NOT-LIST` | Registered by legacy, not enumerated by V3; not a conflict, recorded only |
-| `OWNER-DECISION-REQUIRED` | Legacy and V3 disagree with no ruling to appeal to; recorded only, awaiting an Owner decision |
+| `Retain V3` | The V3 dependency requirement remains normative, but the production dependency is not implemented or exists only as a development dependency |
+| `Retire legacy` | The old rule or dependency permission must no longer be used to introduce a dependency that V3 does not allow |
+| `SUPERSEDED` | The original pending, registration, or conflict description has been replaced by subsequent implementation or current facts; this does not remove a V3 requirement |
+
+Every edge must record both its baseline status and its Cargo declaration status. Neither alone is sufficient to establish an implemented production dependency.
 
 ## D.3 Group A — Rule-Level Conflict (1)
 
-| Edge | Legacy verdict | V3 verdict | Disposition |
+| Edge | Original legacy verdict | V3 verdict | Current fact | Disposition |
+|---|---|---|---|---|
+| `agent-integration -> memory-runtime` | Forbidden by `DEP-UP-04` | Required by freeze decision three | `rules_version: 4` contains the sole exception for this edge; Cargo does not currently declare the production dependency | `SUPERSEDED` (rule conflict only) |
+
+The rule narrowing has already landed:
+
+- `crate_layers.json` contains exactly one exception on `DEP-UP-04`.
+- The exception points precisely to `agent-integration -> memory-runtime`.
+- Its reason explicitly cites V3 `#2180` freeze decision three.
+- All other L3 -> L4 combinations remain subject to `DEP-UP-04`.
+
+Important distinction:
+
+**The rule exception has landed; this does not mean that `agent-integration` has declared `memory-runtime` as a Cargo production dependency.**
+
+Therefore:
+
+1. Retain the normative dependency requirement in freeze decision three.
+2. Retain the existing `DEP-UP-04` exception.
+3. Do not describe rule narrowing as pending work.
+4. Do not describe the dependency as implemented.
+5. Do not modify `crate_layers.json`.
+
+## D.4 Group B — V3 Requirements Reconciled Against Current Implementation (12)
+
+The following table records the actual state at the specified commit.
+
+| # | Edge | Baseline | Cargo declaration | Disposition |
+|---|---|---|---|---|
+| 1 | `bmcp-server -> memory-authorization` | dev | dev-dependency | Retain V3 |
+| 2 | `bmcp-server -> memory-domain` | normal | normal dependency | SUPERSEDED |
+| 3 | `bmcp-server -> memory-event-store` | unregistered | undeclared | Retain V3 |
+| 4 | `bmcp-server -> memory-event-store-sqlite` | unregistered | undeclared | Retain V3 |
+| 5 | `bmcp-server -> memory-runtime` | dev | dev-dependency | Retain V3 |
+| 6 | `bmcp-server -> memory-storage` | dev | dev-dependency | Retain V3 |
+| 7 | `bmcp-server -> memory-storage-sqlite` | normal | normal dependency | SUPERSEDED |
+| 8 | `bmcp-server -> memory-store` | normal | normal dependency | SUPERSEDED |
+| 9 | `memory-compiler -> memory-authorization` | unregistered | undeclared | Retain V3 |
+| 10 | `memory-compiler -> memory-store` | normal | normal dependency | SUPERSEDED |
+| 11 | `memory-event-store-sqlite -> memory-storage-sqlite` | normal | normal dependency | SUPERSEDED |
+| 12 | `memory-runtime -> memory-store` | normal | normal dependency | SUPERSEDED |
+
+Disposition rules:
+
+- `Retain V3`: the required production dependency is not implemented, or only a dev-dependency exists.
+- `SUPERSEDED`: the original pending-registration status has been replaced by a normal dependency in the current implementation.
+- A dev-dependency must never be interpreted as a completed production dependency.
+- The baseline must not be modified in advance merely to eliminate historical differences.
+
+In particular:
+
+`memory-event-store-sqlite -> memory-storage-sqlite` remains strictly limited to the shared `SqliteUnitOfWork` handle. It does not authorize arbitrary Storage responsibilities.
+
+Additional item:
+
+`memory-compiler -> memory-event-store` is registered in both `declared_normal_edges` and `dev_edges`, and is not registered in `declared_optional_edges` (that baseline's `declared_optional_edges` array is empty). `crates/memory-compiler/Cargo.toml` declares the dependency under `[dependencies]` and declares it again under `[dev-dependencies]` with the `testing` feature enabled. Therefore, this edge is neither unregistered nor optional-only: the normal dependency already exists, while the dev-dependency declaration enables the testing surface. No baseline registration change is needed for this edge.
+
+## D.5 Group C — Historical Conflicts Between Legacy Acceptance and V3 (3)
+
+| Edge | Original appendix description | Current commit evidence | Disposition |
 |---|---|---|---|
-| `agent-integration -> memory-runtime` | Forbidden by `DEP-UP-04` (L3 → L4) | Required by freeze decision three | `PERMITTED-BY-RULING` |
+| `agent-integration -> memory-context` | Not explicitly listed by V3 | Normal baseline edge and normal Cargo dependency | SUPERSEDED |
+| `memory-compiler -> memory-storage` | Legacy normal edge | Unregistered in baseline and undeclared in Cargo | SUPERSEDED |
+| `memory-runtime -> memory-storage` | Legacy normal edge | Unregistered in baseline and undeclared in Cargo | SUPERSEDED |
 
-Narrowing shape (the only rule change; `rules_version` 3 → 4):
+### D.5.1 `agent-integration -> memory-context`
 
-- `crate_layers.json` gains an `exceptions` list on `DEP-UP-04` holding exactly `agent-integration -> memory-runtime`, with a stated reason.
-- `expand_rules()` removes an exception only from the pairs the rule **itself** generates; an exception naming a pair the rule does not forbid raises `CHECK_ERROR`, so an exception can only narrow a rule, never widen it.
-- Counterexample assertions (`--self-test`, run by the `crate-layering` job in `arch-gates` on every change):
-  - `agent-integration -> memory-runtime` is absent from the forbidden map;
-  - all 12 `L3` × `L4` combinations other than that edge **must** still resolve to `DEP-UP-04` (11 counterexamples, including `memory-store -> memory-runtime`, `agent-integration -> brain-cli`, `agent-integration -> bmcp-server`);
-  - `DEP-UP-04` must carry exactly one exception;
-  - pointing the exception at a pair the rule does not generate must be rejected.
-- The forbidden-pair count drops from 80 to 79; the difference is exactly this edge.
+Freeze decision three permits the use of validated context boundaries from `memory-context`.
 
-## D.4 Group B — Required by V3, Absent from the Legacy Baseline (12)
+The normal dependency already exists.
 
-Once such an edge appears in code it triggers `UNEXPECTED_NORMAL_EDGES` and, where it also crosses a layer, the matching `DEP-UP-*` rule. Disposition for every entry: `TO-BE-BASELINED-AS-IMPLEMENTED`.
+This appendix no longer classifies this edge as a conflict awaiting an Owner decision.
 
-| # | Edge |
-|---|---|
-| 1 | `bmcp-server -> memory-authorization` |
-| 2 | `bmcp-server -> memory-domain` |
-| 3 | `bmcp-server -> memory-event-store` |
-| 4 | `bmcp-server -> memory-event-store-sqlite` |
-| 5 | `bmcp-server -> memory-runtime` |
-| 6 | `bmcp-server -> memory-storage` |
-| 7 | `bmcp-server -> memory-storage-sqlite` |
-| 8 | `bmcp-server -> memory-store` |
-| 9 | `memory-compiler -> memory-authorization` |
-| 10 | `memory-compiler -> memory-store` |
-| 11 | `memory-event-store-sqlite -> memory-storage-sqlite` |
-| 12 | `memory-runtime -> memory-store` |
+The dependency does not authorize bypassing the `memory-runtime` authority boundary or directly accessing SQLite.
 
-These 12 are deliberately **not** registered here: registering them in advance would pre-open the ratchet for dependencies that do not exist, destroying the property that every new edge must be seen. Registration happens in the PR that actually adds the dependency, citing the V3 matrix row it implements.
+### D.5.2 `memory-compiler -> memory-storage`
 
-Additional item (not part of the 12): `memory-compiler -> memory-event-store` is already registered in `declared_optional_edges`, while V3 lists it as a required dependency. It exists only as an optional dependency today, so no registration change is needed; it is registered as required when the compiler dependency becomes mandatory.
+This dependency does not exist at the current commit.
 
-## D.5 Group C — Accepted by Legacy, Not Listed by V3 (4, of Which 3 Conflict)
+The Compiler dependency list in freeze decision three, line 197, does not include `memory-storage`.
 
-| Edge | Legacy verdict | V3 verdict | Disposition |
-|---|---|---|---|
-| `agent-integration -> memory-context` | Registered normal edge | Not enumerated; the matrix text only allows "validated context boundaries from `memory-context`" | `OWNER-DECISION-REQUIRED` (wording is ambiguous: a dependency on the crate, or use of its validated context boundary) |
-| `memory-compiler -> memory-storage` | Registered normal edge | The `memory-compiler` dependency list in freeze decision three does not include `memory-storage` | `OWNER-DECISION-REQUIRED` |
-| `memory-runtime -> memory-storage` | Registered normal edge | The `memory-runtime` dependency list does not include `memory-storage` | `OWNER-DECISION-REQUIRED` (blind spot: legacy is fully green, V3 treats it as a crossing) |
-| `memory-compiler -> memory-event-store-sqlite` | Forbidden by `DEP-ADAPTER-02`, ratcheted for `all-features` only | Freeze decision three requires removing the dependency | No conflict: both sides require removal, so the existing ratchet stands |
+The historical appendix entry must not be presented as current fact or used to reintroduce the dependency.
 
-`memory-runtime -> memory-storage` is the **blind spot** this reconciliation surfaced: the legacy check treats it as an approved normal edge, while V3 allows `memory-runtime` to depend only on `memory-domain`, `memory-authorization`, and `memory-store`. Until that decision lands, the legacy gate cannot go red for it.
+### D.5.3 `memory-runtime -> memory-storage`
 
-The 10 registered normal edges of `brain-cli` (`agent-integration`, `memory-compiler`, `memory-context`, `memory-domain`, `memory-event-store`, `memory-event-store-sqlite`, `memory-runtime`, `memory-storage`, `memory-storage-sqlite`, `memory-store`) are not conflicts: V3 defines `brain-cli` as a composition root and constrains its behaviour (calls the `memory-runtime` Application Facade, wires adapters) without enumerating its dependencies. Disposition: `V3-DOES-NOT-LIST`.
+The migration landed in:
 
-## D.6 Mirror Layer-Labelling Difference (Recorded, Text Unchanged)
+`9f3f3e8ae7`
 
-The Chinese matrix labels `agent-integration`, `bmcp-server`, and `brain-cli` with the layer marker "—", consistent with `agent-integration = L3` in `crate_layers.json`; this English mirror labels `agent-integration` as `L4` and does not enumerate the `bmcp-server` dependency list.
+Commit title:
 
-Consequence: the group A conflict holds under "Chinese matrix plus legacy layer map" (L3 → L4); under the `L4` label the edge would already be legal by layer rule. V3 requires the dependency under both readings, so the D.3 disposition is unchanged. The labelling difference itself awaits Owner review; this appendix does not edit the matrix text.
+`refactor(memory-runtime): depend on memory-store instead of memory-storage (#2621) (#2643)`
+
+At the current commit:
+
+- `memory-runtime -> memory-store` is normal.
+- `memory-runtime -> memory-storage` is no longer registered.
+- `memory-runtime/Cargo.toml` does not declare `memory-storage`.
+
+The original legacy blind spot has therefore disappeared and no longer requires an Owner decision.
+
+### D.5.4 Non-Conflict Item: `memory-compiler -> memory-event-store-sqlite`
+
+This edge is not counted among the 16 conflicts.
+
+Freeze decision three explicitly requires its removal. The existing `DEP-ADAPTER-02` ratchet remains in force.
+
+Do not:
+
+- Delete the ratchet.
+- Re-register this dependency as a normal production dependency.
+- Interpret unrelated development-test dependencies as production permission for this edge.
+
+## D.6 Baseline and Mirror Differences
+
+Current baseline:
+
+`origin/main @ 40afc35eb83761aa0f64dac893198bb064542a49`
+
+Measured values:
+
+- 38 normal
+- 0 optional
+- 19 dev
+
+This appendix does not modify these values or `crate_layers.json`.
+
+Historical layer-label differences between the Chinese and English freeze matrices must be resolved against the complete dependency list in freeze decision three. This appendix must not independently rewrite matrix layer assignments.
+
+This change only reconciles historical Appendix D descriptions with current facts. It does not change the normative dependency requirements of freeze decision three.
 
 ## D.7 `check_crate_dag.py` (PR #2303, Closed) — Not Landed
 

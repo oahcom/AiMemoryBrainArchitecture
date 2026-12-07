@@ -190,7 +190,7 @@ MemorySource 是 MemoryVersion/派生资产与一个来源之间的类型化关�
 
 裁定出处：GitHub Issue #265，评论 7064801226 — https://github.com/oahcom/AiMemoryBrainArchitecture/issues/265#issuecomment-7064801226
 
-FactRevision 固定精确的 ClaimRevisionRef。当被固定的 ClaimRevision 后续被赋予 `Retracted` 时，不得修改或删除该 FactRevision，也不得改写其固定的 `ClaimRevisionRef` 值。受治理的响应方式是：追加一条后继 FactRevision，其 `outcome = FactOutcome::Revoked`，`parent_revision_ref` 指向先前修订，且 `correction_or_revocation_reason` 非空。该方案不需要新增任何类型：`FactOutcome::Revoked`、`parent_revision_ref` 与 `correction_or_revocation_reason` 均已存在，且 `FactRevision::successor()` 已强制父级同属一个 `FactRef`。
+每个 FactRevision 固定一个或多个精确、不可变的 ClaimRevisionRef 值。当其中一个被固定的 ClaimRevision 后续被赋予 `Retracted` 时，不得修改或删除该 FactRevision，也不得改写其固定的 `ClaimRevisionRef` 值。受治理的响应方式是：追加一条后继 FactRevision，其 `outcome = FactOutcome::Revoked`，`parent_revision_ref` 指向先前修订，且 `correction_or_revocation_reason` 非空。该方案不需要新增任何类型：`FactOutcome::Revoked`、`parent_revision_ref` 与 `correction_or_revocation_reason` 均已存在，且 `FactRevision::successor()` 已强制父级同属一个 `FactRef`。
 
 候选 1（继续可见）被 `domain-model-overview.md` §8.1 第 3 条排除：Fact 的可见性本就对每一项已披露依赖取合取。候选 2（标记失效）被本节禁止新增可变 `retracted` 字段的规定、以及 §3.15 与 `epistemic-and-temporal-semantics.md` §2、§9 的追加式修订不变式排除。
 
@@ -237,7 +237,7 @@ ScopeRef 仍是领域适用范围/命名空间引用，不是授权 Grant。OPEN
 - DM2-02：无效/不匹配的 Revision parent 被拒绝；已接受 Revision 不可变。
 - DM2-03：所有 CI-01–CI-13 分类向量产生规定的 NEW_CLAIM/NEW_REVISION 结果。
 - DM2-04：精确 ClaimRevisionRef 解析；禁止替换为当前 Head。
-- DM2-05：Fact 与 Claim 身份不同；FactRevision 固定精确 ClaimRevision/Evidence/Provenance。
+- DM2-05：Fact 与 Claim 身份不同；每个 FactRevision 固定一个或多个精确、不可变的 ClaimRevisionRef，以及其 Evidence 和 Provenance 引用。
 - DM2-06：缺失或无效的 I 授权引用阻止 Fact 发布（I 决策冻结之后）。
 - DM2-07：Entity label/alias 不会合并身份；指代对象变化要求新身份和血缘。
 - DM2-08：无效类型化 Relation endpoint 和未注册 Relation 类型被拒绝。

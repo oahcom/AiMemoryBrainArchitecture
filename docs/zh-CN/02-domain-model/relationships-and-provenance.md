@@ -145,7 +145,7 @@ Provenance 包含 target_ref、source edges、derivation_kind、method/component
 
 ClaimRevision 是下游治理对象所引用的精确不可变断言状态。
 
-FactRevision MUST 引用精确 ClaimRevisionRef，以及相关 EvidenceRef 和 ProvenanceRef。
+FactRevision MUST 引用一个或多个精确 ClaimRevisionRef，以及相关 EvidenceRef 和 ProvenanceRef。V3 规定的关系基数为 `FactRevision -> ClaimRevision 1:N`。Claim Revision 必须受到 Canonical Commit 和 Authorization 边界约束。在创建、转换和替代 Revision 时，Provenance、Trust 和 Taint MUST 保留，不得丢失或弱化。
 
 FactRevision 与 ClaimRevision 之间的关系是明确的受治理引用，不是隐式的当前 Head 关系。
 
@@ -157,7 +157,13 @@ Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 
 Evidence Strength 相对于特定 Claim 和角色进行评估。它可能取决于直接程度、完整性、时间接近程度、佐证、矛盾和来源独立性。它不同于来源 Trust 和 Claim Confidence。
 
-同一来源的多个副本不构成独立佐证。Provenance 暴露共同祖先；重复派生物不得夸大支持力度。
+同一底层来源的副本、摘录、转换派生物，或分别注册的 Evidence/Provenance 记录，不会仅因记录 ID 不同而成为独立佐证。
+
+Evidence 独立性 MUST 同时考虑来源身份/版本和 Provenance 谱系。共享精确来源身份、共享来源版本身份或存在共同 Provenance 祖先的记录，不得被计为独立支持。不同 Provenance ID 本身永远不能证明独立性。同一来源的不同版本也不会自动成为独立观察；只有存在明确、受治理的依据，能够证明底层观察确实相互独立时，才可认定为独立。
+
+当来源身份或谱系不可用、已脱敏或无法验证时，独立性为 UNKNOWN，不得提升为独立佐证。在策略允许的情况下，MUST 保留稳定且不含内容的谱系键，避免脱敏反而制造虚假的独立性。
+
+Provenance 必须揭示共同祖先和来源复用。重复派生物 MUST NOT 夸大支持力度、Confidence 或佐证程度。本规则不建立任何数值化 Evidence Strength 公式。
 
 **TO_VALIDATE：** Evidence Strength 评估规则和独立性评估。没有任何数值公式具备规范效力。
 
@@ -207,6 +213,9 @@ Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据�
 - Forget 依赖发现覆盖已登记的派生物/投影。
 
 ## 11. 开放决策与接口
+
+- **OPEN — Provenance 图结构：** 规范 Provenance 是否必须为严格 DAG，仍未在规范文档体系中完成闭合。Issue #1164 曾记录 strict-DAG 的方向性裁定，但后续重新核验明确指出该决定尚未写入规范，最终 Issue 更新也明确指出规范性决议要求仍未满足。不得把现有拒绝环的实现行为或尚未记录的 Issue 评论当作已冻结领域契约。
+- 在图结构决定被权威记录之前，血缘和依赖遍历 MUST 保证能够安全处理环、确定性终止、避免重复计算共同祖先，并保留来源身份/版本。这项遍历安全要求本身不决定规范图是否允许环。
 
 - **OPEN：** Relation 词汇治理和扩展兼容性。
 - **CANDIDATE：** 规范边加查询时推导逆向遍历。

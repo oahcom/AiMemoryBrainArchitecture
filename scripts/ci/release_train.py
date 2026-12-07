@@ -28,8 +28,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_approval as ra
+import release_train_status
 from release_train_integration import (
     audit_integrated_commits,
+    diagnose_nonstandard_pr_bases,
+    diagnose_superseded_integrations,
     build_integration_protection_payload,
     fetch_release_branch,
     initialize_staging_branch,
@@ -830,6 +833,26 @@ class GitHubCLI:
             raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
         return proc.stdout
 
+    def _run_with_transient_retry(
+        self,
+        args: Sequence[str],
+        *,
+        attempts: int = 3,
+        backoff_seconds: float = 0.5,
+    ) -> str:
+        """Retry bounded GitHub transient gateway failures without retrying other errors."""
+        for attempt in range(attempts):
+            try:
+                return self._run(args)
+            except RuntimeError as exc:
+                message = str(exc)
+                if not any(code in message for code in ("HTTP 502", "HTTP 503", "HTTP 504", "502 Bad Gateway", "503 Service Unavailable", "504 Gateway Timeout")):
+                    raise
+                if attempt + 1 >= attempts:
+                    raise
+                time.sleep(backoff_seconds * (2 ** attempt))
+        raise AssertionError("unreachable retry loop")
+
     def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None, timeout: Optional[int] = 180) -> str:
         """Run a remote git command with GH_TOKEN injected strictly via env (zero argv /proc/cmdline or disk exposure)."""
         token = (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
@@ -945,7 +968,15 @@ class GitHubCLI:
     def get_pr_metadata(self, pr_number: int) -> Dict[str, Any]:
         out = self._run([
             "gh", "pr", "view", str(pr_number), "-R", self.repo,
-            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit",
+            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit,closingIssuesReferences,files",
+        ])
+        return json.loads(out)
+
+    def list_open_prs_for_diagnostics(self) -> List[Dict[str, Any]]:
+        """Fetch read-only open-PR issue/base metadata for integration diagnostics."""
+        out = self._run([
+            "gh", "pr", "list", "-R", self.repo, "--state", "open",
+            "--limit", "1000", "--json", "number,baseRefName,closingIssuesReferences,files",
         ])
         return json.loads(out)
 
@@ -1086,39 +1117,103 @@ class GitHubCLI:
 
     def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
         bases = ["main"]
-        if today_branch and today_branch not in bases:
+        if today_branch and re.fullmatch(r"release/\d{4}-\d{2}-\d{2}", today_branch) and today_branch not in bases:
             bases.append(today_branch)
-        seen: Dict[int, CandidatePR] = {}
+        metadata_by_number: Dict[int, Dict[str, Any]] = {}
         for base in bases:
-            out = self._run([
+            out = self._run_with_transient_retry([
                 "gh", "pr", "list", "-R", self.repo,
                 "--base", base,
                 "--state", "open",
                 "--limit", "500",
-                "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
+                "--json", "number,title,headRefOid,baseRefName,isDraft,labels,createdAt,updatedAt",
             ])
             for item in json.loads(out):
+                if not isinstance(item, dict):
+                    raise ValueError(f"Malformed PR metadata entry for base {base}: expected object")
                 num = int(item["number"])
-                if num in seen:
+                if num in metadata_by_number:
                     continue
-                checks: Dict[str, str] = {}
-                for c in item.get("statusCheckRollup") or []:
+                actual_base = item.get("baseRefName") or base
+                if not isinstance(actual_base, str) or actual_base not in bases:
+                    continue
+                item["_actual_base"] = actual_base
+                metadata_by_number[num] = item
+
+        candidates: List[CandidatePR] = []
+        for num, item in metadata_by_number.items():
+            raw_labels = item.get("labels")
+            if raw_labels is None:
+                raw_labels = []
+            if not isinstance(raw_labels, list):
+                raise ValueError(f"Malformed labels for PR #{num}: expected list or null")
+            labels: List[str] = []
+            for index, label in enumerate(raw_labels):
+                if not isinstance(label, dict) or not isinstance(label.get("name"), str):
+                    raise ValueError(
+                        f"Malformed label at index {index} for PR #{num}: expected object with string name"
+                    )
+                labels.append(label["name"])
+            is_draft = bool(item.get("isDraft", False))
+            # Keep draft/blocked entries in the CandidatePR result so the existing
+            # selector reports its established skip reason, but do not enrich them.
+            should_enrich = not is_draft and not any(lb in BLOCKING_LABELS for lb in labels)
+            checks: Dict[str, str] = {}
+            comments: List[str] = []
+            if should_enrich:
+                detail_out = self._run_with_transient_retry([
+                    "gh", "pr", "view", str(num), "-R", self.repo,
+                    "--json", "headRefOid,statusCheckRollup,comments",
+                ])
+                details = json.loads(detail_out)
+                if not isinstance(details, dict):
+                    raise ValueError(f"Malformed enrichment payload for PR #{num}: expected object")
+                if "headRefOid" in details:
+                    detail_head_sha = details["headRefOid"]
+                    if not isinstance(detail_head_sha, str):
+                        raise ValueError(f"Malformed headRefOid for PR #{num}: expected string when present")
+                    if detail_head_sha:
+                        item["headRefOid"] = detail_head_sha
+                raw_checks = details.get("statusCheckRollup")
+                if raw_checks is None:
+                    raw_checks = []
+                if not isinstance(raw_checks, list):
+                    raise ValueError(f"Malformed statusCheckRollup for PR #{num}: expected list or null")
+                for index, c in enumerate(raw_checks):
+                    if not isinstance(c, dict):
+                        raise ValueError(
+                            f"Malformed statusCheckRollup entry at index {index} for PR #{num}: expected object"
+                        )
                     name = c.get("name") or c.get("context") or ""
                     if name:
                         checks[name] = (c.get("conclusion") or c.get("state") or "").lower()
-                comments = [str(c.get("body") or "") for c in (item.get("comments") or [])]
-                seen[num] = CandidatePR(
-                    number=num,
-                    title=str(item.get("title") or ""),
-                    head_sha=str(item["headRefOid"]),
-                    created_at=str(item.get("createdAt") or ""),
-                    is_draft=bool(item.get("isDraft", False)),
-                    labels=[lb.get("name", "") for lb in (item.get("labels") or [])],
-                    checks=checks,
-                    comments=comments,
-                    base_branch=str(item.get("baseRefName") or base),
-                )
-        return list(seen.values())
+                raw_comments = details.get("comments")
+                if raw_comments is None:
+                    raw_comments = []
+                if not isinstance(raw_comments, list):
+                    raise ValueError(f"Malformed comments for PR #{num}: expected list or null")
+                for index, comment in enumerate(raw_comments):
+                    if not isinstance(comment, dict):
+                        raise ValueError(
+                            f"Malformed comment entry at index {index} for PR #{num}: expected object"
+                        )
+                    if comment.get("body") is not None and not isinstance(comment.get("body"), str):
+                        raise ValueError(
+                            f"Malformed comment body at index {index} for PR #{num}: expected string or null"
+                        )
+                comments = [c.get("body") or "" for c in raw_comments]
+            candidates.append(CandidatePR(
+                number=num,
+                title=str(item.get("title") or ""),
+                head_sha=str(item.get("headRefOid") or ""),
+                created_at=str(item.get("createdAt") or item.get("updatedAt") or ""),
+                is_draft=is_draft,
+                labels=labels,
+                checks=checks,
+                comments=comments,
+                base_branch=str(item["_actual_base"]),
+            ))
+        return candidates
 
     def get_check_runs(self, sha: str) -> List[Dict[str, Any]]:
         out = self._run(["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"])
@@ -1192,6 +1287,81 @@ class GitHubCLI:
             "--notes", notes,
         ])
         return final_tag
+
+
+def _emit_integration_diagnostics(
+    gh: Any,
+    verified_integrated: Sequence[Dict[str, Any]],
+    today_branch: str,
+) -> Dict[str, Dict[str, Any]]:
+    """Emit best-effort, read-only diagnostics without changing release eligibility."""
+    open_prs: Optional[List[Dict[str, Any]]] = None
+    open_prs_error: Optional[str] = None
+    try:
+        raw_open_prs = gh.list_open_prs_for_diagnostics()
+        open_prs = []
+        for item in raw_open_prs:
+            if isinstance(item, dict):
+                issue_refs = item.get("closingIssuesReferences") or []
+                issue_numbers = [
+                    issue.get("number") for issue in issue_refs
+                    if isinstance(issue, dict) and isinstance(issue.get("number"), int)
+                    and not isinstance(issue.get("number"), bool)
+                ]
+                changed_files = [
+                    entry.get("path") for entry in (item.get("files") or [])
+                    if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+                ]
+                open_prs.append({
+                    **item,
+                    "issue_numbers": issue_numbers,
+                    "changed_files": changed_files,
+                })
+            else:
+                open_prs.append(item)
+    except Exception as exc:
+        open_prs_error = f"{type(exc).__name__}: {exc}"
+
+    integrated_records: List[Dict[str, Any]] = []
+    for item in verified_integrated:
+        meta = item.get("pr_meta") or {}
+        issue_refs = meta.get("closingIssuesReferences") or []
+        issue_numbers = [
+            issue.get("number") for issue in issue_refs
+            if isinstance(issue, dict) and isinstance(issue.get("number"), int)
+            and not isinstance(issue.get("number"), bool)
+        ]
+        commit = item.get("commit") or {}
+        integrated_records.append({
+            "sha": str(commit.get("sha") or "") if isinstance(commit, dict) else "",
+            "pr_number": item.get("pr_number"),
+            "issue_numbers": issue_numbers,
+            "changed_files": [
+                entry.get("path") for entry in (meta.get("files") or [])
+                if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+            ],
+        })
+
+    superseded = diagnose_superseded_integrations(open_prs, integrated_records)
+    nonstandard = diagnose_nonstandard_pr_bases(open_prs, today_branch)
+    if open_prs_error:
+        superseded["status"] = "incomplete"
+        nonstandard["status"] = "incomplete"
+        superseded["open_prs_error"] = open_prs_error
+        nonstandard["open_prs_error"] = open_prs_error
+    for name, report in (
+        ("superseded_integrations", superseded),
+        ("nonstandard_pr_bases", nonstandard),
+    ):
+        print(
+            f"[release-train] integration diagnostic: "
+            f"{json.dumps({'diagnostic': name, **report}, ensure_ascii=False, sort_keys=True)}",
+            file=sys.stderr,
+        )
+    return {
+        "superseded_integrations": superseded,
+        "nonstandard_pr_bases": nonstandard,
+    }
 
 
 def wait_for_required_checks(
@@ -1277,14 +1447,24 @@ def run_release_train(
     chatgpt_eval_cmd: Optional[str] = None,
     approval_issue: Optional[int] = None,
     session_db: Optional[str] = DEFAULT_SESSION_DB,
+    status_file: Optional[str] = None,
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
     lock_fd = _open_lock_file(lock_path)
-    with os.fdopen(lock_fd, "r+", encoding="utf-8") as lf, contextlib.ExitStack() as release_guard:
-        _acquire_flock_with_retry(lf.fileno(), lock_file=lock_file, timeout_seconds=30.0)
+    with (
+        os.fdopen(lock_fd, "r+", encoding="utf-8") as lf,
+        release_train_status.train_status_scope(
+            lock_file, dry_run=dry_run, status_file=status_file
+        ) as _train_status,
+        contextlib.ExitStack() as release_guard,
+    ):
+        _acquire_flock_with_retry(
+            lf.fileno(), lock_file=lock_file, timeout_seconds=30.0
+        )
         _write_lock_metadata(lf.fileno())
 
         today_branch, next_branch = daily_release_branches()
+        _train_status.mark_running(today_branch=today_branch, next_branch=next_branch)
         tag_base = daily_release_tag()
         gh = GitHubCLI(repo, dry_run=dry_run)
         if require_review_evidence:
@@ -1402,6 +1582,10 @@ def run_release_train(
                 gh.reconcile_integration_release_protection(rec_next, load_required_checks(), locked=False)
                 retarget_open_prs(gh, rec_today, rec_next)
                 _clear_tx_checkpoint(lock_path)
+                _train_status.mark_finished(
+                    state="promoted", phase="recovered_phase2",
+                    target_sha=target_sha,
+                )
                 return {
                     "mode": "recovered_phase2",
                     "repo": repo,
@@ -1489,6 +1673,7 @@ def run_release_train(
                 verified_integrated, unverified_integrated = audit_integrated_commits(
                     integrated_commits, gh.get_pr_metadata, _verify_integrated_pr,
                 )
+                _emit_integration_diagnostics(gh, verified_integrated, today_branch)
                 if unverified_integrated:
                     details = "; ".join(
                         f"#{item.get('pr_number')}: {item.get('reason')}" for item in unverified_integrated
@@ -2040,7 +2225,7 @@ def run_release_train(
                 # Normal unpromoted exit: propagate unlock failure loudly; exception unwind uses release_guard.
                 _unlock_today_branch_if_unpromoted(propagate_errors=True)
 
-        return {
+        result = {
             "mode": "execute",
             "repo": repo,
             "today_branch": today_branch,
@@ -2058,6 +2243,14 @@ def run_release_train(
             "ejected_prs": ejected,
             "skipped_prs": [{"number": n, "reason": r} for n, r in skipped],
         }
+        _train_status.mark_finished(
+            state="promoted" if promoted else "idle",
+            phase="completed",
+            target_sha=last_good_sha if promoted else main_sha,
+            accepted_prs=accepted,
+            ejected_prs=ejected,
+        )
+        return result
 
 
 def ensure_branch_locks(
@@ -2210,6 +2403,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Run daily AIMBA release train (release/YYYY-MM-DD -> main)")
     parser.add_argument("--repo", default="oahcom/AiMemoryBrainArchitecture")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--preflight", action="store_true", help="Read-only release train and PR boarding preflight")
+    parser.add_argument("--pr", type=int, default=None, help="PR number to inspect during preflight")
+    parser.add_argument("--status-file", default=None, help="Optional public release train status JSON")
     parser.add_argument("--ensure-locks", action="store_true", help="Watchdog mode: enforce lock_branch=true on main and release/*")
     parser.add_argument("--revert-tag", default=None, help="Emergency forward-revert a released tag (e.g. v2026.12.04) without rewriting main")
     parser.add_argument("--lock-file", default=DEFAULT_LOCK_FILE)
@@ -2221,6 +2417,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--approval-issue", type=int, default=None, help="GitHub Issue number containing AIMBA_RELEASE_APPROVAL comments")
     parser.add_argument("--session-db", default=DEFAULT_SESSION_DB, help="Read-only path to so-mcp work-items.sqlite3 (mandatory in strict mode)")
     args = parser.parse_args(argv)
+    if args.preflight:
+        try:
+            result = release_train_status.run_preflight(
+                args.repo, pr_number=args.pr,
+                lock_file=args.lock_file, status_file=args.status_file,
+            )
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return int(args.pr is not None and not result.get("eligible", False))
+        except Exception as exc:
+            print(json.dumps(
+                {"error": release_train_status._safe_error(str(exc))},
+                ensure_ascii=False,
+                indent=2,
+            ))
+            return 1
     if args.ensure_locks:
         print(json.dumps(ensure_branch_locks(args.repo, lock_file=args.lock_file), ensure_ascii=False, indent=2))
         return 0
@@ -2237,6 +2448,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         chatgpt_eval_cmd=args.chatgpt_eval_cmd,
         approval_issue=args.approval_issue,
         session_db=args.session_db,
+        status_file=args.status_file,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0

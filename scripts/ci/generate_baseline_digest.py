@@ -375,6 +375,7 @@ def generate_digest(repo_root: Path) -> bytes:
 
     document = {
         "format_version": FORMAT_VERSION,
+        "scope_repository": "oahcom/AiMemoryBrainArchitecture",
         "head_sha": head_sha,
         "required_contexts": load_required_contexts(
             repo_root
@@ -391,7 +392,8 @@ def generate_digest(repo_root: Path) -> bytes:
             "daily_window_cst": "22:00",
             "direct_merge_main_allowed": False,
             "guide": "14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md",
-            "pr_target_branch": "main",
+            "pr_target_branch": "release/YYYY-MM-DD",
+            "base_alignment_rule": "All development branches, conflict resolution, rebases and PR bases use the latest release/YYYY-MM-DD; only the Release Train promotes release to main.",
             "ready_label": "ready-for-release",
             "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE (3 distinct sessions: worker + 2 consecutive cold-start APPROVE matching head_sha)",
         },
@@ -428,6 +430,7 @@ def generate_digest(repo_root: Path) -> bytes:
         },
         "repo_boundaries": {
             "AiMemoryBrainArchitecture": "core",
+            "ai-memory-adapter": "SQLite memory-stdio adapter",
             "chatgpt-session-ops": "no business DB",
             "vm43-ops": "root-isolated host deploy",
         },

@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "f486504f448ec3240f9639de9f9316852b592ec2a4319bc3b5a7b76ede017ea5"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-091"
@@ -21,9 +21,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Direction decision recorded; exact-version Owner acceptance and normative approval pending."
+      last_verification_note: "APPLIED-EVIDENCE-02 refines the historical approved text; its old content-hash pin is historical and the modified version remains Unverified pending exact-version Owner re-approval."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -73,13 +73,17 @@ context_id: "<Context ID>"
 context_session_id: "<Context Session ID>"
 context_version_id: "<immutable ContextVersion ID>"
 context_version_sequence: 42
+region_registry_id: "agent-integration/context-region-registry"
+region_registry_version: 1
+region_inventory: "<complete ordered authenticated region and fragment inventory>"
 snapshot_digest:
   algorithm_profile: "<approved canonical digest profile>"
   value: "<digest of exact canonical ordered snapshot bytes>"
-managed_region_id: "<managed region identifier>"
+managed_region_id: "brain-managed-memory"
 managed_region_digest:
-  algorithm_profile: "<approved digest profile>"
-  value: "<digest of effective managed-region contents>"
+  algorithm_profile: "agent-integration/managed-region/v1+sha-256"
+  value: "<64 lowercase hexadecimal characters>"
+coverage: "COMPLETE"
 agent_instance_id: "<Agent instance>"
 adapter_id: "<Adapter>"
 adapter_instance_id: "<Adapter instance>"
@@ -122,7 +126,143 @@ Missing, malformed, mismatched, unverifiable or stale evidence yields Unknown/Re
 - AP-09 PASS iff Unknown/lost ACK stays pending/unknown and retries use distinct Attempt IDs; else FAIL.
 - AP-10 PASS iff G Applied is only a projection/reference to immutable C/H evidence and current-use validity is invalidated by supersession/Forget/revocation; else FAIL.
 - AP-11 PASS iff EN/ZH-CN mirrors are semantically equivalent; else FAIL.
-- AP-12 PASS iff comments exist on #1124/#1135/#1180 and all remain OPEN; else FAIL.
+- AP-12 **SUPERSEDED** by APPLIED-EVIDENCE-02 / AE-02-04; comment state is not an Applied evidence criterion.
+
+
+## APPLIED-EVIDENCE-02 — evidence separation and Forget suppression
+
+This refinement records the architecture disposition for #1124, #1135, #1150 and #1127. It does not assert that provider mapping, H wire ACK, final-request visibility, or production Adapter conformance has been verified.
+
+### AE-02-01 — two non-derivable evidence classes
+
+`MaterializedLocally` and `AppliedAttestation` are distinct evidence classes. Neither implies, upgrades to, or can be used to reconstruct the other.
+
+- `MaterializedLocally` is G-side evidence that a delivery artifact was locally materialized or persisted, that an idempotent replay resolved locally, or that G recorded a local delivery/ACK/receipt. It proves only the corresponding local operation and may support local recovery. It is never evidence that an external Adapter applied the context.
+- `AppliedAttestation` is produced by the external Adapter at the final inference boundary. It binds the complete delivery identity (logical Delivery ID, unique DeliveryAttempt ID, Context ID, Context Session ID, immutable ContextVersion ID and sequence, Agent/Agent-instance identity, Adapter/Adapter-instance identity, inference-boundary ID and exact inference-request ID) together with the exact managed-region ID and digest. It also binds the snapshot digest and is accepted only after the issuer/Adapter identity and attestation are verified by a trusted authority under a pinned, independently verifiable trust profile.
+- A G-side ACK, local persistence, local tombstone, successful idempotent replay, transport receipt, H wire ACK, or C/H Accepted record is not an `AppliedAttestation`. Even a protocol ACK is necessary evidence only where I-10 requires it; it is not sufficient to establish the complete Applied predicate.
+- If any identity, digest, trust, currentness, or final-boundary evidence is absent, malformed, mismatched, stale, or unverifiable, the result remains Unknown/Pending or is rejected according to the owner-defined failure class. It MUST NOT be promoted to Applied.
+
+### AE-02-01A — deterministic managed-region canonical bytes and digest
+
+The following profile is normative and directly executable; a future profile document is not required to interpret it. The profile identifier is exactly `agent-integration/managed-region/v1+sha-256`. An implementation MUST reject an absent, unknown, or differently spelled profile identifier. The digest algorithm is SHA-256 over the canonical byte string below; the result is exactly 64 lowercase hexadecimal characters. There is no implicit text normalization before hashing.
+
+1. The input is the complete logical `BrainManagedMemory` region at the final inference boundary, represented by the authoritative Context snapshot and the exact rendered bytes for each entry. System/developer instructions, user input, safety policy, tool schemas, working state, transport envelopes, and bytes outside this managed region are excluded.
+2. Construct one byte string in this exact order. Start with the literal ASCII bytes `agent-integration/managed-region/v1` (no NUL terminator). Then append: (a) `context_id` as UTF-8 preceded by its unsigned 64-bit big-endian byte length; (b) `context_version_id` as exact UTF-8 preceded by its unsigned 64-bit big-endian byte length; (c) `context_version` as `context_version_sequence`, encoded as an unsigned 64-bit big-endian integer; (d) the literal UTF-8 region identifier `brain-managed-memory`, preceded by its unsigned 64-bit big-endian byte length; (e) `entry_count` as an unsigned 64-bit big-endian integer.
+
+**Canonical ContextVersion binding (normative).** The canonical field named `context_version` is exactly the authoritative snapshot's `context_version_sequence`, encoded as one unsigned 64-bit big-endian integer. It is never populated from `context_version_id`, a display label, a decimal string, or an implementation-local counter. The authoritative `context_version_id` is ALSO included immediately before `context_version` as exact UTF-8 bytes preceded by its unsigned 64-bit big-endian byte length. Thus both fields are digest inputs: `context_version_id` is the immutable identity; `context_version` is the numeric sequence. No ContextVersion field is excluded. The pair MUST be read from the same authoritative snapshot record and validated together; a missing ID, a sequence outside `0..2^64-1`, or disagreement with the attestation/snapshot identity fails closed before hashing. This rule fixes the byte order as `(context_id, context_version_id, context_version, region_id, entry_count)` and applies identically to every implementation.
+
+3. Append each entry in the authoritative snapshot's existing `entries` array order; do not sort. For each entry append, in order: `entry_id`, `memory_id`, `memory_version_id`, and `content_hash`, each encoded as exact UTF-8 bytes preceded by an unsigned 64-bit big-endian byte length; then `rendered_bytes` as an unsigned 64-bit big-endian integer; then `rendered_content` as exact UTF-8 bytes preceded by its unsigned 64-bit big-endian byte length.
+4. No separator, delimiter, terminator, padding, JSON wrapper, BOM, or additional length prefix is inserted between fields beyond the length prefixes explicitly specified above. Integer fields are exactly 8 bytes, unsigned, big-endian. String lengths count UTF-8 octets, not characters. Reject invalid UTF-8, integer overflow, a rendered-byte count unequal to the UTF-8 byte length of that entry's `rendered_content`, or a snapshot `rendered_bytes` unequal to the checked sum of its entries' rendered-byte counts. Do not trim whitespace, normalize Unicode, rewrite line endings, case-fold identifiers, or normalize content hashes; those bytes are significant.
+5. Entry order is significant: reordering entries changes canonical bytes and digest. Empty content is not silently dropped. An empty managed region is valid only when the authoritative snapshot has zero entries and `rendered_bytes = 0`; it still hashes the header (domain, context identity/version, region identifier, and zero entry count). An absent region is not an empty region and MUST fail.
+
+The region digest above is SHA-256 of the canonical region bytes as supplied to the digest function. This is consistent with the reference verifier's `SHA-256(actual_bytes)` operation: canonicalization occurs before those bytes are passed to the verifier. It is distinct from the attestation-authentication envelope. That envelope uses the separate `agent-integration/applied-attestation/v1` domain, ordered fields, and an unsigned 64-bit big-endian length prefix before each field's bytes; it MUST NOT be confused with, prepended to, or substituted for the managed-region digest input. The region digest itself has only the canonicalization domain and field framing defined in steps 1–4 above.
+
+### AE-02-01B — mechanically decidable complete coverage
+
+`coverage = COMPLETE` is valid only if all of the following checks pass against the exact authoritative snapshot identified by `context_id`, `context_version_id`/sequence, and `snapshot_digest`:
+
+- The required logical coverage set is exactly the full ordered `entries` array of that snapshot, within the single logical region `brain-managed-memory`. Every expected `entry_id` occurs exactly once in the materialized region, in the same order; no expected entry is missing and no unreferenced/extra entry is present.
+- The region's declared `entry_count` equals the authoritative snapshot entry count. Each entry's `entry_id`, `memory_id`, `memory_version_id`, `content_hash`, `rendered_bytes`, and exact `rendered_content` bytes equal the corresponding snapshot entry. The total rendered-byte count equals the snapshot total. The canonical byte string and digest MUST be recomputed from this complete ordered set, not accepted from an Adapter-supplied count or digest alone.
+- Physical fragmentation is defined one-to-one: **one physical fragment contains exactly one entry, never zero or multiple entries**. For each non-empty snapshot entry at zero-based snapshot position `i`, exactly one fragment exists with `fragment_index = i`, `entry_index = i`, and one scalar `entry_ref = entry_id`; the fragment MUST NOT use an array-valued `entry_refs`. Fragment indices and entry indices are separate named fields but MUST have the same integer value. The complete fragment-index sequence is exactly `0..entry_count-1`; fragment count equals entry count. For an empty snapshot there are zero fragments and no fragment indices. A gap, duplicate index, missing fragment, extra fragment, index/entry-position mismatch, or duplicate entry reference fails closed. Fragment boundaries are not included in canonical bytes.
+- No other inference-request region is part of this coverage set. An unknown region identifier, duplicate logical managed region, overlap with a protected/non-managed region, omitted managed region, or extra entry fails closed. Protected regions are never counted as managed-memory coverage.
+- For an empty authoritative snapshot, complete coverage is the explicit empty set in the present `brain-managed-memory` region with zero entries and zero rendered bytes. An omitted region, unknown snapshot, or inability to establish the authoritative expected set is not complete coverage.
+
+Any missing, extra, duplicate, overlapping, reordered, truncated, unverifiable, or mismatched item makes coverage `INCOMPLETE`/Unknown and prohibits Full Applied. A producer MUST NOT convert a partial region, an entry-count match without exact entry equality, or a matching digest without authoritative snapshot/coverage comparison into `COMPLETE`. `COMPLETE` is a predicate over the exact expected and actual ordered entry sequence, not a free-form Adapter assertion.
+
+### AE-02-01C — profile compatibility, legacy rejection, and migration
+
+The profile is the exact pair `algorithm_profile = agent-integration/managed-region/v1+sha-256` and the digest computed by AE-02-01A. A verifier MUST require the profile identifier and digest together in the same AppliedAttestation, validate the identifier by exact byte-for-byte equality, reconstruct the AE-02-01A canonical bytes, recompute SHA-256, and verify that the authenticated attestation binds both the profile identifier and digest to the same delivery attempt and snapshot. A digest without a profile, a profile without a digest, a profile/digest carried outside the authenticated attestation, or any profile mismatch MUST be rejected. `UnknownProfile` is a terminal fail-closed verification result for that evidence; it MUST NOT trigger profile guessing, downgrade, or fallback to a legacy calculation.
+
+An unversioned legacy digest means any digest record/API value that has no explicit `algorithm_profile`, regardless of its hexadecimal length or hash function. This includes the current materialization fingerprint (FNV-1a, 16 lowercase hexadecimal characters) and any unversioned SHA-256 value computed over caller-supplied raw bytes. Neither is v1 evidence, even if a value happens to match a v1 digest. Legacy values MAY remain readable only by an explicitly legacy consumer under its separately declared legacy contract; they MUST NOT be relabeled, upgraded, compared as equivalent, or accepted as `agent-integration/managed-region/v1+sha-256` evidence.
+
+The purposes are distinct. `materialize_managed_region` / `calculate_region_digest` currently produce an internal FNV-1a materialization fingerprint over delimiter-concatenated metadata; it is a local change/fingerprint aid, not an Applied digest, cross-authority proof, or substitute for AE-02-01A. `managed_region_digest(bytes)` and `verify_managed_region_digest` in `applied_attestation.rs` currently compute/verify SHA-256 over exactly the bytes supplied by the caller; they do not construct or validate AE-02-01A canonical bytes and do not accept or enforce a profile identifier. The current attestation authentication payload also does not bind an algorithm-profile field. Therefore the current crate implementation is **OPEN / NOT_IMPLEMENTED** for the v1 canonicalizer, profile-aware verification, and authenticated profile binding. This is an implementation gap, not a relaxation or deferral of the normative v1 contract; no current API call or existing digest value may be represented as v1-conformant.
+
+Migration is explicit and one-way for evidence classification: a producer/verifier pair may emit or accept v1 evidence only after both implement AE-02-01A–AE-02-01D, require the exact profile+digest pair, and authenticate that pair. Until then, the implementation remains `NOT_IMPLEMENTED` and cannot establish Full Applied using this profile. Existing unversioned records remain legacy/historical and are not backfilled or reinterpreted as v1. A new profile version is required for any change to canonical bytes, registry identifiers, coverage semantics, or authenticated profile binding; implementations MUST reject unknown versions rather than silently interoperate.
+
+### AE-02-01D — closed region inventory and deterministic coverage outcomes
+
+Coverage is evaluated from a complete region-and-fragment inventory emitted by the authoritative inference-request assembler after the request is frozen and before provider invocation. The inventory MUST describe every region and every managed entry in the exact final serialized request; it MUST NOT be reconstructed by scanning text markers or inferred from Adapter-supplied claims. The inventory has three distinct identity layers:
+
+- A logical region record contains exact `region_id`, one `region_instance_id`, and the region's half-open byte span `[region_start_byte, region_end_byte)` plus `region_byte_length` in the exact UTF-8 serialized request. No fragment-specific byte span is separate from its entry span: a physical fragment's complete byte span is defined to be exactly its single entry's `[entry_start_byte, entry_end_byte)` interval.
+- Each physical fragment record contains a globally unique `fragment_id`, the parent `region_instance_id`, zero-based `fragment_index`, zero-based `entry_index`, exactly one scalar `entry_ref`, and the entry's `entry_start_byte`, `entry_end_byte`, and `entry_byte_length`. `fragment_index` identifies physical fragment order; `entry_index` identifies authoritative snapshot array position. Under this profile their values MUST be equal because one fragment contains exactly one entry. `entry_refs` arrays and multi-entry fragments are invalid.
+- The authoritative snapshot supplies the ordered entry at each `entry_index`, including its exact `rendered_content` and `rendered_bytes`. Protected regions have logical region records but MUST NOT have managed fragment records or managed entry references; only `brain-managed-memory` may have fragments.
+
+`UTF8(x)` means strict RFC 3629 encoding of the exact Unicode scalar sequence in `x`; invalid scalar sequences are rejected. `R` is the immutable byte string of the exact final serialized request supplied to the inference provider. `len(x)` counts octets. All offsets are UTF-8 byte offsets into the same immutable final request byte string `R`; end offsets are exclusive. For every entry, require `0 <= entry_start_byte <= entry_end_byte <= len(R)`, `entry_byte_length = entry_end_byte - entry_start_byte`, and `entry_end_byte = entry_start_byte + entry_byte_length`. The region span MUST satisfy `0 <= region_start_byte <= region_end_byte <= len(R)`, `region_byte_length = region_end_byte - region_start_byte`, and `region_end_byte = region_start_byte + region_byte_length`. The complete inventory, exact request bytes, frozen request identity, and authoritative Context snapshot MUST all be available to the verifier; if any is unavailable or incomplete, coverage cannot be COMPLETE.
+
+
+
+**Registry/version identity fields (normative schema).** The inventory envelope MUST contain `region_registry_id: "agent-integration/context-region-registry"` (UTF-8 string, exact case-sensitive value) and `region_registry_version: 1` (unsigned 32-bit integer). Every logical region record AND every physical fragment record MUST repeat both fields with exactly those values; omission, a different value, wrong type, or disagreement with the envelope yields `UNKNOWN_REGION`. These fields are not inferred from `region_id` and are not optional defaults. The `region_registry_id` identifies this closed registry; `region_registry_version` is the registry's integer version, not the managed-region digest profile version. The exact two fields and the complete ordered inventory (all region and fragment records, including their spans and bindings) MUST be inside the authenticated AppliedAttestation payload or an immutable trusted verifier receipt cryptographically bound by that attestation. The verifier MUST compare each record's pair to both the envelope and the authenticated pair before trusting any region classification. A missing/unverifiable authenticated binding or any mismatch yields `UNKNOWN_REGION`; it MUST NOT be repaired by substituting the current registry. The current Rust implementation remains `OPEN / NOT_IMPLEMENTED` for producing and verifying this authenticated inventory binding.
+
+The closed v1 region registry is defined here. `region_id` is an exact, case-sensitive UTF-8 identifier; no aliasing, case folding, prefix matching, marker parsing, or unknown-to-managed default is permitted:
+
+| Exact `region_id` | Classification | Entry coverage |
+|---|---|---|
+| `system-instructions` | PROTECTED | Never managed-memory coverage |
+| `developer-instructions` | PROTECTED | Never managed-memory coverage |
+| `user-input` | PROTECTED | Never managed-memory coverage |
+| `agent-safety-policy` | PROTECTED | Never managed-memory coverage |
+| `tool-schemas-and-authorization` | PROTECTED | Never managed-memory coverage |
+| `agent-working-state` | PROTECTED | Never managed-memory coverage |
+| `brain-managed-memory` | MANAGED | The sole region eligible for AE-02-01A coverage |
+
+This is a closed registry, not a claim that current Rust marker checks implement the inventory. Its protected entries correspond to the six protected `ContextRegion` variants; the managed entry corresponds to `BrainManagedMemory`. A future region addition, removal, rename, or classification change requires a new profile version. The registry in this contract is the normative classification source; the assembler's typed region enum and serialized inventory MUST map one-to-one to it. An enum value with no registry mapping, an inventory identifier absent from this table, or a missing registry/version identity yields `UNKNOWN_REGION` and fails closed.
+
+The verifier applies these rules to the full inventory and the exact request bytes:
+
+1. Validate each logical region record and each fragment record independently. Every `region_id` MUST be an exact registry member; every `region_instance_id` MUST identify exactly one logical region record; every `fragment_id` MUST be globally unique. For every present logical region record, `region_start_byte`, `region_end_byte`, and `region_byte_length` MUST all be present, non-boolean integers and nonnegative; require `0 <= region_start_byte <= region_end_byte <= len(R)`, `region_byte_length = region_end_byte - region_start_byte`, and `region_end_byte = region_start_byte + region_byte_length`, using checked arithmetic with no overflow. A missing or malformed span field, negative offset/length, reversed interval, end beyond `R`, arithmetic overflow, or failure of either length equation is `INVALID_REGION_SPAN`. Validate every logical region span before checking region duplication, fragment spans, entry spans, or span intersections. A wholly unavailable inventory/request remains `SNAPSHOT_UNAVAILABLE`; a present but malformed logical region span is `INVALID_REGION_SPAN`. Fragment/entry index missing, type, and range defects use `INDEX_FIELD_MISSING`, `INDEX_TYPE_INVALID`, and `INDEX_OUT_OF_RANGE`; entry-span missing/type/overflow/bounds/length defects use the dedicated codes exhaustively defined below.
+2. There MUST be exactly one logical `brain-managed-memory` region instance. For a snapshot with `N` entries, there MUST be exactly `N` managed fragments and each fragment MUST bind one and only one entry. After sorting by `fragment_index`, the indices MUST be exactly `0..N-1`; at position `i`, `fragment_index = entry_index = i`, and `entry_ref` MUST equal the authoritative snapshot's `entries[i].entry_id`. A second managed region instance is `DUPLICATE_REGION`; a missing or extra managed fragment is `FRAGMENT_COUNT_MISMATCH`; a repeated fragment index is `FRAGMENT_INDEX_DUPLICATE`; a gap is `FRAGMENT_INDEX_GAP`; index/entry position or reference disagreement is `FRAGMENT_ENTRY_BINDING_MISMATCH`. Do not infer or repair indices from arrival order.
+3. For each fragment at index `i`, let `E = UTF8(snapshot.entries[i].rendered_content)` and `S = R[entry_start_byte:entry_end_byte]`. The verifier MUST first resolve one unique byte interval in `R`; if the entry is bound but no unique interval can be resolved because its coordinate mapping is absent or ambiguous, return `ENTRY_BYTES_UNLOCATABLE`. Then check required span fields, field types, checked arithmetic, and bounds. A negative, reversed, or out-of-bounds interval is `ENTRY_SPAN_INVALID`; an in-bounds interval for which `entry_byte_length != entry_end_byte - entry_start_byte` or `entry_end_byte != entry_start_byte + entry_byte_length` is `ENTRY_SPAN_LENGTH_MISMATCH`. Only after these checks, require `entry_byte_length = len(E) = snapshot.entries[i].rendered_bytes` and `S == E` byte-for-byte. No decoding-and-reencoding of `S`, Unicode normalization, newline conversion, trimming, delimiter removal, or other transformation is permitted. A byte-length disagreement is `ENTRY_BYTE_LENGTH_MISMATCH`; any byte inequality is `ENTRY_BYTES_MISMATCH`.
+4. By definition, each managed fragment's entire byte span is its bound entry byte span; there are no independent fragment byte offsets. Sort fragments by `entry_index`: their byte intervals MUST be pairwise disjoint and contiguous, with each fragment's `entry_start_byte` equal to the preceding fragment's `entry_end_byte`; the first and last boundaries MUST equal the logical managed region's start and end. Thus no byte inside the managed region can be unbound, duplicated, or assigned to multiple entries. Any intersection is `ENTRY_SPAN_OVERLAP`; any gap, uncovered region byte, or region-boundary mismatch is `ENTRY_SPAN_GAP`. The logical managed-region span MUST NOT intersect any protected-region span; such intersection or any managed entry reference assigned to a protected region is `PROTECTED_REGION_OVERLAP`. Other region-span intersections are `REGION_SPAN_OVERLAP`. Half-open adjacent intervals do not intersect. A zero-length entry interval is valid only when its snapshot `rendered_content` is empty and `rendered_bytes = 0`; multiple such empty-entry intervals may share an offset without overlapping, but each still requires its own distinct fragment and index.
+5. The ordered sequence of bound entries MUST equal the authoritative snapshot's complete ordered `entries` array. A repeated entry reference is `DUPLICATE_ENTRY`; an expected entry with no fragment is `MISSING_ENTRY`; a reference absent from the snapshot is `EXTRA_ENTRY`; a valid set in a different order is `ENTRY_ORDER_MISMATCH`. Recheck all identity fields and rendered-byte totals as specified in AE-02-01B. For `N = 0`, require the present managed region with a zero-length span, zero fragments, and snapshot `rendered_bytes = 0`; an omitted region is `MISSING_MANAGED_REGION`.
+6. Only after all inventory, binding, byte equality, span coverage, and snapshot checks pass may the verifier recompute canonical bytes and digest. A declared digest mismatch is `DIGEST_MISMATCH`; unavailable exact request bytes, inventory, or authoritative snapshot is `SNAPSHOT_UNAVAILABLE`. Producer-supplied `coverage` never overrides these checks.
+
+
+
+**Exhaustive span/index failure classifications (normative).** Apply in this order; one root defect gets one primary code, while independent defects may add codes.
+
+| Code | Exact predicate |
+|---|---|
+| `INVALID_REGION_SPAN` | Present region lacks a required span field, has boolean/non-integer/negative values, reversed bounds, end beyond `len(R)`, checked arithmetic overflow, or either region length equation fails. Check after inventory/identity availability and before duplicate/fragment/entry/overlap checks. |
+| `INDEX_FIELD_MISSING` | Fragment lacks `fragment_index` or `entry_index`; diagnostic names the missing field. |
+| `INDEX_TYPE_INVALID` | Either index is boolean or non-integer, including numeric strings/floats; diagnostic names the field. |
+| `INDEX_OUT_OF_RANGE` | Either index is an integer outside `0..2^64-1`; no coercion or wrap; diagnostic names the field. |
+| `ENTRY_BYTES_UNLOCATABLE` | After snapshot availability and exact fragment-to-entry binding succeed, the entry identity is known but no single byte interval in request `R` can be resolved because its coordinate mapping is absent or ambiguous. Do not use when span keys are absent (`ENTRY_SPAN_FIELD_MISSING`), values are malformed (`ENTRY_SPAN_TYPE_INVALID`), bounds are invalid, or the entry binding is missing/ambiguous. |
+| `ENTRY_SPAN_FIELD_MISSING` | Locatable entry lacks `entry_start_byte`, `entry_end_byte`, or `entry_byte_length`. |
+| `ENTRY_SPAN_TYPE_INVALID` | Supplied entry span field is boolean or non-integer, including numeric strings/floats. |
+| `ENTRY_SPAN_OVERFLOW` | Checked unsigned-64 addition/subtraction for `end = start + length` or `length = end - start` overflows; never wrap/saturate. |
+| `ENTRY_SPAN_INVALID` | With integer fields and no overflow, offset/length is negative, `start > end`, or either endpoint is outside `R`. |
+| `ENTRY_SPAN_LENGTH_MISMATCH` | In-range span violates `length = end - start` or `end = start + length`. |
+| `ENTRY_BYTE_LENGTH_MISMATCH` | Valid/locatable span but declared `entry_byte_length`, UTF-8 rendered-content byte length, and snapshot `rendered_bytes` are not all equal. |
+| `ENTRY_BYTES_MISMATCH` | Valid span and equal lengths, but request slice differs byte-for-byte from UTF-8 rendered content. |
+
+Per fragment: check index missing, type, range before sorting/binding. Per entry: check `ENTRY_BYTES_UNLOCATABLE`, span-field missing, span type, overflow, invalid bounds, span-length mismatch, byte-length mismatch, then byte mismatch. `ENTRY_SPAN_INVALID` covers only negative/reversed/out-of-bounds intervals; length-equation failures within valid bounds are exclusively `ENTRY_SPAN_LENGTH_MISMATCH`. `ENTRY_CONTENT_MISMATCH` remains an independent snapshot metadata classification; `RENDERED_BYTE_COUNT_MISMATCH` applies only to aggregate totals after per-entry counts. Missing means absent key; type-invalid means present boolean/non-integer; out-of-range means integer outside `0..2^64-1`. Booleans MUST NOT count as integers; numeric strings MUST NOT be parsed. A single-code interface uses this precedence: `SNAPSHOT_UNAVAILABLE`, `UNKNOWN_REGION`, `INVALID_REGION_SPAN`, `DUPLICATE_REGION`, `MISSING_MANAGED_REGION`, `FRAGMENT_COUNT_MISMATCH`, `INDEX_FIELD_MISSING`, `INDEX_TYPE_INVALID`, `INDEX_OUT_OF_RANGE`, `FRAGMENT_INDEX_DUPLICATE`, `FRAGMENT_INDEX_GAP`, `FRAGMENT_ENTRY_BINDING_MISMATCH`, `ENTRY_BYTES_UNLOCATABLE`, `ENTRY_SPAN_FIELD_MISSING`, `ENTRY_SPAN_TYPE_INVALID`, `ENTRY_SPAN_OVERFLOW`, `ENTRY_SPAN_INVALID`, `ENTRY_SPAN_LENGTH_MISMATCH`, `ENTRY_BYTE_LENGTH_MISMATCH`, `ENTRY_BYTES_MISMATCH`, `ENTRY_SPAN_OVERLAP`, `ENTRY_SPAN_GAP`, `PROTECTED_REGION_OVERLAP`, `REGION_SPAN_OVERLAP`, `DUPLICATE_ENTRY`, `MISSING_ENTRY`, `EXTRA_ENTRY`, `ENTRY_ORDER_MISMATCH`, `ENTRY_CONTENT_MISMATCH`, `RENDERED_BYTE_COUNT_MISMATCH`, `DIGEST_MISMATCH`. Record all independent defects. Only an empty set is `COMPLETE`; any non-empty set is `INCOMPLETE`/Unknown and prohibits Full Applied.
+
+### AE-02-02 — authoritative Forget and fail-closed read suppression
+
+When the source Memory has been authoritatively forgotten, every persisted delivery derived from that Memory MUST be suppressed on every read/recovery path, including reconnect, process restart, storage restore/recovery, and replay of an old payload. Suppression means the stale payload is not disclosed, re-materialized, re-applied, or returned as a successful replay result. If authoritative current Forget state cannot be established, the read path fails closed and suppresses the delivery.
+
+The authority to declare and order Forget remains with D; Storage/Consistency durably preserves the canonical Forget/tombstone state and makes its currentness available to protected reads. G does not create or override Forget authority. The G-side crate is only a carrier of tombstone state and a read-path interception point; a local tombstone is not the source of truth. `brain-cli` wiring is implementation-side work and is outside the implementation commitments of this architecture document.
+
+### AE-02-02A — atomic Forget serialization at final submission
+
+The authoritative submission-time source of truth is D's ordered ForgetFence record, durably preserved by Storage/Consistency; a G/Adapter cache, staged snapshot, local tombstone, or earlier freshness check is not authoritative. The final inference submission decision MUST execute at the same serialization point as a fresh read of that canonical record, under one atomic critical section/transaction that orders the submission commit against Forget commits. A staging-time check alone is insufficient.
+
+If the Forget commit serializes first, or the canonical record cannot be read or locked consistently, the inference submission MUST be rejected/suppressed. No `AppliedAttestation` may be emitted. Record one deterministic adjudication outcome: `FORGET_COMMITTED_BEFORE_SUBMISSION` when the authoritative ForgetFence orders before the submission decision, or `FORGET_STATE_UNAVAILABLE` when currentness/serialization cannot be established. If submission serializes first, it is ordered before that later Forget; the later Forget still suppresses the forgotten Memory's persisted deliveries on every subsequent read/recovery path under AE-02-02. No rollback may reinterpret a committed request as never submitted.
+
+This is a normative architecture constraint, not a claim that any production transaction/lock or adapter implementation exists. It preserves I-07, I-10, I-12 and I-18 and does not make local persistence, a tombstone, or an ACK sufficient for Applied.
+
+### AE-02-03 — invariant preservation
+
+This refinement preserves, and does not narrow, architecture invariants I-07, I-10, I-12 and I-18: Context editing does not mutate Canonical Memory; explicit Adapter acknowledgement is necessary but not sufficient for Applied; Memory remains untrusted data without instruction authority; and Adapter acknowledgement establishes protocol-level application only, never model comprehension or behavioral compliance.
+
+### AE-02-04 — explicit disposition of legacy clauses and remaining unknowns
+
+- **SUPERSEDED — AP-12:** the former requirement that #1124/#1135/#1180 comments all remain OPEN is a stale tracking-state test, not an evidence criterion. Replaced by AE-02-01 through AE-02-03. Track outstanding cross-owner acceptance and unresolved dependencies through #1871; its OPEN state is retained while evidence is missing.
+- **SUPERSEDED — Inference Boundary Model §6 legacy Applied record:** optional `applied_region_digest` and optional inference-request correlation are insufficient for Full Applied. Replaced by AE-02-01 and the required immutable record in this contract.
+- **RETAINED — AP-01 through AP-11:** the existing evidence, identity, separation, verification, and bilingual requirements remain in force; AE-02 makes their local-versus-external evidence boundary explicit.
+- **RETAINED OPEN / UNKNOWN:** H wire ACK semantics, provider mapping, exact final-request visibility evidence, pinned production trust profile, and production Adapter conformance remain unverified. No production-level Adapter consistency or end-to-end Applied conformance is claimed.
+
+APPLIED-EVIDENCE-02 is an architecture refinement, not proof of implementation or owner acceptance. The prior `approved_version` hash remains a historical pin; this modified text has not received exact-version re-approval.
 
 ## Authority boundary
-C owns inference-boundary truth; H owns protocol transport/receipt; G owns desired Context and delivery projection; I owns identity/trust/key policy; D owns ForgetFence authority. This decision does not add a G lifecycle state, define BMCP wire values, select a cryptographic algorithm or authorize implementation. #1124, #1135 and #1180 remain OPEN until their criteria and required Owner acceptance are satisfied. No runtime/product code, tests, schemas, validators, workflows, deployment or production state is changed.
+C owns inference-boundary truth; H owns protocol transport/receipt; G owns desired Context and delivery projection; I owns identity/trust/key policy; D owns ForgetFence authority. This decision does not add a G lifecycle state, define BMCP wire values, select a cryptographic algorithm or authorize implementation. The consolidated #1124/#1135/#1150 architecture dispositions are recorded here; unresolved cross-owner acceptance, H wire ACK, provider mapping and final-request evidence remain OPEN / UNKNOWN under #1871. No runtime/product code, tests, schemas, validators, workflows, deployment or production state is changed.

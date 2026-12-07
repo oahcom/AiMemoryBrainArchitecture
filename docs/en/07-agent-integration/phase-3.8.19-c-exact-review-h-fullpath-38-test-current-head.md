@@ -1,3 +1,47 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: agent-integration
+  role: review-report
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Candidate C-role technical review report; not an independent Owner acceptance or production verification."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "C-role review findings and evidence limits for the H full-path 38-test local validation closure."
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - c-review
+      - h-fullpath
+      - test-closure
+      - candidate-evidence
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "The H Full-Path 38-test review candidate pair is available only on branch session-c-agent-integration-2026-11-16; neither side is an authoritative governed source in the main-branch document set."
+    zh-CN: "docs/zh-CN/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md"
+---
 <!-- Source: session-c-agent-integration-2026-11-16 / 07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md / Blob 24337b79cfea6264a8a6f11fa414578fc559716c -->
 <!-- Chinese companion: ../../zh-CN/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md -->
 
