@@ -16,13 +16,13 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-07
-base_commit_sha: "613dc4e5f92f6e0563d053fab07f3670ebe20ca7"
+base_commit_sha: "09a8bd548a8f23434fec8111816150975ae753af"
 initial_authoring_base:
   branch: main
   commit_sha: "6cbcc2521611c11ef977fb02a85c71eaf3cc02bb"
 reconciled_pr_target_base:
   branch: release/2026-12-07
-  commit_sha: "613dc4e5f92f6e0563d053fab07f3670ebe20ca7"
+  commit_sha: "09a8bd548a8f23434fec8111816150975ae753af"
 baseline_reconciliation_exception: "Operator-reported retrospective baseline-reconciliation exception is transcribed in prompt-v1.md; independent Owner authorization verification remains PENDING (NOT_INDEPENDENTLY_VERIFIED). Active PR base is release/2026-12-07; the exception is not established as independently approved."
 prompt_file: "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
 prompt_sha256: "dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d"
@@ -32,9 +32,10 @@ prompt_commit_trace_initial_registration: true
 
 scope:
   objective: >-
-    Register the authorized Session Evidence package for PR #2870 while
-    preserving its eleven-document architecture-research scope and recording
-    the historical initial authoring rebase onto main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb separately from authoritative PR target origin/release/2026-12-07@613dc4e5f92f6e0563d053fab07f3670ebe20ca7.
+    Record the Session Evidence package for PR #2870 while preserving its
+    eleven-document architecture-research scope and recording the historical
+    initial authoring rebase onto main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb
+    separately from the authoritative PR target baseline.
   in_scope:
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md"
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-zh-CN.md"
@@ -50,7 +51,6 @@ scope:
     - "14-ai-development/work-items/AID-2027-065/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-065/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Any other path under 14-ai-development/**"
     - "00-governance/**"
@@ -59,9 +59,9 @@ scope:
     - "All Rust source, tests, Cargo manifests and lockfiles"
     - "Runtime implementation, production behavior, architecture approval, and deployment"
   contract:
-    - "PR #2870 contains exactly 15 paths: eleven research documents and four Work Item/INDEX files. The three research follow-ups beyond the initial 12 paths are prototype-and-benchmarks.md, prototype-and-benchmarks.zh-CN.md, and resource-manager-contract.md; they are review-remediation follow-ups for bilingual parity and benchmark honesty, including removal of the unsupported 3.3x latency claim."
+    - "PR #2870 contains exactly 14 paths: eleven research documents and three AID-2027-065 Work Item evidence-package files. The three research follow-ups beyond the initial 12 paths are prototype-and-benchmarks.md, prototype-and-benchmarks.zh-CN.md, and resource-manager-contract.md; they are review-remediation follow-ups for bilingual parity and benchmark honesty, including removal of the unsupported 3.3x latency claim."
     - "prompt-v1.md is an immutable input snapshot and must not be edited. The operator-reported scope-expansion/authorization note remains PENDING / NOT_INDEPENDENTLY_VERIFIED; no Owner signature or approval is asserted."
-    - "The four Work Item/INDEX paths are the three AID-2027-065 evidence-package files and one appended INDEX.md row; session-evidence.md#owner-authorization-record-wave-23 preserves the operator-reported instruction and its unverified status."
+    - "The three Work Item paths are manifest.yaml, prompt-v1.md, and session-evidence.md. The identity-valid manifest is the authoritative registration for AID-2027-065; no INDEX row is required or added. Under the concurrent-registration rule established by PR #2940, business branches MUST NOT edit INDEX.md merely to register a manifest-backed Work Item."
     - "V3 remains normative; research candidates are not represented as approved architecture or production implementation."
     - "No new canonical authority, universal domain object, universal cursor, runtime service, or production state store is introduced."
     - "The prompt snapshot integrity values match the exact committed prompt bytes and Git blob."
@@ -70,7 +70,7 @@ scope:
 evidence:
   - type: local_test
     description: >-
-      Exact `git diff --numstat 613dc4e5f92f6e0563d053fab07f3670ebe20ca7..HEAD`
+      Exact `git diff --numstat 09a8bd548a8f23434fec8111816150975ae753af..HEAD`
       research subset: eleven Markdown files, 1,426 additions and 757
       deletions. The three review-remediation follow-ups are included;
       per-file counts and the complete 15-path ledger are in session-evidence.md.
@@ -119,8 +119,6 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-065/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/INDEX.md"
-    relationship: reference
 
 session_evidence:
   - role: implementation_authoring
@@ -138,9 +136,13 @@ implementation:
   summary: >-
     Initially rebased the eight-document M21 Round 1 architecture-breakthrough
     review set onto historical main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb;
-    then reconciled the PR target against authoritative origin/release/2026-12-07@613dc4e5f92f6e0563d053fab07f3670ebe20ca7
-    added three review-remediation research follow-ups for bilingual parity and benchmark honesty, then added the Work Item evidence package and one INDEX row; the operator-reported scope-expansion instruction remains PENDING / NOT_INDEPENDENTLY_VERIFIED.
-    No runtime implementation or architecture approval is claimed.
+    then reconciled the PR target against the authoritative release baseline,
+    added three review-remediation research follow-ups for bilingual parity and
+    benchmark honesty, and added the AID-2027-065 Work Item evidence package;
+    the identity-valid manifest is its registration authority, and no INDEX row
+    is required. The operator-reported scope-expansion instruction remains
+    PENDING / NOT_INDEPENDENTLY_VERIFIED. No runtime implementation or
+    architecture approval is claimed.
   files_changed:
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md"
     - "reviews/architecture-breakthrough/architecture-breakthrough-overview-zh-CN.md"
@@ -156,7 +158,6 @@ implementation:
     - "14-ai-development/work-items/AID-2027-065/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-065/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PASS: git diff --check; prompt SHA-256, byte count and Git blob pin; session identity preflight (1 changed entry, 0 violations)."
     - "PASS: manifest YAML parsed; repository manifest parse gate reported 420 parsed and 0 failures."
