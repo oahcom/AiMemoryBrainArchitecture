@@ -461,7 +461,7 @@ Every completed or blocked session MUST publish a closeout comment or linked rep
 7. Dependencies, blockers, risks, follow-up Owner and objective closure condition.
 8. Merge state; if merged, target branch, merge commit SHA and post-merge verification. Never infer merge or approval from PR closure alone.
 
-The Integration Owner MUST maintain `14-ai-development/work-items/INDEX.md` as a session → Work Item → Issue/PR traceability index. Each active or completed substantive session has one row; related sessions and PRs link bidirectionally where practical. Missing carriers, missing closeouts, stale source pins, and unrecorded outcomes are delivery defects and remain OPEN until corrected. For blocked/no-change assigned work, record a concise BLOCKED or NO_CHANGE closeout rather than fabricating implementation.
+A valid `manifest.yaml` in each `14-ai-development/work-items/AID-*` directory is the authoritative Work Item registration record. PRs, merge groups, `release/*`, and `main` MUST NOT require a corresponding physical AID row in `14-ai-development/work-items/INDEX.md`. The INDEX remains a historical/editorial snapshot for legacy and non-manifest entries (including FIX-*), preserving its hand-maintained Status/Review/Acceptance cells; `scripts/render_work_item_index.py --write` may regenerate a deterministic snapshot when explicitly needed. Every AID directory MUST have a valid manifest or a legacy INDEX row, and every existing INDEX row MUST resolve to a real directory with matching identity. Missing carriers, missing closeouts, stale source pins, and unrecorded outcomes remain delivery defects. For blocked/no-change assigned work, record a concise BLOCKED or NO_CHANGE closeout rather than fabricating implementation.
 
 Architecture decisions remain subject to their existing Owner/ADR authority. A session record, PR merge, delegated role simulation, or AI-generated conclusion does not itself approve another Owner's domain decision or close a technical gate.
 
@@ -479,6 +479,6 @@ Architecture decisions remain subject to their existing Owner/ADR authority. A s
 7. 依赖、阻塞、风险、后续 Owner 和客观关闭条件。
 8. 合并状态；若已合并，记录目标分支、Merge Commit SHA 和合并后验证。不得仅凭 PR 关闭状态推断已合并或已批准。
 
-Integration Owner MUST 维护 `14-ai-development/work-items/INDEX.md`，建立会话 → Work Item → Issue/PR 可追溯索引。每个进行中或已完成的实质会话均应有一行记录；相关会话和 PR 应尽可能双向链接。缺少载体、缺少 Closeout、来源 Pin 过期或结果未记录均属于交付缺陷，必须保持 OPEN 直至修复。对于受阻或无变更的已分配任务，应记录简明 BLOCKED 或 NO_CHANGE Closeout，不得伪造实现。
+每个 `14-ai-development/work-items/AID-*` 目录中的合法 `manifest.yaml` 即为权威 Work Item 注册记录。PR、merge group、`release/*` 与 `main` 不得再要求在 `14-ai-development/work-items/INDEX.md` 中维护对应的物理 AID 行。INDEX 保留历史/编辑性快照及非 manifest 条目（包括 FIX-*），并保留人工维护的 Status/Review/Acceptance 列；必要时可显式运行 `scripts/render_work_item_index.py --write` 确定性生成快照。每个 AID 目录必须具有合法 manifest 或既有 INDEX 行；每条既有 INDEX 行必须指向真实目录且身份一致。缺少载体、Closeout、过期来源 Pin 或未记录结果仍属于交付缺陷。对于受阻或无变更的已分配任务，应记录简明 BLOCKED 或 NO_CHANGE Closeout，不得伪造实现。
 
 架构决策仍受既有 Owner/ADR 权限约束。会话记录、PR 合并、委派角色模拟或 AI 生成的结论，均不能自行批准其他 Owner 的领域决策或关闭技术 Gate。

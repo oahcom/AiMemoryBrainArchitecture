@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Render the work-item INDEX table from the AID directories.
 
-The table's membership and its first column are a function of the tree:
-one row per `14-ai-development/work-items/AID-*/manifest.yaml`, order and
-editorial prose untouched. This tool is the only thing that needs to add a
-row, so a pull request runs one command instead of hand-composing nine
-cells in a file every other pull request also edits.
+Valid `manifest.yaml` files under `14-ai-development/work-items/AID-*` are
+the authoritative registrations. INDEX rows are an optional historical and
+editorial snapshot; this tool can append manifest-backed rows on demand while
+preserving existing hand-maintained cells.
 
 Ownership split, which is why the render is byte-identical today:
 
@@ -35,7 +34,8 @@ deleting: a mass deletion is far more likely to be a wrong working tree than a
 dozen deleted work items.
 
 `--prune` without `--write` is a dry run; it only prints the diff. `--check`
-never prunes, so its meaning (report missing rows) is unchanged.
+never prunes and validates physical rows, links, duplicate identities, and
+manifest-backed directory identities without requiring snapshot parity.
 
 Exit codes: 0 in sync, 1 stale (dry run and --check), 2 usage error,
 3 the prune safety valve refused, 4 `--check` found unresolved conflict
@@ -49,6 +49,8 @@ import difflib
 import re
 import sys
 from pathlib import Path
+
+from traceability_helpers import manifest_identity_error, reject_symlink_path
 
 WORK_ITEMS_DIR = Path("14-ai-development/work-items")
 INDEX_PATH = WORK_ITEMS_DIR / "INDEX.md"
@@ -141,15 +143,56 @@ def _read(path: Path) -> str:
         return handle.read()
 
 
-def _load_manifest(path: Path) -> dict:
+def _load_manifest(path: Path, expected_aid: str | None = None) -> dict:
+    """Load and validate one manifest before it can influence a render."""
     try:
         import yaml
     except ImportError as exc:  # pragma: no cover - environment failure
-        raise SystemExit(
-            "PyYAML is required to derive a new row: %s" % exc
-        )
-    data = yaml.safe_load(_read(path))
-    return data if isinstance(data, dict) else {}
+        raise RuntimeError("PyYAML is required to validate manifests: %s" % exc)
+    try:
+        data = yaml.safe_load(_read(path))
+    except (OSError, UnicodeError, yaml.YAMLError) as exc:
+        raise ValueError("invalid manifest YAML: %s" % exc) from exc
+    if not isinstance(data, dict):
+        raise ValueError("manifest root must be a YAML mapping")
+
+    aid = expected_aid or path.parent.name
+    nested = data.get("work_item")
+    nested = nested if isinstance(nested, dict) else {}
+    identity_fields = dict(data)
+    if "proposed_id" in nested:
+        identity_fields["work_item.proposed_id"] = nested.get("proposed_id")
+    if "title" in nested:
+        identity_fields["work_item.title"] = nested.get("title")
+    error = manifest_identity_error(aid, identity_fields)
+    if error:
+        raise ValueError("manifest %s" % error)
+    return data
+
+
+def _load_all_manifests(root: Path) -> dict[str, dict]:
+    """Validate every manifest before render/write; no partial output is allowed."""
+    manifests = {}
+    work_items_root = root / WORK_ITEMS_DIR
+    reject_symlink_path(work_items_root, "work-items directory")
+    reject_symlink_path(root / INDEX_PATH, "INDEX.md")
+    resolved_root = work_items_root.resolve()
+    for directory in sorted(work_items_root.glob("AID-*")):
+        if directory.is_symlink():
+            raise ValueError("refusing symlink AID directory: %s" % directory)
+        if not directory.is_dir():
+            continue
+        manifest = directory / "manifest.yaml"
+        if not manifest.exists() and not manifest.is_symlink():
+            continue
+        if manifest.is_symlink():
+            raise ValueError("refusing symlink manifest: %s" % manifest)
+        try:
+            manifest.resolve().relative_to(resolved_root)
+        except ValueError as exc:
+            raise ValueError("manifest escapes work-items directory: %s" % manifest) from exc
+        manifests[directory.name] = _load_manifest(manifest, directory.name)
+    return manifests
 
 
 def _row_id(line: str) -> str | None:
@@ -178,14 +221,6 @@ def _scan(lines: list[str]) -> tuple[dict[str, int], int]:
     return seen, last_row
 
 
-def _aid_sort_key(aid: str) -> tuple:
-    """Sort AID identifiers by numeric year and sequence."""
-    match = re.fullmatch(r"AID-([0-9]{4})-([0-9]{3,4})", aid)
-    if match is None:
-        return (1, aid)
-    return (0, int(match.group(1)), int(match.group(2)))
-
-
 def conflict_markers(text: str) -> list[tuple[int, str]]:
     """Find unresolved merge markers that rendering would otherwise preserve.
 
@@ -200,11 +235,16 @@ def conflict_markers(text: str) -> list[tuple[int, str]]:
 
 
 def render(root: Path, prune: bool = False) -> str:
-    """Return INDEX.md content with one row per AID directory.
+    """Return a deterministic snapshot with rows for manifest-backed AIDs.
 
     `prune` additionally drops rows whose AID has no work-item directory. It
     never touches a row whose directory exists, and it never rewrites a cell.
     """
+    reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory")
+    reject_symlink_path(root / INDEX_PATH, "INDEX.md")
+    # Validate the complete manifest set before computing any output. This
+    # prevents --write from persisting a partial/empty row on malformed input.
+    manifests = _load_all_manifests(root)
     index_path = root / INDEX_PATH
     text = _read(index_path)
     lines = text.splitlines(keepends=True)
@@ -228,11 +268,7 @@ def render(root: Path, prune: bool = False) -> str:
             seen, last_row = _scan(lines)
 
     missing = sorted(
-        (
-            path.parent.name
-            for path in work_items.glob("AID-*/manifest.yaml")
-            if path.parent.name not in seen
-        ),
+        (aid for aid in manifests if aid not in seen),
         key=_aid_sort_key,
     )
     if not missing:
@@ -243,14 +279,65 @@ def render(root: Path, prune: bool = False) -> str:
 
     addition = []
     for aid in missing:
-        manifest = _load_manifest(work_items / aid / "manifest.yaml")
-        addition.append(render_row(aid, manifest) + eol)
+        addition.append(render_row(aid, manifests[aid]) + eol)
 
     head = lines[: last_row + 1]
     tail = lines[last_row + 1:]
     if not head[-1].endswith(("\n", "\r")):
         head[-1] += eol
     return "".join(head + addition + tail)
+
+
+def validate_snapshot(root: Path, text: str) -> list[str]:
+    """Fail closed on duplicate, dangling, or identity-mismatched AID rows.
+
+    Manifest-backed AID directories are authoritative registrations and need
+    not appear in this historical snapshot. Existing physical rows remain
+    valid only while their target directory exists and their link identity is
+    consistent. Legacy AID directories without manifests still need a row.
+    """
+    errors: list[str] = []
+    entries: dict[str, str] = {}
+    for line_number, line in enumerate(text.splitlines(), 1):
+        aid = _row_id(line)
+        if aid is None:
+            continue
+        match = re.search(r"\[\s*(AID-[0-9]{4}-[0-9]{3,4})\s*\]\(([^)]+)\)", line)
+        if not match:
+            errors.append("line %d: malformed AID row" % line_number)
+            continue
+        linked_id, target = match.groups()
+        if linked_id in entries:
+            errors.append("line %d: duplicate AID row %s" % (line_number, linked_id))
+        entries[linked_id] = target
+        parts = Path(target).parts
+        if not parts or parts[0] != linked_id or Path(target).is_absolute() or ".." in parts:
+            errors.append("line %d: AID/link identity mismatch %s -> %s" % (line_number, linked_id, target))
+            continue
+        directory = root / WORK_ITEMS_DIR / linked_id
+        if not directory.is_dir():
+            errors.append("line %d: AID row %s has no directory" % (line_number, linked_id))
+            continue
+        target_path = (root / WORK_ITEMS_DIR / target).resolve()
+        try:
+            target_path.relative_to((root / WORK_ITEMS_DIR).resolve())
+        except ValueError:
+            errors.append("line %d: AID target escapes work-items: %s" % (line_number, target))
+            continue
+        if not target_path.exists():
+            errors.append("line %d: dangling AID target %s" % (line_number, target))
+
+    for directory in sorted(path for path in (root / WORK_ITEMS_DIR).glob("AID-*") if path.is_dir()):
+        manifest = directory / "manifest.yaml"
+        if manifest.is_file():
+            try:
+                data = _load_manifest(manifest, directory.name)
+            except Exception as exc:
+                errors.append("%s: invalid manifest: %s" % (manifest, exc))
+                continue
+        elif directory.name not in entries:
+            errors.append("%s: directory has neither manifest.yaml nor INDEX row" % directory)
+    return errors
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -271,6 +358,12 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path.cwd()
     index_path = root / INDEX_PATH
+    try:
+        reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory")
+        reject_symlink_path(index_path, "INDEX.md")
+    except ValueError as exc:
+        print("refusing to access work-item paths: %s" % exc, file=sys.stderr)
+        return 1
     if not index_path.is_file():
         print("missing %s" % INDEX_PATH)
         return 2
@@ -279,24 +372,30 @@ def main(argv: list[str] | None = None) -> int:
 
     if options.check:
         markers = conflict_markers(current)
-        if markers:
-            for number, content in markers:
-                print(
-                    "%s:%d: unresolved conflict marker: %s"
-                    % (INDEX_PATH, number, content[:160])
-                )
-            print(
-                "INDEX.md has %d unresolved conflict marker line(s); "
-                "resolve them before --check can pass."
-                % len(markers)
-            )
-            return 4
+        try:
+            # Keep --check on the same complete manifest/symlink boundary as
+            # render and --write; snapshot-only validation is not sufficient.
+            _load_all_manifests(root)
+            errors = validate_snapshot(root, current)
+        except (ValueError, RuntimeError) as exc:
+            errors = ["refusing to check: %s" % exc]
+        for number, content in markers:
+            errors.append("%s:%d: unresolved conflict marker: %s" % (INDEX_PATH, number, content[:160]))
+        if errors:
+            for error in errors:
+                print("%s" % error, file=sys.stderr)
+            return 4 if markers else 1
+        print("INDEX.md snapshot is structurally valid; manifest-backed AID directories are authoritative")
+        return 0
 
     try:
         rendered = render(root, prune=options.prune)
     except PruneRefused as exc:
         print("refusing to prune: %s" % exc, file=sys.stderr)
         return 3
+    except (ValueError, RuntimeError) as exc:
+        print("refusing to render: %s" % exc, file=sys.stderr)
+        return 1
 
     if current == rendered:
         print("INDEX.md is up to date with %d work-item directories"

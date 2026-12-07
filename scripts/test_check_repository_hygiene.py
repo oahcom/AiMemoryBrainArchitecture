@@ -2488,14 +2488,19 @@ class RepositoryHygieneTests(unittest.TestCase):
     # Every directory under work-items/ needs an entry, and every entry that
     # names a directory needs that directory. These three cases pin both
     # directions plus the clean state.
-    def index_fixture(self, index_text, directories):
+    def index_fixture(self, index_text, directories, manifest_directories=None):
         files = {
             "14-ai-development/work-items/INDEX.md": index_text,
         }
-        for name in directories:
+        if manifest_directories is None:
+            manifest_directories = directories
+        for name in manifest_directories:
             files[f"14-ai-development/work-items/{name}/manifest.yaml"] = (
                 f"work_item_id: {name}\n"
             )
+        # Create directory-only legacy carriers without introducing files.
+        for name in set(directories) - set(manifest_directories):
+            files[f"14-ai-development/work-items/{name}/legacy.txt"] = "legacy\n"
         return self.commit(files)
 
     def test_index_membership_passes_when_every_directory_is_listed(self):
@@ -2511,16 +2516,13 @@ class RepositoryHygieneTests(unittest.TestCase):
             0,
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
-        # A pass that compared nothing would look identical to a real pass, so
-        # the counts are asserted: two directories on disk, two linked paths.
-        # A zero here means the sets were empty and the check bound nothing.
-        self.assertIn("directories=2 linked=2", result.stdout)
+        self.assertIn("directories=2 manifest_backed=2 indexed=2 rows_required=0", result.stdout)
 
     # A summary line with equal counts cannot distinguish two counters from one
     # counter printed twice: `directories={n} linked={n}` passes either way. The
     # counts must therefore be asserted somewhere they differ, or the assertion
     # proves only that some number was printed. Three directories, two linked.
-    def test_membership_summary_counts_the_two_sets_separately(self):
+    def test_manifest_backed_directories_do_not_require_index_rows(self):
         self.index_fixture(
             "| [AID-2026-001](AID-2026-001/manifest.yaml) |\n"
             "| [AID-2026-002](AID-2026-002/manifest.yaml) |\n",
@@ -2528,21 +2530,21 @@ class RepositoryHygieneTests(unittest.TestCase):
         )
 
         result = self.run_checker_args("--head-tree-only")
-        self.assertEqual(result.returncode, 1, msg=result.stderr)
-        self.assertIn("directories=3 linked=2", result.stdout)
-        self.assertNotIn("directories=3 linked=3", result.stdout)
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn("directories=3 manifest_backed=3 indexed=2 rows_required=0", result.stdout)
 
     def test_index_membership_fails_on_a_directory_with_no_entry(self):
         self.index_fixture(
             "| [AID-2026-001](AID-2026-001/manifest.yaml) |\n",
             ["AID-2026-001", "AID-2026-002"],
+            manifest_directories=["AID-2026-001"],
         )
 
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 1, msg=result.stderr)
         self.assertIn(
-            "::error::index membership violation: directory present, "
-            "no index entry: 14-ai-development/work-items/AID-2026-002",
+            "::error::index membership violation: directory present, no manifest or index entry: "
+            "14-ai-development/work-items/AID-2026-002",
             result.stderr,
         )
 
@@ -2608,7 +2610,10 @@ class RepositoryHygieneTests(unittest.TestCase):
     # the link counts and the check passes, which is what makes these tests
     # evidence rather than decoration.
     def assert_membership_fails_for(self, index_text, directory):
-        self.index_fixture(index_text, ["AID-2026-001", directory])
+        self.index_fixture(
+            index_text, ["AID-2026-001", directory],
+            manifest_directories=["AID-2026-001"],
+        )
 
         result = self.run_checker_args("--head-tree-only")
         # The named violation is asserted before the exit code: a mutation that
@@ -2616,8 +2621,8 @@ class RepositoryHygieneTests(unittest.TestCase):
         # says which directory went unregistered instead of only that some
         # count moved.
         self.assertIn(
-            "::error::index membership violation: directory present, "
-            f"no index entry: 14-ai-development/work-items/{directory}",
+            "::error::index membership violation: directory present, no manifest or index entry: "
+            f"14-ai-development/work-items/{directory}",
             result.stderr,
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
@@ -2671,7 +2676,10 @@ class RepositoryHygieneTests(unittest.TestCase):
             0,
             msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
         )
-        self.assertIn("directories=2 linked=2", result.stdout)
+        self.assertIn(
+            "directories=2 manifest_backed=2 indexed=2 rows_required=0",
+            result.stdout,
+        )
 
     def manifest_consistency_fixture(self, manifest_text):
         return self.commit({

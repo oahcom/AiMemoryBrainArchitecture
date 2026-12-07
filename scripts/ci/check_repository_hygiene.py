@@ -731,7 +731,7 @@ def index_entry_directories(text):
 
 
 def check_index_membership(root, commit, head_paths):
-    """Require one index entry per work-item directory, and the converse.
+    """Validate the logical union of manifest-backed AIDs and legacy INDEX rows.
 
     #858 is the standing evidence that a hand-kept list drifts: the directory
     is the fact and the index is the claim about it. Both directions are
@@ -791,11 +791,22 @@ def check_index_membership(root, commit, head_paths):
         raise RuntimeError(f"cannot read '{WORK_ITEMS_INDEX}': {exc}") from exc
 
     entries = index_entry_directories(text)
+    manifests = {
+        path.split("/")[2]
+        for path in head_paths
+        if path.startswith(WORK_ITEMS_DIR + "/AID-")
+        and path.endswith("/manifest.yaml")
+        and len(path.split("/")) == 4
+    }
+    required_rows = {
+        name for name in directories
+        if not (name.startswith("AID-") and name in manifests)
+    }
 
     violations = [
-        f"index membership violation: directory present, no index entry: "
+        f"index membership violation: directory present, no manifest or index entry: "
         f"{WORK_ITEMS_DIR}/{name}"
-        for name in sorted(directories - entries)
+        for name in sorted(required_rows - entries)
     ]
     violations += [
         f"index membership violation: index entry present, no directory: "
@@ -804,10 +815,12 @@ def check_index_membership(root, commit, head_paths):
     ]
 
     print(
-        "Work-item index membership "
+        "Work-item logical registry "
         f"version={CHECK_VERSION} "
         f"directories={len(directories)} "
-        f"linked={len(entries)}"
+        f"manifest_backed={len(manifests)} "
+        f"indexed={len(entries)} "
+        f"rows_required={len(required_rows)}"
     )
 
     return violations

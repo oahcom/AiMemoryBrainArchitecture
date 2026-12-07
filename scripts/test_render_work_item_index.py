@@ -101,6 +101,12 @@ class IndexFixture(unittest.TestCase):
         finally:
             os.chdir(previous)
 
+    def run_cli(self, *argv: str):
+        return subprocess.run(
+            [sys.executable, str(HERE / "render_work_item_index.py"), *argv],
+            cwd=str(self.root), capture_output=True, text=True,
+        )
+
     def row(self, aid: str) -> str:
         return ROW.format(aid=aid, title="Phantom", digest="c" * 64)
 
@@ -132,13 +138,232 @@ class RenderTest(IndexFixture):
         self.write_index(once)
         self.assertEqual(renderer.render(self.root), once)
 
+    def test_check_rejects_symlink_work_items_root(self) -> None:
+        real = self.root / "real-work-items"
+        self.work_items.rename(real)
+        self.work_items.symlink_to(real, target_is_directory=True)
+        result = self.run_cli("--check")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("refusing symlink work-items directory", result.stderr)
+
+    def test_write_rejects_symlink_work_items_root_without_following_it(self) -> None:
+        real = self.root / "real-work-items"
+        self.work_items.rename(real)
+        original = (real / "INDEX.md").read_bytes()
+        self.work_items.symlink_to(real, target_is_directory=True)
+        result = self.run_cli("--write")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("refusing symlink work-items directory", result.stderr)
+        self.assertEqual((real / "INDEX.md").read_bytes(), original)
+
+    def test_check_rejects_symlink_index(self) -> None:
+        index = self.work_items / "INDEX.md"
+        outside = self.root / "outside-INDEX.md"
+        outside.write_bytes(index.read_bytes())
+        index.unlink()
+        index.symlink_to(outside)
+        result = self.run_cli("--check")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("refusing symlink INDEX.md", result.stderr)
+
+    def test_write_rejects_symlink_index_without_following_it(self) -> None:
+        index = self.work_items / "INDEX.md"
+        outside = self.root / "outside-INDEX.md"
+        outside.write_bytes(index.read_bytes())
+        original = outside.read_bytes()
+        index.unlink()
+        index.symlink_to(outside)
+        result = self.run_cli("--write")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("refusing symlink INDEX.md", result.stderr)
+        self.assertEqual(outside.read_bytes(), original)
+
+    def test_write_rejects_non_mapping_manifest_without_mutating_index(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        (directory / "manifest.yaml").write_text("- not-a-mapping\n", encoding="utf-8")
+        before = self.read_index()
+        self.assertEqual(self.run_main("--write"), 1)
+        self.assertEqual(self.read_index(), before)
+
+    def test_check_rejects_symlink_aid_directory(self) -> None:
+        outside = self.root / "outside-AID"
+        outside.mkdir()
+        (outside / "manifest.yaml").write_text(
+            MANIFEST.format(aid="AID-2026-002", title="Outside", digest="b" * 64),
+            encoding="utf-8",
+        )
+        (self.work_items / "AID-2026-002").symlink_to(outside, target_is_directory=True)
+        result = self.run_cli("--check")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("refusing symlink AID directory", result.stderr)
+
+    def test_check_rejects_symlink_manifest(self) -> None:
+        directory = self.work_items / "AID-2026-002"
+        directory.mkdir()
+        outside = self.root / "outside-manifest.yaml"
+        outside.write_text(
+            MANIFEST.format(aid="AID-2026-002", title="Outside", digest="b" * 64),
+            encoding="utf-8",
+        )
+        (directory / "manifest.yaml").symlink_to(outside)
+        result = self.run_cli("--check")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("refusing symlink manifest", result.stderr)
+
+    def test_concurrent_manifest_branches_merge_without_index_conflict(self) -> None:
+        repo = self.root / "concurrent-repo"
+        repo.mkdir()
+
+        def git(*args: str):
+            return subprocess.run(
+                ["git", *args], cwd=str(repo), capture_output=True, text=True,
+                check=True,
+            )
+
+        git("init", "-b", "main")
+        git("config", "user.name", "Renderer Test")
+        git("config", "user.email", "renderer-test@example.invalid")
+        work_items = repo / "14-ai-development" / "work-items"
+        work_items.mkdir(parents=True)
+        index = work_items / "INDEX.md"
+        index.write_text("# AI Work Items Index\n", encoding="utf-8")
+        git("add", "14-ai-development/work-items/INDEX.md")
+        git("commit", "-m", "common baseline")
+        baseline_index = index.read_bytes()
+
+        for branch, aid in (("branch-a", "AID-2026-101"), ("branch-b", "AID-2026-102")):
+            git("switch", "-c", branch)
+            directory = work_items / aid
+            directory.mkdir()
+            (directory / "manifest.yaml").write_text(
+                MANIFEST.format(aid=aid, title=aid, digest=("b" if branch == "branch-b" else "a") * 64),
+                encoding="utf-8",
+            )
+            git("add", f"14-ai-development/work-items/{aid}/manifest.yaml")
+            git("commit", "-m", f"register {aid} by manifest")
+            self.assertEqual(index.read_bytes(), baseline_index)
+            git("switch", "main")
+
+        git("merge", "--no-edit", "branch-a")
+        merge = git("merge", "--no-edit", "branch-b")
+        self.assertEqual(merge.returncode, 0)
+        parents = git("rev-list", "--parents", "-n", "1", "HEAD").stdout.split()
+        self.assertEqual(len(parents), 3, "second branch must merge as a two-parent commit")
+        self.assertEqual(index.read_bytes(), baseline_index)
+        result = subprocess.run(
+            [sys.executable, str(HERE / "render_work_item_index.py"), "--check"],
+            cwd=str(repo), capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_render_rejects_symlink_manifest(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        outside = self.root / "outside-manifest.yaml"
+        outside.write_text(
+            MANIFEST.format(aid=aid, title="Outside", digest="b" * 64),
+            encoding="utf-8",
+        )
+        (directory / "manifest.yaml").symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "symlink manifest"):
+            renderer.render(self.root)
+
+    def test_write_rejects_manifest_parse_error_without_mutating_index(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        (directory / "manifest.yaml").write_text(
+            'work_item_id: "AID-2026-002"\ntitle: [unterminated\n', encoding="utf-8"
+        )
+        before = self.read_index()
+        self.assertEqual(self.run_main("--write"), 1)
+        self.assertEqual(self.read_index(), before)
+
+    def test_write_rejects_manifest_identity_mismatch_without_mutating_index(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        (directory / "manifest.yaml").write_text(
+            MANIFEST.format(aid="AID-2026-998", title="Forged", digest="b" * 64),
+            encoding="utf-8",
+        )
+        before = self.read_index()
+        self.assertEqual(self.run_main("--write"), 1)
+        self.assertEqual(self.read_index(), before)
+
+    def test_write_rejects_stage_zero_missing_identity_without_mutating_index(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        (directory / "manifest.yaml").write_text(
+            'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n', encoding="utf-8"
+        )
+        before = self.read_index()
+        self.assertEqual(self.run_main("--write"), 1)
+        self.assertEqual(self.read_index(), before)
+
+    def test_stage_zero_nested_legacy_identity_is_accepted(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        (directory / "manifest.yaml").write_text(
+            'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+            'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+            'date: "2026-12-01"\n'
+            'work_item:\n'
+            '  proposed_id: "AID-2026-002"\n'
+            '  title: "Nested Stage 0"\n', encoding="utf-8"
+        )
+        self.assertEqual(renderer._load_manifest(directory / "manifest.yaml", aid)["record_type"],
+                         "STAGE_0_WORK_ITEM_REGISTRATION")
+
+    def test_renderer_rejects_both_ordinary_identity_keys(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        (directory / "manifest.yaml").write_text(
+            "work_item_id: {}\naid: {}\n".format(aid, aid), encoding="utf-8"
+        )
+        with self.assertRaisesRegex(ValueError, "contains both work_item_id and aid"):
+            renderer._load_manifest(directory / "manifest.yaml", aid)
+
+    def test_renderer_rejects_non_allowlisted_aid_identity_key(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        (directory / "manifest.yaml").write_text("aid: {}\n".format(aid), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "non-normative aid key"):
+            renderer._load_manifest(directory / "manifest.yaml", aid)
+
+    def test_renderer_accepts_allowlisted_aid_identity_key(self) -> None:
+        aid = "AID-2026-023"
+        directory = self.work_items / aid
+        directory.mkdir()
+        (directory / "manifest.yaml").write_text("aid: {}\n".format(aid), encoding="utf-8")
+        self.assertEqual(renderer._load_manifest(directory / "manifest.yaml", aid)["aid"], aid)
+
+    def test_renderer_rejects_conflicting_stage_zero_identity_fields(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        (directory / "manifest.yaml").write_text(
+            'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+            'registration_status: "PENDING"\ndate: "2026-12-01"\n'
+            'work_item_id: "AID-2026-002"\ntitle: "Stage 0"\n'
+            'work_item:\n  proposed_id: "AID-2026-003"\n', encoding="utf-8"
+        )
+        with self.assertRaisesRegex(ValueError, "conflicting work_item_id"):
+            renderer._load_manifest(directory / "manifest.yaml", aid)
+
 
 class GateTest(IndexFixture):
-    def test_missing_row_fails_traceability(self) -> None:
+    def test_manifest_backed_directory_passes_without_physical_row(self) -> None:
         self.add_item("AID-2026-002", "Second item", "b" * 64)
         result = self.run_checker()
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("exists on disk but is not indexed", result.stdout)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_duplicate_row_fails_traceability(self) -> None:
         index = self.read_index()
@@ -148,28 +373,29 @@ class GateTest(IndexFixture):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("duplicate INDEX entry", result.stdout)
 
-    def test_missing_row_mutation_is_load_bearing(self) -> None:
-        """Mask the missing-row error and the same tree must stop failing."""
+    def test_manifest_identity_mutation_is_load_bearing(self) -> None:
         self.add_item("AID-2026-002", "Second item", "b" * 64)
-        real = self.run_checker()
-        self.assertEqual(real.returncode, 1)
-
-        with CHECKER.open(encoding="utf-8") as handle:
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        helper = HERE / "traceability_helpers.py"
+        with helper.open(encoding="utf-8") as handle:
             source = handle.read()
-        needle = '"T-04 manifest {} exists on disk but is not indexed"'
-        self.assertIn(needle, source, "checker text moved; update this test")
-        mutated = source.replace(needle, '"T-04 manifest {} (mutation)"')
-        mutated = mutated.replace(
-            "if aid not in index_entries:", "if False:", 1
-        )
+        needle = 'return "work_item_id={!r} does not match directory".format(manifest_id)'
+        self.assertIn(needle, source)
+        mutated = source.replace(needle, 'return "mutation"', 1)
+        helper_copy = self.root / "traceability_helpers.py"
+        helper_copy.write_text(mutated, encoding="utf-8")
         checker_copy = self.root / "mutated_check_traceability.py"
-        checker_copy.write_text(mutated, encoding="utf-8")
+        checker_copy.write_text(CHECKER.read_text(encoding="utf-8"), encoding="utf-8")
+        # A manifest-backed directory is accepted without an INDEX row, but
+        # an identity mismatch remains a hard failure.
+        manifest = self.work_items / "AID-2026-002" / "manifest.yaml"
+        manifest.write_text(MANIFEST.format(
+            aid="AID-2026-998", title="Second item", digest="b" * 64
+        ), encoding="utf-8")
+        real = self.run_checker(checker_copy)
+        self.assertEqual(real.returncode, 1, real.stdout + real.stderr)
 
-        masked = self.run_checker(checker_copy)
-        self.assertEqual(
-            masked.returncode, 0,
-            "mutation did not take effect: the test would pass on a lazy check",
-        )
 
 
 class PruneTest(IndexFixture):

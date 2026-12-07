@@ -6,9 +6,13 @@ from __future__ import annotations
 import io
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 
 from check_traceability import run_check, run_index_check
 
@@ -220,11 +224,46 @@ class TraceabilityTests(unittest.TestCase):
         code, output = self.check()
         self.assertEqual(code, 0, output)
 
-    def test_t04_index_row_without_manifest_fails(self) -> None:
+    def test_t04_index_row_without_manifest_is_legacy_registration(self) -> None:
         self.manifest_path().unlink()
+        legacy = self.root / "14-ai-development/work-items" / AID / "prompt-v1.md"
+        legacy.write_text("legacy carrier\n", encoding="utf-8")
+        index = self.root / "14-ai-development/work-items/INDEX.md"
+        index.write_text(index.read_text(encoding="utf-8").replace(
+            AID + "/manifest.yaml", AID + "/prompt-v1.md"
+        ), encoding="utf-8")
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("ERROR T-04 INDEX entry", output)
+
+    def test_t04_symlink_manifest_is_rejected(self) -> None:
+        manifest = self.manifest_path()
+        outside = self.root / "outside-manifest.yaml"
+        outside.write_text(manifest.read_text(encoding="utf-8"), encoding="utf-8")
+        manifest.unlink()
+        manifest.symlink_to(outside)
         code, output = self.check()
         self.assertEqual(code, 1, output)
-        self.assertIn("ERROR T-04 INDEX entry", output)
+        self.assertIn("refusing symlink", output)
+
+    def test_t04_symlink_work_items_root_is_rejected(self) -> None:
+        work_items = self.root / "14-ai-development/work-items"
+        real = self.root / "real-work-items"
+        work_items.rename(real)
+        work_items.symlink_to(real, target_is_directory=True)
+        code, output = self.check_index_only()
+        self.assertEqual(code, 1, output)
+        self.assertIn("refusing symlink work-items directory", output)
+
+    def test_t04_symlink_index_is_rejected(self) -> None:
+        index = self.root / "14-ai-development/work-items/INDEX.md"
+        outside = self.root / "outside-INDEX.md"
+        outside.write_bytes(index.read_bytes())
+        index.unlink()
+        index.symlink_to(outside)
+        code, output = self.check_index_only()
+        self.assertEqual(code, 1, output)
+        self.assertIn("refusing symlink INDEX.md", output)
 
     def test_t04_manifest_id_must_match_directory(self) -> None:
         self.write_manifest(work_item_id="AID-2026-998")
@@ -292,29 +331,43 @@ class TraceabilityTests(unittest.TestCase):
         self.manifest_path().write_text(
             'manifest_version: "1.0"\n'
             'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
-            'registration_stage: "STAGE_0"\n',
+            'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+            'work_item_id: "{}"\n'
+            'title: "Valid Stage 0 registration"\n'
+            'date: "2026-12-01"\n'.format(AID),
             encoding="utf-8",
         )
         code, output = self.check()
         self.assertEqual(code, 0, output)
-        self.assertIn("Stage 0 registration record", output)
+        self.assertIn("validated Stage 0 registration record", output)
         self.assertNotIn("no recognized identity key", output)
 
-    def test_t04_unindexed_ordinary_manifest_is_error(self) -> None:
+    def test_t04_manifest_backed_directory_needs_no_index_row(self) -> None:
         unindexed = "AID-2026-998"
         self.add_unindexed_manifest(
             unindexed,
             "work_item_id: {}\n".format(unindexed),
         )
         code, output = self.check()
-        self.assertEqual(code, 1, output)
-        self.assertIn(
-            "14-ai-development/work-items/{}/manifest.yaml".format(unindexed),
-            output,
-        )
-        self.assertIn("exists on disk but is not indexed", output)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("exists on disk but is not indexed", output)
 
-    def test_t04_unindexed_stage_zero_registration_is_error(self) -> None:
+    def test_t04_stage_zero_manifest_needs_no_index_row(self) -> None:
+        unindexed = "AID-2026-998"
+        self.add_unindexed_manifest(
+            unindexed,
+            'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+            'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+            'work_item_id: "{}"\n'
+            'title: "Valid Stage 0 registration"\n'
+            'date: "2026-12-01"\n'.format(unindexed),
+        )
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+        self.assertIn("validated Stage 0 registration record", output)
+        self.assertNotIn("exists on disk but is not indexed", output)
+
+    def test_t04_stage_zero_record_type_only_fails_closed(self) -> None:
         unindexed = "AID-2026-998"
         self.add_unindexed_manifest(
             unindexed,
@@ -322,8 +375,36 @@ class TraceabilityTests(unittest.TestCase):
         )
         code, output = self.check()
         self.assertEqual(code, 1, output)
-        self.assertIn("Stage 0 registration record", output)
-        self.assertIn("exists on disk but is not indexed", output)
+        self.assertIn("missing required identity fields", output)
+
+    def test_t04_stage_zero_identity_mismatch_fails_closed(self) -> None:
+        unindexed = "AID-2026-998"
+        self.add_unindexed_manifest(
+            unindexed,
+            'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+            'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+            'work_item_id: "AID-2026-997"\n'
+            'title: "Forged Stage 0 registration"\n'
+            'date: "2026-12-01"\n',
+        )
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertIn("does not match directory", output)
+
+    def test_t04_stage_zero_conflicting_top_level_and_nested_ids_fail_closed(self) -> None:
+        unindexed = "AID-2026-998"
+        self.add_unindexed_manifest(
+            unindexed,
+            'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+            'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+            'date: "2026-12-01"\n'
+            'work_item_id: "AID-2026-998"\n'
+            'title: "Conflicting Stage 0"\n'
+            'work_item:\n  proposed_id: "AID-2026-997"\n',
+        )
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertIn("conflicting work_item_id", output)
 
     def test_t05_issue_reference_matching_authority_is_accepted(self) -> None:
         self.write_manifest(tracking_issue="#266 (REQ-05)")

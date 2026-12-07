@@ -22,6 +22,11 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, TextIO, Tuple
 
+from traceability_helpers import (
+    LEGACY_AID_KEY_IDS, manifest_identity_error, reject_symlink_path,
+    sanitize_index_text, stage0_nested_scalars, summarize, verdict,
+)
+
 
 REGISTRY_PATH = Path("00-governance/requirements-registry.yaml")
 INDEX_PATH = Path("14-ai-development/work-items/INDEX.md")
@@ -33,7 +38,7 @@ ISSUE_URL_RE = re.compile(
 )
 AID_ID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 AID_LINK_RE = re.compile(
-    r"\[\s*(AID-[0-9]{4}-[0-9]{3,4})\s*\]\(([^)]+/manifest\.yaml)\)"
+    r"\[\s*(AID-[0-9]{4}-[0-9]{3,4})\s*\]\(([^)]+)\)"
 )
 ISSUE_NUMBER_RE = re.compile(r"#([1-9][0-9]*)")
 REQ_REF_RE = re.compile(r"\bREQ-[0-9]{2,}\b")
@@ -41,73 +46,16 @@ SHA_RE = re.compile(r"^[0-9a-fA-F]{40,64}$")
 
 STAGE_0_RECORD_TYPE = "STAGE_0_WORK_ITEM_REGISTRATION"
 
-# Closed historical compatibility list. These records may use `aid:` instead
-# of the normative `work_item_id:` key until their manifests are migrated.
-LEGACY_AID_KEY_IDS = {
-    "AID-2026-014",
-    "AID-2026-023",
-    "AID-2026-026",
-}
-
 MANIFEST_KEYS = {
     "work_item_id",
     "aid",
     "record_type",
     "tracking_issue",
     "base_commit_sha",
+    "registration_status",
+    "date",
+    "title",
 }
-
-
-def sanitize_index_text(text: str) -> str:
-    """Remove HTML comments and fenced code while preserving line positions."""
-    lines = text.splitlines(keepends=True)
-    sanitized = []
-    in_html_comment = False
-    in_fence = False
-
-    for line in lines:
-        body = line.rstrip("\r\n")
-        ending = line[len(body):]
-
-        if in_fence:
-            if re.match(r"^[ \t]{0,3}```", body):
-                in_fence = False
-            sanitized.append(" " * len(body) + ending)
-            continue
-
-        if not in_html_comment and re.match(r"^[ \t]{0,3}```", body):
-            in_fence = True
-            sanitized.append(" " * len(body) + ending)
-            continue
-
-        result = []
-        position = 0
-
-        while position < len(body):
-            if in_html_comment:
-                end = body.find("-->", position)
-                if end == -1:
-                    result.extend(" " * (len(body) - position))
-                    position = len(body)
-                else:
-                    result.extend(" " * (end + 3 - position))
-                    position = end + 3
-                    in_html_comment = False
-                continue
-
-            start = body.find("<!--", position)
-            if start == -1:
-                result.append(body[position:])
-                position = len(body)
-            else:
-                result.append(body[position:start])
-                result.append(" " * 4)
-                position = start + 4
-                in_html_comment = True
-
-        sanitized.append("".join(result) + ending)
-
-    return "".join(sanitized)
 
 
 class CheckFailure(Exception):
@@ -192,6 +140,11 @@ def parse_manifest_top_level(path: Path) -> Dict[str, Optional[str]]:
             "cannot read manifest {}: {}".format(path, exc)
         ) from exc
 
+    try:
+        found.update(stage0_nested_scalars(lines))
+    except ValueError as exc:
+        raise CheckFailure("invalid nested Stage 0 identity in {}: {}".format(path, exc)) from exc
+
     for line_number, line in enumerate(lines, 1):
         if not line or line.lstrip().startswith("#"):
             continue
@@ -261,6 +214,11 @@ def parse_manifest_top_level(path: Path) -> Dict[str, Optional[str]]:
             if value in ("null", "Null", "NULL", "~", ""):
                 found[key] = None
             else:
+                if key == "title" and value.startswith(("|", ">")):
+                    # A block scalar is a valid non-empty title; its body is
+                    # intentionally outside this identity-only parser.
+                    found[key] = "<block-scalar>"
+                    continue
                 if value.startswith(("[", "{", "!", "&", "*", "|", ">")):
                     raise CheckFailure(
                         "unsupported scalar form for {} in {}".format(
@@ -704,77 +662,30 @@ def manifest_identity(
 ) -> bool:
     """Validate the closed manifest identity-key policy.
 
-    The Stage 0 registration record has its own record type and is not
-    interpreted as a normal Work Item manifest.
+    Stage 0 registrations use one of the two historical identity layouts;
+    both must match the containing directory and carry required metadata.
 
     For ordinary Work Items, `work_item_id` is normative. `aid` is accepted
     only for the three explicitly listed historical records. Unknown keys
     are never guessed or treated as identity fields.
     """
     record_type = fields.get("record_type")
-
-    if record_type == STAGE_0_RECORD_TYPE:
-        reporter.warn(
-            "T-04 {} is a Stage 0 registration record "
-            "(record_type={}); ordinary Work Item identity fields are "
-            "not applicable".format(aid, STAGE_0_RECORD_TYPE)
-        )
-        return True
-
-    has_work_item_id = "work_item_id" in fields
-    has_aid = "aid" in fields
-
-    if has_work_item_id and has_aid:
+    error = manifest_identity_error(aid, fields)
+    if error:
+        prefix = "Stage 0 manifest" if record_type == STAGE_0_RECORD_TYPE else "manifest"
         reporter.error(
-            "T-04 manifest {} contains both work_item_id and aid".format(
-                manifest_path
-            ),
+            "T-04 {} {} {}".format(prefix, manifest_path, error),
             repo_relative_path(root, manifest_path),
         )
         return False
-
-    if has_work_item_id:
-        manifest_id = fields.get("work_item_id")
-        if manifest_id != aid:
-            reporter.error(
-                "T-04 manifest {} work_item_id={!r} does not match "
-                "directory".format(manifest_path, manifest_id),
-                repo_relative_path(root, manifest_path),
-            )
-            return False
-        return True
-
-    if has_aid:
-        manifest_id = fields.get("aid")
-        if aid not in LEGACY_AID_KEY_IDS:
-            reporter.error(
-                "T-04 manifest {} uses non-normative aid key outside the "
-                "explicit legacy compatibility list".format(manifest_path),
-                repo_relative_path(root, manifest_path),
-            )
-            return False
-
-        if manifest_id != aid:
-            reporter.error(
-                "T-04 manifest {} aid={!r} does not match directory".format(
-                    manifest_path, manifest_id
-                ),
-                repo_relative_path(root, manifest_path),
-            )
-            return False
-
+    if record_type == STAGE_0_RECORD_TYPE:
+        reporter.warn("T-04 {} is a validated Stage 0 registration record".format(aid))
+    elif "aid" in fields:
         reporter.warn(
             "T-04 {} uses legacy aid identity key; migrate to "
             "work_item_id".format(aid)
         )
-        return True
-
-    reporter.error(
-        "T-04 manifest {} has no recognized identity key "
-        "(work_item_id required)".format(manifest_path),
-        repo_relative_path(root, manifest_path),
-    )
-    return False
+    return True
 
 
 def validate_index_and_manifests(
@@ -794,63 +705,86 @@ def validate_index_and_manifests(
         ) from exc
 
     index_entries: Dict[str, str] = {}
-
     for match in AID_LINK_RE.finditer(index_text):
         aid, manifest_relative = match.groups()
-
         if aid in index_entries:
             reporter.error("T-04 duplicate INDEX entry {}".format(aid))
+        else:
+            index_entries[aid] = manifest_relative
 
-        index_entries[aid] = manifest_relative
+    work_items_root = root / WORK_ITEMS_DIR
+    resolved_work_items_root = work_items_root.resolve()
+    aid_directories, manifest_by_id = [], {}
+    for path in sorted(work_items_root.glob("AID-*")):
+        if path.is_symlink():
+            reporter.error("T-04 refusing symlink AID directory {}".format(path.name),
+                           repo_relative_path(root, path.parent) + "/" + path.name)
+            continue
+        if not path.is_dir():
+            continue
+        aid_directories.append(path)
+        manifest = path / "manifest.yaml"
+        if manifest.is_symlink():
+            reporter.error("T-04 refusing symlink manifest for {}".format(path.name),
+                           manifest.relative_to(root).as_posix())
+            continue
+        if manifest.is_file():
+            if not manifest.resolve().is_relative_to(resolved_work_items_root):
+                reporter.error("T-04 manifest escapes work-items directory for {}".format(path.name),
+                               repo_relative_path(root, manifest))
+                continue
+            manifest_by_id[path.name] = manifest
+    directory_by_id = {path.name: path for path in aid_directories}
 
-    manifests = sorted(
-        (root / WORK_ITEMS_DIR).glob("AID-*/manifest.yaml")
-    )
-    manifest_by_id = {path.parent.name: path for path in manifests}
-
-    # Forward direction: every INDEX entry must resolve to its manifest.
+    # INDEX rows are editorial; manifests are parsed once from their own AID directories.
     for aid, manifest_relative in index_entries.items():
         expected = safe_work_item_manifest_path(root, manifest_relative)
-
         if expected is None:
             reporter.error(
-                "T-04 {} has unsafe manifest path {}".format(
+                "T-04 {} has unsafe manifest path {}".format(aid, manifest_relative)
+            )
+            continue
+        parts = Path(manifest_relative).parts
+        if not parts or parts[0] != aid:
+            reporter.error(
+                "T-04 INDEX id {} does not match linked directory/path {}".format(
                     aid, manifest_relative
                 )
             )
             continue
-
-        if not expected.is_file():
+        if aid not in directory_by_id:
             reporter.error(
-                "T-04 INDEX entry {} has no manifest at {}".format(
+                "T-04 INDEX entry {} has no work-item directory at {}".format(
                     aid, manifest_relative
                 )
             )
             continue
-
-        if expected.parent.name != aid:
+        lexical_expected = work_items_root / Path(manifest_relative)
+        if lexical_expected.is_symlink():
             reporter.error(
-                "T-04 INDEX id {} does not match manifest directory {}".format(
-                    aid, expected.parent.name
-                )
+                "T-04 refusing symlink INDEX target {}".format(manifest_relative)
+            )
+        elif not expected.exists():
+            reporter.error(
+                "T-04 INDEX entry {} has dangling target {}".format(aid, manifest_relative)
             )
 
-    # Reverse direction: every governed record on disk must be indexed.
-    # Stage 0 records remain subject to this INDEX entry-point requirement.
-    for aid, manifest_path in sorted(manifest_by_id.items()):
-        fields = parse_manifest_top_level(manifest_path)
-
-        manifest_identity(
-            aid, fields, manifest_path, reporter, root
-        )
-
-        if aid not in index_entries:
+    # Every AID directory needs a manifest or a legacy INDEX row.
+    for directory in aid_directories:
+        aid = directory.name
+        manifest_path = manifest_by_id.get(aid)
+        if manifest_path is not None:
+            fields = parse_manifest_top_level(manifest_path)
+            manifest_identity(aid, fields, manifest_path, reporter, root)
+        elif aid not in index_entries:
             reporter.error(
-                "T-04 manifest {} exists on disk but is not indexed".format(
-                    manifest_path
-                ),
-                repo_relative_path(root, manifest_path),
+                "T-04 AID directory {} has neither manifest.yaml nor INDEX entry".format(aid),
+                repo_relative_path(root, directory),
             )
+            continue
+        else:
+            # Legacy directory-only records remain registered by their INDEX row.
+            continue
 
         tracking = fields.get("tracking_issue")
 
@@ -912,43 +846,7 @@ def validate_index_and_manifests(
                     .format(aid, base_sha, object_type)
                 )
 
-    return len(manifests), set(index_entries)
-
-
-def verdict(reporter: Reporter) -> Tuple[str, int]:
-    """Map the measured state to one word and one exit code.
-
-    The word and the code are derived from the same predicate so the text
-    cannot contradict the exit status.
-    """
-    if reporter.errors:
-        return "FAIL", 1
-
-    if reporter.indeterminate:
-        return "INCOMPLETE", 2
-
-    return "PASS", 0
-
-
-def summarize(
-    reporter: Reporter,
-    requirement_count: int,
-    work_item_count: int,
-) -> int:
-    word, code = verdict(reporter)
-
-    reporter.warning_stream.write(
-        "{} TRACEABILITY: {} requirements / {} work items / {} errors / "
-        "{} warnings\n".format(
-            word,
-            requirement_count,
-            work_item_count,
-            reporter.errors,
-            reporter.warnings,
-        )
-    )
-
-    return code
+    return len(manifest_by_id), set(index_entries) | set(manifest_by_id)
 
 
 def run_index_check(
@@ -978,9 +876,14 @@ def run_index_check(
     reporter = Reporter(stream, warning_stream)
 
     try:
+        reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory")
+        reject_symlink_path(root / INDEX_PATH, "INDEX.md")
         work_item_count, _ = validate_index_and_manifests(
             root, set(), reporter
         )
+    except ValueError as exc:
+        reporter.error("cannot complete INDEX/manifest check: {}".format(exc))
+        return summarize(reporter, 0, 0)
     except CheckFailure as exc:
         reporter.error("cannot complete INDEX/manifest check: {}".format(exc))
         return summarize(reporter, 0, 0)
@@ -999,6 +902,8 @@ def run_check(
     reporter = Reporter(stream, warning_stream)
 
     try:
+        reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory")
+        reject_symlink_path(root / INDEX_PATH, "INDEX.md")
         requirements = parse_registry(root / REGISTRY_PATH)
 
         _, authority_issues = validate_registry(
@@ -1008,6 +913,10 @@ def run_check(
         work_item_count, _ = validate_index_and_manifests(
             root, authority_issues, reporter
         )
+
+    except ValueError as exc:
+        reporter.error("cannot complete traceability check: {}".format(exc))
+        return summarize(reporter, 0, 0)
 
     except CheckFailure as exc:
         message = "cannot complete traceability check: {}".format(exc)

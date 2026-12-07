@@ -3204,6 +3204,7 @@ def _work_item_index_fixture(root: Path, aids: list[str]) -> None:
         aid_dir = work_items / aid
         aid_dir.mkdir(parents=True, exist_ok=True)
         (aid_dir / "manifest.yaml").write_text(
+            f'work_item_id: "{aid}"\n'
             f'title: "{aid}"\n'
             'sponsor: "Architecture Governance"\n'
             'class: "governance"\n'
@@ -3290,6 +3291,13 @@ def run_historical_archive_p7() -> None:
             tmp, ["AID-2026-001", "AID-2026-002"]
         )
         index = root / INDEX_REL
+        legacy_dir = root / "14-ai-development/work-items/AID-2026-002"
+        (legacy_dir / "manifest.yaml").unlink()
+        (legacy_dir / "prompt-v1.md").write_text("legacy carrier\n", encoding="utf-8")
+        text = index.read_text(encoding="utf-8").replace(
+            "AID-2026-002/manifest.yaml", "AID-2026-002/prompt-v1.md"
+        )
+        index.write_text(text, encoding="utf-8")
         text = index.read_text(encoding="utf-8")
         tampered = text.replace("[AID-2026-002]", "[AID-2026-002-EDITED]")
         edited = tampered != text
@@ -3298,14 +3306,12 @@ def run_historical_archive_p7() -> None:
         check_code, check_output = _check_index(root)
         import render_work_item_index as renderer
 
-        drift = renderer.render(root) != tampered
-        ok = edited and drift and check_code == 1
+        ok = edited and check_code == 1
         record(
-            "DM14-P7 manual edit of a rendered row is still rejected",
+            "DM14-P7 editing a legacy INDEX identity is rejected",
             ok,
             (
                 f"  edit applied: {edited}\n"
-                f"  re-render differs: {drift}\n"
                 f"  render check exit: {check_code}\n{check_output}"
             ),
         )
@@ -3357,7 +3363,10 @@ def run_historical_archive_p9() -> None:
         with redirect_stdout(out):
             intact = hygiene.check_index_membership(root, commit, paths)
         summary = out.getvalue()
-        counts_ok = "directories=2 linked=2" in summary
+        counts_ok = (
+            "directories=2 manifest_backed=2 indexed=2 rows_required=0"
+            in summary
+        )
 
         # A removed row is a membership violation and renderer drift.
         index = root / INDEX_REL
@@ -3370,6 +3379,11 @@ def run_historical_archive_p9() -> None:
             ) + "\n",
             encoding="utf-8",
         )
+        # Once the manifest is removed, this historical AID needs its INDEX
+        # row to remain registered in the logical union.
+        legacy_dir = root / "14-ai-development/work-items/AID-2026-002"
+        (legacy_dir / "manifest.yaml").unlink()
+        (legacy_dir / "prompt-v1.md").write_text("legacy carrier\n", encoding="utf-8")
         _git(root, "add", "-A")
         _git(root, "commit", "-q", "-m", "drop a rendered row")
         broken_commit = _git(root, "rev-parse", "HEAD")
