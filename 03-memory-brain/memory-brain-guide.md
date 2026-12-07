@@ -12,13 +12,13 @@ document_metadata:
         value: "3d7873bd624860ddb8190f2e4175e6dcbaaa6be8746a02837eec35ab6cdb24a8"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
       last_verification_note: "Canonical source of the Memory Brain reader-guide pair, materialised under AID-2026-342 so both language mirrors name a classified authoritative document; not a formal approval record."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Canonical
     canonical_scope: "Memory Brain architecture guide"
@@ -94,11 +94,11 @@ A Relation is a typed association with validated endpoints, directionality, scop
 
 ## 6. Canonical cursor model
 
-D defines one globally ordered CanonicalCommitCursor per Canonical Memory authority. Other cursors remain separate typed namespaces:
+D issues a partition-scoped CanonicalCommitCursor independently within each tenant/shard; cross-partition, cross-authority and cross-epoch comparison is rejected. MemoryVersion identifies content version, not commit position. Other cursors remain separate typed namespaces:
 
 | Cursor | Scope | What it orders |
 |---|---|---|
-| CanonicalCommitCursor | One Brain authority | Successful canonical transactions |
+| CanonicalCommitCursor | One tenant/shard partition (authority + epoch bound) | Successful canonical transactions within that partition; no cross-partition order |
 | AggregateRevision | One aggregate | Immutable revisions of that aggregate |
 | LifecycleEventCursor | One Memory | Append-only lifecycle events |
 | IndexWatermark | One index partition | Contiguous canonical commit prefix accounted for by that partition |

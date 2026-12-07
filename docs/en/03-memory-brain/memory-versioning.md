@@ -775,17 +775,19 @@ Dependencies: Domain Model time/epistemic semantics; Canonical Store; Lifecycle 
 - OPEN: Remaining INT-P0-01 Fact-specific modeling and approval items not settled by the Claim identity decision.
 - OPEN: ContextVersion/ChangeSet schema is G-owned; Brain supplies pinned refs only.
 - OPEN: uncertain TimeValue normalization/timezone policy (DM-006).
-- OPEN: sequence scope (per aggregate vs global commit stream).
+- **SUPERSEDED — historical question resolved:** the former per-aggregate-versus-global-commit-stream choice is no longer open. `CanonicalCommitCursor` is a partition-local partial order only; cross-partition cursors are incomparable. The current contract is defined by [`01-system-architecture/system-boundaries.md` §§15.6–15.7](../01-system-architecture/system-boundaries.md) and [`03-memory-brain/commit-cursor-semantics.md` §10](commit-cursor-semantics.md).
 - OPEN: schema/vocabulary registry and migration compatibility (DM-013).
 - TO_VALIDATE: immutable snapshot vs delta storage, history query and migration performance.
 
-## Phase 3 remediation — normative cursor boundary
+## Phase 3 remediation — historical cursor notes (SUPERSEDED)
+
+**SUPERSEDED — NOT NORMATIVE.** This dereferenced historical document and the legacy statements retained below are preserved for historical traceability only. Any wording below that describes one authority-wide/global commit order, a global commit stream, or a globally ordered `CanonicalCommitCursor` is superseded by the current normative partition-scoped partial-order contract in [`01-system-architecture/system-boundaries.md` §§15.6–15.7](../01-system-architecture/system-boundaries.md) and [`03-memory-brain/commit-cursor-semantics.md` §10](commit-cursor-semantics.md). The current contract requires: (1) `CanonicalCommitCursor` ordered only within the exact authority + epoch/incarnation + tenant/shard partition, with cross-partition cursors incomparable; (2) an immutable multi-partition snapshot identity and verifiable common-cut proof; (3) one immutable atomic `commit_identity` binding every participant's exact cursor, with all-or-none visibility; and (4) fail-closed recovery plus idempotent Replay keyed by the original `commit_identity`, preserving the distinct Committed / Aborted-Failed / Unknown outcomes. Do not interpret the historical text as a competing or supplementary global-order rule. The source remains DEREFERENCED; this notice does not restore it as a normative source.
 
 The following are distinct types and MUST NOT be compared, added, substituted or serialized as one generic integer:
 
 | Type | Authority / scope | Meaning |
 |---|---|---|
-| CanonicalCommitCursor | D; one Brain authority | Globally ordered committed transaction position, assigned only at successful atomic commit |
+| CanonicalCommitCursor | D; one Brain authority | **SUPERSEDED:** formerly described as a globally ordered committed transaction position. Current meaning is partition-scoped; cross-partition incomparable. |
 | AggregateRevision | D; one aggregate | Monotonic revision within aggregate; not globally comparable; committed revision also carries CanonicalCommitCursor |
 | LifecycleEventCursor | D; one Memory lifecycle stream | (memory_id, lifecycle_event_sequence, event_id); contiguous per Memory; also records enclosing CanonicalCommitCursor |
 | IndexWatermark | F; one index/channel/partition | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage/schema metadata); coverage only, never Forget proof |
@@ -795,7 +797,7 @@ ContextVersion remains G-owned; BMCP delivery/request IDs remain H-owned; I perm
 
 ### Canonical transaction visibility and replay
 
-A successful canonical transaction atomically exposes object/revision writes, aggregate-head CAS updates, LifecycleEvent append, CanonicalCommit record and recoverable outbox intent. It receives one globally ordered CanonicalCommitCursor at commit serialization. Aborted/rejected transactions receive none; committed stream has no holes from rolled-back allocation. As-of readers see whole transaction or none. Cursor is visible only after durable commit.
+**SUPERSEDED — historical global-order description:** the following legacy sentence is retained only as a record of the former contract: “It receives one globally ordered CanonicalCommitCursor at commit serialization.” The valid current rule is that each committed transaction receives a cursor ordered only within its exact authority, epoch/incarnation and tenant/shard partition. Cross-partition cursors MUST NOT be compared or assembled into a synthetic global stream. For a multi-partition snapshot, consumers MUST use one immutable snapshot identity plus the verifiable common-cut proof; cross-partition atomic commit MUST use one immutable `commit_identity` binding all participant cursors with all-or-none visibility. Replay is idempotent by that original identity; recovery fails closed and preserves Committed / Aborted-Failed / Unknown as distinct outcomes. See the current normative references above. The remaining historical atomic-visibility wording does not override those requirements.
 
 Consumers resume after last durably applied cursor. Redelivery is allowed and idempotent. No consumer advances past missing commit, failed application or unknown schema. Out-of-order work may be staged but watermark stays at last contiguous prefix. If history expired, bootstrap from consistent snapshot with base cursor, then resume; never jump to latest. Outbox lag/retry cannot change canonical order. Projection watermark reports coverage only.
 
@@ -813,7 +815,7 @@ LifecycleEvent sequence is local to one Memory stream and allocated only when ev
 
 ### Historical reads and replay
 
-Historical reads use committed CanonicalCommitCursor/as-of snapshot and exact aggregate revision refs, never projection arrival order. Replay cursor is exclusive: resume after last committed-and-applied cursor. Duplicate replay is idempotent; missing cursor blocks contiguous advancement. If replay window expired, use consistent snapshot with base cursor. Per-aggregate history may be sparse in global commit stream because unrelated aggregates commit between revisions; this is not a gap in that aggregate's revision sequence.
+**SUPERSEDED — historical global-stream phrasing:** historical reads MUST use the applicable partition-scoped committed cursor(s) and an authoritative as-of snapshot/common-cut proof, together with exact aggregate revision refs; projection arrival order is never authoritative. Replay remains idempotent and MUST preserve the original `commit_identity`; a missing cursor blocks advancement within its own partition. If a replay window expires, recovery MUST use an authoritative consistent snapshot with its common-cut proof and participant cursor set, not an independently sampled or synthetic global base cursor. The former phrase “sparse in global commit stream” is retained only as historical wording: aggregate revision history may be sparse relative to unrelated commits, but there is no cross-partition global commit stream or total order. See the current normative references above.
 
 ### Claim / ConflictSet freeze gate
 

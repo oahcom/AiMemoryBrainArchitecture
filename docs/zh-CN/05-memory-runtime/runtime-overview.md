@@ -175,7 +175,7 @@ OPEN：D Canonical Read/Lifecycle Snapshot Consistency；E Watermark Granularity
 
 规范性 F Consumer Matrix、Retrieval-stage Suppression Matrix、Cache/Working Set Invalidation Contract、Index Rebuild Contract 和十项 Conformance Specification 维护于 [phase-3.5-forget-suppression-and-cursor-consumption.md](../../governance/documentation-gaps.md)。
 
-Runtime 将 D 的 Per-authority Global CanonicalCommitCursor、Per-aggregate AggregateRevision、Per-Memory LifecycleEventCursor 和 ForgetFenceGeneration 作为独立类型消费；F 拥有 Per-index/Per-partition IndexWatermark；I 拥有 PermissionEpoch；G 拥有 ContextVersion。这些值不可互换。IndexWatermark 只证明连续 Projection Freshness，绝不证明 Forget 完成。
+Runtime 将 D 按 tenant/shard 分区独立递增且跨分区不可比较的 CanonicalCommitCursor、Per-aggregate AggregateRevision、Per-Memory LifecycleEventCursor 和 ForgetFenceGeneration 作为独立类型消费；F 拥有 Per-index/Per-partition IndexWatermark；I 拥有 PermissionEpoch；G 拥有 ContextVersion。这些值不可互换。IndexWatermark 只证明连续 Projection Freshness，绝不证明 Forget 完成。
 
 Retrieval 在 Candidate Generation、Index Lookup、Canonical Validation、Fusion、Freshness、Reranking、Materialization 和最终返回时，执行 Scope、当前 Permission 和最新适用 Forget Fence 检查。Cache Hit/Working Set Reuse 也必须重新授权。Fence/Revocation 推进时取消受影响的 In-flight Work；最终披露仍要求权威复核。
 
@@ -224,7 +224,7 @@ Runtime 组件 MUST 保持 Canonical Memory、Memory Context 和 Applied Context
 
 这些类型之间 MUST NOT 允许隐式转换、整数强制转换、相等性比较、排序比较或相互替代。
 
-`CanonicalCommitCursor` 标识规范提交顺序；`AggregateRevision` 标识聚合状态；`LifecycleEventCursor` 标识生命周期事件进度。
+`CanonicalCommitCursor` 标识同一 tenant/shard 分区内的规范提交顺序；`AggregateRevision` 标识聚合状态；`LifecycleEventCursor` 标识生命周期事件进度。
 
 `IndexWatermark` 标识投影进度，MUST 保留其投影身份、代次以及已应用的 canonical/lifecycle 位置。
 

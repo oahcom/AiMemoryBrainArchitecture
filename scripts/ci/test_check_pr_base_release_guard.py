@@ -28,13 +28,16 @@ def make_event(
     head: str = "feature/example",
     number: int = 42,
     labels: list[str] | None = None,
-    head_repo: str = REPO,
+    head_repo: str | None = REPO,
 ) -> dict:
+    head_metadata = {"ref": head}
+    if head_repo is not None:
+        head_metadata["repo"] = {"full_name": head_repo}
     return {
         "pull_request": {
             "number": number,
             "base": {"ref": base, "repo": {"full_name": REPO}},
-            "head": {"ref": head, "repo": {"full_name": head_repo}},
+            "head": head_metadata,
             "labels": [{"name": x} for x in (labels or [])],
         }
     }
@@ -152,6 +155,18 @@ class GuardTests(unittest.TestCase):
                 self.assertEqual(code, 0)
                 self.assertIn("promotion", out)
 
+    def test_release_promotion_repository_name_casefold(self) -> None:
+        code, out, err = self.run_guard(
+            make_event(
+                head=ACTIVE,
+                head_repo="OAHCOM/aimemorybrainarchitecture",
+            ),
+            ref(ACTIVE),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("promotion", out)
+        self.assertEqual(err, "")
+
     def test_release_hotfix_head_is_blocked(self) -> None:
         code, _, err = self.run_guard(
             make_event(head="release/hotfix"), ref(ACTIVE)
@@ -177,13 +192,64 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("active release branch", err)
 
-    def test_non_main_base_is_allowed_without_git(self) -> None:
+    def test_old_release_base_is_blocked_with_exact_rebase_command(self) -> None:
+        code, _, err = self.run_guard(
+            make_event(base="release/2026-12-06", number=81),
+            ref("release/2026-12-06") + "\n" + ref(ACTIVE),
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("stale release base", err)
+        self.assertIn("gh pr edit 81 --base release/2026-12-07", err)
+
+    def test_active_release_base_is_allowed(self) -> None:
+        code, out, err = self.run_guard(
+            make_event(base=ACTIVE), ref(ACTIVE)
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("active release branch", out)
+        self.assertEqual(err, "")
+
+    def test_non_release_non_main_base_is_allowed_without_git(self) -> None:
         code, out, _ = self.run_guard(
-            make_event(base="release/2026-12-07"),
+            make_event(base="develop"),
             git_error=OSError("Git must not run"),
         )
         self.assertEqual(code, 0)
-        self.assertIn("not main", out)
+        self.assertIn("not main or a release branch", out)
+
+    def test_whitespace_base_and_head_refs_fail_closed(self) -> None:
+        events = (
+            make_event(base=" main "),
+            make_event(base="   "),
+            make_event(head=" feature/example "),
+            make_event(head="\t"),
+        )
+        for event in events:
+            with self.subTest(event=event):
+                code, _, err = self.run_guard(event)
+                self.assertEqual(code, 2)
+                self.assertIn("surrounding whitespace", err)
+
+    def test_missing_head_repo_fails_closed(self) -> None:
+        event = make_event(head=ACTIVE)
+        del event["pull_request"]["head"]["repo"]
+        code, _, err = self.run_guard(event, ref(ACTIVE))
+        self.assertEqual(code, 2)
+        self.assertIn("head.repo.full_name", err)
+
+    def test_null_head_repo_fails_closed(self) -> None:
+        event = make_event(head=ACTIVE)
+        event["pull_request"]["head"]["repo"] = None
+        code, _, err = self.run_guard(event, ref(ACTIVE))
+        self.assertEqual(code, 2)
+        self.assertIn("head.repo.full_name", err)
+
+    def test_missing_head_repo_full_name_fails_closed(self) -> None:
+        event = make_event(head=ACTIVE)
+        event["pull_request"]["head"]["repo"] = {}
+        code, _, err = self.run_guard(event, ref(ACTIVE))
+        self.assertEqual(code, 2)
+        self.assertIn("head.repo.full_name", err)
 
     def test_git_failure_is_fail_closed(self) -> None:
         code, _, err = self.run_guard(
@@ -231,6 +297,18 @@ class GuardTests(unittest.TestCase):
 
         summary = self.summary_path.read_text(encoding="utf-8")
         self.assertIn("PASSED", summary)
+
+    def test_workflow_checkout_credentials_and_label_triggers(self) -> None:
+        workflow = (
+            Path(__file__).resolve().parents[2]
+            / ".github" / "workflows" / "pr-base-release-guard.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("uses: actions/checkout@v4", workflow)
+        self.assertIn('branches: [main, "release/**"]', workflow)
+        self.assertIn("      - labeled", workflow)
+        self.assertIn("      - unlabeled", workflow)
+        self.assertIn("persist-credentials: false", workflow)
+        self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
 
 
 if __name__ == "__main__":
