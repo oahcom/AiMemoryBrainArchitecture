@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "da8512553f03a2cfff9cd5b6e44016b8a4f1ec69890978271c9ddf9527b8cd07"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner F/R design-stage approval 2026-12-02 (sections 3.1-3.6 & 4.1-4.4 approved; implementation unverified)"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-12-01"
       last_verification_note: "Owner F/R design-stage approval completed 2026-12-02 (§1.3 closure conditions and implementation remain pending/Unverified)."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
   authority:
     canonical_status: "Non-Canonical"
     normative_status: "Normative"
@@ -41,21 +41,33 @@ document_metadata:
 - **Primary concern:** Runtime consumption and enforcement of D-authoritative Forget Fence state across activation, retrieval, scheduling, Working Set, and cache operations.
 - **Authority boundary:** D owns and issues authoritative Forget Fence state and determines its currentness. F consumes that state and enforces suppression. This document does not grant F authority to issue, advance, reconstruct, or independently certify a D Forget Fence.
 
-This is the first Phase 3.8 amendment document in `05-memory-runtime`. The supplied `05-memory-runtime/README.md` inventory identifies five existing documents and does not list a Phase 3.8 amendment. The README states “All five documents below” at line 65, has its table header at line 67 and separator at line 68, and lists the five existing documents at lines 69–73. Its inventory count `5/15` appears at line 88. The directory index carries no entry for this amendment, so its carrier status in `05-memory-runtime/README.md` is `NOT STATED` (table at lines 67-73; `5/15` at line 88).
+The current root directory inventory contains eight files:
 
-The five existing documents are:
-
-1. `runtime-overview.md`
+1. `README.md`
 2. `activation-policy-engine.md`
-3. `retrieval-engine.md`
-4. `runtime-scheduling.md`
-5. `working-set-and-cache.md`
+3. `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`
+4. `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md`
+5. `retrieval-engine.md`
+6. `runtime-overview.md`
+7. `runtime-scheduling.md`
+8. `working-set-and-cache.md`
 
-The existing documents identify themselves as Draft, Unverified, and Informative. Their presence in the repository does not establish Owner approval, implementation, or conformance to BMCP 1.2.17.
+The directory contains five core Runtime design specifications, one navigation index, and one bilingual Phase 3.8.1-R amendment pair.
+
+The current metadata of the core specifications records Approved / Canonical / Normative status, with evidence verification still Unverified. The current Phase 3.8.1-R amendment records Under-Review / Non-Canonical / Normative status, with implementation and closure evidence still Unverified. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; that historical record does not apply to the current version.
+
+These metadata states must not be conflated:
+
+- Approval of a document is not implementation acceptance.
+- Canonical document status does not grant its Owner authority over another subsystem.
+- A normative consumer requirement does not establish that its producer-side schema or authority has been implemented.
+- Bilingual document presence does not independently establish semantic parity.
+
+The directory index requires a separate consistency correction: its existing descriptive text and inventory count do not consistently represent the eight-file root inventory or the current approval metadata. This amendment does not treat the index as an independent source of subsystem authority.
 
 ### 1.2 Lifecycle and normative interpretation
 
-This amendment is **Approved (Design Only) / Unverified / Non-Canonical** (Owner F/R 2026-12-02; §1.3 closure conditions & implementation remain pending/Unverified). Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
+This amendment is **Under-Review / Unverified / Non-Canonical**. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; that historical record does not apply to this current version. The §1.3 closure conditions and implementation remain pending/Unverified. Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** are to be interpreted as normative requirement levels:
 
@@ -64,14 +76,22 @@ The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** ar
 - **MAY** identifies a permitted option.
 - **NOT STATED** means that the supplied authoritative baseline or cited runtime source does not state the relevant requirement. It is not permission to infer, weaken, or silently fill the requirement.
 
-No Owner approver or approval date is supplied. No implementation verification is supplied. This document MUST NOT be described as approved, certified, verified, implemented, or accepted by an Owner.
+No Owner approver or approval date applicable to the current version is supplied. The approver and decision date retained in the metadata refer only to the previous content-hash version identified by `approved_version` and do not establish approval of the current version. No implementation verification is supplied. This document MUST NOT be described as approved, certified, verified, implemented, or accepted by an Owner.
 
 ### 1.3 Closure conditions for repository landing
 
-Landing this amendment as a repository change requires all of the following independently checkable artefacts and results:
+This PR is a documentation-only amendment. Landing this amendment through this PR requires only the following repository-facing documentation and evidence conditions; downstream schema and runtime implementation artefacts are not prerequisites for this PR:
 
-1. The applicable schema artifact MUST contain the BMCP 1.2.17 `$defs/forgetFenceGeneration` and `$defs/forgetFenceCurrentnessProof` definitions, including the required proof fields and constraints. The relevant D-owner snapshot, membership-proof, and Forget owner-evidence schema changes MUST be represented at their applicable conditional locations. A schema-only primitive definition MUST NOT be treated as sufficient proof of nominal type safety.
-2. The schema validation suite MUST include named checks for:
+1. The English document and its Chinese mirror MUST both be present in the same change, and their section structure, normative requirements, scope statements, and closure conditions MUST remain semantically aligned. The distinction in this section between documentation-only landing and future downstream acceptance MUST agree with §5.
+2. The applicable documentation and bilingual validation gates for the two changed documents MUST pass. At minimum, `git diff --check` MUST exit successfully. Any repository-configured documentation, bilingual-parity, and formatting gates applicable to these changed documents MUST also exit successfully. Schema validation and runtime conformance suites are not gates for landing this documentation-only amendment.
+3. The landing record MUST identify the exact tested commit and the actual command results. Missing artefacts, missing command results, or unrun checks MUST be recorded as `NOT_SUPPLIED` or `NOT RUN`, not represented as passing.
+4. The index row, inventory count, and descriptive-text correction for `05-memory-runtime/README.md`, together with the corresponding external bilingual mirrors, MUST be handled in a separate paired follow-up PR; they are not required changes within this PR.
+
+The following are future downstream acceptance conditions, not repository-landing prerequisites for this documentation-only PR. Before any downstream implementation, schema-conformance, or runtime-conformance acceptance is claimed, the responsible Owners MUST complete and accept the applicable work:
+
+1. E/D/I Owners MUST approve the applicable ownership, issuance, binding, and currentness semantics. In particular, D MUST confirm the authoritative Forget Fence issuance/currentness contract; the amendment itself does not supply that approval.
+2. The applicable BMCP schema artifact MUST contain the BMCP 1.2.17 `$defs/forgetFenceGeneration` and `$defs/forgetFenceCurrentnessProof` definitions, including the required proof fields and constraints. The relevant D-owner snapshot, membership-proof, and Forget owner-evidence schema changes MUST be represented at their applicable conditional locations. A schema-only primitive definition MUST NOT be treated as sufficient proof of nominal type safety.
+3. The schema validation suite MUST include named checks for:
    - `forget_fence_generation_decimal_format`;
    - `forget_fence_currentness_proof_required_fields`;
    - `forget_fence_currentness_proof_rejects_additional_properties`;
@@ -79,7 +99,7 @@ Landing this amendment as a repository change requires all of the following inde
    - `non_d_owner_snapshot_does_not_require_d_forget_fields`;
    - `d_membership_proof_requires_forget_fence_bindings`;
    - `forget_evidence_requires_operation_target_and_namespace_bindings`.
-3. The runtime conformance suite MUST include named checks for:
+4. The runtime conformance suite MUST include named checks for:
    - `activation_rejects_fenced_candidate_before_relevance`;
    - `retrieval_suppresses_fenced_candidate_at_every_checkpoint`;
    - `late_retrieval_result_cannot_resurrect_fenced_memory`;
@@ -92,12 +112,8 @@ Landing this amendment as a repository change requires all of the following inde
    - `unknown_currentness_fails_closed`;
    - `numeric_generation_order_does_not_establish_currentness`;
    - `restore_reconciles_fence_before_working_set_repopulation`.
-4. `05-memory-runtime/README.md` MUST receive an index row for this amendment, and its inventory count and descriptive text MUST be updated consistently.
-5. The repository's applicable schema and documentation validation gates MUST pass. At minimum, `git diff --check` MUST exit successfully. Any repository-configured schema, documentation, formatting, and test gates applicable to the changed files MUST also exit successfully.
-6. The landing record MUST identify the exact tested commit and the actual command results. Missing artefacts, missing command results, or unrun checks MUST be recorded as `NOT_SUPPLIED` or `NOT RUN`, not represented as passing.
 
-These closure conditions describe what must be supplied to establish repository landing readiness. They do not assert that any listed artefact, test, README change, or gate result currently exists.
-
+These future conditions remain mandatory for their respective downstream acceptance claims, but their absence does not block repository landing of this documentation-only PR. This section does not assert that any downstream artefact, Owner approval, test, or acceptance result currently exists.
 ## 2. Scope
 
 ### 2.1 Inherited BMCP 1.2.17 obligations and current runtime carriers
@@ -144,6 +160,226 @@ The requirements apply whether a runtime path is synchronous, asynchronous, cach
 **D-authoritative currentness invariant.** A numeric relationship between a proof generation and a high-water value is not, by itself, proof that the generation is the latest applicable Fence. F MUST NOT infer currentness by locally comparing counters. Only a successful D-authoritative currentness determination, represented by a valid proof whose required bindings and verification checks pass, can establish currentness.
 
 **Three-valued outcome invariant.** Runtime currentness evaluation MUST produce exactly one of `VALID`, `INVALID`, or `UNKNOWN`. Runtime code MUST NOT add a fourth outcome or reinterpret `UNKNOWN` as a successful, stale-but-usable, or best-effort authorization state.
+
+### 2.4 F Sub-Capability Ownership and State Separation
+
+Memory Runtime contains three distinct logical sub-capabilities: Runtime Lifecycle, Retrieval, and Activation.
+
+These are architectural responsibility boundaries, not separate processes, services, crates, or independently deployable components.
+
+#### Runtime Lifecycle
+
+F owns:
+
+- Runtime Session identity binding and session-local execution lifecycle;
+- request admission, execution state, cancellation and termination;
+- bounded request-local coordination state;
+- disposable Working Set lifetime and F-local invalidation generation;
+- execution deadlines, quotas and resource release.
+
+F does not own:
+
+- Canonical Memory, Claim, Entity or Relation identity;
+- canonical Memory Version or lifecycle transitions;
+- ForgetOperation, ForgetFence namespace or authoritative Forget generation;
+- CanonicalCommitCursor or D-issued lifecycle authority;
+- Event acceptance, Event payload custody or compile-outbox terminal state;
+- global retention, authorization policy or security audit authority.
+
+Runtime Session termination is not Canonical Memory deletion, Forget completion, Event rejection, or compilation completion.
+
+#### Retrieval
+
+F Retrieval owns:
+
+- Recall request interpretation and execution planning;
+- scope-constrained channel routing;
+- authorized candidate generation;
+- exact-version canonical revalidation;
+- candidate fusion, deduplication and ranking;
+- per-channel completeness and freshness reporting;
+- immutable RetrievalResult construction.
+
+Retrieval consumes D-owned canonical identity and lifecycle state, E-owned index publication and watermark information, and I-owned authorization decisions.
+
+Retrieval MUST NOT create or mutate Canonical Memory, advance D cursors, publish indexes, issue permission evidence, or mutate G ContextVersion.
+
+#### Activation
+
+F Activation owns:
+
+- eligibility evaluation over already authorized and canonically validated candidates;
+- relevance, utility, temporal suitability and risk assessment;
+- recommendation priority, defer/exclude decisions and reason codes;
+- bounded recommendation and cost estimates;
+- recommendation freshness and revalidation.
+
+Activation MUST NOT establish canonical truth, override permission or Forget gates, adjudicate Claim conflicts, or commit Context changes.
+
+An ActivationRecommendation is advisory output. It is not a Canonical Memory transition, ContextEntry, ChangeSet, ContextVersion, delivery receipt or Applied acknowledgement.
+
+#### Permitted Data Flow
+
+The permitted logical flow is:
+
+1. Runtime Lifecycle establishes an authenticated and authorized request context.
+2. Retrieval obtains and validates eligible candidate references.
+3. Activation evaluates only the authorized and canonically valid Retrieval candidates.
+4. F returns immutable results and recommendations.
+5. G independently revalidates and decides whether to accept any proposal.
+
+Activation MUST NOT invoke an unbounded recursive Retrieval operation.
+
+Retrieval MUST NOT consume an ActivationRecommendation as evidence of canonical eligibility.
+
+Neither capability may mutate Runtime Lifecycle state as a substitute for its own completion or authorization result.
+
+#### State Isolation
+
+The three capabilities MUST NOT create hidden shared mutable authority.
+
+Their internal execution state may be correlated through request IDs, immutable exact-version references, typed authorization evidence, policy epochs and D-issued fence references.
+
+Such references do not transfer ownership.
+
+In particular:
+
+- F-local invalidation generation is not D ForgetFenceGeneration.
+- Retrieval completeness is not index publication authority.
+- Activation eligibility is not I authorization.
+- Runtime Session state is not Canonical Memory lifecycle.
+- Recommendation state is not G Context state.
+
+Unknown or conflicting authority state MUST NOT be resolved through local defaults, counter comparison or inferred ownership.
+
+### 2.5 Event Authorization and Compile-Outbox Ownership Boundary
+
+The Event Store is an E-owned durable ingress and processing boundary. F does not own Event acceptance, Event payload custody, compile-outbox persistence, compilation execution state or terminalization.
+
+#### Event Acceptance Authorization
+
+Before an Event becomes durably accepted, the ingress boundary MUST require an I-issued or I-validated authorization decision.
+
+The decision MUST bind, at minimum:
+
+- authenticated Principal or workload identity;
+- authenticated producer and Actor/source identity;
+- exact producer class and permitted operation;
+- authoritative Scope set;
+- applicable I policy domain and PermissionEpoch;
+- exact EventEnvelope identity and digest;
+- the acceptance decision reference.
+
+Caller-supplied ScopeRefs and producer attribution fields are not authorization evidence.
+
+Authorization MUST be valid at the durable acceptance boundary. The ingress path MUST prevent an authorization receipt from being substituted across Events, producers, operations or Scope sets.
+
+If authorization is denied, missing, stale, mismatched or unavailable:
+
+- the Event MUST NOT be durably accepted;
+- its payload MUST NOT become durably available through the accepted-event path;
+- no eligible compile-outbox intent may be created;
+- the caller receives a fail-closed denial or unavailable outcome without disclosing protected information.
+
+Event, payload, initial accepted-processing state and compile intent MUST share the authorized durable acceptance boundary. Their atomicity and recovery MUST follow the applicable E/Storage transaction contract.
+
+#### Event Status and Payload Reads
+
+Event status, ordered Event reads, payload reads, pending-intent reads and replay are separately protected operations.
+
+Every production read MUST require an I-validated authorization decision bound to:
+
+- authenticated Principal/workload;
+- exact read operation;
+- exact Event ID or cursor/range;
+- authoritative Scope;
+- applicable PermissionEpoch;
+- the requested metadata or payload access.
+
+Payload access MUST NOT be authorized merely because metadata access succeeded.
+
+A caller MUST NOT obtain Event metadata or payload by supplying a matching ScopeRef alone.
+
+Raw Scope-only EventStore interfaces MUST NOT be exposed as production trust boundaries.
+
+Current I authorization and applicable D Forget suppression MUST be revalidated before protected content is disclosed. I/D authority failure MUST fail closed.
+
+#### Compile-Outbox Ownership
+
+E owns the durable compile-outbox state machine and its processing operations.
+
+F MUST NOT:
+
+- claim or lease compile-outbox work;
+- advance Event processing state;
+- mark Events Compiled, Suppressed or DeadLetter;
+- replay dead-lettered compile intents;
+- infer successful compilation from an absent pending row;
+- treat Runtime Session termination as compile completion.
+
+The compile-outbox is durable E-owned work state, not F Working Set state.
+
+#### Proposed State Model — CANDIDATE, Not Owner-Approved
+
+The existing requirement identifies these states:
+
+- `Pending`
+- `Processing`
+- `Compiled`
+- `Suppressed`
+- `DeadLetter`
+
+The following transition model is a candidate for E/D/I review, not a claim that the current V3 contract has already approved every transition:
+
+| Transition | Trigger | Required guard |
+|---|---|---|
+| Pending -> Processing | E atomic claim | Current I authorization, D Forget eligibility, unique attempt and lease |
+| Processing -> Processing | E lease renewal | Same valid lease identity and attempt |
+| Processing -> Pending | Retryable failure or expired lease recovery | Conditional transition fenced against stale workers |
+| Processing -> Compiled | Successful durable publication | Exact Event/WorkItem binding and durable publication evidence |
+| Pending -> Suppressed | Applicable D Forget Fence | Authoritative D fence validation |
+| Processing -> Suppressed | Forget races with processing | Fence validation and rejection of late publication |
+| Processing -> DeadLetter | Permanent validation failure or exhausted retry policy | Durable failure classification and attempt evidence |
+| DeadLetter -> new Pending attempt | Explicit authorized replay | New attempt identity, current I authorization and D Forget revalidation |
+
+`Compiled` and `Suppressed` MUST be irreversible terminal outcomes for the corresponding accepted intent.
+
+`DeadLetter` MUST be excluded from ordinary pending work. Any authorized replay MUST create a separately identifiable attempt and MUST NOT erase the previous attempt's failure evidence.
+
+No retry, replay or recovery operation may reverse Forget suppression or bypass canonical publication idempotency.
+
+#### Required Durability and Recovery Properties
+
+E's eventual contract MUST establish:
+
+1. Stable Event, compile-intent, WorkItem, attempt and lease identities.
+2. Atomic claim and lease acquisition.
+3. Conditional transitions that reject stale workers.
+4. Idempotent completion bound to the exact Event and publication result.
+5. Atomic or otherwise provably recoverable relationship between canonical publication evidence and `Compiled`.
+6. Durable suppression following applicable D Forget state.
+7. Explicit retryable versus permanent failure classification.
+8. Restart recovery from durable state rather than process-local memory.
+9. DLQ replay that preserves prior attempt history.
+10. Queries that exclude Compiled, Suppressed and DeadLetter from ordinary eligible work.
+
+The V3 single-SQLite-file and shared SqliteUnitOfWork constraints apply where these records participate in the same Phase 1 durable transaction. Independent transaction coordinators and false atomicity claims are prohibited.
+
+#### UNRESOLVED — E/D/I Owner Decisions Required
+
+The currently supplied V3 freeze contract and consolidated #1131 requirement do not establish:
+
+- exact lease expiry and renewal policy;
+- retryable/permanent error taxonomy;
+- maximum retry count and backoff policy;
+- authoritative DLQ replay actor and authorization operation;
+- exact publication-completion evidence schema;
+- the complete crash-window proof for publication versus outbox terminalization;
+- the exact serialization contract between D Forget advancement and E processing.
+
+These details MUST NOT be silently promoted from CANDIDATE to Approved.
+
+Until resolved, no implementation or conformance claim may be inferred from this architecture amendment.
 
 ## 3. Normative requirements
 
@@ -320,17 +556,24 @@ A bounded retry MAY be used to obtain missing authoritative state, provided the 
 This amendment is limited to F's runtime consumption and enforcement of Forget Fence state. It makes none of the following claims:
 
 1. **No implementation claim.** It does not claim that BMCP 1.2.17, this amendment, or any listed runtime behavior has been implemented in any repository, branch, binary, service, or deployment.
-2. **No Owner approval claim.** It does not claim approval by Owner D, Owner F, Owner H, or any other Owner. No approver or approval date is supplied.
+2. **No current-version Owner approval claim.** It does not claim that the current version has been approved by Owner D, Owner F, Owner H, or any other Owner. The `approver` and `decision_date` retained in the metadata correspond only to the previous content-hash version identified by `approved_version` and do not apply to the current version; no approver or approval date applicable to the current version is supplied.
 3. **No replacement of normative authority.** It does not supersede, amend, or replace the normative authority in `08-bmcp-protocol/`. Where the runtime consumer behavior depends on D-owned semantics, the applicable BMCP and D-owner contracts remain authoritative.
 4. **No test-conformance claim.** It does not claim that runtime tests, schema tests, integration tests, or repository gates cover or pass the requirements in this document.
 5. **No D issuance claim.** It does not claim that D has issued `forgetFenceCurrentnessProof`, accepted the proposed proof structure, confirmed its signature semantics, or exposed the required currentness query.
 6. **No Storage evidence claim.** It does not claim that storage, indexes, projections, replicas, caches, or physical cleanup provide evidence of Forget completion or global erasure.
 7. **No proof-authenticity claim.** It does not claim that a proof reference, digest, field set, snapshot, or signature is authentic merely because the runtime can parse it or because it conforms to a proposed schema.
-8. **No physical-erasure claim.** Runtime suppression, invalidation, denial, quarantine, or eviction does not establish physical deletion or global Forget completion.
+8. **No physical-erasure claim.** Runtime suppression, invalidation, denial (including Event read denial), quarantine, or eviction does not establish physical deletion or global Forget completion.
 9. **No schema-completeness claim.** The runtime requirements here do not establish that the BMCP schema additions, D owner-snapshot schema, membership-proof schema, or Forget evidence schema have been landed.
 10. **No digest-domain assumption.** It does not define missing canonicalization or digest-domain rules and does not assume that `target_set_digest` and `lineage_manifest_digest` are interchangeable.
 11. **No local currentness authority.** F does not own the ForgetFence namespace, its high-water, the latest-applicable-Fence decision, or the issuance and signing of the authoritative currentness proof.
 12. **No approval-by-presence claim.** The existence of this document, its README index entry, or its inclusion in a repository commit would not by itself establish Owner acceptance or implementation conformance.
+
+13. **No EventStore authority transfer.** This document does not transfer E's Event ingress, durable Event storage, compile-outbox processing or terminalization authority to F.
+
+14. **No I authorization substitution.** A producer identity, ScopeRef, Event ID, cursor, local Runtime Session or cache key is not an I authorization decision.
+
+15. **No implementation claim for outbox transitions.** The candidate state model in §2.5 is not evidence of a durable claim/lease implementation, terminalization, restart recovery or DLQ replay conformance.
+
 
 Any required fact not supplied by the applicable authority remains `NOT_SUPPLIED`. Any verification not actually executed remains `NOT RUN`.
 
@@ -338,4 +581,4 @@ Any required fact not supplied by the applicable authority remains `NOT_SUPPLIED
 
 | Date | Source | Change |
 |---|---|---|
-| 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths. Approved (Design Only, Owner F/R 2026-12-02); Unverified; Non-Canonical; §1.3 closure conditions and implementation remain unverified. |
+| 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths. Current version: Under-Review; Unverified; Non-Canonical. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; it does not apply to the current version. §1.3 closure conditions and implementation remain unverified. |

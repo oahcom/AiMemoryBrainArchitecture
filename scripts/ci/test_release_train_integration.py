@@ -674,6 +674,33 @@ class LocalGitReplayTests(unittest.TestCase):
             self.assertEqual(self._ok(clone, "log", "-1", "--format=%s"), "main advanced after release branch creation")
             self.assertEqual((clone / "main-only.txt").read_text(), "main advancement\n")
 
+    def test_integration_ancestry_git_error_fails_closed_without_replay(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-ancestry-error-") as tmp:
+            root = Path(tmp)
+            _work, _bare, clone, _base, main_sha, _conflict, _clean = self._repository(root, conflict=False)
+            self._ok(
+                clone, "fetch", "origin",
+                "refs/heads/release/2026-12-05:refs/remotes/origin/release/2026-12-05",
+            )
+            integration_ref = "refs/remotes/origin/release/2026-12-05"
+            calls = []
+
+            def failing_ancestry(args):
+                calls.append(list(args))
+                if args[:3] == ["merge-base", "--is-ancestor", main_sha]:
+                    return subprocess.CompletedProcess(args, 128, "", "fatal: bad object injected")
+                return self._git(clone, *args)
+
+            with self.assertRaisesRegex(RuntimeError, r"returncode=128.*fatal: bad object injected"):
+                initialize_staging_branch(
+                    "release-staging/2026-12-05", main_sha, [], failing_ancestry,
+                    integration_ref=integration_ref,
+                )
+
+            self.assertEqual(calls, [["merge-base", "--is-ancestor", main_sha, integration_ref]])
+            self.assertFalse(any(args and args[0] == "checkout" for args in calls))
+            self.assertFalse(any("cherry-pick" in args for args in calls))
+
     def test_main_hotfix_and_release_commit_replay_cleanly(self) -> None:
         with tempfile.TemporaryDirectory(prefix="release-replay-clean-") as tmp:
             root = Path(tmp)
