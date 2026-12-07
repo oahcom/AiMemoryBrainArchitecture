@@ -856,18 +856,23 @@ impl super::SqliteMemoryStorage {
             Ok(())
         })();
 
+        drop(staging_connection);
+        let cleanup_result = remove_staging_files(&staging_path);
+
+        let outcome_result = match restore_result {
+            Ok(()) => self.drive_restore_phases(anchor_path, key, participants),
+            Err(error) => Err(error),
+        };
         let locking_mode_result = if exclusive_acquired {
             release_exclusive_lock(&self.connection)
         } else {
             Ok(())
         };
-        drop(staging_connection);
-        let cleanup_result = remove_staging_files(&staging_path);
 
-        restore_result?;
+        let outcome = outcome_result?;
         locking_mode_result?;
         cleanup_result?;
-        self.drive_restore_phases(anchor_path, key, participants)
+        Ok(outcome)
     }
 
     /// Overwrites and removes a backup file and its SQLite sidecars.
