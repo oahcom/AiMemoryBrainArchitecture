@@ -5,7 +5,7 @@
 - Revision: M21 Round 1
 - Status: **CANDIDATE / TO_VALIDATE; not an architecture approval**
 - Audit baseline: `40afc35eb83761aa0f64dac893198bb064542a49`
-- Governing architecture: V3 approved contract
+- Governing architecture: The V3 contract remains the normative governance basis; the historical decision set was Owner-approved, while the current amended contract text is Draft and pending Owner re-approval
 - Scope: Forget verification, Memory IR / Compiler, Memory Operating System
 
 ## 1. Executive Summary

@@ -5,7 +5,7 @@
 - 修订轮次：M21 Round 1
 - 状态：**CANDIDATE / TO_VALIDATE；不构成架构批准**
 - 审计基线：`40afc35eb83761aa0f64dac893198bb064542a49`
-- 架构权威依据：已批准的 V3 冻结契约
+- 架构权威依据：V3 契约仍是规范性治理依据；历史决策集曾获 Owner 批准，当前修订契约文本为 Draft，待 Owner 重新批准
 - 范围：Forget 形式化验证、Memory IR / Compiler、Memory Operating System
 
 ## 1. 执行摘要
