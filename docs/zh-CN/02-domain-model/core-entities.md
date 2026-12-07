@@ -326,6 +326,7 @@ OPEN: 权威跨副本 Fence 服务、所选持久化机制的崩溃一致性保�
 ## Bug-03 — Claim/Fact、Evidence 与 Provenance 字段归属闭环
 
 Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未验证、有争议、已取代或被拒绝；**Fact** 是独立治理且已明确采信的领域断言。Fact 不是 Claim 状态别名、置信度阈值，也不是客观真理标志。Claim MUST NOT 成为或披露为 Fact，除非通过 outcome 为 `ACCEPTED` 的明确授权 Resolution，并绑定精确 ClaimRevisionRef、目标 Fact/FactRevision、Scope、授权主体、理由、支持性 EvidenceLink 和 AuthorizationDecisionRef。不可变 FactRevision 保留这些决策引用。摄取、重复、置信度、Verified 标签或 Evidence 存在本身 MUST NOT 晋升 Claim。
+**A2-1 Resolution 并发仲裁（领域契约）。** 针对同一精确 `ClaimRevisionRef` 和目标 `FactRevision` 的并发 Resolution 尝试，MUST 由规范存储单写仲裁边界串行化，并在接受决策前依据当前已提交修订校验 `expected_revision`（期望修订）。`ACCEPTED` Resolution 的授权校验与其目标 `FactRevision` 创建 MUST 作为一个领域状态转换原子提交：要么两者同时成为规范记录，要么两者均不提交。陈旧 `expected_revision`、基于陈旧 `FactRevision` 的决策或后到达的竞争写入，MUST 收到 stale-write rejection（陈旧写拒绝）并产生可审计的冲突结果；MUST NOT 静默覆盖或替换先赢得仲裁的 Resolution。完全相同的请求身份和规范决策摘要重放属于 idempotent replay（幂等重放）：返回原 Resolution/FactRevision 结果，不重复执行变更。同一幂等键用于同一目标但决策摘要不同，MUST 作为 conflicting-digest rejection（决策摘要冲突拒绝）拒绝并记录审计，不得视为重试。摘要覆盖完整决策意图，包括精确 ClaimRevisionRef、目标 FactRevision、结果、权威/授权绑定、理由及支持性 EvidenceLink 引用。本条是领域层原子性与仲裁契约，不规定具体存储引擎或实现语言。
 
 | 记录 | 独立身份及字段归属 | 生命周期 |
 |---|---|---|
