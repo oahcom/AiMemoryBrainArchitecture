@@ -574,8 +574,25 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("not the remotely verified active release", err)
         self.assertIn("No valid active release", err)
-        self.assertIn("verified active release", err)
+        self.assertIn("do not change the PR base", err)
         self.assertEqual(out, "")
+
+    def test_older_release_head_carryover_still_allowed(self) -> None:
+        """Explicit carryover keeps working when a newer release is active."""
+        refs = "\n".join([ref("release/2026-12-07"), ref("release/2026-12-08")])
+        code, out, err = self.run_guard(
+            make_event(
+                base="main",
+                head="release/2026-12-07",
+                number=96,
+                labels=["allow-stale-release-carryover"],
+            ),
+            refs,
+            today=date(2026, 12, 9),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("carryover", out)
+        self.assertEqual(err, "")
 
     def test_release_promotion_repository_name_casefold(self) -> None:
         code, out, err = self.run_guard(

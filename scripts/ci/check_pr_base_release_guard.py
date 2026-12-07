@@ -351,8 +351,9 @@ def evaluate(
             if active_problem:
                 message += f"\nActive release status: {active_problem}"
             message += (
-                f"\nFix: verify or create today's release branch, then run "
-                f"gh pr edit {number} --base <verified active release>."
+                "\nFix: verify or create today's release branch and point this "
+                "PR's head at it; do not change the PR base away from main, then "
+                "re-run this guard."
             )
             return 1, message
         if head_ref == active:
