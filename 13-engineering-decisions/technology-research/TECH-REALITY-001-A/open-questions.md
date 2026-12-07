@@ -140,11 +140,11 @@ The following questions concern implementation mechanisms, not permission to cha
 | TQ-03 | Is a content-addressed filesystem adequate for the target OS, integrity and backup threat model? | OPEN |
 | TQ-04 | Does FTS5 meet Chinese/mixed-language Recall quality, or is Tantivy justified? | CANDIDATE / OPEN |
 | TQ-05 | Is vector retrieval needed in the first vertical slice? If so, which single candidate demonstrates value? | CANDIDATE / OPEN |
-| TQ-06 | Does the compiler require a workflow engine beyond DB-backed leases/outbox? | CONDITIONAL |
+| TQ-06 | Does the compiler require a workflow engine beyond DB-backed leases/outbox? | OPEN |
 | TQ-07 | Which policy mechanism, if any, satisfies I's approved identity and authorization semantics? | OPEN / OWNER-OWNED |
 | TQ-08 | Which BMCP transport/encoding satisfies actual Agent integration while preserving Phase 1 read-only behavior? | OPEN |
 | TQ-09 | Which inference backend is compatible with the declared target hardware and packaging requirements? | CANDIDATE / OPEN |
-| TQ-10 | Which observability signals are necessary and sufficiently mature for the intended deployment? | CONDITIONAL |
+| TQ-10 | Which observability signals are necessary and sufficiently mature for the intended deployment? | OPEN |
 
 **Database choice clarification:** SQLite is the approved Phase 1 physical substrate. TQ-01 and TQ-02 investigate adapter implementation and conformance; they do not reopen the database architecture decision. PostgreSQL as a replacement requires explicit architecture re-approval.
 
@@ -161,11 +161,11 @@ The following questions concern implementation mechanisms, not permission to cha
 | TQ-03 | 内容寻址文件系统是否满足目标 OS、完整性和备份威胁模型？ | OPEN |
 | TQ-04 | FTS5 是否满足中文/混合语言 Recall 质量，还是需要 Tantivy？ | CANDIDATE / OPEN |
 | TQ-05 | 首个纵向切片是否需要向量检索？如果需要，哪个单一候选能够证明价值？ | CANDIDATE / OPEN |
-| TQ-06 | Compiler 是否需要 DB Lease/Outbox 之外的 Workflow Engine？ | CONDITIONAL |
+| TQ-06 | Compiler 是否需要 DB Lease/Outbox 之外的 Workflow Engine？ | OPEN |
 | TQ-07 | 哪种策略机制（如果需要）满足 I 已批准的身份与授权语义？ | OPEN / OWNER-OWNED |
 | TQ-08 | 哪种 BMCP Transport/Encoding 能满足真实 Agent 集成并保留 Phase 1 只读行为？ | OPEN |
 | TQ-09 | 哪种推理后端兼容声明的目标硬件和打包要求？ | CANDIDATE / OPEN |
-| TQ-10 | 目标部署需要哪些可观测性 Signal，且其成熟度是否足够？ | CONDITIONAL |
+| TQ-10 | 目标部署需要哪些可观测性 Signal，且其成熟度是否足够？ | OPEN |
 
 **数据库澄清：** SQLite 是批准的 Phase 1 物理基础。TQ-01 和 TQ-02 研究 Adapter 实现和符合性，不重新打开数据库架构决策。将 PostgreSQL 作为替代方案需要明确的架构重新批准。
 
