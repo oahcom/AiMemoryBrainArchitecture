@@ -249,6 +249,30 @@ class RenderTest(IndexFixture):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("refusing symlink manifest", result.stderr)
 
+    def test_validate_snapshot_rejects_internal_symlink_in_index_target(self) -> None:
+        first = self.work_items / "AID-2026-002"
+        second = self.work_items / "AID-2026-003"
+        first.mkdir()
+        second.mkdir()
+        (first / "manifest.yaml").write_text(
+            MANIFEST.format(aid="AID-2026-002", title="First", digest="a" * 64),
+            encoding="utf-8",
+        )
+        (second / "manifest.yaml").write_text(
+            MANIFEST.format(aid="AID-2026-003", title="Second", digest="b" * 64),
+            encoding="utf-8",
+        )
+        (first / "nested").symlink_to(second, target_is_directory=True)
+
+        text = HEADER + (
+            "| [AID-2026-002](AID-2026-002/nested/manifest.yaml) |\n"
+        )
+        errors = renderer.validate_snapshot(self.root, text)
+        self.assertTrue(
+            any("symlink" in error for error in errors),
+            errors,
+        )
+
     def test_concurrent_manifest_branches_merge_without_index_conflict(self) -> None:
         repo = self.root / "concurrent-repo"
         repo.mkdir()
@@ -342,6 +366,40 @@ class RenderTest(IndexFixture):
         self.assertEqual(self.run_main("--write"), 1)
         self.assertEqual(self.read_index(), before)
 
+    def test_renderer_rejects_duplicate_identity_key(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        manifest = directory / "manifest.yaml"
+        manifest.write_text(
+            "work_item_id: AID-2026-002\n"
+            "work_item_id: AID-2026-998\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "duplicate manifest identity key"):
+            renderer._load_manifest(manifest, aid)
+
+    def test_renderer_rejects_non_mapping_stage_zero_work_item(self) -> None:
+        aid = "AID-2026-002"
+        directory = self.work_items / aid
+        directory.mkdir()
+        manifest = directory / "manifest.yaml"
+        for value in ("not-a-mapping", "[unexpected, sequence]"):
+            with self.subTest(value=value):
+                manifest.write_text(
+                    'record_type: "STAGE_0_WORK_ITEM_REGISTRATION"\n'
+                    'registration_status: "PENDING_COORDINATOR_REGISTRATION"\n'
+                    'date: "2026-12-01"\n'
+                    'work_item_id: "AID-2026-002"\n'
+                    'title: "Stage 0"\n'
+                    "work_item: {}\n".format(value),
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(
+                    ValueError, "work_item must be a YAML mapping"
+                ):
+                    renderer._load_manifest(manifest, aid)
+
     def test_stage_zero_nested_legacy_identity_is_accepted(self) -> None:
         aid = "AID-2026-002"
         directory = self.work_items / aid
@@ -434,6 +492,18 @@ class GateTest(IndexFixture):
         self.assertEqual(real.returncode, 1, real.stdout + real.stderr)
         output = real.stdout + real.stderr
         self.assertRegex(output, r"ERROR T-04 manifest .+ mutation(?:\r?\n|$)")
+        summary_lines = [
+            line for line in output.splitlines()
+            if line.startswith("FAIL TRACEABILITY: ")
+        ]
+        self.assertEqual(len(summary_lines), 1, output)
+        self.assertRegex(
+            summary_lines[0],
+            r"^FAIL TRACEABILITY: \d+ requirements / \d+ work items / "
+            r"\d+ errors / \d+ warnings$",
+        )
+        self.assertTrue(output.rstrip().endswith(summary_lines[0]), output)
+        self.assertNotIn("Traceback (most recent call last):", output)
         self.assertNotIn("ModuleNotFoundError", output)
 
 

@@ -5,11 +5,13 @@ The requirements registry is a non-authoritative index. GitHub Issues remain
 the requirement authority. This checker does not assess semantic correctness.
 
 The registry is deliberately restricted to JSON syntax, which is a valid
-YAML subset. No PyYAML or third-party package is required.
+YAML subset. PyYAML is required for manifest YAML validation; no other
+third-party runtime dependency is required.
 
-Manifest parsing is deliberately narrow: only selected top-level scalar
-values are read. Nested YAML is ignored. Unsupported or malformed input is
-reported as indeterminate rather than silently interpreted.
+Manifest parsing is deliberately narrow: selected top-level scalar values
+and the direct Stage 0 identity scalars are read. Other nested YAML is
+ignored. Unsupported or malformed input is reported as indeterminate rather
+than silently interpreted.
 """
 
 from __future__ import annotations

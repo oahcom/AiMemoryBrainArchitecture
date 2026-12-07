@@ -50,7 +50,10 @@ import re
 import sys
 from pathlib import Path
 
-from traceability_helpers import manifest_identity_error, reject_symlink_path
+from traceability_helpers import (
+    manifest_identity_error, reject_symlink_path,
+    safe_work_item_manifest_path, stage0_nested_scalars,
+)
 
 WORK_ITEMS_DIR = Path("14-ai-development/work-items")
 INDEX_PATH = WORK_ITEMS_DIR / "INDEX.md"
@@ -147,23 +150,36 @@ def _load_manifest(path: Path, expected_aid: str | None = None) -> dict:
     """Load and validate one manifest before it can influence a render."""
     try:
         import yaml
+        from yaml.nodes import MappingNode, ScalarNode
     except ImportError as exc:  # pragma: no cover - environment failure
         raise RuntimeError("PyYAML is required to validate manifests: %s" % exc)
     try:
-        data = yaml.safe_load(_read(path))
+        manifest_text = _read(path)
+        data = yaml.safe_load(manifest_text)
+        root_node = yaml.compose(manifest_text, Loader=yaml.SafeLoader)
     except (OSError, UnicodeError, yaml.YAMLError) as exc:
         raise ValueError("invalid manifest YAML: %s" % exc) from exc
     if not isinstance(data, dict):
         raise ValueError("manifest root must be a YAML mapping")
+    if not isinstance(root_node, MappingNode):
+        raise ValueError("manifest root must be a YAML mapping")
+
+    identity_keys = {
+        "work_item_id", "aid", "record_type",
+        "registration_status", "date", "title",
+    }
+    seen_identity_keys = set()
+    for key_node, _ in root_node.value:
+        if not isinstance(key_node, ScalarNode) or key_node.value not in identity_keys:
+            continue
+        key = key_node.value
+        if key in seen_identity_keys:
+            raise ValueError("duplicate manifest identity key %s" % key)
+        seen_identity_keys.add(key)
 
     aid = expected_aid or path.parent.name
-    nested = data.get("work_item")
-    nested = nested if isinstance(nested, dict) else {}
     identity_fields = dict(data)
-    if "proposed_id" in nested:
-        identity_fields["work_item.proposed_id"] = nested.get("proposed_id")
-    if "title" in nested:
-        identity_fields["work_item.title"] = nested.get("title")
+    identity_fields.update(stage0_nested_scalars(manifest_text.splitlines()))
     error = manifest_identity_error(aid, identity_fields)
     if error:
         raise ValueError("manifest %s" % error)
@@ -318,11 +334,22 @@ def validate_snapshot(root: Path, text: str) -> list[str]:
         if not directory.is_dir():
             errors.append("line %d: AID row %s has no directory" % (line_number, linked_id))
             continue
-        target_path = (root / WORK_ITEMS_DIR / target).resolve()
         try:
-            target_path.relative_to((root / WORK_ITEMS_DIR).resolve())
-        except ValueError:
-            errors.append("line %d: AID target escapes work-items: %s" % (line_number, target))
+            reject_symlink_path(
+                root / WORK_ITEMS_DIR / target, "INDEX target", root
+            )
+            target_path = safe_work_item_manifest_path(root, target)
+        except ValueError as exc:
+            errors.append(
+                "line %d: unsafe AID target %s: %s"
+                % (line_number, target, exc)
+            )
+            continue
+        if target_path is None:
+            errors.append(
+                "line %d: AID target escapes work-items: %s"
+                % (line_number, target)
+            )
             continue
         if not target_path.exists():
             errors.append("line %d: dangling AID target %s" % (line_number, target))

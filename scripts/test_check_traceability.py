@@ -253,6 +253,14 @@ class TraceabilityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "2 or 4 spaces"):
             stage0_nested_scalars(source.splitlines())
 
+    def test_stage0_nested_scalars_rejects_non_mapping_work_item(self) -> None:
+        for value in ("not-a-mapping", "[unexpected, sequence]"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(
+                    ValueError, "work_item must be a YAML mapping"
+                ):
+                    stage0_nested_scalars(["work_item: {}".format(value)])
+
     def test_t01_valid_unique_requirement_and_issue_url_passes(self) -> None:
         code, output = self.check()
         self.assertEqual(code, 0, output)

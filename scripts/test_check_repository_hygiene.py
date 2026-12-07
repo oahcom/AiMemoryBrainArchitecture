@@ -2533,6 +2533,21 @@ class RepositoryHygieneTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn("directories=3 manifest_backed=3 indexed=2 rows_required=0", result.stdout)
 
+    def test_invalid_manifest_identity_does_not_exempt_index_row(self):
+        self.commit({
+            "14-ai-development/work-items/INDEX.md": "",
+            "14-ai-development/work-items/AID-2026-998/manifest.yaml":
+                "work_item_id: AID-2026-997\n",
+        })
+
+        result = self.run_checker_args("--head-tree-only")
+        self.assertEqual(result.returncode, 1, msg=result.stdout + result.stderr)
+        self.assertIn(
+            "::error::index membership violation: directory present, no manifest or index entry: "
+            "14-ai-development/work-items/AID-2026-998",
+            result.stderr,
+        )
+
     def test_index_membership_fails_on_a_directory_with_no_entry(self):
         self.index_fixture(
             "| [AID-2026-001](AID-2026-001/manifest.yaml) |\n",

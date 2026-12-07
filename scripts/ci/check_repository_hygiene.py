@@ -3,11 +3,19 @@
 
 import argparse
 import hashlib
+import io
 import json
 import re
 import subprocess
 import sys
+import tarfile
 from pathlib import Path, PurePosixPath
+
+import yaml
+from yaml.nodes import MappingNode, ScalarNode
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from traceability_helpers import manifest_identity_error, stage0_nested_scalars
 
 
 # Version note: 2026-11-27.1 is not a rule change -- the allowlist below is
@@ -730,6 +738,48 @@ def index_entry_directories(text):
     return names
 
 
+def _manifest_identity_is_valid(text, aid):
+    """Return whether committed manifest YAML grants registration authority."""
+    try:
+        data = yaml.safe_load(text)
+        root_node = yaml.compose(text, Loader=yaml.SafeLoader)
+    except yaml.YAMLError:
+        return False
+
+    if not isinstance(data, dict) or not isinstance(root_node, MappingNode):
+        return False
+
+    identity_keys = {
+        "work_item_id",
+        "aid",
+        "record_type",
+        "registration_status",
+        "date",
+        "title",
+    }
+    fields = {}
+    for key_node, value_node in root_node.value:
+        if (
+            not isinstance(key_node, ScalarNode)
+            or key_node.value not in identity_keys
+        ):
+            continue
+        key = key_node.value
+        if key in fields or not isinstance(value_node, ScalarNode):
+            return False
+        value = data.get(key)
+        if value is not None and not isinstance(value, str):
+            return False
+        fields[key] = value
+
+    try:
+        fields.update(stage0_nested_scalars(text.splitlines()))
+    except ValueError:
+        return False
+
+    return manifest_identity_error(aid, fields) is None
+
+
 def check_index_membership(root, commit, head_paths):
     """Validate the logical union of manifest-backed AIDs and legacy INDEX rows.
 
@@ -791,13 +841,36 @@ def check_index_membership(root, commit, head_paths):
         raise RuntimeError(f"cannot read '{WORK_ITEMS_INDEX}': {exc}") from exc
 
     entries = index_entry_directories(text)
-    manifests = {
-        path.split("/")[2]
+    manifest_paths = sorted(
+        path
         for path in head_paths
         if path.startswith(WORK_ITEMS_DIR + "/AID-")
         and path.endswith("/manifest.yaml")
         and len(path.split("/")) == 4
-    }
+    )
+    manifests = set()
+    if manifest_paths:
+        archive_bytes = run_git([
+            "-C", root, "archive", "--format=tar", commit,
+            "--", *manifest_paths,
+        ])
+        with tarfile.open(
+            fileobj=io.BytesIO(archive_bytes), mode="r:"
+        ) as archive:
+            for member in archive.getmembers():
+                parts = member.name.split("/")
+                if len(parts) != 4 or not member.isfile():
+                    continue
+                source = archive.extractfile(member)
+                if source is None:
+                    continue
+                try:
+                    manifest_text = source.read().decode("utf-8", errors="strict")
+                except UnicodeDecodeError:
+                    continue
+                aid = parts[2]
+                if _manifest_identity_is_valid(manifest_text, aid):
+                    manifests.add(aid)
     required_rows = {
         name for name in directories
         if not (name.startswith("AID-") and name in manifests)

@@ -284,11 +284,11 @@ def stage0_nested_scalars(lines: List[str]) -> Dict[str, Optional[str]]:
         raise ValueError("duplicate work_item mapping")
 
     work_item_node = work_item_nodes[0]
+    if not isinstance(work_item_node, MappingNode):
+        raise ValueError("work_item must be a YAML mapping")
     nested_data = document.get("work_item")
-    if not isinstance(work_item_node, MappingNode) or not isinstance(
-        nested_data, dict
-    ):
-        return {}
+    if not isinstance(nested_data, dict):
+        raise ValueError("work_item must be a YAML mapping")
 
     found: Dict[str, Optional[str]] = {}
     for key_node, _ in work_item_node.value:
