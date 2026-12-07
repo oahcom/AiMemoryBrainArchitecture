@@ -3,9 +3,9 @@ from __future__ import annotations
 import json
 import os
 import sys
-import tempfile
 import unittest
 from datetime import date
+from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -61,6 +61,39 @@ class DecisionTests(unittest.TestCase):
             ["release/2026-12-08"],
         )[0])
 
+    def test_empty_or_whitespace_base_and_head_refs_fail_closed(self):
+        for field in ("base", "head"):
+            for value in ("", "   ", "\t"):
+                payload = event()
+                payload["pull_request"][field]["ref"] = value
+                with self.subTest(field=field, value=value):
+                    with self.assertRaises(guard.GuardError):
+                        guard.evaluate(payload, ["release/2026-12-08"])
+
+    def test_non_string_base_and_head_refs_fail_closed(self):
+        for field in ("base", "head"):
+            for value in (None, 42, []):
+                payload = event()
+                payload["pull_request"][field]["ref"] = value
+                with self.subTest(field=field, value=value):
+                    with self.assertRaises(guard.GuardError):
+                        guard.evaluate(payload, ["release/2026-12-08"])
+
+    def test_old_release_base_is_blocked_with_latest_release_command(self):
+        allowed, message = guard.evaluate(
+            event(base="release/2026-12-07"),
+            ["release/2026-12-07", "release/2026-12-08"],
+        )
+        self.assertFalse(allowed)
+        self.assertIn("gh pr edit 42 --base release/2026-12-08", message)
+
+    def test_latest_release_base_is_allowed(self):
+        allowed, _ = guard.evaluate(
+            event(base="release/2026-12-08"),
+            ["release/2026-12-07", "release/2026-12-08"],
+        )
+        self.assertTrue(allowed)
+
     def test_allow_main_base_label_is_explicit_exception(self):
         self.assertTrue(guard.evaluate(
             event(labels=["allow-main-base"]),
@@ -94,6 +127,43 @@ class DecisionTests(unittest.TestCase):
             with self.subTest(payload=payload):
                 with self.assertRaises(guard.GuardError):
                     guard.evaluate(payload, ["release/2026-12-08"])
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_workflow_recomputes_for_label_changes_and_disables_checkout_credentials(self):
+        workflow_path = (
+            Path(__file__).resolve().parents[2]
+            / ".github" / "workflows" / "pr-base-release-guard.yml"
+        )
+        lines = workflow_path.read_text(encoding="utf-8").splitlines()
+
+        def section(start: str, indent: int) -> list[str]:
+            start_index = next(
+                index for index, line in enumerate(lines)
+                if line.strip() == start and len(line) - len(line.lstrip()) == indent
+            )
+            result = []
+            for line in lines[start_index + 1:]:
+                if line.strip() and len(line) - len(line.lstrip()) <= indent:
+                    break
+                result.append(line)
+            return result
+
+        pull_request = section("pull_request:", 2)
+        types_lines = [line.strip() for line in pull_request if line.strip().startswith("types:")]
+        self.assertEqual(len(types_lines), 1)
+        event_types = {
+            item.strip()
+            for item in types_lines[0].split("[", 1)[1].split("]", 1)[0].split(",")
+        }
+        self.assertIn("labeled", event_types)
+        self.assertIn("unlabeled", event_types)
+
+        checkout_options = section("with:", 8)
+        self.assertIn(
+            "persist-credentials: false",
+            [line.strip() for line in checkout_options],
+        )
 
 
 class ApiTests(unittest.TestCase):

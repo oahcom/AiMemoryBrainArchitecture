@@ -8,7 +8,6 @@ import os
 import re
 import sys
 import urllib.error
-import urllib.parse
 import urllib.request
 from datetime import date
 
@@ -84,18 +83,33 @@ def evaluate(event: dict, branches: list[str]) -> tuple[bool, str]:
     head = pull.get("head")
     labels = pull.get("labels")
     if not isinstance(base, dict) or not isinstance(base.get("ref"), str):
-        raise GuardError("pull_request base ref is missing")
+        raise GuardError("pull_request base ref is missing or malformed")
     if not isinstance(head, dict) or not isinstance(head.get("ref"), str):
-        raise GuardError("pull_request head ref is missing")
+        raise GuardError("pull_request head ref is missing or malformed")
     if not isinstance(labels, list):
         raise GuardError("pull_request labels are missing or malformed")
 
     base_ref = base["ref"]
     head_ref = head["ref"]
+    if not base_ref.strip() or base_ref != base_ref.strip():
+        raise GuardError("pull_request base ref is empty or contains surrounding whitespace")
+    if not head_ref.strip() or head_ref != head_ref.strip():
+        raise GuardError("pull_request head ref is empty or contains surrounding whitespace")
     label_names = {
         item["name"] for item in labels
         if isinstance(item, dict) and isinstance(item.get("name"), str)
     }
+    active = latest_release(branches)
+    if active is None:
+        if base_ref == "main":
+            return True, "no valid release/YYYY-MM-DD branch exists; guard is not applicable"
+        return True, f"PR base is {base_ref!r}; no valid release branch exists"
+
+    if base_ref.startswith("release/") and base_ref != active:
+        return False, (
+            f"pull requests must target the latest release branch {active}, not {base_ref}. "
+            f"Run: gh pr edit {pull.get('number', '<PR_NUMBER>')} --base {active}"
+        )
     if base_ref != "main":
         return True, f"PR base is {base_ref!r}; no main-base violation"
     if "allow-main-base" in label_names:
@@ -103,9 +117,6 @@ def evaluate(event: dict, branches: list[str]) -> tuple[bool, str]:
     if release_date(head_ref) is not None:
         return True, f"release promotion from {head_ref} is permitted"
 
-    active = latest_release(branches)
-    if active is None:
-        return True, "no valid release/YYYY-MM-DD branch exists; guard is not applicable"
     return False, (
         f"ordinary pull requests must target {active}, not main. "
         f"Run: gh pr edit {pull.get('number', '<PR_NUMBER>')} --base {active}"
