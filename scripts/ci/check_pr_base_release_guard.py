@@ -75,7 +75,9 @@ def read_release_branches(repository: str, token: str, api_url: str) -> list[str
             raise GuardError("branch pagination exceeded the safety limit")
 
 
-def evaluate(event: dict, branches: list[str]) -> tuple[bool, str]:
+def evaluate(
+    event: dict, branches: list[str], repository: str | None = None
+) -> tuple[bool, str]:
     pull = event.get("pull_request") if isinstance(event, dict) else None
     if not isinstance(pull, dict):
         raise GuardError("pull_request event payload is missing pull_request")
@@ -91,6 +93,17 @@ def evaluate(event: dict, branches: list[str]) -> tuple[bool, str]:
 
     base_ref = base["ref"]
     head_ref = head["ref"]
+    base_repo = base.get("repo")
+    if isinstance(base_repo, dict):
+        target_repository = base_repo.get("full_name")
+        if not isinstance(target_repository, str) or not REPOSITORY_RE.fullmatch(target_repository):
+            raise GuardError("pull_request base repository is missing or malformed")
+    elif base_repo is None:
+        target_repository = repository or os.environ.get("GITHUB_REPOSITORY", "")
+        if not isinstance(target_repository, str) or not REPOSITORY_RE.fullmatch(target_repository):
+            raise GuardError("target repository is missing or malformed")
+    else:
+        raise GuardError("pull_request base repository is malformed")
     if not base_ref.strip() or base_ref != base_ref.strip():
         raise GuardError("pull_request base ref is empty or contains surrounding whitespace")
     if not head_ref.strip() or head_ref != head_ref.strip():
@@ -114,7 +127,14 @@ def evaluate(event: dict, branches: list[str]) -> tuple[bool, str]:
         return True, f"PR base is {base_ref!r}; no main-base violation"
     if "allow-main-base" in label_names:
         return True, "allow-main-base label explicitly permits this infrastructure PR"
-    if release_date(head_ref) is not None:
+    head_repo = head.get("repo")
+    head_repository = head_repo.get("full_name") if isinstance(head_repo, dict) else None
+    same_repository = (
+        isinstance(head_repository, str)
+        and REPOSITORY_RE.fullmatch(head_repository) is not None
+        and head_repository.casefold() == target_repository.casefold()
+    )
+    if release_date(head_ref) is not None and same_repository:
         return True, f"release promotion from {head_ref} is permitted"
 
     return False, (
@@ -136,7 +156,7 @@ def main() -> int:
             os.environ.get("GITHUB_TOKEN", ""),
             os.environ.get("GITHUB_API_URL", "https://api.github.com"),
         )
-        allowed, message = evaluate(event, branches)
+        allowed, message = evaluate(event, branches, repository=repository)
     except (OSError, json.JSONDecodeError, GuardError) as exc:
         print(f"::error::{exc}", file=sys.stderr)
         return 2

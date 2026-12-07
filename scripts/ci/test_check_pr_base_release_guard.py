@@ -12,13 +12,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_pr_base_release_guard as guard
 
 
-def event(base="main", head="feat/example", labels=None, number=42):
+def event(
+    base="main", head="feat/example", labels=None, number=42,
+    base_repo="oahcom/AiMemoryBrainArchitecture",
+    head_repo="oahcom/AiMemoryBrainArchitecture",
+):
     return {
         "number": number,
         "pull_request": {
             "number": number,
-            "base": {"ref": base},
-            "head": {"ref": head},
+            "base": {"ref": base, "repo": {"full_name": base_repo}},
+            "head": {
+                "ref": head,
+                "repo": {"full_name": head_repo} if head_repo is not None else None,
+            },
             "labels": [{"name": name} for name in (labels or [])],
         },
     }
@@ -100,11 +107,44 @@ class DecisionTests(unittest.TestCase):
             ["release/2026-12-08"],
         )[0])
 
-    def test_release_source_branch_is_promotion_exception(self):
+    def test_same_repository_release_source_is_promotion_exception(self):
         self.assertTrue(guard.evaluate(
-            event(head="release/2026-12-07"),
+            event(head="release/2026-12-08"),
             ["release/2026-12-08"],
         )[0])
+
+    def test_same_repository_comparison_ignores_case(self):
+        self.assertTrue(guard.evaluate(
+            event(
+                head="release/2026-12-08",
+                base_repo="OAHCOM/AiMemoryBrainArchitecture",
+                head_repo="oahcom/aimemorybrainarchitecture",
+            ),
+            ["release/2026-12-08"],
+        )[0])
+
+    def test_fork_release_source_cannot_bypass_main_base_guard(self):
+        allowed, message = guard.evaluate(
+            event(
+                head="release/2099-01-01",
+                head_repo="attacker/AiMemoryBrainArchitecture",
+            ),
+            ["release/2026-12-08"],
+        )
+        self.assertFalse(allowed)
+        self.assertIn("ordinary pull requests must target", message)
+
+    def test_missing_or_null_head_repository_cannot_bypass_main_base_guard(self):
+        for missing in (False, True):
+            payload = event(head="release/2026-12-08")
+            if missing:
+                del payload["pull_request"]["head"]["repo"]
+            else:
+                payload["pull_request"]["head"]["repo"] = None
+            with self.subTest(missing=missing):
+                allowed, message = guard.evaluate(payload, ["release/2026-12-08"])
+                self.assertFalse(allowed)
+                self.assertIn("ordinary pull requests must target", message)
 
     def test_invalid_release_source_is_not_promotion_exception(self):
         self.assertFalse(guard.evaluate(
