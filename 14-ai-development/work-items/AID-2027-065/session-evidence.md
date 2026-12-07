@@ -60,7 +60,8 @@ implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 - Pull request: #2870
 - Branch: `docs/pure-arch-m21-reviews-breakthrough-md`
 - Initial authoring base (historical): `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
-- Reconciled PR target baseline: `origin/release/2026-12-07@52dd4e8b09740348825ac8e340dbf07493340f06`
+- Reconciled PR target baseline: `origin/release/2026-12-07@986d6d968bfeb906821df1a9f1eb4bed66b15c9b`
+- Baseline reconciliation exception: Owner retrospective baseline-reconciliation exception approved; active PR base is release/2026-12-07.
 - Original task HEAD: `8bc9df37f6af5fa8decb95f47627c9e6344f19da`
 - Date: `2026-12-06`
 - Owner instruction provenance: prompt-v1.md records the Wave 23 (2026-12-06) narrow Session Evidence procedural-exception instruction; SHA-256 `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`; Git blob `1370b6de379bd1e534e1427d73bf6d0f36a38046`; no independent authorization credential is retained in the repository; independent authorization verification_status: PENDING

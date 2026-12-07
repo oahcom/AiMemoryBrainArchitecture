@@ -23,7 +23,7 @@ The essential distinction is:
 - T1 completion does not depend on T2 completion.
 - A physical-erasure claim must match the verified assurance level.
 
-The architecture decision is approved. Production safety is not thereby certified.
+The historical decision set was Owner-approved; the current amended V3 contract text is Draft and pending Owner re-approval. Production safety is not thereby certified.
 
 ## 2. Frozen Forget Contract
 

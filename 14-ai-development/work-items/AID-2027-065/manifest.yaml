@@ -15,14 +15,15 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: main
-base_commit_sha: "6cbcc2521611c11ef977fb02a85c71eaf3cc02bb"
+base_branch: release/2026-12-07
+base_commit_sha: "986d6d968bfeb906821df1a9f1eb4bed66b15c9b"
 initial_authoring_base:
   branch: main
   commit_sha: "6cbcc2521611c11ef977fb02a85c71eaf3cc02bb"
 reconciled_pr_target_base:
   branch: release/2026-12-07
-  commit_sha: "52dd4e8b09740348825ac8e340dbf07493340f06"
+  commit_sha: "986d6d968bfeb906821df1a9f1eb4bed66b15c9b"
+baseline_reconciliation_exception: "Owner retrospective baseline-reconciliation exception approved; active PR base is release/2026-12-07."
 prompt_file: "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
 prompt_sha256: "dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d"
 prompt_bytes: 2972
