@@ -50,13 +50,18 @@ impl BatchSealAuthority {
     pub fn generate() -> Self {
         let authority_id = NEXT_AUTHORITY_ID.fetch_add(1, Ordering::Relaxed);
         let mut secret = [0u8; 32];
-        for lane in 0u64..4 {
-            let mut hasher = RandomState::new().build_hasher();
-            hasher.write_u64(authority_id);
-            hasher.write_u64(lane);
-            let word = hasher.finish().to_be_bytes();
-            let start = (lane as usize) * 8;
-            secret[start..start + 8].copy_from_slice(&word);
+        let os_ok = std::fs::File::open("/dev/urandom")
+            .and_then(|mut file| std::io::Read::read_exact(&mut file, &mut secret))
+            .is_ok();
+        if !os_ok {
+            for lane in 0u64..4 {
+                let mut hasher = RandomState::new().build_hasher();
+                hasher.write_u64(authority_id);
+                hasher.write_u64(lane);
+                let word = hasher.finish().to_be_bytes();
+                let start = (lane as usize) * 8;
+                secret[start..start + 8].copy_from_slice(&word);
+            }
         }
         Self { authority_id, secret }
     }
@@ -238,7 +243,6 @@ fn compute_seal_tag<T: VerifiedItemDigest>(
 ) -> [u8; 32] {
     let mut payload = Vec::with_capacity(128 + items.len() * 64);
     payload.extend_from_slice(b"aimba.verified_candidate_batch.seal.v1\0");
-    payload.extend_from_slice(secret);
     payload.extend_from_slice(&authority_id.to_be_bytes());
     push_len_prefixed(&mut payload, stamp.tenant_id.as_bytes());
     payload.extend_from_slice(&stamp.permission_epoch.value().to_be_bytes());
@@ -249,8 +253,24 @@ fn compute_seal_tag<T: VerifiedItemDigest>(
         let digest = item.verified_item_digest();
         push_len_prefixed(&mut payload, digest.as_bytes());
     }
-    payload.extend_from_slice(secret);
-    sha256_bytes(&payload)
+    hmac_sha256(secret, &payload)
+}
+
+fn hmac_sha256(key: &[u8], msg: &[u8]) -> [u8; 32] {
+    let mut block = [0u8; 64];
+    if key.len() > 64 {
+        block[..32].copy_from_slice(&sha256_bytes(key));
+    } else {
+        block[..key.len()].copy_from_slice(key);
+    }
+    let mut ipad = Vec::with_capacity(64 + msg.len());
+    for byte in block { ipad.push(byte ^ 0x36); }
+    ipad.extend_from_slice(msg);
+    let inner = sha256_bytes(&ipad);
+    let mut opad = [0u8; 96];
+    for (i, byte) in block.into_iter().enumerate() { opad[i] = byte ^ 0x5c; }
+    opad[64..96].copy_from_slice(&inner);
+    sha256_bytes(&opad)
 }
 
 fn sha256_bytes(input: &[u8]) -> [u8; 32] {
@@ -361,6 +381,19 @@ mod tests {
         assert_eq!(
             hex(sha256_bytes(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")),
             "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+        );
+    }
+
+    #[test]
+    fn hmac_sha256_matches_rfc_4231_known_answer_vectors() {
+        let hex = |bytes: [u8; 32]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        assert_eq!(
+            hex(hmac_sha256(&[0x0bu8; 20], b"Hi There")),
+            "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
+        );
+        assert_eq!(
+            hex(hmac_sha256(b"Jefe", b"what do ya want for nothing?")),
+            "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
         );
     }
 }

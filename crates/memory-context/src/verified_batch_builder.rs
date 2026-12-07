@@ -69,15 +69,17 @@ impl VerifiedItemDigest for ContextCandidate {
 }
 
 /// Composition-root context builder holding an immutable verification-only
-/// [`BatchSealVerifier`]. Callers cannot supply an ad-hoc authority at call time.
+/// [`BatchSealVerifier`] and bound `expected_tenant`. Callers cannot supply an
+/// ad-hoc authority or cross-tenant batch at call time.
 #[derive(Clone, Debug)]
 pub struct VerifiedContextBuilder {
     verifier: BatchSealVerifier,
+    expected_tenant: String,
 }
 
 impl VerifiedContextBuilder {
-    pub fn new(verifier: BatchSealVerifier) -> Self {
-        Self { verifier }
+    pub fn new(verifier: BatchSealVerifier, expected_tenant: impl Into<String>) -> Self {
+        Self { verifier, expected_tenant: expected_tenant.into() }
     }
 
     pub fn build_context(
@@ -95,6 +97,7 @@ impl VerifiedContextBuilder {
             budget,
             batch,
             &self.verifier,
+            &self.expected_tenant,
             current_epoch,
             current_fence,
         )
@@ -103,21 +106,25 @@ impl VerifiedContextBuilder {
 
 /// Type-gated context builder accepting only a sealed [`VerifiedCandidateBatch`].
 ///
-/// Verifies the verifier-bound seal tag and revalidates revocation epoch and
-/// forget-fence freshness in O(1) before any candidate validation, budget
-/// selection, or rendering runs. Forged or stale batches fail closed immediately.
+/// Verifies the verifier-bound seal tag, revalidates revocation epoch and
+/// forget-fence freshness in O(1), and enforces `stamp.tenant_id() == expected_tenant`
+/// before any candidate validation, budget selection, or rendering runs.
 pub fn build_context_from_verified_batch(
     identity: ContextIdentity,
     context_version: u64,
     budget: ContextBudget,
     batch: VerifiedCandidateBatch<ContextCandidate>,
     seal_verifier: &BatchSealVerifier,
+    expected_tenant: &str,
     current_epoch: PermissionEpoch,
     current_fence: ForgetFenceCursor,
 ) -> Result<ContextBuildOutcome, ContextError> {
-    let (_stamp, items) = batch
+    let (stamp, items) = batch
         .verify_and_unpack(seal_verifier, current_epoch, current_fence)
         .map_err(ContextError::BatchFreshness)?;
+    if expected_tenant.trim().is_empty() || stamp.tenant_id() != expected_tenant {
+        return Err(ContextError::ContextMismatch);
+    }
 
     build_context_with_selection(identity, context_version, budget, items)
 }
@@ -195,7 +202,7 @@ mod tests {
         ];
         let batch = VerifiedCandidateBatch::seal(&seal_authority, stamp(epoch, fence), candidates.clone());
         let outcome = build_context_from_verified_batch(
-            identity(), 3, budget(), batch, &verifier, epoch, fence,
+            identity(), 3, budget(), batch, &verifier, "tenant-1", epoch, fence,
         ).unwrap();
         let expected = build_context_with_selection(identity(), 3, budget(), candidates).unwrap();
         assert_eq!(outcome, expected);
@@ -217,7 +224,7 @@ mod tests {
         );
         let invalid_budget = ContextBudget { max_entries: 0, max_rendered_bytes: 0 };
         let err = build_context_from_verified_batch(
-            identity(), 1, invalid_budget, batch, &verifier, current_epoch, fence,
+            identity(), 1, invalid_budget, batch, &verifier, "tenant-1", current_epoch, fence,
         ).unwrap_err();
         assert_eq!(err, ContextError::BatchFreshness(BatchFreshnessError::PermissionEpochStale {
             verified: verified_epoch, current: current_epoch,
@@ -236,7 +243,7 @@ mod tests {
             vec![candidate("a", ContextTier::P0, 1, "ok")],
         );
         let err = build_context_from_verified_batch(
-            identity(), 0, budget(), batch, &verifier, epoch, current_fence,
+            identity(), 0, budget(), batch, &verifier, "tenant-1", epoch, current_fence,
         ).unwrap_err();
         assert_eq!(err, ContextError::BatchFreshness(BatchFreshnessError::ForgetFenceStale {
             verified: verified_fence, current: current_fence,
@@ -256,7 +263,7 @@ mod tests {
         );
         let invalid_budget = ContextBudget { max_entries: 0, max_rendered_bytes: 0 };
         let err = build_context_from_verified_batch(
-            identity(), 0, invalid_budget, forged_batch, &trusted_verifier, epoch, fence,
+            identity(), 0, invalid_budget, forged_batch, &trusted_verifier, "tenant-1", epoch, fence,
         ).unwrap_err();
         assert_eq!(err, ContextError::BatchFreshness(BatchFreshnessError::InvalidSeal));
     }
@@ -265,7 +272,7 @@ mod tests {
     fn verified_context_builder_accepts_trusted_and_rejects_forged_authority_batch() {
         let trusted_authority = BatchSealAuthority::generate();
         let forged_authority = BatchSealAuthority::generate();
-        let builder = VerifiedContextBuilder::new(trusted_authority.verifier());
+        let builder = VerifiedContextBuilder::new(trusted_authority.verifier(), "tenant-1");
         let (epoch, fence) = (PermissionEpoch::new(5), ForgetFenceCursor::new(12));
 
         let forged_batch = VerifiedCandidateBatch::seal(
@@ -288,5 +295,29 @@ mod tests {
             .unwrap();
         assert_eq!(outcome.snapshot.entries.len(), 1);
         assert_eq!(outcome.snapshot.entries[0].rendered_content, "trusted");
+    }
+
+    #[test]
+    fn verified_context_builder_fails_closed_on_cross_tenant_batch() {
+        let authority = BatchSealAuthority::generate();
+        let builder_b = VerifiedContextBuilder::new(authority.verifier(), "tenant-b");
+        let (epoch, fence) = (PermissionEpoch::new(5), ForgetFenceCursor::new(12));
+        let stamp_a = BatchVerificationStamp::new(
+            "tenant-a",
+            epoch,
+            fence,
+            CanonicalCommitCursor::new(100),
+        )
+        .unwrap();
+        let batch_a = VerifiedCandidateBatch::seal(
+            &authority,
+            stamp_a,
+            vec![candidate("a", ContextTier::P0, 1, "tenant-a-secret")],
+        );
+
+        let err = builder_b
+            .build_context(identity(), 1, budget(), batch_a, epoch, fence)
+            .unwrap_err();
+        assert_eq!(err, ContextError::ContextMismatch);
     }
 }
