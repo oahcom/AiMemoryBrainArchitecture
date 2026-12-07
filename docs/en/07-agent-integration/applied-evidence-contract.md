@@ -43,6 +43,7 @@ document_metadata:
     canonical_conflict_resolution: null
     normative_status: Normative
   bilingual_counterpart:
+    source: "07-agent-integration/applied-evidence-contract.md"
     en: "docs/en/07-agent-integration/applied-evidence-contract.md"
     zh-CN: "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
 ---
