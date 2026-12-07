@@ -13,7 +13,7 @@ document_metadata:
         value: "bbc278401e1deb01670d582effab4c5df38030efc58cb3932c625e4585bccd95"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "07-agent-integration/agent-integration-architecture-completion.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "权威英文源文件的中文镜像；不代表 Owner 裁决或 Runtime 验证。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
