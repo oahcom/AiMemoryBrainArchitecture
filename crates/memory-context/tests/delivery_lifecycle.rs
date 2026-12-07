@@ -311,3 +311,218 @@ fn supersede_requires_existing_replacement() {
     assert!(lifecycle.supersede(&old, delivery("missing")).is_err());
     assert_eq!(lifecycle.state(&old), Some(&DeliveryState::Pending));
 }
+
+#[test]
+fn canonical_stage_progression_retains_unforgeable_evidence() {
+    use memory_domain::delivery_stage::{
+        AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, DeliveryTransitionError,
+        ReceivedEvidence,
+    };
+    use memory_domain::{CanonicalCommitCursor, OpaqueId};
+
+    let (mut lifecycle, id) = setup(3, "delivery-stage-1");
+    assert_eq!(lifecycle.canonical_stage(&id), Some(DeliveryStage::Pending));
+    let initial_evidence = lifecycle.stage_evidence(&id).unwrap();
+    assert!(initial_evidence.received().is_none());
+    assert!(initial_evidence.accepted().is_none());
+    assert!(initial_evidence.applied().is_none());
+
+    lifecycle.record_attempt(first(&id, "attempt-1")).unwrap();
+    lifecycle.mark_delivered(&id).unwrap();
+    assert_eq!(
+        lifecycle.canonical_stage(&id),
+        Some(DeliveryStage::Delivered)
+    );
+
+    let delivery_oid = OpaqueId::new(id.as_str()).unwrap();
+    let received = ReceivedEvidence::new(
+        delivery_oid.clone(),
+        OpaqueId::new("receiver-1").unwrap(),
+        "2026-12-08T00:00:00Z",
+        "sha256:transport-digest-1",
+    )
+    .unwrap();
+    lifecycle.record_received(&id, received.clone()).unwrap();
+    assert_eq!(
+        lifecycle.canonical_stage(&id),
+        Some(DeliveryStage::Received)
+    );
+    assert_eq!(
+        lifecycle.stage_evidence(&id).unwrap().received(),
+        Some(&received)
+    );
+
+    let accepted = AcceptedEvidence::new(
+        delivery_oid.clone(),
+        OpaqueId::new("acceptor-1").unwrap(),
+        "2026-12-08T00:00:01Z",
+        OpaqueId::new("ev-received-1").unwrap(),
+    )
+    .unwrap();
+    lifecycle.record_accepted(&id, accepted.clone()).unwrap();
+    assert_eq!(
+        lifecycle.canonical_stage(&id),
+        Some(DeliveryStage::Accepted)
+    );
+    assert_eq!(
+        lifecycle.stage_evidence(&id).unwrap().accepted(),
+        Some(&accepted)
+    );
+
+    let applied = AppliedEvidenceRef::new(
+        delivery_oid,
+        CanonicalCommitCursor::new(99),
+        "2026-12-08T00:00:02Z",
+        OpaqueId::new("ev-accepted-1").unwrap(),
+    )
+    .unwrap();
+    lifecycle.record_applied(&id, applied.clone()).unwrap();
+    assert_eq!(lifecycle.canonical_stage(&id), Some(DeliveryStage::Applied));
+
+    let evidence = lifecycle.stage_evidence(&id).unwrap();
+    assert_eq!(evidence.received(), Some(&received));
+    assert_eq!(evidence.accepted(), Some(&accepted));
+    assert_eq!(evidence.applied(), Some(&applied));
+    assert!(!lifecycle.can_retry(&id));
+
+    // Applied is terminal: re-recording received or superseding is rejected.
+    assert_eq!(
+        lifecycle.record_received(&id, received),
+        Err(ContextError::InvalidDeliveryStageTransition(
+            DeliveryTransitionError {
+                from: DeliveryStage::Applied,
+                to: DeliveryStage::Received,
+            }
+        ))
+    );
+    let replacement = delivery("delivery-stage-2");
+    lifecycle.enqueue(replacement.clone()).unwrap();
+    assert_eq!(
+        lifecycle.supersede(&id, replacement),
+        Err(ContextError::IneligibleLifecycle)
+    );
+}
+
+#[test]
+fn canonical_stage_rejects_illegal_skips_and_mismatched_delivery_evidence() {
+    use memory_domain::delivery_stage::{
+        AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, DeliveryTransitionError,
+        ReceivedEvidence,
+    };
+    use memory_domain::{CanonicalCommitCursor, OpaqueId};
+
+    let (mut lifecycle, id) = setup(3, "delivery-skip-1");
+    let oid = OpaqueId::new(id.as_str()).unwrap();
+
+    let received = ReceivedEvidence::new(
+        oid.clone(),
+        OpaqueId::new("receiver-1").unwrap(),
+        "2026-12-08T00:00:00Z",
+        "sha256:digest",
+    )
+    .unwrap();
+    let accepted = AcceptedEvidence::new(
+        oid.clone(),
+        OpaqueId::new("acceptor-1").unwrap(),
+        "2026-12-08T00:00:01Z",
+        OpaqueId::new("ev-rec").unwrap(),
+    )
+    .unwrap();
+    let applied = AppliedEvidenceRef::new(
+        oid,
+        CanonicalCommitCursor::new(7),
+        "2026-12-08T00:00:02Z",
+        OpaqueId::new("ev-acc").unwrap(),
+    )
+    .unwrap();
+
+    // Pending -> Applied / Accepted / Received are all illegal skips.
+    assert_eq!(
+        lifecycle.record_applied(&id, applied.clone()),
+        Err(ContextError::InvalidDeliveryStageTransition(
+            DeliveryTransitionError {
+                from: DeliveryStage::Pending,
+                to: DeliveryStage::Applied,
+            }
+        ))
+    );
+    assert_eq!(
+        lifecycle.record_accepted(&id, accepted.clone()),
+        Err(ContextError::InvalidDeliveryStageTransition(
+            DeliveryTransitionError {
+                from: DeliveryStage::Pending,
+                to: DeliveryStage::Accepted,
+            }
+        ))
+    );
+    assert_eq!(
+        lifecycle.record_received(&id, received.clone()),
+        Err(ContextError::InvalidDeliveryStageTransition(
+            DeliveryTransitionError {
+                from: DeliveryStage::Pending,
+                to: DeliveryStage::Received,
+            }
+        ))
+    );
+    assert_eq!(lifecycle.canonical_stage(&id), Some(DeliveryStage::Pending));
+    assert!(lifecycle.stage_evidence(&id).unwrap().received().is_none());
+    assert!(lifecycle.stage_evidence(&id).unwrap().accepted().is_none());
+    assert!(lifecycle.stage_evidence(&id).unwrap().applied().is_none());
+
+    // Advance to Delivered, then test Delivered -> Accepted / Applied skips.
+    lifecycle.record_attempt(first(&id, "attempt-1")).unwrap();
+    lifecycle.mark_delivered(&id).unwrap();
+
+    assert_eq!(
+        lifecycle.record_accepted(&id, accepted.clone()),
+        Err(ContextError::InvalidDeliveryStageTransition(
+            DeliveryTransitionError {
+                from: DeliveryStage::Delivered,
+                to: DeliveryStage::Accepted,
+            }
+        ))
+    );
+    assert_eq!(
+        lifecycle.record_applied(&id, applied.clone()),
+        Err(ContextError::InvalidDeliveryStageTransition(
+            DeliveryTransitionError {
+                from: DeliveryStage::Delivered,
+                to: DeliveryStage::Applied,
+            }
+        ))
+    );
+
+    // Evidence bound to a different delivery ID must be rejected.
+    let forged_received = ReceivedEvidence::new(
+        OpaqueId::new("other-delivery").unwrap(),
+        OpaqueId::new("receiver-1").unwrap(),
+        "2026-12-08T00:00:00Z",
+        "sha256:digest",
+    )
+    .unwrap();
+    assert_eq!(
+        lifecycle.record_received(&id, forged_received),
+        Err(ContextError::ContextMismatch)
+    );
+    assert_eq!(
+        lifecycle.canonical_stage(&id),
+        Some(DeliveryStage::Delivered)
+    );
+
+    // Advance to Received, then verify Received -> Applied skip is rejected.
+    lifecycle.record_received(&id, received).unwrap();
+    assert_eq!(
+        lifecycle.record_applied(&id, applied),
+        Err(ContextError::InvalidDeliveryStageTransition(
+            DeliveryTransitionError {
+                from: DeliveryStage::Received,
+                to: DeliveryStage::Applied,
+            }
+        ))
+    );
+    assert_eq!(
+        lifecycle.canonical_stage(&id),
+        Some(DeliveryStage::Received)
+    );
+    assert!(lifecycle.stage_evidence(&id).unwrap().applied().is_none());
+}

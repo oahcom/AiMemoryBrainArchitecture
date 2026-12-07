@@ -5,8 +5,9 @@
 //! external authorization and publication gates have succeeded.
 
 use memory_domain::{
-    scope_set_contains_all, ActorRef, DomainError, MemoryLifecycle, OpaqueId, ScopeRef, TaintSet,
-    TemporalRef, TimeValue,
+    scope_set_contains_all, ActorRef, BatchFreshnessError, DeliveryTransitionError, DomainError,
+    ForgetFenceCursor, MemoryLifecycle, OpaqueId, PermissionEpoch, ScopeRef, TaintSet,
+    TemporalRef, TimeValue, VerifiedCandidateBatch,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -1812,6 +1813,26 @@ pub fn build_context(
         .map(|outcome| outcome.snapshot)
 }
 
+/// Type-gated context builder accepting only a sealed [`VerifiedCandidateBatch`].
+///
+/// Revalidates revocation epoch and forget-fence freshness in O(1) before any
+/// candidate validation, budget selection, or rendering runs. Stale batches
+/// fail closed immediately.
+pub fn build_context_from_verified_batch(
+    identity: ContextIdentity,
+    context_version: u64,
+    budget: ContextBudget,
+    batch: VerifiedCandidateBatch<ContextCandidate>,
+    current_epoch: PermissionEpoch,
+    current_fence: ForgetFenceCursor,
+) -> Result<ContextBuildOutcome, ContextError> {
+    batch
+        .revalidate_freshness(current_epoch, current_fence)
+        .map_err(ContextError::BatchFreshness)?;
+
+    build_context_with_selection(identity, context_version, budget, batch.into_items())
+}
+
 pub fn prepare_delivery_intent(
     delivery_id: OpaqueId,
     snapshot: &ContextSnapshot,
@@ -1919,6 +1940,8 @@ pub enum ContextError {
         version: u64,
         current: u64,
     },
+    InvalidDeliveryStageTransition(DeliveryTransitionError),
+    BatchFreshness(BatchFreshnessError),
 }
 
 impl std::fmt::Display for ContextError {
@@ -3181,6 +3204,112 @@ mod tests {
         assert_eq!(
             validate_snapshot(&empty_content),
             Err(ContextError::EmptyField("rendered_content"))
+        );
+    }
+
+    #[test]
+    fn build_context_from_verified_batch_succeeds_for_fresh_batch() {
+        use memory_domain::{BatchVerificationStamp, CanonicalCommitCursor};
+
+        let epoch = PermissionEpoch::new(5);
+        let fence = ForgetFenceCursor::new(12);
+        let stamp = BatchVerificationStamp::new(
+            "tenant-1",
+            epoch,
+            fence,
+            CanonicalCommitCursor::new(100),
+        )
+        .unwrap();
+        let candidates = vec![
+            candidate("b", ContextTier::P1, 2, "second"),
+            candidate("a", ContextTier::P0, 1, "first"),
+        ];
+        let batch = VerifiedCandidateBatch::seal(stamp, candidates.clone());
+
+        let outcome =
+            build_context_from_verified_batch(identity(), 3, budget(), batch, epoch, fence)
+                .unwrap();
+        let expected = build_context_with_selection(identity(), 3, budget(), candidates).unwrap();
+
+        assert_eq!(outcome, expected);
+        assert_eq!(outcome.snapshot.context_version, 3);
+        assert_eq!(outcome.snapshot.entries.len(), 2);
+        assert_eq!(outcome.snapshot.entries[0].entry_id, id("a"));
+    }
+
+    #[test]
+    fn build_context_from_verified_batch_fails_closed_on_epoch_drift() {
+        use memory_domain::{BatchVerificationStamp, CanonicalCommitCursor};
+
+        let verified_epoch = PermissionEpoch::new(5);
+        let current_epoch = PermissionEpoch::new(6);
+        let fence = ForgetFenceCursor::new(12);
+        let stamp = BatchVerificationStamp::new(
+            "tenant-1",
+            verified_epoch,
+            fence,
+            CanonicalCommitCursor::new(100),
+        )
+        .unwrap();
+        let batch = VerifiedCandidateBatch::seal(stamp, vec![candidate("a", ContextTier::P0, 1, "ok")]);
+
+        // Even with an invalid budget (max_entries = 0), freshness gate must fail closed first.
+        let invalid_budget = ContextBudget {
+            max_entries: 0,
+            max_rendered_bytes: 0,
+        };
+        let err = build_context_from_verified_batch(
+            identity(),
+            1,
+            invalid_budget,
+            batch,
+            current_epoch,
+            fence,
+        )
+        .unwrap_err();
+
+        assert_eq!(
+            err,
+            ContextError::BatchFreshness(BatchFreshnessError::PermissionEpochStale {
+                verified: verified_epoch,
+                current: current_epoch,
+            })
+        );
+    }
+
+    #[test]
+    fn build_context_from_verified_batch_fails_closed_on_forget_fence_drift() {
+        use memory_domain::{BatchVerificationStamp, CanonicalCommitCursor};
+
+        let epoch = PermissionEpoch::new(5);
+        let verified_fence = ForgetFenceCursor::new(12);
+        let current_fence = ForgetFenceCursor::new(13);
+        let stamp = BatchVerificationStamp::new(
+            "tenant-1",
+            epoch,
+            verified_fence,
+            CanonicalCommitCursor::new(100),
+        )
+        .unwrap();
+        let batch = VerifiedCandidateBatch::seal(stamp, vec![candidate("a", ContextTier::P0, 1, "ok")]);
+
+        // Even with an invalid context_version (0), freshness gate must fail closed first.
+        let err = build_context_from_verified_batch(
+            identity(),
+            0,
+            budget(),
+            batch,
+            epoch,
+            current_fence,
+        )
+        .unwrap_err();
+
+        assert_eq!(
+            err,
+            ContextError::BatchFreshness(BatchFreshnessError::ForgetFenceStale {
+                verified: verified_fence,
+                current: current_fence,
+            })
         );
     }
 }
@@ -4888,7 +5017,9 @@ pub use delivery_ledger::{
 
 pub mod delivery_lifecycle;
 
-pub use delivery_lifecycle::{AckOutcome, DeliveryLifecycle, DeliveryRecord, DeliveryState};
+pub use delivery_lifecycle::{
+    AckOutcome, DeliveryLifecycle, DeliveryRecord, DeliveryStageEvidence, DeliveryState,
+};
 
 mod budget;
 pub use budget::*;
@@ -4896,9 +5027,9 @@ pub use budget::*;
 pub mod observability;
 
 pub use observability::{
-    build_budget_sufficiency_report, summarize_delivery_lifecycle, BudgetSufficiencyReport,
-    BudgetUtilization, DeliveryLifecycleReport, DimensionOmission, ExclusionCount,
-    SufficiencyOutcomeKind,
+    build_budget_sufficiency_report, summarize_delivery_lifecycle, summarize_delivery_stages,
+    BudgetSufficiencyReport, BudgetUtilization, DeliveryLifecycleReport, DeliveryStageReport,
+    DimensionOmission, ExclusionCount, SufficiencyOutcomeKind,
 };
 pub mod sufficiency_report;
 

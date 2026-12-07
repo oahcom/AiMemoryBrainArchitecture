@@ -34,6 +34,7 @@ use crate::{
     ContextCandidate, DeliveryId, DeliveryLifecycle, DeliveryState, SelectionBudgetUsage,
     SufficiencyAssessment, SufficiencyDimension, SufficiencyOutcome, SufficiencyReport,
 };
+use memory_domain::delivery_stage::DeliveryStage;
 use std::collections::{BTreeMap, HashSet};
 
 /// Payload-free classification of a sufficiency outcome.
@@ -291,6 +292,52 @@ pub fn summarize_delivery_lifecycle(
         }
         if let Some(record) = lifecycle.record(delivery) {
             report.late_acks += record.late_ack_count();
+        }
+    }
+
+    report
+}
+
+/// Canonical delivery-stage tallies without high-cardinality delivery IDs.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct DeliveryStageReport {
+    pub pending: usize,
+    pub delivered: usize,
+    pub received: usize,
+    pub accepted: usize,
+    pub applied: usize,
+    pub rejected: usize,
+    pub expired: usize,
+    pub superseded: usize,
+    pub abandoned: usize,
+    /// Observed ids with no lifecycle record.
+    pub unknown_deliveries: usize,
+}
+
+/// Tally canonical [`DeliveryStage`] counts for `observed`, counting each
+/// distinct delivery id once without retaining any identifiers.
+pub fn summarize_delivery_stages(
+    lifecycle: &DeliveryLifecycle,
+    observed: &[DeliveryId],
+) -> DeliveryStageReport {
+    let mut report = DeliveryStageReport::default();
+
+    let mut seen = HashSet::new();
+    for delivery in observed {
+        if !seen.insert(delivery) {
+            continue;
+        }
+        match lifecycle.canonical_stage(delivery) {
+            Some(DeliveryStage::Pending) => report.pending += 1,
+            Some(DeliveryStage::Delivered) => report.delivered += 1,
+            Some(DeliveryStage::Received) => report.received += 1,
+            Some(DeliveryStage::Accepted) => report.accepted += 1,
+            Some(DeliveryStage::Applied) => report.applied += 1,
+            Some(DeliveryStage::Rejected) => report.rejected += 1,
+            Some(DeliveryStage::Expired) => report.expired += 1,
+            Some(DeliveryStage::Superseded) => report.superseded += 1,
+            Some(DeliveryStage::Abandoned) => report.abandoned += 1,
+            None => report.unknown_deliveries += 1,
         }
     }
 

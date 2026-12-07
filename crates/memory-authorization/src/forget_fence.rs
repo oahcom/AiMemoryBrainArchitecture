@@ -1,7 +1,11 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+#[cfg(feature = "extended-policy")]
+use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{HashMap, HashSet};
 
+#[cfg(feature = "extended-policy")]
 use memory_domain::{IssuerId, OpaqueId};
 
+#[cfg(feature = "extended-policy")]
 use crate::epoch_registry::PolicyDomain;
 use crate::{AuthorizationResourceRef, Timestamp};
 
@@ -98,6 +102,7 @@ impl FenceTimeBounds {
     }
 }
 
+#[cfg(feature = "extended-policy")]
 impl ForgetFenceState {
     fn as_wire(self) -> &'static str {
         match self {
@@ -119,7 +124,9 @@ impl ForgetFenceState {
     }
 }
 
+#[cfg(feature = "extended-policy")]
 const SNAPSHOT_TAG_V2: &str = "ff-snapshot/v2";
+#[cfg(feature = "extended-policy")]
 const SNAPSHOT_TAG_V3: &str = "ff-snapshot/v3";
 
 /// Pre-migration two-part snapshot: resource and state only.
@@ -127,6 +134,7 @@ const SNAPSHOT_TAG_V3: &str = "ff-snapshot/v3";
 /// The row carries no domain, so its owning scope is not knowable from the row
 /// itself. It is readable for migration accounting, never for restoring an
 /// attributed fence.
+#[cfg(feature = "extended-policy")]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ForgetFenceSnapshot {
     pub resource: AuthorizationResourceRef,
@@ -139,6 +147,7 @@ pub struct ForgetFenceSnapshot {
 /// The issuing authority is already a dimension of `PolicyDomain`, so this row
 /// carries no separate issuer column and there is no second column to keep
 /// consistent with the domain.
+#[cfg(feature = "extended-policy")]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ForgetFenceSnapshotV3 {
     pub domain: PolicyDomain,
@@ -147,6 +156,7 @@ pub struct ForgetFenceSnapshotV3 {
 }
 
 /// Result of reading a snapshot, with attribution stated explicitly.
+#[cfg(feature = "extended-policy")]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SnapshotAttribution {
     /// Policy-scope snapshot: the domain (tenant, grant domain, issuer) is known.
@@ -161,6 +171,7 @@ pub enum SnapshotAttribution {
 /// `PolicyDomain` carries a manual `Hash` and no ordering, so the ordered index
 /// keeps the same dimensions flattened. Issuer is compared by its string form,
 /// exactly like `PolicyDomain::hash` does.
+#[cfg(feature = "extended-policy")]
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct SnapshotKey {
     tenant: OpaqueId,
@@ -169,6 +180,7 @@ struct SnapshotKey {
     resource: AuthorizationResourceRef,
 }
 
+#[cfg(feature = "extended-policy")]
 impl SnapshotKey {
     fn new(domain: &PolicyDomain, resource: &AuthorizationResourceRef) -> Self {
         Self {
@@ -187,14 +199,17 @@ impl SnapshotKey {
     }
 }
 
+#[cfg(feature = "extended-policy")]
 fn resource_ref(value: &str) -> Result<AuthorizationResourceRef, ForgetFenceError> {
     AuthorizationResourceRef::new(value).map_err(|_| ForgetFenceError::AuthorizationIndeterminate)
 }
 
+#[cfg(feature = "extended-policy")]
 fn opaque(value: &str) -> Result<OpaqueId, ForgetFenceError> {
     OpaqueId::new(value).map_err(|_| ForgetFenceError::AuthorizationIndeterminate)
 }
 
+#[cfg(feature = "extended-policy")]
 fn issuer_id(value: &str) -> Result<IssuerId, ForgetFenceError> {
     IssuerId::new(value).map_err(|_| ForgetFenceError::AuthorizationIndeterminate)
 }
@@ -204,6 +219,7 @@ fn issuer_id(value: &str) -> Result<IssuerId, ForgetFenceError> {
 /// Writes go to the policy-scope format and, for readers that have not migrated
 /// yet, to the legacy two-part row. Reads prefer the policy-scope row and fall
 /// back to the legacy row only with [`SnapshotAttribution::Unknown`].
+#[cfg(feature = "extended-policy")]
 #[derive(Clone, Debug, Default)]
 pub struct ForgetFenceSnapshotStore {
     triple: BTreeMap<SnapshotKey, ForgetFenceState>,
@@ -211,6 +227,7 @@ pub struct ForgetFenceSnapshotStore {
     legacy_conflicts: BTreeSet<AuthorizationResourceRef>,
 }
 
+#[cfg(feature = "extended-policy")]
 impl ForgetFenceSnapshotStore {
     pub fn new() -> Self {
         Self::default()
@@ -480,6 +497,7 @@ impl ForgetFence {
     /// indeterminate, so protected operations are refused rather than allowed
     /// against a partially known fence. A fence instance represents one
     /// restored scope; a later attributed restore clears the mark.
+    #[cfg(feature = "extended-policy")]
     pub fn restore_scope(
         &mut self,
         snapshots: &ForgetFenceSnapshotStore,
@@ -956,6 +974,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "extended-policy")]
     fn domain(grant_domain: &str, issuer_id: &str) -> PolicyDomain {
         PolicyDomain::new(
             OpaqueId::new("tenant-a").unwrap(),
@@ -964,6 +983,7 @@ mod tests {
         )
     }
 
+    #[cfg(feature = "extended-policy")]
     fn triple(
         grant_domain: &str,
         issuer_id: &str,
@@ -977,10 +997,12 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "extended-policy")]
     fn legacy_only_store() -> ForgetFenceSnapshotStore {
         ForgetFenceSnapshotStore::decode("ff-snapshot/v2\tresource-1\tactive\n").unwrap()
     }
 
+    #[cfg(feature = "extended-policy")]
     #[test]
     fn triple_snapshot_roundtrip_keeps_scope_and_state() {
         let mut store = ForgetFenceSnapshotStore::new();
@@ -1023,6 +1045,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "extended-policy")]
     #[test]
     fn legacy_snapshot_is_readable_but_attribution_unknown() {
         let store = legacy_only_store();
@@ -1041,6 +1064,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "extended-policy")]
     #[test]
     fn dual_write_keeps_legacy_row_consistent_with_triple() {
         let mut store = ForgetFenceSnapshotStore::new();
@@ -1082,6 +1106,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "extended-policy")]
     #[test]
     fn inferring_a_domain_for_a_legacy_snapshot_is_an_error() {
         let store = legacy_only_store();
@@ -1105,6 +1130,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "extended-policy")]
     #[test]
     fn migration_window_mixed_stock_blocks_scope_load() {
         let mixed = [
@@ -1137,6 +1163,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "extended-policy")]
     #[test]
     fn legacy_read_retirement_needs_zero_stock_compat_and_owner_approval() {
         let mut store = ForgetFenceSnapshotStore::new();
@@ -1167,6 +1194,7 @@ mod tests {
         assert_eq!(store.legacy_read_retirement_gate(true, true), Ok(()));
     }
 
+    #[cfg(feature = "extended-policy")]
     #[test]
     fn unattributed_restore_fails_closed_until_attribution_succeeds() {
         let mut store = legacy_only_store();
@@ -1208,6 +1236,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "extended-policy")]
     #[test]
     fn conflicting_dual_writes_are_never_treated_as_attributed() {
         let mut store = ForgetFenceSnapshotStore::new();
@@ -1239,6 +1268,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "extended-policy")]
     #[test]
     fn policy_domain_issuer_dimension_partitions_fences() {
         let mut store = ForgetFenceSnapshotStore::new();

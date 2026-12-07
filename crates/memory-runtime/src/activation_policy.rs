@@ -102,8 +102,10 @@ pub struct ActivationGateContext {
 
 /// Versioned deterministic policy configuration.
 ///
-/// The weights used by this implementation are a baseline, not normative
-/// architecture constants. Thresholds and the risk ceiling are configurable.
+/// Thresholds and the risk ceiling are configurable. Prefer
+/// [`ScoringMode::SimpleRelevanceBaseline`] (via [`ActivationPolicyConfig::simple_baseline`]
+/// or [`ActivationPolicyEngine::simple_baseline`]); [`ScoringMode::ProvisionalEightDimWeighted`]
+/// is retained solely as a non-normative, unbenchmarked compatibility path.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ActivationPolicyConfig {
     pub policy_id: String,
@@ -112,6 +114,27 @@ pub struct ActivationPolicyConfig {
     pub defer_threshold_milli: u16,
     pub max_risk_for_auto_inject_milli: u16,
     pub remaining_token_budget: usize,
+}
+
+/// Scoring mode applied after Priority 1 hard authority/freshness gates pass.
+///
+/// Neither mode can bypass Priority 1 hard admission gates or Priority 2
+/// safety gates (unresolved conflicts, explicit recall, high-risk ceiling).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScoringMode {
+    /// Recommended benchmark-neutral baseline: scores solely on clamped
+    /// `semantic_relevance_milli` (`0..=1000`).
+    SimpleRelevanceBaseline,
+    /// Provisional, unbenchmarked 8-dimension fixed-weight heuristic retained
+    /// solely as a compatibility path for legacy callers and contract tests
+    /// asserting historical 8-dimension scores.
+    ProvisionalEightDimWeighted,
+}
+
+impl Default for ScoringMode {
+    fn default() -> Self {
+        Self::SimpleRelevanceBaseline
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -123,6 +146,30 @@ pub enum ActivationPolicyConfigError {
 }
 
 impl ActivationPolicyConfig {
+    /// Construct a standard configuration intended for [`ScoringMode::SimpleRelevanceBaseline`].
+    pub fn simple_baseline(
+        policy_id: impl Into<String>,
+        policy_version: impl Into<String>,
+        remaining_token_budget: usize,
+    ) -> Self {
+        Self {
+            policy_id: policy_id.into(),
+            policy_version: policy_version.into(),
+            recommend_now_threshold_milli: 700,
+            defer_threshold_milli: 400,
+            max_risk_for_auto_inject_milli: 700,
+            remaining_token_budget,
+        }
+    }
+
+    /// Build an [`ActivationPolicyEngine`] using an explicit [`ScoringMode`].
+    pub fn with_scoring_mode(
+        self,
+        scoring_mode: ScoringMode,
+    ) -> Result<ActivationPolicyEngine, ActivationPolicyConfigError> {
+        ActivationPolicyEngine::with_scoring_mode(self, scoring_mode)
+    }
+
     /// Validate policy identity and all configured milli-unit values.
     pub fn validate(&self) -> Result<(), ActivationPolicyConfigError> {
         if self.policy_id.trim().is_empty() {
@@ -202,12 +249,43 @@ pub struct ActivationAuditRecord {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ActivationPolicyEngine {
     config: ActivationPolicyConfig,
+    scoring_mode: ScoringMode,
 }
 
 impl ActivationPolicyEngine {
+    /// Construct an engine using the legacy [`ScoringMode::ProvisionalEightDimWeighted`]
+    /// compatibility path so existing callers and contract tests asserting
+    /// historical 8-dimension scores remain unbroken.
+    ///
+    /// New callers should prefer [`Self::simple_baseline`] or
+    /// [`Self::with_scoring_mode`].
     pub fn new(config: ActivationPolicyConfig) -> Result<Self, ActivationPolicyConfigError> {
+        Self::with_scoring_mode(config, ScoringMode::ProvisionalEightDimWeighted)
+    }
+
+    /// Construct an engine using the benchmark-neutral
+    /// [`ScoringMode::SimpleRelevanceBaseline`].
+    pub fn simple_baseline(
+        config: ActivationPolicyConfig,
+    ) -> Result<Self, ActivationPolicyConfigError> {
+        Self::with_scoring_mode(config, ScoringMode::SimpleRelevanceBaseline)
+    }
+
+    /// Construct an engine with an explicit [`ScoringMode`].
+    pub fn with_scoring_mode(
+        config: ActivationPolicyConfig,
+        scoring_mode: ScoringMode,
+    ) -> Result<Self, ActivationPolicyConfigError> {
         config.validate()?;
-        Ok(Self { config })
+        Ok(Self {
+            config,
+            scoring_mode,
+        })
+    }
+
+    /// Return the active [`ScoringMode`] for this engine.
+    pub fn scoring_mode(&self) -> ScoringMode {
+        self.scoring_mode
     }
 
     /// Evaluate one candidate against the configured token budget.
@@ -265,7 +343,7 @@ impl ActivationPolicyEngine {
             );
         }
 
-        let score_milli = Self::weighted_score_milli(&candidate.features);
+        let score_milli = self.score_milli(&candidate.features);
         let mut reason_codes = Vec::new();
 
         // Priority 2: preserve unresolved conflict information. This is
@@ -489,16 +567,32 @@ impl ActivationPolicyEngine {
         None
     }
 
-    /// Compute a deterministic 0..=1000 weighted baseline score.
+    fn score_milli(&self, features: &ActivationFeatures) -> u16 {
+        match self.scoring_mode {
+            ScoringMode::SimpleRelevanceBaseline => Self::simple_relevance_score_milli(features),
+            ScoringMode::ProvisionalEightDimWeighted => {
+                Self::provisional_eight_dim_weighted_score_milli(features)
+            }
+        }
+    }
+
+    /// Compute the benchmark-neutral 0..=1000 baseline score solely from
+    /// clamped `semantic_relevance_milli`.
+    fn simple_relevance_score_milli(features: &ActivationFeatures) -> u16 {
+        features.semantic_relevance_milli.min(1_000)
+    }
+
+    /// Compute the provisional, unbenchmarked 0..=1000 8-dimension weighted
+    /// compatibility score.
     ///
-    /// Weights are provisional and sum to 1,000:
+    /// Weights are unbenchmarked compatibility constants summing to 1,000:
     /// semantic 250, entity 100, temporal 100, decision impact 150,
     /// confidence 100, source trust 100, evidence 100, and inverse risk 100.
     ///
     /// Evidence balance is mapped from [-1000, 1000] to [0, 1000].
     /// Risk is a score penalty; the independent explicit-recall gate above
     /// still prevents high-risk candidates from being auto-injected.
-    fn weighted_score_milli(features: &ActivationFeatures) -> u16 {
+    fn provisional_eight_dim_weighted_score_milli(features: &ActivationFeatures) -> u16 {
         let semantic = u64::from(features.semantic_relevance_milli.min(1_000));
         let entity = u64::from(features.entity_match_milli.min(1_000));
         let temporal = u64::from(features.temporal_relevance_milli.min(1_000));
@@ -545,5 +639,181 @@ impl ActivationPolicyEngine {
             forget_fence_cursor: candidate.forget_fence_cursor,
             evaluated_at_unix_secs: candidate.evaluated_at_unix_secs,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_gate() -> ActivationGateContext {
+        ActivationGateContext {
+            required_scopes: BTreeSet::from(["memory:read".to_owned()]),
+            required_permission_epoch: PermissionEpoch::new(3),
+            required_commit_cursor: CanonicalCommitCursor::new(50),
+            commit_cursor_authority: CommitCursorAuthority::RequirePositive,
+            active_forget_fence_cursor: ForgetFenceCursor::new(10),
+            fenced_memory_ids: BTreeSet::new(),
+            verified_index_gap_state: GapState::KnownNoGap,
+            authority_verified: true,
+            require_candidate_fence_proof: true,
+            now_unix_secs: 1_000,
+        }
+    }
+
+    fn sample_candidate(id: &str, semantic_relevance_milli: u16) -> ActivationCandidate {
+        ActivationCandidate {
+            memory_id: id.to_owned(),
+            version_id: format!("{id}-v1"),
+            scope_id: "memory:read".to_owned(),
+            canonical_cursor: CanonicalCommitCursor::new(50),
+            forget_fence_cursor: Some(ForgetFenceCursor::new(10)),
+            permission_epoch: PermissionEpoch::new(3),
+            conflict_set_id: None,
+            evaluated_at_unix_secs: 1_000,
+            expires_at_unix_secs: None,
+            features: ActivationFeatures {
+                semantic_relevance_milli,
+                entity_match_milli: 0,
+                temporal_relevance_milli: 0,
+                decision_impact_milli: 0,
+                risk_sensitivity_milli: 0,
+                confidence_milli: 0,
+                source_trust_milli: 0,
+                evidence_balance: -1_000,
+                estimated_tokens: 10,
+                already_in_context: false,
+                has_unresolved_conflict: false,
+                lifecycle_eligible: true,
+                requires_explicit_recall: false,
+            },
+        }
+    }
+
+    #[test]
+    fn simple_relevance_baseline_scores_and_ranks_solely_by_semantic_relevance() {
+        assert_eq!(ScoringMode::default(), ScoringMode::SimpleRelevanceBaseline);
+
+        let engine = ActivationPolicyConfig::simple_baseline("baseline", "1", 100)
+            .with_scoring_mode(ScoringMode::SimpleRelevanceBaseline)
+            .expect("valid baseline config");
+        assert_eq!(engine.scoring_mode(), ScoringMode::SimpleRelevanceBaseline);
+
+        // High semantic relevance with zeroed-out auxiliary heuristic dimensions
+        // must score strictly by semantic_relevance_milli (clamped at 1_000).
+        let mut high_semantic = sample_candidate("mem-high-sem", 1_500);
+        high_semantic.features.entity_match_milli = 0;
+        high_semantic.features.temporal_relevance_milli = 0;
+        high_semantic.features.decision_impact_milli = 0;
+        high_semantic.features.confidence_milli = 0;
+        high_semantic.features.source_trust_milli = 0;
+        high_semantic.features.evidence_balance = -1_000;
+        high_semantic.features.risk_sensitivity_milli = 700; // at ceiling, not over
+
+        // Low semantic relevance with maxed-out auxiliary heuristic dimensions
+        // must NOT be inflated above its semantic_relevance_milli.
+        let mut low_semantic = sample_candidate("mem-low-sem", 350);
+        low_semantic.features.entity_match_milli = 1_000;
+        low_semantic.features.temporal_relevance_milli = 1_000;
+        low_semantic.features.decision_impact_milli = 1_000;
+        low_semantic.features.confidence_milli = 1_000;
+        low_semantic.features.source_trust_milli = 1_000;
+        low_semantic.features.evidence_balance = 1_000;
+        low_semantic.features.risk_sensitivity_milli = 0;
+
+        let mid_semantic = sample_candidate("mem-mid-sem", 550);
+
+        let decisions =
+            engine.evaluate_batch(&[high_semantic, mid_semantic, low_semantic], &sample_gate());
+
+        assert_eq!(decisions[0].score_milli, 1_000);
+        assert_eq!(decisions[0].outcome, ActivationOutcome::RecommendNow);
+        assert_eq!(decisions[1].score_milli, 550);
+        assert_eq!(decisions[1].outcome, ActivationOutcome::RecommendDeferred);
+        assert_eq!(decisions[2].score_milli, 350);
+        assert_eq!(decisions[2].outcome, ActivationOutcome::Exclude);
+        assert!(decisions[2]
+            .reason_codes
+            .contains(&ActivationReasonCode::LowRelevanceExcluded));
+        assert!(decisions[0].score_milli > decisions[1].score_milli);
+        assert!(decisions[1].score_milli > decisions[2].score_milli);
+    }
+
+    #[test]
+    fn simple_relevance_baseline_enforces_all_hard_gates_and_safety_gates() {
+        let engine = ActivationPolicyEngine::simple_baseline(
+            ActivationPolicyConfig::simple_baseline("baseline", "1", 100),
+        )
+        .expect("valid baseline engine");
+        let gate = sample_gate();
+
+        // Priority 1: forget fence overrides maximum semantic relevance.
+        let mut fenced_gate = gate.clone();
+        fenced_gate.fenced_memory_ids.insert("mem-fenced".to_owned());
+        let fenced = sample_candidate("mem-fenced", 1_000);
+        let decision = engine.evaluate_candidate(&fenced, &fenced_gate);
+        assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+        assert_eq!(decision.score_milli, 0);
+        assert!(decision
+            .reason_codes
+            .contains(&ActivationReasonCode::ForgetFenced));
+
+        // Priority 1: scope denial fails closed.
+        let mut wrong_scope = sample_candidate("mem-scope", 1_000);
+        wrong_scope.scope_id = "memory:secret".to_owned();
+        let decision = engine.evaluate_candidate(&wrong_scope, &gate);
+        assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+        assert_eq!(decision.score_milli, 0);
+        assert!(decision
+            .reason_codes
+            .contains(&ActivationReasonCode::ScopeDenied));
+
+        // Priority 1: index gap fails closed.
+        let mut gap_gate = gate.clone();
+        gap_gate.verified_index_gap_state = GapState::KnownGap;
+        let decision = engine.evaluate_candidate(&sample_candidate("mem-gap", 1_000), &gap_gate);
+        assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+        assert_eq!(decision.score_milli, 0);
+        assert!(decision
+            .reason_codes
+            .contains(&ActivationReasonCode::IndexGapOrUnverified));
+
+        // Priority 1: expired freshness fails closed.
+        let mut expired = sample_candidate("mem-expired", 1_000);
+        expired.expires_at_unix_secs = Some(1_000);
+        let decision = engine.evaluate_candidate(&expired, &gate);
+        assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+        assert_eq!(decision.score_milli, 0);
+        assert!(decision
+            .reason_codes
+            .contains(&ActivationReasonCode::ExpiredFreshness));
+
+        // Priority 2: high risk requires explicit recall even with max semantic relevance.
+        let mut high_risk = sample_candidate("mem-risk", 1_000);
+        high_risk.features.risk_sensitivity_milli = 701;
+        high_risk.features.source_trust_milli = 1_000;
+        high_risk.features.evidence_balance = 1_000;
+        let decision = engine.evaluate_candidate(&high_risk, &gate);
+        assert_eq!(decision.outcome, ActivationOutcome::RequireExplicitRecall);
+        assert_eq!(decision.score_milli, 1_000);
+        assert!(decision
+            .reason_codes
+            .contains(&ActivationReasonCode::HighRiskRequiresRecall));
+
+        // Priority 2: unresolved conflict + explicit recall are both preserved.
+        let mut disputed = sample_candidate("mem-disputed", 950);
+        disputed.conflict_set_id = Some("cs-9".to_owned());
+        disputed.features.has_unresolved_conflict = true;
+        disputed.features.requires_explicit_recall = true;
+        let decision = engine.evaluate_candidate(&disputed, &gate);
+        assert_eq!(decision.outcome, ActivationOutcome::RequireExplicitRecall);
+        assert_eq!(decision.score_milli, 950);
+        assert!(decision.conflict_warning.is_some());
+        assert!(decision
+            .reason_codes
+            .contains(&ActivationReasonCode::UnresolvedConflictPreserved));
+        assert!(decision
+            .reason_codes
+            .contains(&ActivationReasonCode::ExplicitRecallRequired));
     }
 }

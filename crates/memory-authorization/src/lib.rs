@@ -23,34 +23,43 @@ mod sealed {
 }
 
 pub mod audit;
+#[cfg(feature = "extended-policy")]
 pub mod break_glass;
+#[cfg(feature = "extended-policy")]
 pub mod decision_cache;
+#[cfg(feature = "extended-policy")]
 pub mod delegation;
+#[cfg(feature = "extended-policy")]
 mod delegation_validity;
 pub mod epoch_registry;
 pub mod evidence;
 pub mod forget_fence;
 pub mod issuer_trust;
+#[cfg(feature = "extended-policy")]
 mod obligation;
 pub mod payload_binding;
 pub mod revocation;
 pub mod scope_binding;
 
 pub use audit::{AuditRecordError, AuthorizationAuditRecord, ReasonCode};
+#[cfg(feature = "extended-policy")]
 pub use break_glass::{
     validate_break_glass, BreakGlassAuditRecord, BreakGlassError, BreakGlassGrant,
     BreakGlassGrantRef, BreakGlassObligation, MAX_BREAK_GLASS_LIFETIME_SECS,
     MAX_ORDINARY_LEASE_SECS, REQUIRED_APPROVER_COUNT,
 };
+#[cfg(feature = "extended-policy")]
 pub use decision_cache::{
-    AuthorizationDecisionCache, CacheEntryValidity, CachedDecisionEffect, DecisionCacheError,
-    DecisionCacheKey,
+    CacheEntry, CacheError, CacheLookup, CacheState, DecisionBindings, DecisionCache,
+    PolicyDecisionCacheKey, ValidityBounds,
 };
+#[cfg(feature = "extended-policy")]
 pub use delegation::{
     validate_delegation_chain, DelegationChain, DelegationChainV2, DelegationDepthConfig,
     DelegationError, DelegationGrant, DelegationGrantRef, DelegationGrantV2, EffectiveDelegation,
     EffectiveDelegationV2, MAX_DELEGATION_DEPTH, MAX_DELEGATION_HARD_DEPTH,
 };
+#[cfg(feature = "extended-policy")]
 pub use delegation_validity::{
     validate_delegation_validity_v2, DelegationEpochCheck, DelegationValidityError,
     DelegationValidityTarget,
@@ -71,6 +80,7 @@ pub use forget_fence::{
 pub use issuer_trust::{
     CredentialType, IssuerTrustError, IssuerTrustRegistry, TrustedIssuer, TrustedKey,
 };
+#[cfg(feature = "extended-policy")]
 pub use obligation::{
     enforce_obligations, BoundaryAttestation, CapabilityClaimedObligations, Obligation,
     ObligationError, ObligationReceipt, ObligationSet,
@@ -926,6 +936,65 @@ pub fn validate_optional_capability(
     let capability = capability.ok_or(AuthorizationError::MissingDecision)?;
 
     validate_capability(capability, target, domain, authority, replay_guard)
+}
+
+// ---------------------------------------------------------------------------
+// Unified PEP core entry point
+// ---------------------------------------------------------------------------
+
+/// Unified input for the core Policy Enforcement Point (PEP) trust chain.
+pub struct PepCoreInput<'a> {
+    pub capability: &'a AuthorizationCapability,
+    pub target: &'a AuthorizationTarget,
+    pub domain: &'a PolicyDomain,
+    pub authority: &'a dyn AuthorizationAuthority,
+    pub replay_guard: &'a CapabilityReplayGuard,
+    pub authenticated_context: &'a AuthenticatedContext,
+    pub payload_claims: &'a PayloadClaims,
+    pub scope_binding: &'a ScopeBinding,
+    pub required_dimensions: &'a RequiredDimensions,
+    pub forget_fence: &'a ForgetFence,
+    pub fence_operation: FenceOperation,
+    pub management_metadata_permitted: bool,
+}
+
+/// Errors returned by [`evaluate_pep_core`].
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum PepCoreError {
+    PayloadBinding(PayloadBindingMismatch),
+    ScopeBinding(ScopeBindingError),
+    ForgetFence(ForgetFenceError),
+    Authorization(AuthorizationError),
+}
+
+/// Evaluates the core PEP trust chain in fail-closed order:
+/// 1. Payload claim binding against the authenticated transport context.
+/// 2. Required scope dimension binding.
+/// 3. ForgetFence admission (before consuming the one-time replay guard).
+/// 4. Capability validation (decision ref, effect, principal, op, resource,
+///    audience, scopes, epoch watermark, expiry, revocation, revalidation, replay guard).
+pub fn evaluate_pep_core(input: &PepCoreInput<'_>) -> Result<FenceAdmissionReceipt, PepCoreError> {
+    verify_payload_binding(input.authenticated_context, input.payload_claims)
+        .map_err(PepCoreError::PayloadBinding)?;
+    validate_scope_binding(input.scope_binding, input.required_dimensions)
+        .map_err(PepCoreError::ScopeBinding)?;
+    let receipt = input
+        .forget_fence
+        .admit(
+            &input.target.resource,
+            input.fence_operation,
+            input.management_metadata_permitted,
+        )
+        .map_err(PepCoreError::ForgetFence)?;
+    validate_capability(
+        input.capability,
+        input.target,
+        input.domain,
+        input.authority,
+        input.replay_guard,
+    )
+    .map_err(PepCoreError::Authorization)?;
+    Ok(receipt)
 }
 
 // ---------------------------------------------------------------------------
@@ -2050,5 +2119,248 @@ mod forget_scope_tests {
         assert!(!forget_scope_matches("memory:forget", ""));
         assert!(!forget_scope_matches("memory:read", "memory-1"));
         assert!(!forget_scope_matches("memory:write", "memory-1"));
+    }
+}
+
+#[cfg(test)]
+mod pep_core_tests {
+    use super::*;
+    use memory_domain::{
+        ActorRef, AuthorizationDecisionData, AuthorizationDecisionKind, IssuerId, ScopeKind,
+        ScopeRef, I_DEV_BASELINE_ISSUER,
+    };
+
+    const NOW: &str = "2026-11-27T12:00:00Z";
+    const LATER: &str = "2026-11-27T13:00:00Z";
+
+    struct StaticAuthority {
+        high_watermark: PermissionEpoch,
+    }
+
+    impl sealed::Sealed for StaticAuthority {}
+
+    impl AuthorizationAuthority for StaticAuthority {
+        fn decide(
+            &self,
+            _request: &AuthorizationRequest,
+        ) -> Result<AuthorizationDecision, AuthorizationError> {
+            Err(AuthorizationError::AuthorityUnavailable)
+        }
+
+        fn revalidate(
+            &self,
+            _capability: &AuthorizationCapability,
+            _target: &AuthorizationTarget,
+        ) -> Result<(), AuthorizationError> {
+            Ok(())
+        }
+
+        fn permission_epoch_high_watermark(
+            &self,
+            _domain: &PolicyDomain,
+        ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
+            Ok((self.high_watermark, InvalidationSeq::new(0)))
+        }
+
+        fn is_decision_revoked(
+            &self,
+            _decision_ref: &AuthorizationDecisionRef,
+        ) -> Result<bool, AuthorizationError> {
+            Ok(false)
+        }
+
+        fn current_time(&self) -> Result<Timestamp, AuthorizationError> {
+            Timestamp::new(NOW)
+        }
+    }
+
+    fn fixture_capability(decision_id: &str, epoch: u64) -> AuthorizationCapability {
+        let scope_ref = ScopeRef {
+            scope_id: OpaqueId::new("scope-A").unwrap(),
+            scope_kind: ScopeKind::User,
+            namespace_key: "test-ns".to_owned(),
+        };
+        let decision = AuthorizationDecision::new(
+            AuthorizationEffect::Allow,
+            PrincipalRef::new("principal-1").unwrap(),
+            AuthorizationOperation::MemoryReadVersion,
+            AuthorizationResourceRef::new("memory-1").unwrap(),
+            ScopeSet::new(vec![scope_ref]).unwrap(),
+            PermissionEpoch::new(epoch),
+            AuthorizationDecisionRef::from_issued_data(AuthorizationDecisionData {
+                decision_id: OpaqueId::new(decision_id).unwrap(),
+                issuer: IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+                subject_digest: OpaqueId::new("a".repeat(64)).unwrap(),
+                issued_at: NOW.to_owned(),
+                decision_kind: AuthorizationDecisionKind::Approved,
+            })
+            .unwrap(),
+            PolicyRef::new("policy-1").unwrap(),
+            AuthorizationAudience::new("memory-storage").unwrap(),
+            Timestamp::new(NOW).unwrap(),
+            Timestamp::new(LATER).unwrap(),
+            true,
+        )
+        .unwrap();
+        VerifiedAuthorization::from_authority_decision(decision).into_capability()
+    }
+
+    fn fixture_target() -> AuthorizationTarget {
+        let scope_ref = ScopeRef {
+            scope_id: OpaqueId::new("scope-A").unwrap(),
+            scope_kind: ScopeKind::User,
+            namespace_key: "test-ns".to_owned(),
+        };
+        AuthorizationTarget::new(
+            PrincipalRef::new("principal-1").unwrap(),
+            AuthorizationOperation::MemoryReadVersion,
+            AuthorizationResourceRef::new("memory-1").unwrap(),
+            ScopeSet::new(vec![scope_ref]).unwrap(),
+            AuthorizationAudience::new("memory-storage").unwrap(),
+        )
+    }
+
+    fn fixture_domain() -> PolicyDomain {
+        PolicyDomain::new(
+            OpaqueId::new("tenant-1").unwrap(),
+            OpaqueId::new("grant-1").unwrap(),
+            IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+        )
+    }
+
+    fn fixture_auth_ctx() -> AuthenticatedContext {
+        AuthenticatedContext::authenticated(AuthenticatedContextData {
+            actor_ref: ActorRef::new("principal-1").unwrap(),
+            producer_id: None,
+            adapter_id: None,
+            tenant_id: OpaqueId::new("tenant-1").unwrap(),
+            project_id: None,
+            environment: OpaqueId::new("prod").unwrap(),
+            issuer_id: OpaqueId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+            policy_domain: Some(fixture_domain()),
+        })
+    }
+
+    fn fixture_scope_binding() -> ScopeBinding {
+        let mut binding = ScopeBinding::default();
+        binding.set_tenant(OpaqueId::new("tenant-1").unwrap()).unwrap();
+        binding
+            .set_environment(OpaqueId::new("prod").unwrap())
+            .unwrap();
+        binding
+    }
+
+    #[test]
+    fn pep_core_admits_valid_chain_and_returns_fence_receipt() {
+        let cap = fixture_capability("pep-ok-1", 2);
+        let target = fixture_target();
+        let domain = fixture_domain();
+        let authority = StaticAuthority {
+            high_watermark: PermissionEpoch::new(2),
+        };
+        let replay_guard = CapabilityReplayGuard::new();
+        let auth_ctx = fixture_auth_ctx();
+        let claims = PayloadClaims {
+            tenant_id: Some(OpaqueId::new("tenant-1").unwrap()),
+            ..PayloadClaims::default()
+        };
+        let scope_binding = fixture_scope_binding();
+        let fence = ForgetFence::new();
+
+        let receipt = evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::Read,
+            management_metadata_permitted: false,
+        })
+        .expect("valid core PEP chain must succeed");
+
+        assert_eq!(receipt.resource(), &target.resource);
+        assert_eq!(receipt.operation(), FenceOperation::Read);
+    }
+
+    #[test]
+    fn pep_core_rejects_fence_and_binding_errors_without_burning_replay_guard() {
+        let cap = fixture_capability("pep-fail-1", 2);
+        let target = fixture_target();
+        let domain = fixture_domain();
+        let authority = StaticAuthority {
+            high_watermark: PermissionEpoch::new(2),
+        };
+        let replay_guard = CapabilityReplayGuard::new();
+        let auth_ctx = fixture_auth_ctx();
+        let bad_claims = PayloadClaims {
+            tenant_id: Some(OpaqueId::new("tenant-other").unwrap()),
+            ..PayloadClaims::default()
+        };
+        let scope_binding = fixture_scope_binding();
+        let mut fence = ForgetFence::new();
+        fence.set_state(target.resource.clone(), ForgetFenceState::Active);
+
+        // 1. Payload binding mismatch fails closed first.
+        let err = evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &bad_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::Read,
+            management_metadata_permitted: false,
+        })
+        .unwrap_err();
+        assert!(matches!(err, PepCoreError::PayloadBinding(_)));
+
+        // 2. Active ForgetFence fails closed before replay guard consumption.
+        let ok_claims = PayloadClaims {
+            tenant_id: Some(OpaqueId::new("tenant-1").unwrap()),
+            ..PayloadClaims::default()
+        };
+        let err = evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &ok_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::Read,
+            management_metadata_permitted: false,
+        })
+        .unwrap_err();
+        assert_eq!(err, PepCoreError::ForgetFence(ForgetFenceError::ForgetFenceActive));
+
+        // 3. Clearing the fence allows the same unburned capability to succeed.
+        fence.set_state(target.resource.clone(), ForgetFenceState::Inactive);
+        assert!(evaluate_pep_core(&PepCoreInput {
+            capability: &cap,
+            target: &target,
+            domain: &domain,
+            authority: &authority,
+            replay_guard: &replay_guard,
+            authenticated_context: &auth_ctx,
+            payload_claims: &ok_claims,
+            scope_binding: &scope_binding,
+            required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
+            forget_fence: &fence,
+            fence_operation: FenceOperation::Read,
+            management_metadata_permitted: false,
+        })
+        .is_ok());
     }
 }

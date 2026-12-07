@@ -2422,3 +2422,11 @@ mod tests {
 
 pub mod conflict_set;
 pub use conflict_set::*;
+
+pub mod delivery_stage;
+pub use delivery_stage::{
+    AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, DeliveryTransitionError, ReceivedEvidence,
+};
+
+pub mod verified_batch;
+pub use verified_batch::{BatchFreshnessError, BatchVerificationStamp, VerifiedCandidateBatch};

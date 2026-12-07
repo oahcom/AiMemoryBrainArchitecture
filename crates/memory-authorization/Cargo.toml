@@ -10,5 +10,6 @@ memory-domain = { path = "../memory-domain" }
 
 [features]
 default = []
+extended-policy = []
 test-fixtures = []
 

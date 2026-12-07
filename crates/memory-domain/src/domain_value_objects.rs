@@ -236,6 +236,22 @@ impl ForgetFenceGeneration {
 
         Ok(Self(value))
     }
+
+    /// Returns the canonical unsigned decimal representation.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Explicit checked conversion to a positive SQLite `INTEGER` (`1..=i64::MAX`).
+    ///
+    /// Rejects `"0"` and any value above `i64::MAX` without silent truncation.
+    pub fn to_positive_sqlite_i64(&self) -> Result<i64, GenerationFormatError> {
+        let parsed = self.0.parse::<i64>().map_err(|_| GenerationFormatError)?;
+        if parsed <= 0 {
+            return Err(GenerationFormatError);
+        }
+        Ok(parsed)
+    }
 }
 
 impl std::fmt::Display for GenerationFormatError {
@@ -245,6 +261,41 @@ impl std::fmt::Display for GenerationFormatError {
 }
 
 impl std::error::Error for GenerationFormatError {}
+
+/// Authoritative watermark uniting ForgetFence generation, canonical commit
+/// cursor, and permission epoch into one canonical domain value object.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ForgetFenceWatermark {
+    generation: ForgetFenceGeneration,
+    commit_cursor: CanonicalCommitCursor,
+    permission_epoch: PermissionEpoch,
+}
+
+impl ForgetFenceWatermark {
+    pub fn new(
+        generation: ForgetFenceGeneration,
+        commit_cursor: CanonicalCommitCursor,
+        permission_epoch: PermissionEpoch,
+    ) -> Self {
+        Self {
+            generation,
+            commit_cursor,
+            permission_epoch,
+        }
+    }
+
+    pub fn generation(&self) -> &ForgetFenceGeneration {
+        &self.generation
+    }
+
+    pub const fn commit_cursor(&self) -> CanonicalCommitCursor {
+        self.commit_cursor
+    }
+
+    pub const fn permission_epoch(&self) -> PermissionEpoch {
+        self.permission_epoch
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -339,5 +390,41 @@ mod tests {
         assert!(ForgetFenceGeneration::new("1.0").is_err());
         assert!(ForgetFenceGeneration::new("abc").is_err());
         assert!(ForgetFenceGeneration::new("１２３").is_err());
+    }
+
+    #[test]
+    fn forget_fence_generation_as_str_and_positive_sqlite_i64_checked() {
+        let zero = ForgetFenceGeneration::new("0").unwrap();
+        assert_eq!(zero.as_str(), "0");
+        assert_eq!(zero.to_positive_sqlite_i64(), Err(GenerationFormatError));
+
+        let one = ForgetFenceGeneration::new("1").unwrap();
+        assert_eq!(one.as_str(), "1");
+        assert_eq!(one.to_positive_sqlite_i64(), Ok(1));
+
+        let max = ForgetFenceGeneration::new(i64::MAX.to_string()).unwrap();
+        assert_eq!(max.to_positive_sqlite_i64(), Ok(i64::MAX));
+
+        let overflow = ForgetFenceGeneration::new("9223372036854775808").unwrap();
+        assert_eq!(overflow.as_str(), "9223372036854775808");
+        assert_eq!(overflow.to_positive_sqlite_i64(), Err(GenerationFormatError));
+
+        let huge = ForgetFenceGeneration::new("999999999999999999999999999999").unwrap();
+        assert_eq!(huge.to_positive_sqlite_i64(), Err(GenerationFormatError));
+    }
+
+    #[test]
+    fn forget_fence_watermark_round_trips_canonical_fields() {
+        let generation = ForgetFenceGeneration::new("42").unwrap();
+        let commit_cursor = CanonicalCommitCursor::new(100);
+        let permission_epoch = PermissionEpoch::new(7);
+
+        let watermark =
+            ForgetFenceWatermark::new(generation.clone(), commit_cursor, permission_epoch);
+
+        assert_eq!(watermark.generation(), &generation);
+        assert_eq!(watermark.generation().as_str(), "42");
+        assert_eq!(watermark.commit_cursor(), commit_cursor);
+        assert_eq!(watermark.permission_epoch(), permission_epoch);
     }
 }

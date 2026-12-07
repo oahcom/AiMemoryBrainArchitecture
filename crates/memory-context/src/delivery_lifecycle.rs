@@ -17,6 +17,10 @@
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
+use memory_domain::delivery_stage::{
+    AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, ReceivedEvidence,
+};
+
 use super::{
     AckDisposition, ContextError, DeliveryAck, DeliveryAttempt, DeliveryAttemptId, DeliveryId,
     DeliveryLedger,
@@ -41,10 +45,34 @@ impl DeliveryState {
     }
 }
 
+/// First-class, unforgeable stage evidence retained for a delivery.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct DeliveryStageEvidence {
+    received: Option<ReceivedEvidence>,
+    accepted: Option<AcceptedEvidence>,
+    applied: Option<AppliedEvidenceRef>,
+}
+
+impl DeliveryStageEvidence {
+    pub fn received(&self) -> Option<&ReceivedEvidence> {
+        self.received.as_ref()
+    }
+
+    pub fn accepted(&self) -> Option<&AcceptedEvidence> {
+        self.accepted.as_ref()
+    }
+
+    pub fn applied(&self) -> Option<&AppliedEvidenceRef> {
+        self.applied.as_ref()
+    }
+}
+
 /// Complete in-memory lifecycle record for one delivery.
 #[derive(Clone, Debug)]
 pub struct DeliveryRecord {
     state: DeliveryState,
+    stage: DeliveryStage,
+    stage_evidence: DeliveryStageEvidence,
     current_attempt: Option<DeliveryAttempt>,
     ack_count: u64,
     late_ack_count: u64,
@@ -56,6 +84,8 @@ impl DeliveryRecord {
     fn new() -> Self {
         Self {
             state: DeliveryState::Pending,
+            stage: DeliveryStage::Pending,
+            stage_evidence: DeliveryStageEvidence::default(),
             current_attempt: None,
             ack_count: 0,
             late_ack_count: 0,
@@ -66,6 +96,14 @@ impl DeliveryRecord {
 
     pub fn state(&self) -> &DeliveryState {
         &self.state
+    }
+
+    pub fn canonical_stage(&self) -> DeliveryStage {
+        self.stage
+    }
+
+    pub fn stage_evidence(&self) -> &DeliveryStageEvidence {
+        &self.stage_evidence
     }
 
     pub fn current_attempt(&self) -> Option<&DeliveryAttempt> {
@@ -161,7 +199,7 @@ impl DeliveryLifecycle {
             return Ok(());
         }
 
-        if record.state.is_terminal() {
+        if record.state.is_terminal() || record.stage.is_terminal() {
             return Err(ContextError::IneligibleLifecycle);
         }
 
@@ -181,7 +219,12 @@ impl DeliveryLifecycle {
         record.current_attempt = Some(attempt);
 
         if next_count >= self.max_attempts as usize {
+            record
+                .stage
+                .validate_transition(DeliveryStage::Abandoned)
+                .map_err(ContextError::InvalidDeliveryStageTransition)?;
             record.state = DeliveryState::Abandoned;
+            record.stage = DeliveryStage::Abandoned;
         }
 
         Ok(())
@@ -196,7 +239,7 @@ impl DeliveryLifecycle {
             .get_mut(delivery)
             .ok_or(ContextError::MissingEntry)?;
 
-        if record.state.is_terminal() {
+        if record.state.is_terminal() || record.stage.is_terminal() {
             return Err(ContextError::IneligibleLifecycle);
         }
 
@@ -204,7 +247,101 @@ impl DeliveryLifecycle {
             return Err(ContextError::IneligibleLifecycle);
         }
 
+        if record.stage != DeliveryStage::Delivered {
+            record
+                .stage
+                .validate_transition(DeliveryStage::Delivered)
+                .map_err(ContextError::InvalidDeliveryStageTransition)?;
+            record.stage = DeliveryStage::Delivered;
+        }
+
         record.state = DeliveryState::Delivered;
+        Ok(())
+    }
+
+    /// Record first-class [`ReceivedEvidence`] and advance the canonical stage
+    /// strictly via [`DeliveryStage::validate_transition`].
+    pub fn record_received(
+        &mut self,
+        delivery_id: &DeliveryId,
+        evidence: ReceivedEvidence,
+    ) -> Result<(), ContextError> {
+        if evidence.delivery_id().as_str() != delivery_id.as_str() {
+            return Err(ContextError::ContextMismatch);
+        }
+
+        let record = self
+            .records
+            .get_mut(delivery_id)
+            .ok_or(ContextError::MissingEntry)?;
+
+        record
+            .stage
+            .validate_transition(DeliveryStage::Received)
+            .map_err(ContextError::InvalidDeliveryStageTransition)?;
+
+        record.stage = DeliveryStage::Received;
+        record.stage_evidence.received = Some(evidence);
+        Ok(())
+    }
+
+    /// Record first-class [`AcceptedEvidence`] and advance the canonical stage
+    /// strictly via [`DeliveryStage::validate_transition`].
+    pub fn record_accepted(
+        &mut self,
+        delivery_id: &DeliveryId,
+        evidence: AcceptedEvidence,
+    ) -> Result<(), ContextError> {
+        if evidence.delivery_id().as_str() != delivery_id.as_str() {
+            return Err(ContextError::ContextMismatch);
+        }
+
+        let record = self
+            .records
+            .get_mut(delivery_id)
+            .ok_or(ContextError::MissingEntry)?;
+
+        record
+            .stage
+            .validate_transition(DeliveryStage::Accepted)
+            .map_err(ContextError::InvalidDeliveryStageTransition)?;
+
+        if record.stage_evidence.received.is_none() {
+            return Err(ContextError::IneligibleLifecycle);
+        }
+
+        record.stage = DeliveryStage::Accepted;
+        record.stage_evidence.accepted = Some(evidence);
+        Ok(())
+    }
+
+    /// Record first-class [`AppliedEvidenceRef`] and advance the canonical stage
+    /// strictly via [`DeliveryStage::validate_transition`].
+    pub fn record_applied(
+        &mut self,
+        delivery_id: &DeliveryId,
+        evidence: AppliedEvidenceRef,
+    ) -> Result<(), ContextError> {
+        if evidence.delivery_id().as_str() != delivery_id.as_str() {
+            return Err(ContextError::ContextMismatch);
+        }
+
+        let record = self
+            .records
+            .get_mut(delivery_id)
+            .ok_or(ContextError::MissingEntry)?;
+
+        record
+            .stage
+            .validate_transition(DeliveryStage::Applied)
+            .map_err(ContextError::InvalidDeliveryStageTransition)?;
+
+        if record.stage_evidence.accepted.is_none() {
+            return Err(ContextError::IneligibleLifecycle);
+        }
+
+        record.stage = DeliveryStage::Applied;
+        record.stage_evidence.applied = Some(evidence);
         Ok(())
     }
 
@@ -369,11 +506,17 @@ impl DeliveryLifecycle {
             .get_mut(old)
             .ok_or(ContextError::MissingEntry)?;
 
-        if old_record.state.is_terminal() {
+        if old_record.state.is_terminal() || old_record.stage.is_terminal() {
             return Err(ContextError::IneligibleLifecycle);
         }
 
+        old_record
+            .stage
+            .validate_transition(DeliveryStage::Superseded)
+            .map_err(ContextError::InvalidDeliveryStageTransition)?;
+
         old_record.state = DeliveryState::Superseded;
+        old_record.stage = DeliveryStage::Superseded;
         old_record.superseded_by = Some(by);
 
         Ok(())
@@ -382,6 +525,18 @@ impl DeliveryLifecycle {
     /// Return a delivery's current state.
     pub fn state(&self, delivery: &DeliveryId) -> Option<&DeliveryState> {
         self.records.get(delivery).map(|record| &record.state)
+    }
+
+    /// Return a delivery's canonical [`DeliveryStage`].
+    pub fn canonical_stage(&self, delivery_id: &DeliveryId) -> Option<DeliveryStage> {
+        self.records.get(delivery_id).map(|record| record.stage)
+    }
+
+    /// Return a delivery's retained first-class stage evidence.
+    pub fn stage_evidence(&self, delivery_id: &DeliveryId) -> Option<&DeliveryStageEvidence> {
+        self.records
+            .get(delivery_id)
+            .map(|record| &record.stage_evidence)
     }
 
     /// Return a delivery's complete lifecycle record.
@@ -396,6 +551,7 @@ impl DeliveryLifecycle {
         };
 
         !record.state.is_terminal()
+            && !record.stage.is_terminal()
             && self.ledger.attempt_count(delivery) < self.max_attempts as usize
     }
 

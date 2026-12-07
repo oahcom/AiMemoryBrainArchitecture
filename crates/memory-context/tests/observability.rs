@@ -449,3 +449,103 @@ fn unestablished_currentness_is_not_reported_as_established_absence() {
     assert!(report.compacted_sources.is_empty());
     assert_eq!(report.budget_usage, None);
 }
+
+#[test]
+fn delivery_stage_report_tallies_canonical_stages_without_leaking_ids() {
+    use memory_context::summarize_delivery_stages;
+    use memory_domain::delivery_stage::{AcceptedEvidence, AppliedEvidenceRef, ReceivedEvidence};
+    use memory_domain::CanonicalCommitCursor;
+
+    let mut lifecycle = DeliveryLifecycle::new(4).unwrap();
+
+    let d_pending = delivery(&format!("{SECRET}-pending"));
+    let d_delivered = delivery(&format!("{SECRET}-delivered"));
+    let d_received = delivery(&format!("{SECRET}-received"));
+    let d_accepted = delivery(&format!("{SECRET}-accepted"));
+    let d_applied = delivery(&format!("{SECRET}-applied"));
+    let d_unknown = delivery(&format!("{SECRET}-unknown"));
+
+    for d in [
+        &d_pending,
+        &d_delivered,
+        &d_received,
+        &d_accepted,
+        &d_applied,
+    ] {
+        lifecycle.enqueue(d.clone()).unwrap();
+    }
+
+    for (idx, d) in [&d_delivered, &d_received, &d_accepted, &d_applied]
+        .into_iter()
+        .enumerate()
+    {
+        lifecycle
+            .record_attempt(DeliveryAttempt::first(
+                d.clone(),
+                DeliveryAttemptId::new(format!("stage-attempt-{idx}")).unwrap(),
+            ))
+            .unwrap();
+        lifecycle.mark_delivered(d).unwrap();
+    }
+
+    for d in [&d_received, &d_accepted, &d_applied] {
+        let ev = ReceivedEvidence::new(
+            id(d.as_str()),
+            id("receiver"),
+            "2026-12-08T00:00:00Z",
+            "sha256:abc",
+        )
+        .unwrap();
+        lifecycle.record_received(d, ev).unwrap();
+    }
+
+    for d in [&d_accepted, &d_applied] {
+        let ev = AcceptedEvidence::new(
+            id(d.as_str()),
+            id("acceptor"),
+            "2026-12-08T00:00:01Z",
+            id("ev-rec"),
+        )
+        .unwrap();
+        lifecycle.record_accepted(d, ev).unwrap();
+    }
+
+    let applied_ev = AppliedEvidenceRef::new(
+        id(d_applied.as_str()),
+        CanonicalCommitCursor::new(12),
+        "2026-12-08T00:00:02Z",
+        id("ev-acc"),
+    )
+    .unwrap();
+    lifecycle.record_applied(&d_applied, applied_ev).unwrap();
+
+    let report = summarize_delivery_stages(
+        &lifecycle,
+        &[
+            d_pending,
+            d_delivered,
+            d_received,
+            d_accepted,
+            d_applied.clone(),
+            d_applied,
+            d_unknown,
+        ],
+    );
+
+    assert_eq!(report.pending, 1);
+    assert_eq!(report.delivered, 1);
+    assert_eq!(report.received, 1);
+    assert_eq!(report.accepted, 1);
+    assert_eq!(report.applied, 1, "duplicate observations count once");
+    assert_eq!(report.rejected, 0);
+    assert_eq!(report.expired, 0);
+    assert_eq!(report.superseded, 0);
+    assert_eq!(report.abandoned, 0);
+    assert_eq!(report.unknown_deliveries, 1);
+
+    let debug = format!("{report:?}");
+    assert!(
+        !debug.contains(SECRET),
+        "stage report leaked a delivery id: {debug}"
+    );
+}

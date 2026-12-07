@@ -1860,6 +1860,9 @@ mod tests {
 #[path = "verified_read/authority_factory.rs"]
 mod authority_factory;
 
+#[path = "verified_batch.rs"]
+pub mod verified_batch;
+
 pub use authority_factory::{
     AuthorityPortError, AuthorityPortResult, AuthorizationAuthority, AuthorizationSnapshot,
     CanonicalCommitAuthority, ForgetFenceAuthority, IdentityResolver, VerifiedIndexAuthority,

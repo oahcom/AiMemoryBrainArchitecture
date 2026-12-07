@@ -6,10 +6,10 @@ use std::path::Path;
 use std::time::Duration;
 
 use memory_domain::{
-    CanonicalCommitCursor, LifecycleEventCursor, Memory, MemoryLifecycle, OpaqueId, ScopeKind,
-    ScopeRef,
+    CanonicalCommitCursor, Claim, EpistemicStatus, LifecycleEventCursor, Memory, MemoryLifecycle,
+    MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
-use memory_storage::{MemoryStorage, StorageError};
+use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::fts5::{
     advance_fts5_watermark_in_tx, erase_and_reindex_in_tx, rebuild_fts5_index_in_tx,
@@ -587,6 +587,135 @@ fn rt02_stale_when_cursor_advances_without_generation_change() {
         .unwrap_or_else(|error| panic!("caught-up strict search must succeed: {error:?}"));
 
     assert_eq!(response.completeness, Fts5SearchCompleteness::Complete);
+
+    drop(store);
+    remove_db_files(&path);
+}
+
+#[test]
+fn single_resource_create_and_commit_use_single_tx_without_gid_ledger_rows() {
+    let path = temp_db_path("single-resource-acid");
+    let scope = scope();
+    let mut store = SqliteMemoryStorage::open(&path).expect("open file storage");
+
+    // Initialize the GID ledger schema so we can verify single-resource writes
+    // leave both GID tables completely untouched.
+    {
+        let connection = Connection::open(&path).expect("open schema init connection");
+        SqliteMemoryStorage::init_gid_ledger_schema(&connection)
+            .expect("initialize gid ledger schema");
+    }
+
+    store
+        .create_memory(memory("m-acid", &scope), std::slice::from_ref(&scope))
+        .expect("create_memory must succeed in single transaction");
+
+    let version = MemoryVersion {
+        memory_version_id: id("v-acid-1"),
+        memory_id: id("m-acid"),
+        version_number: 1,
+        parent_version_id: None,
+        created_at: "2026-12-08T00:00:00Z".into(),
+        author_kind: "test".into(),
+        change_reason: "single-resource acid check".into(),
+        claims: vec![Claim {
+            claim_id: id("claim-acid-1"),
+            subject_ref: id("subject-acid"),
+            predicate: "notes".into(),
+            object_value: "value-acid-1".into(),
+            polarity: "positive".into(),
+            epistemic_status: EpistemicStatus::Observed,
+            confidence: None,
+            temporal_ref: None,
+            asserted_at: "2026-12-08T00:00:00Z".into(),
+            scope_refs: vec![scope.clone()],
+            qualifiers: vec![],
+            evidence_refs: vec![],
+        }],
+        entity_refs: vec![],
+        relation_refs: vec![],
+        source_refs: vec![],
+        provenance_refs: vec![],
+        content_digest: "digest-acid-1".into(),
+        schema_version: "1".into(),
+    };
+
+    let receipt = store
+        .commit_version(
+            CommitRequest {
+                memory_id: id("m-acid"),
+                expected_current_version: None,
+                new_version: version,
+                idempotency_key: "op-acid-1".into(),
+                request_digest: "req-digest-acid-1".into(),
+            },
+            std::slice::from_ref(&scope),
+        )
+        .expect("commit_version must succeed in single transaction");
+
+    assert_eq!(receipt.commit_sequence.0, 1);
+    assert!(
+        store
+            .read_memory(&id("m-acid"), std::slice::from_ref(&scope))
+            .expect("read committed memory")
+            .is_some()
+    );
+    assert!(
+        store
+            .read_version(&id("m-acid"), &id("v-acid-1"), std::slice::from_ref(&scope))
+            .expect("read committed version")
+            .is_some()
+    );
+
+    {
+        let connection = Connection::open(&path).expect("open verification connection");
+        assert_eq!(count_rows(&connection, "memories"), 1);
+        assert_eq!(count_rows(&connection, "versions"), 1);
+        assert_eq!(
+            count_rows(&connection, "gid_participants"),
+            0,
+            "single-resource writes must never emit gid_participants rows"
+        );
+        assert_eq!(
+            count_rows(&connection, "gid_terminal_decisions"),
+            0,
+            "single-resource writes must never emit gid_terminal_decisions rows"
+        );
+    }
+
+    drop(store);
+    remove_db_files(&path);
+}
+
+#[test]
+fn create_memory_fails_closed_for_fenced_memory_in_transaction() {
+    let path = temp_db_path("create-memory-fenced");
+    let scope = scope();
+    let mut store = SqliteMemoryStorage::open(&path).expect("open file storage");
+
+    {
+        let mut tx = store.begin_write().expect("begin D fence transaction");
+        SqliteDAuthority
+            .advance_fence(&mut tx, &fence("m-fenced"))
+            .expect("record authoritative D fence before create_memory");
+        tx.commit().expect("commit D fence");
+    }
+
+    let result = store.create_memory(memory("m-fenced", &scope), std::slice::from_ref(&scope));
+    assert_eq!(
+        result,
+        Err(StorageError::Forgotten),
+        "create_memory must fail closed inside transaction when memory is fenced"
+    );
+
+    {
+        let connection = Connection::open(&path).expect("open verification connection");
+        assert_eq!(
+            count_rows(&connection, "memories"),
+            0,
+            "fenced create_memory must not persist any row"
+        );
+    }
 
     drop(store);
     remove_db_files(&path);

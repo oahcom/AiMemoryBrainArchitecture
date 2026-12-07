@@ -5,21 +5,27 @@
 //! of authorization, and the 搂14 key is reachable from the crate root and is
 //! partitioned by the whole `PolicyDomain`.
 
-use memory_domain::{IssuerId, OpaqueId};
+#[cfg(feature = "extended-policy")]
+use memory_domain::IssuerId;
+use memory_domain::OpaqueId;
 
+#[cfg(feature = "extended-policy")]
 use memory_authorization::decision_cache::{
     CacheEntry, CacheLookup, CacheState, DecisionBindings, DecisionCache, PolicyDecisionCacheKey,
     ValidityBounds,
 };
+#[cfg(feature = "extended-policy")]
+use memory_authorization::{AuthorizationEffect, PolicyDomain};
 use memory_authorization::{
-    evaluate_revocation, AuthorizationEffect, PermissionEpoch, PolicyDomain, RevocationError,
-    RevocationHandle, RevocationKind, RevocationSnapshot, RevocationState, Timestamp,
+    evaluate_revocation, PermissionEpoch, RevocationError, RevocationHandle, RevocationKind,
+    RevocationSnapshot, RevocationState, Timestamp,
 };
 
 fn ts(value: &str) -> Timestamp {
     Timestamp::new(value).expect("valid timestamp")
 }
 
+#[cfg(feature = "extended-policy")]
 fn domain(tenant: &str) -> PolicyDomain {
     PolicyDomain::new(
         OpaqueId::new(tenant).expect("valid tenant"),
@@ -83,6 +89,7 @@ fn exported_revocation_and_epoch_override_a_live_ttl() {
     );
 }
 
+#[cfg(feature = "extended-policy")]
 #[test]
 fn exported_decision_cache_key_is_partitioned_by_the_whole_policy_domain() {
     let tenant_a = domain("tenant-a");

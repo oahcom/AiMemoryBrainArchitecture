@@ -836,12 +836,13 @@ impl MemoryStorage for SqliteMemoryStorage {
             return Err(StorageError::InvalidReference);
         }
         Self::scope_allowed(&Self::encode(&memory.scope_refs)?, scope)?;
-        if Self::is_fenced(&self.connection, "Memory", memory.memory_id.as_str())? {
-            return Err(StorageError::Forgotten);
-        }
         let scope_json = Self::encode(&memory.scope_refs)?;
         let memory_json = Self::encode(&memory)?;
-        self.connection
+        let tx = self.begin_write()?;
+        if Self::is_fenced(tx.connection(), "Memory", memory.memory_id.as_str())? {
+            return Err(StorageError::Forgotten);
+        }
+        tx.connection()
             .execute(
                 "INSERT INTO memories(memory_id, scope_json, current_version_id, memory_json)
                  VALUES (?1, ?2, ?3, ?4)",
@@ -853,6 +854,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                 ],
             )
             .map_err(|_| StorageError::InvalidReference)?;
+        tx.commit()?;
         Ok(())
     }
 

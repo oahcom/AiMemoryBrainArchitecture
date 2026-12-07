@@ -99,7 +99,7 @@ impl GidDecisionPort<ActiveWriteTx<'_>> for SqliteGidDecision {
         prepare: &GidParticipantPrepare,
     ) -> Result<(), UowPortError> {
         SqliteMemoryStorage::record_participant_prepare_in(
-            tx.connection(),
+            tx,
             &ParticipantIdentity {
                 gid: prepare.gid.clone(),
                 participant_id: prepare.participant_id.clone(),
@@ -120,7 +120,7 @@ impl GidDecisionPort<ActiveWriteTx<'_>> for SqliteGidDecision {
         };
 
         SqliteMemoryStorage::record_terminal_decision_in(
-            tx.connection(),
+            tx,
             &decision.gid,
             verdict,
             &decision.decision_authority,
