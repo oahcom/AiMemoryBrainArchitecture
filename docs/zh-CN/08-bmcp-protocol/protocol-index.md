@@ -353,21 +353,19 @@ Unified Schema 暴露出两条不同的版本轴：
 
 文件：[`docs/zh-CN/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md`](../../zh-CN/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md)
 
-以下 § 条目仅为正文粗体小标题的标签，并非可点击的章节锚点。若要实现逐节跳转，须先将正文伪标题改为 Markdown 标题。
-
-- §1. 文档标识与状态
-- §2. 适用范围与不适用范围
-- §2.1. Owner Snapshot 捕获边界——新设计提案，非 BMCP 1.2.17 已批准事实
-- §3. 命名空间定义（NS-PR-01..05）
-- §3.1. 三个独立命名空间及其判定点——新设计提案，非 BMCP 1.2.17 已批准事实
-- §4. Canonicalization 算法
-- §5. 双高水位比较
-- §6. 当前性判定
-- §6.1. 必须具备权威状态，否则拒绝——新设计提案，非 BMCP 1.2.17 已批准事实
-- §7. 签发主体与密钥
-- §8. 判定表
-- §9. 未决项（NOT_DECIDED）
-- §10. 一致性状态
+- §1. Document identity and status
+- §2. Scope and out-of-scope
+- §2.1. Owner Snapshot capture boundary — NEW DESIGN PROPOSAL, NOT A BMCP 1.2.17 APPROVED FACT
+- §3. Namespace definition (NS-PR-01..05)
+- §3.1. Three independent namespaces and their decision points — NEW DESIGN PROPOSAL, NOT A BMCP 1.2.17 APPROVED FACT
+- §4. Canonicalization algorithm
+- §5. Dual high-water comparison
+- §6. Currentness determination
+- §6.1. Mandatory authoritative-state availability and rejection — NEW DESIGN PROPOSAL, NOT A BMCP 1.2.17 APPROVED FACT
+- §7. Issuer identity and keys
+- §8. Decision table
+- §9. NOT_DECIDED items
+- §10. Conformance status
 
 ### Adapter Capability and Applied Attestation
 
