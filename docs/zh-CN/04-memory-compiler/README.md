@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "R53 已 supersede Issue #564 comment 7074302216 对 Memory Compiler 阅读指南范围的相反分类。根 README 的结构化 frontmatter 声明 normative_status: Normative；依治理优先级，本文 Non-Canonical 简体中文镜像也标记为 Normative。根 README 第 23 行和第 74 行既有的 Informative 验证说明/正文保持不变，因为根文件不在本 PR 范围内。镜像分类遵循根 frontmatter，而非这些范围外的正文表述。历史 Issue #564 评论保持不变。内容验收、独立语义审查和 CI 仍待完成。"
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：E-READING-GUIDE-001
 - 版本：1.2
 - Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`1ce0146bfd4acfccc7c2747a5b1eaf6440002725`。
-- Canonical（Normative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`ae40a320a491bf7bd4056830eec8fad769c367d8`；本文为其 Non-Canonical 简体中文镜像。
+- Canonical（Normative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`87f0ad2499635b8860642719b5ed5cc3b508ba20`；本文为其 Non-Canonical 简体中文镜像。
 
 ## 已完成双语配对的源规范
 
