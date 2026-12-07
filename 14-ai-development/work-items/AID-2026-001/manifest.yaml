@@ -215,20 +215,14 @@ self_review:
   findings: [SR-001, SR-002, SR-003, SR-004, SR-005]
 review:
   required: true
-  status: PASSED
-  implementation_identity: "historical-pr-42-session (preserved per AID-2026-001)"
-  reviewer_identity: "chatgpt:6b14f998-678c-83ea-80ca-00b8bf0623b1 (NR-001 independent session)"
-  evidence_refs:
-    - "14-ai-development/work-items/AID-2026-001/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-001/forget-lifecycle-joined-contract-proposal-v1.md"
-    - "14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md"
-    - "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2837"
-    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2789"
-    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2833"
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "b372b62c640a2b656e54b6db62a4ee67d7d8c001"
-  reviewed_head_sha: "43b76350a7d654b3d0a3602c51ae7ddce7c81af1"
+  reviewed_base_sha: null
+  reviewed_head_sha: null
   # Legacy review-node content preserved verbatim:
   # review:
   #   status: COMPLETED_FAIL
@@ -669,44 +663,3 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2026-001/session-evidence.md
-
-human_proxy_di_convergence:
-  issue: 2837
-  date: "2026-12-06"
-  authority:
-    type: repository_owner_delegation
-    delegated_team: L0
-    role: Human Proxy
-    scope: release_train_governance_convergence
-    direct_owner_impersonation: false
-  status: RECORDED
-  work_item_risk: R3
-  joint_contract:
-    owner_d:
-      responsibility: canonical_forget_lifecycle_and_domain_completion
-      convergence_status: RECORDED_BY_HUMAN_PROXY
-    owner_i:
-      responsibility: authorization_security_privacy_retention_and_evidence
-      convergence_status: RECORDED_BY_HUMAN_PROXY
-    overall_status: ACCEPTED_FOR_RELEASE_TRAIN_GOVERNANCE
-    historical_records_preserved: true
-  implementation_references:
-    pr_2789_merge_commit: "87540589cba75c762228d33bfaaa26e3241fe9ce"
-    pr_2833_code_change_commit: "23d2bd25f47b5e1b3bf9a210af0b695a6805d096"
-  independent_review:
-    reviewer_identity: "chatgpt:6b14f998-678c-83ea-80ca-00b8bf0623b1"
-    independence_basis: NR-001
-    status: PASSED
-    disclosure: >-
-      Fresh conversation and context isolation only. This does not establish
-      model, provider or runtime independence.
-  production_boundary:
-    production_physical_erasure_certification: PENDING
-    production_forget_certification: PENDING
-    formal_production_acceptance: PENDING
-    production_gate_required: true
-  disclosure: >-
-    L0 Human Proxy sign-off applies to release-train governance convergence.
-    Production-level physical erasure certification remains subject to
-    separate subsequent production gates. No fabricated individual Owner D
-    or Owner I signature is asserted.
