@@ -109,37 +109,37 @@ These are HISTORICAL_ONLY authoring-base observations from main commit
 40afc35eb83761aa0f64dac893198bb064542a49. They must not be represented as
 the current PR target-base observations or final PR HEAD Blob identities.
 
-## Current PR target-base snapshot
+## Historical PR target-base snapshot (HISTORICAL_ONLY)
 
 PR: #2885
 
-Frozen comparison target: GitHub PR #2885 `base.sha` =
-`9cef7e293b90c2988ae85461ed4df040abb5b8f8`.
+The following values are retained solely as historical audit evidence and
+must not be treated as the current PR target base, current PR head, or current
+mergeability state:
+- Historical PR base SHA: `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (HISTORICAL_ONLY).
+- Historical PR head SHA: `ad65c05c1c3bd5269bd4ab06db0c3e57cf628acc` (HISTORICAL_ONLY).
+- Historical PR mergeable state: `behind` (HISTORICAL_ONLY).
 
-Target branch: `release/2026-12-07`. Its branch tip advances independently
-of the PR's `base.sha` and is a moving reference. The branch tip is not the
-comparison target for this review. Reviewers must compare against the exact
-PR `base.sha`, not substitute a newer release branch tip.
-
-Live PR metadata observation:
-- PR base SHA: `9cef7e293b90c2988ae85461ed4df040abb5b8f8`.
-- PR head SHA: `ad65c05c1c3bd5269bd4ab06db0c3e57cf628acc`.
-- PR mergeable state: `behind`.
-
-Canonical root source blobs verified directly at the frozen PR base:
+Historical canonical root source-blob observations (HISTORICAL_ONLY):
 - Root reading guide `04-memory-compiler/README.md`:
   `87f0ad2499635b8860642719b5ed5cc3b508ba20`.
 - Root Accepted Receipt
   `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`:
   `f6578f7fc72c32e81ef79e151bc66f2eab3edc96`.
 
+Live PR #2885 base and head are resolved dynamically from GitHub PR metadata
+(`base.sha` and `head.sha`) at the time of each review or comparison. No static
+SHA in this historical evidence block is authoritative for the live PR target.
+The integration release branch tip is tracked separately in the work-item
+manifest and does not replace the live PR base metadata.
+
 Historical blob-pin provenance (HISTORICAL_ONLY):
 - Authoring snapshot commit `40afc35eb83761aa0f64dac893198bb064542a49` (HISTORICAL_ONLY); root reading-guide blob `ae40a320a491bf7bd4056830eec8fad769c367d8` and root Accepted Receipt blob `4076c72a26906f0d44395fc80103a4e519f76699`.
 - Prior PR target-base commit `96379d9e278541acec2de0e16fd141e69019e877` (HISTORICAL_ONLY); root reading-guide blob `87f0ad2499635b8860642719b5ed5cc3b508ba20` and root Accepted Receipt blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96`.
 
-These historical commit and blob pins are provenance only. Neither historical commit is asserted as the current PR base or PR head. The explicit comparison anchor is the live PR `base.sha` recorded above. The independently advancing release branch tip does not invalidate this frozen PR-base identity.
-
-No independent review of this revision has occurred. No approval, merge, acceptance, or CI success is asserted.
+These historical commit and blob pins are provenance only. They do not assert
+the current PR base or PR head. No independent review of this revision has
+occurred. No approval, merge, acceptance, or CI success is asserted.
 
 Manifest review pins:
 - reviewed_base_sha: null
