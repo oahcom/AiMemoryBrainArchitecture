@@ -13,13 +13,13 @@ document_metadata:
         value: "8f32ae105dd9ab8a01e468884701128b869e9a5217868640be8b9b3db4c456cb"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
-      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: dc58a5bde776b44aae4e9e5ad0464bbdf6f60f8a. The repository records decision_status as Approved by Architecture Governance and verification_status as Verified. These document-classification and evidence-verification states do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
+      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: c5260ad379be269a4aff7a105cdfcff1b84d6940. The repository records decision_status as Approved by Architecture Governance and verification_status as Verified. These document-classification and evidence-verification states do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "System boundaries and authority"
