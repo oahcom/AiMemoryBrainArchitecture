@@ -1,6 +1,7 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
