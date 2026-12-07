@@ -892,7 +892,7 @@ class GitHubCLI:
             return self._run_with_transient_retry(["git", *subargs], cwd=cwd, env=env, timeout=timeout)
         if subargs and subargs[0] == "clone":
             return run_git_clone_with_retry(
-                subargs, lambda: self._run(["git", *subargs], cwd=cwd, env=env, timeout=timeout), sleep_fn=time.sleep,
+                subargs, lambda args=subargs: self._run(["git", *args], cwd=cwd, env=env, timeout=timeout), sleep_fn=time.sleep,
             )
         return self._run(["git", *subargs], cwd=cwd, env=env, timeout=timeout)
 

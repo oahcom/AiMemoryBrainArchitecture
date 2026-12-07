@@ -2,11 +2,14 @@
 """Bounded transient-retry helpers for read-only GitHub CLI and git network calls."""
 from __future__ import annotations
 
+import inspect
 import json
+import os
 import random
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Callable, Dict, Sequence, TypeVar
@@ -106,61 +109,70 @@ def run_with_transient_retry(
     raise AssertionError("unreachable retry loop")
 
 
-def _extract_clone_dest(subargs: Sequence[str]) -> Path | None:
-    positionals: list[str] = []
+def _find_clone_dest_index(subargs: Sequence[str]) -> int | None:
+    positional_indices: list[int] = []
     skip_next = False
-    for arg in subargs[1:]:
+    for idx in range(1, len(subargs)):
+        arg = subargs[idx]
         if skip_next:
             skip_next = False
             continue
         if arg == "--":
-            continue
+            positional_indices.extend(range(idx + 1, len(subargs)))
+            break
         if arg.startswith("-"):
             if "=" not in arg and arg in _CLONE_FLAGS_WITH_VALUE:
                 skip_next = True
             continue
-        positionals.append(arg)
-    return Path(positionals[-1]) if len(positionals) >= 2 else None
+        positional_indices.append(idx)
+    return positional_indices[-1] if len(positional_indices) >= 2 else None
 
 
-def _cleanup_partial_clone(dest: Path, *, existed_before: bool, was_empty_before: bool) -> None:
-    if dest.is_symlink() or not dest.exists():
-        return
-    if not existed_before:
-        shutil.rmtree(dest, ignore_errors=True)
-    elif was_empty_before and dest.is_dir():
-        for child in list(dest.iterdir()):
-            if child.is_dir() and not child.is_symlink():
-                shutil.rmtree(child, ignore_errors=True)
-            else:
-                child.unlink(missing_ok=True)
+def _extract_clone_dest(subargs: Sequence[str]) -> Path | None:
+    idx = _find_clone_dest_index(subargs)
+    return Path(subargs[idx]) if idx is not None else None
+
+
+def _invoke_clone(operation: Callable[..., T], subargs: Sequence[str]) -> T:
+    if len(inspect.signature(operation).parameters) >= 1:
+        return operation(subargs)
+    return operation()
 
 
 def run_git_clone_with_retry(
     subargs: Sequence[str],
-    operation: Callable[[], T],
+    operation: Callable[..., T],
     *,
     attempts: int = 3,
     backoff_seconds: float = 0.5,
     jitter_ratio: float = 0.25,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> T:
-    """Retry transient git clone failures safely by cleaning only newly created partial dirs."""
-    dest = _extract_clone_dest(subargs)
-    if dest is None or dest.is_symlink():
-        return operation()
+    """Retry transient git clone failures in an exclusive staging dir and atomically replace dest."""
+    dest_idx = _find_clone_dest_index(subargs)
+    if dest_idx is None:
+        return _invoke_clone(operation, subargs)
+    dest = Path(subargs[dest_idx])
+    if dest.is_symlink():
+        return _invoke_clone(operation, subargs)
     existed_before = dest.exists()
     was_empty_before = existed_before and dest.is_dir() and not any(dest.iterdir())
-    if existed_before and not was_empty_before:
-        return operation()
-    first_attempt = True
+    if (existed_before and not was_empty_before) or not dest.parent.is_dir():
+        return _invoke_clone(operation, subargs)
 
     def _attempt() -> T:
-        nonlocal first_attempt
-        if not first_attempt:
-            _cleanup_partial_clone(dest, existed_before=existed_before, was_empty_before=was_empty_before)
-        first_attempt = False
-        return operation()
+        staging_dir = Path(tempfile.mkdtemp(prefix=f".{dest.name}.clone-", dir=str(dest.parent)))
+        staging_subargs = list(subargs)
+        staging_subargs[dest_idx] = str(staging_dir)
+        try:
+            result = _invoke_clone(operation, staging_subargs)
+            if dest.is_symlink():
+                raise RuntimeError(f"Refusing to replace symlink clone destination: {dest}")
+            os.replace(staging_dir, dest)
+            return result
+        finally:
+            if staging_dir.exists():
+                shutil.rmtree(staging_dir, ignore_errors=False)
 
     return run_with_transient_retry(
         _attempt,

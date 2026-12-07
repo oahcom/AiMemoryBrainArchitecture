@@ -201,16 +201,21 @@ class TestGitHubCLITransientRetry(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             dest = Path(td) / "repo"
             calls = 0
+            seen_staging: list[Path] = []
 
             def fake_run(args, *, cwd=None, env=None, timeout=None):
                 nonlocal calls
                 calls += 1
-                if calls == 1:
-                    dest.mkdir(parents=True, exist_ok=True)
-                    (dest / ".git").mkdir(exist_ok=True)
-                    (dest / "partial.tmp").write_text("partial", encoding="utf-8")
-                    raise RuntimeError("GnuTLS recv error (-110): unexpected EOF")
+                clone_target = Path(args[-1])
+                seen_staging.append(clone_target)
+                self.assertNotEqual(clone_target, dest)
                 self.assertFalse(dest.exists())
+                if calls == 1:
+                    (clone_target / ".git").mkdir(exist_ok=True)
+                    (clone_target / "partial.tmp").write_text("partial", encoding="utf-8")
+                    raise RuntimeError("GnuTLS recv error (-110): unexpected EOF")
+                self.assertEqual(list(clone_target.iterdir()), [])
+                (clone_target / "cloned.txt").write_text("ok", encoding="utf-8")
                 return ""
 
             with mock.patch.object(gh, "_run", side_effect=fake_run), \
@@ -218,6 +223,9 @@ class TestGitHubCLITransientRetry(unittest.TestCase):
                 gh._git_remote(["clone", "--branch", "main", "https://github.com/o/r.git", str(dest)])
             self.assertEqual(calls, 2)
             self.assertEqual(sleep_mock.call_count, 1)
+            self.assertTrue((dest / "cloned.txt").is_file())
+            self.assertFalse(seen_staging[0].exists())
+            self.assertFalse(seen_staging[1].exists())
 
             non_empty = Path(td) / "existing"
             non_empty.mkdir()
@@ -229,6 +237,55 @@ class TestGitHubCLITransientRetry(unittest.TestCase):
             self.assertEqual(run_mock.call_count, 1)
             sleep_mock.assert_not_called()
             self.assertTrue((non_empty / "keep.txt").is_file())
+
+    def test_git_clone_concurrent_dest_write_fails_closed_without_deleting_external_files(self) -> None:
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        with tempfile.TemporaryDirectory() as td:
+            dest = Path(td) / "repo"
+            staging_paths: list[Path] = []
+
+            def fake_run(args, *, cwd=None, env=None, timeout=None):
+                clone_target = Path(args[-1])
+                staging_paths.append(clone_target)
+                (clone_target / "cloned.txt").write_text("from-clone", encoding="utf-8")
+                # Simulate a concurrent writer populating dest before os.replace().
+                dest.mkdir(parents=True, exist_ok=True)
+                (dest / "external.txt").write_text("keep-external", encoding="utf-8")
+                return ""
+
+            with mock.patch.object(gh, "_run", side_effect=fake_run) as run_mock, \
+                 mock.patch("scripts.ci.release_train.time.sleep") as sleep_mock:
+                with self.assertRaises(OSError):
+                    gh._git_remote(["clone", "https://github.com/o/r.git", str(dest)])
+            self.assertEqual(run_mock.call_count, 1)
+            sleep_mock.assert_not_called()
+            self.assertEqual((dest / "external.txt").read_text(encoding="utf-8"), "keep-external")
+            self.assertFalse((dest / "cloned.txt").exists())
+            self.assertFalse(staging_paths[0].exists())
+
+    def test_git_clone_staging_cleanup_failure_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            dest = Path(td) / "repo"
+            calls = 0
+
+            def fail_clone(args) -> str:
+                nonlocal calls
+                calls += 1
+                (Path(args[-1]) / "partial.tmp").write_text("partial", encoding="utf-8")
+                raise RuntimeError("unexpected EOF")
+
+            sleeps: list[float] = []
+            with mock.patch("scripts.ci.gh_transient_retry.shutil.rmtree", side_effect=PermissionError("locked")) as rmtree_mock:
+                with self.assertRaisesRegex(PermissionError, "locked"):
+                    run_git_clone_with_retry(
+                        ["clone", "https://github.com/o/r.git", str(dest)],
+                        fail_clone,
+                        sleep_fn=sleeps.append,
+                    )
+            self.assertEqual(calls, 1)
+            self.assertEqual(sleeps, [])
+            rmtree_mock.assert_called_once()
+            self.assertFalse(rmtree_mock.call_args.kwargs.get("ignore_errors", True))
 
     def test_git_clone_symlink_dest_never_retries_or_cleans(self) -> None:
         with tempfile.TemporaryDirectory() as td:
