@@ -444,6 +444,77 @@ class GuardTests(unittest.TestCase):
         self.assertIn("active release branch", out)
         self.assertEqual(err, "")
 
+    def test_active_release_base_allowed_one_cst_day_rollover(self) -> None:
+        """D+1 remains a valid midnight rollover window."""
+        day_d1 = date(2026, 12, 8)
+        branch_d = "release/2026-12-07"
+
+        code, out, err = self.run_guard(
+            make_event(base=branch_d),
+            ref(branch_d),
+            today=day_d1,
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("active release branch", out)
+        self.assertEqual(err, "")
+
+    def test_expired_active_release_blocks_old_release_base(self) -> None:
+        """D+2 must reject the old D release as a PR base."""
+        day_d2 = date(2026, 12, 9)
+        branch_d = "release/2026-12-07"
+
+        code, out, err = self.run_guard(
+            make_event(base=branch_d, number=91),
+            ref(branch_d),
+            today=day_d2,
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn("stale release base", err)
+        self.assertIn("Active release expired", err)
+        self.assertIn(branch_d, err)
+        self.assertEqual(out, "")
+
+    def test_expired_active_release_blocks_main_base_fail_closed(self) -> None:
+        """D+2 must not silently promote main-base PRs."""
+        day_d2 = date(2026, 12, 9)
+        branch_d = "release/2026-12-07"
+
+        code, out, err = self.run_guard(
+            make_event(base="main", number=92),
+            ref(branch_d),
+            today=day_d2,
+        )
+
+        self.assertEqual(code, 1)
+        self.assertIn("no valid active release branch", err)
+        self.assertIn("Active release expired", err)
+        self.assertIn(branch_d, err)
+        self.assertIn("allow-main-base", err)
+        self.assertEqual(out, "")
+
+    def test_newer_remote_release_resets_rollover_age(self) -> None:
+        """An existing D+1 remote release becomes active on D+2."""
+        day_d2 = date(2026, 12, 9)
+        branch_d = "release/2026-12-07"
+        branch_d1 = "release/2026-12-08"
+
+        refs = "\n".join([
+            ref(branch_d),
+            ref(branch_d1),
+        ])
+
+        code, out, err = self.run_guard(
+            make_event(base=branch_d1, number=93),
+            refs,
+            today=day_d2,
+        )
+
+        self.assertEqual(code, 0)
+        self.assertIn("active release branch", out)
+        self.assertEqual(err, "")
+
     def test_git_failure_is_fail_closed(self) -> None:
         code, _, err = self.run_guard(
             make_event(),

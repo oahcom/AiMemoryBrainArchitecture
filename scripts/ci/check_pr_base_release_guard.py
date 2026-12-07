@@ -165,8 +165,10 @@ def parse_remote_refs(output: str) -> list[tuple[date, str]]:
     return sorted(releases, key=lambda item: item[0], reverse=True)
 
 
-def discover_active_release(today: date | None = None) -> str | None:
-    """Read remote release refs; infrastructure errors must not mean no release."""
+def discover_active_release(
+    today: date | None = None,
+) -> tuple[str | None, str | None]:
+    """Return a remotely verified active release and any fail-closed reason."""
     result = subprocess.run(
         [
             "git", "ls-remote", "--heads", "origin",
@@ -183,7 +185,24 @@ def discover_active_release(today: date | None = None) -> str | None:
         item for item in parse_remote_refs(result.stdout)
         if item[0] <= today_cst
     ]
-    return releases[0][1] if releases else None
+
+    if not releases:
+        return (
+            None,
+            "No valid active release could be verified from remote refs.",
+        )
+
+    active_date, active_ref = releases[0]
+    active_age = today_cst - active_date
+
+    if active_age > timedelta(days=1):
+        return (
+            None,
+            f"Active release expired: {active_ref} is "
+            f"{active_age.days} CST days old; maximum allowed age is 1 day.",
+        )
+
+    return active_ref, None
 
 
 def has_stale_carryover_exception(event: dict[str, Any]) -> bool:
@@ -242,6 +261,7 @@ def evaluate(
     event: dict[str, Any],
     active: str | None,
     today: date | None = None,
+    active_problem: str | None = None,
 ) -> tuple[int, str]:
     """Return (exit code, explanation)."""
     today_cst = today if today is not None else current_cst_date()
@@ -295,6 +315,8 @@ def evaluate(
             "Reason: release bases must be today's active release branch; "
             "older or non-active release bases are blocked fail-closed."
         )
+        if active_problem:
+            message += f"\nActive release status: {active_problem}"
         if active is not None:
             message += f"\nFix: gh pr edit {number} --base {active}"
         return 1, message
@@ -345,6 +367,8 @@ def evaluate(
             "release cannot be determined.\n"
             "Infrastructure PR exception: add the allow-main-base label."
         )
+        if active_problem:
+            message += f"\nActive release status: {active_problem}"
         return 1, message
 
     command = f"gh pr edit {number} --base {active}"
@@ -376,10 +400,19 @@ def main(argv: list[str] | None = None) -> int:
         if base_ref == "main" or (
             base_date is not None and base_date <= today_cst
         ):
-            active = discover_active_release(today=today_cst)
+            active, active_problem = discover_active_release(
+                today=today_cst
+            )
         else:
             active = None
-        code, message = evaluate(event, active, today=today_cst)
+            active_problem = None
+
+        code, message = evaluate(
+            event,
+            active,
+            today=today_cst,
+            active_problem=active_problem,
+        )
 
         if code == 1:
             print(f"::error::{message.replace(chr(10), ' ')}", file=sys.stderr)
