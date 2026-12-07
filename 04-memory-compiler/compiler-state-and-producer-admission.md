@@ -70,7 +70,7 @@ IDs are opaque and allocated durably. Payload-supplied IDs are never trusted as 
 
 ## 2. Canonical compiler and publication state machine
 
-The following is the **single normative state machine** for E compiler work and its D/Storage publication boundary. Phase 3.6 and Phase 3.6.2 names below are compatibility labels mapped to this machine; they do not define independent transition systems. `Prepare-Hidden` is a cross-authority **architecture target**, not a claim that the repository or deployed system implements it.
+The following is the **single normative state machine** for E compiler work and its D/Storage publication boundary. The Phase 3.6 labels in this document and the Phase 3.6.2 labels mapped in `phase-3.6.2-jf10-cross-authority-recovery-protocol.md` section D are compatibility labels for this machine; they do not define independent transition systems. D's `ProducerWork` and `Publish` label chains in `03-memory-brain/forget-fence-operation-and-publication-gate.md` are D-side projections of this machine, not a second lifecycle: their labels are mapped in the Phase 3.6 section 4 table below. `Prepare-Hidden` is a cross-authority **architecture target**, not a claim that the repository or deployed system implements it.
 
 ```text
 RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
@@ -82,20 +82,23 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 
 The only alternate/recovery transitions are:
 
-- `VALIDATING -> REJECTED`; a rejected item has no Accepted receipt and cannot enter ordinary execution.
-- `*_PENDING -> UNKNOWN_RECONCILIATION` when an acknowledgement, authoritative lookup, or participant result is unavailable. Keep the same operation ID/digest; remain private and do not infer commit or abort from timeout, row absence, process death, or a stale replica.
-- `UNKNOWN_RECONCILIATION -> COMMIT_DECIDED` or `ABORT_DECIDED` only after the authoritative coordinator decision is read back and bound to the same operation ID, digest, participant and owner boundary.
+- `VALIDATING -> REJECTED`; a rejected item has no Accepted receipt and cannot enter ordinary execution. `REJECTED` has no publication path and reaches `TERMINAL` only when D records the rejection disposition.
+- `PREPARE_HIDDEN / DECISION_PENDING / OWNER_COMMIT_PENDING -> UNKNOWN_RECONCILIATION` when an acknowledgement, authoritative lookup, or participant result is unavailable. Keep the same operation ID/digest; remain private and do not infer commit or abort from timeout, row absence, process death, or a stale replica. A lost admission or dependency acknowledgement is resolved inside its own pending state by stable identity and never enters `UNKNOWN_RECONCILIATION`.
+- `UNKNOWN_RECONCILIATION -> COMMIT_DECIDED` or `ABORT_DECIDED` only after the authoritative coordinator decision is read back and bound to the same operation ID, digest, participant and owner boundary. When the reconciled boundary is admission, dependency registration or the decision itself, the resolved state is `REGISTERED`, `DEPENDENCIES_COMPLETE` or `DECISION_PENDING` respectively; the state is never a terminal holding pen.
+- `DECISION_PENDING -> COMMIT_DECIDED` or `DECISION_PENDING -> ABORT_DECIDED` on a durable coordinator decision; a durable abort never requires passing through `UNKNOWN_RECONCILIATION`.
 - `COMMIT_DECIDED -> OWNER_COMMIT_PENDING -> PUBLISHED` only by idempotently completing every required participant and reading back the matching durable visibility pointer and PublicationReceipt. A coordinator `COMMIT_WON` alone is not publication.
 - `ABORT_DECIDED -> SUPPRESSED_QUARANTINED -> TERMINAL` only after every prepared participant is durably rolled back and no publication/replay path remains. Absence of a commit decision or timeout alone is not proof of abort; a deterministic authoritative abort/no-admission result is required.
 - `RUNNING / STAGED_PRIVATE / DEPENDENCY_REGISTRATION_PENDING -> RETRY_QUEUED`; preserve WorkItemId and lineage, allocate a new AttemptId/LeaseId, and revalidate current D fence and I authorization before source access or execution.
 - `RETRY_QUEUED -> DLQ_PARKED` is nonterminal while replay or publication remains possible. `LEASE_EXPIRED` is an attempt/lease condition, not a terminal work state.
 - Fence/permission denial or an accepted abort may move private work to `SUPPRESSED_QUARANTINED`; terminality still requires durable no-future-publication evidence and D acceptance.
+- `QUEUED / LEASED / RUNNING / STAGED_PRIVATE / DEPENDENCIES_COMPLETE -> SUPPRESSED_QUARANTINED` covers cancellation, policy suppression and permanent-rejection dispositions such as `CANCELLED_NO_OUTPUT`. These reach `TERMINAL` only with durable no-future-publication proof and D acceptance; there is no separate cancelled state.
 
 | Canonical state | Required evidence / visibility rule | Commit admission / next-state condition |
 |---|---|---|
+| `REJECTED` | No Accepted receipt and no publication path; the denial reason is durable | D records the rejection disposition, then `TERMINAL` |
 | `STAGED_PRIVATE` | Immutable staged bytes are private and non-queryable | Complete direct/transitive dependencies and D receipts |
 | `DEPENDENCIES_COMPLETE` | Complete lineage/dependency set is durably registered | Current D fence, I PermissionEpoch/authorization, WorkItem/Attempt/Lease and immutable digest validated |
-| `PREPARE_HIDDEN` | Every prepared participant remains hidden; no reader, index, cache, snapshot or delivery may expose it | Phase 1 scope is one strategy domain; persist the same operation ID/digest and participant identities before seeking a terminal decision |
+| `PREPARE_HIDDEN` | Every prepared participant remains hidden; no reader, index, cache, snapshot or delivery may expose it | Phase 1 scope is one I policy domain, under the accepted JF-10 boundary; persist the same operation ID/digest and participant identities before seeking a terminal decision |
 | `DECISION_PENDING` / `UNKNOWN_RECONCILIATION` | All affected data remains hidden; conflicting operations remain blocked where required | Only an authenticated, authoritative, durable coordinator decision resolves the state |
 | `COMMIT_DECIDED` | Durable commit decision is recorded, but data is still hidden | Forward-commit the exact prepared participant identities; do not mint replacement IDs |
 | `ABORT_DECIDED` | Durable abort decision is recorded; data remains hidden | Roll back the exact prepared participants and prove no visibility |
@@ -115,21 +118,21 @@ The only alternate/recovery transitions are:
 
 Ordinary concurrent reads have **zero visibility** until `PUBLISHED`. A later successful read must not treat prepare, a local participant success, an outbox event, or `COMMIT_WON` as publication.
 
-Phase 1 is limited to one strategy domain. Atomicity across multiple strategy domains is a Phase 2 candidate and is not implied by this contract. The accepted JF-10 single-I-policy-domain boundary remains applicable; multi-I-policy-domain atomicity remains blocked under the Phase 3.6.2 Owner disposition. Bug-05 Agent Applied, Bug-04 partition-cursor ordering and Bug-07 Forget anti-rollback retain their own authority and are not redefined here.
+Phase 1 is limited to one I policy domain. Atomicity across multiple I policy domains is a Phase 2 candidate and is not implied by this contract. The accepted JF-10 single-I-policy-domain boundary remains applicable; multi-I-policy-domain atomicity remains blocked under the Phase 3.6.2 Owner disposition. Agent Applied evidence, partition-cursor ordering and Forget anti-rollback retain their own contract authority and are not redefined here.
 
 ## 3. Admission and barrier mapping
 
-| E event/state | Required D ledger meaning |
-|---|---|
-| Accepted | No D admission implied |
-| D_Registration_Pending | Request may have committed; E must resolve by stable ProducerWorkItemId/digest |
-| Registered | D Registration Receipt exists; barrier high-water/registration identity is durable |
-| Queued / Retry / DeadLettered | Same D registration remains open; retry/DLQ does not disappear from barrier |
-| Leased / LeaseExpired | D can correlate active/expired LeaseId + AttemptId; expiration is not terminal |
-| Running / Staged | D registration remains open; E progress is telemetry, not barrier completion |
-| DependencyRegistered | D dependency inventory has every required direct/transitive edge receipt |
-| Published / CanonicalCommitted | Durable gate and/or canonical commit evidence recorded independently |
-| Cancelled / Rejected / Terminal | E sends durable terminal disposition; D closes barrier item only after validating evidence and no further publication is possible |
+| E event/state | Canonical state (§2) | Required D ledger meaning |
+|---|---|---|
+| Accepted | `ACCEPTED` | No D admission implied |
+| D_Registration_Pending | `D_REGISTRATION_PENDING` | Request may have committed; E must resolve by stable ProducerWorkItemId/digest |
+| Registered | `REGISTERED` | D Registration Receipt exists; barrier high-water/registration identity is durable |
+| Queued / Retry / DeadLettered | `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | Same D registration remains open; retry/DLQ does not disappear from barrier |
+| Leased / LeaseExpired | `LEASED` | D can correlate active/expired LeaseId + AttemptId; expiration is not terminal |
+| Running / Staged | `RUNNING` / `STAGED_PRIVATE` | D registration remains open; E progress is telemetry, not barrier completion |
+| DependencyRegistered | `DEPENDENCIES_COMPLETE` | D dependency inventory has every required direct/transitive edge receipt |
+| Published / CanonicalCommitted | `PUBLISHED` | Durable gate and/or canonical commit evidence recorded independently; `CanonicalCommitted` is separate D evidence, not a lifecycle state |
+| Cancelled / Rejected / Terminal | `SUPPRESSED_QUARANTINED` / `TERMINAL` | E sends a durable terminal disposition; D closes barrier item only after validating evidence and no further publication is possible |
 
 D's Forget contract requires every work item admitted before the fence's producer-registration high-water mark to reach a durable terminal disposition. E must never delete a registration, hide a DLQ item or treat a lost worker as completed.
 
@@ -382,8 +385,13 @@ The only normative transitions are in `compiler-state-and-producer-admission.md`
 | `PUBLISHED` | `PUBLISHED` | Requires participant commit and matching durable PublicationReceipt readback |
 | `SUPPRESSED_QUARANTINED` | `SUPPRESSED_QUARANTINED` | Remains nonterminal until no-future-publication proof and D acceptance |
 | `RETRY_QUEUED` / `DLQ_PARKED` | Same canonical state | DLQ remains nonterminal while replay is possible |
+| D `ProducerWork.STAGED` | `STAGED_PRIVATE` | D-side projection label; private staging |
+| D `Publish.PRIVATE_STAGED` | `STAGED_PRIVATE` | D-side projection label for the same private staging state |
+| D `Publish.DEPENDENCIES_DURABLE` | `DEPENDENCIES_COMPLETE` | D-side projection label; the complete set is durable |
+| D `Publish.FINAL_GATE_PENDING` | `PREPARE_HIDDEN` / `DECISION_PENDING` | D-side projection label for the open prepare/decision window |
+| D `Publish.VISIBLE` | `PUBLISHED` | D-side projection label; same readback predicate, never inferred from a local row |
 
-`COMMIT_WON` is a coordinator decision, not `PUBLISHED`. `OWNER_COMMITTED` is not a compiler terminal state until the canonical `PUBLISHED` evidence predicate is met. Phase 1 Prepare-Hidden remains a single-strategy-domain architecture target; no implementation or multi-domain atomicity claim is made.
+`COMMIT_WON` is a coordinator decision, not `PUBLISHED`. `OWNER_COMMITTED` is not a compiler terminal state until the canonical `PUBLISHED` evidence predicate is met. Phase 1 Prepare-Hidden remains a single-I-policy-domain architecture target; no implementation or multi-domain atomicity claim is made.
 
 ### 5. E/D evidence separation
 

@@ -33,7 +33,7 @@ The existing Extraction and Normalization contract §19.1 and §19.2 remains aut
 | 1 | Ingestion | Accepted Event, Receipt, durable intent | Ingested Event |
 | 2 | Extraction | Ingested Event, immutable payload | Extraction IR |
 | 3 | Normalization | Extraction IR | Normalized IR |
-| 4 | Staging | Normalized IR, lineage, dependency registration | `PREPARED_HIDDEN` derivative |
+| 4 | Staging | Normalized IR, lineage, dependency registration | `STAGED_PRIVATE` derivative plus its `PREPARED_HIDDEN` publication tuple (equivalent to `PREPARE_HIDDEN`) |
 | 5 | Publication Gate | Staged derivative, authoritative admission evidence | Publication disposition |
 
 Every stage MUST have:
@@ -204,7 +204,7 @@ Normalization MUST be restartable without changing upstream Extraction IR.
 - Complete lineage registration.
 - Dependency registration identity.
 - Publication tuple identity.
-- State `PREPARED_HIDDEN`.
+- Derivative state `STAGED_PRIVATE`; the publication tuple is `PREPARED_HIDDEN` (equivalent to `PREPARE_HIDDEN`) and is confirmed at the Publication Gate.
 
 **Preconditions**
 
@@ -322,7 +322,7 @@ The two admission operations MUST remain distinct.
 
 The ForgetFence/Admission ordering anchor and per-BrainAuthorityRef serialization anchor MUST refer to the same authoritative ordering anchor.
 
-## 6. Execution and recovery state machine
+## 6. Execution and recovery state mapping
 
 This section adds no transition. The single normative state machine is `compiler-state-and-producer-admission.md` §2; the labels below are this document's local execution vocabulary mapped onto it.
 
@@ -336,7 +336,9 @@ This section adds no transition. The single normative state machine is `compiler
 | `PUBLICATION_ADMISSION` | `DECISION_PENDING` → `COMMIT_DECIDED` → `OWNER_COMMIT_PENDING` | Covers coordinator decision, owner commit and receipt readback |
 | `PUBLISHED` | `PUBLISHED` | Requires participant commits plus matching durable PublicationReceipt readback |
 | `SUPPRESSED` | `SUPPRESSED_QUARANTINED` | Nonterminal until durable no-future-publication proof and D acceptance |
-| `BLOCKED` | `UNKNOWN_RECONCILIATION` | Recoverable; MUST NOT be treated as terminal success |
+| `REJECTED` | `SUPPRESSED_QUARANTINED` | Admission denial is a suppression disposition; terminal only after D acceptance |
+| `BLOCKED` (dependency or canonical-commit evidence missing) | `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | Still private; complete or reconcile registration before the gate |
+| `BLOCKED` (commit outcome unknown) | `UNKNOWN_RECONCILIATION` | Recoverable; MUST NOT be treated as terminal success |
 | `FAILED` | `RETRY_QUEUED` / `DLQ_PARKED` | Nonterminal while replay or publication remains possible |
 
 Only `TERMINAL` in §2 is terminal. `PUBLISHED`, `SUPPRESSED` and `FAILED` are local dispositions here; they acquire terminality only through the §2 evidence predicate and D acceptance.

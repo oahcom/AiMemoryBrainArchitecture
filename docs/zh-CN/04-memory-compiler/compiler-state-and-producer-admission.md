@@ -74,7 +74,7 @@ ID 必须不透明并持久分配。不得信任 Payload 提供的 ID 作为权�
 
 ## 2. 唯一规范编译与发布状态机
 
-以下状态机是 E 编译工作及其 D/Storage 发布边界的**唯一规范状态机**。下文 Phase 3.6 与 Phase 3.6.2 中的状态名称仅作为兼容标签映射到本状态机，不再定义独立的转换体系。`Prepare-Hidden` 是跨权威的**架构目标**，不代表仓库或已部署系统已经实现该能力。
+以下状态机是 E 编译工作及其 D/Storage 发布边界的**唯一规范状态机**。本文 Phase 3.6 与 `phase-3.6.2-jf10-cross-authority-recovery-protocol.md` §D 中映射的 Phase 3.6.2 状态名称，均仅作为本状态机的兼容标签，不再定义独立的转换体系。`03-memory-brain/forget-fence-operation-and-publication-gate.md` 中的 D 侧 `ProducerWork` 与 `Publish` 标签链是本状态机的 D 侧投影，不是第二套生命周期：其标签在下文 Phase 3.6 第 4 节表中逐项映射。`Prepare-Hidden` 是跨权威的**架构目标**，不代表仓库或已部署系统已经实现该能力。
 
 ```text
 RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
@@ -86,20 +86,23 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 
 唯一允许的替代/恢复转换如下：
 
-- `VALIDATING -> REJECTED`：拒绝项没有 Accepted Receipt，不得进入普通执行。
-- 当 ACK、权威查询或参与者结果不可用时，`*_PENDING -> UNKNOWN_RECONCILIATION`。必须沿用同一 Operation ID/Digest；保持私有，绝不能根据超时、行缺失、进程退出或陈旧副本推断提交或中止。
-- 只有权威协调器决议被重新读取，且绑定同一 Operation ID、Digest、Participant 和 Owner Boundary 后，`UNKNOWN_RECONCILIATION -> COMMIT_DECIDED` 或 `ABORT_DECIDED` 才合法。
+- `VALIDATING -> REJECTED`：拒绝项没有 Accepted Receipt，不得进入普通执行。`REJECTED` 不存在任何发布路径，只有在 D 记录拒绝处置后才到达 `TERMINAL`。
+- 当 ACK、权威查询或参与者结果不可用时，`PREPARE_HIDDEN / DECISION_PENDING / OWNER_COMMIT_PENDING -> UNKNOWN_RECONCILIATION`。必须沿用同一 Operation ID/Digest；保持私有，绝不能根据超时、行缺失、进程退出或陈旧副本推断提交或中止。丢失的准入或依赖 ACK 在其自身的 Pending 状态内按稳定身份解析，绝不进入 `UNKNOWN_RECONCILIATION`。
+- 只有权威协调器决议被重新读取，且绑定同一 Operation ID、Digest、Participant 和 Owner Boundary 后，`UNKNOWN_RECONCILIATION -> COMMIT_DECIDED` 或 `ABORT_DECIDED` 才合法。当被对账的边界是准入、依赖登记或决议本身时，解析后的状态分别是 `REGISTERED`、`DEPENDENCIES_COMPLETE` 或 `DECISION_PENDING`；该状态绝不是终态收容所。
+- 存在持久协调器决议时，`DECISION_PENDING -> COMMIT_DECIDED` 或 `DECISION_PENDING -> ABORT_DECIDED`；持久中止不要求先经过 `UNKNOWN_RECONCILIATION`。
 - 只有幂等完成所有必要参与者，并重新读取匹配的持久化 Visibility Pointer 与 PublicationReceipt 后，`COMMIT_DECIDED -> OWNER_COMMIT_PENDING -> PUBLISHED` 才合法。协调器的 `COMMIT_WON` 本身不代表已发布。
 - 只有所有已 Prepare 参与者均已持久回滚，且不存在任何后续发布/重放路径后，`ABORT_DECIDED -> SUPPRESSED_QUARANTINED -> TERMINAL` 才合法。仅仅没有提交决议或发生超时不能证明中止；必须取得权威的中止/未准入结果。
 - `RUNNING / STAGED_PRIVATE / DEPENDENCY_REGISTRATION_PENDING -> RETRY_QUEUED`：保留 WorkItemId 和血缘，分配新的 AttemptId/LeaseId，并在读取源或执行前重新验证当前 D Fence 与 I 授权。
 - `RETRY_QUEUED -> DLQ_PARKED` 在仍可能重放或发布时属于非终态。`LEASE_EXPIRED` 是 Attempt/Lease 条件，不是 Work 终态。
 - Fence/Permission 拒绝或已接受的中止可使私有 Work 转为 `SUPPRESSED_QUARANTINED`；只有持久化证明未来不可能发布且 D 接受后才能终结。
+- `QUEUED / LEASED / RUNNING / STAGED_PRIVATE / DEPENDENCIES_COMPLETE -> SUPPRESSED_QUARANTINED` 覆盖取消、策略抑制与永久拒绝处置（例如 `CANCELLED_NO_OUTPUT`）。只有在取得“未来不可能再发布”的持久证明并获得 D 接受后才到达 `TERMINAL`；本状态机不另设 Cancelled 状态。
 
 | 规范状态 | 必需证据/可见性规则 | 提交准入/后继状态条件 |
 |---|---|---|
+| `REJECTED` | 无 Accepted Receipt 且无发布路径；拒绝原因已持久化 | D 记录拒绝处置后进入 `TERMINAL` |
 | `STAGED_PRIVATE` | 不可变暂存字节保持私有且不可查询 | 完整登记直接/传递依赖及 D 回执 |
 | `DEPENDENCIES_COMPLETE` | 完整血缘/依赖集已持久登记 | 验证当前 D Fence、I PermissionEpoch/授权、WorkItem/Attempt/Lease 及不可变 Digest |
-| `PREPARE_HIDDEN` | 所有已 Prepare 参与者均保持隐藏；任何 Reader、Index、Cache、Snapshot 或 Delivery 均不得暴露 | Phase 1 限定单一策略域；在请求终态决议前持久化同一 Operation ID/Digest 与参与者身份 |
+| `PREPARE_HIDDEN` | 所有已 Prepare 参与者均保持隐藏；任何 Reader、Index、Cache、Snapshot 或 Delivery 均不得暴露 | Phase 1 限定单一 I Policy Domain（JF-10 已接受边界）；在请求终态决议前持久化同一 Operation ID/Digest 与参与者身份 |
 | `DECISION_PENDING` / `UNKNOWN_RECONCILIATION` | 所有受影响数据保持隐藏；必要时阻塞冲突操作 | 仅由经过认证的权威持久协调器决议解除 |
 | `COMMIT_DECIDED` | 已记录持久提交决议，但数据仍隐藏 | 前滚提交完全相同的已 Prepare 参与者，不得创建替代 ID |
 | `ABORT_DECIDED` | 已记录持久中止决议；数据仍隐藏 | 回滚完全相同的已 Prepare 参与者，并证明不可见 |
@@ -119,21 +122,21 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 
 普通并发读取在进入 `PUBLISHED` 前必须保持**零可见**。后续成功读取不得把 Prepare、本地参与者成功、Outbox 事件或 `COMMIT_WON` 当作已发布。
 
-Phase 1 限定单一策略域。跨多个策略域的原子性属于 Phase 2 候选，不由本契约暗示已经具备。Phase 3.6.2 Owner Disposition 接受的单一 I Policy Domain 边界仍然适用；多 I Policy Domain 原子性仍处于阻塞状态。Bug-05 Agent Applied、Bug-04 分区游标顺序及 Bug-07 Forget 防回滚仍由各自权威负责，本节不重新定义。
+Phase 1 限定单一 I Policy Domain。跨多个 I Policy Domain 的原子性属于 Phase 2 候选，不由本契约暗示已经具备。Phase 3.6.2 Owner Disposition 接受的单一 I Policy Domain 边界仍然适用；多 I Policy Domain 原子性仍处于阻塞状态。Agent Applied 证据、分区游标顺序及 Forget 防回滚仍由各自契约权威负责，本节不重新定义。
 
 ## 3. Admission 与 Barrier 映射
 
-| E 事件/状态 | D Ledger 必须表达的含义 |
-|---|---|
-| Accepted | 不意味着 D Admission |
-| D_Registration_Pending | 请求可能已提交；E 必须按稳定 ProducerWorkItemId/Digest 查询 |
-| Registered | D Registration Receipt 已存在；Barrier High-water/Registration Identity 已持久化 |
-| Queued / Retry / DeadLettered | 同一个 D Registration 仍然开放；Retry/DLQ 不会从 Barrier 消失 |
-| Leased / LeaseExpired | D 可以关联活动/过期 LeaseId + AttemptId；过期不是终态 |
-| Running / Staged | D Registration 仍然开放；E 进度只是遥测，不代表 Barrier 完成 |
-| DependencyRegistered | D Dependency Inventory 已有所有必需的直接/传递 Edge Receipt |
-| Published / CanonicalCommitted | Durable Gate 和/或 Canonical Commit 证据独立记录 |
-| Cancelled / Rejected / Terminal | E 提交持久化 Terminal Disposition；D 只有在验证证据且确认不可能再发布后才关闭 Barrier Item |
+| E 事件/状态 | 规范状态（§2） | D Ledger 必须表达的含义 |
+|---|---|---|
+| Accepted | `ACCEPTED` | 不意味着 D Admission |
+| D_Registration_Pending | `D_REGISTRATION_PENDING` | 请求可能已提交；E 必须按稳定 ProducerWorkItemId/Digest 查询 |
+| Registered | `REGISTERED` | D Registration Receipt 已存在；Barrier High-water/Registration Identity 已持久化 |
+| Queued / Retry / DeadLettered | `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | 同一个 D Registration 仍然开放；Retry/DLQ 不会从 Barrier 消失 |
+| Leased / LeaseExpired | `LEASED` | D 可以关联活动/过期 LeaseId + AttemptId；过期不是终态 |
+| Running / Staged | `RUNNING` / `STAGED_PRIVATE` | D Registration 仍然开放；E 进度只是遥测，不代表 Barrier 完成 |
+| DependencyRegistered | `DEPENDENCIES_COMPLETE` | D Dependency Inventory 已有所有必需的直接/传递 Edge Receipt |
+| Published / CanonicalCommitted | `PUBLISHED` | Durable Gate 和/或 Canonical Commit 证据独立记录；`CanonicalCommitted` 是独立 D 证据，不是生命周期状态 |
+| Cancelled / Rejected / Terminal | `SUPPRESSED_QUARANTINED` / `TERMINAL` | E 提交持久化 Terminal Disposition；D 只有在验证证据且确认不可能再发布后才关闭 Barrier Item |
 
 D 的 Forget 契约要求：Fence 的 Producer Registration High-water 之前接纳的每个 Work Item 都必须达到持久化 Terminal Disposition。E 绝不能删除 Registration、隐藏 DLQ Item，或把丢失的 Worker 当成已完成。
 
@@ -368,8 +371,13 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 | `PUBLISHED` | `PUBLISHED` | 必须重新读取参与者提交与匹配的持久化 PublicationReceipt |
 | `SUPPRESSED_QUARANTINED` | `SUPPRESSED_QUARANTINED` | 在证明未来不可能发布且 D 接受前仍为非终态 |
 | `RETRY_QUEUED` / `DLQ_PARKED` | 相同规范状态 | 只要仍可 Replay，DLQ 就不是终态 |
+| D `ProducerWork.STAGED` | `STAGED_PRIVATE` | D 侧投影标签；私有暂存 |
+| D `Publish.PRIVATE_STAGED` | `STAGED_PRIVATE` | D 侧投影标签，指同一私有暂存状态 |
+| D `Publish.DEPENDENCIES_DURABLE` | `DEPENDENCIES_COMPLETE` | D 侧投影标签；完整集合已持久 |
+| D `Publish.FINAL_GATE_PENDING` | `PREPARE_HIDDEN` / `DECISION_PENDING` | D 侧投影标签，指开放的 Prepare/决议窗口 |
+| D `Publish.VISIBLE` | `PUBLISHED` | D 侧投影标签；同一回读谓词，绝不从本地行推断 |
 
-`COMMIT_WON` 是协调器决议，不是 `PUBLISHED`。在满足规范 `PUBLISHED` 证据谓词前，`OWNER_COMMITTED` 也不是 Compiler 终态。Phase 1 Prepare-Hidden 仍是单一策略域架构目标；不声称已经实现，也不声称具备多域原子性。
+`COMMIT_WON` 是协调器决议，不是 `PUBLISHED`。在满足规范 `PUBLISHED` 证据谓词前，`OWNER_COMMITTED` 也不是 Compiler 终态。Phase 1 Prepare-Hidden 仍是单一 I Policy Domain 架构目标；不声称已经实现，也不声称具备多域原子性。
 
 ### 5. E/D 证据分离
 

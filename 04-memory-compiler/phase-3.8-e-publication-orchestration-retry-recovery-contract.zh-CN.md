@@ -160,7 +160,7 @@ E 必须向 D 提供持久化清单：
 | `QUEUED` / `LEASED` / `RUNNING` | 相同规范状态 | Work 生命周期；Lease 不是提交锁 |
 | `PRIVATE_STAGED` | `STAGED_PRIVATE` | 字节保持不可查询 |
 | `DEPENDENCY_PENDING` / `DEPENDENCY_COMPLETE` | `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | 部分或未知依赖集合继续保持私有 |
-| `STORAGE_PREPARED_HIDDEN` | `PREPARE_HIDDEN` | 所有必要参与者均已持久 Prepare；Phase 1 仅限单一策略域 |
+| `STORAGE_PREPARED_HIDDEN` | `PREPARE_HIDDEN` | 所有必要参与者均已持久 Prepare；Phase 1 仅限单一 I Policy Domain |
 | `D_PUBLICATION_ADMITTED` | `DECISION_PENDING` | D 准入不等于协调器提交决议或可见性 |
 | `I_COMMIT_WON` / `REVOCATION_WON` | `COMMIT_DECIDED` / `ABORT_DECIDED` | 持久协调器决议；任何标签单独都不代表 Reader 可见 |
 | `UNKNOWN` / `RECONCILIATION_REQUIRED` | `UNKNOWN_RECONCILIATION` | 保留同一不可变操作元组；绝不自动中止或暴露 |
@@ -170,7 +170,7 @@ E 必须向 D 提供持久化清单：
 | `D_TERMINAL_PENDING` | 非终态 | D 尚未接受终态证据 |
 | `D_TERMINAL_CONFIRMED` | `TERMINAL` | D 终态回执已被接受 |
 
-Phase 1 限定单一策略域；多策略域原子性仍是 Phase 2 候选。已接受的单一 I Policy Domain JF-10 限制继续有效；多 I Policy Domain 原子性仍处于阻塞状态。
+Phase 1 限定单一 I Policy Domain；多 I Policy Domain 原子性仍是 Phase 2 候选。已接受的单一 I Policy Domain JF-10 限制继续有效；多 I Policy Domain 原子性仍处于阻塞状态。
 
 ## 10. E 必需测试
 

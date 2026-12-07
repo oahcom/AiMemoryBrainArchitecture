@@ -159,7 +159,7 @@ The only normative compiler/work transitions are in `compiler-state-and-producer
 | `QUEUED` / `LEASED` / `RUNNING` | Same canonical states | Work lifecycle; lease is not a commit lock |
 | `PRIVATE_STAGED` | `STAGED_PRIVATE` | Bytes remain non-queryable |
 | `DEPENDENCY_PENDING` / `DEPENDENCY_COMPLETE` | `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | Partial or unknown dependency set remains private |
-| `STORAGE_PREPARED_HIDDEN` | `PREPARE_HIDDEN` | All required participants durably prepared; Phase 1 single strategy domain only |
+| `STORAGE_PREPARED_HIDDEN` | `PREPARE_HIDDEN` | All required participants durably prepared; Phase 1 single I policy domain only |
 | `D_PUBLICATION_ADMITTED` | `DECISION_PENDING` | D admission is not a coordinator commit decision or visibility |
 | `I_COMMIT_WON` / `REVOCATION_WON` | `COMMIT_DECIDED` / `ABORT_DECIDED` | Durable coordinator decision; neither label alone is reader visibility |
 | `UNKNOWN` / `RECONCILIATION_REQUIRED` | `UNKNOWN_RECONCILIATION` | Same immutable operation tuple; never auto-abort or expose |
@@ -169,7 +169,7 @@ The only normative compiler/work transitions are in `compiler-state-and-producer
 | `D_TERMINAL_PENDING` | Not terminal | D has not yet accepted terminal evidence |
 | `D_TERMINAL_CONFIRMED` | `TERMINAL` | D terminal receipt accepted |
 
-Phase 1 is one strategy domain. Multi-strategy-domain atomicity remains a Phase 2 candidate. The accepted single-I-policy-domain JF-10 restriction remains in force; multi-I-policy-domain atomicity remains blocked.
+Phase 1 is one I policy domain. Multi-I-policy-domain atomicity remains a Phase 2 candidate. The accepted single-I-policy-domain JF-10 restriction remains in force; multi-I-policy-domain atomicity remains blocked.
 
 ## 10. Required E tests
 

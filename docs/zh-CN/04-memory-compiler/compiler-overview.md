@@ -156,7 +156,8 @@ flowchart TD
  B --> C[Extraction]
  C --> D[Normalization]
  D --> E[Private staging / STAGED_PRIVATE]
- E --> F{Prepare-Hidden publication gate (architecture target)}
+ E --> X[DEPENDENCIES_COMPLETE]
+ X --> F{Publication gate / DECISION_PENDING}
  F -->|owner evidence permits| G[Publication disposition]
  F -->|defer / reject / unknown| H[Keep private; reasoned outcome]
  P[(Provenance — cross-cutting)] -. records immutable lineage .-> B
@@ -169,6 +170,8 @@ flowchart TD
 五个命名阶段为 Ingestion → Extraction → Normalization → Staging → PublicationGate。Evidence 创建、Entity/Relation 假设、Consolidation 和 Conflict Proposal 是这些阶段内部的职责，不是额外阶段。Provenance 横切所有阶段并随每个阶段输出传递，不是第六阶段。
 
 本图是阶段流水线，不是第二套 Compiler Work 状态机。唯一规范 Work/Publication 生命周期定义于 `compiler-state-and-producer-admission.md` §2。`STAGED_PRIVATE` 表示编译后的私有暂存；`PREPARE_HIDDEN` 是 `DEPENDENCIES_COMPLETE` 之后独立的跨权威架构目标，不是暂存的另一种名称，也不代表已实现能力。
+
+每个阶段必须先提交幂等结果，再推进持久化 Cursor；未持久提交结果的阶段 MUST NOT 推进流水线位置。这是阶段规则，不是 Work 状态机。
 
 | 阶段 | 默认执行方式 | 模型使用 |
 |---|---|---|

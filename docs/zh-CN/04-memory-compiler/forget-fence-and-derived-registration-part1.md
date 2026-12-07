@@ -51,28 +51,29 @@ Staged Artifact 必须 Private 且不可查询。Queue Membership、Accepted Rec
 
 建议在 Acceptance/CompileIntent 创建时分配并持久化不透明 Work Identity，而不是从 Payload 文本重新计算 Hash。每次 Retry/Recovery 都必须向 D 提交相同 ProducerWorkItemId。
 
-### 3.2 状态机
+### 3.2 规范生命周期映射与 D 屏障投影
 
-唯一规范状态机是 `compiler-state-and-producer-admission.md` §2。下表即该状态机的规范状态；本节不新增状态、不新增转换。
+唯一规范 Compiler/Work 转换定义于 `compiler-state-and-producer-admission.md` §2。本表描述 D 屏障对这些状态的观察，不另行定义生命周期或新转换。
 
-| 规范状态 | Owner / 含义 | D Barrier 可见性 |
+| 规范状态 | 既有 E/D 标签与 Owner 含义 | D 屏障可见性 |
 |---|---|---|
-| `ACCEPTED` | E：Event + Payload Ref + Idempotency Receipt + CompileIntent 已持久提交 | 尚未 Admission；不允许执行 |
-| `D_REGISTRATION_PENDING` | E：Registration 请求可能已提交；用稳定 ProducerWorkItemId/Digest 解析 | 未知；不得 Queue、Lease 或解引用 Source |
-| `REGISTERED` | D 已持久接受 ProducerWorkItem Registration，并返回/可查询 Registration Receipt | **是**；纳入 D Registration Ledger/High-water |
-| `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | E：已登记 Intent 等待 Dispatch、Retry 或 Replay；相同 ProducerWorkItemId，新 AttemptId | D Registration 仍开放；DLQ 与 Lease Expiry 都不是终态 |
-| `LEASED` | E：取得 Attempt/Lease；包含 Observed PermissionEpoch 和 ForgetFenceCursor | D 必须能把 Lease/Attempt Identity 关联到已登记 Work |
-| `RUNNING` | E：正在执行受保护读取/Extraction/Consolidation | D Registration 仍开放 |
-| `STAGED_PRIVATE` | E/Storage：不可变输出保存在 Private Staging；不可查询、不可发布 | D Registration 仍开放 |
-| `DEPENDENCY_REGISTRATION_PENDING` / `DEPENDENCIES_COMPLETE` | 每个必需 Source/Transitive Dependency 都有持久 D Registration Receipt；部分集合不可 Publish | D Dependency Inventory 已反映完整 Dependency 集 |
-| `PREPARE_HIDDEN` | Storage 侧标签 `PREPARED_HIDDEN`：每个已 Prepare 参与者继续隐藏；任何 Reader/Index/Cache/Snapshot/Delivery 都不得暴露。`PREPARED_HIDDEN` 等价于 `PREPARE_HIDDEN`，不是独立状态 | D Barrier 保持开放；不代表可见 |
-| `DECISION_PENDING` / `UNKNOWN_RECONCILIATION` | 协调者决策尚未持久化；受影响数据保持隐藏 | 只有按相同 Operation ID/Digest 回读到权威持久决策后 Barrier 才推进 |
-| `COMMIT_DECIDED` / `OWNER_COMMIT_PENDING` | 决策已持久化但操作仍不可见；参与者 Commit 尚未完成 | 在回读全部必需参与者 Commit 与匹配 PublicationReceipt 之前，D 看不到可见性 |
-| `PUBLISHED` | Final Publication Gate 成功；Publication Receipt 持久化，Artifact Visibility 原子切换 | 只有 Gate Evidence 后，D 才看到成功 Terminal Disposition |
-| `SUPPRESSED_QUARANTINED` | 无常规读取/发布；Staged 数据被隔离；记录抑制/取消/拒绝原因 | 在具备持久“未来不可能再发布”证据并获得 D 终态接受前不是终态 |
-| `TERMINAL` | D 接受的持久最终处置 | 只有 D 收到持久化 Terminal ACK 后，才可计入 Barrier |
+| `ACCEPTED` | Accepted：E 已持久提交 Event、载荷引用、幂等回执与 CompileIntent | 尚未准入；不允许执行 |
+| `D_REGISTRATION_PENDING` | D_Registration_Pending：登记请求可能已提交；用稳定 ProducerWorkItemId/Digest 解析 | 未知；不得 Queue、Lease 或解引用 Source |
+| `REGISTERED` | Registered：D 已持久接受 ProducerWorkItem 登记，并返回/可查询 Registration Receipt | **是**；计入 D 登记账本/高水位 |
+| `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | Queued / Retry / DeadLettered：已登记意图等待派发、重试或重放；相同 ProducerWorkItemId，新 AttemptId | D 登记保持开启；DLQ 与 Lease 过期都不是终态 |
+| `LEASED` | Leased：E 已取得 Attempt/Lease，并记录观测到的 PermissionEpoch 与 ForgetFenceCursor | D 将 Lease/Attempt 关联到已登记工作；过期仅使该次尝试失效 |
+| `RUNNING` | Running：E 正在执行受保护读取/抽取/合并 | D 登记保持开启 |
+| `STAGED_PRIVATE` | Staged：E/Storage 不可变输出位于私有、不可查询的暂存区 | D 登记保持开启 |
+| `DEPENDENCY_REGISTRATION_PENDING` | 依赖登记已请求但尚未持久；集合不完整，任何输出都不可发布 | D 依赖清单中不存在完整集合 |
+| `DEPENDENCIES_COMPLETE` | DependencyRegistered：所有必需直接/传递依赖均有持久 D 回执 | D 依赖清单反映完整集合 |
+| `PREPARE_HIDDEN` | Storage 已 Prepare：每个已 Prepare 参与者继续隐藏。Storage 侧标签 `PREPARED_HIDDEN` 等价于 `PREPARE_HIDDEN` | D 屏障保持开启；不代表可见 |
+| `DECISION_PENDING` / `UNKNOWN_RECONCILIATION` | Final Gate Pending：尚无持久协调者决策，或参与者结果不可得 | 只有回读到权威持久决策后屏障才推进 |
+| `COMMIT_DECIDED` / `OWNER_COMMIT_PENDING` | 决策已持久、参与者提交未完成；尚不可见 | 在回读全部必需参与者提交与 PublicationReceipt 前不可见 |
+| `ABORT_DECIDED` / `SUPPRESSED_QUARANTINED` | 已记录中止、取消、策略抑制或永久拒绝；Staged 数据被隔离 | 只有回滚完成且具备“未来不可能再发布”证明后才有终态证据 |
+| `PUBLISHED` | Published：最终 Gate 成功，且匹配的持久 PublicationReceipt/可见性结果已回读 | 只有门证据完成后 D 才看到成功处置 |
+| `TERMINAL` | Terminal：所有输出已发布或抑制/拒绝，不再存在发布路径，且 D 已接受终态证据 | 仅在持久终态确认后 D 才可计入屏障 |
 
-Published 与 CanonicalCommitted 是独立 Evidence 维度：派生物可以 Published，但不是 Canonical Memory；Canonical Commit 也不代表派生 Projection/Index 已 Published。`CanonicalCommitted` 是 D 证据，不是生命周期状态。适用时一个 Work Item 可以同时具有两种结果。`DeadLettered` 即 `DLQ_PARKED` 停放状态，不会自动完成 Barrier。Lease Expiry 不是 Terminal。
+`PUBLISHED` 与 `CanonicalCommitted` 仍是独立证据维度；`CanonicalCommitted` 是 D 证据，不是生命周期状态。DLQ/Lease 过期不是终态；没有 D 接受的终态回执，E 本地标签绝不能关闭 D 屏障。
 
 ### 3.3 D 可观察状态与 E 内部状态
 

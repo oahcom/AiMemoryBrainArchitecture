@@ -155,7 +155,8 @@ flowchart TD
  B --> C[Extraction]
  C --> D[Normalization]
  D --> E[Private staging / STAGED_PRIVATE]
- E --> F{Prepare-Hidden publication gate (architecture target)}
+ E --> X[DEPENDENCIES_COMPLETE]
+ X --> F{Publication gate / DECISION_PENDING}
  F -->|owner evidence permits| G[Publication disposition]
  F -->|defer / reject / unknown| H[Keep private; reasoned outcome]
  P[(Provenance — cross-cutting)] -. records immutable lineage .-> B
@@ -168,6 +169,8 @@ flowchart TD
 The five named stages are Ingestion → Extraction → Normalization → Staging → PublicationGate. Evidence creation, entity/relation hypotheses, consolidation and conflict proposals are responsibilities within those stages, not additional pipeline stages. Provenance is cross-cutting and accompanies every stage output; it is not a sixth stage.
 
 This is a stage pipeline, not a second compiler Work state machine. The sole normative Work/publication lifecycle is `compiler-state-and-producer-admission.md` §2. `STAGED_PRIVATE` is private staging after compilation; `PREPARE_HIDDEN` is a separate cross-authority architecture target after `DEPENDENCIES_COMPLETE`, not another name for staging. It is not a claim of implemented capability.
+
+Each stage MUST commit its idempotent result before advancing the durable cursor; a stage that has not durably committed its result MUST NOT advance the pipeline position. This is a stage rule, not a Work state machine.
 
 | Stage | Default execution | Model use |
 |---|---|---|

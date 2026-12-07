@@ -333,7 +333,7 @@ The sole normative compiler/publication transition system is `04-memory-compiler
 ## E. Recovery and crash matrix
 
 
-**Normative Prepare-Hidden four-scenario decision table (A9-2):**
+**Normative Prepare-Hidden four-scenario decision table (issue #2914 acceptance item A9-2):**
 
 | Scenario | Visibility before resolution | Deterministic recovery | Fail-closed condition |
 |---|---|---|---|
@@ -344,6 +344,7 @@ The sole normative compiler/publication transition system is `04-memory-compiler
 
 Ordinary concurrent reads have zero visibility before canonical `PUBLISHED`. Absence of a decision, timeout, process death or stale replica is never by itself a NOT_COMMITTED result.
 
+**Failure-point matrix:**
 
 | Failure point | Required durable state | Recovery |
 |---|---|---|

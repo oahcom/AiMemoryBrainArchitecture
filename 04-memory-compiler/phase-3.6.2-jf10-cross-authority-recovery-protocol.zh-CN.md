@@ -332,7 +332,7 @@ D 栅栏安装与 Storage 已准备参与者共享同一 Canonical Authority DB 
 
 ## E. 恢复与崩溃矩阵
 
-**Prepare-Hidden 四场景规范决策表（A9-2）：**
+**Prepare-Hidden 四场景规范决策表（issue #2914 验收项 A9-2）：**
 
 | 场景 | 解决前可见性 | 确定性恢复 | Fail-closed 条件 |
 |---|---|---|---|
@@ -343,6 +343,7 @@ D 栅栏安装与 Storage 已准备参与者共享同一 Canonical Authority DB 
 
 在规范 `PUBLISHED` 前，普通并发读取必须保持零可见。仅凭决议缺失、超时、进程死亡或陈旧副本，绝不能得出 NOT_COMMITTED。
 
+**失败点矩阵：**
 
 
 | 失败点 | 必需持久状态 | 恢复 |
