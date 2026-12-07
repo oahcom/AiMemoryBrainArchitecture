@@ -8,7 +8,7 @@ document_metadata:
       decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       approved_version:
         scheme: "content-hash"
         value: "ae7144b74ba612a3be4f57fcde2fcb15f63be3624520d53f92517b9489b9672c"
@@ -18,7 +18,7 @@ document_metadata:
       verification_status: "Unverified"
       last_verification_note: "H Owner 与 Architecture Owner 设计阶段双签已于 2026-12-02 批准；本文引用的 OWNER_RULING_20261201#2 是对 1.2.17 基线的裁决；实现与一致性检查器验证仍为 Unverified。"
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
   authority:
     canonical_status: "Candidate"
     canonical_scope_id: "protocol/version-release-and-supersession"
@@ -27,6 +27,9 @@ document_metadata:
 ---
 
 # BMCP 版本发布与废止规则
+
+> **Lifecycle authority update (Issue #2912):** The four values below describe the existing machine-checked artifact-registry status, not the complete BMCP lifecycle. The six independent lifecycle states, transition matrix, and request disposition are normatively defined in [BMCP Protocol Version Lifecycle State Machine](version-lifecycle-state-machine.md). Where the older shorthand is ambiguous, the six-state specification governs; the YAML registry schema remains closed and is not extended by this note.
+
 
 ## 1. 目的与适用范围
 

@@ -13,7 +13,7 @@ document_metadata:
         value: "4bc5e1891bed49886e0667978c374a217aa2d31e9ac36bcd534dcb5579fb7ef9"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
@@ -145,3 +145,7 @@ CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/
 | 全局 Forget 完成语义及权威 Forget 所有权；E 不拥有全局完成语义。 | I — Security Governance | NEEDS-HUMAN |
 | 编译器消费者所需的持久化契约、存储集成及跨 Owner 存储行为。 | Storage — Storage/Consistency | NEEDS-HUMAN |
 | 跨 Owner 一致性、生命周期协调，以及涵盖准入、发布、Forget 和存储的整体一致性保证。 | Storage — Storage/Consistency | NEEDS-HUMAN |
+
+## BMCP 协议版本生命周期兼容义务
+
+BMCP producer 准入与发布必须遵循[生命周期状态机](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)及[机器登记簿](../../../08-bmcp-protocol/version-release-policy.yaml)。新请求只能使用 Phase 1 Baseline 或正式声明的 Canonical Current；当 Canonical Current 为 NOT_DECLARED 时，仍允许有效的 Phase 1 Baseline。当前针对 `Deprecated` 版本的所有新请求 MUST 严格 Fail-closed（拒绝）：目前尚无获批的 `legacy_compat_grant` schema、独立 validator 或运行时执行路径。只有在 grant schema、验证规则及运行时执行路径均获正式批准并启用后，方可在受控兼容窗口内按授权放行 `Deprecated` 新请求。Candidate、Superseded、Archived 及已正式废止的版本仍必须 fail-closed。不得依据版本号顺序推断替代关系。本段是文档义务，不代表实现已经完成。

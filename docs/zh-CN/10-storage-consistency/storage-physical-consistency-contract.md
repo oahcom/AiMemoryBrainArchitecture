@@ -497,3 +497,13 @@ Single-UoW 是 Canonical 操作唯一允许的写单元。其提交边界 MUST �
 - **I Owner：** 确认独立 PermissionEpoch/Revocation Anchor、Scope/Lineage 语义及协调判据。
 - **Storage Owner：** 以可复现证据证明原子激活/Path Metadata 绑定、陈旧/冲突拒绝、崩溃/断电恢复、Backup/Restore 行为及 fail-closed Gate。
 - **Architecture Governance：** 解决跨 Owner 冲突、记录接受并授权状态晋升。所有必要 Owner 接受且证据经独立审查前，SC-13 保持 OPEN，不授权生产耐久性或 Restore 安全声明。
+
+## Bug-07 闭环——独立控制面、锁与追平证明
+
+D 单独签发/推进单调 ForgetFence。I 治理并审计独立防回滚控制面，该控制面在受保护数据库及 Backup/Restore 集合之外锚定每条生效 D Fence。I MUST NOT 签发、推进或修复 D Fence。每个 I Anchor 绑定经认证的 D 签发者/Lineage、租户、分区、精确目标范围、目标集摘要、D Fence 引用、完整性及审计时间，并独立于待恢复数据库中的任何序列。
+
+Forget 推进、Restore，以及可能暴露同一目标的重建/写入，都按 `(TenantId, PartitionId, ForgetTargetScopeDigest)` 串行化。租约绑定持有者、范围与到期时间；每次受保护提交/暴露都校验租约有效。到期/崩溃不得解除拒绝屏障。接管者隔离陈旧持有者，重新读取 D、I Anchor，协调在途工作并验证投影覆盖后，才可释放资源。
+
+Restore/崩溃恢复后，Storage MUST 应用截至已验证 D 高水位的每条生效 D Forget 指令，独立比较 I Anchor，协调恢复的 Fence 与已登记派生/副本视图，并在服务前生成追平证明。证明绑定制品/Restore 身份、租户/分区/范围摘要、D 高水位、I Anchor/高水位、已应用操作区间、目标/投影覆盖摘要、零未解决目标、验证者及时间。针对其他制品、范围或目标集摘要的证明无效。
+
+I 控制面不可用、损坏、回滚、不完整或不可验证时，Storage MUST 拒绝 Restore 激活，并对受影响读取、写入、发布、索引重建及交付 fail closed。Backup 本地计数器、本地 Fence 行、缓存及人工覆盖均不可替代。FTS5 与所有索引均为可丢弃的单向投影，仅可在当前 Fence 过滤后重建。物理擦除仍是独立介质级结果，不得从抑制、索引清理或追平推断。
