@@ -53,6 +53,7 @@ import errno
 import fcntl
 import json
 import os
+import platform
 import signal
 import socket
 import struct
@@ -64,8 +65,11 @@ MS_RDONLY = 1
 MS_NOSUID = 2
 MS_NODEV = 4
 MS_NOEXEC = 8
+MS_REMOUNT = 32
+MS_BIND = 4096
 MS_REC = 1 << 14
 MS_PRIVATE = 1 << 18
+MNT_DETACH = 2
 PR_SET_NO_NEW_PRIVS = 38
 PR_GET_NO_NEW_PRIVS = 39
 
@@ -73,6 +77,15 @@ def _fail() -> None:
     sys.stderr.write("ISOLATION_UNAVAILABLE\n")
     sys.stderr.flush()
     os._exit(2)
+
+def _pivot_root_syscall_nr() -> int:
+    arch = platform.machine().lower()
+    if arch in ("x86_64", "amd64"):
+        return 155
+    if arch in ("aarch64", "arm64"):
+        return 41
+    _fail()
+    return -1
 
 def _load_libc() -> ctypes.CDLL:
     libc = ctypes.CDLL(None, use_errno=True)
@@ -84,6 +97,10 @@ def _load_libc() -> ctypes.CDLL:
         ctypes.c_char_p,
     ]
     libc.mount.restype = ctypes.c_int
+    libc.umount2.argtypes = [ctypes.c_char_p, ctypes.c_int]
+    libc.umount2.restype = ctypes.c_int
+    libc.syscall.argtypes = [ctypes.c_long, ctypes.c_char_p, ctypes.c_char_p]
+    libc.syscall.restype = ctypes.c_long
     libc.prctl.argtypes = [
         ctypes.c_int,
         ctypes.c_ulong,
@@ -111,17 +128,119 @@ def _bring_up_loopback() -> None:
     finally:
         sock.close()
 
-def _mask_host_paths(libc: ctypes.CDLL, mask_paths: list[str]) -> None:
-    # Make mount propagation private so over-mounts never leak to host.
+def _bind_ro(libc: ctypes.CDLL, src: str, dst: str) -> None:
+    if os.path.islink(src):
+        os.symlink(os.readlink(src), dst)
+        return
+    if os.path.isdir(src):
+        os.makedirs(dst, mode=0o755, exist_ok=True)
+    else:
+        os.makedirs(os.path.dirname(dst), mode=0o755, exist_ok=True)
+        fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o444)
+        os.close(fd)
+    if libc.mount(src.encode("utf-8"), dst.encode("utf-8"), None, MS_BIND, None) != 0:
+        _fail()
+    if libc.mount(None, dst.encode("utf-8"), None, MS_BIND | MS_REMOUNT | MS_RDONLY | MS_NOSUID | MS_NODEV, None) != 0:
+        _fail()
+
+def _setup_pivot_rootfs(
+    libc: ctypes.CDLL,
+    new_root: str,
+    src_dir: str,
+    target_uid: int,
+    target_gid: int,
+) -> None:
+    # Make mount propagation private so nothing ever propagates to host.
     if libc.mount(None, b"/", None, MS_REC | MS_PRIVATE, None) != 0:
         _fail()
-    ro_flags = MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC
-    for raw_path in mask_paths:
-        if not raw_path or not os.path.isdir(raw_path):
-            continue
-        target = raw_path.encode("utf-8")
-        if libc.mount(b"tmpfs", target, b"tmpfs", ro_flags, b"size=1m,mode=0555") != 0:
-            _fail()
+
+    # Fresh minimal rootfs tmpfs.
+    os.makedirs(new_root, mode=0o755, exist_ok=True)
+    if libc.mount(b"tmpfs", new_root.encode("utf-8"), b"tmpfs", MS_NOSUID | MS_NODEV, b"size=64m,mode=0755") != 0:
+        _fail()
+
+    # Bind-mount read-only system runtime trees at identical paths.
+    for entry in ("usr", "opt", "bin", "sbin", "lib", "lib64"):
+        host_p = f"/{entry}"
+        if os.path.lexists(host_p):
+            _bind_ro(libc, host_p, os.path.join(new_root, entry))
+
+    # Minimal read-only /etc containing only runtime resolution/cert files (no shadow/sudoers/ssh).
+    etc_dir = os.path.join(new_root, "etc")
+    os.makedirs(etc_dir, mode=0o755, exist_ok=True)
+    for etc_entry in (
+        "ld.so.cache",
+        "ld.so.conf",
+        "ld.so.conf.d",
+        "alternatives",
+        "ssl",
+        "ca-certificates",
+        "nsswitch.conf",
+        "passwd",
+        "group",
+        "localtime",
+        "timezone",
+    ):
+        host_e = f"/etc/{etc_entry}"
+        if os.path.lexists(host_e):
+            _bind_ro(libc, host_e, os.path.join(etc_dir, etc_entry))
+
+    # Minimal /dev with standard virtual devices only.
+    dev_dir = os.path.join(new_root, "dev")
+    os.makedirs(dev_dir, mode=0o755, exist_ok=True)
+    for dev_name in ("null", "zero", "full", "random", "urandom"):
+        host_d = f"/dev/{dev_name}"
+        if os.path.exists(host_d):
+            dst_d = os.path.join(dev_dir, dev_name)
+            fd = os.open(dst_d, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o666)
+            os.close(fd)
+            if libc.mount(host_d.encode("utf-8"), dst_d.encode("utf-8"), None, MS_BIND, None) != 0:
+                _fail()
+    for link_name, target in (
+        ("fd", "/proc/self/fd"),
+        ("stdin", "/proc/self/fd/0"),
+        ("stdout", "/proc/self/fd/1"),
+        ("stderr", "/proc/self/fd/2"),
+    ):
+        os.symlink(target, os.path.join(dev_dir, link_name))
+
+    # Private /proc for this PID namespace.
+    proc_dir = os.path.join(new_root, "proc")
+    os.makedirs(proc_dir, mode=0o555, exist_ok=True)
+    if libc.mount(b"proc", proc_dir.encode("utf-8"), b"proc", MS_NOSUID | MS_NODEV | MS_NOEXEC, None) != 0:
+        _fail()
+
+    # Read-only candidate source tree at /work.
+    work_dir = os.path.join(new_root, "work")
+    _bind_ro(libc, src_dir, work_dir)
+
+    # Ephemeral private in-memory /home/sandbox and /tmp owned by target_uid:target_gid.
+    sandbox_home = os.path.join(new_root, "home", "sandbox")
+    os.makedirs(sandbox_home, mode=0o700, exist_ok=True)
+    home_opts = f"size=128m,mode=0700,uid={target_uid},gid={target_gid}".encode("utf-8")
+    if libc.mount(b"tmpfs", sandbox_home.encode("utf-8"), b"tmpfs", MS_NOSUID | MS_NODEV, home_opts) != 0:
+        _fail()
+
+    sandbox_tmp = os.path.join(new_root, "tmp")
+    os.makedirs(sandbox_tmp, mode=0o700, exist_ok=True)
+    tmp_opts = f"size=256m,mode=0700,uid={target_uid},gid={target_gid}".encode("utf-8")
+    if libc.mount(b"tmpfs", sandbox_tmp.encode("utf-8"), b"tmpfs", MS_NOSUID | MS_NODEV, tmp_opts) != 0:
+        _fail()
+
+    # Pivot root and detach/remove old host root completely.
+    old_root = os.path.join(new_root, ".old_root")
+    os.makedirs(old_root, mode=0o700, exist_ok=True)
+    os.chdir(new_root)
+    nr = _pivot_root_syscall_nr()
+    if libc.syscall(nr, new_root.encode("utf-8"), old_root.encode("utf-8")) != 0:
+        _fail()
+    os.chdir("/work")
+    if libc.umount2(b"/.old_root", MNT_DETACH) != 0:
+        _fail()
+    try:
+        os.rmdir("/.old_root")
+    except OSError:
+        _fail()
 
 def _reap_namespace_and_exit(exit_code: int, message: str | None = None) -> None:
     try:
@@ -167,32 +286,40 @@ def main() -> None:
     parent_mnt_ns = cfg.get("parent_mnt_ns", "")
     target_uid = int(cfg.get("target_uid", -1))
     target_gid = int(cfg.get("target_gid", -1))
+    parent_uid = int(cfg.get("parent_uid", -1))
+    parent_gid = int(cfg.get("parent_gid", -1))
     drop_privs = bool(cfg.get("drop_privs", False))
     timeout_s = float(cfg.get("timeout_s", 300))
-    cwd = cfg.get("cwd", "/")
-    env = cfg.get("env", {})
-    mask_paths = cfg.get("mask_paths", [])
+    src_dir = cfg.get("src_dir", "")
+    rootfs_dir = cfg.get("rootfs_dir", "")
+    env = dict(cfg.get("env", {}))
     ready_marker = cfg.get("ready_marker", "")
 
-    if not cmd or not isinstance(cmd, list) or not ready_marker:
+    if not cmd or not isinstance(cmd, list) or not ready_marker or not src_dir or not rootfs_dir:
+        _fail()
+    if target_uid <= 0 or target_gid <= 0:
         _fail()
 
     libc = _load_libc()
 
-    # Initialize loopback and mask sensitive host paths while privileged in new mount+net namespaces.
-    _bring_up_loopback()
-    _mask_host_paths(libc, mask_paths if isinstance(mask_paths, list) else [])
-
-    # Open ready_marker with O_CLOEXEC before privilege drop so candidate cannot inherit or spoof it.
+    # Open ready_marker with O_NOFOLLOW|O_CLOEXEC BEFORE pivot_root detaches host filesystem.
     try:
-        ready_fd = os.open(ready_marker, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_CLOEXEC, 0o644)
+        ready_fd = os.open(
+            ready_marker,
+            os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC,
+            0o600,
+        )
+        if parent_uid >= 0 and parent_gid >= 0:
+            os.fchown(ready_fd, parent_uid, parent_gid)
     except OSError:
         _fail()
 
-    # Irreversibly drop privileges to non-root user before verification & execution.
+    # Initialize loopback and pivot into minimal isolated rootfs (detaching host filesystem completely).
+    _bring_up_loopback()
+    _setup_pivot_rootfs(libc, rootfs_dir, src_dir, target_uid, target_gid)
+
+    # Irreversibly drop privileges to unprivileged sandbox user (nobody).
     if drop_privs:
-        if target_uid <= 0 or target_gid <= 0:
-            _fail()
         try:
             os.setgroups([])
             os.setgid(target_gid)
@@ -200,16 +327,18 @@ def main() -> None:
         except OSError:
             _fail()
 
-    # Kernel-enforced lock preventing setuid/sudo privilege re-escalation (e.g. runner NOPASSWD: ALL).
+    # Kernel-enforced lock preventing any setuid/sudo privilege re-escalation.
     if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0:
         _fail()
     if libc.prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1:
         _fail()
 
-    # Hard isolation assertions after privilege drop.
+    # Hard isolation assertions after pivot_root and privilege drop.
     if os.getpid() != 1:
         _fail()
     if os.getuid() == 0 or os.geteuid() == 0 or os.getgid() == 0 or os.getegid() == 0:
+        _fail()
+    if os.path.exists("/.old_root") or os.path.exists("/home/runner") or os.path.exists("/etc/shadow"):
         _fail()
     try:
         current_net_ns = os.readlink("/proc/self/ns/net")
@@ -239,19 +368,21 @@ def main() -> None:
 
     # Register SIGTERM handler on PID 1 so outer timeout cleanly reaps entire PID namespace.
     def _on_sigterm(_signum: int, _frame: object) -> None:
-        _reap_namespace_and_exit(124, f"CANDIDATE_TIMEOUT: outer SIGTERM received\n")
+        _reap_namespace_and_exit(124, "CANDIDATE_TIMEOUT: outer SIGTERM received\n")
 
     signal.signal(signal.SIGTERM, _on_sigterm)
 
-    # Mark isolation setup complete right before launching candidate.
+    # Mark isolation setup complete via pre-opened host FD (unreachable by candidate after pivot_root).
     try:
         os.write(ready_fd, b"READY\n")
         os.close(ready_fd)
     except OSError:
         _fail()
 
-    # Run candidate in its own session (PID 2+); PID 1 reaps entire PID namespace on timeout/exit.
-    proc = subprocess.Popen(cmd, cwd=cwd, env=env, start_new_session=True)
+    env["HOME"] = "/home/sandbox"
+    env["TMPDIR"] = "/tmp"
+
+    proc = subprocess.Popen(cmd, cwd="/work", env=env, start_new_session=True)
     try:
         rc = proc.wait(timeout=timeout_s)
     except subprocess.TimeoutExpired:
@@ -334,23 +465,75 @@ def _set_tree_readonly(root: Path) -> None:
     os.chmod(root, stat.S_IRUSR | stat.S_IXUSR | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH)
 
 
-def _cleanup_readonly_tree(root: Path) -> None:
-    if not root.exists():
-        return
-    for dirpath, dirnames, filenames in os.walk(root, topdown=True):
-        dp = Path(dirpath)
+def _clear_dir_fd(dir_fd: int) -> None:
+    try:
+        os.fchmod(dir_fd, stat.S_IRWXU)
+    except OSError:
+        pass
+    for name in os.listdir(dir_fd):
         try:
-            os.chmod(dp, stat.S_IRWXU)
+            st = os.lstat(name, dir_fd=dir_fd)
         except OSError:
-            pass
-        for fname in filenames:
-            fpath = dp / fname
-            if not fpath.is_symlink():
-                try:
-                    os.chmod(fpath, stat.S_IRUSR | stat.S_IWUSR)
-                except OSError:
-                    pass
-    shutil.rmtree(root, ignore_errors=True)
+            continue
+        if stat.S_ISDIR(st.st_mode):
+            try:
+                sub_fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=dir_fd)
+            except OSError:
+                continue
+            try:
+                _clear_dir_fd(sub_fd)
+            finally:
+                os.close(sub_fd)
+            try:
+                os.rmdir(name, dir_fd=dir_fd)
+            except OSError:
+                pass
+        else:
+            try:
+                os.unlink(name, dir_fd=dir_fd)
+            except OSError:
+                pass
+
+
+def _cleanup_readonly_tree(
+    root: Path,
+    expected_dev: int | None = None,
+    expected_ino: int | None = None,
+) -> None:
+    try:
+        root_fd = os.open(str(root), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError:
+        return
+    try:
+        st = os.fstat(root_fd)
+        if expected_dev is not None and st.st_dev != expected_dev:
+            return
+        if expected_ino is not None and st.st_ino != expected_ino:
+            return
+        _clear_dir_fd(root_fd)
+    finally:
+        os.close(root_fd)
+    try:
+        os.rmdir(str(root))
+    except OSError:
+        pass
+
+
+def _read_ready_marker(marker_path: Path) -> bool:
+    try:
+        fd = os.open(str(marker_path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return False
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            return False
+        data = os.read(fd, 64)
+        return data.decode("utf-8", errors="ignore").strip() == "READY"
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
 
 
 def export_readonly_source(repo_dir: Path, head_sha: str, dest_dir: Path) -> Path:
@@ -393,53 +576,6 @@ def _can_passwordless_sudo() -> bool:
         return False
 
 
-def _is_same_or_ancestor(candidate: Path, target: Path) -> bool:
-    return candidate == target or candidate in target.parents
-
-
-def _compute_host_mask_paths(
-    temp_root: Path,
-    repo_dir: Path,
-    host_env: Mapping[str, str],
-) -> list[str]:
-    temp_real = temp_root.resolve()
-    exe_real = Path(sys.executable).resolve()
-    protected_roots = (Path("/"), Path("/tmp"), Path("/usr"), Path("/lib"), Path("/lib64"), Path("/opt"))
-
-    raw_candidates: list[str] = ["/home/runner", "/var/run", "/run", "/root"]
-    for env_key in ("RUNNER_TEMP", "GITHUB_WORKSPACE"):
-        val = host_env.get(env_key)
-        if val:
-            raw_candidates.append(val)
-    raw_candidates.append(str(repo_dir))
-
-    # If /home/runner contains sys.executable or temp_root, still mask /home/runner/work specifically.
-    raw_candidates.append("/home/runner/work")
-
-    resolved_unique: list[Path] = []
-    for raw in raw_candidates:
-        try:
-            p = Path(raw).resolve()
-        except OSError:
-            continue
-        if not p.is_dir():
-            continue
-        if p in protected_roots:
-            continue
-        if _is_same_or_ancestor(p, temp_real) or _is_same_or_ancestor(p, exe_real):
-            continue
-        if p not in resolved_unique:
-            resolved_unique.append(p)
-
-    # Drop child paths already covered by a parent path in the list.
-    final_paths: list[str] = []
-    for p in resolved_unique:
-        if any(other != p and other in p.parents for other in resolved_unique):
-            continue
-        final_paths.append(str(p))
-    return final_paths
-
-
 def _is_isolation_error(returncode: int, stderr: str, stdout: str) -> bool:
     combined = f"{stdout}\n{stderr}"
     if ISOLATION_UNAVAILABLE_TOKEN in combined:
@@ -461,6 +597,14 @@ def _is_isolation_error(returncode: int, stderr: str, stdout: str) -> bool:
     return False
 
 
+def _compute_timeouts(timeout_s: float) -> tuple[int, float]:
+    # Stagger root-side timeout (with --kill-after=5) strictly before Python exec_runner timeout
+    # so non-root parent never races to signal a setuid sudo process.
+    sudo_timeout = max(int(timeout_s) + 10, 15)
+    py_outer_timeout = float(sudo_timeout) + 10.0
+    return sudo_timeout, py_outer_timeout
+
+
 def _build_isolation_command(
     command: Sequence[str],
     *,
@@ -469,9 +613,9 @@ def _build_isolation_command(
     use_sudo: bool,
     is_root: bool,
 ) -> list[str]:
-    outer_timeout = max(int(timeout_s) + 15, 20)
+    sudo_timeout, _ = _compute_timeouts(timeout_s)
     timeout_prefix = (
-        ["timeout", "--signal=TERM", "--kill-after=5", str(outer_timeout)]
+        ["timeout", "--signal=TERM", "--kill-after=5", str(sudo_timeout)]
         if shutil.which("timeout")
         else []
     )
@@ -508,14 +652,21 @@ def run_isolated_candidate(
         raise ValueError("command must not be empty")
     env_source = os.environ if source_env is None else source_env
     exec_runner = subprocess.run if runner is None else runner
-    temp_root = Path(tempfile.mkdtemp(prefix="candidate_iso_"))
+
+    # Always allocate temp dirs under /tmp (never caller-controlled TMPDIR).
+    temp_root = Path(tempfile.mkdtemp(prefix="candidate_iso_", dir="/tmp"))
+    temp_st = os.lstat(temp_root)
+    marker_dir = Path(tempfile.mkdtemp(prefix="candidate_iso_meta_", dir="/tmp"))
+    marker_st = os.lstat(marker_dir)
     try:
         orig_uid = os.getuid()
         orig_gid = os.getgid()
         is_root = os.geteuid() == 0
         use_sudo = (not is_root) and (runner is None) and _can_passwordless_sudo()
 
-        if is_root:
+        # In privileged modes (root or sudo), always drop to `nobody` so candidate never shares UID
+        # with the host parent process.
+        if is_root or use_sudo:
             try:
                 nobody = pwd.getpwnam("nobody")
             except KeyError:
@@ -531,39 +682,37 @@ def run_isolated_candidate(
         else:
             target_uid = orig_uid
             target_gid = orig_gid
-            drop_privs = use_sudo and orig_uid > 0 and orig_gid > 0
+            drop_privs = False
             os.chmod(temp_root, 0o700)
 
+        os.chmod(marker_dir, 0o700)
         src_dir = temp_root / "src"
+        rootfs_dir = temp_root / "rootfs"
         home_dir = temp_root / "home"
         tmp_dir = temp_root / "tmp"
+        rootfs_dir.mkdir(parents=True, exist_ok=True)
         home_dir.mkdir(parents=True, exist_ok=True)
         tmp_dir.mkdir(parents=True, exist_ok=True)
-        if is_root:
-            os.chown(home_dir, target_uid, target_gid)
-            os.chown(tmp_dir, target_uid, target_gid)
-            os.chmod(home_dir, 0o700)
-            os.chmod(tmp_dir, 0o700)
 
         export_readonly_source(Path(repo_dir), head_sha, src_dir)
         sanitized_env = build_sanitized_env(env_source, base_sha, head_sha, home_dir, tmp_dir)
 
-        ready_marker = temp_root / ".iso_ready"
-        mask_paths = _compute_host_mask_paths(temp_root, Path(repo_dir), os.environ)
-
-        cfg_path = temp_root / "iso_cfg.json"
+        ready_marker = marker_dir / "ready"
+        cfg_path = marker_dir / "iso_cfg.json"
         cfg_data = {
             "parent_net_ns": _read_ns("net"),
             "parent_pid_ns": _read_ns("pid"),
             "parent_mnt_ns": _read_ns("mnt"),
             "target_uid": target_uid,
             "target_gid": target_gid,
+            "parent_uid": orig_uid,
+            "parent_gid": orig_gid,
             "drop_privs": drop_privs,
             "timeout_s": float(timeout_s),
-            "cwd": str(src_dir),
+            "src_dir": str(src_dir),
+            "rootfs_dir": str(rootfs_dir),
             "command": list(command),
             "env": sanitized_env,
-            "mask_paths": mask_paths,
             "ready_marker": str(ready_marker),
         }
         fd = os.open(str(cfg_path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -577,7 +726,9 @@ def run_isolated_candidate(
             use_sudo=use_sudo,
             is_root=is_root,
         )
-        outer_timeout = max(float(timeout_s) + 15.0, 20.0)
+        _, py_outer_timeout = _compute_timeouts(timeout_s)
+        import time as _time
+        _started_at = _time.monotonic()
         try:
             proc = exec_runner(
                 wrapped_cmd,
@@ -586,15 +737,21 @@ def run_isolated_candidate(
                 capture_output=True,
                 text=True,
                 check=False,
-                timeout=outer_timeout,
+                timeout=py_outer_timeout,
             )
         except subprocess.TimeoutExpired:
             return CandidateResult(
                 returncode=124,
                 stdout="",
-                stderr=f"CANDIDATE_TIMEOUT: outer timeout exceeded {outer_timeout}s\n",
+                stderr=f"CANDIDATE_TIMEOUT: outer timeout exceeded {py_outer_timeout}s\n",
             )
         except OSError as exc:
+            if exc.errno == errno.EPERM and (_time.monotonic() - _started_at) >= max(py_outer_timeout - 1.0, 1.0):
+                return CandidateResult(
+                    returncode=124,
+                    stdout="",
+                    stderr=f"CANDIDATE_TIMEOUT: outer timeout exceeded {py_outer_timeout}s\n",
+                )
             if exc.errno in (errno.EPERM, errno.ENOSYS, errno.ENOENT):
                 return CandidateResult(
                     returncode=ISOLATION_UNAVAILABLE_EXIT_CODE,
@@ -603,12 +760,7 @@ def run_isolated_candidate(
                 )
             raise
 
-        isolation_ready = False
-        try:
-            isolation_ready = ready_marker.exists() and ready_marker.read_text(encoding="utf-8", errors="ignore").strip() == "READY"
-        except OSError:
-            isolation_ready = False
-
+        isolation_ready = _read_ready_marker(ready_marker)
         if (not isolation_ready) and _is_isolation_error(proc.returncode, proc.stderr, proc.stdout):
             return CandidateResult(
                 returncode=ISOLATION_UNAVAILABLE_EXIT_CODE,
@@ -617,4 +769,5 @@ def run_isolated_candidate(
             )
         return CandidateResult(returncode=proc.returncode, stdout=proc.stdout, stderr=proc.stderr)
     finally:
-        _cleanup_readonly_tree(temp_root)
+        _cleanup_readonly_tree(marker_dir, marker_st.st_dev, marker_st.st_ino)
+        _cleanup_readonly_tree(temp_root, temp_st.st_dev, temp_st.st_ino)

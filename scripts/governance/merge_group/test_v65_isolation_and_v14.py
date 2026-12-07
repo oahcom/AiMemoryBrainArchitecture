@@ -17,6 +17,8 @@ from candidate_isolation import (
     ISOLATION_UNAVAILABLE_EXIT_CODE,
     ISOLATION_UNAVAILABLE_TOKEN,
     PR_READONLY_ENV_KEYS,
+    _cleanup_readonly_tree,
+    _read_ready_marker,
     build_sanitized_env,
     export_readonly_source,
     run_isolated_candidate,
@@ -166,8 +168,13 @@ class V14StatsTests(unittest.TestCase):
 
 
 class CandidateIsolationHardeningTests(unittest.TestCase):
-    def test_sudo_command_builder_uses_mount_pid_mount_proc_net_and_timeout(self) -> None:
-        from candidate_isolation import _build_isolation_command
+    def test_sudo_command_builder_uses_mount_pid_mount_proc_net_and_staggered_timeout(self) -> None:
+        from candidate_isolation import _build_isolation_command, _compute_timeouts
+
+        sudo_t, py_t = _compute_timeouts(30)
+        self.assertEqual(sudo_t, 40)
+        self.assertEqual(py_t, 50.0)
+        self.assertGreaterEqual(py_t - sudo_t, 10.0)
 
         cmd = _build_isolation_command(
             command=["python3", "-c", "print(1)"],
@@ -181,6 +188,43 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         for flag in ("--mount", "--pid", "--fork", "--mount-proc", "--net"):
             self.assertIn(flag, cmd)
         self.assertNotIn("--map-root-user", cmd)
+
+    def test_cleanup_refuses_symlink_swap_and_preserves_host_permissions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            victim = base / "victim"
+            victim.mkdir()
+            secret = victim / "keep.txt"
+            secret.write_text("do not touch\n", encoding="utf-8")
+            os.chmod(secret, 0o444)
+
+            # Simulate symlink replacement at root path
+            fake_root = base / "temp_root"
+            fake_root.symlink_to(victim)
+            _cleanup_readonly_tree(fake_root, expected_dev=0, expected_ino=0)
+            self.assertTrue(secret.exists())
+            self.assertEqual(stat.S_IMODE(secret.stat().st_mode), 0o444)
+
+            # Simulate inode mismatch on replaced real directory
+            fake_root.unlink()
+            fake_root.mkdir()
+            st = os.lstat(fake_root)
+            _cleanup_readonly_tree(fake_root, expected_dev=st.st_dev, expected_ino=st.st_ino + 999999)
+            self.assertTrue(fake_root.exists())
+
+    def test_ready_marker_rejects_fifo_and_symlink(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            fifo = base / "fifo_marker"
+            os.mkfifo(fifo)
+            self.assertFalse(_read_ready_marker(fifo))
+
+            real_ready = base / "real_ready"
+            real_ready.write_text("READY\n", encoding="utf-8")
+            link_ready = base / "link_ready"
+            link_ready.symlink_to(real_ready)
+            self.assertFalse(_read_ready_marker(link_ready))
+            self.assertTrue(_read_ready_marker(real_ready))
 
     def test_outer_timeout_passed_to_runner_and_returns_124(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -196,7 +240,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             res = run_isolated_candidate(repo, base_sha, base_sha, ["echo", "x"], runner=_timeout_runner, timeout_s=5.0)
             self.assertEqual(res.returncode, 124)
             self.assertIn("CANDIDATE_TIMEOUT", res.stderr)
-            self.assertEqual(seen_timeouts, [20.0])
+            self.assertEqual(seen_timeouts, [25.0])
 
     def test_real_namespace_isolation_on_capable_runner(self) -> None:
         from candidate_isolation import _can_passwordless_sudo
@@ -207,7 +251,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         if not (is_root or can_sudo):
             if in_github_linux_ci:
                 self.fail("GitHub Actions Linux runner MUST execute real namespace isolation tests without skipping")
-            self.skipTest("Runner lacks root or passwordless sudo for mount+pid+net namespace isolation")
+            self.skipTest("Runner lacks root or passwordless sudo for pivot_root+pid+net namespace isolation")
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -215,24 +259,29 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             repo.mkdir()
             base_sha = _init_repo(repo)
             parent_pid = os.getpid()
+            parent_uid = os.getuid()
             repo_str = str(repo.resolve())
-            check_runner_work = os.path.isdir("/home/runner/work")
 
             probe_lines = [
                 "import ctypes, errno, os, shutil, socket, subprocess, sys",
                 "assert os.getuid() != 0 and os.geteuid() != 0",
+                f"assert os.getuid() != {parent_uid}, 'candidate must not share host parent UID'",
+                "assert os.getcwd() == '/work'",
+                "assert os.environ.get('HOME') == '/home/sandbox'",
+                "assert os.environ.get('TMPDIR') == '/tmp'",
                 "libc = ctypes.CDLL(None, use_errno=True)",
                 "assert libc.prctl(39, 0, 0, 0, 0) == 1, 'PR_GET_NO_NEW_PRIVS must be 1'",
                 "assert 'GITHUB_TOKEN' not in os.environ",
                 "assert os.environ.get('PR_NUMBER') == '2810'",
                 f"assert not os.path.exists('/proc/{parent_pid}/environ') or os.getpid() == {parent_pid}",
-                f"assert os.listdir({repo_str!r}) == [], 'host repo dir must be masked'",
-            ]
-            if check_runner_work:
-                probe_lines.append(
-                    "assert (not os.path.exists('/home/runner/work')) or (os.listdir('/home/runner/work') == []), '/home/runner/work must be masked'"
-                )
-            probe_lines.extend([
+                # Host filesystem must be completely detached by pivot_root
+                f"assert not os.path.exists({repo_str!r}), 'host repo dir must not exist after pivot_root'",
+                "assert not os.path.exists('/home/runner'), '/home/runner must not exist after pivot_root'",
+                "assert not os.path.exists('/root'), '/root must not exist after pivot_root'",
+                "assert not os.path.exists('/etc/shadow'), '/etc/shadow must not exist after pivot_root'",
+                "assert not os.path.exists('/sys'), '/sys must not exist after pivot_root'",
+                "assert not os.path.exists('/.old_root'), '/.old_root must be unmounted and removed'",
+                "assert os.listdir('/tmp') == [], 'sandbox /tmp must be private empty tmpfs'",
                 "if shutil.which('sudo'):",
                 "    r = subprocess.run(['sudo', '-n', 'true'], capture_output=True, check=False)",
                 "    assert r.returncode != 0, 'sudo -n must fail under PR_SET_NO_NEW_PRIVS'",
@@ -248,7 +297,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "finally:",
                 "    s2.close()",
                 "print('ISOLATION_OK')",
-            ])
+            ]
             probe_py = "\n".join(probe_lines)
 
             res = run_isolated_candidate(
@@ -262,7 +311,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             self.assertEqual(res.returncode, 0, msg=res.stderr)
             self.assertIn("ISOLATION_OK", res.stdout)
 
-            # Verify anti-spoofing: candidate printing ISOLATION_UNAVAILABLE / EPERM keeps its real exit code (1), not 2.
+            # Verify anti-spoofing: candidate cannot reach/unlink ready_marker and printing ISOLATION_UNAVAILABLE keeps exit 1.
             res_spoof = run_isolated_candidate(
                 repo,
                 base_sha,
