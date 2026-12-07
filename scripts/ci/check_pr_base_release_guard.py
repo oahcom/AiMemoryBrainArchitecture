@@ -354,6 +354,8 @@ def evaluate(
             f"add label '{CARRYOVER_LABEL}' or include a non-empty "
             "'STALE_RELEASE_CARRYOVER_REASON: <reason>' line in the PR body."
         )
+        if active_problem:
+            message += f"\nActive release status: {active_problem}"
         return 1, message
 
     if "allow-main-base" in event["labels"]:

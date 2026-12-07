@@ -444,20 +444,22 @@ class GuardTests(unittest.TestCase):
         self.assertIn("active release branch", out)
         self.assertEqual(err, "")
 
-    def test_active_release_base_allowed_one_cst_day_rollover(self) -> None:
-        """D+1 remains a valid midnight rollover window."""
-        day_d1 = date(2026, 12, 8)
+    def test_expired_active_release_blocks_old_release_promotion(self) -> None:
+        """D+2 must block promoting the expired active release into main."""
+        day_d2 = date(2026, 12, 9)
         branch_d = "release/2026-12-07"
 
         code, out, err = self.run_guard(
-            make_event(base=branch_d),
+            make_event(base="main", head=branch_d, number=94),
             ref(branch_d),
-            today=day_d1,
+            today=day_d2,
         )
 
-        self.assertEqual(code, 0)
-        self.assertIn("active release branch", out)
-        self.assertEqual(err, "")
+        self.assertEqual(code, 1)
+        self.assertIn("non-same-day release branch", err)
+        self.assertIn("Active release expired", err)
+        self.assertIn(branch_d, err)
+        self.assertEqual(out, "")
 
     def test_expired_active_release_blocks_old_release_base(self) -> None:
         """D+2 must reject the old D release as a PR base."""
