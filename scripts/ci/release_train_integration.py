@@ -12,6 +12,15 @@ _PR_SUBJECT_RE = re.compile(
 )
 
 
+def _append_verified_via(record: Dict[str, Any], method: str) -> None:
+    """Preserve every independent verification path without duplicates."""
+    current = str(record.get("verified_via") or "")
+    methods = current.split("+") if current else []
+    if method not in methods:
+        methods.append(method)
+    record["verified_via"] = "+".join(methods)
+
+
 def _is_strict_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
@@ -68,6 +77,9 @@ def audit_integrated_commits(
     commits: Sequence[Any],
     fetch_pr_meta: Callable[[int], Any],
     verify_evidence: Callable[[Any], Any],
+    *,
+    repo_dir: str | None = None,
+    fetch_commit: Callable[[str], Any] | None = None,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """Fail-closed audit of one squash PR per integrated commit.
 
@@ -128,14 +140,31 @@ def audit_integrated_commits(
                 continue
 
             if commit_sha and merge_sha != commit_sha:
-                record["reason"] = (
-                    "integrated commit SHA does not match "
-                    "the PR squash merge commit"
+                if not repo_dir:
+                    record["reason"] = (
+                        "integrated commit SHA does not match "
+                        "the PR squash merge commit"
+                    )
+                    unverified.append(record)
+                    continue
+                from scripts.ci.release_train_integration_evidence import (
+                    verify_replay_patch_id,
                 )
-                unverified.append(record)
-                continue
+                replay_ok, replay_reason = verify_replay_patch_id(
+                    commit_sha, merge_sha,
+                    str(meta.get("state") or "") if isinstance(meta, Mapping) else "",
+                    repo_dir=repo_dir, fetch_commit=fetch_commit,
+                )
+                if not replay_ok:
+                    record["reason"] = replay_reason
+                    unverified.append(record)
+                    continue
+                _append_verified_via(record, "replay_patch_id")
 
-            outcome = verify_evidence(meta)
+            verify_meta = dict(meta) if isinstance(meta, Mapping) else meta
+            if isinstance(verify_meta, dict):
+                verify_meta["_integration_commit_sha"] = commit_sha
+            outcome = verify_evidence(verify_meta)
 
             if isinstance(outcome, tuple):
                 ok = bool(outcome[0]) if outcome else False
@@ -149,6 +178,8 @@ def audit_integrated_commits(
                 reason = "evidence rejected"
 
             if ok:
+                if "verified_via=rebase_tree_equivalence" in reason:
+                    _append_verified_via(record, "rebase_tree_equivalence")
                 verified.append(record)
             else:
                 record["reason"] = reason

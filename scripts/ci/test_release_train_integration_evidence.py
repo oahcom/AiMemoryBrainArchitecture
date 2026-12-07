@@ -1,0 +1,299 @@
+"""Real-git regression tests for integration evidence contracts."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import subprocess
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+
+from scripts.ci import release_train as rt
+from scripts.ci.release_train_integration import audit_integrated_commits
+from scripts.ci.release_train_integration_evidence import (
+    verify_rebased_review_evidence,
+    verify_replay_patch_id,
+)
+
+
+class GitFixture:
+    def __init__(self, root: str) -> None:
+        self.path = Path(root)
+        self.git("init", "-q")
+        self.git("config", "user.email", "evidence@example.invalid")
+        self.git("config", "user.name", "Evidence Test")
+
+    def git(self, *args: str, input: str | None = None) -> str:
+        result = subprocess.run(
+            ["git", *args], cwd=self.path, input=input, text=True,
+            capture_output=True, check=True,
+        )
+        return result.stdout.strip()
+
+    def commit_file(self, name: str, content: str, message: str) -> str:
+        (self.path / name).write_text(content, encoding="utf-8")
+        self.git("add", name)
+        self.git("commit", "-qm", message)
+        return self.git("rev-parse", "HEAD")
+
+    def commit_tree(self, tree: str, parent: str, message: str) -> str:
+        return self.git("commit-tree", tree, "-p", parent, input=message + "\n")
+
+
+class IntegrationEvidenceContractTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.git = GitFixture(self.temp.name)
+        self.base = self.git.commit_file("base.txt", "base\n", "base")
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    @staticmethod
+    def marker(sha: str) -> str:
+        return (
+            '<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"' + sha +
+            '","worker_session":"worker","reviewer_1":"reviewer-a",'
+            '"reviewer_2":"reviewer-b","verdict":"APPROVE_2X"} -->'
+        )
+
+    def real_session_fixture(self, head: str, *, worker_record: bool = True):
+        from scripts.ci.release_train import make_sqlite_session_verifier
+
+        db = Path(self.temp.name) / "session-provenance.sqlite3"
+        worker, reviewer_a, reviewer_b = (
+            "11111111-1111-4111-8111-111111111111",
+            "22222222-2222-4222-8222-222222222222",
+            "33333333-3333-4333-8333-333333333333",
+        )
+        replies = (
+            "Independent review completed.\nVerdict: APPROVE\n",
+            "Separate adversarial review completed.\nVerdict: APPROVE\n",
+        )
+        digests = [hashlib.sha256(reply.encode()).hexdigest() for reply in replies]
+        archives = [Path(self.temp.name) / "review-a.txt", Path(self.temp.name) / "review-b.txt"]
+        for archive, reply in zip(archives, replies):
+            archive.write_text(reply, encoding="utf-8")
+        with closing(sqlite3.connect(db)) as con:
+            con.execute(
+                "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)"
+            )
+            if worker_record:
+                con.execute(
+                    "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')",
+                    (worker,),
+                )
+            for sid, digest, archive in zip((reviewer_a, reviewer_b), digests, archives):
+                con.execute(
+                    "INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')",
+                    (sid,),
+                )
+                prompt = f"Review PR #2847 for example/repo at commit {head}"
+                result = {
+                    "reply_state": "captured", "receipt_durable": True,
+                    "reply_sha256": digest, "archive_path": str(archive),
+                }
+                con.execute(
+                    "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                    (sid, json.dumps({"prompt": prompt}), json.dumps(result)),
+                )
+            con.commit()
+        evidence = {
+            "head_sha": head, "worker_session": worker,
+            "reviewer_1": reviewer_a, "reviewer_2": reviewer_b,
+            "reviewer_1_reply_sha256": digests[0],
+            "reviewer_2_reply_sha256": digests[1], "verdict": "APPROVE_2X",
+        }
+        marker = "<!-- AIMBA_REVIEW_EVIDENCE: " + json.dumps(evidence) + " -->"
+        return marker, make_sqlite_session_verifier(db, repo="example/repo")
+
+    def test_legal_replay_patch_id_passes(self) -> None:
+        commit = self.git.commit_file("change.txt", "same\n", "change")
+        parent = self.git.git("rev-parse", f"{commit}^")
+        tree = self.git.git("rev-parse", f"{commit}^{{tree}}")
+        replay = self.git.commit_tree(tree, parent, "replayed change")
+        ok, reason = verify_replay_patch_id(
+            commit, replay, "MERGED", repo_dir=self.temp.name,
+        )
+        self.assertTrue(ok, reason)
+        self.assertEqual(reason, "verified_via=replay_patch_id")
+
+    def test_forged_replay_one_byte_difference_is_rejected(self) -> None:
+        commit = self.git.commit_file("change.txt", "same\n", "change")
+        parent = self.git.git("rev-parse", f"{commit}^")
+        other = self.git.commit_file("change.txt", "same!\n", "altered")
+        ok, _ = verify_replay_patch_id(
+            commit, other, "MERGED", repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+        self.assertNotEqual(parent, self.git.git("rev-parse", f"{other}^"))
+
+    def _rebased_pair(self, after_review: bool = False):
+        reviewed = self.git.commit_file("feature.txt", "reviewed\n", "reviewed")
+        base = self.base
+        self.git.git("checkout", "--force", base)
+        parent = self.git.commit_file("upstream.txt", "upstream\n", "advance upstream")
+        self.git.git("checkout", "--force", parent)
+        self.git.git("cherry-pick", reviewed)
+        rebased = self.git.git("rev-parse", "HEAD")
+        if after_review:
+            integrated = self.git.commit_file(
+                "feature.txt", "reviewed\n\n", "post-review whitespace",
+            )
+        else:
+            integrated = rebased
+        merge_base = self.git.git("merge-base", f"{integrated}^", reviewed)
+        self.assertEqual(self.git.git("rev-parse", f"{reviewed}^"), base)
+        self.assertEqual(self.git.git("rev-parse", f"{rebased}^"), parent)
+        if after_review:
+            self.assertEqual(self.git.git("rev-parse", f"{integrated}^"), rebased)
+        else:
+            self.assertEqual(self.git.git("rev-parse", f"{integrated}^"), parent)
+        self.assertNotEqual(
+            self.git.git("rev-parse", f"{reviewed}^"),
+            parent,
+        )
+        self.assertEqual(merge_base, base)
+        self.assertNotEqual(merge_base, parent)
+        return reviewed, integrated, parent
+
+    def test_pure_rebase_requires_and_passes_real_three_session_callback(self) -> None:
+        reviewed, integrated, _ = self._rebased_pair()
+        marker, real_verifier = self.real_session_fixture(reviewed)
+        calls = []
+
+        def sessions(evidence, head):
+            calls.append(head)
+            return real_verifier(evidence, head)
+
+        comments = [{"body": marker, "createdAt": "2026-12-01T00:00:00Z"}]
+        ok, reason, via = verify_rebased_review_evidence(
+            comments, "f" * 40, integrated,
+            review_verifier=rt.verify_review_evidence, session_verifier=sessions,
+            pr_number=2847, repo="example/repo", repo_dir=self.temp.name,
+        )
+        self.assertTrue(ok, reason)
+        self.assertEqual(via, "rebase_tree_equivalence")
+        self.assertIn("verified_via=rebase_tree_equivalence", reason)
+        self.assertTrue(calls)
+
+    def test_post_review_whitespace_change_is_rejected(self) -> None:
+        reviewed, integrated, _ = self._rebased_pair(after_review=True)
+        marker, real_verifier = self.real_session_fixture(reviewed)
+        calls = []
+
+        def sessions(evidence, head):
+            calls.append(head)
+            return real_verifier(evidence, head)
+
+        ok, reason, _ = verify_rebased_review_evidence(
+            [{"body": marker, "createdAt": "2026-12-01"}],
+            "f" * 40, integrated, review_verifier=rt.verify_review_evidence,
+            session_verifier=sessions, pr_number=2847, repo="example/repo",
+            repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+        self.assertIn("rebase tree mismatch", reason)
+        self.assertTrue(calls)
+
+    def test_session_verifier_rejection_blocks_equal_tree(self) -> None:
+        reviewed, integrated, _ = self._rebased_pair()
+        marker, sessions = self.real_session_fixture(reviewed, worker_record=False)
+        ok, reason, _ = verify_rebased_review_evidence(
+            [{"body": marker}], "f" * 40, integrated,
+            review_verifier=rt.verify_review_evidence, session_verifier=sessions,
+            pr_number=2847, repo="example/repo", repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+        self.assertIn("provenance failed", reason)
+
+    def test_conflict_and_unreachable_objects_fail_closed(self) -> None:
+        base = self.git.commit_file("conflict.txt", "first\nshared\nlast\n", "conflict base")
+        reviewed = self.git.commit_file("conflict.txt", "first\nreviewed-line\nlast\n", "reviewed change")
+        self.git.git("checkout", "--force", base)
+        parent = self.git.commit_file("conflict.txt", "first\nintegrated-line\nlast\n", "upstream change")
+        merge_tree = subprocess.run(
+            ["git", "merge-tree", "--write-tree", f"--merge-base={base}", parent, reviewed],
+            cwd=self.temp.name, capture_output=True, text=True, check=False,
+        )
+        self.assertNotEqual(merge_tree.returncode, 0, merge_tree.stdout + merge_tree.stderr)
+        parent_tree = self.git.git("rev-parse", f"{parent}^{{tree}}")
+        integrated = self.git.commit_tree(parent_tree, parent, "integrated snapshot")
+        marker, real_verifier = self.real_session_fixture(reviewed)
+
+        def sessions(evidence, head):
+            return real_verifier(evidence, head)
+
+        ok, conflict_reason, _ = verify_rebased_review_evidence(
+            [{"body": marker}], "f" * 40, integrated,
+            review_verifier=rt.verify_review_evidence, session_verifier=sessions,
+            pr_number=2847, repo="example/repo", repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+        self.assertIn("merge-tree reported a conflict", conflict_reason)
+        unreachable = "a" * 40
+        ok, _, _ = verify_rebased_review_evidence(
+            [{"body": self.marker(unreachable)}], "f" * 40, integrated,
+            review_verifier=rt.verify_review_evidence, session_verifier=sessions,
+            pr_number=2847, repo="example/repo", repo_dir=self.temp.name,
+        )
+        self.assertFalse(ok)
+
+    def test_audit_integrated_commits_end_to_end_and_meta_is_not_mutated(self) -> None:
+        reviewed, integrated, _ = self._rebased_pair()
+        marker, real_verifier = self.real_session_fixture(reviewed)
+
+        def sessions(evidence, head):
+            return real_verifier(evidence, head)
+
+        meta = {
+            "number": 2847, "state": "MERGED", "mergedAt": "2026-12-01T00:00:00Z",
+            "headRefOid": "f" * 40, "mergeCommit": {"oid": integrated},
+            "comments": [{"body": marker}],
+        }
+
+        def evidence(value):
+            ok, reason, _ = verify_rebased_review_evidence(
+                value["comments"], value["headRefOid"],
+                value["_integration_commit_sha"], review_verifier=rt.verify_review_evidence,
+                session_verifier=sessions, pr_number=value["number"],
+                repo="example/repo", repo_dir=self.temp.name,
+            )
+            return ok, reason
+
+        verified, rejected = audit_integrated_commits(
+            [{"sha": integrated, "subject": "integration (#2847)"}],
+            lambda _number: meta, evidence, repo_dir=self.temp.name,
+        )
+        self.assertEqual(rejected, [])
+        self.assertEqual(len(verified), 1)
+        self.assertEqual(verified[0]["verified_via"], "rebase_tree_equivalence")
+        self.assertNotIn("_integration_commit_sha", meta)
+
+    def test_replay_and_rebase_verification_methods_are_both_retained(self) -> None:
+        merge_commit = self.git.commit_file("change.txt", "same\n", "merge commit")
+        parent = self.git.git("rev-parse", f"{merge_commit}^")
+        tree = self.git.git("rev-parse", f"{merge_commit}^{{tree}}")
+        replay = self.git.commit_tree(tree, parent, "replayed commit")
+        verified, rejected = audit_integrated_commits(
+            [{"sha": replay, "subject": "integration (#2847)"}],
+            lambda _number: {
+                "state": "MERGED",
+                "mergeCommit": {"oid": merge_commit},
+            },
+            lambda _meta: (True, "verified_via=rebase_tree_equivalence"),
+            repo_dir=self.temp.name,
+        )
+        self.assertEqual(rejected, [])
+        self.assertEqual(len(verified), 1)
+        self.assertEqual(
+            verified[0]["verified_via"],
+            "replay_patch_id+rebase_tree_equivalence",
+        )
+
+
+
+if __name__ == "__main__":
+    unittest.main()
