@@ -47,7 +47,7 @@ document_metadata:
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
 - 源版本： 45db73e553446a37abc39637648877df3f06664a
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
-- 状态：核心语义为 DECIDED；图表示和血缘压缩为 CANDIDATE/OPEN
+- 状态：核心语义为 DECIDED；完整规范图表示/持久化/遍历为 OPEN（Phase 2）；血缘压缩为 CANDIDATE/OPEN
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
 
 ## 1. 目的与边界
@@ -214,14 +214,37 @@ Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据�
 
 ## 11. 开放决策与接口
 
-- **OPEN — Provenance 图结构：** 规范 Provenance 是否必须为严格 DAG，仍未在规范文档体系中完成闭合。Issue #1164 曾记录 strict-DAG 的方向性裁定，但后续重新核验明确指出该决定尚未写入规范，最终 Issue 更新也明确指出规范性决议要求仍未满足。不得把现有拒绝环的实现行为或尚未记录的 Issue 评论当作已冻结领域契约。
-- 在图结构决定被权威记录之前，血缘和依赖遍历 MUST 保证能够安全处理环、确定性终止、避免重复计算共同祖先，并保留来源身份/版本。这项遍历安全要求本身不决定规范图是否允许环。
+- **OPEN（Phase 2）— 完整规范 Provenance 图：** 完整图类别表示、图持久化和高级全图遍历延期至 Phase 2；该延期不得重新打开或削弱 Phase 1 直接因果引用的 DAG 不变量。
+- Phase 1 的任何血缘遍历 MUST 作为防御性护栏，安全处理环、确定性终止、避免重复计算共同祖先，并保留来源身份/版本。该护栏不授权持久化自引用或因果循环；完整图遍历语义仍属于 Phase 2 边界。Phase 2 延期 MUST NOT 削弱 Phase 1 直接因果严格 DAG 的写入约束。
 
 - **OPEN：** Relation 词汇治理和扩展兼容性。
 - **CANDIDATE：** 规范边加查询时推导逆向遍历。
-- **OPEN：** Provenance 必须是 DAG，还是允许有限环。
+- **Phase 1 已关闭：** 直接 Provenance 因果引用必须无环；完整图持久化/遍历推迟至 Phase 2。
 - **TO_VALIDATE：** Evidence 评估规则和血缘压缩阈值。
 - Entity Manager 确认 Merge/Split 引用迁移。
 - Compiler 输出来源 Version/Locator 和 Method/Input Digest。
 - Store 保证目标 Version 与 Provenance 可见性。
 - Governance 定义删除/Tombstone 限制。
+
+## 11. EvidenceLink、Provenance DAG 与撤回决议规范条款（Bug-03）
+
+### 11.1 独立记录边界
+Evidence（来源级）拥有 evidence_id、来源身份/引用、kind、payload/locator、采集/记录时间、完整性摘要、采集者、Scope 和来源可用/撤回状态。EvidenceLink（关联级）拥有唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选评估引用、创建时间、active/retracted/invalidated 生命周期及终止时间/原因。Provenance（因果级）拥有 provenance_id、target_ref、直接 source_edges、derivation_kind、method/version、derived_at、input_digest_refs、parent_provenance_refs 和不完整时的 unavailable_reason。三者身份、字段和生命周期独立。EvidenceLink 的失效或撤回严格为单向操作，MUST NOT 回写、改变或以其他方式修改原始 Evidence 记录本体。源 Evidence 的撤回是正向传播触发事件：所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`。该传播仅更新关联 EvidenceLink 记录；MUST NOT 修改原始 Evidence 记录本体。
+
+### 11.2 Phase 1 DAG 决议；Phase 2 延期
+Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记录声明目标和直接输入；禁止 self-parent 与 self-source。任何自引用、因果循环、无法解析的目标或越界因果边 MUST fail-closed，且不得产生部分写入。完整规范图类别表示、图持久化和高级全图遍历仍为 OPEN（Phase 2）。Phase 2 延期 MUST NOT 削弱 Phase 1 直接因果引用写入时必须无环的约束。Phase 1 的 cycle-safe lineage traversal 仅是防御性遍历护栏，不授权写入因果环；完整图遍历仍属于 Phase 2 边界。Phase 1 不要求图数据库或全图遍历。
+
+### 11.3 Evidence 撤回的确定性状态转换表
+
+下表是 Phase 1 撤回传播的规范性且穷尽性状态转换。所有状态变更和可见性影响必须原子提交；传播及重新评估期间和之后均不得暴露已失效链接。 A2-4 中，独立有效支撑 EvidenceLink MUST 处于 `ACTIVE` 状态且角色为 `supporting`，并指向有效、`availability_state` 为 `ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同 `source_identity` 的链接才可互相计为独立支撑；指向同一 Evidence 的多条链接，或指向具有相同 `source_identity` 的 Evidence 记录（包括重复副本或衍生副本）的多条链接，MUST NOT 互相计为独立支撑。
+
+| 规则 | 触发条件 | 唯一确定输出 |
+|---|---|---|
+| 1. Evidence 撤回 | 一条 Evidence 记录被撤回 | 所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`。此次传播仅更新关联 EvidenceLink 的生命周期/状态；EvidenceLink 失效绝不回写或修改原始 Evidence 记录本体。任何来源级撤回元数据均属于 Evidence 撤回事件本身，而非链接状态更新。 |
+| 2. Fact 失去全部支撑 | 规则 1 执行后，Fact 剩余独立、有效且角色为 supporting 的 EvidenceLink 数量为零（contradicting（反驳型）与 contextual（上下文型）关联不计入支撑） | Fact 立即退出有效可见态并确定性转为受治理的 `UNSUPPORTED`。严禁继续作为有效 Fact 对外暴露。只有经过独立、明确的治理撤回/失效裁决，才可由 `UNSUPPORTED` 转为终态 `INVALIDATED`。 |
+| 3. Fact 仍有独立支撑 | Fact 至少保留一条其他独立、有效且角色为 supporting 的 EvidenceLink（contradicting（反驳型）与 contextual（上下文型）关联不计入支撑） | 保留所有剩余独立有效链接及 Fact 历史；确定性设置 `REASSESSMENT_REQUIRED` 并触发重新评估。重新评估期间严禁暴露已失效链接。 |
+| 4. 传播越界或身份非法 | 目标身份缺失/非法、存在自引用，或传播将越出 Phase 1 直接因果边界/引入循环 | 确定性执行 `FAIL_CLOSED`：拒绝发布、记录冲突，并提交零部分写入。 |
+
+上述状态名称是规范性确定输出，不是实现建议。规则评估必须使用精确目标/修订身份，并遵守最新已提交的 Evidence 撤回。
+
+规范写入前硬拒绝 CandidateEnvelope：(1) 缺少合法来源身份；(2) 缺少绑定精确目标的有效 Evidence/EvidenceLink；(3) 绕过明确授权 Claim-to-Fact Resolution 而声明已采信 Fact；(4) 非法、不支持或未声明的领域 Schema Version；(5) 必填字段、类型、引用、完整性或字段完整性校验失败。拒绝原子且幂等，不留部分记录或悬空绑定。

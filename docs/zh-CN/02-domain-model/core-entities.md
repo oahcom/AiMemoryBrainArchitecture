@@ -192,6 +192,8 @@ Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一�
 
 Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持久可靠。
 
+Evidence 撤回属于来源级事件：记录撤回时，只能更新 Evidence 记录本身的来源可用性/撤回元数据。EvidenceLink 的失效或撤回仅属于关联级操作，MUST NOT 回写、改变或以其他方式修改原始 Evidence 记录本体。当某条 Evidence 被撤回时，所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`；该传播仅更新关联的 EvidenceLink 记录，绝不修改原始 Evidence 记录本体。
+
 ## 9. Provenance 与 Memory Source
 
 Provenance 字段：provenance_id（必填）、target_ref（必填）、source_edges（必填）、derivation_kind（必填：direct_capture、extraction、normalization、summarization、consolidation、inference、human_correction、migration）、method_ref（必填）、derived_at（必填）、input_digest_refs（必填）、parent_provenance_refs（必填）、unavailable_reason（可空，但不完整时必填）。
@@ -320,3 +322,19 @@ Status: CANDIDATE
 5. **Claim/Fact 可见性与 fail-closed。** Claim 和 FactRevision 的可见性 MUST 基于精确的不可变 Revision 引用及完整披露依赖集合进行评估。每项依赖都必须独立获得授权，并通过适用的 Scope 与 ForgetFence 检查。共享 Fact 不是授权捷径。如果无法确立依赖完整性、当前授权、Fence 顺序或 Restore 对账结果，受影响内容 MUST 保持抑制，结果 MUST 保持 UNKNOWN。
 
 OPEN: 权威跨副本 Fence 服务、所选持久化机制的崩溃一致性保证，以及生产恢复验收标准，仍待 Owner 决策和可验证的实现证据。
+
+## Bug-03 — Claim/Fact、Evidence 与 Provenance 字段归属闭环
+
+Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未验证、有争议、已取代或被拒绝；**Fact** 是独立治理且已明确采信的领域断言。Fact 不是 Claim 状态别名、置信度阈值，也不是客观真理标志。Claim MUST NOT 成为或披露为 Fact，除非通过 outcome 为 `ACCEPTED` 的明确授权 Resolution，并绑定精确 ClaimRevisionRef、目标 Fact/FactRevision、Scope、授权主体、理由、支持性 EvidenceLink 和 AuthorizationDecisionRef。不可变 FactRevision 保留这些决策引用。摄取、重复、置信度、Verified 标签或 Evidence 存在本身 MUST NOT 晋升 Claim。
+
+| 记录 | 独立身份及字段归属 | 生命周期 |
+|---|---|---|
+| Claim / ClaimRevision | 稳定 claim_id/ClaimRef；每个不可变 ClaimRevision 拥有独立修订身份、父修订引用、命题、认知状态、有效时间、精确 Evidence/Provenance 引用及 Scope | Claim 身份持续存在；修订不可变。未验证、有争议、已取代、被拒绝是认知/修订状态，不构成 Fact 准入。 |
+| Fact / FactRevision | 独立 Fact 身份；不可变 FactRevision 绑定精确 ClaimRevisionRef、EvidenceLink 引用、Provenance 引用、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef | 独立治理的已采信断言，不是客观真理标志；仅独立、有效且角色为 supporting 的 EvidenceLink 计入支撑；contradicting（反驳型）和 contextual（上下文型）关联 MUST NOT 计入。此类支撑全部丧失时按确定性撤回规则改变可见性/状态。 A2-4 中，独立有效支撑 EvidenceLink MUST 处于 `ACTIVE` 状态且角色为 `supporting`，并指向有效、`availability_state` 为 `ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同 `source_identity` 的链接才可互相计为独立支撑；指向同一 Evidence 的多条链接，或指向具有相同 `source_identity` 的 Evidence 记录（包括重复副本或衍生副本）的多条链接，MUST NOT 互相计为独立支撑。 |
+| Evidence（来源级） | evidence_id、evidence_kind、source_ref/来源身份、payload_ref/locator、observed_at、recorded_at、collector_ref、integrity_digest、source_reliability_ref、scope_refs | 来源身份独立。来源级撤回事件 MUST 在 Evidence 记录本体上记录相应的 `availability_state` 和明确撤回元数据。该撤回 MUST 触发正向传播：所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`。 |
+| EvidenceLink（关联级） | 唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选 assessment_ref、created_at | 独立 active/retracted/invalidated 关联生命周期，并记录 ended_at/reason。EvidenceLink 失效或撤回 MUST NOT 回写、改变或以其他方式篡改原始 Evidence 记录本体。正向传播仅更新 EvidenceLink 记录状态。 |
+| Provenance（因果级） | provenance_id、target_ref、直接 source_edges、derivation_kind、method_ref/version、derived_at、input_digest_refs、parent_provenance_refs、不完整时的 unavailable_reason | 不可变派生记录。新派生创建新的 Provenance 记录；绝不改写既有血缘。 |
+
+五类记录拥有不同身份、字段归属和生命周期。引用必须绑定精确不可变修订；Evidence 是来源材料，EvidenceLink 是绑定目标的关联，Provenance 记录派生过程，不代表证据强度或授权。
+
+CandidateEnvelope 在规范持久化前，遇到以下任一情况 MUST 硬拒绝：(1) 缺少/非法来源身份；(2) 缺少绑定精确目标的有效 Evidence/EvidenceLink；(3) 绕过明确授权 Claim-to-Fact Resolution 而声明已采信 Fact；(4) 非法、不支持或未声明的领域模式版本；(5) 必填字段、类型、引用、完整性或字段完整性校验失败。拒绝必须原子且幂等，不留下部分规范记录或悬空绑定。
