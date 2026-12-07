@@ -401,26 +401,37 @@ evidence:
     verification_status: VERIFIED
 
   - type: local_test
-    description: >-
-      PRE-FIX local INDEX membership diagnostic for PR head
-      1f21ac0a1953253ade35b54e56aec63ef83ce6c8. The recorded command,
-      executed from the Windows head worktree
-      `D:\code\wt-m19-1f21`, was:
-      `python -X utf8 scripts\ci\check_repository_hygiene.py --base 261cce47897d8fa5a93492f8004c462dd344e47d --head 1f21ac0a1953253ade35b54e56aec63ef83ce6c8`.
-      This single invocation exited 1 and reported all four INDEX
-      membership violations together: AID-2026-1017, AID-2027-022,
-      and AID-2027-038 are base-side inherited findings; AID-2027-052
-      is introduced by this PR. The same output reported
-      review_contract_baseline_entries=0,
-      review_contract_base_findings=0,
-      review_contract_head_findings=0,
-      review_contract_new_findings=0,
-      review_contract_baseline_growth=0,
-      review_contract_scan_complete=true, and
-      Work-item index membership version=2026-12-04.1
-      directories=452 linked=448. This entry records the pre-fix
-      diagnosis only. No post-fix command result or CI result is
-      asserted.
+    description: |
+      PRE-FIX local repository-hygiene diagnostic, executed from
+      `D:\code\wt-m19-1f21` against base
+      `261cce47897d8fa5a93492f8004c462dd344e47d` and head
+      `1f21ac0a1953253ade35b54e56aec63ef83ce6c8`.
+
+      Command:
+      python -X utf8 scripts\ci\check_repository_hygiene.py --base 261cce47897d8fa5a93492f8004c462dd344e47d --head 1f21ac0a1953253ade35b54e56aec63ef83ce6c8
+
+      Observed output from that single local invocation:
+      ::error::index membership violation: directory present, no index entry: 14-ai-development/work-items/AID-2026-1017
+      ::error::index membership violation: directory present, no index entry: 14-ai-development/work-items/AID-2027-022
+      ::error::index membership violation: directory present, no index entry: 14-ai-development/work-items/AID-2027-038
+      ::error::index membership violation: directory present, no index entry: 14-ai-development/work-items/AID-2027-052
+      review_contract_baseline_entries=0
+      review_contract_base_findings=0
+      review_contract_head_findings=0
+      review_contract_new_findings=0
+      review_contract_baseline_growth=0
+      review_contract_scan_complete=true
+      Work-item index membership version=2026-12-04.1 directories=452 linked=448
+      EXIT=1
+
+      The three findings for AID-2026-1017, AID-2027-022, and
+      AID-2027-038 are inherited from the base-side tree.
+      AID-2027-052 is introduced by this PR. All four index
+      violations above were printed by the same local invocation.
+      No CI output is attributed to this local command. No CI log
+      for run 47800286942 was read; its internal step order and
+      output are NOT asserted here. This is pre-fix diagnostic
+      evidence only; no post-fix result is asserted.
     verification_status: FAILED
 
 documentation:
