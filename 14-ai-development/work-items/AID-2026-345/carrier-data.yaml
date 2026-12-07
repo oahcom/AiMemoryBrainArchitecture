@@ -116,10 +116,10 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 5
-  path_line: 07-agent-integration/applied-evidence-contract.md:62
+  path_line: 07-agent-integration/applied-evidence-contract.md:65
   quote: '- G Applied: allowed only after G verifies a valid C/H AppliedAttestation for the exact DeliveryAttempt and ContextVersion at the final inference boundary.'
   evidence:
-  - path_line: 07-agent-integration/applied-evidence-contract.md:62
+  - path_line: 07-agent-integration/applied-evidence-contract.md:65
     quote: '- G Applied: allowed only after G verifies a valid C/H AppliedAttestation for the exact DeliveryAttempt and ContextVersion at the final inference boundary.'
     supports: 'change_surface: Agent Integration 的 Applied 语义跨越 G Context、H Adapter 和最终 inference boundary。coupling: G 必须验证由 C/H 提供的 AppliedAttestation，并绑定精确 DeliveryAttempt 与 ContextVersion。concurrency_state: 证明绑定到精确 attempt 和 version，不能将其他交付尝试或版本的确认混用。'
   - path_line: 01-system-architecture/component-interactions.md:239
