@@ -1,6 +1,7 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
@@ -52,7 +53,7 @@ document_metadata:
 决议 ID：APPLIED-EVIDENCE-02  
 状态：架构契约已 DECIDED；C/G/H 精确版本验收与正式治理审批仍为 Under-Review。  
 Owner：C — 推理边界真相与 AppliedAttestation；H — 传输与 Adapter 回执；G — ContextVersion、DeliveryIntent、验证及只读投影。  
-跟踪：#2911（Bug-05）。配套规范：[Inference Boundary Model](../../../07-agent-integration/inference-boundary-model.md)。双语镜像：[English](../en/07-agent-integration/applied-evidence-contract.md) 与 [简体中文](applied-evidence-contract.md)。
+跟踪：#2911（Bug-05）。配套规范：[Inference Boundary Model](../../../07-agent-integration/inference-boundary-model.md)。双语镜像：[English](../../en/07-agent-integration/applied-evidence-contract.md) 与 [简体中文](applied-evidence-contract.md)。
 
 ## 1. 目的与规范权威
 
