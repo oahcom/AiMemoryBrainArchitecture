@@ -21,7 +21,7 @@ Required fields:
 - request_id, idempotency_key, schema_version;
 - principal_ref, policy_domain_ref, tenant_ref;
 - agent_ref, agent_instance_ref, session_ref, task_ref, environment_ref (typed opaque refs; requiredness resolved by B/I);
-- purpose and resource_class (interactive_recall, context_plan, background_refresh, maintenance);
+- purpose and resource_class (interactive_recall, context_plan, background_refresh, maintenance). This is a closed four-value enum. Scheduling inputs must be normalized before request submission: interactive Recall and explicit Recall map to interactive_recall; Context planning maps to context_plan; background refresh maps to background_refresh; cache reclaim, compaction and maintenance map to maintenance. Reject unknown or unmapped resource_class values; do not silently coerce them into an accepted class;
 - requested vector: tokens, bytes, candidate_count, evidence_bytes, graph_nodes/fanout, CPU units, memory bytes, I/O units, max_parallelism;
 - latency_deadline and cancellation_ref;
 - task_importance and service_class (untrusted hints until policy maps them);

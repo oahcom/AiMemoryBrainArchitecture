@@ -1,3 +1,4 @@
+
 # Independent Technology Architecture Review Handoff / 独立技术架构审查交接
 
 - Review target: TECH-REALITY-001-A
@@ -30,8 +31,8 @@ Required set:
 10. `owner-dependency-register.md`
 11. `research-evidence-register.md`
 12. `open-questions.md`
-13. `owner-technology-review-synthesis.md)
-14. `independent-review-handoff.md)
+13. `owner-technology-review-synthesis.md`
+14. `independent-review-handoff.md`
 
 Check bilingual semantic parity, not merely presence of Chinese and English characters.
 
@@ -141,12 +142,19 @@ Stop any affected conclusion if source pins are stale, exact code cannot be insp
 ### 7.4 独立检查清单
 
 A. 源码真实性：核对路径、Commit、Blob、Release/HEAD、许可证和维护状态。
+
 B. 成熟项目：检查 Mem0、Graphiti、Letta、Hermes、LangGraph、Temporal、Restate、PydanticAI/Rig、NATS/Kafka、SQLite/PostgreSQL、FTS5/Tantivy/Qdrant/LanceDB、Cedar/OpenFGA/SpiceDB/OPA、OpenTelemetry。
+
 C. 架构映射：每项能力必须对应真实机制、缺口、Owner 权威和故障语义；不得宣称外部组件自动实现 Brain Forget/Applied/Canonical Truth。
+
 D. Storage/Forget：核验 Storage ADR Option A 是逻辑序列化，不等于部署 Option A；核验 PostgreSQL CI 不等于生产应用证明；SQLite 不是多主机/外部 Prepared-XID 能力；验证 UNKNOWN 保持 Private。
+
 E. 复杂度：每项重复必须有证据；不得合并不同 Cursor/Epoch 和 Accepted/Compiled/Committed/Indexed/Delivered/Applied。
+
 F. Rust 生态：核验原生/SDK/FFI/HTTP 类型、MSRV、Tokio、平台、版本、许可证和安全公告。
+
 G. Workload/Recommendation：确认 S/M/L 数字全部标记为假设，技术组合可部署，未批准 ADR 不得写成 DECIDED。
+
 H. Owner 权限：Owner TAR 是委派静态审查，不是人工批准；核验报告 Reviewed HEAD 与当前分支；不得代替 B Fact/Claim、C/G/H Applied、I Governance 或 Storage 决策。
 
 ### 7.5 必须给出的审查结论
@@ -155,4 +163,70 @@ H. Owner 权限：Owner TAR 是委派静态审查，不是人工批准；核验�
 
 ### 7.6 停止条件
 
-若源码 Pin 过期、无法读取精确代码、Owner 契约冲突、安全/一致性保证缺少物理证据，或把厂商宣传当项目基准，应停止相关结论并标记 UNKNOWN/BLOCKED，不得猜测。
+若源码 Pin 过期、无法检查精确代码、Owner 契约冲突、安全/一致性保证缺少物理证据，或把厂商宣传当项目基准，应停止相关结论并标记 UNKNOWN/BLOCKED，不得猜测。
+
+## 8. Mandatory decision-state review / 必须审查决策状态
+
+The reviewer must independently classify every technology and architecture statement using only the established state vocabulary:
+
+- **V3 已冻结** — binding normative constraint; a technology proposal cannot supersede it.
+- **条件性候选** — eligible for bounded evaluation only; not an approved implementation.
+- **OPEN** — unresolved decision or owner question.
+- **UNVERIFIED** — evidence insufficient, stale, missing, or not independently checked.
+
+Do not introduce alternative labels such as selected, approved, adopted, production-ready, decided, or verified as substitutes for these states. If such words appear in source material, determine whether they are explicitly qualified and whether they contradict the authoritative decision record.
+
+审查者必须逐项使用既有状态词独立分类。不得引入 selected、approved、adopted、production-ready、decided 或 verified 等替代状态。若历史材料出现这些词，必须判断其是否具有明确限定，以及是否与权威决策记录冲突。
+
+## 9. Mandatory bilingual semantic-parity review / 必须审查双语语义一致性
+
+For every normative or decision-bearing section:
+
+1. Compare English and Chinese statements for identical decision status.
+2. Compare scope, exclusions, conditions, ownership and evidence requirements.
+3. Verify that neither language silently strengthens a candidate into an approval.
+4. Verify that neither language omits a V3 constraint, non-claim, failure condition or UNVERIFIED qualification.
+5. Record discrepancies by exact heading and line range, and propose one unified meaning.
+
+每个具有规范性或决策意义的章节都必须逐项比较中英文的状态、范围、排除项、条件、责任归属和证据要求。不得出现英文仍为候选、中文却变成已批准，或一方遗漏 V3 约束、非声明、故障条件及 UNVERIFIED 限定的情况。差异必须按准确章节和行范围记录，并提出统一语义。
+
+## 10. Mandatory evidence-pin review / 必须审查证据 Pin
+
+For every material external or repository claim, check:
+
+- Repository identity and exact path.
+- Commit SHA and Blob SHA where applicable.
+- Release tag versus moving HEAD.
+- Capture date and currentness qualification.
+- Whether the cited source actually supports the claim.
+- Whether a source pin has drifted since the historical snapshot.
+- Whether the evidence is direct source inspection, official documentation, test output, owner assertion, or secondary commentary.
+
+Missing or stale evidence must be **UNVERIFIED**. Do not replace missing pins with guessed hashes or current default-branch URLs.
+
+每项实质性外部或仓库声明都必须核对仓库、准确路径、Commit/Blob SHA、Release Tag 或滚动 HEAD、采集日期、当前性限定、证据支持范围和 Pin 漂移。缺失或过期证据必须标记 **UNVERIFIED**，不得猜测 SHA 或以当前默认分支链接替代缺失证据。
+
+## 11. Mandatory V3 conflict and non-claim review / 必须审查 V3 冲突与非声明
+
+Explicitly test whether any candidate or research conclusion:
+
+- Replaces the V3 canonical authority or transaction boundary.
+- Treats an index, cache, workflow history, broker, Agent filesystem, or external service as Canonical Truth.
+- Claims external atomicity for Brain-owned Forget, revocation, Evidence, ContextVersion, PermissionEpoch or Applied semantics.
+- Collapses Admission, Acceptance, Compilation, Commit, Indexing, Delivery and Application into one status.
+- Changes a logical serialization profile into a physical deployment decision.
+- Converts a research benchmark, assumed workload or vendor claim into a product requirement or SLO.
+- Claims a test, CI run, audit, deployment or independent approval that did not actually occur.
+
+The reviewer must list each conflict separately, quote the exact source location, and state the unified correction. A non-claim must be explicit where a reader could otherwise infer an unsupported guarantee.
+
+必须明确检查候选技术是否替代 V3 权威或事务边界，是否把索引、Cache、Workflow History、Broker、Agent 文件系统或外部服务误认为 Canonical Truth，是否宣称外部系统自动提供 Brain Forget、撤销、Evidence、ContextVersion、PermissionEpoch 或 Applied 原子性，是否合并不同生命周期状态，是否把逻辑序列化误写成部署决策，以及是否将假设基准或厂商声明转成产品要求或 SLO。
+
+每个冲突都必须独立列出准确位置和统一修正口径。对于读者容易误解为已获得某项保证的地方，必须明确写出非声明。
+
+## 12. Final review status / 最终审查状态
+
+The handoff itself remains **OPEN** until an independent reviewer records the actual review result. The source research remains subject to historical snapshot/currentness limitations. No acceptance, ADR approval, production qualification, security audit, or independent human Owner approval is implied by this handoff.
+
+本交接文件本身保持 **OPEN**，直到独立审查者记录实际审查结果。研究材料仍受历史快照和当前性限制。本交接不意味着已通过验收、ADR 批准、生产资格审查、安全审计或独立人工 Owner 批准。
+
