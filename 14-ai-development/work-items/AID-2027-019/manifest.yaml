@@ -63,7 +63,7 @@ evidence:
   - type: repository_inspection
     description: >-
       GitHub base-tree inspection verified the four language mirror blobs,
-      root reading-guide blob ae40a320a491bf7bd4056830eec8fad769c367d8,
+      root reading-guide blob ae40a320a491bf7bd4056830eec8fad769c367d8 (at historical base 40afc35eb83761aa0f64dac893198bb064542a49; updated to 87f0ad2499635b8860642719b5ed5cc3b508ba20 at release/2026-12-07 baseline 261cce47897d8fa5a93492f8004c462dd344e47d),
       and root Accepted Receipt blob 4076c72a26906f0d44395fc80103a4e519f76699.
     verification_status: VERIFIED
   - type: claim_record
