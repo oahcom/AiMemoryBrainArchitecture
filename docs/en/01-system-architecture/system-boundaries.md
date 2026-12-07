@@ -122,6 +122,17 @@ Environment Adapter has a separate contract. It may emit observations with sourc
 
 A skill is executable capability/procedure; a memory is descriptive retained knowledge. A memory may reference a skill identifier/version as a recommendation or historical association, but this reference never authorizes execution. Agent decides whether to invoke a skill under its own policy.
 
+
+### 3.5 Architecture authority and implementation boundary
+
+The normative authority for architecture semantics resides in approved pure-architecture contracts and formal decisions within domains `01`–`10` and `13`, each limited to its approved scope. This document governs system boundaries within that normative layer.
+
+Implementation mappings and reference models are non-normative references only. They may describe a realization or track evidence about that realization; they cannot create, amend, or override architecture requirements.
+
+All historical or out-of-scope implementation under `crates/**` has **zero architecture authority**. Rust crate count, Cargo package layout, physical code boundaries, dependency graphs, build order, compilation layers, test results, and implementation behavior MUST NOT define, amend, constrain, or veto the normative architecture contracts.
+
+Issue #1874 retains its legitimate non-normative reference-model and staged reference-validation evidence-tracking responsibilities. Evidence under #1874 may describe or validate the reference model only; it is not proof of architecture correctness. Neither #1874 nor `crates/**` may reverse-constrain, invalidate, amend, or veto any approved specification in domains `01`–`10` or `13`.
+
 ## 4. Data ownership and access
 
 | Data class | Logical owner / authority | Writers | Readers (subject to permission) | Deletion / mutation |
