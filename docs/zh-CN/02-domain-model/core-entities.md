@@ -131,7 +131,7 @@ Claim 身份分类遵循 DOMAIN-MODEL-001 §2.4。
 
 Fact 是独立的受治理 Attestation 对象。
 
-FactRevision 不可变，并引用一个或多个精确、不可变的 ClaimRevisionRef，以及相关 Evidence、Provenance、Scope、Attestor、Method/Version 和 I AuthorizationDecisionRef 值。
+FactRevision 不可变，并权威引用一个或多个精确、不可变的 ClaimRevisionRef 和 EvidenceLinkRef，以及相关 Provenance、Scope、Attestor、Method/Version 和 I AuthorizationDecisionRef 值。EvidenceRef 只能通过 EvidenceLink 到达；FactRevision 不拥有直接 EvidenceRef 字段。任何直接 EvidenceRef 字段均仅为 migration-only 非权威遗留数据。
 
 Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 
@@ -152,7 +152,7 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 | merged_into_entity_id | OpaqueId，可空 | 合并时必填 |
 | identity_evidence_refs | OpaqueId[]，必填 | 身份解析证据或暂定原因 |
 
-**Entity 身份、冲突与生命周期规范契约。** 外部身份唯一键 MUST 定义为四元组 `(identity_namespace, scope_ref, normalized_external_key, normalization_profile_version)`。`entity_id` MUST 是不可变且永不复用的代理键，MUST NOT 从任何外部标识符推导。权威身份注册表 MUST 对完整四元组执行规范化与分类；写入方 MUST NOT 自行选择合并、隔离或并存结果。对于四元组相同且规范化 profile 等价、但 profile/内容记录不同的情况，MUST NOT 自动合并：双方记录及其证据 MUST 保留，并进入显式 `QUARANTINED`/`PENDING_CONFLICT` 冲突态，等待获授权的合并决策，同时保留审计记录。不同规范化 profile 版本不可比较：MUST NOT 合并或覆盖，并 MUST 记录所用 profile/映射版本。已退役的外部标识符再次出现时，MUST 按同一四元组冲突规则重新判定，MUST NOT 静默绑定到新 Entity。Entity 生命周期 MUST 是显式状态机 `active → merged | split | retired`；merge/split MUST 在单笔原子事务中写入 successor 映射及全部迁移后的引用，MUST NOT 部分迁移。merge/split MUST 由权威单写者仲裁并通过 CAS 提交，重试 MUST 幂等。已合并或已退役的 `entity_id` 禁止复用。无法确认等价或无法解决冲突时，处理 MUST fail-closed 并保留审计记录；禁止猜测性合并或由写入方自行选择结果。
+名称相同不能证明身份相同。Merge/Split 必须保留 Redirect、历史和可审计的引用迁移记录。
 
 ## 7. Relation（关系）
 
@@ -171,9 +171,6 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 | created_at | Instant，必填 | 记录创建时间 |
 
 Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一性约束。共同出现不等于 Relation。
-
-**Relation 端点生命周期与引用完整性规范契约。** 任一 active Relation 的任一端点发生 merge 或 split 时，所有受影响的 active Relation MUST 在单笔原子事务中转为 `superseded`，并 MUST 写入指向替代 Relation 记录（一条或多条）及后继 Entity 端点的显式 successor 引用，其中必须包含无歧义的端点到后继端点映射。旧 Relation MUST NOT 继续保持 `active`，也 MUST NOT 通过原地静默改写端点来重定向。Split MAY 需要多条后继 Relation；每条后继 Relation 及其映射 MUST 显式记录。任一端点 retired 或逻辑删除（不包括物理 Forget）时，所有受影响的 active Relation MUST 转为 `retracted`，并记录原因和转换时间；历史 Relation 记录 MUST 保留且可追溯，MUST NOT 物理删除。所有受影响 Relation 转换及后继记录 MUST 由权威单写者仲裁，使用 CAS 提交，重试时保持幂等，并实现零部分写入。若 successor、端点映射、原因或适用边界无法确定或验证，操作 MUST fail-closed，保持权威 Relation 状态不变，并保留可审计的失败记录。这些逻辑生命周期规则与物理 Forget/redaction 边界不同；MUST NOT 从 `retired`、`merged`、`split`、`superseded` 或 `retracted` 推断发生物理 Forget。
-
 
 ## 8. Evidence（证据）
 

@@ -131,7 +131,7 @@ Claim identity classification follows DOMAIN-MODEL-001 §2.4.
 
 Fact is an independent governed Attestation object.
 
-FactRevision is immutable and references one or more exact immutable ClaimRevisionRef values, plus the relevant Evidence, Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values.
+FactRevision is immutable and authoritatively references one or more exact immutable ClaimRevisionRef and EvidenceLinkRef values, plus the relevant Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values. EvidenceRef is reachable exclusively through EvidenceLink; FactRevision does not own direct EvidenceRef fields. Any direct EvidenceRef field is migration-only, non-authoritative legacy data.
 
 A Fact is not a Verified Claim alias or an objective-truth flag.
 
@@ -152,7 +152,7 @@ This logical entity definition does not approve DDL or physical Schema.
 | merged_into_entity_id | OpaqueId, nullable | Required when merged |
 | identity_evidence_refs | OpaqueId[], required | Resolution evidence or provisional reason |
 
-**Normative Entity identity, conflict and lifecycle contract.** The unique external-identity key MUST be the four-tuple `(identity_namespace, scope_ref, normalized_external_key, normalization_profile_version)`. `entity_id` MUST be an immutable, never-reused surrogate key and MUST NOT be derived from any external identifier. The authoritative identity registry MUST normalize and classify the complete tuple; writers MUST NOT choose merge, isolation or coexistence outcomes. For the same four-tuple and equivalent profiles, differing profile/content records MUST NOT be automatically merged: both records and their evidence MUST be retained in an explicit `QUARANTINED`/`PENDING_CONFLICT` state with an auditable conflict record until an authorized merge decision. Different normalization-profile versions are incomparable: records MUST NOT be merged or overwritten, and the profile/mapping version MUST be recorded. Retired external identifiers MUST be re-evaluated against the same four-tuple conflict rule on reappearance and MUST NOT silently bind to a new Entity. Entity lifecycle MUST be an explicit state machine `active → merged | split | retired`; merge/split MUST atomically persist successor mappings and all migrated references in one transaction, with no partial migration. A single authoritative writer MUST arbitrate merge/split and commit by CAS; retries MUST be idempotent. Reuse of merged or retired `entity_id` is forbidden. If equivalence cannot be established or a conflict cannot be resolved, processing MUST fail closed and retain an audit record; guessing or writer-selected outcomes are forbidden.
+Same label does not prove same identity. Merge/split preserves redirects, history, and auditable reference migration.
 
 ## 7. Relation
 
@@ -171,9 +171,6 @@ This logical entity definition does not approve DDL or physical Schema.
 | created_at | Instant, required | Record creation |
 
 Relation type declares allowed endpoint kinds, inverse/symmetry semantics, and uniqueness constraints. Co-occurrence is not a Relation.
-
-**Normative Relation endpoint lifecycle and referential-integrity contract.** When either endpoint of an active Relation is merged or split, every affected active Relation MUST be transitioned to `superseded` in one atomic transaction and MUST record explicit successor references to the replacement Relation record(s) and the successor Entity endpoint(s), including an unambiguous endpoint-to-successor mapping. The old Relation MUST NOT remain `active`, and its endpoint MUST NOT be silently rewritten in place. A split MAY require multiple successor Relations; each successor and mapping MUST be explicit. When either endpoint is retired or logically deleted (excluding physical Forget), every affected active Relation MUST transition to `retracted` and record the reason and transition time; historical Relation records MUST remain retained and traceable and MUST NOT be physically deleted. All affected Relation transitions and successor records MUST be arbitrated by the authoritative single writer, committed using CAS, be idempotent on retry, and produce zero partial writes. If a successor, endpoint mapping, reason, or applicable boundary cannot be determined or validated, the operation MUST fail closed, leave authoritative Relation state unchanged, and retain an auditable failure record. These logical lifecycle rules are distinct from physical Forget/redaction; physical Forget is governed separately and MUST NOT be inferred from `retired`, `merged`, `split`, `superseded`, or `retracted`.
-
 
 ## 8. Evidence
 

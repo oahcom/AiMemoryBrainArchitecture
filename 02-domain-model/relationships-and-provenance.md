@@ -144,7 +144,7 @@ Provenance includes target_ref, source edges, derivation_kind, method/component 
 
 ClaimRevision is the exact immutable assertion state referenced by downstream governed objects.
 
-FactRevision MUST reference one or more exact ClaimRevisionRef values and the relevant EvidenceRef and ProvenanceRef values. The V3 multiplicity is `FactRevision -> ClaimRevision 1:N`. Claim revisions remain governed by Canonical Commit and Authorization boundaries. Provenance, Trust and Taint MUST be preserved across revision creation, transformation and replacement without loss or weakening.
+FactRevision MUST authoritatively reference one or more exact ClaimRevisionRef, EvidenceLinkRef, and ProvenanceRef values. EvidenceRef is reachable exclusively through EvidenceLink; FactRevision does not own direct EvidenceRef fields. Any direct EvidenceRef field is migration-only, non-authoritative legacy data. The V3 multiplicity is `FactRevision -> ClaimRevision 1:N`. Claim revisions remain governed by Canonical Commit and Authorization boundaries. Provenance, Trust and Taint MUST be preserved across revision creation, transformation and replacement without loss or weakening.
 
 A relationship between FactRevision and ClaimRevision is an explicit governed reference, not an implicit current-head relationship.
 
