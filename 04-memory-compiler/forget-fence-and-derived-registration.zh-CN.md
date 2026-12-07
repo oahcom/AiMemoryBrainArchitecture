@@ -13,7 +13,7 @@ document_metadata:
         value: "02832dda068bb7d34248530e49991b032dde9f91833e1968ef6b446c9eb737a0"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "从 Owner 源分支逐字节恢复；Owner 接受仍待定。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -93,25 +93,28 @@ document_metadata:
 
 建议的稳定工作身份派生方式是：在接受/编译意图创建时分配的持久不透明 ID，而不是对载荷文本重新计算的哈希。D 必须在该逻辑工作的每次重试/恢复中收到相同的 ProducerWorkItemId。
 
-### 3.2 状态机
+### 3.2 规范生命周期映射与 D 屏障投影
 
-| 状态 | 所有者 / 含义 | D 屏障可见性 |
+唯一规范 Compiler/Work 转换定义于 `compiler-state-and-producer-admission.md` §2。本表描述 D 屏障对这些状态的观察，不另行定义生命周期或新转换。
+
+| 规范状态 | 既有 E/D 标签与 Owner 含义 | D 屏障可见性 |
 |---|---|---|
-| Accepted | E：Event + 载荷引用 + 幂等回执 + CompileIntent 已持久提交 | 尚未准入；不允许执行 |
-| Registered | D 已持久接受 ProducerWorkItem 登记，并返回/可查询 Registration Receipt | **是**；计入 D 登记账本/高水位 |
-| Queued | E：已登记意图等待派发 | D 登记保持开启 |
-| Leased | E：已取得尝试/租约；包含观测到的 PermissionEpoch 与 ForgetFenceCursor | D 必须能把租约/尝试身份关联到已登记工作 |
-| Running | E：受保护读取/抽取/合并执行中 | D 登记保持开启 |
-| Staged | E/Storage：不可变输出已持久化到私有暂存；不可查询、不可发布 | D 登记保持开启 |
-| DependencyRegistered | 每个必需源/传递依赖都有持久 D Registration Receipt；任何部分集合都不可发布 | D 依赖清单反映全部依赖 |
-| Published | 最终 Publication Gate 成功；发布回执持久，且制品可见性已原子切换 | 仅在门证据之后 D 才看到成功的终态处置 |
-| CanonicalCommitted | 独立的 D 证据确认规范写入；包含 CanonicalCommitCursor + 精确聚合修订引用 | D 的规范事务具有权威性；不由 Published 推定 |
-| Retry | E：针对同一工作/血缘安排重试，新 AttemptId；重新检查当前授权/栅栏 | 登记保持开启；重试不是新的准入旁路 |
-| DeadLettered | E：在重试预算/永久错误后停泊；仍可能重放 | 只要重放/发布仍可能，即**非终态**；屏障保持开启 |
-| Cancelled / Rejected | 持久终态处置；不可能发布；记录取消/抑制原因 | D 收到终态证据 |
-| Terminal | E 声明该工作无法再次发布；全部输出已发布、已规范提交，或已抑制/拒绝并完成对账 | 仅在持久终态确认之后，D 才可将其计入屏障 |
+| `ACCEPTED` | Accepted：E 已持久提交 Event、载荷引用、幂等回执与 CompileIntent | 尚未准入；不允许执行 |
+| `REGISTERED` | Registered：D 已持久接受 ProducerWorkItem 登记，并返回/可查询 Registration Receipt | **是**；计入 D 登记账本/高水位 |
+| `QUEUED` | Queued：E 已登记意图等待派发 | D 登记保持开启 |
+| `LEASED` | Leased：E 已取得 Attempt/Lease，并记录观测到的 PermissionEpoch 与 ForgetFenceCursor | D 将 Lease/Attempt 关联到已登记工作 |
+| `RUNNING` | Running：E 正在执行受保护读取/抽取/合并 | D 登记保持开启 |
+| `STAGED_PRIVATE` | Staged：E/Storage 不可变输出位于私有、不可查询的暂存区 | D 登记保持开启 |
+| `DEPENDENCIES_COMPLETE` | DependencyRegistered：所有必需直接/传递依赖均有持久 D 回执 | D 依赖清单反映全部依赖 |
+| `PREPARE_HIDDEN` / `DECISION_PENDING` | Storage 已 Prepare / Final Gate Pending；每个参与者继续隐藏 | D 屏障保持开启；不代表可见 |
+| `PUBLISHED` | Published：最终 Gate 成功，且匹配的持久 PublicationReceipt/可见性结果已回读 | 只有门证据完成后 D 才看到成功终态处置 |
+| 独立证据轴 | CanonicalCommitted：D 对规范写入的证据，含 CanonicalCommitCursor 与精确聚合修订 | D 规范事务具有权威性；不能由 `PUBLISHED` 推定 |
+| `RETRY_QUEUED` | Retry：相同 Work/血缘、新 AttemptId；重新检查当前授权/Fence | 登记保持开启；不得绕过准入 |
+| `DLQ_PARKED` | DeadLettered：停泊；仍可能重放 | 只要仍可能重放/发布，即**非终态** |
+| `SUPPRESSED_QUARANTINED` | Cancelled / Rejected：持久化不发布处置及原因 | 只有对账完成后 D 才接收终态证据 |
+| `TERMINAL` | Terminal：所有输出已发布或抑制/拒绝，不再存在发布路径，且 D 已接受终态证据 | 仅在持久终态确认后 D 才可计入屏障 |
 
-`Published` 与 `CanonicalCommitted` 是两个独立的证据维度：派生品可以被发布而不成为规范 Memory，规范提交也不意味着某个派生投影/索引已发布。适用时，一个工作项可同时携带两种结果。`DeadLettered` 是停泊状态，不是屏障自动完成。租约过期不是 Terminal。
+`Published` 与 `CanonicalCommitted` 仍是独立证据维度。DLQ/Lease 过期不是终态；没有 D 接受的终态回执，E 本地标签绝不能关闭 D 屏障。
 
 ### 3.3 D 可观测状态与 E 内部状态
 

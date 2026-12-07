@@ -13,7 +13,7 @@ document_metadata:
         value: "b500bd45a68532298ce5170aedfa30dcc51e58323eb646ca2753d8ee63418505"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-110/restore-evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Existing language mirror; only GOV-DOC-002 frontmatter is added. Body bytes are preserved."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -108,21 +108,11 @@ Semantic Request Digest 包含不可变 Payload Bytes/Digest、Event Family/Sche
 
 Receipt Replay 读取原记录，不重新运行 Compilation、不延长 Retention，也不绕过当前 Authorization/Forget。受控 Recompile 使用新的 DerivationRunId，并且必须通过当前 I/D 检查。
 
-## 4. Compiler Completion 是独立状态机
+## 4. 编译完成证据独立于 Work 生命周期
 
-Compiler Work Lifecycle 和 D Barrier 映射由 E 的 `compiler-state-and-producer-admission.md` 规范定义。关键规则：在 E 将派生能力 Work 入 Queue、Lease 或执行前，D Registration 必须持久化。E 跟踪 Accepted、Queued、Leased、Running、Staged、DependencyRegistered、Retry、DeadLettered 和 Terminal；D 跟踪 Admission、Barrier Membership、Dependency Receipt 和 Terminal Disposition。DLQ/Lease Expiry 不是终态。
+规范 Compiler/Work 生命周期与 D Barrier 映射定义于 `compiler-state-and-producer-admission.md` §2。本节仅定义完成回执证据，不构成第二套状态机。E 对具备派生能力的 Work 执行 Queue/Lease/Execute 前，D 登记必须已持久化。E 本地进度标签映射到规范状态；D 跟踪准入、屏障成员关系、依赖回执及已接受的终态处置。DLQ/Lease 过期不是终态。
 
-CompilerCompletionReceipt 必须绑定：
-- CompileIntentId、ProducerWorkItemId、DerivationRunId 和最终 AttemptId；
-- EventRef 和来源血缘 Digest/引用；
-- Compiler/Extractor/Normalizer/Consolidator/Model/Prompt Template/Schema Version；
-- Stage Outcome、Provenance Ref 和 Terminal Disposition；
-- 已存在的 DerivedRegistrationReceipt ID、PublicationReceipt ID 和 CanonicalCommitReceipt 引用，分别作为独立可选证据；
-- 已观察到的 PermissionEpoch 和 ForgetFenceCursor，仅作为历史观察，不是当前授权；
-- 完成时间、结构化结果/错误和 Idempotency Digest。
-
-Candidate-only Compilation 可以没有 CanonicalCommitReceipt 或 PublicationReceipt。它仍然只是 Compiler Output，不会自动成为 Canonical Claim/Fact。
-
+`CompilerCompletionReceipt` 绑定：
 ## 5. 类型化 Cursor 与 Epoch 使用
 
 | 字段 | 正确类型/Owner | E 的规则 |
