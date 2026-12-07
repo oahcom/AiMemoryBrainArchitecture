@@ -5,7 +5,7 @@
 - Historical owner-review snapshot: `2026-11-17`
 - Historical approved V3 snapshot: commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`, approved `2026-12-02` (approval applies only to this exact snapshot)
 - Historical original PR-base V3 contract: commit `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`, Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a` (historical evidence only; not the current PR target base).
-- Current PR target base: branch `release/2026-12-07`, commit `613dc4e5f92f6e0563d053fab07f3670ebe20ca7`.
+- Current PR target base: branch `release/2026-12-07`, commit `96379d9e278541acec2de0e16fd141e69019e877`.
 - Current PR target-base V3 contract: `13-engineering-decisions/architecture-freeze-v3-contract.md`, Blob `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`.
 - Current target-base contract metadata: `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`; no current-version approval is asserted.
 - Currentness of this file against the Round 2 commit: **UNVERIFIED**. The reported Round 2 short SHA `dd8a2f5854` could not be resolved through the available GitHub ref lookup in this round.
@@ -170,7 +170,7 @@ Storage/JF-10 的逻辑序列化域和 PostgreSQL Prepared-XID 研究不能重�
 
 原始 PR 基线为 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`，对应历史 V3 合约 Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`，仅作为历史证据保留。
 
-当前 PR 目标基线为 `release/2026-12-07`，Commit `613dc4e5f92f6e0563d053fab07f3670ebe20ca7`。当前目标基线上的 V3 合约 Blob 为 `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。
+当前 PR 目标基线为 `release/2026-12-07`，Commit `96379d9e278541acec2de0e16fd141e69019e877`。当前目标基线上的 V3 合约 Blob 为 `9744edb5ce54e2d7099d3f0a6f856e87a63a5314`。
 
 当前目标基线合约元数据为 `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`。历史批准不得继承至当前目标基线。
 
