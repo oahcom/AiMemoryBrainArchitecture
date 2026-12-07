@@ -453,3 +453,33 @@ Do not run three production platforms in parallel. A short isolated benchmark ma
 This report is a draft research artifact only. It does not approve a technology, change an Owner contract, authorize implementation against unapproved interfaces, close any Gate, or freeze the architecture. Independent review and owner-specific acceptance remain required.
 
 本报告仅为研究 Draft，不批准技术、不修改 Owner 契约、不授权基于未批准接口的实现、不关闭任何 Gate，也不冻结架构。仍需独立审查和对应 Owner 验收。
+
+---
+
+## V3 Reconciliation Addendum / V3 收敛补充
+
+**Classification: HISTORICAL RESEARCH / NON-NORMATIVE / SUPERSEDED WHERE INCONSISTENT WITH V3.**
+
+The 2026-11-18 DBOS, Temporal and Restate evaluation remains historical product research. The Owner-approved V3 contract dated 2026-12-02 now governs Phase 1 physical architecture.
+
+### English
+
+1. Phase 1 persistence is a single physical `brain.sqlite`, coordinated through one shared `SqliteUnitOfWork`.
+2. The SQL-backed durable-work concept remains compatible only insofar as its persistence and writes respect that same authority and approved transaction boundary.
+3. The PostgreSQL-dependent DBOS Rust spike described in this report is not a Phase 1 implementation path.
+4. Temporal and Restate remain historical future-product candidates, not approved Phase 1 dependencies.
+5. A workflow engine's execution history, checkpoint, retry or successful completion cannot establish Canonical Commit, Applied, Provider Outcome, Forget completion or authorization.
+6. D Fence, PermissionEpoch and protected commit/revalidation semantics remain governed by their respective V3 authorities.
+7. No independent database or external workflow service may be inferred from this report as an approved addition to the frozen Phase 1 topology.
+
+### 中文
+
+1. Phase 1 的持久化基线是单一物理文件 `brain.sqlite`，通过共享 `SqliteUnitOfWork` 协调。
+2. SQL 持久化工作机制只有在遵守同一权威和已批准事务边界时才与 V3 兼容。
+3. 本报告提出的 PostgreSQL 依赖型 DBOS Rust Spike 不构成 Phase 1 实施路径。
+4. Temporal 和 Restate 保留为历史研究中的未来候选，不是已批准的 Phase 1 依赖。
+5. Workflow 执行历史、Checkpoint、Retry 或成功完成均不能证明 Canonical Commit、Applied、Provider Outcome、Forget 完成或授权成立。
+6. D Fence、PermissionEpoch 和受保护提交/重新验证语义继续由 V3 对应权威约束。
+7. 不得根据本报告推导出增加独立数据库或外部 Workflow 服务的 Phase 1 授权。
+
+This addendum does not approve an ADR, alter the original product comparison, authorize implementation, or waive any acceptance gate.

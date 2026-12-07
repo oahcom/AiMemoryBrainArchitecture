@@ -648,3 +648,35 @@ All criteria are **NOT YET TESTED** unless a test artifact is attached. A future
 ---
 
 **End of report. / 报告结束。**
+
+---
+
+## V3 Reconciliation Addendum / V3 收敛补充
+
+**Classification: HISTORICAL RESEARCH / NON-NORMATIVE / PRODUCT CANDIDATES NOT APPROVED.**
+
+The 2026-11-18 Cedar, OPA and OpenFGA analysis remains product-comparison evidence. It must be read under the subsequently Owner-approved V3 architecture freeze contract dated 2026-12-02.
+
+### English
+
+1. V3 governs the Phase 1 authorization and protocol boundaries. I retains authorization authority; D retains independent Forget Fence persistence authority.
+2. The existence of a Cedar evaluation recommendation in this report does not constitute approval to introduce Cedar as a Phase 1 PDP.
+3. OPA and OpenFGA remain deferred historical alternatives. Neither is approved as an additional authorization authority or mandatory Phase 1 service.
+4. No product evaluator, relationship service, cache, policy bundle or Agent runtime may independently establish identity, Scope ownership, grants, PermissionEpoch or D Fence state.
+5. Authorization and Forget Fence are distinct responsibilities. A successful policy decision does not replace current D Fence validation.
+6. BMCP Phase 1 exposes only `ProtocolDiagnostics` and authorized `MemoryRead` under the `1.2.17` baseline.
+7. This research does not enlarge that surface or authorize additional Phase 1 write, administration, principal-switching or multi-agent operations.
+8. The Cedar skip-on-error observations and deny-on-error integration requirements remain useful product-specific research, but do not imply that Cedar itself has been selected or approved.
+
+### 中文
+
+1. V3 约束 Phase 1 授权和协议边界。I 保留授权权威；D 独立持有 Forget Fence 持久化权威。
+2. 本报告推荐评估 Cedar，不等于批准将 Cedar 引入 Phase 1 作为 PDP。
+3. OPA 和 OpenFGA 仍是历史上的延后评估候选。二者均未获批准成为额外授权权威或 Phase 1 强制服务。
+4. 任何产品求值器、关系服务、缓存、策略 Bundle 或 Agent Runtime 均不得自行建立身份、Scope 归属、Grant、PermissionEpoch 或 D Fence 状态。
+5. Authorization 与 Forget Fence 是不同职责。策略求值成功不能替代当前 D Fence 验证。
+6. BMCP Phase 1 在 `1.2.17` 基线下只开放 `ProtocolDiagnostics` 和经过授权的 `MemoryRead`。
+7. 本研究不得扩大该接口范围，也不授权增加 Phase 1 写操作、管理操作、Principal 切换或多 Agent 操作。
+8. Cedar 的 skip-on-error 观察及 deny-on-error 集成要求仍有历史研究价值，但不意味着 Cedar 已被选定或批准。
+
+No policy product is approved by this addendum. The original product analysis is retained without converting any candidate into a normative decision. No acceptance gate is waived or claimed passed.
