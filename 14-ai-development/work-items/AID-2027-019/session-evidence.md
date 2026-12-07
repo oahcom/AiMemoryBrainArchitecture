@@ -115,7 +115,7 @@ PR: #2885
 
 Target base branch: release/2026-12-07
 
-Target base commit: 96379d9e278541acec2de0e16fd141e69019e877
+Target base commit: 9cef7e293b90c2988ae85461ed4df040abb5b8f8
 
 Canonical root reading-guide:
 04-memory-compiler/README.md

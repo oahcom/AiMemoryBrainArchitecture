@@ -50,7 +50,7 @@ document_metadata:
 - Document ID: E-RECEIPT-001
 - Version: 1.0
 - Canonical source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-- PR base source revision: `96379d9e278541acec2de0e16fd141e69019e877`
+- PR base source revision: `9cef7e293b90c2988ae85461ed4df040abb5b8f8`
 - PR base source Blob: `f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
 
 These pins identify the canonical root source as it exists at the current
