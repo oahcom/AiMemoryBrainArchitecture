@@ -587,15 +587,10 @@ impl GAppliedAuthority {
         Self::evaluate(identity, evidence)
     }
 
-    /// Evaluates a candidate identity and evidence bundle.
-    ///
-    /// - Fails closed with `Err(AppliedDecisionError)` if identity, forget-fence,
-    ///   or required evidence references fail structural validation.
-    /// - Returns `Ok(GAppliedEvaluation::Blocked(..))` whenever
-    ///   `c_outcome != HandoffAccepted` or any of the 7 gates is `false`.
-    /// - Returns `Ok(GAppliedEvaluation::FullApplied(..))` only when
-    ///   `c_outcome == HandoffAccepted` and all 7 gates are `true`.
-    pub fn evaluate(
+    /// Internal evaluation core; production callers MUST go through
+    /// `evaluate_with_verifier` so caller-asserted gate booleans cannot mint
+    /// `ValidatedAppliedDecision`.
+    fn evaluate(
         identity: GAppliedIdentity,
         evidence: GAppliedEvidenceSet,
     ) -> Result<GAppliedEvaluation, AppliedDecisionError> {
@@ -717,6 +712,18 @@ fn validate_non_empty(field: &str, value: &str) -> Result<(), AppliedDecisionErr
 mod tests {
     use super::*;
 
+    struct StaticVerifier(GAppliedGates);
+
+    impl GAppliedEvidenceVerifier for StaticVerifier {
+        fn verify_gates(
+            &self,
+            _identity: &GAppliedIdentity,
+            _evidence: &GAppliedEvidenceSet,
+        ) -> GAppliedGates {
+            self.0
+        }
+    }
+
     fn valid_identity() -> GAppliedIdentity {
         GAppliedIdentity {
             context_id: "ctx-1".to_string(),
@@ -769,7 +776,13 @@ mod tests {
 
     #[test]
     fn evaluate_mints_full_applied_when_accepted_and_all_gates_pass() {
-        let eval = GAppliedAuthority::evaluate(valid_identity(), valid_evidence()).unwrap();
+        let verifier = StaticVerifier(all_true_gates());
+        let eval = GAppliedAuthority::evaluate_with_verifier(
+            valid_identity(),
+            valid_evidence(),
+            &verifier,
+        )
+        .unwrap();
         let GAppliedEvaluation::FullApplied(decision) = eval else {
             panic!("expected FullApplied");
         };
@@ -792,7 +805,9 @@ mod tests {
         ] {
             let mut ev = valid_evidence();
             ev.c_outcome = outcome;
-            let eval = GAppliedAuthority::evaluate(valid_identity(), ev).unwrap();
+            let verifier = StaticVerifier(all_true_gates());
+            let eval =
+                GAppliedAuthority::evaluate_with_verifier(valid_identity(), ev, &verifier).unwrap();
             let GAppliedEvaluation::Blocked(record) = eval else {
                 panic!("outcome {outcome:?} must never mint FullApplied");
             };
@@ -837,12 +852,29 @@ mod tests {
         for (gate_name, gates) in cases {
             let mut ev = valid_evidence();
             ev.gates = gates;
-            let eval = GAppliedAuthority::evaluate(valid_identity(), ev).unwrap();
+            let verifier = StaticVerifier(gates);
+            let eval =
+                GAppliedAuthority::evaluate_with_verifier(valid_identity(), ev, &verifier).unwrap();
             let GAppliedEvaluation::Blocked(record) = eval else {
                 panic!("gate {gate_name} failure must block FullApplied");
             };
             assert_eq!(record.failed_gates(), &[gate_name.to_string()]);
         }
+    }
+
+    #[test]
+    fn verifier_overrides_caller_asserted_true_gates() {
+        let mut failed_gates = all_true_gates();
+        failed_gates.i_authorization_current = false;
+        let verifier = StaticVerifier(failed_gates);
+        // Caller tries to assert all_true_gates(), but verifier rejects I auth.
+        let eval = GAppliedAuthority::evaluate_with_verifier(
+            valid_identity(),
+            valid_evidence(),
+            &verifier,
+        )
+        .unwrap();
+        assert!(eval.is_blocked());
     }
 
     #[test]
@@ -876,7 +908,9 @@ mod tests {
     fn identity_rejects_empty_or_whitespace_fields() {
         let mut id = valid_identity();
         id.delivery_attempt_id = "   ".to_string();
-        let err = GAppliedAuthority::evaluate(id, valid_evidence()).unwrap_err();
+        let verifier = StaticVerifier(all_true_gates());
+        let err =
+            GAppliedAuthority::evaluate_with_verifier(id, valid_evidence(), &verifier).unwrap_err();
         assert_eq!(
             err,
             AppliedDecisionError::EmptyField {
@@ -887,17 +921,18 @@ mod tests {
 
     #[test]
     fn forget_fence_carrier_fails_closed_on_missing_short_or_whitespace_digest() {
+        let verifier = StaticVerifier(all_true_gates());
         let mut ev = valid_evidence();
         ev.forget_fence.forget_fence_namespace_ref = "".to_string();
         assert!(matches!(
-            GAppliedAuthority::evaluate(valid_identity(), ev),
+            GAppliedAuthority::evaluate_with_verifier(valid_identity(), ev, &verifier),
             Err(AppliedDecisionError::EmptyField { field }) if field == "forget_fence_namespace_ref"
         ));
 
         let mut ev = valid_evidence();
         ev.forget_fence.forget_fence_currentness_proof_digest = "short".to_string();
         assert!(matches!(
-            GAppliedAuthority::evaluate(valid_identity(), ev),
+            GAppliedAuthority::evaluate_with_verifier(valid_identity(), ev, &verifier),
             Err(AppliedDecisionError::InvalidDigest { field, .. })
                 if field == "forget_fence_currentness_proof_digest"
         ));
@@ -906,7 +941,7 @@ mod tests {
         ev.forget_fence.forget_fence_currentness_proof_digest =
             "abcdef0123456789 with space".to_string();
         assert!(matches!(
-            GAppliedAuthority::evaluate(valid_identity(), ev),
+            GAppliedAuthority::evaluate_with_verifier(valid_identity(), ev, &verifier),
             Err(AppliedDecisionError::InvalidDigest { field, .. })
                 if field == "forget_fence_currentness_proof_digest"
         ));
