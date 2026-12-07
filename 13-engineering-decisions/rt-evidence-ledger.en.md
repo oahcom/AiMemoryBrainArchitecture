@@ -46,7 +46,7 @@ The previous ledger used four verdicts: `PROVEN`, `PARTIAL`, `NO-TEST-EXISTS`, a
 - The former `NO-TEST-EXISTS` is no longer an independent tier. If the corresponding requirement has no test or other acceptable evidence, it must be classified as `PARTIAL`, with the specific sub-requirement lacking a test or evidence explicitly identified.
 - The former `PENDING` is no longer an independent tier. If a test exists but has not been executed, cannot be executed, or its execution result cannot prove the requirement, it must be classified as `PARTIAL`, with the reason for non-execution or the unverified boundary recorded.
 - A former `PROVEN` verdict may remain `PROVEN` only if it still satisfies the complete-coverage requirement after re-verification in this review.
-- Registry `PASSED`, `coverage_complete=true`, CI workflow success, and this document's `PROVEN` verdict are different concepts. They must be recorded separately and must not substitute for one another.
+- Execution-report `PASSED`, `coverage_complete=true`, CI workflow success, and this document's `PROVEN` verdict are different concepts. They must be recorded separately and must not substitute for one another.
 - `UNVERIFIED` is a status in a registry or execution report, not a third verdict tier in this document. If a registry reports `UNVERIFIED`, but tests at another entry point, exact-SHA test source, and actual execution evidence are sufficient to prove complete coverage, this document may independently classify the gate as `PROVEN`; the registry status and its reason must still be retained.
 
 ### 1.2 Freshness rules (anti-rot)
@@ -971,7 +971,7 @@ The "Registry status" column lists both registries to avoid conflating the statu
 
 ## 5. Registry Status and Differences from Independent Verdicts
 
-This section records separately the execution/coverage status of the contract registry, the registration status of the gate registry, and the verdicts in this ledger based on source code and measured results. **Registry status is not a substitute for a verdict**: contract `PASS` means only that its registered command satisfies the checker's conditions; gates `PASSED` means only that the target recorded by the gate passed, and does not automatically prove that all V3 coverage requirements are met.
+This section records separately the execution/coverage status of the contract registry, the live execution-report status of the gates, and the verdicts in this ledger based on source code and measured results. **Registry/execution-report status is not a substitute for a verdict**: contract `PASS` means only that its registered command satisfies the checker's conditions; gates `PASSED` (from live `check_rt_gates.py --run` and its `rt-gates-report.json` output) means only that the registered gate target passed, and does not automatically prove that all V3 coverage requirements are met.
 
 ### 5.1 Global Status
 
