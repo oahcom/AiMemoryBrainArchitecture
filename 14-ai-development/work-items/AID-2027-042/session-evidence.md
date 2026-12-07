@@ -79,8 +79,8 @@ Machine-readable authority: `14-ai-development/work-items/AID-2027-042/manifest.
 
 ## L3 review freeze / 审查冻结记录（2026-12-07）
 
-- Reviewed content head: `32b0659fde8550541a9cb9ee06e5d5286566fac5` — HISTORICAL_ONLY once this record's own commit lands; it is the commit the L3 reviewers inspected.
-- Base: `release/2026-12-07` @ `96379d9e278541acec2de0e16fd141e69019e877`.
+- Reviewed content head: the exact SHA is the commit this record travels in, resolved from live PR metadata; the `AIMBA_REVIEW_EVIDENCE` comment on PR #2888 records that SHA. HISTORICAL_ONLY (as-of 2026-12-07): `32b0659fde8550541a9cb9ee06e5d5286566fac5` was the content head inspected by the first freeze round.
+- Base: `release/2026-12-07`; the live base SHA is resolved from PR metadata. HISTORICAL_ONLY (as-of 2026-12-07): `96379d9e278541acec2de0e16fd141e69019e877`.
 - Exact-head required contexts on that head: `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `Test reachability`, `crate-layering`, `rt-gates`, `rust-workspace-test` — SUCCESS 6/6; `Session Evidence` — SUCCESS.
 - Bilingual state on that head: 17/17 documents carry a full Chinese normative body; each document has exactly one H1.
 - Baseline failures, reproduced on the base tree and on this head, not introduced here: `tests/session_evidence/test_aid_2026_345_carriers.py` (`test_positive`, `test_real_carrier_citations_survive_doc_line_shifts`); four unresolved forty-hex tokens in `14-ai-development/work-items/INDEX.md`; `GOV-DOC-002 metadata checks`; `Repository hygiene (hard gate)`; `Work-item claim uniqueness`; `Work Item manifest schema (read-only baseline)`.
