@@ -167,6 +167,8 @@ Evidence Strength 相对于特定 Claim 和角色进行评估。它可能取决�
 
 Evidence 独立性 MUST 同时考虑来源身份/版本和 Provenance 谱系。共享精确来源身份、共享来源版本身份或存在共同 Provenance 祖先的记录，不得被计为独立支持。不同 Provenance ID 本身永远不能证明独立性。同一来源的不同版本也不会自动成为独立观察；只有存在明确、受治理的依据，能够证明底层观察确实相互独立时，才可认定为独立。
 
+**Canonical source identity 与版本比较契约（规范性要求）。** 本节使用的 `source_identity` MUST 是由 Evidence 准入裁决方依据已登记源注册记录和规范化 profile 建立的精确 `CanonicalSourceIdentity` 三元组 `(identity_namespace, normalized_key, normalization_profile_version)`。只有三个分量全部相等时才可判定身份相同。下游关系评估方 MUST 使用不可变准入审计记录，MUST NOT 从 URL、locator、内容或 Evidence ID 各自推导来源身份。`CanonicalSourceVersionIdentity` MUST 使用同一 profile 定义的版本键。来源版本相等性 MUST 仅在该 profile 内判定；跨 profile 比较必须使用显式登记、不可变且可审计的映射版本，否则版本不可比较。重复 URL、重定向、替代定位符、镜像、转载和派生副本 MUST 遵循已登记的 alias 及派生映射，MUST NOT 仅因 locator 或记录 ID 不同而成为独立来源。镜像和派生副本默认属于同一 canonical source，除非源注册记录明确证明其独立来源并记录依据。独立支持 MUST 根据 canonical 来源身份、来源版本身份和 Provenance 祖先谱系共同计算，绝不得使用 locator 差异作为独立依据。canonical identity 或必需版本映射为未知、不可用或无法验证时，独立性 MUST 保持 `UNKNOWN`，MUST NOT 计为独立支持。后续 alias 或身份纠正 MUST 采用只追加方式，保留旧映射及其审计历史，MUST NOT 改写既有 Evidence 历史身份。重算 MUST 显式标明使用的映射版本。
+
 当来源身份或谱系不可用、已脱敏或无法验证时，独立性为 UNKNOWN，不得提升为独立佐证。在策略允许的情况下，MUST 保留稳定且不含内容的谱系键，避免脱敏反而制造虚假的独立性。
 
 Provenance 必须揭示共同祖先和来源复用。重复派生物 MUST NOT 夸大支持力度、Confidence 或佐证程度。本规则不建立任何数值化 Evidence Strength 公式。
@@ -260,6 +262,8 @@ Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记�
 
 下表是 Phase 1 撤回传播的规范性且穷尽性状态转换。所有状态变更和可见性影响必须原子提交；传播及重新评估期间和之后均不得暴露已失效链接。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并指向 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。
 **A2-4 独立性下限；与 §6 累加适用。** 上述 `evidence_id` 不同且 `source_identity` 不同的双条件仅为必要下限条件，必须与既有 §6 Evidence Strength、来源版本及 Provenance 祖先谱系独立性规则叠加适用，MUST NOT 取代、放宽或削弱既有规则。即使 A2-4 两个标识均不同，只要证据共享来源版本身份或 Provenance 共同祖先，MUST NOT 计为独立支撑。当来源身份、来源版本身份或 Provenance 祖先谱系无法验证时，独立性 MUST 保持 `UNKNOWN`，不得推断或提升为独立支撑。
+
+**A2-4 canonical identity 与累积排除语义（规范性要求）。** 成对独立来源判定 MUST 比较完整的 `CanonicalSourceIdentity` 三元组，MUST NOT 使用 `evidence_id`、URL、locator 或任何本地推导标识。`(identity_namespace, normalized_key, normalization_profile_version)` 三元组相等 MUST 判定为同一来源。`CanonicalSourceVersionIdentity` MUST 使用其已登记 profile 定义的版本键比较。即使来源记录 ID 或 locator 不同，只要来源版本身份相同，该证据对 MUST 排除在独立支持之外。跨 profile 来源版本比较 MUST NOT 猜测；没有显式声明映射时，版本不可比较，MUST NOT 据此认定独立支持。Provenance 共同祖先构成独立的排除条件，不受来源或版本标识差异影响。因此，独立性 MUST 同时满足全部适用条件：Evidence 记录不同、已验证的 canonical source identity 不同、不共享精确来源版本身份、不存在 Provenance 共同祖先，并具有任何所需的、证明底层观察真正独立的明确依据。任何身份、alias 映射、profile 映射或祖先谱系无法解析时，资格 MUST 保持 `UNKNOWN`，MUST NOT 计为独立支持。
 
 **A2-4 并发撤回传播串行化与冲突契约。** 每个受影响 Fact MUST 通过唯一权威可变 Fact 聚合进行串行化。每次聚合变更 MUST 单调递增 `aggregate_revision`。CAS MUST 使用 `expected_revision` 与当前 `aggregate_revision` 比较；不可变 `FactRevisionRef` 及单独保存的 `current_fact_revision_ref` MUST NOT 作为 CAS token。每个撤回批次 MUST 基于最新已提交的来源级 Evidence 撤回集合和聚合状态计算。多个批次并发影响同一 Fact 时，只有 `expected_revision` 与当前聚合修订匹配的批次才可提交。失败批次 MUST 收到可审计的陈旧修订冲突，MUST NOT 发布陈旧支撑状态或可见性结果。发生冲突后，必须基于最新已提交撤回集合及聚合修订，重新计算完整受影响 EvidenceLink 集合和 Fact 支撑状态，并纳入所有已独立提交的竞争撤回。EvidenceLink 失效、Fact 聚合生命周期转换、聚合修订推进及可见性影响 MUST 原子提交。若不存在任何独立有效支撑 EvidenceLink，聚合状态 MUST 为 `UNSUPPORTED`；否则 MUST 为 `REASSESSMENT_REQUIRED`。新增支撑 MUST NOT 自动将 `UNSUPPORTED` 恢复为 `ACTIVE`；必须先进入 `REASSESSMENT_REQUIRED`，完成重新评估、独立授权、V3 Attestation，并成功执行聚合 CAS，方可恢复为 `ACTIVE`。
 
