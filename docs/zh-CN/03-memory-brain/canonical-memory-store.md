@@ -66,7 +66,7 @@ document_metadata:
 
 - 分配稳定的不透明 ID 并强制唯一性。
 - 追加不可变 MemoryVersion Snapshot；绝不覆盖历史内容。
-- 维护受 CAS 保护的 Current Version Pointer 和单调 Commit Sequence。
+- 维护受 CAS 保护的 Current Version Pointer，以及按 tenant/shard 分区单调递增的 Commit Sequence。
 - 校验引用、Scope 兼容性、必需 Evidence/Provenance 和 Schema Version。
 - 通过原子事务或可恢复 Transaction/Outbox 提交 Canonical Data 和发布意图。
 - 支持精确版本读取和双时态查询：“在 T 时有效，并在 T2 时已知”。
@@ -114,7 +114,7 @@ Lifecycle 不是可变列权威：追加式 LifecycleEvent Stream 才是权威�
 - Memory ID 在不同 Version 之间稳定且永不复用。
 - MemoryVersion 不可变，最多只有一个 Parent。
 - Current Pointer 必须指向同一个 Memory 的已提交 Version。
-- Commit Sequence 在 Canonical Authority 内单调递增。
+- Commit Sequence 仅在相同 Authority、Epoch 和 tenant/shard 分区内单调递增；跨分区不存在全序。
 - 过期 Expected Version 不得覆盖新版本。
 - 必需 Provenance 与目标 Version 一起提交，或明确标记不可用。
 - 没有明确授权共享时，不接受跨 Scope 引用。
@@ -171,7 +171,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 - OPEN：INT-P0-01 ADR 必须在 Schema Freeze 前解决 Fact/Claim。
 - CANDIDATE：稳定 Claim ID + 不可变 ClaimRevision；需与 E/F/G 确认。
 - OPEN：Transaction/Outbox 实现及原子性保证。
-- OPEN：Canonical Sequence 分区和多租户排序。
+- DECIDED：`CanonicalCommitCursor` 仅定义 tenant/shard 分区内的偏序；不同分区的游标不可比较（详见 `01-system-architecture/system-boundaries.md` §15.6–§15.8 与 `03-memory-brain/commit-cursor-semantics.md` §10）。
 - OPEN：Forget 后合法的 Retention/Tombstone 字段；与 I 协调。
 - TO_VALIDATE：Storage Engine、Snapshot 周期、读写和恢复基准。
 
@@ -181,7 +181,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 
 | 类型 | 权威/范围 | 含义与排序 |
 |---|---|---|
-| CanonicalCommitCursor | D Canonical Store；单个 Brain Authority | 全局有序的已提交事务位置；仅在成功原子提交时分配；排序 Canonical Transaction，不排序 Aggregate Revision 或下游应用 |
+| CanonicalCommitCursor | D Canonical Store；单个 tenant/shard 分区 | (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)；仅在同一分区内排序已提交事务，跨分区不可比较 |
 | AggregateRevision | D；单个 Aggregate Identity | 单个 Aggregate 内单调递增的 Revision；不可全局比较；已提交 Revision 同时携带 CanonicalCommitCursor |
 | LifecycleEventCursor | D；单个 Memory Lifecycle Stream | (memory_id, lifecycle_event_sequence, event_id)；在单个 Memory Stream 内连续；每个 Event 也记录所属 CanonicalCommitCursor |
 | IndexWatermark | F；单个 Index/Channel/Partition | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage/schema metadata)；仅表示 Partition 覆盖进度，绝不是 Forget Proof |
@@ -191,7 +191,7 @@ ContextVersion 仍由 G 拥有。BMCP Delivery/Request ID 仍由 H 拥有。I �
 
 ### Canonical Transaction 可见性与 Replay
 
-成功的 Canonical Transaction 原子暴露 Canonical Write/Revision、Aggregate Head CAS 更新、LifecycleEvent 追加、CanonicalCommit Record 和可恢复 Outbox Intent。它在 Commit Serialization 时获得唯一一个全局有序 CanonicalCommitCursor。中止/拒绝的事务不获得 Cursor；因此回滚的序列分配不会在已提交 Canonical Stream 中造成空洞。按 As-of Cursor 读取时，必须观察到整个事务或完全看不到。Cursor 只有在持久化提交后才可见。
+成功的 Canonical Transaction 原子暴露 Canonical Write/Revision、Aggregate Head CAS 更新、LifecycleEvent 追加、CanonicalCommit Record 和可恢复 Outbox Intent。它在 Commit Serialization 时获得该 tenant/shard 分区内唯一的 CanonicalCommitCursor。中止/拒绝的事务不获得 Cursor；因此回滚的序列分配不会在已提交 Canonical Stream 中造成空洞。按 As-of Cursor 读取时，必须观察到整个事务或完全看不到。Cursor 只有在持久化提交后才可见。
 
 Consumer 严格从最后一个持久化应用的 Cursor 之后恢复。允许重新投递，但必须按稳定 Event/Operation ID 保证幂等。Consumer 不得越过缺失 Commit、应用失败或未知 Schema 推进连续前缀。乱序工作可以暂存，但 Watermark 必须停留在最后一个连续前缀，直到缺口修复。如果保留历史已不覆盖请求 Cursor，则加载带 Base Cursor 的一致 Snapshot，再继续；不得静默跳到 Latest。Outbox 发布可以延迟/重试，但不能改变 Canonical 顺序。Projection Watermark 只报告应用覆盖情况，不能改变 Canonical Truth。
 
@@ -201,7 +201,7 @@ LifecycleEvent Sequence 属于单个 Memory Stream，只有在 Event 和所属 C
 
 ## Phase 3 整改 — Canonical Commit 契约
 
-**DECIDED（D 领域契约）：** CanonicalCommitCursor 在单个 Canonical Memory Authority 内全局有序，不是 Per-Aggregate Revision。AggregateRevision 保持独立。Canonical Transaction Record 将 Commit Cursor 与该事务创建的准确 Aggregate Revision 关联起来。一个事务可以推进多个 Aggregate Head，但只获得一个 Commit Cursor。
+**DECIDED（D 领域契约）：** CanonicalCommitCursor 仅在单个 tenant/shard 分区内有序，不是全局游标，也不是 Per-Aggregate Revision。AggregateRevision 保持独立。Canonical Transaction Record 将 Commit Cursor 与该事务创建的准确 Aggregate Revision 关联起来。一个事务可以推进多个 Aggregate Head，但只获得一个 Commit Cursor。
 
 只有在 Validation/CAS 成功且事务已持久化提交后，Cursor 才能在串行化提交路径中分配。Commit Record、不可变写入、Head 变更、LifecycleEvent 追加和 Outbox Intent 必须原子可见。被拒绝的 CAS/中止事务不消耗 Cursor。读取方永远不能看到部分提交。
 
@@ -266,3 +266,9 @@ Canonical Committed Stream 按定义连续。Consumer 观察到的 Gap 是运维
 ### Restore 依赖
 
 Restore 激活及恢复后的 Read/Publication Gate 受 Storage/Consistency 规范中的 SC-13 Restore Forget Authority Alignment 契约约束。本地自洽 Fence Projection 不是独立权威来源。本文不允许通过 Canonical Read、Retrieval、Compile Publication 或 Context Assembly 绕过该 Gate。
+
+## 分区级提交位置与 MemoryVersion
+
+CanonicalCommitCursor 是分区级游标，不是在一个 Brain Authority 内全局有序。其身份为 (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)；只有此前所有身份分量完全相同的 Sequence 才存在顺序关系。跨分区、跨 Authority 或跨 Epoch 比较必须拒绝。MemoryVersion 仍是单条 Memory 的不可变内容版本，不是提交位置；每个已提交 MemoryVersion 必须记录其提交事务对应的准确分区级游标。
+
+多分区读取 MUST 使用 System Boundaries §15.6–§15.7 定义的共同快照身份和切面证明。标量游标、独立采样游标列表或最大 Sequence 都不是有效的跨分区快照。原子事务信封将一个不可变提交身份绑定到每个参与方游标。按该身份 Replay 必须幂等并返回原始游标集合。恢复必须区分 Committed、Aborted/Failed 和 Unknown。参与方游标缺失或 max_snapshot_assembly_wait 非法/过期时 MUST Fail-closed。

@@ -292,4 +292,38 @@ D 的规范契约 [01-system-architecture/forget-fence-and-completion-contract.m
 
 ### 15.5 尚待明确的实现边界
 
-本决议没有定义跨 shard 事务游标条目集合的序列化表示，也没有定义 F/G 消费者使用的一致快照/一致切面协议。这些细节仍须由相应 D/F/G 契约明确；不得从单一标量游标中自行推导。本记录不授权代码或运行时实现。
+本决议仍未定义跨 shard 事务游标条目集合的 Wire Encoding 与序列化表示，也未定义底层共识及实现算法；这些内容留待后续明确。一致快照与跨 shard 切面协议的规范性要求已由 §15.6–§15.8 正式定义，不再属于 OPEN。不得从单一标量游标中自行推导这些要求。本记录不授权代码或运行时实现。
+
+### 15.6 规范分区游标与 MemoryVersion 契约
+
+本节是提交游标排序的唯一规范锚点。CanonicalCommitCursor 是元组 (authority_identity, epoch_or_incarnation, partition_identity, sequence)，其中 Partition Identity 对应 tenant/shard。Sequence 仅在完全相同的 Authority、Epoch 和 tenant/shard 分区内严格递增。不同分区、Authority 或 Epoch 的游标不可比较，MUST NOT 相互比较、排序成虚构全序或强制转换为标量。跨分区比较 MUST 显式返回 CROSS_PARTITION_CURSOR_NOT_COMPARABLE。
+
+MemoryVersion 标识单条 Memory 的不可变内容快照及其 Parent/内容演进链。它不是提交位置，不可全局或跨 Memory 比较，MUST NOT 替代或与 CanonicalCommitCursor 做数值比较。已提交 MemoryVersion 必须记录使其可见的准确分区级游标。
+
+六项强制契约：
+1. **分区内全序：** D 仅在单个 tenant/shard 内为可靠持久化提交分配严格递增游标。身份包含 Authority、Epoch/Incarnation、Partition 和 Sequence。中止事务不获得已提交游标；缺口必须触发 Replay/Reconciliation，MUST NOT 静默跳过。
+2. **跨分区拒绝：** 不同 tenant/shard 分区游标不可比较，与数值无关。API、消费者和诊断逻辑 MUST 显式拒绝比较。
+3. **快照身份与切面证明：** 多分区快照 MUST 携带不可变 snapshot_id、完整参与分区/游标集合及快照权威签发的可验证共同切面证明。独立采样游标不构成快照；证明缺失、不匹配、过期或不可验证时快照无效。
+4. **原子提交信封：** 跨分区原子事务 MUST 携带全局唯一不可变 commit_identity，并绑定每个参与分区的准确目标游标。可见性必须全有或全无。该身份不是全局排序游标。
+5. **Fail-closed 恢复：** 任一参与方游标、分区身份或切面证明组件缺失时，快照组装和恢复 MUST 拒绝。不得跳过参与方，也不得将局部视图作为完整快照返回。
+6. **幂等重放与三态结果：** Replay MUST 以原始 commit_identity 为键，返回原始分区游标集合且不重复写入。恢复 MUST 区分 Committed、Aborted/Failed 和 Unknown；Unknown 保持未决，不得猜测成功或失败。
+
+### 15.7 快照组装预算
+
+max_snapshot_assembly_wait 是必需的显式毫秒配置，MUST 解析为有限正数。缺失、零、负数、非有限或无法解析时 MUST 在组装前拒绝。预算从请求被接受时开始计时。到期前未获得全部参与方和共同切面证明时，组装 MUST 立即 Fail-closed，返回超时诊断且不得返回部分快照。禁止无限默认值、静默降级或无界等待。
+
+### 15.8 Phase 1 验收向量
+
+| ID | 必须验证的场景 | 通过条件 |
+|---|---|---|
+| A3-1 | 同一 tenant/shard 并发提交，包含中止 | 游标身份完整且分区内严格有序；中止事务无游标；缺口触发协调追查。 |
+| A3-2 | 比较两个分区游标 | 显式不可比较错误；无数值/全局排序。 |
+| A3-3 | F/G 请求多分区快照 | 一个快照身份、完整游标集合和可验证共同切面证明。 |
+| A3-4 | 跨分区原子提交 | 一个不可变提交身份绑定所有参与方游标；可见性全有或全无。 |
+| A3-5 | 参与方游标缺失时恢复 | Fail-closed 拒绝并诊断缺失参与方；不返回局部视图。 |
+| A3-6 | F 与 G 消费同一快照句柄 | 提交可见性切面完全一致。 |
+| A3-7 | 重放同一已提交身份 | 返回原游标集合；不重复写入或分配新游标。 |
+| A3-8 | 超时/崩溃后查询结果 | Committed、Aborted/Failed、Unknown 保持区分；不得猜测 Unknown。 |
+| A3-9 | 组装超时及非法配置 | 必须显式配置有限正数预算；超时/非法配置立即拒绝，不返回不完整快照。 |
+
+**非目标：** 不设计 Raft/Paxos；Phase 1 不引入跨租户多策略域原子事务；不修改 ForgetFence/Bug-07；不修改 Prepare-Hidden/Bug-08。
