@@ -509,6 +509,27 @@ class IntegrationEvidenceContractTests(unittest.TestCase):
         )
         self.assertFalse(ok)
 
+    def test_production_review_verifier_rejects_whitespace_padded_marker_sha(self) -> None:
+        reviewed = self.git.commit_file(
+            "reviewed-production.txt", "valid reviewed content\n", "reviewed head",
+        )
+        marker, session_verifier = self.real_session_fixture(reviewed)
+        padded_marker = marker.replace(
+            f'"head_sha": "{reviewed}"',
+            f'"head_sha": " {reviewed} "',
+        )
+        self.assertNotEqual(padded_marker, marker)
+
+        ok, reason = rt.verify_review_evidence(
+            [padded_marker], reviewed,
+            session_verifier=session_verifier,
+            pr_number=2847,
+            repo="example/repo",
+        )
+
+        self.assertFalse(ok)
+        self.assertIn("invalid or too-short evidence head_sha", reason)
+
 
 
 if __name__ == "__main__":

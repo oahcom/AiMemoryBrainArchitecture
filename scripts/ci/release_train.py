@@ -620,7 +620,7 @@ def verify_review_evidence(
                 continue
             if not isinstance(obj, dict):
                 continue
-            ev_sha = str(obj.get("head_sha") or "").strip()
+            ev_sha = str(obj.get("head_sha") or "")
             worker = str(obj.get("worker_session") or "").strip()
             rev1 = str(obj.get("reviewer_1") or "").strip()
             rev2 = str(obj.get("reviewer_2") or "").strip()
