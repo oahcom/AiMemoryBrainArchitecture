@@ -109,6 +109,8 @@ acceptance_criteria:
     criterion: "M08 owns the Principal/Actor/Authorization axis; PR #2865 does not claim to close #1136."
   - id: AC11
     criterion: "The executed prompt snapshot exists at the declared path and its SHA-256 and byte count match the manifest."
+  - id: AC13
+    criterion: "The ClaimRevision-derived reference requirement in the Scope companion is recorded as depending on the separate #1191 Owner decision; this work item records the dependency and claims no acceptance, closure or supersession of #1191."
   - id: AC12
     criterion: "Exact-head CI and independent review results are recorded only after they are actually observed."
 
