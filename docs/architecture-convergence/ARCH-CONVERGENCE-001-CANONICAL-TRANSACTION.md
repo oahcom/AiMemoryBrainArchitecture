@@ -5,19 +5,19 @@
 - Status: **DRAFT / CONDITIONAL CONTRACT RESOLUTION / NON-NORMATIVE**
 - Review anchor: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
 - Sources: B `session-b-domain-model-phase3@2faf8ec38f14dba49e7263d7a60804dae1a74ee2`; D `session-d-memory-brain-2026-11-16@194c4c8d64972547cdbcf3fe64bd806c4d1d6a2f`; E `session-e-memory-compiler-2026-11-16@ee098e14747d9915de5b3efb63b3a8dd77f670ed`; Storage `session-storage-consistency-forget-atomicity-2026-11-16@830a559bd2f4ec72608f5a51e1a0b43779f2b989`.
-- Authority rule: this proposal does not approve B Fact/Claim, amend D contracts, or select an L4 storage engine.
+- Authority rule: this proposal does not approve B Fact/Claim or amend D contracts; the Phase 1 physical database is already fixed by V3 OD-01 as one SQLite file, `brain.sqlite`, and this proposal does not alter that decision.
 
 ## 1. Executive disposition / 执行结论
 
 The minimum viable domain must remain typed and evidence-linked. It cannot bypass the unresolved Fact/Claim contract by placing arbitrary JSON into a generic memory payload. The current B ADR-001 explicitly remains **ADR-BLOCKED**; until Architecture Governance decides, E must emit candidate-neutral `CandidateProposition/ExtractionIR`, D must keep a neutral proposition envelope, and F/G/H must not assume canonical FactRef or ClaimRef identities.
 
-D remains the semantic authority for Canonical Memory identity, immutable MemoryVersion, canonical commit and lifecycle event ordering. Storage supplies the physical transaction/visibility substrate but does not acquire D semantics. The Storage/D serialization ADR selects **L1 Option A**: one logical serializable transaction domain per Canonical Memory authority. Its **L4 physical engine/deployment remains OPEN**.
+D remains the semantic authority for Canonical Memory identity, immutable MemoryVersion, canonical commit and lifecycle event ordering. Storage supplies the physical transaction/visibility substrate but does not acquire D semantics. The Storage/D serialization ADR selects **L1 Option A**: one logical serializable transaction domain per Canonical Memory authority. V3 OD-01 fixes the Phase 1 physical database as one SQLite file, `brain.sqlite`, coordinated by one `SqliteUnitOfWork` and one SQLite write transaction for governed writes. Only the operational SQLite profile and its conformance evidence remain to be validated.
 
 The earliest honest canonical vertical slice is therefore: durable E acceptance → D producer admission → deterministic typed candidate compilation → Evidence/Provenance validation → D-owned canonical commit through the selected Storage serialization domain → durable outbox. It is not yet a verified runnable slice.
 
 最小领域模型必须保持强类型和证据关联，不能通过把任意 JSON 塞进通用 Memory Payload 来绕过尚未解决的 Fact/Claim 合同。当前 B ADR-001 明确仍为 **ADR-BLOCKED**；在 Architecture Governance 作出决定前，E 必须输出候选中立的 `CandidateProposition/ExtractionIR`，D 必须保留中立命题封套，F/G/H 不得假定存在规范 FactRef 或 ClaimRef 身份。
 
-D 仍拥有 Canonical Memory 身份、不可变 MemoryVersion、规范提交和生命周期事件顺序的语义权威。Storage 提供物理事务/可见性底座，但不取得 D 的语义权威。Storage/D 序列化 ADR 已选择 **L1 Option A**：每个 Canonical Memory Authority 使用一个逻辑 Serializable Transaction Domain；**L4 物理数据库和部署仍 OPEN**。
+D 仍拥有 Canonical Memory 身份、不可变 MemoryVersion、规范提交和生命周期事件顺序的语义权威。Storage 提供物理事务/可见性底座，但不取得 D 的语义权威。Storage/D 序列化 ADR 已选择 **L1 Option A**：每个 Canonical Memory Authority 使用一个逻辑 Serializable Transaction Domain。V3 OD-01 已将 Phase 1 物理数据库冻结为单一 SQLite 文件 `brain.sqlite`，由一个 `SqliteUnitOfWork` 通过一个 SQLite 写事务协调受治理写入。仅剩 SQLite operational profile 及其符合性证据需要验证。
 
 当前最早可诚实定义的规范垂直切片是：E 持久接收 → D Producer Admission → 确定性强类型候选编译 → Evidence/Provenance 校验 → 经 Storage 序列化域执行 D 规范提交 → 持久 Outbox。它尚不是经过验证的可运行切片。
 
@@ -105,7 +105,7 @@ A rejected/aborted/CAS-failed transaction produces no visible canonical version,
 
 Storage ADR §8 records L1 Option A as selected: one serializable transaction domain per Canonical Memory authority. The same per-authority serialization anchor is used for protected D/Storage transitions including producer admission, complete dependency registration, PublicationParticipant admission, ForgetFence installation and final visibility outcome. D retains semantic decisions; Storage owns physical anchor metadata and visibility records.
 
-The Storage ADR does **not** select SQLite or PostgreSQL. L4 must still name the actual engine/version/configuration, DB adapter, deployment, operator, read path, HA/PITR, restore quarantine and physical crash/failover proof. If the engine cannot satisfy the selected serialization/atomicity assumptions, it is non-conforming; do not weaken to check-then-write, process mutex, queue ordering or outbox-only coordination.
+The Storage ADR's L1 decision is distinct from the physical database decision: V3 OD-01 fixes Phase 1 to one SQLite file, `brain.sqlite`, with one `SqliteUnitOfWork` and one SQLite write transaction for governed writes. The remaining L4 work is to validate and record the operational SQLite version/configuration, DB adapter, deployment, operator, read path, HA/PITR, restore quarantine and physical crash/failover behavior. These are conformance and operational-validation requirements, not a choice between SQLite and PostgreSQL. If SQLite cannot satisfy the selected serialization/atomicity assumptions, the implementation is non-conforming; do not weaken to check-then-write, process mutex, queue ordering or outbox-only coordination.
 
 ### 4.4 Cursor namespaces
 
@@ -188,7 +188,7 @@ These are test definitions only. No test is claimed as executed by this proposal
 | B ADR-001 Fact/Claim | ADR-BLOCKED; no formal approver/decision record | Architecture Governance with B; D/E/F/G/H/I consulted | Blocks canonical proposition identity/schema |
 | D Canonical Store | Authority/immutability DECIDED; detailed layout/transaction implementation CANDIDATE | D + Storage | Blocks physical schema and transaction implementation |
 | D CanonicalCommitCursor | D domain semantics DECIDED; engine implementation and E/F/G conformance OPEN | D; Storage realization; E/F/G acceptance | Blocks end-to-end cursor claims |
-| Storage L1 topology | Option A selected in §8; L4 physical engine/deployment OPEN | Storage + D, I proof boundary | Blocks physical runnable profile |
+| Storage L1 topology | Option A selected in §8; Phase 1 physical database fixed by V3 OD-01 to one SQLite file, `brain.sqlite` | Storage + D, I proof boundary | Blocks physical runnable profile pending operational SQLite conformance and recovery evidence |
 | E Accepted Receipt / Producer Admission | E candidate; D APIs and Storage realization OPEN | E + D + I + Storage | Blocks durable ingress implementation |
 | Evidence record/write authority | B/D/E semantics are distributed across current source docs | Explicit Brain Owner decision | Blocks provenance-complete canonical write |
 
@@ -203,7 +203,7 @@ Until B and Architecture Governance publish an exact approved Fact/Claim decisio
 
 ## 9. Implementation boundary / 实现边界
 
-A first modular-monolith implementation may colocate B domain validation, E compiler, D canonical services, Storage adapter and SQL outbox in one process/crate workspace, but logical authority remains separate in APIs, types, transaction ownership and tests. This does not authorize a particular crate layout or engine. The Storage L1 anchor and D/I semantic gates must be enforced in the actual transaction boundary, not only in application code.
+A first modular-monolith implementation may colocate B domain validation, E compiler, D canonical services, Storage adapter and SQL outbox in one process/crate workspace, but logical authority remains separate in APIs, types, transaction ownership and tests. This does not authorize a particular crate layout or alter the frozen V3 OD-01 Phase 1 physical database decision. The Storage L1 anchor and D/I semantic gates must be enforced in the actual SQLite transaction boundary, not only in application code.
 
 ## 10. Open issues and exit criteria / 未决项与退出条件
 
@@ -211,20 +211,20 @@ Workstream B remains **BLOCKED for implementation-ready canonical schema** until
 1. B Fact/Claim ADR is approved by the named governance authority.
 2. B/D/E consumer mapping and typed identity contract are accepted.
 3. D/Storage publish exact row ownership, transaction anchor and operation boundaries.
-4. Storage L4 engine/deployment profile is selected with workload and recovery evidence.
+4. The frozen Phase 1 SQLite decision is implemented and its operational version/configuration, workload behavior and recovery evidence are validated.
 5. E/D producer admission, dependency registration and commit ACK recovery are accepted.
 6. Evidence/Provenance record authority and retention/Forget behavior are explicit.
 7. B-TX-01..10 have executable fixtures and actual run evidence.
 
 Until then this document is a conditional architecture proposal, not a runnable implementation specification.
 
-**No ADR is approved. No Owner contract is amended. No physical engine is selected. No tests are claimed as run.**
+**V3 OD-01 remains the approved Phase 1 physical database decision: one SQLite file, `brain.sqlite`. No additional Owner contract is amended by this proposal. No tests are claimed as run.**
 
 **B 工作流仍因以下条件未满足而阻塞规范 Schema 的实现冻结：**
 1. B Fact/Claim ADR 由正式治理决策机构批准；
 2. B/D/E 消费者映射和强类型身份合同得到接受；
 3. D/Storage 明确行所有权、事务锚点和操作边界；
-4. Storage L4 物理数据库/部署配置经工作负载和恢复证据选定；
+4. 已实现冻结的 Phase 1 SQLite 决策，并验证其 operational version/configuration、工作负载行为和恢复证据；
 5. E/D Producer Admission、依赖注册和提交 ACK 恢复合同得到接受；
 6. Evidence/Provenance 记录权威及其保留/Forget 语义明确；
 7. B-TX-01 至 B-TX-10 具有可执行测试夹具和真实运行证据。

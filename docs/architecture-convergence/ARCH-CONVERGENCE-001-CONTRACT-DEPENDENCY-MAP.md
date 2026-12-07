@@ -33,7 +33,7 @@ This map records dependencies between existing Owner authorities. It does not mo
 |---|---|---|---|
 | B → D | Domain identities and Fact/Claim shape constrain canonical schema | B ADR-001 and D Canonical Store both mark Fact/Claim ADR-BLOCKED | Governance decision and D consumer acceptance |
 | B → E | Compiler must emit candidate-neutral propositions until canonical model approved | E uses candidate/neutral proposal boundary | Exact candidate envelope and version contract |
-| D ↔ Storage | Canonical fence/admission and final visibility must share a linearizable ordering mechanism | Storage L1 Option A selected; L4 engine/deployment OPEN | Exact D/Storage row ownership, schema, transaction and recovery proof |
+| D ↔ Storage | Canonical fence/admission and final visibility must share a linearizable ordering mechanism | Storage L1 Option A selected; V3 OD-01 fixes Phase 1 to one SQLite file, `brain.sqlite` | Exact D/Storage row ownership, schema, SQLite transaction and recovery proof |
 | D → E | E producer registration/publication must be admitted and fenced by D | D producer admission and E derived registration contracts exist on branches | Current exact APIs and atomic commit evidence |
 | I → D/E/F/G/H/Storage | Authorization, revocation, Forget governance and target inventory constrain all protected operations | I PermissionEpoch and global inventory contracts | Complete producer/recipient inventory and consumer conformance |
 | D/I → F | Candidate retrieval and cache/index return must respect current Forget and permission state | F suppression/invalidation contracts; D/I fence/epoch definitions | Exact final-read linearization and rebuild/restore tests |
@@ -121,4 +121,4 @@ A consumer must invoke the issuing authority's validation operation. Numeric equ
 
 ## 8. Non-decision / 非决议
 
-This map does not approve any ADR, physical database, schema version, Owner contract, or implementation. A logical dependency does not imply a separate process, service, crate, database, broker or coordinator.
+This map does not approve or amend any ADR, schema version, Owner contract or implementation. The Phase 1 physical database is already fixed by V3 OD-01 as one SQLite file, `brain.sqlite`; this map does not alter that decision. A logical dependency does not imply a separate process, service, crate, database, broker or coordinator.

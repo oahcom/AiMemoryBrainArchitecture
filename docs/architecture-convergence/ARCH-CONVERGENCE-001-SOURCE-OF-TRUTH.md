@@ -97,7 +97,7 @@ The following live branch refs were fetched, then their recursive trees were rea
 - **E:** `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` is CANDIDATE; Storage realization, D producer APIs, H envelope and I policy approval remain OPEN.
 - **G:** Phase 3.8.22 says G owns the unique durable Applied decision, but labels itself `G-OWNED NORMATIVE DESIGN DRAFT`, implementation not verified, and cross-owner acceptance required. It explicitly disclaims an independent human Owner signature.
 - **I:** `global-forget-target-inventory-and-completion-evidence.md` is a CANDIDATE global governance contract; D/E/F/G/H/Storage conformance remains OPEN.
-- **Storage:** `reviews/storage-consistency/phase-3.8.2-storage-serialization-topology-adr.md` selects L1 logical Option A (one serializable transaction domain per Canonical Memory authority) while L4 physical engine/deployment remains OPEN. The artifact is in a review path, not a published root Storage specification directory.
+- **Storage:** `reviews/storage-consistency/phase-3.8.2-storage-serialization-topology-adr.md` selects L1 logical Option A (one serializable transaction domain per Canonical Memory authority). The Phase 1 physical database is separately frozen by V3 OD-01 as one SQLite file, `brain.sqlite`, with one `SqliteUnitOfWork` and one SQLite write transaction for governed writes. The operational SQLite profile and recovery evidence remain to be validated. The L1 ADR artifact is in a review path, not a published root Storage specification directory.
 - **H:** PRs #90/#91 record a severe H tree-integrity incident: the incident head `0277a8b...` had only seven tree entries. The restored H commit is `4e65a2ee0c6ac1c52a36f5d830ec7685dc4967e6`; the live `session-h-bmcp-protocol` ref is `6608cde89d959257db612d8ff8080f631333f3f3`, exactly one commit ahead. GitHub compare shows only two documentation files changed/added and no deletions. Thus current branch tree integrity is reconciled to the restored snapshot. However, H Applied Evidence CI 11/11 is pinned to `4e65a2...`, not automatically to `6608c...`; rerun exact-head CI before using the later head as test-verified.
 - **C:** The live C branch ref `88992da30331121b81cf2773acab11d921daf281` is exactly one commit ahead of the incident head `a5dff993e5c2928a28deb777c41023cfe923366f`; GitHub compare shows the restored 136-blob source tree. C tree integrity is therefore reconciled at the live ref. PR #92 remains Open and targets the C research branch, not main; its bounded Provider Outcome tests are not end-to-end C/Brain proof.
 
@@ -150,7 +150,7 @@ Open/Draft/mergeable metadata is not approval. A branch or PR is not promoted to
 | SRC-04 | B Fact/Claim ADR blocked | No stable canonical proposition identity | B + Architecture Governance decision |
 | SRC-05 | H/C integrity incident pins differ from fetched refs | Cannot assert exact currentness from incident report alone | H/C Owners reconcile live refs and tree digests |
 | SRC-06 | Bilingual detailed Owner parity incomplete | Normative semantics may drift across languages | Per-contract bilingual parity matrix and Owner review |
-| SRC-07 | Storage L4 engine/deployment unresolved | No physical transaction authority can be frozen | Storage/D workload, crash and restore evidence |
+| SRC-07 | Phase 1 physical database fixed by V3 OD-01; operational SQLite profile and recovery evidence remain to be validated | Physical implementation conformance is not yet established | Storage/D workload, SQLite configuration, transaction, crash and restore evidence |
 | SRC-08 | Cross-owner approval records not uniformly discoverable | Cannot distinguish owner draft, delegated draft and accepted contract | Add exact-version approval ledger and consumer acceptance references |
 
 ## 8. Contract dependency map / 契约依赖关系（initial）
@@ -178,7 +178,7 @@ This graph is a dependency hypothesis grounded in the cited Owner documents, not
 2. For every normative contract, record path, Blob SHA, Owner, status, language pair, exact approval evidence, consumer acceptance and supersession relation.
 3. Reconcile H/C tree integrity incident against current branch refs before consuming their protocol artifacts.
 4. Ask B and Architecture Governance to resolve Fact/Claim ADR; until then use candidate-neutral proposition references only.
-5. Ask D/Storage to publish the exact L1/L4 serialization decision, row ownership, database profile and recovery contract in a discoverable canonical path.
+5. Ask D/Storage to publish the V3 OD-01 Phase 1 SQLite decision reference, exact row ownership, operational SQLite profile and recovery contract in a discoverable canonical path; operational calibration must not be treated as a new database selection.
 6. Ask I/D/E/F/G/H/Storage to close Forget producer/recipient inventory, fence, publication, cleanup, backup/restore and terminal evidence joins.
 7. Correct README and docs portal only after Owners agree canonical paths; preserve old paths as redirects or history where required.
 8. Build a bilingual source index and CI check for link integrity, exact Blob/commit pins, status parity and required paired-language files.
@@ -191,7 +191,7 @@ This graph is a dependency hypothesis grounded in the cited Owner documents, not
 
 A may proceed immediately with source pinning, path reconciliation, bilingual status inventory and conflict registration. A cannot independently approve B Fact/Claim, D/Storage transaction semantics, I global Forget, H wire schemas, or any technology choice.
 
-**No Owner contract is amended. No ADR is approved. No PR is merged. No implementation is authorized by this report.**
+**No additional Owner contract is amended by this report. V3 OD-01 remains the approved Phase 1 physical database decision. No PR is merged and no implementation is authorized by this report.**
 
 **A 状态：进行中——已核验基线和初始来源清单，但 Owner 级审批证据及多个实时引用差异仍未关闭。**
 

@@ -145,7 +145,7 @@ The review listing recorded 10 COMMENTED and zero APPROVED reviews. B Fact/Claim
 The immediate implementation blockers remain:
 
 1. B Fact/Claim governance decision and exact consumer contract.
-2. D/Storage physical transaction write-set, row ownership, serialization and L4 engine/recovery proof.
+2. D/Storage physical transaction write-set, row ownership, SQLite serialization and operational-profile/recovery proof under the Phase 1 physical database decision subsequently frozen by V3 OD-01.
 3. I/D revocation/Forget ordering, closed-world derivative inventory, backup/restore and anti-rollback.
 4. C/H/G exact Applied identity mapping, replay-time authorization, durable G Applied persistence and restore.
 5. Owner source publication/path canonicalization and bilingual normative parity.
@@ -166,7 +166,7 @@ This addendum is the status overlay frozen at `main@6c325804027b88de1014ab3364cd
 
 1. **A/source governance:** canonicalize Owner source roots and exact branch/blob provenance; publish a bilingual source index without copying candidate contracts into normative locations.
 2. **B:** obtain the formal Fact/Claim governance decision; until then retain candidate-neutral proposition semantics and keep schema freeze blocked.
-3. **D + Storage + I:** resolve the exact transaction/write-set and revocation/Forget sequencing contract; keep physical L4 profile open until real recovery evidence exists.
+3. **D + Storage + I:** resolve the exact transaction/write-set and revocation/Forget sequencing contract; validate the operational SQLite profile and recovery evidence under V3 OD-01. The physical Phase 1 database choice is already frozen and is not reopened by this validation.
 4. **C + G + H + I + D + Storage:** complete H-ADE-002 CSubmitOutcome resolver/equality, G's exact H 1.0.0 consumer decision and durable G Applied persistence; run the #121 16-test candidate suite on an exact Head; wire the replay authorization callback to real I/D authority; then independently re-review exact schema/validator/test/CI pins.
 5. **Executable proof:** run the adversarial matrix against a real selected database/profile; distinguish model tests, single-process tests, multi-process races, restore tests and end-to-end Applied proof.
 6. **Only then:** issue a new integration decision and implementation authorization request. Do not infer authorization from document publication or PR merge.
@@ -175,7 +175,7 @@ This addendum is the status overlay frozen at `main@6c325804027b88de1014ab3364cd
 
 - No Owner contract is approved or replaced by this addendum.
 - No B Fact/Claim option or schema is approved.
-- No SQLite/PostgreSQL L4 engine is selected.
+- Historical snapshot statement as of 2026-11-18: no SQLite/PostgreSQL L4 engine had yet been selected at that time. This historical status was superseded by V3 OD-01, which fixes Phase 1 to one SQLite file, `brain.sqlite`; only operational SQLite validation remains.
 - No Full Applied or shared wire freeze is approved.
 - No Forget global terminality or backup-restore anti-rollback claim is accepted.
 - No implementation, release, production Gate or production activation is authorized.
