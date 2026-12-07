@@ -174,8 +174,8 @@ def _load_all_manifests(root: Path) -> dict[str, dict]:
     """Validate every manifest before render/write; no partial output is allowed."""
     manifests = {}
     work_items_root = root / WORK_ITEMS_DIR
-    reject_symlink_path(work_items_root, "work-items directory")
-    reject_symlink_path(root / INDEX_PATH, "INDEX.md")
+    reject_symlink_path(work_items_root, "work-items directory", root)
+    reject_symlink_path(root / INDEX_PATH, "INDEX.md", root)
     resolved_root = work_items_root.resolve()
     for directory in sorted(work_items_root.glob("AID-*")):
         if directory.is_symlink():
@@ -240,8 +240,8 @@ def render(root: Path, prune: bool = False) -> str:
     `prune` additionally drops rows whose AID has no work-item directory. It
     never touches a row whose directory exists, and it never rewrites a cell.
     """
-    reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory")
-    reject_symlink_path(root / INDEX_PATH, "INDEX.md")
+    reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory", root)
+    reject_symlink_path(root / INDEX_PATH, "INDEX.md", root)
     # Validate the complete manifest set before computing any output. This
     # prevents --write from persisting a partial/empty row on malformed input.
     manifests = _load_all_manifests(root)
@@ -359,8 +359,8 @@ def main(argv: list[str] | None = None) -> int:
     root = Path.cwd()
     index_path = root / INDEX_PATH
     try:
-        reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory")
-        reject_symlink_path(index_path, "INDEX.md")
+        reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory", root)
+        reject_symlink_path(index_path, "INDEX.md", root)
     except ValueError as exc:
         print("refusing to access work-item paths: %s" % exc, file=sys.stderr)
         return 1

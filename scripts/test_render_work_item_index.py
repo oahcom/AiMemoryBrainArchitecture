@@ -162,6 +162,37 @@ class RenderTest(IndexFixture):
         self.assertIn("refusing symlink work-items directory", result.stderr)
         self.assertEqual((real / "INDEX.md").read_bytes(), original)
 
+    def test_check_rejects_symlink_ancestor_directory(self) -> None:
+        self.add_item("AID-2026-002", "Second item", "b" * 64)
+        external = tempfile.TemporaryDirectory(prefix="renderer-outside-")
+        self.addCleanup(external.cleanup)
+        outside = Path(external.name) / "14-ai-development"
+        (self.root / "14-ai-development").rename(outside)
+        original = (outside / "work-items/INDEX.md").read_bytes()
+        (self.root / "14-ai-development").symlink_to(
+            outside, target_is_directory=True
+        )
+        result = self.run_cli("--check")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("refusing symlink work-items directory", result.stderr)
+        self.assertEqual((outside / "work-items/INDEX.md").read_bytes(), original)
+
+    def test_write_rejects_symlink_ancestor_without_external_write(self) -> None:
+        self.add_item("AID-2026-002", "Second item", "b" * 64)
+        external = tempfile.TemporaryDirectory(prefix="renderer-outside-")
+        self.addCleanup(external.cleanup)
+        outside = Path(external.name) / "14-ai-development"
+        (self.root / "14-ai-development").rename(outside)
+        index = outside / "work-items/INDEX.md"
+        original = index.read_bytes()
+        (self.root / "14-ai-development").symlink_to(
+            outside, target_is_directory=True
+        )
+        result = self.run_cli("--write")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("refusing symlink work-items directory", result.stderr)
+        self.assertEqual(index.read_bytes(), original)
+
     def test_check_rejects_symlink_index(self) -> None:
         index = self.work_items / "INDEX.md"
         outside = self.root / "outside-INDEX.md"

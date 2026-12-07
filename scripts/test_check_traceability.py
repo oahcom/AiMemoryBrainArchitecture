@@ -401,6 +401,29 @@ class TraceabilityTests(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("refusing symlink work-items directory", output)
 
+    def test_t04_symlink_ancestor_directory_is_rejected(self) -> None:
+        external = tempfile.TemporaryDirectory(prefix="traceability-outside-")
+        self.addCleanup(external.cleanup)
+        outside = Path(external.name) / "14-ai-development"
+        (self.root / "14-ai-development").rename(outside)
+        (self.root / "14-ai-development").symlink_to(
+            outside, target_is_directory=True
+        )
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertIn("refusing symlink work-items directory", output)
+
+    def test_t04_symlink_work_items_outside_repository_is_rejected(self) -> None:
+        external = tempfile.TemporaryDirectory(prefix="traceability-outside-")
+        self.addCleanup(external.cleanup)
+        outside = Path(external.name) / "work-items"
+        work_items = self.root / "14-ai-development/work-items"
+        work_items.rename(outside)
+        work_items.symlink_to(outside, target_is_directory=True)
+        code, output = self.check_index_only()
+        self.assertEqual(code, 1, output)
+        self.assertIn("refusing symlink work-items directory", output)
+
     def test_t04_symlink_index_is_rejected(self) -> None:
         index = self.root / "14-ai-development/work-items/INDEX.md"
         outside = self.root / "outside-INDEX.md"

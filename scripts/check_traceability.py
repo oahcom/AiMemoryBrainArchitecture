@@ -856,8 +856,8 @@ def run_index_check(
     reporter = Reporter(stream, warning_stream)
 
     try:
-        reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory")
-        reject_symlink_path(root / INDEX_PATH, "INDEX.md")
+        reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory", root)
+        reject_symlink_path(root / INDEX_PATH, "INDEX.md", root)
         work_item_count, _ = validate_index_and_manifests(
             root, set(), reporter
         )
@@ -882,8 +882,8 @@ def run_check(
     reporter = Reporter(stream, warning_stream)
 
     try:
-        reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory")
-        reject_symlink_path(root / INDEX_PATH, "INDEX.md")
+        reject_symlink_path(root / WORK_ITEMS_DIR, "work-items directory", root)
+        reject_symlink_path(root / INDEX_PATH, "INDEX.md", root)
         requirements = parse_registry(root / REGISTRY_PATH)
 
         _, authority_issues = validate_registry(

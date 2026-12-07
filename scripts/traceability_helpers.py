@@ -5,6 +5,7 @@ below the repository's single-file size limit.
 """
 from __future__ import annotations
 
+import os
 import re
 import stat
 from pathlib import Path
@@ -51,14 +52,33 @@ LEGACY_AID_KEY_IDS = {
 }
 
 
-def reject_symlink_path(path, label: str) -> None:
-    """Reject a symlink itself (including dangling links) before I/O."""
+def reject_symlink_path(path, label: str, repository_root: Path) -> None:
+    """Reject every symlink component from the repository root to ``path``."""
+    root = Path(os.path.abspath(str(repository_root)))
+    target = Path(path)
+    target = target if target.is_absolute() else root / target
+    target = Path(os.path.abspath(str(target)))
     try:
-        mode = path.lstat().st_mode
-    except FileNotFoundError:
-        return
-    if stat.S_ISLNK(mode):
-        raise ValueError("refusing symlink {}: {}".format(label, path))
+        relative = target.relative_to(root)
+    except ValueError as exc:
+        raise ValueError(
+            "refusing {} outside repository root: {}".format(label, target)
+        ) from exc
+
+    components = [root]
+    components.extend(
+        root.joinpath(*relative.parts[:index])
+        for index in range(1, len(relative.parts) + 1)
+    )
+    for component in components:
+        try:
+            mode = component.lstat().st_mode
+        except FileNotFoundError:
+            return
+        if stat.S_ISLNK(mode):
+            raise ValueError(
+                "refusing symlink {}: {} (path component)".format(label, component)
+            )
 
 
 def safe_work_item_manifest_path(
