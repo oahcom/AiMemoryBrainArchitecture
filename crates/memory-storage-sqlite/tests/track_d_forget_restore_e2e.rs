@@ -451,7 +451,7 @@ fn partial_domain_failure_and_audited_exception_flow() {
         Err(StorageError::PermissionDenied)
     );
 
-    // Cannot downgrade an already confirmed domain.
+    // Non-DeliveryAdapter domains (e.g., VectorIndex) cannot enter excepted state.
     let downgrade_proof = sign_residual_exception_proof(
         &id("m-partial"),
         "vec-shard-2",
@@ -470,7 +470,7 @@ fn partial_domain_failure_and_audited_exception_flow() {
             &downgrade_proof,
             &key,
         ),
-        Err(StorageError::PublicationStateConflict)
+        Err(StorageError::PermissionDenied)
     );
 
     // Record audited exception for the offline adapter; same proof is idempotent.
@@ -515,11 +515,45 @@ fn partial_domain_failure_and_audited_exception_flow() {
         Err(StorageError::IdempotencyConflict)
     );
 
+    // A subsequent failing participant retry must NOT wipe the excepted audit record.
+    let mut failing_retry = FailingAdapterParticipant {
+        domain_id: "offline-adapter".to_owned(),
+    };
+    let retry_outcome = store
+        .forget_t2_with_participants(
+            &id("m-partial"),
+            canary.as_bytes(),
+            &mut [&mut failing_retry],
+        )
+        .expect("retry after exception");
+    assert_eq!(retry_outcome.cleanup_state, "pending");
+    assert_eq!(
+        store.record_forget_domain_exception(
+            &id("m-partial"),
+            "offline-adapter",
+            seq,
+            &overwrite_proof,
+            &key
+        ),
+        Err(StorageError::IdempotencyConflict)
+    );
+
     let final_outcome = store
         .forget_t2(&id("m-partial"), canary.as_bytes())
         .expect("final t2");
     assert_eq!(final_outcome.cleanup_state, "done");
     assert!(store.pending_forget_cleanup().unwrap().is_empty());
+
+    // Deleting the restore_gate_state singleton must fail closed (InvalidSchema).
+    {
+        let conn = Connection::open(&db_path).unwrap();
+        conn.execute("DELETE FROM restore_gate_state WHERE singleton = 1", [])
+            .unwrap();
+    }
+    assert_eq!(
+        store.ensure_restore_activated(),
+        Err(StorageError::InvalidSchema)
+    );
 
     drop(store);
     cleanup_sqlite(&db_path);

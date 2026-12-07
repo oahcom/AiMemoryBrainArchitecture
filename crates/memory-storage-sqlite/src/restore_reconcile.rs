@@ -352,14 +352,7 @@ fn set_restore_phase(conn: &Connection, phase: RestoreGatePhase) -> Result<(), S
 
 fn read_restore_gate_row(conn: &Connection) -> Result<RestoreGateRow, StorageError> {
     if !table_exists(conn, "restore_gate_state")? {
-        return Ok(RestoreGateRow {
-            phase: RestoreGatePhase::Active,
-            restore_id: None,
-            anchor_id: None,
-            target_d_fence_generation: None,
-            target_i_permission_epoch: None,
-            target_d_commit_cursor: None,
-        });
+        return Err(StorageError::InvalidSchema);
     }
 
     let row = conn
@@ -384,14 +377,7 @@ fn read_restore_gate_row(conn: &Connection) -> Result<RestoreGateRow, StorageErr
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
     let Some((state, restore_id, anchor_id, d_fence, i_epoch, d_cursor)) = row else {
-        return Ok(RestoreGateRow {
-            phase: RestoreGatePhase::Active,
-            restore_id: None,
-            anchor_id: None,
-            target_d_fence_generation: None,
-            target_i_permission_epoch: None,
-            target_d_commit_cursor: None,
-        });
+        return Err(StorageError::InvalidSchema);
     };
 
     Ok(RestoreGateRow {

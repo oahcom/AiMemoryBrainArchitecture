@@ -281,13 +281,7 @@ pub(crate) fn init_forget_domains_schema(conn: &Connection) -> Result<(), Storag
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS forget_storage_domains (
              domain_id TEXT PRIMARY KEY NOT NULL,
-             domain_kind TEXT NOT NULL CHECK(domain_kind IN (
-                 'VectorIndex',
-                 'EventStore',
-                 'ContextVersionStore',
-                 'DeliveryAdapter',
-                 'Custom'
-             )),
+             domain_kind TEXT NOT NULL CHECK(domain_kind IN ('VectorIndex','EventStore','ContextVersionStore','DeliveryAdapter','Custom')),
              required INTEGER NOT NULL DEFAULT 1 CHECK(required IN (0,1)),
              registered_at TEXT NOT NULL
          );
@@ -302,17 +296,10 @@ pub(crate) fn init_forget_domains_schema(conn: &Connection) -> Result<(), Storag
              revocation_permission_epoch INTEGER,
              updated_at TEXT NOT NULL,
              PRIMARY KEY(memory_id, domain_id),
-             CHECK(
-                 (state = 'pending')
+             CHECK((state = 'pending')
                  OR (state = 'confirmed' AND tombstone_confirmed = 1 AND canary_hits = 0)
-                 OR (
-                     state = 'excepted'
-                     AND exception_ref IS NOT NULL
-                     AND length(trim(exception_ref)) > 0
-                     AND revocation_permission_epoch IS NOT NULL
-                     AND revocation_permission_epoch > 0
-                 )
-             )
+                 OR (state = 'excepted' AND exception_ref IS NOT NULL AND length(trim(exception_ref)) > 0
+                     AND revocation_permission_epoch IS NOT NULL AND revocation_permission_epoch > 0))
          );
          CREATE TABLE IF NOT EXISTS forget_exception_authority_binding (
              singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
@@ -499,26 +486,15 @@ pub(crate) fn complete_cleanup_task_atomic(
                          AND (
                              s.domain_id IS NULL
                              OR s.state = 'pending'
-                             OR (
-                                 s.state = 'confirmed'
-                                 AND (s.tombstone_confirmed <> 1 OR s.canary_hits <> 0)
-                             )
-                             OR (
-                                 s.state = 'excepted'
-                                 AND (
-                                     s.exception_ref IS NULL
-                                     OR length(trim(s.exception_ref)) = 0
-                                     OR s.revocation_permission_epoch IS NULL
-                                     OR s.revocation_permission_epoch <= 0
-                                 )
-                             )
+                             OR (s.state = 'confirmed' AND (s.tombstone_confirmed <> 1 OR s.canary_hits <> 0))
+                             OR (s.state = 'excepted' AND (d.domain_kind <> 'DeliveryAdapter'
+                                 OR s.exception_ref IS NULL OR length(trim(s.exception_ref)) = 0
+                                 OR s.revocation_permission_epoch IS NULL OR s.revocation_permission_epoch <= 0))
                          )
                    )
                    AND NOT EXISTS (
                        SELECT 1 FROM forget_domain_cleanup_status s2
-                       WHERE s2.memory_id = ?1
-                         AND s2.fence_sequence = ?2
-                         AND s2.state = 'pending'
+                       WHERE s2.memory_id = ?1 AND s2.fence_sequence = ?2 AND s2.state = 'pending'
                    )",
                 params![memory_id, fence_sequence],
             )
@@ -797,17 +773,18 @@ impl SqliteMemoryStorage {
             return Err(StorageError::PermissionDenied);
         }
 
-        let domain_registered: bool = conn
+        let domain_kind: Option<String> = conn
             .query_row(
-                "SELECT EXISTS(
-                     SELECT 1 FROM forget_storage_domains WHERE domain_id = ?1
-                 )",
+                "SELECT domain_kind FROM forget_storage_domains WHERE domain_id = ?1",
                 params![domain_id],
-                |row| row.get(0),
+                |r| r.get(0),
             )
+            .optional()
             .map_err(|_| StorageError::TransactionUnavailable)?;
-        if !domain_registered {
-            return Err(StorageError::InvalidReference);
+        match domain_kind.as_deref() {
+            None => return Err(StorageError::InvalidReference),
+            Some("DeliveryAdapter") => {}
+            Some(_) => return Err(StorageError::PermissionDenied),
         }
 
         let task_matches: bool = conn
@@ -899,6 +876,22 @@ impl SqliteMemoryStorage {
 
         for participant in participants.iter_mut() {
             let domain_id = participant.domain_id().to_owned();
+            let reg_kind: Option<String> = self
+                .connection
+                .query_row(
+                    "SELECT domain_kind FROM forget_storage_domains WHERE domain_id = ?1",
+                    params![&domain_id],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            if reg_kind
+                .as_deref()
+                .is_some_and(|k| k != participant.domain_kind().as_str())
+            {
+                all_ok = false;
+                continue;
+            }
             match participant.purge_and_verify(&request) {
                 Ok(receipt)
                     if receipt.domain_id == domain_id
@@ -959,7 +952,9 @@ impl SqliteMemoryStorage {
                 tx.commit()?;
                 return Ok(());
             }
-            if !confirmed && existing_seq == fence_sequence && existing_state == "confirmed" {
+            if existing_seq == fence_sequence
+                && (existing_state == "excepted" || (!confirmed && existing_state == "confirmed"))
+            {
                 tx.commit()?;
                 return Ok(());
             }
