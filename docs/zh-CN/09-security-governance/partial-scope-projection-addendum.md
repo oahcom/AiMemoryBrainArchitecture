@@ -74,6 +74,8 @@ Owner 已选定的方向——Option B，即唯一对应收敛路径 (3)，是�
 
 partial-Scope 投影披露的每一个聚合引用 MUST 派生自读者经 I 验证授权后可见的 ClaimRevision 成员关系，MUST NOT 从规范引用集合复制。任何无法从可见 ClaimRevision 派生的引用，无论其来源如何，MUST NOT 披露。
 
+上述基于 ClaimRevision 的引用要求取决于单独的 #1191 Owner 决策，本文明确记录这一依赖关系。本文不主张 #1191 已获接受、已关闭或已被取代，也不替代规范 Scope and Revocation Policy。
+
 每个投影 MUST 携带独立且明确的 projection identity，并重新计算 projection digest。投影 identity 和 digest MUST NOT 被表示为规范 MemoryVersion identity 或规范 digest。规范 MemoryVersion 保持不可变；不得向 partial-Scope 读者披露其规范 identity 或完整规范 digest，令其成为该投影的元数据。
 
 请求中的 Scope 集合仅是投影选择器，绝不是授权。它 MUST 来源于经 I 验证的授权结果，并在适用的披露边界重新验证。调用方自行提供的 Scope 集合本身 MUST NOT 授权访问，也不得扩大读者获准访问的 Claim 集合。

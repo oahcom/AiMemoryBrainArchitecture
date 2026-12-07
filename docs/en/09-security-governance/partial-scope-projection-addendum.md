@@ -77,6 +77,8 @@ ClaimRevision membership that is visible under the reader's validated authorizat
 be copied from the canonical reference set. A reference that cannot be derived from a visible
 ClaimRevision MUST NOT be disclosed, whatever its provenance.
 
+The ClaimRevision-derived reference requirement above depends on the separate #1191 Owner decision, and this companion records that dependency. This companion claims no acceptance, closure or supersession of #1191 and does not replace the canonical Scope and Revocation Policy.
+
 Each projection MUST carry its own explicit projection identity and recomputed projection digest. The projection identity and digest MUST NOT be represented as the canonical MemoryVersion identity or canonical digest. The canonical MemoryVersion remains immutable; its canonical identity and full canonical digest MUST NOT be disclosed to a partial-Scope reader as metadata for the projection.
 
 The requested Scope set is only a projection selector, never authorization. It MUST be derived from an I-validated authorization result and revalidated at the applicable disclosure boundary. A caller-supplied Scope set, by itself, MUST NOT authorize access or expand the reader's authorized Claim set.
