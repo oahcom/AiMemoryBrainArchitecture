@@ -1,6 +1,7 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
@@ -51,7 +52,7 @@ document_metadata:
 Decision ID: APPLIED-EVIDENCE-02  
 Status: DECIDED architecture contract; exact-version C/G/H acceptance and formal approval remain Under-Review.  
 Owners: C — inference-boundary truth and AppliedAttestation; H — transport and Adapter receipts; G — ContextVersion, DeliveryIntent, verification, and read-only projection.  
-Tracking: #2911 (Bug-05). Companion: [Inference Boundary Model](inference-boundary-model.md). Bilingual mirrors: [English](applied-evidence-contract.md) and [简体中文](../zh-CN/07-agent-integration/applied-evidence-contract.md).
+Tracking: #2911 (Bug-05). Companion: [Inference Boundary Model](inference-boundary-model.md). Bilingual mirrors: [English](applied-evidence-contract.md) and [简体中文](../../zh-CN/07-agent-integration/applied-evidence-contract.md).
 
 ## 1. Purpose and normative authority
 
