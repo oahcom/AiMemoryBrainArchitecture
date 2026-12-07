@@ -90,6 +90,9 @@ Relation 通常是多对多。唯一性取决于 Relation Type、Scope 和有效
 
 更新应创建不可变修订或后继边。时间重叠的变更必须显式处理冲突。
 
+**Relation 端点生命周期与引用完整性规范契约。** 任一 active Relation 的任一端点发生 merge 或 split 时，所有受影响的 active Relation MUST 在单笔原子事务中转为 `superseded`，并 MUST 写入指向替代 Relation 记录（一条或多条）及后继 Entity 端点的显式 successor 引用，其中必须包含无歧义的端点到后继端点映射。旧 Relation MUST NOT 继续保持 `active`，也 MUST NOT 通过原地静默改写端点来重定向。Split MAY 需要多条后继 Relation；每条后继 Relation 及其映射 MUST 显式记录。任一端点 retired 或逻辑删除（不包括物理 Forget）时，所有受影响的 active Relation MUST 转为 `retracted`，并记录原因和转换时间；历史 Relation 记录 MUST 保留且可追溯，MUST NOT 物理删除。所有受影响 Relation 转换及后继记录 MUST 由权威单写者仲裁，使用 CAS 提交，重试时保持幂等，并实现零部分写入。若 successor、端点映射、原因或适用边界无法确定或验证，操作 MUST fail-closed，保持权威 Relation 状态不变，并保留可审计的失败记录。这些逻辑生命周期规则与物理 Forget/redaction 边界不同；MUST NOT 从 `retired`、`merged`、`split`、`superseded` 或 `retracted` 推断发生物理 Forget。
+
+
 ## 4. Evidence 模型
 
 Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观察。它包含：
@@ -235,6 +238,9 @@ Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据�
 Evidence（来源级）拥有 evidence_id、来源身份/引用、kind、payload/locator、采集/记录时间、完整性摘要、采集者、Scope 和来源可用/撤回状态。EvidenceLink（关联级）拥有唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选评估引用、创建时间、active/retracted/invalidated 生命周期及终止时间/原因。Provenance（因果级）拥有 provenance_id、target_ref、直接 source_edges、derivation_kind、method/version、derived_at、input_digest_refs、parent_provenance_refs 和不完整时的 unavailable_reason。三者身份、字段和生命周期独立。EvidenceLink 的失效或撤回严格为单向操作，MUST NOT 回写、改变或以其他方式修改原始 Evidence 记录本体。源 Evidence 的撤回是正向传播触发事件：所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`。该传播仅更新关联 EvidenceLink 记录；MUST NOT 修改原始 Evidence 记录本体。任何较早规范文档（包括 `domain-model-overview`）中将 target-specific evidence role 赋予 Evidence 的表述，均由本契约取代。Evidence MUST NOT 承载 target-specific role；该角色唯一属于具有独立标识的 EvidenceLink。历史实现中已存在于 Evidence 上的 role 字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支持计数、撤回重算或 Fact 准入判定。
 ### 11.2 Phase 1 DAG 决议；Phase 2 延期
 Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记录声明目标和直接输入；禁止 self-parent 与 self-source。环检测 MUST 在一个统一的有向因果图上执行，其节点身份 MUST 包含 `target_ref` 所指向的已解析对象身份及其对应的 `provenance_id`。该图 MUST 将每条 Provenance 记录与其精确目标对象身份进行一致关联。以下两类边 MUST 同时纳入同一环检测图：(a) `parent_provenance_refs`，表示从父 Provenance 到子 Provenance 的有向派生边；(b) `source_edges` 所声明的因果来源关系，表示从来源对象到派生目标对象的有向边。两类边 MUST 规范化并合并到同一张图中，不得分别检查或分开执行环检测。每个 Phase 1 因果 Provenance 写事务 MUST 在权威串行化仲裁边界内，针对最新已提交图评估合并后的因果图。任何通过父 Provenance 关系与来源对象关系组合形成的环 MUST 被拒绝并 MUST FAIL_CLOSED，包括单独检查任一边集合时不存在、但合并后形成的环。无法解析的节点身份、无法解析的 `target_ref` 或 `parent_provenance_refs`、未声明或越界关系，以及无法将端点解析到统一图中的来源边，均 MUST fail-closed。事务 MUST 拒绝任何 self-parent、self-source、组合因果环、无法解析的目标或越界因果边，并 MUST 提交零部分写入。环检测及其对应的 Provenance 写入 MUST 在同一原子事务中完成。发生冲突后的重试 MUST 重新加载最新已提交图，并在再次尝试写入前重新计算两类边合并后的环检测。完整规范图类别表示、图持久化和高级全图遍历仍为 OPEN（Phase 2）。Phase 2 延期 MUST NOT 削弱 Phase 1 统一因果 DAG 写入时必须无环的约束。Phase 1 的 cycle-safe lineage traversal 仅是防御性遍历护栏，不授权写入因果环；完整图遍历仍属于 Phase 2 边界。Phase 1 不要求图数据库或全图遍历。
+
+**既有 ProvenanceGraph 兼容边界（规范性要求）。** 现有 `ProvenanceGraph` 将 `parent_provenance_refs` 作为唯一派生边来源、不将遗留 `source_refs` 解释为谱系，并容忍悬空/不可解析引用以等待后续注册解析的行为，均属于遗留且非权威行为。MUST NOT 将其用作权威 DAG 校验结果或环检测结果，且 MUST NOT 据此授权权威 Provenance 写入。权威判定 MUST 在权威写入边界完成：解析并合并 `parent_provenance_refs` 与 `source_edges` 为一张统一有向图，在该合并图上执行环检测，并对不可解析、未声明或越界引用 fail-closed。校验及其对应写入 MUST 在同一原子事务中完成，且 MUST 实现零部分写入。在实现阶段获得明确授权并采用符合本契约的实现之前，现有遗留行为 MUST 通过明确记录的兼容边界隔离，MUST NOT 影响权威校验、写入或可见性。
+
 
 ### 11.3 Evidence 撤回的确定性状态转换表
 
