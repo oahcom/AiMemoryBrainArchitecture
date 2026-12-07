@@ -40,23 +40,7 @@ implementing_ai_session: 6b1511b3-7abc-83ec-88b9-58454b1a8651
 
 ## Controlling architecture basis
 
-```yaml
-controlling_architecture_basis.document.zh: 13-engineering-decisions/architecture-freeze-v3-contract.md
-controlling_architecture_basis.document.en: 13-engineering-decisions/architecture-freeze-v3-contract.en.md
-controlling_architecture_basis.approved_version_scheme.zh: content-hash
-controlling_architecture_basis.approved_version_scheme.en: content-hash
-controlling_architecture_basis.approved_version_value.zh: f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d
-controlling_architecture_basis.approved_version_value.en: a41a29aa6ea79712fdb1db9b14ae95a9e61ec400cdd313ce498367670b592a01
-controlling_architecture_basis.approval_decision_date: 2026-12-02
-controlling_architecture_basis.approval_scope: Full-document
-controlling_architecture_basis.approval_applicability: Not-Applicable-To-Current-Version
-controlling_architecture_basis.current_content_sha256.zh: f65356b7a56cf7d9e80cb8526e5cbf109870e9f8cec9f50467a0bd5015195c54
-controlling_architecture_basis.current_content_sha256.en: 2a53a4aa0a2a5a8c27a9729f9dd42cf3876a2b1cca95eaf74a1dc0d5085e818d
-controlling_architecture_basis.current_git_blob.zh: ce60ae0dc55622173c7fc968ffb4b046a5a92e2a
-controlling_architecture_basis.current_git_blob.en: b20fc66c2dd0817c34499c60a575ebc6ba433bfa
-controlling_architecture_basis.binding_basis: Owner approval record and the 2026-12-06 track instruction establish this as the controlling reference; approval is bound to the approved_version content hashes, and the current contents have not been re-approved.
-controlling_architecture_basis.not_proven: This work item does not claim that the current V3 contents are approved or that approval applicability has been restored.
-```
+Machine-readable authority: `14-ai-development/work-items/AID-2027-042/manifest.yaml` → `scope.controlling_architecture_basis`. That mapping is the single source for the document paths, the approved-version content hashes, the applicability state, the current-version pins, and the provenance statement. This record deliberately does not restate those values, so the two copies cannot drift apart; any change to the basis is made once, in the manifest.
 
 - Approval is bound to the `approved_version` content hashes. The current files' SHA-256 values differ from those approved hashes; therefore `approval_applicability` is `Not-Applicable-To-Current-Version`.
 - This work item does not claim that the current V3 contents have been re-approved or that this applicability can be restored by this work item. Restoring applicability requires the approver to approve the current content again.

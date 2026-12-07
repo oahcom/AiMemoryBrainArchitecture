@@ -105,6 +105,7 @@ scope:
       en: "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
     approval:
       decision_status: Approved
+      decision_status_subject: approved_version
       approver: "user-authorized operator (delegated by account owner)"
       decision_date: "2026-12-02"
       scope: Full-document
@@ -134,6 +135,18 @@ scope:
         evidence verification is complete. The supporting Owner ruling and
         freeze-review source records are described by the decision documents as
         external read-only materials and are not included in this repository.
+      current_version_pin_policy: >-
+        The current_version hashes are a snapshot taken at the commit that
+        carries this record. Any later change to either V3 file makes them
+        stale; the pins must be recomputed and updated in the same change that
+        touches those files, and a stale pin is a defect rather than a
+        tolerated drift.
+      schema_validation_boundary: >-
+        scope.controlling_architecture_basis is not constrained by
+        check_work_item_manifest_schema.py, which validates top-level keys and
+        the documented nested blocks only. Its structure is asserted by this
+        record and checked by YAML parsing plus field-by-field comparison
+        against the live files, not by the schema gate.
 
   verification_boundary:
     historical_observation:
