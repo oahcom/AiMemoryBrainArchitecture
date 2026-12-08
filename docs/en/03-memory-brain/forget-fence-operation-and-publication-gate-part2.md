@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Split reading copy (Part 2, English) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Storage & Persistence Owner designation is traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02). Implementation and conformance verification remain OPEN/Unverified."
+      last_verification_note: "Split reading copy (Part 2, English) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Ownership is aligned to Owners A–I per system-boundaries.md §16.3 (Owner D for canonical Fence/Cursor & publish gate; Owner I for anti-rollback Witness; no tenth Owner). Implementation and conformance verification remain OPEN/Unverified."
     usage_status: "Active"
     modification_status: Pending-Reapproval
     supersession:
@@ -44,31 +44,31 @@ document_metadata:
     normative_status: "Informative"
   bilingual_counterpart:
     source: NO_AUTHORITATIVE_SOURCE
-    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with the Storage & Persistence Owner designation traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02)."
+    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with ownership aligned to Owners D & I per system-boundaries.md §16.3 (no tenth Owner outside Owners A–I)."
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Owner D (canonical Fence/Cursor & publish gate) & Owner I (anti-rollback Witness & global Forget); no tenth Owner outside Owners A–I"
 ---
 
 # Forget Fence Atomicity, Producer Admission and Publication Gate — Part 2
 
 - Document ID: D-FORGET-GATE-001-P2
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 807b9f4c9e5656ce767c5c55f0e5945e48ff159f
+- Source revision: f333d17d520658ec07ad95c85f99fbdaef384a66
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 2 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to source sections 6–11. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (77,668 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (80,203 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [Part 2 — 可见性边界、证据、故障矩阵与裁决](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - Source sections: 6–11
 
 ## 6. Derivative visibility atomic boundary
 
-Artifact consumer-visible state and final fence/permission decision must have one externally observable linearization point. D owns the semantic rule; Storage/Consistency must nominate and validate the realization.
+Artifact consumer-visible state and final fence/permission decision must have one externally observable linearization point. Owner D governs the semantic rule and serialization contract; under Owners D and I governance, the physical storage execution role nominates and provides conformance evidence for the physical realization (no tenth Owner exists outside Owners A–I).
 
 1. Staged artifact is private by default; no consumer-facing index, outbox, cache, canonical read or Context input can enumerate it.
 2. D dependency registration durably commits artifact identity and every direct/transitive source edge before publication.
 3. Final gate validates RegistrationReceipt, all DependencyRegistrationReceipts, work/attempt/lease liveness, exact ScopeRefs, every source ancestor's current fence status, and I current PermissionEpoch/authorization decision.
 4. Same atomic/linearizable commit records successful PublicationReceipt and flips authoritative visibility marker. If commit aborts, neither success receipt nor visible state exists.
-5. Cross-store prepare/commit is permitted only if prepare remains hidden; commit is one-time CAS/transaction bound to exact fence and permission decision; fence installation serializes with commit; recovery never exposes prepared/unknown artifact without committed proof.
+5. Cross-store prepare/commit (Phase 2 multi-store/distributed protocol; Phase 1 single-node uses `SQLiteDurabilityProfile-V1` short physical transactions + persistent Intent/Lease state machine inside single `brain.sqlite`) is permitted only if prepare remains hidden; commit is one-time CAS/transaction bound to exact fence and permission decision; fence installation serializes with commit; recovery never exposes prepared/unknown artifact without committed proof.
 6. After crash, replay, rebuild or restore, visibility is reconstructed only from committed publication records and revalidated against latest fence before exposure. Replayed dependency record alone cannot make artifact visible.
 
 Lost ACK is resolved with ResolveProducerWork using same stable operation ID/digest. If committed, return original receipt; otherwise retry same idempotency key. Never create a new artifact identity or publication key to bypass uncertainty.
@@ -96,16 +96,16 @@ Do not place FenceGeneration and PermissionEpoch in a shared integer field or co
 |---|---|---|---|
 | Producer class | Registry identity/version/status/receipt and closed-world completeness | Register compiler/replay/rebuild classes before accepting work | I/A reconcile registry inventory across producer domains; owner mapping OPEN |
 | Work admission | RegistrationReceipt, high-water sequence, disposition and barrier membership | Stable WorkItemId across retries; no queue/lease/run before receipt; ACK-loss lookup | H/I authenticated ProducerIdentity and Scope/Permission validation OPEN |
-| Fence install | ForgetFenceCursor, install commit cursor, captured registry version + work high-water + target snapshot | Stop/park covered work and propagate typed fence | Storage/Consistency proves registration/fence serialization |
+| Fence install | ForgetFenceCursor, install commit cursor, captured registry version + work high-water + target snapshot | Stop/park covered work and propagate typed fence | Physical storage execution role under Owner D proves registration/fence serialization (no tenth Owner outside Owners A–I) |
 | Dependency inventory | Durable dependency receipt and inventory position | Register all direct/transitive lineage before visibility; staged output private | E owns lineage production; B typed-ref vocabulary may remain ADR-blocked |
-| Publish gate | Final authoritative fence/registration decision and PublicationReceipt semantics | Submit evidence; expose only after successful committed receipt | Storage/Consistency atomically couples gate/visibility; I supplies current permission decision |
+| Publish gate | Final authoritative fence/registration decision and PublicationReceipt semantics | Submit evidence; expose only after successful committed receipt | Physical storage execution role under Owner D atomically couples gate/visibility; Owner I supplies current permission decision and governs anti-rollback Witness |
 | Terminal work | Validated terminal receipt and barrier update | Preserve DLQ/retry/lease identity; submit terminal only when no publish path remains | E owns terminal truth; D validates barrier evidence |
 | Reconciliation | D barrier receipt with exact high-water and unresolved counts | Supply registration/dependency/publication/terminal evidence | I consumes D result but decides global completion |
 | Global Forget | D-local canonical suppression proof only | No global completion assertion | I owns policy, exceptions, backup/external-copy and physical erasure |
 
-### 8.1 Storage/Consistency acceptance requirements — owner designated; implementation OPEN
+### 8.1 Physical storage execution acceptance requirements — Owners D/I governed; implementation OPEN
 
-The Storage & Persistence Owner is designated in the canonical contract metadata (`01-system-architecture/forget-fence-and-completion-contract.md`, `document_metadata.steward`; assignment approved 2026-12-02). The designated owner must select and validate one of:
+Per `01-system-architecture/system-boundaries.md` §16.3, no tenth Owner (`Storage/Consistency Owner` / `Storage & Persistence Owner`) exists outside Owners A–I. **Owner D** governs canonical transaction, Fence/Cursor serialization, and publish-gate semantics; **Owner I** governs anti-rollback Witness custody, restore anti-rollback adjudication, and global Forget completion; the physical storage execution role provides execution and conformance evidence under those domain Owners' contracts (Phase 1 freezes `SQLiteDurabilityProfile-V1` short physical transactions + persistent Intent/Lease state machine). Under Owners D and I governance, physical realization must select and validate one of:
 - a single ACID transaction covering fence state, registration ledger/dependency records and artifact visibility marker;
 - serializable transactions or conditional writes/CAS sharing a linearizable fence version and publication decision;
 - durable transactional outbox plus hidden prepare/commit protocol whose recovery preserves no-visible-before-commit;
@@ -113,7 +113,7 @@ The Storage & Persistence Owner is designated in the canonical contract metadata
 
 Evidence required: isolation/consistency model; transaction participants; linearization point; idempotency/uniqueness constraints; failure injection before/after each durable write; crash recovery; concurrent register/fence/publish tests; replica/read consistency; backup/restore fence reapplication; proof stale tokens cannot publish after newer fence. D does not select or certify a specific database, lock manager or distributed transaction product.
 
-**Accountable owner:** Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED), traced to `01-system-architecture/forget-fence-and-completion-contract.md` (`document_metadata.steward` and `last_verification_note`). Implementation evidence remains OPEN pending required conformance verification.
+**Accountable owners:** Owner D (canonical transaction/Fence/Cursor serialization and publish gate) and Owner I (anti-rollback Witness governance and restore anti-rollback adjudication); no tenth Owner exists outside Owners A–I. Implementation evidence remains OPEN pending required conformance verification.
 
 ## 9. Fault/Race Conformance Matrix — design expectations, NOT RUN
 
@@ -137,13 +137,13 @@ Additional mandatory variants: partial dependency receipts; same key/different d
 | Item | Decision | Owner / next action |
 |---|---|---|
 | Operation semantics and idempotency | DECIDED — D semantic contract | D maintains normative operation meanings |
-| Register/Fence total order and two-outcome race | DECIDED — D semantic contract | Storage/Consistency implements/proves shared serialization |
-| Dependency-before-visible rule | DECIDED — D semantic contract | E produces lineage; Storage/Consistency proves visibility boundary |
+| Register/Fence total order and two-outcome race | DECIDED — D semantic contract | Physical storage execution role under Owner D implements/proves shared serialization (Phase 1 `SQLiteDurabilityProfile-V1`) |
+| Dependency-before-visible rule | DECIDED — D semantic contract | E produces lineage; physical storage execution role under Owner D proves visibility boundary |
 | Publish gate evidence | DECIDED — D semantic contract | I supplies permission decision; E supplies work/attempt evidence |
 | PermissionEpoch/revocation policy | OPEN / I-owned | I defines current decision semantics and lookup |
 | Authenticated ProducerIdentity / ActorRef / ScopeRef | OPEN / I-H-B-owned | I/H/B align identity and typed refs; D consumes verified refs |
 | Producer class global completeness | OPEN / I + A + module owners | Reconcile D local registry with I global producer/recipient inventory |
-| Storage transaction/CAS/lock/consistency | Storage & Persistence Owner — DESIGNATED (joint interface confirmation and impl/conformance OPEN) | Storage & Persistence Owner accountable; designation trace: `01-system-architecture/forget-fence-and-completion-contract.md`; no D self-approval |
+| Storage transaction/CAS/lock/consistency | Owners D & I governed (joint interface confirmation and impl/conformance OPEN) | Owner D governs canonical transaction/Fence serialization; Owner I governs anti-rollback Witness & restore adjudication (no tenth Owner outside Owners A–I); physical storage execution role supplies evidence |
 | E operation/API mapping and terminal evidence | OPEN / E + D | E maps compiler states to semantics; D defines receipt semantics |
 | H/F/G producer/consumer enforcement | OPEN / H/F/G | Each owner supplies its own conformance; D does not edit their files |
 | Global Forget, exceptions, backup/external copies, physical erasure | OPEN / I-owned | I decides policy and global proof |

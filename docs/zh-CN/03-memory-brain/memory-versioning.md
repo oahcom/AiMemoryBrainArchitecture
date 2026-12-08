@@ -459,6 +459,8 @@ Storage L4 继续保持 OPEN / NOT APPROVED。
 
 PREPARED_HIDDEN 是 Storage Visibility 分量的强制入口状态。其持久化 MUST 先于 PublicationParticipant Admission，而可见性推进 MUST 后于 PublicationParticipant Admission 成功。
 
+在 Phase 1 `SQLiteDurabilityProfile-V1`（单一 `brain.sqlite` 由单一 `SqliteUnitOfWork` 协调）下，`PREPARED_HIDDEN` 持久化、`PublicationParticipant Admission` 与获授权的可见性推进 MUST 以**短物理事务**执行，并由持久化 Intent/Lease 状态机记录（携带单调 fencing token）与异步幂等对账保障逻辑串行化。严禁跨协调器或网络等待持有 SQLite WAL 物理写锁；COC、多分区分布式 2PC 与多副本同步均显式划归 **Phase 2**。
+
 成功的 Producer Admission 与精确准入 Producer 参与者的持久记录 MUST 在权威串行化 Fence/Admission 边界下构成不可分割的操作。
 
 成功的 PublicationParticipant Admission MUST 绑定精确的已提交发布身份，以及原始 Producer 登记的依赖闭包。该准入行为 MUST NOT 创建、替换、缩小或独立重新定义该依赖闭包。

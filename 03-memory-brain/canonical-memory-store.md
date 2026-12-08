@@ -128,7 +128,7 @@ Commit sequence:
 - No cross-scope reference is accepted without explicit authorized sharing.
 - Projection lag never changes canonical truth.
 - LifecycleEvent is the unique transition authority (resolves DM-008 candidate).
-- Forget does not silently rewrite history; governed erasure may make payload unavailable while retaining only permissible non-reconstructive tombstone metadata.
+- Forget does not silently rewrite history; governed erasure makes payload unavailable while retaining only the frozen **non-reconstructive Tombstone field set** (`tombstone_id`, `tenant_id`, `partition_id`, `target_type`, `target_id_or_digest`, `forget_operation_id`, `forget_fence_generation`, `target_set_digest`, `i_permission_epoch`, `created_at_utc`, `tombstone_retention_ttl` — zero plaintext, zero reversible payload, embeddings, or snippets). To prevent zombie data resurrection on old-backup restore, the retention invariant **`tombstone_retention_ttl > max_backup_retention_ttl`** MUST hold strictly, where `max_backup_retention_ttl` is the explicit, finite, strictly positive maximum retention ceiling (`max(...)`) across all governed backup/snapshot/archive/legal-hold classes defined by **Owner I**'s retention policy and attested by verifiable backup-catalog evidence (`09-security-governance/forget-anti-rollback-recovery-addendum.md`): any configuration with an unknown/unbounded/unattested backup retention ceiling, or any restore candidate whose backup age is `>= tombstone_retention_ttl` (or whose tombstones have been purged), MUST fail closed and remain quarantined.
 
 ## 10. Interfaces
 
@@ -172,7 +172,7 @@ Record commit sequence, parent/result version, request digest, actor/scope IDs, 
 
 ## 17. Dependencies
 
-Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for proposal contract; F for read/projection semantics; G for pinned MemoryVersion references; H for ActorRef/wire identity; I for authorization, Forget fence, retention and erasure policy; Storage/Consistency for transaction, backup and recovery implementation.
+Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for proposal contract; F for read/projection semantics; G for pinned MemoryVersion references; H for ActorRef/wire identity; I for authorization, Forget retention/erasure policy and anti-rollback Witness governance; physical storage execution role under Owners D and I for transaction, backup and recovery execution (no tenth Owner exists outside Owners A–I).
 
 ## 18. Open Questions
 
@@ -180,7 +180,7 @@ Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for p
 - CANDIDATE: stable Claim ID + immutable ClaimRevision; confirm with E/F/G.
 - OPEN: transaction/outbox implementation and atomicity guarantees.
 - DECIDED: `CanonicalCommitCursor` defines a tenant/shard-partition partial order only; cursors from different partitions are incomparable (see `01-system-architecture/system-boundaries.md` §§15.6–15.8 and `03-memory-brain/commit-cursor-semantics.md` §10).
-- OPEN: legal retention/tombstone fields after Forget; coordinate with I.
+- DECIDED (Phase 1 non-reconstructive Tombstone contract): frozen non-reconstructive Tombstone fields and `tombstone_retention_ttl > max_backup_retention_ttl` anti-resurrection invariant (§9); jurisdiction-specific legal retention overrides remain governed by Owner I policy.
 - TO_VALIDATE: storage engines, snapshot cadence, read/write and recovery benchmarks.
 
 
@@ -273,7 +273,7 @@ An event is accepted as a canonical committed event only when its immutable payl
 - **#1133 — no write_revision bypass.** A canonical revision MUST NOT be written outside the authorized Single-UoW commit boundary. **PASS:** every new revision is atomically associated with the exact authorized operation, current D/I proof set, aggregate-head transition and commit receipt. **FAIL:** a direct revision write persists or becomes visible without commit authorization. Consequence: the write is non-canonical and MUST NOT be exposed as a committed MemoryVersion.
 - **#1139 — no Scope-filtered content under canonical identity.** A read MUST NOT return a Scope-filtered subset, redacted projection or incomplete payload while labeling it as the canonical MemoryVersion identity/content. **PASS:** canonical identity resolves only to the complete immutable version under caller authorization, or the read is denied/not-visible; any filtered projection has a distinct non-canonical view identity and disclosure contract. **FAIL:** filtered content is returned under the canonical MemoryVersion identity or digest. Consequence: reject the response; do not cache, index, cite or publish it as canonical.
 
-These tests are normative contract criteria, not claims that source code or current deployments pass them. D owns logical Fence/Cursor and canonical Memory identity/commit semantics; I owns authorization and PermissionEpoch; Storage owns physical transaction, durability and recovery evidence. Cross-owner acceptance remains OPEN.
+These tests are normative contract criteria, not claims that source code or current deployments pass them. D owns logical Fence/Cursor and canonical Memory identity/commit semantics; I owns authorization and PermissionEpoch; Physical storage execution provides physical transaction, durability and recovery evidence under the applicable Owner D and Owner I contracts; it has no independent domain authority. Cross-owner acceptance remains OPEN.
 
 ### Restore dependency
 
