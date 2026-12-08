@@ -51,6 +51,35 @@ HISTORICAL_UNATTRIBUTABLE_IDS = frozenset({
 })
 
 
+class _StrictUniqueKeyLoader(yaml.SafeLoader):
+    """YAML SafeLoader that rejects duplicate mapping keys fail-closed."""
+
+
+def _construct_unique_mapping(loader: _StrictUniqueKeyLoader, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+    mapping: dict[Any, Any] = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in mapping:
+            raise yaml.constructor.ConstructorError(
+                "while constructing a mapping",
+                node.start_mark,
+                f"found duplicate key: {key!r}",
+                key_node.start_mark,
+            )
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+_StrictUniqueKeyLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    _construct_unique_mapping,
+)
+
+
+def load_yaml_strict(text: str) -> Any:
+    return yaml.load(text, Loader=_StrictUniqueKeyLoader)
+
+
 def validate_record_object(data: Any, filename: str) -> list[str]:
     errors: list[str] = []
     if not isinstance(data, dict):
@@ -144,6 +173,13 @@ def validate_ledger(ledger_dir: Path = DEFAULT_LEDGER_DIR) -> list[str]:
         schema_doc = json.loads(schema_path.read_text(encoding="utf-8"))
         if not isinstance(schema_doc, dict) or not schema_doc.get("properties"):
             errors.append("FAIL_CLOSED: schema.json must be a non-empty JSON Schema object")
+        else:
+            schema_req = set(schema_doc.get("required") or [])
+            if schema_req != set(REQUIRED_FIELDS):
+                errors.append(
+                    f"FAIL_CLOSED: schema.json required fields {sorted(schema_req)} "
+                    f"do not match validator REQUIRED_FIELDS {sorted(REQUIRED_FIELDS)}"
+                )
     except Exception as exc:
         return [f"FAIL_CLOSED: invalid schema.json: {exc}"]
 
@@ -159,7 +195,7 @@ def validate_ledger(ledger_dir: Path = DEFAULT_LEDGER_DIR) -> list[str]:
 
     for path in record_files:
         try:
-            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+            data = load_yaml_strict(path.read_text(encoding="utf-8"))
         except Exception as exc:
             errors.append(f"FAIL_CLOSED: {path.name}: YAML parse error: {exc}")
             continue

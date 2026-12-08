@@ -2,6 +2,7 @@
 """Unit tests for scripts/governance/check_protection_change_records.py (Issue #1946)."""
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 import tempfile
@@ -145,6 +146,23 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
         path.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
         errors = pcr.validate_ledger(ledger)
         self.assertTrue(any("unexpected field" in e for e in errors), errors)
+
+    def test_duplicate_yaml_key_fails_closed(self) -> None:
+        ledger = self.make_copy()
+        path = ledger / "records" / "PCR-2026-001.yaml"
+        original = path.read_text(encoding="utf-8")
+        path.write_text(original + "actor: forged-override\n", encoding="utf-8")
+        errors = pcr.validate_ledger(ledger)
+        self.assertTrue(any("duplicate key" in e for e in errors), errors)
+
+    def test_schema_required_fields_drift_fails_closed(self) -> None:
+        ledger = self.make_copy()
+        schema_path = ledger / "schema.json"
+        schema_doc = json.loads(schema_path.read_text(encoding="utf-8"))
+        schema_doc["required"] = ["record_id"]
+        schema_path.write_text(json.dumps(schema_doc), encoding="utf-8")
+        errors = pcr.validate_ledger(ledger)
+        self.assertTrue(any("do not match validator REQUIRED_FIELDS" in e for e in errors), errors)
 
 
 if __name__ == "__main__":
