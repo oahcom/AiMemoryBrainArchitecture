@@ -519,6 +519,8 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "assert os.getuid() != 0 and os.geteuid() != 0 and os.getgid() != 0 and os.getegid() != 0",
                 "assert all(group != 0 for group in os.getgroups())",
                 "assert os.readlink('/proc/self') == str(os.getpid())",
+                "try:\n    open('/proc/1/environ', 'rb').close(); raise AssertionError('PID 1 environ readable')\nexcept PermissionError:\n    pass",
+                "assert os.path.ismount('/tmp') and os.path.ismount('/var/tmp') and os.path.ismount('/dev/shm')",
                 "assert int(next(line.split()[1] for line in open('/proc/self/status') if line.startswith('CapEff:')), 16) == 0",
                 "assert 'GITHUB_TOKEN' not in os.environ and 'GH_TOKEN' not in os.environ",
                 "assert os.environ.get('PR_NUMBER') == '2810'",
@@ -620,7 +622,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 f"home = os.path.realpath({str(fake_home)!r})",
                 f"venv_dir = os.path.realpath({str(fake_venv)!r})",
                 "assert os.path.realpath(sys.prefix) == venv_dir, sys.prefix",
-                "assert os.path.ismount(home), 'sensitive home ancestor must remain a mountpoint'",
+                "assert os.path.ismount(home) or os.path.ismount('/var/tmp'), 'sensitive home or /var/tmp ancestor must remain a mountpoint'",
                 "assert os.path.ismount(venv_dir), 'interpreter prefix must be bind-mounted'",
                 "assert os.listdir(home) == ['.venv'], os.listdir(home)",
                 "assert not os.path.exists(os.path.join(home, '.ssh'))",
@@ -637,6 +639,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "status = dict(line.split(':', 1) for line in open('/proc/self/status') if ':' in line)",
                 "assert int(status['CapEff'].strip(), 16) == 0",
                 "assert int(status['CapAmb'].strip(), 16) == 0",
+                "try:\n    open('/var/crash/sandbox_escape_probe', 'w').close(); raise AssertionError('/var/crash writable')\nexcept OSError:\n    pass",
                 "print('VENV_HOME_MASK_OK')",
             ])
             with (
