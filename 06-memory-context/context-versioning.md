@@ -643,40 +643,40 @@ Object markers are `0x53` Snapshot, `0x45` Entry, `0x57` CanonicalWatermark, `0x
 
 **Nested object and enum layouts:** `CanonicalWatermark` (`0x57`) has exactly `source: String`, `partition: String`, `revision: u64` in that order. The `canonical_watermarks` Vec MUST preserve its committed order; `validate_watermarks` rejects blank source/partition and duplicate `(source, partition)` pairs, but does not sort. `ActorRef` (`0x41`) has exactly `actor_id: OpaqueId` (String). `ContextBudgetSummary` (`0x42`) has exactly `entry_count: usize`, `rendered_bytes: usize` (both canonical `u64`). `TemporalRef` (`0x54`) has exactly `occurred_at: TimeValue`, `valid_time: TimeValue` in that order. `TimeValue` is a one-member Map: `Instant` -> String; `Interval` -> a two-member Map with `end` then `start` (raw UTF-8 key order), each String; `Unknown` -> Null. `EntryState` and `ContextTier` are encoded by their exact Rust variant names as Strings, not ordinal numbers. `OpaqueId`, `ContextVersionId`, and `ChangeSetId` are String newtypes. `usize` values are range-checked and normalized to unsigned 64-bit so the profile is architecture-independent; `i32 priority` is sign-extended to `i64`. There are no floating-point fields or Boolean fields in these structs. Arrays always preserve Vec order; in particular neither `entries` nor `canonical_watermarks` is sorted by this profile. Maps alone are sorted by raw UTF-8 key bytes. Strings MUST be valid UTF-8 and are hashed as their exact original octets. V1 performs no Unicode normalization: no NFC/NFD conversion, case folding, trimming, whitespace rewriting, or line-ending conversion is permitted. Invalid UTF-8, integer overflow, duplicate Map keys, or a mismatch between declared and actual entry count MUST fail closed.
 
-**Reconciliation of all 28 retired Entry projection names:** the following table accounts for every former name. Only rows with an explicit Rust field mapping are encoded; Snapshot-level or implicit values are not duplicated in the Entry object, and absent fields MUST NOT be synthesized.
+**Reconciliation matrix for all 28 retired Entry projection names:** This is a 28-row disposition matrix, not a claim that the Rust model has 28 Entry slots. Each legacy name is mapped to its authoritative Rust source and V1 encoding where one exists; otherwise it is explicitly not encoded. The canonical V1 projection remains exactly 15 Snapshot fields plus 16 actual `ContextEntryVersion` fields (31 slots total). No nonexistent field is synthesized.
 
-| Former 28-name field | Current Rust-backed V1 mapping / disposition |
-|---|---|
-| `entry_id` | `ContextEntryVersion.entry_id: OpaqueId` |
-| `context_id` | Snapshot-level `ContextVersion.context_id`; not an Entry field |
-| `memory_id` | `ContextEntryVersion.memory_id: OpaqueId` |
-| `memory_version` | Renamed actual field `memory_version_id: OpaqueId` |
-| `rendering_ref` | No corresponding field; `rendered_content: String` is not a reference |
-| `projection_schema_version` | No corresponding field |
-| `tier` | `ContextEntryVersion.tier: ContextTier` |
-| `priority` | `ContextEntryVersion.priority: i32` |
-| `position` | Implicit index in ordered `entries` Vec; not an Entry field |
-| `activation_reason` | `ContextEntryVersion.activation_reason: String` |
-| `activation_correlation_refs` | No corresponding field |
-| `epistemic_status` | No corresponding field; `epistemic_qualifiers: Vec<String>` is not a status enum |
-| `lifecycle_state` | No separate field; do not duplicate or reinterpret `state` |
-| `trust` | No corresponding field |
-| `classification` | No corresponding field |
-| `source_refs` | `ContextEntryVersion.source_refs: Vec<OpaqueId>` |
-| `evidence_refs` | `ContextEntryVersion.evidence_refs: Vec<OpaqueId>` |
-| `content_hash` | `ContextEntryVersion.content_hash: String` |
-| `token_estimate` | No corresponding field |
-| `byte_size` | No equivalent field; `rendered_bytes` measures rendered-content UTF-8 bytes and MUST NOT be renamed to `byte_size` |
-| `activated_at` | No corresponding field |
-| `expires_at` | No corresponding field |
-| `valid_time` | `ContextEntryVersion.valid_time: Option<TimeValue>` |
-| `entry_revision` | Renamed actual field `revision: u64` |
-| `created_by_change_set_id` | No corresponding field |
-| `last_changed_by_change_set_id` | No corresponding field |
-| `entry_state` | `ContextEntryVersion.state: EntryState` (the only stored Entry state) |
-| `invalidation_reason` | No corresponding field |
+| # | Retired projection name | Authoritative Rust source / disposition | Rust type | V1 tag / encoding | Presence / nullability |
+|---:|---|---|---|---|---|
+| 1 | `entry_id` | `ContextEntryVersion.entry_id` | `OpaqueId` | `0x01` String | Required, non-null |
+| 2 | `context_id` | Snapshot field `ContextVersion.context_id` (#1); not an Entry slot | `OpaqueId` | Snapshot `0x01` String; not repeated in Entry | Required, non-null at Snapshot level |
+| 3 | `memory_id` | `ContextEntryVersion.memory_id` | `OpaqueId` | `0x01` String | Required, non-null |
+| 4 | `memory_version` | Renamed actual field `ContextEntryVersion.memory_version_id` | `OpaqueId` | `0x01` String | Required, non-null |
+| 5 | `rendering_ref` | No corresponding Rust field; `rendered_content` is content, not a reference | — | Not encoded | Not a field slot; Null is not applicable |
+| 6 | `projection_schema_version` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 7 | `tier` | `ContextEntryVersion.tier` | `ContextTier` enum (`P0`–`P3`) | `0x01` String using exact variant name | Required, non-null |
+| 8 | `priority` | `ContextEntryVersion.priority` | `i32` | `0x02` signed `i64`, sign-extended from `i32` | Required, non-null |
+| 9 | `position` | Implicit index in the ordered Snapshot `entries` Vec; not a struct field | — | No separate tag or slot; represented by array order | Implicit, not nullable |
+| 10 | `activation_reason` | `ContextEntryVersion.activation_reason` | `String` | `0x01` String | Required, non-null |
+| 11 | `activation_correlation_refs` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 12 | `epistemic_status` | No corresponding field; `epistemic_qualifiers` is a Vec, not a status enum | — | Not encoded | Not a field slot; Null is not applicable |
+| 13 | `lifecycle_state` | No separate field; do not duplicate or reinterpret `state` | — | Not encoded as a separate value | Not a field slot; Null is not applicable |
+| 14 | `trust` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 15 | `classification` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 16 | `source_refs` | `ContextEntryVersion.source_refs` | `Vec<OpaqueId>` | `0x06` Array of `0x01` Strings; preserve Vec order | Required, non-null |
+| 17 | `evidence_refs` | `ContextEntryVersion.evidence_refs` | `Vec<OpaqueId>` | `0x06` Array of `0x01` Strings; preserve Vec order | Required, non-null |
+| 18 | `content_hash` | `ContextEntryVersion.content_hash` | `String` | `0x01` String | Required, non-null |
+| 19 | `token_estimate` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 20 | `byte_size` | No equivalent field; `rendered_bytes` measures rendered-content UTF-8 bytes and MUST NOT be renamed to `byte_size` | — | Not encoded under this legacy name | Not a field slot; Null is not applicable |
+| 21 | `activated_at` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 22 | `expires_at` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 23 | `valid_time` | `ContextEntryVersion.valid_time` | `Option<TimeValue>` | `0x00` Null or `0x07` Map with the `TimeValue` layout | Slot required; value nullable; `None` is explicit Null |
+| 24 | `entry_revision` | Renamed actual field `ContextEntryVersion.revision` | `u64` | `0x03` unsigned 64-bit integer | Required, non-null |
+| 25 | `created_by_change_set_id` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 26 | `last_changed_by_change_set_id` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 27 | `entry_state` | `ContextEntryVersion.state` (the only stored Entry state) | `EntryState` enum (`Active`, `Retracted`, `Superseded`, `Expired`) | `0x01` String using exact variant name | Required, non-null |
+| 28 | `invalidation_reason` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
 
-The actual additional Rust fields absent from the former 28-name projection are `memory_version_id`, `revision`, `state`, `rendered_content`, `epistemic_qualifiers`, `rendered_bytes`, and `temporal_ref`. The retired 28-name projection is therefore not a valid Rust-backed V1 shape.
+The retired 28-name projection is therefore not a valid Rust-backed V1 Entry shape. The seven actual Rust fields absent from that legacy projection are `memory_version_id`, `revision`, `state`, `rendered_content`, `epistemic_qualifiers`, `rendered_bytes`, and `temporal_ref`; they are covered by the authoritative 16-field Entry matrix above. Fields explicitly marked “Not encoded” MUST NOT be invented, assigned guessed types, or included in canonical bytes.
 
 **Fixed test vector (one Rust-typed Entry; exact bytes):** The Snapshot values are `context_id="ctx-α"`, `context_version_id="ver-1"`, `sequence=7`, `parent_version_id=None`, `schema_version="context-v1"`, `scope_fingerprint="scope-1"`, `canonical_watermarks=[{source:"zeta",partition:"p0",revision:3},{source:"alpha",partition:"p1",revision:4}]` (preserve this deliberately unsorted Vec order), `policy_epoch=9`, `committed_change_set_id="cs-1"`, `committed_at="2026-12-08T00:00:00Z"`, `actor_ref={actor_id:"actor-1"}`, `reason="test"`, `entry_count=1`, `budget_summary={entry_count:1,rendered_bytes:5}`. The single Entry is `{entry_id:"entry-1",memory_id:"mem-1",memory_version_id:"mv-1",revision:1,state:Active,tier:P1,priority:-2,activation_reason:"test",rendered_content:"hello",source_refs:["src-1"],evidence_refs:[],epistemic_qualifiers:["observed"],content_hash:"sha256:" + 64 zeroes,rendered_bytes:5,valid_time:Some(Instant("2026-12-01T00:00:00Z")),temporal_ref:Some({occurred_at:Unknown,valid_time:Interval{start:"2026-12-01T00:00:00Z",end:"2026-12-02T00:00:00Z"}})}`. All 15 Snapshot and 16 Entry slots are present; `parent_version_id` is encoded as explicit Null. The complete 819-byte input including the domain prefix is:
 

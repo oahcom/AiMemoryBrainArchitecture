@@ -617,40 +617,40 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 
 **嵌套对象与枚举布局：** `CanonicalWatermark`（`0x57`）恰好依次包含 `source: String`、`partition: String`、`revision: u64`。`canonical_watermarks` Vec 必须保持已提交顺序；`validate_watermarks` 会拒绝空白 source/partition 及重复 `(source, partition)`，但不会排序。`ActorRef`（`0x41`）恰好包含 `actor_id: OpaqueId`（String）。`ContextBudgetSummary`（`0x42`）恰好包含 `entry_count: usize`、`rendered_bytes: usize`（规范编码均为 `u64`）。`TemporalRef`（`0x54`）恰好按顺序包含 `occurred_at: TimeValue`、`valid_time: TimeValue`。`TimeValue` 是仅含一个成员的 Map：`Instant` -> String；`Interval` -> 含 `end`、`start` 两个成员的 Map（按原始 UTF-8 键顺序），值均为 String；`Unknown` -> Null。`EntryState` 与 `ContextTier` 使用精确 Rust variant 名称作为 String，不使用序号。`OpaqueId`、`ContextVersionId`、`ChangeSetId` 都是 String newtype。`usize` 必须范围检查并规范化为无符号 64 位，以保证跨架构 Profile 一致；`i32 priority` 符号扩展为 `i64`。这些 struct 不含浮点或布尔字段。所有数组严格保持 Vec 顺序；尤其不得对 `entries` 或 `canonical_watermarks` 排序。仅 Map 按原始 UTF-8 键字节排序。 字符串 MUST 是有效 UTF-8，并按原始字节参与哈希。V1 不执行任何 Unicode 规范化：禁止 NFC/NFD 转换、大小写折叠、trim、空白改写或换行转换。无效 UTF-8、整数溢出、重复 Map 键或声明的 entry_count 与实际 Entry 数量不一致时 MUST fail-closed。
 
-**已废弃的 28 名称 Entry 投影逐项对照：** 下表覆盖全部旧名称。只有明确映射到 Rust 字段的行才参与编码；Snapshot 级或隐式值不得在 Entry 对象中重复，缺失字段不得被合成。
+**全部 28 个已废弃 Entry 投影名称的对照矩阵：** 这是一个包含 28 行的处置矩阵，并不表示 Rust 模型具有 28 个 Entry 字段槽。每个历史名称均映射到其权威 Rust 来源及 V1 编码；不存在对应字段的名称明确标记为不编码。规范 V1 投影仍严格为 15 个 Snapshot 字段加上实际 `ContextEntryVersion` 的 16 个字段（共 31 个槽位）。不得合成不存在的字段。
 
-| 旧 28 字段名 | 当前 Rust-backed V1 映射 / 处置 |
-|---|---|
-| `entry_id` | `ContextEntryVersion.entry_id: OpaqueId` |
-| `context_id` | Snapshot 级 `ContextVersion.context_id`；不是 Entry 字段 |
-| `memory_id` | `ContextEntryVersion.memory_id: OpaqueId` |
-| `memory_version` | 实际字段改名为 `memory_version_id: OpaqueId` |
-| `rendering_ref` | 无对应字段；`rendered_content: String` 不是引用 |
-| `projection_schema_version` | 无对应字段 |
-| `tier` | `ContextEntryVersion.tier: ContextTier` |
-| `priority` | `ContextEntryVersion.priority: i32` |
-| `position` | 有序 `entries` Vec 中的隐式索引；不是 Entry 字段 |
-| `activation_reason` | `ContextEntryVersion.activation_reason: String` |
-| `activation_correlation_refs` | 无对应字段 |
-| `epistemic_status` | 无对应字段；`epistemic_qualifiers: Vec<String>` 不是状态枚举 |
-| `lifecycle_state` | 无独立字段；不得重复或重新解释 `state` |
-| `trust` | 无对应字段 |
-| `classification` | 无对应字段 |
-| `source_refs` | `ContextEntryVersion.source_refs: Vec<OpaqueId>` |
-| `evidence_refs` | `ContextEntryVersion.evidence_refs: Vec<OpaqueId>` |
-| `content_hash` | `ContextEntryVersion.content_hash: String` |
-| `token_estimate` | 无对应字段 |
-| `byte_size` | 无等价字段；`rendered_bytes` 衡量 rendered-content UTF-8 字节数，不得改名为 `byte_size` |
-| `activated_at` | 无对应字段 |
-| `expires_at` | 无对应字段 |
-| `valid_time` | `ContextEntryVersion.valid_time: Option<TimeValue>` |
-| `entry_revision` | 实际字段改名为 `revision: u64` |
-| `created_by_change_set_id` | 无对应字段 |
-| `last_changed_by_change_set_id` | 无对应字段 |
-| `entry_state` | `ContextEntryVersion.state: EntryState`（唯一持久化 Entry 状态）|
-| `invalidation_reason` | 无对应字段 |
+| # | 已废弃投影名称 | 权威 Rust 来源 / 处置 | Rust 类型 | V1 标签 / 编码 | Presence / 可空性 |
+|---:|---|---|---|---|---|
+| 1 | `entry_id` | `ContextEntryVersion.entry_id` | `OpaqueId` | `0x01` String | 必需、非空 |
+| 2 | `context_id` | Snapshot 字段 `ContextVersion.context_id`（#1）；不是 Entry 槽位 | `OpaqueId` | Snapshot 层 `0x01` String；不在 Entry 中重复 | Snapshot 层必需、非空 |
+| 3 | `memory_id` | `ContextEntryVersion.memory_id` | `OpaqueId` | `0x01` String | 必需、非空 |
+| 4 | `memory_version` | 实际字段改名为 `ContextEntryVersion.memory_version_id` | `OpaqueId` | `0x01` String | 必需、非空 |
+| 5 | `rendering_ref` | 无对应 Rust 字段；`rendered_content` 是内容而非引用 | — | 不编码 | 不是字段槽；不适用 Null |
+| 6 | `projection_schema_version` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 7 | `tier` | `ContextEntryVersion.tier` | `ContextTier` 枚举（`P0`–`P3`） | `0x01` String，使用精确 variant 名称 | 必需、非空 |
+| 8 | `priority` | `ContextEntryVersion.priority` | `i32` | `0x02` 有符号 `i64`，由 `i32` 符号扩展 | 必需、非空 |
+| 9 | `position` | 有序 Snapshot `entries` Vec 中的隐式索引；不是结构体字段 | — | 无独立标签或槽位；由数组顺序表达 | 隐式、不可空 |
+| 10 | `activation_reason` | `ContextEntryVersion.activation_reason` | `String` | `0x01` String | 必需、非空 |
+| 11 | `activation_correlation_refs` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 12 | `epistemic_status` | 无对应字段；`epistemic_qualifiers` 是 Vec，不是状态枚举 | — | 不编码 | 不是字段槽；不适用 Null |
+| 13 | `lifecycle_state` | 无独立字段；不得重复或重新解释 `state` | — | 不作为独立值编码 | 不是字段槽；不适用 Null |
+| 14 | `trust` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 15 | `classification` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 16 | `source_refs` | `ContextEntryVersion.source_refs` | `Vec<OpaqueId>` | `0x06` Array，元素为 `0x01` String；保持 Vec 顺序 | 必需、非空 |
+| 17 | `evidence_refs` | `ContextEntryVersion.evidence_refs` | `Vec<OpaqueId>` | `0x06` Array，元素为 `0x01` String；保持 Vec 顺序 | 必需、非空 |
+| 18 | `content_hash` | `ContextEntryVersion.content_hash` | `String` | `0x01` String | 必需、非空 |
+| 19 | `token_estimate` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 20 | `byte_size` | 无等价字段；`rendered_bytes` 衡量 rendered-content UTF-8 字节数，MUST NOT 改名为 `byte_size` | — | 不以此历史名称编码 | 不是字段槽；不适用 Null |
+| 21 | `activated_at` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 22 | `expires_at` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 23 | `valid_time` | `ContextEntryVersion.valid_time` | `Option<TimeValue>` | `0x00` Null 或按 `TimeValue` 布局编码的 `0x07` Map | 槽必需；值可空；`None` 编码为显式 Null |
+| 24 | `entry_revision` | 实际字段改名为 `ContextEntryVersion.revision` | `u64` | `0x03` 无符号 64 位整数 | 必需、非空 |
+| 25 | `created_by_change_set_id` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 26 | `last_changed_by_change_set_id` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 27 | `entry_state` | `ContextEntryVersion.state`（唯一持久化 Entry 状态） | `EntryState` 枚举（`Active`、`Retracted`、`Superseded`、`Expired`） | `0x01` String，使用精确 variant 名称 | 必需、非空 |
+| 28 | `invalidation_reason` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
 
-旧 28 名称投影中遗漏的实际 Rust 字段为 `memory_version_id`、`revision`、`state`、`rendered_content`、`epistemic_qualifiers`、`rendered_bytes`、`temporal_ref`。因此，旧 28 名称投影不是有效的 Rust-backed V1 形状。
+因此，已废弃的 28 名称投影不是有效的 Rust-backed V1 Entry 结构。旧投影遗漏的七个实际 Rust 字段为 `memory_version_id`、`revision`、`state`、`rendered_content`、`epistemic_qualifiers`、`rendered_bytes` 和 `temporal_ref`；它们已由上方权威 16 字段 Entry 矩阵覆盖。明确标记为“不编码”的字段 MUST NOT 被虚构、猜测类型或纳入规范字节流。
 
 **固定测试向量（一个 Rust 类型合法的 Entry；精确字节）：** Snapshot 值为 `context_id="ctx-α"`、`context_version_id="ver-1"`、`sequence=7`、`parent_version_id=None`、`schema_version="context-v1"`、`scope_fingerprint="scope-1"`、`canonical_watermarks=[{source:"zeta",partition:"p0",revision:3},{source:"alpha",partition:"p1",revision:4}]`（刻意不排序，必须保留 Vec 顺序）、`policy_epoch=9`、`committed_change_set_id="cs-1"`、`committed_at="2026-12-08T00:00:00Z"`、`actor_ref={actor_id:"actor-1"}`、`reason="test"`、`entry_count=1`、`budget_summary={entry_count:1,rendered_bytes:5}`。单个 Entry 为 `{entry_id:"entry-1",memory_id:"mem-1",memory_version_id:"mv-1",revision:1,state:Active,tier:P1,priority:-2,activation_reason:"test",rendered_content:"hello",source_refs:["src-1"],evidence_refs:[],epistemic_qualifiers:["observed"],content_hash:"sha256:" + 64 个零,rendered_bytes:5,valid_time:Some(Instant("2026-12-01T00:00:00Z")),temporal_ref:Some({occurred_at:Unknown,valid_time:Interval{start:"2026-12-01T00:00:00Z",end:"2026-12-02T00:00:00Z"}})}`。15 个 Snapshot 与 16 个 Entry 字段槽全部存在；`parent_version_id` 编码为显式 Null。包含域前缀的完整输入共 819 字节：
 
