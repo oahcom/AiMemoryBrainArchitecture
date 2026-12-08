@@ -3162,21 +3162,42 @@ def historical_archive_members(
     return members, []
 
 
+def _frontmatter_prefix_before_metadata(text: str) -> list[str] | None:
+    """Return raw frontmatter lines preceding `document_metadata:`, or None if absent."""
+    lines = _lf(text).split("\n")
+    if not lines or lines[0].strip() != "---":
+        return None
+    closing = next(
+        (i for i in range(1, len(lines)) if lines[i].strip() in ("---", "...")),
+        None,
+    )
+    if closing is None:
+        return None
+    block = lines[1:closing]
+    for i, line in enumerate(block):
+        if line == f"{GOVERNED_ENTRY}:":
+            return block[:i]
+    return None
+
+
 def _is_metadata_only_classified_edit(root: Path, merge_base: str, rel: str) -> bool:
-    """Return True only when an already-classified historical-archive file kept its body byte-identical."""
-    base_text = git(root, "show", f"{merge_base}:{rel}", nul=True)
-    if base_text is None:
-        return False
-    try:
-        head_text = (root / rel).read_text(encoding="utf-8")
-    except OSError:
+    """Return True only when an already-classified historical-archive file kept its
+    uncontrolled frontmatter prefix and line-ending-normalized body identical across
+    the merge-base and HEAD Git trees."""
+    base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
+    head_text = git(root, "show", f"HEAD:{rel}", raw=True)
+    if base_text is None or head_text is None:
         return False
     try:
         base_meta = read_metadata(base_text)
         head_meta = read_metadata(head_text)
-    except Exception:
+    except ParseError:
         return False
     if base_meta is None or head_meta is None:
+        return False
+    base_prefix = _frontmatter_prefix_before_metadata(base_text)
+    head_prefix = _frontmatter_prefix_before_metadata(head_text)
+    if base_prefix is None or head_prefix is None or base_prefix != head_prefix:
         return False
     return body_text(base_text) == body_text(head_text)
 
