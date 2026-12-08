@@ -1,7 +1,7 @@
 ---
 document_metadata:
   domain: architecture
-  role: reconciliation-appendix
+  role: reference
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
@@ -14,9 +14,9 @@ document_metadata:
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
@@ -29,7 +29,7 @@ document_metadata:
 
 This is the companion reconciliation ledger for `#3012`. It does not modify, replace, or reapprove `architecture-freeze-v3-contract.md`. This document remains `decision_status: Draft` and `canonical_status: Non-Canonical`; it is an evidence index, not a new architecture decision.
 
-The review baseline is `origin/release/2026-12-08 @ 9dd97672129a03de36a54a10a0d8ac8c75352068`. The work branch was rebased from the original `bb79adc92cf186bbd3acc7c081b1dff6561b1422` onto that latest release branch. This review reads repository evidence only; it does not modify `crates/**`, `scripts/ci/**`, `.github/**`, or either V3 freeze-contract file.
+The review baseline is `origin/release/2026-12-08 @ b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`. The work branch includes this release baseline; this reconciliation reads repository evidence only. It does not modify `crates/**`, `scripts/ci/**`, `.github/**`, or either V3 freeze-contract file.
 
 `13-engineering-decisions/architecture-freeze-v3-contract.en.md` Appendix D is the normative carrier for the frozen dependency matrix and historical conflict register. `scripts/ci/crate_layers.json` is the current implementation-rule source for CI layer numbering. These sources have distinct responsibilities: the CI JSON does not rewrite the V3 edge set, and V3 does not automatically turn a CI numbering difference into a new normative rule.
 
@@ -43,7 +43,7 @@ Cargo line references below identify the manifest evidence checked for this reco
 
 | # | Dependency edge | Evidence | Disposition |
 |---|---|---|---|
-| A1 | `agent-integration -> memory-runtime` | Sole `DEP-UP-04` exception at `crate_layers.json:72-78`; not declared in `crates/agent-integration/Cargo.toml:11-14` | `SUPERSEDED`: rule conflict only; retain the V3 target requirement |
+| A1 | `agent-integration -> memory-runtime` | Sole `DEP-UP-04` exception at `crate_layers.json:77-92`; not declared in `crates/agent-integration/Cargo.toml:11-14` | `SUPERSEDED`: rule conflict only; retain the V3 target requirement |
 
 ### Group B — twelve legacy baseline conflicts/omissions (12)
 
@@ -77,7 +77,7 @@ Non-conflict checks: `memory-compiler -> memory-event-store` is a normal product
 ### 2.1 Edge-by-edge reconciliation notes
 
 - **A1 — `agent-integration -> memory-runtime`**
-  - Rule evidence: `scripts/ci/crate_layers.json:72-78`; this is the only edge in `DEP-UP-04.exceptions`.
+  - Rule evidence: `scripts/ci/crate_layers.json:77-92`; this is the only edge in `DEP-UP-04.exceptions`.
   - Manifest evidence: `crates/agent-integration/Cargo.toml:11-14` does not declare this production dependency.
   - The disposition resolves only the rule conflict; it does not claim that the Cargo production edge has landed.
   - The V3 target remains unchanged and future implementation remains subject to its existing approval and acceptance.
@@ -174,7 +174,7 @@ Ruling: `scripts/ci/crate_layers.json` is authoritative for CI/layer numbering. 
 
 ## 4. BR-06 source ledger
 
-Repository-wide `git grep BR-06` finds only the Chinese freeze contract `:1234-1248`, the English freeze contract `:864-868`, and references in `AID-2027-017` / `AID-2027-018`. No standalone original red-team BR-06 diagnostic text is present in the repository. The existing freeze-contract record explicitly declines to infer or reconstruct BR-06 requirements.
+At baseline `b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`, repository-wide `git grep -n 'BR-06'` returns 32 matches across exactly seven files (complete line inventory): `13-engineering-decisions/architecture-freeze-v3-contract.md:43,50,94,1234,1238,1242,1244-1245`; `13-engineering-decisions/architecture-freeze-v3-contract.en.md:45,864,866,868`; `14-ai-development/work-items/AID-2027-017/manifest.yaml:2,9,33,53,88`; `14-ai-development/work-items/AID-2027-017/prompt-v1.md:3,11,29-30,32`; `14-ai-development/work-items/AID-2027-017/session-evidence.md:49,51,64,71`; `14-ai-development/work-items/AID-2027-018/prompt-v1.md:584,586,588,590-591`; and `14-ai-development/work-items/INDEX.md:618`. The freeze-contract matches preserve the identifier/status and explicitly decline to infer or reconstruct the finding. The AID-2027-017/018 matches are task, prompt, and retrospective evidence references—not an independent original red-team finding. Therefore no standalone original BR-06 red-team source text exists in the repository: `NOT-IN-REPO`. These references and neighboring BR findings must not be presented as the missing original or used to fabricate external wording.
 
 **Status: `NOT-IN-REPO`.** This appendix does not fabricate external BR-06 wording or infer its content from neighboring BR numbers. Reconcile the original text only when the authoritative red-team source is available.
 

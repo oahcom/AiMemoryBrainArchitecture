@@ -1,7 +1,7 @@
 ---
 document_metadata:
   domain: architecture
-  role: reconciliation-appendix
+  role: reference
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
@@ -14,9 +14,9 @@ document_metadata:
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
@@ -29,7 +29,7 @@ document_metadata:
 
 本文是 `#3012` 的伴生核销台账，不修改、替代或重新批准 `architecture-freeze-v3-contract.md`。本文自身保持 `decision_status: Draft` 与 `canonical_status: Non-Canonical`；它是证据索引，不是新的架构决策。
 
-本次审查基线为 `origin/release/2026-12-08 @ 9dd97672129a03de36a54a10a0d8ac8c75352068`。工作分支从原始 `bb79adc92cf186bbd3acc7c081b1dff6561b1422` 前进后 rebase 到该最新发布分支。核验只读仓库内容；未修改 `crates/**`、`scripts/ci/**`、`.github/**` 或 V3 冻结契约文件。
+本次审查基线为 `origin/release/2026-12-08 @ b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`。工作分支包含该发布基线；核验只读仓库内容。本文不修改 `crates/**`、`scripts/ci/**`、`.github/**` 或 V3 冻结契约文件。
 
 `13-engineering-decisions/architecture-freeze-v3-contract.md` 附录 D 是冻结依赖矩阵与历史冲突登记的规范载体。`scripts/ci/crate_layers.json` 是当前 CI 分层规则/编号的实现规则来源。两者职责不同：CI JSON 不重写 V3 依赖边集合，V3 也不把 CI 编号差异自动变成新规范。
 
@@ -43,7 +43,7 @@ document_metadata:
 
 | # | 依赖边 | 证据 | 裁定 |
 |---|---|---|---|
-| A1 | `agent-integration -> memory-runtime` | `crate_layers.json:72-78` 的 `DEP-UP-04` 唯一例外；`crates/agent-integration/Cargo.toml:11-14` 当前未声明 | `SUPERSEDED`：仅规则冲突已解决；V3 目标要求保留 |
+| A1 | `agent-integration -> memory-runtime` | `crate_layers.json:77-92` 的 `DEP-UP-04` 唯一例外；`crates/agent-integration/Cargo.toml:11-14` 当前未声明 | `SUPERSEDED`：仅规则冲突已解决；V3 目标要求保留 |
 
 ### B 组：十二项旧基线冲突/漏登（12）
 
@@ -77,7 +77,7 @@ document_metadata:
 ### 2.1 逐边核销说明
 
 - **A1 — `agent-integration -> memory-runtime`**
-  - 规则证据：`scripts/ci/crate_layers.json:72-78`，`DEP-UP-04` 的 exceptions 数组仅含此边。
+  - 规则证据：`scripts/ci/crate_layers.json:77-92`，`DEP-UP-04` 的 exceptions 数组仅含此边。
   - Manifest 证据：`crates/agent-integration/Cargo.toml:11-14` 未声明该生产依赖。
   - 结论只覆盖规则禁令冲突；不得声称 Cargo 生产边已经落地。
   - V3 冻结目标不变，后续实现仍须遵循原有审批与验收。
@@ -174,7 +174,7 @@ document_metadata:
 
 ## 4. BR-06 来源台账
 
-仓库 `git grep BR-06` 仅命中冻结契约中文文件 `:1234-1248`、英文文件 `:864-868` 以及 `AID-2027-017` / `AID-2027-018` 的引用。仓库没有独立的原始红队 BR-06 诊断文本。冻结契约现有记录明确说明不推断、不补写 BR-06 要求。
+在基线 `b8a19a0b06ae1704bb2fb061dcde3bf07daa7159` 上执行仓库范围 `git grep -n 'BR-06'`，共得到 32 个命中，分布于以下 7 个文件（以下为全部精确行号）：`13-engineering-decisions/architecture-freeze-v3-contract.md:43,50,94,1234,1238,1242,1244-1245`；`13-engineering-decisions/architecture-freeze-v3-contract.en.md:45,864,866,868`；`14-ai-development/work-items/AID-2027-017/manifest.yaml:2,9,33,53,88`；`14-ai-development/work-items/AID-2027-017/prompt-v1.md:3,11,29-30,32`；`14-ai-development/work-items/AID-2027-017/session-evidence.md:49,51,64,71`；`14-ai-development/work-items/AID-2027-018/prompt-v1.md:584,586,588,590-591`；`14-ai-development/work-items/INDEX.md:618`。其中冻结契约命中是 BR-06 编号/状态与“不推断、不补写”的待核验记录；AID-2027-017/018 的命中是任务、提示词和回顾性证据引用，不是独立原始红队发现文本。故仓内没有可作为独立原文的 BR-06 红队材料，结论为 `NOT-IN-REPO`；不得把这些引用或相邻 BR 内容包装成原文，也不得虚构仓外原文。
 
 **Status: `NOT-IN-REPO`.** 本附录不虚构仓外 BR-06 原文，也不从相邻 BR 编号推测其内容。待获得权威红队来源后再进行原文核验。
 
