@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 441 executed and skipped test cases.
-EXPECTED_AGGREGATE = 441
+# Aggregate contract: 443 executed and skipped test cases.
+EXPECTED_AGGREGATE = 443
 
 
 def doc(body: str) -> str:
@@ -3082,6 +3082,48 @@ def run_historical_archive_p2() -> None:
             not any("phase-3.6-test.md" in e for e in meta_only_errors),
             f"  errors: {meta_only_errors}",
         )
+
+        # A valid status retirement cannot be combined with a trailing
+        # frontmatter key, even when the resulting metadata still parses.
+        _git(root, "reset", "--hard", base_classified)
+        classified.write_text(
+            classified.read_text(encoding="utf-8").replace(
+                "decision_status: Approved\n",
+                "decision_status: Under-Review\n      forged_trailing_key: true\n",
+                1,
+            ),
+            encoding="utf-8",
+        )
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "retire status and append frontmatter key")
+        trailing_key_errors = gate.historical_archive_change_errors(root, base_classified)
+        record(
+            "DM14-P2b status retirement with trailing frontmatter key is rejected",
+            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in trailing_key_errors),
+            f"  errors: {trailing_key_errors}",
+        )
+
+        # YAML treats an inline comment as trivia; the retirement exception
+        # must nevertheless reject it as non-canonical source syntax.
+        _git(root, "reset", "--hard", base_classified)
+        classified.write_text(
+            classified.read_text(encoding="utf-8").replace(
+                "decision_status: Approved",
+                "decision_status: Under-Review  # forged inline comment",
+                1,
+            ),
+            encoding="utf-8",
+        )
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "retire status with inline comment")
+        inline_comment_errors = gate.historical_archive_change_errors(root, base_classified)
+        record(
+            "DM14-P2b decision_status inline comment injection is rejected",
+            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in inline_comment_errors),
+            f"  errors: {inline_comment_errors}",
+        )
+
+        _git(root, "reset", "--hard", base_classified)
 
         classified.write_text(
             classified.read_text(encoding="utf-8") + "body mutation\n",

@@ -3168,6 +3168,9 @@ _MACHINE_APPROVERS = frozenset({
     "user-authorized operator (delegated by account owner)",
 })
 
+_DECISION_STATUS_BASE_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: Approved\Z")
+_DECISION_STATUS_HEAD_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: (?:Under-Review|Draft)\Z")
+
 
 def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bool:
     """Allow retiring a machine-stamped Approved status on an already-classified
@@ -3194,7 +3197,15 @@ def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bo
     if len(base_lines) != len(head_lines):
         return False
     diffs = [(b, h) for b, h in zip(base_lines, head_lines) if b != h]
-    return len(diffs) == 1 and diffs[0][0].lstrip().startswith("decision_status:") and diffs[0][1].lstrip().startswith("decision_status:")
+    if len(diffs) != 1:
+        return False
+    base_match = _DECISION_STATUS_BASE_RE.fullmatch(diffs[0][0])
+    head_match = _DECISION_STATUS_HEAD_RE.fullmatch(diffs[0][1])
+    return (
+        base_match is not None
+        and head_match is not None
+        and base_match.group("indent") == head_match.group("indent")
+    )
 
 
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
