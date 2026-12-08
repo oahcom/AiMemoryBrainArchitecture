@@ -3,11 +3,14 @@ from __future__ import annotations
 
 import os
 import pathlib
+import sys
 import shutil
 import subprocess
 import tempfile
 import unittest
 from unittest import mock
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import pure_arch_guard as guard
 import pure_arch_policy as policy
@@ -17,7 +20,7 @@ BASE = "1" * 40
 HEAD = "2" * 40
 MERGE_BASE = "3" * 40
 DIFF_COMMAND = (
-    "git", "diff", "--name-status", "-z", "--find-renames", MERGE_BASE, HEAD
+    "git", "diff", "--name-status", "-z", "--find-renames", "--find-copies-harder", MERGE_BASE, HEAD
 )
 
 
@@ -38,7 +41,7 @@ class TemporaryGitRepository:
     """A real worktree plus bare origin for exercising guard.enforce end to end."""
 
     def __init__(self, files: dict[str, str]):
-        self.temp = tempfile.TemporaryDirectory(prefix="pure-arch-guard-", dir="/var/tmp")
+        self.temp = tempfile.TemporaryDirectory(prefix="pure-arch-guard-")
         self.root = pathlib.Path(self.temp.name)
         self.remote = self.root / "remote.git"
         self.work = self.root / "work"
@@ -256,13 +259,7 @@ class PureArchGuardTests(unittest.TestCase):
             ).stdout
             self.assertTrue(any(kind == "C" for kind, _ in guard._paths(raw_copy)), raw_copy)
             fixture.git("checkout", "--detach", copy_base)
-            real_git = guard._git
-            def git_with_copy_detection(*args):
-                if args and args[0] == "diff":
-                    args = (*args, "--find-copies-harder")
-                return real_git(*args)
-            with mock.patch.object(guard, "_git", side_effect=git_with_copy_detection):
-                self.assertEqual(guard.enforce(copy_base, copy_head), 1)
+            self.assertEqual(guard.enforce(copy_base, copy_head), 1)
 
             for forbidden in ("nested/CARGO.TOML", "deep/CoRe.Rs"):
                 fixture.write(forbidden, "new forbidden asset\n")

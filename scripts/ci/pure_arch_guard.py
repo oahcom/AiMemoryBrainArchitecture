@@ -53,7 +53,7 @@ def enforce(base: str, head: str) -> int:
     merge_base = _git("merge-base", base, head).decode("ascii").strip()
     if not _SHA.fullmatch(merge_base):
         raise RuntimeError("git merge-base returned an invalid commit SHA")
-    diff = _git("diff", "--name-status", "-z", "--find-renames", merge_base, head)
+    diff = _git("diff", "--name-status", "-z", "--find-renames", "--find-copies-harder", merge_base, head)
     violations = []
     for status, paths in _paths(diff):
         for path in paths:
