@@ -51,18 +51,27 @@ All security-critical decisions—authorization grants/denials, long-term memory
 
 Strictly aligned with `security-and-identity-overview.md` (L176), `global-forget-target-inventory-and-completion-evidence.md` (§11), and `forget-retention-backup-and-erasure-policy.md`:
 
-### 3.1 Mandatory Fields (Fail-Closed on Omission)
+### 3.1 Mandatory Fields & Class-Specific Approval Matrix (Preserving §11 Minimum Contract)
 
-Every `PolicyException` record MUST contain all of the following fields; any missing or malformed field invalidates the exception and reopens the underlying operation:
+Preserving `global-forget-target-inventory-and-completion-evidence.md` §11 as the minimum normative contract and extending it with audit-ledger cryptographic bindings, every `PolicyException` record MUST contain all of the following fields (any omission or malformation invalidates the exception and forces `Reopened`):
 
 1. `exception_id`: Unique immutable identifier.
-2. `target_binding`: Exact `TargetId`, `ScopeRef`, and affected operation/Forget ID (wildcard or global perpetual exceptions are forbidden).
-3. `independent_approver`: Named approver identity satisfying **separation of duties** (`requester != independent_approver`, e.g., Security/Privacy Officer, Legal Counsel, or Architecture Owner per residual domain).
-4. `rationale`: Concrete legal, statutory-hold, or technical basis explaining why normal confirmation cannot be achieved.
-5. `risk_owner`: Named accountable owner responsible for tracking remediation and review.
-6. `compensating_controls`: Specific active controls isolating the residual data or capability (e.g., legal-hold isolation vault blocking index/context/retrieval/training flow, or disabling an `UNSUPPORTED` adapter).
-7. `issued_at` & `expires_at`: Explicit finite UTC validity window (`expires_at > issued_at`). Perpetual or unbounded exceptions are strictly forbidden.
-8. `audit_evidence_digest`: Cryptographic digest linking the approval record to the immutable audit ledger.
+2. `target_binding`: Exact operation/Forget ID, `TargetId`(s), `ScopeRef`, and explicit **residual data class** (wildcard or global perpetual exceptions are forbidden).
+3. `unmet_requirement_and_impossibility`: Exact unmet action/evidence and concrete explanation of why technical completion cannot be achieved.
+4. `rationale_and_risk_assessment`: Machine-readable reason code, legal/statutory-hold basis, and documented risk assessment.
+5. `approving_authority_and_independent_reviewer`: Named class-specific approving authority AND named independent reviewer satisfying **separation of duties**:
+   - **Class-specific approval matrix (per §11)**:
+     - Legal hold: `Legal + Privacy`
+     - Backup delay: `Storage owner + Privacy/Security`
+     - External non-response: `Privacy/Legal + data owner + Security`
+     - Regulatory retention: `Legal/Privacy + audit owner`
+     - Availability exception: `Service owner + Security` (plus `Privacy` if retention is involved)
+     - Provider retention: `Legal/Privacy + Security + product/data owner`
+   - **Hard prohibitions**: An operator or request handler MUST NOT self-approve (`requester != independent_reviewer`); Owner I (Security Architect) acting alone MUST NOT accept legal or privacy risk.
+6. `validity_and_revocation_bounds`: Explicit `effective_time` (`issued_at`), finite `hard_expiry` (`expires_at > issued_at`), scheduled `review_date`, and explicit `revocation_condition` (perpetual or unbounded exceptions are strictly forbidden).
+7. `compensating_controls`: Concrete active controls enforcing **isolation**, **encryption**, **access restriction**, and **no-derivation / no-delivery** boundaries (blocking index, Context, retrieval, training, and normal backup propagation; or disabling an `UNSUPPORTED` adapter).
+8. `risk_owner_and_user_disclosure`: Named accountable `risk_owner` plus explicit `user_disclosure` requirement and disclosure status.
+9. `signed_audit_record_and_digest`: Cryptographically **signed audit record** plus its RFC 8785 JCS `audit_evidence_digest` linked to the immutable audit ledger.
 
 ### 3.2 Lifecycle State Machine
 

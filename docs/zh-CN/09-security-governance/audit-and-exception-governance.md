@@ -51,18 +51,27 @@ document_metadata:
 
 与 `security-and-identity-overview.md`（L176）、`global-forget-target-inventory-and-completion-evidence.md`（§11）及 `forget-retention-backup-and-erasure-policy.md` 严格对齐：
 
-### 3.1 必填字段（缺失即 Fail-Closed）
+### 3.1 必填字段与按类审批矩阵（完整保留 §11 最小契约）
 
-每条 `PolicyException` 记录必须包含以下全部字段；任何缺失或畸形均使该例外失效并重开对应操作：
+完整保留 `global-forget-target-inventory-and-completion-evidence.md` §11 作为最小规范契约，并叠加审计账本密码学绑定要求；每条 `PolicyException` 记录必须包含以下全部字段（任何缺失或畸形均使例外失效并强制回退至 `Reopened`）：
 
 1. `exception_id`：唯一不可变标识。
-2. `target_binding`：精确的 `TargetId`、`ScopeRef` 与受影响操作/Forget ID（禁止通配符或全局永久例外）。
-3. `independent_approver`：满足**职责分离（SoD）**的独立审批人身份（`requester != independent_approver`，如安全/隐私官、法务顾问或对应域 Architecture Owner）。
-4. `rationale`：说明为何无法达成常规技术确认的具体法律、法定保全或技术依据。
-5. `risk_owner`：负责跟踪整改与复审的具名责任人。
-6. `compensating_controls`：隔离残余数据或能力的具体有效补偿控制（如将法定保全副本隔离于独立库并阻断索引/上下文/检索/训练流，或禁用 `UNSUPPORTED` 适配器）。
-7. `issued_at` 与 `expires_at`：显式有限 UTC 有效期窗口（`expires_at > issued_at`），严禁永久或无期限例外。
-8. `audit_evidence_digest`：将审批记录绑定至不可变审计账本的密码学摘要。
+2. `target_binding`：精确的操作/Forget ID、`TargetId` 集合、`ScopeRef` 以及显式**残余数据类别（residual data class）**（禁止通配符或全局永久例外）。
+3. `unmet_requirement_and_impossibility`：精确的未满足动作/证据项及无法完成技术擦除的具体原因。
+4. `rationale_and_risk_assessment`：机读原因码、法律/法定保全依据与书面风险评估。
+5. `approving_authority_and_independent_reviewer`：按残余类别指定的具名审批权威与独立复核人，强制满足**职责分离（SoD）**：
+   - **按类审批矩阵（沿用 §11）**：
+     - 法定保全（Legal hold）：`Legal + Privacy`
+     - 备份延迟（Backup delay）：`Storage owner + Privacy/Security`
+     - 外部接收方无响应（External non-response）：`Privacy/Legal + data owner + Security`
+     - 监管留存（Regulatory retention）：`Legal/Privacy + audit owner`
+     - 可用性例外（Availability exception）：`Service owner + Security`（若涉及留存则须叠加 `Privacy`）
+     - 外部提供商留存（Provider retention）：`Legal/Privacy + Security + product/data owner`
+   - **硬性禁令**：操作员或请求处理者严禁自审批（`requester != independent_reviewer`）；Owner I（安全架构师）严禁单方面接受法律或隐私风险。
+6. `validity_and_revocation_bounds`：显式生效时间（`effective_time`/`issued_at`）、有限硬过期时间（`hard_expiry`/`expires_at > issued_at`）、复审日期（`review_date`）与撤销条件（`revocation_condition`），严禁永久或无期限例外。
+7. `compensating_controls`：明确落实**隔离（isolation）**、**加密（encryption）**、**访问受限（access restriction）**与**禁止衍生/禁止投递（no-derivation / no-delivery）**控制（阻断索引、上下文、检索、训练与常规备份传播，或禁用 `UNSUPPORTED` 适配器）。
+8. `risk_owner_and_user_disclosure`：具名责任人（`risk_owner`）与显式**用户披露要求（user disclosure）**及披露状态。
+9. `signed_audit_record_and_digest`：经密码学**签名的审计记录（signed audit record）**及其绑定至不可变审计账本的 RFC 8785 JCS 摘要（`audit_evidence_digest`）。
 
 ### 3.2 生命周期状态机
 
