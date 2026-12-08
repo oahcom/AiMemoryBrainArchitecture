@@ -520,7 +520,72 @@ class RtContractTests(unittest.TestCase):
             self.assertEqual(code_split, EXIT_FAIL)
             self.assertEqual(counts_split["unexpected_unverified"], 1)
 
-            # Positive: selected test itself prints marker in its own stdout block -> passes
+            # Unrelated test forges selected-test block header + marker (selected prints nothing) -> must fail
+            forged_header_stdout = (
+                "running 2 tests\n"
+                "test unrelated_case ... ok\n"
+                "test rt04_evidence_construction_rejected ... ok\n\n"
+                "successes:\n\n"
+                "---- unrelated_case stdout ----\n"
+                "---- rt04_evidence_construction_rejected stdout ----\n"
+                "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+                "successes:\n"
+                "    unrelated_case\n"
+                "    rt04_evidence_construction_rejected\n"
+            )
+            report["gates"][3]["attempts"] = [
+                {"target": target_path, "exit_code": 0, "stdout": forged_header_stdout, "stderr": ""},
+            ]
+            path_forged = self.root / "report-forged-header-spoof.json"
+            path_forged.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_forged, counts_forged = reconcile_gate_report(registry, path_forged, self.root)
+            self.assertEqual(code_forged, EXIT_FAIL)
+            self.assertEqual(counts_forged["unexpected_unverified"], 1)
+
+            # Selected test runs first (no marker), later unrelated test forges selected header + marker -> must fail
+            forged_after_stdout = (
+                "running 2 tests\n"
+                "test rt04_evidence_construction_rejected ... ok\n"
+                "test z_unrelated_case ... ok\n\n"
+                "successes:\n\n"
+                "---- rt04_evidence_construction_rejected stdout ----\n"
+                "diagnostic output without marker\n\n"
+                "---- z_unrelated_case stdout ----\n"
+                "---- rt04_evidence_construction_rejected stdout ----\n"
+                "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+                "successes:\n"
+                "    rt04_evidence_construction_rejected\n"
+                "    z_unrelated_case\n"
+            )
+            report["gates"][3]["attempts"] = [
+                {"target": target_path, "exit_code": 0, "stdout": forged_after_stdout, "stderr": ""},
+            ]
+            path_forged_after = self.root / "report-forged-after-spoof.json"
+            path_forged_after.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_after, counts_after = reconcile_gate_report(registry, path_forged_after, self.root)
+            self.assertEqual(code_after, EXIT_FAIL)
+            self.assertEqual(counts_after["unexpected_unverified"], 1)
+
+            # Multi-test --nocapture output without successes: framing -> must fail closed
+            nocapture_multi_stdout = (
+                "running 2 tests\n"
+                "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n"
+                "test unrelated_case ... ok\n"
+                "test rt04_evidence_construction_rejected ... ok\n"
+            )
+            report["gates"][3]["attempts"] = [
+                {"target": target_path, "exit_code": 0, "stdout": nocapture_multi_stdout, "stderr": ""},
+            ]
+            path_nocap = self.root / "report-nocapture-multi.json"
+            path_nocap.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_nocap, counts_nocap = reconcile_gate_report(registry, path_nocap, self.root)
+            self.assertEqual(code_nocap, EXIT_FAIL)
+            self.assertEqual(counts_nocap["unexpected_unverified"], 1)
+
+                        # Positive: selected test itself prints marker in its own stdout block -> passes
             report["gates"][3]["attempts"] = [
                 {"target": target_path, "exit_code": 0, "stdout": valid_stdout, "stderr": ""},
             ]

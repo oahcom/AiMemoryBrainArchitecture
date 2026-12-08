@@ -479,34 +479,58 @@ def _selector_passed_in_output(target, selector, output):
     return False
 
 
+def _rust_selector_matches_case(case_name, selector):
+    return case_name == selector or case_name.endswith("::" + selector)
+
+
 def _rust_selector_scoped_output(selector, output):
-    """Return status line + captured stdout belonging strictly to selector when --show-output blocks exist."""
+    """Return status line + authenticated captured stdout strictly belonging to selector.
+
+    Because Rust libtest ``--show-output`` does not escape captured test stdout, any
+    ``---- <selector> stdout ----`` line appearing after another test's stdout block
+    is unauthenticated and could be forged by that unrelated test. We therefore:
+    1. When ``successes:``/``failures:`` is present, only accept a ``---- <case> stdout ----``
+       block if it is the very first non-empty line in that section and ``<case>`` matches
+       ``selector``, stopping at the first subsequent block header or section footer.
+       If another test's stdout block precedes ``selector``, fail closed.
+    2. When no ``successes:``/``failures:`` section is present, fail closed if multiple
+       tests executed in ``status_section``.
+    """
     parts = re.split(r"(?m)^(?:successes|failures):\s*$", output, maxsplit=1)
     status_section = parts[0]
-    if len(parts) < 2:
-        return output
-    tail = parts[1]
-    block_header = re.compile(r"(?m)^----\s+(\S+)\s+stdout\s+----\s*$")
-    matches = list(block_header.finditer(tail))
-    if not matches:
-        return output
     sel_status = [
         line for line in status_section.splitlines()
         if re.match(r"^test\s+(?:\S+::)?" + re.escape(selector) + r"\s+\.\.\.\s+ok$", line)
     ]
-    scoped_chunks = list(sel_status)
-    end_marker = re.compile(r"(?m)^(?:successes|failures):\s*$|^test result:")
-    for idx, match in enumerate(matches):
-        case_name = match.group(1)
-        if case_name == selector or case_name.endswith("::" + selector):
-            start = match.end()
-            end = matches[idx + 1].start() if idx + 1 < len(matches) else len(tail)
-            chunk = tail[start:end]
-            em = end_marker.search(chunk)
-            if em:
-                chunk = chunk[:em.start()]
-            scoped_chunks.append(chunk)
-    return "\n".join(scoped_chunks)
+    if len(parts) < 2:
+        run_match = re.search(r"(?m)^running\s+(\d+)\s+tests?\s*$", status_section)
+        if run_match and int(run_match.group(1)) > 1:
+            return "\n".join(sel_status)
+        other_cases = [
+            m.group(1)
+            for m in re.finditer(r"(?m)^test\s+(\S+)\s+\.\.\.\s+(?:ok|FAILED|ignored)\b", status_section)
+            if not _rust_selector_matches_case(m.group(1), selector)
+        ]
+        if other_cases:
+            return "\n".join(sel_status)
+        return output
+
+    tail = parts[1].lstrip("\r\n")
+    if not tail:
+        return "\n".join(sel_status)
+    first_line, _, remainder = tail.partition("\n")
+    first_match = re.match(r"^----\s+(\S+)\s+stdout\s+----\s*$", first_line)
+    if not first_match or not _rust_selector_matches_case(first_match.group(1), selector):
+        return "\n".join(sel_status)
+
+    block_end = re.compile(
+        r"(?m)^----\s+\S+\s+stdout\s+----\s*$|"
+        r"^(?:successes|failures):\s*$|"
+        r"^test result:"
+    )
+    end_match = block_end.search(remainder)
+    chunk = remainder[:end_match.start()] if end_match else remainder
+    return "\n".join(sel_status + [chunk])
 
 
 def _attempt_matches_marker(target, selector, marker, output):
