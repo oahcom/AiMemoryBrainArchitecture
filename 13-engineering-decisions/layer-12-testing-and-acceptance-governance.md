@@ -80,7 +80,7 @@ document_metadata:
 | **Axis 3：V3 覆盖完整态** | `UNVERIFIED` / `PARTIAL` / `PROVEN` | `rt-evidence-ledger.md` + `rt_contract.json` | 仅当 `Axis 1 == DESIGN_FROZEN` **且** `Axis 2 == PASS` **且** `coverage_complete == true`（零同义反复、零跳测、零绕过生产路径）时，方可晋升为 `PROVEN` |
 
 ### 2.2 诚实度与防假绿不变量（Fail-Closed Integrity）
-1. **CI 绿灯 ≠ `PROVEN`**：`rt_gates.json` 汇报 `PASSED`（如当前 20/20 可执行命令退出 0）仅证明 Axis 2，若 `rt_contract.json` 标记 `coverage_complete: false`，则 Axis 3 MUST 保持 `PARTIAL` / `UNVERIFIED`。
+1. **CI 绿灯 ≠ `PROVEN`**：`scripts/ci/check_rt_gates.py` 针对 `rt_gates.json` 注册项汇报 `PASSED`（如当前 20/20 可执行命令退出 0）仅证明 Axis 2，若 `rt_contract.json` 标记 `coverage_complete: false`，则 Axis 3 MUST 保持 `PARTIAL` / `UNVERIFIED`。
 2. **SHA 绑定与防陈旧**：任何 `PROVEN` 或 `PASS` 宣称 MUST 绑定精确 40 位 `Last verified` SHA；触及目标规范、测试或实现路径的 PR 必须同步刷新对应条目，否则自动降级为 `UNVERIFIED`。
 3. **证据脱敏**：测试日志与验收产物 MUST 遵循 Layer-11 零泄漏红线，严禁包含凭据或已遗忘目标明文。
 
@@ -91,14 +91,14 @@ document_metadata:
 | 架构域与核心不变量 | 归属 Owner | 关联 `TC` / `RT` | 当前覆态（实测基线） | 可证伪纯架构验收判据（待解冻 Rust / 跨层补齐） |
 |---|---|---|---|---|
 | **01/03/10 单 UoW 原子提交与 7-Port 回滚**（`B1`/`FC-01`） | D / A | `TC-04` / `RT-01` | `PARTIAL`（缺 `AdmissionLedgerPort` 纳入单一 `ActiveWriteTx`） | 任一 Port 注入故障时 7-Port 状态 100% 原子回滚，无第二连接/嵌套事务或未确认成功回执 |
-| **02/09 领域身份、证据构造防绕过与授权边界** | B / I | `TC-01`, `TC-02` / `RT-04`, `RT-06` | `RT-04: PROVEN`；`RT-06: PARTIAL` | 证据结构拒绝 `serde` 反序列化与未校验构造；`PermissionEpoch` 推进后陈旧证据 100% 失效 |
-| **03/05/09/10 D 权威门控、并发遗忘/读/索引隔离与游标域隔离**（`B4`/`FC-05`） | D / F / I | `TC-04`, `TC-05` / `RT-02`, `RT-03`, `RT-05` | `PARTIAL`（含 `bmcp-server` 读路径未接 `VerifiedReadAuthority` 债务） | FTS 写入严格受 D 权威门控；并发 Forget/Read/Index 零脑裂；四类游标/纪元域严格隔离且拒绝跨租户重放 |
-| **03/09/10 在线 T1 Forget、T2 长读重试维护与 WAL/备份清理审计**（`B4`/`FC-05`） | D / I | `TC-04`, `TC-05` / `RT-12`, `RT-13`, `RT-14` | `PARTIAL` | T1 在线遗忘不阻塞于 `VACUUM`/全局关连；T2 维护遇长读安全重试；WAL/SHM/Journal/Backup 清理状态可独立审计且遗忘暴露 `== 0` |
-| **05 检索水位线单点转换与跨租户未授权拦截**（`B3`/`FC-04`） | F / H / I | `TC-02`, `TC-05` / `RT-07`, `RT-16` | `PARTIAL`（缺 `RT-07` zero-generation 断言与生产读路径接入） | `IndexWatermark -> DerivedIndexWatermark` 单点转换保留空洞/未知态；未授权主体跨租户检索/读 100% Fail-Closed |
-| **06 上下文多轮历史序、Thinking 隔离、三档缓存语义等价与尾轮转** | G / C | `TC-05` / `RT-08`, `RT-09`, `RT-10`, `RT-11` | `PARTIAL`（`RT-08` 纯同义反复伪覆盖；`RT-09`/`RT-10` 局部伪覆盖） | 移除同义反复断言并接入真实 Stage 转换函数：多轮历史序完整、Thinking 隔离、三档缓存满足 5 项语义等价、尾轮转整轮保留 `ToolCall`/`ToolResult` |
-| **07/08/09 BMCP 传输身份、Untrusted 污点传播与协议/Schema 对齐门禁** | H / I / F / G | `TC-02`, `TC-03` / `RT-15`, `RT-17`, `RT-18` | `PARTIAL`（含 per-tool `OutputSchema` 与 `VerifiedReadAuthority` 债务） | 拒绝不可信 `params.principal_id` 仅认 `TransportContext`；`Untrusted` 污点贯穿检索/读/压缩/投影；`Schema<->Dispatch<->Authz` 与 `OutputSchema<->Return` 全量负例通过 |
-| **01/04 Compiler 去存储分层隔离** | A / E | `TC-03` / `RT-19` | `PARTIAL` | `memory-compiler` 彻底移除 `rusqlite` 依赖与默认特性 `default = ["sqlite"]`，编译与依赖图检查 100% 通过 |
-| **01/10 14-Crate（+ `brain-bench`）依赖图、跨分区快照共同切面与并发压力收敛**（`B2`/`B5`/`FC-02/03/06/07`） | A / D | `TC-05` / `RT-20` | `PARTIAL`（`RT-20` `nt10.rs` 含 3 项 `ScenarioOutcome::unsupported`） | 完整 14-crate 与 `brain-bench` workspace 成员、benchmark manifest/目标及并发基准可执行检查全量通过；跨分区缺参与者即 Fail-Closed；`nt10.rs` 长读 WAL、T2 物理清理延迟与崩溃恢复全量执行且 `0 unsupported` |
+| **02/09 领域身份、证据构造防绕过与授权边界** | B / I | `TC-01`, `TC-02`, `TC-10` / `RT-04`, `RT-06` | `RT-04: PROVEN`；`RT-06: PARTIAL` | 证据结构拒绝 `serde` 反序列化与未校验构造；`PermissionEpoch` 推进后陈旧证据 100% 失效 |
+| **03/05/09/10 D 权威门控、并发遗忘/读/索引隔离与游标域隔离**（`B4`/`FC-05`） | D / F / I | `TC-04`, `TC-05`, `TC-06` / `RT-02`, `RT-03`, `RT-05` | `PARTIAL`（含 `bmcp-server` 读路径未接 `VerifiedReadAuthority` 债务） | FTS 写入严格受 D 权威门控；并发 Forget/Read/Index 零脑裂；四类游标/纪元域严格隔离且拒绝跨租户重放 |
+| **03/09/10 在线 T1 Forget、T2 长读重试维护与 WAL/备份清理审计**（`B4`/`FC-05`） | D / I | `TC-06` / `RT-12`, `RT-13`, `RT-14` | `PARTIAL` | T1 在线遗忘不阻塞于 `VACUUM`/全局关连；T2 维护遇长读安全重试；WAL/SHM/Journal/Backup 清理状态可独立审计且遗忘暴露 `== 0` |
+| **05 检索水位线单点转换与跨租户未授权拦截**（`B3`/`FC-04`） | F / H / I | `TC-07`, `TC-02` / `RT-07`, `RT-16` | `PARTIAL`（缺 `RT-07` zero-generation 断言与生产读路径接入） | `IndexWatermark -> DerivedIndexWatermark` 单点转换保留空洞/未知态；未授权主体跨租户检索/读 100% Fail-Closed |
+| **06 上下文多轮历史序、Thinking 隔离、三档缓存语义等价与尾轮转** | G / C | `TC-08` / `RT-08`, `RT-09`, `RT-10`, `RT-11` | `PARTIAL`（`RT-08` 纯同义反复伪覆盖；`RT-09`/`RT-10` 局部伪覆盖） | 移除同义反复断言并接入真实 Stage 转换函数：多轮历史序完整、Thinking 隔离、三档缓存满足 5 项语义等价、尾轮转整轮保留 `ToolCall`/`ToolResult` |
+| **07/08/09 BMCP 传输身份、Untrusted 污点传播与协议/Schema 对齐门禁** | H / I / F / G | `TC-02`, `TC-09`, `TC-11` / `RT-15`, `RT-17`, `RT-18` | `PARTIAL`（含 per-tool `OutputSchema` 与 `VerifiedReadAuthority` 债务） | 拒绝不可信 `params.principal_id` 仅认 `TransportContext`；`Untrusted` 污点贯穿检索/读/压缩/投影；`Schema<->Dispatch<->Authz` 与 `OutputSchema<->Return` 全量负例通过 |
+| **01/04 Compiler 去存储分层隔离** | A / E | 独立 CI/分层门禁（无专项 `TC`）/ `RT-19` | `PARTIAL` | `memory-compiler` 彻底移除 `rusqlite` 依赖与默认特性 `default = ["sqlite"]`，编译与依赖图检查 100% 通过 |
+| **01/10 14-Crate（+ `brain-bench`）依赖图、跨分区快照共同切面与并发压力收敛**（`B2`/`B5`/`FC-02/03/06/07`） | A / D | `TC-12` + 独立 14-Crate 依赖图门禁 / `RT-20` | `PARTIAL`（`RT-20` `nt10.rs` 含 3 项 `ScenarioOutcome::unsupported`） | 完整 14-crate 与 `brain-bench` workspace 成员、benchmark manifest/目标及并发基准可执行检查全量通过；跨分区缺参与者即 Fail-Closed；`nt10.rs` 长读 WAL、T2 物理清理延迟与崩溃恢复全量执行且 `0 unsupported` |
 
 ## 4. 非声明边界（Non-Claims）
 - 本文件为 `Draft` / `Non-Canonical` / `Informative` 候选契约，不构成人工 Owner 签批，不宣称 `12-testing-and-acceptance/` 已注册入 `NORMATIVE_ROOTS`。
