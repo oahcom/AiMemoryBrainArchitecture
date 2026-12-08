@@ -68,4 +68,4 @@ document_metadata:
 ## 3. TECH-REALITY-001-C 失败语义边界摘要
 
 - `FAILED`、`INDETERMINATE` 与 `PARTIAL` 为 C 侧研究语义提案，用于约束超时、缺 ACK、部分流、工具取消竞态及 Forget 竞态下的保守处置，不构成跨 Owner 规范冻结或运行时实现证明。
-- Provider、Tool、授权、生命周期与幂等性重试权威分别归属对应 Owner（C/D/G/H/I），本附录不替任何外部 Owner 冻结决策。
+- Provider/Tool 调用重试、授权、生命周期与幂等性决策权威分别归属对应 Owner（C/D/G/H/I），本附录不替任何外部 Owner 冻结决策。

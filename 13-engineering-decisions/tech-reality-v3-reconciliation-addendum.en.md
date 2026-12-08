@@ -68,4 +68,4 @@ Because `b8a19a0b06ae1704bb2fb061dcde3bf07daa7159` is already the `main` baselin
 ## 3. TECH-REALITY-001-C Failure Semantics Boundary Summary
 
 - `FAILED`, `INDETERMINATE`, and `PARTIAL` are C-side informative research proposals for conservative handling of timeouts, missing ACKs, partial streams, tool cancellation races, and Forget races; they are neither cross-owner normative freezes nor proof of runtime implementation.
-- Retry, authorization, lifecycle, and idempotency decision authority remains with the respective Owners (C/D/G/H/I); this addendum freezes no decision on behalf of any external Owner.
+- Provider/Tool invocation retry, authorization, lifecycle, and idempotency decision authority remains with the respective Owners (C/D/G/H/I); this addendum freezes no decision on behalf of any external Owner.
