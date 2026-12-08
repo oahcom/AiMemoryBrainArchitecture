@@ -17,7 +17,7 @@ DEFAULT_LEDGER_DIR = (
 RECORD_ID_RE = re.compile(r"^PCR-([0-9]{4})-([0-9]{3})$")
 WORK_ITEM_ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]+$")
 PR_REF_RE = re.compile(r"^#[0-9]+$")
-FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|\Z)", re.DOTALL)
+PCR_FENCE_RE = re.compile(r"```yaml pcr-ledger\r?\n(.*?)\r?\n```", re.DOTALL)
 
 ALLOWED_CHANGE_TYPES = frozenset({
     "strict_status_checks_drift",
@@ -93,12 +93,12 @@ def load_yaml_strict(text: str) -> Any:
 
 
 def extract_pcr_records(text: str, filename: str) -> list[Any]:
-    m = FRONTMATTER_RE.match(text)
-    if not m:
-        raise ValueError(f"{filename}: missing YAML frontmatter block")
-    doc = load_yaml_strict(m.group(1))
+    matches = PCR_FENCE_RE.findall(text)
+    if len(matches) != 1:
+        raise ValueError(f"{filename}: expected exactly one 'yaml pcr-ledger' fenced block, found {len(matches)}")
+    doc = load_yaml_strict(matches[0])
     if not isinstance(doc, dict) or not isinstance(doc.get("pcr_records"), list):
-        raise ValueError(f"{filename}: YAML frontmatter must contain 'pcr_records' list")
+        raise ValueError(f"{filename}: 'yaml pcr-ledger' block must contain 'pcr_records' list")
     return doc["pcr_records"]
 
 

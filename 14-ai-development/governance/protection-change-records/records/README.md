@@ -29,6 +29,13 @@ document_metadata:
     source: null
     en: null
     zh-CN: null
+---
+
+# 分支保护变更只增记录台账（PCR-2026-001 至 PCR-2026-004）
+
+本文件以只增（append-only）YAML Frontmatter（`pcr_records`）记录 `oahcom/AiMemoryBrainArchitecture` 的历史与新增分支保护变更，并由 `scripts/governance/check_protection_change_records.py` 执行 fail-closed 机检与双语对等校验。
+
+```yaml pcr-ledger
 pcr_records:
   - record_id: PCR-2026-001
     schema_version: 1
@@ -111,8 +118,4 @@ pcr_records:
       - "Issue #1946: required contexts grew 22 -> 23; Repository hygiene (hard gate) failed until baseline re-sync"
       - "PR #1916: post-hoc fingerprint baseline reconciliation"
     rationale: "Historical required-context expansion reconciled after the fact by PR #1916; original protection mutation actor is unattributable."
----
-
-# 分支保护变更只增记录台账（PCR-2026-001 至 PCR-2026-004）
-
-本文件以只增（append-only）YAML Frontmatter（`pcr_records`）记录 `oahcom/AiMemoryBrainArchitecture` 的历史与新增分支保护变更，并由 `scripts/governance/check_protection_change_records.py` 执行 fail-closed 机检与双语对等校验。
+```

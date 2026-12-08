@@ -20,12 +20,12 @@ def _rewrite_both(ledger: Path, mutator) -> None:
     for fname in ("README.md", "README.en.md"):
         path = ledger / "records" / fname
         txt = path.read_text(encoding="utf-8")
-        m = pcr.FRONTMATTER_RE.match(txt)
+        m = pcr.PCR_FENCE_RE.search(txt)
         assert m is not None
         doc = pcr.load_yaml_strict(m.group(1))
         mutator(doc["pcr_records"])
-        new_fm = yaml.safe_dump(doc, sort_keys=False)
-        path.write_text(f"---\n{new_fm}---\n{txt[m.end():]}", encoding="utf-8")
+        new_yaml = yaml.safe_dump(doc, sort_keys=False).strip()
+        path.write_text(f"{txt[:m.start()]}```yaml pcr-ledger\n{new_yaml}\n```{txt[m.end():]}", encoding="utf-8")
 
 
 class ProtectionChangeRecordsTests(unittest.TestCase):

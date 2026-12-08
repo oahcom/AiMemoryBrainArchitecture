@@ -29,6 +29,13 @@ document_metadata:
     source: null
     en: null
     zh-CN: null
+---
+
+# Branch Protection Change Records Ledger (PCR-2026-001 through PCR-2026-004)
+
+This file stores the append-only YAML frontmatter (`pcr_records`) for historical and future branch-protection changes on `oahcom/AiMemoryBrainArchitecture`, verified fail-closed with bilingual parity by `scripts/governance/check_protection_change_records.py`.
+
+```yaml pcr-ledger
 pcr_records:
   - record_id: PCR-2026-001
     schema_version: 1
@@ -111,8 +118,4 @@ pcr_records:
       - "Issue #1946: required contexts grew 22 -> 23; Repository hygiene (hard gate) failed until baseline re-sync"
       - "PR #1916: post-hoc fingerprint baseline reconciliation"
     rationale: "Historical required-context expansion reconciled after the fact by PR #1916; original protection mutation actor is unattributable."
----
-
-# Branch Protection Change Records Ledger (PCR-2026-001 through PCR-2026-004)
-
-This file stores the append-only YAML frontmatter (`pcr_records`) for historical and future branch-protection changes on `oahcom/AiMemoryBrainArchitecture`, verified fail-closed with bilingual parity by `scripts/governance/check_protection_change_records.py`.
+```
