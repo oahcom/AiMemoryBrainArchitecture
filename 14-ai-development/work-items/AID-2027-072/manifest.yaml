@@ -79,3 +79,18 @@ prompt_bytes: 712
 prompt_file_blob_sha: "7c0df580242f03be1cf9b9bf50ad4c4dec0ad671"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — evidence-only registration; no implementation change."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-072/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-072/prompt-v1.md"
+  blocker_reason: "Independent review and Owner acceptance are not claimed by this evidence-only registration."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
