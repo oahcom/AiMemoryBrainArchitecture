@@ -121,3 +121,12 @@ This record describes the work performed in the implementing AI session only. It
 - Scope note: that run verifies every remaining AID-2026-345 citation, not only the two moved pins. CI status, independent review and Owner acceptance for this re-pin are recorded on the pull request and are not claimed here.
 - Declared implementing AI session (from manifest.yaml): implementing_ai_session: 6b0a1b12-1ddc-83ec-a062-a1ba87fe6020 -- restated here verbatim because the session identity preflight requires the declared evidence file to carry the exact declaration line.
 implementing_ai_session: 6b0a1b12-1ddc-83ec-a062-a1ba87fe6020
+
+## AID-2026-345 citation re-pin after PR #2938 and PR #2994 (2026-12-08)
+
+`tests/session_evidence/test_aid_2026_345_carriers.py` requires each carrier `quote` to equal the complete source line named by `path_line`. Following PR #2938 (`92430a1a7`, `02-domain-model/core-entities.md`) and PR #2994 (`38bc61b01`, `05-memory-runtime/working-set-and-cache.md`), four module citations in `carrier-data.yaml` drifted:
+
+- `B.evidence[1]`: `02-domain-model/core-entities.md:132` quote updated to match the expanded normative line (`EvidenceLinkRef` / `EvidenceRef` authority).
+- `F` and `F.evidence[0]`: re-pinned from `05-memory-runtime/working-set-and-cache.md:75` to `:78` with updated typed authority wording (`I PermissionEpoch` and `D ForgetFenceGeneration`/`ForgetFenceCursor`).
+- `F.evidence[1]`: re-pinned from retired addendum line `05-memory-runtime/working-set-and-cache.md:153` (file now 151 lines) to `:148` (`Cache Fill Publication Gate`), covering fail-closed target/lineage fence discard and atomic T1→T2→T3 concurrency boundary.
+- Verification: `scripts/ci/aid_2026_345_carrier_validation.py` passes 12/12 rules and `python3 -m unittest discover -s tests/session_evidence -p "test_*.py"` passes 295/295 tests against the live PR #2998 base on `release/2026-12-07` (exact base/head SHAs and CI status are resolved dynamically from GitHub PR #2998 metadata); before this change, the unpatched base reported `FAILED (failures=2)`.
