@@ -26,8 +26,9 @@ class ExemptedPR(Exception): pass
 BLOCKQUOTE_RE = re.compile(r"^(?:[ \t]{0,3}>[ \t]?)*")
 
 def _without_code(body: str) -> str:
-    """Remove fenced/inline code, including fences nested in blockquotes."""
+    """Remove fenced, indented, and inline code from Markdown source."""
     kept=[]; fence=None; size=0; fence_quote_depth=0
+    paragraph_by_depth={}; indented_code_depths=set()
     for line in body.splitlines():
         prefix=BLOCKQUOTE_RE.match(line).group(0)
         quote_depth=prefix.count(">")
@@ -40,13 +41,42 @@ def _without_code(body: str) -> str:
             if m:
                 fence=m.group(1)[0]; size=len(m.group(1)); fence_quote_depth=quote_depth
                 continue
-            kept.append(content if quote_depth else line)
         else:
             closing=FENCE_CLOSE_RE.fullmatch(content)
             if (quote_depth >= fence_quote_depth and closing
                     and closing.group(1)[0] == fence
                     and len(closing.group(1)) >= size):
                 fence=None; size=0; fence_quote_depth=0
+            continue
+
+        # Track Markdown paragraph/blank state independently in each quote
+        # container. Four spaces or a tab starts an indented code block only
+        # where a paragraph cannot continue; once started it may span lines.
+        depth=quote_depth
+        is_blank=not content.strip(" \t")
+        indent_match=re.match(r"^( *)(.*)$",content)
+        leading_spaces=len(indent_match.group(1)) if indent_match else 0
+        has_tab_indent=content.startswith("\t")
+        in_indented_code=depth in indented_code_depths
+        starts_indented_code=(leading_spaces >= 4 or has_tab_indent)
+        if in_indented_code:
+            if is_blank:
+                kept.append("")
+                continue
+            if starts_indented_code:
+                continue
+            indented_code_depths.discard(depth)
+        elif starts_indented_code and not paragraph_by_depth.get(depth,False):
+            indented_code_depths.add(depth)
+            continue
+
+        if is_blank:
+            paragraph_by_depth[depth]=False
+            # A blank line ends a paragraph but does not end an indented
+            # code block; that state is retained above for continuation.
+        else:
+            paragraph_by_depth[depth]=True
+        kept.append(content if quote_depth else line)
     return INLINE_RE.sub("", "\n".join(kept))
 
 def parse_issue_reference_details(body: str) -> tuple[tuple[int, bool], ...]:

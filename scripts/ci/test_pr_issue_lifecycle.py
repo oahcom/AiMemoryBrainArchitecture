@@ -73,6 +73,22 @@ class ParseTests(unittest.TestCase):
         body = "Example:\n```md\nCloses #999\n```\nRefs #5"
         self.assertEqual(parse_issue_references(body), (5,))
 
+    def test_top_level_four_space_indented_code_is_ignored(self):
+        self.assertEqual(parse_issue_references("Example:\n\n    Closes #123"), ())
+
+    def test_top_level_tab_indented_code_is_ignored(self):
+        self.assertEqual(parse_issue_references("Example:\n\n\tFixes #456"), ())
+
+    def test_blockquote_indented_code_is_ignored(self):
+        body = "> Example:\n>\n>     Closes #789"
+        self.assertEqual(parse_issue_references(body), ())
+
+    def test_bullet_list_issue_reference_remains_valid(self):
+        self.assertEqual(parse_issue_reference_details("- Closes #2829"), ((2829, True),))
+
+    def test_nested_bullet_list_issue_reference_remains_valid(self):
+        self.assertEqual(parse_issue_references("- intro\n  - Refs #123"), (123,))
+
     def test_single_blockquote_tilde_fence_is_ignored(self):
         self.assertEqual(parse_issue_references("> ~~~\n> Closes #999\n> ~~~\nRefs #5"), (5,))
 
