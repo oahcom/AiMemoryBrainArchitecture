@@ -261,7 +261,7 @@ Canonical Committed Stream 按定义连续。Consumer 观察到的 Gap 是运维
 - **#1133 — 禁止 write_revision 绕过。** Canonical Revision 写入 MUST NOT 脱离获授权的 Single-UoW Commit 边界。**PASS：** 每个新 Revision 都与准确授权操作、当前 D/I 证明集、Aggregate Head 转换和 Commit Receipt 原子关联。**FAIL：** 直接 Revision 写入可在没有 Commit Authorization 时持久化或可见。后果：该写入不具 Canonical 身份，MUST NOT 作为已提交 MemoryVersion 暴露。
 - **#1139 — 不得以 Canonical 身份返回 Scope 过滤内容。** Read MUST NOT 将 Scope 过滤子集、脱敏 Projection 或不完整 Payload 标记为 Canonical MemoryVersion 身份/内容返回。**PASS：** Canonical Identity 只能在调用者授权下解析为完整不可变版本，否则拒绝/不可见；任何过滤 Projection 均具有不同 Non-Canonical View Identity 和披露契约。**FAIL：** 以 Canonical MemoryVersion 身份或 Digest 返回过滤内容。后果：拒绝响应；不得作为 Canonical 内容缓存、索引、引用或发布。
 
-上述测试是规范性契约判据，不代表源码或当前部署已通过。D 负责逻辑 Fence/Cursor 与 Canonical Memory 身份/提交语义；I 负责授权与 PermissionEpoch；Storage 负责物理事务、耐久性和恢复证据。跨 Owner 接受仍为 OPEN。
+上述测试是规范性契约判据，不代表源码或当前部署已通过。D 负责逻辑 Fence/Cursor 与 Canonical Memory 身份/提交语义；I 负责授权与 PermissionEpoch；物理存储执行角色在适用的 Owner D 与 Owner I 契约约束下提供物理事务、耐久性和恢复证据，不具备独立领域权威。跨 Owner 接受仍为 OPEN。
 
 ### Restore 依赖
 

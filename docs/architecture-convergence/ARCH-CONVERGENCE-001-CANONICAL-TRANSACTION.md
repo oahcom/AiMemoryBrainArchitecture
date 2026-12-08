@@ -345,19 +345,19 @@ These are test definitions only. No test is claimed as executed by this proposal
 | Decision | Current source status | Required decision authority | Gate |
 |---|---|---|---|
 | B ADR-001 Fact/Claim | Historical Owner Decision body selects Option A + I1; current file metadata is `Approved` but `Not-Applicable-To-Current-Version`, with `modification_status: Pending-Reapproval`; B ADR-001 remains ADR-BLOCKED for schema freeze and downstream mapping | Architecture Governance with B; D/E/F/G/H/I consulted | Blocks implementation schema and downstream consumer acceptance, not existence of a historical semantic decision |
-| D Canonical Store | Authority/immutability DECIDED; detailed layout/transaction implementation CANDIDATE | D + Storage | Blocks physical schema and transaction implementation |
-| D CanonicalCommitCursor | D domain semantics DECIDED; engine implementation and E/F/G conformance OPEN | D; Storage realization; E/F/G acceptance | Blocks end-to-end cursor claims |
-| Storage L1 topology | Option A selected in §8; L4 physical engine/deployment OPEN | Storage + D, I proof boundary | Blocks physical runnable profile |
-| E Accepted Receipt / Producer Admission | E candidate; D APIs and Storage realization OPEN | E + D + I + Storage | Blocks durable ingress implementation |
+| D Canonical Store | Authority/immutability DECIDED; detailed layout/transaction implementation CANDIDATE | Owner D (with physical storage execution evidence; no tenth Owner outside Owners A–I) | Blocks physical schema and transaction implementation |
+| D CanonicalCommitCursor | D domain semantics DECIDED; engine implementation and E/F/G conformance OPEN | Owner D (physical storage realization under D governance); E/F/G acceptance | Blocks end-to-end cursor claims |
+| Storage L1 topology | Option A selected in §8; L4 physical engine/deployment OPEN | Owners D & I (physical storage execution role provides evidence only; no tenth Owner) | Blocks physical runnable profile |
+| E Accepted Receipt / Producer Admission | E candidate; D APIs and physical storage realization OPEN | Owners E + D + I (with physical storage execution evidence under D/I governance) | Blocks durable ingress implementation |
 | Evidence record/write authority | B/D/E semantics are distributed across current source docs | Explicit Brain Owner decision | Blocks provenance-complete canonical write |
 
 | 决策 | 当前来源状态 | 必需决策权威 | 门禁 |
 |---|---|---|---|
 | B ADR-001 Fact/Claim | 历史 Owner 决议正文已选择 Option A + I1；当前文件 metadata 虽为 `Approved`，但 `Not-Applicable-To-Current-Version` 且 `modification_status: Pending-Reapproval`；B ADR-001 仍因 schema freeze 和下游映射而 ADR-BLOCKED | Architecture Governance 与 B；征询 D/E/F/G/H/I | 阻塞实现 Schema 和下游消费者接受，而非否认历史语义决议存在 |
-| D Canonical Store | 权威/不可变性为 DECIDED；详细布局/事务实现为 CANDIDATE | D + Storage | 阻塞物理 Schema 和事务实现 |
-| D CanonicalCommitCursor | D 领域语义为 DECIDED；引擎实现及 E/F/G 一致性为 OPEN | D；Storage 实现；E/F/G 验收 | 阻塞端到端 Cursor 声明 |
-| Storage L1 topology | 已在 §8 选择 Option A；L4 物理引擎/部署为 OPEN | Storage + D，I 负责证明边界 | 阻塞物理可运行配置 |
-| E Accepted Receipt / Producer Admission | E 为 candidate；D API 和 Storage 实现为 OPEN | E + D + I + Storage | 阻塞持久 Ingress 实现 |
+| D Canonical Store | 权威/不可变性为 DECIDED；详细布局/事务实现为 CANDIDATE | Owner D（由物理存储执行角色提供证据；Owner A–I 之外无第十 Owner） | 阻塞物理 Schema 和事务实现 |
+| D CanonicalCommitCursor | D 领域语义为 DECIDED；引擎实现及 E/F/G 一致性为 OPEN | Owner D（D 治理下的物理存储实现）；E/F/G 验收 | 阻塞端到端 Cursor 声明 |
+| Storage L1 topology | 已在 §8 选择 Option A；L4 物理引擎/部署为 OPEN | Owner D 与 Owner I（物理存储执行角色仅提供证据；无第十 Owner） | 阻塞物理可运行配置 |
+| E Accepted Receipt / Producer Admission | E 为 candidate；D API 和物理存储实现为 OPEN | Owner E + D + I（在 D/I 治理下由物理存储执行角色提供证据） | 阻塞持久 Ingress 实现 |
 | Evidence record/write authority | B/D/E 语义分布在当前来源文档中 | 明确的 Brain Owner 决策 | 阻塞 Provenance 完整的规范写入 |
 
 ### ADR-BLOCKED guardrail / ADR-BLOCKED 防护约束
