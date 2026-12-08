@@ -61,7 +61,7 @@ document_metadata:
 
 Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody 边界。`Accepted` 语义表示：Event 元数据、声明的 Payload 引用与摘要、经过认证的幂等身份、确定性 `AcceptedReceipt`、初始 `Pending` 处理状态以及一条可恢复的 Compile Intent Outbox 记录已在同一个原子事务中持久提交。`Accepted` **严禁**被解释为已完成编译（Compiled）、验证（Verified）、索引（Indexed）或权威入库（Canonical）。
 
-每条入口提交**必须**携带显式 `scope`、已认证的 `producer_actor_ref`、`payload_ref`、`payload_digest`、`idempotency_key` 与可验证的 `origin_timestamp_utc`（RFC 3339 UTC 时间戳；缺失或格式无效的提交**必须**在追加前 Fail-Closed 拒绝）。Phase 1 SQLite 档案将幂等身份定义为 `(producer_actor_ref, idempotency_key)`，服从跨域幂等命名空间契约（`accepted-receipt-and-idempotency-contract.md`，`#3119`）。在执行任何新追加或返回 Receipt 重放之前，**必须**先完成 Scope 授权校验。
+每条入口提交**必须**携带显式 `scope`、已认证的 `producer_actor_ref`、`payload_ref`、`payload_digest`、`idempotency_key` 与可验证的 `origin_timestamp_utc`（RFC 3339 UTC 时间戳；缺失或格式无效的提交**必须**在追加前 Fail-Closed 拒绝）。依据跨域幂等命名空间契约（`accepted-receipt-and-idempotency-contract.md`，`#3119`），权威复合幂等命名空间为 `(authenticated_issuer, principal_id, producer_actor_ref, security_domain, validated_scope_binding, operation_family, idempotency_key)`，未经认证的声明字段（如裸 `ActorRef`）**严禁**替代网关认证。在 Phase 1 单域 SQLite 档案中，持久化唯一键 `(producer_actor_ref, idempotency_key)` **仅在**入口认证已将 `producer_actor_ref` 确定性绑定至上述完整七元组后生效，从而确保不同主体、租户、安全域、Scope 或操作族绝不发生幂等键碰撞。在执行任何新追加或返回 Receipt 重放之前，**必须**先完成 Scope 授权校验。
 
 文件型 Phase 1 SQLite Adapter **必须**启用 `journal_mode=WAL`、`synchronous=FULL`、`foreign_keys=ON` 与 5 秒 `busy_timeout`；内存模式保留 SQLite 内存 Journal 语义用于隔离测试。启动初始化会在事务中为历史已接收但缺失意图记录的 Event 补齐 Compile Intent Outbox 记录，且不得篡改原 Event Identity 或 `accepted_at`。
 
