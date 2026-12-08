@@ -66,16 +66,17 @@ def mapped(path, wanted):
 
 def reap(code, message=None):
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
-    try: os.kill(-1, signal.SIGTERM)
-    except OSError: pass
-    until = time.monotonic() + 5
-    while time.monotonic() < until:
-        try:
-            pid, _ = os.waitpid(-1, os.WNOHANG)
-            if pid == 0: time.sleep(.05)
-        except (ChildProcessError, OSError): break
-    try: os.kill(-1, signal.SIGKILL)
-    except OSError: pass
+    if os.getpid() == 1:
+        try: os.kill(-1, signal.SIGTERM)
+        except OSError: pass
+        until = time.monotonic() + 5
+        while time.monotonic() < until:
+            try:
+                pid, _ = os.waitpid(-1, os.WNOHANG)
+                if pid == 0: time.sleep(.05)
+            except (ChildProcessError, OSError): break
+        try: os.kill(-1, signal.SIGKILL)
+        except OSError: pass
     if message: sys.stderr.write(message); sys.stderr.flush()
     os._exit(code)
 
@@ -101,18 +102,20 @@ def main():
     libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
     libc.prctl.restype = ctypes.c_int
     mount(libc, None, b"/", None, MS_REC | MS_PRIVATE, None)
-    scratch_uid = uid if mapped("/proc/self/uid_map", uid) else os.getuid()
-    scratch_gid = gid if mapped("/proc/self/gid_map", gid) else os.getgid()
-    mount(libc, b"tmpfs", os.fsencode(scratch), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
-          (f"size=128m,mode=0755,uid={scratch_uid},gid={scratch_gid}").encode())
-    home, tmp = os.path.join(scratch, "home"), os.path.join(scratch, "tmp")
-    os.mkdir(work, 0o755)
+    try: src_fd = os.open(src, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    except OSError: fail()
     for target in cfg["mask_targets"]:
         if os.path.isdir(target):
             mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_RDONLY, b"size=1m,mode=000")
-    mount(libc, os.fsencode(src), os.fsencode(work), None, MS_BIND, None)
+    scratch_uid = uid if mapped("/proc/self/uid_map", uid) else os.getuid()
+    scratch_gid = gid if mapped("/proc/self/gid_map", gid) else os.getgid()
+    mount(libc, b"tmpfs", b"/tmp", b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
+          (f"size=128m,mode=0755,uid={scratch_uid},gid={scratch_gid}").encode())
+    work, home, tmp = "/tmp/work", "/tmp/home", "/tmp/tmp"
+    os.mkdir(work, 0o755)
+    mount(libc, f"/proc/self/fd/{src_fd}".encode(), os.fsencode(work), None, MS_BIND, None)
     remount_ro(libc, work)
-    mount(libc, b"tmpfs", os.fsencode(src), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_RDONLY, b"size=1m,mode=000")
+    os.close(src_fd)
     _bring = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         try:
@@ -139,8 +142,8 @@ def main():
     try:
         if os.readlink("/proc/self") != "1": fail()
     except OSError: fail()
-    if os.getuid() == 0 or os.geteuid() == 0 or os.getgid() == 0 or os.getegid() == 0: fail()
-    if cfg["drop_privs"] and (os.getuid() != uid or os.geteuid() != uid or os.getgid() != gid or os.getegid() != gid or os.getgroups()): fail()
+    if 0 in os.getresuid() or 0 in os.getresgid(): fail()
+    if cfg["drop_privs"] and (os.getresuid() != (uid, uid, uid) or os.getresgid() != (gid, gid, gid) or os.getgroups()): fail()
     for name, parent in cfg["parent_ns"].items():
         try: current = os.readlink("/proc/self/ns/" + name)
         except OSError: fail()
