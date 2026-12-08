@@ -43,7 +43,7 @@ document_metadata:
 # 五域物理一致性、崩溃恢复边界与跨库全局锁序规范
 
 - 源规范：[规范性原文](../../../10-storage-consistency/five-domain-physical-consistency-and-lock-order.md)
-- 源版本：3589b970e5a017371390d4e17a5542449f00eeac
+- 源版本：8faf6e4301a0478acc255e77578cdb8b97dfd1a3
 - 对应英文：[Five-Domain Physical Consistency and Lock Order](../../en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md)
 
 **权威与范围：** `10-storage-consistency/` 下的配套物理一致性规范，追踪 Issue #3132（关联 #1867、#3102）；对 `storage-physical-consistency-contract.md` 进行系统扩充而不改动该既有文件，并严格遵循 V3 OD-01 的 Phase 1 单文件 `brain.sqlite` 与统一 `SqliteUnitOfWork` 冻结约束。
@@ -64,7 +64,7 @@ document_metadata:
 
 1. **提交持久化底线：** Phase 1 单一 `brain.sqlite` 必须启用 `journal_mode=WAL`、`synchronous=FULL` 与 `foreign_keys=ON`；Phase 2+ 分离部署下 D1 与 D4 各自独立维持该持久化底线。仅当事务提交在 WAL 帧落盘后返回 `OK` 时，写入方视为持久完成。
 2. **Checkpoint 截断安全：** `PASSIVE` 或 `RESTART` WAL Checkpoint 不得截断仍被活跃读快照或在途恢复校验钉住的 WAL 帧。Checkpoint 失败或锁争用不破坏已提交数据，绝不得回滚已提交事务。
-3. **D1 提交与衍生投影（D2/D3）之间的崩溃：** 若在 D1 提交 `commit_watermark = W` 后、独立 D2/D3 投影追平前发生崩溃，启动恢复必须以 D1 为唯一权威，并按最高持久化 `forget_fence_generation` 重放/重建衍生投影至 `W`。衍生域严禁暴露高于 D1 已提交 `commit_watermark` 或低于活跃 Forget 围栏的条目。
+3. **D1 提交与衍生投影（D2/D3）之间的崩溃：** 若在 D1 提交 `commit_watermark = W` 后、独立 D3（或 Phase 2+ 独立 D2）投影追平前发生崩溃，启动恢复必须以 D1 为唯一权威，并按最高持久化 `forget_fence_generation` 重放/重建衍生投影至 `W`。衍生域严禁暴露高于 D1 已提交 `commit_watermark` 或低于活跃 Forget 围栏的条目。
 4. **外部载体（D5）写入期间崩溃：** 在 D1/D4 提交前落盘的孤立 D5 文件属于未引用垃圾，必须对所有读路径不可见。反之，一旦 D1 写入 Forget 墓碑，即便异步物理清扫尚未完成，D5 引用也必须立即 Fail-closed 禁止读取。
 5. **Restore-Fenced 启动边界：** 恢复或崩溃重启时，若任意域的持久化水位或围栏代次与 D1 或外部 Witness 高水位不一致，必须维持 `RESTORE_FENCED`（Fail-closed）直至对账完成。
 

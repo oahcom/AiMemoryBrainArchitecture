@@ -43,7 +43,7 @@ document_metadata:
 # Historical Schema Retirement and Validator Convergence Governance
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- Source revision: 1bed1799221131630186731c9767f89ccd72cf73
+- Source revision: da2389105bf01077e42dbae4683c58ab4b83a42d
 - Chinese counterpart: [历史 Schema 退场与校验器收敛治理契约](../../zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **Authority & Scope:** Protocol directory governance contract under `08-bmcp-protocol/` tracking Issue #3132 (related: #1873, #3104, #3122). This document **does not introduce a parallel lifecycle state machine**; it projects historical schema freeze, retirement, and validator convergence rules strictly onto the authoritative **6-state BMCP lifecycle** defined in `08-bmcp-protocol/version-lifecycle-state-machine.md` and the machine-checked registry `08-bmcp-protocol/version-release-policy.yaml`.
@@ -62,7 +62,7 @@ To prevent `08-bmcp-protocol/` from unbounded directory bloat without violating 
 |---|---|---|---|
 | `Candidate` | Draft / under review | No production ingress; must use canonical validator harness (no standalone fork) | Owner H + Owner A joint signature to enter `Phase 1 Baseline` or `Canonical Current` |
 | `Phase 1 Baseline` | Frozen (immutable) | Full conformance + schema + negative-vector gates | Owner H + Owner A joint deprecation notice with compatibility window boundary to enter `Deprecated` |
-| `Canonical Current` | Frozen (immutable) | Full conformance + schema + negative-vector gates | Owner H + Owner A joint deprecation notice (or emergency supersession with Admission Close Fence + zero in-flight proof + `supersession_records`) |
+| `Canonical Current` | Frozen (immutable) | Full conformance + schema + negative-vector gates | Owner H + Owner A joint deprecation notice (or emergency supersession requiring Admission Close Fence + zero in-flight proof + compatibility-window closure proof [written ruling that window was never opened and is closed, or closure decision with effective time if previously opened] + complete `supersession_records`) |
 | `Deprecated` | Frozen (read-only; zero new features) | Regression-only compatibility verification; zero new standalone validators permitted; all new requests fail-closed absent approved `legacy_compat_grant` | Activate and hold Admission Close Fence + close compatibility window + prove zero in-flight requests + write complete Owner H + A `supersession_records` (with `equivalence_evidence_refs` for protected families) to enter `Superseded` |
 | `Superseded` | Frozen (read-only; runtime ingress prohibited) | Runtime ingress rejected fail-closed; excluded from active validator expansion; retains supersession pointer and read-only audit mapping | Historical audit read-only mapping and offline archive integrity check ready to enter `Archived` |
 | `Archived` | Frozen terminal read-only archive | Offline audit/provenance integrity check only; zero runtime dispatch; cannot reactivate or roll back | Terminal state (no outgoing transitions) |

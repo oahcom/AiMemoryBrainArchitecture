@@ -43,7 +43,7 @@ document_metadata:
 # 历史 Schema 退场与校验器收敛治理契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- 源版本：1bed1799221131630186731c9767f89ccd72cf73
+- 源版本：da2389105bf01077e42dbae4683c58ab4b83a42d
 - 对应英文：[Historical Schema Retirement and Validator Governance](../../en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **权威与范围：** `08-bmcp-protocol/` 下的协议目录治理契约，追踪 Issue #3132（关联 #1873、#3104、#3122）。本文件**不引入第二套平行生命周期状态机**，而是将历史 Schema 冻结、退场与校验器收敛规则严格投影至 `08-bmcp-protocol/version-lifecycle-state-machine.md` 定义的权威 **六态 BMCP 生命周期** 与机器登记簿 `08-bmcp-protocol/version-release-policy.yaml`。
@@ -62,7 +62,7 @@ document_metadata:
 |---|---|---|---|
 | `Candidate` | 草拟 / 评审中 | 禁止承载生产新请求；必须接入 canonical 校验器框架（禁止独立分叉） | 须 Owner H + Owner A 联合签署决议方可进入 `Phase 1 Baseline` 或 `Canonical Current` |
 | `Phase 1 Baseline` | 冻结（不可变） | 全量一致性 + Schema + 负向向量门禁 | 须 Owner H + Owner A 联合签署弃用公告与兼容窗口边界方可进入 `Deprecated` |
-| `Canonical Current` | 冻结（不可变） | 全量一致性 + Schema + 负向向量门禁 | 须 Owner H + Owner A 联合签署弃用公告（或紧急替代：Admission Close Fence + 零在途证明 + `supersession_records`） |
+| `Canonical Current` | 冻结（不可变） | 全量一致性 + Schema + 负向向量门禁 | 须 Owner H + Owner A 联合签署弃用公告（或紧急替代：须同时具备 Admission Close Fence + 栅栏持续生效期零在途证明 + 兼容窗口关闭证明〔从未开启须书面裁决“未开启且已关闭”，曾开启须关闭决议与生效时间〕 + 完整 `supersession_records`） |
 | `Deprecated` | 冻结（只读；零新特性） | 仅回归兼容性校验；禁止新增独立校验器；缺少已批 `legacy_compat_grant` 时新请求一律 Fail-closed | 须激活并保持 Admission Close Fence + 关闭兼容窗口 + 证明零在途请求 + 写入完整 Owner H + A `supersession_records`（受保护 family 另须 `equivalence_evidence_refs`）方可进入 `Superseded` |
 | `Superseded` | 冻结（只读；禁止运行时准入） | 运行时入口 Fail-closed 拒绝；移出活跃校验器扩展面；仅保留替代指向与历史审计只读映射 | 历史审计只读映射与离线归档完整性校验就绪后方可进入 `Archived` |
 | `Archived` | 冻结只读终态归档 | 仅离线审计/溯源完整性校验；零运行时分发；严禁重新激活或回退 | 终态（无出边迁移） |

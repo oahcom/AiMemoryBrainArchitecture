@@ -43,7 +43,7 @@ document_metadata:
 # Five-Domain Physical Consistency, Crash-Recovery Boundaries, and Global Lock Order
 
 - Source: [Normative source specification](../../../10-storage-consistency/five-domain-physical-consistency-and-lock-order.md)
-- Source revision: 3589b970e5a017371390d4e17a5542449f00eeac
+- Source revision: 8faf6e4301a0478acc255e77578cdb8b97dfd1a3
 - Chinese counterpart: [五域物理一致性与跨库全局锁序规范](../../zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md)
 
 **Authority & Scope:** Companion physical-consistency specification under `10-storage-consistency/` tracking Issue #3132 (related: #1867, #3102). Complements `storage-physical-consistency-contract.md` without modifying it, and strictly honors the V3 OD-01 Phase 1 single-file `brain.sqlite` + unified `SqliteUnitOfWork` freeze.
@@ -64,7 +64,7 @@ The memory platform governs state across five logical/physical storage domains. 
 
 1. **Commit Durability Floor:** In Phase 1, the unified `brain.sqlite` file MUST commit with `journal_mode=WAL`, `synchronous=FULL`, and `foreign_keys=ON`; in Phase 2+ separated deployments, both D1 and D4 independently uphold this durability floor. A write is durable if and only if commit returns `OK` after WAL frame fsync.
 2. **Checkpoint Truncation Safety:** `PASSIVE` or `RESTART` WAL checkpoints MUST NOT truncate WAL frames still pinned by an active read snapshot or an in-flight restore verification. Checkpoint failure or busy contention is non-fatal to committed data and MUST NEVER roll back a committed transaction.
-3. **Crash Between D1 Commit and Derived Projection (D2/D3):** If a crash occurs after D1 commits `commit_watermark = W` and before detached D2/D3 projections catch up, startup recovery MUST keep D1 authoritative and replay/rebuild derived projections up to `W` while enforcing the highest persisted `forget_fence_generation`. Derived domains MUST NOT serve entries above D1's committed `commit_watermark` or below an active Forget fence.
+3. **Crash Between D1 Commit and Derived Projection (D2/D3):** If a crash occurs after D1 commits `commit_watermark = W` and before detached D3 (or Phase 2+ detached D2) projections catch up, startup recovery MUST keep D1 authoritative and replay/rebuild derived projections up to `W` while enforcing the highest persisted `forget_fence_generation`. Derived domains MUST NOT serve entries above D1's committed `commit_watermark` or below an active Forget fence.
 4. **Crash During External Carrier Write (D5):** Orphaned D5 artifacts written before D1/D4 commit are unreferenced garbage and MUST NOT become visible to reads. Conversely, if D1 records a Forget tombstone, D5 references MUST immediately become unreadable (fail-closed) even before asynchronous physical sweep completes.
 5. **Restore-Fenced Startup Boundary:** On startup after restore or crash, any domain whose persisted watermark or fence generation disagrees with D1 or the external Witness high-water mark MUST remain `RESTORE_FENCED` (fail-closed) until reconciliation completes.
 
