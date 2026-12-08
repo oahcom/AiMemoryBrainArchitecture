@@ -300,10 +300,33 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 ["/home/runner/.pyenv/versions/3.11"],
             )
 
+    def test_preserve_ro_targets_resolves_symlinks_before_mask_containment(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            masked = root / "runner"
+            outside = root / "external" / "python"
+            inside = masked / ".pyenv" / "versions" / "3.11"
+            outside.mkdir(parents=True)
+            inside.mkdir(parents=True)
+            outside_link = masked / "external-python"
+            outside_link.parent.mkdir(parents=True, exist_ok=True)
+            outside_link.symlink_to(outside, target_is_directory=True)
+            inside_link = masked / "python-current"
+            inside_link.symlink_to(inside, target_is_directory=True)
+
+            # A symlink located under the masked root must not preserve an
+            # external target merely because its lexical path is under the root.
+            self.assertEqual(_preserve_ro_targets([str(masked)], [str(outside_link)]), [])
+            # A symlink whose canonical target is under the masked root keeps
+            # only that canonical target, not the symlink alias.
+            self.assertEqual(_preserve_ro_targets([str(masked)], [str(inside_link)]), [str(inside)])
+
     def test_wrapper_script_isolates_host_tmp_via_ms_move(self) -> None:
         from candidate_isolation import _WRAPPER_SCRIPT
         self.assertIn("MS_MOVE", _WRAPPER_SCRIPT)
         self.assertIn('mount(libc, os.fsencode(scratch), b"/tmp", None, MS_MOVE, None)', _WRAPPER_SCRIPT)
+        self.assertIn('mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND, None)', _WRAPPER_SCRIPT)
+        self.assertNotIn('mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND | MS_REC, None)', _WRAPPER_SCRIPT)
 
     def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

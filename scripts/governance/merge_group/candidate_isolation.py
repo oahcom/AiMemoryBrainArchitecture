@@ -117,7 +117,7 @@ def main():
         for idx, path in enumerate(kept):
             stage = os.path.join(scratch, f".keep_{idx}")
             os.mkdir(stage, 0o755)
-            mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND | MS_REC, None)
+            mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND, None)
             staged.append((stage, path))
         mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
               f"size=1m,mode=0755,uid={scratch_uid},gid={scratch_gid}".encode())
@@ -216,9 +216,9 @@ def _preserve_ro_targets(mask_targets: Sequence[str], prefixes: Sequence[str] | 
         if not item:
             continue
         raw = Path(item)
+        # Only preserve the canonical target when it is actually inside a
+        # masked root. A lexical symlink path can point outside that root.
         candidates.add(Path(os.path.realpath(raw)))
-        if os.path.islink(raw):
-            candidates.add(Path(os.path.realpath(raw.parent)) / raw.name)
     inside = sorted(
         (path for path in candidates if any(path == root or root in path.parents for root in roots)),
         key=lambda p: (len(p.parts), str(p)),
