@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：c6ef552f137dd1f7e0fcfc521eec80d775c6fa31
+- 源版本：06f9b25928a1938bb7bfc06b03668ea15456f4cf
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
@@ -220,7 +220,7 @@ Canonical 资产保存所有权/适用范围。Grant 由 Governance 单独管理
 
 Scope/Grant 修改必须带版本。操作的决策上下文包含 Policy/Grant Version。长时间运行任务在不可逆阶段前重新检查。如果操作期间策略变化，Worker 必须暂停或 Fail-closed，并记录可恢复状态。
 
-Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。Permission Service 故障时，受保护读写必须 Fail-closed。**Phase 2 边界：** 相关多所有者代数、策略语言与缓存撤销 SLA 留待 Phase 2 扩展；Phase 1 最小无状态校验与 8 类 DAG 继承规则见 §16–§18。
+Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。Permission Service 故障时，受保护读写必须 Fail-closed。**Phase 1 缓存规则：** Phase 1 不得启用任何跨请求授权缓存，无论是否具有显式撤销绑定。所有授权缓存语义（包括显式撤销绑定与撤销 SLA）统一延后至 Phase 2；不得进行隐式缓存、回退或静默降级（见 §16）。
 
 ## 12. 安全与隔离约束
 
@@ -282,7 +282,7 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 | 状态 | 进入条件 | 允许转换 | 强制不变量 |
 |---|---|---|---|
 | `UNBOUND` | 入站请求抵达口岸边界、尚未完成 Scope 解析 | `VALIDATED` 或 `REJECTED` | 处于 `UNBOUND` 时严禁执行任何领域写操作或记忆读取。 |
-| `VALIDATED` | 已认证 Principal、合法封闭 `ScopeKind` 绑定、无环 DAG 路径、存在显式 Allow 且零祖先 Deny，且强制审计写入成功 | 请求校验终态（放行执行） | 严格单请求无状态；未经显式撤销绑定不得隐式跨请求缓存校验结论。 |
+| `VALIDATED` | 已认证 Principal、合法封闭 `ScopeKind` 绑定、无环 DAG 路径、存在显式 Allow 且零祖先 Deny，且强制审计写入成功 | 请求校验终态（放行执行） | 严格单请求无状态；Phase 1 不得启用任何跨请求授权缓存，无论是否具有显式撤销绑定。 |
 | `REJECTED` | 缺失/歧义 `ScopeContext`、未知 `ScopeKind`、非法边、环路、缺失授权、祖先 Deny，或 `VALIDATED` 路径审计写入失败 | 终态（Fail-closed 中止请求） | `03-memory-brain` 严禁推断、默认填充或伪造缺失的 `ScopeContext`。 |
 
 ## 17. 八类 ScopeKind DAG 最小继承公理

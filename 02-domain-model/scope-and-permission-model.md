@@ -215,7 +215,7 @@ Canonical assets store ownership/applicability scope. Grants are separately mana
 
 Scope/grant mutations are versioned. Operations include policy/grant version in decision context. Long-running jobs re-check before irreversible stages. If policy changes mid-operation, worker pauses/fails closed and records resumable state.
 
-Idempotency keys are scoped by actor, operation, resource, and relevant scope. Permission service failure must fail closed for protected reads/writes. **Phase 2 Boundary:** Bounded authorization decision caching and revocation SLAs are deferred to Phase 2; Phase 1 port validation is strictly stateless per request (§16).
+Idempotency keys are scoped by actor, operation, resource, and relevant scope. Permission service failure MUST fail closed for protected reads/writes. **Phase 1 Cache Rule:** Phase 1 MUST NOT enable any cross-request authorization cache, with or without explicit revocation binding. All authorization-cache semantics, including explicit revocation binding and revocation SLAs, are deferred uniformly to Phase 2; no implicit caching, fallback, or silent downgrade is permitted (§16).
 
 ## 12. Security and isolation constraints
 
@@ -277,7 +277,7 @@ Every inbound port request MUST pass a single-request, strictly stateless 3-stat
 | State | Entry Condition | Permitted Transition | Mandatory Invariant |
 |---|---|---|---|
 | `UNBOUND` | Inbound request arrives at port boundary before scope resolution | `VALIDATED` or `REJECTED` | No domain mutation or memory read may execute while `UNBOUND`. |
-| `VALIDATED` | Authenticated Principal, valid closed `ScopeKind` binding, acyclic DAG path, explicit Allow with zero ancestor Deny, and mandatory audit write succeeded | Terminal for request validation (proceeds to execution) | Stateless per request; validation result MUST NOT be implicitly cached across requests without explicit revocation binding. |
+| `VALIDATED` | Authenticated Principal, valid closed `ScopeKind` binding, acyclic DAG path, explicit Allow with zero ancestor Deny, and mandatory audit write succeeded | Terminal for request validation (proceeds to execution) | Strictly stateless per request; any cross-request authorization cache MUST NOT be enabled in Phase 1, regardless of explicit revocation binding. |
 | `REJECTED` | Missing/ambiguous `ScopeContext`, unknown `ScopeKind`, invalid edge, cycle, missing grant, ancestor Deny, or `VALIDATED`-path audit write failure | Terminal (request aborted fail-closed) | `03-memory-brain` MUST NOT infer, default, or fabricate missing `ScopeContext`. |
 
 ## 17. 8-ScopeKind DAG Minimum Inheritance Axioms
