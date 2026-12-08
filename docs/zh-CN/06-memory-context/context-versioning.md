@@ -453,7 +453,7 @@ Full Applied 要求满足 C 的最终请求谓词，并且 H 证据记录绑定�
 
 ### 14.1 上下文失效矩阵
 
-该矩阵区分逻辑可用性与不可（MUST NOT）变审计记录的保留。**CV-44** — “Invalidate”（失效）意味着该对象不得用于规划、投递、重放或应用受保护内容；这并不意味着历史记录会被物理删除。
+该矩阵区分逻辑可用性与不可变审计记录的保留。**CV-44** — “Invalidate”（失效）意味着该对象不得（MUST NOT）用于规划、投递、重放或应用受保护内容；这并不意味着历史记录会被物理删除。
 
 | 触发条件 | ContextEntry | ContextVersion / Snapshot | Delta | Delivery / Pending Delivery | Applied Context Reference |
 |---|---|---|---|---|---|
@@ -536,8 +536,8 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 
 准入和提交完整性是两项独立要求。通过入口准入不得（MUST NOT）被视为事务、版本图或投递状态完整或有效的证明。
 - 在 `commit_change_set` 入口处，准入必须（MUST）在任何提交副作用发生之前，验证经过认证的 Principal 以及适用的 Context/操作权威性。该检查不得（MUST NOT）替代事务或版本图验证。Enforcement: **not yet enforced**。
-- 在事务边界处，提交 ChangeSet 必须（MUST）以原子方式持久化已提交记录、不可（MUST NOT）变的 TargetVersion 及其父级关系，以及 Context-head 转换。失败或过期的提交不得（MUST NOT）留下部分提交状态。Enforcement: **not yet enforced**。
-- 在投递状态机中，ACK 必须（MUST）根据经过认证的 Adapter 实例、DeliveryId、AttemptId 和 ACK 身份进行验证；ACK 处理必须（MUST）保持幂等性，并且不得自行创建新的 Applied 记录或推进 Context head。Enforcement: §14.5。
+- 在事务边界处，提交 ChangeSet 必须（MUST）以原子方式持久化已提交记录、不可变的 TargetVersion 及其父级关系，以及 Context-head 转换。失败或过期的提交不得（MUST NOT）留下部分提交状态。Enforcement: **not yet enforced**。
+- 在投递状态机中，ACK 必须（MUST）根据经过认证的 Adapter 实例、DeliveryId、AttemptId 和 ACK 身份进行验证；ACK 处理必须（MUST）保持幂等性，并且不得（MUST NOT）自行创建新的 Applied 记录或推进 Context head。Enforcement: §14.5。
 
 ### 14.7 Phase 1 核心 MVCC 契约收敛（Issue #3010）
 
@@ -680,7 +680,7 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 **版本演进：** V1 字段集合、顺序、对象标记、类型标签、整数位宽、枚举标签、null/presence 规则、域前缀、UTF-8 处理及数组/Map 规则均不可变。任何语义或字节变化都必须使用独立的 `ContextSnapshotCanonicalization-V2` 和新域前缀。V2 MUST NOT 重写、重新标记或使 V1 历史失效。读取方 MUST 按存储的 Profile ID 选择验证器，保留历史快照的精确 V1 验证能力，并拒绝未知 Profile；禁止猜测 Profile、静默降级或用 V2 重算 V1 字节。
 #### 14.7.2 可信 `ContextReadFence` 与 Session `MonotonicReads`
 
-`ContextReadFence` 是权威一致性请求，不是客户端断言。`RYW` MUST 携带权威 G 提交边界签发的不透明 `commit_receipt_ref`。可信回执至少绑定 `receipt_id`、issuer/key ID、已认证 `principal_id`、`context_id`、`context_session_id`、`session_generation`、`context_version_id`、已提交 `sequence`、`committed_change_set_id` 和提交结果，并由可信签发方签名或等效完整性机制认证。G MUST 验证签发者/签名、提交结果、撤销/当前性规则和请求绑定；`min_context_sequence` 只能从已验证回执的 sequence 派生。客户端自报 cursor/sequence/version ID 或未验证回执对象绝非证明，MUST NOT 满足 RYW。缺失、伪造、过期、不匹配或无法验证的回执必须（MUST）拒绝。（MUST）
+`ContextReadFence` 是权威一致性请求，不是客户端断言。`RYW` MUST 携带权威 G 提交边界签发的不透明 `commit_receipt_ref`。可信回执至少绑定 `receipt_id`、issuer/key ID、已认证 `principal_id`、`context_id`、`context_session_id`、`session_generation`、`context_version_id`、已提交 `sequence`、`committed_change_set_id` 和提交结果，并由可信签发方签名或等效完整性机制认证。G MUST 验证签发者/签名、提交结果、撤销/当前性规则和请求绑定；`min_context_sequence` 只能从已验证回执的 sequence 派生。客户端自报 cursor/sequence/version ID 或未验证回执对象绝非证明，MUST NOT 满足 RYW。缺失、伪造、过期、不匹配或无法验证的回执必须（MUST）拒绝该回执。
 
 对于每次 RYW 读取，G MUST 在返回候选版本之前，将已验证回执作为实际权威候选 `ContextVersion` 的强制下界栅栏。G MUST 首先验证 `commit_receipt_ref`，并从中提取经过认证的 `context_id`、已提交的 `context_version_id` 和已提交的 `sequence`，作为 `min_context_sequence`；随后 MUST 解析并验证候选版本权威记录中的 `context_id`、`version_id` 和 `sequence`，包括三者之间的一致性。候选版本 MUST 属于回执绑定的 `context_id`，且 MUST 满足 `candidate.sequence >= min_context_sequence`。当 `candidate.sequence == min_context_sequence` 时，`candidate.version_id` MUST 与回执绑定的已提交 `context_version_id` 完全一致。当 `candidate.sequence > min_context_sequence` 时，只有在同一 Context 内权威验证候选版本自身的身份和 sequence 后才具备返回资格；回执绑定的 version ID 不得授权替换为其他 Context 或内部字段不一致的版本。候选版本低于下界、Context/version/sequence 任一不匹配，或无法完成回执/候选版本的权威验证时，MUST fail-closed：G MUST 拒绝读取，MUST NOT 返回较旧候选、缓存快照或任何回退快照。
 
@@ -691,10 +691,10 @@ RYW 下界的验收场景具有规范效力：
 
 Context Session 身份为可信 Runtime/H 签发并由 I 授权的元组 `(tenant_id, principal_id, context_id, context_session_id, session_generation)`，不得由任意请求字段自报。它遵循 `05-memory-runtime/working-set-and-cache.md` §6 每 Runtime Session 独立命名空间边界；Agent、Agent Instance、Task、Session、Environment 之间不得隐式共享。新的 session generation 建立新命名空间；Session 关闭时退役其命名空间和 high-water 状态。
 
-对于 `MonotonicReads`，G MUST 按完整 Session 身份维护权威 high-water 记录，至少包含 `(high_water_sequence, high_water_context_version_id, updated_at)`。该水位仅是 G 的逐 Context sequence，绝不与 I `PermissionEpoch` 或 D `ForgetFenceCursor` 比较、合并或替代。每次读取 MUST 验证 Session/Context 授权，通过 I 验证 permission epoch、通过 D 验证 Forget fence，并读取权威不可（MUST NOT）变 ContextVersion。G MUST 在单个线性化事务/临界区内锁定或 CAS high-water：候选 sequence 低于现有水位则拒绝；否则原子推进到 `max(existing, candidate)` 并绑定精确 version ID。仅事务成功提交后才能返回快照。并发读取必须（MUST）在同一 Session 键上原子串行推进；CAS 竞争失败者只可在有限预算内重读/重试，绝不可（MUST NOT）返回更低 sequence。Session generation 不符、Context 未授权或 version ID/sequence 不一致均硬拒绝。
+对于 `MonotonicReads`，G MUST 按完整 Session 身份维护权威 high-water 记录，至少包含 `(high_water_sequence, high_water_context_version_id, updated_at)`。该水位仅是 G 的逐 Context sequence，绝不（MUST NOT）与 I `PermissionEpoch` 或 D `ForgetFenceCursor` 比较、合并或替代。每次读取 MUST 验证 Session/Context 授权，通过 I 验证 permission epoch、通过 D 验证 Forget fence，并读取权威的不可变 ContextVersion。G MUST 在单个线性化事务/临界区内锁定或 CAS high-water：候选 sequence 低于现有水位则拒绝；否则原子推进到 `max(existing, candidate)` 并绑定精确 version ID。除非该事务成功提交，否则 MUST NOT 返回快照。并发读取因此会在同一 Session 键上串行化；CAS 竞争失败者 MUST 在有限预算内重读/重试，且 MUST 保证绝不返回更低 sequence。Session generation 不符、Context 未授权或 version ID/sequence 不一致均硬拒绝。
 
 **Fail-closed：** 无法验证提交回执、建立可信 Session 身份、读取/原子推进 high-water 或获得 I/D 权威验证时，MUST 拒绝读取，MUST NOT 返回缓存、陈旧、未验证或低水位快照。RYW 和 MonotonicReads 均不得降级服务；禁止跨权威 cursor 算术或合并。
 
 #### 14.7.3 有界 Lease 等待策略（参数为 CANDIDATE）
 
-Lease 等待始终有界并 fail-closed。`max_wait_duration`、`retry_budget`、`initial_backoff`、`backoff_multiplier`、`max_backoff` 和 jitter 策略是实现可配置的 CANDIDATE 参数，而非跨实现语义常量。实现 MUST 设置有限值，同时执行时间截止和尝试次数预算；退避/jitter 不得超过上限。任一预算耗尽 MUST 返回冲突/可重试错误（例如 `LEASE_WAIT_TIMEOUT`），MUST NOT 返回未提交快照、报告成功、绕过 Lease 或削弱 owner/epoch fencing。具体参数可因部署而异，但 fail-closed 上界不可移除。（MUST）
+Lease 等待始终有界并 fail-closed。`max_wait_duration`、`retry_budget`、`initial_backoff`、`backoff_multiplier`、`max_backoff` 和 jitter 策略是实现可配置的 CANDIDATE 参数，而非跨实现语义常量。实现 MUST 设置有限值，同时执行时间截止和尝试次数预算；退避/jitter MUST 保持在配置的最大值以内。任一预算耗尽 MUST 返回冲突/可重试错误（例如 `LEASE_WAIT_TIMEOUT`），MUST NOT 返回未提交快照、报告成功、绕过 Lease 或削弱 owner/epoch fencing。具体参数可因部署而异，但 fail-closed 上界不可移除。
