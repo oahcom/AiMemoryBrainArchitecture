@@ -36,7 +36,7 @@ FORBIDDEN_ENV_KEYS = frozenset({
 })
 
 _WRAPPER_SCRIPT = r'''
-import ctypes, errno, fcntl, json, os, signal, socket, stat, struct, subprocess, sys, time
+import ctypes, errno, fcntl, json, os, select, signal, socket, stat, struct, subprocess, sys, time
 MS_RDONLY, MS_NOSUID, MS_NODEV, MS_NOEXEC = 1, 2, 4, 8
 MS_SYNCHRONOUS, MS_REMOUNT, MS_BIND = 16, 32, 4096
 MS_NOATIME, MS_NODIRATIME, MS_RELATIME = 1024, 2048, 1 << 21
@@ -102,6 +102,7 @@ def main():
     libc.mount.restype = ctypes.c_int
     libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
     libc.prctl.restype = ctypes.c_int
+    if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0: fail()
     mount(libc, None, b"/", None, MS_REC | MS_PRIVATE, None)
     scratch_uid = uid if mapped("/proc/self/uid_map", uid) else os.getuid()
     scratch_gid = gid if mapped("/proc/self/gid_map", gid) else os.getgid()
@@ -161,6 +162,11 @@ def main():
     pdeathsig = ctypes.c_int(0)
     if libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0) != 0 or pdeathsig.value != signal.SIGKILL: fail()
     if os.getppid() != expected_ppid: fail()
+    if cfg.get("parent_liveness_stdin"):
+        try:
+            if not stat.S_ISFIFO(os.fstat(0).st_mode): fail()
+            if select.select([0], [], [], 0)[0]: fail()
+        except OSError: fail()
     if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 or libc.prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1: fail()
     if os.getpid() != 1: fail()
     try:
@@ -184,7 +190,7 @@ def main():
     env["HOME"], env["TMPDIR"] = home, tmp
     try: os.write(ready_fd, b"READY\n"); os.close(ready_fd)
     except OSError: fail()
-    proc = subprocess.Popen(cmd, cwd=work, env=env, start_new_session=True)
+    proc = subprocess.Popen(cmd, cwd=work, env=env, stdin=subprocess.DEVNULL, start_new_session=True)
     try: code = proc.wait(timeout=timeout_s)
     except subprocess.TimeoutExpired: reap(124, f"CANDIDATE_TIMEOUT: exceeded {timeout_s}s\n")
     reap(code)
@@ -419,13 +425,18 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
             "mask_targets": mask_targets,
             "preserve_ro_targets": _preserve_ro_targets(mask_targets),
             "env": env, "ready_marker": str(marker),
+            "parent_liveness_stdin": runner is None,
         }
         fd = os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh: json.dump(cfg, fh)
         wrapped = _build_isolation_command(command, config_path=config, timeout_s=timeout_s, use_sudo=use_sudo, is_root=is_root)
         _, outer = _compute_timeouts(timeout_s)
+        liveness_fds: tuple[int, int] | None = os.pipe() if runner is None else None
         try:
-            proc = exec_runner(wrapped, cwd=str(src), env=env, capture_output=True, text=True, check=False, timeout=outer)
+            run_kwargs: dict[str, object] = {"cwd": str(src), "env": env, "capture_output": True, "text": True, "check": False, "timeout": outer}
+            if liveness_fds is not None:
+                run_kwargs["stdin"] = liveness_fds[0]
+            proc = exec_runner(wrapped, **run_kwargs)
         except subprocess.TimeoutExpired:
             if not _read_ready_marker(marker):
                 return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
@@ -438,5 +449,9 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
             return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
         return CandidateResult(proc.returncode, proc.stdout, proc.stderr)
     finally:
+        if "liveness_fds" in locals() and liveness_fds is not None:
+            for lfd in liveness_fds:
+                try: os.close(lfd)
+                except OSError: pass
         _cleanup_readonly_tree(marker_dir, marker_st.st_dev, marker_st.st_ino)
         _cleanup_readonly_tree(temp_root, root_st.st_dev, root_st.st_ino)

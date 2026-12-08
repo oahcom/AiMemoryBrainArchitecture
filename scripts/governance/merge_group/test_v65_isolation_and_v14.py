@@ -368,43 +368,66 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         self.assertNotIn('mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND | MS_REC, None)', _WRAPPER_SCRIPT)
         self.assertIn('p != target and p.startswith(target.rstrip("/") + "/")', _WRAPPER_SCRIPT)
 
-    def test_wrapper_script_sets_pdeathsig_after_priv_drop_with_ppid_guard(self) -> None:
+    def test_wrapper_script_sets_pdeathsig_before_and_after_priv_drop_with_liveness_guard(self) -> None:
         from candidate_isolation import _WRAPPER_SCRIPT
         setuid_idx = _WRAPPER_SCRIPT.index("os.setgid(gid); os.setuid(uid)")
         capset_idx = _WRAPPER_SCRIPT.index("libc.capset(ctypes.byref(header), data)")
-        pdeath_set_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)")
+        first_pdeath_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)")
+        post_pdeath_idx = _WRAPPER_SCRIPT.rindex("libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)")
         pdeath_get_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0)")
         ppid_guard_idx = _WRAPPER_SCRIPT.index("if os.getppid() != expected_ppid: fail()")
-        self.assertEqual(_WRAPPER_SCRIPT.count("PR_SET_PDEATHSIG, signal.SIGKILL"), 1)
-        self.assertGreater(pdeath_set_idx, setuid_idx)
-        self.assertGreater(pdeath_set_idx, capset_idx)
-        self.assertGreater(pdeath_get_idx, pdeath_set_idx)
-        self.assertGreater(ppid_guard_idx, pdeath_set_idx)
+        pipe_guard_idx = _WRAPPER_SCRIPT.index("if select.select([0], [], [], 0)[0]: fail()")
+        self.assertEqual(_WRAPPER_SCRIPT.count("PR_SET_PDEATHSIG, signal.SIGKILL"), 2)
+        self.assertLess(first_pdeath_idx, setuid_idx)
+        self.assertGreater(post_pdeath_idx, setuid_idx)
+        self.assertGreater(post_pdeath_idx, capset_idx)
+        self.assertGreater(pdeath_get_idx, post_pdeath_idx)
+        self.assertGreater(ppid_guard_idx, post_pdeath_idx)
+        self.assertGreater(pipe_guard_idx, post_pdeath_idx)
+        self.assertIn("stdin=subprocess.DEVNULL", _WRAPPER_SCRIPT)
 
-    def test_pdeathsig_active_after_priv_drop_and_ppid_guard_closes_race(self) -> None:
+    def test_pdeathsig_and_cross_pid_namespace_parent_liveness_pipe_close_race(self) -> None:
         if sys.platform != "linux":
             self.skipTest("PR_SET_PDEATHSIG is Linux-specific")
         probe = "\n".join([
-            "import ctypes, os, signal, sys",
+            "import ctypes, os, select, signal, stat, sys",
             "expected_ppid = os.getppid()",
             "libc = ctypes.CDLL(None, use_errno=True)",
             "libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]",
             "libc.prctl.restype = ctypes.c_int",
-            "assert libc.prctl(4, 0, 0, 0, 0) == 0",
-            "assert libc.prctl(1, signal.SIGKILL, 0, 0, 0) == 0",
+            "if libc.prctl(4, 0, 0, 0, 0) != 0: raise SystemExit(2)",
+            "if libc.prctl(1, signal.SIGKILL, 0, 0, 0) != 0: raise SystemExit(2)",
             "sig = ctypes.c_int(0)",
-            "assert libc.prctl(2, ctypes.addressof(sig), 0, 0, 0) == 0",
-            "assert sig.value == signal.SIGKILL, sig.value",
-            "assert os.getppid() == expected_ppid",
+            "if libc.prctl(2, ctypes.addressof(sig), 0, 0, 0) != 0 or sig.value != signal.SIGKILL: raise SystemExit(2)",
+            "if os.getppid() != expected_ppid: raise SystemExit(2)",
+            "if not stat.S_ISFIFO(os.fstat(0).st_mode): raise SystemExit(2)",
+            "if select.select([0], [], [], 0)[0]: raise SystemExit(2)",
             "print('PDEATHSIG_VERIFIED')",
         ])
-        proc = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, check=False, timeout=10)
-        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
-        self.assertIn("PDEATHSIG_VERIFIED", proc.stdout)
+        # Case A: live parent holds pipe write-end open -> passes
+        r_fd, w_fd = os.pipe()
+        try:
+            proc = subprocess.run([sys.executable, "-c", probe], stdin=r_fd, capture_output=True, text=True, check=False, timeout=10)
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            self.assertIn("PDEATHSIG_VERIFIED", proc.stdout)
+        finally:
+            os.close(r_fd)
+            os.close(w_fd)
 
-        race_probe = "import os; expected_ppid = os.getppid() + 1; raise SystemExit(2 if os.getppid() != expected_ppid else 0)"
-        race_proc = subprocess.run([sys.executable, "-c", race_probe], capture_output=True, text=True, check=False, timeout=10)
-        self.assertEqual(race_proc.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+        # Case B: parent exits/closes pipe write-end before post-priv-drop check (cross-PID-ns race where getppid stays unchanged) -> fails closed with exit 2
+        r_fd2, w_fd2 = os.pipe()
+        os.close(w_fd2)
+        try:
+            race_proc = subprocess.run([sys.executable, "-c", probe], stdin=r_fd2, capture_output=True, text=True, check=False, timeout=10)
+            self.assertEqual(race_proc.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+            self.assertNotIn("PDEATHSIG_VERIFIED", race_proc.stdout)
+        finally:
+            os.close(r_fd2)
+
+        # Case C: non-FIFO stdin fails closed with exit 2
+        devnull_proc = subprocess.run([sys.executable, "-c", probe], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False, timeout=10)
+        self.assertEqual(devnull_proc.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+        self.assertNotIn("PDEATHSIG_VERIFIED", devnull_proc.stdout)
 
     def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
