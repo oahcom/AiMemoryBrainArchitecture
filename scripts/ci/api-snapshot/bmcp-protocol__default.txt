@@ -358,6 +358,11 @@ impl<T> core::convert::From<T> for bmcp_protocol::evidence::AppliedDeliveryEvide
 pub fn bmcp_protocol::evidence::AppliedDeliveryEvidence::from(T) -> T
 impl<T> typenum::type_operators::Same for bmcp_protocol::evidence::AppliedDeliveryEvidence
 pub type bmcp_protocol::evidence::AppliedDeliveryEvidence::Output = T
+pub mod bmcp_protocol::nfc_tables
+pub const bmcp_protocol::nfc_tables::CANONICAL_DECOMP_TABLE: &[(u32, u32, u32)]
+pub const bmcp_protocol::nfc_tables::CCC_TABLE: &[(u32, u8)]
+pub const bmcp_protocol::nfc_tables::PRIMARY_COMPOSITES_TABLE: &[(u64, u32)]
+pub const bmcp_protocol::nfc_tables::UNICODE_VERSION: &str
 pub mod bmcp_protocol::owner_admission_entry
 pub enum bmcp_protocol::owner_admission_entry::OwnerAdmissionEntryError
 pub bmcp_protocol::owner_admission_entry::OwnerAdmissionEntryError::InvalidField(&'static str)
@@ -407,6 +412,588 @@ pub fn bmcp_protocol::owner_admission_entry::OwnerAdmissionEntryError::from(T) -
 impl<T> typenum::type_operators::Same for bmcp_protocol::owner_admission_entry::OwnerAdmissionEntryError
 pub type bmcp_protocol::owner_admission_entry::OwnerAdmissionEntryError::Output = T
 pub fn bmcp_protocol::owner_admission_entry::validate_owner_admission_entry(&serde_json::value::Value) -> core::result::Result<(), bmcp_protocol::owner_admission_entry::OwnerAdmissionEntryError>
+pub mod bmcp_protocol::phase1_nfc_digest
+pub enum bmcp_protocol::phase1_nfc_digest::DigestDomain
+pub bmcp_protocol::phase1_nfc_digest::DigestDomain::FinalRequestHash
+pub bmcp_protocol::phase1_nfc_digest::DigestDomain::LineageManifestDigest
+pub bmcp_protocol::phase1_nfc_digest::DigestDomain::ManagedRegionHash
+pub bmcp_protocol::phase1_nfc_digest::DigestDomain::TargetSetDigest
+impl bmcp_protocol::phase1_nfc_digest::DigestDomain
+pub const fn bmcp_protocol::phase1_nfc_digest::DigestDomain::domain_name(self) -> &'static str
+pub const fn bmcp_protocol::phase1_nfc_digest::DigestDomain::prefix_bytes(self) -> &'static [u8]
+impl core::clone::Clone for bmcp_protocol::phase1_nfc_digest::DigestDomain
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::cmp::PartialEq for bmcp_protocol::phase1_nfc_digest::DigestDomain
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_protocol::phase1_nfc_digest::DigestDomain
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for bmcp_protocol::phase1_nfc_digest::DigestDomain
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::marker::StructuralPartialEq for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::marker::Forget for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::marker::Freeze for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::marker::Move for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::marker::Send for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::marker::Sync for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::marker::Unpin for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::marker::UnsafeUnpin for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl<T, U> core::convert::Into<U> for bmcp_protocol::phase1_nfc_digest::DigestDomain where U: core::convert::From<T>
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::phase1_nfc_digest::DigestDomain where U: core::convert::Into<T>
+pub type bmcp_protocol::phase1_nfc_digest::DigestDomain::Error = never
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::phase1_nfc_digest::DigestDomain where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::phase1_nfc_digest::DigestDomain::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::phase1_nfc_digest::DigestDomain where T: core::clone::Clone
+pub type bmcp_protocol::phase1_nfc_digest::DigestDomain::Owned = T
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::clone_into(&self, &mut T)
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_protocol::phase1_nfc_digest::DigestDomain where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::phase1_nfc_digest::DigestDomain where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::phase1_nfc_digest::DigestDomain where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::phase1_nfc_digest::DigestDomain where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::phase1_nfc_digest::DigestDomain::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::phase1_nfc_digest::DigestDomain
+pub fn bmcp_protocol::phase1_nfc_digest::DigestDomain::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::phase1_nfc_digest::DigestDomain
+pub type bmcp_protocol::phase1_nfc_digest::DigestDomain::Output = T
+pub enum bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::ControlCharacter
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::ControlCharacter::codepoint: u32
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::ControlCharacter::path: alloc::string::String
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::FloatingPointNotAllowed
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::FloatingPointNotAllowed::path: alloc::string::String
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::IntegerOutOfRange
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::IntegerOutOfRange::path: alloc::string::String
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::NfcKeyCollision
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::NfcKeyCollision::normalized_key: alloc::string::String
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::NfcKeyCollision::path: alloc::string::String
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::NonNfcString
+pub bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::NonNfcString::path: alloc::string::String
+impl core::clone::Clone for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::cmp::PartialEq for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::eq(&self, &Self) -> bool
+impl core::error::Error for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::fmt::Debug for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::marker::Forget for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::marker::Freeze for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::marker::Move for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::marker::Send for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::marker::Sync for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::marker::Unpin for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::marker::UnsafeUnpin for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+impl<T, U> core::convert::Into<U> for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError where U: core::convert::From<T>
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError where U: core::convert::Into<T>
+pub type bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::Error = never
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError where T: core::clone::Clone
+pub type bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::Owned = T
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::clone_into(&self, &mut T)
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError where T: core::fmt::Display + ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError
+pub type bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError::Output = T
+pub enum bmcp_protocol::phase1_nfc_digest::Phase1Mode
+pub bmcp_protocol::phase1_nfc_digest::Phase1Mode::Canonicalize
+pub bmcp_protocol::phase1_nfc_digest::Phase1Mode::StrictVerify
+impl core::clone::Clone for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::cmp::PartialEq for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::marker::StructuralPartialEq for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::marker::Forget for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::marker::Freeze for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::marker::Move for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::marker::Send for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::marker::Sync for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::marker::Unpin for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::marker::UnsafeUnpin for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+impl<T, U> core::convert::Into<U> for bmcp_protocol::phase1_nfc_digest::Phase1Mode where U: core::convert::From<T>
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::phase1_nfc_digest::Phase1Mode where U: core::convert::Into<T>
+pub type bmcp_protocol::phase1_nfc_digest::Phase1Mode::Error = never
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::phase1_nfc_digest::Phase1Mode where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::phase1_nfc_digest::Phase1Mode::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::phase1_nfc_digest::Phase1Mode where T: core::clone::Clone
+pub type bmcp_protocol::phase1_nfc_digest::Phase1Mode::Owned = T
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::clone_into(&self, &mut T)
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_protocol::phase1_nfc_digest::Phase1Mode where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::phase1_nfc_digest::Phase1Mode where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::phase1_nfc_digest::Phase1Mode where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::phase1_nfc_digest::Phase1Mode where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+pub fn bmcp_protocol::phase1_nfc_digest::Phase1Mode::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::phase1_nfc_digest::Phase1Mode
+pub type bmcp_protocol::phase1_nfc_digest::Phase1Mode::Output = T
+pub struct bmcp_protocol::phase1_nfc_digest::FinalRequestHash(_)
+impl bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::as_hex(&self) -> &str
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::compute(&serde_json::value::Value, bmcp_protocol::phase1_nfc_digest::Phase1Mode) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::compute_canonicalized(&serde_json::value::Value) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::compute_strict(&serde_json::value::Value) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub const fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::domain() -> bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::clone::Clone for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl core::cmp::PartialEq for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl core::marker::Forget for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl core::marker::Freeze for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl core::marker::Move for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl core::marker::Send for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl core::marker::Sync for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl core::marker::Unpin for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl core::marker::UnsafeUnpin for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+impl<T, U> core::convert::Into<U> for bmcp_protocol::phase1_nfc_digest::FinalRequestHash where U: core::convert::From<T>
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::phase1_nfc_digest::FinalRequestHash where U: core::convert::Into<T>
+pub type bmcp_protocol::phase1_nfc_digest::FinalRequestHash::Error = never
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::phase1_nfc_digest::FinalRequestHash where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::phase1_nfc_digest::FinalRequestHash::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::phase1_nfc_digest::FinalRequestHash where T: core::clone::Clone
+pub type bmcp_protocol::phase1_nfc_digest::FinalRequestHash::Owned = T
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::clone_into(&self, &mut T)
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_protocol::phase1_nfc_digest::FinalRequestHash where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::phase1_nfc_digest::FinalRequestHash where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::phase1_nfc_digest::FinalRequestHash where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::phase1_nfc_digest::FinalRequestHash where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+pub fn bmcp_protocol::phase1_nfc_digest::FinalRequestHash::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::phase1_nfc_digest::FinalRequestHash
+pub type bmcp_protocol::phase1_nfc_digest::FinalRequestHash::Output = T
+pub struct bmcp_protocol::phase1_nfc_digest::LineageManifestDigest(_)
+impl bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::as_hex(&self) -> &str
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::compute(&serde_json::value::Value, bmcp_protocol::phase1_nfc_digest::Phase1Mode) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::compute_canonicalized(&serde_json::value::Value) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::compute_strict(&serde_json::value::Value) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub const fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::domain() -> bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::clone::Clone for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl core::cmp::PartialEq for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl core::marker::Forget for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl core::marker::Freeze for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl core::marker::Move for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl core::marker::Send for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl core::marker::Sync for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl core::marker::Unpin for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl core::marker::UnsafeUnpin for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+impl<T, U> core::convert::Into<U> for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest where U: core::convert::From<T>
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest where U: core::convert::Into<T>
+pub type bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::Error = never
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest where T: core::clone::Clone
+pub type bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::Owned = T
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::clone_into(&self, &mut T)
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+pub fn bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::phase1_nfc_digest::LineageManifestDigest
+pub type bmcp_protocol::phase1_nfc_digest::LineageManifestDigest::Output = T
+pub struct bmcp_protocol::phase1_nfc_digest::ManagedRegionHash(_)
+impl bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::as_hex(&self) -> &str
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::compute(&serde_json::value::Value, bmcp_protocol::phase1_nfc_digest::Phase1Mode) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::compute_canonicalized(&serde_json::value::Value) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::compute_strict(&serde_json::value::Value) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub const fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::domain() -> bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::clone::Clone for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl core::cmp::PartialEq for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl core::marker::Forget for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl core::marker::Freeze for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl core::marker::Move for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl core::marker::Send for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl core::marker::Sync for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl core::marker::Unpin for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl core::marker::UnsafeUnpin for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+impl<T, U> core::convert::Into<U> for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash where U: core::convert::From<T>
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash where U: core::convert::Into<T>
+pub type bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::Error = never
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash where T: core::clone::Clone
+pub type bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::Owned = T
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::clone_into(&self, &mut T)
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+pub fn bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::phase1_nfc_digest::ManagedRegionHash
+pub type bmcp_protocol::phase1_nfc_digest::ManagedRegionHash::Output = T
+pub struct bmcp_protocol::phase1_nfc_digest::TargetSetDigest(_)
+impl bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::as_hex(&self) -> &str
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::compute(&serde_json::value::Value, bmcp_protocol::phase1_nfc_digest::Phase1Mode) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::compute_canonicalized(&serde_json::value::Value) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::compute_strict(&serde_json::value::Value) -> core::result::Result<Self, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub const fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::domain() -> bmcp_protocol::phase1_nfc_digest::DigestDomain
+impl core::clone::Clone for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl core::cmp::PartialEq for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl core::marker::Forget for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl core::marker::Freeze for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl core::marker::Move for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl core::marker::Send for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl core::marker::Sync for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl core::marker::Unpin for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl core::marker::UnsafeUnpin for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+impl<T, U> core::convert::Into<U> for bmcp_protocol::phase1_nfc_digest::TargetSetDigest where U: core::convert::From<T>
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::phase1_nfc_digest::TargetSetDigest where U: core::convert::Into<T>
+pub type bmcp_protocol::phase1_nfc_digest::TargetSetDigest::Error = never
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::phase1_nfc_digest::TargetSetDigest where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::phase1_nfc_digest::TargetSetDigest::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::phase1_nfc_digest::TargetSetDigest where T: core::clone::Clone
+pub type bmcp_protocol::phase1_nfc_digest::TargetSetDigest::Owned = T
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::clone_into(&self, &mut T)
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_protocol::phase1_nfc_digest::TargetSetDigest where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::phase1_nfc_digest::TargetSetDigest where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::phase1_nfc_digest::TargetSetDigest where T: ?core::marker::Sized
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::phase1_nfc_digest::TargetSetDigest where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+pub fn bmcp_protocol::phase1_nfc_digest::TargetSetDigest::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::phase1_nfc_digest::TargetSetDigest
+pub type bmcp_protocol::phase1_nfc_digest::TargetSetDigest::Output = T
+pub const bmcp_protocol::phase1_nfc_digest::PHASE1_NFC_PROFILE_ID: &str
+pub const bmcp_protocol::phase1_nfc_digest::PHASE1_NFC_UNICODE_VERSION: &str
+pub fn bmcp_protocol::phase1_nfc_digest::canonicalize_phase1_json(&serde_json::value::Value, bmcp_protocol::phase1_nfc_digest::Phase1Mode) -> core::result::Result<alloc::vec::Vec<u8>, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub fn bmcp_protocol::phase1_nfc_digest::compute_domain_digest(bmcp_protocol::phase1_nfc_digest::DigestDomain, &serde_json::value::Value, bmcp_protocol::phase1_nfc_digest::Phase1Mode) -> core::result::Result<alloc::string::String, bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub fn bmcp_protocol::phase1_nfc_digest::is_nfc(&str) -> bool
+pub fn bmcp_protocol::phase1_nfc_digest::normalize_nfc(&str) -> alloc::string::String
+pub fn bmcp_protocol::phase1_nfc_digest::verify_value_phase1_nfc(&serde_json::value::Value) -> core::result::Result<(), bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError>
+pub mod bmcp_protocol::semantic_validators
+pub enum bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+pub bmcp_protocol::semantic_validators::ExternalAuthorityStatus::Unknown
+impl core::clone::Clone for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::cmp::PartialEq for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::marker::StructuralPartialEq for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::marker::Forget for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::marker::Freeze for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::marker::Move for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::marker::Send for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::marker::Sync for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::marker::Unpin for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::marker::UnsafeUnpin for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+impl<T, U> core::convert::Into<U> for bmcp_protocol::semantic_validators::ExternalAuthorityStatus where U: core::convert::From<T>
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::semantic_validators::ExternalAuthorityStatus where U: core::convert::Into<T>
+pub type bmcp_protocol::semantic_validators::ExternalAuthorityStatus::Error = never
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::semantic_validators::ExternalAuthorityStatus where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::semantic_validators::ExternalAuthorityStatus::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::semantic_validators::ExternalAuthorityStatus where T: core::clone::Clone
+pub type bmcp_protocol::semantic_validators::ExternalAuthorityStatus::Owned = T
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::clone_into(&self, &mut T)
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_protocol::semantic_validators::ExternalAuthorityStatus where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::semantic_validators::ExternalAuthorityStatus where T: ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::semantic_validators::ExternalAuthorityStatus where T: ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::semantic_validators::ExternalAuthorityStatus where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+pub fn bmcp_protocol::semantic_validators::ExternalAuthorityStatus::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+pub type bmcp_protocol::semantic_validators::ExternalAuthorityStatus::Output = T
+pub enum bmcp_protocol::semantic_validators::MessageFamily
+pub bmcp_protocol::semantic_validators::MessageFamily::AppliedAck111
+pub bmcp_protocol::semantic_validators::MessageFamily::AppliedDeliveryEvidence100
+pub bmcp_protocol::semantic_validators::MessageFamily::RecoveryCutoff105
+pub bmcp_protocol::semantic_validators::MessageFamily::RecoveryJoin102
+pub bmcp_protocol::semantic_validators::MessageFamily::StorageProof100
+pub bmcp_protocol::semantic_validators::MessageFamily::Unified1217
+impl core::clone::Clone for bmcp_protocol::semantic_validators::MessageFamily
+pub fn bmcp_protocol::semantic_validators::MessageFamily::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::semantic_validators::MessageFamily
+impl core::cmp::PartialEq for bmcp_protocol::semantic_validators::MessageFamily
+pub fn bmcp_protocol::semantic_validators::MessageFamily::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_protocol::semantic_validators::MessageFamily
+pub fn bmcp_protocol::semantic_validators::MessageFamily::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for bmcp_protocol::semantic_validators::MessageFamily
+impl core::marker::StructuralPartialEq for bmcp_protocol::semantic_validators::MessageFamily
+impl core::marker::Forget for bmcp_protocol::semantic_validators::MessageFamily
+impl core::marker::Freeze for bmcp_protocol::semantic_validators::MessageFamily
+impl core::marker::Move for bmcp_protocol::semantic_validators::MessageFamily
+impl core::marker::Send for bmcp_protocol::semantic_validators::MessageFamily
+impl core::marker::Sync for bmcp_protocol::semantic_validators::MessageFamily
+impl core::marker::Unpin for bmcp_protocol::semantic_validators::MessageFamily
+impl core::marker::UnsafeUnpin for bmcp_protocol::semantic_validators::MessageFamily
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::semantic_validators::MessageFamily
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::semantic_validators::MessageFamily
+impl<T, U> core::convert::Into<U> for bmcp_protocol::semantic_validators::MessageFamily where U: core::convert::From<T>
+pub fn bmcp_protocol::semantic_validators::MessageFamily::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::semantic_validators::MessageFamily where U: core::convert::Into<T>
+pub type bmcp_protocol::semantic_validators::MessageFamily::Error = never
+pub fn bmcp_protocol::semantic_validators::MessageFamily::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::semantic_validators::MessageFamily where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::semantic_validators::MessageFamily::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::semantic_validators::MessageFamily::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::semantic_validators::MessageFamily where T: core::clone::Clone
+pub type bmcp_protocol::semantic_validators::MessageFamily::Owned = T
+pub fn bmcp_protocol::semantic_validators::MessageFamily::clone_into(&self, &mut T)
+pub fn bmcp_protocol::semantic_validators::MessageFamily::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_protocol::semantic_validators::MessageFamily where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::MessageFamily::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::semantic_validators::MessageFamily where T: ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::MessageFamily::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::semantic_validators::MessageFamily where T: ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::MessageFamily::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::semantic_validators::MessageFamily where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::semantic_validators::MessageFamily::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::semantic_validators::MessageFamily
+pub fn bmcp_protocol::semantic_validators::MessageFamily::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::semantic_validators::MessageFamily
+pub type bmcp_protocol::semantic_validators::MessageFamily::Output = T
+pub enum bmcp_protocol::semantic_validators::SemanticValidationError
+pub bmcp_protocol::semantic_validators::SemanticValidationError::Evidence(bmcp_protocol::validate::EvidenceError)
+pub bmcp_protocol::semantic_validators::SemanticValidationError::ForbiddenField
+pub bmcp_protocol::semantic_validators::SemanticValidationError::ForbiddenField::field: alloc::string::String
+pub bmcp_protocol::semantic_validators::SemanticValidationError::ForbiddenField::message_type: &'static str
+pub bmcp_protocol::semantic_validators::SemanticValidationError::InvalidField
+pub bmcp_protocol::semantic_validators::SemanticValidationError::InvalidField::field: alloc::string::String
+pub bmcp_protocol::semantic_validators::SemanticValidationError::InvalidField::message_type: &'static str
+pub bmcp_protocol::semantic_validators::SemanticValidationError::InvalidField::reason: alloc::string::String
+pub bmcp_protocol::semantic_validators::SemanticValidationError::MessageTypeNotString
+pub bmcp_protocol::semantic_validators::SemanticValidationError::MissingField
+pub bmcp_protocol::semantic_validators::SemanticValidationError::MissingField::field: alloc::string::String
+pub bmcp_protocol::semantic_validators::SemanticValidationError::MissingField::message_type: &'static str
+pub bmcp_protocol::semantic_validators::SemanticValidationError::MissingMessageType
+pub bmcp_protocol::semantic_validators::SemanticValidationError::OwnerAdmissionEntry(bmcp_protocol::owner_admission_entry::OwnerAdmissionEntryError)
+pub bmcp_protocol::semantic_validators::SemanticValidationError::Phase1Nfc(bmcp_protocol::phase1_nfc_digest::Phase1CanonicalError)
+pub bmcp_protocol::semantic_validators::SemanticValidationError::RootNotObject
+pub bmcp_protocol::semantic_validators::SemanticValidationError::SemanticInvariantViolation
+pub bmcp_protocol::semantic_validators::SemanticValidationError::SemanticInvariantViolation::detail: alloc::string::String
+pub bmcp_protocol::semantic_validators::SemanticValidationError::SemanticInvariantViolation::invariant: &'static str
+pub bmcp_protocol::semantic_validators::SemanticValidationError::SemanticInvariantViolation::message_type: &'static str
+pub bmcp_protocol::semantic_validators::SemanticValidationError::UnifiedEnvelope(bmcp_protocol::unified_1_2_17::Unified1217Error)
+pub bmcp_protocol::semantic_validators::SemanticValidationError::UnknownField
+pub bmcp_protocol::semantic_validators::SemanticValidationError::UnknownField::field: alloc::string::String
+pub bmcp_protocol::semantic_validators::SemanticValidationError::UnknownField::message_type: &'static str
+pub bmcp_protocol::semantic_validators::SemanticValidationError::UnknownMessageType(alloc::string::String)
+impl core::clone::Clone for bmcp_protocol::semantic_validators::SemanticValidationError
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::cmp::PartialEq for bmcp_protocol::semantic_validators::SemanticValidationError
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::eq(&self, &Self) -> bool
+impl core::error::Error for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::fmt::Debug for bmcp_protocol::semantic_validators::SemanticValidationError
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for bmcp_protocol::semantic_validators::SemanticValidationError
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::marker::Forget for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::marker::Freeze for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::marker::Move for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::marker::Send for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::marker::Sync for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::marker::Unpin for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::marker::UnsafeUnpin for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::semantic_validators::SemanticValidationError
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::semantic_validators::SemanticValidationError
+impl<T, U> core::convert::Into<U> for bmcp_protocol::semantic_validators::SemanticValidationError where U: core::convert::From<T>
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::semantic_validators::SemanticValidationError where U: core::convert::Into<T>
+pub type bmcp_protocol::semantic_validators::SemanticValidationError::Error = never
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::semantic_validators::SemanticValidationError where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::semantic_validators::SemanticValidationError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::semantic_validators::SemanticValidationError where T: core::clone::Clone
+pub type bmcp_protocol::semantic_validators::SemanticValidationError::Owned = T
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::clone_into(&self, &mut T)
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for bmcp_protocol::semantic_validators::SemanticValidationError where T: core::fmt::Display + ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for bmcp_protocol::semantic_validators::SemanticValidationError where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::semantic_validators::SemanticValidationError where T: ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::semantic_validators::SemanticValidationError where T: ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::semantic_validators::SemanticValidationError where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::semantic_validators::SemanticValidationError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::semantic_validators::SemanticValidationError
+pub fn bmcp_protocol::semantic_validators::SemanticValidationError::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::semantic_validators::SemanticValidationError
+pub type bmcp_protocol::semantic_validators::SemanticValidationError::Output = T
+pub struct bmcp_protocol::semantic_validators::SemanticValidationReport
+pub bmcp_protocol::semantic_validators::SemanticValidationReport::checked_invariants: alloc::vec::Vec<&'static str>
+pub bmcp_protocol::semantic_validators::SemanticValidationReport::external_authority_status: bmcp_protocol::semantic_validators::ExternalAuthorityStatus
+pub bmcp_protocol::semantic_validators::SemanticValidationReport::family: bmcp_protocol::semantic_validators::MessageFamily
+pub bmcp_protocol::semantic_validators::SemanticValidationReport::local_semantics_valid: bool
+pub bmcp_protocol::semantic_validators::SemanticValidationReport::message_type: &'static str
+impl core::clone::Clone for bmcp_protocol::semantic_validators::SemanticValidationReport
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl core::cmp::PartialEq for bmcp_protocol::semantic_validators::SemanticValidationReport
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_protocol::semantic_validators::SemanticValidationReport
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl core::marker::Forget for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl core::marker::Freeze for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl core::marker::Move for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl core::marker::Send for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl core::marker::Sync for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl core::marker::Unpin for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl core::marker::UnsafeUnpin for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::semantic_validators::SemanticValidationReport
+impl<T, U> core::convert::Into<U> for bmcp_protocol::semantic_validators::SemanticValidationReport where U: core::convert::From<T>
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::semantic_validators::SemanticValidationReport where U: core::convert::Into<T>
+pub type bmcp_protocol::semantic_validators::SemanticValidationReport::Error = never
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::semantic_validators::SemanticValidationReport where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::semantic_validators::SemanticValidationReport::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::semantic_validators::SemanticValidationReport where T: core::clone::Clone
+pub type bmcp_protocol::semantic_validators::SemanticValidationReport::Owned = T
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::clone_into(&self, &mut T)
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_protocol::semantic_validators::SemanticValidationReport where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::semantic_validators::SemanticValidationReport where T: ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::semantic_validators::SemanticValidationReport where T: ?core::marker::Sized
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::semantic_validators::SemanticValidationReport where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::semantic_validators::SemanticValidationReport::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::semantic_validators::SemanticValidationReport
+pub fn bmcp_protocol::semantic_validators::SemanticValidationReport::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::semantic_validators::SemanticValidationReport
+pub type bmcp_protocol::semantic_validators::SemanticValidationReport::Output = T
+pub fn bmcp_protocol::semantic_validators::validate_any_bmcp_message_semantics(&serde_json::value::Value) -> core::result::Result<bmcp_protocol::semantic_validators::SemanticValidationReport, bmcp_protocol::semantic_validators::SemanticValidationError>
+pub fn bmcp_protocol::semantic_validators::validate_legacy_message_semantics(&serde_json::value::Value) -> core::result::Result<bmcp_protocol::semantic_validators::SemanticValidationReport, bmcp_protocol::semantic_validators::SemanticValidationError>
+pub fn bmcp_protocol::semantic_validators::validate_unified_1_2_17_semantics(&serde_json::value::Value) -> core::result::Result<bmcp_protocol::semantic_validators::SemanticValidationReport, bmcp_protocol::semantic_validators::SemanticValidationError>
 pub mod bmcp_protocol::storage_receipt
 pub struct bmcp_protocol::storage_receipt::PreparedParticipantReceipt
 impl core::clone::Clone for bmcp_protocol::storage_receipt::PreparedParticipantReceipt
@@ -1972,6 +2559,50 @@ impl<T> core::convert::From<T> for bmcp_protocol::DispatchValidationState
 pub fn bmcp_protocol::DispatchValidationState::from(T) -> T
 impl<T> typenum::type_operators::Same for bmcp_protocol::DispatchValidationState
 pub type bmcp_protocol::DispatchValidationState::Output = T
+pub struct bmcp_protocol::SemanticDispatchMessage
+pub bmcp_protocol::SemanticDispatchMessage::report: bmcp_protocol::semantic_validators::SemanticValidationReport
+pub bmcp_protocol::SemanticDispatchMessage::value: serde_json::value::Value
+impl core::clone::Clone for bmcp_protocol::SemanticDispatchMessage
+pub fn bmcp_protocol::SemanticDispatchMessage::clone(&self) -> Self
+impl core::cmp::Eq for bmcp_protocol::SemanticDispatchMessage
+impl core::cmp::PartialEq for bmcp_protocol::SemanticDispatchMessage
+pub fn bmcp_protocol::SemanticDispatchMessage::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_protocol::SemanticDispatchMessage
+pub fn bmcp_protocol::SemanticDispatchMessage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for bmcp_protocol::SemanticDispatchMessage
+impl core::marker::Forget for bmcp_protocol::SemanticDispatchMessage
+impl core::marker::Freeze for bmcp_protocol::SemanticDispatchMessage
+impl core::marker::Move for bmcp_protocol::SemanticDispatchMessage
+impl core::marker::Send for bmcp_protocol::SemanticDispatchMessage
+impl core::marker::Sync for bmcp_protocol::SemanticDispatchMessage
+impl core::marker::Unpin for bmcp_protocol::SemanticDispatchMessage
+impl core::marker::UnsafeUnpin for bmcp_protocol::SemanticDispatchMessage
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_protocol::SemanticDispatchMessage
+impl core::panic::unwind_safe::UnwindSafe for bmcp_protocol::SemanticDispatchMessage
+impl<T, U> core::convert::Into<U> for bmcp_protocol::SemanticDispatchMessage where U: core::convert::From<T>
+pub fn bmcp_protocol::SemanticDispatchMessage::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_protocol::SemanticDispatchMessage where U: core::convert::Into<T>
+pub type bmcp_protocol::SemanticDispatchMessage::Error = never
+pub fn bmcp_protocol::SemanticDispatchMessage::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_protocol::SemanticDispatchMessage where U: core::convert::TryFrom<T>
+pub type bmcp_protocol::SemanticDispatchMessage::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_protocol::SemanticDispatchMessage::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_protocol::SemanticDispatchMessage where T: core::clone::Clone
+pub type bmcp_protocol::SemanticDispatchMessage::Owned = T
+pub fn bmcp_protocol::SemanticDispatchMessage::clone_into(&self, &mut T)
+pub fn bmcp_protocol::SemanticDispatchMessage::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_protocol::SemanticDispatchMessage where T: 'static + ?core::marker::Sized
+pub fn bmcp_protocol::SemanticDispatchMessage::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_protocol::SemanticDispatchMessage where T: ?core::marker::Sized
+pub fn bmcp_protocol::SemanticDispatchMessage::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_protocol::SemanticDispatchMessage where T: ?core::marker::Sized
+pub fn bmcp_protocol::SemanticDispatchMessage::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_protocol::SemanticDispatchMessage where T: core::clone::Clone
+pub unsafe fn bmcp_protocol::SemanticDispatchMessage::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_protocol::SemanticDispatchMessage
+pub fn bmcp_protocol::SemanticDispatchMessage::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_protocol::SemanticDispatchMessage
+pub type bmcp_protocol::SemanticDispatchMessage::Output = T
 pub struct bmcp_protocol::StructurallyUnvalidatedMessage
 pub bmcp_protocol::StructurallyUnvalidatedMessage::message_type: &'static str
 pub bmcp_protocol::StructurallyUnvalidatedMessage::value: serde_json::value::Value
@@ -2022,4 +2653,5 @@ pub const bmcp_protocol::LEGACY_DISPATCH_MESSAGE_TYPES: &[&str]
 pub const bmcp_protocol::UNIFIED_1_2_17_MESSAGE_TYPES: &[&str]
 pub fn bmcp_protocol::parse_and_validate(&[u8]) -> core::result::Result<bmcp_protocol::evidence::AppliedDeliveryEvidence, bmcp_protocol::validate::EvidenceError>
 pub fn bmcp_protocol::parse_dispatch(&[u8]) -> core::result::Result<bmcp_protocol::DispatchMessage, bmcp_protocol::DispatchError>
+pub fn bmcp_protocol::parse_dispatch_semantic(&[u8]) -> core::result::Result<bmcp_protocol::SemanticDispatchMessage, bmcp_protocol::semantic_validators::SemanticValidationError>
 pub fn bmcp_protocol::parse_storage_receipt(&[u8]) -> core::result::Result<bmcp_protocol::storage_receipt::PreparedParticipantReceipt, bmcp_protocol::validate::EvidenceError>
