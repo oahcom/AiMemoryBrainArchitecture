@@ -16,7 +16,7 @@ document_metadata:
     canonical_conflict_status: None
   bilingual_counterpart:
     source: "09-security-governance/audit-and-exception-governance.md"
-    en: "docs/en/09-security-governance/audit-and-exception-governance.md"
+    en: null
     zh-CN: "docs/zh-CN/09-security-governance/audit-and-exception-governance.md"
 ---
 

@@ -15,7 +15,7 @@ document_metadata:
     normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
-    source: "09-security-governance/threat-model-and-adversarial-test-plan.md"
+    source: null
     en: "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
     zh-CN: "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
 ---

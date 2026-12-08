@@ -17,7 +17,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/audit-and-exception-governance.md"
     en: "docs/en/09-security-governance/audit-and-exception-governance.md"
-    zh-CN: "docs/zh-CN/09-security-governance/audit-and-exception-governance.md"
+    zh-CN: null
 ---
 
 # 审计与例外治理规范（Audit and Exception Governance）

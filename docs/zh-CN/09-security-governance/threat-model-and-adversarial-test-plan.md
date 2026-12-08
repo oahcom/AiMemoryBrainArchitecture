@@ -17,7 +17,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/threat-model-and-adversarial-test-plan.md"
     en: "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
-    zh-CN: "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    zh-CN: null
 ---
 
 # 威胁模型与对抗测试计划（Threat Model and Adversarial Test Plan）
