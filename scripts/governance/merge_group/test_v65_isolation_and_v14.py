@@ -21,6 +21,7 @@ from candidate_isolation import (
     _read_ready_marker,
     _readonly_remount_flags,
     _mask_targets,
+    _preserve_ro_targets,
     _set_tree_readonly,
     build_sanitized_env,
     export_readonly_source,
@@ -188,9 +189,18 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         )
         self.assertEqual(cmd[:2], ["sudo", "-n"])
         self.assertIn("unshare", cmd)
-        for flag in ("--mount", "--pid", "--fork", "--mount-proc", "--net"):
+        for flag in ("--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net"):
             self.assertIn(flag, cmd)
         self.assertNotIn("--map-root-user", cmd)
+        for is_root, use_sudo in ((True, False), (False, False)):
+            alt_cmd = _build_isolation_command(
+                command=["python3", "-c", "print(1)"],
+                config_path=Path("/tmp/cfg.json"),
+                timeout_s=30,
+                use_sudo=use_sudo,
+                is_root=is_root,
+            )
+            self.assertIn("--kill-child", alt_cmd)
 
     def test_cleanup_refuses_symlink_swap_and_preserves_host_permissions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -268,6 +278,74 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             self.assertIn("/home/runner", targets)
             self.assertIn("/run", targets)
             self.assertNotIn("/var/run", targets)
+
+    def test_mask_targets_keeps_sensitive_homes_masked_and_preserves_interpreter_ro(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo, export, scratch = root / "repo", root / "export", root / "scratch"
+            repo.mkdir(); export.mkdir(); scratch.mkdir()
+            with (
+                mock.patch.object(sys, "prefix", "/home/runner/.venv"),
+                mock.patch.object(sys, "base_prefix", "/root/.pyenv/versions/3.11"),
+            ):
+                targets = _mask_targets(repo, export, scratch, {})
+                preserved = _preserve_ro_targets(targets)
+            self.assertIn("/home/runner", targets)
+            self.assertIn("/root", targets)
+            self.assertIn("/run", targets)
+            self.assertIn(str(repo.resolve()), targets)
+            self.assertEqual(preserved, ["/home/runner/.venv", "/root/.pyenv/versions/3.11"])
+            self.assertEqual(
+                _preserve_ro_targets(targets, ["/usr", "/home/runner/.pyenv/versions/3.11", "/home/runner/.pyenv/versions/3.11/envs/app"]),
+                ["/home/runner/.pyenv/versions/3.11"],
+            )
+
+    def test_preserve_ro_targets_resolves_symlinks_before_mask_containment(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            masked = root / "runner"
+            outside = root / "external" / "python"
+            inside = masked / ".pyenv" / "versions" / "3.11"
+            outside.mkdir(parents=True)
+            inside.mkdir(parents=True)
+            outside_link = masked / "external-python"
+            outside_link.parent.mkdir(parents=True, exist_ok=True)
+            outside_link.symlink_to(outside, target_is_directory=True)
+            inside_link = masked / "python-current"
+            inside_link.symlink_to(inside, target_is_directory=True)
+
+            # A symlink located under the masked root must not preserve an
+            # external target merely because its lexical path is under the root.
+            self.assertEqual(_preserve_ro_targets([str(masked)], [str(outside_link)]), [])
+            # A symlink whose canonical target is under the masked root keeps
+            # only that canonical target, not the symlink alias.
+            self.assertEqual(_preserve_ro_targets([str(masked)], [str(inside_link)]), [str(inside)])
+
+    def test_preserve_ro_targets_rejects_sensitive_roots_but_keeps_strict_children(self) -> None:
+        for sensitive_root in ("/home/runner", "/root"):
+            with self.subTest(sensitive_root=sensitive_root):
+                self.assertEqual(_preserve_ro_targets([sensitive_root], [sensitive_root]), [])
+                self.assertEqual(
+                    _preserve_ro_targets([sensitive_root], [sensitive_root + "/.venv"]),
+                    [sensitive_root + "/.venv"],
+                )
+
+    def test_preserve_ro_targets_rejects_symlinks_resolving_to_sensitive_roots(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, sensitive_root in (("runner", "/home/runner"), ("root", "/root")):
+                with self.subTest(sensitive_root=sensitive_root):
+                    link = root / name
+                    link.symlink_to(sensitive_root, target_is_directory=True)
+                    self.assertEqual(_preserve_ro_targets([sensitive_root], [str(link)]), [])
+
+    def test_wrapper_script_isolates_host_tmp_via_ms_move(self) -> None:
+        from candidate_isolation import _WRAPPER_SCRIPT
+        self.assertIn("MS_MOVE", _WRAPPER_SCRIPT)
+        self.assertIn('mount(libc, os.fsencode(scratch), b"/tmp", None, MS_MOVE, None)', _WRAPPER_SCRIPT)
+        self.assertIn('mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND, None)', _WRAPPER_SCRIPT)
+        self.assertNotIn('mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND | MS_REC, None)', _WRAPPER_SCRIPT)
+        self.assertIn('p != target and p.startswith(target.rstrip("/") + "/")', _WRAPPER_SCRIPT)
 
     def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -399,6 +477,8 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "mountpoints = [line.split()[4].replace(chr(92) + '040', ' ') for line in open('/proc/self/mountinfo')]",
                 "assert any(p != '/tmp' and os.path.commonpath((p, repo_path)) == p and p in mountpoints for p in mask_candidates), 'original repo path or an ancestor must be a mountpoint'",
                 "assert os.path.ismount('/root')",
+                "assert os.path.ismount('/tmp')",
+                f"assert not os.path.exists({repo_str!r})",
                 "assert os.path.exists('/var') and os.path.exists('/etc/hosts')",
                 "assert os.path.isdir('/home')",
                 "assert os.listdir(os.environ['TMPDIR']) == []",
@@ -455,6 +535,69 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             self.assertEqual(res_to.returncode, 124, msg=res_to.stderr)
             self.assertIn("CANDIDATE_TIMEOUT", res_to.stderr)
 
+
+    def test_real_map_current_user_masks_home_while_preserving_venv_ro(self) -> None:
+        import venv
+
+        if os.geteuid() == 0:
+            self.skipTest("--map-current-user test requires non-root user")
+        with tempfile.TemporaryDirectory(prefix="aimba_iso_home_", dir="/var/tmp") as tmp:
+            base = Path(tmp)
+            repo = base / "repo"
+            repo.mkdir()
+            sha = _init_repo(repo)
+            fake_home = base / "runner"
+            fake_venv = fake_home / ".venv"
+            fake_ssh = fake_home / ".ssh"
+            fake_cfg = fake_home / ".config"
+            fake_ssh.mkdir(parents=True)
+            fake_cfg.mkdir(parents=True)
+            (fake_ssh / "id_rsa").write_text("HOST_SSH_SECRET\n", encoding="utf-8")
+            (fake_cfg / "secret.json").write_text('{"token":"secret"}\n', encoding="utf-8")
+            (fake_home / ".netrc").write_text("machine host password secret\n", encoding="utf-8")
+            venv.create(fake_venv, symlinks=True, with_pip=False)
+            venv_python = fake_venv / "bin" / "python3"
+
+            probe_py = "\n".join([
+                "import ctypes, errno, os, sys",
+                f"home = os.path.realpath({str(fake_home)!r})",
+                f"venv_dir = os.path.realpath({str(fake_venv)!r})",
+                "assert os.path.realpath(sys.prefix) == venv_dir, sys.prefix",
+                "assert os.path.ismount(home), 'sensitive home ancestor must remain a mountpoint'",
+                "assert os.path.ismount(venv_dir), 'interpreter prefix must be bind-mounted'",
+                "assert os.listdir(home) == ['.venv'], os.listdir(home)",
+                "assert not os.path.exists(os.path.join(home, '.ssh'))",
+                "assert not os.path.exists(os.path.join(home, '.config'))",
+                "assert not os.path.exists(os.path.join(home, '.netrc'))",
+                "for path in (os.path.join(venv_dir, 'pwn'), os.path.join(home, 'pwn')):",
+                "    try:",
+                "        open(path, 'w').close()",
+                "        raise AssertionError(f'must be read-only: {path}')",
+                "    except OSError as exc:",
+                "        assert exc.errno in (errno.EROFS, errno.EACCES, errno.EPERM), exc",
+                "libc = ctypes.CDLL(None, use_errno=True)",
+                "assert libc.prctl(39, 0, 0, 0, 0) == 1",
+                "status = dict(line.split(':', 1) for line in open('/proc/self/status') if ':' in line)",
+                "assert int(status['CapEff'].strip(), 16) == 0",
+                "assert int(status['CapAmb'].strip(), 16) == 0",
+                "print('VENV_HOME_MASK_OK')",
+            ])
+            with (
+                mock.patch("candidate_isolation._can_passwordless_sudo", return_value=False),
+                mock.patch.object(sys, "prefix", str(fake_venv)),
+            ):
+                res = run_isolated_candidate(
+                    repo,
+                    sha,
+                    sha,
+                    [str(venv_python), "-c", probe_py],
+                    source_env={"GITHUB_WORKSPACE": str(fake_home)},
+                    timeout_s=15,
+                )
+            if res.returncode == ISOLATION_UNAVAILABLE_EXIT_CODE:
+                self.skipTest("host does not permit unprivileged user/mount/pid/network namespaces")
+            self.assertEqual(res.returncode, 0, msg=res.stderr)
+            self.assertIn("VENV_HOME_MASK_OK", res.stdout)
 
 if __name__ == "__main__":
     unittest.main()

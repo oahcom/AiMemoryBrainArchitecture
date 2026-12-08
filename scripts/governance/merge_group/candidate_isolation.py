@@ -41,7 +41,7 @@ MS_RDONLY, MS_NOSUID, MS_NODEV, MS_NOEXEC = 1, 2, 4, 8
 MS_SYNCHRONOUS, MS_REMOUNT, MS_BIND = 16, 32, 4096
 MS_NOATIME, MS_NODIRATIME, MS_RELATIME = 1024, 2048, 1 << 21
 ST_RELATIME = 4096
-MS_REC, MS_PRIVATE = 1 << 14, 1 << 18
+MS_MOVE, MS_REC, MS_PRIVATE = 8192, 1 << 14, 1 << 18
 PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 38, 39
 
 def fail():
@@ -105,13 +105,35 @@ def main():
     scratch_gid = gid if mapped("/proc/self/gid_map", gid) else os.getgid()
     mount(libc, b"tmpfs", os.fsencode(scratch), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
           (f"size=128m,mode=0755,uid={scratch_uid},gid={scratch_gid}").encode())
-    home, tmp = os.path.join(scratch, "home"), os.path.join(scratch, "tmp")
     os.mkdir(work, 0o755)
+    preserve = [p for p in cfg.get("preserve_ro_targets", []) if os.path.isdir(p)]
     for target in cfg["mask_targets"]:
-        if os.path.isdir(target):
+        if not os.path.isdir(target): continue
+        kept = [p for p in preserve if p != target and p.startswith(target.rstrip("/") + "/")]
+        if not kept:
             mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_RDONLY, b"size=1m,mode=000")
+            continue
+        staged = []
+        for idx, path in enumerate(kept):
+            stage = os.path.join(scratch, f".keep_{idx}")
+            os.mkdir(stage, 0o755)
+            mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND, None)
+            staged.append((stage, path))
+        mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
+              f"size=1m,mode=0755,uid={scratch_uid},gid={scratch_gid}".encode())
+        for stage, path in staged:
+            os.makedirs(path, 0o755, exist_ok=True)
+            mount(libc, os.fsencode(stage), os.fsencode(path), None, MS_MOVE, None)
+            os.rmdir(stage)
+            remount_ro(libc, path)
+        if target not in kept:
+            os.chmod(target, 0o555)
+            remount_ro(libc, target)
     mount(libc, os.fsencode(src), os.fsencode(work), None, MS_BIND, None)
     remount_ro(libc, work)
+    mount(libc, os.fsencode(scratch), b"/tmp", None, MS_MOVE, None)
+    work, home, tmp = "/tmp/work", "/tmp/scratch/home", "/tmp/scratch/tmp"
+    os.chdir(work)
     _bring = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         try:
@@ -125,7 +147,7 @@ def main():
         if not mapped("/proc/self/uid_map", uid) or not mapped("/proc/self/gid_map", gid): fail()
         try: os.setgroups([]); os.setgid(gid); os.setuid(uid)
         except OSError: fail()
-    os.mkdir(home, 0o700); os.mkdir(tmp, 0o700)
+    os.mkdir("/tmp/scratch", 0o755); os.mkdir(home, 0o700); os.mkdir(tmp, 0o700)
     class CapHeader(ctypes.Structure): _fields_ = [("version", ctypes.c_uint32), ("pid", ctypes.c_int)]
     class CapData(ctypes.Structure): _fields_ = [("effective", ctypes.c_uint32), ("permitted", ctypes.c_uint32), ("inheritable", ctypes.c_uint32)]
     header, data = CapHeader(0x20080522, 0), (CapData * 2)()
@@ -181,6 +203,28 @@ def _mask_targets(repo_dir: Path, export_dir: Path, scratch_dir: Path, env: Mapp
     for path in paths:
         if str(path) == "/" or any(path == item or path in item.parents for item in protected):
             continue
+        if any(path == parent or parent in path.parents for parent in result):
+            continue
+        result.append(path)
+    return [str(path) for path in result]
+
+
+def _preserve_ro_targets(mask_targets: Sequence[str], prefixes: Sequence[str] | None = None) -> list[str]:
+    roots = tuple(Path(os.path.realpath(target)) for target in mask_targets)
+    candidates: set[Path] = set()
+    for item in (sys.prefix, sys.base_prefix) if prefixes is None else prefixes:
+        if not item:
+            continue
+        raw = Path(item)
+        # Only preserve the canonical target when it is actually inside a
+        # masked root. A lexical symlink path can point outside that root.
+        candidates.add(Path(os.path.realpath(raw)))
+    inside = sorted(
+        (path for path in candidates if any(root in path.parents for root in roots)),
+        key=lambda p: (len(p.parts), str(p)),
+    )
+    result: list[Path] = []
+    for path in inside:
         if any(path == parent or parent in path.parents for parent in result):
             continue
         result.append(path)
@@ -302,9 +346,9 @@ def _build_isolation_command(command: Sequence[str], *, config_path: Path, timeo
     sudo_timeout, _ = _compute_timeouts(timeout_s)
     prefix = ["timeout", "--signal=TERM", "--kill-after=5", str(sudo_timeout)] if shutil.which("timeout") else []
     tail = [sys.executable, "-c", _WRAPPER_SCRIPT, str(config_path), *command]
-    if is_root: return [*prefix, "unshare", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *tail]
-    if use_sudo: return ["sudo", "-n", *prefix, "unshare", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *tail]
-    return [*prefix, "unshare", "--user", "--map-current-user", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *tail]
+    if is_root: return [*prefix, "unshare", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net", "--", *tail]
+    if use_sudo: return ["sudo", "-n", *prefix, "unshare", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net", "--", *tail]
+    return [*prefix, "unshare", "--user", "--map-current-user", "--keep-caps", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net", "--", *tail]
 
 
 def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command: Sequence[str], source_env: Mapping[str, str] | None = None, runner: Callable[..., subprocess.CompletedProcess[str]] | None = None, timeout_s: float = DEFAULT_CANDIDATE_TIMEOUT_S) -> CandidateResult:
@@ -333,13 +377,15 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
         env = build_sanitized_env(env_source, base_sha, head_sha, home, tmp)
         mask_env = dict(os.environ)
         mask_env.update(env_source)
+        mask_targets = _mask_targets(Path(repo_dir), src, scratch, mask_env)
         cfg = {
             "parent_ns": {n: _read_ns(n) for n in ("net", "pid", "mnt")},
             "target_uid": uid, "target_gid": gid, "parent_uid": os.getuid(), "parent_gid": os.getgid(),
             "drop_privs": drop,
             "timeout_s": float(timeout_s), "src_dir": str(src), "scratch_dir": str(scratch),
             "work_dir": str(scratch / "work"),
-            "mask_targets": _mask_targets(Path(repo_dir), src, scratch, mask_env),
+            "mask_targets": mask_targets,
+            "preserve_ro_targets": _preserve_ro_targets(mask_targets),
             "env": env, "ready_marker": str(marker),
         }
         fd = os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
