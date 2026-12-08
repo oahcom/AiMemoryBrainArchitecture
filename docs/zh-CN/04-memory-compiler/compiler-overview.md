@@ -15,9 +15,9 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; content acceptance, bilingual semantic parity, independent review and CI remain pending."
+      last_verification_note: "Owner 已在 PR #429 评论 7061562608 中授权该根源/镜像拓扑；按 Issue #2877 收敛更新规范根源文件 Blob 至当前 PR 基线，并将自相矛盾的 verification_status 由 Verified 修正为 Unverified；内容验收、独立语义审查与 CI 仍待完成。"
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
@@ -45,7 +45,7 @@ document_metadata:
 - Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`82d5def36f41bf068420d47a450a00ef32979c47`。
 - 历史源分支：`session-e-memory-compiler-2026-11-16`（仅记录来源，不构成当前分支权威）。
 - 历史源 Blob：`35a766fae29c0b8ddf692a6ec062762f0fca29d2`。
-- 规范根源文件：[`04-memory-compiler/compiler-overview.md`](../../../04-memory-compiler/compiler-overview.md)；来源 Blob：`24c2fc69a8a69176071d46aac871ae16588702b7`；本文与英文文件均为该根源文件的非规范语言镜像。
+- 规范根源文件：[`04-memory-compiler/compiler-overview.md`](../../../04-memory-compiler/compiler-overview.md)；`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 来源 Blob：`95e669bad46afbf04a982429323d5b4f96d87ff4`（历史 Stage-A 根 Blob：`24c2fc69a8a69176071d46aac871ae16588702b7`）；本文与英文文件均为该根源文件的非规范语言镜像。
 - 冻结基线配对总览来源：英文 Blob `c89a256afda105ceac3db75d743ab58d177ef586`；简体中文 Blob `82d5def36f41bf068420d47a450a00ef32979c47`。
 - 冻结基线规范五阶段契约：英文 Blob `6d733294232a93aa59123009d2a2801d9b83f459`；简体中文 Blob `ad386cac5636b4ba3eaf8b93ad93afcb444e8b46`。
 - 冻结基线 Rust 参考源码：`lib.rs` Blob `b6b2b63a71d77563d76648851266700430253683`；`admission.rs` Blob `789908337b620c5e44c0161ff313288bcae290b0`。
