@@ -951,5 +951,67 @@ class EvidenceLogPathValidationTest(unittest.TestCase):
                 f"expected E_EVIDENCE_FIELD for {bad_value!r}, got {errors}",
             )
 
+
+class RustShowOutputTest(unittest.TestCase):
+    """libtest must use --show-output (never --nocapture) while keeping strict parsing."""
+
+    RELATIVE = "crates/bmcp-server/tests/rt_15_transport_identity.rs"
+    CASES = [
+        "rt_15_invalid_transport_credential_never_reaches_memory_port",
+        "rt_15_transport_identity_reaches_memory_port_and_cannot_be_overridden_by_params",
+    ]
+
+    def test_run_rust_target_uses_show_output_not_nocapture(self):
+        show_output_stdout = (
+            "\nrunning 2 tests\n"
+            f"test {self.CASES[0]} ... ok\n"
+            f"test {self.CASES[1]} ... ok\n\n"
+            "successes:\n\n"
+            f"---- {self.CASES[1]} stdout ----\n"
+            "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n\n"
+            "successes:\n"
+            f"    {self.CASES[0]}\n"
+            f"    {self.CASES[1]}\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        completed = subprocess.CompletedProcess(
+            args=["cargo", "test"], returncode=0, stdout=show_output_stdout, stderr="",
+        )
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            with patch("subprocess.run", return_value=completed) as mocked:
+                result = gate.run_rust_target(self.RELATIVE, self.CASES, root)
+            invoked_argv = mocked.call_args.args[0]
+        state, detail, command, exit_code, _duration_ms, _attempts = result
+        self.assertIn("--show-output", invoked_argv)
+        self.assertNotIn("--nocapture", invoked_argv)
+        self.assertNotIn("--test-threads=1", invoked_argv)
+        self.assertIn("--show-output", command)
+        self.assertNotIn("--nocapture", command)
+        self.assertEqual(state, gate.STATE_PASSED, detail)
+        self.assertEqual(exit_code, 0)
+
+    def test_interleaved_split_libtest_line_remains_fail_closed(self):
+        # Reproduces the exact CI interleaving observed under --nocapture;
+        # PASSED_CASE_PATTERN must remain strict and reject split lines.
+        mangled_stdout = (
+            "\nrunning 2 tests\n"
+            f"test {self.CASES[0]} ... RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n"
+            "ok\n"
+            f"test {self.CASES[1]} ... ok\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        completed = subprocess.CompletedProcess(
+            args=["cargo", "test"], returncode=0, stdout=mangled_stdout, stderr="",
+        )
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            with patch("subprocess.run", return_value=completed):
+                result = gate.run_rust_target(self.RELATIVE, self.CASES, root)
+        state, detail, _command, _exit_code, _duration_ms, _attempts = result
+        self.assertEqual(state, gate.STATE_NOT_RUNNABLE)
+        self.assertIn(self.CASES[0], detail)
+
+
 if __name__ == "__main__":
     unittest.main()
