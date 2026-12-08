@@ -60,21 +60,24 @@ pub struct BatchSealAuthority {
 }
 
 impl BatchSealAuthority {
-    /// Generates a fresh authority from the OS CSPRNG (`/dev/urandom`), failing
-    /// closed without falling back to non-CSPRNG entropy if unavailable.
+    /// Generates a fresh authority from the OS CSPRNG (`/dev/urandom` on Unix,
+    /// `BCryptGenRandom` on Windows), failing closed without falling back to
+    /// non-CSPRNG entropy if unavailable.
     pub fn try_generate() -> Result<Self, BatchSealError> {
-        let mut file = std::fs::File::open("/dev/urandom")
-            .map_err(|_| BatchSealError::EntropyUnavailable)?;
-        Self::try_generate_from_reader(&mut file)
+        let mut secret = [0u8; 32];
+        fill_os_csprng(&mut secret)?;
+        let authority_id = NEXT_AUTHORITY_ID.fetch_add(1, Ordering::Relaxed);
+        Ok(Self { authority_id, secret })
     }
 
-    /// Generates a fresh authority from the OS CSPRNG (`/dev/urandom`), panicking
-    /// fail-closed if OS CSPRNG entropy is unavailable.
+    /// Generates a fresh authority from the OS CSPRNG, panicking fail-closed if
+    /// OS CSPRNG entropy is unavailable.
     pub fn generate() -> Self {
         Self::try_generate()
-            .expect("OS CSPRNG /dev/urandom unavailable: refusing non-CSPRNG fallback")
+            .expect("OS CSPRNG unavailable: refusing non-CSPRNG fallback")
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     fn try_generate_from_reader<R: std::io::Read>(reader: &mut R) -> Result<Self, BatchSealError> {
         let authority_id = NEXT_AUTHORITY_ID.fetch_add(1, Ordering::Relaxed);
         let mut secret = [0u8; 32];
@@ -87,6 +90,46 @@ impl BatchSealAuthority {
     /// Derives a verification-only handle bound to this authority.
     pub fn verifier(&self) -> BatchSealVerifier {
         BatchSealVerifier { authority_id: self.authority_id, secret: self.secret }
+    }
+}
+
+fn fill_os_csprng(buf: &mut [u8]) -> Result<(), BatchSealError> {
+    #[cfg(unix)]
+    {
+        use std::io::Read;
+        let mut file = std::fs::File::open("/dev/urandom")
+            .map_err(|_| BatchSealError::EntropyUnavailable)?;
+        file.read_exact(buf)
+            .map_err(|_| BatchSealError::EntropyUnavailable)
+    }
+    #[cfg(windows)]
+    {
+        const BCRYPT_USE_SYSTEM_PREFERRED_RNG: u32 = 0x0000_0002;
+        #[link(name = "bcrypt")]
+        extern "system" {
+            fn BCryptGenRandom(
+                h_algorithm: *mut core::ffi::c_void,
+                pb_buffer: *mut u8,
+                cb_buffer: u32,
+                dw_flags: u32,
+            ) -> i32;
+        }
+        let len = u32::try_from(buf.len()).map_err(|_| BatchSealError::EntropyUnavailable)?;
+        // SAFETY: `buf.as_mut_ptr()` points to `len` writable bytes and `h_algorithm` is null
+        // when `BCRYPT_USE_SYSTEM_PREFERRED_RNG` is passed.
+        let status = unsafe {
+            BCryptGenRandom(core::ptr::null_mut(), buf.as_mut_ptr(), len, BCRYPT_USE_SYSTEM_PREFERRED_RNG)
+        };
+        if status == 0 {
+            Ok(())
+        } else {
+            Err(BatchSealError::EntropyUnavailable)
+        }
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = buf;
+        Err(BatchSealError::EntropyUnavailable)
     }
 }
 
