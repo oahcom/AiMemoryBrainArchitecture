@@ -14,9 +14,6 @@ import tarfile
 from pathlib import Path
 from typing import Dict, List, Optional, Protocol, TextIO, Tuple
 
-import yaml
-from yaml.nodes import MappingNode, ScalarNode
-
 
 def strip_yaml_comment(value: str) -> str:
     """Remove a YAML comment while preserving hashes inside quoted scalars."""
@@ -232,6 +229,9 @@ MANIFEST_TRACEABILITY_KEYS = MANIFEST_IDENTITY_KEYS | {
 
 def parse_manifest_fields(text: str) -> Dict[str, Optional[str]]:
     """Parse selected manifest fields with one shared YAML-node policy."""
+    import yaml
+    from yaml.nodes import MappingNode, ScalarNode
+
     try:
         document = yaml.safe_load(text)
         root_node = yaml.compose(text, Loader=yaml.SafeLoader)
@@ -356,6 +356,9 @@ def stage0_nested_scalars(
     lines: List[str], document=None, root_node=None
 ) -> Dict[str, Optional[str]]:
     """Read direct Stage 0 identity scalars; present values must be non-null strings."""
+    import yaml
+    from yaml.nodes import MappingNode, ScalarNode
+
     source = "\n".join(lines)
     if document is None or root_node is None:
         try:
@@ -491,6 +494,8 @@ def validate_linked_work_item(
 
 def manifest_identity_is_valid(text: str, aid: str) -> bool:
     """Return whether a manifest meets the shared minimum identity policy."""
+    import yaml
+
     try:
         fields = parse_manifest_fields(text)
     except (ValueError, yaml.YAMLError):

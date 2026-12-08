@@ -51,8 +51,8 @@ pub use break_glass::{
 };
 #[cfg(feature = "extended-policy")]
 pub use decision_cache::{
-    CacheEntry, CacheError, CacheLookup, CacheState, DecisionBindings, DecisionCache,
-    PolicyDecisionCacheKey, ValidityBounds,
+    AuthorizationDecisionCache, CacheEntryValidity, CachedDecisionEffect, DecisionCacheError,
+    DecisionCacheKey,
 };
 #[cfg(feature = "extended-policy")]
 pub use delegation::{

@@ -164,3 +164,66 @@ fn exported_decision_cache_key_is_partitioned_by_the_whole_policy_domain() {
         CacheLookup::Hit(_)
     ));
 }
+
+/// AID-2026-825: the ten-dimension v1 cache stays reachable from the crate
+/// root under its original five names, and it never becomes a §14 hit: the two
+/// key types are distinct, so a v1 write can only be read back through the v1
+/// `lookup`, never through `DecisionCache::lookup_v2`.
+#[cfg(feature = "extended-policy")]
+#[test]
+fn v1_decision_cache_root_whitelist_stays_usable_and_never_hits_the_v14_path() {
+    use std::collections::BTreeSet;
+
+    use memory_authorization::{
+        AuthorizationDecisionCache, CacheEntryValidity, CachedDecisionEffect, DecisionCacheKey,
+    };
+
+    let key = DecisionCacheKey::new(
+        "tenant-a".to_string(),
+        "principal-1".to_string(),
+        "actor-1".to_string(),
+        "memory.read".to_string(),
+        "memory-1".to_string(),
+        "audience-1".to_string(),
+        "policy-v1".to_string(),
+        "environment-1".to_string(),
+        "purpose-1".to_string(),
+        BTreeSet::from(["scope:1".to_string()]),
+    )
+    .expect("ten-dimension v1 key");
+
+    let validity = CacheEntryValidity {
+        decision_expires_at: ts("2026-01-01T00:00:10.000Z"),
+        credential_expires_at: ts("2026-01-01T00:00:20.000Z"),
+        delegation_expires_at: None,
+        policy_expires_at: ts("2026-01-01T00:00:30.000Z"),
+    };
+
+    let mut legacy = AuthorizationDecisionCache::new();
+    legacy
+        .insert(
+            key.clone(),
+            AuthorizationEffect::Allow,
+            PermissionEpoch::new(7),
+            validity,
+        )
+        .expect("v1 insert");
+
+    assert_eq!(
+        legacy.lookup(
+            &key,
+            PermissionEpoch::new(7),
+            &ts("2026-01-01T00:00:05.000Z")
+        ),
+        Some(CachedDecisionEffect::Allow)
+    );
+    // Epoch advancement is a v1 invalidation, exactly as before the split.
+    assert_eq!(
+        legacy.lookup(
+            &key,
+            PermissionEpoch::new(8),
+            &ts("2026-01-01T00:00:05.000Z")
+        ),
+        None
+    );
+}
