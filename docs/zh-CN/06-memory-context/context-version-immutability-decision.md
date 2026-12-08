@@ -13,7 +13,7 @@ document_metadata:
         value: "e17938b81418c887294898cbc81e6a7124905b85e7863fdd460e9f54678fed9e"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-090"
@@ -24,7 +24,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Owner G 精确版本 ACCEPT（CVI-01..08 PASS）与 Architecture Governance 规范性设计批准已于 2026-12-02 完成；实现验证仍为 Unverified。"
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -68,7 +68,7 @@ Owner：G；依赖边界为 B、D、I、C/H 与 Storage/Consistency
 3. 更正、替换、移除、策略变化或 Forget 失效必须创建带明确来源/原因的后继版本，不得编辑前驱。
 4. 相同幂等 key 和相同请求 digest 重放原始 receipt/version；相同 key 但 digest 不同必须冲突。
 5. Delivery、Applied、过期、拒绝、Superseded 和重试属于追加式外部证据记录。
-6. 可信提交边界必须基于精确规范有序的已提交 Entry 计算 snapshot digest。调用方提供的 digest 仅供参考，必须重新计算并比较。读取/重放时验证 snapshot reference 与 digest 指向同一份不可变字节。
+6. 可信提交边界必须采用冻结规范 `ContextSnapshotCanonicalization-V1` 计算 snapshot digest：对精确有序的已提交 `ContextEntryVersion` 序列进行确定性规范序列化（严禁按 `entry_id` 重排，且排除可变 Delivery/Applied/Cache 运行态），使用 SHA-256 计算并输出 `sha256:` 前缀加 64 位小写十六进制字符串。严禁使用无序摘要或非密码学摘要（包括已正式否决的 64-bit FNV-1a 草案）。调用方提供的 digest 仅供参考，必须重新计算并比较。读取、重放与 Delta 应用（`精确 Base Snapshot -> 按序应用操作 -> 精确 Target Snapshot -> 重算 SHA-256`）均须验证 snapshot reference 与 digest 指向同一份不可变字节。该 G 侧 Context Snapshot Digest 与 H/C 侧最终推理托管区域摘要（`agent-integration/managed-region/v1+sha-256`）为两个独立摘要域，`AppliedAttestation` 必须分别绑定二者。
 
 ## 违规行为
 原地修改已提交字段/Entry 顺序/内容/来源引用；将同一 Version ID/序号复用于不同内容；未提交后继版本或未验证 expected-base 就推进 head；接受不匹配的调用方 digest；在 Version 内记录 delivery/Applied/Forget 状态；以不同字节重放相同 Version 身份。
@@ -84,4 +84,4 @@ Owner：G；依赖边界为 B、D、I、C/H 与 Storage/Consistency
 - CVI-08 PASS：EN 与 ZH-CN 的边界和合法路径语义一致；否则 FAIL。
 
 ## 权威边界
-G 拥有 ContextVersion 语义和精确版本验收。B 拥有被引用领域对象的身份/Revision；D/I 拥有 Forget 权威/策略；C/H 拥有交付和推理边界证据；Storage 拥有物理原子性/持久性/恢复。此决议不选择存储拓扑、摘要算法、Wire 编码或超出语义不变量的实现细节。#1144 和 #1151 在各自证据及 Owner 验收完成前保持 OPEN。不修改产品/Runtime 代码、测试、Schema、Validator、Workflow、部署或生产状态。
+G 拥有 ContextVersion 语义和精确版本验收。B 拥有被引用领域对象的身份/Revision；D/I 拥有 Forget 权威/策略；C/H 拥有交付和推理边界证据；Storage 拥有物理原子性/持久性/恢复。此决议冻结有序 SHA-256 快照摘要算法（`ContextSnapshotCanonicalization-V1`，`sha256:` 加 64 位小写十六进制），不选择存储拓扑、Wire 编码或超出语义不变量的实现细节。#1144 和 #1151 在各自证据及 Owner 验收完成前保持 OPEN。不修改产品/Runtime 代码、测试、Schema、Validator、Workflow、部署或生产状态。

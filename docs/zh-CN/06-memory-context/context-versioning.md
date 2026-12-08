@@ -12,7 +12,7 @@ document_metadata:
         value: "08bec22487c5b3292e4fe4a87457cb0f3fef1fa085c52074d9748bc1f56c1ab7"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -20,7 +20,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -128,7 +128,7 @@ applied_version 字段仅是一个便利性投影。权威的应用历史按 Con
 
 语义扩展：adapter_id、agent_instance_id、agent_context_session_id、inference_request_id、capability_epoch/tier、applied_coverage、managed_region_hash、final_request_hash 或隐私安全的 attestation ref、boundary_id/timestamp、correlation_id、forget_clear_state 和 application authorization epoch。
 
-Applied 要求适配器明确确认：精确的目标版本已完整物化到受控管理区域中，并且该区域属于提交给推理运行时的最终请求。**CV-01、CV-02** 鈥?如果适配器无法观察该最终请求边界，它必须报告 Unknown 或更低能力；不得声称达到 Tier 1。除非 H/C 定义了规范化、捕获和关联方式，否则摘要并不足够。
+Applied 要求适配器明确确认：精确的目标版本已完整物化到受控管理区域中，并且该区域属于提交给推理运行时的最终请求。**CV-01、CV-02** — 如果适配器无法观察该最终请求边界，它必须报告 Unknown 或更低能力；不得声称达到 Tier 1。除非 H/C 定义了规范化、捕获和关联方式，否则摘要并不足够。
 
 ## 7. 快照与增量
 
@@ -154,7 +154,7 @@ Applied 要求适配器明确确认：精确的目标版本已完整物化到受
 
 ## 9. 交付生命周期与迟到确认
 
-Prepared 鈫?Delivered 鈫?Applied；其他状态：Rejected、Expired、Superseded。
+Prepared → Delivered → Applied；其他状态：Rejected、Expired、Superseded。
 - Prepared：数据包已物化/获授权，但尚未确认发送。
 - Delivered：仅表示传输/接收方已回执。
 - Applied：明确的证明满足第 6 节。
@@ -182,7 +182,8 @@ Prepared 鈫?Delivered 鈫?Applied；其他状态：Rejected、Expired、Superse
 - **DECIDED：** 不可变版本、单调递增序列、单一权威头版本、明确的基础/目标版本、CAS/串行化、原子变更集、可重放审计。
 - **DECIDED：** Applied 将交付 + 会话 + 请求 + 能力 epoch + 最终边界证明关联起来。
 - **CANDIDATE：** 每个上下文使用串行化写入器并结合 CAS。
-- **TO_VALIDATE：** 快照/增量大小、哈希规范化、重试保留期限和竞争情况。
+- **DECIDED：** 有序 SHA-256 `ContextSnapshotCanonicalization-V1`（Issue #3010；正式否决无序 FNV-1a 草案）。
+- **TO_VALIDATE：** 快照/增量大小、重试保留期限和竞争情况。
 - **OPEN：** 证明/摘要字段（C/H）；规范修订水位模式（D/E/F）。
 ## 13. Phase 3.5 类型化游标、生产者和证明扩展
 
@@ -190,7 +191,7 @@ Prepared 鈫?Delivered 鈫?Applied；其他状态：Rejected、Expired、Superse
 
 | 字段/引用 | 权威方 | 语义与约束 |
 |---|---|---|
-| CanonicalCommitCursor | D | Brain 权威方的单一提交排序游标；用于规范协调的来源，不是上下文序列 |
+| CanonicalCommitCursor | D | 同一 tenant/shard 分区内的提交排序位置；不是跨分区协调水位 |
 | ForgetFenceCursor | D | 用于标识 ForgetOperation、栅栏代次和目标集摘要的不透明元组 |
 | ProducerRegistrationSequence / ProducerRegistrationHighWater | D | D 生产者工作账本的准入顺序，以及每个操作的屏障截止位置 |
 | ProducerRegistryVersion | D | 已启用生产者类别的版本 |
@@ -537,3 +538,14 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 - 在 `commit_change_set` 入口处，准入必须在任何提交副作用发生之前，验证经过认证的 Principal 以及适用的 Context/操作权威性。该检查不得替代事务或版本图验证。Enforcement: **not yet enforced**。
 - 在事务边界处，提交 ChangeSet 必须以原子方式持久化已提交记录、不可变的 TargetVersion 及其父级关系，以及 Context-head 转换。失败或过期的提交不得留下部分提交状态。Enforcement: **not yet enforced**。
 - 在投递状态机中，ACK 必须根据经过认证的 Adapter 实例、DeliveryId、AttemptId 和 ACK 身份进行验证；ACK 处理必须保持幂等性，并且不得自行创建新的 Applied 记录或推进 Context head。Enforcement: §14.5。
+
+### 14.7 Phase 1 核心 MVCC 契约收敛（Issue #3010）
+
+本小节冻结 `06-memory-context` 的最小完备 Phase 1 Local-first MVCC 契约，并与 `01-system-architecture/system-boundaries.md`、`03-memory-brain/commit-cursor-semantics.md`、`05-memory-runtime/working-set-and-cache.md` 及 `07-agent-integration/applied-evidence-contract.md` 严格对齐：
+
+- **有序 SHA-256（`ContextSnapshotCanonicalization-V1`）：** 快照摘要必须基于已提交 `ContextEntryVersion` 的精确有序序列，经确定性、版本化规范序列化——即域分隔前缀 `context-snapshot-v1\n` 拼接 RFC 8785 (JCS) 规范 UTF-8 JSON（字符串 NFC 规范化、对象键按字典序排列、无冗余空白、整数/数值规范编码、固定模式缺失可选字段显式序列化为 `null`、`entries` 数组严格保持已提交 `ContextEntryVersion` 顺序严禁重排、嵌套无序集合按规范字符串键字典序排序）——后计算 SHA-256（`sha256:` + 64 位小写十六进制），且不包含 Delivery/Applied/Cache 等可变运行态。正式否决按 `entry_id` 无序重排及非密码学 64-bit FNV-1a 方案（`zz-draft-snapshot-hash-canonicalization.zh-CN.md` 已标记为 Rejected/Superseded）。Delta 应用必须验证 `精确 Base Snapshot -> 按序应用操作 -> 精确 Target Snapshot -> 重算 SHA-256`，确保 `Reorder` 确定性地改变快照摘要。G 侧 Context Snapshot Digest（`ContextSnapshotCanonicalization-V1`）与 H/C 侧最终推理托管区域摘要（`agent-integration/managed-region/v1+sha-256`）为两个独立摘要域，`AppliedAttestation` 必须分别绑定二者，且摘要不可替代签名、签发者或回执验证。
+- **局部幂等键与可续期心跳租约：** 唯一逻辑幂等作用域收敛为 `(principal, context_id, operation_family, caller_key)`。禁止跨 Context 全局唯一索引 `(principal, caller_key)`，允许不同会话/Context 独立使用局部递增键（如 `turn-001`）而不产生误拒；每次查询必须先认证 Principal 并完成 `context_id` 授权校验，严禁跨 Context 泄露或串扰。进行中的预留采用 Storage 权威时钟控制的**可续期心跳租约**，绑定 `(owner_id, lease_id, reservation_epoch)`，具备有界初始租约与有界单次续租上限。仅当前未过期且精确匹配 `(owner_id, lease_id, reservation_epoch)` 的活跃 owner 可原子执行 heartbeat 续租、commit 或 abort；接管仅允许在租约过期后执行，并分配新 `owner_id`/`lease_id` 且递增 `reservation_epoch`。过期、被接管或已 abort 的陈旧 owner 绝不可提交。续租不得重置 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留时间锚点。
+- **显式提交不变量：** 除 Genesis 为唯一无 Parent 例外，每次提交必须原子强制 `Parent.context_id == Child.context_id`、`Child.sequence == Parent.sequence + 1`，以及基于已解析规范 `ScopeRef` 的 Entry 级 Scope 子集校验（`entry.scope_ref ⊆ context.effective_scope`，严禁字符串前缀匹配）。
+- **统一 `ContextReadFence`：** 需要会话一致性的上下文读取接受类型化 `ContextReadFence { consistency_mode: RYW | MonotonicReads, context_id, min_context_sequence, permission_epoch, forget_fence_cursor }`。`RYW` 保证读到本次已提交写入或更新版本；`MonotonicReads` 保证同一 `context_id` 的读取序号不倒退。`permission_epoch` 由 I 验证、`forget_fence_cursor` 由 D 验证，权威不可用或验证失败必须 fail-closed；严禁跨权威游标比较、算术运算或合并为单一数字水位。
+- **截断状态标记：** 每个渲染的上下文区域或内容片段必须绑定显式状态标记：`FULL`（完整内容；满足其他 C/H/I/D 证据条件时允许 Full Applied）、`COMPACTED`（保真压缩表示；不自动等同于 `FULL`）、`TRUNCATED`（内容被截断；禁止 Full Applied）或 `OMITTED`（内容未提供/省略；禁止 Full Applied）。不得仅以单一全局布尔值掩盖局部截断。
+- **Local-first 与 Phase 2 边界：** Local-first 持久化仅确立 Stored/Materialized 状态，不构成 Applied 或绕过 D/I 权威；离线或无法验证最新 D/I 权威时，暂存内容保持私有/隔离且不可对外服务。未实现的高级规划能力——**Requirement Graph**、**Overflow Planner** 与 **Compact 保真优化器**——明确划归 **Phase 2**。

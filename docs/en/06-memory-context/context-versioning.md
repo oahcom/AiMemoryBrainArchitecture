@@ -12,7 +12,7 @@ document_metadata:
         value: "1a64e997237fd46f07add2f246546ebe7c866c6eea3fe57fb32dc2f36024d4ef"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -20,7 +20,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -131,7 +131,7 @@ Required fields: delivery_id, context_id, change_set_id, base_version, target_ve
 
 Semantic extensions: adapter_id, agent_instance_id, agent_context_session_id, inference_request_id, capability_epoch/tier, applied_coverage, managed_region_hash, final_request_hash or privacy-safe attestation ref, boundary_id/timestamp, correlation_id, forget_clear_state and application authorization epoch.
 
-Applied requires explicit Adapter confirmation that the exact target version is completely materialized in the controlled managed region and that this region belongs to the final request submitted to inference runtime. **CV-01, CV-02** 鈥?If Adapter cannot observe that final request boundary, it MUST report Unknown or lower capability; it MUST NOT claim Tier 1. A digest is insufficient unless H/C define canonicalization, capture and correlation.
+Applied requires explicit Adapter confirmation that the exact target version is completely materialized in the controlled managed region and that this region belongs to the final request submitted to inference runtime. **CV-01, CV-02** — If Adapter cannot observe that final request boundary, it MUST report Unknown or lower capability; it MUST NOT claim Tier 1. A digest is insufficient unless H/C define canonicalization, capture and correlation.
 
 ## 7. Snapshot and Delta
 
@@ -157,10 +157,10 @@ No automatic merge is assumed. Safe rebase is a new Change Set after re-reading 
 
 ## 9. Delivery lifecycle and late acknowledgements
 
-Prepared 鈫?Delivered 鈫?Applied; alternatives: Rejected, Expired, Superseded.
+Prepared → Delivered → Applied; alternatives: Rejected, Expired, Superseded.
 - Prepared: package materialized/authorized, not confirmed sent.
 - Delivered: transport/receiver receipt only.
-- Applied: explicit proof satisfies 搂6.
+- Applied: explicit proof satisfies §6.
 - Rejected: Adapter refused/validation failed.
 - Expired: TTL elapsed before valid application.
 - Superseded: newer target replaces it before application.
@@ -185,7 +185,8 @@ Only Full may set Delivery status Applied under strict semantics. Partial/Bypass
 - **DECIDED:** immutable versions, monotonic sequence, one authoritative head, explicit base/target, CAS/serialization, atomic Change Set, replayable audit.
 - **DECIDED:** Applied ties delivery + session + request + capability epoch + final boundary proof.
 - **CANDIDATE:** serialized writer per Context plus CAS.
-- **TO_VALIDATE:** snapshot/delta size, hash canonicalization, retry retention and contention.
+- **DECIDED:** ordered SHA-256 `ContextSnapshotCanonicalization-V1` (Issue #3010; unordered FNV-1a draft rejected).
+- **TO_VALIDATE:** snapshot/delta size, retry retention and contention.
 - **OPEN:** proof/digest fields (C/H); canonical revision watermark schema (D/E/F).
 ## 13. Phase 3.5 typed cursor, producer and attestation extensions
 
@@ -193,7 +194,7 @@ Only Full may set Delivery status Applied under strict semantics. Partial/Bypass
 
 | Field/reference | Authority | Semantics and constraint |
 |---|---|---|
-| CanonicalCommitCursor | D | One Brain-authority commit ordering cursor; source for canonical reconciliation, not a Context sequence |
+| CanonicalCommitCursor | D | Commit ordering within one tenant/shard partition; not a cross-partition reconciliation watermark |
 | ForgetFenceCursor | D | Opaque tuple identifying ForgetOperation, fence generation and target-set digest |
 | ProducerRegistrationSequence / ProducerRegistrationHighWater | D | D producer work ledger admission order and per-operation barrier cutoff |
 | ProducerRegistryVersion | D | Version of enabled producer classes |
@@ -562,3 +563,14 @@ Admission and commit integrity are separate requirements. Passing entry admissio
 - At the `commit_change_set` entry, admission MUST validate the authenticated Principal and the applicable Context/operation authority before any commit side effect. This check MUST NOT stand in for transaction or version-graph validation. Enforcement: **not yet enforced**.
 - At the transaction boundary, committing a ChangeSet MUST atomically persist the committed record, the immutable TargetVersion and its parent relationship, and the Context-head transition. A failed or stale commit MUST NOT leave a partial committed state. Enforcement: **not yet enforced**.
 - In the delivery state machine, an ACK MUST be validated against its authenticated Adapter instance, DeliveryId, AttemptId and ACK identity; ACK processing MUST remain idempotent and MUST NOT itself create a new Applied record or advance the Context head. Enforcement: §14.5.
+
+### 14.7 Phase 1 core MVCC convergence (Issue #3010)
+
+This subsection freezes the minimal complete Phase 1 Local-first MVCC contract for `06-memory-context` and aligns it with `01-system-architecture/system-boundaries.md`, `03-memory-brain/commit-cursor-semantics.md`, `05-memory-runtime/working-set-and-cache.md`, and `07-agent-integration/applied-evidence-contract.md`:
+
+- **Ordered SHA-256 (`ContextSnapshotCanonicalization-V1`):** Snapshot digests MUST be computed over the exact committed order of `ContextEntryVersion` entries using deterministic versioned canonical serialization — domain prefix `context-snapshot-v1\n` concatenated with RFC 8785 (JCS) canonical UTF-8 JSON (NFC-normalized strings, lexicographically sorted object keys, no insignificant whitespace, canonical integer/number encoding, explicit `null` for absent optional schema fields, strictly ordered `entries` array preserving committed `ContextEntryVersion` order without re-sorting, and nested unordered sets sorted lexicographically by canonical string key) — hashed with SHA-256 (`sha256:` + 64 lowercase hex chars), excluding mutable delivery/Applied/cache state. Unordered `entry_id` sorting and non-cryptographic FNV-1a 64-bit hashing are formally rejected (`zz-draft-snapshot-hash-canonicalization.en.md` is Rejected/Superseded). Delta application MUST verify `Exact Base Snapshot -> Apply Ordered Operations -> Exact Target Snapshot -> Recompute SHA-256`, so `Reorder` deterministically changes the snapshot digest. `ContextSnapshotCanonicalization-V1` (G Context Snapshot Digest) and `agent-integration/managed-region/v1+sha-256` (H/C Managed Region Digest) remain distinct digest domains; `AppliedAttestation` binds both independently, and a digest never substitutes for issuer/signature/receipt verification.
+- **Scoped idempotency & renewable heartbeat lease:** The sole logical idempotency uniqueness scope is `(principal, context_id, operation_family, caller_key)`. Cross-Context global uniqueness on `(principal, caller_key)` is prohibited so independent sessions/Contexts may use local monotonic keys (e.g., `turn-001`) without false collisions; every lookup MUST first authenticate Principal and authorize `context_id` so cross-Context replay or leakage cannot occur. In-progress reservations use Storage-controlled **renewable heartbeat leases** bound to `(owner_id, lease_id, reservation_epoch)` with bounded initial TTL and bounded per-renewal cap measured by Storage's authoritative clock. Only the active unexpired owner matching exact `(owner_id, lease_id, reservation_epoch)` may atomically renew, commit, or abort; takeover is permitted only after expiry and increments `reservation_epoch` with fresh `owner_id`/`lease_id`. Stale, expired, superseded, or aborted owners MUST never commit. Lease renewal MUST NOT reset `outcome_recorded_at` or `committed_outcome_recorded_at` retention anchors.
+- **Explicit commit invariants:** Every non-genesis commit MUST atomically enforce `Parent.context_id == Child.context_id`, `Child.sequence == Parent.sequence + 1` (genesis is the sole parentless exception), and Entry-level Scope subset validation (`entry.scope_ref ⊆ context.effective_scope`) evaluated over resolved canonical `ScopeRef` values (never string-prefix matching).
+- **Unified `ContextReadFence`:** Context reads requiring session consistency accept a typed `ContextReadFence { consistency_mode: RYW | MonotonicReads, context_id, min_context_sequence, permission_epoch, forget_fence_cursor }`. `RYW` guarantees observing the caller's committed version or newer; `MonotonicReads` forbids observing a lower `context_sequence` for the same `context_id`. `permission_epoch` is validated by I and `forget_fence_cursor` by D; unavailability or verification failure MUST fail closed. Cross-authority cursor comparison, arithmetic, or merging into one numeric watermark is forbidden.
+- **Truncation status markers:** Every rendered Context region or content slice MUST carry an explicit status marker: `FULL` (complete content; eligible for Full Applied when all other C/H/I/D predicates pass), `COMPACTED` (fidelity-preserving compacted representation; does not automatically equal `FULL`), `TRUNCATED` (content truncated; Full Applied forbidden), or `OMITTED` (content withheld/omitted; Full Applied forbidden). A single boolean MUST NOT mask partial truncation.
+- **Local-first & Phase 2 boundary:** Local-first persistence establishes Stored/Materialized state only, never Applied or authority bypass; offline/unverifiable D/I authority state remains private/quarantined and non-serving. Unimplemented advanced planners — **Requirement Graph**, **Overflow Planner**, and **Compact fidelity optimizer** — are explicitly deferred to **Phase 2**.

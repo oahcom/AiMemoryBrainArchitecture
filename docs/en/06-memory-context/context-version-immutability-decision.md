@@ -13,7 +13,7 @@ document_metadata:
         value: "24258231152e134a672a5d13c2bd7de1e70dad98774a291311b17e281f6049c5"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-090"
@@ -24,7 +24,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Owner G exact-version ACCEPT (CVI-01..08 PASS) and Architecture Governance normative design approval 2026-12-02; implementation verification remains Unverified."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -68,7 +68,7 @@ Mutable state must live outside the version object: current-head pointer; delive
 3. Correction, replacement, removal, policy change or Forget invalidation creates a successor with explicit provenance/reason; it never edits the predecessor.
 4. Same idempotency key and same request digest replays the original receipt/version. Same key with different digest conflicts.
 5. Delivery, Applied, expiry, rejection, supersession and retry are append-only external evidence records.
-6. The trusted commit boundary computes the snapshot digest over exact canonical ordered committed entries. Caller-supplied digest is advisory and must be recomputed/compared. Read/replay verifies that snapshot reference and digest identify the same immutable bytes.
+6. The trusted commit boundary computes the snapshot digest using frozen `ContextSnapshotCanonicalization-V1`: deterministic canonical serialization over the exact ordered committed `ContextEntryVersion` sequence (never re-sorted by `entry_id`, excluding mutable delivery/Applied/cache state), hashed with SHA-256 and formatted as `sha256:` followed by 64 lowercase hexadecimal digits. Order-independent and non-cryptographic digests (including the rejected 64-bit FNV-1a draft) are prohibited. Caller-supplied digest is advisory and must be recomputed/compared. Read, replay, and Delta application (`Exact Base Snapshot -> Apply Ordered Operations -> Exact Target Snapshot -> Recompute SHA-256`) verify that snapshot reference and digest identify the same immutable bytes. This G-owned Context Snapshot Digest is distinct from the H/C-owned Managed Region Digest (`agent-integration/managed-region/v1+sha-256`); `AppliedAttestation` binds both independently.
 
 ## Violations
 In-place change to committed fields/entry order/content/source refs; reuse of Version ID/sequence for different content; head movement without a committed successor and expected-base check; acceptance of a mismatched caller digest; mutation of a Version to record delivery/Applied/Forget status; replay of the same Version identity with different bytes.
@@ -84,4 +84,4 @@ In-place change to committed fields/entry order/content/source refs; reuse of Ve
 - CVI-08 PASS iff EN and ZH-CN express the same boundary and legal paths; else FAIL.
 
 ## Authority boundary
-G owns ContextVersion semantics and exact-version acceptance. B owns referenced domain-object identity/revision; D/I own Forget authority/policy; C/H own delivery and inference-boundary evidence; Storage owns physical atomicity/durability/recovery. This decision does not select storage topology, digest algorithm, wire encoding or implementation details beyond these semantic invariants. #1144 and #1151 remain OPEN until their own evidence and Owner acceptance criteria are met. No product/runtime code, tests, schemas, validators, workflows, deployment or production state is changed.
+G owns ContextVersion semantics and exact-version acceptance. B owns referenced domain-object identity/revision; D/I own Forget authority/policy; C/H own delivery and inference-boundary evidence; Storage owns physical atomicity/durability/recovery. This decision freezes the ordered SHA-256 snapshot digest algorithm (`ContextSnapshotCanonicalization-V1`, `sha256:` + 64 lowercase hex), while leaving storage topology, wire encoding, and implementation details outside these semantic invariants. #1144 and #1151 remain OPEN until their own evidence and Owner acceptance criteria are met. No product/runtime code, tests, schemas, validators, workflows, deployment or production state is changed.

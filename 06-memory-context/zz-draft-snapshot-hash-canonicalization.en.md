@@ -1,12 +1,12 @@
 # Draft: Validation Findings for Snapshot Hash Canonicalization
 
-> **Status: Draft**
+> **Status: Rejected / Superseded (Issue #3010)**
 >
-> **Normative status: Non-normative**
+> **Normative status: Non-normative (Historical Rejected Draft)**
 >
-> **Decision status: Pending Pillar A decision**
+> **Decision status: Formally Rejected — Superseded by `ContextSnapshotCanonicalization-V1` (Ordered SHA-256) and `CVI-06`**
 >
-> This document is review input submitted to Pillar A only. It is not a specification, contract, or approved architectural decision; it must not be cited as authoritative or used to override the status of existing normative documents.
+> This draft's proposal to sort entries by `entry_id` (order-independent hashing) and use non-cryptographic 64-bit FNV-1a is formally **REJECTED**: (1) sorting by `entry_id` breaks first-class `Reorder` semantics and Delta hash verification (`CVI-06` mandates exact ordered committed entries); (2) 64-bit FNV-1a is non-cryptographic and cannot serve as integrity evidence for `AppliedAttestation`. This file is retained solely as historical audit evidence and MUST NOT be implemented or cited as normative. Controlling specification: `ContextSnapshotCanonicalization-V1` in `06-memory-context/context-versioning.md` §14.7 and `06-memory-context/context-version-immutability-decision.md`.
 
 ## 1. Background and question for decision
 

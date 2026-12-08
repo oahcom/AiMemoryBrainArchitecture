@@ -1,12 +1,12 @@
 # 草案：Snapshot Hash Canonicalization 的验证结论
 
-> **状态：草案（Draft）**
+> **状态：已否决 / 已替代（Rejected / Superseded，Issue #3010）**
 >
-> **规范地位：非规范（Non-normative）**
+> **规范地位：非规范（历史否决草案）**
 >
-> **裁决状态：等待 Pillar A 裁决（Pending Pillar A decision）**
+> **裁决状态：正式否决 — 由有序 SHA-256 规范 `ContextSnapshotCanonicalization-V1` 与 `CVI-06` 替代**
 >
-> 本文件仅用于向 Pillar A 提交审查输入。它不是规范、契约或已批准的架构决策，不得被引用为权威依据，也不得据此覆盖现有规范文件中的状态。
+> 本草案提议的按 `entry_id` 重排（无序哈希）及非密码学 64-bit FNV-1a 方案已被正式**否决**：（1）按 `entry_id` 重排会直接破坏 `Reorder` 一等操作与 Delta 哈希校验（`CVI-06` 强制要求摘要绑定精确有序的已提交 Entry）；（2）64-bit FNV-1a 不具备密码学抗碰撞性，不可作为 `AppliedAttestation` 的安全完整性证明。本文件仅作为历史设计审计证据保留，严禁实现或作为规范引用。现行控制规范见 `06-memory-context/context-versioning.md` §14.7 与 `06-memory-context/context-version-immutability-decision.md` 中的 `ContextSnapshotCanonicalization-V1`。
 
 ## 1. 背景与待裁决事项
 
