@@ -41,7 +41,7 @@ Storage 负责已提交状态和幂等记录的持久化、唯一性约束、事
 - **G：** 定义 Context 数据与提交语义；检查必需字段、形状、存在性、绑定、等式判据及拒绝结果。G 不取得 I 授权或 D canonical 状态的权威。
 - **Storage：** 强制执行持久化唯一性和原子写入。Storage 不重新定义逻辑授权或血缘契约。
 
-本文补充 `context-versioning.md` 和 `context-version-immutability-decision.md`。对于本文明确列出的条款和历史覆盖记录，本文是具有约束力的规范澄清。上述文件中的其他无关要求继续有效。本文与同目录下的 `context-version-contract-convergence.zh-CN.md` 构成双语配对；由于 DM-12 仅接受位于 `docs/en/` 和 `docs/zh-CN/` 下的对应目标文件，且本文档对未提供的此类镜像不作声明，因此 `bilingual_counterpart` 保持 null。
+本文补充 `context-versioning.md` 和 `context-version-immutability-decision.md`。对于本文明确列出的条款和历史覆盖记录，本文是具有约束力的规范澄清。上述文件中的其他无关要求继续有效。本文与 `context-version-contract-convergence.md` 构成双语配对，并在 `docs/en/06-memory-context/context-version-contract-convergence.md` 与 `docs/zh-CN/06-memory-context/context-version-contract-convergence.md` 提供双语镜像。
 
 除非独立实现验证记录明确证明，否则本文中的规范要求均为 **SPEC-DEFINED**。§6.6 按条目记录实现状态，登记状态可以是 `IMPL-UNVERIFIED`；CI 日志仅对日志中明确出现名称的测试提供有限佐证。`IMPL-VERIFIED` 仍作为状态词保留在下方状态词汇表中，但不表示 §6.6 的任何登记已具有该状态。
 
@@ -215,7 +215,7 @@ I-07 补充 `context-version-immutability-decision.md` 中的决策。它不削�
 已提交的 ContextVersion 在 CVI-01..08 涵盖的全部字段上必须不可变，至少包括：
 
 - Context 身份和 Context Session ID；
-- version 身份、序号及 parent-version 关系；
+- version 身份、序号及 parent-version 关系（对所有非 Genesis 版本强制 `Parent.context_id == Child.context_id` 与 `Child.sequence == Parent.sequence + 1`，并基于已解析规范 `ScopeRef` 强制 Entry 级 Scope 包含校验 `context.effective_scope ⊆ entry.scope_refs`）；
 - Entry 身份顺序和 Entry revision 身份；
 - Entry 内容、内容 digest、qualifiers 和 state；
 - 所有带类型的 source/evidence 引用及其依赖闭包；
@@ -226,6 +226,8 @@ I-07 补充 `context-version-immutability-decision.md` 中的决策。它不削�
 - policy/authorization decision 引用及适用 policy epoch；
 - ForgetFence cursor 引用和提交时捕获的当前性证据；
 - 与已提交 ChangeSet 和最终 ContextVersion 绑定的不可变幂等信息。
+
+**Entry Scope 来源与 V1 绑定：** `ContextCandidate.scope_refs` 必须在准入阶段从 `memory_version_id` 指定的精确不可变规范 `MemoryVersion` 所嵌入的相关 Claim 中解析；不可信的调用方提示及可变 `Memory` 元数据不是权威来源。提交时必须重新解析同一版本并验证候选 Scope 投影。`ContextEntryVersion` 保持冻结的 16 个字段，仅通过既有 `memory_version_id` 绑定来源；V1 Entry 不包含 `scope_refs` 字段。因此，提交后必须解析其固定的 `MemoryVersion` 恢复 Entry Scope 集合，再执行 `context.effective_scope ⊆ entry.scope_refs`。禁止将 Scope 内联进 V1 Entry 或 Snapshot；此类变更必须采用单独版本化的规范化 profile（例如 V2）。
 
 该清单是包含性清单，不意味着允许修改其他语义上属于已提交版本的字段。任何对已提交版本进行原地修改的尝试都必须以 `CONTEXT_VERSION_IMMUTABLE` 拒绝。
 
@@ -327,15 +329,11 @@ G 还必须验证 Section 4.1 的七项绑定均存在、格式正确且内部�
 
 ### 5.1 Key 与唯一性模型
 
-逻辑幂等主键必须为：
+唯一的逻辑幂等主键与唯一性作用域必须为：
 
 `(principal, context_id, operation_family, caller_key)`
 
-持久化幂等 ledger 还必须对以下字段强制执行辅助唯一索引：
-
-`(principal, caller_key)`
-
-主键定义 Context 作用域内的逻辑操作身份。辅助唯一索引专门用于检测同一 Principal 将同一 caller key 重用于不同 Context 的情况。这两项约束必须由 Storage 原子地强制执行。
+**禁止**跨 Context 全局唯一索引 `(principal, caller_key)`（Issue #3010）：同一 Principal 下的不同 Context/会话必须允许独立使用局部递增键（例如 `turn-001`）而不触发跨 Context 误拒。跨 Context 隔离通过先认证 Principal、经 I 授权校验目标 `context_id` 与 Scope，并将全部查询与重放严格限定在已授权 `context_id` 内来实现，绝不泄露或返回其他 Context 的记录。
 
 幂等记录还必须存储并绑定：
 
@@ -361,14 +359,13 @@ G 还必须验证 Section 4.1 的七项绑定均存在、格式正确且内部�
 
 以下查询顺序是规范要求，必须与唯一性约束原子执行：
 
-1. 对 Principal 进行认证并取得 I 授权决策。
-2. 查询辅助唯一索引 `(principal, caller_key)`。
-3. 如果存在记录且其 `context_id` 与传入的 `context_id` 不同，必须以 `IDEMPOTENCY_CONTEXT_CONFLICT` 拒绝。不得将已存储的 ContextVersion、Entries 或 outcome 作为成功 replay 返回。
-4. 如果不存在记录，则原子地尝试预留/插入主键记录及辅助唯一索引项。并发唯一性冲突必须从步骤 2 重新查询；不得绕过跨 Context 检查。
-5. 如果已有记录属于同一 Context，则在返回原始结果前比较以下全部 replay 绑定。
-6. 只有全部 replay 绑定精确匹配时，才允许返回原始结果。
+1. 对 Principal 进行认证，并针对精确的目标 `context_id`、Scope 与操作取得 I 授权决策。
+2. 按 Context 作用域主键 `(principal, context_id, operation_family, caller_key)` 查询。
+3. 如果不存在记录，则在 Storage 中原子预留/插入单一主键记录；若发生并发唯一性冲突，必须从步骤 2 重新查询。
+4. 如果存在记录，验证其存储的 `context_id` 等于传入 `context_id`（任何存储层跨 Context 异常或显式不匹配重放引用必须以 `IDEMPOTENCY_CONTEXT_CONFLICT` 拒绝且不泄露数据），并在返回原始结果前逐项比对 Section 5.3 的全部 replay 绑定。
+5. 只有全部 replay 绑定精确匹配时，才允许返回原始结果。
 
-同一 `(principal, caller_key)` 记录若属于不同 Context，始终是 `IDEMPOTENCY_CONTEXT_CONFLICT`，即使 Context-scoped 主键元组不同。这正是辅助索引及其查询顺序不可缺少的原因。
+由于 `(principal, context_id, operation_family, caller_key)` 是唯一约束边界，在另一已授权 Context 中使用 `turn-001` 等局部键会创建独立记录而不会冲突。
 
 ### 5.3 Replay 判据和拒绝码
 
@@ -391,7 +388,7 @@ Replay 必须验证以下全部条件：
 以下结果为强制要求：
 
 - 同一 Principal、caller key、Context、Session、Scope、operation 和 payload：完成授权验证后 replay 精确原始结果。
-- 同一 Principal 和 caller key，但 Context 不同：拒绝为 `IDEMPOTENCY_CONTEXT_CONFLICT`。
+- 同一 Principal 和 caller key 处于另一已授权 Context：创建或重放独立的 Context 作用域记录（不产生跨 Context 冲突）；仅在显式跨 Context 重放引用不匹配或存储层跨 Context 异常时拒绝为 `IDEMPOTENCY_CONTEXT_CONFLICT`。
 - 同一 Context 但 Session 不同：拒绝为 `IDEMPOTENCY_SESSION_CONFLICT`。
 - 同一 Context/Session 但 Scope 绑定不同：拒绝为 `IDEMPOTENCY_SCOPE_CONFLICT`。
 - 同一命名空间但 operation 不同：拒绝为 `IDEMPOTENCY_OPERATION_CONFLICT`。
@@ -401,13 +398,13 @@ Replay 必须验证以下全部条件：
 
 ### 5.4 持久化权威边界
 
-Storage 负责持久化 ledger、两项唯一性约束、原子预留与提交、崩溃恢复，以及幂等记录与已提交 ContextVersion 之间的一致性。提交前，I 必须签发 commit-bound 授权证明，绑定全部 Section 4.1 七项字段以及凭证当前有效性/撤销 epoch；D 必须签发 commit-bound 证明，绑定每个精确 canonical revision 及当前 ForgetFence/currentness epoch。原子持久化 ChangeSet、结果 ContextVersion 和已提交幂等 outcome 的 Storage 事务，是唯一的 commit 线性化点。在写入其中任何对象之前，该事务必须针对权威 I、D 版本/epoch 记录校验两份证明；或者，必须持有 I、D 双方签发且尚未过期的 freeze/fencing lease，阻止相应凭证/策略状态及 canonical-revision/Forget 状态在事务完成前发生变化。权威状态更新必须与该线性化点串行化：若更新先于该点，校验必须失败；若更新后于该点，则不得追溯使该 commit 失效。没有事务绑定的版本/epoch 比较或有效 freeze，仅在事务前执行检查并不充分。任一证明或 fence 缺失、过期、已撤销、已变化或无法确认时，Storage 必须 fail closed，且不得改变 ChangeSet、ContextVersion 或幂等 outcome。对于 I，凭证已撤销或过期映射为 `AUTHORIZATION_CREDENTIAL_INACTIVE`，I policy epoch 不匹配映射为 `AUTH_POLICY_EPOCH_INVALID`，I 状态不可用映射为 `AUTHORIZATION_STATE_UNKNOWN`；对于 D，精确 canonical revision 已无法解析映射为 `SOURCE_REVISION_UNRESOLVED`，D currentness/Forget 状态已变化或无法确认映射为 `AUTHORITY_STATE_UNKNOWN`。
+Storage 负责持久化 ledger、Context 作用域唯一性约束、原子预留与提交、崩溃恢复，以及幂等记录与已提交 ContextVersion 之间的一致性。提交前，I 必须签发 commit-bound 授权证明，绑定全部 Section 4.1 七项字段以及凭证当前有效性/撤销 epoch；D 必须签发 commit-bound 证明，绑定每个精确 canonical revision 及当前 ForgetFence/currentness epoch。原子持久化 ChangeSet、结果 ContextVersion 和已提交幂等 outcome 的 Storage 事务，是唯一的 commit 线性化点。在写入其中任何对象之前，该事务必须针对权威 I、D 版本/epoch 记录校验两份证明；或者，必须持有 I、D 双方签发且尚未过期的 freeze/fencing lease，阻止相应凭证/策略状态及 canonical-revision/Forget 状态在事务完成前发生变化。权威状态更新必须与该线性化点串行化：若更新先于该点，校验必须失败；若更新后于该点，则不得追溯使该 commit 失效。没有事务绑定的版本/epoch 比较或有效 freeze，仅在事务前执行检查并不充分。任一证明或 fence 缺失、过期、已撤销、已变化或无法确认时，Storage 必须 fail closed，且不得改变 ChangeSet、ContextVersion 或幂等 outcome。对于 I，凭证已撤销或过期映射为 `AUTHORIZATION_CREDENTIAL_INACTIVE`，I policy epoch 不匹配映射为 `AUTH_POLICY_EPOCH_INVALID`，I 状态不可用映射为 `AUTHORIZATION_STATE_UNKNOWN`；对于 D，精确 canonical revision 已无法解析映射为 `SOURCE_REVISION_UNRESOLVED`，D currentness/Forget 状态已变化或无法确认映射为 `AUTHORITY_STATE_UNKNOWN`。
 
-G 仅定义逻辑 key、查询顺序、replay 绑定和冲突语义。内存 map、进程内 retry 或非原子的 check-then-insert 均不能证明持久化幂等性。辅助唯一索引项与其对应的主幂等记录必须具有相同的保留生命周期和到期边界；辅助索引不得使用独立 TTL。G 必须拥有并发布只追加、不可变的 retention-policy registry；每个 `operation_family` 必须有且仅有一个 active record，每条记录必须包含 `operation_family`、`retention_policy_version`、正整数 `policy_sequence` 和正整数 `window_seconds`。窗口长度由 G 以精确经过秒数定义；Storage 必须从适用的持久化 UTC RFC 3339 outcome 时间戳起计算，过期时刻等于该时间戳加 `window_seconds`。`retention_policy_version` 必须是非空不可变标识符；同一 operation family 的每个新版本，其 `policy_sequence` 必须严格递增；已发布记录不得覆盖或复用。初始 reservation 时，Storage 必须持久化 G 为该 operation family 选定的精确 active `retention_policy_version`；调用方和 Storage 均不得选择、变更或延长窗口。历史 registry 记录必须保留并可解析，直至没有主记录或辅助索引项再引用它们。对于没有成功 commit 的 aborted 记录，到期必须使用 `outcome_recorded_at`；对于 committed 记录，到期必须使用 `committed_outcome_recorded_at`，绝不得使用更早的 abort 时间戳。查询、replay、最后一次命中及查询/清理时当前生效的策略版本均不得改变任一锚点或到期时刻。进行中的 reservation 不得过期。策略版本升级不得追溯改变任何现有记录的到期时刻。历史策略必须通过精确的 `(operation_family, retention_policy_version)` registry key 解析；若该记录无法解析，清理必须 fail closed，不得替换为当前版本、重新计算窗口或将记录标记为已过期。Storage 必须保留主记录及辅助索引，使二者保持未过期，并阻止清理，直至治理/操作人员恢复精确历史策略记录。只有在适用的持久化时间戳加 `window_seconds` 已到达且策略版本可解析后，Storage 才能在同一事务中原子删除辅助索引和主记录；成对删除失败时，两者都必须保留。过期清理不得删除或级联删除已提交的 ChangeSet 或 ContextVersion。本规范仅收窄 retention 语义；`context-versioning.md` Section 12 第 188 行的 `TO_VALIDATE: ... retry retention and contention` 仍保持开放，本文不声称该项已关闭或已验证。
+G 仅定义逻辑 key、查询顺序、replay 绑定和冲突语义。内存 map、进程内 retry 或非原子的 check-then-insert 均不能证明持久化幂等性。G 必须拥有并发布只追加、不可变的 retention-policy registry；每个 `operation_family` 必须有且仅有一个 active record，每条记录必须包含 `operation_family`、`retention_policy_version`、正整数 `policy_sequence` 和正整数 `window_seconds`。窗口长度由 G 以精确经过秒数定义；Storage 必须从适用的持久化 UTC RFC 3339 outcome 时间戳起计算，过期时刻等于该时间戳加 `window_seconds`。`retention_policy_version` 必须是非空不可变标识符；同一 operation family 的每个新版本，其 `policy_sequence` 必须严格递增；已发布记录不得覆盖或复用。初始 reservation 时，Storage 必须持久化 G 为该 operation family 选定的精确 active `retention_policy_version`；调用方和 Storage 均不得选择、变更或延长窗口。历史 registry 记录必须保留并可解析，直至没有幂等记录再引用它们。对于没有成功 commit 的 aborted 记录，到期必须使用 `outcome_recorded_at`；对于 committed 记录，到期必须使用 `committed_outcome_recorded_at`，绝不得使用更早的 abort 时间戳。查询、replay、最后一次命中及查询/清理时当前生效的策略版本均不得改变任一锚点或到期时刻。进行中的 reservation 不得过期。策略版本升级不得追溯改变任何现有记录的到期时刻。历史策略必须通过精确的 `(operation_family, retention_policy_version)` registry key 解析；若该记录无法解析，清理必须 fail closed，不得替换为当前版本、重新计算窗口或将记录标记为已过期。Storage 必须保留该幂等记录，使其保持未过期，并阻止清理，直至治理/操作人员恢复精确历史策略记录。只有在适用的持久化时间戳加 `window_seconds` 已到达且策略版本可解析后，Storage 才能在同一事务中原子删除该过期幂等记录。过期清理不得删除或级联删除已提交的 ChangeSet 或 ContextVersion。本规范仅收窄 retention 语义；`context-versioning.md` Section 12 第 188 行的 `TO_VALIDATE: ... retry retention and contention` 仍保持开放，本文不声称该项已关闭或已验证。
 
-每个进行中的 reservation 都必须持久化不可变的 `owner_id`、唯一不可变的 `lease_id`、单调递增的 `reservation_epoch`，以及由 Storage 生成的 UTC `lease_expires_at`。初始租约时长固定为自原子预留时刻起五分钟，并使用 Storage 权威时钟计时；调用方不得提供或延长到期时间。只有在 reservation 仍为 in-progress、租约尚未过期，且主记录与辅助唯一索引项均包含该 owner、lease 和 epoch 的精确值时，当前 owner 才能提交或 abort。匹配请求遇到尚未过期的 in-progress reservation 时，不得创建第二个 reservation，也不得返回成功 replay；必须重新执行规范查询，直至该 reservation 已提交、已 abort 或租约到期。同一请求的跨 Context 或 replay 绑定失败仍必须使用 Section 5.2 和 5.3 既有拒绝码，包括不同 Context 时的 `IDEMPOTENCY_CONTEXT_CONFLICT` 和不同 payload 时的 `IDEMPOTENCY_KEY_REUSE`；不得新增拒绝码。只有在 `lease_expires_at` 已到达且原 owner 尚未提交 outcome 或对应 ChangeSet 时，才允许恢复流程接管。接管必须在单个 Storage 原子事务中锁定并重新校验主记录和辅助索引，确认二者仍指向同一个 in-progress reservation 且不存在已提交 outcome，然后分配新的 `owner_id` 和 `lease_id`、递增 `reservation_epoch`，并设置新的五分钟到期时间。任一检查失败，接管都必须失败且不得修改任一记录。commit 操作必须在持久化 ChangeSet、ContextVersion 和终态幂等 outcome 之前，通过原子操作验证当前 owner、lease 和 epoch 完全匹配、租约尚未过期且状态仍为 in-progress。abort 必须执行相同的原子成对校验与所有权检查，并将两条记录原子地变更为 `aborted`、清除其活动 owner 和 lease 字段，同时保留 caller key、原始 replay 绑定、`retention_policy_version` 和 reservation 历史。aborted 记录不等于过期；abort 不得删除该记录，也不得重置其保留策略或幂等窗口。后续请求只有在 Principal、caller key、Context 和全部 replay 绑定均与原记录完全相同时，才可以通过原子地将现有 aborted 记录对重新变更为 in-progress、分配新 lease 并递增 epoch 来重新预留；所有跨 Context 和 replay 绑定检查仍然强制适用。commit 与 abort 是 in-progress 状态的互斥终结转换：二者必须通过同一个 Storage 原子事务边界及状态/owner/lease/epoch 条件校验进行串行化。先成功的转换必须阻止另一转换成功；abort 成功后 commit 必须失败，commit 成功后 abort 必须失败。尤其是，即使旧 owner 后续恢复运行，在租约到期、发生接管或 abort 成功之后，也绝不得允许其提交；旧 lease 或 epoch 必须无法通过 commit 条件校验。abort 已成功的 owner 不得提交任何 ChangeSet 或 ContextVersion；abort 也不得被视为保留期到期，或被用作绕过原始幂等窗口及跨 Context 冲突规则的许可。
+每个进行中的 reservation 都必须在单一 Context 作用域幂等记录上持久化不可变的 `owner_id`、唯一不可变的 `lease_id`、单调递增的 `reservation_epoch`，以及由 Storage 生成的 UTC `lease_expires_at`。初始租约时长与单次心跳续租上限必须由 Storage 策略有界配置，并严格使用 Storage 权威 UTC 时钟计时（取代已废止的 5 分钟不可续期固定上限）；调用方不得自行指定任意到期时间。在 reservation 仍为 `in-progress` 且租约尚未过期期间，当前活跃 owner 可在单个条件 Storage 事务中精确匹配 `(owner_id, lease_id, reservation_epoch)` 执行原子**心跳续租（heartbeat renew）**；续租保持原 `owner_id`、`lease_id` 与 `reservation_epoch` 不变，避免长耗时合法操作被误杀，且绝不得重置或修改 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留锚点。只有在 reservation 仍为 `in-progress`、租约未过期且记录包含精确 `(owner_id, lease_id, reservation_epoch)` 时，当前 owner 才能执行 commit 或 abort。匹配请求遇到未过期的 `in-progress` reservation 时，不得创建第二个 reservation 或返回成功 replay，必须重试规范查询直至提交、abort 或租约过期。恢复流程仅可在 `lease_expires_at` 已到达且不存在终态 outcome 时接管：接管必须在单个 Storage 原子事务中验证 `in-progress` 状态与已过期条件，分配新 `owner_id` 与 `lease_id`、递增 `reservation_epoch`，并设置新的 Storage 有界 `lease_expires_at`。commit、abort 与心跳续租共享同一原子条件 Storage 事务边界并校验状态与 `(owner_id, lease_id, reservation_epoch)`。commit 与 abort 互斥：租约过期、被接管或 abort 成功的旧 owner 即使后续恢复运行也绝不可提交。abort 保留 caller key、原始 replay 绑定、`retention_policy_version` 与历史而不重置保留期；后续相同 Principal、Context、caller key 且 replay 绑定完全一致的请求可原子地将 `aborted` 重新转为 `in-progress`、分配新 lease 并递增 `reservation_epoch`。
 
-Storage 必须从初始 reservation 起持久化两个时间戳，二者初始值均为 null。首次成功地将 in-progress 原子转换为 committed 或 aborted 时，Storage 必须使用其权威 UTC 时钟，在与终态状态/outcome 相同的事务中只写一次 `outcome_recorded_at`。首次成功 commit 时（包括经历一次或多次 abort/re-reservation 后的 commit），Storage 还必须在持久化 ChangeSet、ContextVersion 和 committed 幂等 outcome 的同一事务中只写一次 `committed_outcome_recorded_at`。两个时间戳均不得覆盖或重置；重新预留必须保留两个值，成功 commit 不得继承较早的 abort 时间戳作为成功结果的保留锚点。对于没有成功 commit 的 aborted 记录，只有达到 `outcome_recorded_at + window_seconds` 后，清理才可以使记录对过期；对于 committed 记录，只有达到 `committed_outcome_recorded_at + window_seconds` 后，清理才可以使记录对过期。清理不得使用 `outcome_recorded_at` 使 committed 记录对过期；缺少 `committed_outcome_recorded_at` 的 committed 记录必须保留，并视为阻止清理的不变量违反。无论哪种情况，清理都必须等待不存在进行中的 reservation 且精确的持久化 retention-policy version 可解析；进行中的 retry 必须始终不参与过期清理。因此，即使较早的 abort 窗口已经到期，后续成功 commit 仍会获得新的成功保留窗口；仅 abort 的记录则继续使用原始 abort 锚点。
+Storage 必须从初始 reservation 起持久化两个时间戳，二者初始值均为 null。首次成功地将 in-progress 原子转换为 committed 或 aborted 时，Storage 必须使用其权威 UTC 时钟，在与终态状态/outcome 相同的事务中只写一次 `outcome_recorded_at`。首次成功 commit 时（包括经历一次或多次 abort/re-reservation 后的 commit），Storage 还必须在持久化 ChangeSet、ContextVersion 和 committed 幂等 outcome 的同一事务中只写一次 `committed_outcome_recorded_at`。两个时间戳均不得覆盖或重置；重新预留必须保留两个值，成功 commit 不得继承较早的 abort 时间戳作为成功结果的保留锚点。对于没有成功 commit 的 aborted 记录，只有达到 `outcome_recorded_at + window_seconds` 后，清理才可以使该记录过期；对于 committed 记录，只有达到 `committed_outcome_recorded_at + window_seconds` 后，清理才可以使该记录过期。清理不得使用 `outcome_recorded_at` 使 committed 记录过期；缺少 `committed_outcome_recorded_at` 的 committed 记录必须保留，并视为阻止清理的不变量违反。无论哪种情况，清理都必须等待不存在进行中的 reservation 且精确的持久化 retention-policy version 可解析；进行中的 retry 必须始终不参与过期清理。因此，即使较早的 abort 窗口已经到期，后续成功 commit 仍会获得新的成功保留窗口；仅 abort 的记录则继续使用原始 abort 锚点。
 
 **状态：SPEC-DEFINED。** 本节解决 #1143。
 
@@ -512,7 +509,7 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 - CVI-01..08 和 Section 3.1 涵盖的已提交 ContextVersion 字段不可变；
 - I 授权绑定 Principal、Actor、Context、Scope、Operation、payload digest 和 policy epoch；
 - ChangeSet ActorRef 与 VersionMetadata ActorRef 均等于 I 决策 ActorRef；
-- 幂等性使用规定的主键和跨 Context 辅助唯一索引，并验证 Context、Session、Scope 及其他全部 replay 绑定；
+- 幂等性使用唯一 Context 作用域主键 `(principal, context_id, operation_family, caller_key)`（禁止跨 Context 全局唯一索引），强制执行可续期心跳租约围栏，并验证 Context、Session、Scope 及其他全部 replay 绑定；
 - entry-count 与 rendered-byte budget 是独立约束；
 - hard admission、marginal coverage 和 omission reporting 相互独立。
 
@@ -536,5 +533,5 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 | #1120 | Sections 2.1–2.5：精确 typed Claim/Fact/Memory/DerivedArtifact revision、上游闭包及 D/G 边界 |
 | #1121 | Sections 2.2、2.5 和 3：必需 Entry lineage、严格限定的 unavailable disposition 和 I-07 判据 |
 | #1142 | Section 4：I-issued decision、七项绑定字段、Principal/Actor/Permission 语义及 Actor 等式 |
-| #1143 | Section 5：主键、跨 Context 辅助唯一索引、查询顺序及 Context/Session/Scope replay 绑定 |
+| #1143 | Section 5：Context 作用域主键（禁止跨 Context 全局唯一索引）、查询顺序、可续期心跳租约及 Context/Session/Scope replay 绑定 |
 | #1870 | 仅作为 umbrella 跟踪项；本文不声称所有 consolidated 子项均已关闭 |

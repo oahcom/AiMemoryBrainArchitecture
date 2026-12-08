@@ -15,9 +15,9 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; content acceptance, bilingual semantic parity, independent review and CI remain pending."
+      last_verification_note: "Owner 已在 PR #429 评论 7061562608 中授权该根源/镜像拓扑；按 Issue #2877 收敛更新规范根源文件 Blob 至当前 PR 基线，并将自相矛盾的 verification_status 由 Verified 修正为 Unverified；内容验收、独立语义审查与 CI 仍待完成。"
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
@@ -44,7 +44,7 @@ document_metadata:
 - Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c`。
 - 历史源分支：`session-e-memory-compiler-2026-11-16`（仅记录来源）。
 - 历史源 Blob：`c18780403de2d1dbcf471bdb8abdaa009a4a78e1`。
-- 规范根源文件：[`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md)；来源 Blob：`53403e2a5d8728638084eed50a4087f1d12c6713`；本文与英文文件均为该根源文件的非规范语言镜像。
+- 规范根源文件：[`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md)；`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 来源 Blob：`96ff9830cdb20131368b9d90f55f91f0f862580d`（历史 Stage-A 根 Blob：`53403e2a5d8728638084eed50a4087f1d12c6713`）；本文与英文文件均为该根源文件的非规范语言镜像。
 - 冻结基线配对提取规范来源：英文 Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`；简体中文 Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c`（main `c58878fce24528a0842b4f8887c93ddbf465b566`）。
 - 状态：认知、时间、Scope 和 Trust 约束已 DECIDED；Extraction IR/模型路由为 CANDIDATE；准确率/成本为 TO_VALIDATE
 - Owner：Memory Compiler / MC-02
