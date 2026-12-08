@@ -62,18 +62,35 @@ def validate_entry_criteria(root: Path, ssot_rel: str = DEFAULT_SSOT) -> list[st
             errors.append(f"failed to parse {src_rel}: {exc}")
 
     all_ci_names = list(platform_contexts)
+    if not pure_arch_gates:
+        errors.append("pure_arch_hard_gates must not be empty (missing mandatory 'pure-arch-guard')")
+    found_pure_arch = False
     for gate in pure_arch_gates:
         g_name = (gate or {}).get("name")
         g_wf = (gate or {}).get("workflow")
         if not g_name or not g_wf:
             errors.append(f"invalid pure_arch_hard_gates entry: {gate}")
             continue
+        if g_name == "pure-arch-guard":
+            found_pure_arch = True
         all_ci_names.append(g_name)
         wf_path = root / g_wf
         if not wf_path.is_file():
             errors.append(f"missing hard-gate workflow: {g_wf}")
-        elif g_name not in wf_path.read_text(encoding="utf-8"):
-            errors.append(f"workflow {g_wf} does not define gate '{g_name}'")
+            continue
+        try:
+            wf_doc = yaml.safe_load(wf_path.read_text(encoding="utf-8")) or {}
+            wf_jobs = wf_doc.get("jobs") or {}
+            job_names = {
+                (j.get("name") if isinstance(j, dict) else None) or k
+                for k, j in wf_jobs.items()
+            } | set(wf_jobs.keys())
+            if g_name not in job_names:
+                errors.append(f"workflow {g_wf} does not define active job '{g_name}'")
+        except Exception as exc:
+            errors.append(f"failed to parse workflow {g_wf}: {exc}")
+    if pure_arch_gates and not found_pure_arch:
+        errors.append("pure_arch_hard_gates must include mandatory 'pure-arch-guard'")
 
     labels = data.get("labels") or {}
     req_labels = labels.get("required") or []

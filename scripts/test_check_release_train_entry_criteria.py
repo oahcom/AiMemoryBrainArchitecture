@@ -66,5 +66,27 @@ class TestReleaseTrainEntryCriteria(unittest.TestCase):
             self.assertTrue(any("platform_required_contexts drift" in e for e in errors), errors)
 
 
+    def test_detects_missing_pure_arch_hard_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _copy_fixture(tmp)
+            ssot = root / "14-ai-development/release-train-entry-criteria.yaml"
+            text = ssot.read_text(encoding="utf-8")
+            text = text.replace(
+                '  pure_arch_hard_gates:\n    - name: "pure-arch-guard"\n      workflow: ".github/workflows/pure-arch-guard.yml"',
+                "  pure_arch_hard_gates: []",
+            )
+            ssot.write_text(text, encoding="utf-8")
+            errors = validate_entry_criteria(root)
+            self.assertTrue(any("pure_arch_hard_gates must not be empty" in e for e in errors), errors)
+
+    def test_detects_pure_arch_workflow_job_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _copy_fixture(tmp)
+            wf = root / ".github/workflows/pure-arch-guard.yml"
+            wf.write_text("name: Renamed\non: [pull_request]\njobs:\n  other-job:\n    runs-on: ubuntu-latest\n    steps: []\n", encoding="utf-8")
+            errors = validate_entry_criteria(root)
+            self.assertTrue(any("does not define active job 'pure-arch-guard'" in e for e in errors), errors)
+
+
 if __name__ == "__main__":
     unittest.main()
