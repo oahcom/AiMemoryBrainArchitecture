@@ -129,6 +129,6 @@ implementing_ai_session: 6b0a1b12-1ddc-83ec-a062-a1ba87fe6020
 - `B.evidence[1]`: `02-domain-model/core-entities.md:132` quote updated to match the expanded normative line (`EvidenceLinkRef` / `EvidenceRef` authority).
 - `F` and `F.evidence[0]`: re-pinned from `05-memory-runtime/working-set-and-cache.md:75` to `:78` with updated typed authority wording (`I PermissionEpoch` and `D ForgetFenceGeneration`/`ForgetFenceCursor`).
 - `F.evidence[1]`: re-pinned from retired addendum line `05-memory-runtime/working-set-and-cache.md:153` (file now 151 lines) to `:148` (`Cache Fill Publication Gate`), covering fail-closed target/lineage fence discard and atomic T1→T2→T3 concurrency boundary.
-- Verification: `scripts/ci/aid_2026_345_carrier_validation.py` passes 12/12 rules and `python3 -m unittest discover -s tests/session_evidence -p "test_*.py"` passes 295/295 tests on `release/2026-12-07` (`ebcfadd0b926dd6630e5beb0431c308a6c50b19e`).
+- Verification: `scripts/ci/aid_2026_345_carrier_validation.py` passes 12/12 rules and `python3 -m unittest discover -s tests/session_evidence -p "test_*.py"` passes 295/295 tests on `release/2026-12-07` (`ebcfadd0b926dd6630e5beb0431c308a6c50b19e`) plus this change; before this change, the unpatched base commit reported `FAILED (failures=2)`.
 - Declared implementing AI session (from manifest.yaml):
 implementing_ai_session: 6b0a1b12-1ddc-83ec-a062-a1ba87fe6020
