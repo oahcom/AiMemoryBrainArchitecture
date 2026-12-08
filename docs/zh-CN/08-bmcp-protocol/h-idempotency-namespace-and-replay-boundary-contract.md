@@ -30,7 +30,7 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "H BMCP 幂等命名空间、请求去重、持久回执、线性化与重放边界"
-    canonical_scope_id: "bmcp-protocol/h-idempotency-replay-boundary"
+    canonical_scope_id: "protocol/h-idempotency-replay-boundary"
     canonical_scope_keywords:
       - bmcp
       - idempotency

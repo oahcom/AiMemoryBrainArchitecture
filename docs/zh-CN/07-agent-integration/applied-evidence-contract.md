@@ -47,7 +47,7 @@ document_metadata:
   bilingual_counterpart:
     source: "07-agent-integration/applied-evidence-contract.md"
     en: "docs/en/07-agent-integration/applied-evidence-contract.md"
-    zh-CN: "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+    zh-CN: null
 ---
 # C/G Applied 证据契约
 决议 ID：APPLIED-EVIDENCE-01
