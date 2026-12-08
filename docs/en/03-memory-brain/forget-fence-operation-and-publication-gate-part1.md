@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Split reading copy (Part 1, English) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Storage & Persistence Owner designation is traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02). Implementation and conformance verification remain OPEN/Unverified."
+      last_verification_note: "Split reading copy (Part 1, English) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Ownership is aligned to Owners A–I per system-boundaries.md §16.3 (Owner D for canonical Fence/Cursor & publish gate; Owner I for anti-rollback Witness; no tenth Owner). Implementation and conformance verification remain OPEN/Unverified."
     usage_status: "Active"
     modification_status: Pending-Reapproval
     supersession:
@@ -44,19 +44,19 @@ document_metadata:
     normative_status: "Informative"
   bilingual_counterpart:
     source: NO_AUTHORITATIVE_SOURCE
-    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with the Storage & Persistence Owner designation traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02)."
+    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with ownership aligned to Owners D & I per system-boundaries.md §16.3 (no tenth Owner outside Owners A–I)."
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Owner D (canonical Fence/Cursor & publish gate) & Owner I (anti-rollback Witness & global Forget); no tenth Owner outside Owners A–I"
 ---
 
 # Forget Fence Atomicity, Producer Admission and Publication Gate — Part 1
 
 - Document ID: D-FORGET-GATE-001-P1
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 807b9f4c9e5656ce767c5c55f0e5945e48ff159f
+- Source revision: f333d17d520658ec07ad95c85f99fbdaef384a66
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 1 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to source sections 1–5. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (77,668 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (80,203 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [Part 1 — 遗忘栅栏原子性、Producer Admission 与发布 Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
 - Source sections: 1–5
 
@@ -88,7 +88,7 @@ document_metadata:
 | DerivedArtifactRef/version | E artifact identity; registered in D inventory | Immutable staged derivative identity/version |
 | DependencyRegistrationId / Receipt | D inventory | Stable idempotency identity and durable artifact/source-lineage evidence |
 | PublicationOperationId / Receipt | D gate semantics | Stable idempotency identity and final visibility outcome |
-| CanonicalCommitCursor | D; one Brain authority | Commit ordering/audit cursor; not a fence or registration sequence |
+| CanonicalCommitCursor | D; one tenant/shard partition | Partition-scoped commit ordering/audit cursor `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`; cross-partition incomparable (per `system-boundaries.md` §§15.6–15.8); not a fence or registration sequence |
 | AttemptId / LeaseId / DerivationRunId | E | Attempt, lease and derivation execution identities; never replace WorkItemId |
 
 No arithmetic, numeric comparison, casting or substitution is permitted between ProducerRegistrationSequence, CanonicalCommitCursor, AggregateRevision, LifecycleEventCursor, ForgetFenceGeneration, PermissionEpoch, IndexWatermark or ContextVersion. D evaluates typed fence coverage/freshness for exact target lineage. I evaluates current permission validity.
@@ -151,7 +151,7 @@ The names below are normative semantic operations, not assertions that public AP
 - **Idempotency:** same PublicationOperationId + same digest returns original receipt/outcome. Same key + changed digest returns IDEMPOTENCY_CONFLICT. Lost ACK is resolved by lookup of same operation ID; never issue a new key for uncertain commit.
 - **Errors:** DEPENDENCY_NOT_DURABLE, REGISTRATION_NOT_DURABLE, WORK_NOT_ACTIVE, ATTEMPT_STALE, LEASE_STALE, FENCE_ADVANCED_OR_COVERS_ANCESTOR, FENCE_UNKNOWN, PERMISSION_EPOCH_STALE_OR_REVOKED, SCOPE_MISMATCH, ARTIFACT_ALREADY_PUBLISHED, IDEMPOTENCY_CONFLICT, STORAGE_ATOMICITY_UNAVAILABLE.
 - **Linearization point:** single durable visibility commit at which current D fence and dependency/registration state are validated, I authorization is current/valid, and artifact becomes visible. Fence installation and this commit must serialize in the same consistency domain. If Publish wins, artifact is visible before fence and must be in dependency/barrier inventory. If Fence wins, publication is rejected. No successful gate receipt may precede an independent visibility write.
-- **Storage requirement:** preferred semantics are one atomic transaction/CAS spanning gate validation and visibility marker. If stores are separate, Storage/Consistency must specify and prove equivalent protocol: durable hidden prepare; fence/permission validation bound to prepare; commit token/record atomically consumed with visibility CAS; recovery keeps ambiguous artifacts hidden; fence installation serializes against same commit decision. A token replayable after fence advancement, or uncoordinated check-then-write, is invalid.
+- **Storage requirement:** preferred semantics are one atomic transaction/CAS spanning gate validation and visibility marker. If stores are separate, the physical storage execution role under Owners D and I governance must provide and prove an equivalent protocol satisfying D's semantic contract: durable hidden prepare; fence/permission validation bound to prepare; commit token/record atomically consumed with visibility CAS; recovery keeps ambiguous artifacts hidden; fence installation serializes against same commit decision. A token replayable after fence advancement, or uncoordinated check-then-write, is invalid.
 - **Permission rule:** PermissionEpoch is checked for current validity/equality under I's authoritative semantics, never numerically compared with FenceGeneration. If I cannot provide a current decision at visibility boundary, fail closed.
 - **Lineage rule:** check every source ancestor and target scope, not merely immediate parent/artifact ID. New artifact ID or recompile cannot reset lineage eligibility.
 

@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Source body matches source blob; design-stage contract and Storage & Persistence Owner assignment approved 2026-12-02; CR-P1-01, JF-10, and implementation verification remain OPEN/Unverified."
+      last_verification_note: "Source body matches source blob; design-stage contract aligned to Owners A–I (Owner D for canonical Fence/Cursor & publish gate, Owner I for anti-rollback Witness; no tenth Owner); CR-P1-01, JF-10, and implementation verification remain OPEN/Unverified."
     usage_status: "Active"
     modification_status: "Pending-Reapproval"
     supersession:
@@ -46,15 +46,15 @@ document_metadata:
     source: null
     en: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     zh-CN: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Owner D (canonical Fence/Cursor & publish gate) & Owner I (anti-rollback Witness & global Forget); no tenth Owner outside Owners A–I"
 ---
 # Forget Fence Atomicity, Producer Admission and Publication Gate
 
 **Owner:** Session D — Memory Brain Principal Architect  
-**Status:** D operation semantics DECIDED; D/E interface schema, Storage/Consistency realization and cross-owner conformance OPEN.  
+**Status:** D operation semantics DECIDED; D/E interface schema, physical storage execution realization under Owners D/I governance, and cross-owner conformance OPEN.
 **Addresses:** CR-P1-01, D-REV-P1-003.
 
-D owns canonical ForgetOperation, ForgetFence, producer-registration/barrier ledger, dependency inventory semantics and canonical publication eligibility. E owns compiler work/attempt/lease/retry/DLQ/replay state and invokes these contracts. I owns authenticated identity, authorization and PermissionEpoch. Storage/Consistency owns physical atomicity/serialization only when explicitly assigned and validated. H owns wire/Adapter ACK; F owns index behavior; G owns Context behavior.
+D owns canonical ForgetOperation, ForgetFence, producer-registration/barrier ledger, dependency inventory semantics, canonical transaction/Fence/Cursor serialization, and canonical publication eligibility. E owns compiler work/attempt/lease/retry/DLQ/replay state and invokes these contracts. I owns authenticated identity, authorization, PermissionEpoch, anti-rollback Witness governance, and restore anti-rollback adjudication. No tenth Owner exists outside Owners A–I; physical storage execution provides execution and conformance evidence under Owners D and I contracts. H owns wire/Adapter ACK; F owns index behavior; G owns Context behavior.
 
 > This document specifies operation-level semantics and observable evidence. It does not assert that callable D APIs, a database transaction, lock, CAS, distributed coordinator or production implementation already exists.
 
@@ -86,7 +86,7 @@ D owns canonical ForgetOperation, ForgetFence, producer-registration/barrier led
 | DerivedArtifactRef/version | E artifact identity; registered in D inventory | Immutable staged derivative identity/version |
 | DependencyRegistrationId / Receipt | D inventory | Stable idempotency identity and durable artifact/source-lineage evidence |
 | PublicationOperationId / Receipt | D gate semantics | Stable idempotency identity and final visibility outcome |
-| CanonicalCommitCursor | D; one Brain authority | Commit ordering/audit cursor; not a fence or registration sequence |
+| CanonicalCommitCursor | D; one tenant/shard partition | Partition-scoped commit ordering/audit cursor `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`; cross-partition incomparable (per `system-boundaries.md` §§15.6–15.8); not a fence or registration sequence |
 | AttemptId / LeaseId / DerivationRunId | E | Attempt, lease and derivation execution identities; never replace WorkItemId |
 
 No arithmetic, numeric comparison, casting or substitution is permitted between ProducerRegistrationSequence, CanonicalCommitCursor, AggregateRevision, LifecycleEventCursor, ForgetFenceGeneration, PermissionEpoch, IndexWatermark or ContextVersion. D evaluates typed fence coverage/freshness for exact target lineage. I evaluates current permission validity.
@@ -149,7 +149,7 @@ The names below are normative semantic operations, not assertions that public AP
 - **Idempotency:** same PublicationOperationId + same digest returns original receipt/outcome. Same key + changed digest returns IDEMPOTENCY_CONFLICT. Lost ACK is resolved by lookup of same operation ID; never issue a new key for uncertain commit.
 - **Errors:** DEPENDENCY_NOT_DURABLE, REGISTRATION_NOT_DURABLE, WORK_NOT_ACTIVE, ATTEMPT_STALE, LEASE_STALE, FENCE_ADVANCED_OR_COVERS_ANCESTOR, FENCE_UNKNOWN, PERMISSION_EPOCH_STALE_OR_REVOKED, SCOPE_MISMATCH, ARTIFACT_ALREADY_PUBLISHED, IDEMPOTENCY_CONFLICT, STORAGE_ATOMICITY_UNAVAILABLE.
 - **Linearization point:** single durable visibility commit at which current D fence and dependency/registration state are validated, I authorization is current/valid, and artifact becomes visible. Fence installation and this commit must serialize in the same consistency domain. If Publish wins, artifact is visible before fence and must be in dependency/barrier inventory. If Fence wins, publication is rejected. No successful gate receipt may precede an independent visibility write.
-- **Storage requirement:** preferred semantics are one atomic transaction/CAS spanning gate validation and visibility marker. If stores are separate, Storage/Consistency must specify and prove equivalent protocol: durable hidden prepare; fence/permission validation bound to prepare; commit token/record atomically consumed with visibility CAS; recovery keeps ambiguous artifacts hidden; fence installation serializes against same commit decision. A token replayable after fence advancement, or uncoordinated check-then-write, is invalid.
+- **Storage requirement:** preferred semantics are one atomic transaction/CAS spanning gate validation and visibility marker. If stores are separate, the physical storage execution role under Owners D and I governance must provide and prove an equivalent protocol satisfying D's semantic contract: durable hidden prepare; fence/permission validation bound to prepare; commit token/record atomically consumed with visibility CAS; recovery keeps ambiguous artifacts hidden; fence installation serializes against same commit decision. A token replayable after fence advancement, or uncoordinated check-then-write, is invalid.
 - **Permission rule:** PermissionEpoch is checked for current validity/equality under I's authoritative semantics, never numerically compared with FenceGeneration. If I cannot provide a current decision at visibility boundary, fail closed.
 - **Lineage rule:** check every source ancestor and target scope, not merely immediate parent/artifact ID. New artifact ID or recompile cannot reset lineage eligibility.
 
@@ -204,7 +204,7 @@ There is no valid result in which accepted registration is absent from captured 
 
 ## 6. Derivative visibility atomic boundary
 
-Artifact consumer-visible state and final fence/permission decision must have one externally observable linearization point. D owns the semantic rule; Storage/Consistency must nominate and validate the realization.
+Artifact consumer-visible state and final fence/permission decision must have one externally observable linearization point. Owner D governs the semantic rule and serialization contract; under Owners D and I governance, the physical storage execution role nominates and provides conformance evidence for the physical realization (no tenth Owner exists outside Owners A–I).
 
 1. Staged artifact is private by default; no consumer-facing index, outbox, cache, canonical read or Context input can enumerate it.
 2. D dependency registration durably commits artifact identity and every direct/transitive source edge before publication.
@@ -238,16 +238,16 @@ Do not place FenceGeneration and PermissionEpoch in a shared integer field or co
 |---|---|---|---|
 | Producer class | Registry identity/version/status/receipt and closed-world completeness | Register compiler/replay/rebuild classes before accepting work | I/A reconcile registry inventory across producer domains; owner mapping OPEN |
 | Work admission | RegistrationReceipt, high-water sequence, disposition and barrier membership | Stable WorkItemId across retries; no queue/lease/run before receipt; ACK-loss lookup | H/I authenticated ProducerIdentity and Scope/Permission validation OPEN |
-| Fence install | ForgetFenceCursor, install commit cursor, captured registry version + work high-water + target snapshot | Stop/park covered work and propagate typed fence | Storage/Consistency proves registration/fence serialization |
+| Fence install | ForgetFenceCursor, install commit cursor, captured registry version + work high-water + target snapshot | Stop/park covered work and propagate typed fence | Physical storage execution role under Owner D proves registration/fence serialization (no tenth Owner outside Owners A–I) |
 | Dependency inventory | Durable dependency receipt and inventory position | Register all direct/transitive lineage before visibility; staged output private | E owns lineage production; B typed-ref vocabulary may remain ADR-blocked |
-| Publish gate | Final authoritative fence/registration decision and PublicationReceipt semantics | Submit evidence; expose only after successful committed receipt | Storage/Consistency atomically couples gate/visibility; I supplies current permission decision |
+| Publish gate | Final authoritative fence/registration decision and PublicationReceipt semantics | Submit evidence; expose only after successful committed receipt | Physical storage execution role under Owner D atomically couples gate/visibility; Owner I supplies current permission decision and governs anti-rollback Witness |
 | Terminal work | Validated terminal receipt and barrier update | Preserve DLQ/retry/lease identity; submit terminal only when no publish path remains | E owns terminal truth; D validates barrier evidence |
 | Reconciliation | D barrier receipt with exact high-water and unresolved counts | Supply registration/dependency/publication/terminal evidence | I consumes D result but decides global completion |
 | Global Forget | D-local canonical suppression proof only | No global completion assertion | I owns policy, exceptions, backup/external-copy and physical erasure |
 
-### 8.1 Storage/Consistency acceptance requirements — owner designated; implementation OPEN
+### 8.1 Physical storage execution acceptance requirements — Owners D/I governed; implementation OPEN
 
-The Storage & Persistence Owner is designated in the canonical contract metadata (`01-system-architecture/forget-fence-and-completion-contract.md`, `document_metadata.steward`; assignment approved 2026-12-02). The designated owner must select and validate one of:
+Per `01-system-architecture/system-boundaries.md` §16.3, no tenth Owner (`Storage/Consistency Owner` / `Storage & Persistence Owner`) exists outside Owners A–I. **Owner D** governs canonical transaction, Fence/Cursor serialization, and publish-gate semantics; **Owner I** governs anti-rollback Witness custody, restore anti-rollback adjudication, and global Forget completion; the physical storage execution role provides execution and conformance evidence under those domain Owners' contracts (Phase 1 freezes `SQLiteDurabilityProfile-V1` short physical transactions + persistent Intent/Lease state machine). Under Owners D and I governance, physical realization must select and validate one of:
 - a single ACID transaction covering fence state, registration ledger/dependency records and artifact visibility marker;
 - serializable transactions or conditional writes/CAS sharing a linearizable fence version and publication decision;
 - durable transactional outbox plus hidden prepare/commit protocol whose recovery preserves no-visible-before-commit;
@@ -255,7 +255,7 @@ The Storage & Persistence Owner is designated in the canonical contract metadata
 
 Evidence required: isolation/consistency model; transaction participants; linearization point; idempotency/uniqueness constraints; failure injection before/after each durable write; crash recovery; concurrent register/fence/publish tests; replica/read consistency; backup/restore fence reapplication; proof stale tokens cannot publish after newer fence. D does not select or certify a specific database, lock manager or distributed transaction product.
 
-**Accountable owner:** Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED), traced to `01-system-architecture/forget-fence-and-completion-contract.md` (`document_metadata.steward` and `last_verification_note`). Implementation evidence remains OPEN pending required conformance verification.
+**Accountable owners:** Owner D (canonical transaction/Fence/Cursor serialization and publish gate) and Owner I (anti-rollback Witness governance and restore anti-rollback adjudication); no tenth Owner exists outside Owners A–I. Implementation evidence remains OPEN pending required conformance verification.
 
 ## 9. Fault/Race Conformance Matrix — design expectations, NOT RUN
 
@@ -279,13 +279,13 @@ Additional mandatory variants: partial dependency receipts; same key/different d
 | Item | Decision | Owner / next action |
 |---|---|---|
 | Operation semantics and idempotency | DECIDED — D semantic contract | D maintains normative operation meanings |
-| Register/Fence total order and two-outcome race | DECIDED — D semantic contract | Storage/Consistency implements/proves shared serialization |
-| Dependency-before-visible rule | DECIDED — D semantic contract | E produces lineage; Storage/Consistency proves visibility boundary |
+| Register/Fence total order and two-outcome race | DECIDED — D semantic contract | Physical storage execution role under Owner D implements/proves shared serialization (Phase 1 `SQLiteDurabilityProfile-V1`) |
+| Dependency-before-visible rule | DECIDED — D semantic contract | E produces lineage; physical storage execution role under Owner D proves visibility boundary |
 | Publish gate evidence | DECIDED — D semantic contract | I supplies permission decision; E supplies work/attempt evidence |
 | PermissionEpoch/revocation policy | OPEN / I-owned | I defines current decision semantics and lookup |
 | Authenticated ProducerIdentity / ActorRef / ScopeRef | OPEN / I-H-B-owned | I/H/B align identity and typed refs; D consumes verified refs |
 | Producer class global completeness | OPEN / I + A + module owners | Reconcile D local registry with I global producer/recipient inventory |
-| Storage transaction/CAS/lock/consistency | Storage & Persistence Owner — DESIGNATED (joint interface confirmation and impl/conformance OPEN) | Storage & Persistence Owner accountable; designation trace: `01-system-architecture/forget-fence-and-completion-contract.md`; no D self-approval |
+| Storage transaction/CAS/lock/consistency | Owners D & I governed (joint interface confirmation and impl/conformance OPEN) | Owner D governs canonical transaction/Fence serialization; Owner I governs anti-rollback Witness & restore adjudication (no tenth Owner outside Owners A–I); physical storage execution role supplies evidence |
 | E operation/API mapping and terminal evidence | OPEN / E + D | E maps compiler states to semantics; D defines receipt semantics |
 | H/F/G producer/consumer enforcement | OPEN / H/F/G | Each owner supplies its own conformance; D does not edit their files |
 | Global Forget, exceptions, backup/external copies, physical erasure | OPEN / I-owned | I decides policy and global proof |
@@ -499,7 +499,7 @@ All rows below are required conformance scenarios. Evidence names are required a
 | Global inventory and completion | D provides canonical barrier result only | E supplies producer evidence | Storage supplies backup/restore evidence | OPEN / I |
 | Physical erasure / external copies | Not D-owned | Not E-owned | Execution evidence required where applicable | OPEN / I + target owners |
 
-**CR-P1-01 MUST remain OPEN.** E and the Storage & Persistence Owner have not yet supplied traceable joint confirmation of the implementable interface or the required implementation and fault-injection evidence. Owner designation alone does not close this gate. I's authorization decision and global inventory remain separately owned.
+**CR-P1-01 MUST remain OPEN.** E and the physical storage execution role under Owners D and I have not yet supplied traceable joint confirmation of the implementable interface or the required implementation and fault-injection evidence. Owner allocation alone does not close this gate. I's authorization decision and global inventory remain separately owned.
 
 ## 8. Baseline and evidence boundary
 
@@ -541,8 +541,8 @@ D confirms the following as normative D-side requirements for the proposed owner
 
 1. D's ForgetOperation, ForgetFence, ProducerClass/ProducerWork ledger, Dependency inventory, BarrierSnapshotReceipt and canonical suppression proof remain D-owned.
 2. For each Canonical Memory Authority, RegisterProducerWork, RegisterDerivedDependency, InstallForgetFence and the Storage publication participant serialize on the same durable authority/target-lineage ordering rows. The fence transaction atomically persists its strictly increasing FenceGeneration, immutable target digest, ProducerRegistryVersion, ProducerRegistrationHighWater, BarrierSnapshotReceipt and installation CanonicalCommitCursor.
-3. ProducerRegistrationHighWater is scoped to the ProducerWork registration ledger for that Canonical Memory Authority. CanonicalCommitCursor is a separate per-Brain-authority commit-order/audit cursor. Neither is interchangeable with FenceGeneration, PermissionEpoch or I ProducerDomainInventoryEpoch.
-4. A prepared Storage participant retains the D fence/lineage serialization locks until I's durable coordinator decision is recovered and the Storage participant commits or aborts. Fence-first means publication prepare rejects; participant-first means fence installation cannot pass the unresolved participant. A timeout is UNKNOWN, not permission to publish or close a barrier.
+3. ProducerRegistrationHighWater is scoped to the ProducerWork registration ledger for that Canonical Memory Authority. CanonicalCommitCursor is strictly partition-scoped `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` and cross-partition incomparable (per `01-system-architecture/system-boundaries.md` §§15.6–15.8 and `03-memory-brain/commit-cursor-semantics.md` §10); while the normative cross-partition `commit_identity` all-or-none contract in `system-boundaries.md` §§15.6–15.8 remains unchanged, distributed cross-partition 2PC/COC/Raft-Paxos coordination protocols are deferred to Phase 2. Neither is interchangeable with FenceGeneration, PermissionEpoch or I ProducerDomainInventoryEpoch.
+4. Under Phase 1 `SQLiteDurabilityProfile-V1`, a prepared Storage participant MUST NOT hold a physical SQLite/database write lock while awaiting Owner I's coordinator decision (holding DB write locks across coordinator waits causes SQLite WAL single-writer and checkpoint starvation). Instead, serialization with `InstallForgetFence` is enforced via **short physical transactions** and a **durable persistent Intent/Lease state machine** (with monotonic fencing token) recorded in `brain.sqlite`: fence-first means publication prepare rejects; participant-first means durable `PREPARED_HIDDEN` intent remains non-visible and fence installation cannot close the barrier past the unresolved participant until asynchronous idempotent reconciliation resolves Owner I's durable decision. A timeout is UNKNOWN, not permission to publish or close a barrier. COC, multi-partition distributed 2PC, and multi-replica synchronous consensus are explicitly deferred to **Phase 2**.
 5. The D final predicate rechecks every source ancestor and target, exact dependency completeness, WorkItem/Attempt/Lease fencing and the latest applicable fence at the participant boundary. I COMMIT_WON never overrides a D fence.
 6. ForgetOperation phases remain Requested, FenceEstablished, InventoryOpen, BarrierDraining, TargetReconciliation, CanonicalSuppressionComplete, Blocked and Failed. D may declare CanonicalSuppressionComplete only when its own captured barrier is terminal, all required D-domain targets have suppression proof or an exact I-approved residual exception, and no D-owned unknown/gap/late derivative remains. This is not I Global Forget Completion or physical erasure.
 7. A late derivative, newly discovered producer, registry gap or restored stale task invalidates/reopens the relevant D proof and creates an audited reconciliation obligation; it never silently reuses a prior completion checkpoint.
