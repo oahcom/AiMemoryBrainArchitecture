@@ -479,6 +479,45 @@ def _selector_passed_in_output(target, selector, output):
     return False
 
 
+def _rust_selector_scoped_output(selector, output):
+    """Return status line + captured stdout belonging strictly to selector when --show-output blocks exist."""
+    parts = re.split(r"(?m)^(?:successes|failures):\s*$", output, maxsplit=1)
+    status_section = parts[0]
+    if len(parts) < 2:
+        return output
+    tail = parts[1]
+    block_header = re.compile(r"(?m)^----\s+(\S+)\s+stdout\s+----\s*$")
+    matches = list(block_header.finditer(tail))
+    if not matches:
+        return output
+    sel_status = [
+        line for line in status_section.splitlines()
+        if re.match(r"^test\s+(?:\S+::)?" + re.escape(selector) + r"\s+\.\.\.\s+ok$", line)
+    ]
+    scoped_chunks = list(sel_status)
+    end_marker = re.compile(r"(?m)^(?:successes|failures):\s*$|^test result:")
+    for idx, match in enumerate(matches):
+        case_name = match.group(1)
+        if case_name == selector or case_name.endswith("::" + selector):
+            start = match.end()
+            end = matches[idx + 1].start() if idx + 1 < len(matches) else len(tail)
+            chunk = tail[start:end]
+            em = end_marker.search(chunk)
+            if em:
+                chunk = chunk[:em.start()]
+            scoped_chunks.append(chunk)
+    return "\n".join(scoped_chunks)
+
+
+def _attempt_matches_marker(target, selector, marker, output):
+    scoped = (
+        _rust_selector_scoped_output(selector, output)
+        if selector and target.endswith(".rs")
+        else output
+    )
+    return re.search(marker, scoped, re.MULTILINE) is not None
+
+
 def reconcile_gate_report(registry, report_path, repo_root):
     """Reconcile contract assertions against one same-commit gate execution report."""
     try:
@@ -591,14 +630,21 @@ def reconcile_gate_report(registry, report_path, repo_root):
                     reason = "contract required path is missing"
                 else:
                     target_stdouts = passed_outputs[cmd_target]
-                    target_output = "\n".join(target_stdouts)
                     marker = gate["expected"]["stdout_regex"]
-                    if cmd_selector and not any(
-                        _selector_passed_in_output(cmd_target, cmd_selector, out)
-                        for out in target_stdouts
-                    ):
+                    selector_attempts = (
+                        [
+                            out for out in target_stdouts
+                            if _selector_passed_in_output(cmd_target, cmd_selector, out)
+                        ]
+                        if cmd_selector
+                        else target_stdouts
+                    )
+                    if cmd_selector and not selector_attempts:
                         reason = "gate execution report did not execute the contract command selector"
-                    elif not re.search(marker, target_output, re.MULTILINE):
+                    elif not any(
+                        _attempt_matches_marker(cmd_target, cmd_selector, marker, out)
+                        for out in selector_attempts
+                    ):
                         reason = "expected assertion output marker was not observed in gate report"
                     elif gate["coverage_complete"]:
                         result_state = "PASS"

@@ -427,6 +427,113 @@ class RtContractTests(unittest.TestCase):
         self.assertTrue(check_rt_contract._selector_passed_in_output(target, "real_case", spoofed))
         self.assertFalse(check_rt_contract._selector_passed_in_output(target, "forged_case", spoofed))
 
+    def test_gate_report_reconciliation_rejects_unrelated_test_stdout_marker_spoof(self):
+        target_path = "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
+        full = self.root / target_path
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text("// fixture\n", encoding="utf-8")
+        gates = [
+            self.gate(
+                "RT-{:02d}".format(i),
+                command=[
+                    "cargo", "test", "--offline",
+                    "--manifest-path", "crates/bmcp-server/Cargo.toml",
+                    "--test", "rt_04_evidence_construction",
+                    "rt04_evidence_construction_rejected", "--", "--exact",
+                ],
+                marker="RT04_EVIDENCE_CONSTRUCTION_REJECTED",
+                coverage_complete=(i == 4),
+                required_paths=[target_path],
+            )
+            for i in range(1, 21)
+        ]
+        registry = self.registry(*gates)
+        spoofed_stdout = (
+            "running 2 tests\n"
+            "test unrelated_case ... ok\n"
+            "test rt04_evidence_construction_rejected ... ok\n\n"
+            "successes:\n\n"
+            "---- unrelated_case stdout ----\n"
+            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+            "---- rt04_evidence_construction_rejected stdout ----\n\n"
+            "successes:\n"
+            "    unrelated_case\n"
+            "    rt04_evidence_construction_rejected\n"
+        )
+        valid_stdout = (
+            "running 2 tests\n"
+            "test unrelated_case ... ok\n"
+            "test rt04_evidence_construction_rejected ... ok\n\n"
+            "successes:\n\n"
+            "---- rt04_evidence_construction_rejected stdout ----\n"
+            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+            "successes:\n"
+            "    unrelated_case\n"
+            "    rt04_evidence_construction_rejected\n"
+        )
+        import check_rt_contract
+        original = check_rt_contract.subprocess.run
+        try:
+            check_rt_contract.subprocess.run = lambda *args, **kwargs: type(
+                "Completed", (), {"stdout": "a" * 40}
+            )()
+            # Spoofed by unrelated test -> must fail
+            report = {
+                "schema_version": 2,
+                "commit_sha": "a" * 40,
+                "exit_code": 0,
+                "summary": {
+                    "passed": 20, "failed": 0, "not_runnable": 0,
+                    "path_missing": 0, "registered_pending": 0,
+                },
+                "gates": [
+                    {
+                        "id": "RT-{:02d}".format(i),
+                        "exit_code": 0,
+                        "state": "PASSED",
+                        "attempts": [{
+                            "target": target_path,
+                            "exit_code": 0,
+                            "stdout": spoofed_stdout if i == 4 else valid_stdout,
+                            "stderr": "",
+                        }],
+                    }
+                    for i in range(1, 21)
+                ],
+            }
+            path = self.root / "report-cross-test-spoof.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code, counts = reconcile_gate_report(registry, path, self.root)
+            self.assertEqual(code, EXIT_FAIL)
+            self.assertEqual(counts["unexpected_unverified"], 1)
+
+            # Cross-attempt split (selector in attempt 1, marker in attempt 2) -> must fail
+            report["gates"][3]["attempts"] = [
+                {"target": target_path, "exit_code": 0, "stdout": "test rt04_evidence_construction_rejected ... ok\n", "stderr": ""},
+                {"target": target_path, "exit_code": 0, "stdout": "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n", "stderr": ""},
+            ]
+            path_split = self.root / "report-cross-attempt-split.json"
+            path_split.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_split, counts_split = reconcile_gate_report(registry, path_split, self.root)
+            self.assertEqual(code_split, EXIT_FAIL)
+            self.assertEqual(counts_split["unexpected_unverified"], 1)
+
+            # Positive: selected test itself prints marker in its own stdout block -> passes
+            report["gates"][3]["attempts"] = [
+                {"target": target_path, "exit_code": 0, "stdout": valid_stdout, "stderr": ""},
+            ]
+            path_ok = self.root / "report-valid-scoped.json"
+            path_ok.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_ok, counts_ok = reconcile_gate_report(registry, path_ok, self.root)
+            self.assertEqual(code_ok, 0)
+            self.assertEqual(counts_ok["PASS"], 1)
+            self.assertEqual(counts_ok["unexpected_unverified"], 0)
+        finally:
+            check_rt_contract.subprocess.run = original
+
     def test_gate_report_reconciliation_rejects_wrong_commit(self):
         report = {"schema_version": 2, "commit_sha": "b" * 40, "gates": []}
         import check_rt_contract
