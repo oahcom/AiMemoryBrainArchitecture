@@ -80,7 +80,7 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 427 executed and skipped test cases.
+# Aggregate contract: 433 executed and skipped test cases.
 EXPECTED_AGGREGATE = 433
 
 

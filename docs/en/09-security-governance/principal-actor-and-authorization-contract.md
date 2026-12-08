@@ -16,7 +16,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "The previous Approved metadata stamp has no matching approval-record entry. This document is maintained as a non-canonical informative mirror and is not asserted to be approved."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
