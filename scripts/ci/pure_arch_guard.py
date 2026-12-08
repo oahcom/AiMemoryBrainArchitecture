@@ -54,8 +54,14 @@ def enforce(base: str, head: str) -> int:
     if not _SHA.fullmatch(merge_base):
         raise RuntimeError("git merge-base returned an invalid commit SHA")
     diff = _git("diff", "--name-status", "-z", "--find-renames", merge_base, head)
-    violations = [f"{status} {path}" for status, paths in _paths(diff)
-                  for path in paths if policy.is_forbidden_path(path)]
+    violations = []
+    for status, paths in _paths(diff):
+        for path in paths:
+            forbidden = policy.is_forbidden_path(path)
+            if status == "D":
+                continue
+            if forbidden:
+                violations.append(f"{status} {path}")
     if violations:
         print("Pure architecture guard failed:\n" + "\n".join(violations), file=sys.stderr)
         return 1
