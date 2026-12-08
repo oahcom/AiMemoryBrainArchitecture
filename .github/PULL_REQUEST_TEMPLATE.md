@@ -25,6 +25,9 @@
 - [ ] **特权创建约束：** `release/*` 与 A–I 主理人分支仅限 `sudo`/管理员特权创建，严禁普通 `ubuntu` 权限创建。
 - [ ] **原代码设计意图与不变量已核验：** 在查 bug、设计、改代码与审查前，已通读并理解原代码的设计意图、边界契约与不变量，确认未仅改表象或静默破坏既有契约与不变量。
 
+**Entry Criteria SSoT / 进列车准入单一事实源:** [RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md](../14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md) | [RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md](../14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md) | [release-train-entry-criteria.yaml](../14-ai-development/release-train-entry-criteria.yaml)
+- [ ] Target `release/YYYY-MM-DD` (`behind_by == 0`, zero conflicts, zero cross-PR file overlap), `ready-for-release` applied, no `hold`/`release-ejected` label, and `Related issue(s)` linked.
+
 Implementation authority / 实现依据: `scripts/ci/release_train.py`, `scripts/ci/release_approval.py`, [PR-GOVERNANCE-001](../14-ai-development/PR-GOVERNANCE-001.md).
 
 ---

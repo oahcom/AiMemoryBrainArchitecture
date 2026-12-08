@@ -1,0 +1,95 @@
+name: Release Train Entry Criteria & Reminder
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: release-train-entry-reminder-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify-entry-criteria-ssot:
+    name: Verify Release Train Entry Criteria SSoT
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyYAML
+        run: python3 -m pip install --quiet pyyaml
+      - name: Run SSoT consistency check and unit tests
+        run: |
+          python3 scripts/check_release_train_entry_criteria.py --root .
+          python3 -m unittest scripts/test_check_release_train_entry_criteria.py
+
+  entry-criteria-reminder:
+    name: Update PR Entry Criteria Reminder (In-Place)
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Post or update in-place Release Train entry checklist comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - << 'PYEOF'
+          import json
+          import os
+          import subprocess
+
+          marker = "<!-- AIMBA_RELEASE_TRAIN_ENTRY_REMINDER -->"
+          repo = os.environ["REPO"]
+          pr_num = os.environ["PR_NUMBER"]
+          base_ref = os.environ["BASE_REF"]
+          head_sha = os.environ["HEAD_SHA"]
+
+          body = f"""{marker}
+          ### Release Train Entry Criteria Checklist / 发布列车准入自检清单
+          - **SSoT / 单一事实源**: `14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md` | `14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md` | `14-ai-development/release-train-entry-criteria.yaml`
+          - **Base / 目标分支**: `{base_ref}` (must be active `release/YYYY-MM-DD`, never `main`, `behind_by == 0`, zero conflicts & zero cross-PR file overlap)
+          - **Frozen Head**: `{head_sha}`
+          - **Required CI (exact Head, `app_id=15368`)**: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, `Test reachability`, `pure-arch-guard`
+          - **Independent Review**: 2 distinct cold-start 6D reviewers × 2 consecutive zero-defect rounds (`Final Verdict: APPROVE`) + single-line 11-field `AIMBA_REVIEW_EVIDENCE` comment bound to `{head_sha}`
+          - **Labels & Linkage**: apply `ready-for-release` (no `hold` / `release-ejected` / `rust-impl-out-of-scope`) and link `Related issue(s)` in PR body.
+          """
+          body = "\n".join(line.lstrip() for line in body.splitlines())
+
+          out = subprocess.check_output(
+              ["gh", "api", f"repos/{repo}/issues/{pr_num}/comments", "--paginate"],
+              text=True,
+          )
+          comments = json.loads(out)
+          existing = next((c for c in comments if marker in (c.get("body") or "")), None)
+          if existing:
+              subprocess.check_call(
+                  [
+                      "gh", "api", "-X", "PATCH",
+                      f"repos/{repo}/issues/comments/{existing['id']}",
+                      "-f", f"body={body}",
+                  ],
+                  stdout=subprocess.DEVNULL,
+              )
+          else:
+              subprocess.check_call(
+                  [
+                      "gh", "api", "-X", "POST",
+                      f"repos/{repo}/issues/{pr_num}/comments",
+                      "-f", f"body={body}",
+                  ],
+                  stdout=subprocess.DEVNULL,
+              )
+          PYEOF

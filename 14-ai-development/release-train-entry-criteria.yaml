@@ -1,0 +1,58 @@
+# Single Source of Truth (SSoT) for Release Train Entry Criteria (Issue #2828)
+schema_version: "1.0"
+document_id: "RELEASE-TRAIN-ENTRY-CRITERIA-001"
+canonical_docs:
+  zh_cn: "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md"
+  en: "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md"
+
+target_branch_policy:
+  active_pattern: "release/YYYY-MM-DD"
+  forbid_direct_main: true
+  forbid_future_release_branch: true
+  zero_crates_redline: true
+
+required_ci_checks:
+  app_id: 15368
+  contexts:
+    - "rust-workspace-test"
+    - "BMCP conformance suite (hard gate)"
+    - "GOV-DOC-001 structural checks"
+    - "rt-gates"
+    - "crate-layering"
+    - "Test reachability"
+    - "pure-arch-guard"
+
+independent_review:
+  min_distinct_reviewers: 2
+  consecutive_clean_rounds: 2
+  dimensions: 6
+  required_verdict_line: "Final Verdict: APPROVE"
+  evidence_marker: "AIMBA_REVIEW_EVIDENCE"
+  evidence_field_count: 11
+  verdict_value: "APPROVE_2X"
+
+labels:
+  required:
+    - "ready-for-release"
+  blocking:
+    - "hold"
+    - "release-ejected"
+    - "rust-impl-out-of-scope"
+
+freshness_and_conflicts:
+  require_behind_by_zero: true
+  forbid_merge_conflicts: true
+  forbid_cross_pr_file_overlap: true
+
+issue_linkage:
+  require_related_issue: true
+  require_session_evidence_table: true
+
+touchpoints:
+  - ".github/PULL_REQUEST_TEMPLATE.md"
+  - ".ai/BASELINE_PROMPT.md"
+  - "README.md"
+  - ".github/workflows/release-train-entry-reminder.yml"
+
+constraints:
+  baseline_prompt_max_bytes: 4096

@@ -1,8 +1,8 @@
 # BASELINE_PROMPT — oahcom/AiMemoryBrainArchitecture
 - **Atomic Claim / 原子认领:** `python3 scripts/ci/claim_issue.py --issue <N> --session <ID>`
 - **Required CI (6) / 6 项必选 CI:** `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `Test reachability`, `rt-gates`, `crate-layering`
-- **Contracts / 契约:** Global v2; Owner A/C/E/F/G/H v2, B/D/I v3; historical `*-v1` immutable (历史不可改)
-- **Repos & Ghost Modules / 外部仓与幽灵模块:** `ai-memory-adapter` (SQLite `memory-stdio` + WorkItem 注入), `chatgpt-session-ops` (transport only / 仅传输, 0 business tables), `vm43-ops` (**isolated** `vm-43-ubuntu` 隔离部署/systemd). Memory Lifecycle Manager, Activation Policy Engine, Retrieval Engine -> `memory-runtime` (never standalone crates / 禁单建 crate).
+- **Contracts & Entry SSoT / 契约与准入:** Global v2; Owner A/C/E/F/G/H v2, B/D/I v3; `*-v1` immutable; SSoT `14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.{zh-CN,en}.md`
+- **Repos & Ghost Modules / 外部仓与幽灵模块:** `ai-memory-adapter` (SQLite `memory-stdio` + WorkItem 注入), `chatgpt-session-ops` (transport only / 仅传输, 0 business tables), `vm43-ops` (**isolated** `vm-43-ubuntu` 隔离部署/systemd). Memory Lifecycle Manager, Activation Policy Engine, Retrieval Engine -> `memory-runtime` (no standalone crates).
 
 ## English
 - **Scope:** 14 Rust crates map 1:1 to 14 spec layers as **non-normative navigation** only (`crates/**` has zero architecture authority).
