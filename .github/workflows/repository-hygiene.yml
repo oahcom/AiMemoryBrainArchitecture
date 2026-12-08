@@ -155,7 +155,7 @@ jobs:
 
       - name: Measure manifest blob-pin baseline and negative sample
         env:
-          GITHUB_EVENT_BEFORE: ${{ steps.push-before.outputs.before_sha || '' }}
+          GITHUB_EVENT_BEFORE: ${{ steps.push-before.outputs.before_sha }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
         shell: bash
         run: |
@@ -278,7 +278,7 @@ jobs:
 
       - name: Measure manifest base-pointer baseline and negative sample
         env:
-          GITHUB_EVENT_BEFORE: ${{ steps.push-before.outputs.before_sha || '' }}
+          GITHUB_EVENT_BEFORE: ${{ steps.push-before.outputs.before_sha }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
         shell: bash
         run: |
