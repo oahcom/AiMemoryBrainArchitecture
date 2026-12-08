@@ -170,6 +170,14 @@ F → G：RetrievalResult、CandidateMemory、ActivationRecommendation、Evidenc
 
 ## 17. 依赖
 
+### 依赖与 Watermark 边界
+
+当前实测 crate 分层图将 `memory-runtime` 归入 L4 Runtime。Runtime 通过 `memory-store` 消费规范读取/提交能力；它没有对 `memory-storage` 的直接生产依赖。必需生产依赖边集合仍以 V3 依赖矩阵为权威。
+
+`memory-storage::IndexWatermark` 是 Storage 侧持久化 Watermark。`memory-runtime::DerivedIndexWatermark` 是 Runtime 所有、由 `VerifiedReadContext` 用于验证读取与新鲜度执行的类型。两者必须保持不同：唯一显式、可审计的纯转换边界必须保留投影身份、代次、gap 与 unknown 状态。转换不得授予权威、填补缺失值或证明 Forget 已完成。Runtime 拥有派生类型及其验证语义；Storage 仅拥有持久化表示。
+
+crate-layer JSON 是 CI 实现规则来源，不替代 V3 冻结依赖矩阵。其唯一 `DEP-UP-04` 例外为 `agent-integration -> memory-runtime`；该例外本身不代表 Cargo 已声明该依赖。
+
 D Canonical Schema/Lifecycle、Canonical Commit 与 Forget Fence Authority；E Compilation、Derived-index Projection/Publication 与 Projection-progress Event；F Local IndexWatermark/Invalidation-generation Maintenance；G Context Contract；H Authenticated Protocol；I Identity、Scope、Permission、Revocation 与 Global Forget Policy/Completion；Storage/Observability Infrastructure。
 
 ## 18. 开放问题
@@ -316,7 +324,7 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 | 激活建议与取消（§4、§12） | memory-runtime | `ActivationPolicyEngine::evaluate_candidate`，位于 `crates/memory-runtime/src/activation_policy.rs`；`decide_activation`，位于 `crates/memory-runtime/src/forget_fence_activation.rs`；取消路径尚未映射 | PARTIAL |
 | 授权请求与决策类型（§9） | memory-authorization | `AuthorizationAuthority`、`AuthorizationRequest`、`AuthorizationDecision`、`VerifiedAuthorization`，位于 `crates/memory-authorization/src/lib.rs` | PARTIAL |
 | 规范记忆访问与修订写入（§7、§8） | memory-store | `MemoryStore<S: MemoryStorage>`、`RevisionWrite`，位于 `crates/memory-store/src/lib.rs` | PARTIAL |
-| 存储提交与变更馈送原语（§7、§10） | memory-storage | `MemoryStorage`、`CommitRequest`、`CommitReceipt`、`ChangeRecord`、`ChangePage`，位于 `crates/memory-storage/src/lib.rs` | PARTIAL |
+| 存储提交与变更馈送原语（§7、§10） | memory-store 边界 | `MemoryStore<S: MemoryStorage>`，位于 `crates/memory-store/src/lib.rs`；Storage Ports 位于该边界之后 | PARTIAL |
 | 事件存储持久化原语（§7、§8） | memory-event-store、memory-event-store-sqlite | `crates/memory-event-store/src/lib.rs`；`crates/memory-event-store-sqlite/` | PARTIAL |
 | 上下文预算选择与交付生命周期可观测性（§13、§14） | memory-context | `BudgetVector`、`select_within_budget`、`build_context`、`build_budget_sufficiency_report`，位于 `crates/memory-context/src/budget.rs`、`crates/memory-context/src/lib.rs`、`crates/memory-context/src/observability.rs` | PARTIAL |
 | Agent 请求组装与上下文交付（§15） | agent-integration | `RequestAssembler`、`ContextDeliveryAdapter`、`DeliveryPayload`、`AppliedAttestation`，位于 `crates/agent-integration/src/lib.rs` | PARTIAL |

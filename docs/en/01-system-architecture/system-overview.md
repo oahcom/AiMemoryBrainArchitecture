@@ -268,7 +268,10 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | Event ingress, compilation stages, provenance and publication admission | memory-compiler | memory-compiler src/lib.rs: accepted_event_from | IMPLEMENTED |
 | Durable event acceptance and processing state | memory-event-store | memory-event-store src/lib.rs: EventStore | PARTIAL |
 | Canonical memory persistence and commit lifecycle | memory-store, memory-storage, memory-storage-sqlite | memory-store src/lib.rs: MemoryStore | PARTIAL |
+Workspace mapping note: the implementation inventory is 14 Rust crates plus the benchmark-only `benchmarks/brain-bench` package. The benchmark package is excluded from the 14-crate layer count; this mapping is evidence, not an additional architecture authority.
+
 | Event persistence, payload recovery and authoritative Forget fences | memory-event-store-sqlite | memory-event-store-sqlite src/lib.rs: SqliteEventStore | PARTIAL |
+| Runtime retrieval, verified-read freshness and activation policy | memory-runtime | memory-runtime src/verified_read.rs: DerivedIndexWatermark | PARTIAL |
 | Scoped, versioned context, budgets and sufficiency reporting | memory-context | memory-context src/lib.rs: ContextSnapshot | IMPLEMENTED |
 | Context package assembly, isolation and Adapter application | agent-integration | agent-integration src/lib.rs: RequestAssembler | IMPLEMENTED |
 | BMCP protocol validation, dispatch and unified 1.2.17 envelope | bmcp-protocol, bmcp-server | bmcp-protocol src/unified_1_2_17.rs: validate_unified_1_2_17_envelope | IMPLEMENTED |
