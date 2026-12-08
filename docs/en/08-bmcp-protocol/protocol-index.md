@@ -15,7 +15,9 @@ document_metadata:
     normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
-    source: "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
+    source: "08-bmcp-protocol/protocol-index.md"
+    en: null
+    zh-CN: "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
 ---
 
 # BMCP Protocol Message Index
