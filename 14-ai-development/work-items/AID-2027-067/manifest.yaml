@@ -1,18 +1,20 @@
 work_item_id: AID-2027-067
 title: "Implement ordered SHA-256 ContextSnapshotCanonicalization-V1 runtime contract"
 class: IMPL/TEST
-risk: UNASSESSED
+risk: R2
 risk_rationale: >-
   This work changes the runtime snapshot digest contract from the currently
   shipped order-independent FNV-1a 64 implementation to the normative
   ordered, domain-separated SHA-256 V1 representation. Compatibility with
   previously generated digests and consumers must be explicitly assessed
-  before implementation. No human Owner risk assessment has been recorded.
+  before implementation. Assessed as R2 due to cross-consumer runtime
+  snapshot digest compatibility impact; human Owner G ratification remains
+  required prior to runtime rollout.
 status: PLANNED
 id_status: PROVISIONAL
 sponsor: NOT_RECORDED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner G (Memory Context)"
+acceptance_authority: "Owner G (Memory Context) retains acceptance within the 06-memory-context authority boundary; no runtime acceptance is inferred"
 
 attribution: >-
   Work-item specification prepared by ChatGPT session
