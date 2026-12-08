@@ -144,4 +144,6 @@ Context 规划必须遵守受管区域 Token Budget，并尽量保留关键覆�
 
 在本目录树中，中文镜像 MUST 在对应的中文句子中原样保留英文规范性 Token `MUST` 和 `MUST NOT`。这样，审查者无论搜索哪种语言，都能枚举出相同的义务与禁止事项集合；仅翻译语气或义务强度，不足以证明 Token 对等。
 
-**已知且已跟踪的偏差 —** `docs/zh-CN/06-memory-context/context-versioning.md` 尚未符合此约定。其正文已由 `approved-without-provenance` 基线进行 Hash 固定。因此，规范性 Token 归一化不属于本 Lane 的可写范围。关闭此偏差需要治理操作——批准记录或重新固定基线——而不是在本 Lane 中编辑文档。
+**已解决的规范词元对等偏差 —** `docs/zh-CN/06-memory-context/context-versioning.md` 现已在对应的中文规范句中原样保留 `MUST`、`MUST NOT`、`SHOULD` 和 `MAY`，且逐节计数与根文档及 EN 文档一致。这关闭了 #2875 跟踪的双语规范词元偏差。此变更未重新固定历史 `approved-without-provenance` 基线哈希。
+
+**治理状态 —** 根文档、EN 和 ZH 三份 `context-versioning.md` 相对于其历史 `approved-without-provenance` 基线哈希，仍保持 `Pending-Reapproval`。本 PR 未创建 Owner 批准记录，也不声称已获得当前版本复批；在将修改后的正文视为已批准之前，仍需正式 Owner 治理批准或重新固定基线。
