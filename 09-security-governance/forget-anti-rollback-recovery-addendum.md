@@ -127,7 +127,7 @@ but create neither another authority nor an independent failure domain.
 This matrix refines the existing Scenario A and Scenario B above. Keep each failure
 mode as its own repeatable fault-injection test with independent setup and evidence;
 do not combine the scenarios into one state sequence or define a third Witness
-authority. Every row prohibits transition to `Active`.
+authority. Every established Witness failure row prohibits transition to `Active`; the `TTL out of bounds` row is **Pending Joint D/I Ratification** per `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4 and becomes an enforceable `Active` prohibition once jointly ratified by Owners D and I.
 
 | Independent failure case | Trigger | Required fail-closed result |
 |---|---|---|

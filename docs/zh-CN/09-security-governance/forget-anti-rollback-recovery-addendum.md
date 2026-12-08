@@ -123,7 +123,7 @@ Forget generation 的 D 提交本身并不表示操作已对外完成。对于�
 
 本矩阵细化上文既有 Scenario A 与 Scenario B。每类失败态均须作为独立、可重复的
 故障注入测试，具有独立 setup 与证据；不得将两个场景合并为一条状态序列，也不得
-定义第三套 Witness 权威。下表每一行均禁止状态转入 `Active`。
+定义第三套 Witness 权威。下表每一项已确立的 Witness 失败行均禁止状态转入 `Active`；`TTL 越界` 行依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4 当前处于**待 D/I 联合验收（Pending Joint D/I Ratification）**状态，待 Owner D 与 Owner I 联合批准后成为可强制执行的 `Active` 禁令。
 
 | 独立失败场景 | 触发条件 | 必须满足的 fail-closed 结果 |
 |---|---|---|
