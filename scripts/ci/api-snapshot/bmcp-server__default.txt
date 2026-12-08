@@ -75,37 +75,6 @@ impl<T> core::convert::From<T> for bmcp_server::composition::ServerRuntimePorts
 pub fn bmcp_server::composition::ServerRuntimePorts::from(T) -> T
 impl<T> typenum::type_operators::Same for bmcp_server::composition::ServerRuntimePorts
 pub type bmcp_server::composition::ServerRuntimePorts::Output = T
-pub struct bmcp_server::composition::VerifiedMemoryReadPort
-impl bmcp_server::memory_read::MemoryReadPort for bmcp_server::composition::VerifiedMemoryReadPort
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::read_verified(&self, bmcp_server::memory_read::ReadVerifiedRequest) -> core::result::Result<bmcp_server::memory_read::ReadVerifiedResponse, bmcp_server::memory_read::MemoryReadPortError>
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::search_candidates(&self, bmcp_server::memory_read::SearchCandidatesRequest) -> core::result::Result<bmcp_server::memory_read::SearchCandidatesResponse, bmcp_server::memory_read::MemoryReadPortError>
-impl core::marker::Forget for bmcp_server::composition::VerifiedMemoryReadPort
-impl !core::marker::Freeze for bmcp_server::composition::VerifiedMemoryReadPort
-impl core::marker::Move for bmcp_server::composition::VerifiedMemoryReadPort
-impl core::marker::Send for bmcp_server::composition::VerifiedMemoryReadPort
-impl core::marker::Sync for bmcp_server::composition::VerifiedMemoryReadPort
-impl core::marker::Unpin for bmcp_server::composition::VerifiedMemoryReadPort
-impl core::marker::UnsafeUnpin for bmcp_server::composition::VerifiedMemoryReadPort
-impl !core::panic::unwind_safe::RefUnwindSafe for bmcp_server::composition::VerifiedMemoryReadPort
-impl !core::panic::unwind_safe::UnwindSafe for bmcp_server::composition::VerifiedMemoryReadPort
-impl<T, U> core::convert::Into<U> for bmcp_server::composition::VerifiedMemoryReadPort where U: core::convert::From<T>
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for bmcp_server::composition::VerifiedMemoryReadPort where U: core::convert::Into<T>
-pub type bmcp_server::composition::VerifiedMemoryReadPort::Error = never
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for bmcp_server::composition::VerifiedMemoryReadPort where U: core::convert::TryFrom<T>
-pub type bmcp_server::composition::VerifiedMemoryReadPort::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for bmcp_server::composition::VerifiedMemoryReadPort where T: 'static + ?core::marker::Sized
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for bmcp_server::composition::VerifiedMemoryReadPort where T: ?core::marker::Sized
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for bmcp_server::composition::VerifiedMemoryReadPort where T: ?core::marker::Sized
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for bmcp_server::composition::VerifiedMemoryReadPort
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::from(T) -> T
-impl<T> typenum::type_operators::Same for bmcp_server::composition::VerifiedMemoryReadPort
-pub type bmcp_server::composition::VerifiedMemoryReadPort::Output = T
 pub trait bmcp_server::composition::TransportCredentialExtractor: core::marker::Send + core::marker::Sync
 pub fn bmcp_server::composition::TransportCredentialExtractor::extract<'a>(&self, &'a [u8]) -> core::option::Option<(&'a [u8], &'a [u8])>
 pub mod bmcp_server::memory_read
@@ -705,9 +674,6 @@ pub type bmcp_server::memory_read::TaintSetDto::Output = T
 pub trait bmcp_server::memory_read::MemoryReadPort: core::marker::Send + core::marker::Sync
 pub fn bmcp_server::memory_read::MemoryReadPort::read_verified(&self, bmcp_server::memory_read::ReadVerifiedRequest) -> core::result::Result<bmcp_server::memory_read::ReadVerifiedResponse, bmcp_server::memory_read::MemoryReadPortError>
 pub fn bmcp_server::memory_read::MemoryReadPort::search_candidates(&self, bmcp_server::memory_read::SearchCandidatesRequest) -> core::result::Result<bmcp_server::memory_read::SearchCandidatesResponse, bmcp_server::memory_read::MemoryReadPortError>
-impl bmcp_server::memory_read::MemoryReadPort for bmcp_server::composition::VerifiedMemoryReadPort
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::read_verified(&self, bmcp_server::memory_read::ReadVerifiedRequest) -> core::result::Result<bmcp_server::memory_read::ReadVerifiedResponse, bmcp_server::memory_read::MemoryReadPortError>
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::search_candidates(&self, bmcp_server::memory_read::SearchCandidatesRequest) -> core::result::Result<bmcp_server::memory_read::SearchCandidatesResponse, bmcp_server::memory_read::MemoryReadPortError>
 pub enum bmcp_server::ContentTrustDto
 pub bmcp_server::ContentTrustDto::Rejected
 pub bmcp_server::ContentTrustDto::Trusted
@@ -1612,9 +1578,6 @@ pub const bmcp_server::DEFAULT_REQUEST_DEADLINE_MS: u64
 pub trait bmcp_server::MemoryReadPort: core::marker::Send + core::marker::Sync
 pub fn bmcp_server::MemoryReadPort::read_verified(&self, bmcp_server::memory_read::ReadVerifiedRequest) -> core::result::Result<bmcp_server::memory_read::ReadVerifiedResponse, bmcp_server::memory_read::MemoryReadPortError>
 pub fn bmcp_server::MemoryReadPort::search_candidates(&self, bmcp_server::memory_read::SearchCandidatesRequest) -> core::result::Result<bmcp_server::memory_read::SearchCandidatesResponse, bmcp_server::memory_read::MemoryReadPortError>
-impl bmcp_server::memory_read::MemoryReadPort for bmcp_server::composition::VerifiedMemoryReadPort
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::read_verified(&self, bmcp_server::memory_read::ReadVerifiedRequest) -> core::result::Result<bmcp_server::memory_read::ReadVerifiedResponse, bmcp_server::memory_read::MemoryReadPortError>
-pub fn bmcp_server::composition::VerifiedMemoryReadPort::search_candidates(&self, bmcp_server::memory_read::SearchCandidatesRequest) -> core::result::Result<bmcp_server::memory_read::SearchCandidatesResponse, bmcp_server::memory_read::MemoryReadPortError>
 pub trait bmcp_server::TransportAuthenticator: core::marker::Send + core::marker::Sync
 pub fn bmcp_server::TransportAuthenticator::authenticate(&self, &[u8]) -> core::result::Result<bmcp_server::AuthenticatedTransportIdentity, bmcp_server::TransportAuthenticationError>
 pub trait bmcp_server::TransportCredentialExtractor: core::marker::Send + core::marker::Sync

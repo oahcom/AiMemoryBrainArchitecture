@@ -251,7 +251,13 @@ impl VerifiedIndexAuthority for UnconfiguredVerifiedIndexAuthority {
 
 /// Production PEP wrapper over `SqliteMemoryReadPort` backed by
 /// `memory_runtime::VerifiedReadAuthorityFactory`.
-pub struct VerifiedMemoryReadPort {
+///
+/// Crate-private: it has no consumer outside `bmcp-server`, and
+/// `ProductionMemoryReadComposition::memory_port` publishes it only through
+/// `dyn MemoryReadPort`. Keeping the concrete wrapper out of the public API
+/// avoids freezing an internal composition detail as a compatibility
+/// promise.
+pub(crate) struct VerifiedMemoryReadPort {
     inner: SqliteMemoryReadPort,
     authority_ports: SqliteAuthorityAdapter,
     verified_index: Arc<dyn VerifiedIndexAuthority + Send + Sync>,
