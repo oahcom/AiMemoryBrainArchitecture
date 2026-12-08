@@ -213,13 +213,13 @@ printf 'Verified blob SHA-1: %s\n' "$actual"
 git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
 ```
 
-本节每行的 `NOT_CREATED` 只表示相应 ADR 记录尚未创建。它不表示该 ADR 已经批准、已形成决策、已冻结，或其中列出的初始建议已经成为正式架构要求。初始建议和状态仅按蓝图第 643–660 行所列内容登记；未提供对应初始建议的主题不作推断。
+本节十条核心架构 ADR（`ADR-TEC-001`–`010`）已在 `13-engineering-decisions/adr/` 下补建为 `PROPOSED` / `Draft` 候选 MADR 正文（#3142），并在本表登记为 `CANDIDATE`。`CANDIDATE` 仅表示候选正文已创建待评审，不表示该 ADR 已经批准、已形成最终决策或已冻结。表中蓝图初始建议与历史限定仍按蓝图第 643–660 行保留。
 
 | 标识 | 状态 | 分区 | 主题与限定（蓝图初始建议及状态） | 处置 |
 |---|---|---|---|---|
 | [ADR-TEC-001](adr/ADR-TEC-001.md) | `CANDIDATE` | `13-engineering-decisions/adr/` | Primary transactional database and transaction model。初始建议对应项：SQLite + WAL for single-node prototype，状态 `CANDIDATE / TO_VALIDATE`；PostgreSQL evolution path for multi-writer/remote database，状态 `CANDIDATE`。这些是蓝图初始建议，不是已创建 ADR 的决定。（蓝图 TEC-003、TEC-004） | `INDEX_ONLY` |
 | [ADR-TEC-002](adr/ADR-TEC-002.md) | `CANDIDATE` | `13-engineering-decisions/adr/` | Canonical persistence, event/outbox, and blob storage layout。初始建议对应项：content-addressed local filesystem plus metadata，状态 `RECOMMENDED`；versioned SQL migrations and compatibility checks，状态 `RECOMMENDED`；transactional outbox plus durable DB-backed workers initially，状态 `CANDIDATE`。蓝图第 90 行另记：D/E/Storage 的原子 producer-admission、fence-installation、dependency-registration 与 publication 契约仍为 `OPEN`，待可实现的操作语义与测试；该项不是本 ADR 的初始建议。（蓝图 TEC-005、TEC-017、TEC-018） | `INDEX_ONLY` |
-| [ADR-TEC-003](adr/ADR-TEC-003.md) | `CANDIDATE` | `13-engineering-decisions/adr/` | Lexical search engine selection。初始建议对应项：FTS5 first; Tantivy comparison，状态 `DECIDED / FROZEN`。该冻结状态仅适用于初始 E2E-VS-01 原型的实现选择，不建立冻结技术基线、不要求生产环境采用 SQLite FTS5、不冻结索引架构，也不构成对任何最终索引技术的批准。生产索引选型仍须经过明确技术评估、性能证据、运维要求及适用的 Owner 接受与冻结门禁。该状态限定为蓝图表中该项的状态，不表示本登记表创建了 ADR 正文。（蓝图 §TEC-006，第 805–809 行） | `INDEX_ONLY` |
+| [ADR-TEC-003](adr/ADR-TEC-003.md) | `CANDIDATE` | `13-engineering-decisions/adr/` | Lexical search engine selection。初始建议对应项：FTS5 first; Tantivy comparison，状态 `DECIDED / FROZEN`。该冻结状态仅适用于初始 E2E-VS-01 原型的实现选择，不建立冻结技术基线、不要求生产环境采用 SQLite FTS5、不冻结索引架构，也不构成对任何最终索引技术的批准。生产索引选型仍须经过明确技术评估、性能证据、运维要求及适用的 Owner 接受与冻结门禁。该状态限定为蓝图表中该项的历史限定，不替代对应 ADR 的独立 Owner 评审与冻结签批。（蓝图 §TEC-006，第 805–809 行） | `INDEX_ONLY` |
 | [ADR-TEC-004](adr/ADR-TEC-004.md) | `CANDIDATE` | `13-engineering-decisions/adr/` | Vector index and hybrid retrieval architecture。初始建议对应项：embedded ANN（例如 usearch）versus sqlite-vec，状态 `OPEN`。（蓝图 TEC-007） | `INDEX_ONLY` |
 | [ADR-TEC-005](adr/ADR-TEC-005.md) | `CANDIDATE` | `13-engineering-decisions/adr/` | Embedding and reranker inference backend。蓝图初始建议表仅为 Embedding inference 单项提供建议：ONNX Runtime where compatible artifacts exist，状态 `CANDIDATE`。蓝图未为 reranker inference backend 提供独立初始建议，本登记不补写或推断。（蓝图 TEC-009） | `INDEX_ONLY` |
 | [ADR-TEC-006](adr/ADR-TEC-006.md) | `CANDIDATE` | `13-engineering-decisions/adr/` | Local generative inference backend and GPU scheduling。初始建议对应项：llama.cpp-compatible backend，状态 `CANDIDATE`。（蓝图 TEC-010） | `INDEX_ONLY` |
@@ -230,9 +230,9 @@ git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
 
 **核心 ADR 的登记边界**
 
-1. 蓝图第 15 节的原文要求是业主评审后创建 ADR；本节据此将十个标识登记为 `NOT_CREATED`，而不是将它们登记为已存在的决策记录。
+1. 蓝图第 15 节要求经业主评审推进核心架构 ADR；本节将已补建于 `13-engineering-decisions/adr/` 的十份 `PROPOSED` / `Draft` 候选正文登记为 `CANDIDATE`，而非已批准或已冻结的决策记录。
 2. 蓝图第 643–660 行提供的初始建议及状态只作为主题限定信息。`DECIDED`、`FROZEN`、`RECOMMENDED`、`CANDIDATE`、`OPEN` 及其责任归属均按蓝图原有范围保留，不因本登记而扩张。
-3. 登记表不创建十份 ADR 正文，不替代业主评审，不授予批准或冻结效力，也不将任何初始建议转化为规范性决定。
+3. 登记表仅索引 `13-engineering-decisions/adr/` 中的十份 `PROPOSED` / `Draft` 候选正文，不替代业主评审，不授予批准或冻结效力，也不将任何候选方案转化为规范性决定。
 4. `ADR-TEC-010` 对应的蓝图初始建议表没有给出独立的 backup/restore 建议；本登记只保留其明确给出的 secrets/crypto 初始建议，不推断备份或恢复方案。
 5. 本节不改变 B 的 Fact/Claim 身份记录状态。`B-ADR-FACT-CLAIM-001` 仍为 `BLOCKED`；蓝图第 91 行关于 Fact/Claim ADR 保持 `ADR-BLOCKED` 的限定继续有效：在其未解决选择确定前，不得冻结依赖该选择的 schema 或 wire field。
 
@@ -283,7 +283,7 @@ ADR-RUN-004 保留其现有 Draft metadata 和 Candidate canonical status。
 
 ## 9. 当前登记结论
 
-本登记表记录了 B 类、Fact/Claim、C 类、蓝图要求创建但尚未创建的核心架构 ADR，以及跨分区 ADR 的导航信息。各项决定仍受其行内限定约束。
+本登记表记录了 B 类、Fact/Claim、C 类、已补建为候选正文的十份核心架构 ADR（`ADR-TEC-001`–`010`），以及跨分区 ADR 的导航信息。各项决定仍受其行内限定约束。
 
 十个核心架构 ADR（`ADR-TEC-001`–`010`）已在 `13-engineering-decisions/adr/` 补建为 `PROPOSED` / `CANDIDATE` 候选 MADR 正文（#3142），待各对应 Owner 独立评审与冻结签批；`ADR-RUN-001`–`004` 仍为 `CANDIDATE`（归属 `14-ai-development/adr/`，待 Owner 独立裁决）。本登记仍不替代业主评审或授予批准/冻结效力。
 
