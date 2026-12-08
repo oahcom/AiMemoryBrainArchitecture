@@ -413,7 +413,6 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "assert os.readlink('/proc/self') == str(os.getpid())",
                 "try:\n    open('/proc/1/environ', 'rb').close(); raise AssertionError('PID 1 environ readable')\nexcept PermissionError:\n    pass",
                 "assert os.path.ismount('/tmp') and os.path.ismount('/var/tmp') and os.path.ismount('/dev/shm')",
-                "open('/tmp/tmp/sandbox_ephemeral_probe', 'w').write('x')",
                 "assert int(next(line.split()[1] for line in open('/proc/self/status') if line.startswith('CapEff:')), 16) == 0",
                 "assert 'GITHUB_TOKEN' not in os.environ and 'GH_TOKEN' not in os.environ",
                 "assert os.environ.get('PR_NUMBER') == '2810'",
@@ -424,6 +423,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "assert os.path.exists('/var') and os.path.exists('/etc/hosts')",
                 "assert os.path.isdir('/home')",
                 "assert os.listdir(os.environ['TMPDIR']) == []",
+                "open('/tmp/sandbox_ephemeral_probe', 'w').write('x')",
                 "if shutil.which('sudo'):",
                 "    r = subprocess.run(['sudo', '-n', 'true'], capture_output=True, check=False)",
                 "    assert r.returncode != 0, 'sudo -n must fail under PR_SET_NO_NEW_PRIVS'",
@@ -452,6 +452,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             )
             self.assertEqual(res.returncode, 0, msg=res.stderr)
             self.assertIn("ISOLATION_OK", res.stdout)
+            self.assertFalse(Path("/tmp/sandbox_ephemeral_probe").exists())
 
             # Verify anti-spoofing: candidate cannot reach/unlink ready_marker and printing ISOLATION_UNAVAILABLE keeps exit 1.
             res_spoof = run_isolated_candidate(
