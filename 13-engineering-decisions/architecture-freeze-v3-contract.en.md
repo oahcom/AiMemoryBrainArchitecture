@@ -974,11 +974,13 @@ These facts must not be used interchangeably. In particular:
 - An edge missing from the baseline does not prove that the dependency is absent from code.
 - A historical baseline is not the current baseline.
 
-Current review baseline:
+Current reproducible `release/2026-12-09` review measurement baseline:
 
-`40afc35eb83761aa0f64dac893198bb064542a49`
+`e79da3c732b4161564c0b482b62dc3da96e72ef7`
 
-Measured `scripts/ci/crate_layers.json` at this commit:
+Historical `origin/main` reference baseline: `40afc35eb83761aa0f64dac893198bb064542a49` (retained for historical context only; no longer labeled as the current review baseline).
+
+Measured `scripts/ci/crate_layers.json` at `e79da3c732b4161564c0b482b62dc3da96e72ef7` (deterministic read-only check: `git show e79da3c732b4161564c0b482b62dc3da96e72ef7:scripts/ci/crate_layers.json`, reading `rules_version` and `baseline.declared_normal_edges` / `declared_optional_edges` / `dev_edges` / `known_violations`):
 
 | Item | Count |
 |---|---:|
@@ -986,6 +988,7 @@ Measured `scripts/ci/crate_layers.json` at this commit:
 | `declared_normal_edges` | 38 |
 | `declared_optional_edges` | 0 |
 | `dev_edges` | 19 |
+| `known_violations` | 0 |
 
 The historical reconciliation baseline `origin/main @ c70edbf8e6` (2026-12-02) remains historical evidence and must not be presented as the current state.
 
@@ -1118,11 +1121,11 @@ Do not:
 
 ## D.6 Baseline and Mirror Differences
 
-Current baseline:
+Current reproducible measurement baseline:
 
-`origin/main @ 40afc35eb83761aa0f64dac893198bb064542a49`
+`release/2026-12-09 @ e79da3c732b4161564c0b482b62dc3da96e72ef7` (historical reference: `origin/main @ 40afc35eb83761aa0f64dac893198bb064542a49`)
 
-Measured values:
+Measured values (`rules_version=4`, `known_violations=0`):
 
 - 38 normal
 - 0 optional
