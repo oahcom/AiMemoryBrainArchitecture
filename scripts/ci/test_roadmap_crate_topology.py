@@ -23,6 +23,37 @@ DDL_OWNERS = (
     "crates/memory-event-store-sqlite",
 )
 RUNTIME_CRATE = "crates/memory-runtime"
+
+
+def _collect_cargo_dependency_names(cargo_manifest: dict[str, object]) -> set[str]:
+    """Collect dependency aliases and renamed package names from every Cargo scope."""
+    scopes = [cargo_manifest]
+    target_tables = cargo_manifest.get("target")
+    if isinstance(target_tables, dict):
+        scopes.extend(
+            target_table
+            for target_table in target_tables.values()
+            if isinstance(target_table, dict)
+        )
+
+    dependency_names: set[str] = set()
+    for scope in scopes:
+        for section_name in (
+            "dependencies",
+            "dev-dependencies",
+            "build-dependencies",
+        ):
+            dependencies = scope.get(section_name)
+            if not isinstance(dependencies, dict):
+                continue
+            for dependency_name, specification in dependencies.items():
+                if isinstance(dependency_name, str):
+                    dependency_names.add(dependency_name)
+                if isinstance(specification, dict):
+                    package_name = specification.get("package")
+                    if isinstance(package_name, str):
+                        dependency_names.add(package_name)
+    return dependency_names
 SQLITE_DDL_RE = re.compile(
     r"\bCREATE\s+(?:TEMP(?:ORARY)?\s+|VIRTUAL\s+)?TABLE\b", re.IGNORECASE
 )
@@ -331,9 +362,7 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
 
         with (ROOT / RUNTIME_CRATE / "Cargo.toml").open("rb") as runtime_cargo_file:
             runtime_cargo = tomllib.load(runtime_cargo_file)
-        runtime_deps = set(runtime_cargo.get("dependencies", {}).keys()) | set(
-            runtime_cargo.get("dev-dependencies", {}).keys()
-        )
+        runtime_deps = _collect_cargo_dependency_names(runtime_cargo)
         for forbidden_dep in (
             "rusqlite",
             "memory-storage-sqlite",
@@ -345,6 +374,38 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
                     runtime_deps,
                     f"{RUNTIME_CRATE}/Cargo.toml must not depend on {forbidden_dep}",
                 )
+
+    def test_collect_cargo_dependency_names_covers_all_scopes_and_renames(self):
+        manifest = {
+            "dependencies": {"normal-dep": "1"},
+            "dev-dependencies": {"dev-dep": "2"},
+            "build-dependencies": {"build-dep": "3"},
+            "target": {
+                'cfg(target_os = "linux")': {
+                    "dependencies": {
+                        "linux-dep": "4",
+                        "sqlite_alias": {"package": "rusqlite", "version": "0.32"},
+                    }
+                },
+                "cfg(unix)": {
+                    "dev-dependencies": {"unix-dev-dep": "5"},
+                    "build-dependencies": {"unix-build-dep": "6"},
+                },
+            },
+        }
+        self.assertEqual(
+            _collect_cargo_dependency_names(manifest),
+            {
+                "normal-dep",
+                "dev-dep",
+                "build-dep",
+                "linux-dep",
+                "sqlite_alias",
+                "rusqlite",
+                "unix-dev-dep",
+                "unix-build-dep",
+            },
+        )
 
     def test_strip_rust_comments_and_sqlite_ddl_regex_self_checks(self):
         commented_only = (
