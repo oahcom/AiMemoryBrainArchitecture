@@ -25,8 +25,11 @@ DDL_OWNERS = (
 RUNTIME_CRATE = "crates/memory-runtime"
 
 
-def _collect_cargo_dependency_names(cargo_manifest: dict[str, object]) -> set[str]:
-    """Collect dependency aliases and renamed package names from every Cargo scope."""
+def _collect_cargo_dependency_names(
+    cargo_manifest: dict[str, object],
+    workspace_dependencies: dict[str, object] | None = None,
+) -> set[str]:
+    """Collect dependency aliases, renames, and workspace-inherited package names."""
     scopes = [cargo_manifest]
     target_tables = cargo_manifest.get("target")
     if isinstance(target_tables, dict):
@@ -36,6 +39,7 @@ def _collect_cargo_dependency_names(cargo_manifest: dict[str, object]) -> set[st
             if isinstance(target_table, dict)
         )
 
+    ws_deps = workspace_dependencies if isinstance(workspace_dependencies, dict) else {}
     dependency_names: set[str] = set()
     for scope in scopes:
         for section_name in (
@@ -53,6 +57,16 @@ def _collect_cargo_dependency_names(cargo_manifest: dict[str, object]) -> set[st
                     package_name = specification.get("package")
                     if isinstance(package_name, str):
                         dependency_names.add(package_name)
+                    if specification.get("workspace") is True:
+                        ws_key = package_name if isinstance(package_name, str) else dependency_name
+                        ws_spec = ws_deps.get(ws_key) if isinstance(ws_key, str) else None
+                        if isinstance(ws_spec, dict):
+                            ws_pkg = ws_spec.get("package")
+                            if isinstance(ws_pkg, str):
+                                dependency_names.add(ws_pkg)
+                            ws_path = ws_spec.get("path")
+                            if isinstance(ws_path, str) and ws_path.strip():
+                                dependency_names.add(Path(ws_path).name)
     return dependency_names
 SQLITE_DDL_RE = re.compile(
     r"\bCREATE\s+(?:TEMP(?:ORARY)?\s+|VIRTUAL\s+)?TABLE\b", re.IGNORECASE
@@ -362,7 +376,11 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
 
         with (ROOT / RUNTIME_CRATE / "Cargo.toml").open("rb") as runtime_cargo_file:
             runtime_cargo = tomllib.load(runtime_cargo_file)
-        runtime_deps = _collect_cargo_dependency_names(runtime_cargo)
+        workspace_deps = self.cargo.get("workspace", {}).get("dependencies")
+        runtime_deps = _collect_cargo_dependency_names(
+            runtime_cargo,
+            workspace_deps if isinstance(workspace_deps, dict) else None,
+        )
         for forbidden_dep in (
             "rusqlite",
             "memory-storage-sqlite",
@@ -393,10 +411,23 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
                 },
             },
         }
+        manifest["dependencies"]["ws_sqlite"] = {"workspace": True}
+        manifest["dependencies"]["local_ws_alias"] = {
+            "workspace": True,
+            "package": "ws_storage",
+        }
+        workspace_deps = {
+            "ws_sqlite": {"package": "rusqlite", "version": "0.32"},
+            "ws_storage": {"path": "crates/memory-storage-sqlite"},
+        }
         self.assertEqual(
-            _collect_cargo_dependency_names(manifest),
+            _collect_cargo_dependency_names(manifest, workspace_deps),
             {
                 "normal-dep",
+                "ws_sqlite",
+                "local_ws_alias",
+                "ws_storage",
+                "memory-storage-sqlite",
                 "dev-dep",
                 "build-dep",
                 "linux-dep",
