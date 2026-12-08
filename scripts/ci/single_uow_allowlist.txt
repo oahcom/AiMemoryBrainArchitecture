@@ -22,3 +22,7 @@ crates/memory-storage-sqlite/src/lib.rs:2008  # source: .transaction_with_behavi
 crates/memory-storage-sqlite/src/lib.rs:2060  # source: .transaction_with_behavior(TransactionBehavior::Immediate)  # reason: #[cfg(test)] fixture opens its own transaction to stage and roll back  # added-by: RT-01
 
 crates/memory-storage-sqlite/src/lib.rs:2170  # source: .transaction_with_behavior(TransactionBehavior::Immediate)  # reason: #[cfg(test)] fixture opens its own transaction to stage and roll back  # added-by: RT-01
+
+crates/memory-storage-sqlite/src/change_log_scopes.rs:88  # source: .unchecked_transaction()  # reason: schema-migration backfill for commit_log_scopes runs on the exclusive connection during open(), before any begin_write(&mut self) can be reached  # added-by: track-e-3024
+
+crates/memory-storage-sqlite/src/change_log_scopes.rs:431  # source: lettx=store.connection.unchecked_transaction().unwrap();  # reason: #[cfg(test)] fixture stages 20k hidden-scope rows directly to prove the list_changes scope filter is pushed down to the index  # added-by: track-e-3024
