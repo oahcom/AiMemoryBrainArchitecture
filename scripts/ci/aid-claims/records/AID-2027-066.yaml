@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-066
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3032
+  pull_request_number: 3033
+  source_branch: docs/design-intent-gate-2026-12-08
+  created_at: "2026-12-08T08:34:22Z"
+  expires_at: "2026-12-22T08:34:22Z"
+  nonce: "f78d6f6e7d51700d4a0a9cddf439ebc4"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-066/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-066
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
