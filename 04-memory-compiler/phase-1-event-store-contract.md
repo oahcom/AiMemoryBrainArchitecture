@@ -127,12 +127,12 @@ If the process crashes, restarts, or loses the client transport after `DURABLY_A
 The Event Store **MUST** maintain an explicit, persisted `dedup_retention_lower_bound` (anchored to monotonic `commit_watermark` and UTC timestamp floor):
 
 - Entries at or above `dedup_retention_lower_bound` **MUST** remain queryable for exact deduplication and `AcceptedReceipt` reconstruction.
-- Because `origin_timestamp_utc` is mandatory and **gateway-attested / producer-signed** over the complete immutable logical submission tuple including `caller_idempotency_key`, `event_id`, and `payload_digest` (Section 1; retries must reuse the identical attestation and logical `event_id`), any replay whose attested `origin_timestamp_utc` is strictly below `dedup_retention_lower_bound` (and whose key is absent from the active dedup ledger) **MUST** fail closed with `IDEMPOTENCY_WINDOW_EXPIRED` — preventing an expired replay from forging a fresher timestamp or re-minting a new event identity to bypass pruning.
+- **Durable Pruned-Key Tombstone & Non-Reissuable Attestation:** When an active dedup ledger entry is pruned below `dedup_retention_lower_bound`, the store **MUST** retain a compact durable pruned-key tombstone `(producer_actor_ref, caller_idempotency_key, pruned_watermark)` across the configured maximum replay horizon (and the ingress gateway **MUST** enforce non-reissuable attestation issuance per `(producer_actor_ref, caller_idempotency_key)` under the verification profile in `09-security-governance/principal-actor-and-authorization-contract.md`, failing closed on unavailable or indeterminate verification). Consequently, both (a) any replay carrying an attested `origin_timestamp_utc < dedup_retention_lower_bound` and (b) any post-pruning attempt to submit the same `(producer_actor_ref, caller_idempotency_key)` with a fresh timestamp and new `event_id` **MUST** hit the durable pruned-key tombstone and fail closed with `IDEMPOTENCY_WINDOW_EXPIRED`.
 - Retention pruning **MUST NEVER** delete Forget Tombstone markers required to enforce `FORGOTTEN_TOMBSTONE` suppression while backup/replay windows remain open.
 
 ## 7. Negative Fail-Closed Conformance Vectors
 
-All Phase 1 Event Store implementations **MUST** pass the following 5 falsifiable negative/recovery vectors using exact `SCREAMING_SNAKE_CASE` error codes:
+All Phase 1 Event Store implementations **MUST** pass the following 6 falsifiable negative/recovery vectors using exact `SCREAMING_SNAKE_CASE` error codes:
 
 | Vector ID | Scenario & Input | Expected State / Error Code | Mandatory Invariant |
 | --- | --- | --- | --- |
@@ -141,6 +141,7 @@ All Phase 1 Event Store implementations **MUST** pass the following 5 falsifiabl
 | `ES-NEG-03` | Submission or replay matching an event covered by authoritative Forget Tombstone | `FORGOTTEN_TOMBSTONE` | Fail-closed rejection; zero resurrection; zero forgotten payload or metadata leak |
 | `ES-NEG-04` | Concurrent write lock held beyond 5-second `busy_timeout` (`SQLITE_BUSY`) | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE` | Atomic rollback; zero receipt; `commit_watermark` unchanged; safe to retry with same key |
 | `ES-REC-05` | Crash injected after `DURABLY_APPENDED` commit and before `RECEIPT_ISSUED` transmission; caller retries same key + digest | `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` | Reconstructed `AcceptedReceipt` matches original `event_id`, `receipt_id`, `accepted_at`, `commit_watermark`; zero duplicate outbox row |
+| `ES-NEG-06` | Post-pruning submission reusing pruned `(producer_actor_ref, caller_idempotency_key)` + same `payload_digest` with fresh `origin_timestamp_utc` and new `event_id` | `IDEMPOTENCY_WINDOW_EXPIRED` | Durable pruned-key tombstone rejects fresh-attestation replay fail-closed; zero re-append; `commit_watermark` unchanged |
 
 ## 8. Non-Goals and Architecture Boundaries
 

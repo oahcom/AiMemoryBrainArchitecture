@@ -127,12 +127,12 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 Event Store **必须**维护显式持久化的 `dedup_retention_lower_bound`（绑定单调 `commit_watermark` 与 UTC 时间下界）：
 
 - 位于或高于 `dedup_retention_lower_bound` 的记录**必须**保持可查询，用于精确去重与 `AcceptedReceipt` 重建。
-- 由于第 1 节已强制要求 `origin_timestamp_utc` 必须经网关签发或生产者签名覆盖包含 `caller_idempotency_key`、`event_id` 与 `payload_digest` 的完整不可变逻辑提交元组（重试必须复用同一证明与逻辑 `event_id`），任何经证明的 `origin_timestamp_utc` 严格早于 `dedup_retention_lower_bound` 且在活跃去重账本中缺失的重放提交，**必须**以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝，防止过期重放通过伪造新时间戳或铸造新事件 ID 绕过清理窗口。
+- **持久化已清理键墓碑与不可重复签发证明**：当活跃去重账本条目低于 `dedup_retention_lower_bound` 被清理时，存储**必须**在配置的最大重放窗口内保留紧凑的持久化已清理键墓碑 `(producer_actor_ref, caller_idempotency_key, pruned_watermark)`，且入口网关**必须**按 `09-security-governance/principal-actor-and-authorization-contract.md` 规定的验证规范（校验不可用或不确定时一律 Default-Deny）对 `(producer_actor_ref, caller_idempotency_key)` 强制执行不可重复签发约束。因此，无论是 (a) 携带 `origin_timestamp_utc < dedup_retention_lower_bound` 的旧证明重放，还是 (b) 清理后使用相同 `(producer_actor_ref, caller_idempotency_key)` 搭配新时间戳与新 `event_id` 的重签提交，均**必须**命中已清理键墓碑并以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝。
 - 保留清理**严禁**在备份/重放窗口尚未关闭前删除执行 `FORGOTTEN_TOMBSTONE` 抑制所需的 Forget Tombstone 标记。
 
 ## 7. 负向 Fail-Closed 一致性测试向量
 
-所有 Phase 1 Event Store 实现**必须**通过以下 5 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
+所有 Phase 1 Event Store 实现**必须**通过以下 6 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
 
 | 向量编号 | 场景与输入 | 预期状态 / 错误码 | 强制不变量 |
 | --- | --- | --- | --- |
@@ -141,6 +141,7 @@ Event Store **必须**维护显式持久化的 `dedup_retention_lower_bound`（�
 | `ES-NEG-03` | 提交或重放命中权威 Forget Tombstone 覆盖的事件 | `FORGOTTEN_TOMBSTONE` | Fail-Closed 拒绝；零复活；零已遗忘 Payload 或元数据泄露 |
 | `ES-NEG-04` | 并发写锁持续超过 5 秒 `busy_timeout`（`SQLITE_BUSY`） | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE` | 原子回滚；零 Receipt；`commit_watermark` 不变；同键重试安全 |
 | `ES-REC-05` | 在 `DURABLY_APPENDED` 提交后、`RECEIPT_ISSUED` 返回前注入崩溃；调用方以同键同摘要重试 | `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` | 重建的 `AcceptedReceipt` 与原 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` 完全一致；零重复 Outbox 行 |
+| `ES-NEG-06` | 去重行清理后复用已清理 `(producer_actor_ref, caller_idempotency_key)` + 同 `payload_digest`，但携带新 `origin_timestamp_utc` 与新 `event_id` 提交 | `IDEMPOTENCY_WINDOW_EXPIRED` | 持久化已清理键墓碑以 Fail-Closed 拒绝新证明重放；零重新追加；`commit_watermark` 不变 |
 
 ## 8. 非目标与架构边界
 
