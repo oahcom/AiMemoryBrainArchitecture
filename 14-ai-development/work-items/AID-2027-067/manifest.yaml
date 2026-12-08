@@ -105,3 +105,16 @@ prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: PREPARED_NOT_EXECUTED
 prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_STARTED (documentation-only contract registration; no runtime implementation)"
+  reviewer_identity: "Pending independent two-account cold-start 6-dimension architecture review on PR #3049"
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-067/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-067/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: "bb79adc92cf186bbd3acc7c081b1dff6561b1422"
+  reviewed_head_sha: null
