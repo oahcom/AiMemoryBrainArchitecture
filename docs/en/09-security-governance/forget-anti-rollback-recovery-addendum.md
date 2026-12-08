@@ -172,4 +172,4 @@ claim that the runtime controls or fault-injection tests have already shipped or
 - **Reproducibility:** reruns MUST use the recorded source revision and immutable fixture digests. Each execution MUST retain its own result and MUST NOT overwrite a prior failure record.
 
 - **Quarantine verification:** Before adjudication, candidate data MUST remain unavailable for serving; process restart, retry, or equality of local watermarks MUST NOT automatically release quarantine.
-- **Adjudication boundary:** Only after verified D-authoritative evidence and independent Witness evidence have been reconciled, and applicable jointly ratified TTL bounds have passed strict validation, may subsequent Active adjudication proceed.
+- **Adjudication boundary:** Only after verified D-authoritative evidence and independent Witness evidence have been reconciled, and applicable TTL bounds (currently **Pending Joint D/I Ratification** per `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4) have been jointly ratified and passed strict validation, may subsequent Active adjudication proceed.

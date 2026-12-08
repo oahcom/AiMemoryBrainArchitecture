@@ -29,7 +29,7 @@ prompt_history:
     not retroactively relabeled or rewritten.
 prompt_sha256: "7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00"
 prompt_file_blob_sha: "878fd3ba2d7e1d954ffe431accb39cd88343ce56"
-tracking_issues: ["#1872"]
+tracking_issues: ["#1872", "#3138"]
 
 attribution: "user-authorized operator (delegated by account owner); no natural-person Owner signature"
 
@@ -197,6 +197,16 @@ session_evidence:
     issue_refs:
       - "#1872"
     implementing_ai_session: "6b15a721-2e40-83ee-8844-46d1390ca17c"
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-061/prompt-v1.md
+    executed_prompt_sha256: "7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00"
+    executed_prompt_bytes: 5255
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-061/session-evidence.md
+  - role: CORRECTOR
+    issue_refs:
+      - "#3138"
+    implementing_ai_session: "6b18565b-0adc-83ec-9a19-f96a5f0c3cbb"
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-061/prompt-v1.md
     executed_prompt_sha256: "7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00"
     executed_prompt_bytes: 5255

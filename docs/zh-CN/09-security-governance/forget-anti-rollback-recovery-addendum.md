@@ -164,4 +164,4 @@ Witness 身份与 high-water mark、适用时的 TTL 参数及备份目录证据
 - **隔离验证：** 在裁决完成前，候选数据 MUST 保持不可服务状态；
   MUST NOT 因进程重启、重试或本地水位相等而自动解除隔离。
 - **裁决边界：** 只有经验证的 D 权威证据与独立 Witness 证据完成对账，
-  且适用并经 D/I 联合批准的 TTL 边界已通过强校验后，才允许进入后续 Active 裁决。
+  且适用 TTL 边界（依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4 当前处于**待 D/I 联合验收（Pending Joint D/I Ratification）**状态）已获 D/I 联合批准并通过强校验后，才允许进入后续 Active 裁决。
