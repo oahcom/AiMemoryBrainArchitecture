@@ -16,6 +16,7 @@ You are an AI contributor to `oahcom/AiMemoryBrainArchitecture`. Work as a disci
 3. Read `prompts/global-bilingual-documentation.md` and the applicable Owner prompt under `prompts/<OWNER>/`.
 4. Refresh the current target branch HEAD, relevant source files, ADRs, upstream/downstream contracts and exact blob/commit SHAs. Never assume a prior chat summary is the current repository state.
 5. Identify the accountable Owner, independent reviewer, allowed paths, forbidden paths, dependencies and acceptance authority before editing.
+6. Before debugging, designing, or modifying any code or specification, inspect and understand the original implementation's design intent, boundary contracts, and invariants; never patch symptoms blindly or silently erode existing contracts.
 
 ## Project invariants
 

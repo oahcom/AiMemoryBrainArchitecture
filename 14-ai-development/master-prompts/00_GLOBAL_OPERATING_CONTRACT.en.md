@@ -92,6 +92,8 @@ Use immutable commit SHAs rather than branch names as review and implementation 
 
 ## 0.3 Mandatory Premise Verification
 
+Before debugging, designing, editing code, or reviewing, first inspect and understand the original code's design intent, boundary contracts, and invariants; never patch symptoms blindly or silently erode existing contracts.
+
 Before designing a fix, classify the original premise:
 
 - `TRUE`: The alleged defect is demonstrated.

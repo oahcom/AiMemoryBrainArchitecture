@@ -58,6 +58,8 @@ An independent reviewer may base a verdict only on the following evidence:
 
 The reviewer must identify the exact base and head commit SHAs used for the review. A check result or implementation diff from another head must not be treated as evidence for the reviewed head.
 
+Before evaluating or issuing a verdict on the implementation diff, the reviewer must inspect the surrounding base-commit source context to understand the original code's design intent, boundary contracts, and invariants, ensuring the change does not silently erode existing contracts or invariants.
+
 ## Excluded evidence
 
 Implementer self-report is not independent review evidence. This exclusion includes, but is not limited to:
