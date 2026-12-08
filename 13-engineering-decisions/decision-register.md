@@ -198,7 +198,7 @@ C-DEC-006 提出使用 OTel trace context（采用 W3C Trace Context）进行因
 
 ## 6. 核心架构 ADR 登记
 
-蓝图 `technology-architecture-blueprint.md` 第 15 节要求在业主评审后创建以下 ADR。当前登记仅记录这些 ADR 的标识、蓝图所列主题、初始建议及蓝图状态；这些 ADR 当前尚不存在、尚无正文、未经业主评审。`ADR-TEC-*` 是蓝图 §15 的 ADR 编号，初始建议表中的 `TEC-0NN` 是另一套行号；二者通过下表的主题对应，不得互相替换。
+蓝图 `technology-architecture-blueprint.md` 第 15 节要求经业主评审推进以下十条核心架构 ADR。本节登记的十条 ADR 已在 `13-engineering-decisions/adr/` 下补建为 `PROPOSED` / `Draft` 候选 MADR 正文（#3142），当前仍未经业主评审、批准或冻结；本表同步保留其标识、蓝图所列主题、初始建议及历史蓝图状态。`ADR-TEC-*` 是蓝图 §15 的 ADR 编号，初始建议表中的 `TEC-0NN` 是另一套行号；二者通过下表的主题对应，不得互相替换。
 
 本节所引用的蓝图来源固定为 commit `40afc35eb83761aa0f64dac893198bb064542a49`，对应文件 `13-engineering-decisions/technology-architecture-blueprint.md` 的 Git blob SHA-1 为 `19c469475875afcd9c32038ce037f697a5ee359e`。引用位置为该文件 §15、D/E/Storage 原子契约限制第 90 行、Fact/Claim 限制第 91 行，以及初始建议表第 643–660 行。上述 pin 用于标识本登记所依据的不可变来源，不改变来源文本的含义或权威性。复算 blob 与行号时，可在仓库根目录直接执行以下命令；命令先校验 blob SHA-1，再输出所引用的原始行号：
 
