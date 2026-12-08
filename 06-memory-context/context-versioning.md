@@ -594,7 +594,7 @@ This section defines the normative V1 snapshot canonicalization and digest contr
 
 **Supersession:** The legacy order-independent FNV-1a behavior is superseded as the normative target by the ordered, domain-separated SHA-256 V1 contract specified in this section. This supersession does not imply that the runtime implementation has already migrated.
 
-**Migration requirement:** A separately tracked implementation work item MUST cover the runtime migration, including the canonical byte encoder, domain separation, committed Entry ordering, fixed test vectors, compatibility handling, and replacement of tests that assert order independence.
+**Migration requirement:** Runtime migration is tracked by [`AID-2027-067`](../14-ai-development/work-items/AID-2027-067/manifest.yaml). This work item covers the canonical byte encoder, domain separation, exact committed Entry ordering, fixed V1 test vectors, compatibility handling, and replacement of tests that assert order independence. The work item tracks implementation and verification separately from this normative documentation decision. Its existence does not imply that runtime migration has started, passed verification, or been accepted.
 
 **Compatibility boundary:** Until that migration is implemented and verified, consumers MUST distinguish the existing legacy digest from the normative V1 digest. No compatibility or equivalence between the two digest formats is implied.
 
