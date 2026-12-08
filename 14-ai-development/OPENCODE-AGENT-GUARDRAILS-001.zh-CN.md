@@ -2,24 +2,30 @@
 document_metadata:
   steward: "Architecture Governance"
   domain: "ai-development"
-  role: "guide"
+  role: "normative-standard"
   lifecycle:
     approval:
-      decision_status: "Draft"
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "Repository Owner (@oahcom) — Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: "content-hash"
+        value: "ff660b35db2243a53754e3f44f12155067b464ff1b240551139453b5082895e8"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
-      evidence_reference: []
+      approval_applicability: "Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3107 Owner Ratification — https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3107#issuecomment-7533570737"
+        - "PR #2791 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2791"
+        - "PR #2933 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2933"
+        - "PR #3033 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3033"
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: null
-      last_verification_note: null
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Owner ratification recorded in Issue #3107#issuecomment-7533570737; DM-10 body hash verified against unchanged document body."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -29,13 +35,17 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Non-Canonical"
-    canonical_scope: null
-    canonical_scope_id: null
-    canonical_scope_keywords: []
+    canonical_status: "Canonical"
+    canonical_scope: "OpenCode Agent Guardrails 001 — Chinese canonical normative contract"
+    canonical_scope_id: "ai-development/opencode-agent-guardrails-001-zh-cn"
+    canonical_scope_keywords:
+      - "opencode-agent-guardrails-001"
+      - "opencode"
+      - "agent guardrails"
+      - "简体中文"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
     source: null
     en: null
