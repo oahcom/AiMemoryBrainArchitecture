@@ -158,12 +158,12 @@ This documentation change does not modify `scripts/ci/**`, `crates/**`, Rust pro
 
 Non-goals: do not declare a Canonical Current; do not decide the specific retirement relationships for `1.2.0–1.2.16`; do not touch ForgetFence Bug-07, cryptographic-signature closure Bug-09, or ContextVersion Bug-05; do not claim production implementation, host production exercise, or cryptographic verification.
 
-## 9. Dual Version-Axis Disambiguation, 6-to-4 Policy Enum Mapping, and `legacy_compat_grant` Contract (#3145)
+## 9. Dual Version-Axis Disambiguation, Non-Alias Relationship to 4-State Policy Enum, and Sole §5.1 Grant Reference (#3145)
 
 1. **Dual version-axis disambiguation (`protocol_version` vs `schema_version`)**: `1.2.17` identifies the **BMCP wire protocol axis (`protocol_version`)**, whereas `schema_version = "1.3.0"` on artifacts identifies the **schema structure axis**; the two axes MUST NOT be conflated, and Phase 2 protocol adoption MUST NOT be inferred from `schema_version`.
-2. **Deterministic mapping from 6-state lifecycle to 4-state `version-release-policy.yaml` enum**: To eliminate policy-validator enum drift without weakening existing checks:
-   - `DRAFT` / `CANDIDATE` -> `candidate` (unfrozen; MUST NOT claim `canonical_current`)
-   - `ACTIVE` -> `active` (sole supported canonical current version governed by `canonical_current_declaration`)
-   - `DEPRECATED` / `COMPAT_WINDOW` -> `deprecated` (requires finite expiry and valid `legacy_compat_grant`)
-   - `RETIRED` -> `retired` (terminal deny; MUST NOT accept new sessions or silently downgrade)
-3. **`legacy_compat_grant` minimum field contract**: Every legacy compatibility grant MUST explicitly specify `grant_id`, `target_protocol_version`, `issuer_owner` (joint Owner H + Owner I sign-off), `issued_at`, `expires_at` (finite positive horizon, never unbounded), and `revocation_ref`; any missing field or expired grant MUST fail closed.
+2. **Non-alias relationship between the 6 logical lifecycle states and the 4 `version-release-policy.yaml` registry values**: The six logical states (`Candidate`, `Phase 1 Baseline`, `Canonical Current`, `Deprecated`, `Superseded`, `Archived`) MUST NOT be treated as aliases for the four registry enum values (`CANDIDATE`, `DECIDED`, `SUPERSEDED`, `ARCHIVED`):
+   - `Candidate` aligns with registry `CANDIDATE` (unfrozen; MUST NOT claim `Canonical Current`).
+   - `Phase 1 Baseline` and `Canonical Current` remain distinct logical states and MUST NOT be collapsed even where both relate to `DECIDED` (`Canonical Current` remains governed by explicit `canonical_current_declaration`).
+   - `Deprecated` has no dedicated value in the 4-state registry enum (explicit lossy boundary): all new `Deprecated` requests MUST remain fail-closed and MUST NOT bypass §5 drain/window rules.
+   - `Superseded` aligns with `SUPERSEDED` and `Archived` aligns with `ARCHIVED` (kept distinct; both prohibit runtime new or in-flight execution).
+3. **Sole authoritative `legacy_compat_grant` reference**: This section does NOT define a second grant contract; **§5.1** remains the sole authoritative specification for `legacy_compat_grant` (`grant_id`, `bound_version`, `target_scope`, `window_start_utc`, `window_expiry_utc`, Owner H + Owner A `dual_owner_approval`, `audit_warning_code`, and fail-closed adjudication). The formal JSON Schema, independent validator, and runtime enforcement remain outstanding follow-up deliverables; until formally approved and enabled, all new `Deprecated` requests remain strictly fail-closed.

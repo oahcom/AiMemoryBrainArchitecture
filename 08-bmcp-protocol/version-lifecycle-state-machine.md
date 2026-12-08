@@ -163,12 +163,12 @@ document_metadata:
 
 非目标：不声明 Canonical Current；不裁决 `1.2.0–1.2.16` 的具体废止关系；不触碰 ForgetFence Bug-07、密码学签名闭环 Bug-09 或 ContextVersion Bug-05；不声称生产实现、宿主机实战或密码学验证已完成。
 
-## 9. 双版本轴消歧、6 态→4 态机检映射与 `legacy_compat_grant` 契约（#3145）
+## 9. 双版本轴消歧、6 态模型与 4 态注册表非别名关系及 §5.1 授权唯一引用（#3145）
 
 1. **双版本轴消歧（`protocol_version` vs `schema_version`）**：`1.2.17` 属于 **BMCP 线协议版本轴（`protocol_version`）**，而制品内引用的 `schema_version = "1.3.0"` 属于 **Schema 结构版本轴**，二者不得混写为同一发布阶段；Phase 2 候选协议版本须通过独立发布声明冻结，严禁借 `schema_version` 隐式宣称 Phase 2 协议生效。
-2. **6 态生命周期与 `version-release-policy.yaml` 4 态机检枚举映射**：为避免机检策略枚举失配，本文 6 态规范模型与 `version-release-policy.yaml` 4 态机检枚举按如下确定性映射对齐（不弱化现有策略测试）：
-   - `DRAFT` / `CANDIDATE` → `candidate`（未冻结，禁止宣称 `canonical_current`）
-   - `ACTIVE` → `active`（唯一受支持的规范现行版本，受 `canonical_current_declaration` 显式声明约束）
-   - `DEPRECATED` / `COMPAT_WINDOW` → `deprecated`（须绑定有限过期日与有效 `legacy_compat_grant`）
-   - `RETIRED` → `retired`（终态禁用，严禁接受新会话或静默降级）
-3. **`legacy_compat_grant` 最小字段契约**：任何历史兼容授权 MUST 显式声明 `grant_id`、`target_protocol_version`、`issuer_owner`（仅限 Owner H + Owner I 联签）、`issued_at`、`expires_at`（有限正周期，严禁无限期）与 `revocation_ref`；缺失任一字段或已过期的授权 MUST Fail-Closed 拒绝。
+2. **6 态生命周期模型与 `version-release-policy.yaml` 4 态注册表值的非别名约束**：本文 6 个逻辑状态（`Candidate`、`Phase 1 Baseline`、`Canonical Current`、`Deprecated`、`Superseded`、`Archived`）与 `version-release-policy.yaml` 现有 4 个注册表枚举值（`CANDIDATE`、`DECIDED`、`SUPERSEDED`、`ARCHIVED`）**严禁互为别名**：
+   - `Candidate` 对应注册表 `CANDIDATE`（未冻结，禁止宣称 `Canonical Current`）。
+   - `Phase 1 Baseline` 与 `Canonical Current` 是两个独立的逻辑状态，即使均关联 `DECIDED` 注册表分类，也严禁合并或将 `Phase 1 Baseline` 视作 `Canonical Current`（后者仍受 `canonical_current_declaration` 显式声明约束）。
+   - `Deprecated` 在当前 4 态注册表枚举中无独立等价项（有损映射边界）：当前运行态一律 Fail-Closed 拒绝新请求，不得借 4 态枚举简化绕过 §5 排空与窗口约束。
+   - `Superseded` 对应 `SUPERSEDED`，`Archived` 对应 `ARCHIVED`（二者保持分离，均禁止运行态新请求或在途执行）。
+3. **`legacy_compat_grant` 唯一规范权威引用**：本节不定义第二套授权契约；`legacy_compat_grant` 的字段、范围、UTC 窗口、Owner H + Owner A 双签、`audit_warning_code` 及 Fail-Closed 判定以本文 **§5.1** 为唯一权威。形式化 JSON Schema、独立 validator 与 runtime enforcement 均尚未交付，属于后续独立交付项，启用前所有 `Deprecated` 新请求继续一律 Fail-Closed 拒绝。

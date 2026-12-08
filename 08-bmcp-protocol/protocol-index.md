@@ -381,7 +381,7 @@ This section assigns accountability according to the recorded Owner Ruling.
 | Protocol index and inventory documentation | ARCH_DOC | Owner Ruling 2026-12-01 |
 | Cross-pillar governance and milestone control | META_GOV | Owner Ruling 2026-12-01 |
 
-## Semantic Validator Coverage Plan & Conformance Matrix (#3145)
+## Aggregate Semantic Validator Coverage Summary & Conformance Targets (#3145)
 
 Of the 22 registered `message_type` entries in this index, 3 currently carry dedicated semantic validators while 19 lack authoritative semantic validators (including 7 without conformance test coverage) and `adapter-capability-and-applied-attestation.md` remains `CANDIDATE`. To close this gap without claiming unshipped code:
 

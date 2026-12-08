@@ -452,7 +452,7 @@ Unified Schema 暴露出两条不同的版本轴：
 | 协议索引与制品清单文档 | ARCH_DOC | Owner Ruling 2026-12-01 |
 | 跨支柱治理与里程碑控制 | META_GOV | Owner Ruling 2026-12-01 |
 
-## 语义校验器覆盖规划与符合性验收矩阵（#3145）
+## 语义校验器覆盖聚合规划摘要与符合性验收目标（#3145）
 
 本索引登记的 22 类 `message_type` 中，当前仅 3 类具备专用语义校验器，19 类缺失权威语义校验器（其中 7 类缺失 conformance 测试覆盖），且 `adapter-capability-and-applied-attestation.md` 仍处于 `CANDIDATE`。在不虚称已落地代码的前提下，收敛验收要求如下：
 
