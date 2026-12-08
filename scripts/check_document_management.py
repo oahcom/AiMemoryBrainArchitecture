@@ -3162,6 +3162,41 @@ def historical_archive_members(
     return members, []
 
 
+_MACHINE_APPROVERS = frozenset({
+    "architecture governance",
+    "user-principal-delegated",
+    "user-authorized operator (delegated by account owner)",
+})
+
+
+def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bool:
+    """Allow retiring a machine-stamped Approved status on an already-classified
+    historical-archive document when every other line in the file is identical."""
+    base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
+    head_text = git(root, "show", f"HEAD:{rel}", raw=True)
+    if base_text is None or head_text is None:
+        return False
+    schema_root = root if (root / SCHEMA_FILE).is_file() else None
+    base_errors, base_meta = check_document(root / rel, base_text, schema_root)
+    head_errors, head_meta = check_document(root / rel, head_text, schema_root)
+    if base_meta is None or head_meta is None or base_errors or head_errors:
+        return False
+    base_app = base_meta.get("lifecycle", {}).get("approval", {})
+    head_app = head_meta.get("lifecycle", {}).get("approval", {})
+    if (
+        base_app.get("decision_status") != "Approved"
+        or str(base_app.get("approver") or "").strip().lower() not in _MACHINE_APPROVERS
+        or head_app.get("decision_status") not in ("Under-Review", "Draft")
+    ):
+        return False
+    base_lines = _lf(base_text).split("\n")
+    head_lines = _lf(head_text).split("\n")
+    if len(base_lines) != len(head_lines):
+        return False
+    diffs = [(b, h) for b, h in zip(base_lines, head_lines) if b != h]
+    return len(diffs) == 1 and diffs[0][0].lstrip().startswith("decision_status:") and diffs[0][1].lstrip().startswith("decision_status:")
+
+
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
     """DM-14 content integrity for historical-archive.
 
@@ -3233,6 +3268,8 @@ def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
                 # membership relation is enforced by repository hygiene.
                 continue
             if historical_archive_path(rel):
+                if status.startswith("M") and _is_machine_approval_retirement(root, merge_base, rel):
+                    continue
                 errors.append(
                     "DM-14 historical-archive content is frozen: "
                     f"{rel} has Git status {status}"
