@@ -103,6 +103,8 @@ Review six dimensions:
 
 Inspect the actual diff.
 
+Before evaluating or approving the diff, inspect surrounding base-commit source context to understand the original code's design intent, boundary contracts, and invariants, and verify the change preserves them without silent contract erosion.
+
 Do not assume that the tests cover every changed behavior.
 
 ### 4. Adversarial Review

@@ -119,6 +119,8 @@ First prove the actual executed test inventory and the reason for the mismatch.
 
 ### 4. Minimal Diff Analysis
 
+Before diagnosing failures, rebasing, or authoring repairs, inspect and understand the original code's and PR's design intent, boundary contracts, and invariants so convergence never silently breaks existing contracts.
+
 Compare:
 
 - PR head against PR base.

@@ -103,6 +103,7 @@ Before authoring:
 - Re-read actual origin/main.
 - Confirm exact base SHA.
 - Re-read every target file.
+- Inspect and understand each target file's original design intent, boundary contracts, and invariants before authoring any change.
 - Check for concurrent PR changes.
 - Verify the ResearchBrief still matches current code.
 

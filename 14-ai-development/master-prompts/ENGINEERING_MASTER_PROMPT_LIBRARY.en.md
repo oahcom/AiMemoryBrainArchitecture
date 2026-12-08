@@ -104,6 +104,8 @@ Use immutable commit SHAs rather than branch names as review and implementation 
 
 ## 0.3 Mandatory Premise Verification
 
+Before debugging, designing, editing code, or reviewing, first inspect and understand the original code's design intent, boundary contracts, and invariants; never patch symptoms blindly or silently erode existing contracts.
+
 Before designing a fix, classify the original premise:
 
 - `TRUE`: The alleged defect is demonstrated.
@@ -500,6 +502,7 @@ Trace complete production paths rather than isolated functions.
 
 Where relevant, establish:
 
+- Original code design intent, boundary contracts, and invariants (before diagnosing root causes or proposing changes).
 - Entry points.
 - Callers and callees.
 - State transitions.
@@ -1198,6 +1201,7 @@ Before authoring:
 - Re-read actual origin/main.
 - Confirm exact base SHA.
 - Re-read every target file.
+- Inspect and understand each target file's original design intent, boundary contracts, and invariants before authoring any change.
 - Check for concurrent PR changes.
 - Verify the ResearchBrief still matches current code.
 
@@ -1439,6 +1443,8 @@ Review six dimensions:
 
 Inspect the actual diff.
 
+Before evaluating or approving the diff, inspect surrounding base-commit source context to understand the original code's design intent, boundary contracts, and invariants, and verify the change preserves them without silent contract erosion.
+
 Do not assume that the tests cover every changed behavior.
 
 ### 4. Adversarial Review
@@ -1677,6 +1683,8 @@ Do not adjust a test count merely because a hardcoded expectation is stale.
 First prove the actual executed test inventory and the reason for the mismatch.
 
 ### 4. Minimal Diff Analysis
+
+Before diagnosing failures, rebasing, or authoring repairs, inspect and understand the original code's and PR's design intent, boundary contracts, and invariants so convergence never silently breaks existing contracts.
 
 Compare:
 

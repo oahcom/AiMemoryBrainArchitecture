@@ -245,7 +245,7 @@ class ReleaseApprovalTestCase(unittest.TestCase):
                 "crates/memory-domain/src/lib.rs",
                 "crates/memory-storage-sqlite/src/forget_fence.rs",
                 "crates/bmcp-server/src/main.rs",
-                "scripts/ci/release_train.py",
+                "scripts/ci/check_test_reachability.py",
             ],
             self.config,
         )

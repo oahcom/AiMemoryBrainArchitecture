@@ -1,13 +1,13 @@
 work_item_id: AID-2027-015
 title: "RT-20 Contract Convergence and Restore Gate Hardening"
 class: CODE/TEST
-risk: R2
+risk: R3
 risk_rationale: >-
-  This work changes cross-crate runtime contract tests, SQLite restore-gate
-  behavior, and CI contract validation. The affected boundaries include
-  authorization, forget, replay, evidence construction, and storage
-  consistency. The changes remain within existing architecture boundaries
-  and are covered by focused verification across RT-01 through RT-20.
+  The implementation covers Forget/deletion, authorization, recovery,
+  restore-gate protection, anti-rollback integrity, and physical purge
+  evidence across RT-01 through RT-20. Under ai-development-standard.md
+  section 4, these are explicitly R3 categories. Independent human review
+  and production-level physical erasure certification remain required.
 status: IMPLEMENTED
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -93,6 +93,7 @@ session_evidence:
   - role: implementation
     issue_refs:
       - "#2797"
+      - "#3016"
     implementing_ai_session: "6b139e7e-cf28-83ec-85f4-3cb46c0708b8"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-015/prompt-v1.md"
     executed_prompt_sha256: "0f72809f170fb0259ad1a7129151231069f451fe9ca874baef147aa44653f925"
