@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：b0d2ed6b02dae5b5b0060ee4930549071075cbe7
+- 源版本：c6ef552f137dd1f7e0fcfc521eec80d775c6fa31
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
@@ -159,7 +159,7 @@ Permission 是针对 Actor、Action、Resource、Scope、Context 和 Policy Vers
 - scope.share / scope.manage
 - audit.read
 
-**CANDIDATE：** 将 Role/Attribute 规则与显式 Grant、Deny Override 结合。精确策略语言仍为 OPEN。未获授权的操作默认拒绝。
+**Phase 1 规则：** 将显式 Grant 与祖先 Deny 天花板结合（§17.2）；未获授权的操作默认拒绝（`SCOPE_DENIED`）。完整策略 DSL 语法留待 Phase 2。
 
 必须在以下时点检查 Permission：
 1. Ingress 接收有 Scope 的数据之前。
@@ -304,7 +304,7 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 | **Environment** | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Forbidden | Forbidden |
 | **System** | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Allowed | Forbidden |
 
-*所有类型均严格禁止自环（`X -> X`）与传递环（`A -> ... -> A`，含 `Task -> Task` 环路），检测到环路必须以 `SCOPE_CYCLE_DETECTED` Fail-closed 拒绝。*
+*同类型 `Task -> Task` 父子边仅允许建立在**不同 `scope_id` 实例**之间（`parent_scope_id != child_scope_id`）。所有类型均严格禁止同一实例自引用（`scope_id == parent_scope_id`）及任何传递环（`A -> ... -> A`），检测到环路必须以 `SCOPE_CYCLE_DETECTED` Fail-closed 拒绝。*
 
 ### 17.2 最小继承公理与结构性拒绝
 
@@ -325,6 +325,7 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 | `DAG-TT-06` | 多父菱形 Allow + Deny | `Env -> Project(Allow) -> Task` 且 `Env -> Agent(Deny) -> Task` | `REJECTED` | `SCOPE_DENIED` |
 | `DAG-TT-07` | 祖先 Deny 天花板 | `Environment(Deny) -> Project(Allow) -> Task(Allow)` | `REJECTED` | `SCOPE_DENIED` |
 | `DAG-TT-08` | 父链环路 | `Task(T1) -> Task(T2) -> Task(T1)` | `REJECTED` | `SCOPE_CYCLE_DETECTED` |
+| `DAG-TT-09` | 同 ID 自引用 | `Task(T1) -> Task(T1)`（`parent_scope_id == scope_id`） | `REJECTED` | `SCOPE_CYCLE_DETECTED` |
 
 ## 18. Phase 1 静态审计失败规则与负向 Fail-Closed 测试向量
 

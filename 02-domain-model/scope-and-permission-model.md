@@ -299,7 +299,7 @@ Rows represent the **Parent `ScopeKind`** and columns represent the **Child `Sco
 | **Environment** | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Forbidden | Forbidden |
 | **System** | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Allowed | Forbidden |
 
-*Self-loops (`X -> X`) and transitive cycles (`A -> ... -> A`) are strictly forbidden across all kinds (including `Task -> Task` cycles) and MUST fail closed with `SCOPE_CYCLE_DETECTED`.*
+*Same-kind `Task -> Task` edges are permitted strictly between **distinct `scope_id` instances** (`parent_scope_id != child_scope_id`). Any same-instance self-reference (`scope_id == parent_scope_id`) or transitive cycle (`A -> ... -> A`) is strictly forbidden across all kinds and MUST fail closed with `SCOPE_CYCLE_DETECTED`.*
 
 ### 17.2 Minimum Inheritance Axioms and Structural Rejections
 
@@ -320,6 +320,7 @@ Rows represent the **Parent `ScopeKind`** and columns represent the **Child `Sco
 | `DAG-TT-06` | Multi-parent diamond Allow + Deny | `Env -> Project(Allow) -> Task` and `Env -> Agent(Deny) -> Task` | `REJECTED` | `SCOPE_DENIED` |
 | `DAG-TT-07` | Ancestor Deny ceiling | `Environment(Deny) -> Project(Allow) -> Task(Allow)` | `REJECTED` | `SCOPE_DENIED` |
 | `DAG-TT-08` | Cycle in parent chain | `Task(T1) -> Task(T2) -> Task(T1)` | `REJECTED` | `SCOPE_CYCLE_DETECTED` |
+| `DAG-TT-09` | Same-ID self-reference | `Task(T1) -> Task(T1)` (`parent_scope_id == scope_id`) | `REJECTED` | `SCOPE_CYCLE_DETECTED` |
 
 ## 18. Static Phase 1 Audit-Failure Rule and Negative Fail-Closed Vectors
 
