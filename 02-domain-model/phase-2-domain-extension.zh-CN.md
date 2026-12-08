@@ -12,6 +12,17 @@ Phase 1 已实现为有明确边界的最小领域核心。Phase 2 有充分依�
 
 这是对现有模型的**窄范围扩展**，不是替换 Phase 1，也不表示旧版领域总览中的所有概念都已获准立即实现。
 
+### Phase 1 Local-first 隔离声明与候选决策区
+
+Phase 1 有界的 Local-first 最小领域核心是不可破坏的隔离边界：既有结构体必须保持源码与序列化兼容；Phase 2 候选扩展 MUST NOT 破坏、重写或静默扩大这一已接受核心。所有 Phase 2 未决扩展统一归入**候选决策区（Candidate Decision Zone）**。每个 `PENDING` 或 `OPEN` 条目仍属未决、未批准、未冻结；不得将其表述为已冻结决议，也不得将其视为实施或反向回流相关语义的授权。
+
+**硬性架构禁令：**
+- MUST NOT 引入分布式 2PC、Raft 或 Paxos。
+- MUST NOT 引入跨分区共识。
+- MUST NOT 将未经批准的 Phase 2 Schema 或语义反向回流至 Phase 1。
+
+只有在责任 Owner 完成登记的前置依赖和解除/退出条件，并针对精确版本/SHA 显式签收后，条目方可退出候选决策区。在此之前，原有 `PENDING` 或 `OPEN` 状态始终具有权威性。
+
 Phase 2 范围：
 
 1. 将 Claim 身份与不可变 ClaimRevision 状态分离。
@@ -263,17 +274,20 @@ ScopeRef 仍是领域适用范围/命名空间引用，不是授权 Grant。OPEN
 - H Wire 映射和 Schema。
 - 实现及符合性状态。
 
-## 8. 跨 Owner 决策登记表
+## 8. 候选决策区与跨 Owner 决策登记表
 
-| ID | 准确问题 | 责任 Owner | 退出条件 |
-|---|---|---|---|
-| B-P2-XO-01 | B 可以存储何种精确的领域侧 Attestor 引用？哪个 I 签发的 AuthorizationDecisionRef 能证明 Attestor 对该 Fact/Scope/Method 有授权？ | I（安全权威）、B（领域绑定） | I 发布/接受安全侧引用契约；B 与 I 对同一精确版本/SHA 达成一致；D 确认规范持久化引用处理 |
-| B-P2-XO-02 | ClaimRevision/FactRevision 及其 Evidence/Provenance edge 适用何种规范提交、不可变 Revision、依赖登记和 Forget 语义？ | D，与 B 协作 | D 接受精确领域引用/提交边界及依赖/Forget 处理；B 记录双方认可的绑定，不修改 D 契约 |
-| B-P2-XO-03 | Entity merge/split 身份血缘和历史类型化引用迁移如何提交，同时不重写不可变历史？ | D，与 B 协作 | D 确认规范提交/历史机制；B 仅冻结领域侧含义 |
-| B-P2-XO-04 | Relation 跨 Scope 引用如何授权，策略决定如何绑定类型化端点？ | I，与 B 协作 | I 定义授权绑定；B 保留 Scope 语义，不定义 Grant |
-| B-P2-XO-05 | 规范提交/事务时间属于领域时间对象，还是仅属于存储元数据？ | D，与 B 协作 | D 给出明确决定；B 据此调整 TemporalRef，不预设存储语义 |
+| ID | 候选扩展项与准确问题 | 责任 Owner | 前置依赖 | 解除/退出条件 | 状态 |
+|---|---|---|---|---|---|
+| B-P2-XO-01 | B 可以存储何种精确的领域侧 Attestor 引用？哪个 I 签发的 AuthorizationDecisionRef 能证明 Attestor 对该 Fact/Scope/Method 有授权？ | I（安全权威）、B（领域绑定）；D 确认持久化处理 | Fact/Scope/Method 引用形态；I 安全侧契约；D 规范引用持久化约束 | I 发布/接受安全侧引用契约；B 与 I 对同一精确版本/SHA 达成一致；D 确认规范持久化引用处理 | PENDING CROSS-OWNER DECISION |
+| B-P2-XO-02 | ClaimRevision/FactRevision 及其 Evidence/Provenance edge 适用何种规范提交、不可变 Revision、依赖登记和 Forget 语义？ | D，与 B 协作 | 精确领域引用及受影响的 Revision/Evidence/Provenance 依赖边 | D 接受精确领域引用/提交边界及依赖/Forget 处理；B 记录双方认可的绑定，不修改 D 契约 | PENDING CROSS-OWNER DECISION |
+| B-P2-XO-03 | Entity merge/split 身份血缘和历史类型化引用迁移如何提交，同时不重写不可变历史？ | D，与 B 协作 | 领域侧 merge/split 血缘含义及历史类型化引用影响 | D 确认规范提交/历史机制；B 仅冻结领域侧含义 | PENDING CROSS-OWNER DECISION |
+| B-P2-XO-04 | Relation 跨 Scope 引用如何授权，策略决定如何绑定类型化端点？ | D、I，与 B 协作 | 类型化 Relation 端点与 Scope 引用语义；D 规范持久化/版本约束；I 授权边界 | D 确认规范持久化/版本及引用一致性；I 定义授权绑定；B 保留 Scope 语义，不定义 Grant | PENDING CROSS-OWNER DECISION |
+| B-P2-XO-05 | 规范提交/事务时间属于领域时间对象，还是仅属于存储元数据？ | D，与 B 协作；F 负责时间查询行为 | D 对规范提交/事务元数据的归属决定；F 时间查询边界 | D 明确提交时间归属；F 保留时间查询行为；B 据此调整 TemporalRef，不预设存储或检索语义 | PENDING CROSS-OWNER DECISION |
+| B-P2-CDZ-01 | Relation Vocabulary Registry 治理：谁负责类型化 Relation 定义的词汇增加、兼容性和版本管理？ | B | 既有类型化 Relation 端点语义；现有 OPEN/CANDIDATE 词汇事项 | B 针对精确版本/SHA 记录明确的词汇治理及兼容/版本决策；在此之前词汇事项保持未决 | OPEN / CANDIDATE |
+| B-P2-CDZ-02 | Evidence 受保护载荷访问、隐私分类、保留和 Forget 行为受何种控制？ | I、D，与 B 协作 | Evidence 来源/定位/完整性模型；I 隐私/安全边界；D 保留和 Forget 权威 | I 与 D 发布/接受精确的访问/隐私及保留/Forget 契约；B 仅针对精确版本/SHA 记录领域绑定 | PENDING CROSS-OWNER DECISION |
+| B-P2-CDZ-03 | Provenance 与 MemorySource 适用何种派生方法/摘要以及规范提交/Forget 边界？ | D、E，与 B 协作 | Provenance/MemorySource 领域形态；E 派生方法/摘要语义；D 提交和 Forget 边界 | D 与 E 明确接受方法/摘要及提交/Forget 契约；B 仅针对精确版本/SHA 记录双方认可的领域绑定 | PENDING CROSS-OWNER DECISION |
 
-以上五项均为 **PENDING CROSS-OWNER DECISION**。本规格不单方面决定安全、规范持久化、Forget 或 Wire 语义。
+以上所有条目均处于**候选决策区（Candidate Decision Zone）**。其状态均为 `PENDING` 或 `OPEN`；没有任何一项属于已冻结决议、已批准事项或实施授权。只有责任 Owner 完成所述前置依赖、满足解除/退出条件，并针对精确版本/SHA 显式签收后，条目方可退出候选决策区。本规格不单方面决定安全、规范持久化、Forget 或 Wire 语义。
 
 ## 9. Phase 边界与状态
 
@@ -299,6 +313,8 @@ Entity、Relation 和 Evidence 的 Phase 1 结构体保持源码兼容；Phase 2
 - Phase 1：有界核心已实现；本次实现不重新开启其已接受不变量。
 - Phase 2：上述条目仅在表中注明的范围内达到 TYPED；NOT TYPED 条目仍未完成。实现尚未接受，必须经过独立复审。
 - Phase 3：未评估，且不声称完成。
+
+Phase 1 有界 Local-first 不变量已锁定，并与 Phase 2 候选决策区严格隔离。上表中的 `TYPED` 条目仅为分支内增量候选类型实验，不代表验收或 Schema 冻结。在满足 §8 解除/退出条件之前，任何 Phase 2 候选 Schema 或语义均不得反向回流 Phase 1。严禁引入分布式 2PC、Raft、Paxos 或跨分区共识。
 
 代码和测试已提交到本分支。测试执行情况另行报告；不声称自我批准或验收。
 ## 10. 参考资料
