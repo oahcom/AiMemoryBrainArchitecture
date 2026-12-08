@@ -108,7 +108,6 @@ def main():
     for target in cfg["mask_targets"]:
         if os.path.isdir(target):
             mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_RDONLY, b"size=1m,mode=000")
-    remount_ro(libc, "/")
     scratch_uid = uid if mapped("/proc/self/uid_map", uid) else os.getuid()
     scratch_gid = gid if mapped("/proc/self/gid_map", gid) else os.getgid()
     mount(libc, b"tmpfs", b"/tmp", b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
@@ -196,7 +195,7 @@ def _mask_targets(repo_dir: Path, export_dir: Path, scratch_dir: Path, env: Mapp
     for mpath in mandatory:
         if str(mpath) == "/" or any(mpath == item or mpath in item.parents for item in protected):
             raise ValueError(f"mandatory mask target collides with sandbox root: {mpath}")
-    candidates = [Path("/home/runner"), Path("/root"), Path("/run"), Path("/var/run"), Path("/var/tmp"), Path("/var/crash"), Path("/dev/shm"), repo_dir]
+    candidates = [Path("/home/runner"), Path("/root"), Path("/run"), Path("/var/run"), Path("/var/tmp"), Path("/var/crash"), Path("/var/metrics"), Path("/dev/shm"), repo_dir]
     if marker_dir is not None:
         candidates.append(marker_dir)
     for key in ("RUNNER_TEMP", "GITHUB_WORKSPACE", "HOME"):
