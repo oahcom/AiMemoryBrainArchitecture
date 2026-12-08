@@ -451,3 +451,13 @@ Unified Schema 暴露出两条不同的版本轴：
 | BMCP 协议 Crate 实现 | CRATES/A | Owner Ruling 2026-12-01 |
 | 协议索引与制品清单文档 | ARCH_DOC | Owner Ruling 2026-12-01 |
 | 跨支柱治理与里程碑控制 | META_GOV | Owner Ruling 2026-12-01 |
+
+## 语义校验器覆盖规划与符合性验收矩阵（#3145）
+
+本索引登记的 22 类 `message_type` 中，当前仅 3 类具备专用语义校验器，19 类缺失权威语义校验器（其中 7 类缺失 conformance 测试覆盖），且 `adapter-capability-and-applied-attestation.md` 仍处于 `CANDIDATE`。在不虚称已落地代码的前提下，收敛验收要求如下：
+
+| 覆盖层级 | 范围 | 必需语义校验项 | 符合性验收要求（NOT RUN — 架构目标） |
+|---|---|---|---|
+| Tier 1（现有 3 类） | 核心握手 / 读取 / 回执消息族 | 保留既有严格 Schema 与 Fail-Closed 校验 | 既有 conformance 套件保持 100% 通过 |
+| Tier 2（12 类有 Schema 但缺语义校验器） | Context 同步、Delta/Snapshot 投递、ACK/抑制、撤销与 Fence 通知消息族 | 强制校验强类型 `ScopeRef`、`PermissionEpoch`、`ForgetFenceCursor`、幂等元组及跨层不等价红线 | 退出 `CANDIDATE` 前须为每类消息补齐正向与负向 Fail-Closed 向量 |
+| Tier 3（7 类当前缺 conformance 测试） | 异步长任务（`io.modelcontextprotocol/tasks`）、`server/discover`、能力协商、对账证明与 `legacy_compat_grant` 消息族 | 强制校验显式 Handle 绑定、`CacheableResult` 隔离、A2A `contextId` 所有权、OBO 链完整性与有限 `legacy_compat_grant` 过期时间 | 能力协商 Schema 退出 `CANDIDATE` 前必须补齐 1:1 正负向 conformance 验收矩阵 |

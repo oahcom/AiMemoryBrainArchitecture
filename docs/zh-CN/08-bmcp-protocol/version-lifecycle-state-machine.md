@@ -157,3 +157,13 @@ document_metadata:
 本次规范变更不修改 `scripts/ci/**`、`crates/**`、Rust 协议编解码或 BMCP checker。实际 workflow 名称为 `BMCP conformance canary`（`.github/workflows/bmcp-conformance.yml`），其 job 名称为 `BMCP conformance suite (canary)`，调用 `08-bmcp-protocol/scripts/check_version_release_policy.py`、`08-bmcp-protocol/tests/test_version_release_policy.py`，并运行 `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance`。其 policy checker 对 YAML 是严格 JSON 解析、重复键拒绝、顶层/嵌套键封闭、artifact 注册与磁盘 schema 对齐、双签、证据引用、SHA-256 和 supersession 结构校验。本次保留这些既有字段和值形状；完整 suite 是否通过必须以 CI 实际结果为准。
 
 非目标：不声明 Canonical Current；不裁决 `1.2.0–1.2.16` 的具体废止关系；不触碰 ForgetFence Bug-07、密码学签名闭环 Bug-09 或 ContextVersion Bug-05；不声称生产实现、宿主机实战或密码学验证已完成。
+
+## 9. 双版本轴消歧、6 态→4 态机检映射与 `legacy_compat_grant` 契约（#3145）
+
+1. **双版本轴消歧（`protocol_version` vs `schema_version`）**：`1.2.17` 属于 **BMCP 线协议版本轴（`protocol_version`）**，而制品内引用的 `schema_version = "1.3.0"` 属于 **Schema 结构版本轴**，二者不得混写为同一发布阶段；Phase 2 候选协议版本须通过独立发布声明冻结，严禁借 `schema_version` 隐式宣称 Phase 2 协议生效。
+2. **6 态生命周期与 `version-release-policy.yaml` 4 态机检枚举映射**：为避免机检策略枚举失配，本文 6 态规范模型与 `version-release-policy.yaml` 4 态机检枚举按如下确定性映射对齐（不弱化现有策略测试）：
+   - `DRAFT` / `CANDIDATE` → `candidate`（未冻结，禁止宣称 `canonical_current`）
+   - `ACTIVE` → `active`（唯一受支持的规范现行版本，受 `canonical_current_declaration` 显式声明约束）
+   - `DEPRECATED` / `COMPAT_WINDOW` → `deprecated`（须绑定有限过期日与有效 `legacy_compat_grant`）
+   - `RETIRED` → `retired`（终态禁用，严禁接受新会话或静默降级）
+3. **`legacy_compat_grant` 最小字段契约**：任何历史兼容授权 MUST 显式声明 `grant_id`、`target_protocol_version`、`issuer_owner`（仅限 Owner H + Owner I 联签）、`issued_at`、`expires_at`（有限正周期，严禁无限期）与 `revocation_ref`；缺失任一字段或已过期的授权 MUST Fail-Closed 拒绝。

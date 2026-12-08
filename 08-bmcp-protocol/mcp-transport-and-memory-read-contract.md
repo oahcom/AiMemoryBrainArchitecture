@@ -116,6 +116,17 @@ HTTP header 字段名比较 MUST 不区分大小写；适用的标准请求元�
 
 每种传输绑定 MUST 定义自身的消息边界、顺序和适用的会话生命周期。接收方 MUST NOT 将 stdio 换行帧定界套用于 HTTP 消息，也 MUST NOT 强加跨传输共用的单一物理持久连接前提。
 
+### 2.2.2 MCP `2026-07-28` 无状态演进与 A2A `v1.0.0` 跨 Agent 安全红线（#3145）
+
+面向 MCP `2026-07-28`（SEP-2567 / SEP-2575 / SEP-2663 / SEP-414）的彻底无状态化规范，以及借鉴 A2A `v1.0.0` 与 `A2ABreak (arXiv:2609.10871)` 协议级安全教训，BMCP 传输与跨 Agent 边界 MUST 遵守以下契约：
+
+1. **彻底无状态化与显式 Handle**：对于 `2026-07-28` 及后续无状态客户端，协议级有状态会话、`Mcp-Session-Id` 与强制 `initialize` 握手不再作为前置依赖；服务端 MUST 通过 `server/discover` 暴露能力与版本声明，并将跨轮游标、工作集快照与离线巩固任务收敛为**服务端签发、带完整认证绑定的不透明 Handle**。
+2. **可缓存结果与异步长任务扩展**：可缓存只读响应 MUST 显式声明 `CacheableResult`（含 `ttlMs` 与 `cacheScope`，不得跨越租户/策略域缓存）；异步长任务（如离线巩固、批量检索或重算）MUST 经由 `io.modelcontextprotocol/tasks`（SEP-2663）建模并返回可轮询/可取消的任务 Handle，严禁阻塞单次 HTTP 请求等待后台编译完成。
+3. **身份认证与可观测性透传**：新接入客户端认证优先采用 CIMD（Client ID Metadata Documents）并弃用动态客户端注册（DCR）；所有请求与响应 MUST 在 `_meta` 中透传 OpenTelemetry `traceparent`/`tracestate`/`baggage`（SEP-414），且严禁在 `_meta` 中泄露受保护记忆正文。
+4. **A2A `v1.0.0` 跨 Agent 安全红线（防 `contextId` 混淆与越权）**：
+   - 严禁将 A2A/MCP 报文中的 `contextId` 直接作为租户隔离键或权限边界键；网关 MUST 独立校验 OAuth/mTLS 传输身份对目标 `contextId` 的所有权与 Owner I 授权决策。
+   - 多跳跨 Agent 委派（On-Behalf-Of, OBO）MUST 保留完整不可篡改的多跳委派主体链（原始发起主体 + 每一跳中间 Agent 主体与能力边界）；任何缺失 OBO 链或 `contextId` 归属校验失败的请求 MUST Fail-Closed 拒绝。
+
 ### 2.3 初始化通知与版本范围
 
 对于 MCP 协议版本 `2025-11-25` 及以前的版本，在 `initialize` 交互成功后，`notifications/initialized` 是用于表示初始化完成的 JSON-RPC notification。

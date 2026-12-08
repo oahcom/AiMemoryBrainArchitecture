@@ -380,3 +380,13 @@ This section assigns accountability according to the recorded Owner Ruling.
 | BMCP protocol crate implementation | CRATES/A | Owner Ruling 2026-12-01 |
 | Protocol index and inventory documentation | ARCH_DOC | Owner Ruling 2026-12-01 |
 | Cross-pillar governance and milestone control | META_GOV | Owner Ruling 2026-12-01 |
+
+## Semantic Validator Coverage Plan & Conformance Matrix (#3145)
+
+Of the 22 registered `message_type` entries in this index, 3 currently carry dedicated semantic validators while 19 lack authoritative semantic validators (including 7 without conformance test coverage) and `adapter-capability-and-applied-attestation.md` remains `CANDIDATE`. To close this gap without claiming unshipped code:
+
+| Coverage tier | Scope | Required semantic validator checks | Conformance acceptance requirement (NOT RUN — architecture target) |
+|---|---|---|---|
+| Tier 1 (3 existing) | Core handshake / read / receipt families | Preserve existing strict schema & fail-closed checks | Existing conformance suite remains 100% green |
+| Tier 2 (12 schema-backed, missing semantic validator) | Context sync, delta/snapshot delivery, ACK/suppression, revocation/fence notification families | Enforce typed `ScopeRef`, `PermissionEpoch`, `ForgetFenceCursor`, idempotency tuple, and non-equivalence boundaries | Add positive + negative fail-closed vectors per message type before promoting out of `CANDIDATE` |
+| Tier 3 (7 currently lacking conformance tests) | Async task lifecycle (`io.modelcontextprotocol/tasks`), `server/discover`, capability negotiation, reconciliation attestation, and legacy compat grant families | Enforce explicit Handle binding, `CacheableResult` isolation, A2A `contextId` ownership, OBO chain integrity, and finite `legacy_compat_grant` expiry | Mandatory 1:1 positive/negative conformance test matrix required before capability-negotiation schema exits `CANDIDATE` |

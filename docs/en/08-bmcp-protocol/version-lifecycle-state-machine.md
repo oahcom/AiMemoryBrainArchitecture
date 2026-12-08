@@ -157,3 +157,13 @@ These are minimum downstream-consumer obligations, not claims that code or runti
 This documentation change does not modify `scripts/ci/**`, `crates/**`, Rust protocol codecs, or the BMCP checker. The actual workflow is named `BMCP conformance canary` (`.github/workflows/bmcp-conformance.yml`), and its job is named `BMCP conformance suite (canary)`; it invokes `08-bmcp-protocol/scripts/check_version_release_policy.py`, `08-bmcp-protocol/tests/test_version_release_policy.py`, and `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance`. The policy checker strictly parses JSON-compatible YAML, rejects duplicate keys, enforces closed top-level/nested key sets, checks registry-to-disk schema alignment, dual signatures, evidence references, SHA-256, and supersession structure. This change preserves the existing YAML fields and value shapes. Whether the full suite passes must be established by actual CI results.
 
 Non-goals: do not declare a Canonical Current; do not decide the specific retirement relationships for `1.2.0–1.2.16`; do not touch ForgetFence Bug-07, cryptographic-signature closure Bug-09, or ContextVersion Bug-05; do not claim production implementation, host production exercise, or cryptographic verification.
+
+## 9. Dual Version-Axis Disambiguation, 6-to-4 Policy Enum Mapping, and `legacy_compat_grant` Contract (#3145)
+
+1. **Dual version-axis disambiguation (`protocol_version` vs `schema_version`)**: `1.2.17` identifies the **BMCP wire protocol axis (`protocol_version`)**, whereas `schema_version = "1.3.0"` on artifacts identifies the **schema structure axis**; the two axes MUST NOT be conflated, and Phase 2 protocol adoption MUST NOT be inferred from `schema_version`.
+2. **Deterministic mapping from 6-state lifecycle to 4-state `version-release-policy.yaml` enum**: To eliminate policy-validator enum drift without weakening existing checks:
+   - `DRAFT` / `CANDIDATE` -> `candidate` (unfrozen; MUST NOT claim `canonical_current`)
+   - `ACTIVE` -> `active` (sole supported canonical current version governed by `canonical_current_declaration`)
+   - `DEPRECATED` / `COMPAT_WINDOW` -> `deprecated` (requires finite expiry and valid `legacy_compat_grant`)
+   - `RETIRED` -> `retired` (terminal deny; MUST NOT accept new sessions or silently downgrade)
+3. **`legacy_compat_grant` minimum field contract**: Every legacy compatibility grant MUST explicitly specify `grant_id`, `target_protocol_version`, `issuer_owner` (joint Owner H + Owner I sign-off), `issued_at`, `expires_at` (finite positive horizon, never unbounded), and `revocation_ref`; any missing field or expired grant MUST fail closed.

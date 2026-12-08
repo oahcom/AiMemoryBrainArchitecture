@@ -116,6 +116,17 @@ For a Notification Object, the Streamable HTTP specification for this version do
 
 Each transport binding MUST define its own message boundaries, ordering, and applicable session lifecycle. A receiver MUST NOT impose stdio newline framing on HTTP messages or impose a cross-transport requirement for one persistent physical connection.
 
+### 2.2.2 MCP `2026-07-28` Stateless Evolution and A2A `v1.0.0` Cross-Agent Security Redlines (#3145)
+
+To align with the MCP `2026-07-28` stateless specification (SEP-2567 / SEP-2575 / SEP-2663 / SEP-414) and address protocol-level security lessons from A2A `v1.0.0` and `A2ABreak (arXiv:2609.10871)`, BMCP transport and cross-Agent boundaries MUST enforce the following rules:
+
+1. **Full statelessness and explicit Handles**: For `2026-07-28` and newer stateless clients, protocol-level stateful sessions, `Mcp-Session-Id`, and mandatory `initialize` handshakes are retired as prerequisites; servers MUST advertise capabilities and versions via `server/discover` and represent cross-turn cursors, working-set snapshots, and offline consolidation jobs exclusively as **server-issued, authentication-bound opaque Handles**.
+2. **Cacheable results and async task extension**: Cacheable read-only responses MUST carry explicit `CacheableResult` metadata (`ttlMs` and `cacheScope`, never shared across tenant or policy boundaries); asynchronous long-running tasks (offline consolidation, batch retrieval, or rebuilds) MUST use `io.modelcontextprotocol/tasks` (SEP-2663) with pollable/cancellable task Handles rather than blocking a single HTTP request.
+3. **Authentication and telemetry propagation**: New client onboarding adopts CIMD (Client ID Metadata Documents) and deprecates Dynamic Client Registration (DCR); all requests and responses MUST propagate OpenTelemetry `traceparent`/`tracestate`/`baggage` via `_meta` (SEP-414) without leaking protected memory payloads.
+4. **A2A `v1.0.0` cross-Agent security redlines (anti-`contextId` confusion)**:
+   - Using payload `contextId` directly as a tenant or authorization isolation key is **PROHIBITED**; gateways MUST independently verify OAuth/mTLS transport identity ownership of the target `contextId` against Owner I authorization decisions.
+   - Multi-hop cross-Agent delegation (On-Behalf-Of, OBO) MUST preserve the complete tamper-evident multi-hop principal chain (originating principal plus every intermediate Agent principal and capability bound); any request lacking a valid OBO chain or failing `contextId` ownership verification MUST fail closed.
+
 ### 2.3 Initialization Notifications and Version Scope
 
 For MCP protocol versions `2025-11-25` and earlier, after a successful `initialize` exchange, `notifications/initialized` is a JSON-RPC notification used to signal completion of initialization.
