@@ -11,7 +11,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: "2026-12-08"
-      last_verification_note: "Section 6 was re-audited against release baseline b8a19a0b06ae1704bb2fb061dcde3bf07daa7159; the six contract-to-implementation statuses are source-line evidence only and do not claim runtime conformance."
+      last_verification_note: "Section 6 was re-audited against origin/release/2026-12-09 at 28d05c4934aa44e415c74833ba7ef60b5657d095; the six contract-to-implementation statuses are source-line evidence only and do not claim runtime conformance."
     usage_status: Active
     modification_status: Modified
 
@@ -228,13 +228,13 @@ Assessed base: `0cce40aae5c642f30fabef7b844ac8397322684b`; implementation commit
 
 ## 6. #3049 contract-to-implementation correction and Context boundary
 
-**Evidence baseline:** `origin/release/2026-12-08` at `b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`. PR #3049 is merged and its normative convergence is controlling contract text; neither that merge nor a contract declaration proves that the Rust implementation has passed the contract. The relevant normative sources are `context-version-contract-convergence.md` and `context-versioning.md` §14.7.1.
+**Evidence baseline:** `origin/release/2026-12-09` at `28d05c4934aa44e415c74833ba7ef60b5657d095` (which descends from the requested freeze `36b6d6d1f6d469f480019e85dad4ece090461d46`). PR #3049 is merged and its normative convergence is controlling contract text; neither that merge nor a contract declaration proves that the Rust implementation has passed the contract. The relevant normative sources are `context-version-contract-convergence.md` and `context-versioning.md` §14.7.1.
 
 | Contract concern | Current implementation evidence | Status |
 |---|---|---|
 | Ordered `ContextSnapshotCanonicalization-V1` SHA-256 digest | `crates/memory-context/src/lib.rs:2498-2512` sorts by `entry_id`, serializes with `serde_json`, then emits `fnv1a64:` from a 64-bit FNV-1a loop. This is legacy behavior, not the ordered, domain-separated `sha256:` V1 profile (`context-versioning.md:580-596`; `context-version-immutability-decision.md:72,76`). | PARTIAL |
 | `ContextReadFence` (including the contract's consistent-read guarantees) | Repository-wide `git grep ContextReadFence -- crates/` at this baseline returned no matches. Contract presence in #3010/#3049 is not implementation evidence. | NOT IMPLEMENTED |
-| Scope-scoped durable idempotency | `lib.rs:2247-2267` stores records in a process-local `HashMap`; `lib.rs:2374-2381` inserts in memory. This does not provide Storage-owned durable uniqueness, atomicity, or recovery (`context-version-contract-convergence.md:35,328-405`). | PARTIAL |
+| Scope-scoped durable idempotency | `lib.rs:2247-2250` stores records in a process-local `HashMap`; `lib.rs:2297-2299` constructs its key as `(ActorRef.actor_id, idempotency_key)`, omitting the contract-required `context_id` and `operation_family` dimensions from `(principal, context_id, operation_family, caller_key)` (`context-version-contract-convergence.md:332-345,360-364`). A conforming key MUST include both dimensions. The map and insert at `lib.rs:2374-2381` remain process-local and do not provide Storage-owned durable uniqueness, atomicity, or recovery. | PARTIAL |
 | Idempotent replay before stale-base rejection | `lib.rs:2285-2287` returns `BaseVersionMismatch` before the idempotency lookup at `lib.rs:2297-2306`. A retry after the first commit advances the head can therefore fail on the stale base before the existing replay is returned. | PARTIAL |
 | Authenticated Principal and I-issued Capability integration | Neither `Principal` nor `Capability` occurs under `crates/memory-context` at this baseline. `lib.rs:2297-2298` keys the local map with `ActorRef.actor_id`; an ActorRef is not authenticated Principal evidence or an I-issued authorization decision (`context-version-contract-convergence.md:270-306,332-350`). | NOT IMPLEMENTED |
 | Build-time source/evidence/fence/currentness verification | `lib.rs:90-115` checks basic candidate shape and only requires non-empty `source_refs`; `lib.rs:1607-1633` invokes that check; `lib.rs:1754-1769` copies source/evidence refs into entries without resolving exact immutable revisions or checking live authority state. `orthogonal/forget_currentness.rs:42-70` is a supplied read-only view, not an authoritative live fence integrated into build/commit. Compare `context-version-contract-convergence.md:63-81,221-228,234-260`. | PARTIAL |

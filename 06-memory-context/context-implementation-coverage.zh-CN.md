@@ -11,7 +11,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: "2026-12-08"
-      last_verification_note: "第 6 节已按 release 基线 b8a19a0b06ae1704bb2fb061dcde3bf07daa7159 重新核验；六项契约与实现状态仅为源码行级证据，不表示运行时已符合规范。"
+      last_verification_note: "第 6 节已按 origin/release/2026-12-09 基线 28d05c4934aa44e415c74833ba7ef60b5657d095 重新核验；六项契约与实现状态仅为源码行级证据，不表示运行时已符合规范。"
     usage_status: Active
     modification_status: Modified
 
@@ -230,13 +230,13 @@ Superseded by: ## Implementation mapping
 
 ## 6. #3049 契约与实现状态纠偏及 Context 边界
 
-**证据基线：** `origin/release/2026-12-08`，提交 `b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`。PR #3049 已合入，其规范收敛文本具有控制性；但 PR 合入或契约条款存在，均不能证明 Rust 实现已通过该契约。相关规范依据为 `context-version-contract-convergence.md` 和 `context-versioning.md` §14.7.1。
+**证据基线：** `origin/release/2026-12-09`，提交 `28d05c4934aa44e415c74833ba7ef60b5657d095`（该提交包含指定冻结基线 `36b6d6d1f6d469f480019e85dad4ece090461d46`）。PR #3049 已合入，其规范收敛文本具有控制性；但 PR 合入或契约条款存在，均不能证明 Rust 实现已通过该契约。相关规范依据为 `context-version-contract-convergence.md` 和 `context-versioning.md` §14.7.1。
 
 | 契约关注点 | 当前实现证据 | 状态 |
 |---|---|---|
 | 有序 `ContextSnapshotCanonicalization-V1` SHA-256 摘要 | `crates/memory-context/src/lib.rs:2498-2512` 按 `entry_id` 排序，以 `serde_json` 序列化，再由 64 位 FNV-1a 循环输出 `fnv1a64:`。这是旧行为，不是有序、域分离的 `sha256:` V1 Profile（`context-versioning.md:580-596`；`context-version-immutability-decision.md:72,76`）。 | PARTIAL |
 | `ContextReadFence`（包括契约规定的一致性读取保证） | 在该基线上执行全仓 `git grep ContextReadFence -- crates/` 没有任何匹配。#3010/#3049 中存在契约，不构成实现证据。 | NOT IMPLEMENTED |
-| Scope 作用域的持久化幂等 | `lib.rs:2247-2267` 使用进程内 `HashMap` 保存记录；`lib.rs:2374-2381` 在内存中插入。这不具备 Storage 所有的持久化唯一性、原子性或恢复能力（`context-version-contract-convergence.md:35,328-405`）。 | PARTIAL |
+| Scope 作用域的持久化幂等 | `lib.rs:2247-2250` 使用进程内 `HashMap` 保存记录；`lib.rs:2297-2299` 将键构造为 `(ActorRef.actor_id, idempotency_key)`，缺少契约要求的 `(principal, context_id, operation_family, caller_key)` 中的 `context_id` 与 `operation_family` 维度（`context-version-contract-convergence.md:332-345,360-364`）。符合契约的幂等键必须（MUST）包含这两个维度。该映射及 `lib.rs:2374-2381` 的插入仍仅存在于进程内，不具备 Storage 所有的持久化唯一性、原子性或恢复能力。 | PARTIAL |
 | 先幂等重放、后拒绝过期 Base | `lib.rs:2285-2287` 先返回 `BaseVersionMismatch`，之后才在 `lib.rs:2297-2306` 查询幂等记录。首次提交推进 head 后，重试可能先因旧 base 被拒绝，无法返回已有重放结果。 | PARTIAL |
 | 已认证 Principal 与 I 签发 Capability 接入 | 在该基线的 `crates/memory-context` 下均未发现 `Principal` 或 `Capability`。`lib.rs:2297-2298` 使用 `ActorRef.actor_id` 作为本地映射键；ActorRef 不等于已认证 Principal 证据或 I 签发的授权决策（`context-version-contract-convergence.md:270-306,332-350`）。 | NOT IMPLEMENTED |
 | Build 阶段 source/evidence/fence/currentness 校验 | `lib.rs:90-115` 仅检查候选基本结构，并要求 `source_refs` 非空；`lib.rs:1607-1633` 调用该检查；`lib.rs:1754-1769` 将 source/evidence 引用复制到 Entry，但不解析精确不可变 Revision，也不检查实时权威状态。`orthogonal/forget_currentness.rs:42-70` 是由上层提供的只读视图，并非集成在 build/commit 中的实时权威 fence。对照 `context-version-contract-convergence.md:63-81,221-228,234-260`。 | PARTIAL |
