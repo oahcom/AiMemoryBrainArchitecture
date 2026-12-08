@@ -15,7 +15,7 @@ document_metadata:
     normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
-    source: "docs/en/08-bmcp-protocol/protocol-index.md"
+    source: "08-bmcp-protocol/protocol-index.md"
 ---
 
 # BMCP 协议消息索引
