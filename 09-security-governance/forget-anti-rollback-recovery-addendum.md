@@ -103,3 +103,69 @@ A reproducible fault-injection acceptance test MUST execute the following scenar
 Each scenario MUST separately record its snapshot and fixture identifiers and digests, D ledger identity, witness identity and high-water mark, expected and actual verifier results, process exit status, quarantine state and relevant logs. Negative cases MUST cover a missing or unavailable witness, a stale or rolled-back witness, an unauthenticated or replayed checkpoint, a mismatched ledger or namespace identity, and a checkpoint digest mismatch.
 
 This addendum specifies the required contract and acceptance test. It does NOT claim that an independent witness has been implemented or deployed, that a restore verifier currently enforces this contract, or that the fault-injection test has been implemented or passed.
+## Implementation gap mapping (`restore_gate.rs` & `forget_fence.rs`)
+
+The following mapping is anchored to the `release/2026-12-08` source baseline
+(`b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`). Line ranges identify the inspected
+implementation and are not a claim that the missing runtime controls exist.
+
+| Implementation boundary | Verified implementation | Gap / required interpretation |
+|---|---|---|
+| **Local file HMAC Anchor verification ≠ Independent-fault-domain Witness freshness proof** | `crates/memory-storage-sqlite/src/restore_gate.rs`: `AnchorAuthKey` (L70–78); `AuthenticatedAnchorEnvelope` and length-prefixed HMAC payload (L105–155); constant-time MAC comparison (L331–340); anchor binding and candidate watermark validation (L318–489). | This authenticates a local Anchor using a local key. The Anchor remains in the host/backup failure domain shared with SQLite and its backups. It does not establish freshness from an independent failure domain and MUST NOT substitute for the existing `LocalHardwareWitness` or `CloudExternalWitness` contract. |
+| **Live Authority comparison ≠ External monotonic control plane** | `validate_live_authority_for_restore()` compares candidate D generation, I permission epoch and D commit cursor with local canonical watermarks, checks Anchor ID/binding, and returns `StaleVersion` or `IdempotencyConflict` on detected rollback/mismatch (`restore_gate.rs` L623–673). | If a whole-host/disk snapshot rolls the candidate and local Live Authority back together, this comparison has no independent current high-water mark from which to detect that global rollback. It is a local restore gate, not an external monotonic control plane or Witness freshness proof. |
+| **Logical Forget & app-layer purge ≠ Physical storage erasure** | D Fence supplies logical suppression. `physically_purge_backup_file()` preflights the primary file and `-wal`, `-shm`, `-journal`, rejects symlinks/non-regular files, overwrites bytes with zeroes, calls `sync_all()`, unlinks files and returns `BackupPurgeReceipt` (`restore_gate.rs` L862–943). | The receipt records application-level overwrite/unlink outcomes only. It cannot prove erasure of remapped media blocks, storage-controller copies, snapshots or other lower-level replicas. Neither logical Forget nor this application-layer operation is a media-level erasure guarantee. |
+| **`tombstone_retention_ttl` hard enforcement not yet implemented** | The normative contract requires `tombstone_retention_ttl > max_backup_retention_ttl`. The inspected `restore_gate.rs` has no runtime `tombstone_retention_ttl` enforcement or finite-positive backup-retention bound check. | This remains a specification-level requirement. Runtime enforcement must reject unknown, unbounded, non-positive or unevidenced backup-retention bounds and must enforce the strict inequality before restore activation; this document does not claim that implementation exists. |
+| **Disabled legacy Event Store Fence baseline & activation cleanup boundary** | `crates/memory-event-store-sqlite/src/forget_fence.rs`: historical schema retained by `open()` (L55–82) and readable through `open_existing()` (L84–117); local issuance disabled by `record_forget()` (L126–136); legacy `restore_backup()` disabled and directs callers to `AuthoritativeForgetFence::restore_backup_with_gate` (L138–151). In `restore_gate.rs`, early staging cleanup is best-effort (e.g. L724–737, L763–816), while final cleanup is captured as a result and propagated (L848–854). | Historical readability is compatibility, not local D authority. The disabled methods prevent a local sequence or legacy restore path from fabricating authority. Cleanup is not uniform: several failure branches ignore cleanup errors, while final cleanup errors are returned. Do not assert that every failure path completed cleanup. |
+
+These controls are deliberately layered. D remains the logical Fence authority; Owner I
+governs independent Witness evidence and restore anti-rollback adjudication. A local
+Anchor, local watermark comparison, and application-layer purge add defense in depth,
+but create neither another authority nor an independent failure domain.
+
+## Repeatable restore acceptance matrix (fail-closed Active prohibition)
+
+This matrix refines the existing Scenario A and Scenario B above. Keep each failure
+mode as its own repeatable fault-injection test with independent setup and evidence;
+do not combine the scenarios into one state sequence or define a third Witness
+authority. Every row prohibits transition to `Active`.
+
+| Independent failure case | Trigger | Required fail-closed result |
+|---|---|---|
+| **Witness ACK loss** | Witness durable ACK is missing, timed out, unreachable or fails authentication/verification. | MUST NOT enter `Active`; remain `QUARANTINED` or reject activation, and retain evidence of the missing/invalid ACK. |
+| **Crash-after-commit (Scenario B)** | D committed generation N+1, but the Witness had not durably acknowledged N+1 when the process crashed. | MUST NOT enter `Active`; quarantine candidate data and require independent, rollback-domain-surviving D-ledger commit/checkpoint reconciliation evidence before adjudication. |
+| **Stale backup restore (Scenario A)** | Witness or D authority durably advanced to N+1, then generation N is restored, including a whole-host rollback that leaves local Live Authority stale. | MUST NOT enter `Active`; reject activation with `StaleVersion` / rollback isolation and require current independent authority evidence. |
+| **TTL out of bounds** | `tombstone_retention_ttl <= max_backup_retention_ttl`, or backup TTL is unknown, unbounded, non-positive or unsupported by backup-directory evidence. | MUST NOT enter `Active`; remain `QUARANTINED` or reject activation until finite, positive, evidenced bounds satisfy the strict inequality. |
+
+Each case MUST independently record fixture/snapshot ID and digest, D ledger identity,
+Witness identity and high-water mark, TTL inputs and backup-directory evidence where
+applicable, verifier decision and reason, process exit/error status, and quarantine/
+isolation state. The record MUST distinguish an observed ACK from an attempted send
+and distinguish independent D evidence from data recovered inside the candidate's
+rollback domain.
+
+These four rows are contract-level acceptance criteria until external Witness
+verification and TTL hard enforcement are implemented and tested. They are not a
+claim that the runtime controls or fault-injection tests have already shipped or passed.
+
+- **Witness ACK loss fixture:** inject loss before durable acknowledgement and separately
+  inject timeout, unreachability and invalid-signature outcomes; none may be inferred
+  as an acknowledgement from a successful send attempt.
+- **Crash-after-commit fixture:** persist D's N+1 commit, crash before Witness durability,
+  then recover only from independent D evidence and the Witness's separately queried
+  state; do not reconstruct both sides from the same restored snapshot.
+- **Stale-restore fixture:** preserve the N snapshot and independently record N+1 before
+  attempting restore; include a case where the whole local host image is rolled back.
+- **TTL fixture:** test equality, lower-than, missing, unbounded, zero and negative
+  backup-retention values, plus missing backup-directory evidence; every invalid
+  input must reject activation.
+- **Evidence integrity:** retain immutable test inputs and outputs so a rerun can
+  reproduce the same fixture, verifier decision and failure classification.
+- **Active-state oracle:** assert that no protected read, publication, indexing,
+  delivery, inference or disclosure occurs while any row remains unresolved.
+- **Authority separation:** the D ledger proves D commits; the independent Witness
+  proves its own durable high-water mark; neither may be synthesized from the
+  candidate backup or from a shared rollback domain.
+- **Purge interpretation:** record the `BackupPurgeReceipt` as application-level
+  operation evidence only; do not translate it into a claim of media sanitization.
+
+- **Reproducibility:** reruns MUST use the recorded source revision and immutable fixture digests.
