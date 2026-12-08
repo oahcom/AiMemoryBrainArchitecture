@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/14-ai-development/governance-register/protection-change-records/schema.json",
   "title": "Branch Protection Change Record (PCR)",
-  "description": "Append-only governance record for branch protection drift and authorized baseline updates (AID-2026-552).",
+  "description": "Append-only governance record for branch protection drift and authorized baseline updates (AID-2026-2857).",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -1,0 +1,82 @@
+name: Branch protection drift and change register
+
+on:
+  pull_request:
+    paths:
+      - "scripts/ci/check_branch_protection_drift.py"
+      - "scripts/ci/test_check_branch_protection_drift.py"
+      - "scripts/ci/check_branch_protection_change_records.py"
+      - "scripts/ci/test_check_branch_protection_change_records.py"
+      - "scripts/ci/check_protection_fingerprint.py"
+      - "scripts/ci/baselines/protection-fingerprint.json"
+      - "14-ai-development/governance-register/protection-change-records/**"
+      - ".github/workflows/branch-protection-drift-register.yml"
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  register-and-unit-tests:
+    name: Branch protection register and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: python3 -m pip install --disable-pip-version-check pytest pyyaml
+
+      - name: Run branch protection drift and change register unit tests
+        run: >-
+          python3 -m pytest -q
+          scripts/ci/test_check_branch_protection_drift.py
+          scripts/ci/test_check_branch_protection_change_records.py
+
+      - name: Validate append-only protection change records
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${PR_BASE_SHA:-}" ]; then
+            python3 scripts/ci/check_branch_protection_change_records.py --base-ref "${PR_BASE_SHA}"
+          else
+            python3 scripts/ci/check_branch_protection_change_records.py
+          fi
+
+  live-branch-protection-drift:
+    name: Live branch protection drift check
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check live branch protection drift
+        env:
+          GITHUB_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN || secrets.PROTECTION_FINGERPRINT_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/check_branch_protection_drift.py \
+            --repo "${GITHUB_REPOSITORY}" \
+            --branch main \
+            --required-contexts scripts/ci/config/main-required-contexts.json

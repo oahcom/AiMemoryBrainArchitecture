@@ -4,7 +4,7 @@ attribution: unattributable
 completeness: partial
 actor: null
 changed_at: null
-work_item_id: AID-2026-552
+work_item_id: AID-2026-2857
 related_issue: "#1946"
 reconciliation_pr: "#1863"
 observed_window: "prior to PR #1863 reconciliation"

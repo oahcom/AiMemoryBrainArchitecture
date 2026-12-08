@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for scripts/ci/check_branch_protection_change_records.py (AID-2026-552)."""
+"""Unit tests for scripts/ci/check_branch_protection_change_records.py (AID-2026-2857)."""
 
 from __future__ import annotations
 
@@ -80,9 +80,9 @@ def _init_fixture_repo(tmp: str) -> Path:
     _git(repo, "config", "user.email", "test@example.com")
     _git(repo, "config", "user.name", "Test User")
 
-    manifest = repo / pcr.DEFAULT_WORK_ITEMS_REL / "AID-2026-552" / "manifest.yaml"
+    manifest = repo / pcr.DEFAULT_WORK_ITEMS_REL / "AID-2026-2857" / "manifest.yaml"
     manifest.parent.mkdir(parents=True, exist_ok=True)
-    manifest.write_text("work_item_id: AID-2026-552\n", encoding="utf-8")
+    manifest.write_text("work_item_id: AID-2026-2857\n", encoding="utf-8")
 
     _write_baseline(repo, ["ctx-a", "ctx-b"])
     _write_yaml(
@@ -94,7 +94,7 @@ def _init_fixture_repo(tmp: str) -> Path:
             "completeness": "partial",
             "actor": None,
             "changed_at": None,
-            "work_item_id": "AID-2026-552",
+            "work_item_id": "AID-2026-2857",
             "summary": "Historical drift",
             "baseline_contexts_before": None,
             "baseline_contexts_after": None,
@@ -134,7 +134,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
                     "completeness": "partial",
                     "actor": "someone",
                     "changed_at": "2026-12-01T00:00:00Z",
-                    "work_item_id": "AID-2026-552",
+                    "work_item_id": "AID-2026-2857",
                     "summary": "Fabricated actor",
                     "baseline_contexts_before": 16,
                     "baseline_contexts_after": 19,
@@ -158,7 +158,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
                     "completeness": "partial",
                     "actor": None,
                     "changed_at": None,
-                    "work_item_id": "AID-2026-552",
+                    "work_item_id": "AID-2026-2857",
                     "summary": "Partial with fingerprint",
                     "baseline_contexts_before": 16,
                     "baseline_contexts_after": 19,
@@ -245,7 +245,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
                     "completeness": "complete",
                     "actor": "oahcom",
                     "changed_at": _recent_utc_iso(-5),
-                    "work_item_id": "AID-2026-552",
+                    "work_item_id": "AID-2026-2857",
                     "summary": "Authorized addition of ctx-c",
                     "baseline_contexts_before": 2,
                     "baseline_contexts_after": 3,
@@ -292,7 +292,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
                     "completeness": "complete",
                     "actor": "oahcom",
                     "changed_at": _recent_utc_iso(-5),
-                    "work_item_id": "AID-2026-552",
+                    "work_item_id": "AID-2026-2857",
                     "summary": "Only copied contexts with stale sha256",
                     "baseline_contexts_before": 2,
                     "baseline_contexts_after": 2,
@@ -323,7 +323,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
                     "completeness": "complete",
                     "actor": "oahcom",
                     "changed_at": _recent_utc_iso(-5),
-                    "work_item_id": "AID-2026-552",
+                    "work_item_id": "AID-2026-2857",
                     "summary": "Authorized strict=true update",
                     "baseline_contexts_before": 2,
                     "baseline_contexts_after": 2,
@@ -363,7 +363,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
                     "completeness": "partial",
                     "actor": None,
                     "changed_at": None,
-                    "work_item_id": "AID-2026-552",
+                    "work_item_id": "AID-2026-2857",
                     "summary": "Planned change cannot be unattributable",
                     "baseline_contexts_before": 2,
                     "baseline_contexts_after": 2,
@@ -391,7 +391,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
                         "completeness": "complete",
                         "actor": placeholder,
                         "changed_at": _recent_utc_iso(-5),
-                        "work_item_id": "AID-2026-552",
+                        "work_item_id": "AID-2026-2857",
                         "summary": f"Placeholder actor {placeholder}",
                         "baseline_contexts_before": 2,
                         "baseline_contexts_after": 2,
@@ -424,7 +424,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
                         "completeness": "complete",
                         "actor": "oahcom",
                         "changed_at": bad_ts,
-                        "work_item_id": "AID-2026-552",
+                        "work_item_id": "AID-2026-2857",
                         "summary": f"Bad timestamp {bad_ts}",
                         "baseline_contexts_before": 2,
                         "baseline_contexts_after": 2,

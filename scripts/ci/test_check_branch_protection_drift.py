@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for scripts/ci/check_branch_protection_drift.py (AID-2026-552)."""
+"""Unit tests for scripts/ci/check_branch_protection_drift.py (AID-2026-2857)."""
 
 from __future__ import annotations
 

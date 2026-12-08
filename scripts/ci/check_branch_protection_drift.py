@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed branch protection drift checker (AID-2026-552 / Issue #1946).
+"""Fail-closed branch protection drift checker (AID-2026-2857 / Issue #1946).
 
 Reuses ``scripts/ci/check_protection_fingerprint.py`` abstractions for REST,
 GraphQL, and baseline parsing, while closing the tightened-drift gap:

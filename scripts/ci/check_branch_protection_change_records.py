@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Append-only branch protection change records checker (AID-2026-552 / Issue #1946).
+"""Append-only branch protection change records checker (AID-2026-2857 / Issue #1946).
 
 Enforces governance invariants over
 ``14-ai-development/governance-register/protection-change-records/records/PCR-*.yaml``:

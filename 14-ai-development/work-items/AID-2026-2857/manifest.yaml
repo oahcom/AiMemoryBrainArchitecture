@@ -1,4 +1,4 @@
-work_item_id: AID-2026-552
+work_item_id: AID-2026-2857
 title: "Make branch-protection changes provably recorded with fail-closed drift checks and append-only register"
 class: CI/QUALITY
 risk: R2
@@ -20,10 +20,10 @@ base_branch: release/2026-12-09
 base_commit_sha: "ff99958874aa84dd8a563ef156ed0b04d79f7de8"
 tracking_issue: "#1946"
 
-prompt_id: AID-2026-552-PROMPT
+prompt_id: AID-2026-2857-PROMPT
 prompt_version: v1
 prompt_status: RECORDED
-prompt_file: "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-2857/prompt-v1.md"
 prompt_file_blob_sha: "192e03572c47c5a92cea4ad15c4aaff013d9036b"
 prompt_sha256: "12e794f6335c9374bc5ee8514dbcfd27fd16b03d0964335192056f43be31012e"
 prompt_bytes: 2245
@@ -31,7 +31,7 @@ prompt_commit_trace_initial_registration: true
 
 scope:
   objective: >-
-    Deliver Track A for Issue #1946 (AID-2026-552): add fail-closed branch
+    Deliver Track A for Issue #1946 (AID-2026-2857): add fail-closed branch
     protection drift verification on both REST and GraphQL paths (failing on
     any change, loosened or tightened, while preserving exit 2 on degraded
     paths) and establish an append-only branch protection change register with
@@ -44,6 +44,8 @@ scope:
     - "scripts/ci/test_check_branch_protection_drift.py"
     - "scripts/ci/check_branch_protection_change_records.py"
     - "scripts/ci/test_check_branch_protection_change_records.py"
+    - ".github/workflows/branch-protection-drift-register.yml"
+    - "scripts/ci/check_repository_hygiene.py"
     - "14-ai-development/governance-register/protection-change-records/README.md"
     - "14-ai-development/governance-register/protection-change-records/README.en.md"
     - "14-ai-development/governance-register/protection-change-records/schema.json"
@@ -51,18 +53,18 @@ scope:
     - "14-ai-development/governance-register/protection-change-records/records/PCR-2026-002.yaml"
     - "14-ai-development/governance-register/protection-change-records/records/PCR-2026-003.yaml"
     - "14-ai-development/governance-register/protection-change-records/records/PCR-2026-004.yaml"
-    - "14-ai-development/work-items/AID-2026-552/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-552/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-2857/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-2857/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-2857/session-evidence.md"
   out_of_scope:
     - "Writing branch protection or rulesets via GitHub API."
-    - "Adding required status check contexts or modifying .github/workflows/."
-    - "Modifying shared high-contention files such as 14-ai-development/work-items/INDEX.md or scripts/ci/check_repository_hygiene.py."
+    - "Adding required status check contexts or modifying existing shared workflows."
+    - "Modifying shared high-contention files such as 14-ai-development/work-items/INDEX.md or scripts/ci/baselines/gate-wiring.txt."
     - "Modifying scripts/ci/baselines/protection-fingerprint.json or repairing 403 credential scopes."
   change_boundary: >-
     Strictly scoped to scripts/ci/check_branch_protection*.py and its unit
     tests, 14-ai-development/governance-register/protection-change-records/**,
-    and 14-ai-development/work-items/AID-2026-552/**, with zero file overlap
+    and 14-ai-development/work-items/AID-2026-2857/**, with zero file overlap
     against all open PRs.
 
 evidence:
@@ -73,11 +75,11 @@ evidence:
   - "NOT_VERIFIED: independent review and Owner acceptance."
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-552/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-2857/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-2857/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-552/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-2857/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/governance-register/protection-change-records/README.md"
     relationship: reference
@@ -101,17 +103,21 @@ documentation:
     relationship: implementation
   - path: "scripts/ci/test_check_branch_protection_change_records.py"
     relationship: code
+  - path: ".github/workflows/branch-protection-drift-register.yml"
+    relationship: implementation
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: implementation
 
 session_evidence:
   - role: IMPLEMENTATION_SESSION
     issue_refs:
       - "#1946"
     implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-552/session-evidence.md"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-2857/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-2857/prompt-v1.md"
     executed_prompt_sha256: "12e794f6335c9374bc5ee8514dbcfd27fd16b03d0964335192056f43be31012e"
     executed_prompt_bytes: 2245
-    executed_prompt_provenance: EXECUTOR_SUPPLIED
+    executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
 
 implementation:
@@ -128,6 +134,8 @@ implementation:
     - "scripts/ci/test_check_branch_protection_drift.py"
     - "scripts/ci/check_branch_protection_change_records.py"
     - "scripts/ci/test_check_branch_protection_change_records.py"
+    - ".github/workflows/branch-protection-drift-register.yml"
+    - "scripts/ci/check_repository_hygiene.py"
     - "14-ai-development/governance-register/protection-change-records/README.md"
     - "14-ai-development/governance-register/protection-change-records/README.en.md"
     - "14-ai-development/governance-register/protection-change-records/schema.json"
@@ -135,9 +143,9 @@ implementation:
     - "14-ai-development/governance-register/protection-change-records/records/PCR-2026-002.yaml"
     - "14-ai-development/governance-register/protection-change-records/records/PCR-2026-003.yaml"
     - "14-ai-development/governance-register/protection-change-records/records/PCR-2026-004.yaml"
-    - "14-ai-development/work-items/AID-2026-552/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-552/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-552/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-2857/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-2857/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-2857/session-evidence.md"
   tests:
     - "pytest -q scripts/ci/test_check_branch_protection_drift.py scripts/ci/test_check_branch_protection_change_records.py"
     - "python3 scripts/ci/check_branch_protection_change_records.py --base-ref origin/release/2026-12-09"

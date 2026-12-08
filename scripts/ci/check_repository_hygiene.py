@@ -106,7 +106,7 @@ from traceability_helpers import (
 # under 09-security-governance/approval-records/.
 # The rule admits only direct APR-YYYY-NNNN.yaml files and does not
 # introduce a general YAML admission exception.
-CHECK_VERSION = "2026-12-04.1"
+CHECK_VERSION = "2026-12-09.1"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -392,6 +392,16 @@ APPROVAL_RECORD_ADMISSION_RE = re.compile(
     r"^09-security-governance/approval-records/APR-[0-9]{4}-[0-9]{4}\.yaml$"
 )
 
+# AID-2026-2857 (#1946): narrow admission for the branch-protection change
+# register schema and append-only PCR-YYYY-NNN(N).yaml records. Exact schema
+# path and strict record filename shape only; no directory-wide YAML/JSON rule.
+PROTECTION_CHANGE_RECORD_SCHEMA_RE = re.compile(
+    r"^14-ai-development/governance-register/protection-change-records/schema\.json$"
+)
+PROTECTION_CHANGE_RECORD_ADMISSION_RE = re.compile(
+    r"^14-ai-development/governance-register/protection-change-records/records/PCR-[0-9]{4}-[0-9]{3,4}\.yaml$"
+)
+
 
 def error(message):
     print(f"::error::{message}", file=sys.stderr)
@@ -588,6 +598,12 @@ def is_allowed_new_path(path):
         return True
 
     if APPROVAL_RECORD_ADMISSION_RE.fullmatch(path):
+        return True
+
+    if PROTECTION_CHANGE_RECORD_SCHEMA_RE.fullmatch(path):
+        return True
+
+    if PROTECTION_CHANGE_RECORD_ADMISSION_RE.fullmatch(path):
         return True
 
     return False

@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-552/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-2857/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Register index and retrospective unattributed records authored under AID-2026-552; independent review and Owner acceptance are not asserted."
+      last_verification_note: "Register index and retrospective unattributed records authored under AID-2026-2857; independent review and Owner acceptance are not asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -42,7 +42,7 @@ document_metadata:
 # Branch Protection Change Records Register
 
 **Chinese primary**: [`README.md`](README.md)
-**Work item**: `AID-2026-552` (tracking Issue `#1946`)
+**Work item**: `AID-2026-2857` (tracking Issue `#1946`)
 
 ## Purpose and Background
 

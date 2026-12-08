@@ -9,11 +9,11 @@ document_metadata:
       approver: null
       decision_date: null
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-552/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-2857/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Executor-supplied session evidence for AID-2026-552; independent review and Owner acceptance are not asserted."
+      last_verification_note: "Executor-supplied session evidence for AID-2026-2857; independent review and Owner acceptance are not asserted."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -26,13 +26,16 @@ document_metadata:
     zh-CN: null
 ---
 
-# Session Evidence — AID-2026-552
+# Session Evidence — AID-2026-2857
 
 ## Session Identification
 
-- Work item ID: `AID-2026-552`
+- Work item ID: `AID-2026-2857`
 - Tracking Issue: `#1946`
 - Conversation reference: `conversation:6b161711-fc50-83ec-8ed3-7d4c2155b9cc`
+
+implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
+
 - Execution host: `vm-43-ubuntu` (isolated worktree `/tmp/aimba-track-a` branched from `origin/release/2026-12-09`)
 - Authorization principal: `USER-PRINCIPAL-DELEGATED`
 - Attribution: `user-authorized operator (delegated by account owner)`
