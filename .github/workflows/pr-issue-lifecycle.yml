@@ -1,0 +1,78 @@
+name: PR-Issue lifecycle
+
+on:
+  pull_request:
+    branches: [main, "release/*"]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled, closed]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Explicit lifecycle stage for train/owner events
+        required: false
+        type: choice
+        options:
+          - linked_in_review
+          - integrated_daily_branch
+          - in_release_train
+          - released_to_main
+          - returned_blocked
+      pr_number:
+        description: PR number to synchronize for an explicit lifecycle transition
+        required: true
+        type: number
+      reason:
+        description: Auditable reason or release/owner summary
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: pr-issue-lifecycle-${{ github.event.pull_request.number || inputs.pr_number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  lifecycle:
+    name: PR-Issue lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Run lifecycle unit tests
+        run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
+
+      - name: Validate PR-Issue linkage
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: python3 scripts/ci/pr_issue_lifecycle.py --validate-only
+
+      - name: Synchronize lifecycle
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          LIFECYCLE_STAGE: ${{ inputs.stage || '' }}
+          LIFECYCLE_REASON: ${{ inputs.reason || '' }}
+          DISPATCH_PR_NUMBER: ${{ inputs.pr_number || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -n "$LIFECYCLE_STAGE" ]; then args+=(--stage "$LIFECYCLE_STAGE"); fi
+          if [ -n "$DISPATCH_PR_NUMBER" ]; then args+=(--pr-number "$DISPATCH_PR_NUMBER"); fi
+          if [ -n "$LIFECYCLE_REASON" ]; then args+=(--reason "$LIFECYCLE_REASON"); fi
+          python3 scripts/ci/pr_issue_lifecycle.py "${args[@]}"

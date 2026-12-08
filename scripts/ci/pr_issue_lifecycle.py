@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""PR/Issue linkage gate and idempotent release-train lifecycle synchronization."""
+from __future__ import annotations
+import argparse, datetime as dt, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+from dataclasses import dataclass
+from typing import Callable, Iterable, Mapping, Protocol, Sequence
+
+REF_RE = re.compile(r"(?i)\b(?:closes?|fixes?|resolves?|refs?)\s*:?[ \t]+(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)")
+FENCE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
+INLINE_RE = re.compile(r"(`+).*?\1", re.S)
+EXEMPTION_LABEL = "no-issue-required"
+STAGE_LABELS = {
+ "linked_in_review":"issue-sync:in-review",
+ "integrated_daily_branch":"issue-sync:integrated",
+ "in_release_train":"issue-sync:in-train",
+ "released_to_main":"issue-sync:released",
+ "returned_blocked":"issue-sync:blocked",
+}
+STATUS_LABELS = frozenset(STAGE_LABELS.values())
+
+class ValidationError(ValueError): pass
+class GitHubAPIError(RuntimeError): pass
+class ExemptedPR(Exception): pass
+
+def _without_code(body: str) -> str:
+    kept=[]; fence=None; size=0
+    for line in body.splitlines():
+        m=FENCE_RE.match(line)
+        if fence is None:
+            if m: fence=m.group(1)[0]; size=len(m.group(1)); continue
+            kept.append(line)
+        elif m and m.group(1)[0]==fence and len(m.group(1))>=size:
+            fence=None; size=0
+    return INLINE_RE.sub("", "\n".join(kept))
+
+def parse_issue_references(body: str) -> tuple[int,...]:
+    if not isinstance(body,str): raise TypeError("PR body must be text")
+    nums=[]
+    for m in REF_RE.finditer(_without_code(body)):
+        nums.extend(int(x) for x in re.findall(r"#([1-9][0-9]*)",m.group("refs")))
+    return tuple(dict.fromkeys(nums))
+
+@dataclass(frozen=True)
+class LinkValidation:
+    valid: bool
+    issue_numbers: tuple[int,...]
+    exempt: bool=False
+    audit: str=""
+
+def validate_pr_issue_links(body: str, labels: Iterable[str]=(),
+        resolver: Callable[[int],Mapping[str,object]|None]|None=None) -> LinkValidation:
+    nums=parse_issue_references(body)
+    if EXEMPTION_LABEL in {str(x).casefold() for x in labels}:
+        return LinkValidation(True,nums,True,"EXEMPTED: no-issue-required label present; audit trace retained.")
+    if not nums:
+        raise ValidationError("PR-Issue link required: add 'Closes #123' or 'Refs #123' to the PR body, or obtain the explicit no-issue-required exemption label.")
+    if resolver:
+        bad=[]
+        for n in nums:
+            issue=resolver(n)
+            if issue is None: bad.append(f"#{n} (not found)")
+            elif "pull_request" in issue or issue.get("is_pull_request"): bad.append(f"#{n} (pull request, not an issue)")
+            elif issue.get("state") not in ("open","closed"): bad.append(f"#{n} (invalid issue state)")
+        if bad: raise ValidationError("Invalid same-repository issue reference(s): "+", ".join(bad)+". Verify each number and reference an existing Issue.")
+    return LinkValidation(True,nums,False,"VALID: "+", ".join("#"+str(n) for n in nums))
+
+class IssueClient(Protocol):
+    def get_issue(self,n:int): ...
+    def list_labels(self,n:int): ...
+    def list_comments(self,n:int): ...
+    def add_comment(self,n:int,body:str): ...
+    def add_label(self,n:int,label:str): ...
+    def remove_label(self,n:int,label:str): ...
+
+@dataclass(frozen=True)
+class LifecycleEvent:
+    pr_number:int
+    issue_numbers:tuple[int,...]
+    stage:str
+    branch:str
+    commit_sha:str
+    pr_url:str
+    reason:str=""
+    tags:tuple[str,...]=()
+    timestamp:dt.datetime|None=None
+    def __post_init__(self):
+        if self.stage not in STAGE_LABELS: raise ValueError(f"unsupported lifecycle stage: {self.stage}")
+        if self.pr_number<1 or not self.issue_numbers: raise ValueError("PR number and linked issues required")
+        if not re.fullmatch(r"[0-9a-fA-F]{40}",self.commit_sha): raise ValueError("commit_sha must be exactly 40 hexadecimal characters")
+        if not self.branch or not self.pr_url.startswith("https://"): raise ValueError("branch and HTTPS PR URL required")
+
+def render_status_comment(event:LifecycleEvent)->str:
+    stamp=event.timestamp or dt.datetime.now(dt.timezone.utc)
+    if stamp.tzinfo is None: raise ValueError("timestamp must be timezone-aware")
+    stamp=stamp.astimezone(dt.timezone.utc)
+    short=event.commit_sha[:12].lower()
+    marker=f"<!-- aimba-issue-sync:pr={event.pr_number}:stage={event.stage}:sha={short} -->"
+    return "\n".join((marker,f"### Release train status: {event.stage}",
+      f"- PR: [#{event.pr_number}]({event.pr_url})",f"- Branch: `{event.branch}`",
+      f"- Commit: `{event.commit_sha.lower()}`",
+      f"- Updated: {stamp.isoformat(timespec='seconds').replace('+00:00','Z')}",
+      f"- Reason: {event.reason.strip() or 'No additional reason supplied.'}",
+      f"- Tags: {', '.join(sorted(set(event.tags))) or 'none'}"))
+
+class LifecycleSyncEngine:
+    def __init__(self,client:IssueClient): self.client=client
+    def sync(self,event:LifecycleEvent)->tuple[int,...]:
+        body=render_status_comment(event); marker=body.splitlines()[0]; target=STAGE_LABELS[event.stage]
+        # Preflight every issue before writing to avoid a partial fan-out for invalid references.
+        for n in event.issue_numbers:
+            issue=self.client.get_issue(n)
+            if issue is None or "pull_request" in issue or issue.get("is_pull_request"):
+                raise ValidationError(f"cannot synchronize missing/non-issue #{n}")
+        for n in event.issue_numbers:
+            if not any(marker in comment for comment in self.client.list_comments(n)): self.client.add_comment(n,body)
+            labels=set(self.client.list_labels(n))
+            for old in sorted((labels & STATUS_LABELS)-{target}): self.client.remove_label(n,old)
+            if target not in labels: self.client.add_label(n,target)
+        return event.issue_numbers
+
+class GitHubRESTClient:
+    def __init__(self,repository:str,token:str,api_url:str="https://api.github.com"):
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repository): raise ValueError("repository must be owner/name")
+        self.repository=repository; self.token=token; self.api_url=api_url.rstrip("/")
+    def _request(self,method,path,payload=None):
+        data=json.dumps(payload).encode() if payload is not None else None
+        req=urllib.request.Request(self.api_url+path,data=data,method=method,headers={
+          "Accept":"application/vnd.github+json","Authorization":f"Bearer {self.token}",
+          "X-GitHub-Api-Version":"2022-11-28",**({"Content-Type":"application/json"} if data else {})})
+        try:
+            with urllib.request.urlopen(req,timeout=20) as r:
+                raw=r.read(); return json.loads(raw) if raw else None
+        except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError) as e:
+            raise GitHubAPIError(f"GitHub API {method} {path} failed: {e}") from e
+    def get_issue(self,n): return self._request("GET",f"/repos/{self.repository}/issues/{n}")
+    def _all_pages(self,path):
+        items=[]; page=1
+        while True:
+            batch=self._request("GET",f"{path}?per_page=100&page={page}")
+            if not isinstance(batch,list): raise GitHubAPIError(f"GitHub API returned a non-list for {path}")
+            items.extend(batch)
+            if len(batch)<100: return items
+            page+=1
+    def list_labels(self,n): return [x["name"] for x in self._all_pages(f"/repos/{self.repository}/issues/{n}/labels")]
+    def list_comments(self,n): return [x.get("body","") for x in self._all_pages(f"/repos/{self.repository}/issues/{n}/comments")]
+    def add_comment(self,n,body): self._request("POST",f"/repos/{self.repository}/issues/{n}/comments",{"body":body})
+    def add_label(self,n,label):
+        encoded=urllib.parse.quote(label,safe="")
+        try: self._request("GET",f"/repos/{self.repository}/labels/{encoded}")
+        except GitHubAPIError as exc:
+            if "HTTP Error 404" not in str(exc): raise
+            self._request("POST",f"/repos/{self.repository}/labels",{
+              "name":label,"color":"ededed","description":"Managed by the PR-Issue lifecycle automation"})
+        self._request("POST",f"/repos/{self.repository}/issues/{n}/labels",{"labels":[label]})
+    def get_pull_request(self,n): return self._request("GET",f"/repos/{self.repository}/pulls/{n}")
+    def pulls_for_commit(self,sha): return self._request("GET",f"/repos/{self.repository}/commits/{sha}/pulls?per_page=100")
+    def remove_label(self,n,label):
+        try: self._request("DELETE",f"/repos/{self.repository}/issues/{n}/labels/{urllib.parse.quote(label,safe='')}")
+        except GitHubAPIError as e:
+            if "HTTP Error 404" not in str(e): raise
+
+def event_from_payload(payload:Mapping[str,object],stage:str|None=None,reason:str="")->LifecycleEvent:
+    pr=payload.get("pull_request") or {}
+    if not pr: raise ValidationError("event does not contain pull_request context")
+    labels=[x.get("name","") for x in (pr.get("labels") or [])]
+    checked=validate_pr_issue_links(str(pr.get("body") or ""),labels)
+    if checked.exempt: raise ExemptedPR(checked.audit)
+    action=str(payload.get("action","")); base=str((pr.get("base") or {}).get("ref",""))
+    if stage is None:
+        if action=="closed" and pr.get("merged") and base=="main": stage="released_to_main"
+        elif action=="closed" and pr.get("merged") and base.startswith("release/"): stage="integrated_daily_branch"
+        elif any(x in labels for x in ("owner-blocked","release-blocked")): stage="returned_blocked"
+        elif "release-train" in labels: stage="in_release_train"
+        elif action=="closed" and not pr.get("merged"): stage="returned_blocked"
+        else: stage="linked_in_review"
+    head=pr.get("head") or {}
+    return LifecycleEvent(int(pr["number"]),checked.issue_numbers,stage,str(head.get("ref","unknown")),
+      str(head.get("sha","")),str(pr.get("html_url","")),reason or f"GitHub pull_request action: {action or 'workflow_dispatch'}",tuple(labels))
+
+def main(argv:Sequence[str]|None=None)->int:
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument("--event-path",default=os.environ.get("GITHUB_EVENT_PATH"))
+    p.add_argument("--stage",choices=tuple(STAGE_LABELS)); p.add_argument("--pr-number",type=int)
+    p.add_argument("--reason",default=os.environ.get("LIFECYCLE_REASON",""))
+    p.add_argument("--validate-only",action="store_true"); p.add_argument("--repository",default=os.environ.get("GITHUB_REPOSITORY",""))
+    a=p.parse_args(argv)
+    try:
+        if not a.event_path: raise ValidationError("GITHUB_EVENT_PATH/--event-path required")
+        with open(a.event_path,encoding="utf-8") as f: payload=json.load(f)
+        token=os.environ.get("GITHUB_TOKEN")
+        if not token or not a.repository: raise ValidationError("GITHUB_TOKEN and GITHUB_REPOSITORY required")
+        client=GitHubRESTClient(a.repository,token)
+        if a.validate_only:
+            event=event_from_payload(payload,a.stage,a.reason)
+            for n in event.issue_numbers:
+                issue=client.get_issue(n)
+                if issue is None or "pull_request" in issue or issue.get("state") not in ("open","closed"):
+                    raise ValidationError(f"invalid same-repository Issue #{n}")
+            print("PR-Issue validation passed: "+", ".join("#"+str(n) for n in event.issue_numbers)); return 0
+        if not payload.get("pull_request") and a.pr_number:
+            payload={"action":"workflow_dispatch","pull_request":client.get_pull_request(a.pr_number)}
+        if payload.get("ref","").startswith("refs/heads/main"):
+            sha=str((payload.get("head_commit") or {}).get("id") or payload.get("after") or "")
+            if not re.fullmatch(r"[0-9a-fA-F]{40}",sha): raise ValidationError("main push event has no valid commit SHA")
+            prs=client.pulls_for_commit(sha)
+            if not prs: raise ValidationError("no originating PR found for main promotion commit")
+            updated=[]
+            for pr in prs:
+                event=event_from_payload({"action":"closed","pull_request":pr}, "released_to_main", a.reason or "Promoted to main")
+                for n in event.issue_numbers:
+                    issue=client.get_issue(n)
+                    if issue is None or "pull_request" in issue or issue.get("state") not in ("open","closed"):
+                        raise ValidationError(f"invalid same-repository Issue #{n}")
+                updated.extend(LifecycleSyncEngine(client).sync(event))
+            print(f"Released-to-main synchronized to {len(set(updated))} Issue(s)."); return 0
+        event=event_from_payload(payload,a.stage,a.reason)
+        for n in event.issue_numbers:
+            issue=client.get_issue(n)
+            if issue is None or "pull_request" in issue or issue.get("state") not in ("open","closed"):
+                raise ValidationError(f"invalid same-repository Issue #{n}")
+        updated=LifecycleSyncEngine(client).sync(event)
+        print(f"Lifecycle stage {event.stage} synchronized to {len(updated)} issue(s)."); return 0
+    except ExemptedPR as e:
+        print(str(e)); return 0
+    except (OSError,ValueError,KeyError,TypeError,GitHubAPIError) as e:
+        print(f"::error::{e}",file=sys.stderr); return 1
+
+if __name__=="__main__": raise SystemExit(main())
