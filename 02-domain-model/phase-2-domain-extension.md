@@ -14,7 +14,7 @@ This is a **narrow extension of the existing model**, not a replacement of Phase
 
 ### Phase 1 Local-first isolation & Candidate Decision Zone
 
-Phase 1's bounded, Local-first minimal domain core is an invariant boundary: its existing structs remain source- and serialization-compatible, and Phase 2 candidate extensions MUST NOT break, rewrite, or silently widen that accepted core. Phase 2 unresolved extensions are collectively classified as the **Candidate Decision Zone**. Every `PENDING` or `OPEN` item remains undecided, unapproved, and unfrozen; none may be represented as a frozen decision or treated as authorization to implement or backport its semantics.
+The Phase 1 boundary is the bounded domain semantics in `phase-1-domain-model-freeze.md`: the minimum Event → Memory → MemoryVersion → Claim → ScopeRef → Provenance-reference loop, Scope/Permission separation, and deterministic domain validation independent of models and external services. That freeze records `DECIDED` for Phase 1 implementation scope, while its metadata still records approval as Draft and evidence verification as Unverified; it does not authorize runtime, storage integration, production implementation, or deployment. `phase-1-memory-store.md` requires a non-empty resolved Scope and states that Scope compatibility is not a permission grant. The separate `phase-1-sqlite-adapter-contract.md` decides only the tested local file-backed SQLite profile (WAL, `synchronous=FULL`, foreign keys, bounded busy timeout, and an atomic version/current-pointer/commit-log/idempotency write set); it explicitly does not establish cross-process or multi-host linearizability, distributed coordination, failover safety, production readiness, or deployment topology. In this specification, **Local-first** refers only to that bounded local persistence profile, not to a distributed or complete deployment architecture. Phase 2 MUST NOT break, rewrite, or silently widen the Phase 1 domain semantics or these evidence-bounded persistence guarantees. Phase 2 unresolved extensions are collectively classified as the **Candidate Decision Zone**. Every `PENDING` or `OPEN` item remains undecided, unapproved, and unfrozen; none may be represented as a frozen decision or treated as authorization to implement or backport its semantics.
 
 **Hard Architectural Prohibitions:**
 - MUST NOT introduce distributed 2PC, Raft, or Paxos.
@@ -310,11 +310,11 @@ Phase 2 implementation status at this branch:
 
 The Entity, Relation and Evidence Phase 1 structs remain source-compatible; their Phase 2 semantics are represented by additive extension records. Claim remains unchanged; ClaimRevision is additive. Fact construction requires a complete initial FactRevision and its required I/D placeholders.
 
-- Phase 1: implemented bounded core; this implementation does not reopen its accepted invariants.
+- Phase 1: the bounded domain core is implemented; this proposal does not reopen the semantics marked DECIDED in `phase-1-domain-model-freeze.md`. The freeze's formal approval and evidence-verification metadata remain Draft and Unverified.
 - Phase 2: the listed rows are TYPED only to the extent shown above; NOT TYPED rows remain open. The implementation is not accepted and requires independent review.
 - Phase 3: NOT ASSESSED and NOT CLAIMED COMPLETE.
 
-Phase 1's bounded Local-first invariant is locked and strictly isolated from the Phase 2 Candidate Decision Zone. The `TYPED` rows above are branch-local incremental candidate type experiments only; they do not constitute acceptance or schema freeze. No Phase 2 candidate schema or semantics may flow back into Phase 1 before the §8 unblock/exit conditions are satisfied. Distributed 2PC, Raft, Paxos, and cross-partition consensus are prohibited.
+The Phase 1 domain boundary described above remains the baseline and is strictly isolated from the Phase 2 Candidate Decision Zone. The SQLite behavior cited here is limited to the tested local file-backed adapter contract; it is not a claim about distributed operation or a complete deployment architecture. The `TYPED` rows above are branch-local incremental candidate type experiments only; they do not constitute acceptance or schema freeze. No Phase 2 candidate schema or semantics may flow back into Phase 1 before the §8 unblock/exit conditions are satisfied. Distributed 2PC, Raft, Paxos, and cross-partition consensus are prohibited.
 
 The code and tests are present on this branch. Test execution is reported separately; no self-approval or acceptance is claimed.
 ## 10. References
