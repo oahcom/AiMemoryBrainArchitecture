@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261208T193913Z-ceefa0554a0a
+work_item_id: AID-2026-1017
+actor: oahcom
+created_at: '2026-12-08T19:39:19Z'
+reason: 'Replacement PR #2897 (Issue #2858, branch fix/2858-anchored-pr-subject) merged
+  AID-2026-1017 (commit 80f75fa8a) after PR #2879 closed unmerged'
+related_pr: 2897
+claim_ref_sha: 5b36e1cddd6a52544926952ada166ff06baa1dd7
+issue_number: 2858
+source_branch: fix/2858-anchored-pr-subject
+repository: oahcom/AiMemoryBrainArchitecture
