@@ -1,6 +1,7 @@
-"""Guard the DECIDED logical-pillar to physical-crate topology in the roadmap."""
+"""Guard pure-architecture roadmap boundaries and V3 14-crate/DDL topology."""
 
 from pathlib import Path
+import re
 import tomllib
 import unittest
 
@@ -8,12 +9,43 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 CARGO_TOML = ROOT / "Cargo.toml"
 ROADMAP = ROOT / "ARCHITECTURE_ROADMAP.md"
+V3_CONTRACT_EN = (
+    ROOT / "13-engineering-decisions" / "architecture-freeze-v3-contract.en.md"
+)
+V3_CONTRACT_ZH = (
+    ROOT / "13-engineering-decisions" / "architecture-freeze-v3-contract.md"
+)
 
 EXPECTED_PHYSICAL_CRATE_COUNT = 14
+EXPECTED_BENCH_MEMBER = "benchmarks/brain-bench"
 DDL_OWNERS = (
     "crates/memory-storage-sqlite",
     "crates/memory-event-store-sqlite",
 )
+RUNTIME_CRATE = "crates/memory-runtime"
+SQLITE_DDL_RE = re.compile(r"\bCREATE\s+(?:VIRTUAL\s+)?TABLE\b", re.IGNORECASE)
+CRATE_ROW_RE = re.compile(r"^\|\s*`([^`]+)`\s*\|(.*)$", re.MULTILINE)
+
+
+def _extract_section(text: str, heading: str, next_heading_prefix: str) -> str:
+    start = text.find(heading)
+    if start == -1:
+        raise AssertionError(f"Missing required section heading: {heading}")
+
+    section_start = start + len(heading)
+    next_section = text.find(next_heading_prefix, section_start)
+    if next_section == -1:
+        return text[section_start:]
+
+    return text[section_start:next_section]
+
+
+def _extract_crate_table_rows(section: str) -> dict[str, str]:
+    rows: dict[str, str] = {}
+    for match in CRATE_ROW_RE.finditer(section):
+        member_name = match.group(1).strip()
+        rows[member_name] = match.group(2).strip()
+    return rows
 
 
 class RoadmapCrateTopologyTests(unittest.TestCase):
@@ -23,27 +55,21 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
             cls.cargo = tomllib.load(cargo_file)
 
         cls.members = cls.cargo.get("workspace", {}).get("members", [])
-        cls.section = cls._read_section_three()
+        cls.roadmap_text = ROADMAP.read_text(encoding="utf-8")
+        cls.v3_en_section = _extract_section(
+            V3_CONTRACT_EN.read_text(encoding="utf-8"),
+            "## #2180 — Workspace Architecture, Dependency DAG and Single Write Coordinator",
+            "\n## #2181 ",
+        )
+        cls.v3_zh_section = _extract_section(
+            V3_CONTRACT_ZH.read_text(encoding="utf-8"),
+            "## 3.1 `#2180` — 14-Crate（+ `brain-bench`）Workspace DAG、所有权与单一 SQLite UoW",
+            "\n## 3.2 ",
+        )
+        cls.v3_en_rows = _extract_crate_table_rows(cls.v3_en_section)
+        cls.v3_zh_rows = _extract_crate_table_rows(cls.v3_zh_section)
 
-    @staticmethod
-    def _read_section_three():
-        roadmap = ROADMAP.read_text(encoding="utf-8")
-        heading = "## 3. Logical Pillars → Physical Crates (DECIDED)"
-        start = roadmap.find(heading)
-
-        if start == -1:
-            raise AssertionError(
-                f"Missing required roadmap section heading: {heading}"
-            )
-
-        section_start = start + len(heading)
-        next_section = roadmap.find("\n## ", section_start)
-        if next_section == -1:
-            return roadmap[section_start:]
-
-        return roadmap[section_start:next_section]
-
-    def _physical_crate_directories(self):
+    def _physical_crate_directories(self) -> list[Path]:
         """Expand Cargo workspace crate-member patterns to physical crate dirs."""
         crate_directories = set()
 
@@ -65,50 +91,164 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
             "Cargo.toml workspace crates/* must resolve to exactly 14 "
             "physical crate directories containing Cargo.toml files",
         )
+        self.assertIn(
+            EXPECTED_BENCH_MEMBER,
+            self.members,
+            f"Cargo.toml workspace members must include {EXPECTED_BENCH_MEMBER}",
+        )
 
-    def test_section_three_lists_every_physical_crate(self):
+    def test_roadmap_preserves_pure_architecture_core_sections_and_v3_pointer(self):
+        required_headings = (
+            "## 0. Three-layer architecture authority boundary",
+            "### 1.4 A1-1 Fail-closed authority rules",
+            "## 2. Strategic Architecture Pillars",
+            "### 2.1 Logical Module Navigation",
+            "## 3. Five Architecture Milestones",
+            "## 8. Reference Documents",
+            "## 3. 五个架构里程碑",
+        )
+        for heading in required_headings:
+            with self.subTest(heading=heading):
+                self.assertIn(
+                    heading,
+                    self.roadmap_text,
+                    f"ARCHITECTURE_ROADMAP.md is missing required V3 pure-architecture heading: {heading}",
+                )
+
+        self.assertIn(
+            "`13-engineering-decisions/architecture-freeze-v3-contract.md`",
+            self.roadmap_text,
+            "ARCHITECTURE_ROADMAP.md must reference the normative V3 Freeze Contract",
+        )
+        self.assertNotIn(
+            "## 3. Logical Pillars → Physical Crates (DECIDED)",
+            self.roadmap_text,
+            "ARCHITECTURE_ROADMAP.md must not re-introduce the abolished physical-crate Section 3 (FC-2/FC-3)",
+        )
+
+    def test_v3_freeze_contract_declares_fourteen_physical_crates(self):
+        self.assertIn(
+            "all 14 workspace crates plus `benchmarks/brain-bench`",
+            self.v3_en_section,
+        )
+        self.assertIn(
+            "全部 14 个 workspace crates + `benchmarks/brain-bench`",
+            self.v3_zh_section,
+        )
+
+    def test_v3_freeze_contract_lists_every_physical_crate(self):
         crate_directories = self._physical_crate_directories()
 
         self.assertEqual(
             len(crate_directories),
             EXPECTED_PHYSICAL_CRATE_COUNT,
-            "Cannot validate roadmap coverage unless the workspace resolves "
+            "Cannot validate V3 contract coverage unless the workspace resolves "
             "to exactly 14 physical crates",
         )
 
-        for crate_directory in crate_directories:
+        expected_members = [crate_dir.name for crate_dir in crate_directories] + [
+            EXPECTED_BENCH_MEMBER
+        ]
+        for label, rows in (
+            ("architecture-freeze-v3-contract.en.md", self.v3_en_rows),
+            ("architecture-freeze-v3-contract.md", self.v3_zh_rows),
+        ):
+            for member_name in expected_members:
+                with self.subTest(contract=label, member=member_name):
+                    self.assertIn(
+                        member_name,
+                        rows,
+                        f"{member_name} is missing from the frozen 14-crate table in {label}",
+                    )
+
+    def test_v3_freeze_contract_declares_sqlite_ddl_owners_and_runtime_boundary(self):
+        storage_en = self.v3_en_rows["memory-storage-sqlite"]
+        self.assertIn("`SqliteUnitOfWork`", storage_en)
+        self.assertIn("canonical tables", storage_en)
+        self.assertIn("FTS5 tables", storage_en)
+
+        event_en = self.v3_en_rows["memory-event-store-sqlite"]
+        self.assertIn("Sole physical adapter for the seven Ports", event_en)
+        self.assertIn("`AdmissionStore` tables", event_en)
+        self.assertIn("strictly to share the UoW handle", event_en)
+
+        compiler_en = self.v3_en_rows["memory-compiler"]
+        self.assertIn("Removes `rusqlite`", compiler_en)
+        self.assertIn(
+            "Moves the eight `AdmissionStore` SQLite table DDL definitions to `memory-event-store-sqlite`",
+            compiler_en,
+        )
+
+        runtime_en = self.v3_en_rows["memory-runtime"]
+        self.assertIn(
+            "Depends on `memory-domain`, `memory-authorization`, and `memory-store`",
+            runtime_en,
+        )
+        self.assertIn("Sole `VerifiedReadAuthority` verification boundary", runtime_en)
+        self.assertNotIn("sqlite", runtime_en.lower())
+        self.assertNotIn("ddl", runtime_en.lower())
+
+        storage_zh = self.v3_zh_rows["memory-storage-sqlite"]
+        self.assertIn("`SqliteUnitOfWork`", storage_zh)
+        self.assertIn("canonical tables", storage_zh)
+        self.assertIn("FTS5 tables", storage_zh)
+
+        event_zh = self.v3_zh_rows["memory-event-store-sqlite"]
+        self.assertIn("7 个 Ports 的唯一物理适配器", event_zh)
+        self.assertIn("`AdmissionStore` tables", event_zh)
+        self.assertIn("共享 `SqliteUnitOfWork` handle", event_zh)
+
+        compiler_zh = self.v3_zh_rows["memory-compiler"]
+        self.assertIn("移除 `rusqlite`", compiler_zh)
+        self.assertIn("DDL 转移至 `memory-event-store-sqlite`", compiler_zh)
+
+        runtime_zh = self.v3_zh_rows["memory-runtime"]
+        self.assertIn("`memory-domain`、`memory-authorization`、`memory-store`", runtime_zh)
+        self.assertIn("`VerifiedReadAuthority` 的唯一验证边界", runtime_zh)
+        self.assertNotIn("sqlite", runtime_zh.lower())
+        self.assertNotIn("ddl", runtime_zh.lower())
+
+    def test_workspace_restricts_sqlite_ddl_strictly_to_two_owners_and_excludes_runtime(self):
+        ddl_crates = set()
+        for crate_directory in self._physical_crate_directories():
             relative_path = crate_directory.relative_to(ROOT).as_posix()
-            with self.subTest(crate=relative_path):
-                self.assertIn(
-                    f"`{relative_path}`",
-                    self.section,
-                    f"{relative_path} is missing from ARCHITECTURE_ROADMAP.md "
-                    "Section 3",
-                )
+            src_dir = crate_directory / "src"
+            if not src_dir.is_dir():
+                continue
 
-    def test_section_three_declares_fourteen_physical_crates(self):
-        self.assertIn("All 14 physical Crates", self.section)
+            for rs_file in src_dir.rglob("*.rs"):
+                if SQLITE_DDL_RE.search(rs_file.read_text(encoding="utf-8")):
+                    ddl_crates.add(relative_path)
+                    break
 
-    def test_section_three_declares_only_the_two_sqlite_ddl_owners(self):
-        for ddl_owner in DDL_OWNERS:
-            with self.subTest(ddl_owner=ddl_owner):
-                self.assertIn(
-                    f"`{ddl_owner}`",
-                    self.section,
-                    f"{ddl_owner} must be declared as a DDL owner in Section 3",
-                )
-
-        self.assertIn(
-            "DDL ownership is strictly restricted to "
-            "`crates/memory-storage-sqlite` and "
-            "`crates/memory-event-store-sqlite`",
-            self.section,
+        self.assertEqual(
+            ddl_crates,
+            set(DDL_OWNERS),
+            "SQLite DDL ownership in crates/*/src must be strictly restricted to "
+            f"{sorted(DDL_OWNERS)}, found {sorted(ddl_crates)}",
         )
-        self.assertIn(
-            "`crates/memory-runtime` owns runtime retrieval contracts only "
-            "and holds no DDL",
-            self.section,
+        self.assertNotIn(
+            RUNTIME_CRATE,
+            ddl_crates,
+            f"{RUNTIME_CRATE} owns runtime retrieval contracts only and must hold no DDL",
         )
+
+        with (ROOT / RUNTIME_CRATE / "Cargo.toml").open("rb") as runtime_cargo_file:
+            runtime_cargo = tomllib.load(runtime_cargo_file)
+        runtime_deps = set(runtime_cargo.get("dependencies", {}).keys()) | set(
+            runtime_cargo.get("dev-dependencies", {}).keys()
+        )
+        for forbidden_dep in (
+            "rusqlite",
+            "memory-storage-sqlite",
+            "memory-event-store-sqlite",
+        ):
+            with self.subTest(forbidden_dep=forbidden_dep):
+                self.assertNotIn(
+                    forbidden_dep,
+                    runtime_deps,
+                    f"{RUNTIME_CRATE}/Cargo.toml must not depend on {forbidden_dep}",
+                )
 
 
 if __name__ == "__main__":
