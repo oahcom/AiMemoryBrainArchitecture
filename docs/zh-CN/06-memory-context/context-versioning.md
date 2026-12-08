@@ -46,7 +46,7 @@ document_metadata:
 
 # 上下文版本与变更集
 
-**状态：** 不变量已裁定；对象编码与序列化策略为候选  
+**状态：** 不变量与 `ContextSnapshotCanonicalization-V1` Profile 已裁定；Transport/Wire Encoding 为候选
 **负责人：** Session G  
 **相关：** INT-P1-01、INT-P1-05、C review P2-05/P2-06
 
@@ -543,9 +543,45 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 
 本小节冻结 `06-memory-context` 的最小完备 Phase 1 Local-first MVCC 契约，并与 `01-system-architecture/system-boundaries.md`、`03-memory-brain/commit-cursor-semantics.md`、`05-memory-runtime/working-set-and-cache.md` 及 `07-agent-integration/applied-evidence-contract.md` 严格对齐：
 
-- **有序 SHA-256（`ContextSnapshotCanonicalization-V1`）：** 快照摘要必须基于已提交 `ContextEntryVersion` 的精确有序序列，经确定性、版本化规范序列化——即域分隔前缀 `context-snapshot-v1\n` 拼接 RFC 8785 (JCS) 规范 UTF-8 JSON（字符串 NFC 规范化、对象键按字典序排列、无冗余空白、整数/数值规范编码、固定模式缺失可选字段显式序列化为 `null`、`entries` 数组严格保持已提交 `ContextEntryVersion` 顺序严禁重排、嵌套无序集合按规范字符串键字典序排序）——后计算 SHA-256（`sha256:` + 64 位小写十六进制），且不包含 Delivery/Applied/Cache 等可变运行态。正式否决按 `entry_id` 无序重排及非密码学 64-bit FNV-1a 方案（`zz-draft-snapshot-hash-canonicalization.zh-CN.md` 已标记为 Rejected/Superseded）。Delta 应用必须验证 `精确 Base Snapshot -> 按序应用操作 -> 精确 Target Snapshot -> 重算 SHA-256`，确保 `Reorder` 确定性地改变快照摘要。G 侧 Context Snapshot Digest（`ContextSnapshotCanonicalization-V1`）与 H/C 侧最终推理托管区域摘要（`agent-integration/managed-region/v1+sha-256`）为两个独立摘要域，`AppliedAttestation` 必须分别绑定二者，且摘要不可替代签名、签发者或回执验证。
-- **局部幂等键与可续期心跳租约：** 唯一逻辑幂等作用域收敛为 `(principal, context_id, operation_family, caller_key)`。禁止跨 Context 全局唯一索引 `(principal, caller_key)`，允许不同会话/Context 独立使用局部递增键（如 `turn-001`）而不产生误拒；每次查询必须先认证 Principal 并完成 `context_id` 授权校验，严禁跨 Context 泄露或串扰。进行中的预留采用 Storage 权威时钟控制的**可续期心跳租约**，绑定 `(owner_id, lease_id, reservation_epoch)`，具备有界初始租约与有界单次续租上限。仅当前未过期且精确匹配 `(owner_id, lease_id, reservation_epoch)` 的活跃 owner 可原子执行 heartbeat 续租、commit 或 abort；接管仅允许在租约过期后执行，并分配新 `owner_id`/`lease_id` 且递增 `reservation_epoch`。过期、被接管或已 abort 的陈旧 owner 绝不可提交。续租不得重置 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留时间锚点。
+- **冻结的 SHA-256（`ContextSnapshotCanonicalization-V1`）：** 规范级 Canonicalization Profile 由 §14.7.1 冻结；传输/线格式编码仍为 CANDIDATE。摘要采用精确的域分离规范字节和已提交 Entry 顺序计算 SHA-256。已否决的无序 FNV-1a 草案继续保持 Superseded。Delta 应用 MUST 验证 `Exact Base Snapshot -> Apply Ordered Operations -> Exact Target Snapshot -> Recompute SHA-256`；G 快照摘要与 H/C 托管区域摘要保持为独立摘要域。
+- **局部幂等键与可续期心跳租约：** 唯一逻辑幂等作用域收敛为 `(principal, context_id, operation_family, caller_key)`。禁止跨 Context 全局唯一索引 `(principal, caller_key)`，允许不同会话/Context 独立使用局部递增键（如 `turn-001`）而不产生误拒；每次查询必须先认证 Principal 并完成 `context_id` 授权校验，严禁跨 Context 泄露或串扰。进行中的预留采用 Storage 权威时钟控制的**可续期心跳租约**，绑定 `(owner_id, lease_id, reservation_epoch)`，具备有界初始租约与有界单次续租上限。仅当前未过期且精确匹配 `(owner_id, lease_id, reservation_epoch)` 的活跃 owner 可原子执行 heartbeat 续租、commit 或 abort；接管仅允许在租约过期后执行，并分配新 `owner_id`/`lease_id` 且递增 `reservation_epoch`。过期、被接管或已 abort 的陈旧 owner 绝不可提交。续租不得重置 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留时间锚点。 Lease 等待必须有界并 fail-closed；最大等待时间、重试预算、初始/最大退避、乘数和 jitter 是 §14.7.3 定义的实现可配置 CANDIDATE 参数。耗尽预算时返回冲突/重试错误，绝不返回未提交快照。
 - **显式提交不变量：** 除 Genesis 为唯一无 Parent 例外，每次提交必须原子强制 `Parent.context_id == Child.context_id`、`Child.sequence == Parent.sequence + 1`，以及基于已解析规范 `ScopeRef` 的 Entry 级 Scope 子集校验（`entry.scope_ref ⊆ context.effective_scope`，严禁字符串前缀匹配）。
-- **统一 `ContextReadFence`：** 需要会话一致性的上下文读取接受类型化 `ContextReadFence { consistency_mode: RYW | MonotonicReads, context_id, min_context_sequence, permission_epoch, forget_fence_cursor }`。`RYW` 保证读到本次已提交写入或更新版本；`MonotonicReads` 保证同一 `context_id` 的读取序号不倒退。`permission_epoch` 由 I 验证、`forget_fence_cursor` 由 D 验证，权威不可用或验证失败必须 fail-closed；严禁跨权威游标比较、算术运算或合并为单一数字水位。
+- **统一 `ContextReadFence`：** 类型化 fence 为 `ContextReadFence { consistency_mode, context_id, context_session_id, session_generation, min_context_sequence, commit_receipt_ref, permission_epoch, forget_fence_cursor }`；RYW 必须提供 `commit_receipt_ref`，`min_context_sequence` 必须从已验证回执派生。已认证 Session 身份、原子 Session `MonotonicReads` high-water 模型及 fail-closed 规则由 §14.7.2 规范性定义。I `permission_epoch` 与 D `forget_fence_cursor` 仍分别验证为不透明值；禁止跨权威 cursor 比较、算术或合并。
 - **截断状态标记：** 每个渲染的上下文区域或内容片段必须绑定显式状态标记：`FULL`（完整内容；满足其他 C/H/I/D 证据条件时允许 Full Applied）、`COMPACTED`（保真压缩表示；不自动等同于 `FULL`）、`TRUNCATED`（内容被截断；禁止 Full Applied）或 `OMITTED`（内容未提供/省略；禁止 Full Applied）。不得仅以单一全局布尔值掩盖局部截断。
 - **Local-first 与 Phase 2 边界：** Local-first 持久化仅确立 Stored/Materialized 状态，不构成 Applied 或绕过 D/I 权威；离线或无法验证最新 D/I 权威时，暂存内容保持私有/隔离且不可对外服务。未实现的高级规划能力——**Requirement Graph**、**Overflow Planner** 与 **Compact 保真优化器**——明确划归 **Phase 2**。
+
+#### 14.7.1 冻结的 `ContextSnapshotCanonicalization-V1` 字节配置
+
+`ContextSnapshotCanonicalization-V1` 是**规范级 Canonicalization Profile**，不是传输格式。每个快照摘要 MUST 保存该 Profile 标识并按字节精确比较。**Transport/Wire Encoding**（JSON、CBOR、protobuf 等）仍为 `CANDIDATE`：实现可自行选择，但 MUST 解码为本节规定的类型化快照模型并生成相同规范摘要字节；不得直接哈希传输字节或序列化器特有输出。
+
+规范输入以且仅以 ASCII `ContextSnapshotCanonicalization-V1` 加一个 LF 字节 `0x0a` 开始（无 BOM、NUL、CR 或重复前缀）。此域与 `agent-integration/managed-region/v1+sha-256` 及 `agent-integration/applied-attestation/v1` 独立。其后为 Snapshot 对象：`0x53` + 无符号 16 位大端字段数 `15`，字段槽按固定顺序编码：`context_id`、`context_version_id`、`sequence`、`parent_version_id`、`schema_version`、`scope_fingerprint`、`canonical_watermarks`、`policy_epoch`、`committed_change_set_id`、`committed_at`、`actor_ref`、`reason`、`entry_count`、`budget_summary`、`entries`。每个字段槽先写 presence 字节：`0x00` 为缺失，`0x01` 为存在并紧跟类型化值。必需字段为 `context_id`、`context_version_id`、`sequence`、`schema_version`、`entry_count`、`entries`。显式 null 编码为 `0x01 0x00`，绝不等同缺失。未知/重复字段、缺少必需字段或类型不符 MUST 拒绝。
+
+`entries` 是保持已提交顺序的 Array；每个 Entry 对象以 `0x45` + 无符号 16 位大端字段数 `28` 开始，字段槽固定顺序为：`entry_id`、`context_id`、`memory_id`、`memory_version`、`rendering_ref`、`projection_schema_version`、`tier`、`priority`、`position`、`activation_reason`、`activation_correlation_refs`、`epistemic_status`、`lifecycle_state`、`trust`、`classification`、`source_refs`、`evidence_refs`、`content_hash`、`token_estimate`、`byte_size`、`activated_at`、`expires_at`、`valid_time`、`entry_revision`、`created_by_change_set_id`、`last_changed_by_change_set_id`、`entry_state`、`invalidation_reason`。必需 Entry 字段为 `entry_id`、`context_id`、`memory_id`、`memory_version`、`content_hash`、`entry_revision`、`entry_state`；其他字段可缺失或按 Schema 显式为 null。`entry_count` MUST 等于实际 Entry 数量。
+
+值标记固定为：`0x00` Null；`0x01` String（无符号 64 位大端 UTF-8 字节长度 + 原始字节）；`0x02` 有符号 64 位整数（8 字节二进制补码大端）；`0x03` 无符号 64 位整数（8 字节大端）；`0x04` false；`0x05` true；`0x06` Array（无符号 64 位大端元素数 + 按序递归值）；`0x07` Map（无符号 64 位大端成员数 + 每个键的无符号 64 位大端 UTF-8 字节长度、原始键字节及递归值）。Map 键必须唯一，并按原始 UTF-8 字节无符号字典序排序；所有数组（包括 `entries`、`source_refs`、`evidence_refs` 和关联引用数组）均保持原顺序，MUST NOT 排序。`sequence`、`entry_count`、`token_estimate`、`byte_size`、`entry_revision` 为无符号 64 位；`priority`、`position` 为有符号 64 位。V1 不支持浮点数；需要浮点数的 Schema 必须升级到新 Profile。Map 键必须为字符串。
+
+字符串必须是有效 UTF-8，并以原始字节参与哈希。V1 不执行 Unicode 规范化：禁止 NFC/NFD、大小写折叠、裁剪、空白或换行改写。无效 UTF-8、整数溢出、重复 Map 键或 Entry 数不一致 MUST fail-closed。嵌套 Map 同样按原始 UTF-8 字节排序，嵌套数组保持顺序。可变 Delivery/Applied/Cache/Projection/运行健康字段，以及 `snapshot_ref`、`snapshot_hash` 均排除；其余上述不可变 Snapshot 与 Entry 字段全部参与，缺失可选字段仍由 presence 字节编码。最终输入为域前缀 + Snapshot 对象字节，计算 SHA-256 并存为 `sha256:` + 64 位小写 hex。摘要不能替代签发方、签名、授权、提交回执或当前性验证。
+
+**固定测试向量（一个 Entry，完整输入 374 字节）：** Snapshot：`context_id="ctx-α"`、`context_version_id="ver-1"`、`sequence=7`、`parent_version_id=null`、`schema_version="context-v1"`、`canonical_watermarks={}`、`entry_count=1`，其他可选字段缺失。Entry：`entry_id="entry-1"`、`context_id="ctx-α"`、`memory_id="mem-1"`、`memory_version="v1"`、`position=0`、三个引用数组为空、`content_hash="sha256:" + 64 个零`、`byte_size=0`、`entry_revision=1`、`entry_state="ACTIVE"`，其他可选字段缺失。精确输入字节：
+
+```text
+436f6e74657874536e617073686f7443616e6f6e6963616c697a6174696f6e2d56310a53000f010100000000000000066374782dceb1010100000000000000057665722d310103000000000000000701000101000000000000000a636f6e746578742d76310001070000000000000000000000000001030000000000000001000106000000000000000145001c01010000000000000007656e7472792d31010100000000000000066374782dceb1010100000000000000056d656d2d3101010000000000000002763100000000010200000000000000000001060000000000000000000000000106000000000000000001060000000000000000010100000000000000477368613235363a3030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303000010300000000000000000000000103000000000000000100000101000000000000000641435449564500
+```
+
+在该输入上执行 `hashlib.sha256(input_bytes).hexdigest()` MUST 得到 `88e4bcce49538019393b2792e5615e5a81b60f5f178689f6afe2157408a2afdf`（64 位小写 hex）。
+
+**版本演进：** V1 的字段集合/顺序、类型标记、整数宽度、域前缀、UTF-8 和数组/Map 规则不可变。任何变化都必须使用新 Profile（例如 `ContextSnapshotCanonicalization-V2`）及新域前缀。V2 MUST NOT 重写、重新标记或使历史 V1 字节/摘要失效；读取方按已存 Profile ID 选择验证器，永久保留 V1 验证能力，未知 Profile 必须拒绝，禁止猜测、静默回退或将 V1 历史按 V2 重哈希。
+
+#### 14.7.2 可信 `ContextReadFence` 与 Session `MonotonicReads`
+
+`ContextReadFence` 是权威一致性请求，不是客户端断言。`RYW` MUST 携带权威 G 提交边界签发的不透明 `commit_receipt_ref`。可信回执至少绑定 `receipt_id`、issuer/key ID、已认证 `principal_id`、`context_id`、`context_session_id`、`session_generation`、`context_version_id`、已提交 `sequence`、`committed_change_set_id` 和提交结果，并由可信签发方签名或等效完整性机制认证。G MUST 验证签发者/签名、提交结果、撤销/当前性规则和请求绑定；`min_context_sequence` 只能从已验证回执的 sequence 派生。客户端自报 cursor/sequence/version ID 或未验证回执对象绝非证明，MUST NOT 满足 RYW。缺失、伪造、过期、不匹配或无法验证的回执必须拒绝。
+
+Context Session 身份为可信 Runtime/H 签发并由 I 授权的元组 `(tenant_id, principal_id, context_id, context_session_id, session_generation)`，不得由任意请求字段自报。它遵循 `05-memory-runtime/working-set-and-cache.md` §6 每 Runtime Session 独立命名空间边界；Agent、Agent Instance、Task、Session、Environment 之间不得隐式共享。新的 session generation 建立新命名空间；Session 关闭时退役其命名空间和 high-water 状态。
+
+对于 `MonotonicReads`，G MUST 按完整 Session 身份维护权威 high-water 记录，至少包含 `(high_water_sequence, high_water_context_version_id, updated_at)`。该水位仅是 G 的逐 Context sequence，绝不与 I `PermissionEpoch` 或 D `ForgetFenceCursor` 比较、合并或替代。每次读取 MUST 验证 Session/Context 授权，通过 I 验证 permission epoch、通过 D 验证 Forget fence，并读取权威不可变 ContextVersion。G MUST 在单个线性化事务/临界区内锁定或 CAS high-water：候选 sequence 低于现有水位则拒绝；否则原子推进到 `max(existing, candidate)` 并绑定精确 version ID。仅事务成功提交后才能返回快照。并发读取必须在同一 Session 键上原子串行推进；CAS 竞争失败者只可在有限预算内重读/重试，绝不可返回更低 sequence。Session generation 不符、Context 未授权或 version ID/sequence 不一致均硬拒绝。
+
+**Fail-closed：** 无法验证提交回执、建立可信 Session 身份、读取/原子推进 high-water 或获得 I/D 权威验证时，MUST 拒绝读取，MUST NOT 返回缓存、陈旧、未验证或低水位快照。RYW 和 MonotonicReads 均不得降级服务；禁止跨权威 cursor 算术或合并。
+
+#### 14.7.3 有界 Lease 等待策略（参数为 CANDIDATE）
+
+Lease 等待始终有界并 fail-closed。`max_wait_duration`、`retry_budget`、`initial_backoff`、`backoff_multiplier`、`max_backoff` 和 jitter 策略是实现可配置的 CANDIDATE 参数，而非跨实现语义常量。实现 MUST 设置有限值，同时执行时间截止和尝试次数预算；退避/jitter 不得超过上限。任一预算耗尽 MUST 返回冲突/可重试错误（例如 `LEASE_WAIT_TIMEOUT`），MUST NOT 返回未提交快照、报告成功、绕过 Lease 或削弱 owner/epoch fencing。具体参数可因部署而异，但 fail-closed 上界不可移除。

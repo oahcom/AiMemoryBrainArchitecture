@@ -68,7 +68,13 @@ Owner：G；依赖边界为 B、D、I、C/H 与 Storage/Consistency
 3. 更正、替换、移除、策略变化或 Forget 失效必须创建带明确来源/原因的后继版本，不得编辑前驱。
 4. 相同幂等 key 和相同请求 digest 重放原始 receipt/version；相同 key 但 digest 不同必须冲突。
 5. Delivery、Applied、过期、拒绝、Superseded 和重试属于追加式外部证据记录。
-6. 可信提交边界必须采用冻结规范 `ContextSnapshotCanonicalization-V1` 计算 snapshot digest：对精确有序的已提交 `ContextEntryVersion` 序列进行确定性规范序列化（严禁按 `entry_id` 重排，且排除可变 Delivery/Applied/Cache 运行态），使用 SHA-256 计算并输出 `sha256:` 前缀加 64 位小写十六进制字符串。严禁使用无序摘要或非密码学摘要（包括已正式否决的 64-bit FNV-1a 草案）。调用方提供的 digest 仅供参考，必须重新计算并比较。读取、重放与 Delta 应用（`精确 Base Snapshot -> 按序应用操作 -> 精确 Target Snapshot -> 重算 SHA-256`）均须验证 snapshot reference 与 digest 指向同一份不可变字节。该 G 侧 Context Snapshot Digest 与 H/C 侧最终推理托管区域摘要（`agent-integration/managed-region/v1+sha-256`）为两个独立摘要域，`AppliedAttestation` 必须分别绑定二者。
+6. 可信提交边界必须采用 `context-versioning.md` §14.7.1 定义的字节级冻结规范 `ContextSnapshotCanonicalization-V1` 计算 snapshot digest，包括精确域前缀、Snapshot/Entry 字段集合与顺序、类型化字节 framing、UTF-8 规则及一致性测试向量。该 Profile 使用 SHA-256，输出 `sha256:` 前缀加 64 位小写十六进制。调用方提供的 digest 仅供参考，MUST 重新计算。读取、重放与 Delta 应用（`精确 Base Snapshot -> 按序应用操作 -> 精确 Target Snapshot -> 重算 SHA-256`）均须验证 snapshot reference 与 digest 指向同一份不可变字节。G 侧 Context Snapshot Digest 与 H/C 侧托管区域摘要（`agent-integration/managed-region/v1+sha-256`）为独立摘要域，`AppliedAttestation` 必须分别绑定二者。
+
+## 冻结的规范化配置与版本兼容性
+
+规范性 `ContextSnapshotCanonicalization-V1` 字节契约定义于 `context-versioning.md` §14.7.1，并构成本决议不可变边界的一部分。Profile 标识和 SHA-256 域前缀、固定 Snapshot/Entry 字段集合与顺序、类型化 framing、UTF-8 字节处理、null 与缺失的区分、有序数组、按 UTF-8 字节排序的 Map，以及固定测试向量均已冻结。传输/线格式表示仍是实现级 `CANDIDATE`，MUST NOT 影响规范字节。可信提交边界 MUST 计算并持久化 Profile 标识与摘要；调用方摘要仅供参考，MUST 重新计算。
+
+任何语义或字节级变化都必须使用新的 Profile 和域前缀（例如 V2）。V2 MUST 保留按原始编码精确验证历史 V1 快照的能力；MUST NOT 重写、重新标记或静默重算 V1 历史。读取方按存储的 Profile 标识选择验证器，并在未知 Profile 时拒绝，不得降级或猜测 Profile。
 
 ## 违规行为
 原地修改已提交字段/Entry 顺序/内容/来源引用；将同一 Version ID/序号复用于不同内容；未提交后继版本或未验证 expected-base 就推进 head；接受不匹配的调用方 digest；在 Version 内记录 delivery/Applied/Forget 状态；以不同字节重放相同 Version 身份。
