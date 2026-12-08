@@ -12,7 +12,7 @@ document_metadata:
         value: "aa55ab3764ab0536e2b7f90729bc805fc604fbac8b170ba6eedf969dca3c9a17"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -20,7 +20,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -46,7 +46,7 @@ document_metadata:
 
 # Context Versioning and Change Sets
 
-**Status:** DECIDED invariants; CANDIDATE object encoding and serialization policy  
+**Status:** DECIDED invariants and `ContextSnapshotCanonicalization-V1` profile; CANDIDATE Transport/Wire Encoding
 **Owner:** Session G  
 **Related:** INT-P1-01, INT-P1-05, C review P2-05/P2-06
 
@@ -185,9 +185,9 @@ Only Full may set Delivery status Applied under strict semantics. Partial/Bypass
 - **DECIDED:** immutable versions, monotonic sequence, one authoritative head, explicit base/target, CAS/serialization, atomic Change Set, replayable audit.
 - **DECIDED:** Applied ties delivery + session + request + capability epoch + final boundary proof.
 - **CANDIDATE:** serialized writer per Context plus CAS.
-- **TO_VALIDATE:** snapshot/delta size, hash canonicalization, retry retention and contention.
+- **DECIDED:** ordered SHA-256 `ContextSnapshotCanonicalization-V1` (Issue #3010; unordered FNV-1a draft rejected).
+- **TO_VALIDATE:** snapshot/delta size, retry retention and contention.
 - **OPEN:** proof/digest fields (C/H); canonical revision watermark schema (D/E/F).
-
 
 ## 13. Phase 3.5 typed cursor, producer and attestation extensions
 
@@ -195,7 +195,7 @@ Only Full may set Delivery status Applied under strict semantics. Partial/Bypass
 
 | Field/reference | Authority | Semantics and constraint |
 |---|---|---|
-| CanonicalCommitCursor | D | One Brain-authority commit ordering cursor; source for canonical reconciliation, not a Context sequence |
+| CanonicalCommitCursor | D | Commit ordering within one tenant/shard partition; not a cross-partition reconciliation watermark |
 | ForgetFenceCursor | D | Opaque tuple identifying ForgetOperation, fence generation and target-set digest |
 | ProducerRegistrationSequence / ProducerRegistrationHighWater | D | D producer work ledger admission order and per-operation barrier cutoff |
 | ProducerRegistryVersion | D | Version of enabled producer classes |
@@ -564,3 +564,162 @@ Admission and commit integrity are separate requirements. Passing entry admissio
 - At the `commit_change_set` entry, admission MUST validate the authenticated Principal and the applicable Context/operation authority before any commit side effect. This check MUST NOT stand in for transaction or version-graph validation. Enforcement: **not yet enforced**.
 - At the transaction boundary, committing a ChangeSet MUST atomically persist the committed record, the immutable TargetVersion and its parent relationship, and the Context-head transition. A failed or stale commit MUST NOT leave a partial committed state. Enforcement: **not yet enforced**.
 - In the delivery state machine, an ACK MUST be validated against its authenticated Adapter instance, DeliveryId, AttemptId and ACK identity; ACK processing MUST remain idempotent and MUST NOT itself create a new Applied record or advance the Context head. Enforcement: §14.5.
+
+### 14.7 Phase 1 core MVCC convergence (Issue #3010)
+
+This subsection freezes the minimal complete Phase 1 Local-first MVCC contract for `06-memory-context` and aligns it with `01-system-architecture/system-boundaries.md`, `03-memory-brain/commit-cursor-semantics.md`, `05-memory-runtime/working-set-and-cache.md`, and `07-agent-integration/applied-evidence-contract.md`:
+
+- **Frozen SHA-256 (`ContextSnapshotCanonicalization-V1`):** The normative canonicalization profile is frozen by §14.7.1; transport/wire encoding remains CANDIDATE. The digest is SHA-256 over the exact domain-separated canonical bytes and exact committed Entry order. The rejected unordered FNV-1a draft remains superseded. Delta application MUST verify `Exact Base Snapshot -> Apply Ordered Operations -> Exact Target Snapshot -> Recompute SHA-256`; G snapshot digest and H/C managed-region digest remain separate domains.
+- **Scoped idempotency & renewable heartbeat lease:** The sole logical idempotency uniqueness scope is `(principal, context_id, operation_family, caller_key)`. Cross-Context global uniqueness on `(principal, caller_key)` is prohibited so independent sessions/Contexts may use local monotonic keys (e.g., `turn-001`) without false collisions; every lookup MUST first authenticate Principal and authorize `context_id` so cross-Context replay or leakage cannot occur. In-progress reservations use Storage-controlled **renewable heartbeat leases** bound to `(owner_id, lease_id, reservation_epoch)` with bounded initial TTL and bounded per-renewal cap measured by Storage's authoritative clock. Only the active unexpired owner matching exact `(owner_id, lease_id, reservation_epoch)` may atomically renew, commit, or abort; takeover is permitted only after expiry and increments `reservation_epoch` with fresh `owner_id`/`lease_id`. Stale, expired, superseded, or aborted owners MUST never commit. Lease renewal MUST NOT reset `outcome_recorded_at` or `committed_outcome_recorded_at` retention anchors. Lease waiting is bounded and fail-closed; maximum wait, retry budget, initial/max backoff, multiplier and jitter are implementation-configurable CANDIDATE parameters under §14.7.3. Exhaustion returns a conflict/retry error, never an uncommitted snapshot.
+- **Explicit commit invariants:** Every non-genesis commit MUST atomically enforce `Parent.context_id == Child.context_id`, `Child.sequence == Parent.sequence + 1` (genesis is the sole parentless exception), and Entry-level Scope subset validation (`entry.scope_ref ⊆ context.effective_scope`) evaluated over resolved canonical `ScopeRef` values (never string-prefix matching).
+- **Unified `ContextReadFence`:** The typed fence is `ContextReadFence { consistency_mode, context_id, context_session_id, session_generation, min_context_sequence, commit_receipt_ref, permission_epoch, forget_fence_cursor }`; `commit_receipt_ref` is mandatory for RYW and `min_context_sequence` is derived from its verified receipt. The authenticated Session identity, atomic Session `MonotonicReads` high-water model, and fail-closed rules are normative in §14.7.2. I `permission_epoch` and D `forget_fence_cursor` remain independently validated opaque values; cross-authority cursor comparison, arithmetic, or merging is forbidden.
+- **Truncation status markers:** Every rendered Context region or content slice MUST carry an explicit status marker: `FULL` (complete content; eligible for Full Applied when all other C/H/I/D predicates pass), `COMPACTED` (fidelity-preserving compacted representation; does not automatically equal `FULL`), `TRUNCATED` (content truncated; Full Applied forbidden), or `OMITTED` (content withheld/omitted; Full Applied forbidden). A single boolean MUST NOT mask partial truncation.
+- **Local-first & Phase 2 boundary:** Local-first persistence establishes Stored/Materialized state only, never Applied or authority bypass; offline/unverifiable D/I authority state remains private/quarantined and non-serving. Unimplemented advanced planners — **Requirement Graph**, **Overflow Planner**, and **Compact fidelity optimizer** — are explicitly deferred to **Phase 2**.
+
+#### 14.7.1 Frozen `ContextSnapshotCanonicalization-V1` byte profile
+
+`ContextSnapshotCanonicalization-V1` is the **normative Canonicalization Profile**, not a transport format. Its identifier MUST be stored with every digest. **Transport/Wire Encoding** (JSON, CBOR, protobuf, etc.) remains implementation-level `CANDIDATE`; a decoder MUST construct the typed model below, and different transports MUST yield identical canonical bytes. Transport bytes and serializer output are never hashed directly.
+
+**Authoritative source model.** The mapping below is checked against `crates/memory-context/src/lib.rs` (`ContextVersion`, `ContextEntryVersion`, `CanonicalWatermark`, `ContextBudgetSummary`, `ContextTier`, `EntryState`, `ContextVersionId`, `ChangeSetId`) and `crates/memory-domain/src/lib.rs` (`OpaqueId`, `ActorRef`, `TimeValue`, `TemporalRef`). The canonical Snapshot is a digest projection: it excludes `ContextVersion.snapshot_ref` and `ContextVersion.snapshot_hash` to avoid self-reference, and adds the committed `entries` Vec as its final field. Thus the projection has 15 fields. The Rust `ContextEntryVersion` has **16 fields**, not 28; the former 28-name design projection is retired as a Rust type claim (the explicit legacy-name reconciliation follows the field tables).
+
+The byte stream begins with the exact ASCII domain-separation prefix `ContextSnapshotCanonicalization-V1` followed by exactly one LF byte (`0x0a`); no BOM, NUL, CR, or extra prefix is permitted. This digest domain is distinct from `agent-integration/managed-region/v1+sha-256` and `agent-integration/applied-attestation/v1`; neither prefix nor digest may be substituted or concatenated across domains. The digest is SHA-256 over the prefix plus the Snapshot object bytes. Its stored form is exactly `sha256:` followed by 64 lowercase hexadecimal characters. A digest never substitutes for trusted issuer, signature, authorization, commit receipt, or currentness verification.
+
+### Enforcement and implementation status
+
+**Enforcement: not yet enforced.**
+
+This section defines the normative V1 snapshot canonicalization and digest contract. The current `memory-context` implementation is not yet conformant with this contract.
+
+**Current implementation (legacy):** The currently shipped `snapshot_hash` implementation sorts entries by `entry_id`, serializes the resulting collection using `serde_json`, and computes an FNV-1a 64-bit digest. Its output and ordering semantics MUST NOT be represented as or interpreted as a conformant V1 SHA-256 digest.
+
+**Supersession:** The legacy order-independent FNV-1a behavior is superseded as the normative target by the ordered, domain-separated SHA-256 V1 contract specified in this section. This supersession does not imply that the runtime implementation has already migrated.
+
+**Migration requirement:** A separately tracked implementation work item MUST cover the runtime migration, including the canonical byte encoder, domain separation, committed Entry ordering, fixed test vectors, compatibility handling, and replacement of tests that assert order independence.
+
+**Compatibility boundary:** Until that migration is implemented and verified, consumers MUST distinguish the existing legacy digest from the normative V1 digest. No compatibility or equivalence between the two digest formats is implied.
+
+**Completion criterion:** Enforcement may be marked complete only after the implementation and its tests conform to every normative V1 byte-level requirement in this section.
+
+**Type tags and scalar encodings (all lengths/counts are unsigned 64-bit big-endian):**
+
+| Tag | Type | Canonical payload |
+|---|---|---|
+| `0x00` | Null | No payload |
+| `0x01` | String | UTF-8 byte length `u64`, then exact UTF-8 bytes |
+| `0x02` | Signed integer | 8-byte two's-complement big-endian `i64` |
+| `0x03` | Unsigned integer | 8-byte big-endian `u64` |
+| `0x04` / `0x05` | Boolean false / true | No payload |
+| `0x06` | Array | Element count `u64`, then recursively encoded elements in order |
+| `0x07` | Map | Member count `u64`; each key is UTF-8 length `u64` + raw key bytes + typed value; keys unique and sorted by unsigned lexicographic raw UTF-8 bytes |
+
+Object markers are `0x53` Snapshot, `0x45` Entry, `0x57` CanonicalWatermark, `0x41` ActorRef, `0x42` ContextBudgetSummary, and `0x54` TemporalRef. An object is marker + field count `u16` big-endian + its fixed field slots in the listed order. Every slot begins with presence `0x01`, followed by its typed value. **Every field in these Rust structs is present in V1.** An `Option<T>::None` is present (`0x01`) followed by Null (`0x00`); it is not an absent slot. Presence `0x00` is reserved to distinguish an omitted field from explicit null at the framing level, but is invalid for every V1 struct field. Unknown, duplicate, missing, or wrongly typed fields MUST be rejected.
+
+**Snapshot object (`0x53`, exactly 15 fields; fixed order and authoritative Rust type):**
+
+| # | Field | Rust type | V1 value encoding | Presence / nullability |
+|---:|---|---|---|---|
+| 1 | `context_id` | `OpaqueId` (String newtype) | `0x01` String | Required, non-null |
+| 2 | `context_version_id` | `ContextVersionId` (String newtype) | `0x01` String | Required, non-null |
+| 3 | `sequence` | `u64` | `0x03` u64 | Required, non-null |
+| 4 | `parent_version_id` | `Option<ContextVersionId>` | `0x00` Null or `0x01` String | Slot required; value nullable |
+| 5 | `schema_version` | `String` | `0x01` String | Required, non-null |
+| 6 | `scope_fingerprint` | `String` | `0x01` String | Required, non-null |
+| 7 | `canonical_watermarks` | `Vec<CanonicalWatermark>` | `0x06` Array of `0x57` objects | Required, non-null; preserve Vec order |
+| 8 | `policy_epoch` | `u64` | `0x03` unsigned 64-bit | Required, non-null |
+| 9 | `committed_change_set_id` | `ChangeSetId` (String newtype) | `0x01` String | Required, non-null |
+| 10 | `committed_at` | `String` | `0x01` String | Required, non-null |
+| 11 | `actor_ref` | `ActorRef` | `0x41` object: `actor_id: OpaqueId` String | Required, non-null |
+| 12 | `reason` | `String` | `0x01` String | Required, non-null |
+| 13 | `entry_count` | `usize`, normalized to `u64` | `0x03` u64 | Required; MUST fit `u64` |
+| 14 | `budget_summary` | `ContextBudgetSummary` | `0x42` object: `entry_count: usize`, `rendered_bytes: usize`, each normalized to `0x03` u64 | Required, non-null; both MUST fit `u64` |
+| 15 | `entries` | committed `Vec<ContextEntryVersion>` | `0x06` Array of `0x45` objects | Required, non-null; exact committed Vec order |
+
+`ContextVersion.snapshot_ref` and `ContextVersion.snapshot_hash` are deliberately excluded from the canonical projection; they are external locator/digest fields and including either would create self-reference. No other `ContextVersion` field is omitted.
+
+**Entry object (`0x45`, exactly 16 fields; fixed order and authoritative `ContextEntryVersion` type):**
+
+| # | Field | Rust type | V1 value encoding | Presence / nullability |
+|---:|---|---|---|---|
+| 1 | `entry_id` | `OpaqueId` | `0x01` String | Required, non-null |
+| 2 | `memory_id` | `OpaqueId` | `0x01` String | Required, non-null |
+| 3 | `memory_version_id` | `OpaqueId` | `0x01` String | Required, non-null |
+| 4 | `revision` | `u64` | `0x03` u64 | Required, non-null |
+| 5 | `state` | `EntryState` enum | `0x01` String: `Active`, `Retracted`, `Superseded`, `Expired` | Required, non-null |
+| 6 | `tier` | `ContextTier` enum | `0x01` String: `P0`, `P1`, `P2`, `P3` | Required, non-null |
+| 7 | `priority` | `i32` | `0x02` signed `i64`, sign-extended from `i32` | Required, non-null |
+| 8 | `activation_reason` | `String` | `0x01` String | Required, non-null |
+| 9 | `rendered_content` | `String` | `0x01` String | Required, non-null |
+| 10 | `source_refs` | `Vec<OpaqueId>` | `0x06` Array of Strings | Required, non-null; preserve Vec order |
+| 11 | `evidence_refs` | `Vec<OpaqueId>` | `0x06` Array of Strings | Required, non-null; preserve Vec order |
+| 12 | `epistemic_qualifiers` | `Vec<String>` | `0x06` Array of Strings | Required, non-null; preserve Vec order |
+| 13 | `content_hash` | `String` | `0x01` String | Required, non-null |
+| 14 | `rendered_bytes` | `usize`, normalized to `u64` | `0x03` u64 | Required; MUST fit `u64` |
+| 15 | `valid_time` | `Option<TimeValue>` | Null or `TimeValue` Map (`0x07`) | Slot required; value nullable |
+| 16 | `temporal_ref` | `Option<TemporalRef>` | Null or `0x54` object | Slot required; value nullable |
+
+**Nested object and enum layouts:** `CanonicalWatermark` (`0x57`) has exactly `source: String`, `partition: String`, `revision: u64` in that order. The `canonical_watermarks` Vec MUST preserve its committed order; `validate_watermarks` rejects blank source/partition and duplicate `(source, partition)` pairs, but does not sort. `ActorRef` (`0x41`) has exactly `actor_id: OpaqueId` (String). `ContextBudgetSummary` (`0x42`) has exactly `entry_count: usize`, `rendered_bytes: usize` (both canonical `u64`). `TemporalRef` (`0x54`) has exactly `occurred_at: TimeValue`, `valid_time: TimeValue` in that order. `TimeValue` is a one-member Map: `Instant` -> String; `Interval` -> a two-member Map with `end` then `start` (raw UTF-8 key order), each String; `Unknown` -> Null. `EntryState` and `ContextTier` are encoded by their exact Rust variant names as Strings, not ordinal numbers. `OpaqueId`, `ContextVersionId`, and `ChangeSetId` are String newtypes. `usize` values are range-checked and normalized to unsigned 64-bit so the profile is architecture-independent; `i32 priority` is sign-extended to `i64`. There are no floating-point fields or Boolean fields in these structs. Arrays always preserve Vec order; in particular neither `entries` nor `canonical_watermarks` is sorted by this profile. Maps alone are sorted by raw UTF-8 key bytes. Strings MUST be valid UTF-8 and are hashed as their exact original octets. V1 performs no Unicode normalization: no NFC/NFD conversion, case folding, trimming, whitespace rewriting, or line-ending conversion is permitted. Invalid UTF-8, integer overflow, duplicate Map keys, or a mismatch between declared and actual entry count MUST fail closed.
+
+**Reconciliation matrix for all 28 retired Entry projection names:** This is a 28-row disposition matrix, not a claim that the Rust model has 28 Entry slots. Each legacy name is mapped to its authoritative Rust source and V1 encoding where one exists; otherwise it is explicitly not encoded. The canonical V1 projection remains exactly 15 Snapshot fields plus 16 actual `ContextEntryVersion` fields (31 slots total). No nonexistent field is synthesized.
+
+| # | Retired projection name | Authoritative Rust source / disposition | Rust type | V1 tag / encoding | Presence / nullability |
+|---:|---|---|---|---|---|
+| 1 | `entry_id` | `ContextEntryVersion.entry_id` | `OpaqueId` | `0x01` String | Required, non-null |
+| 2 | `context_id` | Snapshot field `ContextVersion.context_id` (#1); not an Entry slot | `OpaqueId` | Snapshot `0x01` String; not repeated in Entry | Required, non-null at Snapshot level |
+| 3 | `memory_id` | `ContextEntryVersion.memory_id` | `OpaqueId` | `0x01` String | Required, non-null |
+| 4 | `memory_version` | Renamed actual field `ContextEntryVersion.memory_version_id` | `OpaqueId` | `0x01` String | Required, non-null |
+| 5 | `rendering_ref` | No corresponding Rust field; `rendered_content` is content, not a reference | — | Not encoded | Not a field slot; Null is not applicable |
+| 6 | `projection_schema_version` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 7 | `tier` | `ContextEntryVersion.tier` | `ContextTier` enum (`P0`–`P3`) | `0x01` String using exact variant name | Required, non-null |
+| 8 | `priority` | `ContextEntryVersion.priority` | `i32` | `0x02` signed `i64`, sign-extended from `i32` | Required, non-null |
+| 9 | `position` | Implicit index in the ordered Snapshot `entries` Vec; not a struct field | — | No separate tag or slot; represented by array order | Implicit, not nullable |
+| 10 | `activation_reason` | `ContextEntryVersion.activation_reason` | `String` | `0x01` String | Required, non-null |
+| 11 | `activation_correlation_refs` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 12 | `epistemic_status` | No corresponding field; `epistemic_qualifiers` is a Vec, not a status enum | — | Not encoded | Not a field slot; Null is not applicable |
+| 13 | `lifecycle_state` | No separate field; do not duplicate or reinterpret `state` | — | Not encoded as a separate value | Not a field slot; Null is not applicable |
+| 14 | `trust` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 15 | `classification` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 16 | `source_refs` | `ContextEntryVersion.source_refs` | `Vec<OpaqueId>` | `0x06` Array of `0x01` Strings; preserve Vec order | Required, non-null |
+| 17 | `evidence_refs` | `ContextEntryVersion.evidence_refs` | `Vec<OpaqueId>` | `0x06` Array of `0x01` Strings; preserve Vec order | Required, non-null |
+| 18 | `content_hash` | `ContextEntryVersion.content_hash` | `String` | `0x01` String | Required, non-null |
+| 19 | `token_estimate` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 20 | `byte_size` | No equivalent field; `rendered_bytes` measures rendered-content UTF-8 bytes and MUST NOT be renamed to `byte_size` | — | Not encoded under this legacy name | Not a field slot; Null is not applicable |
+| 21 | `activated_at` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 22 | `expires_at` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 23 | `valid_time` | `ContextEntryVersion.valid_time` | `Option<TimeValue>` | `0x00` Null or `0x07` Map with the `TimeValue` layout | Slot required; value nullable; `None` is explicit Null |
+| 24 | `entry_revision` | Renamed actual field `ContextEntryVersion.revision` | `u64` | `0x03` unsigned 64-bit integer | Required, non-null |
+| 25 | `created_by_change_set_id` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 26 | `last_changed_by_change_set_id` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+| 27 | `entry_state` | `ContextEntryVersion.state` (the only stored Entry state) | `EntryState` enum (`Active`, `Retracted`, `Superseded`, `Expired`) | `0x01` String using exact variant name | Required, non-null |
+| 28 | `invalidation_reason` | No corresponding Rust field | — | Not encoded | Not a field slot; Null is not applicable |
+
+The retired 28-name projection is therefore not a valid Rust-backed V1 Entry shape. The seven actual Rust fields absent from that legacy projection are `memory_version_id`, `revision`, `state`, `rendered_content`, `epistemic_qualifiers`, `rendered_bytes`, and `temporal_ref`; they are covered by the authoritative 16-field Entry matrix above. Fields explicitly marked “Not encoded” MUST NOT be invented, assigned guessed types, or included in canonical bytes.
+
+**Fixed test vector (one Rust-typed Entry; exact bytes):** The Snapshot values are `context_id="ctx-α"`, `context_version_id="ver-1"`, `sequence=1`, `parent_version_id=None`, `schema_version="context-v1"`, `scope_fingerprint="scope-1"`, `canonical_watermarks=[{source:"zeta",partition:"p0",revision:3},{source:"alpha",partition:"p1",revision:4}]` (preserve this deliberately unsorted Vec order), `policy_epoch=9`, `committed_change_set_id="cs-1"`, `committed_at="2026-12-08T00:00:00Z"`, `actor_ref={actor_id:"actor-1"}`, `reason="test"`, `entry_count=1`, `budget_summary={entry_count:1,rendered_bytes:5}`. The single Entry is `{entry_id:"entry-1",memory_id:"mem-1",memory_version_id:"mv-1",revision:1,state:Active,tier:P1,priority:-2,activation_reason:"test",rendered_content:"hello",source_refs:["src-1"],evidence_refs:[],epistemic_qualifiers:["observed"],content_hash:"sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",rendered_bytes:5,valid_time:Some(Instant("2026-12-01T00:00:00Z")),temporal_ref:Some({occurred_at:Unknown,valid_time:Interval{start:"2026-12-01T00:00:00Z",end:"2026-12-02T00:00:00Z"}})}`. The `hello` UTF-8 payload is 5 bytes; `content_hash` is `sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824` as required by `content_hash_for()`. All 15 Snapshot and 16 Entry slots are present; `parent_version_id` is encoded as explicit Null. The Genesis Snapshot is the first committed ContextVersion (`sequence=1`, `parent_version_id=None`); the pre-commit empty `ContextHead` is `(version=None, sequence=0)`. The complete input including the domain prefix is:
+
+```text
+436f6e74657874536e617073686f7443616e6f6e6963616c697a6174696f6e2d56310a53000f010100000000000000066374782dceb1010100000000000000057665722d310103000000000000000101000101000000000000000a636f6e746578742d76310101000000000000000773636f70652d3101060000000000000002570003010100000000000000047a6574610101000000000000000270300103000000000000000357000301010000000000000005616c70686101010000000000000002703101030000000000000004010300000000000000090101000000000000000463732d3101010000000000000014323032362d31322d30385430303a30303a30305a01410001010100000000000000076163746f722d310101000000000000000474657374010300000000000000010142000201030000000000000001010300000000000000050106000000000000000145001001010000000000000007656e7472792d31010100000000000000056d656d2d31010100000000000000046d762d3101030000000000000001010100000000000000064163746976650101000000000000000250310102fffffffffffffffe01010000000000000004746573740101000000000000000568656c6c6f010600000000000000010100000000000000057372632d3101060000000000000000010600000000000000010100000000000000086f62736572766564010100000000000000477368613235363a3263663234646261356662306133306532366538336232616335623965323965316231363165356331666137343235653733303433333632393338623938323401030000000000000005010700000000000000010000000000000007496e7374616e74010000000000000014323032362d31322d30315430303a30303a30305a01540002010700000000000000010000000000000007556e6b6e6f776e00010700000000000000010000000000000008496e74657276616c0700000000000000020000000000000003656e64010000000000000014323032362d31322d30325430303a30303a30305a00000000000000057374617274010000000000000014323032362d31322d30315430303a30303a30305a
+```
+
+The complete input including the domain prefix is 819 bytes. On `vm-43-ubuntu`, Python `hashlib.sha256(bytes.fromhex(hex_input)).hexdigest()` was independently calculated as `2c4c3b70f418555d8a3671d7ce0e065c3fac4e4274f0a8c41770f4eb08a27c7a` (64 lowercase hex). The vector includes `canonical_watermarks` as Array `0x06`, `policy_epoch` as unsigned `u64` / `0x03`, all Snapshot slots, all 16 Entry slots, and the nested Rust types above.
+
+**Version evolution:** V1 field membership, order, object markers, type tags, integer widths, enum labels, null/presence rules, domain prefix, UTF-8 treatment, and array/map rules are immutable. Any semantic or byte change requires a separately identified `ContextSnapshotCanonicalization-V2` and a new domain prefix. V2 MUST NOT rewrite, relabel, or invalidate V1 history. Readers MUST select the verifier from the stored profile ID, retain exact V1 verification for historical snapshots, and reject unknown profiles; profile guessing, silent fallback, and rehashing V1 bytes under V2 are prohibited.
+#### 14.7.2 Trusted `ContextReadFence` and Session `MonotonicReads`
+
+`ContextReadFence` is a request for authoritative consistency, not a client assertion. For `RYW`, the caller MUST supply an opaque `commit_receipt_ref` issued by the authoritative G commit boundary. The receipt MUST be integrity-authenticated by a configured trusted issuer and bind at least `receipt_id`, issuer/key ID, authenticated `principal_id`, `context_id`, `context_session_id`, `session_generation`, `context_version_id`, committed `sequence`, `committed_change_set_id`, and commit outcome. G MUST verify the issuer/signature or equivalent authenticated receipt proof, committed outcome, revocation/currentness rules, and exact binding to the authenticated request. `min_context_sequence` is derived only from the verified receipt's committed sequence. A client-supplied sequence, cursor, version ID, or unsigned receipt-shaped object is never proof and MUST NOT advance or satisfy RYW. A missing, forged, stale, mismatched, or unverifiable receipt MUST be rejected.
+
+For every RYW read, G MUST apply the verified receipt as a hard lower-bound fence to the actual authoritative candidate `ContextVersion` before returning it. G MUST first validate `commit_receipt_ref` and extract its authenticated `context_id`, committed `context_version_id`, and committed `sequence` as `min_context_sequence`; it MUST then resolve and validate the candidate's authoritative `context_id`, `version_id`, and `sequence`, including their internal consistency. The candidate MUST belong to the receipt-bound `context_id` and MUST satisfy `candidate.sequence >= min_context_sequence`. If `candidate.sequence == min_context_sequence`, `candidate.version_id` MUST exactly equal the receipt-bound committed `context_version_id`. If `candidate.sequence > min_context_sequence`, the candidate is eligible only after its own authoritative version identity and sequence have been verified for that same Context; the receipt-bound version ID does not authorize substituting another Context or an inconsistent version. A candidate below the lower bound, any Context/version/sequence mismatch, or any inability to complete authoritative receipt or candidate validation MUST fail closed: G MUST reject the read and MUST NOT return the older candidate, a cached snapshot, or any fallback snapshot.
+
+The RYW lower-bound acceptance cases are normative:
+- **`candidate.sequence < min_context_sequence`:** reject; never return the older snapshot.
+- **`candidate.sequence == min_context_sequence`:** allow only when `candidate.context_id` matches the receipt and `candidate.version_id` exactly matches the receipt-bound `context_version_id`; otherwise reject.
+- **`candidate.sequence > min_context_sequence`:** allow only when the candidate's `context_id`, `version_id`, and `sequence` are authoritatively verified and the Context matches the receipt.
+
+The Session identity is the authenticated tuple `(tenant_id, principal_id, context_id, context_session_id, session_generation)` established by the trusted Runtime/H session authority and authorized for that Context by I. It is not accepted from arbitrary request payload fields. This key follows the per-Runtime-Session namespace boundary in `05-memory-runtime/working-set-and-cache.md` §6: no implicit sharing across Agent, Agent Instance, Task, Session, or Environment. A new session generation creates a new namespace; session close retires that namespace and its high-water state.
+
+For `MonotonicReads`, G maintains an authoritative Session high-water record keyed by that complete Session identity and containing at least `(high_water_sequence, high_water_context_version_id, updated_at)`. The watermark is G's per-Context sequence only; it MUST NOT combine, compare, increment, or substitute I `PermissionEpoch` or D `ForgetFenceCursor`. Each read MUST authenticate and authorize the Session/Context binding, validate I `permission_epoch` through I and D `forget_fence_cursor` through D, and read an authoritative immutable ContextVersion. In one linearizable transaction/critical section, G MUST lock or conditionally compare-and-swap the Session high-water record, reject a candidate whose sequence is below the stored high-water, and otherwise atomically set the high-water to `max(stored_sequence, candidate_sequence)` while binding the exact version ID. The snapshot MUST NOT be returned unless that transaction commits. Concurrent reads therefore serialize on the same Session key; a loser MUST re-read/retry within a finite implementation budget and MUST never return a lower sequence. A session-generation mismatch, unauthorized Context, or version-ID/sequence inconsistency is a hard rejection.
+
+**Fail closed:** If G cannot verify the commit receipt, establish the authenticated Session identity, read/atomically advance the high-water record, or obtain authoritative I/D validation, it MUST reject the read and MUST NOT return a cached, stale, unverified, or lower-watermark snapshot. There is no availability downgrade for RYW or MonotonicReads. Cross-authority cursor arithmetic or merging remains prohibited.
+
+#### 14.7.3 Bounded lease wait policy (CANDIDATE parameters)
+
+Lease contention waiting is always bounded and fail-closed. `max_wait_duration`, `retry_budget`, `initial_backoff`, `backoff_multiplier`, `max_backoff`, and jitter policy are implementation-configurable **CANDIDATE** parameters, not cross-implementation semantic constants. Every implementation MUST set finite values and enforce both an elapsed-time deadline and an attempt budget; jitter and backoff MUST remain within the configured maximum. Exhausting either bound MUST return a conflict/retryable error (for example `LEASE_WAIT_TIMEOUT`) and MUST NOT return an uncommitted snapshot, report success, bypass the lease, or weaken owner/epoch fencing. The exact values may differ by deployment but the fail-closed bound may not be removed.

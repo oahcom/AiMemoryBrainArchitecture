@@ -13,7 +13,7 @@ document_metadata:
         value: "24258231152e134a672a5d13c2bd7de1e70dad98774a291311b17e281f6049c5"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-090"
@@ -24,7 +24,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Owner G exact-version ACCEPT (CVI-01..08 PASS) and Architecture Governance normative design approval 2026-12-02; implementation verification remains Unverified."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -68,7 +68,13 @@ Mutable state must live outside the version object: current-head pointer; delive
 3. Correction, replacement, removal, policy change or Forget invalidation creates a successor with explicit provenance/reason; it never edits the predecessor.
 4. Same idempotency key and same request digest replays the original receipt/version. Same key with different digest conflicts.
 5. Delivery, Applied, expiry, rejection, supersession and retry are append-only external evidence records.
-6. The trusted commit boundary computes the snapshot digest over exact canonical ordered committed entries. Caller-supplied digest is advisory and must be recomputed/compared. Read/replay verifies that snapshot reference and digest identify the same immutable bytes.
+6. The trusted commit boundary computes the snapshot digest under the byte-frozen `ContextSnapshotCanonicalization-V1` profile defined in `context-versioning.md` §14.7.1, including its exact domain prefix, 15-field Snapshot projection and 16-field Rust `ContextEntryVersion` field set/order, typed byte framing, nested Rust type mappings, UTF-8 rules, and conformance vector. The superseded 28-name Entry projection is not the current Rust type and MUST NOT be encoded as such. The profile is SHA-256 and is formatted as `sha256:` plus 64 lowercase hexadecimal digits. Caller-supplied digests are advisory and MUST be recomputed. Read, replay, and Delta application (`Exact Base Snapshot -> Apply Ordered Operations -> Exact Target Snapshot -> Recompute SHA-256`) verify that snapshot reference and digest identify the same immutable bytes. The G Context Snapshot Digest is distinct from the H/C Managed Region Digest (`agent-integration/managed-region/v1+sha-256`); `AppliedAttestation` binds both independently.
+
+## Frozen canonicalization profile and version compatibility
+
+The normative `ContextSnapshotCanonicalization-V1` byte contract is defined in `context-versioning.md` §14.7.1 and is part of this immutable decision. The profile identifier and SHA-256 domain prefix, the 15-field Snapshot projection, the 16 actual Rust `ContextEntryVersion` fields (not the superseded 28-name projection), all nested Rust type mappings, field order, typed framing, UTF-8 byte treatment, null-versus-absent distinction, ordered arrays, UTF-8-byte-sorted Maps, and fixed test vector are frozen. Transport/wire representation remains an implementation-level `CANDIDATE` and MUST NOT affect canonical bytes. A trusted commit boundary MUST compute and persist the profile identifier and digest; caller-provided digests are advisory only and MUST be recomputed.
+
+Any semantic or byte-level change requires a new profile and domain prefix (for example V2). V2 MUST preserve exact verification of historical V1 snapshots as originally encoded; it MUST NOT rewrite, relabel, or silently rehash V1 history. Readers select the verifier by the stored profile identifier and reject unknown profiles without downgrade or profile guessing.
 
 ## Violations
 In-place change to committed fields/entry order/content/source refs; reuse of Version ID/sequence for different content; head movement without a committed successor and expected-base check; acceptance of a mismatched caller digest; mutation of a Version to record delivery/Applied/Forget status; replay of the same Version identity with different bytes.
@@ -84,4 +90,4 @@ In-place change to committed fields/entry order/content/source refs; reuse of Ve
 - CVI-08 PASS iff EN and ZH-CN express the same boundary and legal paths; else FAIL.
 
 ## Authority boundary
-G owns ContextVersion semantics and exact-version acceptance. B owns referenced domain-object identity/revision; D/I own Forget authority/policy; C/H own delivery and inference-boundary evidence; Storage owns physical atomicity/durability/recovery. This decision does not select storage topology, digest algorithm, wire encoding or implementation details beyond these semantic invariants. #1144 and #1151 remain OPEN until their own evidence and Owner acceptance criteria are met. No product/runtime code, tests, schemas, validators, workflows, deployment or production state is changed.
+G owns ContextVersion semantics and exact-version acceptance. B owns referenced domain-object identity/revision; D/I own Forget authority/policy; C/H own delivery and inference-boundary evidence; Storage owns physical atomicity/durability/recovery. This decision freezes the ordered SHA-256 snapshot digest algorithm (`ContextSnapshotCanonicalization-V1`, `sha256:` + 64 lowercase hex), while leaving storage topology, wire encoding, and implementation details outside these semantic invariants. #1144 and #1151 remain OPEN until their own evidence and Owner acceptance criteria are met. No product/runtime code, tests, schemas, validators, workflows, deployment or production state is changed.
