@@ -30,7 +30,7 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "H BMCP idempotency namespace, request deduplication, durable receipt, linearization and replay boundary"
-    canonical_scope_id: "bmcp-protocol/h-idempotency-replay-boundary"
+    canonical_scope_id: "protocol/h-idempotency-replay-boundary"
     canonical_scope_keywords:
       - bmcp
       - idempotency
@@ -42,7 +42,7 @@ document_metadata:
       - attempt-identity
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     zh-CN: "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
