@@ -242,11 +242,14 @@ jobs:
           set -euo pipefail
           ZERO_SHA="0000000000000000000000000000000000000000"
           if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$BASELINE_REF" = "$ZERO_SHA" ]; then
-            if [ -f .git/shallow ]; then
-              git fetch --no-tags --unshallow origin || true
+            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+              git fetch --no-tags --unshallow origin
             fi
             git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-            BASELINE_REF="$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD^)"
+            BASELINE_REF="$(git merge-base HEAD origin/main)" || {
+              echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
+              exit 2
+            }
           fi
           test -n "$BASELINE_REF" || {
             echo "INCOMPLETE: event has no authoritative base commit"
@@ -391,7 +394,14 @@ jobs:
               ZERO_SHA="0000000000000000000000000000000000000000"
               if [ "$EVENT_BEFORE" = "$ZERO_SHA" ]; then
                 git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-                BASE_SHA="$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD^)"
+                BASE_SHA="$(git merge-base HEAD origin/main)" || {
+                  echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
+                  exit 2
+                }
+                test -n "$BASE_SHA" || {
+                  echo "::error::INCOMPLETE: empty merge-base against origin/main for all-zero push before SHA" >&2
+                  exit 2
+                }
               else
                 [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]] || {
                   echo "::error::INCOMPLETE: push.before unavailable"
