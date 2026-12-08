@@ -834,6 +834,76 @@ class RustBuildRetryTest(unittest.TestCase):
         self.assertEqual(attempts[1]["classification"], "success")
         self.assertFalse(attempts[1]["retry_scheduled"])
 
+    def test_contract_case_isolated_after_full_rust_target_run(self):
+        full_output = (
+            "running 2 tests\ntest module::alpha_case ... ok\n"
+            "test module::beta_case ... ok\n\nsuccesses:\n\n"
+            "---- module::alpha_case stdout ----\nALPHA_OUTPUT\n\n"
+            "---- module::beta_case stdout ----\nBETA_OUTPUT\n"
+        )
+        isolated_output = (
+            "running 1 test\ntest module::beta_case ... ok\n\n"
+            "successes:\n\n"
+            "---- module::beta_case stdout ----\nBETA_OUTPUT\n"
+        )
+        responses = [
+            self.make_completed(0, stdout=full_output),
+            self.make_completed(0, stdout=isolated_output),
+        ]
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            with (
+                patch("subprocess.run", side_effect=responses) as mocked,
+                patch("check_rt_gates.report_subprocess_failure"),
+            ):
+                result = gate.run_rust_target(
+                    "crates/example/tests/multi_case.rs",
+                    ["alpha_case", "beta_case"],
+                    root,
+                    ["beta_case"],
+                )
+
+        state, _detail, command, exit_code, _duration_ms, attempts = result
+        self.assertEqual(state, gate.STATE_PASSED)
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(mocked.call_count, 2)
+        self.assertEqual(
+            [attempt["case_name"] for attempt in attempts],
+            [None, "beta_case"],
+        )
+        self.assertEqual(
+            [attempt["isolated"] for attempt in attempts],
+            [False, True],
+        )
+        self.assertIn("running 2 tests", attempts[0]["stdout"])
+        self.assertIn("running 1 test", attempts[1]["stdout"])
+        self.assertIn(" beta_case -- ", command)
+        self.assertTrue(all("--show-output" in call.args[0] for call in mocked.call_args_list))
+
+    def test_contract_registry_selectors_are_mapped_to_rust_targets(self):
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            registry_path = root / "scripts/ci/rt_contract.json"
+            registry_path.parent.mkdir(parents=True)
+            registry_path.write_text(
+                json.dumps({
+                    "gates": [{
+                        "command": [
+                            "cargo", "test", "--offline",
+                            "--manifest-path", "crates/example/Cargo.toml",
+                            "--test", "multi_case", "beta_case", "--",
+                            "--exact", "--nocapture",
+                        ]
+                    }]
+                }),
+                encoding="utf-8",
+            )
+            selectors = gate.contract_selectors_by_target(root)
+        self.assertEqual(
+            selectors,
+            {"crates/example/tests/multi_case.rs": ["beta_case"]},
+        )
+
     def test_assertion_failure_does_not_retry(self):
         assertion_failure = self.make_completed(
             101,

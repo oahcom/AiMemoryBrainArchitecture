@@ -1154,8 +1154,14 @@ def run_rust_target(
     relative: str,
     cases: list[str],
     repo_root: Path,
+    isolated_cases: list[str] | None = None,
 ) -> tuple[Any, ...]:
-    """Run one Rust integration target with build-only retry."""
+    """Run the whole Rust target, then isolate contract-selected cases.
+
+    The whole-target run preserves normal RT coverage. Contract-selected cases
+    are additionally run one at a time so their libtest stdout cannot be
+    confused with another test's unescaped captured output.
+    """
     parts = Path(relative).parts
 
     if len(parts) < 4 or parts[0] != "crates":
@@ -1169,163 +1175,161 @@ def run_rust_target(
         )
 
     manifest = repo_root / parts[0] / parts[1] / "Cargo.toml"
-    command = [
-        "cargo",
-        "test",
-        "--manifest-path",
-        str(manifest),
-        "--test",
-        Path(relative).stem,
-        "--",
-        "--include-ignored",
-        "--show-output",
+    base_command = [
+        "cargo", "test", "--manifest-path", str(manifest),
+        "--test", Path(relative).stem,
     ]
-    rendered = shlex.join(command)
-
     started = time.monotonic()
     attempts: list[dict[str, Any]] = []
-    completed: subprocess.CompletedProcess | None = None
+    rendered_commands: list[str] = []
 
-    for attempt_number in range(1, MAX_RUST_BUILD_ATTEMPTS + 1):
-        attempt_started = time.monotonic()
+    def run(command: list[str], case_name: str | None, isolated: bool):
+        rendered_commands.append(shlex.join(command))
+        completed = None
+        for attempt_number in range(1, MAX_RUST_BUILD_ATTEMPTS + 1):
+            attempt_started = time.monotonic()
+            try:
+                completed = subprocess.run(
+                    command,
+                    cwd=str(repo_root),
+                    capture_output=True,
+                    text=True,
+                    timeout=RUN_TIMEOUT_SECONDS,
+                    check=False,
+                )
+            except (OSError, subprocess.SubprocessError) as exc:
+                return None, f"runner unavailable: {exc}"
 
-        try:
-            completed = subprocess.run(
-                command,
-                cwd=str(repo_root),
-                capture_output=True,
-                text=True,
-                timeout=RUN_TIMEOUT_SECONDS,
-                check=False,
+            attempt_duration_ms = int(
+                (time.monotonic() - attempt_started) * 1000
             )
-        except (OSError, subprocess.SubprocessError) as exc:
-            duration_ms = int(
-                (time.monotonic() - started) * 1000
+            retryable = is_retryable_rust_build_failure(completed)
+            retry_scheduled = (
+                retryable and attempt_number < MAX_RUST_BUILD_ATTEMPTS
             )
-            return (
-                STATE_NOT_RUNNABLE,
-                f"runner unavailable: {exc}",
-                rendered,
-                None,
-                duration_ms,
-                attempts,
-            )
+            if completed.returncode == 0:
+                classification = "success"
+            elif retryable:
+                classification = "build_failure"
+            else:
+                classification = "test_or_non_build_failure"
 
-        attempt_duration_ms = int(
-            (time.monotonic() - attempt_started) * 1000
-        )
-
-        retryable = is_retryable_rust_build_failure(completed)
-
-        retry_scheduled = (
-            retryable
-            and attempt_number < MAX_RUST_BUILD_ATTEMPTS
-        )
-
-        if completed.returncode == 0:
-            classification = "success"
-        elif retryable:
-            classification = "build_failure"
-        else:
-            classification = "test_or_non_build_failure"
-
-        attempts.append(
-            {
+            attempts.append({
                 "attempt": attempt_number,
+                "case_name": case_name,
+                "isolated": isolated,
                 "exit_code": completed.returncode,
                 "classification": classification,
                 "retry_scheduled": retry_scheduled,
                 "duration_ms": attempt_duration_ms,
                 "stdout": completed.stdout or "",
                 "stderr": completed.stderr or "",
-            }
+            })
+            if completed.returncode != 0:
+                report_subprocess_failure(relative, completed)
+            if not retry_scheduled:
+                break
+            print(
+                f"RT BUILD RETRY: {relative} "
+                f"case={case_name or '*'} "
+                f"attempt={attempt_number} "
+                f"exit_code={completed.returncode} "
+                f"next_attempt={attempt_number + 1}/"
+                f"{MAX_RUST_BUILD_ATTEMPTS}"
+            )
+        return completed, None
+
+    full_command = base_command + ["--", "--include-ignored", "--show-output"]
+    completed, error = run(full_command, None, False)
+    if error:
+        return (
+            STATE_NOT_RUNNABLE, error, " && ".join(rendered_commands), None,
+            int((time.monotonic() - started) * 1000), attempts,
         )
-
-        if completed.returncode != 0:
-            report_subprocess_failure(relative, completed)
-
-        if not retry_scheduled:
-            break
-
-        print(
-            f"RT BUILD RETRY: {relative} "
-            f"attempt={attempt_number} "
-            f"exit_code={completed.returncode} "
-            f"next_attempt={attempt_number + 1}/"
-            f"{MAX_RUST_BUILD_ATTEMPTS}"
-        )
-
-    duration_ms = int((time.monotonic() - started) * 1000)
-
     if completed is None:
         return (
-            STATE_NOT_RUNNABLE,
-            f"{relative}: no subprocess result recorded",
-            rendered,
-            None,
-            duration_ms,
-            attempts,
+            STATE_NOT_RUNNABLE, f"{relative}: no subprocess result recorded",
+            " && ".join(rendered_commands), None,
+            int((time.monotonic() - started) * 1000), attempts,
         )
-
-    libtest_head = re.split(r"(?m)^(?:successes|failures):\s*$", completed.stdout or "", maxsplit=1)[0]
-    executed = set(PASSED_CASE_PATTERN.findall(libtest_head))
-
     if completed.returncode != 0:
         return (
-            STATE_FAILED,
-            (
-                f"{relative}: recorded run exited "
-                f"{completed.returncode} after "
-                f"{len(attempts)} attempt(s)"
-            ),
-            rendered,
-            completed.returncode,
-            duration_ms,
-            attempts,
+            STATE_FAILED, f"{relative}: recorded run exited {completed.returncode}",
+            " && ".join(rendered_commands), completed.returncode,
+            int((time.monotonic() - started) * 1000), attempts,
         )
 
-    if not cases:
-        if executed:
-            return (
-                STATE_PASSED,
-                f"{relative}: executed {len(executed)} case(s)",
-                rendered,
-                0,
-                duration_ms,
-                attempts,
-            )
-
-        return (
-            STATE_NOT_RUNNABLE,
-            f"{relative}: no test case executed",
-            rendered,
-            0,
-            duration_ms,
-            attempts,
-        )
-
+    libtest_head = re.split(
+        r"(?m)^(?:successes|failures):\s*$",
+        completed.stdout or "",
+        maxsplit=1,
+    )[0]
+    executed = set(PASSED_CASE_PATTERN.findall(libtest_head))
     missing = [
-        name for name in cases
-        if name not in executed
+        case for case in cases
+        if not any(name == case or name.endswith("::" + case) for name in executed)
     ]
-
     if missing:
         return (
             STATE_NOT_RUNNABLE,
             f"{relative}: cases never executed: {', '.join(missing)}",
-            rendered,
-            0,
-            duration_ms,
-            attempts,
+            " && ".join(rendered_commands), 0,
+            int((time.monotonic() - started) * 1000), attempts,
         )
+    if not cases and not executed:
+        return (
+            STATE_NOT_RUNNABLE, f"{relative}: no test case executed",
+            " && ".join(rendered_commands), 0,
+            int((time.monotonic() - started) * 1000), attempts,
+        )
+
+    for selector in dict.fromkeys(isolated_cases or []):
+        command = base_command + [selector, "--", "--include-ignored", "--show-output"]
+        isolated_result, error = run(command, selector, True)
+        if error:
+            return (
+                STATE_NOT_RUNNABLE, error, " && ".join(rendered_commands), None,
+                int((time.monotonic() - started) * 1000), attempts,
+            )
+        if isolated_result is None:
+            return (
+                STATE_NOT_RUNNABLE, f"{relative}: no isolated result for {selector}",
+                " && ".join(rendered_commands), None,
+                int((time.monotonic() - started) * 1000), attempts,
+            )
+        if isolated_result.returncode != 0:
+            return (
+                STATE_FAILED,
+                f"{relative}: isolated case {selector} exited {isolated_result.returncode}",
+                " && ".join(rendered_commands), isolated_result.returncode,
+                int((time.monotonic() - started) * 1000), attempts,
+            )
+        isolated_head = re.split(
+            r"(?m)^(?:successes|failures):\s*$",
+            isolated_result.stdout or "",
+            maxsplit=1,
+        )[0]
+        isolated_executed = PASSED_CASE_PATTERN.findall(isolated_head)
+        matching = [
+            name for name in isolated_executed
+            if name == selector or name.endswith("::" + selector)
+        ]
+        # Cargo filters are substring matches. If one filter selects multiple
+        # cases, this output is ambiguous and cannot attest a selector.
+        if len(isolated_executed) != 1 or len(matching) != 1:
+            return (
+                STATE_NOT_RUNNABLE,
+                f"{relative}: isolated filter {selector!r} executed "
+                f"{len(isolated_executed)} case(s), expected exactly one matching case",
+                " && ".join(rendered_commands), 0,
+                int((time.monotonic() - started) * 1000), attempts,
+            )
 
     return (
         STATE_PASSED,
-        f"{relative}: executed {', '.join(cases)}",
-        rendered,
-        0,
-        duration_ms,
-        attempts,
+        f"{relative}: executed {', '.join(cases) if cases else str(len(executed)) + ' case(s)'}",
+        " && ".join(rendered_commands), 0,
+        int((time.monotonic() - started) * 1000), attempts,
     )
 
 
@@ -1434,6 +1438,46 @@ def run_python_target(
     )
 
 
+def contract_selectors_by_target(repo_root: Path) -> dict[str, list[str]]:
+    """Read contract-selected Cargo cases that need isolated stdout evidence."""
+    path = repo_root / "scripts/ci/rt_contract.json"
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            registry = json.load(handle)
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return {}
+
+    found: dict[str, list[str]] = {}
+    gates = registry.get("gates") if isinstance(registry, dict) else None
+    if not isinstance(gates, list):
+        return found
+    for gate in gates:
+        command = gate.get("command") if isinstance(gate, dict) else None
+        if not isinstance(command, list) or not command or command[0] != "cargo":
+            continue
+        manifest = None
+        test_stem = None
+        test_index = None
+        for index, token in enumerate(command):
+            if token == "--manifest-path" and index + 1 < len(command):
+                manifest = command[index + 1]
+            elif token == "--test" and index + 1 < len(command):
+                test_stem = command[index + 1]
+                test_index = index + 2
+        if not manifest or not test_stem or test_index is None or "--" not in command:
+            continue
+        separator = command.index("--")
+        selector = next(
+            (token for token in command[test_index:separator] if not token.startswith("-")),
+            None,
+        )
+        if not selector or "--exact" not in command[separator + 1:]:
+            continue
+        target = (Path(manifest).parent / "tests" / f"{test_stem}.rs").as_posix()
+        found.setdefault(target, []).append(selector)
+    return found
+
+
 def run_discovered_tests(
     discovered: list[tuple[str, str]],
     repo_root: Path,
@@ -1450,6 +1494,7 @@ def run_discovered_tests(
     commands: list[str] = []
     duration_ms = 0
     all_attempts: list[dict[str, Any]] = []
+    contract_selectors = contract_selectors_by_target(repo_root)
 
     for relative, cases in grouped.items():
         target = repo_root / relative
@@ -1459,6 +1504,7 @@ def run_discovered_tests(
                 relative,
                 cases,
                 repo_root,
+                contract_selectors.get(relative, []),
             )
         elif target.suffix == ".py":
             record = run_python_target(
