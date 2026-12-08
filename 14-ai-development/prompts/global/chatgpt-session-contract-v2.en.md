@@ -2,24 +2,30 @@
 document_metadata:
   steward: "Architecture Governance"
   domain: "ai-development"
-  role: "reference"
+  role: "normative-standard"
   lifecycle:
     approval:
-      decision_status: "Draft"
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "Architecture Governance"
+      decision_date: "2026-12-08"
+      approved_version:
+        scheme: "content-hash"
+        value: "4506bc17adbb2eb3a89173a28fb3ca8c7c2216182f05c4adeb2379a7927ecd97"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
-      evidence_reference: []
+      approval_applicability: "Applicable-To-Current-Version"
+      evidence_reference:
+        - "PR #2717 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2717"
+        - "PR #2790 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2790"
+        - "PR #2933 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2933"
+        - "PR #3033 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3033"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: null
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -29,13 +35,16 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Non-Canonical"
-    canonical_scope: null
-    canonical_scope_id: null
-    canonical_scope_keywords: []
+    canonical_status: "Canonical"
+    canonical_scope: "Global ChatGPT Session Contract v2 — English canonical normative contract"
+    canonical_scope_id: "ai-development/chatgpt-session-contract-v2"
+    canonical_scope_keywords:
+      - "chatgpt-session-contract-v2"
+      - "chatgpt session contract"
+      - "english"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
     source: null
     en: null
