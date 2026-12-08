@@ -2,18 +2,30 @@
 """Unit tests for scripts/governance/check_protection_change_records.py (Issue #1946)."""
 from __future__ import annotations
 
-import json
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 import yaml
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY_ROOT / "scripts" / "governance"))
 
 import check_protection_change_records as pcr  # noqa: E402
+
+
+def _rewrite_both(ledger: Path, mutator) -> None:
+    for fname in ("README.md", "README.en.md"):
+        path = ledger / "records" / fname
+        txt = path.read_text(encoding="utf-8")
+        m = pcr.FRONTMATTER_RE.match(txt)
+        assert m is not None
+        doc = pcr.load_yaml_strict(m.group(1))
+        mutator(doc["pcr_records"])
+        new_fm = yaml.safe_dump(doc, sort_keys=False)
+        path.write_text(f"---\n{new_fm}---\n{txt[m.end():]}", encoding="utf-8")
 
 
 class ProtectionChangeRecordsTests(unittest.TestCase):
@@ -25,8 +37,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
         return dst
 
     def test_committed_ledger_passes(self) -> None:
-        errors = pcr.validate_ledger(pcr.DEFAULT_LEDGER_DIR)
-        self.assertEqual(errors, [])
+        self.assertEqual(pcr.validate_ledger(pcr.DEFAULT_LEDGER_DIR), [])
 
     def test_valid_attributable_append_record_passes(self) -> None:
         ledger = self.make_copy()
@@ -46,9 +57,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
             "evidence_refs": ["Issue #1946"],
             "rationale": "Authorized protection tightening backed by AID-2026-552.",
         }
-        (ledger / "records" / "PCR-2026-005.yaml").write_text(
-            yaml.safe_dump(new_rec, sort_keys=False), encoding="utf-8"
-        )
+        _rewrite_both(ledger, lambda recs: recs.append(new_rec))
         self.assertEqual(pcr.validate_ledger(ledger), [])
 
     def test_new_unattributable_record_fails_closed(self) -> None:
@@ -69,18 +78,13 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
             "evidence_refs": ["Issue #1946"],
             "rationale": "Should not allow new unattributable records.",
         }
-        (ledger / "records" / "PCR-2026-005.yaml").write_text(
-            yaml.safe_dump(bad, sort_keys=False), encoding="utf-8"
-        )
+        _rewrite_both(ledger, lambda recs: recs.append(bad))
         errors = pcr.validate_ledger(ledger)
         self.assertTrue(any("restricted to historical records" in e for e in errors), errors)
 
     def test_unattributable_with_fabricated_actor_fails_closed(self) -> None:
         ledger = self.make_copy()
-        path = ledger / "records" / "PCR-2026-001.yaml"
-        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-        doc["actor"] = "guessed-user"
-        path.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
+        _rewrite_both(ledger, lambda recs: recs[0].__setitem__("actor", "guessed-user"))
         errors = pcr.validate_ledger(ledger)
         self.assertTrue(any("actor: null" in e for e in errors), errors)
 
@@ -102,9 +106,7 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
             "evidence_refs": ["Issue #1946"],
             "rationale": "Missing AID.",
         }
-        (ledger / "records" / "PCR-2026-005.yaml").write_text(
-            yaml.safe_dump(bad, sort_keys=False), encoding="utf-8"
-        )
+        _rewrite_both(ledger, lambda recs: recs.append(bad))
         errors = pcr.validate_ledger(ledger)
         self.assertTrue(any("valid work_item_id" in e for e in errors), errors)
 
@@ -126,43 +128,37 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
             "evidence_refs": ["Issue #1946"],
             "rationale": "Skipped 005.",
         }
-        (ledger / "records" / "PCR-2026-006.yaml").write_text(
-            yaml.safe_dump(bad, sort_keys=False), encoding="utf-8"
-        )
+        _rewrite_both(ledger, lambda recs: recs.append(bad))
         errors = pcr.validate_ledger(ledger)
         self.assertTrue(any("non-contiguous" in e for e in errors), errors)
 
     def test_missing_historical_record_fails_closed(self) -> None:
         ledger = self.make_copy()
-        (ledger / "records" / "PCR-2026-004.yaml").unlink()
+        _rewrite_both(ledger, lambda recs: recs.pop())
         errors = pcr.validate_ledger(ledger)
         self.assertTrue(any("missing required historical drift record" in e for e in errors), errors)
 
     def test_extra_field_fails_closed(self) -> None:
         ledger = self.make_copy()
-        path = ledger / "records" / "PCR-2026-002.yaml"
-        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-        doc["unexpected_key"] = "bad"
-        path.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
+        _rewrite_both(ledger, lambda recs: recs[1].__setitem__("unexpected_key", "bad"))
         errors = pcr.validate_ledger(ledger)
         self.assertTrue(any("unexpected field" in e for e in errors), errors)
 
     def test_duplicate_yaml_key_fails_closed(self) -> None:
         ledger = self.make_copy()
-        path = ledger / "records" / "PCR-2026-001.yaml"
-        original = path.read_text(encoding="utf-8")
-        path.write_text(original + "actor: forged-override\n", encoding="utf-8")
+        path = ledger / "records" / "README.md"
+        txt = path.read_text(encoding="utf-8").replace(
+            "    actor: null\n", "    actor: null\n    actor: forged-override\n", 1
+        )
+        path.write_text(txt, encoding="utf-8")
         errors = pcr.validate_ledger(ledger)
         self.assertTrue(any("duplicate key" in e for e in errors), errors)
 
     def test_schema_required_fields_drift_fails_closed(self) -> None:
         ledger = self.make_copy()
-        schema_path = ledger / "schema.json"
-        schema_doc = json.loads(schema_path.read_text(encoding="utf-8"))
-        schema_doc["required"] = ["record_id"]
-        schema_path.write_text(json.dumps(schema_doc), encoding="utf-8")
-        errors = pcr.validate_ledger(ledger)
-        self.assertTrue(any("do not match validator REQUIRED_FIELDS" in e for e in errors), errors)
+        with patch.dict(pcr.PCR_RECORD_SCHEMA, {"required": ["record_id"]}):
+            errors = pcr.validate_ledger(ledger)
+        self.assertTrue(any("drifted from REQUIRED_FIELDS" in e for e in errors), errors)
 
 
 if __name__ == "__main__":
