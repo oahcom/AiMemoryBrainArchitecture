@@ -466,9 +466,9 @@ Full Applied 要求满足 C 的最终请求谓词，并且 H 证据记录绑定�
 | Context Remove（G 操作） | 在新的 ContextVersion 中设置成员关系墓碑 | 旧版本保持不可变；新版本省略该成员关系 | 重新添加该成员关系的旧 delta/snapshot 被拒绝/取代 | 包含已移除成员关系的待处理投递被取代 | 历史 Applied 引用仍是历史记录；它不会变成 Canonical Forget |
 
 规则：
-1. Forget 抑制和权限拒绝在协调工作之前生效；任何读取/规划/编辑/快照/delta/重放/投递/应用路径都不得（MUST NOT）等待新的 ContextVersion。
+1. Forget 抑制和权限拒绝在协调工作之前生效；任何读取/规划/编辑/快照/delta/重放/投递/应用路径都不得等待新的 ContextVersion。
 2. 规范取代和 Scope 变更需要精确的所有者解析；G 不得臆造后继身份或扩大 Scope。
-3. Context Remove 只改变 G 的成员关系。**CV-45** — 它不得创建 D ForgetOperation、推进 D ForgetFence，或被报告为规范删除。
+3. Context Remove 只改变 G 的成员关系。**CV-45** — 它不得（MUST NOT）创建 D ForgetOperation、推进 D ForgetFence，或被报告为规范删除。
 4. 历史 ContextVersion、ChangeSet、Delivery 和 ACK 记录只能按照 I 策略保留，并且不得保留可重构的已遗忘明文。
 5. 新的安全 ContextVersion 是一个新的不可变版本，具有新的序列号、提交时观察到的 parent=head、经过重新授权的精确引用、当前类型化权威向量以及新的依赖/发布回执。绝不修改旧版本或重置序列号。
 
@@ -544,11 +544,11 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 本小节冻结 `06-memory-context` 的最小完备 Phase 1 Local-first MVCC 契约，并与 `01-system-architecture/system-boundaries.md`、`03-memory-brain/commit-cursor-semantics.md`、`05-memory-runtime/working-set-and-cache.md` 及 `07-agent-integration/applied-evidence-contract.md` 严格对齐：
 
 - **冻结的 SHA-256（`ContextSnapshotCanonicalization-V1`）：** 规范级 Canonicalization Profile 由 §14.7.1 冻结；传输/线格式编码仍为 CANDIDATE。摘要采用精确的域分离规范字节和已提交 Entry 顺序计算 SHA-256。已否决的无序 FNV-1a 草案继续保持 Superseded。Delta 应用 MUST 验证 `Exact Base Snapshot -> Apply Ordered Operations -> Exact Target Snapshot -> Recompute SHA-256`；G 快照摘要与 H/C 托管区域摘要保持为独立摘要域。
-- **局部幂等键与可续期心跳租约：** 唯一逻辑幂等作用域收敛为 `(principal, context_id, operation_family, caller_key)`。禁止（MUST NOT）跨 Context 全局唯一索引 `(principal, caller_key)`，允许不同会话/Context 独立使用局部递增键（如 `turn-001`）而不产生误拒；每次查询必须（MUST）先认证 Principal 并完成 `context_id` 授权校验，严禁（MUST NOT）跨 Context 泄露或串扰。进行中的预留采用 Storage 权威时钟控制的**可续期心跳租约**，绑定 `(owner_id, lease_id, reservation_epoch)`，具备有界初始租约与有界单次续租上限。仅当前未过期且精确匹配 `(owner_id, lease_id, reservation_epoch)` 的活跃 owner 可原子执行 heartbeat 续租、commit 或 abort；接管仅允许在租约过期后执行，并分配新 `owner_id`/`lease_id` 且递增 `reservation_epoch`。过期、被接管或已 abort 的陈旧 owner 绝不可提交。续租不得重置 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留时间锚点。 Lease 等待必须（MUST）有界并 fail-closed；最大等待时间、重试预算、初始/最大退避、乘数和 jitter 是 §14.7.3 定义的实现可配置 CANDIDATE 参数。耗尽预算时返回冲突/重试错误，绝不返回未提交快照。
+- **局部幂等键与可续期心跳租约：** 唯一逻辑幂等作用域收敛为 `(principal, context_id, operation_family, caller_key)`。禁止跨 Context 全局唯一索引 `(principal, caller_key)`，允许不同会话/Context 独立使用局部递增键（如 `turn-001`）而不产生误拒；每次查询必须（MUST）先认证 Principal 并完成 `context_id` 授权校验，严禁跨 Context 泄露或串扰。进行中的预留采用 Storage 权威时钟控制的**可续期心跳租约**，绑定 `(owner_id, lease_id, reservation_epoch)`，具备有界初始租约与有界单次续租上限。仅当前未过期且精确匹配 `(owner_id, lease_id, reservation_epoch)` 的活跃 owner 可原子执行 heartbeat 续租、commit 或 abort；接管仅允许在租约过期后执行，并分配新 `owner_id`/`lease_id` 且递增 `reservation_epoch`。过期、被接管或已 abort 的陈旧 owner MUST never commit。续租 MUST NOT 重置 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留时间锚点。Lease 等待必须有界并 fail-closed；最大等待时间、重试预算、初始/最大退避、乘数和 jitter 是 §14.7.3 定义的实现可配置 CANDIDATE 参数。耗尽预算时返回冲突/重试错误，绝不返回未提交快照。
 - **显式提交不变量：** 除 Genesis 为唯一无 Parent 例外，每次提交必须（MUST）原子强制 `Parent.context_id == Child.context_id`、`Child.sequence == Parent.sequence + 1`，并执行 Entry 级 Scope 包含校验：`context.effective_scope ⊆ entry.scope_refs`；校验必须（MUST）基于完整类型化身份的规范 `ScopeRef`（严禁字符串前缀匹配）。
 - **Scope 来源与 V1 绑定：** `ContextCandidate.scope_refs` 是准入阶段从 `memory_version_id` 精确标识的不可变规范 `MemoryVersion` 中相关 Claim 所携带的 ScopeRef 解析得到的投影；调用方提供的 Scope 标签/提示及可变 `Memory` 记录均不具权威性。准入阶段必须（MUST）针对该固定版本解析并校验这些引用；提交阶段必须（MUST）按同一 `memory_version_id` 重新解析，并验证候选投影未发生变化。已提交的 `ContextEntryVersion` 通过既有 `memory_version_id` 绑定该不可变来源；冻结的 V1 16 字段结构有意不内联 `scope_refs`。读取方/协调方必须（MUST）解析同一固定 `MemoryVersion` 以恢复 Entry Scope 集合，然后再执行 `context.effective_scope ⊆ entry.scope_refs`。将 `scope_refs` 加入序列化/规范化 Entry 会改变 V1 profile，严格禁止；任何此类结构变更都必须另行版本化（例如 V2），不得静默修改 V1。
 - **统一 `ContextReadFence`：** 类型化 fence 为 `ContextReadFence { consistency_mode, context_id, context_session_id, session_generation, min_context_sequence, commit_receipt_ref, permission_epoch, forget_fence_cursor }`；RYW 必须提供 `commit_receipt_ref`，`min_context_sequence` 必须从已验证回执派生。已认证 Session 身份、原子 Session `MonotonicReads` high-water 模型及 fail-closed 规则由 §14.7.2 规范性定义。I `permission_epoch` 与 D `forget_fence_cursor` 仍分别验证为不透明值；禁止跨权威 cursor 比较、算术或合并。
-- **截断状态标记：** 每个渲染的上下文区域或内容片段必须绑定显式状态标记：`FULL`（完整内容；满足其他 C/H/I/D 证据条件时允许 Full Applied）、`COMPACTED`（保真压缩表示；不自动等同于 `FULL`）、`TRUNCATED`（内容被截断；禁止 Full Applied）或 `OMITTED`（内容未提供/省略；禁止 Full Applied）。不得仅以单一全局布尔值掩盖局部截断。
+- **截断状态标记：** 每个渲染的上下文区域或内容片段必须绑定显式状态标记：`FULL`（完整内容；满足其他 C/H/I/D 证据条件时允许 Full Applied）、`COMPACTED`（保真压缩表示；不自动等同于 `FULL`）、`TRUNCATED`（内容被截断；禁止 Full Applied）或 `OMITTED`（内容未提供/省略；禁止 Full Applied）。不得（MUST NOT）仅以单一全局布尔值掩盖局部截断。
 - **Local-first 与 Phase 2 边界：** Local-first 持久化仅确立 Stored/Materialized 状态，不构成 Applied 或绕过 D/I 权威；离线或无法验证最新 D/I 权威时，暂存内容保持私有/隔离且不可对外服务。未实现的高级规划能力——**Requirement Graph**、**Overflow Planner** 与 **Compact 保真优化器**——明确划归 **Phase 2**。
 
 #### 14.7.1 冻结的 `ContextSnapshotCanonicalization-V1` 字节规范
