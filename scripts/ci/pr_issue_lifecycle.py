@@ -238,8 +238,32 @@ class GitHubIssueClient:
         except GitHubAPIError as e:
             if "HTTP Error 404" not in str(e): raise
 
+def _is_pr_merged(pr:Mapping[str,object])->bool:
+    if "merged" in pr:
+        return bool(pr.get("merged"))
+    return bool(pr.get("merged_at"))
+
+def _validate_explicit_stage(stage:str,pr:Mapping[str,object],base:str,verified_push_branch:str|None=None)->None:
+    merged=_is_pr_merged(pr)
+    if stage=="released_to_main":
+        if not merged:
+            raise ValidationError("released_to_main requires a merged pull request")
+        if verified_push_branch=="main":
+            if base!="main" and not base.startswith("release/"):
+                raise ValidationError(f"released_to_main requires base 'main' or 'release/*' on main push, got {base!r}")
+        elif base!="main":
+            raise ValidationError(f"released_to_main requires base branch 'main', got {base!r}")
+    elif stage=="integrated_daily_branch":
+        if not merged:
+            raise ValidationError("integrated_daily_branch requires a merged pull request")
+        if not base.startswith("release/"):
+            raise ValidationError(f"integrated_daily_branch requires a 'release/*' base branch, got {base!r}")
+        if verified_push_branch and base!=verified_push_branch:
+            raise ValidationError(f"integrated_daily_branch base {base!r} does not match pushed branch {verified_push_branch!r}")
+
 def event_from_payload(payload:Mapping[str,object],stage:str|None=None,reason:str="",
-        resolver:Callable[[int],Mapping[str,object]|None]|None=None)->LifecycleEvent:
+        resolver:Callable[[int],Mapping[str,object]|None]|None=None,
+        verified_push_branch:str|None=None)->LifecycleEvent:
     pr=payload.get("pull_request") or {}
     if not pr: raise ValidationError("event does not contain pull_request context")
     labels=[x.get("name","") for x in (pr.get("labels") or [])]
@@ -249,13 +273,16 @@ def event_from_payload(payload:Mapping[str,object],stage:str|None=None,reason:st
     reference_details=parse_issue_reference_details(body)
     closing_issue_numbers=tuple(number for number,is_closing in reference_details if is_closing)
     action=str(payload.get("action","")); base=str((pr.get("base") or {}).get("ref",""))
+    merged=_is_pr_merged(pr)
     if stage is None:
-        if action=="closed" and pr.get("merged") and base=="main": stage="released_to_main"
-        elif action=="closed" and pr.get("merged") and base.startswith("release/"): stage="integrated_daily_branch"
+        if action=="closed" and merged and base=="main": stage="released_to_main"
+        elif action=="closed" and merged and base.startswith("release/"): stage="integrated_daily_branch"
         elif any(x in labels for x in ("owner-blocked","release-blocked")): stage="returned_blocked"
         elif "release-train" in labels: stage="in_release_train"
-        elif action=="closed" and not pr.get("merged"): stage="returned_blocked"
+        elif action=="closed" and not merged: stage="returned_blocked"
         else: stage="linked_in_review"
+    else:
+        _validate_explicit_stage(stage,pr,base,verified_push_branch=verified_push_branch)
     head=pr.get("head") or {}
     return LifecycleEvent(int(pr["number"]),checked.issue_numbers,stage,str(head.get("ref","unknown")),
       str(head.get("sha","")),str(pr.get("html_url","")),reason or f"GitHub pull_request action: {action or 'workflow_dispatch'}",
@@ -294,18 +321,32 @@ def main(argv:Sequence[str]|None=None)->int:
                 raise ValidationError(f"lifecycle sync is not enabled for pushed branch {branch!r}")
             commit_ids=[str(item.get("id","")) for item in (payload.get("commits") or [])]
             commit_ids.append(str((payload.get("head_commit") or {}).get("id") or payload.get("after") or ""))
+            pushed_commits={sha.lower() for sha in commit_ids if re.fullmatch(r"[0-9a-fA-F]{40}",sha)}
             prs_by_number={}
-            for sha in dict.fromkeys(commit_ids):
-                if not re.fullmatch(r"[0-9a-fA-F]{40}",sha):
-                    continue
+            for sha in dict.fromkeys(c.lower() for c in commit_ids if re.fullmatch(r"[0-9a-fA-F]{40}",c)):
                 for pr in client.pulls_for_commit(sha):
+                    if not _is_pr_merged(pr):
+                        continue
+                    pr_base=str((pr.get("base") or {}).get("ref",""))
+                    if branch=="main":
+                        if pr_base!="main" and not pr_base.startswith("release/"):
+                            continue
+                    elif pr_base!=branch:
+                        continue
+                    merge_sha=str(pr.get("merge_commit_sha") or "").lower()
+                    head_sha=str((pr.get("head") or {}).get("sha") or "").lower()
+                    if merge_sha:
+                        if merge_sha not in pushed_commits:
+                            continue
+                    elif head_sha not in pushed_commits:
+                        continue
                     prs_by_number[int(pr["number"])]=pr
             if not prs_by_number:
-                raise ValidationError(f"no originating PR found for {branch} push commits")
+                raise ValidationError(f"no qualifying merged PR found for {branch} push commits")
             updated=[]
             for pr in prs_by_number.values():
                 lifecycle_event=event_from_payload({"action":"closed","pull_request":pr},push_stage,
-                    a.reason or f"Promoted to {branch}")
+                    a.reason or f"Promoted to {branch}",verified_push_branch=branch)
                 for n in lifecycle_event.issue_numbers:
                     issue=client.get_issue(n)
                     if issue is None or "pull_request" in issue or issue.get("state") not in ("open","closed"):

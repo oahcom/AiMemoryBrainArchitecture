@@ -264,6 +264,7 @@ class LifecycleTests(unittest.TestCase):
                         "number": 42,
                         "body": f"{keyword} #1",
                         "labels": [],
+                        "merged": True,
                         "base": {"ref": "main"},
                         "head": {"ref": "feature/work", "sha": SHA},
                         "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
@@ -275,6 +276,101 @@ class LifecycleTests(unittest.TestCase):
                 self.assertEqual(client.issues[1]["state"], "closed")
                 self.assertEqual(client.closed_issue_calls, [1])
 
+    def test_explicit_released_to_main_rejects_unmerged_or_non_main_pr(self):
+        unmerged_payload = {
+            "action": "workflow_dispatch",
+            "pull_request": {
+                "number": 42, "body": "Closes #1", "labels": [], "merged": False,
+                "base": {"ref": "main"}, "head": {"ref": "feature/work", "sha": SHA},
+                "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
+            },
+        }
+        with self.assertRaisesRegex(ValidationError, "requires a merged pull request"):
+            event_from_payload(unmerged_payload, "released_to_main")
+
+        wrong_base_payload = {
+            "action": "workflow_dispatch",
+            "pull_request": {
+                "number": 42, "body": "Closes #1", "labels": [], "merged": True,
+                "base": {"ref": "release/2026-12-09"}, "head": {"ref": "feature/work", "sha": SHA},
+                "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
+            },
+        }
+        with self.assertRaisesRegex(ValidationError, "requires base branch 'main'"):
+            event_from_payload(wrong_base_payload, "released_to_main")
+
+    def test_explicit_integrated_daily_branch_rejects_unmerged_or_non_release_pr(self):
+        unmerged = {
+            "action": "workflow_dispatch",
+            "pull_request": {
+                "number": 42, "body": "Closes #1", "labels": [], "merged": False,
+                "base": {"ref": "release/2026-12-09"}, "head": {"ref": "feature/work", "sha": SHA},
+                "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
+            },
+        }
+        with self.assertRaisesRegex(ValidationError, "requires a merged pull request"):
+            event_from_payload(unmerged, "integrated_daily_branch")
+
+        non_release = {
+            "action": "workflow_dispatch",
+            "pull_request": {
+                "number": 42, "body": "Closes #1", "labels": [], "merged": True,
+                "base": {"ref": "main"}, "head": {"ref": "feature/work", "sha": SHA},
+                "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
+            },
+        }
+        with self.assertRaisesRegex(ValidationError, r"requires a 'release/\*' base branch"):
+            event_from_payload(non_release, "integrated_daily_branch")
+
+    def test_release_push_filters_open_wrong_base_and_foreign_merge_prs(self):
+        other_sha = "b" * 40
+        open_pr = {
+            "number": 101, "body": "Closes #1", "labels": [], "merged_at": None,
+            "base": {"ref": "release/2026-12-09"}, "head": {"ref": "feat/open", "sha": SHA},
+            "merge_commit_sha": SHA,
+            "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/101",
+        }
+        wrong_base_pr = {
+            "number": 102, "body": "Closes #1", "labels": [], "merged_at": "2026-12-08T10:00:00Z",
+            "base": {"ref": "release/2026-12-08"}, "head": {"ref": "feat/old", "sha": SHA},
+            "merge_commit_sha": SHA,
+            "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/102",
+        }
+        foreign_merge_pr = {
+            "number": 103, "body": "Closes #1", "labels": [], "merged_at": "2026-12-08T10:00:00Z",
+            "base": {"ref": "release/2026-12-09"}, "head": {"ref": "feat/foreign", "sha": SHA},
+            "merge_commit_sha": other_sha,
+            "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/103",
+        }
+        qualifying_pr = {
+            "number": 104, "body": "Closes #2", "labels": [], "merged_at": "2026-12-08T11:00:00Z",
+            "base": {"ref": "release/2026-12-09"}, "head": {"ref": "feat/valid", "sha": SHA},
+            "merge_commit_sha": SHA,
+            "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/104",
+        }
+        client = FakeIssueClient()
+        client.pull_requests = [open_pr, wrong_base_pr, foreign_merge_pr, qualifying_pr]
+        push_payload = {
+            "ref": "refs/heads/release/2026-12-09",
+            "commits": [{"id": SHA}],
+            "head_commit": {"id": SHA},
+            "after": SHA,
+        }
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8") as event_file:
+            json.dump(push_payload, event_file)
+            event_file.flush()
+            with mock.patch.dict(os.environ, {
+                "GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "test-token",
+                "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+            }, clear=False), mock.patch(
+                "scripts.ci.pr_issue_lifecycle.GitHubIssueClient", return_value=client
+            ):
+                self.assertEqual(main(["--event-path", event_file.name]), 0)
+        self.assertEqual(client.comments[1], [])
+        self.assertEqual(client.labels[1], set())
+        self.assertEqual(len(client.comments[2]), 1)
+        self.assertEqual(client.labels[2], {STAGE_LABELS["integrated_daily_branch"]})
+
     def test_released_to_main_does_not_close_refs_issue(self):
         payload = {
             "action": "closed",
@@ -282,6 +378,7 @@ class LifecycleTests(unittest.TestCase):
                 "number": 42,
                 "body": "Refs #1",
                 "labels": [],
+                "merged": True,
                 "base": {"ref": "main"},
                 "head": {"ref": "feature/work", "sha": SHA},
                 "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
