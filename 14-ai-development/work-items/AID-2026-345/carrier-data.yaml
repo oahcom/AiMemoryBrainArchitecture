@@ -175,7 +175,7 @@ modules:
     supports: 'irreversibility: Cache Fill Publication Gate 要求当目标/lineage 被 D ForgetFence 覆盖或权威状态推进/不可用时，必须丢弃/隔离 staged entry 并 fail-closed，禁止发布、暴露或后续复用。concurrency_state: 明确要求在验证与对外可见发布之间采用原子条件边界，防止 T1 check → T2 advance → T3 publish 并发竞争窗口。'
   - path_line: 05-memory-runtime/working-set-and-cache.md:102
     quote: '2. Block candidate generation and cache return for the target immediately, including in-flight results.'
-    supports: 'concurrency_state: Forget 立即阻止目标的候选生成及缓存返回，包括已经处于 in-flight 的结果；该行不证明物理擦除、派生缓存清理或 Working Set 引用移除，那些保证由此条与 Cache Fill Publication Gate 各自承担。'
+    supports: 'concurrency_state: Forget 立即阻止目标的候选生成及缓存返回，包括已经处于 in-flight 的结果；该行不证明物理擦除、派生缓存清理或 Working Set 引用移除（派生缓存失效与 Working Set 清理分属同节其他步骤，物理擦除与全局 Forget 完成不由 Runtime 承担）。'
   evidence_gap: null
 - id: G
   scores:
