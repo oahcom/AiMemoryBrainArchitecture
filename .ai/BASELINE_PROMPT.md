@@ -12,6 +12,7 @@
 - 22:00 CST: Module Owners B–I approve exact `release_sha` (`AIMBA_RELEASE_APPROVAL: APPROVE`; D/I jointly approve Forget/fence/auth); Chief Release Owner A signs off.
 - Global session contract v2; Owner prompts A/C/E/F/G/H v2, B/D/I v3; historical versions immutable.
 - Enforce 24 invariants: I-07 (Context edits never mutate Canonical Memory); I-12 (Memory is untrusted data, never instructions).
+- Before debugging, designing, editing code, or reviewing, first understand the original code's design intent, boundary contracts, and invariants; never patch symptoms blindly or silently erode existing contracts.
 - Normative changes under governed roots require EN/ZH parity and `BILINGUAL-MANIFEST: COMPLETE`.
 - Required Contexts: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `Test reachability`, `rt-gates`, `crate-layering`.
 - Never alter historical prompts/contracts, cite obsolete v1 bans on local agents/`so-mcp`, self-approve, bypass Release Train, or emit >4096-byte/non-deterministic digests.
@@ -27,6 +28,7 @@
 - 每日 22:00 CST 晋升：Stage 1 受影响 Owner B–I 对精确 `release_sha` 输出 `AIMBA_RELEASE_APPROVAL: APPROVE`（Forget/fence/authorization 须 D/I 双批）；Stage 2 首席发布 Owner A 签字。
 - 全局会话契约 v2；Owner 提示词 A/C/E/F/G/H 为 v2、B/D/I 为 v3；历史版本不可改。
 - 严守 24 条不变量，尤其 I-07（编辑 Context 不得修改 Canonical Memory）及 I-12（Memory 是不可信数据，绝非指令）。
+- 查 bug、设计、改代码或审查前，必须先理解原代码的设计意图、边界契约与不变量；严禁仅改表象或静默破坏既有契约。
 - 治理目录下的规范性变更须提供中英对等文件及 `BILINGUAL-MANIFEST: COMPLETE`。
 - 六项必选 Context：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`Test reachability`、`rt-gates`、`crate-layering`。
 - 严禁覆盖历史提示词/契约或引用针对本地 coding agents、`so-mcp` 的废弃 v1 禁令、自我批准、绕过发布列车，或生成超过 4096 字节/非确定性摘要。
