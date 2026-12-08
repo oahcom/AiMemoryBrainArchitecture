@@ -189,7 +189,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         )
         self.assertEqual(cmd[:2], ["sudo", "-n"])
         self.assertIn("unshare", cmd)
-        for flag in ("--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net"):
+        for flag in ("--mount", "--pid", "--ipc", "--fork", "--kill-child", "--mount-proc", "--net"):
             self.assertIn(flag, cmd)
         self.assertNotIn("--map-root-user", cmd)
         for is_root, use_sudo in ((True, False), (False, False)):
@@ -201,6 +201,9 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 is_root=is_root,
             )
             self.assertIn("--kill-child", alt_cmd)
+            self.assertIn("--ipc", alt_cmd)
+            if not is_root:
+                self.assertIn("--keep-caps", alt_cmd)
 
     def test_cleanup_refuses_symlink_swap_and_preserves_host_permissions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -246,14 +249,27 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             base_sha = _init_repo(repo)
             seen_timeouts: list[float] = []
 
-            def _timeout_runner(*_args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+            def _pre_ready_timeout(*_args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
                 seen_timeouts.append(float(kwargs["timeout"]))  # type: ignore[arg-type]
                 raise subprocess.TimeoutExpired(cmd="fake", timeout=float(kwargs["timeout"]))  # type: ignore[arg-type]
 
-            res = run_isolated_candidate(repo, base_sha, base_sha, ["echo", "x"], runner=_timeout_runner, timeout_s=5.0)
-            self.assertEqual(res.returncode, 124)
-            self.assertIn("CANDIDATE_TIMEOUT", res.stderr)
-            self.assertEqual(seen_timeouts, [25.0])
+            pre = run_isolated_candidate(repo, base_sha, base_sha, ["echo", "x"], runner=_pre_ready_timeout, timeout_s=5.0)
+            self.assertEqual(pre.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+            self.assertIn(ISOLATION_UNAVAILABLE_TOKEN, pre.stderr)
+
+            def _post_ready_timeout(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+                command = list(args[0])  # type: ignore[arg-type]
+                config_path = Path(command[command.index("-c") + 2])
+                import json
+                config = json.loads(config_path.read_text(encoding="utf-8"))
+                Path(config["ready_marker"]).write_text("READY\n", encoding="utf-8")
+                seen_timeouts.append(float(kwargs["timeout"]))  # type: ignore[arg-type]
+                raise subprocess.TimeoutExpired(cmd="fake", timeout=float(kwargs["timeout"]))  # type: ignore[arg-type]
+
+            post = run_isolated_candidate(repo, base_sha, base_sha, ["echo", "x"], runner=_post_ready_timeout, timeout_s=5.0)
+            self.assertEqual(post.returncode, 124)
+            self.assertIn("CANDIDATE_TIMEOUT", post.stderr)
+            self.assertEqual(seen_timeouts, [25.0, 25.0])
 
     def test_readonly_bind_remount_preserves_existing_flags(self) -> None:
         from candidate_isolation import (MS_BIND, MS_REMOUNT, MS_RDONLY, MS_NOSUID, MS_NODEV,
@@ -276,8 +292,28 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             self.assertFalse(any(Path(p) == export or Path(p) in export.parents for p in targets))
             self.assertFalse(any(Path(p) == scratch or Path(p) in scratch.parents for p in targets))
             self.assertIn("/home/runner", targets)
+            self.assertIn("/var/tmp", targets)
+            self.assertIn("/dev/shm", targets)
+            self.assertIn("/var/crash", targets)
+            self.assertIn("/var/metrics", targets)
             self.assertIn("/run", targets)
             self.assertNotIn("/var/run", targets)
+
+    def test_mask_targets_include_marker_and_home_and_reject_mandatory_collisions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo, export, scratch, marker = (root / name for name in ("repo", "export", "scratch", "marker"))
+            for path in (repo, export, scratch, marker):
+                path.mkdir()
+            custom_home = root / "custom-home"
+            custom_home.mkdir()
+            targets = _mask_targets(repo, export, scratch, {"HOME": str(custom_home)}, marker_dir=marker)
+            self.assertIn(str(marker.resolve()), targets)
+            self.assertIn(str(custom_home.resolve()), targets)
+            self.assertIn("/var/tmp", targets)
+            self.assertIn("/dev/shm", targets)
+            with self.assertRaises(ValueError):
+                _mask_targets(repo, export, scratch, {}, marker_dir=export)
 
     def test_mask_targets_keeps_sensitive_homes_masked_and_preserves_interpreter_ro(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -343,6 +379,13 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         from candidate_isolation import _WRAPPER_SCRIPT
         self.assertIn("MS_MOVE", _WRAPPER_SCRIPT)
         self.assertIn('mount(libc, os.fsencode(scratch), b"/tmp", None, MS_MOVE, None)', _WRAPPER_SCRIPT)
+        self.assertIn('os.open(src, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)', _WRAPPER_SCRIPT)
+        self.assertIn('f"/proc/self/fd/{src_fd}".encode()', _WRAPPER_SCRIPT)
+        self.assertIn('PR_SET_DUMPABLE, 0', _WRAPPER_SCRIPT)
+        self.assertIn('os.getresuid()', _WRAPPER_SCRIPT)
+        self.assertIn('os.getresgid()', _WRAPPER_SCRIPT)
+        self.assertIn('os.getgroups()', _WRAPPER_SCRIPT)
+        self.assertIn('os.readlink("/proc/self")', _WRAPPER_SCRIPT)
         self.assertIn('mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND, None)', _WRAPPER_SCRIPT)
         self.assertNotIn('mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND | MS_REC, None)', _WRAPPER_SCRIPT)
         self.assertIn('p != target and p.startswith(target.rstrip("/") + "/")', _WRAPPER_SCRIPT)
@@ -378,6 +421,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 cfg = json.loads(config_path.read_text(encoding="utf-8"))
                 observed.update(cfg)
                 temp_root = Path(cfg["scratch_dir"]).parent
+                observed["marker_dir"] = str(Path(cfg["ready_marker"]).parent.resolve())
                 self.assertEqual(temp_root.parent, Path("/tmp"))
                 self.assertEqual(stat.S_IMODE(temp_root.stat().st_mode), 0o755)
                 self.assertTrue(Path(cfg["src_dir"]).is_dir())
@@ -395,6 +439,11 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             self.assertIn("/home/runner", observed["mask_targets"])
             self.assertIn("/workspace/repo", observed["mask_targets"])
             self.assertIn(str(repo.resolve()), observed["mask_targets"])
+            self.assertIn(observed["marker_dir"], observed["mask_targets"])
+            self.assertIn("/var/tmp", observed["mask_targets"])
+            self.assertIn("/dev/shm", observed["mask_targets"])
+            self.assertTrue(observed["preserve_ro_targets"] is not None)
+            self.assertIn("ipc", observed["parent_ns"])
 
     def test_missing_ready_marker_is_always_fail_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -466,6 +515,10 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "assert os.environ.get('TMPDIR', '').endswith('/scratch/tmp')",
                 "libc = ctypes.CDLL(None, use_errno=True)",
                 "assert libc.prctl(39, 0, 0, 0, 0) == 1, 'PR_GET_NO_NEW_PRIVS must be 1'",
+                "assert libc.prctl(3, 0, 0, 0, 0) == 0, 'PR_GET_DUMPABLE must be 0'",
+                "assert os.getuid() != 0 and os.geteuid() != 0 and os.getgid() != 0 and os.getegid() != 0",
+                "assert all(group != 0 for group in os.getgroups())",
+                "assert os.readlink('/proc/self') == str(os.getpid())",
                 "assert int(next(line.split()[1] for line in open('/proc/self/status') if line.startswith('CapEff:')), 16) == 0",
                 "assert 'GITHUB_TOKEN' not in os.environ and 'GH_TOKEN' not in os.environ",
                 "assert os.environ.get('PR_NUMBER') == '2810'",
@@ -478,10 +531,13 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "assert any(p != '/tmp' and os.path.commonpath((p, repo_path)) == p and p in mountpoints for p in mask_candidates), 'original repo path or an ancestor must be a mountpoint'",
                 "assert os.path.ismount('/root')",
                 "assert os.path.ismount('/tmp')",
+                "assert os.path.ismount('/var/tmp')",
+                "assert os.path.ismount('/dev/shm')",
                 f"assert not os.path.exists({repo_str!r})",
                 "assert os.path.exists('/var') and os.path.exists('/etc/hosts')",
                 "assert os.path.isdir('/home')",
                 "assert os.listdir(os.environ['TMPDIR']) == []",
+                "open('/tmp/sandbox_ephemeral_probe', 'w').write('ephemeral')",
                 "if shutil.which('sudo'):",
                 "    r = subprocess.run(['sudo', '-n', 'true'], capture_output=True, check=False)",
                 "    assert r.returncode != 0, 'sudo -n must fail under PR_SET_NO_NEW_PRIVS'",
@@ -510,6 +566,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             )
             self.assertEqual(res.returncode, 0, msg=res.stderr)
             self.assertIn("ISOLATION_OK", res.stdout)
+            self.assertFalse(Path("/tmp/sandbox_ephemeral_probe").exists(), "isolated /tmp writes must not persist on host")
 
             # Verify anti-spoofing: candidate cannot reach/unlink ready_marker and printing ISOLATION_UNAVAILABLE keeps exit 1.
             res_spoof = run_isolated_candidate(
