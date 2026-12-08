@@ -43,39 +43,44 @@ document_metadata:
 # 历史 Schema 退场与校验器收敛治理契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- 源版本：a93013d35a4e1c31f08cf6509d588e931f0822ef
+- 源版本：1bed1799221131630186731c9767f89ccd72cf73
 - 对应英文：[Historical Schema Retirement and Validator Governance](../../en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
-**权威与范围：** `08-bmcp-protocol/` 下的协议生命周期治理契约，追踪 Issue #3132（关联 #1873、#3104、#3122）。与 #3122 的 6x6 版本生命周期对齐互补，确立 canonical 版本冻结规则、非 canonical 历史 Schema 只读归档/退场周期及校验器收敛标准，防止 `08-bmcp-protocol/` 目录继续无界膨胀。
+**权威与范围：** `08-bmcp-protocol/` 下的协议目录治理契约，追踪 Issue #3132（关联 #1873、#3104、#3122）。本文件**不引入第二套平行生命周期状态机**，而是将历史 Schema 冻结、退场与校验器收敛规则严格投影至 `08-bmcp-protocol/version-lifecycle-state-machine.md` 定义的权威 **六态 BMCP 生命周期** 与机器登记簿 `08-bmcp-protocol/version-release-policy.yaml`。
 
-## 1. Canonical 版本冻结规则
+## 1. Canonical 与 Phase 1 基线冻结规则
 
-1. **单一活跃 Canonical 基线：** 在任意发布基线上，由 `08-bmcp-protocol/version-release-policy.yaml` 唯一指定当前活跃的 canonical 协议版本。
-2. **冻结后不可变性：** 协议版本一旦进入 `Active-Canonical`，其规范性 JSON Schema、线协议错误码与一致性测试向量即原地冻结。任何破坏性或增量 Schema 变更必须分配新协议版本，严禁原地篡改已冻结 Schema 文件。
-3. **强制摘要钉固：** 每个 canonical Schema 制品必须在发布策略清单中登记其精确内容 SHA-256 摘要及归属校验器入口。
+1. **权威槽位严格分离：** 依据 `version-lifecycle-state-machine.md`（§2、§4），`Phase 1 Baseline`（当前为 `bmcp.coc-jf10-unified-1.2.17`）与 `Canonical Current`（当前为 `NOT_DECLARED`，全局至多一个）是 `version-release-policy.yaml` 中两个独立语义槽位，严禁将 `Phase 1 Baseline` 别名化或推断为 `Canonical Current`。
+2. **保留登记簿封闭枚举：** 本治理契约不得向 `version-release-policy.yaml` 添加未知顶层键，也不得将六态标签混入其封闭的 `allowed_artifact_statuses`（`CANDIDATE`、`DECIDED`、`SUPERSEDED`、`ARCHIVED`）。
+3. **冻结后不可变性与摘要钉固：** 一旦制品冻结为 `Phase 1 Baseline` 或 `Canonical Current`，其规范性 JSON Schema、线协议错误码与一致性测试向量原地冻结，并在 `version-release-policy.yaml` 中钉固精确 SHA-256 摘要。任何破坏性或增量 Schema 变更必须分配新协议版本。
 
-## 2. 非 Canonical 历史 Schema 生命周期与退场策略
+## 2. 投影至权威六态生命周期的历史 Schema 退场治理
 
-为防止 `08-bmcp-protocol/` 因历史小版本（如 `1.2.0` 至 `1.2.16`）堆积而无界膨胀，所有非 canonical 版本必须按四个确定性阶段推进：
+为防止 `08-bmcp-protocol/` 无界膨胀且不与 `version-lifecycle-state-machine.md` 冲突，所有历史版本（含 `1.2.0`–`1.2.16`）均严格受权威六态生命周期及 Owner H + Owner A 联合裁决前置条件约束：
 
-| 阶段 | 可变性 | CI 校验范围 | 保留 / 退场规则 |
+| 权威六态生命周期 | Schema 可变性 | 校验器与目录治理规则 | 强制迁移前置条件（依据 `version-lifecycle-state-machine.md`） |
 |---|---|---|---|
-| `Active-Canonical` | 冻结（不可变） | 全量一致性 + Schema + 负向向量门禁 | 新适配器与新测试开发的唯一目标版本。 |
-| `Deprecated-ReadOnly` | 冻结（只读；零新特性） | 仅回归兼容性校验 | 后继 canonical 版本晋升时进入；最多保留 2 个小版本发布周期。 |
-| `Archived-Frozen` | 冻结（只读归档快照） | 仅校验和完整性检查（不参与活跃校验器扩展） | 弃用窗口到期后移出活跃开发面；严禁为其新增校验器分支。 |
-| `Retired` | 从活跃运行时分发移除（策略注册表留墓碑） | 入口直接返回 `PROTOCOL_VERSION_RETIRED` | 当无活跃兼容义务且发布策略登记退场 commit SHA 后执行。 |
+| `Candidate` | 草拟 / 评审中 | 禁止承载生产新请求；必须接入 canonical 校验器框架（禁止独立分叉） | 须 Owner H + Owner A 联合签署决议方可进入 `Phase 1 Baseline` 或 `Canonical Current` |
+| `Phase 1 Baseline` | 冻结（不可变） | 全量一致性 + Schema + 负向向量门禁 | 须 Owner H + Owner A 联合签署弃用公告与兼容窗口边界方可进入 `Deprecated` |
+| `Canonical Current` | 冻结（不可变） | 全量一致性 + Schema + 负向向量门禁 | 须 Owner H + Owner A 联合签署弃用公告（或紧急替代：Admission Close Fence + 零在途证明 + `supersession_records`） |
+| `Deprecated` | 冻结（只读；零新特性） | 仅回归兼容性校验；禁止新增独立校验器；缺少已批 `legacy_compat_grant` 时新请求一律 Fail-closed | 须激活并保持 Admission Close Fence + 关闭兼容窗口 + 证明零在途请求 + 写入完整 Owner H + A `supersession_records`（受保护 family 另须 `equivalence_evidence_refs`）方可进入 `Superseded` |
+| `Superseded` | 冻结（只读；禁止运行时准入） | 运行时入口 Fail-closed 拒绝；移出活跃校验器扩展面；仅保留替代指向与历史审计只读映射 | 历史审计只读映射与离线归档完整性校验就绪后方可进入 `Archived` |
+| `Archived` | 冻结只读终态归档 | 仅离线审计/溯源完整性校验；零运行时分发；严禁重新激活或回退 | 终态（无出边迁移） |
+
+**严禁对 `1.2.0`–`1.2.16` 自动推断退场：** 依据 `version-lifecycle-state-machine.md` §4，严禁仅凭 SemVer 大小、文件时间或目录排序将 `1.2.0`–`1.2.16` 自动判为 `Deprecated`、`Superseded` 或 `Archived`。任何历史制品的退场均须 Owner H 与 Owner A 正式联合裁决并逐条写入 `version-release-policy.yaml` 的有效 `supersession_records`。
 
 ## 3. 校验器收敛标准
 
-1. **单一 Canonical 校验器入口：** `08-bmcp-protocol` 必须收敛为单一受维护的 canonical 校验器入口，按声明的协议版本表分发，严禁按版本复制平行校验器脚本。
-2. **禁止为历史版本新增独立校验器：** 禁止为任何 `Deprecated-ReadOnly` 或 `Archived-Frozen` 历史版本新增独立校验器脚本。
-3. **防膨胀准入门禁：** 任何引入新协议版本的 PR 必须同步在 `version-release-policy.yaml` 中声明被替代版本的弃用或退场目标，并核实零孤立校验器文件。
-4. **Fail-Closed 版本分发：** 未知、已退场或未钉固的协议版本必须在入口 Fail-closed 拒绝（`PROTOCOL_VERSION_UNSUPPORTED` 或 `PROTOCOL_VERSION_RETIRED`），严禁静默降级回退至旧历史 Schema。
+1. **单一 Canonical 校验器入口：** `08-bmcp-protocol` 必须收敛为单一受维护的 canonical 校验器入口，按声明的协议版本分发，严禁按版本复制平行校验器脚本。
+2. **禁止为历史版本新增独立校验器：** 禁止为任何 `Deprecated`、`Superseded` 或 `Archived` 历史版本新增独立校验器脚本。
+3. **防膨胀准入门禁：** 任何引入新协议版本的 PR 必须在 `version-release-policy.yaml` 中登记制品元数据，涉及替代前驱时按 `supersession_records` 登记 Owner H + A 裁决引用，且零孤立校验器脚本。
+4. **Fail-Closed 版本分发：** 未知、`Superseded` 或 `Archived` 协议版本必须在入口 Fail-closed 拒绝（`PROTOCOL_VERSION_UNSUPPORTED` 或 `PROTOCOL_VERSION_RETIRED`），严禁静默降级回退至旧历史 Schema。
 
 ## 4. 可证伪治理验收向量
 
 | 向量 ID | 场景 | 预期治理 / 运行时结果 |
 |---|---|---|
-| `BMCP-GOV-01` | 试图原地修改已冻结的 `Deprecated-ReadOnly` 或 `Archived-Frozen` Schema 文件 | 冻结策略拒绝；如需变更必须分配新版本。 |
-| `BMCP-GOV-02` | 入站请求声明已处于 `Retired` 状态的历史 Schema 版本 | Fail-closed 拒绝并返回 `PROTOCOL_VERSION_RETIRED`；零静默降级。 |
-| `BMCP-GOV-03` | PR 为既有历史版本新增重复的独立校验器脚本 | 依据 §3.2 校验器收敛标准拒绝；必须经由 canonical 版本分发校验器处理。 |
+| `BMCP-GOV-01` | 试图原地修改已冻结的 `Phase 1 Baseline`、`Deprecated`、`Superseded` 或 `Archived` Schema 文件 | 冻结策略拒绝；如需变更必须分配新版本。 |
+| `BMCP-GOV-02` | 未经 Owner H + A 联合裁决与有效 `supersession_records` 即试图将 `1.2.0`–`1.2.16` 标为 `Superseded` | 依据 `version-lifecycle-state-machine.md` §4 Fail-closed 拒绝；严禁按 SemVer 自动推断。 |
+| `BMCP-GOV-03` | 入站请求声明处于 `Superseded` 或 `Archived` 状态的历史 Schema 版本 | Fail-closed 拒绝并返回 `PROTOCOL_VERSION_RETIRED`；零静默降级。 |
+| `BMCP-GOV-04` | PR 为 `Deprecated`/`Superseded`/`Archived` 历史版本新增重复独立校验器脚本 | 依据 §3.2 校验器收敛标准拒绝；必须经由 canonical 版本分发校验器处理。 |
