@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本： 52332a7a5187905710b6df4cd6b018d80001bf87
+- 源版本： 76210f080e88eac34382fafc72eb76fb23762ede
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - 状态：两者分离及隔离、子系统端口权威绑定、单一所有权、禁止隐式继承及缓存授权撤销 Fail-closed 边界为 DECIDED；Policy Language 和 Role/Attribute 模型、Issuer Federation 及外部 I/H Owner 批准仍为 OPEN
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
@@ -139,7 +139,7 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
 
 **DECIDED：** 必需维度 MUST 由每个 action/resource class 显式声明，MUST NOT 从 required scope 集合推导。每个 Scope 绑定 MUST 携带来源与有效性信息。来自未认证来源的 Scope 声明一律 DENY；payload 自报身份 MUST NOT 替代经过认证的绑定。
 
-**DECIDED — 子系统端口权威绑定：** 每个核心子系统边界端口，包括 EventStore、Storage、Context、Compiler 和 Runtime/MCM，在执行受保护操作前 MUST 验证经过认证的 Principal、Delegation 和 Capability 权威凭证。调用方提供的 `ScopeRef` 仅表示目标命名空间，MUST NOT 被视为身份认证或授权证明。缺失、未经验证或不匹配的权威凭证 MUST Fail-closed 并返回 DENY。
+**DECIDED — 子系统端口权威绑定：** 每个核心子系统边界端口，包括 EventStore、Storage、Context、Compiler 和 Runtime/MCM，在执行受保护操作前 MUST 验证经过认证的 Principal 和 Capability 权威凭证，以及在存在适用委托链时的 Delegation 凭证。调用方提供的 `ScopeRef` 仅表示目标命名空间，MUST NOT 被视为身份认证或授权证明。缺失、未经验证或不匹配的权威凭证 MUST Fail-closed 并返回 DENY。
 
 **DECIDED — Scope 继承与所有权：** 父子 Scope 关系不具有隐式 Permission 继承。每个规范 Memory 资产 MUST 严格属于且仅属于一个明确的所有权 Scope。多方协作 MUST 使用显式 Governance Grant，不得使用含糊的多所有者 Scope。
 
@@ -262,7 +262,7 @@ Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定
 - **OPEN：** Policy Language 和 Role/Attribute 模型。
 - **OPEN：** Issuer Federation，以及权威身份、委托和跨 Owner 验收所需的外部 I/H Owner 批准。
 - **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对未经认证的 Scope 声明执行 DENY。
-- **DECIDED：** 每个核心子系统边界端口 MUST 验证经过认证的 Principal/Delegation/Capability 权威凭证；`ScopeRef` 仅表示目标命名空间，不是授权证明；凭证缺失、未经验证或不匹配时 MUST DENY。
+- **DECIDED：** 每个核心子系统边界端口 MUST 验证经过认证的 Principal 和 Capability 权威凭证（在存在适用委托链时亦须验证 Delegation 凭证）；`ScopeRef` 仅表示目标命名空间，不是授权证明；凭证缺失、未经验证或不匹配时 MUST DENY。
 - **DECIDED：** 父子 Scope 不具有隐式 Permission 继承；每个规范 Memory 资产 MUST 具有且仅具有一个明确的所有权 Scope；多方协作 MUST 通过显式 Governance Grant 实现。
 - **DECIDED：** 授权撤销、授权 Epoch 递增或 Forget Fence 激活时，缓存授权 MUST 失效并 Fail-closed；陈旧决策不得授权写入或受保护读取。
 - Governance 定义 Grant Lifecycle、撤销、审计和保留。

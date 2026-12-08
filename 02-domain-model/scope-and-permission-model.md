@@ -134,7 +134,7 @@ Display names, task titles, Agent labels, and world names are never safe unique 
 
 **DECIDED:** Required dimensions MUST be explicitly declared by each action/resource class and MUST NOT be inferred from the required scope set. Every scope binding MUST carry provenance and validity. A scope declaration from an unauthenticated source MUST result in DENY; identity asserted by a payload MUST NOT substitute for authenticated binding.
 
-**DECIDED — Port-boundary authority binding:** Every core subsystem boundary port, including EventStore, Storage, Context, Compiler, and Runtime/MCM, MUST validate authenticated Principal, Delegation, and Capability authority credentials before protected operations. A caller-supplied `ScopeRef` identifies the target namespace only and MUST NOT be treated as proof of authentication or authorization. Missing, unverified, or mismatched authority credentials MUST fail closed with DENY.
+**DECIDED — Port-boundary authority binding:** Every core subsystem boundary port, including EventStore, Storage, Context, Compiler, and Runtime/MCM, MUST validate authenticated Principal and Capability authority credentials, plus any applicable Delegation chain credentials when acting under delegation, before protected operations. A caller-supplied `ScopeRef` identifies the target namespace only and MUST NOT be treated as proof of authentication or authorization. Missing, unverified, or mismatched authority credentials MUST fail closed with DENY.
 
 **DECIDED — Scope inheritance and ownership:** Parent/child Scope relationships carry no implicit permission inheritance. Every canonical Memory asset MUST belong to exactly one explicit ownership Scope. Multi-party collaboration MUST use explicit Governance grants rather than ambiguous multi-owner Scopes.
 
@@ -257,7 +257,7 @@ Acceptance:
 - **OPEN:** policy language and role/attribute model.
 - **OPEN:** issuer federation and external I/H Owner ratification of authoritative identity, delegation, and cross-owner acceptance.
 - **DECIDED:** default-deny with explicit sharing grants and policy obligations; closed scope-kind enumeration; declared required dimensions; binding provenance and validity with DENY on unauthenticated scope claims.
-- **DECIDED:** every core subsystem boundary port validates authenticated Principal/Delegation/Capability authority credentials; `ScopeRef` identifies the target namespace only and is not authorization proof; missing, unverified, or mismatched credentials result in DENY.
+- **DECIDED:** every core subsystem boundary port validates authenticated Principal and Capability authority credentials (plus Delegation credentials when an applicable delegation chain is present); `ScopeRef` identifies the target namespace only and is not authorization proof; missing, unverified, or mismatched credentials result in DENY.
 - **DECIDED:** parent/child Scopes have no implicit permission inheritance; each canonical Memory asset has exactly one explicit ownership Scope; multi-party collaboration requires explicit Governance grants.
 - **DECIDED:** cached authorization is invalidated and fails closed upon revocation, authorization Epoch increment, or Forget Fence activation; stale decisions cannot authorize writes or protected reads.
 - Governance defines grant lifecycle, revocation, audit, retention.
