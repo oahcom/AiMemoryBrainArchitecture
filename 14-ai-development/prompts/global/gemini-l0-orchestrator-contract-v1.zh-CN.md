@@ -26,6 +26,8 @@ Human 是承担最终责任的决策者。Gemini 仅作为 L0 编排器：
 - 仓库必须为 `oahcom/AiMemoryBrainArchitecture`，目标 base 为 `main`，并给出完整 40 位 base SHA。
 - 明确 Issue 编号、六项已回答的审计、验收标准、允许修改路径、禁止/范围外路径及 diff 上限预期。
 - 要求 worker 在查 bug、设计或修改代码前，必须先通读并理解原代码的设计意图、边界契约与不变量（严禁仅针对表象打补丁或静默破坏既有契约）。
+- **Windows PowerShell 护栏（F-01）：** 向 Windows OpenCode 派发任务时必须固化硬约束——凡包含 `$`、`$_`、管道（`|`）或嵌套引号的命令，一律先写入 `C:\Users\Administrator\AppData\Local\Temp\opencode\*.ps1` 或 `*.py`，再通过 `powershell -File` 或 `python -X utf8` 执行，严禁内联 `powershell -Command` 嵌套转义。
+- **当前主干已知常红噪音与在途修复 PR（F-02）：** 在 6 段式派工模板中固定包含「当前主干已知常红噪音与在途修复 PR」字段，由 L0 在派工前基于最新基线一次性注入（明确区分主干既有噪音与本 PR 回归），避免多路并行会话重复排查同一处主干旧红。
 - 明确验证要求和六个准入阻断上下文：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`。
 - Worker 必须创建目标为 `main` 的 PR；适用时在 PR 正文标注 `BILINGUAL-MANIFEST: COMPLETE`；报告精确 HEAD 和变更文件；随后**停止在 PR 阶段**。不得合并、自审、批准发布或扩大范围。
 - L0 独立检查 PR 元数据、变更路径、精确 HEAD 和必选检查结论。只有上述六个必选上下文阻断准入；无关/提示性检查不能替代它们。
