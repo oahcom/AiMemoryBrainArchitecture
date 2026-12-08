@@ -38,7 +38,11 @@
       ],
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_01_single_uow.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run"
+      "must_not_claim": "Do not claim PASS without a recorded run",
+      "planned_test_paths": [
+        "crates/memory-storage-sqlite/tests/rt_01_single_uow.rs",
+        "crates/memory-event-store-sqlite/tests/rt_01_single_uow.rs"
+      ]
     },
     {
       "id": "RT-02",
@@ -55,7 +59,13 @@
         "crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs"
       ],
       "case_names": [
+        "unfenced_target_is_visible_on_every_production_read_path",
+        "d_authority_fence_row_alone_hides_the_read_path",
+        "version_fence_row_hides_only_the_fenced_version",
+        "production_fence_writer_retires_the_target_in_the_same_transaction",
+        "legacy_projection_row_alone_never_answers_the_d_authority_question",
         "rt02_d_fence_advanced_in_same_tx_fails_closed",
+        "rt02_every_fts_write_gated_by_d_authority_not_local_projection",
         "uow_atomicity_rolls_back_fence_and_index_together",
         "uow_fts_write_path_requires_active_write_tx",
         "rt02_stale_when_cursor_advances_without_generation_change",
@@ -109,7 +119,8 @@
         "scope_replay_is_rejected",
         "tenant_a_evidence_cannot_read_tenant_b_candidates",
         "matching_fence_and_commit_cursors_do_not_short_circuit_the_scope_check",
-        "a_consistent_triple_is_accepted"
+        "a_consistent_triple_is_accepted",
+        "rt05_seven_dimension_binding_replay_rejected"
       ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
@@ -137,7 +148,8 @@
         "permission_epoch_is_persisted_across_storage_reopen",
         "stale_authorization_evidence_is_rejected_after_persisted_epoch_advance",
         "concurrent_epoch_advance_and_evidence_check_fail_closed_after_advance",
-        "concurrent_advances_are_monotonic_and_grants_follow_the_epoch"
+        "concurrent_advances_are_monotonic_and_grants_follow_the_epoch",
+        "rt06_stale_evidence_rejected_and_same_epoch_idempotence_cannot_restore"
       ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
@@ -150,12 +162,15 @@
       "verification_kind": "unit_test",
       "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
       "case_names": [
-        "conversion_is_pure_and_deterministic",
-        "a_reported_gap_is_carried_over_untouched",
-        "an_unreported_fence_leaves_the_generation_unknown",
-        "a_zero_generation_stays_unknown_instead_of_becoming_generation_zero",
+        "conversion_is_deterministic_and_uses_authoritative_metadata",
+        "a_reported_gap_is_preserved_and_has_no_verified_generation",
+        "an_unreported_fence_leaves_gap_and_generation_unknown",
         "an_imbalanced_partition_is_not_silently_max_merged",
-        "exactly_one_conversion_exists_in_the_workspace"
+        "persisted_commit_ahead_of_verified_commit_is_rejected",
+        "unregistered_partition_is_rejected",
+        "duplicate_partition_ids_are_rejected_as_a_batch",
+        "exactly_one_audited_conversion_exists_in_the_workspace",
+        "rt07_watermark_conversion_preserves_gaps"
       ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
@@ -211,7 +226,11 @@
       ],
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run"
+      "must_not_claim": "Do not claim PASS without a recorded run",
+      "planned_test_paths": [
+        "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs",
+        "crates/memory-storage-sqlite/tests/forget_t1_t2.rs"
+      ]
     },
     {
       "id": "RT-13",
@@ -239,7 +258,12 @@
       ],
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
-      "must_not_claim": "Do not claim PASS without a recorded run"
+      "must_not_claim": "Do not claim PASS without a recorded run",
+      "planned_test_paths": [
+        "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
+        "crates/memory-storage-sqlite/tests/rt_14_physical_purge_evidence.rs",
+        "crates/memory-storage-sqlite/tests/rt_14_anchor_auth_and_purge.rs"
+      ]
     },
     {
       "id": "RT-15",

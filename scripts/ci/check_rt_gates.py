@@ -1046,19 +1046,14 @@ def ignored_only(path: Path) -> bool:
 
 
 def candidate_paths(gate: dict[str, Any]) -> list[str]:
-    """Return every path a gate declares as evidence candidates.
-
-    `planned_test_paths` wins when present; the legacy single
-    `planned_test_path` is still honoured so old registries keep working.
-    """
+    """Return all declared evidence candidate paths (planned_test_path + planned_test_paths)."""
+    candidates: list[str] = []
+    legacy = gate.get("planned_test_path")
+    if _is_nonempty_string(legacy):
+        candidates.append(legacy)
     declared = gate.get("planned_test_paths")
-
-    if isinstance(declared, list) and declared:
-        candidates = [item for item in declared if _is_nonempty_string(item)]
-    else:
-        legacy = gate.get("planned_test_path")
-        candidates = [legacy] if _is_nonempty_string(legacy) else []
-
+    if isinstance(declared, list):
+        candidates.extend(item for item in declared if _is_nonempty_string(item))
     return list(dict.fromkeys(candidates))
 
 
@@ -1094,44 +1089,40 @@ def discover_gate_tests(
     repo_root: Path,
     excluded: set[str],
 ) -> dict[str, Any]:
-    """Locate the concrete test targets that hold a gate's evidence.
-
-    Discovery is attribution only: it says which cases *would* prove the
-    gate, never that they passed. Excluded paths are dropped before the
-    filesystem is touched, so a same-named file in another namespace cannot
-    be read as evidence.
-    """
+    """Locate concrete test targets and verify all declared case_names exist."""
     candidates = candidate_paths(gate)
     existing: list[str] = []
     excluded_paths: list[str] = []
     discovered: list[tuple[str, str]] = []
-
     for relative in candidates:
         if relative in excluded:
             excluded_paths.append(relative)
             continue
-
         target = repo_root / relative
-
         if not target.is_file():
             continue
-
         existing.append(relative)
-
         if target.suffix == ".rs":
             for name in discover_rust_cases(target):
                 if case_selected(gate, name):
                     discovered.append((relative, name))
         else:
-            # A pytest target is run as a whole file, so the file itself is
-            # the target and no per-case name is claimed.
             discovered.append((relative, ""))
-
+    declared_cases = [
+        name for name in (gate.get("case_names") or []) if _is_nonempty_string(name)
+    ]
+    found_names = {case_name for _, case_name in discovered if case_name}
+    missing_cases = [name for name in declared_cases if name not in found_names]
+    missing_paths = [
+        p for p in candidates if p not in existing and p not in excluded_paths
+    ]
     return {
         "candidates": candidates,
         "existing": existing,
         "excluded": excluded_paths,
         "discovered": discovered,
+        "missing_cases": missing_cases,
+        "missing_paths": missing_paths,
     }
 
 
@@ -1500,27 +1491,26 @@ def _classify_gate(
     if not discovered:
         if discovery["existing"]:
             result["state"] = STATE_NOT_RUNNABLE
-            result["detail"] = (
-                "candidate paths exist but declare no matching test case"
-            )
+            result["detail"] = "candidate paths exist but declare no matching test case"
         else:
-            result["detail"] = (
-                "no planned_test_path or planned_test_paths exists"
-            )
+            result["detail"] = "no planned_test_path or planned_test_paths exists"
         return result
-
+    missing_paths = discovery.get("missing_paths") or []
+    if missing_paths:
+        result["state"] = STATE_NOT_RUNNABLE
+        result["detail"] = f"declared candidate path(s) missing: {', '.join(missing_paths)}"
+        return result
+    missing_cases = discovery.get("missing_cases") or []
+    if missing_cases:
+        result["state"] = STATE_NOT_RUNNABLE
+        result["detail"] = f"declared case_names missing from candidate paths: {', '.join(missing_cases)}"
+        return result
     if runner is None:
         result["state"] = STATE_NOT_RUNNABLE
         detail = "matching test case(s) discovered; no run recorded"
-        ignored = [
-            path
-            for path, _ in discovered
-            if ignored_only(repo_root / path)
-        ]
-
+        ignored = [path for path, _ in discovered if ignored_only(repo_root / path)]
         if ignored:
             detail += f"; all tests in {ignored[0]} are #[ignore]d"
-
         result["detail"] = detail
         return result
 
