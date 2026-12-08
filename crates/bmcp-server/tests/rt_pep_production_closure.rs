@@ -354,11 +354,8 @@ fn pep_composition_matrix_enforces_all_six_dimensions() {
             ],
             permission_epoch: Some(5),
         };
-        let resp = parse_outcome(unconfigured.handle_request(
-            &read_rpc("mem-a|ver-a"),
-            b"cred-a",
-            &auth,
-        ));
+        let resp =
+            parse_outcome(unconfigured.handle_request(&read_rpc("mem-a|ver-a"), b"cred-a", &auth));
         assert_eq!(extract_tool_error(&resp), "Unavailable");
         assert!(!resp.to_string().contains(TENANT_A_SECRET));
     }
@@ -388,11 +385,8 @@ fn pep_composition_matrix_enforces_all_six_dimensions() {
     assert_eq!(search_ok["result"]["isError"], false);
     assert!(search_ok.to_string().contains("mem-a|ver-a"));
 
-    let read_ok = parse_outcome(composition.handle_request(
-        &read_rpc("mem-a|ver-a"),
-        b"cred-a",
-        &valid_auth,
-    ));
+    let read_ok =
+        parse_outcome(composition.handle_request(&read_rpc("mem-a|ver-a"), b"cred-a", &valid_auth));
     assert_eq!(read_ok["result"]["isError"], false);
     assert!(read_ok.to_string().contains(TENANT_A_SECRET));
 
@@ -482,7 +476,10 @@ fn pep_composition_matrix_enforces_all_six_dimensions() {
     )
     .unwrap()
     .with_permission_epoch(0);
-    assert_eq!(zero_epoch, Err(TransportAuthenticationError::InvalidIdentity));
+    assert_eq!(
+        zero_epoch,
+        Err(TransportAuthenticationError::InvalidIdentity)
+    );
 
     drop(composition);
     cleanup_db(&path);
@@ -615,12 +612,10 @@ fn tcp_running_server_enforces_out_of_band_credentials_and_pep() {
     spoof_frame.extend_from_slice(spoofed_args.as_bytes());
     let spoof_resp = send_tcp_frame(addr, &spoof_frame);
     assert_eq!(spoof_resp["error"]["code"], -32602);
-    assert!(
-        spoof_resp["error"]["message"]
-            .as_str()
-            .unwrap_or_default()
-            .contains("unexpected argument")
-    );
+    assert!(spoof_resp["error"]["message"]
+        .as_str()
+        .unwrap_or_default()
+        .contains("unexpected argument"));
     assert!(!spoof_resp.to_string().contains(TENANT_B_SECRET));
 
     // 2e. Top-level params spoofing (tenant_id / principal_id in params) cannot override
@@ -704,8 +699,11 @@ fn concurrent_permission_epoch_advance_rejects_stale_epoch_without_lock_poisonin
             };
             bar.wait();
             for _ in 0..16 {
-                let resp =
-                    parse_outcome(comp.handle_request(&read_rpc("mem-a|ver-a"), b"cred-10", &stale_auth));
+                let resp = parse_outcome(comp.handle_request(
+                    &read_rpc("mem-a|ver-a"),
+                    b"cred-10",
+                    &stale_auth,
+                ));
                 let is_err = resp["result"]["isError"].as_bool().expect("isError bool");
                 if is_err {
                     let code = extract_tool_error(&resp);
@@ -787,10 +785,16 @@ fn cli_memory_db_flag_fails_closed_before_listening() {
         .output()
         .expect("run bmcp-server binary");
 
-    assert!(!output.status.success(), "CLI must exit non-zero for --memory-db");
+    assert!(
+        !output.status.success(),
+        "CLI must exit non-zero for --memory-db"
+    );
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(!stdout.contains("listening on"), "must not listen: {stdout}");
+    assert!(
+        !stdout.contains("listening on"),
+        "must not listen: {stdout}"
+    );
     assert!(
         stderr.contains("fail-closed"),
         "expected fail-closed diagnostic on stderr, got: {stderr}"
@@ -879,11 +883,8 @@ fn fenced_memory_and_version_are_excluded_from_search_and_return_not_found_on_re
         permission_epoch: Some(5),
     };
 
-    let search_resp = parse_outcome(composition.handle_request(
-        &search_rpc("fence-probe"),
-        b"cred-a",
-        &auth,
-    ));
+    let search_resp =
+        parse_outcome(composition.handle_request(&search_rpc("fence-probe"), b"cred-a", &auth));
     assert_eq!(search_resp["result"]["isError"], false);
     let search_text = search_resp.to_string();
     assert!(search_text.contains("mem-active|ver-active"));
@@ -912,7 +913,9 @@ fn fenced_memory_and_version_are_excluded_from_search_and_return_not_found_on_re
         &auth,
     ));
     assert_eq!(extract_tool_error(&ver_fenced_read), "NotFound");
-    assert!(!ver_fenced_read.to_string().contains("version-fenced-secret"));
+    assert!(!ver_fenced_read
+        .to_string()
+        .contains("version-fenced-secret"));
 
     drop(composition);
     cleanup_db(&path);
@@ -1055,7 +1058,9 @@ fn concurrent_fence_advance_and_identity_revocation_reject_without_lock_poisonin
         &principal_a_auth,
     ));
     assert_eq!(search_after_fence["result"]["isError"], false);
-    assert!(!search_after_fence.to_string().contains("mem-forget|ver-forget"));
+    assert!(!search_after_fence
+        .to_string()
+        .contains("mem-forget|ver-forget"));
 
     let survive_ok = parse_outcome(composition.handle_request(
         &read_rpc("mem-survive|ver-survive"),

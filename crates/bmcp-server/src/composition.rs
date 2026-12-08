@@ -82,10 +82,7 @@ fn map_verified_read_error(error: VerifiedReadError) -> MemoryReadPortError {
 
 fn parse_candidate_id_parts(candidate_id: &str) -> Option<(&str, &str)> {
     let (memory_id, version_id) = candidate_id.split_once('|')?;
-    if memory_id.trim().is_empty()
-        || version_id.trim().is_empty()
-        || version_id.contains('|')
-    {
+    if memory_id.trim().is_empty() || version_id.trim().is_empty() || version_id.contains('|') {
         return None;
     }
     Some((memory_id, version_id))

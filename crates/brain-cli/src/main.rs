@@ -1200,11 +1200,8 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         );
     }
 
-    let authority = merge_authority_snapshot(
-        post_snapshot,
-        target_validation,
-        &collection.candidates,
-    );
+    let authority =
+        merge_authority_snapshot(post_snapshot, target_validation, &collection.candidates);
 
     let (activation_candidates, activation_audit) =
         gate_candidates_with_activation_policy_and_cursors(
@@ -2500,9 +2497,7 @@ fn read_storage_authority(
     if storage_watermarks.max_d_fence_generation > i64::MAX as u64
         || storage_watermarks.max_i_permission_epoch > i64::MAX as u64
     {
-        return Err(
-            "canonical authority watermarks exceed signed 64-bit SQLite bounds".to_owned(),
-        );
+        return Err("canonical authority watermarks exceed signed 64-bit SQLite bounds".to_owned());
     }
 
     let storage_authority_commit_cursor = storage
@@ -2592,11 +2587,9 @@ fn read_authority_snapshot_with_hook(
             ));
         }
 
-        active_forget_fence_cursor =
-            active_forget_fence_cursor.max(projection.d_fence_generation);
+        active_forget_fence_cursor = active_forget_fence_cursor.max(projection.d_fence_generation);
         required_commit_cursor = required_commit_cursor.max(projection.d_commit_cursor);
-        required_permission_epoch =
-            required_permission_epoch.max(projection.i_permission_epoch);
+        required_permission_epoch = required_permission_epoch.max(projection.i_permission_epoch);
         fenced_namespaces.insert(projection.namespace_key);
     }
 
@@ -5350,12 +5343,9 @@ mod tests {
             read_authority_snapshot(storage_db.path(), event_db.path(), &identity).unwrap();
         assert_eq!(post_snapshot, pre_snapshot);
 
-        let target_validation = validate_candidate_fences(
-            storage_db.path(),
-            event_db.path(),
-            &collection.candidates,
-        )
-        .unwrap();
+        let target_validation =
+            validate_candidate_fences(storage_db.path(), event_db.path(), &collection.candidates)
+                .unwrap();
         let authority =
             merge_authority_snapshot(post_snapshot, target_validation, &collection.candidates);
 

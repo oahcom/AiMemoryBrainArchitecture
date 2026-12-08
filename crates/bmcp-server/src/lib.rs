@@ -25,10 +25,10 @@ pub use memory_read::{
     SearchCandidatesRequest, SearchCandidatesResponse, TaintSetDto,
 };
 
+pub use composition::{ServerRuntimePorts, TransportCredentialExtractor};
 pub use transport_auth::{
     AuthenticatedTransportIdentity, TransportAuthenticationError, TransportAuthenticator,
 };
-pub use composition::{ServerRuntimePorts, TransportCredentialExtractor};
 
 pub const DEFAULT_MAX_CONCURRENCY: usize = 4;
 pub const DEFAULT_REQUEST_DEADLINE_MS: u64 = 5_000;

@@ -791,7 +791,10 @@ mod tests {
     }
 
     impl IdentityResolver for DriftingPorts {
-        fn resolve(&self, _presented: &ResolvedPrincipal) -> AuthorityPortResult<ResolvedPrincipal> {
+        fn resolve(
+            &self,
+            _presented: &ResolvedPrincipal,
+        ) -> AuthorityPortResult<ResolvedPrincipal> {
             if self.revoked.get() {
                 return Err(AuthorityPortError::Unknown);
             }
