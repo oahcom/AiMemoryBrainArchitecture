@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/14-ai-development/governance-register/protection-change-records/schema.json",
+  "title": "Branch Protection Change Record (PCR)",
+  "description": "Append-only governance record for branch protection drift and authorized baseline updates (AID-2026-552).",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "record_id",
+    "change_type",
+    "attribution",
+    "completeness",
+    "actor",
+    "changed_at",
+    "work_item_id",
+    "summary",
+    "baseline_contexts_before",
+    "baseline_contexts_after"
+  ],
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "pattern": "^PCR-[0-9]{4}-[0-9]{3,}$"
+    },
+    "change_type": {
+      "type": "string",
+      "enum": [
+        "planned_authorized",
+        "emergency_remediation",
+        "retrospective_unattributed"
+      ]
+    },
+    "attribution": {
+      "type": "string",
+      "enum": [
+        "attributable",
+        "unattributable"
+      ]
+    },
+    "completeness": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "actor": {
+      "type": ["string", "null"],
+      "description": "GitHub login or principal identifier when attributable; MUST be null when unattributable."
+    },
+    "changed_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp of the protection change when attributable; MUST be null when unattributable."
+    },
+    "work_item_id": {
+      "type": "string",
+      "pattern": "^AID-[0-9]{4}-[0-9]+$"
+    },
+    "related_issue": {
+      "type": ["string", "null"]
+    },
+    "reconciliation_pr": {
+      "type": ["string", "null"]
+    },
+    "observed_window": {
+      "type": ["string", "null"]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "baseline_contexts_before": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "baseline_contexts_after": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "contexts_added": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "contexts_removed": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "fingerprint": {
+      "type": ["object", "null"],
+      "description": "MUST be absent or null when completeness is partial; MUST include contexts list when completeness is complete.",
+      "properties": {
+        "contexts": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "attribution": { "const": "unattributable" } }
+      },
+      "then": {
+        "properties": {
+          "actor": { "type": "null" },
+          "changed_at": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "completeness": { "const": "partial" } }
+      },
+      "then": {
+        "properties": {
+          "fingerprint": { "type": "null" }
+        }
+      }
+    }
+  ]
+}

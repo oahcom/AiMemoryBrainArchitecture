@@ -1,0 +1,21 @@
+record_id: PCR-2026-003
+change_type: retrospective_unattributed
+attribution: unattributable
+completeness: partial
+actor: null
+changed_at: null
+work_item_id: AID-2026-552
+related_issue: "#1946"
+reconciliation_pr: "#1863"
+observed_window: "prior to PR #1863 reconciliation"
+summary: "Historical unattributed drift: required status contexts grew from 19 to 22 before baseline reconciliation in PR #1863."
+baseline_contexts_before: 19
+baseline_contexts_after: 22
+contexts_added:
+  - "Required context drift"
+  - "Claim authority drift"
+  - "Merge group coverage"
+notes: >-
+  The platform protection write left no contemporaneous record and caused
+  Repository hygiene (hard gate) failures until declaration and baseline
+  reconciliation in PR #1863.

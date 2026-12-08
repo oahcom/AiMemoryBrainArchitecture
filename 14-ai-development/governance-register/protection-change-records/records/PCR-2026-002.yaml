@@ -1,0 +1,17 @@
+record_id: PCR-2026-002
+change_type: retrospective_unattributed
+attribution: unattributable
+completeness: partial
+actor: null
+changed_at: null
+work_item_id: AID-2026-552
+related_issue: "#1946"
+reconciliation_pr: "#1795"
+observed_window: "prior to PR #1795 reconciliation"
+summary: "Historical unattributed drift: required status contexts grew from 16 to 19 before baseline reconciliation in PR #1795."
+baseline_contexts_before: 16
+baseline_contexts_after: 19
+notes: >-
+  The platform protection write left no contemporaneous record and the
+  personal-account audit-log endpoint is unavailable (HTTP 404). PR #1795
+  reconciled the fingerprint baseline after the fact.

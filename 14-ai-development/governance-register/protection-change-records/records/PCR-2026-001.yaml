@@ -1,0 +1,18 @@
+record_id: PCR-2026-001
+change_type: retrospective_unattributed
+attribution: unattributable
+completeness: partial
+actor: null
+changed_at: null
+work_item_id: AID-2026-552
+related_issue: "#1946"
+reconciliation_pr: null
+observed_window: "2026-11-28 to 2026-11-30"
+summary: "Historical unattributed drift: branch protection strict toggled true -> false -> true between 2026-11-28 and 2026-11-30."
+baseline_contexts_before: null
+baseline_contexts_after: null
+notes: >-
+  GET /orgs/oahcom/audit-log returns 404 on this personal GitHub account, so
+  the actor and exact change timestamp are structurally unknowable. Recorded
+  retrospectively with honest unattributable attribution and partial
+  completeness (no fabricated fingerprint).
