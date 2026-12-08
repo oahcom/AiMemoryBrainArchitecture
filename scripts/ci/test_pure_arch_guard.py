@@ -276,6 +276,33 @@ class PureArchGuardTests(unittest.TestCase):
         self.assertIn("ref: ${{ github.event.pull_request.base.sha }}", checkout)
         self.assertNotIn("pull_request.head.sha", checkout)
 
+    def test_workflow_disables_persisted_credentials_on_all_checkouts(self):
+        root = pathlib.Path(__file__).resolve().parents[2]
+        lines = (root / ".github/workflows/pure-arch-guard.yml").read_text(encoding="utf-8").splitlines()
+        checkout_blocks = []
+        idx = 0
+        while idx < len(lines):
+            stripped = lines[idx].strip()
+            if stripped.startswith("- uses: actions/checkout@"):
+                indent = len(lines[idx]) - len(lines[idx].lstrip(" "))
+                block = [lines[idx]]
+                idx += 1
+                while idx < len(lines):
+                    nxt = lines[idx]
+                    nxt_indent = len(nxt) - len(nxt.lstrip(" "))
+                    if nxt.strip() and nxt_indent <= indent:
+                        break
+                    block.append(nxt)
+                    idx += 1
+                checkout_blocks.append(block)
+            else:
+                idx += 1
+        self.assertEqual(len(checkout_blocks), 2, f"expected 2 checkout steps, found {len(checkout_blocks)}")
+        for step_index, block in enumerate(checkout_blocks):
+            with_lines = [line.strip() for line in block]
+            self.assertIn("with:", with_lines, f"checkout step {step_index} missing with: block")
+            self.assertIn("persist-credentials: false", with_lines, f"checkout step {step_index} missing persist-credentials: false")
+
 
 if __name__ == "__main__":
     unittest.main()
