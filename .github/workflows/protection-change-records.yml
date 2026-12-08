@@ -1,0 +1,36 @@
+name: Protection change records
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  push:
+    branches: [main, "release/*", "release-staging/*"]
+  pull_request:
+    paths:
+      - "14-ai-development/governance/protection-change-records/**"
+      - "scripts/governance/check_protection_change_records.py"
+      - "tests/test_check_protection_change_records.py"
+      - ".github/workflows/protection-change-records.yml"
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  protection-change-records:
+    name: Protection change records
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run protection-change-records unit tests
+        run: python3 -m unittest -v tests/test_check_protection_change_records.py
+
+      - name: Validate committed protection-change-records ledger
+        run: python3 scripts/governance/check_protection_change_records.py
