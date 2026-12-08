@@ -1,11 +1,15 @@
 """Regression tests for PR/Issue lifecycle policy."""
 import datetime as dt
+import json
+import os
 import re
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts.ci.pr_issue_lifecycle import (
-    LifecycleEvent, LifecycleSyncEngine, STAGE_LABELS, ValidationError,
+    GitHubIssueClient, LifecycleEvent, LifecycleSyncEngine, STAGE_LABELS, ValidationError, main,
     event_from_payload, parse_issue_reference_details, parse_issue_references,
     render_status_comment, validate_pr_issue_links,
 )
@@ -69,6 +73,17 @@ class ParseTests(unittest.TestCase):
         body = "Example:\n```md\nCloses #999\n```\nRefs #5"
         self.assertEqual(parse_issue_references(body), (5,))
 
+    def test_single_blockquote_tilde_fence_is_ignored(self):
+        self.assertEqual(parse_issue_references("> ~~~\n> Closes #999\n> ~~~\nRefs #5"), (5,))
+
+    def test_nested_blockquote_backtick_fence_is_ignored(self):
+        fence = chr(96) * 3
+        self.assertEqual(parse_issue_references("> > " + fence + "\n> > Closes #888\n> > " + fence), ())
+
+    def test_leaving_blockquote_ends_its_fenced_block(self):
+        body = "> ```\n> code\nCloses #7"
+        self.assertEqual(parse_issue_references(body), (7,))
+
     def test_nonclosing_fence_with_info_text_does_not_end_fenced_code(self):
         fence = chr(96) * 3
         body = (
@@ -117,6 +132,44 @@ class ParseTests(unittest.TestCase):
         self.assertTrue(result.exempt)
         self.assertIn("EXEMPTED", result.audit)
 
+
+class ValidateOnlyCLITests(unittest.TestCase):
+    def invoke(self, issue_response):
+        payload = {"action": "opened", "pull_request": {
+            "number": 42, "body": "Closes #999", "labels": [],
+            "base": {"ref": "release/2026-12-09"},
+            "head": {"ref": "feature/test", "sha": SHA},
+            "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
+        }}
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8") as event_file:
+            json.dump(payload, event_file); event_file.flush()
+            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "", "GITHUB_REPOSITORY": ""}, clear=False):
+                with mock.patch("scripts.ci.pr_issue_lifecycle.GitHubIssueClient") as client_type:
+                    client_type.return_value.get_issue.return_value = issue_response
+                    result = main(["--validate-only", "--repo", "oahcom/AiMemoryBrainArchitecture",
+                                   "--event-path", event_file.name])
+        client_type.assert_called_once_with("oahcom/AiMemoryBrainArchitecture", token=None)
+        client_type.return_value.get_issue.assert_called_once_with(999)
+        return result
+
+    def test_validate_only_resolves_issue_without_token(self):
+        self.assertEqual(self.invoke({"state": "open"}), 0)
+
+    def test_validate_only_fails_closed_for_missing_issue(self):
+        self.assertEqual(self.invoke(None), 1)
+
+    def test_validate_only_fails_closed_for_pr_masquerading_as_issue(self):
+        self.assertEqual(self.invoke({"state": "open", "pull_request": {}}), 1)
+
+    def test_unauthenticated_issue_client_omits_authorization_header(self):
+        client = GitHubIssueClient("oahcom/AiMemoryBrainArchitecture", token=None)
+        with mock.patch("scripts.ci.pr_issue_lifecycle.urllib.request.urlopen") as urlopen:
+            response = mock.MagicMock()
+            response.__enter__.return_value.read.return_value = b'{"state":"open"}'
+            urlopen.return_value = response
+            self.assertEqual(client.get_issue(12), {"state": "open"})
+            request = urlopen.call_args.args[0]
+            self.assertIsNone(request.get_header("Authorization"))
 
 class LifecycleTests(unittest.TestCase):
     def test_all_five_stages_have_exclusive_standard_labels(self):
@@ -251,6 +304,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertRegex(job, r"(?m)^      contents: read$")
         self.assertNotIn("issues: write", job)
         self.assertNotIn("GITHUB_TOKEN", job)
+        self.assertIn("--validate-only --repo \"${GITHUB_REPOSITORY}\"", job)
         self.assertIn("persist-credentials: false", job)
 
     def test_write_token_is_confined_to_trusted_sync_job(self):

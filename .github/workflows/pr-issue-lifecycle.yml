@@ -52,7 +52,7 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           GITHUB_EVENT_PATH: ${{ github.event_path }}
-        run: python3 scripts/ci/pr_issue_lifecycle.py --validate-only
+        run: python3 scripts/ci/pr_issue_lifecycle.py --validate-only --repo "${GITHUB_REPOSITORY}"
 
   sync-issue-lifecycle:
     name: Synchronize Issue lifecycle

@@ -23,18 +23,30 @@ class ValidationError(ValueError): pass
 class GitHubAPIError(RuntimeError): pass
 class ExemptedPR(Exception): pass
 
+BLOCKQUOTE_RE = re.compile(r"^(?:[ \t]{0,3}>[ \t]?)*")
+
 def _without_code(body: str) -> str:
-    kept=[]; fence=None; size=0
+    """Remove fenced/inline code, including fences nested in blockquotes."""
+    kept=[]; fence=None; size=0; fence_quote_depth=0
     for line in body.splitlines():
-        m=FENCE_RE.match(line)
+        prefix=BLOCKQUOTE_RE.match(line).group(0)
+        quote_depth=prefix.count(">")
+        content=line[len(prefix):]
+        if fence is not None and quote_depth < fence_quote_depth:
+            # A blockquote fence cannot continue after leaving its container.
+            fence=None; size=0; fence_quote_depth=0
+        m=FENCE_RE.match(content)
         if fence is None:
-            if m: fence=m.group(1)[0]; size=len(m.group(1)); continue
-            kept.append(line)
+            if m:
+                fence=m.group(1)[0]; size=len(m.group(1)); fence_quote_depth=quote_depth
+                continue
+            kept.append(content if quote_depth else line)
         else:
-            closing = FENCE_CLOSE_RE.fullmatch(line)
-            if (closing and closing.group(1)[0] == fence
+            closing=FENCE_CLOSE_RE.fullmatch(content)
+            if (quote_depth >= fence_quote_depth and closing
+                    and closing.group(1)[0] == fence
                     and len(closing.group(1)) >= size):
-                fence=None; size=0
+                fence=None; size=0; fence_quote_depth=0
     return INLINE_RE.sub("", "\n".join(kept))
 
 def parse_issue_reference_details(body: str) -> tuple[tuple[int, bool], ...]:
@@ -137,21 +149,26 @@ class LifecycleSyncEngine:
                 self.client.close_issue(n)
         return event.issue_numbers
 
-class GitHubRESTClient:
-    def __init__(self,repository:str,token:str,api_url:str="https://api.github.com"):
+class GitHubIssueClient:
+    def __init__(self,repository:str,token:str|None=None,api_url:str="https://api.github.com"):
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repository): raise ValueError("repository must be owner/name")
         self.repository=repository; self.token=token; self.api_url=api_url.rstrip("/")
     def _request(self,method,path,payload=None):
         data=json.dumps(payload).encode() if payload is not None else None
         req=urllib.request.Request(self.api_url+path,data=data,method=method,headers={
-          "Accept":"application/vnd.github+json","Authorization":f"Bearer {self.token}",
-          "X-GitHub-Api-Version":"2022-11-28",**({"Content-Type":"application/json"} if data else {})})
+          "Accept":"application/vnd.github+json",
+          "X-GitHub-Api-Version":"2022-11-28",**({"Authorization":f"Bearer {self.token}"} if self.token else {}),
+          **({"Content-Type":"application/json"} if data else {})})
         try:
             with urllib.request.urlopen(req,timeout=20) as r:
                 raw=r.read(); return json.loads(raw) if raw else None
         except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError) as e:
             raise GitHubAPIError(f"GitHub API {method} {path} failed: {e}") from e
-    def get_issue(self,n): return self._request("GET",f"/repos/{self.repository}/issues/{n}")
+    def get_issue(self,n):
+        try: return self._request("GET",f"/repos/{self.repository}/issues/{n}")
+        except GitHubAPIError as exc:
+            if "HTTP Error 404" in str(exc): return None
+            raise
     def _all_pages(self,path):
         items=[]; page=1
         while True:
@@ -180,12 +197,13 @@ class GitHubRESTClient:
         except GitHubAPIError as e:
             if "HTTP Error 404" not in str(e): raise
 
-def event_from_payload(payload:Mapping[str,object],stage:str|None=None,reason:str="")->LifecycleEvent:
+def event_from_payload(payload:Mapping[str,object],stage:str|None=None,reason:str="",
+        resolver:Callable[[int],Mapping[str,object]|None]|None=None)->LifecycleEvent:
     pr=payload.get("pull_request") or {}
     if not pr: raise ValidationError("event does not contain pull_request context")
     labels=[x.get("name","") for x in (pr.get("labels") or [])]
     body=str(pr.get("body") or "")
-    checked=validate_pr_issue_links(body,labels)
+    checked=validate_pr_issue_links(body,labels,resolver=resolver)
     if checked.exempt: raise ExemptedPR(checked.audit)
     reference_details=parse_issue_reference_details(body)
     closing_issue_numbers=tuple(number for number,is_closing in reference_details if is_closing)
@@ -206,17 +224,19 @@ def main(argv:Sequence[str]|None=None)->int:
     p=argparse.ArgumentParser(description=__doc__); p.add_argument("--event-path",default=os.environ.get("GITHUB_EVENT_PATH"))
     p.add_argument("--stage",choices=tuple(STAGE_LABELS)); p.add_argument("--pr-number",type=int)
     p.add_argument("--reason",default=os.environ.get("LIFECYCLE_REASON",""))
-    p.add_argument("--validate-only",action="store_true"); p.add_argument("--repository",default=os.environ.get("GITHUB_REPOSITORY",""))
+    p.add_argument("--validate-only",action="store_true"); p.add_argument("--repo","--repository",dest="repository",default=os.environ.get("GITHUB_REPOSITORY",""))
     a=p.parse_args(argv)
     try:
         if not a.event_path: raise ValidationError("GITHUB_EVENT_PATH/--event-path required")
         with open(a.event_path,encoding="utf-8") as f: payload=json.load(f)
         if a.validate_only:
-            event=event_from_payload(payload,a.stage,a.reason)
+            resolver=(GitHubIssueClient(a.repository,token=None).get_issue
+                      if a.repository else None)
+            event=event_from_payload(payload,a.stage,a.reason,resolver=resolver)
             print("PR-Issue validation passed: "+", ".join("#"+str(n) for n in event.issue_numbers)); return 0
         token=os.environ.get("GITHUB_TOKEN")
         if not token or not a.repository: raise ValidationError("GITHUB_TOKEN and GITHUB_REPOSITORY required")
-        client=GitHubRESTClient(a.repository,token)
+        client=GitHubIssueClient(a.repository,token)
         if not payload.get("pull_request") and a.pr_number:
             payload={"action":"workflow_dispatch","pull_request":client.get_pull_request(a.pr_number)}
         pushed_ref=str(payload.get("ref",""))
