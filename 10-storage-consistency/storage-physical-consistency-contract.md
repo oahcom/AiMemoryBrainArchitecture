@@ -124,6 +124,21 @@ The compiler's sole normative lifecycle and state transitions are defined in `04
 
 A `COMMIT_WON` coordinator decision is not publication. Visibility is permitted only after all required participant commits are durable and the matching Storage visibility pointer and PublicationReceipt are read back. Before that point, concurrent readers, indexes, caches, snapshots and delivery paths have zero visibility. Unknown outcomes are never resolved by guessing or by creating a replacement transaction identity.
 
+#### 2.4.1 Runtime failure deterministic verdict table (Bug-08 / P2-01)
+
+| Runtime failure mode | Visibility & fencing invariant | Deterministic reconciliation & terminal proof | Fail-closed rule |
+|---|---|---|---|
+| 1. Producer crash (incl. P2-01: local `ACCEPTED` receipt without Owner D Registration) | Prepared bytes MUST NOT become visible to ordinary readers | Recovery MUST query Owner D for canonical durable non-admission proof bound to the original operation ID/digest; only upon durable `ABORT` or authoritative non-admission proof MUST Storage roll back and quarantine prepared writes | MUST NOT promote an `ACCEPTED` receipt lacking Owner D Registration into publication |
+| 2. Storage pre-commit crash | Uncommitted prepared records MUST NOT be exposed on restart or replay | On restart, Storage MUST reconstruct intent state from WAL/intent log and reconcile against the single durable coordinator decision | MUST NOT synthesize a commit decision from local prepared bytes alone |
+| 3. Index lag | Lagged index/FTS/cache projections MUST NOT surface pre-publication or stale-fence rows | Serving paths MUST enforce visibility-pointer and ForgetFence freshness gates before returning results | MUST NOT bypass the publication barrier while index catch-up is incomplete |
+| 4. Lease expiry | An expired fencing-token lease MUST invalidate further mutations under that token | Recovery fences out the stale writer via monotonic fencing-token verification before reconciling | MUST NOT allow split-brain writes or silent lease renewal without re-validation |
+
+#### 2.4.2 Five-party authority boundary, DM-14 supersession & canonical state-machine pointer
+
+- **Five-party boundary (D / E / F / I / Storage):** Owner D retains sole logical ForgetFence, Registration, and Cursor authority; Owner E retains compiler/work-state authority; **Owner F** (retrieval/runtime) MUST enforce strict zero visibility for `PREPARED_HIDDEN` data until the matching durable `PublicationReceipt` and visibility pointer are read back; Owner I retains independent policy-domain authorization, anti-rollback audit, and JF-10 coordinator-decision authority (without substituting for Owner D's logical ForgetFence); Storage provides only agreed physical execution and durable receipts and MUST NOT exercise normative semantic authority or constitute a tenth Owner.
+- **DM-14 archival supersession & canonical state-machine pointer:** `04-memory-compiler/compiler-state-and-producer-admission.md` §2 MUST serve as the sole authoritative compiler state-machine pointer taking normative precedence wherever DM-14 frozen archival documents (`04-memory-compiler/phase-*.md`) conflict or describe split local state machines; those DM-14 files remain frozen historical records.
+- **Recovery convergence budget (A9-4):** Node recovery MUST enforce an explicit, finite, positive `max_recovery_convergence_duration` (milliseconds) and remain fail-closed on timeout or missing/zero/negative/unparseable configuration; recovery MUST NOT open normal read/write traffic before 100% required evidence completeness.
+
 ## 3. WAL, checkpoints and crash recovery
 
 ### 3.1 Log-before-data ordering

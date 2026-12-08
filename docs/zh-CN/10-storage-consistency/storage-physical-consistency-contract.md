@@ -125,6 +125,21 @@ document_metadata:
 
 协调器 `COMMIT_WON` 决议不等于已发布。只有所有必要参与者提交均已持久化，且匹配的 Storage Visibility Pointer 与 PublicationReceipt 已重新读取后，才允许可见。在此之前，并发 Reader、Index、Cache、Snapshot 和 Delivery 路径均必须保持零可见。不得通过猜测或创建替代事务身份来解决未知结果。
 
+#### 2.4.1 运行期四类故障的确定性裁决表（Bug-08 / P2-01）
+
+| 运行期故障场景 | 可见性与防脑裂不变量 | 确定性对账与终态证明 | Fail-closed 规则 |
+|---|---|---|---|
+| 1. Producer 崩溃（含 P2-01：E 持有本地 `ACCEPTED` 回执但 Owner D 确认无 Registration） | 已预备字节 MUST NOT 对普通读取可见 | 恢复流程 MUST 向 Owner D 查询绑定原 Operation ID/Digest 的权威持久“从未准入”证明；仅在拿到持久化 `ABORT` 或权威从未准入证明后，Storage MUST 回滚并隔离已预备写入 | MUST NOT 将缺少 Owner D Registration 的 `ACCEPTED` 回执提升为已发布 |
+| 2. Storage 预提交崩溃 | 未提交的预备记录 MUST NOT 在重启或重放时暴露 | 重启后 Storage MUST 从 WAL/Intent 日志重建 Intent 状态，并依据唯一持久协调器决议完成对账 | MUST NOT 仅凭本地已预备字节自行合成提交决议 |
+| 3. Index 滞后 | 滞后的索引/FTS/缓存投影 MUST NOT 暴露未发布或过期 Fence 行 | 服务路径 MUST 在返回结果前强制执行 Visibility Pointer 与 ForgetFence 新鲜度门控 | MUST NOT 在索引追平未完成前绕过发布屏障 |
+| 4. 租约过期 | 过期的 fencing-token 租约 MUST 使该令牌下的后续变更立即失效 | 恢复流程通过单调 fencing-token 校验隔离过期写者后再执行对账 | MUST NOT 在未经重新校验的情况下允许脑裂写入或静默续租 |
+
+#### 2.4.2 D/E/F/I/Storage 五方权威边界、DM-14 覆盖优先级与唯一规范状态机指针
+
+- **五方边界（D / E / F / I / Storage）：** Owner D 保留唯一逻辑 ForgetFence、Registration 与 Cursor 权威；Owner E 保留编译域/工作状态权威；**Owner F**（检索/运行时）MUST 对 `PREPARED_HIDDEN` 数据强制保持严格零可见，直至匹配且持久化的 `PublicationReceipt` 与 Visibility Pointer 均被重新读取；Owner I 保留独立策略域授权、防回滚审计与 JF-10 协调器决议权威（不得代签或替代 Owner D 的逻辑 ForgetFence）；Storage 仅提供已约定的物理执行与持久回执，MUST NOT 行使规范语义裁决权或构成第十个 Owner。
+- **DM-14 归档覆盖优先级与唯一规范状态机指针：** `04-memory-compiler/compiler-state-and-producer-admission.md` §2 MUST 作为编译域唯一权威状态机指针，凡 DM-14 冻结归档文档（`04-memory-compiler/phase-*.md`）存在冲突或局部分裂状态机表述，均以本节及该 §2 为最高规范优先级；DM-14 归档文件保持冻结历史记录不变。
+- **恢复收敛预算（A9-4）：** 节点恢复 MUST 强制执行显式、有限、正数的 `max_recovery_convergence_duration`（毫秒），在超时或配置缺失/为零/为负/不可解析时保持 Fail-closed；在必需证据完整率达到 100% 前，恢复流程 MUST NOT 开放正常读写流量。
+
 ## 3. WAL、检查点与崩溃恢复
 
 ### 3.1 先日志后数据
