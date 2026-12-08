@@ -37,7 +37,10 @@ impl fmt::Display for AppliedDecisionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::EmptyField { field } => {
-                write!(f, "required field `{field}` must not be empty or whitespace")
+                write!(
+                    f,
+                    "required field `{field}` must not be empty or whitespace"
+                )
             }
             Self::InvalidDigest { field, reason } => {
                 write!(f, "invalid digest in field `{field}`: {reason}")
@@ -190,10 +193,7 @@ impl GAppliedIdentity {
         validate_non_empty("delivery_id", &self.delivery_id)?;
         validate_non_empty("delivery_attempt_id", &self.delivery_attempt_id)?;
         validate_non_empty("inference_request_id", &self.inference_request_id)?;
-        validate_non_empty(
-            "final_request_boundary_id",
-            &self.final_request_boundary_id,
-        )?;
+        validate_non_empty("final_request_boundary_id", &self.final_request_boundary_id)?;
         validate_non_empty("provider_attempt_ref", &self.provider_attempt_ref)?;
         validate_non_empty("h_delivery_binding_ref", &self.h_delivery_binding_ref)?;
         validate_non_empty("coc_participant_ref", &self.coc_participant_ref)?;
@@ -341,7 +341,7 @@ impl GAppliedGates {
         failed
     }
 
-    fn to_canonical_value(&self) -> CanonicalJsonValue {
+    fn to_canonical_value(self) -> CanonicalJsonValue {
         let mut map = BTreeMap::new();
         map.insert(
             "c_outcome_authenticated".to_string(),
@@ -812,9 +812,7 @@ mod tests {
                 panic!("outcome {outcome:?} must never mint FullApplied");
             };
             assert_eq!(record.c_outcome(), outcome);
-            assert!(record
-                .block_reason()
-                .contains(outcome.as_canonical_str()));
+            assert!(record.block_reason().contains(outcome.as_canonical_str()));
         }
     }
 

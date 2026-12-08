@@ -139,7 +139,10 @@ fn full_applied_commits_and_survives_restart_idempotent_replay() {
     let replay = restarted
         .commit_applied_decision(&commit, "ns:ws-1", "2026-12-08T00:00:02Z")
         .unwrap();
-    assert_eq!(replay, AppliedPersistOutcome::IdempotentReplay(first_receipt));
+    assert_eq!(
+        replay,
+        AppliedPersistOutcome::IdempotentReplay(first_receipt)
+    );
 
     let _ = std::fs::remove_file(&path);
 }
@@ -161,7 +164,14 @@ fn same_identity_changed_evidence_quarantines_conflict_without_overwriting_origi
         other => panic!("expected Committed, got {other:?}"),
     };
 
-    let conflicting = sample_commit(hex64('b'), "ctx-1", "cv-1", "c-rec-2-tampered", "ns:ws-1", 0);
+    let conflicting = sample_commit(
+        hex64('b'),
+        "ctx-1",
+        "cv-1",
+        "c-rec-2-tampered",
+        "ns:ws-1",
+        0,
+    );
     let outcome = store
         .commit_applied_decision(&conflicting, "ns:ws-1", "2026-12-08T00:00:02Z")
         .unwrap();
@@ -169,7 +179,10 @@ fn same_identity_changed_evidence_quarantines_conflict_without_overwriting_origi
         AppliedPersistOutcome::Conflict(conflict) => {
             assert_eq!(conflict.record_id, committed.record_id);
             assert_eq!(conflict.original_evidence_digest, committed.evidence_digest);
-            assert_eq!(conflict.conflicting_evidence_digest, conflicting.evidence_digest);
+            assert_eq!(
+                conflict.conflicting_evidence_digest,
+                conflicting.evidence_digest
+            );
         }
         other => panic!("expected Conflict, got {other:?}"),
     }
@@ -237,7 +250,10 @@ fn non_accepted_and_unknown_outcomes_persist_as_unresolved_and_never_promote() {
         .unwrap()
         .expect("UNKNOWN must be durably persisted");
     assert_eq!(persisted.outcome_kind, "UNKNOWN");
-    assert!(reopened.read_applied_receipt(&cases[0].0).unwrap().is_none());
+    assert!(reopened
+        .read_applied_receipt(&cases[0].0)
+        .unwrap()
+        .is_none());
 
     let _ = std::fs::remove_file(&path);
 }
@@ -248,7 +264,9 @@ fn forget_fence_before_applied_blocks_commit_atomically() {
     store
         .commit_version(&sample_context_version("ctx-1", "cv-1", "fact-1"))
         .unwrap();
-    store.record_forget_fence("FactRevision", "fact-1", 5).unwrap();
+    store
+        .record_forget_fence("FactRevision", "fact-1", 5)
+        .unwrap();
 
     let commit = sample_commit(hex64('c'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 5);
     let outcome = store
@@ -279,7 +297,9 @@ fn forget_after_applied_preserves_history_and_invalidates_current_use_without_re
     };
     assert_eq!(committed.use_status, AppliedUseStatus::Current);
 
-    store.record_forget_fence("FactRevision", "fact-1", 42).unwrap();
+    store
+        .record_forget_fence("FactRevision", "fact-1", 42)
+        .unwrap();
 
     let after_forget = store
         .read_applied_receipt(&commit.identity_key)
@@ -297,7 +317,10 @@ fn forget_after_applied_preserves_history_and_invalidates_current_use_without_re
     let replay = store
         .commit_applied_decision(&commit, "ns:ws-1", "2026-12-08T00:00:05Z")
         .unwrap();
-    assert_eq!(replay, AppliedPersistOutcome::IdempotentReplay(after_forget));
+    assert_eq!(
+        replay,
+        AppliedPersistOutcome::IdempotentReplay(after_forget)
+    );
 
     let _ = std::fs::remove_file(&path);
 }
@@ -308,7 +331,9 @@ fn stale_high_water_namespace_mismatch_and_missing_version_fail_closed() {
     store
         .commit_version(&sample_context_version("ctx-1", "cv-1", "fact-1"))
         .unwrap();
-    store.record_forget_fence("FactRevision", "fact-other", 20).unwrap();
+    store
+        .record_forget_fence("FactRevision", "fact-other", 20)
+        .unwrap();
 
     let stale = sample_commit(hex64('5'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 10);
     assert_eq!(
@@ -427,7 +452,10 @@ fn future_high_water_fails_closed_strictly() {
             claimed_high_water: 99,
         }
     );
-    assert!(store.read_applied_receipt(&future.identity_key).unwrap().is_none());
+    assert!(store
+        .read_applied_receipt(&future.identity_key)
+        .unwrap()
+        .is_none());
 }
 
 #[test]
@@ -449,8 +477,14 @@ fn uppercase_hex_keys_normalize_symmetrically_across_reads_and_writes() {
         other => panic!("expected Committed, got {other:?}"),
     };
     assert_eq!(receipt.identity_key, lower_key);
-    assert_eq!(store.read_applied_receipt(&upper_key).unwrap(), Some(receipt.clone()));
-    assert_eq!(store.read_applied_receipt(&lower_key).unwrap(), Some(receipt));
+    assert_eq!(
+        store.read_applied_receipt(&upper_key).unwrap(),
+        Some(receipt.clone())
+    );
+    assert_eq!(
+        store.read_applied_receipt(&lower_key).unwrap(),
+        Some(receipt)
+    );
     assert_eq!(store.conflict_count(&upper_key).unwrap(), 0);
 }
 
@@ -546,9 +580,10 @@ fn forged_digest_non_accepted_or_failed_gate_rejected_by_storage_boundary() {
 
     // 3. Single failed gate with matching digest is rejected
     let mut bad_gate = sample_commit(hex64('e'), "ctx-1", "cv-1", "c-rec-1", "ns:ws-1", 0);
-    bad_gate.canonical_evidence_json = bad_gate
-        .canonical_evidence_json
-        .replace("\"d_forget_fence_clear\":true", "\"d_forget_fence_clear\":false");
+    bad_gate.canonical_evidence_json = bad_gate.canonical_evidence_json.replace(
+        "\"d_forget_fence_clear\":true",
+        "\"d_forget_fence_clear\":false",
+    );
     bad_gate.evidence_digest = compute_evidence_digest(&bad_gate.canonical_evidence_json);
     assert!(matches!(
         store.commit_applied_decision(&bad_gate, "ns:ws-1", "2026-12-08T00:00:01Z"),

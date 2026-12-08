@@ -534,11 +534,7 @@ impl SqliteContextVersionStore {
     }
 }
 
-fn version_pins_reference(
-    version: &ImmutableContextVersion,
-    ref_kind: &str,
-    ref_id: &str,
-) -> bool {
+fn version_pins_reference(version: &ImmutableContextVersion, ref_kind: &str, ref_id: &str) -> bool {
     version.pinned_truths.iter().any(|pinned| match ref_kind {
         "FactRevision" => pinned
             .fact_revision_ref

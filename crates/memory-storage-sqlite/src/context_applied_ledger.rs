@@ -354,14 +354,8 @@ impl AppliedLedgerStore for SqliteContextVersionStore {
             )
             .optional()?;
 
-        let Some((
-            record_id,
-            evidence_digest,
-            use_status_raw,
-            invalidated_cursor,
-            ns_ref,
-            hw_sql,
-        )) = row
+        let Some((record_id, evidence_digest, use_status_raw, invalidated_cursor, ns_ref, hw_sql)) =
+            row
         else {
             return Ok(None);
         };
