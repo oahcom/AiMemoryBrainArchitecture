@@ -94,9 +94,9 @@ Forget generation 的 D 提交本身并不表示操作已对外完成。对于�
 
 可复现的故障注入验收测试 MUST 将以下两个场景作为彼此独立的测试用例执行，且 MUST NOT 将其合并为同一条状态序列：
 
-**场景 A — 见证已持久推进后恢复旧快照：** 保留已知有效的 generation N Fence snapshot；D 提交 generation N+1 的 Forget 记录及其经过认证的 checkpoint，随后独立见证持久推进至 N+1 并确认该 checkpoint。之后，在隔离恢复环境中尝试恢复较旧但内部自洽的 generation N snapshot。恢复校验 MUST 拒绝该 snapshot 的激活，并保持受影响数据隔离；任何受保护读取、发布、cursor 推进、索引、交付、推理或对已 Forget 目标的披露均不得成功。
+**场景 A — 见证已持久推进后恢复旧快照：** 保留已知有效的 generation N Fence snapshot；D 提交 generation N+1 的 Forget 记录及其经过认证的 checkpoint，随后独立见证持久推进至 N+1 并确认该 checkpoint。之后，在隔离恢复环境中尝试恢复较旧但内部自洽的 generation N snapshot。恢复校验 MUST 拒绝该 snapshot 的激活，并保持受影响数据隔离；任何受保护读取、发布、cursor 推进、索引、交付、推理或对已 Forget 目标的披露均 MUST NOT 成功。
 
-**场景 B — D 已提交但见证尚未推进/确认时崩溃：** 保留已知有效的 generation N Fence snapshot；D 提交 generation N+1 的 Forget 记录及其经过认证的 checkpoint后，在独立见证推进或返回持久化确认之前注入崩溃。随后，在隔离恢复环境中尝试恢复 generation N snapshot。恢复流程 MUST 将该候选数据保持隔离，直到取得候选数据回滚域之外仍然存续的权威 D 提交/checkpoint 证据，并完成与独立见证的协调和所需确认；如果该证据不可用或无法确定 N+1 是否已提交，候选数据 MUST 持续隔离，且 MUST NOT 激活。任何受保护读取、发布、cursor 推进、索引、交付、推理或对已 Forget 目标的披露均不得成功。
+**场景 B — D 已提交但见证尚未推进/确认时崩溃：** 保留已知有效的 generation N Fence snapshot；D 提交 generation N+1 的 Forget 记录及其经过认证的 checkpoint后，在独立见证推进或返回持久化确认之前注入崩溃。随后，在隔离恢复环境中尝试恢复 generation N snapshot。恢复流程 MUST 将该候选数据保持隔离，直到取得候选数据回滚域之外仍然存续的权威 D 提交/checkpoint 证据，并完成与独立见证的协调和所需确认；如果该证据不可用或无法确定 N+1 是否已提交，候选数据 MUST 持续隔离，且 MUST NOT 激活。任何受保护读取、发布、cursor 推进、索引、交付、推理或对已 Forget 目标的披露均 MUST NOT 成功。
 
 每个场景均 MUST 记录 snapshot 和 fixture 标识符及 digest、D ledger 身份、见证身份及 high-water mark、预期与实际校验结果、进程退出状态、隔离状态和相关日志。负向测试 MUST 覆盖见证缺失或不可用、见证陈旧或已回滚、checkpoint 未认证或被重放、ledger 或 namespace 身份不匹配，以及 checkpoint digest 不匹配。
 
