@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Approved
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Status: Separation and isolation DECIDED）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：dff51599324a0edbca2bee52d4d9f9b6ffa117c2。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,9 +45,9 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本： 76210f080e88eac34382fafc72eb76fb23762ede
+- 源版本： bd21c3b31599e7d891f58b5ea8ecce7b951bde1f
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
-- 状态：两者分离及隔离、子系统端口权威绑定、单一所有权、禁止隐式继承及缓存授权撤销 Fail-closed 边界为 DECIDED；Policy Language 和 Role/Attribute 模型、Issuer Federation 及外部 I/H Owner 批准仍为 OPEN
+- 状态：两者分离及隔离原则为 DECIDED；策略语言和继承边界情况为 OPEN
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
 ## 1. 目的
@@ -120,7 +120,7 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
 
 3. **Scope 身份。** Scope 是稳定的命名空间/适用性身份，由不透明 `scope_id`、已注册 `scope_kind` 和命名空间区分符确定。Scope 身份不等于 Principal 身份。`owner_ref` 和 `parent_scope_id` 是结构化引用，不是认证证明、所有权权威或 Permission 继承证明。
 
-4. **单一 Memory 所有权边界。** 每个规范 Memory MUST 在其已声明的 Scope 引用中具有且仅具有一个明确指定的所有权 Scope。所有权角色 MUST 由适用的资源契约显式解析；缺失或存在歧义时 MUST 拒绝，而不是推断。其他 Scope 引用表达适用性或上下文约束，不得静默成为额外所有者。多方协作 MUST 通过显式 Governance Grant 实现，不得使用含糊的多所有者 Scope。这是一项语义绑定规则，不代表批准新增物理存储字段或 DDL。
+4. **单一 Memory 所有权边界。** 每个规范 Memory MUST 在其已声明的 Scope 引用中具有且仅具有一个明确指定的所有权 Scope。所有权角色 MUST 由适用的资源契约显式解析；缺失或存在歧义时 MUST 拒绝，而不是推断。其他 Scope 引用表达适用性或上下文约束，不得静默成为额外所有者。这是一项语义绑定规则，不代表批准新增物理存储字段或 DDL。
 
 5. **Scope 类型解释。**
    - User Scope 标识用户命名空间；其与已认证 Principal 的绑定依赖 I/H 权威。
@@ -129,19 +129,15 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
    - Task、Session 和 Environment Scope 限定适用性与上下文；仅仅出现在 `scope_refs` 中，不会使它们成为 Memory 所有者。
    - System Scope 标识由 Brain 治理的操作元数据；Agent 不会因属于某个命名空间而获得其权威。
 
-6. **禁止隐式继承。** 父子 Scope 关系不具有隐式所有权、成员资格、Grant 或 Permission 继承。父子关系 MUST NOT 转移或扩大授权，以防止权限泄漏。子 Scope 不得超出其明确授权而扩大访问。跨 Scope 引用和共享必须分别验证来源侧权威与目标侧授权。
+6. **禁止隐式继承。** 父子 Scope 引用不会自动转移所有权、成员资格、Grant 或 Permission。子 Scope 不得超出其明确授权而扩大访问。跨 Scope 引用和共享必须分别验证来源侧权威与目标侧授权。
 
 7. **共享不转移所有权。** 共享必须具有明确 Grant、来源所有者授权、接收方 Scope、声明目的/操作，以及适用的过期、撤销和审计控制。Grant 只改变允许的访问行为，不改变规范 Memory 的所有权 Scope。
 
 8. **Fail-closed。** 如果无法确立已认证 Principal、所有权 Scope、必需 Scope 绑定或适用的 I/H 授权，操作 MUST 被拒绝或保持未解决。不得根据 Agent、Adapter、Project Label 或 Payload 声明填补身份缺口。
 
-**OPEN：** Issuer Federation、权威 Principal/Workload/Delegation 绑定及跨 Owner 验收仍须由相关 I/H Owner 接受后才能闭合。
+**OPEN：** 完整父子 Scope 代数、多所有者 Scope 语义、Issuer Federation、Principal/Workload/Delegation 绑定及跨 Owner 验收，仍须由相关 I/H Owner 接受后才能闭合。
 
 **DECIDED：** 必需维度 MUST 由每个 action/resource class 显式声明，MUST NOT 从 required scope 集合推导。每个 Scope 绑定 MUST 携带来源与有效性信息。来自未认证来源的 Scope 声明一律 DENY；payload 自报身份 MUST NOT 替代经过认证的绑定。
-
-**DECIDED — 子系统端口权威绑定：** 每个核心子系统边界端口，包括 EventStore、Storage、Context、Compiler 和 Runtime/MCM，在执行受保护操作前 MUST 验证经过认证的 Principal 和 Capability 权威凭证，以及在存在适用委托链时的 Delegation 凭证。调用方提供的 `ScopeRef` 仅表示目标命名空间，MUST NOT 被视为身份认证或授权证明。缺失、未经验证或不匹配的权威凭证 MUST Fail-closed 并返回 DENY。
-
-**DECIDED — Scope 继承与所有权：** 父子 Scope 关系不具有隐式 Permission 继承。每个规范 Memory 资产 MUST 严格属于且仅属于一个明确的所有权 Scope。多方协作 MUST 使用显式 Governance Grant，不得使用含糊的多所有者 Scope。
 
 ### 示例：同一个 Agent，不同世界
 
@@ -225,9 +221,7 @@ Canonical 资产保存所有权/适用范围。Grant 由 Governance 单独管理
 
 Scope/Grant 修改必须带版本。操作的决策上下文包含 Policy/Grant Version。长时间运行任务在不可逆阶段前重新检查。如果操作期间策略变化，Worker 必须暂停或 Fail-closed，并记录可恢复状态。
 
-Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。Permission Service 故障时，受保护读写必须 Fail-closed。
-
-**DECIDED — 缓存授权与撤销：** 发生 Grant 或授权撤销、授权 Epoch 递增或 Forget Fence 激活时，缓存的授权决策 MUST Fail-closed 并失效。过期或陈旧的缓存授权 MUST NOT 允许写入或受保护读取。具体缓存 TTL、存储引擎和传播机制仍属于实现层关注事项。
+Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。Permission Service 故障时，受保护读写必须 Fail-closed。**OPEN：** 是否允许使用有界缓存决策，以及其必须满足什么撤销保证。
 
 ## 12. 安全与隔离约束
 
@@ -259,12 +253,10 @@ Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定
 
 ## 14. 开放决策与接口
 
+- **OPEN：** 父子 Scope 和多 Owner Scope 的正式 Scope Algebra。
 - **OPEN：** Policy Language 和 Role/Attribute 模型。
-- **OPEN：** Issuer Federation，以及权威身份、委托和跨 Owner 验收所需的外部 I/H Owner 批准。
-- **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对未经认证的 Scope 声明执行 DENY。
-- **DECIDED：** 每个核心子系统边界端口 MUST 验证经过认证的 Principal 和 Capability 权威凭证（在存在适用委托链时亦须验证 Delegation 凭证）；`ScopeRef` 仅表示目标命名空间，不是授权证明；凭证缺失、未经验证或不匹配时 MUST DENY。
-- **DECIDED：** 父子 Scope 不具有隐式 Permission 继承；每个规范 Memory 资产 MUST 具有且仅具有一个明确的所有权 Scope；多方协作 MUST 通过显式 Governance Grant 实现。
-- **DECIDED：** 授权撤销、授权 Epoch 递增或 Forget Fence 激活时，缓存授权 MUST 失效并 Fail-closed；陈旧决策不得授权写入或受保护读取。
+- **OPEN：** 缓存授权语义和撤销 SLA。
+- **CANDIDATE：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation。
 - Governance 定义 Grant Lifecycle、撤销、审计和保留。
 - BMCP/Adapter 定义已认证 Actor 和 Scope 声明；Agent Label 不是可信身份。
 - Compiler 将来源/环境 Scope 附加到 Event/Evidence/Claim 提案。
