@@ -1,13 +1,150 @@
+---
+document_metadata:
+  steward: "E Owner / Architecture Governance"
+  domain: "memory-compiler"
+  role: "normative-standard"
+  lifecycle:
+    approval:
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3120"
+        - "Issue #1868"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "Normative Phase 1 Event Store contract frozen for Issue #3120 review; formal Owner ratification pending."
+    usage_status: "Active"
+    modification_status: "Modified"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archived_reason: null
+      archived_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "phase-1-event-store"
+      - "idempotency-ingress"
+      - "accepted-receipt"
+      - "commit-watermark"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: "04-memory-compiler/phase-1-event-store-contract.md"
+    en: "04-memory-compiler/phase-1-event-store-contract.md"
+    zh-CN: "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
+    mirrors: []
+---
+
 # Phase 1 Event Store 契约
 
-状态：DECIDED 语义 / CANDIDATE 实现边界。
+- **文档编号：** `E-PHASE1-EVENT-STORE-001`
+- **上级伞单：** `#1868`（`04-memory-compiler`）
+- **追踪单据：** `#3120`
+- **状态：** Phase 1 规范性契约（按 `GOV-DOC-001` 约定，正式 Owner 批复前保留 `decision_status: Draft` 与 `canonical_status: Non-Canonical`）。
+- **英文规范对应稿：** [English Specification](./phase-1-event-store-contract.md)
 
-Event Store 是 Source Event 的持久化 custody 边界。Accepted 表示 Event 元数据、Payload 引用/完整性、幂等身份、Receipt 和可恢复处理意图已经持久提交。Accepted 不等于 Compiled、Verified、Indexed 或 Canonical。
+## 1. 范围、Custody 边界与原设计意图
 
-契约要求显式 Scope、Producer Identity、Payload Digest 和 Idempotency Key。SQLite 候选实现将幂等身份定义为 `(producer_actor_ref, idempotency_key)`：同一身份加同一 Digest 返回原 Receipt；同一身份加不同 Digest 必须冲突。重放 Receipt 前先执行 Scope 授权检查。
+Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody 边界。`Accepted` 语义表示：Event 元数据、声明的 Payload 引用与摘要、经过认证的幂等身份、确定性 `AcceptedReceipt`、初始 `Pending` 处理状态以及一条可恢复的 Compile Intent Outbox 记录已在同一个原子事务中持久提交。`Accepted` **严禁**被解释为已完成编译（Compiled）、验证（Verified）、索引（Indexed）或权威入库（Canonical）。
 
-候选实现通过同一个事务持久化完整 Envelope、声明的 Payload 引用/Digest、Acceptance Time、Receipt Identity、初始 `Pending` 处理状态，以及一条持久化的 Compile Intent Outbox 记录。Outbox 记录以已接收 Event 为唯一键，是意图账本，不是已经投递的队列任务。启动初始化会在事务中为历史已接收但缺少意图记录的 Event 补齐记录。它不存储 Payload Bytes，也不独立计算 Payload Hash；Digest 正确性仍是上游断言。`replay` 只返回未改变的原 Receipt，不会创建重复意图或执行任务。Queue Dispatch/投递、Worker Lease、处理状态转换、Retention/Forget 授权及版本化 Schema Migration 均不属于本 Adapter。
+每条入口提交**必须**携带显式 `scope`、已认证的 `producer_actor_ref`、`payload_ref`、`payload_digest` 与 `idempotency_key`。Phase 1 SQLite 档案将幂等身份定义为 `(producer_actor_ref, idempotency_key)`，服从跨域幂等命名空间契约（`accepted-receipt-and-idempotency-contract.md`，`#3119`）。在执行任何新追加或返回 Receipt 重放之前，**必须**先完成 Scope 授权校验。
 
-Replay 重用原 Event Identity 和原 Acceptance Time。Forget/Retention 检查仍由独立策略权威负责。
+文件型 Phase 1 SQLite Adapter **必须**启用 `journal_mode=WAL`、`synchronous=FULL`、`foreign_keys=ON` 与 5 秒 `busy_timeout`；内存模式保留 SQLite 内存 Journal 语义用于隔离测试。启动初始化会在事务中为历史已接收但缺失意图记录的 Event 补齐 Compile Intent Outbox 记录，且不得篡改原 Event Identity 或 `accepted_at`。
 
-候选文件 SQLite Adapter 使用 WAL、synchronous=FULL、foreign_keys=ON 和 5 秒 Busy Timeout；内存模式保留 SQLite 内存 Journal 行为。本单元不包含 Dispatcher、Worker 投递/Lease、分布式事务、吞吐目标、版本化 Schema Migration 或生产持久化证明。
+## 2. Phase 1 Event Store 状态机（9 态/结果）
+
+入口生命周期包含正常路径上的 **4 个推进状态**与 **5 个终态/分支结果**。下表未显式允许的任何状态迁移均为**禁止（FORBIDDEN）**，且**必须** Fail-Closed 拒绝。
+
+### 2.1 状态定义
+
+1. **`RECEIVED`**：已认证的入口请求通过信封 Schema 与 Scope 授权校验，进入 Event Store 入口边界。
+2. **`DEDUP_CHECKED`**：在活跃的 `BEGIN IMMEDIATE` 写事务内，存储已完成 `(producer_actor_ref, idempotency_key)` 在活跃幂等账本、Forget/Tombstone 索引与 `dedup_retention_lower_bound` 上的判定。
+3. **`DURABLY_APPENDED`**：Event 信封、Payload 引用/摘要、Receipt 记录、初始 `Pending` 处理状态、Compile Intent Outbox 记录及无空洞 `commit_watermark` 已在同一事务内持久提交。
+4. **`RECEIPT_ISSUED`**：绑定已提交 Event 与 `commit_watermark` 的确定性 `AcceptedReceipt` 已序列化并返回给调用方。
+5. **`DUPLICATE_REPLAYED`**：重放请求在保留窗口内命中已有 `(producer_actor_ref, idempotency_key)` 且 `payload_digest` 一致、未被遗忘；存储原样返回既有 `AcceptedReceipt`，不创建重复意图，也不触发重复执行。
+6. **`IDEMPOTENCY_CONFLICT`**：提交命中已有 `(producer_actor_ref, idempotency_key)` 但 `payload_digest` 不同；存储**必须**以错误码 `IDEMPOTENCY_CONFLICT` 拒绝，**严禁**修改既有状态或签发 Receipt。
+7. **`APPEND_FAILED`**：`BEGIN IMMEDIATE` 事务未能获取写锁（`STORAGE_BUSY_RETRYABLE`）或持久化提交失败；存储**必须**原子回滚、零 Receipt 签发，且绝不推进 `commit_watermark`。
+8. **`IDEMPOTENCY_WINDOW_EXPIRED`**：重放或去重查询目标早于 `dedup_retention_lower_bound`，去重历史不再受保；存储**必须**以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝，**严禁**静默重新追加。
+9. **`FORGOTTEN_TOMBSTONE`**：提交或重放命中权威 Forget Fence / Tombstone 覆盖的键或事件；存储**必须**以 `FORGOTTEN_TOMBSTONE` Fail-Closed 拒绝，**严禁**复活事件，**严禁**泄露已遗忘的 Payload 元数据或内容。
+
+### 2.2 完整状态迁移矩阵（零未定义迁移）
+
+| 起始状态 | 触发条件 | 目标状态 / 结果 | 原子性与副作用规则 |
+| --- | --- | --- | --- |
+| `RECEIVED` | 获取 `BEGIN IMMEDIATE` 事务并校验去重账本、Tombstone 与保留下界 | `DEDUP_CHECKED` | Scope 已预先授权；此时尚未写入任何状态 |
+| `RECEIVED` | 获取写锁超时（`SQLITE_BUSY`）或提交前 I/O 失败 | `APPEND_FAILED` | 返回 `STORAGE_BUSY_RETRYABLE` 或存储错误；零 Receipt |
+| `DEDUP_CHECKED` | 键不存在、处于保留窗口内、无 Tombstone；原子写入并提交成功 | `DURABLY_APPENDED` | 单一 `BEGIN IMMEDIATE` 事务原子写入 Event + Receipt + Outbox + `commit_watermark` |
+| `DEDUP_CHECKED` | 键不存在，但提交或落盘 fsync 失败 | `APPEND_FAILED` | 原子回滚；`commit_watermark` 不变；零 Receipt |
+| `DEDUP_CHECKED` | 键已存在 + `payload_digest` 一致 + 无 Tombstone + 位于保留窗口内 | `DUPLICATE_REPLAYED` | 原样返回原 `AcceptedReceipt`；不新增 Outbox 记录 |
+| `DEDUP_CHECKED` | 键已存在 + `payload_digest` 不一致 + 无 Tombstone | `IDEMPOTENCY_CONFLICT` | 返回 `IDEMPOTENCY_CONFLICT` 拒绝；零状态变更 |
+| `DEDUP_CHECKED` | 键或时间戳早于 `dedup_retention_lower_bound` | `IDEMPOTENCY_WINDOW_EXPIRED` | 返回 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝；严禁静默重插 |
+| `DEDUP_CHECKED` | 键或事件已被权威 Forget Tombstone 覆盖 | `FORGOTTEN_TOMBSTONE` | 返回 `FORGOTTEN_TOMBSTONE` Fail-Closed 拒绝；零复活、零泄露 |
+| `DURABLY_APPENDED` | 序列化并发送确定性 `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt 携带不可变 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` |
+| `DURABLY_APPENDED` | 在调用方收到 Receipt 前发生进程崩溃或连接中断 | `DURABLY_APPENDED`（重试重入） | 调用方重试消费 `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` |
+| `DUPLICATE_REPLAYED` | 向已授权调用方返回原 `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt 字段逐项等价；保留原 `accepted_at` 与 `commit_watermark` |
+| `RECEIPT_ISSUED` | 成功终态 | （终态） | 后续同键重试从 `RECEIVED` 重入并走 `DUPLICATE_REPLAYED` |
+| `IDEMPOTENCY_CONFLICT` | 冲突拒绝终态 | （终态） | 不发生状态迁移；调用方必须排查键/摘要冲突 |
+| `APPEND_FAILED` | 失败终态 | （终态） | 调用方可使用相同 `(producer_actor_ref, idempotency_key)` 安全重试 |
+| `IDEMPOTENCY_WINDOW_EXPIRED` | 窗口过期 Fail-Closed 终态 | （终态） | 严禁静默重新追加 |
+| `FORGOTTEN_TOMBSTONE` | 遗忘墓碑 Fail-Closed 终态 | （终态） | 永久抑制；严禁任何形式的复活 |
+
+## 3. 消除 TOCTOU 与原子持久化不变量
+
+1. **单事务线性化**：`DEDUP_CHECKED -> DURABLY_APPENDED` **必须**在单一 `BEGIN IMMEDIATE` SQLite 写事务内原子执行（对齐 `#3118` `SQLiteDurabilityProfile-V1`）。严禁在写事务外先查去重再另起事务写入（消除并发同键 TOCTOU 竞态）。
+2. **唯一约束兜底**：Schema **必须**对 `(producer_actor_ref, idempotency_key)` 施加唯一约束，确保即便在高并发写入下，同一幂等身份最多只允许一条事件提交成功。
+3. **Compile-Intent Outbox 原子性**：Compile-Intent Outbox 记录以 `event_id` 为唯一键，**必须**与 Event 信封及 Receipt 记录在同一事务中提交。Outbox 仅是持久化处理意图账本，而非已投递队列消息。
+
+## 4. 崩溃恢复与 Receipt 确定性重建（`ALREADY_COMMITTED`）
+
+当进程在 `DURABLY_APPENDED` 提交之后、`RECEIPT_ISSUED` 到达调用方之前发生崩溃、重启或网络断开时：
+
+1. 调用方携带相同的 `(producer_actor_ref, idempotency_key)` 与 `payload_digest` 发起重试。
+2. 在 `BEGIN IMMEDIATE` 事务内，存储检测到已提交唯一键，消费 `#3118` 的 `ALREADY_COMMITTED` 存储结果。
+3. 在复核 Scope 授权、`payload_digest` 一致性且无 Forget Tombstone 后，状态转入 `DUPLICATE_REPLAYED`，并确定性重建**完全一致的原 `AcceptedReceipt`**（相同 `event_id`、`receipt_id`、`accepted_at`、`payload_digest` 与 `commit_watermark`），不新分配 `commit_watermark`，也不产生重复 Outbox 行。
+
+## 5. 向 `05-memory-runtime` 移交无空洞 `commit_watermark`
+
+1. **全局单调无空洞分配**：每次成功提交在 `BEGIN IMMEDIATE` 事务的 `#3118` `COMMITTED` 线性化点获得严格递增且无空洞的 `commit_watermark`。
+2. **未提交/中止写入零可见**：任何回滚、冲突（`IDEMPOTENCY_CONFLICT`）、超窗（`IDEMPOTENCY_WINDOW_EXPIRED`）、墓碑拦截（`FORGOTTEN_TOMBSTONE`）或失败（`APPEND_FAILED`）提交均**严禁**推进 `commit_watermark`，也不得对 `05-memory-runtime` 读路径可见。
+3. **Read-Your-Writes 移交边界**：`AcceptedReceipt.commit_watermark` 作为下游 `05-memory-runtime` 可见性下界；读路径**必须**仅暴露 `event.commit_watermark <= published_commit_watermark` 的事件。
+
+## 6. 去重保留下界（`dedup_retention_lower_bound`）规范
+
+Event Store **必须**维护显式持久化的 `dedup_retention_lower_bound`（绑定单调 `commit_watermark` 与 UTC 时间下界）：
+
+- 位于或高于 `dedup_retention_lower_bound` 的记录**必须**保持可查询，用于精确去重与 `AcceptedReceipt` 重建。
+- 任何携带显式重放/来源时间戳或序号且严格早于 `dedup_retention_lower_bound`、同时在活跃去重账本中缺失的请求，**必须**以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝，绝不得静默重新追加。
+- 保留清理**严禁**在备份/重放窗口尚未关闭前删除执行 `FORGOTTEN_TOMBSTONE` 抑制所需的 Forget Tombstone 标记。
+
+## 7. 负向 Fail-Closed 一致性测试向量
+
+所有 Phase 1 Event Store 实现**必须**通过以下 5 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
+
+| 向量编号 | 场景与输入 | 预期状态 / 错误码 | 强制不变量 |
+| --- | --- | --- | --- |
+| `ES-NEG-01` | 已有 `(producer_actor_ref, idempotency_key)` 携带不同 `payload_digest` 重新提交 | `IDEMPOTENCY_CONFLICT` | 零数据库变更；零新 Outbox 行；`commit_watermark` 不变；零 Receipt |
+| `ES-NEG-02` | 重放请求的键/来源严格早于 `dedup_retention_lower_bound` | `IDEMPOTENCY_WINDOW_EXPIRED` | Fail-Closed 拒绝；严禁静默重新追加 |
+| `ES-NEG-03` | 提交或重放命中权威 Forget Tombstone 覆盖的事件 | `FORGOTTEN_TOMBSTONE` | Fail-Closed 拒绝；零复活；零已遗忘 Payload 或元数据泄露 |
+| `ES-NEG-04` | 并发写锁持续超过 5 秒 `busy_timeout`（`SQLITE_BUSY`） | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE` | 原子回滚；零 Receipt；`commit_watermark` 不变；同键重试安全 |
+| `ES-REC-05` | 在 `DURABLY_APPENDED` 提交后、`RECEIPT_ISSUED` 返回前注入崩溃；调用方以同键同摘要重试 | `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` | 重建的 `AcceptedReceipt` 与原 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` 完全一致；零重复 Outbox 行 |
+
+## 8. 非目标与架构边界
+
+- **不存储也不重算 Payload Bytes**：Event Store 仅持久化声明的 `payload_ref` 与 `payload_digest`，Payload 字节托管与摘要正确性仍属上游断言。
+- **不包含队列调度与 Worker Lease**：Queue Dispatch 投递、Worker Lease、初始 `Pending` 之后的处理状态迁移以及分布式事务均不属于本单元。
+- **独立策略权威**：Retention/Forget 授权策略（`09-security-governance`）、版本化 Schema 迁移治理以及跨域幂等命名空间治理（[accepted-receipt-and-idempotency-contract.md](./accepted-receipt-and-idempotency-contract.md)）由各自独立规范负责。
+- **纯架构红线**：本契约仅冻结 Phase 1 纯架构语义，不修改 `crates/**`、`scripts/ci/**` 或 `.github/workflows/**`。
