@@ -1,13 +1,64 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "语言镜像已按 Issue #2877 收敛：补齐 GOV-DOC-002 元数据并与英文镜像对齐头部溯源信息。当前 PR 基线的 04-memory-compiler/ 根目录下无独立同名源文件；独立语义审查与 CI 仍待完成。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Memory Compiler design specification: evidence-and-provenance (bilingual mirror)"
+    canonical_scope_id: "memory-compiler/evidence-and-provenance"
+    canonical_scope_keywords:
+      - memory-compiler
+      - evidence
+      - provenance
+      - lineage
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "No separate root file exists at 04-memory-compiler/evidence-and-provenance.md on this PR base (and root 04-memory-compiler/** is outside this PR's authorized write scope); per DM-12 this bilingual mirror pair is recorded as a closed source-less group linked to its language counterpart."
+    en: "docs/en/04-memory-compiler/evidence-and-provenance.md"
+    zh-CN: null
+---
+
 # 证据与来源血缘
 
 - 文档 ID：E-EVIDENCE-001
 - 版本：1.0
-- 源分支：session-e-memory-compiler-2026-11-16
-- 源 Blob：38bcacafa89ebe7b3eedb6f38d174e0c6a1f3963
+- 历史源分支：`session-e-memory-compiler-2026-11-16`（仅作溯源参考；当前 PR 基线的 `04-memory-compiler/` 根目录下无独立同名源文件）
+- 历史源 Blob：`38bcacafa89ebe7b3eedb6f38d174e0c6a1f3963`
 - 对应英文：[Evidence and Provenance](../../en/04-memory-compiler/evidence-and-provenance.md)
-- 状态：可追溯性、授权和 Forget 义务已 DECIDED；Graph 表示为 CANDIDATE；最终 DAG/Reference Contract 等待 D/I，状态 OPEN
-- Owner：Memory Compiler / MC-03
-- 集成关系：INT-P0-02/03/04；INT-P1-02/06；DM-006/007/010/011
+- **状态：** 可追溯性、授权和 Forget 义务已 DECIDED；Graph 表示为 CANDIDATE；最终 DAG/Reference Contract 等待 D/I，状态 OPEN。
+- **Owner：** Memory Compiler / MC-03。
+- **集成关系：** INT-P0-02/03/04；INT-P1-02/06；DM-006/007/010/011。
 
 ## 1. 目的
 

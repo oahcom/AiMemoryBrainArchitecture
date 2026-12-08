@@ -15,9 +15,9 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; content acceptance, bilingual semantic parity, independent review and CI remain pending."
+      last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; converged under Issue #2877 to update the canonical root source Blob to the current PR base and correct verification_status from Verified to Unverified while content acceptance, independent review, and CI remain pending."
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
@@ -45,7 +45,7 @@ document_metadata:
 - Stage A frozen-snapshot base: `c58878fce24528a0842b4f8887c93ddbf465b566`; source Blob: `c89a256afda105ceac3db75d743ab58d177ef586`.
 - Historical source branch: `session-e-memory-compiler-2026-11-16` (provenance only; not a current branch authority).
 - Historical source blob: `35a766fae29c0b8ddf692a6ec062762f0fca29d2`.
-- Canonical root source: [`04-memory-compiler/compiler-overview.md`](../../../04-memory-compiler/compiler-overview.md); source Blob: `24c2fc69a8a69176071d46aac871ae16588702b7`. This file and the ZH-CN file are Non-Canonical language mirrors.
+- Canonical root source: [`04-memory-compiler/compiler-overview.md`](../../../04-memory-compiler/compiler-overview.md); observed `release/2026-12-08` snapshot `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` source Blob: `95e669bad46afbf04a982429323d5b4f96d87ff4` (historical Stage-A root Blob: `24c2fc69a8a69176071d46aac871ae16588702b7`). This file and the ZH-CN file are Non-Canonical language mirrors.
 - Frozen-base paired overview source: EN Blob `c89a256afda105ceac3db75d743ab58d177ef586`; ZH-CN Blob `82d5def36f41bf068420d47a450a00ef32979c47`.
 - Frozen-base canonical five-stage contract: EN Blob `6d733294232a93aa59123009d2a2801d9b83f459`; ZH-CN Blob `ad386cac5636b4ba3eaf8b93ad93afcb444e8b46`.
 - Frozen-base Rust reference source: `lib.rs` Blob `b6b2b63a71d77563d76648851266700430253683`; `admission.rs` Blob `789908337b620c5e44c0161ff313288bcae290b0`.
