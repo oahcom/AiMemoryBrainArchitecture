@@ -46,19 +46,30 @@ def _without_code(body: str) -> str:
             if (quote_depth >= fence_quote_depth and closing
                     and closing.group(1)[0] == fence
                     and len(closing.group(1)) >= size):
+                paragraph_by_depth[fence_quote_depth]=False
                 fence=None; size=0; fence_quote_depth=0
             continue
 
         # Track Markdown paragraph/blank state independently in each quote
-        # container. Four spaces or a tab starts an indented code block only
-        # where a paragraph cannot continue; once started it may span lines.
+        # container. Indentation uses CommonMark's four-column tab stops.
         depth=quote_depth
         is_blank=not content.strip(" \t")
-        indent_match=re.match(r"^( *)(.*)$",content)
-        leading_spaces=len(indent_match.group(1)) if indent_match else 0
-        has_tab_indent=content.startswith("\t")
+        indent_columns=0
+        for char in content:
+            if char == " ":
+                indent_columns += 1
+            elif char == "\t":
+                indent_columns += 4 - (indent_columns % 4)
+            else:
+                break
         in_indented_code=depth in indented_code_depths
-        starts_indented_code=(leading_spaces >= 4 or has_tab_indent)
+        starts_indented_code=(indent_columns >= 4)
+        is_atx_heading=bool(re.match(r"^[ ]{0,3}#{1,6}(?:[ \t]+|$)",content))
+        is_thematic_break=bool(re.match(
+            r"^[ ]{0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$",
+            content,
+        ))
+        is_nonparagraph_block=is_atx_heading or is_thematic_break
         if in_indented_code:
             if is_blank:
                 kept.append("")
@@ -70,10 +81,10 @@ def _without_code(body: str) -> str:
             indented_code_depths.add(depth)
             continue
 
-        if is_blank:
+        if is_blank or is_nonparagraph_block:
             paragraph_by_depth[depth]=False
-            # A blank line ends a paragraph but does not end an indented
-            # code block; that state is retained above for continuation.
+            # A blank line or non-paragraph block ends a paragraph but does
+            # not end an indented code block; that state is retained above.
         else:
             paragraph_by_depth[depth]=True
         kept.append(content if quote_depth else line)

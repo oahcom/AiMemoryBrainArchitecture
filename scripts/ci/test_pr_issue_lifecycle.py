@@ -83,6 +83,18 @@ class ParseTests(unittest.TestCase):
         body = "> Example:\n>\n>     Closes #789"
         self.assertEqual(parse_issue_references(body), ())
 
+    def test_heading_followed_immediately_by_indented_code_is_ignored(self):
+        self.assertEqual(parse_issue_references("## Example\n    Closes #123"), ())
+
+    def test_thematic_break_followed_immediately_by_indented_code_is_ignored(self):
+        self.assertEqual(parse_issue_references("---\n    Closes #123"), ())
+
+    def test_fenced_code_followed_immediately_by_indented_code_is_ignored(self):
+        self.assertEqual(parse_issue_references("```\nexample\n```\n    Closes #123"), ())
+
+    def test_space_then_tab_indentation_uses_commonmark_tab_stops(self):
+        self.assertEqual(parse_issue_references(" \tCloses #123"), ())
+
     def test_bullet_list_issue_reference_remains_valid(self):
         self.assertEqual(parse_issue_reference_details("- Closes #2829"), ((2829, True),))
 
