@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Status: Separation and isolation DECIDED）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：dff51599324a0edbca2bee52d4d9f9b6ffa117c2。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,9 +45,8 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本： 9c7a75390e2778fde07fbb6c1e38f46b0fec5b00
+- 源版本：b0d2ed6b02dae5b5b0060ee4930549071075cbe7
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
-- 状态：两者分离及隔离原则为 DECIDED；策略语言和继承边界情况为 OPEN
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
 ## 1. 目的
@@ -135,7 +134,7 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
 
 8. **Fail-closed。** 如果无法确立已认证 Principal、所有权 Scope、必需 Scope 绑定或适用的 I/H 授权，操作 MUST 被拒绝或保持未解决。不得根据 Agent、Adapter、Project Label 或 Payload 声明填补身份缺口。
 
-**OPEN：** 完整父子 Scope 代数、多所有者 Scope 语义、Issuer Federation、Principal/Workload/Delegation 绑定及跨 Owner 验收，仍须由相关 I/H Owner 接受后才能闭合。
+**Phase 2 边界：** 相关多所有者代数、策略语言与缓存撤销 SLA 留待 Phase 2 扩展；Phase 1 最小无状态校验与 8 类 DAG 继承规则见 §16–§18。
 
 **DECIDED：** 必需维度 MUST 由每个 action/resource class 显式声明，MUST NOT 从 required scope 集合推导。每个 Scope 绑定 MUST 携带来源与有效性信息。来自未认证来源的 Scope 声明一律 DENY；payload 自报身份 MUST NOT 替代经过认证的绑定。
 
@@ -221,7 +220,7 @@ Canonical 资产保存所有权/适用范围。Grant 由 Governance 单独管理
 
 Scope/Grant 修改必须带版本。操作的决策上下文包含 Policy/Grant Version。长时间运行任务在不可逆阶段前重新检查。如果操作期间策略变化，Worker 必须暂停或 Fail-closed，并记录可恢复状态。
 
-Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。Permission Service 故障时，受保护读写必须 Fail-closed。**OPEN：** 是否允许使用有界缓存决策，以及其必须满足什么撤销保证。
+Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。Permission Service 故障时，受保护读写必须 Fail-closed。**Phase 2 边界：** 相关多所有者代数、策略语言与缓存撤销 SLA 留待 Phase 2 扩展；Phase 1 最小无状态校验与 8 类 DAG 继承规则见 §16–§18。
 
 ## 12. 安全与隔离约束
 
@@ -253,11 +252,93 @@ Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定
 
 ## 14. 开放决策与接口
 
-- **OPEN：** 父子 Scope 和多 Owner Scope 的正式 Scope Algebra。
-- **OPEN：** Policy Language 和 Role/Attribute 模型。
-- **OPEN：** 缓存授权语义和撤销 SLA。
+- **Phase 2 边界：** 相关多所有者代数、策略语言与缓存撤销 SLA 留待 Phase 2 扩展；Phase 1 最小无状态校验与 8 类 DAG 继承规则见 §16–§18。
+- **Phase 2 边界：** 相关多所有者代数、策略语言与缓存撤销 SLA 留待 Phase 2 扩展；Phase 1 最小无状态校验与 8 类 DAG 继承规则见 §16–§18。
+- **Phase 2 边界：** 相关多所有者代数、策略语言与缓存撤销 SLA 留待 Phase 2 扩展；Phase 1 最小无状态校验与 8 类 DAG 继承规则见 §16–§18。
 - **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对未经认证的 Scope 声明执行 DENY。
 - Governance 定义 Grant Lifecycle、撤销、审计和保留。
 - BMCP/Adapter 定义已认证 Actor 和 Scope 声明；Agent Label 不是可信身份。
 - Compiler 将来源/环境 Scope 附加到 Event/Evidence/Claim 提案。
 - Runtime/MCM 在 Activation 和 Context Delivery 前执行 Scope 过滤。
+## 15. 防回退范围锁定（#3041 -> #3085）
+
+PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语义，但因越出 `02-domain-model` 权威边界、将领域定义与下游实现及协议细节耦合，被 Owner B 与 Chief A 驳回并由 PR #3085（#3084）前向回滚。为防止回归，本规范明确将 `02-domain-model/phase-1-domain-model-freeze.md`（第 60–69 行）冻结的全部排除项锁定为 `02-domain-model` 的明确非目标：
+
+- 具体 ID 生成算法（如 UUIDv7 仍不属于领域层冻结范围）。
+- BMCP 二进制线格式（`02-domain-model` 排除领域层对 BMCP 二进制线帧的耦合；这与 `08-bmcp-protocol` 在 #3122 中冻结逻辑 `bmcp://` URI 与 MCP 传输边界不冲突）。
+- SQLite DDL 与物理表结构。
+- 向量索引或图索引结构。
+- LLM 或 Embedding 提供商。
+- 物理 Forget 与介质擦除语义。
+- 权限策略 DSL / 策略语言语法（留待 Phase 2）。
+- 分布式多节点共识或多权威联邦（留待 Phase 2）。
+
+## 16. 单请求无状态口岸校验
+
+每条入站口岸请求在进入 `03-memory-brain` 或任何下游领域组件之前，必须通过单请求、严格无状态的三态校验状态机：
+
+`UNBOUND -> VALIDATED | REJECTED`
+
+| 状态 | 进入条件 | 允许转换 | 强制不变量 |
+|---|---|---|---|
+| `UNBOUND` | 入站请求抵达口岸边界、尚未完成 Scope 解析 | `VALIDATED` 或 `REJECTED` | 处于 `UNBOUND` 时严禁执行任何领域写操作或记忆读取。 |
+| `VALIDATED` | 已认证 Principal、合法封闭 `ScopeKind` 绑定、无环 DAG 路径、存在显式 Allow 且零祖先 Deny，且强制审计写入成功 | 请求校验终态（放行执行） | 严格单请求无状态；未经显式撤销绑定不得隐式跨请求缓存校验结论。 |
+| `REJECTED` | 缺失/歧义 `ScopeContext`、未知 `ScopeKind`、非法边、环路、缺失授权、祖先 Deny，或 `VALIDATED` 路径审计写入失败 | 终态（Fail-closed 中止请求） | `03-memory-brain` 严禁推断、默认填充或伪造缺失的 `ScopeContext`。 |
+
+## 17. 八类 ScopeKind DAG 最小继承公理
+
+`ScopeKind` 是严格封闭的 8 类枚举：`User`、`Project`、`Agent`、`Agent Instance`、`Task`、`Session`、`Environment`、`System`。`Tenant` **不是** `ScopeKind`，必须严格通过 `Environment`（`tenant_or_project_scope_id`）表达。
+
+### 17.1 完整 8x8 允许父子 DAG 边表
+
+行表示 **父 `ScopeKind`**，列表示 **子 `ScopeKind`**。全部单元格均已显式定义（0 个未定义单元格）；任何标记为 `Forbidden` 的边必须以 `SCOPE_INVALID` 拒绝。
+
+| 父 \ 子 | User | Project | Agent | Agent Instance | Task | Session | Environment | System |
+|---|---|---|---|---|---|---|---|---|
+| **User** | Forbidden | Allowed | Allowed | Forbidden | Allowed | Allowed | Forbidden | Forbidden |
+| **Project** | Forbidden | Forbidden | Allowed | Forbidden | Allowed | Allowed | Forbidden | Forbidden |
+| **Agent** | Forbidden | Forbidden | Forbidden | Allowed | Allowed | Allowed | Forbidden | Forbidden |
+| **Agent Instance** | Forbidden | Forbidden | Forbidden | Forbidden | Allowed | Allowed | Forbidden | Forbidden |
+| **Task** | Forbidden | Forbidden | Forbidden | Forbidden | Allowed | Allowed | Forbidden | Forbidden |
+| **Session** | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden |
+| **Environment** | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Forbidden | Forbidden |
+| **System** | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Allowed | Forbidden |
+
+*所有类型均严格禁止自环（`X -> X`）与传递环（`A -> ... -> A`，含 `Task -> Task` 环路），检测到环路必须以 `SCOPE_CYCLE_DETECTED` Fail-closed 拒绝。*
+
+### 17.2 最小继承公理与结构性拒绝
+
+1. **公理 1（默认拒绝 / Deny-by-Default）：** 任何有效祖先路径上均不存在显式 Allow 授权时，必须返回 `SCOPE_DENIED`。
+2. **公理 2（显式拒绝天花板 / Explicit Deny Ceiling）：** 任意祖先节点上的显式 Deny 无条件覆盖任意子节点或兄弟路径上的 Allow，必须返回 `SCOPE_DENIED`。
+3. **公理 3（多父菱形 / Multi-Parent Diamond）：** 在多父 DAG 菱形结构中，当且仅当至少一条有效祖先路径携带显式 Allow **且** 零条祖先路径携带显式 Deny 时方允许访问。
+4. **结构性拒绝：** 父子解析中出现任何环路必须返回 `SCOPE_CYCLE_DETECTED`；任何 `Forbidden` 父子边、缺失必填维度或未注册 `ScopeKind`（包括直接传入 `Tenant`）必须返回 `SCOPE_INVALID`。
+
+### 17.3 继承求值真值表
+
+| 用例 ID | 场景 | 祖先 / 结构输入 | 预期结果 | 错误码 |
+|---|---|---|---|---|
+| `DAG-TT-01` | 单 Scope 显式 Allow | 合法 `User` Scope，显式 Allow，0 个 Deny | `VALIDATED` | 无 |
+| `DAG-TT-02` | 单 Scope 无授权 | 合法 `User` Scope，0 个 Allow，0 个 Deny | `REJECTED` | `SCOPE_DENIED` |
+| `DAG-TT-03` | 通过 Environment 绑定 Tenant | `Environment(tenant_id=T1) -> Project -> Task`，`Project` 显式 Allow，0 个 Deny | `VALIDATED` | 无 |
+| `DAG-TT-04` | 直接将 `Tenant` 作为 `ScopeKind` | 直接传入 `scope_kind="Tenant"` | `REJECTED` | `SCOPE_INVALID` |
+| `DAG-TT-05` | 多父菱形仅 Allow | `Env -> Project(Allow) -> Task` 且 `Env -> Agent(NoGrant) -> Task`，0 个 Deny | `VALIDATED` | 无 |
+| `DAG-TT-06` | 多父菱形 Allow + Deny | `Env -> Project(Allow) -> Task` 且 `Env -> Agent(Deny) -> Task` | `REJECTED` | `SCOPE_DENIED` |
+| `DAG-TT-07` | 祖先 Deny 天花板 | `Environment(Deny) -> Project(Allow) -> Task(Allow)` | `REJECTED` | `SCOPE_DENIED` |
+| `DAG-TT-08` | 父链环路 | `Task(T1) -> Task(T2) -> Task(T1)` | `REJECTED` | `SCOPE_CYCLE_DETECTED` |
+
+## 18. Phase 1 静态审计失败规则与负向 Fail-Closed 测试向量
+
+Phase 1 执行零策略语言依赖的静态审计失败规则：
+
+1. **`REJECTED` 路径审计规则：** 确定性拒绝（`SCOPE_DENIED`、`SCOPE_INVALID` 或 `SCOPE_CYCLE_DETECTED`）严格发生在审计写入之前。若随后的审计写入失败，口岸必须保留并返回原始拒绝错误码，且必须递增强制告警指标 `scope_audit_write_failure_total`（严禁静默吞错）。
+2. **`VALIDATED` 路径审计规则：** 在向调用方/执行器返回 `VALIDATED` 之前，口岸必须完成强制审计写入。若审计写入失败，口岸必须转入 `REJECTED` 并以 `AUDIT_UNAVAILABLE` Fail-closed 拒绝（零静默放行）。
+
+### 18.1 负向 Fail-Closed 测试向量
+
+| 向量 ID | 故障 / 负向输入 | 预期口岸状态 | 强制错误码与可观测效果 |
+|---|---|---|---|
+| `SP-NEG-01` | 未注册 `ScopeKind`（如 `Tenant`）、缺失必填 `Environment` 维度或 `Forbidden` 边（`Session -> Task`） | `REJECTED` | `SCOPE_INVALID`；严禁调用下游 `03-memory-brain`。 |
+| `SP-NEG-02` | 无授权的合法 Scope，或菱形/祖先存在显式 Deny | `REJECTED` | `SCOPE_DENIED`；不得泄露受保护对象的存在性或内容。 |
+| `SP-NEG-03` | 环状 `parent_scope_id` 链（`T1 -> T2 -> T1`） | `REJECTED` | `SCOPE_CYCLE_DETECTED`；立即终止遍历，杜绝无限递归。 |
+| `SP-NEG-04` | 请求通过 Scope/Permission 校验（`VALIDATED` 路径），但强制审计写入返回 I/O 错误 | `REJECTED` | `AUDIT_UNAVAILABLE`；Fail-closed 拒绝，零静默放行、零下游执行。 |
+| `SP-NEG-05` | 请求因 `SCOPE_DENIED` 被拒绝（`REJECTED` 路径），且随后审计写入返回 I/O 错误 | `REJECTED` | 保留原始 `SCOPE_DENIED` 错误码（不得覆盖），并递增强制告警指标 `scope_audit_write_failure_total`。 |
