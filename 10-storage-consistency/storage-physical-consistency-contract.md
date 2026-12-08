@@ -50,29 +50,20 @@ document_metadata:
     en: "docs/en/10-storage-consistency/storage-physical-consistency-contract.md"
     zh-CN: "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md"
 ---
-
-> **SUPERSEDED — NOT AUTHORITATIVE**
->
-> This root-level copy is retained for historical compatibility only.
-> The authoritative maintained contract is
-> `docs/en/10-storage-consistency/storage-physical-consistency-contract.md`.
-> Do not use this copy to determine checkpoint status, Owner decisions,
-> evidence closure, or implementation admission.
 # Storage Physical Consistency Contract — Candidate
 
 - Work Item: AID-2026-098 (PROVISIONAL)
 - Version: 0.1.0-draft
 - Date: 2026-11-26
-- Status: **Draft / Candidate / Informative**
+- Status: **Candidate / Normative; Pending Re-approval**
 - Attribution: user-authorized operator (delegated by account owner); proxy registration only — 代理登记，非自然人 Owner 签署
-- Canonical source: `10-storage-consistency/storage-physical-consistency-contract.md`
+- Canonical source: `10-storage-consistency/storage-physical-consistency-contract.md` (this document)
 - Mirrors: [EN](../docs/en/10-storage-consistency/storage-physical-consistency-contract.md) · [ZH-CN](../docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md)
-- Related carriers: #1211 (Storage source restoration), #1212 (A–I + Storage composition), #1125 (single Forget Fence authority), #1180 (G delivery-state projection)
-- Authority note: this document proposes a reviewable physical contract. It is not an Owner approval, a frozen backend design, a runtime specification already implemented, or production conformance evidence.
+- Authority note: this remains a Candidate contract pending re-approval. `SQLiteDurabilityProfile-V1` is a Phase 1 design freeze only; this document does not claim runtime implementation conformance, crash/power-loss evidence, or production durability.
 
 ## 1. Purpose, status and vocabulary
 
-This candidate closes the *documentation shape* of the F8 Storage Atomicity gap identified by AID-2026-095. It does not close F8. Its purpose is to make physical transaction, persistence, visibility, recovery and anti-rollback obligations falsifiable.
+This candidate closes the *documentation shape* of the F8 Storage Atomicity gap identified by AID-2026-095. It does not close F8. Its purpose is to make physical transaction, persistence, visibility, recovery and anti-rollback obligations falsifiable. The D logical Fence/Cursor single-issuer decision is recorded in §6.4; implementation conformance and physical evidence remain separate.
 
 Terms:
 
@@ -82,7 +73,7 @@ Terms:
 - **Visibility pointer**: the committed physical pointer/version through which a consumer can resolve a prepared write. It is a Storage mechanism, not a domain authority.
 - **Unknown**: the caller cannot determine whether a physical commit reached its terminal point. Unknown is neither commit nor abort.
 
-A backend profile MUST state its actual transaction scope, isolation level, log mode, synchronous durability setting, replica policy, backup model and recovery limitations. This candidate does not select SQLite, PostgreSQL, a distributed database, WAL, consensus or a COC topology.
+A backend profile MUST state its actual transaction scope, isolation level, log mode, synchronous durability setting, replica policy, backup model and recovery limitations. For **Phase 1 Local-first single-node**, §2.3 freezes `SQLiteDurabilityProfile-V1` (short physical transactions + persistent Intent/Lease state machine on single `brain.sqlite`, aligned with the V3 freeze design target OD-01). General Phase 2 multi-backend selection (such as PostgreSQL, distributed databases, consensus, or COC topologies) remains open and is not selected by this candidate.
 
 ## 2. Authority and transaction boundary
 
@@ -111,9 +102,12 @@ No subset may become externally visible. A failed CAS or validation MUST leave n
 
 A local database transaction is atomic only inside that database. Two independent databases, a queue, object store, index or replica MUST NOT be described as one atomic transaction merely because the same request identifier appears in each.
 
-Where one logical operation spans resources, the protocol MUST specify participant identities, prepare records, durable votes, a single terminal decision authority, commit/abort recovery, idempotent participant replay and a visibility gate. Until every required participant is durably terminal and the accepted coordinator protocol says commit, prepared writes remain hidden. A future COC/GID protocol is a candidate mechanism only; its cryptographic, quorum, membership and anti-rollback freeze blockers remain open under #1211.
+Where one logical operation spans resources, the protocol MUST specify participant identities, prepare records, durable votes, a single terminal decision authority, commit/abort recovery, idempotent participant replay and a visibility gate. Until every required participant is durably terminal and the accepted coordinator protocol says commit, prepared writes remain hidden.
+
+**Phase 1 single-node profile (`SQLiteDurabilityProfile-V1`) vs Phase 2 boundary:** Aligned with the V3 architecture freeze design target OD-01 (`13-engineering-decisions/architecture-freeze-v3-contract.md`, design-stage target; does not claim runtime conformance), Phase 1 Local-first operates on a single physical SQLite WAL file (`brain.sqlite`) coordinated by one `SqliteUnitOfWork`. Because SQLite WAL enforces a single physical writer, Phase 1 MUST use **short physical transactions** (`BEGIN IMMEDIATE` with bounded local execution and zero network/coordinator waits inside an open DB transaction) coupled with a **persistent Intent/Lease state machine** (durable `PREPARED_HIDDEN` / intent rows, monotonic fencing-token lease, atomic visibility flip in a subsequent short physical transaction, and asynchronous idempotent reconciliation on crash or timeout). Holding a physical SQLite write lock across coordinator waits or network round-trips is **PROHIBITED** in Phase 1 to prevent writer and WAL checkpoint starvation. While the normative cross-partition `commit_identity` all-or-none contract in `system-boundaries.md` §§15.6–15.8 remains unchanged, distributed coordination protocols (COC/GID, multi-partition distributed 2PC, and multi-replica synchronous consensus) are explicitly deferred to **Phase 2** (their freeze blockers remain open under #1211 and are non-goals for Phase 1).
 
 For a single resource, the physical linearization point is the durable database commit record/terminal commit accepted by that backend profile. For a coordinated operation, it is the accepted coordinator's durable terminal commit decision, after the required participant durability predicate. Prepare, enqueue, local write, acknowledgement send, or response construction is not a linearization point.
+
 
 ### 2.4 Prepare-Hidden cross-authority visibility contract (architecture target)
 
@@ -165,6 +159,7 @@ A transaction is committed only if its complete commit record and required prece
 Restore MUST stage the backup, validate schema and integrity, apply all mandatory authority projections and recovery records, and activate the staged image atomically. Failure before activation leaves the prior live image intact; failure or uncertainty during activation blocks serving until a deterministic recovery path establishes one valid image.
 
 **Bounded recovery readiness (issue #2914 acceptance item A9-4):** `max_recovery_convergence_duration` MUST be explicitly configured as a finite, positive, parseable duration in milliseconds, measured from the start of the node recovery procedure. Missing, zero, negative, non-finite, unparseable or unbounded values are invalid: the node MUST remain not-ready and fail closed; it MUST NOT substitute an infinite wait or skip validation. Before the deadline, readiness requires 100% completeness of all applicable recovery evidence, including partition-cursor reconciliation (its own contract authority), anti-rollback catch-up proof (Forget contract authority), and pending-commit tri-state evidence (`COMMITTED` / `ABORTED` / `UNKNOWN`) for every affected operation. Merely recording tri-state evidence, including `UNKNOWN`, MUST NOT count as recovery convergence or be sufficient for `READY`: `UNKNOWN` is incomplete evidence, not a resolved outcome. While any affected operation has an unreconciled `UNKNOWN` / `UNKNOWN_RECONCILIATION` record, the readiness gate for that affected scope MUST remain non-`READY` (fail-closed). An explicitly isolated scope may be excluded from admission only while its isolation/block is durable and every read, write, index, cache, snapshot, delivery and other visibility path remains blocked; this does not resolve the UNKNOWN record or make that affected scope `READY`. Otherwise, the affected scope remains non-`READY` until every affected operation converges to a determinate terminal outcome and all other required evidence is complete. If the budget expires before completeness reaches 100%, the node MUST remain not-ready, reject normal read/write traffic and emit a timeout diagnostic identifying the incomplete evidence classes. No normal read/write traffic is admitted until the configuration is valid and all required evidence is complete. This clause sets a readiness gate only; it does not redefine cursor order, Forget authority or coordinator decision semantics.
+
 
 ## 4. Durable receipt
 
@@ -224,13 +219,15 @@ AID-2026-089 / merged PR #1232 is the governing direction for this boundary:
 
 **Status: DECIDED — Logical Fence / Cursor authority.**
 
-D 是逻辑 Fence / Cursor 的唯一签发者（唯一权威）。Storage projection 只能持久化并执行 D 签发的精确 generation / cursor，以及必要的 typed target / Scope / lineage 数据；Storage 不得创建、签发或推进逻辑 generation / cursor。
+D is the sole issuer and authority for logical Fence / Cursor values. A Storage projection may only persist and enforce the exact generation / cursor issued by D, together with the necessary typed target / Scope / lineage data. Storage MUST NOT create, issue, advance, or independently sequence logical generations / cursors.
 
-明确禁止本地 SQLite 自增序列分叉：`authoritative_fence` 只能作为既有存储侧实现承载 D 签发的权威值，不得形成独立 Fence / Cursor 序列、第二签发者或与 D 不一致的本地逻辑时钟。
+In particular, a local SQLite auto-increment sequence MUST NOT become an independent Fence / Cursor sequence, a second issuer, or a local logical clock inconsistent with D. `authoritative_fence` may only serve as an existing storage-side implementation carrier for the authoritative value issued by D.
 
-当前 fail-closed 证据为 `crates/memory-storage-sqlite/src/forget.rs:344`：缺少 D 提供的 fence sequence 时返回 `StorageError::InvalidReference`；权威注入形状为 `crates/memory-storage-sqlite/src/authoritative_fence.rs:12` 的 `AuthoritativeCanonicalFence`，其中 `d_fence_generation`、`d_commit_cursor`、`i_permission_epoch` 均由调用方提供，schema 的正值 CHECK 约束提供额外防线。历史符号 `FenceAuthorityRequired` 已不属于当前实现，不应再作为实现门禁类型引用。
+The current fail-closed evidence is `crates/memory-storage-sqlite/src/forget.rs:344`: when the D-supplied fence sequence is absent, the path returns `StorageError::InvalidReference`. The authoritative injection shape is `AuthoritativeCanonicalFence` at `crates/memory-storage-sqlite/src/authoritative_fence.rs:12`; `d_fence_generation`, `d_commit_cursor` and `i_permission_epoch` are supplied by the caller, with positive-value schema CHECK constraints as an additional safeguard. The historical symbol `FenceAuthorityRequired` is absent from the current implementation and must not be cited as a current implementation-gate type.
 
-`.github/workflows/gates.yml` 中的 `Fence/Cursor single-issuer gate` 保持 advisory by design：`check_fence_issuer.py` 执行符号及 allowlist 静态扫描，不构成运行时签发行为或端到端 fail-closed 的证明，因此不作为 required status check。Owner D 在 Fence 拓扑或签发路径变更时复核；Owner D 保留逻辑 Fence/Cursor 签发权威，物理存储执行角色仅提供相关执行证据；扫描报错时必须复核并处理后才能接受相关变更。该复核要求不改变 gate 的 advisory 属性。
+The `Fence/Cursor single-issuer gate` in `.github/workflows/gates.yml` remains advisory by design. `check_fence_issuer.py` performs a symbol/allowlist static scan; it does not prove runtime issuance behavior or end-to-end fail-closed conformance and therefore is not a required status check. Owner D reviews changes to Fence topology or issuance paths and retains exclusive logical Fence/Cursor issuance authority; the physical storage execution role supplies execution evidence only and must review and resolve scanner failures before accepting affected changes. This review obligation does not change the gate's advisory status.
+
+The single-issuer question is DECIDED per §6.4 Entry 1. Implementation conformance and migration remain separate verification obligations.
 
 ### 6.2 Projection freshness and serving gate
 
@@ -245,10 +242,38 @@ A restore or failover MUST NOT expose a pre-Fence image merely because its local
 1. recover the physical database and validate its checkpoint/log chain;
 2. obtain and validate the latest D-authoritative Fence snapshot/cursor and I-authoritative PermissionEpoch/policy state;
 3. compare projection coverage against those authorities and rebuild or quarantine stale projections;
-4. validate replica/backup/backend epoch and any independent anti-rollback anchor required by the accepted deployment profile;
+4. validate backup age against the Tombstone anti-resurrection invariant (`tombstone_retention_ttl > max_backup_retention_ttl`, where `max_backup_retention_ttl` is the Owner I–governed finite positive maximum retention ceiling across all backup/snapshot/archive/legal-hold classes attested by verifiable backup-catalog evidence per `09-security-governance/forget-anti-rollback-recovery-addendum.md` — any unknown/unbounded/unattested retention class, any backup older than or equal to `tombstone_retention_ttl`, or any backup whose corresponding non-reconstructive Tombstones have been purged MUST be rejected and quarantined to prevent zombie resurrection) and validate the Owner I–governed anti-rollback Witness required by the active deployment profile (`LocalHardwareWitness` for Phase 1 Local-first offline mode or `CloudExternalWitness` for online/multi-device mode);
 5. expose only after every required gate is current; otherwise remain unavailable for affected data.
 
-The exact independent anti-rollback anchor, trust root, key lifecycle and multi-node quorum mechanism are not frozen by this candidate. Their absence is a blocker, not permission to rely on a backup's own monotonic counter.
+**Phase 1 Dual Anti-Rollback Witness Profiles (Owner I–governed):**
+- **`LocalHardwareWitness` (Phase 1 Local-first offline profile):** Anchors the monotonic high-water mark in a device-local hardware root of trust (TPM 2.0 NV monotonic counter, Secure Enclave, or hardware-backed anti-rollback OS Keychain) strictly outside `brain.sqlite` and outside the DB backup/snapshot/restore domain. Enables offline local Forget progression and local restore verification without deadlocking on cloud connectivity. **Failure/degradation boundary & Offline Sync Lease contract:** when cross-device cloud sync is enabled, Owner I MUST issue an explicit finite positive configuration `max_offline_witness_sync_lease_ms` (`> 0`; missing, zero, negative, non-finite, or unbounded values MUST fail closed before entering cloud-synced offline mode). Lease elapsed time starts at the last authenticated `CloudExternalWitness` sync checkpoint and MUST be measured against a non-rollbackable monotonic clock or hardware tick counter bound to the hardware root of trust (wall-clock adjustments MUST NOT extend the lease; unverifiable monotonic time across reboot/power-loss expires the lease). Lease issuance, renewal, and revocation occur exclusively via authenticated `CloudExternalWitness` reconciliation governed by Owner I. If the OS Keychain cannot guarantee monotonic rollback resistance, if hardware trust root is reset/unavailable, or if the offline sync lease expires or is unverifiable without cloud reconciliation, restore activation and protected reads MUST fail closed (`QUARANTINED`).
+- **`CloudExternalWitness` (Online / multi-device profile):** External independent Witness service governed by Owner I outside the local host and backup/restore domain; required for cross-device rollback verification and global Forget completion. Hardware and Cloud Witness profiles MUST NOT impersonate each other; offline local Forget records a pending reconciliation obligation toward `CloudExternalWitness` upon reconnect.
+
+A backup's own monotonic counter, same-disk DB row, or witness copy recovered from the same rollback domain MUST NEVER substitute for either Witness profile. Multi-node quorum key lifecycle remains Phase 2.
+
+### 6.4 Decision register — Owner Ruling 2026-12-01
+
+The entries below are decision-level statuses granted by the Owner ruling and do not change the document-level frontmatter status (`Draft` / `Unverified`) or any checkpoint evidence verdict.
+
+**Entry 1 — Logical Fence / Cursor single issuer**
+
+| Field | Value |
+|---|---|
+| Decision | D is the sole logical Fence/Cursor issuer. Storage persists D-issued Fence/Cursor values and enforces them; it never mints, increments, reconstructs, substitutes or renumbers them. No local SQLite `AUTOINCREMENT` sequence, implicit `rowid` or any other storage-local monotonic counter may serve as the source of an externally visible Fence or Cursor. Such local values may exist only as opaque, non-authoritative physical bookkeeping (row identity, page/record addressing); they MUST NOT be exposed in the wire/idempotency/receipt contract and MUST NOT be interpreted as logical authority by any consumer, replica, rebuild or restore path. |
+| Status | DECIDED |
+| Source | Owner Ruling 2026-12-01 §4 |
+| Scope of the decision | Settles the logical Fence/Cursor single-issuer authority across §2.1, §2.2 (D canonical commit), §6.1, SC-11, SC-14 and the addendum's D/I Authority Validation & Storage Atomic Coordination Protocol. D alone issues logical Fence/Cursor values; Storage only persists and enforces supplied authoritative values. |
+| What remains open | Physical migration of the existing Storage-local `canonical_forget_fences` table and the event-store `forget_fence` / `next_seq` path is an implementation item, not decided here. The ruling decides the authority, not the migration mechanics. |
+
+**Entry 2 — FTS5 lexical index admission**
+
+| Field | Value |
+|---|---|
+| Decision | FTS5 is permitted to be merged as an external-content index (SQLite FTS5 `content=` table over canonical storage, not a second source of truth) together with concurrency testing. It stays derived and rebuildable; it MUST NOT become a source of truth, MUST NOT supply Fence/Cursor/F watermark values and MUST fail closed on stale or behind-fence index state. |
+| Status | TO_VALIDATE |
+| Source | Owner Ruling 2026-12-01 §4 |
+| Scope of the decision | Permits external-content FTS5 integration and concurrent testing only. Promotion condition: FTS5 automatically promotes to `DECIDED` only after all three condition groups have passed: (1) `SC-04..SC-18`; (2) `TAB-G1..G5`; and (3) Forget erasure consistency. These are three independent required condition groups; all must pass. `TAB-G1..G5` is the ruling's gate set and this document does not define or reinterpret it. This decision does not mark any checkpoint as passing or establish any evidence result. |
+| What remains open | Everything else about retrieval/index is out of scope here, including engine choice beyond the bounded local lexical channel, ranking, Tantivy and PostgreSQL FTS. |
 
 ## 7. Owner boundaries and cross-domain joins
 
@@ -280,33 +305,41 @@ Cross-domain receipts MUST join by stable references and digests, not by overloa
 | SC-08 | PASS iff same GID/participant/digest replays the same receipt and a changed digest conflicts; FAIL if retry creates duplicate or conflicting terminal state. | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-08 |
 | SC-09 | PASS iff the backend isolation profile is explicit and conflicting operations serialize or deterministically conflict; FAIL if a declared invariant admits write skew/race. | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-09 |
 | SC-10 | PASS iff read-your-writes and post-commit visibility hold on every authoritative read path, and replicas prove applied position/current Fence before serving; FAIL if stale/prepared data is reported current. | EVIDENCE_REQUIRED | FAIL — no replica/visibility proof |
-| SC-11 | PASS iff D remains the only logical Fence issuer and Storage projection carries D's exact cursor/generation without a local sequence; FAIL if Storage allocates or advances Fence authority. | EVIDENCE_PARTIAL | PARTIAL — `AuthoritativeCanonicalFence` supplies D-issued values and missing sequence fails closed; `python -X utf8 scripts/ci/check_fence_issuer.py` exits 0. The static scan is not runtime proof; a reproducible SC-11 projection/conformance test result and applicable Owner acceptance remain missing. |
+| SC-11 | PASS iff D remains the only logical Fence issuer and Storage projection carries D's exact cursor/generation without a local sequence; FAIL if Storage allocates or advances Fence authority. | EVIDENCE_PARTIAL | PARTIAL — `AuthoritativeCanonicalFence` supplies D-issued values and a missing sequence fails closed; `python -X utf8 scripts/ci/check_fence_issuer.py` exits 0. The static scan is not runtime proof; a reproducible SC-11 projection/conformance test result and applicable Owner acceptance remain missing. |
 | SC-12 | PASS iff missing/stale/corrupt/underscoped projection blocks affected read/publication and rebuild uses D authority; FAIL if local namespace/sequence is treated as sufficient. | EVIDENCE_REQUIRED | FAIL — no end-to-end fail-closed proof |
 | SC-13 | PASS iff restore validates latest D Fence and I PermissionEpoch plus required independent anti-rollback anchors before exposure; FAIL if a pre-Fence backup can resurrect data. | EVIDENCE_REQUIRED | FAIL — no anti-rollback / restore proof |
-| SC-14 | PASS iff D owns canonical identity/cursor/outbox semantics and Storage only persists supplied values; FAIL if Storage creates D facts. | DOCUMENTED_ONLY | Historical references TAB-001 and TEC-006 do not establish current implementation conformance or constitute Owner acceptance. |
-| SC-15 | PASS iff E Accepted/compiler state/compile intent remain E-owned and physically atomic only within E's declared boundary; FAIL if E acceptance is conflated with D commit. | DOCUMENTED_ONLY | Historical references TAB-001 and TEC-006 do not establish current implementation conformance or constitute Owner acceptance. |
-| SC-16 | PASS iff G ContextVersion/delivery/Applied remain G-owned and a Storage receipt is never treated as Delivered/Accepted/Applied; FAIL if physical commit promotes G state. | DOCUMENTED_ONLY | Historical references TAB-001 and TEC-006 do not establish current implementation conformance or constitute Owner acceptance. |
+| SC-14 | PASS iff D owns canonical identity, cursor and outbox semantics and Storage only persists the exact values supplied by D; FAIL if Storage independently creates, substitutes or advances canonical identity or cursor authority. | DOCUMENTED_ONLY | PASS — the authority boundary is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. D/Storage exact-version acceptance remains unverified. Historical references TAB-001 and TEC-006 do not establish current conformance. |
+| SC-15 | PASS iff E owns Accepted state, compiler state and compile intent, and physical atomicity is guaranteed only within the boundary declared by E; FAIL if Storage independently declares or advances E-owned acceptance or compiler state. | DOCUMENTED_ONLY | PASS — the ownership and atomicity boundary is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. E acceptance remains unverified. Historical references do not establish current conformance. |
+| SC-16 | PASS iff G owns ContextVersion, delivery and Applied semantics; FAIL if any Storage receipt is interpreted as Delivered, Accepted or Applied without G's authoritative decision. | DOCUMENTED_ONLY | PASS — the ownership boundary is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. G acceptance remains unverified. Historical references do not establish current conformance. |
 | SC-17 | PASS iff cross-resource GID participants have stable identity, durable prepare/terminal records, deterministic replay and a single accepted terminal-decision authority; FAIL if independent stores are assumed atomic. | EVIDENCE_REQUIRED | FAIL — COC/GID protocol not frozen or proven |
 | SC-18 | PASS iff backup, replica rollback, failover and recovery meet a declared RPO/RTO profile with repeatable evidence; FAIL if production durability is inferred from unit tests or WAL configuration alone. | EVIDENCE_REQUIRED | FAIL — no workload/production recovery evidence |
 
-**Count:** 18 checkpoints; 6 `DOCUMENTED_ONLY`; 3 `EVIDENCE_CLOSED`; 1 `EVIDENCE_PARTIAL`; 8 `EVIDENCE_REQUIRED`. SC-11 has source-level and static-scan evidence but lacks complete runtime conformance evidence. The eight evidence-required rows are deliberately FAIL at this candidate baseline. No row constitutes a Gate A PASS.
+**Count:** 18 checkpoints; 6 `DOCUMENTED_ONLY`; 3 `EVIDENCE_CLOSED`; 1 `EVIDENCE_PARTIAL`; 8 `EVIDENCE_REQUIRED`. `DOCUMENTED_ONLY` means only that a falsifiable clause is documented. `EVIDENCE_PARTIAL` records limited source/static-scan evidence and does not constitute runtime implementation conformance, complete evidence closure, or Gate A conformance. The 8 `EVIDENCE_REQUIRED` rows remain deliberately FAIL at this candidate baseline. No row constitutes a Gate A PASS.
 
-**Evidence attribution clarification:** TAB-001 and TEC-006 are historical references; they do not establish current implementation conformance for SC-14, SC-15, or SC-16, and do not constitute Owner acceptance.
+**Evidence attribution clarification — SC-11/14/15/16**
+
+The `DOCUMENTED_ONLY` status of SC-14, SC-15 and SC-16 means only that their respective authority and ownership clauses are documented and falsifiable. SC-11 is `EVIDENCE_PARTIAL` and has limited source/static-scan evidence, not complete runtime conformance evidence. TAB-001 and TEC-006 are historical references; they do not establish current implementation conformance for SC-14, SC-15, or SC-16, and do not constitute Owner acceptance.
+
+The corresponding TAB-001 evidence blocks remain `EVIDENCE_REQUIRED` until their implementation evidence is independently attributed to the applicable checkpoint and verified. A file mapping, historical evidence reference, implementation declaration, or Owner authority ruling does not independently close a checkpoint.
+
+No evidence block under review may be treated as closed by virtue of its presence in the manifest.
+
+For FTS5 promotion, every checkpoint in `SC-04..SC-18`, every required `TAB-G1..G5` condition, and Forget-erasure consistency must independently satisfy its applicable evidence and acceptance criteria. `DOCUMENTED_ONLY` is not a passing substitute for evidence closure.
 
 ## 9. Explicit non-claims and closure evidence
 
-This document does not claim: a selected backend; frozen COC or JF-10; cryptographic issuer/signature/key lifecycle; consensus membership or quorum; cross-database atomicity; power-loss durability; multiprocess linearizability; production backup/restore; RPO/RTO; or Owner acceptance.
+This document does not claim: a selected Phase 2 / server-side backend; runtime SQLite conformance for `SQLiteDurabilityProfile-V1`; frozen COC or JF-10; cryptographic issuer/signature/key lifecycle; consensus membership or quorum; cross-database atomicity; power-loss durability; multiprocess linearizability; production backup/restore; RPO/RTO; or Owner acceptance.
 
 To change an evidence-required row to PASS, the evidence package must pin the exact code/configuration/backend and test environment; provide reproducible crash cuts before/during/after prepare, commit, flush, checkpoint, replica apply and restore activation; include duplicate/concurrent requests and digest mismatch; verify read paths and replica lag; restore a pre-Fence backup and prove no resurrection; retain raw logs/results; and record D/E/F/G/I plus Storage acceptance for each affected boundary.
 
 ### Current source-level discrepancy requiring explicit disposition
 
-The current main snapshot contains Storage-local `canonical_forget_fences` and local sequence-generation code in `crates/memory-storage-sqlite/src/lib.rs`; the separate `crates/memory-event-store-sqlite/src/forget_fence.rs` also contains a namespace-keyed `forget_fence` table and `next_seq` authority. These are implementation observations, not accepted architecture. They do not satisfy the AID-2026-089 single-authority direction as written. The physical contract requires a D-derived projection and no Storage-owned Fence sequence. The exact migration, code path ownership and runtime remediation are outside this documentation-only Work Item and require D/Storage review and separately authorized implementation.
+The current main snapshot contains Storage-local `canonical_forget_fences` and local sequence-generation code in `crates/memory-storage-sqlite/src/lib.rs`; the separate `crates/memory-event-store-sqlite/src/forget_fence.rs` also contains a namespace-keyed `forget_fence` table and `next_seq` authority. These are implementation observations, not accepted architecture. They do not satisfy the AID-2026-089 single-authority direction as written. The physical contract requires a D-derived projection and no Storage-owned Fence sequence. The logical authority question itself is settled by §6.4 Entry 1: D is the sole logical Fence/Cursor issuer. What remains is physical migration and implementation remediation, tracked against the existing conflict-register entry CF-007 (D/Storage logical topology vs physical realization). Related existing boundaries concerning Forget local suppression vs global completion and SQLite local vs PostgreSQL server profile remain tracked under CF-008 and CF-014 respectively. The exact migration, code path ownership and runtime remediation are outside this documentation-only Work Item and require separately authorized implementation; the ruling decides authority, not migration mechanics.
 
 ### Review disposition
 
 - Candidate source completeness: submitted for review.
-- D / Storage / A semantic acceptance: PENDING.
+- D / Storage / A semantic acceptance: PENDING, except that the D logical Fence/Cursor single-issuer authority decision is DECIDED per §6.4 Entry 1.
 - E / G consumer acceptance: PENDING where their transaction and visibility boundaries are affected.
 - Normative approval: NOT CLAIMED.
 - Runtime/validator changes: NONE.
@@ -314,9 +347,9 @@ The current main snapshot contains Storage-local `canonical_forget_fences` and l
 
 ## Atomic Producer-Admission, Fence & Publication Addendum — Candidate Contract (2026-11-30)
 
-**Status: CANDIDATE ADDENDUM — PENDING D/E/I/STORAGE ACCEPTANCE.**
+**Status: CANDIDATE ADDENDUM — D-ISSUER SUBSET DECIDED per §6.4 Entry 1; REMAINING ACCEPTANCE PENDING.**
 
-This addendum does not supersede or modify the document frontmatter status (`Draft/Unverified`). It defines the required consistency contract, not a claim of verified implementation.
+This addendum does not supersede or modify the document frontmatter status (`Draft/Unverified`). It defines the required consistency contract, not a claim of verified implementation. The D-issuer subset is now `DECIDED` per §6.4 Entry 1; the remaining addendum contract, E/I/Storage acceptance, implementation remediation and evidence remain candidate.
 
 ### Core Atomicity Requirements
 
@@ -331,7 +364,7 @@ This addendum does not supersede or modify the document frontmatter status (`Dra
 
 ### D/I Authority Validation & Storage Atomic Coordination Protocol
 
-D is the sole logical Fence and Cursor issuer. I is the sole PermissionEpoch issuer. Storage is exclusively responsible for physical atomic persistence and participation in linearization coordination; it is not an authority issuer.
+D is the sole logical Fence and Cursor issuer. I is the sole PermissionEpoch issuer. Storage is exclusively responsible for physical atomic persistence and participation in linearization coordination; it is not an authority issuer. The D logical Fence/Cursor single-issuer rule is DECIDED per §6.4 Entry 1; the remaining protocol acceptance and implementation evidence are not decided by that ruling.
 
 The protocol MUST enforce the following sequence:
 
@@ -387,26 +420,18 @@ Each evidence package MUST contain the test procedure, environment and version i
 
 Passing unit tests, source inspection, simulated results, or an implementation assertion alone MUST NOT close these checks.
 
-**Acceptance Boundary:** This addendum becomes normative only after explicit D, E, I, and Storage acceptance. Until then, it is a candidate contract; implementation claims and all eight evidence gates retain their existing verification status.
+**Acceptance Boundary:** This addendum becomes normative only after explicit acceptance of its remaining scope by D, E, I, and Storage. The D-issuer subset is already `DECIDED` per §6.4 Entry 1. All other addendum acceptance, implementation claims, remediation and eight evidence gates retain their existing candidate and verification status.
 
-## 10. Owner Ruling — Logical Fence/Cursor Authority and FTS5 Admission (2026-12-01)
+## 10. Owner Ruling References — Logical Fence/Cursor Authority and FTS5 Admission (2026-12-01)
 
-This section records the OWNER DECIDED ruling effective 2026-12-01 and is authoritative for logical Fence/Cursor issuance and FTS5 admission.
+The authoritative decision records for logical Fence/Cursor issuance and FTS5 admission are maintained exclusively in §6.4:
 
-| Decision area | Authoritative ruling | Status |
-| --- | --- | --- |
-| Logical Fence/Cursor authority | D is the sole logical Fence/Cursor issuer. Local SQLite auto-increment sequence divergence is prohibited. | `DECIDED` |
-| FTS5 | FTS5 remains an external-content index candidate and may be merged with concurrent tests. | `TO_VALIDATE` |
+- Logical Fence/Cursor single-issuer authority: §6.4 Entry 1.
+- FTS5 external-content index admission and promotion conditions: §6.4 Entry 2.
 
-FTS5 is admitted for merge only as an external-content index with concurrent tests. Its status is automatically upgraded from `TO_VALIDATE` to `DECIDED` once all of the following conditions pass:
+This section is a navigation reference only. It does not establish an independent ruling, modify any checkpoint evidence verdict, or authorize implementation claims beyond the decision records in §6.4.
 
-1. `SC-04..18` pass.
-2. `TAB-G1..G5` pass.
-3. Forget-erasure consistency passes.
-
-All three promotion conditions are mandatory. Until all three pass, FTS5 retains `TO_VALIDATE` status. Implementation claims or partial evidence do not independently authorize promotion.
-
-The logical Fence/Cursor authority ruling is `DECIDED` immediately and does not depend on FTS5 validation or promotion.
+Any implementation, migration, evidence-closure, or promotion claim MUST satisfy the applicable checkpoint and evidence requirements independently.
 
 ## Implementation mapping
 
@@ -505,13 +530,13 @@ A prior proof, prepared state, local sequence, successful transport delivery or 
 
 ## Bug-07 closure — independent control plane, lock and catch-up proof
 
-D alone issues/advances monotonic ForgetFence. I governs and audits a separate anti-rollback control plane that anchors every effective D fence outside the protected database and backup/restore set. I MUST NOT mint, advance or repair D's fence. Each I anchor binds authenticated D issuer/lineage, tenant, partition, exact target scope, target-set digest, D fence reference, integrity and audit time; it is independent of every sequence in the restored database.
+D alone issues/advances monotonic ForgetFence. Owner I governs and audits the independent anti-rollback control plane (`LocalHardwareWitness` in Phase 1 Local-first offline mode; `CloudExternalWitness` in online/multi-device mode per §6.3) that anchors every effective D fence outside the protected database and backup/restore set. I MUST NOT mint, advance or repair D's fence. Each I anchor binds authenticated D issuer/lineage, tenant, partition, exact target scope, target-set digest, D fence reference, profile identity, integrity and audit time; it is independent of every sequence in the restored database.
 
 Forget progression, restore, and any rebuild/write that can expose the same target serialize on `(TenantId, PartitionId, ForgetTargetScopeDigest)`. The lease binds owner, scope and expiry; every protected commit/exposure validates it is current. Expiry/crash does not release the deny barrier. A successor fences the stale holder, rereads D and I anchors, reconciles in-flight work and validates projection coverage before the resource is released.
 
 After restore/crash, Storage MUST apply every effective D Forget instruction through verified D high-water, independently compare I's anchor, reconcile restored fence and registered derived/replica views, and produce a catch-up proof before serving. The proof binds artifact/restore identity, tenant/partition/scope digest, D high-water, I anchor/high-water, applied operation range, target/projection coverage digest, zero unresolved targets, verifier and time. A proof for another artifact, scope or target-set digest is invalid.
 
-If I control plane is unavailable, corrupt, rolled back, incomplete or unverifiable, Storage MUST reject restore activation and fail closed for affected reads, writes, publication, index rebuild and delivery. Backup-local counters, local fence rows, cache and manual overrides cannot substitute. FTS5 and every index remain disposable one-way projections, rebuilt only after current-fence filtering. Physical erasure remains a separate media-level result and is not inferred from suppression, index purge or catch-up.
+If the active Owner I Witness profile (`LocalHardwareWitness` offline or `CloudExternalWitness` online/multi-device) is unavailable, corrupt, rolled back, incomplete or unverifiable — or if backup age violates `tombstone_retention_ttl > max_backup_retention_ttl` — Storage MUST reject restore activation and fail closed for affected reads, writes, publication, index rebuild and delivery. Backup-local counters, local fence rows, cache and manual overrides cannot substitute. FTS5 and every index remain disposable one-way projections, rebuilt only after current-fence filtering. Physical erasure remains a separate media-level result and is not inferred from suppression, index purge or catch-up.
 
 ## Bug-02 Local-first consistency-budget overlay (architecture-level)
 
