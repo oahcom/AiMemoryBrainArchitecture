@@ -435,6 +435,19 @@ def reconcile_gate_report(registry, report_path, repo_root):
     except (OSError, subprocess.SubprocessError) as exc:
         raise RegistryError("cannot resolve current HEAD for gate report: {}".format(exc))
     _require(commit_sha == current, "gate report commit SHA does not match current HEAD")
+    _require(report.get("exit_code") == 0, "gate report execution did not exit zero")
+    summary = report.get("summary")
+    _require(
+        isinstance(summary, dict)
+        and summary == {
+            "passed": 20,
+            "failed": 0,
+            "not_runnable": 0,
+            "path_missing": 0,
+            "registered_pending": 0,
+        },
+        "gate report summary is not exactly 20/20 PASSED",
+    )
 
     rows = report.get("gates")
     _require(isinstance(rows, list) and len(rows) == 20, "gate report must contain exactly 20 rows")

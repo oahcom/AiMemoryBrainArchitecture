@@ -116,6 +116,14 @@ class RtContractTests(unittest.TestCase):
         report = {
             "schema_version": 2,
             "commit_sha": "a" * 40,
+            "exit_code": 0,
+            "summary": {
+                "passed": 20,
+                "failed": 0,
+                "not_runnable": 0,
+                "path_missing": 0,
+                "registered_pending": 0,
+            },
             "gates": [
                 {
                     "id": "RT-{:02d}".format(i),
@@ -152,7 +160,7 @@ class RtContractTests(unittest.TestCase):
     def test_gate_report_reconciliation_rejects_unexpected_unverified(self):
         test_path = "scripts/ci/test_fixture.py"
         (self.root / test_path).parent.mkdir(parents=True, exist_ok=True)
-        (self.root / test_path).write_text("# fixture\\n", encoding="utf-8")
+        (self.root / test_path).write_text("# fixture\n", encoding="utf-8")
         gates = [
             self.gate(
                 "RT-{:02d}".format(i),
@@ -180,7 +188,19 @@ class RtContractTests(unittest.TestCase):
             }
             for i in range(1, 21)
         ]
-        report = {"schema_version": 2, "commit_sha": "a" * 40, "gates": rows}
+        report = {
+            "schema_version": 2,
+            "commit_sha": "a" * 40,
+            "exit_code": 0,
+            "summary": {
+                "passed": 20,
+                "failed": 0,
+                "not_runnable": 0,
+                "path_missing": 0,
+                "registered_pending": 0,
+            },
+            "gates": rows,
+        }
         import check_rt_contract
         original = check_rt_contract.subprocess.run
         try:
