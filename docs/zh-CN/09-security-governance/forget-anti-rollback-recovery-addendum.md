@@ -80,7 +80,7 @@ D 仍是 ForgetOperation 身份、ForgetFence 状态、generation、cursor/snaps
 
 两种配置档下，该见证均 MUST 将不可递减的 high-water mark 绑定到 D authority/ledger 身份、namespace 或 partition 身份、最高已提交 Fence generation 或 sequence、checkpoint 标识符、Witness Profile 身份，以及对应 D 权威 checkpoint 的密码学摘要。仅存储在 D Fence 数据库、该数据库的 snapshot、同一备份集，或由同一回滚权限控制的恢复域中的值，均 NOT 构成独立见证。
 
-D MUST 生成经过认证的 checkpoint，标识权威 ledger、已提交 generation 或 sequence、checkpoint 标识符及 checkpoint digest。物理存储执行角色在 Owner I 见证策略下 MUST 独立保管该见证，并在激活任何恢复候选数据之前，使用独立取得的当前见证以及 D/I 联合防复活保留期不变量 `tombstone_retention_ttl > max_backup_retention_ttl`（**待 D/I 联合验收（Pending Joint D/I Ratification）**，依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` 第 4 节，在 Owner D 与 Owner I 双方明确书面批准前不构成已生效的规范契约要求）校验该候选数据。其中，**`max_backup_retention_ttl`** 由 **Owner I** 权威保留策略定义，指租户/分区下所有受治理备份、快照、归档及法定保留类别的显式有限正数最大保留上限（`max(...)`），并须由可验证的备份目录实际保留期限证据背书；凡最大保留期限未知、无上界或缺少可验证目录证据的备份类别，MUST NOT 视为满足该防复活不变量，并 MUST fail closed（保持 `QUARANTINED`，拒绝恢复激活）。见证用于证明新鲜度并检测回滚；它不决定 ForgetOperation 或 ForgetFence 的逻辑含义或有效性。D 仍是唯一逻辑权威。
+D MUST 生成经过认证的 checkpoint，标识权威 ledger、已提交 generation 或 sequence、checkpoint 标识符及 checkpoint digest。物理存储执行角色在 Owner I 见证策略下 MUST 独立保管该见证，并在激活任何恢复候选数据之前，使用独立取得的当前见证校验该候选数据。另行提议的 D/I 联合防复活保留期不变量 `tombstone_retention_ttl > max_backup_retention_ttl`（**待 D/I 联合验收（Pending Joint D/I Ratification）**，依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` 第 4 节，在 Owner D 与 Owner I 双方明确书面批准前不构成已生效的规范契约要求），仅在 Owner D 与 Owner I 明确联合批准后方作为恢复激活前强制校验项生效。其中，**`max_backup_retention_ttl`** 由 **Owner I** 权威保留策略定义，指租户/分区下所有受治理备份、快照、归档及法定保留类别的显式有限正数最大保留上限（`max(...)`），并须由可验证的备份目录实际保留期限证据背书；凡最大保留期限未知、无上界或缺少可验证目录证据的备份类别，MUST NOT 视为满足该防复活不变量，并 MUST fail closed（保持 `QUARANTINED`，拒绝恢复激活）。见证用于证明新鲜度并检测回滚；它不决定 ForgetOperation 或 ForgetFence 的逻辑含义或有效性。D 仍是唯一逻辑权威。
 
 D 仍是 `ForgetFence` generation/cursor 的唯一签发者和推进者，并保留逻辑权威。Owner I 拥有 Witness 治理、完整性裁决与审计权威；物理存储执行角色仅提供执行与证据，不具有独立治理、完整性裁决或审计权限。上述声明与规范策略组合适用，不取代或修改规范策略。本信息性伴生文件不声明 Owner 批准、实现完成或运行时符合性。规范 Forget/Fence 契约仍将 D 公开 snapshot/read API 和跨 owner 执行顺序列为未决项；本伴生文件既不定义也不假设这些内容。在该契约仍处于未决状态期间，任何无法获得当前且精确目标的 D snapshot 或 cursor 的消费者 MUST FAIL-CLOSED，且 MUST NOT 将 Storage 本地行、缓存、副本或旧 snapshot 视为权威。
 
@@ -130,7 +130,7 @@ Forget generation 的 D 提交本身并不表示操作已对外完成。对于�
 | **Witness ACK 丢失** | Witness 持久 ACK 缺失、超时、不可达或验签/校验失败。 | MUST NOT 进入 `Active`；必须保持 `QUARANTINED` 或拒绝激活，并保留 ACK 缺失/无效证据。 |
 | **提交后崩溃（Scenario B）** | D 已提交 generation N+1，但进程崩溃时 Witness 尚未持久确认 N+1。 | MUST NOT 进入 `Active`；隔离候选数据，并要求来自候选回滚域之外、仍然存续的独立 D ledger commit/checkpoint 对账证据后方可裁决。 |
 | **旧备份恢复（Scenario A）** | Witness 或 D 权威已持久推进至 N+1，随后恢复 generation N；包括整机回滚导致本地 Live Authority 陈旧的情形。 | MUST NOT 进入 `Active`；以 `StaleVersion` / 回滚隔离拒绝激活，并要求当前独立权威证据。 |
-| **TTL 越界** | `tombstone_retention_ttl <= max_backup_retention_ttl`（提议的 D/I 联合不变量，**待 D/I 联合验收（Pending Joint D/I Ratification）**），或备份 TTL 未知、无界、非正数或缺少备份目录证据。 | MUST NOT 进入 `Active`；必须保持 `QUARANTINED` 或拒绝激活，直至有限、正数且有证据的边界满足严格不等式。 |
+| **TTL 越界** | 备份 TTL 未知、无界、非正数或缺少备份目录证据（Owner I 保留证据要求）；或——*待 Owner D 与 Owner I 联合批准后*（**待 D/I 联合验收（Pending Joint D/I Ratification）**）——`tombstone_retention_ttl <= max_backup_retention_ttl`。 | MUST NOT 进入 `Active`；必须保持 `QUARANTINED` 或拒绝激活，直至建立有限、正数且有证据的备份保留边界（并在 Owner D 与 Owner I 联合批准后满足严格不等式）。 |
 
 每个用例均 MUST 独立记录 fixture/snapshot ID 与 digest、D ledger 身份、
 Witness 身份与 high-water mark、适用时的 TTL 参数及备份目录证据、校验裁决及原因、
