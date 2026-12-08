@@ -93,9 +93,7 @@ Implementation mapping describes one possible realization of an approved archite
 
 Examples may include physical source-code and package boundaries, crate dependency graphs, language-specific module organization, database adapter placement, feature-gated dependencies, build/compilation ordering, CI jobs, tests, and implementation evidence. These examples describe implementation choices; they do not prescribe them.
 
-The V3 Freeze Decision Three is normative, within its frozen scope, for the production dependency-edge set and dependency matrix of the 14 Rust crates plus the `benchmarks/brain-bench` package. The CI layer numbering and ratchet are measured separately by `scripts/ci/crate_layers.json`; that implementation rule file does not amend the V3 dependency-edge set. All other crate counts, Cargo package layouts, source mappings, build order, compilation layers, and benchmark implementation details remain informative, non-normative references. Mapping and evidence cannot create contract authority or turn an unverified capability into an accepted architectural fact. Where an implementation mapping conflicts with the approved V3 matrix within that scope, the V3 decision governs.
-
-Reconciliation evidence: [V3 Appendix D reconciliation ledger](13-engineering-decisions/architecture-freeze-v3-appendix-d-reconciliation-2026-12-08.md) (Chinese source and English companion).
+No crate count, Cargo package layout, dependency graph, build order, or compilation layer is a normative or canonical architecture requirement. Mapping and evidence cannot create contract authority, declare a canonical current version, or turn an unverified capability into an accepted architectural fact. Where a mapping conflicts with an approved architecture contract, the contract governs.
 
 ### 1.3 Architectural Progression
 
@@ -477,9 +475,7 @@ V3 Architecture Freeze Contract 仅在其明确规定的决策和范围内具有
 
 示例可以包括物理源代码和软件包边界、crate 依赖图、特定语言的模块组织、数据库 Adapter 放置位置、Feature Gate 依赖、构建/编译顺序、CI Job、测试和实现证据。这些示例仅描述实现选择，不构成实现要求。
 
-V3 冻结决策三在其冻结范围内，对 14 个 Rust crate 加 `benchmarks/brain-bench` 软件包的生产依赖边集合与依赖矩阵具有规范约束力。CI 分层编号与 ratchet 由 `scripts/ci/crate_layers.json` 单独实测；该实现规则文件不修改 V3 依赖边集合。除此之外的 crate 数量、Cargo 软件包布局、源码映射、构建顺序、编译层次及 benchmark 实现细节仍仅为说明性、非规范参考。映射和证据不能创建契约权威，也不能将未经验证的能力转化为已接受的架构事实。在该范围内，实现映射与已批准 V3 矩阵冲突时，以 V3 决策为准。
-
-核销证据：[V3 附录 D 核销台账](13-engineering-decisions/architecture-freeze-v3-appendix-d-reconciliation-2026-12-08.md)（中文源文件及英文伴生文件）。
+任何 crate 数量、Cargo 软件包布局、依赖图、构建顺序或编译层次均不是规范性或 canonical 架构要求。映射和证据不能创建契约权威、声明 canonical current version，或将未经验证的能力转化为已接受的架构事实。映射与已批准架构契约冲突时，以该契约为准。
 
 ### 1.3 架构演进
 

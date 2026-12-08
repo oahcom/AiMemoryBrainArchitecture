@@ -140,15 +140,6 @@ All are provisional until D/E/G/H/I review. Each needs schema version, correlati
 Cross-user/Agent/instance/task/environment negative Recall; assert Scope predicate before ANN/lexical/graph candidate materialization; unauthorized graph target; revocation between channel completion and serialization; Forget during query; lagging watermark; disputed/retracted/superseded state; Evidence stricter than Memory; inert prompt-injection content; channel timeout/cancellation never yields false completeness.
 
 ## 17. Dependencies
-
-### Dependency and watermark boundary
-
-`memory-runtime` is an L4 Runtime component in the current measured crate-layer map. Runtime consumes canonical read/commit capabilities through `memory-store`; it has no direct production dependency on `memory-storage`. The V3 dependency matrix remains the authority for the required production edge set.
-
-`memory-storage::IndexWatermark` is the persisted Storage-side watermark. `memory-runtime::DerivedIndexWatermark` is the Runtime-owned verified-read type used by `VerifiedReadContext` and freshness enforcement. Keep the types distinct: one explicit, auditable, pure conversion boundary must preserve projection identity, generation, gaps, and unknown states. Conversion does not grant authority, fill missing values, or prove Forget completion. Runtime owns the derived type and its validation semantics; Storage owns only the persisted representation.
-
-The crate-layer JSON is a CI implementation rule source, not a replacement for the V3 frozen dependency matrix. Its sole `DEP-UP-04` exception is `agent-integration -> memory-runtime`; the exception does not itself declare a Cargo dependency.
-
 D canonical schema/lifecycle, canonical commit and Forget-fence authority; E compilation and derived-index projection/publication; F local IndexWatermark/invalidation-generation maintenance; G Context contract; H authenticated protocol; I identity, Scope, Permission, revocation and global Forget policy/completion; storage/observability infrastructure.
 
 ## 18. Open Questions
@@ -294,7 +285,7 @@ Until the required approvals and evidence are recorded, all cross-owner interfac
 | Activation recommendations and cancellation (§4, §12) | memory-runtime | `ActivationPolicyEngine::evaluate_candidate` in `crates/memory-runtime/src/activation_policy.rs`; `decide_activation` in `crates/memory-runtime/src/forget_fence_activation.rs`; cancellation path not mapped | PARTIAL |
 | Authorization request and decision types (§9) | memory-authorization | `AuthorizationAuthority`, `AuthorizationRequest`, `AuthorizationDecision`, `VerifiedAuthorization` in `crates/memory-authorization/src/lib.rs` | PARTIAL |
 | Canonical memory access and revision writes (§7, §8) | memory-store | `MemoryStore<S: MemoryStorage>`, `RevisionWrite` in `crates/memory-store/src/lib.rs` | PARTIAL |
-| Storage commit and change-feed primitives (§7, §10) | memory-store boundary | `MemoryStore<S: MemoryStorage>` in `crates/memory-store/src/lib.rs`; Storage ports are behind this boundary | PARTIAL |
+| Storage commit and change-feed primitives (§7, §10) | memory-storage | `MemoryStorage`, `CommitRequest`, `CommitReceipt`, `ChangeRecord`, `ChangePage` in `crates/memory-storage/src/lib.rs` | PARTIAL |
 | Event-store persistence primitives (§7, §8) | memory-event-store, memory-event-store-sqlite | `crates/memory-event-store/src/lib.rs`; `crates/memory-event-store-sqlite/` | PARTIAL |
 | Context budget selection and delivery lifecycle observability (§13, §14) | memory-context | `BudgetVector`, `select_within_budget`, `build_context`, `build_budget_sufficiency_report` in `crates/memory-context/src/budget.rs`, `crates/memory-context/src/lib.rs`, `crates/memory-context/src/observability.rs` | PARTIAL |
 | Agent request assembly and context delivery (§15) | agent-integration | `RequestAssembler`, `ContextDeliveryAdapter`, `DeliveryPayload`, `AppliedAttestation` in `crates/agent-integration/src/lib.rs` | PARTIAL |
@@ -305,7 +296,7 @@ Until the required approvals and evidence are recorded, all cross-owner interfac
 |---|---|---|---|
 | §1: Recall is deterministic by default and does not synchronously invoke a large LLM. | No complete Recall orchestration is mapped to enforce or demonstrate the default path; existing Runtime primitives do not establish end-to-end Recall behavior. | PARTIAL | `crates/memory-runtime/src/lib.rs`; NOT VERIFIED |
 | §4: Recall returns RetrievalResult, CandidateMemory, and ActivationRecommendation without producing ContextVersion. | Partial CandidateRecord and ActivationDecision types exist, but the complete RetrievalResult/CandidateMemory/ActivationRecommendation result envelope is not mapped; adjacent context construction is implemented independently. | PARTIAL | `crates/memory-runtime/src/lib.rs`; `crates/memory-runtime/src/activation_policy.rs`; `crates/memory-context/src/lib.rs` |
-| §5: Runtime maintains RuntimeSession, immutable RecallRequest, and WorkingSetEntry. | The 14-crate workspace includes `memory-runtime` and some Runtime-local types; RuntimeSession lifecycle, immutable RecallRequest, and WorkingSetEntry are not mapped in the reviewed sources. | PARTIAL | `crates/memory-runtime/src/lib.rs`; `crates/memory-runtime/src/worker_isolation.rs`; NOT VERIFIED |
+| §5: Runtime maintains RuntimeSession, immutable RecallRequest, and WorkingSetEntry. | The memory-runtime crate and some Runtime-local types exist; RuntimeSession lifecycle, immutable RecallRequest, and WorkingSetEntry are not mapped in the reviewed sources. | PARTIAL | `crates/memory-runtime/src/lib.rs`; `crates/memory-runtime/src/worker_isolation.rs`; NOT VERIFIED |
 | §7: Agent-to-Runtime-to-I/D/E request sequence completes authorization, canonical checks, channel retrieval, fusion, and return. | Verified-read and suppression primitives exist, but complete multi-channel orchestration, fusion, and the end-to-end request sequence are not established. | PARTIAL | `crates/memory-runtime/src/verified_read.rs`; `crates/memory-runtime/src/lib.rs` |
 | §8: Scope-before-Candidate and independent authorization of edges, targets, and evidence are mandatory. | Verified-read candidate admission and scoped candidate generation exist for the implemented path; authorization of every backend, graph edge/target, and Evidence dereference is not established. | PARTIAL | `crates/memory-runtime/src/verified_read.rs`; `crates/memory-runtime/src/lib.rs`; `crates/memory-authorization/src/lib.rs` |
 | §9: Scope and Permission are both required; authorization failure is fail-closed. | Verified-read admission and suppression gates fail closed for their checked dimensions; end-to-end Recall enforcement remains unestablished. | PARTIAL | `crates/memory-runtime/src/verified_read.rs`; `crates/memory-runtime/src/lib.rs`; `crates/memory-authorization/src/lib.rs` |
@@ -317,7 +308,7 @@ Until the required approvals and evidence are recorded, all cross-owner interfac
 
 | Item | Why not implemented | Owner of the gap | Blocking milestone |
 |---|---|---|---|
-| Runtime session lifecycle | The 14-crate workspace includes `memory-runtime`; its complete Runtime session lifecycle remains unverified. | CRATES/Runtime | MO-1 |
+| Runtime session lifecycle | The `memory-runtime` crate exists, but no RuntimeSession lifecycle implementation is mapped in the reviewed sources. | CRATES/Runtime | MO-1 |
 | RecallRequest and RetrievalResult types | CandidateRecord and ActivationDecision types exist, but complete RecallRequest and RetrievalResult envelopes are not mapped. | CRATES/Runtime | MO-1 |
 | Full Scope-before-Candidate coverage | A scoped candidate-generation and verified-read path exists; enforcement across every retrieval backend/channel is not established. | CRATES/Runtime | MO-2 |
 | Complete per-channel watermark and freshness vectors | FTS5/Vector partition watermark validation exists; complete channel/candidate completeness and freshness reporting is not mapped. | CRATES/Runtime | MO-2 |

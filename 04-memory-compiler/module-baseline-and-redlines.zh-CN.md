@@ -173,8 +173,6 @@ E 将 D 的 CanonicalCommitCursor 与 LifecycleEventCursor 作为两个独立的
 
 ## 9. 依赖契约
 
-OD-01 对齐：Phase-1 物理持久化边界为单一 `brain.sqlite` 数据库，并通过共享 `SqliteUnitOfWork` 协调事务。这不授权 Compiler 直接依赖 `memory-storage`；上文 V3 矩阵与 D.5.2 裁定仍具有约束力。
-
 编译器依赖要求以 V3 依赖矩阵为唯一权威。
 legacy 依赖登记册和 Cargo manifest 是实现证据，
 不能成为削弱或覆盖 V3 的依据。
@@ -187,8 +185,8 @@ legacy 依赖登记册和 Cargo manifest 是实现证据，
 | 规范 schema/提交/游标/栅栏/生产者账本 | D | 类型化规范写入、持久的生产者/依赖回执、最终栅栏门 | D 语义已 DECIDED；可调用 API/原子化实现 OPEN |
 | memory-authorization | I | 当前授权决策、PermissionEpoch、撤销及受保护操作绑定 | V3 REQUIRED（D.4 #9）；基线 Cargo 直接依赖不存在；集成 NOT VERIFIED |
 | memory-store | D | 规范 Memory/MemoryVersion 读取、修订构造与提交边界 | V3 REQUIRED（D.4 #10）；Cargo 直接依赖存在；完整规范准入/发布一致性 NOT VERIFIED |
-| memory-event-store | Event Store | 持久化已接受事件入口、稳定回执及幂等边界 | V3 REQUIRED；普通生产 Cargo 依赖已存在（并非仅 optional）；`crates/memory-compiler/Cargo.toml:11` 位于 `[dependencies]`，`:19` 另启用 dev `testing` feature；无需修改基线登记 |
-| memory-storage | Storage | 物理可见性、已准备参与者及恢复权威 | DISALLOWED / SUPERSEDED（D.5.2）；V3 无此依赖边且 Cargo 未声明；不得将 `memory-storage` 加入 Compiler 依赖面 |
+| memory-event-store | Event Store | 持久化已接受事件入口、稳定回执及幂等边界 | V3 REQUIRED；Cargo 直接依赖存在；legacy 依赖登记册仍标记为 optional；optional→required 分类必须服从 V3 |
+| memory-storage | Storage | 物理可见性、已准备参与者及恢复权威 | OWNER-DECISION-REQUIRED（D.5）；基线 Cargo 直接依赖不存在；不得推定已获准依赖 |
 | memory-event-store-sqlite | Storage adapter | 物理事件存储 adapter | DEP-ADAPTER-02 禁止作为编译器直接依赖；保留现有 ratchet |
 | 权限/PermissionEpoch/撤销 | I | 当前决策与精确的受保护操作绑定 | 归 I 策略所有；实现 NOT VERIFIED |
 | 持久可见性 / 已准备参与者 | Storage | 同 XID 准备/恢复、原子指针+回执+outbox、恢复证明 | 数据库引擎 NOT SELECTED / NOT VERIFIED |

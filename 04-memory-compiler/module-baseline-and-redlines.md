@@ -173,8 +173,6 @@ E consumes D CanonicalCommitCursor and LifecycleEventCursor as separate typed va
 
 ## 9. Dependency Contracts
 
-OD-01 alignment: the Phase-1 physical persistence boundary is one `brain.sqlite` database coordinated through the shared `SqliteUnitOfWork`. This does not authorize a direct Compiler dependency on `memory-storage`; the V3 matrix and D.5.2 disposition above remain controlling.
-
 The V3 dependency matrix is authoritative for compiler dependency
 requirements. The legacy dependency ledger and Cargo manifest are
 implementation evidence, not authority to weaken or override V3.
@@ -187,8 +185,8 @@ from the presence of a Cargo edge and from verified runtime integration.
 | Canonical schema/commit/cursor/fence/producer ledger | D | Typed canonical write, durable producer/dependency receipts, final fence gate | D semantics DECIDED; callable API/atomic realization OPEN |
 | memory-authorization | I | Current authorization decision, PermissionEpoch, revocation and protected-operation binding | V3 REQUIRED (D.4 #9); direct Cargo dependency ABSENT at baseline; integration NOT VERIFIED |
 | memory-store | D | Canonical Memory/MemoryVersion read, revision construction and commit boundary | V3 REQUIRED (D.4 #10); direct Cargo dependency PRESENT; complete canonical admission/publication conformance NOT VERIFIED |
-| memory-event-store | Event Store | Durable accepted-event ingress, stable receipt and idempotency boundary | V3 REQUIRED; normal production Cargo dependency PRESENT (not optional-only); `crates/memory-compiler/Cargo.toml:11` is under `[dependencies]` and `:19` adds the dev `testing` feature; no baseline registration change is needed |
-| memory-storage | Storage | Physical visibility, prepared participant and recovery authority | DISALLOWED / SUPERSEDED (D.5.2); no V3 dependency edge and no Cargo declaration; do not add `memory-storage` to the compiler dependency surface |
+| memory-event-store | Event Store | Durable accepted-event ingress, stable receipt and idempotency boundary | V3 REQUIRED; direct Cargo dependency PRESENT; legacy dependency ledger says optional; optional-to-required classification MUST follow V3 |
+| memory-storage | Storage | Physical visibility, prepared participant and recovery authority | OWNER-DECISION-REQUIRED (D.5); direct Cargo dependency ABSENT; no dependency authorization inferred |
 | memory-event-store-sqlite | Storage adapter | Physical event-store adapter | FORBIDDEN direct compiler dependency under DEP-ADAPTER-02; preserve existing ratchet |
 | Permission/PermissionEpoch/revocation | I | Current decision and exact protected-operation binding | I policy owns; implementation NOT VERIFIED |
 | Durable visibility / prepared participant | Storage | Same-XID prepare/recovery, atomic pointer+receipt+outbox, restore proof | DB engine NOT SELECTED / NOT VERIFIED |
