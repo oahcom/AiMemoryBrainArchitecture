@@ -5,6 +5,7 @@ import re
 from typing import Sequence
 
 FORBIDDEN_ROOTS = ("crates", "benchmarks")
+FORBIDDEN_FILENAMES = frozenset({"cargo.toml", "cargo.lock"})
 ABSOLUTE_BLOCKING_LABELS = frozenset({"rust-impl-out-of-scope", "do-not-merge"})
 
 
@@ -18,7 +19,11 @@ def is_forbidden_path(path: str) -> bool:
     if any(part in ("", ".", "..") for part in parts):
         raise ValueError(f"non-canonical changed path: {path!r}")
     normalized = "/".join(parts).casefold()
-    return any(normalized == root or normalized.startswith(root + "/") for root in FORBIDDEN_ROOTS)
+    return (
+        any(normalized == root or normalized.startswith(root + "/") for root in FORBIDDEN_ROOTS)
+        or parts[-1].casefold() in FORBIDDEN_FILENAMES
+        or normalized.endswith(".rs")
+    )
 
 
 def has_absolute_blocker(labels: Sequence[str]) -> bool:
