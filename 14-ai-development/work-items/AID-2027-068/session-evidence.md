@@ -9,7 +9,7 @@ The exact user request is preserved verbatim in `14-ai-development/work-items/AI
 # AI-visible output
 
 - Verified merged PR #3031 commit `f9af0ffd77380f34bf6405aa34c4500e55999f7c` changed only `crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs`.
-- Created a clean revert commit on `release/2026-12-08`; remote PR #3065 head is `2563ffd91d472bca03f188d10b005cb958cf14df`, targeting `release/2026-12-08`.
+- Created code-revert commit `2563ffd91d472bca03f188d10b005cb958cf14df` on `release/2026-12-08`; PR #3065 targets `release/2026-12-08`. Subsequent commits on the PR branch add only the dedicated AID-2027-068 evidence files.
 - Verified the reverted file is byte-identical to its pre-#3031 content at `63e4f4b83c590ba3c7597352f4486061a0fbc4ff`; `git diff --check` passed.
 - Ran `cargo test -p memory-storage-sqlite --test rt_03_concurrent_forget_read_index -- --nocapture` in an isolated VM-43 worktree: 4 passed, 0 failed, exit 0.
 - Determined PR #3059 was already closed and unmerged, based on `main`, with 351 changed files including 10 `.github/**` paths.
