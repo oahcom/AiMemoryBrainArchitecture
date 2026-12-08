@@ -84,6 +84,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-1017/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: reference
   # Retired release-train script/test paths (scripts/ci/release_train.py,
   # scripts/ci/release_train_integration.py, scripts/ci/test_release_train_integration.py)
   # were removed by PR #3008 (commit a8d74d24).
