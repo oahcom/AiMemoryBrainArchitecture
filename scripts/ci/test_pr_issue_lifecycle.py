@@ -44,6 +44,9 @@ class FakeIssueClient:
         self.closed_issue_calls.append(issue_number)
         self.issues[issue_number]["state"] = "closed"
 
+    def pulls_for_commit(self, _sha):
+        return list(getattr(self, "pull_requests", []))
+
 
 SHA = "0123456789abcdef0123456789abcdef01234567"
 
@@ -300,6 +303,67 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "40 hexadecimal"):
             event(sha="bad")
 
+    def test_pull_request_target_maps_all_five_lifecycle_transitions(self):
+        cases = (
+            ("opened", False, "release/2026-12-09", [], "linked_in_review"),
+            ("edited", False, "release/2026-12-09", [], "linked_in_review"),
+            ("synchronize", False, "release/2026-12-09", [], "linked_in_review"),
+            ("reopened", False, "release/2026-12-09", [], "linked_in_review"),
+            ("labeled", False, "release/2026-12-09", [{"name": "release-train"}], "in_release_train"),
+            ("unlabeled", False, "release/2026-12-09", [{"name": "owner-blocked"}], "returned_blocked"),
+            ("closed", False, "release/2026-12-09", [], "returned_blocked"),
+            ("closed", True, "release/2026-12-09", [], "integrated_daily_branch"),
+            ("closed", True, "main", [], "released_to_main"),
+        )
+        for action, merged, base, labels, expected in cases:
+            with self.subTest(action=action, base=base, labels=labels):
+                payload = {"action": action, "pull_request": {
+                    "number": 42, "body": "Closes #1", "labels": labels,
+                    "merged": merged, "base": {"ref": base},
+                    "head": {"ref": "feature/work", "sha": SHA},
+                    "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
+                }}
+                with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": "pull_request_target"}):
+                    lifecycle_event = event_from_payload(payload)
+                self.assertEqual(lifecycle_event.stage, expected)
+
+    def test_pull_request_target_merged_close_is_idempotent_with_main_push(self):
+        pull_request = {
+            "number": 42, "body": "Closes #1", "labels": [], "merged": True,
+            "base": {"ref": "main"},
+            "head": {"ref": "feature/work", "sha": SHA},
+            "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
+        }
+        client = FakeIssueClient()
+        client.pull_requests = [pull_request]
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8") as event_file:
+            json.dump({"action": "closed", "pull_request": pull_request}, event_file)
+            event_file.flush()
+            with mock.patch.dict(os.environ, {
+                "GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_TOKEN": "test-token",
+                "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+            }, clear=False), mock.patch(
+                "scripts.ci.pr_issue_lifecycle.GitHubIssueClient", return_value=client
+            ):
+                self.assertEqual(main(["--event-path", event_file.name]), 0)
+        push_payload = {
+            "ref": "refs/heads/main", "commits": [{"id": SHA}],
+            "head_commit": {"id": SHA}, "after": SHA,
+        }
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8") as event_file:
+            json.dump(push_payload, event_file)
+            event_file.flush()
+            with mock.patch.dict(os.environ, {
+                "GITHUB_EVENT_NAME": "push", "GITHUB_TOKEN": "test-token",
+                "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+            }, clear=False), mock.patch(
+                "scripts.ci.pr_issue_lifecycle.GitHubIssueClient", return_value=client
+            ):
+                self.assertEqual(main(["--event-path", event_file.name]), 0)
+        self.assertEqual(len(client.comments[1]), 1)
+        self.assertEqual(client.labels[1], {STAGE_LABELS["released_to_main"]})
+        self.assertEqual(client.closed_issue_calls, [1])
+
 
 class WorkflowSecurityTests(unittest.TestCase):
     @classmethod
@@ -335,16 +399,44 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("--validate-only --repo \"${GITHUB_REPOSITORY}\"", job)
         self.assertIn("persist-credentials: false", job)
 
+    def test_validate_job_uses_trusted_base_for_actual_linkage_gate(self):
+        job = self.job_section("validate-pr-issue-link")
+        self.assertIn("ref: " + "$" + "{{ github.event.pull_request.base.sha }}", job)
+        self.assertIn("path: .trusted-base", job)
+        self.assertIn(".trusted-base/scripts/ci/pr_issue_lifecycle.py", job)
+        self.assertIn("Bootstrap mode: validator not yet present on base SHA", job)
+        self.assertGreaterEqual(job.count("persist-credentials: false"), 2)
+        self.assertNotIn("GITHUB_TOKEN", job)
+        self.assertLess(job.index("Run lifecycle unit tests"), job.index("Checkout trusted base validator"))
+        self.assertIn("GITHUB_EVENT_PATH: ${{ github.event_path }}", job)
+        self.assertIn("shell: bash", job)
+        self.assertIn("run: |", job)
+        self.assertNotIn("GITHUB_TOKEN", job)
+
     def test_write_token_is_confined_to_trusted_sync_job(self):
+        self.assertRegex(
+            self.workflow,
+            r"(?ms)^  pull_request_target:\n    branches: \[main, \"release/\*\"\]\n    types: \[opened, edited, synchronize, reopened, labeled, unlabeled, closed\]",
+        )
         job = self.job_section("sync-issue-lifecycle")
+        self.assertIn("github.event_name == 'pull_request_target'", job)
         self.assertIn("github.event_name == 'push'", job)
         self.assertIn("github.event_name == 'workflow_dispatch'", job)
-        self.assertNotIn("pull_request", job)
         self.assertIn("issues: write", job)
         self.assertIn("pull-requests: read", job)
         self.assertIn("GITHUB_TOKEN", job)
-        self.assertIn("ref: " + "$" + "{{ github.ref }}", job)
+        self.assertIn("ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.ref }}", job)
+        self.assertIn("github.ref", job)
         self.assertIn("persist-credentials: false", job)
+        self.assertNotIn("pull_request.head", job)
+        self.assertNotIn("head.sha", job)
+        self.assertNotIn("head.ref", job)
+        for untrusted_field in ("github.event.pull_request.title", "github.event.pull_request.body", "github.event.pull_request.head"):
+            self.assertNotIn(untrusted_field, job)
+        run_scripts = re.findall(r"(?ms)^        run: \|\n(.*?)(?=^\S|\Z)", job)
+        self.assertTrue(run_scripts)
+        for script in run_scripts:
+            self.assertNotRegex(script, r"\$\{\{[^}]*github\.event\.pull_request\.(?:title|body|head)")
 
 
 if __name__ == "__main__":

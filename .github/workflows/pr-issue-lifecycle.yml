@@ -4,6 +4,9 @@ on:
   pull_request:
     branches: [main, "release/*"]
     types: [opened, edited, synchronize, reopened, labeled, unlabeled, closed]
+  pull_request_target:
+    branches: [main, "release/*"]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled, closed]
   push:
     branches: [main, "release/*"]
   workflow_dispatch:
@@ -39,7 +42,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
+      - name: Checkout PR revision for tests
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
@@ -48,15 +51,32 @@ jobs:
       - name: Run lifecycle unit tests
         run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
 
-      - name: Validate PR-Issue linkage locally
+      - name: Checkout trusted base validator
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .trusted-base
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Validate PR-Issue linkage with trusted validator
         if: github.event_name == 'pull_request'
         env:
           GITHUB_EVENT_PATH: ${{ github.event_path }}
-        run: python3 scripts/ci/pr_issue_lifecycle.py --validate-only --repo "${GITHUB_REPOSITORY}"
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .trusted-base/scripts/ci/pr_issue_lifecycle.py ]; then
+            python3 .trusted-base/scripts/ci/pr_issue_lifecycle.py --validate-only --repo "${GITHUB_REPOSITORY}"
+          else
+            echo "Bootstrap mode: validator not yet present on base SHA"
+            python3 scripts/ci/pr_issue_lifecycle.py --validate-only --repo "${GITHUB_REPOSITORY}"
+          fi
 
   sync-issue-lifecycle:
     name: Synchronize Issue lifecycle
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
+    if: github.event_name == 'pull_request_target' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -64,10 +84,10 @@ jobs:
       issues: write
       pull-requests: read
     steps:
-      - name: Checkout trusted pushed ref
+      - name: Checkout trusted base or pushed ref
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.ref }}
           fetch-depth: 1
           persist-credentials: false
 

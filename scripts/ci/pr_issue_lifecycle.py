@@ -281,7 +281,9 @@ def main(argv:Sequence[str]|None=None)->int:
         if not payload.get("pull_request") and a.pr_number:
             payload={"action":"workflow_dispatch","pull_request":client.get_pull_request(a.pr_number)}
         pushed_ref=str(payload.get("ref",""))
-        is_push_event = os.environ.get("GITHUB_EVENT_NAME") == "push" or "commits" in payload
+        event_name=os.environ.get("GITHUB_EVENT_NAME","")
+        is_pull_request_event=event_name in ("pull_request","pull_request_target")
+        is_push_event = event_name == "push" or (not is_pull_request_event and "commits" in payload)
         if is_push_event and pushed_ref.startswith("refs/heads/"):
             branch=pushed_ref.removeprefix("refs/heads/")
             if branch == "main":
