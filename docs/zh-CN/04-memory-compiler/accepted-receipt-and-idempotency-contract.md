@@ -18,9 +18,9 @@ document_metadata:
         - "14-ai-development/work-items/AID-2026-110/restore-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Existing language mirror; only GOV-DOC-002 frontmatter is added. Body bytes are preserved."
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "语言镜像。本次修订将原先的“规范源不存在”表述替换为指向根目录 Canonical 规范性源的指针，并记录基线版本与基线 Blob。Status 行也由“Storage 实现”修改为“durable Storage 实现”。独立语义审查尚未完成。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -49,11 +49,14 @@ document_metadata:
 
 - 文档 ID：E-RECEIPT-001
 - 版本：1.0
-- 源分支：session-e-memory-compiler-2026-11-16
-- 源文件版本：DEREFERENCED — 保留历史源 Blob `5ca77a5b48e69afb3bc81429baf538be7dce4d46`；当前仓库不存在可解析的规范性源文件。
-- 源规范：DEREFERENCED — 原规范源路径 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 在当前 main tree 中不存在；替代物：[英文对照版](../../en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)（Blob `f2a4007f4b17e33de9bcd183c57ee504cfeef6cd`；仅为对照文本，不是规范性替代源）。
+- Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
+历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
+- PR 目标基线源 Blob：`f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
+
+以上固定值表示当前 PR 目标基线中的 Canonical 根源版本，
+不表示该内容最初形成时的历史提交。
 - 对应英文：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-- 状态：E 的 CANDIDATE 契约；Storage 实现、D Producer API、H Envelope 和 I Policy 批准仍为 OPEN
+- 状态：E 的 CANDIDATE 契约；durable Storage 实现、D Producer API、H Envelope 和 I Policy 批准仍为 OPEN
 
 ## 1. 证据必须分离
 

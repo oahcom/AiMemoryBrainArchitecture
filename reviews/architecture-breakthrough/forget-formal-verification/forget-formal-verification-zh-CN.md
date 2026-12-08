@@ -1,61 +1,219 @@
-# Forget 协议形式化验证报告（中文）
 
-**结论：NOT READY FOR PRODUCTION IMPLEMENTATION / 生产安全性尚未证明。**
+# Forget 协议形式化验证报告
 
-## 执行摘要
+**裁决：尚未达到生产安全认证条件。**
 
-本次以当前 Owner 分支 HEAD 和精确 Blob 为准，检查 D/E/F/G/H/I/Storage 的 Forget 契约，并对最小抽象状态机执行有限状态枚举。
+- 修订轮次：M21 Round 1
+- 审计基线：`40afc35eb83761aa0f64dac893198bb064542a49`
+- 规范依据：V3 架构冻结契约
+- 研究范围：跨权威 Forget 安全性及模型到实现的证据
 
-- D 已定义单调 Fence、Producer Registration Barrier、Register-before-visible、最终发布前 Fence 检查和未知状态 fail-closed 等核心语义。
-- E 的派生登记与发布执行仍为 Candidate；D/E/Storage 原子登记与可见性提交尚未完成跨 Owner 接受。
-- I 的 Producer/Recipient Inventory 与 Global Forget Completion 治理仍阻塞，闭世界覆盖无法证明。
-- F 已定义最终检索披露边界的 Fence 复核，但实现和执行未验证。
-- G 的 Applied 持久化文件是规范设计草案且需要跨 Owner 接受；不能把 ACK 或历史 Applied 当作当前可复用状态。
-- H 的 Adapter ACK/重连仍是 Candidate；离线 Adapter 未确认不能视为成功。
-- Storage PR #71 是条件性逻辑审查提案，未证明真实数据库、HA、恢复或物理擦除安全。
+## 1. 执行摘要
 
-## 基线
+V3 契约已经确定 Forget 的规范性架构。
 
-Main HEAD：b3c666e67982cb3d3374e759cfb6552c7765aacb。
-D：session-d-memory-brain-2026-11-16 @ 194c4c8d64972547cdbcf3fe64bd806c4d1d6a2f。
-E：session-e-memory-compiler-2026-11-16 @ ee098e14747d9915de5b3efb63b3a8dd77f670ed。
-F：session-f-memory-runtime @ 1908ce4d233b20f7cafd00cb679affd01bd15174。
-G：session-g-memory-context @ 763b3d31e910db8fd29c6e4dbaff9273b7fb66b8。
-H：session-h-bmcp-protocol @ 0d36324457e39bd50ad56ae902d477c4ea765b61。
-I：session-i-security-governance-2026-11-16 @ 0d071bf1ee7cc71912398c6ae57e4496e08f44ab。
-Storage：session-storage-consistency-forget-atomicity-2026-11-16 @ 830a559bd2f4ec72608f5a51e1a0b43779f2b989。
+G 的 Applied 持久化产物仍是有待跨 Owner 接受的规范设计草案。只有经 G 的 Owner 按当前适用契约接受的最新 Applied 状态才可复用；传输 ACK 不等于 Applied，历史 Applied 状态不得被视为当前可复用状态。
 
-关键 Blob：D Forget Fence 1f0391bc49d007c44ec74165bd33d37412cc7990；D Publication Gate 4da0b61ba3656a768ea56b4a2a24e09da4e21cd5；D Lifecycle 8b972035b449e1eab546aedc9cc5b30581600c65；E Derived Registration 00e37ba56596e710513c8d0568acd79141d9101b；F Runtime Forget ce59252dbbdc5d10d016704797e9ba12d5a941bd；G Applied Persistence bd297873bc1e593280484a43cb44b56058d9c4ff；I Global Inventory 9100061fa986fb6676656169de3fcf9fc1c72664；Storage JF10 model 72fef7be1cd3f111a0151498c686d4556156339f。
+本报告评估剩余验证问题，不将历史模型结果当作当前实现证明。
 
-PR #66（D）和 PR #68（I）均为非规范提案；PR #71（Storage）仍 open，声明条件性逻辑接受、需要修改、物理实现未验证。Issue #43 明确保留 Producer Inventory、Global Forget、JF-10 和物理拓扑/故障证明阻塞。
+核心区别：
 
-## 模型检查
+- T1 建立即时逻辑抑制与失效。
+- T2 执行异步物理清理。
+- T1 完成不依赖 T2 完成。
+- 物理擦除声明必须符合已验证的保证等级。
 
-本次连接环境没有可用的 TLC 执行链，因此采用 Python 显式状态 BFS，而非只画状态图。模型包含一个对象、一条 lineage、一个 producer、一个 Fence generation、一个 index、一个 cache、一次 terminalization/receipt 和一次 restore。
+历史决策集曾获 Owner 批准；当前修订后的 V3 契约文本仍为 Draft，待 Owner 重新批准。这并不意味着生产安全认证已经完成。
 
-安全规则模型在深度 10 内探索 606 个状态/深度组合，没有发现模型内不变量违反。移除关键 guard 的模型变体找到最短反例：
+## 2. 冻结的 Forget 合同
 
-- 旧 Worker：admit → install_fence → publish
-- Admission 竞争：install_fence → admit
-- Index 重建：admit → publish → install_fence → rebuild_index
-- Cache 回填：admit → publish → install_fence → repopulate_cache
-- 旧备份恢复：install_fence → restore
+### 2.1 T1 — 原子逻辑抑制与失效
 
-这些是模型变体反例，不是生产故障日志。
+T1 必须原子提交：
 
-## F1–F8 判定
+1. D Fence 推进。
+2. 对应 Storage Projection 同步。
+3. Index 失效。
+4. 持久化物理清理任务入队。
 
-- F1 No resurrection：逻辑模型有条件通过；生产未证明。
-- F2 No stale publication：逻辑模型有条件通过；D/E/Storage 原子发布未证明。
-- F3 Admission safety：逻辑模型有条件通过；跨 Owner 实现未证明。
-- F4 Dependency completeness：未证明；I 全局 Producer/Recipient Inventory 与 seal 仍阻塞。
-- F5 Visibility safety：逻辑模型有条件通过；F/G/H 端到端披露路径未验证。
-- F6 Idempotency：局部语义存在；G Applied 和 D/I terminalization 跨 Owner 接受未闭合。
-- F7 Restore fencing：逻辑模型有条件通过；物理 PITR/HA/恢复 campaign 未证明。
-- F8 Crash consistency：未证明；JF-10 仍为 P0。
+只有上述事务提交后，才能认定 T1 完成。
 
-## 实施门槛
+T1 提交后，受影响的读取和写入必须立即 fail closed。
 
-生产 Runtime 前至少关闭：D/Storage 同一原子排序域；E 完整依赖登记和最终发布契约；I 全局 Producer/Recipient Inventory 与治理审批；JF-10 I 授权 sequencer 与 Storage 可见性提交的崩溃原子耦合；F/G/H 最终披露、Applied、Adapter 重连门；Restore 高水位隔离和真实故障测试。
+T1 不得等待：
 
-**最终判断：架构有可行的安全设计方向，但跨模块 Forget 协议尚未达到可证明、可实现、可生产验收的状态。不得把有限模型通过解释为生产安全认证。**
+- `VACUUM`。
+- WAL checkpoint `TRUNCATE`。
+- 全局连接关闭。
+- 异步物理维护完成。
+
+### 2.2 T2 — 异步物理清理
+
+T2 通过独立管理的维护流程执行物理清理。
+
+其范围包括适用的：
+
+- SQLite 文件产物。
+- WAL 及相关文件。
+- Backup 和 Snapshot 保留范围。
+- Index 和 Projection 清理。
+
+T2 必须以已经提交的 T1 Fence 为前置条件。
+
+T2 必须支持重试，并且能够独立审计。
+
+### 2.3 保证等级
+
+| 等级 | 含义 |
+|---|---|
+| L1 | 逻辑抑制 |
+| L2 | 逻辑抑制与失效保证 |
+| L3 | 在批准清理范围内完成 SQLite 产物清理 |
+| L4 | 通过经过验证的加密和密钥销毁实现介质级不可恢复 |
+
+明文 SQLite 不得声明 L4。
+
+### 2.4 权威与事务约束
+
+V3 契约要求：
+
+- D Fence 唯一持久化权威归属于 `memory-event-store-sqlite`。
+- 使用共享 `SqliteUnitOfWork`。
+- Phase 1 使用单一物理 SQLite 数据库。
+- Adapter 不得独立开启事务。
+- 本地投影不得成为另一套 Fence 权威。
+- 未知或过期控制状态必须 fail closed。
+
+## 3. 形式化验证证据
+
+### 3.1 历史有界模型
+
+早期研究使用 Python 广度优先显式状态枚举器。
+
+其报告的抽象包含：
+
+- 一个对象。
+- 一条 Lineage。
+- 一个 Producer。
+- 一个 Fence Generation。
+- 一个 Index。
+- 一个 Cache。
+- 一次 Terminalization/Receipt。
+- 一次 Restore。
+
+历史安全规则模型报告在深度 10 内探索了 606 个状态/深度组合，没有发现模型内不变量违反。
+
+历史模型变体产生的反例包括：
+
+- 旧 Worker 发布。
+- Fence 安装后仍然准入。
+- Forget 后重新构建 Index。
+- Forget 后重新填充 Cache。
+- 从旧 Backup 恢复。
+
+这些结果仅属于历史模型。
+
+它们不能证明：
+
+- 当前实现符合 V3。
+- SQLite 事务具有所需原子性。
+- T1/T2 运行正确。
+- 全局 Producer 或 Recipient 完整性。
+- 跨进程崩溃安全。
+- 物理擦除保证。
+
+### 3.2 必需的模型覆盖
+
+下一轮模型扩展应明确区分：
+
+1. Fence Generation。
+2. Permission Epoch。
+3. Producer Registration High-Water。
+4. Canonical Commit Cursor。
+5. Index Watermark。
+6. Context Version。
+7. T1 Completion。
+8. T2 Completion。
+9. Durable Cleanup Work。
+10. Restore Control-State Overlay。
+
+这些值不得跨命名空间比较或互相替代。
+
+### 3.3 必需的安全属性
+
+| ID | 属性 | 必须满足的解释 |
+|---|---|---|
+| F1 | No resurrection | 已抑制目标不能通过旧 Restore 或 Replay 重新变为可用 |
+| F2 | No stale publication | 派生内容不能跨越失效 Fence 变为可见 |
+| F3 | Admission safety | Fence 推进前后的工作必须遵守权威登记规则 |
+| F4 | Dependency completeness | 所有必需依赖必须在可见之前完成登记 |
+| F5 | Visibility safety | 受保护读取与投递必须遵守当前权威状态 |
+| F6 | Idempotency | 重试和重复清理不得建立虚假的完成状态 |
+| F7 | Restore fencing | 旧 Snapshot 不得回滚控制高水位 |
+| F8 | Crash consistency | T1 原子性和 T2 可恢复性必须跨越相关故障边界 |
+
+模型通过仅是对已建模状态空间的条件性证据。
+
+## 4. 实现与验收边界
+
+仍然需要以下证据：
+
+### 4.1 Storage
+
+- 真实共享事务参与。
+- 不存在嵌套或独立提交的 Adapter 写入。
+- Rollback 验证。
+- WAL 和锁行为。
+- Crash Recovery 和 Restore 测试。
+
+### 4.2 Compiler 与 Publication
+
+- 完整依赖登记。
+- 使用当前权威状态执行最终发布检查。
+- 不复用过期 Authorization 或 Fence Receipt。
+- 恢复和重试语义。
+
+### 4.3 Authorization 与消费者
+
+- 当前 Permission 验证。
+- Retrieval Disclosure 强制执行。
+- Context Commit 和 Delivery 强制执行。
+- Adapter Reconnect 与 Applied State 语义。
+
+### 4.4 物理清理
+
+- 可独立审计的 T2 执行。
+- 重试行为。
+- Backup 和 Snapshot 清理范围。
+- 支撑 L1–L4 声明的证据。
+
+V3 的 Verification Status 和 RT 验收表仍然是完成状态的权威依据。
+
+## 5. 未决问题
+
+**OQ-01 — 模型范围**
+
+为了建立有意义的 V3 Forget 模型，还需要增加哪些状态维度和并发边界？
+
+**OQ-02 — 原子性证据**
+
+需要哪些可复现测试，才能证明 D Fence 推进、Projection 同步、Index 失效和清理任务入队参与同一个物理事务？
+
+**OQ-03 — 物理擦除**
+
+需要哪些证据证明 T2 实际清理范围，并区分 L3 和 L4？
+
+## 6. 最终判断
+
+| 领域 | 裁决 |
+|---|---|
+| V3 T1/T2 架构 | DECIDED |
+| D Fence 唯一权威 | DECIDED |
+| 共享 SQLite UoW | DECIDED |
+| 历史有界模型 | 有限历史证据 |
+| 完整跨模块模型 | TO_VALIDATE |
+| 生产事务符合性 | TO_VALIDATE |
+| 物理清理完成情况 | TO_VALIDATE |
+| 生产安全认证 | NOT ESTABLISHED |
+
+**最终判断：冻结架构已经定义了连贯的 Forget 安全合同，但架构批准和历史模型结果都不能证明生产安全已经成立。**

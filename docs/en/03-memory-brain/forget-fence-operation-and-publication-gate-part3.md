@@ -53,8 +53,9 @@ document_metadata:
 # Forget Fence Atomicity — Part 3: Phase 3.6 Linearization and Proof Matrix
 
 - Document ID: D-FORGET-GATE-001-P3
-- Source revision: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (77,668 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
-- Source: This file is Part 3 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to the Phase 3.6 linearization and proof-matrix material. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
+- Source revision: 807b9f4c9e5656ce767c5c55f0e5945e48ff159f
+- Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 3 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to the Phase 3.6 linearization and proof-matrix material. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (77,668 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [第 3 部分 — Phase 3.6 线性化与证明矩阵](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 
 # Phase 3.6 — Forget Fence Linearization & Atomicity Semantics

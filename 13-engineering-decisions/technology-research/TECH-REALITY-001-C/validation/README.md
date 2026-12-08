@@ -1,59 +1,132 @@
-# Validation Assets / 验证资产
+# Validation Index
 
-## Status
-- Design scenarios: 22 defined (V01–V22) in `agent-integration-validation-plan.md`.
-- Executable provider adapter tests: NOT RUN.
-- Real provider tests: NOT RUN.
-- Real tool side-effect/recovery tests: NOT RUN.
-- C/H cryptographic profile registration: NOT RUN / NOT REGISTERED.
-- H Unified 1.2.15 exact validator CI: historical bounded evidence at `0d363244...` (91 Provider Outcome tests; 288 Recovery Cutoff tests, 22 skipped). Current restored H HEAD `6608cde...` contains the restored 1.2.15 artifacts and separate Applied Delivery Evidence 1.0.0 candidate; exact H candidate CI run `44130722532` passed 11/11. This is not C/H integration CI or production trust.
-- G Applied end-to-end tests: NOT RUN / NOT VERIFIED.
-- Forget-vs-late-result fault injection: NOT RUN.
-- Performance benchmarks: NOT RUN.
+Evidence layer: EVIDENCE.
+Execution status: NOT YET MEASURED unless an inspected result is recorded.
 
-## Required future assets
-1. Version-pinned Provider capability fixtures per provider/model/API.
-2. Streaming transcripts: complete, partial, malformed, disconnected, duplicated and late terminal events.
-3. Request/Attempt idempotency and timeout race fixtures.
-4. Tool side-effect lost-ACK fixtures with external reconciliation.
-5. CSubmitOutcome 1.0.1 schema and cryptographic vectors from exact C owner branch.
-6. H exact-version 1.2.15 historical schema/validator/CI evidence from H, plus the separately versioned Applied Delivery Evidence successor schema/validator/P0 vectors/CI required by H Phase 3.8.23.
-7. G Applied predicate fixtures and D Forget fence/lineage race fixtures.
-8. Redaction tests with synthetic secrets and sensitive content.
-9. Trace propagation tests across process boundaries and untrusted ingress.
-10. Cross-tenant authorization negative fixtures owned/approved by I.
+## 1. Directory scope
 
-No production secrets, live user memory or real personal data may be used in synthetic conformance fixtures.
+`validation/` stores reproducible validation plans, procedures, fixture specifications and acceptance criteria.
 
+It does not store authoritative test results, CI logs, Runtime evidence or audit records. Observed outcomes belong in the applicable evidence artifacts.
 
-## 中文验证资产说明
+## 2. Criterion levels
 
-### 当前状态
-验证设计已定义 22 个场景（V01–V22）。恢复后的 C Owner HEAD `88992da...` 上，C Provider Outcome 候选符合性 CI `44129914790` 为 19/19 PASS；但 Agent/Provider/Tool/Brain 端到端集成、真实 Provider 测试、真实 Tool 副作用/恢复测试均 NOT RUN。C/H 密码配置 NOT REGISTERED。H Unified 1.2.15 的旧 CI 是历史有限证据（Provider Outcome 91 项；Recovery Cutoff 288 项、22 项跳过）。当前恢复后的 H HEAD `6608cde...` 已包含恢复后的 1.2.15 工件和独立 Applied Delivery Evidence 1.0.0 候选；精确 H 候选 CI `44130722532` 为 11/11 通过。这不是 C/H 集成 CI 或生产信任证明。G Applied 端到端测试 NOT RUN/NOT VERIFIED。Forget 与迟到结果故障注入 NOT RUN。性能基准 NOT RUN。
+Every criterion MUST declare a level:
 
-### 后续必须准备的资产
-1. 每个 Provider/Model 的固定版本能力 Fixture。
-2. 完整、部分、畸形、断连、重复和迟到 Streaming Transcript。
-3. Request/Attempt 幂等和超时竞态 Fixture。
-4. Tool 副作用后 ACK 丢失及外部对账 Fixture。
-5. CSubmitOutcome 1.0.1 Schema 与精确 C Owner 密码向量。
-6. H 1.2.15 精确 Schema/Validator/CI Bundle。
-7. G Applied Predicate 与 D Forget Fence/Lineage 竞态 Fixture。
-8. 使用合成 Secret 和敏感内容的脱敏测试。
-9. 跨进程 Trace 传播和不可信入口测试。
-10. 由 I 拥有/批准的跨 Tenant 授权负面 Fixture。
+- `BLOCKING`: failure prevents acceptance of the scoped deliverable/gate. The accountable contract Owner decides whether the requirement is mandatory; the gate Owner decides gate passage.
+- `ADVISORY`: informative failure/absence that does not independently block the gate. The requirement Owner determines classification; authorized decision Owner accepts residual risk.
+- `NOT_APPLICABLE`: criterion does not apply to the declared target/phase/configuration. Requires reason and accountable contract/gate Owner approval.
 
-不得在合成符合性 Fixture 中使用生产 Secret、真实用户 Memory 或真实个人数据。
+A criterion without level, scope and accountable decision Owner is `INCOMPLETE`.
 
+## 3. Validation is not execution evidence
 
-## H 1.2.15 external CI evidence / H 1.2.15 外部 CI 证据
-H exact-head local tests have been verified directly from GitHub Actions, not executed by this C research branch:
-- Commit `0d36324457e39bd50ad56ae902d477c4ea765b61`: Provider Outcome run 44079842914, 91 tests, 0 failures, SUCCESS.
-- Same commit: Recovery Cutoff run 44079842878, 288 tests, 22 skipped, 0 failures, SUCCESS.
-These are H local reference tests only. C Agent/Provider/Tool/Brain end-to-end tests, C/H/I trust production tests, Forget-vs-late-result integration and C benchmarks remain NOT RUN.
+The following remain separate:
 
-### 中文
-H 精确 HEAD 的本地测试已通过 GitHub Actions 实际日志核验，但不是由 C 本研究分支执行：Provider Outcome 91 项、0 失败；Recovery Cutoff 288 项、22 项跳过、0 失败。它们仅是 H 本地参考测试。C 的 Agent/Provider/Tool/Brain 端到端测试、C/H/I 生产 Trust 测试、Forget 与迟到结果集成测试以及 C 基准测试仍全部 NOT RUN。
+1. Local validation: proves only the observed local environment and scope.
+2. CI validation: requires the actual workflow/run and tested revision.
+3. Merge gate: requires actual configured branch protection, required checks, review and merge-policy state.
 
+None substitutes for another.
 
-C/H candidate evidence / 候选证据：C Owner HEAD `88992da...` CI run `44129914790` (19/19); H Owner HEAD `6608cde...` (tested code commit `4e65a2...`) Applied Delivery Evidence 1.0.0 CI run `44130722532` (11/11). H tests use injected authority callbacks and mock durable dispositions; no production trust or C/H integration is established.
+## 4. Measurement and result language
+
+- `NOT YET MEASURED`: validation has not run.
+- `NOT VERIFIED`: execution may exist but evidence has not been inspected.
+- `HISTORICAL_ONLY`: earlier result, not current HEAD evidence.
+- `PASS` / `FAIL`: requires an inspected execution result and defined criterion.
+- `EXPECTED TO PASS`, planned commands and Draft tests are not measured results.
+- Skipped tests are not PASS; record skip status and reason.
+- Do not invent Run IDs, revisions, environments or test counts.
+
+## 5. Relationship to evidence/
+
+- `validation/` defines how to validate: scenarios, procedures, fixtures, severity and acceptance criteria.
+- `evidence/` records what was observed: source, collection method, as-of, verifiable handle and limitations.
+
+A plan cannot prove execution. An evidence entry cannot replace a reproducible validation procedure.
+
+## 6. Non-claims
+
+This directory cannot prove that validation ran, that a gate passed, or that production behavior conforms. It cannot assume I audit authority or G Applied/release acceptance.
+
+## 7. Normative requirements
+
+- **TR1C-V-001:** `validation/` MUST contain reproducible plans and criteria, not authoritative test-result storage.
+- **TR1C-V-002:** Every criterion MUST declare `BLOCKING`, `ADVISORY` or `NOT_APPLICABLE`, scope and accountable decision Owner.
+- **TR1C-V-003:** `NOT_APPLICABLE` MUST state its reason and MUST be approved by the accountable contract/gate Owner.
+- **TR1C-V-004:** Local validation, CI validation and merge-gate satisfaction MUST be reported separately.
+- **TR1C-V-005:** Unexecuted validation MUST be `NOT YET MEASURED`; expected outcomes are not measurements.
+- **TR1C-V-006:** `PASS` and `FAIL` MUST be supported by inspected execution results in the stated environment and scope.
+
+## 完整中文版本
+
+## 校验索引
+
+证据层：EVIDENCE。
+执行状态：除非记录了已检查结果，否则为 NOT YET MEASURED。
+
+## 1. 目录定位
+
+`validation/` 存储可复现的验证计划、程序、Fixture 规范和验收判据。
+
+它不存储权威测试结果、CI 日志、Runtime 证据或审计记录。观察结果属于适用的 evidence 工件。
+
+## 2. 判据等级
+
+每项判据 MUST 声明等级：
+
+- `BLOCKING`：失败阻止指定交付物/门禁验收。是否属于强制要求由契约 Owner 决定；门禁是否通过由门禁 Owner 决定。
+- `ADVISORY`：提供信息但不独立阻止门禁。要求 Owner 决定分类；授权决策 Owner 接受剩余风险。
+- `NOT_APPLICABLE`：不适用于指定目标/阶段/配置。必须说明原因，并取得负责的契约/门禁 Owner 批准。
+
+缺少等级、范围或负责决策 Owner 的判据属于 `INCOMPLETE`。
+
+## 3. 校验不等于执行证据
+
+以下内容必须保持分离：
+
+1. 本地校验：只证明已观察的本地环境和范围。
+2. CI 校验：必须具有实际工作流/Run 和测试修订。
+3. 合并门禁：必须具有实际配置的分支保护、必需检查、审查和合并策略状态。
+
+三者不能相互替代。
+
+## 4. 测量与结果用语
+
+- `NOT YET MEASURED`：尚未执行校验。
+- `NOT VERIFIED`：可能已执行，但证据尚未检查。
+- `HISTORICAL_ONLY`：较早结果，不是当前 HEAD 证据。
+- `PASS` / `FAIL`：需要已检查的执行结果和明确判据。
+- `EXPECTED TO PASS`、计划命令和 Draft 测试不是实测结果。
+- 跳过测试不等于 PASS；必须记录跳过状态和原因。
+- 不得编造 Run ID、修订版本、环境或测试数量。
+
+## 5. 与 evidence/ 的分工
+
+- `validation/` 定义如何校验：场景、程序、Fixture、严重级别和验收判据。
+- `evidence/` 记录观察结果：来源、采集方式、as-of、可核验句柄和限制。
+
+计划不能证明已经执行。证据条目不能替代可复现的验证程序。
+
+## 6. 非声明
+
+本目录不能证明校验已经执行、门禁已经通过或生产行为符合要求。它不能接管 I 审计权威或 G Applied/发布验收权威。
+
+## 7. 规范性要求
+
+- **TR1C-V-001：** `validation/` MUST 存放可复现计划和判据，不是权威测试结果存储。
+- **TR1C-V-002：** 每项判据 MUST 声明 `BLOCKING`、`ADVISORY` 或 `NOT_APPLICABLE`、适用范围及负责决策 Owner。
+- **TR1C-V-003：** `NOT_APPLICABLE` MUST 说明理由，并 MUST 取得负责契约/门禁 Owner 批准。
+- **TR1C-V-004：** 本地校验、CI 校验和合并门禁满足情况 MUST 分别报告。
+- **TR1C-V-005：** 未执行校验 MUST 标记 `NOT YET MEASURED`；预期结果不是测量结果。
+- **TR1C-V-006：** `PASS` 和 `FAIL` MUST 由指定环境和范围内已检查的执行结果支持。
+
+## Removed clauses
+
+| 原章节 | 删除理由 |
+|---|---|
+| §2 判据等级长解释 | 保留等级及 Owner |
+| §3 校验层级逐项展开 | 合并为三项独立定义 |
+| §4 结果用语展开 | 保留原始状态标识 |
+| §5 目录职责重复解释 | 压缩为职责对照 |

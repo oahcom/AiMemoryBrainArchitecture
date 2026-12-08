@@ -35,6 +35,9 @@ DEFAULT_CLAIM_TTL_HOURS = 24.0
 CLAIM_MARKER_RE = re.compile(r"<!--\s*aimba-issue-claim:session=([^\s>]+)\s*-->")
 RELEASE_MARKER_RE = re.compile(r"<!--\s*aimba-issue-release:session=([^\s>]+)\s*-->")
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pure_arch_policy as pap
+
 
 class ClaimError(RuntimeError):
     """Raised when an atomic Issue claim fails or loses a race."""
@@ -250,6 +253,20 @@ def claim_issue(
             baseline_summary = _extract_baseline_summary(sync_baseline_path)
 
     issue = client.get_issue(repo, issue_number)
+    raw_labels = issue.get("labels")
+    if not isinstance(raw_labels, list) or any(
+        not isinstance(label, Mapping) or not isinstance(label.get("name"), str) or not label.get("name", "").strip()
+        for label in raw_labels
+    ):
+        raise ClaimError(f"Issue #{issue_number} has missing or malformed labels; refusing claim")
+    issue_labels = [str(label["name"]).strip() for label in raw_labels]
+    present_blockers = sorted(
+        {label.strip().casefold() for label in issue_labels} & pap.ABSOLUTE_BLOCKING_LABELS
+    )
+    if pap.has_absolute_blocker(issue_labels):
+        raise ClaimError(
+            f"Issue #{issue_number} is blocked by policy label(s): {', '.join(present_blockers)}"
+        )
     if issue.get("state") != "open":
         raise ClaimError(
             f"Issue #{issue_number} is not open (state={issue.get('state')!r})"

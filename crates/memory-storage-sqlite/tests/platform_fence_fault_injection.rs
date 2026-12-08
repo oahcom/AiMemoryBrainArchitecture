@@ -66,6 +66,7 @@ impl TestDirectory {
         Self(path)
     }
 
+    #[cfg(target_os = "linux")]
     fn under(parent: &Path) -> Option<Self> {
         let sequence = TEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
 

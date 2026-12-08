@@ -1,3 +1,49 @@
+---
+document_metadata:
+  domain: architecture
+  role: reference
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Historical addendum with a present-baseline clarification; historical observations have not been revalidated against the current PR head."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    source_absence_reason: null
+    en: null
+    zh-CN: null
+    mirrors: []
+---
+
 # ARCH-CONVERGENCE-001 — Currentness Addendum (2026-11-18)
 # ARCH-CONVERGENCE-001 — 当前性补充记录（2026-11-18）
 
@@ -99,7 +145,7 @@ The review listing recorded 10 COMMENTED and zero APPROVED reviews. B Fact/Claim
 The immediate implementation blockers remain:
 
 1. B Fact/Claim governance decision and exact consumer contract.
-2. D/Storage physical transaction write-set, row ownership, serialization and L4 engine/recovery proof.
+2. D/Storage physical transaction write-set, row ownership, SQLite serialization and operational-profile/recovery proof under the Phase 1 physical database decision subsequently frozen by V3 OD-01.
 3. I/D revocation/Forget ordering, closed-world derivative inventory, backup/restore and anti-rollback.
 4. C/H/G exact Applied identity mapping, replay-time authorization, durable G Applied persistence and restore.
 5. Owner source publication/path canonicalization and bilingual normative parity.
@@ -108,19 +154,19 @@ These are not resolved by the merge of #89 or #99–#107.
 
 ## 5. Correct interpretation of the ten ARCH-CONVERGENCE artifacts / 十份收敛交付物的正确解释
 
-The ten files under `docs/architecture-convergence/` are already present on main. They are **DRAFT / NON-NORMATIVE proposals** anchored to the historical baseline `e52594f...`. Their historical baseline and PR-state statements must be interpreted as audit-time observations, not current status.
+The ten files under `docs/architecture-convergence/` are already present on main and remain draft artifacts anchored to the historical baseline `e52594f...`; their historical baseline and PR-state statements must be interpreted as audit-time observations, not current status. A draft may contain RFC 2119 normative requirements that are normative only within that unapproved draft scope. For example, `ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` declares `normative_status: Normative` while its `decision_status` is `Draft` and its `canonical_status` is `Non-Canonical`. Such draft-internal normative wording does not confer Owner-approved normative authority, canonical architecture authority, or implementation authorization. None of those authorities or permissions is granted by draft publication, draft-internal RFC 2119 wording, or this addendum.
 
-This addendum is the status overlay frozen at `main@6c325804027b88de1014ab3364cdda7e0c023ba6`. PR #121 later advanced main to `ab1fa87d74ca4a632155aa19569533ea560109d5`; the frozen baseline remains an audit-time reference. This addendum does not silently rewrite the historical record or promote the ten documents to normative contracts.
+This addendum is the status overlay frozen at `main@6c325804027b88de1014ab3364cdda7e0c023ba6`. PR #121 later advanced main to `ab1fa87d74ca4a632155aa19569533ea560109d5`; the frozen baseline remains an audit-time reference. This addendum does not silently rewrite the historical record or grant Owner-approved normative authority, canonical architecture authority, or implementation authorization.
 
-`docs/architecture-convergence/` 下十份文件已经存在于 main，但仍为 **DRAFT / NON-NORMATIVE** 提案，且锚定历史基线 `e52594f...`。其中关于历史基线和 PR 状态的陈述只能理解为当时的审计快照，不能当作当前状态。
+`docs/architecture-convergence/` 下十份文件已经存在于 main，仍是锚定历史基线 `e52594f...` 的草案交付物；其中关于历史基线和 PR 状态的陈述只能理解为当时的审计快照，不能当作当前状态。草案可以包含 RFC 2119 规范性要求，但其规范性仅在该未获批准的草案范围内成立。例如，`ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` 声明 `normative_status: Normative`，同时其 `decision_status` 为 `Draft`、`canonical_status` 为 `Non-Canonical`。此类草案内部的规范性措辞，不会赋予 Owner 批准的规范性权威、规范架构权威或实施授权。草案发布、草案内部的 RFC 2119 措辞以及本补充文件，均不会授予上述任何权威或权限。
 
-本补充文件是冻结于 `main@6c325804027b88de1014ab3364cdda7e0c023ba6` 的状态覆盖层。PR #121 后续将 main 推进至 `ab1fa87d74ca4a632155aa19569533ea560109d5`；本文件的冻结基线仍仅作为审计时参考。本补充文件不会悄悄改写历史记录，也不会把十份文档升级为规范契约。
+本补充文件是冻结于 `main@6c325804027b88de1014ab3364cdda7e0c023ba6` 的状态覆盖层。PR #121 后续将 main 推进至 `ab1fa87d74ca4a632155aa19569533ea560109d5`；本文件的冻结基线仍仅作为审计时参考。本补充文件不会悄悄改写历史记录，也不会授予 Owner 批准的规范性权威、规范架构权威或实施授权。
 
 ## 6. Next execution order / 下一步执行顺序
 
 1. **A/source governance:** canonicalize Owner source roots and exact branch/blob provenance; publish a bilingual source index without copying candidate contracts into normative locations.
 2. **B:** obtain the formal Fact/Claim governance decision; until then retain candidate-neutral proposition semantics and keep schema freeze blocked.
-3. **D + Storage + I:** resolve the exact transaction/write-set and revocation/Forget sequencing contract; keep physical L4 profile open until real recovery evidence exists.
+3. **D + Storage + I:** resolve the exact transaction/write-set and revocation/Forget sequencing contract; validate the operational SQLite profile and recovery evidence under V3 OD-01. The physical Phase 1 database choice is already frozen and is not reopened by this validation.
 4. **C + G + H + I + D + Storage:** complete H-ADE-002 CSubmitOutcome resolver/equality, G's exact H 1.0.0 consumer decision and durable G Applied persistence; run the #121 16-test candidate suite on an exact Head; wire the replay authorization callback to real I/D authority; then independently re-review exact schema/validator/test/CI pins.
 5. **Executable proof:** run the adversarial matrix against a real selected database/profile; distinguish model tests, single-process tests, multi-process races, restore tests and end-to-end Applied proof.
 6. **Only then:** issue a new integration decision and implementation authorization request. Do not infer authorization from document publication or PR merge.
@@ -129,7 +175,7 @@ This addendum is the status overlay frozen at `main@6c325804027b88de1014ab3364cd
 
 - No Owner contract is approved or replaced by this addendum.
 - No B Fact/Claim option or schema is approved.
-- No SQLite/PostgreSQL L4 engine is selected.
+- Historical snapshot statement as of 2026-11-18: no SQLite/PostgreSQL L4 engine had yet been selected at that time. This historical status was superseded by V3 OD-01, which fixes Phase 1 to one SQLite file, `brain.sqlite`; only operational SQLite validation remains.
 - No Full Applied or shared wire freeze is approved.
 - No Forget global terminality or backup-restore anti-rollback claim is accepted.
 - No implementation, release, production Gate or production activation is authorized.
@@ -148,9 +194,9 @@ PR #121 合并提交为 `ab1fa87d74ca4a632155aa19569533ea560109d5`，发布了 H
 PR #121 将 H-ADE-001 和 H-ADE-003 从“没有候选修复”推进到“候选代码与负向测试已发布；精确 CI 与 Owner 集成待完成”。它不关闭生产/Owner 层发现。H-ADE-002、G 消费者验收、G Durable Persistence/Restore、生产密码学/信任，以及 C/G/H/I/D/Storage 接受仍开放。
 
 
-## 9. Latest mainline currentness / 最新主线当前性 — 2026-11-18
+## 9. Historical mainline observation / 历史主线观察 — 2026-11-18
 
-This section supersedes any interpretation of §3 as describing today's main tree. After PR #124 merged, the current main HEAD is `e8d5e5e374627ac0c472d2bb179e8e940cc6a6de`. The H Applied Delivery Evidence candidate directory `08-bmcp-protocol/` is present on main following PR #121; §3 records only the earlier frozen baseline and must not be read as the current tree state.
+This section records a mainline snapshot observed on 2026-11-18; it does not describe today's main tree. Following PR #124, the main HEAD observed at that time was `e8d5e5e374627ac0c472d2bb179e8e940cc6a6de`. The H Applied Delivery Evidence candidate directory `08-bmcp-protocol/` was present on main following PR #121, as observed at that time; §3 records only the earlier frozen baseline and must not be read as the current tree state.
 
 PR #124 merged the corrected currentness overlay at `e8d5e5e374627ac0c472d2bb179e8e940cc6a6de`. Draft PR #125 attempted another copy of this addendum from the pre-#124 baseline and contained stale/currentness inconsistencies; it is superseded by this mainline refresh and must not be merged.
 
@@ -161,3 +207,5 @@ PR #124 合并后的当前 main HEAD 为 `e8d5e5e374627ac0c472d2bb179e8e940cc6a6
 PR #124 已合并修正后的当前性补充记录，合并提交为 `e8d5e5e374627ac0c472d2bb179e8e940cc6a6de`。Draft PR #125 从 #124 合并前的旧基线再次复制该补充文件，存在当前性陈述不一致，现由本主线刷新取代，不应合并。
 
 本次刷新没有新增 Owner 或治理验收。B0-B6 维持 §4.3 所记录状态。H-ADE-001/H-ADE-003 候选代码仍待精确 Head CI 与 Owner 集成验证；H-ADE-002、G 消费者验收、G Applied 持久化/恢复和生产信任仍开放。不得据此批准 Full Applied、Wire Freeze、Gate Release 或生产启用。
+
+**Subsequent review-baseline clarification (2026-12-06):** The review baseline for the present review is `40afc35eb83761aa0f64dac893198bb064542a49`. This is a baseline reference only; none of the repository-tree observations, PR dispositions, CI results, remediation stages, or governance and acceptance statements in this 2026-11-18 addendum have been re-read, re-run, or otherwise revalidated against that baseline. All statements above—including the stated `e8d5e5e374627ac0c472d2bb179e8e940cc6a6de` main HEAD and the dispositions of PRs #89, #99, #101, #103, #104, #106, #107, #118, #119, #120, #121, #122, #124 and #125—remain historical observations bounded to the evidence and snapshot dates recorded in this addendum. They must not be interpreted as assertions of current PR state, current main HEAD, current CI status, or current Owner acceptance. No later status, SHA, or acceptance is asserted here.

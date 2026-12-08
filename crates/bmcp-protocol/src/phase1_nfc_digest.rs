@@ -71,7 +71,7 @@ fn compose_pair(first: u32, second: u32) -> Option<u32> {
 
     // Hangul LV + T -> LVT
     if (HANGUL_SBASE..HANGUL_SBASE + HANGUL_SCOUNT).contains(&first)
-        && (first - HANGUL_SBASE) % HANGUL_TCOUNT == 0
+        && (first - HANGUL_SBASE).is_multiple_of(HANGUL_TCOUNT)
         && (HANGUL_TBASE + 1..HANGUL_TBASE + HANGUL_TCOUNT).contains(&second)
     {
         return Some(first + (second - HANGUL_TBASE));

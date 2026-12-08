@@ -534,6 +534,7 @@ Separate Phase 3.6 B/H/C owner artifacts were not present in the inspected branc
 Therefore, the Phase 3.6 mapping remains **CANDIDATE / GOVERNANCE-BLOCKED**. No Contract Freeze or implementation conformance is claimed.
 
 
+<a id="security-trust-chain-verification-contract"></a>
 ## Phase 1 security trust-chain verification contract
 
 The following seven-element matrix is the normative, auditable verification contract for protected requests. Owner I owns the trust and authorization policy; the named boundary owners enforce the checks at their respective ingress or execution boundaries. A successful check at one element never substitutes for another. Every `UNKNOWN`, missing input, stale state or indeterminate result is a denial.
@@ -553,3 +554,19 @@ The freshness maximum age, allowed clock skew, verification timeout and key-over
 After a verification or revocation service recovers, protected work may resume only after the boundary re-establishes authenticated service identity, obtains a definitive current trust/key/revocation decision, reconciles any event gap, invalidates stale decisions/leases/caches and rechecks the operation at its own commit/disclosure point. Recovery must not require manual deletion of stale authorization state and must not replay an earlier ALLOW.
 
 Phase 1 freezes verification and rejection semantics, including registered key/algorithm versions and bounded grace handling. Automated key rotation scheduling, KMS orchestration and transparent credential migration are Phase 2 candidates and are not prerequisites for this contract.
+
+<a id="canonical-signed-payload-and-signature-envelope"></a>
+### Canonical signed payload and signature envelope
+
+Every cryptographically signed protected request MUST use RFC 8785 JSON Canonicalization Scheme (JCS) to produce its payload bytes. The applicable credential profile defines the payload schema. The seven-element verification matrix above remains authoritative; this subsection specifies the byte-level signature contract used by Elements 2 and 3.
+
+1. The input MUST be valid JSON encoded as UTF-8 without a BOM. Duplicate object property names, invalid Unicode, non-finite numbers and values outside the applicable interoperable JSON number constraints MUST be rejected before canonicalization.
+2. Implementations MUST use RFC 8785 JCS without adding an independent property-ordering or whitespace algorithm. Unicode strings MUST NOT be silently normalized before signing or verification.
+3. The protected header MUST contain exactly `alg`, `kid`, `typ` and `v`, with `typ` equal to `AIMBA-TRUST-CHAIN` and `v` equal to `1`. Its JCS bytes MUST be retained as the protected-header bytes.
+4. The payload MUST be canonicalized independently. Its exact JCS UTF-8 bytes MUST be retained as the payload bytes. Re-serialization by a different JSON serializer MUST NOT replace these bytes during verification.
+5. The signing input MUST be the concatenation of ASCII `AIMBA-SIGNED-PAYLOAD`, one zero byte, a four-byte unsigned big-endian protected-header byte length, the protected-header bytes, an eight-byte unsigned big-endian payload byte length, and the payload bytes, in that order.
+6. The envelope MUST contain exactly `protected`, `payload` and `signature`. The first two values are unpadded canonical base64url encodings of the protected-header and payload bytes. The final value is the algorithm-defined raw signature byte sequence, encoded using the same base64url rules.
+7. The verifier MUST reject duplicate or unknown envelope fields, non-canonical base64url encodings, malformed headers, unsupported versions, unknown key IDs, unsupported algorithms and algorithm/key mismatches. The `alg` and `kid` values MUST be resolved against the registered policy; envelope claims MUST NOT create trust.
+8. Signature mathematics is only a preliminary cryptographic result. The verifier MUST continue with the seven-element trust-chain contract, including identity-to-authorization binding, current revocation, freshness, anti-replay and the final fail-closed gate.
+9. Missing canonicalization rules, malformed input, unavailable key policy or any indeterminate verification result MUST produce DENY. Implementations MUST NOT fall back to ordinary JSON serialization, alternate encodings or permissive algorithm negotiation.
+10. Every registered signature algorithm profile MUST specify exactly one canonical signature-output encoding, including its byte length or structural constraints and the precise decoding and validation rules. A verifier MUST accept only the representation registered for the selected algorithm profile and MUST reject all alternative or equivalent representations; for example, DER-encoded ECDSA signatures MUST NOT be accepted where fixed-width `r || s` encoding is registered, nor may fixed-width `r || s` be accepted where DER encoding is registered. The verifier MUST enforce the registered length, structure, and decoding constraints before cryptographic verification. If the selected algorithm profile has no registered signature-output encoding and decoding rules, verification MUST DENY. This requirement uses the algorithm identifier and version-selection policy defined in item 3; it does not introduce an alternative algorithm-version selection or fallback mechanism.

@@ -67,10 +67,13 @@ Memory Runtime is the Brain's bounded online read/activation execution layer. It
 ## 2. Scope
 Owns Runtime Session lifecycle, request-local execution state, query interpretation/routing, scope-filtered retrieval, candidate fusion/dedup/ranking, completeness/freshness semantics, activation recommendations, bounded Working Sets/caches, scheduling/admission/cancellation and read-path freshness checks.
 
-Does not own canonical Memory/Claim/Entity/Relation identity, versions, lifecycle or authoritative Forget state (D); compilation, canonical commit or index publication (E); ContextEntry mutation or Context Version (G); permission policy/global retention/audit (I); Agent planning, action selection, tool authorization or prompt policy.
+Does not own canonical Memory/Claim/Entity/Relation identity, versions, lifecycle or authoritative Forget state (D); compilation and derived-index projection/publication (E); canonical commit authority and authoritative Forget state (D); ContextEntry mutation or Context Version (G); permission policy/global retention/audit (I); Agent planning, action selection, tool authorization or prompt policy.
 
 ## 3. Responsibilities / Non-Responsibilities
 Runtime chooses which authorized memories are useful candidates and recommends activation. It cannot decide whether a Claim is true, settle a Conflict Set, promote a Claim, or declare a memory forgotten. It preserves disputed/retracted/superseded state for G. Canonical Memory is authoritative; indexes, caches and Working Sets are disposable projections. Results reference exact canonical Memory Versions and do not create memories.
+
+### Typed authority boundary
+D is the sole logical ForgetFence issuer and canonical-commit authority; only D issues/advances `ForgetFenceGeneration`/`ForgetFenceCursor`. I owns authorization, `PermissionEpoch`, revocation, and global Forget policy/completion, and MUST NOT issue/advance D's fence. E owns compilation and derived-index projection/publication. F only consumes D/I authority and maintains local `IndexWatermark` and `runtime-local invalidation generation`. G alone owns `ContextVersion`. These are opaque owner/domain-scoped strong types: cross-type/authority comparison, conversion, increment, or substitution MUST NOT occur. Before cache reads, candidate admission, activation output, queue dequeue, final serialization, and G handoff, F MUST revalidate current I PermissionEpoch and D ForgetFence through their respective authorities; notifications, cancellation, eviction, and local invalidation are optimizations, never safety proof.
 
 ## 4. Inputs / Outputs
 Inputs: authenticated Principal and resolved Scope context from I/H; Recall request (query text/structured filters, purpose, target context hint, task/session/environment refs, result/evidence budgets, consistency requirement, deadline/cancellation); Agent telemetry as untrusted relevance signals; D canonical metadata and authorized evidence; E commit events, index publication and watermarks; policy/configuration version and resource limits.
@@ -78,7 +81,9 @@ Inputs: authenticated Principal and resolved Scope context from I/H; Recall requ
 Outputs to G/caller: RetrievalResult (request ID, candidates, completeness, freshness vector, warnings/timing); CandidateMemory (Memory ID + immutable Version ID, canonical reference, match channels, score features, lifecycle/epistemic state, validity, provenance refs and evidence summary); ActivationRecommendation (include/defer/exclude, reason codes, urgency/expiry hints and budget estimate); explicit uncertainty/conflict/retraction/evidence-unavailable markers. No output creates or advances Context Version.
 
 ## 5. Data Model
-RuntimeSession binds opaque session ID, authenticated principal, Agent/instance, user/project/agent/task/session/environment scopes, permission epoch/policy version, generation/cancellation state, bounded Working Set, quotas and expiry. It is not Agent planning state or Memory Context.
+RuntimeSession binds opaque session ID, authenticated principal, Agent/instance, user/project/agent/task/session/environment scopes, I `PermissionEpoch` (including its policy-domain/issuer binding), D `ForgetFenceGeneration` and D `ForgetFenceCursor` (with the D fence reference), generation/cancellation state, bounded Working Set, quotas and expiry. It is not Agent planning state or Memory Context.
+
+WorkingSet independently binds the current I `PermissionEpoch` (including policy-domain/issuer) and D `ForgetFenceGeneration`/`ForgetFenceCursor` (with the D fence reference). Each WorkingSetEntry carries the I `PermissionEpoch` (including policy-domain/issuer) and D `ForgetFenceGeneration`/`ForgetFenceCursor` that authorized and fenced that entry; both are revalidated against their owning authorities before reuse or disclosure.
 
 RecallRequest is immutable after admission. RetrievalResult is an immutable response snapshot. Candidate references identify exact Memory Version. WorkingSetEntry is a bounded projection/reference with invalidation metadata.
 
@@ -88,7 +93,7 @@ Classify as structured lookup, entity-centric, lexical, semantic, temporal, rela
 ## 7. Request Sequence
     Agent/Adapter -> Runtime: Recall(query, scopes, purpose, budgets)
     Runtime -> I: authenticate, resolve scopes, authorize
-    I -> Runtime: principal + policy/permission epoch
+    I -> Runtime: principal + policy/I `PermissionEpoch`
     Runtime -> D: current canonical/Forget fence
     Runtime -> E: scope-constrained channel queries
     E -> Runtime: authorized candidate refs + index watermarks
@@ -120,7 +125,7 @@ Each candidate carries Memory ID, exact Memory Version ID, canonical status/vers
 If E publication lags canonical commit: satisfy a required fence via bounded canonical delta/read-through or wait within deadline; otherwise return explicitly partial/stale with observed and required generations. Never claim index completeness below the fence. Canonical state remains authoritative.
 
 ## 11. Cache Semantics
-Cache key includes authenticated principal, normalized Scope set, environment, permission epoch/policy version, query fingerprint, retrieval config version, index generation/freshness fence and canonical/Forget epoch. Cache hits revalidate revocation/Forget and canonical version before disclosure. Sensitive evidence payloads are not cached by default.
+Cache key includes authenticated principal, normalized Scope set, environment, I `PermissionEpoch`/policy version, query fingerprint, retrieval config version, index generation/freshness fence and D `CanonicalCommitCursor` and D `ForgetFenceGeneration`/`ForgetFenceCursor`. Cache hits revalidate revocation/Forget and canonical version before disclosure. Sensitive evidence payloads are not cached by default.
 
 ## 12. Failure Handling
 Auth/policy unavailable: fail closed. Canonical store unavailable: do not trust index-only results for lifecycle/Forget guarantees. Index unavailable: bounded safe canonical fallback or explicit partial/unavailable. Channel timeout: partial with omission. Cancellation: stop fan-out and prevent late result insertion. Version mismatch: discard/retry boundedly or mark stale. Evidence unavailable: retain reference/status, never fabricate excerpt.
@@ -132,7 +137,7 @@ Budget admission, authorization, canonical validation, per-channel search, graph
 Trace request -> auth checkpoints -> channel spans -> canonical revalidation -> fusion/rank -> activation -> G handoff. Record channel latency, authorized candidate counts, stale suppression, watermarks, partial reasons, cache hit/miss, invalidation, cancellation and saturation. Avoid raw query/evidence and high-cardinality metric labels.
 
 ## 15. Interfaces
-D -> F: canonical read by ID/exact version; typed refs; lifecycle/epistemic/validity; authorized Evidence/Provenance dereference. E -> F: canonical commit event, projection publication, index watermark, Forget/retraction feed. I -> F: authenticated principal, scope resolution, permission decision/epoch, revocation and Forget fence. F -> G: RetrievalResult, CandidateMemory, ActivationRecommendation, EvidenceSummary, Completeness, Freshness, Memory Version and reason codes.
+D -> F: canonical read/commit state, lifecycle and sole authoritative ForgetFence. E -> F: derived-index projection/publication and projection progress. I -> F: authenticated principal, scope resolution, PermissionEpoch, authorization decisions, revocation and global Forget policy/completion (not D Fence issuance). F maintains local IndexWatermark/invalidation generation. F -> G: RetrievalResult, CandidateMemory, ActivationRecommendation, EvidenceSummary, Completeness, Freshness, Memory Version and reason codes.
 
 All are provisional until D/E/G/H/I review. Each needs schema version, correlation ID, auth context, typed errors, retryability, freshness and partial semantics.
 
@@ -140,11 +145,10 @@ All are provisional until D/E/G/H/I review. Each needs schema version, correlati
 Cross-user/Agent/instance/task/environment negative Recall; assert Scope predicate before ANN/lexical/graph candidate materialization; unauthorized graph target; revocation between channel completion and serialization; Forget during query; lagging watermark; disputed/retracted/superseded state; Evidence stricter than Memory; inert prompt-injection content; channel timeout/cancellation never yields false completeness.
 
 ## 17. Dependencies
-D canonical schema/lifecycle; E canonical commit/index publication/watermarks; G Context contract; H authenticated protocol; I identity, Scope, Permission, revocation and Forget; storage/observability infrastructure.
+D canonical schema/lifecycle, canonical commit and Forget-fence authority; E compilation and derived-index projection/publication; F local IndexWatermark/invalidation-generation maintenance; G Context contract; H authenticated protocol; I identity, Scope, Permission, revocation and global Forget policy/completion; storage/observability infrastructure.
 
 ## 18. Open Questions
-OPEN: D canonical read/lifecycle snapshot consistency; E watermark granularity/replay ordering; I permission epoch/revocation SLA; G candidate/evidence payload; H request envelope. CANDIDATE: modular-monolith task groups. TO_VALIDATE: routing quality, channel budgets, cache benefit and local hardware limits.
-
+OPEN: D canonical read/lifecycle snapshot consistency; E watermark granularity/replay ordering; I I `PermissionEpoch`/revocation SLA; G candidate/evidence payload; H request envelope. CANDIDATE: modular-monolith task groups. TO_VALIDATE: routing quality, channel budgets, cache benefit and local hardware limits.
 
 ## Phase 3.5 — Forget and Cursor Integration
 
@@ -158,12 +162,11 @@ F's index rebuild/backfill/replay is derivative-capable work: register before ad
 
 ActivationRecommendation is advisory only. G alone decides Context mutations and ContextVersion; H/C own Adapter/final-request evidence. F does not claim Applied, global Forget completion or physical erasure.
 
-
 ## 19. Phase 3.5 reprocessing — runtime authority checkpoints
 
 - Request admission binds authenticated Principal, trusted owner/applicability ScopeRefs, purpose, I PermissionEpoch (policy-domain/issuer scoped) and current D ForgetFence. Query text and payload-supplied ActorRef/ScopeRef/producer labels are not authority.
 - Each candidate-producing adapter enforces Scope and permission before candidate emission. Each exact hit is canonical-revalidated for MemoryVersion, AggregateRevision where relevant, LifecycleEventCursor, source lineage, D fence coverage and independent authorization of Memory, Entity, Relation, Evidence and Provenance.
-- Fusion/reranking/materialization accept only revalidated candidates. Any epoch/fence change or unverifiable ordering causes cancellation plus suppression; cancellation is not the safety proof.
+- Fusion/reranking/materialization accept only revalidated candidates. Any I `PermissionEpoch` or D `ForgetFenceGeneration`/`ForgetFenceCursor` change or unverifiable ordering causes cancellation plus suppression; cancellation is not the safety proof.
 - Final response serialization and G handoff perform a current D fence and I authorization checkpoint. No affected content is disclosed when current authority cannot be established.
 - Freshness is a per-index/per-partition vector. Each IndexWatermark represents a contiguous prefix of D CanonicalCommitCursor for that partition and explicit coverage/schema version; a lagging partition cannot be masked by another. It never proves target absence, Forget completion or physical erasure.
 - F ActivationRecommendation is immutable and advisory. G alone validates and mutates Context/ContextVersion; H/C own Adapter/final-request evidence. F never claims Applied.
@@ -182,13 +185,13 @@ Owner F owns runtime orchestration, retrieval, activation, scheduling, working-s
 
 Owner G owns Memory Context validation, mutation, `ContextVersion` creation and persistence, and `DeliveryLedger` management.
 
-Owner D owns Canonical Memory commit-position semantics, authoritative `CanonicalCommitCursor`, and `ForgetFenceGeneration`.
+Owner D owns Canonical Memory commit-position semantics, authoritative `CanonicalCommitCursor`, canonical commit authority, and the sole logical issuance/advancement of `ForgetFenceGeneration`/`ForgetFenceCursor`.
 
-Owner E owns compilation, derived-index projection, index publication, and `IndexWatermark` generation and advancement.
+Owner E owns compilation and derived-index projection/publication.
 
-Owner F owns retrieval-stage consumption of `IndexWatermark`, freshness evaluation, retrieval consistency enforcement, and runtime suppression of stale or unauthorized candidates.
+Owner F owns local per-index/per-partition `IndexWatermark` and `runtime-local invalidation generation` maintenance, retrieval-stage watermark consumption, freshness evaluation, retrieval consistency enforcement, and runtime suppression of stale or unauthorized candidates.
 
-Owner I owns authorization policy, `PermissionEpoch`, permission decisions, revocation, and global Forget policy. I does not own derived-index compilation, projection, publication, or watermark correctness.
+Owner I owns authorization policy, `PermissionEpoch`, permission decisions, revocation, and global Forget policy/completion; Owner D alone issues and advances `ForgetFenceGeneration`/`ForgetFenceCursor` and owns canonical commit authority. I does not own derived-index compilation, projection, publication, or watermark correctness.
 
 Owner H owns protocol-level message and transport contract definitions and their associated protocol authority boundaries. Protocol adoption requires explicit H Owner and Architecture Owner ratification.
 
@@ -196,7 +199,7 @@ Runtime components MUST preserve the separation between Canonical Memory, Memory
 
 ### Strong Types and Cursor Semantics
 
-The following are distinct strong types: `CanonicalCommitCursor`, `AggregateRevision`, `LifecycleEventCursor`, `IndexWatermark`, `ContextVersion`, `PermissionEpoch`, and `ForgetFenceGeneration`.
+The following are distinct strong types: `CanonicalCommitCursor`, `AggregateRevision`, `LifecycleEventCursor`, `IndexWatermark`, `ContextVersion`, `PermissionEpoch`, `ForgetFenceGeneration`, and `ForgetFenceCursor`.
 
 Implicit conversion, integer coercion, equality comparison, ordering, or substitution across these types MUST NOT be permitted.
 
@@ -216,15 +219,15 @@ When `IndexWatermark` does not cover the requested `CanonicalCommitCursor`, STRI
 
 Non-STRICT consistency MAY return results only as explicitly `PARTIAL` when coverage is insufficient and policy permits degradation; it MUST NOT report `COMPLETE` or bypass permission or Forget validation.
 
-Owner E is responsible for producing and publishing projection watermarks. Owner F is responsible for consuming and evaluating them. Owner I remains authoritative for permission and global Forget policy; Owner D remains authoritative for canonical commit and Forget fence state.
+Owner E is responsible for derived-index projection/publication and emitting projection-progress information. Owner F is responsible for maintaining the local per-index/per-partition `IndexWatermark` and `runtime-local invalidation generation`, consuming and evaluating watermark coverage. Owner I remains authoritative for authorization, `PermissionEpoch`, revocation and global Forget policy/completion; Owner D remains authoritative for canonical commit and sole Forget-fence issuance/advancement.
 
 ### Forget Fence & Commit Boundary
 
-F MUST send G a `RuntimeContextProposal` containing tenant/context scope, proposal and idempotency identifiers, exact candidate versions, activation recommendations, source cursors, `IndexWatermark`, `PermissionEpoch`, `ForgetFenceGeneration`, budget estimates, sufficiency assessment, completeness, policy version, and deadline.
+F MUST send G a `RuntimeContextProposal` containing tenant/context scope, proposal and idempotency identifiers, exact candidate versions, activation recommendations, source cursors, `IndexWatermark`, `PermissionEpoch`, `ForgetFenceGeneration`, `ForgetFenceCursor`, budget estimates, sufficiency assessment, completeness, policy version, and deadline.
 
 F MUST NOT create, modify, or persist `ContextVersion` or `DeliveryLedger` records. G exclusively validates and commits `ContextEntry`/`ChangeSet` mutations, creates and persists immutable `ContextVersion` snapshots, and manages `DeliveryLedger` delivery records.
 
-G MUST revalidate candidate versions, `PermissionEpoch`, `ForgetFenceGeneration`, budget, sufficiency, and current `ContextVersion` at the commit boundary. A stale or unverifiable authority state MUST cause rejection or fail-closed behavior.
+G MUST revalidate candidate versions, `PermissionEpoch`, `ForgetFenceGeneration`, `ForgetFenceCursor`, budget, sufficiency, and current `ContextVersion` at the commit boundary. A stale or unverifiable authority state MUST cause rejection or fail-closed behavior.
 
 ContextVersion commit success MUST NOT be interpreted as delivery success; delivery outcome MUST be represented independently by `DeliveryLedger`.
 
@@ -265,7 +268,7 @@ The following acceptance register is part of this Candidate Addendum. No accepta
 | Owner | Required confirmation scope | Signature status |
 |---|---|---|
 | D | CanonicalCommitCursor, ForgetFenceGeneration, canonical commit and fence authority | PENDING |
-| E | Compilation, derived-index projection, publication, IndexWatermark and replay semantics | PENDING |
+| E | Compilation, derived-index projection/publication and projection-progress events | PENDING |
 | F | Retrieval, activation, watermark consumption, freshness and runtime enforcement | PENDING |
 | G | RuntimeContextProposal acceptance, Context commit boundary and DeliveryLedger separation | PENDING |
 | I | PermissionEpoch, authorization, revocation and global Forget policy | PENDING |
@@ -328,7 +331,7 @@ Until the required approvals and evidence are recorded, all cross-owner interfac
 |---|---|---|
 | Runtime session, Recall contract and request admission | CRATES/Runtime | Owner Ruling 2026-12-01; `crates/` |
 | Cross-pillar interface and acceptance decisions | Architecture Owner | Owner Ruling 2026-12-01 |
-| Authorization and permission-epoch primitives consumed by Runtime | CRATES/Domain | Owner Ruling 2026-12-01; `crates/memory-authorization/` |
+| Authorization and I `PermissionEpoch` primitives consumed by Runtime | CRATES/Domain | Owner Ruling 2026-12-01; `crates/memory-authorization/` |
 | Canonical read and storage commit primitives consumed by Runtime | CRATES/Storage | Owner Ruling 2026-12-01; `crates/memory-store/`; `crates/memory-storage/` |
 | Context budget and delivery primitives consumed by Runtime | CRATES/Context | Owner Ruling 2026-12-01; `crates/memory-context/` |
 | Entry-document consistency and governance metadata | ARCH_DOC | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |

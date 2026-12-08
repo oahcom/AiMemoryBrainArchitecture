@@ -482,33 +482,31 @@ pub fn validate_unified_1_2_17_semantics(
                 .and_then(Value::as_str)
                 .unwrap_or("");
             match outcome {
-                "COMMITTED" => {
+                "COMMITTED"
                     if obj
                         .get("publication_receipt_ref")
                         .and_then(Value::as_str)
                         .is_none_or(str::is_empty)
-                        || obj.contains_key("nonpublication_proof_ref")
-                    {
-                        return Err(SemanticValidationError::SemanticInvariantViolation {
-                            message_type: mt,
-                            invariant: "committed_requires_publication_receipt",
-                            detail: "COMMITTED requires publication_receipt_ref and forbids nonpublication_proof_ref".to_owned(),
-                        });
-                    }
+                        || obj.contains_key("nonpublication_proof_ref") =>
+                {
+                    return Err(SemanticValidationError::SemanticInvariantViolation {
+                        message_type: mt,
+                        invariant: "committed_requires_publication_receipt",
+                        detail: "COMMITTED requires publication_receipt_ref and forbids nonpublication_proof_ref".to_owned(),
+                    });
                 }
-                "ROLLED_BACK" => {
+                "ROLLED_BACK"
                     if obj
                         .get("nonpublication_proof_ref")
                         .and_then(Value::as_str)
                         .is_none_or(str::is_empty)
-                        || obj.contains_key("publication_receipt_ref")
-                    {
-                        return Err(SemanticValidationError::SemanticInvariantViolation {
-                            message_type: mt,
-                            invariant: "rolled_back_requires_nonpublication_proof",
-                            detail: "ROLLED_BACK requires nonpublication_proof_ref and forbids publication_receipt_ref".to_owned(),
-                        });
-                    }
+                        || obj.contains_key("publication_receipt_ref") =>
+                {
+                    return Err(SemanticValidationError::SemanticInvariantViolation {
+                        message_type: mt,
+                        invariant: "rolled_back_requires_nonpublication_proof",
+                        detail: "ROLLED_BACK requires nonpublication_proof_ref and forbids publication_receipt_ref".to_owned(),
+                    });
                 }
                 _ => {}
             }
