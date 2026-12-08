@@ -45,6 +45,10 @@ EXIT_REGISTRY_ERROR = 3
 TAIL_LINES = 12
 
 VALID_ID = re.compile(r"^RT-(0[1-9]|1[0-9]|20)$")
+_RUST_TEST_OK_RE = re.compile(r"^test\s+(\S+)\s+\.\.\.\s+ok$")
+_RUST_STDOUT_HEADER_RE = re.compile(r"^----\s+(\S+)\s+stdout\s+----$")
+_RUST_SECTION_BOUNDARY_RE = re.compile(r"^(?:successes:|failures:|test result:)")
+_PYTEST_RESULT_LINE_RE = re.compile(r"::\S+\s+(?:PASSED|FAILED|SKIPPED|XFAIL|XPASS|ERROR)\b")
 
 SCHEMA_VERSION = 1
 
@@ -249,6 +253,14 @@ def _tail(output, count=TAIL_LINES):
     return "\n".join(lines[-count:])
 
 
+def _decode_stream(value):
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return value
+
+
 def _unverified(gate, reason, **extra):
     result = {
         "id": gate["id"],
@@ -324,7 +336,7 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
             cwd=str(cwd),
             shell=False,
             stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
@@ -337,9 +349,9 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
             "command executable disappeared before execution",
         )
     except subprocess.TimeoutExpired as exc:
-        output = exc.stdout or ""
-        if isinstance(output, bytes):
-            output = output.decode("utf-8", errors="replace")
+        timeout_stdout = _decode_stream(exc.stdout)
+        timeout_stderr = _decode_stream(exc.stderr)
+        output = "\n".join(part for part in (timeout_stdout, timeout_stderr) if part)
 
         return _unverified(
             gate,
@@ -354,16 +366,18 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
             "execution environment unavailable: {}".format(exc),
         )
 
-    output = completed.stdout or ""
+    stdout = _decode_stream(completed.stdout)
+    stderr = _decode_stream(completed.stderr)
+    combined_output = "\n".join(part for part in (stdout, stderr) if part)
 
-    if _missing_toolchain(output):
+    if _missing_toolchain(combined_output):
         return _unverified(
             gate,
             "required language toolchain or test runner is unavailable",
             command=command,
             cwd=str(cwd),
             returncode=completed.returncode,
-            tail=_tail(output),
+            tail=_tail(combined_output),
         )
 
     expected_code = gate["expected"]["exit_code"]
@@ -375,19 +389,34 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
             command,
             cwd,
             completed.returncode,
-            output,
+            combined_output,
+        )
+
+    cmd_target, cmd_selector = _extract_command_target_and_selector(command)
+    scoped_stdout, selector_passed = _scope_test_output(
+        cmd_target, cmd_selector, stdout
+    )
+
+    if cmd_selector and not selector_passed:
+        return _unverified(
+            gate,
+            "expected contract command selector did not pass in stdout",
+            command=command,
+            cwd=str(cwd),
+            returncode=completed.returncode,
+            tail=_tail(combined_output),
         )
 
     marker = gate["expected"]["stdout_regex"]
 
-    if not re.search(marker, output, re.MULTILINE):
+    if not re.search(marker, scoped_stdout, re.MULTILINE):
         return _unverified(
             gate,
             "expected assertion output marker was not observed",
             command=command,
             cwd=str(cwd),
             returncode=completed.returncode,
-            tail=_tail(output),
+            tail=_tail(combined_output),
         )
 
     if not gate["coverage_complete"]:
@@ -397,7 +426,7 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
             command=command,
             cwd=str(cwd),
             returncode=completed.returncode,
-            tail=_tail(output),
+            tail=_tail(combined_output),
         )
 
     return {
@@ -454,18 +483,94 @@ def _extract_command_target_and_selector(command):
     return None, None
 
 
-def _selector_passed_in_output(target, selector, output):
+def _rust_name_matches_selector(name, selector):
+    return name == selector or name.endswith("::" + selector)
+
+
+def _scope_test_output(target, selector, stdout):
+    """Return (scoped_stdout, selector_passed) strictly from stdout."""
+    if not target or not selector:
+        return stdout, True
+
     if target.endswith(".rs"):
-        return re.search(
-            r"(?m)^test\s+(?:\S+::)?" + re.escape(selector) + r"\s+\.\.\.\s+ok$",
-            output,
-        ) is not None
+        lines = stdout.splitlines()
+        boundary_idx = len(lines)
+        for idx, line in enumerate(lines):
+            if _RUST_SECTION_BOUNDARY_RE.match(line):
+                boundary_idx = idx
+                break
+
+        matching_result_lines = []
+        has_other_passed = False
+        for line in lines[:boundary_idx]:
+            match = _RUST_TEST_OK_RE.match(line)
+            if not match:
+                continue
+            if _rust_name_matches_selector(match.group(1), selector):
+                matching_result_lines.append(line)
+            else:
+                has_other_passed = True
+
+        if not matching_result_lines:
+            return "", False
+
+        all_blocks = []
+        if boundary_idx < len(lines) and lines[boundary_idx].strip() == "successes:":
+            current_name = None
+            current_body = []
+            for line in lines[boundary_idx + 1:]:
+                if _RUST_SECTION_BOUNDARY_RE.match(line):
+                    break
+                header = _RUST_STDOUT_HEADER_RE.match(line)
+                if header:
+                    if current_name is not None:
+                        all_blocks.append((current_name, current_body))
+                    current_name = header.group(1)
+                    current_body = []
+                elif current_name is not None:
+                    current_body.append(line)
+            if current_name is not None:
+                all_blocks.append((current_name, current_body))
+
+        if all_blocks:
+            matching_blocks = [
+                body
+                for name, body in all_blocks
+                if _rust_name_matches_selector(name, selector)
+            ]
+            if len(matching_blocks) > 1:
+                return "", False
+            scoped = list(matching_result_lines)
+            if len(matching_blocks) == 1:
+                scoped.extend(matching_blocks[0])
+            return "\n".join(scoped), True
+
+        if has_other_passed:
+            return "\n".join(matching_result_lines), True
+        return stdout, True
+
     if target.endswith(".py"):
-        return re.search(
-            r"::" + re.escape(selector) + r"(?:\[[^\]]*\])?\s+PASSED\b",
-            output,
-        ) is not None
-    return False
+        selector_re = re.compile(
+            r"::" + re.escape(selector) + r"(?:\[[^\]]*\])?\s+PASSED\b"
+        )
+        lines = stdout.splitlines()
+        matching_lines = [line for line in lines if selector_re.search(line)]
+        if not matching_lines:
+            return "", False
+        has_other_results = any(
+            _PYTEST_RESULT_LINE_RE.search(line) and not selector_re.search(line)
+            for line in lines
+        )
+        if has_other_results:
+            return "\n".join(matching_lines), True
+        return stdout, True
+
+    return "", False
+
+
+def _selector_passed_in_output(target, selector, output):
+    _, passed = _scope_test_output(target, selector, output)
+    return passed
 
 
 def reconcile_gate_report(registry, report_path, repo_root):
@@ -563,7 +668,7 @@ def reconcile_gate_report(registry, report_path, repo_root):
                     attempts_valid = False
                     break
                 if exit_code == 0:
-                    passed_outputs.setdefault(target, []).extend((stdout, stderr))
+                    passed_outputs.setdefault(target, []).append(stdout)
 
             if not attempts_valid:
                 reason = "gate execution report has incomplete attempt evidence"
@@ -579,13 +684,22 @@ def reconcile_gate_report(registry, report_path, repo_root):
                 elif any(not (root / path).is_file() for path in required):
                     reason = "contract required path is missing"
                 else:
-                    target_output = "\n".join(passed_outputs[cmd_target])
                     marker = gate["expected"]["stdout_regex"]
-                    if cmd_selector and not _selector_passed_in_output(
-                        cmd_target, cmd_selector, target_output
-                    ):
+                    any_selector_passed = False
+                    marker_matched = False
+                    for attempt_stdout in passed_outputs[cmd_target]:
+                        scoped_stdout, selector_passed = _scope_test_output(
+                            cmd_target, cmd_selector, attempt_stdout
+                        )
+                        if cmd_selector and not selector_passed:
+                            continue
+                        any_selector_passed = True
+                        if re.search(marker, scoped_stdout, re.MULTILINE):
+                            marker_matched = True
+                            break
+                    if cmd_selector and not any_selector_passed:
                         reason = "gate execution report did not execute the contract command selector"
-                    elif not re.search(marker, target_output, re.MULTILINE):
+                    elif not marker_matched:
                         reason = "expected assertion output marker was not observed in gate report"
                     elif gate["coverage_complete"]:
                         result_state = "PASS"

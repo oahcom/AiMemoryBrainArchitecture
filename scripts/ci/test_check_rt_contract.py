@@ -15,6 +15,7 @@ from check_rt_contract import (
     EXIT_REGISTRY_ERROR,
     EXIT_UNVERIFIED,
     RegistryError,
+    _scope_test_output,
     _selector_passed_in_output,
     evaluate_gate,
     execute_registry,
@@ -702,6 +703,199 @@ class RtContractTests(unittest.TestCase):
             f"test {case_b} ... ok\n"
         )
         self.assertFalse(_selector_passed_in_output("rt_15.rs", case_a, split_output))
+
+    def test_stderr_only_marker_is_unverified(self):
+        gate = self.gate(
+            command=[
+                self.executable,
+                "-c",
+                "import sys; sys.stderr.write('ASSERTION_OK\\n')",
+            ],
+        )
+        result = evaluate_gate(
+            gate,
+            self.root,
+            self.exclusions,
+            timeout=3,
+        )
+        self.assertEqual(result["state"], "UNVERIFIED")
+        self.assertIn("marker was not observed", result["reason"])
+
+    def _build_rt04_registry_and_report(self, rt04_stdout, rt04_stderr=""):
+        target_path = "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
+        full = self.root / target_path
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text("// fixture\n", encoding="utf-8")
+        gates = [
+            self.gate(
+                "RT-{:02d}".format(i),
+                command=[
+                    "cargo",
+                    "test",
+                    "--offline",
+                    "--manifest-path",
+                    "crates/bmcp-server/Cargo.toml",
+                    "--test",
+                    "rt_04_evidence_construction",
+                    "rt04_evidence_construction_rejected",
+                    "--",
+                    "--exact",
+                    "--show-output",
+                ],
+                marker="RT04_EVIDENCE_CONSTRUCTION_REJECTED",
+                coverage_complete=(i == 4),
+                required_paths=[target_path],
+            )
+            for i in range(1, 21)
+        ]
+        valid_stdout = (
+            "running 1 test\n"
+            "test rt04_evidence_construction_rejected ... ok\n\n"
+            "successes:\n\n"
+            "---- rt04_evidence_construction_rejected stdout ----\n"
+            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+            "successes:\n"
+            "    rt04_evidence_construction_rejected\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        report = {
+            "schema_version": 2,
+            "commit_sha": "a" * 40,
+            "exit_code": 0,
+            "summary": {
+                "passed": 20,
+                "failed": 0,
+                "not_runnable": 0,
+                "path_missing": 0,
+                "registered_pending": 0,
+            },
+            "gates": [
+                {
+                    "id": "RT-{:02d}".format(i),
+                    "exit_code": 0,
+                    "state": "PASSED",
+                    "attempts": [{
+                        "target": target_path,
+                        "exit_code": 0,
+                        "stdout": rt04_stdout if i == 4 else valid_stdout,
+                        "stderr": rt04_stderr if i == 4 else "",
+                    }],
+                }
+                for i in range(1, 21)
+            ],
+        }
+        return self.registry(*gates), report
+
+    def _reconcile_mock_report(self, registry, report, name):
+        import check_rt_contract
+        original = check_rt_contract.subprocess.run
+        try:
+            check_rt_contract.subprocess.run = lambda *args, **kwargs: type(
+                "Completed", (), {"stdout": "a" * 40}
+            )()
+            path = self.root / name
+            path.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                return reconcile_gate_report(registry, path, self.root)
+        finally:
+            check_rt_contract.subprocess.run = original
+
+    def test_gate_report_reconciliation_rejects_stderr_only_marker(self):
+        rt04_stdout = (
+            "running 1 test\n"
+            "test rt04_evidence_construction_rejected ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        registry, report = self._build_rt04_registry_and_report(
+            rt04_stdout=rt04_stdout,
+            rt04_stderr="RT04_EVIDENCE_CONSTRUCTION_REJECTED\n",
+        )
+        code, counts = self._reconcile_mock_report(registry, report, "report-stderr-only.json")
+        self.assertEqual(code, EXIT_FAIL)
+        self.assertEqual(counts["unexpected_unverified"], 1)
+
+    def test_gate_report_reconciliation_rejects_cross_case_forged_marker(self):
+        forged_stdout = (
+            "running 2 tests\n"
+            "test other_case ... ok\n"
+            "test rt04_evidence_construction_rejected ... ok\n\n"
+            "successes:\n\n"
+            "---- other_case stdout ----\n"
+            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+            "successes:\n"
+            "    other_case\n"
+            "    rt04_evidence_construction_rejected\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        registry, report = self._build_rt04_registry_and_report(rt04_stdout=forged_stdout)
+        code, counts = self._reconcile_mock_report(registry, report, "report-cross-case.json")
+        self.assertEqual(code, EXIT_FAIL)
+        self.assertEqual(counts["unexpected_unverified"], 1)
+
+    def test_scope_test_output_rejects_forged_selector_line_duplicate_block_and_unscoped_multi(self):
+        forged_line = (
+            "running 1 test\n"
+            "test other_case ... ok\n\n"
+            "successes:\n\n"
+            "---- other_case stdout ----\n"
+            "test rt04_evidence_construction_rejected ... ok\n"
+            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+            "test result: ok. 1 passed; 0 failed\n"
+        )
+        self.assertFalse(
+            _selector_passed_in_output("rt_04.rs", "rt04_evidence_construction_rejected", forged_line)
+        )
+
+        duplicate_block = (
+            "running 2 tests\n"
+            "test other_case ... ok\n"
+            "test rt04_evidence_construction_rejected ... ok\n\n"
+            "successes:\n\n"
+            "---- other_case stdout ----\n"
+            "---- rt04_evidence_construction_rejected stdout ----\n"
+            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+            "---- rt04_evidence_construction_rejected stdout ----\n"
+            "other line\n\n"
+            "test result: ok. 2 passed; 0 failed\n"
+        )
+        scoped, passed = _scope_test_output(
+            "rt_04.rs", "rt04_evidence_construction_rejected", duplicate_block
+        )
+        self.assertFalse(passed)
+        self.assertEqual(scoped, "")
+
+        unscoped_multi = (
+            "running 2 tests\n"
+            "test other_case ... ok\n"
+            "test rt04_evidence_construction_rejected ... ok\n"
+            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n"
+        )
+        scoped_multi, passed_multi = _scope_test_output(
+            "rt_04.rs", "rt04_evidence_construction_rejected", unscoped_multi
+        )
+        self.assertTrue(passed_multi)
+        self.assertNotIn("RT04_EVIDENCE_CONSTRUCTION_REJECTED", scoped_multi)
+
+    def test_gate_report_reconciliation_accepts_selector_own_show_output_block(self):
+        valid_multi = (
+            "running 2 tests\n"
+            "test other_case ... ok\n"
+            "test rt04_evidence_construction_rejected ... ok\n\n"
+            "successes:\n\n"
+            "---- other_case stdout ----\n"
+            "UNRELATED_OUTPUT\n\n"
+            "---- rt04_evidence_construction_rejected stdout ----\n"
+            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+            "successes:\n"
+            "    other_case\n"
+            "    rt04_evidence_construction_rejected\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        registry, report = self._build_rt04_registry_and_report(rt04_stdout=valid_multi)
+        code, counts = self._reconcile_mock_report(registry, report, "report-valid-multi.json")
+        self.assertEqual(code, EXIT_PASS)
+        self.assertEqual(counts["PASS"], 1)
+        self.assertEqual(counts["unexpected_unverified"], 0)
 
 
 if __name__ == "__main__":
