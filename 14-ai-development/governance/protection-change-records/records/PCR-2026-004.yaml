@@ -1,0 +1,23 @@
+record_id: PCR-2026-004
+schema_version: 1
+repository: oahcom/AiMemoryBrainArchitecture
+branch: main
+observed_window_utc: "2026-12-01T00:00:00Z..2026-12-01T08:23:46Z"
+change_type: required_contexts_expansion
+attribution_status: unattributable
+actor: null
+work_item_id: null
+reconciliation_pr: "#1916"
+before_state:
+  required_context_count: 22
+after_state:
+  required_context_count: 23
+  added_contexts_group:
+    - "Required context drift"
+    - "Claim authority drift"
+    - "Merge group coverage"
+    - "Merge group payload dependencies"
+evidence_refs:
+  - "Issue #1946: required contexts grew 22 -> 23; Repository hygiene (hard gate) failed until baseline re-sync"
+  - "PR #1916: post-hoc fingerprint baseline reconciliation"
+rationale: "Historical required-context expansion reconciled after the fact by PR #1916; original protection mutation actor is unattributable."

@@ -1,0 +1,22 @@
+record_id: PCR-2026-001
+schema_version: 1
+repository: oahcom/AiMemoryBrainArchitecture
+branch: main
+observed_window_utc: "2026-11-28T00:00:00Z..2026-11-30T23:59:59Z"
+change_type: strict_status_checks_drift
+attribution_status: unattributable
+actor: null
+work_item_id: null
+reconciliation_pr: null
+before_state:
+  strict: true
+after_state:
+  strict: true
+  observed_sequence:
+    - true
+    - false
+    - true
+evidence_refs:
+  - "Issue #1946: strict drifted true -> false -> true between 2026-11-28 and 2026-11-30"
+  - "GET /orgs/oahcom/audit-log returns HTTP 404 on personal account"
+rationale: "Historical live drift recorded honestly as unattributable because GitHub personal accounts do not expose org audit logs."

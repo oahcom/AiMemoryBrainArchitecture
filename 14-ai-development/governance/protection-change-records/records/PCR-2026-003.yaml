@@ -1,0 +1,18 @@
+record_id: PCR-2026-003
+schema_version: 1
+repository: oahcom/AiMemoryBrainArchitecture
+branch: main
+observed_window_utc: "2026-11-30T00:00:00Z..2026-12-01T08:00:00Z"
+change_type: required_contexts_expansion
+attribution_status: unattributable
+actor: null
+work_item_id: null
+reconciliation_pr: "#1863"
+before_state:
+  required_context_count: 19
+after_state:
+  required_context_count: 22
+evidence_refs:
+  - "Issue #1946: required contexts grew 19 -> 22 without a pre-change protection record"
+  - "PR #1863: post-hoc fingerprint baseline reconciliation"
+rationale: "Historical required-context expansion reconciled after the fact by PR #1863; original protection mutation actor is unattributable."
