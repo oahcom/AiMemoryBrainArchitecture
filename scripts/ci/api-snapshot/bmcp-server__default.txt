@@ -4,16 +4,18 @@ pub mod bmcp_server::composition
 pub struct bmcp_server::composition::ProductionMemoryReadComposition
 impl bmcp_server::composition::ProductionMemoryReadComposition
 pub fn bmcp_server::composition::ProductionMemoryReadComposition::handle_request(&self, &[u8], &[u8], &dyn bmcp_server::TransportAuthenticator) -> bmcp_server::RequestOutcome
+pub fn bmcp_server::composition::ProductionMemoryReadComposition::memory_port(&self) -> alloc::rcs::arc::Arc<dyn bmcp_server::memory_read::MemoryReadPort>
 pub fn bmcp_server::composition::ProductionMemoryReadComposition::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, bmcp_server::memory_read::MemoryReadPortError>
+pub fn bmcp_server::composition::ProductionMemoryReadComposition::open_with_verified_index(impl core::convert::AsRef<std::path::Path>, alloc::rcs::arc::Arc<(dyn memory_runtime::verified_read::authority_factory::VerifiedIndexAuthority + core::marker::Send + core::marker::Sync)>) -> core::result::Result<Self, bmcp_server::memory_read::MemoryReadPortError>
 impl core::marker::Forget for bmcp_server::composition::ProductionMemoryReadComposition
-impl !core::marker::Freeze for bmcp_server::composition::ProductionMemoryReadComposition
+impl core::marker::Freeze for bmcp_server::composition::ProductionMemoryReadComposition
 impl core::marker::Move for bmcp_server::composition::ProductionMemoryReadComposition
 impl core::marker::Send for bmcp_server::composition::ProductionMemoryReadComposition
 impl core::marker::Sync for bmcp_server::composition::ProductionMemoryReadComposition
 impl core::marker::Unpin for bmcp_server::composition::ProductionMemoryReadComposition
 impl core::marker::UnsafeUnpin for bmcp_server::composition::ProductionMemoryReadComposition
-impl core::panic::unwind_safe::RefUnwindSafe for bmcp_server::composition::ProductionMemoryReadComposition
-impl core::panic::unwind_safe::UnwindSafe for bmcp_server::composition::ProductionMemoryReadComposition
+impl !core::panic::unwind_safe::RefUnwindSafe for bmcp_server::composition::ProductionMemoryReadComposition
+impl !core::panic::unwind_safe::UnwindSafe for bmcp_server::composition::ProductionMemoryReadComposition
 impl<T, U> core::convert::Into<U> for bmcp_server::composition::ProductionMemoryReadComposition where U: core::convert::From<T>
 pub fn bmcp_server::composition::ProductionMemoryReadComposition::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for bmcp_server::composition::ProductionMemoryReadComposition where U: core::convert::Into<T>
@@ -32,6 +34,80 @@ impl<T> core::convert::From<T> for bmcp_server::composition::ProductionMemoryRea
 pub fn bmcp_server::composition::ProductionMemoryReadComposition::from(T) -> T
 impl<T> typenum::type_operators::Same for bmcp_server::composition::ProductionMemoryReadComposition
 pub type bmcp_server::composition::ProductionMemoryReadComposition::Output = T
+pub struct bmcp_server::composition::ServerRuntimePorts
+pub bmcp_server::composition::ServerRuntimePorts::authenticator: alloc::rcs::arc::Arc<dyn bmcp_server::TransportAuthenticator>
+pub bmcp_server::composition::ServerRuntimePorts::credential_extractor: alloc::rcs::arc::Arc<dyn bmcp_server::composition::TransportCredentialExtractor>
+pub bmcp_server::composition::ServerRuntimePorts::memory_port: alloc::rcs::arc::Arc<dyn bmcp_server::memory_read::MemoryReadPort>
+impl core::clone::Clone for bmcp_server::composition::ServerRuntimePorts
+pub fn bmcp_server::composition::ServerRuntimePorts::clone(&self) -> Self
+impl core::fmt::Debug for bmcp_server::composition::ServerRuntimePorts
+pub fn bmcp_server::composition::ServerRuntimePorts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::Freeze for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::Move for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::Send for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::Sync for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::Unpin for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::UnsafeUnpin for bmcp_server::composition::ServerRuntimePorts
+impl !core::panic::unwind_safe::RefUnwindSafe for bmcp_server::composition::ServerRuntimePorts
+impl !core::panic::unwind_safe::UnwindSafe for bmcp_server::composition::ServerRuntimePorts
+impl<T, U> core::convert::Into<U> for bmcp_server::composition::ServerRuntimePorts where U: core::convert::From<T>
+pub fn bmcp_server::composition::ServerRuntimePorts::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_server::composition::ServerRuntimePorts where U: core::convert::Into<T>
+pub type bmcp_server::composition::ServerRuntimePorts::Error = never
+pub fn bmcp_server::composition::ServerRuntimePorts::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_server::composition::ServerRuntimePorts where U: core::convert::TryFrom<T>
+pub type bmcp_server::composition::ServerRuntimePorts::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_server::composition::ServerRuntimePorts::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_server::composition::ServerRuntimePorts where T: core::clone::Clone
+pub type bmcp_server::composition::ServerRuntimePorts::Owned = T
+pub fn bmcp_server::composition::ServerRuntimePorts::clone_into(&self, &mut T)
+pub fn bmcp_server::composition::ServerRuntimePorts::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_server::composition::ServerRuntimePorts where T: 'static + ?core::marker::Sized
+pub fn bmcp_server::composition::ServerRuntimePorts::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_server::composition::ServerRuntimePorts where T: ?core::marker::Sized
+pub fn bmcp_server::composition::ServerRuntimePorts::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_server::composition::ServerRuntimePorts where T: ?core::marker::Sized
+pub fn bmcp_server::composition::ServerRuntimePorts::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_server::composition::ServerRuntimePorts where T: core::clone::Clone
+pub unsafe fn bmcp_server::composition::ServerRuntimePorts::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_server::composition::ServerRuntimePorts
+pub fn bmcp_server::composition::ServerRuntimePorts::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_server::composition::ServerRuntimePorts
+pub type bmcp_server::composition::ServerRuntimePorts::Output = T
+pub struct bmcp_server::composition::VerifiedMemoryReadPort
+impl bmcp_server::memory_read::MemoryReadPort for bmcp_server::composition::VerifiedMemoryReadPort
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::read_verified(&self, bmcp_server::memory_read::ReadVerifiedRequest) -> core::result::Result<bmcp_server::memory_read::ReadVerifiedResponse, bmcp_server::memory_read::MemoryReadPortError>
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::search_candidates(&self, bmcp_server::memory_read::SearchCandidatesRequest) -> core::result::Result<bmcp_server::memory_read::SearchCandidatesResponse, bmcp_server::memory_read::MemoryReadPortError>
+impl core::marker::Forget for bmcp_server::composition::VerifiedMemoryReadPort
+impl !core::marker::Freeze for bmcp_server::composition::VerifiedMemoryReadPort
+impl core::marker::Move for bmcp_server::composition::VerifiedMemoryReadPort
+impl core::marker::Send for bmcp_server::composition::VerifiedMemoryReadPort
+impl core::marker::Sync for bmcp_server::composition::VerifiedMemoryReadPort
+impl core::marker::Unpin for bmcp_server::composition::VerifiedMemoryReadPort
+impl core::marker::UnsafeUnpin for bmcp_server::composition::VerifiedMemoryReadPort
+impl !core::panic::unwind_safe::RefUnwindSafe for bmcp_server::composition::VerifiedMemoryReadPort
+impl !core::panic::unwind_safe::UnwindSafe for bmcp_server::composition::VerifiedMemoryReadPort
+impl<T, U> core::convert::Into<U> for bmcp_server::composition::VerifiedMemoryReadPort where U: core::convert::From<T>
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_server::composition::VerifiedMemoryReadPort where U: core::convert::Into<T>
+pub type bmcp_server::composition::VerifiedMemoryReadPort::Error = never
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_server::composition::VerifiedMemoryReadPort where U: core::convert::TryFrom<T>
+pub type bmcp_server::composition::VerifiedMemoryReadPort::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for bmcp_server::composition::VerifiedMemoryReadPort where T: 'static + ?core::marker::Sized
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_server::composition::VerifiedMemoryReadPort where T: ?core::marker::Sized
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_server::composition::VerifiedMemoryReadPort where T: ?core::marker::Sized
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for bmcp_server::composition::VerifiedMemoryReadPort
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_server::composition::VerifiedMemoryReadPort
+pub type bmcp_server::composition::VerifiedMemoryReadPort::Output = T
+pub trait bmcp_server::composition::TransportCredentialExtractor: core::marker::Send + core::marker::Sync
+pub fn bmcp_server::composition::TransportCredentialExtractor::extract<'a>(&self, &'a [u8]) -> core::option::Option<(&'a [u8], &'a [u8])>
 pub mod bmcp_server::memory_read
 pub enum bmcp_server::memory_read::ContentTrustDto
 pub bmcp_server::memory_read::ContentTrustDto::Rejected
@@ -385,7 +461,9 @@ impl<T> typenum::type_operators::Same for bmcp_server::memory_read::ProvenanceRe
 pub type bmcp_server::memory_read::ProvenanceRecordDto::Output = T
 pub struct bmcp_server::memory_read::ReadVerifiedRequest
 pub bmcp_server::memory_read::ReadVerifiedRequest::candidate_id: alloc::string::String
+pub bmcp_server::memory_read::ReadVerifiedRequest::permission_epoch: core::option::Option<u64>
 pub bmcp_server::memory_read::ReadVerifiedRequest::principal_id: alloc::string::String
+pub bmcp_server::memory_read::ReadVerifiedRequest::scopes: alloc::collections::btree::set::BTreeSet<alloc::string::String>
 pub bmcp_server::memory_read::ReadVerifiedRequest::tenant_id: alloc::string::String
 impl core::clone::Clone for bmcp_server::memory_read::ReadVerifiedRequest
 pub fn bmcp_server::memory_read::ReadVerifiedRequest::clone(&self) -> Self
@@ -482,8 +560,10 @@ impl<T> typenum::type_operators::Same for bmcp_server::memory_read::ReadVerified
 pub type bmcp_server::memory_read::ReadVerifiedResponse::Output = T
 pub struct bmcp_server::memory_read::SearchCandidatesRequest
 pub bmcp_server::memory_read::SearchCandidatesRequest::limit: u32
+pub bmcp_server::memory_read::SearchCandidatesRequest::permission_epoch: core::option::Option<u64>
 pub bmcp_server::memory_read::SearchCandidatesRequest::principal_id: alloc::string::String
 pub bmcp_server::memory_read::SearchCandidatesRequest::query: alloc::string::String
+pub bmcp_server::memory_read::SearchCandidatesRequest::scopes: alloc::collections::btree::set::BTreeSet<alloc::string::String>
 pub bmcp_server::memory_read::SearchCandidatesRequest::tenant_id: alloc::string::String
 impl core::clone::Clone for bmcp_server::memory_read::SearchCandidatesRequest
 pub fn bmcp_server::memory_read::SearchCandidatesRequest::clone(&self) -> Self
@@ -625,6 +705,9 @@ pub type bmcp_server::memory_read::TaintSetDto::Output = T
 pub trait bmcp_server::memory_read::MemoryReadPort: core::marker::Send + core::marker::Sync
 pub fn bmcp_server::memory_read::MemoryReadPort::read_verified(&self, bmcp_server::memory_read::ReadVerifiedRequest) -> core::result::Result<bmcp_server::memory_read::ReadVerifiedResponse, bmcp_server::memory_read::MemoryReadPortError>
 pub fn bmcp_server::memory_read::MemoryReadPort::search_candidates(&self, bmcp_server::memory_read::SearchCandidatesRequest) -> core::result::Result<bmcp_server::memory_read::SearchCandidatesResponse, bmcp_server::memory_read::MemoryReadPortError>
+impl bmcp_server::memory_read::MemoryReadPort for bmcp_server::composition::VerifiedMemoryReadPort
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::read_verified(&self, bmcp_server::memory_read::ReadVerifiedRequest) -> core::result::Result<bmcp_server::memory_read::ReadVerifiedResponse, bmcp_server::memory_read::MemoryReadPortError>
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::search_candidates(&self, bmcp_server::memory_read::SearchCandidatesRequest) -> core::result::Result<bmcp_server::memory_read::SearchCandidatesResponse, bmcp_server::memory_read::MemoryReadPortError>
 pub enum bmcp_server::ContentTrustDto
 pub bmcp_server::ContentTrustDto::Rejected
 pub bmcp_server::ContentTrustDto::Trusted
@@ -1009,12 +1092,14 @@ impl<T> typenum::type_operators::Same for bmcp_server::TransportAuthenticationEr
 pub type bmcp_server::TransportAuthenticationError::Output = T
 pub struct bmcp_server::AuthenticatedTransportIdentity
 pub bmcp_server::AuthenticatedTransportIdentity::capabilities: alloc::collections::btree::set::BTreeSet<alloc::string::String>
+pub bmcp_server::AuthenticatedTransportIdentity::permission_epoch: core::option::Option<u64>
 pub bmcp_server::AuthenticatedTransportIdentity::principal_class: alloc::string::String
 pub bmcp_server::AuthenticatedTransportIdentity::principal_id: alloc::string::String
 pub bmcp_server::AuthenticatedTransportIdentity::scopes: alloc::collections::btree::set::BTreeSet<alloc::string::String>
 pub bmcp_server::AuthenticatedTransportIdentity::tenant_id: alloc::string::String
 impl bmcp_server::AuthenticatedTransportIdentity
 pub fn bmcp_server::AuthenticatedTransportIdentity::from_verified_claims(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, impl core::iter::traits::collect::IntoIterator<Item = alloc::string::String>, impl core::iter::traits::collect::IntoIterator<Item = alloc::string::String>) -> core::result::Result<Self, bmcp_server::TransportAuthenticationError>
+pub fn bmcp_server::AuthenticatedTransportIdentity::with_permission_epoch(self, u64) -> core::result::Result<Self, bmcp_server::TransportAuthenticationError>
 impl core::clone::Clone for bmcp_server::AuthenticatedTransportIdentity
 pub fn bmcp_server::AuthenticatedTransportIdentity::clone(&self) -> Self
 impl core::cmp::Eq for bmcp_server::AuthenticatedTransportIdentity
@@ -1159,7 +1244,9 @@ impl<T> typenum::type_operators::Same for bmcp_server::memory_read::ProvenanceRe
 pub type bmcp_server::memory_read::ProvenanceRecordDto::Output = T
 pub struct bmcp_server::ReadVerifiedRequest
 pub bmcp_server::ReadVerifiedRequest::candidate_id: alloc::string::String
+pub bmcp_server::ReadVerifiedRequest::permission_epoch: core::option::Option<u64>
 pub bmcp_server::ReadVerifiedRequest::principal_id: alloc::string::String
+pub bmcp_server::ReadVerifiedRequest::scopes: alloc::collections::btree::set::BTreeSet<alloc::string::String>
 pub bmcp_server::ReadVerifiedRequest::tenant_id: alloc::string::String
 impl core::clone::Clone for bmcp_server::memory_read::ReadVerifiedRequest
 pub fn bmcp_server::memory_read::ReadVerifiedRequest::clone(&self) -> Self
@@ -1291,8 +1378,10 @@ impl<T> typenum::type_operators::Same for bmcp_server::RunningServer
 pub type bmcp_server::RunningServer::Output = T
 pub struct bmcp_server::SearchCandidatesRequest
 pub bmcp_server::SearchCandidatesRequest::limit: u32
+pub bmcp_server::SearchCandidatesRequest::permission_epoch: core::option::Option<u64>
 pub bmcp_server::SearchCandidatesRequest::principal_id: alloc::string::String
 pub bmcp_server::SearchCandidatesRequest::query: alloc::string::String
+pub bmcp_server::SearchCandidatesRequest::scopes: alloc::collections::btree::set::BTreeSet<alloc::string::String>
 pub bmcp_server::SearchCandidatesRequest::tenant_id: alloc::string::String
 impl core::clone::Clone for bmcp_server::memory_read::SearchCandidatesRequest
 pub fn bmcp_server::memory_read::SearchCandidatesRequest::clone(&self) -> Self
@@ -1390,6 +1479,7 @@ impl bmcp_server::ServerConfig
 pub fn bmcp_server::ServerConfig::new(impl core::convert::Into<alloc::string::String>) -> Self
 pub fn bmcp_server::ServerConfig::with_max_concurrency(self, usize) -> Self
 pub fn bmcp_server::ServerConfig::with_request_deadline_ms(self, u64) -> Self
+pub fn bmcp_server::ServerConfig::with_runtime_ports(self, bmcp_server::composition::ServerRuntimePorts) -> Self
 impl core::clone::Clone for bmcp_server::ServerConfig
 pub fn bmcp_server::ServerConfig::clone(&self) -> Self
 impl core::fmt::Debug for bmcp_server::ServerConfig
@@ -1401,8 +1491,8 @@ impl core::marker::Send for bmcp_server::ServerConfig
 impl core::marker::Sync for bmcp_server::ServerConfig
 impl core::marker::Unpin for bmcp_server::ServerConfig
 impl core::marker::UnsafeUnpin for bmcp_server::ServerConfig
-impl core::panic::unwind_safe::RefUnwindSafe for bmcp_server::ServerConfig
-impl core::panic::unwind_safe::UnwindSafe for bmcp_server::ServerConfig
+impl !core::panic::unwind_safe::RefUnwindSafe for bmcp_server::ServerConfig
+impl !core::panic::unwind_safe::UnwindSafe for bmcp_server::ServerConfig
 impl<T, U> core::convert::Into<U> for bmcp_server::ServerConfig where U: core::convert::From<T>
 pub fn bmcp_server::ServerConfig::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for bmcp_server::ServerConfig where U: core::convert::Into<T>
@@ -1427,6 +1517,47 @@ impl<T> core::convert::From<T> for bmcp_server::ServerConfig
 pub fn bmcp_server::ServerConfig::from(T) -> T
 impl<T> typenum::type_operators::Same for bmcp_server::ServerConfig
 pub type bmcp_server::ServerConfig::Output = T
+pub struct bmcp_server::ServerRuntimePorts
+pub bmcp_server::ServerRuntimePorts::authenticator: alloc::rcs::arc::Arc<dyn bmcp_server::TransportAuthenticator>
+pub bmcp_server::ServerRuntimePorts::credential_extractor: alloc::rcs::arc::Arc<dyn bmcp_server::composition::TransportCredentialExtractor>
+pub bmcp_server::ServerRuntimePorts::memory_port: alloc::rcs::arc::Arc<dyn bmcp_server::memory_read::MemoryReadPort>
+impl core::clone::Clone for bmcp_server::composition::ServerRuntimePorts
+pub fn bmcp_server::composition::ServerRuntimePorts::clone(&self) -> Self
+impl core::fmt::Debug for bmcp_server::composition::ServerRuntimePorts
+pub fn bmcp_server::composition::ServerRuntimePorts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::Freeze for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::Move for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::Send for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::Sync for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::Unpin for bmcp_server::composition::ServerRuntimePorts
+impl core::marker::UnsafeUnpin for bmcp_server::composition::ServerRuntimePorts
+impl !core::panic::unwind_safe::RefUnwindSafe for bmcp_server::composition::ServerRuntimePorts
+impl !core::panic::unwind_safe::UnwindSafe for bmcp_server::composition::ServerRuntimePorts
+impl<T, U> core::convert::Into<U> for bmcp_server::composition::ServerRuntimePorts where U: core::convert::From<T>
+pub fn bmcp_server::composition::ServerRuntimePorts::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_server::composition::ServerRuntimePorts where U: core::convert::Into<T>
+pub type bmcp_server::composition::ServerRuntimePorts::Error = never
+pub fn bmcp_server::composition::ServerRuntimePorts::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_server::composition::ServerRuntimePorts where U: core::convert::TryFrom<T>
+pub type bmcp_server::composition::ServerRuntimePorts::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_server::composition::ServerRuntimePorts::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_server::composition::ServerRuntimePorts where T: core::clone::Clone
+pub type bmcp_server::composition::ServerRuntimePorts::Owned = T
+pub fn bmcp_server::composition::ServerRuntimePorts::clone_into(&self, &mut T)
+pub fn bmcp_server::composition::ServerRuntimePorts::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_server::composition::ServerRuntimePorts where T: 'static + ?core::marker::Sized
+pub fn bmcp_server::composition::ServerRuntimePorts::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_server::composition::ServerRuntimePorts where T: ?core::marker::Sized
+pub fn bmcp_server::composition::ServerRuntimePorts::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_server::composition::ServerRuntimePorts where T: ?core::marker::Sized
+pub fn bmcp_server::composition::ServerRuntimePorts::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_server::composition::ServerRuntimePorts where T: core::clone::Clone
+pub unsafe fn bmcp_server::composition::ServerRuntimePorts::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_server::composition::ServerRuntimePorts
+pub fn bmcp_server::composition::ServerRuntimePorts::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_server::composition::ServerRuntimePorts
+pub type bmcp_server::composition::ServerRuntimePorts::Output = T
 pub struct bmcp_server::TaintSetDto
 impl bmcp_server::memory_read::TaintSetDto
 pub const fn bmcp_server::memory_read::TaintSetDto::derived_from_untrusted(self) -> bool
@@ -1481,8 +1612,13 @@ pub const bmcp_server::DEFAULT_REQUEST_DEADLINE_MS: u64
 pub trait bmcp_server::MemoryReadPort: core::marker::Send + core::marker::Sync
 pub fn bmcp_server::MemoryReadPort::read_verified(&self, bmcp_server::memory_read::ReadVerifiedRequest) -> core::result::Result<bmcp_server::memory_read::ReadVerifiedResponse, bmcp_server::memory_read::MemoryReadPortError>
 pub fn bmcp_server::MemoryReadPort::search_candidates(&self, bmcp_server::memory_read::SearchCandidatesRequest) -> core::result::Result<bmcp_server::memory_read::SearchCandidatesResponse, bmcp_server::memory_read::MemoryReadPortError>
+impl bmcp_server::memory_read::MemoryReadPort for bmcp_server::composition::VerifiedMemoryReadPort
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::read_verified(&self, bmcp_server::memory_read::ReadVerifiedRequest) -> core::result::Result<bmcp_server::memory_read::ReadVerifiedResponse, bmcp_server::memory_read::MemoryReadPortError>
+pub fn bmcp_server::composition::VerifiedMemoryReadPort::search_candidates(&self, bmcp_server::memory_read::SearchCandidatesRequest) -> core::result::Result<bmcp_server::memory_read::SearchCandidatesResponse, bmcp_server::memory_read::MemoryReadPortError>
 pub trait bmcp_server::TransportAuthenticator: core::marker::Send + core::marker::Sync
 pub fn bmcp_server::TransportAuthenticator::authenticate(&self, &[u8]) -> core::result::Result<bmcp_server::AuthenticatedTransportIdentity, bmcp_server::TransportAuthenticationError>
+pub trait bmcp_server::TransportCredentialExtractor: core::marker::Send + core::marker::Sync
+pub fn bmcp_server::TransportCredentialExtractor::extract<'a>(&self, &'a [u8]) -> core::option::Option<(&'a [u8], &'a [u8])>
 pub fn bmcp_server::handle_request_body(&[u8]) -> bmcp_server::RequestOutcome
 pub fn bmcp_server::handle_request_body_with_transport_authenticator(&[u8], &[u8], &dyn bmcp_server::TransportAuthenticator) -> bmcp_server::RequestOutcome
 pub fn bmcp_server::handle_request_body_with_transport_authenticator_and_memory_port(&[u8], &[u8], &dyn bmcp_server::TransportAuthenticator, core::option::Option<&dyn bmcp_server::memory_read::MemoryReadPort>) -> bmcp_server::RequestOutcome

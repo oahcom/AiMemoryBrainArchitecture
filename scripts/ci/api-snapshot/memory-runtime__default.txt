@@ -1927,6 +1927,7 @@ impl<T> core::convert::From<T> for memory_runtime::AuthorityPortError
 pub fn memory_runtime::AuthorityPortError::from(T) -> T
 pub enum memory_runtime::verified_read::AuthorityProviderError
 pub memory_runtime::verified_read::AuthorityProviderError::InvalidSnapshot
+pub memory_runtime::verified_read::AuthorityProviderError::SnapshotDrifted
 pub memory_runtime::verified_read::AuthorityProviderError::Unavailable
 pub memory_runtime::verified_read::AuthorityProviderError::Unknown
 impl core::clone::Clone for memory_runtime::AuthorityProviderError
@@ -2427,6 +2428,7 @@ pub fn memory_runtime::VerifiedIndexGeneration::from(T) -> T
 pub struct memory_runtime::verified_read::VerifiedReadAuthority
 impl memory_runtime::VerifiedReadAuthority
 pub fn memory_runtime::VerifiedReadAuthority::from_provider<P: memory_runtime::AuthorityProvider + ?core::marker::Sized>(&P, &memory_runtime::VerifiedReadRequest) -> core::result::Result<Self, memory_runtime::VerifiedReadError>
+pub fn memory_runtime::VerifiedReadAuthority::permission_epoch(&self) -> core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
 impl memory_runtime::VerifiedReadAuthority
 pub fn memory_runtime::VerifiedReadAuthority::verify(&memory_authorization::evidence::AuthorizationEvidence, &memory_runtime::evidence::ForgetFenceEvidence, &memory_runtime::evidence::CommitEvidence) -> core::result::Result<Self, memory_runtime::EvidenceVerificationError>
 impl core::clone::Clone for memory_runtime::VerifiedReadAuthority
@@ -2471,7 +2473,9 @@ pub fn memory_runtime::VerifiedReadAuthority::from(T) -> T
 pub struct memory_runtime::verified_read::VerifiedReadAuthorityFactory<'a>
 impl<'a> memory_runtime::VerifiedReadAuthorityFactory<'a>
 pub fn memory_runtime::VerifiedReadAuthorityFactory<'a>::build(&self, &memory_runtime::VerifiedReadRequest) -> core::result::Result<memory_runtime::VerifiedReadAuthority, memory_runtime::VerifiedReadError>
+pub fn memory_runtime::VerifiedReadAuthorityFactory<'a>::issue_for_principal(&self, &memory_runtime::ResolvedPrincipal, &alloc::collections::btree::set::BTreeSet<alloc::string::String>) -> core::result::Result<memory_runtime::VerifiedReadAuthority, memory_runtime::VerifiedReadError>
 pub fn memory_runtime::VerifiedReadAuthorityFactory<'a>::new(&'a dyn memory_runtime::IdentityResolver, &'a dyn memory_runtime::AuthorizationAuthority, &'a dyn memory_runtime::ForgetFenceAuthority, &'a dyn memory_runtime::CanonicalCommitAuthority, &'a dyn memory_runtime::VerifiedIndexAuthority) -> Self
+pub fn memory_runtime::VerifiedReadAuthorityFactory<'a>::recheck_before_emit(&self, &memory_runtime::VerifiedReadAuthority) -> core::result::Result<(), memory_runtime::VerifiedReadError>
 impl<'a> core::marker::Forget for memory_runtime::VerifiedReadAuthorityFactory<'a>
 impl<'a> core::marker::Freeze for memory_runtime::VerifiedReadAuthorityFactory<'a>
 impl<'a> core::marker::Move for memory_runtime::VerifiedReadAuthorityFactory<'a>
@@ -3791,6 +3795,7 @@ impl<T> core::convert::From<T> for memory_runtime::AuthorityPortError
 pub fn memory_runtime::AuthorityPortError::from(T) -> T
 pub enum memory_runtime::AuthorityProviderError
 pub memory_runtime::AuthorityProviderError::InvalidSnapshot
+pub memory_runtime::AuthorityProviderError::SnapshotDrifted
 pub memory_runtime::AuthorityProviderError::Unavailable
 pub memory_runtime::AuthorityProviderError::Unknown
 impl core::clone::Clone for memory_runtime::AuthorityProviderError
@@ -4173,6 +4178,7 @@ pub unsafe fn memory_runtime::IndexHealthState::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::IndexHealthState
 pub fn memory_runtime::IndexHealthState::from(T) -> T
 pub enum memory_runtime::RuntimeSuppressionError
+pub memory_runtime::RuntimeSuppressionError::AuthorityDrifted
 pub memory_runtime::RuntimeSuppressionError::AuthorityIndeterminate
 pub memory_runtime::RuntimeSuppressionError::CursorRegression
 pub memory_runtime::RuntimeSuppressionError::EmptyPrincipal
@@ -5348,6 +5354,7 @@ pub fn memory_runtime::VerifiedIndexGeneration::from(T) -> T
 pub struct memory_runtime::VerifiedReadAuthority
 impl memory_runtime::VerifiedReadAuthority
 pub fn memory_runtime::VerifiedReadAuthority::from_provider<P: memory_runtime::AuthorityProvider + ?core::marker::Sized>(&P, &memory_runtime::VerifiedReadRequest) -> core::result::Result<Self, memory_runtime::VerifiedReadError>
+pub fn memory_runtime::VerifiedReadAuthority::permission_epoch(&self) -> core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
 impl memory_runtime::VerifiedReadAuthority
 pub fn memory_runtime::VerifiedReadAuthority::verify(&memory_authorization::evidence::AuthorizationEvidence, &memory_runtime::evidence::ForgetFenceEvidence, &memory_runtime::evidence::CommitEvidence) -> core::result::Result<Self, memory_runtime::EvidenceVerificationError>
 impl core::clone::Clone for memory_runtime::VerifiedReadAuthority
@@ -5392,7 +5399,9 @@ pub fn memory_runtime::VerifiedReadAuthority::from(T) -> T
 pub struct memory_runtime::VerifiedReadAuthorityFactory<'a>
 impl<'a> memory_runtime::VerifiedReadAuthorityFactory<'a>
 pub fn memory_runtime::VerifiedReadAuthorityFactory<'a>::build(&self, &memory_runtime::VerifiedReadRequest) -> core::result::Result<memory_runtime::VerifiedReadAuthority, memory_runtime::VerifiedReadError>
+pub fn memory_runtime::VerifiedReadAuthorityFactory<'a>::issue_for_principal(&self, &memory_runtime::ResolvedPrincipal, &alloc::collections::btree::set::BTreeSet<alloc::string::String>) -> core::result::Result<memory_runtime::VerifiedReadAuthority, memory_runtime::VerifiedReadError>
 pub fn memory_runtime::VerifiedReadAuthorityFactory<'a>::new(&'a dyn memory_runtime::IdentityResolver, &'a dyn memory_runtime::AuthorizationAuthority, &'a dyn memory_runtime::ForgetFenceAuthority, &'a dyn memory_runtime::CanonicalCommitAuthority, &'a dyn memory_runtime::VerifiedIndexAuthority) -> Self
+pub fn memory_runtime::VerifiedReadAuthorityFactory<'a>::recheck_before_emit(&self, &memory_runtime::VerifiedReadAuthority) -> core::result::Result<(), memory_runtime::VerifiedReadError>
 impl<'a> core::marker::Forget for memory_runtime::VerifiedReadAuthorityFactory<'a>
 impl<'a> core::marker::Freeze for memory_runtime::VerifiedReadAuthorityFactory<'a>
 impl<'a> core::marker::Move for memory_runtime::VerifiedReadAuthorityFactory<'a>
@@ -5534,4 +5543,5 @@ pub fn memory_runtime::emit_results(memory_runtime::CheckedBatch, &memory_runtim
 pub fn memory_runtime::verified_read_candidates(&memory_runtime::VerifiedReadRequest, &memory_runtime::VerifiedReadAuthority, &[memory_runtime::DerivedIndexWatermark], (&str, &str), &dyn memory_runtime::TrustedPartitionRegistry, &[memory_runtime::CandidateRecord]) -> core::result::Result<alloc::vec::Vec<memory_runtime::CandidateRecord>, memory_runtime::VerifiedReadError>
 pub fn memory_runtime::verified_read_pipeline<T, F>(&memory_runtime::VerifiedReadRequest, &memory_runtime::VerifiedReadAuthority, &[memory_runtime::DerivedIndexWatermark], (&str, &str), &dyn memory_runtime::TrustedPartitionRegistry, F) -> core::result::Result<T, memory_runtime::VerifiedReadError> where F: core::ops::function::FnOnce(&memory_runtime::VerifiedReadContext) -> core::result::Result<T, memory_runtime::VerifiedReadError>
 pub fn memory_runtime::verified_suppression_pipeline(&memory_runtime::VerifiedReadRequest, &memory_runtime::VerifiedReadAuthority, &[memory_runtime::DerivedIndexWatermark], (&str, &str), &dyn memory_runtime::TrustedPartitionRegistry, &[memory_runtime::CandidateRecord], &mut memory_runtime::SuppressionCheckpoint, &memory_runtime::SuppressionAuthorityState) -> core::result::Result<alloc::vec::Vec<memory_runtime::CandidateRecord>, memory_runtime::VerifiedSuppressionError>
+pub fn memory_runtime::verified_suppression_pipeline_with_recheck<F>(&memory_runtime::VerifiedReadRequest, &memory_runtime::VerifiedReadAuthority, &[memory_runtime::DerivedIndexWatermark], (&str, &str), &dyn memory_runtime::TrustedPartitionRegistry, &[memory_runtime::CandidateRecord], &mut memory_runtime::SuppressionCheckpoint, &memory_runtime::SuppressionAuthorityState, F) -> core::result::Result<alloc::vec::Vec<memory_runtime::CandidateRecord>, memory_runtime::VerifiedSuppressionError> where F: core::ops::function::FnMut() -> memory_runtime::SuppressionAuthorityState
 pub type memory_runtime::AuthorityPortResult<T> = core::result::Result<T, memory_runtime::AuthorityPortError>
