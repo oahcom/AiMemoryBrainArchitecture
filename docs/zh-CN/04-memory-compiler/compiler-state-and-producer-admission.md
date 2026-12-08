@@ -127,7 +127,7 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 
 普通并发读取在进入 `PUBLISHED` 前必须保持**零可见**。后续成功读取不得把 Prepare、本地参与者成功、Outbox 事件或 `COMMIT_WON` 当作已发布。
 
-Phase 1 限定单一 I Policy Domain。跨多个 I Policy Domain 的原子性属于 Phase 2 候选，不由本契约暗示已经具备。Phase 3.6.2 Owner Disposition 仅对单一 I Policy Domain JF-10 v2 边界给予架构级接受（附约束性澄清），该边界继续适用，但 JF-10 P0 实现与一致性仍为 OPEN；多 I Policy Domain 原子性仍处于阻塞状态（本活跃澄清同时适用于受 DM-14 冻结保护的 `phase-3.6.2-jf10-cross-authority-recovery-protocol.md`、`phase-3.8-e-publication-orchestration-retry-recovery-contract.md` 及其 `.zh-CN.md` 历史归档文件，相关历史归档文件按 DM-14 规则保持原样不修改）。Agent Applied 证据、分区游标顺序及 Forget 防回滚仍由各自契约权威负责，本节不重新定义。
+Phase 1 限定单一 I Policy Domain。跨多个 I Policy Domain 的原子性属于 Phase 2 候选，不由本契约暗示已经具备。Phase 3.6.2 Owner Disposition（Owner I）仅对单一 I Policy Domain JF-10 v2 边界给予架构级接受（附约束性澄清），该边界继续适用，但 JF-10 P0 实现与一致性仍为 OPEN；多 I Policy Domain 原子性仍处于阻塞状态（本活跃澄清同时适用于受 DM-14 冻结保护的 `phase-3.6.2-jf10-cross-authority-recovery-protocol.md`、`phase-3.8-e-publication-orchestration-retry-recovery-contract.md` 及其 `.zh-CN.md` 历史归档文件，相关历史归档文件按 DM-14 规则保持原样不修改）。Agent Applied 证据、分区游标顺序及 Forget 防回滚仍由各自契约权威负责，本节不重新定义。
 
 ## 3. Admission 与 Barrier 映射
 
