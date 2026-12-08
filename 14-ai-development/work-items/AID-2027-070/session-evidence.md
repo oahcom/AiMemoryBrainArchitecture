@@ -57,9 +57,9 @@ AI-assisted repository inspection, evidence-bundle authoring, local validation, 
 
 ## Session identity
 
-NOT_AVAILABLE
+implementing_ai_session: 6b183dab-799c-83eb-bbc4-c1142bffe0e5
 
-The current ChatGPT conversation UUID is not exposed to the RMC execution environment or the available session activity snapshot. No UUID was inferred from unrelated sessions and no synthetic identity is recorded. The manifest therefore uses `implementing_ai_session: NOT_AVAILABLE` and `session_reference_status: NOT_AVAILABLE`.
+The user supplied this UUID as the verified ChatGPT conversation UUID for account `acct11` on `chatgpt-session-ops`. It is recorded verbatim in the manifest with `session_reference_status: RECORDED`; this exact machine-readable declaration attests the manifest identity for `check_session_identity.py`.
 
 ## Actual AI input
 

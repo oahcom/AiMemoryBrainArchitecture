@@ -13,7 +13,8 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized evidence-only repair. The current ChatGPT conversation UUID
-  is not available to the execution environment; no session identity is inferred.
+  was supplied as the verified session identity for account acct11 on
+  chatgpt-session-ops and is recorded verbatim below.
 
 date: "2026-12-08"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -41,7 +42,7 @@ scope:
     - "AID-2027-070 has an official create-only A claim bound to PR #3089."
     - "Manifest and session evidence both map the work to Issue #3082."
     - "PR #3089 declares Work Item ID AID-2027-070 and references this session-evidence file at PR and Issue scope."
-    - "Session identity remains NOT_AVAILABLE unless a verifiable current-session identifier is exposed."
+    - "The verified current ChatGPT conversation UUID is recorded as RECORDED and attested in session-evidence.md."
     - "All applicable local validators pass without changes to validator logic."
 
 evidence:
@@ -73,12 +74,12 @@ session_evidence:
   - role: "AI-assisted evidence-only PR session; no RT implementation or independent approval."
     issue_refs:
       - "#3082"
-    implementing_ai_session: NOT_AVAILABLE
+    implementing_ai_session: "6b183dab-799c-83eb-bbc4-c1142bffe0e5"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-070/prompt-v1.md"
     executed_prompt_sha256: "08cc51f7dc976b89b6bcdf8e373c34fe5a037b45144bf13509dd3e5cd03465d7"
     executed_prompt_bytes: 3229
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: NOT_AVAILABLE
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-070/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-070/prompt-v1.md"
