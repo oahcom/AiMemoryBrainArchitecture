@@ -42,7 +42,7 @@ MS_SYNCHRONOUS, MS_REMOUNT, MS_BIND = 16, 32, 4096
 MS_NOATIME, MS_NODIRATIME, MS_RELATIME = 1024, 2048, 1 << 21
 ST_RELATIME = 4096
 MS_REC, MS_PRIVATE = 1 << 14, 1 << 18
-PR_GET_DUMPABLE, PR_SET_DUMPABLE, PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 3, 4, 38, 39
+PR_SET_PDEATHSIG, PR_GET_DUMPABLE, PR_SET_DUMPABLE, PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 1, 3, 4, 38, 39
 
 def fail():
     sys.stderr.write("ISOLATION_UNAVAILABLE\n"); sys.stderr.flush(); os._exit(2)
@@ -101,12 +101,14 @@ def main():
     libc.mount.restype = ctypes.c_int
     libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
     libc.prctl.restype = ctypes.c_int
+    if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0: fail()
     mount(libc, None, b"/", None, MS_REC | MS_PRIVATE, None)
     try: src_fd = os.open(src, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
     except OSError: fail()
     for target in cfg["mask_targets"]:
         if os.path.isdir(target):
             mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_RDONLY, b"size=1m,mode=000")
+    remount_ro(libc, "/")
     scratch_uid = uid if mapped("/proc/self/uid_map", uid) else os.getuid()
     scratch_gid = gid if mapped("/proc/self/gid_map", gid) else os.getgid()
     mount(libc, b"tmpfs", b"/tmp", b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
@@ -116,6 +118,7 @@ def main():
     mount(libc, f"/proc/self/fd/{src_fd}".encode(), os.fsencode(work), None, MS_BIND, None)
     remount_ro(libc, work)
     os.close(src_fd)
+    os.chdir(work)
     _bring = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         try:
@@ -155,6 +158,7 @@ def main():
         except OSError as exc:
             if exc.errno not in (errno.ENETUNREACH, errno.EHOSTUNREACH, errno.EACCES, errno.EPERM): fail()
     finally: sock.close()
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, lambda *_: reap(124, "CANDIDATE_TIMEOUT: outer SIGTERM received\n"))
     env["HOME"], env["TMPDIR"] = home, tmp
     try: os.write(ready_fd, b"READY\n"); os.close(ready_fd)
@@ -192,7 +196,7 @@ def _mask_targets(repo_dir: Path, export_dir: Path, scratch_dir: Path, env: Mapp
     for mpath in mandatory:
         if str(mpath) == "/" or any(mpath == item or mpath in item.parents for item in protected):
             raise ValueError(f"mandatory mask target collides with sandbox root: {mpath}")
-    candidates = [Path("/home/runner"), Path("/root"), Path("/run"), Path("/var/run"), Path("/var/tmp"), Path("/dev/shm"), repo_dir]
+    candidates = [Path("/home/runner"), Path("/root"), Path("/run"), Path("/var/run"), Path("/var/tmp"), Path("/var/crash"), Path("/dev/shm"), repo_dir]
     if marker_dir is not None:
         candidates.append(marker_dir)
     for key in ("RUNNER_TEMP", "GITHUB_WORKSPACE", "HOME"):

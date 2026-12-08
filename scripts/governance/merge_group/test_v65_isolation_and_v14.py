@@ -438,6 +438,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "    assert e.errno in (errno.ENETUNREACH, errno.EHOSTUNREACH, errno.EACCES, errno.EPERM)",
                 "finally:",
                 "    s2.close()",
+                "try:\n    open('/var/crash/sandbox_escape_probe', 'w').close(); raise AssertionError('/var/crash writable')\nexcept OSError:\n    pass",
                 "print('ISOLATION_OK')",
             ]
             probe_py = "\n".join(probe_lines)
