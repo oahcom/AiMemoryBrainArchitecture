@@ -2,7 +2,7 @@
 document_metadata:
   steward: "Architecture Governance"
   domain: testing-acceptance
-  role: architecture-decision-record
+  role: decision-record
   lifecycle:
     approval:
       decision_status: Draft
@@ -42,8 +42,8 @@ document_metadata:
     normative_status: Informative
   bilingual_counterpart:
     source: null
-    en: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
-    zh-CN: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    en: null
+    zh-CN: null
 ---
 
 # Layer-12 候选架构契约：测试与验收治理统一入口、裁决状态机与 01–10 不变量双向追踪矩阵

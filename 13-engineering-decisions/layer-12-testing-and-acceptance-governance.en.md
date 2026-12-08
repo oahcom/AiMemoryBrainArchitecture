@@ -2,7 +2,7 @@
 document_metadata:
   steward: "Architecture Governance"
   domain: testing-acceptance
-  role: architecture-decision-record
+  role: decision-record
   lifecycle:
     approval:
       decision_status: Draft
@@ -42,8 +42,8 @@ document_metadata:
     normative_status: Informative
   bilingual_counterpart:
     source: null
-    en: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
-    zh-CN: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    en: null
+    zh-CN: null
 ---
 
 # Layer-12 Candidate Architecture Contract: Testing & Acceptance Governance Entry, Unified Verdict State Machine, and Bidirectional 01–10 Invariant Traceability Matrix
