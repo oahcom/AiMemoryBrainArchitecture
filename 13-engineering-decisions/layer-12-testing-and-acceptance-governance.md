@@ -76,7 +76,7 @@ document_metadata:
 | 维度 | 允许枚举 | 来源契约 | 语义定义与互转红线 |
 |---|---|---|---|
 | **Axis 1：设计就绪态** | `TO_VALIDATE` / `DESIGN_FROZEN` | `DOC-TEST-001` | `TO_VALIDATE` 表示测试契约待审或无可执行绑定，严禁直接跃迁为 `PASS` 或 `PROVEN` |
-| **Axis 2：单次执行态** | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | `DOC-TEST-001` + `check_rt_gates.py` / `rt_gates.json` | `PASS` 必须具备精确 40 位 SHA、完整命令、确定性夹具与 `test result: ok.`（或等价 `verification_kind` 实测产物）；运行器失败状态（`scripts/ci/check_rt_gates.py` 针对 `rt_gates.json` 注册项输出的 `NOT_RUNNABLE`、`PATH_MISSING`，以及 `exit 0` 但跑 `0` 用例、`SkipTest`）MUST 确定性归入 Axis 2 的 `FAIL`（不得折算为 `PASS` 或 `BLOCKED`） |
+| **Axis 2：单次执行态** | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | `DOC-TEST-001` + `check_rt_gates.py` / `rt_gates.json` | `PASS` 必须具备精确 40 位 SHA、完整命令、确定性夹具与 `test result: ok.`（或等价 `verification_kind` 实测产物）。`scripts/ci/check_rt_gates.py` 针对 `rt_gates.json` 的状态按原因确定性映射：`FAILED`（非零失败）及假绿缺陷（`exit 0` 但跑 `0` 用例、`SkipTest` 或注册/夹具缺陷）映射为 `FAIL`；`PATH_MISSING`（缺计划路径/依赖）映射为 `BLOCKED`；`NOT_RUNNABLE` 按原因映射为 `NOT_RUN`（无执行证据）或 `BLOCKED`（缺实现/依赖）。所有非 `PASS` 态（含 `BLOCKED`/`NOT_RUN`）在 CI 门禁中均保持 Fail-Closed 阻断，严禁折算为 `PASS` 或晋升 `PROVEN` |
 | **Axis 3：V3 覆盖完整态** | `UNVERIFIED` / `PARTIAL` / `PROVEN` | `rt-evidence-ledger.md` + `rt_contract.json` | 仅当 `Axis 1 == DESIGN_FROZEN` **且** `Axis 2 == PASS` **且** `coverage_complete == true`（零同义反复、零跳测、零绕过生产路径）时，方可晋升为 `PROVEN` |
 
 ### 2.2 诚实度与防假绿不变量（Fail-Closed Integrity）
