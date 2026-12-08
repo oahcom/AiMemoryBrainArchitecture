@@ -124,6 +124,27 @@ The compiler's sole normative lifecycle and state transitions are defined in `04
 
 A `COMMIT_WON` coordinator decision is not publication. Visibility is permitted only after all required participant commits are durable and the matching Storage visibility pointer and PublicationReceipt are read back. Before that point, concurrent readers, indexes, caches, snapshots and delivery paths have zero visibility. Unknown outcomes are never resolved by guessing or by creating a replacement transaction identity.
 
+#### 2.4.1 Runtime four-fault deterministic adjudication table
+
+| Runtime fault class | Visibility invariant | Deterministic recovery & reconciliation | Fail-closed / prohibition rule |
+|---|---|---|---|
+| 1. Producer crash (incl. P2-01: E holds `ACCEPTED` receipt while Owner D confirms no Registration exists) | Prepared or staged bytes MUST remain hidden from ordinary reads, indexes, caches, snapshots, and delivery. | Query the owning authority using the original operation ID/digest and stable idempotency key; for P2-01, obtain Owner D's durable non-admission proof before rolling back and cleaning up unbound staged artifacts, and record canonical terminal evidence. | Recovery MUST NOT infer abort from process death, timeout, or missing ACK, and MUST NOT substitute a Coordinator decision for Owner D's Registration authority. |
+| 2. Storage pre-commit crash (crash after prepared write/intent persistence before durable commit crosses barrier) | Incomplete, torn, or pre-barrier `PREPARED_HIDDEN` writes MUST remain invisible across restart and replay. | Validate WAL/checkpoint integrity, resolve the single durable terminal decision for the original GID/operation ID/digest, then idempotently roll forward all exact participants on durable COMMIT or roll back on durable ABORT. | Storage MUST NOT expose pre-barrier bytes as committed and MUST NOT convert ambiguous crash cuts into silent commits or assumed aborts. |
+| 3. Index lag (Owner F derived index behind canonical CommitCursor or ForgetFence) | Stale or behind-fence derived indexes MUST fail closed for freshness-sensitive or authoritative queries and keep `Prepare-Hidden` data invisible. | Owner F consumes one-way immutable monotonic `IndexWatermark`-advancement events and rebuilds or catches up strictly after current-fence filtering. | Derived indexes MUST NOT expose pre-Fence or `Prepare-Hidden` data, and Owner F MUST NOT callback into or gate upstream D/E publication. |
+| 4. Lease expiry (`LEASE_EXPIRED` on worker `LeaseId` or fencing-token lease) | Expired-lease work MUST remain hidden until an authorized successor reconciles the original operation identity. | Fence the stale lease holder, preserve the original `WorkItemId`/operation ID/digest, allocate a new `AttemptId`/`LeaseId`, and revalidate current D Fence and I `PermissionEpoch` before retry or reconciliation. | Lease expiry MUST NOT be treated as a terminal work state or proof of abort, and recovery MUST NOT mint a replacement operation ID/digest to bypass an unresolved `UNKNOWN` outcome. |
+
+#### 2.4.2 Five-party authority boundary, DM-14 supersession precedence, and sole state-machine pointer
+
+Under single-I-policy-domain Phase 1 scope, the five-party boundary for `Prepare-Hidden` visibility and recovery is partitioned as follows:
+
+- **Owner D:** MUST retain sole logical ForgetFence, producer-barrier, Registration ledger, and canonical CommitCursor authority.
+- **Owner E:** MUST retain compiler/work-state, `ACCEPTED` receipt, and compile-intent authority.
+- **Owner F:** MUST remain a read-only downstream retrieval/index consumer with zero visibility of `Prepare-Hidden` bytes prior to durable publication.
+- **Owner I:** MUST retain independent policy-domain authorization, `PermissionEpoch`, anti-rollback Witness governance, and JF-10 coordinator-decision authority.
+- **Storage (physical storage execution role; not a tenth Owner outside Owners A–I):** supplies only agreed physical atomic persistence, visibility-pointer gating, durable receipts, and recovery evidence, with zero domain adjudication authority.
+
+**DM-14 archive precedence and sole state-machine pointer:** `04-memory-compiler/compiler-state-and-producer-admission.md` §2 is designated as the sole authoritative compiler and publication state-machine pointer, and this §2.4 is the authoritative physical `Prepare-Hidden` visibility and crash-recovery adjudication contract. Together they supersede any historical or divergent state or visibility phrasing in DM-14 frozen historical archives (`04-memory-compiler/phase-*.md`); those frozen archives remain read-only compatibility references and MUST NOT define independent transition systems or override this active contract.
+
 ## 3. WAL, checkpoints and crash recovery
 
 ### 3.1 Log-before-data ordering
