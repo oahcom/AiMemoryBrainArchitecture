@@ -62,7 +62,7 @@ document_metadata:
 
 ## 本目录现有文档
 
-以下五份设计文档的 front matter 均记录 `decision_status: Approved`、`normative_status: Normative`、`canonical_status: Non-Canonical` 和 `verification_status: Unverified`。其中 Runtime Overview 和 Retrieval Engine 的已记录批准均不适用于当前版本，且二者的 `modification_status` 均为 `Pending-Reapproval`；其余三份记录的批准适用于当前版本，且 `modification_status` 均为 `Unchanged`。各文档内部仍可将具体策略、阈值或接口标记为 CANDIDATE、TO_VALIDATE 或 OPEN。F Owner 对精确版本的验收及双语语义等价审查仍是单独的待办事项。源 blob 固定和双语镜像仅证明来源与文件存在，不证明语义等价或实现符合性。
+以下五份设计文档的 front matter 均记录 `decision_status: Under-Review`、`normative_status: Normative`、`canonical_status: Non-Canonical` 和 `verification_status: Unverified`。其中 Runtime Overview 和 Retrieval Engine 的历史批准记录均不适用于当前版本，且二者的 `modification_status` 均为 `Pending-Reapproval`；其余三份保留适用于当前版本的历史批准记录，且 `modification_status` 均为 `Unchanged`。这些历史记录及 source-blob pins 仅用于溯源，不会恢复当前 Approved 状态。各文档内部仍可将具体策略、阈值或接口标记为 CANDIDATE、TO_VALIDATE 或 OPEN。F Owner 对精确版本的验收及双语语义等价审查仍是单独的待办事项。源 blob 固定和双语镜像仅证明来源与文件存在，不证明语义等价或实现符合性。
 
 | 文档 | 状态与待审事项 | 源 blob |
 |---|---|---|
