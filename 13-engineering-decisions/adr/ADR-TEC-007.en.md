@@ -27,20 +27,20 @@ document_metadata:
 
 ## Context
 
-MCP 2026-07-28 removes legacy protocol-level stateful sessions and `initialize` handshakes in favor of stateless explicit Handles; cross-Agent delegation also carries `contextId` confusion and privilege-escalation risks.
+MCP 2026-07-28 and later no longer require the `initialize` / `notifications/initialized` handshake as a prerequisite for request processing; this change does not remove the legacy stateful Streamable HTTP session mechanism. When that legacy session mechanism is used, `Mcp-Session-Id` continues to associate successive HTTP requests with the same logical session. Cross-Agent delegation also carries `contextId` confusion and privilege-escalation risks.
 
 ## Decision
 
-Aligns with the MCP 2026-07-28 stateless specification (Streamable HTTP + `server/discover` + `io.modelcontextprotocol/tasks` + explicit Handles) and A2A v1.0.0 cross-Agent security boundaries.
+Align with MCP's versioned initialization semantics: for versions `2025-11-25` and earlier, the initialization handshake sequence MUST be completable within the same continuing logical session; for versions `2026-07-28` and later, request processing MUST NOT require a preceding `initialize` request or `notifications/initialized` notification. A stateful Streamable HTTP session using the legacy session mechanism MUST use `Mcp-Session-Id` to associate successive HTTP requests with the same logical session; that logical session MUST NOT be equated with or depend on one continuously open physical TCP connection. Also align with Streamable HTTP, `server/discover`, `io.modelcontextprotocol/tasks`, explicit Handles, and A2A v1.0.0 cross-Agent security boundaries.
 
 ## Considered Options
 
 - **Selected:** JSON/Streamable HTTP aligned to MCP 2026-07-28 (`server/discover`, `CacheableResult`, `io.modelcontextprotocol/tasks`, CIMD, server-issued explicit Handles) + A2A v1.0.0 cross-Agent boundaries (prohibiting `contextId` as tenant/auth key; enforcing gateway OAuth/mTLS and multi-hop OBO chains).
-- **Rejected:** New stateful `Mcp-Session-Id` extensions; trusting bare payload `contextId` as an authorization boundary.
+- **Rejected:** Treating the absence of a mandatory initialization handshake as removal of the legacy stateful Streamable HTTP session mechanism; trusting bare payload `contextId` as an authorization boundary.
 
 ## Consequences
 
-Transport cleanly decouples physical connections from logical state for horizontal scaling and stateless re-entry; wire-level freezes remain governed by Owner H contracts.
+The protocol permits self-contained request processing while retaining logical-session continuity when the legacy session mechanism is used, without depending on one physical TCP connection; this supports horizontal scaling and stateless re-entry. Wire-level freezes remain governed by Owner H contracts.
 
 ## Assumptions
 

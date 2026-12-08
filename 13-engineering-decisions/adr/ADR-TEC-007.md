@@ -27,20 +27,20 @@ document_metadata:
 
 ## Context
 
-MCP 2026-07-28 已移除旧式协议级有状态会话与 `initialize` 握手，转向彻底无状态化与显式 Handle；跨 Agent 委派同时面临 `contextId` 混淆与越权风险。
+MCP 2026-07-28 及后续版本不再要求 `initialize` / `notifications/initialized` 握手作为请求处理前置条件；此变化不表示移除旧式有状态 Streamable HTTP 会话机制。使用该旧式会话机制时，`Mcp-Session-Id` 仍用于将连续 HTTP 请求关联到同一逻辑会话。跨 Agent 委派同时面临 `contextId` 混淆与越权风险。
 
 ## Decision
 
-对齐 MCP 2026-07-28 无状态规范（Streamable HTTP + `server/discover` + `io.modelcontextprotocol/tasks` + 显式 Handle）与 A2A v1.0.0 跨 Agent 安全边界。
+对齐 MCP 版本化初始化语义：对于 `2025-11-25` 及以前版本，初始化握手序列 MUST 可在同一持续逻辑会话内完成；对于 `2026-07-28` 及后续版本，请求处理 MUST NOT 要求此前的 `initialize` 请求或 `notifications/initialized` 通知。使用旧式会话机制的有状态 Streamable HTTP 会话 MUST 使用 `Mcp-Session-Id` 关联连续 HTTP 请求与同一逻辑会话；该逻辑会话 MUST NOT 等同于或依赖一条持续开放的物理 TCP 连接。并对齐 Streamable HTTP、`server/discover`、`io.modelcontextprotocol/tasks`、显式 Handle 与 A2A v1.0.0 跨 Agent 安全边界。
 
 ## Considered Options
 
 - **已选**：JSON/Streamable HTTP 对齐 MCP 2026-07-28（`server/discover`、`CacheableResult`、`io.modelcontextprotocol/tasks`、CIMD、服务端签发显式 Handle）+ A2A v1.0.0 跨 Agent 边界（禁止以 `contextId` 作为租户/权限隔离键，强制网关 OAuth/mTLS 与多跳 OBO 链）。
-- **否决**：继续新建依赖长连接有状态 `Mcp-Session-Id` 的协议扩展；信任报文中的裸 `contextId` 作为权限边界。
+- **否决**：将免除强制初始化握手解释为移除旧式有状态 Streamable HTTP 会话机制；信任报文中的裸 `contextId` 作为权限边界。
 
 ## Consequences
 
-协议层彻底解耦物理连接与逻辑状态，支持水平扩展与无状态重入；具体线协议冻结仍归 Owner H 契约管控。
+协议层允许请求自包含处理，同时在采用旧式会话机制时保留逻辑会话连续性，并使逻辑会话不依赖单条物理 TCP 连接；支持水平扩展与无状态重入；具体线协议冻结仍归 Owner H 契约管控。
 
 ## Assumptions
 
