@@ -4,7 +4,7 @@ document_metadata:
   role: "design-specification"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -54,7 +54,7 @@ document_metadata:
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：f333d17d520658ec07ad95c85f99fbdaef384a66
+- 源文件版本：cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：D 语义契约为 DECIDED；E/Storage 执行、I 授权新鲜度和跨模块 Conformance 仍为 OPEN
