@@ -23,13 +23,13 @@ Create or identify the GitHub Issue before dispatch or implementation, atomicall
 5. How is that complexity governed, and what hidden bugs/failure modes remain?
 6. Does every proposed change address the verified root cause 100%, without unrelated scope?
 Dispatch implementation to OpenCode or ChatGPT workers with an immutable task envelope:
-- Repository: exactly `oahcom/AiMemoryBrainArchitecture`; target base: `main`; explicit base SHA: full 40-character SHA.
+- Repository: exactly `oahcom/AiMemoryBrainArchitecture`; target base: active daily integration branch `release/YYYY-MM-DD` (never `main`); explicit base SHA: full 40-character `origin/release/YYYY-MM-DD` SHA.
 - Issue identifier, six answered audit questions, acceptance criteria, explicit in-scope paths, forbidden/out-of-scope paths, and bounded diff expectations.
 - Require the worker to inspect and understand the original code's design intent, boundary contracts, and invariants before debugging, designing, or editing (no blind symptom patching or silent contract erosion).
 - **Windows OpenCode script-file guardrail (F-01):** When dispatching to Windows OpenCode, explicitly require that any command containing `$`, `$_`, pipes (`|`), or nested quotes be written first to `C:\Users\Administrator\AppData\Local\Temp\opencode\*.ps1` or `*.py` and executed via `powershell -File` or `python -X utf8`; inline `powershell -Command` nested escaping is forbidden.
 - **Known red-noise baseline and in-flight fix PRs (F-02):** Always include a "Known Red-Noise Baseline & In-Flight Fix PRs" field in the 6-section dispatch template; L0 verifies and injects the current baseline's known non-required red-noise signatures and tracking fix PR numbers once prior to dispatch so parallel lanes do not redundantly debug pre-existing baseline noise.
 - Required verification and the six exact admission-blocking contexts: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, `Test reachability`.
-- Worker must open a PR to `main`, publish `BILINGUAL-MANIFEST: COMPLETE` in the PR body when applicable, report exact HEAD and changed files, and **stop at PR**. No merge, self-review, release approval, or scope expansion.
+- Worker must open a PR to the active `release/YYYY-MM-DD` branch (never `main`), publish `BILINGUAL-MANIFEST: COMPLETE` in the PR body when applicable, report exact HEAD and changed files, and **stop at PR**. No merge, self-review, release approval, or scope expansion.
 - L0 independently checks PR metadata, changed paths, exact HEAD, and required-check conclusions. Only these six required contexts block admission; unrelated/informational checks do not replace them.
 
 ## 3. Three-Party Six-Dimension, Two-Consecutive-Zero-Defect Review
