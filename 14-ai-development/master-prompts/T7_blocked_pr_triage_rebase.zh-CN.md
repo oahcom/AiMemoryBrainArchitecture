@@ -119,6 +119,8 @@ PR 基线：`<PR_BASE_SHA>`
 
 ### 4. 最小差异分析（Minimal Diff Analysis）
 
+在诊断失败、执行 rebase 或编写修复之前，先通读并理解原代码与 PR 的设计意图、边界契约与不变量，确保收敛过程不静默破坏既有契约。
+
 比较：
 
 - PR head 与 PR base。

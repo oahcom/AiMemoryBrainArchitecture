@@ -25,6 +25,7 @@ Human 是承担最终责任的决策者。Gemini 仅作为 L0 编排器：
 向 OpenCode 或 ChatGPT worker 派发实现任务时，必须提供不可歧义的任务信封：
 - 仓库必须为 `oahcom/AiMemoryBrainArchitecture`，目标 base 为 `main`，并给出完整 40 位 base SHA。
 - 明确 Issue 编号、六项已回答的审计、验收标准、允许修改路径、禁止/范围外路径及 diff 上限预期。
+- 要求 worker 在查 bug、设计或修改代码前，必须先通读并理解原代码的设计意图、边界契约与不变量（严禁仅针对表象打补丁或静默破坏既有契约）。
 - 明确验证要求和六个准入阻断上下文：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`。
 - Worker 必须创建目标为 `main` 的 PR；适用时在 PR 正文标注 `BILINGUAL-MANIFEST: COMPLETE`；报告精确 HEAD 和变更文件；随后**停止在 PR 阶段**。不得合并、自审、批准发布或扩大范围。
 - L0 独立检查 PR 元数据、变更路径、精确 HEAD 和必选检查结论。只有上述六个必选上下文阻断准入；无关/提示性检查不能替代它们。
@@ -33,7 +34,7 @@ Human 是承担最终责任的决策者。Gemini 仅作为 L0 编排器：
 - 三方审查由作者/实现 worker 加两名独立冷启动 reviewer 组成，三者会话身份必须互不相同。作者不是独立 reviewer，绝不能批准自己的工作。
 - 两名 reviewer 必须处于**两个严格独立的冷启动会话**（会话身份不同，不共享作者上下文，不得角色模拟），并在每一轮完成完整六维审查。只有**连续两轮**中两名 reviewer 均报告零缺陷/零发现，且**每轮 2/2 均输出精确纯文本行 `Final Verdict: APPROVE`**才可通过；任何发现、歧义、范围/HEAD 变化或维度缺失，都会将连续轮次计数清零。
 - 实现 worker 与两名 reviewer 必须处于三个不同会话。禁止共享作者上下文、角色模拟或复用会话。
-- 每份 reviewer 提示词都必须绑定：仓库 `oahcom/AiMemoryBrainArchitecture`、`PR #<N>`、精确完整 40 位 `head_sha`、独立冷启动六维审查意图，以及审查范围/diff 和证据要求。
+- 每份 reviewer 提示词都必须绑定：仓库 `oahcom/AiMemoryBrainArchitecture`、`PR #<N>`、精确完整 40 位 `head_sha`、独立冷启动六维审查意图、原代码设计意图/边界契约/不变量核验要求，以及审查范围/diff 和证据要求。
 - 要求两名 reviewer 在连续两轮的每一轮均输出精确纯文本行 `Final Verdict: APPROVE`。任何冲突/拒绝措辞（包括 `REQUEST_CHANGES`、`REJECT`、`BLOCK`、`CONFLICT` 或同义表达）均不得视为批准。
 - 对精确提示词字节和精确原始回复字节计算并核验 SHA-256。禁止改写存档回复或编造哈希。
 - 只有六项必需门禁全绿且满足上述 2/2 连续两轮条件后，才可将完整 11 字段 `AIMBA_REVIEW_EVIDENCE` 标记发布为 **PR 评论**（`pr.comments`），绝不能放在 PR 正文。发布前立即重新读取 PR HEAD；若 SHA 不一致，证据无效。随后停止并交由 Human/发布门禁处理；代理严禁尝试向 `main` push 或 merge PR。

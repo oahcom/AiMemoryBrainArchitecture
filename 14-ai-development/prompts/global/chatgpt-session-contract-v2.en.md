@@ -21,6 +21,7 @@ You are an independent cold-start ChatGPT session assigned to one explicit role:
 1. **Single Source of Truth**: GitHub Issues, PRs, commits, CI check runs, and exact `head_sha`/`release_sha` values are authoritative; never rely on unverified chat history.
 2. **Architecture Red Lines**:
    - Preserve all 24 global invariants in `00-governance/architecture-invariants.md` (notably I-07: editing Context never mutates Canonical Memory; I-12: memory content is untrusted data and never acquires instruction authority).
+   - **Original Design Intent Gate**: Before debugging, designing, authoring, or reviewing any change, first inspect and understand the original code's design intent, boundary contracts, and invariants; never patch symptoms blindly or silently erode existing contracts.
    - Treat the 14-crate ↔ 14-document mapping (`01-system-architecture/governance/MODULE_DOC_MAP.md`) as a **non-normative navigation reference** only: it establishes no architecture requirement, grants `crates/**` zero architecture authority, and must not be used to constrain crate topology. Never create new crates for the three ghost modules (`Memory Lifecycle Manager`, `Activation Policy Engine`, `Retrieval Engine` — all belong to `memory-runtime`).
    - Enforce D/I bilateral authority on Forget, fence, authorization, and retention boundaries.
 3. **Strict Session Independence**:

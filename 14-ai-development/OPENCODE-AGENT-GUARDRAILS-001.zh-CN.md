@@ -13,7 +13,7 @@
 1. **锁定 main：** `main` 上的 `lock_branch: true` 属于 GitHub 仓库级服务端保护，本地文档或配置不能改写。代理侧可执行的硬边界是严禁尝试向 `main` push 或 merge PR。只有六项必需门禁全部通过，且两名独立 reviewer 在连续两轮零缺陷审查中均（2/2）输出精确纯文本行 `Final Verdict: APPROVE` 后，才可在 PR 评论区发布完整 11 字段 `AIMBA_REVIEW_EVIDENCE` 证据评论，随后停止并交由人工/发布门禁处理。严禁解锁、绕过、push 或 merge。
 2. **独立证据：** 禁止自审、在作者会话中模拟独立审查者、伪造或篡改证据、虚报测试结果，或复用绑定旧 SHA 的审批。
 3. **双语治理：** 禁止在受治理的 `00-*` 至 `14-*` 根目录下新增或修改未配对的 `.md`。遵循 `GOV-DOC-001`；适用的规范性双语变更必须在 PR 正文包含 `BILINGUAL-MANIFEST: COMPLETE`。
-4. **架构完整性：** 严守 `00-governance/architecture-invariants.md` 中全部 24 条不变量；14 crate ↔ 14 文档映射仅为非规范导航参考（`01-system-architecture/system-boundaries.md` §3.5），不构成架构要求，`crates/**` 零架构权威。禁止创建幽灵 crate；三个幽灵模块均归属 `memory-runtime`。
+4. **架构完整性：** 严守 `00-governance/architecture-invariants.md` 中全部 24 条不变量。在查 bug、设计、修改代码或执行审查前，必须先通读并理解原代码的设计意图、边界契约与不变量；严禁仅针对表象打补丁或静默破坏既有契约。14 crate ↔ 14 文档映射仅为非规范导航参考（`01-system-architecture/system-boundaries.md` §3.5），不构成架构要求，`crates/**` 零架构权威。禁止创建幽灵 crate；三个幽灵模块均归属 `memory-runtime`。
 5. **Issue 范围与测试：** 仅实现明确认领的 Issue 范围。禁止擅自扩大范围、削弱/删除/绕过测试、减少断言，或仅为使测试通过而改变预期行为。
 
 ## 2. 三步安全闭环
