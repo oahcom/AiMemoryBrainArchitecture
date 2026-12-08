@@ -59,6 +59,8 @@ document_metadata:
 - 权威说明：本文仍为待重新批准的候选规范。`SQLiteDurabilityProfile-V1` 仅为 Phase 1 设计冻结；本文不宣称运行时实现符合性、崩溃/断电证据或生产级持久性。
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
+- 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
+- 源版本：f05fe643c8cad125f8eb7e57734f9d5bb27c4d2d
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 
@@ -124,6 +126,27 @@ document_metadata:
 | 4. 双方/协调器结果均未知 | 隔离操作；拒绝受影响的读取与发布 | 使用原 ID/Digest 进行经过认证的决议查询与参与者协调 | 在唯一持久决议及所有必要参与者结果得到证明前保持 UNKNOWN 并 Fail-closed |
 
 协调器 `COMMIT_WON` 决议不等于已发布。只有所有必要参与者提交均已持久化，且匹配的 Storage Visibility Pointer 与 PublicationReceipt 已重新读取后，才允许可见。在此之前，并发 Reader、Index、Cache、Snapshot 和 Delivery 路径均必须保持零可见。不得通过猜测或创建替代事务身份来解决未知结果。
+
+#### 2.4.1 运行期四类故障确定性裁决表
+
+| 运行期故障类别 | 可见性不变量 | 确定性恢复与对账动作 | Fail-closed / 禁止规则 |
+|---|---|---|---|
+| 1. Producer 崩溃（含 P2-01：E 持有 `ACCEPTED` 回执而 Owner D 确认无 Registration 记录） | 已 Prepare 或已暂存字节 MUST 对普通读取、索引、缓存、快照与投递保持隐藏。 | 使用原 Operation ID/Digest 与稳定幂等键向对应权威查询；针对 P2-01，先获取 Owner D 持久化的“从未准入”证明再回滚清理未绑定暂存产物，并记录规范终态证据。 | 恢复流程 MUST NOT 仅凭进程死亡、超时或缺失 ACK 推断中止，且 MUST NOT 以协调器决议替代 Owner D 的 Registration 权威。 |
+| 2. Storage 预提交崩溃（已写入预备字节/Intent 行但持久提交尚未跨越持久性屏障前崩溃） | 不完整、撕裂或未跨屏障的 `PREPARED_HIDDEN` 写入在重启与重放后 MUST 保持不可见。 | 校验 WAL/检查点完整性，按原 GID/Operation ID/Digest 解析唯一持久终态决议；持久 COMMIT 时幂等前滚全部原参与者，持久 ABORT 时全部回滚。 | Storage MUST NOT 将未跨屏障字节作为已提交对外暴露，且 MUST NOT 将语义不明的崩溃切面静默转为已提交或假定已中止。 |
+| 3. Index 滞后（Owner F 派生索引落后于规范 CommitCursor 或 ForgetFence） | 滞后或落后于 Fence 的派生索引在新鲜度敏感或权威查询下 MUST Fail-closed，并确保 `Prepare-Hidden` 数据不可见。 | Owner F 单向消费不可变单调推进的 `IndexWatermark` 事件，并严格在当前 Fence 过滤之后执行追平或重建。 | 派生索引 MUST NOT 暴露 Fence 之前或 `Prepare-Hidden` 数据，且 Owner F MUST NOT 回调或门控上游 D/E 发布。 |
+| 4. 租约过期（工作节点 `LeaseId` 或 fencing-token 租约触发 `LEASE_EXPIRED`） | 租约过期的工作在获授权继任者对原操作身份完成对账前 MUST 保持隐藏。 | 隔离旧租约持有者，保留原 `WorkItemId`/Operation ID/Digest，分配新的 `AttemptId`/`LeaseId`，并在重试或对账前重新校验当前 D Fence 与 I `PermissionEpoch`。 | 租约过期 MUST NOT 被视为工作终态或中止证明，且恢复流程 MUST NOT 签发替代 Operation ID/Digest 以绕过未决 `UNKNOWN` 结果。 |
+
+#### 2.4.2 五方权威边界、DM-14 归档覆盖优先级与唯一状态机指针
+
+在 Phase 1 单一 I Policy Domain 范围内，`Prepare-Hidden` 可见性与恢复的五方边界划分如下：
+
+- **Owner D：** MUST 保留唯一逻辑 ForgetFence、Producer Barrier、Registration 账本与规范 CommitCursor 权威。
+- **Owner E：** MUST 保留编译域/工作状态、`ACCEPTED` 回执与 compile-intent 权威。
+- **Owner F：** MUST 保持只读下游检索/索引消费者角色，在持久发布完成前对 `Prepare-Hidden` 字节零可见。
+- **Owner I：** MUST 保留独立 Policy Domain 授权、`PermissionEpoch`、防回滚 Witness 治理与 JF-10 协调器决议权威。
+- **Storage（物理存储执行角色；不构成 Owner A–I 之外的第十个 Owner）：** 仅提供已约定的物理原子持久化、可见性指针门控、持久回执与恢复证据，不具备领域裁决权威。
+
+**DM-14 归档覆盖优先级与唯一状态机指针：** 指定 `04-memory-compiler/compiler-state-and-producer-admission.md` §2 为唯一权威编译与发布状态机指针，并指定本 §2.4 为权威的物理 `Prepare-Hidden` 可见性与崩溃恢复裁决契约。二者共同覆盖 DM-14 冻结历史归档（`04-memory-compiler/phase-*.md`）中任何历史或分歧的状态/可见性表述；上述冻结归档仅作为只读兼容性参考保留，MUST NOT 定义独立状态转换系统或覆盖本现行契约。
 
 ## 3. WAL、检查点与崩溃恢复
 
