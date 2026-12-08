@@ -84,12 +84,12 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-1017/session-evidence.md"
     relationship: evidence
-  - path: "scripts/ci/release_train.py"
-    relationship: implementation
-  - path: "scripts/ci/release_train_integration.py"
-    relationship: implementation
-  - path: "scripts/ci/test_release_train_integration.py"
-    relationship: implementation
+  # Retired release-train script/test paths (scripts/ci/release_train.py,
+  # scripts/ci/release_train_integration.py, scripts/ci/test_release_train_integration.py)
+  # were removed by PR #3008 (commit a8d74d24). Retain the governing PR/release-train
+  # reference document outside work-items/ to satisfy documentation-link rule C3.
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: reference
 
 session_evidence:
   - role: implementation_authoring
@@ -111,6 +111,11 @@ implementation:
     base diagnostics into the release-train driver. Superseded-integration
     diagnostics detect both shared closing Issues and normalized changed-file
     path overlaps; missing changed-file metadata remains backward compatible.
+    Note: scripts/ci/release_train.py, scripts/ci/release_train_integration.py,
+    and scripts/ci/test_release_train_integration.py were retired and removed
+    by PR #3008 (commit a8d74d24); their paths were pruned from documentation[]
+    under Issue #3052 and 14-ai-development/PR-GOVERNANCE-001.md is retained as
+    the external governance reference.
   files_changed:
     - "scripts/ci/release_train_integration.py"
     - "scripts/ci/release_train.py"
