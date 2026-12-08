@@ -46,7 +46,7 @@ document_metadata:
 # OpenCode Agent Guardrails 001
 
 - Document ID: OPENCODE-AGENT-GUARDRAILS-001
-- Version: 1.1
+- Version: 1.2
 - Status: ACTIVE
 
 **Chinese counterpart / 中文对应文档:** [OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md](OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md)
@@ -95,6 +95,15 @@ opencode run "$(cat 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md 14-
 
 Do not proceed with implementation unless the three instruction documents have been loaded/read; if the command is unavailable, open `opencode` and paste the same concatenated contents as the first instruction message.
 
+
+## 6. Windows OpenCode Command Execution Guardrail (F-01)
+
+When executing any command in a Windows OpenCode session that contains `$`, `$_`, pipes (`|`), or nested quotes, **never** use inline `powershell -Command '...'` nested escaping; the outer shell expands and strips `$_`, backticks, and double quotes prematurely, causing repeated retry failures.
+
+Always use the script-file execution pattern instead:
+1. Write the complete script first to `C:\Users\Administrator\AppData\Local\Temp\opencode\*.ps1` or `C:\Users\Administrator\AppData\Local\Temp\opencode\*.py`;
+2. Execute it via `powershell -File <script_path>` or `python -X utf8 <script_path>`;
+3. Keep this guardrail aligned with the L0 dispatch-envelope requirement in `gemini-l0-orchestrator-contract-v1.{en,zh-CN}.md`.
 
 ## AIMBA_REVIEW_EVIDENCE Schema (11 Fields)
 

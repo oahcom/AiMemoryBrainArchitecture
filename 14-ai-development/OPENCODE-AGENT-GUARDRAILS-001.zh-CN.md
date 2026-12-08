@@ -46,7 +46,7 @@ document_metadata:
 # OpenCode Agent 护栏 001
 
 - 文档编号：OPENCODE-AGENT-GUARDRAILS-001
-- 版本：1.1
+- 版本：1.2
 - 状态：ACTIVE
 
 **English counterpart / 英文对应文档:** [OPENCODE-AGENT-GUARDRAILS-001.en.md](OPENCODE-AGENT-GUARDRAILS-001.en.md)
@@ -95,6 +95,15 @@ opencode run "$(cat 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md 14-
 
 只有确认已加载/阅读这三份指令文档后才能开始实现；若命令不可用，则启动 `opencode`，并将同样拼接的完整内容作为第一条指令消息粘贴。
 
+
+## 6. Windows OpenCode 命令执行护栏（F-01）
+
+在 Windows OpenCode 会话中执行任何包含 `$`、`$_`、管道（`|`）或嵌套引号的命令时，**严禁**使用内联 `powershell -Command '...'` 嵌套转义，以防外层 shell 提前展开并吞掉 `$_`、反引号或双引号导致反复试错。
+
+必须采用脚本文件落盘执行模式：
+1. 先将脚本完整写入 `C:\Users\Administrator\AppData\Local\Temp\opencode\*.ps1` 或 `C:\Users\Administrator\AppData\Local\Temp\opencode\*.py`；
+2. 再通过 `powershell -File <脚本路径>` 或 `python -X utf8 <脚本路径>` 执行；
+3. 该约束与 `gemini-l0-orchestrator-contract-v1.{zh-CN,en}.md` 中的 L0 派工信封要求保持一致。
 
 ## AIMBA_REVIEW_EVIDENCE 证据 Schema（11 个字段）
 
