@@ -26,7 +26,7 @@ document_metadata:
 本台账记录 RT-01–RT-20 对照 V3 冻结契约（`13-engineering-decisions/architecture-freeze-v3-contract.md`）的实证覆盖判定、双注册器实测状态及 Rust 侧待解冻债务。本文件严格遵守诚实度铁律（Fail-Closed Integrity）：执行报告 `PASSED`、编译通过或 CI 绿灯均不等同于 V3 完整覆盖（`PROVEN`）。
 
 - **关联单据**：父单 #2620、P0 治理校准子单 #3011、Umbrella Issues #1865–#1874。
-- **审计基线 SHA**：`c9d28bb1faf96c562217fe6f2aa258799a106e40`（`origin/release/2026-12-08`，严格 `0 crates/**` 纯架构校准）。
+- **Rust 源码审计基线 SHA**：`c9d28bb1faf96c562217fe6f2aa258799a106e40`（`crates/**` 零改动；该历史基线原注册器为 20 `TRUE`，下文实测汇总为 PR #3015 校准后的实时状态）。
 - **两档独立判定**：
   - `PROVEN`：在精确基线 SHA 上有可定位的真实测试与执行记录，完整覆盖该 RT 全部 V3 冻结要求，无同义反复、无跳测、无生产路径绕过。
   - `PARTIAL`：存在部分测试或静态证据，但至少一项 V3 要求存在明确缺口、局部/纯伪覆盖或 Rust 侧未闭合债务（旧 `NO-TEST-EXISTS` / `PENDING` 均归入 `PARTIAL` 并逐条登记缺口）。
@@ -48,7 +48,7 @@ document_metadata:
 | P0-5 | `bmcp-server` 生产读取绕过 `memory-runtime::VerifiedReadAuthority`（`crates/bmcp-server/Cargo.toml:7-12` 未依赖 `memory-runtime`，`sqlite_memory_read.rs:20-26,124-133` 直连 Storage 且硬编码 `signature_status: Unchecked`） | 在 `rt_contract.json` 与本台账中将受影响的 `RT-03`/`RT-05`/`RT-06`/`RT-15`/`RT-16`/`RT-17` 全部如实降级登记 | 解除架构冻结后将 `bmcp-server` 生产读路径切换至 `VerifiedReadAuthority`（#1872/#1866） |
 | P0-6 | `.github/workflows/arch-gates.yml:59-74` 重复运行 `test_check_rt_contract.py` 两遍却从未执行 `check_rt_contract.py`；双注册器在 `RT-01`/`RT-05`/`RT-12`/`RT-14` 目标分裂；`test_rt_19_crate_layering.py:108-116` 不可解析 base 时 `SkipTest` 退出 0 | **已根因修复**：去重并接入 `check_rt_contract.py` 对账（`exit 1`/`3` 阻断 CI，`exit 0`/`2` 如实放行）；统一 `RT-01`/`RT-05`/`RT-12`/`RT-14` 目标（含防回滚 anchor 测试）；`test_rt_19_crate_layering.py` 改为 fail-closed `AssertionError`/`self.fail` | 待 Rust 侧债务全部闭合后将 `check_rt_contract.py` 收紧为仅 `exit 0` 放行 |
 
-## 3. RT-01–RT-20 独立覆盖汇总（校准基线 `c9d28bb1faf96c562217fe6f2aa258799a106e40`）
+## 3. RT-01–RT-20 独立覆盖汇总（基于源码基线 `c9d28bb1faf96c562217fe6f2aa258799a106e40` 的 PR #3015 校准态）
 
 - **独立覆盖裁决**：**`PROVEN=1`（仅 `RT-04`），`PARTIAL=19`（含 18 项半覆盖 + 1 项纯伪覆盖 `RT-08`）**。
 - **`check_rt_contract.py` 对账状态**：**`PASS=1`（`RT-04`），`FAIL=0`，`UNVERIFIED=19`**（退出码 `2`：所有 20 条注册命令均实际执行且返回 0 与预期标记，19 条因 `coverage_complete: false` 如实保持 `UNVERIFIED`）。

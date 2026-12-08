@@ -26,7 +26,7 @@ document_metadata:
 This ledger records the source-verified coverage verdicts, dual-registry execution states, and deferred Rust-side debt for RT-01–RT-20 against the V3 frozen contract (`13-engineering-decisions/architecture-freeze-v3-contract.md`). It enforces Fail-Closed Integrity: a `PASSED` gate report, successful compilation, or green CI workflow never substitutes for complete V3 contract coverage (`PROVEN`).
 
 - **Tracked issues**: Parent #2620, P0 governance calibration sub-issue #3011, Umbrella Issues #1865–#1874.
-- **Audit baseline SHA**: `c9d28bb1faf96c562217fe6f2aa258799a106e40` (`origin/release/2026-12-08`, strict `0 crates/**` pure-architecture calibration).
+- **Rust source-audit baseline SHA**: `c9d28bb1faf96c562217fe6f2aa258799a106e40` (`0 crates/**` touched; that historical commit still held 20 `TRUE` in `rt_contract.json`, while the live summary below reflects the post-calibration PR #3015 state).
 - **Two-tier independent verdicts**:
   - `PROVEN`: Locatable tests and execution records at the exact baseline SHA cover every V3 frozen requirement for the RT with zero tautologies, zero silent skips, and zero production-path bypasses.
   - `PARTIAL`: Verifiable tests or static evidence exist, but at least one V3 requirement retains an explicit gap, local/pure pseudo-coverage, or unclosed Rust-side debt (former `NO-TEST-EXISTS` and `PENDING` tiers collapse into `PARTIAL` with itemized gaps).
@@ -48,7 +48,7 @@ Full 20-RT source audit and independent cold-start adversarial review result: **
 | P0-5 | `bmcp-server` production reads bypass `memory-runtime::VerifiedReadAuthority` (`crates/bmcp-server/Cargo.toml:7-12` omits `memory-runtime`; `sqlite_memory_read.rs:20-26,124-133` reads Storage directly with hardcoded `signature_status: Unchecked`) | Honestly downgraded affected gates (`RT-03`/`RT-05`/`RT-06`/`RT-15`/`RT-16`/`RT-17`) in `rt_contract.json` and bilingual ledgers | Wire `bmcp-server` production reads through `VerifiedReadAuthority` after unfreeze (#1872/#1866) |
 | P0-6 | `.github/workflows/arch-gates.yml:59-74` ran `test_check_rt_contract.py` twice and never ran `check_rt_contract.py`; dual registries diverged on `RT-01`/`RT-05`/`RT-12`/`RT-14`; `test_rt_19_crate_layering.py:108-116` exited `0` via `SkipTest` on unresolvable base | **Root-cause fixed**: deduplicated and wired `check_rt_contract.py` (`exit 1`/`3` fail CI, `exit 0`/`2` pass honestly); unified `RT-01`/`RT-05`/`RT-12`/`RT-14` targets (including anti-rollback anchor tests); `test_rt_19_crate_layering.py` now fails closed via `AssertionError`/`self.fail` | Tighten `check_rt_contract.py` workflow gate to `exit 0` only once Rust debt closes |
 
-## 3. RT-01–RT-20 Independent Coverage Summary (Baseline `c9d28bb1faf96c562217fe6f2aa258799a106e40`)
+## 3. RT-01–RT-20 Independent Coverage Summary (PR #3015 Post-Calibration State on Source Baseline `c9d28bb1faf96c562217fe6f2aa258799a106e40`)
 
 - **Independent verdict counts**: **`PROVEN=1` (`RT-04` only), `PARTIAL=19` (18 partial + 1 pure pseudo-coverage `RT-08`)**.
 - **`check_rt_contract.py` reconciliation**: **`PASS=1` (`RT-04`), `FAIL=0`, `UNVERIFIED=19`** (exit code `2`: all 20 registered commands execute with exit 0 and expected markers; 19 honestly remain `UNVERIFIED` via `coverage_complete: false`).
