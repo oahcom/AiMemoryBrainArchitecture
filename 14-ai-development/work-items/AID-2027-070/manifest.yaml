@@ -1,0 +1,104 @@
+work_item_id: AID-2027-070
+title: "Register PR #3089 Session Evidence for Issue #3082 (evidence-only repair)"
+class: CI-REPAIR
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item adds only provenance records and PR description references.
+  It does not change runtime behavior, CI scripts, governance policy, Rust
+  code, or Issue #3082. No human Owner risk assessment has been recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized evidence-only repair. The current ChatGPT conversation UUID
+  is not available to the execution environment; no session identity is inferred.
+
+date: "2026-12-08"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+
+scope:
+  objective: >-
+    Resolve PR #3089's Session Evidence failure by registering a claimed AID
+    work item and a matching session-evidence record for related Issue #3082,
+    without changing the already-green RT implementation or any protected files.
+  in_scope:
+    - "Create the minimal AID-2027-070 manifest and evidence bundle."
+    - "Record the current prompt and only verifiable session provenance."
+    - "Update the generated Work Item INDEX row if required."
+    - "Point PR #3089 and its #3082 mapping row to this session-evidence file."
+    - "Run the applicable local manifest, registry, and Session Evidence validators."
+  out_of_scope:
+    - "Editing Issue #3082's body or comments."
+    - "Modifying scripts/ci/check_rt_contract.py, scripts/ci/check_rt_gates.py, scripts/ci/test_check_rt_contract.py, or scripts/ci/test_check_rt_gates.py."
+    - "Modifying any Rust source under crates/**."
+    - "Changing governance scripts, workflows, required checks, or branch protection."
+    - "Changing the RT implementation or weakening any validator."
+    - "Merging PR #3089 or changing main."
+  acceptance_criteria:
+    - "AID-2027-070 has an official create-only A claim bound to PR #3089."
+    - "Manifest and session evidence both map the work to Issue #3082."
+    - "PR #3089 declares Work Item ID AID-2027-070 and references this session-evidence file at PR and Issue scope."
+    - "Session identity remains NOT_AVAILABLE unless a verifiable current-session identifier is exposed."
+    - "All applicable local validators pass without changes to validator logic."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-070/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-070/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-070/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-070/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-070/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-070/manifest.yaml"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Evidence registration only. The RT implementation is already present in
+    the existing PR commits; this Work Item adds no code or test logic.
+  files_changed: []
+  tests:
+    - "Local Work Item manifest schema validation."
+    - "Local Work Item registry validation."
+    - "Local Session Evidence validation for PR #3089."
+
+session_evidence:
+  - role: "AI-assisted evidence-only PR session; no RT implementation or independent approval."
+    issue_refs:
+      - "#3082"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-070/prompt-v1.md"
+    executed_prompt_sha256: "08cc51f7dc976b89b6bcdf8e373c34fe5a037b45144bf13509dd3e5cd03465d7"
+    executed_prompt_bytes: 3229
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_AVAILABLE
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-070/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-070/prompt-v1.md"
+prompt_sha256: "08cc51f7dc976b89b6bcdf8e373c34fe5a037b45144bf13509dd3e5cd03465d7"
+prompt_bytes: 3229
+prompt_file_blob_sha: "a152434c235f0ba9a2ff7bef60d996d82f39eade"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — evidence-only registration; no implementation change."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-070/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-070/prompt-v1.md"
+  blocker_reason: "Independent review and Owner acceptance are not claimed by this evidence-only repair."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
