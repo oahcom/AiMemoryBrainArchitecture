@@ -2147,7 +2147,7 @@ def run_state_self_test() -> list[str]:
         for gate in present["gates"]:
             target = root / gate["planned_test_path"]
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text("# placeholder\n", encoding="utf-8")
+            target.write_text("def test_fixture_case():\n    assert True\n", encoding="utf-8")
 
         not_runnable = evaluate_gates(present, root, scan=False)
         counts = state_counts(not_runnable)

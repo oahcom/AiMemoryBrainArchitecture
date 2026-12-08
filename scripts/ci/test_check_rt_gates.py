@@ -909,7 +909,7 @@ class RustBuildRetryTest(unittest.TestCase):
             for row in fixture["gates"]:
                 target = root / row["planned_test_path"]
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text("#[test]\nfn fixture_case() {}\n", encoding="utf-8")
+                target.write_text("def test_fixture_case():\n    assert True\n", encoding="utf-8")
 
             def legacy_runner(discovered, repo_root):
                 return (gate.STATE_PASSED, "legacy fake runner")
