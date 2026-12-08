@@ -43,7 +43,7 @@ document_metadata:
 # 历史 Schema 退场与校验器收敛治理契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- 源版本：da2389105bf01077e42dbae4683c58ab4b83a42d
+- 源版本：2acc4cd47889cec83e2725306300a791cc57da9a
 - 对应英文：[Historical Schema Retirement and Validator Governance](../../en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **权威与范围：** `08-bmcp-protocol/` 下的协议目录治理契约，追踪 Issue #3132（关联 #1873、#3104、#3122）。本文件**不引入第二套平行生命周期状态机**，而是将历史 Schema 冻结、退场与校验器收敛规则严格投影至 `08-bmcp-protocol/version-lifecycle-state-machine.md` 定义的权威 **六态 BMCP 生命周期** 与机器登记簿 `08-bmcp-protocol/version-release-policy.yaml`。
@@ -67,7 +67,7 @@ document_metadata:
 | `Superseded` | 冻结（只读；禁止运行时准入） | 运行时入口 Fail-closed 拒绝；移出活跃校验器扩展面；仅保留替代指向与历史审计只读映射 | 历史审计只读映射与离线归档完整性校验就绪后方可进入 `Archived` |
 | `Archived` | 冻结只读终态归档 | 仅离线审计/溯源完整性校验；零运行时分发；严禁重新激活或回退 | 终态（无出边迁移） |
 
-**严禁对 `1.2.0`–`1.2.16` 自动推断退场：** 依据 `version-lifecycle-state-machine.md` §4，严禁仅凭 SemVer 大小、文件时间或目录排序将 `1.2.0`–`1.2.16` 自动判为 `Deprecated`、`Superseded` 或 `Archived`。任何历史制品的退场均须 Owner H 与 Owner A 正式联合裁决并逐条写入 `version-release-policy.yaml` 的有效 `supersession_records`。
+**严禁对 `1.2.0`–`1.2.16` 自动推断退场：** 依据 `version-lifecycle-state-machine.md` §4，严禁仅凭 SemVer 大小、文件时间或目录排序将 `1.2.0`–`1.2.16` 自动判为 `Deprecated`、`Superseded` 或 `Archived`。将历史制品迁入 `Deprecated` 须由 Owner H 与 Owner A 联合签署弃用公告并明确兼容窗口条件（不要求也不自动创建 supersession 记录）；迁入 `Superseded` 则必须具备 Owner H 与 Owner A 正式联合裁决、持续生效的 Admission Close Fence、零在途证明、兼容窗口关闭证明，以及写入 `version-release-policy.yaml` 的有效 `supersession_records`。
 
 ## 3. 校验器收敛标准
 

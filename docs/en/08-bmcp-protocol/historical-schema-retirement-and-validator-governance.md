@@ -43,7 +43,7 @@ document_metadata:
 # Historical Schema Retirement and Validator Convergence Governance
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- Source revision: da2389105bf01077e42dbae4683c58ab4b83a42d
+- Source revision: 2acc4cd47889cec83e2725306300a791cc57da9a
 - Chinese counterpart: [历史 Schema 退场与校验器收敛治理契约](../../zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **Authority & Scope:** Protocol directory governance contract under `08-bmcp-protocol/` tracking Issue #3132 (related: #1873, #3104, #3122). This document **does not introduce a parallel lifecycle state machine**; it projects historical schema freeze, retirement, and validator convergence rules strictly onto the authoritative **6-state BMCP lifecycle** defined in `08-bmcp-protocol/version-lifecycle-state-machine.md` and the machine-checked registry `08-bmcp-protocol/version-release-policy.yaml`.
@@ -67,7 +67,7 @@ To prevent `08-bmcp-protocol/` from unbounded directory bloat without violating 
 | `Superseded` | Frozen (read-only; runtime ingress prohibited) | Runtime ingress rejected fail-closed; excluded from active validator expansion; retains supersession pointer and read-only audit mapping | Historical audit read-only mapping and offline archive integrity check ready to enter `Archived` |
 | `Archived` | Frozen terminal read-only archive | Offline audit/provenance integrity check only; zero runtime dispatch; cannot reactivate or roll back | Terminal state (no outgoing transitions) |
 
-**No Automatic Inference for `1.2.0`–`1.2.16`:** Per `version-lifecycle-state-machine.md` §4, historical versions `1.2.0`–`1.2.16` MUST NOT be automatically classified as `Deprecated`, `Superseded`, or `Archived` based on SemVer ordering, file timestamps, or directory listing. Retirement of any historical artifact requires explicit Owner H + Owner A joint adjudication and valid `supersession_records` entries in `version-release-policy.yaml`.
+**No Automatic Inference for `1.2.0`–`1.2.16`:** Per `version-lifecycle-state-machine.md` §4, historical versions `1.2.0`–`1.2.16` MUST NOT be automatically classified as `Deprecated`, `Superseded`, or `Archived` based on SemVer ordering, file timestamps, or directory listing. Transitioning any historical artifact to `Deprecated` requires an Owner H + Owner A joint deprecation notice with compatibility-window conditions (without requiring or creating a supersession record); transitioning to `Superseded` requires explicit Owner H + Owner A joint adjudication, an active Admission Close Fence, zero in-flight proof, compatibility-window closure proof, and valid `supersession_records` entries in `version-release-policy.yaml`.
 
 ## 3. Validator Convergence Standards
 
