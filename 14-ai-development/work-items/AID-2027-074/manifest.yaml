@@ -1,0 +1,81 @@
+work_item_id: AID-2027-074
+title: "Register PR #3050 Session Evidence for Issue #3039 (Wave-4 stale Approved retirement (03-memory-brain forget-fence))"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item adds only provenance records and PR description references
+  for PR #3050 (Issue #3039). It does not change runtime behavior, Rust
+  code, CI validators, or Issue #3039. No human Owner risk assessment has been
+  recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized evidence-only registration for PR #3050 (Issue #3039).
+  Worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc is recorded verbatim below.
+
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+
+scope:
+  objective: >-
+    Resolve PR #3050's Session Evidence Work Item ID blocker by registering
+    a dedicated officially claimed AID work item (AID-2027-074) and matching
+    session-evidence record for Issue #3039 without reusing AID-2027-066.
+  in_scope:
+    - "Create the minimal AID-2027-074 manifest, prompt snapshot, and session-evidence bundle."
+    - "Bind PR #3050 and its #3039 mapping row to AID-2027-074 and its session-evidence file."
+  out_of_scope:
+    - "Editing Issue #3039 body or comments."
+    - "Modifying any existing documentation remediation or script files in PR #3050."
+    - "Reusing AID-2027-066 or weakening any CI gate."
+  acceptance_criteria:
+    - "AID-2027-074 has an official A claim and B projection bound to PR #3050."
+    - "Manifest and session evidence both map to Issue #3039 with verified worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc."
+    - "Session Evidence and Work-item claim uniqueness pass on PR #3050."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-074/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-074/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-074/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-074/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-074/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-074/manifest.yaml"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Evidence registration only. The Wave-4 stale Approved retirement (03-memory-brain forget-fence) remediation changes are already
+    present in the existing PR #3050 commits.
+  files_changed: []
+  tests:
+    - "Local Work Item registry and placeholder validation."
+    - "GitHub-backed Session Evidence validation for PR #3050."
+
+session_evidence:
+  - role: "AI-assisted PR #3050 session evidence registration for Issue #3039; no independent approval."
+    issue_refs:
+      - "#3039"
+    implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-074/prompt-v1.md"
+    executed_prompt_sha256: "40efbf5c6643edd8bc2925344bb14a2288f9a4e177754bdaaf5a8a6a0d43d7d1"
+    executed_prompt_bytes: 714
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-074/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-074/prompt-v1.md"
+prompt_sha256: "40efbf5c6643edd8bc2925344bb14a2288f9a4e177754bdaaf5a8a6a0d43d7d1"
+prompt_bytes: 714
+prompt_file_blob_sha: "73d94787d1c1594620093ac0bec6341b96f0c73b"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
