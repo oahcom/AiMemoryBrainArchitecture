@@ -1332,6 +1332,7 @@ def run_rust_target(
 
 def run_python_target(
     relative: str,
+    cases: list[str],
     repo_root: Path,
 ) -> tuple[Any, ...]:
     """Run one pytest target; zero collected cases is never a pass."""
@@ -1342,7 +1343,7 @@ def run_python_target(
         "-m",
         "pytest",
         str(repo_root / relative),
-        "-q",
+        "-v",
     ]
     rendered = shlex.join(command)
     started = time.monotonic()
@@ -1399,10 +1400,25 @@ def run_python_target(
         "stderr": completed.stderr or "",
     }
 
-    if re.search(r"\b[1-9]\d* passed\b", completed.stdout or ""):
+    executed = set(re.findall(
+        r"::(test_[A-Za-z0-9_]+)(?:\[[^\]]*\])?\s+(?:PASSED|FAILED|SKIPPED)",
+        completed.stdout or "",
+    ))
+    missing = [name for name in cases if name not in executed]
+    if missing:
+        return (
+            STATE_NOT_RUNNABLE,
+            f"{relative}: pytest did not execute declared case(s): {', '.join(missing)}",
+            rendered,
+            0,
+            duration_ms,
+            [attempt],
+        )
+
+    if executed and re.search(r"\b[1-9]\d* passed\b", completed.stdout or ""):
         return (
             STATE_PASSED,
-            f"{relative}: pytest reported passed cases",
+            f"{relative}: executed {', '.join(sorted(executed))}",
             rendered,
             0,
             duration_ms,
@@ -1448,6 +1464,7 @@ def run_discovered_tests(
         elif target.suffix == ".py":
             record = run_python_target(
                 relative,
+                cases,
                 repo_root,
             )
         else:

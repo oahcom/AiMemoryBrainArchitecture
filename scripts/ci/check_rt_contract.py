@@ -523,7 +523,9 @@ def reconcile_gate_report(registry, report_path, repo_root):
     counts = {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0}
     for result in results:
         counts[result["state"]] += 1
-        print(_format_result(result))
+        print("{} | {:10s} | {}".format(
+            result["id"], result["state"], result["reason"]
+        ))
     print("RT CONTRACT SUMMARY: pass={} fail={} unverified={}".format(
         counts["PASS"], counts["FAIL"], counts["UNVERIFIED"]
     ))
