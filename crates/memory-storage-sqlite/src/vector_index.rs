@@ -856,7 +856,7 @@ impl SqliteVectorIndex {
                         CanonicalFenceTargetKind::Version,
                         version_id.as_str(),
                     )
-                .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?;
+                    .map_err(|error| VectorIndexError::Sqlite(format!("{error:?}")))?;
 
             if is_fenced
                 || canonical_cursor > query.required_commit_cursor

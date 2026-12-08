@@ -53,9 +53,9 @@ document_metadata:
 - Document ID: D-CURSOR-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: Current source: ../../../03-memory-brain/commit-cursor-semantics.md; source revision b9d04b21050c07f2d65b8e609103c7aa8de40242.
+- Source revision: a454d694581626f268fe2b622cd77c31a7b83d6a
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
-- Source: [03-memory-brain/commit-cursor-semantics.md](../../../03-memory-brain/commit-cursor-semantics.md) (canonical root source).
+- Source: [Normative source specification](../../../03-memory-brain/commit-cursor-semantics.md).
 - Chinese counterpart: [Canonical Commit 与 Cursor 语义](../../zh-CN/03-memory-brain/commit-cursor-semantics.md)
 - Owner: Session D — Memory Brain Principal Architect (canonical cursor authority only)
 - Status: D canonical semantics DECIDED; storage-engine implementation and E/F/G consumer conformance OPEN

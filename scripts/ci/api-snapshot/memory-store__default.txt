@@ -3,6 +3,7 @@ pub mod memory_store
 pub use memory_store::IndexPartitionKind
 pub use memory_store::IndexWatermark
 pub use memory_store::MemoryStorage
+pub use memory_store::PersistedIndexWatermark
 pub use memory_store::PrepareRequest
 pub use memory_store::PublicationState
 pub mod memory_store::composition

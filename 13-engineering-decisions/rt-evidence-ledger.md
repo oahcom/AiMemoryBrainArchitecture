@@ -46,16 +46,16 @@ document_metadata:
 - 旧 `NO-TEST-EXISTS` 不再作为独立档位。若对应要求没有测试或其他可接受证据，应归入 `PARTIAL`，并明确写出“无测试/无证据”的具体子要求。
 - 旧 `PENDING` 不再作为独立档位。若测试存在但未执行、无法执行，或执行结果无法证明要求，应归入 `PARTIAL`，并记录未执行原因或未验证边界。
 - 旧 `PROVEN` 只有在本轮重新核验后仍满足完整覆盖要求时，才可保留为 `PROVEN`。
-- 注册器 `Passed`、`coverage_complete=true`、CI workflow 成功和本文件的 `PROVEN` 是不同概念，必须分别记录，不得互相替代。
+- 执行报告 `PASSED`、`coverage_complete=true`、CI workflow 成功和本文件的 `PROVEN` 是不同概念，必须分别记录，不得互相替代。
 - `UNVERIFIED` 是注册器或执行报告中的状态，不是本文件的第三种判定档位。若注册器为 `UNVERIFIED`，但其他精确 SHA 的测试源码和实际执行证据足以证明完整覆盖，本文件可以独立判为 `PROVEN`；必须同时保留注册器状态及其原因。
 
 ### 1.2 保鲜规则（防腐烂）
 
 本台账是绑定精确 commit 的证据快照，不是持续事实。任何后续变更都必须能判断它是否过期。
 
-1. **精确 SHA 绑定**：每条 `Last verified` 必须写完整 40 位 commit SHA，且必须等于本条证据实际核验的基线。不得使用短 SHA、`main`、`HEAD`、日期或“最近”等替代值。本轮基线为 `40afc35eb83761aa0f64dac893198bb064542a49`。
-2. **同 PR 刷新**：任何 PR 触及本台账引用的实现、测试、注册器、检查脚本或 workflow 时，必须在同一 PR 中刷新受影响的证据、判定和 `Last verified`。不得只修改实现而保留旧证据。
-3. **路径触及失效规则**：某条证据的 `Last verified` 之后，只要其引用路径发生变更，该条证据就必须重新核验；不得因为测试函数名未变而假定测试语义未变。
+1. **精确 SHA 绑定**：每条 `Last verified` 必须写完整 40 位 commit SHA，且必须等于本条证据实际核验的基线。不得使用短 SHA、`main`、`HEAD`、日期或“最近”等替代值。本台账历史 M20 审查基线为 `40afc35eb83761aa0f64dac893198bb064542a49`（仅对应 Issue #2620 源码覆盖审查快照，不代表后续 PR 的实时门禁运行）。
+2. **同 PR 刷新**：任何 PR 触及本台账引用的实现、测试、注册器、检查脚本或 workflow 时，必须在同一 PR 中刷新受影响的证据、判定和 `Last verified`；若 PR 仅移除 `rt_gates.json` 伪状态字段而未改动 `crates/**` 或 RT 测试目标（如 PR #2974），严禁伪造未生成的新 Run ID 或覆写历史审查 SHA，须明确以当前 `head` 的实时 `check_rt_gates.py --run` 及 `rt-gates-report.json` 实测为准。
+3. **路径触及失效规则**：某条证据的 `Last verified` 之后，只要其引用路径发生变更，该条证据就必须重新核验；不得因为测试函数名未变而假定测试语义未变，也不得以历史基线 `40afc35eb83761aa0f64dac893198bb064542a49` 的旧报告替代当前 PR `head` 的实时门禁实测。
 4. **提交数量阈值**：作为额外保鲜告警，统计每条 `Last verified` 之后触及其引用路径的提交数。达到或超过 10 个提交时，该条标记为需要刷新；该阈值是告警，不替代路径变更检查，也不自动证明证据失效。
 5. **注册器差异保留**：`rt_contract.json`、`rt_gates.json`、检查脚本、workflow 与本台账的独立判定必须分开记录。若它们之间存在状态或覆盖差异，必须保留差异及根因，不得通过修改台账文字将差异抹平。
 6. **失败与跳过不可折算为通过**：测试返回 0 但执行了 0 个测试、过滤掉目标测试、benchmark 场景 `SKIPPED`、只编译未执行，均不得作为对应行为已通过的证据。
@@ -70,7 +70,7 @@ document_metadata:
 - GitHub MCP：已按上述 SHA 读取 V3 冻结契约、中文与英文既有台账、`scripts/ci/rt_contract.json`、`scripts/ci/check_rt_contract.py`、`scripts/ci/rt_gates.json`、`scripts/ci/check_rt_gates.py` 及 RT-01–RT-20 指定测试源码。
 - 远程执行节点：`vm-43-ubuntu`。
 - 独立 worktree：`/tmp/rt2620-audit-40afc35`。
-- worktree 基线：`git rev-parse HEAD` 返回 `40afc35eb83761aa0f64dac893198bb064542a49`；审查开始时 `git status --short --branch` 显示工作树干净。
+- worktree 基线：历史 Issue #2620 审查时 `git rev-parse HEAD` 返回 `40afc35eb83761aa0f64dac893198bb064542a49` 且工作树干净；该历史基线与后续 PR #2974 在当前 `head` 上执行的实时门禁验证 Run 严格区分。
 - 工具链：VM 提供 Python 3 与 Cargo；Cargo 位于 `/home/ubuntu/.cargo/bin`。为避免改动仓库及污染工作目录，执行时将 `TMPDIR` 指向 `/var/tmp/rt2620-tmp`，将 `CARGO_TARGET_DIR` 指向 `/var/tmp/rt2620-cargo-target`。
 - 本轮执行没有修改仓库实现、测试、注册器或 workflow 文件。
 
@@ -118,19 +118,22 @@ RT SUMMARY: passed=20 failed=0 not_runnable=0 path_missing=0 registered_pending=
 RT gate evaluation: PASS (passed=20 failed=0 not_runnable=0 path_missing=0 registered_pending=0; 20/20 recorded runs)
 ```
 
-该执行报告绑定的 `commit_sha` 为：
+上述历史实测报告绑定的审查基线 `commit_sha` 为（仅属 Issue #2620 历史快照，不代表 PR #2974 当前 `head` 的实时 CI Run）：
 
 ```text
 40afc35eb83761aa0f64dac893198bb064542a49
 ```
 
-这证明 `rt_gates.json` 中登记的 20 个测试目标均产生了成功执行记录。它不证明每个目标覆盖了 V3 对应 RT 的全部子要求；测试函数选择、断言内容和未覆盖的契约边界仍按源码逐项审查。
+这仅证明历史审查基线 `40afc35eb83761aa0f64dac893198bb064542a49` 上 `rt_gates.json` 登记的 20 个测试目标均产生了成功执行记录，不代表每个目标覆盖了 V3 对应 RT 的全部子要求；测试函数选择、断言内容和未覆盖的契约边界仍按源码逐项审查。
+
+按 §1.2 口径，PR #2974 不伪造未生成的新 Run ID，也不以 `40afc35eb83761aa0f64dac893198bb064542a49` 历史快照冒充当前验证：`rt_gates.json` 已删除每条的 `status` 与 `evidence_run_url`，注册器不再保存第二种真值。任何当前 PR 或分支的实时门禁状态均以 `check_rt_gates.py --run` 实时输出及其 `rt-gates-report.json` artifact 实测为准（GitHub Actions `pull_request` 工作流检出合成合并提交 `refs/pull/<n>/merge` 并记录其 `commit_sha`，直推/本地运行记录当前 `HEAD`）；本文件、注册器注释或任何历史记录都不能把红判成绿。
 
 特别说明：
 
 - RT-03、RT-14、RT-18 在 `rt_contract.json` 中没有可执行 command，但在 `rt_gates.json` 中有测试目标，并由本次 `check_rt_gates.py --run` 执行。
 - RT-20 在 `rt_contract.json` 中有 command；其 command 所执行的 crate graph 测试与 NT-10 runtime 压力场景不是同一覆盖范围。
-- `rt_gates.json` 的 `20/20` 是注册目标执行结果，不是本台账的 `20/20 PROVEN`。
+- `rt-gates-report.json` 的 `20/20` 是注册目标执行结果，不是本台账的 `20/20 PROVEN`。
+- 本文件正文里引用的 `rt_gates.json:NN-MM` 行号是删除 `status` / `evidence_run_url` 之前的位置；删除后每个 gate 块向上偏移，行号仅作历史定位，判定以 gate `id` 为准。
 
 ### 2.4 RT-06 / RT-07 专用测试的独立实测
 
@@ -206,31 +209,31 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 “注册器状态”同时列出两套注册器，避免把不同执行入口的状态混为一谈：
 
 - `contract`：`scripts/ci/rt_contract.json` 经 `check_rt_contract.py` 得出的状态。
-- `gates`：`scripts/ci/rt_gates.json` 经 `check_rt_gates.py --run` 得出的状态。
-- `Passed` / `PASS` / `UNVERIFIED` 均是注册器自身状态，不是本台账 verdict。
+- `gates`：`check_rt_gates.py --run` 对 `scripts/ci/rt_gates.json` 的实时判定，由 `rt-gates-report.json` artifact（含 `commit_sha`）记录；注册器自身不再保存状态字段。
+- `PASSED`（来自实时 `check_rt_gates.py --run` 及其 `rt-gates-report.json` 输出报告，非 `rt_gates.json` 静态字段）/ `PASS` / `UNVERIFIED` 均是门禁或注册器自身状态，不是本台账 verdict。
 
 | gate | verdict | 缺口数 | umbrella | 注册器状态 |
 |---|---|---:|---|---|
-| RT-01 | `PARTIAL` | 2 | #1867 | contract: `UNVERIFIED`；gates: `Passed` |
-| RT-02 | `PARTIAL` | 2 | #1867 | contract: `UNVERIFIED`（expected marker 未观察到）；gates: `Passed` |
-| RT-03 | `PROVEN` | 0 | #1867 | contract: `UNVERIFIED`（command 为空）；gates: `Passed` |
-| RT-04 | `PROVEN` | 0 | #1866 | contract: `UNVERIFIED`；gates: `Passed` |
-| RT-05 | `PROVEN` | 0 | #1866 | contract: `UNVERIFIED`；gates: `Passed` |
-| RT-06 | `PARTIAL` | 1 | #1872 | contract: `UNVERIFIED`；gates: `Passed`（专用 4/4 测试另行实跑） |
-| RT-07 | `PARTIAL` | 1 | #1869 | contract: `UNVERIFIED`；gates: `Passed`（专用 8/8 测试另行实跑） |
-| RT-08 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`；gates: `Passed` |
-| RT-09 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`；gates: `Passed` |
-| RT-10 | `PARTIAL` | 1 | #1870 | contract: `UNVERIFIED`；gates: `Passed` |
-| RT-11 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`；gates: `Passed` |
-| RT-12 | `PROVEN` | 0 | #1867 | contract: `PASS`；gates: `Passed` |
-| RT-13 | `PROVEN` | 0 | #1867 | contract: `PASS`；gates: `Passed` |
-| RT-14 | `PROVEN` | 0 | #1867 | contract: `UNVERIFIED`（command 为空）；gates: `Passed` |
-| RT-15 | `PROVEN` | 0 | #1872 | contract: `UNVERIFIED`；gates: `Passed` |
-| RT-16 | `PROVEN` | 0 | #1872 | contract: `UNVERIFIED`；gates: `Passed` |
-| RT-17 | `PROVEN` | 0 | #1869 | contract: `UNVERIFIED`（`unverified_reason` 已过期）；gates: `Passed` |
-| RT-18 | `PARTIAL` | 2 | #1873 | contract: `UNVERIFIED`（command 为空）；gates: `Passed` |
-| RT-19 | `PROVEN` | 0 | #1868 | contract: `PASS`；gates: `Passed` |
-| RT-20 | `PARTIAL` | 4 | #1874 | contract: `UNVERIFIED`（`coverage_complete=false`）；gates: `Passed` |
+| RT-01 | `PARTIAL` | 2 | #1867 | contract: `UNVERIFIED`；gates: `PASSED` |
+| RT-02 | `PARTIAL` | 2 | #1867 | contract: `UNVERIFIED`（expected marker 未观察到）；gates: `PASSED` |
+| RT-03 | `PROVEN` | 0 | #1867 | contract: `UNVERIFIED`（command 为空）；gates: `PASSED` |
+| RT-04 | `PROVEN` | 0 | #1866 | contract: `UNVERIFIED`；gates: `PASSED` |
+| RT-05 | `PROVEN` | 0 | #1866 | contract: `UNVERIFIED`；gates: `PASSED` |
+| RT-06 | `PARTIAL` | 1 | #1872 | contract: `UNVERIFIED`；gates: `PASSED`（专用 4/4 测试另行实跑） |
+| RT-07 | `PARTIAL` | 1 | #1869 | contract: `UNVERIFIED`；gates: `PASSED`（专用 8/8 测试另行实跑） |
+| RT-08 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`；gates: `PASSED` |
+| RT-09 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`；gates: `PASSED` |
+| RT-10 | `PARTIAL` | 1 | #1870 | contract: `UNVERIFIED`；gates: `PASSED` |
+| RT-11 | `PROVEN` | 0 | #1870 | contract: `UNVERIFIED`；gates: `PASSED` |
+| RT-12 | `PROVEN` | 0 | #1867 | contract: `PASS`；gates: `PASSED` |
+| RT-13 | `PROVEN` | 0 | #1867 | contract: `PASS`；gates: `PASSED` |
+| RT-14 | `PROVEN` | 0 | #1867 | contract: `UNVERIFIED`（command 为空）；gates: `PASSED` |
+| RT-15 | `PROVEN` | 0 | #1872 | contract: `UNVERIFIED`；gates: `PASSED` |
+| RT-16 | `PROVEN` | 0 | #1872 | contract: `UNVERIFIED`；gates: `PASSED` |
+| RT-17 | `PROVEN` | 0 | #1869 | contract: `UNVERIFIED`（`unverified_reason` 已过期）；gates: `PASSED` |
+| RT-18 | `PARTIAL` | 2 | #1873 | contract: `UNVERIFIED`（command 为空）；gates: `PASSED` |
+| RT-19 | `PROVEN` | 0 | #1868 | contract: `PASS`；gates: `PASSED` |
+| RT-20 | `PARTIAL` | 4 | #1874 | contract: `UNVERIFIED`（`coverage_complete=false`）；gates: `PASSED` |
 
 **本轮独立判定计数：`PROVEN=13`，`PARTIAL=7`。** 注册器结果与独立判定不一致的 gate 必须保留双重状态，并在详细小节中说明具体原因；不得通过将注册器绿灯直接等同于契约完整覆盖来消除差异。
 
@@ -278,8 +281,8 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
     - 缺失边界：覆盖七个 Ports 全部写入路径的联合故障回滚。
     - 现有证据为何不足：当前 rollback 测试覆盖 D fence、projection、canonical mutation、index invalidation（`rt_01_single_uow.rs:420-493`），事件/outbox 则在另一测试中独立回滚（event-store `:205-222`）；两组证据没有在同一个事务中包含 AdmissionLedger 和 GID 等所有 Port 写入。
     - 补测要求：在 G1 的七 Port 集成测试中，分别在每个 Port 写入后注入一次失败；每次丢弃事务后，用新连接逐表对比事务前快照，断言七个 Port 的所有受影响表均无残留，游标、projection、outbox 和 admission/GID 状态全部回滚。
-- registry_status：contract **UNVERIFIED**（命令存在，但 `coverage_complete=false`；其 `unverified_reason` 明确指出现有 rollback test 未证明七个 Ports 共享同一 `ActiveWriteTx`，见 `rt_contract.json:11-38`）；gates **Passed**（`rt_gates.json:31-43`，只证明该 gate 记录的目标测试通过，不等价于七 Port 完整覆盖）。
-- audit_reason：RT-01 的事务核心已有相当具体的实测证据：同一存储 UoW 内 fence、projection、canonical mutation 与 index watermark 使用同一提交游标；第二次 begin 和独立连接写入被拒绝；失败时存储快照恢复；事件/outbox 与 GID 也各自证明了调用方事务写入。但 V3 的规范对象是七个正交 Ports，而不是几组分离的事务测试。`AdmissionLedgerPort` 仍保留临时事务形态，且没有一个覆盖全部七个 Port 的统一成功与失败路径。因此不能把 gate 的 Passed 提升为完整 PROVEN，保留 PARTIAL，缺口限定为七 Port 共同 tx 绑定与联合回滚两项。
+- registry_status：contract **UNVERIFIED**（命令存在，但 `coverage_complete=false`；其 `unverified_reason` 明确指出现有 rollback test 未证明七个 Ports 共享同一 `ActiveWriteTx`，见 `rt_contract.json:11-38`）；gates **PASSED**（`rt_gates.json:31-43`，只证明该 gate 记录的目标测试通过，不等价于七 Port 完整覆盖）。
+- audit_reason：RT-01 的事务核心已有相当具体的实测证据：同一存储 UoW 内 fence、projection、canonical mutation 与 index watermark 使用同一提交游标；第二次 begin 和独立连接写入被拒绝；失败时存储快照恢复；事件/outbox 与 GID 也各自证明了调用方事务写入。但 V3 的规范对象是七个正交 Ports，而不是几组分离的事务测试。`AdmissionLedgerPort` 仍保留临时事务形态，且没有一个覆盖全部七个 Port 的统一成功与失败路径。因此不能把 gate 的 PASSED 提升为完整 PROVEN，保留 PARTIAL，缺口限定为七 Port 共同 tx 绑定与联合回滚两项。
 
 #### RT-02 — FTS 写入必须由当前 D Authority 授权
 
@@ -319,8 +322,8 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
     - 缺失边界：contract 精确测试选择器必须实际执行现有测试，而不是零测试通过。
     - 现有证据为何不足：contract 登记的函数名是 `rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected`（`rt_contract.json:44-55`），源码实际函数名是 `rt02_d_fence_advanced_in_same_tx_fails_closed`（`rt02_single_uow_fence.rs:40`）。按登记名称使用 `--exact` 时，执行输出为 `running 0 tests`、`1 filtered out`，退出码仍为 0，故退出码不能证明测试断言运行过。
     - 补测要求：将 contract 的测试名与源码实际函数名统一；运行后断言 stdout 中恰有目标测试 `... ok` 且 `running 1 test`，并增加 checker 负向测试：精确名称不存在时必须判定失败或 UNVERIFIED，不得以退出码 0 判 PASS。
-- registry_status：contract **UNVERIFIED**（精确测试名不匹配，且 `coverage_complete=false`；`rt_contract.json:41-68`）；gates **Passed**（`rt_gates.json:45-68`，记录了同名函数的正确 case 及其他补充 case）。
-- audit_reason：RT-02 已有证据表明同事务内 D fence 推进会使旧状态 fail closed，也有受控 FTS 写入成功及搜索可见的测试。但 raw FTS insert 旁路测试揭示了一个必须明确封闭的写入边界；当前证据不足以推断该 raw 路径是否能被生产调用方触达。与此同时，contract 的 exact filter 名称错误，实测零测试仍以退出码 0 结束。两者分别是写入面覆盖不足与注册执行失真，故维持 PARTIAL，不能因 gates Passed 将其升级为 PROVEN。
+- registry_status：contract **UNVERIFIED**（精确测试名不匹配，且 `coverage_complete=false`；`rt_contract.json:41-68`）；gates **PASSED**（`rt_gates.json:45-68`，记录了同名函数的正确 case 及其他补充 case）。
+- audit_reason：RT-02 已有证据表明同事务内 D fence 推进会使旧状态 fail closed，也有受控 FTS 写入成功及搜索可见的测试。但 raw FTS insert 旁路测试揭示了一个必须明确封闭的写入边界；当前证据不足以推断该 raw 路径是否能被生产调用方触达。与此同时，contract 的 exact filter 名称错误，实测零测试仍以退出码 0 结束。两者分别是写入面覆盖不足与注册执行失真，故维持 PARTIAL，不能因 gates PASSED 将其升级为 PROVEN。
 
 #### RT-03 — 并发 Forget、Read、Index 不得暴露已抑制数据
 
@@ -347,7 +350,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | 已覆盖；以 T1 返回作为可见性边界，并检查写锁等待有界 | `rt_03_concurrent_forget_read_index.rs:183-298,383-...` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`，登记原因仍称没有完整并发集成测试；`rt_contract.json:71-83`）；gates **Passed**（`rt_gates.json:70-82`，目标文件已登记为 fault-injection/integration 证据）。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`，登记原因仍称没有完整并发集成测试；`rt_contract.json:71-83`）；gates **PASSED**（`rt_gates.json:70-82`，目标文件已登记为 fault-injection/integration 证据）。
 - audit_reason：该 RT 的实测文件包含三条直接对应验收目标的测试：T1 返回后 reader 不再观察到目标、index rebuild 与 Forget 竞态不复活目标、写锁等待有界且不留下部分状态。测试范围与 V3 对并发 Forget/Read/Index fail-closed 的核心断言一致。contract 注册器仍未登记可执行命令，且其 `unverified_reason` 与实际存在的测试文件不一致；这是 registry 状态问题，不足以推翻已由 gate 记录并由测试源码支撑的行为证据。因此按既定矩阵判 PROVEN，同时保留 contract UNVERIFIED 的事实状态。
 
 #### RT-04 — Authority Evidence 不得由外部构造或反序列化伪造
@@ -383,8 +386,8 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | 已覆盖；epoch tamper 会被拒绝为过期 Evidence | `rt_04_evidence_construction.rs:361-392` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json:86-99`）；gates **Passed**（`rt_gates.json:84-95`）。
-- audit_reason：该测试文件不只验证 serde 反序列化拒绝，还覆盖 struct literal、unchecked/numeric constructor、Issuer 边界，以及 epoch、身份维度、cursor/canonical commit、fence state tamper。正向基线也有 `an_untampered_triple_is_accepted`，避免测试只证明“全部拒绝”。这些断言与 BR-02 的防伪 Evidence 要求直接对应。contract 没有可执行命令，因此 contract registry 保持 UNVERIFIED；但独立 gate 已登记目标测试并记录 Passed，源码覆盖足以支撑本条 PROVEN 裁决。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json:86-99`）；gates **PASSED**（`rt_gates.json:84-95`）。
+- audit_reason：该测试文件不只验证 serde 反序列化拒绝，还覆盖 struct literal、unchecked/numeric constructor、Issuer 边界，以及 epoch、身份维度、cursor/canonical commit、fence state tamper。正向基线也有 `an_untampered_triple_is_accepted`，避免测试只证明“全部拒绝”。这些断言与 BR-02 的防伪 Evidence 要求直接对应。contract 没有可执行命令，因此 contract registry 保持 UNVERIFIED；但独立 gate 已登记目标测试并实跑 PASSED，源码覆盖足以支撑本条 PROVEN 裁决。
 
 #### RT-05 — Cursor/Epoch 类型隔离及 Principal、Tenant、Scope Replay 拒绝
 
@@ -420,7 +423,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | 已覆盖；cursor/epoch domain 不可互换，并验证匹配 cursor 不能绕过 scope 检查 | domain `:184-280`；runtime `:119-...` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json:101-114`）；gates **Passed**（`rt_gates.json:97-124`）。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json:101-114`）；gates **PASSED**（`rt_gates.json:97-124`）。
 - audit_reason：domain 测试通过编译级负例验证四种 cursor/epoch domain 不可比较、不可相加、不可转换、不可默认构造，也禁止跨域 max/min 合成；runtime 测试进一步验证 principal、tenant、scope replay 被拒绝，并有一致三元组正向接受。特别是 matching fence/commit cursor 不得短路 scope 检查，覆盖了仅比较 cursor 值可能产生的错误放行路径。该证据与 NT-01 和 BR-02 的绑定要求一致，故按矩阵判 PROVEN；contract 注册缺失不改变 gate 和源码证据的覆盖结论。
 
 #### RT-06 — PermissionEpoch 前进后必须拒绝旧 Authorization Evidence
@@ -456,8 +459,8 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
     - 缺失边界：RT-06 专用四项测试必须作为可审计的 gate 选择项被明确绑定，且与 final handoff / retrieval suppression 的附加 case 一起形成可复现的完整验收集合。
     - 现有证据为何不足：专用文件实测 4/4 通过，但 `rt_gates.json:135-152` 的 `planned_test_paths` 列表只列 `epoch_monotonic_authorization.rs` 与 `retrieval_suppression.rs`，没有将主目标 `rt_06_permission_epoch_invalidation.rs` 纳入 `planned_test_paths`；同一 gate 同时列出 11 个 case selector，专用文件中可逐行确认的只有四个实际函数。独立测试通过与 gate 选择器完整绑定是两个不同事实。
     - 补测要求：将 `rt_06_permission_epoch_invalidation.rs` 明确加入 gate 的实际执行路径；将四个专用函数与两个附加测试文件的 case 分组列出；运行 gate 时分别断言每个目标测试至少执行一次，输出实际运行数并验证非零，且保留 final handoff 的 epoch 前进后拒绝旧授权断言。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`，且其旧说明认为现有 epoch monotonicity 测试未建立 stale Evidence 端到端失效；`rt_contract.json:116-129`）；gates **Passed**（`rt_gates.json:127-154`）；专用测试文件独立执行结果 **4 passed, 0 failed**。
-- audit_reason：RT-06 的行为证据并非空缺：专用测试已验证 epoch 持久化、持久化推进后拒绝旧 Evidence、并发推进与验证 fail closed，以及并发推进单调性，独立执行为 4/4。PARTIAL 的保留原因是 gate 的主目标路径与 `planned_test_paths` 列表不一致，且 registry 选择器没有将专用文件四个函数的执行情况清晰地逐项对应。此处缺口属于可审计执行绑定，不应误写为 PermissionEpoch 核心行为完全没有测试，也不能仅凭 gate Passed 推定选择器已完整执行。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`，且其旧说明认为现有 epoch monotonicity 测试未建立 stale Evidence 端到端失效；`rt_contract.json:116-129`）；gates **PASSED**（`rt_gates.json:127-154`）；专用测试文件独立执行结果 **4 passed, 0 failed**。
+- audit_reason：RT-06 的行为证据并非空缺：专用测试已验证 epoch 持久化、持久化推进后拒绝旧 Evidence、并发推进与验证 fail closed，以及并发推进单调性，独立执行为 4/4。PARTIAL 的保留原因是 gate 的主目标路径与 `planned_test_paths` 列表不一致，且 registry 选择器没有将专用文件四个函数的执行情况清晰地逐项对应。此处缺口属于可审计执行绑定，不应误写为 PermissionEpoch 核心行为完全没有测试，也不能仅凭 gate PASSED 推定选择器已完整执行。
 
 #### RT-07 — IndexWatermark 到 DerivedIndexWatermark 的唯一可信转换
 
@@ -493,7 +496,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
     - 缺失边界：`generation == 0` 时必须保持 unknown，不得生成一个看似已验证的 generation 0。
     - 现有证据为何不足：gate case 明确登记 `a_zero_generation_stays_unknown_instead_of_becoming_generation_zero`（`rt_gates.json:166-172`），但实际测试文件中没有该函数；当前文件有 gap/unknown 与 partition imbalance 测试（`rt_07_watermark_conversion.rs:143-170`），却不能代替零值边界的独立断言。
     - 补测要求：增加 `a_zero_generation_stays_unknown_instead_of_becoming_generation_zero` 测试，输入 `IndexWatermark` 的 generation 为 0、verified metadata 不存在；断言转换结果不产生 `Some(0)` 形式的已验证 generation，且 unknown/gap 状态按契约保留；再将该函数加入实际执行的 gate case 清单。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json:131-143`）；gates **Passed**（`rt_gates.json:157-174`）；专用测试文件独立执行结果 **8 passed, 0 failed**。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json:131-143`）；gates **PASSED**（`rt_gates.json:157-174`）；专用测试文件独立执行结果 **8 passed, 0 failed**。
 - audit_reason：当前转换测试覆盖确定性、authoritative metadata、reported/unreported gap、partition 不平衡、commit ahead、未注册 partition、重复 partition ID，以及 workspace 中唯一转换入口。独立测试 8/8 通过，足以证明大部分转换约束。但 gate 已明确列出 zero-generation 专项 case，而源码中没有对应测试函数；其他 unknown/gap 测试不能替代对零值是否被误当作有效 generation 的直接断言。故保留一个可直接补测的 PARTIAL 缺口。
 
 #### RT-08 — Region Stage 变化不得改变多轮 User/Assistant 历史顺序
@@ -519,8 +522,8 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | 已覆盖会话轮次顺序；不将其扩张解释为时间戳或 epoch 持久化验证 | `rt_08_history_ordering.rs:51-... ,91-...` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json:146-158`）；gates **Passed**（`rt_gates.json:177-187`）。
-- audit_reason：该测试构造三轮 User/Assistant history，并执行 Stage2 到 Stage1 promotion、Stage1 到 Stage2 demotion，以及仅提升目标 Region 的 entity/symbol jump；随后断言未受影响的 Region 保持原值、global stage 反映剩余 Region 状态，并逐轮检查 User/Assistant 内容及原始顺序未变（`rt_08_history_ordering.rs:51-...`）。这些断言直接覆盖 RT-08 的 Region-local transition 与多轮历史顺序目标。contract registry 没有可执行命令，但独立 gate 已登记目标文件并记录 Passed，故按矩阵判 PROVEN。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json:146-158`）；gates **PASSED**（`rt_gates.json:177-187`）。
+- audit_reason：该测试构造三轮 User/Assistant history，并执行 Stage2 到 Stage1 promotion、Stage1 到 Stage2 demotion，以及仅提升目标 Region 的 entity/symbol jump；随后断言未受影响的 Region 保持原值、global stage 反映剩余 Region 状态，并逐轮检查 User/Assistant 内容及原始顺序未变（`rt_08_history_ordering.rs:51-...`）。这些断言直接覆盖 RT-08 的 Region-local transition 与多轮历史顺序目标。contract registry 没有可执行命令，但独立 gate 已登记目标文件并实跑 PASSED，故按矩阵判 PROVEN。
 
 #### RT-09 — Host Thinking Read-Back 与历史 Assistant 文本隔离
 
@@ -552,7 +555,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | 已覆盖；验证 stale epoch、forget watermark、digest 变化以及 lifecycle 先于 digest validation | `rt_09_thinking_readback_isolation.rs:310-385` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json:161-174`）；gates **Passed**（`rt_gates.json:189-199`）。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json:161-174`）；gates **PASSED**（`rt_gates.json:189-199`）。
 - audit_reason：该文件覆盖 readback 与历史文本的隔离、Redacted/Hidden 不泄露 body、DigestOnly 引用拒绝、引用构造与反序列化 fail closed、digest 对语义变更敏感，以及 stale epoch/forgotten body/stale digest/lifecycle 状态的解析拒绝。最后一个测试穷举 3 种 lifecycle 与 4 种 body state 的 12 种组合，只有 Active + BodyAuthoritative 可解析成功。证据与 RT-09 的隔离和 digest invalidation 目标一致，故按矩阵判 PROVEN；contract 未登记命令仍单独保留为 registry UNVERIFIED。
 
 #### RT-10 — High-Cache、Balanced、Low-Cache 的语义等价性
@@ -586,7 +589,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
     - 缺失边界：三种 CachePolicy 对非 clean Taint/Trust 输入的语义等价性。
     - 现有证据为何不足：测试辅助函数 `candidate()` 始终将 taint 设置为 `TaintSet::clean()`（`rt_10_cache_policy_equivalence.rs:41-57`）；五个测试虽然覆盖 layout、lifecycle、scope、provenance/digest 与 ordering/truncation（`:85-237`），但没有构造 untrusted/tainted candidate，也没有断言三种 policy 对其 trust/taint 传播或呈现保持相同安全语义。V3 的 gate criterion 明确要求五项语义不变量包含 Trust/Taint（`rt_contract.json:176-188`）。
     - 补测要求：为同一组 candidate 分别构造 clean、untrusted-source、tainted 等至少三类输入；在 HighCache、Balanced、LowCache 下执行完整 selection/render 路径，断言 taint 集合、trust state、拒绝/降级行为与可见内容完全一致；增加一个差分测试，在任何 policy 产生更高信任或丢失 taint 时失败。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`，原因明确指出没有三策略差分语义等价测试；`rt_contract.json:176-188`）；gates **Passed**（`rt_gates.json:201-212`）。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`，原因明确指出没有三策略差分语义等价测试；`rt_contract.json:176-188`）；gates **PASSED**（`rt_gates.json:201-212`）。
 - audit_reason：当前测试确实覆盖了三种策略的 layout 差异与选择语义不变、Forget lifecycle suppression、scope enforcement、provenance/digest integrity、ordering/truncation determinism，因此不是没有策略等价性证据。但候选构造始终使用 clean taint，无法证明不同策略不会改变非 clean 内容的信任状态、taint 传播或呈现安全语义。V3 明确把 Trust/Taint 纳入五项等价性不变量，因此这一处是实质性覆盖缺口，不应由其余四类测试代替。按既定矩阵保留 PARTIAL。
 
 #### RT-11 — High-Cache 尾部轮转必须保留完整 ConversationTurn
@@ -617,7 +620,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | 已覆盖轮次先后顺序与 tail 截取边界；不将轮次顺序扩大解释为 Epoch 持久化 | `rt_11_conversation_turn_rotation.rs:106-225` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json` RT-11 项仍称未注册 whole-ConversationTurn 测试）；gates **Passed**（`rt_gates.json` RT-11 项）。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`rt_contract.json` RT-11 项仍称未注册 whole-ConversationTurn 测试）；gates **PASSED**（`rt_gates.json` RT-11 项）。
 - audit_reason：测试以完整 `ConversationTurn` 为轮转单位，验证 max_turns 为 0、1、等于输入长度和大于输入长度时的保留/丢弃结果；同时断言 dropped 与 kept 顺序、集合不交叠，并通过 exchange 完整性辅助断言检查 ToolCall/ToolResult 不被拆散。`max_turns_one_drops_oldest_two_complete_turns_and_keeps_newest` 还输出 contract 预期标记 `RT11_COMPLETE_CONVERSATION_TURN_ROTATION`。contract 注册器未更新属于登记缺失；源码和 gate 已提供直接覆盖本条核心不变量的证据，故按既定矩阵判 PROVEN。
 
 #### RT-12 — T1 Online Forget 在单次提交中完成权威状态与可见性切换
@@ -647,7 +650,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | 已覆盖；检查 D fence generation、D cursor、permission epoch、T1 即时生效、幂等重放和 T2 后续完成 | `rt_12_online_forget.rs:200-319,381-442` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **PASS**（命令与 `required_paths` 已登记，`coverage_complete=true`；`rt_contract.json` RT-12 项）；gates **Passed**（`rt_gates.json` RT-12 项）。contract 登记的旧测试文件名与 gate 当前专用测试文件不是同一路径，故 PASS 仅代表 contract 命令自身通过，不把两个路径视为同一测试。
+- registry_status：contract **PASS**（命令与 `required_paths` 已登记，`coverage_complete=true`；`rt_contract.json` RT-12 项）；gates **PASSED**（`rt_gates.json` RT-12 项）。contract 登记的旧测试文件名与 gate 当前专用测试文件不是同一路径，故 PASS 仅代表 contract 命令自身通过，不把两个路径视为同一测试。
 - audit_reason：专用测试覆盖 T1 在一个提交中推进 D Fence、更新 projection、清空 FTS 文档、写入 payload tombstone 并持久化 T2 cleanup debt；同时验证 T1 不等待旧 reader 释放、不执行物理压实、fresh connection 立即观察到不可见状态。另有 T2 canary zero-hit、T1 幂等及拒绝请求无残留测试。以上证据覆盖 T1 与 T2 分离的核心生命周期要求。contract 旧命令的目标文件与 gate 目标不同，是注册器维护问题，不构成本轮矩阵中尚未关闭的行为缺口。
 
 #### RT-13 — T2 遇到长 Reader 时安全重试并完成维护
@@ -684,7 +687,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | 已覆盖；验证 reader 阻塞时 retry 次数/backoff 有界，reader 释放后 scheduler 完成并清除 debt | `rt_13_maintenance_reader_contention.rs:251-388` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **PASS**（命令、目标路径与 `coverage_complete=true` 已登记；`rt_contract.json` RT-13 项）；gates **Passed**（`rt_gates.json` RT-13 项，列出六个 case）。
+- registry_status：contract **PASS**（命令、目标路径与 `coverage_complete=true` 已登记；`rt_contract.json` RT-13 项）；gates **PASSED**（`rt_gates.json` RT-13 项，列出六个 case）。
 - audit_reason：测试覆盖了 reader 持有时 checkpoint busy、T2 debt 保持 pending、重试耗尽告警、reader 释放后直接重试，以及 scheduler 在 backoff 中观察到 reader 释放并完成清理；另验证 cleanup debt 可在数据库 reopen 后恢复。专用测试文件六项 case 与 gate 选择相符，contract 命令也指向该专用文件中的成功重试函数。这里的 reopen 证据不被夸大为跨进程 crash recovery；RT-13 的核心验收是长 reader 阻塞下 T2 安全等待/重试与最终完成，已有证据足以支持 PROVEN。
 
 #### RT-14 — WAL、SHM、Journal、Backup 与 Snapshot 必须分别审计 Purge 结果
@@ -711,8 +714,8 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | N/A；本 RT 不验收 Fence/Epoch 单调性 | `rt_14_purge_state_audit.rs:114-...` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`，登记原因称缺少独立 WAL/SHM/Journal/Backup/Snapshot purge matrix；`rt_contract.json` RT-14 项）；gates **Passed**（`rt_gates.json` RT-14 项）。
-- audit_reason：源码已有专用 `rt_14_each_purge_artifact_is_audited_separately` 测试，并提供 artifact 独立审计辅助函数，能够分别观察物理文件状态、大小、完整性、journal mode 与 digest。该测试目标与 gate 登记的物理 purge audit 直接对应，且 gate 状态为 Passed。contract 仍然没有命令，`unverified_reason` 与当前源码测试的存在相冲突；这是 registry 内容陈旧，而不是行为证据缺失，故本轮按既定矩阵判 PROVEN，同时如实保留 contract UNVERIFIED。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`，登记原因称缺少独立 WAL/SHM/Journal/Backup/Snapshot purge matrix；`rt_contract.json` RT-14 项）；gates **PASSED**（`rt_gates.json` RT-14 项）。
+- audit_reason：源码已有专用 `rt_14_each_purge_artifact_is_audited_separately` 测试，并提供 artifact 独立审计辅助函数，能够分别观察物理文件状态、大小、完整性、journal mode 与 digest。该测试目标与 gate 登记的物理 purge audit 直接对应，且 gate 实跑为 PASSED。contract 仍然没有命令，`unverified_reason` 与当前源码测试的存在相冲突；这是 registry 内容陈旧，而不是行为证据缺失，故本轮按既定矩阵判 PROVEN，同时如实保留 contract UNVERIFIED。
 
 #### RT-15 — BMCP Transport Identity 必须来自已验证 TransportContext
 
@@ -738,8 +741,8 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | N/A；本 RT 不验收 PermissionEpoch 或 D Fence 推进 | `rt_15_transport_identity.rs:65-145` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；登记说明认为现有 inline transport_auth 测试未形成 end-to-end params.principal_id dispatch test；`rt_contract.json` RT-15 项）；gates **Passed**（`rt_gates.json` RT-15 项）。
-- audit_reason：专用测试直接从 transport identity 进入 Memory Port，并以 params.principal_id spoofing 作为反例；另一个测试验证无效 credential 不会到达 Memory Port。这两项断言正面覆盖 RT-15 的身份权威来源与 fail-closed 边界。contract 的空命令及旧说明未反映专用测试文件，是注册器滞后；gate 已登记该文件并记录 Passed，因此按既定矩阵判 PROVEN。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；登记说明认为现有 inline transport_auth 测试未形成 end-to-end params.principal_id dispatch test；`rt_contract.json` RT-15 项）；gates **PASSED**（`rt_gates.json` RT-15 项）。
+- audit_reason：专用测试直接从 transport identity 进入 Memory Port，并以 params.principal_id spoofing 作为反例；另一个测试验证无效 credential 不会到达 Memory Port。这两项断言正面覆盖 RT-15 的身份权威来源与 fail-closed 边界。contract 的空命令及旧说明未反映专用测试文件，是注册器滞后；gate 已登记该文件并实跑 PASSED，因此按既定矩阵判 PROVEN。
 
 #### RT-16 — BMCP Search/Read 必须拒绝跨 Tenant 资源访问
 
@@ -771,8 +774,8 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | N/A；该 RT 不验证 permission epoch 变化 | `rt_16_cross_tenant_authorization.rs:135-200,390-497` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；旧说明称无 end-to-end cross-tenant search/read 测试；`rt_contract.json` RT-16 项）；gates **Passed**（`rt_gates.json` RT-16 项）。
-- audit_reason：测试不止覆盖参数伪造和缺失权限，还直接构造跨租户资源请求，断言拒绝时不披露资源事实；同租户路径则验证返回精确事实，SQLite 组合路径进一步覆盖认证 tenant 下的 Search 与 Read 隔离。该证据与 RT-16 的跨租户 fail-closed 目标直接对应。contract 未登记命令及其旧说明已落后于当前测试文件；gate 已登记专用测试并记录 Passed，故按既定矩阵判 PROVEN。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；旧说明称无 end-to-end cross-tenant search/read 测试；`rt_contract.json` RT-16 项）；gates **PASSED**（`rt_gates.json` RT-16 项）。
+- audit_reason：测试不止覆盖参数伪造和缺失权限，还直接构造跨租户资源请求，断言拒绝时不披露资源事实；同租户路径则验证返回精确事实，SQLite 组合路径进一步覆盖认证 tenant 下的 Search 与 Read 隔离。该证据与 RT-16 的跨租户 fail-closed 目标直接对应。contract 未登记命令及其旧说明已落后于当前测试文件；gate 已登记专用测试并实跑 PASSED，故按既定矩阵判 PROVEN。
 
 #### RT-17 — Untrusted Taint 必须贯穿 Search、Read、Compression 与 Projection
 
@@ -814,7 +817,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | 部分覆盖；证明 taint merge 单调、不被清除，但不证明 PermissionEpoch 或 D Fence 的时序行为 | `rt_17_untrusted_taint_propagation.rs:242-270,642-...` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`unverified_reason` 声称 `TaintSet`、`ContentTrust`、`untrusted_source` 不存在；`rt_contract.json` RT-17 项）；gates **Passed**（`rt_gates.json` RT-17 项）。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；`unverified_reason` 声称 `TaintSet`、`ContentTrust`、`untrusted_source` 不存在；`rt_contract.json` RT-17 项）；gates **PASSED**（`rt_gates.json` RT-17 项）。
 - audit_reason：contract 的 `unverified_reason` 与本 SHA 源码事实直接矛盾：`ContentTrust` 定义于 `trust.rs:161`，`TaintSet` 定义于 `trust.rs:196`，`untrusted_source()` 定义于 `trust.rs:217`。测试还覆盖协议序列化、Search、Read、Compression、Projection 四条传播路径，验证 clean 内容不被错误提升、untrusted 内容不被错误清除，并拒绝不完整或畸形 taint 表达。contract 需要修正的是过期的存在性说明和未登记的命令；这不构成实现层缺口，故按矩阵判 PROVEN。
 
 #### RT-18 — BMCP Catalog、Schema、Dispatch、Authorization 与 Return Parity
@@ -853,8 +856,8 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
     - 缺失边界：OutputTaintPolicy 与 EffectParity 的运行时一致性证明。
     - 现有证据为何不足：当前 return-shape 测试检查 JSON-RPC 结果结构、content 数组、text part 与 `isError` 类型（`rt_18_catalog_parity.rs:432-481`），不等于验证返回内容的 taint 策略与工具副作用语义；当前 authz parity 也不能替代 EffectParity 的逐工具验证。
     - 补测要求：新增 OutputTaintPolicy 测试：输入 clean、untrusted、redacted/hidden 等不同状态，断言输出不会丢失 taint 或错误暴露受限内容；新增 EffectParity 测试：逐个工具声明预期 effect class，分别对成功、拒绝、重复调用执行断言，验证实际副作用与 catalog/协议声明一致；将两组测试加入 RT-18 gate 并检查每个 case 至少执行一次。
-- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；旧说明承认当前测试未覆盖完整八维 parity；`rt_contract.json` RT-18 项）；gates **Passed**（`rt_gates.json` RT-18 项）。
-- audit_reason：当前专用测试已经提供重要的 Phase 1 parity 证据：工具目录与 pinned catalog 比较、schema 与 dispatcher 参数一致性、身份工具 fail-closed、未知/Phase 2 工具拒绝、成功返回 envelope 结构。但 V3 的验收标准是八维完整 parity，而不是若干主要 dispatch 测试通过。OutputSchema 的结构检查也不能证明 OutputTaintPolicy 与 EffectParity。缺口因此限定为完整维度映射和两类运行时语义证明；gate Passed 仅说明已登记目标通过，contract 仍 UNVERIFIED，故维持 PARTIAL。
+- registry_status：contract **UNVERIFIED**（`command=[]`、`required_paths=[]`、`coverage_complete=false`；旧说明承认当前测试未覆盖完整八维 parity；`rt_contract.json` RT-18 项）；gates **PASSED**（`rt_gates.json` RT-18 项）。
+- audit_reason：当前专用测试已经提供重要的 Phase 1 parity 证据：工具目录与 pinned catalog 比较、schema 与 dispatcher 参数一致性、身份工具 fail-closed、未知/Phase 2 工具拒绝、成功返回 envelope 结构。但 V3 的验收标准是八维完整 parity，而不是若干主要 dispatch 测试通过。OutputSchema 的结构检查也不能证明 OutputTaintPolicy 与 EffectParity。缺口因此限定为完整维度映射和两类运行时语义证明；gate PASSED 仅说明已登记目标通过，contract 仍 UNVERIFIED，故维持 PARTIAL。
 
 #### RT-19 — Memory Compiler 不得依赖 SQLite Adapter 或 rusqlite
 
@@ -891,7 +894,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 | 时序与 Epoch | 部分覆盖；head baseline 与 base branch baseline 的 subset ratchet 具有版本比较，但不涉及业务 Epoch | `test_rt_19_crate_layering.py:42-80,219-247` |
 
 - gaps：N/A（本轮裁决无未覆盖的强制验收缺口）。
-- registry_status：contract **PASS**（命令、目标路径和 `coverage_complete=true` 已登记；`rt_contract.json` RT-19 项）；gates **Passed**（`rt_gates.json` RT-19 项）。
+- registry_status：contract **PASS**（命令、目标路径和 `coverage_complete=true` 已登记；`rt_contract.json` RT-19 项）；gates **PASSED**（`rt_gates.json` RT-19 项）。
 - audit_reason：RT-19 测试不只检查当前 Cargo 图，还检查 `memory-compiler` manifest 中 banned dependency/feature 不存在、源码不引用 rusqlite、default 与 all-features graph 不包含禁用依赖，并以 baseline ratchet 防止新增边或扩大豁免掩盖新边。测试还包含故意注入 banned edge、扩大 baseline 等负例，验证门禁确实会失败。contract 命令与 gate 目标均指向同一测试文件，且覆盖标记完整，故按矩阵判 PROVEN。
 
 #### RT-20 — 十四个 Crate 与 brain-bench 依赖图及 NT-10 Runtime Stress
@@ -945,7 +948,7 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
     - 缺失边界：NT-10 runtime scenario 的完整 CI 注册与验收结果汇总。
     - 现有证据为何不足：contract command 只运行 `test_rt_20_crate_graph.py`，`coverage_complete=false`，且该文件的八项测试主要证明 crate graph 与图算法并发稳定性（`rt_contract.json` RT-20 项；`test_rt_20_crate_graph.py:44-184`）。NT-10 的 benchmark scenario 需要单独执行；本基线的实测输出中 `long_read_transaction_wal`、`t2_physical_cleanup_latency`、`crash_recovery` 三项为 `SKIPPED ... unsupported`，不能由 pytest 的 PASS 或 Architecture Gates 的 20/20 代替。
     - 补测要求：建立独立 NT-10 CI job，显式运行 `cargo bench --offline -p brain-bench --bench nt10 -- --test`；将每个 scenario 的 executed/skipped/failed 状态写入机器可读报告；要求所有 V3 必测 scenario 均 executed，任何 unsupported/skipped 均使 RT-20 保持非完成状态。
-- registry_status：contract **UNVERIFIED**（命令只覆盖 `test_rt_20_crate_graph.py`，`coverage_complete=false`，登记原因明确指出 concurrent stress coverage 缺失；`rt_contract.json` RT-20 项）；gates **Passed**（`rt_gates.json` RT-20 项）。本基线 NT-10 实测另有三项 unsupported：`nt10/long_read_transaction_wal`、`nt10/t2_physical_cleanup_latency`、`nt10/crash_recovery`。
+- registry_status：contract **UNVERIFIED**（命令只覆盖 `test_rt_20_crate_graph.py`，`coverage_complete=false`，登记原因明确指出 concurrent stress coverage 缺失；`rt_contract.json` RT-20 项）；gates **PASSED**（`rt_gates.json` RT-20 项）。本基线 NT-10 实测另有三项 unsupported：`nt10/long_read_transaction_wal`、`nt10/t2_physical_cleanup_latency`、`nt10/crash_recovery`。
 - audit_reason：RT-20 的 crate graph 半部并非没有覆盖：pytest 检查 14 个 layered packages 加 brain-bench 的 workspace membership、crate 目录归属、层级顺序、reverse edge、acyclicity，并对 metadata resolution 与图推导做并发压力验证；合成图还注入 cycle 验证算法能识别异常。但这不能代替 NT-10 的 production runtime stress。实测 NT-10 中三个 scenario 因生产 API 缺失而 unsupported；contract command 也只运行 graph pytest，不执行 NT-10。故本条保留四个可执行缺口：long-reader WAL、T2 latency、crash recovery，以及将 runtime scenarios 接入独立 CI 并要求完整执行。
 
 ## 4. 缺口索引（Gap Register）
@@ -968,47 +971,47 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 
 ## 5. 注册器状态与独立判定的差异登记
 
-本节将 contract registry 的执行/覆盖状态、gate registry 的登记状态与本台账基于源码和实测作出的 verdict 分开记录。**registry 状态不是 verdict 的替代物**：contract 的 `PASS` 只说明其登记命令满足 checker 条件；gates 的 `Passed` 只说明 gate 记录的目标已通过，不自动证明 V3 的全部覆盖要求。
+本节将 contract registry 的执行/覆盖状态、gates 的实时执行报告状态与本台账基于源码和实测作出的 verdict 分开记录。**registry/执行报告状态不是 verdict 的替代物**：contract 的 `PASS` 只说明其登记命令满足 checker 条件；gates 的 `PASSED`（来自 `check_rt_gates.py --run` 及其 `rt-gates-report.json` 输出）只说明 gate 登记的目标已通过，不自动证明 V3 的全部覆盖要求。
 
 ### 5.1 全局状态
 
 | 注册器 | 基线实测状态 | 含义 |
 |---|---|---|
 | `scripts/ci/rt_contract.json` + `check_rt_contract.py` | **3 PASS / 17 UNVERIFIED** | 仅 RT-12、RT-13、RT-19 达到 contract checker 的 PASS 条件；其余 17 条因空命令、缺失路径、覆盖不完整或 selector/预期标记不满足而保持 UNVERIFIED |
-| `scripts/ci/rt_gates.json` + `check_rt_gates.py` | **20/20 Passed** | 20 个 gate 记录的目标通过；不表示 contract coverage 完整，也不表示 NT-10 所有 runtime scenarios 均已执行 |
+| `scripts/ci/rt_gates.json` + `check_rt_gates.py` | **20/20 PASSED（`rt-gates-report.json` artifact 背书，含 `commit_sha`）** | 20 个 gate 记录的目标通过；不表示 contract coverage 完整，也不表示 NT-10 所有 runtime scenarios 均已执行；注册器内已无 `status` / `evidence_run_url` 字段 |
 
 ### 5.2 逐条差异
 
 | RT | contract | gates | 本台账 verdict | 差异原因 |
 |---|---|---|---|---|
-| RT-01 | UNVERIFIED | Passed | PARTIAL | gate 通过现有 UoW 测试，但没有七个 Ports 同一 `ActiveWriteTx` 的联合成功/失败证明 |
-| RT-02 | UNVERIFIED | Passed | PARTIAL | contract exact selector 与真实函数名不匹配；实测 `running 0 tests`、`1 filtered out`、退出码 0；gate 使用真实 case 名，但生产可触达 raw FTS 写入口是否可绕过仍未闭合 |
-| RT-03 | UNVERIFIED（`command=[]`） | Passed | PROVEN | 源码有并发 Forget/Read/Index 专用测试；contract 的空命令与旧说明未反映实际测试 |
-| RT-04 | UNVERIFIED（`command=[]`） | Passed | PROVEN | Evidence 私有构造、serde 拒绝、篡改拒绝及正向验证有直接测试；contract 未登记命令 |
-| RT-05 | UNVERIFIED（`command=[]`） | Passed | PROVEN | domain cursor/epoch 类型隔离及 runtime principal/tenant/scope replay rejection 已有直接测试 |
-| RT-06 | UNVERIFIED（`command=[]`） | Passed | PARTIAL | 专用测试独立执行 4/4，但 gate 的 `planned_test_paths` 未完整绑定专用文件四个函数 |
-| RT-07 | UNVERIFIED（`command=[]`） | Passed | PARTIAL | 专用测试独立执行 8/8，但 gate 声明的 zero-generation case 在源码中没有对应测试函数 |
-| RT-08 | UNVERIFIED（`command=[]`） | Passed | PROVEN | Region Stage transition 与 User/Assistant history ordering 有专用测试 |
-| RT-09 | UNVERIFIED（`command=[]`） | Passed | PROVEN | Thinking readback、digest invalidation、lifecycle/body-state 组合有专用测试 |
-| RT-10 | UNVERIFIED（`command=[]`） | Passed | PARTIAL | 三种 policy 的现有测试始终使用 clean taint，未验证非 clean Trust/Taint 差分等价 |
-| RT-11 | UNVERIFIED（`command=[]`） | Passed | PROVEN | whole-ConversationTurn rotation 测试存在，且包含 ToolCall/ToolResult 完整性断言；contract 的“未注册”说明过期 |
-| RT-12 | PASS | Passed | PROVEN | contract 命令与 gate 均通过；另有专用 T1/T2 测试验证原子提交、旧 reader、幂等与 cleanup |
-| RT-13 | PASS | Passed | PROVEN | contract 命令、gate 六个 case 与专用测试文件相符 |
-| RT-14 | UNVERIFIED（`command=[]`） | Passed | PROVEN | `rt_14_each_purge_artifact_is_audited_separately` 已存在；contract 的空命令及“无独立 matrix”说明过期 |
-| RT-15 | UNVERIFIED（`command=[]`） | Passed | PROVEN | transport identity end-to-end 测试已存在；contract 的旧说明未反映专用测试 |
-| RT-16 | UNVERIFIED（`command=[]`） | Passed | PROVEN | cross-tenant search/read、spoofing、no-disclosure 测试已存在；contract 的旧说明过期 |
-| RT-17 | UNVERIFIED（`command=[]`） | Passed | PROVEN | `ContentTrust`、`TaintSet`、`untrusted_source()` 均存在；`unverified_reason` 声称这些符号不存在，属于过期事实 |
-| RT-18 | UNVERIFIED（`command=[]`） | Passed | PARTIAL | gate 覆盖已测的 Phase 1 catalog/schema/authz/return 维度，但完整八维 parity、OutputTaintPolicy 与 EffectParity 仍缺证据 |
-| RT-19 | PASS | Passed | PROVEN | contract pytest、crate layering gate 与源码/依赖图断言对应 |
-| RT-20 | UNVERIFIED（`coverage_complete=false`） | Passed | PARTIAL | contract command 只执行 crate graph pytest，不执行 NT-10 benchmark；三项 NT-10 runtime scenario 实测 unsupported，第四项为 CI 注册/完整执行闭环 |
+| RT-01 | UNVERIFIED | PASSED | PARTIAL | gate 通过现有 UoW 测试，但没有七个 Ports 同一 `ActiveWriteTx` 的联合成功/失败证明 |
+| RT-02 | UNVERIFIED | PASSED | PARTIAL | contract exact selector 与真实函数名不匹配；实测 `running 0 tests`、`1 filtered out`、退出码 0；gate 使用真实 case 名，但生产可触达 raw FTS 写入口是否可绕过仍未闭合 |
+| RT-03 | UNVERIFIED（`command=[]`） | PASSED | PROVEN | 源码有并发 Forget/Read/Index 专用测试；contract 的空命令与旧说明未反映实际测试 |
+| RT-04 | UNVERIFIED（`command=[]`） | PASSED | PROVEN | Evidence 私有构造、serde 拒绝、篡改拒绝及正向验证有直接测试；contract 未登记命令 |
+| RT-05 | UNVERIFIED（`command=[]`） | PASSED | PROVEN | domain cursor/epoch 类型隔离及 runtime principal/tenant/scope replay rejection 已有直接测试 |
+| RT-06 | UNVERIFIED（`command=[]`） | PASSED | PARTIAL | 专用测试独立执行 4/4，但 gate 的 `planned_test_paths` 未完整绑定专用文件四个函数 |
+| RT-07 | UNVERIFIED（`command=[]`） | PASSED | PARTIAL | 专用测试独立执行 8/8，但 gate 声明的 zero-generation case 在源码中没有对应测试函数 |
+| RT-08 | UNVERIFIED（`command=[]`） | PASSED | PROVEN | Region Stage transition 与 User/Assistant history ordering 有专用测试 |
+| RT-09 | UNVERIFIED（`command=[]`） | PASSED | PROVEN | Thinking readback、digest invalidation、lifecycle/body-state 组合有专用测试 |
+| RT-10 | UNVERIFIED（`command=[]`） | PASSED | PARTIAL | 三种 policy 的现有测试始终使用 clean taint，未验证非 clean Trust/Taint 差分等价 |
+| RT-11 | UNVERIFIED（`command=[]`） | PASSED | PROVEN | whole-ConversationTurn rotation 测试存在，且包含 ToolCall/ToolResult 完整性断言；contract 的“未注册”说明过期 |
+| RT-12 | PASS | PASSED | PROVEN | contract 命令与 gate 均通过；另有专用 T1/T2 测试验证原子提交、旧 reader、幂等与 cleanup |
+| RT-13 | PASS | PASSED | PROVEN | contract 命令、gate 六个 case 与专用测试文件相符 |
+| RT-14 | UNVERIFIED（`command=[]`） | PASSED | PROVEN | `rt_14_each_purge_artifact_is_audited_separately` 已存在；contract 的空命令及“无独立 matrix”说明过期 |
+| RT-15 | UNVERIFIED（`command=[]`） | PASSED | PROVEN | transport identity end-to-end 测试已存在；contract 的旧说明未反映专用测试 |
+| RT-16 | UNVERIFIED（`command=[]`） | PASSED | PROVEN | cross-tenant search/read、spoofing、no-disclosure 测试已存在；contract 的旧说明过期 |
+| RT-17 | UNVERIFIED（`command=[]`） | PASSED | PROVEN | `ContentTrust`、`TaintSet`、`untrusted_source()` 均存在；`unverified_reason` 声称这些符号不存在，属于过期事实 |
+| RT-18 | UNVERIFIED（`command=[]`） | PASSED | PARTIAL | gate 覆盖已测的 Phase 1 catalog/schema/authz/return 维度，但完整八维 parity、OutputTaintPolicy 与 EffectParity 仍缺证据 |
+| RT-19 | PASS | PASSED | PROVEN | contract pytest、crate layering gate 与源码/依赖图断言对应 |
+| RT-20 | UNVERIFIED（`coverage_complete=false`） | PASSED | PARTIAL | contract command 只执行 crate graph pytest，不执行 NT-10 benchmark；三项 NT-10 runtime scenario 实测 unsupported，第四项为 CI 注册/完整执行闭环 |
 
 ### 5.3 必须保留的注册器纠偏事实
 
 1. **RT-02 零测试退出码 0**：contract 中登记的精确测试名为 `rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected`，源码实际函数名为 `rt02_d_fence_advanced_in_same_tx_fails_closed`。`--exact` 使用登记名时，输出 `running 0 tests`、`1 filtered out`，退出码仍为 0。checker 必须验证目标测试实际执行数量及测试标记，不能只依赖退出码。
 2. **RT-17 `unverified_reason` 过期**：`ContentTrust`、`TaintSet`、`untrusted_source()` 已在 `crates/memory-domain/src/trust.rs:161,196,217` 定义；该条 UNVERIFIED 是 registry 内容陈旧，不是符号不存在。
 3. **RT-03、RT-14、RT-18 `command=[]`**：三个 RT 均有专用测试文件并被 `rt_gates.json` 登记，但 contract 没有可执行命令。应补齐 contract 注册，不应将空命令解释为源码不存在。
-4. **RT-20 command 不等同 NT-10**：`test_rt_20_crate_graph.py` 覆盖 crate graph、层级与图算法并发稳定性；NT-10 的长 reader WAL、T2 cleanup latency、crash recovery 是独立 runtime benchmark scenario。pytest PASS 和 gate Passed 不能替代 NT-10 完整执行。
-5. **gates 20/20 与 PARTIAL 并不矛盾**：gate 的 Passed 是其当前登记目标的执行状态；PARTIAL 表示 V3 要求的证据集合仍存在明确缺口。RT-01、RT-02、RT-06、RT-07、RT-10、RT-18、RT-20 必须在对应 gap 全部关闭并重新核验后，才能重新裁决。
+4. **RT-20 command 不等同 NT-10**：`test_rt_20_crate_graph.py` 覆盖 crate graph、层级与图算法并发稳定性；NT-10 的长 reader WAL、T2 cleanup latency、crash recovery 是独立 runtime benchmark scenario。pytest PASS 和 gate PASSED 不能替代 NT-10 完整执行。
+5. **gates 20/20 与 PARTIAL 并不矛盾**：gate 的 PASSED 是其当前登记目标的执行状态；PARTIAL 表示 V3 要求的证据集合仍存在明确缺口。RT-01、RT-02、RT-06、RT-07、RT-10、RT-18、RT-20 必须在对应 gap 全部关闭并重新核验后，才能重新裁决。
 
 ## 6. 双语同步与后续维护
 
@@ -1019,9 +1022,9 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
    - Gap Register 的 gap_id、数量、状态与补测入口必须一致；
    - umbrella issue 映射必须一致；
    - contract 与 gates 的逐条状态和差异原因必须一致。
-3. V3 契约 `13-engineering-decisions/architecture-freeze-v3-contract.md` 是规范要求的来源；`scripts/ci/rt_contract.json` 是 contract checker 的可执行登记来源；`scripts/ci/rt_gates.json` 是 gate target/status 的登记来源。本台账是证据与裁决索引，不取代上述文件，也不具有修改其规范条款或门禁行为的效力。
+3. V3 契约 `13-engineering-decisions/architecture-freeze-v3-contract.md` 是规范要求的来源；`scripts/ci/rt_contract.json` 是 contract checker 的可执行登记来源；`scripts/ci/rt_gates.json` 是 gate target 的登记来源（门禁状态仅由实时 `check_rt_gates.py --run` 及其 `rt-gates-report.json` 输出报告给出）。本台账是证据与裁决索引，不取代上述文件，也不具有修改其规范条款或门禁行为的效力。
 4. 本台账不得通过修改 verdict 描述、Gap Register 或双语文字来改变任何门禁定义。若要改变 BR/NT 验收要求、contract command、required paths、coverage_complete、gate target 或 case selector，必须分别修改其权威源文件并按仓库流程审查；随后重新运行相应 checker/gates 并记录新 SHA。
-5. 对任何 gap 的关闭，必须同时提供可定位的源码测试、实际执行记录、非零测试执行证明，以及与对应 BR/NT 条款的映射。仅新增测试函数但未纳入 gate/contract，或仅将 registry 状态改为 Passed/PASS，均不足以关闭 gap。
+5. 对任何 gap 的关闭，必须同时提供可定位的源码测试、实际执行记录、非零测试执行证明，以及与对应 BR/NT 条款的映射。仅新增测试函数但未纳入 gate/contract，或仅将 registry/报告状态标为 PASSED/PASS，均不足以关闭 gap。
 6. 本次核验无法由源码行号或执行输出支持的细节必须标记 `UNVERIFIED-BY-ME`，不得以推断填补；后续维护者应在对应基线重新读取并补齐证据后再更新状态。
 
 ## 7. 结论

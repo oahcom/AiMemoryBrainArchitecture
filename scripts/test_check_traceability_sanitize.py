@@ -3,6 +3,7 @@
 import importlib.util
 import sys
 import unittest
+import subprocess
 from pathlib import Path
 
 
@@ -95,6 +96,25 @@ class SanitizeIndexTextTests(unittest.TestCase):
         once = sanitize_index_text(text)
         twice = sanitize_index_text(once)
         self.assertEqual(twice, once)
+
+
+    def test_traceability_helpers_imports_without_pyyaml(self) -> None:
+        script = (
+            "import sys; "
+            "sys.modules['yaml'] = None; "
+            "sys.modules['yaml.nodes'] = None; "
+            f"sys.path.insert(0, {str(Path(__file__).resolve().parent)!r}); "
+            "import traceability_helpers as th; "
+            "assert th.strip_yaml_comment('a: b # note') == 'a: b'; "
+            "assert th.sanitize_index_text('ok <!-- hidden -->') == 'ok ' + ' ' * 15"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-c", script],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
 
 
 if __name__ == "__main__":

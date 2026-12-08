@@ -933,7 +933,12 @@ fn vector_index_version_fence_suppresses_search_upsert_and_gap_recovery() {
         vec![1.0, 0.0],
         10,
     );
-    let healthy_doc = document("memory-healthy", vec![scope("tenant-a")], vec![0.9, 0.1], 11);
+    let healthy_doc = document(
+        "memory-healthy",
+        vec![scope("tenant-a")],
+        vec![0.9, 0.1],
+        11,
+    );
 
     upsert(&mut index, "partition-a", &fenced_version_doc).unwrap();
     upsert(&mut index, "partition-a", &healthy_doc).unwrap();

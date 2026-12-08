@@ -819,6 +819,7 @@ pub const memory_storage_sqlite::forget::LEXICAL_FALLBACK_MAX_LIMIT: usize
 pub mod memory_storage_sqlite::fts5
 pub use memory_storage_sqlite::fts5::IndexPartitionKind
 pub use memory_storage_sqlite::fts5::IndexWatermark
+pub use memory_storage_sqlite::fts5::PersistedIndexWatermark
 pub enum memory_storage_sqlite::fts5::Fts5ConsistencyMode
 pub memory_storage_sqlite::fts5::Fts5ConsistencyMode::NonStrict
 pub memory_storage_sqlite::fts5::Fts5ConsistencyMode::Strict
@@ -3008,9 +3009,11 @@ impl memory_storage_sqlite::vector_index::SqliteVectorIndex
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::begin_write(&mut self) -> core::result::Result<memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_storage_sqlite::vector_index::VectorIndexError>
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::connection(&self) -> &rusqlite::Connection
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::in_memory() -> core::result::Result<Self, memory_storage_sqlite::vector_index::VectorIndexError>
+pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::load_persisted_watermark(&self, &str) -> core::result::Result<core::option::Option<memory_storage::watermark::PersistedIndexWatermark>, memory_storage_sqlite::vector_index::VectorIndexError>
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::load_watermark(&self, &str) -> core::result::Result<core::option::Option<memory_storage_sqlite::vector_index::VectorWatermark>, memory_storage_sqlite::vector_index::VectorIndexError>
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, memory_storage_sqlite::vector_index::VectorIndexError>
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::search(&self, &memory_storage_sqlite::vector_index::VectorSearchQuery, &dyn memory_storage_sqlite::authority::DAuthorityPort) -> core::result::Result<alloc::vec::Vec<memory_storage_sqlite::vector_index::VectorSearchHit>, memory_storage_sqlite::vector_index::VectorIndexError>
+pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::search_with_authorizer(&self, &memory_storage_sqlite::vector_index::VectorSearchQuery, &dyn memory_storage_sqlite::authority::DAuthorityPort, impl core::ops::function::Fn(&memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<bool, memory_storage_sqlite::vector_index::VectorIndexError>) -> core::result::Result<alloc::vec::Vec<memory_storage_sqlite::vector_index::VectorSearchHit>, memory_storage_sqlite::vector_index::VectorIndexError>
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::set_watermark(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_storage_sqlite::vector_index::VectorWatermark) -> core::result::Result<(), memory_storage_sqlite::vector_index::VectorIndexError>
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::upsert_document(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &str, &memory_storage_sqlite::vector_index::VectorDocument, &dyn memory_storage_sqlite::authority::DAuthorityPort) -> core::result::Result<(), memory_storage_sqlite::vector_index::VectorIndexError>
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::verify_and_clear_gap(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_storage_sqlite::vector_index::VectorWatermark, &dyn memory_storage_sqlite::authority::DAuthorityPort) -> core::result::Result<(), memory_storage_sqlite::vector_index::VectorIndexError>
@@ -3197,6 +3200,8 @@ pub memory_storage_sqlite::vector_index::VectorWatermark::has_gap: bool
 pub memory_storage_sqlite::vector_index::VectorWatermark::partition_id: alloc::string::String
 pub memory_storage_sqlite::vector_index::VectorWatermark::permission_epoch: u64
 pub memory_storage_sqlite::vector_index::VectorWatermark::verified_generation: u64
+impl memory_storage_sqlite::vector_index::VectorWatermark
+pub fn memory_storage_sqlite::vector_index::VectorWatermark::to_persisted_watermark(&self) -> memory_storage::watermark::PersistedIndexWatermark
 impl core::clone::Clone for memory_storage_sqlite::vector_index::VectorWatermark
 pub fn memory_storage_sqlite::vector_index::VectorWatermark::clone(&self) -> Self
 impl core::cmp::Eq for memory_storage_sqlite::vector_index::VectorWatermark
@@ -4184,6 +4189,7 @@ impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::advance_fts5_watermark(&mut self, &memory_storage::watermark::IndexWatermark) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::advance_fts5_watermark_with_authority(&mut self, &memory_storage::watermark::IndexWatermark, core::option::Option<&memory_storage::watermark::IndexAuthoritySnapshot>) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::erase_and_reindex(&mut self, &[memory_domain::OpaqueId]) -> core::result::Result<usize, memory_storage::StorageError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::fts5_index_watermark_with_authority(&self, &str) -> core::result::Result<core::option::Option<memory_storage::watermark::PersistedIndexWatermark>, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::fts5_indexed_match_count(&self, &str) -> core::result::Result<usize, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::fts5_partition_authority(&self, &str) -> core::result::Result<core::option::Option<memory_storage_sqlite::fts5::Fts5PartitionAuthority>, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::fts5_watermark(&self, &str) -> core::result::Result<core::option::Option<memory_storage::watermark::IndexWatermark>, memory_storage::StorageError>

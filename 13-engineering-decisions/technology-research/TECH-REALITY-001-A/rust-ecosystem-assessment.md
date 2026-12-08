@@ -1,3 +1,4 @@
+
 # Rust Ecosystem Assessment / Rust 生态评估
 
 - Task: TECH-REALITY-001-A | Owner A | Research date: 2026-11-17
@@ -121,3 +122,73 @@ Cedar is the most direct Rust-native embedded authorization candidate among the 
 ### 6.4 平台与维护风险
 
 Rust Target 支持不代表每个原生依赖或 GPU Provider 都能在 Windows/Linux/macOS 正常工作。SQLite WAL 需要同主机共享内存，不可放在网络文件系统。FFI 需要 ABI、原生库、动态加载、打包和崩溃审查。Qdrant/Tantivy 的 MSRV 可能影响 Workspace Toolchain。Restate HEAD 不应在未经批准时替代发布 Tag。许可证表不构成完整法律审查。本阶段未运行 cargo-audit、cargo-deny、SBOM、跨平台 CI 或性能基准。
+
+## 7. Decision-state and dependency-selection boundary / 决策状态与依赖选择边界
+
+**Ecosystem maturity is not ADR approval. Ecosystem maturity is not dependency selection. A candidate appearing in this assessment does not authorize adding it to the workspace, Cargo manifests, production images, deployment topology, or runtime dependency graph.**
+
+The following distinctions are mandatory:
+
+- **V3 已冻结**: V3 normative architecture and its binding constraints remain authoritative. A mature crate cannot override them.
+- **条件性候选**: A technology may proceed to a bounded spike only when its integration boundary, owner, acceptance evidence, failure semantics, and rollback path are explicit.
+- **OPEN**: An unresolved owner decision, compatibility question, or architecture choice. This assessment does not resolve it.
+- **UNVERIFIED**: A claim that has not been independently verified against the exact release, source, platform, or test evidence.
+
+The maturity labels in the candidate table describe ecosystem observations only. They do not constitute a project decision, ADR approval, security approval, license approval, or dependency lock.
+
+Before any dependency is selected, require all of the following:
+
+1. An approved ADR or explicit decision by the responsible Owner.
+2. Exact release tag, crate version, source commit, and checksum or lockfile provenance.
+3. Resolved MSRV and compatibility with the workspace toolchain and other pinned crates.
+4. Target-platform build and packaging evidence.
+5. Security advisory, transitive license, SBOM, and maintenance review.
+6. Failure, recovery, data-authority, and Forget-boundary conformance evidence.
+7. A documented reason why the selected dependency is preferable to the existing V3-compatible baseline.
+8. Explicit acceptance of the new operational and upgrade burden.
+
+Until these conditions are satisfied, all rows remain research evidence or **条件性候选**, not selected dependencies.
+
+## 8. Current decision register / 当前决策登记
+
+| Area | Current state | Boundary |
+|---|---|---|
+| Tokio | 条件性候选 | Runtime candidate; not an approved project dependency |
+| SQLx / rusqlite | OPEN | Adapter choice remains unresolved; do not imply both are selected |
+| FTS5 / Tantivy | 条件性候选 | Search implementation requires measured and owner-approved selection |
+| Qdrant / LanceDB / usearch / sqlite-vec | OPEN | No vector backend selected |
+| Temporal / Restate | 条件性候选 | No durable workflow service approved |
+| Cedar / OpenFGA / SpiceDB / OPA | OPEN | I Owner authority and policy architecture remain controlling |
+| ort / Candle / llama.cpp | OPEN | No inference backend selected |
+| Moka | 条件性候选 | Cache only; never canonical authority or Forget authority |
+| OpenTelemetry | 条件性候选 | Signal stability and sensitive-data controls require verification |
+
+This register is a research interpretation, not a replacement for the authoritative decision index in `README.md`, Owner decisions, or an approved ADR. If they conflict, the authoritative V3 and Owner decision records prevail.
+
+## 9. Explicit non-claims / 明确不作出的声明
+
+This assessment does not claim:
+
+- That any crate has been approved for production.
+- That any dependency has been added to or locked in the Brain workspace.
+- That a high ecosystem maturity rating proves Brain-specific correctness.
+- That a Rust SDK proves the associated server is deployed or approved.
+- That a successful compile proves transaction, Forget, authorization, recovery, or cross-platform correctness.
+- That a repository-level license label completes a transitive dependency legal review.
+- That an unrun security audit, benchmark, or platform test passed.
+
+本评估不声明任何 Crate 已获生产批准，不声明任何依赖已加入或锁定在 Brain Workspace，不把生态成熟度当作 Brain 正确性证明，不把 Rust SDK 存在当作服务已部署或获批，也不把编译成功当作事务、Forget、授权、恢复或跨平台正确性证明。未执行的安全审计、基准和平台测试不得标记为通过。
+
+## 10. 中文决策边界补充
+
+**生态成熟不等于 ADR 批准；生态成熟不等于依赖已选定。** 本文件中的成熟度评价只描述外部生态观察，不构成项目决策、ADR 批准、安全批准、许可证批准或依赖锁定。
+
+- **V3 已冻结**：V3 规范性架构及其约束仍然具有最高约束力。成熟 Crate 不得覆盖 V3。
+- **条件性候选**：只有在集成边界、Owner、验收证据、故障语义和回滚路径明确后，才可开展受限 Spike。
+- **OPEN**：尚未解决的 Owner 决策、兼容性问题或架构选择。本文件无权代为解决。
+- **UNVERIFIED**：尚未针对精确 Release、源码、平台或测试证据独立核实的声明。
+
+正式选择依赖前，必须具备 ADR 或责任 Owner 的明确批准、精确版本和来源 Pin、MSRV 与 Workspace 兼容性、目标平台构建证据、安全与许可证审计、SBOM、故障恢复和 Forget 契约测试，以及明确的运维成本接受记录。
+
+在这些条件全部满足之前，候选表只能作为研究证据或**条件性候选**，不得写成已选定依赖。
+

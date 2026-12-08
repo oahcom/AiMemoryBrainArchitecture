@@ -53,8 +53,9 @@ document_metadata:
 # Forget Fence Atomicity — Part 4: JF-10 / COC Owner Decisions
 
 - Document ID: D-FORGET-GATE-001-P4
-- Source revision: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (77,668 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
-- Source: This file is Part 4 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to the Phase 3.6.2 JF-10 / COC Owner-decision material. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
+- Source revision: 807b9f4c9e5656ce767c5c55f0e5945e48ff159f
+- Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 4 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to the Phase 3.6.2 JF-10 / COC Owner-decision material. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (77,668 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [第 4 部分 — JF-10 / COC Owner 决议](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md)
 
 ## Phase 3.6.2 — D owner acceptance of revised JF-10 v2
@@ -146,3 +147,5 @@ This is D's exact-version architecture acceptance for D-owned fence/barrier sema
 - I owns the sequencer, receipt consumption, PermissionEpoch and revocation effective point; D's acceptance does not certify I implementation or external governance.
 - C provider idempotency/outcome, H generated schema/parser/SDK interoperability, and COC consensus/quorum durability remain separately owned and unverified.
 - D36, JF10-01..13, Storage crash/fault and cross-owner conformance remain NOT RUN. JF-10 P0 remains OPEN; no production activation or merge is authorized.
+
+> **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.

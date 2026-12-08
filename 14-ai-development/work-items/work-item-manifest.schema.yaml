@@ -1,6 +1,7 @@
 # Work-item manifest schema (AID-2026-251)
 # Normative structure for newly authored and migrated Work Item manifests.
 # Legacy findings are ratcheted against a pinned baseline tree.
+# base_commit_sha is optional: rebased Work Items resolve the live base_branch ref.
 schema_version: "2"
 required_top_level_keys:
   - work_item_id
@@ -17,7 +18,6 @@ required_top_level_keys:
   - date
   - repository
   - base_branch
-  - base_commit_sha
   - scope
   - evidence
   - documentation

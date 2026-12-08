@@ -18,9 +18,9 @@ document_metadata:
         - "14-ai-development/work-items/AID-2026-110/restore-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Existing language mirror; only GOV-DOC-002 frontmatter is added. Body bytes are preserved."
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Language mirror. This revision replaces the previous source-absence statement with a pointer to the canonical root normative source and records the base revision and base blob. The Status line also changes from 'Storage realization' to 'durable Storage realization'. Independent semantic review has not completed."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -49,11 +49,15 @@ document_metadata:
 
 - Document ID: E-RECEIPT-001
 - Version: 1.0
-- Source branch: session-e-memory-compiler-2026-11-16
-- Source revision: DEREFERENCED — historical source blob `5ca77a5b48e69afb3bc81429baf538be7dce4d46` retained; no current normative source path exists.
-- Source: DEREFERENCED — original normative path `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` is absent from the current main tree; alternative: [surviving Chinese counterpart](../../zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md) (blob `fa8c005a6b8c599c10e71150fb2056d5685e76fd`; translation only, not an authoritative substitute).
+- Canonical source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
+Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
+- PR base source Blob: `f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
+
+These pins identify the canonical root source as it exists at the current
+PR base; they do not identify the historical commit where its content
+originated.
 - Chinese counterpart: [Accepted Receipt、Compiler 完成与幂等契约](../../zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-- Status: CANDIDATE E contract; Storage realization, D producer APIs, H envelope and I policy approval remain OPEN
+- Status: CANDIDATE E contract; durable Storage realization, D producer APIs, H envelope and I policy approval remain OPEN
 
 # Accepted Receipt, Compiler Completion and Idempotency Contract
 

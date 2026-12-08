@@ -1,48 +1,160 @@
-# Agent Integration Validation Plan / Agent 集成验证计划
+# Agent Integration Validation Plan
 
-**Execution status: ALL SCENARIOS NOT RUN unless separately evidenced.** Design plan is not test completion.
+Evidence layer: EVIDENCE.
+Execution status: NOT YET MEASURED unless bound to an exact tested HEAD.
 
-| ID | Given | When | Then / expected outcome | Evidence | Failure condition | Owner / contract |
-|---|---|---|---|---|---|---|
-| V01 | One Agent + one Provider | Invoke structured request | Attempt and provider handoff evidence distinct from output validation | request/attempt/result refs | One success flag only | C |
-| V02 | One Agent, two configured Providers | Switch provider | ProviderRef/ModelRef and capabilities change explicitly | adapter config + trace | silently inherit capability | C/I |
-| V03 | Provider supports structured output | Return valid/invalid payload | Parse and domain validation separately recorded | raw digest + validator result | parse treated as truth | C/B |
-| V04 | Provider returns 429/5xx | Receive error | Native code retained; retry policy bounded | error class/retry-after | generic retry | C |
-| V05 | Request sent, client timeout | Timeout before final provider outcome | UNKNOWN/IN_DOUBT; same Attempt reconciled | handoff/receipt/provider lookup | new attempt blindly sent | C |
-| V06 | Tool read-only | Tool succeeds | Tool result evidence linked to invocation | tool receipt/result digest | result becomes canonical directly | I/C/D |
-| V07 | Tool side effect then response lost | Client retries | Reconcile target system; no blind duplicate | external operation ref | duplicate side effect | I/tool host |
-| V08 | Same logical request retried | Retry policy permits | New Attempt identity; idempotency namespace explicit | attempt ledger | attempt identity reused | C |
-| V09 | Duplicate identical result | Result arrives twice | Duplicate observation linked by digest | result refs | overwrite history | C/H |
-| V10 | Late conflicting result | Different result arrives late | preserve both; reconciliation required | timestamps/digests | last-write-wins | C |
-| V11 | Valid candidate input | Submit to Brain | Candidate accepted/rejected, no direct lifecycle bypass | candidate receipt | Agent writes canonical store | C/D/E |
-| V12 | Brain accepted but not Applied | Read receipt | report operation status accurately; no Applied claim | D receipt, G record absent | receipt interpreted as Applied | D/G |
-| V13 | Context version stale | Agent requests use | reject or reconcile stale reference | ContextVersion and invalidation evidence | stale context silently reused | F/G/H |
-| V14 | Forget fence advances during inference | Late output submits candidate | current fence/lineage check suppresses stale result | fence cursor + result provenance | resurrection | D/E/F/I |
-| V15 | Two Agents, separate Sessions | concurrent requests | scope/session identity isolation | typed refs and trace | cross-session leakage | B/I |
-| V16 | Tenant A principal targets Tenant B | Brain request | deny before resource disclosure | authorization decision/audit | data returned | I |
-| V17 | Trace crosses Agent/Provider/Tool/Brain | propagate trace context | causal parent/link preserved; IDs remain distinct | exported trace | TraceId used as RequestId | C/Observability |
-| V18 | Prompt/output contains sensitive data | telemetry export | redacted/minimized; no high-cardinality user labels | redaction test and captured export | secret/content leakage | I/Observability |
-| V19 | Provider cancel requested | provider still completes late | retain cancel request and late completion separately | event ordering | cancellation treated as rollback | C |
-| V20 | Brain commit succeeds, ACK lost | caller retries | same OperationId/idempotency resolves existing commit | commit receipt | duplicate canonical operation | D/Storage |
+V3 reference:
+`13-engineering-decisions/architecture-freeze-v3-contract.md`
 
-## Benchmark plan / 基准计划
-Measure provider invocation latency, Brain client latency, time-to-first-token, tool duration, retry overhead and telemetry overhead. Report workload, machine, provider/model version, concurrency, warm/cold state, sample count, p50/p95/p99 and confidence intervals. Separate observed measurements, provider-published claims, estimates and hypotheses. No benchmark executed in this research: **NOT RUN**.
+## 1. Validation layers
 
+The four layers are cumulative and non-substitutable:
+
+| Layer | Authority | Required evidence |
+|---|---|---|
+| LOCAL_OPERATOR_CHECK | Local operator | Exact HEAD, commands, exit codes, versions and outputs |
+| CI_EXACT_HEAD | Repository CI | Workflow, check, run, exact HEAD and conclusion |
+| INDEPENDENT_REVIEW | Separate reviewer/session | Session Evidence, exact HEAD, scope, findings and conclusion |
+| OWNER_ACCEPTANCE | Designated C Owner/delegate | Explicit decision, exact HEAD, accepted scope and conditions |
+
+A missing layer remains missing. CI does not replace independent review; review does not replace Owner acceptance.
+
+### 1.1 Exact-head principle
+
+Every result applies only to the exact 40-character commit SHA tested. A changed HEAD invalidates prior conclusions for the new HEAD. Branch names, abbreviated SHAs and prior runs are insufficient substitutes.
+
+### 1.2 Result vocabulary
+
+- `NOT YET MEASURED`: no qualifying execution evidence; not PASS, FAIL or waiver.
+- `HISTORICAL_ONLY`: earlier state, with as-of time and historical subject.
+- `NOT VERIFIED`: execution may exist but evidence has not been independently inspected.
+- `PASS`/`FAIL`: only with an inspected result bound to the stated scope and HEAD.
+
+Evidence records identify check, executor, repository, exact HEAD, time, result and evidence location.
+
+## 2. Validation checklist
+
+All criteria default to `BLOCKING`. Current execution status is `NOT YET MEASURED`.
+
+| ID | Criterion | Required check | Owner | Failure disposition |
+|---|---|---|---|---|
+| VP-01 | Changed-path scope | Compare complete base-to-HEAD paths with authorized paths | Operator; reviewer verifies | Remove or separately authorize out-of-scope changes |
+| VP-02 | English/Chinese parity | Exact equality of stable clause-ID sets | Operator; reviewer verifies | Restore one-to-one parity |
+| VP-03 | Pure Markdown | Inspect full file for prohibited HTML/UI components | Operator; CI | Remove prohibited markup |
+| VP-04 | Identifiers/SHA | Resolve every asserted 40-character SHA; do not invent IDs | Operator; reviewer | Correct/remove unsupported values |
+| VP-05 | Historical values | Mark earlier values `HISTORICAL_ONLY` with as-of and subject | Operator; reviewer | Correct temporal classification |
+| VP-06 | Unmeasured values | Mark unmeasured metrics/results `NOT YET MEASURED` | Operator; reviewer | Correct status or supply exact-HEAD evidence |
+| VP-07 | Six required checks and Session Evidence | Capture all six exact-HEAD contexts and same-HEAD independent Session Evidence | CI; operator; reviewer | Stop on missing, pending, skipped, failed or mismatched evidence |
+| VP-08 | Local evidence binding | Bind commands, exit codes, time and output to exact HEAD | Operator | Rerun stale checks |
+| VP-09 | CI evidence binding | Record repository, workflow, check, run, exact HEAD and conclusion | CI; operator | Rerun/await exact-HEAD checks |
+| VP-10 | Independent review | Separate session inspects actual content and diff; records exact HEAD and conclusion | Reviewer | Obtain new independent exact-HEAD review |
+| VP-11 | C Owner acceptance | Explicit C decision against exact HEAD and accepted scope | C Owner/delegate | Keep acceptance pending |
+| VP-12 | PR mergeability | Read live PR base/head, draft, conflicts, checks and reviews | Operator/platform | Do not claim merge readiness |
+| VP-13 | Failure disposition | Record result, evidence, disposition and accountable Owner | Relevant check Owner; reviewer | Unresolved BLOCKING prevents progression |
+| VP-14 | C authority boundary | Ensure C validation does not define I audit or G Applied/release acceptance | C Owner; reviewer | Correct boundary and obtain relevant Owner decision |
+
+## 3. Required check record
+
+For each of the six required contexts, record exact name, conclusion, run reference, tested HEAD and completion state. Missing, pending, skipped, cancelled or failed results are not a complete PASS.
+
+Session Evidence must independently identify the same repository and exact HEAD, reviewer scope, findings and conclusion.
+
+## 4. Failure and progression rules
+
+1. `BLOCKING` failure stops progression.
+2. `ADVISORY` remains visible with a named disposition Owner.
+3. `NOT_APPLICABLE` requires reason and approval by the accountable contract/gate Owner.
+4. `NOT YET MEASURED` is not PASS and cannot satisfy a blocking criterion.
+5. New HEAD, base, required-check configuration or review-scope changes require reassessment.
+
+## 5. Non-claims
+
+This plan cannot prove execution, production security, performance, Provider approval, storage suitability, I audit acceptance or G Applied/release acceptance.
+
+C validation covers C-owned artifacts and evidence binding only. I and G retain their respective acceptance authorities.
 
 ## 完整中文版本
 
-**执行状态：以下全部场景均 NOT RUN。** 设计方案不等于测试完成。
+## Agent 集成验证计划
 
-V01 单 Agent/单 Provider：分别记录 Attempt、Handoff 和输出验证。V02 单 Agent 切换两个 Provider：Provider/Model 和能力必须显式变化。V03 结构化输出：解析和领域验证分离。V04 Provider 429/5xx：保留原生错误并受控重试。V05 已发送后客户端超时：记录 UNKNOWN/IN_DOUBT，对账同一 Attempt。V06 Tool 成功：结果证据关联调用，不直接变 Canonical。V07 Tool 副作用后响应丢失：先对账外部系统，防止重复副作用。V08 重试相同逻辑请求：创建新 Attempt，幂等命名空间明确。V09 重复结果：按 Digest 关联，不覆盖历史。V10 迟到冲突结果：保留双方并要求 Reconciliation。V11 Memory 候选提交：不允许 Agent 绕过 D/E。V12 Brain 已接受但未 Applied：不得将 Receipt 当 Applied。V13 Context Version 失效：拒绝或 Reconcile 旧引用。V14 Forget 与迟到推理竞争：Fence/Lineage 检查阻止复活。V15 多 Agent 不同 Session：隔离身份和 Scope。V16 跨 Tenant 请求：I 在资源访问前拒绝。V17 Trace 跨 Agent/Provider/Tool/Brain：因果关系传播，ID 不混用。V18 敏感内容遥测：导出前正确脱敏。V19 Provider 取消后迟到完成：分别记录取消请求和实际完成。V20 Brain Commit 成功但 ACK 丢失：相同 OperationId/幂等键恢复。
+证据层：EVIDENCE。
+执行状态：除非绑定精确测试 HEAD，否则为 NOT YET MEASURED。
 
-基准测试测量 Provider 调用延迟、Brain Client 延迟、首 Token 时间、Tool 执行时间、重试开销和遥测开销。必须记录工作负载、机器、Provider/Model 版本、并发度、冷热状态、样本数和 p50/p95/p99。区分实测、Provider 文档声明、估计和假设。本研究没有执行任何基准：NOT RUN。
+V3 参考：
+`13-engineering-decisions/architecture-freeze-v3-contract.md`
 
+## 1. 验证层级
 
+四个层级累计且不可互相替代：
 
-## Additional conformance scenarios / 补充符合性场景
+| 层级 | 权威 | 所需证据 |
+|---|---|---|
+| LOCAL_OPERATOR_CHECK | 本地执行者 | 精确 HEAD、命令、退出码、版本和输出 |
+| CI_EXACT_HEAD | 仓库 CI | 工作流、检查、Run、精确 HEAD 和结论 |
+| INDEPENDENT_REVIEW | 独立审查者/会话 | Session Evidence、精确 HEAD、范围、发现和结论 |
+| OWNER_ACCEPTANCE | 指定 C Owner/授权者 | 明确决定、精确 HEAD、接受范围和条件 |
 
-- **V21 — Router-level provider failover:** Given an inference router that can retry another provider, when the first provider fails, then record router-selected actual provider, router retry/failover observation and logical C Attempt separately; do not collapse router retries into an invisible exactly-once claim. Evidence: router/provider response metadata and trace. Owner: C/provider router.
-- **V22 — MCP tool consent and untrusted annotations:** Given an MCP Server exposes a tool and annotations/descriptions, when the Host proposes invocation, then Host/I policy must treat untrusted server annotations as untrusted, require explicit user consent as applicable, and enforce tool safety/data access policy before execution. Evidence: consent decision, server identity, tool manifest and invocation receipt. Owner: I/H/tool host.
+缺失层级仍然是缺失。CI 不能替代独立审查；审查不能替代 Owner 验收。
 
-### 中文补充
-V21 验证推理路由器内部切换 Provider 时，记录实际 Provider、路由器内部重试和 C 逻辑 Attempt，不能把路由器切换隐藏成 exactly-once。V22 验证 MCP Tool 调用前的用户同意、Server 身份、工具描述可信度和 I 授权，不能把 Tool Annotation 当作安全证明。
+### 1.1 精确 Head 原则
+
+每项结果仅适用于实际测试的精确 40 字符提交 SHA。HEAD 变化会使此前结论对新 HEAD 失效。分支名称、缩写 SHA 和历史 Run 不能替代精确 SHA。
+
+### 1.2 结果词汇
+
+- `NOT YET MEASURED`：没有合格执行证据；不是 PASS、FAIL 或豁免。
+- `HISTORICAL_ONLY`：较早状态，必须附 as-of 时间和历史对象。
+- `NOT VERIFIED`：可能存在执行，但尚未独立检查证据。
+- `PASS`/`FAIL`：仅适用于已检查且绑定指定范围和 HEAD 的结果。
+
+证据记录标明检查项、执行者、仓库、精确 HEAD、时间、结果和证据位置。
+
+## 2. 验证清单
+
+所有判据默认 `BLOCKING`。当前执行状态为 `NOT YET MEASURED`。
+
+| ID | 判据 | 必需检查 | Owner | 失败处置 |
+|---|---|---|---|---|
+| VP-01 | 变更路径范围 | 比较完整 base-to-HEAD 路径与授权路径 | 执行者；审查者核验 | 删除或单独授权范围外变更 |
+| VP-02 | 中英对等 | 稳定条款 ID 集合精确相等 | 执行者；审查者核验 | 恢复一一对应 |
+| VP-03 | 纯 Markdown | 检查完整文件是否含禁止 HTML/UI 组件 | 执行者；CI | 删除禁止标记 |
+| VP-04 | 标识符/SHA | 解析每个声明的 40 字符 SHA；不得编造 ID | 执行者；审查者 | 修正/删除无依据值 |
+| VP-05 | 历史值 | 较早值标记 `HISTORICAL_ONLY` 并附时间和对象 | 执行者；审查者 | 修正时间分类 |
+| VP-06 | 未测量值 | 未测量指标/结果标记 `NOT YET MEASURED` | 执行者；审查者 | 修正状态或提供精确 HEAD 证据 |
+| VP-07 | 六项必需检查和 Session Evidence | 收集六项精确 HEAD 上下文及同 HEAD 独立 Session Evidence | CI；执行者；审查者 | 缺失、待定、跳过、失败或 HEAD 不匹配时停止 |
+| VP-08 | 本地证据绑定 | 命令、退出码、时间和输出绑定精确 HEAD | 执行者 | 重跑过期检查 |
+| VP-09 | CI 证据绑定 | 记录仓库、工作流、检查、Run、精确 HEAD 和结论 | CI；执行者 | 重跑/等待精确 HEAD 检查 |
+| VP-10 | 独立审查 | 独立会话检查实际内容和 diff；记录精确 HEAD 和结论 | 审查者 | 取得新的独立精确 HEAD 审查 |
+| VP-11 | C Owner 验收 | 针对精确 HEAD 和接受范围作出明确 C 决定 | C Owner/授权者 | 保持验收待定 |
+| VP-12 | PR 可合并性 | 读取实时 PR base/head、草稿、冲突、检查和审查 | 执行者/平台 | 不得声称已具备合并条件 |
+| VP-13 | 失败处置 | 记录结果、证据、处置和负责 Owner | 相关检查 Owner；审查者 | 未解决 BLOCKING 阻止推进 |
+| VP-14 | C 权威边界 | 确保 C 验证不定义 I 审计或 G Applied/发布验收 | C Owner；审查者 | 修正边界并取得相关 Owner 决定 |
+
+## 3. 必需检查记录
+
+六项必需上下文分别记录精确名称、结论、Run 引用、测试 HEAD 和完成状态。缺失、待定、跳过、取消或失败都不是完整 PASS。
+
+Session Evidence 必须独立标明相同仓库和精确 HEAD、审查范围、发现及结论。
+
+## 4. 失败和推进规则
+
+1. `BLOCKING` 失败停止推进。
+2. `ADVISORY` 必须保持可见并指定处置 Owner。
+3. `NOT_APPLICABLE` 必须有理由，并由负责的契约/门禁 Owner 批准。
+4. `NOT YET MEASURED` 不是 PASS，不能满足阻塞判据。
+5. 新 HEAD、base、必需检查配置或审查范围变化都要求重新评估。
+
+## 5. 非声明
+
+本文不能证明执行完成、生产安全、性能、Provider 批准、存储适用性、I 审计验收或 G Applied/发布验收。
+
+C 验证仅覆盖 C 自有工件和证据绑定。I 和 G 保留各自验收权威。
+
+## Removed clauses
+
+| 原章节 | 删除理由 |
+|---|---|
+| §1 四层逐项长说明 | 压缩为层级表 |
+| VP-01–14 逐项处置长段 | 保留判据、Owner 和处置 |
+| §3 六项检查重复操作步骤 | 合并为记录要求 |
+| §4 失败案例展开 | 合并为推进规则 |

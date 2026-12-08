@@ -53,9 +53,9 @@ document_metadata:
 - 文档 ID：D-CURSOR-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：与根目录规范源文件 `03-memory-brain/commit-cursor-semantics.md` 同步。
+- 源文件版本：a454d694581626f268fe2b622cd77c31a7b83d6a
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
-- 源规范：[03-memory-brain/commit-cursor-semantics.md](../../../03-memory-brain/commit-cursor-semantics.md)（根目录唯一规范源）。
+- 源规范：[规范性原文](../../../03-memory-brain/commit-cursor-semantics.md)
 - 对应英文：[Canonical Commit and Cursor Semantics](../../en/03-memory-brain/commit-cursor-semantics.md)
 - Owner：Session D — Memory Brain Principal Architect（仅拥有 Canonical Cursor 权威）
 - 状态：D 的 Canonical 语义为 DECIDED；Storage Engine 实现和 E/F/G 消费者一致性为 OPEN

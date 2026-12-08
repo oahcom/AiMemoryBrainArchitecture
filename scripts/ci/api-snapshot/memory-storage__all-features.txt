@@ -94,57 +94,58 @@ impl<T> core::clone::CloneToUninit for memory_storage::IndexAuthoritySnapshot wh
 pub unsafe fn memory_storage::IndexAuthoritySnapshot::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage::IndexAuthoritySnapshot
 pub fn memory_storage::IndexAuthoritySnapshot::from(T) -> T
-pub struct memory_storage::watermark::IndexWatermark
-pub memory_storage::watermark::IndexWatermark::applied_fence_cursor: core::option::Option<memory_domain::domain_value_objects::ForgetFenceCursor>
-pub memory_storage::watermark::IndexWatermark::applied_lifecycle_cursor: core::option::Option<memory_domain::domain_value_objects::LifecycleEventCursor>
-pub memory_storage::watermark::IndexWatermark::applied_through: memory_domain::domain_value_objects::CanonicalCommitCursor
-pub memory_storage::watermark::IndexWatermark::has_gap: bool
-pub memory_storage::watermark::IndexWatermark::index_generation: u64
-pub memory_storage::watermark::IndexWatermark::partition_id: alloc::string::String
-pub memory_storage::watermark::IndexWatermark::partition_kind: memory_storage::IndexPartitionKind
-pub memory_storage::watermark::IndexWatermark::permission_epoch: core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
-pub memory_storage::watermark::IndexWatermark::schema_version: core::option::Option<alloc::string::String>
-impl memory_storage::IndexWatermark
-pub fn memory_storage::IndexWatermark::new(impl core::convert::Into<alloc::string::String>, memory_storage::IndexPartitionKind, memory_domain::domain_value_objects::CanonicalCommitCursor, u64, bool) -> Self
-impl core::clone::Clone for memory_storage::IndexWatermark
-pub fn memory_storage::IndexWatermark::clone(&self) -> Self
-impl core::cmp::Eq for memory_storage::IndexWatermark
-impl core::cmp::PartialEq for memory_storage::IndexWatermark
-pub fn memory_storage::IndexWatermark::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_storage::IndexWatermark
-pub fn memory_storage::IndexWatermark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for memory_storage::IndexWatermark
-impl core::marker::Forget for memory_storage::IndexWatermark
-impl core::marker::Freeze for memory_storage::IndexWatermark
-impl core::marker::Move for memory_storage::IndexWatermark
-impl core::marker::Send for memory_storage::IndexWatermark
-impl core::marker::Sync for memory_storage::IndexWatermark
-impl core::marker::Unpin for memory_storage::IndexWatermark
-impl core::marker::UnsafeUnpin for memory_storage::IndexWatermark
-impl core::panic::unwind_safe::RefUnwindSafe for memory_storage::IndexWatermark
-impl core::panic::unwind_safe::UnwindSafe for memory_storage::IndexWatermark
-impl<T, U> core::convert::Into<U> for memory_storage::IndexWatermark where U: core::convert::From<T>
-pub fn memory_storage::IndexWatermark::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_storage::IndexWatermark where U: core::convert::Into<T>
-pub type memory_storage::IndexWatermark::Error = never
-pub fn memory_storage::IndexWatermark::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_storage::IndexWatermark where U: core::convert::TryFrom<T>
-pub type memory_storage::IndexWatermark::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_storage::IndexWatermark::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_storage::IndexWatermark where T: core::clone::Clone
-pub type memory_storage::IndexWatermark::Owned = T
-pub fn memory_storage::IndexWatermark::clone_into(&self, &mut T)
-pub fn memory_storage::IndexWatermark::to_owned(&self) -> T
-impl<T> core::any::Any for memory_storage::IndexWatermark where T: 'static + ?core::marker::Sized
-pub fn memory_storage::IndexWatermark::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_storage::IndexWatermark where T: ?core::marker::Sized
-pub fn memory_storage::IndexWatermark::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_storage::IndexWatermark where T: ?core::marker::Sized
-pub fn memory_storage::IndexWatermark::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_storage::IndexWatermark where T: core::clone::Clone
-pub unsafe fn memory_storage::IndexWatermark::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_storage::IndexWatermark
-pub fn memory_storage::IndexWatermark::from(T) -> T
+pub struct memory_storage::watermark::PersistedIndexWatermark
+pub memory_storage::watermark::PersistedIndexWatermark::applied_fence_cursor: core::option::Option<memory_domain::domain_value_objects::ForgetFenceCursor>
+pub memory_storage::watermark::PersistedIndexWatermark::applied_lifecycle_cursor: core::option::Option<memory_domain::domain_value_objects::LifecycleEventCursor>
+pub memory_storage::watermark::PersistedIndexWatermark::applied_through: memory_domain::domain_value_objects::CanonicalCommitCursor
+pub memory_storage::watermark::PersistedIndexWatermark::has_gap: bool
+pub memory_storage::watermark::PersistedIndexWatermark::index_generation: u64
+pub memory_storage::watermark::PersistedIndexWatermark::partition_id: alloc::string::String
+pub memory_storage::watermark::PersistedIndexWatermark::partition_kind: memory_storage::IndexPartitionKind
+pub memory_storage::watermark::PersistedIndexWatermark::permission_epoch: core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
+pub memory_storage::watermark::PersistedIndexWatermark::schema_version: core::option::Option<alloc::string::String>
+impl memory_storage::PersistedIndexWatermark
+pub fn memory_storage::PersistedIndexWatermark::new(impl core::convert::Into<alloc::string::String>, memory_storage::IndexPartitionKind, memory_domain::domain_value_objects::CanonicalCommitCursor, u64, bool) -> Self
+impl core::clone::Clone for memory_storage::PersistedIndexWatermark
+pub fn memory_storage::PersistedIndexWatermark::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage::PersistedIndexWatermark
+impl core::cmp::PartialEq for memory_storage::PersistedIndexWatermark
+pub fn memory_storage::PersistedIndexWatermark::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage::PersistedIndexWatermark
+pub fn memory_storage::PersistedIndexWatermark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage::PersistedIndexWatermark
+impl core::marker::Forget for memory_storage::PersistedIndexWatermark
+impl core::marker::Freeze for memory_storage::PersistedIndexWatermark
+impl core::marker::Move for memory_storage::PersistedIndexWatermark
+impl core::marker::Send for memory_storage::PersistedIndexWatermark
+impl core::marker::Sync for memory_storage::PersistedIndexWatermark
+impl core::marker::Unpin for memory_storage::PersistedIndexWatermark
+impl core::marker::UnsafeUnpin for memory_storage::PersistedIndexWatermark
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage::PersistedIndexWatermark
+impl core::panic::unwind_safe::UnwindSafe for memory_storage::PersistedIndexWatermark
+impl<T, U> core::convert::Into<U> for memory_storage::PersistedIndexWatermark where U: core::convert::From<T>
+pub fn memory_storage::PersistedIndexWatermark::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage::PersistedIndexWatermark where U: core::convert::Into<T>
+pub type memory_storage::PersistedIndexWatermark::Error = never
+pub fn memory_storage::PersistedIndexWatermark::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage::PersistedIndexWatermark where U: core::convert::TryFrom<T>
+pub type memory_storage::PersistedIndexWatermark::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage::PersistedIndexWatermark::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage::PersistedIndexWatermark where T: core::clone::Clone
+pub type memory_storage::PersistedIndexWatermark::Owned = T
+pub fn memory_storage::PersistedIndexWatermark::clone_into(&self, &mut T)
+pub fn memory_storage::PersistedIndexWatermark::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage::PersistedIndexWatermark where T: 'static + ?core::marker::Sized
+pub fn memory_storage::PersistedIndexWatermark::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage::PersistedIndexWatermark where T: ?core::marker::Sized
+pub fn memory_storage::PersistedIndexWatermark::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage::PersistedIndexWatermark where T: ?core::marker::Sized
+pub fn memory_storage::PersistedIndexWatermark::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage::PersistedIndexWatermark where T: core::clone::Clone
+pub unsafe fn memory_storage::PersistedIndexWatermark::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage::PersistedIndexWatermark
+pub fn memory_storage::PersistedIndexWatermark::from(T) -> T
+pub type memory_storage::watermark::IndexWatermark = memory_storage::PersistedIndexWatermark
 pub enum memory_storage::IndexPartitionKind
 pub memory_storage::IndexPartitionKind::Fts5
 pub memory_storage::IndexPartitionKind::Vector
@@ -597,57 +598,57 @@ impl<T> core::clone::CloneToUninit for memory_storage::IndexAuthoritySnapshot wh
 pub unsafe fn memory_storage::IndexAuthoritySnapshot::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage::IndexAuthoritySnapshot
 pub fn memory_storage::IndexAuthoritySnapshot::from(T) -> T
-pub struct memory_storage::IndexWatermark
-pub memory_storage::IndexWatermark::applied_fence_cursor: core::option::Option<memory_domain::domain_value_objects::ForgetFenceCursor>
-pub memory_storage::IndexWatermark::applied_lifecycle_cursor: core::option::Option<memory_domain::domain_value_objects::LifecycleEventCursor>
-pub memory_storage::IndexWatermark::applied_through: memory_domain::domain_value_objects::CanonicalCommitCursor
-pub memory_storage::IndexWatermark::has_gap: bool
-pub memory_storage::IndexWatermark::index_generation: u64
-pub memory_storage::IndexWatermark::partition_id: alloc::string::String
-pub memory_storage::IndexWatermark::partition_kind: memory_storage::IndexPartitionKind
-pub memory_storage::IndexWatermark::permission_epoch: core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
-pub memory_storage::IndexWatermark::schema_version: core::option::Option<alloc::string::String>
-impl memory_storage::IndexWatermark
-pub fn memory_storage::IndexWatermark::new(impl core::convert::Into<alloc::string::String>, memory_storage::IndexPartitionKind, memory_domain::domain_value_objects::CanonicalCommitCursor, u64, bool) -> Self
-impl core::clone::Clone for memory_storage::IndexWatermark
-pub fn memory_storage::IndexWatermark::clone(&self) -> Self
-impl core::cmp::Eq for memory_storage::IndexWatermark
-impl core::cmp::PartialEq for memory_storage::IndexWatermark
-pub fn memory_storage::IndexWatermark::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_storage::IndexWatermark
-pub fn memory_storage::IndexWatermark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for memory_storage::IndexWatermark
-impl core::marker::Forget for memory_storage::IndexWatermark
-impl core::marker::Freeze for memory_storage::IndexWatermark
-impl core::marker::Move for memory_storage::IndexWatermark
-impl core::marker::Send for memory_storage::IndexWatermark
-impl core::marker::Sync for memory_storage::IndexWatermark
-impl core::marker::Unpin for memory_storage::IndexWatermark
-impl core::marker::UnsafeUnpin for memory_storage::IndexWatermark
-impl core::panic::unwind_safe::RefUnwindSafe for memory_storage::IndexWatermark
-impl core::panic::unwind_safe::UnwindSafe for memory_storage::IndexWatermark
-impl<T, U> core::convert::Into<U> for memory_storage::IndexWatermark where U: core::convert::From<T>
-pub fn memory_storage::IndexWatermark::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_storage::IndexWatermark where U: core::convert::Into<T>
-pub type memory_storage::IndexWatermark::Error = never
-pub fn memory_storage::IndexWatermark::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_storage::IndexWatermark where U: core::convert::TryFrom<T>
-pub type memory_storage::IndexWatermark::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_storage::IndexWatermark::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_storage::IndexWatermark where T: core::clone::Clone
-pub type memory_storage::IndexWatermark::Owned = T
-pub fn memory_storage::IndexWatermark::clone_into(&self, &mut T)
-pub fn memory_storage::IndexWatermark::to_owned(&self) -> T
-impl<T> core::any::Any for memory_storage::IndexWatermark where T: 'static + ?core::marker::Sized
-pub fn memory_storage::IndexWatermark::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_storage::IndexWatermark where T: ?core::marker::Sized
-pub fn memory_storage::IndexWatermark::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_storage::IndexWatermark where T: ?core::marker::Sized
-pub fn memory_storage::IndexWatermark::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_storage::IndexWatermark where T: core::clone::Clone
-pub unsafe fn memory_storage::IndexWatermark::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_storage::IndexWatermark
-pub fn memory_storage::IndexWatermark::from(T) -> T
+pub struct memory_storage::PersistedIndexWatermark
+pub memory_storage::PersistedIndexWatermark::applied_fence_cursor: core::option::Option<memory_domain::domain_value_objects::ForgetFenceCursor>
+pub memory_storage::PersistedIndexWatermark::applied_lifecycle_cursor: core::option::Option<memory_domain::domain_value_objects::LifecycleEventCursor>
+pub memory_storage::PersistedIndexWatermark::applied_through: memory_domain::domain_value_objects::CanonicalCommitCursor
+pub memory_storage::PersistedIndexWatermark::has_gap: bool
+pub memory_storage::PersistedIndexWatermark::index_generation: u64
+pub memory_storage::PersistedIndexWatermark::partition_id: alloc::string::String
+pub memory_storage::PersistedIndexWatermark::partition_kind: memory_storage::IndexPartitionKind
+pub memory_storage::PersistedIndexWatermark::permission_epoch: core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
+pub memory_storage::PersistedIndexWatermark::schema_version: core::option::Option<alloc::string::String>
+impl memory_storage::PersistedIndexWatermark
+pub fn memory_storage::PersistedIndexWatermark::new(impl core::convert::Into<alloc::string::String>, memory_storage::IndexPartitionKind, memory_domain::domain_value_objects::CanonicalCommitCursor, u64, bool) -> Self
+impl core::clone::Clone for memory_storage::PersistedIndexWatermark
+pub fn memory_storage::PersistedIndexWatermark::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage::PersistedIndexWatermark
+impl core::cmp::PartialEq for memory_storage::PersistedIndexWatermark
+pub fn memory_storage::PersistedIndexWatermark::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage::PersistedIndexWatermark
+pub fn memory_storage::PersistedIndexWatermark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage::PersistedIndexWatermark
+impl core::marker::Forget for memory_storage::PersistedIndexWatermark
+impl core::marker::Freeze for memory_storage::PersistedIndexWatermark
+impl core::marker::Move for memory_storage::PersistedIndexWatermark
+impl core::marker::Send for memory_storage::PersistedIndexWatermark
+impl core::marker::Sync for memory_storage::PersistedIndexWatermark
+impl core::marker::Unpin for memory_storage::PersistedIndexWatermark
+impl core::marker::UnsafeUnpin for memory_storage::PersistedIndexWatermark
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage::PersistedIndexWatermark
+impl core::panic::unwind_safe::UnwindSafe for memory_storage::PersistedIndexWatermark
+impl<T, U> core::convert::Into<U> for memory_storage::PersistedIndexWatermark where U: core::convert::From<T>
+pub fn memory_storage::PersistedIndexWatermark::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage::PersistedIndexWatermark where U: core::convert::Into<T>
+pub type memory_storage::PersistedIndexWatermark::Error = never
+pub fn memory_storage::PersistedIndexWatermark::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage::PersistedIndexWatermark where U: core::convert::TryFrom<T>
+pub type memory_storage::PersistedIndexWatermark::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage::PersistedIndexWatermark::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage::PersistedIndexWatermark where T: core::clone::Clone
+pub type memory_storage::PersistedIndexWatermark::Owned = T
+pub fn memory_storage::PersistedIndexWatermark::clone_into(&self, &mut T)
+pub fn memory_storage::PersistedIndexWatermark::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage::PersistedIndexWatermark where T: 'static + ?core::marker::Sized
+pub fn memory_storage::PersistedIndexWatermark::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage::PersistedIndexWatermark where T: ?core::marker::Sized
+pub fn memory_storage::PersistedIndexWatermark::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage::PersistedIndexWatermark where T: ?core::marker::Sized
+pub fn memory_storage::PersistedIndexWatermark::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage::PersistedIndexWatermark where T: core::clone::Clone
+pub unsafe fn memory_storage::PersistedIndexWatermark::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage::PersistedIndexWatermark
+pub fn memory_storage::PersistedIndexWatermark::from(T) -> T
 pub struct memory_storage::PrepareRequest
 pub memory_storage::PrepareRequest::expected_current_version: core::option::Option<memory_domain::OpaqueId>
 pub memory_storage::PrepareRequest::generation: u64
@@ -766,3 +767,4 @@ pub fn memory_storage::MemoryStorage::read_current(&self, &memory_domain::Opaque
 pub fn memory_storage::MemoryStorage::read_memory(&self, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_domain::Memory>, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::read_version(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_domain::MemoryVersion>, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::resolve_idempotency(&self, &str, &str, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_storage::CommitReceipt>, memory_storage::StorageError>
+pub type memory_storage::IndexWatermark = memory_storage::PersistedIndexWatermark

@@ -53,7 +53,7 @@ COHORT_KEYS = {
 REQUIRED = (
     "work_item_id", "title", "class", "risk", "risk_rationale", "status",
     "id_status", "sponsor", "accountable_owner", "acceptance_authority",
-    "attribution", "date", "repository", "base_branch", "base_commit_sha",
+    "attribution", "date", "repository", "base_branch",
     "scope", "evidence", "documentation", "session_evidence", "implementation",
 )
 DOC_RELATIONSHIPS = {

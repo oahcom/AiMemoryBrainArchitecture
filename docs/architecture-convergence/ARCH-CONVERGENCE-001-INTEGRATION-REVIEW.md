@@ -1,5 +1,61 @@
+---
+document_metadata:
+  domain: architecture
+  role: review-report
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Draft integration review; the metadata addition and current PR head have not yet been independently revalidated by GOV-DOC-002."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    source_absence_reason: null
+    en: null
+    zh-CN: null
+    mirrors: []
+---
+
 # ARCH-CONVERGENCE-001 — Integration Synthesis & Cross-Workstream Review
 # ARCH-CONVERGENCE-001 — 集成综合与跨工作流审查
+
+## Terminology and authority boundary / 术语与权威边界
+
+This document is an informative, non-approved draft. Uppercase requirement words (including MUST, MUST NOT, SHOULD and MAY) are descriptive proposal language only; this document does not assign them RFC 2119 normative force or establish an Owner-approved contract. `decision_status` remains `Draft`, `approver` remains `null`, and `canonical_status` remains `Non-Canonical`; an approved canonical Owner source prevails in any conflict.
+
+`Test-L4` denotes the end-to-end test execution layer defined in the adversarial test matrix. `Assurance-L4` denotes V3 media-level irrecoverability assurance: validated encryption coverage, cryptographic key destruction, and verified treatment of WAL, backups and residual copies. Assurance-L4 is not a database-engine selection, SQLite conformance result, crash-recovery result or test execution layer.
+
+本文档是供参考的、未经批准的草案。大写要求用语（包括 MUST、MUST NOT、SHOULD 和 MAY）仅用于描述提案；本文档不赋予这些用语 RFC 2119 规范效力，也不建立经 Owner 批准的合同。`decision_status` 保持 `Draft`，`approver` 保持 `null`，`canonical_status` 保持 `Non-Canonical`；发生冲突时，以已批准的规范性 Owner 来源为准。
+
+`Test-L4` 表示对抗性测试矩阵定义的端到端测试执行层。`Assurance-L4` 表示 V3 媒体级不可恢复性保证：经过验证的加密覆盖、加密密钥销毁，以及对 WAL、备份和残留副本的经验证处置。Assurance-L4 不是数据库引擎选型、SQLite 符合性结果、崩溃恢复结果或测试执行层。
 
 - Program: ARCH-CONVERGENCE-001
 - Status: **DRAFT / INTERIM INTEGRATION REVIEW / NON-NORMATIVE**
@@ -9,31 +65,21 @@
 
 ## 1. Executive disposition / 执行结论
 
-The five workstreams have produced useful and substantially compatible proposals, but the architecture is **not yet converged and is not implementation-authorized**.
+The workstreams have produced a coherent logical architecture, but end-to-end implementation authorization and independent acceptance remain blocked by unresolved owner contracts and physical verification.
 
-The strongest common architecture is a single deployable Rust modular monolith, retaining A–I as logical authority boundaries; one Canonical Memory transaction domain per Brain authority; a narrow SQL durable-work/outbox substrate; canonical typed records; derived lexical projections; and replaceable runtime/provider/protocol adapters. SQLite and PostgreSQL remain alternative L4 profiles. No external product is approved as a canonical authority.
+The mutually supportable architecture is a single deployable Rust modular monolith retaining A–I as logical authority boundaries; one Canonical Memory transaction domain per Brain authority; typed canonical records; derived retrieval projections; and replaceable runtime, provider and protocol adapters. The frozen OD-01 Phase 1 storage decision is one physical SQLite file, `brain.sqlite`, with governed writes coordinated through one `SqliteUnitOfWork` and one SQLite write transaction. This physical constraint is not an open SQLite-versus-PostgreSQL choice.
 
-The proposals correctly refuse to solve the blocked B Fact/Claim model with arbitrary JSON, to treat workflow ACK as business completion, to infer Applied from retrieval or delivery, or to equate local Forget suppression with global physical erasure.
+The logical transaction-domain decision and the physical implementation decision are distinct but jointly binding: logical authority boundaries do not require separate databases, and a logical serializable transaction domain does not authorize multiple files, independent write transactions or competing commit paths.
 
-The remaining blockers are not cosmetic documentation gaps. They concern (a) Evidence/Provenance ownership, (b) B Fact/Claim semantics, (c) the cross-authority ordering between D/Storage, I's revocation sequencer and COC, (d) physical L4 transaction/recovery proof, (e) closed-world Forget inventory and restore, and (f) exact C/H/G Applied evidence mapping. These prevent a correct end-to-end Brain claim.
+Remaining blockers concern Evidence/Provenance ownership, B Fact/Claim semantics, cross-authority authorization and recovery ordering, physical transaction and restore evidence, closed-world Forget inventory, and exact C/H/G Applied evidence mapping. Receipt issuance, consumption and recovery must preserve one authoritative finalization path for each logical write; authorization and consistency receipts are evidence and gates, not additional commit authorities.
 
-**Disposition: continue contract resolution and owner acceptance; do not begin a full Brain implementation or freeze schemas.** A narrowly scoped Canonical Core prototype may be planned only after B's neutral-candidate boundary, D/Storage write set and I/D admission gates are explicitly accepted for that profile.
+**Disposition: continue contract resolution and owner acceptance. Do not claim a complete Brain implementation or full acceptance.** Work may proceed only within the frozen OD-01 physical constraints and the explicitly accepted semantic and safety boundaries. Unresolved operational parameters and unexecuted verification remain open evidence items; they do not reopen frozen architecture decisions.
 
-五个工作流已经形成有价值且大体兼容的提案，但架构**尚未收敛，也未获实现授权**。
-
-当前最一致的架构方向是：单一可部署 Rust 模块化单体，A–I 保持逻辑权威边界；每个 Brain Authority 一个 Canonical Memory 事务域；采用窄范围 SQL Durable Work/Outbox；保留强类型规范记录、派生词法投影和可替换的 Runtime/Provider/Protocol Adapter。SQLite 与 PostgreSQL 仍是 L4 候选 Profile。没有外部产品获批成为规范权威。
-
-各提案正确地拒绝用任意 JSON 绕过 B 的 Fact/Claim 阻塞、将 Workflow ACK 当作业务完成、从检索或投递推断 Applied，或把本地 Forget 抑制等同于全局物理擦除。
-
-剩余阻塞不是文档形式问题，而是 Evidence/Provenance 归属、Fact/Claim 语义、D/Storage 与 I 撤销序列器及 COC 之间的跨权威排序、L4 物理事务/恢复证明、Forget 封闭世界清单与恢复，以及 C/H/G Applied 精确证据映射。这些问题阻止系统宣称端到端正确。
-
-**处置：继续合同解决和 Owner 接受；不得启动完整 Brain 实现或冻结 Schema。** 只有 B 中立候选边界、D/Storage 写集合以及 I/D Admission Gate 针对目标 Profile 得到明确接受后，才可规划范围受限的 Canonical Core 原型。
-
-## 2. Refreshed GitHub baseline / 已刷新 GitHub 基线
+## 2. Historical GitHub baseline snapshot / 历史 GitHub 基线快照
 
 ### 2.1 Repository and PR state
 
-| Item | Live observation |
+| Item | Historical observation (2026-11-18; not revalidated) |
 |---|---|
 | Repository | `oahcom/AiMemoryBrainArchitecture` |
 | Default branch | `main` |
@@ -124,11 +170,19 @@ H Applied Delivery Evidence CI 11/11 is recorded on exact code commit `4e65a2ee0
 
 ### 3.2 Canonical transaction minimum
 
-The B proposal's minimum atomic set is the right candidate boundary: canonical object/version writes, aggregate-head CAS, required typed evidence/provenance references (or explicitly permitted unavailability reason), lifecycle append where applicable, canonical commit receipt/idempotency result, D CanonicalCommitCursor, and durable outbox intent. Readers must observe all or none.
+The canonical atomic write set remains: canonical object/version writes, aggregate-head compare-and-swap, required typed evidence/provenance references (or an explicitly permitted unavailability reason), lifecycle append where applicable, canonical commit receipt/idempotency result, D CanonicalCommitCursor advancement, and durable outbox intent. Readers must observe the write set all or none.
 
-Storage L1 Option A is a logical decision only: one serializable transaction domain per Canonical Memory authority. L4 engine/version/configuration/deployment, anchor-row implementation, read path, HA/PITR and restore proof remain OPEN. No SQLite/PostgreSQL selection follows from L1.
+The logical transaction-domain rule and the physical storage rule are both binding. Each Canonical Memory authority has one logical serializable transaction domain. Under frozen OD-01, Phase 1 realizes that domain in the single physical SQLite file `brain.sqlite`; governed writes use one `SqliteUnitOfWork` and one SQLite write transaction. A logical transaction domain is not permission to split canonical state, cursor, idempotency result or outbox intent across independently committed files or transactions.
 
-A critical cross-log issue remains: I's PermissionEpoch/revocation sequencer and COC's quorum/recovery log are distinct authorities. The final D/Storage commit cannot pretend to include those remote logs in one ordinary SQL ACID transaction. Owners must define the exact single-use receipt issue/consume ordering, durable operation identity, crash reconciliation, and outcomes when I/COC is unavailable or indeterminate. A detached Permit, stale epoch, timeout or workflow ACK cannot substitute for that protocol.
+Authority responsibilities remain distinct:
+- D owns canonical semantic truth, the Forget fence and CanonicalCommitCursor.
+- Storage performs the physical atomic commit and durable participant/recovery mechanics; it does not acquire domain truth.
+- I issues authorization and revocation-currentness evidence; an I receipt is not a canonical commit.
+- COC provides its separately governed consistency/quorum evidence; a COC receipt is not a second commit of the same logical write.
+
+For each logical write, the protocol MUST define one stable operation identity and one authoritative finalization decision. Receipt issuance, consumption and recovery MUST be idempotently bound to that identity and the applicable epoch, fence and COC position. A receipt may authorize or prove a prerequisite; consuming or replaying it MUST NOT create another commit authority or independently finalize the same write. Crash recovery MUST reconcile the recorded operation to one terminal outcome, including an explicit indeterminate state where proof is insufficient. No timeout, detached Permit, stale epoch or workflow ACK may be interpreted as successful commit.
+
+The exact anchor-row implementation, SQLite version and operational configuration, isolation/locking behavior, concurrency limits, HA/PITR strategy, backup procedure and physical crash/restore test results remain implementation evidence to establish. Their open status does not reopen the frozen physical-file or unit-of-work decision.
 
 ### 3.3 Forget and visibility
 
@@ -146,30 +200,27 @@ The stage names remain separate: retrieval candidate → ContextVersion → deli
 
 ## 4. Consolidated conflict register / 综合冲突登记
 
-All entries remain OPEN unless the closure evidence is explicitly recorded. Priority is an integration Gate classification, not a unilateral Owner severity change.
+The register distinguishes **FROZEN** architecture constraints from **OPEN** contracts, implementation details and verification evidence. An open evidence item MUST NOT be represented as reopening a frozen decision. Priority remains an integration Gate classification, not a unilateral Owner severity change.
 
-| ID | Conflict / missing contract | Accountable owner(s) | Gate | Required closure evidence |
-|---|---|---|---|---|
-| INT-001 | Evidence/Provenance semantic record authority and write API are split across B semantics, E binding and D canonical persistence | B, D, E, Architecture Governance | P0 | One explicit authority statement, record identity, write path, mutation/immutability rules and consumer acceptance |
-| INT-002 | Fact/Claim canonical semantics remain ADR-BLOCKED and conflict with parts of main domain/governance wording | B + Architecture Governance; D/E/F/G/H consulted | P0 | Approved ADR or formally approved neutral-only first-slice boundary; exact downstream mappings |
-| INT-003 | D/Storage L1 logical serializable domain lacks exact production row/anchor ownership and L4 engine/profile | D + Storage | P0 | Exact schema/row ownership, engine/version/config, isolation/locking proof, crash/failover/PITR/restore tests |
-| INT-004 | I PermissionEpoch/revocation sequencer, D/Storage canonical commit and COC quorum log are separate authorities with no proven cross-log commit protocol | I, D, Storage, COC; C consulted | P0 | Single-use receipt ordering/consumption, stable operation identity, durable recovery state machine and fault-injection evidence |
-| INT-005 | Forget closed-world inventory, producer/recipient registration and global completion are candidate/incomplete | I + D + E/F/G/H/Storage | P0 | Sealed complete inventory, high-water coverage, target evidence, exception governance and restore anti-rollback proof |
-| INT-006 | G Full Applied exact field/identity mapping across C/H/I/D/Storage/COC is not accepted end-to-end | G + C + H + I + D + Storage + COC | P0 | Exact pinned schema crosswalk, corrected G source, signed/authenticated evidence trust, same-request test and durable G commit |
-| INT-007 | CSubmitOutcome 1.0.1 / H Unified 1.2.15 / Applied Delivery Evidence 1.0.0 / Storage recovery bundle compatibility not frozen as one manifest | C + H + Storage; G/I review | P0 | Exact compatible bundle manifest, schema/validator hashes, cross-language vectors and exact-head CI |
-| INT-008 | ProducerWorkItemId ownership/issuance is expressed as D ledger / E consumer; interface and admission ordering need one exact API | D + E + Storage | P0 | Issuer, namespace, digest, registration receipt, lease fencing and retry/DLQ/replay semantics accepted |
-| INT-009 | Main source publication and README path map diverge from Owner branch source roots; detailed normative contracts absent from main | A + each Owner + Governance | P1 | Canonical paths/index, exact version pins, redirects/history and publication approval |
-| INT-010 | PR #89 contains an incorrect missing-directory claim for `02-domain-model/` | PRODUCT-FIRST integration owner / A | P1 | Successor report correction; retain #89 as historical draft |
-| INT-011 | A conflict register's H incident status is stale relative to PR #90 live re-read; tree metrics need explicit distinction | A + H | P1 | A updates CF-009 from unreconciled to recovered-at-live-tree; retain CI-currentness caveat |
-| INT-012 | C/H tree recovery is not equivalent to production trust or exact current-head integration acceptance | C + H | P1 | Exact-head workflow evidence and crypto/key/replay/Adapter/restore integration tests |
-| INT-013 | Bilingual parity for detailed Owner contracts, schemas, validators and error/state enums remains incomplete | All Owners + A | P1 | Per-file semantic parity checklist, exact paired blobs and Owner review |
-| INT-014 | SQLite local and PostgreSQL server profile cannot be chosen without workload and physical recovery evidence | Storage + D + Engineering | P1 | Representative benchmark, concurrency profile, HA/PITR, backup/restore, ops and rollback comparison |
-| INT-015 | Cedar is only a candidate evaluator; I must own wrapper, PEP and fail-closed semantics | I + Security Governance | P1 | I-approved wrapper, error/unknown vectors, epoch freshness and revocation tests |
-| INT-016 | Product research proposals do not authorize adoption or transfer Brain authority | Relevant product Owners + Governance | P1 | Product-specific ADR, measured benchmark, security/license review, adapter conformance and rollback trigger |
-| INT-017 | Durable SQL work/outbox, E work lifecycle, D producer barrier and Storage visibility are related but distinct state machines | E + D + Storage | P0 | Exact crosswalk of logical work, attempt, lease, registration, publication and terminal states |
-| INT-018 | Restore proofs from COC/I/D/Storage are proposed but physical restore/anti-rollback is unexecuted | COC + I + D + Storage | P0 | Physical old-backup restore drill, stale high-water rejection, same-GID resolution, quarantine and read-disable evidence |
-| INT-019 | F retrieval final-read/currentness, cache and index rebuild gates have logical-model evidence but no production-equivalent service proof | F + D + I + Storage | P0 | Real concurrent read/fence/revoke/index rebuild/cache fill tests, per-partition watermark gap handling |
-| INT-020 | Context delivery/reconnect and provider dispatch retry need same-attempt reconciliation across H/C/G | C + G + H | P0 | Crash after dispatch, lost ACK, duplicate callback, stale ContextVersion, reconnect and replay tests |
+**Frozen decisions and constraints**
+- **F-01 — Phase 1 physical storage:** OD-01 fixes one physical SQLite file, `brain.sqlite`.
+- **F-02 — Governed write boundary:** one `SqliteUnitOfWork` coordinates the governed write set in one SQLite write transaction.
+- **F-03 — Logical authority separation:** A–I, D semantic authority, Storage physical coordination, I authorization and COC consistency evidence remain distinct responsibilities; shared physical storage does not merge them.
+- **F-04 — Applied authority:** only G commits the durable Applied decision; C/H/I/D/Storage/COC evidence does not independently commit Applied.
+- **F-05 — Derived data and Forget:** retrieval projections remain derived; canonical suppression, recipient cleanup and global physical erasure are distinct outcomes.
+
+**Open owner contracts and implementation evidence**
+- **O-01 — Domain semantics:** B Fact/Claim semantics and the neutral typed first-slice boundary require explicit governance/Owner acceptance.
+- **O-02 — Evidence/Provenance:** B/D/E must agree on semantic authority, identity, immutability and canonical write path.
+- **O-03 — Cross-authority protocol:** I/D/Storage/COC must specify single-use receipt ordering, stable operation identity, consumption, crash reconciliation and indeterminate outcomes without claiming cross-log ACID.
+- **O-04 — Physical conformance:** anchor-row details, SQLite version/configuration, concurrency/isolation behavior, crash/failover, backup/restore and operational recovery require implementation evidence within F-01 and F-02.
+- **O-05 — Forget completeness:** closed-world producer/recipient/backup inventory, high-water coverage, exceptions and restore anti-rollback require proof.
+- **O-06 — Applied integration:** exact C/H/G/I/D/Storage/COC identity mapping, authenticated evidence, durable G commit and same-request tests remain unaccepted.
+- **O-07 — Work and visibility lifecycle:** D/E/Storage must close producer registration, fencing, retry, DLQ, replay, publication and terminal-state crosswalks.
+- **O-08 — Retrieval and runtime:** final-read currentness, cache/index rebuild, reconnect and dispatch/replay races require production-equivalent tests.
+- **O-09 — Source and governance:** historical GitHub observations, path corrections, exact compatible schema bundles, bilingual parity and Owner approvals require their own pinned evidence.
+
+OD-01 fixes the Phase 1 physical database boundary to one SQLite file, `brain.sqlite`, coordinated by one `SqliteUnitOfWork`. That decision supersedes only Phase 1 SQLite/PostgreSQL selection alternatives; it does not close separate L4 physical-erasure assurance, deployment-profile or operational-validation questions. This draft does not amend sibling Owner records; their stated OPEN items remain open unless the owning source is updated through its own authority process. Product adoption, external brokers, distributed storage and topology expansion remain separate proposals requiring their own approval.
 
 ## 5. Workstream dependency and execution order / 工作流依赖与执行顺序
 
@@ -178,39 +229,47 @@ The workstreams may research independently, but their normative closure order is
 1. **A — source freeze (first and continuous):** correct the inventory, pin exact current refs/Blobs/CI, record approval status, fix stale incident statements and identify canonical document paths. No downstream proposal may rely on a branch snapshot without a currentness pin.
 2. **B + C — parallel contract resolution:** B resolves Fact/Claim or obtains governance approval for a typed-neutral first slice; C resolves Forget/auth/recovery safety with I/D/Storage/COC. These are independent in semantic scope but share D/Storage ordering assumptions.
 3. **D — runtime/Applied integration:** after C and the C/G/H/I/D/Storage identity crosswalk is accepted, freeze the exact final-request evidence predicate and durable G Applied state. F safe retrieval is a prerequisite to G context assembly.
-4. **E — technology and implementation plan:** consume the accepted B/C/D contracts and Storage L1/L4 decision; do not choose a DB, crate boundary or product before the required evidence.
+4. **E — technology and implementation plan:** consume the accepted B/C/D contracts and Storage L1 transaction contract and Assurance-L4 media-level irrecoverability assurance; do not choose a DB, crate boundary or product before the required evidence.
 5. **Independent integration acceptance:** reviewers not authoring the proposals verify all authority boundaries, exact pins, adversarial tests, bilingual parity and unresolved-risk register.
 
 This ordering does not mean the Owner PRs should be merged in that order. Owner acceptance and governance approval must occur on their own authoritative branches/processes; this integration PR only records dependencies.
 
 ## 6. Provisional technology disposition / 暂定技术处置
 
-| Capability | Proposal | Status / condition |
+| Capability | Disposition | Status / condition |
 |---|---|---|
-| Canonical domain, Memory, lifecycle, Evidence/Provenance | BUILD | Brain authority; Fact/Claim and evidence ownership blockers first |
+| Canonical domain, Memory, lifecycle, Evidence/Provenance | BUILD | Brain authority; Fact/Claim semantics and Evidence ownership blockers must be resolved |
 | Authorization authority and Forget | BUILD | I/D owned; no product authority delegation |
-| Durable execution | WRAP narrow SQL work/outbox | Requires E/D/Storage identity and fencing acceptance |
-| Retrieval | BUILD structured + native lexical first | F final revalidation; vector/graph/cache deferred |
-| PDP evaluator | WRAP Cedar candidate | Only after I approves wrapper; fail closed |
-| Agent/Provider runtime | WRAP one replaceable adapter | Exact C boundary/outcome acceptance |
-| BMCP | WRAP/retain H protocol | Exact H/C/G/I wire/trust acceptance |
-| Storage | L1 logical transaction domain; L4 undecided | SQLite/PostgreSQL both candidates |
-| Workflow engine / external broker | DEFER | Adopt only on measured scale/recovery need |
-| Vector DB / graph DB / distributed cache | DEFER | Must demonstrate recall/latency benefit exceeding added consistency/Forget/restore cost |
-| Microservices / per-Owner DBs/crates | DEFER | Logical boundaries do not justify distribution |
+| Durable execution | BUILD narrow SQL work/outbox substrate | Must preserve D/E/Storage identity, fencing and visibility contracts |
+| Retrieval | BUILD structured + native lexical first | F final revalidation; vector, graph and cache expansion deferred |
+| PDP evaluator | WRAP Cedar candidate | Only after I approves the wrapper; fail closed |
+| Agent/provider runtime | WRAP one replaceable adapter | Exact C boundary and outcome acceptance required |
+| BMCP | WRAP/retain H protocol | Exact H/C/G/I wire and trust acceptance required |
+| Phase 1 physical storage | BUILD on one SQLite file, `brain.sqlite` | FROZEN by OD-01; one `SqliteUnitOfWork` and one SQLite write transaction for governed writes |
+| Logical canonical transaction domain | One serializable domain per Canonical Memory authority | Must be realized within the frozen Phase 1 physical boundary |
+| SQLite operational profile | VALIDATE | Version, configuration, locking/isolation, concurrency, backup and restore parameters require evidence; these are not alternative database selections |
+| Workflow engine / external broker | DEFER | Adopt only on measured scale or recovery need and explicit approval |
+| Vector DB / graph DB / distributed cache | DEFER | Must demonstrate benefit exceeding added consistency, Forget and restore cost |
+| Microservices / per-Owner databases | DEFER | Logical boundaries do not justify distribution or multiple Phase 1 canonical files |
+
+PostgreSQL is not an alternative Phase 1 profile and MUST NOT be presented as an unresolved selection alongside SQLite. Any future change to the frozen physical decision requires an explicit superseding Owner/governance decision; it cannot arise from benchmark results, operational tuning or this Draft, Non-Canonical integration review.
+
+Physical implementation and operational evidence remain open: exact SQLite version/configuration, anchor-row details, concurrency behavior, crash/failover handling, backup/restore and measured workload characteristics. These items validate conformance to OD-01; they do not authorize a second file or a second governed write path.
 
 ## 7. Gate disposition / Gate 状态裁定
 
 | Gate | Current disposition | Why |
 |---|---|---|
-| G0 — Source baseline | PARTIALLY SATISFIED | Main and principal Owner refs pinned; A inventory needs corrections/currentness refresh |
-| G1 — Domain semantics | BLOCKED | Fact/Claim ADR and Evidence ownership unresolved |
-| G2 — Canonical transaction | LOGICAL CONTRACT CANDIDATE; PHYSICAL BLOCKED | L1 selected; L4, row ownership, cross-log I/COC protocol and physical tests open |
-| G3 — Forget/Auth safety | BLOCKED | Global inventory, recipient proof, physical restore and integrated races open |
-| G4 — Context Applied | BLOCKED | Exact C/H/G/I/D/Storage mapping and runtime/restore tests not accepted |
-| G5 — Technology topology | PROPOSAL READY FOR OWNER REVIEW | Modular monolith and minimal dependencies coherent; DB/product selection open |
-| G6 — Runnable Brain | NOT BUILT / NOT VERIFIED | Repository README says implementation has not started; no implementation/test result claimed |
-| G7 — Independent acceptance | NOT STARTED | Workstream proposals are not independent acceptance; Owner and independent review evidence pending |
+| G0 — Source baseline | PARTIALLY SATISFIED | Main and principal Owner refs were historically pinned; inventory corrections and currentness refresh remain necessary |
+| G1 — Domain semantics | BLOCKED | Fact/Claim ADR or approved neutral-only first-slice boundary and Evidence ownership remain unresolved |
+| G2 — Canonical transaction | LOGICAL CONTRACT CANDIDATE; PHYSICAL CONFORMANCE BLOCKED | OD-01 fixes one physical SQLite file, `brain.sqlite`, and one `SqliteUnitOfWork`; anchor/locking details, crash recovery, cross-authority receipt protocol and physical tests remain open |
+| G3 — Forget/Auth safety | BLOCKED | Global inventory, recipient proof, physical restore and integrated race evidence remain open |
+| G4 — Context Applied | BLOCKED | Exact C/H/G/I/D/Storage mapping, authenticated evidence and runtime/restore tests are not accepted end-to-end |
+| G5 — Technology topology | PROPOSAL READY FOR OWNER REVIEW WITH FROZEN STORAGE CONSTRAINT | Modular monolith and minimal dependencies remain proposals; Phase 1 physical storage is not an open SQLite/PostgreSQL choice |
+| G6 — Runnable Brain | NOT BUILT / NOT VERIFIED | No implementation or test result is established by this review |
+| G7 — Independent acceptance | NOT STARTED | Workstream proposals are not independent acceptance; Owner and independent review evidence remain pending |
+
+A Gate may remain blocked because implementation or verification evidence is missing even when its governing architecture decision is frozen. In particular, G2 must not be reported as having an unresolved physical database selection: the open question is whether the implementation and recovery evidence conform to OD-01, not which Phase 1 database to choose.
 
 ## 8. Required Owner decision packet / Owner 决议清单
 
@@ -222,14 +281,17 @@ The next review cycle must request these precise decisions, not generic approval
 - **I + D + Storage + COC:** define the receipt/epoch/fence/quorum ordering and recovery protocol without claiming a cross-log ACID transaction.
 - **I + D + E/F/G/H/Storage:** close Forget producer/recipient/backup inventory and target evidence; specify exception governance.
 - **C + G + H + I + D + Storage + COC:** exact-review all Applied identity fields and final-request evidence, resolve G's source discrepancy, and pin one compatible schema bundle.
-- **Storage + Engineering:** run the SQLite/PostgreSQL profile comparison against the same conformance suite before L4 selection.
+- **Storage + Engineering:** verify the approved OD-01 SQLite profile against the same conformance suite: one physical `brain.sqlite`, one `SqliteUnitOfWork`, locking/concurrency, crash recovery and backup/restore. Assurance-L4 media-level irrecoverability assurance (validated encryption coverage, cryptographic key destruction, and treatment of WAL, backups and residual copies) is a separate safety proof; it is not database selection.
+- **存储 + 工程：** 使用同一符合性测试套件验证 OD-01 已批准的 SQLite 配置：单一物理文件 `brain.sqlite`、单一 `SqliteUnitOfWork`、锁定/并发、崩溃恢复及备份/恢复。Assurance-L4 媒体级不可恢复性保证（经过验证的加密覆盖、加密密钥销毁，以及 WAL、备份和残留副本的处置）是独立安全证明，不属于数据库选型。
 - **A + all Owners:** correct source inventory/path-map and complete bilingual normative parity ledger.
 
 ## 9. Evidence ceiling and non-claims / 证据上限与不作出的声明
 
-- This integration review is documentation-only and non-normative.
+- This integration review is documentation-only, Draft and Non-Canonical; it does not represent Owner approval or final independent acceptance.
+- 本集成审查仅为文档性草案，保持 Non-Canonical；它不代表 Owner 批准或最终独立验收。
 - No ARCH PR or PRODUCT-FIRST PR is merged or approved by this review.
-- No Fact/Claim ADR, Evidence authority assignment, L4 DB, Cedar deployment, BMCP schema bundle or Applied wire mapping is frozen.
+- No Fact/Claim ADR, Evidence authority assignment, Cedar deployment, BMCP schema bundle or Applied wire mapping is frozen. OD-01 Phase 1 storage is frozen as one SQLite file; Assurance-L4 media-level irrecoverability assurance (validated encryption coverage, cryptographic key destruction, and WAL/backup/residual-copy treatment) remains a separate unverified safety obligation.
+- **尚未冻结：** Fact/Claim ADR、Evidence 权威分配、Cedar 部署、BMCP Schema Bundle 或 Applied Wire Mapping。OD-01 已将 Phase 1 存储冻结为单一 SQLite 文件；Assurance-L4 媒体级不可恢复性保证（经过验证的加密覆盖、加密密钥销毁，以及 WAL、备份和残留副本的处置）仍是独立且尚未验证的安全义务。
 - C 19/19 and H 11/11 are bounded candidate conformance evidence at their cited commits, not production or end-to-end proof.
 - F 19/19 is a deterministic in-memory anti-resurrection reference model, not a real database/index/cache concurrency or restore test.
 - PR #88 bounded formal model results are not unbounded proof or production implementation.

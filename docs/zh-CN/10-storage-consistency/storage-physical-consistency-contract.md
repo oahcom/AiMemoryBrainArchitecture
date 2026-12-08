@@ -59,6 +59,9 @@ document_metadata:
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
+- Mirrors：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md) · [ZH-CN](storage-physical-consistency-contract.md)
+- 相关载体：#1211（Storage 源恢复）、#1212（A–I + Storage 组合）、#1125（单一 Forget Fence 权威）、#1180（G 投递态投影）
+- 权威说明：本文档提出的是可审查的物理合同，不是 Owner 批准、已冻结的后端设计、已实现的运行时规范或生产符合性证据。
 
 
 ## 1. 目的、状态与术语
@@ -111,7 +114,7 @@ document_metadata:
 
 `Prepare-Hidden` 表示所有必要参与者可以持久化预备其工作，但相关字节与 Visibility Pointer 对普通 Reader 仍不可用。它是**跨权威架构目标**，不表示已部署或已验证具备该能力。Phase 1 限定单一 I Policy Domain；跨多个 I Policy Domain 的原子性属于 Phase 2 候选，不是 Phase 1 要求。本范围不覆盖已接受的单一 I Policy Domain JF-10 边界；多 I Policy Domain 原子性仍须等待获接受的全局协议，因此保持阻塞。
 
-编译域唯一规范生命周期与状态转换定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。Storage 只能实现明确分配给它的物理参与者与可见性谓词，并且仅限于已明确同意由其承担的工作。OPEN-STORAGE-01 仍保持开放；本声明不分配任何尚未接受的实现义务，也不指定 Storage Owner。D 保留逻辑 Fence/Producer Barrier 权威，E 保留 Compiler/Work State 权威，I 按 JF-10 保留 Policy Domain 授权与协调器决议权威。任何参与者的单独回执都不能提升其他 Owner 的语义状态。
+编译域唯一规范生命周期与状态转换定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。Storage 只能实现明确分配给它的物理参与者与可见性谓词，并且仅限于已明确同意由其承担的工作。OPEN-STORAGE-01 仍保持开放；本声明不分配任何尚未接受的实现义务，也不创建独立存储权威。Owner D 保留逻辑 Fence/Producer Barrier 与 Cursor 权威，Owner E 保留 Compiler/Work State 权威，Owner I 按 JF-10 保留独立 Policy Domain 授权与协调器决议权威；物理存储执行角色仅提供已约定的物理执行与证据。任何参与者的单独回执都不能提升其他 Owner 的语义状态。
 
 | 崩溃/恢复场景 | 必需可见性 | 确定性动作 | Fail-closed 规则 |
 |---|---|---|---|
@@ -219,7 +222,7 @@ AID-2026-089 / 已合并 PR #1232 是本边界的治理方向依据：
 
 当前实现的真实 fail-closed 位置为 `crates/memory-storage-sqlite/src/forget.rs` 第 344 行，返回 `StorageError::InvalidReference`。权威注入形状见 `authoritative_fence.rs` 第 12 行的 `AuthoritativeCanonicalFence`；三项值由调用方提供，schema 正值 CHECK 仅作为兜底约束。历史符号 `FenceAuthorityRequired` 不属于当前实现。
 
-`check_fence_issuer.py` 按设计属于 advisory：它执行符号/allowlist 静态扫描，不构成运行时符合性证明，因此不是 required status check。Fence 拓扑或签发路径发生变更时，由 D/Storage Owner 复核；扫描报错必须处理后才能接受变更。
+`check_fence_issuer.py` 按设计属于 advisory：它执行符号/allowlist 静态扫描，不构成运行时符合性证明，因此不是 required status check。Fence 拓扑或签发路径发生变更时，由 Owner D 复核；Owner D 保留逻辑 Fence/Cursor 签发专属权威，物理存储执行角色仅提供执行证据；扫描报错必须处理后才能接受变更。
 
 ### 6.2 投影新鲜度与服务门控
 
@@ -273,7 +276,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | G — context/delivery | ContextVersion、delivery intent/projection 和 Applied decision | 持久化 G 记录/回执；隐藏 prepared 或过期版本；提供可恢复读取 | 签发 Delivered、Accepted-by-Adapter 或 Applied；从 Storage durability 推断 Applied |
 | H — protocol | Wire/transport/ACK evidence | 持久化提供的证据引用 | 签发 H ACK 或协议状态 |
 | I — security/governance | Authorization、PermissionEpoch、retention/global Forget policy 和 Global Forget Completion | 持久化/验证提供的决策及 epoch 引用 | 授权、豁免策略或签发全局完成 |
-| Storage/Consistency | Physical transaction、durability、log/recovery、replica/backup/restore 和 physical visibility | 提供物理事实及执行机制 | 成为竞争性的领域权威 |
+| 物理存储执行角色 | Physical transaction、durability、log/recovery、replica/backup/restore 和 physical visibility | 在 Owner D 的逻辑 Fence/Cursor 权威及 Owner I 的独立授权权威下提供物理事实与执行机制 | 成为竞争性的领域权威 |
 
 跨域回执必须通过稳定引用和摘要关联，不得复用同一个命名空间表达不同事实。物理 COMMITTED 回执只证明物理参与者。崩溃后相关 Owner 必须独立解析自身语义状态。Unknown GID 在参与者回执与协调器决策完成对账前必须保持隐藏。
 
@@ -471,10 +474,9 @@ FTS5 在所有指定检查点及 Forget 擦除一致性条件完成验证之前�
 | FTS5 验证与验收 | Architecture Owner | Owner Ruling 2026-12-01 |
 | 契约文本与 Candidate 状态 | ARCH_DOC | Owner Ruling 2026-12-01 |
 
-
 ## 架构收敛补充条款——Single-UoW 与 SC-13 Restore Forget Authority Alignment（2026-12-05）
 
-**状态：** 本文提出规范性要求；D Owner、I Owner、Storage Owner 的接受及实现证据仍为 OPEN。本文继续保持 Candidate，不声称后端、崩溃/断电、Restore 或生产耐久性符合性。不晋升任何实现或默认值。
+**状态：** 本文提出规范性要求；Owner D、Owner I 及物理存储执行角色的接受与实现证据仍为 OPEN。本文继续保持 Candidate，不声称后端、崩溃/断电、Restore 或生产耐久性符合性。不晋升任何实现或默认值。
 
 ### Single-UoW 物理边界
 
@@ -499,7 +501,7 @@ Single-UoW 是 Canonical 操作唯一允许的写单元。其提交边界 MUST �
 
 ### SC-13 — Restore Forget Authority Alignment
 
-**权威分工。** Restore MUST 保留备份之外已经形成的权威顺序。D 是逻辑 ForgetOperation 身份/状态以及 ForgetFence Generation/Cursor 的唯一签发者。I 独立签发授权/撤销策略及 PermissionEpoch。Storage 本地 Fence 表、Restore Manifest 和 Backup Metadata 均为只读 Projection/证据；任何一方都不能签发、推进或证明 D/I 权威。本地 Fence 库内部自洽不足以证明新鲜度。
+**权威分工。** Restore MUST 保留备份之外已经形成的权威顺序。D 是逻辑 ForgetOperation 身份/状态以及 ForgetFence Generation/Cursor 的唯一签发者。I 独立签发授权/撤销策略及 PermissionEpoch。Storage 本地 Fence 表、Restore Manifest 和 Backup Metadata 均为只读 Projection/证据；任何一方都不能签发、推进或证明 D 或 I 权威。本地 Fence 库内部自洽不足以证明新鲜度。
 
 **独立单调 Anchor。** Restore 激活前，必须分别从 D 和 I 获取可独立验证的当前单调 Anchor，且各自绑定相关 Brain/Tenant/Namespace 及权威 Lineage。D 覆盖权威 ForgetFence Generation/Target-Set Lineage；I 覆盖 PermissionEpoch/Revocation Lineage。二者 MUST 保持独立，不得从对方、Storage 序列或待恢复 Backup 推导。Backup 携带最后已知 D/I Anchor 引用及其 Projection 身份/Digest，仅作为比较证据。
 
@@ -509,12 +511,12 @@ Single-UoW 是 Canonical 操作唯一允许的写单元。其提交边界 MUST �
 
 **激活前后抑制 Gate。** 激活前，Restore Target 不可用于 Canonical Read 或 Publication。激活后，在恢复的本地 Fence Projection 尚未针对两个当前 Anchor 完成协调，并证明其覆盖 D ForgetFence Lineage 和 I PermissionEpoch/Revocation Lineage 各自权威 High-Water Mark 之前，该 Projection 仍不具权威性。此 Gate 满足前，所有受影响操作 MUST 持续被围栏：首次 Read、Retrieval/Search 结果暴露、Compile/Publication、Index/Projection 物化，以及 Context Assembly/Delivery。已激活但尚未协调的 Target 上同样禁止任何 Canonical Mutation：Revision 写入、Aggregate Head 变更、Lifecycle 迁移、删除、ProducerWork/Outbox 发射与管理性写入；只有为建立双权威覆盖所必需的隔离 Recovery 与 Reconciliation 操作可以作用于该 Target。该限制在激活后立即生效，且**早于任何人工重新投影、重建、缓存预热或操作员触发的协调**。后续人工 Projection 不能追溯性地使此前暴露变安全。
 
-**确定性结果。** SC-13 PASS 必须同时满足：获取两个独立当前 Anchor；Lineage/Namespace 匹配；Backup 引用不陈旧且无冲突；Artifact/Path/Metadata 身份一致；激活与已验证 Path Metadata 原子绑定；双权威 Projection 覆盖得到证明前持续阻断暴露。SC-13 FAIL 包括 Anchor 缺失/不可验证、引用陈旧或冲突、仅依赖本地自检、Artifact/Path 不匹配、部分激活，或双权威对齐前发生暴露。FAIL 意味着拒绝/隔离 Restore、保持 Read/Publication 禁用，并要求 D Owner、I Owner 权威协调及 Storage Owner 恢复证据。禁止回退到本地生成序列。
+**确定性结果。** SC-13 PASS 必须同时满足：获取两个独立当前 Anchor；Lineage/Namespace 匹配；Backup 引用不陈旧且无冲突；Artifact/Path/Metadata 身份一致；激活与已验证 Path Metadata 原子绑定；双权威 Projection 覆盖得到证明前持续阻断暴露。SC-13 FAIL 包括 Anchor 缺失/不可验证、引用陈旧或冲突、仅依赖本地自检、Artifact/Path 不匹配、部分激活，或双权威对齐前发生暴露。FAIL 意味着拒绝/隔离 Restore、保持 Read/Publication 禁用，并要求 Owner D、Owner I 权威协调（分别保留 Owner D 的逻辑 Fence/Cursor 权威与 Owner I 的独立授权权威）及物理存储执行角色恢复证据。禁止回退到本地生成序列。
 
 **接受与证据仍为 OPEN。**
-- **D Owner：** 确认 D Anchor 身份、Scope/Lineage 语义、ForgetFence High-Water 证明及协调判据。
-- **I Owner：** 确认独立 PermissionEpoch/Revocation Anchor、Scope/Lineage 语义及协调判据。
-- **Storage Owner：** 以可复现证据证明原子激活/Path Metadata 绑定、陈旧/冲突拒绝、崩溃/断电恢复、Backup/Restore 行为及 fail-closed Gate。
+- **Owner D：** 确认 D Anchor 身份、Scope/Lineage 语义、ForgetFence High-Water 证明及协调判据。
+- **Owner I：** 确认独立 PermissionEpoch/Revocation Anchor、Scope/Lineage 语义及协调判据。
+- **物理存储执行角色：** 以可复现证据证明原子激活/Path Metadata 绑定、陈旧/冲突拒绝、崩溃/断电恢复、Backup/Restore 行为及 fail-closed Gate。
 - **Architecture Governance：** 解决跨 Owner 冲突、记录接受并授权状态晋升。所有必要 Owner 接受且证据经独立审查前，SC-13 保持 OPEN，不授权生产耐久性或 Restore 安全声明。
 
 ## Bug-07 闭环——独立控制面、锁与追平证明
@@ -526,3 +528,33 @@ Forget 推进、Restore，以及可能暴露同一目标的重建/写入，都�
 Restore/崩溃恢复后，Storage MUST 应用截至已验证 D 高水位的每条生效 D Forget 指令，独立比较 I Anchor，协调恢复的 Fence 与已登记派生/副本视图，并在服务前生成追平证明。证明绑定制品/Restore 身份、租户/分区/范围摘要、D 高水位、I Anchor/高水位、已应用操作区间、目标/投影覆盖摘要、零未解决目标、验证者及时间。针对其他制品、范围或目标集摘要的证明无效。
 
 I 控制面不可用、损坏、回滚、不完整或不可验证时，Storage MUST 拒绝 Restore 激活，并对受影响读取、写入、发布、索引重建及交付 fail closed。Backup 本地计数器、本地 Fence 行、缓存及人工覆盖均不可替代。FTS5 与所有索引均为可丢弃的单向投影，仅可在当前 Fence 过滤后重建。物理擦除仍是独立介质级结果，不得从抑制、索引清理或追平推断。
+
+## Bug-02 Local-first 一致性预算叠加约束（架构级）
+
+本节记录系统级预算契约。本文件仍是物理存储候选契约，不宣称后端实现符合性，也不改变权威层级。系统级规范门槛见 `01-system-architecture/system-boundaries.md` §16。
+
+| 预算 | 物理存储关注点 | 唯一最终裁决 Owner | 必需证据/门控 |
+|---|---|---|---|
+| B1 规范写入持久性 | 规范写入的持久提交与回执 | Owner D | 100% 持久化确认；未确认写入为零；回执缺失/不完整时拒绝成功 |
+| B2 跨分区快照 | 所有参与分区的物理可用性及切面证据 | Owner D | 按 §§15.6–15.8 满足完整参与方集合及共同切面证明；`max_snapshot_assembly_wait` 配置和计时语义完全遵循 §15.7 |
+| B3 派生索引追平 | 相对规范进度的物理/索引投影滞后 | Owner F | 显式有限正数 `max_watermark_lag`；超限不得作为新鲜/规范数据提供 |
+| B4 Forget 防回滚 | Fence 投影、恢复顺序及抑制可见性 | Owner I | 零暴露；I 控制面可达且校验通过；D/I 权威分工与规范 ForgetFence 权威遵循上文 Bug-07 闭环条款 |
+| B5 离线/重启恢复 | 重放/恢复后的证据与就绪状态 | Owner A（仅就绪协调） | 证据完整率达到 100%，包括全部参与分区游标、Forget 追平证明及待决提交三态证据，并在显式有限正数 `max_recovery_convergence_duration` 毫秒内完成 |
+
+### Fail-closed 检查表（FC-01–FC-07）
+
+- **FC-01：** 规范写入没有完整持久回执 => 拒绝；不得确认成功。
+- **FC-02：** `max_snapshot_assembly_wait` 配置不满足 system-boundaries §15.7 的规范校验要求 => 在快照组装开始前拒绝。
+- **FC-03：** 参与分区/游标缺失、共同切面证明缺失，或未能在 §15.7 预算内完成组装 => 拒绝；不得返回部分视图。
+- **FC-04：** `max_watermark_lag` 缺失/非法/非有限/非正数/无界，或实测水位差超限 => 标记滞后并拒绝新鲜度敏感使用。
+- **FC-05：** I 控制面失败、不完整或不可验证，或暴露大于零 => 拒绝受影响读取、发布和恢复；遵循 Bug-07 闭环条款。
+- **FC-06：** 恢复时限无效/无界或恢复证据低于 100% => 保持未就绪。证据集合必须包含全部参与分区游标、Forget 追平证明和待决提交三态证据。
+- **FC-07：** 恢复超过截止时间 => 保持未就绪并拒绝依赖就绪态的操作。
+
+### 权威分配与依赖方向
+
+Owner A–I 之外不存在 Storage/Consistency Owner。物理存储执行方依据适用领域契约提供物理事实、持久回执、重放/恢复证据及抑制证据；不得定义领域事实或签发竞争性的规范 Fence/Cursor。Forget 权威分工、独立 I 防回滚控制面及 D 签发 Fence 的追平证明，均由上文 Bug-07 闭环条款规定，本叠加约束不重新定义这些事项。
+
+Owner F 仅只读消费不可变 IndexWatermark 推进事件。上游发布者（Owner D 负责规范提交进度，Owner E 负责已接收事件/派生生产进度）单向发布不可变、单调推进事件。生产者不得读取 F 的内部水位状态，F 不得回调或门控上游发布。
+
+Bug-02 仅定义架构级预算与权责。Bug-04 负责具体游标协议；Bug-07 负责具体遗忘控制面；Bug-08 负责具体跨权威事务与崩溃恢复。本责任划分不修改 Bug-08 自身契约，也不授权修改 §15.8 所列 Prepare-Hidden/Bug-08 非目标。本节不规定实现算法、Schema、后端参数或代码。

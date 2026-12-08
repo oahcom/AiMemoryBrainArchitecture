@@ -305,15 +305,16 @@ impl SqliteMemoryStorage {
 
         let stale = authority_has_gap
             || match watermark.as_ref() {
-            Some(watermark) => {
-                // A value that no longer fits i64 is necessarily ahead of any
-                // stored cursor, so it cannot be stale on the cursor axis.
-                let applied = i64::try_from(watermark.applied_through.value()).unwrap_or(i64::MAX);
-                watermark.schema_version.as_deref() != Some(FTS_SCHEMA_VERSION)
-                    || applied < authoritative_cursor
-            }
-            None => true,
-        };
+                Some(watermark) => {
+                    // A value that no longer fits i64 is necessarily ahead of any
+                    // stored cursor, so it cannot be stale on the cursor axis.
+                    let applied =
+                        i64::try_from(watermark.applied_through.value()).unwrap_or(i64::MAX);
+                    watermark.schema_version.as_deref() != Some(FTS_SCHEMA_VERSION)
+                        || applied < authoritative_cursor
+                }
+                None => true,
+            };
 
         if stale && request.consistency == Fts5ConsistencyMode::Strict {
             return Err(StorageError::StaleVersion);
@@ -2193,7 +2194,10 @@ mod tests {
         assert_eq!(joined.partition_id, "p-auth");
         assert_eq!(joined.partition_kind, IndexPartitionKind::Fts5);
         assert_eq!(joined.applied_through, CanonicalCommitCursor::new(100));
-        assert_eq!(joined.applied_fence_cursor, Some(ForgetFenceCursor::new(12)));
+        assert_eq!(
+            joined.applied_fence_cursor,
+            Some(ForgetFenceCursor::new(12))
+        );
         assert_eq!(joined.permission_epoch, Some(PermissionEpoch::new(9)));
         assert_eq!(joined.index_generation, 7);
         assert!(!joined.has_gap);
@@ -2201,7 +2205,13 @@ mod tests {
         // Gap flag persisted in fts5_partition_authority must surface through
         // the single-statement join and block Strict search.
         let scope = scope("gap-scope");
-        insert(&mut db, "m-gap", "gap searchable token", std::slice::from_ref(&scope)).unwrap();
+        insert(
+            &mut db,
+            "m-gap",
+            "gap searchable token",
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
         let gap_snap = authority_snapshot(12, 9, 45, true);
         db.advance_fts5_watermark_with_authority(&wm, Some(&gap_snap))
             .unwrap();

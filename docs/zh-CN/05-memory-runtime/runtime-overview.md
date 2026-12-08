@@ -71,11 +71,14 @@ Memory Runtime 是 Brain 有界的在线读取/激活执行层。它解释 Recal
 
 拥有 Runtime Session Lifecycle、请求级执行状态、Query Interpretation/Routing、Scope-filtered Retrieval、Candidate Fusion/Dedup/Ranking、Completeness/Freshness Semantics、Activation Recommendation、有界 Working Set/Cache、Scheduling/Admission/Cancellation 和 Read-path Freshness Check。
 
-不拥有 Canonical Memory/Claim/Entity/Relation Identity、Version、Lifecycle 或权威 Forget State（D）；Compilation、Canonical Commit 或 Index Publication（E）；ContextEntry Mutation 或 Context Version（G）；Permission Policy/Global Retention/Audit（I）；Agent Planning、Action Selection、Tool Authorization 或 Prompt Policy。
+不拥有 Canonical Memory/Claim/Entity/Relation Identity、Version、Lifecycle 或权威 Forget State（D）；Compilation 与 Derived-index Projection/Publication（E）；Canonical Commit Authority 与权威 Forget State（D）；ContextEntry Mutation 或 Context Version（G）；Permission Policy/Global Retention/Audit（I）；Agent Planning、Action Selection、Tool Authorization 或 Prompt Policy。
 
 ## 3. 职责 / 非职责
 
 Runtime 选择哪些已授权 Memory 是有用的 Candidate，并提出 Activation Recommendation。它不能判断 Claim 是否真实、解决 ConflictSet、提升 Claim，或宣布 Memory 已 Forgotten。它为 G 保留 Disputed/Retracted/Superseded 状态。Canonical Memory 是权威；Index、Cache 和 Working Set 都是可丢弃 Projection。结果引用准确的 Canonical Memory Version，不创建 Memory。
+
+### 类型化权威边界
+D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签发/推进 `ForgetFenceGeneration`/`ForgetFenceCursor`；I 拥有授权、`PermissionEpoch`、撤销及全局 Forget 政策/完成权威，不得签发/推进 D Fence；E 负责编译和派生索引投影/发布；F 只消费 D/I 权威并维护本地 `IndexWatermark` 与 `runtime-local invalidation generation`；G 独占 `ContextVersion`。这些是按 Owner/Domain 限定的不透明强类型，跨类型/权威比较、转换、递增或替代均 MUST NOT。F 在缓存读取、候选准入、激活输出、队列出队、最终序列化及 G Handoff 前，MUST 分别向 I/D 重新验证当前 PermissionEpoch 与 ForgetFence；通知、取消、驱逐和本地失效仅是优化，不是安全证明。
 
 ## 4. 输入 / 输出
 
@@ -85,7 +88,9 @@ Runtime 选择哪些已授权 Memory 是有用的 Candidate，并提出 Activati
 
 ## 5. 数据模型
 
-RuntimeSession 绑定不透明 Session ID、已认证 Principal、Agent/Instance、User/Project/Agent/Task/Session/Environment Scope、Permission Epoch/Policy Version、Generation/Cancellation State、有界 Working Set、Quota 和 Expiry。它不是 Agent Planning State，也不是 Memory Context。
+RuntimeSession 绑定不透明 Session ID、已认证 Principal、Agent/Instance、User/Project/Agent/Task/Session/Environment Scope、I `PermissionEpoch`（含其 Policy-domain/Issuer 绑定）、D `ForgetFenceGeneration` 与 D `ForgetFenceCursor`（含 D Fence Ref）、Generation/Cancellation State、有界 Working Set、Quota 和 Expiry。它不是 Agent Planning State，也不是 Memory Context。
+
+WorkingSet 独立绑定当前 I `PermissionEpoch`（含 Policy-domain/Issuer）以及 D `ForgetFenceGeneration`/`ForgetFenceCursor`（含 D Fence Ref）。每个 WorkingSetEntry 均携带授权并约束该 Entry 的 I `PermissionEpoch`（含 Policy-domain/Issuer）与 D `ForgetFenceGeneration`/`ForgetFenceCursor`；复用或披露前，必须分别向其权威 Owner 重新验证。
 
 RecallRequest 在 Admission 后不可变。RetrievalResult 是不可变响应快照。Candidate Ref 指向准确 Memory Version。WorkingSetEntry 是带 Invalidation Metadata 的有界 Projection/Reference。
 
@@ -97,7 +102,7 @@ RecallRequest 在 Admission 后不可变。RetrievalResult 是不可变响应快
 
     Agent/Adapter -> Runtime: Recall(query, scopes, purpose, budgets)
     Runtime -> I: authenticate, resolve scopes, authorize
-    I -> Runtime: principal + policy/permission epoch
+    I -> Runtime: principal + policy/I `PermissionEpoch`
     Runtime -> D: current canonical/Forget fence
     Runtime -> E: scope-constrained channel queries
     E -> Runtime: authorized candidate refs + index watermarks
@@ -133,7 +138,7 @@ Scope 是 Namespace/Applicability；Permission 是 Operation Authorization。二
 
 ## 11. Cache 语义
 
-Cache Key 包含 Authenticated Principal、Normalized Scope Set、Environment、Permission Epoch/Policy Version、Query Fingerprint、Retrieval Config Version、Index Generation/Freshness Fence 和 Canonical/Forget Epoch。Cache Hit 在披露前重新验证 Revocation/Forget 和 Canonical Version。默认不缓存敏感 Evidence Payload。
+Cache Key 包含 Authenticated Principal、Normalized Scope Set、Environment、I `PermissionEpoch`/Policy Version、Query Fingerprint、Retrieval Config Version、Index Generation/Freshness Fence 和 D `CanonicalCommitCursor` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`。Cache Hit 在披露前重新验证 Revocation/Forget 和 Canonical Version。默认不缓存敏感 Evidence Payload。
 
 ## 12. 故障处理
 
@@ -149,11 +154,11 @@ Auth/Policy 不可用：Fail-closed。Canonical Store 不可用：不得依赖�
 
 ## 15. 接口
 
-D → F：按 ID/准确 Version 进行 Canonical Read；Typed Ref；Lifecycle/Epistemic/Validity；已授权 Evidence/Provenance Dereference。
+D → F：按 ID/准确 Version 的 Canonical Read、Canonical Commit/Lifecycle 与唯一权威 ForgetFence。
 
-E → F：Canonical Commit Event、Projection Publication、Index Watermark、Forget/Retraction Feed。
+E → F：Derived-index Projection/Publication 与 Projection Progress。
 
-I → F：Authenticated Principal、Scope Resolution、Permission Decision/Epoch、Revocation 和 Forget Fence。
+I → F：Authenticated Principal、Scope Resolution、PermissionEpoch、Authorization Decision、Revocation 和 Global Forget Policy/Completion（不签发 D Fence）。F 维护本地 IndexWatermark/Invalidation Generation；G 独占 ContextVersion。
 
 F → G：RetrievalResult、CandidateMemory、ActivationRecommendation、EvidenceSummary、Completeness、Freshness、Memory Version 和 Reason Code。
 
@@ -165,11 +170,11 @@ F → G：RetrievalResult、CandidateMemory、ActivationRecommendation、Evidenc
 
 ## 17. 依赖
 
-D Canonical Schema/Lifecycle；E Canonical Commit/Index Publication/Watermark；G Context Contract；H Authenticated Protocol；I Identity、Scope、Permission、Revocation 和 Forget；Storage/Observability Infrastructure。
+D Canonical Schema/Lifecycle、Canonical Commit 与 Forget Fence Authority；E Compilation、Derived-index Projection/Publication 与 Projection-progress Event；F Local IndexWatermark/Invalidation-generation Maintenance；G Context Contract；H Authenticated Protocol；I Identity、Scope、Permission、Revocation 与 Global Forget Policy/Completion；Storage/Observability Infrastructure。
 
 ## 18. 开放问题
 
-OPEN：D Canonical Read/Lifecycle Snapshot Consistency；E Watermark Granularity/Replay Ordering；I Permission Epoch/Revocation SLA；G Candidate/Evidence Payload；H Request Envelope。CANDIDATE：Modular Monolith Task Group。TO_VALIDATE：Routing Quality、Channel Budget、Cache Benefit 和 Local Hardware Limit。
+OPEN：D Canonical Read/Lifecycle Snapshot Consistency；E Watermark Granularity/Replay Ordering；I I `PermissionEpoch`/Revocation SLA；G Candidate/Evidence Payload；H Request Envelope。CANDIDATE：Modular Monolith Task Group。TO_VALIDATE：Routing Quality、Channel Budget、Cache Benefit 和 Local Hardware Limit。
 
 ## Phase 3.5 — Forget 与 Cursor 集成
 
@@ -187,7 +192,7 @@ ActivationRecommendation 仅供建议。只有 G 能决定 Context Mutation 和 
 
 - Request Admission 绑定已认证 Principal、可信 Ownership/Applicability ScopeRefs、Purpose、I PermissionEpoch（按 Policy Domain/Issuer 限定）和当前 D ForgetFence。Query Text 和 Payload 中提供的 ActorRef/ScopeRef/Producer Label 不具有权威性。
 - 每个 Candidate-producing Adapter 在 Candidate 输出前执行 Scope/Permission。每个准确 Hit 都要重新验证 MemoryVersion、相关 AggregateRevision、LifecycleEventCursor、Source Lineage、D Fence Coverage，以及 Memory/Entity/Relation/Evidence/Provenance 的独立授权。
-- 只有重新验证的 Candidate 才能进入 Fusion/Reranking/Materialization。任何 Epoch/Fence 变化或无法验证的排序都必须触发 Cancellation + Suppression；Cancellation 本身不是安全证明。
+- 只有重新验证的 Candidate 才能进入 Fusion/Reranking/Materialization。任何 I `PermissionEpoch` 或 D `ForgetFenceGeneration`/`ForgetFenceCursor` 变化或无法验证的排序都必须触发 Cancellation + Suppression；Cancellation 本身不是安全证明。
 - Final Response Serialization 和 G Handoff 都要执行当前 D Fence 和 I Authorization Checkpoint。无法建立当前权威状态时，不披露受影响内容。
 - Freshness 是 Per-index/Per-partition Vector。每个 IndexWatermark 表示该 Partition 已应用的 D CanonicalCommitCursor 连续前缀，并带有明确 Coverage/Schema Version；一个 Partition 的滞后不能被另一个掩盖。它绝不证明 Target 不存在、Forget 完成或 Physical Erasure。
 - F ActivationRecommendation 不可变且仅供建议。G 独自校验并修改 Context/ContextVersion；H/C 拥有 Adapter/Final-request Evidence。F 永不声称 Applied。
@@ -206,13 +211,13 @@ Owner F 负责 Runtime 编排、检索、激活、调度、Working Set 管理，
 
 Owner G 负责 Memory Context 验证、变更、`ContextVersion` 创建与持久化，以及 `DeliveryLedger` 管理。
 
-Owner D 负责 Canonical Memory 提交位置语义、权威 `CanonicalCommitCursor` 和 `ForgetFenceGeneration`。
+Owner D 负责 Canonical Memory 提交位置语义、权威 `CanonicalCommitCursor`、Canonical Commit Authority，以及 `ForgetFenceGeneration`/`ForgetFenceCursor` 的唯一逻辑签发/推进权。
 
-Owner E 负责编译、派生索引投影与索引发布进度输入，不拥有 `IndexWatermark` 类型或语义权威（按 V3 `BR-02b` / `RT-07`，L1 `memory-storage` 拥有持久化原型 `PersistedIndexWatermark`［兼容别名 `IndexWatermark`］，Owner F `memory-runtime` 拥有消费态验证水位 `DerivedIndexWatermark`）。
+Owner E 负责编译、派生索引投影与索引发布进度输入，不拥有 `IndexWatermark` 类型或语义权威。根据 V3 `BR-02b` / `RT-07`，L1 `memory-storage` 拥有持久化契约 `PersistedIndexWatermark`（保留 `IndexWatermark` 作为兼容别名），而 Owner F（`memory-runtime`）拥有消费态验证水位 `DerivedIndexWatermark`，且该类型只能经 RT-07 单一可审计转换生成。
 
-Owner F 负责检索阶段对 `IndexWatermark` 的消费、新鲜度评估、检索一致性执行，以及对过期或未授权候选项的 Runtime 抑制。
+Owner F 负责本地 Per-index/Per-partition `IndexWatermark` 与 `runtime-local invalidation generation` 的维护、检索阶段 Watermark 消费、新鲜度评估、检索一致性执行，以及对过期或未授权候选项的 Runtime 抑制。
 
-Owner I 负责授权策略、`PermissionEpoch`、权限决策、撤销和全局 Forget 策略。I 不负责派生索引编译、投影、发布或 Watermark 正确性。
+Owner I 负责授权策略、`PermissionEpoch`、权限决策、撤销和全局 Forget 政策/完成；Owner D 独占 `ForgetFenceGeneration`/`ForgetFenceCursor` 签发推进权及 Canonical Commit Authority。I 不负责派生索引编译、投影、发布或 Watermark 正确性。
 
 Owner H 负责协议级消息与传输合同定义及其相关协议权威边界。协议采纳必须经过 H Owner 和 Architecture Owner 的明确批准。
 
@@ -220,7 +225,7 @@ Runtime 组件 MUST 保持 Canonical Memory、Memory Context 和 Applied Context
 
 ### Strong Types 与 Cursor 语义
 
-以下类型是相互独立的强类型：`CanonicalCommitCursor`、`AggregateRevision`、`LifecycleEventCursor`、`IndexWatermark`、`ContextVersion`、`PermissionEpoch` 和 `ForgetFenceGeneration`。
+以下类型是相互独立的强类型：`CanonicalCommitCursor`、`AggregateRevision`、`LifecycleEventCursor`、`IndexWatermark`、`ContextVersion`、`PermissionEpoch`、`ForgetFenceGeneration` 和 `ForgetFenceCursor`。
 
 这些类型之间 MUST NOT 允许隐式转换、整数强制转换、相等性比较、排序比较或相互替代。
 
@@ -240,15 +245,15 @@ Activation MUST 在相关性、优先级或预算评估之前执行 Forget、权
 
 当覆盖不足且策略允许降级时，Non-STRICT 一致性 MAY 仅返回明确标记为 `PARTIAL` 的结果；MUST NOT 报告 `COMPLETE`，也 MUST NOT 绕过权限或 Forget 验证。
 
-Owner E 向 L1 `memory-storage::PersistedIndexWatermark`（兼容别名 `IndexWatermark`）提供派生索引投影与发布进度输入；Owner F（`memory-runtime`）经 `RT-07` 单一可审计转换拥有消费态验证水位 `DerivedIndexWatermark` 与检索新鲜度裁决；Owner I 仍然是实时鉴权、`PermissionEpoch` 和全局 Forget 策略的权威负责人；Owner D 仍然是规范提交与 Forget Fence 状态的权威负责人。
+Owner E 负责编译、派生索引投影/发布，并向 L1 `memory-storage::PersistedIndexWatermark` 契约（兼容别名 `IndexWatermark`）提供 Projection-progress 信息。Owner F（`memory-runtime`）负责维护运行时本地 invalidation generation，仅通过 RT-07 单一可审计转换生成消费态验证水位 `DerivedIndexWatermark`，并消费和评估 Watermark Coverage 与检索新鲜度。Owner I 仍然是实时授权、`PermissionEpoch`、Revocation 和 Global Forget Policy/Completion 的权威负责人。Owner D 仍然是 Canonical Commit 状态以及 Forget Fence/Cursor 逻辑签发和推进的唯一权威负责人；物理存储执行角色仅提供相关执行证据，不因此取得逻辑签发权。
 
 ### Forget Fence 与 Commit 边界
 
-F MUST 向 G 发送 `RuntimeContextProposal`，其中包含 tenant/context scope、proposal 和幂等标识符、精确候选版本、激活建议、源 Cursor、`IndexWatermark`、`PermissionEpoch`、`ForgetFenceGeneration`、预算估算、充分性评估、完整性、策略版本和截止时间。
+F MUST 向 G 发送 `RuntimeContextProposal`，其中包含 tenant/context scope、proposal 和幂等标识符、精确候选版本、激活建议、源 Cursor、`IndexWatermark`、`PermissionEpoch`、`ForgetFenceGeneration`、`ForgetFenceCursor`、预算估算、充分性评估、完整性、策略版本和截止时间。
 
 F MUST NOT 创建、修改或持久化 `ContextVersion` 或 `DeliveryLedger` 记录。G 独占负责验证并提交 `ContextEntry`/`ChangeSet` 变更、创建并持久化不可变 `ContextVersion` 快照，以及管理 `DeliveryLedger` 投递记录。
 
-G MUST 在提交边界重新验证候选版本、`PermissionEpoch`、`ForgetFenceGeneration`、预算、充分性和当前 `ContextVersion`。过期或无法验证的权威状态 MUST 导致拒绝或 Fail-Closed 行为。
+G MUST 在提交边界重新验证候选版本、`PermissionEpoch`、`ForgetFenceGeneration`、`ForgetFenceCursor`、预算、充分性和当前 `ContextVersion`。过期或无法验证的权威状态 MUST 导致拒绝或 Fail-Closed 行为。
 
 `ContextVersion` 提交成功 MUST NOT 被解释为投递成功；投递结果 MUST 由 `DeliveryLedger` 独立表示。
 
@@ -289,7 +294,7 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 | Owner | 必须确认的范围 | 签署状态 |
 |---|---|---|
 | D | CanonicalCommitCursor、ForgetFenceGeneration、规范提交和 Fence 权威性 | PENDING |
-| E | 编译、派生索引投影、发布进度输入和重放语义（非 `IndexWatermark` 权威） | PENDING |
+| E | 编译、派生索引投影/发布、Projection-progress 输入和重放语义（不拥有 `IndexWatermark` 类型或语义权威） | PENDING |
 | F | 检索、激活、Watermark 消费、新鲜度和 Runtime 执行 | PENDING |
 | G | RuntimeContextProposal 接收、Context 提交边界和 DeliveryLedger 分离 | PENDING |
 | I | PermissionEpoch、授权、撤销和全局 Forget 策略 | PENDING |
@@ -352,7 +357,7 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 |---|---|---|
 | Runtime 会话、Recall 契约与请求准入 | CRATES/Runtime | Owner Ruling 2026-12-01; `crates/` |
 | 跨领域接口与接受决策 | Architecture Owner | Owner Ruling 2026-12-01 |
-| Runtime 使用的授权与 permission-epoch 原语 | CRATES/Domain | Owner Ruling 2026-12-01; `crates/memory-authorization/` |
+| Runtime 使用的授权与 I `PermissionEpoch` 原语 | CRATES/Domain | Owner Ruling 2026-12-01; `crates/memory-authorization/` |
 | Runtime 使用的规范读取与存储提交原语 | CRATES/Storage | Owner Ruling 2026-12-01; `crates/memory-store/`; `crates/memory-storage/` |
 | Runtime 使用的上下文预算与交付原语 | CRATES/Context | Owner Ruling 2026-12-01; `crates/memory-context/` |
 | 入口文档一致性与治理元数据 | ARCH_DOC | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |
