@@ -71,13 +71,10 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-1015/session-evidence.md"
     relationship: evidence
-  - path: "scripts/ci/release_train.py"
-    relationship: implementation
+  # Retired release-train script/test paths (scripts/ci/release_train.py,
+  # scripts/ci/release_train_integration.py, scripts/ci/test_release_train_integration.py)
+  # were removed by PR #3008 (commit a8d74d24).
   - path: "scripts/ci/release_approval.py"
-    relationship: implementation
-  - path: "scripts/ci/release_train_integration.py"
-    relationship: implementation
-  - path: "scripts/ci/test_release_train_integration.py"
     relationship: implementation
   - path: "scripts/ci/test_release_approval.py"
     relationship: implementation
@@ -103,6 +100,9 @@ implementation:
     flow, and adds bounded retry handling for OUTCOME_UNKNOWN dispatch results.
     The external /opt/aimba-release-train/chatgpt_eval_dispatch.py deployment
     is outside Git and was not modified.
+    Note: scripts/ci/release_train.py, scripts/ci/release_train_integration.py,
+    and scripts/ci/test_release_train_integration.py were retired and removed
+    by PR #3008 (commit a8d74d24); their paths were pruned from documentation[] under Issue #3052.
   files_changed:
     - "scripts/ci/release_train.py"
     - "scripts/ci/release_approval.py"
