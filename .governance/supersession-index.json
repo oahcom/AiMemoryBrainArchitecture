@@ -2,6 +2,12 @@
   "index_version": 2,
   "marker": "<!-- GENERATED FILE: DO NOT EDIT. Regenerate with: python scripts/supersession_index.py --write -->",
   "superseded_by": {
+    "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register.md": [
+      "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
+    ],
+    "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md": [
+      "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
+    ],
     "14-ai-development/adr/OWNER-RULING-governance-subtraction-freeze-2026-12-03.md": [
       "14-ai-development/adr/OWNER-RULING-governance-freeze-correction-2026-12-03.en.md",
       "14-ai-development/adr/OWNER-RULING-governance-freeze-correction-2026-12-03.md"

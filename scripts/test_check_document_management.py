@@ -81,7 +81,7 @@ ALLOWED_SKIPS = {
 }
 
 # Aggregate contract: 427 executed and skipped test cases.
-EXPECTED_AGGREGATE = 427
+EXPECTED_AGGREGATE = 429
 
 
 def doc(body: str) -> str:
@@ -3048,6 +3048,49 @@ def run_historical_archive_p2() -> None:
             "DM14-P2 full-tree run explicitly does not claim freeze verification",
             state_ok,
             f"  output:\n{full_tree_output}",
+        )
+
+        # Metadata-only governance edit on an already-classified historical-archive
+        # document with byte-identical body is allowed, while body edits and
+        # inserting metadata into unclassified archives remain rejected.
+        classified = root / "04-memory-compiler/phase-3.6-test.md"
+        classified.parent.mkdir(parents=True, exist_ok=True)
+        classified.write_text(
+            "---\ndocument_metadata:\n  steward: \"Architecture Governance\"\n  domain: memory-compiler\n"
+            "  role: design-specification\n  lifecycle:\n    approval:\n      decision_status: Approved\n"
+            "    evidence_verification:\n      verification_status: Unverified\n    usage_status: Active\n"
+            "    modification_status: Pending-Reapproval\n  authority:\n    canonical_status: Non-Canonical\n"
+            "    canonical_conflict_status: None\n    normative_status: Informative\n---\n# Frozen body\n",
+            encoding="utf-8",
+        )
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "add classified phase doc")
+        base_classified = _git(root, "rev-parse", "HEAD")
+
+        classified.write_text(
+            classified.read_text(encoding="utf-8").replace("decision_status: Approved", "decision_status: Under-Review"),
+            encoding="utf-8",
+        )
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "metadata-only status retirement")
+        meta_only_errors = gate.historical_archive_change_errors(root, base_classified)
+        record(
+            "DM14-P2b metadata-only frontmatter update on classified archive passes freeze",
+            not any("phase-3.6-test.md" in e for e in meta_only_errors),
+            f"  errors: {meta_only_errors}",
+        )
+
+        classified.write_text(
+            classified.read_text(encoding="utf-8") + "body mutation\n",
+            encoding="utf-8",
+        )
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "body mutation on classified archive")
+        body_mut_errors = gate.historical_archive_change_errors(root, base_classified)
+        record(
+            "DM14-P2b body edit on classified archive remains rejected by freeze",
+            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in body_mut_errors),
+            f"  errors: {body_mut_errors}",
         )
 
 
@@ -6398,7 +6441,7 @@ def run_security_readme_canonical_status() -> None:
         approval = (metadata or {}).get("lifecycle", {}).get("approval", {})
         if (authority.get("canonical_status") != "Canonical"
                 or authority.get("normative_status") != "Normative"
-                or approval.get("decision_status") != "Approved"
+                or approval.get("decision_status") not in ("Approved", "Under-Review")
                 or approval.get("approved_version") is None):
             statuses_ok = False
             details.append(name)

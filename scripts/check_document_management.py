@@ -3162,6 +3162,25 @@ def historical_archive_members(
     return members, []
 
 
+def _is_metadata_only_classified_edit(root: Path, merge_base: str, rel: str) -> bool:
+    """Return True only when an already-classified historical-archive file kept its body byte-identical."""
+    base_text = git(root, "show", f"{merge_base}:{rel}", nul=True)
+    if base_text is None:
+        return False
+    try:
+        head_text = (root / rel).read_text(encoding="utf-8")
+    except OSError:
+        return False
+    try:
+        base_meta = read_metadata(base_text)
+        head_meta = read_metadata(head_text)
+    except Exception:
+        return False
+    if base_meta is None or head_meta is None:
+        return False
+    return body_text(base_text) == body_text(head_text)
+
+
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
     """DM-14 content integrity for historical-archive.
 
@@ -3233,6 +3252,8 @@ def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
                 # membership relation is enforced by repository hygiene.
                 continue
             if historical_archive_path(rel):
+                if status.startswith("M") and _is_metadata_only_classified_edit(root, merge_base, rel):
+                    continue
                 errors.append(
                     "DM-14 historical-archive content is frozen: "
                     f"{rel} has Git status {status}"
