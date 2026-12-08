@@ -665,6 +665,13 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 
 `ContextReadFence` 是权威一致性请求，不是客户端断言。`RYW` MUST 携带权威 G 提交边界签发的不透明 `commit_receipt_ref`。可信回执至少绑定 `receipt_id`、issuer/key ID、已认证 `principal_id`、`context_id`、`context_session_id`、`session_generation`、`context_version_id`、已提交 `sequence`、`committed_change_set_id` 和提交结果，并由可信签发方签名或等效完整性机制认证。G MUST 验证签发者/签名、提交结果、撤销/当前性规则和请求绑定；`min_context_sequence` 只能从已验证回执的 sequence 派生。客户端自报 cursor/sequence/version ID 或未验证回执对象绝非证明，MUST NOT 满足 RYW。缺失、伪造、过期、不匹配或无法验证的回执必须拒绝。
 
+对于每次 RYW 读取，G MUST 在返回候选版本之前，将已验证回执作为实际权威候选 `ContextVersion` 的强制下界栅栏。G MUST 首先验证 `commit_receipt_ref`，并从中提取经过认证的 `context_id`、已提交的 `context_version_id` 和已提交的 `sequence`，作为 `min_context_sequence`；随后 MUST 解析并验证候选版本权威记录中的 `context_id`、`version_id` 和 `sequence`，包括三者之间的一致性。候选版本 MUST 属于回执绑定的 `context_id`，且 MUST 满足 `candidate.sequence >= min_context_sequence`。当 `candidate.sequence == min_context_sequence` 时，`candidate.version_id` MUST 与回执绑定的已提交 `context_version_id` 完全一致。当 `candidate.sequence > min_context_sequence` 时，只有在同一 Context 内权威验证候选版本自身的身份和 sequence 后才具备返回资格；回执绑定的 version ID 不得授权替换为其他 Context 或内部字段不一致的版本。候选版本低于下界、Context/version/sequence 任一不匹配，或无法完成回执/候选版本的权威验证时，MUST fail-closed：G MUST 拒绝读取，MUST NOT 返回较旧候选、缓存快照或任何回退快照。
+
+RYW 下界的验收场景具有规范效力：
+- **`candidate.sequence < min_context_sequence`：** 拒绝；绝不返回较旧快照。
+- **`candidate.sequence == min_context_sequence`：** 仅当 `candidate.context_id` 与回执匹配，且 `candidate.version_id` 与回执绑定的 `context_version_id` 完全一致时允许；否则拒绝。
+- **`candidate.sequence > min_context_sequence`：** 仅当权威验证候选版本的 `context_id`、`version_id` 和 `sequence`，且 Context 与回执一致时允许。
+
 Context Session 身份为可信 Runtime/H 签发并由 I 授权的元组 `(tenant_id, principal_id, context_id, context_session_id, session_generation)`，不得由任意请求字段自报。它遵循 `05-memory-runtime/working-set-and-cache.md` §6 每 Runtime Session 独立命名空间边界；Agent、Agent Instance、Task、Session、Environment 之间不得隐式共享。新的 session generation 建立新命名空间；Session 关闭时退役其命名空间和 high-water 状态。
 
 对于 `MonotonicReads`，G MUST 按完整 Session 身份维护权威 high-water 记录，至少包含 `(high_water_sequence, high_water_context_version_id, updated_at)`。该水位仅是 G 的逐 Context sequence，绝不与 I `PermissionEpoch` 或 D `ForgetFenceCursor` 比较、合并或替代。每次读取 MUST 验证 Session/Context 授权，通过 I 验证 permission epoch、通过 D 验证 Forget fence，并读取权威不可变 ContextVersion。G MUST 在单个线性化事务/临界区内锁定或 CAS high-water：候选 sequence 低于现有水位则拒绝；否则原子推进到 `max(existing, candidate)` 并绑定精确 version ID。仅事务成功提交后才能返回快照。并发读取必须在同一 Session 键上原子串行推进；CAS 竞争失败者只可在有限预算内重读/重试，绝不可返回更低 sequence。Session generation 不符、Context 未授权或 version ID/sequence 不一致均硬拒绝。
