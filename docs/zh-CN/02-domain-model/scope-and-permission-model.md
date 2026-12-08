@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：7996b65944bc29260be1d2368126a9d4ecfc9a6b
+- 源版本：8028a3849cc699457bc5a01170a707d1ab41bfa1
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
@@ -202,19 +202,19 @@ flowchart TD
  D -->|是| F[加载当前 Permission Policy]
  F --> G{是否允许该 Action？}
  G -->|否| H[拒绝且不泄露受保护信息]
- G -->|是| I[执行并应用 Scope 过滤]
- I --> J[审计决策和结果]
+ G -->|是| I[执行前授权决策审计 MUST 成功写入]
+ I -->|审计写入失败| H2[拒绝 AUDIT_UNAVAILABLE；零下游执行]
+ I -->|审计写入成功| J[进入 VALIDATED；执行并应用 Scope 过滤]
+ J --> K[执行后结果审计]
 ```
 
-每个异步操作在实际执行时都必须重新授权。Scope 解析和 Permission 评估不得简化为隐式 Tenant ID 检查。
+执行前授权决策审计 MUST 在请求进入 `VALIDATED` 或任何下游执行开始之前成功持久写入。若该审计写入失败，请求 MUST 以 `AUDIT_UNAVAILABLE` fail-closed 拒绝；不得发生受保护操作、应用 Scope 过滤的执行或任何下游副作用。只有审计成功后，请求才可进入 `VALIDATED` 并执行 Scope 过滤。独立的执行后结果审计负责记录执行结果。每个异步操作在实际执行时都必须重新授权。Scope 解析和 Permission 评估不得简化为隐式 Tenant ID 检查。
 
 ## 10. 数据所有权与一致性
 
 Memory 的所有权必须归属于一个明确指定的所有权 Scope，不得直接根据创建或修改它的 Actor 身份推断。用户来源信息可以关联到 User Scope，但只有通过 I/H 建立的已认证 Principal-to-Scope 绑定才具有权威性。Project 资产由适用的项目权威策略治理。Agent 和 Agent Instance Scope 标识 Workload 命名空间，不会自动拥有规范 Memory。Task、Session 和 Environment Scope 用于限定适用性，除非权威资源契约明确指定其所有权角色。Brain 继续负责其规范身份/版本和受管 Context 权威。Environment Adapter 提供观察，不提供保留策略权威。Evidence 来源的策略可以比派生 Memory 更严格。
 
 规范资产必须分别保留指定的所有权 Scope 和适用性引用。Grant 由 Governance 独立治理并带有版本；撤销影响未来操作，并触发非授权数据/上下文/索引缓存（non-authorization data/context/index caches）的协调，但不得改写历史所有权。此处的缓存 MUST NOT 被理解为 Phase 1 允许跨请求授权决策缓存。共享不得静默转移所有权。父 Scope 引用不建立隐式成员资格、Permission 继承或所有者权威。
-
-Canonical 资产保存所有权/适用范围。Grant 由 Governance 单独管理并带版本。撤销影响未来操作，并触发非授权数据/上下文/索引缓存（non-authorization data/context/index caches）的协调；它不会重写历史所有权。此类缓存 MUST NOT 被理解为 Phase 1 允许跨请求授权决策缓存。
 
 ## 11. 并发、幂等与故障
 

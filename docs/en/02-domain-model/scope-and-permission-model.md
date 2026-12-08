@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: 7996b65944bc29260be1d2368126a9d4ecfc9a6b
+- Source revision: 8028a3849cc699457bc5a01170a707d1ab41bfa1
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them
 
@@ -202,19 +202,19 @@ flowchart TD
  D -->|Yes| F[Load current Permission policy]
  F --> G{Action allowed?}
  G -->|No| H[Reject without protected disclosure]
- G -->|Yes| I[Execute with scope filters]
- I --> J[Audit decision and outcome]
+ G -->|Yes| I[Pre-execution authorization decision audit MUST succeed]
+ I -->|Audit write failed| H2[Reject AUDIT_UNAVAILABLE; zero downstream execution]
+ I -->|Audit write succeeded| J[Enter VALIDATED; execute with scope filters]
+ J --> K[Post-execution outcome audit]
 ```
 
-Every asynchronous operation repeats authorization at execution. Scope resolution and permission evaluation must not collapse into an implicit tenant-ID check.
+The pre-execution authorization decision audit MUST be durably written before the request enters `VALIDATED` or any downstream execution begins. If that audit write fails, the request MUST fail closed as `AUDIT_UNAVAILABLE`; no protected operation, scope-filtered execution, or downstream side effect may occur. Only after the audit succeeds may the request enter `VALIDATED` and execute with scope filters. A separate post-execution outcome audit records the result. Every asynchronous operation repeats authorization at execution. Scope resolution and permission evaluation must not collapse into an implicit tenant-ID check.
 
 ## 10. Data ownership and consistency
 
 Memory ownership is assigned to exactly one explicitly designated ownership Scope, not inferred directly from the identity of the Actor that created or modified it. User-originated information may be associated with a User Scope, but the authenticated Principal-to-Scope binding is authoritative only when established through I/H. Project assets are governed by the applicable project authority policy. Agent and Agent Instance Scopes identify workload namespaces and do not automatically own canonical Memory. Task, Session and Environment Scopes qualify applicability unless explicitly designated by an authoritative resource contract. Brain retains responsibility for its canonical identity/version and managed Context authority. Environment Adapters provide observations, not retention authority. Evidence sources may have stricter policies than derived Memory.
 
 Canonical assets preserve their designated ownership Scope separately from applicability references. Grants are separately governed and versioned; revocation affects future operations and triggers reconciliation of non-authorization data/context/index caches without rewriting historical ownership. These caches MUST NOT be interpreted as permitting cross-request authorization-decision caching in Phase 1. Sharing never silently transfers ownership. Parent Scope references do not establish implicit membership, permission inheritance or owner authority.
-
-Canonical assets store ownership/applicability scope. Grants are separately managed/versioned by Governance. Revocation affects future operations and triggers reconciliation of non-authorization data/context/index caches; it does not rewrite historical ownership. Such caches MUST NOT be interpreted as permitting cross-request authorization-decision caching in Phase 1.
 
 ## 11. Concurrency, idempotency, failure
 
