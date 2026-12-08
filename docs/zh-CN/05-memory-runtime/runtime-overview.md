@@ -335,7 +335,7 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 |---|---|---|---|
 | §1：Recall 默认采用确定性行为，且不会同步调用大型 LLM。 | 尚未映射完整 Recall 编排来强制执行或证明默认路径；现有 Runtime 原语不能证明端到端 Recall 行为。 | PARTIAL | `crates/memory-runtime/src/lib.rs`；NOT VERIFIED |
 | §4：Recall 返回 RetrievalResult、CandidateMemory 和 ActivationRecommendation，但不生成 ContextVersion。 | 已存在部分 CandidateRecord 和 ActivationDecision 类型，但完整 RetrievalResult/CandidateMemory/ActivationRecommendation 结果信封尚未映射；相邻的上下文构建功能独立实现。 | PARTIAL | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/src/activation_policy.rs`；`crates/memory-context/src/lib.rs` |
-| §5：Runtime 维护 RuntimeSession、不可变 RecallRequest 和 WorkingSetEntry。 | memory-runtime crate 和部分 Runtime-local 类型已经存在；在已检查的源码中尚未映射 RuntimeSession 生命周期、不可变 RecallRequest 和 WorkingSetEntry。 | PARTIAL | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/src/worker_isolation.rs`；NOT VERIFIED |
+| §5：Runtime 维护 RuntimeSession、不可变 RecallRequest 和 WorkingSetEntry。 | 由 14 个 crate 组成的工作区包含 `memory-runtime` crate 和部分 Runtime-local 类型；在已检查的源码中，尚未映射 RuntimeSession 生命周期、不可变 RecallRequest 和 WorkingSetEntry。 | PARTIAL | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/src/worker_isolation.rs`；NOT VERIFIED |
 | §7：Agent-to-Runtime-to-I/D/E 请求序列完成授权、规范检查、通道检索、融合及返回。 | verified-read 和 suppression 原语已经存在，但完整多通道编排、融合和端到端请求序列尚未确立。 | PARTIAL | `crates/memory-runtime/src/verified_read.rs`；`crates/memory-runtime/src/lib.rs` |
 | §8：Scope-before-Candidate 以及对边、目标和证据的独立授权均为强制要求。 | 已实现路径存在 verified-read 候选准入和 Scope 候选生成；尚未确立对所有 Backend、Graph Edge/Target 和 Evidence Dereference 的授权覆盖。 | PARTIAL | `crates/memory-runtime/src/verified_read.rs`；`crates/memory-runtime/src/lib.rs`；`crates/memory-authorization/src/lib.rs` |
 | §9：Scope 和 Permission 均为必需条件；授权失败时必须 fail-closed。 | verified-read 准入和 suppression 门禁对其检查的维度执行 fail-closed；端到端 Recall 强制执行仍未确立。 | PARTIAL | `crates/memory-runtime/src/verified_read.rs`；`crates/memory-runtime/src/lib.rs`；`crates/memory-authorization/src/lib.rs` |
@@ -347,7 +347,7 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 
 | 项目 | 未实现原因 | 缺口 Owner | 阻塞里程碑 |
 |---|---|---|---|
-| Runtime 会话生命周期 | `memory-runtime` crate 已存在，但在已检查源码中尚未映射 RuntimeSession 生命周期实现。 | CRATES/Runtime | MO-1 |
+| Runtime 会话生命周期 | 由 14 个 crate 组成的工作区包含 `memory-runtime`；其完整 Runtime 会话生命周期仍未得到验证。 | CRATES/Runtime | MO-1 |
 | RecallRequest 和 RetrievalResult 类型 | CandidateRecord 和 ActivationDecision 类型已存在，但完整 RecallRequest 和 RetrievalResult 信封尚未映射。 | CRATES/Runtime | MO-1 |
 | 完整 Scope-before-Candidate 覆盖 | 已存在 Scope 候选生成和 verified-read 路径；尚未确立对所有 Retrieval Backend/Channel 的执行覆盖。 | CRATES/Runtime | MO-2 |
 | 完整的每通道 watermark 与新鲜度向量 | FTS5/Vector Partition Watermark 验证已存在；完整的 Channel/Candidate Completeness 与 Freshness 报告尚未映射。 | CRATES/Runtime | MO-2 |

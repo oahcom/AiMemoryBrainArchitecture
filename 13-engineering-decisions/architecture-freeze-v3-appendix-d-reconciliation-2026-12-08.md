@@ -21,10 +21,6 @@ document_metadata:
     canonical_status: Non-Canonical
     normative_status: Informative
     canonical_conflict_status: None
-  bilingual_counterpart:
-    source: "13-engineering-decisions/architecture-freeze-v3-appendix-d-reconciliation-2026-12-08.md"
-    en: "13-engineering-decisions/architecture-freeze-v3-appendix-d-reconciliation-2026-12-08.en.md"
-    zh-CN: null
 ---
 
 # V3 附录 D 核销记录（2026-12-08）
