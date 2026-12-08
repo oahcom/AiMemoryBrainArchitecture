@@ -408,6 +408,132 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
     }
 
 
+def reconcile_gate_report(registry, report_path, repo_root):
+    """Reconcile contract assertions against one same-commit gate execution report."""
+    try:
+        with open(report_path, "r", encoding="utf-8") as handle:
+            report = json.load(handle)
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise RegistryError("cannot read gate execution report: {}".format(exc))
+
+    _require(isinstance(report, dict), "gate report root must be an object")
+    _require(report.get("schema_version") == 2, "unsupported gate report schema")
+    commit_sha = report.get("commit_sha")
+    _require(
+        isinstance(commit_sha, str) and re.fullmatch(r"[0-9a-f]{40}", commit_sha),
+        "gate report has no valid commit SHA",
+    )
+    try:
+        current = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(repo_root),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RegistryError("cannot resolve current HEAD for gate report: {}".format(exc))
+    _require(commit_sha == current, "gate report commit SHA does not match current HEAD")
+
+    rows = report.get("gates")
+    _require(isinstance(rows, list) and len(rows) == 20, "gate report must contain exactly 20 rows")
+    by_id = {}
+    for row in rows:
+        _require(isinstance(row, dict), "gate report row must be an object")
+        gate_id = row.get("id")
+        _require(isinstance(gate_id, str) and VALID_ID.fullmatch(gate_id), "invalid gate report id")
+        _require(gate_id not in by_id, "duplicate gate report id: " + gate_id)
+        by_id[gate_id] = row
+    _require(
+        set(by_id) == {"RT-{:02d}".format(i) for i in range(1, 21)},
+        "gate report IDs do not exactly cover RT-01..RT-20",
+    )
+
+    results = []
+    root = Path(repo_root).resolve()
+    for gate in registry["gates"]:
+        gate_id = gate["id"]
+        row = by_id[gate_id]
+        state = row.get("state")
+        attempts = row.get("attempts")
+        result_state = "UNVERIFIED"
+        reason = ""
+
+        if state == "FAILED":
+            result_state = "FAIL"
+            reason = "gate execution report records FAILED"
+        elif state != "PASSED" or row.get("exit_code") != 0:
+            reason = "gate execution report is not PASSED with exit code 0"
+        elif not isinstance(attempts, list) or not attempts:
+            reason = "gate execution report has no recorded process attempts"
+        else:
+            targets = set()
+            output_parts = []
+            attempts_valid = True
+            for attempt in attempts:
+                if not isinstance(attempt, dict):
+                    attempts_valid = False
+                    break
+                exit_code = attempt.get("exit_code")
+                retry_ok = (
+                    exit_code != 0
+                    and attempt.get("classification") == "build_failure"
+                    and attempt.get("retry_scheduled") is True
+                )
+                if exit_code != 0 and not retry_ok:
+                    attempts_valid = False
+                    break
+                target = attempt.get("target")
+                stdout = attempt.get("stdout")
+                stderr = attempt.get("stderr")
+                if not isinstance(target, str) or not isinstance(stdout, str) or not isinstance(stderr, str):
+                    attempts_valid = False
+                    break
+                targets.add(target)
+                output_parts.extend((stdout, stderr))
+
+            if not attempts_valid:
+                reason = "gate execution report has incomplete attempt evidence"
+            else:
+                required = gate["required_paths"]
+                test_paths = {
+                    path for path in required
+                    if path.endswith((".rs", ".py"))
+                    and ("/tests/" in path or path.startswith("scripts/ci/"))
+                }
+                if not test_paths or not (targets & test_paths):
+                    reason = "gate execution report does not cover the contract test path"
+                elif any(not (root / path).is_file() for path in required):
+                    reason = "contract required path is missing"
+                else:
+                    output = "\\n".join(output_parts)
+                    marker = gate["expected"]["stdout_regex"]
+                    if not re.search(marker, output, re.MULTILINE):
+                        reason = "expected assertion output marker was not observed in gate report"
+                    elif gate["coverage_complete"]:
+                        result_state = "PASS"
+                        reason = "single-run test evidence and assertion marker observed"
+                    else:
+                        reason = gate["unverified_reason"]
+
+        results.append({"id": gate_id, "state": result_state, "reason": reason})
+
+    results.sort(key=lambda item: item["id"])
+    counts = {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0}
+    for result in results:
+        counts[result["state"]] += 1
+        print(_format_result(result))
+    print("RT CONTRACT SUMMARY: pass={} fail={} unverified={}".format(
+        counts["PASS"], counts["FAIL"], counts["UNVERIFIED"]
+    ))
+    if counts["FAIL"]:
+        return EXIT_FAIL, counts
+    if counts["UNVERIFIED"]:
+        return EXIT_UNVERIFIED, counts
+    return EXIT_PASS, counts
+
+
 def _format_result(result):
     state = result["state"]
     reason = result["reason"]
@@ -514,6 +640,10 @@ def main(argv=None):
         default=1,
         help="Concurrent gate processes; default 1.",
     )
+    parser.add_argument(
+        "--gate-report",
+        help="Reconcile against check_rt_gates.py's same-commit JSON report instead of re-running targets.",
+    )
 
     args = parser.parse_args(argv)
 
@@ -527,12 +657,19 @@ def main(argv=None):
         print("REGISTRY ERROR: {}".format(exc))
         return EXIT_REGISTRY_ERROR
 
-    code, _ = execute_registry(
-        registry,
-        args.repo_root,
-        timeout=args.timeout,
-        jobs=args.jobs,
-    )
+    if args.gate_report:
+        try:
+            code, _ = reconcile_gate_report(registry, args.gate_report, args.repo_root)
+        except RegistryError as exc:
+            print("REGISTRY ERROR: {}".format(exc))
+            return EXIT_REGISTRY_ERROR
+    else:
+        code, _ = execute_registry(
+            registry,
+            args.repo_root,
+            timeout=args.timeout,
+            jobs=args.jobs,
+        )
 
     return code
 

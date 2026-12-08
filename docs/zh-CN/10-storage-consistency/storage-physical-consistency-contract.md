@@ -55,7 +55,8 @@ document_metadata:
 - 工作项：AID-2026-098（PROVISIONAL）
 - 版本：0.1.0-draft
 - 日期：2026-11-26
-- 状态：**Draft / Candidate / Informative（草案 / 候选 / 参考性）**
+- 状态：**Candidate / Normative; Pending Re-approval（候选 / 规范性；待重新批准）**
+- 权威说明：本文仍为待重新批准的候选规范。`SQLiteDurabilityProfile-V1` 仅为 Phase 1 设计冻结；本文不宣称运行时实现符合性、崩溃/断电证据或生产级持久性。
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
@@ -73,7 +74,7 @@ document_metadata:
 - **可见性指针（Visibility pointer）**：消费者解析已准备写入时使用的已提交物理指针/版本。它是 Storage 机制，不是领域权威。
 - **Unknown**：调用方无法确定物理提交是否到达终态。Unknown 既不是提交，也不是中止。
 
-后端配置档必须声明实际事务范围、隔离级别、日志模式、同步持久化设置、副本策略、备份模型及恢复限制。本候选规范不选择 SQLite、PostgreSQL、分布式数据库、WAL、共识或 COC 拓扑。
+后端配置档必须声明实际事务范围、隔离级别、日志模式、同步持久化设置、副本策略、备份模型及恢复限制。对于 **Phase 1 Local-first 单机模式**，§2.3 冻结 `SQLiteDurabilityProfile-V1`（单一 `brain.sqlite` 上的短物理事务 + 持久化 Intent/Lease 状态机，与 V3 冻结设计目标 OD-01 对齐）。通用的 Phase 2 多后端选型（如 PostgreSQL、分布式数据库、共识或 COC 拓扑）仍保持开放，不由本候选规范选定。
 
 ## 2. 权威边界与事务边界
 
@@ -102,7 +103,9 @@ document_metadata:
 
 本地数据库事务只在该数据库内部具有原子性。两个独立数据库、队列、对象存储、索引或副本不得仅因使用相同请求标识就被描述为一个原子事务。
 
-当一个逻辑操作跨越多个资源时，协议必须规定参与者身份、prepare 记录、持久化投票、唯一终态决策权威、commit/abort 恢复、参与者幂等重放及可见性门控。在所有必要参与者达到持久终态且获接受的协调协议确认提交之前，prepared 写入必须保持隐藏。未来 COC/GID 协议目前仅是候选机制；其密码学、quorum、成员配置和防回滚冻结阻塞项仍按 #1211 保持开放。
+当一个逻辑操作跨越多个资源时，协议必须规定参与者身份、prepare 记录、持久化投票、唯一终态决策权威、commit/abort 恢复、参与者幂等重放及可见性门控。在所有必要参与者达到持久终态且获接受的协调协议确认提交之前，prepared 写入必须保持隐藏。
+
+**Phase 1 单机配置档（`SQLiteDurabilityProfile-V1`）与 Phase 2 边界：** 与 V3 架构冻结设计目标 OD-01（`13-engineering-decisions/architecture-freeze-v3-contract.md`，设计阶段目标，不宣称运行时符合性）对齐，Phase 1 Local-first 运行于由单一 `SqliteUnitOfWork` 协调的单一物理 SQLite WAL 文件（`brain.sqlite`）。由于 SQLite WAL 为单物理写者模型，Phase 1 MUST 仅使用**短物理事务**（`BEGIN IMMEDIATE`，有界本地执行，物理数据库事务内严禁跨网络或协调等待），并配合**持久化 Intent/Lease 状态机**（持久化 `PREPARED_HIDDEN`/Intent 记录、单调 fencing-token 租约、后续短物理事务原子翻转可见性，以及崩溃/超时后的异步幂等对账）。Phase 1 **严禁**在等待协调器裁决或网络往返期间持有物理 SQLite 写锁，以防单写者饥饿与 WAL Checkpoint 饥饿。`system-boundaries.md` §§15.6–15.8 中的跨分区 `commit_identity` 全有/全无规范契约保持不变，而分布式协调协议（COC/GID、多分区分布式 2PC 与多副本同步共识）显式划归 **Phase 2**（其冻结阻塞项继续归属 #1211，非 Phase 1 目标）。
 
 单资源操作的物理线性化点是该后端配置档认可的持久数据库 commit record/终态提交。协调操作的线性化点是获接受协调器的持久终态 commit decision，且必须满足参与者持久性谓词。Prepare、enqueue、本地写入、发送 ACK 或构造响应均不是线性化点。
 
@@ -234,10 +237,14 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 1. 恢复物理数据库并验证 checkpoint/log 链；
 2. 获取并验证最新 D-authoritative Fence snapshot/cursor 及 I-authoritative PermissionEpoch/policy state；
 3. 将投影覆盖范围与这些权威状态比较，并重建或隔离过期投影；
-4. 验证 replica/backup/backend epoch，以及已接受部署配置档要求的独立防回滚锚点；
+4. 校验备份龄期满足 Tombstone 防复活不变量（`tombstone_retention_ttl > max_backup_retention_ttl`，其中 `max_backup_retention_ttl` 按 `09-security-governance/forget-anti-rollback-recovery-addendum.md` 由 Owner I 权威保留策略定义并由可验证备份目录证据背书，为所有受治理备份/快照/归档/法定保留类别的有限正数最大保留上限——凡保留上限未知/无上界/缺少目录证据的类别、龄期大于等于 `tombstone_retention_ttl` 或对应非可重建 Tombstone 已被清理的备份，MUST 拒绝激活并隔离，防止僵尸数据复活），并校验当前生效部署配置档对应的 Owner I 治理防回滚 Witness（Phase 1 Local-first 离线模式为 `LocalHardwareWitness`，在线/多设备模式为 `CloudExternalWitness`）；
 5. 仅在所有必要门控均为最新时开放可见性；否则对受影响数据保持不可用。
 
-独立防回滚锚点、信任根、密钥生命周期及多节点 quorum 的精确定义尚未由本候选规范冻结。它们的缺失是阻塞项，不能成为依赖备份自身单调计数器的理由。
+**Phase 1 双防回滚 Witness Profile（由 Owner I 治理）：**
+- **`LocalHardwareWitness`（Phase 1 Local-first 离线配置档）：** 将单调高水位锚定于设备本地硬件信任根（TPM 2.0 NV 单调计数器、Secure Enclave 或具备硬件级防回滚保护的 OS Keychain），严格独立于 `brain.sqlite` 及数据库备份/快照/恢复域之外。支持断网时本地 Forget 代次推进与本地恢复校验，消除离线死锁。**失败/退化边界与离线同步租约契约：** 启用跨设备云同步时，Owner I MUST 签发显式有限正整数配置 `max_offline_witness_sync_lease_ms`（`> 0`；缺失、零、负数、非有限或无界值 MUST 在进入云同步离线模式前 fail closed）。租约计时自最近一次经认证的 `CloudExternalWitness` 同步检查点起算，并 MUST 依据绑定于硬件信任根的不可回滚单调时钟或硬件 tick 计数器度量（墙上时钟回拨 MUST NOT 延长租约；重启/断电导致单调时间不可验证时立即视为租约失效）。租约签发、续期与吊销仅能通过 Owner I 治理的认证 `CloudExternalWitness` 对账完成。若 OS Keychain 不具备单调防回滚保证、硬件信任根被重置/不可用，或离线同步租约过期/不可验证且未完成云端对账，则恢复激活、受影响/受保护读取、写入、发布、索引重建与投递 MUST 全部 fail closed（保持 `QUARANTINED`）。
+- **`CloudExternalWitness`（在线/多设备配置档）：** 由 Owner I 治理、独立于本地主机及备份/恢复域的外部独立 Witness 服务，用于跨设备防回滚校验与全局 Forget 完成确认。硬件 Witness 与云端 Witness 互相独立，MUST NOT 互相冒充；离线本地 Forget 必须记录待同步对账义务，重连后向 `CloudExternalWitness` 对账。 在跨设备云同步场景下，只要仍有受治理设备持有尚未过期且未对账的离线同步租约（`max_offline_witness_sync_lease_ms`），Owner I MUST NOT 宣告全局 Forget 完成（Global Forget Completion）：全局完成 MUST 等待全部活跃租约持有方完成 Forget Fence 对账确认，或等待其有界租约过期/被吊销（租约到期后本地受影响路径自动 fail closed）。
+
+备份自身单调计数器、同盘数据库行或从同一回滚域恢复的 Witness 副本，均 MUST NEVER 替代上述任一 Witness Profile。多节点 quorum 密钥生命周期划归 Phase 2。
 
 ### 6.4 决策登记——Owner 裁决 2026-12-01
 
@@ -296,7 +303,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | SC-11 | PASS：D 始终是唯一逻辑 Fence 签发者，Storage 投影保存 D 的精确 cursor/generation 且无本地序列；若 Storage 分配或推进 Fence 权威则 FAIL。 | EVIDENCE_PARTIAL | PARTIAL — `python -X utf8 scripts/ci/check_fence_issuer.py`（exit 0）。仍缺运行时符合性测试结果与 Owner 验收。TAB-001 和 TEC-006 是历史引用，不构成当前实现符合性的证明。 |
 | SC-12 | PASS：缺失/过期/损坏/Scope 不足的投影阻断相关读取/发布，重建使用 D 权威；若本地 namespace/sequence 被视为充分则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少端到端 fail-closed 证明 |
 | SC-13 | PASS：恢复在暴露前验证最新 D Fence、I PermissionEpoch 及必要独立防回滚锚点；若 Fence 前备份可导致数据复活则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少防回滚/恢复证明 |
-| SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化 D 提供的精确值；若 Storage 独立创建、替换或推进 canonical identity/cursor 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示权威边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。D/Storage 精确版本接受状态仍未验证。TAB-001 和 TEC-006 是历史引用，不构成当前符合性的证明。 |
+| SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化 D 提供的精确值；若 Storage 独立创建、替换或推进 canonical identity/cursor 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示权威边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。Owner D 精确版本接受状态与物理存储一致性证据仍未验证。TAB-001 和 TEC-006 是历史引用，不构成当前符合性的证明。 |
 | SC-15 | PASS：E Accepted state、compiler state 和 compile intent 由 E 拥有，且物理原子性仅在 E 声明的边界内得到保证；若 Storage 独立声明或推进 E 拥有的接受状态或编译状态则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示所有权与原子性边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。E 接受状态仍未验证。历史引用不构成当前符合性的证明。 |
 | SC-16 | PASS：G 拥有 ContextVersion、delivery 和 Applied 语义；若没有 G 的权威决定，任何 Storage receipt 均不得被解释为 Delivered、Accepted 或 Applied。 | DOCUMENTED_ONLY | PASS — 仅表示所有权边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。G 接受状态仍未验证。历史引用不构成当前符合性的证明。 |
 | SC-17 | PASS：跨资源 GID participant 具备稳定身份、持久 prepare/terminal 记录、确定性重放及唯一获接受终态决策权威；若假定独立存储天然原子则 FAIL。 | EVIDENCE_REQUIRED | FAIL — COC/GID 协议尚未冻结或证明 |
@@ -316,18 +323,18 @@ SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表
 
 ## 9. 明确不主张的事项与关闭证据
 
-本文不主张：已选定后端；COC 或 JF-10 已冻结；签发者/签名/密钥生命周期已定；共识成员或 quorum 已定；跨数据库原子性已实现；断电持久性已证明；多进程线性化已证明；生产备份/恢复已证明；RPO/RTO 已承诺；或 Owner 已接受。
+本文不主张：已选定 Phase 2/服务端后端；`SQLiteDurabilityProfile-V1` 已具备运行时符合性；COC 或 JF-10 已冻结；签发者/签名/密钥生命周期已定；共识成员或 quorum 已定；跨数据库原子性已实现；断电持久性已证明；多进程线性化已证明；生产备份/恢复已证明；RPO/RTO 已承诺；或 Owner 已接受。
 
-要把证据必需项改为 PASS，证据包必须固定精确代码/配置/后端和测试环境；提供 prepare、commit、flush、checkpoint、副本应用和恢复激活前/中/后的可复现崩溃切点；包含重复/并发请求及摘要不匹配；验证读取路径和副本滞后；恢复 Fence 前备份并证明不复活；保留原始日志/结果；并记录 D/E/F/G/I 与 Storage 对各自受影响边界的接受。
+要把证据必需项改为 PASS，证据包必须固定精确代码/配置/后端和测试环境；提供 prepare、commit、flush、checkpoint、副本应用和恢复激活前/中/后的可复现崩溃切点；包含重复/并发请求及摘要不匹配；验证读取路径和副本滞后；恢复 Fence 前备份并证明不复活；保留原始日志/结果；并记录适用 Owner（D/E/F/G/I）的接受与各受影响边界的物理存储一致性证据（Owner A–I 之外无第十 Owner）。
 
 ### 当前源代码差异，必须显式处置
 
-当前 main 快照中的 `crates/memory-storage-sqlite/src/lib.rs` 存在 Storage 本地 `canonical_forget_fences` 表及本地序列生成代码；独立的 `crates/memory-event-store-sqlite/src/forget_fence.rs` 也存在 namespace-keyed `forget_fence` 表及 `next_seq` 权威。这些只是实现观察，不是已接受架构。它们不符合 AID-2026-089 所述的单一权威方向。物理合同要求 D 派生投影，且不得存在 Storage 自有 Fence 序列。逻辑权威问题本身已由 §6.4 条目 1 落定：D 是唯一逻辑 Fence/Cursor 签发者。剩余事项是物理迁移与实现整改，并由既有冲突登记条目 CF-007（D/Storage 逻辑拓扑与物理实现之间的冲突）跟踪。关于 Forget 本地抑制与全局完成之间的既有边界，以及 SQLite 本地配置档与 PostgreSQL 服务端配置档之间的既有边界，分别继续由 CF-008 和 CF-014 跟踪。精确迁移、代码路径归属和运行时整改不属于本次纯文档 Work Item，必须由 D/Storage 审查并另行授权实施；裁决决定权威，不决定迁移机制。
+当前 main 快照中的 `crates/memory-storage-sqlite/src/lib.rs` 存在 Storage 本地 `canonical_forget_fences` 表及本地序列生成代码；独立的 `crates/memory-event-store-sqlite/src/forget_fence.rs` 也存在 namespace-keyed `forget_fence` 表及 `next_seq` 权威。这些只是实现观察，不是已接受架构。它们不符合 AID-2026-089 所述的单一权威方向。物理合同要求 D 派生投影，且不得存在 Storage 自有 Fence 序列。逻辑权威问题本身已由 §6.4 条目 1 落定：D 是唯一逻辑 Fence/Cursor 签发者。剩余事项是物理迁移与实现整改，并由既有冲突登记条目 CF-007（D/Storage 逻辑拓扑与物理实现之间的冲突）跟踪。关于 Forget 本地抑制与全局完成之间的既有边界，以及 SQLite 本地配置档与 PostgreSQL 服务端配置档之间的既有边界，分别继续由 CF-008 和 CF-014 跟踪。精确迁移、代码路径归属和运行时整改不属于本次纯文档 Work Item，必须由 Owner D（及适用领域 Owner）审查并另行授权实施；裁决决定权威，不决定迁移机制。
 
 ### 审查处置
 
 - 候选源文档完整性：提交审查。
-- D / Storage / A 语义接受：PENDING，除 D 逻辑 Fence/Cursor 单一签发者权威决定已按 §6.4 条目 1 记为 DECIDED 之外。
+- Owner D / A 语义接受（附 D/I 治理下的物理存储一致性证据）：PENDING，除 D 逻辑 Fence/Cursor 单一签发者权威决定已按 §6.4 条目 1 记为 DECIDED 之外。
 - E / G 消费方接受：其事务和可见性边界受影响时 PENDING。
 - Normative approval：NOT CLAIMED。
 - Runtime/validator 变更：NONE。
@@ -337,7 +344,7 @@ SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表
 
 **状态：候选补充条款——D 签发者子集已按 §6.4 条目 1 记为 DECIDED；其余接受仍待定。**
 
-本补充条款不覆盖或修改文档 frontmatter 中的状态（`Draft/Unverified`）。本条款定义所要求的一致性契约，不代表实现已经验证。D 签发者子集现为 `DECIDED`；其余补充条款契约、E/I/Storage 接受、整改与证据仍为候选。
+本补充条款不覆盖或修改文档 frontmatter 中的状态（`Draft/Unverified`）。本条款定义所要求的一致性契约，不代表实现已经验证。D 签发者子集现为 `DECIDED`；其余补充条款契约、Owner E/I 接受（附物理存储一致性证据）、整改与证据仍为候选。
 
 ### 核心原子性要求
 
@@ -408,7 +415,7 @@ Storage 生成的数据库 ID、事务计数器和物理序列值不得暴露为
 
 仅有单元测试通过、源码检查、模拟结果或实现方声明，不足以关闭上述检查项。
 
-**验收边界：** 本补充条款仅在 D、E、I 与 Storage 对其**剩余范围**明确接受后成为规范性契约。D 签发者子集已按 §6.4 条目 1 记为 `DECIDED`；其余接受、实现声明、整改与八项证据门禁保持既有候选与验证状态。
+**验收边界：** 本补充条款仅在 Owner D、E、I 对其**剩余范围**明确接受（并附 D/I 治理下的物理存储一致性证据；Owner A–I 之外无第十 Owner）后成为规范性契约。D 签发者子集已按 §6.4 条目 1 记为 `DECIDED`；其余接受、实现声明、整改与八项证据门禁保持既有候选与验证状态。
 
 ## 10. Owner 裁决引用——逻辑 Fence/Cursor 权威与 FTS5 准入（2026-12-01）
 
@@ -518,13 +525,13 @@ Single-UoW 是 Canonical 操作唯一允许的写单元。其提交边界 MUST �
 
 ## Bug-07 闭环——独立控制面、锁与追平证明
 
-D 单独签发/推进单调 ForgetFence。I 治理并审计独立防回滚控制面，该控制面在受保护数据库及 Backup/Restore 集合之外锚定每条生效 D Fence。I MUST NOT 签发、推进或修复 D Fence。每个 I Anchor 绑定经认证的 D 签发者/Lineage、租户、分区、精确目标范围、目标集摘要、D Fence 引用、完整性及审计时间，并独立于待恢复数据库中的任何序列。
+D 单独签发/推进单调 ForgetFence。Owner I 治理并审计独立防回滚控制面（按 §6.3 在 Phase 1 Local-first 离线模式采用 `LocalHardwareWitness`，在线/多设备模式采用 `CloudExternalWitness`），该控制面在受保护数据库及 Backup/Restore 集合之外锚定每条生效 D Fence。I MUST NOT 签发、推进或修复 D Fence。每个 I Anchor 绑定经认证的 D 签发者/Lineage、租户、分区、精确目标范围、目标集摘要、D Fence 引用、Profile 身份、完整性及审计时间，并独立于待恢复数据库中的任何序列。
 
 Forget 推进、Restore，以及可能暴露同一目标的重建/写入，都按 `(TenantId, PartitionId, ForgetTargetScopeDigest)` 串行化。租约绑定持有者、范围与到期时间；每次受保护提交/暴露都校验租约有效。到期/崩溃不得解除拒绝屏障。接管者隔离陈旧持有者，重新读取 D、I Anchor，协调在途工作并验证投影覆盖后，才可释放资源。
 
 Restore/崩溃恢复后，Storage MUST 应用截至已验证 D 高水位的每条生效 D Forget 指令，独立比较 I Anchor，协调恢复的 Fence 与已登记派生/副本视图，并在服务前生成追平证明。证明绑定制品/Restore 身份、租户/分区/范围摘要、D 高水位、I Anchor/高水位、已应用操作区间、目标/投影覆盖摘要、零未解决目标、验证者及时间。针对其他制品、范围或目标集摘要的证明无效。
 
-I 控制面不可用、损坏、回滚、不完整或不可验证时，Storage MUST 拒绝 Restore 激活，并对受影响读取、写入、发布、索引重建及交付 fail closed。Backup 本地计数器、本地 Fence 行、缓存及人工覆盖均不可替代。FTS5 与所有索引均为可丢弃的单向投影，仅可在当前 Fence 过滤后重建。物理擦除仍是独立介质级结果，不得从抑制、索引清理或追平推断。
+当当前生效的 Owner I Witness Profile（离线 `LocalHardwareWitness` 或在线/多设备 `CloudExternalWitness`）不可用、损坏、回滚、不完整或不可验证，或备份龄期违反 `tombstone_retention_ttl > max_backup_retention_ttl` 时，Storage MUST 拒绝 Restore 激活，并对受影响读取、写入、发布、索引重建及交付 fail closed。Backup 本地计数器、本地 Fence 行、缓存及人工覆盖均不可替代。FTS5 与所有索引均为可丢弃的单向投影，仅可在当前 Fence 过滤后重建。物理擦除仍是独立介质级结果，不得从抑制、索引清理或追平推断。
 
 ## Bug-02 Local-first 一致性预算叠加约束（架构级）
 

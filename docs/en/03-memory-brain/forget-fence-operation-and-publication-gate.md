@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "The root-level source document exists as a complete, unsplit source artifact. The four bilingual part documents are derived reading copies. Storage & Persistence Owner designation is traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02). CR-P1-01, JF-10 and implementation verification remain OPEN/Unverified."
+      last_verification_note: "The root-level source document exists as a complete, unsplit source artifact. The four bilingual part documents are derived reading copies. Ownership is aligned to Owners A–I per system-boundaries.md §16.3 (Owner D for canonical Fence/Cursor & publish gate; Owner I for anti-rollback Witness; no tenth Owner). CR-P1-01, JF-10 and implementation verification remain OPEN/Unverified."
     usage_status: "Active"
     modification_status: Pending-Reapproval
     supersession:
@@ -46,7 +46,7 @@ document_metadata:
     source: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Owner D (canonical Fence/Cursor & publish gate) & Owner I (anti-rollback Witness & global Forget); no tenth Owner outside Owners A–I"
 ---
 
 # Forget Fence Operation and Publication Gate
@@ -54,7 +54,7 @@ document_metadata:
 - Document ID: D-FORGET-GATE-001
 - Version: 1.0 (split bilingual companion)
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 807b9f4c9e5656ce767c5c55f0e5945e48ff159f
+- Source revision: f333d17d520658ec07ad95c85f99fbdaef384a66
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md).
 - Chinese counterpart: [Forget Fence Operation and Publication Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - Status: D semantic contract DECIDED; E/Storage enforcement, I authorization freshness and cross-module conformance OPEN
@@ -65,7 +65,7 @@ The complete original source document exists at:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-At baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, this root-level canonical source artifact is 77,668 bytes and 626 lines (`wc -l`). Its metadata declares `canonical_status: Canonical` and `normative_status: Informative`. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
+At baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, this root-level canonical source artifact is 80,203 bytes and 626 lines (`wc -l`). Its metadata declares `canonical_status: Canonical` and `normative_status: Informative`. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
 
 The four documents linked below are bilingual split reading derivatives of that complete canonical source artifact. They reorganize the source material into parallel reading parts. They do not replace the root-level canonical source artifact or independently establish a new canonical authority.
 
@@ -103,18 +103,16 @@ Part 2 covers:
 6. [Derivative visibility atomic boundary](forget-fence-operation-and-publication-gate-part2.md#6-derivative-visibility-atomic-boundary)
 7. [Publish Gate Evidence — minimum immutable binding](forget-fence-operation-and-publication-gate-part2.md#7-publish-gate-evidence--minimum-immutable-binding)
 8. [E / Storage / I interface mapping](forget-fence-operation-and-publication-gate-part2.md#8-e--storage--i-interface-mapping)
-   - [8.1 Storage/Consistency acceptance requirements — owner designated; implementation OPEN](forget-fence-operation-and-publication-gate-part2.md#81-storageconsistency-acceptance-requirements--owner-designated-implementation-open)
+   - [8.1 Physical storage execution acceptance requirements — Owners D/I governed; implementation OPEN](forget-fence-operation-and-publication-gate-part2.md#81-physical-storage-execution-acceptance-requirements--owners-di-governed-implementation-open)
 9. [Fault/Race Conformance Matrix — design expectations, NOT RUN](forget-fence-operation-and-publication-gate-part2.md#9-faultrace-conformance-matrix--design-expectations-not-run)
 10. [Decision status and unresolved owners](forget-fence-operation-and-publication-gate-part2.md#10-decision-status-and-unresolved-owners)
 11. [D-local acceptance and non-claims](forget-fence-operation-and-publication-gate-part2.md#11-d-local-acceptance-and-non-claims)
 
 **§8.1 requirement-strength note — Part 2:**
 
-The English and Chinese indexes identify the designated Storage & Persistence Owner and retain `implementation OPEN`; this shared status description does not assert that the §8.1 normative MUST counts are identical.
+Per `01-system-architecture/system-boundaries.md` §16.3 and Issue #3009, no tenth Owner (`Storage/Consistency Owner` / `Storage & Persistence Owner`) exists outside Owners A–I. Both the English and Chinese Part 2 §8.1 contracts now align ownership to **Owner D** (canonical transaction/Fence/Cursor serialization and publish gate) and **Owner I** (anti-rollback Witness governance and restore anti-rollback adjudication), while retaining `implementation OPEN`.
 
-To preserve Issue #2868 Acceptance Criterion 6 and the zero-requirement-strength-change rule in `AID-2027-022/prompt-v1.md`, Chinese Part 2 §8.1 retains its original pre-approval Owner-designation MUST sentence. Canonical contract metadata separately records the designated Owner (`document_metadata.steward`, approved 2026-12-02), while implementation remains OPEN.
-
-Any future harmonization of requirement strength between the English and Chinese normative text requires a separate explicitly authorized work item. This index does not claim implementation or conformance has been verified.
+This index does not claim implementation or conformance has been verified.
 
 ### Part 3 — Phase 3.6 linearization, state machine and proof matrix
 

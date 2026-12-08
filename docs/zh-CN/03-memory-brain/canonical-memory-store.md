@@ -120,7 +120,7 @@ Lifecycle 不是可变列权威：追加式 LifecycleEvent Stream 才是权威�
 - 没有明确授权共享时，不接受跨 Scope 引用。
 - Projection 滞后不改变 Canonical Truth。
 - LifecycleEvent 是唯一状态转换权威（解决 DM-008 候选）。
-- Forget 不得静默改写历史；受治理擦除可以使 Payload 不可用，同时只保留允许且不可反向重建内容的 Tombstone 元数据。
+- Forget 不得静默改写历史；受治理擦除使 Payload 不可用，且仅保留已冻结的**非可重建 Tombstone 字段集合**（`tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`i_permission_epoch`、`created_at_utc`、`tombstone_retention_ttl`——零明文、零可逆载荷/向量/片段）。为防止旧备份恢复导致僵尸数据复活，保留期不变量 **`tombstone_retention_ttl > max_backup_retention_ttl`** MUST 严格成立，其中 `max_backup_retention_ttl` 由 **Owner I** 权威保留策略定义并由可验证备份目录证据背书，指所有受治理备份/快照/归档/法定保留类别的显式有限正数最大保留上限（`max(...)`，见 `09-security-governance/forget-anti-rollback-recovery-addendum.md`）：凡保留上限未知/无上界/缺少目录证据的配置，或备份龄期 `>= tombstone_retention_ttl`（或对应 Tombstone 已被清理）的恢复候选，MUST fail closed 并保持隔离。
 
 ## 10. 接口
 
@@ -164,7 +164,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 
 ## 17. 依赖
 
-依赖 B 的类型语义；Lifecycle Manager 的状态转换；E 的提案契约；F 的读取/Projection 语义；G 固定的 MemoryVersion 引用；H 的 ActorRef/Wire 身份；I 的授权、Forget Fence、Retention 和 Erasure Policy；Storage/Consistency 的事务、备份和恢复实现。
+依赖 B 的类型语义；Lifecycle Manager 的状态转换；E 的提案契约；F 的读取/Projection 语义；G 固定的 MemoryVersion 引用；H 的 ActorRef/Wire 身份；I 的授权、Forget Retention/Erasure Policy 及防回滚 Witness 治理；Owner D/I 契约下的物理存储执行角色负责事务、备份和恢复执行（Owner A–I 之外不存在第十 Owner）。
 
 ## 18. 开放问题
 
@@ -172,7 +172,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 - CANDIDATE：稳定 Claim ID + 不可变 ClaimRevision；需与 E/F/G 确认。
 - OPEN：Transaction/Outbox 实现及原子性保证。
 - DECIDED：`CanonicalCommitCursor` 仅定义 tenant/shard 分区内的偏序；不同分区的游标不可比较（详见 `01-system-architecture/system-boundaries.md` §15.6–§15.8 与 `03-memory-brain/commit-cursor-semantics.md` §10）。
-- OPEN：Forget 后合法的 Retention/Tombstone 字段；与 I 协调。
+- DECIDED（Phase 1 非可重建 Tombstone 契约）：已冻结非可重建 Tombstone 字段集合与 `tombstone_retention_ttl > max_backup_retention_ttl` 防复活不变量（§9）；特定法域的法定保留期覆盖规则仍由 Owner I 策略治理。
 - TO_VALIDATE：Storage Engine、Snapshot 周期、读写和恢复基准。
 
 ## Phase 3 整改 — 规范 Cursor 边界
@@ -261,7 +261,7 @@ Canonical Committed Stream 按定义连续。Consumer 观察到的 Gap 是运维
 - **#1133 — 禁止 write_revision 绕过。** Canonical Revision 写入 MUST NOT 脱离获授权的 Single-UoW Commit 边界。**PASS：** 每个新 Revision 都与准确授权操作、当前 D/I 证明集、Aggregate Head 转换和 Commit Receipt 原子关联。**FAIL：** 直接 Revision 写入可在没有 Commit Authorization 时持久化或可见。后果：该写入不具 Canonical 身份，MUST NOT 作为已提交 MemoryVersion 暴露。
 - **#1139 — 不得以 Canonical 身份返回 Scope 过滤内容。** Read MUST NOT 将 Scope 过滤子集、脱敏 Projection 或不完整 Payload 标记为 Canonical MemoryVersion 身份/内容返回。**PASS：** Canonical Identity 只能在调用者授权下解析为完整不可变版本，否则拒绝/不可见；任何过滤 Projection 均具有不同 Non-Canonical View Identity 和披露契约。**FAIL：** 以 Canonical MemoryVersion 身份或 Digest 返回过滤内容。后果：拒绝响应；不得作为 Canonical 内容缓存、索引、引用或发布。
 
-上述测试是规范性契约判据，不代表源码或当前部署已通过。D 负责逻辑 Fence/Cursor 与 Canonical Memory 身份/提交语义；I 负责授权与 PermissionEpoch；Storage 负责物理事务、耐久性和恢复证据。跨 Owner 接受仍为 OPEN。
+上述测试是规范性契约判据，不代表源码或当前部署已通过。D 负责逻辑 Fence/Cursor 与 Canonical Memory 身份/提交语义；I 负责授权与 PermissionEpoch；物理存储执行角色在适用的 Owner D 与 Owner I 契约约束下提供物理事务、耐久性和恢复证据，不具备独立领域权威。跨 Owner 接受仍为 OPEN。
 
 ### Restore 依赖
 

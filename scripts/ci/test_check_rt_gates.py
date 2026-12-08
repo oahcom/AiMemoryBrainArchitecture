@@ -585,6 +585,51 @@ class DiscoveryTest(unittest.TestCase):
             )
             self.assertEqual(gate.discover_rust_cases(target), ["alpha", "beta"])
 
+
+    def test_reads_python_test_functions_and_ignores_helpers(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_root:
+            target = Path(raw_root) / "test_sample.py"
+            target.write_text(
+                "def test_alpha(): pass\\n"
+                "async def test_beta(): pass\\n"
+                "def helper(): pass\\n"
+                "class TestGroup:\\n"
+                "    def test_gamma(self): pass\\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                gate.discover_python_cases(target),
+                ["test_alpha", "test_beta", "test_gamma"],
+            )
+
+    def test_python_case_names_are_matched_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            target = root / "scripts/ci/test_fixture.py"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                "def test_present(): pass\\n"
+                "def helper(): pass\\n",
+                encoding="utf-8",
+            )
+            result = gate.evaluate_gate(
+                {
+                    "id": "RT-02",
+                    "verification_kind": "unit_test",
+                    "planned_test_path": "scripts/ci/test_fixture.py",
+                    "case_names": ["test_present", "test_missing"],
+                },
+                root,
+                {},
+                set(),
+            )
+        self.assertEqual(result["state"], gate.STATE_NOT_RUNNABLE)
+        self.assertEqual(
+            result["matched"],
+            [{"path": "scripts/ci/test_fixture.py", "case": "test_present"}],
+        )
+        self.assertIn("test_missing", result["detail"])
+
     def test_legacy_planned_test_path_is_a_candidate(self) -> None:
         self.assertEqual(gate.candidate_paths({"planned_test_path": "tests/sample.rs"}), ["tests/sample.rs"])
 

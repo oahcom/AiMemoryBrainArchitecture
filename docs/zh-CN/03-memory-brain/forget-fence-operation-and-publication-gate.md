@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "源正文与根级完整源文件一致；拆分的四个双语 Part 文档是阅读派生件。Storage & Persistence Owner 指派可追溯至 01-system-architecture/forget-fence-and-completion-contract.md 的 document_metadata.steward（2026-12-02 批准）；CR-P1-01、JF-10 与实现验证仍为 OPEN/Unverified。"
+      last_verification_note: "源正文与根级完整源文件一致；拆分的四个双语 Part 文档是阅读派生件。责任归属已按 system-boundaries.md §16.3 对齐至 Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness），Owner A–I 之外无第十 Owner；CR-P1-01、JF-10 与实现验证仍为 OPEN/Unverified。"
     usage_status: "Active"
     modification_status: Pending-Reapproval
     supersession:
@@ -46,7 +46,7 @@ document_metadata:
     source: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     en: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     zh-CN: null
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness 与全局 Forget）；Owner A–I 之外无第十 Owner"
 ---
 
 # Forget Fence Operation 与 Publication Gate（遗忘栅栏操作与发布门）
@@ -54,7 +54,7 @@ document_metadata:
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：807b9f4c9e5656ce767c5c55f0e5945e48ff159f
+- 源文件版本：f333d17d520658ec07ad95c85f99fbdaef384a66
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：D 语义契约为 DECIDED；E/Storage 执行、I 授权新鲜度和跨模块 Conformance 仍为 OPEN
@@ -65,7 +65,7 @@ document_metadata:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-在基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，该根级 canonical source artifact 为 77,668 字节、626 行（`wc -l`）。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
+在基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，该根级 canonical source artifact 为 80,203 字节、626 行（`wc -l`）。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
 
 下方链接的四份文档是该完整 canonical source artifact 的双语拆分阅读派生件。它们将源材料组织为并行阅读的四个部分，不替代根级 canonical source artifact，也不独立建立新的 canonical authority。
 
@@ -103,18 +103,16 @@ document_metadata:
 6. [派生物可见性的原子边界](forget-fence-operation-and-publication-gate-part2.md#6-派生物可见性的原子边界)
 7. [Publish Gate Evidence — 最低不可变绑定](forget-fence-operation-and-publication-gate-part2.md#7-publish-gate-evidence--最低不可变绑定)
 8. [E / Storage / I 接口映射](forget-fence-operation-and-publication-gate-part2.md#8-e--storage--i-接口映射)
-   - [8.1 Storage/Consistency 验收要求 — Owner 已指定；implementation OPEN](forget-fence-operation-and-publication-gate-part2.md#81-storageconsistency-验收要求--owner-已指定implementation-open)
+   - [8.1 物理存储执行验收要求 — 由 Owner D/I 治理；implementation OPEN](forget-fence-operation-and-publication-gate-part2.md#81-物理存储执行验收要求--由-owner-di-治理implementation-open)
 9. [Fault/Race Conformance Matrix — 设计预期，NOT RUN](forget-fence-operation-and-publication-gate-part2.md#9-faultrace-conformance-matrix--设计预期not-run)
 10. [决议状态与未解决 Owner](forget-fence-operation-and-publication-gate-part2.md#10-决议状态与未解决-owner)
 11. [D-local 验收与非声明](forget-fence-operation-and-publication-gate-part2.md#11-d-local-验收与非声明)
 
 **§8.1 要求强度说明 — 第 2 部分：**
 
-英文与中文索引均记录 Storage & Persistence Owner 已指定、`implementation OPEN`；这一共同状态说明不表示 §8.1 的规范性 MUST 数量完全相同。
+依据 `01-system-architecture/system-boundaries.md` §16.3 与 Issue #3009，Owner A–I 之外不存在第十 Owner（`Storage/Consistency Owner` / `Storage & Persistence Owner`）。英文与中文 Part 2 §8.1 现已统一将职责归口 **Owner D**（规范事务/Fence/Cursor 串行化与发布门控）与 **Owner I**（防回滚 Witness 治理与恢复防回滚裁决），并保持 `implementation OPEN`。
 
-为遵守 Issue #2868 Acceptance Criterion 6 及 `AID-2027-022/prompt-v1.md` 第 6 行的零要求强度变更规则，中文 Part 2 §8.1 保留原有的“实施批准之前必须明确指定 Storage/Consistency Owner。”要求句。规范契约 metadata 另行记录 Owner 已指定（`document_metadata.steward`，2026-12-02 获批），而 implementation 仍为 OPEN。
-
-未来如需协调英文与中文规范文本的要求强度，必须由单独且明确授权的 work item 处理。本索引不表示实现或符合性已经得到验证。
+本索引不表示实现或符合性已经得到验证。
 
 ### 第 3 部分 — Phase 3.6 线性化、状态机与证明矩阵
 

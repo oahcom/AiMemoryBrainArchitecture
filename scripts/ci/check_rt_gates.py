@@ -86,6 +86,7 @@ counted, and the real state decides the exit code.
 from __future__ import annotations
 
 import argparse
+import ast
 import datetime
 import json
 import os
@@ -1067,6 +1068,25 @@ def discover_rust_cases(path: Path) -> list[str]:
     return RUST_TEST_PATTERN.findall(text)
 
 
+def discover_python_cases(path: Path) -> list[str]:
+    """Return pytest functions named test_*, including TestCase methods."""
+    try:
+        source = path.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=str(path))
+    except (OSError, UnicodeError, SyntaxError):
+        return []
+
+    definitions = [
+        node for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name.startswith("test_")
+    ]
+    return [
+        node.name
+        for node in sorted(definitions, key=lambda item: item.lineno)
+    ]
+
+
 def case_selected(gate: dict[str, Any], case_name: str) -> bool:
     """True when a declared case matches the gate's name filter."""
     names = gate.get("case_names")
@@ -1104,6 +1124,10 @@ def discover_gate_tests(
         existing.append(relative)
         if target.suffix == ".rs":
             for name in discover_rust_cases(target):
+                if case_selected(gate, name):
+                    discovered.append((relative, name))
+        elif target.suffix == ".py":
+            for name in discover_python_cases(target):
                 if case_selected(gate, name):
                     discovered.append((relative, name))
         else:
@@ -1154,6 +1178,7 @@ def run_rust_target(
         Path(relative).stem,
         "--",
         "--include-ignored",
+        "--nocapture",
     ]
     rendered = shlex.join(command)
 
@@ -1211,6 +1236,8 @@ def run_rust_target(
                 "classification": classification,
                 "retry_scheduled": retry_scheduled,
                 "duration_ms": attempt_duration_ms,
+                "stdout": completed.stdout or "",
+                "stderr": completed.stderr or "",
             }
         )
 
@@ -1306,7 +1333,7 @@ def run_rust_target(
 def run_python_target(
     relative: str,
     repo_root: Path,
-) -> tuple[str, str, str | None, int | None, int]:
+) -> tuple[Any, ...]:
     """Run one pytest target; zero collected cases is never a pass."""
     command = [
         sys.executable,
@@ -1336,6 +1363,7 @@ def run_python_target(
             rendered,
             None,
             int((time.monotonic() - started) * 1000),
+            [],
         )
 
     duration_ms = int((time.monotonic() - started) * 1000)
@@ -1350,7 +1378,26 @@ def run_python_target(
             rendered,
             completed.returncode,
             duration_ms,
+            [{
+                "attempt": 1,
+                "exit_code": completed.returncode,
+                "classification": "test_or_non_build_failure",
+                "retry_scheduled": False,
+                "duration_ms": duration_ms,
+                "stdout": completed.stdout or "",
+                "stderr": completed.stderr or "",
+            }],
         )
+
+    attempt = {
+        "attempt": 1,
+        "exit_code": completed.returncode,
+        "classification": "success",
+        "retry_scheduled": False,
+        "duration_ms": duration_ms,
+        "stdout": completed.stdout or "",
+        "stderr": completed.stderr or "",
+    }
 
     if re.search(r"\b[1-9]\d* passed\b", completed.stdout or ""):
         return (
@@ -1359,6 +1406,7 @@ def run_python_target(
             rendered,
             0,
             duration_ms,
+            [attempt],
         )
 
     return (
@@ -1367,6 +1415,7 @@ def run_python_target(
         rendered,
         0,
         duration_ms,
+        [attempt],
     )
 
 

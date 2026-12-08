@@ -76,46 +76,10 @@ jobs:
       # PASS; every coverage_complete=false gate must execute to exit 0 with its
       # expected marker and return UNVERIFIED solely with its registered
       # unverified_reason (missing paths, missing markers, timeouts, or FAIL block CI).
-      - name: Run RT-01..RT-20 contract reconciliation
-        env:
-          RT19_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (startsWith(github.ref, 'refs/heads/release-staging/') && 'origin/main') || (startsWith(github.ref, 'refs/heads/release/') && 'origin/main') || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
-        run: |
-          python - << 'PY'
-          import json, re, subprocess, sys
-          from pathlib import Path
-          proc = subprocess.run(
-              [sys.executable, "scripts/ci/check_rt_contract.py", "--jobs", "2"],
-              text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
-          )
-          print(proc.stdout, end="")
-          if proc.returncode not in (0, 2):
-              sys.exit(f"check_rt_contract.py failed with exit code {proc.returncode}")
-          observed = {}
-          for line in proc.stdout.splitlines():
-              m = re.match(r"^(RT-\d{2})\s+\|\s+(PASS|FAIL|UNVERIFIED)\s+\|\s+(.*)$", line)
-              if m:
-                  observed[m.group(1)] = (m.group(2), m.group(3).strip())
-          gates = json.loads(Path("scripts/ci/rt_contract.json").read_text(encoding="utf-8"))["gates"]
-          errors = []
-          for g in gates:
-              gid = g["id"]
-              if not g.get("command"):
-                  errors.append(f"{gid}: missing command in rt_contract.json")
-                  continue
-              if gid not in observed:
-                  errors.append(f"{gid}: missing from checker output")
-                  continue
-              state, reason = observed[gid]
-              if g["coverage_complete"]:
-                  if state != "PASS":
-                      errors.append(f"{gid}: expected PASS, got {state} ({reason})")
-              else:
-                  expected_reason = g["unverified_reason"].strip()
-                  if state != "UNVERIFIED" or reason != expected_reason:
-                      errors.append(f"{gid}: unexpected {state} ({reason!r}); expected UNVERIFIED ({expected_reason!r})")
-          if errors:
-              sys.exit("Contract reconciliation failed:\n" + "\n".join(errors))
-          PY
+      - name: Reconcile RT contract from the single execution report
+        run: >-
+          python scripts/ci/check_rt_contract.py
+          --gate-report rt-gates-report.json
 
       # The report is evidence of this run only, so it must survive a failing
       # step; a missing report would hide why the gate is red.
