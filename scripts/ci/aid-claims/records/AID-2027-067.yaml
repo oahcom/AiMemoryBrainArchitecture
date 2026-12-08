@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-067
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: null
+  pull_request_number: 3049
+  source_branch: feat/issue-3010-06-context-contract-rev
+  created_at: "2026-12-08T11:36:30Z"
+  expires_at: "2026-12-22T11:36:30Z"
+  nonce: "48bdd38e63d7f8a0ba2a4a85317f9741"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-067/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-067
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
