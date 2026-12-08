@@ -40,85 +40,66 @@ class MetadataError(Exception):
     """Invalid event metadata or remote Git response."""
 
 
-def parse_event(path: str) -> dict[str, Any]:
-    """Load and validate the GitHub pull_request event."""
+def _load_event(path: str) -> dict[str, Any]:
     try:
         event = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise MetadataError(f"Cannot read event JSON: {exc}") from exc
+    if not isinstance(event, dict): raise MetadataError("Event must be a JSON object")
+    return event
 
-    if not isinstance(event, dict):
-        raise MetadataError("Event must be a JSON object")
 
+def _pull_request(event: dict[str, Any]) -> dict[str, Any]:
     pr = event.get("pull_request")
-    if not isinstance(pr, dict):
-        raise MetadataError("Missing pull_request object")
+    if not isinstance(pr, dict): raise MetadataError("Missing pull_request object")
+    return pr
 
-    number = pr.get("number")
-    base = pr.get("base")
-    head = pr.get("head")
+
+def _repo_name(value: Any, field: str) -> str:
+    if (not isinstance(value, dict) or not isinstance(value.get("full_name"), str)
+        or not value["full_name"].strip() or value["full_name"] != value["full_name"].strip()):
+        raise MetadataError(f"Invalid pull_request.{field}.repo.full_name")
+    return value["full_name"]
+
+
+def _event_refs(pr: dict[str, Any]) -> tuple[str, str]:
+    base, head = pr.get("base"), pr.get("head")
+    if not isinstance(base, dict) or not isinstance(base.get("ref"), str): raise MetadataError("Invalid pull_request.base.ref")
+    if not isinstance(head, dict) or not isinstance(head.get("ref"), str): raise MetadataError("Invalid pull_request.head.ref")
+    return base["ref"], head["ref"]
+
+
+def _validate_ref_whitespace(base_ref: str, head_ref: str) -> None:
+    for key, ref in (("base", base_ref), ("head", head_ref)):
+        if not ref or ref != ref.strip(): raise MetadataError(f"Invalid pull_request.{key}.ref: empty or surrounding whitespace")
+
+
+def _event_labels(pr: dict[str, Any]) -> list[str]:
     labels = pr.get("labels")
-    body = pr.get("body", "")
-
-    if not isinstance(number, int) or isinstance(number, bool) or number <= 0:
-        raise MetadataError("Invalid pull request number")
-    if not isinstance(base, dict) or not isinstance(base.get("ref"), str):
-        raise MetadataError("Invalid pull_request.base.ref")
-    if not isinstance(head, dict) or not isinstance(head.get("ref"), str):
-        raise MetadataError("Invalid pull_request.head.ref")
-    if not isinstance(labels, list):
-        raise MetadataError("Invalid pull_request.labels")
-    if body is None:
-        body = ""
-    elif not isinstance(body, str):
-        raise MetadataError("Invalid pull_request.body")
-
-    base_repo = base.get("repo")
-    if (
-        not isinstance(base_repo, dict)
-        or not isinstance(base_repo.get("full_name"), str)
-        or not base_repo["full_name"].strip()
-        or base_repo["full_name"] != base_repo["full_name"].strip()
-    ):
-        raise MetadataError("Invalid pull_request.base.repo.full_name")
-    # GitHub may set head.repo to null for deleted/unavailable repositories.
-    # Missing repository identity is invalid metadata, never an implicit fork.
-    head_repo = head.get("repo")
-    if (
-        not isinstance(head_repo, dict)
-        or not isinstance(head_repo.get("full_name"), str)
-        or not head_repo["full_name"].strip()
-        or head_repo["full_name"] != head_repo["full_name"].strip()
-    ):
-        raise MetadataError("Invalid pull_request.head.repo.full_name")
-    is_same_repo = (
-        head_repo["full_name"].casefold()
-        == base_repo["full_name"].casefold()
-    )
-
+    if not isinstance(labels, list): raise MetadataError("Invalid pull_request.labels")
     names = []
     for label in labels:
-        if not isinstance(label, dict) or not isinstance(label.get("name"), str):
-            raise MetadataError("Invalid pull request label metadata")
+        if not isinstance(label, dict) or not isinstance(label.get("name"), str): raise MetadataError("Invalid pull request label metadata")
         names.append(label["name"].strip().casefold())
+    return names
 
-    if not base["ref"] or base["ref"] != base["ref"].strip():
-        raise MetadataError(
-            "Invalid pull_request.base.ref: empty or surrounding whitespace"
-        )
-    if not head["ref"] or head["ref"] != head["ref"].strip():
-        raise MetadataError(
-            "Invalid pull_request.head.ref: empty or surrounding whitespace"
-        )
 
-    return {
-        "number": number,
-        "base_ref": base["ref"],
-        "head_ref": head["ref"],
-        "labels": names,
-        "body": body,
-        "is_same_repo": is_same_repo,
-    }
+def parse_event(path: str) -> dict[str, Any]:
+    """Load and validate the GitHub pull_request event."""
+    pr = _pull_request(_load_event(path))
+    number = pr.get("number")
+    if not isinstance(number, int) or isinstance(number, bool) or number <= 0: raise MetadataError("Invalid pull request number")
+    base_ref, head_ref = _event_refs(pr)
+    if not isinstance(pr.get("labels"), list): raise MetadataError("Invalid pull_request.labels")
+    body = pr.get("body", "")
+    if body is None: body = ""
+    elif not isinstance(body, str): raise MetadataError("Invalid pull_request.body")
+    base_repo = _repo_name(pr.get("base", {}).get("repo"), "base")
+    head_repo = _repo_name(pr.get("head", {}).get("repo"), "head")
+    labels = _event_labels(pr)
+    _validate_ref_whitespace(base_ref, head_ref)
+    return {"number": number, "base_ref": base_ref, "head_ref": head_ref,
+            "labels": labels, "body": body, "is_same_repo": head_repo.casefold() == base_repo.casefold()}
 
 
 def valid_release_branch(ref: str) -> date | None:
@@ -205,48 +186,36 @@ def discover_active_release(
     return active_ref, None
 
 
+def _top_level_prose(body: str) -> str:
+    cleaned = HTML_COMMENT_RE.sub("", body)
+    lines, fence_char, fence_length = [], None, 0
+    for line in cleaned.splitlines():
+        if fence_char:
+            closing = re.match(r"^ {0,3}(`+|~+)[ \t]*$", line)
+            if closing and closing.group(1)[0] == fence_char and len(closing.group(1)) >= fence_length:
+                fence_char, fence_length = None, 0
+            continue
+        if line.startswith(("    ", "\t")): continue
+        opening = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if opening and (opening.group(1)[0] == "~" or "`" not in opening.group(2)):
+            fence_char, fence_length = opening.group(1)[0], len(opening.group(1))
+            continue
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def _has_non_placeholder_reason(prose: str) -> bool:
+    for match in CARRYOVER_REASON_RE.finditer(prose):
+        reason = match.group(1).strip()
+        if reason and reason.casefold() not in CARRYOVER_PLACEHOLDERS: return True
+    return False
+
+
 def has_stale_carryover_exception(event: dict[str, Any]) -> bool:
     """Return True when an older release carryover defect exception is explicitly declared."""
-    if CARRYOVER_LABEL in event["labels"]:
-        return True
+    if CARRYOVER_LABEL in event["labels"]: return True
     body = event.get("body", "")
-    if not isinstance(body, str) or not body:
-        return False
-    cleaned_body = HTML_COMMENT_RE.sub("", body)
-    # Only top-level prose is an authorization signal. Markdown examples and
-    # indented code must never manufacture a carryover declaration.
-    prose_lines: list[str] = []
-    fence_char: str | None = None
-    fence_length = 0
-    for line in cleaned_body.splitlines():
-        if fence_char is not None:
-            closing = re.match(r"^ {0,3}(`+|~+)[ \t]*$", line)
-            if (
-                closing
-                and closing.group(1)[0] == fence_char
-                and len(closing.group(1)) >= fence_length
-            ):
-                fence_char = None
-                fence_length = 0
-            continue
-
-        if line.startswith(("    ", "\t")):
-            continue
-        opening = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
-        if opening:
-            marker = opening.group(1)
-            info = opening.group(2)
-            if marker[0] == "~" or "`" not in info:
-                fence_char = marker[0]
-                fence_length = len(marker)
-                continue
-        prose_lines.append(line)
-
-    for match in CARRYOVER_REASON_RE.finditer("\n".join(prose_lines)):
-        reason = match.group(1).strip()
-        if reason and reason.casefold() not in CARRYOVER_PLACEHOLDERS:
-            return True
-    return False
+    return isinstance(body, str) and bool(body) and _has_non_placeholder_reason(_top_level_prose(body))
 
 
 def write_summary(message: str) -> None:
@@ -257,156 +226,93 @@ def write_summary(message: str) -> None:
             stream.write(message.rstrip() + "\n")
 
 
-def evaluate(
-    event: dict[str, Any],
-    active: str | None,
-    today: date | None = None,
-    active_problem: str | None = None,
-) -> tuple[int, str]:
-    """Return (exit code, explanation)."""
-    today_cst = today if today is not None else current_cst_date()
+def _invalid_release_ref(number: int, ref: str, role: str) -> tuple[int, str] | None:
+    if ref.startswith("release/") and valid_release_branch(ref) is None:
+        verb = "targets" if role == "base" else "uses"
+        return 1, (f"PR #{number} {verb} invalid release branch {ref!r}.\n"
+                   "Reason: branches under release/ must use an exact valid calendar date format release/YYYY-MM-DD.")
+    return None
+
+
+def _future_release_ref(number: int, ref: str, parsed: date | None, today: date, role: str) -> tuple[int, str] | None:
+    if parsed is None or parsed <= today: return None
+    if role == "base":
+        return 1, (f"PR #{number} targets future release branch {ref} (today CST is {today.isoformat()}).\n"
+                   "Reason: pre-creating or targeting a next-day/future release/YYYY-MM-DD branch is strictly forbidden.\n"
+                   f"Fix: retarget PR #{number} to today's active release branch (<= release/{today.isoformat()}).")
+    return 1, (f"PR #{number} uses future release branch {ref} (today CST is {today.isoformat()}).\n"
+               "Reason: pre-creating or using a next-day/future release/YYYY-MM-DD branch is strictly forbidden.")
+
+
+def _release_base_result(number: int, base: str, active: str | None, problem: str | None) -> tuple[int, str] | None:
+    parsed = valid_release_branch(base)
+    if parsed is None: return None
+    if base == active: return 0, f"Allowed: PR base is the active release branch {active}."
+    desc = active or "no active release branch could be verified"
+    msg = (f"PR #{number} targets stale release base {base!r}; active release is {desc}.\n"
+           "Reason: release bases must be today's active release branch; older or non-active release bases are blocked fail-closed.")
+    if problem: msg += f"\nActive release status: {problem}"
+    msg += f"\nFix: gh pr edit {number} --base {active}" if active is not None else (
+        "\nFix: verify or create the active release branch, then run "
+        f"gh pr edit {number} --base <verified active release>.")
+    return 1, msg
+
+
+def _release_promotion_result(event: dict[str, Any], active: str | None, today: date, problem: str | None) -> tuple[int, str] | None:
+    head = event["head_ref"]; parsed = valid_release_branch(head)
+    if parsed is None: return None
     number = event["number"]
-    base_ref = event["base_ref"]
-    head_ref = event["head_ref"]
-    base_date = valid_release_branch(base_ref)
-    head_date = valid_release_branch(head_ref)
+    if not event["is_same_repo"]:
+        return 1, (f"PR #{number} attempts to promote fork release branch {head} into main.\n"
+                   "Reason: only same-repository release branches may be promoted into main.")
+    if parsed == today and head != active:
+        msg = (f"PR #{number} promotes same-day release branch {head} into main, but it is not the remotely verified active release.\n"
+               "Reason: promotion requires the verified active release branch; the active release could not be confirmed or has expired.")
+        if problem: msg += f"\nActive release status: {problem}"
+        return 1, msg + "\nFix: verify or create today's release branch and point this PR's head at it; do not change the PR base away from main, then re-run this guard."
+    if head == active:
+        kind = "same-day" if parsed == today else "active"
+        return 0, f"Allowed: {kind} release promotion PR ({head} -> main)."
+    if has_stale_carryover_exception(event):
+        return 0, f"Allowed: stale release defect-carryover PR ({head} -> main) with explicit carryover declaration."
+    msg = (f"PR #{number} attempts to merge non-same-day release branch {head} into main (today CST is {today.isoformat()}).\n"
+           "Reason: only today's release branch may be promoted into main.\n"
+           "Exception (unresolved defect carryover on an older release): "
+           f"add label '{CARRYOVER_LABEL}' or include a non-empty 'STALE_RELEASE_CARRYOVER_REASON: <reason>' line in the PR body.")
+    if problem: msg += f"\nActive release status: {problem}"
+    return 1, msg
 
-    if base_ref.startswith("release/") and base_date is None:
-        message = (
-            f"PR #{number} targets invalid release branch {base_ref!r}.\n"
-            "Reason: branches under release/ must use an exact valid calendar "
-            "date format release/YYYY-MM-DD."
-        )
-        return 1, message
 
-    if head_ref.startswith("release/") and head_date is None:
-        message = (
-            f"PR #{number} uses invalid release branch {head_ref!r}.\n"
-            "Reason: branches under release/ must use an exact valid calendar "
-            "date format release/YYYY-MM-DD."
-        )
-        return 1, message
-
-    if base_date is not None and base_date > today_cst:
-        message = (
-            f"PR #{number} targets future release branch {event['base_ref']} "
-            f"(today CST is {today_cst.isoformat()}).\n"
-            "Reason: pre-creating or targeting a next-day/future release/YYYY-MM-DD "
-            "branch is strictly forbidden.\n"
-            f"Fix: retarget PR #{number} to today's active release branch "
-            f"(<= release/{today_cst.isoformat()})."
-        )
-        return 1, message
-
-    if head_date is not None and head_date > today_cst:
-        message = (
-            f"PR #{number} uses future release branch {event['head_ref']} "
-            f"(today CST is {today_cst.isoformat()}).\n"
-            "Reason: pre-creating or using a next-day/future release/YYYY-MM-DD "
-            "branch is strictly forbidden."
-        )
-        return 1, message
-
-    if base_date is not None and base_ref != active:
-        active_description = active or "no active release branch could be verified"
-        message = (
-            f"PR #{number} targets stale release base {base_ref!r}; "
-            f"active release is {active_description}.\n"
-            "Reason: release bases must be today's active release branch; "
-            "older or non-active release bases are blocked fail-closed."
-        )
-        if active_problem:
-            message += f"\nActive release status: {active_problem}"
-        if active is not None:
-            message += f"\nFix: gh pr edit {number} --base {active}"
-        else:
-            message += (
-                "\nFix: verify or create the active release branch, then run "
-                f"gh pr edit {number} --base <verified active release>."
-            )
-        return 1, message
-
-    if base_date is not None and base_ref == active:
-        return 0, f"Allowed: PR base is the active release branch {active}."
-
-    if base_ref != "main":
-        return 0, f"Allowed: PR base is {base_ref!r}, not main or a release branch."
-
-    if head_date is not None:
-        if not event["is_same_repo"]:
-            message = (
-                f"PR #{number} attempts to promote fork release branch "
-                f"{head_ref} into main.\n"
-                "Reason: only same-repository release branches may be "
-                "promoted into main."
-            )
-            return 1, message
-        if head_date == today_cst and head_ref != active:
-            message = (
-                f"PR #{number} promotes same-day release branch {head_ref} "
-                "into main, but it is not the remotely verified active release.\n"
-                "Reason: promotion requires the verified active release branch; "
-                "the active release could not be confirmed or has expired."
-            )
-            if active_problem:
-                message += f"\nActive release status: {active_problem}"
-            message += (
-                "\nFix: verify or create today's release branch and point this "
-                "PR's head at it; do not change the PR base away from main, then "
-                "re-run this guard."
-            )
-            return 1, message
-        if head_ref == active:
-            if head_date == today_cst:
-                return 0, f"Allowed: same-day release promotion PR ({head_ref} -> main)."
-            return 0, f"Allowed: active release promotion PR ({head_ref} -> main)."
-        if has_stale_carryover_exception(event):
-            return (
-                0,
-                f"Allowed: stale release defect-carryover PR ({head_ref} -> main) "
-                "with explicit carryover declaration.",
-            )
-        message = (
-            f"PR #{number} attempts to merge non-same-day release branch "
-            f"{head_ref} into main (today CST is {today_cst.isoformat()}).\n"
-            "Reason: only today's release branch may be promoted into main.\n"
-            "Exception (unresolved defect carryover on an older release): "
-            f"add label '{CARRYOVER_LABEL}' or include a non-empty "
-            "'STALE_RELEASE_CARRYOVER_REASON: <reason>' line in the PR body."
-        )
-        if active_problem:
-            message += f"\nActive release status: {active_problem}"
-        return 1, message
-
-    if "allow-main-base" in event["labels"]:
-        return 0, "Allowed: explicit allow-main-base label."
-
+def _main_base_result(event: dict[str, Any], active: str | None, problem: str | None) -> tuple[int, str]:
+    number = event["number"]
+    if "allow-main-base" in event["labels"]: return 0, "Allowed: explicit allow-main-base label."
     if active is None:
-        message = (
-            f"PR #{number} targets main, but no valid active release branch "
-            "could be verified.\n"
-            "Reason: main-base PRs are blocked fail-closed when the active "
-            "release cannot be determined.\n"
-            "Infrastructure PR exception: add the allow-main-base label."
-        )
-        if active_problem:
-            message += f"\nActive release status: {active_problem}"
-        message += (
-            "\nFix: create or verify the active release branch, then run "
-            f"gh pr edit {number} --base <verified active release>."
-        )
-        return 1, message
+        msg = (f"PR #{number} targets main, but no valid active release branch could be verified.\n"
+               "Reason: main-base PRs are blocked fail-closed when the active release cannot be determined.\n"
+               "Infrastructure PR exception: add the allow-main-base label.")
+        if problem: msg += f"\nActive release status: {problem}"
+        return 1, msg + "\nFix: create or verify the active release branch, then run " + f"gh pr edit {number} --base <verified active release>."
+    return 1, (f"PR #{number} targets main, but the active release branch is {active}.\n"
+               "Reason: daily business PRs must target the active release train.\n"
+               f"Fix: gh pr edit {number} --base {active}\n"
+               "Infrastructure PR exception: add the allow-main-base label.")
 
-    command = f"gh pr edit {number} --base {active}"
 
-    message = (
-        f"PR #{number} targets main, but the active release branch is "
-        f"{active}.\n"
-        f"Reason: daily business PRs must target the active release train.\n"
-        f"Fix: {command}\n"
-        "Infrastructure PR exception: add the allow-main-base label."
-    )
-    return 1, message
+def evaluate(event: dict[str, Any], active: str | None, today: date | None = None,
+             active_problem: str | None = None) -> tuple[int, str]:
+    """Return (exit code, explanation)."""
+    today = today if today is not None else current_cst_date()
+    base, head = event["base_ref"], event["head_ref"]
+    for result in (_invalid_release_ref(event["number"], base, "base"),
+                   _invalid_release_ref(event["number"], head, "head"),
+                   _future_release_ref(event["number"], base, valid_release_branch(base), today, "base"),
+                   _future_release_ref(event["number"], head, valid_release_branch(head), today, "head"),
+                   _release_base_result(event["number"], base, active, active_problem)):
+        if result is not None: return result
+    if base != "main": return 0, f"Allowed: PR base is {base!r}, not main or a release branch."
+    promotion = _release_promotion_result(event, active, today, active_problem)
+    if promotion is not None: return promotion
+    return _main_base_result(event, active, active_problem)
 
 
 def main(argv: list[str] | None = None) -> int:

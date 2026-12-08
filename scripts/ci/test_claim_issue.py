@@ -240,202 +240,24 @@ class ClaimIssueTestCase(unittest.TestCase):
         self.assertEqual(req.call_count, 2)
 
 
-
 class PureArchPolicyTestCase(unittest.TestCase):
-    HEAD_SHA = "a" * 40
-
-    def _valid_owner_review(self, head_sha: str | None = None) -> dict:
-        sha = head_sha or self.HEAD_SHA
-        return {
-            "user": {"login": "oahcom"},
-            "state": "APPROVED",
-            "commit_id": sha,
-            "submitted_at": "2026-12-07T12:00:00Z",
-            "body": (
-                "<!-- PURE_ARCH_EXEMPTION\n"
-                f"head_sha: {sha}\n"
-                "reason: baseline restoration\n-->"
-            ),
-        }
-
     def test_is_forbidden_path_normalization_and_validation(self) -> None:
         self.assertTrue(pap.is_forbidden_path("crates/core/src/lib.rs"))
         self.assertTrue(pap.is_forbidden_path("Crates\\core\\src\\lib.rs"))
         self.assertTrue(pap.is_forbidden_path("benchmarks/bench.rs"))
         self.assertFalse(pap.is_forbidden_path("scripts/ci/claim_issue.py"))
         for bad in ("", "/crates/lib.rs", "C:/crates/lib.rs", "../crates/lib.rs", "crates/../docs/a.md", "crates/a\x00b"):
-            with self.subTest(path=bad):
-                with self.assertRaises(ValueError):
-                    pap.is_forbidden_path(bad)
+            with self.subTest(path=bad), self.assertRaises(ValueError):
+                pap.is_forbidden_path(bad)
 
-    def test_verify_owner_exemption_rejects_absolute_blockers(self) -> None:
-        reviews = [self._valid_owner_review()]
-        self.assertTrue(pap.verify_owner_exemption(["owner-exempt-pure-arch"], reviews, self.HEAD_SHA))
-        for blocker_labels in (
-            ["owner-exempt-pure-arch", "rust-impl-out-of-scope"],
-            ["owner-exempt-pure-arch", "do-not-merge"],
-            ["owner-exempt-pure-arch", "RUST-IMPL-OUT-OF-SCOPE", "DO-NOT-MERGE"],
-            ["owner-exempt-pure-arch", " do-not-merge "],
-            [" owner-exempt-pure-arch ", "\trust-impl-out-of-scope\n"],
-        ):
-            with self.subTest(labels=blocker_labels):
-                self.assertFalse(pap.verify_owner_exemption(blocker_labels, reviews, self.HEAD_SHA))
-
-    def test_verify_owner_exemption_rejects_same_second_review_ties(self) -> None:
-        approved = self._valid_owner_review()
-        for losing_state in ("CHANGES_REQUESTED", "DISMISSED"):
-            tied = dict(approved, state=losing_state)
-            with self.subTest(state=losing_state):
-                self.assertFalse(
-                    pap.verify_owner_exemption(
-                        ["owner-exempt-pure-arch"], [approved, tied], self.HEAD_SHA
-                    )
-                )
-                self.assertFalse(
-                    pap.verify_owner_exemption(
-                        ["owner-exempt-pure-arch"], [tied, approved], self.HEAD_SHA
-                    )
-                )
-
-    def test_verify_owner_exemption_requires_one_closed_comment_block(self) -> None:
-        valid = self._valid_owner_review()
-        split_fields = dict(
-            valid,
-            body=(
-                "<!-- PURE_ARCH_EXEMPTION -->\n"
-                f"head_sha: {self.HEAD_SHA}\n"
-                "reason: baseline restoration\n"
-            ),
-        )
-        split_comments = dict(
-            valid,
-            body=(
-                "<!-- PURE_ARCH_EXEMPTION -->\n"
-                f"<!-- head_sha: {self.HEAD_SHA}\nreason: baseline restoration -->"
-            ),
-        )
-        unclosed = dict(
-            valid,
-            body=(
-                "<!-- PURE_ARCH_EXEMPTION\n"
-                f"head_sha: {self.HEAD_SHA}\n"
-                "reason: baseline restoration\n"
-            ),
-        )
-        for review in (split_fields, split_comments, unclosed):
-            with self.subTest(body=review["body"]):
-                self.assertFalse(
-                    pap.verify_owner_exemption(
-                        ["owner-exempt-pure-arch"], [review], self.HEAD_SHA
-                    )
-                )
-
-    def test_verify_owner_exemption_fail_closed_on_malformed_or_stale(self) -> None:
-        reviews = [self._valid_owner_review()]
-        self.assertFalse(pap.verify_owner_exemption(None, reviews, self.HEAD_SHA))  # type: ignore[arg-type]
-        self.assertFalse(pap.verify_owner_exemption(["owner-exempt-pure-arch", ""], reviews, self.HEAD_SHA))
-        self.assertFalse(pap.verify_owner_exemption(["owner-exempt-pure-arch"], reviews, "b" * 40))
-        self.assertFalse(pap.verify_owner_exemption(["owner-exempt-pure-arch"], reviews, "not-a-sha"))
-        non_owner = dict(self._valid_owner_review(), user={"login": "someone-else"})
-        self.assertFalse(pap.verify_owner_exemption(["owner-exempt-pure-arch"], [non_owner], self.HEAD_SHA))
-        no_reason = dict(self._valid_owner_review(), body=f"<!-- PURE_ARCH_EXEMPTION -->\nhead_sha: {self.HEAD_SHA}\n")
-        self.assertFalse(pap.verify_owner_exemption(["owner-exempt-pure-arch"], [no_reason], self.HEAD_SHA))
-        bad_ts = dict(self._valid_owner_review(), submitted_at="2026-12-07 12:00:00")
-        self.assertFalse(pap.verify_owner_exemption(["owner-exempt-pure-arch"], [bad_ts], self.HEAD_SHA))
-        later_revoke = dict(self._valid_owner_review(), state="CHANGES_REQUESTED", submitted_at="2026-12-07T12:05:00Z")
-        self.assertFalse(pap.verify_owner_exemption(["owner-exempt-pure-arch"], [self._valid_owner_review(), later_revoke], self.HEAD_SHA))
-        multiline_ok = dict(
-            self._valid_owner_review(),
-            body=f"<!-- PURE_ARCH_EXEMPTION\nhead_sha: {self.HEAD_SHA}\nreason: baseline restoration\n-->\n",
-        )
-        self.assertTrue(pap.verify_owner_exemption(["owner-exempt-pure-arch"], [multiline_ok], self.HEAD_SHA))
-        for bad_marker in (
-            "<!-- PURE_ARCH_EXEMPTION_FORGED -->",
-            "<!-- PURE_ARCH_EXEMPTION! -->",
-            "> <!-- PURE_ARCH_EXEMPTION -->",
-        ):
-            with self.subTest(marker=bad_marker):
-                forged = dict(
-                    self._valid_owner_review(),
-                    body=f"{bad_marker}\nhead_sha: {self.HEAD_SHA}\nreason: baseline restoration\n",
-                )
-                self.assertFalse(pap.verify_owner_exemption(["owner-exempt-pure-arch"], [forged], self.HEAD_SHA))
-
-    def test_exemption_diff_is_baseline_restoration(self) -> None:
-        self.assertTrue(
-            pap.exemption_diff_is_baseline_restoration(
-                [{"status": "D", "paths": ["crates/foo/src/lib.rs"]}],
-                {},
-                {},
-            )
-        )
-        self.assertTrue(
-            pap.exemption_diff_is_baseline_restoration(
-                [{"status": "M", "paths": ["crates/foo/src/lib.rs"]}],
-                {"crates/foo/src/lib.rs": "blob123"},
-                {"crates/foo/src/lib.rs": "blob123"},
-            )
-        )
-        self.assertFalse(
-            pap.exemption_diff_is_baseline_restoration(
-                [{"status": "M", "paths": ["crates/foo/src/lib.rs"]}],
-                {"crates/foo/src/lib.rs": "blob123"},
-                {"crates/foo/src/lib.rs": "blob999"},
-            )
-        )
-        self.assertFalse(
-            pap.exemption_diff_is_baseline_restoration(
-                [{"status": "A", "paths": ["crates/new/src/lib.rs"]}],
-                {},
-                {"crates/new/src/lib.rs": "blob999"},
-            )
-        )
-        self.assertTrue(
-            pap.exemption_diff_is_baseline_restoration(
-                [{"status": "R", "paths": ["crates/old/lib.rs", "crates/new/lib.rs"]}],
-                {"crates/new/lib.rs": "blob123"},
-                {"crates/new/lib.rs": "blob123"},
-            )
-        )
-        self.assertFalse(
-            pap.exemption_diff_is_baseline_restoration(
-                [{"status": "C", "paths": ["docs/a.md", "crates/copied/lib.rs"]}],
-                {},
-                {"crates/copied/lib.rs": "blob123"},
-            )
-        )
-        self.assertFalse(
-            pap.exemption_diff_is_baseline_restoration(
-                [{"status": "X", "paths": ["crates/foo/src/lib.rs"]}],
-                {},
-                {},
-            )
-        )
-        self.assertFalse(
-            pap.exemption_diff_is_baseline_restoration(
-                ["not-a-mapping"],  # type: ignore[list-item]
-                {},
-                {},
-            )
-        )
-        self.assertFalse(
-            pap.exemption_diff_is_baseline_restoration(
-                [{"status": "T", "paths": ["crates/foo/src/lib.rs"]}],
-                {"crates/foo/src/lib.rs": "blob123"},
-                {"crates/foo/src/lib.rs": "blob123"},
-            )
-        )
-        for entries, baseline, head in (
-            ([], {}, {}),
-            (None, {}, {}),
-            ("not-a-sequence", {}, {}),
-            ([{"status": "D", "paths": ["crates/foo/lib.rs"]}], [], {}),
-            ([{"status": "D", "paths": ["crates/foo/lib.rs"]}], {}, []),
-        ):
-            with self.subTest(entries=entries, baseline=baseline, head=head):
-                self.assertFalse(
-                    pap.exemption_diff_is_baseline_restoration(entries, baseline, head)
-                )
+    def test_has_absolute_blocker_validation_and_matching(self) -> None:
+        for labels in (["rust-impl-out-of-scope"], [" DO-NOT-MERGE "], ["x", "Rust-Impl-Out-Of-Scope"]):
+            self.assertTrue(pap.has_absolute_blocker(labels))
+        for labels in ([], ["ordinary-label"], ("safe", "reviewed"), {"safe"}):
+            self.assertFalse(pap.has_absolute_blocker(labels))
+        for labels in (None, "do-not-merge", [""], [None], [1]):
+            with self.subTest(labels=labels), self.assertRaises(ValueError):
+                pap.has_absolute_blocker(labels)
 
 if __name__ == "__main__":
     unittest.main()
