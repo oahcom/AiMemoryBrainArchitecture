@@ -34,8 +34,8 @@
         "stdout_regex": "(?m)^test all_seven_ports_share_one_active_write_tx_and_roll_back_together \\.\\.\\. ok$"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): rt_01_single_uow.rs omits AdmissionLedgerPort (still uses with_immediate_tx) and substitutes SqliteVectorIndex::set_watermark as the 7th port.",
+      "coverage_complete": false
     },
     {
       "id": "RT-02",
@@ -64,8 +64,8 @@
         "stdout_regex": "(?m)^test rt02_every_fts_write_gated_by_d_authority_not_local_projection \\.\\.\\. ok$"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): raw production FTS write entrypoints outside ActiveWriteTx require full D Authority closure in crates/**.",
+      "coverage_complete": false
     },
     {
       "id": "RT-03",
@@ -94,8 +94,8 @@
         "stdout_regex": "RT03_CONCURRENT_FORGET_READ_INDEX_OK"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): concurrent Forget/Read/Index tests cover SQLite storage layer but end-to-end bmcp-server read path still bypasses VerifiedReadAuthority.",
+      "coverage_complete": false
     },
     {
       "id": "RT-04",
@@ -159,8 +159,8 @@
         "stdout_regex": "RT05_SEVEN_DIMENSION_BINDING_REPLAY_REJECTED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): cursor/epoch isolation and runtime replay rejection are tested, but bmcp-server production read path bypasses VerifiedReadAuthority.",
+      "coverage_complete": false
     },
     {
       "id": "RT-06",
@@ -189,8 +189,8 @@
         "stdout_regex": "RT06_STALE_EVIDENCE_REJECTED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): PermissionEpoch invalidation tests pass at unit/storage level, but bmcp-server production read path does not route through VerifiedReadAuthority.",
+      "coverage_complete": false
     },
     {
       "id": "RT-07",
@@ -220,8 +220,8 @@
         "stdout_regex": "RT07_WATERMARK_CONVERSION_PRESERVES_GAPS"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): zero-generation stays-unknown invariant and full multi-partition watermark edge cases remain to be closed in Rust tests.",
+      "coverage_complete": false
     },
     {
       "id": "RT-08",
@@ -248,8 +248,8 @@
         "stdout_regex": "RT08_REGION_STAGE_ORDER_PRESERVED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Pseudo-coverage (Rust debt deferred to unfreeze): crates/memory-context/tests/rt_08_history_ordering.rs asserts assert_eq!(history, original) without passing history through any production Stage transition function.",
+      "coverage_complete": false
     },
     {
       "id": "RT-09",
@@ -276,8 +276,8 @@
         "stdout_regex": "RT09_THINKING_READBACK_ISOLATED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (contains local pseudo-coverage; Rust debt deferred to unfreeze): Host Thinking Read-Back isolation and digest invalidation need end-to-end production rendering/projection binding.",
+      "coverage_complete": false
     },
     {
       "id": "RT-10",
@@ -304,8 +304,8 @@
         "stdout_regex": "RT10_FIVE_SEMANTIC_INVARIANTS_EQUIVALENT"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (contains local pseudo-coverage; Rust debt deferred to unfreeze): CachePolicy equivalence tests only use clean taint inputs and do not prove differential equivalence under Untrusted taint.",
+      "coverage_complete": false
     },
     {
       "id": "RT-11",
@@ -332,8 +332,8 @@
         "stdout_regex": "RT11_COMPLETE_CONVERSATION_TURN_ROTATION"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): ConversationTurn tail rotation is unit-tested in memory-context but lacks end-to-end runtime prompt assembly verification.",
+      "coverage_complete": false
     },
     {
       "id": "RT-12",
@@ -362,8 +362,8 @@
         "stdout_regex": "(?m)^test t1_fences_projects_and_enqueues_without_reclaiming \\.\\.\\. ok$"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): T1 online Forget passes in storage-sqlite tests but requires end-to-end bmcp-server/runtime integration proof.",
+      "coverage_complete": false
     },
     {
       "id": "RT-13",
@@ -392,8 +392,8 @@
         "stdout_regex": "RT13_MAINTENANCE_RETRY_AFTER_READER_RELEASE"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): T2 maintenance retry passes in storage-sqlite tests, but production long-reader WAL contention under NT-10 remains unsupported.",
+      "coverage_complete": false
     },
     {
       "id": "RT-14",
@@ -422,8 +422,8 @@
         "stdout_regex": "RT14_PHYSICAL_PURGE_EVIDENCE_MATRIX_COMPLETE"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): physical purge matrix and anti-rollback anchor tests pass in storage-sqlite, pending full cross-process crash-recovery audit.",
+      "coverage_complete": false
     },
     {
       "id": "RT-15",
@@ -450,8 +450,8 @@
         "stdout_regex": "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): transport identity tests pass in bmcp-server, but production sqlite_memory_read bypasses VerifiedReadAuthority.",
+      "coverage_complete": false
     },
     {
       "id": "RT-16",
@@ -478,8 +478,8 @@
         "stdout_regex": "RT16_CROSS_TENANT_SEARCH_READ_DENIED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): cross-tenant denial tests pass, but bmcp-server production read path directly queries Storage with hardcoded signature_status: Unchecked.",
+      "coverage_complete": false
     },
     {
       "id": "RT-17",
@@ -506,8 +506,8 @@
         "stdout_regex": "RT17_UNTRUSTED_TAINT_IRREVERSIBLE"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): Untrusted taint propagation is tested in bmcp-server harness, pending full end-to-end compression and VerifiedReadAuthority wiring.",
+      "coverage_complete": false
     },
     {
       "id": "RT-18",
@@ -534,8 +534,8 @@
         "stdout_regex": "RT18_EIGHT_PARITY_DIMENSIONS_PASS"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): catalog parity tests cover Phase 1 dimensions; full OutputTaintPolicy and EffectParity runtime proofs remain open.",
+      "coverage_complete": false
     },
     {
       "id": "RT-19",
@@ -558,8 +558,8 @@
         "stdout_regex": "(?m)^.*\\bpassed\\b.*$"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): rusqlite removal and ratchet are enforced in CI; full pure-arch freeze closure awaits post-unfreeze workspace verification.",
+      "coverage_complete": false
     },
     {
       "id": "RT-20",
@@ -583,8 +583,8 @@
         "stdout_regex": "(?m)^.*\\bpassed\\b.*$"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "",
-      "coverage_complete": true
+      "unverified_reason": "Partial coverage (Rust debt deferred to unfreeze): test_rt_20_crate_graph.py runs concurrency.rs --quick only, masking three ScenarioOutcome::unsupported benchmarks in nt10.rs (long-reader WAL, T2 physical cleanup latency, crash recovery).",
+      "coverage_complete": false
     }
   ]
 }
