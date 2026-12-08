@@ -15,6 +15,7 @@ from check_rt_contract import (
     EXIT_REGISTRY_ERROR,
     EXIT_UNVERIFIED,
     RegistryError,
+    _selector_passed_in_output,
     evaluate_gate,
     execute_registry,
     reconcile_gate_report,
@@ -665,6 +666,42 @@ class RtContractTests(unittest.TestCase):
             str(caught.exception),
             "registry must reject the calibrated numeric criterion specifically",
         )
+
+    def test_production_rt_contract_uses_show_output_not_nocapture(self):
+        prod_path = Path(__file__).resolve().parent / "rt_contract.json"
+        registry = load_registry(prod_path)
+        cargo_gates = [
+            g for g in registry["gates"]
+            if g.get("command") and g["command"][0] == "cargo"
+        ]
+        self.assertEqual(len(cargo_gates), 18)
+        for g in cargo_gates:
+            self.assertIn("--show-output", g["command"], f"{g['id']} missing --show-output")
+            self.assertNotIn("--nocapture", g["command"], f"{g['id']} still uses --nocapture")
+
+    def test_selector_and_marker_match_show_output_and_reject_split_lines(self):
+        case_a = "rt_15_invalid_transport_credential_never_reaches_memory_port"
+        case_b = "rt_15_transport_identity_reaches_memory_port_and_cannot_be_overridden_by_params"
+        show_output = (
+            "\nrunning 2 tests\n"
+            f"test {case_a} ... ok\n"
+            f"test {case_b} ... ok\n\n"
+            "successes:\n\n"
+            f"---- {case_b} stdout ----\n"
+            "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertTrue(_selector_passed_in_output("rt_15.rs", case_a, show_output))
+        self.assertTrue(_selector_passed_in_output("rt_15.rs", case_b, show_output))
+        self.assertRegex(show_output, "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED")
+
+        split_output = (
+            "\nrunning 2 tests\n"
+            f"test {case_a} ... RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n"
+            "ok\n"
+            f"test {case_b} ... ok\n"
+        )
+        self.assertFalse(_selector_passed_in_output("rt_15.rs", case_a, split_output))
 
 
 if __name__ == "__main__":
