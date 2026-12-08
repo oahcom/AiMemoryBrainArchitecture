@@ -1,4 +1,4 @@
-------
+---
 document_metadata:
   steward: "Architecture Governance"
   domain: security-governance
