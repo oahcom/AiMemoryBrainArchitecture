@@ -44,7 +44,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 
 ## Actual AI input
 
-Executed prompt snapshot is recorded verbatim at `14-ai-development/work-items/AID-2026-2857/prompt-v1.md` (SHA-256: `12e794f6335c9374bc5ee8514dbcfd27fd16b03d0964335192056f43be31012e`, 2245 bytes; `executed_prompt_provenance: NOT_VERIFIED`).
+Executed prompt snapshot is recorded verbatim at `14-ai-development/work-items/AID-2026-2857/prompt-v1.md` (SHA-256: `ee8acc5b386d909d261a185680f7cadb326a3fbd9b177e50ef9132696e0ac527`, 2247 bytes; `executed_prompt_provenance: NOT_VERIFIED`).
 
 ## AI-visible output
 

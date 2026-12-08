@@ -43,8 +43,8 @@ DEFAULT_RECORDS_DIR = (
 DEFAULT_BASELINE_REL = "scripts/ci/baselines/protection-fingerprint.json"
 DEFAULT_WORK_ITEMS_REL = "14-ai-development/work-items"
 
-RECORD_ID_RE = re.compile(r"^PCR-\d{4}-\d{3,}$")
-WORK_ITEM_ID_RE = re.compile(r"^AID-\d{4}-\d+$")
+RECORD_ID_RE = re.compile(r"^PCR-[0-9]{4}-[0-9]{3,}$")
+WORK_ITEM_ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]+$")
 SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
 VALID_CHANGE_TYPES = frozenset(

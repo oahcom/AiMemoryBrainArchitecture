@@ -9,11 +9,11 @@ document_metadata:
       approver: null
       decision_date: null
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-552/manifest.yaml"
+        - "14-ai-development/work-items/AID-2026-2857/manifest.yaml"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Recorded execution prompt snapshot for AID-2026-552 (Issue #1946); independent review and Owner acceptance remain unverified."
+      last_verification_note: "Recorded execution prompt snapshot for AID-2026-2857 (Issue #1946); independent review and Owner acceptance remain unverified."
     usage_status: Active
     modification_status: Modified
   authority:

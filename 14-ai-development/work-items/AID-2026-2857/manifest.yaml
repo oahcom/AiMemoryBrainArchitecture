@@ -6,8 +6,11 @@ risk_rationale: >-
   Tightens branch-protection drift detection to fail closed on any change
   (loosened or tightened) across REST and GraphQL paths and introduces an
   append-only protection change records register with retrospective
-  unattributed records for the four historical incidents. Does not modify
-  live branch protection, rulesets, workflows, or shared baseline JSON.
+  unattributed records for the four historical incidents, wired via a
+  dedicated CI workflow (.github/workflows/branch-protection-drift-register.yml)
+  and narrow path admission in scripts/ci/check_repository_hygiene.py. Does not
+  modify live branch protection, rulesets, existing shared workflows, or shared
+  baseline JSON.
 status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -24,9 +27,9 @@ prompt_id: AID-2026-2857-PROMPT
 prompt_version: v1
 prompt_status: RECORDED
 prompt_file: "14-ai-development/work-items/AID-2026-2857/prompt-v1.md"
-prompt_file_blob_sha: "192e03572c47c5a92cea4ad15c4aaff013d9036b"
-prompt_sha256: "12e794f6335c9374bc5ee8514dbcfd27fd16b03d0964335192056f43be31012e"
-prompt_bytes: 2245
+prompt_file_blob_sha: "2abe15827c008d3fd5c5742304daf0209eaa247c"
+prompt_sha256: "ee8acc5b386d909d261a185680f7cadb326a3fbd9b177e50ef9132696e0ac527"
+prompt_bytes: 2247
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -62,10 +65,11 @@ scope:
     - "Modifying shared high-contention files such as 14-ai-development/work-items/INDEX.md or scripts/ci/baselines/gate-wiring.txt."
     - "Modifying scripts/ci/baselines/protection-fingerprint.json or repairing 403 credential scopes."
   change_boundary: >-
-    Strictly scoped to scripts/ci/check_branch_protection*.py and its unit
-    tests, 14-ai-development/governance-register/protection-change-records/**,
-    and 14-ai-development/work-items/AID-2026-2857/**, with zero file overlap
-    against all open PRs.
+    Scoped to scripts/ci/check_branch_protection*.py and its unit tests,
+    .github/workflows/branch-protection-drift-register.yml, narrow path
+    admission in scripts/ci/check_repository_hygiene.py,
+    14-ai-development/governance-register/protection-change-records/**,
+    and 14-ai-development/work-items/AID-2026-2857/**.
 
 evidence:
   - "Issue #1946 documents four unrecorded branch-protection drifts and the closure of #1794, #1840, and #1928 without merge."
@@ -115,8 +119,8 @@ session_evidence:
     implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-2857/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-2857/prompt-v1.md"
-    executed_prompt_sha256: "12e794f6335c9374bc5ee8514dbcfd27fd16b03d0964335192056f43be31012e"
-    executed_prompt_bytes: 2245
+    executed_prompt_sha256: "ee8acc5b386d909d261a185680f7cadb326a3fbd9b177e50ef9132696e0ac527"
+    executed_prompt_bytes: 2247
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
 
