@@ -979,6 +979,13 @@ class RtContractTests(unittest.TestCase):
         self.assertEqual(res["state"], "UNVERIFIED")
         self.assertIn("marker was not observed", res["reason"])
 
+    def test_pytest_selector_rejects_external_stdout_marker(self):
+        out = "FORGED_MARKER\nscripts/ci/test_x.py::test_one PASSED\n"
+        scoped, passed = _scope_test_output("scripts/ci/test_x.py", "test_one", out)
+        self.assertTrue(passed)
+        self.assertNotIn("FORGED_MARKER", scoped)
+        self.assertIn("test_one PASSED", scoped)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -48,7 +48,6 @@ VALID_ID = re.compile(r"^RT-(0[1-9]|1[0-9]|20)$")
 _RUST_TEST_OK_RE = re.compile(r"^test\s+(\S+)\s+\.\.\.\s+ok$")
 _RUST_STDOUT_HEADER_RE = re.compile(r"^----\s+(\S+)\s+stdout\s+----$")
 _RUST_SECTION_BOUNDARY_RE = re.compile(r"^(?:successes:|failures:|test result:)")
-_PYTEST_RESULT_LINE_RE = re.compile(r"::\S+\s+(?:PASSED|FAILED|SKIPPED|XFAIL|XPASS|ERROR)\b")
 
 SCHEMA_VERSION = 1
 
@@ -501,10 +500,12 @@ def _scope_test_output(target, selector, stdout):
                 break
 
         matching_result_lines = []
+        passed_names = set()
         for line in lines[:boundary_idx]:
             match = _RUST_TEST_OK_RE.match(line)
             if not match:
                 continue
+            passed_names.add(match.group(1))
             if _rust_name_matches_selector(match.group(1), selector):
                 matching_result_lines.append(line)
 
@@ -530,6 +531,8 @@ def _scope_test_output(target, selector, stdout):
                 all_blocks.append((current_name, current_body))
 
         if all_blocks:
+            if any(name not in passed_names for name, _ in all_blocks):
+                return "", False
             matching_blocks = [
                 body
                 for name, body in all_blocks
@@ -548,17 +551,10 @@ def _scope_test_output(target, selector, stdout):
         selector_re = re.compile(
             r"::" + re.escape(selector) + r"(?:\[[^\]]*\])?\s+PASSED\b"
         )
-        lines = stdout.splitlines()
-        matching_lines = [line for line in lines if selector_re.search(line)]
+        matching_lines = [line for line in stdout.splitlines() if selector_re.search(line)]
         if not matching_lines:
             return "", False
-        has_other_results = any(
-            _PYTEST_RESULT_LINE_RE.search(line) and not selector_re.search(line)
-            for line in lines
-        )
-        if has_other_results:
-            return "\n".join(matching_lines), True
-        return stdout, True
+        return "\n".join(matching_lines), True
 
     return "", False
 
