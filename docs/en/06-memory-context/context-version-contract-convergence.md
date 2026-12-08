@@ -215,7 +215,7 @@ I-07 supplements the decision in `context-version-immutability-decision.md`. It 
 A committed ContextVersion MUST be immutable in all fields covered by CVI-01..08, including at least:
 
 - Context identity and Context Session ID;
-- version identity, sequence and parent-version relationship (enforcing `Parent.context_id == Child.context_id` and `Child.sequence == Parent.sequence + 1` for every non-genesis version, plus resolved canonical Entry Scope subset validation `entry.scope_ref ⊆ context.effective_scope`);
+- version identity, sequence and parent-version relationship (enforcing `Parent.context_id == Child.context_id` and `Child.sequence == Parent.sequence + 1` for every non-genesis version, plus resolved canonical Entry Scope containment `context.effective_scope ⊆ entry.scope_refs`);
 - ordered Entry identities and Entry revision identities;
 - Entry content, content digest, qualifiers and state;
 - all typed source/evidence references and their dependency closure;
@@ -226,6 +226,8 @@ A committed ContextVersion MUST be immutable in all fields covered by CVI-01..08
 - policy/authorization decision references and applicable policy epoch;
 - ForgetFence cursor references and currentness evidence captured for commit;
 - immutable idempotency binding to the committed ChangeSet and resulting ContextVersion.
+
+**Entry Scope provenance and V1 binding:** `ContextCandidate.scope_refs` MUST be resolved at admission from the relevant Claims embedded in the exact immutable canonical `MemoryVersion` named by `memory_version_id`; untrusted caller hints and mutable `Memory` metadata are not sources of authority. Commit MUST re-resolve that same version and verify the candidate Scope projection. `ContextEntryVersion` retains its frozen 16 fields and binds to the source only through its existing `memory_version_id`; the V1 Entry does not contain a `scope_refs` field. A committed Entry Scope set is therefore recovered by resolving its pinned `MemoryVersion` before enforcing `context.effective_scope ⊆ entry.scope_refs`. Inlining Scope into the V1 Entry or Snapshot is prohibited; it requires a separately versioned canonicalization profile (for example, V2).
 
 The list is inclusive, not an allowance to mutate other fields that are semantically part of the committed version. Any attempted in-place mutation of a committed version MUST be rejected as `CONTEXT_VERSION_IMMUTABLE`.
 
