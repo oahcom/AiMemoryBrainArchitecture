@@ -94,6 +94,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Phase 1 canonical NFC digests are pinned to Unicode 15.0.0 and
+      # 08-bmcp-protocol/validators/phase1_nfc_digest.py fails closed on any
+      # other unidata_version. Python 3.12 is the interpreter that ships it;
+      # pinning it here keeps the pinned vectors reproducible instead of
+      # tracking whatever python3 the runner image happens to carry.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       # The GitHub-hosted runner is ephemeral. Install the pinned dependencies
       # into a job-local venv so the suite does not depend on image-global state.
       - name: Prepare pinned Python dependencies
