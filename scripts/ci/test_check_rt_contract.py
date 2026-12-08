@@ -585,6 +585,51 @@ class RtContractTests(unittest.TestCase):
             self.assertEqual(code_nocap, EXIT_FAIL)
             self.assertEqual(counts_nocap["unexpected_unverified"], 1)
 
+                        # Module-qualified suffix alias must NOT satisfy exact selector -> must fail
+            suffix_alias_stdout = (
+                "running 1 test\n"
+                "test unrelated_mod::rt04_evidence_construction_rejected ... ok\n\n"
+                "successes:\n\n"
+                "---- unrelated_mod::rt04_evidence_construction_rejected stdout ----\n"
+                "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+                "successes:\n"
+                "    unrelated_mod::rt04_evidence_construction_rejected\n"
+            )
+            report["gates"][3]["attempts"] = [
+                {"target": target_path, "exit_code": 0, "stdout": suffix_alias_stdout, "stderr": ""},
+            ]
+            path_alias = self.root / "report-suffix-alias.json"
+            path_alias.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_alias, counts_alias = reconcile_gate_report(registry, path_alias, self.root)
+            self.assertEqual(code_alias, EXIT_FAIL)
+            self.assertEqual(counts_alias["unexpected_unverified"], 1)
+
+            # Positive: multi-test alphabetical --show-output (RT-03 style) where earlier test prints diagnostics -> passes
+            multi_alpha_stdout = (
+                "running 2 tests\n"
+                "test a_diagnostic_case ... ok\n"
+                "test rt04_evidence_construction_rejected ... ok\n\n"
+                "successes:\n\n"
+                "---- a_diagnostic_case stdout ----\n"
+                "diagnostic log\n\n"
+                "---- rt04_evidence_construction_rejected stdout ----\n"
+                "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+                "successes:\n"
+                "    a_diagnostic_case\n"
+                "    rt04_evidence_construction_rejected\n"
+            )
+            report["gates"][3]["attempts"] = [
+                {"target": target_path, "exit_code": 0, "stdout": multi_alpha_stdout, "stderr": ""},
+            ]
+            path_alpha = self.root / "report-multi-alpha.json"
+            path_alpha.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_alpha, counts_alpha = reconcile_gate_report(registry, path_alpha, self.root)
+            self.assertEqual(code_alpha, 0)
+            self.assertEqual(counts_alpha["PASS"], 1)
+            self.assertEqual(counts_alpha["unexpected_unverified"], 0)
+
                         # Positive: selected test itself prints marker in its own stdout block -> passes
             report["gates"][3]["attempts"] = [
                 {"target": target_path, "exit_code": 0, "stdout": valid_stdout, "stderr": ""},

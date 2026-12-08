@@ -468,7 +468,7 @@ def _selector_passed_in_output(target, selector, output):
             r"(?m)^(?:successes|failures):\s*$", output, maxsplit=1
         )[0]
         return re.search(
-            r"(?m)^test\s+(?:\S+::)?" + re.escape(selector) + r"\s+\.\.\.\s+ok$",
+            r"(?m)^test\s+" + re.escape(selector) + r"\s+\.\.\.\s+ok$",
             status_section,
         ) is not None
     if target.endswith(".py"):
@@ -480,27 +480,22 @@ def _selector_passed_in_output(target, selector, output):
 
 
 def _rust_selector_matches_case(case_name, selector):
-    return case_name == selector or case_name.endswith("::" + selector)
+    return case_name == selector
 
 
 def _rust_selector_scoped_output(selector, output):
-    """Return status line + authenticated captured stdout strictly belonging to selector.
+    """Return status line + captured stdout strictly belonging to exact selector.
 
-    Because Rust libtest ``--show-output`` does not escape captured test stdout, any
-    ``---- <selector> stdout ----`` line appearing after another test's stdout block
-    is unauthenticated and could be forged by that unrelated test. We therefore:
-    1. When ``successes:``/``failures:`` is present, only accept a ``---- <case> stdout ----``
-       block if it is the very first non-empty line in that section and ``<case>`` matches
-       ``selector``, stopping at the first subsequent block header or section footer.
-       If another test's stdout block precedes ``selector``, fail closed.
-    2. When no ``successes:``/``failures:`` section is present, fail closed if multiple
-       tests executed in ``status_section``.
+    Enforces exact Rust test-case identity (no module-suffix aliasing) and libtest
+    ``--show-output`` structural invariants (every block header belongs to a passed
+    test in ``status_section``, unique names, strict alphabetical order, blank-line
+    block separation); fails closed on any framing anomaly or multi-test ``--nocapture``.
     """
     parts = re.split(r"(?m)^(?:successes|failures):\s*$", output, maxsplit=1)
     status_section = parts[0]
     sel_status = [
         line for line in status_section.splitlines()
-        if re.match(r"^test\s+(?:\S+::)?" + re.escape(selector) + r"\s+\.\.\.\s+ok$", line)
+        if re.match(r"^test\s+" + re.escape(selector) + r"\s+\.\.\.\s+ok$", line)
     ]
     if len(parts) < 2:
         run_match = re.search(r"(?m)^running\s+(\d+)\s+tests?\s*$", status_section)
@@ -515,22 +510,36 @@ def _rust_selector_scoped_output(selector, output):
             return "\n".join(sel_status)
         return output
 
-    tail = parts[1].lstrip("\r\n")
-    if not tail:
-        return "\n".join(sel_status)
-    first_line, _, remainder = tail.partition("\n")
-    first_match = re.match(r"^----\s+(\S+)\s+stdout\s+----\s*$", first_line)
-    if not first_match or not _rust_selector_matches_case(first_match.group(1), selector):
+    passed_cases = {
+        m.group(1)
+        for m in re.finditer(r"(?m)^test\s+(\S+)\s+\.\.\.\s+ok$", status_section)
+    }
+    tail = parts[1]
+    footer = re.search(r"(?m)^(?:successes|failures):\s*$|^test result:", tail)
+    body = tail[:footer.start()] if footer else tail
+    block_header = re.compile(r"(?m)^----\s+(\S+)\s+stdout\s+----\s*$")
+    matches = list(block_header.finditer(body))
+    if not matches:
         return "\n".join(sel_status)
 
-    block_end = re.compile(
-        r"(?m)^----\s+\S+\s+stdout\s+----\s*$|"
-        r"^(?:successes|failures):\s*$|"
-        r"^test result:"
-    )
-    end_match = block_end.search(remainder)
-    chunk = remainder[:end_match.start()] if end_match else remainder
-    return "\n".join(sel_status + [chunk])
+    names = [m.group(1) for m in matches]
+    if any(n not in passed_cases for n in names):
+        return "\n".join(sel_status)
+    if len(set(names)) != len(names):
+        return "\n".join(sel_status)
+    if any(names[i] >= names[i + 1] for i in range(len(names) - 1)):
+        return "\n".join(sel_status)
+    for idx in range(1, len(matches)):
+        prefix = body[:matches[idx].start()]
+        if not (prefix.endswith("\n\n") or prefix.endswith("\r\n\r\n")):
+            return "\n".join(sel_status)
+
+    for idx, match in enumerate(matches):
+        if _rust_selector_matches_case(match.group(1), selector):
+            start = match.end()
+            end = matches[idx + 1].start() if idx + 1 < len(matches) else len(body)
+            return "\n".join(sel_status + [body[start:end]])
+    return "\n".join(sel_status)
 
 
 def _attempt_matches_marker(target, selector, marker, output):
