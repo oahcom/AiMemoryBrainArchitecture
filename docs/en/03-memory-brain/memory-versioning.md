@@ -555,6 +555,16 @@ MUST precede PublicationParticipant Admission, while
 visibility advancement MUST follow successful
 PublicationParticipant Admission.
 
+Under Phase 1 `SQLiteDurabilityProfile-V1` (single `brain.sqlite`
+coordinated by one `SqliteUnitOfWork`), `PREPARED_HIDDEN` persistence,
+`PublicationParticipant Admission`, and authorized visibility advancement
+MUST execute as **short physical transactions** backed by durable
+Intent/Lease state-machine rows (with monotonic fencing tokens) and
+asynchronous idempotent reconciliation. Holding a SQLite WAL physical
+write lock across coordinator or network waits is strictly PROHIBITED;
+COC, multi-partition distributed 2PC, and multi-replica synchronization
+are deferred to **Phase 2**.
+
 Successful Producer Admission and durable recording of
 the exact admitted Producer participant MUST form one
 indivisible operation under the authoritative serialized

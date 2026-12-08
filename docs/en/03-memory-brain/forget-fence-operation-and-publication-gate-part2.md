@@ -96,16 +96,16 @@ Do not place FenceGeneration and PermissionEpoch in a shared integer field or co
 |---|---|---|---|
 | Producer class | Registry identity/version/status/receipt and closed-world completeness | Register compiler/replay/rebuild classes before accepting work | I/A reconcile registry inventory across producer domains; owner mapping OPEN |
 | Work admission | RegistrationReceipt, high-water sequence, disposition and barrier membership | Stable WorkItemId across retries; no queue/lease/run before receipt; ACK-loss lookup | H/I authenticated ProducerIdentity and Scope/Permission validation OPEN |
-| Fence install | ForgetFenceCursor, install commit cursor, captured registry version + work high-water + target snapshot | Stop/park covered work and propagate typed fence | Storage/Consistency proves registration/fence serialization |
+| Fence install | ForgetFenceCursor, install commit cursor, captured registry version + work high-water + target snapshot | Stop/park covered work and propagate typed fence | Physical storage execution role under Owner D proves registration/fence serialization (no tenth Owner outside Owners A–I) |
 | Dependency inventory | Durable dependency receipt and inventory position | Register all direct/transitive lineage before visibility; staged output private | E owns lineage production; B typed-ref vocabulary may remain ADR-blocked |
-| Publish gate | Final authoritative fence/registration decision and PublicationReceipt semantics | Submit evidence; expose only after successful committed receipt | Storage/Consistency atomically couples gate/visibility; I supplies current permission decision |
+| Publish gate | Final authoritative fence/registration decision and PublicationReceipt semantics | Submit evidence; expose only after successful committed receipt | Physical storage execution role under Owner D atomically couples gate/visibility; Owner I supplies current permission decision and governs anti-rollback Witness |
 | Terminal work | Validated terminal receipt and barrier update | Preserve DLQ/retry/lease identity; submit terminal only when no publish path remains | E owns terminal truth; D validates barrier evidence |
 | Reconciliation | D barrier receipt with exact high-water and unresolved counts | Supply registration/dependency/publication/terminal evidence | I consumes D result but decides global completion |
 | Global Forget | D-local canonical suppression proof only | No global completion assertion | I owns policy, exceptions, backup/external-copy and physical erasure |
 
-### 8.1 Storage/Consistency acceptance requirements — owner designated; implementation OPEN
+### 8.1 Physical storage execution acceptance requirements — Owners D/I governed; implementation OPEN
 
-The Storage & Persistence Owner is designated in the canonical contract metadata (`01-system-architecture/forget-fence-and-completion-contract.md`, `document_metadata.steward`; assignment approved 2026-12-02). The designated owner must select and validate one of:
+Per `01-system-architecture/system-boundaries.md` §16.3, no tenth Owner (`Storage/Consistency Owner` / `Storage & Persistence Owner`) exists outside Owners A–I. **Owner D** governs canonical transaction, Fence/Cursor serialization, and publish-gate semantics; **Owner I** governs anti-rollback Witness custody, restore anti-rollback adjudication, and global Forget completion; the physical storage execution role provides execution and conformance evidence under those domain Owners' contracts (Phase 1 freezes `SQLiteDurabilityProfile-V1` short physical transactions + persistent Intent/Lease state machine). Under Owners D and I governance, physical realization must select and validate one of:
 - a single ACID transaction covering fence state, registration ledger/dependency records and artifact visibility marker;
 - serializable transactions or conditional writes/CAS sharing a linearizable fence version and publication decision;
 - durable transactional outbox plus hidden prepare/commit protocol whose recovery preserves no-visible-before-commit;

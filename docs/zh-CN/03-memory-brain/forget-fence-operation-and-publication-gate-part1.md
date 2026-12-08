@@ -88,7 +88,7 @@ document_metadata:
 | DerivedArtifactRef/version | E Artifact Identity；登记在 D Inventory | 不可变 Staged Derivative 身份/版本 |
 | DependencyRegistrationId / Receipt | D Inventory | 稳定幂等身份和持久化 Artifact/Source Lineage 证据 |
 | PublicationOperationId / Receipt | D Gate 语义 | 稳定幂等身份和最终可见性结果 |
-| CanonicalCommitCursor | D；单个 Brain Authority | Commit 排序/审计 Cursor；不是 Fence 或 Registration Sequence |
+| CanonicalCommitCursor | D；单个 tenant/shard 分区 | 分区级 Commit 排序/审计 Cursor `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`；跨分区不可比较（见 `system-boundaries.md` §§15.6–15.8）；不是 Fence 或 Registration Sequence |
 | AttemptId / LeaseId / DerivationRunId | E | Attempt、Lease 和派生执行身份；不能替代 WorkItemId |
 
 ProducerRegistrationSequence、CanonicalCommitCursor、AggregateRevision、LifecycleEventCursor、ForgetFenceGeneration、PermissionEpoch、IndexWatermark 和 ContextVersion 之间禁止进行算术运算、数值比较、类型转换或相互替代。D 根据准确 Target Lineage 评估类型化 Fence 覆盖/新鲜度；I 评估当前 Permission 是否有效。

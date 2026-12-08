@@ -103,18 +103,16 @@ Part 2 covers:
 6. [Derivative visibility atomic boundary](forget-fence-operation-and-publication-gate-part2.md#6-derivative-visibility-atomic-boundary)
 7. [Publish Gate Evidence — minimum immutable binding](forget-fence-operation-and-publication-gate-part2.md#7-publish-gate-evidence--minimum-immutable-binding)
 8. [E / Storage / I interface mapping](forget-fence-operation-and-publication-gate-part2.md#8-e--storage--i-interface-mapping)
-   - [8.1 Storage/Consistency acceptance requirements — owner designated; implementation OPEN](forget-fence-operation-and-publication-gate-part2.md#81-storageconsistency-acceptance-requirements--owner-designated-implementation-open)
+   - [8.1 Physical storage execution acceptance requirements — Owners D/I governed; implementation OPEN](forget-fence-operation-and-publication-gate-part2.md#81-physical-storage-execution-acceptance-requirements--owners-di-governed-implementation-open)
 9. [Fault/Race Conformance Matrix — design expectations, NOT RUN](forget-fence-operation-and-publication-gate-part2.md#9-faultrace-conformance-matrix--design-expectations-not-run)
 10. [Decision status and unresolved owners](forget-fence-operation-and-publication-gate-part2.md#10-decision-status-and-unresolved-owners)
 11. [D-local acceptance and non-claims](forget-fence-operation-and-publication-gate-part2.md#11-d-local-acceptance-and-non-claims)
 
 **§8.1 requirement-strength note — Part 2:**
 
-The English and Chinese indexes identify the designated Storage & Persistence Owner and retain `implementation OPEN`; this shared status description does not assert that the §8.1 normative MUST counts are identical.
+Per `01-system-architecture/system-boundaries.md` §16.3 and Issue #3009, no tenth Owner (`Storage/Consistency Owner` / `Storage & Persistence Owner`) exists outside Owners A–I. Both the English and Chinese Part 2 §8.1 contracts now align ownership to **Owner D** (canonical transaction/Fence/Cursor serialization and publish gate) and **Owner I** (anti-rollback Witness governance and restore anti-rollback adjudication), while retaining `implementation OPEN`.
 
-To preserve Issue #2868 Acceptance Criterion 6 and the zero-requirement-strength-change rule in `AID-2027-022/prompt-v1.md`, Chinese Part 2 §8.1 retains its original pre-approval Owner-designation MUST sentence. Canonical contract metadata separately records the designated Owner (`document_metadata.steward`, approved 2026-12-02), while implementation remains OPEN.
-
-Any future harmonization of requirement strength between the English and Chinese normative text requires a separate explicitly authorized work item. This index does not claim implementation or conformance has been verified.
+This index does not claim implementation or conformance has been verified.
 
 ### Part 3 — Phase 3.6 linearization, state machine and proof matrix
 

@@ -102,7 +102,9 @@ document_metadata:
 
 本地数据库事务只在该数据库内部具有原子性。两个独立数据库、队列、对象存储、索引或副本不得仅因使用相同请求标识就被描述为一个原子事务。
 
-当一个逻辑操作跨越多个资源时，协议必须规定参与者身份、prepare 记录、持久化投票、唯一终态决策权威、commit/abort 恢复、参与者幂等重放及可见性门控。在所有必要参与者达到持久终态且获接受的协调协议确认提交之前，prepared 写入必须保持隐藏。未来 COC/GID 协议目前仅是候选机制；其密码学、quorum、成员配置和防回滚冻结阻塞项仍按 #1211 保持开放。
+当一个逻辑操作跨越多个资源时，协议必须规定参与者身份、prepare 记录、持久化投票、唯一终态决策权威、commit/abort 恢复、参与者幂等重放及可见性门控。在所有必要参与者达到持久终态且获接受的协调协议确认提交之前，prepared 写入必须保持隐藏。
+
+**Phase 1 单机配置档（`SQLiteDurabilityProfile-V1`）与 Phase 2 边界：** 依据 V3 冻结契约 OD-01，Phase 1 Local-first 运行于由单一 `SqliteUnitOfWork` 协调的单一物理 SQLite WAL 文件（`brain.sqlite`）。由于 SQLite WAL 为单物理写者模型，Phase 1 MUST 仅使用**短物理事务**（`BEGIN IMMEDIATE`，有界本地执行，物理数据库事务内严禁跨网络或协调等待），并配合**持久化 Intent/Lease 状态机**（持久化 `PREPARED_HIDDEN`/Intent 记录、单调 fencing-token 租约、后续短物理事务原子翻转可见性，以及崩溃/超时后的异步幂等对账）。Phase 1 **严禁**在等待协调器裁决或网络往返期间持有物理 SQLite 写锁，以防单写者饥饿与 WAL Checkpoint 饥饿。COC/GID、多分区分布式 2PC 与多副本同步共识显式划归 **Phase 2**（其冻结阻塞项继续归属 #1211，非 Phase 1 目标）。
 
 单资源操作的物理线性化点是该后端配置档认可的持久数据库 commit record/终态提交。协调操作的线性化点是获接受协调器的持久终态 commit decision，且必须满足参与者持久性谓词。Prepare、enqueue、本地写入、发送 ACK 或构造响应均不是线性化点。
 
@@ -234,10 +236,14 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 1. 恢复物理数据库并验证 checkpoint/log 链；
 2. 获取并验证最新 D-authoritative Fence snapshot/cursor 及 I-authoritative PermissionEpoch/policy state；
 3. 将投影覆盖范围与这些权威状态比较，并重建或隔离过期投影；
-4. 验证 replica/backup/backend epoch，以及已接受部署配置档要求的独立防回滚锚点；
+4. 校验备份龄期满足 Tombstone 防复活不变量（`tombstone_retention_ttl > max_backup_retention_ttl`——凡龄期大于等于 `tombstone_retention_ttl` 或其对应非可重建 Tombstone 已被清理的备份，MUST 拒绝激活并隔离，防止僵尸数据复活），并校验当前生效部署配置档对应的 Owner I 治理防回滚 Witness（Phase 1 Local-first 离线模式为 `LocalHardwareWitness`，在线/多设备模式为 `CloudExternalWitness`）；
 5. 仅在所有必要门控均为最新时开放可见性；否则对受影响数据保持不可用。
 
-独立防回滚锚点、信任根、密钥生命周期及多节点 quorum 的精确定义尚未由本候选规范冻结。它们的缺失是阻塞项，不能成为依赖备份自身单调计数器的理由。
+**Phase 1 双防回滚 Witness Profile（由 Owner I 治理）：**
+- **`LocalHardwareWitness`（Phase 1 Local-first 离线配置档）：** 将单调高水位锚定于设备本地硬件信任根（TPM 2.0 NV 单调计数器、Secure Enclave 或具备硬件级防回滚保护的 OS Keychain），严格独立于 `brain.sqlite` 及数据库备份/快照/恢复域之外。支持断网时本地 Forget 代次推进与本地恢复校验，消除离线死锁。**失败/退化边界：** 若 OS Keychain 不具备单调防回滚保证、硬件信任根被重置/不可用，或启用云同步且离线时长超过有界同步租约而未与云端对账，则恢复激活与受保护读取 MUST fail closed（保持 `QUARANTINED`）。
+- **`CloudExternalWitness`（在线/多设备配置档）：** 由 Owner I 治理、独立于本地主机及备份/恢复域的外部独立 Witness 服务，用于跨设备防回滚校验与全局 Forget 完成确认。硬件 Witness 与云端 Witness 互相独立，MUST NOT 互相冒充；启用云同步时的离线本地 Forget 必须记录待同步对账义务，重连后向 `CloudExternalWitness` 对账。
+
+备份自身单调计数器、同盘数据库行或从同一回滚域恢复的 Witness 副本，均 MUST NEVER 替代上述任一 Witness Profile。多节点 quorum 密钥生命周期划归 Phase 2。
 
 ### 6.4 决策登记——Owner 裁决 2026-12-01
 
@@ -518,13 +524,13 @@ Single-UoW 是 Canonical 操作唯一允许的写单元。其提交边界 MUST �
 
 ## Bug-07 闭环——独立控制面、锁与追平证明
 
-D 单独签发/推进单调 ForgetFence。I 治理并审计独立防回滚控制面，该控制面在受保护数据库及 Backup/Restore 集合之外锚定每条生效 D Fence。I MUST NOT 签发、推进或修复 D Fence。每个 I Anchor 绑定经认证的 D 签发者/Lineage、租户、分区、精确目标范围、目标集摘要、D Fence 引用、完整性及审计时间，并独立于待恢复数据库中的任何序列。
+D 单独签发/推进单调 ForgetFence。Owner I 治理并审计独立防回滚控制面（按 §6.3 在 Phase 1 Local-first 离线模式采用 `LocalHardwareWitness`，在线/多设备模式采用 `CloudExternalWitness`），该控制面在受保护数据库及 Backup/Restore 集合之外锚定每条生效 D Fence。I MUST NOT 签发、推进或修复 D Fence。每个 I Anchor 绑定经认证的 D 签发者/Lineage、租户、分区、精确目标范围、目标集摘要、D Fence 引用、Profile 身份、完整性及审计时间，并独立于待恢复数据库中的任何序列。
 
 Forget 推进、Restore，以及可能暴露同一目标的重建/写入，都按 `(TenantId, PartitionId, ForgetTargetScopeDigest)` 串行化。租约绑定持有者、范围与到期时间；每次受保护提交/暴露都校验租约有效。到期/崩溃不得解除拒绝屏障。接管者隔离陈旧持有者，重新读取 D、I Anchor，协调在途工作并验证投影覆盖后，才可释放资源。
 
 Restore/崩溃恢复后，Storage MUST 应用截至已验证 D 高水位的每条生效 D Forget 指令，独立比较 I Anchor，协调恢复的 Fence 与已登记派生/副本视图，并在服务前生成追平证明。证明绑定制品/Restore 身份、租户/分区/范围摘要、D 高水位、I Anchor/高水位、已应用操作区间、目标/投影覆盖摘要、零未解决目标、验证者及时间。针对其他制品、范围或目标集摘要的证明无效。
 
-I 控制面不可用、损坏、回滚、不完整或不可验证时，Storage MUST 拒绝 Restore 激活，并对受影响读取、写入、发布、索引重建及交付 fail closed。Backup 本地计数器、本地 Fence 行、缓存及人工覆盖均不可替代。FTS5 与所有索引均为可丢弃的单向投影，仅可在当前 Fence 过滤后重建。物理擦除仍是独立介质级结果，不得从抑制、索引清理或追平推断。
+当当前生效的 Owner I Witness Profile（离线 `LocalHardwareWitness` 或在线/多设备 `CloudExternalWitness`）不可用、损坏、回滚、不完整或不可验证，或备份龄期违反 `tombstone_retention_ttl > max_backup_retention_ttl` 时，Storage MUST 拒绝 Restore 激活，并对受影响读取、写入、发布、索引重建及交付 fail closed。Backup 本地计数器、本地 Fence 行、缓存及人工覆盖均不可替代。FTS5 与所有索引均为可丢弃的单向投影，仅可在当前 Fence 过滤后重建。物理擦除仍是独立介质级结果，不得从抑制、索引清理或追平推断。
 
 ## Bug-02 Local-first 一致性预算叠加约束（架构级）
 

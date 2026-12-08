@@ -217,7 +217,7 @@ Storage ADR **没有**选择 SQLite 或 PostgreSQL。L4 仍必须明确实际数
 
 | Cursor/version | Authority | Meaning |
 |---|---|---|
-| CanonicalCommitCursor | D | Global committed transaction order within one Brain authority |
+| CanonicalCommitCursor | D | Partition-scoped committed transaction order within one `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` partition; cross-partition incomparable (cross-partition atomic commit is Phase 2) |
 | AggregateRevision | D | Revision within one aggregate |
 | LifecycleEventCursor | D | Per-Memory lifecycle event order |
 | IndexWatermark | F | Contiguous canonical prefix accounted for by one index partition |
@@ -228,7 +228,7 @@ Storage ADR **没有**选择 SQLite 或 PostgreSQL。L4 仍必须明确实际数
 
 | Cursor/版本 | 权威方 | 含义 |
 |---|---|---|
-| CanonicalCommitCursor | D | 单个 Brain Authority 内全局已提交事务顺序 |
+| CanonicalCommitCursor | D | 单个 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 分区内的已提交事务偏序；跨分区不可比较（跨分区原子提交属 Phase 2） |
 | AggregateRevision | D | 单个 Aggregate 内的修订版本 |
 | LifecycleEventCursor | D | 每个 Memory 的生命周期事件顺序 |
 | IndexWatermark | F | 单个 Index Partition 已处理的连续规范前缀 |

@@ -96,16 +96,16 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 |---|---|---|---|
 | Producer Class | Registry Identity/Version/Status/Receipt 和封闭世界完整性 | 接纳 Work 前登记 Compiler/Replay/Rebuild Class | I/A 协调跨 Producer Domain 的 Registry Inventory；Owner Mapping 未决 |
 | Work Admission | RegistrationReceipt、High-water Sequence、Disposition 和 Barrier Membership | Retry 使用稳定 WorkItemId；没有 Receipt 不得 Queue/Lease/Run；ACK 丢失时 Lookup | H/I 认证 ProducerIdentity 和 Scope/Permission 校验仍 OPEN |
-| Fence Install | ForgetFenceCursor、Install Commit Cursor、捕获 Registry Version + Work High-water + Target Snapshot | 停止/停放受覆盖 Work，并传播类型化 Fence | Storage/Consistency 证明 Registration/Fence 串行化 |
+| Fence Install | ForgetFenceCursor、Install Commit Cursor、捕获 Registry Version + Work High-water + Target Snapshot | 停止/停放受覆盖 Work，并传播类型化 Fence | Owner D 治理下的物理存储执行角色证明 Registration/Fence 串行化（Owner A–I 之外无第十 Owner） |
 | Dependency Inventory | 持久化 Dependency Receipt 和 Inventory Position | 可见前登记全部直接/传递 Lineage；Staged Output 保持 Private | E 负责产生 Lineage；B Typed-ref Vocabulary 可能仍受 ADR 阻塞 |
-| Publish Gate | 最终权威 Fence/Registration Decision 和 PublicationReceipt 语义 | 提交 Evidence；只有成功 Commit Receipt 后才暴露 | Storage/Consistency 原子耦合 Gate/Visibility；I 提供当前 Permission Decision |
+| Publish Gate | 最终权威 Fence/Registration Decision 和 PublicationReceipt 语义 | 提交 Evidence；只有成功 Commit Receipt 后才暴露 | Owner D 治理下的物理存储执行角色原子耦合 Gate/Visibility；Owner I 提供当前 Permission Decision 并治理防回滚 Witness |
 | Terminal Work | 已验证 Terminal Receipt 和 Barrier 更新 | 保留 DLQ/Retry/Lease Identity；无剩余 Publish Path 后才提交 Terminal | E 拥有 Terminal Truth；D 校验 Barrier Evidence |
 | Reconciliation | 带准确 High-water 和未解决数量的 D Barrier Receipt | 提供 Registration/Dependency/Publication/Terminal Evidence | I 消费 D 结果，但决定 Global Completion |
 | Global Forget | 仅 D-local Canonical Suppression Proof | 不得声称 Global Completion | I 拥有 Policy、Exceptions、Backup/External-copy 和 Physical Erasure |
 
-### 8.1 Storage/Consistency 验收要求 — Owner 已指定；implementation OPEN
+### 8.1 物理存储执行验收要求 — 由 Owner D/I 治理；implementation OPEN
 
-实施批准之前必须明确指定 Storage/Consistency Owner。Storage & Persistence Owner 已在 canonical contract metadata 中指定（`01-system-architecture/forget-fence-and-completion-contract.md`，`document_metadata.steward`；指派于 2026-12-02 获批）。该 Owner 必须选择并验证以下一种方案：
+依据 `01-system-architecture/system-boundaries.md` §16.3，Owner A–I 之外不存在第十 Owner（`Storage/Consistency Owner` / `Storage & Persistence Owner`）。**Owner D** 治理规范事务、Fence/Cursor 串行化与发布门控语义；**Owner I** 治理防回滚 Witness 保管、恢复防回滚裁决与全局 Forget 完成；物理存储执行角色在相应领域 Owner 契约下提供执行与一致性证据（Phase 1 冻结 `SQLiteDurabilityProfile-V1` 短物理事务 + 持久化 Intent/Lease 状态机）。在 Owner D/I 治理下，物理实现必须选择并验证以下一种方案：
 - 一个 ACID Transaction 同时覆盖 Fence State、Registration Ledger/Dependency Record 和 Artifact Visibility Marker；
 - 共享可线性化 Fence Version/Publication Decision 的 Serializable Transaction 或 Conditional Write/CAS；
 - Durable Transactional Outbox + Hidden Prepare/Commit Protocol，且 Recovery 保证 Commit 前不可见；
@@ -113,7 +113,7 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 
 必须提供的证据：Isolation/Consistency Model；Transaction Participant；Linearization Point；Idempotency/Uniqueness Constraint；每次 Durable Write 前后注入故障；Crash Recovery；并发 Register/Fence/Publish 测试；Replica/Read Consistency；Backup/Restore 后重新应用 Fence；证明陈旧 Token 无法在更新 Fence 后 Publish。D 不选择或认证特定 Database、Lock Manager 或 Distributed Transaction 产品。
 
-**OPEN：Storage & Persistence Owner 已指定，且可追溯至 canonical contract metadata 的 `document_metadata.steward`（`01-system-architecture/forget-fence-and-completion-contract.md`，指派于 2026-12-02 获批）；实现证据仍为 OPEN，规定的 Storage/Consistency 一致性验证尚未完成。**
+**OPEN：责任按 Owner A–I 边界归口 Owner D（规范事务/Fence/Cursor 串行化与发布门控）与 Owner I（防回滚 Witness 治理与恢复防回滚裁决），Owner A–I 之外不存在第十 Owner；实现证据仍为 OPEN，规定的物理存储一致性验证尚未完成。**
 
 ## 9. Fault/Race Conformance Matrix — 设计预期，NOT RUN
 

@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance（信息性伴生文件；D Owner 保留 Fence 逻辑权威；Storage/Consistency Owner 负责物理持久化及备份/恢复）"
+  steward: "Architecture Governance（信息性伴生文件；Owner D 保留 Fence 逻辑权威；Owner I 治理防回滚 Witness 与恢复防回滚裁决；Owner A–I 之外不存在第十 Owner）"
   lifecycle:
     approval:
       decision_status: Draft
@@ -73,11 +73,16 @@ Storage 投影只有从 D 的权威、当前且可验证状态重建，才符合
 
 D 仍是 ForgetOperation 身份、ForgetFence 状态、generation、cursor/snapshot 语义及规范抑制的唯一逻辑权威。本节定义的独立防回滚见证仅用于证明状态新鲜度和检测回滚。它 MUST NOT 签发、解释、推进、替代或覆盖任何 D ForgetOperation 或 ForgetFence，也 MUST NOT 成为第二个逻辑 Fence 权威。
 
-Storage/Consistency 对物理持久化和备份/恢复保管负责。Storage/Consistency Owner MUST 确保在 D Fence 数据库之外、并且在所有能够回滚该数据库的备份、恢复、管理和故障域之外，维护可信、经过认证且单调推进的防回滚见证。该见证 MUST 将不可递减的 high-water mark 绑定到 D authority/ledger 身份、namespace 或 partition 身份、最高已提交 Fence generation 或 sequence、checkpoint 标识符，以及对应 D 权威 checkpoint 的密码学摘要。仅存储在 D Fence 数据库、该数据库的 snapshot、同一备份集，或由同一回滚权限控制的恢复域中的值，均 NOT 构成独立见证。
+依据 `01-system-architecture/system-boundaries.md` §16.3，Owner A–I 之外不存在第十 Owner（`Storage/Consistency Owner`）。**Owner I** 治理并审计独立防回滚见证控制面及恢复防回滚裁决；物理存储执行角色仅在对应领域 Owner 契约下执行持久化与备份/恢复机制（Owner D 负责逻辑 Fence 与规范记录；Owner I 负责 Witness 保管策略与恢复防回滚策略）。Owner I MUST 通过以下两种明确部署配置档，确保在 D Fence 数据库之外、且在所有能够回滚该数据库的备份、恢复、管理和故障域之外，维护可信、经过认证且单调推进的防回滚见证：
 
-D MUST 生成经过认证的 checkpoint，标识权威 ledger、已提交 generation 或 sequence、checkpoint 标识符及 checkpoint digest。Storage/Consistency MUST 独立保管该见证，并在激活任何恢复候选数据之前，使用独立取得的当前见证校验该候选数据。见证用于证明新鲜度并检测回滚；它不决定 ForgetOperation 或 ForgetFence 的逻辑含义或有效性。D 仍是唯一逻辑权威。
+- **`LocalHardwareWitness`（Phase 1 Local-first 离线配置档）：** 将单调 high-water mark 锚定于设备本地硬件信任根（TPM 2.0 NV 单调计数器、Secure Enclave 或具备硬件级防回滚保护的 OS Keychain），严格独立于 SQLite 数据库文件及其备份/快照/恢复域。支持断网时本地 Forget 代次推进与本地恢复校验，避免云端依赖死锁。若 OS Keychain 不具备单调防回滚能力、硬件信任根被重置/不可用，或启用云同步时离线时长超过有界租约而未与云端对账，则恢复激活与受保护读取 MUST fail closed（保持 `QUARANTINED`）。
+- **`CloudExternalWitness`（在线/多设备配置档）：** 由 Owner I 治理、独立于本地主机及备份/恢复域的外部独立 Witness 服务，用于跨设备校验与全局 Forget 完成确认。硬件 Witness 与云端 Witness MUST NOT 互相冒充。
 
-D 仍是 `ForgetFence` generation/cursor 的唯一签发者和推进者，并保留逻辑权威。任何 D-to-I 绑定、持久锚定 acknowledgement 或 I checkpoint 义务，均仅属于规范策略所定义的 D/I 双 Anchor 协议，并以该策略的定义为准。本伴生文件不改变该协议，也不在此重述、扩展或将其中任何义务确立为新的前置条件。Storage/Consistency 仍仅作为物理保管方，负责见证持久化及 Backup/Restore 保管；其不具有治理、完整性裁决或审计权限。上述声明与规范策略组合适用，不取代或修改规范策略。本信息性伴生文件不声明 Owner 批准、实现完成或运行时符合性。规范 Forget/Fence 契约仍将 D 公开 snapshot/read API 和跨 owner 执行顺序列为未决项；本伴生文件既不定义也不假设这些内容。在该契约仍处于未决状态期间，任何无法获得当前且精确目标的 D snapshot 或 cursor 的消费者 MUST FAIL-CLOSED，且 MUST NOT 将 Storage 本地行、缓存、副本或旧 snapshot 视为权威。
+两种配置档下，该见证均 MUST 将不可递减的 high-water mark 绑定到 D authority/ledger 身份、namespace 或 partition 身份、最高已提交 Fence generation 或 sequence、checkpoint 标识符、Witness Profile 身份，以及对应 D 权威 checkpoint 的密码学摘要。仅存储在 D Fence 数据库、该数据库的 snapshot、同一备份集，或由同一回滚权限控制的恢复域中的值，均 NOT 构成独立见证。
+
+D MUST 生成经过认证的 checkpoint，标识权威 ledger、已提交 generation 或 sequence、checkpoint 标识符及 checkpoint digest。物理存储执行角色在 Owner I 见证策略下 MUST 独立保管该见证，并在激活任何恢复候选数据之前，使用独立取得的当前见证（及 `tombstone_retention_ttl > max_backup_retention_ttl` 防复活不变量）校验该候选数据。见证用于证明新鲜度并检测回滚；它不决定 ForgetOperation 或 ForgetFence 的逻辑含义或有效性。D 仍是唯一逻辑权威。
+
+D 仍是 `ForgetFence` generation/cursor 的唯一签发者和推进者，并保留逻辑权威。Owner I 拥有 Witness 治理、完整性裁决与审计权威；物理存储执行角色仅提供执行与证据，不具有独立治理、完整性裁决或审计权限。上述声明与规范策略组合适用，不取代或修改规范策略。本信息性伴生文件不声明 Owner 批准、实现完成或运行时符合性。规范 Forget/Fence 契约仍将 D 公开 snapshot/read API 和跨 owner 执行顺序列为未决项；本伴生文件既不定义也不假设这些内容。在该契约仍处于未决状态期间，任何无法获得当前且精确目标的 D snapshot 或 cursor 的消费者 MUST FAIL-CLOSED，且 MUST NOT 将 Storage 本地行、缓存、副本或旧 snapshot 视为权威。
 
 恢复后的 Fence 数据库或 snapshot 在被激活、提供受保护读取、授权发布或推进 cursor 之前，恢复流程 MUST 先将其隔离，并验证其经过认证的 checkpoint 是否为独立见证所代表的当前 checkpoint。校验 MUST 确认 ledger 身份和 namespace 匹配、checkpoint digest 有效，并且恢复 generation 不低于见证的 high-water mark。校验还 MUST 确认 checkpoint 当前有效，而不只是内部自洽。D MUST NOT 仅通过声明恢复数据库当前有效，或依赖从同一回滚域恢复的状态，来证明当前性；见证必须独立证明候选数据没有回滚到最新已提交 D 状态之前。
 

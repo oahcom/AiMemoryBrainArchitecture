@@ -88,7 +88,7 @@ document_metadata:
 | DerivedArtifactRef/version | E artifact identity; registered in D inventory | Immutable staged derivative identity/version |
 | DependencyRegistrationId / Receipt | D inventory | Stable idempotency identity and durable artifact/source-lineage evidence |
 | PublicationOperationId / Receipt | D gate semantics | Stable idempotency identity and final visibility outcome |
-| CanonicalCommitCursor | D; one Brain authority | Commit ordering/audit cursor; not a fence or registration sequence |
+| CanonicalCommitCursor | D; one tenant/shard partition | Partition-scoped commit ordering/audit cursor `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`; cross-partition incomparable (per `system-boundaries.md` §§15.6–15.8); not a fence or registration sequence |
 | AttemptId / LeaseId / DerivationRunId | E | Attempt, lease and derivation execution identities; never replace WorkItemId |
 
 No arithmetic, numeric comparison, casting or substitution is permitted between ProducerRegistrationSequence, CanonicalCommitCursor, AggregateRevision, LifecycleEventCursor, ForgetFenceGeneration, PermissionEpoch, IndexWatermark or ContextVersion. D evaluates typed fence coverage/freshness for exact target lineage. I evaluates current permission validity.
