@@ -23,8 +23,89 @@ DDL_OWNERS = (
     "crates/memory-event-store-sqlite",
 )
 RUNTIME_CRATE = "crates/memory-runtime"
-SQLITE_DDL_RE = re.compile(r"\bCREATE\s+(?:VIRTUAL\s+)?TABLE\b", re.IGNORECASE)
+SQLITE_DDL_RE = re.compile(
+    r"\bCREATE\s+(?:TEMP(?:ORARY)?\s+|VIRTUAL\s+)?TABLE\b", re.IGNORECASE
+)
 CRATE_ROW_RE = re.compile(r"^\|\s*`([^`]+)`\s*\|(.*)$", re.MULTILINE)
+
+
+def _strip_rust_comments(source: str) -> str:
+    """Strip Rust // line and nested /* ... */ block comments while preserving literals."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        if ch == "/" and i + 1 < n and source[i + 1] == "/":
+            nl = source.find("\n", i + 2)
+            if nl == -1:
+                break
+            out.append("\n")
+            i = nl + 1
+            continue
+        if ch == "/" and i + 1 < n and source[i + 1] == "*":
+            depth = 1
+            i += 2
+            while i < n and depth > 0:
+                if source[i] == "/" and i + 1 < n and source[i + 1] == "*":
+                    depth += 1
+                    i += 2
+                elif source[i] == "*" and i + 1 < n and source[i + 1] == "/":
+                    depth -= 1
+                    i += 2
+                else:
+                    i += 1
+            out.append(" ")
+            continue
+        if ch == "r" and (
+            i == 0
+            or not (source[i - 1].isalnum() or source[i - 1] == "_")
+            or (
+                source[i - 1] in ("b", "c")
+                and (
+                    i == 1
+                    or not (source[i - 2].isalnum() or source[i - 2] == "_")
+                )
+            )
+        ):
+            j = i + 1
+            while j < n and source[j] == "#":
+                j += 1
+            if j < n and source[j] == '"':
+                closing = '"' + "#" * (j - i - 1)
+                end = source.find(closing, j + 1)
+                if end == -1:
+                    out.append(source[i:])
+                    break
+                end += len(closing)
+                out.append(source[i:end])
+                i = end
+                continue
+        if ch == '"':
+            j = i + 1
+            while j < n:
+                if source[j] == "\\" and j + 1 < n:
+                    j += 2
+                elif source[j] == '"':
+                    j += 1
+                    break
+                else:
+                    j += 1
+            out.append(source[i:j])
+            i = j
+            continue
+        if ch == "'":
+            if i + 3 < n and source[i + 1] == "\\" and source[i + 3] == "'":
+                out.append(source[i : i + 4])
+                i += 4
+                continue
+            if i + 2 < n and source[i + 1] != "'" and source[i + 2] == "'":
+                out.append(source[i : i + 3])
+                i += 3
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 
 
 def _extract_section(text: str, heading: str, next_heading_prefix: str) -> str:
@@ -35,7 +116,9 @@ def _extract_section(text: str, heading: str, next_heading_prefix: str) -> str:
     section_start = start + len(heading)
     next_section = text.find(next_heading_prefix, section_start)
     if next_section == -1:
-        return text[section_start:]
+        raise AssertionError(
+            f"Missing required closing section boundary: {next_heading_prefix!r}"
+        )
 
     return text[section_start:next_section]
 
@@ -44,6 +127,10 @@ def _extract_crate_table_rows(section: str) -> dict[str, str]:
     rows: dict[str, str] = {}
     for match in CRATE_ROW_RE.finditer(section):
         member_name = match.group(1).strip()
+        if member_name in rows:
+            raise AssertionError(
+                f"Duplicate crate table row in V3 freeze contract section: {member_name}"
+            )
         rows[member_name] = match.group(2).strip()
     return rows
 
@@ -153,6 +240,14 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
             ("architecture-freeze-v3-contract.en.md", self.v3_en_rows),
             ("architecture-freeze-v3-contract.md", self.v3_zh_rows),
         ):
+            with self.subTest(contract=label, check="exact_member_set"):
+                self.assertEqual(
+                    set(rows),
+                    set(expected_members),
+                    f"Frozen 14-crate table in {label} must match workspace members "
+                    f"exactly (extra={sorted(set(rows) - set(expected_members))}, "
+                    f"missing={sorted(set(expected_members) - set(rows))})",
+                )
             for member_name in expected_members:
                 with self.subTest(contract=label, member=member_name):
                     self.assertIn(
@@ -217,7 +312,8 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
                 continue
 
             for rs_file in src_dir.rglob("*.rs"):
-                if SQLITE_DDL_RE.search(rs_file.read_text(encoding="utf-8")):
+                stripped = _strip_rust_comments(rs_file.read_text(encoding="utf-8"))
+                if SQLITE_DDL_RE.search(stripped):
                     ddl_crates.add(relative_path)
                     break
 
@@ -249,6 +345,42 @@ class RoadmapCrateTopologyTests(unittest.TestCase):
                     runtime_deps,
                     f"{RUNTIME_CRATE}/Cargo.toml must not depend on {forbidden_dep}",
                 )
+
+    def test_strip_rust_comments_and_sqlite_ddl_regex_self_checks(self):
+        commented_only = (
+            "// CREATE TABLE false_positive_line (id INT);\n"
+            "/* CREATE VIRTUAL TABLE false_positive_block USING fts5(body); */\n"
+            "/* outer /* CREATE TEMPORARY TABLE nested_block (id INT); */ still_comment */\n"
+            "const QUOTE: char = '\"';\n"
+            "// CREATE TEMP TABLE after_char_quote (id INT);\n"
+        )
+        self.assertIsNone(SQLITE_DDL_RE.search(_strip_rust_comments(commented_only)))
+
+        for label, snippet in (
+            ("plain_table", 'const SQL: &str = "CREATE TABLE t (id INT);";'),
+            ("temp_table", 'const SQL: &str = "CREATE TEMP TABLE t (id INT);";'),
+            (
+                "temporary_table",
+                'const SQL: &str = r#"CREATE TEMPORARY TABLE t (id INT); // not a rust comment"#;',
+            ),
+            (
+                "virtual_table",
+                'const SQL: &str = "CREATE VIRTUAL TABLE t USING fts5(x); /* not a rust comment */";',
+            ),
+        ):
+            with self.subTest(case=label):
+                self.assertIsNotNone(
+                    SQLITE_DDL_RE.search(_strip_rust_comments(snippet)),
+                    f"Expected SQLITE_DDL_RE to match {label}",
+                )
+
+    def test_section_and_table_extractors_fail_closed(self):
+        with self.assertRaises(AssertionError):
+            _extract_section("## A\ncontent without next heading", "## A", "\n## B ")
+        with self.assertRaises(AssertionError):
+            _extract_crate_table_rows(
+                "| `memory-domain` | first |\n| `memory-domain` | duplicate |\n"
+            )
 
 
 if __name__ == "__main__":
