@@ -54,15 +54,15 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P2
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：6c526227c99d8ba7ea92ed5dd5802ca22596a005
+- 源文件版本：f333d17d520658ec07ad95c85f99fbdaef384a66
 - 对应英文：[Part 2 — Derivative Visibility, Evidence, Fault Matrix and Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 2 部分，对应源文件第 6–11 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（80,203 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
 - 覆盖源规范第 6–11 节
 
 ## 6. 派生物可见性的原子边界
 
-Artifact 对消费者可见的状态，与最终 Fence/Permission 决策必须具有同一个外部可观察的线性化点。D 拥有语义规则；Storage/Consistency 必须指定并验证具体实现。
+Artifact 对消费者可见的状态，与最终 Fence/Permission 决策必须具有同一个外部可观察的线性化点。Owner D 治理语义规则与串行化契约；在 Owner D 与 Owner I 治理下，物理存储执行角色指定具体实现并提供一致性证据（Owner A–I 之外不存在第十 Owner）。
 
 1. Staged Artifact 默认保持 Private；任何面向消费者的 Index、Outbox、Cache、Canonical Read 或 Context Input 都不得枚举它。
 2. D Dependency Registration 必须在 Publication 前持久化 Artifact Identity 和每条直接/传递 Source Edge。

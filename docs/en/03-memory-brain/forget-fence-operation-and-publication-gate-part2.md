@@ -54,15 +54,15 @@ document_metadata:
 
 - Document ID: D-FORGET-GATE-001-P2
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 6c526227c99d8ba7ea92ed5dd5802ca22596a005
+- Source revision: f333d17d520658ec07ad95c85f99fbdaef384a66
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 2 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to source sections 6–11. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (77,668 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (80,203 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [Part 2 — 可见性边界、证据、故障矩阵与裁决](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - Source sections: 6–11
 
 ## 6. Derivative visibility atomic boundary
 
-Artifact consumer-visible state and final fence/permission decision must have one externally observable linearization point. D owns the semantic rule; Storage/Consistency must nominate and validate the realization.
+Artifact consumer-visible state and final fence/permission decision must have one externally observable linearization point. Owner D governs the semantic rule and serialization contract; under Owners D and I governance, the physical storage execution role nominates and provides conformance evidence for the physical realization (no tenth Owner exists outside Owners A–I).
 
 1. Staged artifact is private by default; no consumer-facing index, outbox, cache, canonical read or Context input can enumerate it.
 2. D dependency registration durably commits artifact identity and every direct/transitive source edge before publication.

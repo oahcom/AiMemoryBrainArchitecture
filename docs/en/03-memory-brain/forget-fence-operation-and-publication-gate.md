@@ -54,7 +54,7 @@ document_metadata:
 - Document ID: D-FORGET-GATE-001
 - Version: 1.0 (split bilingual companion)
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 6c526227c99d8ba7ea92ed5dd5802ca22596a005
+- Source revision: f333d17d520658ec07ad95c85f99fbdaef384a66
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md).
 - Chinese counterpart: [Forget Fence Operation and Publication Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - Status: D semantic contract DECIDED; E/Storage enforcement, I authorization freshness and cross-module conformance OPEN
@@ -65,7 +65,7 @@ The complete original source document exists at:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-At baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, this root-level canonical source artifact is 77,668 bytes and 626 lines (`wc -l`). Its metadata declares `canonical_status: Canonical` and `normative_status: Informative`. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
+At baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, this root-level canonical source artifact is 80,203 bytes and 626 lines (`wc -l`). Its metadata declares `canonical_status: Canonical` and `normative_status: Informative`. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
 
 The four documents linked below are bilingual split reading derivatives of that complete canonical source artifact. They reorganize the source material into parallel reading parts. They do not replace the root-level canonical source artifact or independently establish a new canonical authority.
 

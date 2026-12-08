@@ -54,7 +54,7 @@ document_metadata:
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：6c526227c99d8ba7ea92ed5dd5802ca22596a005
+- 源文件版本：f333d17d520658ec07ad95c85f99fbdaef384a66
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：D 语义契约为 DECIDED；E/Storage 执行、I 授权新鲜度和跨模块 Conformance 仍为 OPEN
@@ -65,7 +65,7 @@ document_metadata:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-在基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，该根级 canonical source artifact 为 77,668 字节、626 行（`wc -l`）。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
+在基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，该根级 canonical source artifact 为 80,203 字节、626 行（`wc -l`）。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
 
 下方链接的四份文档是该完整 canonical source artifact 的双语拆分阅读派生件。它们将源材料组织为并行阅读的四个部分，不替代根级 canonical source artifact，也不独立建立新的 canonical authority。
 

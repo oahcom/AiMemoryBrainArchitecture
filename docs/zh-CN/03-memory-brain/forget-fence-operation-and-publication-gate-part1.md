@@ -54,10 +54,10 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P1
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：6c526227c99d8ba7ea92ed5dd5802ca22596a005
+- 源文件版本：f333d17d520658ec07ad95c85f99fbdaef384a66
 - 对应英文：[Part 1 — Forget Fence Atomicity, Producer Admission and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 1 部分，对应源文件第 1–5 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（80,203 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
 - 覆盖源规范第 1–5 节
 
 ## 1. 规范性不变量
@@ -151,7 +151,7 @@ ProducerRegistrationSequence、CanonicalCommitCursor、AggregateRevision、Lifec
 - **幂等：** 相同 PublicationOperationId + 相同 Digest 返回原 Receipt/Outcome。相同 Key + 不同 Digest 返回 IDEMPOTENCY_CONFLICT。ACK 丢失时按同 Operation ID 查询；不确定 Commit 时绝不创建新 Key。
 - **错误：** DEPENDENCY_NOT_DURABLE、REGISTRATION_NOT_DURABLE、WORK_NOT_ACTIVE、ATTEMPT_STALE、LEASE_STALE、FENCE_ADVANCED_OR_COVERS_ANCESTOR、FENCE_UNKNOWN、PERMISSION_EPOCH_STALE_OR_REVOKED、SCOPE_MISMATCH、ARTIFACT_ALREADY_PUBLISHED、IDEMPOTENCY_CONFLICT、STORAGE_ATOMICITY_UNAVAILABLE。
 - **线性化点：** 单个持久化 Visibility Commit；在该点校验当前 D Fence 和 Dependency/Registration State、I Authorization 是否当前有效，并使 Artifact 可见。Fence Installation 与该 Commit 必须在同一个 Consistency Domain 串行化。如果 Publish 获胜，Artifact 在 Fence 前可见，且必须纳入 Dependency/Barrier Inventory；如果 Fence 获胜，Publication 被拒绝。成功 Gate Receipt 不能先于独立 Visibility Write。
-- **Storage 要求：** 首选语义是一个 Atomic Transaction/CAS 同时覆盖 Gate Validation 和 Visibility Marker。如果 Store 分离，Storage/Consistency 必须定义并证明等价协议：持久化 Hidden Prepare；Fence/Permission Validation 绑定 Prepare；Commit Token/Record 与 Visibility CAS 原子消费；Recovery 使不确定 Artifact 保持隐藏；Fence Installation 与同一个 Commit Decision 串行化。Fence 推进后仍可重放的 Token，或未协调的 Check-then-write，均无效。
+- **Storage 要求：** 首选语义是一个 Atomic Transaction/CAS 同时覆盖 Gate Validation 和 Visibility Marker。如果 Store 分离，在 Owner D 与 Owner I 治理下，物理存储执行角色必须提供并证明满足 D 语义契约的等价协议：持久化 Hidden Prepare；Fence/Permission Validation 绑定 Prepare；Commit Token/Record 与 Visibility CAS 原子消费；Recovery 使不确定 Artifact 保持隐藏；Fence Installation 与同一个 Commit Decision 串行化。Fence 推进后仍可重放的 Token，或未协调的 Check-then-write，均无效。
 - **Permission 规则：** 按 I 的权威语义检查 PermissionEpoch 当前有效性/相等性；绝不与 FenceGeneration 做数值比较。如果 I 无法在 Visibility Boundary 提供当前 Decision，则 Fail-closed。
 - **Lineage 规则：** 检查每个 Source Ancestor 和 Target Scope，而不只是直接 Parent/Artifact ID。新的 Artifact ID 或 Recompile 不能重置 Lineage 资格。
 

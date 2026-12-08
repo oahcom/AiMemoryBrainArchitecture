@@ -51,10 +51,10 @@ document_metadata:
 # Forget Fence Atomicity, Producer Admission and Publication Gate
 
 **Owner:** Session D — Memory Brain Principal Architect  
-**Status:** D operation semantics DECIDED; D/E interface schema, Storage/Consistency realization and cross-owner conformance OPEN.  
+**Status:** D operation semantics DECIDED; D/E interface schema, physical storage execution realization under Owners D/I governance, and cross-owner conformance OPEN.
 **Addresses:** CR-P1-01, D-REV-P1-003.
 
-D owns canonical ForgetOperation, ForgetFence, producer-registration/barrier ledger, dependency inventory semantics and canonical publication eligibility. E owns compiler work/attempt/lease/retry/DLQ/replay state and invokes these contracts. I owns authenticated identity, authorization and PermissionEpoch. Storage/Consistency owns physical atomicity/serialization only when explicitly assigned and validated. H owns wire/Adapter ACK; F owns index behavior; G owns Context behavior.
+D owns canonical ForgetOperation, ForgetFence, producer-registration/barrier ledger, dependency inventory semantics, canonical transaction/Fence/Cursor serialization, and canonical publication eligibility. E owns compiler work/attempt/lease/retry/DLQ/replay state and invokes these contracts. I owns authenticated identity, authorization, PermissionEpoch, anti-rollback Witness governance, and restore anti-rollback adjudication. No tenth Owner exists outside Owners A–I; physical storage execution provides execution and conformance evidence under Owners D and I contracts. H owns wire/Adapter ACK; F owns index behavior; G owns Context behavior.
 
 > This document specifies operation-level semantics and observable evidence. It does not assert that callable D APIs, a database transaction, lock, CAS, distributed coordinator or production implementation already exists.
 
@@ -149,7 +149,7 @@ The names below are normative semantic operations, not assertions that public AP
 - **Idempotency:** same PublicationOperationId + same digest returns original receipt/outcome. Same key + changed digest returns IDEMPOTENCY_CONFLICT. Lost ACK is resolved by lookup of same operation ID; never issue a new key for uncertain commit.
 - **Errors:** DEPENDENCY_NOT_DURABLE, REGISTRATION_NOT_DURABLE, WORK_NOT_ACTIVE, ATTEMPT_STALE, LEASE_STALE, FENCE_ADVANCED_OR_COVERS_ANCESTOR, FENCE_UNKNOWN, PERMISSION_EPOCH_STALE_OR_REVOKED, SCOPE_MISMATCH, ARTIFACT_ALREADY_PUBLISHED, IDEMPOTENCY_CONFLICT, STORAGE_ATOMICITY_UNAVAILABLE.
 - **Linearization point:** single durable visibility commit at which current D fence and dependency/registration state are validated, I authorization is current/valid, and artifact becomes visible. Fence installation and this commit must serialize in the same consistency domain. If Publish wins, artifact is visible before fence and must be in dependency/barrier inventory. If Fence wins, publication is rejected. No successful gate receipt may precede an independent visibility write.
-- **Storage requirement:** preferred semantics are one atomic transaction/CAS spanning gate validation and visibility marker. If stores are separate, Storage/Consistency must specify and prove equivalent protocol: durable hidden prepare; fence/permission validation bound to prepare; commit token/record atomically consumed with visibility CAS; recovery keeps ambiguous artifacts hidden; fence installation serializes against same commit decision. A token replayable after fence advancement, or uncoordinated check-then-write, is invalid.
+- **Storage requirement:** preferred semantics are one atomic transaction/CAS spanning gate validation and visibility marker. If stores are separate, the physical storage execution role under Owners D and I governance must provide and prove an equivalent protocol satisfying D's semantic contract: durable hidden prepare; fence/permission validation bound to prepare; commit token/record atomically consumed with visibility CAS; recovery keeps ambiguous artifacts hidden; fence installation serializes against same commit decision. A token replayable after fence advancement, or uncoordinated check-then-write, is invalid.
 - **Permission rule:** PermissionEpoch is checked for current validity/equality under I's authoritative semantics, never numerically compared with FenceGeneration. If I cannot provide a current decision at visibility boundary, fail closed.
 - **Lineage rule:** check every source ancestor and target scope, not merely immediate parent/artifact ID. New artifact ID or recompile cannot reset lineage eligibility.
 
@@ -204,7 +204,7 @@ There is no valid result in which accepted registration is absent from captured 
 
 ## 6. Derivative visibility atomic boundary
 
-Artifact consumer-visible state and final fence/permission decision must have one externally observable linearization point. D owns the semantic rule; Storage/Consistency must nominate and validate the realization.
+Artifact consumer-visible state and final fence/permission decision must have one externally observable linearization point. Owner D governs the semantic rule and serialization contract; under Owners D and I governance, the physical storage execution role nominates and provides conformance evidence for the physical realization (no tenth Owner exists outside Owners A–I).
 
 1. Staged artifact is private by default; no consumer-facing index, outbox, cache, canonical read or Context input can enumerate it.
 2. D dependency registration durably commits artifact identity and every direct/transitive source edge before publication.
