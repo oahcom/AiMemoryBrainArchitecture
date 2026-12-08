@@ -120,7 +120,7 @@ Lifecycle 不是可变列权威：追加式 LifecycleEvent Stream 才是权威�
 - 没有明确授权共享时，不接受跨 Scope 引用。
 - Projection 滞后不改变 Canonical Truth。
 - LifecycleEvent 是唯一状态转换权威（解决 DM-008 候选）。
-- Forget 不得静默改写历史；受治理擦除使 Payload 不可用，且仅保留已冻结的**非可重建 Tombstone 字段集合**（`tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`i_permission_epoch`、`created_at_utc`、`tombstone_retention_ttl`——零明文、零可逆载荷/向量/片段）。为防止旧备份恢复导致僵尸数据复活，保留期不变量 **`tombstone_retention_ttl > max_backup_retention_ttl`** MUST 严格成立，其中 `max_backup_retention_ttl` 由 **Owner I** 权威保留策略定义并由可验证备份目录证据背书，指所有受治理备份/快照/归档/法定保留类别的显式有限正数最大保留上限（`max(...)`，见 `09-security-governance/forget-anti-rollback-recovery-addendum.md`）：凡保留上限未知/无上界/缺少目录证据的配置，或备份龄期 `>= tombstone_retention_ttl`（或对应 Tombstone 已被清理）的恢复候选，MUST fail closed 并保持隔离。
+- Forget 不得静默改写历史；受治理擦除使 Payload 不可用，且仅保留已冻结的**非可重建 Tombstone 字段集合**（`tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`i_permission_epoch`、`created_at_utc`、`tombstone_retention_ttl`——零明文、零可逆载荷/向量/片段）。为防止旧备份恢复导致僵尸数据复活，D/I 联合保留期不变量 **`tombstone_retention_ttl > max_backup_retention_ttl`**（**待 D/I 联合验收（Pending Joint D/I Ratification）**，不由 Owner D 单方面宣称 `DECIDED`）MUST 严格成立，其中 `max_backup_retention_ttl` 由 **Owner I** 权威保留策略定义并由可验证备份目录证据背书，指所有受治理备份/快照/归档/法定保留类别的显式有限正数最大保留上限（`max(...)`，见 `09-security-governance/forget-anti-rollback-recovery-addendum.md`）：凡保留上限未知/无上界/缺少目录证据的配置，或备份龄期 `>= tombstone_retention_ttl`（或对应 Tombstone 已被清理）的恢复候选，MUST fail closed 并保持隔离。
 
 ## 10. 接口
 
@@ -172,7 +172,8 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 - CANDIDATE：稳定 Claim ID + 不可变 ClaimRevision；需与 E/F/G 确认。
 - OPEN：Transaction/Outbox 实现及原子性保证。
 - DECIDED：`CanonicalCommitCursor` 仅定义 tenant/shard 分区内的偏序；不同分区的游标不可比较（详见 `01-system-architecture/system-boundaries.md` §15.6–§15.8 与 `03-memory-brain/commit-cursor-semantics.md` §10）。
-- DECIDED（Phase 1 非可重建 Tombstone 契约）：已冻结非可重建 Tombstone 字段集合与 `tombstone_retention_ttl > max_backup_retention_ttl` 防复活不变量（§9）；特定法域的法定保留期覆盖规则仍由 Owner I 策略治理。
+- DECIDED（Phase 1 D 域非可重建 Tombstone 字段集合）：已冻结非可重建 Tombstone 字段集合（§9）。
+- 待 D/I 联合验收（Pending Joint D/I Ratification，跨权威防复活保留期不变量）：`tombstone_retention_ttl > max_backup_retention_ttl`（§9）处于**待 D/I 联合验收（Pending Joint D/I Ratification）**状态，不由 Owner D 单方面宣称 `DECIDED`；特定法域的法定保留期覆盖规则仍由 Owner I 策略治理。
 - TO_VALIDATE：Storage Engine、Snapshot 周期、读写和恢复基准。
 
 ## Phase 3 整改 — 规范 Cursor 边界
