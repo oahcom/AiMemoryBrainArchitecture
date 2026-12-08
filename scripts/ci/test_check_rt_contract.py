@@ -271,7 +271,14 @@ class RtContractTests(unittest.TestCase):
                     "attempts": [{
                         "target": target_path,
                         "exit_code": 0,
-                        "stdout": "test rt04_evidence_construction_rejected ... ok\nRT04_EVIDENCE_CONSTRUCTION_REJECTED\n",
+                        "stdout": (
+                            "running 1 test\n"
+                            "test rt04_evidence_construction_rejected ... ok\n\n"
+                            "successes:\n\n"
+                            "---- rt04_evidence_construction_rejected stdout ----\n"
+                            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+                            "test result: ok. 1 passed; 0 failed\n"
+                        ),
                         "stderr": "",
                     }],
                 }
@@ -341,7 +348,14 @@ class RtContractTests(unittest.TestCase):
                     "attempts": [{
                         "target": target_path,
                         "exit_code": 0,
-                        "stdout": "test rt04_evidence_construction_rejected ... ok\nRT04_EVIDENCE_CONSTRUCTION_REJECTED\n",
+                        "stdout": (
+                            "running 1 test\n"
+                            "test rt04_evidence_construction_rejected ... ok\n\n"
+                            "successes:\n\n"
+                            "---- rt04_evidence_construction_rejected stdout ----\n"
+                            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+                            "test result: ok. 1 passed; 0 failed\n"
+                        ),
                         "stderr": "",
                     }],
                 }
@@ -896,6 +910,74 @@ class RtContractTests(unittest.TestCase):
         self.assertEqual(code, EXIT_PASS)
         self.assertEqual(counts["PASS"], 1)
         self.assertEqual(counts["unexpected_unverified"], 0)
+
+    def test_single_selector_without_stdout_block_rejects_external_marker(self):
+        external_only = (
+            "running 1 test\n"
+            "test rt04_evidence_construction_rejected ... ok\n"
+            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n"
+            "test result: ok. 1 passed; 0 failed\n"
+        )
+        scoped, passed = _scope_test_output(
+            "rt_04.rs", "rt04_evidence_construction_rejected", external_only
+        )
+        self.assertTrue(passed)
+        self.assertNotIn("RT04_EVIDENCE_CONSTRUCTION_REJECTED", scoped)
+
+        registry, report = self._build_rt04_registry_and_report(rt04_stdout=external_only)
+        code, counts = self._reconcile_mock_report(registry, report, "report-no-block.json")
+        self.assertEqual(code, EXIT_FAIL)
+        self.assertEqual(counts["unexpected_unverified"], 1)
+
+    def test_evaluate_gate_rejects_unattributed_rust_selector_marker(self):
+        import check_rt_contract
+        target_path = "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
+        full = self.root / target_path
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text("// fixture\n", encoding="utf-8")
+        gate = self.gate(
+            "RT-04",
+            command=[
+                "cargo",
+                "test",
+                "--offline",
+                "--manifest-path",
+                "crates/bmcp-server/Cargo.toml",
+                "--test",
+                "rt_04_evidence_construction",
+                "rt04_evidence_construction_rejected",
+                "--",
+                "--exact",
+                "--show-output",
+            ],
+            marker="RT04_EVIDENCE_CONSTRUCTION_REJECTED",
+            coverage_complete=True,
+            required_paths=[target_path],
+        )
+        original_run = check_rt_contract.subprocess.run
+        original_avail = check_rt_contract._is_executable_available
+        try:
+            check_rt_contract._is_executable_available = lambda _exe: True
+            check_rt_contract.subprocess.run = lambda *args, **kwargs: type(
+                "Completed",
+                (),
+                {
+                    "returncode": 0,
+                    "stdout": (
+                        "running 1 test\n"
+                        "test rt04_evidence_construction_rejected ... ok\n"
+                        "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n"
+                        "test result: ok. 1 passed; 0 failed\n"
+                    ),
+                    "stderr": "",
+                },
+            )()
+            res = evaluate_gate(gate, self.root, self.exclusions, timeout=3)
+        finally:
+            check_rt_contract.subprocess.run = original_run
+            check_rt_contract._is_executable_available = original_avail
+        self.assertEqual(res["state"], "UNVERIFIED")
+        self.assertIn("marker was not observed", res["reason"])
 
 
 if __name__ == "__main__":

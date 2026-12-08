@@ -501,15 +501,12 @@ def _scope_test_output(target, selector, stdout):
                 break
 
         matching_result_lines = []
-        has_other_passed = False
         for line in lines[:boundary_idx]:
             match = _RUST_TEST_OK_RE.match(line)
             if not match:
                 continue
             if _rust_name_matches_selector(match.group(1), selector):
                 matching_result_lines.append(line)
-            else:
-                has_other_passed = True
 
         if not matching_result_lines:
             return "", False
@@ -545,9 +542,7 @@ def _scope_test_output(target, selector, stdout):
                 scoped.extend(matching_blocks[0])
             return "\n".join(scoped), True
 
-        if has_other_passed:
-            return "\n".join(matching_result_lines), True
-        return stdout, True
+        return "\n".join(matching_result_lines), True
 
     if target.endswith(".py"):
         selector_re = re.compile(
