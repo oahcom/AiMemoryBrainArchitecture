@@ -408,6 +408,66 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
     }
 
 
+def _extract_command_target_and_selector(command):
+    """Extract the canonical test target path and optional case selector from a contract command."""
+    if not isinstance(command, list) or not command:
+        return None, None
+    if command[0] == "cargo" and "test" in command[1:3]:
+        manifest = None
+        test_stem = None
+        test_index = None
+        i = 0
+        while i < len(command):
+            token = command[i]
+            if token == "--manifest-path" and i + 1 < len(command):
+                manifest = command[i + 1]
+                i += 2
+                continue
+            if token == "--test" and i + 1 < len(command):
+                test_stem = command[i + 1]
+                test_index = i + 2
+                i += 2
+                continue
+            i += 1
+        if not manifest or not test_stem:
+            return None, None
+        manifest_dir = Path(manifest).parent.as_posix()
+        target = f"tests/{test_stem}.rs" if manifest_dir in ("", ".") else f"{manifest_dir}/tests/{test_stem}.rs"
+        selector = None
+        for token in command[test_index:]:
+            if token == "--":
+                break
+            if not token.startswith("-"):
+                selector = token
+                break
+        return target, selector
+
+    if "pytest" in command:
+        for token in command:
+            if token.startswith("-"):
+                continue
+            if ".py::" in token:
+                file_part, selector = token.split("::", 1)
+                return file_part, selector.split("::")[-1]
+            if token.endswith(".py"):
+                return token, None
+    return None, None
+
+
+def _selector_passed_in_output(target, selector, output):
+    if target.endswith(".rs"):
+        return re.search(
+            r"(?m)^test\s+(?:\S+::)?" + re.escape(selector) + r"\s+\.\.\.\s+ok$",
+            output,
+        ) is not None
+    if target.endswith(".py"):
+        return re.search(
+            r"::" + re.escape(selector) + r"(?:\[[^\]]*\])?\s+PASSED\b",
+            output,
+        ) is not None
+    return False
+
+
 def reconcile_gate_report(registry, report_path, repo_root):
     """Reconcile contract assertions against one same-commit gate execution report."""
     try:
@@ -481,8 +541,7 @@ def reconcile_gate_report(registry, report_path, repo_root):
         elif not isinstance(attempts, list) or not attempts:
             reason = "gate execution report has no recorded process attempts"
         else:
-            targets = set()
-            output_parts = []
+            passed_outputs = {}
             attempts_valid = True
             for attempt in attempts:
                 if not isinstance(attempt, dict):
@@ -503,27 +562,30 @@ def reconcile_gate_report(registry, report_path, repo_root):
                 if not isinstance(target, str) or not isinstance(stdout, str) or not isinstance(stderr, str):
                     attempts_valid = False
                     break
-                targets.add(target)
                 if exit_code == 0:
-                    output_parts.extend((stdout, stderr))
+                    passed_outputs.setdefault(target, []).extend((stdout, stderr))
 
             if not attempts_valid:
                 reason = "gate execution report has incomplete attempt evidence"
             else:
                 required = gate["required_paths"]
-                test_paths = {
-                    path for path in required
-                    if path.endswith((".rs", ".py"))
-                    and ("/tests/" in path or path.startswith("scripts/ci/"))
-                }
-                if not test_paths or not (targets & test_paths):
-                    reason = "gate execution report does not cover the contract test path"
+                cmd_target, cmd_selector = _extract_command_target_and_selector(
+                    gate["command"]
+                )
+                if not cmd_target:
+                    reason = "contract command does not identify a verifiable test target"
+                elif cmd_target not in passed_outputs:
+                    reason = "gate execution report does not cover the contract command target"
                 elif any(not (root / path).is_file() for path in required):
                     reason = "contract required path is missing"
                 else:
-                    output = "\n".join(output_parts)
+                    target_output = "\n".join(passed_outputs[cmd_target])
                     marker = gate["expected"]["stdout_regex"]
-                    if not re.search(marker, output, re.MULTILINE):
+                    if cmd_selector and not _selector_passed_in_output(
+                        cmd_target, cmd_selector, target_output
+                    ):
+                        reason = "gate execution report did not execute the contract command selector"
+                    elif not re.search(marker, target_output, re.MULTILINE):
                         reason = "expected assertion output marker was not observed in gate report"
                     elif gate["coverage_complete"]:
                         result_state = "PASS"

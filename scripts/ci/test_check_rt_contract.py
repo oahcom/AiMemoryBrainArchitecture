@@ -104,6 +104,7 @@ class RtContractTests(unittest.TestCase):
             self.gate(
                 "RT-{:02d}".format(i),
                 marker="ASSERTION_OK",
+                command=["python3", "-m", "pytest", test_path, "-v"],
                 coverage_complete=(i == 1),
                 required_paths=[test_path],
             )
@@ -165,6 +166,7 @@ class RtContractTests(unittest.TestCase):
             self.gate(
                 "RT-{:02d}".format(i),
                 marker="ASSERTION_OK",
+                command=["python3", "-m", "pytest", test_path, "-v"],
                 coverage_complete=(i == 1),
                 required_paths=[test_path],
             )
@@ -208,6 +210,149 @@ class RtContractTests(unittest.TestCase):
                 "Completed", (), {"stdout": "a" * 40}
             )()
             path = self.root / "report.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code, counts = reconcile_gate_report(registry, path, self.root)
+        finally:
+            check_rt_contract.subprocess.run = original
+        self.assertEqual(code, EXIT_FAIL)
+        self.assertEqual(counts["unexpected_unverified"], 1)
+
+
+    def test_gate_report_reconciliation_rejects_drifted_command_target(self):
+        target_path = "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
+        drifted_path = "crates/bmcp-server/tests/rt_04_other_target.rs"
+        for rel in (target_path, drifted_path):
+            full = self.root / rel
+            full.parent.mkdir(parents=True, exist_ok=True)
+            full.write_text("// fixture\n", encoding="utf-8")
+        gates = []
+        for i in range(1, 21):
+            test_name = "rt_04_other_target" if i == 4 else "rt_04_evidence_construction"
+            gates.append(
+                self.gate(
+                    "RT-{:02d}".format(i),
+                    command=[
+                        "cargo",
+                        "test",
+                        "--offline",
+                        "--manifest-path",
+                        "crates/bmcp-server/Cargo.toml",
+                        "--test",
+                        test_name,
+                        "rt04_evidence_construction_rejected",
+                        "--",
+                        "--exact",
+                    ],
+                    marker="RT04_EVIDENCE_CONSTRUCTION_REJECTED",
+                    coverage_complete=(i == 4),
+                    required_paths=[target_path],
+                )
+            )
+        registry = self.registry(*gates)
+        report = {
+            "schema_version": 2,
+            "commit_sha": "a" * 40,
+            "exit_code": 0,
+            "summary": {
+                "passed": 20,
+                "failed": 0,
+                "not_runnable": 0,
+                "path_missing": 0,
+                "registered_pending": 0,
+            },
+            "gates": [
+                {
+                    "id": "RT-{:02d}".format(i),
+                    "exit_code": 0,
+                    "state": "PASSED",
+                    "attempts": [{
+                        "target": target_path,
+                        "exit_code": 0,
+                        "stdout": "test rt04_evidence_construction_rejected ... ok\nRT04_EVIDENCE_CONSTRUCTION_REJECTED\n",
+                        "stderr": "",
+                    }],
+                }
+                for i in range(1, 21)
+            ],
+        }
+        import check_rt_contract
+        original = check_rt_contract.subprocess.run
+        try:
+            check_rt_contract.subprocess.run = lambda *args, **kwargs: type(
+                "Completed", (), {"stdout": "a" * 40}
+            )()
+            path = self.root / "report-target-drift.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code, counts = reconcile_gate_report(registry, path, self.root)
+        finally:
+            check_rt_contract.subprocess.run = original
+        self.assertEqual(code, EXIT_FAIL)
+        self.assertEqual(counts["unexpected_unverified"], 1)
+
+    def test_gate_report_reconciliation_rejects_drifted_command_selector(self):
+        target_path = "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
+        full = self.root / target_path
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text("// fixture\n", encoding="utf-8")
+        gates = []
+        for i in range(1, 21):
+            selector = "rt04_drifted_selector" if i == 4 else "rt04_evidence_construction_rejected"
+            gates.append(
+                self.gate(
+                    "RT-{:02d}".format(i),
+                    command=[
+                        "cargo",
+                        "test",
+                        "--offline",
+                        "--manifest-path",
+                        "crates/bmcp-server/Cargo.toml",
+                        "--test",
+                        "rt_04_evidence_construction",
+                        selector,
+                        "--",
+                        "--exact",
+                    ],
+                    marker="RT04_EVIDENCE_CONSTRUCTION_REJECTED",
+                    coverage_complete=(i == 4),
+                    required_paths=[target_path],
+                )
+            )
+        registry = self.registry(*gates)
+        report = {
+            "schema_version": 2,
+            "commit_sha": "a" * 40,
+            "exit_code": 0,
+            "summary": {
+                "passed": 20,
+                "failed": 0,
+                "not_runnable": 0,
+                "path_missing": 0,
+                "registered_pending": 0,
+            },
+            "gates": [
+                {
+                    "id": "RT-{:02d}".format(i),
+                    "exit_code": 0,
+                    "state": "PASSED",
+                    "attempts": [{
+                        "target": target_path,
+                        "exit_code": 0,
+                        "stdout": "test rt04_evidence_construction_rejected ... ok\nRT04_EVIDENCE_CONSTRUCTION_REJECTED\n",
+                        "stderr": "",
+                    }],
+                }
+                for i in range(1, 21)
+            ],
+        }
+        import check_rt_contract
+        original = check_rt_contract.subprocess.run
+        try:
+            check_rt_contract.subprocess.run = lambda *args, **kwargs: type(
+                "Completed", (), {"stdout": "a" * 40}
+            )()
+            path = self.root / "report-selector-drift.json"
             path.write_text(json.dumps(report), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
                 code, counts = reconcile_gate_report(registry, path, self.root)
