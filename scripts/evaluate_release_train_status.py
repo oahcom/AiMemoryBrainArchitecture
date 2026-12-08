@@ -55,13 +55,13 @@ class TrainStatusResult:
         }
 
 
-def _check_sort_key(chk: dict[str, Any]) -> tuple[str, str, str, int]:
-    return (
+def _check_sort_key(chk: dict[str, Any]) -> tuple[str, int]:
+    timestamps = (
         str(chk.get("completed_at") or ""),
         str(chk.get("started_at") or ""),
         str(chk.get("created_at") or ""),
-        int(chk.get("id") or 0),
     )
+    return (max(timestamps), int(chk.get("id") or 0))
 
 
 def _has_valid_evidence(comments: list[dict[str, Any]], head_sha: str) -> tuple[bool, str]:
@@ -222,7 +222,7 @@ def evaluate_pr_train_status(
 
 def render_sticky_comment(pr_number: int, head_sha: str, base_ref: str, res: TrainStatusResult) -> str:
     badge_map = {
-        "train:boarding": "🟢 **IN TRAIN / 已进列车 (`train:boarding`)**",
+        "train:boarding": "🟢 **BOARDING READY / 准入就绪待登车 (`train:boarding`)**",
         "train:waiting": "🔵 **WAITING / 未进列车 (`train:waiting`)**",
         "train:blocked": "🔴 **BLOCKED / 不可进列车 (`train:blocked`)**",
     }

@@ -130,7 +130,7 @@ jobs:
           target_label = res["state"]
 
           label_specs = {
-              "train:boarding": ("0e8a16", "Release Train: boarding / integrated"),
+              "train:boarding": ("0e8a16", "Release Train: ready to board (admission gates green)"),
               "train:waiting": ("1d76db", "Release Train: waiting / not yet requested"),
               "train:blocked": ("d93f0b", "Release Train: blocked by admission gate(s)"),
           }
@@ -166,4 +166,19 @@ jobs:
                   ["gh", "api", "-X", "POST", f"repos/{repo}/issues/{pr_num}/comments", "-f", f"body={board_md}"],
                   stdout=subprocess.DEVNULL,
               )
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as sf:
+                  sf.write(board_md + "\n")
+
+          if target_label == "train:blocked":
+              reasons = "; ".join(res.get("blockers") or ["Release train admission gate blocked"])
+              print(f"::error title=Release Train Readiness (train:blocked)::{reasons}")
+              raise SystemExit(1)
+          elif target_label == "train:waiting":
+              reasons = "; ".join(res.get("waiting_reasons") or ["Waiting for boarding readiness"])
+              print(f"::notice title=Release Train Readiness (train:waiting)::{reasons}")
+          else:
+              print("::notice title=Release Train Readiness (train:boarding)::All admission gates green and ready-for-release present.")
           PYEOF

@@ -138,5 +138,53 @@ class TestEvaluateReleaseTrainStatus(unittest.TestCase):
         self.assertIn("Blocking Reasons", md)
 
 
+    def test_newer_in_progress_rerun_overrides_older_success(self) -> None:
+        checks = _all_green_checks()
+        checks[0] = {
+            "id": 100,
+            "name": DEFAULT_REQUIRED_CHECKS[0],
+            "status": "completed",
+            "conclusion": "success",
+            "created_at": "2026-12-08T11:54:00Z",
+            "started_at": "2026-12-08T11:55:00Z",
+            "completed_at": "2026-12-08T12:00:00Z",
+        }
+        checks.append({
+            "id": 200,
+            "name": DEFAULT_REQUIRED_CHECKS[0],
+            "status": "in_progress",
+            "conclusion": None,
+            "created_at": "2026-12-08T12:04:00Z",
+            "started_at": "2026-12-08T12:05:00Z",
+            "completed_at": None,
+        })
+        res = evaluate_pr_train_status(_base_pr(["ready-for-release"]), checks, [_valid_evidence_comment()], behind_by=0)
+        self.assertEqual(res.state, "train:waiting")
+        self.assertEqual(res.checks_summary[DEFAULT_REQUIRED_CHECKS[0]], "IN_PROGRESS")
+
+    def test_newer_queued_rerun_overrides_older_success(self) -> None:
+        checks = _all_green_checks()
+        checks[0] = {
+            "id": 100,
+            "name": DEFAULT_REQUIRED_CHECKS[0],
+            "status": "completed",
+            "conclusion": "success",
+            "created_at": "2026-12-08T11:54:00Z",
+            "started_at": "2026-12-08T11:55:00Z",
+            "completed_at": "2026-12-08T12:00:00Z",
+        }
+        checks.append({
+            "id": 201,
+            "name": DEFAULT_REQUIRED_CHECKS[0],
+            "status": "queued",
+            "conclusion": None,
+            "created_at": "2026-12-08T12:05:00Z",
+            "started_at": None,
+            "completed_at": None,
+        })
+        res = evaluate_pr_train_status(_base_pr(["ready-for-release"]), checks, [_valid_evidence_comment()], behind_by=0)
+        self.assertEqual(res.state, "train:waiting")
+        self.assertEqual(res.checks_summary[DEFAULT_REQUIRED_CHECKS[0]], "QUEUED")
+
 if __name__ == "__main__":
     unittest.main()
