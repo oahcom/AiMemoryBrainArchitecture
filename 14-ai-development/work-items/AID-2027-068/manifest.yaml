@@ -1,0 +1,90 @@
+work_item_id: AID-2027-068
+title: "Revert out-of-scope Rust test change merged by PR #3031"
+class: CODE/TEST
+risk: UNASSESSED
+risk_rationale: >-
+  This is a narrowly scoped test-only revert. It restores one integration-test
+  file to its exact pre-#3031 content and does not alter production Rust
+  implementation, public APIs, CI workflows, or governance scripts. No human
+  Owner risk assessment has been recorded.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: NOT_RECORDED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+
+attribution: >-
+  Implementation and verification performed by the acct5 worker session
+  conversation:6b181094-b64c-83ee-ae02-a4724b211935. The full remote session
+  transcript was not exported because SMC readback was rate-limited; the exact
+  user prompt and visible outputs are recorded in this work item's evidence.
+
+date: "2026-12-08"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-08
+
+scope:
+  objective: >-
+    Remove the out-of-scope Rust test-only change introduced by merged PR
+    #3031 by restoring the affected integration-test file to its exact
+    pre-#3031 content.
+  in_scope:
+    - "Revert commit f9af0ffd77380f34bf6405aa34c4500e55999f7c."
+    - "Restore crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs."
+    - "Add only the dedicated AID-2027-068 manifest and its required prompt/session evidence."
+    - "Validate the targeted Rust integration test and required PR checks."
+  out_of_scope:
+    - "Changing production Rust implementation or public APIs."
+    - "Modifying .github/**, scripts/**, CI gates, or governance policy."
+    - "Changing unrelated work-item manifests or registries beyond the canonical AID claim allocation."
+    - "Merging any PR to main."
+    - "Closing PR #3038, which contains a distinct unmerged correction."
+  acceptance_criteria:
+    - "The reverted Rust test file is byte-identical to its pre-#3031 version."
+    - "The PR diff contains no unrelated source, workflow, or governance changes."
+    - "The targeted Rust integration test passes."
+    - "The required CI checks pass and two distinct cold-start reviews approve the exact PR head."
+    - "Any unrelated baseline CI blockers are documented without weakening their gates."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-068/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-068/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-068/session-evidence.md"
+  implementation: "PR #3065 at 2563ffd91d472bca03f188d10b005cb958cf14df"
+
+documentation:
+  - path: "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2027-068/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-068/prompt-v1.md"
+    relationship: reference
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The one-file revert is implemented in PR #3065 and the targeted Rust
+    integration test passes 4/4. The PR remains draft pending independent
+    cold-start reviews and resolution or explicit L0 disposition of the
+    Pure Architecture Guard conflict and unrelated baseline CI failures.
+  files_changed:
+    - "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs"
+    - "14-ai-development/work-items/AID-2027-068/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-068/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-068/session-evidence.md"
+  tests:
+    - "cargo test -p memory-storage-sqlite --test rt_03_concurrent_forget_read_index -- --nocapture: 4 passed, 0 failed, exit 0."
+    - "git diff --check origin/release/2026-12-08...HEAD: passed."
+    - "Compared reverted file with pre-#3031 commit 63e4f4b83c590ba3c7597352f4486061a0fbc4ff: byte-identical."
+
+session_evidence:
+  - role: "IMPLEMENTER — acct5 worker; one-file revert of PR #3031"
+    issue_refs:
+      - "#3067"
+    implementing_ai_session: "6b181094-b64c-83ee-ae02-a4724b211935"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-068/prompt-v1.md"
+    executed_prompt_sha256: "a20cedcde3d1627220134981c42511bdd073e0ede19ed01d3852157ff0eb7227"
+    executed_prompt_bytes: 4319
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-068/session-evidence.md"
