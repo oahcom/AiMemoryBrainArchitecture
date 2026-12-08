@@ -1,6 +1,6 @@
 # Session role / use case
 
-IMPLEMENTER — acct5 worker for the narrow revert of the Rust test-only change introduced by PR #3031. This work item records the implementation and verification performed for PR #3065. The implementing session reference was observed in the SMC session list as `6b181094-b64c-83ee-ae02-a4724b211935`; the full remote transcript readback was rate-limited and is not claimed as independently exported.
+IMPLEMENTER — acct5 worker for the narrow revert of the Rust test-only change introduced by PR #3031. This work item records the implementation and verification performed for PR #3065. The durable SMC session identifier and full remote transcript were not recorded. The initial remote send job ended with OUTCOME_UNKNOWN, and later readback was rate-limited; no session UUID is claimed.
 
 # Actual AI input
 

@@ -14,10 +14,10 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 
 attribution: >-
-  Implementation and verification performed by the acct5 worker session
-  conversation:6b181094-b64c-83ee-ae02-a4724b211935. The full remote session
-  transcript was not exported because SMC readback was rate-limited; the exact
-  user prompt and visible outputs are recorded in this work item's evidence.
+  Implementation and verification performed in the current ChatGPT worker
+  context. The durable SMC session identifier and full remote transcript were
+  not recorded; the exact user prompt and visible outputs are preserved in
+  this work item's evidence.
 
 date: "2026-12-08"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -79,9 +79,8 @@ implementation:
 
 session_evidence:
   - role: "IMPLEMENTER — acct5 worker; one-file revert of PR #3031"
-    issue_refs:
-      - "#3067"
-    implementing_ai_session: "6b181094-b64c-83ee-ae02-a4724b211935"
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-068/prompt-v1.md"
     executed_prompt_sha256: "a20cedcde3d1627220134981c42511bdd073e0ede19ed01d3852157ff0eb7227"
     executed_prompt_bytes: 4319
