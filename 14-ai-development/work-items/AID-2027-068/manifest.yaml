@@ -19,6 +19,15 @@ attribution: >-
   not recorded; the exact user prompt and visible outputs are preserved in
   this work item's evidence.
 
+prompt_file: "14-ai-development/work-items/AID-2027-068/prompt-v1.md"
+prompt_sha256: "a20cedcde3d1627220134981c42511bdd073e0ede19ed01d3852157ff0eb7227"
+prompt_bytes: 4319
+prompt_file_blob_sha: "06514ea8e209692e0a47648415b2a325fe47922b"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
 date: "2026-12-08"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-08
@@ -62,6 +71,8 @@ documentation:
 
 implementation:
   status: IN_PROGRESS
+  implementation_commit_sha: null
+  merge_commit_sha: null
   summary: >-
     The one-file revert is implemented in PR #3065 and the targeted Rust
     integration test passes 4/4. The PR remains draft pending independent
@@ -76,6 +87,17 @@ implementation:
     - "cargo test -p memory-storage-sqlite --test rt_03_concurrent_forget_read_index -- --nocapture: 4 passed, 0 failed, exit 0."
     - "git diff --check origin/release/2026-12-08...HEAD: passed."
     - "Compared reverted file with pre-#3031 commit 63e4f4b83c590ba3c7597352f4486061a0fbc4ff: byte-identical."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Pending two distinct cold-start reviews and exact-head AIMBA_REVIEW_EVIDENCE."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
 
 session_evidence:
   - role: "IMPLEMENTER — acct5 worker; one-file revert of PR #3031"
