@@ -216,6 +216,13 @@ def resolve_binding(
     problems: list[str] = []
     claim = record.get("claim")
     recorded = claim.get("pull_request_number") if isinstance(claim, dict) else None
+    if recorded is not None and (
+        isinstance(recorded, bool) or not isinstance(recorded, int) or recorded <= 0
+    ):
+        problems.append(
+            f"claim.pull_request_number {recorded!r} is not a positive integer"
+        )
+        return None, problems
 
     released = [
         event

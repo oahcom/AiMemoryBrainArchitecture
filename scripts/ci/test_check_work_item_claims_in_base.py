@@ -269,6 +269,19 @@ class InBaseClaimEventResolutionTests(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("CLAIM_INVALID", output)
 
+    def test_boolean_recorded_pr_cannot_bypass_pr_bound_for_pr_1(self) -> None:
+        """Regression: True == 1 in Python must not bypass resolve_binding()."""
+        claim_sha, head = self._setup_base_and_touch({"pull_request_number": True})
+        self.fixture.write_event(
+            self.AID,
+            "20261201T100000Z-bool11111111",
+            self._event("20261201T100000Z-bool11111111", 1, claim_sha),
+        )
+        code, output = self._check(head, pr_states={1: "MERGED"})
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_INVALID", output)
+        self.assertIn("not a positive integer", output)
+
     def test_mismatched_claim_ref_sha_event_is_ignored(self) -> None:
         _claim_sha, head = self._setup_base_and_touch(
             {"pull_request_number": self.OLD_PR}
