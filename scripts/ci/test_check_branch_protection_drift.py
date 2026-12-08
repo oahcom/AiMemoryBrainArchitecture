@@ -204,7 +204,7 @@ class BranchProtectionDriftTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("RESULT: FAIL", out)
 
-    def test_graphql_fallback_exact_match_passes(self) -> None:
+    def test_graphql_fallback_with_unverifiable_fields_returns_exit_two(self) -> None:
         doc = _make_baseline_doc()
         contexts = doc["fingerprint"]["contexts"]
         with tempfile.TemporaryDirectory() as tmp:
@@ -219,9 +219,35 @@ class BranchProtectionDriftTests(unittest.TestCase):
                 payload_fetcher=rest_403,
                 graphql_payload_fetcher=lambda _r, _b, _t: _make_graphql_node(contexts),
             )
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 2)
         self.assertIn("PROTECTION SOURCE: GraphQL branchProtectionRules", out)
-        self.assertIn("RESULT: PASS", out)
+        self.assertIn("INCOMPLETE: unverifiable field(s)", out)
+        self.assertIn("RESULT: INCOMPLETE", out)
+        self.assertNotIn("RESULT: PASS", out)
+
+    def test_graphql_reviews_dict_marks_incomplete_even_without_other_unverifiable(
+        self,
+    ) -> None:
+        doc = _make_baseline_doc()
+        doc["fingerprint"]["required_pull_request_reviews"] = {
+            "required_approving_review_count": 2,
+            "dismiss_stale_reviews": False,
+            "require_code_owner_reviews": False,
+        }
+        live_fp = dict(doc["fingerprint"])
+        live_fp["required_pull_request_reviews"] = True
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            changed, _, _, violations = drift.evaluate_drift(
+                doc["fingerprint"],
+                live_fp,
+                unverifiable=frozenset(),
+                graphql_source=True,
+            )
+        self.assertEqual(changed, 0)
+        self.assertEqual(violations, [])
+        self.assertIn("RESULT: INCOMPLETE", out.getvalue())
+        self.assertNotIn("RESULT: PASS", out.getvalue())
 
     def test_graphql_fallback_tightened_extra_context_fails_closed(self) -> None:
         doc = _make_baseline_doc()
@@ -278,6 +304,79 @@ class BranchProtectionDriftTests(unittest.TestCase):
             )
         self.assertEqual(code, 2)
         self.assertIn("INCOMPLETE:", err)
+
+    def test_missing_token_for_auto_endpoint_short_circuits_without_requests(
+        self,
+    ) -> None:
+        doc = _make_baseline_doc()
+        calls = {"rest": 0, "graphql": 0, "summary": 0}
+
+        def rest_fetcher(_r: str, _b: str, _t: str) -> dict[str, Any]:
+            calls["rest"] += 1
+            raise AssertionError("REST fetcher should not be called without token")
+
+        def gql_fetcher(_r: str, _b: str, _t: str) -> dict[str, Any]:
+            calls["graphql"] += 1
+            raise AssertionError("GraphQL fetcher should not be called without token")
+
+        def summary_fetcher(_r: str, _b: str, _t: str) -> dict[str, Any]:
+            calls["summary"] += 1
+            raise AssertionError("Summary fetcher should not be called without token")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fp_path = self._write_baseline(tmp, doc)
+            code, _, err = self._run_main(
+                ["--fingerprint", fp_path, "--endpoint", "auto"],
+                environ={},
+                payload_fetcher=rest_fetcher,
+                graphql_payload_fetcher=gql_fetcher,
+                summary_payload_fetcher=summary_fetcher,
+            )
+        self.assertEqual(code, 2)
+        self.assertEqual(calls, {"rest": 0, "graphql": 0, "summary": 0})
+        self.assertIn("GITHUB_TOKEN is required for --endpoint auto", err)
+
+    def test_summary_endpoint_observed_drift_returns_exit_one(self) -> None:
+        doc = _make_baseline_doc()
+        drifted_contexts = doc["fingerprint"]["contexts"][:-1]
+        with tempfile.TemporaryDirectory() as tmp:
+            fp_path = self._write_baseline(tmp, doc)
+            code, out, _ = self._run_main(
+                ["--fingerprint", fp_path, "--endpoint", "summary"],
+                environ={},
+                summary_payload_fetcher=lambda _r, _b, _t: _make_summary_payload(
+                    drifted_contexts
+                ),
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("ONLY_BASE (1): Test reachability", out)
+        self.assertIn("RESULT: FAIL", out)
+        self.assertNotIn("RESULT: INCOMPLETE", out)
+
+    def test_degraded_summary_fallback_observed_drift_returns_exit_one(self) -> None:
+        doc = _make_baseline_doc()
+        drifted_contexts = doc["fingerprint"]["contexts"] + ["Injected summary context"]
+        with tempfile.TemporaryDirectory() as tmp:
+            fp_path = self._write_baseline(tmp, doc)
+
+            def rest_403(_r: str, _b: str, _t: str) -> dict[str, Any]:
+                raise cpf.ApiError("HTTP 403", status=403)
+
+            def gql_fail(_r: str, _b: str, _t: str) -> dict[str, Any]:
+                raise cpf.ApiError("GraphQL 403", status=403)
+
+            code, out, _ = self._run_main(
+                ["--fingerprint", fp_path, "--endpoint", "auto"],
+                environ={"GITHUB_TOKEN": "tok"},
+                payload_fetcher=rest_403,
+                graphql_payload_fetcher=gql_fail,
+                summary_payload_fetcher=lambda _r, _b, _t: _make_summary_payload(
+                    drifted_contexts
+                ),
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("ONLY_LIVE (1): Injected summary context", out)
+        self.assertIn("RESULT: FAIL", out)
 
 
 if __name__ == "__main__":

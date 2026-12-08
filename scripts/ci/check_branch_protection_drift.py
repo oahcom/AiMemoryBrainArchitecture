@@ -55,11 +55,22 @@ def print_context_diff(
     return only_base, only_live
 
 
+def _graphql_reviews_incomplete(
+    baseline_fp: dict[str, Any], graphql_source: bool
+) -> bool:
+    """Return True when GraphQL cannot verify full PR review settings (e.g. approval count)."""
+    return graphql_source and isinstance(
+        baseline_fp.get("required_pull_request_reviews"), dict
+    )
+
+
 def evaluate_drift(
     baseline_fp: dict[str, Any],
     live_fp: dict[str, Any],
     unverifiable: frozenset[str] = frozenset(),
     inventory_contexts: list[str] | None = None,
+    *,
+    graphql_source: bool = False,
 ) -> tuple[int, int, int, list[str]]:
     """Compare baseline vs live fingerprint and enforce fail-closed any-change policy.
 
@@ -76,7 +87,24 @@ def evaluate_drift(
     for violation in violations:
         print(violation)
     failed = changed > 0 or bool(violations)
-    print(f"RESULT: {'FAIL' if failed else 'PASS'}")
+    reviews_incomplete = _graphql_reviews_incomplete(baseline_fp, graphql_source)
+    incomplete = bool(unverifiable) or reviews_incomplete
+    if failed:
+        print("RESULT: FAIL")
+    elif incomplete:
+        if unverifiable:
+            print(
+                "INCOMPLETE: unverifiable field(s) prevent full verification: "
+                + ", ".join(sorted(unverifiable))
+            )
+        if reviews_incomplete:
+            print(
+                "INCOMPLETE: GraphQL fallback cannot verify exact "
+                "required_pull_request_reviews details (e.g. approval count)"
+            )
+        print("RESULT: INCOMPLETE")
+    else:
+        print("RESULT: PASS")
     return changed, loosened, tightened, violations
 
 
@@ -151,6 +179,8 @@ def main(
             live_summary = cpf.extract_summary_fingerprint(summary_payload)
             selected_endpoint = "summary"
         else:
+            if not token:
+                raise cpf.ApiError("GITHUB_TOKEN is required for --endpoint auto")
             try:
                 full_payload = payload_fetcher(args.repo, args.branch, token)
             except cpf.ApiError as exc:
@@ -210,11 +240,27 @@ def main(
                 live_full,
                 unverifiable=unverifiable,
                 inventory_contexts=inventory_contexts,
+                graphql_source=graphql_source,
             )
-            return 1 if changed > 0 or violations else 0
+            if changed > 0 or violations:
+                return 1
+            if unverifiable or _graphql_reviews_incomplete(
+                baseline["fingerprint"], graphql_source
+            ):
+                return 2
+            return 0
 
         assert live_summary is not None
-        cpf.compare_summary(baseline["summary_fingerprint"], live_summary, degraded)
+        summary_changed, _, _ = cpf.compare_summary(
+            baseline["summary_fingerprint"], live_summary, degraded
+        )
+        print_context_diff(
+            list(baseline["summary_fingerprint"].get("contexts", [])),
+            list(live_summary.get("contexts", [])),
+        )
+        if summary_changed > 0:
+            print("RESULT: FAIL")
+            return 1
         print("RESULT: INCOMPLETE")
         return 2
 

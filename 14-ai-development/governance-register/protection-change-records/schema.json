@@ -4,7 +4,7 @@
   "title": "Branch Protection Change Record (PCR)",
   "description": "Append-only governance record for branch protection drift and authorized baseline updates (AID-2026-552).",
   "type": "object",
-  "additionalProperties": true,
+  "additionalProperties": false,
   "required": [
     "record_id",
     "change_type",
@@ -88,11 +88,16 @@
     },
     "fingerprint": {
       "type": ["object", "null"],
-      "description": "MUST be absent or null when completeness is partial; MUST include contexts list when completeness is complete.",
+      "description": "MUST be absent or null when completeness is partial; MUST include contexts list and canonical baseline sha256 when completeness is complete.",
+      "additionalProperties": false,
       "properties": {
         "contexts": {
           "type": "array",
           "items": { "type": "string", "minLength": 1 }
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       }
     },
@@ -103,7 +108,34 @@
   "allOf": [
     {
       "if": {
-        "properties": { "attribution": { "const": "unattributable" } }
+        "properties": { "change_type": { "const": "retrospective_unattributed" } },
+        "required": ["change_type"]
+      },
+      "then": {
+        "properties": {
+          "attribution": { "const": "unattributable" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "change_type": {
+            "enum": ["planned_authorized", "emergency_remediation"]
+          }
+        },
+        "required": ["change_type"]
+      },
+      "then": {
+        "properties": {
+          "attribution": { "const": "attributable" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "attribution": { "const": "unattributable" } },
+        "required": ["attribution"]
       },
       "then": {
         "properties": {
@@ -114,11 +146,56 @@
     },
     {
       "if": {
-        "properties": { "completeness": { "const": "partial" } }
+        "properties": { "attribution": { "const": "attributable" } },
+        "required": ["attribution"]
+      },
+      "then": {
+        "properties": {
+          "actor": { "type": "string", "minLength": 1 },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt]\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?([Zz]|\\+00:00|-00:00)$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "completeness": { "const": "partial" } },
+        "required": ["completeness"]
       },
       "then": {
         "properties": {
           "fingerprint": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "completeness": { "const": "complete" } },
+        "required": ["completeness"]
+      },
+      "then": {
+        "required": ["fingerprint"],
+        "properties": {
+          "baseline_contexts_before": { "type": "integer", "minimum": 0 },
+          "baseline_contexts_after": { "type": "integer", "minimum": 0 },
+          "fingerprint": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["contexts", "sha256"],
+            "properties": {
+              "contexts": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
         }
       }
     }

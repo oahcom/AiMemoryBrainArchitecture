@@ -25,11 +25,12 @@ Enforces governance invariants over
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +45,7 @@ DEFAULT_WORK_ITEMS_REL = "14-ai-development/work-items"
 
 RECORD_ID_RE = re.compile(r"^PCR-\d{4}-\d{3,}$")
 WORK_ITEM_ID_RE = re.compile(r"^AID-\d{4}-\d+$")
+SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
 VALID_CHANGE_TYPES = frozenset(
     {
@@ -52,8 +54,52 @@ VALID_CHANGE_TYPES = frozenset(
         "retrospective_unattributed",
     }
 )
+ATTRIBUTABLE_CHANGE_TYPES = frozenset(
+    {
+        "planned_authorized",
+        "emergency_remediation",
+    }
+)
 VALID_ATTRIBUTIONS = frozenset({"attributable", "unattributable"})
 VALID_COMPLETENESS = frozenset({"complete", "partial"})
+PLACEHOLDER_ACTORS = frozenset(
+    {
+        "unknown",
+        "tbd",
+        "n/a",
+        "na",
+        "none",
+        "null",
+        "unattributed",
+        "anonymous",
+        "todo",
+        "-",
+        "?",
+    }
+)
+ALLOWED_RECORD_KEYS = frozenset(
+    {
+        "record_id",
+        "change_type",
+        "attribution",
+        "completeness",
+        "actor",
+        "changed_at",
+        "work_item_id",
+        "related_issue",
+        "reconciliation_pr",
+        "observed_window",
+        "summary",
+        "baseline_contexts_before",
+        "baseline_contexts_after",
+        "contexts_added",
+        "contexts_removed",
+        "fingerprint",
+        "notes",
+    }
+)
+ALLOWED_FINGERPRINT_KEYS = frozenset({"contexts", "sha256"})
+MAX_FUTURE_CLOCK_SKEW = timedelta(minutes=5)
 
 
 class CheckerRuntimeError(Exception):
@@ -69,14 +115,27 @@ def _git(repo_root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _validate_base_ref(base_ref: str) -> str:
+    ref = base_ref.strip()
+    if not ref or ref.startswith("-"):
+        raise CheckerRuntimeError(
+            f"INVALID_BASE_REF: base ref must be non-empty and must not start with '-': {base_ref!r}"
+        )
+    return ref
+
+
 def _git_ref_exists(repo_root: Path, ref: str) -> bool:
-    proc = _git(repo_root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    ref = _validate_base_ref(ref)
+    proc = _git(
+        repo_root, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}"
+    )
     return proc.returncode == 0
 
 
 def _git_show_bytes(repo_root: Path, ref: str, rel_path: str) -> bytes | None:
+    ref = _validate_base_ref(ref)
     proc = subprocess.run(
-        ["git", "-C", str(repo_root), "show", f"{ref}:{rel_path}"],
+        ["git", "-C", str(repo_root), "show", "--end-of-options", f"{ref}:{rel_path}"],
         capture_output=True,
         check=False,
     )
@@ -86,23 +145,76 @@ def _git_show_bytes(repo_root: Path, ref: str, rel_path: str) -> bytes | None:
 
 
 def _git_list_tree_files(repo_root: Path, ref: str, rel_dir: str) -> list[str]:
-    proc = _git(repo_root, "ls-tree", "-r", "--name-only", ref, "--", rel_dir)
+    ref = _validate_base_ref(ref)
+    normalized_dir = rel_dir.strip("/")
+    tree_arg = f"{normalized_dir}/" if normalized_dir else ""
+    proc = _git(
+        repo_root,
+        "ls-tree",
+        "--name-only",
+        "--end-of-options",
+        ref,
+        "--",
+        tree_arg,
+    )
     if proc.returncode != 0:
         return []
-    return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+    results: list[str] = []
+    for line in proc.stdout.splitlines():
+        entry = line.strip()
+        if not entry:
+            continue
+        parent = Path(entry).parent.as_posix()
+        if parent == normalized_dir:
+            results.append(entry)
+    return results
 
 
-def _is_valid_iso_utc(value: Any) -> bool:
+def _resolve_repo_path(repo_root: Path, raw_path: str, label: str) -> tuple[Path, str]:
+    """Resolve a path inside ``repo_root``, rejecting escapes and symlinks."""
+    root = repo_root.resolve()
+    raw = Path(raw_path)
+    candidate = raw if raw.is_absolute() else (root / raw)
+
+    if candidate.is_symlink():
+        raise CheckerRuntimeError(
+            f"PATH_ERROR: {label} must not be a symlink: {raw_path}"
+        )
+    for ancestor in candidate.parents:
+        if ancestor == root:
+            break
+        if ancestor.is_symlink():
+            raise CheckerRuntimeError(
+                f"PATH_ERROR: {label} must not traverse a symlink: {raw_path}"
+            )
+
+    resolved = candidate.resolve(strict=False)
+    if not resolved.is_relative_to(root):
+        raise CheckerRuntimeError(
+            f"PATH_ERROR: {label} escapes repository root: {raw_path}"
+        )
+    rel_posix = resolved.relative_to(root).as_posix()
+    return resolved, rel_posix
+
+
+def _is_valid_iso_utc(value: Any, *, now: datetime | None = None) -> bool:
     if not isinstance(value, str) or not value.strip():
         return False
     raw = value.strip()
-    if raw.endswith("Z"):
+    if "T" not in raw and "t" not in raw:
+        return False
+    if raw.endswith(("Z", "z")):
         raw = raw[:-1] + "+00:00"
     try:
         dt = datetime.fromisoformat(raw)
     except ValueError:
         return False
-    return dt.tzinfo is not None
+    if dt.tzinfo is None or dt.utcoffset() != timedelta(0):
+        return False
+    current = now if now is not None else datetime.now(timezone.utc)
+    if dt > current + MAX_FUTURE_CLOCK_SKEW:
+        return False
+    return True
 
 
 def _is_non_negative_int(value: Any) -> bool:
@@ -113,11 +225,19 @@ def validate_record_data(
     data: Any,
     rel_path: str,
     expected_stem: str,
+    *,
+    now: datetime | None = None,
 ) -> list[str]:
     """Validate a single parsed PCR record dict and return error strings."""
     errors: list[str] = []
     if not isinstance(data, dict):
         return [f"SCHEMA_ERROR: {rel_path}: root must be a YAML mapping"]
+
+    unknown_keys = sorted(set(data) - ALLOWED_RECORD_KEYS)
+    if unknown_keys:
+        errors.append(
+            f"SCHEMA_ERROR: {rel_path}: unexpected top-level field(s): {unknown_keys}"
+        )
 
     record_id = data.get("record_id")
     if not isinstance(record_id, str) or not RECORD_ID_RE.match(record_id):
@@ -157,10 +277,6 @@ def validate_record_data(
     if not isinstance(summary, str) or not summary.strip():
         errors.append(f"SCHEMA_ERROR: {rel_path}: summary must be a non-empty string")
 
-    unattributed = (
-        attribution == "unattributable"
-        or change_type == "retrospective_unattributed"
-    )
     actor = data.get("actor")
     changed_at = data.get("changed_at")
 
@@ -168,8 +284,12 @@ def validate_record_data(
         errors.append(
             f"ATTRIBUTION_ERROR: {rel_path}: retrospective_unattributed records must set attribution: unattributable"
         )
+    if change_type in ATTRIBUTABLE_CHANGE_TYPES and attribution != "attributable":
+        errors.append(
+            f"ATTRIBUTION_ERROR: {rel_path}: {change_type} records must set attribution: attributable"
+        )
 
-    if unattributed:
+    if attribution == "unattributable" and change_type == "retrospective_unattributed":
         if actor is not None:
             errors.append(
                 f"ATTRIBUTION_ERROR: {rel_path}: unattributable record must set actor: null"
@@ -178,14 +298,18 @@ def validate_record_data(
             errors.append(
                 f"ATTRIBUTION_ERROR: {rel_path}: unattributable record must set changed_at: null"
             )
-    elif attribution == "attributable":
+    elif attribution == "attributable" or change_type in ATTRIBUTABLE_CHANGE_TYPES:
         if not isinstance(actor, str) or not actor.strip():
             errors.append(
                 f"ATTRIBUTION_ERROR: {rel_path}: attributable record requires a non-empty actor"
             )
-        if not _is_valid_iso_utc(changed_at):
+        elif actor.strip().lower() in PLACEHOLDER_ACTORS:
             errors.append(
-                f"ATTRIBUTION_ERROR: {rel_path}: attributable record requires an ISO-8601 UTC changed_at"
+                f"ATTRIBUTION_ERROR: {rel_path}: attributable record actor {actor!r} must not be a placeholder"
+            )
+        if not _is_valid_iso_utc(changed_at, now=now):
+            errors.append(
+                f"ATTRIBUTION_ERROR: {rel_path}: attributable record requires a valid non-future ISO-8601 UTC changed_at"
             )
 
     before_count = data.get("baseline_contexts_before")
@@ -206,12 +330,22 @@ def validate_record_data(
                 f"COMPLETENESS_ERROR: {rel_path}: partial record must not carry a fingerprint"
             )
     elif completeness == "complete":
+        if before_count is None:
+            errors.append(
+                f"COMPLETENESS_ERROR: {rel_path}: complete record requires non-null baseline_contexts_before"
+            )
         if not has_fingerprint or not isinstance(data["fingerprint"], dict):
             errors.append(
                 f"COMPLETENESS_ERROR: {rel_path}: complete record must carry a fingerprint mapping"
             )
         else:
-            fp_contexts = data["fingerprint"].get("contexts")
+            fp_obj = data["fingerprint"]
+            unknown_fp_keys = sorted(set(fp_obj) - ALLOWED_FINGERPRINT_KEYS)
+            if unknown_fp_keys:
+                errors.append(
+                    f"SCHEMA_ERROR: {rel_path}: unexpected fingerprint field(s): {unknown_fp_keys}"
+                )
+            fp_contexts = fp_obj.get("contexts")
             if not isinstance(fp_contexts, list) or not all(
                 isinstance(c, str) and c.strip() for c in fp_contexts
             ):
@@ -221,6 +355,11 @@ def validate_record_data(
             elif after_count is None or len(fp_contexts) != after_count:
                 errors.append(
                     f"COMPLETENESS_ERROR: {rel_path}: complete record baseline_contexts_after ({after_count!r}) must match len(fingerprint.contexts) ({len(fp_contexts)})"
+                )
+            fp_sha256 = fp_obj.get("sha256")
+            if not isinstance(fp_sha256, str) or not SHA256_HEX_RE.match(fp_sha256):
+                errors.append(
+                    f"COMPLETENESS_ERROR: {rel_path}: complete record fingerprint.sha256 must be a 64-character lowercase hex digest"
                 )
 
     return errors
@@ -233,7 +372,16 @@ def _canonical_json_bytes(raw: bytes, label: str) -> tuple[str, dict[str, Any]]:
         raise CheckerRuntimeError(f"Invalid JSON in {label}: {exc}") from exc
     if not isinstance(parsed, dict):
         raise CheckerRuntimeError(f"Expected JSON object in {label}")
-    return json.dumps(parsed, sort_keys=True, separators=(",", ":")), parsed
+    return (
+        json.dumps(parsed, sort_keys=True, separators=(",", ":"), ensure_ascii=False),
+        parsed,
+    )
+
+
+def compute_baseline_sha256(raw: bytes, label: str = "baseline") -> str:
+    """Compute canonical JSON SHA-256 hex digest for a baseline document."""
+    canon, _ = _canonical_json_bytes(raw, label)
+    return hashlib.sha256(canon.encode("utf-8")).hexdigest()
 
 
 def check_repository(
@@ -245,23 +393,30 @@ def check_repository(
 ) -> list[str]:
     """Run all protection change record checks and return a list of violations."""
     violations: list[str] = []
-    records_dir = repo_root / records_rel_dir
+    root = repo_root.resolve()
+    records_dir, records_rel_posix = _resolve_repo_path(
+        root, records_rel_dir, "--records-dir"
+    )
+    baseline_file, baseline_rel_posix = _resolve_repo_path(
+        root, baseline_rel_path, "--baseline"
+    )
     if not records_dir.is_dir():
-        return [f"MISSING_RECORDS_DIR: {records_rel_dir} does not exist"]
+        return [f"MISSING_RECORDS_DIR: {records_rel_posix} does not exist"]
 
     current_files = sorted(records_dir.glob("PCR-*.yaml"))
     if not current_files:
         violations.append(
-            f"EMPTY_RECORDS_DIR: no PCR-*.yaml files found in {records_rel_dir}"
+            f"EMPTY_RECORDS_DIR: no PCR-*.yaml files found in {records_rel_posix}"
         )
 
     base_record_bytes: dict[str, bytes] = {}
     if base_ref is not None:
-        if not _git_ref_exists(repo_root, base_ref):
+        base_ref = _validate_base_ref(base_ref)
+        if not _git_ref_exists(root, base_ref):
             raise CheckerRuntimeError(f"Git base ref not found: {base_ref}")
-        for rel_file in _git_list_tree_files(repo_root, base_ref, records_rel_dir):
+        for rel_file in _git_list_tree_files(root, base_ref, records_rel_posix):
             if Path(rel_file).name.startswith("PCR-") and rel_file.endswith(".yaml"):
-                content = _git_show_bytes(repo_root, base_ref, rel_file)
+                content = _git_show_bytes(root, base_ref, rel_file)
                 if content is not None:
                     base_record_bytes[rel_file] = content
 
@@ -270,7 +425,16 @@ def check_repository(
     new_records: dict[str, dict[str, Any]] = {}
 
     for path in current_files:
-        rel_path = path.relative_to(repo_root).as_posix()
+        if path.is_symlink():
+            raise CheckerRuntimeError(
+                f"PATH_ERROR: record file must not be a symlink: {path.name}"
+            )
+        resolved_path = path.resolve(strict=False)
+        if not resolved_path.is_relative_to(root):
+            raise CheckerRuntimeError(
+                f"PATH_ERROR: record file escapes repository root: {path}"
+            )
+        rel_path = resolved_path.relative_to(root).as_posix()
         raw_bytes = path.read_bytes()
 
         if rel_path in base_record_bytes and raw_bytes != base_record_bytes[rel_path]:
@@ -301,11 +465,12 @@ def check_repository(
         parsed_records[rel_path] = data
         is_new = base_ref is None or rel_path not in base_record_bytes
         if is_new:
-            new_records[rel_path] = data
+            if not record_errors:
+                new_records[rel_path] = data
             work_item_id = data.get("work_item_id")
             if isinstance(work_item_id, str) and WORK_ITEM_ID_RE.match(work_item_id):
                 manifest_path = (
-                    repo_root / work_items_rel_dir / work_item_id / "manifest.yaml"
+                    root / work_items_rel_dir / work_item_id / "manifest.yaml"
                 )
                 if not manifest_path.is_file():
                     violations.append(
@@ -315,7 +480,7 @@ def check_repository(
 
     if base_ref is not None:
         current_rel_set = {
-            p.relative_to(repo_root).as_posix() for p in current_files
+            p.resolve(strict=False).relative_to(root).as_posix() for p in current_files
         }
         for base_rel in sorted(base_record_bytes):
             if base_rel not in current_rel_set:
@@ -323,47 +488,69 @@ def check_repository(
                     f"APPEND_ONLY_VIOLATION: {base_rel} existed on {base_ref} and was deleted"
                 )
 
-        baseline_file = repo_root / baseline_rel_path
-        base_baseline_raw = _git_show_bytes(repo_root, base_ref, baseline_rel_path)
-        if baseline_file.is_file() and base_baseline_raw is not None:
-            head_canon, head_doc = _canonical_json_bytes(
-                baseline_file.read_bytes(), baseline_rel_path
-            )
-            base_canon, _ = _canonical_json_bytes(
-                base_baseline_raw, f"{base_ref}:{baseline_rel_path}"
-            )
-            if head_canon != base_canon:
-                head_fp = head_doc.get("fingerprint", {})
-                head_contexts = (
-                    head_fp.get("contexts", []) if isinstance(head_fp, dict) else []
+        base_baseline_raw = _git_show_bytes(root, base_ref, baseline_rel_posix)
+        if base_baseline_raw is not None:
+            if not baseline_file.is_file():
+                violations.append(
+                    f"BASELINE_DELETED: {baseline_rel_posix} existed on {base_ref} "
+                    f"and was deleted in the current workspace"
                 )
-                head_count = len(head_contexts) if isinstance(head_contexts, list) else -1
-                head_sorted = sorted(head_contexts) if isinstance(head_contexts, list) else []
-
-                matched = False
-                for rec in new_records.values():
-                    if (
-                        rec.get("change_type") != "retrospective_unattributed"
-                        and rec.get("attribution") == "attributable"
-                        and rec.get("completeness") == "complete"
-                        and rec.get("baseline_contexts_after") == head_count
-                    ):
-                        rec_fp = rec.get("fingerprint", {})
-                        rec_contexts = (
-                            rec_fp.get("contexts", [])
-                            if isinstance(rec_fp, dict)
-                            else []
-                        )
-                        if isinstance(rec_contexts, list) and sorted(rec_contexts) == head_sorted:
-                            matched = True
-                            break
-
-                if not matched:
-                    violations.append(
-                        f"BASELINE_EDIT: {baseline_rel_path} changed versus {base_ref}, "
-                        f"but no new attributable complete record describes an accepted "
-                        f"{head_count}-context baseline. Editing the JSON alone is not an approval."
+            else:
+                head_canon, head_doc = _canonical_json_bytes(
+                    baseline_file.read_bytes(), baseline_rel_posix
+                )
+                base_canon, base_doc = _canonical_json_bytes(
+                    base_baseline_raw, f"{base_ref}:{baseline_rel_posix}"
+                )
+                if head_canon != base_canon:
+                    base_fp = base_doc.get("fingerprint", {})
+                    base_contexts = (
+                        base_fp.get("contexts", []) if isinstance(base_fp, dict) else []
                     )
+                    base_count = (
+                        len(base_contexts) if isinstance(base_contexts, list) else -1
+                    )
+                    head_fp = head_doc.get("fingerprint", {})
+                    head_contexts = (
+                        head_fp.get("contexts", []) if isinstance(head_fp, dict) else []
+                    )
+                    head_count = (
+                        len(head_contexts) if isinstance(head_contexts, list) else -1
+                    )
+                    head_sorted = (
+                        sorted(head_contexts) if isinstance(head_contexts, list) else []
+                    )
+                    head_sha256 = hashlib.sha256(head_canon.encode("utf-8")).hexdigest()
+
+                    matched = False
+                    for rec in new_records.values():
+                        if (
+                            rec.get("change_type") in ATTRIBUTABLE_CHANGE_TYPES
+                            and rec.get("attribution") == "attributable"
+                            and rec.get("completeness") == "complete"
+                            and rec.get("baseline_contexts_before") == base_count
+                            and rec.get("baseline_contexts_after") == head_count
+                        ):
+                            rec_fp = rec.get("fingerprint", {})
+                            if not isinstance(rec_fp, dict):
+                                continue
+                            rec_contexts = rec_fp.get("contexts", [])
+                            rec_sha256 = rec_fp.get("sha256")
+                            if (
+                                isinstance(rec_contexts, list)
+                                and sorted(rec_contexts) == head_sorted
+                                and rec_sha256 == head_sha256
+                            ):
+                                matched = True
+                                break
+
+                    if not matched:
+                        violations.append(
+                            f"BASELINE_EDIT: {baseline_rel_posix} changed versus {base_ref}, "
+                            f"but no new attributable complete record matches before={base_count}, "
+                            f"after={head_count}, contexts, and canonical sha256={head_sha256}. "
+                            f"Editing the JSON alone is not an approval."
+                        )
 
     return violations
 
