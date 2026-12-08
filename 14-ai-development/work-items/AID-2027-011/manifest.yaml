@@ -1,13 +1,14 @@
 work_item_id: AID-2027-011
 title: "PR #2747: converge document-management CI and align architecture governance contracts"
 class: DOC/GOVERNANCE
-risk: R1
+risk: R3
 risk_rationale: >-
-  The work changes repository CI workflow configuration and architecture governance
-  documentation without introducing runtime business logic or new architecture crates.
-  The primary risk is an incorrect workflow enforcement boundary or a mismatch between
-  bilingual normative documents. Independent human review and exact-head CI verification
-  remain required.
+  PR #2747 introduced a privileged OWNER maintenance exception in
+  document-management workflow enforcement, changing the authorization and
+  security boundary governing manifest immutability and privileged repository
+  maintenance. Under ai-development-standard.md section 4, authorization and
+  security-boundary changes require R3 classification. Independent human review
+  and exact-head CI verification remain required.
 status: IMPLEMENTED
 id_status: PROVISIONAL
 
