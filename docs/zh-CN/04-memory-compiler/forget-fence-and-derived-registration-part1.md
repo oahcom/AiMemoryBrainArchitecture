@@ -1,10 +1,58 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "语言镜像（第 1 部分核心契约节选）已按 Issue #2877 收敛：补齐 GOV-DOC-002 元数据，并将已过期的 DEREFERENCED 源不存在声明替换为指向 release/2026-12-08 观测快照 d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742 根目录 Canonical 规范源的指针。独立语义审查与 CI 仍待完成。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "E-domain Memory Compiler record forget-fence-and-derived-registration.md (Part 1 mirror excerpt)"
+    canonical_scope_id: "memory-compiler/e-forget-fence-and-derived-registration-part1"
+    canonical_scope_keywords:
+      - memory-compiler
+      - e-domain
+      - forget-fence-and-derived-registration
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "The unsplit canonical root source is 04-memory-compiler/forget-fence-and-derived-registration.md (outside this PR's authorized write scope); per DM-12 this Part 1 split mirror pair is recorded as a closed source-less group linked to its language counterpart."
+    en: "docs/en/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
+    zh-CN: null
+---
+
 # E Forget Fence 与 Derived Registration — 第 1 部分：核心契约
 
 - 文档 ID：E-FORGET-DERIVED-001-P1
-- 源文件版本：DEREFERENCED — 保留历史源 Blob `00e37ba56596e710513c8d0568acd79141d9101b`；当前仓库不存在可解析的规范性源文件。
-- 源分支：session-e-memory-compiler-2026-11-16
+- 规范根源文件：[`04-memory-compiler/forget-fence-and-derived-registration.md`](../../../04-memory-compiler/forget-fence-and-derived-registration.md)（`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 根 Blob：`0e5db90e97cc20055cf649035f262c19ae28ed48`；根目录简体中文规范源：[`04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md`](../../../04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md)，Blob `2c332c57d62228e970e82602fa0809d781f313cd`）。本文为 Non-Canonical 简体中文第 1 部分核心契约镜像节选；历史源分支 `session-e-memory-compiler-2026-11-16` 历史 Blob `00e37ba56596e710513c8d0568acd79141d9101b` 仅作溯源参考。
 - 对应英文：[Part 1 — Core Contract](../../en/04-memory-compiler/forget-fence-and-derived-registration-part1.md)
-- 源规范：DEREFERENCED — 原规范源路径 `04-memory-compiler/forget-fence-and-derived-registration.md` 在当前 main tree 中不存在；替代物：[英文对照版](../../en/04-memory-compiler/forget-fence-and-derived-registration-part1.md)（Blob `6bb639cb242665cf3f6d3f4816e3d24deac51fb0`；仅为对照文本，不是规范性替代源）。
 
 ## 1. 安全不变量
 

@@ -1,8 +1,64 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Language mirror converged under Issue #2877: added GOV-DOC-002 frontmatter and aligned Document ID, Version, historical source provenance, and counterpart link with the ZH-CN mirror. No separate root file exists under 04-memory-compiler/ at this PR base; independent semantic review and CI remain pending."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Memory Compiler design specification: evidence-and-provenance (bilingual mirror)"
+    canonical_scope_id: "memory-compiler/evidence-and-provenance"
+    canonical_scope_keywords:
+      - memory-compiler
+      - evidence
+      - provenance
+      - lineage
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "No separate root file exists at 04-memory-compiler/evidence-and-provenance.md on this PR base (and root 04-memory-compiler/** is outside this PR's authorized write scope); per DM-12 this bilingual mirror pair is recorded as a closed source-less group linked to its language counterpart."
+    en: null
+    zh-CN: "docs/zh-CN/04-memory-compiler/evidence-and-provenance.md"
+---
+
 # Evidence and Provenance
 
-**Status:** DECIDED for traceability, authorization and Forget obligations; CANDIDATE for graph representation; OPEN for final DAG and reference contracts pending D/I.  
-**Owner:** Memory Compiler / MC-03.  
-**Integration:** INT-P0-02/03/04; INT-P1-02/06; DM-006/007/010/011.
+- Document ID: E-EVIDENCE-001
+- Version: 1.0
+- Historical source branch: `session-e-memory-compiler-2026-11-16` (provenance only; no separate root file exists under `04-memory-compiler/` at the PR base)
+- Historical source blob: `38bcacafa89ebe7b3eedb6f38d174e0c6a1f3963`
+- Chinese counterpart: [证据与来源血缘](../../zh-CN/04-memory-compiler/evidence-and-provenance.md)
+- **Status:** DECIDED for traceability, authorization and Forget obligations; CANDIDATE for graph representation; OPEN for final DAG and reference contracts pending D/I.
+- **Owner:** Memory Compiler / MC-03.
+- **Integration:** INT-P0-02/03/04; INT-P1-02/06; DM-006/007/010/011.
 
 ## 1. Purpose
 

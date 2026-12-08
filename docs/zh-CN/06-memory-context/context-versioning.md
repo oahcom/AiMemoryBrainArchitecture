@@ -12,7 +12,7 @@ document_metadata:
         value: "08bec22487c5b3292e4fe4a87457cb0f3fef1fa085c52074d9748bc1f56c1ab7"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -20,7 +20,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -46,7 +46,7 @@ document_metadata:
 
 # 上下文版本与变更集
 
-**状态：** 不变量已裁定；对象编码与序列化策略为候选  
+**状态：** 不变量与 `ContextSnapshotCanonicalization-V1` Profile 已裁定；Transport/Wire Encoding 为候选
 **负责人：** Session G  
 **相关：** INT-P1-01、INT-P1-05、C review P2-05/P2-06
 
@@ -128,7 +128,7 @@ applied_version 字段仅是一个便利性投影。权威的应用历史按 Con
 
 语义扩展：adapter_id、agent_instance_id、agent_context_session_id、inference_request_id、capability_epoch/tier、applied_coverage、managed_region_hash、final_request_hash 或隐私安全的 attestation ref、boundary_id/timestamp、correlation_id、forget_clear_state 和 application authorization epoch。
 
-Applied 要求适配器明确确认：精确的目标版本已完整物化到受控管理区域中，并且该区域属于提交给推理运行时的最终请求。**CV-01、CV-02** 鈥?如果适配器无法观察该最终请求边界，它必须报告 Unknown 或更低能力；不得声称达到 Tier 1。除非 H/C 定义了规范化、捕获和关联方式，否则摘要并不足够。
+Applied 要求适配器明确确认：精确的目标版本已完整物化到受控管理区域中，并且该区域属于提交给推理运行时的最终请求。**CV-01、CV-02** — 如果适配器无法观察该最终请求边界，它必须报告 Unknown 或更低能力；不得声称达到 Tier 1。除非 H/C 定义了规范化、捕获和关联方式，否则摘要并不足够。
 
 ## 7. 快照与增量
 
@@ -154,7 +154,7 @@ Applied 要求适配器明确确认：精确的目标版本已完整物化到受
 
 ## 9. 交付生命周期与迟到确认
 
-Prepared 鈫?Delivered 鈫?Applied；其他状态：Rejected、Expired、Superseded。
+Prepared → Delivered → Applied；其他状态：Rejected、Expired、Superseded。
 - Prepared：数据包已物化/获授权，但尚未确认发送。
 - Delivered：仅表示传输/接收方已回执。
 - Applied：明确的证明满足第 6 节。
@@ -182,7 +182,8 @@ Prepared 鈫?Delivered 鈫?Applied；其他状态：Rejected、Expired、Superse
 - **DECIDED：** 不可变版本、单调递增序列、单一权威头版本、明确的基础/目标版本、CAS/串行化、原子变更集、可重放审计。
 - **DECIDED：** Applied 将交付 + 会话 + 请求 + 能力 epoch + 最终边界证明关联起来。
 - **CANDIDATE：** 每个上下文使用串行化写入器并结合 CAS。
-- **TO_VALIDATE：** 快照/增量大小、哈希规范化、重试保留期限和竞争情况。
+- **DECIDED：** 有序 SHA-256 `ContextSnapshotCanonicalization-V1`（Issue #3010；正式否决无序 FNV-1a 草案）。
+- **TO_VALIDATE：** 快照/增量大小、重试保留期限和竞争情况。
 - **OPEN：** 证明/摘要字段（C/H）；规范修订水位模式（D/E/F）。
 ## 13. Phase 3.5 类型化游标、生产者和证明扩展
 
@@ -190,7 +191,7 @@ Prepared 鈫?Delivered 鈫?Applied；其他状态：Rejected、Expired、Superse
 
 | 字段/引用 | 权威方 | 语义与约束 |
 |---|---|---|
-| CanonicalCommitCursor | D | Brain 权威方的单一提交排序游标；用于规范协调的来源，不是上下文序列 |
+| CanonicalCommitCursor | D | 同一 tenant/shard 分区内的提交排序位置；不是跨分区协调水位 |
 | ForgetFenceCursor | D | 用于标识 ForgetOperation、栅栏代次和目标集摘要的不透明元组 |
 | ProducerRegistrationSequence / ProducerRegistrationHighWater | D | D 生产者工作账本的准入顺序，以及每个操作的屏障截止位置 |
 | ProducerRegistryVersion | D | 已启用生产者类别的版本 |
@@ -537,3 +538,163 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 - 在 `commit_change_set` 入口处，准入必须在任何提交副作用发生之前，验证经过认证的 Principal 以及适用的 Context/操作权威性。该检查不得替代事务或版本图验证。Enforcement: **not yet enforced**。
 - 在事务边界处，提交 ChangeSet 必须以原子方式持久化已提交记录、不可变的 TargetVersion 及其父级关系，以及 Context-head 转换。失败或过期的提交不得留下部分提交状态。Enforcement: **not yet enforced**。
 - 在投递状态机中，ACK 必须根据经过认证的 Adapter 实例、DeliveryId、AttemptId 和 ACK 身份进行验证；ACK 处理必须保持幂等性，并且不得自行创建新的 Applied 记录或推进 Context head。Enforcement: §14.5。
+
+### 14.7 Phase 1 核心 MVCC 契约收敛（Issue #3010）
+
+本小节冻结 `06-memory-context` 的最小完备 Phase 1 Local-first MVCC 契约，并与 `01-system-architecture/system-boundaries.md`、`03-memory-brain/commit-cursor-semantics.md`、`05-memory-runtime/working-set-and-cache.md` 及 `07-agent-integration/applied-evidence-contract.md` 严格对齐：
+
+- **冻结的 SHA-256（`ContextSnapshotCanonicalization-V1`）：** 规范级 Canonicalization Profile 由 §14.7.1 冻结；传输/线格式编码仍为 CANDIDATE。摘要采用精确的域分离规范字节和已提交 Entry 顺序计算 SHA-256。已否决的无序 FNV-1a 草案继续保持 Superseded。Delta 应用 MUST 验证 `Exact Base Snapshot -> Apply Ordered Operations -> Exact Target Snapshot -> Recompute SHA-256`；G 快照摘要与 H/C 托管区域摘要保持为独立摘要域。
+- **局部幂等键与可续期心跳租约：** 唯一逻辑幂等作用域收敛为 `(principal, context_id, operation_family, caller_key)`。禁止跨 Context 全局唯一索引 `(principal, caller_key)`，允许不同会话/Context 独立使用局部递增键（如 `turn-001`）而不产生误拒；每次查询必须先认证 Principal 并完成 `context_id` 授权校验，严禁跨 Context 泄露或串扰。进行中的预留采用 Storage 权威时钟控制的**可续期心跳租约**，绑定 `(owner_id, lease_id, reservation_epoch)`，具备有界初始租约与有界单次续租上限。仅当前未过期且精确匹配 `(owner_id, lease_id, reservation_epoch)` 的活跃 owner 可原子执行 heartbeat 续租、commit 或 abort；接管仅允许在租约过期后执行，并分配新 `owner_id`/`lease_id` 且递增 `reservation_epoch`。过期、被接管或已 abort 的陈旧 owner 绝不可提交。续租不得重置 `outcome_recorded_at` 或 `committed_outcome_recorded_at` 保留时间锚点。 Lease 等待必须有界并 fail-closed；最大等待时间、重试预算、初始/最大退避、乘数和 jitter 是 §14.7.3 定义的实现可配置 CANDIDATE 参数。耗尽预算时返回冲突/重试错误，绝不返回未提交快照。
+- **显式提交不变量：** 除 Genesis 为唯一无 Parent 例外，每次提交必须原子强制 `Parent.context_id == Child.context_id`、`Child.sequence == Parent.sequence + 1`，并执行 Entry 级 Scope 包含校验：`context.effective_scope ⊆ entry.scope_refs`；校验必须基于完整类型化身份的规范 `ScopeRef`（严禁字符串前缀匹配）。
+- **Scope 来源与 V1 绑定：** `ContextCandidate.scope_refs` 是准入阶段从 `memory_version_id` 精确标识的不可变规范 `MemoryVersion` 中相关 Claim 所携带的 ScopeRef 解析得到的投影；调用方提供的 Scope 标签/提示及可变 `Memory` 记录均不具权威性。准入阶段必须针对该固定版本解析并校验这些引用；提交阶段必须按同一 `memory_version_id` 重新解析，并验证候选投影未发生变化。已提交的 `ContextEntryVersion` 通过既有 `memory_version_id` 绑定该不可变来源；冻结的 V1 16 字段结构有意不内联 `scope_refs`。读取方/协调方必须解析同一固定 `MemoryVersion` 以恢复 Entry Scope 集合，然后再执行 `context.effective_scope ⊆ entry.scope_refs`。将 `scope_refs` 加入序列化/规范化 Entry 会改变 V1 profile，严格禁止；任何此类结构变更都必须另行版本化（例如 V2），不得静默修改 V1。
+- **统一 `ContextReadFence`：** 类型化 fence 为 `ContextReadFence { consistency_mode, context_id, context_session_id, session_generation, min_context_sequence, commit_receipt_ref, permission_epoch, forget_fence_cursor }`；RYW 必须提供 `commit_receipt_ref`，`min_context_sequence` 必须从已验证回执派生。已认证 Session 身份、原子 Session `MonotonicReads` high-water 模型及 fail-closed 规则由 §14.7.2 规范性定义。I `permission_epoch` 与 D `forget_fence_cursor` 仍分别验证为不透明值；禁止跨权威 cursor 比较、算术或合并。
+- **截断状态标记：** 每个渲染的上下文区域或内容片段必须绑定显式状态标记：`FULL`（完整内容；满足其他 C/H/I/D 证据条件时允许 Full Applied）、`COMPACTED`（保真压缩表示；不自动等同于 `FULL`）、`TRUNCATED`（内容被截断；禁止 Full Applied）或 `OMITTED`（内容未提供/省略；禁止 Full Applied）。不得仅以单一全局布尔值掩盖局部截断。
+- **Local-first 与 Phase 2 边界：** Local-first 持久化仅确立 Stored/Materialized 状态，不构成 Applied 或绕过 D/I 权威；离线或无法验证最新 D/I 权威时，暂存内容保持私有/隔离且不可对外服务。未实现的高级规划能力——**Requirement Graph**、**Overflow Planner** 与 **Compact 保真优化器**——明确划归 **Phase 2**。
+
+#### 14.7.1 冻结的 `ContextSnapshotCanonicalization-V1` 字节规范
+
+`ContextSnapshotCanonicalization-V1` 是**规范级 Canonicalization Profile**，不是传输格式。每个摘要 MUST 持久化 Profile 标识。**Transport/Wire Encoding**（JSON、CBOR、protobuf 等）仍是实现级 `CANDIDATE`；解码器 MUST 构造下述精确类型模型，不同传输表示 MUST 产生完全相同的规范字节。不得直接哈希传输字节或序列化器输出。
+
+**权威源类型模型。** 下表依据 `crates/memory-context/src/lib.rs` 中的 `ContextVersion`、`ContextEntryVersion`、`CanonicalWatermark`、`ContextBudgetSummary`、`ContextTier`、`EntryState`、`ContextVersionId`、`ChangeSetId`，以及 `crates/memory-domain/src/lib.rs` 中的 `OpaqueId`、`ActorRef`、`TimeValue`、`TemporalRef` 核对。规范 Snapshot 是一个摘要投影：为避免自引用，排除 `ContextVersion.snapshot_ref` 与 `ContextVersion.snapshot_hash`，并将已提交的 `entries` Vec 作为最后一个字段。因此投影共 15 个字段。Rust `ContextEntryVersion` **实际只有 16 个字段，而不是 28 个**；旧 28 名称设计投影不再代表 Rust 类型（具体名称对照见下文）。
+
+字节流必须以精确 ASCII 域分离前缀 `ContextSnapshotCanonicalization-V1` 开始，随后恰好一个 LF 字节（`0x0a`）；禁止 BOM、NUL、CR 或额外前缀。该摘要域与 `agent-integration/managed-region/v1+sha-256` 和 `agent-integration/applied-attestation/v1` 不同；不得跨域替换或拼接前缀/摘要。摘要为此前缀与 Snapshot 对象字节的 SHA-256。存储格式必须严格为 `sha256:` 加 64 位小写十六进制。摘要不能替代可信签发方、签名、授权、提交回执或 currentness 验证。
+
+### 强制执行与实现状态
+
+**强制执行状态：尚未实施。**
+
+本节定义规范性的 V1 快照规范化与摘要契约。当前 `memory-context` 实现尚未符合本契约。
+
+**当前实现（旧版）：** 当前已发布的 `snapshot_hash` 实现按 `entry_id` 对条目排序，使用 `serde_json` 序列化排序后的集合，并计算 FNV-1a 64 位摘要。其输出和顺序语义不得被表述为或解释为符合规范的 V1 SHA-256 摘要。
+
+**规范取代关系：** 旧版与顺序无关的 FNV-1a 行为，作为规范目标，已由本节规定的有序、域分离 SHA-256 V1 契约取代。此取代关系不表示运行时实现已经完成迁移。
+
+**迁移要求：** 运行时迁移由 [`AID-2027-067`](../../../14-ai-development/work-items/AID-2027-067/manifest.yaml) 独立跟踪。该工作项涵盖规范字节编码器、域分离、已提交 Entry 的精确顺序、固定 V1 测试向量、兼容性处理，以及对断言顺序无关性的测试进行替换。该工作项分别跟踪实现与验证，不改变本文档规范性决策的性质。工作项的存在不表示运行时迁移已经启动、通过验证或获得验收。
+
+**兼容性边界：** 在该迁移完成之前，使用方 MUST 区分现有旧版摘要与规范性 V1 摘要。本文不暗示两种摘要格式之间存在兼容性或等价关系。
+
+**完成标准：** 只有当实现及其测试符合本节规定的全部规范性 V1 字节级要求后，才能将强制执行状态标记为已完成。
+
+**类型标签与标量编码（所有长度/计数均为大端无符号 64 位）：**
+
+| 标签 | 类型 | 规范载荷 |
+|---|---|---|
+| `0x00` | Null | 无载荷 |
+| `0x01` | String | UTF-8 字节长度 `u64`，随后为原始 UTF-8 字节 |
+| `0x02` | 有符号整数 | 8 字节大端二进制补码 `i64` |
+| `0x03` | 无符号整数 | 8 字节大端 `u64` |
+| `0x04` / `0x05` | Boolean false / true | 无载荷 |
+| `0x06` | Array | 元素数 `u64`，随后按顺序递归编码 |
+| `0x07` | Map | 成员数 `u64`；每个键为 UTF-8 长度 `u64` + 原始键字节 + 类型化值；键必须唯一，并按原始 UTF-8 字节无符号字典序排序 |
+
+对象标记：`0x53` Snapshot、`0x45` Entry、`0x57` CanonicalWatermark、`0x41` ActorRef、`0x42` ContextBudgetSummary、`0x54` TemporalRef。对象编码为标记 + 大端 `u16` 字段数 + 按表中固定顺序排列的字段槽。每个槽以 presence 字节 `0x01` 开始，随后是类型化值。**V1 中这些 Rust struct 的每个字段槽都必须存在。** `Option<T>::None` 编码为已存在的槽（`0x01`）后跟 Null（`0x00`），不能等同于缺失槽。presence `0x00` 在 framing 层用于区分缺失字段与显式 null，但对 V1 的任何 struct 字段都非法。未知、重复、缺失或类型错误字段 MUST 被拒绝。
+
+**Snapshot 对象（`0x53`，恰好 15 个字段；固定顺序及权威 Rust 类型）：**
+
+| # | 字段 | Rust 类型 | V1 值编码 | Presence / 可空性 |
+|---:|---|---|---|---|
+| 1 | `context_id` | `OpaqueId`（String newtype） | `0x01` String | 必需、非空 |
+| 2 | `context_version_id` | `ContextVersionId`（String newtype） | `0x01` String | 必需、非空 |
+| 3 | `sequence` | `u64` | `0x03` u64 | 必需、非空 |
+| 4 | `parent_version_id` | `Option<ContextVersionId>` | `0x00` Null 或 `0x01` String | 槽必需；值可空 |
+| 5 | `schema_version` | `String` | `0x01` String | 必需、非空 |
+| 6 | `scope_fingerprint` | `String` | `0x01` String | 必需、非空 |
+| 7 | `canonical_watermarks` | `Vec<CanonicalWatermark>` | `0x06` Array，元素为 `0x57` 对象 | 必需、非空；保持 Vec 顺序 |
+| 8 | `policy_epoch` | `u64` | `0x03` 无符号 64 位 | 必需、非空 |
+| 9 | `committed_change_set_id` | `ChangeSetId`（String newtype） | `0x01` String | 必需、非空 |
+| 10 | `committed_at` | `String` | `0x01` String | 必需、非空 |
+| 11 | `actor_ref` | `ActorRef` | `0x41` 对象：`actor_id: OpaqueId` String | 必需、非空 |
+| 12 | `reason` | `String` | `0x01` String | 必需、非空 |
+| 13 | `entry_count` | `usize`，规范化为 `u64` | `0x03` u64 | 必需；必须可表示为 `u64` |
+| 14 | `budget_summary` | `ContextBudgetSummary` | `0x42` 对象：`entry_count: usize`、`rendered_bytes: usize`，均规范化为 `0x03` u64 | 必需、非空；两值均须可表示为 `u64` |
+| 15 | `entries` | 已提交的 `Vec<ContextEntryVersion>` | `0x06` Array，元素为 `0x45` 对象 | 必需、非空；严格保持已提交 Vec 顺序 |
+
+`ContextVersion.snapshot_ref` 与 `ContextVersion.snapshot_hash` 被有意排除在规范投影之外；它们是外部定位符/摘要字段，纳入任一字段都会产生自引用。除此之外，不省略任何 `ContextVersion` 字段。
+
+**Entry 对象（`0x45`，恰好 16 个字段；固定顺序及权威 `ContextEntryVersion` 类型）：**
+
+| # | 字段 | Rust 类型 | V1 值编码 | Presence / 可空性 |
+|---:|---|---|---|---|
+| 1 | `entry_id` | `OpaqueId` | `0x01` String | 必需、非空 |
+| 2 | `memory_id` | `OpaqueId` | `0x01` String | 必需、非空 |
+| 3 | `memory_version_id` | `OpaqueId` | `0x01` String | 必需、非空 |
+| 4 | `revision` | `u64` | `0x03` u64 | 必需、非空 |
+| 5 | `state` | `EntryState` 枚举 | `0x01` String：`Active`、`Retracted`、`Superseded`、`Expired` | 必需、非空 |
+| 6 | `tier` | `ContextTier` 枚举 | `0x01` String：`P0`、`P1`、`P2`、`P3` | 必需、非空 |
+| 7 | `priority` | `i32` | `0x02` 有符号 `i64`，从 `i32` 符号扩展 | 必需、非空 |
+| 8 | `activation_reason` | `String` | `0x01` String | 必需、非空 |
+| 9 | `rendered_content` | `String` | `0x01` String | 必需、非空 |
+| 10 | `source_refs` | `Vec<OpaqueId>` | `0x06` String 数组 | 必需、非空；保持 Vec 顺序 |
+| 11 | `evidence_refs` | `Vec<OpaqueId>` | `0x06` String 数组 | 必需、非空；保持 Vec 顺序 |
+| 12 | `epistemic_qualifiers` | `Vec<String>` | `0x06` String 数组 | 必需、非空；保持 Vec 顺序 |
+| 13 | `content_hash` | `String` | `0x01` String | 必需、非空 |
+| 14 | `rendered_bytes` | `usize`，规范化为 `u64` | `0x03` u64 | 必需；必须可表示为 `u64` |
+| 15 | `valid_time` | `Option<TimeValue>` | Null 或 `TimeValue` Map（`0x07`） | 槽必需；值可空 |
+| 16 | `temporal_ref` | `Option<TemporalRef>` | Null 或 `0x54` 对象 | 槽必需；值可空 |
+
+**嵌套对象与枚举布局：** `CanonicalWatermark`（`0x57`）恰好依次包含 `source: String`、`partition: String`、`revision: u64`。`canonical_watermarks` Vec 必须保持已提交顺序；`validate_watermarks` 会拒绝空白 source/partition 及重复 `(source, partition)`，但不会排序。`ActorRef`（`0x41`）恰好包含 `actor_id: OpaqueId`（String）。`ContextBudgetSummary`（`0x42`）恰好包含 `entry_count: usize`、`rendered_bytes: usize`（规范编码均为 `u64`）。`TemporalRef`（`0x54`）恰好按顺序包含 `occurred_at: TimeValue`、`valid_time: TimeValue`。`TimeValue` 是仅含一个成员的 Map：`Instant` -> String；`Interval` -> 含 `end`、`start` 两个成员的 Map（按原始 UTF-8 键顺序），值均为 String；`Unknown` -> Null。`EntryState` 与 `ContextTier` 使用精确 Rust variant 名称作为 String，不使用序号。`OpaqueId`、`ContextVersionId`、`ChangeSetId` 都是 String newtype。`usize` 必须范围检查并规范化为无符号 64 位，以保证跨架构 Profile 一致；`i32 priority` 符号扩展为 `i64`。这些 struct 不含浮点或布尔字段。所有数组严格保持 Vec 顺序；尤其不得对 `entries` 或 `canonical_watermarks` 排序。仅 Map 按原始 UTF-8 键字节排序。 字符串 MUST 是有效 UTF-8，并按原始字节参与哈希。V1 不执行任何 Unicode 规范化：禁止 NFC/NFD 转换、大小写折叠、trim、空白改写或换行转换。无效 UTF-8、整数溢出、重复 Map 键或声明的 entry_count 与实际 Entry 数量不一致时 MUST fail-closed。
+
+**全部 28 个已废弃 Entry 投影名称的对照矩阵：** 这是一个包含 28 行的处置矩阵，并不表示 Rust 模型具有 28 个 Entry 字段槽。每个历史名称均映射到其权威 Rust 来源及 V1 编码；不存在对应字段的名称明确标记为不编码。规范 V1 投影仍严格为 15 个 Snapshot 字段加上实际 `ContextEntryVersion` 的 16 个字段（共 31 个槽位）。不得合成不存在的字段。
+
+| # | 已废弃投影名称 | 权威 Rust 来源 / 处置 | Rust 类型 | V1 标签 / 编码 | Presence / 可空性 |
+|---:|---|---|---|---|---|
+| 1 | `entry_id` | `ContextEntryVersion.entry_id` | `OpaqueId` | `0x01` String | 必需、非空 |
+| 2 | `context_id` | Snapshot 字段 `ContextVersion.context_id`（#1）；不是 Entry 槽位 | `OpaqueId` | Snapshot 层 `0x01` String；不在 Entry 中重复 | Snapshot 层必需、非空 |
+| 3 | `memory_id` | `ContextEntryVersion.memory_id` | `OpaqueId` | `0x01` String | 必需、非空 |
+| 4 | `memory_version` | 实际字段改名为 `ContextEntryVersion.memory_version_id` | `OpaqueId` | `0x01` String | 必需、非空 |
+| 5 | `rendering_ref` | 无对应 Rust 字段；`rendered_content` 是内容而非引用 | — | 不编码 | 不是字段槽；不适用 Null |
+| 6 | `projection_schema_version` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 7 | `tier` | `ContextEntryVersion.tier` | `ContextTier` 枚举（`P0`–`P3`） | `0x01` String，使用精确 variant 名称 | 必需、非空 |
+| 8 | `priority` | `ContextEntryVersion.priority` | `i32` | `0x02` 有符号 `i64`，由 `i32` 符号扩展 | 必需、非空 |
+| 9 | `position` | 有序 Snapshot `entries` Vec 中的隐式索引；不是结构体字段 | — | 无独立标签或槽位；由数组顺序表达 | 隐式、不可空 |
+| 10 | `activation_reason` | `ContextEntryVersion.activation_reason` | `String` | `0x01` String | 必需、非空 |
+| 11 | `activation_correlation_refs` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 12 | `epistemic_status` | 无对应字段；`epistemic_qualifiers` 是 Vec，不是状态枚举 | — | 不编码 | 不是字段槽；不适用 Null |
+| 13 | `lifecycle_state` | 无独立字段；不得重复或重新解释 `state` | — | 不作为独立值编码 | 不是字段槽；不适用 Null |
+| 14 | `trust` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 15 | `classification` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 16 | `source_refs` | `ContextEntryVersion.source_refs` | `Vec<OpaqueId>` | `0x06` Array，元素为 `0x01` String；保持 Vec 顺序 | 必需、非空 |
+| 17 | `evidence_refs` | `ContextEntryVersion.evidence_refs` | `Vec<OpaqueId>` | `0x06` Array，元素为 `0x01` String；保持 Vec 顺序 | 必需、非空 |
+| 18 | `content_hash` | `ContextEntryVersion.content_hash` | `String` | `0x01` String | 必需、非空 |
+| 19 | `token_estimate` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 20 | `byte_size` | 无等价字段；`rendered_bytes` 衡量 rendered-content UTF-8 字节数，MUST NOT 改名为 `byte_size` | — | 不以此历史名称编码 | 不是字段槽；不适用 Null |
+| 21 | `activated_at` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 22 | `expires_at` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 23 | `valid_time` | `ContextEntryVersion.valid_time` | `Option<TimeValue>` | `0x00` Null 或按 `TimeValue` 布局编码的 `0x07` Map | 槽必需；值可空；`None` 编码为显式 Null |
+| 24 | `entry_revision` | 实际字段改名为 `ContextEntryVersion.revision` | `u64` | `0x03` 无符号 64 位整数 | 必需、非空 |
+| 25 | `created_by_change_set_id` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 26 | `last_changed_by_change_set_id` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+| 27 | `entry_state` | `ContextEntryVersion.state`（唯一持久化 Entry 状态） | `EntryState` 枚举（`Active`、`Retracted`、`Superseded`、`Expired`） | `0x01` String，使用精确 variant 名称 | 必需、非空 |
+| 28 | `invalidation_reason` | 无对应 Rust 字段 | — | 不编码 | 不是字段槽；不适用 Null |
+
+因此，已废弃的 28 名称投影不是有效的 Rust-backed V1 Entry 结构。旧投影遗漏的七个实际 Rust 字段为 `memory_version_id`、`revision`、`state`、`rendered_content`、`epistemic_qualifiers`、`rendered_bytes` 和 `temporal_ref`；它们已由上方权威 16 字段 Entry 矩阵覆盖。明确标记为“不编码”的字段 MUST NOT 被虚构、猜测类型或纳入规范字节流。
+
+**固定测试向量（一个 Rust 类型合法的 Entry；精确字节）：** Snapshot 值为 `context_id="ctx-α"`、`context_version_id="ver-1"`、`sequence=1`、`parent_version_id=None`、`schema_version="context-v1"`、`scope_fingerprint="scope-1"`、`canonical_watermarks=[{source:"zeta",partition:"p0",revision:3},{source:"alpha",partition:"p1",revision:4}]`（刻意不排序，必须保留 Vec 顺序）、`policy_epoch=9`、`committed_change_set_id="cs-1"`、`committed_at="2026-12-08T00:00:00Z"`、`actor_ref={actor_id:"actor-1"}`、`reason="test"`、`entry_count=1`、`budget_summary={entry_count:1,rendered_bytes:5}`。单个 Entry 为 `{entry_id:"entry-1",memory_id:"mem-1",memory_version_id:"mv-1",revision:1,state:Active,tier:P1,priority:-2,activation_reason:"test",rendered_content:"hello",source_refs:["src-1"],evidence_refs:[],epistemic_qualifiers:["observed"],content_hash:"sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",rendered_bytes:5,valid_time:Some(Instant("2026-12-01T00:00:00Z")),temporal_ref:Some({occurred_at:Unknown,valid_time:Interval{start:"2026-12-01T00:00:00Z",end:"2026-12-02T00:00:00Z"}})}`。字符串 `hello` 的 UTF-8 载荷为 5 字节；`content_hash` 按 `content_hash_for()` 要求为 `sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824`。15 个 Snapshot 与 16 个 Entry 字段槽全部存在；`parent_version_id` 编码为显式 Null。Genesis Snapshot 是第一个已提交的 ContextVersion（`sequence=1`、`parent_version_id=None`）；提交前的空 `ContextHead` 为 `(version=None, sequence=0)`。包含域前缀的完整输入共 819 字节：
+
+```text
+436f6e74657874536e617073686f7443616e6f6e6963616c697a6174696f6e2d56310a53000f010100000000000000066374782dceb1010100000000000000057665722d310103000000000000000101000101000000000000000a636f6e746578742d76310101000000000000000773636f70652d3101060000000000000002570003010100000000000000047a6574610101000000000000000270300103000000000000000357000301010000000000000005616c70686101010000000000000002703101030000000000000004010300000000000000090101000000000000000463732d3101010000000000000014323032362d31322d30385430303a30303a30305a01410001010100000000000000076163746f722d310101000000000000000474657374010300000000000000010142000201030000000000000001010300000000000000050106000000000000000145001001010000000000000007656e7472792d31010100000000000000056d656d2d31010100000000000000046d762d3101030000000000000001010100000000000000064163746976650101000000000000000250310102fffffffffffffffe01010000000000000004746573740101000000000000000568656c6c6f010600000000000000010100000000000000057372632d3101060000000000000000010600000000000000010100000000000000086f62736572766564010100000000000000477368613235363a3263663234646261356662306133306532366538336232616335623965323965316231363165356331666137343235653733303433333632393338623938323401030000000000000005010700000000000000010000000000000007496e7374616e74010000000000000014323032362d31322d30315430303a30303a30305a01540002010700000000000000010000000000000007556e6b6e6f776e00010700000000000000010000000000000008496e74657276616c0700000000000000020000000000000003656e64010000000000000014323032362d31322d30325430303a30303a30305a00000000000000057374617274010000000000000014323032362d31322d30315430303a30303a30305a
+```
+
+在 `vm-43-ubuntu` 上用 Python `hashlib.sha256(bytes.fromhex(hex_input)).hexdigest()` 实算得到 `2c4c3b70f418555d8a3671d7ce0e065c3fac4e4274f0a8c41770f4eb08a27c7a`（64 位小写 hex）。该向量包含 Array `0x06` 类型的 `canonical_watermarks`、无符号 `u64` / `0x03` 类型的 `policy_epoch`、全部 Snapshot 字段槽、全部 16 个 Entry 字段槽及上述 Rust 嵌套类型。
+
+**版本演进：** V1 字段集合、顺序、对象标记、类型标签、整数位宽、枚举标签、null/presence 规则、域前缀、UTF-8 处理及数组/Map 规则均不可变。任何语义或字节变化都必须使用独立的 `ContextSnapshotCanonicalization-V2` 和新域前缀。V2 MUST NOT 重写、重新标记或使 V1 历史失效。读取方 MUST 按存储的 Profile ID 选择验证器，保留历史快照的精确 V1 验证能力，并拒绝未知 Profile；禁止猜测 Profile、静默降级或用 V2 重算 V1 字节。
+#### 14.7.2 可信 `ContextReadFence` 与 Session `MonotonicReads`
+
+`ContextReadFence` 是权威一致性请求，不是客户端断言。`RYW` MUST 携带权威 G 提交边界签发的不透明 `commit_receipt_ref`。可信回执至少绑定 `receipt_id`、issuer/key ID、已认证 `principal_id`、`context_id`、`context_session_id`、`session_generation`、`context_version_id`、已提交 `sequence`、`committed_change_set_id` 和提交结果，并由可信签发方签名或等效完整性机制认证。G MUST 验证签发者/签名、提交结果、撤销/当前性规则和请求绑定；`min_context_sequence` 只能从已验证回执的 sequence 派生。客户端自报 cursor/sequence/version ID 或未验证回执对象绝非证明，MUST NOT 满足 RYW。缺失、伪造、过期、不匹配或无法验证的回执必须拒绝。
+
+对于每次 RYW 读取，G MUST 在返回候选版本之前，将已验证回执作为实际权威候选 `ContextVersion` 的强制下界栅栏。G MUST 首先验证 `commit_receipt_ref`，并从中提取经过认证的 `context_id`、已提交的 `context_version_id` 和已提交的 `sequence`，作为 `min_context_sequence`；随后 MUST 解析并验证候选版本权威记录中的 `context_id`、`version_id` 和 `sequence`，包括三者之间的一致性。候选版本 MUST 属于回执绑定的 `context_id`，且 MUST 满足 `candidate.sequence >= min_context_sequence`。当 `candidate.sequence == min_context_sequence` 时，`candidate.version_id` MUST 与回执绑定的已提交 `context_version_id` 完全一致。当 `candidate.sequence > min_context_sequence` 时，只有在同一 Context 内权威验证候选版本自身的身份和 sequence 后才具备返回资格；回执绑定的 version ID 不得授权替换为其他 Context 或内部字段不一致的版本。候选版本低于下界、Context/version/sequence 任一不匹配，或无法完成回执/候选版本的权威验证时，MUST fail-closed：G MUST 拒绝读取，MUST NOT 返回较旧候选、缓存快照或任何回退快照。
+
+RYW 下界的验收场景具有规范效力：
+- **`candidate.sequence < min_context_sequence`：** 拒绝；绝不返回较旧快照。
+- **`candidate.sequence == min_context_sequence`：** 仅当 `candidate.context_id` 与回执匹配，且 `candidate.version_id` 与回执绑定的 `context_version_id` 完全一致时允许；否则拒绝。
+- **`candidate.sequence > min_context_sequence`：** 仅当权威验证候选版本的 `context_id`、`version_id` 和 `sequence`，且 Context 与回执一致时允许。
+
+Context Session 身份为可信 Runtime/H 签发并由 I 授权的元组 `(tenant_id, principal_id, context_id, context_session_id, session_generation)`，不得由任意请求字段自报。它遵循 `05-memory-runtime/working-set-and-cache.md` §6 每 Runtime Session 独立命名空间边界；Agent、Agent Instance、Task、Session、Environment 之间不得隐式共享。新的 session generation 建立新命名空间；Session 关闭时退役其命名空间和 high-water 状态。
+
+对于 `MonotonicReads`，G MUST 按完整 Session 身份维护权威 high-water 记录，至少包含 `(high_water_sequence, high_water_context_version_id, updated_at)`。该水位仅是 G 的逐 Context sequence，绝不与 I `PermissionEpoch` 或 D `ForgetFenceCursor` 比较、合并或替代。每次读取 MUST 验证 Session/Context 授权，通过 I 验证 permission epoch、通过 D 验证 Forget fence，并读取权威不可变 ContextVersion。G MUST 在单个线性化事务/临界区内锁定或 CAS high-water：候选 sequence 低于现有水位则拒绝；否则原子推进到 `max(existing, candidate)` 并绑定精确 version ID。仅事务成功提交后才能返回快照。并发读取必须在同一 Session 键上原子串行推进；CAS 竞争失败者只可在有限预算内重读/重试，绝不可返回更低 sequence。Session generation 不符、Context 未授权或 version ID/sequence 不一致均硬拒绝。
+
+**Fail-closed：** 无法验证提交回执、建立可信 Session 身份、读取/原子推进 high-water 或获得 I/D 权威验证时，MUST 拒绝读取，MUST NOT 返回缓存、陈旧、未验证或低水位快照。RYW 和 MonotonicReads 均不得降级服务；禁止跨权威 cursor 算术或合并。
+
+#### 14.7.3 有界 Lease 等待策略（参数为 CANDIDATE）
+
+Lease 等待始终有界并 fail-closed。`max_wait_duration`、`retry_budget`、`initial_backoff`、`backoff_multiplier`、`max_backoff` 和 jitter 策略是实现可配置的 CANDIDATE 参数，而非跨实现语义常量。实现 MUST 设置有限值，同时执行时间截止和尝试次数预算；退避/jitter 不得超过上限。任一预算耗尽 MUST 返回冲突/可重试错误（例如 `LEASE_WAIT_TIMEOUT`），MUST NOT 返回未提交快照、报告成功、绕过 Lease 或削弱 owner/epoch fencing。具体参数可因部署而异，但 fail-closed 上界不可移除。

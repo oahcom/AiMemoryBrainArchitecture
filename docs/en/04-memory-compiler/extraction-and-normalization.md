@@ -15,9 +15,9 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; content acceptance, bilingual semantic parity, independent review and CI remain pending."
+      last_verification_note: "Owner authorized this root source/mirror topology in PR #429 comment 7061562608; converged under Issue #2877 to update the canonical root source Blob to the current PR base and correct verification_status from Verified to Unverified while content acceptance, independent review, and CI remain pending."
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
@@ -44,7 +44,7 @@ document_metadata:
 - Stage A frozen-snapshot base: `c58878fce24528a0842b4f8887c93ddbf465b566`; source Blob: `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`.
 - Historical source branch: `session-e-memory-compiler-2026-11-16` (provenance only).
 - Historical source blob: `c18780403de2d1dbcf471bdb8abdaa009a4a78e1`.
-- Canonical root source: [`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md); source Blob: `53403e2a5d8728638084eed50a4087f1d12c6713`. This file and the ZH-CN file are Non-Canonical language mirrors.
+- Canonical root source: [`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md); observed `release/2026-12-08` snapshot `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` source Blob: `96ff9830cdb20131368b9d90f55f91f0f862580d` (historical Stage-A root Blob: `53403e2a5d8728638084eed50a4087f1d12c6713`). This file and the ZH-CN file are Non-Canonical language mirrors.
 - Frozen-base paired extraction source: EN Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`; ZH-CN Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c` (main `c58878fce24528a0842b4f8887c93ddbf465b566`).
 - Status: epistemic, temporal, scope and trust constraints DECIDED; extraction IR/model routing CANDIDATE; accuracy/cost TO_VALIDATE
 - Owner: Memory Compiler / MC-02

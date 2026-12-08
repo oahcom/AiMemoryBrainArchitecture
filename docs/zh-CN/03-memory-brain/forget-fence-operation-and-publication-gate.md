@@ -65,7 +65,7 @@ document_metadata:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-在基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，该根级 canonical source artifact 为 80,203 字节、626 行（`wc -l`）。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
+在当前源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`）下，该根级 canonical source artifact 为 80,203 字节、626 行（`wc -l`）（在早期审查基线提交 `40afc35eb83761aa0f64dac893198bb064542a49`、Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` 中为 77,668 字节、626 行）。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
 
 下方链接的四份文档是该完整 canonical source artifact 的双语拆分阅读派生件。它们将源材料组织为并行阅读的四个部分，不替代根级 canonical source artifact，也不独立建立新的 canonical authority。
 

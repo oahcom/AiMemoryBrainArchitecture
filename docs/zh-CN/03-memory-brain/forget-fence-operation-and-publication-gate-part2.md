@@ -57,7 +57,7 @@ document_metadata:
 - 源文件版本：f333d17d520658ec07ad95c85f99fbdaef384a66
 - 对应英文：[Part 2 — Derivative Visibility, Evidence, Fault Matrix and Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 2 部分，对应源文件第 6–11 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（80,203 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在，对应当前源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
 - 覆盖源规范第 6–11 节
 
 ## 6. 派生物可见性的原子边界
@@ -68,7 +68,7 @@ Artifact 对消费者可见的状态，与最终 Fence/Permission 决策必须�
 2. D Dependency Registration 必须在 Publication 前持久化 Artifact Identity 和每条直接/传递 Source Edge。
 3. Final Gate 校验 RegistrationReceipt、全部 DependencyRegistrationReceipt、Work/Attempt/Lease 是否仍有效、准确 ScopeRefs、每个 Source Ancestor 的当前 Fence 状态，以及 I 当前 PermissionEpoch/Authorization Decision。
 4. 同一个原子/可线性化 Commit 必须记录成功 PublicationReceipt，并翻转权威 Visibility Marker。如果 Commit Abort，则既不能存在成功 Receipt，也不能存在 Visible State。
-5. 跨 Store Prepare/Commit 只有在 Prepare 始终隐藏、Commit 是绑定准确 Fence/Permission Decision 的一次性 CAS/Transaction、Fence Installation 与 Commit 串行化，并且 Recovery 永不在缺少已提交 Proof 时暴露 Prepared/Unknown Artifact 的前提下才允许。
+5. 跨 Store Prepare/Commit（Phase 2 多存储/分布式协议；Phase 1 单节点在单个 `brain.sqlite` 内使用 `SQLiteDurabilityProfile-V1` 短物理事务 + 持久化 Intent/Lease 状态机）只有在 Prepare 始终隐藏、Commit 是绑定准确 Fence/Permission Decision 的一次性 CAS/Transaction、Fence Installation 与 Commit 串行化，并且 Recovery 永不在缺少已提交 Proof 时暴露 Prepared/Unknown Artifact 的前提下才允许。
 6. Crash、Replay、Rebuild 或 Restore 后，只能根据已提交 Publication Record 重建 Visibility；暴露前还必须根据最新 Fence 重新校验。单独重放 Dependency Record 不能让 Artifact 变为 Visible。
 
 ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWork。若已提交，返回原 Receipt；否则使用相同幂等 Key Retry。绝不能创建新 Artifact Identity 或 Publication Key 来绕过不确定状态。
