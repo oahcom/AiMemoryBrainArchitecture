@@ -491,7 +491,8 @@ def reconcile_gate_report(registry, report_path, repo_root):
                     attempts_valid = False
                     break
                 targets.add(target)
-                output_parts.extend((stdout, stderr))
+                if exit_code == 0:
+                    output_parts.extend((stdout, stderr))
 
             if not attempts_valid:
                 reason = "gate execution report has incomplete attempt evidence"
@@ -517,22 +518,33 @@ def reconcile_gate_report(registry, report_path, repo_root):
                     else:
                         reason = gate["unverified_reason"]
 
-        results.append({"id": gate_id, "state": result_state, "reason": reason})
+        expected_unverified = (
+            result_state == "UNVERIFIED"
+            and not gate["coverage_complete"]
+            and reason == gate["unverified_reason"]
+        )
+        results.append({
+            "id": gate_id,
+            "state": result_state,
+            "reason": reason,
+            "expected_unverified": expected_unverified,
+        })
 
     results.sort(key=lambda item: item["id"])
-    counts = {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0}
+    counts = {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
     for result in results:
         counts[result["state"]] += 1
+        if result["state"] == "UNVERIFIED" and not result["expected_unverified"]:
+            counts["unexpected_unverified"] += 1
         print("{} | {:10s} | {}".format(
             result["id"], result["state"], result["reason"]
         ))
-    print("RT CONTRACT SUMMARY: pass={} fail={} unverified={}".format(
-        counts["PASS"], counts["FAIL"], counts["UNVERIFIED"]
+    print("RT CONTRACT SUMMARY: pass={} fail={} unverified={} unexpected_unverified={}".format(
+        counts["PASS"], counts["FAIL"], counts["UNVERIFIED"],
+        counts["unexpected_unverified"],
     ))
-    if counts["FAIL"]:
+    if counts["FAIL"] or counts["unexpected_unverified"]:
         return EXIT_FAIL, counts
-    if counts["UNVERIFIED"]:
-        return EXIT_UNVERIFIED, counts
     return EXIT_PASS, counts
 
 

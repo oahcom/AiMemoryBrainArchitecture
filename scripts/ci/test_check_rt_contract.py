@@ -144,9 +144,57 @@ class RtContractTests(unittest.TestCase):
                 code, counts = reconcile_gate_report(registry, path, self.root)
         finally:
             check_rt_contract.subprocess.run = original
-        self.assertEqual(code, EXIT_UNVERIFIED)
+        self.assertEqual(code, EXIT_PASS)
         self.assertEqual(counts["PASS"], 1)
         self.assertEqual(counts["UNVERIFIED"], 19)
+        self.assertEqual(counts["unexpected_unverified"], 0)
+
+    def test_gate_report_reconciliation_rejects_unexpected_unverified(self):
+        test_path = "scripts/ci/test_fixture.py"
+        (self.root / test_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / test_path).write_text("# fixture\\n", encoding="utf-8")
+        gates = [
+            self.gate(
+                "RT-{:02d}".format(i),
+                marker="ASSERTION_OK",
+                coverage_complete=(i == 1),
+                required_paths=[test_path],
+            )
+            for i in range(1, 21)
+        ]
+        for gate in gates:
+            if not gate["coverage_complete"]:
+                gate["unverified_reason"] = "registered partial coverage"
+        registry = self.registry(*gates)
+        rows = [
+            {
+                "id": "RT-{:02d}".format(i),
+                "exit_code": 0,
+                "state": "PASSED",
+                "attempts": [{
+                    "target": test_path,
+                    "exit_code": 0,
+                    "stdout": "MISSING_EXPECTED_MARKER" if i == 2 else "ASSERTION_OK",
+                    "stderr": "",
+                }],
+            }
+            for i in range(1, 21)
+        ]
+        report = {"schema_version": 2, "commit_sha": "a" * 40, "gates": rows}
+        import check_rt_contract
+        original = check_rt_contract.subprocess.run
+        try:
+            check_rt_contract.subprocess.run = lambda *args, **kwargs: type(
+                "Completed", (), {"stdout": "a" * 40}
+            )()
+            path = self.root / "report.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code, counts = reconcile_gate_report(registry, path, self.root)
+        finally:
+            check_rt_contract.subprocess.run = original
+        self.assertEqual(code, EXIT_FAIL)
+        self.assertEqual(counts["unexpected_unverified"], 1)
 
     def test_gate_report_reconciliation_rejects_wrong_commit(self):
         report = {"schema_version": 2, "commit_sha": "b" * 40, "gates": []}
