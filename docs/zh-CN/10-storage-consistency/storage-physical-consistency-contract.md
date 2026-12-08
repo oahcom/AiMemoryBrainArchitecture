@@ -55,7 +55,8 @@ document_metadata:
 - 工作项：AID-2026-098（PROVISIONAL）
 - 版本：0.1.0-draft
 - 日期：2026-11-26
-- 状态：**Draft / Candidate / Informative（草案 / 候选 / 参考性）**
+- 状态：**Candidate / Normative; Pending Re-approval（候选 / 规范性；待重新批准）**
+- 权威说明：本文仍为待重新批准的候选规范。`SQLiteDurabilityProfile-V1` 仅为 Phase 1 设计冻结；本文不宣称运行时实现符合性、崩溃/断电证据或生产级持久性。
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
