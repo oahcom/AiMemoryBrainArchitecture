@@ -12,17 +12,6 @@ Phase 1 已实现为有明确边界的最小领域核心。Phase 2 有充分依�
 
 这是对现有模型的**窄范围扩展**，不是替换 Phase 1，也不表示旧版领域总览中的所有概念都已获准立即实现。
 
-### Phase 1 Local-first 隔离声明与候选决策区
-
-Phase 1 边界是 `phase-1-domain-model-freeze.md` 中有明确范围的领域语义：Event → Memory → MemoryVersion → Claim → ScopeRef → Provenance 引用这一最小闭环、Scope/Permission 分离，以及不依赖模型和外部服务的确定性领域校验。该 Freeze 将 Phase 1 实施范围标记为 `DECIDED`，但其元数据中的正式批准状态仍为 Draft、证据核验状态仍为 Unverified；它不授权 Runtime、存储集成、生产实现或部署。`phase-1-memory-store.md` 要求每项操作具有非空且已解析的 Scope，并明确 Scope 兼容性不等于权限 Grant。独立的 `phase-1-sqlite-adapter-contract.md` 仅裁定经过测试的本地文件 SQLite 配置（WAL、`synchronous=FULL`、外键、有限忙等待时间，以及 Version/当前指针/提交日志/幂等回执写入集的原子事务）；该契约明确不证明跨进程或多主机线性一致性、分布式协调、故障转移安全、生产就绪性或部署拓扑。在本规格中，**Local-first** 仅指这一有界的本地持久化配置，不代表分布式架构或完整部署架构。Phase 2 MUST NOT 破坏、重写或静默扩大 Phase 1 领域语义及这些有证据边界的持久化保证。所有 Phase 2 未决扩展统一归入**候选决策区（Candidate Decision Zone）**。每个 `PENDING` 或 `OPEN` 条目仍属未决、未批准、未冻结；不得将其表述为已冻结决议，也不得将其视为实施或反向回流相关语义的授权。
-
-**硬性架构禁令：**
-- MUST NOT 引入分布式 2PC、Raft 或 Paxos。
-- MUST NOT 引入跨分区共识。
-- MUST NOT 将未经批准的 Phase 2 Schema 或语义反向回流至 Phase 1。
-
-只有在责任 Owner 完成登记的前置依赖和解除/退出条件，并针对精确版本/SHA 显式签收后，条目方可退出候选决策区。在此之前，原有 `PENDING` 或 `OPEN` 状态始终具有权威性。
-
 Phase 2 范围：
 
 1. 将 Claim 身份与不可变 ClaimRevision 状态分离。
@@ -58,6 +47,17 @@ Phase 2 **不包括** Phase 3、运行时检索/排序、编译器提取、Conte
 G 契约构成明确的下游依赖：引用 ClaimRevision 或 FactRevision 的 ContextVersion 必须固定精确不可变 Revision，不得跟随当前 Claim Head。这不会把 ContextVersion 语义的所有权转移给 B。
 
 BMCP 契约中的 ProducerWork Registration Ledger Namespace 和 ForgetFence Currentness Proof 并非缺失的领域实体。它们是具有明确 D/H/I 所有权的协议/治理构造。B 不得为它们创建影子领域类型。
+
+### Phase 1 Local-first 隔离声明与候选决策区
+
+Phase 1 边界是 `phase-1-domain-model-freeze.md` 中有明确范围的领域语义：Event → Memory → MemoryVersion → Claim → ScopeRef → Provenance 引用这一最小闭环、Scope/Permission 分离，以及不依赖模型和外部服务的确定性领域校验。该 Freeze 将 Phase 1 实施范围标记为 `DECIDED`，但其元数据中的正式批准状态仍为 Draft、证据核验状态仍为 Unverified；它不授权 Runtime、存储集成、生产实现或部署。`phase-1-memory-store.md` 要求每项操作具有非空且已解析的 Scope，并明确 Scope 兼容性不等于权限 Grant。独立的 `phase-1-sqlite-adapter-contract.md` 仅裁定经过测试的本地文件 SQLite 配置（WAL、`synchronous=FULL`、外键、有限忙等待时间，以及 Version/当前指针/提交日志/幂等回执写入集的原子事务）；该契约明确不证明跨进程或多主机线性一致性、分布式协调、故障转移安全、生产就绪性或部署拓扑。在本规格中，**Local-first** 仅指这一有界的本地持久化配置，不代表分布式架构或完整部署架构。Phase 2 MUST NOT 破坏、重写或静默扩大 Phase 1 领域语义及这些有证据边界的持久化保证。所有 Phase 2 未决扩展统一归入**候选决策区（Candidate Decision Zone）**。每个 `PENDING` 或 `OPEN` 条目仍属未决、未批准、未冻结；不得将其表述为已冻结决议，也不得将其视为实施或反向回流相关语义的授权。
+
+**硬性架构禁令：**
+- MUST NOT 引入分布式 2PC、Raft 或 Paxos。
+- MUST NOT 引入跨分区共识。
+- MUST NOT 将未经批准的 Phase 2 Schema 或语义反向回流至 Phase 1。
+
+只有在责任 Owner 完成登记的前置依赖和解除/退出条件，并针对精确版本/SHA 显式签收后，条目方可退出候选决策区。在此之前，原有 `PENDING` 或 `OPEN` 状态始终具有权威性。
 
 ## 3. Phase 2 领域定义
 

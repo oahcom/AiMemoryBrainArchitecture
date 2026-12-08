@@ -12,17 +12,6 @@ Phase 1 is implemented as a bounded minimal domain core. Phase 2 is justified be
 
 This is a **narrow extension of the existing model**, not a replacement of Phase 1 and not a claim that all concepts in the older domain overview are approved for immediate implementation.
 
-### Phase 1 Local-first isolation & Candidate Decision Zone
-
-The Phase 1 boundary is the bounded domain semantics in `phase-1-domain-model-freeze.md`: the minimum Event → Memory → MemoryVersion → Claim → ScopeRef → Provenance-reference loop, Scope/Permission separation, and deterministic domain validation independent of models and external services. That freeze records `DECIDED` for Phase 1 implementation scope, while its metadata still records approval as Draft and evidence verification as Unverified; it does not authorize runtime, storage integration, production implementation, or deployment. `phase-1-memory-store.md` requires a non-empty resolved Scope and states that Scope compatibility is not a permission grant. The separate `phase-1-sqlite-adapter-contract.md` decides only the tested local file-backed SQLite profile (WAL, `synchronous=FULL`, foreign keys, bounded busy timeout, and an atomic version/current-pointer/commit-log/idempotency write set); it explicitly does not establish cross-process or multi-host linearizability, distributed coordination, failover safety, production readiness, or deployment topology. In this specification, **Local-first** refers only to that bounded local persistence profile, not to a distributed or complete deployment architecture. Phase 2 MUST NOT break, rewrite, or silently widen the Phase 1 domain semantics or these evidence-bounded persistence guarantees. Phase 2 unresolved extensions are collectively classified as the **Candidate Decision Zone**. Every `PENDING` or `OPEN` item remains undecided, unapproved, and unfrozen; none may be represented as a frozen decision or treated as authorization to implement or backport its semantics.
-
-**Hard Architectural Prohibitions:**
-- MUST NOT introduce distributed 2PC, Raft, or Paxos.
-- MUST NOT introduce cross-partition consensus.
-- MUST NOT backflow unapproved Phase 2 schema or semantics into Phase 1.
-
-An item may leave the Candidate Decision Zone only after its responsible Owner(s) satisfy the recorded pre-dependencies and unblock/exit condition, then explicitly sign off against the exact version/SHA. Until then, its existing `PENDING` or `OPEN` status remains authoritative.
-
 Phase 2 covers:
 
 1. Claim identity separated from immutable ClaimRevision state.
@@ -58,6 +47,17 @@ All ten files present in `02-domain-model/` at the baseline are Phase-1-scoped; 
 The G contract is a concrete downstream dependency: a ContextVersion that references ClaimRevision or FactRevision must pin the exact immutable revision, and must not follow a current Claim head. It does not transfer ContextVersion semantics to B.
 
 The BMCP contract's ProducerWork Registration Ledger Namespace and ForgetFence Currentness Proof are not missing domain entities. They are protocol/governance constructs with explicit D/H/I ownership. B must not create shadow domain types for them.
+
+### Phase 1 Local-first isolation & Candidate Decision Zone
+
+The Phase 1 boundary is the bounded domain semantics in `phase-1-domain-model-freeze.md`: the minimum Event → Memory → MemoryVersion → Claim → ScopeRef → Provenance-reference loop, Scope/Permission separation, and deterministic domain validation independent of models and external services. That freeze records `DECIDED` for Phase 1 implementation scope, while its metadata still records approval as Draft and evidence verification as Unverified; it does not authorize runtime, storage integration, production implementation, or deployment. `phase-1-memory-store.md` requires a non-empty resolved Scope and states that Scope compatibility is not a permission grant. The separate `phase-1-sqlite-adapter-contract.md` decides only the tested local file-backed SQLite profile (WAL, `synchronous=FULL`, foreign keys, bounded busy timeout, and an atomic version/current-pointer/commit-log/idempotency write set); it explicitly does not establish cross-process or multi-host linearizability, distributed coordination, failover safety, production readiness, or deployment topology. In this specification, **Local-first** refers only to that bounded local persistence profile, not to a distributed or complete deployment architecture. Phase 2 MUST NOT break, rewrite, or silently widen the Phase 1 domain semantics or these evidence-bounded persistence guarantees. Phase 2 unresolved extensions are collectively classified as the **Candidate Decision Zone**. Every `PENDING` or `OPEN` item remains undecided, unapproved, and unfrozen; none may be represented as a frozen decision or treated as authorization to implement or backport its semantics.
+
+**Hard Architectural Prohibitions:**
+- MUST NOT introduce distributed 2PC, Raft, or Paxos.
+- MUST NOT introduce cross-partition consensus.
+- MUST NOT backflow unapproved Phase 2 schema or semantics into Phase 1.
+
+An item may leave the Candidate Decision Zone only after its responsible Owner(s) satisfy the recorded pre-dependencies and unblock/exit condition, then explicitly sign off against the exact version/SHA. Until then, its existing `PENDING` or `OPEN` status remains authoritative.
 
 ## 3. Phase 2 domain definitions
 
