@@ -41,7 +41,7 @@ document_metadata:
 - Document ID: SYS-BOUNDARIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-boundaries.md)
-- Source revision: 8add36b48dba94d4d2f06e187f74e7328d73b91d
+- Source revision: fa2de860a79bd05adb4f9930f9869f525517e225
 - Chinese counterpart: [系统边界](../../zh-CN/01-system-architecture/system-boundaries.md)
 - Status: DECIDED where explicitly identified; CANDIDATE/OPEN items remain non-normative
 
@@ -121,6 +121,17 @@ Environment Adapter has a separate contract. It may emit observations with sourc
 ### 3.4 Skill Library boundary
 
 A skill is executable capability/procedure; a memory is descriptive retained knowledge. A memory may reference a skill identifier/version as a recommendation or historical association, but this reference never authorizes execution. Agent decides whether to invoke a skill under its own policy.
+
+
+### 3.5 Architecture authority and implementation boundary
+
+The normative authority for architecture semantics resides in approved pure-architecture contracts and formal decisions within domains `01`–`10` and `13`, each limited to its approved scope. This document governs system boundaries within that normative layer.
+
+Implementation mappings and reference models are non-normative references only. They may describe a realization or track evidence about that realization; they cannot create, amend, or override architecture requirements.
+
+All historical or out-of-scope implementation under `crates/**` has **zero architecture authority**. Rust crate count, Cargo package layout, physical code boundaries, dependency graphs, build order, compilation layers, test results, and implementation behavior MUST NOT define, amend, constrain, or veto the normative architecture contracts.
+
+Issue #1874 retains its legitimate non-normative reference-model and staged reference-validation evidence-tracking responsibilities. Evidence under #1874 may describe or validate the reference model only; it is not proof of architecture correctness. Neither #1874 nor `crates/**` may reverse-constrain, invalidate, amend, or veto any approved specification in domains `01`–`10` or `13`.
 
 ## 4. Data ownership and access
 
@@ -250,7 +261,7 @@ The following register keeps three authorities separate. A policy authority auth
 | Operation | Policy / authorization authority | Canonical-state authority | Physical executor | Minimum completion evidence / boundary |
 |---|---|---|---|---|
 | Authorization and revocation | Owner I | Owner I for authorization / PermissionEpoch state | Each affected subsystem at its access boundary | Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement |
-| Retention and legal hold | Owner I | Owner I for policy/hold record; Owner D for the resulting Memory lifecycle state where applicable | Each data custodian / storage owner holding affected data | Explicit hold/retention decision and per-custodian acknowledgement; D does not become the policy authority |
+| Retention and legal hold | Owner I | Owner I for policy/hold record; Owner D for the resulting Memory lifecycle state where applicable | Each data custodian / physical storage executor holding affected data | Explicit hold/retention decision and per-custodian acknowledgement; D does not become the policy authority |
 | Logical Forget suppression / fence | Owner I authorizes under policy | Owner D for canonical Memory state, Forget Fence and D-domain completion predicate | D and each relevant downstream subsystem apply suppression to their owned projections | Canonical fence/state receipt plus per-executor suppression evidence; a Forgotten state is not physical-erasure proof |
 | Physical erasure of canonical or derived data | Owner I for authorization and global policy | Owner D records canonical Forget state; each store owner records its own deletion state | The storage/index/cache operator that physically holds each copy | Per-store deletion receipt and evidence for replicas/caches; D's canonical state alone does not prove physical erasure |
 | Backup expiry / deletion | Owner I sets retention policy | The concrete backup catalog is authoritative for backup-object state; accountable catalog Owner is not assigned by this high-level document | The operator of each backup service | Expiry/deletion evidence from the backup service; the backup Owner and guarantee remain an explicit detailed-design gap (SB-02) |
@@ -310,7 +321,7 @@ Six mandatory contracts:
 
 ### 15.7 Snapshot assembly budget
 
-max_snapshot_assembly_wait is a required explicit configuration in milliseconds and MUST parse as a finite positive number. Missing, zero, negative, non-finite or unparseable values MUST be rejected before assembly starts. The budget starts when the request is accepted. If all participants and the common-cut proof are not available before expiry, assembly MUST immediately fail closed with a timeout diagnostic and return no partial snapshot. No infinite default, silent downgrade or unbounded wait is permitted.
+max_snapshot_assembly_wait is a required explicit configuration in milliseconds and MUST parse as a finite positive number. Missing, zero, negative, non-finite or unparseable values MUST be rejected before assembly starts. The budget starts immediately when the cross-partition snapshot request is received, before any queueing or acceptance step; queueing or acceptance MUST NOT defer the timer start. If all participants and the common-cut proof are not available before expiry, assembly MUST immediately fail closed with a timeout diagnostic and return no partial snapshot. No infinite default, silent downgrade or unbounded wait is permitted.
 
 ### 15.8 Phase 1 acceptance vectors
 
@@ -327,3 +338,45 @@ max_snapshot_assembly_wait is a required explicit configuration in milliseconds 
 | A3-9 | Assembly timeout and invalid config | Explicit finite positive budget required; timeout/invalid config rejects immediately with no incomplete snapshot. |
 
 **Non-goals:** No Raft/Paxos algorithm design; no Phase 1 multi-policy-domain cross-tenant atomic transaction; no ForgetFence/Bug-07 changes; no Prepare-Hidden/Bug-08 changes.
+
+## 16. Local-first consistency budgets and Fail-closed gates — Bug-02 (#2908)
+
+This architecture-level contract preserves the Bug-01 three-layer authority boundary: approved normative architecture contracts govern; logical/implementation mappings are non-normative; implementation drift under `crates/**` has no authority to reinterpret or veto architecture. Issue #1874 remains a non-normative reference model and staged evidence-tracking mechanism only.
+
+### 16.1 Five mandatory budgets (A4-1)
+
+| Budget | Constrained object and applicability | Sole final adjudicating Owner | Deterministic threshold | Over-budget / invalid-state behavior |
+|---|---|---|---|---|
+| B1 — normative-write durability | Every canonical normative write and its durable acknowledgement; applies before any success response | Owner D | Durable confirmation = 100%; unconfirmed durable writes = 0 | If the durable receipt is absent, incomplete, or does not prove persistence, reject; MUST NOT return success |
+| B2 — cross-partition snapshot visibility | Every read requiring a multi-partition consistent cut across participating partitions | Owner D | Complete participant set and common-cut proof as required by §§15.6–15.8; `max_snapshot_assembly_wait` starts immediately upon request receipt, before queueing/acceptance, and is governed exclusively by §15.7 | Any missing participant, invalid cut proof, invalid configuration or deadline failure under §15.7 => Fail-closed; no partial or stitched view |
+| B3 — derived-index catch-up | Freshness of derived indexes (including FTS5) relative to canonical commits; applies to freshness-sensitive retrieval | Owner F | B3 lag MUST be measured as the integer count of Owner D-issued canonical commit-cursor advancement ordinals between the canonical watermark visible to the index consumer and the IndexWatermark position. Pre-canonical Owner E acceptance progress occurs in a separate transaction/authority boundary before Owner D commits the canonical record; because it has no Owner D-issued canonical commit cursor, it is EXCLUDED from B3 derived-index lag accounting and MUST NOT be fabricated into a cursor or used to alter lag calculations. Canonicalized derivative-production progress enters B3 accounting only after Owner D commits the canonical record and assigns its partition/authority-local canonical commit-cursor ordinal; Owner E MUST reference or carry that exact Owner D-issued cursor. This reference does not transfer Owner D authority to Owner E or create a global cursor; compare only within the same partition and authority lineage. Concrete wire protocol details remain deferred to Bug-04. | Invalid/missing/unbounded bound or lag above bound => mark stale and deny freshness-sensitive use or return an explicit restricted/degraded result; never present stale index data as canonical fact |
+| B4 — forgetting anti-rollback | Visibility of targets after Forget and all reads/restores that could re-expose them | Owner I | Exposure window = 0; Forget control-plane validation is reachable and passes | Control plane unreachable, validation fails/incomplete, or exposure is non-zero => Fail-closed for affected reads, publication, and restore |
+| B5 — offline/restart recovery convergence | Reconciliation after offline operation, process restart, power loss, or restore; applies before readiness | Owner A (system-level readiness coordination only) | Evidence completeness = 100%, requiring all participating partition cursors, Forget catch-up proof, and pending-commit tri-state evidence; recording tri-state evidence alone does not establish recovery convergence; `UNKNOWN` and `UNKNOWN_RECONCILIATION` are unresolved, MUST NOT count as resolved recovery, and MUST keep the affected scope non-`READY`; explicit finite positive `max_recovery_convergence_duration` in milliseconds, measured from the start of the node recovery procedure, with storage contract §3.3 (A9-4) as the sole timer-start authority | Invalid/missing/unbounded bound, any missing evidence class, incomplete evidence, unresolved `UNKNOWN` / `UNKNOWN_RECONCILIATION`, or deadline expiry => keep the affected scope non-`READY` and reject readiness-dependent reads/writes; it may remain excluded from admission only while durably isolated and every read, write, index, cache, snapshot, delivery, and other visibility path is blocked; otherwise it remains non-`READY` until every affected operation reaches a determinate terminal outcome and all required evidence is complete |
+
+A budget's Owner is the only final adjudicator for that budget. Other Owners retain their own domain authority and supply evidence or execute their own steps; this table does not transfer those authorities. The B2 configuration, request-receipt timer start (before queueing/acceptance) and timeout semantics are governed exclusively by §15.7. The B3 and B5 limits MUST be explicit, finite, parseable, and strictly positive. No implicit infinity, unbounded wait, default-success, or silent fallback is permitted.
+
+### 16.2 Seven mandatory Fail-closed conditions
+
+1. **FC-01 — unconfirmed normative persistence:** any canonical write lacks complete durable confirmation; reject and do not return success.
+2. **FC-02 — invalid snapshot wait budget:** any `max_snapshot_assembly_wait` configuration that fails the normative validation requirements in §15.7 MUST cause rejection before assembly begins.
+3. **FC-03 — incomplete/late snapshot cut:** any participating partition or common-cut proof is missing, or assembly does not complete within the §15.7 budget; reject without returning a partial view. Participant identity, cursor comparability and snapshot completeness MUST satisfy §§15.6–15.8.
+4. **FC-04 — invalid/exceeded index lag budget:** `max_watermark_lag` is missing/invalid/non-finite/non-positive/unbounded or measured lag exceeds it; do not serve the stale index as current/canonical.
+5. **FC-05 — Forget control-plane failure or exposure:** control-plane validation is unreachable, fails, is incomplete, or any forgotten target has exposure greater than zero; deny affected read/publication/restore.
+6. **FC-06 — invalid/incomplete recovery prerequisites:** `max_recovery_convergence_duration` is missing/invalid/non-finite/non-positive/unbounded, or recovery evidence completeness is below 100%. A complete set MUST include all participating partition cursors, Forget catch-up proof, and pending-commit tri-state evidence. Recording tri-state evidence alone MUST NOT be treated as successful recovery convergence: `UNKNOWN` and `UNKNOWN_RECONCILIATION` are unresolved outcomes, MUST NOT count as resolved recovery, and MUST keep the affected scope non-`READY`. The affected scope may remain excluded from admission only while it is durably isolated and every read, write, index, cache, snapshot, delivery, and other visibility path is blocked; otherwise it MUST remain non-`READY` until every affected operation reaches a determinate terminal outcome and all required evidence is complete. Any missing evidence class MUST fail closed.
+7. **FC-07 — recovery deadline exceeded:** convergence has not completed by the configured recovery deadline; remain not-ready and reject readiness-dependent operations.
+
+### 16.3 A4-2 — no implicit tenth Owner
+
+All storage and consistency responsibilities MUST be assigned to one or more existing Owners A–I at the contract/task level. No Storage/Consistency Owner exists outside Owners A–I; no tenth Owner exists. Physical storage operators provide execution and evidence under the responsible domain Owner's contract; they do not define domain truth or acquire competing fence/cursor authority.
+
+### 16.4 A4-3 — component/Owner decoupling
+
+Logical components and Owners are many-to-many. A component may involve several Owners and an Owner may govern several components. For every individual decision point, exactly one Owner is the final adjudicator; supporting Owners may execute or attest but cannot create a second final decision. The four-source authority is: MODULE_DOC_MAP (navigation only), component-map (logical crosswalk), system-boundaries (normative decision/budget contract), and responsibility-matrix (capability participation and Owner adjudication).
+
+### 16.5 A4-4 — one-way IndexWatermark dependency
+
+Owner F is a read-only consumer of immutable watermark-advancement events. Upstream publishers emit canonical-commit progress (Owner D) and accepted-event/derivative-production progress (Owner E) toward F. Pre-canonical Owner E acceptance progress is outside B3 lag accounting because it precedes Owner D canonical commit and has no Owner D-issued cursor; it MUST NOT be synthesized into a cursor or affect lag calculations. Owner E progress enters B3 only for canonicalized derivative production after Owner D commits the record and assigns its partition/authority-local canonical commit-cursor ordinal; Owner E MUST reference or carry that cursor. This preserves Owner D's exclusive Fence/Cursor authority, grants no Owner D authority to Owner E, and defines no global cursor. F MUST NOT call back into, mutate, or become a prerequisite for upstream publication; upstream publishers MUST NOT read F's internal watermark state. No circular dependency is permitted. IndexWatermark is a derived progress signal, never canonical truth.
+
+### 16.6 Explicit downstream ownership boundary
+
+Bug-02 defines architecture-level budgets, owner allocation, and dependency direction only. Bug-04 owns concrete multi-partition cursor protocol details; Bug-07 owns concrete Forget control-plane protocol; Bug-08 owns concrete cross-authority transaction and crash-recovery protocol. This allocation does not modify or supersede the §15.8 non-goals, including the exclusion of Prepare-Hidden/Bug-08 changes. This section does not specify their implementation schemas, algorithms, database parameters, or code.

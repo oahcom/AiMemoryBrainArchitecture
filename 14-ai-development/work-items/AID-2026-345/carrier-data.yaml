@@ -47,7 +47,7 @@ risks:
 
   - id: R-08
     evidence_state: PATH_LINE
-    path_line: "01-system-architecture/system-boundaries.md:240"
+    path_line: "01-system-architecture/system-boundaries.md:251"
     quote: "| Authorization and revocation | Owner I | Owner I for authorization / PermissionEpoch state | Each affected subsystem at its access boundary | Versioned authorization or revocation record plus enforcement evidence from each affected boundary; a policy record alone is not proof of enforcement |"
 
   - id: R-09
@@ -104,8 +104,8 @@ modules:
     quote: '| ClaimRevision and exact ClaimRevisionRef | `domain-model-overview.md` §2.4; `06-memory-context/context-versioning.md` §§13.2–13.3 requires exact immutable ClaimRevision references | `Claim` currently combines proposition and assertion state; no separate revision type | IN SCOPE |'
     supports: 'change_surface: Claim 与 ClaimRevision 的分离涉及 Domain Model 和 Memory Context 的跨模块引用契约，且当前 Claim 同时承载 proposition 与 assertion state。coupling: Context Versioning 要求精确 immutable ClaimRevision 引用，Domain Model 与 Context 的版本语义相互依赖。'
   - path_line: 02-domain-model/core-entities.md:132
-    quote: FactRevision is immutable and references exact ClaimRevisionRef, Evidence, Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values.
-    supports: 'coupling: FactRevision 显式引用 ClaimRevisionRef、Evidence、Provenance、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef，形成多个领域对象之间的强引用关系。irreversibility: FactRevision 被明确规定为 immutable，表明其断言版本不能作为普通可变状态原地改写。'
+    quote: 'FactRevision is immutable and authoritatively references exact ClaimRevisionRef and EvidenceLinkRef values, Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values. EvidenceRef is reachable exclusively through EvidenceLink; FactRevision does not own direct EvidenceRef fields. Any direct EvidenceRef field is migration-only, non-authoritative legacy data.'
+    supports: 'coupling: FactRevision 显式引用 ClaimRevisionRef、EvidenceLinkRef、Provenance、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef（且 EvidenceRef 仅通过 EvidenceLink 可达），形成多个领域对象之间的强引用关系。irreversibility: FactRevision 被明确规定为 immutable，表明其断言版本不能作为普通可变状态原地改写。'
   - path_line: 02-domain-model/domain-model-overview.md:510
     quote: '- concurrent proposals must not silently overwrite one another.'
     supports: 'concurrency_state: 并发提案不得静默覆盖彼此，明确要求竞争更新不能以无冲突方式覆盖已有提案状态，直接体现并发状态冲突约束。'
@@ -116,10 +116,10 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 5
-  path_line: 07-agent-integration/applied-evidence-contract.md:62
+  path_line: 07-agent-integration/applied-evidence-contract.md:65
   quote: '- G Applied: allowed only after G verifies a valid C/H AppliedAttestation for the exact DeliveryAttempt and ContextVersion at the final inference boundary.'
   evidence:
-  - path_line: 07-agent-integration/applied-evidence-contract.md:62
+  - path_line: 07-agent-integration/applied-evidence-contract.md:65
     quote: '- G Applied: allowed only after G verifies a valid C/H AppliedAttestation for the exact DeliveryAttempt and ContextVersion at the final inference boundary.'
     supports: 'change_surface: Agent Integration 的 Applied 语义跨越 G Context、H Adapter 和最终 inference boundary。coupling: G 必须验证由 C/H 提供的 AppliedAttestation，并绑定精确 DeliveryAttempt 与 ContextVersion。concurrency_state: 证明绑定到精确 attempt 和 version，不能将其他交付尝试或版本的确认混用。'
   - path_line: 01-system-architecture/component-interactions.md:239
@@ -164,15 +164,15 @@ modules:
     coupling: 5
     irreversibility: 4
     concurrency_state: 5
-  path_line: 05-memory-runtime/working-set-and-cache.md:75
-  quote: '- Query Cache: query fingerprint + principal/scope/environment + policy/Forget epoch + retrieval config + index watermarks + consistency fence.'
+  path_line: 05-memory-runtime/working-set-and-cache.md:78
+  quote: '- Query Cache: query fingerprint + principal/scope/environment + I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` + retrieval config + index watermarks + consistency fence.'
   evidence:
-  - path_line: 05-memory-runtime/working-set-and-cache.md:75
-    quote: '- Query Cache: query fingerprint + principal/scope/environment + policy/Forget epoch + retrieval config + index watermarks + consistency fence.'
-    supports: 'change_surface: Query Cache 的有效性涉及 query、principal/scope/environment、policy/Forget epoch、retrieval config、index watermarks 和 consistency fence 多个维度。coupling: 缓存结果同时依赖授权状态、Forget 状态、检索配置和索引水位。'
-  - path_line: 05-memory-runtime/working-set-and-cache.md:153
-    quote: '- **Forget:** immediately deny target and descendant/lineage reads; evict or quarantine hot-memory/entity/query/index-derived entries; remove or render inaccessible matching Working Set refs/snippets; cancel in-flight retrieval/fills; recheck at fill publication and final return.'
-    supports: 'irreversibility: Forget 要求立即拒绝目标及 lineage 读取，并清除或隔离派生缓存与 Working Set 内容，体现对既有派生状态的强制抑制。concurrency_state: 必须取消 in-flight retrieval/fills，并在 fill publication 和 final return 再次检查，明确处理并发检索与 Forget 的竞争。'
+  - path_line: 05-memory-runtime/working-set-and-cache.md:78
+    quote: '- Query Cache: query fingerprint + principal/scope/environment + I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` + retrieval config + index watermarks + consistency fence.'
+    supports: 'change_surface: Query Cache 的有效性涉及 query、principal/scope/environment、I PermissionEpoch 与 D ForgetFenceGeneration/ForgetFenceCursor、retrieval config、index watermarks 和 consistency fence 多个维度。coupling: 缓存结果同时依赖 I 授权状态、D ForgetFence 状态、检索配置和索引水位。'
+  - path_line: 05-memory-runtime/working-set-and-cache.md:148
+    quote: 'Immediately before publishing a cache fill (after source read/materialization and before the entry becomes visible or reusable), F MUST revalidate the current I `PermissionEpoch` through I and the current D `ForgetFenceGeneration`/`ForgetFenceCursor` through D. If either value has advanced, the target/lineage is covered by the fence, either authority is unavailable, or the result cannot be authoritatively verified, F MUST discard the fill and fail closed; it MUST NOT publish, expose, or later reuse the entry. A prior read-time check, cancellation, notification, or F-local invalidation is not a substitute for this publication-time check. Publication MUST use an authoritative-version-bound conditional/linearizable publication boundary: the validated I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor` are bound to the atomic visibility transition. If either authority advances between validation and externally visible publication (T1 check → T2 advance → T3 publish), or an atomic condition cannot be established, F MUST reject publication, quarantine or discard the staged entry, and fail closed; a separate check followed by an unconditional publish is forbidden.'
+    supports: 'irreversibility: Cache Fill Publication Gate 要求当目标/lineage 被 D ForgetFence 覆盖或权威状态推进/不可用时，必须丢弃/隔离 staged entry 并 fail-closed，禁止发布、暴露或后续复用。concurrency_state: 明确要求在验证与对外可见发布之间采用原子条件边界，防止 T1 check → T2 advance → T3 publish 并发竞争窗口。'
   evidence_gap: null
 - id: G
   scores:

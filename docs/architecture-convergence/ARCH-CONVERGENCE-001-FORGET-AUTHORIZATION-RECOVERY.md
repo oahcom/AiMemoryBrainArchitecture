@@ -1,5 +1,61 @@
+---
+document_metadata:
+  domain: architecture
+  role: design-specification
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Draft convergence document; the metadata addition and current PR head have not yet been independently revalidated by GOV-DOC-002."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    source_absence_reason: null
+    en: null
+    zh-CN: null
+    mirrors: []
+---
+
 # ARCH-CONVERGENCE-001 — Forget, Authorization & Recovery Safety
 # ARCH-CONVERGENCE-001 — Forget、授权与恢复安全合同
+
+## Terminology and authority boundary / 术语与权威边界
+
+This document is an informative, non-approved draft. Uppercase requirement words (including MUST, MUST NOT, SHOULD and MAY) are descriptive proposal language only; this document does not assign them RFC 2119 normative force or establish an Owner-approved contract. `decision_status` remains `Draft`, `approver` remains `null`, and `canonical_status` remains `Non-Canonical`; an approved canonical Owner source prevails in any conflict.
+
+`Test-L4` denotes the end-to-end test execution layer defined in the adversarial test matrix. `Assurance-L4` denotes V3 media-level irrecoverability assurance: validated encryption coverage, cryptographic key destruction, and verified treatment of WAL, backups and residual copies. Assurance-L4 is not a database-engine selection, SQLite conformance result, crash-recovery result or test execution layer.
+
+本文档是供参考的、未经批准的草案。大写要求用语（包括 MUST、MUST NOT、SHOULD 和 MAY）仅用于描述提案；本文档不赋予这些用语 RFC 2119 规范效力，也不建立经 Owner 批准的合同。`decision_status` 保持 `Draft`，`approver` 保持 `null`，`canonical_status` 保持 `Non-Canonical`；发生冲突时，以已批准的规范性 Owner 来源为准。
+
+`Test-L4` 表示对抗性测试矩阵定义的端到端测试执行层。`Assurance-L4` 表示 V3 媒体级不可恢复性保证：经过验证的加密覆盖、加密密钥销毁，以及对 WAL、备份和残留副本的经验证处置。Assurance-L4 不是数据库引擎选型、SQLite 符合性结果、崩溃恢复结果或测试执行层。
 
 - Workstream: C — Forget, Authorization & Recovery Safety
 - Status: **DRAFT / CONDITIONAL SAFETY CONTRACT / NON-NORMATIVE**
@@ -140,18 +196,25 @@ A restored Canonical Authority starts quarantined as `RESTORE_FENCED`. PITR succ
 | StorageParticipantLedgerProof | Storage | DB incarnation, backup/snapshot/LSN, all PreparedParticipant/GID/native-XID tuples and terminal states | COC/I/D semantic authority |
 | RestoreReconciliationReceipt | Storage | Restore operation, DB authority, exact backup/WAL target and all proof refs/digests | Global Forget, authorization grant or permission to serve |
 
-IControlHighWaterProof is accepted as a technical boundary by I, but proof API, signed format, audience/key verification and real restore integration are not implemented/not run. Storage restore contract remains a candidate requiring exact I/D/A review.
+IControlHighWaterProof is a proposed technical boundary for I review; no I acceptance evidence is recorded. The proof API, signed format, audience/key verification and real restore integration are not implemented or run. The Storage restore contract remains a candidate requiring exact I/D/A review.
 
 ### 6.2 Required restore order
 
-1. Restore to isolated target; no public listener, authoritative read/write, cache/index rebuild, Adapter reconnect or content serving.
-2. Verify base backup, timeline and all WAL through exact target LSN; fence old primary before promotion.
-3. Verify and replay current COC committed prefix; gaps or stale epochs block.
-4. Obtain fresh I proofs for every affected PolicyDomainRef and current inventory/target seals; stale epoch, missing seal or registry gap blocks.
-5. Obtain fresh D Forget high-water proof covering all relevant operations, full lineage and producer barriers; open/unknown work blocks.
-6. Enumerate every Storage prepared participant and resolve by the same immutable GID/DB incarnation tuple; never infer terminality from absence in a local prepared-XID view.
-7. Reconcile VisibilityPointer, PublicationReceipt, outcome and outbox; no pointer without exact D/I evidence.
-8. Issue Storage RestoreReconciliationReceipt, then separately revalidate current owner serving gates. A restore receipt alone does not authorize serving.
+A restored environment MUST remain isolated and unavailable for authoritative reads, writes, publication, cache or index serving, Adapter reconnection, and content disclosure until all required restore proofs have been established.
+
+The following conditions are mandatory before serving is permitted:
+
+1. **Backup integrity and recovery boundary:** The restored state MUST be attributable to a verified backup and a complete, consistent recovery boundary. An unfenced former primary or an unverified recovery history MUST NOT become authoritative.
+2. **COC consistency:** The applicable committed COC prefix MUST be established. Missing, conflicting, incomplete or indeterminate commit history MUST block serving.
+3. **I authorization currentness:** Fresh I-issued proofs MUST establish current authorization state for every affected PolicyDomainRef, including applicable inventory and target seals. Stale epochs, missing seals or incomplete registry knowledge MUST block serving.
+4. **D Forget currentness:** Fresh D-issued Forget high-water evidence MUST cover all applicable Forget operations, target lineage and producer barriers. D remains the exclusive authority for Forget fences and commit cursors. Unknown or unresolved work MUST block serving.
+5. **Storage participant resolution:** Every applicable prepared participant MUST have an authoritative terminal resolution bound to its immutable transaction identity and database incarnation. Absence from a local participant view MUST NOT be interpreted as proof of completion or non-participation.
+6. **Visibility consistency:** Any restored visibility or publication state MUST be supported by matching authoritative D and I evidence and applicable transaction outcomes. Unproven visibility MUST remain suppressed.
+7. **Independent serving authorization:** Completion of restore reconciliation MUST NOT itself grant permission to serve. Current owner-specific authorization, Forget visibility and Storage serving conditions MUST independently hold.
+
+Restore MUST NOT resurrect forgotten content, roll back authoritative Forget or revocation state, or treat an unknown recovery outcome as successful.
+
+Canonical suppression and global physical cleanup remain distinct: satisfying D's canonical suppression conditions does not establish global physical erasure or I's global Forget completion.
 
 ## 7. Adversarial race and fault-injection matrix / 对抗性竞争与故障注入矩阵
 
@@ -198,7 +261,7 @@ The following 20 cases are required. These are test definitions, not executed re
 | C-G4 F retrieval/index/cache | F + D + I | Final-read revalidation, per-partition watermarks, rebuild/cache invalidation tests |
 | C-G5 G Context/Applied | G + C + H + I + D + Storage | Current Context tombstones, exact request mapping, durable Applied and restore tests |
 | C-G6 H Adapter/Forget ACK | H + I + D + G | Exact branch currentness, ACK scope, authenticated reconnect and offline queue tests |
-| C-G7 Storage/JF-10/restore | Storage + D + I + COC | L4 profile, same-GID proof, physical crash/failover/PITR/anti-rollback evidence |
+| C-G7 Storage/JF-10/restore | Storage + D + I + COC | Assurance-L4 media-level irrecoverability assurance (validated encryption coverage, cryptographic key destruction, WAL/backup/residual-copy treatment); separate same-GID, crash/failover/PITR and anti-rollback recovery evidence |
 | C-G8 Global completion | I | Closed-world producer/recipient/backup inventory, seals, target evidence and approved exceptions |
 
 **Workstream C status: P0 SAFETY CONTRACTS PARTIALLY RESOLVED; GLOBAL FORGET AND PHYSICAL RESTORE NOT READY.**

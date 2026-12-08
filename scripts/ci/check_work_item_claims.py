@@ -70,8 +70,10 @@ import yaml
 
 try:  # run directly: python scripts/ci/check_work_item_claims.py
     from check_work_item_uniqueness import event_matches_claim_identity
+    import work_item_claim_events as _claim_events
 except ImportError:  # imported as scripts.ci.check_work_item_claims
     from scripts.ci.check_work_item_uniqueness import event_matches_claim_identity
+    from scripts.ci import work_item_claim_events as _claim_events
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 STAGE0_IDENTIFIER_STATUS = (
@@ -82,27 +84,20 @@ MANIFEST_RE = re.compile(
     rf"^{MANIFEST_ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3,4}})/manifest\.ya?ml$"
 )
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
-EVENT_REF_PREFIX = "refs/heads/aid-claim-events/"
+EVENT_REF_PREFIX = _claim_events.EVENT_REF_PREFIX
 RECORD_PATH_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 # A quarantined id has no record: quarantine replaces the unused record with an
 # attestation inside the claim commit. Reading only records/ therefore renders
 # "quarantined" and "never claimed" identical, which is what this path fixes.
 ATTESTATION_PATH_TEMPLATE = "scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
-EVENT_PATH_TEMPLATE = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
-EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
-PR_BOUND = "PR_BOUND"
-CLAIM_RELEASED = "CLAIM_RELEASED"
+EVENT_PATH_TEMPLATE = _claim_events.EVENT_PATH_TEMPLATE
+EVENT_ID_RE = _claim_events.EVENT_ID_RE
+PR_BOUND = _claim_events.PR_BOUND
+CLAIM_RELEASED = _claim_events.CLAIM_RELEASED
 QUARANTINED = "QUARANTINED"
-EVENT_TYPES = frozenset({"RENEWED", PR_BOUND, CLAIM_RELEASED, "ABANDONED", "EXPIRED"})
-EVENT_REQUIRED_FIELDS = (
-    "work_item_id",
-    "event_type",
-    "actor",
-    "created_at",
-    "reason",
-    "related_pr",
-    "claim_ref_sha",
-)
+EVENT_TYPES = _claim_events.EVENT_TYPES
+EVENT_REQUIRED_FIELDS = _claim_events.EVENT_REQUIRED_FIELDS
+_event_values_valid = _claim_events._event_values_valid
 INDEX_PATH = "14-ai-development/work-items/INDEX.md"
 INDEX_LINK_RE = re.compile(
     r"\[(AID-[0-9]{4}-[0-9]{3,4})\]"
@@ -209,7 +204,7 @@ def claim_pull_request(
     request that carried the claim, which is what its merge state is read from.
     """
     bound = claim.get("pull_request_number")
-    if isinstance(bound, int) and bound > 0:
+    if isinstance(bound, int) and not isinstance(bound, bool) and bound > 0:
         return bound, ""
     branch = claim.get("source_branch")
     if isinstance(branch, str) and branch.strip():
@@ -222,92 +217,14 @@ def claim_pull_request(
 
 def list_event_refs(remote: str) -> dict[str, dict[str, str]]:
     """Map AID -> {event_id: ref object SHA}. A failed census is INCOMPLETE."""
-    result = try_git("ls-remote", "--heads", remote, f"{EVENT_REF_PREFIX}*")
-    if result is None or result.returncode:
-        detail = "" if result is None else result.stderr.strip()
-        raise Incomplete(
-            f"cannot list {EVENT_REF_PREFIX}* on {remote}: "
-            f"{detail or 'git ls-remote failed'}"
-        )
-    events: dict[str, dict[str, str]] = {}
-    for line in result.stdout.splitlines():
-        sha, _, ref = line.partition("\t")
-        if not ref.startswith(EVENT_REF_PREFIX):
-            continue
-        suffix = ref[len(EVENT_REF_PREFIX):].split("/")
-        if (
-            len(suffix) != 2
-            or not AID_RE.fullmatch(suffix[0])
-            or not EVENT_ID_RE.fullmatch(suffix[1])
-        ):
-            raise Incomplete(f"claim event ref {ref} has no <AID>/<event_id> suffix")
-        events.setdefault(suffix[0], {})[suffix[1]] = sha.strip()
-    return events
+    return _claim_events.list_event_refs(
+        remote, try_git_fn=try_git, aid_re=AID_RE, incomplete_cls=Incomplete
+    )
 
 
 def fetch_event_refs(remote: str, events: dict[str, dict[str, str]]) -> None:
-    if not events:
-        return
-    result = try_git(
-        "fetch",
-        "--no-tags",
-        "--quiet",
-        remote,
-        f"+{EVENT_REF_PREFIX}*:refs/aid-claim-events-check/*",
-    )
-    if result is None or result.returncode:
-        detail = "" if result is None else result.stderr.strip()
-        raise Incomplete(f"cannot fetch claim event refs from {remote}: {detail}")
-
-
-def _event_values_valid(event: dict, event_id: str) -> bool:
-    """The event schema's required values.
-
-    Version 2 is the contract that records the two identity fields; a v2 event
-    that omits them is malformed, never "legacy". Version 1 is the only shape
-    that may omit them, and it keeps authorising under the contract in force
-    when it was published.
-    """
-    related_pr = event.get("related_pr")
-    version = event.get("schema_version", 1)
-    if version not in (1, 2):
-        return False
-    if version == 2:
-        issue = event.get("issue_number")
-        branch = event.get("source_branch")
-        if "issue_number" not in event:
-            return False
-        if issue is not None and (
-            not isinstance(issue, int) or isinstance(issue, bool) or issue <= 0
-        ):
-            return False
-        if not isinstance(branch, str) or not branch.strip():
-            return False
-    return (
-        event.get("work_item_id") is not None
-        and event.get("event_type") in EVENT_TYPES
-        and isinstance(event.get("actor"), str)
-        and bool(event["actor"].strip())
-        and isinstance(event.get("created_at"), str)
-        and re.fullmatch(
-            r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z", event["created_at"]
-        )
-        is not None
-        and isinstance(event.get("reason"), str)
-        and bool(event["reason"].strip())
-        and isinstance(related_pr, int)
-        and not isinstance(related_pr, bool)
-        and related_pr > 0
-        and isinstance(event.get("claim_ref_sha"), str)
-        and re.fullmatch(r"[0-9a-f]{40}", event["claim_ref_sha"]) is not None
-        and event.get("event_id", event_id) == event_id
-        and (
-            "repository" not in event
-            or (
-                isinstance(event["repository"], str)
-                and bool(event["repository"].strip())
-            )
-        )
+    _claim_events.fetch_event_refs(
+        remote, events, try_git_fn=try_git, incomplete_cls=Incomplete
     )
 
 
@@ -317,51 +234,14 @@ def read_claim_events(
     claim_ref_sha: str,
     record: dict,
 ) -> tuple[list[dict], list[str]]:
-    """Valid ``PR_BOUND`` events for this claim lifecycle, plus integrity problems.
-
-    An event whose ``claim_ref_sha`` names a different claim object is not
-    evidence about this claim and is ignored. A malformed event is never
-    ignored: the absence of trustworthy binding evidence cannot be inferred from
-    evidence that failed to parse.
-    """
-    bound: list[dict] = []
-    problems: list[str] = []
-    for event_id, sha in sorted(events.get(work_item_id, {}).items()):
-        path = EVENT_PATH_TEMPLATE.format(
-            work_item_id=work_item_id, event_id=event_id
-        )
-        result = try_git("show", f"{sha}:{path}")
-        if result is None or result.returncode:
-            problems.append(
-                f"{EVENT_REF_PREFIX}{work_item_id}/{event_id} carries no readable {path}"
-            )
-            continue
-        try:
-            data = yaml.safe_load(result.stdout)
-        except yaml.YAMLError as exc:
-            problems.append(f"{path} at {sha} is not valid YAML: {exc}")
-            continue
-        if not isinstance(data, dict):
-            problems.append(f"{path} at {sha} is not a mapping")
-            continue
-        missing = [key for key in EVENT_REQUIRED_FIELDS if key not in data]
-        if missing:
-            problems.append(f"{path} at {sha} is missing {', '.join(missing)}")
-            continue
-        if not _event_values_valid(data, event_id):
-            problems.append(f"{path} at {sha} violates the event contract")
-            continue
-        if data.get("claim_ref_sha") != claim_ref_sha:
-            continue
-        # A v2 event may only confirm what the claim already records: an
-        # identity field it contradicts vetoes the binding, never grants it.
-        claim = record.get("claim")
-        if not event_matches_claim_identity(
-            data, claim if isinstance(claim, dict) else None
-        ):
-            continue
-        bound.append(data)
-    return bound, problems
+    return _claim_events.read_claim_events(
+        events,
+        work_item_id,
+        claim_ref_sha,
+        record,
+        try_git_fn=try_git,
+        event_matches_claim_identity_fn=event_matches_claim_identity,
+    )
 
 
 def resolve_binding(
@@ -372,73 +252,14 @@ def resolve_binding(
     events: list[dict],
     repository: str | None,
 ) -> tuple[int | None, list[str]]:
-    """The pull request this claim authorises, and why it authorises none.
-
-    Zero valid events leave the record's own binding in force. One event
-    replaces it, and only a claim-verified closed-unmerged predecessor may hand
-    it on: a merged predecessor finished through that path, and a still-open one
-    would leave two pull requests holding the same delivery. Two or more events
-    are ambiguous and fail closed instead of falling back to the record, because
-    a duplicated binding is an integrity error, not an absent binding.
-    """
-    problems: list[str] = []
-    claim = record.get("claim")
-    recorded = claim.get("pull_request_number") if isinstance(claim, dict) else None
-
-    released = [
-        event
-        for event in events
-        if event.get("event_type") == CLAIM_RELEASED
-        and event.get("work_item_id") == work_item_id
-        and event.get("claim_ref_sha") == claim_ref_sha
-    ]
-    for event in released:
-        released_pr = event.get("related_pr")
-        if recorded is not None and released_pr != recorded:
-            problems.append(
-                f"CLAIM_RELEASED for {work_item_id} references PR {released_pr}, "
-                f"but the recorded claim is bound to PR {recorded}; refusing release"
-            )
-            return None, problems
-        state = pr_state(released_pr, repository)
-        if state != "CLOSED":
-            problems.append(
-                f"CLAIM_RELEASED for {work_item_id} PR {released_pr} is {state}; only closed-unmerged PRs may be released"
-            )
-            return None, problems
-
-    matching = [
-        event
-        for event in events
-        if event.get("event_type") == PR_BOUND
-        and event.get("work_item_id") == work_item_id
-        and event.get("claim_ref_sha") == claim_ref_sha
-    ]
-    if not matching:
-        if released:
-            return -1, problems
-        return recorded, problems
-    if len(matching) > 1:
-        identifiers = ", ".join(
-            sorted(str(event.get("event_id", "?")) for event in matching)
-        )
-        problems.append(
-            f"{len(matching)} PR_BOUND events bind this claim ref ({identifiers}); "
-            "a duplicated binding is ambiguous and none of them may authorise use"
-        )
-        return None, problems
-
-    effective = matching[0].get("related_pr")
-    if recorded is not None and recorded != effective:
-        state = pr_state(recorded, repository)
-        if state != "CLOSED":
-            problems.append(
-                f"binding transfer {recorded} -> {effective} is not authorised: "
-                f"pull request {recorded} is {state}, and only a closed, unmerged "
-                "pull request may hand the binding on"
-            )
-            return None, problems
-    return effective, problems
+    return _claim_events.resolve_binding(
+        record,
+        work_item_id=work_item_id,
+        claim_ref_sha=claim_ref_sha,
+        events=events,
+        repository=repository,
+        pr_state_fn=pr_state,
+    )
 
 
 def git(*args: str) -> str:
@@ -564,51 +385,12 @@ def read_record(sha: str, work_item_id: str) -> tuple[dict | None, str]:
 
 
 def read_quarantine(sha: str, work_item_id: str) -> dict | None:
-    """The quarantine attestation this claim commit carries, when it carries one.
-
-    Quarantine is the deliberate third state: the claim ref exists, the record
-    was replaced by an attestation, and the id stays permanently reserved. It is
-    read here only to name the verdict; it never widens what may merge.
-    """
-    path = ATTESTATION_PATH_TEMPLATE.format(work_item_id=work_item_id)
-    result = try_git("show", f"{sha}:{path}")
-    if result is None or result.returncode:
-        return None
-    try:
-        data = yaml.safe_load(result.stdout)
-    except yaml.YAMLError:
-        return None
-    if not isinstance(data, dict) or data.get("status") != QUARANTINED:
-        return None
-    return data
+    return _claim_events.read_quarantine(sha, work_item_id, try_git_fn=try_git)
 
 
 def unreadable_claim(work_item_id: str, ref_sha: str, reason: str) -> tuple[str, bool]:
-    """The violation for a claim ref with no usable record, and whether it is a quarantine.
-
-    Both outcomes are exit 1. The only difference is the verdict name and the
-    evidence the message carries: a quarantined id reports its reason code and
-    quarantine timestamp instead of the generic "no readable record".
-    """
-    attestation = read_quarantine(ref_sha, work_item_id)
-    prefix = (
-        f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}"
-    )
-    if attestation is None:
-        return f"CLAIM_INVALID {work_item_id} {prefix}: {reason}", False
-    detail = attestation.get("attestation")
-    detail = detail if isinstance(detail, dict) else {}
-    code = detail.get("reason") or attestation.get("reason") or "UNSPECIFIED"
-    quarantined_at = (
-        detail.get("quarantined_at")
-        or attestation.get("quarantined_at")
-        or "UNKNOWN"
-    )
-    return (
-        f"QUARANTINED {work_item_id} {prefix}: status=QUARANTINED reason={code} "
-        f"quarantined_at={quarantined_at}; the id is permanently reserved and "
-        "never authorises a new use",
-        True,
+    return _claim_events.unreadable_claim(
+        work_item_id, ref_sha, reason, try_git_fn=try_git
     )
 
 
@@ -984,36 +766,24 @@ def _check(
                 quarantined += is_quarantined
                 violations.append(message)
                 continue
-            claim = record.get("claim")
-            try:
-                number, why = claim_pull_request(
-                    claim if isinstance(claim, dict) else {}, repository
-                )
-                state = pr_state(number, repository) if number is not None else None
-            except Incomplete as exc:
-                number, why, state = None, str(exc), None
-            if number is None or state is None:
-                violations.append(
-                    f"CLAIM_UNVERIFIED {work_item_id} "
-                    f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: the id "
-                    f"is already present in the base tree at {base_ids[work_item_id]} "
-                    f"and {why}; merged work must be attributed to a pull request "
-                    "whose merge state can be read"
-                )
-                continue
-            if state == "MERGED":
+            is_historical, violation = _claim_events.check_in_base_claim(
+                work_item_id=work_item_id,
+                ref_sha=ref_sha,
+                base_paths=base_ids[work_item_id],
+                record=record,
+                event_refs=event_refs,
+                pull_request=pull_request,
+                repository=repository,
+                try_git_fn=try_git,
+                pr_state_fn=pr_state,
+                claim_pr_fn=claim_pull_request,
+                event_matches_claim_identity_fn=event_matches_claim_identity,
+                incomplete_cls=Incomplete,
+            )
+            if is_historical:
                 historical += 1
-                continue
-            holder = (
-                "this change" if number == pull_request else f"pull request #{number}"
-            )
-            violations.append(
-                f"CLAIM_TREE_MISMATCH {work_item_id} "
-                f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: the id is "
-                f"already present in the base tree at {base_ids[work_item_id]} and "
-                f"{holder} still holds it (state={state}); a claim cannot authorise "
-                "an id the tree already owns"
-            )
+            elif violation is not None:
+                violations.append(violation)
             continue
         if len(paths) != 1:
             violations.append(

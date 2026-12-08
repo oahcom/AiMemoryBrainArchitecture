@@ -245,7 +245,7 @@ Recommended architecture entry points:
 - [System Architecture Overview](01-system-architecture/system-overview.md) — mission, boundaries, logical architecture, and data flows.
 - [Component Map](01-system-architecture/component-map.md) — logical subsystem responsibilities and external participants.
 - [Responsibility Matrix](01-system-architecture/responsibility-matrix.md) — architecture ownership and responsibility boundaries.
-- [Architecture Roadmap](ARCHITECTURE_ROADMAP.md) — the canonical and normative architecture roadmap for strategic direction, five architecture-specification milestones, and logical module navigation within its declared scope; not an implementation schedule.
+- [Architecture Roadmap](ARCHITECTURE_ROADMAP.md) — the informative, non-normative architecture roadmap for strategic direction, five architecture-specification milestones, and logical module navigation; it creates no architecture requirement and is not an implementation schedule.
 - [V3 Architecture Freeze Contract](13-engineering-decisions/architecture-freeze-v3-contract.en.md) — normative V3 architecture decisions within their approved scope.
 - [RT Evidence Ledger](13-engineering-decisions/rt-evidence-ledger.md) — informative validation evidence and outstanding gaps; not a replacement for the V3 contract.
 - [Bilingual Documentation Policy](00-governance/bilingual-documentation-policy.md) — requirements for Chinese/English architecture changes.
@@ -258,7 +258,7 @@ Recommended architecture entry points:
 - [系统架构总览](01-system-architecture/system-overview.md) — 项目使命、边界、逻辑架构和数据流。
 - [组件地图](01-system-architecture/component-map.md) — 逻辑子系统职责和外部参与方。
 - [职责矩阵](01-system-architecture/responsibility-matrix.md) — 架构所有权与职责边界。
-- [架构路线图](ARCHITECTURE_ROADMAP.md) — 在其声明范围内确立战略方向、五个架构规范里程碑和逻辑模块导航的规范性权威架构路线图；不是实现排期。
+- [架构路线图](ARCHITECTURE_ROADMAP.md) — 说明性、非规范的架构路线图，用于概述战略方向、五个架构规范里程碑和逻辑模块导航；不创建架构要求，也不是实现排期。
 - [V3 架构冻结契约](13-engineering-decisions/architecture-freeze-v3-contract.md) — 在批准范围内具有规范效力的 V3 架构决策。
 - [RT 证据台账](13-engineering-decisions/rt-evidence-ledger.md) — 说明性验证证据与未完成缺口，不替代 V3 契约。
 - [双语文档政策](00-governance/bilingual-documentation-policy.md) — 中英文架构变更要求。
@@ -277,6 +277,10 @@ The repository's normative architecture documents are maintained in Chinese and 
 Significant design statements use explicit status labels such as **DECIDED**, **CANDIDATE**, **TO_VALIDATE**, and **OPEN**. A component name alone is not sufficient to authorize implementation: responsibilities, boundaries, inputs, outputs, state transitions, failure behavior, security constraints, and acceptance criteria must first be specified. Implementation and acceptance claims must be backed by reproducible evidence.
 
 Substantive development follows the repository's AI development governance: named accountable Owners, versioned prompts, isolated changes, reproducible verification, independent review, and preservation of the exact prompt version in the Work Item evidence bundle. Every AI session must use the [canonical Prompt Library](prompts/README.md). See [GOV-DOC-001](00-governance/bilingual-documentation-policy.md), the [AI Development Standard](14-ai-development/ai-development-standard.md), and the [Iteration Lifecycle](14-ai-development/iteration-lifecycle.md).
+
+**Release-branch baseline & 3 iron rules:** Development branches and daily PRs must target the active `release/YYYY-MM-DD` branch rather than `main` (see [PR-GOVERNANCE-001 §11](14-ai-development/PR-GOVERNANCE-001.md)). Specifically: (1) never pre-create or use a next-day/future `release/YYYY-MM-DD+1` branch; (2) promote into `main` only today's release branch or the remotely verified active `release/*` branch — the previous CST day's branch stays eligible only inside the one-CST-day midnight rollover window, an older or expired active release is blocked, and a release carrying explicitly declared unresolved defects may still be carried over; and (3) `release/*` and Owner A–I branches may only be created using `sudo`/administrator privileges—ordinary `ubuntu` privileges are strictly prohibited.
+
+**发布分支基线与三条铁律：** 日常开发分支与 PR 均须对齐活动 `release/YYYY-MM-DD` 分支而非 `main`（参见 [PR-GOVERNANCE-001 §11](14-ai-development/PR-GOVERNANCE-001.md)）：(1) 严禁提前创建或使用次日/未来 `release/YYYY-MM-DD+1` 分支；(2) 合入 `main` 仅限当天发布分支或经远端验证的 active `release/*` 分支——前一 CST 日分支仅在最多一个 CST 日的跨午夜窗口内有效，更早或已过期的 active release 一律阻断，存在未解缺陷并显式声明的 `release/*` 仍可按 carryover 例外收尾合入；(3) `release/*` 分支与 A–I 主理人分支仅允许使用 `sudo`/管理员特权创建，严禁普通 `ubuntu` 权限创建。
 
 本 README 在同一个文件中包含中英文内容；仓库没有单独的中文 README 文件。**翻译状态：PARTIAL（部分翻译）。** 已有中文内容覆盖项目介绍、状态说明、问题摘要、项目定位、三层核心模型、战略价值摘要、互操作摘要、完整的五阶段路线图表、六项架构收敛优先级、仓库导航及详细架构入口，以及长期判断。以下详细内容在本修订中仍仅提供英文，明确标记为 **NOT_TRANSLATED（尚未翻译）**：项目状态表；“架构目标”和“我们不是什么”列表；逻辑架构表；第 4.1–4.5 节详细说明；成功指标清单；目标读者清单。
 

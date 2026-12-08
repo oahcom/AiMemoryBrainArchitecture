@@ -413,3 +413,35 @@ A Session 06 recommendation is accepted only when:
 - Related PRs: #45 (technology reality research), #56 (independent review), #73 (current-source remediation).
 - Storage logical ADR reference (Storage branch): Blob `bb544ba2f346bdc130d524bd5c7310d86f367988`; L1 Option A only; L4 OPEN.
 - Session 01–05 individual final reports: NOT LOCATED in accessible prior-session records at review time.
+
+---
+
+## V3 Reconciliation Addendum / V3 收敛补充
+
+**Classification: HISTORICAL RESEARCH / NON-NORMATIVE / V3 SUPERSEDES EARLIER PHYSICAL-CHOICE ALTERNATIVES.**
+
+The 2026-11-18 physical simplification principles remain useful. The Owner-approved V3 architecture freeze contract dated 2026-12-02 resolves several choices that this report intentionally left open.
+
+### English
+
+1. The modular-monolith and logical-versus-physical separation recommendations remain consistent with V3.
+2. The earlier SQLite-versus-PostgreSQL selection question is superseded for Phase 1 by one physical `brain.sqlite` and one shared `SqliteUnitOfWork`.
+3. The generic SQL-backed durable-work recommendation remains compatible only within the approved SQLite authority and transaction boundary.
+4. Temporal, Restate and DBOS remain historical future candidates, not mandatory Phase 1 infrastructure.
+5. The one-policy-implementation principle remains a useful architectural simplification, but Cedar and OPA are not approved by this report as the selected V3 implementation.
+6. External Agent runtime choices remain replaceable product research. Phase 1 BMCP is restricted to `ProtocolDiagnostics` and authorized `MemoryRead` under Unified `1.2.17`.
+7. Physical consolidation must not merge distinct semantic authorities: D Fence, I authorization, Canonical Truth, Evidence and Applied remain separately governed.
+8. External vector databases, graph databases, search clusters, brokers and caches remain outside the frozen minimum Phase 1 topology unless a subsequent authorized decision changes the boundary.
+
+### 中文
+
+1. 模块化单体以及逻辑职责与物理部署分离的建议仍与 V3 一致。
+2. 此前 SQLite 与 PostgreSQL 的选型问题已被 Phase 1 的单一物理文件 `brain.sqlite` 和共享 `SqliteUnitOfWork` 取代。
+3. 通用 SQL 持久化工作机制只有在已批准的 SQLite 权威与事务边界内才保持兼容。
+4. Temporal、Restate 和 DBOS 保留为历史上的未来候选，不是 Phase 1 强制基础设施。
+5. 单一策略实现原则仍有架构简化价值，但本报告并未批准 Cedar 或 OPA 成为 V3 的选定实现。
+6. 外部 Agent Runtime 选择仍属于可替换产品研究。Phase 1 BMCP 在 Unified `1.2.17` 下仅允许 `ProtocolDiagnostics` 和经过授权的 `MemoryRead`。
+7. 物理合并不能合并不同语义权威：D Fence、I Authorization、Canonical Truth、Evidence 和 Applied 仍分别受治理。
+8. 外部向量数据库、图数据库、搜索集群、Broker 和 Cache 不属于冻结的 Phase 1 最小拓扑，除非后续获得正式授权改变该边界。
+
+This addendum preserves the original simplification analysis without converting historical candidates into approved technologies. It introduces no gate exemption and makes no claim that implementation or acceptance has completed.
