@@ -1,8 +1,8 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
-  domain: "engineering-decisions"
-  role: "adr"
+  domain: "architecture"
+  role: "decision-record"
   lifecycle:
     approval:
       decision_status: "Draft"
