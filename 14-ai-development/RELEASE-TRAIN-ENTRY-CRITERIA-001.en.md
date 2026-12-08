@@ -48,10 +48,10 @@ document_metadata:
 - Document ID: RELEASE-TRAIN-ENTRY-CRITERIA-001
 - Version: 1.0
 - Status: ACTIVE
-- Machine-readable config: [release-train-entry-criteria.yaml](release-train-entry-criteria.yaml)
+- Machine-readable config: embedded YAML SSoT block in §8 below (validated by `scripts/check_release_train_entry_criteria.py`)
 - Chinese counterpart: [RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md](RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md)
 
-This document and its companion `release-train-entry-criteria.yaml` form the **Single Source of Truth (SSoT)** for `oahcom/AiMemoryBrainArchitecture` Release Train admission criteria, continuously verified against drift by `scripts/check_release_train_entry_criteria.py` and `.github/workflows/release-train-entry-reminder.yml`.
+This document and its embedded machine-readable YAML SSoT block (§8) form the **Single Source of Truth (SSoT)** for `oahcom/AiMemoryBrainArchitecture` Release Train admission criteria, continuously verified against drift by `scripts/check_release_train_entry_criteria.py` and `.github/workflows/release-train-entry-reminder.yml`.
 
 ## 1. Target Branch & Scope Red Lines
 - PR `base` must target the active daily integration branch `release/YYYY-MM-DD`; **never** merge directly to locked `main` and **never** pre-create or use a future `release/YYYY-MM-DD+1` branch.
@@ -91,3 +91,71 @@ All touchpoints below must stay synchronized with this SSoT and are validated by
 - `.ai/BASELINE_PROMPT.md` (must remain `<= 4096` bytes)
 - `README.md`
 - `.github/workflows/release-train-entry-reminder.yml` (in-place PR reminder comment without spam)
+
+## 8. Machine-Readable Entry Criteria SSoT (YAML)
+
+<!-- AIMBA_ENTRY_CRITERIA_SSOT_YAML_START -->
+```yaml
+# Single Source of Truth (SSoT) for Release Train Entry Criteria (Issue #2828)
+schema_version: "1.0"
+document_id: "RELEASE-TRAIN-ENTRY-CRITERIA-001"
+canonical_docs:
+  zh_cn: "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md"
+  en: "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md"
+
+target_branch_policy:
+  active_pattern: "release/YYYY-MM-DD"
+  forbid_direct_main: true
+  forbid_future_release_branch: true
+  zero_crates_redline: true
+
+required_ci_checks:
+  platform_required_contexts_source: "scripts/ci/config/main-required-contexts.json"
+  app_id: 15368
+  platform_required_contexts:
+    - "rust-workspace-test"
+    - "BMCP conformance suite (hard gate)"
+    - "GOV-DOC-001 structural checks"
+    - "rt-gates"
+    - "crate-layering"
+    - "Test reachability"
+  pure_arch_hard_gates:
+    - name: "pure-arch-guard"
+      workflow: ".github/workflows/pure-arch-guard.yml"
+
+independent_review:
+  min_distinct_reviewers: 2
+  consecutive_clean_rounds: 2
+  dimensions: 6
+  required_verdict_line: "Final Verdict: APPROVE"
+  evidence_marker: "AIMBA_REVIEW_EVIDENCE"
+  evidence_field_count: 11
+  verdict_value: "APPROVE_2X"
+
+labels:
+  required:
+    - "ready-for-release"
+  blocking:
+    - "hold"
+    - "release-ejected"
+    - "rust-impl-out-of-scope"
+
+freshness_and_conflicts:
+  require_behind_by_zero: true
+  forbid_merge_conflicts: true
+  forbid_cross_pr_file_overlap: true
+
+issue_linkage:
+  require_related_issue: true
+  require_session_evidence_table: true
+
+touchpoints:
+  - ".github/PULL_REQUEST_TEMPLATE.md"
+  - ".ai/BASELINE_PROMPT.md"
+  - "README.md"
+  - ".github/workflows/release-train-entry-reminder.yml"
+
+constraints:
+  baseline_prompt_max_bytes: 4096
+```
+<!-- AIMBA_ENTRY_CRITERIA_SSOT_YAML_END -->

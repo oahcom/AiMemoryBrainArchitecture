@@ -8,7 +8,9 @@ import sys
 from pathlib import Path
 import yaml
 
-DEFAULT_SSOT = "14-ai-development/release-train-entry-criteria.yaml"
+DEFAULT_SSOT = "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md"
+YAML_START = "<!-- AIMBA_ENTRY_CRITERIA_SSOT_YAML_START -->"
+YAML_END = "<!-- AIMBA_ENTRY_CRITERIA_SSOT_YAML_END -->"
 
 
 def validate_entry_criteria(root: Path, ssot_rel: str = DEFAULT_SSOT) -> list[str]:
@@ -17,8 +19,15 @@ def validate_entry_criteria(root: Path, ssot_rel: str = DEFAULT_SSOT) -> list[st
     if not ssot_path.is_file():
         return [f"missing SSoT file: {ssot_rel}"]
 
+    raw_text = ssot_path.read_text(encoding="utf-8")
+    if YAML_START in raw_text and YAML_END in raw_text:
+        block = raw_text.split(YAML_START, 1)[1].split(YAML_END, 1)[0]
+        lines = [ln for ln in block.strip().splitlines() if not ln.strip().startswith("```")]
+        yaml_text = "\n".join(lines)
+    else:
+        yaml_text = raw_text
     try:
-        data = yaml.safe_load(ssot_path.read_text(encoding="utf-8"))
+        data = yaml.safe_load(yaml_text)
     except Exception as exc:
         return [f"invalid YAML in {ssot_rel}: {exc}"]
 

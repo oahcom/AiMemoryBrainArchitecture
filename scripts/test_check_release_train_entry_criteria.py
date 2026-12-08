@@ -12,7 +12,6 @@ from scripts.check_release_train_entry_criteria import validate_entry_criteria
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_FILES = (
-    "14-ai-development/release-train-entry-criteria.yaml",
     "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md",
     "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md",
     ".github/PULL_REQUEST_TEMPLATE.md",
@@ -69,7 +68,7 @@ class TestReleaseTrainEntryCriteria(unittest.TestCase):
     def test_detects_missing_pure_arch_hard_gate(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = _copy_fixture(tmp)
-            ssot = root / "14-ai-development/release-train-entry-criteria.yaml"
+            ssot = root / "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md"
             text = ssot.read_text(encoding="utf-8")
             text = text.replace(
                 '  pure_arch_hard_gates:\n    - name: "pure-arch-guard"\n      workflow: ".github/workflows/pure-arch-guard.yml"',

@@ -48,10 +48,10 @@ document_metadata:
 - 文档编号：RELEASE-TRAIN-ENTRY-CRITERIA-001
 - 版本：1.0
 - 状态：ACTIVE
-- 机器可读配置：[release-train-entry-criteria.yaml](release-train-entry-criteria.yaml)
+- 机器可读配置：内嵌于 [RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md §8](RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md#8-machine-readable-entry-criteria-ssot-yaml)（由 `scripts/check_release_train_entry_criteria.py` 校验）
 - 英文对应文档：[RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md](RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md)
 
-本文档与配套 `release-train-entry-criteria.yaml` 共同构成 `oahcom/AiMemoryBrainArchitecture` 发布列车（Release Train）准入条件的**单一事实源（SSoT）**，并由 `scripts/check_release_train_entry_criteria.py` 与 `.github/workflows/release-train-entry-reminder.yml` 持续校验防漂移。
+本文档与英文版 §8 内嵌机器可读 YAML 共同构成 `oahcom/AiMemoryBrainArchitecture` 发布列车（Release Train）准入条件的**单一事实源（SSoT）**，并由 `scripts/check_release_train_entry_criteria.py` 与 `.github/workflows/release-train-entry-reminder.yml` 持续校验防漂移。
 
 ## 1. 目标分支与范围红线
 - PR `base` 必须指向当前活跃的日间集成分支 `release/YYYY-MM-DD`，**严禁**直合锁定 `main`，**严禁**预建或使用未来 `release/YYYY-MM-DD+1` 分支。

@@ -59,7 +59,7 @@ jobs:
 
           body = f"""{marker}
           ### Release Train Entry Criteria Checklist / 发布列车准入自检清单
-          - **SSoT / 单一事实源**: `14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md` | `14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md` | `14-ai-development/release-train-entry-criteria.yaml`
+          - **SSoT / 单一事实源**: `14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md` | `14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md`
           - **Base / 目标分支**: `{base_ref}` (must be active `release/YYYY-MM-DD`, never `main`, `behind_by == 0`, zero conflicts & zero cross-PR file overlap)
           - **Frozen Head**: `{head_sha}`
           - **Required CI (exact Head, `app_id=15368`)**: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, `Test reachability`, `pure-arch-guard`
