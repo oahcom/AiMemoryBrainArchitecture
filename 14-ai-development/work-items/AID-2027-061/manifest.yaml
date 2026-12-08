@@ -212,4 +212,4 @@ session_evidence:
     executed_prompt_bytes: 5255
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2027-061/session-evidence.md
+    session_evidence_ref: conversation:6b18565b-0adc-83ec-9a19-f96a5f0c3cbb
