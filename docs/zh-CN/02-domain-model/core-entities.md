@@ -434,3 +434,12 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 10. **适配器符合性。** 每个后端和适配器 MUST 通过针对上述每个完整写集、并发 CAS 仲裁、重复及冲突重试、持久 fencing、确认丢失、重启/重放，以及每个参与者写入和发布边界之前/期间/之后的崩溃注入符合性测试。测试 MUST 验证权威写入零部分提交、无提前可见性、fencing 单调、幂等结果精确，以及从最新已提交状态确定性恢复。针对实际适配器/后端配置通过这些测试之前，该实现 MUST NOT 声称符合本契约，也 MUST NOT 声称具备本契约要求的原子性、持久性或崩溃安全保证。适配器符合性测试还 MUST 包含确定性并发测试，覆盖两种可串行化顺序：(1) Fact 准入先于支撑 Evidence 可用性丧失转换提交，此后该转换的持久化传播工作 MUST 包含并保护已准入 Fact；(2) 可用性丧失转换先于 Fact 准入提交，此时准入 MUST 观察到不符合资格的权威状态并中止/fail-closed。该测试还 MUST 强制执行重叠并发，并证明版本/读取集冲突检测能够阻止任何基于陈旧支撑状态的准入提交。
 
 **范围与闭合声明（规范性要求）。** 本 PR 在领域规范层面闭合 Bug-03：定义权威持久化端口必须满足的语义义务、完整领域写集、失败/确认行为及客观适配器符合性条件。本 PR 不实现、不选择，也不认证任何具体后端、数据库、存储适配器或分布式事务机制。在某个实现通过上述符合性验证之前，该实现 MUST NOT 声称满足本契约的原子性、持久性、fencing 或崩溃安全保证。本领域级闭合不削弱或取代任何既有领域不变量；它仅明确持久化端口义务，同时保留已单独界定的实现与存储契约工作范围。
+
+## 跨 Owner 权威边界（Owner B / Owner D / Owner I）
+
+本节用于闭环 PR #2938 的跨 Owner 权威边界审查意见（Issue #3107），同时完整保留 Owner B 既有的全部领域模型语义（Claim 与 Fact 准入语义、Evidence 与 EvidenceLink 角色归属、Provenance 直接因果 DAG、CandidateEnvelope 候选类型区分及遗留结构隔离在 Owner B 领域模型范围内继续保持规范效力）：
+
+- **Owner B（领域模型架构师）：** 仅拥有领域实体、关系、领域层身份与状态语义、Provenance 语义及领域侧输入需求定义权。
+- **Owner D（Memory Brain 架构师）：** 保留规范记忆生命周期执行、Forget 执行、持久 fencing generation、可见性发布门禁及权威记忆持久化契约的唯一决策权威（`03-memory-brain/**`、`10-storage-consistency/**`）。
+- **Owner I（安全与治理架构师）：** 保留认证、授权（`AuthorizationDecisionRef` 签发与策略裁决）、撤销及保留策略治理的唯一决策权威（`09-security-governance/**`）。持久化层校验或存储 `AuthorizationDecisionRef` 绝不转移或制造 Owner I 的授权决策权威。
+- **批准状态分类（`PROPOSED / PENDING D/I RATIFICATION`）：** 本文档中涉及 Forget/撤回传播事务、持久 fencing generation、读取路径可见性保护、发布/授权门禁以及跨越 Owner D 或 Owner I 边界的 Bug-03 A2-4 与持久化端口条款，均属于 B 侧领域输入义务，统一归类为 **`PROPOSED / PENDING D/I RATIFICATION`**。在记录明确的 D/I 双边批准前，这些条款不构成对 Owner D 或 Owner I 规范契约的单方面确立、冻结或取代。

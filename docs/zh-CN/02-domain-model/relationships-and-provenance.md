@@ -304,3 +304,12 @@ Fact 生命周期状态唯一归属于可变 Fact 聚合：`UNSUPPORTED`、`REAS
 **强制操作分离与失败安全不变量。** 非准入操作 MUST NOT 因缺少新的 Fact 准入 Attestation 或 Resolution 而被拒绝，也 MUST NOT 被认定为绕过 CandidateEnvelope。每项操作 MUST 由自身的操作级授权证据与校验路径约束。全部六类操作 MUST 幂等；凡修改可变权威状态，MUST 受 CAS 保护；MUST 全有或全无、零部分写入；失败时 MUST fail-closed，并保留持久审计记录。下游传播 pending 或不可用时，源侧撤回 MUST 保持已提交状态及保护。EvidenceLink 传播 MUST 独立持久化且可恢复。任何操作 MUST NOT 暴露陈旧聚合状态，也 MUST NOT 在授权 CAS 成功之前恢复可见性。
 
 准入校验、V3 Attestation 独立验证、Attestor 授权及 `AuthorizationDecisionRef` 独立验证、幂等身份/Digest 冲突检查和规范持久化 MUST 在同一个原子事务中执行。所有必需记录只有在全部验证成功后才能共同提交；任何验证失败都必须整体拒绝，不得产生部分规范记录、部分 FactRevision、悬空绑定或提前可见结果。拒绝 MUST 原子且幂等。相同幂等键和规范 payload digest 返回原结果；相同幂等键但 Digest 不同 MUST 作为可审计冲突拒绝。
+
+## 跨 Owner 权威边界（Owner B / Owner D / Owner I）
+
+本节用于闭环 PR #2938 的跨 Owner 权威边界审查意见（Issue #3107），同时完整保留 Owner B 既有的全部领域模型语义（Claim 与 Fact 准入语义、Evidence 与 EvidenceLink 角色归属、Provenance 直接因果 DAG、CandidateEnvelope 候选类型区分及遗留结构隔离在 Owner B 领域模型范围内继续保持规范效力）：
+
+- **Owner B（领域模型架构师）：** 仅拥有领域实体、关系、领域层身份与状态语义、Provenance 语义及领域侧输入需求定义权。
+- **Owner D（Memory Brain 架构师）：** 保留规范记忆生命周期执行、Forget 执行、持久 fencing generation、可见性发布门禁及权威记忆持久化契约的唯一决策权威（`03-memory-brain/**`、`10-storage-consistency/**`）。
+- **Owner I（安全与治理架构师）：** 保留认证、授权（`AuthorizationDecisionRef` 签发与策略裁决）、撤销及保留策略治理的唯一决策权威（`09-security-governance/**`）。持久化层校验或存储 `AuthorizationDecisionRef` 绝不转移或制造 Owner I 的授权决策权威。
+- **批准状态分类（`PROPOSED / PENDING D/I RATIFICATION`）：** 本文档中涉及 Forget/撤回传播事务、持久 fencing generation、读取路径可见性保护、发布/授权门禁以及跨越 Owner D 或 Owner I 边界的 Bug-03 A2-4 与持久化端口条款，均属于 B 侧领域输入义务，统一归类为 **`PROPOSED / PENDING D/I RATIFICATION`**。在记录明确的 D/I 双边批准前，这些条款不构成对 Owner D 或 Owner I 规范契约的单方面确立、冻结或取代。
