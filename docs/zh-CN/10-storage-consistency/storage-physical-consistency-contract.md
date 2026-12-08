@@ -302,7 +302,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | SC-11 | PASS：D 始终是唯一逻辑 Fence 签发者，Storage 投影保存 D 的精确 cursor/generation 且无本地序列；若 Storage 分配或推进 Fence 权威则 FAIL。 | EVIDENCE_PARTIAL | PARTIAL — `python -X utf8 scripts/ci/check_fence_issuer.py`（exit 0）。仍缺运行时符合性测试结果与 Owner 验收。TAB-001 和 TEC-006 是历史引用，不构成当前实现符合性的证明。 |
 | SC-12 | PASS：缺失/过期/损坏/Scope 不足的投影阻断相关读取/发布，重建使用 D 权威；若本地 namespace/sequence 被视为充分则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少端到端 fail-closed 证明 |
 | SC-13 | PASS：恢复在暴露前验证最新 D Fence、I PermissionEpoch 及必要独立防回滚锚点；若 Fence 前备份可导致数据复活则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少防回滚/恢复证明 |
-| SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化 D 提供的精确值；若 Storage 独立创建、替换或推进 canonical identity/cursor 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示权威边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。D/Storage 精确版本接受状态仍未验证。TAB-001 和 TEC-006 是历史引用，不构成当前符合性的证明。 |
+| SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化 D 提供的精确值；若 Storage 独立创建、替换或推进 canonical identity/cursor 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示权威边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。Owner D 精确版本接受状态与物理存储一致性证据仍未验证。TAB-001 和 TEC-006 是历史引用，不构成当前符合性的证明。 |
 | SC-15 | PASS：E Accepted state、compiler state 和 compile intent 由 E 拥有，且物理原子性仅在 E 声明的边界内得到保证；若 Storage 独立声明或推进 E 拥有的接受状态或编译状态则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示所有权与原子性边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。E 接受状态仍未验证。历史引用不构成当前符合性的证明。 |
 | SC-16 | PASS：G 拥有 ContextVersion、delivery 和 Applied 语义；若没有 G 的权威决定，任何 Storage receipt 均不得被解释为 Delivered、Accepted 或 Applied。 | DOCUMENTED_ONLY | PASS — 仅表示所有权边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。G 接受状态仍未验证。历史引用不构成当前符合性的证明。 |
 | SC-17 | PASS：跨资源 GID participant 具备稳定身份、持久 prepare/terminal 记录、确定性重放及唯一获接受终态决策权威；若假定独立存储天然原子则 FAIL。 | EVIDENCE_REQUIRED | FAIL — COC/GID 协议尚未冻结或证明 |
@@ -324,16 +324,16 @@ SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表
 
 本文不主张：已选定 Phase 2/服务端后端；`SQLiteDurabilityProfile-V1` 已具备运行时符合性；COC 或 JF-10 已冻结；签发者/签名/密钥生命周期已定；共识成员或 quorum 已定；跨数据库原子性已实现；断电持久性已证明；多进程线性化已证明；生产备份/恢复已证明；RPO/RTO 已承诺；或 Owner 已接受。
 
-要把证据必需项改为 PASS，证据包必须固定精确代码/配置/后端和测试环境；提供 prepare、commit、flush、checkpoint、副本应用和恢复激活前/中/后的可复现崩溃切点；包含重复/并发请求及摘要不匹配；验证读取路径和副本滞后；恢复 Fence 前备份并证明不复活；保留原始日志/结果；并记录 D/E/F/G/I 与 Storage 对各自受影响边界的接受。
+要把证据必需项改为 PASS，证据包必须固定精确代码/配置/后端和测试环境；提供 prepare、commit、flush、checkpoint、副本应用和恢复激活前/中/后的可复现崩溃切点；包含重复/并发请求及摘要不匹配；验证读取路径和副本滞后；恢复 Fence 前备份并证明不复活；保留原始日志/结果；并记录适用 Owner（D/E/F/G/I）的接受与各受影响边界的物理存储一致性证据（Owner A–I 之外无第十 Owner）。
 
 ### 当前源代码差异，必须显式处置
 
-当前 main 快照中的 `crates/memory-storage-sqlite/src/lib.rs` 存在 Storage 本地 `canonical_forget_fences` 表及本地序列生成代码；独立的 `crates/memory-event-store-sqlite/src/forget_fence.rs` 也存在 namespace-keyed `forget_fence` 表及 `next_seq` 权威。这些只是实现观察，不是已接受架构。它们不符合 AID-2026-089 所述的单一权威方向。物理合同要求 D 派生投影，且不得存在 Storage 自有 Fence 序列。逻辑权威问题本身已由 §6.4 条目 1 落定：D 是唯一逻辑 Fence/Cursor 签发者。剩余事项是物理迁移与实现整改，并由既有冲突登记条目 CF-007（D/Storage 逻辑拓扑与物理实现之间的冲突）跟踪。关于 Forget 本地抑制与全局完成之间的既有边界，以及 SQLite 本地配置档与 PostgreSQL 服务端配置档之间的既有边界，分别继续由 CF-008 和 CF-014 跟踪。精确迁移、代码路径归属和运行时整改不属于本次纯文档 Work Item，必须由 D/Storage 审查并另行授权实施；裁决决定权威，不决定迁移机制。
+当前 main 快照中的 `crates/memory-storage-sqlite/src/lib.rs` 存在 Storage 本地 `canonical_forget_fences` 表及本地序列生成代码；独立的 `crates/memory-event-store-sqlite/src/forget_fence.rs` 也存在 namespace-keyed `forget_fence` 表及 `next_seq` 权威。这些只是实现观察，不是已接受架构。它们不符合 AID-2026-089 所述的单一权威方向。物理合同要求 D 派生投影，且不得存在 Storage 自有 Fence 序列。逻辑权威问题本身已由 §6.4 条目 1 落定：D 是唯一逻辑 Fence/Cursor 签发者。剩余事项是物理迁移与实现整改，并由既有冲突登记条目 CF-007（D/Storage 逻辑拓扑与物理实现之间的冲突）跟踪。关于 Forget 本地抑制与全局完成之间的既有边界，以及 SQLite 本地配置档与 PostgreSQL 服务端配置档之间的既有边界，分别继续由 CF-008 和 CF-014 跟踪。精确迁移、代码路径归属和运行时整改不属于本次纯文档 Work Item，必须由 Owner D（及适用领域 Owner）审查并另行授权实施；裁决决定权威，不决定迁移机制。
 
 ### 审查处置
 
 - 候选源文档完整性：提交审查。
-- D / Storage / A 语义接受：PENDING，除 D 逻辑 Fence/Cursor 单一签发者权威决定已按 §6.4 条目 1 记为 DECIDED 之外。
+- Owner D / A 语义接受（附 D/I 治理下的物理存储一致性证据）：PENDING，除 D 逻辑 Fence/Cursor 单一签发者权威决定已按 §6.4 条目 1 记为 DECIDED 之外。
 - E / G 消费方接受：其事务和可见性边界受影响时 PENDING。
 - Normative approval：NOT CLAIMED。
 - Runtime/validator 变更：NONE。
@@ -343,7 +343,7 @@ SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表
 
 **状态：候选补充条款——D 签发者子集已按 §6.4 条目 1 记为 DECIDED；其余接受仍待定。**
 
-本补充条款不覆盖或修改文档 frontmatter 中的状态（`Draft/Unverified`）。本条款定义所要求的一致性契约，不代表实现已经验证。D 签发者子集现为 `DECIDED`；其余补充条款契约、E/I/Storage 接受、整改与证据仍为候选。
+本补充条款不覆盖或修改文档 frontmatter 中的状态（`Draft/Unverified`）。本条款定义所要求的一致性契约，不代表实现已经验证。D 签发者子集现为 `DECIDED`；其余补充条款契约、Owner E/I 接受（附物理存储一致性证据）、整改与证据仍为候选。
 
 ### 核心原子性要求
 
@@ -414,7 +414,7 @@ Storage 生成的数据库 ID、事务计数器和物理序列值不得暴露为
 
 仅有单元测试通过、源码检查、模拟结果或实现方声明，不足以关闭上述检查项。
 
-**验收边界：** 本补充条款仅在 D、E、I 与 Storage 对其**剩余范围**明确接受后成为规范性契约。D 签发者子集已按 §6.4 条目 1 记为 `DECIDED`；其余接受、实现声明、整改与八项证据门禁保持既有候选与验证状态。
+**验收边界：** 本补充条款仅在 Owner D、E、I 对其**剩余范围**明确接受（并附 D/I 治理下的物理存储一致性证据；Owner A–I 之外无第十 Owner）后成为规范性契约。D 签发者子集已按 §6.4 条目 1 记为 `DECIDED`；其余接受、实现声明、整改与八项证据门禁保持既有候选与验证状态。
 
 ## 10. Owner 裁决引用——逻辑 Fence/Cursor 权威与 FTS5 准入（2026-12-01）
 

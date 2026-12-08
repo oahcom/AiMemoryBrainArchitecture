@@ -308,7 +308,7 @@ Cross-domain receipts MUST join by stable references and digests, not by overloa
 | SC-11 | PASS iff D remains the only logical Fence issuer and Storage projection carries D's exact cursor/generation without a local sequence; FAIL if Storage allocates or advances Fence authority. | EVIDENCE_PARTIAL | PARTIAL — `AuthoritativeCanonicalFence` supplies D-issued values and a missing sequence fails closed; `python -X utf8 scripts/ci/check_fence_issuer.py` exits 0. The static scan is not runtime proof; a reproducible SC-11 projection/conformance test result and applicable Owner acceptance remain missing. |
 | SC-12 | PASS iff missing/stale/corrupt/underscoped projection blocks affected read/publication and rebuild uses D authority; FAIL if local namespace/sequence is treated as sufficient. | EVIDENCE_REQUIRED | FAIL — no end-to-end fail-closed proof |
 | SC-13 | PASS iff restore validates latest D Fence and I PermissionEpoch plus required independent anti-rollback anchors before exposure; FAIL if a pre-Fence backup can resurrect data. | EVIDENCE_REQUIRED | FAIL — no anti-rollback / restore proof |
-| SC-14 | PASS iff D owns canonical identity, cursor and outbox semantics and Storage only persists the exact values supplied by D; FAIL if Storage independently creates, substitutes or advances canonical identity or cursor authority. | DOCUMENTED_ONLY | PASS — the authority boundary is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. D/Storage exact-version acceptance remains unverified. Historical references TAB-001 and TEC-006 do not establish current conformance. |
+| SC-14 | PASS iff D owns canonical identity, cursor and outbox semantics and Storage only persists the exact values supplied by D; FAIL if Storage independently creates, substitutes or advances canonical identity or cursor authority. | DOCUMENTED_ONLY | PASS — the authority boundary is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. Owner D exact-version acceptance and physical storage conformance evidence remain unverified. Historical references TAB-001 and TEC-006 do not establish current conformance. |
 | SC-15 | PASS iff E owns Accepted state, compiler state and compile intent, and physical atomicity is guaranteed only within the boundary declared by E; FAIL if Storage independently declares or advances E-owned acceptance or compiler state. | DOCUMENTED_ONLY | PASS — the ownership and atomicity boundary is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. E acceptance remains unverified. Historical references do not establish current conformance. |
 | SC-16 | PASS iff G owns ContextVersion, delivery and Applied semantics; FAIL if any Storage receipt is interpreted as Delivered, Accepted or Applied without G's authoritative decision. | DOCUMENTED_ONLY | PASS — the ownership boundary is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. G acceptance remains unverified. Historical references do not establish current conformance. |
 | SC-17 | PASS iff cross-resource GID participants have stable identity, durable prepare/terminal records, deterministic replay and a single accepted terminal-decision authority; FAIL if independent stores are assumed atomic. | EVIDENCE_REQUIRED | FAIL — COC/GID protocol not frozen or proven |
@@ -330,7 +330,7 @@ For FTS5 promotion, every checkpoint in `SC-04..SC-18`, every required `TAB-G1..
 
 This document does not claim: a selected Phase 2 / server-side backend; runtime SQLite conformance for `SQLiteDurabilityProfile-V1`; frozen COC or JF-10; cryptographic issuer/signature/key lifecycle; consensus membership or quorum; cross-database atomicity; power-loss durability; multiprocess linearizability; production backup/restore; RPO/RTO; or Owner acceptance.
 
-To change an evidence-required row to PASS, the evidence package must pin the exact code/configuration/backend and test environment; provide reproducible crash cuts before/during/after prepare, commit, flush, checkpoint, replica apply and restore activation; include duplicate/concurrent requests and digest mismatch; verify read paths and replica lag; restore a pre-Fence backup and prove no resurrection; retain raw logs/results; and record D/E/F/G/I plus Storage acceptance for each affected boundary.
+To change an evidence-required row to PASS, the evidence package must pin the exact code/configuration/backend and test environment; provide reproducible crash cuts before/during/after prepare, commit, flush, checkpoint, replica apply and restore activation; include duplicate/concurrent requests and digest mismatch; verify read paths and replica lag; restore a pre-Fence backup and prove no resurrection; retain raw logs/results; and record applicable Owner (D/E/F/G/I) acceptance plus physical storage conformance evidence for each affected boundary (no tenth Owner outside Owners A–I).
 
 ### Current source-level discrepancy requiring explicit disposition
 
@@ -339,7 +339,7 @@ The current main snapshot contains Storage-local `canonical_forget_fences` and l
 ### Review disposition
 
 - Candidate source completeness: submitted for review.
-- D / Storage / A semantic acceptance: PENDING, except that the D logical Fence/Cursor single-issuer authority decision is DECIDED per §6.4 Entry 1.
+- Owners D / A semantic acceptance (with physical storage conformance evidence under D/I governance): PENDING, except that the D logical Fence/Cursor single-issuer authority decision is DECIDED per §6.4 Entry 1.
 - E / G consumer acceptance: PENDING where their transaction and visibility boundaries are affected.
 - Normative approval: NOT CLAIMED.
 - Runtime/validator changes: NONE.
@@ -349,7 +349,7 @@ The current main snapshot contains Storage-local `canonical_forget_fences` and l
 
 **Status: CANDIDATE ADDENDUM — D-ISSUER SUBSET DECIDED per §6.4 Entry 1; REMAINING ACCEPTANCE PENDING.**
 
-This addendum does not supersede or modify the document frontmatter status (`Draft/Unverified`). It defines the required consistency contract, not a claim of verified implementation. The D-issuer subset is now `DECIDED` per §6.4 Entry 1; the remaining addendum contract, E/I/Storage acceptance, implementation remediation and evidence remain candidate.
+This addendum does not supersede or modify the document frontmatter status (`Draft/Unverified`). It defines the required consistency contract, not a claim of verified implementation. The D-issuer subset is now `DECIDED` per §6.4 Entry 1; the remaining addendum contract, Owners E/I acceptance (with physical storage conformance evidence), implementation remediation and evidence remain candidate.
 
 ### Core Atomicity Requirements
 
@@ -420,7 +420,7 @@ Each evidence package MUST contain the test procedure, environment and version i
 
 Passing unit tests, source inspection, simulated results, or an implementation assertion alone MUST NOT close these checks.
 
-**Acceptance Boundary:** This addendum becomes normative only after explicit acceptance of its remaining scope by D, E, I, and Storage. The D-issuer subset is already `DECIDED` per §6.4 Entry 1. All other addendum acceptance, implementation claims, remediation and eight evidence gates retain their existing candidate and verification status.
+**Acceptance Boundary:** This addendum becomes normative only after explicit acceptance of its remaining scope by Owners D, E, and I (with physical storage conformance evidence under D/I governance; no tenth Owner outside Owners A–I). The D-issuer subset is already `DECIDED` per §6.4 Entry 1. All other addendum acceptance, implementation claims, remediation and eight evidence gates retain their existing candidate and verification status.
 
 ## 10. Owner Ruling References — Logical Fence/Cursor Authority and FTS5 Admission (2026-12-01)
 
