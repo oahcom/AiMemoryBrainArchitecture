@@ -236,7 +236,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 1. 恢复物理数据库并验证 checkpoint/log 链；
 2. 获取并验证最新 D-authoritative Fence snapshot/cursor 及 I-authoritative PermissionEpoch/policy state；
 3. 将投影覆盖范围与这些权威状态比较，并重建或隔离过期投影；
-4. 校验备份龄期满足 Tombstone 防复活不变量（`tombstone_retention_ttl > max_backup_retention_ttl`——凡龄期大于等于 `tombstone_retention_ttl` 或其对应非可重建 Tombstone 已被清理的备份，MUST 拒绝激活并隔离，防止僵尸数据复活），并校验当前生效部署配置档对应的 Owner I 治理防回滚 Witness（Phase 1 Local-first 离线模式为 `LocalHardwareWitness`，在线/多设备模式为 `CloudExternalWitness`）；
+4. 校验备份龄期满足 Tombstone 防复活不变量（`tombstone_retention_ttl > max_backup_retention_ttl`，其中 `max_backup_retention_ttl` 按 `09-security-governance/forget-anti-rollback-recovery-addendum.md` 由 Owner I 权威保留策略定义并由可验证备份目录证据背书，为所有受治理备份/快照/归档/法定保留类别的有限正数最大保留上限——凡保留上限未知/无上界/缺少目录证据的类别、龄期大于等于 `tombstone_retention_ttl` 或对应非可重建 Tombstone 已被清理的备份，MUST 拒绝激活并隔离，防止僵尸数据复活），并校验当前生效部署配置档对应的 Owner I 治理防回滚 Witness（Phase 1 Local-first 离线模式为 `LocalHardwareWitness`，在线/多设备模式为 `CloudExternalWitness`）；
 5. 仅在所有必要门控均为最新时开放可见性；否则对受影响数据保持不可用。
 
 **Phase 1 双防回滚 Witness Profile（由 Owner I 治理）：**

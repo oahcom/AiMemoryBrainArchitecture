@@ -120,7 +120,7 @@ Lifecycle 不是可变列权威：追加式 LifecycleEvent Stream 才是权威�
 - 没有明确授权共享时，不接受跨 Scope 引用。
 - Projection 滞后不改变 Canonical Truth。
 - LifecycleEvent 是唯一状态转换权威（解决 DM-008 候选）。
-- Forget 不得静默改写历史；受治理擦除使 Payload 不可用，且仅保留已冻结的**非可重建 Tombstone 字段集合**（`tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`i_permission_epoch`、`created_at_utc`、`tombstone_retention_ttl`——零明文、零可逆载荷/向量/片段）。为防止旧备份恢复导致僵尸数据复活，保留期不变量 **`tombstone_retention_ttl > max_backup_retention_ttl`** MUST 严格成立：凡备份龄期 `>= tombstone_retention_ttl`（或对应 Tombstone 已被清理）的恢复候选，MUST fail closed 并保持隔离。
+- Forget 不得静默改写历史；受治理擦除使 Payload 不可用，且仅保留已冻结的**非可重建 Tombstone 字段集合**（`tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`i_permission_epoch`、`created_at_utc`、`tombstone_retention_ttl`——零明文、零可逆载荷/向量/片段）。为防止旧备份恢复导致僵尸数据复活，保留期不变量 **`tombstone_retention_ttl > max_backup_retention_ttl`** MUST 严格成立，其中 `max_backup_retention_ttl` 由 **Owner I** 权威保留策略定义并由可验证备份目录证据背书，指所有受治理备份/快照/归档/法定保留类别的显式有限正数最大保留上限（`max(...)`，见 `09-security-governance/forget-anti-rollback-recovery-addendum.md`）：凡保留上限未知/无上界/缺少目录证据的配置，或备份龄期 `>= tombstone_retention_ttl`（或对应 Tombstone 已被清理）的恢复候选，MUST fail closed 并保持隔离。
 
 ## 10. 接口
 

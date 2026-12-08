@@ -80,7 +80,7 @@ D 仍是 ForgetOperation 身份、ForgetFence 状态、generation、cursor/snaps
 
 两种配置档下，该见证均 MUST 将不可递减的 high-water mark 绑定到 D authority/ledger 身份、namespace 或 partition 身份、最高已提交 Fence generation 或 sequence、checkpoint 标识符、Witness Profile 身份，以及对应 D 权威 checkpoint 的密码学摘要。仅存储在 D Fence 数据库、该数据库的 snapshot、同一备份集，或由同一回滚权限控制的恢复域中的值，均 NOT 构成独立见证。
 
-D MUST 生成经过认证的 checkpoint，标识权威 ledger、已提交 generation 或 sequence、checkpoint 标识符及 checkpoint digest。物理存储执行角色在 Owner I 见证策略下 MUST 独立保管该见证，并在激活任何恢复候选数据之前，使用独立取得的当前见证（及 `tombstone_retention_ttl > max_backup_retention_ttl` 防复活不变量）校验该候选数据。见证用于证明新鲜度并检测回滚；它不决定 ForgetOperation 或 ForgetFence 的逻辑含义或有效性。D 仍是唯一逻辑权威。
+D MUST 生成经过认证的 checkpoint，标识权威 ledger、已提交 generation 或 sequence、checkpoint 标识符及 checkpoint digest。物理存储执行角色在 Owner I 见证策略下 MUST 独立保管该见证，并在激活任何恢复候选数据之前，使用独立取得的当前见证以及 `tombstone_retention_ttl > max_backup_retention_ttl` 防复活不变量校验该候选数据。其中，**`max_backup_retention_ttl`** 由 **Owner I** 权威保留策略定义，指租户/分区下所有受治理备份、快照、归档及法定保留类别的显式有限正数最大保留上限（`max(...)`），并须由可验证的备份目录实际保留期限证据背书；凡最大保留期限未知、无上界或缺少可验证目录证据的备份类别，MUST NOT 视为满足该防复活不变量，并 MUST fail closed（保持 `QUARANTINED`，拒绝恢复激活）。见证用于证明新鲜度并检测回滚；它不决定 ForgetOperation 或 ForgetFence 的逻辑含义或有效性。D 仍是唯一逻辑权威。
 
 D 仍是 `ForgetFence` generation/cursor 的唯一签发者和推进者，并保留逻辑权威。Owner I 拥有 Witness 治理、完整性裁决与审计权威；物理存储执行角色仅提供执行与证据，不具有独立治理、完整性裁决或审计权限。上述声明与规范策略组合适用，不取代或修改规范策略。本信息性伴生文件不声明 Owner 批准、实现完成或运行时符合性。规范 Forget/Fence 契约仍将 D 公开 snapshot/read API 和跨 owner 执行顺序列为未决项；本伴生文件既不定义也不假设这些内容。在该契约仍处于未决状态期间，任何无法获得当前且精确目标的 D snapshot 或 cursor 的消费者 MUST FAIL-CLOSED，且 MUST NOT 将 Storage 本地行、缓存、副本或旧 snapshot 视为权威。
 
