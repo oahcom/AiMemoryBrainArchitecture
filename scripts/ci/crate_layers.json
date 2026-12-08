@@ -144,6 +144,14 @@
       },
       {
         "from": "bmcp-server",
+        "to": "memory-runtime"
+      },
+      {
+        "from": "bmcp-server",
+        "to": "memory-storage"
+      },
+      {
+        "from": "bmcp-server",
         "to": "memory-storage-sqlite"
       },
       {
@@ -297,10 +305,6 @@
       {
         "from": "bmcp-server",
         "to": "memory-runtime"
-      },
-      {
-        "from": "bmcp-server",
-        "to": "memory-storage"
       },
       {
         "from": "brain-bench",
