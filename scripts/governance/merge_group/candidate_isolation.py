@@ -42,7 +42,7 @@ MS_SYNCHRONOUS, MS_REMOUNT, MS_BIND = 16, 32, 4096
 MS_NOATIME, MS_NODIRATIME, MS_RELATIME = 1024, 2048, 1 << 21
 ST_RELATIME = 4096
 MS_REC, MS_PRIVATE = 1 << 14, 1 << 18
-PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 38, 39
+PR_GET_DUMPABLE, PR_SET_DUMPABLE, PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 3, 4, 38, 39
 
 def fail():
     sys.stderr.write("ISOLATION_UNAVAILABLE\n"); sys.stderr.flush(); os._exit(2)
@@ -65,6 +65,7 @@ def mapped(path, wanted):
     return False
 
 def reap(code, message=None):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
     try: os.kill(-1, signal.SIGTERM)
     except OSError: pass
     until = time.monotonic() + 5
@@ -91,9 +92,8 @@ def main():
     env, timeout_s = dict(cfg["env"]), float(cfg["timeout_s"])
     try:
         ready_fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
-        try: os.fchown(ready_fd, parent_uid, parent_gid)
-        except OSError as exc:
-            if exc.errno not in (errno.EINVAL, errno.EPERM): raise
+        if os.geteuid() == 0:
+            os.fchown(ready_fd, parent_uid, parent_gid)
     except OSError: fail()
     libc = ctypes.CDLL(None, use_errno=True)
     libc.mount.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_ulong, ctypes.c_char_p]
@@ -112,6 +112,7 @@ def main():
             mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_RDONLY, b"size=1m,mode=000")
     mount(libc, os.fsencode(src), os.fsencode(work), None, MS_BIND, None)
     remount_ro(libc, work)
+    mount(libc, b"tmpfs", os.fsencode(src), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_RDONLY, b"size=1m,mode=000")
     _bring = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         try:
@@ -132,8 +133,14 @@ def main():
     libc.capset.argtypes = [ctypes.POINTER(CapHeader), ctypes.POINTER(CapData)]
     libc.capset.restype = ctypes.c_int
     if libc.capset(ctypes.byref(header), data) != 0: fail()
+    if libc.prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0 or libc.prctl(PR_GET_DUMPABLE, 0, 0, 0, 0) != 0: fail()
     if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 or libc.prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1: fail()
     if os.getpid() != 1: fail()
+    try:
+        if os.readlink("/proc/self") != "1": fail()
+    except OSError: fail()
+    if os.getuid() == 0 or os.geteuid() == 0 or os.getgid() == 0 or os.getegid() == 0: fail()
+    if cfg["drop_privs"] and (os.getuid() != uid or os.geteuid() != uid or os.getgid() != gid or os.getegid() != gid or os.getgroups()): fail()
     for name, parent in cfg["parent_ns"].items():
         try: current = os.readlink("/proc/self/ns/" + name)
         except OSError: fail()
@@ -172,10 +179,28 @@ def _readonly_remount_flags(statvfs_flags: int) -> int:
     return MS_BIND | MS_REMOUNT | MS_RDONLY | keep
 
 
-def _mask_targets(repo_dir: Path, export_dir: Path, scratch_dir: Path, env: Mapping[str, str]) -> list[str]:
+def _mask_targets(repo_dir: Path, export_dir: Path, scratch_dir: Path, env: Mapping[str, str], marker_dir: Path | None = None) -> list[str]:
     protected = (Path(os.path.realpath(export_dir)), Path(os.path.realpath(scratch_dir)))
-    candidates = [Path("/home/runner"), Path("/root"), Path("/run"), Path("/var/run"), repo_dir]
-    candidates.extend(Path(env[key]) for key in ("RUNNER_TEMP", "GITHUB_WORKSPACE") if env.get(key))
+    mandatory = {Path(os.path.realpath(repo_dir))}
+    if env.get("GITHUB_WORKSPACE"):
+        mandatory.add(Path(os.path.realpath(env["GITHUB_WORKSPACE"])))
+    if marker_dir is not None:
+        mandatory.add(Path(os.path.realpath(marker_dir)))
+    for mpath in mandatory:
+        if str(mpath) == "/" or any(mpath == item or mpath in item.parents for item in protected):
+            raise ValueError(f"mandatory mask target collides with sandbox root: {mpath}")
+    candidates = [Path("/home/runner"), Path("/root"), Path("/run"), Path("/var/run"), Path("/var/tmp"), Path("/dev/shm"), repo_dir]
+    if marker_dir is not None:
+        candidates.append(marker_dir)
+    for key in ("RUNNER_TEMP", "GITHUB_WORKSPACE", "HOME"):
+        if env.get(key):
+            candidates.append(Path(env[key]))
+    try:
+        pw_home = pwd.getpwuid(os.getuid()).pw_dir
+        if pw_home:
+            candidates.append(Path(pw_home))
+    except KeyError:
+        pass
     paths = sorted({Path(os.path.realpath(path)) for path in candidates}, key=lambda p: (len(p.parts), str(p)))
     result: list[Path] = []
     for path in paths:
@@ -302,9 +327,9 @@ def _build_isolation_command(command: Sequence[str], *, config_path: Path, timeo
     sudo_timeout, _ = _compute_timeouts(timeout_s)
     prefix = ["timeout", "--signal=TERM", "--kill-after=5", str(sudo_timeout)] if shutil.which("timeout") else []
     tail = [sys.executable, "-c", _WRAPPER_SCRIPT, str(config_path), *command]
-    if is_root: return [*prefix, "unshare", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *tail]
-    if use_sudo: return ["sudo", "-n", *prefix, "unshare", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *tail]
-    return [*prefix, "unshare", "--user", "--map-current-user", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *tail]
+    if is_root: return [*prefix, "unshare", "--mount", "--pid", "--ipc", "--fork", "--mount-proc", "--net", "--", *tail]
+    if use_sudo: return ["sudo", "-n", *prefix, "unshare", "--mount", "--pid", "--ipc", "--fork", "--mount-proc", "--net", "--", *tail]
+    return [*prefix, "unshare", "--user", "--map-current-user", "--mount", "--pid", "--ipc", "--fork", "--mount-proc", "--net", "--", *tail]
 
 
 def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command: Sequence[str], source_env: Mapping[str, str] | None = None, runner: Callable[..., subprocess.CompletedProcess[str]] | None = None, timeout_s: float = DEFAULT_CANDIDATE_TIMEOUT_S) -> CandidateResult:
@@ -333,13 +358,17 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
         env = build_sanitized_env(env_source, base_sha, head_sha, home, tmp)
         mask_env = dict(os.environ)
         mask_env.update(env_source)
+        try:
+            mask_targets = _mask_targets(Path(repo_dir), src, scratch, mask_env, marker_dir=marker_dir)
+        except ValueError:
+            return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
         cfg = {
-            "parent_ns": {n: _read_ns(n) for n in ("net", "pid", "mnt")},
+            "parent_ns": {n: _read_ns(n) for n in ("net", "pid", "mnt", "ipc")},
             "target_uid": uid, "target_gid": gid, "parent_uid": os.getuid(), "parent_gid": os.getgid(),
             "drop_privs": drop,
             "timeout_s": float(timeout_s), "src_dir": str(src), "scratch_dir": str(scratch),
             "work_dir": str(scratch / "work"),
-            "mask_targets": _mask_targets(Path(repo_dir), src, scratch, mask_env),
+            "mask_targets": mask_targets,
             "env": env, "ready_marker": str(marker),
         }
         fd = os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -349,6 +378,8 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
         try:
             proc = exec_runner(wrapped, cwd=str(src), env=env, capture_output=True, text=True, check=False, timeout=outer)
         except subprocess.TimeoutExpired:
+            if not _read_ready_marker(marker):
+                return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
             return CandidateResult(124, "", f"CANDIDATE_TIMEOUT: outer timeout exceeded {outer}s\n")
         except OSError as exc:
             if exc.errno in (errno.EPERM, errno.ENOSYS, errno.ENOENT):

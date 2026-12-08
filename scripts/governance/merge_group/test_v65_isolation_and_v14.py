@@ -188,7 +188,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         )
         self.assertEqual(cmd[:2], ["sudo", "-n"])
         self.assertIn("unshare", cmd)
-        for flag in ("--mount", "--pid", "--fork", "--mount-proc", "--net"):
+        for flag in ("--mount", "--pid", "--ipc", "--fork", "--mount-proc", "--net"):
             self.assertIn(flag, cmd)
         self.assertNotIn("--map-root-user", cmd)
 
@@ -236,14 +236,26 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             base_sha = _init_repo(repo)
             seen_timeouts: list[float] = []
 
-            def _timeout_runner(*_args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+            def _pre_ready_timeout(*_args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
                 seen_timeouts.append(float(kwargs["timeout"]))  # type: ignore[arg-type]
                 raise subprocess.TimeoutExpired(cmd="fake", timeout=float(kwargs["timeout"]))  # type: ignore[arg-type]
 
-            res = run_isolated_candidate(repo, base_sha, base_sha, ["echo", "x"], runner=_timeout_runner, timeout_s=5.0)
+            res_pre = run_isolated_candidate(repo, base_sha, base_sha, ["echo", "x"], runner=_pre_ready_timeout, timeout_s=5.0)
+            self.assertEqual(res_pre.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+            self.assertIn(ISOLATION_UNAVAILABLE_TOKEN, res_pre.stderr)
+
+            def _post_ready_timeout(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+                cmd = list(args[0])  # type: ignore[arg-type]
+                cfg_path = Path(cmd[cmd.index("-c") + 2])
+                cfg = __import__("json").loads(cfg_path.read_text(encoding="utf-8"))
+                Path(cfg["ready_marker"]).write_text("READY\n", encoding="utf-8")
+                seen_timeouts.append(float(kwargs["timeout"]))  # type: ignore[arg-type]
+                raise subprocess.TimeoutExpired(cmd="fake", timeout=float(kwargs["timeout"]))  # type: ignore[arg-type]
+
+            res = run_isolated_candidate(repo, base_sha, base_sha, ["echo", "x"], runner=_post_ready_timeout, timeout_s=5.0)
             self.assertEqual(res.returncode, 124)
             self.assertIn("CANDIDATE_TIMEOUT", res.stderr)
-            self.assertEqual(seen_timeouts, [25.0])
+            self.assertEqual(seen_timeouts, [25.0, 25.0])
 
     def test_readonly_bind_remount_preserves_existing_flags(self) -> None:
         from candidate_isolation import (MS_BIND, MS_REMOUNT, MS_RDONLY, MS_NOSUID, MS_NODEV,
@@ -266,6 +278,15 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             self.assertFalse(any(Path(p) == export or Path(p) in export.parents for p in targets))
             self.assertFalse(any(Path(p) == scratch or Path(p) in scratch.parents for p in targets))
             self.assertIn("/home/runner", targets)
+            self.assertIn("/var/tmp", targets)
+            self.assertIn("/dev/shm", targets)
+            marker_dir = root / "marker"
+            marker_dir.mkdir()
+            targets_with_marker = _mask_targets(repo, export, scratch, {"HOME": str(root / "custom_home")}, marker_dir=marker_dir)
+            self.assertIn(str(marker_dir.resolve()), targets_with_marker)
+            self.assertIn(str((root / "custom_home").resolve()), targets_with_marker)
+            with self.assertRaises(ValueError):
+                _mask_targets(root, export, scratch, {})
             self.assertIn("/run", targets)
             self.assertNotIn("/var/run", targets)
 
@@ -388,6 +409,10 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "assert os.environ.get('TMPDIR', '').endswith('/scratch/tmp')",
                 "libc = ctypes.CDLL(None, use_errno=True)",
                 "assert libc.prctl(39, 0, 0, 0, 0) == 1, 'PR_GET_NO_NEW_PRIVS must be 1'",
+                "assert os.getuid() != 0 and os.geteuid() != 0 and os.getgid() != 0 and os.getegid() != 0",
+                "assert os.readlink('/proc/self') == str(os.getpid())",
+                "try:\n    open('/proc/1/environ', 'rb').close(); raise AssertionError('PID 1 environ readable')\nexcept PermissionError:\n    pass",
+                "assert os.path.ismount('/var/tmp') and os.path.ismount('/dev/shm')",
                 "assert int(next(line.split()[1] for line in open('/proc/self/status') if line.startswith('CapEff:')), 16) == 0",
                 "assert 'GITHUB_TOKEN' not in os.environ and 'GH_TOKEN' not in os.environ",
                 "assert os.environ.get('PR_NUMBER') == '2810'",
