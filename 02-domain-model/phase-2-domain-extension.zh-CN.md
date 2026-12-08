@@ -308,7 +308,7 @@ ScopeRef 仍是领域适用范围/命名空间引用，不是授权 Grant。OPEN
 | D 规范提交语义 | PLACEHOLDER ONLY — 已知可构造窗口 | `pending_d()` 为公开方法；`FactRevision::validate` 无法区分占位值与真实 D 提交引用。关闭窗口需要 D 的契约及不可伪造、可验证的引用 |
 | 固定 ClaimRevision 被撤回后的 Fact 处置 | 已裁定 | `OWNER-DECISION-FACT-RETRACTION-001` 选定候选方案 3：追加一条 `FactOutcome::Revoked` 的后继 FactRevision。不新增 `retracted` 字段，不改写既有 FactRevision。传播触发者、范围、混合依赖处理与读取路径行为仍未定义 |
 
-Entity、Relation 和 Evidence 的 Phase 1 结构体保持源码兼容；Phase 2 语义通过新增扩展记录表达。Claim 保持不变，ClaimRevision 为新增类型。Fact 构造必须提供完整的初始 FactRevision 及其必需的 I/D 占位字段。
+Entity、Relation 和 Evidence 的 Phase 1 结构体保持源码兼容；Phase 2 语义通过新增扩展记录表达。同样地，在当前增量实现中，Phase 1 的 Claim 结构体保持源码兼容且不发生破坏性变更，ClaimRevision 作为新增扩展类型引入；§3.1 中将断言状态字段从 Claim 迁移至 ClaimRevision 的表述属于 Phase 2 目标逻辑表示，而非 Phase 1 结构体的破坏性迁移。Fact 构造必须提供完整的初始 FactRevision 及其必需的 I/D 占位字段。
 
 - Phase 1：有界领域核心已实现；本提案不重新开启 `phase-1-domain-model-freeze.md` 中标记为 DECIDED 的语义。该 Freeze 的正式批准及证据核验元数据仍分别为 Draft 和 Unverified。
 - Phase 2：上述条目仅在表中注明的范围内达到 TYPED；NOT TYPED 条目仍未完成。实现尚未接受，必须经过独立复审。
