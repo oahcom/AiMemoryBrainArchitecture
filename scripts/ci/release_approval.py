@@ -328,6 +328,7 @@ def build_owner_review_prompt(
     diff_summary: str,
     prior_module_approvals: Sequence[OwnerApproval] = (),
     trusted_ref: str | None = None,
+    required_status_checks: Sequence[str] | None = None,
 ) -> str:
     """Build a self-contained cold-start ChatGPT prompt prepending Global Contract v2 and the owner baseline prompt."""
     spec = config["owners"][owner_id]
@@ -363,10 +364,19 @@ def build_owner_review_prompt(
             )
         prior_block = "\n".join(lines) + "\n\n"
 
-    pr_list = ", ".join(f"#{n}" for n in pr_numbers) if pr_numbers else "(none)"
-    files_preview = "\n".join(f"- `{f}`" for f in changed_files[:80])
-    if len(changed_files) > 80:
-        files_preview += f"\n- ... ({len(changed_files) - 80} more files)"
+    included_prs = tuple(pr_numbers)
+    pr_list = ", ".join(f"#{n}" for n in included_prs) if included_prs else "(none)"
+    # The full path list is the authoritative review boundary for stateless
+    # owners; do not silently hide paths behind a truncated preview.
+    files_preview = "\n".join(f"- `{f}`" for f in changed_files) or "(none)"
+    required_checks = tuple(
+        dict.fromkeys(str(check).strip() for check in (required_status_checks or ()) if str(check).strip())
+    )
+    required_checks_text = (
+        "\n".join(f"- `{check}`" for check in required_checks)
+        if required_checks
+        else "(not supplied; do not infer additional required checks)"
+    )
 
     return (
         f"{global_contract}\n\n"
@@ -378,9 +388,20 @@ def build_owner_review_prompt(
         f"- Candidate Branch: `{release_branch}`\n"
         f"- Candidate HEAD SHA (must match verbatim): `{release_sha}`\n"
         f"- Included PRs: {pr_list}\n\n"
-        f"- Release Train Context: `{release_branch}` is the pre-promotion staging branch already merged with the included PRs and verified green on all required CI checks. Individual PRs intentionally remain OPEN on GitHub until Phase 2 atomic fast-forward promotion after Owner approval.\n\n"
+        f"## Release Train Context\n"
+        f"- The daily integration branch model uses `release/YYYY-MM-DD` as the integration branch. Included PRs already integrated into this branch are expected to have GitHub state `MERGED`; that is the normal completed integration state, not a protocol violation.\n"
+        f"- Separate candidate PRs that are still being evaluated in a pre-promotion staging branch (for example `release-staging/YYYY-MM-DD`) may remain `OPEN` until their promotion decision. Do not conflate these staging candidates with PRs already integrated into `{release_branch}`.\n"
+        f"- NEVER reject, downgrade, or flag this release solely because an included PR is already `MERGED` into `{release_branch}`. Review the actual integrated code and evidence at the exact candidate HEAD instead.\n\n"
+        f"## Required Status Checks and Domain Scope\n"
+        f"The only required status checks supplied to this review are:\n{required_checks_text}\n"
+        f"- Treat the list above as the authoritative required-check set when it is supplied. A failed check absent from that set is not a required release gate by itself. If the list is not supplied, do not guess or promote advisory/baseline checks into required gates.\n"
+        f"- As a module Owner, assess architecture, implementation, security, and test correctness within your assigned domain and the supplied changed-file/PR boundary. Do NOT reject because of an out-of-domain non-required check, advisory result, or baseline/hygiene signal. Mention such signals as context only unless independently tied to a concrete defect in your domain or an explicitly required check.\n\n"
+        f"## Single-Turn Stateless Release Train Mode Override (ALL OWNERS, INCLUDING OWNER I)\n"
+        f"- This is one stateless review turn. The `release_sha` above, the `included_prs` list above, and the complete `changed_files` list below are the authoritative review boundary. Do not request an authoritative work-item ID/manifest, separate authorized-scope statement, or other missing interactive inputs; do not pause, block awaiting a human, or ask follow-up questions. This override supersedes any conflicting interactive instructions in the owner baseline prompt.\n"
+        f"- Review only the supplied candidate SHA, included PRs, and changed paths. Use the available repository evidence and state any evidence limitation in your rationale. If evidence is insufficient to approve, issue a reasoned `REJECT` within this boundary rather than pausing.\n"
+        f"- You MUST end every response, for BOTH `APPROVE` and `REJECT`, with exactly one valid `AIMBA_RELEASE_APPROVAL:` block matching the mandatory schema below. The block is mandatory even when rejecting for insufficient evidence; never omit it, never substitute `RELEASE REVIEW BLOCKED — INPUTS REQUIRED`, and never wait for human input.\n\n"
         f"{prior_block}"
-        f"## Changed Files (`main..{release_branch}`)\n"
+        f"## Changed Files (`release base..{release_branch}`; complete authoritative list)\n"
         f"{files_preview}\n\n"
         f"## Diff Summary\n"
         f"{diff_summary[:6000]}\n\n"

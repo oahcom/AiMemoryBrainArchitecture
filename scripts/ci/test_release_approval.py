@@ -199,6 +199,96 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertIn("Never fabricate a session UUID", prompt)
         self.assertIn("trusted dispatcher binds your verified `session_id` automatically", prompt)
 
+    def test_build_prompt_daily_integration_branch_accepts_merged_included_prs(self) -> None:
+        prompt = ra.build_owner_review_prompt(
+            REPO_ROOT,
+            "F",
+            self.config,
+            release_branch="release/2026-12-09",
+            release_sha=SHA,
+            pr_numbers=[2747, 2789, 2815],
+            changed_files=["scripts/ci/release_approval.py"],
+            diff_summary="release approval prompt correction",
+        )
+        self.assertIn("daily integration branch model", prompt)
+        self.assertIn("already integrated into this branch are expected to have GitHub state `MERGED`", prompt)
+        self.assertIn("pre-promotion staging branch", prompt)
+        self.assertIn("may remain `OPEN`", prompt)
+        self.assertIn("NEVER reject, downgrade, or flag this release solely because an included PR is already `MERGED`", prompt)
+
+    def test_build_prompt_required_status_checks_are_isolated_and_optional(self) -> None:
+        # Existing callers omit the new optional parameter and remain valid.
+        legacy_prompt = ra.build_owner_review_prompt(
+            REPO_ROOT,
+            "H",
+            self.config,
+            release_branch="release/2026-12-09",
+            release_sha=SHA,
+            pr_numbers=[2791],
+            changed_files=["opencode.json"],
+            diff_summary="advisory repository metadata change",
+        )
+        self.assertIn("(not supplied; do not infer additional required checks)", legacy_prompt)
+        self.assertIn("Do NOT reject because of an out-of-domain non-required check", legacy_prompt)
+
+        required = ["rust-workspace-test", "BMCP conformance suite (hard gate)"]
+        prompt = ra.build_owner_review_prompt(
+            REPO_ROOT,
+            "H",
+            self.config,
+            release_branch="release/2026-12-09",
+            release_sha=SHA,
+            pr_numbers=[2791],
+            changed_files=["opencode.json"],
+            diff_summary="advisory repository metadata change",
+            required_status_checks=required,
+        )
+        self.assertIn("- `rust-workspace-test`", prompt)
+        self.assertIn("- `BMCP conformance suite (hard gate)`", prompt)
+        self.assertIn("A failed check absent from that set is not a required release gate by itself", prompt)
+        self.assertIn("advisory result, or baseline/hygiene signal", prompt)
+
+        # The full supplied changed-file boundary is retained, not truncated at 80.
+        many_files = [f"docs/review-boundary-{index:03d}.md" for index in range(85)]
+        full_prompt = ra.build_owner_review_prompt(
+            REPO_ROOT,
+            "H",
+            self.config,
+            release_branch="release/2026-12-09",
+            release_sha=SHA,
+            pr_numbers=[2791],
+            changed_files=many_files,
+            diff_summary="large path set",
+        )
+        self.assertIn("`docs/review-boundary-084.md`", full_prompt)
+        self.assertNotIn("more files)", full_prompt)
+
+    def test_build_prompt_owner_i_single_turn_override_requires_approval_block(self) -> None:
+        prompt = ra.build_owner_review_prompt(
+            REPO_ROOT,
+            "I",
+            self.config,
+            release_branch="release/2026-12-09",
+            release_sha=SHA,
+            pr_numbers=[2819, 2820],
+            changed_files=["scripts/ci/release_approval.py", "scripts/ci/test_release_approval.py"],
+            diff_summary="Owner I bilateral security/governance prompt fix",
+        )
+        override = "Single-Turn Stateless Release Train Mode Override (ALL OWNERS, INCLUDING OWNER I)"
+        self.assertIn(override, prompt)
+        self.assertIn("`release_sha` above", prompt)
+        self.assertIn("`included_prs` list above", prompt)
+        self.assertIn("complete `changed_files` list below", prompt)
+        self.assertIn("Do not request an authoritative work-item ID/manifest", prompt)
+        self.assertIn("do not pause, block awaiting a human, or ask follow-up questions", prompt)
+        self.assertIn("supersedes any conflicting interactive instructions", prompt)
+        self.assertIn("If evidence is insufficient to approve, issue a reasoned `REJECT`", prompt)
+        self.assertIn("for BOTH `APPROVE` and `REJECT`", prompt)
+        self.assertIn("never substitute `RELEASE REVIEW BLOCKED — INPUTS REQUIRED`", prompt)
+        self.assertTrue(prompt.rstrip().endswith(
+            "summary: <concise one-line rationale>"
+        ))
+
     def test_approve_summary_rejects_boilerplate_and_short_text_but_accepts_technical_rationale(self) -> None:
         def approval(summary: str) -> str:
             return (
