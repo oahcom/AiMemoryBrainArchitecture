@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Validate Release Train Entry Criteria SSoT and multi-touchpoint consistency (Issue #2828)."""
+"""Validate Release Train Entry Criteria SSoT against core gate configs and touchpoints (Issue #2828)."""
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 import yaml
@@ -28,9 +29,51 @@ def validate_entry_criteria(root: Path, ssot_rel: str = DEFAULT_SSOT) -> list[st
     if not doc_id:
         errors.append("missing document_id in SSoT YAML")
 
-    contexts = (data.get("required_ci_checks") or {}).get("contexts") or []
-    if len(contexts) < 6:
-        errors.append(f"required_ci_checks.contexts must list at least 6 checks, found {len(contexts)}")
+    ci_cfg = data.get("required_ci_checks") or {}
+    platform_contexts = ci_cfg.get("platform_required_contexts") or []
+    src_rel = ci_cfg.get("platform_required_contexts_source") or ""
+    app_id = ci_cfg.get("app_id")
+    pure_arch_gates = ci_cfg.get("pure_arch_hard_gates") or []
+
+    # Cross-check against scripts/ci/config/main-required-contexts.json
+    src_path = root / src_rel if src_rel else None
+    if not src_path or not src_path.is_file():
+        errors.append(f"missing platform_required_contexts_source: {src_rel}")
+    else:
+        try:
+            inv_data = json.loads(src_path.read_text(encoding="utf-8"))
+            inventories = inv_data.get("inventories") or []
+            active = next((i for i in inventories if i.get("effective_until") is None), None)
+            if not active:
+                errors.append(f"no active inventory (effective_until=null) in {src_rel}")
+            else:
+                expected_set = set(active.get("contexts") or [])
+                actual_set = set(platform_contexts)
+                if actual_set != expected_set:
+                    errors.append(
+                        f"platform_required_contexts drift vs {src_rel}: "
+                        f"missing={sorted(expected_set - actual_set)} extra={sorted(actual_set - expected_set)}"
+                    )
+                if app_id != active.get("expected_app_id"):
+                    errors.append(
+                        f"app_id mismatch vs {src_rel}: SSoT={app_id} config={active.get('expected_app_id')}"
+                    )
+        except Exception as exc:
+            errors.append(f"failed to parse {src_rel}: {exc}")
+
+    all_ci_names = list(platform_contexts)
+    for gate in pure_arch_gates:
+        g_name = (gate or {}).get("name")
+        g_wf = (gate or {}).get("workflow")
+        if not g_name or not g_wf:
+            errors.append(f"invalid pure_arch_hard_gates entry: {gate}")
+            continue
+        all_ci_names.append(g_name)
+        wf_path = root / g_wf
+        if not wf_path.is_file():
+            errors.append(f"missing hard-gate workflow: {g_wf}")
+        elif g_name not in wf_path.read_text(encoding="utf-8"):
+            errors.append(f"workflow {g_wf} does not define gate '{g_name}'")
 
     labels = data.get("labels") or {}
     req_labels = labels.get("required") or []
@@ -57,7 +100,7 @@ def validate_entry_criteria(root: Path, ssot_rel: str = DEFAULT_SSOT) -> list[st
             errors.append(f"missing canonical doc: {rel}")
             continue
         text = p.read_text(encoding="utf-8")
-        for ctx in contexts:
+        for ctx in all_ci_names:
             if ctx not in text:
                 errors.append(f"{rel} missing required CI check: {ctx}")
         for lbl in list(req_labels) + list(blk_labels):
@@ -71,6 +114,11 @@ def validate_entry_criteria(root: Path, ssot_rel: str = DEFAULT_SSOT) -> list[st
     touchpoints = data.get("touchpoints") or []
     if not touchpoints:
         errors.append("touchpoints list must not be empty")
+    strict_ci_touchpoints = {
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        ".ai/BASELINE_PROMPT.md",
+        ".github/workflows/release-train-entry-reminder.yml",
+    }
     for tp in touchpoints:
         tp_path = root / tp
         if not tp_path.is_file():
@@ -79,6 +127,14 @@ def validate_entry_criteria(root: Path, ssot_rel: str = DEFAULT_SSOT) -> list[st
         tp_text = tp_path.read_text(encoding="utf-8")
         if doc_id and doc_id not in tp_text:
             errors.append(f"touchpoint {tp} does not reference {doc_id}")
+        if tp in strict_ci_touchpoints:
+            for ctx in all_ci_names:
+                if ctx not in tp_text:
+                    errors.append(f"touchpoint {tp} missing required CI check: {ctx}")
+            if "ready-for-release" not in tp_text:
+                errors.append(f"touchpoint {tp} missing label: ready-for-release")
+            if marker and marker not in tp_text:
+                errors.append(f"touchpoint {tp} missing evidence marker: {marker}")
 
     max_bytes = (data.get("constraints") or {}).get("baseline_prompt_max_bytes", 4096)
     bp_path = root / ".ai/BASELINE_PROMPT.md"

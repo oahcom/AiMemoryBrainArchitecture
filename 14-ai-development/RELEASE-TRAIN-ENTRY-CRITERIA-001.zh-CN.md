@@ -67,7 +67,7 @@ document_metadata:
 6. `Test reachability`
 7. `pure-arch-guard`
 
-（注：若仓库规则集采用 6 项核心检查或包含 `pure-arch-guard` 的 7 项检查，均以精确 Head 全绿为硬门禁，非必需常红提示项不替代上述检查。）
+口径说明：前 6 项与 `scripts/ci/config/main-required-contexts.json`（`app_id=15368`）严格一一对应；第 7 项 `pure-arch-guard`（`.github/workflows/pure-arch-guard.yml`）为纯架构 `0 crates/**` 红线硬门禁，合计 7 项精确 Head 必选门禁，非必需提示项不得替代。
 
 ## 3. 独立审查与证据契约
 - 由作者/Worker 之外的 **2 名严格独立冷启动审查者**（不同健康会话，严禁自审或角色模拟）完成**连续两轮**完整六维审查，每轮均为 0 P0 / 0 P1 且输出精确纯文本行 `Final Verdict: APPROVE`。

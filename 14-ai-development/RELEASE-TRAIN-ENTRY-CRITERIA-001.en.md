@@ -67,7 +67,7 @@ All required checks must be `SUCCESS` on the frozen 40-character `head_sha`:
 6. `Test reachability`
 7. `pure-arch-guard`
 
-(Note: whether a ruleset evaluates the 6 core checks or 7 checks including `pure-arch-guard`, exact-Head green status is mandatory; non-required advisory checks never substitute for these gates.)
+Definition: the first 6 contexts match `scripts/ci/config/main-required-contexts.json` (`app_id=15368`) 1:1; the 7th gate `pure-arch-guard` (`.github/workflows/pure-arch-guard.yml`) enforces the `0 crates/**` pure-architecture red line (7 exact-Head blocking gates total; advisory checks never substitute).
 
 ## 3. Independent Review & Evidence Contract
 - **Two strictly independent cold-start reviewers** (distinct healthy sessions separate from the author/worker; never self-review or role-simulate) must complete **two consecutive** full 6-dimension rounds with 0 P0 / 0 P1 findings and each emit the exact plain-text line `Final Verdict: APPROVE`.

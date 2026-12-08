@@ -12,15 +12,18 @@ target_branch_policy:
   zero_crates_redline: true
 
 required_ci_checks:
+  platform_required_contexts_source: "scripts/ci/config/main-required-contexts.json"
   app_id: 15368
-  contexts:
+  platform_required_contexts:
     - "rust-workspace-test"
     - "BMCP conformance suite (hard gate)"
     - "GOV-DOC-001 structural checks"
     - "rt-gates"
     - "crate-layering"
     - "Test reachability"
-    - "pure-arch-guard"
+  pure_arch_hard_gates:
+    - name: "pure-arch-guard"
+      workflow: ".github/workflows/pure-arch-guard.yml"
 
 independent_review:
   min_distinct_reviewers: 2
