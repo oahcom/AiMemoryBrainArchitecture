@@ -1,0 +1,81 @@
+work_item_id: AID-2027-076
+title: "Register PR #3055 Session Evidence for Issue #3039 (DM-14 historical-archive machine-stamped Approved retirement exemption)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item adds only provenance records and PR description references
+  for PR #3055 (Issue #3039). It does not change runtime behavior, Rust
+  code, CI validators, or Issue #3039. No human Owner risk assessment has been
+  recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized evidence-only registration for PR #3055 (Issue #3039).
+  Worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc is recorded verbatim below.
+
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+
+scope:
+  objective: >-
+    Resolve PR #3055's Session Evidence Work Item ID blocker by registering
+    a dedicated officially claimed AID work item (AID-2027-076) and matching
+    session-evidence record for Issue #3039 without reusing AID-2027-066.
+  in_scope:
+    - "Create the minimal AID-2027-076 manifest, prompt snapshot, and session-evidence bundle."
+    - "Bind PR #3055 and its #3039 mapping row to AID-2027-076 and its session-evidence file."
+  out_of_scope:
+    - "Editing Issue #3039 body or comments."
+    - "Modifying any existing documentation remediation or script files in PR #3055."
+    - "Reusing AID-2027-066 or weakening any CI gate."
+  acceptance_criteria:
+    - "AID-2027-076 has an official A claim and B projection bound to PR #3055."
+    - "Manifest and session evidence both map to Issue #3039 with verified worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc."
+    - "Session Evidence and Work-item claim uniqueness pass on PR #3055."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-076/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-076/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-076/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-076/manifest.yaml"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Evidence registration only. The DM-14 historical-archive machine-stamped Approved retirement exemption remediation changes are already
+    present in the existing PR #3055 commits.
+  files_changed: []
+  tests:
+    - "Local Work Item registry and placeholder validation."
+    - "GitHub-backed Session Evidence validation for PR #3055."
+
+session_evidence:
+  - role: "AI-assisted PR #3055 session evidence registration for Issue #3039; no independent approval."
+    issue_refs:
+      - "#3039"
+    implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
+    executed_prompt_sha256: "550f8bf592a166e373b089a8978cb9aff72336e18ef130ae75835999d83efe74"
+    executed_prompt_bytes: 706
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-076/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
+prompt_sha256: "550f8bf592a166e373b089a8978cb9aff72336e18ef130ae75835999d83efe74"
+prompt_bytes: 706
+prompt_file_blob_sha: "3644fc4f8f2474159eef3400d0a7882820006435"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
