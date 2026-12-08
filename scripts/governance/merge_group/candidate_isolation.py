@@ -109,7 +109,7 @@ def main():
     preserve = [p for p in cfg.get("preserve_ro_targets", []) if os.path.isdir(p)]
     for target in cfg["mask_targets"]:
         if not os.path.isdir(target): continue
-        kept = [p for p in preserve if p == target or p.startswith(target.rstrip("/") + "/")]
+        kept = [p for p in preserve if p != target and p.startswith(target.rstrip("/") + "/")]
         if not kept:
             mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_RDONLY, b"size=1m,mode=000")
             continue
@@ -220,7 +220,7 @@ def _preserve_ro_targets(mask_targets: Sequence[str], prefixes: Sequence[str] | 
         # masked root. A lexical symlink path can point outside that root.
         candidates.add(Path(os.path.realpath(raw)))
     inside = sorted(
-        (path for path in candidates if any(path == root or root in path.parents for root in roots)),
+        (path for path in candidates if any(root in path.parents for root in roots)),
         key=lambda p: (len(p.parts), str(p)),
     )
     result: list[Path] = []

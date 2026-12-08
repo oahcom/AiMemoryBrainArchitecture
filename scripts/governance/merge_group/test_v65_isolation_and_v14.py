@@ -321,12 +321,31 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             # only that canonical target, not the symlink alias.
             self.assertEqual(_preserve_ro_targets([str(masked)], [str(inside_link)]), [str(inside)])
 
+    def test_preserve_ro_targets_rejects_sensitive_roots_but_keeps_strict_children(self) -> None:
+        for sensitive_root in ("/home/runner", "/root"):
+            with self.subTest(sensitive_root=sensitive_root):
+                self.assertEqual(_preserve_ro_targets([sensitive_root], [sensitive_root]), [])
+                self.assertEqual(
+                    _preserve_ro_targets([sensitive_root], [sensitive_root + "/.venv"]),
+                    [sensitive_root + "/.venv"],
+                )
+
+    def test_preserve_ro_targets_rejects_symlinks_resolving_to_sensitive_roots(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, sensitive_root in (("runner", "/home/runner"), ("root", "/root")):
+                with self.subTest(sensitive_root=sensitive_root):
+                    link = root / name
+                    link.symlink_to(sensitive_root, target_is_directory=True)
+                    self.assertEqual(_preserve_ro_targets([sensitive_root], [str(link)]), [])
+
     def test_wrapper_script_isolates_host_tmp_via_ms_move(self) -> None:
         from candidate_isolation import _WRAPPER_SCRIPT
         self.assertIn("MS_MOVE", _WRAPPER_SCRIPT)
         self.assertIn('mount(libc, os.fsencode(scratch), b"/tmp", None, MS_MOVE, None)', _WRAPPER_SCRIPT)
         self.assertIn('mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND, None)', _WRAPPER_SCRIPT)
         self.assertNotIn('mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND | MS_REC, None)', _WRAPPER_SCRIPT)
+        self.assertIn('p != target and p.startswith(target.rstrip("/") + "/")', _WRAPPER_SCRIPT)
 
     def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
