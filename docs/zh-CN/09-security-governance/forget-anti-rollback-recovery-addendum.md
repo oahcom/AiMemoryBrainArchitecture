@@ -101,3 +101,65 @@ Forget generation 的 D 提交本身并不表示操作已对外完成。对于�
 每个场景均 MUST 记录 snapshot 和 fixture 标识符及 digest、D ledger 身份、见证身份及 high-water mark、预期与实际校验结果、进程退出状态、隔离状态和相关日志。负向测试 MUST 覆盖见证缺失或不可用、见证陈旧或已回滚、checkpoint 未认证或被重放、ledger 或 namespace 身份不匹配，以及 checkpoint digest 不匹配。
 
 本伴生文件规定必需契约和验收测试。它并未声称独立见证已经实现或部署、恢复校验器目前已经执行该契约，或故障注入测试已经实现或通过。
+## 实现差距映射（`restore_gate.rs` 与 `forget_fence.rs`）
+
+以下映射以 `release/2026-12-08` 源码基线
+（`b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`）为依据。行号用于定位已核验实现，
+不表示缺失的运行时控制已经存在。
+
+| 实现边界 | 已核验实现 | 差距 / 必须采用的解释 |
+|---|---|---|
+| **本地文件 HMAC Anchor 校验 ≠ 独立故障域 Witness 新鲜性证明** | `crates/memory-storage-sqlite/src/restore_gate.rs`：`AnchorAuthKey`（L70–78）；`AuthenticatedAnchorEnvelope` 与长度前缀 HMAC payload（L105–155）；constant-time MAC 比较（L331–340）；Anchor binding 与候选水位校验（L318–489）。 | `restore_gate.rs` 仅使用调用方传入的 `AnchorAuthKey` 对文件型 Anchor 执行 HMAC 完整性校验。代码本身既不强制也不证明 Anchor 文件与密钥由独立故障域保管。因此，HMAC Anchor 校验通过不等价于独立故障域 Witness（`LocalHardwareWitness` / `CloudExternalWitness`）新鲜性证明，也 MUST NOT 替代该契约。 |
+| **Live Authority 本地比对 ≠ 外部单调控制平面** | `validate_live_authority_for_restore()` 将候选 D generation、I permission epoch、D commit cursor 与本地 canonical watermarks 比较，并检查 Anchor ID/binding；检测到回退或失配时返回 `StaleVersion` 或 `IdempotencyConflict`（`restore_gate.rs` L623–673）。 | 如果整机/整盘快照同时回滚候选数据与本地 Live Authority，该比对没有独立的当前 high-water mark 来检测全局回滚。它只是本地恢复门禁，不是外部单调控制平面，也不是 Witness 新鲜性证明。 |
+| **逻辑 Forget 与应用层 purge ≠ 存储介质物理擦除** | D Fence 提供逻辑抑制。`physically_purge_backup_file()` 预检主文件及 `-wal`、`-shm`、`-journal`，拒绝 symlink/非普通文件，以零字节覆写，调用 `sync_all()`，unlink 文件并返回 `BackupPurgeReceipt`（`restore_gate.rs` L862–943）。 | Receipt 仅记录应用层覆写/unlink 结果，不能证明 remapped media blocks、存储控制器副本、快照或其他底层副本已擦除。逻辑 Forget 与该应用层操作均不构成介质级擦除保证。 |
+| **尚未实装 `tombstone_retention_ttl` 强校验** | 规范契约要求 `tombstone_retention_ttl > max_backup_retention_ttl`。已检查的 `restore_gate.rs` 不包含运行时 `tombstone_retention_ttl` 强校验，也没有有限正数备份保留上限检查。 | 这仍是规范层要求。运行时实现必须拒绝未知、无界、非正数或缺少证据的备份保留上限，并在恢复激活前强制校验严格不等式；本文不声称该实现已经存在。 |
+| **已禁用的旧 Event Store Fence 基线与激活清理边界** | `crates/memory-event-store-sqlite/src/forget_fence.rs`：`open()` 保留历史 schema（L55–82），`open_existing()` 保持可读（L84–117）；`record_forget()` 禁止本地签发（L126–136）；旧 `restore_backup()` 禁用并要求使用 `AuthoritativeForgetFence::restore_backup_with_gate`（L138–151）。`restore_gate.rs` 的早期 staging 清理为 best-effort（例如 L724–737、L763–816），最终清理则保存结果并传播错误（L848–854）。 | 历史可读性是兼容性，不代表本地拥有 D 权威。禁用方法用于防止本地序列或旧恢复路径伪造权威。清理行为并不统一：部分失败分支忽略清理错误，最终清理错误则会返回。不得声称所有失败路径均已完成清理。 |
+
+这些控制是有意分层的：D 仍是逻辑 Fence 权威；Owner I 治理独立 Witness
+证据与恢复防回滚裁决。本地 Anchor、本地水位比对和应用层 purge 增加纵深防御，
+但既不会创建另一套权威，也不会形成独立故障域。
+
+## 可重复测试的恢复验收矩阵（失败态禁止进入 Active）
+
+本矩阵细化上文既有 Scenario A 与 Scenario B。每类失败态均须作为独立、可重复的
+故障注入测试，具有独立 setup 与证据；不得将两个场景合并为一条状态序列，也不得
+定义第三套 Witness 权威。下表每一行均禁止状态转入 `Active`。
+
+| 独立失败场景 | 触发条件 | 必须满足的 fail-closed 结果 |
+|---|---|---|
+| **Witness ACK 丢失** | Witness 持久 ACK 缺失、超时、不可达或验签/校验失败。 | MUST NOT 进入 `Active`；必须保持 `QUARANTINED` 或拒绝激活，并保留 ACK 缺失/无效证据。 |
+| **提交后崩溃（Scenario B）** | D 已提交 generation N+1，但进程崩溃时 Witness 尚未持久确认 N+1。 | MUST NOT 进入 `Active`；隔离候选数据，并要求来自候选回滚域之外、仍然存续的独立 D ledger commit/checkpoint 对账证据后方可裁决。 |
+| **旧备份恢复（Scenario A）** | Witness 或 D 权威已持久推进至 N+1，随后恢复 generation N；包括整机回滚导致本地 Live Authority 陈旧的情形。 | MUST NOT 进入 `Active`；以 `StaleVersion` / 回滚隔离拒绝激活，并要求当前独立权威证据。 |
+| **TTL 越界** | `tombstone_retention_ttl <= max_backup_retention_ttl`，或备份 TTL 未知、无界、非正数或缺少备份目录证据。 | MUST NOT 进入 `Active`；必须保持 `QUARANTINED` 或拒绝激活，直至有限、正数且有证据的边界满足严格不等式。 |
+
+每个用例均 MUST 独立记录 fixture/snapshot ID 与 digest、D ledger 身份、
+Witness 身份与 high-water mark、适用时的 TTL 参数及备份目录证据、校验裁决及原因、
+进程退出/错误状态和隔离状态。证据必须区分实际收到的 ACK 与仅尝试发送的 ACK，
+并区分独立 D 证据与从候选数据自身回滚域中恢复的数据。
+
+在外部 Witness 校验和 TTL 强制执行实现并通过测试之前，上述四项均属于契约级
+验收标准；它们不表示相关运行时控制或故障注入测试已经交付或通过。
+
+- **Witness ACK 丢失 fixture：** 在持久确认前注入 ACK 丢失，并分别注入超时、
+  不可达和签名无效；不得将成功发送尝试推定为已经收到持久 ACK。
+- **提交后崩溃 fixture：** 持久化 D 的 N+1 提交，在 Witness 持久化前崩溃；
+  随后分别查询独立 D 证据与 Witness 状态，不得从同一恢复快照重建两侧证据。
+- **旧备份恢复 fixture：** 保留 N snapshot，并在尝试恢复前独立记录 N+1；
+  同时覆盖整台本地主机镜像被回滚的测试用例。
+- **TTL fixture：** 测试相等、小于、缺失、无界、零值及负数备份保留参数，
+  并测试缺少备份目录证据的情况；所有无效输入均必须拒绝激活。
+- **证据完整性：** 保留不可变测试输入和输出，使重新执行能够复现相同 fixture、
+  校验裁决和失败分类。
+- **Active 状态 oracle：** 任何失败项尚未解决时，断言受保护读取、发布、索引、
+  交付、推理或披露均不得发生。
+- **权威分离：** D ledger 证明 D 提交；独立 Witness 证明其自身持久 high-water mark；
+  两侧证据均不得从候选备份或共享回滚域中合成。
+- **Purge 解释：** 将 `BackupPurgeReceipt` 仅记录为应用层操作证据；
+  不得将其转换为存储介质已完成安全擦除的声明。
+
+- **复现性：** 重跑测试 MUST 使用已记录的源码 revision 和不可变 fixture digest。
+  每次执行必须保留独立结果，不得覆盖前一次失败记录。
+- **隔离验证：** 在裁决完成前，候选数据必须保持不可服务状态；
+  不得因进程重启、重试或本地水位相等而自动解除隔离。
+- **裁决边界：** 只有经验证的 D 权威证据与独立 Witness 证据完成对账，
+  且适用 TTL 边界已通过强校验后，才允许进入后续 Active 裁决。
