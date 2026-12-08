@@ -76,7 +76,7 @@ document_metadata:
 | 维度 | 允许枚举 | 来源契约 | 语义定义与互转红线 |
 |---|---|---|---|
 | **Axis 1：设计就绪态** | `TO_VALIDATE` / `DESIGN_FROZEN` | `DOC-TEST-001` | `TO_VALIDATE` 表示测试契约待审或无可执行绑定，严禁直接跃迁为 `PASS` 或 `PROVEN` |
-| **Axis 2：单次执行态** | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | `DOC-TEST-001` + `rt_gates.json` | `PASS` 必须具备精确 40 位 SHA、完整命令、确定性夹具与 `test result: ok.`（或等价 `verification_kind` 实测产物）；运行器失败码（`rt_gates.json` 的 `NOT_RUNNABLE`、`PATH_MISSING`、`exit 0` 但跑 `0` 用例、`SkipTest`）MUST 确定性归入 Axis 2 的 `FAIL`（不得折算为 `PASS` 或 `BLOCKED`） |
+| **Axis 2：单次执行态** | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | `DOC-TEST-001` + `check_rt_gates.py` / `rt_gates.json` | `PASS` 必须具备精确 40 位 SHA、完整命令、确定性夹具与 `test result: ok.`（或等价 `verification_kind` 实测产物）；运行器失败状态（`scripts/ci/check_rt_gates.py` 针对 `rt_gates.json` 注册项输出的 `NOT_RUNNABLE`、`PATH_MISSING`，以及 `exit 0` 但跑 `0` 用例、`SkipTest`）MUST 确定性归入 Axis 2 的 `FAIL`（不得折算为 `PASS` 或 `BLOCKED`） |
 | **Axis 3：V3 覆盖完整态** | `UNVERIFIED` / `PARTIAL` / `PROVEN` | `rt-evidence-ledger.md` + `rt_contract.json` | 仅当 `Axis 1 == DESIGN_FROZEN` **且** `Axis 2 == PASS` **且** `coverage_complete == true`（零同义反复、零跳测、零绕过生产路径）时，方可晋升为 `PROVEN` |
 
 ### 2.2 诚实度与防假绿不变量（Fail-Closed Integrity）
@@ -97,7 +97,8 @@ document_metadata:
 | **05 检索水位线单点转换与跨租户未授权拦截**（`B3`/`FC-04`） | F / H / I | `TC-02`, `TC-05` / `RT-07`, `RT-16` | `PARTIAL`（缺 `RT-07` zero-generation 断言与生产读路径接入） | `IndexWatermark -> DerivedIndexWatermark` 单点转换保留空洞/未知态；未授权主体跨租户检索/读 100% Fail-Closed |
 | **06 上下文多轮历史序、Thinking 隔离、三档缓存语义等价与尾轮转** | G / C | `TC-05` / `RT-08`, `RT-09`, `RT-10`, `RT-11` | `PARTIAL`（`RT-08` 纯同义反复伪覆盖；`RT-09`/`RT-10` 局部伪覆盖） | 移除同义反复断言并接入真实 Stage 转换函数：多轮历史序完整、Thinking 隔离、三档缓存满足 5 项语义等价、尾轮转整轮保留 `ToolCall`/`ToolResult` |
 | **07/08/09 BMCP 传输身份、Untrusted 污点传播与协议/Schema 对齐门禁** | H / I / F / G | `TC-02`, `TC-03` / `RT-15`, `RT-17`, `RT-18` | `PARTIAL`（含 per-tool `OutputSchema` 与 `VerifiedReadAuthority` 债务） | 拒绝不可信 `params.principal_id` 仅认 `TransportContext`；`Untrusted` 污点贯穿检索/读/压缩/投影；`Schema<->Dispatch<->Authz` 与 `OutputSchema<->Return` 全量负例通过 |
-| **01/04/10 Compiler 去存储分层与 14-Crate 依赖/并发压力收敛**（`B2`/`B5`/`FC-02/03/06/07`） | A / E / D | `TC-03`, `TC-05` / `RT-19`, `RT-20` | `PARTIAL`（`RT-20` `nt10.rs` 含 3 项 `ScenarioOutcome::unsupported`） | `memory-compiler` 零 `rusqlite` 依赖；跨分区缺参与者即 Fail-Closed；`nt10.rs` 长读 WAL、T2 物理清理延迟与崩溃恢复全量执行且 `0 unsupported` |
+| **01/04 Compiler 去存储分层隔离** | A / E | `TC-03` / `RT-19` | `PARTIAL` | `memory-compiler` 彻底移除 `rusqlite` 依赖与默认特性 `default = ["sqlite"]`，编译与依赖图检查 100% 通过 |
+| **01/10 14-Crate（+ `brain-bench`）依赖图、跨分区快照共同切面与并发压力收敛**（`B2`/`B5`/`FC-02/03/06/07`） | A / D | `TC-05` / `RT-20` | `PARTIAL`（`RT-20` `nt10.rs` 含 3 项 `ScenarioOutcome::unsupported`） | 完整 14-crate 与 `brain-bench` workspace 成员、benchmark manifest/目标及并发基准可执行检查全量通过；跨分区缺参与者即 Fail-Closed；`nt10.rs` 长读 WAL、T2 物理清理延迟与崩溃恢复全量执行且 `0 unsupported` |
 
 ## 4. 非声明边界（Non-Claims）
 - 本文件为 `Draft` / `Non-Canonical` / `Informative` 候选契约，不构成人工 Owner 签批，不宣称 `12-testing-and-acceptance/` 已注册入 `NORMATIVE_ROOTS`。
