@@ -5,6 +5,7 @@ import copy
 import hashlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -702,6 +703,57 @@ class BaselineCanonicalSplitTests(unittest.TestCase):
         )
         self._write_policy()
         self._assert_error("decision_references[0].evidence_anchor anchor does not resolve")
+
+    def test_duplicate_policy_keys_fail_closed(self) -> None:
+        self.policy_path.write_text(
+            '{"policy_version": "1.0.0", "policy_version": "2.0.0"}\n',
+            encoding="utf-8",
+        )
+        self._assert_error("duplicate policy key: policy_version")
+
+    def test_signature_ref_path_traversal_fails_before_head_lookup(self) -> None:
+        seen_paths: list[str] = []
+        with mock.patch.object(
+            checker,
+            "_head_file_text",
+            side_effect=lambda root, relative: (seen_paths.append(relative), HEAD_DOCS.get(relative))[1],
+        ):
+            self.policy["phase1_baseline_declaration"]["signers"][0]["signature_ref"] = (
+                "../outside/ruling.md#ruling-2-baseline"
+            )
+            self._write_policy()
+            self._assert_error("must be a repository-relative path or EXTERNAL_UNVERIFIED:<id>")
+        self.assertNotIn("../outside/ruling.md", seen_paths)
+
+    def test_empty_external_unverified_and_missing_fragment_fail_closed(self) -> None:
+        self.policy["phase1_baseline_declaration"]["signers"][0]["signature_ref"] = (
+            "EXTERNAL_UNVERIFIED:   "
+        )
+        self.policy["decision_references"][0]["evidence_anchor"] = ADR_PATH
+        self._write_policy()
+        errors = self._audit()["errors"]
+        self.assertTrue(
+            any("empty external evidence identifier" in err for err in errors),
+            errors,
+        )
+        self.assertTrue(
+            any("must name a resolvable anchor (path#anchor)" in err for err in errors),
+            errors,
+        )
+
+    def test_cli_subprocess_from_external_cwd_succeeds(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        script_path = repo_root / "08-bmcp-protocol" / "scripts" / "check_version_release_policy.py"
+        with tempfile.TemporaryDirectory() as external_cwd:
+            result = subprocess.run(
+                [sys.executable, str(script_path), "--root", str(repo_root)],
+                cwd=external_cwd,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("PASS", result.stdout)
 
 
 if __name__ == "__main__":
