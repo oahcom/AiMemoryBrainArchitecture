@@ -86,7 +86,7 @@ Observed local checks before commit:
 - `check_work_item_placeholders.py --root .` returned exit 0 (`PASS`, 859 files scanned).
 - `python3 -m unittest discover -s tests/session_evidence -p 'test_*.py'` returned exit 0.
 - The local evidence-document parser returned PASS; the prompt SHA-256 and byte count matched the manifest.
-- The GitHub-backed end-to-end Session Evidence validator has not yet been run against this candidate because it resolves the PR body and head tree from GitHub; it will be run after the PR branch and description contain this bundle.
+- The GitHub-backed end-to-end Session Evidence validator was run after the PR branch and description contained this bundle: `GITHUB_REPOSITORY=oahcom/AiMemoryBrainArchitecture PR_NUMBER=3089 AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC=2026-12-01T00:00:00Z python3 -m scripts.governance.session_evidence.validate` returned exit 0 and `AI-SESSION-EVIDENCE: PRESENT` at head `040dae8c674121f4a65115ba1c84d85b0f256a7c`. The evidence-document update in this follow-up commit is revalidated against the resulting final head before task completion.
 
 Issue #3082 was read-only inspected; its `updatedAt` was `2026-12-08T17:07:10Z`. No Issue mutation was performed. No CI pass, Owner approval, independent acceptance, or merge authorization is claimed here.
 
