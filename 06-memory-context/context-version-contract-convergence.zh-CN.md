@@ -215,7 +215,7 @@ I-07 补充 `context-version-immutability-decision.md` 中的决策。它不削�
 已提交的 ContextVersion 在 CVI-01..08 涵盖的全部字段上必须不可变，至少包括：
 
 - Context 身份和 Context Session ID；
-- version 身份、序号及 parent-version 关系（对所有非 Genesis 版本强制 `Parent.context_id == Child.context_id` 与 `Child.sequence == Parent.sequence + 1`，并基于已解析规范 `ScopeRef` 强制 Entry 级 Scope 子集校验 `entry.scope_ref ⊆ context.effective_scope`）；
+- version 身份、序号及 parent-version 关系（对所有非 Genesis 版本强制 `Parent.context_id == Child.context_id` 与 `Child.sequence == Parent.sequence + 1`，并基于已解析规范 `ScopeRef` 强制 Entry 级 Scope 包含校验 `context.effective_scope ⊆ entry.scope_refs`）；
 - Entry 身份顺序和 Entry revision 身份；
 - Entry 内容、内容 digest、qualifiers 和 state；
 - 所有带类型的 source/evidence 引用及其依赖闭包；
@@ -226,6 +226,8 @@ I-07 补充 `context-version-immutability-decision.md` 中的决策。它不削�
 - policy/authorization decision 引用及适用 policy epoch；
 - ForgetFence cursor 引用和提交时捕获的当前性证据；
 - 与已提交 ChangeSet 和最终 ContextVersion 绑定的不可变幂等信息。
+
+**Entry Scope 来源与 V1 绑定：** `ContextCandidate.scope_refs` 必须在准入阶段从 `memory_version_id` 指定的精确不可变规范 `MemoryVersion` 所嵌入的相关 Claim 中解析；不可信的调用方提示及可变 `Memory` 元数据不是权威来源。提交时必须重新解析同一版本并验证候选 Scope 投影。`ContextEntryVersion` 保持冻结的 16 个字段，仅通过既有 `memory_version_id` 绑定来源；V1 Entry 不包含 `scope_refs` 字段。因此，提交后必须解析其固定的 `MemoryVersion` 恢复 Entry Scope 集合，再执行 `context.effective_scope ⊆ entry.scope_refs`。禁止将 Scope 内联进 V1 Entry 或 Snapshot；此类变更必须采用单独版本化的规范化 profile（例如 V2）。
 
 该清单是包含性清单，不意味着允许修改其他语义上属于已提交版本的字段。任何对已提交版本进行原地修改的尝试都必须以 `CONTEXT_VERSION_IMMUTABLE` 拒绝。
 
