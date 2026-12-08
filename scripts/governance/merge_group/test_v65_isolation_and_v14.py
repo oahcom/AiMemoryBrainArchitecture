@@ -188,9 +188,18 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         )
         self.assertEqual(cmd[:2], ["sudo", "-n"])
         self.assertIn("unshare", cmd)
-        for flag in ("--mount", "--pid", "--fork", "--mount-proc", "--net"):
+        for flag in ("--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net"):
             self.assertIn(flag, cmd)
         self.assertNotIn("--map-root-user", cmd)
+        for is_root, use_sudo in ((True, False), (False, False)):
+            alt_cmd = _build_isolation_command(
+                command=["python3", "-c", "print(1)"],
+                config_path=Path("/tmp/cfg.json"),
+                timeout_s=30,
+                use_sudo=use_sudo,
+                is_root=is_root,
+            )
+            self.assertIn("--kill-child", alt_cmd)
 
     def test_cleanup_refuses_symlink_swap_and_preserves_host_permissions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -268,6 +277,26 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
             self.assertIn("/home/runner", targets)
             self.assertIn("/run", targets)
             self.assertNotIn("/var/run", targets)
+
+    def test_mask_targets_exempts_sys_prefix_and_base_prefix(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo, export, scratch = root / "repo", root / "export", root / "scratch"
+            repo.mkdir(); export.mkdir(); scratch.mkdir()
+            with (
+                mock.patch.object(sys, "prefix", "/home/runner/.venv"),
+                mock.patch.object(sys, "base_prefix", "/root/.pyenv/versions/3.11"),
+            ):
+                targets = _mask_targets(repo, export, scratch, {})
+            self.assertNotIn("/home/runner", targets)
+            self.assertNotIn("/root", targets)
+            self.assertIn("/run", targets)
+            self.assertIn(str(repo.resolve()), targets)
+
+    def test_wrapper_script_isolates_host_tmp_via_ms_move(self) -> None:
+        from candidate_isolation import _WRAPPER_SCRIPT
+        self.assertIn("MS_MOVE", _WRAPPER_SCRIPT)
+        self.assertIn('mount(libc, os.fsencode(scratch), b"/tmp", None, MS_MOVE, None)', _WRAPPER_SCRIPT)
 
     def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -399,6 +428,8 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
                 "mountpoints = [line.split()[4].replace(chr(92) + '040', ' ') for line in open('/proc/self/mountinfo')]",
                 "assert any(p != '/tmp' and os.path.commonpath((p, repo_path)) == p and p in mountpoints for p in mask_candidates), 'original repo path or an ancestor must be a mountpoint'",
                 "assert os.path.ismount('/root')",
+                "assert os.path.ismount('/tmp')",
+                f"assert not os.path.exists({repo_str!r})",
                 "assert os.path.exists('/var') and os.path.exists('/etc/hosts')",
                 "assert os.path.isdir('/home')",
                 "assert os.listdir(os.environ['TMPDIR']) == []",

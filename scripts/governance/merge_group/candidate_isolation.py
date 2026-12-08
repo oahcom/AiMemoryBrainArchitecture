@@ -41,7 +41,7 @@ MS_RDONLY, MS_NOSUID, MS_NODEV, MS_NOEXEC = 1, 2, 4, 8
 MS_SYNCHRONOUS, MS_REMOUNT, MS_BIND = 16, 32, 4096
 MS_NOATIME, MS_NODIRATIME, MS_RELATIME = 1024, 2048, 1 << 21
 ST_RELATIME = 4096
-MS_REC, MS_PRIVATE = 1 << 14, 1 << 18
+MS_MOVE, MS_REC, MS_PRIVATE = 8192, 1 << 14, 1 << 18
 PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 38, 39
 
 def fail():
@@ -105,13 +105,15 @@ def main():
     scratch_gid = gid if mapped("/proc/self/gid_map", gid) else os.getgid()
     mount(libc, b"tmpfs", os.fsencode(scratch), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
           (f"size=128m,mode=0755,uid={scratch_uid},gid={scratch_gid}").encode())
-    home, tmp = os.path.join(scratch, "home"), os.path.join(scratch, "tmp")
     os.mkdir(work, 0o755)
     for target in cfg["mask_targets"]:
         if os.path.isdir(target):
             mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_RDONLY, b"size=1m,mode=000")
     mount(libc, os.fsencode(src), os.fsencode(work), None, MS_BIND, None)
     remount_ro(libc, work)
+    mount(libc, os.fsencode(scratch), b"/tmp", None, MS_MOVE, None)
+    work, home, tmp = "/tmp/work", "/tmp/scratch/home", "/tmp/scratch/tmp"
+    os.chdir(work)
     _bring = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         try:
@@ -125,7 +127,7 @@ def main():
         if not mapped("/proc/self/uid_map", uid) or not mapped("/proc/self/gid_map", gid): fail()
         try: os.setgroups([]); os.setgid(gid); os.setuid(uid)
         except OSError: fail()
-    os.mkdir(home, 0o700); os.mkdir(tmp, 0o700)
+    os.mkdir("/tmp/scratch", 0o755); os.mkdir(home, 0o700); os.mkdir(tmp, 0o700)
     class CapHeader(ctypes.Structure): _fields_ = [("version", ctypes.c_uint32), ("pid", ctypes.c_int)]
     class CapData(ctypes.Structure): _fields_ = [("effective", ctypes.c_uint32), ("permitted", ctypes.c_uint32), ("inheritable", ctypes.c_uint32)]
     header, data = CapHeader(0x20080522, 0), (CapData * 2)()
@@ -173,7 +175,7 @@ def _readonly_remount_flags(statvfs_flags: int) -> int:
 
 
 def _mask_targets(repo_dir: Path, export_dir: Path, scratch_dir: Path, env: Mapping[str, str]) -> list[str]:
-    protected = (Path(os.path.realpath(export_dir)), Path(os.path.realpath(scratch_dir)))
+    protected = tuple(Path(os.path.realpath(item)) for item in (export_dir, scratch_dir, sys.prefix, sys.base_prefix) if item)
     candidates = [Path("/home/runner"), Path("/root"), Path("/run"), Path("/var/run"), repo_dir]
     candidates.extend(Path(env[key]) for key in ("RUNNER_TEMP", "GITHUB_WORKSPACE") if env.get(key))
     paths = sorted({Path(os.path.realpath(path)) for path in candidates}, key=lambda p: (len(p.parts), str(p)))
@@ -302,9 +304,9 @@ def _build_isolation_command(command: Sequence[str], *, config_path: Path, timeo
     sudo_timeout, _ = _compute_timeouts(timeout_s)
     prefix = ["timeout", "--signal=TERM", "--kill-after=5", str(sudo_timeout)] if shutil.which("timeout") else []
     tail = [sys.executable, "-c", _WRAPPER_SCRIPT, str(config_path), *command]
-    if is_root: return [*prefix, "unshare", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *tail]
-    if use_sudo: return ["sudo", "-n", *prefix, "unshare", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *tail]
-    return [*prefix, "unshare", "--user", "--map-current-user", "--mount", "--pid", "--fork", "--mount-proc", "--net", "--", *tail]
+    if is_root: return [*prefix, "unshare", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net", "--", *tail]
+    if use_sudo: return ["sudo", "-n", *prefix, "unshare", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net", "--", *tail]
+    return [*prefix, "unshare", "--user", "--map-current-user", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net", "--", *tail]
 
 
 def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command: Sequence[str], source_env: Mapping[str, str] | None = None, runner: Callable[..., subprocess.CompletedProcess[str]] | None = None, timeout_s: float = DEFAULT_CANDIDATE_TIMEOUT_S) -> CandidateResult:
