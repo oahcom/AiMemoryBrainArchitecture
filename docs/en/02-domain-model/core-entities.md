@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-ENTITIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/core-entities.md)
-- Source revision: 0d4138a98c93d6744333e3bfbbc28557c4b7887a
+- Source revision: 96bb63fc04b08d459eec7d612af63e01004f1267
 - Chinese counterpart: [核心领域实体](../../zh-CN/02-domain-model/core-entities.md)
 - Status: DECIDED semantics unless explicitly marked otherwise
 - Owner: Memory Domain Model (MB-01)
@@ -438,3 +438,13 @@ This section closes only the domain-level persistence-port semantics. It defines
 10. **Adapter conformance.** Every backend and adapter MUST pass conformance tests for each complete write set, concurrent CAS arbitration, duplicate and conflicting retries, durable fencing, lost acknowledgments, restart/replay, and crash injection before, during, and after every participant-write and publication boundary. Tests MUST verify zero partial authoritative writes, no premature visibility, monotonic fencing, exact idempotent results, and deterministic recovery from latest committed state. Until tests pass against the actual adapter/backend configuration, that implementation MUST NOT claim conformance or claim the atomicity, durability, or crash-safety guarantees of this contract. Adapter conformance MUST additionally include a deterministic concurrency test for both serializable orderings: (1) Fact admission commits before a supporting Evidence availability-loss transition, after which the transition's durable propagation work MUST include and protect the admitted Fact; and (2) the availability-loss transition commits before Fact admission, in which case admission MUST observe the ineligible authoritative state and abort/fail-closed. The test MUST also force overlapping execution and prove that version/read-set conflict detection prevents any stale-support admission commit.
 
 **Scope and closure statement (normative).** This PR closes Bug-03 at the domain-specification level: it defines the semantic obligations, complete domain write sets, failure/acknowledgment behavior, and objective adapter-conformance conditions required of an authoritative persistence port. It does not implement, select, or certify any concrete backend, database, storage adapter, or distributed transaction mechanism. Until an implementation passes the conformance verification above, it MUST NOT claim that it satisfies this contract's atomicity, durability, fencing, or crash-safety guarantees. This domain-level closure does not weaken or supersede any existing domain invariant; it makes persistence-port obligations explicit while preserving separately bounded implementation and storage-contract work.
+
+## Cross-Owner Authority Boundary (Owner B / Owner D / Owner I)
+
+This clarification resolves the cross-owner authority boundary findings on PR #2938 (Issue #3107) without weakening any already-established Owner B domain-model semantics or domain-level persistence-port obligations:
+
+- **Owner B (Domain Model Architect):** Retains established normative authority over domain entities, relationships, domain identity/state semantics, provenance direct-causality DAG, Claim vs. Fact admission semantics, Evidence vs. EvidenceLink role ownership, CandidateEnvelope candidate-type differentiation, legacy representation isolation, and the B-side domain-level persistence-port input obligations closed in PR #2938 (record ownership, write-set atomicity, CAS, durable idempotency, commit/acknowledgment state distinctions, and recovery/replay invariants). Concrete backend implementation and adapter conformance certification remain separately authorized follow-up deliverables.
+- **Owner D (Memory Brain Architect):** Retains sole decision authority over D-owned canonical memory lifecycle execution, Forget execution, logical Fence and Cursor semantics, and visibility publication gates (`03-memory-brain/**`).
+- **Owner I (Security & Governance Architect):** Retains sole decision authority over authentication, authorization (`AuthorizationDecisionRef` issuance and policy evaluation), `PermissionEpoch`, revocation, and retention/global Forget policy governance (`09-security-governance/**`). Persistence-layer validation or storage of an `AuthorizationDecisionRef` never transfers or manufactures Owner I authorization authority.
+- **Cross-Owner Physical Consistency Layer (`10-storage-consistency/**`):** `10-storage-consistency/**` is a cross-owner physical consistency and storage execution layer (physical transaction execution and evidence) whose mechanisms MUST respect each logical Owner's independent authority (D's logical Fence/Cursor, E's compiler/admission, G's ContextVersion/delivery, and I's authorization/PermissionEpoch/retention) and never replace or transfer logical Owner authority.
+- **Scoped Ratification Status (`PROPOSED / PENDING D/I RATIFICATION`):** Owner B's already-closed domain-level obligations above remain normative within Owner B's domain-model scope. Strictly the cross-owner execution and decision components in Bug-03 A2-4 that cross Owner D or Owner I authority boundaries—specifically D-owned Forget/withdrawal execution and propagation across canonical store boundaries, D-owned logical fencing generation and visibility publication gates, and I-owned authorization, revocation, and retention decision gates—are classified as **`PROPOSED / PENDING D/I RATIFICATION`** and do not unilaterally establish, freeze, or supersede Owner D or Owner I normative contracts until explicit bilateral D/I ratification is recorded.
