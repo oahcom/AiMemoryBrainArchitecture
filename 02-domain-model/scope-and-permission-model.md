@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Draft
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: Separation and isolation DECIDED). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: b5215ae27bd65a6c89c185b496f730b6cd52efa9."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null

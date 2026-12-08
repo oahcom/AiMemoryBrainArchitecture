@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Draft
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Status: Separation and isolation DECIDED）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：dff51599324a0edbca2bee52d4d9f9b6ffa117c2。"
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本： bd21c3b31599e7d891f58b5ea8ecce7b951bde1f
+- 源版本： 9c7a75390e2778fde07fbb6c1e38f46b0fec5b00
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - 状态：两者分离及隔离原则为 DECIDED；策略语言和继承边界情况为 OPEN
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
@@ -256,7 +256,7 @@ Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定
 - **OPEN：** 父子 Scope 和多 Owner Scope 的正式 Scope Algebra。
 - **OPEN：** Policy Language 和 Role/Attribute 模型。
 - **OPEN：** 缓存授权语义和撤销 SLA。
-- **CANDIDATE：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation。
+- **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对未经认证的 Scope 声明执行 DENY。
 - Governance 定义 Grant Lifecycle、撤销、审计和保留。
 - BMCP/Adapter 定义已认证 Actor 和 Scope 声明；Agent Label 不是可信身份。
 - Compiler 将来源/环境 Scope 附加到 Event/Evidence/Claim 提案。
