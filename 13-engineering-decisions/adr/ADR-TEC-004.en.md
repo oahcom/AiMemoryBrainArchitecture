@@ -31,11 +31,11 @@ Upstream KuzuDB was officially archived read-only on 2025-10-10, making dependen
 
 ## Decision
 
-Strict prohibition on archived read-only KuzuDB; Phase 1 uses FTS5 + LanceDB (>100k vectors) / sqlite-vec (<100k) + SQLite bitemporal adjacency tables/recursive CTEs; Phase 2 uses PostgreSQL pgvectorscale or Qdrant 1.20+ + Graphiti, incorporating HippoRAG 2 PPR association.
+Strict prohibition on archived read-only KuzuDB; Phase 1 uses FTS5 + LanceDB (>100k vectors) / sqlite-vec (<=100k) + SQLite bitemporal adjacency tables/recursive CTEs; Phase 2 uses PostgreSQL pgvectorscale or Qdrant 1.20+ + Graphiti, incorporating HippoRAG 2 PPR association.
 
 ## Considered Options
 
-- **Selected (Phase 1):** SQLite FTS5 + LanceDB (>100k vectors) / sqlite-vec (<100k) + SQLite bitemporal adjacency tables and recursive CTEs.
+- **Selected (Phase 1):** SQLite FTS5 + LanceDB (>100k vectors) / sqlite-vec (<=100k) + SQLite bitemporal adjacency tables and recursive CTEs.
 - **Selected (Phase 2):** PostgreSQL `pgvectorscale` (StreamingDiskANN) or Qdrant 1.20+ (native BM25 + weighted RRF) + Graphiti, incorporating HippoRAG 2 passage-fact PPR association.
 - **Rejected:** KuzuDB (archived read-only 2025-10-10, unmaintained); standalone Neo4j for Phase 1 (heavyweight ops).
 

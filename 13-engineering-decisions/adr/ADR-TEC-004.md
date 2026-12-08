@@ -31,11 +31,11 @@ document_metadata:
 
 ## Decision
 
-严禁依赖已归档只读的 KuzuDB；Phase 1 采用 FTS5 + LanceDB（>10万向量）/ sqlite-vec（<10万）+ SQLite 双时态邻接表/递归 CTE；Phase 2 采用 PostgreSQL pgvectorscale 或 Qdrant 1.20+ + Graphiti，融合 HippoRAG 2 PPR 联想。
+严禁依赖已归档只读的 KuzuDB；Phase 1 采用 FTS5 + LanceDB（>10万向量）/ sqlite-vec（<=10万）+ SQLite 双时态邻接表/递归 CTE；Phase 2 采用 PostgreSQL pgvectorscale 或 Qdrant 1.20+ + Graphiti，融合 HippoRAG 2 PPR 联想。
 
 ## Considered Options
 
-- **已选（Phase 1）**：SQLite FTS5 + LanceDB（>10万向量）/ sqlite-vec（<10万）+ SQLite 双时态邻接表与递归 CTE。
+- **已选（Phase 1）**：SQLite FTS5 + LanceDB（>10万向量）/ sqlite-vec（<=10万）+ SQLite 双时态邻接表与递归 CTE。
 - **已选（Phase 2）**：PostgreSQL `pgvectorscale`（StreamingDiskANN）或 Qdrant 1.20+（原生 BM25 + 加权 RRF）+ Graphiti，融合 HippoRAG 2 段落-事实 PPR 联想。
 - **否决**：KuzuDB（2025-10-10 归档只读，零维护保障）；独立 Neo4j 作为 Phase 1 默认（重运维）。
 
