@@ -101,10 +101,9 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
-  - path: ".github/workflows/merge-group-payload-dependencies.yml"
-    relationship: implementation
-  - path: "scripts/ci/test_check_merge_group_payload_dependencies.py"
-    relationship: implementation
+  # Retired merge-group CI paths (.github/workflows/merge-group-payload-dependencies.yml,
+  # scripts/ci/test_check_merge_group_payload_dependencies.py) were removed by PR #2813
+  # (commit e1471191e).
   - path: "scripts/ci/config/main-required-contexts.json"
     relationship: implementation
   - path: "scripts/ci/baselines/protection-fingerprint.json"
@@ -145,6 +144,10 @@ implementation:
     invocation and exit-status-1 branch, rejecting warning/success
     downgrades. The executor reports that restoring the old warning/exit-0
     branch makes this test fail.
+
+    Retirement note (Issue #2987): .github/workflows/merge-group-payload-dependencies.yml
+    and scripts/ci/test_check_merge_group_payload_dependencies.py were retired and
+    removed by PR #2813 (commit e1471191e) and pruned from documentation[].
   files_changed:
     - ".github/workflows/merge-group-payload-dependencies.yml"
     - "scripts/ci/config/main-required-contexts.json"

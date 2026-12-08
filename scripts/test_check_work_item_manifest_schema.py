@@ -130,6 +130,15 @@ def run_checker(root: Path, *extra: str) -> subprocess.CompletedProcess[str]:
 
 
 class LegacyCompatibilityTests(unittest.TestCase):
+    def test_base_commit_sha_is_optional_for_rebased_work_items(self):
+        content = REQUIRED.replace("base_commit_sha: deadbeef\n", "")
+        errors = validate_text(
+            content,
+            "rebased-work-item-with-live-base-ref.yaml",
+            {"evidence.md", "session-evidence.md"},
+        )
+        self.assertEqual(errors, [])
+
     def _stage0_manifest(
         self,
         *,

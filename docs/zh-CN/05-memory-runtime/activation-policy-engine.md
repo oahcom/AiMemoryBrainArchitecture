@@ -13,7 +13,7 @@ document_metadata:
         value: "91d19c8e6079550307840e92325365db7cf2452f712ba706ae2c2ef55b25e79e"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Mirror body retained unchanged; semantic parity checked at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -78,9 +78,12 @@ Activation 区分四个维度：
 
 Memory 可以存在但无关；相关但无效；有效但不适合注入；适合但不紧急。这些判断都不会改变 Canonical Truth。
 
+### 类型化权威边界
+D 是唯一逻辑 ForgetFence 签发者及 Canonical Commit 权威，独占签发/推进 `ForgetFenceGeneration`/`ForgetFenceCursor`；I 拥有授权、`PermissionEpoch`、撤销及全局 Forget 政策/完成权威，不得签发/推进 D Fence；E 负责编译和派生索引投影/发布；F 只消费 D/I 权威并维护本地 `IndexWatermark` 与 `runtime-local invalidation generation`；G 独占 `ContextVersion`。这些是按 Owner/Domain 限定的不透明强类型，跨类型/权威比较、转换、递增或替代均 MUST NOT。F 在缓存读取、候选准入、激活输出、队列出队、最终序列化及 G Handoff 前，MUST 分别向 I/D 重新验证当前 PermissionEpoch 与 ForgetFence；通知、取消、驱逐和本地失效仅是优化，不是安全证明。
+
 ## 4. 输入 / 输出
 
-输入：已授权 CandidateMemory；Task/Environment/Session Signal；显式 Recall Purpose；G 提供的只读 Context Summary/Version Hint；Budget Hint；Policy/Config Version；Permission 和 Forget Epoch。
+输入：已授权 CandidateMemory；Task/Environment/Session Signal；显式 Recall Purpose；G 提供的只读 Context Summary/Version Hint；Budget Hint；Policy/Config Version；I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`。
 
 输出 ActivationRecommendation：Candidate/Version Ref；Decision（CANDIDATE：recommend_now、recommend_deferred、exclude、require_explicit_recall）；Reason Code 和各因素 Evidence；Urgency/Expiry/Refresh Hint；估算 Token/Byte Cost；未解决 Conflict/Evidence Warning；Policy Version 和 Freshness Timestamp。
 
@@ -90,7 +93,7 @@ G 可以接受、拒绝、转换、压缩或延后。Recommendation 不是 Conte
 
 ActivationFeatures：semantic_relevance；entity_match_strength；temporal_relevance/validity；decision_impact/task criticality；risk/sensitivity；context_coverage_gap；lifecycle eligibility；epistemic status；method-qualified confidence；source trust；evidence support/refute/qualify balance；provenance completeness；injection cost；freshness/index lag；duplicate/context-present state。
 
-ActivationDecision：policy_id/version、candidate ref、outcome、reason list、feature snapshot、uncertainty、evaluated_at、expires_at、authorization/Forget epochs。
+ActivationDecision：policy_id/version、candidate ref、outcome、reason list、feature snapshot、uncertainty、evaluated_at、expires_at、I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`。
 
 ## 6. Routing / Decision Flow
 
@@ -111,7 +114,7 @@ ActivationDecision：policy_id/version、candidate ref、outcome、reason list�
 - Decision Impact：遗漏该记忆可能造成的预期后果；绝不代表 Authorization。
 - Risk：Sensitivity、Harmfulness、Uncertainty、Conflict 和 Injection-risk Indicator。高风险可能需要显式 Review。
 - Context Coverage Gap：G Context 是否已包含等价的有效信息；Runtime 只能看到已授权 Summary。
-- Validity：来自 D/I 的 Lifecycle、Valid-time、Supersession 和 Forget State。
+- Validity：Canonical D State 中的 Lifecycle、Valid-time 与 Supersession；D `ForgetFence` 状态；以及 I 全局 Forget 政策/完成状态。
 - Confidence、Trust 和 Evidence 相互独立；Confidence 不是真相，Trust 不是 Permission，Evidence 可以支持/反驳/限定。
 - Injection Cost：Token/Byte/Distraction/Latency；低成本不能覆盖安全要求。
 
@@ -141,15 +144,15 @@ Runtime 不能裁定 Truth，也不能修改 Claim Status。Claim Revision Ident
 
 ## 10. Scope / Permission
 
-只有已授权 Candidate 才能进入 Policy Evaluation。输出前重新检查 Permission/Forget Epoch。Evidence 的权限可能比 Memory 更严格；不可访问的 Evidence 应标记 Unavailable/Restricted，不能尝试获取。任何 Score 都不能授予访问权。
+只有已授权 Candidate 才能进入 Policy Evaluation。输出前重新检查 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor`。Evidence 的权限可能比 Memory 更严格；不可访问的 Evidence 应标记 Unavailable/Restricted，不能尝试获取。任何 Score 都不能授予访问权。
 
 ## 11. Version / Freshness
 
-Recommendation 固定准确 Memory Version 和 Policy Version。如果在 Handoff 前 Canonical Version、Lifecycle、Valid-time、Policy、Permission Epoch 或 Forget Fence 改变，则标记 Stale 并重新评估。Expiry 只是 Hint，不是 Canonical TTL。G 在 Context Commit 前独立校验。
+Recommendation 固定准确 Memory Version 和 Policy Version。如果在 Handoff 前 Canonical Version、Lifecycle、Valid-time、Policy、I `PermissionEpoch` 或 Forget Fence 改变，则标记 Stale 并重新评估。Expiry 只是 Hint，不是 Canonical TTL。G 在 Context Commit 前独立校验。
 
 ## 12. Cache 语义
 
-Cache Deterministic Feature Computation，Key 包含 Candidate Version、Query/Task Fingerprint、Context Summary Version、Policy Version、Authorization Epoch、Forget Epoch 和 Temporal Time Bucket。
+Cache Deterministic Feature Computation，Key 包含 Candidate Version、Query/Task Fingerprint、Context Summary Version、Policy Version、I `PermissionEpoch`、D `ForgetFenceGeneration`/`ForgetFenceCursor` 和 Temporal Time Bucket。
 
 Canonical Version/Lifecycle、Evidence/Provenance Update、Context Version、Policy、Revocation、Forget 和 Environment/Task Change 都必须触发 Invalidation。绝不缓存最终 Context Decision。
 
@@ -169,13 +172,13 @@ Canonical Version/Lifecycle、Evidence/Provenance Update、Context Version、Pol
 
 来自 Retrieval：准确 Candidate/Version、Match Feature、Completeness、Freshness、Lifecycle 和 Provenance Ref。
 
-来自 D/I：Validity/Lifecycle、Epistemic Status、Trust Metadata、Current Forget/Permission。
+来自 D：Validity/Lifecycle、Epistemic Status、Trust Metadata 和 Current ForgetFence；来自 I：Current PermissionEpoch 与 Authorization Decision。
 
 来自 G：只读 Context Summary/Version 和 Budget Hint。
 
 发往 G：ActivationRecommendation 和 Evidence-aware CandidateMemory，包含 Reason、Uncertainty、Version 和 Expiry。
 
-在 G/D/E/I/H 审查前均为 Provisional；必须包含 Schema/Policy Version、Authorization/Forget Epoch 和 Typed Partial/Failure Semantics。
+在 G/D/E/I/H 审查前均为 Provisional；必须包含 Schema/Policy Version、I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` 和 Typed Partial/Failure Semantics。
 
 ## 17. 测试场景
 

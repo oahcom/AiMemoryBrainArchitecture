@@ -50,7 +50,9 @@
 | 饥饿任务数 | 1 | 0 | **0** |
 | Jain 公平度 | 0.8325 | 0.8141 | **0.8554** |
 | Budget Utilization | 0.9997 | 0.9996 | 0.9973 |
-| 选择延迟中位数（ms） | **0.095** | 0.119 | 0.306 |
+| 选择延迟中位数（ms） | TO_VALIDATE | 0.119 | TO_VALIDATE |
+
+Direct Top-K 与 Unified RM 的选择延迟中位数均标记为 TO_VALIDATE。其报告值与 memory-operating-system-en.md 和 memory-operating-system-zh-CN.md 中对应的数值不一致；由于没有共同的 experiment ID 或足够的来源信息，无法确定哪组报告值具有权威性。Rerank + Budget 的数值仍作为历史报告值保留，本次澄清未对其进行独立验证。
 
 ## 结果解释
 
@@ -58,7 +60,7 @@
 - 公平性提升来自为所有任务保留容量，包括候选价值较低的任务。这是有意的服务保障，不是免费的效率提升。
 - Direct Top-K 的 Precision 和 Token Efficiency 最好，但有一个任务完全饥饿，任务间覆盖不均。
 - Rerank+Budget 的总体 Recall/Task Coverage 最好，但 Jain 公平度最低。
-- 本原型 RM 延迟约为 Direct Top-K 的 3.3 倍。这是小型 Python 算法原型的开销，不是生产性能估计。
+- 本原型中观察到的延迟仅反映小型 Python 算法原型的算法开销；与 Direct Top-K 的定量延迟比较仍为 TO_VALIDATE，不代表生产性能估计。
 - 实验仅支持条件性结论：当公平性是产品要求时，共享资源仲裁有价值；不能证明它普遍提升检索质量。
 
 ## 重跑命令

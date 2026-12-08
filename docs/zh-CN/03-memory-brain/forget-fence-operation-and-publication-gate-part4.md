@@ -53,10 +53,11 @@ document_metadata:
 # Forget Fence 原子性 — 第 4 部分：JF-10 / COC Owner 决议
 
 - 文档 ID：D-FORGET-GATE-001-P4
-- 源文件版本：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
+- 源文件版本：807b9f4c9e5656ce767c5c55f0e5945e48ff159f
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 4 — JF-10 / COC Owner Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md)
-- 源规范：本文件是根级规范源拆分形成的四份阅读件中的第 4 部分，对应 Phase 3.6.2 JF-10 / COC Owner 决议内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
+- 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 4 部分，对应 Phase 3.6.2 JF-10 / COC Owner 决议内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
 
 ## Phase 3.6.2 — D Owner 接受修订版 JF-10 v2
 
@@ -147,3 +148,5 @@ D 接受 Bridge 的 Prospective-participant Ordering 和 Barrier 要求与现有
 - I 拥有 Sequencer、Receipt Consumption、PermissionEpoch 和 Revocation Effective Point；D 的接受不认证 I 实现或外部治理。
 - C Provider Idempotency/Outcome、H Generated Schema/Parser/SDK Interoperability，以及 COC Consensus/Quorum Durability 仍由各自 Owner 负责且未验证。
 - D36、JF10-01..13、Storage Crash/Fault 和 Cross-owner Conformance 仍 NOT RUN。JF-10 P0 仍 OPEN；未授权 Production Activation 或 Merge。
+
+> **设计阶段批准边界（2026-12-02）：** 本批准仅确立架构契约与权责边界，不声称实现一致性、运行时验证、存储事务/CAS 证明、授权新鲜度或全局擦除已完成。CR-P1-01 与 JF-10 在获得负责 Owner 独立举证与验收前仍保持实现级 OPEN。

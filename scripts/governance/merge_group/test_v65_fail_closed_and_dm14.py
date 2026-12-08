@@ -83,6 +83,10 @@ class TestCandidateIsolationFailClosed(unittest.TestCase):
 
         def fake_exec_runner(*args, **kwargs):
             captured_exec.append((args, kwargs))
+            command = args[0]
+            config_path = pathlib.Path(command[command.index("-c") + 2])
+            config = __import__("json").loads(config_path.read_text(encoding="utf-8"))
+            pathlib.Path(config["ready_marker"]).write_text("READY\n", encoding="utf-8")
             return subprocess.CompletedProcess(
                 args=args[0] if args else [],
                 returncode=0,

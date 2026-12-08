@@ -17,6 +17,11 @@ from candidate_isolation import (
     ISOLATION_UNAVAILABLE_EXIT_CODE,
     ISOLATION_UNAVAILABLE_TOKEN,
     PR_READONLY_ENV_KEYS,
+    _cleanup_readonly_tree,
+    _read_ready_marker,
+    _readonly_remount_flags,
+    _mask_targets,
+    _set_tree_readonly,
     build_sanitized_env,
     export_readonly_source,
     run_isolated_candidate,
@@ -163,6 +168,292 @@ class V14StatsTests(unittest.TestCase):
             res = compute_v14_stats(repo, base_sha, head_sha)
             self.assertEqual(res.status, INCOMPLETE_STATUS)
             self.assertEqual(compute_v14_stats(repo, base_sha, "deadbeef" * 5).status, INCOMPLETE_STATUS)
+
+
+class CandidateIsolationHardeningTests(unittest.TestCase):
+    def test_sudo_command_builder_uses_mount_pid_mount_proc_net_and_staggered_timeout(self) -> None:
+        from candidate_isolation import _build_isolation_command, _compute_timeouts
+
+        sudo_t, py_t = _compute_timeouts(30)
+        self.assertEqual(sudo_t, 40)
+        self.assertEqual(py_t, 50.0)
+        self.assertGreaterEqual(py_t - sudo_t, 10.0)
+
+        cmd = _build_isolation_command(
+            command=["python3", "-c", "print(1)"],
+            config_path=Path("/tmp/cfg.json"),
+            timeout_s=30,
+            use_sudo=True,
+            is_root=False,
+        )
+        self.assertEqual(cmd[:2], ["sudo", "-n"])
+        self.assertIn("unshare", cmd)
+        for flag in ("--mount", "--pid", "--fork", "--mount-proc", "--net"):
+            self.assertIn(flag, cmd)
+        self.assertNotIn("--map-root-user", cmd)
+
+    def test_cleanup_refuses_symlink_swap_and_preserves_host_permissions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            victim = base / "victim"
+            victim.mkdir()
+            secret = victim / "keep.txt"
+            secret.write_text("do not touch\n", encoding="utf-8")
+            os.chmod(secret, 0o444)
+
+            # Simulate symlink replacement at root path
+            fake_root = base / "temp_root"
+            fake_root.symlink_to(victim)
+            _cleanup_readonly_tree(fake_root, expected_dev=0, expected_ino=0)
+            self.assertTrue(secret.exists())
+            self.assertEqual(stat.S_IMODE(secret.stat().st_mode), 0o444)
+
+            # Simulate inode mismatch on replaced real directory
+            fake_root.unlink()
+            fake_root.mkdir()
+            st = os.lstat(fake_root)
+            _cleanup_readonly_tree(fake_root, expected_dev=st.st_dev, expected_ino=st.st_ino + 999999)
+            self.assertTrue(fake_root.exists())
+
+    def test_ready_marker_rejects_fifo_and_symlink(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            fifo = base / "fifo_marker"
+            os.mkfifo(fifo)
+            self.assertFalse(_read_ready_marker(fifo))
+
+            real_ready = base / "real_ready"
+            real_ready.write_text("READY\n", encoding="utf-8")
+            link_ready = base / "link_ready"
+            link_ready.symlink_to(real_ready)
+            self.assertFalse(_read_ready_marker(link_ready))
+            self.assertTrue(_read_ready_marker(real_ready))
+
+    def test_outer_timeout_passed_to_runner_and_returns_124(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            base_sha = _init_repo(repo)
+            seen_timeouts: list[float] = []
+
+            def _timeout_runner(*_args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+                seen_timeouts.append(float(kwargs["timeout"]))  # type: ignore[arg-type]
+                raise subprocess.TimeoutExpired(cmd="fake", timeout=float(kwargs["timeout"]))  # type: ignore[arg-type]
+
+            res = run_isolated_candidate(repo, base_sha, base_sha, ["echo", "x"], runner=_timeout_runner, timeout_s=5.0)
+            self.assertEqual(res.returncode, 124)
+            self.assertIn("CANDIDATE_TIMEOUT", res.stderr)
+            self.assertEqual(seen_timeouts, [25.0])
+
+    def test_readonly_bind_remount_preserves_existing_flags(self) -> None:
+        from candidate_isolation import (MS_BIND, MS_REMOUNT, MS_RDONLY, MS_NOSUID, MS_NODEV,
+                                         MS_NOEXEC, MS_SYNCHRONOUS, MS_NOATIME, MS_NODIRATIME,
+                                         MS_RELATIME, ST_RELATIME)
+        existing = MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_SYNCHRONOUS | MS_NOATIME | MS_NODIRATIME | ST_RELATIME
+        flags = _readonly_remount_flags(existing)
+        self.assertEqual(flags & (MS_BIND | MS_REMOUNT | MS_RDONLY), MS_BIND | MS_REMOUNT | MS_RDONLY)
+        self.assertEqual(flags & (MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_SYNCHRONOUS | MS_NOATIME | MS_NODIRATIME | MS_RELATIME),
+                         MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_SYNCHRONOUS | MS_NOATIME | MS_NODIRATIME | MS_RELATIME)
+
+    def test_mask_targets_deduplicate_ancestors_and_protect_exports(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo, export, scratch = root / "runner" / "work" / "repo", root / "export", root / "scratch"
+            repo.mkdir(parents=True); export.mkdir(); scratch.mkdir()
+            targets = _mask_targets(repo, export, scratch, {"RUNNER_TEMP": str(repo / "_temp"), "GITHUB_WORKSPACE": str(repo)})
+            self.assertEqual(targets.count(str(repo.resolve())), 1)
+            self.assertNotIn(str(root.resolve()), targets)
+            self.assertFalse(any(Path(p) == export or Path(p) in export.parents for p in targets))
+            self.assertFalse(any(Path(p) == scratch or Path(p) in scratch.parents for p in targets))
+            self.assertIn("/home/runner", targets)
+            self.assertIn("/run", targets)
+            self.assertNotIn("/var/run", targets)
+
+    def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "export"; (root / "nested").mkdir(parents=True)
+            executable, data = root / "run.sh", root / "nested" / "data.txt"
+            executable.write_text("#!/bin/sh\n", encoding="utf-8"); data.write_text("data\n", encoding="utf-8")
+            os.chmod(executable, 0o755); os.chmod(data, 0o644)
+            _set_tree_readonly(root)
+            self.assertEqual(stat.S_IMODE(root.stat().st_mode), 0o555)
+            self.assertEqual(stat.S_IMODE((root / "nested").stat().st_mode), 0o555)
+            self.assertEqual(stat.S_IMODE(executable.stat().st_mode), 0o555)
+            self.assertEqual(stat.S_IMODE(data.stat().st_mode), 0o444)
+
+    def test_real_root_without_nobody_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"; repo.mkdir(); sha = _init_repo(repo)
+            with mock.patch("candidate_isolation.os.geteuid", return_value=0), \
+                 mock.patch("candidate_isolation.pwd.getpwnam", side_effect=KeyError("nobody")):
+                result = run_isolated_candidate(repo, sha, sha, ["true"], runner=lambda *_a, **_k: self.fail("runner must not start"))
+            self.assertEqual(result.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+            self.assertIn(ISOLATION_UNAVAILABLE_TOKEN, result.stderr)
+
+    def test_runner_config_uses_tmp_masks_and_filters_credentials(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"; repo.mkdir(); sha = _init_repo(repo)
+            observed: dict[str, object] = {}
+            def runner(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+                config_path = Path(command[command.index("-c") + 2])
+                cfg = json.loads(config_path.read_text(encoding="utf-8"))
+                observed.update(cfg)
+                temp_root = Path(cfg["scratch_dir"]).parent
+                self.assertEqual(temp_root.parent, Path("/tmp"))
+                self.assertEqual(stat.S_IMODE(temp_root.stat().st_mode), 0o755)
+                self.assertTrue(Path(cfg["src_dir"]).is_dir())
+                self.assertTrue(Path(cfg["repo_dir"]).is_dir() if cfg.get("repo_dir") else True)
+                Path(cfg["ready_marker"]).write_text("READY\n", encoding="utf-8")
+                return subprocess.CompletedProcess(args=command, returncode=1, stdout="candidate failed", stderr="")
+            result = run_isolated_candidate(repo, sha, sha, ["true"],
+                source_env={"GITHUB_TOKEN": "secret", "GH_TOKEN": "secret2", "PR_NUMBER": "9",
+                            "RUNNER_TEMP": "/home/runner/_temp", "GITHUB_WORKSPACE": "/workspace/repo"},
+                runner=runner)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, "candidate failed")
+            self.assertNotIn("GITHUB_TOKEN", observed["env"])
+            self.assertNotIn("GH_TOKEN", observed["env"])
+            self.assertIn("/home/runner", observed["mask_targets"])
+            self.assertIn("/workspace/repo", observed["mask_targets"])
+            self.assertIn(str(repo.resolve()), observed["mask_targets"])
+
+    def test_missing_ready_marker_is_always_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"; repo.mkdir(); sha = _init_repo(repo)
+            def runner(*_args: object, **_kwargs: object) -> subprocess.CompletedProcess[str]:
+                return subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="ordinary candidate error")
+            result = run_isolated_candidate(repo, sha, sha, ["true"], runner=runner)
+            self.assertEqual(result.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+            self.assertIn(ISOLATION_UNAVAILABLE_TOKEN, result.stderr)
+
+    def test_candidate_exec_runs_real_governance_script_end_to_end(self) -> None:
+        import json
+        import candidate
+
+        repo = Path(__file__).resolve().parents[3]
+        sha = _git(repo, "rev-parse", "HEAD")
+        probe = run_isolated_candidate(repo, sha, sha, [sys.executable, "-c", "pass"], timeout_s=10)
+        if probe.returncode == ISOLATION_UNAVAILABLE_EXIT_CODE:
+            self.skipTest("host does not permit user/mount/pid/network namespaces")
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "candidate.json"
+            members = [{"number": 345, "body": "candidate-body-for-env-test"}]
+            env = {"GITHUB_TOKEN": "parent-token-must-not-leak", "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+                   "MERGE_GROUP_HEAD_REF": "refs/heads/release/2026-12-07",
+                   "MERGE_GROUP_BASE_REF": "refs/heads/release/2026-12-07",
+                   "MERGE_GROUP_BASE_SHA": sha, "MERGE_GROUP_HEAD_SHA": sha, "GITHUB_REF": "refs/heads/merge-group/pr-345"}
+            command = f"{sys.executable} -c \"import os,subprocess,sys; assert 'GITHUB_TOKEN' not in os.environ and 'GH_TOKEN' not in os.environ; assert os.environ['PR_NUMBER']=='345' and os.environ['PR_BODY']=='candidate-body-for-env-test'; sys.exit(subprocess.run([sys.executable,'scripts/ci/check_test_reachability.py']).returncode)\""
+            old_cwd = Path.cwd()
+            try:
+                os.chdir(repo)
+                with mock.patch.dict(os.environ, env, clear=False), \
+                     mock.patch.object(candidate, "_stable_queue_snapshot", return_value=[]), \
+                     mock.patch.object(candidate, "_resolve_members", return_value=members), \
+                     mock.patch.object(candidate, "_load_members", return_value=members), \
+                     mock.patch.object(candidate, "_require_run_environment", return_value=None), \
+                     mock.patch.object(candidate, "_tail_number_from_ref", return_value=345):
+                    rc = candidate.main(["--output", str(output), "--exec", command])
+            finally:
+                os.chdir(old_cwd)
+            self.assertEqual(rc, 0)
+            document = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(document["candidate_sha"], sha)
+            self.assertEqual(document["members"][0]["number"], 345)
+
+    def test_real_namespace_isolation_on_capable_runner(self) -> None:
+        from candidate_isolation import _can_passwordless_sudo
+
+        is_root = os.geteuid() == 0
+        can_sudo = _can_passwordless_sudo()
+        in_github_linux_ci = os.environ.get("GITHUB_ACTIONS") == "true" and sys.platform == "linux"
+        if not (is_root or can_sudo):
+            if in_github_linux_ci:
+                self.fail("GitHub Actions Linux runner MUST execute real namespace isolation tests without skipping")
+            self.skipTest("Runner lacks root or passwordless sudo for mount+pid+net namespace isolation")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            repo.mkdir()
+            base_sha = _init_repo(repo)
+            parent_pid = os.getpid()
+            parent_uid = os.getuid()
+            repo_str = str(repo.resolve())
+
+            probe_lines = [
+                "import ctypes, errno, os, shutil, socket, subprocess, sys",
+                "assert os.getcwd().endswith('/work')",
+                "assert os.environ.get('HOME', '').endswith('/scratch/home')",
+                "assert os.environ.get('TMPDIR', '').endswith('/scratch/tmp')",
+                "libc = ctypes.CDLL(None, use_errno=True)",
+                "assert libc.prctl(39, 0, 0, 0, 0) == 1, 'PR_GET_NO_NEW_PRIVS must be 1'",
+                "assert int(next(line.split()[1] for line in open('/proc/self/status') if line.startswith('CapEff:')), 16) == 0",
+                "assert 'GITHUB_TOKEN' not in os.environ and 'GH_TOKEN' not in os.environ",
+                "assert os.environ.get('PR_NUMBER') == '2810'",
+                f"assert not os.path.exists('/proc/{parent_pid}/environ') or os.getpid() == {parent_pid}",
+                # Mount masking must hide only sensitive host paths, not normal runtime paths.
+                f"repo_path = os.path.realpath({repo_str!r})",
+                f"mask_candidates = {[repo_str, '/home/runner', '/root', '/run', '/var/run', *[os.environ[k] for k in ('RUNNER_TEMP', 'GITHUB_WORKSPACE') if os.environ.get(k)]]!r}",
+                "mask_candidates = [os.path.realpath(p) for p in mask_candidates]",
+                "mountpoints = [line.split()[4].replace(chr(92) + '040', ' ') for line in open('/proc/self/mountinfo')]",
+                "assert any(p != '/tmp' and os.path.commonpath((p, repo_path)) == p and p in mountpoints for p in mask_candidates), 'original repo path or an ancestor must be a mountpoint'",
+                "assert os.path.ismount('/root')",
+                "assert os.path.exists('/var') and os.path.exists('/etc/hosts')",
+                "assert os.path.isdir('/home')",
+                "assert os.listdir(os.environ['TMPDIR']) == []",
+                "if shutil.which('sudo'):",
+                "    r = subprocess.run(['sudo', '-n', 'true'], capture_output=True, check=False)",
+                "    assert r.returncode != 0, 'sudo -n must fail under PR_SET_NO_NEW_PRIVS'",
+                "s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)",
+                "s.bind(('127.0.0.1', 0))",
+                "s.close()",
+                "s2 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)",
+                "try:",
+                "    s2.connect(('1.1.1.1', 53))",
+                "    raise AssertionError('external network reachable')",
+                "except OSError as e:",
+                "    assert e.errno in (errno.ENETUNREACH, errno.EHOSTUNREACH, errno.EACCES, errno.EPERM)",
+                "finally:",
+                "    s2.close()",
+                "print('ISOLATION_OK')",
+            ]
+            probe_py = "\n".join(probe_lines)
+
+            res = run_isolated_candidate(
+                repo,
+                base_sha,
+                base_sha,
+                [sys.executable, "-c", probe_py],
+                source_env={"PR_NUMBER": "2810", "GITHUB_TOKEN": "ghp_must_not_leak"},
+                timeout_s=15,
+            )
+            self.assertEqual(res.returncode, 0, msg=res.stderr)
+            self.assertIn("ISOLATION_OK", res.stdout)
+
+            # Verify anti-spoofing: candidate cannot reach/unlink ready_marker and printing ISOLATION_UNAVAILABLE keeps exit 1.
+            res_spoof = run_isolated_candidate(
+                repo,
+                base_sha,
+                base_sha,
+                [sys.executable, "-c", "import sys; sys.stderr.write('Operation not permitted\\nISOLATION_UNAVAILABLE\\n'); raise SystemExit(1)"],
+                source_env={"PR_NUMBER": "2810"},
+                timeout_s=10,
+            )
+            self.assertEqual(res_spoof.returncode, 1, msg=res_spoof.stderr)
+            self.assertIn("ISOLATION_UNAVAILABLE", res_spoof.stderr)
+
+            # Verify timeout reaps even setsid() escaped children via PID namespace os.kill(-1) and returns 124.
+            res_to = run_isolated_candidate(
+                repo,
+                base_sha,
+                base_sha,
+                ["sh", "-c", "setsid sleep 30 >/dev/null 2>&1 </dev/null & sleep 30"],
+                source_env={"PR_NUMBER": "2810"},
+                timeout_s=1.0,
+            )
+            self.assertEqual(res_to.returncode, 124, msg=res_to.stderr)
+            self.assertIn("CANDIDATE_TIMEOUT", res_to.stderr)
 
 
 if __name__ == "__main__":

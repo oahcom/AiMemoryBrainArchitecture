@@ -95,20 +95,15 @@ The job still exits 5 because one unrelated gate had no candidate file in that
 tree; that is the four-state code for PATH_MISSING, not a failure of RT-19/20.
 Local re-runs on the same files: RT-19 `11 passed` rc=0, RT-20 `8 passed` rc=0.
 
-## Gate status flip
-This record backs the `Passed` status of RT-05, RT-07, RT-14, RT-18, RT-19 and
-RT-20 in `scripts/ci/rt_gates.json`. All six carry `evidence_run_url` pointing at
-run `47085642458`, the run whose own `rt-gates` job printed `PASSED` for each of
-them after executing the tests (`RT SUMMARY: passed=19 failed=0`). The other
-fourteen gates stay `Pending`, and `registered_pending` is empty.
+## Gate status fields removed
+`scripts/ci/rt_gates.json` used to carry `status: "Passed"` and
+`evidence_run_url` on every row. Neither survived: `check_rt_gates.py` never
+read `status`, and the six rows that pointed at run `47085642458` cited a red
+run while the other fourteen cited `47313579165`, whose tree still reported
+RT-08..RT-11 as Pending. A pointer that no consumer checks is a second truth.
 
-An earlier revision of this flip used `evidence_log_path` pointing at this file.
-#2583 (`449d0e391e`) reverted every row that carried only a log path on the
-grounds that the registry must not call a gate Passed that the registry itself
-never ran. That objection does not apply to these six: run `47085642458` ran
-them, and a `verification_kind: ci_parity` row is graded by that job. The flip
-therefore points at the run instead of at this prose record.
-
-The `status` string remains a pointer, never a verdict: `check_rt_gates.py`
-still derives PASSED only from a live `--run`, so a stale `Passed` here cannot
-turn a red CI job green.
+Both fields are gone from every row. Gate state is now determined solely by a
+live `check_rt_gates.py --run` execution, which writes `rt-gates-report.json`
+as its output artifact (schema_version, `commit_sha`, per-gate command/exit
+code/state); the checker never reads historical reports back as input. This
+record backs no gate: it is prose only.
