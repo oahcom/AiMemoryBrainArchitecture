@@ -3,7 +3,7 @@ document_metadata:
   authority:
     canonical_conflict_status: "None"
     canonical_status: "Non-Canonical"
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
     en: null

@@ -62,15 +62,6 @@ jobs:
           -s scripts/ci
           -p "test_check_rt_contract.py" -v
 
-      # The RT contract tests are reachable only if a workflow runs them; the
-      # contract gate itself is baselined (scripts/ci/baselines/gate-wiring.txt)
-      # because its three states have not converged yet.
-      - name: Run RT contract tests
-        run: >-
-          python -m unittest discover
-          -s scripts/ci
-          -p "test_check_rt_contract.py" -v
-
       - name: Run RT-01..RT-20 gate registry
         env:
           # Same pin as crate-layering below: both jobs grade the same file.
@@ -79,6 +70,16 @@ jobs:
           python scripts/ci/check_rt_gates.py
           --run
           --report rt-gates-report.json
+
+      # Reconcile rt_contract.json against live commands after cargo cache is
+      # warmed by check_rt_gates.py --run: every coverage_complete=true gate must
+      # PASS; every coverage_complete=false gate must execute to exit 0 with its
+      # expected marker and return UNVERIFIED solely with its registered
+      # unverified_reason (missing paths, missing markers, timeouts, or FAIL block CI).
+      - name: Reconcile RT contract from the single execution report
+        run: >-
+          python scripts/ci/check_rt_contract.py
+          --gate-report rt-gates-report.json
 
       # The report is evidence of this run only, so it must survive a failing
       # step; a missing report would hide why the gate is red.

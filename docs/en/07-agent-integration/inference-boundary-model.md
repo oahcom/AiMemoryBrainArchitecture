@@ -46,7 +46,7 @@ document_metadata:
     normative_status: Normative
   bilingual_counterpart:
     source: "07-agent-integration/inference-boundary-model.md"
-    en: "docs/en/07-agent-integration/inference-boundary-model.md"
+    en: null
     zh-CN: "docs/zh-CN/07-agent-integration/inference-boundary-model.md"
 ---
 

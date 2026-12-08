@@ -47,7 +47,7 @@ document_metadata:
   bilingual_counterpart:
     source: "07-agent-integration/inference-boundary-model.md"
     en: "docs/en/07-agent-integration/inference-boundary-model.md"
-    zh-CN: "docs/zh-CN/07-agent-integration/inference-boundary-model.md"
+    zh-CN: null
 ---
 
 # Inference Boundary Model（推理边界模型）

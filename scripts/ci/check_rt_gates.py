@@ -86,6 +86,7 @@ counted, and the real state decides the exit code.
 from __future__ import annotations
 
 import argparse
+import ast
 import datetime
 import json
 import os
@@ -1046,19 +1047,14 @@ def ignored_only(path: Path) -> bool:
 
 
 def candidate_paths(gate: dict[str, Any]) -> list[str]:
-    """Return every path a gate declares as evidence candidates.
-
-    `planned_test_paths` wins when present; the legacy single
-    `planned_test_path` is still honoured so old registries keep working.
-    """
+    """Return all declared evidence candidate paths (planned_test_path + planned_test_paths)."""
+    candidates: list[str] = []
+    legacy = gate.get("planned_test_path")
+    if _is_nonempty_string(legacy):
+        candidates.append(legacy)
     declared = gate.get("planned_test_paths")
-
-    if isinstance(declared, list) and declared:
-        candidates = [item for item in declared if _is_nonempty_string(item)]
-    else:
-        legacy = gate.get("planned_test_path")
-        candidates = [legacy] if _is_nonempty_string(legacy) else []
-
+    if isinstance(declared, list):
+        candidates.extend(item for item in declared if _is_nonempty_string(item))
     return list(dict.fromkeys(candidates))
 
 
@@ -1070,6 +1066,25 @@ def discover_rust_cases(path: Path) -> list[str]:
         return []
 
     return RUST_TEST_PATTERN.findall(text)
+
+
+def discover_python_cases(path: Path) -> list[str]:
+    """Return pytest functions named test_*, including TestCase methods."""
+    try:
+        source = path.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=str(path))
+    except (OSError, UnicodeError, SyntaxError):
+        return []
+
+    definitions = [
+        node for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name.startswith("test_")
+    ]
+    return [
+        node.name
+        for node in sorted(definitions, key=lambda item: item.lineno)
+    ]
 
 
 def case_selected(gate: dict[str, Any], case_name: str) -> bool:
@@ -1094,44 +1109,44 @@ def discover_gate_tests(
     repo_root: Path,
     excluded: set[str],
 ) -> dict[str, Any]:
-    """Locate the concrete test targets that hold a gate's evidence.
-
-    Discovery is attribution only: it says which cases *would* prove the
-    gate, never that they passed. Excluded paths are dropped before the
-    filesystem is touched, so a same-named file in another namespace cannot
-    be read as evidence.
-    """
+    """Locate concrete test targets and verify all declared case_names exist."""
     candidates = candidate_paths(gate)
     existing: list[str] = []
     excluded_paths: list[str] = []
     discovered: list[tuple[str, str]] = []
-
     for relative in candidates:
         if relative in excluded:
             excluded_paths.append(relative)
             continue
-
         target = repo_root / relative
-
         if not target.is_file():
             continue
-
         existing.append(relative)
-
         if target.suffix == ".rs":
             for name in discover_rust_cases(target):
                 if case_selected(gate, name):
                     discovered.append((relative, name))
+        elif target.suffix == ".py":
+            for name in discover_python_cases(target):
+                if case_selected(gate, name):
+                    discovered.append((relative, name))
         else:
-            # A pytest target is run as a whole file, so the file itself is
-            # the target and no per-case name is claimed.
             discovered.append((relative, ""))
-
+    declared_cases = [
+        name for name in (gate.get("case_names") or []) if _is_nonempty_string(name)
+    ]
+    found_names = {case_name for _, case_name in discovered if case_name}
+    missing_cases = [name for name in declared_cases if name not in found_names]
+    missing_paths = [
+        p for p in candidates if p not in existing and p not in excluded_paths
+    ]
     return {
         "candidates": candidates,
         "existing": existing,
         "excluded": excluded_paths,
         "discovered": discovered,
+        "missing_cases": missing_cases,
+        "missing_paths": missing_paths,
     }
 
 
@@ -1163,6 +1178,7 @@ def run_rust_target(
         Path(relative).stem,
         "--",
         "--include-ignored",
+        "--nocapture",
     ]
     rendered = shlex.join(command)
 
@@ -1220,6 +1236,8 @@ def run_rust_target(
                 "classification": classification,
                 "retry_scheduled": retry_scheduled,
                 "duration_ms": attempt_duration_ms,
+                "stdout": completed.stdout or "",
+                "stderr": completed.stderr or "",
             }
         )
 
@@ -1314,8 +1332,9 @@ def run_rust_target(
 
 def run_python_target(
     relative: str,
+    cases: list[str],
     repo_root: Path,
-) -> tuple[str, str, str | None, int | None, int]:
+) -> tuple[Any, ...]:
     """Run one pytest target; zero collected cases is never a pass."""
     command = [
         sys.executable,
@@ -1324,7 +1343,7 @@ def run_python_target(
         "-m",
         "pytest",
         str(repo_root / relative),
-        "-q",
+        "-v",
     ]
     rendered = shlex.join(command)
     started = time.monotonic()
@@ -1345,6 +1364,7 @@ def run_python_target(
             rendered,
             None,
             int((time.monotonic() - started) * 1000),
+            [],
         )
 
     duration_ms = int((time.monotonic() - started) * 1000)
@@ -1359,15 +1379,50 @@ def run_python_target(
             rendered,
             completed.returncode,
             duration_ms,
+            [{
+                "attempt": 1,
+                "exit_code": completed.returncode,
+                "classification": "test_or_non_build_failure",
+                "retry_scheduled": False,
+                "duration_ms": duration_ms,
+                "stdout": completed.stdout or "",
+                "stderr": completed.stderr or "",
+            }],
         )
 
-    if re.search(r"\b[1-9]\d* passed\b", completed.stdout or ""):
+    attempt = {
+        "attempt": 1,
+        "exit_code": completed.returncode,
+        "classification": "success",
+        "retry_scheduled": False,
+        "duration_ms": duration_ms,
+        "stdout": completed.stdout or "",
+        "stderr": completed.stderr or "",
+    }
+
+    executed = set(re.findall(
+        r"::(test_[A-Za-z0-9_]+)(?:\[[^\]]*\])?\s+PASSED",
+        completed.stdout or "",
+    ))
+    missing = [name for name in cases if name not in executed]
+    if missing:
         return (
-            STATE_PASSED,
-            f"{relative}: pytest reported passed cases",
+            STATE_NOT_RUNNABLE,
+            f"{relative}: pytest did not execute declared case(s): {', '.join(missing)}",
             rendered,
             0,
             duration_ms,
+            [attempt],
+        )
+
+    if executed and re.search(r"\b[1-9]\d* passed\b", completed.stdout or ""):
+        return (
+            STATE_PASSED,
+            f"{relative}: executed {', '.join(sorted(executed))}",
+            rendered,
+            0,
+            duration_ms,
+            [attempt],
         )
 
     return (
@@ -1376,6 +1431,7 @@ def run_python_target(
         rendered,
         0,
         duration_ms,
+        [attempt],
     )
 
 
@@ -1408,6 +1464,7 @@ def run_discovered_tests(
         elif target.suffix == ".py":
             record = run_python_target(
                 relative,
+                cases,
                 repo_root,
             )
         else:
@@ -1500,27 +1557,26 @@ def _classify_gate(
     if not discovered:
         if discovery["existing"]:
             result["state"] = STATE_NOT_RUNNABLE
-            result["detail"] = (
-                "candidate paths exist but declare no matching test case"
-            )
+            result["detail"] = "candidate paths exist but declare no matching test case"
         else:
-            result["detail"] = (
-                "no planned_test_path or planned_test_paths exists"
-            )
+            result["detail"] = "no planned_test_path or planned_test_paths exists"
         return result
-
+    missing_paths = discovery.get("missing_paths") or []
+    if missing_paths:
+        result["state"] = STATE_NOT_RUNNABLE
+        result["detail"] = f"declared candidate path(s) missing: {', '.join(missing_paths)}"
+        return result
+    missing_cases = discovery.get("missing_cases") or []
+    if missing_cases:
+        result["state"] = STATE_NOT_RUNNABLE
+        result["detail"] = f"declared case_names missing from candidate paths: {', '.join(missing_cases)}"
+        return result
     if runner is None:
         result["state"] = STATE_NOT_RUNNABLE
         detail = "matching test case(s) discovered; no run recorded"
-        ignored = [
-            path
-            for path, _ in discovered
-            if ignored_only(repo_root / path)
-        ]
-
+        ignored = [path for path, _ in discovered if ignored_only(repo_root / path)]
         if ignored:
             detail += f"; all tests in {ignored[0]} are #[ignore]d"
-
         result["detail"] = detail
         return result
 
@@ -2091,7 +2147,7 @@ def run_state_self_test() -> list[str]:
         for gate in present["gates"]:
             target = root / gate["planned_test_path"]
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text("# placeholder\n", encoding="utf-8")
+            target.write_text("def test_fixture_case():\n    assert True\n", encoding="utf-8")
 
         not_runnable = evaluate_gates(present, root, scan=False)
         counts = state_counts(not_runnable)
