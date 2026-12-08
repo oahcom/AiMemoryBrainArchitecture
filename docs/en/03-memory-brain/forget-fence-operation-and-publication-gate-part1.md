@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Split reading copy (Part 1, English) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Storage & Persistence Owner designation is traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02). Implementation and conformance verification remain OPEN/Unverified."
+      last_verification_note: "Split reading copy (Part 1, English) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Ownership is aligned to Owners A–I per system-boundaries.md §16.3 (Owner D for canonical Fence/Cursor & publish gate; Owner I for anti-rollback Witness; no tenth Owner). Implementation and conformance verification remain OPEN/Unverified."
     usage_status: "Active"
     modification_status: Pending-Reapproval
     supersession:
@@ -44,17 +44,17 @@ document_metadata:
     normative_status: "Informative"
   bilingual_counterpart:
     source: NO_AUTHORITATIVE_SOURCE
-    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with the Storage & Persistence Owner designation traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02)."
+    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with ownership aligned to Owners D & I per system-boundaries.md §16.3 (no tenth Owner outside Owners A–I)."
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Owner D (canonical Fence/Cursor & publish gate) & Owner I (anti-rollback Witness & global Forget); no tenth Owner outside Owners A–I"
 ---
 
 # Forget Fence Atomicity, Producer Admission and Publication Gate — Part 1
 
 - Document ID: D-FORGET-GATE-001-P1
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 807b9f4c9e5656ce767c5c55f0e5945e48ff159f
+- Source revision: 6c526227c99d8ba7ea92ed5dd5802ca22596a005
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 1 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to source sections 1–5. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
 - Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` exists (77,668 bytes; 626 lines (`wc -l`)). Historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is retained as lineage evidence, not as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [Part 1 — 遗忘栅栏原子性、Producer Admission 与发布 Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)

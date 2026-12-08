@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "源正文与根级完整源文件一致；拆分的四个双语 Part 文档是阅读派生件。Storage & Persistence Owner 指派可追溯至 01-system-architecture/forget-fence-and-completion-contract.md 的 document_metadata.steward（2026-12-02 批准）；CR-P1-01、JF-10 与实现验证仍为 OPEN/Unverified。"
+      last_verification_note: "源正文与根级完整源文件一致；拆分的四个双语 Part 文档是阅读派生件。责任归属已按 system-boundaries.md §16.3 对齐至 Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness），Owner A–I 之外无第十 Owner；CR-P1-01、JF-10 与实现验证仍为 OPEN/Unverified。"
     usage_status: "Active"
     modification_status: Pending-Reapproval
     supersession:
@@ -46,7 +46,7 @@ document_metadata:
     source: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     en: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     zh-CN: null
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness 与全局 Forget）；Owner A–I 之外无第十 Owner"
 ---
 
 # Forget Fence Operation 与 Publication Gate（遗忘栅栏操作与发布门）
@@ -54,7 +54,7 @@ document_metadata:
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：807b9f4c9e5656ce767c5c55f0e5945e48ff159f
+- 源文件版本：6c526227c99d8ba7ea92ed5dd5802ca22596a005
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：D 语义契约为 DECIDED；E/Storage 执行、I 授权新鲜度和跨模块 Conformance 仍为 OPEN

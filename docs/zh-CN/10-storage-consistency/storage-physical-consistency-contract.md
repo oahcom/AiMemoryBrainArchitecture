@@ -73,7 +73,7 @@ document_metadata:
 - **可见性指针（Visibility pointer）**：消费者解析已准备写入时使用的已提交物理指针/版本。它是 Storage 机制，不是领域权威。
 - **Unknown**：调用方无法确定物理提交是否到达终态。Unknown 既不是提交，也不是中止。
 
-后端配置档必须声明实际事务范围、隔离级别、日志模式、同步持久化设置、副本策略、备份模型及恢复限制。本候选规范不选择 SQLite、PostgreSQL、分布式数据库、WAL、共识或 COC 拓扑。
+后端配置档必须声明实际事务范围、隔离级别、日志模式、同步持久化设置、副本策略、备份模型及恢复限制。对于 **Phase 1 Local-first 单机模式**，§2.3 冻结 `SQLiteDurabilityProfile-V1`（单一 `brain.sqlite` 上的短物理事务 + 持久化 Intent/Lease 状态机，与 V3 冻结设计目标 OD-01 对齐）。通用的 Phase 2 多后端选型（如 PostgreSQL、分布式数据库、共识或 COC 拓扑）仍保持开放，不由本候选规范选定。
 
 ## 2. 权威边界与事务边界
 
@@ -104,7 +104,7 @@ document_metadata:
 
 当一个逻辑操作跨越多个资源时，协议必须规定参与者身份、prepare 记录、持久化投票、唯一终态决策权威、commit/abort 恢复、参与者幂等重放及可见性门控。在所有必要参与者达到持久终态且获接受的协调协议确认提交之前，prepared 写入必须保持隐藏。
 
-**Phase 1 单机配置档（`SQLiteDurabilityProfile-V1`）与 Phase 2 边界：** 依据 V3 冻结契约 OD-01，Phase 1 Local-first 运行于由单一 `SqliteUnitOfWork` 协调的单一物理 SQLite WAL 文件（`brain.sqlite`）。由于 SQLite WAL 为单物理写者模型，Phase 1 MUST 仅使用**短物理事务**（`BEGIN IMMEDIATE`，有界本地执行，物理数据库事务内严禁跨网络或协调等待），并配合**持久化 Intent/Lease 状态机**（持久化 `PREPARED_HIDDEN`/Intent 记录、单调 fencing-token 租约、后续短物理事务原子翻转可见性，以及崩溃/超时后的异步幂等对账）。Phase 1 **严禁**在等待协调器裁决或网络往返期间持有物理 SQLite 写锁，以防单写者饥饿与 WAL Checkpoint 饥饿。COC/GID、多分区分布式 2PC 与多副本同步共识显式划归 **Phase 2**（其冻结阻塞项继续归属 #1211，非 Phase 1 目标）。
+**Phase 1 单机配置档（`SQLiteDurabilityProfile-V1`）与 Phase 2 边界：** 与 V3 架构冻结设计目标 OD-01（`13-engineering-decisions/architecture-freeze-v3-contract.md`，设计阶段目标，不宣称运行时符合性）对齐，Phase 1 Local-first 运行于由单一 `SqliteUnitOfWork` 协调的单一物理 SQLite WAL 文件（`brain.sqlite`）。由于 SQLite WAL 为单物理写者模型，Phase 1 MUST 仅使用**短物理事务**（`BEGIN IMMEDIATE`，有界本地执行，物理数据库事务内严禁跨网络或协调等待），并配合**持久化 Intent/Lease 状态机**（持久化 `PREPARED_HIDDEN`/Intent 记录、单调 fencing-token 租约、后续短物理事务原子翻转可见性，以及崩溃/超时后的异步幂等对账）。Phase 1 **严禁**在等待协调器裁决或网络往返期间持有物理 SQLite 写锁，以防单写者饥饿与 WAL Checkpoint 饥饿。`system-boundaries.md` §§15.6–15.8 中的跨分区 `commit_identity` 全有/全无规范契约保持不变，而分布式协调协议（COC/GID、多分区分布式 2PC 与多副本同步共识）显式划归 **Phase 2**（其冻结阻塞项继续归属 #1211，非 Phase 1 目标）。
 
 单资源操作的物理线性化点是该后端配置档认可的持久数据库 commit record/终态提交。协调操作的线性化点是获接受协调器的持久终态 commit decision，且必须满足参与者持久性谓词。Prepare、enqueue、本地写入、发送 ACK 或构造响应均不是线性化点。
 
@@ -240,7 +240,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 5. 仅在所有必要门控均为最新时开放可见性；否则对受影响数据保持不可用。
 
 **Phase 1 双防回滚 Witness Profile（由 Owner I 治理）：**
-- **`LocalHardwareWitness`（Phase 1 Local-first 离线配置档）：** 将单调高水位锚定于设备本地硬件信任根（TPM 2.0 NV 单调计数器、Secure Enclave 或具备硬件级防回滚保护的 OS Keychain），严格独立于 `brain.sqlite` 及数据库备份/快照/恢复域之外。支持断网时本地 Forget 代次推进与本地恢复校验，消除离线死锁。**失败/退化边界：** 若 OS Keychain 不具备单调防回滚保证、硬件信任根被重置/不可用，或启用云同步且离线时长超过有界同步租约而未与云端对账，则恢复激活与受保护读取 MUST fail closed（保持 `QUARANTINED`）。
+- **`LocalHardwareWitness`（Phase 1 Local-first 离线配置档）：** 将单调高水位锚定于设备本地硬件信任根（TPM 2.0 NV 单调计数器、Secure Enclave 或具备硬件级防回滚保护的 OS Keychain），严格独立于 `brain.sqlite` 及数据库备份/快照/恢复域之外。支持断网时本地 Forget 代次推进与本地恢复校验，消除离线死锁。**失败/退化边界与离线同步租约契约：** 启用跨设备云同步时，Owner I MUST 签发显式有限正整数配置 `max_offline_witness_sync_lease_ms`（`> 0`；缺失、零、负数、非有限或无界值 MUST 在进入云同步离线模式前 fail closed）。租约计时自最近一次经认证的 `CloudExternalWitness` 同步检查点起算，并 MUST 依据绑定于硬件信任根的不可回滚单调时钟或硬件 tick 计数器度量（墙上时钟回拨 MUST NOT 延长租约；重启/断电导致单调时间不可验证时立即视为租约失效）。租约签发、续期与吊销仅能通过 Owner I 治理的认证 `CloudExternalWitness` 对账完成。若 OS Keychain 不具备单调防回滚保证、硬件信任根被重置/不可用，或离线同步租约过期/不可验证且未完成云端对账，则恢复激活与受保护读取 MUST fail closed（保持 `QUARANTINED`）。
 - **`CloudExternalWitness`（在线/多设备配置档）：** 由 Owner I 治理、独立于本地主机及备份/恢复域的外部独立 Witness 服务，用于跨设备防回滚校验与全局 Forget 完成确认。硬件 Witness 与云端 Witness 互相独立，MUST NOT 互相冒充；启用云同步时的离线本地 Forget 必须记录待同步对账义务，重连后向 `CloudExternalWitness` 对账。
 
 备份自身单调计数器、同盘数据库行或从同一回滚域恢复的 Witness 副本，均 MUST NEVER 替代上述任一 Witness Profile。多节点 quorum 密钥生命周期划归 Phase 2。
@@ -322,7 +322,7 @@ SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表
 
 ## 9. 明确不主张的事项与关闭证据
 
-本文不主张：已选定后端；COC 或 JF-10 已冻结；签发者/签名/密钥生命周期已定；共识成员或 quorum 已定；跨数据库原子性已实现；断电持久性已证明；多进程线性化已证明；生产备份/恢复已证明；RPO/RTO 已承诺；或 Owner 已接受。
+本文不主张：已选定 Phase 2/服务端后端；`SQLiteDurabilityProfile-V1` 已具备运行时符合性；COC 或 JF-10 已冻结；签发者/签名/密钥生命周期已定；共识成员或 quorum 已定；跨数据库原子性已实现；断电持久性已证明；多进程线性化已证明；生产备份/恢复已证明；RPO/RTO 已承诺；或 Owner 已接受。
 
 要把证据必需项改为 PASS，证据包必须固定精确代码/配置/后端和测试环境；提供 prepare、commit、flush、checkpoint、副本应用和恢复激活前/中/后的可复现崩溃切点；包含重复/并发请求及摘要不匹配；验证读取路径和副本滞后；恢复 Fence 前备份并证明不复活；保留原始日志/结果；并记录 D/E/F/G/I 与 Storage 对各自受影响边界的接受。
 

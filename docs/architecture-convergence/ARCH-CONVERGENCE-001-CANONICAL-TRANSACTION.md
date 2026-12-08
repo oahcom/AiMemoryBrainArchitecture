@@ -136,7 +136,7 @@ The following identity families are already distinguished in E/D contracts. They
 | DependencyRegistrationId | Stable idempotency key | D dependency inventory | Same digest returns receipt; changed digest conflicts |
 | PublicationOperationId | Stable idempotency key | D/Storage interface | Ambiguous result remains private until lookup |
 | MemoryId / MemoryVersionId | Stable identity + immutable version | D | Never reuse ID; version CAS protects head |
-| CanonicalCommitCursor | One successful transaction position per Brain authority | D | Assigned only on durable successful commit |
+| CanonicalCommitCursor | One successful transaction position within one `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` partition; cross-partition incomparable | D | Assigned only on durable successful commit |
 
 Caller idempotency namespace must be bound to authenticated issuer, Principal, ProducerIdentity, security domain and validated Scope. Receipt lookup is authorization checked. Raw payload-supplied IDs are claims, not authority.
 
@@ -155,7 +155,7 @@ Caller idempotency namespace must be bound to authenticated issuer, Principal, P
 | DependencyRegistrationId | 稳定的幂等 Key | D Dependency Inventory | 相同 Digest 返回 Receipt；不同 Digest 冲突 |
 | PublicationOperationId | 稳定的幂等 Key | D/Storage Interface | 结果不明确时保持私有，直至查询确认 |
 | MemoryId / MemoryVersionId | 稳定身份 + 不可变版本 | D | 不得复用 ID；Version CAS 保护 Head |
-| CanonicalCommitCursor | 每个 Brain Authority 中一次成功事务的位置 | D | 仅在持久成功提交时分配 |
+| CanonicalCommitCursor | 单个 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 分区内一次成功事务的位置；跨分区不可比较 | D | 仅在持久成功提交时分配 |
 
 调用方幂等命名空间必须绑定经过认证的 Issuer、Principal、ProducerIdentity、安全域和已验证 Scope。Receipt 查询必须经过授权检查。Payload 自带的原始 ID 只是声明，不构成权威。
 
@@ -186,7 +186,7 @@ One successful canonical transaction must atomically commit, or use a formally p
 3. Required typed references and Evidence/Provenance linkage or an explicit permitted-unavailable reason.
 4. LifecycleEvent append if the operation changes lifecycle.
 5. CanonicalCommit record and idempotency receipt.
-6. One D-issued CanonicalCommitCursor in the serialized successful commit order.
+6. One D-issued partition-scoped `CanonicalCommitCursor` `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` in that partition's serialized successful commit order (cross-partition incomparable).
 7. Durable outbox intent for downstream projections.
 
 A rejected/aborted/CAS-failed transaction produces no visible canonical version, no head update, no lifecycle event, no outbox intent and no committed cursor. Readers observe the entire transaction or none of it.
@@ -198,26 +198,26 @@ A rejected/aborted/CAS-failed transaction produces no visible canonical version,
 3. 必需的强类型引用及 Evidence/Provenance 关联，或明确允许缺失的原因。
 4. 操作改变生命周期时追加 LifecycleEvent。
 5. CanonicalCommit 记录和幂等 Receipt。
-6. 在串行化成功提交顺序中由 D 签发的一个 CanonicalCommitCursor。
+6. 在所属 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 分区的串行化成功提交顺序中由 D 签发的一个分区级 `CanonicalCommitCursor`（跨分区不可比较）。
 7. 面向下游 Projection 的持久 Outbox Intent。
 
 被拒绝、回滚或 CAS 失败的事务不得产生可见规范版本、Head 更新、LifecycleEvent、Outbox Intent 或已提交 Cursor。读取方只能观察到完整事务，或完全观察不到该事务。
 
 ### 4.3 Storage L1 anchor / Storage L1 锚点
 
-Storage ADR §8 records L1 Option A as selected: one serializable transaction domain per Canonical Memory authority. The same per-authority serialization anchor is used for protected D/Storage transitions including producer admission, complete dependency registration, PublicationParticipant admission, ForgetFence installation and final visibility outcome. D retains semantic decisions; Storage owns physical anchor metadata and visibility records.
+For **Phase 1 Local-first**, single-node persistence freezes **`SQLiteDurabilityProfile-V1`** (aligned with the V3 architecture freeze design target OD-01: single `brain.sqlite` coordinated by one `SqliteUnitOfWork`, using short physical transactions and a persistent Intent/Lease state machine with monotonic fencing tokens; holding physical SQLite write locks across coordinator waits is prohibited). Per `01-system-architecture/system-boundaries.md` §16.3, no tenth Owner exists outside Owners A–I: **Owner D** retains canonical transaction/Fence/Cursor and publish-gate semantics, **Owner I** governs anti-rollback Witness custody and restore anti-rollback adjudication, and the physical storage execution role provides physical execution and evidence only.
 
-The Storage ADR does **not** select SQLite or PostgreSQL. L4 must still name the actual engine/version/configuration, DB adapter, deployment, operator, read path, HA/PITR, restore quarantine and physical crash/failover proof. If the engine cannot satisfy the selected serialization/atomicity assumptions, it is non-conforming; do not weaken to check-then-write, process mutex, queue ordering or outbox-only coordination.
+For **Phase 2** (multi-partition distributed 2PC, COC/GID, multi-replica synchronous consensus, and server-side multi-backend selection such as PostgreSQL), backend selection and L4 implementation proofs remain open. If any engine cannot satisfy the selected serialization/atomicity assumptions, it is non-conforming; do not weaken to check-then-write, process mutex, queue ordering or outbox-only coordination.
 
-Storage ADR §8 记录已选择 L1 Option A：每个 Canonical Memory Authority 使用一个 Serializable Transaction Domain。该 Authority 对应的同一序列化锚点用于受保护的 D/Storage 转换，包括 Producer Admission、完整 Dependency Registration、PublicationParticipant Admission、ForgetFence 安装和最终可见性结果。D 保留语义决策权；Storage 拥有物理锚点元数据和可见性记录。
+在 **Phase 1 Local-first** 中，单机持久化冻结 **`SQLiteDurabilityProfile-V1`**（与 V3 架构冻结设计目标 OD-01 对齐：单一 `brain.sqlite` 由单一 `SqliteUnitOfWork` 协调，采用短物理事务 + 携带单调 fencing token 的持久化 Intent/Lease 状态机，严禁跨协调器等待持有物理 SQLite 写锁）。依据 `01-system-architecture/system-boundaries.md` §16.3，Owner A–I 之外不存在第十 Owner：**Owner D** 保留规范事务/Fence/Cursor 与发布门控语义，**Owner I** 治理防回滚 Witness 保管与恢复防回滚裁决，物理存储执行角色仅提供物理执行与证据。
 
-Storage ADR **没有**选择 SQLite 或 PostgreSQL。L4 仍必须明确实际数据库引擎/版本/配置、DB Adapter、部署、Operator、读取路径、HA/PITR、恢复隔离以及物理崩溃/故障切换证明。如果数据库引擎无法满足已选定的序列化/原子性假设，则不符合要求；不得弱化为 Check-then-write、进程 Mutex、队列排序或仅依赖 Outbox 协调。
+在 **Phase 2**（多分区分布式 2PC、COC/GID、多副本同步共识及服务端多后端选型如 PostgreSQL）中，后端选型与 L4 实现证明仍保持开放。如果任何数据库引擎无法满足已选定的序列化/原子性假设，则不符合要求；不得弱化为 Check-then-write、进程 Mutex、队列排序或仅依赖 Outbox 协调。
 
 ### 4.4 Cursor namespaces / Cursor 命名空间
 
 | Cursor/version | Authority | Meaning |
 |---|---|---|
-| CanonicalCommitCursor | D | Partition-scoped committed transaction order within one `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` partition; cross-partition incomparable (cross-partition atomic commit is Phase 2) |
+| CanonicalCommitCursor | D | Partition-scoped committed transaction order within one `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` partition; cross-partition incomparable (normative `commit_identity` all-or-none contract per `system-boundaries.md` §§15.6–15.8; distributed cross-partition 2PC/COC/Raft-Paxos protocol is Phase 2) |
 | AggregateRevision | D | Revision within one aggregate |
 | LifecycleEventCursor | D | Per-Memory lifecycle event order |
 | IndexWatermark | F | Contiguous canonical prefix accounted for by one index partition |
@@ -228,7 +228,7 @@ Storage ADR **没有**选择 SQLite 或 PostgreSQL。L4 仍必须明确实际数
 
 | Cursor/版本 | 权威方 | 含义 |
 |---|---|---|
-| CanonicalCommitCursor | D | 单个 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 分区内的已提交事务偏序；跨分区不可比较（跨分区原子提交属 Phase 2） |
+| CanonicalCommitCursor | D | 单个 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 分区内的已提交事务偏序；跨分区不可比较（`commit_identity` 全有/全无规范契约见 `system-boundaries.md` §§15.6–15.8；跨分区分布式 2PC/COC/Raft-Paxos 协议属 Phase 2） |
 | AggregateRevision | D | 单个 Aggregate 内的修订版本 |
 | LifecycleEventCursor | D | 每个 Memory 的生命周期事件顺序 |
 | IndexWatermark | F | 单个 Index Partition 已处理的连续规范前缀 |

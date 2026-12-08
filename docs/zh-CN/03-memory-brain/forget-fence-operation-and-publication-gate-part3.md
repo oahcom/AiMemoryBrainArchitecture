@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Split reading copy (Part 3, Chinese) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Storage & Persistence Owner designation is traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02). Implementation and conformance verification remain OPEN/Unverified."
+      last_verification_note: "Split reading copy (Part 3, Chinese) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Ownership is aligned to Owners A–I per system-boundaries.md §16.3 (Owner D for canonical Fence/Cursor & publish gate; Owner I for anti-rollback Witness; no tenth Owner). Implementation and conformance verification remain OPEN/Unverified."
     usage_status: "Active"
     modification_status: Pending-Reapproval
     supersession:
@@ -44,16 +44,16 @@ document_metadata:
     normative_status: "Informative"
   bilingual_counterpart:
     source: NO_AUTHORITATIVE_SOURCE
-    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with the Storage & Persistence Owner designation traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02)."
+    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with ownership aligned to Owners D & I per system-boundaries.md §16.3 (no tenth Owner outside Owners A–I)."
     en: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
     zh-CN: null
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness 与全局 Forget）；Owner A–I 之外无第十 Owner"
 ---
 
 # Forget Fence 原子性 — 第 3 部分：Phase 3.6 线性化与证明矩阵
 
 - 文档 ID：D-FORGET-GATE-001-P3
-- 源文件版本：807b9f4c9e5656ce767c5c55f0e5945e48ff159f
+- 源文件版本：6c526227c99d8ba7ea92ed5dd5802ca22596a005
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 3 — Phase 3.6 Linearization and Proof Matrix](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 3 部分，对应 Phase 3.6 线性化与证明矩阵内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
@@ -257,7 +257,7 @@ D 拒绝任何允许以下行为的实现：
 | Global Inventory 和 Completion | D 只提供 Canonical Barrier Result | E 提供 Producer Evidence | Storage 提供 Backup/Restore Evidence | I OPEN |
 | Physical Erasure / External Copies | 不属于 D | 不属于 E | 适用时需要执行证据 | I + Target Owner OPEN |
 
-**CR-P1-01 MUST 保持 OPEN。** E 与 Storage & Persistence Owner 尚未提供可追溯的可实现接口联合确认，也未提供必需的实现与故障注入证据。Owner 指派本身不关闭此门禁。I 的授权决策与全局 Inventory 仍由 I 单独负责。
+**CR-P1-01 MUST 保持 OPEN。** E 与 Owner D/I 治理下的物理存储执行角色尚未提供可追溯的可实现接口联合确认，也未提供必需的实现与故障注入证据。Owner 归属本身不关闭此门禁。I 的授权决策与全局 Inventory 仍由 I 单独负责。
 
 ## 8. 基线与证据边界
 

@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Split reading copy (Part 2, Chinese) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Storage & Persistence Owner designation is traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02). Implementation and conformance verification remain OPEN/Unverified."
+      last_verification_note: "Split reading copy (Part 2, Chinese) of the root canonical source artifact 03-memory-brain/forget-fence-operation-and-publication-gate.md. Ownership is aligned to Owners A–I per system-boundaries.md §16.3 (Owner D for canonical Fence/Cursor & publish gate; Owner I for anti-rollback Witness; no tenth Owner). Implementation and conformance verification remain OPEN/Unverified."
     usage_status: "Active"
     modification_status: Pending-Reapproval
     supersession:
@@ -44,17 +44,17 @@ document_metadata:
     normative_status: "Informative"
   bilingual_counterpart:
     source: NO_AUTHORITATIVE_SOURCE
-    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with the Storage & Persistence Owner designation traced to 01-system-architecture/forget-fence-and-completion-contract.md (document_metadata.steward, approved 2026-12-02)."
+    source_absence_reason: "The unsplit authoritative original is 03-memory-brain/forget-fence-operation-and-publication-gate.md, which lies outside this split-mirror pair's authorized write scope; per DM-12 this split pair is recorded as a closed source-less group linked to its language counterpart, with ownership aligned to Owners D & I per system-boundaries.md §16.3 (no tenth Owner outside Owners A–I)."
     en: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
     zh-CN: null
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness 与全局 Forget）；Owner A–I 之外无第十 Owner"
 ---
 
 # Forget Fence 原子性、Producer Admission 与 Publication Gate — 第 2 部分
 
 - 文档 ID：D-FORGET-GATE-001-P2
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：807b9f4c9e5656ce767c5c55f0e5945e48ff159f
+- 源文件版本：6c526227c99d8ba7ea92ed5dd5802ca22596a005
 - 对应英文：[Part 2 — Derivative Visibility, Evidence, Fault Matrix and Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 2 部分，对应源文件第 6–11 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
 - 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
@@ -137,13 +137,13 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 | 项目 | 决议 | Owner / 下一步 |
 |---|---|---|
 | Operation 语义和幂等性 | DECIDED — D Semantic Contract | D 维护规范 Operation 含义 |
-| Register/Fence 全序及双结果竞争 | DECIDED — D Semantic Contract | Storage/Consistency 实现并证明共享串行化 |
-| Dependency-before-visible 规则 | DECIDED — D Semantic Contract | E 产生 Lineage；Storage/Consistency 证明 Visibility Boundary |
+| Register/Fence 全序及双结果竞争 | DECIDED — D Semantic Contract | Owner D 治理下的物理存储执行角色实现并证明共享串行化（Phase 1 `SQLiteDurabilityProfile-V1`） |
+| Dependency-before-visible 规则 | DECIDED — D Semantic Contract | E 产生 Lineage；Owner D 治理下的物理存储执行角色证明 Visibility Boundary |
 | Publish Gate Evidence | DECIDED — D Semantic Contract | I 提供 Permission Decision；E 提供 Work/Attempt Evidence |
 | PermissionEpoch/Revocation Policy | OPEN / I-owned | I 定义当前 Decision 语义和查询 |
 | Authenticated ProducerIdentity / ActorRef / ScopeRef | OPEN / I-H-B-owned | I/H/B 对齐身份和类型化引用；D 消费已验证引用 |
 | Producer Class 全局完整性 | OPEN / I + A + 模块 Owner | 将 D Local Registry 与 I Global Producer/Recipient Inventory 对齐 |
-| Storage Transaction/CAS/Lock/Consistency | Storage & Persistence Owner — 已指定（联合接口确认与实现/符合性仍 OPEN） | Storage & Persistence Owner 负责；指派依据：`01-system-architecture/forget-fence-and-completion-contract.md` 的 `document_metadata.steward`；D 不得自我批准 |
+| Storage Transaction/CAS/Lock/Consistency | 由 Owner D/I 治理（联合接口确认与实现/符合性仍 OPEN） | Owner D 治理规范事务/Fence 串行化；Owner I 治理防回滚 Witness 与恢复防回滚裁决（Owner A–I 之外无第十 Owner）；物理存储执行角色提供证据 |
 | E Operation/API Mapping 和 Terminal Evidence | OPEN / E + D | E 将 Compiler State 映射到语义；D 定义 Receipt 语义 |
 | H/F/G Producer/Consumer Enforcement | OPEN / H/F/G | 各 Owner 提供自己的符合性证据；D 不修改其文件 |
 | Global Forget、Exceptions、Backup/External Copies、Physical Erasure | OPEN / I-owned | I 决定 Policy 和 Global Proof |
