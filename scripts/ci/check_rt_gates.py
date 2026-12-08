@@ -1178,7 +1178,7 @@ def run_rust_target(
         Path(relative).stem,
         "--",
         "--include-ignored",
-        "--nocapture",
+        "--show-output",
     ]
     rendered = shlex.join(command)
 
