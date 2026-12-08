@@ -14,12 +14,12 @@ use memory_authorization::decision_cache::{
     CacheEntry, CacheLookup, CacheState, DecisionBindings, DecisionCache, PolicyDecisionCacheKey,
     ValidityBounds,
 };
-#[cfg(feature = "extended-policy")]
-use memory_authorization::{AuthorizationEffect, PolicyDomain};
 use memory_authorization::{
     evaluate_revocation, PermissionEpoch, RevocationError, RevocationHandle, RevocationKind,
     RevocationSnapshot, RevocationState, Timestamp,
 };
+#[cfg(feature = "extended-policy")]
+use memory_authorization::{AuthorizationEffect, PolicyDomain};
 
 fn ts(value: &str) -> Timestamp {
     Timestamp::new(value).expect("valid timestamp")

@@ -497,125 +497,6 @@ impl<T> core::clone::CloneToUninit for memory_authorization::decision_cache::Cac
 pub unsafe fn memory_authorization::decision_cache::CacheLookup::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::decision_cache::CacheLookup
 pub fn memory_authorization::decision_cache::CacheLookup::from(T) -> T
-pub enum memory_authorization::decision_cache::CachedDecisionEffect
-pub memory_authorization::decision_cache::CachedDecisionEffect::Allow
-pub memory_authorization::decision_cache::CachedDecisionEffect::Deny
-impl core::clone::Clone for memory_authorization::CachedDecisionEffect
-pub fn memory_authorization::CachedDecisionEffect::clone(&self) -> Self
-impl core::cmp::Eq for memory_authorization::CachedDecisionEffect
-impl core::cmp::PartialEq for memory_authorization::CachedDecisionEffect
-pub fn memory_authorization::CachedDecisionEffect::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_authorization::CachedDecisionEffect
-pub fn memory_authorization::CachedDecisionEffect::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for memory_authorization::CachedDecisionEffect
-impl core::marker::StructuralPartialEq for memory_authorization::CachedDecisionEffect
-impl core::marker::Forget for memory_authorization::CachedDecisionEffect
-impl core::marker::Freeze for memory_authorization::CachedDecisionEffect
-impl core::marker::Move for memory_authorization::CachedDecisionEffect
-impl core::marker::Send for memory_authorization::CachedDecisionEffect
-impl core::marker::Sync for memory_authorization::CachedDecisionEffect
-impl core::marker::Unpin for memory_authorization::CachedDecisionEffect
-impl core::marker::UnsafeUnpin for memory_authorization::CachedDecisionEffect
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::CachedDecisionEffect
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::CachedDecisionEffect
-impl<T, U> core::convert::Into<U> for memory_authorization::CachedDecisionEffect where U: core::convert::From<T>
-pub fn memory_authorization::CachedDecisionEffect::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::CachedDecisionEffect where U: core::convert::Into<T>
-pub type memory_authorization::CachedDecisionEffect::Error = never
-pub fn memory_authorization::CachedDecisionEffect::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::CachedDecisionEffect where U: core::convert::TryFrom<T>
-pub type memory_authorization::CachedDecisionEffect::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::CachedDecisionEffect::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_authorization::CachedDecisionEffect where T: core::clone::Clone
-pub type memory_authorization::CachedDecisionEffect::Owned = T
-pub fn memory_authorization::CachedDecisionEffect::clone_into(&self, &mut T)
-pub fn memory_authorization::CachedDecisionEffect::to_owned(&self) -> T
-impl<T> core::any::Any for memory_authorization::CachedDecisionEffect where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::CachedDecisionEffect::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::CachedDecisionEffect where T: ?core::marker::Sized
-pub fn memory_authorization::CachedDecisionEffect::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::CachedDecisionEffect where T: ?core::marker::Sized
-pub fn memory_authorization::CachedDecisionEffect::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_authorization::CachedDecisionEffect where T: core::clone::Clone
-pub unsafe fn memory_authorization::CachedDecisionEffect::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_authorization::CachedDecisionEffect
-pub fn memory_authorization::CachedDecisionEffect::from(T) -> T
-pub enum memory_authorization::decision_cache::DecisionCacheError
-pub memory_authorization::decision_cache::DecisionCacheError::EmptyDimension
-pub memory_authorization::decision_cache::DecisionCacheError::EmptyScope
-pub memory_authorization::decision_cache::DecisionCacheError::IndeterminateNotCacheable
-impl core::clone::Clone for memory_authorization::DecisionCacheError
-pub fn memory_authorization::DecisionCacheError::clone(&self) -> Self
-impl core::cmp::Eq for memory_authorization::DecisionCacheError
-impl core::cmp::PartialEq for memory_authorization::DecisionCacheError
-pub fn memory_authorization::DecisionCacheError::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_authorization::DecisionCacheError
-pub fn memory_authorization::DecisionCacheError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for memory_authorization::DecisionCacheError
-impl core::marker::Forget for memory_authorization::DecisionCacheError
-impl core::marker::Freeze for memory_authorization::DecisionCacheError
-impl core::marker::Move for memory_authorization::DecisionCacheError
-impl core::marker::Send for memory_authorization::DecisionCacheError
-impl core::marker::Sync for memory_authorization::DecisionCacheError
-impl core::marker::Unpin for memory_authorization::DecisionCacheError
-impl core::marker::UnsafeUnpin for memory_authorization::DecisionCacheError
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::DecisionCacheError
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::DecisionCacheError
-impl<T, U> core::convert::Into<U> for memory_authorization::DecisionCacheError where U: core::convert::From<T>
-pub fn memory_authorization::DecisionCacheError::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::DecisionCacheError where U: core::convert::Into<T>
-pub type memory_authorization::DecisionCacheError::Error = never
-pub fn memory_authorization::DecisionCacheError::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::DecisionCacheError where U: core::convert::TryFrom<T>
-pub type memory_authorization::DecisionCacheError::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::DecisionCacheError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_authorization::DecisionCacheError where T: core::clone::Clone
-pub type memory_authorization::DecisionCacheError::Owned = T
-pub fn memory_authorization::DecisionCacheError::clone_into(&self, &mut T)
-pub fn memory_authorization::DecisionCacheError::to_owned(&self) -> T
-impl<T> core::any::Any for memory_authorization::DecisionCacheError where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheError::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::DecisionCacheError where T: ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheError::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::DecisionCacheError where T: ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheError::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_authorization::DecisionCacheError where T: core::clone::Clone
-pub unsafe fn memory_authorization::DecisionCacheError::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_authorization::DecisionCacheError
-pub fn memory_authorization::DecisionCacheError::from(T) -> T
-pub struct memory_authorization::decision_cache::AuthorizationDecisionCache
-impl memory_authorization::AuthorizationDecisionCache
-pub fn memory_authorization::AuthorizationDecisionCache::insert(&mut self, memory_authorization::DecisionCacheKey, memory_authorization::AuthorizationEffect, memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::CacheEntryValidity) -> core::result::Result<(), memory_authorization::DecisionCacheError>
-pub fn memory_authorization::AuthorizationDecisionCache::lookup(&self, &memory_authorization::DecisionCacheKey, memory_domain::domain_value_objects::PermissionEpoch, &memory_authorization::Timestamp) -> core::option::Option<memory_authorization::CachedDecisionEffect>
-pub fn memory_authorization::AuthorizationDecisionCache::mark_corrupt(&mut self, &memory_authorization::DecisionCacheKey)
-pub fn memory_authorization::AuthorizationDecisionCache::new() -> Self
-impl core::default::Default for memory_authorization::AuthorizationDecisionCache
-pub fn memory_authorization::AuthorizationDecisionCache::default() -> Self
-impl core::marker::Forget for memory_authorization::AuthorizationDecisionCache
-impl core::marker::Freeze for memory_authorization::AuthorizationDecisionCache
-impl core::marker::Move for memory_authorization::AuthorizationDecisionCache
-impl core::marker::Send for memory_authorization::AuthorizationDecisionCache
-impl core::marker::Sync for memory_authorization::AuthorizationDecisionCache
-impl core::marker::Unpin for memory_authorization::AuthorizationDecisionCache
-impl core::marker::UnsafeUnpin for memory_authorization::AuthorizationDecisionCache
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::AuthorizationDecisionCache
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::AuthorizationDecisionCache
-impl<T, U> core::convert::Into<U> for memory_authorization::AuthorizationDecisionCache where U: core::convert::From<T>
-pub fn memory_authorization::AuthorizationDecisionCache::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::AuthorizationDecisionCache where U: core::convert::Into<T>
-pub type memory_authorization::AuthorizationDecisionCache::Error = never
-pub fn memory_authorization::AuthorizationDecisionCache::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::AuthorizationDecisionCache where U: core::convert::TryFrom<T>
-pub type memory_authorization::AuthorizationDecisionCache::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::AuthorizationDecisionCache::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for memory_authorization::AuthorizationDecisionCache where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::AuthorizationDecisionCache::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::AuthorizationDecisionCache where T: ?core::marker::Sized
-pub fn memory_authorization::AuthorizationDecisionCache::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::AuthorizationDecisionCache where T: ?core::marker::Sized
-pub fn memory_authorization::AuthorizationDecisionCache::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for memory_authorization::AuthorizationDecisionCache
-pub fn memory_authorization::AuthorizationDecisionCache::from(T) -> T
 pub struct memory_authorization::decision_cache::CacheEntry
 impl memory_authorization::decision_cache::CacheEntry
 pub fn memory_authorization::decision_cache::CacheEntry::negative(&str) -> core::result::Result<Self, memory_authorization::decision_cache::CacheError>
@@ -659,52 +540,6 @@ impl<T> core::clone::CloneToUninit for memory_authorization::decision_cache::Cac
 pub unsafe fn memory_authorization::decision_cache::CacheEntry::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::decision_cache::CacheEntry
 pub fn memory_authorization::decision_cache::CacheEntry::from(T) -> T
-pub struct memory_authorization::decision_cache::CacheEntryValidity
-pub memory_authorization::decision_cache::CacheEntryValidity::credential_expires_at: memory_authorization::Timestamp
-pub memory_authorization::decision_cache::CacheEntryValidity::decision_expires_at: memory_authorization::Timestamp
-pub memory_authorization::decision_cache::CacheEntryValidity::delegation_expires_at: core::option::Option<memory_authorization::Timestamp>
-pub memory_authorization::decision_cache::CacheEntryValidity::policy_expires_at: memory_authorization::Timestamp
-impl memory_authorization::CacheEntryValidity
-pub fn memory_authorization::CacheEntryValidity::effective_expiry(&self) -> &memory_authorization::Timestamp
-impl core::clone::Clone for memory_authorization::CacheEntryValidity
-pub fn memory_authorization::CacheEntryValidity::clone(&self) -> Self
-impl core::cmp::Eq for memory_authorization::CacheEntryValidity
-impl core::cmp::PartialEq for memory_authorization::CacheEntryValidity
-pub fn memory_authorization::CacheEntryValidity::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_authorization::CacheEntryValidity
-pub fn memory_authorization::CacheEntryValidity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for memory_authorization::CacheEntryValidity
-impl core::marker::Forget for memory_authorization::CacheEntryValidity
-impl core::marker::Freeze for memory_authorization::CacheEntryValidity
-impl core::marker::Move for memory_authorization::CacheEntryValidity
-impl core::marker::Send for memory_authorization::CacheEntryValidity
-impl core::marker::Sync for memory_authorization::CacheEntryValidity
-impl core::marker::Unpin for memory_authorization::CacheEntryValidity
-impl core::marker::UnsafeUnpin for memory_authorization::CacheEntryValidity
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::CacheEntryValidity
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::CacheEntryValidity
-impl<T, U> core::convert::Into<U> for memory_authorization::CacheEntryValidity where U: core::convert::From<T>
-pub fn memory_authorization::CacheEntryValidity::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::CacheEntryValidity where U: core::convert::Into<T>
-pub type memory_authorization::CacheEntryValidity::Error = never
-pub fn memory_authorization::CacheEntryValidity::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::CacheEntryValidity where U: core::convert::TryFrom<T>
-pub type memory_authorization::CacheEntryValidity::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::CacheEntryValidity::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_authorization::CacheEntryValidity where T: core::clone::Clone
-pub type memory_authorization::CacheEntryValidity::Owned = T
-pub fn memory_authorization::CacheEntryValidity::clone_into(&self, &mut T)
-pub fn memory_authorization::CacheEntryValidity::to_owned(&self) -> T
-impl<T> core::any::Any for memory_authorization::CacheEntryValidity where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::CacheEntryValidity::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::CacheEntryValidity where T: ?core::marker::Sized
-pub fn memory_authorization::CacheEntryValidity::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::CacheEntryValidity where T: ?core::marker::Sized
-pub fn memory_authorization::CacheEntryValidity::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_authorization::CacheEntryValidity where T: core::clone::Clone
-pub unsafe fn memory_authorization::CacheEntryValidity::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_authorization::CacheEntryValidity
-pub fn memory_authorization::CacheEntryValidity::from(T) -> T
 pub struct memory_authorization::decision_cache::CacheState<'a>
 pub memory_authorization::decision_cache::CacheState::epoch_continuous: bool
 pub memory_authorization::decision_cache::CacheState::epoch_current: bool
@@ -843,60 +678,6 @@ impl<T> core::borrow::BorrowMut<T> for memory_authorization::decision_cache::Dec
 pub fn memory_authorization::decision_cache::DecisionCache::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_authorization::decision_cache::DecisionCache
 pub fn memory_authorization::decision_cache::DecisionCache::from(T) -> T
-pub struct memory_authorization::decision_cache::DecisionCacheKey
-pub memory_authorization::decision_cache::DecisionCacheKey::action: alloc::string::String
-pub memory_authorization::decision_cache::DecisionCacheKey::actor: alloc::string::String
-pub memory_authorization::decision_cache::DecisionCacheKey::audience: alloc::string::String
-pub memory_authorization::decision_cache::DecisionCacheKey::environment: alloc::string::String
-pub memory_authorization::decision_cache::DecisionCacheKey::policy_version: alloc::string::String
-pub memory_authorization::decision_cache::DecisionCacheKey::principal: alloc::string::String
-pub memory_authorization::decision_cache::DecisionCacheKey::purpose: alloc::string::String
-pub memory_authorization::decision_cache::DecisionCacheKey::resource: alloc::string::String
-pub memory_authorization::decision_cache::DecisionCacheKey::scopes: alloc::collections::btree::set::BTreeSet<alloc::string::String>
-pub memory_authorization::decision_cache::DecisionCacheKey::tenant: alloc::string::String
-impl memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::new(alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::collections::btree::set::BTreeSet<alloc::string::String>) -> core::result::Result<Self, memory_authorization::DecisionCacheError>
-impl core::clone::Clone for memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::clone(&self) -> Self
-impl core::cmp::Eq for memory_authorization::DecisionCacheKey
-impl core::cmp::PartialEq for memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::hash::Hash for memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::hash<__H: core::hash::Hasher>(&self, &mut __H)
-impl core::marker::StructuralPartialEq for memory_authorization::DecisionCacheKey
-impl core::marker::Forget for memory_authorization::DecisionCacheKey
-impl core::marker::Freeze for memory_authorization::DecisionCacheKey
-impl core::marker::Move for memory_authorization::DecisionCacheKey
-impl core::marker::Send for memory_authorization::DecisionCacheKey
-impl core::marker::Sync for memory_authorization::DecisionCacheKey
-impl core::marker::Unpin for memory_authorization::DecisionCacheKey
-impl core::marker::UnsafeUnpin for memory_authorization::DecisionCacheKey
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::DecisionCacheKey
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::DecisionCacheKey
-impl<T, U> core::convert::Into<U> for memory_authorization::DecisionCacheKey where U: core::convert::From<T>
-pub fn memory_authorization::DecisionCacheKey::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::DecisionCacheKey where U: core::convert::Into<T>
-pub type memory_authorization::DecisionCacheKey::Error = never
-pub fn memory_authorization::DecisionCacheKey::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::DecisionCacheKey where U: core::convert::TryFrom<T>
-pub type memory_authorization::DecisionCacheKey::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::DecisionCacheKey::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_authorization::DecisionCacheKey where T: core::clone::Clone
-pub type memory_authorization::DecisionCacheKey::Owned = T
-pub fn memory_authorization::DecisionCacheKey::clone_into(&self, &mut T)
-pub fn memory_authorization::DecisionCacheKey::to_owned(&self) -> T
-impl<T> core::any::Any for memory_authorization::DecisionCacheKey where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheKey::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::DecisionCacheKey where T: ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheKey::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::DecisionCacheKey where T: ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheKey::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_authorization::DecisionCacheKey where T: core::clone::Clone
-pub unsafe fn memory_authorization::DecisionCacheKey::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::from(T) -> T
 pub struct memory_authorization::decision_cache::PolicyDecisionCacheKey
 impl memory_authorization::decision_cache::PolicyDecisionCacheKey
 pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::new(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, alloc::vec::Vec<alloc::string::String>, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, u64, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> core::result::Result<Self, memory_authorization::decision_cache::CacheError>
@@ -2991,6 +2772,91 @@ pub unsafe fn memory_authorization::payload_binding::VerifiedTransport::clone_to
 impl<T> core::convert::From<T> for memory_authorization::payload_binding::VerifiedTransport
 pub fn memory_authorization::payload_binding::VerifiedTransport::from(T) -> T
 pub fn memory_authorization::payload_binding::verify_payload_binding(&memory_authorization::payload_binding::AuthenticatedContext, &memory_authorization::payload_binding::PayloadClaims) -> core::result::Result<(), memory_authorization::payload_binding::PayloadBindingMismatch>
+pub mod memory_authorization::pep_core
+pub enum memory_authorization::pep_core::PepCoreError
+pub memory_authorization::pep_core::PepCoreError::Authorization(memory_authorization::AuthorizationError)
+pub memory_authorization::pep_core::PepCoreError::CrossObjectBindingMismatch
+pub memory_authorization::pep_core::PepCoreError::ForgetFence(memory_authorization::forget_fence::ForgetFenceError)
+pub memory_authorization::pep_core::PepCoreError::PayloadBinding(memory_authorization::payload_binding::PayloadBindingMismatch)
+pub memory_authorization::pep_core::PepCoreError::ScopeBinding(memory_authorization::scope_binding::ScopeBindingError)
+impl core::clone::Clone for memory_authorization::pep_core::PepCoreError
+pub fn memory_authorization::pep_core::PepCoreError::clone(&self) -> Self
+impl core::cmp::Eq for memory_authorization::pep_core::PepCoreError
+impl core::cmp::PartialEq for memory_authorization::pep_core::PepCoreError
+pub fn memory_authorization::pep_core::PepCoreError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_authorization::pep_core::PepCoreError
+pub fn memory_authorization::pep_core::PepCoreError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_authorization::pep_core::PepCoreError
+impl core::marker::Forget for memory_authorization::pep_core::PepCoreError
+impl core::marker::Freeze for memory_authorization::pep_core::PepCoreError
+impl core::marker::Move for memory_authorization::pep_core::PepCoreError
+impl core::marker::Send for memory_authorization::pep_core::PepCoreError
+impl core::marker::Sync for memory_authorization::pep_core::PepCoreError
+impl core::marker::Unpin for memory_authorization::pep_core::PepCoreError
+impl core::marker::UnsafeUnpin for memory_authorization::pep_core::PepCoreError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::pep_core::PepCoreError
+impl core::panic::unwind_safe::UnwindSafe for memory_authorization::pep_core::PepCoreError
+impl<T, U> core::convert::Into<U> for memory_authorization::pep_core::PepCoreError where U: core::convert::From<T>
+pub fn memory_authorization::pep_core::PepCoreError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::pep_core::PepCoreError where U: core::convert::Into<T>
+pub type memory_authorization::pep_core::PepCoreError::Error = never
+pub fn memory_authorization::pep_core::PepCoreError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::pep_core::PepCoreError where U: core::convert::TryFrom<T>
+pub type memory_authorization::pep_core::PepCoreError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::pep_core::PepCoreError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_authorization::pep_core::PepCoreError where T: core::clone::Clone
+pub type memory_authorization::pep_core::PepCoreError::Owned = T
+pub fn memory_authorization::pep_core::PepCoreError::clone_into(&self, &mut T)
+pub fn memory_authorization::pep_core::PepCoreError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_authorization::pep_core::PepCoreError where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::pep_core::PepCoreError where T: ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::pep_core::PepCoreError where T: ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_authorization::pep_core::PepCoreError where T: core::clone::Clone
+pub unsafe fn memory_authorization::pep_core::PepCoreError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_authorization::pep_core::PepCoreError
+pub fn memory_authorization::pep_core::PepCoreError::from(T) -> T
+pub struct memory_authorization::pep_core::PepCoreInput<'a>
+pub memory_authorization::pep_core::PepCoreInput::authenticated_context: &'a memory_authorization::payload_binding::AuthenticatedContext
+pub memory_authorization::pep_core::PepCoreInput::authority: &'a dyn memory_authorization::AuthorizationAuthority
+pub memory_authorization::pep_core::PepCoreInput::capability: &'a memory_authorization::AuthorizationCapability
+pub memory_authorization::pep_core::PepCoreInput::domain: &'a memory_authorization::epoch_registry::PolicyDomain
+pub memory_authorization::pep_core::PepCoreInput::fence_operation: memory_authorization::forget_fence::FenceOperation
+pub memory_authorization::pep_core::PepCoreInput::forget_fence: &'a memory_authorization::forget_fence::ForgetFence
+pub memory_authorization::pep_core::PepCoreInput::management_metadata_permitted: bool
+pub memory_authorization::pep_core::PepCoreInput::payload_claims: &'a memory_authorization::payload_binding::PayloadClaims
+pub memory_authorization::pep_core::PepCoreInput::replay_guard: &'a memory_authorization::CapabilityReplayGuard
+pub memory_authorization::pep_core::PepCoreInput::required_dimensions: &'a memory_authorization::scope_binding::RequiredDimensions
+pub memory_authorization::pep_core::PepCoreInput::scope_binding: &'a memory_authorization::scope_binding::ScopeBinding
+pub memory_authorization::pep_core::PepCoreInput::target: &'a memory_authorization::AuthorizationTarget
+impl<'a> core::marker::Forget for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::Freeze for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::Move for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::Send for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::Sync for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::Unpin for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::UnsafeUnpin for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> !core::panic::unwind_safe::RefUnwindSafe for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> !core::panic::unwind_safe::UnwindSafe for memory_authorization::pep_core::PepCoreInput<'a>
+impl<T, U> core::convert::Into<U> for memory_authorization::pep_core::PepCoreInput<'a> where U: core::convert::From<T>
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::pep_core::PepCoreInput<'a> where U: core::convert::Into<T>
+pub type memory_authorization::pep_core::PepCoreInput<'a>::Error = never
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::pep_core::PepCoreInput<'a> where U: core::convert::TryFrom<T>
+pub type memory_authorization::pep_core::PepCoreInput<'a>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_authorization::pep_core::PepCoreInput<'a> where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::pep_core::PepCoreInput<'a> where T: ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::pep_core::PepCoreInput<'a> where T: ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_authorization::pep_core::PepCoreInput<'a>
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::from(T) -> T
+pub fn memory_authorization::pep_core::evaluate_pep_core(&memory_authorization::pep_core::PepCoreInput<'_>) -> core::result::Result<memory_authorization::forget_fence::FenceAdmissionReceipt, memory_authorization::pep_core::PepCoreError>
 pub mod memory_authorization::revocation
 pub enum memory_authorization::revocation::RevocationError
 pub memory_authorization::revocation::RevocationError::DecisionExpired
@@ -4026,49 +3892,94 @@ impl<T> core::clone::CloneToUninit for memory_authorization::break_glass::BreakG
 pub unsafe fn memory_authorization::break_glass::BreakGlassObligation::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::break_glass::BreakGlassObligation
 pub fn memory_authorization::break_glass::BreakGlassObligation::from(T) -> T
-pub enum memory_authorization::CachedDecisionEffect
-pub memory_authorization::CachedDecisionEffect::Allow
-pub memory_authorization::CachedDecisionEffect::Deny
-impl core::clone::Clone for memory_authorization::CachedDecisionEffect
-pub fn memory_authorization::CachedDecisionEffect::clone(&self) -> Self
-impl core::cmp::Eq for memory_authorization::CachedDecisionEffect
-impl core::cmp::PartialEq for memory_authorization::CachedDecisionEffect
-pub fn memory_authorization::CachedDecisionEffect::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_authorization::CachedDecisionEffect
-pub fn memory_authorization::CachedDecisionEffect::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for memory_authorization::CachedDecisionEffect
-impl core::marker::StructuralPartialEq for memory_authorization::CachedDecisionEffect
-impl core::marker::Forget for memory_authorization::CachedDecisionEffect
-impl core::marker::Freeze for memory_authorization::CachedDecisionEffect
-impl core::marker::Move for memory_authorization::CachedDecisionEffect
-impl core::marker::Send for memory_authorization::CachedDecisionEffect
-impl core::marker::Sync for memory_authorization::CachedDecisionEffect
-impl core::marker::Unpin for memory_authorization::CachedDecisionEffect
-impl core::marker::UnsafeUnpin for memory_authorization::CachedDecisionEffect
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::CachedDecisionEffect
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::CachedDecisionEffect
-impl<T, U> core::convert::Into<U> for memory_authorization::CachedDecisionEffect where U: core::convert::From<T>
-pub fn memory_authorization::CachedDecisionEffect::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::CachedDecisionEffect where U: core::convert::Into<T>
-pub type memory_authorization::CachedDecisionEffect::Error = never
-pub fn memory_authorization::CachedDecisionEffect::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::CachedDecisionEffect where U: core::convert::TryFrom<T>
-pub type memory_authorization::CachedDecisionEffect::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::CachedDecisionEffect::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_authorization::CachedDecisionEffect where T: core::clone::Clone
-pub type memory_authorization::CachedDecisionEffect::Owned = T
-pub fn memory_authorization::CachedDecisionEffect::clone_into(&self, &mut T)
-pub fn memory_authorization::CachedDecisionEffect::to_owned(&self) -> T
-impl<T> core::any::Any for memory_authorization::CachedDecisionEffect where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::CachedDecisionEffect::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::CachedDecisionEffect where T: ?core::marker::Sized
-pub fn memory_authorization::CachedDecisionEffect::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::CachedDecisionEffect where T: ?core::marker::Sized
-pub fn memory_authorization::CachedDecisionEffect::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_authorization::CachedDecisionEffect where T: core::clone::Clone
-pub unsafe fn memory_authorization::CachedDecisionEffect::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_authorization::CachedDecisionEffect
-pub fn memory_authorization::CachedDecisionEffect::from(T) -> T
+pub enum memory_authorization::CacheError
+pub memory_authorization::CacheError::IncompleteBinding(&'static str)
+pub memory_authorization::CacheError::IndeterminateNotCacheable
+pub memory_authorization::CacheError::InvalidCapacity
+pub memory_authorization::CacheError::ValidityInvalid(&'static str)
+pub memory_authorization::CacheError::ValidityUnknown(&'static str)
+impl core::clone::Clone for memory_authorization::decision_cache::CacheError
+pub fn memory_authorization::decision_cache::CacheError::clone(&self) -> Self
+impl core::cmp::Eq for memory_authorization::decision_cache::CacheError
+impl core::cmp::PartialEq for memory_authorization::decision_cache::CacheError
+pub fn memory_authorization::decision_cache::CacheError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_authorization::decision_cache::CacheError
+pub fn memory_authorization::decision_cache::CacheError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_authorization::decision_cache::CacheError
+impl core::marker::Forget for memory_authorization::decision_cache::CacheError
+impl core::marker::Freeze for memory_authorization::decision_cache::CacheError
+impl core::marker::Move for memory_authorization::decision_cache::CacheError
+impl core::marker::Send for memory_authorization::decision_cache::CacheError
+impl core::marker::Sync for memory_authorization::decision_cache::CacheError
+impl core::marker::Unpin for memory_authorization::decision_cache::CacheError
+impl core::marker::UnsafeUnpin for memory_authorization::decision_cache::CacheError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::decision_cache::CacheError
+impl core::panic::unwind_safe::UnwindSafe for memory_authorization::decision_cache::CacheError
+impl<T, U> core::convert::Into<U> for memory_authorization::decision_cache::CacheError where U: core::convert::From<T>
+pub fn memory_authorization::decision_cache::CacheError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::decision_cache::CacheError where U: core::convert::Into<T>
+pub type memory_authorization::decision_cache::CacheError::Error = never
+pub fn memory_authorization::decision_cache::CacheError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::decision_cache::CacheError where U: core::convert::TryFrom<T>
+pub type memory_authorization::decision_cache::CacheError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::decision_cache::CacheError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_authorization::decision_cache::CacheError where T: core::clone::Clone
+pub type memory_authorization::decision_cache::CacheError::Owned = T
+pub fn memory_authorization::decision_cache::CacheError::clone_into(&self, &mut T)
+pub fn memory_authorization::decision_cache::CacheError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_authorization::decision_cache::CacheError where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::decision_cache::CacheError where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::decision_cache::CacheError where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_authorization::decision_cache::CacheError where T: core::clone::Clone
+pub unsafe fn memory_authorization::decision_cache::CacheError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_authorization::decision_cache::CacheError
+pub fn memory_authorization::decision_cache::CacheError::from(T) -> T
+pub enum memory_authorization::CacheLookup
+pub memory_authorization::CacheLookup::Hit(memory_authorization::decision_cache::CacheEntry)
+pub memory_authorization::CacheLookup::Miss
+pub memory_authorization::CacheLookup::Stale
+impl core::clone::Clone for memory_authorization::decision_cache::CacheLookup
+pub fn memory_authorization::decision_cache::CacheLookup::clone(&self) -> Self
+impl core::cmp::Eq for memory_authorization::decision_cache::CacheLookup
+impl core::cmp::PartialEq for memory_authorization::decision_cache::CacheLookup
+pub fn memory_authorization::decision_cache::CacheLookup::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_authorization::decision_cache::CacheLookup
+pub fn memory_authorization::decision_cache::CacheLookup::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_authorization::decision_cache::CacheLookup
+impl core::marker::Forget for memory_authorization::decision_cache::CacheLookup
+impl core::marker::Freeze for memory_authorization::decision_cache::CacheLookup
+impl core::marker::Move for memory_authorization::decision_cache::CacheLookup
+impl core::marker::Send for memory_authorization::decision_cache::CacheLookup
+impl core::marker::Sync for memory_authorization::decision_cache::CacheLookup
+impl core::marker::Unpin for memory_authorization::decision_cache::CacheLookup
+impl core::marker::UnsafeUnpin for memory_authorization::decision_cache::CacheLookup
+impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::decision_cache::CacheLookup
+impl core::panic::unwind_safe::UnwindSafe for memory_authorization::decision_cache::CacheLookup
+impl<T, U> core::convert::Into<U> for memory_authorization::decision_cache::CacheLookup where U: core::convert::From<T>
+pub fn memory_authorization::decision_cache::CacheLookup::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::decision_cache::CacheLookup where U: core::convert::Into<T>
+pub type memory_authorization::decision_cache::CacheLookup::Error = never
+pub fn memory_authorization::decision_cache::CacheLookup::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::decision_cache::CacheLookup where U: core::convert::TryFrom<T>
+pub type memory_authorization::decision_cache::CacheLookup::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::decision_cache::CacheLookup::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_authorization::decision_cache::CacheLookup where T: core::clone::Clone
+pub type memory_authorization::decision_cache::CacheLookup::Owned = T
+pub fn memory_authorization::decision_cache::CacheLookup::clone_into(&self, &mut T)
+pub fn memory_authorization::decision_cache::CacheLookup::to_owned(&self) -> T
+impl<T> core::any::Any for memory_authorization::decision_cache::CacheLookup where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheLookup::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::decision_cache::CacheLookup where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheLookup::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::decision_cache::CacheLookup where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheLookup::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_authorization::decision_cache::CacheLookup where T: core::clone::Clone
+pub unsafe fn memory_authorization::decision_cache::CacheLookup::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_authorization::decision_cache::CacheLookup
+pub fn memory_authorization::decision_cache::CacheLookup::from(T) -> T
 pub enum memory_authorization::CredentialType
 pub memory_authorization::CredentialType::ApiKey
 pub memory_authorization::CredentialType::DelegationToken
@@ -4158,49 +4069,6 @@ impl<T> core::clone::CloneToUninit for memory_authorization::epoch_registry::Cur
 pub unsafe fn memory_authorization::epoch_registry::CurrencyAssessment::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::epoch_registry::CurrencyAssessment
 pub fn memory_authorization::epoch_registry::CurrencyAssessment::from(T) -> T
-pub enum memory_authorization::DecisionCacheError
-pub memory_authorization::DecisionCacheError::EmptyDimension
-pub memory_authorization::DecisionCacheError::EmptyScope
-pub memory_authorization::DecisionCacheError::IndeterminateNotCacheable
-impl core::clone::Clone for memory_authorization::DecisionCacheError
-pub fn memory_authorization::DecisionCacheError::clone(&self) -> Self
-impl core::cmp::Eq for memory_authorization::DecisionCacheError
-impl core::cmp::PartialEq for memory_authorization::DecisionCacheError
-pub fn memory_authorization::DecisionCacheError::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_authorization::DecisionCacheError
-pub fn memory_authorization::DecisionCacheError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for memory_authorization::DecisionCacheError
-impl core::marker::Forget for memory_authorization::DecisionCacheError
-impl core::marker::Freeze for memory_authorization::DecisionCacheError
-impl core::marker::Move for memory_authorization::DecisionCacheError
-impl core::marker::Send for memory_authorization::DecisionCacheError
-impl core::marker::Sync for memory_authorization::DecisionCacheError
-impl core::marker::Unpin for memory_authorization::DecisionCacheError
-impl core::marker::UnsafeUnpin for memory_authorization::DecisionCacheError
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::DecisionCacheError
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::DecisionCacheError
-impl<T, U> core::convert::Into<U> for memory_authorization::DecisionCacheError where U: core::convert::From<T>
-pub fn memory_authorization::DecisionCacheError::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::DecisionCacheError where U: core::convert::Into<T>
-pub type memory_authorization::DecisionCacheError::Error = never
-pub fn memory_authorization::DecisionCacheError::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::DecisionCacheError where U: core::convert::TryFrom<T>
-pub type memory_authorization::DecisionCacheError::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::DecisionCacheError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_authorization::DecisionCacheError where T: core::clone::Clone
-pub type memory_authorization::DecisionCacheError::Owned = T
-pub fn memory_authorization::DecisionCacheError::clone_into(&self, &mut T)
-pub fn memory_authorization::DecisionCacheError::to_owned(&self) -> T
-impl<T> core::any::Any for memory_authorization::DecisionCacheError where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheError::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::DecisionCacheError where T: ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheError::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::DecisionCacheError where T: ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheError::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_authorization::DecisionCacheError where T: core::clone::Clone
-pub unsafe fn memory_authorization::DecisionCacheError::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_authorization::DecisionCacheError
-pub fn memory_authorization::DecisionCacheError::from(T) -> T
 pub enum memory_authorization::DelegationError
 pub memory_authorization::DelegationError::AudienceMismatch
 pub memory_authorization::DelegationError::BrokenChain
@@ -4659,6 +4527,51 @@ impl<T> core::clone::CloneToUninit for memory_authorization::ObligationError whe
 pub unsafe fn memory_authorization::ObligationError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::ObligationError
 pub fn memory_authorization::ObligationError::from(T) -> T
+pub enum memory_authorization::PepCoreError
+pub memory_authorization::PepCoreError::Authorization(memory_authorization::AuthorizationError)
+pub memory_authorization::PepCoreError::CrossObjectBindingMismatch
+pub memory_authorization::PepCoreError::ForgetFence(memory_authorization::forget_fence::ForgetFenceError)
+pub memory_authorization::PepCoreError::PayloadBinding(memory_authorization::payload_binding::PayloadBindingMismatch)
+pub memory_authorization::PepCoreError::ScopeBinding(memory_authorization::scope_binding::ScopeBindingError)
+impl core::clone::Clone for memory_authorization::pep_core::PepCoreError
+pub fn memory_authorization::pep_core::PepCoreError::clone(&self) -> Self
+impl core::cmp::Eq for memory_authorization::pep_core::PepCoreError
+impl core::cmp::PartialEq for memory_authorization::pep_core::PepCoreError
+pub fn memory_authorization::pep_core::PepCoreError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_authorization::pep_core::PepCoreError
+pub fn memory_authorization::pep_core::PepCoreError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_authorization::pep_core::PepCoreError
+impl core::marker::Forget for memory_authorization::pep_core::PepCoreError
+impl core::marker::Freeze for memory_authorization::pep_core::PepCoreError
+impl core::marker::Move for memory_authorization::pep_core::PepCoreError
+impl core::marker::Send for memory_authorization::pep_core::PepCoreError
+impl core::marker::Sync for memory_authorization::pep_core::PepCoreError
+impl core::marker::Unpin for memory_authorization::pep_core::PepCoreError
+impl core::marker::UnsafeUnpin for memory_authorization::pep_core::PepCoreError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::pep_core::PepCoreError
+impl core::panic::unwind_safe::UnwindSafe for memory_authorization::pep_core::PepCoreError
+impl<T, U> core::convert::Into<U> for memory_authorization::pep_core::PepCoreError where U: core::convert::From<T>
+pub fn memory_authorization::pep_core::PepCoreError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::pep_core::PepCoreError where U: core::convert::Into<T>
+pub type memory_authorization::pep_core::PepCoreError::Error = never
+pub fn memory_authorization::pep_core::PepCoreError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::pep_core::PepCoreError where U: core::convert::TryFrom<T>
+pub type memory_authorization::pep_core::PepCoreError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::pep_core::PepCoreError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_authorization::pep_core::PepCoreError where T: core::clone::Clone
+pub type memory_authorization::pep_core::PepCoreError::Owned = T
+pub fn memory_authorization::pep_core::PepCoreError::clone_into(&self, &mut T)
+pub fn memory_authorization::pep_core::PepCoreError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_authorization::pep_core::PepCoreError where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::pep_core::PepCoreError where T: ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::pep_core::PepCoreError where T: ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_authorization::pep_core::PepCoreError where T: core::clone::Clone
+pub unsafe fn memory_authorization::pep_core::PepCoreError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_authorization::pep_core::PepCoreError
+pub fn memory_authorization::pep_core::PepCoreError::from(T) -> T
 pub enum memory_authorization::ReasonCode
 pub memory_authorization::ReasonCode::AudienceMismatch
 pub memory_authorization::ReasonCode::AuthorizationIndeterminate
@@ -5322,39 +5235,6 @@ impl<T> core::clone::CloneToUninit for memory_authorization::AuthorizationDecisi
 pub unsafe fn memory_authorization::AuthorizationDecision::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::AuthorizationDecision
 pub fn memory_authorization::AuthorizationDecision::from(T) -> T
-pub struct memory_authorization::AuthorizationDecisionCache
-impl memory_authorization::AuthorizationDecisionCache
-pub fn memory_authorization::AuthorizationDecisionCache::insert(&mut self, memory_authorization::DecisionCacheKey, memory_authorization::AuthorizationEffect, memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::CacheEntryValidity) -> core::result::Result<(), memory_authorization::DecisionCacheError>
-pub fn memory_authorization::AuthorizationDecisionCache::lookup(&self, &memory_authorization::DecisionCacheKey, memory_domain::domain_value_objects::PermissionEpoch, &memory_authorization::Timestamp) -> core::option::Option<memory_authorization::CachedDecisionEffect>
-pub fn memory_authorization::AuthorizationDecisionCache::mark_corrupt(&mut self, &memory_authorization::DecisionCacheKey)
-pub fn memory_authorization::AuthorizationDecisionCache::new() -> Self
-impl core::default::Default for memory_authorization::AuthorizationDecisionCache
-pub fn memory_authorization::AuthorizationDecisionCache::default() -> Self
-impl core::marker::Forget for memory_authorization::AuthorizationDecisionCache
-impl core::marker::Freeze for memory_authorization::AuthorizationDecisionCache
-impl core::marker::Move for memory_authorization::AuthorizationDecisionCache
-impl core::marker::Send for memory_authorization::AuthorizationDecisionCache
-impl core::marker::Sync for memory_authorization::AuthorizationDecisionCache
-impl core::marker::Unpin for memory_authorization::AuthorizationDecisionCache
-impl core::marker::UnsafeUnpin for memory_authorization::AuthorizationDecisionCache
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::AuthorizationDecisionCache
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::AuthorizationDecisionCache
-impl<T, U> core::convert::Into<U> for memory_authorization::AuthorizationDecisionCache where U: core::convert::From<T>
-pub fn memory_authorization::AuthorizationDecisionCache::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::AuthorizationDecisionCache where U: core::convert::Into<T>
-pub type memory_authorization::AuthorizationDecisionCache::Error = never
-pub fn memory_authorization::AuthorizationDecisionCache::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::AuthorizationDecisionCache where U: core::convert::TryFrom<T>
-pub type memory_authorization::AuthorizationDecisionCache::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::AuthorizationDecisionCache::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for memory_authorization::AuthorizationDecisionCache where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::AuthorizationDecisionCache::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::AuthorizationDecisionCache where T: ?core::marker::Sized
-pub fn memory_authorization::AuthorizationDecisionCache::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::AuthorizationDecisionCache where T: ?core::marker::Sized
-pub fn memory_authorization::AuthorizationDecisionCache::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for memory_authorization::AuthorizationDecisionCache
-pub fn memory_authorization::AuthorizationDecisionCache::from(T) -> T
 pub struct memory_authorization::AuthorizationEvidence
 impl memory_authorization::evidence::AuthorizationEvidence
 pub fn memory_authorization::evidence::AuthorizationEvidence::canonical_scopes(&self) -> alloc::vec::Vec<alloc::string::String>
@@ -5733,52 +5613,99 @@ impl<T> core::clone::CloneToUninit for memory_authorization::break_glass::BreakG
 pub unsafe fn memory_authorization::break_glass::BreakGlassGrantRef::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::break_glass::BreakGlassGrantRef
 pub fn memory_authorization::break_glass::BreakGlassGrantRef::from(T) -> T
-pub struct memory_authorization::CacheEntryValidity
-pub memory_authorization::CacheEntryValidity::credential_expires_at: memory_authorization::Timestamp
-pub memory_authorization::CacheEntryValidity::decision_expires_at: memory_authorization::Timestamp
-pub memory_authorization::CacheEntryValidity::delegation_expires_at: core::option::Option<memory_authorization::Timestamp>
-pub memory_authorization::CacheEntryValidity::policy_expires_at: memory_authorization::Timestamp
-impl memory_authorization::CacheEntryValidity
-pub fn memory_authorization::CacheEntryValidity::effective_expiry(&self) -> &memory_authorization::Timestamp
-impl core::clone::Clone for memory_authorization::CacheEntryValidity
-pub fn memory_authorization::CacheEntryValidity::clone(&self) -> Self
-impl core::cmp::Eq for memory_authorization::CacheEntryValidity
-impl core::cmp::PartialEq for memory_authorization::CacheEntryValidity
-pub fn memory_authorization::CacheEntryValidity::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_authorization::CacheEntryValidity
-pub fn memory_authorization::CacheEntryValidity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for memory_authorization::CacheEntryValidity
-impl core::marker::Forget for memory_authorization::CacheEntryValidity
-impl core::marker::Freeze for memory_authorization::CacheEntryValidity
-impl core::marker::Move for memory_authorization::CacheEntryValidity
-impl core::marker::Send for memory_authorization::CacheEntryValidity
-impl core::marker::Sync for memory_authorization::CacheEntryValidity
-impl core::marker::Unpin for memory_authorization::CacheEntryValidity
-impl core::marker::UnsafeUnpin for memory_authorization::CacheEntryValidity
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::CacheEntryValidity
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::CacheEntryValidity
-impl<T, U> core::convert::Into<U> for memory_authorization::CacheEntryValidity where U: core::convert::From<T>
-pub fn memory_authorization::CacheEntryValidity::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::CacheEntryValidity where U: core::convert::Into<T>
-pub type memory_authorization::CacheEntryValidity::Error = never
-pub fn memory_authorization::CacheEntryValidity::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::CacheEntryValidity where U: core::convert::TryFrom<T>
-pub type memory_authorization::CacheEntryValidity::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::CacheEntryValidity::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_authorization::CacheEntryValidity where T: core::clone::Clone
-pub type memory_authorization::CacheEntryValidity::Owned = T
-pub fn memory_authorization::CacheEntryValidity::clone_into(&self, &mut T)
-pub fn memory_authorization::CacheEntryValidity::to_owned(&self) -> T
-impl<T> core::any::Any for memory_authorization::CacheEntryValidity where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::CacheEntryValidity::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::CacheEntryValidity where T: ?core::marker::Sized
-pub fn memory_authorization::CacheEntryValidity::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::CacheEntryValidity where T: ?core::marker::Sized
-pub fn memory_authorization::CacheEntryValidity::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_authorization::CacheEntryValidity where T: core::clone::Clone
-pub unsafe fn memory_authorization::CacheEntryValidity::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_authorization::CacheEntryValidity
-pub fn memory_authorization::CacheEntryValidity::from(T) -> T
+pub struct memory_authorization::CacheEntry
+impl memory_authorization::decision_cache::CacheEntry
+pub fn memory_authorization::decision_cache::CacheEntry::negative(&str) -> core::result::Result<Self, memory_authorization::decision_cache::CacheError>
+pub fn memory_authorization::decision_cache::CacheEntry::new(memory_authorization::AuthorizationEffect, &str) -> core::result::Result<Self, memory_authorization::decision_cache::CacheError>
+impl core::clone::Clone for memory_authorization::decision_cache::CacheEntry
+pub fn memory_authorization::decision_cache::CacheEntry::clone(&self) -> Self
+impl core::cmp::Eq for memory_authorization::decision_cache::CacheEntry
+impl core::cmp::PartialEq for memory_authorization::decision_cache::CacheEntry
+pub fn memory_authorization::decision_cache::CacheEntry::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_authorization::decision_cache::CacheEntry
+pub fn memory_authorization::decision_cache::CacheEntry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_authorization::decision_cache::CacheEntry
+impl core::marker::Forget for memory_authorization::decision_cache::CacheEntry
+impl core::marker::Freeze for memory_authorization::decision_cache::CacheEntry
+impl core::marker::Move for memory_authorization::decision_cache::CacheEntry
+impl core::marker::Send for memory_authorization::decision_cache::CacheEntry
+impl core::marker::Sync for memory_authorization::decision_cache::CacheEntry
+impl core::marker::Unpin for memory_authorization::decision_cache::CacheEntry
+impl core::marker::UnsafeUnpin for memory_authorization::decision_cache::CacheEntry
+impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::decision_cache::CacheEntry
+impl core::panic::unwind_safe::UnwindSafe for memory_authorization::decision_cache::CacheEntry
+impl<T, U> core::convert::Into<U> for memory_authorization::decision_cache::CacheEntry where U: core::convert::From<T>
+pub fn memory_authorization::decision_cache::CacheEntry::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::decision_cache::CacheEntry where U: core::convert::Into<T>
+pub type memory_authorization::decision_cache::CacheEntry::Error = never
+pub fn memory_authorization::decision_cache::CacheEntry::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::decision_cache::CacheEntry where U: core::convert::TryFrom<T>
+pub type memory_authorization::decision_cache::CacheEntry::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::decision_cache::CacheEntry::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_authorization::decision_cache::CacheEntry where T: core::clone::Clone
+pub type memory_authorization::decision_cache::CacheEntry::Owned = T
+pub fn memory_authorization::decision_cache::CacheEntry::clone_into(&self, &mut T)
+pub fn memory_authorization::decision_cache::CacheEntry::to_owned(&self) -> T
+impl<T> core::any::Any for memory_authorization::decision_cache::CacheEntry where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheEntry::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::decision_cache::CacheEntry where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheEntry::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::decision_cache::CacheEntry where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheEntry::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_authorization::decision_cache::CacheEntry where T: core::clone::Clone
+pub unsafe fn memory_authorization::decision_cache::CacheEntry::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_authorization::decision_cache::CacheEntry
+pub fn memory_authorization::decision_cache::CacheEntry::from(T) -> T
+pub struct memory_authorization::CacheState<'a>
+pub memory_authorization::CacheState::epoch_continuous: bool
+pub memory_authorization::CacheState::epoch_current: bool
+pub memory_authorization::CacheState::forget_fence_version: &'a str
+pub memory_authorization::CacheState::now: &'a str
+pub memory_authorization::CacheState::permission_epoch: u64
+pub memory_authorization::CacheState::policy_domain: &'a memory_authorization::epoch_registry::PolicyDomain
+pub memory_authorization::CacheState::policy_version: &'a str
+pub memory_authorization::CacheState::revocation_clear: bool
+pub memory_authorization::CacheState::scope_binding_valid: bool
+impl<'a> core::clone::Clone for memory_authorization::decision_cache::CacheState<'a>
+pub fn memory_authorization::decision_cache::CacheState<'a>::clone(&self) -> Self
+impl<'a> core::cmp::Eq for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::cmp::PartialEq for memory_authorization::decision_cache::CacheState<'a>
+pub fn memory_authorization::decision_cache::CacheState<'a>::eq(&self, &Self) -> bool
+impl<'a> core::fmt::Debug for memory_authorization::decision_cache::CacheState<'a>
+pub fn memory_authorization::decision_cache::CacheState<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::marker::Copy for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::marker::StructuralPartialEq for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::marker::Forget for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::marker::Freeze for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::marker::Move for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::marker::Send for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::marker::Sync for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::marker::Unpin for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::marker::UnsafeUnpin for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for memory_authorization::decision_cache::CacheState<'a>
+impl<'a> core::panic::unwind_safe::UnwindSafe for memory_authorization::decision_cache::CacheState<'a>
+impl<T, U> core::convert::Into<U> for memory_authorization::decision_cache::CacheState<'a> where U: core::convert::From<T>
+pub fn memory_authorization::decision_cache::CacheState<'a>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::decision_cache::CacheState<'a> where U: core::convert::Into<T>
+pub type memory_authorization::decision_cache::CacheState<'a>::Error = never
+pub fn memory_authorization::decision_cache::CacheState<'a>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::decision_cache::CacheState<'a> where U: core::convert::TryFrom<T>
+pub type memory_authorization::decision_cache::CacheState<'a>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::decision_cache::CacheState<'a>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_authorization::decision_cache::CacheState<'a> where T: core::clone::Clone
+pub type memory_authorization::decision_cache::CacheState<'a>::Owned = T
+pub fn memory_authorization::decision_cache::CacheState<'a>::clone_into(&self, &mut T)
+pub fn memory_authorization::decision_cache::CacheState<'a>::to_owned(&self) -> T
+impl<T> core::any::Any for memory_authorization::decision_cache::CacheState<'a> where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheState<'a>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::decision_cache::CacheState<'a> where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheState<'a>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::decision_cache::CacheState<'a> where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::CacheState<'a>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_authorization::decision_cache::CacheState<'a> where T: core::clone::Clone
+pub unsafe fn memory_authorization::decision_cache::CacheState<'a>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_authorization::decision_cache::CacheState<'a>
+pub fn memory_authorization::decision_cache::CacheState<'a>::from(T) -> T
 pub struct memory_authorization::CapabilityClaimedObligations
 impl memory_authorization::CapabilityClaimedObligations
 pub fn memory_authorization::CapabilityClaimedObligations::claimed(&self) -> &memory_authorization::ObligationSet
@@ -5854,60 +5781,94 @@ impl<T> core::borrow::BorrowMut<T> for memory_authorization::CapabilityReplayGua
 pub fn memory_authorization::CapabilityReplayGuard::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_authorization::CapabilityReplayGuard
 pub fn memory_authorization::CapabilityReplayGuard::from(T) -> T
-pub struct memory_authorization::DecisionCacheKey
-pub memory_authorization::DecisionCacheKey::action: alloc::string::String
-pub memory_authorization::DecisionCacheKey::actor: alloc::string::String
-pub memory_authorization::DecisionCacheKey::audience: alloc::string::String
-pub memory_authorization::DecisionCacheKey::environment: alloc::string::String
-pub memory_authorization::DecisionCacheKey::policy_version: alloc::string::String
-pub memory_authorization::DecisionCacheKey::principal: alloc::string::String
-pub memory_authorization::DecisionCacheKey::purpose: alloc::string::String
-pub memory_authorization::DecisionCacheKey::resource: alloc::string::String
-pub memory_authorization::DecisionCacheKey::scopes: alloc::collections::btree::set::BTreeSet<alloc::string::String>
-pub memory_authorization::DecisionCacheKey::tenant: alloc::string::String
-impl memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::new(alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::string::String, alloc::collections::btree::set::BTreeSet<alloc::string::String>) -> core::result::Result<Self, memory_authorization::DecisionCacheError>
-impl core::clone::Clone for memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::clone(&self) -> Self
-impl core::cmp::Eq for memory_authorization::DecisionCacheKey
-impl core::cmp::PartialEq for memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::hash::Hash for memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::hash<__H: core::hash::Hasher>(&self, &mut __H)
-impl core::marker::StructuralPartialEq for memory_authorization::DecisionCacheKey
-impl core::marker::Forget for memory_authorization::DecisionCacheKey
-impl core::marker::Freeze for memory_authorization::DecisionCacheKey
-impl core::marker::Move for memory_authorization::DecisionCacheKey
-impl core::marker::Send for memory_authorization::DecisionCacheKey
-impl core::marker::Sync for memory_authorization::DecisionCacheKey
-impl core::marker::Unpin for memory_authorization::DecisionCacheKey
-impl core::marker::UnsafeUnpin for memory_authorization::DecisionCacheKey
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::DecisionCacheKey
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::DecisionCacheKey
-impl<T, U> core::convert::Into<U> for memory_authorization::DecisionCacheKey where U: core::convert::From<T>
-pub fn memory_authorization::DecisionCacheKey::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::DecisionCacheKey where U: core::convert::Into<T>
-pub type memory_authorization::DecisionCacheKey::Error = never
-pub fn memory_authorization::DecisionCacheKey::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::DecisionCacheKey where U: core::convert::TryFrom<T>
-pub type memory_authorization::DecisionCacheKey::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::DecisionCacheKey::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_authorization::DecisionCacheKey where T: core::clone::Clone
-pub type memory_authorization::DecisionCacheKey::Owned = T
-pub fn memory_authorization::DecisionCacheKey::clone_into(&self, &mut T)
-pub fn memory_authorization::DecisionCacheKey::to_owned(&self) -> T
-impl<T> core::any::Any for memory_authorization::DecisionCacheKey where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheKey::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::DecisionCacheKey where T: ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheKey::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::DecisionCacheKey where T: ?core::marker::Sized
-pub fn memory_authorization::DecisionCacheKey::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_authorization::DecisionCacheKey where T: core::clone::Clone
-pub unsafe fn memory_authorization::DecisionCacheKey::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_authorization::DecisionCacheKey
-pub fn memory_authorization::DecisionCacheKey::from(T) -> T
+pub struct memory_authorization::DecisionBindings
+pub memory_authorization::DecisionBindings::action: alloc::string::String
+pub memory_authorization::DecisionBindings::actor: alloc::string::String
+pub memory_authorization::DecisionBindings::applicability_scopes: alloc::vec::Vec<alloc::string::String>
+pub memory_authorization::DecisionBindings::audience: alloc::string::String
+pub memory_authorization::DecisionBindings::delegation_chain_ref: alloc::string::String
+pub memory_authorization::DecisionBindings::environment: alloc::string::String
+pub memory_authorization::DecisionBindings::forget_fence_version: alloc::string::String
+pub memory_authorization::DecisionBindings::ownership_scope: alloc::string::String
+pub memory_authorization::DecisionBindings::permission_epoch: u64
+pub memory_authorization::DecisionBindings::policy_domain: memory_authorization::epoch_registry::PolicyDomain
+pub memory_authorization::DecisionBindings::policy_version: alloc::string::String
+pub memory_authorization::DecisionBindings::principal: alloc::string::String
+pub memory_authorization::DecisionBindings::purpose: alloc::string::String
+pub memory_authorization::DecisionBindings::resource: alloc::string::String
+pub memory_authorization::DecisionBindings::resource_class: alloc::string::String
+impl core::clone::Clone for memory_authorization::decision_cache::DecisionBindings
+pub fn memory_authorization::decision_cache::DecisionBindings::clone(&self) -> Self
+impl core::cmp::Eq for memory_authorization::decision_cache::DecisionBindings
+impl core::cmp::PartialEq for memory_authorization::decision_cache::DecisionBindings
+pub fn memory_authorization::decision_cache::DecisionBindings::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_authorization::decision_cache::DecisionBindings
+pub fn memory_authorization::decision_cache::DecisionBindings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_authorization::decision_cache::DecisionBindings
+impl core::marker::Forget for memory_authorization::decision_cache::DecisionBindings
+impl core::marker::Freeze for memory_authorization::decision_cache::DecisionBindings
+impl core::marker::Move for memory_authorization::decision_cache::DecisionBindings
+impl core::marker::Send for memory_authorization::decision_cache::DecisionBindings
+impl core::marker::Sync for memory_authorization::decision_cache::DecisionBindings
+impl core::marker::Unpin for memory_authorization::decision_cache::DecisionBindings
+impl core::marker::UnsafeUnpin for memory_authorization::decision_cache::DecisionBindings
+impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::decision_cache::DecisionBindings
+impl core::panic::unwind_safe::UnwindSafe for memory_authorization::decision_cache::DecisionBindings
+impl<T, U> core::convert::Into<U> for memory_authorization::decision_cache::DecisionBindings where U: core::convert::From<T>
+pub fn memory_authorization::decision_cache::DecisionBindings::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::decision_cache::DecisionBindings where U: core::convert::Into<T>
+pub type memory_authorization::decision_cache::DecisionBindings::Error = never
+pub fn memory_authorization::decision_cache::DecisionBindings::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::decision_cache::DecisionBindings where U: core::convert::TryFrom<T>
+pub type memory_authorization::decision_cache::DecisionBindings::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::decision_cache::DecisionBindings::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_authorization::decision_cache::DecisionBindings where T: core::clone::Clone
+pub type memory_authorization::decision_cache::DecisionBindings::Owned = T
+pub fn memory_authorization::decision_cache::DecisionBindings::clone_into(&self, &mut T)
+pub fn memory_authorization::decision_cache::DecisionBindings::to_owned(&self) -> T
+impl<T> core::any::Any for memory_authorization::decision_cache::DecisionBindings where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::decision_cache::DecisionBindings::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::decision_cache::DecisionBindings where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::DecisionBindings::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::decision_cache::DecisionBindings where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::DecisionBindings::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_authorization::decision_cache::DecisionBindings where T: core::clone::Clone
+pub unsafe fn memory_authorization::decision_cache::DecisionBindings::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_authorization::decision_cache::DecisionBindings
+pub fn memory_authorization::decision_cache::DecisionBindings::from(T) -> T
+pub struct memory_authorization::DecisionCache
+impl memory_authorization::decision_cache::DecisionCache
+pub fn memory_authorization::decision_cache::DecisionCache::insert(&self, memory_authorization::decision_cache::PolicyDecisionCacheKey, memory_authorization::decision_cache::CacheEntry, &memory_authorization::decision_cache::ValidityWindow, &str) -> core::result::Result<(), memory_authorization::decision_cache::CacheError>
+pub fn memory_authorization::decision_cache::DecisionCache::insert_v2(&self, memory_authorization::decision_cache::PolicyDecisionCacheKey, memory_authorization::decision_cache::CacheEntry, &memory_authorization::decision_cache::ValidityBounds, &memory_authorization::decision_cache::CacheState<'_>) -> core::result::Result<(), memory_authorization::decision_cache::CacheError>
+pub fn memory_authorization::decision_cache::DecisionCache::invalidate(&self, &memory_authorization::decision_cache::PolicyDecisionCacheKey) -> bool
+pub fn memory_authorization::decision_cache::DecisionCache::lookup(&self, &memory_authorization::decision_cache::PolicyDecisionCacheKey, u64, &str) -> memory_authorization::decision_cache::CacheLookup
+pub fn memory_authorization::decision_cache::DecisionCache::lookup_v2(&self, &memory_authorization::decision_cache::PolicyDecisionCacheKey, &memory_authorization::decision_cache::CacheState<'_>) -> memory_authorization::decision_cache::CacheLookup
+pub fn memory_authorization::decision_cache::DecisionCache::new(usize) -> core::result::Result<Self, memory_authorization::decision_cache::CacheError>
+impl core::marker::Forget for memory_authorization::decision_cache::DecisionCache
+impl !core::marker::Freeze for memory_authorization::decision_cache::DecisionCache
+impl core::marker::Move for memory_authorization::decision_cache::DecisionCache
+impl core::marker::Send for memory_authorization::decision_cache::DecisionCache
+impl core::marker::Sync for memory_authorization::decision_cache::DecisionCache
+impl core::marker::Unpin for memory_authorization::decision_cache::DecisionCache
+impl core::marker::UnsafeUnpin for memory_authorization::decision_cache::DecisionCache
+impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::decision_cache::DecisionCache
+impl core::panic::unwind_safe::UnwindSafe for memory_authorization::decision_cache::DecisionCache
+impl<T, U> core::convert::Into<U> for memory_authorization::decision_cache::DecisionCache where U: core::convert::From<T>
+pub fn memory_authorization::decision_cache::DecisionCache::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::decision_cache::DecisionCache where U: core::convert::Into<T>
+pub type memory_authorization::decision_cache::DecisionCache::Error = never
+pub fn memory_authorization::decision_cache::DecisionCache::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::decision_cache::DecisionCache where U: core::convert::TryFrom<T>
+pub type memory_authorization::decision_cache::DecisionCache::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::decision_cache::DecisionCache::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_authorization::decision_cache::DecisionCache where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::decision_cache::DecisionCache::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::decision_cache::DecisionCache where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::DecisionCache::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::decision_cache::DecisionCache where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::DecisionCache::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_authorization::decision_cache::DecisionCache
+pub fn memory_authorization::decision_cache::DecisionCache::from(T) -> T
 pub struct memory_authorization::DelegationChain
 pub memory_authorization::DelegationChain::grants: alloc::vec::Vec<memory_authorization::delegation::DelegationGrant>
 impl core::clone::Clone for memory_authorization::delegation::DelegationChain
@@ -6787,6 +6748,44 @@ impl<T> core::clone::CloneToUninit for memory_authorization::payload_binding::Pa
 pub unsafe fn memory_authorization::payload_binding::PayloadClaims::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::payload_binding::PayloadClaims
 pub fn memory_authorization::payload_binding::PayloadClaims::from(T) -> T
+pub struct memory_authorization::PepCoreInput<'a>
+pub memory_authorization::PepCoreInput::authenticated_context: &'a memory_authorization::payload_binding::AuthenticatedContext
+pub memory_authorization::PepCoreInput::authority: &'a dyn memory_authorization::AuthorizationAuthority
+pub memory_authorization::PepCoreInput::capability: &'a memory_authorization::AuthorizationCapability
+pub memory_authorization::PepCoreInput::domain: &'a memory_authorization::epoch_registry::PolicyDomain
+pub memory_authorization::PepCoreInput::fence_operation: memory_authorization::forget_fence::FenceOperation
+pub memory_authorization::PepCoreInput::forget_fence: &'a memory_authorization::forget_fence::ForgetFence
+pub memory_authorization::PepCoreInput::management_metadata_permitted: bool
+pub memory_authorization::PepCoreInput::payload_claims: &'a memory_authorization::payload_binding::PayloadClaims
+pub memory_authorization::PepCoreInput::replay_guard: &'a memory_authorization::CapabilityReplayGuard
+pub memory_authorization::PepCoreInput::required_dimensions: &'a memory_authorization::scope_binding::RequiredDimensions
+pub memory_authorization::PepCoreInput::scope_binding: &'a memory_authorization::scope_binding::ScopeBinding
+pub memory_authorization::PepCoreInput::target: &'a memory_authorization::AuthorizationTarget
+impl<'a> core::marker::Forget for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::Freeze for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::Move for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::Send for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::Sync for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::Unpin for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> core::marker::UnsafeUnpin for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> !core::panic::unwind_safe::RefUnwindSafe for memory_authorization::pep_core::PepCoreInput<'a>
+impl<'a> !core::panic::unwind_safe::UnwindSafe for memory_authorization::pep_core::PepCoreInput<'a>
+impl<T, U> core::convert::Into<U> for memory_authorization::pep_core::PepCoreInput<'a> where U: core::convert::From<T>
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::pep_core::PepCoreInput<'a> where U: core::convert::Into<T>
+pub type memory_authorization::pep_core::PepCoreInput<'a>::Error = never
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::pep_core::PepCoreInput<'a> where U: core::convert::TryFrom<T>
+pub type memory_authorization::pep_core::PepCoreInput<'a>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_authorization::pep_core::PepCoreInput<'a> where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::pep_core::PepCoreInput<'a> where T: ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::pep_core::PepCoreInput<'a> where T: ?core::marker::Sized
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_authorization::pep_core::PepCoreInput<'a>
+pub fn memory_authorization::pep_core::PepCoreInput<'a>::from(T) -> T
 pub struct memory_authorization::PermissionEpochRegistry
 impl memory_authorization::epoch_registry::PermissionEpochRegistry
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::advance_epoch(&self, memory_authorization::epoch_registry::InvalidationEvent) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
@@ -6828,6 +6827,49 @@ impl<T> core::borrow::BorrowMut<T> for memory_authorization::epoch_registry::Per
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_authorization::epoch_registry::PermissionEpochRegistry
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::from(T) -> T
+pub struct memory_authorization::PolicyDecisionCacheKey
+impl memory_authorization::decision_cache::PolicyDecisionCacheKey
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::new(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, alloc::vec::Vec<alloc::string::String>, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, u64, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> core::result::Result<Self, memory_authorization::decision_cache::CacheError>
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::v2(&memory_authorization::decision_cache::DecisionBindings) -> core::result::Result<Self, memory_authorization::decision_cache::CacheError>
+impl core::clone::Clone for memory_authorization::decision_cache::PolicyDecisionCacheKey
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::clone(&self) -> Self
+impl core::cmp::Eq for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl core::cmp::PartialEq for memory_authorization::decision_cache::PolicyDecisionCacheKey
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_authorization::decision_cache::PolicyDecisionCacheKey
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl core::marker::Forget for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl core::marker::Freeze for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl core::marker::Move for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl core::marker::Send for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl core::marker::Sync for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl core::marker::Unpin for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl core::marker::UnsafeUnpin for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl core::panic::unwind_safe::UnwindSafe for memory_authorization::decision_cache::PolicyDecisionCacheKey
+impl<T, U> core::convert::Into<U> for memory_authorization::decision_cache::PolicyDecisionCacheKey where U: core::convert::From<T>
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::decision_cache::PolicyDecisionCacheKey where U: core::convert::Into<T>
+pub type memory_authorization::decision_cache::PolicyDecisionCacheKey::Error = never
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::decision_cache::PolicyDecisionCacheKey where U: core::convert::TryFrom<T>
+pub type memory_authorization::decision_cache::PolicyDecisionCacheKey::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_authorization::decision_cache::PolicyDecisionCacheKey where T: core::clone::Clone
+pub type memory_authorization::decision_cache::PolicyDecisionCacheKey::Owned = T
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::clone_into(&self, &mut T)
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::to_owned(&self) -> T
+impl<T> core::any::Any for memory_authorization::decision_cache::PolicyDecisionCacheKey where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::decision_cache::PolicyDecisionCacheKey where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::decision_cache::PolicyDecisionCacheKey where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_authorization::decision_cache::PolicyDecisionCacheKey where T: core::clone::Clone
+pub unsafe fn memory_authorization::decision_cache::PolicyDecisionCacheKey::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_authorization::decision_cache::PolicyDecisionCacheKey
+pub fn memory_authorization::decision_cache::PolicyDecisionCacheKey::from(T) -> T
 pub struct memory_authorization::PolicyDomain
 pub memory_authorization::PolicyDomain::grant_domain: memory_domain::OpaqueId
 pub memory_authorization::PolicyDomain::issuer: memory_domain::IssuerId
@@ -7687,6 +7729,54 @@ impl<T> core::clone::CloneToUninit for memory_authorization::UnavailableAuthoriz
 pub unsafe fn memory_authorization::UnavailableAuthorizationAuthority::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::UnavailableAuthorizationAuthority
 pub fn memory_authorization::UnavailableAuthorizationAuthority::from(T) -> T
+pub struct memory_authorization::ValidityBounds
+pub memory_authorization::ValidityBounds::credential: core::option::Option<alloc::string::String>
+pub memory_authorization::ValidityBounds::decision: core::option::Option<alloc::string::String>
+pub memory_authorization::ValidityBounds::delegation: core::option::Option<alloc::string::String>
+pub memory_authorization::ValidityBounds::policy: core::option::Option<alloc::string::String>
+pub memory_authorization::ValidityBounds::scope_binding: core::option::Option<alloc::string::String>
+pub memory_authorization::ValidityBounds::session: core::option::Option<alloc::string::String>
+impl core::clone::Clone for memory_authorization::decision_cache::ValidityBounds
+pub fn memory_authorization::decision_cache::ValidityBounds::clone(&self) -> Self
+impl core::cmp::Eq for memory_authorization::decision_cache::ValidityBounds
+impl core::cmp::PartialEq for memory_authorization::decision_cache::ValidityBounds
+pub fn memory_authorization::decision_cache::ValidityBounds::eq(&self, &Self) -> bool
+impl core::default::Default for memory_authorization::decision_cache::ValidityBounds
+pub fn memory_authorization::decision_cache::ValidityBounds::default() -> Self
+impl core::fmt::Debug for memory_authorization::decision_cache::ValidityBounds
+pub fn memory_authorization::decision_cache::ValidityBounds::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_authorization::decision_cache::ValidityBounds
+impl core::marker::Forget for memory_authorization::decision_cache::ValidityBounds
+impl core::marker::Freeze for memory_authorization::decision_cache::ValidityBounds
+impl core::marker::Move for memory_authorization::decision_cache::ValidityBounds
+impl core::marker::Send for memory_authorization::decision_cache::ValidityBounds
+impl core::marker::Sync for memory_authorization::decision_cache::ValidityBounds
+impl core::marker::Unpin for memory_authorization::decision_cache::ValidityBounds
+impl core::marker::UnsafeUnpin for memory_authorization::decision_cache::ValidityBounds
+impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::decision_cache::ValidityBounds
+impl core::panic::unwind_safe::UnwindSafe for memory_authorization::decision_cache::ValidityBounds
+impl<T, U> core::convert::Into<U> for memory_authorization::decision_cache::ValidityBounds where U: core::convert::From<T>
+pub fn memory_authorization::decision_cache::ValidityBounds::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_authorization::decision_cache::ValidityBounds where U: core::convert::Into<T>
+pub type memory_authorization::decision_cache::ValidityBounds::Error = never
+pub fn memory_authorization::decision_cache::ValidityBounds::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_authorization::decision_cache::ValidityBounds where U: core::convert::TryFrom<T>
+pub type memory_authorization::decision_cache::ValidityBounds::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_authorization::decision_cache::ValidityBounds::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_authorization::decision_cache::ValidityBounds where T: core::clone::Clone
+pub type memory_authorization::decision_cache::ValidityBounds::Owned = T
+pub fn memory_authorization::decision_cache::ValidityBounds::clone_into(&self, &mut T)
+pub fn memory_authorization::decision_cache::ValidityBounds::to_owned(&self) -> T
+impl<T> core::any::Any for memory_authorization::decision_cache::ValidityBounds where T: 'static + ?core::marker::Sized
+pub fn memory_authorization::decision_cache::ValidityBounds::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_authorization::decision_cache::ValidityBounds where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::ValidityBounds::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_authorization::decision_cache::ValidityBounds where T: ?core::marker::Sized
+pub fn memory_authorization::decision_cache::ValidityBounds::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_authorization::decision_cache::ValidityBounds where T: core::clone::Clone
+pub unsafe fn memory_authorization::decision_cache::ValidityBounds::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_authorization::decision_cache::ValidityBounds
+pub fn memory_authorization::decision_cache::ValidityBounds::from(T) -> T
 pub struct memory_authorization::VerifiedAuthorization
 impl memory_authorization::VerifiedAuthorization
 pub fn memory_authorization::VerifiedAuthorization::effect(&self) -> memory_authorization::AuthorizationEffect
@@ -7750,6 +7840,7 @@ pub fn memory_authorization::UnavailableAuthorizationAuthority::is_decision_revo
 pub fn memory_authorization::UnavailableAuthorizationAuthority::permission_epoch_high_watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::AuthorizationError>
 pub fn memory_authorization::UnavailableAuthorizationAuthority::revalidate(&self, &memory_authorization::AuthorizationCapability, &memory_authorization::AuthorizationTarget) -> core::result::Result<(), memory_authorization::AuthorizationError>
 pub fn memory_authorization::enforce_obligations(&memory_authorization::ObligationSet, &memory_authorization::BoundaryAttestation) -> core::result::Result<memory_authorization::ObligationReceipt, memory_authorization::ObligationError>
+pub fn memory_authorization::evaluate_pep_core(&memory_authorization::pep_core::PepCoreInput<'_>) -> core::result::Result<memory_authorization::forget_fence::FenceAdmissionReceipt, memory_authorization::pep_core::PepCoreError>
 pub fn memory_authorization::evaluate_revocation(&memory_authorization::revocation::RevocationSnapshot, memory_domain::domain_value_objects::PermissionEpoch, &memory_authorization::Timestamp, &memory_authorization::Timestamp, &[memory_authorization::revocation::RevocationHandle]) -> core::result::Result<memory_authorization::revocation::RevocationVerdict, memory_authorization::revocation::RevocationError>
 pub fn memory_authorization::evaluate_revocation_v2(&memory_authorization::revocation::RevocationSnapshotV2, &memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch, &memory_authorization::Timestamp, &memory_authorization::Timestamp, &[memory_authorization::revocation::RevocationHandleV2]) -> core::result::Result<memory_authorization::revocation::RevocationVerdict, memory_authorization::revocation::RevocationError>
 pub fn memory_authorization::forget_scope_matches(&str, &str) -> bool

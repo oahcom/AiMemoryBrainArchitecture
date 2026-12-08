@@ -28,7 +28,11 @@ pub struct DeliveryTransitionError {
 
 impl std::fmt::Display for DeliveryTransitionError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "illegal delivery stage transition: {:?} -> {:?}", self.from, self.to)
+        write!(
+            f,
+            "illegal delivery stage transition: {:?} -> {:?}",
+            self.from, self.to
+        )
     }
 }
 
@@ -41,20 +45,32 @@ impl DeliveryStage {
     /// stage and zero outgoing transitions from terminal stages.
     pub const fn can_transition_to(self, next: Self) -> bool {
         use DeliveryStage::*;
-        match (self, next) {
-            (Pending, Delivered | Rejected | Expired | Superseded | Abandoned) => true,
-            (Delivered, Received | Rejected | Expired | Superseded | Abandoned) => true,
-            (Received, Accepted | Rejected | Expired | Superseded | Abandoned) => true,
-            (Accepted, Applied | Rejected | Expired | Superseded | Abandoned) => true,
-            _ => false,
-        }
+        matches!(
+            (self, next),
+            (
+                Pending,
+                Delivered | Rejected | Expired | Superseded | Abandoned
+            ) | (
+                Delivered,
+                Received | Rejected | Expired | Superseded | Abandoned
+            ) | (
+                Received,
+                Accepted | Rejected | Expired | Superseded | Abandoned
+            ) | (
+                Accepted,
+                Applied | Rejected | Expired | Superseded | Abandoned
+            )
+        )
     }
 
     pub const fn validate_transition(self, next: Self) -> Result<(), DeliveryTransitionError> {
         if self.can_transition_to(next) {
             Ok(())
         } else {
-            Err(DeliveryTransitionError { from: self, to: next })
+            Err(DeliveryTransitionError {
+                from: self,
+                to: next,
+            })
         }
     }
 
@@ -97,13 +113,26 @@ impl ReceivedEvidence {
         let transport_digest = transport_digest.into();
         require_non_blank("received_at", &received_at)?;
         require_non_blank("transport_digest", &transport_digest)?;
-        Ok(Self { delivery_id, receiver_ref, received_at, transport_digest })
+        Ok(Self {
+            delivery_id,
+            receiver_ref,
+            received_at,
+            transport_digest,
+        })
     }
 
-    pub fn delivery_id(&self) -> &OpaqueId { &self.delivery_id }
-    pub fn receiver_ref(&self) -> &OpaqueId { &self.receiver_ref }
-    pub fn received_at(&self) -> &str { &self.received_at }
-    pub fn transport_digest(&self) -> &str { &self.transport_digest }
+    pub fn delivery_id(&self) -> &OpaqueId {
+        &self.delivery_id
+    }
+    pub fn receiver_ref(&self) -> &OpaqueId {
+        &self.receiver_ref
+    }
+    pub fn received_at(&self) -> &str {
+        &self.received_at
+    }
+    pub fn transport_digest(&self) -> &str {
+        &self.transport_digest
+    }
 }
 
 /// Unforgeable domain evidence proving a delivery reached [`DeliveryStage::Accepted`].
@@ -124,13 +153,26 @@ impl AcceptedEvidence {
     ) -> Result<Self, DomainError> {
         let accepted_at = accepted_at.into();
         require_non_blank("accepted_at", &accepted_at)?;
-        Ok(Self { delivery_id, acceptor_ref, accepted_at, received_evidence_ref })
+        Ok(Self {
+            delivery_id,
+            acceptor_ref,
+            accepted_at,
+            received_evidence_ref,
+        })
     }
 
-    pub fn delivery_id(&self) -> &OpaqueId { &self.delivery_id }
-    pub fn acceptor_ref(&self) -> &OpaqueId { &self.acceptor_ref }
-    pub fn accepted_at(&self) -> &str { &self.accepted_at }
-    pub fn received_evidence_ref(&self) -> &OpaqueId { &self.received_evidence_ref }
+    pub fn delivery_id(&self) -> &OpaqueId {
+        &self.delivery_id
+    }
+    pub fn acceptor_ref(&self) -> &OpaqueId {
+        &self.acceptor_ref
+    }
+    pub fn accepted_at(&self) -> &str {
+        &self.accepted_at
+    }
+    pub fn received_evidence_ref(&self) -> &OpaqueId {
+        &self.received_evidence_ref
+    }
 }
 
 /// Unforgeable domain evidence reference proving a delivery reached [`DeliveryStage::Applied`].
@@ -151,13 +193,26 @@ impl AppliedEvidenceRef {
     ) -> Result<Self, DomainError> {
         let applied_at = applied_at.into();
         require_non_blank("applied_at", &applied_at)?;
-        Ok(Self { delivery_id, commit_cursor, applied_at, accepted_evidence_ref })
+        Ok(Self {
+            delivery_id,
+            commit_cursor,
+            applied_at,
+            accepted_evidence_ref,
+        })
     }
 
-    pub fn delivery_id(&self) -> &OpaqueId { &self.delivery_id }
-    pub const fn commit_cursor(&self) -> CanonicalCommitCursor { self.commit_cursor }
-    pub fn applied_at(&self) -> &str { &self.applied_at }
-    pub fn accepted_evidence_ref(&self) -> &OpaqueId { &self.accepted_evidence_ref }
+    pub fn delivery_id(&self) -> &OpaqueId {
+        &self.delivery_id
+    }
+    pub const fn commit_cursor(&self) -> CanonicalCommitCursor {
+        self.commit_cursor
+    }
+    pub fn applied_at(&self) -> &str {
+        &self.applied_at
+    }
+    pub fn accepted_evidence_ref(&self) -> &OpaqueId {
+        &self.accepted_evidence_ref
+    }
 }
 
 #[cfg(test)]
@@ -187,15 +242,24 @@ mod tests {
             (Accepted, Received),
             (Pending, Pending),
         ] {
-            assert!(!from.can_transition_to(to), "{from:?} -> {to:?} must be rejected");
-            assert_eq!(from.validate_transition(to), Err(DeliveryTransitionError { from, to }));
+            assert!(
+                !from.can_transition_to(to),
+                "{from:?} -> {to:?} must be rejected"
+            );
+            assert_eq!(
+                from.validate_transition(to),
+                Err(DeliveryTransitionError { from, to })
+            );
         }
     }
 
     #[test]
     fn terminal_stages_forbid_all_outgoing_transitions() {
         use DeliveryStage::*;
-        let all = [Pending, Delivered, Received, Accepted, Applied, Rejected, Expired, Superseded, Abandoned];
+        let all = [
+            Pending, Delivered, Received, Accepted, Applied, Rejected, Expired, Superseded,
+            Abandoned,
+        ];
         for terminal in [Applied, Rejected, Expired, Superseded, Abandoned] {
             assert!(terminal.is_terminal());
             for next in all {
@@ -219,13 +283,23 @@ mod tests {
             ReceivedEvidence::new(id("d1"), id("r1"), "2026-12-08T00:00:00Z", ""),
             Err(DomainError::EmptyRequiredField("transport_digest"))
         );
-        let received = ReceivedEvidence::new(id("d1"), id("r1"), "2026-12-08T00:00:00Z", "sha256:abc").unwrap();
+        let received =
+            ReceivedEvidence::new(id("d1"), id("r1"), "2026-12-08T00:00:00Z", "sha256:abc")
+                .unwrap();
         assert_eq!(received.transport_digest(), "sha256:abc");
 
-        let accepted = AcceptedEvidence::new(id("d1"), id("a1"), "2026-12-08T00:00:01Z", id("ev-rec")).unwrap();
+        let accepted =
+            AcceptedEvidence::new(id("d1"), id("a1"), "2026-12-08T00:00:01Z", id("ev-rec"))
+                .unwrap();
         assert_eq!(accepted.received_evidence_ref(), &id("ev-rec"));
 
-        let applied = AppliedEvidenceRef::new(id("d1"), CanonicalCommitCursor::new(42), "2026-12-08T00:00:02Z", id("ev-acc")).unwrap();
+        let applied = AppliedEvidenceRef::new(
+            id("d1"),
+            CanonicalCommitCursor::new(42),
+            "2026-12-08T00:00:02Z",
+            id("ev-acc"),
+        )
+        .unwrap();
         assert_eq!(applied.commit_cursor(), CanonicalCommitCursor::new(42));
     }
 }

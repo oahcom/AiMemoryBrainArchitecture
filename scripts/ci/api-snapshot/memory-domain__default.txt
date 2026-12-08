@@ -966,6 +966,521 @@ pub unsafe fn memory_domain::conversation::UserMessage::clone_to_uninit(&self, *
 impl<T> core::convert::From<T> for memory_domain::conversation::UserMessage
 pub fn memory_domain::conversation::UserMessage::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_domain::conversation::UserMessage where T: for<'de> serde_core::de::Deserialize<'de>
+pub mod memory_domain::delivery_stage
+pub enum memory_domain::delivery_stage::DeliveryStage
+pub memory_domain::delivery_stage::DeliveryStage::Abandoned
+pub memory_domain::delivery_stage::DeliveryStage::Accepted
+pub memory_domain::delivery_stage::DeliveryStage::Applied
+pub memory_domain::delivery_stage::DeliveryStage::Delivered
+pub memory_domain::delivery_stage::DeliveryStage::Expired
+pub memory_domain::delivery_stage::DeliveryStage::Pending
+pub memory_domain::delivery_stage::DeliveryStage::Received
+pub memory_domain::delivery_stage::DeliveryStage::Rejected
+pub memory_domain::delivery_stage::DeliveryStage::Superseded
+impl memory_domain::delivery_stage::DeliveryStage
+pub const fn memory_domain::delivery_stage::DeliveryStage::can_transition_to(self, Self) -> bool
+pub const fn memory_domain::delivery_stage::DeliveryStage::is_terminal(self) -> bool
+pub const fn memory_domain::delivery_stage::DeliveryStage::requires_evidence(self) -> bool
+pub const fn memory_domain::delivery_stage::DeliveryStage::validate_transition(self, Self) -> core::result::Result<(), memory_domain::delivery_stage::DeliveryTransitionError>
+impl core::clone::Clone for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::delivery_stage::DeliveryStage
+impl core::cmp::PartialEq for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::StructuralPartialEq for memory_domain::delivery_stage::DeliveryStage
+impl serde_core::ser::Serialize for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::Freeze for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::Move for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::Send for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::Sync for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::Unpin for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::UnsafeUnpin for memory_domain::delivery_stage::DeliveryStage
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::delivery_stage::DeliveryStage
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::delivery_stage::DeliveryStage
+impl<T, U> core::convert::Into<U> for memory_domain::delivery_stage::DeliveryStage where U: core::convert::From<T>
+pub fn memory_domain::delivery_stage::DeliveryStage::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::delivery_stage::DeliveryStage where U: core::convert::Into<T>
+pub type memory_domain::delivery_stage::DeliveryStage::Error = never
+pub fn memory_domain::delivery_stage::DeliveryStage::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::delivery_stage::DeliveryStage where U: core::convert::TryFrom<T>
+pub type memory_domain::delivery_stage::DeliveryStage::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::delivery_stage::DeliveryStage::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::delivery_stage::DeliveryStage where T: core::clone::Clone
+pub type memory_domain::delivery_stage::DeliveryStage::Owned = T
+pub fn memory_domain::delivery_stage::DeliveryStage::clone_into(&self, &mut T)
+pub fn memory_domain::delivery_stage::DeliveryStage::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::delivery_stage::DeliveryStage where T: 'static + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryStage::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::delivery_stage::DeliveryStage where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryStage::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::delivery_stage::DeliveryStage where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryStage::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::delivery_stage::DeliveryStage where T: core::clone::Clone
+pub unsafe fn memory_domain::delivery_stage::DeliveryStage::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_domain::delivery_stage::DeliveryStage where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_domain::delivery_stage::AcceptedEvidence
+impl memory_domain::delivery_stage::AcceptedEvidence
+pub fn memory_domain::delivery_stage::AcceptedEvidence::accepted_at(&self) -> &str
+pub fn memory_domain::delivery_stage::AcceptedEvidence::acceptor_ref(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::AcceptedEvidence::delivery_id(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::AcceptedEvidence::new(memory_domain::OpaqueId, memory_domain::OpaqueId, impl core::convert::Into<alloc::string::String>, memory_domain::OpaqueId) -> core::result::Result<Self, memory_domain::DomainError>
+pub fn memory_domain::delivery_stage::AcceptedEvidence::received_evidence_ref(&self) -> &memory_domain::OpaqueId
+impl core::clone::Clone for memory_domain::delivery_stage::AcceptedEvidence
+pub fn memory_domain::delivery_stage::AcceptedEvidence::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::delivery_stage::AcceptedEvidence
+impl core::cmp::PartialEq for memory_domain::delivery_stage::AcceptedEvidence
+pub fn memory_domain::delivery_stage::AcceptedEvidence::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::delivery_stage::AcceptedEvidence
+pub fn memory_domain::delivery_stage::AcceptedEvidence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Forget for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Freeze for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Move for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Send for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Sync for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Unpin for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::UnsafeUnpin for memory_domain::delivery_stage::AcceptedEvidence
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::delivery_stage::AcceptedEvidence
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::delivery_stage::AcceptedEvidence
+impl<T, U> core::convert::Into<U> for memory_domain::delivery_stage::AcceptedEvidence where U: core::convert::From<T>
+pub fn memory_domain::delivery_stage::AcceptedEvidence::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::delivery_stage::AcceptedEvidence where U: core::convert::Into<T>
+pub type memory_domain::delivery_stage::AcceptedEvidence::Error = never
+pub fn memory_domain::delivery_stage::AcceptedEvidence::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::delivery_stage::AcceptedEvidence where U: core::convert::TryFrom<T>
+pub type memory_domain::delivery_stage::AcceptedEvidence::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::delivery_stage::AcceptedEvidence::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::delivery_stage::AcceptedEvidence where T: core::clone::Clone
+pub type memory_domain::delivery_stage::AcceptedEvidence::Owned = T
+pub fn memory_domain::delivery_stage::AcceptedEvidence::clone_into(&self, &mut T)
+pub fn memory_domain::delivery_stage::AcceptedEvidence::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::delivery_stage::AcceptedEvidence where T: 'static + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AcceptedEvidence::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::delivery_stage::AcceptedEvidence where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AcceptedEvidence::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::delivery_stage::AcceptedEvidence where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AcceptedEvidence::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::delivery_stage::AcceptedEvidence where T: core::clone::Clone
+pub unsafe fn memory_domain::delivery_stage::AcceptedEvidence::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::delivery_stage::AcceptedEvidence
+pub fn memory_domain::delivery_stage::AcceptedEvidence::from(T) -> T
+pub struct memory_domain::delivery_stage::AppliedEvidenceRef
+impl memory_domain::delivery_stage::AppliedEvidenceRef
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::accepted_evidence_ref(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::applied_at(&self) -> &str
+pub const fn memory_domain::delivery_stage::AppliedEvidenceRef::commit_cursor(&self) -> memory_domain::CanonicalCommitCursor
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::delivery_id(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::new(memory_domain::OpaqueId, memory_domain::CanonicalCommitCursor, impl core::convert::Into<alloc::string::String>, memory_domain::OpaqueId) -> core::result::Result<Self, memory_domain::DomainError>
+impl core::clone::Clone for memory_domain::delivery_stage::AppliedEvidenceRef
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::cmp::PartialEq for memory_domain::delivery_stage::AppliedEvidenceRef
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::delivery_stage::AppliedEvidenceRef
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Forget for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Freeze for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Move for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Send for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Sync for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Unpin for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::UnsafeUnpin for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::delivery_stage::AppliedEvidenceRef
+impl<T, U> core::convert::Into<U> for memory_domain::delivery_stage::AppliedEvidenceRef where U: core::convert::From<T>
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::delivery_stage::AppliedEvidenceRef where U: core::convert::Into<T>
+pub type memory_domain::delivery_stage::AppliedEvidenceRef::Error = never
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::delivery_stage::AppliedEvidenceRef where U: core::convert::TryFrom<T>
+pub type memory_domain::delivery_stage::AppliedEvidenceRef::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::delivery_stage::AppliedEvidenceRef where T: core::clone::Clone
+pub type memory_domain::delivery_stage::AppliedEvidenceRef::Owned = T
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::clone_into(&self, &mut T)
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::delivery_stage::AppliedEvidenceRef where T: 'static + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::delivery_stage::AppliedEvidenceRef where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::delivery_stage::AppliedEvidenceRef where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::delivery_stage::AppliedEvidenceRef where T: core::clone::Clone
+pub unsafe fn memory_domain::delivery_stage::AppliedEvidenceRef::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::delivery_stage::AppliedEvidenceRef
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::from(T) -> T
+pub struct memory_domain::delivery_stage::DeliveryTransitionError
+pub memory_domain::delivery_stage::DeliveryTransitionError::from: memory_domain::delivery_stage::DeliveryStage
+pub memory_domain::delivery_stage::DeliveryTransitionError::to: memory_domain::delivery_stage::DeliveryStage
+impl core::clone::Clone for memory_domain::delivery_stage::DeliveryTransitionError
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::cmp::PartialEq for memory_domain::delivery_stage::DeliveryTransitionError
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::fmt::Debug for memory_domain::delivery_stage::DeliveryTransitionError
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_domain::delivery_stage::DeliveryTransitionError
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::StructuralPartialEq for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Forget for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Freeze for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Move for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Send for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Sync for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Unpin for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::UnsafeUnpin for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::delivery_stage::DeliveryTransitionError
+impl<T, U> core::convert::Into<U> for memory_domain::delivery_stage::DeliveryTransitionError where U: core::convert::From<T>
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::delivery_stage::DeliveryTransitionError where U: core::convert::Into<T>
+pub type memory_domain::delivery_stage::DeliveryTransitionError::Error = never
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::delivery_stage::DeliveryTransitionError where U: core::convert::TryFrom<T>
+pub type memory_domain::delivery_stage::DeliveryTransitionError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::delivery_stage::DeliveryTransitionError where T: core::clone::Clone
+pub type memory_domain::delivery_stage::DeliveryTransitionError::Owned = T
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::clone_into(&self, &mut T)
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_domain::delivery_stage::DeliveryTransitionError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_domain::delivery_stage::DeliveryTransitionError where T: 'static + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::delivery_stage::DeliveryTransitionError where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::delivery_stage::DeliveryTransitionError where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::delivery_stage::DeliveryTransitionError where T: core::clone::Clone
+pub unsafe fn memory_domain::delivery_stage::DeliveryTransitionError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::delivery_stage::DeliveryTransitionError
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::from(T) -> T
+pub struct memory_domain::delivery_stage::ReceivedEvidence
+impl memory_domain::delivery_stage::ReceivedEvidence
+pub fn memory_domain::delivery_stage::ReceivedEvidence::delivery_id(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::ReceivedEvidence::new(memory_domain::OpaqueId, memory_domain::OpaqueId, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> core::result::Result<Self, memory_domain::DomainError>
+pub fn memory_domain::delivery_stage::ReceivedEvidence::received_at(&self) -> &str
+pub fn memory_domain::delivery_stage::ReceivedEvidence::receiver_ref(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::ReceivedEvidence::transport_digest(&self) -> &str
+impl core::clone::Clone for memory_domain::delivery_stage::ReceivedEvidence
+pub fn memory_domain::delivery_stage::ReceivedEvidence::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::delivery_stage::ReceivedEvidence
+impl core::cmp::PartialEq for memory_domain::delivery_stage::ReceivedEvidence
+pub fn memory_domain::delivery_stage::ReceivedEvidence::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::delivery_stage::ReceivedEvidence
+pub fn memory_domain::delivery_stage::ReceivedEvidence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Forget for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Freeze for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Move for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Send for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Sync for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Unpin for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::UnsafeUnpin for memory_domain::delivery_stage::ReceivedEvidence
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::delivery_stage::ReceivedEvidence
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::delivery_stage::ReceivedEvidence
+impl<T, U> core::convert::Into<U> for memory_domain::delivery_stage::ReceivedEvidence where U: core::convert::From<T>
+pub fn memory_domain::delivery_stage::ReceivedEvidence::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::delivery_stage::ReceivedEvidence where U: core::convert::Into<T>
+pub type memory_domain::delivery_stage::ReceivedEvidence::Error = never
+pub fn memory_domain::delivery_stage::ReceivedEvidence::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::delivery_stage::ReceivedEvidence where U: core::convert::TryFrom<T>
+pub type memory_domain::delivery_stage::ReceivedEvidence::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::delivery_stage::ReceivedEvidence::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::delivery_stage::ReceivedEvidence where T: core::clone::Clone
+pub type memory_domain::delivery_stage::ReceivedEvidence::Owned = T
+pub fn memory_domain::delivery_stage::ReceivedEvidence::clone_into(&self, &mut T)
+pub fn memory_domain::delivery_stage::ReceivedEvidence::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::delivery_stage::ReceivedEvidence where T: 'static + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::ReceivedEvidence::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::delivery_stage::ReceivedEvidence where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::ReceivedEvidence::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::delivery_stage::ReceivedEvidence where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::ReceivedEvidence::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::delivery_stage::ReceivedEvidence where T: core::clone::Clone
+pub unsafe fn memory_domain::delivery_stage::ReceivedEvidence::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::delivery_stage::ReceivedEvidence
+pub fn memory_domain::delivery_stage::ReceivedEvidence::from(T) -> T
+pub mod memory_domain::verified_batch
+pub enum memory_domain::verified_batch::BatchFreshnessError
+pub memory_domain::verified_batch::BatchFreshnessError::ForgetFenceStale
+pub memory_domain::verified_batch::BatchFreshnessError::ForgetFenceStale::current: memory_domain::ForgetFenceCursor
+pub memory_domain::verified_batch::BatchFreshnessError::ForgetFenceStale::verified: memory_domain::ForgetFenceCursor
+pub memory_domain::verified_batch::BatchFreshnessError::InvalidSeal
+pub memory_domain::verified_batch::BatchFreshnessError::PermissionEpochStale
+pub memory_domain::verified_batch::BatchFreshnessError::PermissionEpochStale::current: memory_domain::PermissionEpoch
+pub memory_domain::verified_batch::BatchFreshnessError::PermissionEpochStale::verified: memory_domain::PermissionEpoch
+impl core::clone::Clone for memory_domain::verified_batch::BatchFreshnessError
+pub fn memory_domain::verified_batch::BatchFreshnessError::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::verified_batch::BatchFreshnessError
+impl core::cmp::PartialEq for memory_domain::verified_batch::BatchFreshnessError
+pub fn memory_domain::verified_batch::BatchFreshnessError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_domain::verified_batch::BatchFreshnessError
+impl core::fmt::Debug for memory_domain::verified_batch::BatchFreshnessError
+pub fn memory_domain::verified_batch::BatchFreshnessError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_domain::verified_batch::BatchFreshnessError
+pub fn memory_domain::verified_batch::BatchFreshnessError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::StructuralPartialEq for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Forget for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Freeze for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Move for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Send for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Sync for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Unpin for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::UnsafeUnpin for memory_domain::verified_batch::BatchFreshnessError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::BatchFreshnessError
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::BatchFreshnessError
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::BatchFreshnessError where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::BatchFreshnessError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::BatchFreshnessError where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::BatchFreshnessError::Error = never
+pub fn memory_domain::verified_batch::BatchFreshnessError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::BatchFreshnessError where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::BatchFreshnessError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::BatchFreshnessError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::verified_batch::BatchFreshnessError where T: core::clone::Clone
+pub type memory_domain::verified_batch::BatchFreshnessError::Owned = T
+pub fn memory_domain::verified_batch::BatchFreshnessError::clone_into(&self, &mut T)
+pub fn memory_domain::verified_batch::BatchFreshnessError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_domain::verified_batch::BatchFreshnessError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchFreshnessError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_domain::verified_batch::BatchFreshnessError where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchFreshnessError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::BatchFreshnessError where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchFreshnessError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::BatchFreshnessError where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchFreshnessError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::verified_batch::BatchFreshnessError where T: core::clone::Clone
+pub unsafe fn memory_domain::verified_batch::BatchFreshnessError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::verified_batch::BatchFreshnessError
+pub fn memory_domain::verified_batch::BatchFreshnessError::from(T) -> T
+pub enum memory_domain::verified_batch::BatchSealError
+pub memory_domain::verified_batch::BatchSealError::EntropyUnavailable
+impl core::clone::Clone for memory_domain::verified_batch::BatchSealError
+pub fn memory_domain::verified_batch::BatchSealError::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::verified_batch::BatchSealError
+impl core::cmp::PartialEq for memory_domain::verified_batch::BatchSealError
+pub fn memory_domain::verified_batch::BatchSealError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_domain::verified_batch::BatchSealError
+impl core::fmt::Debug for memory_domain::verified_batch::BatchSealError
+pub fn memory_domain::verified_batch::BatchSealError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_domain::verified_batch::BatchSealError
+pub fn memory_domain::verified_batch::BatchSealError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_domain::verified_batch::BatchSealError
+impl core::marker::StructuralPartialEq for memory_domain::verified_batch::BatchSealError
+impl core::marker::Forget for memory_domain::verified_batch::BatchSealError
+impl core::marker::Freeze for memory_domain::verified_batch::BatchSealError
+impl core::marker::Move for memory_domain::verified_batch::BatchSealError
+impl core::marker::Send for memory_domain::verified_batch::BatchSealError
+impl core::marker::Sync for memory_domain::verified_batch::BatchSealError
+impl core::marker::Unpin for memory_domain::verified_batch::BatchSealError
+impl core::marker::UnsafeUnpin for memory_domain::verified_batch::BatchSealError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::BatchSealError
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::BatchSealError
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::BatchSealError where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::BatchSealError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::BatchSealError where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::BatchSealError::Error = never
+pub fn memory_domain::verified_batch::BatchSealError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::BatchSealError where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::BatchSealError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::BatchSealError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::verified_batch::BatchSealError where T: core::clone::Clone
+pub type memory_domain::verified_batch::BatchSealError::Owned = T
+pub fn memory_domain::verified_batch::BatchSealError::clone_into(&self, &mut T)
+pub fn memory_domain::verified_batch::BatchSealError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_domain::verified_batch::BatchSealError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_domain::verified_batch::BatchSealError where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::BatchSealError where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::BatchSealError where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::verified_batch::BatchSealError where T: core::clone::Clone
+pub unsafe fn memory_domain::verified_batch::BatchSealError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::verified_batch::BatchSealError
+pub fn memory_domain::verified_batch::BatchSealError::from(T) -> T
+pub struct memory_domain::verified_batch::BatchSealAuthority
+impl memory_domain::verified_batch::BatchSealAuthority
+pub fn memory_domain::verified_batch::BatchSealAuthority::generate() -> Self
+pub fn memory_domain::verified_batch::BatchSealAuthority::try_generate() -> core::result::Result<Self, memory_domain::verified_batch::BatchSealError>
+pub fn memory_domain::verified_batch::BatchSealAuthority::verifier(&self) -> memory_domain::verified_batch::BatchSealVerifier
+impl core::fmt::Debug for memory_domain::verified_batch::BatchSealAuthority
+pub fn memory_domain::verified_batch::BatchSealAuthority::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::Freeze for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::Move for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::Send for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::Sync for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::Unpin for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::UnsafeUnpin for memory_domain::verified_batch::BatchSealAuthority
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::BatchSealAuthority
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::BatchSealAuthority
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::BatchSealAuthority where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::BatchSealAuthority::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::BatchSealAuthority where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::BatchSealAuthority::Error = never
+pub fn memory_domain::verified_batch::BatchSealAuthority::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::BatchSealAuthority where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::BatchSealAuthority::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::BatchSealAuthority::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_domain::verified_batch::BatchSealAuthority where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealAuthority::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::BatchSealAuthority where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealAuthority::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::BatchSealAuthority where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealAuthority::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_domain::verified_batch::BatchSealAuthority
+pub fn memory_domain::verified_batch::BatchSealAuthority::from(T) -> T
+pub struct memory_domain::verified_batch::BatchSealVerifier
+impl core::clone::Clone for memory_domain::verified_batch::BatchSealVerifier
+pub fn memory_domain::verified_batch::BatchSealVerifier::clone(&self) -> Self
+impl core::fmt::Debug for memory_domain::verified_batch::BatchSealVerifier
+pub fn memory_domain::verified_batch::BatchSealVerifier::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::Freeze for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::Move for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::Send for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::Sync for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::Unpin for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::UnsafeUnpin for memory_domain::verified_batch::BatchSealVerifier
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::BatchSealVerifier
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::BatchSealVerifier
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::BatchSealVerifier where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::BatchSealVerifier::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::BatchSealVerifier where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::BatchSealVerifier::Error = never
+pub fn memory_domain::verified_batch::BatchSealVerifier::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::BatchSealVerifier where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::BatchSealVerifier::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::BatchSealVerifier::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::verified_batch::BatchSealVerifier where T: core::clone::Clone
+pub type memory_domain::verified_batch::BatchSealVerifier::Owned = T
+pub fn memory_domain::verified_batch::BatchSealVerifier::clone_into(&self, &mut T)
+pub fn memory_domain::verified_batch::BatchSealVerifier::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::verified_batch::BatchSealVerifier where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealVerifier::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::BatchSealVerifier where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealVerifier::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::BatchSealVerifier where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealVerifier::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::verified_batch::BatchSealVerifier where T: core::clone::Clone
+pub unsafe fn memory_domain::verified_batch::BatchSealVerifier::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::verified_batch::BatchSealVerifier
+pub fn memory_domain::verified_batch::BatchSealVerifier::from(T) -> T
+pub struct memory_domain::verified_batch::BatchVerificationStamp
+impl memory_domain::verified_batch::BatchVerificationStamp
+pub const fn memory_domain::verified_batch::BatchVerificationStamp::commit_cursor(&self) -> memory_domain::CanonicalCommitCursor
+pub const fn memory_domain::verified_batch::BatchVerificationStamp::forget_fence_cursor(&self) -> memory_domain::ForgetFenceCursor
+pub fn memory_domain::verified_batch::BatchVerificationStamp::new(impl core::convert::Into<alloc::string::String>, memory_domain::PermissionEpoch, memory_domain::ForgetFenceCursor, memory_domain::CanonicalCommitCursor) -> core::result::Result<Self, memory_domain::DomainError>
+pub const fn memory_domain::verified_batch::BatchVerificationStamp::permission_epoch(&self) -> memory_domain::PermissionEpoch
+pub fn memory_domain::verified_batch::BatchVerificationStamp::tenant_id(&self) -> &str
+impl core::clone::Clone for memory_domain::verified_batch::BatchVerificationStamp
+pub fn memory_domain::verified_batch::BatchVerificationStamp::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::verified_batch::BatchVerificationStamp
+impl core::cmp::PartialEq for memory_domain::verified_batch::BatchVerificationStamp
+pub fn memory_domain::verified_batch::BatchVerificationStamp::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::verified_batch::BatchVerificationStamp
+pub fn memory_domain::verified_batch::BatchVerificationStamp::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Forget for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Freeze for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Move for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Send for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Sync for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Unpin for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::UnsafeUnpin for memory_domain::verified_batch::BatchVerificationStamp
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::BatchVerificationStamp
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::BatchVerificationStamp
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::BatchVerificationStamp where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::BatchVerificationStamp::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::BatchVerificationStamp where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::BatchVerificationStamp::Error = never
+pub fn memory_domain::verified_batch::BatchVerificationStamp::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::BatchVerificationStamp where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::BatchVerificationStamp::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::BatchVerificationStamp::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::verified_batch::BatchVerificationStamp where T: core::clone::Clone
+pub type memory_domain::verified_batch::BatchVerificationStamp::Owned = T
+pub fn memory_domain::verified_batch::BatchVerificationStamp::clone_into(&self, &mut T)
+pub fn memory_domain::verified_batch::BatchVerificationStamp::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::verified_batch::BatchVerificationStamp where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchVerificationStamp::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::BatchVerificationStamp where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchVerificationStamp::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::BatchVerificationStamp where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchVerificationStamp::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::verified_batch::BatchVerificationStamp where T: core::clone::Clone
+pub unsafe fn memory_domain::verified_batch::BatchVerificationStamp::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::verified_batch::BatchVerificationStamp
+pub fn memory_domain::verified_batch::BatchVerificationStamp::from(T) -> T
+pub struct memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T: memory_domain::verified_batch::VerifiedItemDigest> memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::seal(&memory_domain::verified_batch::BatchSealAuthority, memory_domain::verified_batch::BatchVerificationStamp, alloc::vec::Vec<T>) -> Self
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::verify_and_unpack(self, &memory_domain::verified_batch::BatchSealVerifier, memory_domain::PermissionEpoch, memory_domain::ForgetFenceCursor) -> core::result::Result<(memory_domain::verified_batch::BatchVerificationStamp, alloc::vec::Vec<T>), memory_domain::verified_batch::BatchFreshnessError>
+impl<T> memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::is_empty(&self) -> bool
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::items(&self) -> &[T]
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::len(&self) -> usize
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::revalidate_freshness(&self, memory_domain::PermissionEpoch, memory_domain::ForgetFenceCursor) -> core::result::Result<(), memory_domain::verified_batch::BatchFreshnessError>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::stamp(&self) -> &memory_domain::verified_batch::BatchVerificationStamp
+impl<T: core::clone::Clone> core::clone::Clone for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::clone(&self) -> Self
+impl<T: core::cmp::Eq> core::cmp::Eq for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T> core::marker::Forget for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T> core::marker::Freeze for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T> core::marker::Move for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T> core::marker::Send for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::marker::Send
+impl<T> core::marker::Sync for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::marker::Sync
+impl<T> core::marker::Unpin for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::marker::Unpin
+impl<T> core::marker::UnsafeUnpin for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T> core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::panic::unwind_safe::RefUnwindSafe
+impl<T> core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::panic::unwind_safe::UnwindSafe
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::VerifiedCandidateBatch<T> where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::VerifiedCandidateBatch<T> where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::VerifiedCandidateBatch<T>::Error = never
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::VerifiedCandidateBatch<T> where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::VerifiedCandidateBatch<T>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::clone::Clone
+pub type memory_domain::verified_batch::VerifiedCandidateBatch<T>::Owned = T
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::clone_into(&self, &mut T)
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::clone::Clone
+pub unsafe fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::from(T) -> T
+pub trait memory_domain::verified_batch::VerifiedItemDigest
+pub fn memory_domain::verified_batch::VerifiedItemDigest::verified_item_digest(&self) -> alloc::string::String
 pub enum memory_domain::AmbiguousReason
 pub memory_domain::AmbiguousReason::MultipleSubstantiveDimensions
 pub memory_domain::AmbiguousReason::MultipleSubstantiveDimensions::dimensions: alloc::vec::Vec<memory_domain::ChangeDimension>
@@ -1065,6 +1580,59 @@ pub unsafe fn memory_domain::AuthorizationDecisionKind::clone_to_uninit(&self, *
 impl<T> core::convert::From<T> for memory_domain::AuthorizationDecisionKind
 pub fn memory_domain::AuthorizationDecisionKind::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_domain::AuthorizationDecisionKind where T: for<'de> serde_core::de::Deserialize<'de>
+pub enum memory_domain::BatchFreshnessError
+pub memory_domain::BatchFreshnessError::ForgetFenceStale
+pub memory_domain::BatchFreshnessError::ForgetFenceStale::current: memory_domain::ForgetFenceCursor
+pub memory_domain::BatchFreshnessError::ForgetFenceStale::verified: memory_domain::ForgetFenceCursor
+pub memory_domain::BatchFreshnessError::InvalidSeal
+pub memory_domain::BatchFreshnessError::PermissionEpochStale
+pub memory_domain::BatchFreshnessError::PermissionEpochStale::current: memory_domain::PermissionEpoch
+pub memory_domain::BatchFreshnessError::PermissionEpochStale::verified: memory_domain::PermissionEpoch
+impl core::clone::Clone for memory_domain::verified_batch::BatchFreshnessError
+pub fn memory_domain::verified_batch::BatchFreshnessError::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::verified_batch::BatchFreshnessError
+impl core::cmp::PartialEq for memory_domain::verified_batch::BatchFreshnessError
+pub fn memory_domain::verified_batch::BatchFreshnessError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_domain::verified_batch::BatchFreshnessError
+impl core::fmt::Debug for memory_domain::verified_batch::BatchFreshnessError
+pub fn memory_domain::verified_batch::BatchFreshnessError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_domain::verified_batch::BatchFreshnessError
+pub fn memory_domain::verified_batch::BatchFreshnessError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::StructuralPartialEq for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Forget for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Freeze for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Move for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Send for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Sync for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::Unpin for memory_domain::verified_batch::BatchFreshnessError
+impl core::marker::UnsafeUnpin for memory_domain::verified_batch::BatchFreshnessError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::BatchFreshnessError
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::BatchFreshnessError
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::BatchFreshnessError where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::BatchFreshnessError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::BatchFreshnessError where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::BatchFreshnessError::Error = never
+pub fn memory_domain::verified_batch::BatchFreshnessError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::BatchFreshnessError where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::BatchFreshnessError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::BatchFreshnessError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::verified_batch::BatchFreshnessError where T: core::clone::Clone
+pub type memory_domain::verified_batch::BatchFreshnessError::Owned = T
+pub fn memory_domain::verified_batch::BatchFreshnessError::clone_into(&self, &mut T)
+pub fn memory_domain::verified_batch::BatchFreshnessError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_domain::verified_batch::BatchFreshnessError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchFreshnessError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_domain::verified_batch::BatchFreshnessError where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchFreshnessError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::BatchFreshnessError where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchFreshnessError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::BatchFreshnessError where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchFreshnessError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::verified_batch::BatchFreshnessError where T: core::clone::Clone
+pub unsafe fn memory_domain::verified_batch::BatchFreshnessError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::verified_batch::BatchFreshnessError
+pub fn memory_domain::verified_batch::BatchFreshnessError::from(T) -> T
 pub enum memory_domain::CanonicalFenceTargetKind
 pub memory_domain::CanonicalFenceTargetKind::Memory
 pub memory_domain::CanonicalFenceTargetKind::Version
@@ -1373,6 +1941,68 @@ pub unsafe fn memory_domain::ContentTrust::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_domain::ContentTrust
 pub fn memory_domain::ContentTrust::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_domain::ContentTrust where T: for<'de> serde_core::de::Deserialize<'de>
+pub enum memory_domain::DeliveryStage
+pub memory_domain::DeliveryStage::Abandoned
+pub memory_domain::DeliveryStage::Accepted
+pub memory_domain::DeliveryStage::Applied
+pub memory_domain::DeliveryStage::Delivered
+pub memory_domain::DeliveryStage::Expired
+pub memory_domain::DeliveryStage::Pending
+pub memory_domain::DeliveryStage::Received
+pub memory_domain::DeliveryStage::Rejected
+pub memory_domain::DeliveryStage::Superseded
+impl memory_domain::delivery_stage::DeliveryStage
+pub const fn memory_domain::delivery_stage::DeliveryStage::can_transition_to(self, Self) -> bool
+pub const fn memory_domain::delivery_stage::DeliveryStage::is_terminal(self) -> bool
+pub const fn memory_domain::delivery_stage::DeliveryStage::requires_evidence(self) -> bool
+pub const fn memory_domain::delivery_stage::DeliveryStage::validate_transition(self, Self) -> core::result::Result<(), memory_domain::delivery_stage::DeliveryTransitionError>
+impl core::clone::Clone for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::delivery_stage::DeliveryStage
+impl core::cmp::PartialEq for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::StructuralPartialEq for memory_domain::delivery_stage::DeliveryStage
+impl serde_core::ser::Serialize for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::Freeze for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::Move for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::Send for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::Sync for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::Unpin for memory_domain::delivery_stage::DeliveryStage
+impl core::marker::UnsafeUnpin for memory_domain::delivery_stage::DeliveryStage
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::delivery_stage::DeliveryStage
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::delivery_stage::DeliveryStage
+impl<T, U> core::convert::Into<U> for memory_domain::delivery_stage::DeliveryStage where U: core::convert::From<T>
+pub fn memory_domain::delivery_stage::DeliveryStage::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::delivery_stage::DeliveryStage where U: core::convert::Into<T>
+pub type memory_domain::delivery_stage::DeliveryStage::Error = never
+pub fn memory_domain::delivery_stage::DeliveryStage::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::delivery_stage::DeliveryStage where U: core::convert::TryFrom<T>
+pub type memory_domain::delivery_stage::DeliveryStage::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::delivery_stage::DeliveryStage::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::delivery_stage::DeliveryStage where T: core::clone::Clone
+pub type memory_domain::delivery_stage::DeliveryStage::Owned = T
+pub fn memory_domain::delivery_stage::DeliveryStage::clone_into(&self, &mut T)
+pub fn memory_domain::delivery_stage::DeliveryStage::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::delivery_stage::DeliveryStage where T: 'static + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryStage::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::delivery_stage::DeliveryStage where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryStage::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::delivery_stage::DeliveryStage where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryStage::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::delivery_stage::DeliveryStage where T: core::clone::Clone
+pub unsafe fn memory_domain::delivery_stage::DeliveryStage::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::delivery_stage::DeliveryStage
+pub fn memory_domain::delivery_stage::DeliveryStage::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_domain::delivery_stage::DeliveryStage where T: for<'de> serde_core::de::Deserialize<'de>
 pub enum memory_domain::DomainError
 pub memory_domain::DomainError::ConflictingIdempotencyPayload
 pub memory_domain::DomainError::CrossScopeReference
@@ -2380,6 +3010,52 @@ pub unsafe fn memory_domain::ValidTimeRef::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_domain::ValidTimeRef
 pub fn memory_domain::ValidTimeRef::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_domain::ValidTimeRef where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_domain::AcceptedEvidence
+impl memory_domain::delivery_stage::AcceptedEvidence
+pub fn memory_domain::delivery_stage::AcceptedEvidence::accepted_at(&self) -> &str
+pub fn memory_domain::delivery_stage::AcceptedEvidence::acceptor_ref(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::AcceptedEvidence::delivery_id(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::AcceptedEvidence::new(memory_domain::OpaqueId, memory_domain::OpaqueId, impl core::convert::Into<alloc::string::String>, memory_domain::OpaqueId) -> core::result::Result<Self, memory_domain::DomainError>
+pub fn memory_domain::delivery_stage::AcceptedEvidence::received_evidence_ref(&self) -> &memory_domain::OpaqueId
+impl core::clone::Clone for memory_domain::delivery_stage::AcceptedEvidence
+pub fn memory_domain::delivery_stage::AcceptedEvidence::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::delivery_stage::AcceptedEvidence
+impl core::cmp::PartialEq for memory_domain::delivery_stage::AcceptedEvidence
+pub fn memory_domain::delivery_stage::AcceptedEvidence::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::delivery_stage::AcceptedEvidence
+pub fn memory_domain::delivery_stage::AcceptedEvidence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Forget for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Freeze for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Move for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Send for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Sync for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::Unpin for memory_domain::delivery_stage::AcceptedEvidence
+impl core::marker::UnsafeUnpin for memory_domain::delivery_stage::AcceptedEvidence
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::delivery_stage::AcceptedEvidence
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::delivery_stage::AcceptedEvidence
+impl<T, U> core::convert::Into<U> for memory_domain::delivery_stage::AcceptedEvidence where U: core::convert::From<T>
+pub fn memory_domain::delivery_stage::AcceptedEvidence::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::delivery_stage::AcceptedEvidence where U: core::convert::Into<T>
+pub type memory_domain::delivery_stage::AcceptedEvidence::Error = never
+pub fn memory_domain::delivery_stage::AcceptedEvidence::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::delivery_stage::AcceptedEvidence where U: core::convert::TryFrom<T>
+pub type memory_domain::delivery_stage::AcceptedEvidence::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::delivery_stage::AcceptedEvidence::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::delivery_stage::AcceptedEvidence where T: core::clone::Clone
+pub type memory_domain::delivery_stage::AcceptedEvidence::Owned = T
+pub fn memory_domain::delivery_stage::AcceptedEvidence::clone_into(&self, &mut T)
+pub fn memory_domain::delivery_stage::AcceptedEvidence::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::delivery_stage::AcceptedEvidence where T: 'static + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AcceptedEvidence::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::delivery_stage::AcceptedEvidence where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AcceptedEvidence::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::delivery_stage::AcceptedEvidence where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AcceptedEvidence::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::delivery_stage::AcceptedEvidence where T: core::clone::Clone
+pub unsafe fn memory_domain::delivery_stage::AcceptedEvidence::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::delivery_stage::AcceptedEvidence
+pub fn memory_domain::delivery_stage::AcceptedEvidence::from(T) -> T
 pub struct memory_domain::ActorRef
 pub memory_domain::ActorRef::actor_id: memory_domain::OpaqueId
 impl memory_domain::ActorRef
@@ -2477,6 +3153,52 @@ impl<T> core::clone::CloneToUninit for memory_domain::AggregateRevision where T:
 pub unsafe fn memory_domain::AggregateRevision::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_domain::AggregateRevision
 pub fn memory_domain::AggregateRevision::from(T) -> T
+pub struct memory_domain::AppliedEvidenceRef
+impl memory_domain::delivery_stage::AppliedEvidenceRef
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::accepted_evidence_ref(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::applied_at(&self) -> &str
+pub const fn memory_domain::delivery_stage::AppliedEvidenceRef::commit_cursor(&self) -> memory_domain::CanonicalCommitCursor
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::delivery_id(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::new(memory_domain::OpaqueId, memory_domain::CanonicalCommitCursor, impl core::convert::Into<alloc::string::String>, memory_domain::OpaqueId) -> core::result::Result<Self, memory_domain::DomainError>
+impl core::clone::Clone for memory_domain::delivery_stage::AppliedEvidenceRef
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::cmp::PartialEq for memory_domain::delivery_stage::AppliedEvidenceRef
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::delivery_stage::AppliedEvidenceRef
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Forget for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Freeze for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Move for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Send for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Sync for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::Unpin for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::marker::UnsafeUnpin for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::delivery_stage::AppliedEvidenceRef
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::delivery_stage::AppliedEvidenceRef
+impl<T, U> core::convert::Into<U> for memory_domain::delivery_stage::AppliedEvidenceRef where U: core::convert::From<T>
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::delivery_stage::AppliedEvidenceRef where U: core::convert::Into<T>
+pub type memory_domain::delivery_stage::AppliedEvidenceRef::Error = never
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::delivery_stage::AppliedEvidenceRef where U: core::convert::TryFrom<T>
+pub type memory_domain::delivery_stage::AppliedEvidenceRef::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::delivery_stage::AppliedEvidenceRef where T: core::clone::Clone
+pub type memory_domain::delivery_stage::AppliedEvidenceRef::Owned = T
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::clone_into(&self, &mut T)
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::delivery_stage::AppliedEvidenceRef where T: 'static + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::delivery_stage::AppliedEvidenceRef where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::delivery_stage::AppliedEvidenceRef where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::delivery_stage::AppliedEvidenceRef where T: core::clone::Clone
+pub unsafe fn memory_domain::delivery_stage::AppliedEvidenceRef::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::delivery_stage::AppliedEvidenceRef
+pub fn memory_domain::delivery_stage::AppliedEvidenceRef::from(T) -> T
 pub struct memory_domain::AttestorData
 pub memory_domain::AttestorData::attestation_id: memory_domain::OpaqueId
 pub memory_domain::AttestorData::issued_at: alloc::string::String
@@ -2679,6 +3401,120 @@ pub unsafe fn memory_domain::AuthorizationDecisionRef::clone_to_uninit(&self, *m
 impl<T> core::convert::From<T> for memory_domain::AuthorizationDecisionRef
 pub fn memory_domain::AuthorizationDecisionRef::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_domain::AuthorizationDecisionRef where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_domain::BatchSealAuthority
+impl memory_domain::verified_batch::BatchSealAuthority
+pub fn memory_domain::verified_batch::BatchSealAuthority::generate() -> Self
+pub fn memory_domain::verified_batch::BatchSealAuthority::try_generate() -> core::result::Result<Self, memory_domain::verified_batch::BatchSealError>
+pub fn memory_domain::verified_batch::BatchSealAuthority::verifier(&self) -> memory_domain::verified_batch::BatchSealVerifier
+impl core::fmt::Debug for memory_domain::verified_batch::BatchSealAuthority
+pub fn memory_domain::verified_batch::BatchSealAuthority::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::Freeze for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::Move for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::Send for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::Sync for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::Unpin for memory_domain::verified_batch::BatchSealAuthority
+impl core::marker::UnsafeUnpin for memory_domain::verified_batch::BatchSealAuthority
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::BatchSealAuthority
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::BatchSealAuthority
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::BatchSealAuthority where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::BatchSealAuthority::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::BatchSealAuthority where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::BatchSealAuthority::Error = never
+pub fn memory_domain::verified_batch::BatchSealAuthority::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::BatchSealAuthority where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::BatchSealAuthority::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::BatchSealAuthority::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_domain::verified_batch::BatchSealAuthority where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealAuthority::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::BatchSealAuthority where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealAuthority::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::BatchSealAuthority where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealAuthority::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_domain::verified_batch::BatchSealAuthority
+pub fn memory_domain::verified_batch::BatchSealAuthority::from(T) -> T
+pub struct memory_domain::BatchSealVerifier
+impl core::clone::Clone for memory_domain::verified_batch::BatchSealVerifier
+pub fn memory_domain::verified_batch::BatchSealVerifier::clone(&self) -> Self
+impl core::fmt::Debug for memory_domain::verified_batch::BatchSealVerifier
+pub fn memory_domain::verified_batch::BatchSealVerifier::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::Freeze for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::Move for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::Send for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::Sync for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::Unpin for memory_domain::verified_batch::BatchSealVerifier
+impl core::marker::UnsafeUnpin for memory_domain::verified_batch::BatchSealVerifier
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::BatchSealVerifier
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::BatchSealVerifier
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::BatchSealVerifier where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::BatchSealVerifier::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::BatchSealVerifier where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::BatchSealVerifier::Error = never
+pub fn memory_domain::verified_batch::BatchSealVerifier::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::BatchSealVerifier where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::BatchSealVerifier::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::BatchSealVerifier::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::verified_batch::BatchSealVerifier where T: core::clone::Clone
+pub type memory_domain::verified_batch::BatchSealVerifier::Owned = T
+pub fn memory_domain::verified_batch::BatchSealVerifier::clone_into(&self, &mut T)
+pub fn memory_domain::verified_batch::BatchSealVerifier::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::verified_batch::BatchSealVerifier where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealVerifier::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::BatchSealVerifier where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealVerifier::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::BatchSealVerifier where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchSealVerifier::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::verified_batch::BatchSealVerifier where T: core::clone::Clone
+pub unsafe fn memory_domain::verified_batch::BatchSealVerifier::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::verified_batch::BatchSealVerifier
+pub fn memory_domain::verified_batch::BatchSealVerifier::from(T) -> T
+pub struct memory_domain::BatchVerificationStamp
+impl memory_domain::verified_batch::BatchVerificationStamp
+pub const fn memory_domain::verified_batch::BatchVerificationStamp::commit_cursor(&self) -> memory_domain::CanonicalCommitCursor
+pub const fn memory_domain::verified_batch::BatchVerificationStamp::forget_fence_cursor(&self) -> memory_domain::ForgetFenceCursor
+pub fn memory_domain::verified_batch::BatchVerificationStamp::new(impl core::convert::Into<alloc::string::String>, memory_domain::PermissionEpoch, memory_domain::ForgetFenceCursor, memory_domain::CanonicalCommitCursor) -> core::result::Result<Self, memory_domain::DomainError>
+pub const fn memory_domain::verified_batch::BatchVerificationStamp::permission_epoch(&self) -> memory_domain::PermissionEpoch
+pub fn memory_domain::verified_batch::BatchVerificationStamp::tenant_id(&self) -> &str
+impl core::clone::Clone for memory_domain::verified_batch::BatchVerificationStamp
+pub fn memory_domain::verified_batch::BatchVerificationStamp::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::verified_batch::BatchVerificationStamp
+impl core::cmp::PartialEq for memory_domain::verified_batch::BatchVerificationStamp
+pub fn memory_domain::verified_batch::BatchVerificationStamp::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::verified_batch::BatchVerificationStamp
+pub fn memory_domain::verified_batch::BatchVerificationStamp::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Forget for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Freeze for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Move for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Send for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Sync for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::Unpin for memory_domain::verified_batch::BatchVerificationStamp
+impl core::marker::UnsafeUnpin for memory_domain::verified_batch::BatchVerificationStamp
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::BatchVerificationStamp
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::BatchVerificationStamp
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::BatchVerificationStamp where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::BatchVerificationStamp::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::BatchVerificationStamp where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::BatchVerificationStamp::Error = never
+pub fn memory_domain::verified_batch::BatchVerificationStamp::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::BatchVerificationStamp where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::BatchVerificationStamp::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::BatchVerificationStamp::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::verified_batch::BatchVerificationStamp where T: core::clone::Clone
+pub type memory_domain::verified_batch::BatchVerificationStamp::Owned = T
+pub fn memory_domain::verified_batch::BatchVerificationStamp::clone_into(&self, &mut T)
+pub fn memory_domain::verified_batch::BatchVerificationStamp::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::verified_batch::BatchVerificationStamp where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchVerificationStamp::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::BatchVerificationStamp where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchVerificationStamp::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::BatchVerificationStamp where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::BatchVerificationStamp::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::verified_batch::BatchVerificationStamp where T: core::clone::Clone
+pub unsafe fn memory_domain::verified_batch::BatchVerificationStamp::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::verified_batch::BatchVerificationStamp
+pub fn memory_domain::verified_batch::BatchVerificationStamp::from(T) -> T
 pub struct memory_domain::CandidateProposition
 pub memory_domain::CandidateProposition::claim_revision_ref: memory_domain::ClaimRevisionRef
 pub memory_domain::CandidateProposition::evidence_refs: alloc::vec::Vec<memory_domain::EvidenceRef>
@@ -3650,6 +4486,54 @@ pub unsafe fn memory_domain::ContextEntry::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_domain::ContextEntry
 pub fn memory_domain::ContextEntry::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_domain::ContextEntry where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_domain::DeliveryTransitionError
+pub memory_domain::DeliveryTransitionError::from: memory_domain::delivery_stage::DeliveryStage
+pub memory_domain::DeliveryTransitionError::to: memory_domain::delivery_stage::DeliveryStage
+impl core::clone::Clone for memory_domain::delivery_stage::DeliveryTransitionError
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::cmp::PartialEq for memory_domain::delivery_stage::DeliveryTransitionError
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::fmt::Debug for memory_domain::delivery_stage::DeliveryTransitionError
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_domain::delivery_stage::DeliveryTransitionError
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::StructuralPartialEq for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Forget for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Freeze for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Move for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Send for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Sync for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::Unpin for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::marker::UnsafeUnpin for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::delivery_stage::DeliveryTransitionError
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::delivery_stage::DeliveryTransitionError
+impl<T, U> core::convert::Into<U> for memory_domain::delivery_stage::DeliveryTransitionError where U: core::convert::From<T>
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::delivery_stage::DeliveryTransitionError where U: core::convert::Into<T>
+pub type memory_domain::delivery_stage::DeliveryTransitionError::Error = never
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::delivery_stage::DeliveryTransitionError where U: core::convert::TryFrom<T>
+pub type memory_domain::delivery_stage::DeliveryTransitionError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::delivery_stage::DeliveryTransitionError where T: core::clone::Clone
+pub type memory_domain::delivery_stage::DeliveryTransitionError::Owned = T
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::clone_into(&self, &mut T)
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_domain::delivery_stage::DeliveryTransitionError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_domain::delivery_stage::DeliveryTransitionError where T: 'static + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::delivery_stage::DeliveryTransitionError where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::delivery_stage::DeliveryTransitionError where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::delivery_stage::DeliveryTransitionError where T: core::clone::Clone
+pub unsafe fn memory_domain::delivery_stage::DeliveryTransitionError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::delivery_stage::DeliveryTransitionError
+pub fn memory_domain::delivery_stage::DeliveryTransitionError::from(T) -> T
 pub struct memory_domain::DerivationEdge
 pub memory_domain::DerivationEdge::from: memory_domain::ProvenanceRef
 pub memory_domain::DerivationEdge::to: memory_domain::ProvenanceRef
@@ -4546,7 +5430,9 @@ impl<T> core::convert::From<T> for memory_domain::ForgetFenceCursor
 pub fn memory_domain::ForgetFenceCursor::from(T) -> T
 pub struct memory_domain::ForgetFenceGeneration(_)
 impl memory_domain::ForgetFenceGeneration
+pub fn memory_domain::ForgetFenceGeneration::as_str(&self) -> &str
 pub fn memory_domain::ForgetFenceGeneration::new(impl core::convert::Into<alloc::string::String>) -> core::result::Result<Self, memory_domain::GenerationFormatError>
+pub fn memory_domain::ForgetFenceGeneration::to_positive_sqlite_i64(&self) -> core::result::Result<i64, memory_domain::GenerationFormatError>
 impl core::clone::Clone for memory_domain::ForgetFenceGeneration
 pub fn memory_domain::ForgetFenceGeneration::clone(&self) -> Self
 impl core::cmp::Eq for memory_domain::ForgetFenceGeneration
@@ -4586,6 +5472,51 @@ impl<T> core::clone::CloneToUninit for memory_domain::ForgetFenceGeneration wher
 pub unsafe fn memory_domain::ForgetFenceGeneration::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_domain::ForgetFenceGeneration
 pub fn memory_domain::ForgetFenceGeneration::from(T) -> T
+pub struct memory_domain::ForgetFenceWatermark
+impl memory_domain::ForgetFenceWatermark
+pub const fn memory_domain::ForgetFenceWatermark::commit_cursor(&self) -> memory_domain::CanonicalCommitCursor
+pub fn memory_domain::ForgetFenceWatermark::generation(&self) -> &memory_domain::ForgetFenceGeneration
+pub fn memory_domain::ForgetFenceWatermark::new(memory_domain::ForgetFenceGeneration, memory_domain::CanonicalCommitCursor, memory_domain::PermissionEpoch) -> Self
+pub const fn memory_domain::ForgetFenceWatermark::permission_epoch(&self) -> memory_domain::PermissionEpoch
+impl core::clone::Clone for memory_domain::ForgetFenceWatermark
+pub fn memory_domain::ForgetFenceWatermark::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::ForgetFenceWatermark
+impl core::cmp::PartialEq for memory_domain::ForgetFenceWatermark
+pub fn memory_domain::ForgetFenceWatermark::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::ForgetFenceWatermark
+pub fn memory_domain::ForgetFenceWatermark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_domain::ForgetFenceWatermark
+impl core::marker::Forget for memory_domain::ForgetFenceWatermark
+impl core::marker::Freeze for memory_domain::ForgetFenceWatermark
+impl core::marker::Move for memory_domain::ForgetFenceWatermark
+impl core::marker::Send for memory_domain::ForgetFenceWatermark
+impl core::marker::Sync for memory_domain::ForgetFenceWatermark
+impl core::marker::Unpin for memory_domain::ForgetFenceWatermark
+impl core::marker::UnsafeUnpin for memory_domain::ForgetFenceWatermark
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::ForgetFenceWatermark
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::ForgetFenceWatermark
+impl<T, U> core::convert::Into<U> for memory_domain::ForgetFenceWatermark where U: core::convert::From<T>
+pub fn memory_domain::ForgetFenceWatermark::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::ForgetFenceWatermark where U: core::convert::Into<T>
+pub type memory_domain::ForgetFenceWatermark::Error = never
+pub fn memory_domain::ForgetFenceWatermark::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::ForgetFenceWatermark where U: core::convert::TryFrom<T>
+pub type memory_domain::ForgetFenceWatermark::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::ForgetFenceWatermark::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::ForgetFenceWatermark where T: core::clone::Clone
+pub type memory_domain::ForgetFenceWatermark::Owned = T
+pub fn memory_domain::ForgetFenceWatermark::clone_into(&self, &mut T)
+pub fn memory_domain::ForgetFenceWatermark::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::ForgetFenceWatermark where T: 'static + ?core::marker::Sized
+pub fn memory_domain::ForgetFenceWatermark::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::ForgetFenceWatermark where T: ?core::marker::Sized
+pub fn memory_domain::ForgetFenceWatermark::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::ForgetFenceWatermark where T: ?core::marker::Sized
+pub fn memory_domain::ForgetFenceWatermark::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::ForgetFenceWatermark where T: core::clone::Clone
+pub unsafe fn memory_domain::ForgetFenceWatermark::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::ForgetFenceWatermark
+pub fn memory_domain::ForgetFenceWatermark::from(T) -> T
 pub struct memory_domain::GenerationFormatError
 impl core::clone::Clone for memory_domain::GenerationFormatError
 pub fn memory_domain::GenerationFormatError::clone(&self) -> Self
@@ -5443,6 +6374,52 @@ pub unsafe fn memory_domain::ProvenanceRef::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_domain::ProvenanceRef
 pub fn memory_domain::ProvenanceRef::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_domain::ProvenanceRef where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_domain::ReceivedEvidence
+impl memory_domain::delivery_stage::ReceivedEvidence
+pub fn memory_domain::delivery_stage::ReceivedEvidence::delivery_id(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::ReceivedEvidence::new(memory_domain::OpaqueId, memory_domain::OpaqueId, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> core::result::Result<Self, memory_domain::DomainError>
+pub fn memory_domain::delivery_stage::ReceivedEvidence::received_at(&self) -> &str
+pub fn memory_domain::delivery_stage::ReceivedEvidence::receiver_ref(&self) -> &memory_domain::OpaqueId
+pub fn memory_domain::delivery_stage::ReceivedEvidence::transport_digest(&self) -> &str
+impl core::clone::Clone for memory_domain::delivery_stage::ReceivedEvidence
+pub fn memory_domain::delivery_stage::ReceivedEvidence::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::delivery_stage::ReceivedEvidence
+impl core::cmp::PartialEq for memory_domain::delivery_stage::ReceivedEvidence
+pub fn memory_domain::delivery_stage::ReceivedEvidence::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::delivery_stage::ReceivedEvidence
+pub fn memory_domain::delivery_stage::ReceivedEvidence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Forget for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Freeze for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Move for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Send for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Sync for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::Unpin for memory_domain::delivery_stage::ReceivedEvidence
+impl core::marker::UnsafeUnpin for memory_domain::delivery_stage::ReceivedEvidence
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::delivery_stage::ReceivedEvidence
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::delivery_stage::ReceivedEvidence
+impl<T, U> core::convert::Into<U> for memory_domain::delivery_stage::ReceivedEvidence where U: core::convert::From<T>
+pub fn memory_domain::delivery_stage::ReceivedEvidence::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::delivery_stage::ReceivedEvidence where U: core::convert::Into<T>
+pub type memory_domain::delivery_stage::ReceivedEvidence::Error = never
+pub fn memory_domain::delivery_stage::ReceivedEvidence::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::delivery_stage::ReceivedEvidence where U: core::convert::TryFrom<T>
+pub type memory_domain::delivery_stage::ReceivedEvidence::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::delivery_stage::ReceivedEvidence::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::delivery_stage::ReceivedEvidence where T: core::clone::Clone
+pub type memory_domain::delivery_stage::ReceivedEvidence::Owned = T
+pub fn memory_domain::delivery_stage::ReceivedEvidence::clone_into(&self, &mut T)
+pub fn memory_domain::delivery_stage::ReceivedEvidence::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::delivery_stage::ReceivedEvidence where T: 'static + ?core::marker::Sized
+pub fn memory_domain::delivery_stage::ReceivedEvidence::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::delivery_stage::ReceivedEvidence where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::ReceivedEvidence::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::delivery_stage::ReceivedEvidence where T: ?core::marker::Sized
+pub fn memory_domain::delivery_stage::ReceivedEvidence::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::delivery_stage::ReceivedEvidence where T: core::clone::Clone
+pub unsafe fn memory_domain::delivery_stage::ReceivedEvidence::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::delivery_stage::ReceivedEvidence
+pub fn memory_domain::delivery_stage::ReceivedEvidence::from(T) -> T
 pub struct memory_domain::Relation
 pub memory_domain::Relation::object_ref: memory_domain::OpaqueId
 pub memory_domain::Relation::relation_id: memory_domain::OpaqueId
@@ -5999,6 +6976,55 @@ pub unsafe fn memory_domain::TypedSupersedes::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_domain::TypedSupersedes
 pub fn memory_domain::TypedSupersedes::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_domain::TypedSupersedes where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_domain::VerifiedCandidateBatch<T>
+impl<T: memory_domain::verified_batch::VerifiedItemDigest> memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::seal(&memory_domain::verified_batch::BatchSealAuthority, memory_domain::verified_batch::BatchVerificationStamp, alloc::vec::Vec<T>) -> Self
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::verify_and_unpack(self, &memory_domain::verified_batch::BatchSealVerifier, memory_domain::PermissionEpoch, memory_domain::ForgetFenceCursor) -> core::result::Result<(memory_domain::verified_batch::BatchVerificationStamp, alloc::vec::Vec<T>), memory_domain::verified_batch::BatchFreshnessError>
+impl<T> memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::is_empty(&self) -> bool
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::items(&self) -> &[T]
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::len(&self) -> usize
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::revalidate_freshness(&self, memory_domain::PermissionEpoch, memory_domain::ForgetFenceCursor) -> core::result::Result<(), memory_domain::verified_batch::BatchFreshnessError>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::stamp(&self) -> &memory_domain::verified_batch::BatchVerificationStamp
+impl<T: core::clone::Clone> core::clone::Clone for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::clone(&self) -> Self
+impl<T: core::cmp::Eq> core::cmp::Eq for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T> core::marker::Forget for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T> core::marker::Freeze for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T> core::marker::Move for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T> core::marker::Send for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::marker::Send
+impl<T> core::marker::Sync for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::marker::Sync
+impl<T> core::marker::Unpin for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::marker::Unpin
+impl<T> core::marker::UnsafeUnpin for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+impl<T> core::panic::unwind_safe::RefUnwindSafe for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::panic::unwind_safe::RefUnwindSafe
+impl<T> core::panic::unwind_safe::UnwindSafe for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::panic::unwind_safe::UnwindSafe
+impl<T, U> core::convert::Into<U> for memory_domain::verified_batch::VerifiedCandidateBatch<T> where U: core::convert::From<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::verified_batch::VerifiedCandidateBatch<T> where U: core::convert::Into<T>
+pub type memory_domain::verified_batch::VerifiedCandidateBatch<T>::Error = never
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::verified_batch::VerifiedCandidateBatch<T> where U: core::convert::TryFrom<T>
+pub type memory_domain::verified_batch::VerifiedCandidateBatch<T>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::clone::Clone
+pub type memory_domain::verified_batch::VerifiedCandidateBatch<T>::Owned = T
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::clone_into(&self, &mut T)
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: 'static + ?core::marker::Sized
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: ?core::marker::Sized
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::verified_batch::VerifiedCandidateBatch<T> where T: core::clone::Clone
+pub unsafe fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::verified_batch::VerifiedCandidateBatch<T>
+pub fn memory_domain::verified_batch::VerifiedCandidateBatch<T>::from(T) -> T
 pub const memory_domain::CANONICAL_COMMIT_SUBJECT_VERSION: &str
 pub const memory_domain::DEV_BASELINE_ISSUER: &str
 pub const memory_domain::I_DEV_BASELINE_ATTESTOR: &str
@@ -6009,6 +7035,8 @@ pub fn memory_domain::ClaimRevisionResolver::resolve_head(&self, &memory_domain:
 impl memory_domain::ClaimRevisionResolver for memory_domain::ClaimRevisionRegistry
 pub fn memory_domain::ClaimRevisionRegistry::resolve_exact(&self, &memory_domain::ClaimRevisionRef) -> core::option::Option<&memory_domain::ClaimRevision>
 pub fn memory_domain::ClaimRevisionRegistry::resolve_head(&self, &memory_domain::ClaimRef) -> core::option::Option<&memory_domain::ClaimRevision>
+pub trait memory_domain::VerifiedItemDigest
+pub fn memory_domain::VerifiedItemDigest::verified_item_digest(&self) -> alloc::string::String
 pub fn memory_domain::classify(&memory_domain::ClaimRevision, &memory_domain::ClaimRevision) -> memory_domain::ClaimIdentityDecision
 pub fn memory_domain::is_rfc3339_utc(&str) -> bool
 pub fn memory_domain::is_sha256_hex(&str) -> bool

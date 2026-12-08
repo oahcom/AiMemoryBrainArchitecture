@@ -715,9 +715,15 @@ fn supersede_rejects_all_terminal_replacements() {
         OpaqueId::new("ev-acc").unwrap(),
     )
     .unwrap();
-    lifecycle.record_received(&applied_replacement, received).unwrap();
-    lifecycle.record_accepted(&applied_replacement, accepted).unwrap();
-    lifecycle.record_applied(&applied_replacement, applied).unwrap();
+    lifecycle
+        .record_received(&applied_replacement, received)
+        .unwrap();
+    lifecycle
+        .record_accepted(&applied_replacement, accepted)
+        .unwrap();
+    lifecycle
+        .record_applied(&applied_replacement, applied)
+        .unwrap();
     assert_eq!(
         lifecycle.canonical_stage(&applied_replacement),
         Some(DeliveryStage::Applied)
@@ -733,13 +739,9 @@ fn supersede_rejects_all_terminal_replacements() {
     let abandoned_replacement = delivery("delivery-rep-abandoned");
     lifecycle.enqueue(abandoned_replacement.clone()).unwrap();
     let abandoned_first = first(&abandoned_replacement, "rep-ab-a1");
+    lifecycle.record_attempt(abandoned_first.clone()).unwrap();
     lifecycle
-        .record_attempt(abandoned_first.clone())
-        .unwrap();
-    lifecycle
-        .record_attempt(
-            DeliveryAttempt::retry(&abandoned_first, attempt_id("rep-ab-a2")).unwrap(),
-        )
+        .record_attempt(DeliveryAttempt::retry(&abandoned_first, attempt_id("rep-ab-a2")).unwrap())
         .unwrap();
     assert_eq!(
         lifecycle.state(&abandoned_replacement),

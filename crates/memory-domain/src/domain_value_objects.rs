@@ -407,7 +407,10 @@ mod tests {
 
         let overflow = ForgetFenceGeneration::new("9223372036854775808").unwrap();
         assert_eq!(overflow.as_str(), "9223372036854775808");
-        assert_eq!(overflow.to_positive_sqlite_i64(), Err(GenerationFormatError));
+        assert_eq!(
+            overflow.to_positive_sqlite_i64(),
+            Err(GenerationFormatError)
+        );
 
         let huge = ForgetFenceGeneration::new("999999999999999999999999999999").unwrap();
         assert_eq!(huge.to_positive_sqlite_i64(), Err(GenerationFormatError));

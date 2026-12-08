@@ -18,8 +18,7 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use memory_domain::delivery_stage::{
-    AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, DeliveryTransitionError,
-    ReceivedEvidence,
+    AcceptedEvidence, AppliedEvidenceRef, DeliveryStage, DeliveryTransitionError, ReceivedEvidence,
 };
 
 use super::{

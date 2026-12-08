@@ -9,7 +9,7 @@ publish = false
 memory-domain = { path = "../memory-domain" }
 
 [features]
-default = []
+default = ["extended-policy"]
 extended-policy = []
 test-fixtures = []
 

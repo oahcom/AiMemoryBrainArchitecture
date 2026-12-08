@@ -120,21 +120,16 @@ pub struct ActivationPolicyConfig {
 ///
 /// Neither mode can bypass Priority 1 hard admission gates or Priority 2
 /// safety gates (unresolved conflicts, explicit recall, high-risk ceiling).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ScoringMode {
     /// Recommended benchmark-neutral baseline: scores solely on clamped
     /// `semantic_relevance_milli` (`0..=1000`).
+    #[default]
     SimpleRelevanceBaseline,
     /// Provisional, unbenchmarked 8-dimension fixed-weight heuristic retained
     /// solely as a compatibility path for legacy callers and contract tests
     /// asserting historical 8-dimension scores.
     ProvisionalEightDimWeighted,
-}
-
-impl Default for ScoringMode {
-    fn default() -> Self {
-        Self::SimpleRelevanceBaseline
-    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -750,7 +745,9 @@ mod tests {
 
         // Priority 1: forget fence overrides maximum semantic relevance.
         let mut fenced_gate = gate.clone();
-        fenced_gate.fenced_memory_ids.insert("mem-fenced".to_owned());
+        fenced_gate
+            .fenced_memory_ids
+            .insert("mem-fenced".to_owned());
         let fenced = sample_candidate("mem-fenced", 1_000);
         let decision = engine.evaluate_candidate(&fenced, &fenced_gate);
         assert_eq!(decision.outcome, ActivationOutcome::Exclude);

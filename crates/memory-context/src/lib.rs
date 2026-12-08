@@ -10,9 +10,9 @@ use memory_domain::{
 };
 
 mod verified_batch_builder;
-pub use verified_batch_builder::VerifiedContextBuilder;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
+pub use verified_batch_builder::VerifiedContextBuilder;
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ContextBudget {

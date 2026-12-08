@@ -507,25 +507,25 @@ pub mod strict_json {
         }
     }
 
-    #[cfg(all(test, feature = "coordination"))]
+    #[cfg(test)]
     thread_local! {
         static PARSE_STRICT_CALLS: std::cell::Cell<usize> =
             const { std::cell::Cell::new(0) };
     }
 
-    #[cfg(all(test, feature = "coordination"))]
+    #[cfg(test)]
     pub(super) fn parse_strict_call_count() -> usize {
         PARSE_STRICT_CALLS.with(std::cell::Cell::get)
     }
 
-    #[cfg(all(test, feature = "coordination"))]
+    #[cfg(test)]
     pub(super) fn reset_parse_strict_calls() {
         PARSE_STRICT_CALLS.with(|calls| calls.set(0));
     }
 
     pub fn parse_strict(input: &[u8]) -> Result<Value, StrictJsonError> {
         std::str::from_utf8(input).map_err(|_| StrictJsonError::InvalidUtf8)?;
-        #[cfg(all(test, feature = "coordination"))]
+        #[cfg(test)]
         PARSE_STRICT_CALLS.with(|calls| calls.set(calls.get() + 1));
         let mut parser = Parser { input, pos: 0 };
         parser.whitespace();
@@ -1767,16 +1767,17 @@ pub const BMCP_SCHEMA_ARTIFACT_REVISION: &str = "1.2.17";
 /// BMCP wire schema version declared by the unified envelope.
 pub const BMCP_WIRE_SCHEMA_VERSION: &str = "1.3.0";
 
-#[cfg(feature = "coordination")]
-pub mod coordination;
+// The dispatch surface lives in its own file for readability but is re-exported
+// at the crate root: the public API paths are the frozen `bmcp_protocol::*`
+// ones, so the module itself stays private.
+mod coordination;
 
-#[cfg(feature = "coordination")]
 pub use coordination::{
     parse_dispatch, DispatchError, DispatchMessage, DispatchValidationState,
     StructurallyUnvalidatedMessage, LEGACY_DISPATCH_MESSAGE_TYPES, UNIFIED_1_2_17_MESSAGE_TYPES,
 };
 
-#[cfg(all(test, feature = "coordination"))]
+#[cfg(test)]
 mod dispatch_tests {
     use super::{parse_dispatch, DispatchError, DispatchMessage, DispatchValidationState};
     use crate::strict_json::{self, StrictJsonError};
@@ -2826,7 +2827,5 @@ mod tests {
 }
 
 pub mod engineering_memory;
-#[cfg(feature = "coordination")]
 pub mod owner_admission_entry;
-#[cfg(feature = "coordination")]
 pub mod unified_1_2_17;

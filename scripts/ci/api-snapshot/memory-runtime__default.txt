@@ -203,6 +203,51 @@ impl<T> core::clone::CloneToUninit for memory_runtime::activation_policy::Commit
 pub unsafe fn memory_runtime::activation_policy::CommitCursorAuthority::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::activation_policy::CommitCursorAuthority
 pub fn memory_runtime::activation_policy::CommitCursorAuthority::from(T) -> T
+pub enum memory_runtime::activation_policy::ScoringMode
+pub memory_runtime::activation_policy::ScoringMode::ProvisionalEightDimWeighted
+pub memory_runtime::activation_policy::ScoringMode::SimpleRelevanceBaseline
+impl core::clone::Clone for memory_runtime::activation_policy::ScoringMode
+pub fn memory_runtime::activation_policy::ScoringMode::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::activation_policy::ScoringMode
+impl core::cmp::PartialEq for memory_runtime::activation_policy::ScoringMode
+pub fn memory_runtime::activation_policy::ScoringMode::eq(&self, &Self) -> bool
+impl core::default::Default for memory_runtime::activation_policy::ScoringMode
+pub fn memory_runtime::activation_policy::ScoringMode::default() -> Self
+impl core::fmt::Debug for memory_runtime::activation_policy::ScoringMode
+pub fn memory_runtime::activation_policy::ScoringMode::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::activation_policy::ScoringMode
+impl core::marker::StructuralPartialEq for memory_runtime::activation_policy::ScoringMode
+impl core::marker::Forget for memory_runtime::activation_policy::ScoringMode
+impl core::marker::Freeze for memory_runtime::activation_policy::ScoringMode
+impl core::marker::Move for memory_runtime::activation_policy::ScoringMode
+impl core::marker::Send for memory_runtime::activation_policy::ScoringMode
+impl core::marker::Sync for memory_runtime::activation_policy::ScoringMode
+impl core::marker::Unpin for memory_runtime::activation_policy::ScoringMode
+impl core::marker::UnsafeUnpin for memory_runtime::activation_policy::ScoringMode
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::activation_policy::ScoringMode
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::activation_policy::ScoringMode
+impl<T, U> core::convert::Into<U> for memory_runtime::activation_policy::ScoringMode where U: core::convert::From<T>
+pub fn memory_runtime::activation_policy::ScoringMode::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::activation_policy::ScoringMode where U: core::convert::Into<T>
+pub type memory_runtime::activation_policy::ScoringMode::Error = never
+pub fn memory_runtime::activation_policy::ScoringMode::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::activation_policy::ScoringMode where U: core::convert::TryFrom<T>
+pub type memory_runtime::activation_policy::ScoringMode::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::activation_policy::ScoringMode::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::activation_policy::ScoringMode where T: core::clone::Clone
+pub type memory_runtime::activation_policy::ScoringMode::Owned = T
+pub fn memory_runtime::activation_policy::ScoringMode::clone_into(&self, &mut T)
+pub fn memory_runtime::activation_policy::ScoringMode::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::activation_policy::ScoringMode where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::activation_policy::ScoringMode::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::activation_policy::ScoringMode where T: ?core::marker::Sized
+pub fn memory_runtime::activation_policy::ScoringMode::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::activation_policy::ScoringMode where T: ?core::marker::Sized
+pub fn memory_runtime::activation_policy::ScoringMode::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::activation_policy::ScoringMode where T: core::clone::Clone
+pub unsafe fn memory_runtime::activation_policy::ScoringMode::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::activation_policy::ScoringMode
+pub fn memory_runtime::activation_policy::ScoringMode::from(T) -> T
 pub struct memory_runtime::activation_policy::ActivationAuditRecord
 pub memory_runtime::activation_policy::ActivationAuditRecord::conflict_warning: core::option::Option<alloc::string::String>
 pub memory_runtime::activation_policy::ActivationAuditRecord::estimated_tokens: usize
@@ -472,7 +517,9 @@ pub memory_runtime::activation_policy::ActivationPolicyConfig::policy_version: a
 pub memory_runtime::activation_policy::ActivationPolicyConfig::recommend_now_threshold_milli: u16
 pub memory_runtime::activation_policy::ActivationPolicyConfig::remaining_token_budget: usize
 impl memory_runtime::activation_policy::ActivationPolicyConfig
+pub fn memory_runtime::activation_policy::ActivationPolicyConfig::simple_baseline(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, usize) -> Self
 pub fn memory_runtime::activation_policy::ActivationPolicyConfig::validate(&self) -> core::result::Result<(), memory_runtime::activation_policy::ActivationPolicyConfigError>
+pub fn memory_runtime::activation_policy::ActivationPolicyConfig::with_scoring_mode(self, memory_runtime::activation_policy::ScoringMode) -> core::result::Result<memory_runtime::activation_policy::ActivationPolicyEngine, memory_runtime::activation_policy::ActivationPolicyConfigError>
 impl core::clone::Clone for memory_runtime::activation_policy::ActivationPolicyConfig
 pub fn memory_runtime::activation_policy::ActivationPolicyConfig::clone(&self) -> Self
 impl core::cmp::Eq for memory_runtime::activation_policy::ActivationPolicyConfig
@@ -517,6 +564,9 @@ impl memory_runtime::activation_policy::ActivationPolicyEngine
 pub fn memory_runtime::activation_policy::ActivationPolicyEngine::evaluate_batch(&self, &[memory_runtime::activation_policy::ActivationCandidate], &memory_runtime::activation_policy::ActivationGateContext) -> alloc::vec::Vec<memory_runtime::activation_policy::ActivationDecision>
 pub fn memory_runtime::activation_policy::ActivationPolicyEngine::evaluate_candidate(&self, &memory_runtime::activation_policy::ActivationCandidate, &memory_runtime::activation_policy::ActivationGateContext) -> memory_runtime::activation_policy::ActivationDecision
 pub fn memory_runtime::activation_policy::ActivationPolicyEngine::new(memory_runtime::activation_policy::ActivationPolicyConfig) -> core::result::Result<Self, memory_runtime::activation_policy::ActivationPolicyConfigError>
+pub fn memory_runtime::activation_policy::ActivationPolicyEngine::scoring_mode(&self) -> memory_runtime::activation_policy::ScoringMode
+pub fn memory_runtime::activation_policy::ActivationPolicyEngine::simple_baseline(memory_runtime::activation_policy::ActivationPolicyConfig) -> core::result::Result<Self, memory_runtime::activation_policy::ActivationPolicyConfigError>
+pub fn memory_runtime::activation_policy::ActivationPolicyEngine::with_scoring_mode(memory_runtime::activation_policy::ActivationPolicyConfig, memory_runtime::activation_policy::ScoringMode) -> core::result::Result<Self, memory_runtime::activation_policy::ActivationPolicyConfigError>
 impl core::clone::Clone for memory_runtime::activation_policy::ActivationPolicyEngine
 pub fn memory_runtime::activation_policy::ActivationPolicyEngine::clone(&self) -> Self
 impl core::cmp::Eq for memory_runtime::activation_policy::ActivationPolicyEngine
@@ -1837,7 +1887,9 @@ pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::from(T) -> T
 pub fn memory_runtime::lock_arbiter::assert_l3_closed_before_admission() -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError>
 pub fn memory_runtime::lock_arbiter::assert_no_l1_held(&'static str) -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError>
 pub fn memory_runtime::lock_arbiter::assert_no_locks_held(&'static str) -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError>
+pub mod memory_runtime::verified_batch
 pub mod memory_runtime::verified_read
+pub mod memory_runtime::verified_read::verified_batch
 pub enum memory_runtime::verified_read::AuthorityKnowledge
 pub memory_runtime::verified_read::AuthorityKnowledge::Known
 pub memory_runtime::verified_read::AuthorityKnowledge::Unknown
@@ -2504,6 +2556,8 @@ pub fn memory_runtime::VerifiedReadContext::fts5_watermark(&self) -> &memory_run
 pub fn memory_runtime::VerifiedReadContext::isolation_key(&self) -> &memory_runtime::IsolationKey
 pub fn memory_runtime::VerifiedReadContext::vector_watermark(&self) -> &memory_runtime::DerivedIndexWatermark
 pub fn memory_runtime::VerifiedReadContext::verify_with_partitions(&memory_runtime::VerifiedReadRequest, &memory_runtime::VerifiedReadAuthority, &[memory_runtime::DerivedIndexWatermark], (&str, &str), &dyn memory_runtime::TrustedPartitionRegistry) -> core::result::Result<Self, memory_runtime::VerifiedReadError>
+impl memory_runtime::VerifiedReadContext
+pub fn memory_runtime::VerifiedReadContext::admit_verified_batch(&self, &[memory_runtime::CandidateRecord], &mut memory_runtime::SuppressionCheckpoint, &memory_runtime::SuppressionAuthorityState, &memory_domain::verified_batch::BatchSealAuthority) -> core::result::Result<memory_domain::verified_batch::VerifiedCandidateBatch<memory_runtime::CandidateRecord>, memory_runtime::VerifiedSuppressionError>
 impl core::clone::Clone for memory_runtime::VerifiedReadContext
 pub fn memory_runtime::VerifiedReadContext::clone(&self) -> Self
 impl core::cmp::Eq for memory_runtime::VerifiedReadContext
@@ -4582,6 +4636,8 @@ pub fn memory_runtime::CandidateRecord::eq(&self, &Self) -> bool
 impl core::fmt::Debug for memory_runtime::CandidateRecord
 pub fn memory_runtime::CandidateRecord::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for memory_runtime::CandidateRecord
+impl memory_domain::verified_batch::VerifiedItemDigest for memory_runtime::CandidateRecord
+pub fn memory_runtime::CandidateRecord::verified_item_digest(&self) -> alloc::string::String
 impl core::marker::Forget for memory_runtime::CandidateRecord
 impl core::marker::Freeze for memory_runtime::CandidateRecord
 impl core::marker::Move for memory_runtime::CandidateRecord
@@ -5425,6 +5481,8 @@ pub fn memory_runtime::VerifiedReadContext::fts5_watermark(&self) -> &memory_run
 pub fn memory_runtime::VerifiedReadContext::isolation_key(&self) -> &memory_runtime::IsolationKey
 pub fn memory_runtime::VerifiedReadContext::vector_watermark(&self) -> &memory_runtime::DerivedIndexWatermark
 pub fn memory_runtime::VerifiedReadContext::verify_with_partitions(&memory_runtime::VerifiedReadRequest, &memory_runtime::VerifiedReadAuthority, &[memory_runtime::DerivedIndexWatermark], (&str, &str), &dyn memory_runtime::TrustedPartitionRegistry) -> core::result::Result<Self, memory_runtime::VerifiedReadError>
+impl memory_runtime::VerifiedReadContext
+pub fn memory_runtime::VerifiedReadContext::admit_verified_batch(&self, &[memory_runtime::CandidateRecord], &mut memory_runtime::SuppressionCheckpoint, &memory_runtime::SuppressionAuthorityState, &memory_domain::verified_batch::BatchSealAuthority) -> core::result::Result<memory_domain::verified_batch::VerifiedCandidateBatch<memory_runtime::CandidateRecord>, memory_runtime::VerifiedSuppressionError>
 impl core::clone::Clone for memory_runtime::VerifiedReadContext
 pub fn memory_runtime::VerifiedReadContext::clone(&self) -> Self
 impl core::cmp::Eq for memory_runtime::VerifiedReadContext

@@ -459,7 +459,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
         Arc, Barrier,
     };
     use std::thread;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     let fx = fixture("rt03-concurrent-forget-read-index");
     let _seeded = seeded(&fx, VICTIM);
@@ -478,6 +478,12 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     let forget_barrier = Arc::clone(&barrier);
     let forget_published = Arc::clone(&published);
     let forget_done = Arc::clone(&done);
+    let forget_fts_reads = Arc::clone(&post_publish_fts_reads);
+    let forget_lexical_reads = Arc::clone(&post_publish_lexical_reads);
+    let forget_current_reads = Arc::clone(&post_publish_current_reads);
+    let forget_memory_reads = Arc::clone(&post_publish_memory_reads);
+    let forget_upserts = Arc::clone(&post_publish_upsert_attempts);
+    let forget_rebuilds = Arc::clone(&post_publish_rebuild_attempts);
     let forget_path = fx.path.clone();
     let forget_thread = thread::spawn(move || {
         let mut store = SqliteMemoryStorage::open(&forget_path).expect("open forget store");
@@ -495,7 +501,24 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
         }
 
         forget_published.store(true, Ordering::Release);
-        thread::sleep(Duration::from_millis(20));
+        // Wait until every observer has demonstrably started at least one
+        // operation after publication instead of closing the window on a fixed
+        // sleep: under a parallel `--all-targets` run the scheduler can starve a
+        // worker for the whole window, which failed the sampling assertions
+        // below without any safety property being violated. The deadline keeps
+        // the wait bounded; a worker that never samples still fails those same
+        // assertions (you cannot pass by timing out).
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < deadline
+            && (forget_upserts.load(Ordering::Acquire) == 0
+                || forget_rebuilds.load(Ordering::Acquire) == 0
+                || forget_fts_reads.load(Ordering::Acquire) == 0
+                || forget_lexical_reads.load(Ordering::Acquire) == 0
+                || forget_current_reads.load(Ordering::Acquire) == 0
+                || forget_memory_reads.load(Ordering::Acquire) == 0)
+        {
+            thread::yield_now();
+        }
         forget_done.store(true, Ordering::Release);
     });
 

@@ -654,18 +654,14 @@ fn single_resource_create_and_commit_use_single_tx_without_gid_ledger_rows() {
         .expect("commit_version must succeed in single transaction");
 
     assert_eq!(receipt.commit_sequence.0, 1);
-    assert!(
-        store
-            .read_memory(&id("m-acid"), std::slice::from_ref(&scope))
-            .expect("read committed memory")
-            .is_some()
-    );
-    assert!(
-        store
-            .read_version(&id("m-acid"), &id("v-acid-1"), std::slice::from_ref(&scope))
-            .expect("read committed version")
-            .is_some()
-    );
+    assert!(store
+        .read_memory(&id("m-acid"), std::slice::from_ref(&scope))
+        .expect("read committed memory")
+        .is_some());
+    assert!(store
+        .read_version(&id("m-acid"), &id("v-acid-1"), std::slice::from_ref(&scope))
+        .expect("read committed version")
+        .is_some());
 
     {
         let connection = Connection::open(&path).expect("open verification connection");

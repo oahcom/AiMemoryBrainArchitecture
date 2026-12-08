@@ -542,6 +542,7 @@ pub fn memory_context::delivery_lifecycle::DeliveryState::from(T) -> T
 pub struct memory_context::delivery_lifecycle::DeliveryLifecycle
 impl memory_context::delivery_lifecycle::DeliveryLifecycle
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::can_retry(&self, &memory_context::delivery_ledger::DeliveryId) -> bool
+pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::canonical_stage(&self, &memory_context::delivery_ledger::DeliveryId) -> core::option::Option<memory_domain::delivery_stage::DeliveryStage>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::consume_ack(&mut self, &memory_context::delivery_ledger::DeliveryAck) -> core::result::Result<memory_context::delivery_lifecycle::AckOutcome, memory_context::ContextError>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::consume_acks(&mut self, &[memory_context::delivery_ledger::DeliveryAck]) -> core::result::Result<alloc::vec::Vec<memory_context::delivery_lifecycle::AckOutcome>, memory_context::ContextError>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::current_attempt_id(&self, &memory_context::delivery_ledger::DeliveryId) -> core::option::Option<&memory_context::delivery_ledger::DeliveryAttemptId>
@@ -551,7 +552,11 @@ pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::mark_delivered(&mu
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::max_attempts(&self) -> u32
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::new(u32) -> core::result::Result<Self, memory_context::ContextError>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::record(&self, &memory_context::delivery_ledger::DeliveryId) -> core::option::Option<&memory_context::delivery_lifecycle::DeliveryRecord>
+pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::record_accepted(&mut self, &memory_context::delivery_ledger::DeliveryId, memory_domain::delivery_stage::AcceptedEvidence) -> core::result::Result<(), memory_context::ContextError>
+pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::record_applied(&mut self, &memory_context::delivery_ledger::DeliveryId, memory_domain::delivery_stage::AppliedEvidenceRef) -> core::result::Result<(), memory_context::ContextError>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::record_attempt(&mut self, memory_context::delivery_ledger::DeliveryAttempt) -> core::result::Result<(), memory_context::ContextError>
+pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::record_received(&mut self, &memory_context::delivery_ledger::DeliveryId, memory_domain::delivery_stage::ReceivedEvidence) -> core::result::Result<(), memory_context::ContextError>
+pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::stage_evidence(&self, &memory_context::delivery_ledger::DeliveryId) -> core::option::Option<&memory_context::delivery_lifecycle::DeliveryStageEvidence>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::state(&self, &memory_context::delivery_ledger::DeliveryId) -> core::option::Option<&memory_context::delivery_lifecycle::DeliveryState>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::supersede(&mut self, &memory_context::delivery_ledger::DeliveryId, memory_context::delivery_ledger::DeliveryId) -> core::result::Result<(), memory_context::ContextError>
 impl core::clone::Clone for memory_context::delivery_lifecycle::DeliveryLifecycle
@@ -592,8 +597,10 @@ pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::from(T) -> T
 pub struct memory_context::delivery_lifecycle::DeliveryRecord
 impl memory_context::delivery_lifecycle::DeliveryRecord
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::ack_count(&self) -> u64
+pub fn memory_context::delivery_lifecycle::DeliveryRecord::canonical_stage(&self) -> memory_domain::delivery_stage::DeliveryStage
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::current_attempt(&self) -> core::option::Option<&memory_context::delivery_ledger::DeliveryAttempt>
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::late_ack_count(&self) -> u64
+pub fn memory_context::delivery_lifecycle::DeliveryRecord::stage_evidence(&self) -> &memory_context::delivery_lifecycle::DeliveryStageEvidence
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::state(&self) -> &memory_context::delivery_lifecycle::DeliveryState
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::superseded_by(&self) -> core::option::Option<&memory_context::delivery_ledger::DeliveryId>
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::unknown_ack_count(&self) -> u64
@@ -632,6 +639,52 @@ impl<T> core::clone::CloneToUninit for memory_context::delivery_lifecycle::Deliv
 pub unsafe fn memory_context::delivery_lifecycle::DeliveryRecord::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_context::delivery_lifecycle::DeliveryRecord
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::from(T) -> T
+pub struct memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::accepted(&self) -> core::option::Option<&memory_domain::delivery_stage::AcceptedEvidence>
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::applied(&self) -> core::option::Option<&memory_domain::delivery_stage::AppliedEvidenceRef>
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::received(&self) -> core::option::Option<&memory_domain::delivery_stage::ReceivedEvidence>
+impl core::clone::Clone for memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::cmp::PartialEq for memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::eq(&self, &Self) -> bool
+impl core::default::Default for memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::default() -> Self
+impl core::fmt::Debug for memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Forget for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Freeze for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Move for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Send for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Sync for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Unpin for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::UnsafeUnpin for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::panic::unwind_safe::UnwindSafe for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl<T, U> core::convert::Into<U> for memory_context::delivery_lifecycle::DeliveryStageEvidence where U: core::convert::From<T>
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::delivery_lifecycle::DeliveryStageEvidence where U: core::convert::Into<T>
+pub type memory_context::delivery_lifecycle::DeliveryStageEvidence::Error = never
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::delivery_lifecycle::DeliveryStageEvidence where U: core::convert::TryFrom<T>
+pub type memory_context::delivery_lifecycle::DeliveryStageEvidence::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::delivery_lifecycle::DeliveryStageEvidence where T: core::clone::Clone
+pub type memory_context::delivery_lifecycle::DeliveryStageEvidence::Owned = T
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::clone_into(&self, &mut T)
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::delivery_lifecycle::DeliveryStageEvidence where T: 'static + ?core::marker::Sized
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::delivery_lifecycle::DeliveryStageEvidence where T: ?core::marker::Sized
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::delivery_lifecycle::DeliveryStageEvidence where T: ?core::marker::Sized
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::delivery_lifecycle::DeliveryStageEvidence where T: core::clone::Clone
+pub unsafe fn memory_context::delivery_lifecycle::DeliveryStageEvidence::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::from(T) -> T
 pub mod memory_context::observability
 pub enum memory_context::observability::SufficiencyOutcomeKind
 pub memory_context::observability::SufficiencyOutcomeKind::Conditional
@@ -836,6 +889,58 @@ impl<T> core::clone::CloneToUninit for memory_context::observability::DeliveryLi
 pub unsafe fn memory_context::observability::DeliveryLifecycleReport::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_context::observability::DeliveryLifecycleReport
 pub fn memory_context::observability::DeliveryLifecycleReport::from(T) -> T
+pub struct memory_context::observability::DeliveryStageReport
+pub memory_context::observability::DeliveryStageReport::abandoned: usize
+pub memory_context::observability::DeliveryStageReport::accepted: usize
+pub memory_context::observability::DeliveryStageReport::applied: usize
+pub memory_context::observability::DeliveryStageReport::delivered: usize
+pub memory_context::observability::DeliveryStageReport::expired: usize
+pub memory_context::observability::DeliveryStageReport::pending: usize
+pub memory_context::observability::DeliveryStageReport::received: usize
+pub memory_context::observability::DeliveryStageReport::rejected: usize
+pub memory_context::observability::DeliveryStageReport::superseded: usize
+pub memory_context::observability::DeliveryStageReport::unknown_deliveries: usize
+impl core::clone::Clone for memory_context::observability::DeliveryStageReport
+pub fn memory_context::observability::DeliveryStageReport::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::observability::DeliveryStageReport
+impl core::cmp::PartialEq for memory_context::observability::DeliveryStageReport
+pub fn memory_context::observability::DeliveryStageReport::eq(&self, &Self) -> bool
+impl core::default::Default for memory_context::observability::DeliveryStageReport
+pub fn memory_context::observability::DeliveryStageReport::default() -> Self
+impl core::fmt::Debug for memory_context::observability::DeliveryStageReport
+pub fn memory_context::observability::DeliveryStageReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::observability::DeliveryStageReport
+impl core::marker::Forget for memory_context::observability::DeliveryStageReport
+impl core::marker::Freeze for memory_context::observability::DeliveryStageReport
+impl core::marker::Move for memory_context::observability::DeliveryStageReport
+impl core::marker::Send for memory_context::observability::DeliveryStageReport
+impl core::marker::Sync for memory_context::observability::DeliveryStageReport
+impl core::marker::Unpin for memory_context::observability::DeliveryStageReport
+impl core::marker::UnsafeUnpin for memory_context::observability::DeliveryStageReport
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::observability::DeliveryStageReport
+impl core::panic::unwind_safe::UnwindSafe for memory_context::observability::DeliveryStageReport
+impl<T, U> core::convert::Into<U> for memory_context::observability::DeliveryStageReport where U: core::convert::From<T>
+pub fn memory_context::observability::DeliveryStageReport::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::observability::DeliveryStageReport where U: core::convert::Into<T>
+pub type memory_context::observability::DeliveryStageReport::Error = never
+pub fn memory_context::observability::DeliveryStageReport::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::observability::DeliveryStageReport where U: core::convert::TryFrom<T>
+pub type memory_context::observability::DeliveryStageReport::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::observability::DeliveryStageReport::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::observability::DeliveryStageReport where T: core::clone::Clone
+pub type memory_context::observability::DeliveryStageReport::Owned = T
+pub fn memory_context::observability::DeliveryStageReport::clone_into(&self, &mut T)
+pub fn memory_context::observability::DeliveryStageReport::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::observability::DeliveryStageReport where T: 'static + ?core::marker::Sized
+pub fn memory_context::observability::DeliveryStageReport::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::observability::DeliveryStageReport where T: ?core::marker::Sized
+pub fn memory_context::observability::DeliveryStageReport::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::observability::DeliveryStageReport where T: ?core::marker::Sized
+pub fn memory_context::observability::DeliveryStageReport::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::observability::DeliveryStageReport where T: core::clone::Clone
+pub unsafe fn memory_context::observability::DeliveryStageReport::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::observability::DeliveryStageReport
+pub fn memory_context::observability::DeliveryStageReport::from(T) -> T
 pub struct memory_context::observability::DimensionOmission
 pub memory_context::observability::DimensionOmission::count: usize
 pub memory_context::observability::DimensionOmission::dimension: alloc::string::String
@@ -923,6 +1028,7 @@ impl<T> core::convert::From<T> for memory_context::observability::ExclusionCount
 pub fn memory_context::observability::ExclusionCount::from(T) -> T
 pub fn memory_context::observability::build_budget_sufficiency_report(&memory_context::sufficiency_report::SufficiencyReport, &memory_context::ContextBudget, &memory_context::SelectionBudgetUsage, &[(&memory_context::ContextCandidate, &'static str)], &memory_context::SufficiencyAssessment, &[memory_context::CanonicalWatermark]) -> memory_context::observability::BudgetSufficiencyReport
 pub fn memory_context::observability::summarize_delivery_lifecycle(&memory_context::delivery_lifecycle::DeliveryLifecycle, &[memory_context::delivery_ledger::DeliveryId]) -> memory_context::observability::DeliveryLifecycleReport
+pub fn memory_context::observability::summarize_delivery_stages(&memory_context::delivery_lifecycle::DeliveryLifecycle, &[memory_context::delivery_ledger::DeliveryId]) -> memory_context::observability::DeliveryStageReport
 pub mod memory_context::orthogonal
 pub mod memory_context::orthogonal::cache_policy
 pub enum memory_context::orthogonal::cache_policy::CachePolicy
@@ -3019,6 +3125,7 @@ pub memory_context::ContextError::AcknowledgementVersionOutOfRange
 pub memory_context::ContextError::AcknowledgementVersionOutOfRange::current: u64
 pub memory_context::ContextError::AcknowledgementVersionOutOfRange::version: u64
 pub memory_context::ContextError::BaseVersionMismatch
+pub memory_context::ContextError::BatchFreshness(memory_domain::verified_batch::BatchFreshnessError)
 pub memory_context::ContextError::BudgetSummaryMismatch
 pub memory_context::ContextError::ByteBudgetExceeded
 pub memory_context::ContextError::ByteBudgetExceeded::actual: usize
@@ -3061,6 +3168,7 @@ pub memory_context::ContextError::InvalidBudget
 pub memory_context::ContextError::InvalidChangeSetId
 pub memory_context::ContextError::InvalidChangeSetStatus
 pub memory_context::ContextError::InvalidContextVersionId
+pub memory_context::ContextError::InvalidDeliveryStageTransition(memory_domain::delivery_stage::DeliveryTransitionError)
 pub memory_context::ContextError::InvalidEntryRevision
 pub memory_context::ContextError::InvalidOperation
 pub memory_context::ContextError::InvalidOperationId
@@ -4478,6 +4586,8 @@ pub fn memory_context::ContextCandidate::eq(&self, &Self) -> bool
 impl core::fmt::Debug for memory_context::ContextCandidate
 pub fn memory_context::ContextCandidate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for memory_context::ContextCandidate
+impl memory_domain::verified_batch::VerifiedItemDigest for memory_context::ContextCandidate
+pub fn memory_context::ContextCandidate::verified_item_digest(&self) -> alloc::string::String
 impl serde_core::ser::Serialize for memory_context::ContextCandidate
 pub fn memory_context::ContextCandidate::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<'de> serde_core::de::Deserialize<'de> for memory_context::ContextCandidate
@@ -5412,6 +5522,7 @@ pub fn memory_context::delivery_ledger::DeliveryLedger::from(T) -> T
 pub struct memory_context::DeliveryLifecycle
 impl memory_context::delivery_lifecycle::DeliveryLifecycle
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::can_retry(&self, &memory_context::delivery_ledger::DeliveryId) -> bool
+pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::canonical_stage(&self, &memory_context::delivery_ledger::DeliveryId) -> core::option::Option<memory_domain::delivery_stage::DeliveryStage>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::consume_ack(&mut self, &memory_context::delivery_ledger::DeliveryAck) -> core::result::Result<memory_context::delivery_lifecycle::AckOutcome, memory_context::ContextError>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::consume_acks(&mut self, &[memory_context::delivery_ledger::DeliveryAck]) -> core::result::Result<alloc::vec::Vec<memory_context::delivery_lifecycle::AckOutcome>, memory_context::ContextError>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::current_attempt_id(&self, &memory_context::delivery_ledger::DeliveryId) -> core::option::Option<&memory_context::delivery_ledger::DeliveryAttemptId>
@@ -5421,7 +5532,11 @@ pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::mark_delivered(&mu
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::max_attempts(&self) -> u32
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::new(u32) -> core::result::Result<Self, memory_context::ContextError>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::record(&self, &memory_context::delivery_ledger::DeliveryId) -> core::option::Option<&memory_context::delivery_lifecycle::DeliveryRecord>
+pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::record_accepted(&mut self, &memory_context::delivery_ledger::DeliveryId, memory_domain::delivery_stage::AcceptedEvidence) -> core::result::Result<(), memory_context::ContextError>
+pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::record_applied(&mut self, &memory_context::delivery_ledger::DeliveryId, memory_domain::delivery_stage::AppliedEvidenceRef) -> core::result::Result<(), memory_context::ContextError>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::record_attempt(&mut self, memory_context::delivery_ledger::DeliveryAttempt) -> core::result::Result<(), memory_context::ContextError>
+pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::record_received(&mut self, &memory_context::delivery_ledger::DeliveryId, memory_domain::delivery_stage::ReceivedEvidence) -> core::result::Result<(), memory_context::ContextError>
+pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::stage_evidence(&self, &memory_context::delivery_ledger::DeliveryId) -> core::option::Option<&memory_context::delivery_lifecycle::DeliveryStageEvidence>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::state(&self, &memory_context::delivery_ledger::DeliveryId) -> core::option::Option<&memory_context::delivery_lifecycle::DeliveryState>
 pub fn memory_context::delivery_lifecycle::DeliveryLifecycle::supersede(&mut self, &memory_context::delivery_ledger::DeliveryId, memory_context::delivery_ledger::DeliveryId) -> core::result::Result<(), memory_context::ContextError>
 impl core::clone::Clone for memory_context::delivery_lifecycle::DeliveryLifecycle
@@ -5509,8 +5624,10 @@ pub fn memory_context::observability::DeliveryLifecycleReport::from(T) -> T
 pub struct memory_context::DeliveryRecord
 impl memory_context::delivery_lifecycle::DeliveryRecord
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::ack_count(&self) -> u64
+pub fn memory_context::delivery_lifecycle::DeliveryRecord::canonical_stage(&self) -> memory_domain::delivery_stage::DeliveryStage
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::current_attempt(&self) -> core::option::Option<&memory_context::delivery_ledger::DeliveryAttempt>
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::late_ack_count(&self) -> u64
+pub fn memory_context::delivery_lifecycle::DeliveryRecord::stage_evidence(&self) -> &memory_context::delivery_lifecycle::DeliveryStageEvidence
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::state(&self) -> &memory_context::delivery_lifecycle::DeliveryState
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::superseded_by(&self) -> core::option::Option<&memory_context::delivery_ledger::DeliveryId>
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::unknown_ack_count(&self) -> u64
@@ -5549,6 +5666,104 @@ impl<T> core::clone::CloneToUninit for memory_context::delivery_lifecycle::Deliv
 pub unsafe fn memory_context::delivery_lifecycle::DeliveryRecord::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_context::delivery_lifecycle::DeliveryRecord
 pub fn memory_context::delivery_lifecycle::DeliveryRecord::from(T) -> T
+pub struct memory_context::DeliveryStageEvidence
+impl memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::accepted(&self) -> core::option::Option<&memory_domain::delivery_stage::AcceptedEvidence>
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::applied(&self) -> core::option::Option<&memory_domain::delivery_stage::AppliedEvidenceRef>
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::received(&self) -> core::option::Option<&memory_domain::delivery_stage::ReceivedEvidence>
+impl core::clone::Clone for memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::cmp::PartialEq for memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::eq(&self, &Self) -> bool
+impl core::default::Default for memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::default() -> Self
+impl core::fmt::Debug for memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Forget for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Freeze for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Move for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Send for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Sync for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::Unpin for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::marker::UnsafeUnpin for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl core::panic::unwind_safe::UnwindSafe for memory_context::delivery_lifecycle::DeliveryStageEvidence
+impl<T, U> core::convert::Into<U> for memory_context::delivery_lifecycle::DeliveryStageEvidence where U: core::convert::From<T>
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::delivery_lifecycle::DeliveryStageEvidence where U: core::convert::Into<T>
+pub type memory_context::delivery_lifecycle::DeliveryStageEvidence::Error = never
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::delivery_lifecycle::DeliveryStageEvidence where U: core::convert::TryFrom<T>
+pub type memory_context::delivery_lifecycle::DeliveryStageEvidence::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::delivery_lifecycle::DeliveryStageEvidence where T: core::clone::Clone
+pub type memory_context::delivery_lifecycle::DeliveryStageEvidence::Owned = T
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::clone_into(&self, &mut T)
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::delivery_lifecycle::DeliveryStageEvidence where T: 'static + ?core::marker::Sized
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::delivery_lifecycle::DeliveryStageEvidence where T: ?core::marker::Sized
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::delivery_lifecycle::DeliveryStageEvidence where T: ?core::marker::Sized
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::delivery_lifecycle::DeliveryStageEvidence where T: core::clone::Clone
+pub unsafe fn memory_context::delivery_lifecycle::DeliveryStageEvidence::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::delivery_lifecycle::DeliveryStageEvidence
+pub fn memory_context::delivery_lifecycle::DeliveryStageEvidence::from(T) -> T
+pub struct memory_context::DeliveryStageReport
+pub memory_context::DeliveryStageReport::abandoned: usize
+pub memory_context::DeliveryStageReport::accepted: usize
+pub memory_context::DeliveryStageReport::applied: usize
+pub memory_context::DeliveryStageReport::delivered: usize
+pub memory_context::DeliveryStageReport::expired: usize
+pub memory_context::DeliveryStageReport::pending: usize
+pub memory_context::DeliveryStageReport::received: usize
+pub memory_context::DeliveryStageReport::rejected: usize
+pub memory_context::DeliveryStageReport::superseded: usize
+pub memory_context::DeliveryStageReport::unknown_deliveries: usize
+impl core::clone::Clone for memory_context::observability::DeliveryStageReport
+pub fn memory_context::observability::DeliveryStageReport::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::observability::DeliveryStageReport
+impl core::cmp::PartialEq for memory_context::observability::DeliveryStageReport
+pub fn memory_context::observability::DeliveryStageReport::eq(&self, &Self) -> bool
+impl core::default::Default for memory_context::observability::DeliveryStageReport
+pub fn memory_context::observability::DeliveryStageReport::default() -> Self
+impl core::fmt::Debug for memory_context::observability::DeliveryStageReport
+pub fn memory_context::observability::DeliveryStageReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::observability::DeliveryStageReport
+impl core::marker::Forget for memory_context::observability::DeliveryStageReport
+impl core::marker::Freeze for memory_context::observability::DeliveryStageReport
+impl core::marker::Move for memory_context::observability::DeliveryStageReport
+impl core::marker::Send for memory_context::observability::DeliveryStageReport
+impl core::marker::Sync for memory_context::observability::DeliveryStageReport
+impl core::marker::Unpin for memory_context::observability::DeliveryStageReport
+impl core::marker::UnsafeUnpin for memory_context::observability::DeliveryStageReport
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::observability::DeliveryStageReport
+impl core::panic::unwind_safe::UnwindSafe for memory_context::observability::DeliveryStageReport
+impl<T, U> core::convert::Into<U> for memory_context::observability::DeliveryStageReport where U: core::convert::From<T>
+pub fn memory_context::observability::DeliveryStageReport::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::observability::DeliveryStageReport where U: core::convert::Into<T>
+pub type memory_context::observability::DeliveryStageReport::Error = never
+pub fn memory_context::observability::DeliveryStageReport::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::observability::DeliveryStageReport where U: core::convert::TryFrom<T>
+pub type memory_context::observability::DeliveryStageReport::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::observability::DeliveryStageReport::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::observability::DeliveryStageReport where T: core::clone::Clone
+pub type memory_context::observability::DeliveryStageReport::Owned = T
+pub fn memory_context::observability::DeliveryStageReport::clone_into(&self, &mut T)
+pub fn memory_context::observability::DeliveryStageReport::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::observability::DeliveryStageReport where T: 'static + ?core::marker::Sized
+pub fn memory_context::observability::DeliveryStageReport::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::observability::DeliveryStageReport where T: ?core::marker::Sized
+pub fn memory_context::observability::DeliveryStageReport::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::observability::DeliveryStageReport where T: ?core::marker::Sized
+pub fn memory_context::observability::DeliveryStageReport::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::observability::DeliveryStageReport where T: core::clone::Clone
+pub unsafe fn memory_context::observability::DeliveryStageReport::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::observability::DeliveryStageReport
+pub fn memory_context::observability::DeliveryStageReport::from(T) -> T
 pub struct memory_context::DimensionCoverage
 pub memory_context::DimensionCoverage::covered: usize
 pub memory_context::DimensionCoverage::dimension: memory_context::SufficiencyDimension
@@ -6397,6 +6612,45 @@ impl<T> core::clone::CloneToUninit for memory_context::SupersedeOutcome where T:
 pub unsafe fn memory_context::SupersedeOutcome::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_context::SupersedeOutcome
 pub fn memory_context::SupersedeOutcome::from(T) -> T
+pub struct memory_context::VerifiedContextBuilder
+impl memory_context::VerifiedContextBuilder
+pub fn memory_context::VerifiedContextBuilder::build_context(&self, memory_context::ContextIdentity, u64, memory_context::ContextBudget, memory_domain::verified_batch::VerifiedCandidateBatch<memory_context::ContextCandidate>, memory_domain::domain_value_objects::PermissionEpoch, memory_domain::domain_value_objects::ForgetFenceCursor) -> core::result::Result<memory_context::ContextBuildOutcome, memory_context::ContextError>
+pub fn memory_context::VerifiedContextBuilder::new(memory_domain::verified_batch::BatchSealVerifier, impl core::convert::Into<alloc::string::String>) -> Self
+impl core::clone::Clone for memory_context::VerifiedContextBuilder
+pub fn memory_context::VerifiedContextBuilder::clone(&self) -> Self
+impl core::fmt::Debug for memory_context::VerifiedContextBuilder
+pub fn memory_context::VerifiedContextBuilder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_context::VerifiedContextBuilder
+impl core::marker::Freeze for memory_context::VerifiedContextBuilder
+impl core::marker::Move for memory_context::VerifiedContextBuilder
+impl core::marker::Send for memory_context::VerifiedContextBuilder
+impl core::marker::Sync for memory_context::VerifiedContextBuilder
+impl core::marker::Unpin for memory_context::VerifiedContextBuilder
+impl core::marker::UnsafeUnpin for memory_context::VerifiedContextBuilder
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::VerifiedContextBuilder
+impl core::panic::unwind_safe::UnwindSafe for memory_context::VerifiedContextBuilder
+impl<T, U> core::convert::Into<U> for memory_context::VerifiedContextBuilder where U: core::convert::From<T>
+pub fn memory_context::VerifiedContextBuilder::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::VerifiedContextBuilder where U: core::convert::Into<T>
+pub type memory_context::VerifiedContextBuilder::Error = never
+pub fn memory_context::VerifiedContextBuilder::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::VerifiedContextBuilder where U: core::convert::TryFrom<T>
+pub type memory_context::VerifiedContextBuilder::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::VerifiedContextBuilder::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::VerifiedContextBuilder where T: core::clone::Clone
+pub type memory_context::VerifiedContextBuilder::Owned = T
+pub fn memory_context::VerifiedContextBuilder::clone_into(&self, &mut T)
+pub fn memory_context::VerifiedContextBuilder::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::VerifiedContextBuilder where T: 'static + ?core::marker::Sized
+pub fn memory_context::VerifiedContextBuilder::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::VerifiedContextBuilder where T: ?core::marker::Sized
+pub fn memory_context::VerifiedContextBuilder::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::VerifiedContextBuilder where T: ?core::marker::Sized
+pub fn memory_context::VerifiedContextBuilder::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::VerifiedContextBuilder where T: core::clone::Clone
+pub unsafe fn memory_context::VerifiedContextBuilder::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::VerifiedContextBuilder
+pub fn memory_context::VerifiedContextBuilder::from(T) -> T
 pub struct memory_context::VersionMetadata
 pub memory_context::VersionMetadata::actor_ref: memory_domain::ActorRef
 pub memory_context::VersionMetadata::budget_summary: memory_context::ContextBudgetSummary
@@ -6461,5 +6715,6 @@ pub fn memory_context::prepare_delivery_intent(memory_domain::OpaqueId, &memory_
 pub fn memory_context::select_within_budget(&memory_context::ContextIdentity, &memory_context::ContextBudget, alloc::vec::Vec<memory_context::ContextCandidate>) -> core::result::Result<memory_context::SelectionOutcome, memory_context::ContextError>
 pub fn memory_context::snapshot_hash(&[memory_context::ContextEntryVersion]) -> core::result::Result<alloc::string::String, memory_context::ContextError>
 pub fn memory_context::summarize_delivery_lifecycle(&memory_context::delivery_lifecycle::DeliveryLifecycle, &[memory_context::delivery_ledger::DeliveryId]) -> memory_context::observability::DeliveryLifecycleReport
+pub fn memory_context::summarize_delivery_stages(&memory_context::delivery_lifecycle::DeliveryLifecycle, &[memory_context::delivery_ledger::DeliveryId]) -> memory_context::observability::DeliveryStageReport
 pub fn memory_context::supersede_version(&memory_context::ContextVersion, memory_context::ContextVersionId, alloc::string::String, alloc::string::String) -> core::result::Result<memory_context::ContextVersion, memory_context::ContextError>
 pub fn memory_context::validate_snapshot(&memory_context::ContextSnapshot) -> core::result::Result<(), memory_context::ContextError>

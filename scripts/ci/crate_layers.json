@@ -33,6 +33,11 @@
       "reason": "Benchmark-only workspace package; excluded from architecture layering and public API snapshots."
     }
   },
+  "feature_policy_notes": [
+    "memory-authorization: `extended-policy` carries the break-glass, delegation, obligation, decision-cache and forget-fence snapshot surfaces. It is default-on so the default `cargo test --workspace --all-targets` run keeps executing the 71 acceptance tests behind it; `--no-default-features` still produces the reduced build. The Phase 1 PEP core and the fail-closed authorization invariants are compiled in both graphs.",
+    "bmcp-protocol: the dispatch surface is re-exported at the crate root (`bmcp_protocol::*`); the internal `coordination` module is private so the extraction adds no public API path.",
+    "memory-context: `orthogonal::cache_policy` and `orthogonal::thinking_view` are unconditional because RT-09/RT-10 are V3 freeze acceptance evidence recorded by scripts/ci/rt_gates.json, and the RT gate runner invokes `cargo test` without `--features`."
+  ],
   "rules": [
     {
       "id": "DEP-UP-01",

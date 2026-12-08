@@ -135,15 +135,42 @@ mod tests {
     struct StaticAuthority(PermissionEpoch);
     impl sealed::Sealed for StaticAuthority {}
     impl AuthorizationAuthority for StaticAuthority {
-        fn decide(&self, _: &AuthorizationRequest) -> Result<AuthorizationDecision, AuthorizationError> { Err(AuthorizationError::AuthorityUnavailable) }
-        fn revalidate(&self, _: &AuthorizationCapability, _: &AuthorizationTarget) -> Result<(), AuthorizationError> { Ok(()) }
-        fn permission_epoch_high_watermark(&self, _: &PolicyDomain) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> { Ok((self.0, InvalidationSeq::new(0))) }
-        fn is_decision_revoked(&self, _: &AuthorizationDecisionRef) -> Result<bool, AuthorizationError> { Ok(false) }
-        fn current_time(&self) -> Result<Timestamp, AuthorizationError> { Timestamp::new(NOW) }
+        fn decide(
+            &self,
+            _: &AuthorizationRequest,
+        ) -> Result<AuthorizationDecision, AuthorizationError> {
+            Err(AuthorizationError::AuthorityUnavailable)
+        }
+        fn revalidate(
+            &self,
+            _: &AuthorizationCapability,
+            _: &AuthorizationTarget,
+        ) -> Result<(), AuthorizationError> {
+            Ok(())
+        }
+        fn permission_epoch_high_watermark(
+            &self,
+            _: &PolicyDomain,
+        ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
+            Ok((self.0, InvalidationSeq::new(0)))
+        }
+        fn is_decision_revoked(
+            &self,
+            _: &AuthorizationDecisionRef,
+        ) -> Result<bool, AuthorizationError> {
+            Ok(false)
+        }
+        fn current_time(&self) -> Result<Timestamp, AuthorizationError> {
+            Timestamp::new(NOW)
+        }
     }
 
     fn fixture_capability(decision_id: &str, epoch: u64) -> AuthorizationCapability {
-        let scope_ref = ScopeRef { scope_id: OpaqueId::new("scope-A").unwrap(), scope_kind: ScopeKind::User, namespace_key: "test-ns".to_owned() };
+        let scope_ref = ScopeRef {
+            scope_id: OpaqueId::new("scope-A").unwrap(),
+            scope_kind: ScopeKind::User,
+            namespace_key: "test-ns".to_owned(),
+        };
         let decision = AuthorizationDecision::new(
             AuthorizationEffect::Allow,
             PrincipalRef::new("principal-1").unwrap(),
@@ -157,18 +184,24 @@ mod tests {
                 subject_digest: OpaqueId::new("a".repeat(64)).unwrap(),
                 issued_at: NOW.to_owned(),
                 decision_kind: AuthorizationDecisionKind::Approved,
-            }).unwrap(),
+            })
+            .unwrap(),
             PolicyRef::new("policy-1").unwrap(),
             AuthorizationAudience::new("memory-storage").unwrap(),
             Timestamp::new(NOW).unwrap(),
             Timestamp::new(LATER).unwrap(),
             true,
-        ).unwrap();
+        )
+        .unwrap();
         VerifiedAuthorization::from_authority_decision(decision).into_capability()
     }
 
     fn fixture_target() -> AuthorizationTarget {
-        let scope_ref = ScopeRef { scope_id: OpaqueId::new("scope-A").unwrap(), scope_kind: ScopeKind::User, namespace_key: "test-ns".to_owned() };
+        let scope_ref = ScopeRef {
+            scope_id: OpaqueId::new("scope-A").unwrap(),
+            scope_kind: ScopeKind::User,
+            namespace_key: "test-ns".to_owned(),
+        };
         AuthorizationTarget::new(
             PrincipalRef::new("principal-1").unwrap(),
             AuthorizationOperation::MemoryReadVersion,
@@ -179,13 +212,19 @@ mod tests {
     }
 
     fn fixture_domain(tenant: &str, grant: &str) -> PolicyDomain {
-        PolicyDomain::new(OpaqueId::new(tenant).unwrap(), OpaqueId::new(grant).unwrap(), IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap())
+        PolicyDomain::new(
+            OpaqueId::new(tenant).unwrap(),
+            OpaqueId::new(grant).unwrap(),
+            IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+        )
     }
 
     fn fixture_auth_ctx(policy_domain: Option<PolicyDomain>) -> AuthenticatedContext {
         AuthenticatedContext::authenticated(AuthenticatedContextData {
             actor_ref: ActorRef::new("principal-1").unwrap(),
-            producer_id: None, adapter_id: None, project_id: None,
+            producer_id: None,
+            adapter_id: None,
+            project_id: None,
             tenant_id: OpaqueId::new("tenant-1").unwrap(),
             environment: OpaqueId::new("prod").unwrap(),
             issuer_id: OpaqueId::new(I_DEV_BASELINE_ISSUER).unwrap(),
@@ -195,13 +234,20 @@ mod tests {
 
     fn fixture_scope_binding() -> ScopeBinding {
         let mut binding = ScopeBinding::default();
-        binding.set_tenant(OpaqueId::new("tenant-1").unwrap()).unwrap();
-        binding.set_environment(OpaqueId::new("prod").unwrap()).unwrap();
+        binding
+            .set_tenant(OpaqueId::new("tenant-1").unwrap())
+            .unwrap();
+        binding
+            .set_environment(OpaqueId::new("prod").unwrap())
+            .unwrap();
         binding
     }
 
     fn ok_claims() -> PayloadClaims {
-        PayloadClaims { tenant_id: Some(OpaqueId::new("tenant-1").unwrap()), ..PayloadClaims::default() }
+        PayloadClaims {
+            tenant_id: Some(OpaqueId::new("tenant-1").unwrap()),
+            ..PayloadClaims::default()
+        }
     }
 
     struct Harness {
@@ -232,13 +278,28 @@ mod tests {
             }
         }
 
-        fn eval(&self, target: &AuthorizationTarget, domain: &PolicyDomain, auth_ctx: &AuthenticatedContext, claims: &PayloadClaims, op: FenceOperation, mgmt: bool) -> Result<FenceAdmissionReceipt, PepCoreError> {
+        fn eval(
+            &self,
+            target: &AuthorizationTarget,
+            domain: &PolicyDomain,
+            auth_ctx: &AuthenticatedContext,
+            claims: &PayloadClaims,
+            op: FenceOperation,
+            mgmt: bool,
+        ) -> Result<FenceAdmissionReceipt, PepCoreError> {
             evaluate_pep_core(&PepCoreInput {
-                capability: &self.cap, target, domain, authority: &self.authority,
-                replay_guard: &self.replay_guard, authenticated_context: auth_ctx,
-                payload_claims: claims, scope_binding: &self.scope_binding,
+                capability: &self.cap,
+                target,
+                domain,
+                authority: &self.authority,
+                replay_guard: &self.replay_guard,
+                authenticated_context: auth_ctx,
+                payload_claims: claims,
+                scope_binding: &self.scope_binding,
                 required_dimensions: &RequiredDimensions::ENVIRONMENT_DEPENDENT,
-                forget_fence: &self.fence, fence_operation: op, management_metadata_permitted: mgmt,
+                forget_fence: &self.fence,
+                fence_operation: op,
+                management_metadata_permitted: mgmt,
             })
         }
     }
@@ -246,7 +307,15 @@ mod tests {
     #[test]
     fn pep_core_admits_valid_chain_and_returns_fence_receipt() {
         let h = Harness::new("pep-ok-1");
-        let receipt = h.eval(&h.target, &h.domain, &h.auth_ctx, &h.claims, FenceOperation::Read, false)
+        let receipt = h
+            .eval(
+                &h.target,
+                &h.domain,
+                &h.auth_ctx,
+                &h.claims,
+                FenceOperation::Read,
+                false,
+            )
             .expect("valid core PEP chain must succeed");
         assert_eq!(receipt.resource(), &h.target.resource);
         assert_eq!(receipt.operation(), FenceOperation::Read);
@@ -255,36 +324,125 @@ mod tests {
     #[test]
     fn pep_core_rejects_fence_and_binding_errors_without_burning_replay_guard() {
         let mut h = Harness::new("pep-fail-1");
-        h.fence.set_state(h.target.resource.clone(), ForgetFenceState::Active);
-        let bad_claims = PayloadClaims { tenant_id: Some(OpaqueId::new("tenant-other").unwrap()), ..PayloadClaims::default() };
+        h.fence
+            .set_state(h.target.resource.clone(), ForgetFenceState::Active);
+        let bad_claims = PayloadClaims {
+            tenant_id: Some(OpaqueId::new("tenant-other").unwrap()),
+            ..PayloadClaims::default()
+        };
 
-        let err = h.eval(&h.target, &h.domain, &h.auth_ctx, &bad_claims, FenceOperation::Read, false).unwrap_err();
+        let err = h
+            .eval(
+                &h.target,
+                &h.domain,
+                &h.auth_ctx,
+                &bad_claims,
+                FenceOperation::Read,
+                false,
+            )
+            .unwrap_err();
         assert!(matches!(err, PepCoreError::PayloadBinding(_)));
 
-        let err = h.eval(&h.target, &h.domain, &h.auth_ctx, &h.claims, FenceOperation::Read, false).unwrap_err();
-        assert_eq!(err, PepCoreError::ForgetFence(ForgetFenceError::ForgetFenceActive));
+        let err = h
+            .eval(
+                &h.target,
+                &h.domain,
+                &h.auth_ctx,
+                &h.claims,
+                FenceOperation::Read,
+                false,
+            )
+            .unwrap_err();
+        assert_eq!(
+            err,
+            PepCoreError::ForgetFence(ForgetFenceError::ForgetFenceActive)
+        );
 
-        h.fence.set_state(h.target.resource.clone(), ForgetFenceState::Inactive);
-        assert!(h.eval(&h.target, &h.domain, &h.auth_ctx, &h.claims, FenceOperation::Read, false).is_ok());
+        h.fence
+            .set_state(h.target.resource.clone(), ForgetFenceState::Inactive);
+        assert!(h
+            .eval(
+                &h.target,
+                &h.domain,
+                &h.auth_ctx,
+                &h.claims,
+                FenceOperation::Read,
+                false
+            )
+            .is_ok());
     }
 
     #[test]
-    fn pep_core_rejects_cross_object_missing_domain_and_op_mismatches_without_burning_replay_guard() {
+    fn pep_core_rejects_cross_object_missing_domain_and_op_mismatches_without_burning_replay_guard()
+    {
         let h = Harness::new("pep-cross-1");
         let missing_domain_ctx = fixture_auth_ctx(None);
-        assert_eq!(h.eval(&h.target, &h.domain, &missing_domain_ctx, &h.claims, FenceOperation::Read, false).unwrap_err(), PepCoreError::CrossObjectBindingMismatch);
+        assert_eq!(
+            h.eval(
+                &h.target,
+                &h.domain,
+                &missing_domain_ctx,
+                &h.claims,
+                FenceOperation::Read,
+                false
+            )
+            .unwrap_err(),
+            PepCoreError::CrossObjectBindingMismatch
+        );
 
-        for bad_domain in [fixture_domain("tenant-foreign", "grant-1"), fixture_domain("tenant-1", "grant-other")] {
-            assert_eq!(h.eval(&h.target, &bad_domain, &h.auth_ctx, &h.claims, FenceOperation::Read, false).unwrap_err(), PepCoreError::CrossObjectBindingMismatch);
+        for bad_domain in [
+            fixture_domain("tenant-foreign", "grant-1"),
+            fixture_domain("tenant-1", "grant-other"),
+        ] {
+            assert_eq!(
+                h.eval(
+                    &h.target,
+                    &bad_domain,
+                    &h.auth_ctx,
+                    &h.claims,
+                    FenceOperation::Read,
+                    false
+                )
+                .unwrap_err(),
+                PepCoreError::CrossObjectBindingMismatch
+            );
         }
         let mut foreign_target = fixture_target();
         foreign_target.expected_principal = PrincipalRef::new("principal-foreign").unwrap();
-        assert_eq!(h.eval(&foreign_target, &h.domain, &h.auth_ctx, &h.claims, FenceOperation::Read, false).unwrap_err(), PepCoreError::CrossObjectBindingMismatch);
+        assert_eq!(
+            h.eval(
+                &foreign_target,
+                &h.domain,
+                &h.auth_ctx,
+                &h.claims,
+                FenceOperation::Read,
+                false
+            )
+            .unwrap_err(),
+            PepCoreError::CrossObjectBindingMismatch
+        );
 
-        for (op, mgmt) in [(FenceOperation::ManagementMetadata, false), (FenceOperation::ManagementMetadata, true), (FenceOperation::Read, true)] {
-            assert_eq!(h.eval(&h.target, &h.domain, &h.auth_ctx, &h.claims, op, mgmt).unwrap_err(), PepCoreError::CrossObjectBindingMismatch);
+        for (op, mgmt) in [
+            (FenceOperation::ManagementMetadata, false),
+            (FenceOperation::ManagementMetadata, true),
+            (FenceOperation::Read, true),
+        ] {
+            assert_eq!(
+                h.eval(&h.target, &h.domain, &h.auth_ctx, &h.claims, op, mgmt)
+                    .unwrap_err(),
+                PepCoreError::CrossObjectBindingMismatch
+            );
         }
 
-        assert!(h.eval(&h.target, &h.domain, &h.auth_ctx, &h.claims, FenceOperation::Read, false).is_ok());
+        assert!(h
+            .eval(
+                &h.target,
+                &h.domain,
+                &h.auth_ctx,
+                &h.claims,
+                FenceOperation::Read,
+                false
+            )
+            .is_ok());
     }
 }

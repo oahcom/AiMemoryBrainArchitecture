@@ -103,7 +103,9 @@ impl VerifiedReadContext {
             }
 
             let suppressed = fenced.contains(candidate.memory_id.as_str())
-                || checkpoint.suppressed_memory_ids.contains(&candidate.memory_id)
+                || checkpoint
+                    .suppressed_memory_ids
+                    .contains(&candidate.memory_id)
                 || candidate.permission_epoch != *current_permission_epoch;
             if suppressed {
                 newly_suppressed.push(candidate.memory_id.clone());
@@ -125,7 +127,11 @@ impl VerifiedReadContext {
         )
         .map_err(|_| VerifiedSuppressionError::VerifiedRead(VerifiedReadError::InvalidTenant))?;
 
-        Ok(VerifiedCandidateBatch::seal(seal_authority, stamp, admitted))
+        Ok(VerifiedCandidateBatch::seal(
+            seal_authority,
+            stamp,
+            admitted,
+        ))
     }
 }
 
@@ -179,10 +185,17 @@ mod tests {
             schema_version: None,
             has_gap: false,
         };
-        let raw = [mk(FTS5_ID, IndexPartitionKind::Fts5), mk(VECTOR_ID, IndexPartitionKind::Vector)];
+        let raw = [
+            mk(FTS5_ID, IndexPartitionKind::Fts5),
+            mk(VECTOR_ID, IndexPartitionKind::Vector),
+        ];
         let watermarks = convert_persisted_watermarks(&raw, &auth, &StandardRegistry).unwrap();
         VerifiedReadContext::verify_with_partitions(
-            &req, &auth, &watermarks, (FTS5_ID, VECTOR_ID), &StandardRegistry,
+            &req,
+            &auth,
+            &watermarks,
+            (FTS5_ID, VECTOR_ID),
+            &StandardRegistry,
         )
         .unwrap()
     }
@@ -222,9 +235,15 @@ mod tests {
         assert_eq!(batch.len(), 1);
         assert_eq!(batch.items()[0].memory_id, "m-keep");
         assert!(checkpoint.suppressed_memory_ids.contains("m-fenced"));
-        assert_eq!(checkpoint.observed_fence_cursor, Some(ForgetFenceCursor::new(10)));
+        assert_eq!(
+            checkpoint.observed_fence_cursor,
+            Some(ForgetFenceCursor::new(10))
+        );
 
-        assert_eq!(batch.revalidate_freshness(PermissionEpoch::new(2), ForgetFenceCursor::new(10)), Ok(()));
+        assert_eq!(
+            batch.revalidate_freshness(PermissionEpoch::new(2), ForgetFenceCursor::new(10)),
+            Ok(())
+        );
         assert_eq!(
             batch.revalidate_freshness(PermissionEpoch::new(3), ForgetFenceCursor::new(10)),
             Err(BatchFreshnessError::PermissionEpochStale {
@@ -278,7 +297,10 @@ mod tests {
         let err = ctx
             .admit_verified_batch(&candidates, &mut checkpoint, &authority, &seal_authority)
             .unwrap_err();
-        assert_eq!(err, VerifiedSuppressionError::VerifiedRead(VerifiedReadError::CandidateTenantMismatch));
+        assert_eq!(
+            err,
+            VerifiedSuppressionError::VerifiedRead(VerifiedReadError::CandidateTenantMismatch)
+        );
         assert_eq!(checkpoint, original);
     }
 

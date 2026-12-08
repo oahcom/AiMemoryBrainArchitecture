@@ -591,6 +591,9 @@ pub fn memory_event_store::publication_fence::FenceLookupError::from(T) -> T
 pub struct memory_event_store::publication_fence::FenceProjection
 pub memory_event_store::publication_fence::FenceProjection::d_fence_generation: u64
 pub memory_event_store::publication_fence::FenceProjection::i_permission_epoch: u64
+impl memory_event_store::publication_fence::FenceProjection
+pub fn memory_event_store::publication_fence::FenceProjection::forget_fence_generation(&self) -> memory_domain::domain_value_objects::ForgetFenceGeneration
+pub const fn memory_event_store::publication_fence::FenceProjection::permission_epoch(&self) -> memory_domain::domain_value_objects::PermissionEpoch
 impl core::clone::Clone for memory_event_store::publication_fence::FenceProjection
 pub fn memory_event_store::publication_fence::FenceProjection::clone(&self) -> Self
 impl core::cmp::Eq for memory_event_store::publication_fence::FenceProjection
