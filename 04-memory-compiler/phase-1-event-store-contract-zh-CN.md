@@ -61,7 +61,7 @@ document_metadata:
 
 Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody 边界。`Accepted` 语义表示：Event 元数据、声明的 Payload 引用与摘要、经过认证的幂等身份、确定性 `AcceptedReceipt`、初始 `Pending` 处理状态以及一条可恢复的 Compile Intent Outbox 记录已在同一个原子事务中持久提交。`Accepted` **严禁**被解释为已完成编译（Compiled）、验证（Verified）、索引（Indexed）或权威入库（Canonical）。
 
-每条入口提交**必须**携带显式 `scope`、已认证的 `producer_actor_ref`、`payload_ref`、`payload_digest` 与 `idempotency_key`。Phase 1 SQLite 档案将幂等身份定义为 `(producer_actor_ref, idempotency_key)`，服从跨域幂等命名空间契约（`accepted-receipt-and-idempotency-contract.md`，`#3119`）。在执行任何新追加或返回 Receipt 重放之前，**必须**先完成 Scope 授权校验。
+每条入口提交**必须**携带显式 `scope`、已认证的 `producer_actor_ref`、`payload_ref`、`payload_digest`、`idempotency_key` 与可验证的 `origin_timestamp_utc`（RFC 3339 UTC 时间戳；缺失或格式无效的提交**必须**在追加前 Fail-Closed 拒绝）。Phase 1 SQLite 档案将幂等身份定义为 `(producer_actor_ref, idempotency_key)`，服从跨域幂等命名空间契约（`accepted-receipt-and-idempotency-contract.md`，`#3119`）。在执行任何新追加或返回 Receipt 重放之前，**必须**先完成 Scope 授权校验。
 
 文件型 Phase 1 SQLite Adapter **必须**启用 `journal_mode=WAL`、`synchronous=FULL`、`foreign_keys=ON` 与 5 秒 `busy_timeout`；内存模式保留 SQLite 内存 Journal 语义用于隔离测试。启动初始化会在事务中为历史已接收但缺失意图记录的 Event 补齐 Compile Intent Outbox 记录，且不得篡改原 Event Identity 或 `accepted_at`。
 
@@ -86,9 +86,9 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 | 起始状态 | 触发条件 | 目标状态 / 结果 | 原子性与副作用规则 |
 | --- | --- | --- | --- |
 | `RECEIVED` | 获取 `BEGIN IMMEDIATE` 事务并校验去重账本、Tombstone 与保留下界 | `DEDUP_CHECKED` | Scope 已预先授权；此时尚未写入任何状态 |
-| `RECEIVED` | 获取写锁超时（`SQLITE_BUSY`）或提交前 I/O 失败 | `APPEND_FAILED` | 返回 `STORAGE_BUSY_RETRYABLE` 或存储错误；零 Receipt |
+| `RECEIVED` | 获取写锁超时（`SQLITE_BUSY`）或提交前 I/O 失败 | `APPEND_FAILED` | 锁争用返回 `STORAGE_BUSY_RETRYABLE`，提交前/落盘 I/O 失败返回 `STORAGE_IO_FAILURE`；零 Receipt |
 | `DEDUP_CHECKED` | 键不存在、处于保留窗口内、无 Tombstone；原子写入并提交成功 | `DURABLY_APPENDED` | 单一 `BEGIN IMMEDIATE` 事务原子写入 Event + Receipt + Outbox + `commit_watermark` |
-| `DEDUP_CHECKED` | 键不存在，但提交或落盘 fsync 失败 | `APPEND_FAILED` | 原子回滚；`commit_watermark` 不变；零 Receipt |
+| `DEDUP_CHECKED` | 键不存在，但提交或落盘 fsync 失败 | `APPEND_FAILED` | 原子回滚并返回 `STORAGE_IO_FAILURE`；`commit_watermark` 不变；零 Receipt |
 | `DEDUP_CHECKED` | 键已存在 + `payload_digest` 一致 + 无 Tombstone + 位于保留窗口内 | `DUPLICATE_REPLAYED` | 原样返回原 `AcceptedReceipt`；不新增 Outbox 记录 |
 | `DEDUP_CHECKED` | 键已存在 + `payload_digest` 不一致 + 无 Tombstone | `IDEMPOTENCY_CONFLICT` | 返回 `IDEMPOTENCY_CONFLICT` 拒绝；零状态变更 |
 | `DEDUP_CHECKED` | 键或时间戳早于 `dedup_retention_lower_bound` | `IDEMPOTENCY_WINDOW_EXPIRED` | 返回 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝；严禁静默重插 |
@@ -127,7 +127,7 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 Event Store **必须**维护显式持久化的 `dedup_retention_lower_bound`（绑定单调 `commit_watermark` 与 UTC 时间下界）：
 
 - 位于或高于 `dedup_retention_lower_bound` 的记录**必须**保持可查询，用于精确去重与 `AcceptedReceipt` 重建。
-- 任何携带显式重放/来源时间戳或序号且严格早于 `dedup_retention_lower_bound`、同时在活跃去重账本中缺失的请求，**必须**以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝，绝不得静默重新追加。
+- 由于第 1 节已强制要求每条入口提交携带 `origin_timestamp_utc`，任何 `origin_timestamp_utc` 严格早于 `dedup_retention_lower_bound` 且在活跃去重账本中缺失的提交，**必须**以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝，彻底闭合清理后重放伪装为新提交的漏洞。
 - 保留清理**严禁**在备份/重放窗口尚未关闭前删除执行 `FORGOTTEN_TOMBSTONE` 抑制所需的 Forget Tombstone 标记。
 
 ## 7. 负向 Fail-Closed 一致性测试向量

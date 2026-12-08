@@ -61,7 +61,7 @@ document_metadata:
 
 The Event Store is the durable ingress custody boundary for source Events in `04-memory-compiler`. An `Accepted` outcome means that Event metadata, declared payload reference and digest, authenticated idempotency identity, deterministic `AcceptedReceipt`, initial `Pending` processing state, and one recoverable compile-intent outbox row have been durably committed in a single atomic transaction. `Accepted` **MUST NOT** be interpreted as compiled, verified, indexed, or canonical.
 
-Every ingress submission **MUST** carry explicit `scope`, authenticated `producer_actor_ref`, `payload_ref`, `payload_digest`, and `idempotency_key`. The Phase 1 SQLite profile defines the idempotency identity as the tuple `(producer_actor_ref, idempotency_key)` under the cross-domain idempotency namespace contract (`accepted-receipt-and-idempotency-contract.md`, `#3119`). Scope authorization **MUST** be verified before any new append or receipt replay is returned.
+Every ingress submission **MUST** carry explicit `scope`, authenticated `producer_actor_ref`, `payload_ref`, `payload_digest`, `idempotency_key`, and a verifiable `origin_timestamp_utc` (RFC 3339 UTC timestamp; submissions missing or carrying a malformed `origin_timestamp_utc` **MUST** fail closed prior to append). The Phase 1 SQLite profile defines the idempotency identity as the tuple `(producer_actor_ref, idempotency_key)` under the cross-domain idempotency namespace contract (`accepted-receipt-and-idempotency-contract.md`, `#3119`). Scope authorization **MUST** be verified before any new append or receipt replay is returned.
 
 The file-backed Phase 1 SQLite adapter **MUST** operate with `journal_mode=WAL`, `synchronous=FULL`, `foreign_keys=ON`, and a 5-second `busy_timeout`; in-memory mode retains SQLite in-memory journal semantics for isolated testing. Startup initialization transactionally backfills missing compile-intent outbox rows for previously accepted events without mutating original event identity or `accepted_at`.
 
@@ -86,9 +86,9 @@ The ingress lifecycle comprises **4 progression states** on the happy path and *
 | From State | Trigger / Condition | Next State / Outcome | Atomicity & Side-Effect Rule |
 | --- | --- | --- | --- |
 | `RECEIVED` | Acquire `BEGIN IMMEDIATE` tx and inspect dedup + tombstone + retention floor | `DEDUP_CHECKED` | Scope already authorized; no state mutated yet |
-| `RECEIVED` | Lock acquisition timeout (`SQLITE_BUSY`) or pre-commit I/O failure | `APPEND_FAILED` | Emit `STORAGE_BUSY_RETRYABLE` or storage error; zero receipt |
+| `RECEIVED` | Lock acquisition timeout (`SQLITE_BUSY`) or pre-commit I/O failure | `APPEND_FAILED` | Emit `STORAGE_BUSY_RETRYABLE` (lock contention) or `STORAGE_IO_FAILURE` (pre-commit/fsync I/O failure); zero receipt |
 | `DEDUP_CHECKED` | Key absent, within retention window, not tombstoned; atomic insert + commit succeeds | `DURABLY_APPENDED` | Single `BEGIN IMMEDIATE` tx writes event + receipt + outbox + `commit_watermark` |
-| `DEDUP_CHECKED` | Key absent, commit or disk fsync fails | `APPEND_FAILED` | Atomic rollback; `commit_watermark` unchanged; zero receipt |
+| `DEDUP_CHECKED` | Key absent, commit or disk fsync fails | `APPEND_FAILED` | Atomic rollback; emit `STORAGE_IO_FAILURE`; `commit_watermark` unchanged; zero receipt |
 | `DEDUP_CHECKED` | Key present + identical `payload_digest` + not tombstoned + within retention window | `DUPLICATE_REPLAYED` | Return original `AcceptedReceipt` unchanged; zero new outbox rows |
 | `DEDUP_CHECKED` | Key present + differing `payload_digest` + not tombstoned | `IDEMPOTENCY_CONFLICT` | Reject with `IDEMPOTENCY_CONFLICT`; zero mutation |
 | `DEDUP_CHECKED` | Key/timestamp older than `dedup_retention_lower_bound` | `IDEMPOTENCY_WINDOW_EXPIRED` | Fail-closed with `IDEMPOTENCY_WINDOW_EXPIRED`; never silent re-append |
@@ -127,7 +127,7 @@ If the process crashes, restarts, or loses the client transport after `DURABLY_A
 The Event Store **MUST** maintain an explicit, persisted `dedup_retention_lower_bound` (anchored to monotonic `commit_watermark` and UTC timestamp floor):
 
 - Entries at or above `dedup_retention_lower_bound` **MUST** remain queryable for exact deduplication and `AcceptedReceipt` reconstruction.
-- Any incoming submission carrying an explicit replay/origin timestamp or sequence strictly below `dedup_retention_lower_bound` whose key is absent from the active dedup ledger **MUST** fail closed with `IDEMPOTENCY_WINDOW_EXPIRED` rather than silently appending a duplicate event.
+- Because `origin_timestamp_utc` is mandatory on every ingress submission (Section 1), any submission whose `origin_timestamp_utc` is strictly below `dedup_retention_lower_bound` (and whose key is absent from the active dedup ledger) **MUST** fail closed with `IDEMPOTENCY_WINDOW_EXPIRED` — closing the replay-after-pruning gap so an expired replay can never be silently appended as a new event.
 - Retention pruning **MUST NEVER** delete Forget Tombstone markers required to enforce `FORGOTTEN_TOMBSTONE` suppression while backup/replay windows remain open.
 
 ## 7. Negative Fail-Closed Conformance Vectors
