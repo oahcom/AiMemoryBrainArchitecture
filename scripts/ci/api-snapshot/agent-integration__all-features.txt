@@ -1,5 +1,6 @@
 # public-api-snapshot generator=0.53.0 rustc=rustc 1.102.0-nightly (2be539647 2026-11-29) target=x86_64-unknown-linux-gnu features=all-features
 pub mod agent_integration
+pub use agent_integration::ForgetFenceCurrentnessCarrier
 pub mod agent_integration::applied_attestation
 pub enum agent_integration::applied_attestation::AttestationError
 pub agent_integration::applied_attestation::AttestationError::DigestMismatch
@@ -1810,6 +1811,8 @@ pub agent_integration::ApplyOutcome::AlreadyApplied
 pub agent_integration::ApplyOutcome::AlreadyMaterializedLocally
 pub agent_integration::ApplyOutcome::Applied
 pub agent_integration::ApplyOutcome::MaterializedLocally
+impl agent_integration::ApplyOutcome
+pub const fn agent_integration::ApplyOutcome::is_authoritative_g_applied(self) -> bool
 impl core::clone::Clone for agent_integration::ApplyOutcome
 pub fn agent_integration::ApplyOutcome::clone(&self) -> Self
 impl core::cmp::Eq for agent_integration::ApplyOutcome
@@ -2865,8 +2868,11 @@ pub type agent_integration::applied_attestation::DeliveryIdentity::Output = T
 pub struct agent_integration::DeliveryPayload
 impl agent_integration::DeliveryPayload
 pub fn agent_integration::DeliveryPayload::content(&self) -> &str
+pub fn agent_integration::DeliveryPayload::forget_fence_currentness(&self) -> core::option::Option<&memory_context::applied_ledger::ForgetFenceCurrentnessCarrier>
 pub fn agent_integration::DeliveryPayload::from_snapshot(&memory_context::ContextSnapshot) -> core::result::Result<Self, agent_integration::AdapterError>
+pub fn agent_integration::DeliveryPayload::require_forget_fence_currentness(&self, &str, u64) -> core::result::Result<&memory_context::applied_ledger::ForgetFenceCurrentnessCarrier, agent_integration::AdapterError>
 pub fn agent_integration::DeliveryPayload::version(&self) -> u64
+pub fn agent_integration::DeliveryPayload::with_forget_fence_currentness(self, memory_context::applied_ledger::ForgetFenceCurrentnessCarrier) -> core::result::Result<Self, agent_integration::AdapterError>
 impl core::clone::Clone for agent_integration::DeliveryPayload
 pub fn agent_integration::DeliveryPayload::clone(&self) -> Self
 impl core::cmp::Eq for agent_integration::DeliveryPayload

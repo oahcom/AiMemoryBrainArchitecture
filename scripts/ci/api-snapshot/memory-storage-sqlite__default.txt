@@ -443,6 +443,13 @@ pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::
 pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::load_version(&self, &memory_domain::OpaqueId) -> core::result::Result<memory_storage_sqlite::context_version_store::ImmutableContextVersion, memory_storage_sqlite::context_version_store::ContextVersionStoreError>
 pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, memory_storage_sqlite::context_version_store::ContextVersionStoreError>
 pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::record_forget_fence(&mut self, &str, &str, u64) -> core::result::Result<(), memory_storage_sqlite::context_version_store::ContextVersionStoreError>
+impl memory_storage::applied_ledger::AppliedLedgerStore for memory_storage_sqlite::context_version_store::SqliteContextVersionStore
+pub type memory_storage_sqlite::context_version_store::SqliteContextVersionStore::Error = memory_storage_sqlite::context_version_store::ContextVersionStoreError
+pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::commit_applied_decision(&mut self, &memory_storage::applied_ledger::AppliedDecisionCommit, &str, &str) -> core::result::Result<memory_storage::applied_ledger::AppliedPersistOutcome, Self::Error>
+pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::conflict_count(&self, &str) -> core::result::Result<u64, Self::Error>
+pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::read_applied_receipt(&self, &str) -> core::result::Result<core::option::Option<memory_storage::applied_ledger::AppliedReceipt>, Self::Error>
+pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::read_unresolved_outcome(&self, &str) -> core::result::Result<core::option::Option<memory_storage::applied_ledger::AppliedUnresolvedCommit>, Self::Error>
+pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::record_unresolved_outcome(&mut self, &memory_storage::applied_ledger::AppliedUnresolvedCommit, &str) -> core::result::Result<(), Self::Error>
 impl core::marker::Forget for memory_storage_sqlite::context_version_store::SqliteContextVersionStore
 impl !core::marker::Freeze for memory_storage_sqlite::context_version_store::SqliteContextVersionStore
 impl core::marker::Move for memory_storage_sqlite::context_version_store::SqliteContextVersionStore
