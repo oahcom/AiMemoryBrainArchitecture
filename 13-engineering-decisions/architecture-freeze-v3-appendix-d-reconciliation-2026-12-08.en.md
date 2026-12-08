@@ -43,7 +43,7 @@ Cargo line references below identify the manifest evidence checked for this reco
 
 | # | Dependency edge | Evidence | Disposition |
 |---|---|---|---|
-| A1 | `agent-integration -> memory-runtime` | Sole `DEP-UP-04` exception at `crate_layers.json:77-92`; not declared in `crates/agent-integration/Cargo.toml:11-14` | `SUPERSEDED`: rule conflict only; retain the V3 target requirement |
+| A1 | `agent-integration -> memory-runtime` | Sole `DEP-UP-04` exception at `crate_layers.json:76-93`; not declared in `crates/agent-integration/Cargo.toml:11-14` | `SUPERSEDED`: rule conflict only; retain the V3 target requirement |
 
 ### Group B — twelve legacy baseline conflicts/omissions (12)
 
@@ -77,7 +77,7 @@ Non-conflict checks: `memory-compiler -> memory-event-store` is a normal product
 ### 2.1 Edge-by-edge reconciliation notes
 
 - **A1 — `agent-integration -> memory-runtime`**
-  - Rule evidence: `scripts/ci/crate_layers.json:77-92`; this is the only edge in `DEP-UP-04.exceptions`.
+  - Rule evidence: `scripts/ci/crate_layers.json:76-93`; this is the only edge in `DEP-UP-04.exceptions`.
   - Manifest evidence: `crates/agent-integration/Cargo.toml:11-14` does not declare this production dependency.
   - The disposition resolves only the rule conflict; it does not claim that the Cargo production edge has landed.
   - The V3 target remains unchanged and future implementation remains subject to its existing approval and acceptance.

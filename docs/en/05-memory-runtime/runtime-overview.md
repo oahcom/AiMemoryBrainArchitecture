@@ -148,6 +148,7 @@ Cross-user/Agent/instance/task/environment negative Recall; assert Scope predica
 `memory-storage::IndexWatermark` is the persisted Storage-side watermark. `memory-runtime::DerivedIndexWatermark` is the Runtime-owned verified-read type used by `VerifiedReadContext` and freshness enforcement. Keep the types distinct: one explicit, auditable, pure conversion boundary must preserve projection identity, generation, gaps, and unknown states. Conversion does not grant authority, fill missing values, or prove Forget completion. Runtime owns the derived type and its validation semantics; Storage owns only the persisted representation.
 
 The crate-layer JSON is a CI implementation rule source, not a replacement for the V3 frozen dependency matrix. Its sole `DEP-UP-04` exception is `agent-integration -> memory-runtime`; the exception does not itself declare a Cargo dependency.
+
 D canonical schema/lifecycle, canonical commit and Forget-fence authority; E compilation and derived-index projection/publication; F local IndexWatermark/invalidation-generation maintenance; G Context contract; H authenticated protocol; I identity, Scope, Permission, revocation and global Forget policy/completion; storage/observability infrastructure.
 
 ## 18. Open Questions

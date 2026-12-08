@@ -268,8 +268,6 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | 事件接入、编译阶段、溯源信息与发布准入 | memory-compiler | memory-compiler src/lib.rs: accepted_event_from | IMPLEMENTED |
 | 持久化事件接收与处理状态 | memory-event-store | memory-event-store src/lib.rs: EventStore | PARTIAL |
 | 规范记忆持久化与提交生命周期 | memory-store, memory-storage, memory-storage-sqlite | memory-store src/lib.rs: MemoryStore | PARTIAL |
-工作区映射说明：实现清单为 14 个 Rust crate，另有仅用于基准测试的 `benchmarks/brain-bench` 软件包。该 benchmark 软件包不计入 14-crate 分层数量；此映射属于实现证据，不构成额外架构权威。
-
 | 事件持久化、负载恢复与权威 Forget Fence | memory-event-store-sqlite | memory-event-store-sqlite src/lib.rs: SqliteEventStore | PARTIAL |
 | Runtime 检索、验证读取新鲜度与激活策略 | memory-runtime | memory-runtime src/verified_read.rs: DerivedIndexWatermark | PARTIAL |
 | 有作用域、带版本的上下文、预算与充分性报告 | memory-context | memory-context src/lib.rs: ContextSnapshot | IMPLEMENTED |
@@ -277,6 +275,8 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | BMCP 协议验证、分发与统一 1.2.17 信封 | bmcp-protocol, bmcp-server | bmcp-protocol src/unified_1_2_17.rs: validate_unified_1_2_17_envelope | IMPLEMENTED |
 | 授权、作用域与权限决策 | memory-authorization | memory-authorization src/lib.rs: AuthorizationDecision | PARTIAL |
 | CLI 集成与端到端纵向切片执行 | brain-cli | brain-cli src/main.rs | IMPLEMENTED |
+
+工作区映射说明：实现清单为 14 个 Rust crate，另有仅用于基准测试的 `benchmarks/brain-bench` 软件包。该 benchmark 软件包不计入 14-crate 分层数量；此映射属于实现证据，不构成额外架构权威。
 
 ## 11. 偏差
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01

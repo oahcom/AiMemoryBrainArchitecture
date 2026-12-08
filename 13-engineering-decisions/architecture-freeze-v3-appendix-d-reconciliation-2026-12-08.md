@@ -43,7 +43,7 @@ document_metadata:
 
 | # | 依赖边 | 证据 | 裁定 |
 |---|---|---|---|
-| A1 | `agent-integration -> memory-runtime` | `crate_layers.json:77-92` 的 `DEP-UP-04` 唯一例外；`crates/agent-integration/Cargo.toml:11-14` 当前未声明 | `SUPERSEDED`：仅规则冲突已解决；V3 目标要求保留 |
+| A1 | `agent-integration -> memory-runtime` | `crate_layers.json:76-93` 的 `DEP-UP-04` 唯一例外；`crates/agent-integration/Cargo.toml:11-14` 当前未声明 | `SUPERSEDED`：仅规则冲突已解决；V3 目标要求保留 |
 
 ### B 组：十二项旧基线冲突/漏登（12）
 
@@ -77,7 +77,7 @@ document_metadata:
 ### 2.1 逐边核销说明
 
 - **A1 — `agent-integration -> memory-runtime`**
-  - 规则证据：`scripts/ci/crate_layers.json:77-92`，`DEP-UP-04` 的 exceptions 数组仅含此边。
+  - 规则证据：`scripts/ci/crate_layers.json:76-93`，`DEP-UP-04` 的 exceptions 数组仅含此边。
   - Manifest 证据：`crates/agent-integration/Cargo.toml:11-14` 未声明该生产依赖。
   - 结论只覆盖规则禁令冲突；不得声称 Cargo 生产边已经落地。
   - V3 冻结目标不变，后续实现仍须遵循原有审批与验收。
