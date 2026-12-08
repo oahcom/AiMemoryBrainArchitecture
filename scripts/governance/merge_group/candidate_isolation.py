@@ -191,8 +191,19 @@ def main():
     try: os.write(ready_fd, b"READY\n"); os.close(ready_fd)
     except OSError: fail()
     proc = subprocess.Popen(cmd, cwd=work, env=env, stdin=subprocess.DEVNULL, start_new_session=True)
-    try: code = proc.wait(timeout=timeout_s)
-    except subprocess.TimeoutExpired: reap(124, f"CANDIDATE_TIMEOUT: exceeded {timeout_s}s\n")
+    deadline = time.monotonic() + timeout_s
+    while True:
+        code = proc.poll()
+        if code is not None:
+            break
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            reap(124, f"CANDIDATE_TIMEOUT: exceeded {timeout_s}s\n")
+        if cfg.get("parent_liveness_stdin"):
+            if select.select([0], [], [], min(0.05, remaining))[0]:
+                reap(2, "ISOLATION_UNAVAILABLE\n")
+        else:
+            time.sleep(min(0.05, remaining))
     reap(code)
 
 if __name__ == "__main__": main()

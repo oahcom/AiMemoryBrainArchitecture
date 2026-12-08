@@ -385,6 +385,7 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         self.assertGreater(ppid_guard_idx, post_pdeath_idx)
         self.assertGreater(pipe_guard_idx, post_pdeath_idx)
         self.assertIn("stdin=subprocess.DEVNULL", _WRAPPER_SCRIPT)
+        self.assertIn("reap(2, \"ISOLATION_UNAVAILABLE\\n\")", _WRAPPER_SCRIPT)
 
     def test_pdeathsig_and_cross_pid_namespace_parent_liveness_pipe_close_race(self) -> None:
         if sys.platform != "linux":
@@ -428,6 +429,38 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         devnull_proc = subprocess.run([sys.executable, "-c", probe], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False, timeout=10)
         self.assertEqual(devnull_proc.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
         self.assertNotIn("PDEATHSIG_VERIFIED", devnull_proc.stdout)
+
+        # Case D: continuous monitoring kills running candidate when parent dies post-startup
+        live_monitor = "\n".join([
+            "import os, select, signal, subprocess, sys, time",
+            "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], stdin=subprocess.DEVNULL, start_new_session=True)",
+            "print(child.pid, flush=True)",
+            "deadline = time.monotonic() + 10",
+            "while child.poll() is None:",
+            "    rem = deadline - time.monotonic()",
+            "    if rem <= 0: raise SystemExit(124)",
+            "    if select.select([0], [], [], min(0.05, rem))[0]:",
+            "        try: os.killpg(child.pid, signal.SIGKILL)",
+            "        except OSError: pass",
+            "        child.wait()",
+            "        raise SystemExit(2)",
+            "raise SystemExit(child.returncode)",
+        ])
+        r_fd3, w_fd3 = os.pipe()
+        try:
+            mon = subprocess.Popen([sys.executable, "-c", live_monitor], stdin=r_fd3, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            os.close(r_fd3); r_fd3 = -1
+            assert mon.stdout is not None
+            grandchild_pid = int(mon.stdout.readline().strip())
+            # Simulate parent death AFTER candidate startup
+            os.close(w_fd3); w_fd3 = -1
+            rc = mon.wait(timeout=5)
+            self.assertEqual(rc, ISOLATION_UNAVAILABLE_EXIT_CODE)
+            with self.assertRaises(ProcessLookupError):
+                os.kill(grandchild_pid, 0)
+        finally:
+            if r_fd3 >= 0: os.close(r_fd3)
+            if w_fd3 >= 0: os.close(w_fd3)
 
     def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
