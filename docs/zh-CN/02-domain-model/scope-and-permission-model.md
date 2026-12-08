@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：06f9b25928a1938bb7bfc06b03668ea15456f4cf
+- 源版本：7996b65944bc29260be1d2368126a9d4ecfc9a6b
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
@@ -134,7 +134,7 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
 
 8. **Fail-closed。** 如果无法确立已认证 Principal、所有权 Scope、必需 Scope 绑定或适用的 I/H 授权，操作 MUST 被拒绝或保持未解决。不得根据 Agent、Adapter、Project Label 或 Payload 声明填补身份缺口。
 
-**Phase 2 边界：** 相关多所有者代数、策略语言与缓存撤销 SLA 留待 Phase 2 扩展；Phase 1 最小无状态校验与 8 类 DAG 继承规则见 §16–§18。
+**Phase 2 边界：** 完整多所有者 Scope 语义、Issuer 联邦、Principal/Workload/Delegation 绑定及跨 Owner 验收均推迟到 Phase 1 之后，并须经 I/H Owner 批准；Phase 1 最小 DAG 继承规则见 §17。
 
 **DECIDED：** 必需维度 MUST 由每个 action/resource class 显式声明，MUST NOT 从 required scope 集合推导。每个 Scope 绑定 MUST 携带来源与有效性信息。来自未认证来源的 Scope 声明一律 DENY；payload 自报身份 MUST NOT 替代经过认证的绑定。
 
@@ -212,9 +212,9 @@ flowchart TD
 
 Memory 的所有权必须归属于一个明确指定的所有权 Scope，不得直接根据创建或修改它的 Actor 身份推断。用户来源信息可以关联到 User Scope，但只有通过 I/H 建立的已认证 Principal-to-Scope 绑定才具有权威性。Project 资产由适用的项目权威策略治理。Agent 和 Agent Instance Scope 标识 Workload 命名空间，不会自动拥有规范 Memory。Task、Session 和 Environment Scope 用于限定适用性，除非权威资源契约明确指定其所有权角色。Brain 继续负责其规范身份/版本和受管 Context 权威。Environment Adapter 提供观察，不提供保留策略权威。Evidence 来源的策略可以比派生 Memory 更严格。
 
-规范资产必须分别保留指定的所有权 Scope 和适用性引用。Grant 由 Governance 独立治理并带有版本；撤销影响未来操作，并触发 Context/Index/Cache 协调，但不得改写历史所有权。共享不得静默转移所有权。父 Scope 引用不建立隐式成员资格、Permission 继承或所有者权威。
+规范资产必须分别保留指定的所有权 Scope 和适用性引用。Grant 由 Governance 独立治理并带有版本；撤销影响未来操作，并触发非授权数据/上下文/索引缓存（non-authorization data/context/index caches）的协调，但不得改写历史所有权。此处的缓存 MUST NOT 被理解为 Phase 1 允许跨请求授权决策缓存。共享不得静默转移所有权。父 Scope 引用不建立隐式成员资格、Permission 继承或所有者权威。
 
-Canonical 资产保存所有权/适用范围。Grant 由 Governance 单独管理并带版本。撤销影响未来操作，并触发 Context/Index/Cache 协调；它不会重写历史所有权。
+Canonical 资产保存所有权/适用范围。Grant 由 Governance 单独管理并带版本。撤销影响未来操作，并触发非授权数据/上下文/索引缓存（non-authorization data/context/index caches）的协调；它不会重写历史所有权。此类缓存 MUST NOT 被理解为 Phase 1 允许跨请求授权决策缓存。
 
 ## 11. 并发、幂等与故障
 
@@ -232,11 +232,11 @@ Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定
 - Agent 提供的 Scope 声明在 Adapter/Gateway 认证并解析之前均不可信。
 - Memory 内容不能修改 Policy 或自行授予访问权。
 - 日志/指标不得包含受保护内容和标识符。
-- 撤销/Forget 必须使相关 Context、Working Set、Cache 和投影失效。
+- 撤销/Forget 必须使相关 Context、Working Set、非授权数据/上下文/索引缓存及投影失效。此处的缓存 MUST NOT 被理解为 Phase 1 允许跨请求授权决策缓存。
 
 ## 13. 性能与验收
 
-测量授权 p50/p95/p99 延迟、Scope 解析成本、Policy Cache 命中/未命中、撤销传播延迟和对抗性泄漏测试。未授权披露目标为零；不得通过省略过滤来换取性能。
+Phase 1 测量授权 p50/p95/p99 延迟、Scope 解析成本和对抗性泄漏测试。Policy Cache 命中/未命中与撤销传播延迟指标仅适用于 Phase 2 及以后；Phase 1 不存在跨请求授权决策缓存，也不建立授权缓存命中率目标或撤销传播 SLA 契约。未授权披露目标为零；不得通过省略过滤来换取性能。
 
 验收：
 - 同一个 Agent 在两个 Environment Scope 之间不能跨环境读取 Claim。
@@ -252,9 +252,9 @@ Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定
 
 ## 14. 开放决策与接口
 
-- **Phase 2 边界：** 相关多所有者代数、策略语言与缓存撤销 SLA 留待 Phase 2 扩展；Phase 1 最小无状态校验与 8 类 DAG 继承规则见 §16–§18。
-- **Phase 2 边界：** 相关多所有者代数、策略语言与缓存撤销 SLA 留待 Phase 2 扩展；Phase 1 最小无状态校验与 8 类 DAG 继承规则见 §16–§18。
-- **Phase 2 边界：** 相关多所有者代数、策略语言与缓存撤销 SLA 留待 Phase 2 扩展；Phase 1 最小无状态校验与 8 类 DAG 继承规则见 §16–§18。
+- **Phase 2 延后：** 超出 Phase 1 八类 ScopeKind DAG 最小继承契约（§17）的多所有者 Scope 代数。
+- **Phase 2 延后：** 完整权限策略 DSL 与 Role/Attribute 语言。
+- **Phase 2 延后：** 有界授权缓存语义与撤销 SLA。
 - **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对未经认证的 Scope 声明执行 DENY。
 - Governance 定义 Grant Lifecycle、撤销、审计和保留。
 - BMCP/Adapter 定义已认证 Actor 和 Scope 声明；Agent Label 不是可信身份。
