@@ -57,7 +57,7 @@ document_metadata:
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 3 — Phase 3.6 Linearization and Proof Matrix](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 3 部分，对应 Phase 3.6 线性化与证明矩阵内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（80,203 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在，对应当前源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
 
 # Phase 3.6 — Forget Fence Linearization & Atomicity Semantics
 
@@ -225,23 +225,22 @@ D 拒绝任何允许以下行为的实现：
 
 ## 6. Fault / Race Proof Matrix
 
-本矩阵是设计验收期望，**NOT RUN**。每一行都需要可重复的 Fault Injection、持久化证据和恢复后状态检查。
+以下各行均为必需的一致性场景。所列证据名称为需保留的必需产物，不代表此类证据当前已经存在。
 
-| # | 故障/竞争 | 必须证明的安全结果 | 必需 Evidence |
-|---:|---|---|---|
-| 1 | RegisterProducerWork 与 Fence Installation 并发 | 只能得到 Registration-first（纳入 H）或 Fence-first（拒绝/隔离）；不能漏掉已 Accepted Work | Receipt、Sequence、Fence Cursor、H、Commit Order |
-| 2 | Fence 前 Registration 已提交但 ACK 丢失 | 相同 Work ID/Digest 返回原 Receipt；若 Fence 已获胜则权威拒绝 | 原 Registration Receipt、Fence Snapshot、Lookup Result |
-| 3 | Dependency Registration 部分写入后 Crash | Artifact 保持 Private；恢复补齐完整 Set 或隔离 | Dependency ID/Digest、完整 Edge Inventory、Visibility Marker |
-| 4 | Dependency 已提交、Publish 前 Fence 推进 | Final Gate 拒绝；没有 Visibility Commit | Dependency Receipt、Fence Generation、Gate Result |
-| 5 | Publish 与 Fence 同时提交 | 一个 Linearization Point 决定先后；Publish-first 纳入 Barrier，Fence-first 拒绝 | PublicationReceipt、Fence Receipt、Serialized Commit Evidence |
-| 6 | Final Gate 后、Visibility Commit 前 Crash | 恢复时重新解析同 Operation；没有证明 Commit 前保持 Private | Operation ID、Prepare/Commit Record、Visibility Marker |
-| 7 | Visibility Commit 成功但 ACK 丢失 | Lookup 返回原 PublicationReceipt；不重复 Publish | PublicationOperationId、Digest、Commit ID、Receipt |
-| 8 | PermissionEpoch 在 Staging 后被撤销 | Final Gate Fail-closed；陈旧 ALLOW 不可用 | I Decision Ref、Epoch、Final Gate Decision |
-| 9 | Lease 过期且旧 Worker 迟到 | 旧 Attempt 被拒绝；新 Attempt 复用 WorkItemId 并刷新控制状态 | WorkItemId、Attempt/Lease Epoch、Final Gate Result |
-| 10 | DLQ/Retry/Replay 在 Fence 后恢复 | 重新授权/检查 Fence；被覆盖 Lineage 不得 Publish | Work/Attempt Identity、Replay Receipt、Fence/Permission Decision |
-| 11 | Index Rebuild/Backfill 重放历史 Staged/Published Record | 只有已提交 PUBLISHED Record 是候选；提交 Index 前重新检查当前 Fence/Permission 和 Source Ancestry | Rebuild Work Receipt、PublicationReceipt Lookup、Fence/Permission Decision、Index Watermark |
-| 12 | Adapter 在 Forget Fence 或 PermissionEpoch 变化后重连，Replay 旧 Delivery | 旧 Delivery 被抑制/取消，或从当前授权 Context 重建；交付前重新验证 | DeliveryId/Attempt、认证 Adapter/Session、Fence/Permission Decision、ACK |
-| 13 | Barrier Checkpoint 或表面完成后出现迟到派生物 | 立即隔离/抑制；记录 Lineage 和 Producer Class 缺陷；使旧 Proof 失效/重开；协调 D/I Inventory | Late Artifact/Lineage Digest、发现时间、旧/新 Checkpoint Ref、Suppression Receipt、Reopen Event |
+| # | 场景与操作序列 | 必需线性化结果 | 必需持久化证据 | 禁止结果 |
+|---:|---|---|---|---|
+| 1 | Registration 与 Fence Installation 并发启动，争夺同一 Authority/Lineage 排序 | Registration-first => 已接受 Sequence <= 捕获的 H 且 Work 保持 Barrier-open；Fence-first => 拒绝/隔离或仅清理。严格只有一种顺序 | RegistrationReceipt/Digest/Sequence；FenceReceipt/Generation/H/Snapshot；权威排序 Trace | 已接受 Work 落在 H 之外却仍可执行或发布 |
+| 2 | Fence 提交成功但响应/ACK 丢失；调用方重试 `InstallForgetFence` | 相同 `ForgetOperationId`/Digest 解析到同一 Generation、H 与 Snapshot；不重新捕获 | 持久化 Fence 行/Receipt、Operation Digest、原始 H、Lookup 结果、Outbox Event ID | 重试分配新 Generation 或更晚 H；调用方假定失败并分叉操作 |
+| 3 | 完整 Dependency Registration 已提交；进程在收到 ACK 前或 Publish 前崩溃 | Dependency Receipt/Edges 保持持久；Artifact 保持 Private；恢复解析相同 `DependencyRegistrationId`/Digest 并重新检查 Fence/Permission | DependencyRegistrationReceipt、完整 Edge 集合 Digest、Inventory 位置、Private 可见性状态、恢复 Lookup | 崩溃导致部分可见 Artifact 或重复 Dependency 身份 |
+| 4 | Publish 可见性提交成功但响应/ACK 丢失 | 相同 `PublicationOperationId`/Digest 返回原 `PublicationReceipt`；可见性与该已提交结果严格一致一次 | `PublicationReceipt`、可见性 Commit ID/Cursor、权威读取结果、幂等 Lookup | 第二次发布效果、可见 Artifact 缺少 Receipt 或盲目签发新 Operation ID |
+| 5 | Artifact 在 Fence G 下完成 Staging 与依赖登记；最终 Publish 前 G+1 提交 | Final Gate 观测到最新适用 Fence 并拒绝/隔离；无可见性提交 | G/G+1 Fence Receipts、Dependency Receipt、最终拒绝 Receipt、Private Marker 与读取拒绝记录 | Admission 时的 G 或陈旧缓存授权 G+1 之后的发布 |
+| 6 | 观测到 `PermissionEpoch` P；最终 Publish 前 I 撤销/推进至 P+1 | 若 I 先确认撤销则 Final Gate 拒绝；若无法确立顺序/新鲜度则保持 Private；仅当 I 绑定提交的裁决证明其在可见性点仍为当前有效时，Publish-first 才合法 | I 裁决引用、策略域/Epoch、撤销事件/顺序证据、Principal/Scope 绑定、Gate 结果与可见性记录 | 陈旧 ALLOW、与 `FenceGeneration` 做数值比较，或未经证明的跨服务新鲜度 |
+| 7 | Work 仍处于 Open 状态时 Worker Lease 过期；旧 Worker 恢复执行 | Lease 仅使该 Attempt 过期；Work 仍保持 Barrier-open；陈旧 `LeaseEpoch` 不得登记/发布/终结；新 Attempt 必须重新校验 | `WorkItemId`、旧/新 `AttemptId`、`LeaseId`/`LeaseEpoch`、过期/认领 Receipt、陈旧 Gate 拒绝记录 | 将 Lease 过期视为终态，或允许旧 Worker 提交 |
+| 8 | 两个 Worker 并发重试同一逻辑 Work | 两者保持相同 `WorkItemId`/Lineage；仅一个当前 `LeaseEpoch` 控制发布；允许重复计算但仅有效 Attempt 可提交 | `RegistrationReceipt`、Attempt/Lease 历史、单调 `LeaseEpoch`、发布幂等 Receipt 与失败方拒绝记录 | 产生两个独立 Work 身份或两个 Attempt 同时发布 |
+| 9 | Fence 或 Permission 变更后重放 DLQ 条目 | DLQ 为非终态；重放复用相同 `WorkItemId`、使用新 `AttemptId` 并执行最新 Fence/Permission 检查；被覆盖 Lineage 予以抑制/拒绝 | DLQ/重放审计记录、稳定 `WorkItemId`、新 Attempt/Lease Epoch、当前 Gate Receipt | 将 DLQ 挂起视为终态；重放绕过 Barrier |
+| 10 | Index Rebuild/Backfill 重放历史 Staged/Published 记录 | Rebuild Work 已登记；仅已提交 `PUBLISHED` 记录可作为候选；Index 提交前重新检查当前 Fence/Permission 与源祖先；被覆盖或未知记录予以排除 | Rebuild `WorkItemId`/Receipt、`PublicationReceipt` Lookup、Fence/Permission 裁决、Index 批次/分区 Watermark 与排除证据 | 仅凭历史 `PublicationReceipt` 即授权当前暴露 |
+| 11 | Adapter 在 Forget Fence 或 `PermissionEpoch` 变化后重连，重放旧排队 Delivery | 旧 Delivery 被抑制/取消，或从当前授权 Context 重建；交付前重新校验当前 Fence/Permission 与 Delivery 身份 | `DeliveryId`/Attempt、已认证 Adapter/Session、当前 Fence 与 `PermissionEpoch` 裁决、取消/对账 ACK | 因旧 Delivery 曾被接受而在重连时重放陈旧载荷 |
+| 12 | Barrier Checkpoint 或表面完成后出现迟到派生物 | 立即隔离/抑制；记录 Lineage 与 Producer Class 缺陷；使既有 Barrier Proof 失效/重开；对账 D 与 I Inventory；保持不可见 | 迟到 Artifact/Lineage Digest、发现时间、旧/新 Checkpoint 引用、抑制 Receipt、Registry/Inventory 更新与重开事件 | 既有完成证明仍保持有效，或迟到派生物变为可见 |
 
 ## 7. D / E / Storage OPEN Decision Register
 
