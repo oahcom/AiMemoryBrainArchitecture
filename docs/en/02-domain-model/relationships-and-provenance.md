@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-REL-PROV-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/relationships-and-provenance.md)
-- Source revision: b73790268f5e79803b3f9756527bdd4024aec569
+- Source revision: 028261af8e5552515f62fae841c9643fa6f3698d
 - Chinese counterpart: [关系与来源链模型](../../zh-CN/02-domain-model/relationships-and-provenance.md)
 - Status: Core semantics DECIDED; full canonical graph representation/persistence/traversal OPEN (Phase 2); lineage compaction CANDIDATE/OPEN
 - Owner: Memory Domain Model, with Evidence & Provenance and Entity/Relationship Managers executing the contracts
@@ -306,3 +306,13 @@ Fact lifecycle ownership is normative: `UNSUPPORTED`, `REASSESSMENT_REQUIRED`, a
 **Mandatory separation and failure-safety invariant.** Non-admission operations MUST NOT be rejected because a new Fact admission Attestation or Resolution is absent, and MUST NOT be classified as bypassing CandidateEnvelope. Each operation MUST be governed by its own operation-specific authorization evidence and validation path. All six operations MUST be idempotent, CAS-protected wherever mutable authoritative state is changed, all-or-nothing with zero partial writes, fail-closed on failure, and durably audited. Source-side withdrawal MUST remain committed and protected when downstream propagation is pending or unavailable. EvidenceLink propagation MUST be independently durable and recoverable. No operation may expose stale aggregate state or restore visibility before successful authorized CAS.
 
 Admission validation, independent V3 Attestation verification, Attestor authorization and independent `AuthorizationDecisionRef` verification, idempotency identity/digest conflict checks, and canonical persistence MUST execute as one atomic transaction. All required records MUST commit together only after every validation succeeds; otherwise the entire operation MUST be rejected without partial canonical records, partial FactRevisions, dangling bindings, or prematurely visible results. Rejection MUST be atomic and idempotent. The same idempotency key and canonical payload digest MUST return the original outcome; reuse of that key with a different digest MUST be rejected as an auditable conflict.
+
+## Cross-Owner Authority Boundary (Owner B / Owner D / Owner I)
+
+This clarification resolves the cross-owner authority boundary findings on PR #2938 (Issue #3107) without weakening any already-established Owner B domain-model semantics or domain-level persistence-port obligations:
+
+- **Owner B (Domain Model Architect):** Retains established normative authority over domain entities, relationships, domain identity/state semantics, provenance direct-causality DAG, Claim vs. Fact admission semantics, Evidence vs. EvidenceLink role ownership, CandidateEnvelope candidate-type differentiation, legacy representation isolation, and the B-side domain-level persistence-port input obligations closed in PR #2938 (record ownership, write-set atomicity, CAS, durable idempotency, commit/acknowledgment state distinctions, and recovery/replay invariants). Concrete backend implementation and adapter conformance certification remain separately authorized follow-up deliverables.
+- **Owner D (Memory Brain Architect):** Retains sole decision authority over D-owned canonical memory lifecycle execution, Forget execution, logical Fence and Cursor semantics, and visibility publication gates (`03-memory-brain/**`).
+- **Owner I (Security & Governance Architect):** Retains sole decision authority over authentication, authorization (`AuthorizationDecisionRef` issuance and policy evaluation), `PermissionEpoch`, revocation, and retention/global Forget policy governance (`09-security-governance/**`). Persistence-layer validation or storage of an `AuthorizationDecisionRef` never transfers or manufactures Owner I authorization authority.
+- **Cross-Owner Physical Consistency Layer (`10-storage-consistency/**`):** `10-storage-consistency/**` is a cross-owner physical consistency and storage execution layer (physical transaction execution and evidence) whose mechanisms MUST respect each logical Owner's independent authority (D's logical Fence/Cursor, E's compiler/admission, G's ContextVersion/delivery, and I's authorization/PermissionEpoch/retention) and never replace or transfer logical Owner authority.
+- **Scoped Ratification Status (`PROPOSED / PENDING D/I RATIFICATION`):** Owner B's already-closed domain-level obligations above remain normative within Owner B's domain-model scope. Strictly the cross-owner execution and decision components in Bug-03 A2-4 that cross Owner D or Owner I authority boundaries—specifically D-owned Forget/withdrawal execution and propagation across canonical store boundaries, D-owned logical fencing generation and visibility publication gates, and I-owned authorization, revocation, and retention decision gates—are classified as **`PROPOSED / PENDING D/I RATIFICATION`** and do not unilaterally establish, freeze, or supersede Owner D or Owner I normative contracts until explicit bilateral D/I ratification is recorded.
