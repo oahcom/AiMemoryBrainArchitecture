@@ -45,9 +45,9 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: 76210f080e88eac34382fafc72eb76fb23762ede
+- Source revision: 9c7a75390e2778fde07fbb6c1e38f46b0fec5b00
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
-- Status: Separation and isolation, port-boundary authority binding, single ownership, no implicit inheritance, and fail-closed cached authorization/revocation DECIDED; policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN
+- Status: Separation and isolation DECIDED; policy language and inheritance edge cases OPEN
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them
 
 ## 1. Purpose
@@ -120,7 +120,7 @@ Display names, task titles, Agent labels, and world names are never safe unique 
 
 3. **Scope identity.** A Scope is a stable namespace/applicability identity determined by its opaque `scope_id`, registered `scope_kind`, and namespace discriminator. Scope identity is not Principal identity. `owner_ref` and `parent_scope_id` are structural references, not proof of authentication, ownership authority, or permission inheritance.
 
-4. **Single Memory ownership boundary.** Each canonical Memory MUST have exactly one designated ownership Scope among its declared Scope references. The ownership role MUST be explicitly resolved by the applicable resource contract; an absent or ambiguous ownership designation MUST be rejected rather than inferred. Other Scope references express applicability or contextual constraints and MUST NOT silently become additional owners. Multi-party collaboration MUST be realized through explicit Governance grants, not ambiguous multi-owner Scopes. This is a semantic binding rule, not approval of a new physical storage field or DDL.
+4. **Single Memory ownership boundary.** Each canonical Memory MUST have exactly one designated ownership Scope among its declared Scope references. The ownership role MUST be explicitly resolved by the applicable resource contract; an absent or ambiguous ownership designation MUST be rejected rather than inferred. Other Scope references express applicability or contextual constraints and MUST NOT silently become additional owners. This is a semantic binding rule, not approval of a new physical storage field or DDL.
 
 5. **Scope-kind interpretation.**
    - User Scope identifies a user namespace; its binding to an authenticated Principal depends on I/H authority.
@@ -129,19 +129,15 @@ Display names, task titles, Agent labels, and world names are never safe unique 
    - Task, Session and Environment Scopes qualify applicability and context; they do not become Memory owners merely by appearing in `scope_refs`.
    - System Scope identifies Brain-governed operational metadata; its authority is not delegated to an Agent by namespace membership.
 
-6. **No implicit inheritance.** Parent/child Scope relationships carry no implicit ownership, membership, grant, or Permission inheritance. Parent/child relationships MUST NOT transfer or broaden authorization, preventing privilege bleed-through. A child Scope cannot broaden access beyond its explicit authority. Cross-Scope references and sharing require independently validated source-side authority and target-side authorization.
+6. **No implicit inheritance.** Parent/child Scope references do not automatically transfer ownership, membership, grants, or Permission. A child Scope cannot broaden access beyond its explicit authority. Cross-Scope references and sharing require independently validated source-side authority and target-side authorization.
 
 7. **Sharing does not transfer ownership.** Sharing requires an explicit grant, source-owner authorization, recipient Scope, declared purpose/operations, and applicable expiry, revocation and audit controls. A grant changes permitted access only; it does not change the canonical Memory ownership Scope.
 
 8. **Fail closed.** If the authenticated Principal, ownership Scope, required Scope binding, or applicable I/H authorization cannot be established, the operation MUST be denied or remain unresolved. No Agent, Adapter, Project label, or payload assertion may fill the gap by inference.
 
-**OPEN:** Issuer federation, authoritative Principal/workload/delegation binding, and cross-owner acceptance remain dependent on acceptance by the relevant I/H Owners.
+**OPEN:** The complete parent/child Scope algebra, multi-owner Scope semantics, issuer federation, Principal/workload/delegation binding, and cross-owner acceptance remain outside this document's authority until accepted by the relevant I/H Owners.
 
 **DECIDED:** Required dimensions MUST be explicitly declared by each action/resource class and MUST NOT be inferred from the required scope set. Every scope binding MUST carry provenance and validity. A scope declaration from an unauthenticated source MUST result in DENY; identity asserted by a payload MUST NOT substitute for authenticated binding.
-
-**DECIDED — Port-boundary authority binding:** Every core subsystem boundary port, including EventStore, Storage, Context, Compiler, and Runtime/MCM, MUST validate authenticated Principal and Capability authority credentials, plus any applicable Delegation chain credentials when acting under delegation, before protected operations. A caller-supplied `ScopeRef` identifies the target namespace only and MUST NOT be treated as proof of authentication or authorization. Missing, unverified, or mismatched authority credentials MUST fail closed with DENY.
-
-**DECIDED — Scope inheritance and ownership:** Parent/child Scope relationships carry no implicit permission inheritance. Every canonical Memory asset MUST belong to exactly one explicit ownership Scope. Multi-party collaboration MUST use explicit Governance grants rather than ambiguous multi-owner Scopes.
 
 ### Example: same Agent, separate worlds
 
@@ -225,9 +221,7 @@ Canonical assets store ownership/applicability scope. Grants are separately mana
 
 Scope/grant mutations are versioned. Operations include policy/grant version in decision context. Long-running jobs re-check before irreversible stages. If policy changes mid-operation, worker pauses/fails closed and records resumable state.
 
-Idempotency keys are scoped by actor, operation, resource, and relevant scope. Permission service failure must fail closed for protected reads/writes.
-
-**DECIDED — Cached authorization and revocation:** Upon grant or authorization revocation, authorization Epoch increment, or Forget Fence activation, cached authorization decisions MUST fail closed and be invalidated. Stale cached authorization MUST NOT permit writes or protected reads. Concrete cache TTLs, storage engines, and propagation mechanics remain implementation-layer concerns.
+Idempotency keys are scoped by actor, operation, resource, and relevant scope. Permission service failure must fail closed for protected reads/writes. **OPEN:** whether bounded cached decisions can be used and what revocation guarantees they require.
 
 ## 12. Security and isolation constraints
 
@@ -259,12 +253,10 @@ Acceptance:
 
 ## 14. Open decisions and interfaces
 
+- **OPEN:** Formal scope algebra for parent/child and multi-owner scopes.
 - **OPEN:** Policy language and role/attribute model.
-- **OPEN:** Issuer federation and external I/H Owner ratification of authoritative identity, delegation, and cross-owner acceptance.
+- **OPEN:** Cached authorization semantics and revocation SLA.
 - **DECIDED:** default-deny with explicit sharing grants and policy obligations; closed scope-kind enumeration; declared required dimensions; binding provenance and validity with DENY on unauthenticated scope claims.
-- **DECIDED:** every core subsystem boundary port validates authenticated Principal and Capability authority credentials (plus Delegation credentials when an applicable delegation chain is present); `ScopeRef` identifies the target namespace only and is not authorization proof; missing, unverified, or mismatched credentials result in DENY.
-- **DECIDED:** parent/child Scopes have no implicit permission inheritance; each canonical Memory asset has exactly one explicit ownership Scope; multi-party collaboration requires explicit Governance grants.
-- **DECIDED:** cached authorization is invalidated and fails closed upon revocation, authorization Epoch increment, or Forget Fence activation; stale decisions cannot authorize writes or protected reads.
 - Governance defines grant lifecycle, revocation, audit, retention.
 - BMCP/Adapter defines authenticated actor and scope claims; Agent labels are not trusted identity.
 - Compiler attaches source/environment scopes to Event/Evidence/Claim proposals.
