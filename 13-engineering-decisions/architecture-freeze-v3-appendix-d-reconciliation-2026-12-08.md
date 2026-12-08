@@ -180,9 +180,18 @@ document_metadata:
 
 ## 5. 关联文档同步索引
 
-- `ARCHITECTURE_ROADMAP.md`：明确 V3 决策三仅在冻结范围内约束 14-crate 与 benchmark 依赖矩阵；其余实现映射保持非规范，并链接本附录。
-- `01-system-architecture/system-overview.md` 与 `docs/{en,zh-CN}/01-system-architecture/system-overview.md`：补齐 `memory-runtime` 映射，注明 14 crate 与 benchmark-only package 的边界。
-- `04-memory-compiler/module-baseline-and-redlines.md` 与 `.zh-CN.md`：校准普通 `memory-event-store` 依赖、`memory-storage` 禁止项及 OD-01 单一 `brain.sqlite` / `SqliteUnitOfWork` 边界。
-- `05-memory-runtime/runtime-overview.md` 与 `docs/{en,zh-CN}/05-memory-runtime/runtime-overview.md`：校准 Runtime 依赖边界、Runtime crate 存在事实及两类 Watermark 的归属。
+### 本 PR（#3057）已同步的关联文档
+
+以下 3 份关联文档已由本 PR 同步；连同本附录的中英文版本，共构成本 PR 精确的 5 个变更文件：
+
+- `01-system-architecture/system-overview.md` 与 `docs/{en,zh-CN}/01-system-architecture/system-overview.md`：补齐 `memory-runtime` 映射，注明 14 个规范 crate 与 benchmark-only package 的边界。
+
+### 延期至后续 PR 同步的重叠文档（本 PR 未修改）
+
+以下 6 份重叠文档延期处理，待 `#3046`、`#3047` 与 `#3051` 合入后再同步；它们均不属于本 PR 的变更范围：
+
+- `ARCHITECTURE_ROADMAP.md`
+- `04-memory-compiler/module-baseline-and-redlines.md` 与 `04-memory-compiler/module-baseline-and-redlines.zh-CN.md`
+- `05-memory-runtime/runtime-overview.md` 与 `docs/{en,zh-CN}/05-memory-runtime/runtime-overview.md`
 
 本附录只记录证据与同步位置，不改变各关联文档原有 frontmatter 审批状态，不声称实现或 CI 已通过。

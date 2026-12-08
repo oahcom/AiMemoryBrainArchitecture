@@ -180,9 +180,18 @@ At baseline `b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`, repository-wide `git gre
 
 ## 5. Related-document synchronization index
 
-- `ARCHITECTURE_ROADMAP.md`: scope V3 Decision Three to the frozen 14-crate plus benchmark dependency matrix; retain all other implementation mappings as non-normative; link this appendix.
-- `01-system-architecture/system-overview.md` and `docs/{en,zh-CN}/01-system-architecture/system-overview.md`: add the `memory-runtime` mapping and distinguish the 14 crates from the benchmark-only package.
-- `04-memory-compiler/module-baseline-and-redlines.md` and `.zh-CN.md`: correct the normal `memory-event-store` dependency, disallow `memory-storage`, and align OD-01 to one `brain.sqlite` / `SqliteUnitOfWork` boundary.
-- `05-memory-runtime/runtime-overview.md` and `docs/{en,zh-CN}/05-memory-runtime/runtime-overview.md`: align Runtime dependency boundaries, the existence of the Runtime crate, and ownership of the two watermark types.
+### Related documents synchronized by this PR (#3057)
+
+The following 3 related documents have been synchronized by this PR; together with this appendix in English and Chinese, they make up the PR's exact 5 changed files:
+
+- `01-system-architecture/system-overview.md` and `docs/{en,zh-CN}/01-system-architecture/system-overview.md`: add the `memory-runtime` mapping and distinguish the 14 normative crates from the benchmark-only package.
+
+### Overlapping documents deferred to follow-up PRs (not modified by this PR)
+
+The following 6 overlapping documents are deferred until `#3046`, `#3047`, and `#3051` have merged; none is within this PR's changed-file scope:
+
+- `ARCHITECTURE_ROADMAP.md`
+- `04-memory-compiler/module-baseline-and-redlines.md` and `04-memory-compiler/module-baseline-and-redlines.zh-CN.md`
+- `05-memory-runtime/runtime-overview.md` and `docs/{en,zh-CN}/05-memory-runtime/runtime-overview.md`
 
 This appendix records evidence and synchronization locations only. It does not change approval metadata in any related document and does not claim implementation or CI completion.
