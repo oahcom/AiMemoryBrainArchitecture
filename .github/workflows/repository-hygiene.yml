@@ -32,6 +32,21 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Resolve effective push before SHA
+        id: push-before
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BEFORE_SHA="$EVENT_BEFORE"
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            BEFORE_SHA="$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD^)"
+          fi
+          echo "before_sha=${BEFORE_SHA}" >> "$GITHUB_OUTPUT"
+
       - name: Self-check the gate
         run: python3 scripts/test_check_repository_hygiene.py
 
@@ -49,9 +64,11 @@ jobs:
           # base; pull_request: the PR head against its base; push: event.before.
           # PR aliases keep the merge_group payload as the first choice while
           # placing a nonempty fallback after every pull_request token.
-          PR_BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
+          PR_BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || steps.push-before.outputs.before_sha }}
           PR_HEAD_SHA: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
+        shell: bash
         run: |
+          set -euo pipefail
           python3 scripts/ci/check_repository_hygiene.py \
             --base "$PR_BASE_SHA" \
             --head "$PR_HEAD_SHA"
@@ -138,7 +155,7 @@ jobs:
 
       - name: Measure manifest blob-pin baseline and negative sample
         env:
-          GITHUB_EVENT_BEFORE: ${{ github.event.before || '' }}
+          GITHUB_EVENT_BEFORE: ${{ steps.push-before.outputs.before_sha }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
         shell: bash
         run: |
@@ -193,7 +210,7 @@ jobs:
 
       - name: Ratchet manifest blob pins
         env:
-          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push-before.outputs.before_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -201,7 +218,9 @@ jobs:
             echo "INCOMPLETE: event has no authoritative base commit"
             exit 2
           }
-          git fetch --no-tags origin "$BASELINE_REF"
+          if ! git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$BASELINE_REF"
+          fi
           python3 scripts/ci/gate_ratchet.py \
             --baseline-id manifest-blob-pins \
             --baseline scripts/ci/baselines/manifest-blob-pins.txt \
@@ -211,7 +230,7 @@ jobs:
 
       - name: Ratchet unresolved manifest blob-pin diagnostics
         env:
-          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push-before.outputs.before_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -259,7 +278,7 @@ jobs:
 
       - name: Measure manifest base-pointer baseline and negative sample
         env:
-          GITHUB_EVENT_BEFORE: ${{ github.event.before || '' }}
+          GITHUB_EVENT_BEFORE: ${{ steps.push-before.outputs.before_sha }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
         shell: bash
         run: |
@@ -329,7 +348,7 @@ jobs:
 
       - name: Ratchet manifest base pointers
         env:
-          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push-before.outputs.before_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -337,7 +356,9 @@ jobs:
             echo "INCOMPLETE: event has no authoritative base commit"
             exit 2
           }
-          git fetch --no-tags origin "$BASELINE_REF"
+          if ! git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$BASELINE_REF"
+          fi
           CANDIDATE_SHA="$(git rev-parse HEAD)"
           python3 scripts/ci/gate_ratchet.py \
             --baseline-ref "$BASELINE_REF" \
