@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -49,6 +51,19 @@ HISTORICAL_UNATTRIBUTABLE_IDS = frozenset({
     "PCR-2026-003",
     "PCR-2026-004",
 })
+
+HISTORICAL_RECORD_SHA256: dict[str, str] = {
+    "PCR-2026-001": "8ffc72bfc8a37b8c4d036ca63c6fc33107e3e6586edd6ba15a282db8ce976423",
+    "PCR-2026-002": "338928baaf02ff8c5c1724e96d7a9ffb139fb0ece3e890bba60bf1e14186b36e",
+    "PCR-2026-003": "c16f4db44ac7d8f06797dcca1706b21c81077056e779a0427a50a1d7e60232c5",
+    "PCR-2026-004": "de958e5ea94375e4ea8957150caa58aba4138c03cf8a1c2510147ae81fc6fcd8",
+}
+
+
+def canonical_record_sha256(data: dict[str, Any]) -> str:
+    canonical = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
 
 PCR_RECORD_SCHEMA: dict[str, Any] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -147,6 +162,10 @@ def validate_record_object(data: Any, label: str) -> list[str]:
         if data["actor"] is not None:
             errors.append(f"FAIL_CLOSED: {label}: unattributable record must have actor: null")
     else:
+        if record_id in HISTORICAL_UNATTRIBUTABLE_IDS:
+            errors.append(
+                f"FAIL_CLOSED: {label}: historical record {record_id} must remain attribution_status: unattributable"
+            )
         actor = data["actor"]
         if not isinstance(actor, str) or not actor.strip():
             errors.append(f"FAIL_CLOSED: {label}: attributable record requires non-empty actor")
@@ -174,6 +193,15 @@ def validate_record_object(data: Any, label: str) -> list[str]:
     ev = data["evidence_refs"]
     if not isinstance(ev, list) or not ev or not all(isinstance(x, str) and x.strip() for x in ev):
         errors.append(f"FAIL_CLOSED: {label}: evidence_refs must be a non-empty list of strings")
+
+    if not errors and record_id in HISTORICAL_RECORD_SHA256:
+        actual_digest = canonical_record_sha256(data)
+        expected_digest = HISTORICAL_RECORD_SHA256[record_id]
+        if actual_digest != expected_digest:
+            errors.append(
+                f"FAIL_CLOSED: {label}: immutable historical record digest mismatch "
+                f"(expected {expected_digest[:12]}, got {actual_digest[:12]})"
+            )
 
     return errors
 

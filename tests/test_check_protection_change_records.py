@@ -160,6 +160,22 @@ class ProtectionChangeRecordsTests(unittest.TestCase):
             errors = pcr.validate_ledger(ledger)
         self.assertTrue(any("drifted from REQUIRED_FIELDS" in e for e in errors), errors)
 
+    def test_historical_record_mutation_fails_closed(self) -> None:
+        ledger = self.make_copy()
+        _rewrite_both(ledger, lambda recs: recs[0].__setitem__("rationale", "Tampered history"))
+        errors = pcr.validate_ledger(ledger)
+        self.assertTrue(any("immutable historical record digest mismatch" in e for e in errors), errors)
+
+    def test_historical_record_reattributed_fails_closed(self) -> None:
+        ledger = self.make_copy()
+        def _reattribute(recs):
+            recs[0]["attribution_status"] = "attributable"
+            recs[0]["actor"] = "forged-actor"
+            recs[0]["work_item_id"] = "AID-2026-552"
+        _rewrite_both(ledger, _reattribute)
+        errors = pcr.validate_ledger(ledger)
+        self.assertTrue(any("must remain attribution_status: unattributable" in e for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()
