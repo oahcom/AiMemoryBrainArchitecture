@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本： bd21c3b31599e7d891f58b5ea8ecce7b951bde1f
+- 源版本： 52332a7a5187905710b6df4cd6b018d80001bf87
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - 状态：两者分离及隔离、子系统端口权威绑定、单一所有权、禁止隐式继承及缓存授权撤销 Fail-closed 边界为 DECIDED；Policy Language 和 Role/Attribute 模型、Issuer Federation 及外部 I/H Owner 批准仍为 OPEN
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
@@ -227,7 +227,7 @@ Scope/Grant 修改必须带版本。操作的决策上下文包含 Policy/Grant 
 
 Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。Permission Service 故障时，受保护读写必须 Fail-closed。
 
-**DECIDED — 缓存授权与撤销：** 发生授权撤销、授权 Epoch 递增或 Forget Fence 激活时，缓存的授权决策 MUST Fail-closed 并失效。过期或陈旧的缓存授权 MUST NOT 允许写入或受保护读取。具体缓存 TTL、存储引擎和传播机制仍属于实现层关注事项。
+**DECIDED — 缓存授权与撤销：** 发生 Grant 或授权撤销、授权 Epoch 递增或 Forget Fence 激活时，缓存的授权决策 MUST Fail-closed 并失效。过期或陈旧的缓存授权 MUST NOT 允许写入或受保护读取。具体缓存 TTL、存储引擎和传播机制仍属于实现层关注事项。
 
 ## 12. 安全与隔离约束
 
