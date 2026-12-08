@@ -827,6 +827,7 @@ fn anchor_file_lock_survives_stale_lock_file_and_blocks_active_holder() {
         .read(true)
         .write(true)
         .create(true)
+        .truncate(false)
         .open(&lock_file_path)
         .unwrap();
     held_lock.try_lock().unwrap();

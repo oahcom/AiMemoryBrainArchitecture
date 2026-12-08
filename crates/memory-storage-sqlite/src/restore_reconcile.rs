@@ -399,9 +399,10 @@ fn read_restore_gate_row(conn: &Connection) -> Result<RestoreGateRow, StorageErr
     })
 }
 
-fn collect_fenced_targets(
-    conn: &Connection,
-) -> Result<(BTreeMap<String, i64>, BTreeSet<(String, String)>), StorageError> {
+/// Memory fences keyed by memory id, plus `(memory_id, version_id)` version fences.
+type FencedTargets = (BTreeMap<String, i64>, BTreeSet<(String, String)>);
+
+fn collect_fenced_targets(conn: &Connection) -> Result<FencedTargets, StorageError> {
     let mut memory_fences: BTreeMap<String, i64> = BTreeMap::new();
     let mut version_ids: BTreeSet<String> = BTreeSet::new();
 
