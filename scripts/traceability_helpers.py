@@ -153,19 +153,36 @@ def summarize(reporter: Reporter, requirement_count: int, work_item_count: int) 
 
 
 def _load_yaml_doc_and_node(text: str, context: str):
-    """Construct a SafeLoader document and retain its composed root node in one pass."""
-    import copy
+    """Build independent SafeLoader trees and retain the unflattened node graph."""
     import yaml
+    from yaml.nodes import MappingNode, SequenceNode
 
-    loader = yaml.SafeLoader(text)
+    node_loader, data_loader = yaml.SafeLoader(text), yaml.SafeLoader(text)
     try:
-        root_node = loader.get_single_node()
-        document = loader.construct_document(copy.deepcopy(root_node)) if root_node is not None else None
+        root_node = node_loader.get_single_node()
+        if root_node is None:
+            return None, None
+        pending, seen = [(root_node, 1)], {}
+        while pending:
+            node, depth = pending.pop()
+            if depth > 100:
+                raise ValueError(f"{context} YAML nesting exceeds maximum depth 100")
+            if seen.get(id(node), 0) >= depth:
+                continue
+            seen[id(node)] = depth
+            children = (
+                [child for pair in node.value for child in pair]
+                if isinstance(node, MappingNode)
+                else node.value if isinstance(node, SequenceNode) else ()
+            )
+            pending.extend((child, depth + 1) for child in children)
+        document = data_loader.get_single_data()
         return document, root_node
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, RecursionError) as exc:
         raise ValueError(f"invalid {context} YAML: {exc}") from exc
     finally:
-        loader.dispose()
+        node_loader.dispose()
+        data_loader.dispose()
 
 
 def _extract_manifest_field(key: str, value_node, document: dict, seen: set):
