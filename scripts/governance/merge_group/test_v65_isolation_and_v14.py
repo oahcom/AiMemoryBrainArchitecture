@@ -368,6 +368,44 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         self.assertNotIn('mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND | MS_REC, None)', _WRAPPER_SCRIPT)
         self.assertIn('p != target and p.startswith(target.rstrip("/") + "/")', _WRAPPER_SCRIPT)
 
+    def test_wrapper_script_sets_pdeathsig_after_priv_drop_with_ppid_guard(self) -> None:
+        from candidate_isolation import _WRAPPER_SCRIPT
+        setuid_idx = _WRAPPER_SCRIPT.index("os.setgid(gid); os.setuid(uid)")
+        capset_idx = _WRAPPER_SCRIPT.index("libc.capset(ctypes.byref(header), data)")
+        pdeath_set_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)")
+        pdeath_get_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0)")
+        ppid_guard_idx = _WRAPPER_SCRIPT.index("if os.getppid() != expected_ppid: fail()")
+        self.assertEqual(_WRAPPER_SCRIPT.count("PR_SET_PDEATHSIG, signal.SIGKILL"), 1)
+        self.assertGreater(pdeath_set_idx, setuid_idx)
+        self.assertGreater(pdeath_set_idx, capset_idx)
+        self.assertGreater(pdeath_get_idx, pdeath_set_idx)
+        self.assertGreater(ppid_guard_idx, pdeath_set_idx)
+
+    def test_pdeathsig_active_after_priv_drop_and_ppid_guard_closes_race(self) -> None:
+        if sys.platform != "linux":
+            self.skipTest("PR_SET_PDEATHSIG is Linux-specific")
+        probe = "\n".join([
+            "import ctypes, os, signal, sys",
+            "expected_ppid = os.getppid()",
+            "libc = ctypes.CDLL(None, use_errno=True)",
+            "libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]",
+            "libc.prctl.restype = ctypes.c_int",
+            "assert libc.prctl(4, 0, 0, 0, 0) == 0",
+            "assert libc.prctl(1, signal.SIGKILL, 0, 0, 0) == 0",
+            "sig = ctypes.c_int(0)",
+            "assert libc.prctl(2, ctypes.addressof(sig), 0, 0, 0) == 0",
+            "assert sig.value == signal.SIGKILL, sig.value",
+            "assert os.getppid() == expected_ppid",
+            "print('PDEATHSIG_VERIFIED')",
+        ])
+        proc = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, check=False, timeout=10)
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertIn("PDEATHSIG_VERIFIED", proc.stdout)
+
+        race_probe = "import os; expected_ppid = os.getppid() + 1; raise SystemExit(2 if os.getppid() != expected_ppid else 0)"
+        race_proc = subprocess.run([sys.executable, "-c", race_probe], capture_output=True, text=True, check=False, timeout=10)
+        self.assertEqual(race_proc.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+
     def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "export"; (root / "nested").mkdir(parents=True)

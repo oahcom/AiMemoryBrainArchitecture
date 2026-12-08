@@ -42,7 +42,7 @@ MS_SYNCHRONOUS, MS_REMOUNT, MS_BIND = 16, 32, 4096
 MS_NOATIME, MS_NODIRATIME, MS_RELATIME = 1024, 2048, 1 << 21
 ST_RELATIME = 4096
 MS_MOVE, MS_REC, MS_PRIVATE = 8192, 1 << 14, 1 << 18
-PR_SET_PDEATHSIG, PR_GET_DUMPABLE, PR_SET_DUMPABLE, PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 1, 3, 4, 38, 39
+PR_SET_PDEATHSIG, PR_GET_PDEATHSIG, PR_GET_DUMPABLE, PR_SET_DUMPABLE, PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 1, 2, 3, 4, 38, 39
 
 def fail():
     sys.stderr.write("ISOLATION_UNAVAILABLE\n"); sys.stderr.flush(); os._exit(2)
@@ -82,6 +82,7 @@ def reap(code, message=None):
 
 def main():
     if len(sys.argv) < 3: fail()
+    expected_ppid = os.getppid()
     cfg_path, cmd = sys.argv[1], sys.argv[2:]
     try:
         with open(cfg_path, encoding="utf-8") as fh: cfg = json.load(fh)
@@ -101,7 +102,6 @@ def main():
     libc.mount.restype = ctypes.c_int
     libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
     libc.prctl.restype = ctypes.c_int
-    if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0: fail()
     mount(libc, None, b"/", None, MS_REC | MS_PRIVATE, None)
     scratch_uid = uid if mapped("/proc/self/uid_map", uid) else os.getuid()
     scratch_gid = gid if mapped("/proc/self/gid_map", gid) else os.getgid()
@@ -157,6 +157,10 @@ def main():
     libc.capset.restype = ctypes.c_int
     if libc.capset(ctypes.byref(header), data) != 0: fail()
     if libc.prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0 or libc.prctl(PR_GET_DUMPABLE, 0, 0, 0, 0) != 0: fail()
+    if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0: fail()
+    pdeathsig = ctypes.c_int(0)
+    if libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0) != 0 or pdeathsig.value != signal.SIGKILL: fail()
+    if os.getppid() != expected_ppid: fail()
     if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 or libc.prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1: fail()
     if os.getpid() != 1: fail()
     try:
