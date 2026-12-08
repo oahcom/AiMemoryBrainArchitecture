@@ -41,7 +41,7 @@ document_metadata:
 
 ## Consequences
 
-彻底规避 KuzuDB 停维暗坑；外置向量索引（LanceDB/Qdrant）必须受 `VectorWatermark` 与 Forget 物理/逻辑擦除门控约束，防止幽灵向量残留。
+彻底规避 KuzuDB 停维暗坑；外置向量索引（LanceDB/Qdrant）MUST（必须）受 `VectorWatermark` 与 Forget 物理/逻辑擦除门控约束，防止幽灵向量残留。
 
 ## Assumptions
 
