@@ -1401,7 +1401,7 @@ def run_python_target(
     }
 
     executed = set(re.findall(
-        r"::(test_[A-Za-z0-9_]+)(?:\[[^\]]*\])?\s+(?:PASSED|FAILED|SKIPPED)",
+        r"::(test_[A-Za-z0-9_]+)(?:\[[^\]]*\])?\s+PASSED",
         completed.stdout or "",
     ))
     missing = [name for name in cases if name not in executed]
