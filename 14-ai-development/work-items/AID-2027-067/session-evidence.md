@@ -58,6 +58,8 @@ AID-2027-067 — Implement ordered SHA-256 ContextSnapshotCanonicalization-V1 ru
 - Role: Independent architecture review, normative contract analysis, and migration work-item specification preparation.
 - Runtime implementation status: NOT_STARTED.
 
+implementing_ai_session: 6b17df08-308c-83ec-83cd-99f8389029b0
+
 ## Source evidence
 
 The migration requirement is based on the following observed implementation and documentation discrepancy:
