@@ -2,7 +2,7 @@
 document_metadata:
   steward: "Architecture Governance"
   domain: "ai-development"
-  role: "guide"
+  role: "normative-standard"
   lifecycle:
     approval:
       decision_status: "Draft"
@@ -35,11 +35,11 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
-    source: null
-    en: null
-    zh-CN: null
+    source: "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md"
+    en: "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md"
+    zh-CN: "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md"
     mirrors: []
 ---
 

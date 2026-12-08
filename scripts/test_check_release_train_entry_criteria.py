@@ -110,5 +110,16 @@ class TestReleaseTrainEntryCriteria(unittest.TestCase):
             self.assertTrue(any("does not define active job 'pure-arch-guard'" in e for e in errors), errors)
 
 
+    def test_detects_non_normative_front_matter(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _copy_fixture(tmp)
+            en_doc = root / "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.en.md"
+            en_doc.write_text(
+                en_doc.read_text(encoding="utf-8").replace('normative_status: "Normative"', 'normative_status: "Informative"', 1),
+                encoding="utf-8",
+            )
+            errors = validate_entry_criteria(root)
+            self.assertTrue(any("normative_status must be Normative" in e for e in errors), errors)
+
 if __name__ == "__main__":
     unittest.main()

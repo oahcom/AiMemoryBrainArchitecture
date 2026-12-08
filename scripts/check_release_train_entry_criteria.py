@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 import yaml
@@ -20,6 +21,22 @@ def validate_entry_criteria(root: Path, ssot_rel: str = DEFAULT_SSOT) -> list[st
         return [f"missing SSoT file: {ssot_rel}"]
 
     raw_text = ssot_path.read_text(encoding="utf-8")
+
+    # Verify SSoT front-matter authority alignment on both EN and ZH documents
+    ssot_zh_path = root / "14-ai-development/RELEASE-TRAIN-ENTRY-CRITERIA-001.zh-CN.md"
+    for doc_p in (ssot_path, ssot_zh_path):
+        if not doc_p.is_file():
+            continue
+        doc_txt = doc_p.read_text(encoding="utf-8")
+        fm_m = re.match(r"\A---\n(.*?)\n---", doc_txt, re.DOTALL)
+        if not fm_m:
+            errors.append(f"{doc_p.name}: missing YAML front matter")
+            continue
+        fm = fm_m.group(1)
+        if not re.search(r'(?m)^\s*role:\s*["\']?normative-standard["\']?\s*$', fm):
+            errors.append(f"{doc_p.name}: front matter role must be normative-standard")
+        if not re.search(r'(?m)^\s*normative_status:\s*["\']?Normative["\']?\s*$', fm):
+            errors.append(f"{doc_p.name}: front matter normative_status must be Normative")
     if YAML_START in raw_text and YAML_END in raw_text:
         block = raw_text.split(YAML_START, 1)[1].split(YAML_END, 1)[0]
         lines = [ln for ln in block.strip().splitlines() if not ln.strip().startswith("```")]
