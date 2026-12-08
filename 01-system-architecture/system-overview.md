@@ -206,6 +206,8 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 | `02-domain-model/` | Domain specifications provide the intended memory and lifecycle model. | DOCUMENTED |
 | `03-memory-brain/` | Canonical source index and reading companions exist. | ASSET PRESENT |
 | `crates/` | Repository implementation requires component-level and commit-pinned verification. | UNKNOWN |
+| `crates/memory-runtime/` | Runtime retrieval/activation implementation mapping; completeness remains subject to the Runtime evidence register. | PARTIAL |
+| `benchmarks/brain-bench/` | Benchmark-only workspace package; it is outside the 14-crate architecture-layer count. | REFERENCE ONLY |
 
 ## 14. Deviation Register
 
