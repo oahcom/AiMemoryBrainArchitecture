@@ -97,6 +97,7 @@ document_metadata:
 | **05 检索水位线单点转换与跨租户未授权拦截**（`B3`/`FC-04`） | F / H / I | `TC-07`, `TC-02` / `RT-07`, `RT-16` | `PARTIAL`（缺 `RT-07` zero-generation 断言与生产读路径接入） | `IndexWatermark -> DerivedIndexWatermark` 单点转换保留空洞/未知态；未授权主体跨租户检索/读 100% Fail-Closed |
 | **06 上下文多轮历史序、Thinking 隔离、三档缓存语义等价与尾轮转** | G / C | `TC-08` / `RT-08`, `RT-09`, `RT-10`, `RT-11` | `PARTIAL`（`RT-08` 纯同义反复伪覆盖；`RT-09`/`RT-10` 局部伪覆盖） | 移除同义反复断言并接入真实 Stage 转换函数：多轮历史序完整、Thinking 隔离、三档缓存满足 5 项语义等价、尾轮转整轮保留 `ToolCall`/`ToolResult` |
 | **07/08/09 BMCP 传输身份、Untrusted 污点传播与协议/Schema 对齐门禁** | H / I / F / G | `TC-02`, `TC-09`, `TC-11` / `RT-15`, `RT-17`, `RT-18` | `PARTIAL`（含 per-tool `OutputSchema` 与 `VerifiedReadAuthority` 债务） | 拒绝不可信 `params.principal_id` 仅认 `TransportContext`；`Untrusted` 污点贯穿检索/读/压缩/投影；`Schema<->Dispatch<->Authz` 与 `OutputSchema<->Return` 全量负例通过 |
+| **04 事件接纳、幂等命名空间与编译意图持久化** | E | `TC-03`（独立 `DOC-TEST-001` 套件，无对应 `RT` 编号） | `TO_VALIDATE` / `UNVERIFIED`（无对应 `RT-01..RT-20` 覆盖项） | 事件与可恢复编译意图未落盘前严禁返回 `Accepted`；重复投递幂等；同键异摘要返回冲突；Worker 崩溃/租约过期/DLQ 重放不产生重复规范副作用 |
 | **01/04 Compiler 去存储分层隔离** | A / E | 独立 CI/分层门禁（无专项 `TC`）/ `RT-19` | `PARTIAL` | `memory-compiler` 彻底移除 `rusqlite` 依赖与默认特性 `default = ["sqlite"]`，编译与依赖图检查 100% 通过 |
 | **01/10 14-Crate（+ `brain-bench`）依赖图、跨分区快照共同切面与并发压力收敛**（`B2`/`B5`/`FC-02/03/06/07`） | A / D | `TC-12` + 独立 14-Crate 依赖图门禁 / `RT-20` | `PARTIAL`（`RT-20` `nt10.rs` 含 3 项 `ScenarioOutcome::unsupported`） | 完整 14-crate 与 `brain-bench` workspace 成员、benchmark manifest/目标及并发基准可执行检查全量通过；跨分区缺参与者即 Fail-Closed；`nt10.rs` 长读 WAL、T2 物理清理延迟与崩溃恢复全量执行且 `0 unsupported` |
 
