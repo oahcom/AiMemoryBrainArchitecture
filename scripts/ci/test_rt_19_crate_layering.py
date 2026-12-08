@@ -102,18 +102,17 @@ def compile_tree(feature_flag=None):
 class Rt19CompilerDependencyParityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Resolve the base ref before anything else. On a depth-1 pull-request
-        # checkout `origin/main` does not exist, and every comparison below
-        # would be a comparison against nothing. That is NOT_RUNNABLE, not
-        # FAILED: skipping the class is how this file says "I could not look"
-        # so pytest reports `skipped` instead of an assertion error.
+        # Resolve the base ref before anything else. Fail closed rather than
+        # silently skipping with exit code 0 when the base ref is unresolvable
+        # or git is unavailable, so CI cannot misread an unexecuted ratchet as
+        # green.
         cls.base_ref = base_ref()
         cls.base_probe = read_text_at_ref(ROOT, cls.base_ref, BASELINE_REL)
         if cls.base_probe.state in (
             ReadState.UNRESOLVABLE,
             ReadState.GIT_UNAVAILABLE,
         ):
-            raise unittest.SkipTest(not_runnable(cls.base_probe, BASELINE_REL))
+            raise AssertionError(not_runnable(cls.base_probe, BASELINE_REL))
 
         cls.config = layering.load_json(layering.CONFIG_PATH)
         cls.metadata = layering.run_metadata()
@@ -228,7 +227,7 @@ class Rt19CompilerDependencyParityTests(unittest.TestCase):
             # the ground truth for which bans already existed there.
             base_manifest = read_text_at_ref(ROOT, ref, MANIFEST_REL)
             if base_manifest.state is not ReadState.READ_OK:
-                self.skipTest(not_runnable(base_manifest, MANIFEST_REL))
+                self.fail(not_runnable(base_manifest, MANIFEST_REL))
             base = {
                 (PACKAGE, name)
                 for name in tomllib.loads(base_manifest.text()).get(
@@ -237,7 +236,7 @@ class Rt19CompilerDependencyParityTests(unittest.TestCase):
                 if name in V3_BANNED_TARGETS
             }
         else:
-            self.skipTest(not_runnable(probe, BASELINE_REL))
+            self.fail(not_runnable(probe, BASELINE_REL))
 
         self.assertEqual(
             ratchet_errors(self.baseline, self.baseline, base),
