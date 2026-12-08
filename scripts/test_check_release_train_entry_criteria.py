@@ -88,5 +88,28 @@ class TestReleaseTrainEntryCriteria(unittest.TestCase):
             self.assertTrue(any("does not define active job 'pure-arch-guard'" in e for e in errors), errors)
 
 
+    def test_detects_pure_arch_display_name_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _copy_fixture(tmp)
+            wf = root / ".github/workflows/pure-arch-guard.yml"
+            wf.write_text(
+                "name: Pure Arch\non: [pull_request]\njobs:\n  pure-arch-guard:\n    name: renamed-check-context\n    runs-on: ubuntu-latest\n    steps: []\n",
+                encoding="utf-8",
+            )
+            errors = validate_entry_criteria(root)
+            self.assertTrue(any("does not define active job 'pure-arch-guard'" in e for e in errors), errors)
+
+    def test_detects_pure_arch_disabled_job(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _copy_fixture(tmp)
+            wf = root / ".github/workflows/pure-arch-guard.yml"
+            wf.write_text(
+                "name: Pure Arch\non: [pull_request]\njobs:\n  pure-arch-guard:\n    if: false\n    runs-on: ubuntu-latest\n    steps: []\n",
+                encoding="utf-8",
+            )
+            errors = validate_entry_criteria(root)
+            self.assertTrue(any("does not define active job 'pure-arch-guard'" in e for e in errors), errors)
+
+
 if __name__ == "__main__":
     unittest.main()

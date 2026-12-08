@@ -81,11 +81,20 @@ def validate_entry_criteria(root: Path, ssot_rel: str = DEFAULT_SSOT) -> list[st
         try:
             wf_doc = yaml.safe_load(wf_path.read_text(encoding="utf-8")) or {}
             wf_jobs = wf_doc.get("jobs") or {}
-            job_names = {
-                (j.get("name") if isinstance(j, dict) else None) or k
-                for k, j in wf_jobs.items()
-            } | set(wf_jobs.keys())
-            if g_name not in job_names:
+            active_check_names: set[str] = set()
+            for k, j in wf_jobs.items():
+                if not isinstance(j, dict):
+                    continue
+                cond = j.get("if")
+                if cond is False or (
+                    isinstance(cond, str)
+                    and cond.strip().lower() in {"false", "${{ false }}"}
+                ):
+                    continue
+                display = j.get("name")
+                check_name = display.strip() if isinstance(display, str) and display.strip() else str(k)
+                active_check_names.add(check_name)
+            if g_name not in active_check_names:
                 errors.append(f"workflow {g_wf} does not define active job '{g_name}'")
         except Exception as exc:
             errors.append(f"failed to parse workflow {g_wf}: {exc}")
