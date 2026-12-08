@@ -124,16 +124,6 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-011/session-evidence.md"
-  - role: supporting
-    issue_refs:
-      - "#3016"
-    implementing_ai_session: "6b139e7e-cf28-83ec-85f4-3cb46c0708b8"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-015/prompt-v1.md"
-    executed_prompt_sha256: "0f72809f170fb0259ad1a7129151231069f451fe9ca874baef147aa44653f925"
-    executed_prompt_bytes: 6503
-    executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-015/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED
