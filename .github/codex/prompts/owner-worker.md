@@ -15,7 +15,7 @@ The task is eligible only because the preflight validator verified:
 
 ## Mandatory execution behavior
 
-1. Read the repository AI Development Standard, iteration lifecycle, prompt template and the relevant Owner module baseline before changing anything.
+1. Read the repository AI Development Standard, iteration lifecycle, prompt template, and the relevant Owner module baseline before changing anything; before diagnosing bugs, designing, or editing, inspect and understand the original code/document's design intent, boundary contracts, and invariants so changes never patch symptoms blindly or silently erode existing contracts.
 2. Confirm the issue's Objective, Acceptance Criteria, Non-goals and relevant base facts. If contradictory, underspecified, outside DOC/ARCH, or requiring an architectural/security/governance decision, STOP without edits and explain the blocker in your final message.
 3. Implement only the bounded issue. Do not create more architecture plans or ADRs as a substitute for implementation. Prefer editing existing project artifacts, executable documentation checks, tests, or small documentation changes that satisfy the acceptance criteria.
 4. Do not change `.github/workflows/**`, `.github/codex/**`, `scripts/ai_worker/**`, `14-ai-development/**`, security policy, branch protection, secrets, credentials, deployment, migrations, or production code. This pilot is documentation/architecture-only.

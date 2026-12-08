@@ -24,6 +24,7 @@ Read `prompts/README.md`, `prompts/global-project-developer.md`, GOV-DOC-001 and
 
 ## Required review method
 
+- Before evaluating or approving any diff, inspect surrounding base-commit source context to understand the original code's design intent, boundary contracts, and invariants, and verify the change preserves them (flagging any undocumented or silent contract/invariant erosion).
 - Trace requirements to exact design clauses and observable acceptance tests.
 - Challenge assumptions with counterexamples and race/failure scenarios.
 - Distinguish normative decisions from candidates, recommendations and unresolved ADRs.

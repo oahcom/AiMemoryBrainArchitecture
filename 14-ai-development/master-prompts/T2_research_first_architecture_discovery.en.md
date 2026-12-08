@@ -116,6 +116,7 @@ Trace complete production paths rather than isolated functions.
 
 Where relevant, establish:
 
+- Original code design intent, boundary contracts, and invariants (before diagnosing root causes or proposing changes).
 - Entry points.
 - Callers and callees.
 - State transitions.

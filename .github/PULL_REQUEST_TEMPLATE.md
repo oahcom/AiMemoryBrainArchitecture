@@ -14,6 +14,7 @@
 - [ ] **No future release branch:** neither PR base nor head uses a next-day/future `release/YYYY-MM-DD+1` branch (`> today CST`).
 - [ ] **Same-day release promotion and bounded rollover:** only today's `release/*` or the remotely verified active `release/*` branch may be promoted into `main`; the previous CST day's branch stays eligible only inside the one-CST-day midnight rollover window, and an older or expired active release is blocked. An older release carrying unresolved defects may still be carried over only when explicitly declared via `allow-stale-release-carryover` or `STALE_RELEASE_CARRYOVER_REASON: <reason>`.
 - [ ] **Privileged branch creation:** `release/*` and Owner A–I branches are created only with `sudo`/administrator privileges, never ordinary `ubuntu` privileges.
+- [ ] **Original design intent & invariants verified:** before debugging, designing, editing, or reviewing, the original code's design intent, boundary contracts, and invariants were inspected and preserved (no blind symptom patching or silent contract erosion).
 
 - [ ] 添加绑定本 PR 当前准确 Head 的机器可验证 `AIMBA_REVIEW_EVIDENCE` 评论（标记格式见上方英文示例）。
 - [ ] 三个严格不同且可持久验证的 `so-mcp` 会话：1 个 worker + 2 个冷启动 reviewer；两个 reviewer 的提示词均绑定此 Head SHA。
@@ -22,6 +23,7 @@
 - [ ] **严禁未来发布分支：** PR 的 base 与 head 均未使用次日/未来 `release/YYYY-MM-DD+1` 分支（日期晚于当前 CST 日期）。
 - [ ] **仅限当日发布分支与有限跨午夜窗口合入 `main`：** 只有当天 `release/*` 或经远端验证的 active `release/*` 分支可合入 `main`；前一 CST 日分支仅在最多一个 CST 日的跨午夜窗口内有效，更早或已过期的 active release 一律阻断。旧 `release/*` 存在未解缺陷需收尾合入时，仍须通过 `allow-stale-release-carryover` 标签或 PR 正文 `STALE_RELEASE_CARRYOVER_REASON: <原因>` 显式声明放行。
 - [ ] **特权创建约束：** `release/*` 与 A–I 主理人分支仅限 `sudo`/管理员特权创建，严禁普通 `ubuntu` 权限创建。
+- [ ] **原代码设计意图与不变量已核验：** 在查 bug、设计、改代码与审查前，已通读并理解原代码的设计意图、边界契约与不变量，确认未仅改表象或静默破坏既有契约与不变量。
 
 Implementation authority / 实现依据: `scripts/ci/release_train.py`, `scripts/ci/release_approval.py`, [PR-GOVERNANCE-001](../14-ai-development/PR-GOVERNANCE-001.md).
 
