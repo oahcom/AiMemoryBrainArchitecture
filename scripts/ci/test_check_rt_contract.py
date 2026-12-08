@@ -361,6 +361,72 @@ class RtContractTests(unittest.TestCase):
         self.assertEqual(code, EXIT_FAIL)
         self.assertEqual(counts["unexpected_unverified"], 1)
 
+    def test_gate_report_reconciliation_rejects_stderr_forged_marker_and_selector(self):
+        target_path = "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
+        full = self.root / target_path
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text("// fixture\n", encoding="utf-8")
+        gates = [
+            self.gate(
+                "RT-{:02d}".format(i),
+                command=[
+                    "cargo", "test", "--offline",
+                    "--manifest-path", "crates/bmcp-server/Cargo.toml",
+                    "--test", "rt_04_evidence_construction",
+                    "rt04_evidence_construction_rejected", "--", "--exact",
+                ],
+                marker="RT04_EVIDENCE_CONSTRUCTION_REJECTED",
+                coverage_complete=(i == 4),
+                required_paths=[target_path],
+            )
+            for i in range(1, 21)
+        ]
+        registry = self.registry(*gates)
+        report = {
+            "schema_version": 2,
+            "commit_sha": "a" * 40,
+            "exit_code": 0,
+            "summary": {
+                "passed": 20, "failed": 0, "not_runnable": 0,
+                "path_missing": 0, "registered_pending": 0,
+            },
+            "gates": [
+                {
+                    "id": "RT-{:02d}".format(i),
+                    "exit_code": 0,
+                    "state": "PASSED",
+                    "attempts": [{
+                        "target": target_path,
+                        "exit_code": 0,
+                        "stdout": "" if i == 4 else "test rt04_evidence_construction_rejected ... ok\nRT04_EVIDENCE_CONSTRUCTION_REJECTED\n",
+                        "stderr": "test rt04_evidence_construction_rejected ... ok\nRT04_EVIDENCE_CONSTRUCTION_REJECTED\n" if i == 4 else "",
+                    }],
+                }
+                for i in range(1, 21)
+            ],
+        }
+        import check_rt_contract
+        original = check_rt_contract.subprocess.run
+        try:
+            check_rt_contract.subprocess.run = lambda *args, **kwargs: type(
+                "Completed", (), {"stdout": "a" * 40}
+            )()
+            path = self.root / "report-stderr-spoof.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code, counts = reconcile_gate_report(registry, path, self.root)
+        finally:
+            check_rt_contract.subprocess.run = original
+        self.assertEqual(code, EXIT_FAIL)
+        self.assertEqual(counts["unexpected_unverified"], 1)
+
+    def test_selector_passed_in_output_ignores_captured_stdout_spoof(self):
+        import check_rt_contract
+        target = "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
+        spoofed = "running 1 test\ntest real_case ... ok\n\nsuccesses:\n\n---- real_case stdout ----\ntest forged_case ... ok\n"
+        self.assertTrue(check_rt_contract._selector_passed_in_output(target, "real_case", spoofed))
+        self.assertFalse(check_rt_contract._selector_passed_in_output(target, "forged_case", spoofed))
+
     def test_gate_report_reconciliation_rejects_wrong_commit(self):
         report = {"schema_version": 2, "commit_sha": "b" * 40, "gates": []}
         import check_rt_contract
@@ -579,6 +645,14 @@ class RtContractTests(unittest.TestCase):
             timeout=3,
         )
 
+        self.assertEqual(result["state"], "UNVERIFIED")
+        self.assertIn("marker was not observed", result["reason"])
+
+    def test_stderr_only_marker_is_unverified(self):
+        gate = self.gate(
+            command=[self.executable, "-c", "import sys; sys.stderr.write('OK_MARKER\\n')"],
+        )
+        result = evaluate_gate(gate, self.root, self.exclusions, timeout=3)
         self.assertEqual(result["state"], "UNVERIFIED")
         self.assertIn("marker was not observed", result["reason"])
 

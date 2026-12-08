@@ -1178,7 +1178,7 @@ def run_rust_target(
         Path(relative).stem,
         "--",
         "--include-ignored",
-        "--nocapture",
+        "--show-output",
     ]
     rendered = shlex.join(command)
 
@@ -1267,9 +1267,8 @@ def run_rust_target(
             attempts,
         )
 
-    executed = set(
-        PASSED_CASE_PATTERN.findall(completed.stdout or "")
-    )
+    libtest_head = re.split(r"(?m)^(?:successes|failures):\s*$", completed.stdout or "", maxsplit=1)[0]
+    executed = set(PASSED_CASE_PATTERN.findall(libtest_head))
 
     if completed.returncode != 0:
         return (

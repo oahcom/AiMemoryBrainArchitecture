@@ -324,7 +324,7 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
             cwd=str(cwd),
             shell=False,
             stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
@@ -337,16 +337,20 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
             "command executable disappeared before execution",
         )
     except subprocess.TimeoutExpired as exc:
-        output = exc.stdout or ""
-        if isinstance(output, bytes):
-            output = output.decode("utf-8", errors="replace")
+        parts = []
+        for stream in (exc.stdout, exc.stderr):
+            if isinstance(stream, bytes):
+                stream = stream.decode("utf-8", errors="replace")
+            if stream:
+                parts.append(stream)
+        combined = "\n".join(parts)
 
         return _unverified(
             gate,
             "command timed out after {} seconds".format(timeout),
             command=command,
             cwd=str(cwd),
-            tail=_tail(output),
+            tail=_tail(combined),
         )
     except OSError as exc:
         return _unverified(
@@ -354,16 +358,20 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
             "execution environment unavailable: {}".format(exc),
         )
 
-    output = completed.stdout or ""
+    stdout_output = completed.stdout or ""
+    stderr_output = completed.stderr or ""
+    combined_output = "\n".join(
+        part for part in (stdout_output, stderr_output) if part
+    )
 
-    if _missing_toolchain(output):
+    if _missing_toolchain(combined_output):
         return _unverified(
             gate,
             "required language toolchain or test runner is unavailable",
             command=command,
             cwd=str(cwd),
             returncode=completed.returncode,
-            tail=_tail(output),
+            tail=_tail(combined_output),
         )
 
     expected_code = gate["expected"]["exit_code"]
@@ -375,19 +383,19 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
             command,
             cwd,
             completed.returncode,
-            output,
+            combined_output,
         )
 
     marker = gate["expected"]["stdout_regex"]
 
-    if not re.search(marker, output, re.MULTILINE):
+    if not re.search(marker, stdout_output, re.MULTILINE):
         return _unverified(
             gate,
             "expected assertion output marker was not observed",
             command=command,
             cwd=str(cwd),
             returncode=completed.returncode,
-            tail=_tail(output),
+            tail=_tail(combined_output),
         )
 
     if not gate["coverage_complete"]:
@@ -397,7 +405,7 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
             command=command,
             cwd=str(cwd),
             returncode=completed.returncode,
-            tail=_tail(output),
+            tail=_tail(stdout_output),
         )
 
     return {
@@ -456,9 +464,12 @@ def _extract_command_target_and_selector(command):
 
 def _selector_passed_in_output(target, selector, output):
     if target.endswith(".rs"):
+        status_section = re.split(
+            r"(?m)^(?:successes|failures):\s*$", output, maxsplit=1
+        )[0]
         return re.search(
             r"(?m)^test\s+(?:\S+::)?" + re.escape(selector) + r"\s+\.\.\.\s+ok$",
-            output,
+            status_section,
         ) is not None
     if target.endswith(".py"):
         return re.search(
@@ -563,7 +574,7 @@ def reconcile_gate_report(registry, report_path, repo_root):
                     attempts_valid = False
                     break
                 if exit_code == 0:
-                    passed_outputs.setdefault(target, []).extend((stdout, stderr))
+                    passed_outputs.setdefault(target, []).append(stdout)
 
             if not attempts_valid:
                 reason = "gate execution report has incomplete attempt evidence"
@@ -579,10 +590,12 @@ def reconcile_gate_report(registry, report_path, repo_root):
                 elif any(not (root / path).is_file() for path in required):
                     reason = "contract required path is missing"
                 else:
-                    target_output = "\n".join(passed_outputs[cmd_target])
+                    target_stdouts = passed_outputs[cmd_target]
+                    target_output = "\n".join(target_stdouts)
                     marker = gate["expected"]["stdout_regex"]
-                    if cmd_selector and not _selector_passed_in_output(
-                        cmd_target, cmd_selector, target_output
+                    if cmd_selector and not any(
+                        _selector_passed_in_output(cmd_target, cmd_selector, out)
+                        for out in target_stdouts
                     ):
                         reason = "gate execution report did not execute the contract command selector"
                     elif not re.search(marker, target_output, re.MULTILINE):

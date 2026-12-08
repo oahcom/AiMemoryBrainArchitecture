@@ -902,6 +902,20 @@ class RustBuildRetryTest(unittest.TestCase):
         self.assertEqual(calls, 1)
         self.assertEqual(len(attempts), 1)
 
+    def test_rust_runner_uses_show_output_and_ignores_captured_spoof(self):
+        spoofed = (
+            "running 1 test\n"
+            "test other_case ... ok\n\n"
+            "successes:\n\n"
+            "---- other_case stdout ----\n"
+            "test rt_04_evidence_construction ... ok\n"
+        )
+        result, _ = self.run_target([self.make_completed(0, stdout=spoofed)])
+        state, _detail, command, _exit_code, _duration_ms, _attempts = result
+        self.assertIn("--show-output", command)
+        self.assertNotIn("--nocapture", command)
+        self.assertEqual(state, gate.STATE_NOT_RUNNABLE)
+
     def test_legacy_two_element_runner_keeps_empty_attempts(self):
         fixture = gate.make_valid_fixture()
         with tempfile.TemporaryDirectory() as raw_root:
