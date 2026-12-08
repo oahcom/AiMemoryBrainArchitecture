@@ -5,7 +5,7 @@ on:
     branches: [main, "release/*"]
     types: [opened, edited, synchronize, reopened, labeled, unlabeled, closed]
   push:
-    branches: [main]
+    branches: [main, "release/*"]
   workflow_dispatch:
     inputs:
       stage:
@@ -29,18 +29,15 @@ on:
 
 permissions:
   contents: read
-  issues: write
-  pull-requests: read
-
-concurrency:
-  group: pr-issue-lifecycle-${{ github.event.pull_request.number || inputs.pr_number || github.run_id }}
-  cancel-in-progress: false
 
 jobs:
-  lifecycle:
-    name: PR-Issue lifecycle
+  validate-pr-issue-link:
+    name: Validate PR-Issue linkage
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,16 +48,30 @@ jobs:
       - name: Run lifecycle unit tests
         run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
 
-      - name: Validate PR-Issue linkage
+      - name: Validate PR-Issue linkage locally
         if: github.event_name == 'pull_request'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
         run: python3 scripts/ci/pr_issue_lifecycle.py --validate-only
 
+  sync-issue-lifecycle:
+    name: Synchronize Issue lifecycle
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Checkout trusted pushed ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+
       - name: Synchronize lifecycle
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}

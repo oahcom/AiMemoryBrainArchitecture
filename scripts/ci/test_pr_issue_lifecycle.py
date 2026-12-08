@@ -1,10 +1,13 @@
 """Regression tests for PR/Issue lifecycle policy."""
 import datetime as dt
+import re
 import unittest
+from pathlib import Path
 
 from scripts.ci.pr_issue_lifecycle import (
     LifecycleEvent, LifecycleSyncEngine, STAGE_LABELS, ValidationError,
-    parse_issue_references, render_status_comment, validate_pr_issue_links,
+    event_from_payload, parse_issue_reference_details, parse_issue_references,
+    render_status_comment, validate_pr_issue_links,
 )
 
 
@@ -13,6 +16,7 @@ class FakeIssueClient:
         self.issues = {1: {"state": "open"}, 2: {"state": "open"}}
         self.labels = {1: set(), 2: set()}
         self.comments = {1: [], 2: []}
+        self.closed_issue_calls = []
 
     def get_issue(self, number):
         return self.issues.get(number)
@@ -32,17 +36,22 @@ class FakeIssueClient:
     def remove_label(self, number, label):
         self.labels[number].discard(label)
 
+    def close_issue(self, issue_number):
+        self.closed_issue_calls.append(issue_number)
+        self.issues[issue_number]["state"] = "closed"
+
 
 SHA = "0123456789abcdef0123456789abcdef01234567"
 
 
-def event(stage="linked_in_review", issues=(1,), sha=SHA):
+def event(stage="linked_in_review", issues=(1,), sha=SHA, closing_issues=()):
     return LifecycleEvent(
         pr_number=42, issue_numbers=issues, stage=stage,
         branch="feature/work", commit_sha=sha,
         pr_url="https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
         reason="CI verified", tags=("ci", "release-train"),
         timestamp=dt.datetime(2026, 12, 8, tzinfo=dt.timezone.utc),
+        closing_issue_numbers=closing_issues,
     )
 
 
@@ -59,6 +68,28 @@ class ParseTests(unittest.TestCase):
     def test_fenced_code_spoofing_is_ignored(self):
         body = "Example:\n```md\nCloses #999\n```\nRefs #5"
         self.assertEqual(parse_issue_references(body), (5,))
+
+    def test_nonclosing_fence_with_info_text_does_not_end_fenced_code(self):
+        fence = chr(96) * 3
+        body = (
+            "Example:\n" + fence + "md\n"
+            + fence + "not-a-closing-fence\n"
+            + "Closes #999\n"
+            + fence + "\nRefs #5"
+        )
+        self.assertEqual(parse_issue_references(body), (5,))
+
+    def test_reference_keywords_retain_closing_semantics(self):
+        self.assertEqual(
+            parse_issue_reference_details("Closes #1; Fixes #2; Resolves #3; Refs #4"),
+            ((1, True), (2, True), (3, True), (4, False)),
+        )
+
+    def test_closing_semantics_win_when_issue_is_referenced_twice(self):
+        self.assertEqual(
+            parse_issue_reference_details("Refs #5; Closes #5"),
+            ((5, True),),
+        )
 
     def test_inline_code_spoofing_is_ignored(self):
         self.assertEqual(parse_issue_references("`Closes #99` real Fixes #8"), (8,))
@@ -140,9 +171,98 @@ class LifecycleTests(unittest.TestCase):
         ):
             self.assertIn(expected, rendered)
 
+    def test_released_to_main_closes_closes_fixes_and_resolves_issues(self):
+        for keyword in ("Closes", "Fixes", "Resolves"):
+            with self.subTest(keyword=keyword):
+                payload = {
+                    "action": "closed",
+                    "pull_request": {
+                        "number": 42,
+                        "body": f"{keyword} #1",
+                        "labels": [],
+                        "base": {"ref": "main"},
+                        "head": {"ref": "feature/work", "sha": SHA},
+                        "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
+                    },
+                }
+                lifecycle_event = event_from_payload(payload, "released_to_main")
+                client = FakeIssueClient()
+                LifecycleSyncEngine(client).sync(lifecycle_event)
+                self.assertEqual(client.issues[1]["state"], "closed")
+                self.assertEqual(client.closed_issue_calls, [1])
+
+    def test_released_to_main_does_not_close_refs_issue(self):
+        payload = {
+            "action": "closed",
+            "pull_request": {
+                "number": 42,
+                "body": "Refs #1",
+                "labels": [],
+                "base": {"ref": "main"},
+                "head": {"ref": "feature/work", "sha": SHA},
+                "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42",
+            },
+        }
+        lifecycle_event = event_from_payload(payload, "released_to_main")
+        client = FakeIssueClient()
+        LifecycleSyncEngine(client).sync(lifecycle_event)
+        self.assertEqual(client.issues[1]["state"], "open")
+        self.assertEqual(client.closed_issue_calls, [])
+
+    def test_released_to_main_skips_already_closed_issue(self):
+        client = FakeIssueClient()
+        client.issues[1]["state"] = "closed"
+        LifecycleSyncEngine(client).sync(event("released_to_main", closing_issues=(1,)))
+        self.assertEqual(client.closed_issue_calls, [])
+
     def test_rejects_malformed_sha(self):
         with self.assertRaisesRegex(ValueError, "40 hexadecimal"):
             event(sha="bad")
+
+
+class WorkflowSecurityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.workflow = (
+            Path(__file__).resolve().parents[2]
+            / ".github" / "workflows" / "pr-issue-lifecycle.yml"
+        ).read_text(encoding="utf-8")
+
+    def job_section(self, name):
+        match = re.search(
+            rf"(?ms)^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)",
+            self.workflow,
+        )
+        self.assertIsNotNone(match, f"missing workflow job {name}")
+        return match.group(1)
+
+    def test_pull_request_validation_job_has_no_write_token(self):
+        top_permissions = re.search(
+            r"(?m)^permissions:\n(?P<body>(?:^ {2}[^ ].*\n)+)", self.workflow
+        )
+        self.assertIsNotNone(top_permissions)
+        self.assertRegex(top_permissions.group("body"), r"(?m)^  contents: read$")
+        self.assertNotRegex(top_permissions.group("body"), r"issues:\s*write")
+
+        job = self.job_section("validate-pr-issue-link")
+        self.assertIn("github.event_name == 'pull_request'", job)
+        self.assertIn("github.event_name == 'workflow_dispatch'", job)
+        self.assertIn("permissions:", job)
+        self.assertRegex(job, r"(?m)^      contents: read$")
+        self.assertNotIn("issues: write", job)
+        self.assertNotIn("GITHUB_TOKEN", job)
+        self.assertIn("persist-credentials: false", job)
+
+    def test_write_token_is_confined_to_trusted_sync_job(self):
+        job = self.job_section("sync-issue-lifecycle")
+        self.assertIn("github.event_name == 'push'", job)
+        self.assertIn("github.event_name == 'workflow_dispatch'", job)
+        self.assertNotIn("pull_request", job)
+        self.assertIn("issues: write", job)
+        self.assertIn("pull-requests: read", job)
+        self.assertIn("GITHUB_TOKEN", job)
+        self.assertIn("ref: " + "$" + "{{ github.ref }}", job)
+        self.assertIn("persist-credentials: false", job)
 
 
 if __name__ == "__main__":
