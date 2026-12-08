@@ -590,11 +590,11 @@ class DiscoveryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw_root:
             target = Path(raw_root) / "test_sample.py"
             target.write_text(
-                "def test_alpha(): pass\\n"
-                "async def test_beta(): pass\\n"
-                "def helper(): pass\\n"
-                "class TestGroup:\\n"
-                "    def test_gamma(self): pass\\n",
+                "def test_alpha(): pass\n"
+                "async def test_beta(): pass\n"
+                "def helper(): pass\n"
+                "class TestGroup:\n"
+                "    def test_gamma(self): pass\n",
                 encoding="utf-8",
             )
             self.assertEqual(
@@ -608,8 +608,8 @@ class DiscoveryTest(unittest.TestCase):
             target = root / "scripts/ci/test_fixture.py"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(
-                "def test_present(): pass\\n"
-                "def helper(): pass\\n",
+                "def test_present(): pass\n"
+                "def helper(): pass\n",
                 encoding="utf-8",
             )
             result = gate.evaluate_gate(

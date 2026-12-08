@@ -99,7 +99,7 @@ class RtContractTests(unittest.TestCase):
     def test_gate_report_reconciliation_uses_single_run(self):
         test_path = "scripts/ci/test_fixture.py"
         (self.root / test_path).parent.mkdir(parents=True, exist_ok=True)
-        (self.root / test_path).write_text("# fixture\\n", encoding="utf-8")
+        (self.root / test_path).write_text("# fixture\n", encoding="utf-8")
         gates = [
             self.gate(
                 "RT-{:02d}".format(i),

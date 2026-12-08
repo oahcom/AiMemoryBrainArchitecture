@@ -507,7 +507,7 @@ def reconcile_gate_report(registry, report_path, repo_root):
                 elif any(not (root / path).is_file() for path in required):
                     reason = "contract required path is missing"
                 else:
-                    output = "\\n".join(output_parts)
+                    output = "\n".join(output_parts)
                     marker = gate["expected"]["stdout_regex"]
                     if not re.search(marker, output, re.MULTILINE):
                         reason = "expected assertion output marker was not observed in gate report"
