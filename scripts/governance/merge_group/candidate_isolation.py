@@ -106,9 +106,29 @@ def main():
     mount(libc, b"tmpfs", os.fsencode(scratch), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
           (f"size=128m,mode=0755,uid={scratch_uid},gid={scratch_gid}").encode())
     os.mkdir(work, 0o755)
+    preserve = [p for p in cfg.get("preserve_ro_targets", []) if os.path.isdir(p)]
     for target in cfg["mask_targets"]:
-        if os.path.isdir(target):
+        if not os.path.isdir(target): continue
+        kept = [p for p in preserve if p == target or p.startswith(target.rstrip("/") + "/")]
+        if not kept:
             mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_RDONLY, b"size=1m,mode=000")
+            continue
+        staged = []
+        for idx, path in enumerate(kept):
+            stage = os.path.join(scratch, f".keep_{idx}")
+            os.mkdir(stage, 0o755)
+            mount(libc, os.fsencode(path), os.fsencode(stage), None, MS_BIND | MS_REC, None)
+            staged.append((stage, path))
+        mount(libc, b"tmpfs", os.fsencode(target), b"tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
+              f"size=1m,mode=0755,uid={scratch_uid},gid={scratch_gid}".encode())
+        for stage, path in staged:
+            os.makedirs(path, 0o755, exist_ok=True)
+            mount(libc, os.fsencode(stage), os.fsencode(path), None, MS_MOVE, None)
+            os.rmdir(stage)
+            remount_ro(libc, path)
+        if target not in kept:
+            os.chmod(target, 0o555)
+            remount_ro(libc, target)
     mount(libc, os.fsencode(src), os.fsencode(work), None, MS_BIND, None)
     remount_ro(libc, work)
     mount(libc, os.fsencode(scratch), b"/tmp", None, MS_MOVE, None)
@@ -175,7 +195,7 @@ def _readonly_remount_flags(statvfs_flags: int) -> int:
 
 
 def _mask_targets(repo_dir: Path, export_dir: Path, scratch_dir: Path, env: Mapping[str, str]) -> list[str]:
-    protected = tuple(Path(os.path.realpath(item)) for item in (export_dir, scratch_dir, sys.prefix, sys.base_prefix) if item)
+    protected = (Path(os.path.realpath(export_dir)), Path(os.path.realpath(scratch_dir)))
     candidates = [Path("/home/runner"), Path("/root"), Path("/run"), Path("/var/run"), repo_dir]
     candidates.extend(Path(env[key]) for key in ("RUNNER_TEMP", "GITHUB_WORKSPACE") if env.get(key))
     paths = sorted({Path(os.path.realpath(path)) for path in candidates}, key=lambda p: (len(p.parts), str(p)))
@@ -183,6 +203,28 @@ def _mask_targets(repo_dir: Path, export_dir: Path, scratch_dir: Path, env: Mapp
     for path in paths:
         if str(path) == "/" or any(path == item or path in item.parents for item in protected):
             continue
+        if any(path == parent or parent in path.parents for parent in result):
+            continue
+        result.append(path)
+    return [str(path) for path in result]
+
+
+def _preserve_ro_targets(mask_targets: Sequence[str], prefixes: Sequence[str] | None = None) -> list[str]:
+    roots = tuple(Path(os.path.realpath(target)) for target in mask_targets)
+    candidates: set[Path] = set()
+    for item in (sys.prefix, sys.base_prefix) if prefixes is None else prefixes:
+        if not item:
+            continue
+        raw = Path(item)
+        candidates.add(Path(os.path.realpath(raw)))
+        if os.path.islink(raw):
+            candidates.add(Path(os.path.realpath(raw.parent)) / raw.name)
+    inside = sorted(
+        (path for path in candidates if any(path == root or root in path.parents for root in roots)),
+        key=lambda p: (len(p.parts), str(p)),
+    )
+    result: list[Path] = []
+    for path in inside:
         if any(path == parent or parent in path.parents for parent in result):
             continue
         result.append(path)
@@ -306,7 +348,7 @@ def _build_isolation_command(command: Sequence[str], *, config_path: Path, timeo
     tail = [sys.executable, "-c", _WRAPPER_SCRIPT, str(config_path), *command]
     if is_root: return [*prefix, "unshare", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net", "--", *tail]
     if use_sudo: return ["sudo", "-n", *prefix, "unshare", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net", "--", *tail]
-    return [*prefix, "unshare", "--user", "--map-current-user", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net", "--", *tail]
+    return [*prefix, "unshare", "--user", "--map-current-user", "--keep-caps", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--net", "--", *tail]
 
 
 def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command: Sequence[str], source_env: Mapping[str, str] | None = None, runner: Callable[..., subprocess.CompletedProcess[str]] | None = None, timeout_s: float = DEFAULT_CANDIDATE_TIMEOUT_S) -> CandidateResult:
@@ -335,13 +377,15 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
         env = build_sanitized_env(env_source, base_sha, head_sha, home, tmp)
         mask_env = dict(os.environ)
         mask_env.update(env_source)
+        mask_targets = _mask_targets(Path(repo_dir), src, scratch, mask_env)
         cfg = {
             "parent_ns": {n: _read_ns(n) for n in ("net", "pid", "mnt")},
             "target_uid": uid, "target_gid": gid, "parent_uid": os.getuid(), "parent_gid": os.getgid(),
             "drop_privs": drop,
             "timeout_s": float(timeout_s), "src_dir": str(src), "scratch_dir": str(scratch),
             "work_dir": str(scratch / "work"),
-            "mask_targets": _mask_targets(Path(repo_dir), src, scratch, mask_env),
+            "mask_targets": mask_targets,
+            "preserve_ro_targets": _preserve_ro_targets(mask_targets),
             "env": env, "ready_marker": str(marker),
         }
         fd = os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
