@@ -1,8 +1,57 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: content-hash
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Language mirror (Part 1 core-contract excerpt) converged under Issue #2877: added GOV-DOC-002 frontmatter and replaced superseded DEREFERENCED source-absence claims with canonical root source pointers at observed release/2026-12-08 snapshot d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742. Independent semantic review and CI remain pending."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "E-domain Memory Compiler record forget-fence-and-derived-registration.md (Part 1 mirror excerpt)"
+    canonical_scope_id: "memory-compiler/e-forget-fence-and-derived-registration-part1"
+    canonical_scope_keywords:
+      - memory-compiler
+      - e-domain
+      - forget-fence-and-derived-registration
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "The unsplit canonical root source is 04-memory-compiler/forget-fence-and-derived-registration.md (outside this PR's authorized write scope); per DM-12 this Part 1 split mirror pair is recorded as a closed source-less group linked to its language counterpart."
+    en: null
+    zh-CN: "docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md"
+---
+
 # E Forget Fence and Derived Registration — Part 1: Core Contract
 
 - Document ID: E-FORGET-DERIVED-001-P1
-- Source revision: DEREFERENCED — historical source blob `00e37ba56596e710513c8d0568acd79141d9101b` retained; no current normative source path exists.
-- Source: DEREFERENCED — original normative path `04-memory-compiler/forget-fence-and-derived-registration-part1.md` is absent from the current main tree; alternative: [surviving Chinese counterpart](../../zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md) (blob `0d96f4e0c82763c74ab61f67e4a2869280632395`; translation only, not an authoritative substitute).
+- Canonical root source: [`04-memory-compiler/forget-fence-and-derived-registration.md`](../../../04-memory-compiler/forget-fence-and-derived-registration.md) (observed `release/2026-12-08` snapshot `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` root Blob: `0e5db90e97cc20055cf649035f262c19ae28ed48`; root ZH-CN counterpart: [`04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md`](../../../04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md), Blob `2c332c57d62228e970e82602fa0809d781f313cd`). This file is a Non-Canonical English Part 1 core-contract mirror excerpt; historical source branch `session-e-memory-compiler-2026-11-16` Blob `00e37ba56596e710513c8d0568acd79141d9101b` is retained for provenance only.
 - Chinese counterpart: [第 1 部分 — 核心契约](../../zh-CN/04-memory-compiler/forget-fence-and-derived-registration-part1.md)
 
 ## 1. Safety invariant

@@ -18,9 +18,9 @@ document_metadata:
         - "14-ai-development/work-items/AID-2026-110/restore-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Existing language mirror; only GOV-DOC-002 frontmatter is added. Body bytes are preserved."
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "语言镜像已按 Issue #2877 收敛：移除已过期的 DEREFERENCED 缺失声明，改为指向根目录 Canonical 规范源及 PR 基线 Blob，并补齐与英文镜像一致的 Authority boundary 边界说明。历史审批记录保留为 Not-Applicable-To-Current-Version / Pending-Reapproval；独立语义审查与 CI 仍待完成。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -49,11 +49,11 @@ document_metadata:
 
 - 文档 ID：E-PRODUCER-ADMISSION-001
 - 版本：1.0
-- 源分支：session-e-memory-compiler-2026-11-16
-- 源文件版本：DEREFERENCED — 保留历史源 Blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a`；当前仓库不存在可解析的规范性源文件。
-- 源规范：DEREFERENCED — 原规范源路径 `04-memory-compiler/compiler-state-and-producer-admission.md` 在当前 main tree 中不存在；替代物：[英文对照版](../../en/04-memory-compiler/compiler-state-and-producer-admission.md)（Blob `bdca52bfa74a32d3e9e9d2feaaa5ce8d0b75545f`；仅为对照文本，不是规范性替代源）。
+- 规范根源文件：[`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md)（`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 根 Blob：`fd85dab5c5aa9a0d3ce6d55b2a60329d91d7643e`；本文为 Non-Canonical 简体中文镜像；历史源分支 `session-e-memory-compiler-2026-11-16` 历史 Blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a` 仅作溯源参考）。
 - 对应英文：[Compiler State Machine and D Producer Admission Interface](../../en/04-memory-compiler/compiler-state-and-producer-admission.md)
-- 状态：E Lifecycle 语义为 CANDIDATE；D 语义操作为 DECIDED；可调用 API/Transport 和 Storage 原子性为 OPEN
+- **状态：** CANDIDATE E 生命周期/适配器契约；D 语义操作契约与线性化已 DECIDED；可调用传输/API 绑定与 Storage 原子实现仍为 OPEN。
+- **Owner：** Session E — Memory Compiler。
+- **权威边界：** E 拥有编译器内部 work/attempt/stage 状态。D 拥有 Producer Registration 账本、Forget Barrier 与规范发布门禁语义。I 拥有授权/PermissionEpoch 与全局 Forget 策略。H 拥有经认证的传输绑定。Storage 仅在明确达成一致时拥有物理事务/可见性实现。Owner C 在可见性/恢复决策表中的参与状态已在 Issue #2914 中记录为待决；本文不断言任何 C 侧接受结论。
 
 ## 1. 身份层级
 

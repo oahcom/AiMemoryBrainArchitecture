@@ -18,9 +18,9 @@ document_metadata:
         - "14-ai-development/work-items/AID-2026-110/restore-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Existing language mirror; only GOV-DOC-002 frontmatter is added. Body bytes are preserved."
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Language mirror converged under Issue #2877: added explicit canonical root source pointer matching the PR base and aligned bilingual header/authority boundary with the ZH-CN mirror. Historical approval provenance is preserved as Not-Applicable-To-Current-Version / Pending-Reapproval; independent semantic review and CI remain pending."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -49,9 +49,13 @@ document_metadata:
 
 # Compiler State Machine and D Producer Admission Interface
 
-**Status:** CANDIDATE E lifecycle/adapter contract; D semantic operation contracts and linearization are DECIDED; callable transport/API binding and Storage atomic realization remain OPEN.
-**Owner:** Session E — Memory Compiler.
-**Authority boundary:** E owns compiler-internal work/attempt/stage state. D owns Producer Registration ledger, Forget barrier and canonical gate semantics. I owns authorization/PermissionEpoch and global Forget policy. H owns authenticated transport binding. Storage owns physical transaction/visibility realization only when explicitly agreed. Owner C's participation in the visibility/recovery decision table is recorded as pending in Issue #2914; no C acceptance is asserted here.
+- Document ID: E-PRODUCER-ADMISSION-001
+- Version: 1.0
+- Canonical root source: [`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md) (observed `release/2026-12-08` snapshot `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` root Blob: `fd85dab5c5aa9a0d3ce6d55b2a60329d91d7643e`; this file is a Non-Canonical English mirror).
+- Chinese counterpart: [Compiler 状态机与 D Producer Admission 接口](../../zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md)
+- **Status:** CANDIDATE E lifecycle/adapter contract; D semantic operation contracts and linearization are DECIDED; callable transport/API binding and Storage atomic realization remain OPEN.
+- **Owner:** Session E — Memory Compiler.
+- **Authority boundary:** E owns compiler-internal work/attempt/stage state. D owns Producer Registration ledger, Forget barrier and canonical gate semantics. I owns authorization/PermissionEpoch and global Forget policy. H owns authenticated transport binding. Storage owns physical transaction/visibility realization only when explicitly agreed. Owner C's participation in the visibility/recovery decision table is recorded as pending in Issue #2914; no C acceptance is asserted here.
 
 ## 1. Identity hierarchy
 
