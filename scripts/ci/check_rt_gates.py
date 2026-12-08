@@ -1176,8 +1176,12 @@ def run_rust_target(
 
     manifest = repo_root / parts[0] / parts[1] / "Cargo.toml"
     base_command = [
-        "cargo", "test", "--manifest-path", str(manifest),
-        "--test", Path(relative).stem,
+        "cargo",
+        "test",
+        "--manifest-path",
+        str(manifest),
+        "--test",
+        Path(relative).stem,
     ]
     started = time.monotonic()
     attempts: list[dict[str, Any]] = []
