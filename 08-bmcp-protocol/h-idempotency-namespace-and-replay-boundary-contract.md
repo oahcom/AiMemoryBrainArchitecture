@@ -5,18 +5,14 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "c188b552534e11d4a4d4a1ffe4455baf82fe22b45503c0a252082c5ba0053e00"
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference:
-        - "Work Item AID-2026-099"
-        - "Issues #1212, #1208, #1135"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference: []
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
@@ -98,7 +94,7 @@ Read from main at **d5107f68a7f1b61f5f2f7352fadf828aae06cf1c**:
 
 ## 3. Idempotency namespace and key ownership
 
-The complete identity is exactly the six-field tuple defined by the Layer-04 Normative SSOT:
+The six-field identity shown below is the proposed Draft / Candidate identity specified by the companion `04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md` (Draft / Candidate; `approver: null`); it is not an already-effective Layer-04 Normative SSOT. Until formal Owner E + Owner B/H/I co-sign, consolidation into the accepted-receipt contract, and ratification, the existing authoritative normative SSOT remains `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`:
 
 `HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`
 
@@ -133,7 +129,7 @@ The Layer-04 SSOT defines the precise validation, byte constraints, and failure 
 3. Each transport execution receives a fresh H Attempt ID; Attempt ID is evidence of one attempt, never part of the six-field identity.
 4. A retry MUST reconstruct all six fields from authenticated and authoritative request context. If any tuple field differs, it is not a retry of the original logical operation.
 5. Same complete tuple + same semantic digest resolves to the original receipt; same complete tuple + different digest is Conflict. Matching raw keys under different authority or tenant/scope bindings are separate namespaces, not cross-namespace Duplicate or Conflict.
-6. The caller key MUST meet the byte alphabet, length, and CSPRNG entropy requirements defined by the Layer-04 Normative SSOT. This 08 reference does not define a second key profile.
+6. The caller key MUST meet the byte alphabet, length, and CSPRNG entropy requirements defined by the existing authoritative normative SSOT `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`; any additional closure-companion profile remains Draft / Candidate pending formal Owner E + Owner B/H/I co-sign, consolidation and ratification. This 08 reference does not define a second key profile.
 7. Same authenticated `Principal` + same exact `idempotency_key` + different registered `tool_ref` values are separate namespaces; they MUST NOT conflict, replay, disclose, or mutate one another's receipts.
 
 ### 3.4 Request digest binding
@@ -250,7 +246,7 @@ All checks fail closed: either False/denied means no protected disclosure; eithe
 
 ## 10. Non-goals and unresolved decisions
 
-This Informative document does not define Storage schema, database transaction, WAL/fsync profile, COC same-GID protocol, VisibilityPointer or PublicationReceipt; these remain Storage-owned. It does not define CSubmitOutcome or G Applied semantics, D Forget Fence generation, I authorization/retention policy, or Layer-09 cryptographic algorithms/trust roots. Namespace, key encoding/entropy, payload digest coverage, validation ordering, replay errors and retention lower-bound behavior are defined only by the linked Layer-04 Normative SSOT. The document does not claim production multi-replica linearizability, durable replay, crash recovery or runtime conformance.
+This Informative document does not define Storage schema, database transaction, WAL/fsync profile, COC same-GID protocol, VisibilityPointer or PublicationReceipt; these remain Storage-owned. It does not define CSubmitOutcome or G Applied semantics, D Forget Fence generation, I authorization/retention policy, or Layer-09 cryptographic algorithms/trust roots. The existing `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` remains the authoritative normative SSOT for currently effective namespace, key, digest, validation-order, replay-error and retention requirements. The linked `04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md` is only a Draft / Candidate proposal, not the Layer-04 Normative SSOT, and has no effective normative force pending formal Owner E + Owner B/H/I co-sign, consolidation into the accepted-receipt contract and ratification. The document does not claim production multi-replica linearizability, durable replay, crash recovery or runtime conformance.
 
 ## 11. Reviewer checkpoints
 

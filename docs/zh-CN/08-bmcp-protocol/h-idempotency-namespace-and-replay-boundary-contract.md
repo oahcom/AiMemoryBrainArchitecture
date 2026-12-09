@@ -50,7 +50,7 @@ document_metadata:
 
 # H 幂等命名空间与重放边界合同
 - Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
-- Source revision: 671de87f252937f41f7d5ea04deb27d1bd084aa7
+- Source revision: 34a7fb8681368ccf7bc8b4014a19f548e37a9cf1
 
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
@@ -97,7 +97,7 @@ document_metadata:
 
 ## 3. 幂等命名空间与 Key 所有权
 
-完整身份严格采用 Layer-04 Normative SSOT 定义的六字段元组：
+下列六字段身份是 companion `04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md` 中提出的 Draft / Candidate 身份（Draft / Candidate；`approver: null`），并非已经生效的 Layer-04 规范性 SSOT。在 Owner E 与 Owner B/H/I 正式会签、整合进 accepted-receipt 合同并完成批准确认之前，现有权威规范性 SSOT 仍为 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`：
 
 `HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`
 
@@ -131,12 +131,12 @@ document_metadata:
 3. 每次传输执行都分配新的 H Attempt ID；Attempt ID 是单次尝试证据，绝不是六字段身份的一部分。
 4. 重试 MUST 从已认证且权威的请求上下文重建全部六个字段。任何元组字段不同，都不再是原逻辑操作的重试。
 5. 完整元组相同且语义 digest 相同，解析为原始回执；完整元组相同但 digest 不同则为 Conflict。不同 authority 或 tenant/scope 绑定下的相同裸 Key 属于不同命名空间，不能形成跨命名空间 Duplicate 或 Conflict。
-6. caller key MUST 满足 Layer-04 Normative SSOT 定义的字节字符集、长度和 CSPRNG 熵要求。本 08 参考不定义第二套 Key Profile。
+6. caller key MUST 满足现有权威规范性 SSOT `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 定义的字节字符集、长度和 CSPRNG 熵要求；闭环 companion 的任何新增配置在 Owner E 与 Owner B/H/I 正式会签、整合和批准确认之前仍为 Draft / Candidate。本 08 参考不定义第二套 Key Profile。
 7. 相同已认证 `Principal`、相同精确 `idempotency_key`、不同已注册 `tool_ref` 必须属于独立命名空间；双方 MUST NOT 冲突、重放、披露或修改对方回执。
 
 ### 3.4 Request digest 绑定
 
-首次接受请求时，将完整六字段元组绑定到一个不可变语义请求 digest 和精确 final request boundary。语义摘要覆盖、规范字节绑定、排除的 attempt 局部字段及错误行为均由 Layer-04 Normative SSOT 定义。重试必须复现相同语义 digest；语义 payload 变化必须使用新的逻辑操作和 caller key。本 Informative 文档不定义竞争的 digest profile。
+首次接受请求时，将完整六字段元组绑定到一个不可变语义请求 digest 和精确 final request boundary。当前生效的语义摘要要求仍由现有权威规范性 SSOT `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 管辖；链接的 Draft / Candidate companion 仅提议额外的 digest 覆盖、规范字节绑定、排除的 attempt 局部字段及错误行为，须待 Owner E 与 Owner B/H/I 正式会签、整合和批准确认后才可能生效。重试必须复现相同语义 digest；语义 payload 变化必须使用新的逻辑操作和 caller key。本 Informative 文档不定义竞争的 digest profile。
 
 ## 4. 去重窗口与持久化
 
@@ -248,7 +248,7 @@ Conflict 判定在权威 H ledger 执行，必须先完成规范命名空间构�
 
 ## 10. 非目标与未决事项
 
-本文仅为 Informative 参考，不定义 Storage Schema、数据库事务、WAL/fsync Profile、COC same-GID 协议、VisibilityPointer 或 PublicationReceipt；这些仍归 Storage 所有。本文不定义 CSubmitOutcome 或 G Applied 语义、D Forget Fence 生成、I 授权/保留策略，也不定义 Layer-09 密码算法/信任根。命名空间、Key 编码/熵、payload digest 覆盖、验证顺序、重放错误和保留下界行为，仅由上方链接的 Layer-04 Normative SSOT 定义。本文不声称生产级多副本线性化、持久重放、崩溃恢复或 Runtime 符合性。
+本文仅为 Informative 参考，不定义 Storage Schema、数据库事务、WAL/fsync Profile、COC same-GID 协议、VisibilityPointer 或 PublicationReceipt；这些仍归 Storage 所有。本文不定义 CSubmitOutcome 或 G Applied 语义、D Forget Fence 生成、I 授权/保留策略，也不定义 Layer-09 密码算法/信任根。现有 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 仍是当前生效的命名空间、Key、digest、验证顺序、重放错误和保留要求的权威规范性 SSOT。链接的 `04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md` 仅是 Draft / Candidate 提案，并非 Layer-04 规范性 SSOT；在 Owner E 与 Owner B/H/I 正式会签、整合进 accepted-receipt 合同并完成批准确认之前，不具有生效的规范效力。本文不声称生产级多副本线性化、持久重放、崩溃恢复或 Runtime 符合性。
 
 ## 11. 审查检查点
 
