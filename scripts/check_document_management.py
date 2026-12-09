@@ -3173,8 +3173,11 @@ def _has_frontmatter(text: str) -> bool:
 def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bool:
     """Allow repairing invalid frontmatter metadata on an existing historical-archive
     document only when its body is byte-identical after LF normalization, base
-    actually fails document validation, HEAD passes with zero errors, and core
-    identity/governance/approval fields are unchanged."""
+    actually fails document validation, HEAD passes with zero errors, and ONLY
+    explicitly allowlisted repair diffs occur (archival.archived_reason ->
+    archival_reason, archival.archived_reference -> archival_reference, or
+    removing an invalid bilingual_counterpart block); all other metadata fields
+    must remain identical."""
     base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
     head_text = git(root, "show", f"HEAD:{rel}", raw=True)
     if base_text is None or head_text is None:
@@ -3190,17 +3193,22 @@ def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bo
         return False
     if not base_errors or head_errors:
         return False
-    base_lc = base_meta.get("lifecycle", {})
-    head_lc = head_meta.get("lifecycle", {})
-    return (
-        base_meta.get("domain") == head_meta.get("domain")
-        and base_meta.get("role") == head_meta.get("role")
-        and base_meta.get("steward") == head_meta.get("steward")
-        and base_meta.get("authority") == head_meta.get("authority")
-        and base_lc.get("usage_status") == head_lc.get("usage_status")
-        and base_lc.get("modification_status") == head_lc.get("modification_status")
-        and base_lc.get("approval") == head_lc.get("approval")
-    )
+    normalized = dict(base_meta)
+    if "bilingual_counterpart" in normalized and "bilingual_counterpart" not in head_meta:
+        normalized.pop("bilingual_counterpart")
+    base_lc = normalized.get("lifecycle")
+    if isinstance(base_lc, dict):
+        lc_copy = dict(base_lc)
+        arch = lc_copy.get("archival")
+        if isinstance(arch, dict):
+            arch_copy = dict(arch)
+            if "archived_reason" in arch_copy and "archival_reason" not in arch_copy:
+                arch_copy["archival_reason"] = arch_copy.pop("archived_reason")
+            if "archived_reference" in arch_copy and "archival_reference" not in arch_copy:
+                arch_copy["archival_reference"] = arch_copy.pop("archived_reference")
+            lc_copy["archival"] = arch_copy
+        normalized["lifecycle"] = lc_copy
+    return normalized == head_meta
 
 
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:

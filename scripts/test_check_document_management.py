@@ -81,7 +81,7 @@ ALLOWED_SKIPS = {
 }
 
 # Aggregate contract: 427 executed and skipped test cases.
-EXPECTED_AGGREGATE = 431
+EXPECTED_AGGREGATE = 433
 
 
 def doc(body: str) -> str:
@@ -3451,6 +3451,32 @@ def run_historical_archive_frontmatter_repair() -> None:
         errors = gate.historical_archive_change_errors(root, base)
         record(
             "DM14-FM4 frontmatter repair with authority escalation rejected",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root, base = _setup(tmp, broken_fm + body)
+        tampered_fm = valid_fm.replace("Test fixture.", "Tampered verification note.")
+        (root / rel).write_text(tampered_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "repair key with evidence_verification edit")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM5 frontmatter repair with evidence_verification edit rejected",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root, base = _setup(tmp, broken_fm + body)
+        tampered_fm = valid_fm.replace("supersession_reason: null", "supersession_reason: \"tampered\"")
+        (root / rel).write_text(tampered_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "repair key with supersession edit")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM6 frontmatter repair with supersession edit rejected",
             any("DM-14 historical-archive content is frozen" in e for e in errors),
             f"  errors: {errors}",
         )
