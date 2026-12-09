@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-098
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: null
+  pull_request_number: 3183
+  source_branch: docs/issue-3120-phase1-event-store-contract
+  created_at: "2026-12-09T10:25:44Z"
+  expires_at: "2026-12-23T10:25:44Z"
+  nonce: "41555ef0dbe96eb111a51e89089c6a97"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-098/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-098
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
