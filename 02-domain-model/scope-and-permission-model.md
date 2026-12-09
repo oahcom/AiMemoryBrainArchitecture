@@ -106,32 +106,37 @@ Display names, task titles, Agent labels, and world names are never safe unique 
 
 ### 5.1 Principal, Scope and Memory ownership
 
-**DECIDED domain binding contract; authoritative identity and authorization binding remains dependent on I/H.**
+**DECIDED domain contract:** This section defines Owner B's domain-side Scope binding, Memory ownership and applicability semantics only. It does not define Principal security identity, caller authentication, authorization evaluation, or authentication-denial enforcement.
 
-1. **Principal identity.** A Principal is an authenticated security subject identified within an issuer namespace. A Principal identity MUST be established by the trusted I/H identity and caller-authentication contracts. A payload field, Agent label, `ActorRef`, `scope_id`, or matching display name MUST NOT establish Principal identity.
+**Informative cross-references (authoritative ownership):**
+- Principal identity, ActorRef-related authorization semantics, issuer trust, delegation and authorization decisions are owned by Owner I: `09-security-governance/principal-actor-and-authorization-contract.md`.
+- Transport-authenticated caller identity and unauthenticated-caller rejection are owned by Owner H: `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`.
+- These references identify the authoritative contracts; they do not independently redefine, extend or approve their requirements.
 
-2. **Actor and workload identity.** An Actor is the Agent, workload, component, or process attributed with performing an operation. An Actor may act on behalf of a Principal, but the two identities MUST remain distinct whenever their authority differs. `ActorRef` is attribution/provenance metadata; it is not a Principal credential, an ownership grant, or a Permission decision. Delegated or acting-for relationships require authoritative I/H binding and MUST NOT be inferred from an Actor identifier.
+1. **Principal reference boundary.** Principal identity and the criteria by which a security subject is established are defined exclusively by Owner I's authoritative identity contract. This section does not define Principal as a security subject, prescribe its authentication requirements, or establish its issuer, credential or delegation semantics. A Scope reference, ownership designation, Actor label or payload value is not, by itself, a domain-level ownership binding or authorization grant.
 
-3. **Scope identity.** A Scope is a stable namespace/applicability identity determined by its opaque `scope_id`, registered `scope_kind`, and namespace discriminator. Scope identity is not Principal identity. `owner_ref` and `parent_scope_id` are structural references, not proof of authentication, ownership authority, or permission inheritance.
+2. **Actor and workload attribution.** At the domain-model level, an Actor denotes the Agent, workload, component or process attributed with performing an operation. Actor attribution and Principal identity are separate concepts. `ActorRef` and its stable typed-reference semantics follow Owner B's domain reference contract and Owner I's authoritative authorization contract. This section does not establish security identity from Actor attribution or define authentication, acting-for or delegation authority.
 
-4. **Single Memory ownership boundary.** Each canonical Memory MUST have exactly one designated ownership Scope among its declared Scope references. The ownership role MUST be explicitly resolved by the applicable resource contract; an absent or ambiguous ownership designation MUST be rejected rather than inferred. Other Scope references express applicability or contextual constraints and MUST NOT silently become additional owners. This is a semantic binding rule, not approval of a new physical storage field or DDL.
+3. **Scope identity.** A Scope is a stable namespace/applicability identity determined by its opaque `scope_id`, registered `scope_kind` and namespace discriminator. Scope identity is not Principal identity. `owner_ref` and `parent_scope_id` are structural domain references; they do not, by themselves, establish Principal identity, ownership authority, grants or Permission inheritance.
+
+4. **Single Memory ownership boundary.** Each canonical Memory MUST have exactly one designated ownership Scope among its declared Scope references. The ownership role MUST be explicitly resolved by the applicable domain/resource contract. An absent or ambiguous ownership designation MUST remain unresolved and MUST NOT be inferred. Other Scope references express applicability or contextual constraints and MUST NOT silently become additional owners. This is a semantic domain-binding rule, not approval of a new physical storage field or DDL.
 
 5. **Scope-kind interpretation.**
-   - User Scope identifies a user namespace; its binding to an authenticated Principal depends on I/H authority.
-   - Project Scope identifies a project namespace; project ownership and administration authority depend on the applicable governance/issuer policy.
-   - Agent and Agent Instance Scopes identify workload namespaces. Their existence or activity does not, by itself, make an Agent or workload the owner of canonical Memory.
+   - User Scope identifies a user namespace; this section does not define or establish its binding to an authenticated Principal.
+   - Project Scope identifies a project namespace; project ownership and administration authority are determined by the applicable authoritative governance contract.
+   - Agent and Agent Instance Scopes identify workload namespaces. Their existence or activity does not, by itself, designate an Agent or workload as the owner of canonical Memory.
    - Task, Session and Environment Scopes qualify applicability and context; they do not become Memory owners merely by appearing in `scope_refs`.
-   - System Scope identifies Brain-governed operational metadata; its authority is not delegated to an Agent by namespace membership.
+   - System Scope identifies Brain-governed operational metadata; namespace membership alone does not designate an Agent as its owner.
 
-6. **No implicit inheritance.** Parent/child Scope references do not automatically transfer ownership, membership, grants, or Permission. A child Scope cannot broaden access beyond its explicit authority. Cross-Scope references and sharing require independently validated source-side authority and target-side authorization.
+6. **No implicit inheritance.** Parent/child Scope references do not automatically transfer ownership, membership, grants or Permission. A child Scope cannot broaden the domain applicability or ownership boundary established by its parent. Cross-Scope references and sharing MUST preserve the applicable source-side ownership and target-side domain bindings. Authorization of such operations is governed by Owner I's authoritative contract.
 
-7. **Sharing does not transfer ownership.** Sharing requires an explicit grant, source-owner authorization, recipient Scope, declared purpose/operations, and applicable expiry, revocation and audit controls. A grant changes permitted access only; it does not change the canonical Memory ownership Scope.
+7. **Sharing does not transfer ownership.** Sharing requires an explicitly designated source ownership Scope, recipient Scope, declared purpose/operations and the applicable grant and lifecycle references. Sharing does not change the canonical Memory ownership Scope. Grant issuance, authorization, expiry, revocation and audit enforcement remain subject to their authoritative governance and security contracts.
 
-8. **Fail closed.** If the authenticated Principal, ownership Scope, required Scope binding, or applicable I/H authorization cannot be established, the operation MUST be denied or remain unresolved. No Agent, Adapter, Project label, or payload assertion may fill the gap by inference.
+8. **Domain binding completeness.** Every canonical Memory MUST have an explicitly resolvable ownership Scope. Every action/resource class MUST explicitly declare its required domain Scope dimensions. Required dimensions MUST NOT be inferred from the required Scope set. Every Scope binding MUST carry its applicable provenance and validity information. An absent, ambiguous, incompatible or otherwise unresolved required domain Scope binding MUST remain unresolved and MUST NOT be treated as a valid domain binding. This rule concerns domain-model validation only; authentication state, Principal establishment and denial of unauthenticated callers are governed exclusively by Owners I and H.
 
-**Phase 2 Boundary:** Full multi-owner Scope semantics, issuer federation, Principal/workload/delegation binding, and cross-owner acceptance are deferred beyond Phase 1 and require I/H Owner ratification; Phase 1 minimal DAG inheritance is defined in §17.
+**Phase 1 / Phase 2 boundary:** Phase 1 defines the minimal domain Scope and DAG inheritance contract in §17, together with the single ownership Scope and explicit required-dimension rules above. Full multi-owner Scope semantics and issuer federation remain Phase 2 evolution items. Principal security identity, transport authentication, authorization enforcement and delegation semantics are not redefined or deferred by this section; their authoritative definitions remain with Owners I and H, respectively.
 
-**DECIDED:** Required dimensions MUST be explicitly declared by each action/resource class and MUST NOT be inferred from the required scope set. Every scope binding MUST carry provenance and validity. A scope declaration from an unauthenticated source MUST result in DENY; identity asserted by a payload MUST NOT substitute for authenticated binding.
+**DECIDED (domain scope binding):** Required domain Scope dimensions MUST be explicitly declared by each action/resource class and MUST NOT be inferred from the required Scope set. Every domain Scope binding MUST carry provenance and validity. Missing or ambiguous required domain Scope bindings MUST remain unresolved and MUST NOT be accepted as valid domain bindings. This decision does not establish an authentication-denial rule or replace the authoritative security and transport contracts.
 
 ### Example: same Agent, separate worlds
 
