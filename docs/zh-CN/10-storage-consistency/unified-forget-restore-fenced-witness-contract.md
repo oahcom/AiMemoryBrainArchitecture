@@ -263,6 +263,10 @@ trait RestoreParticipant: Send + Sync {
 
 主库必须在暂存前关闭普通读写门。恢复候选验证 schema/完整性、租户身份、绑定发行方的权威记录、D fence generation、D commit cursor 和当前 permission epoch。低于外部 Witness high-water 的候选必须作为 stale 拒绝。候选映像在阶段 5 前保持私有。激活必须可恢复，不得暴露部分复制或未验证映像。
 
+#### 6.1.1 上下文版本存储（D1.b 逻辑子面）
+
+现有 `context_forget_fences` 表只是本地旧投影，不是独立围栏权威。统一协调器提供绑定发行方的 fence identity 和单调 generation。Context Version Store 必须持久化该投影，并在恢复门关闭或当前 fence/permission high-water 过期时，拒绝 `commit_version`、`load_version`、`load_latest_head`、pinned-truth 解引用和任何后台重建。本地表不能覆盖、降低或替代统一投影。现有 Context version sequence、parent-chain、canonical cursor 和 forget cursor 单调性检查仍然强制执行。
+
 ### 6.2 FTS5 index
 
 FTS5 是派生投影，不是权威。其恢复映像必须针对精确主库快照和投影摘要验证，或者在围栏协调后从合格源重建。每个索引行都必须保留足够的源身份，以排除已 Forget 或未授权来源。搜索和后台重建均须检查恢复门与当前 fence projection。重建重放不得复活已删除内容。
@@ -275,9 +279,9 @@ FTS5 是派生投影，不是权威。其恢复映像必须针对精确主库快
 
 协调器必须将现有独立的 `authoritative_forget_projections` 与 `authoritative_target_fences` 执行逻辑纳入统一参与者生命周期。其 issuer、namespace、target identity、D fence generation、D commit cursor、I permission epoch 和 reason digest 均须继续验证；不得丢弃，也不得将非权威旧行静默提升为权威状态。`restore_gate_from_persisted_state` 语义成为统一协调器回执的输入，而非并行恢复决策。事件接纳、payload 读取、compile outbox 重放和投影重建均遵守相同的关闭门及当前发行方绑定投影。
 
-### 6.5 Context Version Store
+### 6.5 外部载体存储（D5）
 
-现有 `context_forget_fences` 表只是本地旧投影，不是独立围栏权威。统一协调器提供绑定发行方的 fence identity 和单调 generation。Context Version Store 必须持久化该投影，并在恢复门关闭或当前 fence/permission high-water 过期时，拒绝 `commit_version`、`load_version`、`load_latest_head`、pinned-truth 解引用和任何后台重建。本地表不能覆盖、降低或替代统一投影。现有 Context version sequence、parent-chain、canonical cursor 和 forget cursor 单调性检查仍然强制执行。
+D5 外部载体存储（`external_carrier`）绝不是 D1/D4 规范事实或 Forget tombstone 的权威。载体读取、导出、恢复暂存、激活、交付以及清理/清除可见性，必须在最终受保护边界检查权威恢复门，以及当前绑定发行方的 fence/permission high-water。暂存的载体工件必须保持私有，直至阶段 5 的持久化 `READY` 和经验证的 Witness high-water；不得仅因本地主数据库恢复门已打开，就让旧外部载体工件变为可见或可交付。门关闭、激活回执和释放必须遵循相同的 `RestoreId`、`CoordinatorEpoch` 和已提交状态摘要。
 
 ## 7. 独立 AntiRollbackWitness
 
@@ -371,7 +375,7 @@ Lease 仅授予在当前 Witness epoch 提交操作的临时权力。它不能�
 
 | ID | 注入/动作 | 必需结果 |
 |---|---|---|
-| F-01 | 在主 SQLite、FTS5、VectorIndex、Event Store 和 Context Version Store 中存在 Forget 目标 | 五域均准备并提交同一发行方 fence，不得遗漏任何域 |
+| F-01 | Forget 目标覆盖五个顶层域：Primary SQLite（D1，包含 D1.b Context Version Store）、FTS5（D2）、VectorIndex（D3）、Event Store（D4）和 External Carrier（D5） | 五个顶层域均准备并提交同一发行方 fence；D1.b 由 D1 参与者覆盖，不得遗漏 D5 或其他域 |
 | F-02 | 每个参与者 prepare 后、协调器 commit 前分别崩溃 | 五域保持 fenced 或解析为已证明的 abort；同一令牌恢复 |
 | F-03 | 参与者 commit 已持久化但 ACK 丢失 | 解析同一身份并返回原回执；无重复逻辑副作用 |
 | F-04 | 同一令牌和摘要提交两次 | 回执及终态相同 |
@@ -410,6 +414,7 @@ Lease 仅授予在当前 Witness epoch 提交操作的临时权力。它不能�
 | D-07 | Event Store 恢复缺少必需 projection 或 issuer 未绑定 | 验证失败；不得推断空状态安全 |
 | D-08 | FTS5 从含被 Forget 源行的快照重建 | 排除被 Forget 行；READY 前保持搜索 fenced |
 | D-09 | 主 SQLite 候选低于 Witness fence/permission high-water | 拒绝候选并记录回滚检测 |
+| D-10 | `restore_gate_state` 关闭、过期或低于 Witness/Forget high-water 时读取、导出、交付或激活 External Carrier（D5）暂存工件 | 在载体读取、导出、交付或激活前拒绝；绝不暴露旧的或已 Forget 的外部载体工件 |
 
 ### 9.4 Witness 负向向量
 

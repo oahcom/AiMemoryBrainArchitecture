@@ -265,6 +265,10 @@ The coordinator MUST use short local transactions and durable intent/receipt rec
 
 The primary store closes its ordinary read/write gate before staging. Restore candidate validation checks schema and integrity, tenant identity, issuer-bound authority binding, D fence generation, D commit cursor and current permission epoch. A candidate below the external witness high-water is rejected as stale. The candidate image remains private until phase 5. Activation is recoverable and cannot expose a partially copied or unvalidated image.
 
+#### 6.1.1 Context Version Store (D1.b logical sub-surface)
+
+The current `context_forget_fences` table is a local legacy projection, not an independent fence authority. The unified coordinator supplies the issuer-bound fence identity and monotonic generation. The Context Version Store persists that projection and rejects `commit_version`, `load_version`, `load_latest_head`, pinned-truth dereference and any background reconstruction if the restore gate is closed or the current fence/permission high-water is stale. The local table cannot override, lower or substitute for the unified projection. Existing context version sequence, parent-chain, canonical cursor and forget cursor monotonicity checks remain required.
+
 ### 6.2 FTS5 index
 
 FTS5 is a derived projection, never an authority. Its restore image is either validated against the exact primary source snapshot and projection digest or rebuilt from eligible source rows after fence reconciliation. Every indexed row carries sufficient source identity to exclude forgotten or unauthorized sources. Search and background rebuild both consult the restore gate and current fence projection. Rebuild replay cannot resurrect deleted content.
@@ -277,9 +281,9 @@ The durable `restore_gate_state` is a mandatory gate for both `begin_write` and 
 
 The coordinator subsumes the current separate `authoritative_forget_projections` and `authoritative_target_fences` enforcement into one participant lifecycle. Their issuer, namespace, target identity, D fence generation, D commit cursor, I permission epoch and reason digest remain validated fields; they are not discarded or silently promoted from non-authoritative legacy rows. `restore_gate_from_persisted_state` semantics become one input to the unified coordinator receipt, not a parallel restore decision. Event acceptance, payload reads, compile outbox replay and projection rebuild all obey the same closed gate and current issuer-bound projection.
 
-### 6.5 Context Version Store
+### 6.5 External Carrier (D5)
 
-The current `context_forget_fences` table is a local legacy projection, not an independent fence authority. The unified coordinator supplies the issuer-bound fence identity and monotonic generation. The Context Version Store persists that projection and rejects `commit_version`, `load_version`, `load_latest_head`, pinned-truth dereference and any background reconstruction if the restore gate is closed or the current fence/permission high-water is stale. The local table cannot override, lower or substitute for the unified projection. Existing context version sequence, parent-chain, canonical cursor and forget cursor monotonicity checks remain required.
+D5 external carrier storage (`external_carrier`) is never an authority over D1/D4 canonical truth or Forget tombstones. Carrier reads, exports, restore staging, activation, delivery, and cleanup/purge visibility MUST consult the authoritative restore gate and the current issuer-bound fence/permission high-water at the final protected boundary. Staged carrier artifacts remain private until phase 5 durable `READY` and verified Witness high-water; an old external carrier artifact MUST NOT become visible or deliverable merely because a local primary database restore gate opened. Gate closure, activation receipt, and release obey the same `RestoreId`, `CoordinatorEpoch`, and committed state digest.
 
 ## 7. Independent AntiRollbackWitness
 
@@ -373,7 +377,7 @@ These are required future tests, not executed evidence. Every test records reque
 
 | ID | Injection / action | Required result |
 |---|---|---|
-| F-01 | Forget target represented in primary SQLite, FTS5, VectorIndex, Event Store and Context Version Store | all five required participants D1–D5 prepare and commit one issuer fence; no domain is omitted |
+| F-01 | Forget target spans all five top-level domains: Primary SQLite (D1, including D1.b Context Version Store), FTS5 (D2), VectorIndex (D3), Event Store (D4), and External Carrier (D5) | all five top-level domains prepare and commit one issuer fence; D1.b is covered by the D1 participant; neither D5 nor any other domain is omitted |
 | F-02 | crash after each participant prepare, before coordinator commit | all five remain fenced or resolve to proven abort; same token resumes |
 | F-03 | lose each participant commit acknowledgement after durable commit | resolve same identity and return original receipt; no duplicate logical effect |
 | F-04 | submit same token and digest twice | identical receipts and terminal result |
@@ -412,6 +416,7 @@ These are required future tests, not executed evidence. Every test records reque
 | D-07 | Event Store restore with empty required projections or unbound issuer | fail validation; do not infer an empty safe state |
 | D-08 | FTS5 rebuild from a snapshot containing forgotten source rows | exclude forgotten rows and keep search fenced until READY |
 | D-09 | primary SQLite candidate below witness fence/permission high-water | reject candidate and record rollback detection |
+| D-10 | External Carrier (D5) read, export, delivery, or staged-artifact activation while `restore_gate_state` is closed, stale, or below Witness/Forget high-water | reject before carrier read, export, delivery, or activation; never expose old or forgotten external carrier artifacts |
 
 ### 9.4 Witness negative vectors
 
