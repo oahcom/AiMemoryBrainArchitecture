@@ -102,6 +102,12 @@ This is a deterministic livelock path when the same stale authority is retained 
 
 The source does not establish production frequency, timing, throughput, or the exact external trigger sequence. No numeric retry budget, latency threshold, or backlog limit is inferred here. Those values require workload measurements and an explicit operational owner.
 
+### 2.6 Partition comparability implementation divergence
+
+Source: `crates/memory-runtime/src/index_healing.rs:364-373` at the pinned baseline.
+
+The current replica checks compare `replica.applied_through.value()` with `authority.commit_cursor.value()` and `replica.applied_fence_cursor.value()` with `authority.forget_fence_cursor.value()`. These are scalar `.value()` comparisons. Although adjacent checks validate partition membership and compare `permission_epoch`, the cursor comparisons themselves do not carry and compare the complete identity tuple `(authority, epoch, tenant, shard/partition)`. This is a read-only implementation divergence, not a claim that the source performs no scope checks at all. IH-12 requires full identity comparability before ordering either cursor.
+
 ## 3. Single authority and ownership matrix
 
 F consumes upstream authority and owns only its projection state.
@@ -226,17 +232,23 @@ The base is evidence of the snapshot input boundary. It does not prove the curre
 
 After the base snapshot, the controller consumes a bounded tail of source changes. The tail cursor is contiguous under its declared cursor contract. Gaps, conflicting duplicates, unorderable events, or scope changes invalidate the attempt.
 
-### 7.3 Configurable budget
+### 7.3 Mandatory bounded write-quiescence and cutover admission barrier
 
-The catch-up budget is owned by runtime operations policy. It may include maximum tail backlog, maximum elapsed window, maximum retry/restart count, maximum shadow resource envelope, and maximum cutover pause or write-fence duration.
+A partition-scoped **Bounded Write-Quiescence / Cutover Admission Barrier is mandatory (MUST)**. It is not an optional budget item and MUST NOT be disabled by deployment policy.
 
-This specification establishes no hard-coded numeric defaults. A deployment must publish measured values, units, owner, and rollback behavior before enabling the policy.
+The controller performs bounded incremental catch-up while writes continue. It MUST request the partition barrier when either (a) `delta_lag <= L_quiesce`, where `L_quiesce` is the configured quiescence threshold, or (b) the bounded incremental catch-up reaches `K_max` rounds. Reaching `K_max` forces barrier admission; it does not authorize indefinite retries or publication with an unbounded tail.
 
-### 7.4 Budget exhaustion
+The barrier is partition-scoped and has a strict maximum hold duration `T_barrier_max`. Its admission/linearization contract MUST serialize admission of new writes that advance the partition delta stream and order D-owned ForgetFence mutations for that partition at a defined cutover boundary. D remains the sole owner and issuer of ForgetFence; F may request and consume the barrier but MUST NOT mint, delay outside the owner-defined queue, rewrite, or suppress D authority. The barrier does not weaken I authorization or any currentness check.
 
-On exhaustion: do not publish; invalidate the attempt; enter Quarantined; refresh from a valid latest authority observation when available; retain only non-authoritative diagnostics; report budget and scope; and permit another bounded attempt only when policy allows.
+Once the barrier is granted, the controller MUST refresh the latest D/I authority evidence, drain the final bounded contiguous delta tail, validate the complete `(authority, epoch, tenant, shard/partition)` identity, recheck ForgetFence and PermissionEpoch, and atomically execute `Verifying -> Healthy` before `T_barrier_max` expires. The atomic publication binds the verified shadow, latest accepted authority, and strictly next `generation`. Writes and authority changes ordered after the barrier are processed after cutover and remain subject to normal D/I preflight and Forget suppression before any read is served.
 
-Repeatedly restarting the same unbounded full rebuild is not acceptable recovery.
+### 7.4 Monotonic incremental baseline and bounded exhaustion
+
+The persisted, validated Snapshot Base projection MUST be monotonic and durable across ordinary concurrent writes. Normal writes advance only the bounded delta tail; they MUST NOT unconditionally discard or rebuild the already-validated Snapshot Base. The base may be invalidated only when its authority/scope is no longer valid, including a D-owned `ForgetFence` or I-owned `PermissionEpoch` advancement that affects the projection.
+
+On such advancement, the controller MUST fail closed: invalidate or isolate affected lineage and any invalid Shadow, refresh authority monotonically from its owner, establish a new bounded delta tail, and request the mandatory barrier no later than `K_max` rounds. Under fair barrier admission, this gives a finite cutover window despite continuing write/Forget traffic: updates ordered before the granted barrier are incorporated; later updates are ordered after the cutover boundary and are checked before serving affected reads.
+
+If barrier admission or final drain exceeds `T_barrier_max`, do not publish; discard the invalid Shadow; enter `Quarantined(latest_authority)`; keep reads denied; and report typed `CutoverBudgetExhausted` with partition, lag, rounds, and elapsed barrier budget. Never fall back to serving an old or partially verified projection. A deployment MUST publish measured values, units, owner, and rollback behavior for `L_quiesce`, `K_max`, and `T_barrier_max` before enabling healing.
 
 ## 8. Dual-watermark verification and linearized cutover
 
@@ -258,7 +270,7 @@ Readers observe either the complete prior published generation (only while Healt
 
 ### 8.4 Authority advance during cutover
 
-If authority advances during final verification or before linearization, the candidate is stale. Fail closed, publish nothing, and re-enter Quarantined with the latest valid authority observation. Clear old shadow and catch-up progress. There is no best-effort publication of a nearly current index.
+If authority advances before the barrier is granted, the candidate is stale: fail closed, publish nothing, refresh from the latest owner observation, and retry within the bounded-round policy. Once the barrier is granted, the owner-defined admission order fixes the cutover boundary; the final bounded tail is drained and all D/I checks are repeated inside the barrier. If the barrier or drain exceeds `T_barrier_max`, enter `Quarantined(latest_authority)`, report `CutoverBudgetExhausted`, and deny reads. There is no best-effort publication of a nearly current index.
 
 ## 9. Fail-closed decision matrix
 
@@ -312,7 +324,7 @@ A parallel controller, second authority cache, unbounded retry loop, or independ
 | Q1: Single source of truth? | D/I/E/F/G matrix and typed authority tuple |
 | Q2: Closed state space? | Five-state transition table; unknown transitions rejected |
 | Q3: Fail-closed? | Complete failure matrix; only Healthy serves |
-| Q4: Bounded convergence? | Snapshot + contiguous delta tail + configured budget |
+| Q4: Bounded convergence? | Monotonic snapshot base + bounded delta tail + mandatory partition admission barrier (`L_quiesce`, `K_max`, `T_barrier_max`) |
 | Q5: Explicit linearization? | One atomic publication point and monotonic generation |
 | Q6: Reduced complexity? | No duplicated flags, quarantine functions, or authority caches |
 | Q7: Verifiable? | Regression tests and telemetry for every transition/failure class |
@@ -335,6 +347,8 @@ These tests are requirements for separately authorized implementation. This docu
 | IH-08 | PermissionEpoch advances before cutover | Final authorization fails closed; no publication |
 | IH-09 | All final checks pass | One atomic publication; generation increments exactly once |
 | IH-10 | Restart from persisted intermediate state | Revalidate authority; never serve unverified persisted state |
+| IH-11 | Continuous concurrent writes and continuing ForgetFence advancement | Bounded delta catch-up plus mandatory barrier eventually cuts over under fair admission; `generation` strictly increases; no forgotten lineage is resurrected |
+| IH-12 | Partition comparability uses complete identity | Reject cursor ordering unless `(authority, epoch, tenant, shard/partition)` matches exactly; scalar `.value()` equality/order alone is insufficient |
 
 ### 13.1 Test quality
 
@@ -357,13 +371,14 @@ This specification does not authorize source edits, crate creation, a new runtim
 - [ ] Every quarantine entry accepts and evaluates triggering authority.
 - [ ] Authority refresh is monotonic and scope-bound.
 - [ ] Quarantine invalidates shadow and catch-up eligibility.
-- [ ] Catch-up uses a base snapshot and bounded contiguous tail.
-- [ ] Budget values are configured and evidenced, not invented here.
+- [ ] Catch-up preserves a monotonic validated Snapshot Base and consumes a bounded contiguous tail.
+- [ ] Mandatory partition write-quiescence/admission barrier is enforced with `L_quiesce`, `K_max`, and `T_barrier_max`.
+- [ ] Barrier drain revalidates D ForgetFence and I PermissionEpoch before atomic cutover.
 - [ ] Verification checks D Fence and I permission currentness.
 - [ ] Cutover has one atomic linearization point.
 - [ ] Generation advances only after successful publication.
 - [ ] Authority advance during cutover causes fail-closed quarantine.
-- [ ] IH-01 through IH-10 have executable evidence.
+- [ ] IH-01 through IH-12 have executable evidence.
 - [ ] This documentation-only specification claims no source change.
 
 ## 16. Change control
