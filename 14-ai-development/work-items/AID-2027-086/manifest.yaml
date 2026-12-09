@@ -74,7 +74,7 @@ session_evidence:
   - role: implementation_authoring
     issue_refs:
       - "#3202"
-    implementing_ai_session: "conversation:6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+    implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-086/prompt-v1.md"
     executed_prompt_sha256: "e44b60df630f7a5c62a6ebbd640d1b47230d7c5a75cbf7616b89740f362a421f"
     executed_prompt_bytes: 1138
@@ -107,7 +107,7 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: "conversation:6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+  implementation_identity: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-086/session-evidence.md"
