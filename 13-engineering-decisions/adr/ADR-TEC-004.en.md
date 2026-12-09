@@ -39,7 +39,7 @@ Archived read-only KuzuDB is prohibited. Lexical retrieval follows ADR-TEC-003; 
 
 ## Consequences
 
-External vector projections MUST use `VectorWatermark`; Forget visibility/erasure follows D’s canonical contract in `01-system-architecture/forget-fence-and-completion-contract.md` §§10.1–10.3. A watermark is not Forget proof.
+External vector projections MUST follow Owner F’s one-way `IndexWatermark` dependency (`01-system-architecture/system-boundaries.md` §16.5; mapped to `VectorWatermark` in the SQLite vector adapter); Forget visibility/erasure follows D’s canonical contract in `01-system-architecture/forget-fence-and-completion-contract.md` §§10.1–10.3. A watermark is not Forget proof.
 
 ## Assumptions
 

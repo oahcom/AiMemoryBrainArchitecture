@@ -39,7 +39,7 @@ document_metadata:
 
 ## Consequences
 
-外置向量投影 MUST 受 `VectorWatermark` 管理；Forget 可见性/擦除遵循 D 的规范契约 `01-system-architecture/forget-fence-and-completion-contract.md` §§10.1–10.3。水位不是 Forget 证明。
+外置向量投影 MUST 遵循 F 的单向 `IndexWatermark` 依赖（`01-system-architecture/system-boundaries.md` §16.5；SQLite 向量适配器中映射为 `VectorWatermark`）；Forget 可见性/擦除遵循 D 的规范契约 `01-system-architecture/forget-fence-and-completion-contract.md` §§10.1–10.3。水位不是 Forget 证明。
 
 ## Assumptions
 
