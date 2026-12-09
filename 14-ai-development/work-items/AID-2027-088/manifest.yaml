@@ -2,7 +2,7 @@ work_item_id: AID-2027-088
 title: 'Register PR #3188 architecture contract review and session evidence'
 class: DOC/ARCHITECTURE
 risk: R1
-risk_rationale: 'This Work Item records documentation-only architecture work and its governance evidence for PR #3188. The three normative contract documents already exist at the PR base HEAD and are not modified by this registration commit. The added files are limited to this manifest, an exact retrieved prompt snapshot, and session evidence. No executable code or runtime behavior changes.'
+risk_rationale: 'This Work Item records documentation-only architecture work and its governance evidence for PR #3188. The three normative contract documents were introduced by earlier commits on this PR branch (added relative to the target release branch) and are not modified by this registration commit. The added files are limited to this manifest, an exact retrieved prompt snapshot, and session evidence. No executable code or runtime behavior changes.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: NOT_ASSIGNED
