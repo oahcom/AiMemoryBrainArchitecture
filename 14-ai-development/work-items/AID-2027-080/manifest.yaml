@@ -51,6 +51,8 @@ evidence:
 documentation:
   - path: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-080/session-evidence-packaging.md"
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-080/prompt-original-authoring.md"
@@ -92,7 +94,7 @@ session_evidence:
     executed_prompt_bytes: 1481
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-080/session-evidence-packaging.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
 prompt_sha256: "8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f"
