@@ -12,4 +12,4 @@ Contract C (Issue 3149): specify five write defenses (CaMeL P-LLM/Q-LLM, FIDES t
 
 Metadata: Draft / Unverified / Non-Canonical / Informative, Owner confirmation pending, bilingual counterpart pointers. Preserve exact root/EN/ZH title, heading, status and table-column parity.
 
-Work item: AID-2027-103, implementing_ai_session 6b194938-2cb8-83e8-8963-859471dad407, review.status PENDING. The official claim was atomically created against Issue #3229. PR body must say BILINGUAL-MANIFEST: COMPLETE, include work-item traceability and post-merge wiring. Refs #3229, #3220, #1872; mention Issue 3149 in prose only, without making it a policy-effective issue reference.
+Work item: AID-2027-105, implementing_ai_session 6b194938-2cb8-83e8-8963-859471dad407, review.status PENDING. The official claim was atomically created against Issue #3229. PR body must say BILINGUAL-MANIFEST: COMPLETE, include work-item traceability and post-merge wiring. Refs #3229, #3220, #1872; mention Issue 3149 in prose only, without making it a policy-effective issue reference.

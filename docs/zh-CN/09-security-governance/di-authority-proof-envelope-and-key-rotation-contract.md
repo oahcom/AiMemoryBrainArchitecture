@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "AID-2027-103；仅为候选提案，不声明已获规范批准"
+        - "AID-2027-105；仅为候选提案，不声明已获规范批准"
       revocation: null
     evidence_verification:
       verification_status: Unverified

@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-103/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-105/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -31,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative session provenance for AID-2027-103 candidate security architecture contracts."
-    canonical_scope_id: "ai-development/aid-2027-103-session-evidence"
+    canonical_scope: "Informative session provenance for AID-2027-105 candidate security architecture contracts."
+    canonical_scope_id: "ai-development/aid-2027-105-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
       - "security-governance"
@@ -45,13 +45,13 @@ document_metadata:
     zh-CN: null
 ---
 
-# Session Evidence — AID-2027-103
+# Session Evidence — AID-2027-105
 
 ## Session role and scope
 
 - Role: `implementation_authoring`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
-- Work item: `AID-2027-103`
+- Work item: `AID-2027-105`
 - Target branch: `release/2026-12-09`
 - Base commit: `a38ed33661290c64e0145e74701d52c7dddd651d`
 - Worker branch: `docs/09-security-p0-3229-3220-3149`
@@ -63,17 +63,22 @@ document_metadata:
 
 implementing_ai_session: 6b194938-2cb8-83e8-8963-859471dad407
 
-- Exact executed prompt file: `14-ai-development/work-items/AID-2027-103/prompt-v1.md`
-- Prompt SHA-256: `6aca1e250e7f8203a781f566f91cc4b362c94619111441ba4fc6a7a03ef783cf` (`2972` bytes)
-- Implementing AI session UUID: `6b194938-2cb8-83e8-8963-859471dad407` (completed via Gemini Owner-level orchestrator)
+- Exact executed prompt file: `14-ai-development/work-items/AID-2027-105/prompt-v1.md`
+- Prompt SHA-256: `2f51b87dc0cc29baa4f7ed542d387cc6c3002302dd5a606b3c7fe84141614a73` (`2972` bytes)
+- Implementing AI session UUID: `6b194938-2cb8-83e8-8963-859471dad407`
 
 ## Actual prompt snapshot
 
-- File: `14-ai-development/work-items/AID-2027-103/prompt-v1.md`
-- SHA-256: `6aca1e250e7f8203a781f566f91cc4b362c94619111441ba4fc6a7a03ef783cf`
+- File: `14-ai-development/work-items/AID-2027-105/prompt-v1.md`
+- SHA-256: `2f51b87dc0cc29baa4f7ed542d387cc6c3002302dd5a606b3c7fe84141614a73`
 - Bytes: 2972
-- Git blob SHA: `a85ea5ab10f9e696f550c950c7c894e74f53547b`
+- Git blob SHA: `2c045657deb56483ae9581ad223a5a485a4470de`
 - Provenance: `NOT_VERIFIED` (the current task instruction was captured as the execution prompt snapshot).
+
+## AI-visible output
+
+- Delivered 3 root architecture contracts under `09-security-governance/` plus 6 bilingual mirrors (`docs/en/` and `docs/zh-CN/`) and 3 work-item records under `14-ai-development/work-items/AID-2027-105/`.
+- Verified RFC 8785 JCS test vector SHA-256 digests on VM UTF-8 bytes and passed local bilingual, GOV-DOC-002, source-pointer, link-integrity, registry, and session-identity checks.
 
 ## Authored outputs
 

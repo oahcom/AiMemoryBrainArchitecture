@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "AID-2027-103; candidate only; no normative approval asserted"
+        - "AID-2027-105; candidate only; no normative approval asserted"
       revocation: null
     evidence_verification:
       verification_status: Unverified

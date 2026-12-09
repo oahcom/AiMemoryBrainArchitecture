@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "AID-2027-103; Issue #3149 pure-architecture zero-trust write & retrieval side-channel contract (Refs #1872); Owner confirmation pending"
+        - "AID-2027-105; Issue #3149 pure-architecture zero-trust write & retrieval side-channel contract (Refs #1872); Owner confirmation pending"
       revocation: null
     evidence_verification:
       verification_status: Unverified

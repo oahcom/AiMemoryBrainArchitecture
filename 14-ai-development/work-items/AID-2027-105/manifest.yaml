@@ -1,4 +1,4 @@
-work_item_id: AID-2027-103
+work_item_id: AID-2027-105
 title: "P0 security governance architecture contracts for stateless authorization, D/I proof envelope, and zero-trust memory"
 class: DOC
 risk: R1
@@ -15,10 +15,10 @@ date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
 base_commit_sha: "a38ed33661290c64e0145e74701d52c7dddd651d"
-prompt_file: "14-ai-development/work-items/AID-2027-103/prompt-v1.md"
-prompt_sha256: "6aca1e250e7f8203a781f566f91cc4b362c94619111441ba4fc6a7a03ef783cf"
+prompt_file: "14-ai-development/work-items/AID-2027-105/prompt-v1.md"
+prompt_sha256: "2f51b87dc0cc29baa4f7ed542d387cc6c3002302dd5a606b3c7fe84141614a73"
 prompt_bytes: 2972
-prompt_file_blob_sha: "a85ea5ab10f9e696f550c950c7c894e74f53547b"
+prompt_file_blob_sha: "2c045657deb56483ae9581ad223a5a485a4470de"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -38,9 +38,9 @@ scope:
     - "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     - "docs/zh-CN/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
     - "docs/zh-CN/09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md"
-    - "14-ai-development/work-items/AID-2027-103/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-103/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-103/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-105/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-105/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-105/session-evidence.md"
   out_of_scope:
     - "crates/**"
     - "scripts/ci/**"
@@ -56,9 +56,9 @@ scope:
     - "No overlap with open PR #3181, #3237, or #3054."
 
 evidence:
-  record: "14-ai-development/work-items/AID-2027-103/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-103/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-103/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-105/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-105/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-105/session-evidence.md"
   implementation: "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
 
 documentation:
@@ -87,12 +87,12 @@ session_evidence:
       - "#3229"
       - "#3220"
     implementing_ai_session: "6b194938-2cb8-83e8-8963-859471dad407"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-103/prompt-v1.md"
-    executed_prompt_sha256: "6aca1e250e7f8203a781f566f91cc4b362c94619111441ba4fc6a7a03ef783cf"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-105/prompt-v1.md"
+    executed_prompt_sha256: "2f51b87dc0cc29baa4f7ed542d387cc6c3002302dd5a606b3c7fe84141614a73"
     executed_prompt_bytes: 2972
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-103/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-105/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED
@@ -109,9 +109,9 @@ implementation:
     - "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     - "docs/zh-CN/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
     - "docs/zh-CN/09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md"
-    - "14-ai-development/work-items/AID-2027-103/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-103/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-103/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-105/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-105/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-105/session-evidence.md"
   tests:
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-09"
@@ -129,8 +129,8 @@ review:
   implementation_identity: "6b194938-2cb8-83e8-8963-859471dad407"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-103/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-103/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-105/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-105/prompt-v1.md"
   blocker_reason: null
   exception_ref: null
   reviewed_base_sha: "a38ed33661290c64e0145e74701d52c7dddd651d"
