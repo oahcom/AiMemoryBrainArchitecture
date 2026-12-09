@@ -42,7 +42,7 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 652cc2d8d1332b3e75e27bc8f936e161eb1187db
+- Source revision: 42cd0edf4a39afb424f6366c228913024d7f8d60
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -248,19 +248,27 @@ ForgetFenceAdmissionGate 是并发受保护读取与 ForgetFence 激活之间的
 
 4. 线性化。受保护读取 MUST 在授权、存储准入、数据读取、响应构建以及最终响应发布线性化点的整个期间持有 shared lease。Gate MUST 提供原子的 publication-and-release 操作，或提供等价的线性化协议，在同一线性化边界验证 lease 仍然有效、提交最终响应发布并释放 shared lease。原子操作失败时，MUST NOT 将 release 确认视为成功发布。Exclusive 激活 MUST 仅在线性化地确认此前所有已准入读取均已成功发布或已无发布地中止之后提交。
 
-5. 死锁预防。受保护读取同时需要两个准入权威时，获取顺序 MUST 固定为：
+5. 全局获取顺序与死锁预防。任何需要获取多个准入权威的操作，无论是受保护读取，还是协调撤销、激活或恢复转换，均 MUST 按照相同的全局顺序获取这些权威：
 
-首先，获取 PermissionEpochAdmissionGate 的 shared lease。
+强制全局获取顺序为：
 
-其次，获取 ForgetFenceAdmissionGate 的 shared lease。
+PermissionEpochAdmissionGate
 
-同时需要两个权威排他访问的协调撤销或激活操作 MUST 采用相反顺序：
+ForgetFenceAdmissionGate
 
-首先，获取 ForgetFenceAdmissionGate 的 exclusive lease。
+RestoreAdmissionGate
 
-其次，获取 PermissionEpochAdmissionGate 的 exclusive lease。
+对于需要全部三个权威的受保护生产读取，操作 MUST 首先从 PermissionEpochAdmissionGate 获取 shared lease，其次从 ForgetFenceAdmissionGate 获取 shared lease，最后从 RestoreAdmissionGate 获取 shared lease。
 
-实现 MUST NOT 采用其他获取顺序，也 MUST NOT 在尝试按同一顺序获取更早的 lease 时继续持有后获取的 lease。所有退出路径 MUST 释放或中止所持有的 lease。该顺序是规范性要求，重试、Replay、Restore 编排及错误处理均 MUST 保持一致。
+对于需要同时排他访问多个权威的协调撤销或激活操作，包括恢复围栏的安装、激活、替换或移除，操作 MUST 严格按照相同的全局顺序获取所需的 exclusive lease：首先获取 PermissionEpochAdmissionGate，其次获取 ForgetFenceAdmissionGate，最后获取 RestoreAdmissionGate。Shared 与 exclusive 获取 MUST 保持相同的相对顺序。仅需要其中部分权威的操作 MUST 保持其所获取权威之间的相对顺序。
+
+任何操作 MUST NOT 以相反顺序获取准入权威。任何操作 MUST NOT 在尝试获取较早顺序的权威时继续持有较晚获取的 lease。任何操作 MUST NOT 通过嵌套调用、回调、重试、Replay、Restore 编排、协调撤销或激活，或错误处理引入交叉顺序获取、嵌套重入或锁顺序反转。任何操作 MUST NOT 通过嵌套或可重入执行重新获取已经持有的准入权威。
+
+所有生产读取路径、权威状态转换、恢复转换及其相关代码路径 MUST 强制执行这一统一全局获取顺序。有界获取期限 MUST NOT 替代、削弱或豁免这一顺序不变量。
+
+所有已获取的 lease MUST 在成功、失败、超时、取消及错误退出路径中释放或中止。重试、Replay、Restore 编排、恢复围栏安装或激活，以及协调撤销或激活 MUST 无例外地保持相同的全局获取顺序。
+
+实现 MUST 证明不存在任何可能在 PermissionEpochAdmissionGate、ForgetFenceAdmissionGate 与 RestoreAdmissionGate 之间形成循环等待或死锁的执行交错，包括涉及 shared reader、exclusive 转换、嵌套操作、重试及恢复编排的交错。该证明 MUST 覆盖全部三个权威，不得仅依赖成对顺序检查。
 
 6. 固定期限。Shared lease 获取 MUST 在 250 ms 内完成。完整受保护读取操作，包括所需的 lease 续租、存储工作、响应构建和最终响应发布，MUST 在 2 秒内完成。Exclusive admission 获取 MUST 在 2 秒内完成。实现 MUST NOT 通过无界重试延长这些期限。
 
@@ -486,12 +494,13 @@ acquire、renew、release 或状态转换失败或结果不明确时 MUST fail-c
 | V-26 | `read_verified` 遇到 ForgetFence Active、Unknown、Completed 或不可用 | 经 verified authority fail-closed；不得泄漏 content/trust/provenance 或部分响应。 |
 | V-27 | `read_verified` 遇到 RESTORE_FENCED、恢复状态缺失/损坏/UNKNOWN 或 activation witness 无效 | 同一事务恢复门控必须在首次内容读取前拒绝；content/trust/provenance/metadata 零泄漏。 |
 | V-28 | F 验证与 `read_verified` 内容读取之间或读取期间并发激活恢复围栏 | 事务/串行化边界确保读取完整排在激活前，或整体拒绝；拒绝时不得泄漏 content、trust、taint、provenance、candidate ID 或部分响应。 |
-| V-29 | PermissionEpoch shared lease 获取延迟超过 250 ms、权威不可用，或无法证明经过认证的 policy-domain/issuer high-water | 在 ForgetFence shared admission、F 验证或存储访问之前拒绝 | 获取操作在 250 ms 内失败终止；不得获取 ForgetFence lease 或执行存储操作；所有缓冲响应状态均不存在；零内容、cursor、provenance、trust metadata 或部分响应泄漏。 |
-| V-30 | 既有 shared reader 仍处于活动状态时，exclusive revocation 或 activation 请求准入，但 exclusive 获取无法在 2 秒内完成 | 拒绝 exclusive 获取；不得提交新 generation 或报告激活成功 | Exclusive 获取在 2 秒内终止；新 generation 不得成为权威状态；既有读取必须完成有效发布或中止；不得暴露部分激活、部分响应、cursor 或受保护元数据。 |
-| V-31 | Shared PermissionEpoch 或 ForgetFence lease 续租失败，或 lease 在最终响应发布之前过期 | 中止受保护读取并拒绝发布 | 读取被中止；所有已缓冲行和已构建响应均被丢弃；原子 publication-and-release 不得提交；零内容、部分页面、cursor、candidate identifier、provenance、trust metadata 或其他受保护元数据被发布。 |
-| V-32 | Shared lease 释放操作或原子 publication-and-release 操作失败，包括所有权无效或释放确认失败 | 拒绝最终发布；保持 fail-closed | 不得记录成功发布；所有缓冲数据和响应元数据均被丢弃；任何内容、部分页面、cursor、provenance 或 trust metadata 均不得对外可见；释放失败 MUST NOT 被视为读取成功。 |
-| V-33 | 受保护读取超过 2 秒端到端期限，包括存储工作、lease 续租、响应构建或最终响应发布 | 中止读取并拒绝发布 | 操作 MUST 在 2 秒期限内终止；不得发布任何响应，包括部分缓冲内容、cursor、candidate identifier、provenance、trust metadata 或任何其他受保护元数据；任何超时处理路径 MUST NOT 绕过任一 admission gate。 |
-| V-34 | 对成功的 lease 生命周期转换和拒绝路径生成可信审计记录；尝试未经授权地修改、删除、截断或重新排序持久化审计记录 | 拒绝未经授权的审计修改，并保留防篡改证据 | 追加式或等效防篡改验证 MUST 检测每一次未经授权的修改尝试；必需审计事件保持可验证且顺序正确；审计记录不得包含凭据、bearer token、cookie、原始 AuthorizationEvidence、memory content 或未脱敏资源标识符；审计失败不得导致受保护内容或 cursor 泄漏。 |
+| V-29 | 将 PermissionEpochAdmissionGate shared lease 获取延迟至超过 250 ms，或使经过认证的 policy-domain/issuer high-water 无法证明。要求在 ForgetFenceAdmissionGate shared admission、F 验证或任何 storage 访问之前拒绝。 | 获取操作 MUST 在 250 ms 内终止。不得获取 ForgetFence lease，不得执行 storage 操作或 F 验证。所有缓冲响应状态必须不存在。不得对外暴露任何内容、部分响应、cursor、provenance、trust metadata 或其他受保护元数据。 |
+| V-30 | 保持既有 shared reader 处于活动状态，同时由协调撤销或激活操作请求所需权威的 exclusive admission，并阻止 exclusive 获取在 2 秒内完成。 | Exclusive 获取 MUST 在 2 秒内终止并被拒绝。新 generation 不得成为权威状态，不得报告激活成功。既有 reader 必须完成有效发布，或中止并丢弃响应。不得暴露部分激活、部分响应、cursor 或受保护元数据。 |
+| V-31 | 分别注入以下任一场景：PermissionEpochAdmissionGate、ForgetFenceAdmissionGate 或 RestoreAdmissionGate 的 shared lease 续租失败，或三个 shared lease 中任意一个在最终响应发布前过期。每个权威均须作为独立故障场景进行测试。 | 每种场景下，受保护读取 MUST 整体中止。所有已缓冲行和已构建响应 MUST 被丢弃。原子 publication-and-release MUST NOT 提交。不得发布或对外暴露任何响应或部分响应、内容、cursor、candidate identifier、provenance、trust metadata 或其他受保护元数据。 |
+| V-32 | 使 shared lease 释放或原子 publication-and-release 操作失败，包括 lease 所有权无效，或者释放确认缺失、无效或失败。 | 最终发布 MUST 被拒绝。不得记录成功发布。所有缓冲数据和响应元数据 MUST 被丢弃。任何内容、部分页面、cursor、provenance、trust metadata 或其他受保护元数据均不得对外可见。释放失败 MUST NOT 被视为发布成功。 |
+| V-33 | 使受保护读取超过 2 秒端到端期限，覆盖 storage 工作、lease 续租、响应构建和最终响应发布。 | 操作 MUST 在 2 秒期限内终止并中止发布。不得发布任何响应，包括部分缓冲内容、cursor、candidate identifier、provenance、trust metadata 或其他受保护元数据。任何超时或取消路径 MUST NOT 绕过任一准入门。 |
+| V-34 | 对成功的 lease 生命周期转换和拒绝路径生成可信审计记录。分别尝试未经授权地修改、删除、截断及重新排序持久化审计记录。 | 追加式或等效防篡改验证 MUST 检测每一次未经授权的修改尝试。必需审计事件保持可验证且顺序正确。审计记录不得包含凭据、bearer token、cookie、原始 AuthorizationEvidence、memory content 或未脱敏资源标识符。审计失败 MUST NOT 导致受保护内容或 cursor 泄漏。 |
+| V-35 | 将 ForgetFenceAdmissionGate shared lease 获取延迟至超过 250 ms，或使其经过认证的 policy-domain/issuer generation 无法证明。此外，执行并发交错：受保护读取依次获取 PermissionEpochAdmissionGate → ForgetFenceAdmissionGate → RestoreAdmissionGate 的 shared lease，同时协调撤销、激活或恢复围栏安装操作请求所需权威的 exclusive lease。 | ForgetFence shared 获取 MUST 在 250 ms 内终止。获取失败时，必须在 F 验证或任何 storage 访问之前拒绝，且不得发布任何内容、部分页面、cursor、candidate identifier、provenance、trust metadata 或其他受保护元数据。并发执行 MUST 证明 shared 与 exclusive 操作均遵循相同的全局获取顺序 PermissionEpochAdmissionGate → ForgetFenceAdmissionGate → RestoreAdmissionGate；任何操作均不得逆序获取或持有权威，不得发生嵌套重入或交叉顺序获取。不得发生循环等待或死锁。所有已获取 lease 均 MUST 在每条退出路径中释放或中止。 |
 
 ## 10. 验收标准与变更边界
 
