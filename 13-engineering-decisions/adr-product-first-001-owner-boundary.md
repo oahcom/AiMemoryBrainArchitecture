@@ -52,7 +52,7 @@ document_metadata:
 
 ## 1. 不可委托权威与适用边界声明
 
-1. **产品研究严格非规范：** `docs/research/product-first/` 下全部 7 份文档（Sessions 01–06 与 `PRODUCT-FIRST-001-INTEGRATION-REVIEW.md`）、历史未合入 PR `#74`–`#79` 及非规范报告 PR `#89` 仅为案头研究输入，不得作为已批准架构、冻结技术选型或 Brain 权威引用。
+1. **产品研究严格非规范：** `docs/research/product-first/` 下全部 7 份文档（Sessions 01–06 与 `PRODUCT-FIRST-001-INTEGRATION-REVIEW.md`）、已合并但非规范的历史研究 PR `#74`–`#79`（2026-11-17 合并） 及非规范报告 PR `#89` 仅为案头研究输入，不得作为已批准架构、冻结技术选型或 Brain 权威引用。
 2. **Brain 语义权威不可委托：** 规范真值（Canonical Truth）、Fact/Claim 溯源、生命周期与 Forget 治理、单调 Fence 权威（Owner D）及安全授权裁决（Owner I）必须由 Brain 自主掌握，不得委托给任何外部产品或适配器。
 3. **产品准入故障闭锁规则：** 任何外部产品、库或托管服务在未同时满足以下两项条件前，均不得从 `CANDIDATE` / `DEFERRED` 晋升为 `APPROVED`：
    - 经明确签批的 Owner ADR，精确锁定产品/crate 版本、适用部署配置（`Phase 1 Local-first` 或 `Phase 2+ Server`）、窄接口可替换适配器边界、回退/退出路径与决策理由；以及

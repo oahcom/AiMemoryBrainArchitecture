@@ -52,7 +52,7 @@ document_metadata:
 
 ## 1. Non-Delegable Authority & Applicability Boundary
 
-1. **Product research is strictly non-normative:** All 7 files under `docs/research/product-first/` (Sessions 01–06 and `PRODUCT-FIRST-001-INTEGRATION-REVIEW.md`), unmerged historical PRs `#74`–`#79`, and non-normative report PR `#89` are desk-research inputs only. They MUST NOT be cited as approved architecture, frozen technology choices, or Brain authority.
+1. **Product research is strictly non-normative:** All 7 files under `docs/research/product-first/` (Sessions 01–06 and `PRODUCT-FIRST-001-INTEGRATION-REVIEW.md`), merged non-normative historical research PRs `#74`–`#79` (merged 2026-11-17), and non-normative report PR `#89` are desk-research inputs only. They MUST NOT be cited as approved architecture, frozen technology choices, or Brain authority.
 2. **Brain semantic authorities remain non-delegable:** Canonical Truth, Fact/Claim provenance, Lifecycle/Forget governance, monotonic Fence authority (Owner D), and security/authorization adjudication (Owner I) MUST remain Brain-owned regardless of any external product wrapped behind an adapter.
 3. **Fail-closed product admission rule:** No external product, library, or managed service may advance from `CANDIDATE` / `DEFERRED` to `APPROVED` unless BOTH conditions are satisfied:
    - An explicitly ratified Owner ADR pinning exact product/crate version, deployment profile applicability (`Phase 1 Local-first` vs `Phase 2+ Server`), narrow replaceable adapter boundary, fallback/exit path, and rationale; AND
