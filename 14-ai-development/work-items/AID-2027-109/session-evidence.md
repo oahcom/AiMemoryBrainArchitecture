@@ -51,7 +51,7 @@ document_metadata:
 ## Session role / use case
 
 - Role: `implementation_authoring`
-- Scope: Minimal baseline governance hotfix on `release/2026-12-09` repairing the 9 repository-wide `GOV-DOC-002` (`DM-02` / `DM-12`) front-matter regressions introduced by merged PR `#3183` in `04-memory-compiler/phase-1-event-store-contract.md` and `04-memory-compiler/phase-1-event-store-contract-zh-CN.md`, and resolving the `DM-14` historical-archive front-matter repair deadlock via a strict allowlisted exemption in `scripts/check_document_management.py` with unit tests (`DM14-FM1`..`FM6`) in `scripts/test_check_document_management.py`.
+- Scope: Minimal baseline governance hotfix on `release/2026-12-10` repairing the 9 repository-wide `GOV-DOC-002` (`DM-02` / `DM-12`) front-matter regressions introduced by merged PR `#3183` in `04-memory-compiler/phase-1-event-store-contract.md` and `04-memory-compiler/phase-1-event-store-contract-zh-CN.md`, and resolving the `DM-14` historical-archive front-matter repair deadlock via a strict allowlisted exemption in `scripts/check_document_management.py` with unit tests (`DM14-FM1`..`FM6`) in `scripts/test_check_document_management.py`.
 
 ## Session identity
 
@@ -68,7 +68,7 @@ Additional linked session/commit references recorded on Issue `#3304`:
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Related Issue: `#3304` (Issue AI-assisted work: `YES`)
 - Pull Request: `#3257` (branch `hotfix/dm02-dm12-event-store-contract`)
-- Target base branch: `release/2026-12-09` (base SHA: `031ffbe8eef3fea8a19d94fbb8be7f249b9c6f13`)
+- Target base branch: `release/2026-12-10` (base SHA: `51bf4cfde34846cd09bcb1e5e3e5f18d9391f827`)
 
 ## Actual AI input
 
