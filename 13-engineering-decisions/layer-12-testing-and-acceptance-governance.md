@@ -49,7 +49,7 @@ document_metadata:
 | 维度 | 允许枚举 | 权威来源 | 判定与晋升红线 |
 |---|---|---|---|
 | **Axis 1：设计就绪态** | `TO_VALIDATE` / `DESIGN_FROZEN` | `DOC-TEST-001` | `TO_VALIDATE` 严禁直接跃迁为 `PASS` 或 `PROVEN` |
-| **Axis 2：单次执行态** | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | `DOC-TEST-001` + `rt_gates.json` | `PASS` 须绑定 40 位 SHA、完整命令、确定性夹具与 `test result: ok.`；`FAILED` 映射为 `FAIL`；`PATH_MISSING` 映射为 `BLOCKED`；假绿缺陷（`exit 0` 跑 `0` 用例、`SkipTest`、声明用例未执行）在现行 `check_rt_gates.py` 中报 `NOT_RUNNABLE`（非零阻断 CI），在统一 Layer-12 目标模型中归为不可通过缺陷（`FAIL`/`BLOCKED`，严禁折算为 `PASS`）。所有非 `PASS` 态在 CI 均 Fail-Closed 阻断 |
+| **Axis 2：单次执行态** | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | `DOC-TEST-001` + `rt_gates.json` | 唯一确定映射（现行 `check_rt_gates.py` → Axis 2）：`PASSED`（退出码 0 且匹配用例全部执行）→ `PASS`；`FAILED`（已记录运行失败）→ `FAIL`；`PATH_MISSING`（缺失候选测试文件）→ `BLOCKED`；`NOT_RUNNABLE` 在无执行记录时 → `NOT_RUN`，在缺失匹配测试/声明用例不可执行（含 `exit 0` 跑 `0` 用例、`SkipTest`）时 → `BLOCKED`（所有非 `PASS` 态在 CI 均非零 Fail-Closed 阻断）。**现行 CI 基线**记录 `commit_sha`（Git 不可读时允许 `UNKNOWN`）、执行命令、退出码 `0` 与匹配用例执行；**目标治理要求**（留待独立授权 CI PR）进一步强制非 `UNKNOWN` 精确 40 位 SHA、确定性夹具与 `test result: ok.` 校验 |
 | **Axis 3：V3 覆盖完整态** | `UNVERIFIED` / `PARTIAL` / `PROVEN` | `rt-evidence-ledger.md` + `rt_contract.json` | 仅当 `Axis 1 == DESIGN_FROZEN`、`Axis 2 == PASS` 且 `coverage_complete == true`（零同义反复、零跳测、零绕过生产路径）时方可晋升 `PROVEN` |
 
 1. **CI 绿灯 ≠ `PROVEN`**：`check_rt_gates.py` 汇报 `PASSED` 仅证明 Axis 2；若 `rt_contract.json` 为 `coverage_complete: false`，Axis 3 MUST 保持 `PARTIAL`/`UNVERIFIED`。
