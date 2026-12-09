@@ -281,7 +281,7 @@ flowchart TD
 |---|---|---|---|---|
 | `HW-LOCAL-12G` | `QA-05a` | 12 GB 独立 VRAM GPU + 主机 RAM | Compiler VRAM `<= 6.0 GiB`，Tier 2 最大批大小 `<= 2`（量化受限解码），Tier 1 CPU `<= 1.0 GiB` RAM | 单用户稳态下运行于 `S0_NORMAL` / `S1_BATCH_THROTTLED`；突发负载或前台 GPU 争抢时主动退至 `S2_CPU_TIER1_ONLY`。 |
 | `HW-LOCAL-16G` | `QA-05b` | 16 GB 独立 VRAM GPU + 主机 RAM | Compiler VRAM `<= 10.0 GiB`，Tier 2 最大批大小 `<= 4`，Tier 1 CPU `<= 1.5 GiB` RAM | 常规单用户与突发批处理稳定维持 `S0_NORMAL`；高积压时进入 `S1_BATCH_THROTTLED`，硬 VRAM/故障压力下退至 `S2_CPU_TIER1_ONLY` / `S3_DETERMINISTIC_SAFE`。 |
-| `HW-LOCAL-UMA-24G` | `QA-05c` | 统一内存架构（24 GB CPU+GPU 共享内存） | Compiler 合计 CPU+GPU 工作集 `<= 8.0 GiB`（GPU/UMA `<= 6.0 GiB`，Tier 1 CPU `<= 1.0 GiB`），Tier 2 最大批大小 `<= 2` | `S1_BATCH_THROTTLED` 与 `S2_CPU_TIER1_ONLY` **MUST** 监控**主机+GPU 联合内存压力**（而非仅 VRAM）以防止统一内存 Swap 抖动，触及 Swap/压力阈值时直切 `S3_DETERMINISTIC_SAFE`。 |
+| `HW-LOCAL-UMA-24G` | `QA-05c` | 统一内存架构（24 GB CPU+GPU 共享内存） | Compiler 合计 CPU+GPU 工作集 `<= 8.0 GiB`（GPU/UMA `<= 6.0 GiB`，Tier 1 CPU `<= 1.0 GiB`），Tier 2 最大批大小 `<= 2` | `S1_BATCH_THROTTLED` 与 `S2_CPU_TIER1_ONLY` MUST 监控**主机+GPU 联合内存压力**（而非仅 VRAM）以防止统一内存 Swap 抖动，触及 Swap/压力阈值时直切 `S3_DETERMINISTIC_SAFE`。 |
 
 阶段局部状态：PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTED → VALIDATED → NORMALIZED。错误状态转为 RETRYABLE、PARTIAL、QUARANTINED 或 UNSUPPORTED。Partial IR 只能让 Provenance 已验证的字段继续流转；未解决字段仍保持 Unknown。这些仅是抽取阶段子状态，不是 Compiler Work/Publication 状态；整体生命周期仅定义于 `compiler-state-and-producer-admission.md` §2。
 
