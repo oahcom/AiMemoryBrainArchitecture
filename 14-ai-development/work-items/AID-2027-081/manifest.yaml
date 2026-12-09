@@ -14,7 +14,7 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized evidence-only registration for PR #3181 (Refs #1872).
-  Worker session gemini-slice-11-12-orchestrator is recorded verbatim below.
+  Worker session 6b187ca0-03e8-83ee-83e1-be6fd7e96d6b is recorded verbatim below.
 
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -35,7 +35,7 @@ scope:
     - "Weakening any CI gate or modifying the six audited 09-security-governance contract files."
   acceptance_criteria:
     - "AID-2027-081 has an official A claim and B projection bound to PR #3181."
-    - "Manifest and session evidence map to Umbrella Issue #1872 with recorded worker session gemini-slice-11-12-orchestrator."
+    - "Manifest and session evidence map to Umbrella Issue #1872 with recorded worker session 6b187ca0-03e8-83ee-83e1-be6fd7e96d6b."
     - "Session Evidence, Work item ID claim, Work-item claim uniqueness, and Work Item registry validator pass on PR #3181."
 
 evidence:
@@ -67,7 +67,7 @@ session_evidence:
   - role: "AI-assisted PR #3181 session evidence registration for Umbrella Issue #1872; no independent approval."
     issue_refs:
       - "#1872"
-    implementing_ai_session: "gemini-slice-11-12-orchestrator"
+    implementing_ai_session: "6b187ca0-03e8-83ee-83e1-be6fd7e96d6b"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-081/prompt-v1.md"
     executed_prompt_sha256: "3e24135df5ebdfe2777f2c3ba187eb4b86d8ce8c12f05e8261eb78db3f2cd0a9"
     executed_prompt_bytes: 986

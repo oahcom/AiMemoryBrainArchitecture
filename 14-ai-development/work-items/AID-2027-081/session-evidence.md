@@ -60,7 +60,7 @@ AI-assisted repository inspection, independent 12-question baseline consistency 
 
 ## Session identity
 
-implementing_ai_session: gemini-slice-11-12-orchestrator
+implementing_ai_session: 6b187ca0-03e8-83ee-83e1-be6fd7e96d6b
 
 This identifier matches the worker session recorded verbatim on PR #3181's `AIMBA_REVIEW_EVIDENCE` comment for commit `1874acb65c381743d67d25ded434f49233b80362` (with independent ChatGPT reviewer sessions `6b187ca0-03e8-83ee-83e1-be6fd7e96d6b` and `6b187c54-67cc-83ee-9bca-d1f59ce59f6e`). Carried in the manifest with `session_reference_status: RECORDED`.
 
