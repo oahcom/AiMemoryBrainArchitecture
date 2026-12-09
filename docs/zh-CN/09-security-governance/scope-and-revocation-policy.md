@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：50b886139ae9fba1cb3c75fb32eab7df4d6b32d3
+- 源版本：f0a2b29d2ca3591f889f1671d2a15a141116d707
 - 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
 - ActorRef / ScopeRef 强类型及引用语义以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
@@ -188,7 +188,7 @@ G 在 Context 变更和协调时重新授权；H 在 Adapter 应用前重新验�
 1. **`VALIDATED` 路径审计规则：** 在进入 `VALIDATED` 或允许任何下游受保护操作、作用域过滤执行或副作用开始之前，授权边界 MUST 持久化完成执行前授权决策审计写入。若该审计写入失败，请求 MUST 转为 `REJECTED` 并以 `AUDIT_UNAVAILABLE` fail-closed（零静默放行、零下游执行）。
 2. **`REJECTED` 路径审计规则：** 确定性拒绝（`SCOPE_DENIED`、`SCOPE_INVALID` 或 `SCOPE_CYCLE_DETECTED`）严格先于审计写入发生。若后续审计写入失败，边界 MUST 保留并返回原始拒绝错误码（不得被审计错误掩盖），且 MUST 递增强制告警/指标 `scope_audit_write_failure_total`（不得静默吞掉）。
 
-经授权（`VALIDATED`）的受保护操作执行后，授权边界 MUST 持久写入一条独立的执行后结果审计记录，以记录该操作的执行结果。
+经授权（`VALIDATED`）的受保护操作执行后，授权边界 MUST 持久写入一条独立的执行后结果审计记录，以记录该操作的执行结果。 若受保护操作已经执行后，此执行后审计写入失败，运行时 MUST NOT 将已完成的操作结果追溯转换为 `AUDIT_UNAVAILABLE`，也 MUST NOT 因此重试受保护操作或触发重复执行；运行时 MUST 保留该操作结果，MUST 递增 `scope_audit_write_failure_total`，并 MUST 将待处理的结果审计记录持久入队，以供后续对账补写。
 
 | 向量 ID | 故障 / 负向输入 | 预期边界结果 | 必需错误码与可观测效应 |
 |---|---|---|---|
@@ -334,14 +334,10 @@ Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不
 ---
 
 ## 英文源正文（逐字保留）
-
 # Scope and Revocation Policy
 
 - Owner: Session I
-- Status: **DECIDED — Phase 1 scope、revocation、Epoch 与 authorization semantics; end-to-end enforcement conformance remains TO_VALIDATE**
-- ActorRef / ScopeRef 强类型以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。
-- Epoch 必须单调；授权判定只允许使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
-- 外部身份联邦、跨域信任、自动密钥轮换编排及高扇出传播协议为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
+- Status: **DECIDED (Phase 1):** Revocation semantics, monotonic `PermissionEpoch` advancement and propagation, boundary-specific reauthorization matrix, and prohibition of silent reinstatement. External recipient proof and end-to-end enforcement evidence remain **OPEN**; these evidence gaps do not change or downgrade the DECIDED Phase 1 semantics.
 - Related: INT-P0-02, INT-P1-03, INT-X-03, INT-X-04.
 
 ## 1. Scope is a domain boundary, not a grant
@@ -429,6 +425,20 @@ A stale cache entry cannot be used just because its TTL has not expired. TTL is 
 
 A decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
 
+### 4.3 Reinstatement after revocation
+
+**DECIDED (Phase 1):**
+
+1. Silent reinstatement is prohibited. Once revocation takes effect, permissions or data availability MUST NOT be restored by rewriting the status of an existing object, reusing an old identifier, changing `revoked` or `closed` back to `active`, clearing revocation timestamps, or replaying an old decision, lease, or cache entry.
+
+2. Reinstatement has only one valid form: append a new Revision, Claim, or grant carrying new provenance and a new epoch. The new provenance MUST identify a new actor, timestamp, reason, approval evidence, and policy version. The old object MUST remain immutable as a historical fact; its status semantics may only point to its successor.
+
+3. History MUST be strictly append-only. Historical records MUST NOT be rewritten. Every successor created through reinstatement MUST be distinguishable from its revoked predecessor, and the audit record MUST allow both the historical revocation and the newly appended successor to be observed simultaneously.
+
+4. A new authorization grant after revocation is not reinstatement of the old authorization. The new grant MUST be an independent object with its own identifier, independent epoch, and independent validity period.
+
+5. If the validity of the reinstatement provenance cannot be established, the operation MUST result in DENY.
+
 ## 5. Boundary-specific rules
 
 ### E — Ingress and compile
@@ -465,7 +475,7 @@ Runtime audit-sink I/O failure handling for scoped authorization decisions is go
 1. **`VALIDATED` Path Audit Rule:** Before entering `VALIDATED` or allowing any downstream protected operation, scope-filtered execution, or side effect to begin, the authorization boundary MUST durably complete the pre-execution authorization decision audit write. If that audit write fails, the request MUST transition to `REJECTED` and fail closed with `AUDIT_UNAVAILABLE` (zero silent allow, zero downstream execution).
 2. **`REJECTED` Path Audit Rule:** Deterministic rejection (`SCOPE_DENIED`, `SCOPE_INVALID`, or `SCOPE_CYCLE_DETECTED`) occurs strictly BEFORE audit write. If the subsequent audit write fails, the boundary MUST preserve and return the original rejection error code (never masked by an audit error) and MUST increment the mandatory `scope_audit_write_failure_total` alert/metric (never silently swallowed).
 
-After an authorized (`VALIDATED`) protected operation executes, the authorization boundary MUST durably write a separate post-execution outcome audit record that records the operation outcome.
+After an authorized (`VALIDATED`) protected operation executes, the authorization boundary MUST durably write a separate post-execution outcome audit record that records the operation outcome. If this post-execution audit write fails after the protected operation has executed, the runtime MUST NOT retroactively convert the completed outcome into `AUDIT_UNAVAILABLE` or trigger a duplicate retry of the protected operation; it MUST preserve the operation outcome, MUST increment `scope_audit_write_failure_total`, and MUST durably enqueue the pending outcome audit record for subsequent reconciliation.
 
 | Vector ID | Fault / Negative Input | Expected Boundary Outcome | Required Error Code & Observable Effect |
 |---|---|---|---|
@@ -579,6 +589,8 @@ Break-glass is a separate, short-lived human/admin path and MUST NOT be treated 
 
 Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
 
+
+<a id="credential-freshness-key-rollover-anti-replay"></a>
 ## 16. Credential freshness, key rollover and anti-replay
 
 Every cryptographically authenticated protected request MUST be evaluated against a bounded evidence window and a single-use replay identity. The verification context MUST bind the issuer, authenticated Principal, credential ID, registered key ID/version, supported algorithm/version, audience, action/resource/Scope, signed time, not-before/expiry bounds and a nonce or unique request ID. Payload identity fields remain claims and cannot supply any of these bindings.
@@ -594,6 +606,7 @@ The canonical payload encoding, protected-header structure, signature envelope a
 The contract freezes verification behavior and bounded old-key acceptance only. Automated key rotation, KMS scheduling/orchestration and transparent credential migration remain Phase 2 candidates.
 
 
+<a id="mandatory-adversarial-rejection-cases-a10-2"></a>
 ### 17. Mandatory adversarial rejection cases (A10-2)
 
 | Attack/request condition | Required verdict | Governing check |
