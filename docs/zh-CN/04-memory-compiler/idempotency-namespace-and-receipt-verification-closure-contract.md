@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执验证闭环契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 95e2c49db9e77ff14fe6c4616db67af59da1103b
+- Source revision: 36d79432e97ffe9487c235676e467da01afe587e
 
 
 - 契约 ID：H-IDEMPOTENCY-SSOT-001；版本：1.0.0。
@@ -149,6 +149,16 @@ Layer-04 不复制、不拥有、不选择也不修订 Layer-09 密码策略、�
 - 已注册规范化/digest 配置标识及版本。
 
 Digest MUST 排除不改变逻辑操作的纯传输或 attempt 局部字段：Attempt ID、重试次数、连接/session ID、trace/span ID、到达时间戳、网络地址、Header 顺序和传输 framing。排除字段不得用于区分新逻辑操作。规范字节表示与 digest 配置 MUST 固定版本；语义载荷变更必须使用新的 caller key。
+
+### 5.1 规范请求摘要 Profile 与版本兼容
+
+Layer-04 是本文请求载荷摘要 Profile 的唯一规范权威及注册权威。注册的 Profile ID 为 `aimba:idempotency-request-digest:v1`，Profile version 为 `1`。规范化 MUST 使用 RFC 8785 JSON Canonicalization Scheme（JCS）；规范表示是 JCS 的精确输出，并编码为 UTF-8 字节。摘要 MUST 按 `SHA-256(UTF8("aimba:idempotency-request-digest:v1") || 0x00 || canonical_bytes)` 计算，并以小写十六进制表示。显式 NUL 分隔字节属于域分离哈希输入。JCS 输入 MUST 精确包含 §5 列出的语义覆盖字段，包括已注册规范化/digest Profile 标识及版本；不得加入被排除的传输/attempt 局部字段。
+
+每个 payload digest MUST 将摘要 Profile ID 与 version 持久化在摘要旁，并由不可变回执绑定。它们不同于六字段 `HIdempotencyIdentity.key_profile`，也不同于 Layer-09 `crypto_profile_id`。Layer-04 仅拥有此载荷规范化/摘要 Profile；Layer-09 `crypto_profile_id` 仍仅是 §1.1 所述的签名/密钥/信任 Profile 解析器，MUST NOT 替代本请求摘要 Profile，也不对其拥有规范权威。
+
+摘要 Profile ID/version 缺失、未注册或不受支持时，MUST 在任何幂等 Ledger 读写之前确定性 Fail-Closed 拒绝。禁止隐式默认、历史回退、猜测 Profile 或静默重新规范化。不同 Profile ID 或 version 产生的摘要永不判等，即使解码后的语义值看似相同。Profile 演进必须采用增补方式：每个新版本 MUST 具有独立的带版本定义，且 MUST NOT 改变既有版本的解释。既有持久化回执 MUST 使用其摘要所记录的精确 Profile ID/version 继续验证；验证方 MUST 保留所需版本支持。若记录版本缺失、未注册或不受支持，验证 MUST 确定性拒绝/隔离，MUST NOT 使用当前版本重新解释摘要。语义请求发生变化时，仍必须按上文要求使用新的 caller key。
+
+本节仅收敛 `04-memory-compiler/decision-change-log.md:434`（`OPEN-REC-02`）中的 Layer-04 规范语义/请求摘要与规范化 Profile 部分。B/H/I 类型化身份与 `Scope` 线协议/线格式序列化仍由 B/H/I 负责并继续在该 OPEN 项下跟踪；§2 的六字段身份映射不表示冻结了它们的外部序列化。
 
 ## 6. 回执、重放、保留与 Forget
 

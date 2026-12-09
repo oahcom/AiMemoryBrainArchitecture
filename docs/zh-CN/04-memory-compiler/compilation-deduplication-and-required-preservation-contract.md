@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 编译去重与必选条目保留契约
 - Source: [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](../../../04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md)
-- Source revision: 981492c7272f504463b154f402c10f1a62358067
+- Source revision: 452f739e8cac707dc210641198603ca707331d49
 
 - 契约 ID：MC-DEDUP-001；版本：1.0.0。
 - 权威：Layer-04 编译期候选去重、分区隔离、代表元选择及重复谱系的唯一 Normative SSOT。
@@ -78,6 +78,16 @@ document_metadata:
 ## 3. 相等关系与禁止的合并策略
 
 仅当候选项具有相同的完整 `CompilationPartitionKey` 且具有相同的规范语义内容摘要时，才可形成重复组。同键但摘要不同的候选项属于冲突，必须显式拒绝或隔离，不能视为重复。不同修订不得在去重阶段合并：它们必须依据 §4 的权威修订规则进入 `invalidate_superseded`。
+
+### 3.1 规范语义摘要 Profile
+
+Layer-04 是本文编译期语义摘要 Profile 的唯一规范权威及注册权威；该 Profile 仅适用于 Layer-04 去重载荷，不定义 Canonical Memory 身份或外部线协议格式。注册的 Profile ID 为 `aimba:dedup-semantic-digest:v1`，Profile version 为 `1`。规范化 MUST 使用 RFC 8785 JSON Canonicalization Scheme（JCS）；规范表示是 JCS 的精确输出，并编码为 UTF-8 字节。摘要 MUST 按 `SHA-256(UTF8("aimba:dedup-semantic-digest:v1") || 0x00 || canonical_bytes)` 计算，并以小写十六进制表示。显式 NUL 分隔字节属于域分离哈希输入。
+
+JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、本文已命名的语义属性 `required`、trust/taint、epistemic qualifiers，以及本 Profile 的 Profile ID 和 version 构成。“既有规范化语义内容”指适用 Candidate 契约已定义的候选内容；本 Profile 不引入新的候选字段名或 Schema。完整五字段 `CompilationPartitionKey`（`tenant_id`、`policy_domain`、`canonical_scope_set`、`identity_key`、`revision`）独立比较且 MUST 完全相同；它不能被语义摘要替代，也不得从语义摘要推断。`entry_id` 仅用于确定性代表元平局裁决，MUST NOT 影响摘要。`source_refs` 与 `evidence_refs` 属于来源谱系而非语义相等输入：它们 MUST 按 §5 无损保留，但 MUST NOT 使语义相同的候选项变为不相等。`DroppedDuplicate` 审计记录同样不属于摘要输入。不得仅以不透明 `content_hash` 代替规范语义内容。所选 Profile 无法无歧义表示的任何语义候选属性 MUST 导致确定性拒绝，不得静默省略。
+
+每个语义摘要 MUST 随附持久化 Profile ID 与 version。Profile ID/version 缺失、未注册或不受支持时，MUST 在分组前确定性 Fail-Closed 拒绝；禁止隐式默认、历史回退、猜测 Profile 或跨版本比较。不同 Profile ID 或 version 产生的摘要永不判等。Profile 演进必须采用增补方式：新版本 MUST 定义为新的带版本 Profile，不得改变既有版本的含义；持久化的去重/审计记录 MUST 按其记录版本继续可验证。验证方 MUST 保留持久化记录所需的各版本支持；若精确记录版本不可用，MUST 拒绝/隔离，不得重新解释记录。
+
+本节仅收敛 `04-memory-compiler/decision-change-log.md:434`（`OPEN-REC-02`）中的 Layer-04 规范语义摘要/规范化 Profile 部分。B/H/I 类型化身份与 `Scope` 线协议/线格式序列化仍由 B/H/I 负责并继续在该 OPEN 项下跟踪；本契约不关闭或重新定义这些事项。
 
 以下行为均被禁止：
 
