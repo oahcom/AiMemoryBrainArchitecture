@@ -53,7 +53,7 @@ document_metadata:
 # Storage Physical Consistency Contract — Candidate
 
 - Source: [10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- Source revision: bebfc8a9dc16cce632760af5f189d203e60061e4
+- Source revision: a9009e66a6e5b2bf30d0a066c4e540c5d9c7e62d
 - Status: **Candidate / Normative; Pending Re-approval**
 - Authority note: this remains a Candidate contract pending re-approval. `SQLiteDurabilityProfile-V1` is a Phase 1 design freeze only; this document does not claim runtime implementation conformance, crash/power-loss evidence, or production durability.
 
@@ -111,37 +111,30 @@ For a single resource, the physical linearization point is the durable database 
 
 The compiler's sole normative lifecycle and state transitions are defined in `04-memory-compiler/compiler-state-and-producer-admission.md` §2. Storage may realize only the physical participant and visibility predicates assigned to it, and only where that work is explicitly agreed. OPEN-STORAGE-01 remains open; this statement does not assign an unaccepted implementation obligation or create a separate storage authority. Owner D retains logical Fence/producer-barrier and Cursor authority, Owner E retains compiler/work-state authority, and Owner I retains independent policy-domain authorization and coordinator-decision authority under JF-10; the physical storage execution role supplies only the agreed physical execution and evidence. No participant receipt alone promotes another Owner's semantic state.
 
-| Crash/recovery scenario | Required visibility | Deterministic action | Fail-closed rule |
-|---|---|---|---|
-| 1. Prepare exists; no commit decision | All participants remain hidden | On timeout, start deterministic reconciliation/cleanup while keeping data hidden. Roll back and release the prepared participant only on durable ABORT or authoritative proof of non-admission; otherwise retain UNKNOWN and continue reconciliation using the same operation ID/digest | Timeout, missing ACK or absent local row is not proof of abort |
-| 2. Hidden data has not been published | No ordinary read can observe prepared data | Durable COMMIT: idempotently complete the exact participants and read back the PublicationReceipt; durable ABORT: roll back and quarantine | Unknown decision or incomplete participant outcome remains hidden |
-| 3. One participant succeeds; another is unconfirmed | No participant is independently visible | Resolve the single durable decision, then uniformly roll forward all exact participants on COMMIT or roll back all on ABORT | Partial success or unresolved participant remains hidden |
-| 4. Both sides/coordinator are unknown | Isolate the operation; reject affected reads and publication | Authenticated decision lookup and participant reconciliation with the original IDs/digests | Remain UNKNOWN and fail closed until one durable decision and all required participant outcomes are proven |
-
-A `COMMIT_WON` coordinator decision is not publication. Visibility is permitted only after all required participant commits are durable and the matching Storage visibility pointer and PublicationReceipt are read back. Before that point, concurrent readers, indexes, caches, snapshots and delivery paths have zero visibility. Unknown outcomes are never resolved by guessing or by creating a replacement transaction identity.
+**Single publication gate (applies to all four fault classes below):** A coordinator `COMMIT_WON` decision is not publication. No participant bytes or visibility pointer may be exposed to ordinary readers, indexes, caches, snapshots or delivery until every required participant commit is durable and the matching Storage Visibility Pointer and `PublicationReceipt` have been read back. Rollback/cleanup requires durable `ABORT` or authoritative Owner D proof of non-admission; otherwise the operation MUST remain `UNKNOWN`, isolated, hidden and fail-closed. Timeout, process exit, missing ACK, absent local row, lease expiry or partial success MUST NOT imply `ABORT`. Reconciliation MUST reuse the original GID/operation ID/digest and MUST NOT use an implicit fallback or replacement transaction identity.
 
 #### 2.4.1 Runtime four-fault deterministic adjudication table
 
 | Runtime fault class | Visibility invariant | Deterministic recovery & reconciliation | Fail-closed / prohibition rule |
 |---|---|---|---|
-| 1. Producer crash (incl. P2-01: E holds `ACCEPTED` receipt while Owner D confirms no Registration exists) | Prepared or staged bytes MUST remain hidden from ordinary reads, indexes, caches, snapshots, and delivery. | Query the owning authority using the original operation ID/digest and stable idempotency key; for P2-01, obtain Owner D's durable non-admission proof before rolling back and cleaning up unbound staged artifacts, and record canonical terminal evidence. | Recovery MUST NOT infer abort from process death, timeout, or missing ACK, and MUST NOT substitute a Coordinator decision for Owner D's Registration authority. |
-| 2. Storage pre-commit crash (crash after prepared write/intent persistence before durable commit crosses barrier) | Incomplete, torn, or pre-barrier `PREPARED_HIDDEN` writes MUST remain invisible across restart and replay. | Validate WAL/checkpoint integrity, resolve the single durable terminal decision for the original GID/operation ID/digest, then idempotently roll forward all exact participants on durable COMMIT or roll back on durable ABORT. | Storage MUST NOT expose pre-barrier bytes as committed and MUST NOT convert ambiguous crash cuts into silent commits or assumed aborts. |
-| 3. Index lag (Owner F derived index behind canonical CommitCursor or ForgetFence) | Stale or behind-fence derived indexes MUST fail closed for freshness-sensitive or authoritative queries and keep `Prepare-Hidden` data invisible. | Owner F consumes one-way immutable monotonic `IndexWatermark`-advancement events and rebuilds or catches up strictly after current-fence filtering. | Derived indexes MUST NOT expose pre-Fence or `Prepare-Hidden` data, and Owner F MUST NOT callback into or gate upstream D/E publication. |
-| 4. Lease expiry (`LEASE_EXPIRED` on worker `LeaseId` or fencing-token lease) | Expired-lease work MUST remain hidden until an authorized successor reconciles the original operation identity. | Fence the stale lease holder, preserve the original `WorkItemId`/operation ID/digest, allocate a new `AttemptId`/`LeaseId`, and revalidate current D Fence and I `PermissionEpoch` before retry or reconciliation. | Lease expiry MUST NOT be treated as a terminal work state or proof of abort, and recovery MUST NOT mint a replacement operation ID/digest to bypass an unresolved `UNKNOWN` outcome. |
+| 1. Producer crash (incl. P2-01: E holds `ACCEPTED` receipt while Owner D confirms no Registration exists) | Prepared or staged bytes MUST remain hidden from ordinary reads, indexes, caches, snapshots, and delivery. | Query the owning authority using the original operation ID/digest and stable idempotency key; for P2-01, obtain Owner D's durable non-admission proof before rolling back and cleaning up unbound staged artifacts, and record canonical terminal evidence. | Recovery MUST NOT infer abort from process death, timeout, or missing ACK, and MUST NOT substitute a Coordinator decision for Owner D's Registration authority; without proven non-admission, retain UNKNOWN, isolate the operation, block every visibility/publication path and fail closed. |
+| 2. Storage pre-commit crash (crash after prepared write/intent persistence before durable commit crosses barrier) | Incomplete, torn, or pre-barrier `PREPARED_HIDDEN` writes MUST remain invisible across restart and replay. | Validate WAL/checkpoint integrity, resolve the single durable terminal decision for the original GID/operation ID/digest, then idempotently roll forward all exact participants on durable COMMIT or roll back on durable ABORT. | Storage MUST NOT expose pre-barrier bytes as committed; an ambiguous crash cut MUST remain UNKNOWN, isolated and fail-closed, never silently committed or assumed aborted. |
+| 3. Index lag (Owner F derived index behind canonical CommitCursor or ForgetFence) | Missing, stale or behind-fence derived indexes MUST fail closed for freshness-sensitive and authoritative queries; `Prepare-Hidden` data MUST remain invisible. | Owner F consumes one-way immutable monotonic `IndexWatermark`-advancement events and rebuilds or catches up strictly after current-fence filtering. | Derived indexes MUST NOT expose pre-Fence or `Prepare-Hidden` data; without a current watermark/Fence proof, affected queries MUST be rejected and fail closed, and Owner F MUST NOT callback into or gate upstream D/E publication. |
+| 4. Lease expiry (`LEASE_EXPIRED` on worker `LeaseId` or fencing-token lease) | Expired-lease work MUST remain hidden until an authorized successor reconciles the original operation identity. | Fence the stale lease holder, preserve the original `WorkItemId`/operation ID/digest, allocate a new `AttemptId`/`LeaseId`, and revalidate current D Fence and I `PermissionEpoch` before retry or reconciliation. | Lease expiry MUST NOT be treated as a terminal work state or proof of abort; the unresolved outcome MUST remain UNKNOWN, the stale holder MUST be isolated, and affected visibility/publication MUST fail closed until an authorized successor reconciles. Recovery MUST NOT mint a replacement operation ID/digest. |
 
 #### 2.4.2 Five-party authority boundary, DM-14 supersession precedence, and sole state-machine pointer
 
 Under single-I-policy-domain Phase 1 scope, the five-party boundary for `Prepare-Hidden` visibility and recovery is partitioned as follows:
 
-- **Owner D:** MUST retain sole logical ForgetFence, producer-barrier, Registration ledger, and canonical CommitCursor authority.
-- **Owner E:** MUST retain compiler/work-state, `ACCEPTED` receipt, and compile-intent authority.
-- **Owner F:** MUST remain a read-only downstream retrieval/index consumer with zero visibility of `Prepare-Hidden` bytes prior to durable publication.
-- **Owner I:** MUST retain independent policy-domain authorization, `PermissionEpoch`, anti-rollback Witness governance, and JF-10 coordinator-decision authority.
-- **Storage (physical storage execution role; not a tenth Owner outside Owners A–I):** supplies only agreed physical atomic persistence, visibility-pointer gating, durable receipts, and recovery evidence, with zero domain adjudication authority.
+- **Owner D:** MUST retain sole logical ForgetFence, producer-barrier, Registration ledger, and canonical CommitCursor authority. Missing, stale or unverifiable D Fence/Registration/Cursor proof MUST keep the affected operation hidden and fail closed; no other authority may substitute.
+- **Owner E:** MUST retain compiler/work-state, `ACCEPTED` receipt, and compile-intent authority. Missing or unverifiable compiler state, receipt or intent MUST block admission/publication and fail closed.
+- **Owner F:** MUST remain a read-only downstream retrieval/index consumer with zero visibility of `Prepare-Hidden` bytes prior to durable publication. Missing/stale watermark or current-Fence proof MUST reject affected freshness-sensitive and authoritative queries and fail closed.
+- **Owner I:** MUST retain independent policy-domain authorization, `PermissionEpoch`, anti-rollback Witness governance, and JF-10 coordinator-decision authority. Missing or unverifiable authorization, epoch, Witness or decision MUST block affected reads, writes, publication and restore, and fail closed.
+- **Storage (physical storage execution role; not a tenth Owner outside Owners A–I):** supplies only agreed physical atomic persistence, visibility-pointer gating, durable receipts, and recovery evidence, with zero domain adjudication authority. Missing/ambiguous participant durability, Visibility Pointer or PublicationReceipt readback MUST keep the operation UNKNOWN, hidden and fail closed.
 
 **DM-14 archive precedence and sole state-machine pointer:** `04-memory-compiler/compiler-state-and-producer-admission.md` §2 is designated as the sole authoritative compiler and publication state-machine pointer, and this §2.4 is the authoritative physical `Prepare-Hidden` visibility and crash-recovery adjudication contract. Together they supersede any historical or divergent state or visibility phrasing in DM-14 frozen historical archives (`04-memory-compiler/phase-*.md`); those frozen archives remain read-only compatibility references and MUST NOT define independent transition systems or override this active contract.
 
-**Boundary scope and adjacent-Owner closure:** The five-party boundary above (`Owner D / E / F / I / Storage`) defines responsibilities only for storage physical consistency and the `Prepare-Hidden` core path. It MUST NOT be interpreted as a complete responsibility matrix for all upstream and downstream Owners. As specified in §2.2, **Owner G independently owns the authoritative `ContextVersion`, `Delivery intent`, `Delivery-state projection`, and `Applied decision`**. **Owner F is limited to read-only downstream index and retrieval projections**; F MUST NOT replace, absorb, or adjudicate Owner G's delivery-side hiding or visibility decisions. **Owner C's participation in the visibility/recovery adjudication table remains pending and unclaimed under Issue #2914**; it MUST NOT be presumed accepted, nor silently treated as excluded, unless and until that issue records an explicit disposition.
+**Boundary scope and adjacent-Owner closure:** The five-party boundary above (`Owner D / E / F / I / Storage`) defines responsibilities only for storage physical consistency and the `Prepare-Hidden` core path. It MUST NOT be interpreted as a complete responsibility matrix for all upstream and downstream Owners. Owner G independently owns `ContextVersion`, `Delivery intent`, `Delivery-state projection`, and `Applied decision` under §2.2; a missing or ambiguous G delivery-state/Applied decision MUST keep G-controlled delivery hidden and fail closed. Owner F is limited to read-only downstream index and retrieval projections; F MUST NOT replace, absorb, or adjudicate Owner G's delivery-side hiding or visibility decisions. Owner C's participation in the visibility/recovery adjudication table remains pending and unclaimed under Issue #2914; any path requiring C adjudication MUST remain blocked and fail closed until that issue records an explicit disposition, and C MUST NOT be presumed accepted or silently excluded.
 
 ## 3. WAL, checkpoints and crash recovery
 
@@ -173,7 +166,7 @@ A checkpoint is not permission to skip a missing log segment. A gap, inconsisten
 
 ### 3.3 Partial writes and crash cuts
 
-A transaction is committed only if its complete commit record and required preceding log records satisfy the backend's durable ordering rule. A partial record, torn page, truncated log tail or absent commit marker is not a successful commit. If integrity cannot distinguish committed from uncommitted state, the result is Unknown and the affected records remain hidden pending reconciliation. Corruption MUST NOT be converted into an empty database, a successful rollback claim or an assumed commit.
+A transaction is committed only if its complete commit record and required preceding log records satisfy the backend's durable ordering rule. A partial record, torn page, truncated log tail or absent commit marker is not a successful commit. If integrity cannot distinguish committed from uncommitted state, the result is Unknown and the affected records remain hidden pending reconciliation. Corruption MUST NOT be converted into an empty database, a successful rollback claim or an assumed commit. Cross-authority Prepare-Hidden fault adjudication and publication are governed exclusively by §2.4.1.
 
 Restore MUST stage the backup, validate schema and integrity, apply all mandatory authority projections and recovery records, and activate the staged image atomically. Failure before activation leaves the prior live image intact; failure or uncertainty during activation blocks serving until a deterministic recovery path establishes one valid image.
 
@@ -225,6 +218,8 @@ Same GID + same participant + same request digest MUST return the same terminal 
 4. Read-your-writes is mandatory for the committing session after COMMITTED is returned. Any read routed to another connection, replica or cache MUST either observe at least the receipt's commit position or be explicitly marked stale/unknown and excluded from authoritative decisions.
 5. A replica may serve an authoritative read only after its applied position is at or beyond the required commit position and its D Fence/I epoch observations are current. Lag, missing position or uncertain replay fails closed for affected data.
 6. A read begun before commit may return the prior committed version according to its declared snapshot. A read begun after a successful commit on the authoritative path MUST NOT return an older version while claiming current/linearizable visibility.
+
+The common Prepare-Hidden publication gate and fault recovery are governed exclusively by §2.4.1; this section does not define a second publication rule.
 
 ## 6. Forget Fence projection and anti-rollback
 
@@ -306,7 +301,7 @@ The entries below are decision-level statuses granted by the Owner ruling and do
 | I — security/governance | Authorization, PermissionEpoch, retention/global Forget policy and Global Forget Completion | Persist/validate supplied decision and epoch references | Authorize, waive policy or issue global completion |
 | Physical storage execution role | Physical transaction, durability, log/recovery, replica/backup/restore and physical visibility | Provide physical facts and enforcement mechanisms under Owner D's logical Fence/Cursor authority and Owner I's independent authorization | Become a competing domain authority |
 
-Cross-domain receipts MUST join by stable references and digests, not by overloading one namespace. A physical COMMITTED receipt proves only the physical participant. The relevant Owner must separately resolve its semantic state after crash. An Unknown GID remains hidden until its participant receipts and coordinator decision are reconciled.
+Cross-domain receipts MUST join by stable references and digests, not by overloading one namespace. A physical COMMITTED receipt proves only the physical participant; the relevant Owner resolves its semantic state after crash. For Prepare-Hidden, §2.4.1 exclusively governs UNKNOWN reconciliation and publication.
 
 ## 8. Review checkpoints and evidence classification
 
@@ -370,32 +365,13 @@ The current main snapshot contains Storage-local `canonical_forget_fences` and l
 
 This addendum does not supersede or modify the document frontmatter status (`Draft/Unverified`). It defines the required consistency contract, not a claim of verified implementation. The D-issuer subset is now `DECIDED` per §6.4 Entry 1; the remaining addendum contract, Owners E/I acceptance (with physical storage conformance evidence), implementation remediation and evidence remain candidate.
 
-### Core Atomicity Requirements
+### Core atomicity and authority-validation pointers
 
-1. Producer admission, authority validation, and durable publication MUST form one recoverable transaction boundary.
-2. Every accepted write MUST validate the current D-issued logical fence and I-issued PermissionEpoch before becoming durable.
-3. Storage MUST NOT independently generate, increment, reconstruct, or substitute authority sequence numbers.
-4. Fence validation and event publication MUST be serialized against concurrent authority changes.
-5. A rejected, expired, or stale admission MUST NOT produce a partially visible committed event.
-6. A successful publication MUST survive process restart and satisfy the configured durability guarantees.
-7. Recovery MUST preserve monotonic authority state and MUST reject stale or conflicting snapshots.
-8. Replicas MUST converge on the same authoritative ordering without independently inventing logical authority.
+Core atomicity, authority validation, linearization and visibility requirements are defined once in §§2.1–2.4.2. This addendum does not create a parallel transaction or publication state machine; the remaining clauses are limited to implementation discrepancies, migration/remediation, evidence mapping and acceptance status.
 
 ### D/I Authority Validation & Storage Atomic Coordination Protocol
 
-D is the sole logical Fence and Cursor issuer. I is the sole PermissionEpoch issuer. Storage is exclusively responsible for physical atomic persistence and participation in linearization coordination; it is not an authority issuer. The D logical Fence/Cursor single-issuer rule is DECIDED per §6.4 Entry 1; the remaining protocol acceptance and implementation evidence are not decided by that ruling.
-
-The protocol MUST enforce the following sequence:
-
-1. Obtain the authoritative D-issued Fence/Cursor and I-issued PermissionEpoch.
-2. Validate both values against the current authoritative state before admission.
-3. Enter the storage transaction and serialize validation against publication and concurrent authority updates.
-4. Persist the accepted authority references and event data atomically.
-5. Commit only if all validation conditions remain satisfied at the transaction's linearization point.
-6. Return success only after the configured durable commit boundary is reached.
-7. On failure or restart, recover from committed authoritative state; never synthesize replacement Fence, Cursor, or PermissionEpoch values.
-
-Storage-generated database IDs, transaction counters, and physical sequence values MUST NOT be exposed or interpreted as logical authority.
+The D/I issuance and validation boundary is defined by §§2.2, 2.4.2 and §6.4 Entry 1: D alone issues Fence/Cursor, I independently issues PermissionEpoch, and Storage only persists/enforces supplied values. This subsection does not override the common publication gate in §2.4.1; protocol acceptance and implementation evidence remain separate verification obligations.
 
 ### Known Implementation Discrepancy Remediation Plan
 
@@ -508,13 +484,13 @@ Ownership follows Owner Ruling 2026-12-01; implementation evidence identifies ve
 
 ### Single-UoW physical boundary
 
-The Single-UoW is the sole permitted write unit for a canonical operation. Its commit boundary MUST cover, as applicable: exact operation/request identity and digest; actor and authorized Scope binding; durable ProducerWork registration and barrier increment before compile-outbox visibility; current D-issued ForgetFence/Cursor proof; current independent I-issued PermissionEpoch proof; all canonical revisions and aggregate-head changes; lifecycle records; commit receipt/cursor; and durable outbox intent. Logical participants are Producer Admission, D, I, Canonical Memory Store and the Storage transaction/recovery coordinator. D alone issues logical ForgetFence/Cursor; I alone issues PermissionEpoch; Storage persists and coordinates but issues neither. Outbox delivery and projections are downstream effects.
+The Single-UoW canonical write set and authority boundary are defined in §§2.1–2.3. This addendum retains only the operation-specific read–check–write order and acceptance criteria below; it does not create a second Prepare-Hidden state machine, whose visibility and fault adjudication are governed exclusively by §2.4.1.
 
 Required read–check–write order: (1) bind actor, operation, digest and Scope; (2) durably register ProducerWork and increment its barrier before any matching compile-outbox visibility; (3) independently read D and I authoritative anchors; (4) enter the serialization boundary and revalidate both authorities plus Scope, target set, digest, expected heads and domain invariants at the linearization point; (5) atomically commit canonical writes, head changes, required lifecycle records, producer/barrier accounting, commit receipt and outbox intent; (6) expose canonical state/outbox intent only after durable commit. Any D/I change racing with the write must serialize before it or reject the operation. If this cannot be proven, fail closed.
 
-A recoverable prepare/commit design is equivalent only if no partial canonical version, commit cursor, accepted event or outbox item can become visible before the durable commit decision, and restart recovery deterministically resolves every prepared operation to committed or aborted. Independent writes without a proven recovery protocol are not Single-UoW.
+For cross-resource prepared operations, visibility and crash outcomes follow §2.4.1: no partial canonical version, commit cursor, accepted event or outbox item may be exposed before the durable commit decision. Independent writes without a proven recovery protocol are not Single-UoW.
 
-Before commit, any failure MUST roll back canonical writes, head movement, cursor allocation, event acceptance and outbox visibility. ProducerWork/barrier accounting must roll back with the unit or be durably resolved as rejected/aborted. A rolled-back operation consumes no CanonicalCommitCursor. After commit, retries with the same idempotency identity and request digest return the same receipt; a digest mismatch is rejected. An event is canonically accepted only when immutable payload identity/digest is bound to the committed operation and durable outbox intent. Delivery/ACK is not canonical acceptance and does not prove downstream application or Forget completion.
+Before commit, any failure MUST roll back canonical writes, head movement, cursor allocation, event acceptance and outbox visibility. ProducerWork/barrier accounting must roll back with the unit or be durably resolved as rejected/aborted; a rolled-back operation consumes no CanonicalCommitCursor. Post-commit idempotent retries follow §2.1. An event is canonically accepted only when immutable payload identity/digest is bound to the committed operation and durable outbox intent. Delivery/ACK is not canonical acceptance and does not prove downstream application or Forget completion.
 
 ### D/I admission and visibility criteria
 
@@ -585,4 +561,4 @@ No Storage/Consistency Owner exists outside Owners A–I. A physical storage exe
 
 Owner F is a read-only consumer of immutable IndexWatermark-advancement events. Upstream publishers (Owner D for canonical commit progression and Owner E for accepted-event/derivative-production progression) publish one-way immutable monotonic events. No producer may read F's internal watermark state, and F cannot callback into or gate upstream publication.
 
-Bug-02 defines only architecture-level budgets and ownership. Bug-04 owns concrete cursor protocol details; Bug-07 owns concrete Forget control-plane details; Bug-08 owns concrete cross-authority transaction and crash-recovery details. This allocation does not amend Bug-08's own contracts or authorize changes to the §15.8 Prepare-Hidden/Bug-08 non-goal. No implementation algorithm, schema, backend parameter, or code is specified here.
+Bug-02 defines only architecture-level budgets and ownership. Bug-04 owns concrete cursor protocol details; Bug-07 owns concrete Forget control-plane details; Bug-08 owns concrete cross-authority transaction and crash-recovery details. This allocation does not amend Bug-08's own contracts or authorize changes to the §15.8 Prepare-Hidden/Bug-08 non-goal; the active Prepare-Hidden rules are exclusively §§2.4.1–2.4.2. No implementation algorithm, schema, backend parameter, or code is specified here.
