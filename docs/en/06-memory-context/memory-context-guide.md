@@ -140,7 +140,7 @@ Sufficiency is a task-relative assessment, not a guarantee of correct Agent beha
 
 See the [G owner branch](https://github.com/oahcom/AiMemoryBrainArchitecture/tree/session-g-memory-context/06-memory-context) for detailed Context contracts.
 
-## 12. Bilingual normative-token convention and tracked deviation
+## 12. Bilingual normative-token convention and deviation resolution
 
 In this subtree, the Chinese mirror MUST preserve the English normative tokens `MUST` and `MUST NOT` verbatim within its corresponding Chinese sentences. This lets reviewers enumerate the same obligation and prohibition set by searching either language; translated modality alone is not sufficient evidence of token parity.
 

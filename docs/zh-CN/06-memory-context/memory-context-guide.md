@@ -140,7 +140,7 @@ Context 规划必须遵守受管区域 Token Budget，并尽量保留关键覆�
 
 详细 Context 契约见 [G Owner 分支](https://github.com/oahcom/AiMemoryBrainArchitecture/tree/session-g-memory-context/06-memory-context)。
 
-## 12. 双语规范性 Token 约定及已跟踪偏差
+## 12. 双语规范性 Token 约定与偏差关闭
 
 在本目录树中，中文镜像 MUST 在对应的中文句子中原样保留英文规范性 Token `MUST` 和 `MUST NOT`。这样，审查者无论搜索哪种语言，都能枚举出相同的义务与禁止事项集合；仅翻译语气或义务强度，不足以证明 Token 对等。
 
