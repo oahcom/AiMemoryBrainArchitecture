@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：98973aa785e3745e6e8cac2e283f73f9b6d0bdba
+- 源版本：bd121a004d72eafaca32db2d5b9453f966923db3
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -60,7 +60,7 @@ document_metadata:
 本文档是后端无关五域 Forget、五阶段 `RESTORE_FENCED` 恢复与独立防回滚 Witness 验证的单一权威契约，与 #3178（`five-domain-physical-consistency-and-lock-order.md`）、#3064、#3094、#3096、#3114、#3118、#3132 互补且绝不削弱既有约束。
 
 1. **权威划分**：Owner D 是 `ForgetOperationId`、`ForgetFenceCursor`、目标集摘要与单调 `FenceEpoch` 的唯一发行方；权限权威（I）拥有 `PermissionEpoch`。存储层仅持久化并强制执行上述值，不得自行铸造、降低、重解释或独立推进。参与者回执仅证明物理持久化，不代表逻辑 Forget 或全局策略完成。
-2. **封闭五域集合与锁顺序**：`DomainId` 恰好包含五个必需参与者（每项 `required = 1`）：`primary_sqlite`（**D1**，包含逻辑子表面 **D1.b** `context_version_store`）、`fts5`（**D2**）、`vector_index`（**D3**）、`event_store`（**D4**）与 `external_carrier`（**D5**）。D1.b 不是第六个 DomainId、独立回执或独立锁序。缺少、重复或未知注册一律拒绝接纳。所有跨域加锁必须严格遵守 `D4 -> D1 -> D2 -> D3 -> D5`，禁止逆序加锁。
+2. **封闭五域集合与锁顺序**：`DomainId` 恰好包含五个必需参与者（每项 `required = 1`）：`primary_canonical`（**D1**，后端无关逻辑主存储，包含逻辑子表面 **D1.b** `context_version_store`；Phase 1 映射至 `brain.sqlite` / `SqliteUnitOfWork`，Phase 2+ 映射至 PostgreSQL 或等价主库）、`fts5`（**D2**）、`vector_index`（**D3**）、`event_store`（**D4**）与 `external_carrier`（**D5**）。D1.b 不是第六个 DomainId、独立回执或独立锁序。缺少、重复或未知注册一律拒绝接纳。所有跨域加锁必须严格遵守 `D4 -> D1 -> D2 -> D3 -> D5`，禁止逆序加锁。
 3. **端到端主链路（`Canonical Write → Context Build → Forget → Old-Backup Restore`）**：
    - *Canonical Write*：D4 接纳源事件，D1 以 D 发行之 `object_generation` 提交规范真相；D2/D3/D5 为派生投影或内容寻址载体，绝不覆盖 D1/D4。
    - *Context Build*：D1.b（`context_version_store`）将上下文头绑定到 D1 真相，并在最终提交/读取边界核验全局屏障与适用 D 围栏。
@@ -162,7 +162,7 @@ trait RestoreParticipant: Send + Sync {
 
 | 域 | 权威角色 | 专属 Forget 与恢复门增量要求 |
 |---|---|---|
-| **D1 `primary_sqlite`** *（含 D1.b `context_version_store`）* | 规范主真相、操作账本及 D1.b 上下文版本/头/pinned-truth 引用 | 暂存前关闭读/写/查询/快照/导出；校验 D 围栏代次、提交游标与 `PermissionEpoch`；拒绝低于权威/Witness 水位的候选；统一 D1 投影覆盖历史 `context_forget_fences`（历史状态不得降低围栏）；在 Phase 1 Local-First（V3 OD-01/#3178）中，D1（含 D1.b）必须与同库 D4、D2 共同在统一 `SqliteUnitOfWork`（`BEGIN IMMEDIATE`）内原子完成阶段 1 屏障/闭门持久化，且严禁跨 RPC 持有库锁。 |
+| **D1 `primary_canonical`** *（含 D1.b `context_version_store`；Phase 1 适配器 `brain.sqlite`，Phase 2+ PostgreSQL/等价主库）* | 规范主真相、操作账本及 D1.b 上下文版本/头/pinned-truth 引用 | 暂存前关闭读/写/查询/快照/导出；校验 D 围栏代次、提交游标与 `PermissionEpoch`；拒绝低于权威/Witness 水位的候选；统一 D1 投影覆盖历史 `context_forget_fences`（历史状态不得降低围栏）；在 Phase 1 Local-First（V3 OD-01/#3178）中，D1（含 D1.b）必须与同库 D4、D2 共同在统一 `SqliteUnitOfWork`（`BEGIN IMMEDIATE`）内原子完成阶段 1 屏障/闭门持久化，且严禁跨 RPC 持有库锁。 |
 | **D2 `fts5`** | 派生全文索引（非权威） | 封闭搜索/导出/重建；对照 D1 快照核验暂存索引或仅基于 Forget/权限对账后合资格行重建；READY 与门释放前禁止发布。 |
 | **D3 `vector_index`** | 派生向量与水位（非权威） | 持久化 `restore_gate_state` 在门关闭、过期、未知或失配时，必须在开启写事务前拒绝 `begin_write`，在读取向量/返回命中前拒绝 `search`，并拦截批量导入、压缩、重建与水位推进。 |
 | **D4 `event_store`** | 权威事件接纳与 Forget 投影 | 封闭载荷读取、事件接纳、outbox 重放与重建；将 `authoritative_forget_projections` 与 `authoritative_target_fences` 统一绑定到协调器身份；拒绝空/未绑定投影、缺口、未知结果与围栏后派生。 |
