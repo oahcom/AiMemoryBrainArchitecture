@@ -898,7 +898,36 @@
         "gate_linkage": {
           "$ref": "#/$defs/gate_linkage"
         }
-      }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "gate_linkage": {
+              "contains": {
+                "const": "G-02"
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "gate_linkage": {
+              "contains": {
+                "const": "G-06"
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "gate_linkage": {
+              "contains": {
+                "const": "I-22"
+              }
+            }
+          }
+        }
+      ]
     },
     "adversarial_suite_AF_01": {
       "allOf": [
