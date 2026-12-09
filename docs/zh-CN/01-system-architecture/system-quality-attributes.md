@@ -42,7 +42,7 @@ document_metadata:
 - 文档 ID：SYS-QA-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-quality-attributes.md)
-- 源版本： f7e482d5a6d788737affb5ea601ebaaf86d12bd3
+- 源版本： f892573de9b3802be4e698734c8189888284024f
 - 对应英文：[System Quality Attributes](../../en/01-system-architecture/system-quality-attributes.md)
 - 状态：质量优先级和测量原则为 DECIDED；架构策略为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -176,7 +176,7 @@ Manifest MUST 恰好包含 `AF-01` 至 `AF-06`；每套 MUST 至少包含 50 个
 两层仲裁协议为规范要求：
 
 - **Tier A — 确定性检查：** 校验 schema、scope 隔离、Applied 版本身份、`GATE-COMP-01` 非晋升、`I-20` Forget 抑制及来源链接。Tier A MUST fail-closed；LLM 裁判不得覆盖其失败。
-- **Tier B — 语义 / 效用评测：** 至少使用两个不同模型家族，强制 A/B position swap，并使用至少 200 个分层 human-gold 样本校准。
+- **Tier B — 语义 / 效用评测：** 至少使用两个不同模型家族，强制 A/B position swap，并使用至少 200 个分层 human-gold 样本校准。manifest 中的 `adjudication.tier_b.judges` MUST 为以 `model_family` 为对象键的对象；每个键代表一个不同家族，且对象 MUST 至少包含两个键。每个值记录 `judge_id`、`model_version`、`prompt_id`、`prompt_version` 和 `judge_order`。不得接受人工自报的不同家族数量。
 - **一致性：** Cohen/Fleiss `kappa >= 0.70` 且 Krippendorff `alpha >= 0.80`，否则拒绝该轮评测。
 - **分歧与拒答：** 覆盖所有基准 cohort 和 `AF-01`..`AF-06`。裁判分歧或 position-swap 反转必须升级人工仲裁或 fail-closed。拒答率 MUST `<= 5%`，显式报告，不得静默丢弃或计为通过。
 - **来源信息：** 记录每位裁判的模型家族/版本、prompt ID/版本、`judge_order: AB_AND_BA_SWAPPED`、位置交换状态，以及 human-gold 数据集 URI、标注协议版本和摘要。

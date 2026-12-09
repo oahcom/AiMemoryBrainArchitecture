@@ -42,7 +42,7 @@ document_metadata:
 - Document ID: SYS-QA-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-quality-attributes.md)
-- Source revision: f7e482d5a6d788737affb5ea601ebaaf86d12bd3
+- Source revision: f892573de9b3802be4e698734c8189888284024f
 - Chinese counterpart: [系统质量属性](../../zh-CN/01-system-architecture/system-quality-attributes.md)
 - Status: DECIDED quality priorities and measurement principles; CANDIDATE architectural tactics; TO_VALIDATE quantitative targets
 
@@ -176,7 +176,7 @@ The manifest MUST contain exactly `AF-01` through `AF-06`; each suite MUST conta
 The two-tier adjudication protocol is normative:
 
 - **Tier A — deterministic:** Validate schema, scope isolation, Applied version identity, `GATE-COMP-01` non-promotion, `I-20` Forget suppression, and provenance links. Tier A MUST fail closed; no LLM judge may override its failure.
-- **Tier B — semantic / utility:** Use at least two distinct model families, mandatory A/B position swap, and at least 200 stratified human-gold examples.
+- **Tier B — semantic / utility:** Use at least two distinct model families, mandatory A/B position swap, and at least 200 stratified human-gold examples. The manifest `adjudication.tier_b.judges` MUST be an object keyed by `model_family`; each key identifies one distinct family, and the object MUST contain at least two keys. Each value records `judge_id`, `model_version`, `prompt_id`, `prompt_version`, and `judge_order`. A self-declared distinct-family count is not accepted.
 - **Reliability:** Require Cohen/Fleiss `kappa >= 0.70` and Krippendorff `alpha >= 0.80`; otherwise reject the run.
 - **Disagreement and abstention:** Cover every benchmark cohort and `AF-01`..`AF-06`. Escalate disagreements or position-swap inversions to human adjudication or fail closed. Abstention MUST be `<= 5%`, explicitly reported, and never silently dropped or counted as pass.
 - **Provenance:** Record each judge's model family/version, prompt ID/version, `judge_order: AB_AND_BA_SWAPPED`, position-swap state, and human-gold dataset URI, annotator protocol version, and digest.

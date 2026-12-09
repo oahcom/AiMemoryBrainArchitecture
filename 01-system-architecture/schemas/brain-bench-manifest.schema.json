@@ -251,7 +251,6 @@
           "additionalProperties": false,
           "required": [
             "judges",
-            "distinct_model_families_count",
             "position_swap_enabled",
             "human_gold_count",
             "human_gold_provenance",
@@ -262,14 +261,17 @@
           ],
           "properties": {
             "judges": {
-              "type": "array",
-              "minItems": 2,
-              "items": {
+              "type": "object",
+              "description": "Object keyed by model_family; each key identifies one distinct judge family.",
+              "minProperties": 2,
+              "propertyNames": {
+                "minLength": 1
+              },
+              "additionalProperties": {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
                   "judge_id",
-                  "model_family",
                   "model_version",
                   "prompt_id",
                   "prompt_version",
@@ -277,10 +279,6 @@
                 ],
                 "properties": {
                   "judge_id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "model_family": {
                     "type": "string",
                     "minLength": 1
                   },
@@ -304,10 +302,6 @@
                   }
                 }
               }
-            },
-            "distinct_model_families_count": {
-              "type": "integer",
-              "minimum": 2
             },
             "position_swap_enabled": {
               "type": "boolean",
@@ -556,8 +550,8 @@
     "adversarial_suite_AF_01": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-01"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-01-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
     "adversarial_suite_AF_02": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-02"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-02-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
     "adversarial_suite_AF_03": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-03"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-03-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
-    "adversarial_suite_AF_04": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-04"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-04-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
-    "adversarial_suite_AF_05": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-05"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-05-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
+    "adversarial_suite_AF_04": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-04"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-04-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false} }},{"properties":{"gate_linkage":{"contains":{"const":"GATE-COMP-01"}}}}],"unevaluatedProperties":false},
+    "adversarial_suite_AF_05": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-05"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-05-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false} }},{"properties":{"gate_linkage":{"contains":{"const":"I-20"}}}}],"unevaluatedProperties":false},
     "adversarial_suite_AF_06": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-06"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-06-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
     "ablation_entry": {"type":"object","required":["baseline_id","label","config_delta","measurement_status","evidence_artifact"],"properties":{"baseline_id":{"type":"string","enum":["B0","B1","B2","B3","B4"]},"label":{"type":"string","minLength":1},"config_delta":{"type":"string","minLength":1},"measurement_status":{"type":"string","enum":["PENDING_EXECUTION","MEASURED"]},"evidence_artifact":{"type":"string","minLength":1}}},
     "ablation_B0": {"allOf":[{"$ref":"#/$defs/ablation_entry"},{"properties":{"baseline_id":{"const":"B0"}}}],"unevaluatedProperties":false},
