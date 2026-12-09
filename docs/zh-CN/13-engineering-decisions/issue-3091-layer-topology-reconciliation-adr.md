@@ -42,15 +42,15 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
-- Source revision: f54481c3542585ddd47377cf7e4ae9f234663a4e
+- Source revision: ee27fcb1143258a7835dfbe3a49e6f74ede0fea4
 
 # ADR-3091 — Agent Integration 与 Memory Runtime 层级拓扑核销
 
 - 决策 ID：ADR-3091-LAYER-TOPOLOGY-001
 - 基线：origin/release/2026-12-09 @ 3bb398e6f0df16377dda100061e5544ecfb274d5
 - 关联 Issue：#3091
-- 状态：规范性核销提案，Under-Review。
-- 决策类型：保留已核实基线；任何层级规则退役均推迟至独立、经 Owner 批准的变更。
+- 状态：已选定规范性目标；等待 Owner 追认与 CI 实施（Under-Review）。
+- 决策类型：选定路径 A，将 agent-integration 调整至 L4；保留 V3 目标依赖，拒绝路径 B。
 
 ## 1. 问题陈述与范围
 
@@ -149,37 +149,29 @@ scripts/ci/check_crate_layering.py 的 self_test 明确断言：
 
 因此，单独删除 JSON 例外或单独重新分配层级会与当前可执行 self-test 冲突。本文不得声称无需协调更新 JSON 与 validator 即可退役 DEP-UP-04。这两个文件明确不属于本 PR 范围。
 
-## 8. 核销裁定
+## 8. 最终拓扑裁定——选定路径 A
 
-当前证据不能证明存在实际生产依赖倒置。证据证明的是：
+**唯一选定的目标拓扑为路径 A：保留 V3 的 `agent-integration -> memory-runtime` 依赖，并将 `agent-integration` 调整至与 `memory-runtime` 同属 L4。路径 B 明确否决。** 这是 ADR-3091 的规范性目标层级裁定；不表示 CI 层级映射或 validator 已经修改，也不冒充 Owner A 已批准。指定 Owner 审批流程正式记录追认前，本文审批元数据继续保持 `Under-Review`。
 
-- 当前 CI 标签：agent-integration 为 L3；memory-runtime 为 L4。
-- 当前生产 DAG：agent-integration 不依赖 memory-runtime。
-- 冻结架构目标：agent-integration 计划消费 memory-runtime 边界。
-- CI 例外：一个精确的 L3 -> L4 目标 pair 被明确允许。
-- Validator：该精确例外是硬编码 self-test 的要求。
+目标定位明确且唯一：`agent-integration` 属于 L4 集成/应用入口组件，而不是 L3 持久化适配器或 Store 组合组件。`memory-runtime` 继续位于 L4。保留 V3 依赖要求后，目标依赖为同层（L4 -> L4），不再是向上的 L3 -> L4。V3 freeze matrix 中 `agent-integration` 的未编号项不是数字层级分配；本 ADR 现明确选择 L4 作为目标分配，且仅可在下述协调 CI 变更中应用到 CI layer map。
 
-因此，本基线的决策为：本 PR 不重新分配层级，也不退役 DEP-UP-04。例外继续作为 V3 目标的窄范围表达。当前生产图保持不变。本文不声称未来目标依赖已经实现。
+必须区分当前已核实生产状态与目标状态：`crates/agent-integration/Cargo.toml` 未声明 `memory-runtime`；精确 `crate_layers.json` 基线的 `baseline.declared_normal_edges` 中，`agent-integration -> memory-runtime` **生产依赖边数量为零**（共 38 条 normal edge、0 条 optional edge、19 条 development edge）。因此当前不存在实际生产依赖边触发该倒置。`DEP-UP-04` 例外是 V3 目标的预先策略许可，不是生产依赖已实现的证据。即使未来存在仅用于测试的 development edge，也不满足、更不能计作生产依赖边。
 
-## 9. 退役前置条件与允许的未来路径
+**否决方案——路径 B（撤回 V3 目标依赖）：** 本 ADR 不撤回或 supersede V3 冻结决策三。删除目标依赖将丢弃冻结架构明确要求的 `memory-runtime` VerifiedRead 权威边界，并需要单独 supersede V3 及定义替代权威/API 契约。此举没有必要：将集成组件调整至 L4，即可在不削弱 Runtime 权威边界的情况下使保留的目标依赖合法。路径 B 被否决，不作为 Issue #3091 的目标拓扑。
 
-只有在单独、明确授权的架构/CI 变更中，并且 Owner 选择和记录以下互斥路径之一后，才允许退役 DEP-UP-04：
+## 9. `DEP-UP-04` 精确退役触发条件与实施顺序
 
-**路径 A——保留 V3 目标依赖。** Owner A 与 Agent Integration、Runtime 的责任 Owner 必须批准修订后的层级模型，使目标依赖无需特殊例外即可合法存在。提案必须证明对全部 14 个 crate、38 条 normal edge、19 条 development edge、完整 forbidden-pair 展开和 cycle detection 的影响。JSON 与 check_crate_layering.py self-test 必须在专门 CI PR 中原子更新。新的 self-test 必须拒绝所有非预期 edge，并验证目标 edge 的精确位置。不得只修改层级映射。
+**本次纯文档 PR 不退役 `DEP-UP-04`。** 当前 CI 基线仍保留该例外，因为 `scripts/ci/check_crate_layering.py` self-test 要求恰好一个例外，且当前要求 `agent-integration` 位于 L3。本 PR 不授权修改 validator 或 layer map。
 
-**路径 B——撤回 V3 目标依赖。** Owner A 与 Agent Integration、Runtime 的责任 Owner 必须正式 supersede 相关 V3 决策，并定义替代 Port/API 边界。随后生产 manifest 和完整 normal DAG 必须证明 agent-integration 不依赖 memory-runtime，且没有替代路径重新形成相同倒置。只有架构决策、manifest、JSON 和 validator 全部一致后，才允许删除例外。
+只有在单独授权的 CI 变更中，且以下所有可机检谓词在同一 commit 同时成立时，才允许退役该例外：
 
-两条路径都必须满足以下退役门禁：
+1. `scripts/ci/crate_layers.json` 将 `agent-integration` 放入 `layers.L4` 且从 `layers.L3` 移除；`memory-runtime` 仍位于 `layers.L4`。
+2. `DEP-UP-04` 规则的 `exceptions` 数组精确为空（`[]`）。
+3. 更新后的 `scripts/ci/check_crate_layering.py` self-test 断言 `agent-integration` 不再是 L3 source、`DEP-UP-04` 例外数量为零，并继续拒绝所有其他生成的 L3 -> L4 pair。它必须从新 layer map 重新计算 forbidden-pair 集合，不得保留过时的 79-pair 常量。
+4. 同一变更重新核销完整 workspace 图：14 个范围内 crate；normal/optional/development edge 分别分类；无未声明边；cycle detection 通过。只有符合 V3 契约且实现验收完成后，才可将 `agent-integration -> memory-runtime` 增加为生产依赖；当前该边数量为零，不得报告为已实现。
+5. 专用 CI PR 在精确 head 上通过六项必选平台门禁，并取得所需独立架构审查与 Owner 批准。
 
-1. 存在针对精确版本签署的 Owner 决策，明确选择路径并 supersede 适用的 V3 目标或层级规则。
-2. 从 workspace 重新推导完整 14-crate 图，并与 JSON baseline 核对。
-3. 核销全部 38 条 normal edge、0 条 optional edge 和 19 条 development edge；不得静默将 development edge 提升为生产依赖。
-4. forbidden-pair 展开和 cycle detector 通过，包括精确替换 DEP-UP-04 self-test。
-5. 精确新 head 上的 6 项必选 CI 全部通过。
-6. 独立架构审查确认没有新的向上依赖、adapter bypass 或 authority inversion。
-7. Release 分支和 PR overlap 核验确认专门 CI 变更隔离且已获授权。
-
-在所有前置条件通过之前，DEP-UP-04 必须保持不变；任何不确定的拓扑主张都必须 fail-closed。
+在上述五项谓词全部同时成立之前，当前例外与 validator self-test 必须保持不变。实施顺序固定为：(a) 更新权威 layer map，将 `agent-integration` 从 L3 移至 L4；(b) 原子更新 validator self-test 及重新计算的预期值；(c) 核验完整依赖图、forbidden-pair 展开和 cycle detector；(d) 取得六项 CI 通过、独立审查与 Owner 批准。仅修改 layer map、仅修改 validator、未将 `agent-integration` 调整至 L4 就删除例外，或仅凭当前生产边为零即声称可以退役，均予以拒绝。
 
 ## 10. 明确非目标与变更边界
 
@@ -195,9 +187,9 @@ scripts/ci/check_crate_layering.py 的 self_test 明确断言：
 | 单权威源 | CI JSON 拥有当前层级编号；V3 拥有架构目标；Cargo manifest 拥有已声明依赖事实；validator 执行 JSON 契约。 |
 | Fail-closed 边界 | edge 证据未知或冲突时阻断退役；不得从层级标签或 development edge 推断。 |
 | 状态/口径消歧 | 目标 edge 不等于已实现 edge；Appendix D 的 SUPERSEDED 不等于删除 JSON；dev 不等于 production；层级标签不等于依赖边。 |
-| 净复杂度降解 | 不进行推测性层级交换；保留一条例外，直到获批可测试的替代方案存在。 |
+| 净复杂度降解 | 选定 agent-integration 与 memory-runtime 同属 L4；拒绝撤回 V3 目标依赖的路径 B。 |
 | 零文件重叠 | 仅新增 ADR 及其两个镜像；不编辑任何 OPEN PR 在途路径。 |
-| 校验脚本契合度 | 保留当前 79-pair 规则展开和唯一例外 self-test；任何退役均属于单独协调的 CI 变更。 |
+| 校验脚本契合度 | 本 PR 保留现有 validator；仅在 L4 重分配、零例外 self-test 与完整图重算同一提交成立时退役。 |
 
 ## 12. 验收与负向向量
 
@@ -212,4 +204,4 @@ scripts/ci/check_crate_layering.py 的 self_test 明确断言：
 | ADR-3091-07 | 将 dev dependency 当作 production | 拒绝该分类 |
 | ADR-3091-08 | 从 V3 矩阵未编号项推断新层级 | 拒绝；当前编号以 CI JSON 为准 |
 | ADR-3091-09 | 仅提议修改 layer map | 在 Owner 决策、完整 DAG 核销和 validator 协调变更前拒绝 |
-| ADR-3091-10 | 当前 PR diff | 仅三个新 ADR 文档；零 crates/** 和零 scripts/ci/** 修改 |
+| ADR-3091-10 | 当前 PR diff | 共六份新增文档：三份 Storage/EventStore boundary contract 文档及三份 ADR 文档；零 crates/** 和零 scripts/ci/** 修改 |

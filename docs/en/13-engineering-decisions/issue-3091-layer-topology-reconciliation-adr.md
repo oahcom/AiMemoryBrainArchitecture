@@ -34,15 +34,15 @@ document_metadata:
 ---
 
 - Source: [Canonical decision record](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
-- Source revision: f54481c3542585ddd47377cf7e4ae9f234663a4e
+- Source revision: ee27fcb1143258a7835dfbe3a49e6f74ede0fea4
 
 # ADR-3091 — Agent Integration and Memory Runtime Layer Topology Reconciliation
 
 - Decision ID: ADR-3091-LAYER-TOPOLOGY-001
 - Baseline: origin/release/2026-12-09 at 3bb398e6f0df16377dda100061e5544ecfb274d5
 - Related issue: #3091
-- Status: Normative adjudication proposed; Under-Review.
-- Decision class: Preserve the verified baseline; defer any layer-rule retirement to a separate, owner-approved change.
+- Status: Normative target selected; Owner ratification and CI implementation pending (Under-Review).
+- Decision class: Select Path A; move agent-integration to L4, preserve the V3 target dependency, and reject Path B.
 
 ## 1. Problem statement and scope
 
@@ -141,37 +141,29 @@ scripts/ci/check_crate_layering.py self_test explicitly asserts all of the follo
 
 Consequently, deleting the JSON exception or reassigning layers in isolation would contradict the current executable self-test. This ADR MUST NOT claim that DEP-UP-04 can be retired without a coordinated update to both the JSON and its validator. Those files are explicitly outside this PR's scope.
 
-## 8. Adjudication
+## 8. Final topology adjudication — Path A selected
 
-The current evidence does not establish a live production dependency inversion. It establishes:
+**The sole selected target topology is Path A: retain the V3 `agent-integration -> memory-runtime` dependency and place `agent-integration` in L4 alongside `memory-runtime`. Path B is rejected.** This is the normative target-layer decision for ADR-3091; it does not claim that the CI layer map or validator has already been changed, nor does it self-certify Owner A approval. The document's approval metadata remains `Under-Review` until the designated Owner approval process records ratification.
 
-- Current CI labels: agent-integration is L3; memory-runtime is L4.
-- Current production DAG: agent-integration does not depend on memory-runtime.
-- Frozen architecture target: agent-integration is intended to consume the memory-runtime boundary.
-- CI exception: one exact L3 -> L4 target pair is explicitly allowed.
-- Validator: the exact exception is a hard-coded self-test requirement.
+The target is unambiguous: `agent-integration` is an L4 integration/application entry-point component, not an L3 persistence adapter or store-composition component. `memory-runtime` remains L4. The V3 dependency requirement is preserved, and the intended edge is same-layer (L4 -> L4), not an upward L3 -> L4 edge. The V3 freeze matrix's unnumbered `agent-integration` row is not a numeric assignment; this ADR now selects L4 as the target assignment, to be applied to the CI layer map only in the coordinated CI change described below.
 
-The decision for this baseline is therefore NO LAYER REASSIGNMENT and NO DEP-UP-04 RETIREMENT in this PR. The exception remains as the narrowly scoped representation of the V3 target. The current production graph remains unchanged. No claim is made that the future target dependency has already been implemented.
+The current verified production state is distinct from that target: `crates/agent-integration/Cargo.toml` does not declare `memory-runtime`, and the exact `crate_layers.json` baseline contains **zero** `agent-integration -> memory-runtime` entries in `baseline.declared_normal_edges` (38 normal edges total; 0 optional edges; 19 development edges). Therefore there is no current production dependency edge exercising the inversion. The `DEP-UP-04` exception is anticipatory policy for the V3 target, not evidence of an implemented production edge. A development-only edge, if introduced for tests, does not satisfy or count as the production edge.
 
-## 9. Retirement prerequisites and allowed future paths
+**Rejected alternative — Path B (withdraw the V3 dependency):** this ADR does not withdraw or supersede V3 freeze decision three. Removing the target dependency would discard the frozen architecture's explicit `memory-runtime` verified-read authority boundary and would require a separate V3 supersession plus a replacement authority/API contract. That is unnecessary: moving the integration component to L4 makes the preserved target dependency legal without weakening the runtime authority boundary. Path B is rejected as the target topology for Issue #3091.
 
-DEP-UP-04 may be retired only through a separate, explicitly authorized architecture/CI change after the owners select and document one of these mutually exclusive paths:
+## 9. Exact `DEP-UP-04` retirement trigger and implementation sequence
 
-**Path A — Preserve the V3 target dependency.** Owner A and the accountable Agent Integration and Runtime owners MUST approve a revised layer model that makes the intended dependency legal without a special exception. The proposal MUST prove the effect on all 14 crates, all 38 normal edges, all 19 development edges, the complete forbidden-pair expansion, and cycle detection. The JSON and check_crate_layering.py self-test MUST be updated atomically in the dedicated CI PR. The new self-test MUST reject every unintended edge and verify the intended edge's exact placement. No isolated layer-map edit is acceptable.
+`DEP-UP-04` is **not retired by this documentation-only PR**. It remains in the current CI baseline because `scripts/ci/check_crate_layering.py` self-test requires exactly one exception and currently requires `agent-integration` in L3. No validator or layer-map edit is authorized in this PR.
 
-**Path B — Withdraw the V3 target dependency.** Owner A and the accountable Agent Integration and Runtime owners MUST formally supersede the relevant V3 decision and define the replacement port/API boundary. The production manifests and complete normal DAG MUST then prove that agent-integration does not depend on memory-runtime and that no replacement path recreates the same inversion. Only after the architecture decision, manifests, JSON, and validator agree may the exception be removed.
+The exception is eligible for retirement only in one atomic, separately authorized CI change, and only when all of these machine-checkable predicates hold on the same commit:
 
-For either path, retirement is blocked until:
+1. `scripts/ci/crate_layers.json` places `agent-integration` in `layers.L4` and does not place it in `layers.L3`; `memory-runtime` remains in `layers.L4`.
+2. The `DEP-UP-04` rule's `exceptions` array is exactly empty (`[]`).
+3. The updated `scripts/ci/check_crate_layering.py` self-test asserts that `agent-integration` is not an L3 source, asserts zero `DEP-UP-04` exceptions, and continues to reject every other generated L3 -> L4 pair. It recomputes the forbidden-pair set from the resulting layer map rather than retaining the stale 79-pair constant.
+4. The full workspace-derived graph is reconciled in that same change: 14 in-scope crates, all normal/optional/development edges classified separately, no undeclared edge, and cycle detection passes. The `agent-integration -> memory-runtime` edge may be added as a production edge only under the V3 contract and after its implementation acceptance; its current count is zero and must not be reported as implemented.
+5. The dedicated CI PR passes all six required platform gates on its exact head and receives the required independent architecture review and Owner approvals.
 
-1. A signed, exact-version Owner decision identifies the chosen path and supersedes the applicable V3 target or layer rule.
-2. The full 14-crate graph is re-derived from the workspace and reconciled with the JSON baseline.
-3. All 38 normal edges, 0 optional edges, and 19 development edges are reconciled; no development edge is silently promoted.
-4. The forbidden-pair expansion and cycle detector pass, including the exact DEP-UP-04 self-test replacement.
-5. The 6 required CI gates pass on the exact new head.
-6. A separate independent architecture review confirms no new upward dependency, adapter bypass, or authority inversion.
-7. The release branch and PR overlap checks confirm that the dedicated CI change is isolated and authorized.
-
-Until every prerequisite passes, DEP-UP-04 MUST remain unchanged and any uncertain topology claim MUST fail closed.
+Until all five predicates are true together, the current exception and validator self-test remain unchanged. The implementation sequence is fixed: (a) update the authoritative layer map to move `agent-integration` from L3 to L4; (b) atomically update the validator self-test and its recomputed expectations; (c) verify the complete graph, forbidden-pair expansion and cycle detector; (d) obtain the six CI passes, independent review and Owner approvals. A layer-map-only edit, validator-only edit, exception deletion without the L4 reassignment, or claim based on the current zero production edge alone is rejected.
 
 ## 10. Explicit non-goals and change boundary
 
@@ -187,9 +179,9 @@ The 10-layer physical storage authority is established separately by STOR-EVENT-
 | Single authority source | CI JSON owns current layer numbers; V3 owns architecture target; Cargo manifests own declared dependency facts; validator enforces the JSON contract. |
 | Fail-closed boundary | Unknown or conflicting edge evidence blocks retirement; no inference from layer labels or development edges. |
 | State/meaning disambiguation | Intended edge is not an implemented edge; Appendix D SUPERSEDED is not JSON deletion; dev is not production; a layer label is not a dependency. |
-| Net complexity reduction | No speculative layer swap; one exact exception remains until a coordinated, testable replacement is approved. |
+| Net complexity reduction | Selects agent-integration and memory-runtime in L4; rejects Path B withdrawal of the V3 target dependency. |
 | Zero-file-overlap | New ADR and its two mirrors only; no existing OPEN-PR path is edited. |
-| Validator fit | Preserves the current 79-pair rule expansion and exact one-exception self-test; any retirement is a separate coordinated CI change. |
+| Validator fit | Preserves the current validator in this PR; retirement requires L4 reassignment, a zero-exception self-test, and full graph recomputation in one commit. |
 
 ## 12. Acceptance and negative vectors
 
@@ -204,4 +196,4 @@ The 10-layer physical storage authority is established separately by STOR-EVENT-
 | ADR-3091-07 | Treat a dev dependency as production | Reject the classification |
 | ADR-3091-08 | Infer a new layer from the V3 matrix's unnumbered entry | Reject; use the CI JSON for current numbering |
 | ADR-3091-09 | Propose a layer-map-only edit | Reject until owner decision, full DAG reconciliation, and coordinated validator change |
-| ADR-3091-10 | Current PR diff | Exactly three new ADR documents; zero crates/** and zero scripts/ci/** edits |
+| ADR-3091-10 | Current PR diff | Six new documents: three Storage/EventStore boundary contracts and three ADR documents; zero crates/** and zero scripts/ci/** edits |
