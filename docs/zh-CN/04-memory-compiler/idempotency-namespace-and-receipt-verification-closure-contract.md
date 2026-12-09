@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执验证闭环契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 85ead8b010451af185af46787a38447799a294fc
+- Source revision: 6f4f443e523b18f57899840919cc102a9bcca6bc
 
 
 - 契约 ID：H-IDEMPOTENCY-SSOT-001；版本：1.0.0。
@@ -84,6 +84,8 @@ Layer-04 不复制、不拥有、不选择也不修订 Layer-09 密码策略、�
 | `idempotency_key` | 原样 `caller_key` 字节 | 保留精确字节；不得 trim、大小写折叠、截断、Unicode 规范化或重新编码。 |
 
 该元组是查找、唯一性、回执绑定、冲突检测与重放使用的唯一命名空间身份。此映射在契约边界上是一一对应：上述每个 Layer-04 输入恰好映射到一个元组分量，或映射到 `authority_ref` 中一个显式类型化子分量；不得有未绑定身份输入影响 Ledger 键。
+
+每次 H-to-E 交接 MUST 应用 §6.2.1 中的单射、域分离物理键投影；禁止将未经作用域限定的原始客户端 Key 直接转发给 Event Store。
 
 `authority_ref` MUST 严格等于 `canonical_tuple(authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)`。`tool_ref` 是经过认证、由注册表签发的类型化 `ToolRef`，不是展示名称或调用方自报声明。其规范表示 MUST 已经是 NFC UTF-8、长度为 1–256 字节、区分大小写、非空、不含控制字符及首尾空白，并符合带版本的已注册 `ToolRef` 标识语法。精确规范字节 MUST 能解析到有效注册工具，并绑定已认证 issuer 与 `Principal`。空值、格式错误、非 NFC、未知、未注册、有歧义或未经认证的 `tool_ref` MUST 被拒绝；实现 MUST NOT 静默 trim、规范化、大小写折叠、使用别名或替换为展示名称。签名规范封套 MUST 覆盖 `tool_ref`；阶段 3 MUST 验证其注册表与 Principal 绑定。阶段 1 或阶段 3 的任何失败均发生在访问 Ledger 之前，因此保证零 Ledger 状态写入。这明确满足 Layer-08 检查点 HIR-01 与 HIR-03：tool identity 在 `authority_ref` 内具有权威性且显式存在，同时外层六字段元组保持不变。
 
@@ -198,6 +200,8 @@ H 协议准入重放期限与 E Event Store 物理去重窗口是两个不同的
 2. **过期不分歧 / 下界对齐：** 当 H 准入的提交映射为 E Event Store 写入时，H 重放截止时间 `admitted_at + replay_horizon` MUST 受由 `dedup_retention_lower_bound` 两个对应坐标共同确定的 E 去重资格期限约束。由于 `commit_watermark_floor` 与 `origin_timestamp_utc_floor` 是独立维度，实现 MUST NOT 比较或转换两个坐标。在每次映射重放时，E 原始条目 MUST 仍同时满足 `entry.commit_watermark >= commit_watermark_floor` 与 `entry.origin_timestamp_utc >= origin_timestamp_utc_floor`；任一坐标使 E 条目失去资格后，H MUST NOT 再返回缓存回执。如果 H 截止时间可能晚于该资格期限，或无法证明任一坐标仍在窗口内，则流程 MUST 回退到持久化 pruned-key tombstone / 不可重新签发 attestation 路径，并以 `IDEMPOTENCY_WINDOW_EXPIRED` 失败闭锁——绝不重新执行、静默重新追加或产生重复效果。pruned-key tombstone 优先于任何新鲜时间戳或新 `event_id`。
 3. **跨边界权威：** H 拥有协议重放处置权（`IDEMPOTENCY_WINDOW_EXPIRED` 或缓存回执）；E 拥有 Event Store 物理去重和 pruned-key tombstone；Storage 负责映射写入及其去重/回执状态的原子持久化。H 重放状态与 E pruned-key tombstone 冲突时必须失败闭锁：E tombstone 阻止追加，H MUST NOT 返回缓存回执或触发重新执行。对于 E 活动 Key，必须在摘要比较前评估两个保留坐标；对于不存在的 Key，必须在追加前分别依据各自下界验证已证明的时间戳和下一个分配的 watermark。
 4. **Draft 状态 / 联署：** 此 H/E 协调仅为 Draft / Candidate 提案。在 Owner E 与 Owner H/I 正式联署，并按适用治理流程完成合并与批准前，它不是生效的跨 Owner 规则。在此之前，现有 Owner E 契约继续支配 E Event Store 行为，本 Draft MUST NOT 声称修改该契约。
+
+**H-to-E 单射物理去重键投影规则（Draft / Candidate）：** H MUST NEVER 将未经作用域限定的原始客户端 `idempotency_key` 直接作为 E Event Store 物理去重键或 pruned-key tombstone 键转发。每次 H-to-E 交接时，可信边界 MUST 按 §2 六字段元组的精确顺序，从完整 `HIdempotencyIdentity` 派生 `EPhysicalDedupKey`；必须绑定全部字段，包括 `authority_ref` 的所有类型化子分量（`authenticated_issuer`、经认证的 `Principal`、`ProducerIdentity`、类型化且由注册表签发的 `tool_ref`、`security_domain`）、经认证的 tenant 与类型化且已验证的 `ScopeContext`、`protocol_domain`、`operation_kind`、`key_profile` 以及未经修改的原始 `idempotency_key` 字节。派生 MUST 使用当前有效的 Layer-09 规范编码和密码配置，并加入明确的 H-to-E 域分离标签及版本；所得单射规范编码（或带域分离的抗碰撞表示，且每次匹配都必须完整验证六字段元组）作为 E 的 `caller_idempotency_key` 传递，而 E 经认证的 `producer_actor_ref` 仍须依照 Phase 1 Event Store 契约独立认证。Gateway attestation MUST 将该投影键绑定到完整原始 H 元组及不可变逻辑提交。不同的六字段 H 元组——包括在不同注册 `tool_ref`、tenant/scope 绑定、protocol domain、operation kind 或 key profile 下使用相同原始客户端 Key 和相同 payload digest 的情况——MUST NEVER 映射到相同的 E reservation、物理去重条目、缓存回执或 pruned-key tombstone。投影/索引匹配 MUST 验证完整规范 H 元组；无法完整验证元组的纯摘要匹配并不足够。如果无法保留完整命名空间、投影未映射或存在歧义、当前 Layer-09 配置/编码不可用，或无法精确验证匹配，则交接 MUST 失败闭锁，不得执行 E append、重新执行、产生重复效果，或披露跨工具/跨命名空间回执。此投影规则仅属于本 Draft / Candidate 闭合提案，仍待 Owner E + Owner H/I 正式联署、合并及批准；在完成该流程前不得据此修改现有 Phase 1 Event Store 契约。
 
 ### 6.3 授权重评与 Forget 后 tombstone
 
