@@ -1,0 +1,160 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-brain
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "规范性架构目标；实现与崩溃注入一致性验证仍待后续完成。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "Owner-D logical authority, ConflictSet lifecycle, Intent/Lease, and complete Forget T1 propagation"
+    canonical_scope_id: "memory-brain/conflict-set-forget-propagation"
+    canonical_scope_keywords:
+      - conflict-set
+      - forget-propagation
+      - canonical-commit-cursor
+      - intent-lease
+      - typed-supersedes
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "03-memory-brain/conflict-set-forget-propagation-contract.md"
+    en: "docs/en/03-memory-brain/conflict-set-forget-propagation-contract.md"
+    zh-CN: null
+---
+
+# ConflictSet 与 Forget 传播契约
+
+- 版本：1.0.0-draft
+- 状态：**Draft / 规范性架构目标**
+- 源规范：[规范性原文](../../../03-memory-brain/conflict-set-forget-propagation-contract.md)
+- 源版本：3c77bde8de399b75f52c80a6f78cbd1eb8a0a1b1
+- 范围：逻辑权威、ConflictSet 语义、Intent/Lease 与 Forget T1 传播；不声称实现已符合。
+- Issue：#3248 与 #3118 的逻辑权威部分。
+
+## 1. 目的与权威边界
+
+本契约收敛 #3248 与 #3118 跟踪的逻辑缺口。Owner D 是 `CanonicalCommitCursor`、`ForgetFence`、`ConflictSet` 状态及转换、逻辑 `Intent/Lease` 的唯一权威。Owner I 仍拥有授权与 `PermissionEpoch` 权威；不得发行或拥有 Forget 围栏、规范提交游标、ConflictSet 决策或逻辑租约结果。存储适配器仅持久化并执行 D 发行的值，严禁自行铸造、重解释、降低或独立推进这些值。存储回执只证明本地持久性。
+
+本规范明确纠正 `03-memory-brain/canonical-memory-store.md` §17（审查版本第 55 行报告）的 Owner I 归属冲突，并确立本规范为 `03-memory-brain/memory-lifecycle-manager.md` 第 216 行所报告失效相对链接的预期指向。本变更有意不修改上述既有文件；后续协调属于独立变更。本规范不会暗中改写旧文件内容。
+
+`CanonicalCommitCursor` 由 D 发行，在声明的流/分区范围内严格单调，并标识规范提交顺序。时间戳、SQLite rowid、本地序列、租约 epoch 或存储回执均不得替代它。`ForgetFence` 由 D 发行，并在其精确目标/范围键内单调；不同范围不可比较。
+
+## 2. 逻辑 Intent/Lease 状态机
+
+唯一逻辑生命周期为 `PENDING → LEASED → COMMITTED | ABORTED | EXPIRED`。`PENDING` 表示已持久化、等待合格认领的意图。`LEASED` 绑定唯一持有者及严格递增的 `lease_epoch`。只有 D 在当前租约 epoch 下原子接受规范提交后，`COMMITTED` 才是终态成功。`ABORTED` 是显式拒绝/取消终态。`EXPIRED` 仅终结当前租约实例；重试必须按 D 策略创建或重新开放新尝试并使用更高 epoch，不得复活陈旧持有者。
+
+转换由 D 权威通过 `(intent_id, state, lease_epoch, request_digest)` 比较并交换保护。陈旧持有者必须收到确定性 fencing 错误且不得提交。SQLite 或 Owner E 适配器不得复制逻辑状态机；物理行、索引与恢复标记只是 D 决策的投影。
+
+## 3. ConflictSet 身份与唯一规范状态空间
+
+`ConflictSet` 包含稳定不透明 ID、租户/范围、规范成员 ID、证据摘要、决策溯源及 D 发行的单调修订号。成员为集合：重复成员、未知成员、跨租户成员与悬空引用均拒绝。每项决策绑定精确排序后的成员集合及证据摘要；任一变化都会使决策证明失效。
+
+唯一规范状态如下：
+
+| 规范状态 | 含义 | 确定性 SQLite 编码 |
+|---|---|---|
+| `open` | 证据尚未解决，没有生效的最终裁决。 | `Open` |
+| `resolved` | D 对当前精确成员/证据接受了一项受支持的解决方案。 | `Closed` |
+| `accepted_coexistence` | D 对当前精确成员/证据接受共存裁决。 | `Adjudicated` |
+
+编码仅是序列化映射，不是第二套状态机。读取时解码为小写规范值；写入只接受规范值并严格按表编码。未知、混合大小写、仅有旧值或存在歧义的值必须以 `INVALID_CONFLICT_STATE` fail-closed，严禁猜测或静默规范化。SQLite 旧词汇 `Open / Adjudicated / Closed` 不再拥有独立语义。
+
+## 4. 成员 Forget 状态转换
+
+任一成员被遗忘时，D 首先围栏该成员并使 ConflictSet 决策证据失效。该成员的身份载荷及所有成员派生证据必须从聚合载荷中擦除。其余成员须按当前规范可见性和租户范围重新验证。若剩余合格成员少于两个，则该集合变为不可操作状态，不得作为活动冲突返回；只有 D 持有独立有效的终态处置时才可标记 `resolved`。若剩余合格成员不少于两个，任何既有 `resolved` 或 `accepted_coexistence` 决策均失效，集合回到 `open` 等待重新裁决。原本为 `open` 的集合仍为 `open`，但必须更新修订号与证据摘要。成员集合变化后不得继承旧裁决。
+
+聚合载荷不得保留已遗忘明文、身份元数据、嵌入、片段或可逆证据。审计记录仅可保留证明该转换所需的最少非身份化证据，并绑定 D 围栏且禁止普通检索。
+
+## 5. Forget T1 同步传播
+
+T1 是逻辑线性化与即时可见性边界。在参与的本地数据库事务内，以下效果集合必须具备失败原子性：
+
+1. 为精确目标安装/读取 D 发行的 `ForgetFence`。
+2. 投影 `Forgotten` 生命周期状态。
+3. 失效目标向量索引行（`invalidate_vector_index`）。
+4. 清除目标 FTS5 内容并重建受影响词项索引。
+5. 将目标载荷标记为 tombstone。
+6. 擦除受影响 ConflictSet 聚合载荷，并按 §4 使决策失效/降级。
+7. 失效源或目标为已遗忘对象的全部 `TypedSupersedes` 边；保留无关边。
+8. 将绑定同一围栏代次的持久 T2 清理任务入队或刷新。
+
+首次执行与每次幂等重入必须按相同逻辑顺序执行完全相同的效果集合。重入不得发行新围栏或推进 D 权威，但必须修复任何缺失的生命周期投影、索引失效、聚合擦除、关系边失效及清理债务。已有围栏不证明这些效果已完成。任一必需效果失败都必须回滚本地事务并保持全局读取/准入围栏有效，不得报告 T1 完成。
+
+T1 建立逻辑不可见性与持久清理债务。T2 执行有界物理回收（WAL checkpoint、截断、VACUUM 或后端等价操作）并记录可验证完成。T2 可以异步；其待完成期间，普通读取、搜索、导出、Context 构建与派生发布均不得暴露已遗忘内容。物理回收成功绝不能替代 T1 围栏。
+
+## 6. TypedSupersedes 与检索规则
+
+`TypedSupersedes` 是具备明确源、目标、关系类型、范围与溯源的类型化有向关系。接纳时两个端点都必须是可见规范身份。任一端点 Forget 都会使该边及其派生遍历/索引投影失效。悬空边绝不能作为目标仍有效的证据。检索返回节点或遍历关系前必须先按当前 D 围栏和生命周期投影过滤；缓存关系结果必须随围栏代次失效。
+
+## 7. 只读实现证据与已知漂移
+
+以下是审查基线的只读快照，不表示本 PR 修改 Rust 代码：
+
+| 证据 | 观察到的实现 | 契约缺口 |
+|---|---|---|
+| `crates/memory-storage-sqlite/src/conflict_store.rs:102-114` | 创建 `conflict_sets` 与 `typed_supersedes`。 | 表存在不等于 Forget 传播已建立。 |
+| `.../conflict_store.rs:130-136` | 映射 `Open / Adjudicated / Closed`。 | 与规范 `open / resolved / accepted_coexistence` 双轨冲突。 |
+| `.../conflict_store.rs:230-271` | 持久化 ConflictSet 数据。 | 聚合载荷擦除必须纳入 T1。 |
+| `.../conflict_store.rs:477+` | 持久化 TypedSupersedes 关系。 | 端点 Forget 失效必须纳入 T1。 |
+| `crates/memory-storage-sqlite/src/forget.rs:236+` | 实现 `forget_t1_in_tx`。 | 统一效果集合必须覆盖首次执行与重入。 |
+| `.../forget.rs:273-284` | 已有围栏分支投影生命周期、清理工件、入队后返回。 | 跳过 `invalidate_vector_index`。 |
+| `.../forget.rs:305` | 首次围栏路径调用 `invalidate_vector_index`。 | 这是可实证的重入路径不对称缺陷。 |
+| `.../forget.rs:706+` | `purge_artifacts_in_tx` 调用 FTS5 擦除/重建及载荷 tombstone。 | 此 helper 未包含 ConflictSet 与 TypedSupersedes 效果。 |
+
+以上实现路径仅作为证据指针。本架构变更不修改任何 `crates/**`；代码修复、迁移策略、故障注入与兼容性测试留待另行授权的实现轨道。
+
+## 8. 失败语义与负向测试向量
+
+所有失败必须 fail-closed 且结果确定。实现至少应测试：
+
+| 向量 | 注入条件 | 必须结果 |
+|---|---|---|
+| F-01 | 已有 D 围栏但仍残留向量行 | T1 成功前，重入必须删除该行。 |
+| F-02 | ConflictSet 含已遗忘成员 | 擦除聚合载荷、使决策失效并重新评估剩余成员。 |
+| F-03 | TypedSupersedes 边指向已遗忘端点 | 失效该边及派生遍历，保留无关边。 |
+| F-04 | 旧 `Adjudicated`/`Closed` 无法无歧义映射 | 返回 `INVALID_CONFLICT_STATE`，不得猜测转换。 |
+| F-05 | 租约持有者使用陈旧 `lease_epoch` 提交 | 返回 `LEASE_FENCED`，游标与规范数据不变。 |
+| F-06 | 围栏写入成功但投影/擦除失败 | 事务回滚、可见性继续围栏；重试修复全部效果。 |
+| F-07 | 完整 T1 后重复相同请求 | 返回相同围栏，不推进权威，全部效果保持幂等。 |
+| F-08 | 注入跨租户成员或关系 | 变更前拒绝，不泄露跨范围数据。 |
+
+## 9. 七问工程门禁（Q1-Q7）
+
+| 门禁 | 必须回答/提供的证据 |
+|---|---|
+| Q1 权威 | D 独占游标、围栏、ConflictSet 决策及逻辑 Intent/Lease；I 仅拥有权限 epoch。 |
+| Q2 状态空间 | 仅有一套规范 ConflictSet 枚举和 Intent/Lease 状态机；存储编码只是投影。 |
+| Q3 原子边界 | T1 效果集合在声明的本地数据库边界内具备事务失败原子性。 |
+| Q4 失败闭合 | 未知状态、陈旧租约或传播不完整均不得开放可见性。 |
+| Q5 幂等性 | 首次执行和重入执行相同必需效果集合；重入不发行新围栏。 |
+| Q6 证明 | 状态转换表、读回证据、崩溃矩阵与 F-01…F-08 负向测试。 |
+| Q7 复杂度 | 不新增第二权威、第二状态机、并行旧枚举或重复关系清理路径。 |
+
+## 10. 延后实现与验收
+
+本规范定义目标行为，不代表已部署行为。验收须由独立审查的后续实现完成：两条执行路径均加入全部 T1 效果，证明事务回滚与崩溃恢复，测试旧 Schema 转换时不进行歧义猜测，并证明所有检索表面均遵守 D 围栏。本次纯文档交付不修改 Rust 源码或运行时门禁。
