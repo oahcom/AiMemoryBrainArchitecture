@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 3c6de04998d6d2e3989a5ea8974aa56b985635ef
+- Source revision: 7365c2d3403a2e2230fb28f8e03fd40ce6c39700
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -219,8 +219,8 @@ Issue #3114 仅作为跟踪与兼容示例保留；它在本契约下不拥有�
 
 `10-storage-consistency`（Issue `#3221` 及 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`）是存储恢复状态机（`RestoreGatePhase`）与全局五域锁序（`D4 → D1 → D2 → D3 → D5`）的**唯一 SSOT**。本 `08-bmcp-protocol` 规范 MUST NOT 复制或重新定义存储恢复状态机，仅定义供 BMCP 受保护读取消费的**只读协议准入投影**：
 
-- `READ_ACTIVE` — 由 SSOT `RestoreActivated`（`READY` / `IDLE`）配合完整且非回退的激活见证投影而来，可准入受保护读取；
-- `RESTORE_FENCED` — 由任意未激活/围栏态 SSOT 恢复阶段（`RESTORE_FENCED`、`PHASE_1_FENCE_SNAPSHOT`..`PHASE_5_ACTIVATE`、`DEGRADED_FENCED`、`ABORTED_ROLLBACK_DETECTED`）投影而来，必须拒绝受保护读取；
+- `READ_ACTIVE` — 仅由 Issue `#3221` 规范 SSOT 状态 `RestoreActivated`（PR `#3188` 信息性别名：`READY` / `IDLE`）配合完整且非回退的激活见证投影而来，可准入受保护读取；
+- `RESTORE_FENCED` — 由 Issue `#3221` 全部未激活规范 SSOT 状态（`RestoreFenced`、`AnchorAndWitnessVerified`、`DomainWatermarksReconciled`、`ProjectionsPurgedOrRebuilt`，以及 PR `#3188` 信息性围栏别名 `RESTORE_FENCED`、`PHASE_1_FENCE_SNAPSHOT`..`PHASE_5_ACTIVATE`、`DEGRADED_FENCED`、`ABORTED_ROLLBACK_DETECTED`）投影而来，必须拒绝受保护读取；
 - `UNKNOWN` — 当 SSOT 恢复状态缺失、损坏、不可读、过期或 `state_digest` 校验失败时投影为此态，必须 fail closed。
 
 只有 `READ_ACTIVE` 准入 `list_changes` 与 `read_verified`；`RESTORE_FENCED` 与 `UNKNOWN` 均拒绝。

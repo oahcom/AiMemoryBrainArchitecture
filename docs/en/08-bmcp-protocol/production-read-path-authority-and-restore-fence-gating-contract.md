@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
 ---
 - Source: [Normative source specification](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 3c6de04998d6d2e3989a5ea8974aa56b985635ef
+- Source revision: 7365c2d3403a2e2230fb28f8e03fd40ce6c39700
 
 # Production Read-Path Authority and Restore-Fence Gating Contract
 
@@ -220,8 +220,8 @@ Every acquired lease MUST be released or aborted on every success, failure, time
 
 `10-storage-consistency` (Issue `#3221` and `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`) is the **sole SSOT** for the storage restore state machine (`RestoreGatePhase`) and the global five-domain lock order (`D4 → D1 → D2 → D3 → D5`). This `08-bmcp-protocol` specification MUST NOT duplicate or redefine the storage restore state machine; it defines only the **read-only protocol admission projection** consumed by BMCP protected reads:
 
-- `READ_ACTIVE` — projected from SSOT `RestoreActivated` (`READY` / `IDLE`) with a valid, non-regressing activation witness; protected reads may be admitted;
-- `RESTORE_FENCED` — projected from any non-activated/fenced SSOT restore phase (`RESTORE_FENCED`, `PHASE_1_FENCE_SNAPSHOT`..`PHASE_5_ACTIVATE`, `DEGRADED_FENCED`, `ABORTED_ROLLBACK_DETECTED`); protected reads MUST be denied;
+- `READ_ACTIVE` — projected exclusively from Issue `#3221` normative SSOT state `RestoreActivated` (informative PR `#3188` aliases: `READY` / `IDLE`) with a valid, non-regressing activation witness; protected reads may be admitted;
+- `RESTORE_FENCED` — projected from every non-activated Issue `#3221` normative SSOT state (`RestoreFenced`, `AnchorAndWitnessVerified`, `DomainWatermarksReconciled`, `ProjectionsPurgedOrRebuilt`, plus informative PR `#3188` fenced aliases `RESTORE_FENCED`, `PHASE_1_FENCE_SNAPSHOT`..`PHASE_5_ACTIVATE`, `DEGRADED_FENCED`, `ABORTED_ROLLBACK_DETECTED`); protected reads MUST be denied;
 - `UNKNOWN` — projected when SSOT restore state is absent, corrupt, unreadable, stale, or fails `state_digest` verification; protected reads MUST fail closed.
 
 Only `READ_ACTIVE` admits `list_changes` and `read_verified`; `RESTORE_FENCED` and `UNKNOWN` deny.
