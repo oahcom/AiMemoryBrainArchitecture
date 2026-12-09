@@ -110,11 +110,12 @@ document_metadata:
 | `h_artifact_revision` | H | 精确产物修订号（`1.2.17`），配对线协议 `h_wire_schema_version`（`1.3.0`） |
 | `h_artifact_sha256` | H | 对精确 Schema 产物字节计算的小写 64 位十六进制 SHA-256（`61f5f659f98e6e77d8a3335fb57104e0668f1aec9e19d378b0e12171bf018381`） |
 | `storage_recovery_contract_ref` | Storage | 精确路径与工作项锚点 `10-storage-consistency/storage-physical-consistency-contract.md`（`AID-2026-098`） |
+| `storage_recovery_contract_version` | Storage | Storage 恢复契约声明的精确不可变 SemVer 2.0.0 版本字符串（当前为 `0.1.0-draft`，允许 prerelease 标识）；必须精确相等比较，禁止通配符与字典序比较 |
 | `storage_recovery_contract_sha256` | Storage | 对精确 Storage 契约字节计算的小写 64 位十六进制 SHA-256（`de5777becc7135b058086330c30064108c88cbcbe6d41950372c1ef500c54078`） |
 | `effective_lifecycle_state` | H | `version-lifecycle-state-machine.md` 定义的六态之一；Phase 1 基线绑定 `Phase 1 Baseline` |
 | `signature_verification_gate` | I / H | 记录信任根校验状态；`NOT_IMPLEMENTED` 在生产晋升时故障闭环拒绝 |
 
-1. **三方属主原子绑定：** 消费方在接收任何跨属主交接前，MUST 校验全部三方属主的不可变标识、版本与 SHA-256 摘要（`c_provider_outcome_profile_*`、`h_wire_schema_id`/`h_artifact_revision`/`h_artifact_sha256` 以及 `storage_recovery_contract_ref`/`storage_recovery_contract_sha256`）与锁定产物一致。任何不匹配或缺失 MUST 以 `BUNDLE_MANIFEST_INVALID` 故障闭环拒绝。
+1. **三方属主原子绑定：** 消费方在接收任何跨属主交接前，MUST 校验全部三方属主的不可变标识、版本与 SHA-256 摘要（`c_provider_outcome_profile_*`、`h_wire_schema_id`/`h_artifact_revision`/`h_artifact_sha256` 以及 `storage_recovery_contract_ref`/`storage_recovery_contract_version`/`storage_recovery_contract_sha256`）与锁定产物一致；三字段 MUST 全部存在、类型正确且共同指向同一不可变 Storage 契约版本。版本必须为符合 SemVer 2.0.0 的精确版本字符串（含 prerelease 标识），摘要必须为对应原始字节的小写 64 位十六进制 SHA-256。任何缺失、未知、格式非法、版本/摘要不匹配或跨 Owner 冲突 MUST 以 `BUNDLE_MANIFEST_INVALID` 故障闭环拒绝。
 2. **签名门禁：** 只要 `signature_verification_gate` 为 `NOT_IMPLEMENTED`、未验证、已过期或不确定，生产准入 MUST 以 `BUNDLE_SIGNATURE_UNVERIFIED` 故障闭环拒绝。
 
 ## 4. 跨 Owner `AppliedAttestation` 闭环与连续区间索引降解（CF-011、`#3104`、`#3100`）
@@ -161,7 +162,10 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 1. **确定性跨层投影规则：**
    - `H -> C/G-Delivery`：`authority = authority_ref`、`tenant/scope = tenant_or_scope_ref`、`operation_kind = operation_kind`、`key_profile = key_profile`、`key = idempotency_key`，同时将 `protocol_domain` 与 `authenticated_principal_ref` 作为绑定请求上下文透传。
    - `C/G-Delivery -> G`：`principal = authenticated_principal_ref`、`context_id = resolved_context_id(tenant/scope)`、`operation_family = map_op_family(operation_kind)`、`caller_key = length_prefixed(key_profile, key)`。
-   - `H -> E`：`issuer_ref` 与 `producer_identity_ref` 源自已认证 `authority_ref` 安全上下文；`security_domain_ref` 与 `validated_scope_binding` 源自经 I 校验的 `tenant_or_scope_ref`；`operation_family = map_op_family(operation_kind)`；`caller_idempotency_key = length_prefixed(key_profile, idempotency_key)`。
+   - `H -> E`：`issuer_ref` 仅由 I 信任链验证的签发者凭据/证明之 issuer 解析；`authenticated_principal_ref` 仅由 I 对受信任传输认证结果解析；`producer_identity_ref` 仅由 I 的 ProducerIdentity 注册表按已认证 workload/producer 身份解析。三者各自独立解析并与 H 绑定请求上下文逐项比对，MUST NOT 从 `authority_ref`、彼此或 payload 声明互相推导/兜底。任一缺失、未认证/未验证、格式非法或与跨层绑定冲突，均 MUST 拒绝 `IDEMPOTENCY_IDENTITY_INVALID`；不得静默降级或默认回退。
+   - `security_domain_ref` 仅由 I 当前授权决策解析；`validated_scope_binding` 仅由 I 对经 B 类型校验的 `tenant_or_scope_ref` 授权并按绑定的规范化配置编码。`resolved_context_id(tenant, scope)` 的输入必须是已认证 tenant 与 B 类型、已验证且规范化的 ScopeRef；按 G 权威 Context 注册表中精确复合键 `(tenant, canonical_scope_ref)` 唯一解析 `context_id`。缺失注册、无唯一结果、规范化配置未绑定或越界输入 MUST 拒绝 `CONTEXT_MAPPING_INVALID`，不得按 tenant-only、默认 Context 或字符串前缀回退。
+   - `map_op_family(operation_kind)` 仅接受规范化后的非空 `operation_kind`，按与该请求绑定且版本固定的 G operation-family 映射注册表执行精确键查找；结果必须且只能是该注册表当前封闭、有限的 `operation_family` 枚举成员。未知/未注册键、重复或歧义映射、未注册枚举值、配置缺失/版本不符或越界输入 MUST 拒绝 `OPERATION_FAMILY_INVALID`；禁止猜测映射、通配匹配或默认 family。
+   - `operation_family = map_op_family(operation_kind)`；`caller_idempotency_key = length_prefixed(key_profile, idempotency_key)`。
 2. **防碰撞规范帧编码：** 每一层 MUST 使用显式域前缀（`idempotency/v1/E`、`idempotency/v1/G`、`idempotency/v1/C` 或 `idempotency/v1/H`）后接各有序维度的 `u32_be(len(dim_k)) || utf8(dim_k)` 序列化其元组；禁止原始分隔符拼接。
 3. **排除易变属性：** `attempt_id`、`correlation_id`、可变 `session_id` 与重试时间戳 MUST NOT 注入任何层的幂等唯一性元组。
 4. **确定性处置：** 规范元组相同且规范语义请求摘要相同 MUST 返回 `DUPLICATE`（原回执，零重复副作用）。规范元组相同但规范语义请求摘要不同 MUST 以 `IDEMPOTENCY_CONFLICT` 故障闭环拒绝，并保留双方声明证据。
@@ -184,10 +188,13 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 | `V-BMCP-02` | 禁止迁移 `Phase 1 Baseline -> Superseded`、`Candidate -> Archived` 或 `Archived -> Candidate` | 以 `VERSION_TRANSITION_DENIED` 拒绝 |
 | `V-BMCP-03` | `Deprecated` 请求存在字段缺失、签名无效、窗口过期、TTL 超出 `policy_max_ttl` 或 `target_scope` 不匹配 | 以 `GRANT_INVALID` 拒绝 |
 | `V-BMCP-04` | `Deprecated` 请求执行时吊销列表不可达/过期或签名密钥未知 | 以 `GRANT_REVOCATION_UNAVAILABLE` 拒绝 |
-| `V-BMCP-05` | `CompatibilityBundleManifest` 中 `c_provider_outcome_profile_sha256`、`h_artifact_sha256` 或 `storage_recovery_contract_sha256` 不匹配 | 以 `BUNDLE_MANIFEST_INVALID` 拒绝 |
+| `V-BMCP-05` | `CompatibilityBundleManifest` 中 `c_provider_outcome_profile_sha256`、`h_artifact_sha256` 或 `storage_recovery_contract_version` 或 `storage_recovery_contract_sha256` 不匹配 | 以 `BUNDLE_MANIFEST_INVALID` 拒绝 |
 | `V-BMCP-06` | `signature_verification_gate` 仍为 `NOT_IMPLEMENTED` 时发起生产 Bundle 晋升 | 以 `BUNDLE_SIGNATURE_UNVERIFIED` 拒绝 |
 | `V-BMCP-07` | `AppliedAttestation` 使用 `v2+range-index` 且出现重叠区间 `entry_start_byte[i] < entry_end_byte[i-1]` | 判定 `INCOMPLETE`（禁止 G `Applied`） |
 | `V-BMCP-08` | `AppliedAttestation` 缺失或携带未识别 `algorithm_profile` | 以 `UNKNOWN_PROFILE` 拒绝 |
 | `V-BMCP-09` | 跨层重放使用相同幂等元组但篡改语义载荷摘要 | 以 `IDEMPOTENCY_CONFLICT` 拒绝 |
 | `V-BMCP-10` | 未认证 MCP `2026-07-28` `tools/call` 携带不匹配的 `Mcp-Name` 请求头 | 阶段 1 直接以 `UNAUTHENTICATED` 拒绝（永不返回 `-32020`） |
 | `V-BMCP-11` | `AppliedAttestation` 使用 `v2+range-index` 且存在间隙 `entry_start_byte[i] > entry_end_byte[i-1]` 或尾部遗漏 `entry_end_byte[n-1] < region_end_byte` | 判定 `INCOMPLETE`（禁止 G `Applied`） |
+| `V-BMCP-12` | H→E 的 `issuer_ref`、`authenticated_principal_ref` 或 `producer_identity_ref` 缺失、未验证、非法或冲突 | 以 `IDEMPOTENCY_IDENTITY_INVALID` 拒绝 |
+| `V-BMCP-13` | `(tenant, canonical_scope_ref)` 无注册、非唯一或规范化配置未绑定 | 以 `CONTEXT_MAPPING_INVALID` 拒绝 |
+| `V-BMCP-14` | `operation_kind` 未注册、映射歧义或映射结果不属于封闭枚举 | 以 `OPERATION_FAMILY_INVALID` 拒绝 |
