@@ -141,4 +141,8 @@ class WorkflowSecurityTests(unittest.TestCase):
             payload = {'pull_request': {'head': {'repo': {'full_name': repo} if repo else None}}}
             with self.assertRaisesRegex(ValidationError, 'head repository must match'): require_same_repo_head(payload, 'oahcom/AiMemoryBrainArchitecture')
         require_same_repo_head({'pull_request': {'head': {'repo': {'full_name': 'oahcom/AiMemoryBrainArchitecture'}}}}, 'oahcom/AiMemoryBrainArchitecture')
+        with tempfile.NamedTemporaryFile('w', encoding='utf-8') as f:
+            json.dump({'pull_request': {'head': {'repo': {'full_name': 'attacker/fork'}}}}, f); f.flush()
+            with mock.patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'pull_request_target', 'GITHUB_REPOSITORY': 'oahcom/AiMemoryBrainArchitecture'}, clear=False), mock.patch('scripts.ci.pr_issue_lifecycle.GitHubIssueClient') as api:
+                self.assertEqual(main(['--event-path', f.name]), 1); api.assert_not_called()
 if __name__ == '__main__': unittest.main()
