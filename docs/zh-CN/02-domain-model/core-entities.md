@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 0d4138a98c93d6744333e3bfbbc28557c4b7887a
+- 源版本： 96bb63fc04b08d459eec7d612af63e01004f1267
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -434,3 +434,13 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 10. **适配器符合性。** 每个后端和适配器 MUST 通过针对上述每个完整写集、并发 CAS 仲裁、重复及冲突重试、持久 fencing、确认丢失、重启/重放，以及每个参与者写入和发布边界之前/期间/之后的崩溃注入符合性测试。测试 MUST 验证权威写入零部分提交、无提前可见性、fencing 单调、幂等结果精确，以及从最新已提交状态确定性恢复。针对实际适配器/后端配置通过这些测试之前，该实现 MUST NOT 声称符合本契约，也 MUST NOT 声称具备本契约要求的原子性、持久性或崩溃安全保证。适配器符合性测试还 MUST 包含确定性并发测试，覆盖两种可串行化顺序：(1) Fact 准入先于支撑 Evidence 可用性丧失转换提交，此后该转换的持久化传播工作 MUST 包含并保护已准入 Fact；(2) 可用性丧失转换先于 Fact 准入提交，此时准入 MUST 观察到不符合资格的权威状态并中止/fail-closed。该测试还 MUST 强制执行重叠并发，并证明版本/读取集冲突检测能够阻止任何基于陈旧支撑状态的准入提交。
 
 **范围与闭合声明（规范性要求）。** 本 PR 在领域规范层面闭合 Bug-03：定义权威持久化端口必须满足的语义义务、完整领域写集、失败/确认行为及客观适配器符合性条件。本 PR 不实现、不选择，也不认证任何具体后端、数据库、存储适配器或分布式事务机制。在某个实现通过上述符合性验证之前，该实现 MUST NOT 声称满足本契约的原子性、持久性、fencing 或崩溃安全保证。本领域级闭合不削弱或取代任何既有领域不变量；它仅明确持久化端口义务，同时保留已单独界定的实现与存储契约工作范围。
+
+## 跨 Owner 权威边界（Owner B / Owner D / Owner I）
+
+本澄清用于闭环 PR #2938 的跨 Owner 权威边界审查意见（Issue #3107），不削弱 Owner B 已确立的任何领域模型语义或领域级持久化端口义务：
+
+- **Owner B（领域模型架构师）：** 保留对领域实体、关系、领域身份/状态语义、来源链直接因果 DAG、Claim 与 Fact 准入语义、Evidence 与 EvidenceLink 角色归属、CandidateEnvelope 候选类型区分、遗留表示隔离，以及 PR #2938 已闭环的 B 侧领域级持久化端口输入义务（记录归属、写集原子性、CAS、持久化幂等、提交/确认状态区分与恢复/重放不变量）的既有规范权威。具体后端实现与适配器符合性认证仍为独立授权的后续交付项。
+- **Owner D（Memory Brain 架构师）：** 对 D 域归属的规范记忆生命周期执行、Forget 执行、逻辑 Fence 与 Cursor 语义以及可见性发布门禁（`03-memory-brain/**`）保留唯一决策权威。
+- **Owner I（安全与治理架构师）：** 对身份认证、授权（`AuthorizationDecisionRef` 签发与策略评估）、`PermissionEpoch`、撤销以及保留/全局 Forget 策略治理（`09-security-governance/**`）保留唯一决策权威。持久化层校验或存储 `AuthorizationDecisionRef` 绝不转移或伪造 Owner I 授权权威。
+- **跨 Owner 物理一致性层（`10-storage-consistency/**`）：** `10-storage-consistency/**` 为跨 Owner 物理一致性与存储执行层（物理事务执行与证据），其机制必须尊重各逻辑 Owner 的独立权威（D 的逻辑 Fence/Cursor、E 的编译器/准入、G 的 ContextVersion/交付、I 的授权/PermissionEpoch/保留策略），绝不替代或转移任何逻辑 Owner 权威。
+- **限定范围的批准状态（`PROPOSED / PENDING D/I RATIFICATION`）：** 上述 Owner B 已闭环的领域级义务在 Owner B 领域模型范围内保持既有规范权威。仅严格限定于 Bug-03 A2-4 中跨越 Owner D 或 Owner I 权威边界的跨 Owner 执行与决策部分——具体包括跨越规范存储边界的 D 域 Forget/撤回执行与传播、D 域逻辑栅栏（fencing）代次生成与可见性发布门禁，以及 I 域授权、撤销与保留策略决策门禁——归类为 **`PROPOSED / PENDING D/I RATIFICATION`**；在记录明确的双边 D/I 批准前，不单方面确立、冻结或替代 Owner D 或 Owner I 规范契约。

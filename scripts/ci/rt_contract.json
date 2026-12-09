@@ -22,7 +22,7 @@
         "all_seven_ports_share_one_active_write_tx_and_roll_back_together",
         "--",
         "--exact",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -52,7 +52,7 @@
         "rt02_every_fts_write_gated_by_d_authority_not_local_projection",
         "--",
         "--exact",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -82,7 +82,7 @@
         "rt03_concurrent_forget_read_index_zero_split_brain",
         "--",
         "--exact",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -112,7 +112,7 @@
         "rt04_evidence_construction_rejected",
         "--",
         "--exact",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -143,7 +143,7 @@
         "rt05_seven_dimension_binding_replay_rejected",
         "--",
         "--exact",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -177,7 +177,7 @@
         "rt06_stale_evidence_rejected_and_same_epoch_idempotence_cannot_restore",
         "--",
         "--exact",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -207,7 +207,7 @@
         "rt07_watermark_conversion_preserves_gaps",
         "--",
         "--exact",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -236,7 +236,7 @@
         "--test",
         "rt_08_history_ordering",
         "--",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -264,7 +264,7 @@
         "--test",
         "rt_09_thinking_readback_isolation",
         "--",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -292,7 +292,7 @@
         "--test",
         "rt_10_cache_policy_equivalence",
         "--",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -320,7 +320,7 @@
         "--test",
         "rt_11_conversation_turn_rotation",
         "--",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -350,7 +350,7 @@
         "t1_fences_projects_and_enqueues_without_reclaiming",
         "--",
         "--exact",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -380,7 +380,7 @@
         "t2_retry_scheduler_completes_after_reader_releases_during_backoff",
         "--",
         "--exact",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -410,7 +410,7 @@
         "rt14_physical_purge_evidence_matrix",
         "--",
         "--exact",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -438,7 +438,7 @@
         "--test",
         "rt_15_transport_identity",
         "--",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -466,7 +466,7 @@
         "--test",
         "rt_16_cross_tenant_authorization",
         "--",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -494,7 +494,7 @@
         "--test",
         "rt_17_untrusted_taint_propagation",
         "--",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
@@ -522,7 +522,7 @@
         "--test",
         "rt_18_catalog_parity",
         "--",
-        "--nocapture"
+        "--show-output"
       ],
       "cwd": "repo_root",
       "required_paths": [
