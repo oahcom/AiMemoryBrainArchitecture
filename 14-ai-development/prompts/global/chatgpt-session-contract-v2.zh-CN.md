@@ -1,3 +1,58 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: "ai-development"
+  role: "normative-standard"
+  lifecycle:
+    approval:
+      decision_status: "Approved"
+      approver: "Repository Owner (@oahcom) — Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: "content-hash"
+        value: "1c3fde6425a64bb69c8e4782f44cdc4507d5c0fd2396a15b722def67714e1416"
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3107 Owner Ratification — https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3107#issuecomment-7533570737"
+        - "PR #2717 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2717"
+        - "PR #2790 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2790"
+        - "PR #2933 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2933"
+        - "PR #3033 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3033"
+      revocation: null
+    evidence_verification:
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Owner ratification recorded in Issue #3107#issuecomment-7533570737; DM-10 body hash verified against unchanged document body."
+    usage_status: "Active"
+    modification_status: "Unchanged"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Canonical"
+    canonical_scope: "Global ChatGPT Session Contract v2 — Chinese canonical normative contract"
+    canonical_scope_id: "ai-development/chatgpt-session-contract-v2-zh-cn"
+    canonical_scope_keywords:
+      - "chatgpt-session-contract-v2"
+      - "chatgpt session contract"
+      - "简体中文"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+    mirrors: []
+---
+
 # 全局 ChatGPT 会话契约 v2
 
 - 提示词编号：CHATGPT-GLOBAL-002

@@ -36,13 +36,13 @@ FORBIDDEN_ENV_KEYS = frozenset({
 })
 
 _WRAPPER_SCRIPT = r'''
-import ctypes, errno, fcntl, json, os, signal, socket, stat, struct, subprocess, sys, time
+import ctypes, errno, fcntl, json, os, select, signal, socket, stat, struct, subprocess, sys, time
 MS_RDONLY, MS_NOSUID, MS_NODEV, MS_NOEXEC = 1, 2, 4, 8
 MS_SYNCHRONOUS, MS_REMOUNT, MS_BIND = 16, 32, 4096
 MS_NOATIME, MS_NODIRATIME, MS_RELATIME = 1024, 2048, 1 << 21
 ST_RELATIME = 4096
 MS_MOVE, MS_REC, MS_PRIVATE = 8192, 1 << 14, 1 << 18
-PR_SET_PDEATHSIG, PR_GET_DUMPABLE, PR_SET_DUMPABLE, PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 1, 3, 4, 38, 39
+PR_SET_PDEATHSIG, PR_GET_PDEATHSIG, PR_GET_DUMPABLE, PR_SET_DUMPABLE, PR_SET_NO_NEW_PRIVS, PR_GET_NO_NEW_PRIVS = 1, 2, 3, 4, 38, 39
 
 def fail():
     sys.stderr.write("ISOLATION_UNAVAILABLE\n"); sys.stderr.flush(); os._exit(2)
@@ -82,6 +82,7 @@ def reap(code, message=None):
 
 def main():
     if len(sys.argv) < 3: fail()
+    expected_ppid = os.getppid()
     cfg_path, cmd = sys.argv[1], sys.argv[2:]
     try:
         with open(cfg_path, encoding="utf-8") as fh: cfg = json.load(fh)
@@ -157,6 +158,15 @@ def main():
     libc.capset.restype = ctypes.c_int
     if libc.capset(ctypes.byref(header), data) != 0: fail()
     if libc.prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0 or libc.prctl(PR_GET_DUMPABLE, 0, 0, 0, 0) != 0: fail()
+    if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0: fail()
+    pdeathsig = ctypes.c_int(0)
+    if libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0) != 0 or pdeathsig.value != signal.SIGKILL: fail()
+    if os.getppid() != expected_ppid: fail()
+    if cfg.get("parent_liveness_stdin"):
+        try:
+            if not stat.S_ISFIFO(os.fstat(0).st_mode): fail()
+            if select.select([0], [], [], 0)[0]: fail()
+        except OSError: fail()
     if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 or libc.prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1: fail()
     if os.getpid() != 1: fail()
     try:
@@ -180,9 +190,20 @@ def main():
     env["HOME"], env["TMPDIR"] = home, tmp
     try: os.write(ready_fd, b"READY\n"); os.close(ready_fd)
     except OSError: fail()
-    proc = subprocess.Popen(cmd, cwd=work, env=env, start_new_session=True)
-    try: code = proc.wait(timeout=timeout_s)
-    except subprocess.TimeoutExpired: reap(124, f"CANDIDATE_TIMEOUT: exceeded {timeout_s}s\n")
+    proc = subprocess.Popen(cmd, cwd=work, env=env, stdin=subprocess.DEVNULL, start_new_session=True)
+    deadline = time.monotonic() + timeout_s
+    while True:
+        code = proc.poll()
+        if code is not None:
+            break
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            reap(124, f"CANDIDATE_TIMEOUT: exceeded {timeout_s}s\n")
+        if cfg.get("parent_liveness_stdin"):
+            if select.select([0], [], [], min(0.05, remaining))[0]:
+                reap(2, "ISOLATION_UNAVAILABLE\n")
+        else:
+            time.sleep(min(0.05, remaining))
     reap(code)
 
 if __name__ == "__main__": main()
@@ -415,13 +436,18 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
             "mask_targets": mask_targets,
             "preserve_ro_targets": _preserve_ro_targets(mask_targets),
             "env": env, "ready_marker": str(marker),
+            "parent_liveness_stdin": runner is None,
         }
         fd = os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh: json.dump(cfg, fh)
         wrapped = _build_isolation_command(command, config_path=config, timeout_s=timeout_s, use_sudo=use_sudo, is_root=is_root)
         _, outer = _compute_timeouts(timeout_s)
+        liveness_fds: tuple[int, int] | None = os.pipe() if runner is None else None
         try:
-            proc = exec_runner(wrapped, cwd=str(src), env=env, capture_output=True, text=True, check=False, timeout=outer)
+            run_kwargs: dict[str, object] = {"cwd": str(src), "env": env, "capture_output": True, "text": True, "check": False, "timeout": outer}
+            if liveness_fds is not None:
+                run_kwargs["stdin"] = liveness_fds[0]
+            proc = exec_runner(wrapped, **run_kwargs)
         except subprocess.TimeoutExpired:
             if not _read_ready_marker(marker):
                 return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
@@ -434,5 +460,9 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
             return CandidateResult(2, "", f"{ISOLATION_UNAVAILABLE_TOKEN}\n")
         return CandidateResult(proc.returncode, proc.stdout, proc.stderr)
     finally:
+        if "liveness_fds" in locals() and liveness_fds is not None:
+            for lfd in liveness_fds:
+                try: os.close(lfd)
+                except OSError: pass
         _cleanup_readonly_tree(marker_dir, marker_st.st_dev, marker_st.st_ino)
         _cleanup_readonly_tree(temp_root, root_st.st_dev, root_st.st_ino)
