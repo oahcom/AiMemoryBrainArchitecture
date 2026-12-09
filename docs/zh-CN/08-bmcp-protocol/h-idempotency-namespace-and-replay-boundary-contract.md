@@ -50,7 +50,7 @@ document_metadata:
 
 # H 幂等命名空间与重放边界合同
 - Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
-- Source revision: d315d04dff3ba048fe1cc74e310bb3d03c46f786
+- Source revision: 59ae35e59d27fad0b3ffe5ef3879afa4fcef23d0
 
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
@@ -140,33 +140,13 @@ document_metadata:
 
 ## 4. 去重窗口与持久化
 
-重放期限从同一身份首次成功完成 H admission 时开始计算，而不是从请求创建、首次网络发送、最后一次重试、回执检索或终态完成时开始。
+本节仅以 Informative 方式概述重放期限、边界比较、过期 Key 拒绝、永久不可复用索引、有序压缩、未定义期限时的 Fail-Closed 处理以及拟议容量与持续运行策略；这些要求的唯一规范性定义位于 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §6。本节不创设、修改或拥有任何规范性约束，也不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
 
-- **窗口起点：** 权威 H replay ledger 为完整命名空间元组持久提交唯一 reservation，并绑定 request digest 和首个 Attempt ID 的时刻。这就是 §5 的 H admission 线性化点。持久化的 `admitted_at` 时间戳记录该时刻。
-- **窗口键：** §3.1–§3.2 定义的完整规范 `HIdempotencyIdentity` 编码及其不可变 request digest。裸 `idempotency_key` 永远不是重放窗口键。
-- **窗口时长：** owning policy 为该完整身份/profile 明确声明的最大 retry/recovery/replay 时间区间。策略必须在 admission 前定义有限且可执行的时长及其时间基准。H MUST NOT 臆造默认时长，也不得从 cache TTL、transport timeout、回执正文保留时间或实现偶然的存储生命周期推导。
-- **窗口内边界：** 只有当权威 admission-relative 时间严格早于 `admitted_at + replay_horizon` 时，重试才属于重放期限内。在该时刻或之后即属于超窗。比较必须使用权威 ledger 的时间基准，而不是调用方提供的时间戳。
-- **窗口内语义：** 完整元组精确匹配且 digest 相同的请求解析到既有逻辑操作和回执。MUST NOT 创建第二个逻辑操作或重复业务副作用。
-- **超窗语义：** 在达到或超过期限后，携带相同完整元组和裸 Key 的请求 MUST 被拒绝，原因是幂等身份已过期。MUST NOT 将其视为新事件、新 reservation、可披露结果的 Duplicate，或重复副作用的授权。新逻辑操作必须使用新的幂等 Key 和新的逻辑操作身份。不得通过更改 digest 使过期身份重新生效。
-- **期限未定义或不可用：** 如果 owning policy 在 admission 前未定义有限且安全的期限、无法验证其值，或无法建立权威时间基准，H MUST fail-closed 并拒绝 admission。如果 admission 后期限或其执行机制不可用，H MUST NOT 假设已经过期，也不得使用相同元组/Key 接纳新事件；必须保留 reservation/tombstone，并返回不披露信息的 Unknown/Pending 或 policy-unavailable 结果，直到能够进行权威解析。
+摘要（引用 Layer-04 SSOT §6）：
 
-**永久不可复用索引：** 权威 H ledger MUST 为每个已准入的完整 `HIdempotencyIdentity` 维护持久、线性化、不可驱逐的身份占用条目。该条目 MUST 保留精确规范元组编码（或抗碰撞索引值，并且每次命中时强制验证完整元组），以及不可变 admission identity 和 `replay_expires_at`。仅保存无法验证完整元组的 digest 索引不合格。该条目不是有 TTL 的缓存。
-
-完整回执及其重放保护墓碑 MUST 至少保留整个声明的重放期限。期限结束后，H MAY 将完整回执/墓碑压缩为永久不可复用索引，但 MUST NOT 删除身份占用条目。压缩 MUST 按照先持久化永久索引、后删除完整墓碑或回执的顺序执行。如果存储系统不能原子完成迁移，安全顺序是：先持久写入并验证永久索引条目，再删除较大的记录。如果任一步骤结果未知，必须保留较大的记录并 fail-closed；绝不能根据记录缺失推断迁移已成功。
-
-每次 admission 和 recovery lookup MUST 在创建 reservation 前查询权威索引。若完整元组精确匹配且 `replay_expires_at` 已到达或已超过，则无论 request digest 是否相同、完整回执是否仍然存在，都 MUST 拒绝该过期身份。若精确匹配但尚未到期，只能解析到原 reservation/回执，不能创建第二个操作。非匹配元组依照 §3 属于独立身份，MUST NOT 披露其他条目的信息。
-
-永久索引条目 MUST 跨越重启、副本替换、备份/恢复、ledger 迁移和策略变更而保留。不得将其作为存储优化而驱逐、过期、重置、按分区裁剪或删除。索引规模随历史上准入的不同身份数量增长；本文不声称存在有限的全局存储上界。实现 MAY 使用更紧凑的表示，但 MUST 保留精确身份匹配和永久不可复用语义。如果配额、容量、损坏、复制滞后或索引不可用导致无法可靠查询或持久插入，H MUST fail-closed 并拒绝新 admission，或返回不披露信息的 Unknown/Pending；MUST NOT 驱逐旧条目，也 MUST NOT 将未登记身份视为新身份。
-
-**候选容量与持续运行策略（提案；不代表已有实现）：** H 运维方 MUST 持续暴露并留存至少以下指标：永久索引条目数、在明确测量区间内的条目增长率、索引可用容量，以及预计容量耗尽时间。这些指标 MUST 作为运维指标持续监控；当预计耗尽时间不大于实测容量供给提前期加上运维方定义的安全余量时，MUST 发出告警。MUST 在容量耗尽前完成扩容；不得通过驱逐、过期、按分区裁剪或删除旧身份条目来管理容量或实现扩容。容量耗尽时，H MUST 对新 admission fail-closed，并发出明确、可操作的容量耗尽健康/告警信号，同时保留既有条目，并在适用时维持不披露信息的 Unknown/Pending 行为。只有在扩容完成，或迁移到更紧凑且等价的表示后，才可恢复 admission；该表示 MUST 保留持久化的精确身份匹配和永久不可复用语义，并且在恢复 admission 前 MUST 验证迁移后的索引完整、持久且可供权威查询。这些仅为拟议的运维约束，不声称当前已经实现指标、告警、自动扩容或恢复流程。
-
-响应正文、telemetry、payload material 或其他非身份数据过期，不允许复用 Key。完整回执的删除或压缩 MUST NOT 移除将过期身份视为新事件的保护。完整回执或墓碑缺失绝不构成身份可复用的证据；永久索引才是既有未过期 reservation 与过期身份的必要正向证据。
-
-本节仅以 Informative 方式概述 admission-relative 期限、边界比较、过期 Key 拒绝、永久不可复用索引及未定义期限时的 fail-closed 行为；这些要求的唯一规范性定义位于 Layer-04 幂等命名空间与回执验证闭环契约。本节不创设、修改或拥有任何规范性约束，也不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
-
-- H 协议回执/重放元数据保存在 H 所有的持久 ledger。业务变更、immutable domain version、CAS、idempotency record 和 canonical commit sequence 由 Storage 所有，并遵循 AID-2026-098。
-- H admission receipt 不证明 Storage 业务提交。Storage prepared receipt 本身也不是 G Applied。
-- 若 H 与 Storage ledger 无法按适用 Storage/COC 合同原子更新，操作保持 Pending/Unknown，直到 reconciliation 证明终态。
+- 重放期限采用准入相对时间（基于权威 ledger 时间基准的 `admitted_at + replay_horizon`），绑定完整规范 `HIdempotencyIdentity` 与不可变 payload digest，且在期限未定义或不可用时 Fail-Closed。
+- 完整回执与重放保护墓碑至少保留至已发布期限结束，并由持久、不可驱逐的永久不可复用索引、有序压缩及容量耗尽 Fail-Closed 行为提供支撑；过期身份一律拒绝，不得作为新操作准入。
+- H 协议回执/重放元数据保存在 H 所有的持久 ledger，而业务变更、immutable domain version、CAS、idempotency record 和 canonical commit sequence 由 Storage 依 AID-2026-098 拥有。H admission receipt 不证明 Storage 业务提交，Storage prepared receipt 本身也不是 G Applied；若 H 与 Storage ledger 无法按适用 Storage/COC 合同原子更新，操作保持 Pending/Unknown，直到 reconciliation 证明终态。
 
 ## 5. 线性化点
 
@@ -297,9 +277,9 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 ## 12. 当前处置
 
-### 规范性取代与优先级条款（Normative Supersession & Precedence Clause）
+### Layer-04 优先级参考说明
 
-Layer-04 的控制性权威为 `H-IDEMPOTENCY-SSOT-001`；它正式取代并关闭 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301` 中待定/OPEN 的幂等条款。该 Layer-04 契约是唯一现行 Normative SSOT；本 Layer-08 文档仍仅为 Informative，不得建立竞争性权威。由于在途 provenance PR #3047 和 #3246 按零重叠规则占用旧文件路径，故有意保持旧文件不变。任何与旧文件历史待定/OPEN 文本冲突之处，均由 `H-IDEMPOTENCY-SSOT-001` 绝对优先裁决。
+**仅作 Informative 指向：** 正式取代并关闭 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301` 中待定/OPEN 幂等条款的唯一规范性取代与优先级条款，由 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §1 中的 `H-IDEMPOTENCY-SSOT-001` 独占定义与持有。本 Layer-08 文档严格保持 Informative，自身不宣称或承载任何规范性取代权威，并完全服从 Layer-04 `H-IDEMPOTENCY-SSOT-001`（旧 Layer-04 路径因在途 provenance PR #3047 和 #3246 占用，按零重叠规则保持不变）。
 
 **仅作 Informative 参考。** 六字段命名空间、Layer-04 字段映射、Key 编码/熵配置、规范摘要覆盖、串行验证顺序、错误映射、保留下界、永久不可重用标记及 Forget tombstone 优先级等设计层要求，现已由 §13 链接的 Layer-04 Normative SSOT 独占定义。本文此前三个 OPEN 设计问题已在规范层面收口；这不代表实现符合性已经得到证明。
 

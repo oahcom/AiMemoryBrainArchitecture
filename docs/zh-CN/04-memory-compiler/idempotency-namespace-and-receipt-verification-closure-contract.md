@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执验证闭环契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: da6dff0e0e63cf6508dc8f1135444da677eb792a
+- Source revision: 44cbe8f10226d5da1e35be3ad5de52248f036bc6
 
 
 - 契约 ID：H-IDEMPOTENCY-SSOT-001；版本：1.0.0。
@@ -147,7 +147,28 @@ Digest MUST 排除不改变逻辑操作的纯传输或 attempt 局部字段：At
 
 回执绑定精确六字段身份、不可变 payload digest、回执 ID、首次 attempt 引用、准入结果以及用于验证的权威/Profile 证据。回执身份和原始 digest 不可变。重试可以追加新的 attempt 观察，但 MUST NOT 替换原回执或改写终态结果。
 
-保留下界 MUST 覆盖最大声明的 retry、lease/recovery、operator replay 和 receipt audit 窗口。有效下界是这些策略窗口的最大值；必须由所属保留策略显式发布，H 或 E 不得猜测。完整回执和载荷材料 MUST 至少保留至已发布窗口结束。独立的紧凑、仅含身份的不可重用索引/tombstone MUST 在载荷过期后继续持久存在且不可驱逐，以确保过期元组不能作为新操作准入。它 MUST 跨重启、副本替换、备份/恢复、Ledger 迁移和策略变更存活；MUST NOT 作为存储优化被驱逐、过期、重置、按分区裁剪或删除。容量不足、损坏、复制延迟或索引不可用时 MUST 失败闭锁；绝不可将未索引身份视为新身份。下界过期后，重放返回 `IDEMPOTENCY_WINDOW_EXPIRED`，MUST NOT 静默创建新操作。该规则与 [Issue #3120](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3120) 冻结的保留下界和重放结果对齐。
+### 6.1 重放期限、准入相对边界与 Fail-Closed 执行
+
+重放期限从同一完整身份首次成功完成 H 准入时开始计算，而不是从请求创建、首次网络发送、最后一次重试、回执检索或终态完成时开始。
+
+- **窗口起点：** 权威 H replay ledger 为完整命名空间元组持久提交唯一 reservation，并绑定不可变 payload digest 和首个 Attempt ID 的时刻（即 H admission 线性化点）。持久化的 `admitted_at` 时间戳记录该时刻。
+- **窗口键：** §2 定义的完整规范 `HIdempotencyIdentity` 编码及其不可变 payload digest。裸 `idempotency_key` 永远不是重放窗口键。
+- **窗口时长与保留下界：** 有效保留下界 MUST 覆盖最大声明的 retry、lease/recovery、operator replay 和 receipt audit 窗口（取这些策略窗口的最大值）。所属保留策略 MUST 在准入前显式发布有限且可执行的时长及其权威时间基准。H 或 E 均不得臆造默认时长，也不得从 cache TTL、transport timeout、回执正文保留期或实现偶然的存储生命周期推导。
+- **窗口内边界：** 只有当权威 admission-relative 时间严格早于 `admitted_at + replay_horizon` 时，重试才属于重放期限内；该比较必须使用权威 ledger 的时间基准，而非调用方提供的时间戳。在该时刻或之后即属于超窗。
+- **窗口内语义：** 在重放期限内，完整元组精确匹配且 digest 相同的请求解析到既有逻辑操作和回执；MUST NOT 创建第二个逻辑操作或重复业务副作用。
+- **超窗语义：** 在达到或超过 `admitted_at + replay_horizon` 后，携带相同完整元组和裸 Key 的请求无论 request digest 是否相同、完整回执是否仍然存在，都 MUST 返回 `IDEMPOTENCY_WINDOW_EXPIRED` 予以拒绝；MUST NOT 将其视为新事件、新 reservation、可披露结果的 Duplicate 或重复副作用的授权。新逻辑操作必须使用新的 caller key 和新的逻辑操作身份；不得通过更改 digest 使过期身份重新生效。该规则与 [Issue #3120](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3120) 冻结的保留下界和重放结果对齐。
+- **期限未定义或不可用：** 若所属策略在准入前未定义有限且安全的期限、无法验证其值或无法建立权威时间基准，准入 MUST Fail-Closed 拒绝。若准入后期限或其执行机制不可用，Ledger MUST NOT 假设已经过期或在同一元组/Key 下接纳新事件；MUST 保留 reservation/tombstone，并返回不披露信息的 Unknown/Pending 或 policy-unavailable 结果，直到能够进行权威解析。
+
+### 6.2 永久不可复用索引、有序压缩与容量约束
+
+完整回执、载荷材料及重放保护墓碑 MUST 至少保留整个已发布的重放期限。响应正文、telemetry、payload material 或其他非身份数据过期不允许复用 Key；完整回执的删除或压缩 MUST NOT 移除将过期身份视为新事件的保护。完整回执或墓碑缺失绝不构成身份可复用的证据；永久不可复用索引才是既有未过期 reservation 与过期身份的必要正向证据。
+
+- **永久不可复用索引：** 权威 Ledger MUST 为每个已准入的完整 `HIdempotencyIdentity` 维护持久、线性化、不可驱逐的身份占用条目。该条目 MUST 保留精确规范元组编码（或抗碰撞索引值，并且每次命中时强制验证完整元组），以及不可变准入身份和 `replay_expires_at`。仅保存无法验证完整元组的 digest 索引不合格。该条目不是有 TTL 的缓存。
+- **有序压缩：** 已发布重放期限结束后，Ledger MAY 将完整回执/墓碑压缩为永久不可复用索引，但 MUST NOT 删除身份占用条目。压缩 MUST 按先持久提交永久索引、后删除完整墓碑或回执的顺序执行。当存储无法原子完成迁移时，安全顺序为：先持久写入并验证永久索引条目，再删除较大的记录。若任一步骤结果未知，必须保留较大记录并 Fail-Closed；绝不得根据记录缺失推断迁移已成功。
+- **权威查询与持久性：** 每次准入与恢复查询 MUST 在创建 reservation 前查询权威索引。若完整元组精确匹配且 `replay_expires_at` 已到达或已超过，无论 digest 或完整回执是否存在，均 MUST 返回 `IDEMPOTENCY_WINDOW_EXPIRED` 拒绝；若在到期前精确匹配，仅解析到原 reservation/回执；非匹配元组按 §2 属于独立身份，MUST NOT 披露其他条目。永久索引条目 MUST 跨重启、副本替换、备份/恢复、Ledger 迁移和策略变更存活，MUST NOT 作为存储优化被驱逐、过期、重置、按分区裁剪或删除。索引规模随历史上准入的不同身份数量增长（本规范不声称存在有限全局存储上界）。实现 MAY 使用更紧凑的等价表示，但 MUST 保留精确身份匹配和永久不可复用语义。若配额、容量、损坏、复制延迟或索引不可用导致无法可靠查询或持久插入，系统 MUST Fail-Closed 拒绝新准入或返回不披露信息的 Unknown/Pending；MUST NOT 驱逐旧条目，也 MUST NOT 将未登记身份视为新身份。
+- **拟议容量与持续运行策略（非实现声明）：** 运维方 MUST 持续暴露并留存至少以下指标：永久索引条目数、明确测量区间内的条目增长率、索引可用容量以及预计容量耗尽时间。这些指标 MUST 作为运维指标持续监控；当预计耗尽时间不大于实测容量供给提前期加上运维方定义的安全余量时，MUST 发出告警。容量 MUST 在耗尽前完成扩容；MUST NOT 通过驱逐、过期、按分区裁剪或删除旧身份条目来管理容量或实现扩容。容量耗尽时，新准入 MUST Fail-Closed 并发出明确、可操作的容量耗尽健康/告警信号，同时保留既有条目并在适用时维持不披露信息的 Unknown/Pending 行为。只有在扩容完成，或迁移到更紧凑且等价的表示后，才可恢复准入；该表示 MUST 保留持久化精确身份匹配和永久不可复用语义，并在恢复准入前验证其完整、持久且可供权威查询。这些仅为拟议运维约束，不声称当前已实现指标、告警、自动扩容或恢复流程。
+
+### 6.3 授权重评与 Forget 后 tombstone
 
 披露任何既有回执、状态、结果引用或受保护元数据之前，重放 MUST 重新评估当前授权、当前 issuer/key 状态、当前 tenant/scope 权限及适用的当前 Forget Fence。历史有效签名或回执不构成永久授权。当前授权或 Fence 状态被拒绝、过期、未知或不可用时，MUST NOT 披露受保护回执内容。
 
