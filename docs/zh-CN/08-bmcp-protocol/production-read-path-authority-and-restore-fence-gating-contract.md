@@ -42,7 +42,7 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 06ccca362e3b2563963a23e9bd4d839331786cef
+- Source revision: 13ebd1613828b09835ccb41aa42a95a670994e0c
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -210,7 +210,7 @@ PR #3188（`10-storage-consistency/unified-forget-restore-fenced-witness-contrac
 | 缺失 / 损坏 / 不可读 / 过期 `CoordinatorEpoch` 或 `state_digest` 不匹配 | `UNKNOWN` | 拒绝 | 当协调器状态、全局屏障或 Witness 绑定摘要无法确定时 fail-closed。 |
 
 - **持久化边界**：#3188 协调器独占所有持久化协调器日志写入、Witness seal、全局准入屏障更新与 `release_restore_gate` 转换。生产读取路径 MUST 将协调器状态视为只读持久化投影，并 MUST NOT 写入、推进、清除或在本地合成协调器状态转换。
-- **读取路径消费规则**：`ensure_restore_activated()` MUST 在与 `list_changes` 和 `read_verified` 相同的串行化 SQLite 事务边界内评估该投影与 #3188 全局准入屏障（核验持久化 `READY` 记录与已提交 `CoordinatorEpoch`/`state_digest`，或无屏障 `IDLE` 基线），并 MUST NOT 依据缓存、`READY` 前或未验证观察结果放行读取。
+- **读取路径消费与全局屏障串行化规则**：由于 #3188 协调器独占的全局准入屏障跨越单个 SQLite 连接之外的存储域，其与 SQLite 读取准入及最终响应发布之间的串行化 MUST 采用双点可见性边界（或等价的防屏障安装串行化读者租约）：(1) 进入 `list_changes` 或 `read_verified` 的串行化 SQLite 读取事务时，`ensure_restore_activated()` MUST 同时读取协调器独占的全局准入屏障（绑定其 `CoordinatorEpoch` 与 `state_digest`）以及 SQLite 本地持久化恢复投影（核验持久化 `READY` 记录与 Witness seal，或无屏障 `IDLE` 基线）；(2) 在发布任何缓冲的 `ChangePage`、`next_cursor` 或 `read_verified` 响应之前，读取路径 MUST 立即再次核验协调器独占的全局准入屏障仍保持在同一 `CoordinatorEpoch`/`state_digest` 的开放状态（若读取期间屏障关闭、前进或不可达，则 fail-closed 并零泄漏丢弃全部缓冲结果）。读取路径 MUST NOT 依据缓存、`READY` 前或未验证观察结果放行读取或发布响应。
 
 ### ensure_restore_activated() 事务契约
 
