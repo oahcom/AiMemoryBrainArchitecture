@@ -104,7 +104,7 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 
 ## 3. 消除 TOCTOU 与原子持久化不变量
 
-1. **单事务线性化**：`DEDUP_CHECKED -> DURABLY_APPENDED` **必须**在单一可串行化写事务内原子执行。在该事务之外执行去重检查（先读后写 TOCTOU）**严禁**。
+1. **单事务线性化**：`DEDUP_CHECKED -> DURABLY_APPENDED` **必须**在单一可串行化写事务内原子执行。**严禁**在该事务之外执行去重检查（先读后写 TOCTOU）。
 2. **唯一约束兜底**：Schema **必须**对 `(producer_actor_ref, idempotency_key)` 施加唯一约束，确保即便在高并发写入下，同一幂等身份最多只允许一条事件提交成功。
 3. **Compile-Intent Outbox 原子性**：Compile-Intent Outbox 记录以 `event_id` 为唯一键，**必须**与 Event 信封及 Receipt 记录在同一事务中提交。Outbox 仅是持久化处理意图账本，而非已投递队列消息。
 
