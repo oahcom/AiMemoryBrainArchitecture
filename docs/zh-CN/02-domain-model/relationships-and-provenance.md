@@ -175,7 +175,7 @@ Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 
 ## 5B. 精确非概率血缘压缩（`LineageCompactionCheckpoint`，`COG-20261209-02`）
 
-血缘压缩仅可借助权威 `LineageCompactionCheckpoint` 记录对中间派生链进行汇总，并保留精确的来源身份与 Forget 依赖完整性。
+血缘压缩 MAY 仅借助权威 `LineageCompactionCheckpoint` 记录对中间派生链进行汇总，并保留精确的来源身份与 Forget 依赖完整性。
 
 - **精确 `Set<CanonicalSourceIdentity>` 保留：** `LineageCompactionCheckpoint` MUST 在压缩前后精确保留 `Set<CanonicalSourceIdentity>`（§6 定义的规范三元组 `(identity_namespace, normalized_key, normalization_profile_version)`），实现零假阳性与零假阴性。
 - **严禁概率型成员结构：** 明确禁止将 Bloom Filter 及任何其他概率型或有损成员结构（包括 Cuckoo Filter、HyperLogLog、Sketch 或有损哈希摘要）作为血缘成员判定、来源独立性校验或 Forget 依赖决策的权威依据。
