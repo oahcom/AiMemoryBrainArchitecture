@@ -60,17 +60,17 @@ Independent replacement-packaging worker session (`manifest.yaml` `session_evide
 
 implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
-The replacement-packaging worker runtime does not expose a platform-verifiable UUID (`session_reference_status: NOT_RECORDED`). The original authoring session UUID (`6b189c4a-cb3c-83e8-8e0e-fb8731f12889`) for the 6 byte-for-byte reused Draft architecture specifications is recorded separately in `session_evidence[0]` and `session-evidence.md`.
+The replacement-packaging worker runtime does not expose a platform-verifiable UUID (`session_reference_status: NOT_RECORDED`). The original authoring session UUID (`6b189c4a-cb3c-83e8-8e0e-fb8731f12889`) for the 6 Draft architecture specifications (originally derived from `62b0bd97d5` and subsequently structurally degraded on `release/2026-12-09`) is recorded separately in `session_evidence[0]` and `session-evidence.md`.
 
 ## Actual AI input
 
-`14-ai-development/work-items/AID-2027-080/prompt-v1.md` (1481 bytes; SHA-256 `8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f`).
+`14-ai-development/work-items/AID-2027-080/prompt-v1.md` (1613 bytes; SHA-256 `ba480f86c999d4ea7f6f587abe77f8b3c9f36093426f4c79ab22caad9edeb298`).
 
 ## AI-visible output
 
 - Created policy-compliant tracking Issue #3193 with initial `AI-assisted work: YES` declaration and `conversation:6b189c4a-cb3c-83e8-8e0e-fb8731f12889` (unedited after creation).
 - Created clean branch `docs/replace-pr-3178-compliant-issue` from `origin/main` (`b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`) targeting `release/2026-12-09` (PR #3195).
-- Reused byte-for-byte the 6 bilingual Draft architecture specifications (`decision_status: Draft`) from commit `62b0bd97d5` (zero merge conflicts against both `origin/main` and active `release/2026-12-09`).
+- Derived the 6 bilingual Draft architecture specifications (`decision_status: Draft`) from commit `62b0bd97d5`, rebased onto `origin/release/2026-12-09`, and performed substantive structural complexity degradation with updated `Source revision` blob pointers (zero merge conflicts).
 - Registered the canonical `AID-2027-080` evidence bundle (`manifest.yaml`, `prompt-original-authoring.md`, `prompt-v1.md`, `session-evidence.md`, `session-evidence-packaging.md`) and executed local/CI verification.
 
 ## Verification boundary

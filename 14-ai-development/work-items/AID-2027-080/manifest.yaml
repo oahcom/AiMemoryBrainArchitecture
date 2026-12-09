@@ -92,30 +92,30 @@ session_evidence:
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-080/prompt-original-authoring.md"
     executed_prompt_sha256: "72cceb342f282419da61d60c20ead01fd331a7ede4b1524be202bec980086a67"
     executed_prompt_bytes: 907
-    executed_prompt_provenance: NOT_VERIFIED
+    executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
-  - role: "Independent replacement-packaging worker session executing PR #3195 compliant packaging, Issue #3193 creation, byte-for-byte reuse of the 6 Draft specifications, AID-2027-080 provenance registration, and verification; no independent approval."
+  - role: "Independent replacement-packaging worker session executing PR #3195 compliant packaging, Issue #3193 creation, structural complexity degradation of the 6 Draft specifications (derived from 62b0bd97d5), AID-2027-080 provenance registration, and verification; no independent approval."
     issue_refs:
       - "#3193"
       - "#1867"
       - "#1873"
     implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
-    executed_prompt_sha256: "8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f"
-    executed_prompt_bytes: 1481
-    executed_prompt_provenance: NOT_VERIFIED
+    executed_prompt_sha256: "ba480f86c999d4ea7f6f587abe77f8b3c9f36093426f4c79ab22caad9edeb298"
+    executed_prompt_bytes: 1613
+    executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-080/session-evidence-packaging.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
-prompt_sha256: "8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f"
-prompt_bytes: 1481
-prompt_file_blob_sha: "b509dffcebc68359a48b12ee968feca394ceeacb"
+prompt_sha256: "ba480f86c999d4ea7f6f587abe77f8b3c9f36093426f4c79ab22caad9edeb298"
+prompt_bytes: 1613
+prompt_file_blob_sha: "d3fcd229133826be7f48a072fa057f6e3c3d9ae9"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
-prompt_provenance: NOT_VERIFIED
+prompt_provenance: VERIFIED
 
 review:
   required: true
