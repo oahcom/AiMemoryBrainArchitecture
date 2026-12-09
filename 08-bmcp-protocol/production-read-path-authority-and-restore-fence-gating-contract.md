@@ -42,7 +42,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
 ---
 
-# Production Read-Path Authority and Restore-Fence Gating Contract / 生产读取路径权威与恢复围栏门控契约
+# Production Read-Path Authority and Restore-Fence Gating Contract
 
 - Contract version: **1.0.0 (Draft)**
 - Status: **DRAFT / UNVERIFIED / PURE-ARCHITECTURE CONTRACT**
@@ -164,11 +164,11 @@ The end-to-end stage order is normative and applies before any fence evaluation:
 
 ### Relationship to Issue #3101 — PermissionEpoch revocation stream
 
-Issue #3101 owns the authoritative PermissionEpoch revocation/invalidation stream and its sequencing, replay, high-water, policy-domain isolation, and bounded recovery behavior. This contract consumes that authority; it does not redefine the stream or duplicate its source of truth.
+Issue #3101 is the open upstream work item that owns the authoritative PermissionEpoch revocation/invalidation stream and its sequencing, replay, high-water, policy-domain isolation, and bounded resynchronization timeout budget (those upstream timeout and isolation parameters remain pending finalization in #3101). This contract consumes that authority without redefining the stream or duplicating its source of truth, and enforces a strict fail-closed admission rule in the interim.
 
 - A read MUST use an epoch current for the applicable policy domain at the read admission boundary.
 - A revocation event, epoch high-water advance, stream gap, replay gap, or unavailable authoritative registry invalidates older cached evidence for the affected policy domain.
-- While the stream is known to be incomplete or its high-water cannot be established within the bounded recovery policy owned by #3101, protected reads MUST fail closed. An unbounded wait, stale-cache fallback, or cross-domain epoch substitution is forbidden.
+- While the stream is known to be incomplete or its durable high-water cannot be established within the configured finite admission bound (pending upstream finalization of the bounded resynchronization budget and failure-isolation granularity in open Issue #3101), protected reads MUST fail closed immediately. An unbounded wait, stale-cache fallback, or cross-domain epoch substitution is forbidden.
 - A newer epoch in any bound evidence than the transport epoch is not silently reconciled by overwriting one field. It is a mismatch and the request is rejected.
 - Recovery MUST re-resolve and re-mint the complete evidence set; it MUST NOT mutate an already-bound request's epoch in place.
 

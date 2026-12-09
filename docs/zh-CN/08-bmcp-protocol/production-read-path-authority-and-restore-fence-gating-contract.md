@@ -42,7 +42,7 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 03a3f8dc75f2e8a67eb282d2c9562251cdee22f2
+- Source revision: 06ccca362e3b2563963a23e9bd4d839331786cef
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -161,11 +161,11 @@ document_metadata:
 
 ### 与 Issue #3101 — PermissionEpoch 撤销流的关系
 
-Issue #3101 负责权威 PermissionEpoch 撤销/失效流及其序列、重放、high-water、policy-domain 隔离和有界恢复行为。本契约消费该权威，不重新定义撤销流，也不复制其 source of truth。
+Issue #3101 是尚未结单的上游工作项，负责权威 PermissionEpoch 撤销/失效流及其序列、重放、high-water、policy-domain 隔离和有界重同步超时预算（上述上游超时预算与隔离粒度仍在 #3101 中待最终确定）。本契约消费该权威，不重新定义撤销流，也不复制其 source of truth，并在上游定稿前执行严格的 fail-closed 准入规则。
 
 - 读取 MUST 使用适用 policy domain 在准入边界处仍然当前的 epoch。
 - 撤销事件、epoch high-water 前进、stream gap、replay gap 或权威 registry 不可用时，受影响 policy domain 的旧缓存证据立即失效。
-- 当 stream 已知不完整，或无法在 #3101 规定的有界恢复策略内确定 high-water 时，受保护读取 MUST fail-closed。禁止无限等待、回退旧缓存或跨 domain 替换 epoch。
+- 当 stream 已知不完整，或无法在已配置的有限准入时间界限内确定持久化 high-water 时（在未结单的 Issue #3101 最终确定有界重同步预算与故障隔离粒度之前），受保护读取 MUST 立即 fail-closed。禁止无限等待、回退旧缓存或跨 domain 替换 epoch。
 - 任何绑定证据中的较新 epoch 都不得通过覆盖某个字段来静默协调；这属于 mismatch，必须拒绝请求。
 - 恢复时 MUST 重新解析并重新 mint 完整证据集；MUST NOT 原地修改已绑定请求的 epoch。
 
