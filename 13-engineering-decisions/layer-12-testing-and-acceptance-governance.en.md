@@ -44,7 +44,7 @@ After Owner A and Architecture Governance ratify this contract, an independent a
 
 ## 2. Unified Three-Axis Verdict State Machine & Integrity Invariants
 
-To eliminate divergence across `DOC-TEST-001`, `rt-evidence-ledger.en.md`, `rt_contract.json`, and `rt_gates.json`, every acceptance record MUST separate three orthogonal axes and fail closed:
+To eliminate divergence across `DOC-TEST-001`, `rt-evidence-ledger.en.md`, `rt_contract.json`, and `rt_gates.json`, this candidate contract defines the target orthogonal three-axis model and fails closed (**Legacy `DOC-TEST-001` Compatibility & Migration**: current `cross-module-conformance-guide.md` still lists `TO_VALIDATE` alongside `NOT_RUN`/`BLOCKED`/`FAIL`/`PASS` as flat result states and defines `NOT_RUN` more broadly; migrating its body is deferred to a separately authorized PR. Until migrated, legacy `DOC-TEST-001` `TO_VALIDATE` maps to Axis 1 `TO_VALIDATE`, and legacy `NOT_RUN` maps fail-closed to Axis 2 `BLOCKED` whenever `check_rt_gates.py` emits `NOT_RUNNABLE`, mapping to `NOT_RUN` only when no run has been invoked for the target SHA):
 
 | Axis | Allowed Values | Source Contract | Adjudication & Promotion Redlines |
 |---|---|---|---|
@@ -58,7 +58,7 @@ To eliminate divergence across `DOC-TEST-001`, `rt-evidence-ledger.en.md`, `rt_c
 
 ## 3. Static Layer 01–10 <-> Layer-12 Routing Index
 
-The table below maintains only static ownership and `TC-*`/`RT-*` routing; consult `rt-evidence-ledger.en.md` and `scripts/ci/rt_gates.json` directly for live `RT-01..RT-20` verdicts, gap details, and runnable gate commands:
+The table below delivers **only a static domain-level (Layer 01–10) ownership and `TC-*`/`RT-01..RT-20` routing index** and does NOT claim a per-invariant (`I-01..I-24`) bidirectional coverage matrix; consult `rt-evidence-ledger.en.md`, `rt_contract.json`, and `scripts/ci/rt_gates.json` directly for live `RT-01..RT-20` verdicts, gap details, and runnable gate commands, treating any unmapped invariant fail-closed as `UNMAPPED`/`UNVERIFIED`:
 
 | Architectural Domain (Layer 01–10) | Owner | Linked `TC` | Linked `RT` / Authoritative Gate |
 |---|---|---|---|
@@ -73,4 +73,4 @@ The table below maintains only static ownership and `TC-*`/`RT-*` routing; consu
 
 ## 4. Non-Claims
 - This document is a `Draft` / `Non-Canonical` / `Informative` candidate contract; it does not claim human Owner ratification or registration of `12-testing-and-acceptance/` in `NORMATIVE_ROOTS`.
-- This PR strictly observes `0 crates/**`, `0 scripts/ci/**`, and `0 .github/**`, makes zero changes to Rust tests or CI scripts, and claims no `RT` as `PROVEN`.
+- This PR strictly observes `0 crates/**`, `0 scripts/ci/**`, and `0 .github/**`, makes zero changes to Rust tests or CI scripts, and claims no `RT` as `PROVEN`, no completed `DOC-TEST-001` body migration, and no per-invariant (`I-01..I-24`) bidirectional coverage matrix.

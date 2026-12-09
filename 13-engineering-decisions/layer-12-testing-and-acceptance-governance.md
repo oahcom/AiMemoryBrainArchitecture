@@ -44,7 +44,7 @@ document_metadata:
 
 ## 2. 统一三轴裁决状态机与诚实度不变量
 
-为消除 `DOC-TEST-001`、`rt-evidence-ledger.md`、`rt_contract.json` 与 `rt_gates.json` 的口径分裂，所有验收记录 MUST 按三正交轴判定并保持 Fail-Closed：
+为消除 `DOC-TEST-001`、`rt-evidence-ledger.md`、`rt_contract.json` 与 `rt_gates.json` 的口径分裂，本候选契约定义目标三正交轴判定模型并保持 Fail-Closed（**旧版 `DOC-TEST-001` 兼容与迁移说明**：现行 `cross-module-conformance-guide.md` 仍将 `TO_VALIDATE` 与 `NOT_RUN`/`BLOCKED`/`FAIL`/`PASS` 并列为单轴结果态且对 `NOT_RUN` 定义更宽泛；其正文迁移留待独立授权 PR 完成。在迁移前，旧 `DOC-TEST-001` 的 `TO_VALIDATE` 映射至本契约 Axis 1 `TO_VALIDATE`，旧 `NOT_RUN` 在 `check_rt_gates.py` 汇报 `NOT_RUNNABLE` 时统一 Fail-Closed 映射为 Axis 2 `BLOCKED`，仅在目标 SHA 未触发执行时映射为 `NOT_RUN`）：
 
 | 维度 | 允许枚举 | 权威来源 | 判定与晋升红线 |
 |---|---|---|---|
@@ -58,7 +58,7 @@ document_metadata:
 
 ## 3. 01–10 架构域 ↔ Layer-12 静态路由索引
 
-下表仅维护静态归属与 `TC-*`/`RT-*` 路由；各 `RT-01..RT-20` 实时覆态、缺口与可执行门禁以 `rt-evidence-ledger.md` 与 `scripts/ci/rt_gates.json` 为唯一权威源：
+下表**仅交付架构域（Layer 01–10）粒度的静态归属与 `TC-*`/`RT-01..RT-20` 路由索引**，不宣称交付逐条不变量（`I-01..I-24`）双向覆盖证明矩阵；各 `RT-01..RT-20` 实时覆态、缺口与可执行门禁以 `rt-evidence-ledger.md`、`rt_contract.json` 与 `scripts/ci/rt_gates.json` 为唯一权威源，未显式映射的不变量一律按 `UNMAPPED`/`UNVERIFIED` Fail-Closed 处理：
 
 | 架构域（Layer 01–10） | Owner | 关联 `TC` | 关联 `RT` / 门禁权威项 |
 |---|---|---|---|
@@ -73,4 +73,4 @@ document_metadata:
 
 ## 4. 非声明边界（Non-Claims）
 - 本文件为 `Draft` / `Non-Canonical` / `Informative` 候选契约，不构成人工 Owner 签批，亦不宣称 `12-testing-and-acceptance/` 已注册入 `NORMATIVE_ROOTS`。
-- 本 PR 严守 `0 crates/**`、`0 scripts/ci/**`、`0 .github/**` 红线，未修改 Rust 测试或 CI 脚本，不宣称任何 `RT` 已达成 `PROVEN`。
+- 本 PR 严守 `0 crates/**`、`0 scripts/ci/**`、`0 .github/**` 红线，未修改 Rust 测试或 CI 脚本，不宣称任何 `RT` 已达成 `PROVEN`，亦不宣称已完成 `DOC-TEST-001` 正文迁移或逐条不变量（`I-01..I-24`）双向覆盖矩阵。
