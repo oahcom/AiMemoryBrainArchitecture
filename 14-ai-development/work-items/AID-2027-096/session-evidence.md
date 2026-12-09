@@ -68,11 +68,15 @@ implementing_ai_session: 6b18d310-2698-83ee-a468-5d039f856315
 
 ## Actual AI input
 
-- Executed prompt snapshot: `14-ai-development/work-items/AID-2027-096/prompt-v1.md`
-- Prompt SHA-256: `af1540d5ce51eb52b8a71bd4da053e83a37e5dde7daa355f55f465f4db5abe25`
-- Prompt bytes: `1165`
-- Prompt Git blob SHA: `a903e939d285a91c49b44c46e3fef39a4d8f8959`
-- Prompt provenance: `NOT_VERIFIED` (reconstructed task prompt snapshot recorded at evidence-registration time).
+- Current reconciled prompt snapshot: `14-ai-development/work-items/AID-2027-096/prompt-v1.md` (matches `manifest.yaml` after reconciling scope to exclude `INDEX.md`)
+  - Prompt SHA-256: `677827c0c4cb2aed18659f469ebce40009cfa8d4beb3fefd4f04077f96034d81`
+  - Prompt bytes: `1275`
+  - Prompt Git blob SHA: `d010802211d212be4c5f5f8a1d7768bcb4ed62de`
+- Historical pre-reconciliation prompt snapshot (initial evidence registration prior to `INDEX.md` scope removal; retained for audit continuity):
+  - Prior Prompt SHA-256: `af1540d5ce51eb52b8a71bd4da053e83a37e5dde7daa355f55f465f4db5abe25`
+  - Prior Prompt bytes: `1165`
+  - Prior Prompt Git blob SHA: `a903e939d285a91c49b44c46e3fef39a4d8f8959`
+- Prompt provenance: `NOT_VERIFIED` (reconstructed task prompt snapshot recorded and reconciled at evidence-registration time).
 
 ## AI-visible output
 
