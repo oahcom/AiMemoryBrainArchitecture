@@ -14,8 +14,8 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
 base_commit_sha: fc98208317c30dc2e1416e36141fbbb6b414864f
 prompt_file: 14-ai-development/work-items/AID-2027-088/prompt-v1.md
-prompt_sha256: 51e670a3e53e65c29180f4969eb0e5a935bfddbd844fdc80a44200ad5c283b2d
-prompt_file_blob_sha: 97090f15e72267bd47a52e12155c87bfa2d1b474
+prompt_sha256: 30cd29463f8c0c9599e21df1e3c8c4d46139d7c5a6ccddfd1f4e017880633317
+prompt_file_blob_sha: cc4bb0b351ad775be385e0801a103853d093c18a
 prompt_commit_trace_initial_registration: true
 scope:
   objective: 'Register the AI-assisted architecture contract review and evidence for PR #3188 under a uniquely claimed Work Item ID. Preserve the three trilingual contract documents and their existing §4 Forget/Restore CAS corrections without modifying them. Link PR governance traceability to the pre-policy umbrella Issue #1868; retain Issue #3128 only as prose context in the PR description, not as a related-issue mapping.'
@@ -38,7 +38,7 @@ evidence:
     description: 'PR #3188 was observed open on docs/issue-3128-unified-forget-restore-witness-contract at HEAD c9a569b1e3782fb1e7b2e57e8d6c4351d36625e4, targeting release/2026-12-09 at base commit fc98208317c30dc2e1416e36141fbbb6b414864f.'
     verification_status: VERIFIED
   - type: source_blob_pin
-    description: The root architecture contract's existing Git blob is pinned as 3415173744173b51dc0f4b054bec5020f5dd3124. Its English and Chinese mirrors pin the exact same root blob SHA in their source revision pointers (updated synchronously on contract revisions).
+    description: The root architecture contract's existing Git blob is pinned as e46f928dbb52e11ef4f81bae1d316614cca960e0. Its English and Chinese mirrors pin the exact same root blob SHA in their source revision pointers (updated synchronously on contract revisions).
     verification_status: VERIFIED
   - type: live_work_item_claim
     description: AID-2027-088 is allocated by immutable ref refs/heads/aid-claims/AID-2027-088 at commit 61dbbf5ad2308a325f712f1d91788050edf375f1. The work-item-claims projection was updated at commit f4d7669eb46b7cde64275bb85aee3259dc919ad5.
@@ -63,8 +63,8 @@ session_evidence:
       - '#1868'
     implementing_ai_session: 6b18ca65-a410-83e8-86c9-a0b873b71c48
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-088/prompt-v1.md
-    executed_prompt_sha256: 51e670a3e53e65c29180f4969eb0e5a935bfddbd844fdc80a44200ad5c283b2d
-    executed_prompt_bytes: 1763
+    executed_prompt_sha256: 30cd29463f8c0c9599e21df1e3c8c4d46139d7c5a6ccddfd1f4e017880633317
+    executed_prompt_bytes: 3525
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-088/session-evidence.md

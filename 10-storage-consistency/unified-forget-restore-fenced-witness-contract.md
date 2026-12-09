@@ -273,6 +273,6 @@ All entries below are deferred until formal repository unfreeze (crate-layering 
 | `UFD-07` | Adapter composition (D1–D5) | Wire exactly one authoritative participant per `DomainId` into coordinator without upward dependencies |
 | `UFD-08` | Witness adapter module | Implement `LocalHardwareWitness` & `CloudExternalWitness` with separated `(tenant_scope, fence_scope_key)` monotonicity, leases, and key rotation |
 | `UFD-09` | Coordinator module | Implement durable journal, five-phase transitions, `CoordinatorEpoch`, crash recovery, and fail-closed states |
-| `UFD-10` | Integration & fault tests | Implement all §9 vectors (`F-01`–`F-09`, `R-01`–`R-13`, `D-01`–`D-11`, `W-01`–`W-12`) with deterministic crash hooks |
+| `UFD-10` | Integration & fault tests | Implement all §9 vectors (`F-01`–`F-09`, `R-01`–`R-14`, `D-01`–`D-11`, `W-01`–`W-12`) with deterministic crash hooks |
 
 **Evidence boundary**: Passing doc/bilingual checks proves document structure, source-blob pointer integrity, and link integrity only — not Rust implementation, physical purge, hardware attestation, quorum behavior, or runtime conformance.
