@@ -188,7 +188,7 @@ Forget 后，仅保留阻止复活和未授权 key 重用所需的最小非重�
 验收前必须回答七问：
 
 1. **身份：** 精确六字段元组是否完整绑定全部八个 Layer-04 源输入，没有遗漏？
-2. **信任：** issuer、Principal、ProducerIdentity、security_domain、tenant 和 ScopeContext 是否在访问 Ledger 前完成认证/验证？
+2. **信任：** issuer、Principal、ProducerIdentity、tool_ref、security_domain、tenant 和 ScopeContext 是否在访问 Ledger 前完成认证/验证？
 3. **顺序：** 四阶段是否严格串行，阶段 4 前无 Ledger 状态变更？
 4. **Fail-closed：** 六个错误向量是否返回精确错误码且 Ledger 写入为零？
 5. **完整性：** payload digest 是否覆盖所有语义效果字段，并排除 attempt 噪声？

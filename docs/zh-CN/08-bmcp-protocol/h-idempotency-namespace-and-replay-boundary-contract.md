@@ -183,7 +183,6 @@ receipt_schema: h-idempotency-receipt/0.1
 receipt_id: <stable opaque ID>
 protocol_domain: <H/BMCP domain>
 namespace:
-  authority_ref: <authority>
   authority_ref: {authenticated_issuer: <issuer>, principal: <Principal>, producer_identity: <ProducerIdentity>, tool_ref: <ToolRef>, security_domain: <security domain>}
   tenant_or_scope_ref: <validated tenant and canonical ScopeContext>
   operation_kind: <operation>
