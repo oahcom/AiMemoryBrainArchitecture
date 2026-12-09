@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md)
-- 源版本：95b102874ebf5d0e34881c9d838004754538e98d
+- 源版本：f50720812cdd4b0a228ca1cc9563bb806c9c76b5
 - 范围：Issue `#3227`（替代 `#3135`）纯架构契约，锚定 `origin/release/2026-12-09`；Fail-Closed 语义对齐 A1（`#3220`）、A2（`#3221`）、A3（`#3223`）与 `#3226`。Rust 实现不属本仓范围（`rust-impl-out-of-scope`）。
 
 ## 1. 基线折叠锚点与仓库边界
@@ -65,12 +65,14 @@ document_metadata:
 跨域 `D1`–`D5` 的全部存储故障必须（MUST）映射至以下五个互斥语义类别之一：
 
 1. **`Transient`（瞬态故障）**：瞬时锁竞争、I/O 背压或临时检查点/读取不可用（`WriteLockBusy`、`WalCheckpointBusy`、瞬态 `TransactionUnavailable`、瞬态后端 `HistoryUnavailable`）。
-2. **`Integrity`（完整性损坏）**：结构或数据损坏、校验和/摘要不匹配、持久化载荷解码失败或溯源/历史链缺失损坏（`ContentDigestMismatch`、持久化 `InvalidSchema`、`ProvenanceIncomplete`、损坏/截断 `HistoryUnavailable`）。
+2. **`Integrity`（完整性损坏）**：结构或数据损坏、校验和/摘要不匹配、持久化载荷解码失败、溯源/历史链缺失损坏，或危及持久性的非锁竞争存储/I/O 写失败（`ContentDigestMismatch`、持久化 `InvalidSchema`、`ProvenanceIncomplete`、损坏/截断 `HistoryUnavailable`、存储/I/O 或根因不可区分 Fail-Closed 的 `WriteTransactionFailed`）。
 3. **`Conflict`（并发/版本冲突）**：并发、版本、幂等或发布状态冲突（`StaleVersion`、`IdempotencyConflict`、`PublicationStateConflict`、`VersionImmutable`）。
 4. **`Security`（安全拒绝）**：鉴权、签名、`PermissionEpoch`、作用域边界或遗忘/撤销拒绝（`PermissionDenied`、`ScopeMismatch`、`Forgotten`、策略门控 `NotFoundOrNotVisible`、策略/遗忘脱敏 `HistoryUnavailable`）。
-5. **`Invariant`（架构不变量违背）**：架构不变量破坏、锁序违规、非法引用或非锁竞争写失败（`InvalidReference`、`WriteTransactionFailed`、纪元/见证回退）。
+5. **`Invariant`（架构不变量违背）**：架构不变量破坏、锁序违规、非法引用或违背架构不变量的写失败（`InvalidReference`、违背不变量的 `WriteTransactionFailed`、纪元/见证回退）。
 
 `HistoryUnavailable`（`crates/memory-storage/src/lib.rs:21`）必须（MUST）按权威根因归类（历史链缺失/损坏/截断归 `Integrity`，策略/遗忘脱敏归 `Security`，仅瞬态后端不可用归 `Transient`），且严禁（MUST NOT）盲目折叠为 `Transient`。
+
+`WriteTransactionFailed`（`crates/memory-storage/src/lib.rs:33-37`）必须（MUST）按权威根因区分映射，而非整体归入 `Invariant`：真正违背架构不变量或状态机后置条件归 `Invariant`，非锁竞争存储/I/O、磁盘满或损坏类写失败归 `Integrity`，策略/只读权限拒绝归 `Security`，并发/唯一性冲突归 `Conflict`。当底层 SQLite 错误原因被擦除或不可区分时，适配器严禁（MUST NOT）降级为可重试的 `Transient`，而必须（MUST）以 `Integrity` 执行 Fail-Closed 处置，保持 `retry_budget = 0`（`attempts = 1`）并触发不可抑制的 `CRITICAL` 审计事件。
 
 ## 3. 两级有界重试预算与不可抑制审计契约
 
@@ -88,10 +90,10 @@ document_metadata:
 | 错误类别 | 典型触发源 | 允许重试次数 | 审计级别 | 跨层传播禁止折叠 | 必需 Fail-Closed 决策 |
 | --- | --- | --- | --- | --- | --- |
 | `Transient` | 锁/WAL 争用（`WriteLockBusy`、`WalCheckpointBusy`） | 前台 `<=2`（`max_attempts=3`, `1000ms`）；后台 `<=4`（`max_attempts=5`, `5000ms`） | 预算耗尽写入结构化诊断 | 无限重试；前后台预算混算 | 返回不可自愈错误；关键路径中止；后台 checkpoint 进入 `RestoreFenced` |
-| `Integrity` | 摘要不匹配、持久化解码/模式损坏 | `0` | 不可抑制审计（`CRITICAL`） | 折叠为 `Transient` / `TransactionUnavailable` | Fail-Closed 中止；隔离/围栏受损存储 |
+| `Integrity` | 摘要不匹配、持久化解码/模式损坏、非锁竞争存储/I/O 或根因不可区分的 `WriteTransactionFailed` | `0` | 不可抑制审计（`CRITICAL`） | 折叠为 `Transient` / `TransactionUnavailable` | Fail-Closed 中止；隔离/围栏受损存储 |
 | `Conflict` | `StaleVersion`、`IdempotencyConflict`、`PublicationStateConflict` | `0` 次盲目重试 | 标准冲突遥测 | 未 `re-read` 的盲目原地重试 | 拒绝写入；强制 `re-read` + 权威 `reconcile` |
 | `Security` | `PermissionDenied`、`ScopeMismatch`、`Forgotten`、纪元拒绝 | `0` | 不可抑制审计（`SECURITY`） | 折叠为 `Transient` 或泛化未找到 | 立即 Fail-Closed 拒绝；保持作用域/遗忘围栏 |
-| `Invariant` | 锁序违规、`WriteTransactionFailed`、纪元回退 | `0` | 不可抑制审计（`CRITICAL`） | 折叠为 `Transient` 或静默吞错 | 立即 Fail-Closed 中止；阻断不安全推进 |
+| `Invariant` | 锁序违规、违背不变量的 `WriteTransactionFailed`、纪元回退 | `0` | 不可抑制审计（`CRITICAL`） | 折叠为 `Transient` 或静默吞错 | 立即 Fail-Closed 中止；阻断不安全推进 |
 
 ### 可证伪负向边界断言
 
@@ -104,3 +106,4 @@ document_metadata:
 | `SE-05` | 后台 `wal_checkpoint(TRUNCATE)`（`#3226`） | `max_attempts = 5` 或 `total_wall_clock_cap = 5000ms` 耗尽，或 `busy != 0`/`log_frames != checkpointed_frames`/存在残留 WAL 帧 | 必须（MUST）写入结构化诊断、阻断推进并进入/保持 `RestoreFenced` |
 | `SE-06` | 前台与后台并发发生 `Transient` 故障 | 后台重试占用或拉长前台 `1000ms` 预算 | 门禁失败；两级预算必须（MUST）严格隔离（`1000ms` 与 `5000ms`） |
 | `SE-07` | 历史链损坏/截断或策略/遗忘脱敏引发的 `HistoryUnavailable` | 适配器盲目折叠为可重试的 `Transient` | 门禁失败；必须（MUST）按根因归类为 `Integrity` 或 `Security`、`retry_budget = 0` 且触发不可抑制审计 |
+| `SE-08` | 非锁竞争磁盘满/I/O 故障或根因被擦除/不可区分引发的 `WriteTransactionFailed` | 适配器将普通存储/I/O 故障误判为 `Invariant` 或降级为可重试的 `Transient` | 门禁失败；必须（MUST）按根因归类（存储/I/O 或不可区分 Fail-Closed 兜底归 `Integrity`，仅架构不变量破坏归 `Invariant`）、`retry_budget = 0` 且触发不可抑制 `CRITICAL` 审计 |

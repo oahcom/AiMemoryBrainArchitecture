@@ -30,7 +30,7 @@ scope:
     - "14-ai-development/work-items/INDEX.md, crates/**, scripts/**, .github/workflows/**"
 evidence:
   - type: live_work_item_claim
-    description: "AID-2027-108 claimed via refs/heads/aid-claims/AID-2027-108 (cd0c79e4b666b419c72f8ca4e051c9a6f0a171ae) and projected to work-item-claims; root blob 95b102874ebf5d0e34881c9d838004754538e98d pinned in EN/zh-CN mirrors."
+    description: "AID-2027-108 claimed via refs/heads/aid-claims/AID-2027-108 (cd0c79e4b666b419c72f8ca4e051c9a6f0a171ae) and projected to work-item-claims; root blob f50720812cdd4b0a228ca1cc9563bb806c9c76b5 pinned in EN/zh-CN mirrors (29 matched RFC 2119 modals)."
     verification_status: VERIFIED
 documentation:
   - path: "10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"

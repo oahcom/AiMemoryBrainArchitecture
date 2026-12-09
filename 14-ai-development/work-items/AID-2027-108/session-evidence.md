@@ -57,7 +57,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 - Snapshot: `14-ai-development/work-items/AID-2027-108/prompt-v1.md` (`sha256: e9b12a01e2fff84a1c9667937a0a98bbcf09d593512de3a9ed3e206eabb9a280`, `3364` bytes, blob `4809acc3d3040e05b86567838de0d5ce237c39f5`, `VERIFIED`).
 
 ## AI-visible output
-- Added trilingual contract (`10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md`, blob `bfdab870e6fb628a5bae23fb93fccd3f3b1282ff`, plus `docs/en/` and `docs/zh-CN/` mirrors, 21 matched RFC 2119 modals) and claimed `AID-2027-108` (`cd0c79e4b666b419c72f8ca4e051c9a6f0a171ae`) without modifying `INDEX.md` or `crates/**`.
+- Added trilingual contract (`10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md`, blob `f50720812cdd4b0a228ca1cc9563bb806c9c76b5`, plus `docs/en/` and `docs/zh-CN/` mirrors, 29 matched RFC 2119 modals) and claimed `AID-2027-108` (`cd0c79e4b666b419c72f8ca4e051c9a6f0a171ae`) without modifying `INDEX.md` or `crates/**`.
 
 ## Local validation
 - Passed all 7 local gates (`EXIT=0`): bilingual docs, source revision pointers, line endings, repository hygiene, session identity, manifest schema/placeholders, and incremental `GOV-DOC-002` (0 violations).

@@ -64,12 +64,14 @@ document_metadata:
 Every storage fault across domains `D1`–`D5` MUST be classified into exactly one of five mutually exclusive semantic classes:
 
 1. **`Transient`**: Ephemeral lock contention, I/O backpressure, or temporary checkpoint/read unavailability (`WriteLockBusy`, `WalCheckpointBusy`, transient `TransactionUnavailable`, transient backend `HistoryUnavailable`).
-2. **`Integrity`**: Structural or data corruption, checksum or digest mismatch, persisted payload decode failure, or incomplete/corrupted provenance or history chain (`ContentDigestMismatch`, persisted `InvalidSchema`, `ProvenanceIncomplete`, corrupted/truncated `HistoryUnavailable`).
+2. **`Integrity`**: Structural or data corruption, checksum or digest mismatch, persisted payload decode failure, incomplete/corrupted provenance or history chain, or non-busy storage/I/O write failure jeopardizing durability (`ContentDigestMismatch`, persisted `InvalidSchema`, `ProvenanceIncomplete`, corrupted/truncated `HistoryUnavailable`, storage/I/O or unattributed Fail-Closed `WriteTransactionFailed`).
 3. **`Conflict`**: Concurrency, version, idempotency, or publication-state collision (`StaleVersion`, `IdempotencyConflict`, `PublicationStateConflict`, `VersionImmutable`).
 4. **`Security`**: Authentication, signature, `PermissionEpoch`, scope boundary, or forget/revocation denial (`PermissionDenied`, `ScopeMismatch`, `Forgotten`, policy-gated `NotFoundOrNotVisible`, policy/forget-redacted `HistoryUnavailable`).
-5. **`Invariant`**: Architectural invariant breach, lock-order violation, invalid reference, or non-busy write failure (`InvalidReference`, `WriteTransactionFailed`, epoch/witness regression).
+5. **`Invariant`**: Architectural invariant breach, lock-order violation, invalid reference, or invariant-violating write failure (`InvalidReference`, invariant-violating `WriteTransactionFailed`, epoch/witness regression).
 
 `HistoryUnavailable` (`crates/memory-storage/src/lib.rs:21`) MUST be classified by authoritative root cause (`Integrity` for missing/corrupted/truncated lineage, `Security` for policy/forget redaction, `Transient` strictly for ephemeral backend unavailability) and MUST NOT be blindly folded into `Transient`.
+
+`WriteTransactionFailed` (`crates/memory-storage/src/lib.rs:33-37`) MUST be classified by authoritative root cause rather than folded wholesale into `Invariant`: true architectural invariant or state-machine breaches map to `Invariant`, non-busy storage/I/O, disk-full, or corruption write failures map to `Integrity`, policy/read-only denials map to `Security`, and concurrency/uniqueness collisions map to `Conflict`. When the underlying SQLite error cause is erased or indistinguishable, adapters MUST NOT downgrade to retryable `Transient` and MUST Fail-Closed as `Integrity` with `retry_budget = 0` (`attempts = 1`) and an unsuppressible `CRITICAL` audit event.
 
 ## 3. Two-Tier Bounded Retry Budget and Unsuppressible Audit Contract
 
@@ -87,10 +89,10 @@ Cross-layer error adapters MUST NOT downgrade or fold `Integrity`, `Security`, o
 | Error Class | Typical Trigger Source | Max Retries | Audit Level | Forbidden Cross-Layer Folding | Required Fail-Closed Decision |
 | --- | --- | --- | --- | --- | --- |
 | `Transient` | Lock/WAL contention (`WriteLockBusy`, `WalCheckpointBusy`) | Online `<=2` (`max_attempts=3`, `1000ms`); Bg `<=4` (`max_attempts=5`, `5000ms`) | Structured diagnostic on exhaustion | Unbounded retry; Online/Bg budget commingling | Return non-self-healing error; critical path aborts; Bg checkpoint enters `RestoreFenced` |
-| `Integrity` | Digest mismatch, persisted decode/schema corruption | `0` | Unsuppressible audit (`CRITICAL`) | Folding to `Transient` / `TransactionUnavailable` | Abort Fail-Closed; quarantine/fence affected store |
+| `Integrity` | Digest mismatch, persisted decode/schema corruption, non-busy storage/I/O or unattributed `WriteTransactionFailed` | `0` | Unsuppressible audit (`CRITICAL`) | Folding to `Transient` / `TransactionUnavailable` | Abort Fail-Closed; quarantine/fence affected store |
 | `Conflict` | `StaleVersion`, `IdempotencyConflict`, `PublicationStateConflict` | `0` blind retries | Standard conflict telemetry | Blind in-place retry without re-read | Reject write; require `re-read` + authoritative `reconcile` |
 | `Security` | `PermissionDenied`, `ScopeMismatch`, `Forgotten`, epoch denial | `0` | Unsuppressible audit (`SECURITY`) | Folding to `Transient` or generic not-found | Deny immediately Fail-Closed; preserve scope/forget fence |
-| `Invariant` | Lock-order breach, `WriteTransactionFailed`, epoch regression | `0` | Unsuppressible audit (`CRITICAL`) | Folding to `Transient` or silent swallow | Abort Fail-Closed immediately; block unsafe progression |
+| `Invariant` | Lock-order breach, invariant-violating `WriteTransactionFailed`, epoch regression | `0` | Unsuppressible audit (`CRITICAL`) | Folding to `Transient` or silent swallow | Abort Fail-Closed immediately; block unsafe progression |
 
 ### Falsifiable Negative-Boundary Assertions
 
@@ -103,3 +105,4 @@ Cross-layer error adapters MUST NOT downgrade or fold `Integrity`, `Security`, o
 | `SE-05` | Background `wal_checkpoint(TRUNCATE)` (`#3226`) | `max_attempts = 5` or `total_wall_clock_cap = 5000ms` exhausted, or `busy != 0` / `log_frames != checkpointed_frames` / residual WAL frames remain | MUST emit structured diagnostic, block progress, and enter/retain `RestoreFenced` |
 | `SE-06` | Concurrent Online and Background `Transient` faults | Background retry consumes or extends Online `1000ms` budget | Gate fails; tiers MUST remain strictly isolated (`1000ms` vs `5000ms`) |
 | `SE-07` | `HistoryUnavailable` from corrupted/truncated lineage or policy/forget redaction | Adapter blindly folds fault to retryable `Transient` | Gate fails; MUST classify as `Integrity` or `Security` by root cause with `retry_budget = 0` and unsuppressible audit |
+| `SE-08` | `WriteTransactionFailed` from non-busy disk-full/I/O fault or erased/indistinguishable cause | Adapter classifies ordinary storage/I/O fault as `Invariant` or downgrades to retryable `Transient` | Gate fails; MUST classify by root cause (`Integrity` for storage/I/O or indistinguishable Fail-Closed fallback; `Invariant` only for architectural breaches) with `retry_budget = 0` and unsuppressible `CRITICAL` audit |
