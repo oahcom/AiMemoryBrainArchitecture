@@ -43,7 +43,7 @@ document_metadata:
 # 离线防回滚、加密擦除与 SQLite 持久性契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
-- 源版本：28d0435a5d62cb3b0d6d24352b9760141edbdfe8
+- 源版本：7a282ed8762da538356d24f64c44cdba8157f250
 - 英文镜像：[Offline Anti-Rollback, Cryptographic Erasure, and SQLite Durability Contract](../../en/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
 
 **权威与范围：** 本纯架构配套规范位于 `10-storage-consistency/`，关闭 Issue #3143（上级伞单 #1867、#1872；关联 #3064、#3094、#3096、#3102、#3114、#3128）。作为 `09-security-governance/forget-anti-rollback-recovery-addendum.md`、`10-storage-consistency/storage-physical-consistency-contract.md` 与 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` 的配套规范（不修改前述文件），仅定义规范性契约与可证伪验收标准，不声明运行期实现或测试已执行通过。
@@ -55,7 +55,7 @@ document_metadata:
 
 ## 2. Phase 1 离线 Scenario B 死锁破局与双层防回滚模型
 
-为消除 Phase 1 Local-First 单机节点（`brain.sqlite` + 本地硬件根）在本地 D 提交（`N+1`）与外部 Witness ACK 之间崩溃所致的永久 `QUARANTINED` 死锁（对应 `forget-anti-rollback-recovery-addendum.md` Scenario B），系统采用 **Dual-HWM 解耦**、**Ariadne 幂等纪元 CAS 前滚**、**跨平台持久化原子重命名** 与对齐 2026 OS 硬件现实的 **双层防回滚模型**：
+为消除 Phase 1 Local-First 单机节点（`brain.sqlite` + 本地硬件根）在本地 D 提交（`N+1`）与外部 Witness ACK 之间崩溃所致的永久 `QUARANTINE_FAIL_STOP` 死锁（对应 `forget-anti-rollback-recovery-addendum.md` Scenario B），系统采用 **Dual-HWM 解耦**、**Ariadne 幂等纪元 CAS 前滚**、**跨平台持久化原子重命名** 与对齐 2026 OS 硬件现实的 **双层防回滚模型**：
 
 **离线终态与准入围栏关系：** `QUARANTINE_FAIL_STOP` 是离线防回滚/持久性终态熔断状态；发生回滚或分叉、证明/身份无效、离线租约过期或撤销，或 Witness 协调重试耗尽（`WITNESS_RECONCILIATION_RETRY_EXHAUSTED`）时 MUST 进入该状态。进入 `QUARANTINE_FAIL_STOP` 时 MUST 同时断言 SQLite Schema 版本与 Fail-Closed 迁移契约定义的存储准入围栏 `RestoreFenced`。任一表示生效期间，所有普通读、写、同步、恢复与导出操作 MUST 被阻断。只有经 Owner D / Owner I 权威明确指导的协调与恢复，并在验证成功后，方可清除 `QUARANTINE_FAIL_STOP` 并解除 `RestoreFenced`；禁止自动解除围栏。此状态映射不转移或改变 Owner D 对 `ForgetOperation`、`ForgetFence`、`d_fence_generation` 的权威，也不转移或改变 Owner I 对 `PermissionEpoch`、Witness 控制面、授权及撤销的权威。
 
@@ -80,7 +80,7 @@ document_metadata:
 
 1. **NIST SP 800-88 Rev.2（2025-09）加密擦除边界：** 所有持久化记忆载荷 MUST 采用 DEK 信封加密。物理擦除结合全副本 DEK 销毁、`PRAGMA secure_delete = ON` 与派生索引（FTS5 / 向量）重建。应用层覆写/解链回执（`BackupPurgeReceipt`）仅作逻辑/应用层证据，MUST NOT 宣称为物理介质级擦除保证。
 2. **LinEra 完备血缘可穿刺 PRF 与扇入控制：** 根密钥状态 $S$ 采用由 $K_{\text{seal}, e}$ 密封的 GGM 树形可穿刺 PRF（PPRF）。任一衍生对象 $d$ 按 $k_d = \mathrm{HKDF}(k_{p_1} \| \dots \| k_{p_m} \| F(S, t_d); \texttt{"lf/lineage"} \| t_d)$ 派生密钥，并强制 5 项完备血缘不变量：(a) 所有可影响 $d$ 生成结果的可见输入 MUST 登记为父节点；(b) 父节点 tag 在 HKDF 前 MUST 确定性排序并去重；(c) AEAD 关联数据（AD）MUST 同时绑定对象 tag $t_d$ 与完整已排序父节点 tag 集合；(d) **4-turn 滑窗扇入上限** MUST 限制写入器实际可见的输入范围（绝非仅截断登记列表）；(e) 缺失、篡改或无法验证血缘的对象 MUST Fail-Closed。遗忘 $t_s$ 时执行 $\mathsf{Puncture}(S, t_s)$ 并棘轮化 $K_{\text{seal}}$，使整棵衍生闭包数学不可解。
-3. **Rebound 单调合并恢复门禁（独立 D 与 Witness 前置条件）：** 常规备份 MUST NOT 包含 $S_e$ 或 $K_{\text{seal}, e}$。恢复旧备份 $B$ 时 MUST NEVER 回退 $S_{\text{cur}}$，而是以 $S_{\text{cur}}$ 过滤解密 $B$ 丢弃已穿刺闭包。激活前门禁 MUST 同时满足：(a) 获取脱离 $B$ 回滚域的独立 D 权威提交/检查点证据；(b) 校验账本身份、命名空间与检查点摘要；(c) 将 D 提交与当前独立 Witness 状态（$N_{\text{wit}}$）及保留期边界绑定；(d) 追加 `AUTHORIZED_RESTORE`。仅凭本地 `witnessed_hwm` 或本地恢复后的 Keychain 状态 MUST NEVER 授权激活；离线或无法取得独立证据的恢复 MUST 保持 `QUARANTINED` 直至联网对账成功。
+3. **Rebound 单调合并恢复门禁（独立 D 与 Witness 前置条件）：** 常规备份 MUST NOT 包含 $S_e$ 或 $K_{\text{seal}, e}$。恢复旧备份 $B$ 时 MUST NEVER 回退 $S_{\text{cur}}$，而是以 $S_{\text{cur}}$ 过滤解密 $B$ 丢弃已穿刺闭包。激活前门禁 MUST 同时满足：(a) 获取脱离 $B$ 回滚域的独立 D 权威提交/检查点证据；(b) 校验账本身份、命名空间与检查点摘要；(c) 将 D 提交与当前独立 Witness 状态（$N_{\text{wit}}$）及保留期边界绑定；(d) 追加 `AUTHORIZED_RESTORE`。仅凭本地 `witnessed_hwm` 或本地恢复后的 Keychain 状态 MUST NEVER 授权激活；离线或无法取得独立证据的恢复 MUST 保持 `QUARANTINE_FAIL_STOP` 直至联网对账成功。
 4. **保留期不变量与 `ProjectionOwner::prove_erased` 回执：** 恢复激活前 MUST 校验有限、正值且具目录证据的 `max_backup_retention_ttl`（未知/无界/非正值 Fail-Closed），并在 Owner D/I 联合批准后强制 `tombstone_retention_ttl > max_backup_retention_ttl`。全部存储投影（D1、D2 FTS5、D3 向量、D5 外部载体）MUST 实现 `ProjectionOwner::prove_erased(target_scope_digest, d_fence_generation) -> ErasureProofReceipt`，返回 `(projection_id, d_fence_generation, verified_watermark, erased_or_punctured_digest, verified_at)`；缺失或过期回执一律 Fail-Closed。
 
 ## 4. 存储协议断层收口与 `SQLiteDurabilityProfile-V1` 状态机
@@ -114,6 +114,6 @@ document_metadata:
 | `SC-06` | 多进程并发推进 HWM 与锁序 | 严格 `flock -> BEGIN IMMEDIATE`（或单库 UoW）零丢失更新、零撕裂文件、零 AB-BA 死锁。 | `NOT RUN` |
 | `SC-10` | 写入 `intent.wal` 后或 $K_{\text{seal}}$ 棘轮后、SQLite 提交前崩溃（离线 Scenario B） | 重启经纪元 CAS 幂等前滚且不重复棘轮，零永久死锁、零已遗忘数据复活。 | `NOT RUN` |
 | `SC-12` | 联网重连：`409` 追平 vs. Witness 回滚（`server_size < N_wit,last`）vs. `422` 分叉 | 仅 `N_wit,last <= server_size <= N_local` 且证明有效时追平；Witness 回滚、`server_size > N_local` 或 `422` 进入 `QUARANTINE_FAIL_STOP`。 | `NOT RUN` |
-| `SC-13` | Rebound 旧备份 $B$ 恢复 + 独立 D/Witness 与保留期 TTL 门禁 | 经 $S_{\text{cur}}$ 过滤丢弃已穿刺闭包；缺少独立 D/Witness 证据或无效/无界 TTL 时保持 `QUARANTINED`。 | `NOT RUN` |
+| `SC-13` | Rebound 旧备份 $B$ 恢复 + 独立 D/Witness 与保留期 TTL 门禁 | 经 $S_{\text{cur}}$ 过滤丢弃已穿刺闭包；缺少独立 D/Witness 证据或无效/无界 TTL 时保持 `QUARANTINE_FAIL_STOP`。 | `NOT RUN` |
 | `SC-17` | LinEra 完备血缘 PPRF 穿刺与 D1/D2/D3/D5 `ProjectionOwner::prove_erased` | 已穿刺源对象及全部衍生闭包不可解密；缺失血缘 Fail-Closed；全部投影输出可验证 `ErasureProofReceipt`。 | `NOT RUN` |
 | `SC-18` | `scripts/ci/single_uow_allowlist.txt` 零新增与 Phase-1 UoW 收敛 | 严禁新增豁免条目；既有 5 处豁免登记为外部 Rust 实现债。 | `NOT RUN` |
