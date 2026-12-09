@@ -43,7 +43,7 @@ document_metadata:
 # SQLite Schema 显式版本演进与防自愈 Fail-Closed 迁移契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
-- 源版本：acdcf013ea6b353f29ff2b1817b63c1b8845b38c
+- 源版本：615365427f11dd18d52c2efcba184b6ef7aee0a1
 - 英文镜像：[SQLite Schema Versioning and Fail-Closed Migration Contract](../../en/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
 
 **权威与范围：** 本纯架构规范性契约位于 `10-storage-consistency/`，关闭 Issue #3225（替代已关闭旧单 #3133），严格锚定基线 `origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）。与 A1（#3220）密码学签名边界保持正交：Schema Manifest SHA-256 指纹仅校验结构完整性，MUST NEVER 替代密码学签名。Rust 实现归属外部仓（`rust-impl-out-of-scope`）。
@@ -68,7 +68,7 @@ document_metadata:
 
 ## 2. 确定性启动门控、先门控后 DDL 与 V0 静态白名单
 
-**`RestoreFenced` 准入状态：** `RestoreFenced` 是数据库或迁移范围在其 Schema、V0 白名单、完整性或恢复结果缺失、无效或未经验证时采用的 Fail-Closed 准入状态。该状态生效期间，受影响范围 MUST NOT 提供受保护的读写、发布数据或激活 Restore。它属于准入/围栏状态，不是 `PRAGMA user_version` 值，也不是 `.migration_state.json` 阶段。MUST NOT 通过自动 Schema 修复清除此状态；解除围栏必须经过单独授权的恢复决策，并成功验证适用的 Schema Manifest 与数据库完整性。本契约不将解除围栏的权限转移给 Storage 执行方。
+**`RestoreFenced` 准入状态：** `RestoreFenced` 是数据库或迁移范围在其 Schema、V0 白名单、完整性或恢复结果缺失、无效或未经验证时采用的 Fail-Closed 准入状态。该状态生效期间，受影响范围 MUST NOT 提供受保护的读写、发布数据或激活 Restore。它属于准入/围栏状态，不是 `PRAGMA user_version` 值，也不是 `.migration_state.json` 阶段。MUST NOT 通过自动 Schema 修复清除此状态；解除围栏必须经过单独授权的恢复决策，并成功验证适用的 Schema Manifest 与数据库完整性。本契约不将解除围栏的权限转移给 Storage 执行方。 `RestoreFenced` 也必须在离线防回滚/持久性契约进入 `QUARANTINE_FAIL_STOP` 时同时断言；只有依该契约经 Owner D / Owner I 权威指导恢复并清除该终态后，方可解除此准入围栏。
 
 **SQLite 外键强制执行与校验（强制）：** 每个 SQLite 连接（包括迁移连接与运行时连接）在打开后、执行任何事务或语句前 MUST 执行并验证 `PRAGMA foreign_keys = ON`；连接池对每个新建/复用连接均 MUST 强制执行。每个 Schema 迁移步骤在提交该步骤前 MUST 运行 `PRAGMA foreign_key_check` 并要求返回零条违规；迁移后验证阶段、`MigrationCommitted` 或激活前 MUST 再次执行该检查。若表重建需要延迟约束检查，延迟检查不得豁免此要求：COMMIT 前 `PRAGMA foreign_key_check` MUST 返回零条违规，且 `PRAGMA foreign_keys = ON` 必须持续生效。任何外键违规或无法确认外键强制执行，均 MUST Fail-Closed 中止并回滚迁移，保持 `RestoreFenced` / 未激活状态，禁止受保护读写及恢复激活；不得自动修复或解除围栏。
 
