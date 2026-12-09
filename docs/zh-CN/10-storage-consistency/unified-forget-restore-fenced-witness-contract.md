@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：5c1e648ce35a322035ae35a5746518caca0be8f2
+- 源版本：caab4cf8cb375fd1de68ce1827d770b95dec5464
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -96,6 +96,7 @@ trait RestoreParticipant: Send + Sync {
     fn commit_prepared_restore(&self, req: &RestoreRequest) -> Result<RestoreCommitPreparedReceipt, ParticipantError>;
     fn activate_restore(&self, req: &RestoreRequest) -> Result<ParticipantReceipt, ParticipantError>;
     fn release_restore_gate(&self, req: &RestoreRequest) -> Result<ParticipantReceipt, ParticipantError>;
+    fn abort_restore(&self, req: &RestoreAbortRequest) -> Result<RestoreSafeAbortReceipt, ParticipantError>;
     fn resolve_restore(&self, id: &RestoreIdentity) -> Result<RestoreResolution, ParticipantError>;
 }
 ```
@@ -105,6 +106,7 @@ trait RestoreParticipant: Send + Sync {
 2. 相同身份 + 相同摘要返回原始持久化回执；相同身份 + 摘要变更返回 `IDEMPOTENCY_CONFLICT`。`resolve_forget` / `resolve_restore` 严格只读，绝不新建操作或推进围栏。
 3. 参与者**仅在**持久化读回 intent/projection/receipt 后方可回报成功。超时、断连或丢失 ACK 均为 `PARTICIPANT_STATE_UNKNOWN`——**严禁**静默吞错、视为成功或视为中止。
 4. `activate_restore` 仅记录就绪，严禁（MUST NOT）打开可见性。可见性**仅能**在持久化 `COMMIT`、五个激活回执、最终 Witness 验证以及持久化 `READY` + Witness seal 读回全部完成后，通过幂等 `release_restore_gate`（或等价持久化 `READY` 观测边界校验）释放。
+5. 幂等 `abort_restore` **仅允许**在阶段 1–3 执行（阶段 4 持久化 `COMMIT` 后严禁/MUST NOT 调用）；每次调用必须（MUST）绑定 `RestoreId`、`CoordinatorEpoch` 与 `state_digest`，证明私有暂存已丢弃且原线上映像完好，并持久化读回 `RestoreSafeAbortReceipt`（未知 ACK 必须通过同一身份的只读 `resolve_restore` 解析）。
 
 ### 3.1 确定性错误分类与闭合失败转换
 
@@ -237,7 +239,7 @@ trait AntiRollbackWitness: Send + Sync {
 | `R-06` / `R-07` | 阶段 3 重放期间（`R-06`）或对账回执后进入阶段 4 前（`R-07`）崩溃 | 幂等重放权威投影并拒绝回退（`R-06`）；核验水位并仅从阶段 4 继续（`R-07`） |
 | `R-08` / `R-09` | 阶段 4 Witness seal 后写 commit-prepared 前（`R-08`）或持久化 `COMMIT` 后激活前（`R-09`）崩溃 | 核验精确 Witness tuple 且不生成冲突 seal（`R-08`）；仅前滚，禁止中止（`R-09`） |
 | `R-10` / `R-11` / `R-12` | 激活 1–4 域后（`R-10`）、5 域激活后写 `READY` 前（`R-11`）或写 `READY` 后部分门释放/原子 `DENY -> OPEN` 屏障 CAS 前（`R-12`）崩溃 | 第 5 域激活与 `READY` 前保持全门关闭（`R-10`）；读回并幂等发布 `READY`（`R-11`）；屏障维持 `DENY`，拒绝过期释放/CAS，重放余门释放后执行原子 CAS（`R-12`） |
-| `R-13` | 阶段 1–3 提交前安全中止期间在 Restore 提交前中止 CAS 前后崩溃、仅获部分安全中止证明或收到过期/并发中止 CAS | 全部五份持久化安全中止证明（暂存已丢弃且原映像完好）、Witness 一致性核验与匹配 `(RestoreId, barrier_epoch, CoordinatorEpoch)` 的中止 CAS 成功前维持 `DENY`；过期/并发 CAS 返回 `SERIALIZATION_CONFLICT`；阶段 4 `COMMIT` 后严禁使用 |
+| `R-13` | 阶段 1–3 通过参与者 `abort_restore` 提交前安全中止期间出现部分完成、ACK 丢失与幂等重试、Restore 提交前中止 CAS 前后崩溃或过期/并发中止 CAS | 未知 `abort_restore` ACK 通过只读 `resolve_restore` 解析并幂等重试；全部五份持久化 `RestoreSafeAbortReceipt` 证明（暂存已丢弃且原映像完好）、Witness 一致性核验与匹配 `(RestoreId, barrier_epoch, CoordinatorEpoch)` 的中止 CAS 成功前维持 `DENY`；过期/并发 CAS 返回 `SERIALIZATION_CONFLICT`；阶段 4 `COMMIT` 后严禁调用 `abort_restore` 与中止 CAS |
 
 ### 9.2 域级负向（`D-01`–`D-11`）与 Witness 攻击（`W-01`–`W-12`）向量
 

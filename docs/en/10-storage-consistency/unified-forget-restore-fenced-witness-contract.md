@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Normative source specification](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- Source revision: 5c1e648ce35a322035ae35a5746518caca0be8f2
+- Source revision: caab4cf8cb375fd1de68ce1827d770b95dec5464
 - Scope: pure architecture convergence; no Rust code or runtime conformance is claimed (§10 registers all unfreeze-deferred work).
 
 ## 1. Authority Boundaries and End-to-End Chain
@@ -96,6 +96,7 @@ trait RestoreParticipant: Send + Sync {
     fn commit_prepared_restore(&self, req: &RestoreRequest) -> Result<RestoreCommitPreparedReceipt, ParticipantError>;
     fn activate_restore(&self, req: &RestoreRequest) -> Result<ParticipantReceipt, ParticipantError>;
     fn release_restore_gate(&self, req: &RestoreRequest) -> Result<ParticipantReceipt, ParticipantError>;
+    fn abort_restore(&self, req: &RestoreAbortRequest) -> Result<RestoreSafeAbortReceipt, ParticipantError>;
     fn resolve_restore(&self, id: &RestoreIdentity) -> Result<RestoreResolution, ParticipantError>;
 }
 ```
@@ -105,6 +106,7 @@ trait RestoreParticipant: Send + Sync {
 2. Same identity + same digest returns the original durable receipt. Same identity + changed digest returns `IDEMPOTENCY_CONFLICT`. `resolve_forget` / `resolve_restore` are strictly read-only and never mint operations or advance fences.
 3. A participant may report success **only** after durable read-back of its intent/projection/receipt. Timeout, dropped connection, or missing acknowledgement is `PARTICIPANT_STATE_UNKNOWN` — **never** silently swallowed, never treated as success, and never treated as abort.
 4. `activate_restore` records readiness only and MUST NOT open visibility. Visibility opens **only** via idempotent `release_restore_gate` (or an equivalent durable `READY`-observation boundary check) after durable `COMMIT`, all five activation receipts, final Witness verification, and durable `READY` + Witness seal read-back.
+5. Idempotent `abort_restore` is permitted **only** during Phases 1–3 (strictly forbidden after Phase-4 durable `COMMIT`); every call MUST bind `RestoreId`, `CoordinatorEpoch`, and `state_digest`, prove private staging is discarded and the prior live image is intact, and persist and read back its `RestoreSafeAbortReceipt` (unknown ACKs MUST be resolved read-only via `resolve_restore` under the same identity).
 
 ### 3.1 Deterministic Error Taxonomy and Closed Failure Transitions
 
@@ -237,7 +239,7 @@ These vectors are required future conformance tests (not claimed as executed). P
 | `R-06` / `R-07` | Crash during Phase-3 replay (`R-06`) or after reconcile receipts before Phase 4 (`R-07`) | Idempotently replay authority projections & reject regression (`R-06`); verify high-waters & resume Phase 4 (`R-07`) |
 | `R-08` / `R-09` | Crash after Phase-4 Witness seal before commit-prepared record (`R-08`), or after durable `COMMIT` before activation (`R-09`) | Verify exact Witness tuple without conflicting seal (`R-08`); roll forward only, abort forbidden (`R-09`) |
 | `R-10` / `R-11` / `R-12` | Crash after 1–4 activations (`R-10`), after 5 activations before `READY` (`R-11`), or after `READY` during partial gate release / before atomic `DENY -> OPEN` barrier CAS (`R-12`) | Keep all gates closed until 5th activation + `READY` (`R-10`); read back & publish `READY` idempotently (`R-11`); barrier stays `DENY`, reject stale release/CAS, replay remaining releases then execute atomic CAS (`R-12`) |
-| `R-13` | Pre-COMMIT safe abort (Phases 1–3) with crash before/after Restore pre-COMMIT abort CAS, partial safe-abort proof, or stale/concurrent abort CAS | Barrier stays `DENY` until all 5 durable safe-abort proofs (staging discarded, prior live image intact) + Witness consistency check + matching `(RestoreId, barrier_epoch, CoordinatorEpoch)` abort CAS succeed; stale/concurrent CAS returns `SERIALIZATION_CONFLICT`; forbidden after Phase-4 `COMMIT` |
+| `R-13` | Pre-COMMIT safe abort (Phases 1–3) via participant `abort_restore` with partial completion, lost ACK / idempotent retry, crash before/after Restore pre-COMMIT abort CAS, or stale/concurrent abort CAS | Unknown `abort_restore` ACKs resolve read-only via `resolve_restore` and retry idempotently; barrier stays `DENY` until all 5 durable `RestoreSafeAbortReceipt` proofs (staging discarded, prior live image intact) + Witness consistency check + matching `(RestoreId, barrier_epoch, CoordinatorEpoch)` abort CAS succeed; stale/concurrent CAS returns `SERIALIZATION_CONFLICT`; `abort_restore` and abort CAS forbidden after Phase-4 `COMMIT` |
 
 ### 9.2 Domain Negative (`D-01`–`D-11`) and Witness Attack (`W-01`–`W-12`) Vectors
 
