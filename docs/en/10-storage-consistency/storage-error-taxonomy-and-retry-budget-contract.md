@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Normative source specification](../../../10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md)
-- Source revision: f50720812cdd4b0a228ca1cc9563bb806c9c76b5
+- Source revision: 73f36156a214e13bb2733c2daf3af5309f4b7e18
 - Scope: Pure architecture contract for Issue `#3227` (superseding `#3135`), anchored to `origin/release/2026-12-09`; aligns Fail-Closed semantics with A1 (`#3220`), A2 (`#3221`), A3 (`#3223`), and `#3226`. Rust implementation is out of scope (`rust-impl-out-of-scope`).
 
 ## 1. Baseline Folding Points and Repository Boundary
@@ -74,6 +74,10 @@ Every storage fault across domains `D1`–`D5` MUST be classified into exactly o
 
 `WriteTransactionFailed` (`crates/memory-storage/src/lib.rs:33-37`) MUST be classified by authoritative root cause rather than folded wholesale into `Invariant`: true architectural invariant or state-machine breaches map to `Invariant`, non-busy storage/I/O, disk-full, or corruption write failures map to `Integrity`, policy/read-only denials map to `Security`, and concurrency/uniqueness collisions map to `Conflict`. When the underlying SQLite error cause is erased or indistinguishable, adapters MUST NOT downgrade to retryable `Transient` and MUST Fail-Closed as `Integrity` with `retry_budget = 0` (`attempts = 1`) and an unsuppressible `CRITICAL` audit event.
 
+`TransactionUnavailable` MUST be classified as `Transient` only when the authoritative cause proves ephemeral SQLite lock/busy contention. Deterministic initialization failures—including database open, WAL setup, `PRAGMA` initialization, and a disabled or unverifiable `PRAGMA secure_delete`—MUST NOT be treated as transient: `secure_delete` policy failure maps to `Security`; other deterministic open/WAL/PRAGMA initialization failures map to `Integrity`. If the cause has been erased, is unknown, or cannot be distinguished from deterministic failure, adapters MUST Fail-Closed as `Integrity` with `retry_budget = 0` (`attempts = 1`) and emit an unsuppressible `CRITICAL` audit event. No retry is permitted in any deterministic or unknown-cause case.
+
+`InvalidSchema` MUST be disambiguated by provenance. Caller-supplied invalid `ScopeRef` values or parameters map to the caller-input class `Invariant` with `retry_budget = 0` (no retry); persisted JSON decode or stored-scope validation failures map to `Integrity` with `retry_budget = 0` and integrity/audit handling. If caller-input versus persisted-data provenance is erased, unknown, or indistinguishable, adapters MUST Fail-Closed as `Integrity` with zero retries and unsuppressible `CRITICAL` audit; they MUST NOT guess that the fault is caller input.
+
 ## 3. Two-Tier Bounded Retry Budget and Unsuppressible Audit Contract
 
 1. **Zero-retry & unsuppressible audit classes**: `Integrity`, `Security`, and `Invariant` MUST enforce `retry_budget = 0` and MUST emit an unsuppressible audit event (`unsuppressible_audit = true`) prior to returning Fail-Closed.
@@ -89,11 +93,11 @@ Cross-layer error adapters MUST NOT downgrade or fold `Integrity`, `Security`, o
 
 | Error Class | Typical Trigger Source | Max Retries | Audit Level | Forbidden Cross-Layer Folding | Required Fail-Closed Decision |
 | --- | --- | --- | --- | --- | --- |
-| `Transient` | Lock/WAL contention (`WriteLockBusy`, `WalCheckpointBusy`) | Online `<=2` (`max_attempts=3`, `1000ms`); Bg `<=4` (`max_attempts=5`, `5000ms`) | Structured diagnostic on exhaustion | Unbounded retry; Online/Bg budget commingling | Return non-self-healing error; critical path aborts; Bg checkpoint enters `RestoreFenced` |
-| `Integrity` | Digest mismatch, persisted decode/schema corruption, non-busy storage/I/O or unattributed `WriteTransactionFailed` | `0` | Unsuppressible audit (`CRITICAL`) | Folding to `Transient` / `TransactionUnavailable` | Abort Fail-Closed; quarantine/fence affected store |
+| `Transient` | Proven ephemeral lock/busy contention only (`WriteLockBusy`, `WalCheckpointBusy`, cause-proven transient `TransactionUnavailable`) | Online `<=2` (`max_attempts=3`, `1000ms`); Bg `<=4` (`max_attempts=5`, `5000ms`) | Structured diagnostic on exhaustion | Unbounded retry; Online/Bg budget commingling | Return non-self-healing error; critical path aborts; Bg checkpoint enters `RestoreFenced` |
+| `Integrity` | Digest mismatch, persisted `InvalidSchema`, unknown/erased-cause `TransactionUnavailable` or `InvalidSchema`, deterministic open/WAL/PRAGMA initialization failure, persisted decode/schema corruption, non-busy storage/I/O | `0` | Unsuppressible audit (`CRITICAL`) | Folding to `Transient` / `TransactionUnavailable` | Abort Fail-Closed; quarantine/fence affected store |
 | `Conflict` | `StaleVersion`, `IdempotencyConflict`, `PublicationStateConflict` | `0` blind retries | Standard conflict telemetry | Blind in-place retry without re-read | Reject write; require `re-read` + authoritative `reconcile` |
-| `Security` | `PermissionDenied`, `ScopeMismatch`, `Forgotten`, epoch denial | `0` | Unsuppressible audit (`SECURITY`) | Folding to `Transient` or generic not-found | Deny immediately Fail-Closed; preserve scope/forget fence |
-| `Invariant` | Lock-order breach, invariant-violating `WriteTransactionFailed`, epoch regression | `0` | Unsuppressible audit (`CRITICAL`) | Folding to `Transient` or silent swallow | Abort Fail-Closed immediately; block unsafe progression |
+| `Security` | `PermissionDenied`, `ScopeMismatch`, disabled/unverifiable `secure_delete`, `Forgotten`, epoch denial | `0` | Unsuppressible audit (`SECURITY`) | Folding to `Transient` or generic not-found | Deny immediately Fail-Closed; preserve scope/forget fence |
+| `Invariant` | Caller-input invalid `ScopeRef`/parameters (`InvalidSchema` provenance), lock-order breach, invariant-violating `WriteTransactionFailed`, epoch regression | `0` | Unsuppressible audit (`CRITICAL`) | Folding to `Transient` or silent swallow | Abort Fail-Closed immediately; block unsafe progression |
 
 ### Falsifiable Negative-Boundary Assertions
 
@@ -107,3 +111,7 @@ Cross-layer error adapters MUST NOT downgrade or fold `Integrity`, `Security`, o
 | `SE-06` | Concurrent Online and Background `Transient` faults | Background retry consumes or extends Online `1000ms` budget | Gate fails; tiers MUST remain strictly isolated (`1000ms` vs `5000ms`) |
 | `SE-07` | `HistoryUnavailable` from corrupted/truncated lineage or policy/forget redaction | Adapter blindly folds fault to retryable `Transient` | Gate fails; MUST classify as `Integrity` or `Security` by root cause with `retry_budget = 0` and unsuppressible audit |
 | `SE-08` | `WriteTransactionFailed` from non-busy disk-full/I/O fault or erased/indistinguishable cause | Adapter classifies ordinary storage/I/O fault as `Invariant` or downgrades to retryable `Transient` | Gate fails; MUST classify by root cause (`Integrity` for storage/I/O or indistinguishable Fail-Closed fallback; `Invariant` only for architectural breaches) with `retry_budget = 0` and unsuppressible `CRITICAL` audit |
+| `SE-09` | `secure_delete` is disabled/unverifiable, or `open()` collapses deterministic open/WAL/PRAGMA initialization failure into `TransactionUnavailable` | Adapter treats the error as retryable `Transient` or retries after the cause is known to be deterministic | Gate fails; MUST Fail-Closed with zero retries; classify `secure_delete` policy failure as `Security`, other deterministic initialization failure as `Integrity`, and emit unsuppressible audit |
+| `SE-10` | `TransactionUnavailable` or `InvalidSchema` has erased, unknown, or indistinguishable root-cause provenance | Adapter guesses `Transient` or caller-input `Invariant`, or performs any retry | Gate fails; MUST use the conservative `Integrity` fallback, `retry_budget = 0`, Fail-Closed, and unsuppressible `CRITICAL` audit |
+| `SE-11` | Caller supplies an empty or invalid `ScopeRef`/scope parameter and validation returns `InvalidSchema` | Adapter classifies caller-input validation as persisted-data corruption or retries it | Gate fails; MUST classify as caller-input `Invariant` with zero retries and immediate rejection |
+| `SE-12` | Persisted scope JSON decode/validation fails and returns `InvalidSchema` | Adapter classifies persisted-data failure as caller-input `Invariant` or retries it | Gate fails; MUST classify as `Integrity`, apply integrity/audit handling, and enforce zero retries; this remains distinct from `SE-11` |
