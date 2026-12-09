@@ -80,7 +80,7 @@ Closes the gap where `crates/memory-authorization` defines `TrustedKey` with onl
 | `ADV-10` | `TM-07` (`DG-OPEN-01`) | Advance `(actor_1, scope_A)` epoch `e -> e+1`; replay epoch `e` token, check `(actor_1, scope_B)` independence, attempt regression `e+1 -> e` | Replay rejected (`DENY_STALE_EPOCH`); `scope_B` independent; regression rejected; zero post-revocation read leak | `NOT RUN` |
 | `ADV-11` | `TM-08` (`DG-OPEN-02`) | `forget_memory(id_1)` -> attempt in-place restore/re-insert with `id_1` or old provenance -> submit fresh authenticated write | In-place/historical rejected (`DENY_SILENT_REINSTATEMENT`); fresh `ProvenanceGraph::validate_independent` creates `id_2 != id_1` while `id_1` stays tombstoned | `NOT RUN` |
 | `ADV-12` | `I-FGT-01..12` | End-to-end Global Forget matrix (`global-forget-target-inventory-and-completion-evidence.md` §12) | All 12 `I-FGT` cases pass; `UNKNOWN`/`UNSUPPORTED` never promoted to `Confirmed` | `NOT RUN` |
-| `ADV-13` | `TM-07` (Anti-Replay) | Replay identical `nonce` or `request_id` under an active `PermissionEpoch` (concurrent duplicate submit or cross-principal/audience reuse) | Atomic first-acceptance rejects replay (`DENY_REPLAY_DETECTED`) with zero duplicate side effects | `NOT RUN` |
+| `ADV-13` | `TM-07` (Anti-Replay) | Replay identical `nonce` or `request_id` under an active `PermissionEpoch` (concurrent duplicate submit, cross-principal/audience reuse, or replay after service restart) | Linearizable atomic first-acceptance keyed by `(principal_id, audience, permission_epoch, nonce_or_request_id)` durably retained for token validity + clock skew rejects replay (`DENY_REPLAY_DETECTED`) with zero duplicate side effects | `NOT RUN` |
 
 ## 6. Responsible Owners and Open Gates
 

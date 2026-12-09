@@ -34,15 +34,15 @@ All security-critical decisions—authorization grants/denials, privileged long-
 | `actor_ref`, `scope_ref` | Typed `ActorRef` / `ScopeRef` (raw unvalidated strings forbidden) |
 | `permission_epoch` / `fence_generation` | Disjoint typed namespaces; MUST NOT be compared or substituted across domains |
 | `decision`, `reason_code` | Explicit outcome (`ALLOW` \| `DENY` \| `UNKNOWN` \| `POLICY_EXCEPTION`) and machine-readable reason |
-| `canonical_digest` | SHA-256 over **RFC 8785 JCS (UTF-16 code-unit sorted)** payload |
+| `canonical_digest`, `record_signature` | `canonical_digest = SHA-256(JCS(record_payload))` over **RFC 8785 JCS (UTF-16 code-unit sorted)** `record_payload` (exact §1 fields excluding `canonical_digest` and `record_signature`); `record_signature = Sign(signer_key, JCS({canonical_digest, sequence_number, previous_record_digest, signer_key_id, signer_key_version}))` |
 | `sequence_number`, `previous_record_digest` | Strictly contiguous per-ledger sequence integer and SHA-256 hash-chain link to the immediately preceding record's `canonical_digest` (fixed genesis sentinel at sequence `0`) |
 | `signer_key_id`, `signer_key_version` | Bound to an `ACTIVE` Phase 1 `TrustedKey` (`threat-model-and-adversarial-test-plan.md` §3) |
 | `pii_redaction_invariant` | Zero raw forgotten memory plaintext, credentials, or unredacted user secrets |
 
 ### 1.1 Ledger Continuity and Independent Anti-Rollback Checkpoints
 
-- **Hash-Chain Continuity & Independent Checkpoints**: Every record MUST bind `(sequence_number, previous_record_digest)` into a contiguous hash chain (or equivalent Merkle append-only log). Periodic signed checkpoints (`checkpoint_seq`, `ledger_root_digest`, `signed_at_utc`, `signer_key_id`, `signer_key_version`) MUST be anchored independently of the primary mutable audit store (e.g., WORM store or independent external witness).
-- **Fail-Closed Continuity Verification**: Audit verifiers MUST reject sequence gaps, record deletion, truncation, reordering, equivocation/forking, or checkpoint rollback fail-closed (`DENY_AUDIT_CONTINUITY_VIOLATION`).
+- **Hash-Chain Continuity & Independent Monotonic Witness Checkpoints**: Every record MUST bind `(sequence_number, previous_record_digest)` into a contiguous hash chain (or equivalent Merkle append-only log). Periodic signed checkpoints (`checkpoint_seq`, `ledger_root_digest`, `signed_at_utc`, `signer_key_id`, `signer_key_version`) MUST be anchored at an independent Witness outside the primary mutable audit store (e.g., WORM/external witness). The independent Witness MUST persist a strictly monotonic highest `checkpoint_seq` and reject any non-monotonic update or equivocation (same `checkpoint_seq` with a different `ledger_root_digest`).
+- **Fail-Closed Continuity & Anti-Rollback Verification**: Audit verifiers MUST query the independent Witness for the latest trusted checkpoint and MUST reject sequence gaps, record deletion, truncation, reordering, equivocation/forking, older valid-signature checkpoint replay, or root mismatch fail-closed (`DENY_AUDIT_CONTINUITY_VIOLATION`).
 
 ### 1.2 Audit Ledger Write Unavailability (Fail-Closed Contract)
 
@@ -80,6 +80,6 @@ Normative baseline fields (exact operation/`TargetId`/`ScopeRef`/residual data c
 | `AUD-EXC-06` | Audit record emitted for Forget / revocation / denial | Contains RFC 8785 JCS digest, `signer_key_id`, `key_version`, zero raw forgotten plaintext/secrets | `NOT RUN` |
 | `AUD-EXC-07` | Audit ledger unavailable during protected `ALLOW`, privileged write (`TM-01`), or `PolicyException` activation | Operation aborts fail-closed with `AUDIT_UNAVAILABLE` before state commit; bounded retries deduplicate by immutable `(event_id, canonical_digest)` | `NOT RUN` |
 | `AUD-EXC-08` | Audit ledger unavailable during a `DENY` decision | Decision remains strictly `DENY` (MUST NOT flip to `ALLOW`) and surfaces `AUDIT_UNAVAILABLE` fail-closed | `NOT RUN` |
-| `AUD-EXC-09` | Audit ledger record deletion, truncation, reordering, fork, or checkpoint rollback | Verifier detects hash-chain/sequence or independent checkpoint mismatch and rejects fail-closed (`DENY_AUDIT_CONTINUITY_VIOLATION`) | `NOT RUN` |
+| `AUD-EXC-09` | Audit ledger record deletion, truncation, reordering, fork, older valid-signature checkpoint replay, or same-`checkpoint_seq` conflicting-root equivocation | Independent Witness and verifier detect hash-chain/sequence, latest-checkpoint anti-replay, or root mismatch and reject fail-closed (`DENY_AUDIT_CONTINUITY_VIOLATION`) | `NOT RUN` |
 
 **Owners**: Audit & `PolicyException` policy -> Owner I / Architecture Owner (`PROPOSED` / `Draft`); audit signing & key-revocation enforcement -> `CRATES/memory-authorization` (`OPEN`, blocking `MO-2`); legal-hold/retention approvals -> Legal / Privacy Officer & Risk Owner.

@@ -34,15 +34,15 @@ document_metadata:
 | `actor_ref`、`scope_ref` | 强类型 `ActorRef` / `ScopeRef`（禁止未校验原始字符串） |
 | `permission_epoch` / `fence_generation` | 互不相交的强类型命名空间；不得（MUST NOT）跨域比较或混用 |
 | `decision`、`reason_code` | 显式裁决（`ALLOW` \| `DENY` \| `UNKNOWN` \| `POLICY_EXCEPTION`）与机器可读原因码 |
-| `canonical_digest` | 基于 **RFC 8785 JCS（UTF-16 码元排序）** 载荷计算的 SHA-256 摘要 |
+| `canonical_digest`、`record_signature` | `canonical_digest = SHA-256(JCS(record_payload))`（基于 **RFC 8785 JCS UTF-16 码元排序**，输入为 §1 全部规范字段且排除 `canonical_digest` 与 `record_signature`）；`record_signature = Sign(signer_key, JCS({canonical_digest, sequence_number, previous_record_digest, signer_key_id, signer_key_version}))` |
 | `sequence_number`、`previous_record_digest` | 严格连续的单台账序号与指向紧邻前序记录 `canonical_digest` 的 SHA-256 哈希链指针（序号 `0` 使用固定创世哨兵） |
 | `signer_key_id`、`signer_key_version` | 绑定至 Phase 1 `TrustedKey` 注册表中的 `ACTIVE` 密钥（见 `threat-model-and-adversarial-test-plan.md` §3） |
 | `pii_redaction_invariant` | 严禁记录原始已遗忘记忆明文、凭据或未脱敏用户机密 |
 
 ### 1.1 台账完整性连续性与独立防回滚检查点
 
-- **哈希链连续性与独立检查点**：每条记录必须（MUST）绑定 `(sequence_number, previous_record_digest)` 构成连续哈希链（或等价 Merkle 仅追加日志）。周期性签名检查点（`checkpoint_seq`、`ledger_root_digest`、`signed_at_utc`、`signer_key_id`、`signer_key_version`）必须（MUST）锚定于独立于主可变审计存储的可信锚点（如 WORM 存储或独立外部见证者）。
-- **Fail-Closed 连续性校验**：审计验证器必须（MUST）对序号缺口、记录删除、截断、重排、分叉/双花或检查点回滚执行 fail-closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`）。
+- **哈希链连续性与独立单调 Witness 检查点**：每条记录必须（MUST）绑定 `(sequence_number, previous_record_digest)` 构成连续哈希链（或等价 Merkle 仅追加日志）。周期性签名检查点（`checkpoint_seq`、`ledger_root_digest`、`signed_at_utc`、`signer_key_id`、`signer_key_version`）必须（MUST）锚定于主可变审计存储之外的独立 Witness（如 WORM/外部见证者）。独立 Witness 必须（MUST）持久化严格单调递增的最高 `checkpoint_seq`，并拒绝任何非单调更新或同序号异根分叉（同一 `checkpoint_seq` 绑定不同 `ledger_root_digest`）。
+- **Fail-Closed 连续性与防回滚校验**：审计验证器必须（MUST）向独立 Witness 查询最新可信检查点，并对序号缺口、记录删除、截断、重排、分叉/双花、旧有效签名检查点重放或根摘要不匹配执行 fail-closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`）。
 
 ### 1.2 审计台账写入不可用（Fail-Closed 契约）
 
@@ -80,6 +80,6 @@ document_metadata:
 | `AUD-EXC-06` | 为 Forget / 吊销 / 拒绝产出审计记录 | 含 RFC 8785 JCS 摘要、`signer_key_id`、`key_version`，且零已遗忘明文/机密 | `NOT RUN` |
 | `AUD-EXC-07` | 保护态 `ALLOW`、特权写入（`TM-01`）或 `PolicyException` 激活期间审计台账不可用 | 在状态提交前以 `AUDIT_UNAVAILABLE` fail-closed 中止；有界重试按不可变 `(event_id, canonical_digest)` 幂等去重 | `NOT RUN` |
 | `AUD-EXC-08` | `DENY` 裁决期间审计台账不可用 | 裁决严格保持 `DENY`（不得转为 `ALLOW`），并 fail-closed 上报 `AUDIT_UNAVAILABLE` | `NOT RUN` |
-| `AUD-EXC-09` | 审计台账发生记录删除、截断、重排、分叉或检查点回滚 | 验证器检出哈希链/序号或独立检查点不匹配，fail-closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`） | `NOT RUN` |
+| `AUD-EXC-09` | 审计台账发生记录删除、截断、重排、分叉、旧有效签名检查点重放或同 `checkpoint_seq` 异根分叉 | 独立 Witness 与验证器检出哈希链/序号、最新检查点防重放或根摘要不匹配，fail-closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`） | `NOT RUN` |
 
 **责任 Owner**：审计与 `PolicyException` 策略 -> Owner I / Architecture Owner（`PROPOSED` / `Draft`）；审计签名与密钥吊销执行 -> `CRATES/memory-authorization`（`OPEN`，阻塞 `MO-2`）；法律保留/留存审批 -> Legal / Privacy Officer 与 Risk Owner。
