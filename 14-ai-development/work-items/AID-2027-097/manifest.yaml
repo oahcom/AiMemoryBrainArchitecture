@@ -1,4 +1,4 @@
-work_item_id: AID-2027-094
+work_item_id: AID-2027-097
 title: "Add Phase 2+ belief revision and evidence retraction protocol trilingual specification (Issue #3148)"
 class: DOC
 risk: UNASSESSED
@@ -12,21 +12,21 @@ attribution: "User-authorized pure-architecture documentation delivery for Issue
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
-base_commit_sha: "9d81638ecac5920e8da727368d603fe0273b8f14"
+base_commit_sha: "627414d62bddf784b56dd32c96a731cf7ba59511"
 scope:
   objective: "Deliver the Phase 2+ trilingual belief revision and evidence retraction protocol specification resolving Issue #3148."
   in_scope:
     - "Add 02-domain-model/belief-revision-and-evidence-retraction-protocol.md and its docs/en and docs/zh-CN mirrors."
-    - "Register AID-2027-094 manifest, prompt snapshot, and session-evidence bundle for PR #3234."
+    - "Register AID-2027-097 manifest, prompt snapshot, and session-evidence bundle for PR #3234."
   out_of_scope:
     - "Modifying existing 02-domain-model/** files, INDEX.md, CI scripts, or crates/**."
   acceptance_criteria:
     - "Trilingual protocol covers three-stage retraction, Owner B four-tier GRADE enum, and six core invariants with 1:1:1 RFC 2119 parity."
     - "All 7 local governance/CI checks exit 0 and PR net additions stay <= 480 lines."
 evidence:
-  record: "14-ai-development/work-items/AID-2027-094/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-094/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-094/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-097/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-097/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-097/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
   - path: "02-domain-model/belief-revision-and-evidence-retraction-protocol.md"
@@ -35,9 +35,9 @@ documentation:
     relationship: design
   - path: "docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md"
     relationship: design
-  - path: "14-ai-development/work-items/AID-2027-094/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-097/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-094/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-097/prompt-v1.md"
     relationship: reference
 implementation:
   status: NOT_APPLICABLE
@@ -50,13 +50,13 @@ session_evidence:
     issue_refs:
       - "#3148"
     implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-094/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-097/prompt-v1.md"
     executed_prompt_sha256: "ddfb4c8f0994a2e672243b2283f836a9f8cd4c406fac4e220c225db0b11ff8ef"
     executed_prompt_bytes: 915
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-094/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-094/prompt-v1.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-097/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-097/prompt-v1.md"
 prompt_sha256: "ddfb4c8f0994a2e672243b2283f836a9f8cd4c406fac4e220c225db0b11ff8ef"
 prompt_bytes: 915
 prompt_file_blob_sha: "b36a9b046fca3a469120d0703e803bcba1cf2131"
@@ -70,8 +70,8 @@ review:
   implementation_identity: "NOT_APPLICABLE — pure-architecture documentation only."
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-094/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-094/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-097/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-097/prompt-v1.md"
   blocker_reason: "Pending independent Owner B/D review and acceptance."
   exception_ref: null
   reviewed_base_sha: null
