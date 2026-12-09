@@ -41,7 +41,7 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
 ---
-- Source revision: `939d81ddd9ab09c7aff8f7413be0c775f40992e8`
+- Source revision: `c3fb86f50a0d0f0af1284061f23b448313de13b9`
 
 # Production Read-Path Authority and Restore-Fence Gating Contract / 生产读取路径权威与恢复围栏门控契约
 
@@ -119,6 +119,12 @@ The only permitted production read topology is:
 6. The storage invocation MUST be reachable only after successful F verification. BMCP production code MUST NOT construct or call SqliteMemoryStorage::list_changes directly.
 7. The storage adapter MUST remain behind the backend-neutral storage port. memory-storage-sqlite MUST NOT create a dependency cycle by importing memory-runtime; the verified orchestration owns the downward call and supplies the verified snapshot dimensions required for storage-side race checks.
 
+### Content/version reads — same F → D gate
+
+`SqliteMemoryReadPort::read_verified` is a protected production content-read path, not a post-gate convenience operation. The inspected `crates/bmcp-server/src/sqlite_memory_read.rs:232-272` directly calls `read_memory`, `read_revision`, and `read_content_trust`; therefore each of these calls MUST be reachable only after the same runtime-owned `VerifiedReadAuthority` admission as change enumeration. The request MUST carry the operation actually authorized for its semantics: `AuthorizationOperation::MemoryReadVersion` and `AuthorizationOperation::MemoryReadAggregate` are real enum variants, and `crates/memory-runtime/src/evidence_verify.rs:33-49` maps both, as well as `MemoryListChanges`, to `FenceOperation::Read`. Do not relabel a content read as `MemoryListChanges` merely to reuse its evidence.
+
+For `read_verified`, D MUST execute `ensure_restore_activated()` / authoritative `RESTORE_FENCED` admission before `read_memory`, `read_revision`, or `read_content_trust`, and MUST keep the gate observation, all three content/trust reads, ownership/scope checks, and response construction within one SQLite transaction or equivalent serialized read snapshot. Any fenced, unknown, corrupt, unavailable, or concurrently activated restore state MUST abort the whole response: no content, provenance, trust/taint, candidate metadata, or partial result may escape. The same snapshot rule applies to `search_candidates` when it follows `list_changes` with per-record memory/revision/trust reads.
+
 ### D — canonical storage and restore gate
 
 1. D MUST accept protected production change enumeration only from the runtime-owned verified-read path. Direct unverified BMCP-to-SQLite access is prohibited.
@@ -145,11 +151,17 @@ Binding invariants:
 - identity.permission_epoch MUST equal identity.authorization_evidence.permission_epoch().
 - The evidence principal and tenant MUST equal the authenticated identity principal_id and tenant_id.
 - The evidence scopes MUST exactly bind the canonical scopes carried by the authenticated identity for this operation; subset widening, scope union, implicit wildcard, or lossy normalization is forbidden.
-- The evidence operation MUST be MemoryListChanges for this read path.
+- For change enumeration, the evidence operation MUST be `MemoryListChanges`; for content reads, it MUST be the actual `MemoryReadVersion` or `MemoryReadAggregate` operation selected by the request semantics. The verifier maps each of these read operations to `FenceOperation::Read`.
 - The evidence is immutable for the lifetime of a request. No middleware, retry, replay handler, adapter, or storage layer may replace its epoch or authorization evidence after F verification.
 - The original AuthorizationEvidence object MUST be passed through the trusted call chain. Reconstructing it from principal/tenant/scope/epoch strings is prohibited.
 - Missing or mismatched fields fail closed at the boundary. A compatibility constructor that silently fills epoch/evidence, treats missing values as zero, or accepts legacy unauthenticated reads MUST NOT be introduced.
 - Credentials, tokens, cookies, raw authorization payloads, and secret material MUST never be included in audit records or protocol errors.
+
+### Persisted PermissionEpoch high-water — mandatory first phase
+
+The authoritative source MUST be durable and external to the process-local `PermissionEpochRegistry`. Its lookup and continuity interface MUST be keyed by the authenticated policy partition and issuer (the in-tree `PolicyDomain` itself contains tenant, grant_domain, and issuer; issuer remains an explicit authenticated partition dimension), and MUST return the persisted high-water `PermissionEpoch` together with the durable invalidation sequence/watermark needed to prove continuity. The interface MUST atomically establish: (a) exact policy-domain/issuer binding; (b) no sequence gap, replay gap, partition gap, or unavailable authority; (c) non-regressing epoch and sequence progression; and (d) the evidence epoch is current at the admission cut. A process-local cache or `PermissionEpochRegistry` result may assist sequencing but MUST NOT substitute for this persisted authority.
+
+The end-to-end stage order is normative and applies before any fence evaluation: **resolve and validate the persisted PermissionEpoch high-water first; only after it succeeds may the orchestrator call `ForgetFenceEvidence::issue`; only after issuance may it call `VerifiedReadAuthority::verify`; only after F succeeds may D evaluate restore admission and read data**. An expired, ahead-of-authority, mismatched, gapped, or unprovable epoch MUST stop the pipeline before `ForgetFenceEvidence::issue` can inspect/short-circuit on Active or Unknown fence state. The current `ForgetFenceEvidence::issue` API itself evaluates the effective fence before minting evidence, so callers MUST NOT invoke it before this first phase; the post-unfreeze API/orchestration MUST make that ordering structurally enforceable rather than relying on call-site convention.
 
 ### Relationship to Issue #3101 — PermissionEpoch revocation stream
 
@@ -216,7 +228,7 @@ The internal evaluation order for these three conditions is fixed:
 2. **ForgetFence currentness** — only a known Inactive state admits. Active, Completed, Unknown, unavailable, or a fence activated before the admission boundary rejects.
 3. **Restore admission** — only READ_ACTIVE admits. RESTORE_FENCED, UNKNOWN, incomplete activation, or an unprovable activation witness rejects.
 
-This order follows the current VerifiedReadAuthority::verify implementation, which compares epochs at evidence_verify.rs:117-128 before checking ForgetFenceState at :130-140. The storage restore gate is later in D and is therefore reached only after F verification succeeds. The order is a deterministic internal decision rule; it MUST NOT be exposed as a resource-existence or cursor side channel.
+This end-to-end order is a required future orchestration invariant, not a property currently guaranteed by `VerifiedReadAuthority::verify`. The inspected `crates/memory-runtime/src/evidence_verify.rs:117-140` compares only the three evidence epochs with one another, then evaluates the ForgetFence state; it does not read or compare a persisted policy-domain high-water. `crates/memory-authorization/src/epoch_registry.rs:89-94` explicitly defines `PermissionEpochRegistry` as process-local and not durable authorization authority. In addition, `crates/memory-runtime/src/evidence.rs:69-93` shows `ForgetFenceEvidence::issue` evaluates the effective fence and may reject Active/Unknown before `verify` is ever called. Therefore epoch-first MUST be enforced across the entire pipeline: persisted high-water/continuity check → `ForgetFenceEvidence::issue` → `VerifiedReadAuthority::verify` (including its evidence-equality and fence checks) → D restore gate. The current verifier’s internal equality-before-fence ordering alone does not close this gap. This deterministic order MUST NOT be exposed as a resource-existence or cursor side channel.
 
 | Scenario | Internal decision | Required classification | Public result |
 |---|---|---|---|
@@ -294,6 +306,10 @@ The following is a required implementation register, not a report of completed c
 | D-3129-09 | crates/bmcp-server/src/memory_read.rs — MemoryReadPortError and tool_error_text | Map internal denials to non-disclosing stable tool results while preserving error-layer separation. |
 | D-3129-10 | crates/memory-authorization/src/epoch_registry.rs and crates/memory-authorization/src/forget_fence.rs — PermissionEpochRegistry, ForgetFenceState | Integrate the #3101 authoritative epoch high-water and #3114 fence currentness at the read admission cut; no stale cache fallback. |
 
+| D-3129-11 | Persisted authorization authority boundary; `PolicyDomain` in crates/memory-authorization/src/epoch_registry.rs:14-30 and process-local `PermissionEpochRegistry` at :89-94 | Define/integrate a durable high-water and continuity interface keyed by authenticated `(policy_domain, issuer)`; verify exact domain binding, contiguous invalidation sequence, monotonic epoch/high-water, and fail closed on gaps/unavailability. This persisted check is the first read-admission phase and MUST precede fence evidence issuance. |
+| D-3129-12 | crates/memory-runtime/src/evidence.rs:69-93 — `ForgetFenceEvidence::issue` | Reorder the full pipeline so persisted PermissionEpoch high-water is proven before this method is called; prevent Active/Unknown fence short-circuit from outranking an expired epoch. Make the precondition structurally enforced or explicitly pass an immutable epoch-currentness proof. |
+| D-3129-13 | crates/bmcp-server/src/sqlite_memory_read.rs:232-272 — `SqliteMemoryReadPort::read_verified` | Route content reads through the same H → F → D gate as `list_changes`; bind `MemoryReadVersion` / `MemoryReadAggregate` to `FenceOperation::Read`; gate before `read_memory`, `read_revision`, and `read_content_trust` and keep all reads in one transaction snapshot. |
+
 No row may be marked implemented, verified, or closed by this documentation PR.
 
 ## 9. Post-unfreeze verification matrix
@@ -325,6 +341,13 @@ The implementation PR MUST add tests for every row below. Unit tests alone are i
 | V-21 | Audit event is emitted for each negative path | Required internal fields present; no credentials/content/raw resource IDs; public response remains non-disclosing. |
 | V-22 | Error mapping across transport, JSON-RPC, tool, runtime, and storage boundaries | Error layers remain distinct; no protected denial becomes Invalid Params or existence-revealing NotFound. |
 
+| V-23 | AuthorizationEvidence, ForgetFenceEvidence, and CommitEvidence carry mutually equal epochs, but that epoch is below the durable high-water; ForgetFence is Active and/or restore is RESTORE_FENCED | Durable epoch-first check rejects as expired before `ForgetFenceEvidence::issue`, `VerifiedReadAuthority::verify` fence-state evaluation, or D restore admission; no fence/restore/data result is observable. |
+| V-24 | Same mutually equal evidence epochs are stale against durable high-water; ForgetFence is Unknown or its authority is unavailable | Reject on the durable PermissionEpoch phase first; do not let `ForgetFenceEvidence::issue` return FenceUnknown/FenceUnavailable ahead of the epoch result. |
+| V-25 | `read_verified` request has stale or mismatched permission_epoch, including equal evidence epochs that are stale against durable high-water | Reject before any content read; no `read_memory`, `read_revision`, or `read_content_trust` call and no response metadata. |
+| V-26 | `read_verified` with ForgetFence Active, Unknown, Completed, or unavailable | Fail closed through verified authority; no content/trust/provenance or partial response. |
+| V-27 | `read_verified` with RESTORE_FENCED, missing/corrupt/UNKNOWN restore state, or invalid activation witness | Same-transaction restore gate rejects before the first content read; zero content/trust/provenance/metadata leakage. |
+| V-28 | Restore fence activates concurrently between F verification and, or during, `read_verified` content reads | Transaction/serialization boundary orders the read wholly before activation or rejects it; on rejection no content, trust, taint, provenance, candidate ID, or partial response escapes. |
+
 ## 10. Acceptance criteria and change boundary
 
 This contract is complete only when all of the following remain true:
@@ -339,3 +362,5 @@ This contract is complete only when all of the following remain true:
 8. This pure-architecture PR changes exactly the three new documentation files named by its bilingual counterpart metadata and no source, CI, workflow, issue, or pre-existing contract file.
 
 ---
+9. A durable PermissionEpoch high-water and continuity check keyed by the authenticated policy-domain/issuer partition is the first end-to-end admission phase. It MUST complete before `ForgetFenceEvidence::issue` or any ForgetFence evaluation; process-local `PermissionEpochRegistry` is not authoritative.
+10. `read_verified` content access follows H → F → D using the actual `MemoryReadVersion` / `MemoryReadAggregate` authorization operation mapped to `FenceOperation::Read`; `ensure_restore_activated()` / `RESTORE_FENCED` admission precedes `read_memory`, `read_revision`, and `read_content_trust` within one transaction snapshot, with zero leakage on any failure.

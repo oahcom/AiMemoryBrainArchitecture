@@ -41,7 +41,7 @@ document_metadata:
     en: "docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     zh-CN: null
 ---
-- Source revision: `939d81ddd9ab09c7aff8f7413be0c775f40992e8`
+- Source revision: `c3fb86f50a0d0f0af1284061f23b448313de13b9`
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -114,6 +114,12 @@ document_metadata:
 6. 只有 F 验证成功后才能调用 storage。BMCP 生产代码 MUST NOT 直接构造或调用 SqliteMemoryStorage::list_changes。
 7. storage adapter MUST 保持在 backend-neutral storage port 之后。memory-storage-sqlite MUST NOT 反向依赖 memory-runtime 形成 crate 循环；verified orchestration 负责向下调用并传递 storage race check 所需的已验证快照维度。
 
+### 内容/版本读取——同等的 F → D 门控
+
+`SqliteMemoryReadPort::read_verified` 是受保护的生产内容读取路径，并非通过门控后的便利步骤。实读 `crates/bmcp-server/src/sqlite_memory_read.rs:232-272` 可见其直接调用 `read_memory`、`read_revision` 和 `read_content_trust`；因此，这三项调用都 MUST 只能在与变更枚举相同的 runtime-owned `VerifiedReadAuthority` 准入成功后执行。请求 MUST 携带与实际语义相符的授权 operation：真实枚举包含 `AuthorizationOperation::MemoryReadVersion` 和 `AuthorizationOperation::MemoryReadAggregate`，且 `crates/memory-runtime/src/evidence_verify.rs:33-49` 将二者以及 `MemoryListChanges` 都映射为 `FenceOperation::Read`。禁止为了复用证据而将内容读取错误标记为 `MemoryListChanges`。
+
+对 `read_verified`，D MUST 在 `read_memory`、`read_revision` 或 `read_content_trust` 之前执行 `ensure_restore_activated()` / 权威 `RESTORE_FENCED` 准入，并 MUST 将门控观察、全部三项内容/信任读取、ownership/scope 检查和响应构造保持在同一个 SQLite 事务或等价的串行化读取快照中。任何 fenced、unknown、损坏、不可用或并发激活的恢复状态都 MUST 中止整个响应：不得泄漏 content、provenance、trust/taint、candidate metadata 或部分结果。`search_candidates` 在 `list_changes` 后逐条读取 memory/revision/trust 时也适用相同快照规则。
+
 ### D — canonical storage 与恢复门控
 
 1. D 仅允许 runtime 所拥有的已验证读取路径执行受保护的生产变更枚举。禁止 BMCP 直接、未经验证地访问 SQLite。
@@ -140,11 +146,17 @@ document_metadata:
 - identity.permission_epoch MUST 等于 identity.authorization_evidence.permission_epoch()。
 - 证据 principal 和 tenant MUST 分别等于已认证身份 principal_id、tenant_id。
 - 证据 scopes MUST 与该操作下已认证身份的 canonical scopes 精确绑定；禁止子集扩权、scope 合并、隐式通配符或有损规范化。
-- 本读取路径的证据 operation MUST 为 MemoryListChanges。
+- 变更枚举的证据 operation MUST 为 `MemoryListChanges`；内容读取 MUST 使用请求语义实际选择的 `MemoryReadVersion` 或 `MemoryReadAggregate`。verifier 会将这些读取 operation 分别映射为 `FenceOperation::Read`。
 - 请求生命周期内证据不可变。middleware、retry、replay handler、adapter、storage 在 F 验证后均不得替换 epoch 或 authorization evidence。
 - 必须透传原始 AuthorizationEvidence 对象。禁止从 principal/tenant/scope/epoch 字符串重建。
 - 边界缺失或不匹配必须 fail-closed。禁止引入静默填充 epoch/evidence、将缺失视为零或接受旧式未认证读取的兼容构造器。
 - 凭据、token、cookie、原始授权载荷和密钥材料 MUST NOT 写入审计或协议错误。
+
+### 持久化 PermissionEpoch high-water——强制第一阶段
+
+权威 source MUST 持久化，且 MUST 独立于进程内 `PermissionEpochRegistry`。其查询与连续性接口 MUST 以经过认证的 policy partition 和 issuer 为键（仓库中的 `PolicyDomain` 本身包含 tenant、grant_domain 和 issuer；issuer 仍须作为显式认证的分区维度），并返回持久化 high-water `PermissionEpoch` 以及证明连续性所需的持久化 invalidation sequence/watermark。接口 MUST 原子证明：(a) policy-domain/issuer 精确绑定；(b) 不存在 sequence gap、replay gap、partition gap 或权威不可用；(c) epoch 与 sequence 单调不回退；(d) 证据 epoch 在准入切面仍然 current。进程内缓存或 `PermissionEpochRegistry` 结果可以辅助序列处理，但 MUST NOT 替代持久化权威。
+
+端到端阶段顺序属于规范性要求，并适用于任何 ForgetFence 评估之前：**首先解析并校验持久化 PermissionEpoch high-water；只有成功后才允许调用 `ForgetFenceEvidence::issue`；只有签发成功后才允许调用 `VerifiedReadAuthority::verify`；只有 F 成功后 D 才能评估恢复准入并读取数据**。过期、超前于权威、不匹配、存在 gap 或无法证明 current 的 epoch MUST 在流水线中止，且不得先让 `ForgetFenceEvidence::issue` 检查/短路 Active 或 Unknown fence。当前 `ForgetFenceEvidence::issue` API 本身会在 mint evidence 前评估 effective fence，因此调用方 MUST NOT 在第一阶段前调用它；解冻后的 API/编排 MUST 从结构上强制该顺序，而不是依赖调用点约定。
 
 ### 与 Issue #3101 — PermissionEpoch 撤销流的关系
 
@@ -211,7 +223,7 @@ storage adapter MUST 提供权威恢复准入状态，至少包含：
 2. **ForgetFence 当前性**：只有已知 Inactive 才允许。Active、Completed、Unknown、不可用，或准入边界前已激活的 fence 均拒绝。
 3. **恢复准入**：只有 READ_ACTIVE 允许。RESTORE_FENCED、UNKNOWN、激活不完整或 activation witness 无法证明均拒绝。
 
-该顺序与当前 VerifiedReadAuthority::verify 实现一致：evidence_verify.rs:117-128 先比较 epoch，随后在 :130-140 检查 ForgetFenceState。storage 恢复门控位于 D，因此只有 F 验证成功后才会到达。该顺序是内部确定性决策规则，MUST NOT 对外暴露为资源存在性或 cursor 侧信道。
+该端到端顺序是未来编排必须满足的不变量，并非当前 `VerifiedReadAuthority::verify` 已保证的属性。实读 `crates/memory-runtime/src/evidence_verify.rs:117-140` 仅比较三类证据彼此的 epoch，然后评估 ForgetFence state；它没有读取或比较持久化 policy-domain high-water。`crates/memory-authorization/src/epoch_registry.rs:89-94` 明确声明 `PermissionEpochRegistry` 仅为进程内模型，不是持久化授权权威。此外，`crates/memory-runtime/src/evidence.rs:69-93` 表明 `ForgetFenceEvidence::issue` 会先评估 effective fence，可能在 `verify` 被调用前就因 Active/Unknown 而拒绝。因此 epoch-first MUST 在整个流水线强制执行：持久化 high-water/连续性校验 → `ForgetFenceEvidence::issue` → `VerifiedReadAuthority::verify`（包括其证据相等性与 fence 检查）→ D 恢复门控。当前 verifier 内部先比较证据 epoch 再检查 fence，并不能单独闭合此缺口。该确定性顺序 MUST NOT 对外暴露为资源存在性或 cursor 侧信道。
 
 | 场景 | 内部决策 | 必须分类 | 公开结果 |
 |---|---|---|---|
@@ -289,6 +301,10 @@ storage adapter MUST 提供权威恢复准入状态，至少包含：
 | D-3129-09 | crates/bmcp-server/src/memory_read.rs — MemoryReadPortError、tool_error_text | 将内部拒绝映射为不泄漏的稳定工具结果，同时保留错误层级区分。 |
 | D-3129-10 | crates/memory-authorization/src/epoch_registry.rs、crates/memory-authorization/src/forget_fence.rs — PermissionEpochRegistry、ForgetFenceState | 在读取准入切面集成 #3101 权威 epoch high-water 和 #3114 fence 当前性；不得回退旧缓存。 |
 
+| D-3129-11 | 持久化授权权威边界；`crates/memory-authorization/src/epoch_registry.rs:14-30` 的 `PolicyDomain` 与 :89-94 的进程内 `PermissionEpochRegistry` | 定义/集成以认证 `(policy_domain, issuer)` 为键的持久化 high-water 与连续性接口；验证精确域绑定、连续 invalidation sequence、epoch/high-water 单调性，并在 gap/不可用时 fail-closed。该持久化检查是读取准入第一阶段，MUST 先于 fence evidence 签发。 |
+| D-3129-12 | `crates/memory-runtime/src/evidence.rs:69-93` — `ForgetFenceEvidence::issue` | 重排完整流水线，确保调用本方法前已证明持久化 PermissionEpoch high-water；防止 Active/Unknown fence 短路优先于过期 epoch。通过结构强制前置条件，或显式传入不可变的 epoch-currentness proof。 |
+| D-3129-13 | `crates/bmcp-server/src/sqlite_memory_read.rs:232-272` — `SqliteMemoryReadPort::read_verified` | 将内容读取路由到与 `list_changes` 相同的 H → F → D 门控；将 `MemoryReadVersion` / `MemoryReadAggregate` 绑定到 `FenceOperation::Read`；在 `read_memory`、`read_revision`、`read_content_trust` 前门控，并在同一事务快照中完成全部读取。 |
+
 本 PR 不得将任何一项标记为 implemented、verified 或 closed。
 
 ## 9. 解冻后验证矩阵
@@ -320,6 +336,13 @@ storage adapter MUST 提供权威恢复准入状态，至少包含：
 | V-21 | 每条负向路径发出审计事件 | 内部必需字段完整；无凭据/内容/原始资源 ID；公开响应不泄漏。 |
 | V-22 | transport、JSON-RPC、tool、runtime、storage 边界错误映射 | 错误层级保持区分；受保护拒绝不变成 Invalid Params 或泄漏存在性的 NotFound。 |
 
+| V-23 | AuthorizationEvidence、ForgetFenceEvidence、CommitEvidence 的 epoch 彼此相等，但低于持久化 high-water；ForgetFence 为 Active 和/或恢复为 RESTORE_FENCED | 持久化 epoch-first 检查必须在 `ForgetFenceEvidence::issue`、`VerifiedReadAuthority::verify` 的 fence-state 评估及 D 恢复准入前以过期拒绝；不得观察到 fence/restore/data 结果。 |
+| V-24 | 三类证据 epoch 彼此相等但相对持久化 high-water 已过期；ForgetFence 为 Unknown 或其 authority 不可用 | 首先由持久化 PermissionEpoch 阶段拒绝；不得让 `ForgetFenceEvidence::issue` 的 FenceUnknown/FenceUnavailable 抢先于 epoch 结果。 |
+| V-25 | `read_verified` 请求的 permission_epoch 过期或不匹配，包括三类证据彼此相等但相对持久化 high-water 已过期 | 在任何内容读取前拒绝；不得调用 `read_memory`、`read_revision` 或 `read_content_trust`，也不得返回响应 metadata。 |
+| V-26 | `read_verified` 遇到 ForgetFence Active、Unknown、Completed 或不可用 | 经 verified authority fail-closed；不得泄漏 content/trust/provenance 或部分响应。 |
+| V-27 | `read_verified` 遇到 RESTORE_FENCED、恢复状态缺失/损坏/UNKNOWN 或 activation witness 无效 | 同一事务恢复门控必须在首次内容读取前拒绝；content/trust/provenance/metadata 零泄漏。 |
+| V-28 | F 验证与 `read_verified` 内容读取之间或读取期间并发激活恢复围栏 | 事务/串行化边界确保读取完整排在激活前，或整体拒绝；拒绝时不得泄漏 content、trust、taint、provenance、candidate ID 或部分响应。 |
+
 ## 10. 验收标准与变更边界
 
 仅当以下条件全部成立时，本契约才算闭环：
@@ -332,3 +355,5 @@ storage adapter MUST 提供权威恢复准入状态，至少包含：
 6. #3101 继续拥有 PermissionEpoch 撤销流语义；#3114 继续拥有并发 Forget/Read/Replay 语义；本契约不取代任一主单。
 7. 第 8 节实施债务必须另行授权、实现，并由第 9 节测试验证后，才允许升级实现状态。
 8. 本纯架构 PR 仅新增双语 counterpart 元数据声明的三个文档文件，不修改源码、CI、workflow、Issue 或任何既有契约。
+9. 按认证 policy-domain/issuer 分区键查询的持久化 PermissionEpoch high-water 与连续性检查是端到端准入第一阶段。它 MUST 在 `ForgetFenceEvidence::issue` 或任何 ForgetFence 评估之前完成；进程内 `PermissionEpochRegistry` 不具备权威性。
+10. `read_verified` 内容访问 MUST 使用实际的 `MemoryReadVersion` / `MemoryReadAggregate` 授权 operation 映射到 `FenceOperation::Read`，并遵循 H → F → D；`ensure_restore_activated()` / `RESTORE_FENCED` 门控 MUST 在同一事务快照中先于 `read_memory`、`read_revision`、`read_content_trust`，任何失败均零泄漏。
