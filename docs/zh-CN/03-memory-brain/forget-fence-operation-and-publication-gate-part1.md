@@ -4,7 +4,7 @@ document_metadata:
   role: "design-specification"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -54,10 +54,10 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P1
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：f333d17d520658ec07ad95c85f99fbdaef384a66
+- 源文件版本：cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
 - 对应英文：[Part 1 — Forget Fence Atomicity, Producer Admission and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 1 部分，对应源文件第 1–5 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在，对应当前源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在，对应当前源文件版本 `cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示 canonical source artifact 已经缺失。
 - 覆盖源规范第 1–5 节
 
 ## 1. 规范性不变量

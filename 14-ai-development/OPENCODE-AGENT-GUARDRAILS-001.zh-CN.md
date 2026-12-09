@@ -5,7 +5,7 @@ document_metadata:
   role: "normative-standard"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "Repository Owner (@oahcom) — Architecture Governance"
       decision_date: "2026-12-09"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "ff660b35db2243a53754e3f44f12155067b464ff1b240551139453b5082895e8"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #3107 Owner Ratification — https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3107#issuecomment-7533570737"
         - "PR #2791 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2791"
