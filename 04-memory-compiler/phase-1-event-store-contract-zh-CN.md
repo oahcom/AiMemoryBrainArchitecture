@@ -85,14 +85,14 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 
 | 起始状态 | 触发条件 | 目标状态 / 结果 | 原子性与副作用规则 |
 | --- | --- | --- | --- |
-| `RECEIVED` | 获取序列化写事务，并检查幂等账本、Forget/Tombstone 索引及两个保留坐标 | `DEDUP_CHECKED` | Scope 已授权；尚未修改状态 |
-| `RECEIVED` | 写入准入等待超过配置争用预算，或提交前持久化 I/O 失败 | `APPEND_FAILED` | 发出 `STORAGE_BUSY_RETRYABLE`（写入争用）或 `STORAGE_IO_FAILURE`（持久化失败）；零 Receipt |
-| `DEDUP_CHECKED` | 键不存在、两个保留坐标均满足下界且无墓碑；原子插入与提交成功 | `DURABLY_APPENDED` | 单一原子写事务写入 Event + Receipt + Outbox + `commit_watermark` |
-| `DEDUP_CHECKED` | 键不存在，但持久化提交失败 | `APPEND_FAILED` | 原子回滚并返回 `STORAGE_IO_FAILURE`；`commit_watermark` 不变；零 Receipt |
-| `DEDUP_CHECKED` | 键已存在 + `payload_digest` 一致 + 无 Tombstone + 位于保留窗口内 | `DUPLICATE_REPLAYED` | 原样返回原 `AcceptedReceipt`；不新增 Outbox 记录 |
-| `DEDUP_CHECKED` | 键已存在 + `payload_digest` 不一致 + 无 Tombstone | `IDEMPOTENCY_CONFLICT` | 返回 `IDEMPOTENCY_CONFLICT` 拒绝；零状态变更 |
-| `DEDUP_CHECKED` | 原始键 watermark 或经证明的时间戳严格低于各自保留下界 | `IDEMPOTENCY_WINDOW_EXPIRED` | Fail-Closed 返回 `IDEMPOTENCY_WINDOW_EXPIRED`；存储**不得**静默重新追加 |
-| `DEDUP_CHECKED` | 键或事件已被权威 Forget Tombstone 覆盖 | `FORGOTTEN_TOMBSTONE` | 返回 `FORGOTTEN_TOMBSTONE` Fail-Closed 拒绝；零复活、零泄露 |
+| `RECEIVED` | Scope 授权失败 | `SCOPE_VIOLATION`（在去重前拒绝） | 在开启去重事务前 Fail-Closed；不查询、不追加、不签发 Receipt |
+| `RECEIVED` | Scope 授权成功；进入可串行化写事务 | `DEDUP_CHECKED` | 授权是优先级检查的第一步；尚未修改状态 |
+| `DEDUP_CHECKED` | 权威 Forget Tombstone 覆盖该键或事件 | `FORGOTTEN_TOMBSTONE` | Scope 授权之后的最高优先级；不比较摘要、不复活事件、不泄露 Payload |
+| `DEDUP_CHECKED` | 存在持久化已清理键墓碑，或适用的 watermark/时间戳坐标低于其对应的 `dedup_retention_lower_bound` 下界 | `IDEMPOTENCY_WINDOW_EXPIRED` | 在摘要比较或追加前拒绝；存储**不得**静默重新追加 |
+| `DEDUP_CHECKED` | **仅在检查 1–3 均通过后：**存在活跃且处于保留窗口内的键，且其 `payload_digest` 相同 | `DUPLICATE_REPLAYED` | 原样返回原 `AcceptedReceipt`；不新增 Outbox 记录 |
+| `DEDUP_CHECKED` | **仅在检查 1–3 均通过后：**存在活跃且处于保留窗口内的键，且其 `payload_digest` 不同 | `IDEMPOTENCY_CONFLICT` | 返回 `IDEMPOTENCY_CONFLICT` 拒绝；零状态变更 |
+| `DEDUP_CHECKED` | 不存在活跃、已清理或已遗忘的键；经证明的时间戳与下一个 watermark 均满足各自下界；原子追加提交成功 | `DURABLY_APPENDED`（`ACCEPTED`） | 在单一原子事务中新建持久追加：Event + Receipt + Outbox + `commit_watermark` |
+| `RECEIVED` | 授权后，写入准入等待超过配置争用预算 | `APPEND_FAILED` | 发出 `STORAGE_BUSY_RETRYABLE`；零 Receipt |
 | `DURABLY_APPENDED` | 序列化并发送确定性 `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt 携带不可变 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` |
 | `DURABLY_APPENDED` | 在调用方收到 Receipt 前发生进程崩溃或连接中断 | `DURABLY_APPENDED`（重试重入） | 调用方重试消费 `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` |
 | `DUPLICATE_REPLAYED` | 向已授权调用方返回原 `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt 字段逐项等价；保留原 `accepted_at` 与 `commit_watermark` |

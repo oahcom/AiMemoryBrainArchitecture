@@ -85,14 +85,14 @@ The ingress lifecycle comprises **4 progression states** on the happy path and *
 
 | From State | Trigger / Condition | Next State / Outcome | Atomicity & Side-Effect Rule |
 | --- | --- | --- | --- |
-| `RECEIVED` | Acquire a serialized write transaction and inspect the dedup ledger, Forget/Tombstone index, and both retention coordinates | `DEDUP_CHECKED` | Scope already authorized; no state mutated yet |
-| `RECEIVED` | Write-admission timeout (configured contention budget exceeded) or pre-commit durability I/O failure | `APPEND_FAILED` | Emit `STORAGE_BUSY_RETRYABLE` (write contention) or `STORAGE_IO_FAILURE` (durability failure); zero receipt |
-| `DEDUP_CHECKED` | Key absent, both retention coordinates satisfied, not tombstoned; atomic insert + commit succeeds | `DURABLY_APPENDED` | One atomic write transaction writes event + receipt + outbox + `commit_watermark` |
-| `DEDUP_CHECKED` | Key absent, durable commit fails | `APPEND_FAILED` | Atomic rollback; emit `STORAGE_IO_FAILURE`; `commit_watermark` unchanged; zero receipt |
-| `DEDUP_CHECKED` | Key present + identical `payload_digest` + not tombstoned + within retention window | `DUPLICATE_REPLAYED` | Return original `AcceptedReceipt` unchanged; zero new outbox rows |
-| `DEDUP_CHECKED` | Key present + differing `payload_digest` + not tombstoned | `IDEMPOTENCY_CONFLICT` | Reject with `IDEMPOTENCY_CONFLICT`; zero mutation |
-| `DEDUP_CHECKED` | Original key watermark or attested timestamp is strictly below its corresponding retention floor | `IDEMPOTENCY_WINDOW_EXPIRED` | Fail-closed with `IDEMPOTENCY_WINDOW_EXPIRED`; the store **MUST NOT** silently re-append |
-| `DEDUP_CHECKED` | Key/event covered by authoritative Forget Tombstone | `FORGOTTEN_TOMBSTONE` | Fail-closed with `FORGOTTEN_TOMBSTONE`; zero resurrection or payload leak |
+| `RECEIVED` | Scope authorization fails | `SCOPE_VIOLATION` (rejected before deduplication) | Fail closed before opening the deduplication transaction; no lookup, append, or receipt |
+| `RECEIVED` | Scope authorization succeeds; enter the serialized write transaction | `DEDUP_CHECKED` | Authorization is the first precedence check; no state mutated yet |
+| `DEDUP_CHECKED` | An authoritative Forget Tombstone covers the key or event | `FORGOTTEN_TOMBSTONE` | Highest precedence after Scope authorization; reject without digest comparison, resurrection, or payload disclosure |
+| `DEDUP_CHECKED` | A durable pruned-key tombstone exists, or the applicable watermark/timestamp coordinate is below its corresponding `dedup_retention_lower_bound` floor | `IDEMPOTENCY_WINDOW_EXPIRED` | Reject before digest comparison or append; the store **MUST NOT** silently re-append |
+| `DEDUP_CHECKED` | **Only after checks 1–3 pass:** an active in-window key exists and its `payload_digest` matches | `DUPLICATE_REPLAYED` | Return the original `AcceptedReceipt` unchanged; no new outbox row |
+| `DEDUP_CHECKED` | **Only after checks 1–3 pass:** an active in-window key exists and its `payload_digest` differs | `IDEMPOTENCY_CONFLICT` | Reject with `IDEMPOTENCY_CONFLICT`; zero mutation |
+| `DEDUP_CHECKED` | No active, pruned, or forgotten key exists; attested timestamp and next watermark both satisfy their respective floors; atomic append commits | `DURABLY_APPENDED` (`ACCEPTED`) | New durable append in one atomic transaction: event + receipt + outbox + `commit_watermark` |
+| `RECEIVED` | After authorization, write admission exceeds the configured contention budget | `APPEND_FAILED` | Emit `STORAGE_BUSY_RETRYABLE`; zero receipt |
 | `DURABLY_APPENDED` | Serialize and transmit deterministic `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt carries immutable `event_id`, `receipt_id`, `accepted_at`, `commit_watermark` |
 | `DURABLY_APPENDED` | Process crash or transport drop before caller receives receipt | `DURABLY_APPENDED` (re-entered on retry) | Caller retry consumes `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` |
 | `DUPLICATE_REPLAYED` | Return original `AcceptedReceipt` to authorized caller | `RECEIPT_ISSUED` | Byte-equivalent receipt fields; original `accepted_at` and `commit_watermark` preserved |
