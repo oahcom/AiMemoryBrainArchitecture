@@ -38,6 +38,12 @@ document_metadata:
 | `signer_key_id`、`signer_key_version` | 绑定至 Phase 1 `TrustedKey` 注册表中的 `ACTIVE` 密钥（见 `threat-model-and-adversarial-test-plan.md` §3） |
 | `pii_redaction_invariant` | 严禁记录原始已遗忘记忆明文、凭据或未脱敏用户机密 |
 
+### 1.1 审计台账写入不可用（Fail-Closed 契约）
+
+- **提交前落盘门禁（`AUDIT_UNAVAILABLE`）**：所有保护态 `ALLOW` 裁决、长期记忆特权写入（`TM-01`）、`PermissionEpoch` 演进（`DG-OPEN-01`）、密钥轮换/吊销、Forget 完成声明以及 `PolicyException` 审批/激活，必须（MUST）在状态提交或返回成功前将经签名的审计记录持久化落盘至仅追加台账。若审计台账不可用、不可写或持久化校验失败，操作必须（MUST）以 `AUDIT_UNAVAILABLE` fail-closed 中止，不得（MUST NOT）提交未审计状态或静默降级为尽力而为/纯内存日志。
+- **严格保持 `DENY` 不变**：审计台账写入不可用绝对不得（MUST NEVER）将 `DENY`（或 `UNKNOWN` / `Reopened`）裁决转为 `ALLOW`（或 `Confirmed` / `Completed`）；执行层必须保持 `DENY` 拒绝结果不变，并 fail-closed 上报 `AUDIT_UNAVAILABLE`。
+- **有界重试与幂等边界**：瞬态审计写入失败可（MAY）在有界重试预算内按不可变 `(event_id, canonical_digest)` 键重试，确保幂等去重既不篡改签名载荷/时间戳，也不产生重复逻辑台账记录；一旦有界重试预算耗尽，调用方必须（MUST）以 `AUDIT_UNAVAILABLE` fail-closed 失败返回。
+
 ## 2. `PolicyException` 审计扩展与 Fail-Closed 生命周期
 
 基线必填字段（精确操作/`TargetId`/`ScopeRef`/残留数据类别、未满足动作及技术不可行原因、原因码/法定依据与风险评估、类别审批矩阵、有效期/吊销条件、补偿控制及 `risk_owner`/`user_disclosure`）由 `global-forget-target-inventory-and-completion-evidence.md` §11 单源定义，本文原样继承不重复展开，仅补充审计台账密码学绑定与 fail-closed 生命周期约束：
@@ -66,5 +72,7 @@ document_metadata:
 | `AUD-EXC-04` | 将 `ApprovedRetentionException` 目标标记为 `PhysicalErasureComplete` 或无条件 `Completed` | 拒绝（`DENY_MUTUALLY_EXCLUSIVE_OUTCOME`） | `NOT RUN` |
 | `AUD-EXC-05` | 适配器返回 `UNSUPPORTED` 或 `UNKNOWN` 且无有效 `PolicyException` | 目标保持 `Unknown`；阻断完成判定 | `NOT RUN` |
 | `AUD-EXC-06` | 为 Forget / 吊销 / 拒绝产出审计记录 | 含 RFC 8785 JCS 摘要、`signer_key_id`、`key_version`，且零已遗忘明文/机密 | `NOT RUN` |
+| `AUD-EXC-07` | 保护态 `ALLOW`、特权写入（`TM-01`）或 `PolicyException` 激活期间审计台账不可用 | 在状态提交前以 `AUDIT_UNAVAILABLE` fail-closed 中止；有界重试按不可变 `(event_id, canonical_digest)` 幂等去重 | `NOT RUN` |
+| `AUD-EXC-08` | `DENY` 裁决期间审计台账不可用 | 裁决严格保持 `DENY`（不得转为 `ALLOW`），并 fail-closed 上报 `AUDIT_UNAVAILABLE` | `NOT RUN` |
 
 **责任 Owner**：审计与 `PolicyException` 策略 -> Owner I / Architecture Owner（`PROPOSED` / `Draft`）；审计签名与密钥吊销执行 -> `CRATES/memory-authorization`（`OPEN`，阻塞 `MO-2`）；法律保留/留存审批 -> Legal / Privacy Officer 与 Risk Owner。

@@ -38,6 +38,12 @@ All security-critical decisions—authorization grants/denials, privileged long-
 | `signer_key_id`, `signer_key_version` | Bound to an `ACTIVE` Phase 1 `TrustedKey` (`threat-model-and-adversarial-test-plan.md` §3) |
 | `pii_redaction_invariant` | Zero raw forgotten memory plaintext, credentials, or unredacted user secrets |
 
+### 1.1 Audit Ledger Write Unavailability (Fail-Closed Contract)
+
+- **Pre-Commit Durability Gate (`AUDIT_UNAVAILABLE`)**: Every protected-state `ALLOW` decision, privileged long-term memory write (`TM-01`), `PermissionEpoch` transition (`DG-OPEN-01`), key rotation/revocation, Forget completion claim, and `PolicyException` approval or activation MUST durably persist its signed audit record to the append-only ledger before committing state or returning success. If the audit ledger is unavailable, unwritable, or fails durability verification, the operation MUST abort fail-closed with `AUDIT_UNAVAILABLE` and MUST NOT commit un-audited state or silently degrade to best-effort/in-memory-only logging.
+- **Strict `DENY` Preservation**: Audit ledger write unavailability MUST NEVER convert a `DENY` (or `UNKNOWN` / `Reopened`) decision into `ALLOW` (or `Confirmed` / `Completed`). Enforcement MUST keep the `DENY` outcome intact while signaling `AUDIT_UNAVAILABLE` fail-closed.
+- **Bounded Retry & Idempotency Boundary**: Transient audit-write failures MAY execute a bounded retry budget keyed by immutable `(event_id, canonical_digest)` so idempotent retries neither mutate the signed payload/timestamp nor produce duplicate logical ledger entries. Once the bounded retry budget is exhausted, the caller MUST fail closed with `AUDIT_UNAVAILABLE`.
+
 ## 2. `PolicyException` Audit Extension and Fail-Closed Lifecycle
 
 Normative baseline fields (exact operation/`TargetId`/`ScopeRef`/residual data class, unmet requirement & impossibility, rationale/legal basis & risk assessment, class-specific approval matrix, validity/revocation bounds, compensating controls, and `risk_owner`/`user_disclosure`) are defined once in `global-forget-target-inventory-and-completion-evidence.md` §11 and inherited verbatim without duplication. This specification adds the audit-ledger cryptographic bindings and fail-closed lifecycle rules:
@@ -66,5 +72,7 @@ Normative baseline fields (exact operation/`TargetId`/`ScopeRef`/residual data c
 | `AUD-EXC-04` | Label `ApprovedRetentionException` target as `PhysicalErasureComplete` or unconditional `Completed` | Rejected (`DENY_MUTUALLY_EXCLUSIVE_OUTCOME`) | `NOT RUN` |
 | `AUD-EXC-05` | Adapter returns `UNSUPPORTED` or `UNKNOWN` without active `PolicyException` | Target remains `Unknown`; completion blocked | `NOT RUN` |
 | `AUD-EXC-06` | Audit record emitted for Forget / revocation / denial | Contains RFC 8785 JCS digest, `signer_key_id`, `key_version`, zero raw forgotten plaintext/secrets | `NOT RUN` |
+| `AUD-EXC-07` | Audit ledger unavailable during protected `ALLOW`, privileged write (`TM-01`), or `PolicyException` activation | Operation aborts fail-closed with `AUDIT_UNAVAILABLE` before state commit; bounded retries deduplicate by immutable `(event_id, canonical_digest)` | `NOT RUN` |
+| `AUD-EXC-08` | Audit ledger unavailable during a `DENY` decision | Decision remains strictly `DENY` (MUST NOT flip to `ALLOW`) and surfaces `AUDIT_UNAVAILABLE` fail-closed | `NOT RUN` |
 
 **Owners**: Audit & `PolicyException` policy -> Owner I / Architecture Owner (`PROPOSED` / `Draft`); audit signing & key-revocation enforcement -> `CRATES/memory-authorization` (`OPEN`, blocking `MO-2`); legal-hold/retention approvals -> Legal / Privacy Officer & Risk Owner.
