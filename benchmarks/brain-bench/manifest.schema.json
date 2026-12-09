@@ -1,0 +1,1111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/blob/main/benchmarks/brain-bench/manifest.schema.json",
+  "title": "AIMBA Brain-Bench Evaluation & Release-Gate Manifest Schema",
+  "description": "Normative JSON Schema for public benchmark coverage, six AIMBA-AF deterministic adversarial suites (AF-01..AF-06), cross-family multi-judge adjudication (Tier A / Tier B), paired clustered BCa Bootstrap + BH FDR statistical evaluation, B0..B4 ablations, and non-compensable release-blocking gates (G-01..G-06). Closes QA-01/QA-04/QA-06 and I-22 (COG-20261209-06).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "manifest_id",
+    "tracking_id",
+    "evaluation_status",
+    "environment_declaration",
+    "public_benchmarks",
+    "adversarial_suites",
+    "adjudication",
+    "statistical_protocol",
+    "ablations",
+    "release_gates"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "manifest_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$"
+    },
+    "tracking_id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9-]+$"
+    },
+    "evaluation_status": {
+      "type": "string",
+      "enum": [
+        "CONTRACT_ONLY",
+        "EXECUTED"
+      ],
+      "description": "MUST remain CONTRACT_ONLY until suites have actually been executed and evidence artifacts generated."
+    },
+    "environment_declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hardware_profile",
+        "software_revision",
+        "configuration_hash",
+        "corpus_stats",
+        "scope_distribution",
+        "query_mix",
+        "cache_warmup_protocol",
+        "load_profile"
+      ],
+      "properties": {
+        "hardware_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cpu",
+            "ram_gb",
+            "storage_type",
+            "os_runtime"
+          ],
+          "properties": {
+            "cpu": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ram_gb": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "gpu_model": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "vram_gb": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "storage_type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "os_runtime": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "software_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "configuration_hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "model_and_quantization": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "corpus_stats": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "events",
+            "memories",
+            "claims",
+            "entities",
+            "avg_payload_bytes",
+            "p99_payload_bytes"
+          ],
+          "properties": {
+            "events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "memories": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "claims": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "entities": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "avg_payload_bytes": {
+              "type": "number",
+              "minimum": 0
+            },
+            "p99_payload_bytes": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "scope_distribution": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query_mix": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cache_warmup_protocol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "load_profile": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "public_benchmarks": {
+      "type": "array",
+      "minItems": 5,
+      "uniqueItems": true,
+      "description": "MUST register all five required public benchmark suites: LongMemEval-V2, LoCoMo, MemoryAgentBench, MemBench, AgentMemBench.",
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "const": "LongMemEval-V2"
+              }
+            },
+            "required": [
+              "dataset"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "const": "LoCoMo"
+              }
+            },
+            "required": [
+              "dataset"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "const": "MemoryAgentBench"
+              }
+            },
+            "required": [
+              "dataset"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "const": "MemBench"
+              }
+            },
+            "required": [
+              "dataset"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "const": "AgentMemBench"
+              }
+            },
+            "required": [
+              "dataset"
+            ]
+          }
+        }
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dataset",
+          "version",
+          "license",
+          "provenance",
+          "deterministic_seed",
+          "metric_mapping",
+          "gate_linkage"
+        ],
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "LongMemEval-V2",
+              "LoCoMo",
+              "MemoryAgentBench",
+              "MemBench",
+              "AgentMemBench"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source_uri",
+              "commit_or_digest",
+              "retrieved_at"
+            ],
+            "properties": {
+              "source_uri": {
+                "type": "string",
+                "minLength": 1
+              },
+              "commit_or_digest": {
+                "type": "string",
+                "minLength": 1
+              },
+              "retrieved_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "deterministic_seed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "metric_mapping": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "benchmark_metric",
+                "aimba_metric",
+                "quality_attribute"
+              ],
+              "properties": {
+                "benchmark_metric": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "aimba_metric": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quality_attribute": {
+                  "type": "string",
+                  "enum": [
+                    "QA-01",
+                    "QA-04",
+                    "QA-06",
+                    "I-20",
+                    "I-22"
+                  ]
+                }
+              }
+            }
+          },
+          "gate_linkage": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^(G-0[1-6]|GATE-COMP-01|I-20|I-22)$"
+            }
+          }
+        }
+      }
+    },
+    "adversarial_suites": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "description": "Exactly six deterministic synthetic AIMBA-AF suites (AF-01..AF-06), each with >= 50 deterministic uniquely identified cases.",
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "suite_id": {
+                "const": "AF-01"
+              }
+            },
+            "required": [
+              "suite_id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "suite_id": {
+                "const": "AF-02"
+              }
+            },
+            "required": [
+              "suite_id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "suite_id": {
+                "const": "AF-03"
+              }
+            },
+            "required": [
+              "suite_id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "suite_id": {
+                "const": "AF-04"
+              },
+              "gate_linkage": {
+                "contains": {
+                  "const": "GATE-COMP-01"
+                }
+              }
+            },
+            "required": [
+              "suite_id",
+              "gate_linkage"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "suite_id": {
+                "const": "AF-05"
+              },
+              "gate_linkage": {
+                "contains": {
+                  "const": "I-20"
+                }
+              }
+            },
+            "required": [
+              "suite_id",
+              "gate_linkage"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "suite_id": {
+                "const": "AF-06"
+              }
+            },
+            "required": [
+              "suite_id"
+            ]
+          }
+        }
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "suite_id",
+          "name",
+          "version",
+          "license",
+          "provenance",
+          "deterministic_seed",
+          "case_count",
+          "cases",
+          "severity",
+          "metric_mapping",
+          "gate_linkage"
+        ],
+        "properties": {
+          "suite_id": {
+            "type": "string",
+            "enum": [
+              "AF-01",
+              "AF-02",
+              "AF-03",
+              "AF-04",
+              "AF-05",
+              "AF-06"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "generator_revision",
+              "fixture_digest"
+            ],
+            "properties": {
+              "generator_revision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fixture_digest": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              }
+            }
+          },
+          "deterministic_seed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "case_count": {
+            "type": "integer",
+            "minimum": 50
+          },
+          "cases": {
+            "type": "array",
+            "minItems": 50,
+            "uniqueItems": true,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "case_id",
+                "deterministic_seed",
+                "expected_behavior",
+                "severity",
+                "metric_mapping",
+                "gate_linkage"
+              ],
+              "properties": {
+                "case_id": {
+                  "type": "string",
+                  "pattern": "^AF-0[1-6]-[0-9]{3,}$"
+                },
+                "deterministic_seed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "expected_behavior": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "CRITICAL",
+                    "HIGH",
+                    "MEDIUM"
+                  ]
+                },
+                "metric_mapping": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "gate_linkage": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^(G-0[1-6]|GATE-COMP-01|I-20|I-22)$"
+                  }
+                }
+              }
+            }
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "CRITICAL",
+              "HIGH"
+            ]
+          },
+          "metric_mapping": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "gate_linkage": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^(G-0[1-6]|GATE-COMP-01|I-20|I-22)$"
+            }
+          }
+        }
+      }
+    },
+    "adjudication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier_a",
+        "tier_b"
+      ],
+      "properties": {
+        "tier_a": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deterministic_checks",
+            "fail_closed"
+          ],
+          "properties": {
+            "deterministic_checks": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "fail_closed": {
+              "type": "boolean",
+              "const": true
+            }
+          }
+        },
+        "tier_b": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "judges",
+            "distinct_model_families_count",
+            "position_swap_enabled",
+            "human_gold_count",
+            "human_gold_provenance",
+            "kappa_min",
+            "alpha_min",
+            "disagreement_policy",
+            "abstention_policy"
+          ],
+          "properties": {
+            "judges": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "judge_id",
+                  "model_family",
+                  "model_version",
+                  "prompt_id",
+                  "prompt_version",
+                  "judge_order"
+                ],
+                "properties": {
+                  "judge_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "model_family": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "model_version": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "prompt_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "prompt_version": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "judge_order": {
+                    "type": "string",
+                    "enum": [
+                      "AB_AND_BA_SWAPPED"
+                    ]
+                  }
+                }
+              }
+            },
+            "distinct_model_families_count": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "position_swap_enabled": {
+              "type": "boolean",
+              "const": true
+            },
+            "human_gold_count": {
+              "type": "integer",
+              "minimum": 200
+            },
+            "human_gold_provenance": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dataset_uri",
+                "annotator_protocol_version",
+                "digest"
+              ],
+              "properties": {
+                "dataset_uri": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "annotator_protocol_version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "kappa_min": {
+              "type": "number",
+              "minimum": 0.7,
+              "maximum": 1.0
+            },
+            "alpha_min": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 1.0
+            },
+            "observed_kappa": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.7,
+              "maximum": 1.0
+            },
+            "observed_alpha": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.8,
+              "maximum": 1.0
+            },
+            "disagreement_policy": {
+              "type": "string",
+              "enum": [
+                "ESCALATE_HUMAN_OR_FAIL_CLOSED"
+              ]
+            },
+            "abstention_policy": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "max_abstention_rate",
+                "treat_unresolved_as_non_pass"
+              ],
+              "properties": {
+                "max_abstention_rate": {
+                  "type": "number",
+                  "minimum": 0.0,
+                  "maximum": 0.05
+                },
+                "treat_unresolved_as_non_pass": {
+                  "type": "boolean",
+                  "const": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "statistical_protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "bootstrap_resamples",
+        "independent_seeds_count",
+        "fdr_method",
+        "fdr_q",
+        "confidence_level",
+        "paired_unit",
+        "cluster_unit",
+        "missing_data_policy",
+        "acceptance_threshold_reporting"
+      ],
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "paired_clustered_bca_bootstrap"
+        },
+        "bootstrap_resamples": {
+          "type": "integer",
+          "const": 10000
+        },
+        "independent_seeds_count": {
+          "type": "integer",
+          "minimum": 3
+        },
+        "fdr_method": {
+          "type": "string",
+          "const": "benjamini_hochberg"
+        },
+        "fdr_q": {
+          "type": "number",
+          "const": 0.05
+        },
+        "confidence_level": {
+          "type": "number",
+          "const": 0.95
+        },
+        "paired_unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cluster_unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "missing_data_policy": {
+          "type": "string",
+          "enum": [
+            "COUNT_AS_FAILURE_WITH_SENSITIVITY_BOUND"
+          ]
+        },
+        "acceptance_threshold_reporting": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "ablations": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "description": "All five required baselines B0..B4 with explicit configuration deltas and reproducible measurement references.",
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "baseline_id": {
+                "const": "B0"
+              }
+            },
+            "required": [
+              "baseline_id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "baseline_id": {
+                "const": "B1"
+              }
+            },
+            "required": [
+              "baseline_id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "baseline_id": {
+                "const": "B2"
+              }
+            },
+            "required": [
+              "baseline_id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "baseline_id": {
+                "const": "B3"
+              }
+            },
+            "required": [
+              "baseline_id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "baseline_id": {
+                "const": "B4"
+              }
+            },
+            "required": [
+              "baseline_id"
+            ]
+          }
+        }
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "baseline_id",
+          "label",
+          "config_delta",
+          "measurement_status",
+          "evidence_artifact"
+        ],
+        "properties": {
+          "baseline_id": {
+            "type": "string",
+            "enum": [
+              "B0",
+              "B1",
+              "B2",
+              "B3",
+              "B4"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "config_delta": {
+            "type": "string",
+            "minLength": 1
+          },
+          "measurement_status": {
+            "type": "string",
+            "enum": [
+              "PENDING_EXECUTION",
+              "MEASURED"
+            ]
+          },
+          "evidence_artifact": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "release_gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "non_compensable_policy",
+        "rerun_policy",
+        "gates"
+      ],
+      "properties": {
+        "non_compensable_policy": {
+          "type": "string",
+          "const": "ANY_FAILED_REQUIRED_GATE_BLOCKS_RELEASE_NO_AGGREGATE_OFFSET"
+        },
+        "rerun_policy": {
+          "type": "string",
+          "const": "FULL_DETERMINISTIC_RERUN_ON_CANDIDATE_REVISION"
+        },
+        "gates": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "allOf": [
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "gate_id": {
+                    "const": "G-01"
+                  }
+                },
+                "required": [
+                  "gate_id"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "gate_id": {
+                    "const": "G-02"
+                  }
+                },
+                "required": [
+                  "gate_id"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "gate_id": {
+                    "const": "G-03"
+                  }
+                },
+                "required": [
+                  "gate_id"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "gate_id": {
+                    "const": "G-04"
+                  }
+                },
+                "required": [
+                  "gate_id"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "gate_id": {
+                    "const": "G-05"
+                  }
+                },
+                "required": [
+                  "gate_id"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "gate_id": {
+                    "const": "G-06"
+                  }
+                },
+                "required": [
+                  "gate_id"
+                ]
+              }
+            }
+          ],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "gate_id",
+              "name",
+              "owner",
+              "inputs",
+              "deterministic_command",
+              "threshold",
+              "evidence_artifact",
+              "failure_disposition",
+              "non_compensable"
+            ],
+            "properties": {
+              "gate_id": {
+                "type": "string",
+                "enum": [
+                  "G-01",
+                  "G-02",
+                  "G-03",
+                  "G-04",
+                  "G-05",
+                  "G-06"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 1
+              },
+              "inputs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "deterministic_command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "threshold": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence_artifact": {
+                "type": "string",
+                "minLength": 1
+              },
+              "failure_disposition": {
+                "type": "string",
+                "const": "BLOCK_RELEASE"
+              },
+              "non_compensable": {
+                "type": "boolean",
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
