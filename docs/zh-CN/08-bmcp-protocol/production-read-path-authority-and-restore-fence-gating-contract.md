@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 789755959e7184019cd31a5989638b6a24fd42bd
+- Source revision: e72e22474f43f38b890cd83b259fd8677f88483c
 
 # 生产读取路径权威与恢复围栏门控契约
 
