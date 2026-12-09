@@ -50,8 +50,7 @@ document_metadata:
 
 ## Session role / use case
 
-- Role: `implementation_authoring`
-- Scope: Authoring and evidence registration for PR #3211 (`feat/issue-3202-quality-attributes-eval-gate`) closing the architecture evaluation contract for `QA-01`, `QA-04`, `QA-06`, and invariant `I-22` (public benchmarks, six deterministic `AIMBA-AF` adversarial suites `AF-01..AF-06`, cross-family multi-judge adjudication, statistical validity / `B0..B4` ablations, non-compensable release-blocking gates `G-01..G-06`, `brain-bench-manifest.schema.json` with exact-path hygiene admission, bilingual alignment, and `AID-2026-345/carrier-data.yaml` line re-pinning) for Issue #3202.
+- Role: `implementation_authoring`; scope: Issue #3202 / PR #3211 evaluation contract (`QA-01`, `QA-04`, `QA-06`, `I-22`), five public benchmarks, six `AIMBA-AF` suites, adjudication, statistics, `B0`..`B4`, `G-01`..`G-06`, schema, bilingual docs, and AID-2026-345 carrier pin.
 
 ## Session identity
 
@@ -59,27 +58,20 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 
 ## Work item and frozen baseline
 
-- Work Item ID: `AID-2027-086`
-- Repository: `oahcom/AiMemoryBrainArchitecture`
-- Pull Request: `#3211`
-- Related Issue: `#3202` (Issue AI-assisted work: `YES`)
-- Target base branch: `release/2026-12-09` (base SHA: `623e614410a6995f38c0100c528a1c03f0972445`)
-- Pre-evidence branch HEAD: `f98c4196f2d12a96c7db39ae628cc2ce2940a318`
+- Work Item: `AID-2027-086`; repository: `oahcom/AiMemoryBrainArchitecture`; PR: `#3211`; Issue: `#3202`.
+- Base: `release/2026-12-09` (`fc98208317c30dc2e1416e36141fbbb6b414864f`); pre-evidence HEAD: `f98c4196f2d12a96c7db39ae628cc2ce2940a318`.
 
 ## Actual AI input
 
-- Executed prompt snapshot: `14-ai-development/work-items/AID-2027-086/prompt-v1.md`
-- Prompt SHA-256: `e44b60df630f7a5c62a6ebbd640d1b47230d7c5a75cbf7616b89740f362a421f`
-- Prompt bytes: `1138`
-- Prompt Git blob SHA: `548538f9c6764d9504f937bb6c000a71a64abbf9`
-- Prompt provenance: `NOT_VERIFIED` (reconstructed task prompt snapshot recorded at evidence-registration time).
+- Snapshot: `14-ai-development/work-items/AID-2027-086/prompt-v1.md`.
+- SHA-256: `e44b60df630f7a5c62a6ebbd640d1b47230d7c5a75cbf7616b89740f362a421f`; bytes: `1138`; Git blob: `548538f9c6764d9504f937bb6c000a71a64abbf9`.
+- Provenance: `NOT_VERIFIED` (reconstructed prompt snapshot, not an independently verified original prompt receipt).
 
 ## AI-visible output
 
-- Updated `01-system-architecture/system-quality-attributes.md`, `docs/en/01-system-architecture/system-quality-attributes.md`, `docs/zh-CN/01-system-architecture/system-quality-attributes.md`, `01-system-architecture/schemas/brain-bench-manifest.schema.json`, `scripts/ci/check_repository_hygiene.py`, and `14-ai-development/work-items/AID-2026-345/carrier-data.yaml` (commits `33cd368c7`, `f98c4196f`).
-- Claimed `AID-2027-086` in A authority (`refs/heads/aid-claims/AID-2027-086`).
-- Registered `14-ai-development/work-items/AID-2027-086/{manifest.yaml,prompt-v1.md,session-evidence.md}` and updated `14-ai-development/work-items/INDEX.md`.
+- Updated the three quality-attributes documents, benchmark schema, repository-hygiene admission, AID-2026-345 carrier line pin, AID-2027-086 manifest/evidence, and Work Item index.
+- Recorded A-authority claim `refs/heads/aid-claims/AID-2027-086` and implementation commits `33cd368c7`, `f98c4196f`.
 
 ## Acceptance boundary
 
-Informative provenance record only. Does not constitute Owner approval, independent review, or merge authorization.
+Informative provenance only. `IMPLEMENTED` describes documentation implementation; review remains `PENDING`, approval remains Draft / unverified, and this record grants no Owner approval, independent acceptance, or merge authorization.

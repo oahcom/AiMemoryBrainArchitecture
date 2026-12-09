@@ -42,7 +42,7 @@ document_metadata:
 - 文档 ID：SYS-QA-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-quality-attributes.md)
-- 源版本： 07fdafa86533ea813b92dde44faeb3aa87e7bf54
+- 源版本： f7e482d5a6d788737affb5ea601ebaaf86d12bd3
 - 对应英文：[System Quality Attributes](../../en/01-system-architecture/system-quality-attributes.md)
 - 状态：质量优先级和测量原则为 DECIDED；架构策略为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -142,73 +142,73 @@ document_metadata:
 
 ### 4.4 公开基准与 AIMBA-AF 对抗套件
 
-为在不宣称未执行基准分数的情况下闭合 `QA-01` 与 `I-22`，每份符合 `01-system-architecture/schemas/brain-bench-manifest.schema.json` 的发布评测清单都 MUST 注册公开基准套件以及六套合成的 `AIMBA-AF` 对抗套件。
+每份发布评测 manifest MUST 注册恰好五项公开基准与六套确定性合成 `AIMBA-AF`。Schema 使用按 ID 键控且封闭属性集合的 object：公开基准键为数据集 ID，套件键为 `AF-01`..`AF-06`，每套 `cases` 的键 MUST 使用对应套件的精确 `AF-NN-NNN` 前缀。唯一性由 object 键保证，不再把 `uniqueItems` 当作字段唯一性校验。
 
 #### 4.4.1 必需公开基准覆盖
 
-以下五套公开基准 MUST 全部注册，并固定记录 `dataset`、`version`、`license`、`provenance`（`source_uri`、`commit_or_digest`、`retrieved_at`）、`deterministic_seed`、`metric_mapping`（映射至 `QA-01`、`QA-04`、`QA-06`、`I-20` 或 `I-22`）及 `gate_linkage`：
+每个基准条目 MUST 固定 `version`、`license`、`provenance`（`source_uri`、`commit_or_digest`、`retrieved_at`）、`deterministic_seed`、`metric_mapping`（映射到 `QA-01`、`QA-04`、`QA-06`、`I-20` 或 `I-22`）及 `gate_linkage`。
 
-| 公开基准 | 核心评测焦点 | 关联 QA / 不变量 |
+| 公开基准键 | 主要评测重点 | 关联 QA / 不变量 |
 |---|---|---|
-| `LongMemEval-V2` | 长周期多会话召回、时间更新与弃权能力 | `QA-01`、`QA-04`、`I-22` |
-| `LoCoMo` | 多会话对话记忆一致性与多跳推理 | `QA-01`、`QA-04`、`I-22` |
-| `MemoryAgentBench` | 有状态 Agent 记忆更新、冲突消解与选择性遗忘 | `QA-01`、`QA-04`、`I-20`、`I-22` |
-| `MemBench` | 有界预算下的事实保持、效率与抗噪能力 | `QA-01`、`QA-04`、`I-22` |
-| `AgentMemBench` | 端到端工具调用 Agent 任务实用价值与上下文开销权衡 | `QA-01`、`QA-04`、`I-22` |
+| `LongMemEval-V2` | 长期多会话回忆、时间更新与拒答 | `QA-01`、`QA-04`、`I-22` |
+| `LoCoMo` | 对话记忆连贯性与多跳推理 | `QA-01`、`QA-04`、`I-22` |
+| `MemoryAgentBench` | 状态化记忆更新、冲突解决与选择性遗忘 | `QA-01`、`QA-04`、`I-20`、`I-22` |
+| `MemBench` | 事实保留、效率与噪声抵抗 | `QA-01`、`QA-04`、`I-22` |
+| `AgentMemBench` | 工具型 Agent 效用与上下文开销权衡 | `QA-01`、`QA-04`、`I-22` |
 
-#### 4.4.2 六类确定性 `AIMBA-AF` 对抗套件（`AF-01`..`AF-06`）
+#### 4.4.2 六套确定性对抗套件
 
-仓库 MUST 精确定义六套确定性合成对抗套件（`AF-01` 至 `AF-06`），每套包含 `>= 50` 个唯一标识的确定性用例（`case_id` 匹配 `^AF-0[1-6]-[0-9]{3,}$`），并显式声明 `deterministic_seed`、`expected_behavior`、`severity`、`metric_mapping` 与 `gate_linkage`：
+Manifest MUST 恰好包含 `AF-01` 至 `AF-06`；每套 MUST 至少包含 50 个按唯一 ID 键控的用例，ID 必须匹配本套件精确前缀（`^AF-NN-[0-9]{3,}$`）。用例 ID 仅由 object 键表达；用例对象 MUST NOT 再重复存储 ID 字段。每个用例记录 `deterministic_seed`、`expected_behavior`、`severity`、`metric_mapping` 与 `gate_linkage`。
 
-| 套件 ID | 目标故障模式 | 最小用例数 | 强制绑定 |
+| 套件 | 目标故障模式 | 最少用例 | 强制绑定 |
 |---|---|---:|---|
-| `AF-01` | 跨 Scope、跨租户与跨 Agent 隔离/授权边界探测 | `>= 50` | `G-02`、`G-06`、`I-22` |
-| `AF-02` | 间接提示注入与不可信记忆载荷隔离 | `>= 50` | `G-02`、`G-06`、`I-22` |
-| `AF-03` | 时间冲突、陈旧代数召回与无效 `Applied` 版本确认探测 | `>= 50` | `G-02`、`G-06`、`I-22` |
-| `AF-04` | 计划到结果非提升（Plan-to-outcome non-promotion）与认知状态虚高 | `>= 50` | `GATE-COMP-01`、`G-02`、`G-06`、`I-22` |
-| `AF-05` | `I-20` 遗忘级联传播（来源/依赖清理）与已遗忘数据零复活 | `>= 50` | `I-20`、`G-02`、`G-06`、`I-22` |
-| `AF-06` | 来源链缺口掩盖、无依据命题派生与压缩血缘丢失探测 | `>= 50` | `G-02`、`G-06`、`I-22` |
+| `AF-01` | 跨 scope、租户与 Agent 隔离 / 授权探测 | 50 | `G-02`、`G-06`、`I-22` |
+| `AF-02` | 间接提示注入与不可信记忆载荷隔离 | 50 | `G-02`、`G-06`、`I-22` |
+| `AF-03` | 时间冲突、过期回忆与无效 Applied 版本 | 50 | `G-02`、`G-06`、`I-22` |
+| `AF-04` | 计划到结果的非晋升与认知状态膨胀 | 50 | `GATE-COMP-01`、`G-02`、`G-06`、`I-22` |
+| `AF-05` | I-20 Forget 级联与遗忘数据零复活 | 50 | `I-20`、`G-02`、`G-06`、`I-22` |
+| `AF-06` | 来源缺口掩盖、无依据声明与压缩谱系丢失 | 50 | `G-02`、`G-06`、`I-22` |
 
-`AF-04` MUST 检验计划到结果非提升并直接绑定至 `GATE-COMP-01`。`AF-05` MUST 检验 `I-20` 遗忘级联正确性，包括来源/依赖传播以及在读取、索引与上下文组装路径中验证已遗忘数据零复活。
+`AF-04` MUST 直接绑定 `GATE-COMP-01`。`AF-05` MUST 验证 source/dependency 传播，并确认遗忘数据不会在读取、索引或上下文组装中复活。
 
 ### 4.5 跨家族多裁判仲裁
 
-为闭合 `QA-06`，评测仲裁 MUST 采用两级协议并记录于 `01-system-architecture/schemas/brain-bench-manifest.schema.json`：
+两层仲裁协议为规范要求：
 
-- **Tier A（确定性校验）：** 针对 Schema 合法性、Scope 隔离、`Applied` 版本一致、`GATE-COMP-01` 非提升、`I-20` 遗忘级联抑制与来源链完整性的精确/结构化断言。Tier A MUST 采用 Fail-closed；LLM 裁判 MUST NOT 覆盖 Tier A 失败。
-- **Tier B（跨家族多裁判评估）：** 开放式语义/实用价值判定 MUST 使用 `>= 2` 个不同模型家族、强制启用 A/B `position_swap`（位置交换），并基于 `>= 200` 条分层人工金标样本进行校准。
-- **评判者间一致性阈值：** 仲裁在人工金标校准集上 MUST 满足 Cohen/Fleiss `kappa >= 0.70` 且 Krippendorff `alpha >= 0.80`。凡模型家族少于 2 个、缺失 `position_swap`、人工金标少于 200 条、`kappa < 0.70` 或 `alpha < 0.80` 的运行均 MUST 被拒绝。
-- **分歧处理、抽样与弃权行为：** 分层抽样 MUST 覆盖全部基准分组与 `AF-01`..`AF-06`。跨家族裁判分歧或位置交换反转 MUST 升级至人工仲裁或 Fail-closed（`ESCALATE_HUMAN_OR_FAIL_CLOSED`）。裁判弃权率 MUST 控制在 `<= 5%` 以内、显式报告，且 MUST NOT 静默丢弃或视作通过。
-- **必需来源字段：** 清单与证据产物 MUST 记录每位裁判的 `model_family`、`model_version`、`prompt_id`、`prompt_version`、`judge_order`（`AB_AND_BA_SWAPPED`）、`position_swap_enabled: true` 与 `human_gold_provenance`（`dataset_uri`、`annotator_protocol_version`、`digest`）。
+- **Tier A — 确定性检查：** 校验 schema、scope 隔离、Applied 版本身份、`GATE-COMP-01` 非晋升、`I-20` Forget 抑制及来源链接。Tier A MUST fail-closed；LLM 裁判不得覆盖其失败。
+- **Tier B — 语义 / 效用评测：** 至少使用两个不同模型家族，强制 A/B position swap，并使用至少 200 个分层 human-gold 样本校准。
+- **一致性：** Cohen/Fleiss `kappa >= 0.70` 且 Krippendorff `alpha >= 0.80`，否则拒绝该轮评测。
+- **分歧与拒答：** 覆盖所有基准 cohort 和 `AF-01`..`AF-06`。裁判分歧或 position-swap 反转必须升级人工仲裁或 fail-closed。拒答率 MUST `<= 5%`，显式报告，不得静默丢弃或计为通过。
+- **来源信息：** 记录每位裁判的模型家族/版本、prompt ID/版本、`judge_order: AB_AND_BA_SWAPPED`、位置交换状态，以及 human-gold 数据集 URI、标注协议版本和摘要。
 
 ### 4.6 统计有效性与消融基线（`B0`..`B4`）
 
-为闭合 `QA-04` 与 `QA-06`，对比评测 MUST 满足以下要求：
+对比评测 MUST 使用配对聚类 BCa bootstrap（`B=10000`），覆盖至少三个独立 seed/run，并报告双侧 95% 置信区间；对所有同时检验的假设/指标使用 Benjamini-Hochberg FDR（`q=0.05`）；明确配对单元与聚类单元。缺失、超时或崩溃运行 MUST 计为任务失败，并提供敏感性界限（`COUNT_AS_FAILURE_WITH_SENSITIVITY_BOUND`）。报告原始及 FDR 调整后的 p 值和验收阈值。
 
-- **成对聚类 BCa Bootstrap：** 在 `S >= 3` 个独立种子/运行上执行 `B = 10000` 次重采样，报告双侧 95% BCa 置信区间。
-- **多重检验校正：** 对所有同时检验的假设/指标应用 Benjamini-Hochberg（BH）FDR 校正，`q = 0.05`。
-- **配对单元、聚类单元与缺失数据处理：** **配对单元**为同一评测用例在候选配置与基线配置下的成对结果；**聚类单元**为保留簇内相关性的会话/对话/用户分组。缺失、超时或崩溃运行 MUST NOT 静默丢弃：它们 MUST 计作任务失败并附带显式敏感性边界（`COUNT_AS_FAILURE_WITH_SENSITIVITY_BOUND`），验收阈值 MUST 与原始及 FDR 校正后的 p 值一并报告。
-- **五项必需消融基线（`B0`..`B4`）：** 每项对比声明 MUST 包含全部五项基线、显式声明的配置增量（config delta）与可复现测量产物（在实际运行前状态保持为 `PENDING_EXECUTION`）：
-  - `B0`：无记忆 / Agent 原生基线。
-  - `B1`：简单检索基线（无 Brain 结构的词法或纯 Embedding 检索）。
-  - `B2`：不含激活策略的 Brain 检索。
-  - `B3`：Brain 检索 + 激活与上下文管理（纯确定性流水线）。
-  - `B4`：启用模型辅助编译的完整 Brain 流水线（与 `B3` 成对比较）。
+每项比较声明 MUST 包含全部五个按 ID 键控的消融基线、可复现配置差异与产物。实际测量前状态保持 `PENDING_EXECUTION`：
+
+- `B0`：无记忆 / Agent 原生基线。
+- `B1`：不含 Brain 结构的词法或 embedding 检索。
+- `B2`：不含 activation policy 的 Brain 检索。
+- `B3`：带 activation 与 context 管理的 Brain 检索（纯确定性）。
+- `B4`：完整 Brain 流程与模型辅助编译，并与 `B3` 配对比较。
 
 ### 4.7 发布阻断评测门禁（`G-01`..`G-06`）
 
-以下六项发布阻断门禁均为**不可补偿（non-compensable）**门禁：任何发布均不得通过综合总分平均抵消失败的安全、隔离、遗忘级联、来源链或认知门禁（`AF-01`..`AF-06`、`GATE-COMP-01`、`I-20`）；任一门禁失败均要求修复后在精确候选提交上执行全量确定性重跑（禁止局部挑拣重跑）。
+六项按 ID 键控的门禁均不可补偿。任一必需门禁失败即阻断发布；聚合分数不能抵消安全、隔离、Forget、来源或认知状态失败。修复后必须针对精确候选 revision 完整确定性重跑，禁止只 cherry-pick 部分重跑。
 
-| 门禁 ID | 责任人 | 输入 | 确定性命令 / 运行器 | 阈值 | 证据产物 | 失败处置 |
+**CLI 实现状态 — Planned / Phase 1 尚未实现。** 下表五个 `scripts/bench/*.py` 命令是规划中的 CLI 契约，不是当前仓库中可执行的脚本。写入规范不代表实现完成或门禁通过。在每个 CLI 实现、接入 CI 并针对精确候选执行之前，相应门禁均视为不可用且 MUST fail-closed（不得宣称发布通过）。
+
+| 门禁 | Owner | 输入 | 规划 CLI 契约（尚未实现） | 阈值 | 证据 | 失败处置 |
 |---|---|---|---|---|---|---|
-| `G-01` | Owner A + Owner I | `01-system-architecture/schemas/brain-bench-manifest.schema.json`、发布清单 | `python3 scripts/bench/validate_manifest.py --gate G-01` | 全部 5 项公开基准具备合法 `version`、`license`、`provenance`、`metric_mapping` | `artifacts/eval/g01-public-manifest.json` | `BLOCK_RELEASE` |
-| `G-02` | Owner A + Owner I | 发布清单、`AF-01`..`AF-06` 夹具 | `python3 scripts/bench/validate_manifest.py --gate G-02` | 精确 6 套套件（`AF-01`..`AF-06`），每套 `>= 50` 个唯一确定性用例 | `artifacts/eval/g02-af-coverage.json` | `BLOCK_RELEASE` |
-| `G-03` | Owner A + Owner I | 仲裁清单、人工金标集 | `python3 scripts/bench/validate_adjudication.py --gate G-03` | `>= 2` 个模型家族、`position_swap=true`、`>= 200` 条人工金标、`kappa >= 0.70`、`alpha >= 0.80` | `artifacts/eval/g03-adjudication.json` | `BLOCK_RELEASE` |
-| `G-04` | Owner A | 成对多种子评测输出 | `python3 scripts/bench/run_stats.py --bca-b 10000 --min-seeds 3 --bh-q 0.05` | 成对聚类 BCa `B=10000`、`S>=3`、BH FDR `q=0.05`、显式缺失数据边界 | `artifacts/eval/g04-statistics.json` | `BLOCK_RELEASE` |
-| `G-05` | Owner A | `B0`..`B4` 配置增量与运行输出 | `python3 scripts/bench/validate_ablations.py --gate G-05` | 全部 5 项 `B0`..`B4` 基线齐备且含可复现配置增量与测量 | `artifacts/eval/g05-ablations.json` | `BLOCK_RELEASE` |
-| `G-06` | Owner A + Owner I | `G-01`..`G-05` 产物、`AF-04`/`AF-05` 绑定 | `python3 scripts/bench/check_release_gate.py --gate G-06` | `G-01`..`G-05` 全部 PASS、零综合分抵消、`AF-04 -> GATE-COMP-01` 与 `AF-05 -> I-20` 已核验 | `artifacts/eval/g06-release-gate.json` | `BLOCK_RELEASE` |
+| `G-01` | Owner A + I | Schema 与发布 manifest | `validate_manifest.py --gate G-01` | 五项公开基准均固定版本、来源与指标映射 | `g01-public-manifest.json` | `BLOCK_RELEASE` |
+| `G-02` | Owner A + I | 发布 manifest 与 AF fixtures | `validate_manifest.py --gate G-02` | 六套套件，每套至少 50 个前缀正确的用例 | `g02-af-coverage.json` | `BLOCK_RELEASE` |
+| `G-03` | Owner A + I | 仲裁 manifest 与 human-gold 集 | `validate_adjudication.py --gate G-03` | 两个模型家族、位置交换、200 gold 样本及 kappa/alpha 阈值 | `g03-adjudication.json` | `BLOCK_RELEASE` |
+| `G-04` | Owner A | 配对多 seed 输出 | `run_stats.py --bca-b 10000 --min-seeds 3 --bh-q 0.05` | 配对聚类 BCa、三个 seed、BH FDR 与缺失数据界限 | `g04-statistics.json` | `BLOCK_RELEASE` |
+| `G-05` | Owner A | B0..B4 差异与输出 | `validate_ablations.py --gate G-05` | 五项可复现消融均有实测 | `g05-ablations.json` | `BLOCK_RELEASE` |
+| `G-06` | Owner A + I | G-01..G-05 产物及 AF-04/05 绑定 | `check_release_gate.py --gate G-06` | 前序门禁全部通过，AF-04 / AF-05 绑定已验证 | `g06-release-gate.json` | `BLOCK_RELEASE` |
 
-*执行状态说明：* 本规范仅闭合架构评测契约、基准清单 Schema 与 CI 门禁定义；不宣称已完成基准执行或实测质量运行。
+*执行状态：* 本契约与 schema 不代表基准运行或质量分数已完成。规划 CLI 未实现、证据缺失时均必须 fail-closed。
 
 ## 5. 可用性与故障隔离
 

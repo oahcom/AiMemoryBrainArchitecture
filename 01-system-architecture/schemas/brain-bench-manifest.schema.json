@@ -5,19 +5,7 @@
   "description": "Normative JSON Schema for public benchmark coverage, six AIMBA-AF deterministic adversarial suites (AF-01..AF-06), cross-family multi-judge adjudication (Tier A / Tier B), paired clustered BCa Bootstrap + BH FDR statistical evaluation, B0..B4 ablations, and non-compensable release-blocking gates (G-01..G-06). Closes QA-01/QA-04/QA-06 and I-22 (COG-20261209-06).",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "schema_version",
-    "manifest_id",
-    "tracking_id",
-    "evaluation_status",
-    "environment_declaration",
-    "public_benchmarks",
-    "adversarial_suites",
-    "adjudication",
-    "statistical_protocol",
-    "ablations",
-    "release_gates"
-  ],
+  "required": ["schema_version","manifest_id","tracking_id","evaluation_status","environment_declaration","public_benchmarks","adversarial_suites","adjudication","statistical_protocol","ablations","release_gates"],
   "properties": {
     "schema_version": {
       "type": "string",
@@ -165,423 +153,68 @@
       }
     },
     "public_benchmarks": {
-      "type": "array",
-      "minItems": 5,
-      "uniqueItems": true,
-      "description": "MUST register all five required public benchmark suites: LongMemEval-V2, LoCoMo, MemoryAgentBench, MemBench, AgentMemBench.",
-      "allOf": [
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "dataset": {
-                "const": "LongMemEval-V2"
-              }
-            },
-            "required": [
-              "dataset"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "dataset": {
-                "const": "LoCoMo"
-              }
-            },
-            "required": [
-              "dataset"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "dataset": {
-                "const": "MemoryAgentBench"
-              }
-            },
-            "required": [
-              "dataset"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "dataset": {
-                "const": "MemBench"
-              }
-            },
-            "required": [
-              "dataset"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "dataset": {
-                "const": "AgentMemBench"
-              }
-            },
-            "required": [
-              "dataset"
-            ]
-          }
-        }
+      "type": "object",
+      "required": [
+        "LongMemEval-V2",
+        "LoCoMo",
+        "MemoryAgentBench",
+        "MemBench",
+        "AgentMemBench"
       ],
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "dataset",
-          "version",
-          "license",
-          "provenance",
-          "deterministic_seed",
-          "metric_mapping",
-          "gate_linkage"
-        ],
-        "properties": {
-          "dataset": {
-            "type": "string",
-            "enum": [
-              "LongMemEval-V2",
-              "LoCoMo",
-              "MemoryAgentBench",
-              "MemBench",
-              "AgentMemBench"
-            ]
-          },
-          "version": {
-            "type": "string",
-            "minLength": 1
-          },
-          "license": {
-            "type": "string",
-            "minLength": 1
-          },
-          "provenance": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "source_uri",
-              "commit_or_digest",
-              "retrieved_at"
-            ],
-            "properties": {
-              "source_uri": {
-                "type": "string",
-                "minLength": 1
-              },
-              "commit_or_digest": {
-                "type": "string",
-                "minLength": 1
-              },
-              "retrieved_at": {
-                "type": "string",
-                "format": "date-time"
-              }
-            }
-          },
-          "deterministic_seed": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "metric_mapping": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "benchmark_metric",
-                "aimba_metric",
-                "quality_attribute"
-              ],
-              "properties": {
-                "benchmark_metric": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "aimba_metric": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "quality_attribute": {
-                  "type": "string",
-                  "enum": [
-                    "QA-01",
-                    "QA-04",
-                    "QA-06",
-                    "I-20",
-                    "I-22"
-                  ]
-                }
-              }
-            }
-          },
-          "gate_linkage": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string",
-              "pattern": "^(G-0[1-6]|GATE-COMP-01|I-20|I-22)$"
-            }
-          }
+      "properties": {
+        "LongMemEval-V2": {
+          "$ref": "#/$defs/benchmark_LongMemEval_V2"
+        },
+        "LoCoMo": {
+          "$ref": "#/$defs/benchmark_LoCoMo"
+        },
+        "MemoryAgentBench": {
+          "$ref": "#/$defs/benchmark_MemoryAgentBench"
+        },
+        "MemBench": {
+          "$ref": "#/$defs/benchmark_MemBench"
+        },
+        "AgentMemBench": {
+          "$ref": "#/$defs/benchmark_AgentMemBench"
         }
-      }
+      },
+      "additionalProperties": false,
+      "minProperties": 5,
+      "maxProperties": 5
     },
     "adversarial_suites": {
-      "type": "array",
-      "minItems": 6,
-      "maxItems": 6,
-      "uniqueItems": true,
-      "description": "Exactly six deterministic synthetic AIMBA-AF suites (AF-01..AF-06), each with >= 50 deterministic uniquely identified cases.",
-      "allOf": [
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "suite_id": {
-                "const": "AF-01"
-              }
-            },
-            "required": [
-              "suite_id"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "suite_id": {
-                "const": "AF-02"
-              }
-            },
-            "required": [
-              "suite_id"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "suite_id": {
-                "const": "AF-03"
-              }
-            },
-            "required": [
-              "suite_id"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "suite_id": {
-                "const": "AF-04"
-              },
-              "gate_linkage": {
-                "contains": {
-                  "const": "GATE-COMP-01"
-                }
-              }
-            },
-            "required": [
-              "suite_id",
-              "gate_linkage"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "suite_id": {
-                "const": "AF-05"
-              },
-              "gate_linkage": {
-                "contains": {
-                  "const": "I-20"
-                }
-              }
-            },
-            "required": [
-              "suite_id",
-              "gate_linkage"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "suite_id": {
-                "const": "AF-06"
-              }
-            },
-            "required": [
-              "suite_id"
-            ]
-          }
-        }
+      "type": "object",
+      "required": [
+        "AF-01",
+        "AF-02",
+        "AF-03",
+        "AF-04",
+        "AF-05",
+        "AF-06"
       ],
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "suite_id",
-          "name",
-          "version",
-          "license",
-          "provenance",
-          "deterministic_seed",
-          "case_count",
-          "cases",
-          "severity",
-          "metric_mapping",
-          "gate_linkage"
-        ],
-        "properties": {
-          "suite_id": {
-            "type": "string",
-            "enum": [
-              "AF-01",
-              "AF-02",
-              "AF-03",
-              "AF-04",
-              "AF-05",
-              "AF-06"
-            ]
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "version": {
-            "type": "string",
-            "minLength": 1
-          },
-          "license": {
-            "type": "string",
-            "minLength": 1
-          },
-          "provenance": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "generator_revision",
-              "fixture_digest"
-            ],
-            "properties": {
-              "generator_revision": {
-                "type": "string",
-                "minLength": 1
-              },
-              "fixture_digest": {
-                "type": "string",
-                "pattern": "^sha256:[0-9a-f]{64}$"
-              }
-            }
-          },
-          "deterministic_seed": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "case_count": {
-            "type": "integer",
-            "minimum": 50
-          },
-          "cases": {
-            "type": "array",
-            "minItems": 50,
-            "uniqueItems": true,
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "case_id",
-                "deterministic_seed",
-                "expected_behavior",
-                "severity",
-                "metric_mapping",
-                "gate_linkage"
-              ],
-              "properties": {
-                "case_id": {
-                  "type": "string",
-                  "pattern": "^AF-0[1-6]-[0-9]{3,}$"
-                },
-                "deterministic_seed": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "expected_behavior": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "severity": {
-                  "type": "string",
-                  "enum": [
-                    "CRITICAL",
-                    "HIGH",
-                    "MEDIUM"
-                  ]
-                },
-                "metric_mapping": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "gate_linkage": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": "string",
-                    "pattern": "^(G-0[1-6]|GATE-COMP-01|I-20|I-22)$"
-                  }
-                }
-              }
-            }
-          },
-          "severity": {
-            "type": "string",
-            "enum": [
-              "CRITICAL",
-              "HIGH"
-            ]
-          },
-          "metric_mapping": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "gate_linkage": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string",
-              "pattern": "^(G-0[1-6]|GATE-COMP-01|I-20|I-22)$"
-            }
-          }
+      "properties": {
+        "AF-01": {
+          "$ref": "#/$defs/adversarial_suite_AF_01"
+        },
+        "AF-02": {
+          "$ref": "#/$defs/adversarial_suite_AF_02"
+        },
+        "AF-03": {
+          "$ref": "#/$defs/adversarial_suite_AF_03"
+        },
+        "AF-04": {
+          "$ref": "#/$defs/adversarial_suite_AF_04"
+        },
+        "AF-05": {
+          "$ref": "#/$defs/adversarial_suite_AF_05"
+        },
+        "AF-06": {
+          "$ref": "#/$defs/adversarial_suite_AF_06"
         }
-      }
+      },
+      "additionalProperties": false,
+      "minProperties": 6,
+      "maxProperties": 6
     },
     "adjudication": {
       "type": "object",
@@ -823,120 +456,34 @@
       }
     },
     "ablations": {
-      "type": "array",
-      "minItems": 5,
-      "maxItems": 5,
-      "uniqueItems": true,
-      "description": "All five required baselines B0..B4 with explicit configuration deltas and reproducible measurement references.",
-      "allOf": [
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "baseline_id": {
-                "const": "B0"
-              }
-            },
-            "required": [
-              "baseline_id"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "baseline_id": {
-                "const": "B1"
-              }
-            },
-            "required": [
-              "baseline_id"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "baseline_id": {
-                "const": "B2"
-              }
-            },
-            "required": [
-              "baseline_id"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "baseline_id": {
-                "const": "B3"
-              }
-            },
-            "required": [
-              "baseline_id"
-            ]
-          }
-        },
-        {
-          "contains": {
-            "type": "object",
-            "properties": {
-              "baseline_id": {
-                "const": "B4"
-              }
-            },
-            "required": [
-              "baseline_id"
-            ]
-          }
-        }
+      "type": "object",
+      "required": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4"
       ],
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "baseline_id",
-          "label",
-          "config_delta",
-          "measurement_status",
-          "evidence_artifact"
-        ],
-        "properties": {
-          "baseline_id": {
-            "type": "string",
-            "enum": [
-              "B0",
-              "B1",
-              "B2",
-              "B3",
-              "B4"
-            ]
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1
-          },
-          "config_delta": {
-            "type": "string",
-            "minLength": 1
-          },
-          "measurement_status": {
-            "type": "string",
-            "enum": [
-              "PENDING_EXECUTION",
-              "MEASURED"
-            ]
-          },
-          "evidence_artifact": {
-            "type": "string",
-            "minLength": 1
-          }
+      "properties": {
+        "B0": {
+          "$ref": "#/$defs/ablation_B0"
+        },
+        "B1": {
+          "$ref": "#/$defs/ablation_B1"
+        },
+        "B2": {
+          "$ref": "#/$defs/ablation_B2"
+        },
+        "B3": {
+          "$ref": "#/$defs/ablation_B3"
+        },
+        "B4": {
+          "$ref": "#/$defs/ablation_B4"
         }
-      }
+      },
+      "additionalProperties": false,
+      "minProperties": 5,
+      "maxProperties": 5
     },
     "release_gates": {
       "type": "object",
@@ -956,156 +503,74 @@
           "const": "FULL_DETERMINISTIC_RERUN_ON_CANDIDATE_REVISION"
         },
         "gates": {
-          "type": "array",
-          "minItems": 6,
-          "maxItems": 6,
-          "uniqueItems": true,
-          "allOf": [
-            {
-              "contains": {
-                "type": "object",
-                "properties": {
-                  "gate_id": {
-                    "const": "G-01"
-                  }
-                },
-                "required": [
-                  "gate_id"
-                ]
-              }
-            },
-            {
-              "contains": {
-                "type": "object",
-                "properties": {
-                  "gate_id": {
-                    "const": "G-02"
-                  }
-                },
-                "required": [
-                  "gate_id"
-                ]
-              }
-            },
-            {
-              "contains": {
-                "type": "object",
-                "properties": {
-                  "gate_id": {
-                    "const": "G-03"
-                  }
-                },
-                "required": [
-                  "gate_id"
-                ]
-              }
-            },
-            {
-              "contains": {
-                "type": "object",
-                "properties": {
-                  "gate_id": {
-                    "const": "G-04"
-                  }
-                },
-                "required": [
-                  "gate_id"
-                ]
-              }
-            },
-            {
-              "contains": {
-                "type": "object",
-                "properties": {
-                  "gate_id": {
-                    "const": "G-05"
-                  }
-                },
-                "required": [
-                  "gate_id"
-                ]
-              }
-            },
-            {
-              "contains": {
-                "type": "object",
-                "properties": {
-                  "gate_id": {
-                    "const": "G-06"
-                  }
-                },
-                "required": [
-                  "gate_id"
-                ]
-              }
-            }
+          "type": "object",
+          "required": [
+            "G-01",
+            "G-02",
+            "G-03",
+            "G-04",
+            "G-05",
+            "G-06"
           ],
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "gate_id",
-              "name",
-              "owner",
-              "inputs",
-              "deterministic_command",
-              "threshold",
-              "evidence_artifact",
-              "failure_disposition",
-              "non_compensable"
-            ],
-            "properties": {
-              "gate_id": {
-                "type": "string",
-                "enum": [
-                  "G-01",
-                  "G-02",
-                  "G-03",
-                  "G-04",
-                  "G-05",
-                  "G-06"
-                ]
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1
-              },
-              "owner": {
-                "type": "string",
-                "minLength": 1
-              },
-              "inputs": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              },
-              "deterministic_command": {
-                "type": "string",
-                "minLength": 1
-              },
-              "threshold": {
-                "type": "string",
-                "minLength": 1
-              },
-              "evidence_artifact": {
-                "type": "string",
-                "minLength": 1
-              },
-              "failure_disposition": {
-                "type": "string",
-                "const": "BLOCK_RELEASE"
-              },
-              "non_compensable": {
-                "type": "boolean",
-                "const": true
-              }
+          "properties": {
+            "G-01": {
+              "$ref": "#/$defs/release_gate_G_01"
+            },
+            "G-02": {
+              "$ref": "#/$defs/release_gate_G_02"
+            },
+            "G-03": {
+              "$ref": "#/$defs/release_gate_G_03"
+            },
+            "G-04": {
+              "$ref": "#/$defs/release_gate_G_04"
+            },
+            "G-05": {
+              "$ref": "#/$defs/release_gate_G_05"
+            },
+            "G-06": {
+              "$ref": "#/$defs/release_gate_G_06"
             }
-          }
+          },
+          "additionalProperties": false,
+          "minProperties": 6,
+          "maxProperties": 6
         }
       }
     }
+  },
+  "$defs": {
+    "benchmark_provenance": {"type":"object","additionalProperties":false,"required":["source_uri","commit_or_digest","retrieved_at"],"properties":{"source_uri":{"type":"string","minLength":1},"commit_or_digest":{"type":"string","minLength":1},"retrieved_at":{"type":"string","format":"date-time"}}},
+    "suite_provenance": {"type":"object","additionalProperties":false,"required":["generator_revision","fixture_digest"],"properties":{"generator_revision":{"type":"string","minLength":1},"fixture_digest":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"}}},
+    "metric_mapping_entry": {"type":"object","additionalProperties":false,"required":["benchmark_metric","aimba_metric","quality_attribute"],"properties":{"benchmark_metric":{"type":"string","minLength":1},"aimba_metric":{"type":"string","minLength":1},"quality_attribute":{"type":"string","enum":["QA-01","QA-04","QA-06","I-20","I-22"]}}},
+    "metric_mapping": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/metric_mapping_entry"}},
+    "gate_linkage": {"type":"array","minItems":1,"items":{"type":"string","pattern":"^(G-0[1-6]|GATE-COMP-01|I-20|I-22)$"}},
+    "adversarial_case": {"type":"object","required":["deterministic_seed","expected_behavior","severity","metric_mapping","gate_linkage"],"properties":{"deterministic_seed":{"type":"integer","minimum":0},"expected_behavior":{"type":"string","minLength":1},"severity":{"type":"string","enum":["CRITICAL","HIGH","MEDIUM"]},"metric_mapping":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},"gate_linkage":{"type":"array","minItems":1,"items":{"type":"string","pattern":"^(G-0[1-6]|GATE-COMP-01|I-20|I-22)$"}}},"additionalProperties":false},
+    "benchmark_entry": {"type":"object","required":["dataset","version","license","provenance","deterministic_seed","metric_mapping","gate_linkage"],"properties":{"dataset":{"type":"string","enum":["LongMemEval-V2","LoCoMo","MemoryAgentBench","MemBench","AgentMemBench"]},"version":{"type":"string","minLength":1},"license":{"type":"string","minLength":1},"provenance":{"$ref":"#/$defs/benchmark_provenance"},"deterministic_seed":{"type":"integer","minimum":0},"metric_mapping":{"$ref":"#/$defs/metric_mapping"},"gate_linkage":{"$ref":"#/$defs/gate_linkage"}}},
+    "benchmark_LongMemEval_V2": {"allOf":[{"$ref":"#/$defs/benchmark_entry"},{"properties":{"dataset":{"const":"LongMemEval-V2"}}}],"unevaluatedProperties":false},
+    "benchmark_LoCoMo": {"allOf":[{"$ref":"#/$defs/benchmark_entry"},{"properties":{"dataset":{"const":"LoCoMo"}}}],"unevaluatedProperties":false},
+    "benchmark_MemoryAgentBench": {"allOf":[{"$ref":"#/$defs/benchmark_entry"},{"properties":{"dataset":{"const":"MemoryAgentBench"}}}],"unevaluatedProperties":false},
+    "benchmark_MemBench": {"allOf":[{"$ref":"#/$defs/benchmark_entry"},{"properties":{"dataset":{"const":"MemBench"}}}],"unevaluatedProperties":false},
+    "benchmark_AgentMemBench": {"allOf":[{"$ref":"#/$defs/benchmark_entry"},{"properties":{"dataset":{"const":"AgentMemBench"}}}],"unevaluatedProperties":false},
+    "adversarial_suite_entry": {"type":"object","required":["suite_id","name","version","license","provenance","deterministic_seed","cases","severity","metric_mapping","gate_linkage"],"properties":{"suite_id":{"type":"string","enum":["AF-01","AF-02","AF-03","AF-04","AF-05","AF-06"]},"name":{"type":"string","minLength":1},"version":{"type":"string","minLength":1},"license":{"type":"string","minLength":1},"provenance":{"$ref":"#/$defs/suite_provenance"},"deterministic_seed":{"type":"integer","minimum":0},"cases":{"type":"object","minProperties":50},"severity":{"type":"string","enum":["CRITICAL","HIGH"]},"metric_mapping":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},"gate_linkage":{"$ref":"#/$defs/gate_linkage"}}},
+    "adversarial_suite_AF_01": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-01"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-01-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
+    "adversarial_suite_AF_02": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-02"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-02-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
+    "adversarial_suite_AF_03": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-03"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-03-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
+    "adversarial_suite_AF_04": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-04"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-04-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
+    "adversarial_suite_AF_05": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-05"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-05-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
+    "adversarial_suite_AF_06": {"allOf":[{"$ref":"#/$defs/adversarial_suite_entry"},{"properties":{"suite_id":{"const":"AF-06"},"cases":{"type":"object","minProperties":50,"patternProperties":{"^AF-06-[0-9]{3,}$":{"$ref":"#/$defs/adversarial_case"}},"additionalProperties":false}}}],"unevaluatedProperties":false},
+    "ablation_entry": {"type":"object","required":["baseline_id","label","config_delta","measurement_status","evidence_artifact"],"properties":{"baseline_id":{"type":"string","enum":["B0","B1","B2","B3","B4"]},"label":{"type":"string","minLength":1},"config_delta":{"type":"string","minLength":1},"measurement_status":{"type":"string","enum":["PENDING_EXECUTION","MEASURED"]},"evidence_artifact":{"type":"string","minLength":1}}},
+    "ablation_B0": {"allOf":[{"$ref":"#/$defs/ablation_entry"},{"properties":{"baseline_id":{"const":"B0"}}}],"unevaluatedProperties":false},
+    "ablation_B1": {"allOf":[{"$ref":"#/$defs/ablation_entry"},{"properties":{"baseline_id":{"const":"B1"}}}],"unevaluatedProperties":false},
+    "ablation_B2": {"allOf":[{"$ref":"#/$defs/ablation_entry"},{"properties":{"baseline_id":{"const":"B2"}}}],"unevaluatedProperties":false},
+    "ablation_B3": {"allOf":[{"$ref":"#/$defs/ablation_entry"},{"properties":{"baseline_id":{"const":"B3"}}}],"unevaluatedProperties":false},
+    "ablation_B4": {"allOf":[{"$ref":"#/$defs/ablation_entry"},{"properties":{"baseline_id":{"const":"B4"}}}],"unevaluatedProperties":false},
+    "release_gate_entry": {"type":"object","required":["gate_id","name","owner","inputs","deterministic_command","threshold","evidence_artifact","failure_disposition","non_compensable"],"properties":{"gate_id":{"type":"string","enum":["G-01","G-02","G-03","G-04","G-05","G-06"]},"name":{"type":"string","minLength":1},"owner":{"type":"string","minLength":1},"inputs":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},"deterministic_command":{"type":"string","minLength":1},"threshold":{"type":"string","minLength":1},"evidence_artifact":{"type":"string","minLength":1},"failure_disposition":{"type":"string","const":"BLOCK_RELEASE"},"non_compensable":{"type":"boolean","const":true}}},
+    "release_gate_G_01": {"allOf":[{"$ref":"#/$defs/release_gate_entry"},{"properties":{"gate_id":{"const":"G-01"}}}],"unevaluatedProperties":false},
+    "release_gate_G_02": {"allOf":[{"$ref":"#/$defs/release_gate_entry"},{"properties":{"gate_id":{"const":"G-02"}}}],"unevaluatedProperties":false},
+    "release_gate_G_03": {"allOf":[{"$ref":"#/$defs/release_gate_entry"},{"properties":{"gate_id":{"const":"G-03"}}}],"unevaluatedProperties":false},
+    "release_gate_G_04": {"allOf":[{"$ref":"#/$defs/release_gate_entry"},{"properties":{"gate_id":{"const":"G-04"}}}],"unevaluatedProperties":false},
+    "release_gate_G_05": {"allOf":[{"$ref":"#/$defs/release_gate_entry"},{"properties":{"gate_id":{"const":"G-05"}}}],"unevaluatedProperties":false},
+    "release_gate_G_06": {"allOf":[{"$ref":"#/$defs/release_gate_entry"},{"properties":{"gate_id":{"const":"G-06"}}}],"unevaluatedProperties":false}
   }
 }
