@@ -45,9 +45,9 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: 5048f94e847b95b33e4bcd517dc1dd948de73043
+- Source revision: 9def30f61b1dc1f3c6f16c547e8c2f73efdd5cd4
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
-- Status: Separation and isolation, port-boundary authority binding, single ownership, no implicit inheritance, and fail-closed cached authorization/revocation DECIDED (aligned with `09-security-governance` and invariant `I-13`); policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN
+- Status: Separation and isolation, non-credential `ScopeRef` semantics, single ownership, and no implicit inheritance DECIDED (aligned with `09-security-governance` and invariant `I-13`); policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them
 
 ## 1. Purpose
@@ -144,7 +144,9 @@ Display names, task titles, Agent labels, and world names are never safe unique 
 
 **DECIDED (domain scope binding):** Required domain Scope dimensions MUST be explicitly declared by each action/resource class and MUST NOT be inferred from the required Scope set. Every domain Scope binding MUST carry provenance and validity. Missing or ambiguous required domain Scope bindings MUST remain unresolved and MUST NOT be accepted as valid domain bindings. This decision does not establish an authentication-denial rule or replace Owner I's security or Owner H's transport specifications.
 
-**DECIDED — Port-boundary authority binding:** Every core subsystem boundary port, including EventStore, Storage, Context, Compiler, and Runtime/MCM, MUST validate authenticated `Principal` and `Capability` authority credentials, plus any applicable `Delegation` chain credentials when acting under delegation, before protected operations. A caller-supplied `ScopeRef` identifies the target namespace only and MUST NOT be treated as proof of authentication or authorization. Missing, unverified, or mismatched authority credentials MUST fail closed with `DENY` (aligned with `09-security-governance/principal-actor-and-authorization-contract.md` §1.2, `09-security-governance/scope-and-revocation-policy.md` §§3, 6, and invariant `I-13`).
+**DECIDED — Non-credential `ScopeRef` semantics:** A caller-supplied `ScopeRef` identifies the target domain namespace only and MUST NOT be treated as proof of authentication or authorization.
+
+**Informative Cross-Reference (Port-Boundary Credential Enforcement):** Runtime validation of authenticated `Principal`, `Capability`, and applicable `Delegation` credentials across core subsystem boundary ports (EventStore, Storage, Context, Compiler, and Runtime/MCM) and fail-closed `DENY` enforcement for missing, unverified, or mismatched authority credentials are owned and governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/principal-actor-and-authorization-contract.md` §1.2, `09-security-governance/scope-and-revocation-policy.md` §§3, 6, and invariant `I-13`) and `08-bmcp-protocol` (Owner H).
 
 **DECIDED — Scope inheritance and ownership:** Parent/child Scope relationships carry no implicit permission inheritance and MUST NOT transfer or broaden authorization. Every canonical Memory asset MUST belong to exactly one explicit ownership Scope. Multi-party collaboration MUST use explicit Governance grants rather than ambiguous multi-owner Scopes.
 
@@ -214,9 +216,7 @@ Canonical assets preserve their designated ownership Scope separately from appli
 
 Scope and grant definitions are versioned, and operations carry declared scope and policy/grant version context. Idempotency keys are scoped by actor, operation, resource, and relevant scope.
 
-**DECIDED — Cached authorization and revocation:** Upon grant or authorization revocation, authorization Epoch (`PermissionEpoch`) increment, or Forget Fence activation, cached authorization decisions MUST immediately fail closed and be invalidated. Stale cached authorization MUST NOT permit writes or protected reads (aligned with `09-security-governance/scope-and-revocation-policy.md` §§3, 4.1, 6, 14 and invariant `I-13`). Concrete cache TTLs, storage engines, and propagation mechanics remain implementation-layer and Owner I governance concerns.
-
-**Informative Cross-Reference (Runtime Re-Check, Failure & Authorization Caching):** Long-running job permission re-checks, mid-operation worker pause/fail-closed behavior, permission-service fail-closed handling, cross-request authorization caching, decision-lease revocation binding, and revocation SLAs are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §14) and `08-bmcp-protocol` (Owner H), and enforced by runtime/MCM components, as noted in §16.
+**Informative Cross-Reference (Runtime Re-Check, Failure & Authorization Caching):** Fail-closed invalidation of cached authorization decisions upon grant/authorization revocation, `PermissionEpoch` increment, or Forget Fence activation (ensuring stale cached decisions cannot authorize writes or protected reads), together with long-running job permission re-checks, mid-operation worker pause/fail-closed behavior, permission-service fail-closed handling, cross-request authorization caching, decision-lease revocation binding, cache TTLs, and revocation SLAs, are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §§3, 4.1, 6, 14 and invariant `I-13`) and `08-bmcp-protocol` (Owner H), and enforced by runtime/MCM components, as noted in §16.
 
 ## 12. Security and isolation constraints
 
@@ -247,11 +247,10 @@ Acceptance:
 
 - **Phase 2 Deferred:** multi-owner scope algebra beyond the Phase 1 8-ScopeKind DAG structural contract (§17).
 - **Phase 2 Deferred:** full permission policy DSL and role/attribute language.
-- **Delegated to Owner I (`09-security-governance`):** concrete cache TTLs, decision-lease mechanics, and revocation propagation SLAs (see `09-security-governance/scope-and-revocation-policy.md` §§3, 4.1, 6, 14).
+- **Delegated to Owner I (`09-security-governance`) and Owner H (`08-bmcp-protocol`):** runtime port-boundary credential validation (`Principal`/`Capability`/`Delegation`) and fail-closed `DENY` enforcement, cached authorization fail-closed invalidation on revocation, `PermissionEpoch` increment, or Forget Fence activation, concrete cache TTLs, decision-lease mechanics, and revocation propagation SLAs (see `09-security-governance/principal-actor-and-authorization-contract.md` §1.2, `09-security-governance/scope-and-revocation-policy.md` §§3, 4.1, 6, 14, and invariant `I-13`).
 - **DECIDED:** default-deny with explicit sharing grants and policy obligations; closed scope-kind enumeration; declared required dimensions; binding provenance and validity with unresolved-state semantics for missing or ambiguous required domain Scope bindings (unauthenticated-caller transport enforcement is delegated to Owners I and H).
-- **DECIDED:** every core subsystem boundary port (EventStore, Storage, Context, Compiler, Runtime/MCM) validates authenticated `Principal` and `Capability` authority credentials (plus `Delegation` credentials when an applicable delegation chain is present); `ScopeRef` identifies the target namespace only and is not authorization proof; missing, unverified, or mismatched credentials fail closed with `DENY` (consistent with `09-security-governance/principal-actor-and-authorization-contract.md` §1.2, `09-security-governance/scope-and-revocation-policy.md` §§3, 6, and `I-13`).
+- **DECIDED:** `ScopeRef` identifies the target domain namespace only and MUST NOT be treated as proof of authentication or authorization.
 - **DECIDED:** parent/child Scopes have no implicit permission inheritance and MUST NOT transfer or broaden authorization; each canonical Memory asset has exactly one explicit ownership Scope; multi-party collaboration requires explicit Governance grants.
-- **DECIDED:** cached authorization is immediately invalidated and fails closed upon revocation, authorization Epoch (`PermissionEpoch`) increment, or Forget Fence activation; stale decisions MUST NOT authorize writes or protected reads (aligned with `09-security-governance/scope-and-revocation-policy.md` §§3, 4.1, 6 and `I-13`).
 - Governance defines grant lifecycle, revocation, audit, retention.
 - BMCP/Adapter defines authenticated actor and scope claims; Agent labels are not trusted identity.
 - Compiler attaches source/environment scopes to Event/Evidence/Claim proposals.

@@ -45,9 +45,9 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：5048f94e847b95b33e4bcd517dc1dd948de73043
+- 源版本：9def30f61b1dc1f3c6f16c547e8c2f73efdd5cd4
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
-- 状态：分离与隔离、端口边界权威绑定、单一所有权、禁止隐式继承及缓存授权失效/fail-closed 撤销均为 DECIDED（与 `09-security-governance` 及不变量 `I-13` 一致）；策略语言与角色/属性模型、Issuer 联邦及外部 I/H Owner 批准为 OPEN
+- 状态：分离与隔离、`ScopeRef` 非凭证语义、单一所有权及禁止隐式继承均为 DECIDED（与 `09-security-governance` 及不变量 `I-13` 一致）；策略语言与角色/属性模型、Issuer 联邦及外部 I/H Owner 批准为 OPEN
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
 ## 1. 目的
@@ -144,7 +144,9 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
 
 **DECIDED（领域 Scope 绑定）：** 每个 action/resource class 必须（MUST）显式声明必需的领域 Scope 维度，不得（MUST NOT）从 required Scope 集合推断。每个领域 Scope 绑定必须（MUST）携带来源和有效性信息。缺失或存在歧义的必需领域 Scope 绑定必须（MUST）保持未解决，不得（MUST NOT）作为有效领域绑定接受。本决策不确立认证失败拒绝规则，也不替代 Owner I 的安全规范或 Owner H 的传输规范。
 
-**DECIDED — 端口边界权威绑定：** 每个核心子系统边界端口（包括 EventStore、Storage、Context、Compiler、Runtime/MCM）在执行受保护操作前，必须（MUST）校验已认证的 `Principal` 与 `Capability` 权威凭证，并在委托场景下校验适用的 `Delegation` 链凭证。调用方提供的 `ScopeRef` 仅用于标识目标命名空间，不得（MUST NOT）作为认证或授权证明。缺失、未验证或不匹配的权威凭证必须（MUST）以 `DENY` fail-closed 拒绝（与 `09-security-governance/principal-actor-and-authorization-contract.md` §1.2、`09-security-governance/scope-and-revocation-policy.md` §§3、6 及不变量 `I-13` 一致）。
+**DECIDED — `ScopeRef` 非凭证语义：** 调用方提供的 `ScopeRef` 仅用于标识目标领域命名空间，不得（MUST NOT）作为认证或授权证明。
+
+**信息性交叉引用（端口边界凭证执行）：** 核心子系统边界端口（EventStore、Storage、Context、Compiler、Runtime/MCM）上已认证 `Principal`、`Capability` 及适用 `Delegation` 凭证的运行时校验，以及缺失、未验证或不匹配权威凭证时的 fail-closed `DENY` 执行，完全归属 `09-security-governance`（Owner I；见 `09-security-governance/principal-actor-and-authorization-contract.md` §1.2、`09-security-governance/scope-and-revocation-policy.md` §§3、6 及不变量 `I-13`）与 `08-bmcp-protocol`（Owner H）治理。
 
 **DECIDED — Scope 继承与所有权：** 父子 Scope 关系不携带任何隐式权限继承，且不得（MUST NOT）转移或扩大授权（MUST NOT transfer or broaden authorization）。每个规范 Memory 资产必须（MUST）归属于且仅归属于一个显式所有权 Scope。多方协作必须（MUST）通过显式 Governance Grant 实现，而不得使用存在歧义的多所有者 Scope。
 
@@ -214,9 +216,7 @@ Memory 的所有权必须归属于一个明确指定的所有权 Scope，不得�
 
 Scope 与 Grant 定义均带版本，操作携带显式声明的 Scope 与 Policy/Grant 版本上下文。Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。
 
-**DECIDED — 缓存授权失效与 fail-closed 撤销：** 当发生 Grant 或授权撤销、授权 Epoch（`PermissionEpoch`）递增或 Forget Fence 激活时，缓存的授权决策必须（MUST）立即 fail-closed 失效。过期缓存授权不得（MUST NOT）允许写入或受保护读取（与 `09-security-governance/scope-and-revocation-policy.md` §§3、4.1、6、14 及不变量 `I-13` 一致）。具体缓存 TTL、存储引擎与传播机制仍归属实现层与 Owner I 治理范畴。
-
-**信息性交叉引用（运行时复检、故障与授权缓存）：** 长时间运行任务的权限复检、操作期间策略变更时的 Worker 暂停/Fail-closed 处置、Permission Service 的 fail-closed 处置、跨请求授权缓存、决策租约撤销绑定及撤销 SLA 均独占归属于 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §14）与 `08-bmcp-protocol`（Owner H），并由运行时/MCM 组件执行，详见 §16。
+**信息性交叉引用（运行时复检、故障与授权缓存）：** 在 Grant/授权撤销、`PermissionEpoch` 递增或 Forget Fence 激活时缓存授权决策的立即 fail-closed 失效（确保过期缓存决策不得授权写入或受保护读取），以及长时间运行任务的权限复检、操作期间策略变更时的 Worker 暂停/Fail-closed 处置、Permission Service 的 fail-closed 处置、跨请求授权缓存、决策租约撤销绑定、具体缓存 TTL 与撤销 SLA，均独占归属于 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §§3、4.1、6、14 及不变量 `I-13`）与 `08-bmcp-protocol`（Owner H），并由运行时/MCM 组件执行，详见 §16。
 
 ## 12. 安全与隔离约束
 
@@ -247,11 +247,10 @@ Scope 与 Grant 定义均带版本，操作携带显式声明的 Scope 与 Polic
 
 - **Phase 2 延后：** 超出 Phase 1 八类 ScopeKind DAG 结构契约（§17）的多所有者 Scope 代数。
 - **Phase 2 延后：** 完整权限策略 DSL 与 Role/Attribute 语言。
-- **委派给 Owner I（`09-security-governance`）：** 具体缓存 TTL、决策租约机制与撤销传播 SLA（参见 `09-security-governance/scope-and-revocation-policy.md` §§3、4.1、6、14）。
+- **委派给 Owner I（`09-security-governance`）与 Owner H（`08-bmcp-protocol`）：** 运行时端口边界凭证校验（`Principal`/`Capability`/`Delegation`）与 fail-closed `DENY` 执行、撤销/`PermissionEpoch` 递增/Forget Fence 激活时的缓存授权 fail-closed 失效、具体缓存 TTL、决策租约机制与撤销传播 SLA（参见 `09-security-governance/principal-actor-and-authorization-contract.md` §1.2、`09-security-governance/scope-and-revocation-policy.md` §§3、4.1、6、14 及不变量 `I-13`）。
 - **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对缺失或存在歧义的必需领域 Scope 绑定保持未解决语义（未认证调用方传输层拒绝执行归属 Owner I 和 Owner H 域）。
-- **DECIDED：** 每个核心子系统边界端口（EventStore、Storage、Context、Compiler、Runtime/MCM）均须校验已认证的 `Principal` 与 `Capability` 权威凭证（在存在适用委托链时包含 `Delegation` 凭证）；`ScopeRef` 仅标识目标命名空间，不构成授权证明；缺失、未验证或不匹配的凭证必须 fail-closed 返回 `DENY`（与 `09-security-governance/principal-actor-and-authorization-contract.md` §1.2、`09-security-governance/scope-and-revocation-policy.md` §§3、6 及 `I-13` 一致）。
+- **DECIDED：** `ScopeRef` 仅标识目标领域命名空间，不得（MUST NOT）作为认证或授权证明。
 - **DECIDED：** 父子 Scope 不存在任何隐式权限继承，且不得（MUST NOT）转移或扩大授权（MUST NOT transfer or broaden authorization）；每个规范 Memory 资产具有且仅具有一个显式所有权 Scope；多方协作必须使用显式 Governance Grant。
-- **DECIDED：** 当发生撤销、授权 Epoch（`PermissionEpoch`）递增或 Forget Fence 激活时，缓存授权立即 fail-closed 失效；过期决策不得（MUST NOT）授权写入或受保护读取（与 `09-security-governance/scope-and-revocation-policy.md` §§3、4.1、6 及 `I-13` 一致）。
 - Governance 定义 Grant Lifecycle、撤销、审计和保留。
 - BMCP/Adapter 定义已认证 Actor 和 Scope 声明；Agent Label 不是可信身份。
 - Compiler 将来源/环境 Scope 附加到 Event/Evidence/Claim 提案。
