@@ -91,6 +91,9 @@ implementation:
     bilingual mirrors, re-pinned AID-2026-345 carrier-data.yaml line 219,
     and registered AID-2027-085 evidence.
   files_changed:
+    - "02-domain-model/core-entities.md"
+    - "docs/en/02-domain-model/core-entities.md"
+    - "docs/zh-CN/02-domain-model/core-entities.md"
     - "02-domain-model/lifecycle-model.md"
     - "02-domain-model/relationships-and-provenance.md"
     - "docs/en/02-domain-model/lifecycle-model.md"
