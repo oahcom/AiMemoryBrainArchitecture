@@ -1,4 +1,4 @@
-# AID-2027-094 Task Prompt Snapshot (Issue #3148 / PR #3219)
+# AID-2027-094 Task Prompt Snapshot (Issue #3148 / PR #3234)
 
 Deliver the Phase 2+ pure-architecture trilingual specification for Issue #3148
 (`02-domain-model/belief-revision-and-evidence-retraction-protocol.md` plus `docs/en`
