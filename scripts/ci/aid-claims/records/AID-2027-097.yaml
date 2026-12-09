@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-097
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3148
+  pull_request_number: 3235
+  source_branch: feat/issue-3148-belief-revision-retraction
+  created_at: "2026-12-09T08:56:39Z"
+  expires_at: "2026-12-23T08:56:39Z"
+  nonce: "b24057dd536eca9b9994465d652f9aaf"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-097/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-097
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
