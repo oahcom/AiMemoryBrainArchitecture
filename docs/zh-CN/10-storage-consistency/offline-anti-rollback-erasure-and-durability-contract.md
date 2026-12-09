@@ -43,7 +43,7 @@ document_metadata:
 # 离线防回滚、加密擦除与 SQLite 持久性契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
-- 源版本：7a282ed8762da538356d24f64c44cdba8157f250
+- 源版本：650f17738efaaa5271145b86a99a1482c955c4cd
 - 英文镜像：[Offline Anti-Rollback, Cryptographic Erasure, and SQLite Durability Contract](../../en/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
 
 **权威与范围：** 本纯架构配套规范位于 `10-storage-consistency/`，关闭 Issue #3143（上级伞单 #1867、#1872；关联 #3064、#3094、#3096、#3102、#3114、#3128）。作为 `09-security-governance/forget-anti-rollback-recovery-addendum.md`、`10-storage-consistency/storage-physical-consistency-contract.md` 与 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` 的配套规范（不修改前述文件），仅定义规范性契约与可证伪验收标准，不声明运行期实现或测试已执行通过。
@@ -57,7 +57,7 @@ document_metadata:
 
 为消除 Phase 1 Local-First 单机节点（`brain.sqlite` + 本地硬件根）在本地 D 提交（`N+1`）与外部 Witness ACK 之间崩溃所致的永久 `QUARANTINE_FAIL_STOP` 死锁（对应 `forget-anti-rollback-recovery-addendum.md` Scenario B），系统采用 **Dual-HWM 解耦**、**Ariadne 幂等纪元 CAS 前滚**、**跨平台持久化原子重命名** 与对齐 2026 OS 硬件现实的 **双层防回滚模型**：
 
-**离线终态与准入围栏关系：** `QUARANTINE_FAIL_STOP` 是离线防回滚/持久性终态熔断状态；发生回滚或分叉、证明/身份无效、离线租约过期或撤销，或 Witness 协调重试耗尽（`WITNESS_RECONCILIATION_RETRY_EXHAUSTED`）时 MUST 进入该状态。进入 `QUARANTINE_FAIL_STOP` 时 MUST 同时断言 SQLite Schema 版本与 Fail-Closed 迁移契约定义的存储准入围栏 `RestoreFenced`。任一表示生效期间，所有普通读、写、同步、恢复与导出操作 MUST 被阻断。只有经 Owner D / Owner I 权威明确指导的协调与恢复，并在验证成功后，方可清除 `QUARANTINE_FAIL_STOP` 并解除 `RestoreFenced`；禁止自动解除围栏。此状态映射不转移或改变 Owner D 对 `ForgetOperation`、`ForgetFence`、`d_fence_generation` 的权威，也不转移或改变 Owner I 对 `PermissionEpoch`、Witness 控制面、授权及撤销的权威。
+**离线终态与准入围栏关系：** `QUARANTINE_FAIL_STOP` 是 `09-security-governance/forget-anti-rollback-recovery-addendum.md` 中规范 `QUARANTINED` 状态（第 79、84、134、137 行的 LocalHardwareWitness、保留期与隔离规定）的精确存储层实现。两个名称为 1:1 等价，表示同一个 Fail-Stop 隔离状态，而非两个独立或分层状态；`RestoreFenced` 是该状态必须同时断言的存储准入围栏，不是另一状态。两个名称具有完全相同的 Owner D / Owner I 权威指导验证、协调与恢复语义。以下任一触发条件 MUST 进入 `QUARANTINE_FAIL_STOP` 并同时断言 `RestoreFenced`：(a) OS Keychain 不具备单调防回滚能力；(b) 硬件信任根被重置或不可用；(c) 离线租约过期、被撤销，或在未经认证的 `CloudExternalWitness` 对账前变得不可验证；(d) 发生回滚或分叉，包括 Witness `server_size < N_wit,last` 或 `server_size > N_local`；(e) 证明无效、身份/日志 origin/连续性不匹配、纪元 CAS 摘要失配，或 Witness `422 Unprocessable Entity`；(f) Witness 检查点缺失、过期、回滚、未认证、不可用、不一致或无法绑定，或 Witness 确认缺失、超时、不可达、未通过认证或无法验证；(g) 有界协调重试预算耗尽（`WITNESS_RECONCILIATION_RETRY_EXHAUSTED`）；或 (h) 备份保留上限未知、无界、非正值或缺乏证明。`QUARANTINE_FAIL_STOP`（规范 `QUARANTINED`）与 `RestoreFenced` 生效期间，恢复激活、受保护读写、发布、索引重建、投递、同步及导出 MUST 全部被阻断。只有经 Owner D / Owner I 权威明确指导的验证、协调与恢复，方可解除这一个隔离状态并解除 `RestoreFenced`；禁止自动解除围栏。此等价关系不转移或改变 Owner D 对 `ForgetOperation`、`ForgetFence`、`d_fence_generation` 的权威，也不转移或改变 Owner I 对 `PermissionEpoch`、Witness 控制面、授权及撤销的权威。
 
 1. **OS 硬件能力对齐（双层模型）：** 鉴于 Windows 未向第三方应用开放通用 TPM 2.0 NV 单调计数器生命周期 API（且 NV 擦写受寿命限制），Apple Secure Enclave 亦未开放通用第三方单调计数器 API，防回滚拆分为显式双层：
    - **Layer 1（设备本地纪元与密钥棘轮）：** 每次推进纪元时单向棘轮化硬件绑定的 OS Keychain / DPAPI / Secure Enclave 密封密钥（$K_{\text{seal}, e+1} = \mathrm{KDF}(K_{\text{seal}, e}, \text{epoch}\|\text{digest})$），用于封装本地纪元检查点与只追加本地 Merkle 哈希链。
@@ -103,7 +103,7 @@ document_metadata:
 | `INTENT_WRITTEN` | 进程崩溃 / 掉电 | `ROLL_FORWARD_RECOVERY` | 重启时 MUST 经纪元 CAS 幂等前滚 `intent.wal` 至 `COMMITTED_LOCAL`（`e+1` 摘要一致时禁止重复棘轮）；严禁回滚（MUST NOT）。 |
 | `COMMITTED_LOCAL` | 联网 `POST /add-checkpoint` 返回 `200 OK` | `WITNESSED` | 校验共签及 D 账本/检查点绑定后推进 `witnessed_hwm = N_local`。 |
 | `COMMITTED_LOCAL` | `409 Conflict` 且 `N_wit,last <= server_size <= N_local` | `COMMITTED_LOCAL` | 先拉取并验签 Witness 最新检查点，核验 `N_wit,last -> server_size` 与 `server_size -> N_local` 连续性证明后再重试追平；任意不匹配转入 `QUARANTINE_FAIL_STOP`。 |
-| `COMMITTED_LOCAL` / `WITNESSED` | `422`、`server_size < N_wit,last`、`server_size > N_local`、无效证明、纪元 CAS 摘要失配、离线租约过期/撤销或 `WITNESS_RECONCILIATION_RETRY_EXHAUSTED` | `QUARANTINE_FAIL_STOP`（同时断言 `RestoreFenced`） | 立即 Fail-Closed；阻断所有普通读、写、同步、恢复与导出操作，直至经 Owner D / Owner I 权威明确指导的恢复清除 `QUARANTINE_FAIL_STOP` 并解除 `RestoreFenced`；永不视作全局遗忘完成。 |
+| `COMMITTED_LOCAL` / `WITNESSED` | 以下任一情况：OS Keychain 不具备单调防回滚能力；硬件信任根被重置/不可用；离线租约过期/撤销/无法在认证云端对账前验证；发生回滚/分叉（`server_size < N_wit,last` 或 `server_size > N_local`）；证明无效或身份/日志 origin/连续性不匹配；纪元 CAS 摘要失配；Witness `422`；Witness 检查点缺失/过期/回滚/未认证/不可用/不一致/无法绑定，或 Witness 确认缺失/超时/不可达/无效；有界重试耗尽（`WITNESS_RECONCILIATION_RETRY_EXHAUSTED`）；或备份保留上限未知/无界/非正值/缺乏证明。 | `QUARANTINE_FAIL_STOP` = 规范 `QUARANTINED`（同一个 1:1 等价状态；同时断言 `RestoreFenced`） | 立即 Fail-Closed；阻断恢复激活、受保护读写、发布、索引重建、投递、同步及导出，直至经 Owner D / Owner I 权威明确指导的验证与恢复解除这一个隔离状态并解除 `RestoreFenced`；禁止自动解除围栏；永不视作 Global Forget Completion。 |
 
 ### 4.3 可执行验收判据（`SC-04`–`SC-18` 闭环矩阵）
 
