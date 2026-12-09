@@ -35,7 +35,7 @@ document_metadata:
 | 层级 | 仓库路径 | 权威定位与边界 |
 |---|---|---|
 | **L12-0 治理总入口** | `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}` | 定义三轴裁决状态机、四资产优先级与 01–10 静态归属路由（本文档） |
-| **L12-1 跨模块指南** | `docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md`（`DOC-TEST-001`） | 由本入口承接规范根归属，保留 `TC-*` 套件与证据字段契约，禁止无根漂移 |
+| **L12-1 跨模块指南** | `docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md`（`DOC-TEST-001`） | 候选待锚定指南（当前元数据仍标记 `NO_AUTHORITATIVE_SOURCE`）；拟在签批后由本入口承接规范根归属，保留 `TC-*` 套件与证据字段契约 |
 | **L12-2 RT 实证台账** | `13-engineering-decisions/rt-evidence-ledger.{md,en.md}` | `RT-01..RT-20` 覆盖裁决、基线 SHA 与未闭环债务的唯一权威台账 |
 | **L12-3 对抗测试矩阵** | `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` | 跨层故障注入与对抗场景清单（`Draft`/`Unverified`），作为 `DOC-TEST-001` 用例来源 |
 | **L12-4 存储验收记录** | `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` | 历史存储验收工作记录（`work-record`），不构成规范批准或实时通过宣称 |

@@ -14,7 +14,7 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized evidence-only registration for PR #3173 (Refs #1865).
-  Worker session 6b17b576-e1e8-83ec-8bf1-6b4036900bb1 is recorded verbatim below.
+  Original implementing session identifier was not recorded at authoring time (session_reference_status: NOT_RECORDED).
 
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -35,7 +35,7 @@ scope:
     - "Weakening any CI gate or modifying the two audited Layer-12 contract files."
   acceptance_criteria:
     - "AID-2027-078 has an official A claim and B projection bound to PR #3173."
-    - "Manifest and session evidence map to Umbrella Issue #1865 with verified worker session 6b17b576-e1e8-83ec-8bf1-6b4036900bb1."
+    - "Manifest and session evidence map to Umbrella Issue #1865 with accurate session attribution (session_reference_status: NOT_RECORDED)."
     - "Session Evidence, Work item ID claim, Work-item claim uniqueness, and Work Item registry validator pass on PR #3173."
 
 evidence:
@@ -66,12 +66,12 @@ session_evidence:
   - role: "AI-assisted PR #3173 session evidence registration for Umbrella Issue #1865; no independent approval."
     issue_refs:
       - "#1865"
-    implementing_ai_session: "6b17b576-e1e8-83ec-8bf1-6b4036900bb1"
+    implementing_ai_session: "NOT_RECORDED"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-078/prompt-v1.md"
     executed_prompt_sha256: "21c502a22d1d56070418f76faaf89a0a3cee2ccfc800ec2e2a8c84ee0e123e23"
     executed_prompt_bytes: 935
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-078/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-078/prompt-v1.md"

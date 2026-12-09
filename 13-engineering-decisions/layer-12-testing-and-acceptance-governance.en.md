@@ -35,7 +35,7 @@ Because the repository root does not yet host `12-testing-and-acceptance/` and `
 | Tier | Repository Path | Authoritative Positioning & Boundary |
 |---|---|---|
 | **L12-0 Governance Entry** | `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}` | Defines the three-axis verdict state machine, four-asset precedence, and static 01–10 ownership routing (this document) |
-| **L12-1 Cross-Module Guide** | `docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md` (`DOC-TEST-001`) | Anchored to this governed entry; retains `TC-*` suite and evidence-schema ownership while forbidding rootless drift |
+| **L12-1 Cross-Module Guide** | `docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md` (`DOC-TEST-001`) | Candidate guide pending anchor (metadata currently still declares `NO_AUTHORITATIVE_SOURCE`); proposed to anchor to this entry upon ratification while retaining `TC-*` suite and evidence-schema ownership |
 | **L12-2 RT Evidence Ledger** | `13-engineering-decisions/rt-evidence-ledger.{md,en.md}` | Single authoritative ledger for `RT-01..RT-20` coverage verdicts, baseline SHA, and open Rust debt |
 | **L12-3 Adversarial Matrix** | `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` | Cross-layer fault-injection and adversarial scenario catalog (`Draft`/`Unverified`) feeding `DOC-TEST-001` |
 | **L12-4 Storage Acceptance Record** | `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` | Historical storage evidence `work-record`; not a normative approval or live pass claim |

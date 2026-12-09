@@ -59,9 +59,9 @@ AI-assisted repository inspection, canonical Work Item evidence-bundle registrat
 
 ## Session identity
 
-implementing_ai_session: 6b17b576-e1e8-83ec-8bf1-6b4036900bb1
+NOT_RECORDED
 
-This UUID is the verified worker session recorded on PR #3173 and carried verbatim in the manifest with `session_reference_status: RECORDED`.
+The original implementing AI session identifier for PR #3173 was not recorded at authoring time (`session_reference_status: NOT_RECORDED`). The previously cited UUID (`6b17b576-e1e8-83ec-8bf1-6b4036900bb1`) belonged to a separate PR (#3183) rather than PR #3173 and has been removed from implementing session attribution to keep provenance accurate.
 
 ## Actual AI input
 
