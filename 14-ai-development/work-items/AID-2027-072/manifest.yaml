@@ -64,10 +64,6 @@ documentation:
     relationship: normative
   - path: "05-memory-runtime/working-set-and-cache.md"
     relationship: normative
-  - path: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
-    relationship: normative
-  - path: "08-bmcp-protocol/version-release-and-supersession-rule.md"
-    relationship: normative
   - path: "docs/en/01-system-architecture/system-boundaries.md"
     relationship: normative
   - path: "docs/en/05-memory-runtime/README.md"
