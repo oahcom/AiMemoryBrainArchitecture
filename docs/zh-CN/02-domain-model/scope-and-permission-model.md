@@ -204,7 +204,7 @@ flowchart TD
  C -->|是| E[将已校验 ScopeContext 移交 Owner H/I 授权与执行门禁]
 ```
 
-**信息性交叉引用（认证、策略评估与执行门禁）：** Actor 认证、运行时策略加载、Allow/Deny 评估、执行前与执行后授权决策审计、审计 Sink 失败处置及运行时执行门禁均独占归属于 `08-bmcp-protocol`（Owner H）与 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §6 及下文 §18）。在 `02-domain-model` 边界内，所有操作均需显式解析类型化 Scope 引用，且 Scope 解析 MUST NOT 简化为隐式 Tenant ID 检查。
+**信息性交叉引用（认证、策略评估与执行门禁）：** Actor 认证、运行时策略加载、Allow/Deny 评估、执行前与执行后授权决策审计、审计 Sink 失败处置及运行时执行门禁均独占归属于 `08-bmcp-protocol`（Owner H）与 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §6 及 §6.1）。在 `02-domain-model` 边界内，所有操作均需显式解析类型化 Scope 引用，且 Scope 解析 MUST NOT 简化为隐式 Tenant ID 检查。
 
 ## 10. 数据所有权与一致性
 

@@ -188,6 +188,8 @@ G 在 Context 变更和协调时重新授权；H 在 Adapter 应用前重新验�
 1. **`VALIDATED` 路径审计规则：** 在进入 `VALIDATED` 或允许任何下游受保护操作、作用域过滤执行或副作用开始之前，授权边界 MUST 持久化完成执行前授权决策审计写入。若该审计写入失败，请求 MUST 转为 `REJECTED` 并以 `AUDIT_UNAVAILABLE` fail-closed（零静默放行、零下游执行）。
 2. **`REJECTED` 路径审计规则：** 确定性拒绝（`SCOPE_DENIED`、`SCOPE_INVALID` 或 `SCOPE_CYCLE_DETECTED`）严格先于审计写入发生。若后续审计写入失败，边界 MUST 保留并返回原始拒绝错误码（不得被审计错误掩盖），且 MUST 递增强制告警/指标 `scope_audit_write_failure_total`（不得静默吞掉）。
 
+经授权（`VALIDATED`）的受保护操作执行后，授权边界 MUST 持久写入一条独立的执行后结果审计记录，以记录该操作的执行结果。
+
 | 向量 ID | 故障 / 负向输入 | 预期边界结果 | 必需错误码与可观测效应 |
 |---|---|---|---|
 | `SP-NEG-04` | 请求通过作用域与权限检查（`VALIDATED` 路径），但强制审计 Sink 返回 I/O 错误 | `REJECTED` | `AUDIT_UNAVAILABLE`；fail-closed、零静默放行、零下游执行。 |
@@ -462,6 +464,8 @@ Runtime audit-sink I/O failure handling for scoped authorization decisions is go
 
 1. **`VALIDATED` Path Audit Rule:** Before entering `VALIDATED` or allowing any downstream protected operation, scope-filtered execution, or side effect to begin, the authorization boundary MUST durably complete the pre-execution authorization decision audit write. If that audit write fails, the request MUST transition to `REJECTED` and fail closed with `AUDIT_UNAVAILABLE` (zero silent allow, zero downstream execution).
 2. **`REJECTED` Path Audit Rule:** Deterministic rejection (`SCOPE_DENIED`, `SCOPE_INVALID`, or `SCOPE_CYCLE_DETECTED`) occurs strictly BEFORE audit write. If the subsequent audit write fails, the boundary MUST preserve and return the original rejection error code (never masked by an audit error) and MUST increment the mandatory `scope_audit_write_failure_total` alert/metric (never silently swallowed).
+
+After an authorized (`VALIDATED`) protected operation executes, the authorization boundary MUST durably write a separate post-execution outcome audit record that records the operation outcome.
 
 | Vector ID | Fault / Negative Input | Expected Boundary Outcome | Required Error Code & Observable Effect |
 |---|---|---|---|

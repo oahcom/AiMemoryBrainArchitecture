@@ -199,7 +199,7 @@ flowchart TD
  C -->|Yes| E[Hand off validated ScopeContext to Owner H/I authorization & execution gate]
 ~~~
 
-**Informative Cross-Reference (Authentication, Policy Evaluation & Execution Gating):** Actor authentication, runtime policy loading, Allow/Deny evaluation, pre-execution and post-execution authorization decision auditing, audit-sink failure handling, and runtime execution gating are owned exclusively by `08-bmcp-protocol` (Owner H) and `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §6 and §18 below). Within the `02-domain-model` boundary, every operation requires explicitly resolved typed Scope references, and scope resolution MUST NOT collapse into an implicit tenant-ID check.
+**Informative Cross-Reference (Authentication, Policy Evaluation & Execution Gating):** Actor authentication, runtime policy loading, Allow/Deny evaluation, pre-execution and post-execution authorization decision auditing, audit-sink failure handling, and runtime execution gating are owned exclusively by `08-bmcp-protocol` (Owner H) and `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §6 and §6.1). Within the `02-domain-model` boundary, every operation requires explicitly resolved typed Scope references, and scope resolution MUST NOT collapse into an implicit tenant-ID check.
 
 ## 10. Data ownership and consistency
 
