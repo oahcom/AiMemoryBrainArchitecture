@@ -43,14 +43,14 @@ document_metadata:
 # SQLite Schema 显式版本演进与防自愈 Fail-Closed 迁移契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
-- 源版本：615365427f11dd18d52c2efcba184b6ef7aee0a1
+- 源版本：3a9961d22e4aa38464f07deb0c429aa88c7dac54
 - 英文镜像：[SQLite Schema Versioning and Fail-Closed Migration Contract](../../en/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
 
 **权威与范围：** 本纯架构规范性契约位于 `10-storage-consistency/`，关闭 Issue #3225（替代已关闭旧单 #3133），严格锚定基线 `origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）。与 A1（#3220）密码学签名边界保持正交：Schema Manifest SHA-256 指纹仅校验结构完整性，MUST NEVER 替代密码学签名。Rust 实现归属外部仓（`rust-impl-out-of-scope`）。
 
 ## 1. 规范 Schema Manifest、指纹与九逻辑入口物理映射矩阵
 
-1. **规范化 JSON Schema 清单与 SHA-256 指纹：** 针对每个 SQLite 数据库文件（要求 SQLite 运行时版本 `>= 3.35.0`），Schema 清单查询 `sqlite_schema`（`sqlite_master`）中 `type IN ('table','index','trigger','view')`、`sql IS NOT NULL` 且 `name NOT LIKE 'sqlite_%'` 的显式结构对象（排除内部表与自动索引），将 `sql` 中未加引号的连续 ASCII 空白归一化为单个空格并去除首尾空白（保留引号内标识符与字面量），结合按 `(cid, name)` 排序的 `PRAGMA table_xinfo(tbl)` 列元数据，按 `(type, name)` 字典序排列后序列化为 RFC 8785（JCS）键排序规范化 JSON，并计算 64 位小写十六进制 SHA-256 摘要（`sha256_canonical_sqlite_master`）。各 `user_version` 冻结固定规范化 DDL 形态；结构指纹仅用于校验结构完整性，绝不可替代 A1 密码学签名。
+1. **规范化 JSON Schema 清单与 SHA-256 指纹：** 针对每个 SQLite 数据库文件（要求 SQLite 运行时版本 `>= 3.35.0`），Schema 清单查询 `sqlite_schema`（`sqlite_master`）中 `type IN ('table','index','trigger','view')`、`sql IS NOT NULL` 且 `substr(name, 1, 7) <> 'sqlite_'` 的显式结构对象（排除内部表与自动索引），将 `sql` 中未加引号的连续 ASCII 空白归一化为单个空格并去除首尾空白（保留引号内标识符与字面量），结合按 `(cid, name)` 排序的 `PRAGMA table_xinfo(tbl)` 列元数据，按 `(type, name)` 字典序排列后序列化为 RFC 8785（JCS）键排序规范化 JSON，并计算 64 位小写十六进制 SHA-256 摘要（`sha256_canonical_sqlite_master`）。各 `user_version` 冻结固定规范化 DDL 形态；结构指纹仅用于校验结构完整性，绝不可替代 A1 密码学签名。
 2. **`restore_anchor_binding` 唯一物理归属：** 由 `init_restore_anchor_schema`（`crates/memory-storage-sqlite/src/restore_gate.rs:343-356, 499, 741`）初始化的 `restore_anchor_binding` 唯一物理归属于主存储库 `MemoryStorage`（`brain.sqlite`），非独立第 10 物理库（恢复 Staging 副本仅临时存在；`lib.rs:2186` 的 `rollback_probe` 仅属单测夹具）。
 3. **九逻辑入口 × Phase 1 `brain.sqlite` 布局矩阵（`target_version = 1`）：** 锚定 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` 与 V3 OD-01，Phase 1 将逻辑入口 #1–#8 合库至 `brain.sqlite`，#9 独立部署于 `vector_shard.sqlite`：
 
