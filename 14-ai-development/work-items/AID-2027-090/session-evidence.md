@@ -27,8 +27,8 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
-      archived_reference: null
+      archival_reason: null
+      archival_reference: null
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Informative session provenance for Issue #3215 (Refs #3202 / PR #3211 CI hygiene allowlist split)."
@@ -62,14 +62,14 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 - Work Item ID: `AID-2027-090`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Related Issue: `#3215` (Refs `#3202`, Issue AI-assisted work: `YES`)
-- Target base branch: `release/2026-12-09` (base SHA: `fc98208317c30dc2e1416e36141fbbb6b414864f`)
+- Target base branch: `release/2026-12-09` (base SHA: `9d81638ecac5920e8da727368d603fe0273b8f14`)
 
 ## Actual AI input
 
 - Executed prompt snapshot: `14-ai-development/work-items/AID-2027-090/prompt-v1.md`
-- Prompt SHA-256: `604ae7b4919d2424c3caa5a2a8a363807871714e138c8a55cb475432f261bba4`
+- Prompt SHA-256: `0d9594d2a7014d7e1cd1fb22805cd9d7b31e8c41c136c295ba72e7e935207a3d`
 - Prompt bytes: `1063`
-- Prompt Git blob SHA: `7421e04fc7f5ec78fdc69eda97ae510868ebcf16`
+- Prompt Git blob SHA: `c49ad0ee2983b9f2e35edba7d16505425e3caed8`
 - Prompt provenance: `NOT_VERIFIED` (reconstructed task prompt snapshot recorded at evidence-registration time).
 
 ## AI-visible output
