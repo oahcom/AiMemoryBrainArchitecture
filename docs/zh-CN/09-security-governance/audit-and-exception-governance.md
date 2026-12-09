@@ -41,8 +41,8 @@ document_metadata:
 
 ### 1.1 台账完整性连续性与独立防回滚检查点
 
-- **哈希链连续性与独立单调 Witness 检查点**：每条记录必须（MUST）绑定 `(sequence_number, previous_record_digest)` 构成连续哈希链（或等价 Merkle 仅追加日志）。周期性签名检查点（`checkpoint_seq`、`ledger_root_digest`、`signed_at_utc`、`signer_key_id`、`signer_key_version`）必须（MUST）锚定于主可变审计存储之外的独立 Witness（如 WORM/外部见证者）。独立 Witness 必须（MUST）持久化严格单调递增的最高 `checkpoint_seq`，并拒绝任何非单调更新或同序号异根分叉（同一 `checkpoint_seq` 绑定不同 `ledger_root_digest`）。
-- **Fail-Closed 连续性与防回滚校验**：审计验证器必须（MUST）向独立 Witness 查询最新可信检查点，并对序号缺口、记录删除、截断、重排、分叉/双花、旧有效签名检查点重放或根摘要不匹配执行 fail-closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`）。
+- **哈希链连续性与独立单调 Witness 检查点**：每条记录必须（MUST）绑定 `(sequence_number, previous_record_digest)` 构成连续哈希链（或等价 Merkle 仅追加日志）。周期性签名检查点必须（MUST）以 RFC 8785 JCS 规范化 `checkpoint_payload = {checkpoint_seq, ledger_root_digest, signed_at_utc, signer_key_id, signer_key_version}` 并附加 `checkpoint_signature = Sign(signer_key, JCS(checkpoint_payload))`（使用 `ACTIVE` Phase 1 `TrustedKey`，按 `threat-model-and-adversarial-test-plan.md` §3 校验 `algorithm_allowlist`、`key_version` 与 `revocation_status`），锚定于主可变审计存储之外的独立 Witness（如 WORM/外部见证者）。独立 Witness 必须（MUST）持久化严格单调递增的最高 `checkpoint_seq`，并拒绝任何非单调更新或同序号异根分叉（同一 `checkpoint_seq` 绑定不同 `ledger_root_digest`）。
+- **Fail-Closed 连续性与防回滚校验**：审计验证器必须（MUST）向独立 Witness 查询最新可信检查点，并对序号缺口、记录删除、截断、重排、分叉/双花、旧有效签名检查点重放、无效 `checkpoint_signature`、未知/已 `REVOKED` 签名密钥或根摘要不匹配执行 fail-closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`）。
 
 ### 1.2 审计台账写入不可用（Fail-Closed 契约）
 
@@ -80,6 +80,6 @@ document_metadata:
 | `AUD-EXC-06` | 为 Forget / 吊销 / 拒绝产出审计记录 | 含 RFC 8785 JCS 摘要、`signer_key_id`、`key_version`，且零已遗忘明文/机密 | `NOT RUN` |
 | `AUD-EXC-07` | 保护态 `ALLOW`、特权写入（`TM-01`）或 `PolicyException` 激活期间审计台账不可用 | 在状态提交前以 `AUDIT_UNAVAILABLE` fail-closed 中止；有界重试按不可变 `(event_id, canonical_digest)` 幂等去重 | `NOT RUN` |
 | `AUD-EXC-08` | `DENY` 裁决期间审计台账不可用 | 裁决严格保持 `DENY`（不得转为 `ALLOW`），并 fail-closed 上报 `AUDIT_UNAVAILABLE` | `NOT RUN` |
-| `AUD-EXC-09` | 审计台账发生记录删除、截断、重排、分叉、旧有效签名检查点重放或同 `checkpoint_seq` 异根分叉 | 独立 Witness 与验证器检出哈希链/序号、最新检查点防重放或根摘要不匹配，fail-closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`） | `NOT RUN` |
+| `AUD-EXC-09` | 审计台账发生记录删除、截断、重排、分叉、旧有效签名检查点重放、无效/未知/已 `REVOKED` 密钥的 `checkpoint_signature` 或同 `checkpoint_seq` 异根分叉 | 独立 Witness 与验证器检出哈希链/序号、最新检查点防重放或根摘要不匹配，fail-closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`） | `NOT RUN` |
 
 **责任 Owner**：审计与 `PolicyException` 策略 -> Owner I / Architecture Owner（`PROPOSED` / `Draft`）；审计签名与密钥吊销执行 -> `CRATES/memory-authorization`（`OPEN`，阻塞 `MO-2`）；法律保留/留存审批 -> Legal / Privacy Officer 与 Risk Owner。

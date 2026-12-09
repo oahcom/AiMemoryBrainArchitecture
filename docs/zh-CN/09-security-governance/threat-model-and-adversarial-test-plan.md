@@ -80,7 +80,7 @@ document_metadata:
 | `ADV-10` | `TM-07`（`DG-OPEN-01`） | `(actor_1, scope_A)` 从 `e -> e+1`；重放 `e` 令牌、验证 `(actor_1, scope_B)` 独立性并尝试 `e+1 -> e` 回退 | 重放拒绝（`DENY_STALE_EPOCH`）；`scope_B` 独立；回退被拒；零吊销后读泄露 | `NOT RUN` |
 | `ADV-11` | `TM-08`（`DG-OPEN-02`） | `forget_memory(id_1)` -> 尝试复用 `id_1` 或历史溯源原地恢复 -> 提交全新认证溯源写入 | 原地/历史恢复被拒（`DENY_SILENT_REINSTATEMENT`）；经 `ProvenanceGraph::validate_independent` 创建 `id_2 != id_1`，`id_1` 保持墓碑态 | `NOT RUN` |
 | `ADV-12` | `I-FGT-01..12` | 端到端 Global Forget 矩阵（`global-forget-target-inventory-and-completion-evidence.md` §12） | 全部 12 项 `I-FGT` 场景通过；`UNKNOWN`/`UNSUPPORTED` 永不升格为 `Confirmed` | `NOT RUN` |
-| `ADV-13` | `TM-07`（防重放） | 在当前有效 `PermissionEpoch` 下重放相同 `nonce` 或 `request_id`（含并发重复提交、跨 Principal/audience 复用及服务重启后重放） | 按 `(principal_id, audience, permission_epoch, nonce_or_request_id)` 持久化保留至少令牌有效期+时钟偏差的线性化原子首次接受机制拒绝重放（`DENY_REPLAY_DETECTED`），且零重复副作用 | `NOT RUN` |
+| `ADV-13` | `TM-07`（防重放） | 在当前有效 `PermissionEpoch` 下重放相同 `nonce` 或 `request_id`（含并发重复提交、跨 Principal/audience 复用及服务重启后重放） | 同上下文重放由按 `(principal_id, audience, permission_epoch, nonce_or_request_id)` 持久化保留至少令牌有效期+时钟偏差的线性化原子首次接受机制拒绝（`DENY_REPLAY_DETECTED`）；跨 Principal/audience 令牌复用由已认证主体/受众绑定校验拒绝（`DENY_PRINCIPAL_AUDIENCE_MISMATCH`），两者均零重复副作用 | `NOT RUN` |
 
 ## 6. 责任 Owner 与未关闭门禁
 
