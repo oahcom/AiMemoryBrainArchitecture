@@ -119,7 +119,7 @@ class LifecycleSyncEngine:
         issue_states = {}
         for n in event.issue_numbers:
             issue = self.client.get_issue(n)
-            if issue is None or 'pull_request' in issue or issue.get('is_pull_request'): raise ValidationError(f'cannot synchronize missing/non-issue #{n}')
+            if issue is None or 'pull_request' in issue or issue.get('is_pull_request') or issue.get('state') not in ('open', 'closed'): raise ValidationError(f'cannot synchronize missing/non-issue #{n}')
             issue_states[n] = issue.get('state')
         for n in event.issue_numbers:
             if not any((marker in comment for comment in self.client.list_comments(n))): self.client.add_comment(n, body)
@@ -139,7 +139,10 @@ class GitHubIssueClient:
         req = urllib.request.Request(self.api_url + path, data=data, method=method, headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'AiMemoryBrainArchitecture-pr-issue-lifecycle', 'X-GitHub-Api-Version': '2022-11-28', **({'Authorization': f'Bearer {self.token}'} if self.token else {}), **({'Content-Type': 'application/json'} if data else {})})
         try:
             with urllib.request.urlopen(req, timeout=20) as r: raw = r.read(); return json.loads(raw) if raw else None
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as e:
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode('utf-8', 'replace') if e.fp else ''
+            raise GitHubAPIError(f'GitHub API {method} {path} failed: {e} {detail}'.strip()) from e
+        except (urllib.error.URLError, TimeoutError) as e:
             raise GitHubAPIError(f'GitHub API {method} {path} failed: {e}') from e
     def get_issue(self, n):
         try:
@@ -165,7 +168,9 @@ class GitHubIssueClient:
             self._request('GET', f'/repos/{self.repository}/labels/{encoded}')
         except GitHubAPIError as exc:
             if 'HTTP Error 404' not in str(exc): raise
-            self._request('POST', f'/repos/{self.repository}/labels', {'name': label, 'color': 'ededed', 'description': 'Managed by the PR-Issue lifecycle automation'})
+            try: self._request('POST', f'/repos/{self.repository}/labels', {'name': label, 'color': 'ededed', 'description': 'Managed by the PR-Issue lifecycle automation'})
+            except GitHubAPIError as ce:
+                if not ('HTTP Error 422' in str(ce) and 'already_exists' in str(ce).lower()): raise
         self._request('POST', f'/repos/{self.repository}/issues/{n}/labels', {'labels': [label]})
     def close_issue(self, issue_number: int) -> None: self._request('PATCH', f'/repos/{self.repository}/issues/{issue_number}', {'state': 'closed'})
     def get_pull_request(self, n): return self._request('GET', f'/repos/{self.repository}/pulls/{n}')
@@ -205,8 +210,8 @@ def event_from_payload(payload: Mapping[str, object], stage: str | None=None, re
         if action == 'closed' and merged and (base == 'main'): stage = 'released_to_main'
         elif action == 'closed' and merged and base.startswith('release/'): stage = 'integrated_daily_branch'
         elif any((x in labels for x in ('owner-blocked', 'release-blocked'))): stage = 'returned_blocked'
-        elif 'release-train' in labels: stage = 'in_release_train'
         elif action == 'closed' and (not merged): stage = 'returned_blocked'
+        elif 'release-train' in labels: stage = 'in_release_train'
         else:
             stage = 'linked_in_review'
     else:
@@ -231,7 +236,7 @@ def main(argv: Sequence[str] | None=None) -> int:
         with open(a.event_path, encoding='utf-8') as f: payload = json.load(f)
         event_name = os.environ.get('GITHUB_EVENT_NAME', '')
         if event_name == 'pull_request_target': require_same_repo_head(payload, a.repository)
-        if a.validate_only: resolver = GitHubIssueClient(a.repository, token=os.environ.get('GITHUB_TOKEN') or None).get_issue if a.repository else None; event = event_from_payload(payload, a.stage, a.reason, resolver=resolver); print('PR-Issue validation passed: ' + ', '.join(('#' + str(n) for n in event.issue_numbers))); return 0
+        if a.validate_only: resolver = GitHubIssueClient(a.repository, token=os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN') or None).get_issue if a.repository else None; event = event_from_payload(payload, a.stage, a.reason, resolver=resolver); print('PR-Issue validation passed: ' + ', '.join(('#' + str(n) for n in event.issue_numbers))); return 0
         token = os.environ.get('GITHUB_TOKEN')
         if not token or not a.repository: raise ValidationError('GITHUB_TOKEN and GITHUB_REPOSITORY required')
         client = GitHubIssueClient(a.repository, token)
@@ -262,20 +267,15 @@ def main(argv: Sequence[str] | None=None) -> int:
                         if merge_sha not in pushed_commits: continue
                     elif head_sha not in pushed_commits: continue
                     prs_by_number[int(pr['number'])] = pr
-            if not prs_by_number: raise ValidationError(f'no qualifying merged PR found for {branch} push commits')
-            updated = []
+            if not prs_by_number: print(f'No qualifying merged PRs for {branch} push; skipped.'); return 0
+            updated, exempted = [], 0
             for pr in prs_by_number.values():
-                lifecycle_event = event_from_payload({'action': 'closed', 'pull_request': pr}, push_stage, a.reason or f'Promoted to {branch}', verified_push_branch=branch)
-                for n in lifecycle_event.issue_numbers:
-                    issue = client.get_issue(n)
-                    if issue is None or 'pull_request' in issue or issue.get('state') not in ('open', 'closed'): raise ValidationError(f'invalid same-repository Issue #{n}')
+                try: lifecycle_event = event_from_payload({'action': 'closed', 'pull_request': pr}, push_stage, a.reason or f'Promoted to {branch}', verified_push_branch=branch)
+                except ExemptedPR as exc: exempted += 1; print(str(exc)); continue
                 updated.extend(LifecycleSyncEngine(client).sync(lifecycle_event))
-            print(f'{push_stage} synchronized to {len(set(updated))} Issue(s).')
+            print(f'{push_stage} synchronized to {len(set(updated))} Issue(s) ({exempted} exempted).')
             return 0
         event = event_from_payload(payload, a.stage, a.reason)
-        for n in event.issue_numbers:
-            issue = client.get_issue(n)
-            if issue is None or 'pull_request' in issue or issue.get('state') not in ('open', 'closed'): raise ValidationError(f'invalid same-repository Issue #{n}')
         updated = LifecycleSyncEngine(client).sync(event)
         print(f'Lifecycle stage {event.stage} synchronized to {len(updated)} issue(s).')
         return 0

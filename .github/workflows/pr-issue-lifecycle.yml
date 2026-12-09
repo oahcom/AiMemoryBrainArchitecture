@@ -1,6 +1,6 @@
 name: PR-Issue lifecycle
 on:
-  pull_request: {branches: [main, "release/*"], types: [opened, edited, synchronize, reopened, labeled, unlabeled, closed]}
+  pull_request: {branches: [main, "release/*"], types: [opened, edited, synchronize, reopened, labeled, unlabeled]}
   pull_request_target: {branches: [main, "release/*"], types: [opened, edited, synchronize, reopened, labeled, unlabeled, closed]}
   push: {branches: [main, "release/*"]}
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {contents: read}
+    permissions: {contents: read, issues: read}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 1, persist-credentials: false}
@@ -27,7 +27,7 @@ jobs:
         with: {ref: "${{ github.event.pull_request.base.sha }}", path: .trusted-base, fetch-depth: 1, persist-credentials: false}
       - name: Validate PR-Issue linkage with trusted validator
         if: github.event_name == 'pull_request'
-        env: {GITHUB_EVENT_PATH: "${{ github.event_path }}"}
+        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITHUB_EVENT_PATH: "${{ github.event_path }}"}
         shell: bash
         run: |
           set -euo pipefail
@@ -56,5 +56,5 @@ jobs:
           set -euo pipefail
           args=(); [[ -z "$LIFECYCLE_STAGE" ]] || args+=(--stage "$LIFECYCLE_STAGE")
           [[ -z "$DISPATCH_PR_NUMBER" ]] || args+=(--pr-number "$DISPATCH_PR_NUMBER")
-          [[ -z "$LIFECYCLE_REASON" ]] || args+=(--reason "$LIFECYCLE_REASON")
+          [[ -z "$LIFECYCLE_REASON" ]] || args+=(--reason="$LIFECYCLE_REASON")
           python3 scripts/ci/pr_issue_lifecycle.py "${args[@]}"
