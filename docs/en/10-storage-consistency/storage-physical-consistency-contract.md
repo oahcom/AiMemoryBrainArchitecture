@@ -53,7 +53,7 @@ document_metadata:
 # Storage Physical Consistency Contract — Candidate
 
 - Source: [10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- Source revision: f05fe643c8cad125f8eb7e57734f9d5bb27c4d2d
+- Source revision: bebfc8a9dc16cce632760af5f189d203e60061e4
 - Status: **Candidate / Normative; Pending Re-approval**
 - Authority note: this remains a Candidate contract pending re-approval. `SQLiteDurabilityProfile-V1` is a Phase 1 design freeze only; this document does not claim runtime implementation conformance, crash/power-loss evidence, or production durability.
 
@@ -140,6 +140,8 @@ Under single-I-policy-domain Phase 1 scope, the five-party boundary for `Prepare
 - **Storage (physical storage execution role; not a tenth Owner outside Owners A–I):** supplies only agreed physical atomic persistence, visibility-pointer gating, durable receipts, and recovery evidence, with zero domain adjudication authority.
 
 **DM-14 archive precedence and sole state-machine pointer:** `04-memory-compiler/compiler-state-and-producer-admission.md` §2 is designated as the sole authoritative compiler and publication state-machine pointer, and this §2.4 is the authoritative physical `Prepare-Hidden` visibility and crash-recovery adjudication contract. Together they supersede any historical or divergent state or visibility phrasing in DM-14 frozen historical archives (`04-memory-compiler/phase-*.md`); those frozen archives remain read-only compatibility references and MUST NOT define independent transition systems or override this active contract.
+
+**Boundary scope and adjacent-Owner closure:** The five-party boundary above (`Owner D / E / F / I / Storage`) defines responsibilities only for storage physical consistency and the `Prepare-Hidden` core path. It MUST NOT be interpreted as a complete responsibility matrix for all upstream and downstream Owners. As specified in §2.2, **Owner G independently owns the authoritative `ContextVersion`, `Delivery intent`, `Delivery-state projection`, and `Applied decision`**. **Owner F is limited to read-only downstream index and retrieval projections**; F MUST NOT replace, absorb, or adjudicate Owner G's delivery-side hiding or visibility decisions. **Owner C's participation in the visibility/recovery adjudication table remains pending and unclaimed under Issue #2914**; it MUST NOT be presumed accepted, nor silently treated as excluded, unless and until that issue records an explicit disposition.
 
 ## 3. WAL, checkpoints and crash recovery
 

@@ -60,7 +60,7 @@ document_metadata:
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- 源版本：f05fe643c8cad125f8eb7e57734f9d5bb27c4d2d
+- 源版本：bebfc8a9dc16cce632760af5f189d203e60061e4
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 
@@ -147,6 +147,8 @@ document_metadata:
 - **Storage（物理存储执行角色；不构成 Owner A–I 之外的第十个 Owner）：** 仅提供已约定的物理原子持久化、可见性指针门控、持久回执与恢复证据，不具备领域裁决权威。
 
 **DM-14 归档覆盖优先级与唯一状态机指针：** 指定 `04-memory-compiler/compiler-state-and-producer-admission.md` §2 为唯一权威编译与发布状态机指针，并指定本 §2.4 为权威的物理 `Prepare-Hidden` 可见性与崩溃恢复裁决契约。二者共同覆盖 DM-14 冻结历史归档（`04-memory-compiler/phase-*.md`）中任何历史或分歧的状态/可见性表述；上述冻结归档仅作为只读兼容性参考保留，MUST NOT 定义独立状态转换系统或覆盖本现行契约。
+
+**边界适用范围与相邻 Owner 闭合：** 上述五方边界（`Owner D / E / F / I / Storage`）仅界定存储物理一致性及 `Prepare-Hidden` 核心路径的职责，MUST NOT 被解释为覆盖全部上游与下游 Owner 的完整职责矩阵。依据本文件 §2.2，**Owner G 独立拥有 `ContextVersion`、`Delivery intent`、`Delivery-state projection` 与 `Applied decision` 的权威**。**Owner F 仅负责只读下游索引与检索投影**；F MUST NOT 替代、吞并或裁决 Owner G 在 delivery 侧的隐藏与可见性决定。**Owner C 对 visibility/recovery 裁决表的参与，依据 Issue #2914 仍处于 pending / unclaimed 状态**；在该 Issue 明确作出裁决前，MUST NOT 默认视为已 accepted，也 MUST NOT 被静默排除。
 
 ## 3. WAL、检查点与崩溃恢复
 
