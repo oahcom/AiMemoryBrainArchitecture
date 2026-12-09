@@ -25,6 +25,13 @@ class ParseTests(unittest.TestCase):
         cases = [('Closes #12; Fixes #13', (12, 13)), ('rEfS #7, #8', (7, 8)), ('Resolves #1 #2, #3', (1, 2, 3)), ('Example:\n```md\nCloses #999\n```\nRefs #5', (5,)), ('Example:\n\n    Closes #123', ()), ('Example:\n\n\tFixes #456', ()), ('> Example:\n>\n>     Closes #789', ()), ('## Example\n    Closes #123', ()), ('---\n    Closes #123', ()), ('```\nexample\n```\n    Closes #123', ()), (' \tCloses #123', ()), ('- intro\n  - Refs #123', (123,)), ('> ~~~\n> Closes #999\n> ~~~\nRefs #5', (5,)), ('> > ```\n> > Closes #888\n> > ```', ()), ('> ```\n> code\nCloses #7', (7,)), ('Example:\n```md\n```not-a-closing-fence\nCloses #999\n```\nRefs #5', (5,)), ('`Closes #99` real Fixes #8', (8,))]
         for body, expected in cases:
             with self.subTest(body=body): self.assertEqual(parse_issue_references(body), expected)
+    def test_html_comments_do_not_supply_issue_references(self):
+        self.assertEqual(parse_issue_references('<!-- Closes #999 -->'), ())
+        self.assertEqual(parse_issue_references('<!-- start hidden reference\nCloses #999\nend hidden reference -->'), ())
+        self.assertEqual(parse_issue_references('<!-- Closes #999 -->\nRefs #12'), (12,))
+        self.assertEqual(parse_issue_references('Refs #12\n<!--\nFixes #999\n-->'), (12,))
+        with self.assertRaisesRegex(ValidationError, 'Closes #123'): validate_pr_issue_links('<!-- Closes #999 -->')
+        self.assertEqual(validate_pr_issue_links('<!-- Closes #999 -->\nCloses #2829').issue_numbers, (2829,))
     def test_reference_closing_semantics(self): self.assertEqual(parse_issue_reference_details('- Closes #2829'), ((2829, True),)); self.assertEqual(parse_issue_reference_details('Closes #1; Fixes #2; Resolves #3; Refs #4'), ((1, True), (2, True), (3, True), (4, False))); self.assertEqual(parse_issue_reference_details('Refs #5; Closes #5'), ((5, True),))
     def test_validation_fails_closed(self):
         with self.assertRaisesRegex(ValidationError, 'Closes #123'): validate_pr_issue_links('No issue linked')

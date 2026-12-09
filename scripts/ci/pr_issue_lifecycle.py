@@ -6,6 +6,7 @@ REF_RE = re.compile('(?i)\\b(?P<keyword>closes?|fixes?|resolves?|refs?)\\s*:?[ \
 FENCE_RE = re.compile('^[ \\t]{0,3}(\\x60{3,}|~{3,})')
 FENCE_CLOSE_RE = re.compile('^[ \\t]{0,3}(\\x60{3,}|~{3,})[ \\t]*$')
 INLINE_RE = re.compile('(`+).*?\\1', re.S)
+HTML_COMMENT_RE = re.compile(r'<!--.*?-->', re.S)
 EXEMPTION_LABEL = 'no-issue-required'
 STAGE_LABELS = {'linked_in_review': 'issue-sync:in-review', 'integrated_daily_branch': 'issue-sync:integrated', 'in_release_train': 'issue-sync:in-train', 'released_to_main': 'issue-sync:released', 'returned_blocked': 'issue-sync:blocked'}
 STATUS_LABELS = frozenset(STAGE_LABELS.values())
@@ -53,7 +54,8 @@ def _without_code(body: str) -> str:
         else:
             paragraph_by_depth[depth] = True
         kept.append(content if quote_depth else line)
-    return INLINE_RE.sub('', '\n'.join(kept))
+    without_code = INLINE_RE.sub('', '\n'.join(kept))
+    return HTML_COMMENT_RE.sub('', without_code)
 def parse_issue_reference_details(body: str) -> tuple[tuple[int, bool], ...]:
     """Return (issue number, closing-reference) pairs, preserving first-seen order."""
     if not isinstance(body, str): raise TypeError('PR body must be text')
