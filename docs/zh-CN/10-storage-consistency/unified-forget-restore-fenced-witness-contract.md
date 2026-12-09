@@ -50,7 +50,7 @@ document_metadata:
 # 统一 Forget、RESTORE_FENCED 与独立防回滚 Witness 契约
 
 - 源规范：[规范性英文源文件](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：99e153aee39e6991b29bb9ca8eaadd443f23ee26
+- 源版本：ffca2c069a4b92773289d9665eb197c6b792bce6
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 适用范围：纯架构收敛；不声明任何运行时实现符合性。
@@ -70,11 +70,11 @@ document_metadata:
 - **DomainId**：一个存储参与者域的封闭、稳定身份。
 - **ForgetOperationId**：发行方为一次 Forget 请求创建的稳定身份。
 - **IdempotencyToken**：限定于租户、操作类型和 DomainId 的不透明稳定令牌；其请求摘要不可变。
-- **FenceEpoch**：发行方在适用租户/目标命名空间内分配的单调围栏代次，不等同于提交游标或权限 epoch。
+- **FenceEpoch**：发行方严格限定在精确 D 权威命名空间 `fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)` 内分配的单调围栏代次（遵循 #3178）。不同分区或不同目标 Scope 的代次彼此独立，不得互相比较；不等同于提交游标或权限 epoch。
 - **RestoreId**：一次恢复尝试谱系的稳定身份；重试必须复用。
 - **CoordinatorEpoch**：单调递增的协调器 fencing 代次；新 Leader 必须证明其代次高于已持久化代次。
 - **ParticipantReceipt**：持久化回执，绑定 DomainId、操作身份、请求摘要、围栏/协调器 epoch、参与者本地持久化位置、处置结果和证据摘要。
-- **Witness tuple**：`(tenant_scope, witness_epoch, fence_generation, state_digest)`。第一项是命名空间；两个数值 epoch 在该租户范围内单调递增；摘要承诺该数值对对应的完整规范状态。
+- **Witness tuple**：`(tenant_scope, witness_epoch, fence_scope_key, fence_generation, state_digest)`，其中 `fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)`。`witness_epoch` 在 Witness 自身的 `tenant_scope` 账本域内严格单调递增（独立于 D 的围栏代次）；`fence_generation` 严格在精确 `fence_scope_key` 内单调，不得跨无关分区或跨目标 Scope 比较；摘要承诺该 tuple 对应的完整规范状态。
 - **隐藏（Hidden）**：所有普通读取、搜索、导出、缓存、快照、投递和派生发布路径均不可访问。
 
 `DomainId` 是封闭枚举，且恰好包含五个必需值：`primary_sqlite`（D1）、`fts5`（D2）、`vector_index`（D3）、`event_store`（D4）和 `external_carrier`（D5）。这五个注册项均为 `required = 1`；部署在接受 Forget 或 Restore 前，必须为每个域注册且仅注册一个权威参与者。`context_version_store` 是 D1 `primary_sqlite` 内的逻辑子表面 **D1.b**，不是第六个/顶层 DomainId，也不是独立必需注册。其记录、head 和 pinned-truth 引用由 D1 的参与者回执、围栏、持久化和恢复门统一覆盖。缺少注册、同一域存在多个权威注册或出现未知 DomainId，均禁止接纳请求。可存在可选观察者，但不能代替必需注册。
@@ -290,13 +290,13 @@ D5 必须持久化暂存、协调和激活回执，并绑定精确的 `RestoreId
 
 `AntiRollbackWitness` 是独立的恢复/围栏证据单调性权威。它不得仅存放于五个参与者域可一并回滚的数据库、备份、文件系统快照、卷、账户或云控制面中。Witness 信任根、凭据、持久化单调状态必须分别管理并可独立恢复。
 
-每个租户范围内，Witness 存储经过认证的单调 tuple：
+对于每个租户范围及精确 D 权威围栏命名空间，Witness 存储经过认证的单调 tuple：
 
-`(tenant_scope, witness_epoch, fence_generation, state_digest)`
+`(tenant_scope, witness_epoch, fence_scope_key, fence_generation, state_digest)`，其中 `fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)`。
 
-两个数值字段在租户命名空间内均为无符号单调计数器。新 tuple 的 `witness_epoch` 必须更大；其 `fence_generation` 必须大于或等于最后接受的代次。相同数值对只有在摘要和操作身份完全相同、属于精确幂等重放时才接受。较低 epoch/代次、相同数值对但摘要改变、分叉、nonce 重复但 payload 改变或认证无效，均属于回滚/重放/fork 证据，必须 fail-closed。
+两个无符号数值计数器具有明确分离、不得混用的单调性范围：`witness_epoch` 是 Witness 自身 `tenant_scope` 账本域内的严格单调计数器（独立于 D 的围栏代次）；`fence_generation` 则是严格限定于精确 `fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)` 的单调计数器（与 `five-domain-physical-consistency-and-lock-order.md` / #3178 对齐）。新接受的 tuple 在 `tenant_scope` 内必须具有严格更大的 `witness_epoch`，且其 `fence_generation` 必须大于或等于 Witness 针对同一精确 `fence_scope_key` 最后接受的 `fence_generation`。同一租户内其他分区或无关 `ForgetTargetScopeDigest` 已记录的更高 `fence_generation`，绝不得导致当前 `fence_scope_key` 上合法的较低 `fence_generation` 被误判为回滚而拒绝。相同 `(witness_epoch, fence_scope_key, fence_generation)` 只有在摘要和操作身份完全相同、属于精确幂等重放时才接受。`tenant_scope` 内较低 `witness_epoch`、同一 `fence_scope_key` 内较低 `fence_generation`、相同 tuple 但摘要改变、分叉、nonce 重复但 payload 改变或认证无效，均属于回滚/重放/fork 证据，必须 fail-closed。`seal`、`verify` 与崩溃恢复读回必须使用完全一致的 `(tenant_scope, fence_scope_key)` 命名空间分离键。
 
-摘要是具有域分离的哈希，覆盖规范租户范围、操作类型和 ID、RestoreId、协调器 epoch、D1–D5 五个必需 DomainId 及其回执摘要、源快照清单、权威 high-water、围栏代次、权限 epoch、阶段、先前 Witness tuple 和规范状态根。每个 Witness `seal` 与 `verify` proof 除上述字段外，还必须以密码学方式绑定精确 tuple：`(d_authority_ledger_id, namespace_or_partition_id, d_checkpoint_id, d_checkpoint_digest, witness_profile_id)`。其中 `d_authority_ledger_id` 标识 D 权威账本；`namespace_or_partition_id` 标识精确命名空间/分区；`d_checkpoint_id` 与 `d_checkpoint_digest` 标识精确且经过认证的 D checkpoint；`witness_profile_id` 标识 LocalHardwareWitness 或 CloudExternalWitness 信任配置。该 tuple 的规范编码必须纳入 proof 签名/MAC，并针对独立获取的当前 Witness high-water 验证。即使替代 proof 的签名/MAC 本身有效，跨账本、跨分区、跨 checkpoint、摘要变更或跨 profile 替换仍必须拒绝。不得从参与者数据库复制 tuple 并冒充 Witness 响应。
+摘要是具有域分离的哈希，覆盖规范租户范围、操作类型和 ID、RestoreId、协调器 epoch、D1–D5 五个必需 DomainId 及其回执摘要、源快照清单、权威 high-water、围栏代次、权限 epoch、阶段、先前 Witness tuple 和规范状态根。每个 Witness `seal` 与 `verify` proof 除上述字段外，还必须以密码学方式绑定精确 tuple：`(d_authority_ledger_id, namespace_or_partition_id, forget_target_scope_digest, d_checkpoint_id, d_checkpoint_digest, witness_profile_id)` 及 `fence_scope_key`。其中 `d_authority_ledger_id` 标识 D 权威账本；`namespace_or_partition_id` 标识精确命名空间/分区；`forget_target_scope_digest` 标识绑定到 `fence_scope_key` 的规范目标 Scope；`d_checkpoint_id` 与 `d_checkpoint_digest` 标识精确且经过认证的 D checkpoint；`witness_profile_id` 标识 LocalHardwareWitness 或 CloudExternalWitness 信任配置。该 tuple 的规范编码必须纳入 proof 签名/MAC，并针对独立获取的 `tenant_scope`（`witness_epoch`）与精确 `fence_scope_key`（`fence_generation`）当前 Witness high-water 分别验证。即使替代 proof 的签名/MAC 本身有效，跨账本、跨分区、跨目标 Scope、跨 checkpoint、摘要变更或跨 profile 替换仍必须拒绝。不得从参与者数据库复制 tuple 并冒充 Witness 响应。
 
 ### 7.2 抽象 Port
 
@@ -311,7 +311,7 @@ trait AntiRollbackWitness: Send + Sync {
 }
 ```
 
-`seal` 认证调用者身份，在租户命名空间内执行单调性约束，持久化推进 Witness epoch，并返回绑定精确 tuple `(d_authority_ledger_id, namespace_or_partition_id, d_checkpoint_id, d_checkpoint_digest, witness_profile_id)` 和摘要的认证证明。`verify` 根据 Witness 独立获取的当前 high-water 验证签名/MAC、信任根身份、租户范围、nonce、epoch、代次、摘要及 tuple 的每个成员。只有完整请求身份和 tuple/摘要均相同才允许幂等；任何不匹配都是硬性验证失败。Witness API 不得支持递减、重置、从备份恢复或由调用方选择较低 epoch。
+`seal` 认证调用者身份，在 `tenant_scope` 内强制 `witness_epoch` 严格单调，并严格在精确 `fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)` 内强制 `fence_generation` 单调（绝不跨无关分区或跨目标 Scope 比较 `fence_generation`），持久化推进 `witness_epoch` 与按 `fence_scope_key` 索引的 high-water，并返回绑定精确 tuple `(d_authority_ledger_id, namespace_or_partition_id, forget_target_scope_digest, d_checkpoint_id, d_checkpoint_digest, witness_profile_id)` 和摘要的认证证明。`verify` 与崩溃恢复读回必须使用完全一致的 `(tenant_scope, fence_scope_key)` 命名空间键，针对 Witness 独立获取的当前 high-water 验证签名/MAC、信任根身份、`tenant_scope`、`fence_scope_key`、nonce、`witness_epoch`、`fence_generation`、摘要及 tuple 的每个成员。只有完整请求身份和 tuple/摘要均相同才允许幂等；任何不匹配都是硬性验证失败。Witness API 不得支持递减、重置、从备份恢复或由调用方选择较低 epoch。
 
 Witness proof 必须使用规范字节进行签名或 MAC，并包含算法/密钥 ID 和密钥版本。密钥轮换必须单调，且对所有未过期证明保留验证能力。秘密密钥不得进入参与者回执、日志或诊断信息。
 
@@ -350,8 +350,8 @@ Lease 仅授予在当前 Witness epoch 提交操作的临时权力。它不能�
 
 ### 7.5 Witness 攻击处理
 
-- **备份回滚攻击**：恢复一份内部数据库和本地 anchor 彼此一致、但较旧且有效认证的主库快照。独立 Witness 报告更高的 `witness_epoch` 或 `fence_generation`；阶段 1/2 拒绝候选并进入 `ABORTED_ROLLBACK_DETECTED`。
-- **Witness 重放/fork 攻击**：重放旧签名 tuple，或为同一租户/epoch/代次提供两个不同摘要。仅签名有效并不足够；当前 high-water 和精确摘要比较必须拒绝过期/分叉证明。
+- **备份回滚攻击**：恢复一份内部数据库和本地 anchor 彼此一致、但较旧且有效认证的主库快照。独立 Witness 报告针对 `tenant_scope` 更高的 `witness_epoch` 或针对同一 `fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)` 更高的 `fence_generation`；阶段 1/2 拒绝候选并进入 `ABORTED_ROLLBACK_DETECTED`。
+- **Witness 重放/fork 攻击**：重放旧签名 tuple，或为同一 `tenant_scope`/`witness_epoch`/`fence_scope_key`/`fence_generation` 提供两个不同摘要。仅签名有效并不足够；当前 high-water 和精确摘要比较必须拒绝过期/分叉证明。
 - **Witness 不可达**：阶段 4/5 期间断开云 Witness 网络。协调器进入 `DEGRADED_FENCED`，保持五门关闭，并在 Witness 验证恢复后使用同一 RestoreId 继续。
 - **本地 Witness 重置**：TPM NV 清除或硬件身份丢失会使配置失效；协调器不得从恢复数据库初始化替代计数器。
 
@@ -429,9 +429,10 @@ Lease 仅授予在当前 Witness epoch 提交操作的临时权力。它不能�
 | W-06 | 清除/重置 TPM NV index 或失去硬件 attestation 身份 | Witness 不可用；不得从备份初始化 |
 | W-07 | 旧 proof 使用期间轮换 Witness key | 使用保留的 key version 验证；拒绝未知或已撤销信任根 |
 | W-08 | 在 Forget 或任一 `RESTORE_FENCED` 阶段中，新 epoch 已持久化接受后仍提交旧 `CoordinatorEpoch` | 以 `STALE_COORDINATOR` 拒绝；不得修改参与者、发布 READY 或释放门；所有受影响门保持关闭 |
-| W-09 | 替换为来自其他 `d_authority_ledger_id`、`namespace_or_partition_id`、`d_checkpoint_id`/digest 或 `witness_profile_id` 的有效签名 Witness proof | 作为 tuple 绑定不匹配拒绝；不得接受跨账本、跨分区、跨 checkpoint 或跨 profile 替换 |
+| W-09 | 替换为来自其他 `d_authority_ledger_id`、`namespace_or_partition_id`、`forget_target_scope_digest`、`d_checkpoint_id`/digest 或 `witness_profile_id` 的有效签名 Witness proof | 作为 tuple 绑定不匹配拒绝；不得接受跨账本、跨分区、跨目标 Scope、跨 checkpoint 或跨 profile 替换 |
 | W-10 | `LocalHardwareWitness` 在 NV 单调计数器递增后、持久化 ACK 返回前崩溃 | 将结果视为 unknown；读回硬件计数器和精确 seal tuple，并用同一幂等身份解析；绝不递减/重新初始化计数器，也不得从写入尝试推断 ACK；验证前保持 fenced |
 | W-11 | 离线同步 lease 达到 `max_offline_witness_sync_lease_ms`，或重启后无法验证单调时钟连续性 | 拒绝离线协调及所有受影响的受保护操作/激活；保持 `DEGRADED_FENCED`/`QUARANTINED`，直到在线 Witness reconciliation 成功 |
+| W-12 | 同一租户内跨分区/跨目标 Scope 乱序 `fence_generation`：Partition A / Scope X 密封 `fence_generation = 20`，随后 Partition B / Scope Y 携带严格更大的 `witness_epoch` 合法密封 `fence_generation = 4`；接着尝试在 Partition A / Scope X 密封 `19` 或在 Partition B / Scope Y 密封 `3` | Partition B / Scope Y（`fence_generation = 4`）必须被接受且零误报回滚，因为 `fence_generation` 单调性严格按精确 `fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)` 键控；随后的代次回退（A/X 的 `19` 或 B/Y 的 `3`）必须作为回滚 fail-closed 拒绝 |
 
 只有当每个必需域和阶段均有持久化证据，且每个负向向量都证明在受保护可见性之前被拒绝时，一致性执行才通过。测试计划或模拟内存回执不属于生产一致性证据。
 
