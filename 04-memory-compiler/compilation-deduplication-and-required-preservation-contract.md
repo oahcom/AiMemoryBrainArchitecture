@@ -98,6 +98,10 @@ Within one exact duplicate group, choose the representative in this strict order
 
 Budget trimming occurs only after partitioning, duplicate selection, and authoritative supersession. `trim_to_budget` MUST retain every surviving `required: true` candidate, even when required entries exceed the budget; it MUST report `required_overflow` rather than silently dropping a required entry. Optional candidates may be dropped by the declared budget policy.
 
+### Revision supersession namespace (separate from duplicate equality)
+
+Revision comparison in `invalidate_superseded` MUST be grouped by exactly `(tenant_id, policy_domain, canonical_scope_set, identity_key)`. `canonical_scope_set` MUST be derived exclusively from the trusted, validated `ScopeContext`; it MUST NOT be inferred from candidate text or caller display data. Compare `revision` only inside one identical four-field supersession group. A higher revision in another tenant, policy domain, or canonical scope set MUST NOT invalidate, replace, or otherwise affect this candidate. This four-field grouping key is distinct from the five-field `CompilationPartitionKey`, which includes `revision` for compile-time duplicate partitioning.
+
 ## 5. Lossless duplicate lineage
 
 The representative MUST preserve the set-union of all `source_refs` and `evidence_refs` from its exact duplicate group, without deleting provenance or changing the referenced records. Each non-representative MUST produce a `DroppedDuplicate` audit record containing at least its original candidate reference, `kept_entry_id`, partition-key digest, duplicate reason, and the original source/evidence references. The audit record is append-only and deterministically ordered by `entry_id`.
@@ -123,6 +127,9 @@ A duplicate is not erased from audit history. No merge may discard `required`, r
 | N-08 | Required candidate has a larger entry ID than an optional duplicate | Required candidate wins regardless of entry ID. |
 | N-09 | Higher authoritative revision has a larger entry ID or different content hash | Higher revision is not replaced by lower revision or content hash. |
 | N-10 | Duplicate is removed | Source/evidence lineage and a `DroppedDuplicate` record remain available. |
+| N-11 | Same `identity_key`, different `tenant_id`, and different revisions | Retain both; revision comparison is isolated by tenant; neither candidate supersedes the other. |
+| N-12 | Same `identity_key`, different `policy_domain`, and different revisions | Retain both; revision comparison is isolated by policy domain; neither candidate supersedes the other. |
+| N-13 | Same `identity_key`, different trusted `canonical_scope_set`, and different revisions | Retain both; revision comparison is isolated by canonical scope set; neither candidate supersedes the other. |
 
 ## 7. Fail-closed decision table
 
@@ -160,6 +167,7 @@ Before accepting any implementation, answer all seven questions:
 | `crates/memory-compiler/src/pipeline.rs:193-207` | The first entry-ID-sorted member wins; remaining members become `DroppedDuplicate`. | `required` and revision authority are not used in representative selection. |
 | `crates/memory-compiler/src/pipeline.rs:280-310` | Budget trim preserves candidates marked required when they reach this function. | Earlier deduplication can already have removed a required candidate. |
 | `crates/memory-compiler/src/pipeline.rs:359-373` | Pipeline order is deduplicate, invalidate superseded, then trim. | Required/revision-aware representative choice must happen before the later phases. |
+| `crates/memory-compiler/src/pipeline.rs:223-253` | `invalidate_superseded` uses `BTreeMap<String, usize>` keyed only by `identity_key`, then compares revisions in that group. | Different tenants, policy domains, and canonical scope sets sharing an identity can incorrectly supersede one another. |
 | `crates/memory-context/src/lib.rs:71-86` | `ContextCandidate` carries `scope_refs`, `source_refs`, `evidence_refs`, and `content_hash`, but no tenant or policy-domain field. | The compiler contract must require trusted partition context outside model-extracted content. |
 
 The cited Rust files are evidence only. This work changes **zero** files under `crates/**`; implementation remediation requires a separate authorized work item.

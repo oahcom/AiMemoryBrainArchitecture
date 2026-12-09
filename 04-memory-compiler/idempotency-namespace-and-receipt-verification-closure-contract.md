@@ -51,6 +51,10 @@ document_metadata:
 
 ## 1. Authority and precedence
 
+### Normative Supersession & Precedence Clause
+
+`H-IDEMPOTENCY-SSOT-001` formally supersedes and closes the pending/OPEN idempotency provisions in `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301`. It is the sole effective Layer-04 Normative SSOT for idempotency namespace identity, caller-key scope, typed identity serialization, key profile, payload-digest binding, receipt verification, replay, retention, and post-Forget tombstone behavior. The legacy file remains unchanged because it is occupied by in-flight provenance PRs #3047 and #3246 and this work follows the zero-overlap rule; its distinct ingress/compiler receipt lifecycle remains intact. Any conflict with the cited historical pending/OPEN text is resolved absolutely in favor of `H-IDEMPOTENCY-SSOT-001`. This precedence does not assert Storage durability or runtime conformance; their separate evidence gates remain in force.
+
 This document is the only normative source for the B/E/H/I idempotency namespace and receipt-verification boundary. The existing accepted-receipt contract remains authoritative for its distinct ingress/compiler receipt lifecycle, but any overlapping namespace, caller-key, receipt-verification, or replay rule is subordinate to this document. The 08 H document is Informative only and MUST link here rather than establish a second authority. Layer-09 cryptographic algorithms and trust roots remain exclusively owned by [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915).
 
 ## 2. Unique six-field identity
@@ -64,13 +68,15 @@ No raw key, payload hash, session ID, attempt ID, caller display name, or tenant
 | Tuple field | Layer-04 source mapping | Binding rule |
 |---|---|---|
 | `protocol_domain` | Authenticated BMCP protocol discriminator / endpoint contract family | Fixed registered domain value; never caller-selected free text. |
-| `authority_ref` | `authenticated_issuer` + authenticated `Principal` + `ProducerIdentity` + `security_domain` | Preserve each typed component in a versioned length-delimited encoding; no component may be silently omitted. |
+| `authority_ref` | `authenticated_issuer` + authenticated `Principal` + `ProducerIdentity` + typed `tool_ref` + `security_domain` | Exactly `canonical_tuple(authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)`; preserve each tagged component in versioned length-delimited encoding. |
 | `tenant_or_scope_ref` | Authenticated tenant binding + validated `ScopeContext` | Tenant and canonical typed scope set must come from trusted authorization context, not extracted text. |
 | `operation_kind` | `operation_family` | Stable operation-family enum; semantically different operations cannot share a namespace. |
 | `key_profile` | Approved key-profile identifier/version | Binds accepted byte encoding, entropy-generation profile, and lifecycle policy. |
 | `idempotency_key` | Exact `caller_key` bytes | Preserve exact bytes; do not trim, case-fold, truncate, Unicode-normalize, or re-encode. |
 
 The tuple is the only namespace identity used for lookup, uniqueness, receipt binding, conflict detection, and replay. The mapping is a bijection at the contract boundary: every Layer-04 input above maps to exactly one tuple component or one explicitly typed subcomponent of `authority_ref`; no unbound identity input may influence the ledger key.
+
+`authority_ref` MUST be exactly `canonical_tuple(authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)`. `tool_ref` is a typed, authenticated, registry-issued `ToolRef`, not a display name or caller-supplied claim. Its canonical representation MUST already be NFC UTF-8, 1–256 bytes, case-sensitive, non-empty, free of control characters and leading/trailing whitespace, and valid under the versioned registered `ToolRef` identifier grammar. The exact canonical bytes MUST resolve to an active registered tool and be bound to the authenticated issuer and `Principal`. Empty, malformed, non-NFC, unknown, unregistered, ambiguous, or unauthenticated `tool_ref` MUST be rejected; implementations MUST NOT silently trim, normalize, case-fold, alias, or substitute a display name. The signed canonical envelope MUST cover `tool_ref`; Stage 3 MUST verify its registry and Principal binding. Any failure in Stage 1 or 3 occurs before ledger access and therefore guarantees zero Ledger state writes. This explicitly satisfies Layer-08 checkpoints HIR-01 and HIR-03: tool identity is authoritative and explicit inside `authority_ref`, while the six-field outer tuple remains unchanged.
 
 ## 3. Key encoding and entropy profile
 
@@ -99,7 +105,7 @@ Validate §3 against the exact caller-key bytes and the trusted key-profile gene
 
 ### Stage 3 — Tenant and ScopeContext namespace binding
 
-Bind the authenticated issuer, Principal, ProducerIdentity, security_domain, tenant, operation_family, and validated `ScopeContext` into the six-field tuple. Canonical scope references MUST be typed, validated, deduplicated, and deterministically ordered. A missing or ambiguous tenant/scope, an untrusted `ScopeContext`, or an identity/authority mismatch MUST fail closed using the registered scope/authorization rejection (`SCOPE_INVALID` or `SCOPE_DENIED`). No scope may be inferred from model-extracted content, request prose, or a caller-supplied display label. No ledger read or write is permitted before this stage passes.
+Bind the authenticated issuer, Principal, ProducerIdentity, typed `tool_ref`, security_domain, tenant, operation_family, and validated `ScopeContext` into the six-field tuple. Canonical scope references MUST be typed, validated, deduplicated, and deterministically ordered. A missing or ambiguous tenant/scope, an untrusted `ScopeContext`, or an identity/authority mismatch MUST fail closed using the registered scope/authorization rejection (`SCOPE_INVALID` or `SCOPE_DENIED`). No scope may be inferred from model-extracted content, request prose, or a caller-supplied display label. No ledger read or write is permitted before this stage passes.
 
 ### Stage 4 — Idempotency ledger read/write
 
@@ -166,6 +172,7 @@ Every vector asserts the exact error code and the ledger write counter remains u
 
 ## 9. Positive, race, and recovery checks
 
+- Same authenticated `Principal` + same exact `idempotency_key` + different registered `tool_ref` values resolve to two independent full namespaces; neither request conflicts with, replays, discloses, nor mutates the other tool's receipt.
 - Same tuple + same digest returns the original receipt and does not repeat the effect.
 - Same raw caller key under a different authority, tenant/scope, operation kind, or key profile is a different six-field identity.
 - Concurrent same-tuple/same-digest requests produce one reservation and one stable receipt; losers read the winner's receipt.
@@ -180,8 +187,8 @@ Every vector asserts the exact error code and the ledger write counter remains u
 
 Before acceptance, answer seven questions:
 
-1. **Identity:** Is the exact six-field tuple complete and bound to all seven Layer-04 source inputs without omission?
-2. **Trust:** Are issuer, Principal, ProducerIdentity, security_domain, tenant, and ScopeContext authenticated/validated before ledger access?
+1. **Identity:** Is the exact six-field tuple complete and bound to all eight Layer-04 source inputs without omission?
+2. **Trust:** Are issuer, Principal, ProducerIdentity, tool_ref, security_domain, tenant, and ScopeContext authenticated/validated before ledger access?
 3. **Ordering:** Are all four stages serial, with no ledger mutation before stage 4?
 4. **Fail-closed:** Do all six error vectors return exact codes and zero ledger writes?
 5. **Integrity:** Does the payload digest cover all semantic effect fields and exclude attempt-only noise?

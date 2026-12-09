@@ -98,14 +98,14 @@ document_metadata:
 
 `HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`
 
-本 08 文档仅为 Informative，不增加身份维度。特别是，`Principal` 与 `ProducerIdentity` 作为类型化子字段绑定在 `authority_ref` 内，不是第七/第八个独立元组字段。传输 `Session` 与 `Attempt ID` 永远不是命名空间字段。
+本 08 文档仅为 Informative，不增加身份维度。特别是，`Principal`、`ProducerIdentity` 与已认证的类型化 `tool_ref` 作为子字段绑定在 `authority_ref` 内，不是第七/第八个独立元组字段。传输 `Session` 与 `Attempt ID` 永远不是命名空间字段。
 
 ### 3.1 六字段查找身份与 Layer-04 映射
 
 | 元组字段 | Layer-04 源字段映射 | Informative 解释 |
 |---|---|---|
 | `protocol_domain` | 已认证 BMCP 协议区分符 | 固定协议域；不是调用方自由文本。 |
-| `authority_ref` | `authenticated_issuer` + `Principal` + `ProducerIdentity` + `security_domain` | 单一类型化规范 authority 绑定；所有子字段均保留在此一个元组字段内。 |
+| `authority_ref` | `authenticated_issuer` + `Principal` + `ProducerIdentity` + 类型化 `tool_ref` + `security_domain` | 严格使用 `canonical_tuple(authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)`；所有带 Tag 的子组件均保留在这一个元组字段内。 |
 | `tenant_or_scope_ref` | 可信 tenant 绑定 + 已验证 `ScopeContext` | 来自已认证授权上下文的 tenant 与规范作用域集合；绝非模型抽取散文。 |
 | `operation_kind` | `operation_family` | 稳定的操作族标识。 |
 | `key_profile` | 已注册 Key Profile 标识/版本 | 选择 Layer-04 冻结的 Key 编码和生成配置。 |
@@ -113,9 +113,11 @@ document_metadata:
 
 任何裸 Key、payload digest、session ID、attempt ID、principal 展示名称、tool 展示名称或 tenant 展示字符串都不是完整身份。相同裸 Key 若处于不同完整元组下，即属于不同逻辑命名空间，MUST NOT 披露或修改另一元组的回执。
 
+`tool_ref` 是封装在 `authority_ref` 内、由已认证注册表签发的类型化 ToolRef；它 MUST 已经是规范 NFC UTF-8、长度为 1–256 字节、区分大小写、非空、不含控制字符及首尾空白，并符合带版本的 ToolRef 注册表语法且可解析。空值、格式错误、非 NFC、未知、未注册、有歧义或未经认证的引用均须拒绝；不得 trim、大小写折叠、使用别名或替换为展示名称。签名封套绑定精确 `tool_ref` 字节，并在访问 Ledger 前检查当前注册表/Principal 绑定。这是 HIR-01 与 HIR-03 要求的显式 Tool Identity，不是外层元组的第七字段。
+
 ### 3.2 规范元组编码
 
-命名空间相等性按上述精确元组顺序，对六个类型化规范值进行计算。每个字段具有固定 Tag、无符号长度前缀及其精确规范字节；`authority_ref` 作为一个元组分量编码，其内部类型化字段也采用无歧义编码。编码必须有版本且确定性。禁止分隔符拼接、省略/重排字段、比较展示名称或以 session/attempt 替代字段。
+命名空间相等性按上述精确元组顺序，对六个类型化规范值进行计算。每个字段具有固定 Tag、无符号长度前缀及其精确规范字节；`authority_ref` 作为一个元组分量编码，其内部类型化字段也采用无歧义编码。编码必须有版本且确定性。禁止分隔符拼接、省略/重排字段、比较展示名称或以 session/attempt 替代字段。`authority_ref` MUST 按顺序编码类型化组件 (authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)，每个组件使用不同的固定 Tag 和无符号长度前缀；精确规范 `tool_ref` 字节参与命名空间相等性判定。
 
 精确验证规则、字节约束和失败行为由 Layer-04 SSOT 定义。本 Informative 文档不创建另一套 Unicode 规范化规则、Key Profile 或命名空间编码。
 
@@ -127,6 +129,7 @@ document_metadata:
 4. 重试 MUST 从已认证且权威的请求上下文重建全部六个字段。任何元组字段不同，都不再是原逻辑操作的重试。
 5. 完整元组相同且语义 digest 相同，解析为原始回执；完整元组相同但 digest 不同则为 Conflict。不同 authority 或 tenant/scope 绑定下的相同裸 Key 属于不同命名空间，不能形成跨命名空间 Duplicate 或 Conflict。
 6. caller key MUST 满足 Layer-04 Normative SSOT 定义的字节字符集、长度和 CSPRNG 熵要求。本 08 参考不定义第二套 Key Profile。
+7. 相同已认证 `Principal`、相同精确 `idempotency_key`、不同已注册 `tool_ref` 必须属于独立命名空间；双方 MUST NOT 冲突、重放、披露或修改对方回执。
 
 ### 3.4 Request digest 绑定
 
@@ -181,7 +184,7 @@ receipt_id: <stable opaque ID>
 protocol_domain: <H/BMCP domain>
 namespace:
   authority_ref: <authority>
-  authority_ref: {authenticated_issuer: <issuer>, principal: <Principal>, producer_identity: <ProducerIdentity>, security_domain: <security domain>}
+  authority_ref: {authenticated_issuer: <issuer>, principal: <Principal>, producer_identity: <ProducerIdentity>, tool_ref: <ToolRef>, security_domain: <security domain>}
   tenant_or_scope_ref: <validated tenant and canonical ScopeContext>
   operation_kind: <operation>
   key_profile: <profile version>
@@ -204,7 +207,7 @@ issuer: {authority_ref: <H authority>, key_ref: <verification key ref>}
 integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <signature or immutable proof>}
 ~~~
 
-回执还在单一 `authority_ref` 元组分量内绑定已认证 issuer、Principal、ProducerIdentity、security_domain 及 I 授权决策证据，但历史证据不能替代重放时的当前授权。回执不复制敏感 payload 明文。
+回执还在单一 `authority_ref` 元组分量内绑定已认证 issuer、Principal、ProducerIdentity、tool_ref、security_domain 及 I 授权决策证据，但历史证据不能替代重放时的当前授权。回执不复制敏感 payload 明文。
 
 - admission 后 receipt_id、namespace 元组、logical operation ID、request digest、final boundary 和 first Attempt ID 不可变。
 - 回执记录该身份使用的 replay policy 引用及 admission-relative expiry。这些字段不可变；策略变化不得静默改写既有 admission 的重放期限。
@@ -271,9 +274,9 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 | ID | PASS 条件 | FAIL 条件 | 证据 |
 |---|---|---|---|
-| HIR-01 | 完整元组包含 protocol domain、authority、tenant/scope、principal、tool、operation kind、key profile 和 opaque key；所有必填组成部分均存在且具有权威来源 | 仅裸 Key、维度缺失、身份有歧义或组成部分未经验证 | DOCUMENTED_ONLY |
+| HIR-01 | 完整元组包含 protocol domain、authority、tenant/scope、Principal、已认证类型化 `tool_ref`、operation kind、key profile 和 opaque key；全部存在、具有权威来源且已绑定 | 仅裸 Key、`tool_ref` 缺失/未验证、维度缺失、身份有歧义或组成部分未经验证 | DOCUMENTED_ONLY |
 | HIR-02 | Producer 每个逻辑操作生成一个 Key，并在重试中保留 | timeout/reconnect 轮换 Key | DOCUMENTED_ONLY |
-| HIR-03 | Principal 和 tool 是明确的命名空间维度；Session 和 Attempt 不属于命名空间；每次传输执行拥有独立 Attempt | principal/tool 缺失，或 Session/Attempt 将同一逻辑操作拆分 | DOCUMENTED_ONLY |
+| HIR-03 | Principal 与类型化 `tool_ref` 是六字段身份中的显式命名空间维度（`tool_ref` 位于 `authority_ref` 内）；Session 和 Attempt 不属于命名空间；每次传输执行拥有独立 Attempt | Principal/tool 缺失、`tool_ref` 未认证或被别名替代，或 Session/Attempt 将同一逻辑操作拆分 | DOCUMENTED_ONLY |
 | HIR-04 | NFC、大小写敏感的组成部分规则以及带版本、tag 和长度分隔的编码防止拼接歧义；tenant 和 authority 隔离得到执行 | 有歧义拼接、静默规范化、跨 scope 别名或跨 authority 查找 | DOCUMENTED_ONLY |
 | HIR-05 | 去重从 H durable reservation 开始；重放期限以 admission 为起点；完整墓碑保留整个期限；压缩后由永久、精确匹配、不可驱逐的身份占用索引拒绝所有过期身份，并在恢复后保留 | 仅内存去重、将未定义期限视为有限期限、期限内删除墓碑、索引条目被驱逐/丢失/无法验证，或过期身份被接纳为新事件 | EVIDENCE_REQUIRED |
 | HIR-06 | Storage mutation、version/CAS、idempotency receipt、commit sequence 遵循 AID-2026-098 原子边界 | H 自创 Storage 原子性或部分写被视为提交 | EVIDENCE_REQUIRED |
@@ -291,6 +294,10 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 | HIR-18 | 重放披露独立复核 I 授权与 D Fence，并 fail-closed | 历史 receipt/signature 绕过当前 I/D | EVIDENCE_REQUIRED |
 
 ## 12. 当前处置
+
+### 规范性取代与优先级条款（Normative Supersession & Precedence Clause）
+
+Layer-04 的控制性权威为 `H-IDEMPOTENCY-SSOT-001`；它正式取代并关闭 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301` 中待定/OPEN 的幂等条款。该 Layer-04 契约是唯一现行 Normative SSOT；本 Layer-08 文档仍仅为 Informative，不得建立竞争性权威。由于在途 provenance PR #3047 和 #3246 按零重叠规则占用旧文件路径，故有意保持旧文件不变。任何与旧文件历史待定/OPEN 文本冲突之处，均由 `H-IDEMPOTENCY-SSOT-001` 绝对优先裁决。
 
 **仅作 Informative 参考。** 六字段命名空间、Layer-04 字段映射、Key 编码/熵配置、规范摘要覆盖、串行验证顺序、错误映射、保留下界、永久不可重用标记及 Forget tombstone 优先级等设计层要求，现已由 §13 链接的 Layer-04 Normative SSOT 独占定义。本文此前三个 OPEN 设计问题已在规范层面收口；这不代表实现符合性已经得到证明。
 

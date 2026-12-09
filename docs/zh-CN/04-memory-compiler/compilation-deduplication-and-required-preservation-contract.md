@@ -98,6 +98,10 @@ document_metadata:
 
 预算裁剪只能发生在分区、重复代表元选择和权威 supersession 之后。`trim_to_budget` MUST 保留每一个存活的 `required: true` 候选项，即使必选项总量超过预算；此时必须报告 `required_overflow`，不得静默删除必选项。可选项才可按声明的预算策略丢弃。
 
+### 修订淘汰命名空间（与重复相等判定分离）
+
+`invalidate_superseded` 的修订比较 MUST 严格按 `(tenant_id, policy_domain, canonical_scope_set, identity_key)` 分组。`canonical_scope_set` MUST 仅从可信且已验证的 `ScopeContext` 派生；MUST NOT 从候选文本或调用方展示数据推断。仅允许在四字段完全相同的修订淘汰组内比较 `revision`。其他 tenant、policy_domain 或 canonical scope set 中的更高修订 MUST NOT 使本候选失效、替换本候选或对其产生影响。该四字段分组键不同于包含 `revision`、用于编译期重复分区的五字段 `CompilationPartitionKey`。
+
 ## 5. 无损重复谱系
 
 代表元 MUST 保留精确重复组内所有 `source_refs` 与 `evidence_refs` 的集合并集，不删除来源，也不改变所引用记录。每个非代表元 MUST 产生一条 `DroppedDuplicate` 审计记录，至少包含原候选引用、`kept_entry_id`、分区键摘要、重复原因及原始来源/证据引用。审计记录只追加，并按 `entry_id` 确定性排序。
@@ -123,6 +127,9 @@ document_metadata:
 | N-08 | 必选候选项的 entry ID 大于可选重复项 | 无论 entry ID 如何，必选项优先。 |
 | N-09 | 权威高修订的 entry ID 更大或内容哈希不同 | 高修订不得被低修订或内容哈希替代。 |
 | N-10 | 某重复项被折叠 | 来源/证据谱系与 `DroppedDuplicate` 记录仍可访问。 |
+| N-11 | `identity_key` 相同、`tenant_id` 不同且修订不同 | 分别保留；修订比较按租户隔离；双方不得相互淘汰。 |
+| N-12 | `identity_key` 相同、`policy_domain` 不同且修订不同 | 分别保留；修订比较按策略域隔离；双方不得相互淘汰。 |
+| N-13 | `identity_key` 相同、可信 `canonical_scope_set` 不同且修订不同 | 分别保留；修订比较按规范作用域集合隔离；双方不得相互淘汰。 |
 
 ## 7. Fail-closed 决策表
 
@@ -160,6 +167,7 @@ document_metadata:
 | `crates/memory-compiler/src/pipeline.rs:193-207` | 按 entry ID 排序后首项胜出，其余成为 `DroppedDuplicate`。 | 代表元选择未考虑 required 和修订权威。 |
 | `crates/memory-compiler/src/pipeline.rs:280-310` | 预算裁剪在候选进入该函数后保留 required。 | 更早的去重阶段可能已删除必选项。 |
 | `crates/memory-compiler/src/pipeline.rs:359-373` | 流程顺序为 deduplicate、invalidate superseded、trim。 | required/修订感知的代表元选择必须在后续阶段之前完成。 |
+| `crates/memory-compiler/src/pipeline.rs:223-253` | `invalidate_superseded` 使用仅以 `identity_key` 为键的 `BTreeMap<String, usize>` 分组，并在该组内比较修订。 | 共享 identity 的不同租户、策略域和规范作用域可能被错误地相互淘汰。 |
 | `crates/memory-context/src/lib.rs:71-86` | `ContextCandidate` 有 `scope_refs`、`source_refs`、`evidence_refs`、`content_hash`，但没有 tenant 或 policy-domain 字段。 | 编译器契约必须要求可信分区上下文，不能从模型抽取内容推导。 |
 
 引用的 Rust 文件仅作为证据。本工作修改 `crates/**` 文件数为 **零**；实现整改须由独立授权工作项完成。

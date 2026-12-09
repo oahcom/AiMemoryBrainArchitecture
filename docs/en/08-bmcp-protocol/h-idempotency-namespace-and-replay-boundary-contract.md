@@ -98,14 +98,14 @@ The complete identity is exactly the six-field tuple defined by the Layer-04 Nor
 
 `HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`
 
-This 08 document is Informative and does not add identity dimensions. In particular, `Principal` and `ProducerIdentity` are bound as typed subcomponents of `authority_ref`; they are not independent seventh/eighth tuple fields. Transport `Session` and `Attempt ID` are never namespace fields.
+This 08 document is Informative and does not add identity dimensions. In particular, `Principal`, `ProducerIdentity`, and authenticated typed `tool_ref` are bound as subcomponents of `authority_ref`; they are not independent seventh/eighth tuple fields. Transport `Session` and `Attempt ID` are never namespace fields.
 
 ### 3.1 Six-field lookup identity and Layer-04 mapping
 
 | Tuple field | Layer-04 source mapping | Informative interpretation |
 |---|---|---|
 | `protocol_domain` | Authenticated BMCP protocol discriminator | Fixed protocol-owned domain; not caller-selected free text. |
-| `authority_ref` | `authenticated_issuer` + `Principal` + `ProducerIdentity` + `security_domain` | One typed, canonical authority binding; all subcomponents are retained inside this one tuple field. |
+| `authority_ref` | `authenticated_issuer` + `Principal` + `ProducerIdentity` + typed `tool_ref` + `security_domain` | Exactly `canonical_tuple(authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)`; all tagged subcomponents remain inside this one tuple field. |
 | `tenant_or_scope_ref` | Trusted tenant binding + validated `ScopeContext` | Tenant and canonical scope set from authenticated authorization context; never model-extracted prose. |
 | `operation_kind` | `operation_family` | Stable operation-family identifier. |
 | `key_profile` | Registered key-profile identifier/version | Selects the key encoding and generation profile frozen by Layer-04. |
@@ -113,9 +113,12 @@ This 08 document is Informative and does not add identity dimensions. In particu
 
 No raw key, payload digest, session ID, attempt ID, principal display name, tool display name, or tenant display string is a complete identity. A same raw key under a different complete tuple is a different logical namespace and MUST NOT disclose or mutate another tuple's receipt.
 
+`tool_ref` is the authenticated registry-issued typed ToolRef carried inside `authority_ref`; it MUST already be canonical NFC UTF-8, 1–256 bytes, case-sensitive, non-empty, free of control characters and leading/trailing whitespace, and valid/resolvable under the versioned ToolRef registry grammar. Reject empty, malformed, non-NFC, unknown, unregistered, ambiguous, or unauthenticated references; never trim, case-fold, alias, or replace them with display names. The signed envelope binds the exact `tool_ref` bytes, and current registry/Principal binding is checked before ledger access. This is the explicit Tool Identity required by HIR-01 and HIR-03, not a seventh outer tuple field.
+
+
 ### 3.2 Canonical tuple encoding
 
-Namespace equality is computed from the six typed canonical values in the exact tuple order above. Each field has a fixed tag and an unsigned length prefix followed by its exact canonical bytes; `authority_ref` is encoded as one tuple component whose internal typed fields are themselves unambiguously encoded. The encoding is versioned and deterministic. Delimiter concatenation, field omission/reordering, display-name comparison, and session/attempt substitution are prohibited.
+Namespace equality is computed from the six typed canonical values in the exact tuple order above. Each field has a fixed tag and an unsigned length prefix followed by its exact canonical bytes; `authority_ref` is encoded as one tuple component whose internal typed fields are themselves unambiguously encoded. The encoding is versioned and deterministic. Delimiter concatenation, field omission/reordering, display-name comparison, and session/attempt substitution are prohibited. `authority_ref` MUST encode the ordered typed components (authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain) using distinct fixed tags and unsigned length prefixes; the exact canonical `tool_ref` bytes participate in namespace equality.
 
 The Layer-04 SSOT defines the precise validation, byte constraints, and failure behavior. This Informative document does not create an alternate Unicode normalization rule, key profile, or namespace encoding.
 
@@ -127,6 +130,7 @@ The Layer-04 SSOT defines the precise validation, byte constraints, and failure 
 4. A retry MUST reconstruct all six fields from authenticated and authoritative request context. If any tuple field differs, it is not a retry of the original logical operation.
 5. Same complete tuple + same semantic digest resolves to the original receipt; same complete tuple + different digest is Conflict. Matching raw keys under different authority or tenant/scope bindings are separate namespaces, not cross-namespace Duplicate or Conflict.
 6. The caller key MUST meet the byte alphabet, length, and CSPRNG entropy requirements defined by the Layer-04 Normative SSOT. This 08 reference does not define a second key profile.
+7. Same authenticated `Principal` + same exact `idempotency_key` + different registered `tool_ref` values are separate namespaces; they MUST NOT conflict, replay, disclose, or mutate one another's receipts.
 
 ### 3.4 Request digest binding
 
@@ -183,7 +187,7 @@ receipt_id: <stable opaque ID>
 protocol_domain: <H/BMCP domain>
 namespace:
   authority_ref: <authority>
-  authority_ref: {authenticated_issuer: <issuer>, principal: <Principal>, producer_identity: <ProducerIdentity>, security_domain: <security domain>}
+  authority_ref: {authenticated_issuer: <issuer>, principal: <Principal>, producer_identity: <ProducerIdentity>, tool_ref: <ToolRef>, security_domain: <security domain>}
   tenant_or_scope_ref: <validated tenant and canonical ScopeContext>
   operation_kind: <operation>
   key_profile: <profile version>
@@ -206,7 +210,7 @@ issuer: {authority_ref: <H authority>, key_ref: <verification key ref>}
 integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <signature or immutable proof>}
 ~~~
 
-The receipt also binds the authenticated issuer, Principal, ProducerIdentity, security_domain, and I authorization-decision evidence inside the single `authority_ref` tuple component, without treating historical evidence as current replay authorization. Sensitive payload plaintext is not copied into the receipt.
+The receipt also binds the authenticated issuer, Principal, ProducerIdentity, tool_ref, security_domain, and I authorization-decision evidence inside the single `authority_ref` tuple component, without treating historical evidence as current replay authorization. Sensitive payload plaintext is not copied into the receipt.
 
 - receipt_id, namespace tuple, logical operation ID, request digest, final boundary and first Attempt ID are immutable after admission.
 - The receipt records the replay policy reference and admission-relative expiry used for the identity. These fields are immutable; a policy change does not silently rewrite an existing admission's replay horizon.
@@ -273,9 +277,9 @@ PASS/FAIL must be recorded against exact document version and evidence. DOCUMENT
 
 | ID | PASS iff | FAIL iff | Evidence |
 |---|---|---|---|
-| HIR-01 | Complete tuple contains protocol domain, authority, tenant/scope, principal, tool, operation kind, key profile and opaque key; all required components are present and authoritative | Bare key, missing dimension, ambiguous identity or unverified component | DOCUMENTED_ONLY |
+| HIR-01 | Complete tuple contains protocol domain, authority, tenant/scope, Principal, authenticated typed `tool_ref`, operation kind, key profile and opaque key; all are present, authoritative and bound | Bare key, missing/unverified `tool_ref`, missing dimension, ambiguous identity or unverified component | DOCUMENTED_ONLY |
 | HIR-02 | Producer generates one key per logical operation and retains it across retries | Timeout/reconnect rotates key | DOCUMENTED_ONLY |
-| HIR-03 | Principal and tool are explicit namespace dimensions; Session and Attempt remain outside the namespace; Attempt is independent per transport execution | Principal/tool omitted, or Session/Attempt splits one logical operation | DOCUMENTED_ONLY |
+| HIR-03 | Principal and typed `tool_ref` are explicit namespace dimensions inside the six-field identity (`tool_ref` is within `authority_ref`); Session and Attempt remain outside; Attempt is independent per transport execution | Principal/tool omitted, unauthenticated or aliased `tool_ref`, or Session/Attempt splits one logical operation | DOCUMENTED_ONLY |
 | HIR-04 | Canonical NFC, case-sensitive component rules and versioned tagged length-delimited encoding prevent ambiguous concatenation; tenant and authority isolation is enforced | Ambiguous concatenation, silent normalization, cross-scope alias or cross-authority lookup | DOCUMENTED_ONLY |
 | HIR-05 | Deduplication begins at H durable reservation; replay horizon is admission-relative; the full tombstone remains for the entire horizon; after compaction, a permanent, exact-match, non-evictable identity-occupancy index rejects every expired identity and survives recovery | Memory-only deduplication, undefined horizon treated as finite, tombstone removed before horizon, index entry evicted/lost/unverifiable, or expired identity admitted as a new event | EVIDENCE_REQUIRED |
 | HIR-06 | Storage mutation, version/CAS, idempotency receipt and commit sequence follow AID-2026-098 atomic boundary | H invents Storage atomicity or partial write is treated as commit | EVIDENCE_REQUIRED |
@@ -293,6 +297,10 @@ PASS/FAIL must be recorded against exact document version and evidence. DOCUMENT
 | HIR-18 | Replay disclosure independently rechecks I authorization and D Fence and fails closed | Historical receipt/signature bypasses current I/D | EVIDENCE_REQUIRED |
 
 ## 12. Current disposition
+
+### Normative Supersession & Precedence Clause
+
+The controlling Layer-04 authority is `H-IDEMPOTENCY-SSOT-001`, which formally supersedes and closes the pending/OPEN idempotency provisions at `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301`. That Layer-04 contract is the sole effective Normative SSOT; this Layer-08 document remains Informative and may not establish competing authority. The legacy file is intentionally unchanged because in-flight provenance PRs #3047 and #3246 occupy that path under the zero-overlap rule. Any conflict with the legacy historical pending/OPEN wording is resolved absolutely in favor of `H-IDEMPOTENCY-SSOT-001`.
 
 **Informative reference only.** The design-level six-field namespace, Layer-04 field mapping, key encoding/entropy profile, canonical digest coverage, serial validation order, error mapping, retention lower bound, permanent non-reuse marker, and Forget-tombstone precedence are now defined exclusively by the Layer-04 Normative SSOT linked in §13. The three previously OPEN design questions summarized in this document are closed at the specification level; this does not assert implementation conformance.
 

@@ -51,6 +51,10 @@ document_metadata:
 
 ## 1. 权威与优先级
 
+### 规范性取代与优先级条款（Normative Supersession & Precedence Clause）
+
+`H-IDEMPOTENCY-SSOT-001` 正式取代并关闭 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301` 中待定/OPEN 的幂等条款。它是 Layer-04 关于幂等命名空间身份、caller-key 作用域、类型化身份序列化、Key Profile、payload digest 绑定、回执验证、重放、保留及 Forget 后 tombstone 行为的唯一现行 Normative SSOT。由于旧文件被在途 provenance PR #3047 和 #3246 占用，且本工作严格遵守零重叠原则，因此未原地修改旧文件；其独立的入口/编译回执生命周期保持不变。任何与上述历史待定/OPEN 文本冲突之处，均由 `H-IDEMPOTENCY-SSOT-001` 绝对优先裁决。本优先级不代表 Storage 持久性或 Runtime 符合性已获证明；相应独立证据门禁仍然有效。
+
 本文是 B/E/H/I 幂等命名空间和回执验证边界的唯一规范性来源。既有 Accepted Receipt 契约继续负责其独立的入口/编译回执生命周期；但任何与命名空间、caller key、回执验证或重放规则重叠的内容均从属于本文。08 H 文档仅为 Informative，MUST 链接本文，不得建立第二套权威。Layer-09 密码算法与信任根仍完全归属于 [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915)。
 
 ## 2. 唯一六字段身份
@@ -64,13 +68,15 @@ document_metadata:
 | 元组字段 | Layer-04 源字段映射 | 绑定规则 |
 |---|---|---|
 | `protocol_domain` | 已认证 BMCP 协议区分符/端点契约族 | 固定的已注册域值；绝非调用方自由文本。 |
-| `authority_ref` | `authenticated_issuer` + 已认证 `Principal` + `ProducerIdentity` + `security_domain` | 每个类型化组件都必须保留在有版本、长度分隔的编码中；不得静默省略。 |
+| `authority_ref` | `authenticated_issuer` + 已认证 `Principal` + `ProducerIdentity` + 类型化 `tool_ref` + `security_domain` | 严格使用 `canonical_tuple(authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)`；每个带 Tag 的组件均保留在有版本、长度分隔的编码中。 |
 | `tenant_or_scope_ref` | 已认证 tenant 绑定 + 已验证 `ScopeContext` | 租户与规范类型化作用域集合必须来自可信授权上下文，不能来自抽取文本。 |
 | `operation_kind` | `operation_family` | 稳定的操作族枚举；语义不同的操作不得共享命名空间。 |
 | `key_profile` | 已批准 Key Profile 标识/版本 | 绑定允许的字节编码、熵生成配置和生命周期策略。 |
 | `idempotency_key` | 原样 `caller_key` 字节 | 保留精确字节；不得 trim、大小写折叠、截断、Unicode 规范化或重新编码。 |
 
 该元组是查找、唯一性、回执绑定、冲突检测与重放使用的唯一命名空间身份。此映射在契约边界上是一一对应：上述每个 Layer-04 输入恰好映射到一个元组分量，或映射到 `authority_ref` 中一个显式类型化子分量；不得有未绑定身份输入影响 Ledger 键。
+
+`authority_ref` MUST 严格等于 `canonical_tuple(authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)`。`tool_ref` 是经过认证、由注册表签发的类型化 `ToolRef`，不是展示名称或调用方自报声明。其规范表示 MUST 已经是 NFC UTF-8、长度为 1–256 字节、区分大小写、非空、不含控制字符及首尾空白，并符合带版本的已注册 `ToolRef` 标识语法。精确规范字节 MUST 能解析到有效注册工具，并绑定已认证 issuer 与 `Principal`。空值、格式错误、非 NFC、未知、未注册、有歧义或未经认证的 `tool_ref` MUST 被拒绝；实现 MUST NOT 静默 trim、规范化、大小写折叠、使用别名或替换为展示名称。签名规范封套 MUST 覆盖 `tool_ref`；阶段 3 MUST 验证其注册表与 Principal 绑定。阶段 1 或阶段 3 的任何失败均发生在访问 Ledger 之前，因此保证零 Ledger 状态写入。这明确满足 Layer-08 检查点 HIR-01 与 HIR-03：tool identity 在 `authority_ref` 内具有权威性且显式存在，同时外层六字段元组保持不变。
 
 ## 3. Key 编码与熵配置
 
@@ -99,7 +105,7 @@ document_metadata:
 
 ### 阶段 3 — Tenant 与 ScopeContext 命名空间绑定
 
-将已认证 issuer、Principal、ProducerIdentity、security_domain、tenant、operation_family 和已验证 `ScopeContext` 绑定到六字段元组。规范作用域引用 MUST 类型化、已验证、去重并确定性排序。tenant/scope 缺失或含糊、`ScopeContext` 不可信、身份/权威不匹配时，必须使用已注册作用域/授权拒绝码（`SCOPE_INVALID` 或 `SCOPE_DENIED`）失败闭锁。不得从模型抽取内容、请求散文或调用方展示标签推断作用域。此阶段通过前禁止读取或写入 Ledger。
+将已认证 issuer、Principal、ProducerIdentity、类型化 `tool_ref`、security_domain、tenant、operation_family 和已验证 `ScopeContext` 绑定到六字段元组。规范作用域引用 MUST 类型化、已验证、去重并确定性排序。tenant/scope 缺失或含糊、`ScopeContext` 不可信、身份/权威不匹配时，必须使用已注册作用域/授权拒绝码（`SCOPE_INVALID` 或 `SCOPE_DENIED`）失败闭锁。不得从模型抽取内容、请求散文或调用方展示标签推断作用域。此阶段通过前禁止读取或写入 Ledger。
 
 ### 阶段 4 — 幂等 Ledger 读写
 
@@ -166,6 +172,7 @@ Forget 后，仅保留阻止复活和未授权 key 重用所需的最小非重�
 
 ## 9. 正向、竞态与恢复检查
 
+- 相同已认证 `Principal`、相同精确 `idempotency_key`、不同已注册 `tool_ref` 必须解析为两个独立完整命名空间；双方不得与另一工具的回执冲突、重放、披露或相互修改。
 - 同一元组 + 同一 digest 返回原始回执，不重复执行效果。
 - 不同 authority、tenant/scope、operation kind 或 key profile 下的相同原始 caller key，属于不同六字段身份。
 - 并发相同元组/相同 digest 请求只产生一次预留和一个稳定回执；失败竞争者读取胜出回执。
@@ -180,7 +187,7 @@ Forget 后，仅保留阻止复活和未授权 key 重用所需的最小非重�
 
 验收前必须回答七问：
 
-1. **身份：** 精确六字段元组是否完整绑定全部七个 Layer-04 源输入，没有遗漏？
+1. **身份：** 精确六字段元组是否完整绑定全部八个 Layer-04 源输入，没有遗漏？
 2. **信任：** issuer、Principal、ProducerIdentity、security_domain、tenant 和 ScopeContext 是否在访问 Ledger 前完成认证/验证？
 3. **顺序：** 四阶段是否严格串行，阶段 4 前无 Ledger 状态变更？
 4. **Fail-closed：** 六个错误向量是否返回精确错误码且 Ledger 写入为零？
