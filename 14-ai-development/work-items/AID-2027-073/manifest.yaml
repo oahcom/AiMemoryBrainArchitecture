@@ -50,6 +50,44 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-073/manifest.yaml"
     relationship: evidence
+  - path: "03-memory-brain/commit-cursor-semantics.md"
+    relationship: normative
+  - path: "03-memory-brain/memory-brain-guide.md"
+    relationship: normative
+  - path: "03-memory-brain/memory-lifecycle-manager.md"
+    relationship: normative
+  - path: "04-memory-compiler/README.md"
+    relationship: normative
+  - path: "04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: normative
+  - path: "04-memory-compiler/decision-change-log.md"
+    relationship: normative
+  - path: "04-memory-compiler/decision-change-log.zh-CN.md"
+    relationship: normative
+  - path: "04-memory-compiler/module-baseline-and-redlines.md"
+    relationship: normative
+  - path: "04-memory-compiler/module-baseline-and-redlines.zh-CN.md"
+    relationship: normative
+  - path: "docs/en/03-memory-brain/commit-cursor-semantics.md"
+    relationship: normative
+  - path: "docs/en/03-memory-brain/memory-brain-guide.md"
+    relationship: normative
+  - path: "docs/en/03-memory-brain/memory-lifecycle-manager.md"
+    relationship: normative
+  - path: "docs/en/04-memory-compiler/README.md"
+    relationship: normative
+  - path: "docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: normative
+  - path: "docs/zh-CN/03-memory-brain/commit-cursor-semantics.md"
+    relationship: normative
+  - path: "docs/zh-CN/03-memory-brain/memory-brain-guide.md"
+    relationship: normative
+  - path: "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
+    relationship: normative
+  - path: "docs/zh-CN/04-memory-compiler/README.md"
+    relationship: normative
+  - path: "docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: normative
 
 implementation:
   status: NOT_APPLICABLE
