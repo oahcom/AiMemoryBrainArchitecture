@@ -230,7 +230,7 @@ git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
 
 **核心 ADR 的登记边界**
 
-1. 蓝图第 15 节要求经业主评审推进核心架构 ADR；本节将已补建于 `13-engineering-decisions/adr/` 的十份 `PROPOSED` / `Draft` 候选正文登记为 `CANDIDATE`，而非已批准或已冻结的决策记录。
+1. 蓝图第 15 节原文要求在业主评审后创建以下 ADR。当前位于 `13-engineering-decisions/adr/` 的十份文件是面向业主评审预拟的 `PROPOSED` / `Draft` 候选基线；据此，本节将其登记为 `CANDIDATE`，而非已经过业主评审、批准或冻结的正式决策记录。
 2. 蓝图第 643–660 行提供的初始建议及状态只作为主题限定信息。`DECIDED`、`FROZEN`、`RECOMMENDED`、`CANDIDATE`、`OPEN` 及其责任归属均按蓝图原有范围保留，不因本登记而扩张。
 3. `ADR-TEC-010` 对应的蓝图初始建议表没有给出独立的 backup/restore 建议；本登记只保留其明确给出的 secrets/crypto 初始建议，不推断备份或恢复方案。
 4. 本节不改变 B 的 Fact/Claim 身份记录状态。`B-ADR-FACT-CLAIM-001` 仍为 `BLOCKED`；蓝图第 91 行关于 Fact/Claim ADR 保持 `ADR-BLOCKED` 的限定继续有效：在其未解决选择确定前，不得冻结依赖该选择的 schema 或 wire field。

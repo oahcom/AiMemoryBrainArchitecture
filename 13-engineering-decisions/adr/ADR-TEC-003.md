@@ -31,7 +31,7 @@ Phase 1 需要在零额外进程前提下保证词法检索与 ForgetFence/主�
 
 ## Decision
 
-Phase 1 锁定 SQLite FTS5（与主库同事务一致）；高吞吐或复杂多语言分词演进锁定 Tantivy（Rust）。
+提议在 Phase 1 本地词法检索中选用 SQLite FTS5（与主库同事务一致），严格保留蓝图限定：既有冻结状态仅适用于初始 E2E-VS-01 原型，不构成生产环境强制基线，也不冻结索引架构；面向高吞吐或复杂多语言分词的 Tantivy（Rust）演进路径仍为候选方案，待 Owner 评估与冻结签批。
 
 ## Considered Options
 

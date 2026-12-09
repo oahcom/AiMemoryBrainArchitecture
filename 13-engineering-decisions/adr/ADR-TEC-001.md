@@ -31,7 +31,7 @@ Phase 1 要求零外部运维的本地 ACID 事务；Phase 2 多写者云端部�
 
 ## Decision
 
-Phase 1 锁定 SQLite WAL、短物理事务（`BEGIN IMMEDIATE`）及同库 Transactional Outbox；PostgreSQL（MVCC、成熟分区与 HA）仅是 Phase 2 待 Owner 评审的候选，并非既定选择；后端选型仍开放，遵循 Storage 契约 §2.3。Turso/libSQL 不作为核心依赖。
+Phase 1 拟选用 SQLite WAL、短物理事务（`BEGIN IMMEDIATE`）及同库 Transactional Outbox；PostgreSQL（MVCC、成熟分区与 HA）仅是 Phase 2 待 Owner 评审的候选，并非既定选择；后端选型仍开放，遵循 Storage 契约 §2.3。Turso/libSQL 不作为核心依赖。
 
 ## Considered Options
 

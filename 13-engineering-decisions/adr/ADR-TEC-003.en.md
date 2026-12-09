@@ -31,7 +31,7 @@ Phase 1 needs zero extra processes and strict transactional alignment with Forge
 
 ## Decision
 
-Phase 1 locks SQLite FTS5 (same-DB transactional consistency); high-throughput or complex multilingual tokenization evolves to Tantivy (Rust).
+Proposes SQLite FTS5 for Phase 1 local lexical search (same-DB transactional consistency), preserving the blueprint qualification that the existing frozen status applies solely to the initial E2E-VS-01 prototype and does not mandate FTS5 for production or freeze the indexing architecture; Tantivy (Rust) remains a candidate evolution path for high-throughput or complex multilingual tokenization pending Owner evaluation and freeze sign-off.
 
 ## Considered Options
 

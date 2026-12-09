@@ -232,7 +232,7 @@ The table preserves blueprint initial recommendations and historical qualificati
 
 **Core ADR registration boundaries**
 
-1. Section 15 of the blueprint requires Owner review to advance these core ADRs. Accordingly, this section registers the ten `PROPOSED` / `Draft` candidate records authored under `13-engineering-decisions/adr/` as `CANDIDATE`, not as approved or frozen decision records.
+1. Section 15 of the blueprint states that these ADRs are to be created after Owner review. The ten files under `13-engineering-decisions/adr/` are pre-review `PROPOSED` / `Draft` candidate baselines authored to support Owner review; accordingly, this section registers them as `CANDIDATE`, not as Owner-reviewed, approved, or frozen decision records.
 2. Initial recommendations and statuses in lines 643–660 of the blueprint are recorded only as topic qualifications. `DECIDED`, `FROZEN`, `RECOMMENDED`, `CANDIDATE`, `OPEN`, and their ownership qualifications retain their original blueprint scope and are not expanded by this register.
 3. The blueprint's initial-recommendation table provides no separate backup/restore recommendation for `ADR-TEC-010`. This register retains only the expressly listed secrets/crypto recommendation and does not infer a backup or restore design.
 4. This section does not change the status of B's Fact/Claim identity record. `B-ADR-FACT-CLAIM-001` remains `BLOCKED`. The blueprint's line 91 qualification that the Fact/Claim ADR remains `ADR-BLOCKED` continues to apply: no schema or wire field depending on its unresolved choice may be frozen.
