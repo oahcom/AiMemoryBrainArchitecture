@@ -1,0 +1,103 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: consistency-recovery
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Normative architecture contract for Issue #3227; Rust implementation and runtime conformance are deferred to external implementation repos."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "Cross-domain StorageError five-class semantic taxonomy, two-tier bounded retry budget, and unsuppressible audit decision contract"
+    canonical_scope_id: "consistency-recovery/storage-error-taxonomy-and-retry-budget"
+    canonical_scope_keywords:
+      - storage-error-taxonomy
+      - retry-budget
+      - unsuppressible-audit
+      - fail-closed
+      - restore-fenced
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+---
+
+# Cross-Domain StorageError Taxonomy, Retry Budget, and Audit Decision Contract
+
+- Version: 1.0.0-draft
+- Status: **Draft / Normative architecture target**
+- Source: [Normative source specification](../../../10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md)
+- Source revision: bfdab870e6fb628a5bae23fb93fccd3f3b1282ff
+- Scope: Pure architecture contract for Issue `#3227` (superseding `#3135`), anchored to `origin/release/2026-12-09`; aligns Fail-Closed semantics with A1 (`#3220`), A2 (`#3221`), A3 (`#3223`), and `#3226`. Rust implementation is out of scope (`rust-impl-out-of-scope`).
+
+## 1. Baseline Folding Points and Repository Boundary
+
+1. **Verified baseline anchors**: Current storage crates expose flat error enums and lossy mappings at `crates/memory-storage/src/lib.rs:10-46` (`StorageError`), `crates/memory-storage-sqlite/src/lib.rs:211`, `crates/memory-event-store-sqlite/src/lib.rs:311`, `crates/memory-event-store-sqlite/src/payload.rs:54`, and `crates/memory-storage-sqlite/src/forget.rs:80-98` (`ForgetT2RetryPolicy`). Unverified aggregate error counts are excluded.
+2. **Pure-architecture boundary**: This repository freezes only normative taxonomy, mathematical retry bounds, audit mandates, and machine-checkable gates; implementations MUST NOT alter `crates/**` in this architecture repository.
+
+## 2. Five-Class Mutually Exclusive Semantic Taxonomy
+
+Every storage fault across domains `D1`–`D5` MUST be classified into exactly one of five mutually exclusive semantic classes:
+
+1. **`Transient`**: Ephemeral lock contention, I/O backpressure, or temporary checkpoint contention (`WriteLockBusy`, `WalCheckpointBusy`, transient `TransactionUnavailable`).
+2. **`Integrity`**: Structural or data corruption, checksum or digest mismatch, persisted payload decode failure, or incomplete provenance (`ContentDigestMismatch`, persisted `InvalidSchema`, `ProvenanceIncomplete`).
+3. **`Conflict`**: Concurrency, version, idempotency, or publication-state collision (`StaleVersion`, `IdempotencyConflict`, `PublicationStateConflict`, `VersionImmutable`).
+4. **`Security`**: Authentication, signature, `PermissionEpoch`, scope boundary, or forget/revocation denial (`PermissionDenied`, `ScopeMismatch`, `Forgotten`, policy-gated `NotFoundOrNotVisible`).
+5. **`Invariant`**: Architectural invariant breach, lock-order violation, invalid reference, or non-busy write failure (`InvalidReference`, `WriteTransactionFailed`, epoch/witness regression).
+
+## 3. Two-Tier Bounded Retry Budget and Unsuppressible Audit Contract
+
+1. **Zero-retry & unsuppressible audit classes**: `Integrity`, `Security`, and `Invariant` MUST enforce `retry_budget = 0` and MUST emit an unsuppressible audit event (`unsuppressible_audit = true`) prior to returning Fail-Closed.
+2. **Conflict reconciliation**: `Conflict` MUST NOT undergo blind in-place retry; callers MUST perform a fresh `re-read` and `reconcile` against the latest authoritative state.
+3. **Transient Online Tier (foreground path)**: Foreground retries MUST freeze `max_attempts = 3` (1 initial attempt plus at most 2 retries), `initial_delay = 50ms`, `2x` exponential backoff, `max_delay = 250ms` with `±20%` jitter, and end-to-end `total_budget = 1000ms` (inclusive of `busy_timeout`). Per-attempt SQLite `PRAGMA busy_timeout` MUST be clamped to `min(250ms, remaining_budget)` so default `5000ms` never breaches the `1000ms` cap. Upon budget exhaustion, storage MUST return a non-self-healing error with structured diagnostics, and critical paths MUST abort Fail-Closed.
+4. **Transient Background Tier (maintenance & WAL checkpoint path)**: Offline/recovery `wal_checkpoint(TRUNCATE)` (`#3226`) and `ForgetT2RetryPolicy` (`crates/memory-storage-sqlite/src/forget.rs:80-98`) MUST share one isolated background retry baseline: `max_attempts = 5`, `initial_delay = 100ms`, `2x` exponential backoff, `max_delay = 1000ms`, `±20%` jitter, hard wall-clock ceiling `total_wall_clock_cap = 5000ms`, and per-attempt `PRAGMA busy_timeout <= min(250ms, remaining_budget)`. Background Tier budgets MUST NOT be commingled with the `1000ms` Online Tier budget. When retries exhaust, or `wal_checkpoint(TRUNCATE)` still returns `busy != 0` or leaves residual un-truncated WAL frames, the engine MUST record structured diagnostics, enter a blocked state, and enter or retain `RestoreFenced`; silent ignore, false durability, or unbounded retry is forbidden (`MUST NOT`).
+
+## 4. Anti-Degradation Folding Prohibition
+
+Cross-layer error adapters MUST NOT downgrade or fold `Integrity`, `Security`, or `Invariant` into retryable `Transient` or opaque generic errors. Specifically, mapping persisted JSON/schema decode failures (such as `memory-event-store-sqlite/src/lib.rs:311` and `payload.rs:54`) to `TransactionUnavailable` is a Fail-Closed contract violation and MUST be rejected.
+
+## 5. Machine-Checkable Classification and Falsifiable Gate Matrix
+
+| Error Class | Typical Trigger Source | Max Retries | Audit Level | Forbidden Cross-Layer Folding | Required Fail-Closed Decision |
+| --- | --- | --- | --- | --- | --- |
+| `Transient` | Lock/WAL contention (`WriteLockBusy`, `WalCheckpointBusy`) | Online `<=2` (`max_attempts=3`, `1000ms`); Bg `<=4` (`max_attempts=5`, `5000ms`) | Structured diagnostic on exhaustion | Unbounded retry; Online/Bg budget commingling | Return non-self-healing error; critical path aborts; Bg checkpoint enters `RestoreFenced` |
+| `Integrity` | Digest mismatch, persisted decode/schema corruption | `0` | Unsuppressible audit (`CRITICAL`) | Folding to `Transient` / `TransactionUnavailable` | Abort Fail-Closed; quarantine/fence affected store |
+| `Conflict` | `StaleVersion`, `IdempotencyConflict`, `PublicationStateConflict` | `0` blind retries | Standard conflict telemetry | Blind in-place retry without re-read | Reject write; require `re-read` + authoritative `reconcile` |
+| `Security` | `PermissionDenied`, `ScopeMismatch`, `Forgotten`, epoch denial | `0` | Unsuppressible audit (`SECURITY`) | Folding to `Transient` or generic not-found | Deny immediately Fail-Closed; preserve scope/forget fence |
+| `Invariant` | Lock-order breach, `WriteTransactionFailed`, epoch regression | `0` | Unsuppressible audit (`CRITICAL`) | Folding to `Transient` or silent swallow | Abort Fail-Closed immediately; block unsafe progression |
+
+### Falsifiable Negative-Boundary Assertions
+
+| Gate ID | Input Precondition | Violation Condition | Expected Fail-Closed Outcome |
+| --- | --- | --- | --- |
+| `SE-01` | Online `Transient` with `remaining_budget = 180ms` | Attempt configures `busy_timeout > 180ms` (e.g., `5000ms`) or exceeds `1000ms` | Reject config/attempt; clamp to `min(250ms, remaining_budget)` and abort on exhaustion |
+| `SE-02` | Persisted row/event JSON decode failure | Adapter maps failure to `Transient` / `TransactionUnavailable` | Gate fails; MUST surface `Integrity` with `retry_budget = 0` and unsuppressible audit |
+| `SE-03` | `Security` or `Invariant` fault on any domain | Retry attempted (`attempts > 1`) or audit event suppressed | Gate fails; MUST abort immediately with `retry_budget = 0` and unsuppressible audit |
+| `SE-04` | `Conflict` on version or idempotency key | Caller executes blind in-place retry without `re-read` | Gate fails; MUST reject blind retry and enforce `re-read` + `reconcile` |
+| `SE-05` | Background `wal_checkpoint(TRUNCATE)` (`#3226`) | `max_attempts = 5` or `total_wall_clock_cap = 5000ms` exhausted, or `busy != 0` / residual WAL frames remain | MUST emit structured diagnostic, block progress, and enter/retain `RestoreFenced` |
+| `SE-06` | Concurrent Online and Background `Transient` faults | Background retry consumes or extends Online `1000ms` budget | Gate fails; tiers MUST remain strictly isolated (`1000ms` vs `5000ms`) |
