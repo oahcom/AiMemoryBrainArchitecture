@@ -11,7 +11,7 @@ status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
-accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized evidence-only registration for PR #3173 (Refs #1865).
   Original implementing session identifier was not recorded at authoring time (session_reference_status: NOT_RECORDED).
