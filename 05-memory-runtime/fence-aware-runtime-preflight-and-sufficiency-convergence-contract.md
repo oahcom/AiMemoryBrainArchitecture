@@ -28,7 +28,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: "Candidate"
@@ -81,7 +81,9 @@ document_metadata:
    - Exceeding `max_scan_docs` **MUST** fail closed with `SCAN_LIMIT_EXCEEDED` (silent truncation is strictly **PROHIBITED**). Vector binary encoding and scan bounds are orthogonal to and **MUST NOT** substitute for `AuthoritySnapshot` or `IndexWatermark`.
 
 ### 1.3 Cross-Document Binding Matrix (Zero-Overlap SSOT Coupling)
-Existing runtime/cross-layer specifications (`05-memory-runtime/README.md`, `runtime-overview.md`, `activation-policy-engine.md`, `retrieval-engine.md`, `runtime-scheduling.md`, `working-set-and-cache.md`, `01-system-architecture/ATTENTION-COST-001.en.md`, `06-memory-context/context-budget-and-sufficiency.md`, `07-agent-integration/adapter-capability-tiers.md`) remain unchanged in this PR to preserve strict zero-overlap with in-flight governance/convergence PRs. Where this contract defines stricter or newer field-level requirements for `#3121` and `#3201`, this document serves as the normative runtime convergence SSOT until paired index pointers land.
+This convergence executes in two explicitly decoupled phases to preserve strict zero-overlap with in-flight governance/convergence PRs (`#3046`, `#3060`, `#3240`, `#3242`):
+- **Phase-A (This PR — Runtime SSOT Convergence):** Establishes this contract and its bilingual mirrors (`docs/en/`, `docs/zh-CN/`) as the normative runtime convergence SSOT for `#3121` and `#3201`, and closes `phase-3.8.1` §1.3 repository-landing conditions in place. Existing runtime/cross-layer specifications (`05-memory-runtime/README.md`, `runtime-overview.md`, `activation-policy-engine.md`, `retrieval-engine.md`, `runtime-scheduling.md`, `working-set-and-cache.md`, `01-system-architecture/ATTENTION-COST-001.en.md`, `06-memory-context/context-budget-and-sufficiency.md`, `07-agent-integration/adapter-capability-tiers.md`) are intentionally left untouched in Phase-A.
+- **Phase-B (Paired Post-Merge Cross-Domain Pointer Sync):** Once `#3046`, `#3060`, `#3240`, and `#3242` land, follow-up pointer updates reconcile `05-memory-runtime/README.md` metadata and propagate identical vocabulary pointers into `data-flows.md`, `component-interactions.md`, `ATTENTION-COST-001`, `activation-policy-engine.md`, and `adapter-capability-tiers.md` (`GATE-AC-02`).
 
 ---
 
@@ -98,7 +100,7 @@ Runtime retrieval and activation **MUST** execute strictly through six ordered s
 
 | Current State | Success Event | Watermark Missing / Lagging | Fence Advance / Mismatch / `UNKNOWN` | `RESTORE_FENCED` | `SCAN_LIMIT_EXCEEDED` | Retry Budget Exhausted | Deadline Exceeded |
 |---|---|---|---|---|---|---|---|
-| `REQUEST_ACCEPTED` | Valid scope, auth, preflight pass -> `FENCE_RESOLVED` | Fail-closed `WATERMARK_UNAVAILABLE` (not applicable prior to bind; reject malformed hint) | Fail-closed `STALE_FENCE` (reject invalid/regressing caller fence hint) | Fail-closed `RESTORE_FENCED` | Fail-closed `INVALID_SCAN_BOUND` (if `max_scan_docs` outside `1..=16384`) | Fail-closed `STALE_FENCE` (if `max_retries < 0` invalid config) | Fail-closed `RUNTIME_DEADLINE_EXCEEDED` |
+| `REQUEST_ACCEPTED` | Valid scope, auth, preflight pass -> `FENCE_RESOLVED` | Fail-closed `INVALID_WATERMARK_HINT` (pre-bind: reject malformed/regressing caller watermark hint) | Fail-closed `INVALID_FENCE_HINT` (pre-bind: reject malformed/regressing caller fence hint) | Fail-closed `RESTORE_FENCED` | Fail-closed `INVALID_SCAN_BOUND` (if `max_scan_docs` outside `1..=16384`) | Fail-closed `INVALID_RETRY_CONFIG` (if `max_retries` outside `0..=5`) | Fail-closed `RUNTIME_DEADLINE_EXCEEDED` |
 | `FENCE_RESOLVED` | D returns `VALID` `ForgetFenceGeneration` & I returns `PermissionEpoch` -> `WATERMARK_BOUND` | Fail-closed `WATERMARK_UNAVAILABLE` (cannot proceed without authoritative watermark) | If `retry < max_retries` and non-regressing -> `FENCE_RESOLVED` (`retry+1`); else `STALE_FENCE` | Fail-closed `RESTORE_FENCED` | Fail-closed `SCAN_LIMIT_EXCEEDED` (pre-check rejection) | Fail-closed `STALE_FENCE` | Fail-closed `RUNTIME_DEADLINE_EXCEEDED` |
 | `WATERMARK_BOUND` | Four-axis `IndexWatermark` bound to `SnapshotId` without gap -> `CANDIDATES_FETCHED` | Fail-closed `WATERMARK_UNAVAILABLE` (never substitute `[]` or local `index_generation`) | If `retry < max_retries` and non-regressing -> `FENCE_RESOLVED` (`retry+1`); else `STALE_FENCE` | Fail-closed `RESTORE_FENCED` | Fail-closed `SCAN_LIMIT_EXCEEDED` | Fail-closed `STALE_FENCE` | Fail-closed `RUNTIME_DEADLINE_EXCEEDED` |
 | `CANDIDATES_FETCHED` | All partitions fetched within `max_scan_docs` & `SnapshotId` -> `FENCE_VERIFIED` | Fail-closed `WATERMARK_UNAVAILABLE` (partial/missing partition watermark) | Mid-read/multi-page Fence advance: discard partial batch; if `retry < max_retries` -> `FENCE_RESOLVED` (`retry+1`); else `STALE_FENCE` | Discard partial batch; fail-closed `RESTORE_FENCED` | Discard partial batch; fail-closed `SCAN_LIMIT_EXCEEDED` | Discard partial batch; fail-closed `STALE_FENCE` | Discard partial batch; fail-closed `RUNTIME_DEADLINE_EXCEEDED` |
@@ -139,23 +141,23 @@ When transitioning `FENCE_VERIFIED -> WORKING_SET_RETURNED`, Owner F **MUST** so
 ### 5.1 Metadata Contradiction Reconciliation (`#3116` Closed-Enum Alignment)
 `05-memory-runtime/README.md` currently records `decision_status: "Approved"` + `normative_status: "Normative"` alongside `verification_status: "Unverified"` + `canonical_status: "Candidate"` + `AUTHORED_INDEX`. Under `#3116`'s closed-enum governance rules:
 - Directory navigation indexes **MUST** be classified as `role: "index"`, `normative_status: "Informative"`, `canonical_status: "Non-Canonical"`, and **MUST NOT** carry machine-stamped `decision_status: "Approved"` without verified current-version approval provenance.
-- Because `05-memory-runtime/README.md` is currently locked by in-flight PR `#3046`, this convergence PR records the authoritative reconciliation target here and closes `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` (and `.zh-CN.md`) §1.3 repository-landing conditions in-place without modifying files owned by `#3046`.
+- Because `05-memory-runtime/README.md` is currently locked by in-flight PR `#3046`, **this PR does NOT modify `05-memory-runtime/README.md`**; it records the authoritative Phase-B reconciliation target here (to be applied in a paired post-`#3046` follow-up) and closes `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` (and `.zh-CN.md`) §1.3 repository-landing conditions in place.
 
 ### 5.2 Per-File Audit Table for the 10/15 Unimported Historical Candidates (Phase 1 Bilingual Exemptions)
-`05-memory-runtime/README.md:88` notes `5/15 source-backed root candidates` (the 5 bilingual core docs: `runtime-overview.md`, `activation-policy-engine.md`, `retrieval-engine.md`, `runtime-scheduling.md`, `working-set-and-cache.md`). The remaining 10 historical candidates from `session-f-memory-runtime` were never imported into `05-memory-runtime/` on `release/2026-12-09`. Each slot is audited below as having **0 residual normative clauses** in the active tree and is registered as a `Non-Normative` Phase 1 bilingual exemption:
+`05-memory-runtime/README.md:88` records `5/15 source-backed root candidates` (the 5 restored bilingual core docs: `activation-policy-engine.md`, `retrieval-engine.md`, `runtime-overview.md`, `runtime-scheduling.md`, `working-set-and-cache.md`). Per `14-ai-development/work-items/AID-2026-107/evidence.md` (source branch `session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`), the exact 10 remaining historical files were never imported into `05-memory-runtime/` on `release/2026-12-09`. Each file is audited below as having **0 residual normative clauses** in the active tree and is registered as a `Non-Normative` Phase 1 bilingual exemption:
 
-| Exemption ID | Historical Candidate Slot (`session-f-memory-runtime`) | Active Tree Presence (`release/2026-12-09`) | Residual Normative Clauses | Phase 1 Disposition |
-|---|---|---|---|---|
-| `MR-EX-01` | Historical candidate 06 (unimported activation heuristics draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
-| `MR-EX-02` | Historical candidate 07 (unimported retrieval channel weights draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
-| `MR-EX-03` | Historical candidate 08 (unimported scheduler queue tuning draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
-| `MR-EX-04` | Historical candidate 09 (unimported cache eviction telemetry draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
-| `MR-EX-05` | Historical candidate 10 (unimported prefetch experiments draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
-| `MR-EX-06` | Historical candidate 11 (unimported session affinity notes) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
-| `MR-EX-07` | Historical candidate 12 (unimported latency budget scratchpad) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
-| `MR-EX-08` | Historical candidate 13 (unimported degradation playbook draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
-| `MR-EX-09` | Historical candidate 14 (unimported replay diagnostics draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
-| `MR-EX-10` | Historical candidate 15 (unimported operator runbook stub) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+| Exemption ID | Historical File (`session-f-memory-runtime@1908ce4d...`) | Source Blob SHA | `AID-2026-107` Classification | Active Tree (`release/2026-12-09`) & Residual Clauses | Phase 1 Disposition |
+|---|---|---|---|---|---|
+| `MR-EX-01` | `05-memory-runtime/module-baseline-and-redlines.md` | `d4756cabda3151999cbe1ddde0adb554458004a1` | `HISTORICAL_PHASE_RECORD` (`H-PHASE-RECORD`) | Absent (`0` residual clauses) | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-02` | `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe97969b5ad580c9c80e52930a1423` | `UNDECIDED` (`U-OWNER-DECISION`) | Absent (`0` residual clauses) | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-03` | `05-memory-runtime/phase-3.5-reprocessing-change-log.md` | `69df00d94cd66789c84ad91d4948a26666965922` | `HISTORICAL_PHASE_RECORD` (`H-PHASE-RECORD`) | Absent (`0` residual clauses) | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-04` | `05-memory-runtime/phase-3.6-anti-resurrection-reference-model-evidence.md` | `15049d448ace5ad24a6c02eba3fc906fcac149f6` | `HISTORICAL_PHASE_RECORD` (`H-PHASE-RECORD`) | Absent (`0` residual clauses) | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-05` | `05-memory-runtime/phase-3.6-runtime-forget-suppression-and-invalidation.md` | `ce59252dbbdc5d10d016704797e9ba12d5a941bd` | `UNDECIDED` (`U-OWNER-DECISION`) | Absent (`0` residual clauses) | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-06` | `05-memory-runtime/phase-3.6.4-f-prepared-participant-gid-index-boundary-acceptance.md` | `67e77f783a275727eb444cefca280a27a0f095ef` | `UNDECIDED` (`U-OWNER-DECISION`) | Absent (`0` residual clauses) | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-07` | `05-memory-runtime/phase-3.6.5-f-restore-reconciliation-consumer-acceptance.md` | `d630933a2aa70b9bc182fdeab47856dd8bbec386` | `UNDECIDED` (`U-OWNER-DECISION`) | Absent (`0` residual clauses) | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-08` | `05-memory-runtime/phase-3.7-f-local-lifecycle-producer-derivative-queue-recall-context-restore.md` | `29e9504c75d737c2dd200ebc3306eda555f0b0ac` | `UNDECIDED` (`U-OWNER-DECISION`) | Absent (`0` residual clauses) | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-09` | `05-memory-runtime/phase-3.8.5-f-storage-logical-serialization-topology-impact-review.md` | `9dae404993d3006e59d2dae88a0a97a3c0998d58` | `HISTORICAL_PHASE_RECORD` (`H-PHASE-RECORD`) | Absent (`0` residual clauses) | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-10` | `05-memory-runtime/phase-3.8.6-f-review-storage-serialization-anchor.md` | `122238146830db6188f00a9788e018a82bfb3f90` | `HISTORICAL_PHASE_RECORD` (`H-PHASE-RECORD`) | Absent (`0` residual clauses) | `Non-Normative` Phase 1 bilingual exemption |
 
 ---
 
@@ -244,7 +246,7 @@ Every admitted or rejected runtime transition/action **MUST** emit a structured 
 ### 8.2 Fail-Closed Budget and Attribution Rules
 1. **Zero Unaccounted Transitions:** Any transition lacking a valid §2.6 ledger entry or missing attribution to `(gate_class, backoff_layer)` **MUST** be rejected fail-closed with `UNACCOUNTED_TRANSITION_REJECTED`.
 2. **Bounded Budget Enforcement:** If `window_budget_spent + estimated_cost > window_budget_ceiling`, runtime **MUST** reject the transition fail-closed with `ATTENTION_BUDGET_EXCEEDED` before invoking slow-path retrieval or model execution.
-3. **Cross-Document Consistency (`GATE-AC-02`):** `action_risk_class`, `adapter_tier`, `enforcement_guarantee`, and §2.6 ledger field names **MUST** remain identical across `01-system-architecture/data-flows.md`, `component-interactions.md`, `ATTENTION-COST-001`, `05-memory-runtime/activation-policy-engine.md`, and `07-agent-integration/adapter-capability-tiers.md`.
+3. **Cross-Document Consistency (`GATE-AC-02`, Phase-A Definition / Phase-B Sync):** This contract locks the authoritative Phase-A vocabulary (`action_risk_class`, `adapter_tier`, `enforcement_guarantee`, and §2.6 ledger field names). Paired Phase-B pointer sync across `01-system-architecture/data-flows.md`, `component-interactions.md`, `ATTENTION-COST-001`, `05-memory-runtime/activation-policy-engine.md`, and `07-agent-integration/adapter-capability-tiers.md` **MUST** preserve exact field/enum identity once in-flight PRs (`#3046`, `#3060`, `#3240`, `#3242`) merge.
 
 ---
 
@@ -302,5 +304,5 @@ Every admitted or rejected runtime transition/action **MUST** emit a structured 
 | `GATE-PF-01` | All 12 `(action_risk_class x adapter_tier)` cells + bypassed Tier-2 + unknown capability | Exhaustive matrix match; Tier-3 & bypassed Tier-2 return `FAIL_CLOSED_UNSUPPORTED` with `enforcement_guarantee = NONE` for `Policy-Sensitive` and `Irreversible-External`; unknown fails closed with `FAIL_CLOSED_UNKNOWN_CAPABILITY`. |
 | `GATE-PF-02` | Repeated transitions across 5 Stage-0 classes and 3 backoff layers | `0` LLM calls in Stage 0; `one_shot_retirement` blocks until epoch advance; `rejection_backoff` enforces exponential cooldown; `slow_path_band` caps window admissions. |
 | `GATE-AC-01` | Over-budget or unaccounted runtime transition | Fail-closed `ATTENTION_BUDGET_EXCEEDED` or `UNACCOUNTED_TRANSITION_REJECTED`; all admitted transitions emit complete §2.6 ledger fields. |
-| `GATE-AC-02` | Cross-document field & enum parity check | Identical risk/tier/guarantee/ledger vocabulary across runtime, attention-cost, data-flow, and adapter-tier specs. |
+| `GATE-AC-02` | Phase-A vocabulary lock & Phase-B cross-doc sync check | Phase-A locks canonical risk/tier/guarantee/§2.6 ledger vocabulary in this SSOT; Phase-B post-merge sync enforces identical terms across `data-flows.md`, `component-interactions.md`, `ATTENTION-COST-001`, `activation-policy-engine.md`, and `adapter-capability-tiers.md`. |
 | `GATE-MC-01` | `SufficiencyReport` v2 generation with missing evidence / mutation attempt | Validates all 7 `gap_taxonomy[]` classes, `[0.0, 1.0]` confabulation risk (indeterminate -> `CRITICAL`), `read_only_attestation == true`, and rejects any Claim mutation or external action authorization. |

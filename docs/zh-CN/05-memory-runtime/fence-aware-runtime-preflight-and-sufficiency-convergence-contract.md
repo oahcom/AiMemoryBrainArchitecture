@@ -28,7 +28,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: "Candidate"
@@ -81,7 +81,9 @@ document_metadata:
    - 超出 `max_scan_docs` **MUST** 以 `SCAN_LIMIT_EXCEEDED` 失败关闭（严禁静默截断，静默截断被严格 **PROHIBITED**）。向量二进制编码与扫描边界正交于且 **MUST NOT** 替代 `AuthoritySnapshot` 或 `IndexWatermark`。
 
 ### 1.3 跨文档绑定矩阵（零重叠 SSOT 耦合）
-现有运行时与跨层规范（`05-memory-runtime/README.md`、`runtime-overview.md`、`activation-policy-engine.md`、`retrieval-engine.md`、`runtime-scheduling.md`、`working-set-and-cache.md`、`01-system-architecture/ATTENTION-COST-001.en.md`、`06-memory-context/context-budget-and-sufficiency.md`、`07-agent-integration/adapter-capability-tiers.md`）在本 PR 中保持未改动，以严格确保与在途治理/收敛 PR 零文件重叠。凡本契约针对 `#3121` 与 `#3201` 定义了更严格或更新的字段级要求之处，在配对索引指针落地前均以本文档为规范性运行时收敛 SSOT。
+本收敛分为两个显式解耦阶段执行，以严格保持与在途治理/收敛 PR（`#3046`、`#3060`、`#3240`、`#3242`）零文件重叠：
+- **Phase-A（本 PR — 运行时 SSOT 收敛）：** 确立本契约及其双语镜像（`docs/en/`、`docs/zh-CN/`）为 `#3121` 与 `#3201` 的规范性运行时收敛 SSOT，并就地闭合 `phase-3.8.1` §1.3 仓库落地条件。现有运行时与跨层规范（`05-memory-runtime/README.md`、`runtime-overview.md`、`activation-policy-engine.md`、`retrieval-engine.md`、`runtime-scheduling.md`、`working-set-and-cache.md`、`01-system-architecture/ATTENTION-COST-001.en.md`、`06-memory-context/context-budget-and-sufficiency.md`、`07-agent-integration/adapter-capability-tiers.md`）在 Phase-A 中刻意保持未改动。
+- **Phase-B（合并后配对跨领域指针同步）：** 待 `#3046`、`#3060`、`#3240`、`#3242` 合并后，后续指针更新将对齐 `05-memory-runtime/README.md` 元数据，并将完全一致的词表指针同步至 `data-flows.md`、`component-interactions.md`、`ATTENTION-COST-001`、`activation-policy-engine.md` 与 `adapter-capability-tiers.md`（`GATE-AC-02`）。
 
 ---
 
@@ -98,7 +100,7 @@ document_metadata:
 
 | 当前状态 | 成功事件 | 水位线缺失 / 滞后 | Fence 推进 / 错配 / `UNKNOWN` | `RESTORE_FENCED` | `SCAN_LIMIT_EXCEEDED` | 重试预算耗尽 | 超时（Deadline） |
 |---|---|---|---|---|---|---|---|
-| `REQUEST_ACCEPTED` | 范围、授权与预检通过 -> `FENCE_RESOLVED` | 失败关闭 `WATERMARK_UNAVAILABLE`（绑定前不适用；拒绝非法提示） | 失败关闭 `STALE_FENCE`（拒绝非法/回退的调用方 fence 提示） | 失败关闭 `RESTORE_FENCED` | 失败关闭 `INVALID_SCAN_BOUND`（`max_scan_docs` 超出 `1..=16384`） | 失败关闭 `STALE_FENCE`（`max_retries < 0` 非法配置） | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
+| `REQUEST_ACCEPTED` | 范围、授权与预检通过 -> `FENCE_RESOLVED` | 失败关闭 `INVALID_WATERMARK_HINT`（绑定前：拒绝非法/回退的调用方水位线提示） | 失败关闭 `INVALID_FENCE_HINT`（绑定前：拒绝非法/回退的调用方 fence 提示） | 失败关闭 `RESTORE_FENCED` | 失败关闭 `INVALID_SCAN_BOUND`（`max_scan_docs` 超出 `1..=16384`） | 失败关闭 `INVALID_RETRY_CONFIG`（`max_retries` 超出 `0..=5`） | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
 | `FENCE_RESOLVED` | D 返回 `VALID` `ForgetFenceGeneration` 且 I 返回 `PermissionEpoch` -> `WATERMARK_BOUND` | 失败关闭 `WATERMARK_UNAVAILABLE`（缺少权威水位线不得推进） | 若 `retry < max_retries` 且非回退 -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 失败关闭 `RESTORE_FENCED` | 失败关闭 `SCAN_LIMIT_EXCEEDED`（预检拒绝） | 失败关闭 `STALE_FENCE` | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
 | `WATERMARK_BOUND` | 四维 `IndexWatermark` 无空洞绑定至 `SnapshotId` -> `CANDIDATES_FETCHED` | 失败关闭 `WATERMARK_UNAVAILABLE`（不得以 `[]` 或局部 `index_generation` 替代） | 若 `retry < max_retries` 且非回退 -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 失败关闭 `RESTORE_FENCED` | 失败关闭 `SCAN_LIMIT_EXCEEDED` | 失败关闭 `STALE_FENCE` | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
 | `CANDIDATES_FETCHED` | 全部分区在 `max_scan_docs` 与 `SnapshotId` 内拉取完成 -> `FENCE_VERIFIED` | 失败关闭 `WATERMARK_UNAVAILABLE`（分区水位线缺失/不完整） | 读中/多页 Fence 推进：丢弃部分批次；若 `retry < max_retries` -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 丢弃部分批次；失败关闭 `RESTORE_FENCED` | 丢弃部分批次；失败关闭 `SCAN_LIMIT_EXCEEDED` | 丢弃部分批次；失败关闭 `STALE_FENCE` | 丢弃部分批次；失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
@@ -139,23 +141,23 @@ document_metadata:
 ### 5.1 元数据矛盾对齐（`#3116` 封闭枚举对齐）
 `05-memory-runtime/README.md` 当前同时记录了 `decision_status: "Approved"` + `normative_status: "Normative"` 与 `verification_status: "Unverified"` + `canonical_status: "Candidate"` + `AUTHORED_INDEX`。依据 `#3116` 封闭枚举治理规则：
 - 目录导航索引 **MUST** 归类为 `role: "index"`、`normative_status: "Informative"`、`canonical_status: "Non-Canonical"`，且在缺少经核验的当前版本审批溯源时 **MUST NOT** 携带机器盖章的 `decision_status: "Approved"`。
-- 鉴于 `05-memory-runtime/README.md` 当前由在途 PR `#3046` 独占锁定，本收敛 PR 在此登记权威对齐目标，并在不修改 `#3046` 所属文件的前提下，就地闭合 `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`（及 `.zh-CN.md`）§1.3 的仓库落地条件。
+- 鉴于 `05-memory-runtime/README.md` 当前由在途 PR `#3046` 独占锁定，**本 PR 不修改 `05-memory-runtime/README.md`**；仅在此登记权威 Phase-B 对齐目标（留待 `#3046` 合并后的配对后续 PR 实施），并就地闭合 `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`（及 `.zh-CN.md`）§1.3 的仓库落地条件。
 
 ### 5.2 10/15 未导入历史候选逐文件审计表（Phase 1 双语豁免）
-`05-memory-runtime/README.md:88` 记录了 `5/15 source-backed root candidates`（即 5 份双语核心文档：`runtime-overview.md`、`activation-policy-engine.md`、`retrieval-engine.md`、`runtime-scheduling.md`、`working-set-and-cache.md`）。来自 `session-f-memory-runtime` 的其余 10 份历史候选从未导入 `release/2026-12-09` 的 `05-memory-runtime/`。以下逐槽位审计确认其在活跃目录树中存在 **0 条残余规范性条款**，并登记为 `Non-Normative` Phase 1 双语豁免：
+`05-memory-runtime/README.md:88` 记录了 `5/15 source-backed root candidates`（即 5 份已恢复双语核心文档：`activation-policy-engine.md`、`retrieval-engine.md`、`runtime-overview.md`、`runtime-scheduling.md`、`working-set-and-cache.md`）。依据 `14-ai-development/work-items/AID-2026-107/evidence.md`（源分支 `session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`），其余 10 份精确历史文件从未导入 `release/2026-12-09` 的 `05-memory-runtime/`。以下逐文件审计确认其在活跃目录树中存在 **0 条残余规范性条款**，并登记为 `Non-Normative` Phase 1 双语豁免：
 
-| 豁免 ID | 历史候选槽位（`session-f-memory-runtime`） | 活跃树存在性（`release/2026-12-09`） | 残余规范性条款 | Phase 1 处置 |
-|---|---|---|---|---|
-| `MR-EX-01` | 历史候选 06（未导入激活启发式草稿） | 不存在于 `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 双语豁免 |
-| `MR-EX-02` | 历史候选 07（未导入检索通道权重草稿） | 不存在于 `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 双语豁免 |
-| `MR-EX-03` | 历史候选 08（未导入调度队列调优草稿） | 不存在于 `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 双语豁免 |
-| `MR-EX-04` | 历史候选 09（未导入缓存驱逐遥测草稿） | 不存在于 `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 双语豁免 |
-| `MR-EX-05` | 历史候选 10（未导入预取实验草稿） | 不存在于 `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 双语豁免 |
-| `MR-EX-06` | 历史候选 11（未导入会话亲和性笔记） | 不存在于 `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 双语豁免 |
-| `MR-EX-07` | 历史候选 12（未导入延迟预算草稿） | 不存在于 `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 双语豁免 |
-| `MR-EX-08` | 历史候选 13（未导入降级手册草稿） | 不存在于 `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 双语豁免 |
-| `MR-EX-09` | 历史候选 14（未导入回放诊断草稿） | 不存在于 `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 双语豁免 |
-| `MR-EX-10` | 历史候选 15（未导入运维操作手册存根） | 不存在于 `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 双语豁免 |
+| 豁免 ID | 历史文件（`session-f-memory-runtime@1908ce4d...`） | 源 Blob SHA | `AID-2026-107` 分类 | 活跃树（`release/2026-12-09`）与残余条款 | Phase 1 处置 |
+|---|---|---|---|---|---|
+| `MR-EX-01` | `05-memory-runtime/module-baseline-and-redlines.md` | `d4756cabda3151999cbe1ddde0adb554458004a1` | `HISTORICAL_PHASE_RECORD` (`H-PHASE-RECORD`) | 不存在（`0` 条残余条款） | `Non-Normative` Phase 1 双语豁免 |
+| `MR-EX-02` | `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe97969b5ad580c9c80e52930a1423` | `UNDECIDED` (`U-OWNER-DECISION`) | 不存在（`0` 条残余条款） | `Non-Normative` Phase 1 双语豁免 |
+| `MR-EX-03` | `05-memory-runtime/phase-3.5-reprocessing-change-log.md` | `69df00d94cd66789c84ad91d4948a26666965922` | `HISTORICAL_PHASE_RECORD` (`H-PHASE-RECORD`) | 不存在（`0` 条残余条款） | `Non-Normative` Phase 1 双语豁免 |
+| `MR-EX-04` | `05-memory-runtime/phase-3.6-anti-resurrection-reference-model-evidence.md` | `15049d448ace5ad24a6c02eba3fc906fcac149f6` | `HISTORICAL_PHASE_RECORD` (`H-PHASE-RECORD`) | 不存在（`0` 条残余条款） | `Non-Normative` Phase 1 双语豁免 |
+| `MR-EX-05` | `05-memory-runtime/phase-3.6-runtime-forget-suppression-and-invalidation.md` | `ce59252dbbdc5d10d016704797e9ba12d5a941bd` | `UNDECIDED` (`U-OWNER-DECISION`) | 不存在（`0` 条残余条款） | `Non-Normative` Phase 1 双语豁免 |
+| `MR-EX-06` | `05-memory-runtime/phase-3.6.4-f-prepared-participant-gid-index-boundary-acceptance.md` | `67e77f783a275727eb444cefca280a27a0f095ef` | `UNDECIDED` (`U-OWNER-DECISION`) | 不存在（`0` 条残余条款） | `Non-Normative` Phase 1 双语豁免 |
+| `MR-EX-07` | `05-memory-runtime/phase-3.6.5-f-restore-reconciliation-consumer-acceptance.md` | `d630933a2aa70b9bc182fdeab47856dd8bbec386` | `UNDECIDED` (`U-OWNER-DECISION`) | 不存在（`0` 条残余条款） | `Non-Normative` Phase 1 双语豁免 |
+| `MR-EX-08` | `05-memory-runtime/phase-3.7-f-local-lifecycle-producer-derivative-queue-recall-context-restore.md` | `29e9504c75d737c2dd200ebc3306eda555f0b0ac` | `UNDECIDED` (`U-OWNER-DECISION`) | 不存在（`0` 条残余条款） | `Non-Normative` Phase 1 双语豁免 |
+| `MR-EX-09` | `05-memory-runtime/phase-3.8.5-f-storage-logical-serialization-topology-impact-review.md` | `9dae404993d3006e59d2dae88a0a97a3c0998d58` | `HISTORICAL_PHASE_RECORD` (`H-PHASE-RECORD`) | 不存在（`0` 条残余条款） | `Non-Normative` Phase 1 双语豁免 |
+| `MR-EX-10` | `05-memory-runtime/phase-3.8.6-f-review-storage-serialization-anchor.md` | `122238146830db6188f00a9788e018a82bfb3f90` | `HISTORICAL_PHASE_RECORD` (`H-PHASE-RECORD`) | 不存在（`0` 条残余条款） | `Non-Normative` Phase 1 双语豁免 |
 
 ---
 
@@ -244,7 +246,7 @@ document_metadata:
 ### 8.2 失败关闭预算与归因规则
 1. **零未入账转换：** 任何缺少有效 §2.6 台账条目或缺少 `(gate_class, backoff_layer)` 归因的转换 **MUST** 以 `UNACCOUNTED_TRANSITION_REJECTED` 失败关闭拒绝。
 2. **有界预算强制执行：** 若 `window_budget_spent + estimated_cost > window_budget_ceiling`，运行时 **MUST** 在触发慢路径检索或模型执行前以 `ATTENTION_BUDGET_EXCEEDED` 失败关闭拒绝。
-3. **跨文档一致性（`GATE-AC-02`）：** `action_risk_class`、`adapter_tier`、`enforcement_guarantee` 与 §2.6 台账字段名 **MUST** 在 `01-system-architecture/data-flows.md`、`component-interactions.md`、`ATTENTION-COST-001`、`05-memory-runtime/activation-policy-engine.md` 与 `07-agent-integration/adapter-capability-tiers.md` 间保持完全一致。
+3. **跨文档一致性（`GATE-AC-02`，Phase-A 定义 / Phase-B 同步）：** 本契约锁定权威 Phase-A 词表（`action_risk_class`、`adapter_tier`、`enforcement_guarantee` 与 §2.6 台账字段名）。待在途 PR（`#3046`、`#3060`、`#3240`、`#3242`）合并后，Phase-B 配对跨文档指针同步 **MUST** 在 `01-system-architecture/data-flows.md`、`component-interactions.md`、`ATTENTION-COST-001`、`05-memory-runtime/activation-policy-engine.md` 与 `07-agent-integration/adapter-capability-tiers.md` 间保持完全一致的字段与枚举定义。
 
 ---
 
@@ -302,5 +304,5 @@ document_metadata:
 | `GATE-PF-01` | 全部 12 组 `(action_risk_class x adapter_tier)` + 旁路 Tier-2 + 未知能力 | 穷举矩阵一致；Tier-3 与旁路 Tier-2 对 `Policy-Sensitive` / `Irreversible-External` 返回 `FAIL_CLOSED_UNSUPPORTED` 且 `enforcement_guarantee = NONE`；未知能力以 `FAIL_CLOSED_UNKNOWN_CAPABILITY` 失败关闭。 |
 | `GATE-PF-02` | 覆盖 5 类 Stage-0 转换与 3 层退避的重复转换 | Stage-0 内 `0` 次 LLM 调用；`one_shot_retirement` 阻断至纪元推进；`rejection_backoff` 强制指数冷却；`slow_path_band` 限制窗口准入。 |
 | `GATE-AC-01` | 超预算或未入账的运行时转换 | 失败关闭 `ATTENTION_BUDGET_EXCEEDED` 或 `UNACCOUNTED_TRANSITION_REJECTED`；所有准入转换输出完整 §2.6 台账字段。 |
-| `GATE-AC-02` | 跨文档字段与枚举一致性检查 | 运行时、注意力成本、数据流与适配器层级规范中的风险/层级/保障/台账词表完全一致。 |
+| `GATE-AC-02` | Phase-A 词表锁定与 Phase-B 跨文档同步检查 | Phase-A 在本 SSOT 锁定规范风险/层级/保障/§2.6 台账词表；Phase-B 合并后同步强制 `data-flows.md`、`component-interactions.md`、`ATTENTION-COST-001`、`activation-policy-engine.md` 与 `adapter-capability-tiers.md` 术语完全一致。 |
 | `GATE-MC-01` | 缺失证据或尝试变更时的 `SufficiencyReport` v2 生成 | 校验全部 7 类 `gap_taxonomy[]`、`[0.0, 1.0]` 臆测风险（不确定时为 `CRITICAL`）、`read_only_attestation == true`，并拒绝任何 Claim 变更或外部动作授权。 |
