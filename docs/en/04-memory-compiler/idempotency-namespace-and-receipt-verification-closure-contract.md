@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Candidate
     canonical_scope: "Idempotency Namespace and Receipt Verification Closure Contract"
     canonical_scope_id: "memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract"
     canonical_scope_keywords:
@@ -44,18 +44,18 @@ document_metadata:
 ---
 # Idempotency Namespace and Receipt Verification Closure Contract
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 36d79432e97ffe9487c235676e467da01afe587e
+- Source revision: 41f1f26f587e88e9140e67af1a7be7be0e08e83b
 
 - Contract ID: H-IDEMPOTENCY-SSOT-001; version: 1.0.0.
-- Authority: the sole Layer-04 Normative SSOT for the B/E/H/I idempotency identity, key profile, receipt verification, ledger admission, replay, retention, and post-Forget behavior.
+- Authority: Draft / Candidate closure companion proposing provisions for Issue `#3119`; it has no current normative authority and does not supersede or override `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` unless and until formal Owner E approval with Owner B/H/I co-sign, followed by consolidation and ratification.
 - Boundary: H owns protocol idempotency identity and replay disposition; E owns compiler/accepted-receipt evidence; B owns typed scope semantics; I owns identity, authorization, retention, and global Forget policy. Storage owns durable atomicity.
 - Cryptography boundary: Layer-04 is a consumer only. It requires a `crypto_profile_id` resolver interface returning key ID/version, algorithm ID/version, `kid` binding, and key lifecycle state; undefined, unresolvable, unavailable, or revoked profiles/keys MUST be rejected Fail-Closed. Layer-04 does not copy or own Layer-09 cryptographic policy; formal upstream registration and definition of `crypto_profile_id` is an external prerequisite dependent on closure of Layer-09 Issue `#2915`.
 
 ## 1. Authority and precedence
 
-### Normative Supersession & Precedence Clause
+### Draft Closure Proposal (Not Yet Effective)
 
-`H-IDEMPOTENCY-SSOT-001` formally supersedes and closes the pending/OPEN idempotency provisions in `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301`. It is the sole effective Layer-04 Normative SSOT for idempotency namespace identity, caller-key scope, typed identity serialization, key profile, payload-digest binding, receipt verification, replay, retention, and post-Forget tombstone behavior. The legacy file remains unchanged because it is occupied by in-flight provenance PRs #3047 and #3246 and this work follows the zero-overlap rule; its distinct ingress/compiler receipt lifecycle remains intact. Any conflict with the cited historical pending/OPEN text is resolved absolutely in favor of `H-IDEMPOTENCY-SSOT-001`. This precedence does not assert Storage durability or runtime conformance; their separate evidence gates remain in force.
+`04-memory-compiler/accepted-receipt-and-idempotency-contract.md` remains the existing normative Layer-04 SSOT for the idempotency provisions designated under Owner E with B/H/I co-sign. `H-IDEMPOTENCY-SSOT-001` is only a Draft / Candidate closure companion proposing additional closure provisions for Issue `#3119`; it does not supersede, override, close, or take precedence over the existing SSOT while `decision_status: Draft` and `approver: null`. Any proposed overlap or conflict remains governed by the existing accepted-receipt contract unless and until this companion receives formal Owner E approval with Owner B/H/I co-sign and is consolidated and ratified through the applicable decision process. The existing contract is intentionally untouched. Every MUST/SHOULD statement in this Draft is a proposed closure requirement only and is not operative until the formal approval, co-sign, consolidation, and ratification conditions above are met. This proposal does not assert Storage durability or runtime conformance; those remain separate evidence gates.
 
 ### 1.1 Layer-09 `crypto_profile_id` consumer dependency boundary
 
@@ -63,7 +63,7 @@ Layer-04 acts only as a consumer and declares the required resolver interface: r
 
 Layer-04 does not copy, own, select, or amend Layer-09 cryptographic policy, algorithms, trust roots, key management, rotation, or the acceptance window for `RETIRING` keys. All such policy semantics and authoritative state remain Layer-09-owned. Formal upstream registration and definition of `crypto_profile_id`, including its identifier and resolver-data contract, have not yet been delivered by Layer-09; their completion is an external prerequisite dependent on closure of Layer-09 Issue `#2915`. Until that prerequisite is formally closed, the consumer MUST NOT infer, embed, or fall back to a local Profile definition and MUST reject inputs it cannot resolve under the rules above.
 
-This document is the only normative source for the B/E/H/I idempotency namespace and receipt-verification boundary. The existing accepted-receipt contract remains authoritative for its distinct ingress/compiler receipt lifecycle, but any overlapping namespace, caller-key, receipt-verification, or replay rule is subordinate to this document. The 08 H document is Informative only and MUST link here rather than establish a second authority. Layer-09 cryptographic algorithms and trust roots remain exclusively owned by [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915).
+This Draft / Candidate companion proposes closure provisions for the B/E/H/I idempotency namespace and receipt-verification boundary; it creates no currently effective normative rule. The existing `accepted-receipt-and-idempotency-contract.md` remains the normative SSOT for overlapping idempotency and receipt provisions until formal Owner E approval with Owner B/H/I co-sign and consolidation/ratification of this companion. The 08 H document is Informative only and MUST identify this text as a Draft proposal, not an effective authority. Layer-09 cryptographic algorithms and trust roots remain exclusively owned by [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915).
 
 ## 2. Unique six-field identity
 
@@ -151,7 +151,7 @@ The digest MUST exclude transport-only or attempt-local fields that do not chang
 
 ### 5.1 Canonical request-digest profile and version compatibility
 
-Layer-04 is the sole normative authority and registry for the request-payload digest profile defined here. Its registered Profile ID is `aimba:idempotency-request-digest:v1`, and its Profile version is `1`. Canonicalization MUST use RFC 8785 JSON Canonicalization Scheme (JCS); the canonical representation is the exact JCS output encoded as UTF-8 bytes. The digest MUST be `SHA-256(UTF8("aimba:idempotency-request-digest:v1") || 0x00 || canonical_bytes)`, rendered as lowercase hexadecimal. The explicit NUL separator is part of the domain-separated hash input. The JCS input MUST contain exactly the semantic coverage listed in §5, including the registered canonicalization/digest profile identifier and version; excluded transport/attempt-local fields MUST NOT be added.
+This Draft / Candidate companion proposes the request-payload digest profile described here; the profile is not an effective normative authority or registry entry unless and until the approval, co-sign, consolidation, and ratification conditions in §1 are satisfied. Its registered Profile ID is `aimba:idempotency-request-digest:v1`, and its Profile version is `1`. Canonicalization MUST use RFC 8785 JSON Canonicalization Scheme (JCS); the canonical representation is the exact JCS output encoded as UTF-8 bytes. The digest MUST be `SHA-256(UTF8("aimba:idempotency-request-digest:v1") || 0x00 || canonical_bytes)`, rendered as lowercase hexadecimal. The explicit NUL separator is part of the domain-separated hash input. The JCS input MUST contain exactly the semantic coverage listed in §5, including the registered canonicalization/digest profile identifier and version; excluded transport/attempt-local fields MUST NOT be added.
 
 The digest Profile ID and version MUST be persisted alongside every payload digest and bound by the immutable receipt. They are distinct from the six-field `HIdempotencyIdentity.key_profile` and from Layer-09 `crypto_profile_id`. Layer-04 owns this payload canonicalization/digest profile only; Layer-09 `crypto_profile_id` remains exclusively the cryptographic signature/key/trust profile resolver described in §1.1 and MUST NOT be substituted for, or treated as authority over, this request-digest profile.
 

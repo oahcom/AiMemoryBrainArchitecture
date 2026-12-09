@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Candidate
     canonical_scope: "Idempotency Namespace and Receipt Verification Closure Contract"
     canonical_scope_id: "memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract"
     canonical_scope_keywords:
@@ -44,19 +44,19 @@ document_metadata:
 ---
 # 幂等命名空间与回执验证闭环契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 36d79432e97ffe9487c235676e467da01afe587e
+- Source revision: 41f1f26f587e88e9140e67af1a7be7be0e08e83b
 
 
 - 契约 ID：H-IDEMPOTENCY-SSOT-001；版本：1.0.0。
-- 权威：B/E/H/I 幂等身份、Key Profile、回执验证、Ledger 准入、重放、保留与 Forget 后行为的唯一 Layer-04 Normative SSOT。
+- 权威：针对 Issue `#3119` 提出闭环条款的 Draft / Candidate companion；当前不具有规范性权威，除非并直到 Owner E 正式批准、Owner B/H/I 会签，并完成整合与批准确认，否则不得取代或覆盖 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。
 - 边界：H 负责协议幂等身份与重放处置；E 负责编译/Accepted Receipt 证据；B 负责类型化作用域语义；I 负责身份、授权、保留和全局 Forget 策略；Storage 负责持久原子性。
 - 密码学边界：Layer-04 仅作为消费者，要求通过 `crypto_profile_id` 解析接口取得 key ID/版本、algorithm ID/版本、`kid` 绑定及密钥生命周期状态；未定义、不可解析、不可用或已撤销的 Profile/密钥必须 Fail-Closed 拒绝。Layer-04 不复制、不拥有 Layer-09 密码策略；上游 `crypto_profile_id` 的规范注册与定义是依赖 Layer-09 Issue `#2915` 闭环的外部前置条件。
 
 ## 1. 权威与优先级
 
-### 规范性取代与优先级条款（Normative Supersession & Precedence Clause）
+### Draft 闭环提案（尚未生效）
 
-`H-IDEMPOTENCY-SSOT-001` 正式取代并关闭 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301` 中待定/OPEN 的幂等条款。它是 Layer-04 关于幂等命名空间身份、caller-key 作用域、类型化身份序列化、Key Profile、payload digest 绑定、回执验证、重放、保留及 Forget 后 tombstone 行为的唯一现行 Normative SSOT。由于旧文件被在途 provenance PR #3047 和 #3246 占用，且本工作严格遵守零重叠原则，因此未原地修改旧文件；其独立的入口/编译回执生命周期保持不变。任何与上述历史待定/OPEN 文本冲突之处，均由 `H-IDEMPOTENCY-SSOT-001` 绝对优先裁决。本优先级不代表 Storage 持久性或 Runtime 符合性已获证明；相应独立证据门禁仍然有效。
+`04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 仍是现行 Layer-04 规范性 SSOT，其幂等条款由 Owner E 负责并要求 B/H/I 会签。`H-IDEMPOTENCY-SSOT-001` 目前仅是针对 Issue `#3119` 提出补充闭环条款的 Draft / Candidate companion；在 `decision_status: Draft` 且 `approver: null` 期间，它不取代、不覆盖、不关闭既有 SSOT，也不具有优先权。任何拟议重叠或冲突仍由既有 Accepted Receipt 契约管辖，除非并直到本 companion 获得 Owner E 正式批准及 Owner B/H/I 会签，并依适用决策流程完成整合与批准确认。既有契约保持不变。本文 Draft 中的每项 MUST/SHOULD 均仅为拟议闭环要求；只有满足上述正式批准、会签、整合与批准确认条件后才可能生效。本提案不声称 Storage 持久性或 Runtime 符合性已获证明；这些仍属于独立证据门禁。
 
 ### 1.1 Layer-09 `crypto_profile_id` 消费者依赖边界
 
@@ -64,7 +64,7 @@ Layer-04 仅作为消费者声明必需的解析接口契约：解析已注册 `
 
 Layer-04 不复制、不拥有、不选择也不修订 Layer-09 密码策略、算法、信任根、密钥管理、轮换或 `RETIRING` 接受窗口。所有策略语义及其权威状态均由 Layer-09 定义。上游 `crypto_profile_id` 的规范注册、标识符定义及解析数据契约尚未由 Layer-09 正式落地；其完成是依赖 Layer-09 Issue `#2915` 闭环的外部前置条件。在该前置条件正式闭环前，消费者不得推断、内置或回退到本地 Profile 定义，必须按上述规则拒绝无法解析的输入。
 
-本文是 B/E/H/I 幂等命名空间和回执验证边界的唯一规范性来源。既有 Accepted Receipt 契约继续负责其独立的入口/编译回执生命周期；但任何与命名空间、caller key、回执验证或重放规则重叠的内容均从属于本文。08 H 文档仅为 Informative，MUST 链接本文，不得建立第二套权威。Layer-09 密码算法与信任根仍完全归属于 [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915)。
+本 Draft / Candidate companion 提出 B/E/H/I 幂等命名空间与回执验证边界的闭环条款，但当前不创设任何已生效的规范性规则。在本 companion 获得 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，既有 `accepted-receipt-and-idempotency-contract.md` 仍是重叠幂等与回执条款的规范性 SSOT。08 H 文档仅为 Informative，MUST 将本文标示为 Draft 提案，而非已生效权威。Layer-09 密码算法与信任根仍完全归属于 [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915)。
 
 ## 2. 唯一六字段身份
 

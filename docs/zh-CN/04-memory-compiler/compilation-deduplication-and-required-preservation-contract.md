@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 编译去重与必选条目保留契约
 - Source: [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](../../../04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md)
-- Source revision: 452f739e8cac707dc210641198603ca707331d49
+- Source revision: 4e2a8a054c23f9301371d78c60247a6523c893a7
 
 - 契约 ID：MC-DEDUP-001；版本：1.0.0。
 - 权威：Layer-04 编译期候选去重、分区隔离、代表元选择及重复谱系的唯一 Normative SSOT。
@@ -83,7 +83,7 @@ document_metadata:
 
 Layer-04 是本文编译期语义摘要 Profile 的唯一规范权威及注册权威；该 Profile 仅适用于 Layer-04 去重载荷，不定义 Canonical Memory 身份或外部线协议格式。注册的 Profile ID 为 `aimba:dedup-semantic-digest:v1`，Profile version 为 `1`。规范化 MUST 使用 RFC 8785 JSON Canonicalization Scheme（JCS）；规范表示是 JCS 的精确输出，并编码为 UTF-8 字节。摘要 MUST 按 `SHA-256(UTF8("aimba:dedup-semantic-digest:v1") || 0x00 || canonical_bytes)` 计算，并以小写十六进制表示。显式 NUL 分隔字节属于域分离哈希输入。
 
-JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、本文已命名的语义属性 `required`、trust/taint、epistemic qualifiers，以及本 Profile 的 Profile ID 和 version 构成。“既有规范化语义内容”指适用 Candidate 契约已定义的候选内容；本 Profile 不引入新的候选字段名或 Schema。完整五字段 `CompilationPartitionKey`（`tenant_id`、`policy_domain`、`canonical_scope_set`、`identity_key`、`revision`）独立比较且 MUST 完全相同；它不能被语义摘要替代，也不得从语义摘要推断。`entry_id` 仅用于确定性代表元平局裁决，MUST NOT 影响摘要。`source_refs` 与 `evidence_refs` 属于来源谱系而非语义相等输入：它们 MUST 按 §5 无损保留，但 MUST NOT 使语义相同的候选项变为不相等。`DroppedDuplicate` 审计记录同样不属于摘要输入。不得仅以不透明 `content_hash` 代替规范语义内容。所选 Profile 无法无歧义表示的任何语义候选属性 MUST 导致确定性拒绝，不得静默省略。
+JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、trust/taint、epistemic qualifiers，以及本 Profile 的 Profile ID 和 version 构成。它 MUST 明确排除 `required`、`entry_id` 及所有其他代表元选择或平局裁决字段：`required` 仅在语义重复分组完成后参与选择，`entry_id` 仅供确定性代表元比较器使用。因此，语义内容相同且仅 `required` 分别为 `true` 与 `false` 的候选项 MUST 产生完全相同的语义摘要。‘既有规范化语义内容’指适用 Candidate 契约已定义的候选内容；本 Profile 不引入新的候选字段名或 Schema。完整五字段 `CompilationPartitionKey`（`tenant_id`、`policy_domain`、`canonical_scope_set`、`identity_key`、`revision`）独立比较且 MUST 完全相同；它不能被语义摘要替代，也不得从语义摘要推断。`source_refs` 与 `evidence_refs` 属于来源谱系而非语义相等输入：它们 MUST 按 §5 无损保留，但 MUST NOT 使语义相同的候选项变为不相等。`DroppedDuplicate` 审计记录同样不属于摘要输入。不得仅以不透明 `content_hash` 代替规范语义内容。所选 Profile 无法无歧义表示的任何语义候选属性 MUST 导致确定性拒绝，不得静默省略。
 
 每个语义摘要 MUST 随附持久化 Profile ID 与 version。Profile ID/version 缺失、未注册或不受支持时，MUST 在分组前确定性 Fail-Closed 拒绝；禁止隐式默认、历史回退、猜测 Profile 或跨版本比较。不同 Profile ID 或 version 产生的摘要永不判等。Profile 演进必须采用增补方式：新版本 MUST 定义为新的带版本 Profile，不得改变既有版本的含义；持久化的去重/审计记录 MUST 按其记录版本继续可验证。验证方 MUST 保留持久化记录所需的各版本支持；若精确记录版本不可用，MUST 拒绝/隔离，不得重新解释记录。
 
@@ -124,7 +124,7 @@ JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、�
 
 | ID | 输入 | 必须结果 |
 |---|---|---|
-| P-01 | 完整分区键相同、语义摘要相同，一项可选、一项必选 | 仅一个代表元；必选项胜出；双方谱系均可审计。 |
+| P-01 | 完整分区键和语义内容相同，仅 `required` 分别为 `false` 与 `true` | 两者摘要完全相同并进入同一重复组；`required: true` 胜出；可选项保留完整谱系并产生 `DroppedDuplicate` 记录。 |
 | P-02 | 完整分区键和摘要相同，双方均必选、entry ID 不同 | 字典序最小 `entry_id` 胜出；保留全部来源。 |
 | P-03 | 租户/策略/作用域/身份相同但修订不同 | 不在去重阶段合并；由 `invalidate_superseded` 选择权威最高修订。 |
 | P-04 | 精确重复组具有不同来源/证据引用 | 代表元保留确定性并集；每个丢弃项均有 `DroppedDuplicate` 记录。 |
@@ -136,7 +136,7 @@ JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、�
 | N-05 | 完整分区键相同但语义摘要不同 | 冲突/拒绝；不得按 entry ID 或哈希静默择一。 |
 | N-06 | 缺失 tenant 或 policy domain | 分组前拒绝；不使用默认命名空间。 |
 | N-07 | `ScopeContext` 缺失、格式错误、过期或不可信 | 分组前拒绝；模型抽取文本不得修复。 |
-| N-08 | 必选候选项的 entry ID 大于可选重复项 | 无论 entry ID 如何，必选项优先。 |
+| N-08 | 完整分区键和语义内容相同，必选项的 entry ID 大于可选重复项 | `required` 与 `entry_id` 均不参与摘要；两者摘要相同，必选项仍胜出，可选项保留完整谱系并产生 `DroppedDuplicate` 记录。 |
 | N-09 | 权威高修订的 entry ID 更大或内容哈希不同 | 高修订不得被低修订或内容哈希替代。 |
 | N-10 | 某重复项被折叠 | 来源/证据谱系与 `DroppedDuplicate` 记录仍可访问。 |
 | N-11 | `identity_key` 相同、`tenant_id` 不同且修订不同 | 分别保留；修订比较按租户隔离；双方不得相互淘汰。 |

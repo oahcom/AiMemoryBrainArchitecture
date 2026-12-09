@@ -50,19 +50,19 @@ document_metadata:
 
 # H 幂等命名空间与重放边界合同
 - Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
-- Source revision: 59ae35e59d27fad0b3ffe5ef3879afa4fcef23d0
+- Source revision: 671de87f252937f41f7d5ea04deb27d1bd084aa7
 
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
-- 状态：**仅作 Informative 参考**；命名空间与回执验证的唯一规范性权威是 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)。
+- 状态：**仅作 Informative 参考**；现行规范性 SSOT 仍为 [`04-memory-compiler/accepted-receipt-and-idempotency-contract.md`]；所链接的 Layer-04 幂等命名空间与回执验证闭环契约仅是 Draft / Candidate companion，除非获得 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认，否则不生效；详见 [Draft / Candidate 闭环 companion](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)。
 - 工作项：AID-2026-099（PROVISIONAL）。
 - H 拥有 BMCP 请求身份、传输 Attempt、协议回执与重放披露。H 不拥有 C Provider Outcome 真值、G Applied、D ForgetFence、I 授权策略或 Storage 物理原子性。
 
 ## 1. 阅读规则与术语
 
-本文是协议侧的 Informative 参考文档，而非规范性来源或实现证据。上述链接的 Layer-04 契约是命名空间、键、摘要、校验顺序、错误、保留期与回执验证要求的唯一规范性权威。DOCUMENTED_ONLY 检查点检验本参考是否指向对应规则；EVIDENCE_REQUIRED 检查点仍必须提供精确版本实现、存储、符合性或 Owner 证据，不能仅凭文字通过。
+本文是协议侧的 Informative 参考文档，而非规范性来源或实现证据。上述链接的 Layer-04 契约是 Draft / Candidate companion，仅提出命名空间、键、摘要、校验顺序、错误、保留期与回执验证条款；在 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，这些提案不是已生效的规范性要求，现行规范性 SSOT 仍为 `accepted-receipt-and-idempotency-contract.md`。DOCUMENTED_ONLY 检查点检验本参考是否指向对应规则；EVIDENCE_REQUIRED 检查点仍必须提供精确版本实现、存储、符合性或 Owner 证据，不能仅凭文字通过。
 
-规范性的命名空间与重放要求完全由上述链接的 Layer-04 SSOT 定义。本 Informative 镜像不创建、不批准也不修订 BMCP 1.2.17 线缆/Schema 要求，且不构成实现证据。
+现行规范性命名空间与重放要求仍由既有 `accepted-receipt-and-idempotency-contract.md` SSOT 管辖；上述链接的 Layer-04 文档仅是 Draft / Candidate 提案，在满足前述正式批准、会签、整合与批准确认条件之前不生效。本 Informative 镜像不创建、不批准也不修订 BMCP 1.2.17 线缆/Schema 要求，且不构成实现证据。
 
 - **逻辑操作（Logical operation）：** 一次语义意图，在传输重试中保持稳定。
 - **幂等键（Idempotency key）：** 调用方生成的稳定 Token，在明确的 authority/tenant/principal/tool/operation 命名空间内标识该逻辑操作。
@@ -140,9 +140,9 @@ document_metadata:
 
 ## 4. 去重窗口与持久化
 
-本节仅以 Informative 方式概述重放期限、边界比较、过期 Key 拒绝、永久不可复用索引、有序压缩、未定义期限时的 Fail-Closed 处理以及拟议容量与持续运行策略；这些要求的唯一规范性定义位于 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §6。本节不创设、修改或拥有任何规范性约束，也不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
+本节仅以 Informative 方式概述重放期限、边界比较、过期 Key 拒绝、永久不可复用索引、有序压缩、未定义期限时的 Fail-Closed 处理以及拟议容量与持续运行策略；链接的 Layer-04 Draft / Candidate companion 在 §6 提出这些条款，但在 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，它们不是已生效的规范性定义，现行规范性 SSOT 仍为 `accepted-receipt-and-idempotency-contract.md`。详见 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §6。本节不创设、修改或拥有任何规范性约束，也不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
 
-摘要（引用 Layer-04 SSOT §6）：
+提案摘要（Draft / Candidate §6）：
 
 - 重放期限采用准入相对时间（基于权威 ledger 时间基准的 `admitted_at + replay_horizon`），绑定完整规范 `HIdempotencyIdentity` 与不可变 payload digest，且在期限未定义或不可用时 Fail-Closed。
 - 完整回执与重放保护墓碑至少保留至已发布期限结束，并由持久、不可驱逐的永久不可复用索引、有序压缩及容量耗尽 Fail-Closed 行为提供支撑；过期身份一律拒绝，不得作为新操作准入。
@@ -279,12 +279,12 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 ### Layer-04 优先级参考说明
 
-**仅作 Informative 指向：** 正式取代并关闭 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301` 中待定/OPEN 幂等条款的唯一规范性取代与优先级条款，由 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §1 中的 `H-IDEMPOTENCY-SSOT-001` 独占定义与持有。本 Layer-08 文档严格保持 Informative，自身不宣称或承载任何规范性取代权威，并完全服从 Layer-04 `H-IDEMPOTENCY-SSOT-001`（旧 Layer-04 路径因在途 provenance PR #3047 和 #3246 占用，按零重叠规则保持不变）。
+**仅作 Informative 指向：** `H-IDEMPOTENCY-SSOT-001` 是 Draft / Candidate 闭环提案，不取代或覆盖现行规范性 SSOT `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。除非并直到 Owner E 正式批准、Owner B/H/I 会签，并完成整合与批准确认，否则它不具有已生效的优先权；过渡期间仍以既有 SSOT 为准。该提案见 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §1；该处仅描述尚未生效的候选条款。本 Layer-08 文档严格保持 Informative，自身不宣称或承载任何规范性取代权威，并遵循现行规范性 `accepted-receipt-and-idempotency-contract.md`；`H-IDEMPOTENCY-SSOT-001` 在正式批准并完成批准确认前仍仅为 Draft / Candidate 提案。
 
-**仅作 Informative 参考。** 六字段命名空间、Layer-04 字段映射、Key 编码/熵配置、规范摘要覆盖、串行验证顺序、错误映射、保留下界、永久不可重用标记及 Forget tombstone 优先级等设计层要求，现已由 §13 链接的 Layer-04 Normative SSOT 独占定义。本文此前三个 OPEN 设计问题已在规范层面收口；这不代表实现符合性已经得到证明。
+**仅作 Informative 参考。** 六字段命名空间、Layer-04 字段映射、Key 编码/熵配置、规范摘要覆盖、串行验证顺序、错误映射、保留下界、永久不可重用标记及 Forget tombstone 优先级等设计层要求，目前仅由 §13 链接的 Layer-04 Draft / Candidate companion 提出；在 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，不构成已生效的规范性定义。本文此前三个 OPEN 设计问题由该提案作出回应，但仍须正式批准与批准确认；这不代表实现符合性已经得到证明。
 
 实现证据仍为 EVIDENCE_REQUIRED：跨 Owner 接受、精确 AID-2026-098 Storage pin、原子预留、持久且不可驱逐的身份索引、压缩、容量/背压、复制、备份/恢复及崩溃恢复。本文不修改 Runtime、validator、Schema、workflow、部署或 Issue 状态。
 
-## 13. Layer-04 规范性闭环引用
+## 13. Layer-04 Draft 闭环提案参考（Informative）
 
-本文件仅作协议侧 Informative 导航。六字段 `HIdempotencyIdentity` 与 Layer-04 字段映射、四阶段串行验证、阶段 1–3 零 Ledger 写入、六个错误码、payload digest 覆盖、保留下界及 Forget tombstone 的完整规范性定义，均以 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) 为唯一来源。Layer-09 密码学配置仍由 [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915) 管辖。本文不建立第二套命名空间、Key Profile、Digest Profile 或密码学权威。
+本文件仅作协议侧 Informative 导航。链接的 Layer-04 Draft / Candidate companion 提出六字段 `HIdempotencyIdentity`、Layer-04 字段映射、四阶段串行验证、阶段 1–3 零 Ledger 写入、六个错误码、payload digest 覆盖、保留下界及 Forget tombstone 行为的拟议定义；在 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，这些提案不是已生效的规范性定义，过渡期间仍以既有 `accepted-receipt-and-idempotency-contract.md` 为规范性 SSOT。详见 [Draft / Candidate 闭环 companion](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)。Layer-09 密码学配置仍由 [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915) 管辖。本文不建立第二套命名空间、Key Profile、Digest Profile 或密码学权威。
