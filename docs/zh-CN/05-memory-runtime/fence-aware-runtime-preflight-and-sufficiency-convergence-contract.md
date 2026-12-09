@@ -239,13 +239,15 @@ document_metadata:
 - `entry_id`、`timestamp_utc`、`session_id`、`task_id`、`transition_key`；
 - `action_risk_class`（§6.1）与 `adapter_tier`（§6.1）；
 - `gate_class`（§7.1）与 `backoff_layer`（§7.2）显式归因字段；
-- `compute_units`（uint64）、`token_budget_spent`（uint64）、`latency_ms`（uint64）；
-- `window_budget_ceiling`（uint64）与 `window_budget_remaining`（uint64）；
+- `budget_unit`：字面量 `"attention_budget_units"`（所有窗口预算记账的统一规范整数单位）；
+- `compute_units`（uint64）、`token_budget_spent`（uint64）、`latency_ms`（uint64）（原始遥测维度）；
+- `estimated_cost`（uint64，单位 `attention_budget_units`）：由 Owner F 运行时依据生效的 `ATTENTION-COST-001` §2.6 策略权重三元组 `(w_compute_bp, w_token_bp, w_latency_bp)`（均为 `uint64` 整数基点，`10000 bp = 1.0`）在服务端权威计算的准入前成本上界，采用带 `uint64` 饱和溢出保护的向上取整整数公式：`estimated_cost = ceil_div_u64(compute_units_est * w_compute_bp + tokens_est * w_token_bp + latency_ms_est * w_latency_bp, 10000)`（严格向上取整以杜绝成本低估；客户端传入的成本值 **MUST** 被忽略）；
+- `window_budget_ceiling`（uint64）、`window_budget_spent`（uint64，当前窗口内已结算与活跃预留的累计 `attention_budget_units`）与 `window_budget_remaining`（uint64），严格满足不变量 `window_budget_spent + window_budget_remaining == window_budget_ceiling` 与 `window_budget_spent <= window_budget_ceiling`；
 - `accounting_status`：`ACCOUNTED` | `REJECTED_OVER_BUDGET` | `REJECTED_UNACCOUNTED`。
 
 ### 8.2 失败关闭预算与归因规则
-1. **零未入账转换：** 任何缺少有效 §2.6 台账条目或缺少 `(gate_class, backoff_layer)` 归因的转换 **MUST** 以 `UNACCOUNTED_TRANSITION_REJECTED` 失败关闭拒绝。
-2. **有界预算强制执行：** 若 `window_budget_spent + estimated_cost > window_budget_ceiling`，运行时 **MUST** 在触发慢路径检索或模型执行前以 `ATTENTION_BUDGET_EXCEEDED` 失败关闭拒绝。
+1. **零未入账转换与缺失成本失败关闭：** 任何缺少有效 §2.6 台账条目、缺少 `(gate_class, backoff_layer)` 归因、或缺少有效服务端权威成本输入/策略权重（含缺失、负值、非有限值或溢出操作数）的转换 **MUST** 以 `UNACCOUNTED_TRANSITION_REJECTED` 失败关闭拒绝。
+2. **有界预算强制执行与并发原子语义：** 准入阶段 **MUST** 对窗口台账原子预留 `estimated_cost`（通过 CAS 或串行窗口锁）：若（经溢出检查的 `uint64` 加法）满足 `window_budget_spent + estimated_cost > window_budget_ceiling`，运行时 **MUST** 在触发慢路径检索或模型执行前以 `ATTENTION_BUDGET_EXCEEDED` 失败关闭拒绝（精确边界 `window_budget_spent + estimated_cost == window_budget_ceiling` 允许准入）。执行完成后，运行时 **MUST** 按同一向上取整公式原子结算 `actual_cost` 并释放未用差额 `estimated_cost - actual_cost`（若 `actual_cost > estimated_cost`，最高结算至 `window_budget_ceiling` 并记录超支异常，绝不使 `window_budget_remaining` 为负）；若执行前中止，运行时 **MUST** 原子释放全部预留额度。
 3. **跨文档一致性（`GATE-AC-02`，Phase-A 定义 / Phase-B 同步）：** 本契约锁定权威 Phase-A 词表（`action_risk_class`、`adapter_tier`、`enforcement_guarantee` 与 §2.6 台账字段名）。待在途 PR（`#3046`、`#3060`、`#3240`、`#3242`）合并后，Phase-B 配对跨文档指针同步 **MUST** 在 `01-system-architecture/data-flows.md`、`component-interactions.md`、`system-overview.md`、`ATTENTION-COST-001`（中英）、`05-memory-runtime/activation-policy-engine.md`、`06-memory-context/context-budget-and-sufficiency.md` 与 `07-agent-integration/adapter-capability-tiers.md`（及受维护双语镜像）间保持完全一致的字段与枚举定义（在此之前 `GATE-AC-02` 保持 `PENDING_PHASE_B`）。
 
 ---
@@ -305,6 +307,6 @@ document_metadata:
 | `V-3121-08` | Working Set 中存在同层级同分候选 | 按 `(admission_tier, quantized_relevance_score_bp, canonical_commit_seq, memory_id, memory_version_id)` 输出确定性全序。 |
 | `GATE-PF-01` | 全部 12 组 `(action_risk_class x adapter_tier)` + 旁路 Tier-2 + 未知能力 | 穷举矩阵一致；Tier-3 与旁路 Tier-2 对 `Policy-Sensitive` / `Irreversible-External` 返回 `FAIL_CLOSED_UNSUPPORTED` 且 `enforcement_guarantee = NONE`；未知能力以 `FAIL_CLOSED_UNKNOWN_CAPABILITY` 失败关闭。 |
 | `GATE-PF-02` | 覆盖 5 类 Stage-0 转换与 3 层退避的重复转换 | Stage-0 内 `0` 次 LLM 调用；`one_shot_retirement` 阻断至纪元推进；`rejection_backoff` 强制指数冷却；`slow_path_band` 限制窗口准入。 |
-| `GATE-AC-01` | 超预算或未入账的运行时转换 | 失败关闭 `ATTENTION_BUDGET_EXCEEDED` 或 `UNACCOUNTED_TRANSITION_REJECTED`；所有准入转换输出完整 §2.6 台账字段。 |
+| `GATE-AC-01` | 预算精确边界（`== ceiling` 与 `+1`）、并发预留竞争、缺失/溢出成本输入或未入账转换 | 精确触顶仅允许一次准入；`+1` 或并发落败请求以 `ATTENTION_BUDGET_EXCEEDED` 失败关闭；缺失/非法成本输入或缺失归因以 `UNACCOUNTED_TRANSITION_REJECTED` 失败关闭；所有准入转换输出完整 §2.6 台账字段（`budget_unit`、`estimated_cost`、`window_budget_spent`、`window_budget_remaining`）。 |
 | `GATE-AC-02` | Phase-A 词表锁定与 Phase-B 跨文档同步检查（`PENDING_PHASE_B`） | Phase-A 在本 SSOT 锁定规范风险/层级/保障/§2.6 台账词表；Phase-B 合并后同步强制 `data-flows.md`、`component-interactions.md`、`system-overview.md`、`ATTENTION-COST-001`、`activation-policy-engine.md`、`context-budget-and-sufficiency.md` 与 `adapter-capability-tiers.md`（及双语镜像）术语完全一致。 |
 | `GATE-MC-01` | 缺失证据或尝试变更时的 `SufficiencyReport` v2 生成 | 校验全部 7 类 `gap_taxonomy[]`、`[0.0, 1.0]` 臆测风险（不确定时为 `CRITICAL`）、`read_only_attestation == true`，并拒绝任何 Claim 变更或外部动作授权。 |
