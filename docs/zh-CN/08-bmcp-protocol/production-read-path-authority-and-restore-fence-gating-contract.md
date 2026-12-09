@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 7365c2d3403a2e2230fb28f8e03fd40ce6c39700
+- Source revision: 98b8bfd9a2502f361063db0ab1231de9aec9ea01
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -220,7 +220,7 @@ Issue #3114 仅作为跟踪与兼容示例保留；它在本契约下不拥有�
 `10-storage-consistency`（Issue `#3221` 及 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`）是存储恢复状态机（`RestoreGatePhase`）与全局五域锁序（`D4 → D1 → D2 → D3 → D5`）的**唯一 SSOT**。本 `08-bmcp-protocol` 规范 MUST NOT 复制或重新定义存储恢复状态机，仅定义供 BMCP 受保护读取消费的**只读协议准入投影**：
 
 - `READ_ACTIVE` — 仅由 Issue `#3221` 规范 SSOT 状态 `RestoreActivated`（PR `#3188` 信息性别名：`READY` / `IDLE`）配合完整且非回退的激活见证投影而来，可准入受保护读取；
-- `RESTORE_FENCED` — 由 Issue `#3221` 全部未激活规范 SSOT 状态（`RestoreFenced`、`AnchorAndWitnessVerified`、`DomainWatermarksReconciled`、`ProjectionsPurgedOrRebuilt`，以及 PR `#3188` 信息性围栏别名 `RESTORE_FENCED`、`PHASE_1_FENCE_SNAPSHOT`..`PHASE_5_ACTIVATE`、`DEGRADED_FENCED`、`ABORTED_ROLLBACK_DETECTED`）投影而来，必须拒绝受保护读取；
+- `RESTORE_FENCED` — 由 Issue `#3221` 全部未激活规范 SSOT 状态（`RestoreFenced`、`AnchorAndWitnessVerified`、`DomainWatermarksReconciled`、`ProjectionsPurgedOrRebuilt` 及异常隔离态 `Quarantined`——在管理员显式审计重触发前永久 fail-closed——以及 PR `#3188` 信息性围栏别名 `RESTORE_FENCED`、`PHASE_1_FENCE_SNAPSHOT`..`PHASE_5_ACTIVATE`、`DEGRADED_FENCED`、`ABORTED_ROLLBACK_DETECTED`）投影而来，必须拒绝受保护读取；
 - `UNKNOWN` — 当 SSOT 恢复状态缺失、损坏、不可读、过期或 `state_digest` 校验失败时投影为此态，必须 fail closed。
 
 只有 `READ_ACTIVE` 准入 `list_changes` 与 `read_verified`；`RESTORE_FENCED` 与 `UNKNOWN` 均拒绝。
@@ -248,7 +248,7 @@ Issue #3114 仅作为跟踪与兼容示例保留；它在本契约下不拥有�
 
 D 必须暴露后端中立的 `RestoreAdmissionGate`，具备 `acquire_shared(authority_partition, deadline)`、`acquire_exclusive(authority_partition, deadline)` 与 `release(lease_id)` 操作。门控必须维护持久、单调递增的 `gate_epoch` 以及上述三态之一（强制要求）。共享租约必须绑定精确分区与门控 epoch，并必须在最终响应发布线性化点之前保持有效。安装或变更恢复围栏必须获取独占准入，阻止新的共享租约，等待既有共享租约完成或中止，并在释放独占之前持久提交新状态。共享获取最长等待 250 ms，读取必须在 2 秒内完成受保护工作与发布，否则租约必须失效且整个缓冲响应必须丢弃。独占获取最长等待 2 秒，超时不得使转换被报告为完成，也不得使受保护读取绕过门控。状态、epoch、租约归属与转换顺序必须由每个适用分区的单一持久、可线性化权威维护，进程内互斥锁、无跨域协调的 SQLite 本地观测、缓存状态与墙钟顺序 MUST NOT 替代该权威。失败或歧义的获取、续租、释放或转换都必须 fail closed，不得发布任何缓冲内容、来源、信任信息、候选元数据或游标。
 
-PR #3188 的十状态协调器模型仅作为信息性投影保留：`READY` 与 `IDLE` 投影为 `READ_ACTIVE`；`RESTORE_FENCED`、`PHASE_1_FENCE_SNAPSHOT`、`PHASE_2_STAGE_VALIDATE`、`PHASE_3_RECONCILE`、`PHASE_4_COMMIT_PREPARED`、`PHASE_5_ACTIVATE`、`DEGRADED_FENCED` 与 `ABORTED_ROLLBACK_DETECTED` 投影为 `RESTORE_FENCED`；状态缺失、损坏、不可读或过期，或 `state_digest` 不匹配，投影为 `UNKNOWN`。若任何示例性陈述与上文本地定义的接口冲突，以上述接口为准。
+PR #3188 的十状态协调器模型仅作为信息性投影保留：`READY` 与 `IDLE` 投影为 `READ_ACTIVE`；`RESTORE_FENCED`、`PHASE_1_FENCE_SNAPSHOT`、`PHASE_2_STAGE_VALIDATE`、`PHASE_3_RECONCILE`、`PHASE_4_COMMIT_PREPARED`、`PHASE_5_ACTIVATE`、`DEGRADED_FENCED`、`ABORTED_ROLLBACK_DETECTED` 与 Issue `#3221` `Quarantined` 投影为 `RESTORE_FENCED`；状态缺失、损坏、不可读或过期，或 `state_digest` 不匹配，投影为 `UNKNOWN`。若任何示例性陈述与上文本地定义的接口冲突，以上述接口为准。
 
 生产读取路径必须把协调器状态视为只读持久投影，且 MUST NOT 写入、推进、清除或在本地合成转换；持久日志写入、Witness 封印、全局准入屏障更新与释放转换属于本契约定义的权威，而不属于读取路径组件。读取只接受满足本契约 `gate_epoch`、`CoordinatorEpoch` 与 `state_digest` 校验的已验证、持久、当前状态，且 MUST NOT 把缓存、未达 `READY`、未持租约或未验证的观测当作准入权威。
 
