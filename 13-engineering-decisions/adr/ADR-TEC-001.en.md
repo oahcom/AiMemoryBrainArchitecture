@@ -31,7 +31,7 @@ Phase 1 requires local ACID transactions without external services; Phase 2 mult
 
 ## Decision
 
-Phase 1 proposes SQLite WAL, short physical transactions (`BEGIN IMMEDIATE`), and a same-database Transactional Outbox; PostgreSQL (mature MVCC, partitioning, and HA) remains only a Phase 2 candidate pending Owner review, not a settled selection; backend selection remains open under Storage contract §2.3. Turso/libSQL is not a core dependency.
+The Phase 1 local single-node baseline follows the `SQLiteDurabilityProfile-V1` frozen in Storage contract §2.3 (SQLite WAL on a single `brain.sqlite`, short physical transactions, and a persistent Intent/Lease state machine); only Phase 2 multi-backend evolution selection (e.g. PostgreSQL) remains open and unselected. Turso/libSQL is not a core dependency.
 
 ## Considered Options
 
