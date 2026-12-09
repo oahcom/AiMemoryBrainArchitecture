@@ -164,17 +164,71 @@ The end-to-end stage order is normative and applies before any fence evaluation:
 
 ### Relationship to Issue #3101 — PermissionEpoch revocation stream
 
-Issue #3101 is the open upstream work item that owns the authoritative PermissionEpoch revocation/invalidation stream and its sequencing, replay, high-water, policy-domain isolation, and bounded resynchronization timeout budget (those upstream timeout and isolation parameters remain pending finalization in #3101). This contract consumes that authority without redefining the stream or duplicating its source of truth, and enforces a strict fail-closed admission rule in the interim.
+Self-contained bounded revocation synchronization contract
+
+This contract does not depend on the merged, approved, or completed state of Issue #3101. Issue #3101 is an issue-tracking reference only. The following values are the normative defaults for this contract and MUST NOT be treated as pending upstream parameters.
+
+Each authenticated (policy_domain, issuer) partition MUST maintain an independent durable PermissionEpoch high-water and contiguous invalidation sequence.
+
+One synchronization attempt MUST have a maximum duration of 100 ms.
+
+A synchronization operation MUST perform at most three attempts, with retry delays of 25 ms and 50 ms. Total synchronization time MUST NOT exceed 250 ms, including connection establishment and response processing.
+
+No retry, backoff, or queue wait may extend the 250 ms total deadline.
+
+Each policy-domain/issuer partition MUST have an independent circuit breaker. Five consecutive synchronization failures MUST open that partition's breaker for 30 seconds. Other partitions MUST remain unaffected.
+
+An open breaker, missing high-water, invalid signature, sequence gap, replay gap, epoch regression, partition mismatch, issuer mismatch, or synchronization deadline expiration MUST produce PERMISSION_EPOCH_UNAVAILABLE.
+
+PERMISSION_EPOCH_UNAVAILABLE MUST terminate the request before ForgetFenceEvidence::issue, VerifiedReadAuthority::verify, or any storage access. The request MUST NOT fall back to PermissionEpochRegistry, a stale cache, another issuer, or another policy domain.
+
+An epoch mismatch MUST produce EPOCH_EXPIRED or PERMISSION_EPOCH_MISMATCH according to the existing deterministic classification in section 6.
+
+Every failure MUST discard buffered results. The public response MUST contain no records, content, cursor, page count, provenance, trust metadata, resource-existence information, or partial response.
+
+Internal audit MUST record the partition-scoped failure classification and synchronization outcome without recording credentials, raw authorization evidence, memory content, or unredacted resource identifiers.
+
+The 250 ms synchronization deadline, 30-second partition-local breaker interval, and three-attempt retry limit are fixed contract parameters. Implementations MUST NOT silently increase them or substitute unbounded retries.
+
+Issue #3101 (`PermissionEpoch` revocation/invalidation stream) is retained as the upstream tracking reference for sequencing, replay, high-water, and policy-domain isolation concerns. This contract independently fixes the admission and resynchronization parameters required by this read path: at most 3 synchronization attempts, each attempt bounded by 100 ms, with 25 ms and 50 ms delays before attempts two and three respectively, for a maximum synchronization window of 250 ms; a policy-domain-local circuit breaker opens after 5 consecutive synchronization failures and remains open for 30 seconds. These values and the fail-closed result classes are normative in this contract and do not await #3101 finalization. Issue #3101 is a tracking and compatibility reference only, not a normative prerequisite; this statement does not assert that #3101 has been approved or implemented.
 
 - A read MUST use an epoch current for the applicable policy domain at the read admission boundary.
 - A revocation event, epoch high-water advance, stream gap, replay gap, or unavailable authoritative registry invalidates older cached evidence for the affected policy domain.
-- While the stream is known to be incomplete or its durable high-water cannot be established within the configured finite admission bound (pending upstream finalization of the bounded resynchronization budget and failure-isolation granularity in open Issue #3101), protected reads MUST fail closed immediately. An unbounded wait, stale-cache fallback, or cross-domain epoch substitution is forbidden.
+- While the stream is known to be incomplete or its durable high-water cannot be established within the fixed 250 ms synchronization window, protected reads MUST fail closed with `PERMISSION_EPOCH_UNAVAILABLE`. A policy-domain-local circuit breaker MUST open after 5 consecutive synchronization failures and remain open for 30 seconds; while open, protected reads MUST fail closed with the same result. Synchronization MUST NOT exceed 3 attempts, each bounded by 100 ms, with 25 ms and 50 ms delays before attempts two and three. Failure MUST occur before `ForgetFenceEvidence::issue`, `VerifiedReadAuthority::verify`, or storage access. An unbounded wait, stale-cache fallback, cross-domain epoch substitution, and disclosure of whether an epoch, tenant, or policy domain exists are forbidden. These parameters are fixed by this contract; Issue #3101 is a tracking and compatibility reference only.
 - A newer epoch in any bound evidence than the transport epoch is not silently reconciled by overwriting one field. It is a mismatch and the request is rejected.
 - Recovery MUST re-resolve and re-mint the complete evidence set; it MUST NOT mutate an already-bound request's epoch in place.
 
 ### Relationship to Issue #3114 — concurrent Forget/Read/Replay master issue
 
-Issue #3114 remains the cross-operation master for concurrent Forget, Read, and Replay. This contract is the BMCP H → F → D production-read child contract.
+PermissionEpoch revocation and final-disclosure linearization
+
+This contract defines its own final-disclosure rule and does not depend on an unmerged implementation or approval state of Issue #3114 or any other upstream work item.
+
+The authoritative PermissionEpoch provider MUST expose a durable, linearizable, partition-scoped PermissionEpochAdmissionGate with shared-read admission and exclusive-revocation operations.
+
+A protected read MUST acquire a shared admission lease after validating the persisted high-water and before F-to-D handoff. The lease MUST bind the exact authenticated (policy_domain, issuer), PermissionEpoch, invalidation sequence, and gate epoch.
+
+The read MUST retain the lease through storage admission, complete result buffering, final authorization-currentness validation, and the final response-publication linearization point.
+
+A revocation MUST acquire exclusive admission for the affected partition. Exclusive admission MUST prevent new read leases and MUST wait for existing read leases to complete publication or abort before committing the new PermissionEpoch high-water.
+
+If revocation obtains exclusive admission first, subsequent reads MUST observe the new high-water and reject stale evidence. If a read obtains shared admission first, that read MUST either complete publication before the revocation commits or abort with no externally visible result. Exactly one ordering MUST be established by the durable gate.
+
+Lease acquisition MUST complete within 250 ms. Final protected response publication MUST complete within 2 seconds of acquisition. Failure to acquire, maintain, validate, or release the lease MUST abort the entire read and MUST NOT publish buffered results.
+
+The storage transaction MUST recheck the exact bound epoch and invalidation sequence against the authoritative high-water while holding the applicable admission lease. A process-local PermissionEpochRegistry or cached epoch MUST NOT satisfy this check.
+
+A read MUST NOT publish after its lease expires, is revoked, or becomes unverifiable. A response already buffered in memory MUST be discarded if final validation fails.
+
+EPOCH_EXPIRED, PERMISSION_EPOCH_MISMATCH, PERMISSION_EPOCH_UNAVAILABLE, and STORAGE_TRANSACTION_UNAVAILABLE MUST remain distinct internal failure classifications. All MUST map to a non-disclosing protected-read denial or unavailable result.
+
+Any failure MUST produce zero externally visible records, content, cursor, page count, provenance, trust/taint metadata, candidate identifiers, or partial response. Public error shape MUST NOT reveal the revocation state, resource existence, policy-domain state, or internal gate state.
+
+This admission protocol MUST be used by both list_changes and read_verified. Replay MUST use the same partition-scoped ordering and MUST NOT bypass it through a lower-level storage call.
+
+The shared-read/exclusive-revocation gate is the normative synchronization boundary. A check performed only at F verification or only at storage transaction start is insufficient to prove final-disclosure currentness.
+
+Issue #3114 is retained solely as a tracking and compatibility example and does not own normative authority under this contract; its approval or completion is not a normative prerequisite. This contract is the BMCP H → F → D production-read child contract.
 
 - The read is bound to one causally consistent cut containing PermissionEpoch, Forget-fence generation/cursor, canonical commit cursor, and the applicable typed watermark.
 - A read MUST NOT combine a newer epoch with an older fence, a newer commit cursor with an older watermark, or observations from different tenant/policy domains.
@@ -196,7 +250,35 @@ Only READ_ACTIVE admits list_changes. RESTORE_FENCED and UNKNOWN both deny.
 
 ### Read-only projection from the #3188 10-state restore coordinator
 
-PR #3188 (`10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`) owns the authoritative 10-state five-domain restore coordinator. This contract defines a strictly **read-only 3-state read-gate projection** (`READ_ACTIVE`, `RESTORE_FENCED`, `UNKNOWN`) consumed by `ensure_restore_activated()` so the two contracts share one state machine without semantic drift:
+Normative independence and local restore-admission interface
+
+This contract is self-contained and does not depend on the merged, approved, or otherwise completed state of PR #3188. References to #3188 and its ten-state mapping below are informative compatibility examples only. They MUST NOT constitute an implementation prerequisite, an authority assertion, or an assumption that the referenced document exists in the target branch.
+
+The normative interface is defined entirely by this contract:
+
+D MUST expose a backend-neutral RestoreAdmissionGate with acquire_shared(authority_partition, deadline), acquire_exclusive(authority_partition, deadline), and release(lease_id) operations.
+
+The gate MUST maintain durable, monotonically increasing gate_epoch and one of three states: READ_ACTIVE, RESTORE_FENCED, or UNKNOWN.
+
+READ_ACTIVE permits shared read admission. RESTORE_FENCED denies shared admission. UNKNOWN, missing state, corrupt state, unavailable authority, or unverifiable epoch MUST deny admission.
+
+Shared leases MUST be bound to the exact authority partition and gate epoch. They MUST remain valid through the final response-publication linearization point.
+
+Installing or changing a restore fence MUST acquire exclusive admission. The exclusive operation MUST prevent new shared leases, wait for existing shared leases to complete or abort, and durably commit the new gate state before releasing exclusivity.
+
+Shared lease acquisition MUST have a maximum wait of 250 ms. A read MUST complete its protected work and publication within 2 seconds of lease acquisition. A lease that cannot be maintained or renewed within this deadline MUST be invalidated, and the entire buffered response MUST be discarded.
+
+Exclusive acquisition MUST have a maximum wait of 2 seconds. Timeout MUST NOT permit a fence transition to be reported as complete or permit a protected read to bypass the gate.
+
+Gate state, epoch, lease ownership, and transition ordering MUST be maintained by one durable, linearizable authority per applicable authority partition. Process-local mutexes, SQLite-local observations without cross-domain coordination, cached state, and wall-clock ordering MUST NOT substitute for this authority.
+
+A failed or ambiguous acquire, renew, release, or transition MUST fail closed. No buffered content, provenance, trust information, candidate metadata, or cursor may be published.
+
+The existing three-state mapping remains valid as an abstract projection: READ_ACTIVE admits; RESTORE_FENCED denies; UNKNOWN denies.
+
+The ten-state coordinator table and subsequent #3188 references are non-normative illustrations of possible mappings. If any illustrative statement conflicts with this locally defined interface, this interface takes precedence.
+
+This contract normatively defines its own **read-only 3-state read-gate interface** (`READ_ACTIVE`, `RESTORE_FENCED`, `UNKNOWN`) and the mapping rules consumed by `ensure_restore_activated()`. PR #3188 (`10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`) is retained solely as a tracking and compatibility example for a proposed 10-state, five-domain restore coordinator; it does not own this contract's read-gate interface, is not a normative prerequisite, and its state model is not required for this contract's rules to apply. The mapping below is defined by this contract and does not assert that PR #3188 has been approved or implemented:
 
 | #3188 coordinator state | Projected §5 read-gate state | Read admission | Required durable precondition & boundary |
 |---|---|---|---|
@@ -212,8 +294,8 @@ PR #3188 (`10-storage-consistency/unified-forget-restore-fenced-witness-contract
 | `ABORTED_ROLLBACK_DETECTED` | `RESTORE_FENCED` | Deny | Terminal rollback/fork/integrity quarantine for that `RestoreId`; requires a new operator-authorized recovery lineage and newer Witness tuple. |
 | Absent / corrupt / unreadable / stale `CoordinatorEpoch` or `state_digest` mismatch | `UNKNOWN` | Deny | Fail-closed when coordinator state, global barrier, or Witness-bound digest cannot be established. |
 
-- **Persistence boundary**: The #3188 coordinator owns all durable coordinator journal writes, Witness seals, global admission barrier updates, and `release_restore_gate` transitions. The production read path MUST treat the coordinator state as a read-only durable projection and MUST NOT write, advance, clear, or locally synthesize coordinator transitions.
-- **Read-path consumption and atomic barrier-serialization rule**: Because the #3188 coordinator-owned global admission barrier spans domains outside a single SQLite connection, an independent pre-publication recheck alone is insufficient; final response publication for both `list_changes` and `read_verified` MUST be atomically serialized against global admission barrier installation via a coordinator-owned **epoch-bound shared read-admission lease** (exposed through a backend-neutral storage/runtime guard handle without introducing a crate cycle): (1) **Acquisition & read**: before opening the serialized SQLite read snapshot, the reader MUST acquire the shared read-admission lease bound to the open `CoordinatorEpoch` and `state_digest`, then execute `ensure_restore_activated()` inside the SQLite transaction to verify the SQLite-local durable restore projection (durable `READY` + Witness seal or barrier-free `IDLE` baseline) and buffer the complete response; (2) **Quiescence & linearization**: installing the #3188 global admission barrier durably closes new lease acquisition immediately and waits for all prior-epoch active read leases to release (or invalidates/aborts them before publication) before the Forget or `RESTORE_FENCED` transition linearizes; (3) **Hold-through-publication & release**: the reader MUST hold the lease across the final response-publication linearization point (handing the buffered `ChangePage`/`next_cursor` or `read_verified` result to the outbound response boundary) and release it only after publication completes or after discarding buffered results on fail-closed denial, guaranteeing no response becomes externally visible after the barrier's effective installation point. The read path MUST NOT admit reads or publish responses from cached, pre-`READY`, unleased, or unverified observations.
+- **Persistence boundary**: The production read path MUST treat the coordinator state as a read-only durable projection and MUST NOT write, advance, clear, or locally synthesize coordinator transitions. This contract itself defines the persistence boundary: durable coordinator journal writes, Witness seals, global admission-barrier updates, and `release_restore_gate` transitions are outside the production read path and MUST be performed only by the authority defined by this contract, not by local read-path components. #3188 is retained solely as a tracking and compatibility example; it owns no normative authority under this contract and is not a normative prerequisite.
+- **Read-path consumption and atomic barrier-serialization rule**: Because this contract itself defines the authoritative admission gate and its linearization rules, the production read path MUST consume the durable coordinator state only as a read-only projection and MUST NOT write, advance, clear, or locally synthesize coordinator transitions. A read MUST acquire the contract-defined epoch-bound shared read-admission lease before protected work and MUST hold that lease through final response publication. The lease MUST serialize against the contract-defined exclusive admission-barrier transition: an exclusive transition MUST prevent new shared admissions and MUST wait for all previously admitted shared leases to be released or aborted before it proceeds. The read path MUST accept only verified, durable, current state whose `gate_epoch`, `CoordinatorEpoch`, and `state_digest` satisfy this contract's validation rules; `READ_ACTIVE` permits admission, `RESTORE_FENCED` denies admission, and `UNKNOWN` fails closed. If shared-lease acquisition cannot complete within 250 ms, or final response publication cannot complete within 2 s, the read MUST fail closed. On any lease, epoch, barrier, or verification failure, the read path MUST discard all buffered response content and MUST NOT publish protected data. It MUST NOT treat cached, pre-`READY`, unleased, or unverified observations as admission authority. #3188 is retained solely as a tracking and compatibility example; it owns no normative authority under this contract and is not a normative prerequisite.
 
 ### ensure_restore_activated() transaction contract
 
@@ -254,7 +336,7 @@ This end-to-end order is a required future orchestration invariant, not a proper
 |---|---|---|---|
 | PermissionEpoch is lower than the bound fence/commit epoch | Reject before fence or storage enumeration | EPOCH_EXPIRED | Generic protected-read denial |
 | PermissionEpoch values differ but the request is not strictly older than both other evidence epochs | Reject before fence or storage enumeration | PERMISSION_EPOCH_MISMATCH | Generic protected-read denial |
-| Authoritative PermissionEpoch high-water is unavailable, gapped, or cannot be replayed within #3101 policy | Reject; no cached fallback | PERMISSION_EPOCH_UNAVAILABLE | Generic unavailable/denied result; no data |
+| Authoritative PermissionEpoch high-water is unavailable, gapped, or cannot be replayed within this contract's fixed PermissionEpoch synchronization limits | Reject; no cached fallback | PERMISSION_EPOCH_UNAVAILABLE | Generic unavailable/denied result; no data |
 | ForgetFence is Active | Reject at evidence issuance or F verification | FORGET_FENCE_ACTIVE / FenceBlocked | Generic protected-read denial |
 | ForgetFence is Completed, Unknown, or unavailable | Reject; only Inactive is admissible | FORGET_FENCE_UNKNOWN or FENCE_AUTHORITY_UNAVAILABLE | Generic protected-read denial |
 | Restore state is RESTORE_FENCED | Reject in D before commit-log access | RESTORE_FENCED | Generic unavailable/denied result; no data |
@@ -324,7 +406,7 @@ The following is a required implementation register, not a report of completed c
 | D-3129-07 | crates/memory-storage-sqlite/src/lib.rs — SqliteMemoryStorage::list_changes | Add same-transaction restore admission, high-water recheck, atomic page buffering, and ensure_restore_activated() before every fast or query path. |
 | D-3129-08 | crates/memory-storage-sqlite/src/restore_gate.rs — bind_restore_anchor, validate_live_authority_for_restore, restore_backup_with_authenticated_gate | Add a durable authoritative RESTORE_FENCED/READ_ACTIVE state and activation witness integrated with existing anti-rollback anchor checks; keep failed restores fenced. |
 | D-3129-09 | crates/bmcp-server/src/memory_read.rs — MemoryReadPortError and tool_error_text | Map internal denials to non-disclosing stable tool results while preserving error-layer separation. |
-| D-3129-10 | crates/memory-authorization/src/epoch_registry.rs and crates/memory-authorization/src/forget_fence.rs — PermissionEpochRegistry, ForgetFenceState | Integrate the #3101 authoritative epoch high-water and #3114 fence currentness at the read admission cut; no stale cache fallback. |
+| D-3129-10 | crates/memory-authorization/src/epoch_registry.rs and crates/memory-authorization/src/forget_fence.rs — PermissionEpochRegistry, ForgetFenceState | Integrate the contract-defined authoritative PermissionEpoch high-water and fence-currentness checks at the read-admission cut; no stale cache fallback. |
 
 | D-3129-11 | Persisted authorization authority boundary; `PolicyDomain` in crates/memory-authorization/src/epoch_registry.rs:14-30 and process-local `PermissionEpochRegistry` at :89-94 | Define/integrate a durable high-water and continuity interface keyed by authenticated `(policy_domain, issuer)`; verify exact domain binding, contiguous invalidation sequence, monotonic epoch/high-water, and fail closed on gaps/unavailability. This persisted check is the first read-admission phase and MUST precede fence evidence issuance. |
 | D-3129-12 | crates/memory-runtime/src/evidence.rs:69-93 — `ForgetFenceEvidence::issue` | Reorder the full pipeline so persisted PermissionEpoch high-water is proven before this method is called; prevent Active/Unknown fence short-circuit from outranking an expired epoch. Make the precondition structurally enforced or explicitly pass an immutable epoch-currentness proof. |
@@ -377,7 +459,7 @@ This contract is complete only when all of the following remain true:
 3. F verifies AuthorizationEvidence, ForgetFenceEvidence, and CommitEvidence through VerifiedReadAuthority::verify before storage admission.
 4. D checks RESTORE_FENCED through ensure_restore_activated() inside the list_changes transaction/admission boundary, rechecks current high-water dimensions, and emits no partial page or cursor on failure.
 5. The three negative conditions and their stacked states follow the deterministic priority in section 6 and disclose no resource/cursor/metadata side channel.
-6. #3101 remains the authority for PermissionEpoch revocation-stream semantics; #3114 remains the authority for concurrent Forget/Read/Replay linearization; this contract does not supersede either.
+6. This contract itself defines the persistence boundary, synchronization, and admission semantics for the PermissionEpoch revocation stream. #3101 and #3114 are retained solely as tracking and compatibility examples; neither owns normative authority under this contract. This contract does not supersede the #3114 work item and does not make its approval or completion a normative prerequisite.
 7. The implementation debt in section 8 is separately authorized, implemented, and verified by the tests in section 9 before any implementation status can be upgraded.
 8. This pure-architecture PR changes exactly the three new documentation files named by its bilingual counterpart metadata and no source, CI, workflow, issue, or pre-existing contract file.
 9. A durable PermissionEpoch high-water and continuity check keyed by the authenticated policy-domain/issuer partition is the first end-to-end admission phase. It MUST complete before `ForgetFenceEvidence::issue` or any ForgetFence evaluation; process-local `PermissionEpochRegistry` is not authoritative.
