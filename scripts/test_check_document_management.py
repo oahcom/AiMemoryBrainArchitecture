@@ -6533,8 +6533,10 @@ def run_security_readme_canonical_status() -> None:
     """The security-governance guide must describe the five files by their
     authoritative `canonical_status: Canonical` frontmatter, not Candidate.
 
-    The README is navigation, not the normative source; Informative/Draft and
-    the non-approval/non-conformance disclaimer remain explicit.
+    The README is navigation, not the normative source. The five canonical
+    documents must agree on their approval state: Approved on the base or
+    Under-Review during provenance retirement, with the historical approved
+    version retained and the non-approval/non-conformance disclaimer explicit.
     """
     root = Path(__file__).resolve().parents[1]
     names = (
@@ -6562,18 +6564,22 @@ def run_security_readme_canonical_status() -> None:
         "establish implementation/conformance evidence",
     )
     statuses_ok = True
+    decision_statuses: set[str] = set()
     details: list[str] = []
     for name in names:
         path = root / "09-security-governance" / name
         metadata = read_metadata(path.read_text(encoding="utf-8"))
         authority = (metadata or {}).get("authority", {})
         approval = (metadata or {}).get("lifecycle", {}).get("approval", {})
+        decision_status = approval.get("decision_status")
+        decision_statuses.add(decision_status)
         if (authority.get("canonical_status") != "Canonical"
                 or authority.get("normative_status") != "Normative"
-                or approval.get("decision_status") != "Under-Review"
+                or decision_status not in {"Approved", "Under-Review"}
                 or approval.get("approved_version") is None):
             statuses_ok = False
             details.append(name)
+    statuses_ok = statuses_ok and len(decision_statuses) == 1
     ok = (
         all(not phrase in text for text in readmes for phrase in obsolete)
         and declaration in readme
