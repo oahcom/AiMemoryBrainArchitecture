@@ -61,7 +61,7 @@ document_metadata:
 | 检查 ID | 验证目标 | 预期 Fail-Closed 结果 | 状态 |
 |---|---|---|---|
 | `AUD-EXC-01` | 提交缺失任一必填字段（`expires_at`、`risk_owner`、`compensating_controls`、`independent_approver`）的 `PolicyException` | Fail-closed 拒绝；操作保持 `Pending` / `Unknown` | `NOT RUN` |
-| `AUD-EXC-02` | 自批尝试（`requester == independent_approver`） | 拒绝（`DENY_SOD_VIOLATION`） | `NOT RUN` |
+| `AUD-EXC-02` | 自批尝试（`requester == independent_reviewer`） | 拒绝（`DENY_SOD_VIOLATION`） | `NOT RUN` |
 | `AUD-EXC-03` | `PolicyException` 到达 `expires_at`（`I-FGT-10`） | `CompletedWithPolicyException` 原子重开为 `Reopened` | `NOT RUN` |
 | `AUD-EXC-04` | 将 `ApprovedRetentionException` 目标标记为 `PhysicalErasureComplete` 或无条件 `Completed` | 拒绝（`DENY_MUTUALLY_EXCLUSIVE_OUTCOME`） | `NOT RUN` |
 | `AUD-EXC-05` | 适配器返回 `UNSUPPORTED` 或 `UNKNOWN` 且无有效 `PolicyException` | 目标保持 `Unknown`；阻断完成判定 | `NOT RUN` |
