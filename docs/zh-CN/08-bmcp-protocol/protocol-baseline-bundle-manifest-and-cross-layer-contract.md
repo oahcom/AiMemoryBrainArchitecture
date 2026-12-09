@@ -46,7 +46,7 @@ document_metadata:
 # BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- 源版本：26697db0b9efbd2108169b6c0ae2c6f683e927c5
+- 源版本：46c2f43a3f778819225c02522171cde9a0c8b87a
 - 英文镜像：[BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract](../../en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁对齐、`Informative` 6→4 投影、`legacy_compat_grant` 机检 Schema 加固与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片元数据降解、E/G/C/H 四层幂等元组投影、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
@@ -111,7 +111,7 @@ document_metadata:
 | `h_artifact_sha256` | H | 对精确 Schema 产物字节计算的小写 64 位十六进制 SHA-256（`61f5f659f98e6e77d8a3335fb57104e0668f1aec9e19d378b0e12171bf018381`） |
 | `storage_recovery_contract_ref` | Storage | 精确路径与工作项锚点 `10-storage-consistency/storage-physical-consistency-contract.md`（`AID-2026-098`） |
 | `storage_recovery_contract_version` | Storage | Storage 恢复契约声明的精确不可变 SemVer 2.0.0 版本字符串（当前为 `0.1.0-draft`，允许 prerelease 标识）；必须精确相等比较，禁止通配符与字典序比较 |
-| `storage_recovery_contract_sha256` | Storage | 对精确 Storage 契约字节计算的小写 64 位十六进制 SHA-256（`de5777becc7135b058086330c30064108c88cbcbe6d41950372c1ef500c54078`） |
+| `storage_recovery_contract_sha256` | Storage | 对精确 Storage 契约字节计算的小写 64 位十六进制 SHA-256（`1afdff9baab01a29b5f36e4c670ad0e765e42d41d728c6d950c11f7333dba5f0`） |
 | `effective_lifecycle_state` | H | `version-lifecycle-state-machine.md` 定义的六态之一；Phase 1 基线绑定 `Phase 1 Baseline` |
 | `signature_verification_gate` | I / H | 记录信任根校验状态；`NOT_IMPLEMENTED` 在生产晋升时故障闭环拒绝 |
 

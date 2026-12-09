@@ -46,7 +46,7 @@ document_metadata:
 # BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- Source revision: 26697db0b9efbd2108169b6c0ae2c6f683e927c5
+- Source revision: 46c2f43a3f778819225c02522171cde9a0c8b87a
 - Chinese counterpart: [BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约](../../zh-CN/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **Authority & Scope:** Pure-architecture normative contract under `08-bmcp-protocol/` converging Issues `#3122` (L48 gate alignment, `Informative` 6→4 projection, `legacy_compat_grant` schema hardening, and `bmcp://` SSOT), `#3104` (CF-009 protocol baseline anchor, CF-012 C/H/Storage Compatibility Bundle Manifest, CF-011 cross-owner `AppliedAttestation` closure), and `#3100` (`AppliedAttestation` 1:1 fragment metadata degradation, E/G/C/H four-layer idempotency projection, and MCP `2026-07-28` authentication vs. `-32020 HeaderMismatch` evaluation order). Related umbrella: `#1873`.
@@ -111,7 +111,7 @@ To eliminate drift between C Provider Outcome profiles, H wire schemas, and Stor
 | `h_artifact_sha256` | H | Lowercase 64-hex SHA-256 over exact schema artifact bytes (`61f5f659f98e6e77d8a3335fb57104e0668f1aec9e19d378b0e12171bf018381`) |
 | `storage_recovery_contract_ref` | Storage | Exact path and work-item anchor `10-storage-consistency/storage-physical-consistency-contract.md` (`AID-2026-098`) |
 | `storage_recovery_contract_version` | Storage | Exact immutable SemVer 2.0.0 version string declared by the Storage recovery contract (currently `0.1.0-draft`, including its prerelease identifier); exact equality required, wildcards and lexicographic comparison prohibited |
-| `storage_recovery_contract_sha256` | Storage | Lowercase 64-hex SHA-256 over exact Storage contract bytes (`de5777becc7135b058086330c30064108c88cbcbe6d41950372c1ef500c54078`) |
+| `storage_recovery_contract_sha256` | Storage | Lowercase 64-hex SHA-256 over exact Storage contract bytes (`1afdff9baab01a29b5f36e4c670ad0e765e42d41d728c6d950c11f7333dba5f0`) |
 | `effective_lifecycle_state` | H | One of the 6 states in `version-lifecycle-state-machine.md`; Phase 1 baseline binds `Phase 1 Baseline` |
 | `signature_verification_gate` | I / H | Records trust-root verification state; `NOT_IMPLEMENTED` fails closed for production promotion |
 
