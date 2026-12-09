@@ -46,7 +46,7 @@ document_metadata:
 # BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- 源版本：c23f50e83c44587230a1ea4dfd0ffcaadd97ace0
+- 源版本：fa902c1c71fcab3ad422e6b92ff3a8d4d609ee52
 - 英文镜像：[BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract](../../en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁对齐、`Informative` 6→4 投影、`legacy_compat_grant` 机检 Schema 加固与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片元数据降解、E/G/C/H 四层幂等元组投影、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
@@ -140,12 +140,21 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 
 为在不改动已冻结 `v1`（`agent-integration/managed-region/v1+sha-256`）的前提下消除 `AE-02-01B/D` 的逐条目冗余物理分片信封，本契约定义显式版本化候选规范 `agent-integration/managed-region/v2+range-index`。逐条目偏移索引在条目数上仍为线性 $O(N)$ 以确保精确字节切片可机检，但消除了 $N$ 份重复的物理分片封装（`fragment_id`、重复的 `region_registry_id`、`region_registry_version` 与 `region_instance_id`）：
 
+**规范状态与当前校验器边界（规范性）：** `agent-integration/managed-region/v2+range-index` 是前瞻性的 v2 wire/index 规范，并非对当前规范性 v1 证据契约的修订。当前 `07-agent-integration/applied-evidence-contract.md`（`AE-02-01A`–`AE-02-01D`）仅支持 v1：其规范标识校验只接受精确的 `agent-integration/managed-region/v1+sha-256`，其覆盖契约要求每个条目各有一个物理分片封装，并在每个分片中重复携带 `fragment_id` 与注册表身份字段。因此，`v2+range-index` **不得依据当前仅支持 v1 的契约产出 `COMPLETE`**。任何仅支持 v1 的校验器遇到 `v2+range-index` 时 MUST 按 `AE-02-01C` 故障闭环为 `UnknownProfile`；在 `07-agent-integration/applied-evidence-contract.md` 中明确批准 v2 规范修订之前，所有 `COMPLETE` 证明 MUST 使用 v1 规范，并满足现有 v1 `AE-02-01A`–`AE-02-01D` 契约，包括其物理分片要求。
+
+**拟议的 v2 专属 `APPLIED-EVIDENCE-01` 激活与校验契约（启用前必须批准）：** 以下 `AE-02-01A-v2` 至 `AE-02-01D-v2` 要求定义了必须在 `07-agent-integration/applied-evidence-contract.md` 中明确批准的完整规范修订；仅凭本文档不得激活 v2：
+
+- **`AE-02-01A-v2` — 规范标识与摘要：** 声明支持 v2 的校验器 MUST 明确识别精确规范标识 `agent-integration/managed-region/v2+range-index` 及其 v2 规范摘要帧。该识别仅适用于 v2，不得改变 v1 标识、摘要帧或接受规则。未声明并实现 v2 支持的校验器 MUST 将此标识拒绝为 `UnknownProfile`。
+- **`AE-02-01B-v2` — 连续受保护区域表示：** 仅对支持 v2 的校验器，以一个连续且获授权的受保护区域字节跨度、一个权威 `RegionSpanManifest` 和一个有序 `EntryOffsetTable` 替代 v1 逐条目物理分片封装表示。v2 校验器 MUST 证明完整区域精确覆盖、字节区间连续且不重叠、渲染字节完全相等，并排除所有受保护/越界区域；v1 物理分片要求保持不变。
+- **`AE-02-01C-v2` — 显式规范兼容性：** 经认证的证明 MUST 将精确 v2 规范标识及其摘要绑定到同一交付尝试和权威快照。只有明确声明支持 v2 且实现 `AE-02-01A-v2`–`AE-02-01D-v2` 的校验器才可接受此规范。未知、缺失、不匹配、未认证或不受支持的规范/摘要组合 MUST 故障闭环；禁止猜测规范、降级或回退到 v1。
+- **`AE-02-01D-v2` — 证据等价性与闭环：** `RegionSpanManifest` MUST 为整个区域一次性携带共享注册表身份字段（`region_registry_id`、`region_registry_version`、`region_id`、`region_instance_id`）、区域摘要及受保护区域隔离证明。`EntryOffsetTable` MUST 对每个权威快照条目恰有一条有序记录；对每个索引 `i`，`EntryOffsetTable[i].entry_id == authoritative_snapshot.entries[i].entry_id`，条目 ID MUST 唯一，且字节区间 MUST 在边界内、连续、不重叠并精确覆盖获授权区域。这种单清单加偏移表证明是 v1 重复逐分片注册身份与分片覆盖校验的 v2 等价机制；MUST NOT 将其视为已经按原样满足 v1 `AE-02-01D`。
+
 1. **单区域信封 + 紧凑偏移表：** 权威请求装配器输出单个 `RegionSpanManifest`（`region_registry_id: "agent-integration/context-region-registry"`、`region_registry_version: 1`、`region_id: "brain-managed-memory"`、`region_instance_id`、`region_start_byte`、`region_end_byte`、`entry_count`）与单个有序紧凑四元组表 `EntryOffsetTable`（`(entry_index, entry_id, entry_start_byte, entry_end_byte)`）。
 2. **严格零间隙字节覆盖与空区域不变量：**
    - 对空快照（`entry_count == 0`），清单 MUST 满足 `region_start_byte == region_end_byte <= len(R)` 且 `len(EntryOffsetTable) == 0`；权威快照也 MUST 恰有零个条目。
    - 对非空快照（`entry_count > 0`），偏移表 MUST 满足 `len(EntryOffsetTable) == entry_count == len(authoritative_snapshot.entries)`、`entry_start_byte[0] == region_start_byte`、`entry_end_byte[entry_count - 1] == region_end_byte`，且对 `0..entry_count - 1` 内每个 `i` 满足：`entry_index == i`、`EntryOffsetTable[i].entry_id == authoritative_snapshot.entries[i].entry_id`、`region_start_byte <= entry_start_byte[i] <= entry_end_byte[i] <= region_end_byte <= len(R)`、`entry_end_byte[i] - entry_start_byte[i] == rendered_bytes[i]`、精确字节相等 `R[entry_start_byte[i]:entry_end_byte[i]] == UTF8(rendered_content[i])`，以及对 `i > 0` 满足 `entry_start_byte[i] == entry_end_byte[i - 1]`。`EntryOffsetTable` 与 `authoritative_snapshot.entries` MUST 构成唯一、有序、1:1 双射：两个集合中的每个 entry ID 均 MUST 唯一，且上述逐索引相等必须全部成立；任何未校验间隙、重叠、重复 ID、重排/缺失/额外条目或边界遗漏均以 `INCOMPLETE` 故障闭环拒绝。
 3. **清单身份与受保护区域隔离：** 校验器 MUST 对照权威注册表与快照验证完整 `RegionSpanManifest` 身份（`region_registry_id`、`region_registry_version`、`region_id`、`region_instance_id`），并证明声明的字节跨度完全位于获准的 `brain-managed-memory` 区域内，且不与任何受保护/越界区域重叠、跨越或泄露。任何身份不匹配、注册绑定歧义或与受保护区域相交均 MUST 故障闭环为 `INCOMPLETE` / `UNKNOWN`；禁止推断身份或扩大区域边界。
-4. **摘要保持、证据闭环与零静默降级：** 受管区域 SHA-256 摘要 MUST 仍基于精确的 `AE-02-01A` 规范字节帧（`context_id`、`context_version_id`、`context_version`、`region_id`、`entry_count` 及有序条目）计算。校验器 MUST 按字节精确匹配 `algorithm_profile`，对未知、缺失或不匹配的规范 MUST 以 `UNKNOWN_PROFILE` 故障闭环拒绝；禁止在 `v1` 与 `v2+range-index` 间静默回退。只有在全部 `APPLIED-EVIDENCE-01` 校验（包括每项 `AE-02-01D` 校验，以及上述快照条目双射、清单身份和受保护区域隔离校验）全部通过后，才 MUST 声明 `COMPLETE`；否则 MUST 故障闭环为 `INCOMPLETE` / `UNKNOWN`。
+4. **摘要保持、证据闭环与零静默降级：** 在当前已批准的仅支持 v1 的 `07-agent-integration/applied-evidence-contract.md` 下，`COMPLETE` MUST 仅基于 v1 规范及现有全部 v1 `AE-02-01A`–`AE-02-01D` 校验，包括每条目一个物理分片及逐分片重复身份字段要求。MUST NOT 依据这些 v1 校验将 `v2+range-index` 声明为 `COMPLETE`。只有在 `07-agent-integration/applied-evidence-contract.md` 中明确批准并启用 v2 修订、校验器明确声明支持 v2，且上述全部 `AE-02-01A-v2` 至 `AE-02-01D-v2` 校验均通过后，`v2+range-index` 才 MAY 声明为 `COMPLETE`；否则 MUST 故障闭环为 `INCOMPLETE` / `UNKNOWN`（仅支持 v1 或不支持该规范的校验器应返回 `UnknownProfile`）。校验器 MUST 按字节精确匹配所选规范标识及摘要；未知、缺失、不匹配或不受支持的规范 MUST 故障闭环，禁止静默回退或降级。
 
 ## 5. 四层 `E / G / C / H` 幂等命名空间元组投影（`#3100`）
 
