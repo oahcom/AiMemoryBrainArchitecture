@@ -16,7 +16,7 @@ risk_rationale: >-
 status: PLANNED
 id_status: PROVISIONAL
 sponsor: NOT_RECORDED
-accountable_owner: "Owner G — Context, Snapshot, Delta and delivery-intent boundary; accountable for this governance manifest and ownership registry update"
+accountable_owner: NOT_ASSIGNED
 acceptance_authority: "Owner G — Context, Snapshot, Delta and delivery-intent boundary; ratifies this governance manifest and ownership registry update on 2026-12-09 only; exact-version runtime acceptance remains pending implementation evidence, compatibility assessment, and independent review; no runtime rollout is authorized"
 
 attribution: >-
