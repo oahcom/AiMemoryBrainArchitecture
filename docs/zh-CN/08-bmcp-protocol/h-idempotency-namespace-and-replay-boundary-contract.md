@@ -57,9 +57,9 @@ document_metadata:
 
 ## 1. 阅读规则与术语
 
-本文是候选提案，不是实现证据。下文 MUST/MUST NOT 是拟议合同要求，不代表当前已批准规范。DOCUMENTED_ONLY 检查文本是否定义规则；EVIDENCE_REQUIRED 必须提供精确版本实现、存储、符合性或 Owner 证据，不能仅凭文字通过。
+本文是协议侧的 Informative 参考文档，而非规范性来源或实现证据。上述链接的 Layer-04 契约是命名空间、键、摘要、校验顺序、错误、保留期与回执验证要求的唯一规范性权威。DOCUMENTED_ONLY 检查点检验本参考是否指向对应规则；EVIDENCE_REQUIRED 检查点仍必须提供精确版本实现、存储、符合性或 Owner 证据，不能仅凭文字通过。
 
-本次修订新增的命名空间与重放要求是**由本文定义的新规范性设计约束**。不得将其表述为此前已经批准的 BMCP 1.2.17 要求，也不得将其视为 1.2.17 Schema 或线缆格式变更的证据。它们必须经过适用的 H/I 及跨 Owner 审查和批准，才能作为已接受的实现合同。
+规范性的命名空间与重放要求完全由上述链接的 Layer-04 SSOT 定义。本 Informative 镜像不创建、不批准也不修订 BMCP 1.2.17 线缆/Schema 要求，且不构成实现证据。
 
 - **逻辑操作（Logical operation）：** 一次语义意图，在传输重试中保持稳定。
 - **幂等键（Idempotency key）：** 调用方生成的稳定 Token，在明确的 authority/tenant/principal/tool/operation 命名空间内标识该逻辑操作。
