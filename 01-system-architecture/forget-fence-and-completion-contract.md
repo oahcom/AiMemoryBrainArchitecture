@@ -160,7 +160,7 @@ I's policy decides whether cleanup acknowledgements, offline Adapter acknowledge
 When an enrolled delivery adapter remains offline or unreachable beyond the policy timeout window during an active forget operation, D MUST NOT drop the target, fabricate `suppression_confirmed` or `cleanup_confirmed`, or self-approve an exception. Instead, liveness escape and reconnect closure follow a strict H/I/D responsibility split:
 
 1. **D escalation**: D retains the adapter's current non-terminal status (`discovered`, `suppression_requested`, `suppression_confirmed`, `failed`, or `unknown`) and escalates the stalled target to I.
-2. **Strict monotonic `PermissionEpoch` advance (I authority)**: I revokes the offline adapter's active credentials and leases and advances `PermissionEpoch` strictly monotonically such that `revocation_permission_epoch > prior_i_permission_epoch`, ensuring every prior credential and offline cache strictly satisfies `epoch < revocation_permission_epoch`. (`PermissionEpoch` and `ForgetFenceGeneration` remain distinct type namespaces per §10.)
+2. **Strict monotonic `PermissionEpoch` advance (I authority)**: I revokes the offline adapter's active credentials and leases and advances `PermissionEpoch` strictly monotonically such that `revocation_permission_epoch > prior_i_permission_epoch`, ensuring every prior credential and offline cache strictly satisfies `epoch < revocation_permission_epoch`. These numeric comparisons are valid only when both epochs are issued by the same `issuer`, belong to the same `policy domain`, and bind the same authorization scope; comparing epoch numbers across issuers, policy domains, or authorization scopes is forbidden. Revocation completion MUST be established by the authoritative revocation event sequence and its contiguous applied high-water mark for that exact issuer/domain/scope binding; numeric epoch comparison alone is never completion evidence. Any identity mismatch, missing/incomplete event, sequence gap, or insufficient/non-contiguous high-water mark MUST fail closed and MUST NOT permit delivery to resume. (`PermissionEpoch` and `ForgetFenceGeneration` remain distinct type namespaces per §10.)
 3. **Residual exception record (I authority, schema-agnostic)**: I issues an approved residual exception record referencing the revoked credential/lease set. Concrete wire-protocol field names are defined by downstream interface contracts; this domain contract mandates the following semantic elements:
    - target adapter identifier,
    - revoked credential/lease set,
@@ -171,14 +171,16 @@ When an enrolled delivery adapter remains offline or unreachable beyond the poli
 5. **Reconnect fence-out and TOCTOU closure (H/I/D split)**:
    - **H ingress enforcement**: H's BMCP ingress boundary rejects stale credentials, stale `PermissionEpoch` requests (`epoch < revocation_permission_epoch`), and late `Applied` ACKs. Late `Applied` ACKs are archived strictly as historical evidence and MUST NEVER restore target state or roll back the fence.
    - **Post-reauthentication isolation**: Even after the device re-authenticates with fresh I credentials, H maintains ingress isolation and blocks the adapter from reusing stale local managed-zone caches, Snapshots, or Deltas over normal sync or context channels.
-   - **Reconciliation and authoritative verification**: The device MUST fetch the latest D `ForgetFenceCursor`, purge its stale local managed zone, and submit a Reconciliation Attestation bound to that `ForgetFenceCursor` generation. **I and D authoritatively verify** that the attested generation does not lag behind the current authoritative `ForgetFenceCursor`; if a newer fence generation advanced in the interim, H keeps the adapter isolated and requires re-reconciliation, closing the TOCTOU race.
+   - **Reconciliation and authoritative verification**: The device MUST fetch the latest D `ForgetFenceCursor`, purge its stale local managed zone, and submit a Reconciliation Attestation bound to the complete authoritative `ForgetFenceCursor`, including the exact `fence_scope_key` and target-set digest. `fence_generation` comparison is valid only within the identical `fence_scope_key` and target range; comparing generations across scopes MUST NOT be used as reconciliation-completion evidence. **I and D authoritatively verify** the complete cursor identity and that the attested generation does not lag behind the current authoritative cursor within that same scope. Any scope/target mismatch, missing cursor field, or unverifiable binding MUST fail closed; if a newer in-scope fence generation advanced in the interim, H keeps the adapter isolated and requires re-reconciliation, closing the TOCTOU race.
    - **Isolation lift and audit**: Only after authoritative I/D verification succeeds does H lift ingress isolation and append a reconnect-closure audit record to both D and I.
 
 ### 5.2 Multi-Store Cleanup Barrier and RESTORE_FENCED Cross-Store Replay Boundary
 
 #### Closed-World Multi-Store Cleanup Barrier
 
-D's multi-store cleanup barrier spans all enrolled required storage domains: the primary canonical store, derived full-text and vector search projections, the event/audit history store, the context version and delivery-state store, and all enrolled delivery adapters.
+D's multi-store cleanup barrier uses exactly the five logical domains defined by `10-storage-consistency` §1.2: **D1** = `primary_canonical`, including internal sub-surface **D1.b** `context_version_store`; **D2** = `fts5` (full-text projection); **D3** = `vector_index` (vector projection); **D4** = `event_store` (event/audit store); and **D5** = `external_carrier`, including every delivery adapter enrolled for the operation. D1.b is an internal sub-surface of D1, NOT an independent `DomainId`; it creates no separate domain receipt and introduces no independent lock rank.
+
+Each Forget/Restore operation MUST freeze its exact participant set at operation admission. That set MUST include the required D1–D5 participants and all enrolled delivery adapters assigned to D5 for that operation; it MUST NOT be reduced or silently changed during retries or recovery. Every required participant MUST provide valid, identity- and operation-bound completion evidence. If any required participant or evidence is missing, invalid, unresolved, or outside the frozen participant set, the overall operation MUST NOT be reported complete (fail-closed).
 
 - Completing cleanup in the primary canonical store alone MUST NEVER declare the multi-store cleanup barrier complete.
 - D's multi-store cleanup barrier is satisfied for a given `fence_generation` only when every enrolled required storage domain has persistently recorded either:
@@ -187,6 +189,8 @@ D's multi-store cleanup barrier spans all enrolled required storage domains: the
 - Global Forget Completion and exception applicability remain finally adjudicated by I's policy.
 - Reports submitted by unenrolled storage domains MUST be rejected.
 - Under the same `fence_generation`, `cleanup_confirmed` and `excepted` MUST NOT regress on retry.
+
+`fence_generation` comparisons and cleanup evidence are scoped to the exact `fence_scope_key` and target-set digest bound to the operation; a generation from another scope MUST NOT satisfy this barrier.
 
 #### `RESTORE_FENCED` Five-Phase Cross-Store Recovery Boundary
 
@@ -201,6 +205,8 @@ Recovery progresses strictly through five ordered phases:
 5. **`Active`**: Lift ingress isolation and resume normal service only after Phases 1–4 have all succeeded and persisted under `10-storage-consistency`.
 
 **Crash-resume invariant**: Crash recovery from any non-`Active` phase MUST be idempotent and MUST re-verify that all enrolled required storage-domain participants are present before advancing, preventing an empty or partial participant set from bypassing reconciliation and forget replay.
+
+**Explicit storage recovery mapping**: The five domain phases above are the architectural lifecycle; their storage-level completion gates map to `10-storage-consistency` as follows: Phase 4 records the durable `COMMIT` decision and its Witness seal; Phase 5 persists and reads back durable `READY` only after all activation receipts and final Witness verification; participant gate releases occur while the global admission barrier remains `DENY`; and visibility is enabled only by the final barrier CAS after all five release receipts are durably read back. A missing receipt, seal, `READY` record, or failed/stale CAS keeps the operation fenced.
 
 **Layering boundary**: Storage-engine and recovery execution mechanisms—including backup/restore procedures, durable recovery/boot state persistence, cross-store transaction reconciliation mechanics, physical cleanup and space reclamation, physical verification attestations, and cross-store witness schemas—belong exclusively to the storage consistency specification (`10-storage-consistency`). This contract defines only D's implementation-independent domain and recovery invariants.
 
