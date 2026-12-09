@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执验证闭环契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 41f1f26f587e88e9140e67af1a7be7be0e08e83b
+- Source revision: 85ead8b010451af185af46787a38447799a294fc
 
 
 - 契约 ID：H-IDEMPOTENCY-SSOT-001；版本：1.0.0。
@@ -184,6 +184,20 @@ Layer-04 是本文请求载荷摘要 Profile 的唯一规范权威及注册权�
 - **有序压缩：** 已发布重放期限结束后，Ledger MAY 将完整回执/墓碑压缩为永久不可复用索引，但 MUST NOT 删除身份占用条目。压缩 MUST 按先持久提交永久索引、后删除完整墓碑或回执的顺序执行。当存储无法原子完成迁移时，安全顺序为：先持久写入并验证永久索引条目，再删除较大的记录。若任一步骤结果未知，必须保留较大记录并 Fail-Closed；绝不得根据记录缺失推断迁移已成功。
 - **权威查询与持久性：** 每次准入与恢复查询 MUST 在创建 reservation 前查询权威索引。若完整元组精确匹配且 `replay_expires_at` 已到达或已超过，无论 digest 或完整回执是否存在，均 MUST 返回 `IDEMPOTENCY_WINDOW_EXPIRED` 拒绝；若在到期前精确匹配，仅解析到原 reservation/回执；非匹配元组按 §2 属于独立身份，MUST NOT 披露其他条目。永久索引条目 MUST 跨重启、副本替换、备份/恢复、Ledger 迁移和策略变更存活，MUST NOT 作为存储优化被驱逐、过期、重置、按分区裁剪或删除。索引规模随历史上准入的不同身份数量增长（本规范不声称存在有限全局存储上界）。实现 MAY 使用更紧凑的等价表示，但 MUST 保留精确身份匹配和永久不可复用语义。若配额、容量、损坏、复制延迟或索引不可用导致无法可靠查询或持久插入，系统 MUST Fail-Closed 拒绝新准入或返回不披露信息的 Unknown/Pending；MUST NOT 驱逐旧条目，也 MUST NOT 将未登记身份视为新身份。
 - **拟议容量与持续运行策略（非实现声明）：** 运维方 MUST 持续暴露并留存至少以下指标：永久索引条目数、明确测量区间内的条目增长率、索引可用容量以及预计容量耗尽时间。这些指标 MUST 作为运维指标持续监控；当预计耗尽时间不大于实测容量供给提前期加上运维方定义的安全余量时，MUST 发出告警。容量 MUST 在耗尽前完成扩容；MUST NOT 通过驱逐、过期、按分区裁剪或删除旧身份条目来管理容量或实现扩容。容量耗尽时，新准入 MUST Fail-Closed 并发出明确、可操作的容量耗尽健康/告警信号，同时保留既有条目并在适用时维持不披露信息的 Unknown/Pending 行为。只有在扩容完成，或迁移到更紧凑且等价的表示后，才可恢复准入；该表示 MUST 保留持久化精确身份匹配和永久不可复用语义，并在恢复准入前验证其完整、持久且可供权威查询。这些仅为拟议运维约束，不声称当前已实现指标、告警、自动扩容或恢复流程。
+
+### 6.2.1 H/E 保留域协调（Draft / Candidate 提案）
+
+H 协议准入重放期限与 E Event Store 物理去重窗口是两个不同的身份/保留域；任何一方的索引或时钟都不能替代另一方：
+
+- **H 协议准入重放期限（Owner H + Owner I 保留策略）：** 管理完整 `HIdempotencyIdentity` 上的协议级回执重放。其准入相对边界为 `admitted_at + replay_horizon`；永久、不可驱逐的身份索引在重放期限结束后仍保留精确身份占用。H 身份过期后返回 `IDEMPOTENCY_WINDOW_EXPIRED`，且永不允许复用；H 索引不是 Event Store 物理去重记录。
+- **E Event Store 物理去重窗口（Owner E，`04-memory-compiler/phase-1-event-store-contract.md` §6）：** 通过持久化双坐标 `dedup_retention_lower_bound = (commit_watermark_floor, origin_timestamp_utc_floor)` 管理 Event Store 提交去重。两个坐标彼此独立，且只能分别与各自下界比较；跨维度比较没有定义。仅当 `entry.commit_watermark >= commit_watermark_floor` 且 `entry.origin_timestamp_utc >= origin_timestamp_utc_floor`（包含相等）时，条目才处于窗口内。当活动去重条目因任一坐标低于下界而被裁剪时，E MUST 保留持久化的 pruned-key tombstone `(producer_actor_ref, caller_idempotency_key, pruned_watermark)`；入口网关还 MUST 按 `(producer_actor_ref, caller_idempotency_key)` 强制执行不可重新签发的 attestation，并 MUST NOT 为同一身份/Key 签发第二份 attestation。
+
+**权威协调与优先级规则（提案）：**
+
+1. **Forget 后优先级（Owner I）：** 在完成必需的 Scope 授权检查后，一旦 Forget 已提交，`FORGOTTEN_TOMBSTONE` 就是跨两个域的无条件处置结果。它覆盖 H 的任何缓存回执或重放期限结果，也覆盖 E 的活动条目、保留下界结果或 pruned-key tombstone；拒绝必须不披露信息，且 MUST NOT 复活数据、重新执行工作或签发回执。
+2. **过期不分歧 / 下界对齐：** 当 H 准入的提交映射为 E Event Store 写入时，H 重放截止时间 `admitted_at + replay_horizon` MUST 受由 `dedup_retention_lower_bound` 两个对应坐标共同确定的 E 去重资格期限约束。由于 `commit_watermark_floor` 与 `origin_timestamp_utc_floor` 是独立维度，实现 MUST NOT 比较或转换两个坐标。在每次映射重放时，E 原始条目 MUST 仍同时满足 `entry.commit_watermark >= commit_watermark_floor` 与 `entry.origin_timestamp_utc >= origin_timestamp_utc_floor`；任一坐标使 E 条目失去资格后，H MUST NOT 再返回缓存回执。如果 H 截止时间可能晚于该资格期限，或无法证明任一坐标仍在窗口内，则流程 MUST 回退到持久化 pruned-key tombstone / 不可重新签发 attestation 路径，并以 `IDEMPOTENCY_WINDOW_EXPIRED` 失败闭锁——绝不重新执行、静默重新追加或产生重复效果。pruned-key tombstone 优先于任何新鲜时间戳或新 `event_id`。
+3. **跨边界权威：** H 拥有协议重放处置权（`IDEMPOTENCY_WINDOW_EXPIRED` 或缓存回执）；E 拥有 Event Store 物理去重和 pruned-key tombstone；Storage 负责映射写入及其去重/回执状态的原子持久化。H 重放状态与 E pruned-key tombstone 冲突时必须失败闭锁：E tombstone 阻止追加，H MUST NOT 返回缓存回执或触发重新执行。对于 E 活动 Key，必须在摘要比较前评估两个保留坐标；对于不存在的 Key，必须在追加前分别依据各自下界验证已证明的时间戳和下一个分配的 watermark。
+4. **Draft 状态 / 联署：** 此 H/E 协调仅为 Draft / Candidate 提案。在 Owner E 与 Owner H/I 正式联署，并按适用治理流程完成合并与批准前，它不是生效的跨 Owner 规则。在此之前，现有 Owner E 契约继续支配 E Event Store 行为，本 Draft MUST NOT 声称修改该契约。
 
 ### 6.3 授权重评与 Forget 后 tombstone
 
