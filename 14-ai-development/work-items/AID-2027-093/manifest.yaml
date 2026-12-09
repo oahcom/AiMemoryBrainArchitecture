@@ -1,0 +1,83 @@
+work_item_id: AID-2027-093
+title: "Add stateless AEAD handle and A2A delegation security contract (#3152)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Adds three trilingual architecture specification files under 08-bmcp-protocol/
+  and this exclusive AID-2027-093 work-item bundle for Issue #3152. Does not
+  modify existing specs, CI scripts, INDEX.md, or crates/**.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  AI-assisted architecture specification authoring for Issue #3152 (PR #3218).
+  Worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc is recorded verbatim below.
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+base_commit_sha: "9d81638ecac5920e8da727368d603fe0273b8f14"
+scope:
+  objective: >-
+    Freeze the stateless MCP 2026-07-28 AEAD handle envelope, multi-hop
+    attenuating capability token x Cedar dual-engine gate, A2ABreak 11-item
+    immunity matrix, and MCP/A2A boundary mapping for Issue #3152.
+  in_scope:
+    - "08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md"
+    - "docs/en/08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md"
+  out_of_scope:
+    - "Modifying existing 08-bmcp-protocol/ or 09-security-governance/ files, INDEX.md, CI scripts, or crates/**."
+  acceptance_criteria:
+    - "Trilingual mirrors align 1:1:1 with verified Source revision blob SHA."
+    - "All 7 local governance/bilingual/hygiene validators and remote CI pass."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-093/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-093/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-093/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md"
+    relationship: normative
+  - path: "docs/en/08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md"
+    relationship: normative
+  - path: "docs/zh-CN/08-bmcp-protocol/stateless-aead-handle-and-a2a-delegation-security-contract.md"
+    relationship: normative
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture specification contract (DOC); no runtime code changes."
+  files_changed: []
+  tests:
+    - "Local 7-validator suite and remote PR #3218 CI."
+session_evidence:
+  - role: "AI-assisted trilingual specification authoring and evidence registration for Issue #3152; no independent approval."
+    issue_refs:
+      - "#3152"
+    implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-093/prompt-v1.md"
+    executed_prompt_sha256: "a409d5d7d0f8d9e01eb88c808e7f63e0764ee2fc89294d448a712a48571c30d7"
+    executed_prompt_bytes: 1028
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-093/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-093/prompt-v1.md"
+prompt_sha256: "a409d5d7d0f8d9e01eb88c808e7f63e0764ee2fc89294d448a712a48571c30d7"
+prompt_bytes: 1028
+prompt_file_blob_sha: "33b9fede003b97d1e517134cb677c6a72a1a40e0"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — DOC specification only; no runtime implementation."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-093/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-093/prompt-v1.md"
+  blocker_reason: "Independent review and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
