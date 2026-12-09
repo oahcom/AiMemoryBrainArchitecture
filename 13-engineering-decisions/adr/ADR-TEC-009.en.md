@@ -22,8 +22,8 @@ document_metadata:
 
 # ADR-TEC-009: Local Deployment Topology and Seven Hexagonal Evolution Ports
 
-- **Status**: `PROPOSED` (Candidate 2026 selection baseline pending independent Owner review and freeze sign-off; authoring this record does not constitute approval or runtime implementation)
-- **Related Issue**: `#3142` (Refs `#1865`, `13-engineering-decisions/decision-register.en.md` §6)
+- **Status**: `PROPOSED` (candidate only; pending independent Owner review and freeze sign-off; authoring implies neither approval nor implementation)
+- **Related Issue**: `#3142`, `#1865`; register §6
 
 ## Context
 
@@ -31,16 +31,15 @@ Architecture must run reliably on a single host with zero external services whil
 
 ## Decision
 
-Establishes seven hexagonal port boundaries for Local-First to Cloud-Native evolution, with Phase 1 deployed as a local modular monolith plus optional isolated inference worker.
+Proposes seven hexagonal ports for Owner review in the Local-First to Cloud-Native evolution; Phase 1 uses a local modular monolith plus optional isolated inference worker: `ActorContext/PolicyGate`, `AdmissionJournal`, `CanonicalStore + ProjectionOwner`, `MemoryCompiler/ModelProvider`, `RetrievalChannel/ContextAssembler`, `AuditAndErasureLedger`, and `StatelessProtocolAdapter`.
 
 ## Considered Options
 
-- **Selected:** Phase 1 local modular monolith + optional inference worker, freezing seven hexagonal ports: `ActorContext/PolicyGate`, `AdmissionJournal`, `CanonicalStore + ProjectionOwner`, `MemoryCompiler/ModelProvider`, `RetrievalChannel/ContextAssembler`, `AuditAndErasureLedger`, and `StatelessProtocolAdapter`.
 - **Rejected:** Premature Phase 1 microservice decomposition (unnecessary network faults and ops overhead); unabstracted direct SQLite coupling across domain layers.
 
 ## Consequences
 
-Preserves clean cloud-evolution seams at zero distributed-ops cost; this ADR remains distinct from and non-substitutable for C-DEC-005.
+Preserves evolution seams without distributed-ops cost; this ADR covers blueprint TEC-016 and is distinct from, and non-substitutable for, C-DEC-005.
 
 ## Assumptions
 

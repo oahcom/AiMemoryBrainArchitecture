@@ -22,26 +22,24 @@ document_metadata:
 
 # ADR-TEC-004: Vector Index, Hybrid Retrieval, and Temporal Graph Architecture
 
-- **Status**: `PROPOSED` (Candidate 2026 selection baseline pending independent Owner review and freeze sign-off; authoring this record does not constitute approval or runtime implementation)
-- **Related Issue**: `#3142` (Refs `#1865`, `13-engineering-decisions/decision-register.en.md` §6)
+- **Status**: `PROPOSED` (candidate only; pending independent Owner review and freeze sign-off; authoring implies neither approval nor implementation)
+- **Related Issue**: `#3142`, `#1865`; register §6
 
 ## Context
 
-Upstream KuzuDB was officially archived read-only on 2025-10-10, making dependency an unacceptable supply-chain hazard; architecture must balance lightweight local hybrid retrieval with scalable cloud graph association.
+Architecture must balance lightweight local hybrid retrieval with scalable cloud graph association while avoiding unmaintained graph engines.
 
 ## Decision
 
-Strict prohibition on archived read-only KuzuDB; Phase 1 uses FTS5 + LanceDB (>100k vectors) / sqlite-vec (<=100k) + SQLite bitemporal adjacency tables/recursive CTEs; Phase 2 uses PostgreSQL pgvectorscale or Qdrant 1.20+ + Graphiti, incorporating HippoRAG 2 PPR association.
+Archived read-only KuzuDB is prohibited. Lexical retrieval follows ADR-TEC-003; Phase 1 vector retrieval uses sqlite-vec (<=100k vectors) or LanceDB (>100k) with SQLite bitemporal adjacency tables/recursive CTEs. Phase 2 uses PostgreSQL `pgvectorscale` (StreamingDiskANN) or Qdrant 1.20+ (native BM25 + weighted RRF) + Graphiti, incorporating HippoRAG 2 passage-fact PPR.
 
 ## Considered Options
 
-- **Selected (Phase 1):** SQLite FTS5 + LanceDB (>100k vectors) / sqlite-vec (<=100k) + SQLite bitemporal adjacency tables and recursive CTEs.
-- **Selected (Phase 2):** PostgreSQL `pgvectorscale` (StreamingDiskANN) or Qdrant 1.20+ (native BM25 + weighted RRF) + Graphiti, incorporating HippoRAG 2 passage-fact PPR association.
 - **Rejected:** KuzuDB (archived read-only 2025-10-10, unmaintained); standalone Neo4j for Phase 1 (heavyweight ops).
 
 ## Consequences
 
-Eliminates KuzuDB abandonment risk; external vector indexes (LanceDB/Qdrant) MUST enforce `VectorWatermark` and Forget erasure gates to prevent ghost-vector leakage.
+External vector projections MUST use `VectorWatermark`; Forget visibility/erasure follows D’s canonical contract in `01-system-architecture/forget-fence-and-completion-contract.md` §§10.1–10.3. A watermark is not Forget proof.
 
 ## Assumptions
 

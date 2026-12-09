@@ -22,26 +22,24 @@ document_metadata:
 
 # ADR-TEC-004：向量索引、混合检索与时序图谱架构
 
-- **Status**：`PROPOSED`（候选 2026 选型基线，待对应 Owner 独立评审与冻结签批；本文创建不等于已批准或已实现）
-- **Related Issue**：`#3142`（关联 `#1865`、`13-engineering-decisions/decision-register.md` §6）
+- **Status**：`PROPOSED`（候选记录；待对应 Owner 独立评审与冻结签批，创建不代表批准或实现）
+- **Related Issue**：`#3142`、`#1865`；登记表 §6
 
 ## Context
 
-上游 KuzuDB 已于 2025-10-10 正式归档只读，继续绑定将引发不可维护的供应链风险；同时需要兼顾端侧轻量化混合检索与云端大规模图谱联想演进。
+需要兼顾端侧轻量化混合检索与云端大规模图谱联想，同时避免依赖不可维护的图引擎。
 
 ## Decision
 
-严禁依赖已归档只读的 KuzuDB；Phase 1 采用 FTS5 + LanceDB（>10万向量）/ sqlite-vec（<=10万）+ SQLite 双时态邻接表/递归 CTE；Phase 2 采用 PostgreSQL pgvectorscale 或 Qdrant 1.20+ + Graphiti，融合 HippoRAG 2 PPR 联想。
+严禁依赖已归档只读的 KuzuDB。词法检索遵循 ADR-TEC-003；Phase 1 向量检索采用 sqlite-vec（<=10万向量）或 LanceDB（>10万）及 SQLite 双时态邻接表/递归 CTE；Phase 2 采用 PostgreSQL `pgvectorscale`（StreamingDiskANN）或 Qdrant 1.20+（原生 BM25 + 加权 RRF）+ Graphiti，并融合 HippoRAG 2 段落-事实 PPR。
 
 ## Considered Options
 
-- **已选（Phase 1）**：SQLite FTS5 + LanceDB（>10万向量）/ sqlite-vec（<=10万）+ SQLite 双时态邻接表与递归 CTE。
-- **已选（Phase 2）**：PostgreSQL `pgvectorscale`（StreamingDiskANN）或 Qdrant 1.20+（原生 BM25 + 加权 RRF）+ Graphiti，融合 HippoRAG 2 段落-事实 PPR 联想。
 - **否决**：KuzuDB（2025-10-10 归档只读，零维护保障）；独立 Neo4j 作为 Phase 1 默认（重运维）。
 
 ## Consequences
 
-彻底规避 KuzuDB 停维暗坑；外置向量索引（LanceDB/Qdrant）MUST（必须）受 `VectorWatermark` 与 Forget 物理/逻辑擦除门控约束，防止幽灵向量残留。
+外置向量投影 MUST 受 `VectorWatermark` 管理；Forget 可见性/擦除遵循 D 的规范契约 `01-system-architecture/forget-fence-and-completion-contract.md` §§10.1–10.3。水位不是 Forget 证明。
 
 ## Assumptions
 

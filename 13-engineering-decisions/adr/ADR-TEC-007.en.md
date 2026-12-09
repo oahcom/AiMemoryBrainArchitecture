@@ -22,20 +22,19 @@ document_metadata:
 
 # ADR-TEC-007: BMCP Encoding, Transport, and Cross-Agent Boundary
 
-- **Status**: `PROPOSED` (Candidate 2026 selection baseline pending independent Owner review and freeze sign-off; authoring this record does not constitute approval or runtime implementation)
-- **Related Issue**: `#3142` (Refs `#1865`, `13-engineering-decisions/decision-register.en.md` §6)
+- **Status**: `PROPOSED` (candidate only; pending independent Owner review and freeze sign-off; authoring implies neither approval nor implementation)
+- **Related Issue**: `#3142`, `#1865`; register §6
 
 ## Context
 
-MCP 2026-07-28 and later no longer require the `initialize` / `notifications/initialized` handshake as a prerequisite for request processing; these versions also remove protocol-level sessions and the `Mcp-Session-Id` header from Streamable HTTP and use stateless request processing; explicit server-issued Handles carry any required cross-request state. `Mcp-Session-Id` applies only to legacy stateful Streamable HTTP sessions through `2025-11-25`. Cross-Agent delegation also carries `contextId` confusion and privilege-escalation risks.
+MCP version changes affect initialization and Streamable HTTP session semantics; legacy compatibility and Cross-Agent delegation require explicit identity, session, and authorization boundaries.
 
 ## Decision
 
-Align with MCP's versioned initialization semantics: for versions `2025-11-25` and earlier, the initialization handshake sequence MUST be completable within the same continuing logical session; for versions `2026-07-28` and later, request processing MUST NOT require a preceding `initialize` request or `notifications/initialized` notification. Only legacy Streamable HTTP revisions through `2025-11-25` use stateful protocol sessions, and those sessions MUST use `Mcp-Session-Id` to associate successive HTTP requests with the same logical session; that legacy logical session MUST NOT be equated with or depend on one continuously open physical TCP connection. Streamable HTTP in MCP `2026-07-28` and later removes protocol-level sessions and `Mcp-Session-Id`, processing requests statelessly; explicit server-issued Handles carry any required cross-request state. Also align with `server/discover`, `io.modelcontextprotocol/tasks`, and A2A v1.0.0 cross-Agent security boundaries.
+Protocol rules are versioned: versions through `2025-11-25` MUST complete initialization within one continuing logical session; `2026-07-28` and later MUST NOT require a prior `initialize` or `notifications/initialized`. Only legacy Streamable HTTP uses `Mcp-Session-Id` across HTTP requests, and its logical session MUST NOT depend on a continuously open TCP connection. Newer Streamable HTTP is stateless; cross-request state uses only explicit server-issued Handles. Aligns with `server/discover`, `CacheableResult`, `io.modelcontextprotocol/tasks`, CIMD, and A2A v1.0.0: `contextId` is not a tenant/auth key, and delegation requires gateway OAuth/mTLS plus multi-hop OBO chains.
 
 ## Considered Options
 
-- **Selected:** JSON/Streamable HTTP aligned to MCP 2026-07-28 (`server/discover`, `CacheableResult`, `io.modelcontextprotocol/tasks`, CIMD, server-issued explicit Handles) + A2A v1.0.0 cross-Agent boundaries (prohibiting `contextId` as tenant/auth key; enforcing gateway OAuth/mTLS and multi-hop OBO chains).
 - **Rejected:** Misrepresenting stateless Streamable HTTP in MCP `2026-07-28` and later as retaining legacy protocol-level sessions; trusting bare payload `contextId` as an authorization boundary.
 
 ## Consequences

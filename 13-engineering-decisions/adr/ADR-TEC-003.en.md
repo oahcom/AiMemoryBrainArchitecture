@@ -22,8 +22,8 @@ document_metadata:
 
 # ADR-TEC-003: Lexical Search Engine Selection
 
-- **Status**: `PROPOSED` (Candidate 2026 selection baseline pending independent Owner review and freeze sign-off; authoring this record does not constitute approval or runtime implementation)
-- **Related Issue**: `#3142` (Refs `#1865`, `13-engineering-decisions/decision-register.en.md` §6)
+- **Status**: `PROPOSED` (candidate only; pending independent Owner review and freeze sign-off; authoring implies neither approval nor implementation)
+- **Related Issue**: `#3142`, `#1865`; register §6
 
 ## Context
 
@@ -35,13 +35,11 @@ Phase 1 locks SQLite FTS5 (same-DB transactional consistency); high-throughput o
 
 ## Considered Options
 
-- **Selected (Phase 1):** SQLite FTS5 (same-DB transactional consistency).
-- **Selected (Evolution):** Tantivy (native Rust full-text search engine).
 - **Rejected:** Elasticsearch/OpenSearch as Phase 1 default (JVM footprint and operational overhead contradict Local-First goals).
 
 ## Consequences
 
-Phase 1 eliminates canonical-to-lexical drift; evolving to Tantivy requires `IndexWatermark` and `ForgetFence` serving gates to prevent stale-result leakage.
+Tantivy must follow F’s one-way `IndexWatermark` dependency (`01-system-architecture/system-boundaries.md` §16.5); Forget suppression follows D’s canonical contract §§10.1–10.3. A watermark indicates index freshness, not Forget proof.
 
 ## Assumptions
 

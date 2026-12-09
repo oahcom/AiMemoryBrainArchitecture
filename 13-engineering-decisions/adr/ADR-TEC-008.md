@@ -22,21 +22,20 @@ document_metadata:
 
 # ADR-TEC-008：可观测性、审计与遥测接口栈
 
-- **Status**：`PROPOSED`（候选 2026 选型基线，待对应 Owner 独立评审与冻结签批；本文创建不等于已批准或已实现）
-- **Related Issue**：`#3142`（关联 `#1865`、`13-engineering-decisions/decision-register.md` §6）
+- **Status**：`PROPOSED`（候选记录；待对应 Owner 独立评审与冻结签批，创建不代表批准或实现）
+- **Related Issue**：`#3142`、`#1865`；登记表 §6
 
 ## Context
 
-跨层记忆读写、遗忘屏障与异步编译链路需要端到端关联追踪，同时严禁在日志或遥测中泄露受保护记忆正文或已遗忘敏感数据。
+跨层读写、遗忘与异步编译需要端到端关联追踪。
 
 ## Decision
 
-统一采用 OpenTelemetry `traceparent`/`tracestate`/`baggage`（对齐 MCP SEP-414 `_meta` 透传）与 Rust `tracing` + `metrics` 规范门面。
+统一采用 OpenTelemetry `traceparent`/`tracestate`/`baggage`（MCP SEP-414 `_meta` 透传）、Rust `tracing` + `metrics` 门面及 Prometheus/OTLP 导出。
 
 ## Considered Options
 
-- **已选**：OpenTelemetry 上下文传播（`traceparent`/`tracestate`/`baggage` 经 MCP `_meta` 透传）+ Rust `tracing` + `metrics` 门面 + Prometheus/OTLP 导出。
-- **否决**：私有不可互通的关联头格式；在 debug/trace 日志中记录原始记忆正文或未脱敏敏感字段。
+- **否决**：私有不可互通的关联头格式；含记忆正文或未脱敏敏感字段的遥测（违反下述防泄漏规则）。
 
 ## Consequences
 

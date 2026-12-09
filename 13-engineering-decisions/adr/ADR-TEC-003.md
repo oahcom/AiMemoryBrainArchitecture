@@ -22,8 +22,8 @@ document_metadata:
 
 # ADR-TEC-003：词法搜索与全文索引选型
 
-- **Status**：`PROPOSED`（候选 2026 选型基线，待对应 Owner 独立评审与冻结签批；本文创建不等于已批准或已实现）
-- **Related Issue**：`#3142`（关联 `#1865`、`13-engineering-decisions/decision-register.md` §6）
+- **Status**：`PROPOSED`（候选记录；待对应 Owner 独立评审与冻结签批，创建不代表批准或实现）
+- **Related Issue**：`#3142`、`#1865`；登记表 §6
 
 ## Context
 
@@ -35,13 +35,11 @@ Phase 1 锁定 SQLite FTS5（与主库同事务一致）；高吞吐或复杂多
 
 ## Considered Options
 
-- **已选（Phase 1）**：SQLite FTS5（同库事务一致）。
-- **已选（演进）**：Tantivy（Rust 原生全文检索引擎）。
 - **否决**：Elasticsearch/OpenSearch 作为 Phase 1 默认依赖（JVM 运维与内存开销违背 Local-First 定位）。
 
 ## Consequences
 
-Phase 1 消除主库与词法索引双写漂移；演进至 Tantivy 时必须接入统一 `IndexWatermark` 与 `ForgetFence` 门控以防过期结果泄露。
+Tantivy 必须遵循 F 的单向 `IndexWatermark` 依赖（`01-system-architecture/system-boundaries.md` §16.5）；Forget 抑制遵循 D 规范契约 §§10.1–10.3。水位仅表示索引新鲜度，不构成 Forget 证明。
 
 ## Assumptions
 

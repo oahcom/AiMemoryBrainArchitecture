@@ -22,8 +22,8 @@ document_metadata:
 
 # ADR-TEC-009：本地部署拓扑与七大六边形演进端口
 
-- **Status**：`PROPOSED`（候选 2026 选型基线，待对应 Owner 独立评审与冻结签批；本文创建不等于已批准或已实现）
-- **Related Issue**：`#3142`（关联 `#1865`、`13-engineering-decisions/decision-register.md` §6）
+- **Status**：`PROPOSED`（候选记录；待对应 Owner 独立评审与冻结签批，创建不代表批准或实现）
+- **Related Issue**：`#3142`、`#1865`；登记表 §6
 
 ## Context
 
@@ -31,16 +31,15 @@ document_metadata:
 
 ## Decision
 
-确立 Local-First → Cloud-Native 演进的七大六边形端口边界，Phase 1 采用本地模块化单体 + 可选独立推理 Worker。
+提出 Local-First → Cloud-Native 演进的七大六边形端口供 Owner 评审；Phase 1 采用本地模块化单体 + 可选独立推理 Worker：`ActorContext/PolicyGate`、`AdmissionJournal`、`CanonicalStore + ProjectionOwner`、`MemoryCompiler/ModelProvider`、`RetrievalChannel/ContextAssembler`、`AuditAndErasureLedger`、`StatelessProtocolAdapter`。
 
 ## Considered Options
 
-- **已选**：Phase 1 本地模块化单体 + 可选推理 Worker，并强制冻结七大六边形端口：`ActorContext/PolicyGate`、`AdmissionJournal`、`CanonicalStore + ProjectionOwner`、`MemoryCompiler/ModelProvider`、`RetrievalChannel/ContextAssembler`、`AuditAndErasureLedger`、`StatelessProtocolAdapter`。
 - **否决**：Phase 1 过早微服务拆分（引入无谓网络故障与部署复杂度）；无端口边界的直接 SQLite 渗透（锁死云端演进路径）。
 
 ## Consequences
 
-在零分布式运维成本下保持清晰的架构演进接缝；本 ADR 与 C-DEC-005 各自独立、互不替代。
+在零分布式运维成本下保留演进接缝；本 ADR 对应蓝图 TEC-016，与 C-DEC-005 是独立记录，不得互相替代。
 
 ## Assumptions
 

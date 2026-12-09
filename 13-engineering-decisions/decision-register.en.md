@@ -28,7 +28,7 @@ This register provides navigation and status summaries for engineering decision 
 
 This register is a non-normative index. It does not replace any source record, independently approve a decision, or change the authority of a source record. If this register conflicts with a source record, the source record prevails; the register must be corrected through a separate change.
 
-The core ADR entries added here now correspond to the authored candidate bodies for `ADR-TEC-001` through `ADR-TEC-010` under `13-engineering-decisions/adr/` (`PROPOSED` / `CANDIDATE`); authoring and registering these candidates does not constitute Owner approval or freeze, nor does it replace the Owner review required by the blueprint.
+The candidate status and Owner-approval boundary for the ten core ADRs are defined once in §6.
 
 ## 2. Status vocabulary
 
@@ -200,7 +200,7 @@ The following remain open in the source record:
 
 ## 6. Core architecture ADR register
 
-Section 15 of `technology-architecture-blueprint.md` requires the following ten core architecture ADRs to advance through Owner review. All ten ADRs have been authored under `13-engineering-decisions/adr/` as `PROPOSED` / `Draft` candidate MADR records (#3142) and have not yet undergone Owner review, approval, or freeze; this register indexes their identifiers, blueprint topics, initial recommendations, and historical blueprint statuses. `ADR-TEC-*` are the ADR identifiers in blueprint §15, while `TEC-0NN` are a separate set of row identifiers in the initial-recommendation table; the two are associated by topic in the table below and must not be used interchangeably.
+This register preserves the ten core architecture ADRs’ identifiers, topics, initial recommendations, and historical blueprint statuses; `ADR-TEC-*` and `TEC-0NN` are separate identifiers linked by topic only.
 
 The blueprint source cited in this section is pinned to commit `40afc35eb83761aa0f64dac893198bb064542a49`; the Git blob SHA-1 for `13-engineering-decisions/technology-architecture-blueprint.md` at that commit is `19c469475875afcd9c32038ce037f697a5ee359e`. The cited locations are §15, the D/E/Storage atomic-contract qualification at line 90, the Fact/Claim restriction at line 91, and the initial-recommendation table at lines 643–660. This pin identifies the immutable source used by this register; it does not change the meaning or authority of that source text. To reproduce both the blob check and cited line numbers, run the following from the repository root. The command verifies the blob SHA-1 before printing the source lines:
 
@@ -215,7 +215,7 @@ printf 'Verified blob SHA-1: %s\n' "$actual"
 git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
 ```
 
-All ten core architecture ADRs (`ADR-TEC-001`–`010`) have been authored under `13-engineering-decisions/adr/` as `PROPOSED` / `Draft` candidate MADR records (#3142) and are indexed here as `CANDIDATE`. `CANDIDATE` indicates only that candidate records exist for review; it does not mean any ADR has been approved, decided, or frozen. Historical blueprint recommendations and qualifications from lines 643–660 are preserved for traceability.
+The table preserves blueprint initial recommendations and historical qualifications; those statuses apply only to their original blueprint entries and do not change the authored ADRs’ candidate status.
 
 | ID | Status | Partition | Topic and qualification (blueprint initial recommendation and status) | Disposition |
 |---|---|---|---|---|
@@ -234,9 +234,8 @@ All ten core architecture ADRs (`ADR-TEC-001`–`010`) have been authored under 
 
 1. Section 15 of the blueprint requires Owner review to advance these core ADRs. Accordingly, this section registers the ten `PROPOSED` / `Draft` candidate records authored under `13-engineering-decisions/adr/` as `CANDIDATE`, not as approved or frozen decision records.
 2. Initial recommendations and statuses in lines 643–660 of the blueprint are recorded only as topic qualifications. `DECIDED`, `FROZEN`, `RECOMMENDED`, `CANDIDATE`, `OPEN`, and their ownership qualifications retain their original blueprint scope and are not expanded by this register.
-3. This register only indexes the ten `PROPOSED` / `Draft` candidate records under `13-engineering-decisions/adr/`; it does not replace Owner review, grant approval or freeze authority, or convert any candidate option into a normative decision.
-4. The blueprint's initial-recommendation table provides no separate backup/restore recommendation for `ADR-TEC-010`. This register retains only the expressly listed secrets/crypto recommendation and does not infer a backup or restore design.
-5. This section does not change the status of B's Fact/Claim identity record. `B-ADR-FACT-CLAIM-001` remains `BLOCKED`. The blueprint's line 91 qualification that the Fact/Claim ADR remains `ADR-BLOCKED` continues to apply: no schema or wire field depending on its unresolved choice may be frozen.
+3. The blueprint's initial-recommendation table provides no separate backup/restore recommendation for `ADR-TEC-010`. This register retains only the expressly listed secrets/crypto recommendation and does not infer a backup or restore design.
+4. This section does not change the status of B's Fact/Claim identity record. `B-ADR-FACT-CLAIM-001` remains `BLOCKED`. The blueprint's line 91 qualification that the Fact/Claim ADR remains `ADR-BLOCKED` continues to apply: no schema or wire field depending on its unresolved choice may be frozen.
 
 ## 7. Cross-partition ADR index
 
@@ -278,15 +277,13 @@ No RUN decision is approved by this register.
 1. Statuses in this register summarize source-record statuses; they are not independent approvals or rulings.
 2. `DECIDED` applies only to the decision scope expressly stated in its row.
 3. `CANDIDATE`, `RECOMMENDED`, `OPEN`, or `BLOCKED` qualifications in the same row must not be omitted because a narrower aspect is `DECIDED`.
-4. `NOT_CREATED` means only that the ADR body does not yet exist; it does not mean that its contents have been decided, approved, or frozen.
+4. `NOT_CREATED` means only that the ADR body does not yet exist, as defined in §2.
 5. `INDEX_ONLY` means that this register provides navigation only; it does not mean that the source file has been modified, approved, or reclassified.
 6. For cross-partition ADRs, the source records and their governance processes under `14-ai-development/adr/` prevail.
 7. When a source record changes, this register must be updated through a separate change, preserving row order, identifiers, and status qualifications between the Chinese and English versions.
 
 ## 9. Current register conclusion
 
-This register records navigation information for B-class decisions, the Fact/Claim identity record, C-class decisions, the ten core architecture ADRs (`ADR-TEC-001`–`010`) authored as candidate records, and cross-partition ADRs. Each decision remains subject to its row-level qualifications.
-
-All ten core architecture ADRs (`ADR-TEC-001`–`010`) have now been authored under `13-engineering-decisions/adr/` as `PROPOSED` / `CANDIDATE` MADR records (#3142), pending independent Owner review and freeze sign-off; `ADR-RUN-001`–`004` remain `CANDIDATE` under `14-ai-development/adr/` pending Owner adjudication. This register still does not replace Owner review or grant approval or freeze authority.
+This register indexes B-class decisions, the Fact/Claim identity record, C-class decisions, the core architecture ADRs (status and Owner-review boundary in §6), and cross-partition ADRs. `ADR-RUN-001`–`004` remain `CANDIDATE` under `14-ai-development/adr/` pending Owner adjudication.
 
 This register does not elevate the authority of candidates or recommendations, treat blocked matters as completed, or establish a new supersession relationship for any source record.

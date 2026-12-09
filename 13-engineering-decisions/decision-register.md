@@ -28,7 +28,7 @@ document_metadata:
 
 本登记表是非规范性索引，不取代任何源记录，不独立批准决策，也不改变源记录的权威性。若登记表与源记录不一致，应以源记录为准，并通过独立变更修正登记表。
 
-本登记表新增的核心 ADR 条目现对应 `13-engineering-decisions/adr/` 下已撰写的 `ADR-TEC-001` 至 `ADR-TEC-010` 候选正文（`PROPOSED` / `CANDIDATE`）；撰写和登记这些候选正文不等于业主批准或冻结，也不替代蓝图要求的业主评审。
+十份核心 ADR 的候选状态与 Owner 审批边界统一见 §6。
 
 ## 2. 状态词汇
 
@@ -198,7 +198,7 @@ C-DEC-006 提出使用 OTel trace context（采用 W3C Trace Context）进行因
 
 ## 6. 核心架构 ADR 登记
 
-蓝图 `technology-architecture-blueprint.md` 第 15 节要求经业主评审推进以下十条核心架构 ADR。本节登记的十条 ADR 已在 `13-engineering-decisions/adr/` 下补建为 `PROPOSED` / `Draft` 候选 MADR 正文（#3142），当前仍未经业主评审、批准或冻结；本表同步保留其标识、蓝图所列主题、初始建议及历史蓝图状态。`ADR-TEC-*` 是蓝图 §15 的 ADR 编号，初始建议表中的 `TEC-0NN` 是另一套行号；二者通过下表的主题对应，不得互相替换。
+本表保留十条核心架构 ADR 的标识、主题、初始建议及历史蓝图状态；`ADR-TEC-*` 与 `TEC-0NN` 是两套不同编号，仅按主题关联，不得互相替换。
 
 本节所引用的蓝图来源固定为 commit `40afc35eb83761aa0f64dac893198bb064542a49`，对应文件 `13-engineering-decisions/technology-architecture-blueprint.md` 的 Git blob SHA-1 为 `19c469475875afcd9c32038ce037f697a5ee359e`。引用位置为该文件 §15、D/E/Storage 原子契约限制第 90 行、Fact/Claim 限制第 91 行，以及初始建议表第 643–660 行。上述 pin 用于标识本登记所依据的不可变来源，不改变来源文本的含义或权威性。复算 blob 与行号时，可在仓库根目录直接执行以下命令；命令先校验 blob SHA-1，再输出所引用的原始行号：
 
@@ -213,7 +213,7 @@ printf 'Verified blob SHA-1: %s\n' "$actual"
 git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
 ```
 
-本节十条核心架构 ADR（`ADR-TEC-001`–`010`）已在 `13-engineering-decisions/adr/` 下补建为 `PROPOSED` / `Draft` 候选 MADR 正文（#3142），并在本表登记为 `CANDIDATE`。`CANDIDATE` 仅表示候选正文已创建待评审，不表示该 ADR 已经批准、已形成最终决策或已冻结。表中蓝图初始建议与历史限定仍按蓝图第 643–660 行保留。
+下表保留蓝图初始建议及其历史状态；这些限定仅适用于各自蓝图条目，不改变新建 ADR 的候选状态。
 
 | 标识 | 状态 | 分区 | 主题与限定（蓝图初始建议及状态） | 处置 |
 |---|---|---|---|---|
@@ -232,9 +232,8 @@ git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
 
 1. 蓝图第 15 节要求经业主评审推进核心架构 ADR；本节将已补建于 `13-engineering-decisions/adr/` 的十份 `PROPOSED` / `Draft` 候选正文登记为 `CANDIDATE`，而非已批准或已冻结的决策记录。
 2. 蓝图第 643–660 行提供的初始建议及状态只作为主题限定信息。`DECIDED`、`FROZEN`、`RECOMMENDED`、`CANDIDATE`、`OPEN` 及其责任归属均按蓝图原有范围保留，不因本登记而扩张。
-3. 登记表仅索引 `13-engineering-decisions/adr/` 中的十份 `PROPOSED` / `Draft` 候选正文，不替代业主评审，不授予批准或冻结效力，也不将任何候选方案转化为规范性决定。
-4. `ADR-TEC-010` 对应的蓝图初始建议表没有给出独立的 backup/restore 建议；本登记只保留其明确给出的 secrets/crypto 初始建议，不推断备份或恢复方案。
-5. 本节不改变 B 的 Fact/Claim 身份记录状态。`B-ADR-FACT-CLAIM-001` 仍为 `BLOCKED`；蓝图第 91 行关于 Fact/Claim ADR 保持 `ADR-BLOCKED` 的限定继续有效：在其未解决选择确定前，不得冻结依赖该选择的 schema 或 wire field。
+3. `ADR-TEC-010` 对应的蓝图初始建议表没有给出独立的 backup/restore 建议；本登记只保留其明确给出的 secrets/crypto 初始建议，不推断备份或恢复方案。
+4. 本节不改变 B 的 Fact/Claim 身份记录状态。`B-ADR-FACT-CLAIM-001` 仍为 `BLOCKED`；蓝图第 91 行关于 Fact/Claim ADR 保持 `ADR-BLOCKED` 的限定继续有效：在其未解决选择确定前，不得冻结依赖该选择的 schema 或 wire field。
 
 ## 7. 跨分区 ADR 索引
 
@@ -276,15 +275,13 @@ ADR-RUN-004 保留其现有 Draft metadata 和 Candidate canonical status。
 1. 本登记表中的状态是源记录状态的摘要，不是独立的批准或裁决。
 2. `DECIDED` 只适用于其所在行明确写出的决定范围。
 3. 同一行中的 `CANDIDATE`、`RECOMMENDED`、`OPEN` 或 `BLOCKED` 限定不得因存在局部 `DECIDED` 而被省略。
-4. `NOT_CREATED` 仅说明 ADR 正文尚不存在，不表示其内容已被决定、批准或冻结。
+4. `NOT_CREATED` 仅按 §2 定义表示 ADR 正文尚不存在。
 5. `INDEX_ONLY` 表示本登记表仅提供导航，不表示源文件已被修改、批准或重新分类。
 6. 对于跨分区 ADR，应以 `14-ai-development/adr/` 中的源记录及其治理流程为准。
 7. 如源记录发生变化，应通过独立变更同步更新本登记表，并保持中英文版本的行序、标识和状态限定一致。
 
 ## 9. 当前登记结论
 
-本登记表记录了 B 类、Fact/Claim、C 类、已补建为候选正文的十份核心架构 ADR（`ADR-TEC-001`–`010`），以及跨分区 ADR 的导航信息。各项决定仍受其行内限定约束。
-
-十个核心架构 ADR（`ADR-TEC-001`–`010`）已在 `13-engineering-decisions/adr/` 补建为 `PROPOSED` / `CANDIDATE` 候选 MADR 正文（#3142），待各对应 Owner 独立评审与冻结签批；`ADR-RUN-001`–`004` 仍为 `CANDIDATE`（归属 `14-ai-development/adr/`，待 Owner 独立裁决）。本登记仍不替代业主评审或授予批准/冻结效力。
+本登记索引 B 类、Fact/Claim、C 类、核心架构 ADR（状态与审批边界见 §6）及跨分区 ADR；`ADR-RUN-001`–`004` 仍为 `CANDIDATE`，归属 `14-ai-development/adr/` 并待 Owner 裁决。
 
 本登记表不提升候选方案或建议的权威性，不将阻塞事项视为已完成，也不对任何源记录建立新的取代关系。

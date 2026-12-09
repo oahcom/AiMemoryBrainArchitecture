@@ -22,21 +22,20 @@ document_metadata:
 
 # ADR-TEC-008: Observability, Audit, and Telemetry Stack
 
-- **Status**: `PROPOSED` (Candidate 2026 selection baseline pending independent Owner review and freeze sign-off; authoring this record does not constitute approval or runtime implementation)
-- **Related Issue**: `#3142` (Refs `#1865`, `13-engineering-decisions/decision-register.en.md` §6)
+- **Status**: `PROPOSED` (candidate only; pending independent Owner review and freeze sign-off; authoring implies neither approval nor implementation)
+- **Related Issue**: `#3142`, `#1865`; register §6
 
 ## Context
 
-Cross-layer memory reads/writes, Forget barriers, and async compilation require end-to-end trace correlation while strictly prohibiting leakage of protected memory payloads or forgotten data in logs or telemetry.
+Cross-layer reads/writes, Forget operations, and async compilation require end-to-end trace correlation.
 
 ## Decision
 
-Standardizes on OpenTelemetry `traceparent`/`tracestate`/`baggage` (aligned with MCP SEP-414 `_meta` propagation) and Rust `tracing` + `metrics` facades.
+Standardizes on OpenTelemetry `traceparent`/`tracestate`/`baggage` (MCP SEP-414 `_meta` propagation), Rust `tracing` + `metrics` facades, and Prometheus/OTLP export.
 
 ## Considered Options
 
-- **Selected:** OpenTelemetry context propagation (`traceparent`/`tracestate`/`baggage` via MCP `_meta`) + Rust `tracing` + `metrics` facades + Prometheus/OTLP export.
-- **Rejected:** Proprietary non-interoperable correlation headers; logging raw memory payloads or unredacted sensitive fields in telemetry.
+- **Rejected:** Proprietary non-interoperable correlation headers; telemetry containing memory payloads or unredacted sensitive fields (violates the redaction rule below).
 
 ## Consequences
 
