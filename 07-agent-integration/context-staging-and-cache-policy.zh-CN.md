@@ -369,6 +369,7 @@ usage_status: Active
 | Stage-aware 预算集成 | OPEN |
 | Stage 实现和 Wire Format | OPEN |
 | Adapter 端到端行为 | UNVERIFIED |
+| KV-Cache 四区前缀布局与 CCL/L0–L3 降级（§12） | CANDIDATE（Under-Review，Issue #3144） |
 
 本文记录的是 Agent Integration 领域的一项拟议设计，不声明相关功能已经实现、经过独立验证、获得正式批准或取得 Canonical Authority。
 
@@ -384,9 +385,9 @@ canonical current version: NOT DECLARED
 
 中文术语可以保留英文原文，但不得通过翻译改变 CANDIDATE、TO_VALIDATE、OPEN 和 UNVERIFIED 的含义及其权威边界。
 
-## 12. 冻结的 KV-Cache 四区前缀布局、防 SpliceLeak 与 CCL/L0–L3 降级规范（Issue #3144）
+## 12. 候选 KV-Cache 四区前缀布局、防 SpliceLeak 与 CCL/L0–L3 降级设计契约（Issue #3144）
 
-为稳定获得 90%–95% 前缀缓存命中率并阻断多租户 KV-Cache 侧信道，受管上下文装配正式冻结以下四区确定性布局与承诺级降级契约：
+[CANDIDATE] 与本文元数据 `decision_status: Under-Review`、`normative_status: Informative` 保持一致，本节定义候选设计契约（待正式治理审批并晋升为 Normative 后生效），用于通过四区确定性布局与承诺级降级模型稳定获得 90%–95% 前缀缓存命中率并阻断多租户 KV-Cache 侧信道：
 
 ### 12.1 四区确定性前缀布局与多租户侧信道防护
 
@@ -399,8 +400,10 @@ canonical current version: NOT DECLARED
 ### 12.2 Context Codec 承诺级压缩（CCL）与 L0–L3 预算降级状态机
 
 - **CCL 语义原子化压缩（`arXiv:2605.17304`）：** 每个压缩语义原子必须（MUST）保留 `atom_id`、`type`、`evidence_spans`、`confidence`、`risk` 与 `conflict_set`。**高风险原子、未决冲突与低置信度关键原子严禁有损压缩或静默调解。** 大观测必须外置为 `artifact_uri + content_hash` 保持 100% Round-Trip 可恢复。
+- **预算使用率 `u` 规范定义：** 基于 `06-memory-context/context-budget-and-sufficiency.md` §10.1 定义的 `budget_vector` 活跃容量维度（`token_cap`、`byte_cap`、`entry_cap`），定义 `u = max(used_tokens / token_cap, used_bytes / byte_cap, used_entries / entry_cap) * 100%`；其中 `used_tokens` 按绑定的 `tokenizer_profile` 计算，若 `tokenizer_profile == UNKNOWN` 则采用 §10.1 确定性 UTF-8 字节上界公式。`latency_cap` 作为执行期 SLA 上界独立校验，不折算入上下文窗口容量使用率 `u`。Fail-closed 规则：若任意活跃容量上限 `<= 0` 或任意维度超限（`u > 100%`），确定性归入 `L3`（若受保护 P0 锚点无法容纳则直接输出 `Insufficient`）。
 - **L0–L3 预算降级状态机（按预算使用率 `u` 严格互斥划分）：**
   - `L0 (u < 70%)`：正常追加 Zone 2 工作集。
   - `L1 (70% <= u < 82%)`：尾区工具输出外置瘦身（零 Zone 1/2 前缀破坏）。
   - `L2 (82% <= u <= 92%)`：原子换代压缩（`cache_epoch++`，牺牲 1 轮缓存未命中换取后续 10–30 轮高命中）；压缩输出必须通过 `06-memory-context/context-budget-and-sufficiency.md` 定义的两阶段 `CompactionFidelityValidator` 校验（失败即 fail-closed 返回 `COMPACTION_VALIDATION_FAILED`）。
   - `L3 (u > 92%)`：硬限显式截断 + Zone 3 强制注入 `context_integrity_manifest`（含 `completeness: FULL | COMPACTED | PARTIAL | DEGRADED`、`omitted_segments`、`unresolved_conflicts`、`epistemic_gaps`、`recoverable_handle`），配合 Compression-Aware Abstention（`arXiv:2608.29934`）阻断截断幻觉。被截断/省略片段必须携带 `TRUNCATED`/`OMITTED` 标记（`context-versioning.md` §14.7），严禁晋升为 Full `Applied`。符合性测试必须验证 `u = 70%`（`L1`）、`u = 82%`（`L2`）与 `u = 92%`（`L2`）三个精确边界的确定性归属。
+- **片段状态到清单完整性的确定性映射：** 聚合字段 `context_integrity_manifest.completeness` 由片段级状态（`context-versioning.md` §14.7 定义的 `FULL | COMPACTED | TRUNCATED | OMITTED`）确定性推导：全片段为 `FULL` 时为 `FULL`；存在至少一个 `COMPACTED` 且无 `TRUNCATED`/`OMITTED` 时为 `COMPACTED`；存在 `TRUNCATED`/`OMITTED` 但 P0 锚点完整且具备有效 `recoverable_handle` 时为 `PARTIAL`；触发 `L3` 硬限截断或存在未决认知/冲突缺口并需启用 Compression-Aware Abstention 时为 `DEGRADED`。`PARTIAL` 与 `DEGRADED` 均严禁被解释为完整内容或晋升为 Full `Applied`。

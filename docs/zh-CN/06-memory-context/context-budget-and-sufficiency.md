@@ -45,6 +45,9 @@ document_metadata:
     zh-CN: null
 ---
 
+<!-- source-revision: 46e5fc59723e445accfcf831c26362c91415415a -->
+<!-- bilingual-pair: ../../en/06-memory-context/context-budget-and-sufficiency.md -->
+
 # 上下文预算与充分性
 
 **状态：** DECIDED 多维策略；CANDIDATE 优化；TO_VALIDATE 阈值  
@@ -205,10 +208,10 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 
 每次压缩输出在准入新 `ContextVersion` 候选前必须（MUST）顺序通过以下两阶段校验：
 
-1. **Stage 1 — 确定性符号校验（目标 `< 5ms`）：**
+1. **Stage 1 — 确定性符号校验（`stage1_budget_ms < 5`，硬超时）：**
    - 校验 CCL 原子必填字段（`atom_id`、`type`、`evidence_spans`、`confidence`、`risk`、`conflict_set`）、完整 source-span 覆盖、完好的规范 `MemoryVersion` 溯源/谱系、确定性顺序，以及全部受保护事实（实体身份、数量、单位、时间限定、条件、例外与未决冲突集合）的保留。
    - 强制执行 I-07 不变量：禁止将转述/推断声明升级为已验证事实、禁止将冲突声明合并为合成共识、禁止对高风险/低置信度关键原子做有损压缩。
-   - 任何 Stage-1 失败或元数据缺失立即 fail-closed 返回 `COMPACTION_VALIDATION_FAILED`（跳过 Stage 2）。
+   - 任意 Stage-1 校验失败、元数据缺失或执行耗时 `>= 5ms`（超出 `stage1_budget_ms`）立即 fail-closed 返回 `COMPACTION_VALIDATION_FAILED`（如 `failure_reason: STAGE1_TIMEOUT`，跳过 Stage 2）。
 2. **Stage 2 — 轻量级 NLI 语义校验（Fail-Closed）：**
    - 对照固定 source spans 评估矛盾概率 `p_contra` 与蕴含概率 `p_entail`。
    - **Fail-closed 拒绝规则：** 只要 `p_contra >= 0.20` **OR** `p_entail < 0.85`，必须（MUST）拒绝并返回 `COMPACTION_VALIDATION_FAILED`。

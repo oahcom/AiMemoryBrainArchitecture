@@ -45,6 +45,9 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/context-edit-operations.md"
 ---
 
+<!-- source-revision: 801623f5e24abe5ceb76a5befa73aa0d1f53d65d -->
+<!-- bilingual-pair: ../../zh-CN/06-memory-context/context-edit-operations.md -->
+
 # Context Edit Operations
 
 **Status:** DECIDED semantic rules; CANDIDATE operation encoding  

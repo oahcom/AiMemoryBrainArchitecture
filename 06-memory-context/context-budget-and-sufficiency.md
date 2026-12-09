@@ -206,10 +206,10 @@ All compiler, context, and runtime modules MUST consume one shared typed `TaskRe
 
 Every compaction output MUST pass both stages sequentially before candidate admission into a new `ContextVersion`:
 
-1. **Stage 1 — Deterministic Symbolic Validation (target `< 5ms`):**
+1. **Stage 1 — Deterministic Symbolic Validation (`stage1_budget_ms < 5`, hard timeout):**
    - Verifies required CCL atom fields (`atom_id`, `type`, `evidence_spans`, `confidence`, `risk`, `conflict_set`), complete source-span coverage, intact canonical `MemoryVersion` provenance/lineage, deterministic ordering, and preservation of all protected facts (entity identities, quantities, units, temporal qualifiers, conditions, exceptions, and unresolved conflict sets).
    - Enforces I-07 invariants: no upgrading reported/inferred claims to verified facts, no merging conflicting claims into a synthetic consensus, and no lossy compaction of high-risk/low-confidence critical atoms.
-   - Any Stage-1 failure or missing metadata immediately fails closed with `COMPACTION_VALIDATION_FAILED` (Stage 2 is skipped).
+   - Any Stage-1 failure, missing metadata, or execution latency `>= 5ms` (exceeding `stage1_budget_ms`) immediately fails closed with `COMPACTION_VALIDATION_FAILED` (e.g., `failure_reason: STAGE1_TIMEOUT`; Stage 2 is skipped).
 2. **Stage 2 — Lightweight NLI Semantic Validation (Fail-Closed):**
    - Evaluates contradiction probability `p_contra` and entailment probability `p_entail` against pinned source spans.
    - **Fail-closed rejection rule:** MUST reject and return `COMPACTION_VALIDATION_FAILED` whenever `p_contra >= 0.20` **OR** `p_entail < 0.85`.

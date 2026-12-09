@@ -45,6 +45,9 @@ document_metadata:
     zh-CN: null
 ---
 
+<!-- source-revision: 801623f5e24abe5ceb76a5befa73aa0d1f53d65d -->
+<!-- bilingual-pair: ../../en/06-memory-context/context-edit-operations.md -->
+
 # 上下文编辑操作
 
 **状态：** DECIDED 语义规则；CANDIDATE 操作编码  

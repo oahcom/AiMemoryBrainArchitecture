@@ -188,7 +188,7 @@ On reconnect, Adapter reports its last known applied context/version and support
 - If Adapter reports a version ahead or conflicting context identity, stop incremental application and reconcile explicitly.
 - If an old delivery is no longer current, mark it Superseded and send current state.
 
-**DECIDED:** Version gaps never silently advance Applied. **OPEN:** Exact retention horizon for delta history and full-snapshot fallback threshold.
+**DECIDED:** Version gaps never silently advance Applied. Deterministic Delta-to-Full-Snapshot fallback and retention are normatively bound to `06-memory-context/context-versioning.md` §7.1 (Issue #3200): Full-Snapshot fallback triggers on the 6-condition OR predicate `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`; Delta retention is bounded by the 3D window (**100 entries**, **24 hours**, **`max(4 * full_snapshot_bytes, 16 MiB)`**, earliest limit wins); and any intersecting `ForgetFence` triggers immediate Delta truncation with zero cross-fence Delta.
 
 ## 5. Forget / retention data flow
 

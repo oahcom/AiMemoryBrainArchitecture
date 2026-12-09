@@ -190,7 +190,7 @@ stateDiagram-v2
   Accepted --> Unknown: timeout or lost ACK
   Unknown --> Applied: verified causally ordered proof
   Unknown --> Rejected: verified rejection
-  Unknown --> Expired: TTL elapsed
+  Unknown --> Expired: reconciled expired evidence (TTL elapsed)
   Unknown --> Superseded: invalidated before apply
   Rejected --> [*]
   Applied --> [*]

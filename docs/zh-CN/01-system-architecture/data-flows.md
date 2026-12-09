@@ -188,7 +188,7 @@ Applied 只是协议层证据；不能证明模型关注、理解或遵循了该
 - 如果 Adapter 报告未来版本或冲突的 Context 身份，停止增量应用并显式协调。
 - 如果旧 Delivery 已不再是当前目标，则标记为 Superseded 并发送当前状态。
 
-**DECIDED：** 版本缺口绝不能静默推进 Applied。**OPEN：** Delta 历史的精确保留期限和 Full Snapshot 回退阈值。
+**DECIDED：** 版本缺口绝不能静默推进 Applied。确定性 Delta 回退 Full Snapshot 与保留窗规范绑定至 `06-memory-context/context-versioning.md` §7.1（Issue #3200）：满足六条件或谓词 `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)` 即强制回退 Full Snapshot；Delta 保留受三维保留窗约束（**100 条**、**24 小时**、**`max(4 * full_snapshot_bytes, 16 MiB)`**，先到者生效）；任何相交的 `ForgetFence` 立即截断受影响 Delta，严禁跨 Fence Delta。
 
 ## 5. Forget / Retention 数据流
 

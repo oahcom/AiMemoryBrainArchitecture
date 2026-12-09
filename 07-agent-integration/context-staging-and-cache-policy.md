@@ -345,14 +345,15 @@ The approval status remains Draft, the verification status remains Unverified, t
 | Stage-aware budget integration | OPEN |
 | Stage implementation and wire format | OPEN |
 | End-to-end adapter behavior | UNVERIFIED |
+| KV-Cache Four-Zone Layout & CCL/L0–L3 Degradation (§12) | CANDIDATE (Under-Review, Issue #3144) |
 
 This document records a proposed agent-integration design. It does not claim implementation, independent verification, approval, or canonical authority.
 
 The protocol index currently declares `canonical current version: NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`). Nothing in this document changes that declaration or establishes BMCP 1.2.17 as canonical.
 
-## 12. Frozen KV-Cache Four-Zone Prefix Layout, Anti-SpliceLeak Defense, and CCL/L0–L3 Degradation (Issue #3144)
+## 12. Candidate KV-Cache Four-Zone Prefix Layout, Anti-SpliceLeak Defense, and CCL/L0–L3 Degradation (Issue #3144)
 
-To preserve 90%–95% prompt-cache hit rates and eliminate cross-tenant KV-Cache side channels, managed-context assembly freezes the following deterministic four-zone layout and commitment-level degradation contract:
+[CANDIDATE] Aligned with this document's `decision_status: Under-Review` and `normative_status: Informative` metadata, this section specifies the candidate design contract (pending formal governance approval and promotion to Normative) for preserving 90%–95% prompt-cache hit rates and eliminating cross-tenant KV-Cache side channels via a deterministic four-zone layout and commitment-level degradation model:
 
 ### 12.1 Four-Zone Deterministic Prefix Layout & Side-Channel Defense
 
@@ -365,8 +366,10 @@ To preserve 90%–95% prompt-cache hit rates and eliminate cross-tenant KV-Cache
 ### 12.2 Context Codec Commitment-Level Compaction (CCL) & L0–L3 Budget Degradation
 
 - **CCL Semantic Atomization (`arXiv:2605.17304`):** Every compacted semantic atom MUST retain `atom_id`, `type`, `evidence_spans`, `confidence`, `risk`, and `conflict_set`. **High-risk atoms, unresolved conflicts, and low-confidence critical atoms MUST NOT undergo lossy compaction or silent reconciliation.** Large observations MUST be externalized as `artifact_uri + content_hash` for 100% round-trip recoverability.
+- **Normative Budget Utilization Formula (`u`):** Over the active capacity dimensions of `budget_vector` (`token_cap`, `byte_cap`, `entry_cap`) defined in `06-memory-context/context-budget-and-sufficiency.md` §10.1, `u = max(used_tokens / token_cap, used_bytes / byte_cap, used_entries / entry_cap) * 100%`, where `used_tokens` uses the pinned `tokenizer_profile` or the §10.1 deterministic UTF-8 byte upper bound when `tokenizer_profile == UNKNOWN`. `latency_cap` is enforced separately as an execution-time SLA bound and is not folded into context-window capacity utilization `u`. Fail-closed rule: if any active capacity cap `<= 0` or any dimension exceeds `100%` (`u > 100%`), classify deterministically as `L3` (or emit `Insufficient` if mandatory P0 anchors cannot fit).
 - **L0–L3 Budget Degradation State Machine (strictly disjoint intervals on budget utilization `u`):**
   - `L0 (u < 70%)`: Normal append-only Zone 2 operation.
   - `L1 (70% <= u < 82%)`: Tail-zone tool-output externalization slimming (zero Zone 1/2 prefix disruption).
   - `L2 (82% <= u <= 92%)`: Atomic generational compaction (`cache_epoch++`, trading 1 cache-miss turn for 10–30 subsequent high-hit turns); compacted output MUST pass the two-stage `CompactionFidelityValidator` in `06-memory-context/context-budget-and-sufficiency.md` (`COMPACTION_VALIDATION_FAILED` fails closed).
   - `L3 (u > 92%)`: Hard-limit explicit truncation + mandatory Zone 3 injection of `context_integrity_manifest` (`completeness: FULL | COMPACTED | PARTIAL | DEGRADED`, `omitted_segments`, `unresolved_conflicts`, `epistemic_gaps`, `recoverable_handle`), paired with Compression-Aware Abstention (`arXiv:2608.29934`) to block truncation hallucination. Truncated/omitted slices MUST carry `TRUNCATED`/`OMITTED` markers (`context-versioning.md` §14.7) and are forbidden from Full `Applied`. Conformance tests MUST verify deterministic boundary assignment at exact `u = 70%` (`L1`), `u = 82%` (`L2`), and `u = 92%` (`L2`).
+- **Fragment-to-Manifest Completeness Mapping:** Aggregate `context_integrity_manifest.completeness` is derived deterministically from segment states (`FULL | COMPACTED | TRUNCATED | OMITTED` in `context-versioning.md` §14.7): `FULL` iff all segments are `FULL`; `COMPACTED` iff at least one segment is `COMPACTED` and zero are `TRUNCATED`/`OMITTED`; `PARTIAL` iff at least one segment is `TRUNCATED`/`OMITTED` with intact P0 anchors and valid `recoverable_handle`; `DEGRADED` on `L3` hard-limit truncation or unresolved epistemic/conflict gaps requiring Compression-Aware Abstention. Both `PARTIAL` and `DEGRADED` MUST NOT be treated as complete or promoted to Full `Applied`.
