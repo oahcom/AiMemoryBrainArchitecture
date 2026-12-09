@@ -138,7 +138,7 @@ Relation state (proposed, active, superseded, retracted) is distinct. A Relation
 
 ## 7. Memory Versioning
 
-Each committed change creates immutable Memory Version with stable Memory ID, monotonic version number, parent version, change reason/actor, immutable Claim snapshots, provenance references, and content digest.
+Each committed change creates immutable Memory Version with stable Memory ID, monotonic version number, parent version, non-content reason code/policy or an independent payload reference and actor, immutable Claim snapshots, provenance references, and content digest; content-bearing rejection-reason payloads that may be redacted or erased MUST NOT be copied into the immutable Memory Version.
 
 Current-version pointer advances atomically. Lifecycle transitions affecting canonical semantics are represented in version/history or append-only lifecycle event linked to version. Exact storage is Canonical Store-owned.
 
@@ -161,7 +161,7 @@ Context Remove only removes a Context Entry and never invokes this workflow.
 
 ## 9. Inputs, outputs, and collaboration
 
-Inputs: lifecycle command, Memory ID/current version, actor, scope, reason, policy reference, expected state/version, idempotency key.
+Inputs: lifecycle command, Memory ID/current version, actor, scope, reason, policy reference, expected state/version, idempotency key. For any transition carrying a content-bearing payload (including a rejection reason), route the body only to a separate redaction/erasure-capable payload field; do not copy it into the immutable audit envelope, Lifecycle Event, or Memory Version.
 
 Outputs: accepted/rejected transition, lifecycle event/version reference, current state, Forget job reference, structured error. Errors include NOT_FOUND, SCOPE_MISMATCH, PERMISSION_DENIED, INVALID_TRANSITION, STALE_VERSION, MISSING_SUCCESSOR, PROVENANCE_INCOMPLETE, FORGET_IN_PROGRESS, ALREADY_FORGOTTEN, ALREADY_REJECTED, RECOVERY_INTEGRITY_FAILED.
 
@@ -181,7 +181,7 @@ Measure transition latency, conflict rate, dependency graph size, Forget propaga
 
 Acceptance:
 - Invalid transitions reject deterministically.
-- Each transition records actor, reason, time, prior/new state, version.
+- Each transition records actor, a non-content reason code/policy or independent payload reference, time, prior/new state, and version in the immutable audit envelope; any content-bearing rejection-reason payload is stored separately and may be redacted or erased under authorized Forget policy.
 - `Rejected` is terminal and allows only `Rejected -> Forgotten`; all other outgoing edges reject deterministically with `INVALID_TRANSITION`. Its non-content audit envelope (event/transition ID, timestamp, transition metadata, policy/actor references) is immutable and append-only, while the separately stored rejection-reason payload can be redacted/erased by authorized Forget without changing that envelope.
 - `Consolidated` is durably persisted, crash-recoverable, invisible to default Runtime reads, and Fail-Closed on invalid/incomplete recovery.
 - Superseded assets retain history and successor link.

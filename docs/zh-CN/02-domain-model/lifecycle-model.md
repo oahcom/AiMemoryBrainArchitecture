@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-LIFECYCLE-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/lifecycle-model.md)
-- 源版本： 6abf9733d2e55942620136e406b9738dbf342e62
+- 源版本： fdc9e8ff359bcb5976086f94df6c8a5cd0828f50
 - 对应英文：[Memory Lifecycle Model](../../en/02-domain-model/lifecycle-model.md)
 - 状态：状态词汇、职责区分、`Rejected` 终态与 `Consolidated` 持久化阶段为 DECIDED（Phase 1 / `COG-20261209-02`）；保留/物理擦除策略阈值为 OPEN
 - Owner：Domain Model 定义生命周期语义；D 负责 Canonical Memory/Forget 语义及 Fence 顺序；I 负责授权与跨系统治理策略；Memory Lifecycle Manager 仅执行已获授权的 Canonical 状态转换
@@ -152,7 +152,7 @@ Relation 状态（proposed、active、superseded、retracted）也独立存在�
 
 ## 7. Memory Versioning
 
-每次已提交变更都创建不可变 Memory Version，包含稳定 Memory ID、单调版本号、父版本、变更原因/Actor、不可变 Claim Snapshot、Provenance 引用和 Content Digest。
+每次已提交变更都创建不可变 Memory Version，包含稳定 Memory ID、单调版本号、父版本、非内容原因代码/策略或独立负载引用及 Actor、不可变 Claim Snapshot、Provenance 引用和 Content Digest；任何可脱敏/可擦除的含内容拒绝原因负载均不得复制写入不可变 Memory Version。
 
 当前版本指针必须原子推进。影响 Canonical 语义的 Lifecycle 转换，应记录在 Version/History 中，或记录为关联版本的追加式 Lifecycle Event。精确存储机制由 Canonical Store 负责。
 
@@ -175,7 +175,7 @@ Context Remove 只移除 Context Entry，绝不会调用上述 Forget 工作流�
 
 ## 9. 输入、输出与协作
 
-输入：Lifecycle Command、Memory ID/Current Version、Actor、Scope、Reason、Policy Reference、Expected State/Version、Idempotency Key。
+输入：Lifecycle Command、Memory ID/Current Version、Actor、Scope、Reason、Policy Reference、Expected State/Version、Idempotency Key。对于任何携带含内容负载（包括拒绝原因）的转换，正文仅路由至独立的可脱敏/可擦除负载字段；不得复制写入不可变审计信封、Lifecycle Event 或 Memory Version。
 
 输出：接受/拒绝的状态转换、Lifecycle Event/Version 引用、当前状态、Forget Job 引用和结构化错误。错误包括 NOT_FOUND、SCOPE_MISMATCH、PERMISSION_DENIED、INVALID_TRANSITION、STALE_VERSION、MISSING_SUCCESSOR、PROVENANCE_INCOMPLETE、FORGET_IN_PROGRESS、ALREADY_FORGOTTEN、ALREADY_REJECTED、RECOVERY_INTEGRITY_FAILED。
 
@@ -195,7 +195,7 @@ Lifecycle Command 在 Actor + Operation + Target + Key 范围内必须幂等。�
 
 验收：
 - 无效转换必须确定性拒绝。
-- 每次转换都记录 Actor、Reason、Time、前后状态和 Version。
+- 每次转换的不可变审计信封仅记录 Actor、非内容原因代码/策略或独立负载引用、Time、前后状态和 Version；任何含内容的拒绝原因负载均须单独存储，并可按授权 Forget 策略脱敏/擦除。
 - `Rejected` 为终态且仅允许 `Rejected -> Forgotten`；其余全部出边均以 `INVALID_TRANSITION` 确定性拒绝。其非内容审计信封（事件/迁移 ID、时间戳、迁移元数据、策略/执行主体引用）不可变且 append-only；独立存储的拒绝原因负载可由授权 Forget 脱敏/擦除，且不得改变信封。
 - `Consolidated` 为持久化阶段，崩溃可恢复、对默认 Runtime 读取不可见，且在恢复无效或不完整时 Fail-Closed。
 - Superseded 资产保留历史和后继链接。
