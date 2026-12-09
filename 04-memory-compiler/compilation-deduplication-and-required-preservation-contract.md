@@ -47,7 +47,7 @@ document_metadata:
 - Contract ID: MC-DEDUP-001; version: 1.0.0.
 - Authority: the sole Normative SSOT for Layer-04 compile-time candidate deduplication, partition isolation, representative selection, and duplicate lineage.
 - Scope: compiler candidate normalization before Context budget trimming. This contract does not define canonical-memory identity, runtime retrieval, or storage transactions.
-- Conformance: this text freezes the architecture contract. It does not claim that the current Rust implementation conforms; see §10.
+- Conformance: this text freezes the architecture contract. It does not claim that the current Rust implementation conforms; see §9.
 
 ## 1. Authority and precedence
 

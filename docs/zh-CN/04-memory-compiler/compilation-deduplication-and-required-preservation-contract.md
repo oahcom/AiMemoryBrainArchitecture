@@ -43,6 +43,8 @@ document_metadata:
     zh-CN: null
 ---
 # 编译去重与必选条目保留契约
+- Source: [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](../../../04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md)
+- Source revision: 981492c7272f504463b154f402c10f1a62358067
 
 - 契约 ID：MC-DEDUP-001；版本：1.0.0。
 - 权威：Layer-04 编译期候选去重、分区隔离、代表元选择及重复谱系的唯一 Normative SSOT。
