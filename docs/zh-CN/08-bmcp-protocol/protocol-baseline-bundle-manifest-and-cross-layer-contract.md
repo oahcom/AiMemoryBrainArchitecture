@@ -46,7 +46,7 @@ document_metadata:
 # BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- 源版本：fa902c1c71fcab3ad422e6b92ff3a8d4d609ee52
+- 源版本：816de30c41458ec0bebd7f7533326a7924c5feae
 - 英文镜像：[BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract](../../en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁对齐、`Informative` 6→4 投影、`legacy_compat_grant` 机检 Schema 加固与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片元数据降解、E/G/C/H 四层幂等元组投影、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
@@ -147,6 +147,15 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 - **`AE-02-01A-v2` — 规范标识与摘要：** 声明支持 v2 的校验器 MUST 明确识别精确规范标识 `agent-integration/managed-region/v2+range-index` 及其 v2 规范摘要帧。该识别仅适用于 v2，不得改变 v1 标识、摘要帧或接受规则。未声明并实现 v2 支持的校验器 MUST 将此标识拒绝为 `UnknownProfile`。
 - **`AE-02-01B-v2` — 连续受保护区域表示：** 仅对支持 v2 的校验器，以一个连续且获授权的受保护区域字节跨度、一个权威 `RegionSpanManifest` 和一个有序 `EntryOffsetTable` 替代 v1 逐条目物理分片封装表示。v2 校验器 MUST 证明完整区域精确覆盖、字节区间连续且不重叠、渲染字节完全相等，并排除所有受保护/越界区域；v1 物理分片要求保持不变。
 - **`AE-02-01C-v2` — 显式规范兼容性：** 经认证的证明 MUST 将精确 v2 规范标识及其摘要绑定到同一交付尝试和权威快照。只有明确声明支持 v2 且实现 `AE-02-01A-v2`–`AE-02-01D-v2` 的校验器才可接受此规范。未知、缺失、不匹配、未认证或不受支持的规范/摘要组合 MUST 故障闭环；禁止猜测规范、降级或回退到 v1。
+
+**v2 规范摘要的确定性序列化（规范性）：** 所有摘要字段 MUST 恰为表示 SHA-256 的 64 个小写十六进制字符；将摘要纳入另一摘要帧时，`raw_32bytes(digest)` 表示将这 64 个十六进制字符解码为恰好 32 个原始字节。所有长度/计数/偏移整数 MUST 使用无符号大端编码（`uint32_be` 或 `uint64_be`），不得使用其他宽度。以下每个域前缀均为所示的精确 UTF-8 字节序列，并包含末尾 NUL 字节（`\0`）；`||` 表示字节串连接，`sha256(...)` 返回 64 字符的小写十六进制摘要。`protected_region_bytes` 是获授权区域的精确连续字节跨度。`utf8(entry_id_i)` 是条目 ID 未经规范化的精确 UTF-8 编码，其长度按编码后的字节数计算。共享注册表身份 MUST 按以下固定字段顺序序列化：`region_registry_id`、`region_registry_version`、`region_id`、`region_instance_id`；每个值均编码为 UTF-8，并按 `uint32_be(len(utf8(value))) || utf8(value)` 加长度前缀。`region_registry_version` MUST 使用规范的十进制整数字符串（不得有符号或前导零，`0` 除外）。三个摘要字段精确定义如下：
+
+1. `RegionSpanManifest.protected_region_digest`：`sha256("aimba.applied_evidence.v2.region\0" || uint64_be(len(protected_region_bytes)) || protected_region_bytes)`。
+2. `RegionSpanManifest.entry_offset_table_digest`：`sha256("aimba.applied_evidence.v2.offsets\0" || uint32_be(N) || concat_{i=0..N-1}(uint32_be(len(entry_id_i)) || utf8(entry_id_i) || uint64_be(byte_start_i) || uint64_be(byte_end_i)))`，覆盖 `EntryOffsetTable` 中全部 `N` 个有序条目。
+3. `RegionSpanManifest.canonical_v2_digest`：`sha256("aimba.applied_evidence.v2.envelope\0" || uint32_be(len("v2+range-index")) || utf8("v2+range-index") || canonical_registry_identity_bytes || raw_32bytes(protected_region_digest) || raw_32bytes(entry_offset_table_digest))`。
+
+`AE-02-01D-v2` MUST 针对观测到的 `RegionSpanManifest`、完整有序的 `EntryOffsetTable` 以及精确连续的受保护区域字节，确定性地重新计算并验证上述全部三个摘要；任何缺失、格式错误、非规范或不匹配的值均 MUST 故障闭环。上述 v2 帧规则 MUST NOT 改变冻结的 v1 契约或其摘要帧。
+
 - **`AE-02-01D-v2` — 证据等价性与闭环：** `RegionSpanManifest` MUST 为整个区域一次性携带共享注册表身份字段（`region_registry_id`、`region_registry_version`、`region_id`、`region_instance_id`）、区域摘要及受保护区域隔离证明。`EntryOffsetTable` MUST 对每个权威快照条目恰有一条有序记录；对每个索引 `i`，`EntryOffsetTable[i].entry_id == authoritative_snapshot.entries[i].entry_id`，条目 ID MUST 唯一，且字节区间 MUST 在边界内、连续、不重叠并精确覆盖获授权区域。这种单清单加偏移表证明是 v1 重复逐分片注册身份与分片覆盖校验的 v2 等价机制；MUST NOT 将其视为已经按原样满足 v1 `AE-02-01D`。
 
 1. **单区域信封 + 紧凑偏移表：** 权威请求装配器输出单个 `RegionSpanManifest`（`region_registry_id: "agent-integration/context-region-registry"`、`region_registry_version: 1`、`region_id: "brain-managed-memory"`、`region_instance_id`、`region_start_byte`、`region_end_byte`、`entry_count`）与单个有序紧凑四元组表 `EntryOffsetTable`（`(entry_index, entry_id, entry_start_byte, entry_end_byte)`）。
