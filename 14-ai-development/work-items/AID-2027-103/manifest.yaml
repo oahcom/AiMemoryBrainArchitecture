@@ -86,7 +86,7 @@ session_evidence:
     issue_refs:
       - "#3229"
       - "#3220"
-    implementing_ai_session: "gemini-09-security-p0-3229-3220-3149"
+    implementing_ai_session: "6b194938-2cb8-83e8-8963-859471dad407"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-103/prompt-v1.md"
     executed_prompt_sha256: "6aca1e250e7f8203a781f566f91cc4b362c94619111441ba4fc6a7a03ef783cf"
     executed_prompt_bytes: 2972
@@ -126,7 +126,7 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: "gemini-09-security-p0-3229-3220-3149"
+  implementation_identity: "6b194938-2cb8-83e8-8963-859471dad407"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-103/session-evidence.md"

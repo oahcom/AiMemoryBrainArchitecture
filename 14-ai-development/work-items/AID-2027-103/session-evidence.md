@@ -57,7 +57,15 @@ document_metadata:
 - Worker branch: `docs/09-security-p0-3229-3220-3149`
 - Related declared AI-assisted issues: `#3229`, `#3220`
 - Additional architecture coverage: Issue 3149 (not added as a policy-effective issue reference because its AI-assisted declaration is absent).
-- Session identity: `gemini-09-security-p0-3229-3220-3149`
+- Session identity: `6b194938-2cb8-83e8-8963-859471dad407`
+
+## Actual AI input
+
+implementing_ai_session: 6b194938-2cb8-83e8-8963-859471dad407
+
+- Exact executed prompt file: `14-ai-development/work-items/AID-2027-103/prompt-v1.md`
+- Prompt SHA-256: `6aca1e250e7f8203a781f566f91cc4b362c94619111441ba4fc6a7a03ef783cf` (`2972` bytes)
+- Implementing AI session UUID: `6b194938-2cb8-83e8-8963-859471dad407` (completed via Gemini Owner-level orchestrator)
 
 ## Actual prompt snapshot
 
@@ -72,7 +80,9 @@ document_metadata:
 - Three candidate contracts under `09-security-governance/` and byte-identical English mirrors under `docs/en/09-security-governance/`.
 - Three Chinese mirrors under `docs/zh-CN/09-security-governance/`.
 - `MemoryEnvelope`, `RequestCoalescingKey`, JCS vectors, D/I dimension boundaries, key rotation, nonce replay, stateless authorization, and negative acceptance matrices are architecture requirements only.
-- SHA-256 of the D/I canonical JSON vector (computed on the VM using Python): `f4515f48a88907c7d25ed33c09319585773dcaba6830e8348f7c9b8fbcca1f2b`.
+- SHA-256 of the RFC 8785 JCS deterministic test vectors (computed on the VM using Python):
+  - `JCS-UTF16-SORT-01`: `18167b3b8f4a86a26142f49b174e96cdc4652080ca2d9365ef8335e5a5ac7cf1`
+  - `DI-ENVELOPE-JCS-01` `signing_input` (596 bytes): `5c6270c18f502ce8a736517614d74b74338f823170edf6b35c74346099f7ce5c`
 
 ## Verification and limits
 
