@@ -57,7 +57,7 @@ document_metadata:
 **类别审批矩阵（§11）**：法律保留（`Legal + Privacy`）· 备份延迟（`Storage owner + Privacy/Security`）· 外部无响应（`Privacy/Legal + data owner + Security`）· 合规留存（`Legal/Privacy + audit owner`）· 可用性例外（`Service owner + Security`，涉及留存加 `Privacy`）· 外部提供方留存（`Legal/Privacy + Security + product/data owner`）。
 
 **最小状态机与 Fail-Closed 不变量**：
-- **状态迁移**：`Requested -> Approved -> Active -> (Resolved | Expired | Revoked)`。
+- **状态迁移**：`Requested -> Approved -> Active -> (Resolved | Expired | Revoked)`；当 `Active` 例外进入 `Expired` 或 `Revoked` 时，绑定的 Forget 操作原子进入 `Reopened`，仅可通过技术确认（`Resolved`）或经重新审批的 `Requested -> Approved -> Active` 新例外闭环。
 - **到期/吊销原子重开（`I-FGT-10`）**：一旦 `now_utc >= expires_at` 或记录 `Revoked`，`CompletedWithPolicyException` 必须原子回退为 `Reopened`（`Pending` / `Unknown`），需重新获得技术确认或新审批并审计的例外。
 - **严格不等价与互斥规则**：`PolicyException` 永不等价于技术 `Confirmed` 或 `PhysicallyErased`。`PhysicalErasureComplete` 与 `ApprovedRetentionException` 严格互斥（`XOR`）；后者仅可计入 `CompletedWithPolicyException`。不可变/WORM 备份在验证到期或加密擦除前维持 `BackupPending` 或已批 `PolicyException`；离线/`UNKNOWN`/`UNSUPPORTED` 的 H 适配器回执默认保持 `Unknown`，仅在独立审批并登记补偿控制后方可转入 `PolicyException`。
 

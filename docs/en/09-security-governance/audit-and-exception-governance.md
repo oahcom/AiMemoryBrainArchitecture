@@ -57,7 +57,7 @@ Preserves `global-forget-target-inventory-and-completion-evidence.md` §11 as th
 **Class-Specific Approval Matrix (§11)**: Legal hold (`Legal + Privacy`) · Backup delay (`Storage owner + Privacy/Security`) · External non-response (`Privacy/Legal + data owner + Security`) · Regulatory retention (`Legal/Privacy + audit owner`) · Availability exception (`Service owner + Security`, plus `Privacy` if retention involved) · Provider retention (`Legal/Privacy + Security + product/data owner`).
 
 **Minimal State Machine & Fail-Closed Invariants**:
-- **States**: `Requested -> Approved -> Active -> (Resolved | Expired | Revoked)`.
+- **States**: `Requested -> Approved -> Active -> (Resolved | Expired | Revoked)`; on `Expired` or `Revoked`, the bound Forget operation atomically enters `Reopened` and closes only via technical confirmation (`Resolved`) or a freshly approved `Requested -> Approved -> Active` exception.
 - **Atomic Reopen (`I-FGT-10`)**: At `now_utc >= expires_at` or `Revoked`, `CompletedWithPolicyException` MUST atomically transition to `Reopened` (`Pending` / `Unknown`), requiring technical confirmation or a freshly approved, audited exception.
 - **Strict Non-Equivalence & Mutual Exclusivity**: `PolicyException` NEVER maps to technical `Confirmed` or `PhysicallyErased`. `PhysicalErasureComplete` and `ApprovedRetentionException` are strictly mutually exclusive (`XOR`); `ApprovedRetentionException` contributes only to `CompletedWithPolicyException`. Immutable/WORM backups stay `BackupPending` or approved `PolicyException` until verified expiry/crypto-erasure; offline/`UNKNOWN`/`UNSUPPORTED` H adapter ACKs stay `Unknown` until independent approval and compensating controls are registered.
 

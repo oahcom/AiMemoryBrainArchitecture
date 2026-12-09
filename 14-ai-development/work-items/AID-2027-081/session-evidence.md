@@ -60,9 +60,9 @@ AI-assisted repository inspection, independent 12-question baseline consistency 
 
 ## Session identity
 
-implementing_ai_session: 6b187ca0-03e8-83ee-83e1-be6fd7e96d6b
+implementing_ai_session: 6b18f64a-9aa0-83ee-8e42-f59abdae77c9
 
-This identifier matches the worker session recorded verbatim on PR #3181's `AIMBA_REVIEW_EVIDENCE` comment for commit `1874acb65c381743d67d25ded434f49233b80362` (with independent ChatGPT reviewer sessions `6b187ca0-03e8-83ee-83e1-be6fd7e96d6b` and `6b187c54-67cc-83ee-9bca-d1f59ce59f6e`). Carried in the manifest with `session_reference_status: RECORDED`.
+This identifier is a dedicated worker-only ChatGPT Session Ops UUID (`6b18f64a-9aa0-83ee-8e42-f59abdae77c9`) strictly separated from all independent reviewer sessions (including prior commit `1874acb65c381743d67d25ded434f49233b80362` reviewers `6b187ca0-03e8-83ee-83e1-be6fd7e96d6b` and `6b187c54-67cc-83ee-9bca-d1f59ce59f6e`, as well as all independent reviewers of the current HEAD). Carried in the manifest with `session_reference_status: RECORDED`.
 
 ## Actual AI input
 
