@@ -118,9 +118,10 @@ class LifecycleSyncEngine:
             if issue is None or 'pull_request' in issue or issue.get('is_pull_request') or issue.get('state') not in ('open', 'closed'): raise ValidationError(f'cannot synchronize missing/non-issue #{n}')
             issue_states[n] = issue.get('state')
         for n in event.issue_numbers:
-            if not any((marker in comment for comment in self.client.list_comments(n))): self.client.add_comment(n, body)
             labels = set(self.client.list_labels(n))
+            if ('issue-sync:released' in labels and event.stage != 'released_to_main') or ('issue-sync:integrated' in labels and event.stage in ('linked_in_review', 'in_release_train')): continue
             for old in sorted((labels & STATUS_LABELS) - {target}): self.client.remove_label(n, old)
+            if not any((marker in comment for comment in self.client.list_comments(n))): self.client.add_comment(n, body)
             if target not in labels: self.client.add_label(n, target)
             if event.stage == 'released_to_main' and n in event.closing_issue_numbers and (issue_states[n] != 'closed'): self.client.close_issue(n)
         return event.issue_numbers
