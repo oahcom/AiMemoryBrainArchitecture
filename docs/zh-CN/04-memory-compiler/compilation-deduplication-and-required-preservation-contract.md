@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 编译去重与必选条目保留契约
 - Source: [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](../../../04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md)
-- Source revision: f82340b1c90e0df22235e340502a10b6a04401c3
+- Source revision: 05c0e93958d5004c8c9c646445ab6de54b654808
 
 - 契约 ID：MC-DEDUP-001；版本：1.0.0。
 - 权威：Layer-04 编译期候选去重、分区隔离、代表元选择及重复谱系的唯一 Normative SSOT。
@@ -89,11 +89,35 @@ JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、t
 
 **自包含确定性输入投影规则（`aimba:dedup-semantic-digest:v1`）：**
 
-1. **封闭顶层 JCS 对象与字段路径：** JCS 输入 MUST 为封闭的五键 JSON 对象，精确路径为 `$.profile_id`（字符串 `"aimba:dedup-semantic-digest:v1"`）、`$.profile_version`（整数 `1`）、`$.semantic_content`（从适用 Candidate 契约既有字段投影的规范化语义载荷）、`$.trust_taint`（从 Candidate 契约投影的规范化信任/污染属性）与 `$.epistemic_qualifiers`（从 Candidate 契约投影的规范化认知限定词）。排除字段（`required`、`entry_id`、`CompilationPartitionKey` 字段、`source_refs`、`evidence_refs`、`DroppedDuplicate`、不透明 `content_hash` 及 attempt/传输元数据）MUST NOT 出现在任何路径中。
+1. **封闭顶层 JCS 对象与字段路径：** JCS 输入 MUST 为封闭的五键 JSON 对象，精确路径为 `$.profile_id`（字符串 `"aimba:dedup-semantic-digest:v1"`）、`$.profile_version`（整数 `1`）、`$.semantic_content`（从适用 Candidate 契约既有规范化语义载荷投影的封闭对象）、`$.trust_taint`（从 Candidate 契约既有规范化信任/污染属性投影的封闭对象）与 `$.epistemic_qualifiers`（从 Candidate 契约既有规范化认知限定词投影的封闭对象）。排除字段（`required`、`entry_id`、`CompilationPartitionKey` 字段、`source_refs`、`evidence_refs`、`DroppedDuplicate`、不透明 `content_hash` 及 attempt/传输元数据）MUST NOT 出现在任何路径中。
 2. **缺失与 `null` 语义：** 全部五个顶层投影路径 MUST 存在且非 `null`；任一必填路径缺失或为 `null` 时，MUST 在分组前确定性 Fail-Closed 拒绝。对于 `$.semantic_content`、`$.trust_taint` 或 `$.epistemic_qualifiers` 内部的可选子字段，除非适用 Candidate 契约明确定义二者等价，否则省略键 MUST 保持缺省，而显式 `null` MUST 序列化为 JSON `null`（因此缺省与显式 `null` 产生不同摘要）。重复 JSON 键、非有限数值（`NaN`、`±Infinity`）及非法 UTF-8 或未配对代理项 MUST 触发 Fail-Closed 拒绝。
 3. **数组排序规则：** 有序序列（按 Candidate 契约元素顺序具有语义意义）MUST 保留精确元素顺序。无序集合型数组（如污染标签集合或无序限定词/标签集合）MUST 在序列化前先校验、去重，并按各元素 RFC 8785 JCS UTF-8 字节表示的字典序排序。若数组的排序语义（有序序列 vs 无序集合）未声明或存在歧义，编译 MUST 触发 Fail-Closed 拒绝，严禁猜测。
 4. **未知/扩展字段：** 投影 Schema 为严格封闭白名单。任何 `aimba:dedup-semantic-digest:v1` 无法确定性投影的未知、未注册或未映射扩展字段/属性，MUST 在分组前触发确定性 Fail-Closed 拒绝；禁止静默省略、透传或尽力而为的强制转换。
 5. **版本绑定与 Fail-Closed 拒绝：** `profile_id` 与 `profile_version` MUST 在持久化摘要元数据、域分离哈希前缀（`UTF8("aimba:dedup-semantic-digest:v1") || 0x00`）与 JCS 对象（`$.profile_id`、`$.profile_version`）三处完全一致。任何不匹配、缺失、未注册或不受支持的 Profile ID/version MUST 在分组前确定性 Fail-Closed 拒绝。
+
+**冻结的叶子级 JCS 键名映射表（`aimba:dedup-semantic-digest:v1`，仅内联投影，不新建外部 Schema 文件）：**
+
+为保证跨独立实现产生字节级一致的摘要，上述三个嵌套投影对象 MUST 严格使用以下封闭白名单 `snake_case` 叶子键名、值类型与规范化规则：
+
+| JCS 路径 | 必填/可选 | 类型与规范化规则 | 缺失 / `null` 与排序规则 |
+|---|---|---|---|
+| `$.profile_id` | 必填 | UTF-8 字符串，精确字面量 `"aimba:dedup-semantic-digest:v1"` | 必须存在且非 `null`；不匹配则 Fail-Closed 拒绝。 |
+| `$.profile_version` | 必填 | JSON 整数，精确字面量 `1` | 必须存在且非 `null`；不匹配则 Fail-Closed 拒绝。 |
+| `$.semantic_content` | 必填 | 封闭 JSON 对象（仅允许下述白名单叶子键） | 必须存在且非 `null`；未知叶子键 Fail-Closed 拒绝。 |
+| `$.semantic_content.content_kind` | 必填 | UTF-8 NFC 字符串（已注册的候选内容类型枚举） | 必须存在、非空且非 `null`。 |
+| `$.semantic_content.canonical_text` | 必填 | UTF-8 NFC 字符串（规范化语义文本；无未配对代理项） | 必须存在且非 `null`（仅在 `content_kind` 允许时可为空串 `""`）。 |
+| `$.semantic_content.subject_ref` | 可选 | UTF-8 NFC 字符串（类型化主体标识） | 缺失时省略该键；显式 `null` 序列化为 `null`（与省略区分）。 |
+| `$.semantic_content.predicate` | 可选 | UTF-8 NFC 字符串（类型化谓词标识） | 缺失时省略该键；显式 `null` 序列化为 `null`。 |
+| `$.semantic_content.object_value` | 可选 | UTF-8 NFC 字符串、布尔值、RFC 8785 有限数值或封闭 JSON 值（禁止 `NaN`/`±Infinity` 及重复键） | 缺失时省略该键；显式 `null` 序列化为 `null`；有序序列保留顺序，排序语义未声明的无序集合 Fail-Closed 拒绝。 |
+| `$.trust_taint` | 必填 | 封闭 JSON 对象（仅允许下述白名单叶子键） | 必须存在且非 `null`；未知叶子键 Fail-Closed 拒绝。 |
+| `$.trust_taint.trust_level` | 必填 | UTF-8 NFC 字符串（已注册的信任等级枚举） | 必须存在、非空且非 `null`。 |
+| `$.trust_taint.taint_tags` | 必填 | 唯一 UTF-8 NFC 字符串组成的 JSON 数组 | 必须存在且非 `null`（无污染时为 `[]`）；须去重并按 UTF-8 码点（RFC 8785 JCS UTF-8 字节）升序字典序排列。 |
+| `$.trust_taint.source_class` | 必填 | UTF-8 NFC 字符串（已注册的来源类别枚举） | 必须存在、非空且非 `null`。 |
+| `$.epistemic_qualifiers` | 必填 | 封闭 JSON 对象（仅允许下述白名单叶子键） | 必须存在且非 `null`；未知叶子键 Fail-Closed 拒绝。 |
+| `$.epistemic_qualifiers.epistemic_status` | 必填 | UTF-8 NFC 字符串（已注册的认知状态枚举） | 必须存在、非空且非 `null`。 |
+| `$.epistemic_qualifiers.confidence_bps` | 必填 | 区间 `0..=10000` 内的 JSON 整数（基点表示，消除浮点漂移） | 必须存在且非 `null`；小数、非整数或越界值 Fail-Closed 拒绝。 |
+| `$.epistemic_qualifiers.valid_from_rfc3339_utc` | 可选 | 规范 RFC 3339 UTC 格式的 UTF-8 字符串（`YYYY-MM-DDTHH:MM:SSZ`，或去除末尾零的亚秒格式并强制使用 `Z` 后缀；禁止数字时区偏移） | 缺失时省略该键；显式 `null` 序列化为 `null`；非 UTC 或不可解析时间戳 Fail-Closed 拒绝。 |
+| `$.epistemic_qualifiers.valid_until_rfc3339_utc` | 可选 | 规范 RFC 3339 UTC 格式的 UTF-8 字符串（`YYYY-MM-DDTHH:MM:SSZ` / 去除末尾零的亚秒 `Z` 格式） | 缺失时省略该键；显式 `null` 序列化为 `null`；若起止时间均存在且 `valid_until_rfc3339_utc < valid_from_rfc3339_utc`，Fail-Closed 拒绝。 |
 
 本节仅收敛 `04-memory-compiler/decision-change-log.md:434`（`OPEN-REC-02`）中的 Layer-04 规范语义摘要/规范化 Profile 部分。B/H/I 类型化身份与 `Scope` 线协议/线格式序列化仍由 B/H/I 负责并继续在该 OPEN 项下跟踪；本契约不关闭或重新定义这些事项。
 

@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执验证闭环契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: e4c4fc3f4d3454fbe5f37c969b50f249153d6614
+- Source revision: 483fb72d767fe695e0efbd08521448b2cc514142
 
 
 - 契约 ID：H-IDEMPOTENCY-SSOT-001；版本：1.0.0。
@@ -154,11 +154,35 @@ Digest MUST 排除不改变逻辑操作的纯传输或 attempt 局部字段：At
 
 ### 5.1 规范请求摘要 Profile 与版本兼容
 
-Layer-04 是本文请求载荷摘要 Profile 的唯一规范权威及注册权威。注册的 Profile ID 为 `aimba:idempotency-request-digest:v1`，Profile version 为 `1`。规范化 MUST 使用 RFC 8785 JSON Canonicalization Scheme（JCS）；规范表示是 JCS 的精确输出，并编码为 UTF-8 字节。摘要 MUST 按 `SHA-256(UTF8("aimba:idempotency-request-digest:v1") || 0x00 || canonical_bytes)` 计算，并以小写十六进制表示。显式 NUL 分隔字节属于域分离哈希输入。JCS 输入 MUST 精确包含 §5 列出的语义覆盖字段，包括已注册规范化/digest Profile 标识及版本；不得加入被排除的传输/attempt 局部字段。
+本 Draft / Candidate companion 提出此处所述的请求载荷摘要 Profile；除非并直到满足 §1 所述的批准、会签、整合与批准确认条件，否则该 Profile 不构成已生效的规范权威或注册项。其注册的 Profile ID 为 `aimba:idempotency-request-digest:v1`，Profile version 为 `1`。规范化 MUST 使用 RFC 8785 JSON Canonicalization Scheme（JCS）；规范表示是 JCS 的精确输出，并编码为 UTF-8 字节。摘要 MUST 按 `SHA-256(UTF8("aimba:idempotency-request-digest:v1") || 0x00 || canonical_bytes)` 计算，并以小写十六进制表示。显式 NUL 分隔字节属于域分离哈希输入。JCS 输入 MUST 精确包含 §5 列出的语义覆盖字段，包括已注册规范化/digest Profile 标识及版本；不得加入被排除的传输/attempt 局部字段。
 
 每个 payload digest MUST 将摘要 Profile ID 与 version 持久化在摘要旁，并由不可变回执绑定。它们不同于六字段 `HIdempotencyIdentity.key_profile`，也不同于 Layer-09 `crypto_profile_id`。Layer-04 仅拥有此载荷规范化/摘要 Profile；Layer-09 `crypto_profile_id` 仍仅是 §1.1 所述的签名/密钥/信任 Profile 解析器，MUST NOT 替代本请求摘要 Profile，也不对其拥有规范权威。
 
 摘要 Profile ID/version 缺失、未注册或不受支持时，MUST 在任何幂等 Ledger 读写之前确定性 Fail-Closed 拒绝。禁止隐式默认、历史回退、猜测 Profile 或静默重新规范化。不同 Profile ID 或 version 产生的摘要永不判等，即使解码后的语义值看似相同。Profile 演进必须采用增补方式：每个新版本 MUST 具有独立的带版本定义，且 MUST NOT 改变既有版本的解释。既有持久化回执 MUST 使用其摘要所记录的精确 Profile ID/version 继续验证；验证方 MUST 保留所需版本支持。若记录版本缺失、未注册或不受支持，验证 MUST 确定性拒绝/隔离，MUST NOT 使用当前版本重新解释摘要。语义请求发生变化时，仍必须按上文要求使用新的 caller key。
+
+**冻结的顶层与叶子级 JCS 键名映射表（`aimba:idempotency-request-digest:v1`，仅内联投影，不新建外部 Schema 文件）：**
+
+为保证跨独立实现产生字节级一致的请求摘要，§5 所列每一项输入字段 MUST 严格映射至以下封闭 `snake_case` JCS 键名、值类型、数组排序及缺失/`null` 规则：
+
+| §5 输入字段 | JCS 路径 | 必填/可选 | 类型与规范化规则 | 缺失 / `null` 与排序规则 |
+|---|---|---|---|---|
+| 已注册摘要 Profile ID | `$.profile_id` | 必填 | UTF-8 字符串，精确字面量 `"aimba:idempotency-request-digest:v1"` | 必须存在且非 `null`；须与哈希前缀及持久化回执元数据一致，否则 Fail-Closed 拒绝。 |
+| 已注册摘要 Profile 版本 | `$.profile_version` | 必填 | JSON 整数，精确字面量 `1` | 必须存在且非 `null`；不匹配则 Fail-Closed 拒绝。 |
+| 协议域 | `$.protocol_domain` | 必填 | UTF-8 NFC 字符串（已注册 BMCP 协议域） | 必须存在、非空且非 `null`。 |
+| 操作类型 | `$.operation_kind` | 必填 | UTF-8 NFC 字符串（已注册 `operation_family` 枚举） | 必须存在、非空且非 `null`。 |
+| 规范权威引用 | `$.authority_ref` | 必填 | 封闭 JSON 对象，精确叶子键：`authenticated_issuer`（UTF-8 NFC 字符串）、`principal`（UTF-8 NFC 字符串）、`producer_identity`（UTF-8 NFC 字符串）、`tool_ref`（按 §2 要求的精确规范 NFC `ToolRef` 字符串，1–256 字节）、`security_domain`（UTF-8 NFC 字符串） | 全部 5 个叶子键 MUST 存在、非空且非 `null`；未知叶子键 Fail-Closed 拒绝。 |
+| 规范租户与作用域命名空间引用 | `$.tenant_or_scope_ref` | 必填 | 封闭 JSON 对象，精确叶子键：`tenant_id`（UTF-8 NFC 字符串）与 `canonical_scope_set`（唯一规范类型化作用域字符串组成的 JSON 数组） | 两个叶子键 MUST 存在且非 `null`；`canonical_scope_set` MUST 经校验、非空、去重并按 UTF-8 码点（RFC 8785 JCS UTF-8 字节）升序字典序排列。 |
+| 规范目标/资源标识 | `$.target_resource_ref` | 必填 | UTF-8 NFC 字符串（规范类型化资源/目标标识） | 必须存在、非空且非 `null`。 |
+| 操作方法 | `$.operation_method` | 必填 | UTF-8 NFC 字符串（已注册规范方法标识） | 必须存在、非空且非 `null`。 |
+| Schema / API 版本 | `$.schema_api_version` | 必填 | UTF-8 NFC 字符串（影响解释的规范 Schema/API 版本） | 必须存在、非空且非 `null`。 |
+| Content-Type | `$.content_type` | 必填 | UTF-8 ASCII 小写规范媒体类型（若含参数则按小写参数名排序，无多余空白） | 必须存在、非空且非 `null`。 |
+| 规范语义请求体 | `$.semantic_request_body` | 必填 | 承载所有影响效果字段的封闭 JSON 对象/值，遵循 RFC 8785 JCS（UTF-8 NFC 字符串、仅限有限数值、无重复键、无未配对代理项） | 必须存在且非 `null`；有序序列保留元素顺序，无序集合型数组去重并按 RFC 8785 JCS UTF-8 字节序排序；未声明/有歧义的数组排序语义或未知扩展字段 Fail-Closed 拒绝。 |
+| 语义前置条件 | `$.semantic_preconditions` | 可选 | 封闭 JSON 对象，可选叶子键：`expected_revision`（非负 JSON 整数）、`conditional_version`（UTF-8 NFC 字符串）、`compare_and_set_value`（UTF-8 NFC 字符串或 RFC 8785 JSON 值） | 未提供时省略 `$.semantic_preconditions`（或对应缺失叶子键）；显式 `null` 序列化为 JSON `null`（与省略区分）；未知叶子键 Fail-Closed 拒绝。 |
+| 策略相关选项 | `$.policy_options` | 可选 | 已注册且影响效果的 `snake_case` 选项键构成的封闭 JSON 对象（UTF-8 NFC 字符串、布尔值、整数，或去重并按 UTF-8 码点排序的字符串集合数组） | 未提供时省略 `$.policy_options`；显式 `null` 序列化为 JSON `null`（与省略区分）；未知或未注册选项键 Fail-Closed 拒绝。 |
+
+- **封闭 Schema 与排除字段：** 顶层 JCS 对象严格采用白名单（仅上述 13 个键）。纯传输/attempt 局部字段（`attempt_id`、`retry_count`、`connection_id`、`session_id`、`trace_id`、`span_id`、`arrival_timestamp`、`network_address`、Header 顺序、传输 framing）及任意深度的未知/未注册键 MUST 触发访问 Ledger 前的 Fail-Closed 拒绝（Ledger 写入为零）。
+- **缺失与 `null` 及序列化卫生：** 所有`必填`路径 MUST 存在且非 `null`。对于`可选`路径，省略键 MUST 保持缺省，而显式 `null` MUST 序列化为 JSON `null`（产生不同摘要）。重复 JSON 对象键、非有限数值（`NaN`、`±Infinity`）、非法 UTF-8 或未配对代理项 MUST 在访问 Ledger 前触发 Fail-Closed 拒绝。
+- **Profile 与元数据绑定：** `$.profile_id` 与 `$.profile_version` MUST 与域分离哈希前缀（`UTF8("aimba:idempotency-request-digest:v1") || 0x00`）及持久化回执元数据完全一致；任何不匹配 MUST 在访问 Ledger 前 Fail-Closed 拒绝。
 
 本节仅收敛 `04-memory-compiler/decision-change-log.md:434`（`OPEN-REC-02`）中的 Layer-04 规范语义/请求摘要与规范化 Profile 部分。B/H/I 类型化身份与 `Scope` 线协议/线格式序列化仍由 B/H/I 负责并继续在该 OPEN 项下跟踪；§2 的六字段身份映射不表示冻结了它们的外部序列化。
 
