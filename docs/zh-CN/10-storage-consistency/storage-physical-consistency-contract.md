@@ -148,7 +148,7 @@ document_metadata:
 
 **DM-14 归档覆盖优先级与唯一状态机指针：** 指定 `04-memory-compiler/compiler-state-and-producer-admission.md` §2 为唯一权威编译与发布状态机指针，并指定本 §2.4 为权威的物理 `Prepare-Hidden` 可见性与崩溃恢复裁决契约。二者共同覆盖 DM-14 冻结历史归档（`04-memory-compiler/phase-*.md`）中任何历史或分歧的状态/可见性表述；上述冻结归档仅作为只读兼容性参考保留，MUST NOT 定义独立状态转换系统或覆盖本现行契约。
 
-**边界适用范围与相邻 Owner 闭合：** 上述五方边界（`Owner D / E / F / I / Storage`）仅界定存储物理一致性及 `Prepare-Hidden` 核心路径的职责，MUST NOT 被解释为覆盖全部上游与下游 Owner 的完整职责矩阵。依据本文件 §2.2，**Owner G 独立拥有 `ContextVersion`、`Delivery intent`、`Delivery-state projection` 与 `Applied decision` 的权威**。**Owner F 仅负责只读下游索引与检索投影**；F MUST NOT 替代、吞并或裁决 Owner G 在 delivery 侧的隐藏与可见性决定。**Owner C 对 visibility/recovery 裁决表的参与，依据 Issue #2914 仍处于 pending / unclaimed 状态**；在该 Issue 明确作出裁决前，MUST NOT 默认视为已 accepted，也 MUST NOT 被静默排除。
+**边界适用范围与相邻 Owner 闭合：** 上述五方边界（`Owner D / E / F / I / Storage`）仅界定存储物理一致性及 `Prepare-Hidden` 核心路径的职责，MUST NOT 被解释为覆盖全部上游与下游 Owner 的完整职责矩阵。依据本文件 §2.2，**Owner G 独立拥有 `ContextVersion`、`Delivery intent`、`Delivery-state projection` 与 `Applied decision` 的权威**。**Owner F 仅负责只读下游索引与检索投影**；F MUST NOT 替代、吞并或裁决 Owner G 在 delivery 侧的隐藏与可见性决定。**Owner C 对 visibility/recovery 裁决表的参与，依据 Issue #2914 仍处于 pending / unclaimed 状态**；在该 Issue 明确作出裁决前，MUST NOT 默认视为已 accepted，也不得被静默排除。
 
 ## 3. WAL、检查点与崩溃恢复
 
