@@ -79,6 +79,12 @@ implementing_ai_session: b00946d5-f7ba-4146-9577-767c98a2b058
 - Claimed `AID-2027-099` via `scripts/ci/claim_work_item.py` (A authority `refs/heads/aid-claims/AID-2027-099` and B projection `refs/heads/work-item-claims`), without modifying shared `14-ai-development/work-items/INDEX.md`.
 - Registered `14-ai-development/work-items/AID-2027-099/manifest.yaml`, `14-ai-development/work-items/AID-2027-099/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-099/session-evidence.md`.
 
+## Rebase provenance
+
+- Rebased onto `origin/release/2026-12-09` (`a38ed33661290c64e0145e74701d52c7dddd651d`) on `2026-12-09` preserving original frozen baseline `defe85172ef9e95e6fb525b3d023ea0a6f6c3924` and all 9 scoped files (0 Rust files touched).
+- Immutable claim binding verified on origin: `refs/heads/aid-claim-events/AID-2027-099/20261209T124619Z-77c97040acdc` (`event_type: PR_BOUND`, `related_pr: 3237`, `issue_number: 3236`).
+- Pre-push cross-review completed via ChatGPT `acct6` session `6b1950cd-4bb8-83ee-b71c-9b424896253d` (`CONDITIONAL GO` satisfied by recording `rebase_base_sha` and rebase provenance).
+
 ## Acceptance boundary
 
 Informative provenance record only. Does not constitute Owner approval, independent review, or merge authorization.
