@@ -55,7 +55,9 @@ document_metadata:
 
 ## Session identity
 
-implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
+implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+
+- Provenance note: Original authoring session identifier was not exposed by the execution platform (`session_reference_status: NOT_RECORDED`). A previously recorded unrelated session UUID was removed during pre-merge evidence remediation.
 
 ## Work item and frozen baseline
 
@@ -72,11 +74,12 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 - Prompt SHA-256: `db9781423218b876906376438146738359aa37741a83937dafe198db34e78d6c`
 - Prompt bytes: `956`
 - Prompt Git blob SHA: `7e1a578d6dc699c60abce062b961be85a15ba69e`
-- Prompt provenance: `NOT_VERIFIED` (reconstructed task prompt snapshot recorded at evidence-registration time).
+- Prompt provenance: `NOT_VERIFIED` (reconstructed initial authoring prompt snapshot recorded at evidence-registration time).
+- Scope evolution note: `prompt-v1.md` captures the initial reconstructed authoring prompt before P1 remediation; subsequent commits (`3072b6b`, `d228b88`, `fee6845`) intentionally omitted `14-ai-development/work-items/INDEX.md` per release-train isolation policy and added `02-domain-model/core-entities.md` (with `docs/en/` and `docs/zh-CN/` mirrors) to keep `Memory.lifecycle_state` synchronized.
 
 ## AI-visible output
 
-- Updated `02-domain-model/lifecycle-model.md`, `02-domain-model/relationships-and-provenance.md`, `docs/en/02-domain-model/lifecycle-model.md`, `docs/en/02-domain-model/relationships-and-provenance.md`, `docs/zh-CN/02-domain-model/lifecycle-model.md`, `docs/zh-CN/02-domain-model/relationships-and-provenance.md`, and `14-ai-development/work-items/AID-2026-345/carrier-data.yaml` (commits `60a5b2c64`, `c2ee64423`, `eaae98bfd`, `7083866fd`).
+- Updated `02-domain-model/core-entities.md`, `docs/en/02-domain-model/core-entities.md`, `docs/zh-CN/02-domain-model/core-entities.md`, `02-domain-model/lifecycle-model.md`, `02-domain-model/relationships-and-provenance.md`, `docs/en/02-domain-model/lifecycle-model.md`, `docs/en/02-domain-model/relationships-and-provenance.md`, `docs/zh-CN/02-domain-model/lifecycle-model.md`, `docs/zh-CN/02-domain-model/relationships-and-provenance.md`, and `14-ai-development/work-items/AID-2026-345/carrier-data.yaml` (`14-ai-development/work-items/INDEX.md` intentionally untouched).
 - Claimed `AID-2027-085` via `scripts/ci/claim_work_item.py` (A authority `refs/heads/aid-claims/AID-2027-085` and B projection `refs/heads/work-item-claims`).
 - Registered `14-ai-development/work-items/AID-2027-085/manifest.yaml`, `14-ai-development/work-items/AID-2027-085/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-085/session-evidence.md`.
 
