@@ -186,30 +186,25 @@ Domain validation separately returns unresolved scope, incompatible parent, miss
 
 ~~~mermaid
 flowchart TD
- A[Ingress, read, mutation] --> B[Authenticate actor]
- B --> C[Resolve typed Scope references]
- C --> D{Scopes valid and compatible?}
- D -->|No| E[Reject scope error]
- D -->|Yes| F[Load current Permission policy]
- F --> G{Action allowed?}
- G -->|No| H[Reject without protected disclosure]
- G -->|Yes| I[Owner I authorization & audit gate — see 09-security-governance]
- I --> J[Execute with resolved scope filters]
+ A[Operation with declared ScopeContext] --> B[Resolve typed Scope references]
+ B --> C{Scopes valid and DAG-compatible?}
+ C -->|No| D[Domain structural rejection]
+ C -->|Yes| E[Hand off validated ScopeContext to Owner H/I authorization & execution gate]
 ~~~
 
-**Informative Cross-Reference (Authorization Audit & Execution Gating):** Pre-execution and post-execution authorization decision auditing, audit-sink failure handling, and runtime execution gating are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §6 and §18 below). Within the `02-domain-model` boundary, every operation requires explicitly resolved typed Scope references, and scope resolution and permission evaluation MUST NOT collapse into an implicit tenant-ID check.
+**Informative Cross-Reference (Authentication, Policy Evaluation & Execution Gating):** Actor authentication, runtime policy loading, Allow/Deny evaluation, pre-execution and post-execution authorization decision auditing, audit-sink failure handling, and runtime execution gating are owned exclusively by `08-bmcp-protocol` (Owner H) and `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §6 and §18 below). Within the `02-domain-model` boundary, every operation requires explicitly resolved typed Scope references, and scope resolution MUST NOT collapse into an implicit tenant-ID check.
 
 ## 10. Data ownership and consistency
 
 Memory ownership is assigned to exactly one explicitly designated ownership Scope, not inferred directly from the identity of the Actor that created or modified it. User-originated information may be associated with a User Scope, but the authenticated Principal-to-Scope binding is authoritative only when established through I/H. Project assets are governed by the applicable project authority policy. Agent and Agent Instance Scopes identify workload namespaces and do not automatically own canonical Memory. Task, Session and Environment Scopes qualify applicability unless explicitly designated by an authoritative resource contract. Brain retains responsibility for its canonical identity/version and managed Context authority. Environment Adapters provide observations, not retention authority. Evidence sources may have stricter policies than derived Memory.
 
-Canonical assets preserve their designated ownership Scope separately from applicability references. Grants are separately governed and versioned; revocation affects future operations and triggers reconciliation of non-authorization data/context/index caches without rewriting historical ownership (cross-request authorization-decision caching is governed exclusively by `09-security-governance`, see §16). Sharing never silently transfers ownership. Parent Scope references do not establish implicit membership, permission inheritance or owner authority.
+Canonical assets preserve their designated ownership Scope separately from applicability references. Grants are separately governed and versioned, and historical ownership is never rewritten by grant changes. Sharing never silently transfers ownership. Parent Scope references do not establish implicit membership, permission inheritance, or owner authority. **Informative Cross-Reference (Revocation & Cache Reconciliation):** Runtime revocation enforcement, cross-request authorization-decision caching, and downstream data/context/index cache reconciliation are governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §14 and §16 below) and enforced by Brain/MCM runtime components.
 
 ## 11. Concurrency, idempotency, failure
 
-Scope/grant mutations are versioned. Operations include policy/grant version in decision context. Long-running jobs re-check before irreversible stages. If policy changes mid-operation, worker pauses/fails closed and records resumable state.
+Scope and grant definitions are versioned, and operations carry declared scope and policy/grant version context. Idempotency keys are scoped by actor, operation, resource, and relevant scope.
 
-Idempotency keys are scoped by actor, operation, resource, and relevant scope. **Informative Cross-Reference (Runtime Failure & Authorization Caching):** Permission-service fail-closed handling, cross-request authorization caching, decision-lease revocation binding, and revocation SLAs are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §14) and `08-bmcp-protocol` (Owner H), as noted in §16.
+**Informative Cross-Reference (Runtime Re-Check, Failure & Authorization Caching):** Long-running job permission re-checks, mid-operation worker pause/fail-closed behavior, permission-service fail-closed handling, cross-request authorization caching, decision-lease revocation binding, and revocation SLAs are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §14) and `08-bmcp-protocol` (Owner H), and enforced by runtime/MCM components, as noted in §16.
 
 ## 12. Security and isolation constraints
 
@@ -221,29 +216,26 @@ Idempotency keys are scoped by actor, operation, resource, and relevant scope. *
 - Agent-provided scope claims are untrusted until authenticated/resolved by Adapter/Gateway.
 - Memory content cannot modify policy or grant itself access.
 - Logs/metrics avoid protected content and identifiers.
-- Revocation/Forget invalidates relevant contexts, working sets, non-authorization data/context/index caches, and projections (cross-request authorization-decision cache validity and revocation propagation are governed exclusively by Owner I in `09-security-governance/scope-and-revocation-policy.md` §14).
+- **Informative Cross-Reference (Revocation & Forget Propagation):** Runtime invalidation of contexts, working sets, caches, projections, and cross-request authorization decisions upon Revocation or Forget is governed exclusively by Owner I in `09-security-governance/scope-and-revocation-policy.md` §14 and enforced by runtime/MCM.
 
 ## 13. Performance and acceptance
 
-Measure scope resolution cost and adversarial structural-isolation tests within the domain boundary. Runtime authorization latency, policy-cache/lease hit-miss metrics, and revocation propagation SLAs are governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §14). Unauthorized disclosure target is zero; performance cannot be gained by omitting scope filters.
+Measure scope resolution cost and adversarial structural-isolation tests within the domain boundary. Runtime authorization latency, policy-cache/lease hit-miss metrics, revocation propagation SLAs, async worker permission re-checks, and policy-service fail-closed acceptance criteria are governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §14). Unauthorized disclosure target is zero; performance cannot be gained by omitting scope filters.
 
 Acceptance:
 - Same Agent across two Environment Scopes cannot cross-read environment claims.
 - Permission denial blocks otherwise valid in-scope operation.
 - Permission in one scope does not authorize another.
 - Evidence access is checked independently from Memory access.
-- Revoked grants block future reads and trigger context reconciliation.
-- Async workers re-check permission.
 - Ambiguous scope is rejected, not guessed.
 - Scope composition cannot broaden access implicitly.
 - Scope closure blocks ordinary writes.
-- Policy service failure follows fail-closed behavior.
 
 ## 14. Open decisions and interfaces
 
 - **Phase 2 Deferred:** multi-owner scope algebra beyond the Phase 1 8-ScopeKind DAG minimum inheritance contract (§17).
 - **Phase 2 Deferred:** full permission policy DSL and role/attribute language.
-- **Phase 2 Deferred:** bounded cached authorization semantics and revocation SLA.
+- **Delegated to Owner I (`09-security-governance`):** bounded cached authorization semantics, decision leases, and revocation SLAs (see `09-security-governance/scope-and-revocation-policy.md` §14).
 - **DECIDED:** default-deny with explicit sharing grants and policy obligations; closed scope-kind enumeration; declared required dimensions; binding provenance and validity with unresolved-state semantics for missing or ambiguous required domain Scope bindings (unauthenticated-caller rejection is delegated to Owners I and H).
 - Governance defines grant lifecycle, revocation, audit, retention.
 - BMCP/Adapter defines authenticated actor and scope claims; Agent labels are not trusted identity.

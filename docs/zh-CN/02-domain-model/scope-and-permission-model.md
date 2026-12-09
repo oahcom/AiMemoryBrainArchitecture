@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：d5523ee25cb26ad8abbb89d2ba0afd83e5ff2810
+- 源版本：e8793d2bc50b085e626af234b154b12f1831cbce
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
@@ -191,30 +191,25 @@ Domain Validation 另行返回 Scope 未解析、父级不兼容、缺少 Enviro
 
 ```mermaid
 flowchart TD
- A[Ingress、读取、修改] --> B[认证 Actor]
- B --> C[解析类型化 Scope 引用]
- C --> D{Scope 是否有效且兼容？}
- D -->|否| E[拒绝并返回 Scope 错误]
- D -->|是| F[加载当前 Permission Policy]
- F --> G{是否允许该 Action？}
- G -->|否| H[拒绝且不泄露受保护信息]
- G -->|是| I[Owner I 授权与审计门禁 — 参见 09-security-governance]
- I --> J[基于已解析 Scope 过滤执行]
+ A[携带显式 ScopeContext 的操作] --> B[解析类型化 Scope 引用]
+ B --> C{Scope 是否有效且满足 DAG 兼容？}
+ C -->|否| D[领域结构性拒绝]
+ C -->|是| E[将已校验 ScopeContext 移交 Owner H/I 授权与执行门禁]
 ```
 
-**信息性交叉引用（授权审计与执行门禁）：** 执行前与执行后授权决策审计、审计 Sink 失败处置及运行时执行门禁均独占归属于 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §6 及下文 §18）。在 `02-domain-model` 边界内，所有操作均需显式解析类型化 Scope 引用，且 Scope 解析与 Permission 评估 MUST NOT 简化为隐式 Tenant ID 检查。
+**信息性交叉引用（认证、策略评估与执行门禁）：** Actor 认证、运行时策略加载、Allow/Deny 评估、执行前与执行后授权决策审计、审计 Sink 失败处置及运行时执行门禁均独占归属于 `08-bmcp-protocol`（Owner H）与 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §6 及下文 §18）。在 `02-domain-model` 边界内，所有操作均需显式解析类型化 Scope 引用，且 Scope 解析 MUST NOT 简化为隐式 Tenant ID 检查。
 
 ## 10. 数据所有权与一致性
 
 Memory 的所有权必须归属于一个明确指定的所有权 Scope，不得直接根据创建或修改它的 Actor 身份推断。用户来源信息可以关联到 User Scope，但只有通过 I/H 建立的已认证 Principal-to-Scope 绑定才具有权威性。Project 资产由适用的项目权威策略治理。Agent 和 Agent Instance Scope 标识 Workload 命名空间，不会自动拥有规范 Memory。Task、Session 和 Environment Scope 用于限定适用性，除非权威资源契约明确指定其所有权角色。Brain 继续负责其规范身份/版本和受管 Context 权威。Environment Adapter 提供观察，不提供保留策略权威。Evidence 来源的策略可以比派生 Memory 更严格。
 
-规范资产必须分别保留指定的所有权 Scope 和适用性引用。Grant 由 Governance 独立治理并带有版本；撤销影响未来操作，并触发非授权数据/上下文/索引缓存（non-authorization data/context/index caches）的协调，但不得改写历史所有权（跨请求授权决策缓存由 `09-security-governance` 独占治理，参见 §16）。共享不得静默转移所有权。父 Scope 引用不建立隐式成员资格、Permission 继承或所有者权威。
+规范资产必须分别保留指定的所有权 Scope 和适用性引用。Grant 由 Governance 独立治理并带有版本，Grant 变更不得改写历史所有权。共享不得静默转移所有权。父 Scope 引用不建立隐式成员资格、Permission 继承或所有者权威。**信息性交叉引用（撤销与缓存协调）：** 运行时撤销执行、跨请求授权决策缓存及下游数据/上下文/索引缓存协调均由 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §14 及下文 §16）独占治理，并由 Brain/MCM 运行时组件执行。
 
 ## 11. 并发、幂等与故障
 
-Scope/Grant 修改必须带版本。操作的决策上下文包含 Policy/Grant Version。长时间运行任务在不可逆阶段前重新检查。如果操作期间策略变化，Worker 必须暂停或 Fail-closed，并记录可恢复状态。
+Scope 与 Grant 定义均带版本，操作携带显式声明的 Scope 与 Policy/Grant 版本上下文。Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。
 
-Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。**信息性交叉引用（运行时故障与授权缓存）：** Permission Service 的 fail-closed 处置、跨请求授权缓存、决策租约撤销绑定及撤销 SLA 均独占归属于 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §14）与 `08-bmcp-protocol`（Owner H），详见 §16。
+**信息性交叉引用（运行时复检、故障与授权缓存）：** 长时间运行任务的权限复检、操作期间策略变更时的 Worker 暂停/Fail-closed 处置、Permission Service 的 fail-closed 处置、跨请求授权缓存、决策租约撤销绑定及撤销 SLA 均独占归属于 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §14）与 `08-bmcp-protocol`（Owner H），并由运行时/MCM 组件执行，详见 §16。
 
 ## 12. 安全与隔离约束
 
@@ -226,29 +221,26 @@ Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定
 - Agent 提供的 Scope 声明在 Adapter/Gateway 认证并解析之前均不可信。
 - Memory 内容不能修改 Policy 或自行授予访问权。
 - 日志/指标不得包含受保护内容和标识符。
-- 撤销/Forget 必须使相关 Context、Working Set、非授权数据/上下文/索引缓存及投影失效（跨请求授权决策缓存有效性及撤销传播由 Owner I 在 `09-security-governance/scope-and-revocation-policy.md` §14 独占治理）。
+- **信息性交叉引用（撤销与 Forget 传播）：** 撤销或 Forget 触发的 Context、Working Set、缓存、投影及跨请求授权决策失效均由 Owner I 在 `09-security-governance/scope-and-revocation-policy.md` §14 独占治理，并由运行时/MCM 执行。
 
 ## 13. 性能与验收
 
-在领域模型边界内度量 Scope 解析成本与对抗性结构隔离测试。运行时授权延迟、策略缓存/租约命中率指标及撤销传播 SLA 均由 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §14）独占治理。未授权披露目标为零；不得通过省略 Scope 过滤来换取性能。
+在领域模型边界内度量 Scope 解析成本与对抗性结构隔离测试。运行时授权延迟、策略缓存/租约命中率指标、撤销传播 SLA、异步 Worker 权限复检及 Policy Service fail-closed 验收标准均由 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §14）独占治理。未授权披露目标为零；不得通过省略 Scope 过滤来换取性能。
 
 验收：
 - 同一个 Agent 在两个 Environment Scope 之间不能跨环境读取 Claim。
 - Permission 拒绝必须阻止 Scope 内本来语义合法的操作。
 - 一个 Scope 的 Permission 不授权另一个 Scope。
 - Evidence 访问必须独立于 Memory 访问进行检查。
-- 被撤销的 Grant 阻止未来读取并触发 Context 协调。
-- 异步 Worker 重新检查 Permission。
 - Scope 有歧义时拒绝，不猜测。
 - Scope 组合不能隐式扩大访问权。
 - Scope 关闭后阻止普通写入。
-- Policy Service 故障必须遵循 Fail-closed。
 
 ## 14. 开放决策与接口
 
 - **Phase 2 延后：** 超出 Phase 1 八类 ScopeKind DAG 最小继承契约（§17）的多所有者 Scope 代数。
 - **Phase 2 延后：** 完整权限策略 DSL 与 Role/Attribute 语言。
-- **Phase 2 延后：** 有界授权缓存语义与撤销 SLA。
+- **委派给 Owner I（`09-security-governance`）：** 有界授权缓存语义、决策租约与撤销 SLA（参见 `09-security-governance/scope-and-revocation-policy.md` §14）。
 - **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对缺失或存在歧义的必需领域 Scope 绑定保持未解决语义（未认证调用方拒绝归属 Owner I 和 Owner H 域）。
 - Governance 定义 Grant Lifecycle、撤销、审计和保留。
 - BMCP/Adapter 定义已认证 Actor 和 Scope 声明；Agent Label 不是可信身份。
