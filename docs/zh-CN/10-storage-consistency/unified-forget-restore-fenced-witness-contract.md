@@ -50,7 +50,7 @@ document_metadata:
 # 统一 Forget、RESTORE_FENCED 与独立防回滚 Witness 契约
 
 - 源规范：[规范性英文源文件](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：da4bb113791de4355ec03f44f5ffdb9e0e842521
+- 源版本：57ac790c21576d97162d2df469737a09e8b4527f
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 适用范围：纯架构收敛；不声明任何运行时实现符合性。
@@ -259,26 +259,31 @@ trait RestoreParticipant: Send + Sync {
 
 ## 6. 五域恢复门控要求
 
-### 6.1 Primary SQLite store
+五个恢复参与者分别为 D1 `primary_sqlite`、D2 `fts5`、D3 `vector_index`、D4 `event_store` 和 D5 `external_carrier`。每个参与者都必须在最终可见性边界执行相同租户范围的 `RESTORE_FENCED` 屏障。门关闭、过期、状态未知或绑定不匹配时，必须拒绝受保护读取、写入、搜索、导出、快照、投递、重建和发布；仅在请求接纳时检查并不充分。阶段 5 激活条件和持久化门释放协议完成前，所有暂存内容必须保持私有，普通 API 不得寻址访问。每份暂存、协调、激活和释放回执都必须绑定相同的 `RestoreId`、协调器 epoch 和规范状态摘要。
 
-主库必须在暂存前关闭普通读写门。恢复候选验证 schema/完整性、租户身份、绑定发行方的权威记录、D fence generation、D commit cursor 和当前 permission epoch。低于外部 Witness high-water 的候选必须作为 stale 拒绝。候选映像在阶段 5 前保持私有。激活必须可恢复，不得暴露部分复制或未验证映像。
+### 6.1 D1 `primary_sqlite`，包括 D1.b `context_version_store`
 
-### 6.2 FTS5 index
+D1 必须在暂存前关闭普通读写、查询、快照和导出可见路径。它必须验证候选 schema/完整性、租户身份、绑定发行方的权威记录、D fence generation 和 commit cursor、当前 permission/revocation epoch，以及精确源快照清单。主记录以及 D1.b context versions、heads、parent chains、canonical/forget cursors 和 pinned-truth references 必须私有暂存，并针对相同租户、权威 high-water 和状态摘要完成验证。低于任何独立验证的权威或 Witness high-water 的候选都必须拒绝。`context_version_store` 属于 D1.b：它是 D1 `primary_sqlite` 参与者内的逻辑子表面，不是第六个 DomainId、独立参与者、独立回执或锁等级。其读取、写入、恢复可见性、持久性和回执恢复均由 D1 覆盖。激活不得暴露部分复制、过期或未经验证的主库/context 映像。
 
-FTS5 是派生投影，不是权威。其恢复映像必须针对精确主库快照和投影摘要验证，或者在围栏协调后从合格源重建。每个索引行都必须保留足够的源身份，以排除已 Forget 或未授权来源。搜索和后台重建均须检查恢复门与当前 fence projection。重建重放不得复活已删除内容。
+### 6.2 D2 `fts5`
 
-### 6.3 VectorIndex
+FTS5 是派生投影，不是权威。恢复期间，其搜索、读取、导出、快照和重建路径必须保持 fenced。候选索引必须私有暂存，并针对精确 D1 源快照、投影摘要和源行身份验证；或者只能从当前 Forget 与 permission reconciliation 已证明合格的行重建。被 Forget、过期、未授权或其他不合格的源行必须从导入和重建索引中排除。D2 激活回执匹配已提交的 `RestoreId`、协调器 epoch 和摘要，且全局 READY/释放条件满足之前，重建、重放和延迟任务不得发布或使任何行可见。
 
-持久化的 `restore_gate_state` 是强制门控，必须同时覆盖 `begin_write` 与 `search`。`begin_write` 在门关闭、过期、未知或绑定其他 RestoreId/协调器 epoch 时，必须在开启写事务之前拒绝。`search` 在相同条件下必须在读取向量或返回命中前拒绝；仅在查询时检查 Forget fence 不足以满足要求。批量导入、watermark 推进、压缩、重建、删除和维护写入同样受门控。只有阶段 5 READY 已读回，且 VectorIndex 激活回执匹配已提交摘要，门才可打开。
+### 6.3 D3 `vector_index`
 
-### 6.4 Event Store
+持久化的 `restore_gate_state` 必须门控 `begin_write`、`search`、直接向量读取、导出、快照、批量导入、watermark 推进、compaction、重建、删除和维护写入。只要门关闭、过期、状态未知，或绑定到其他 `RestoreId`、协调器 epoch 或摘要，`begin_write` 就必须在打开写事务前拒绝，`search` 必须在读取向量或返回命中前拒绝。候选映像必须私有暂存，并针对精确 D1 快照、embedding/document 身份、Forget 与 permission high-water，以及投影/watermark 边界完成校验。重建/导入只能包含合格源身份，不得复活已 Forget 或过期内容。D3 激活仅记录就绪状态，不得自行释放门；只有经过验证的全局 READY/释放协议才能启用可见性。
 
-协调器必须将现有独立的 `authoritative_forget_projections` 与 `authoritative_target_fences` 执行逻辑纳入统一参与者生命周期。其 issuer、namespace、target identity、D fence generation、D commit cursor、I permission epoch 和 reason digest 均须继续验证；不得丢弃，也不得将非权威旧行静默提升为权威状态。`restore_gate_from_persisted_state` 语义成为统一协调器回执的输入，而非并行恢复决策。事件接纳、payload 读取、compile outbox 重放和投影重建均遵守相同的关闭门及当前发行方绑定投影。
+### 6.4 D4 `event_store`
 
-### 6.5 Context Version Store
+事件 payload 读取、事件接纳、导出、快照、outbox 重放、投递和投影重建必须保持在关闭的门之后。候选事件/投影必须私有暂存，并验证租户/发行方绑定、事件身份/顺序、权威 Forget 投影与 target fences、D fence generation/cursor、permission epoch、reason digest 和跨域引用。`authoritative_forget_projections` 与 `authoritative_target_fences` 仍是统一参与者生命周期中必须验证的输入；旧记录不得覆盖或降低绑定发行方的投影。协调必须重放精确的当前权威投影，并拒绝缺口、结果未知和围栏后派生物。D4 激活及其持久化回执必须绑定共同的 `RestoreId`、协调器 epoch 和摘要；全局 READY 与门释放验证前，事件可见性/重放必须继续拒绝。
 
-现有 `context_forget_fences` 表只是本地旧投影，不是独立围栏权威。统一协调器提供绑定发行方的 fence identity 和单调 generation。Context Version Store 必须持久化该投影，并在恢复门关闭或当前 fence/permission high-water 过期时，拒绝 `commit_version`、`load_version`、`load_latest_head`、pinned-truth 解引用和任何后台重建。本地表不能覆盖、降低或替代统一投影。现有 Context version sequence、parent-chain、canonical cursor 和 forget cursor 单调性检查仍然强制执行。
+### 6.5 D5 `external_carrier`
 
+D5 是外部 artifact、backup、snapshot、manifest、carrier reference 和存储对象的必需恢复参与者。阶段 1 继续前，它必须为受影响租户范围内所有 carrier read/fetch/download、export、restore/import、delivery 和 publication 路径持久化围栏。围栏必须在对象/引用的最终可见性边界检查，而不只是任务接纳时检查。现有 carrier 对象/引用不是权威，不能绕过全局屏障。候选 manifest、引用和对象必须在私有、不可寻址的隔离区暂存，并针对租户范围、精确源快照/manifest 摘要、对象/引用身份、当前权威/permission high-water、Forget 状态、expiry/retention 状态和共同恢复摘要完成验证。门关闭期间，任何暂存或既有 carrier artifact 都不得被读取、导出、投递或用作恢复来源。
+
+阶段 3 期间，D5 必须将完整 carrier inventory 和 reference graph 与当前绑定发行方的 Forget fences、tombstones、权威状态及 expiry/retention 规则进行协调。已 Forget、过期、撤销、成为孤儿、陈旧或不一致的 artifact/reference 必须持续不可见，并以幂等方式抑制和执行物理清理，包括外部对象及所有可能使其重新可达的引用/manifest。清理必须可在崩溃后重试；不得将对象存在视为恢复有效性的证明，也不得从 backup、retry、replay 或延迟投递中重新创建已 Forget/过期 artifact。清理超时或结果不确定时，必须保持 unknown 和 fenced，直到持久化读回完成解析。
+
+D5 必须持久化暂存、协调和激活回执，并绑定精确的 `RestoreId`、协调器 epoch、请求身份和规范摘要。超时、确认丢失或重启后，`resolve_restore`/回执读回应针对同一身份恢复原回执；不得根据对象存在推断成功、创建新身份或暴露 artifact。D5 激活仅记录精确已提交映像的就绪状态。只有在相同 `RestoreId`、协调器 epoch 和摘要下，持久化 COMMIT、五份激活回执、最终 Witness 验证，以及持久化 READY 记录和其 Witness seal 全部完成持久化并成功读回后，才能通过独立且幂等的 `release_restore_gate`（或等价且已验证的持久化 READY 观察）释放 carrier 读取/导出/恢复可见性。任何不匹配、回执缺失、artifact 过期或结果未知都必须使 D5 保持 fenced；任何本地激活或 carrier 侧确认都不得独立释放门控。
 ## 7. 独立 AntiRollbackWitness
 
 ### 7.1 故障域隔离与 tuple 规则
