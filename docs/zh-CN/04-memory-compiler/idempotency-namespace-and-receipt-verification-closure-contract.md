@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执验证闭环契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: b4ef0f68ecdbce31f6c37a17e032ca8cff20ebf7
+- Source revision: e4c4fc3f4d3454fbe5f37c969b50f249153d6614
 
 
 - 契约 ID：H-IDEMPOTENCY-SSOT-001；版本：1.0.0。
@@ -222,7 +222,7 @@ Forget 后，仅保留阻止复活和未授权 key 重用所需的最小非重�
 
 其他未列出的授权/作用域失败仍须按已注册的 Layer-B/I 错误词汇失败闭锁；MUST NOT 映射为成功或当作空命名空间处理。
 
-## 8. 六组负向 Fail-closed 测试向量
+## 8. 负向 Fail-closed 测试向量
 
 每个向量都必须断言精确错误码，且 Ledger 写入计数保持不变。对于阶段 1–3，还必须断言 Ledger 从未以可变更方式打开。
 
@@ -234,6 +234,8 @@ Forget 后，仅保留阻止复活和未授权 key 重用所需的最小非重�
 | N-04 | 已有相同六字段元组，但语义载荷摘要不同 | `IDEMPOTENCY_CONFLICT` | 阶段 4 只读冲突；无 update/insert。 |
 | N-05 | 在已发布保留下界之后重放，且无有效活动记录 | `IDEMPOTENCY_WINDOW_EXPIRED` | 阶段 4 只读拒绝；不重新追加。 |
 | N-06 | 重放匹配已遗忘身份/tombstone | `FORGOTTEN_TOMBSTONE` | 阶段 4 只读、非披露性拒绝；不复活。 |
+| N-07 | 请求摘要 Profile ID/version 缺失、未注册或不受支持（`aimba:idempotency-request-digest:v1` 不匹配/缺失） | Ledger 访问前确定性 Fail-Closed 拒绝（禁止默认、回退或猜测） | Ledger 前拒绝；Ledger 从未以可变更方式打开；Ledger 写入数 = 0。 |
+| N-08 | 跨版本请求摘要比较，或持久化回执引用了不可用的摘要 Profile 版本 | Fail-Closed 拒绝/隔离；永不判等，不得按当前版本重新解释 | 只读拒绝/隔离；Ledger 写入数 = 0。 |
 
 ## 9. 正向、竞态与恢复检查
 
@@ -255,7 +257,7 @@ Forget 后，仅保留阻止复活和未授权 key 重用所需的最小非重�
 1. **身份：** 精确六字段元组是否完整绑定全部八个 Layer-04 源输入，没有遗漏？
 2. **信任：** issuer、Principal、ProducerIdentity、tool_ref、security_domain、tenant 和 ScopeContext 是否在访问 Ledger 前完成认证/验证？
 3. **顺序：** 四阶段是否严格串行，阶段 4 前无 Ledger 状态变更？
-4. **Fail-closed：** 六个错误向量是否返回精确错误码且 Ledger 写入为零？
+4. **Fail-closed：** 全部负向 Fail-Closed 向量（N-01 至 N-08）是否返回确定性拒绝且 Ledger 写入为零？
 5. **完整性：** payload digest 是否覆盖所有语义效果字段，并排除 attempt 噪声？
 6. **生命周期：** 回执重放、保留期过期、当前授权、Forget Fence 和 tombstone 是否一致且不可重构？
 7. **净复杂度：** 一个元组和一条有序流水线是否替代分散 key 比较、重复密码学策略和独立重放规则？
@@ -264,4 +266,4 @@ Forget 后，仅保留阻止复活和未授权 key 重用所需的最小非重�
 
 非目标：选择密码算法或信任根；实现密钥轮换；定义 Storage DDL/WAL/复制；修改 09-security-governance；修改 Rust 源码；将 Layer-08 改成规范性权威；或改变独立编译状态机。
 
-验收要求精确元组映射、Key 约束、严格四阶段顺序、所有 Ledger 前失败均零写入、六项错误映射/向量、payload digest 覆盖、保留下界、Forget 后 tombstone 规则、双语语义一致、相对链接有效，以及 `crates/**`、`scripts/ci/**` 和已占用文件零修改。
+验收要求精确元组映射、Key 约束、严格四阶段顺序、所有 Ledger 前失败均零写入、六项错误映射与全部负向 Fail-Closed 向量（N-01 至 N-08）、payload digest 覆盖、保留下界、Forget 后 tombstone 规则、双语语义一致、相对链接有效，以及 `crates/**`、`scripts/ci/**` 和已占用文件零修改。

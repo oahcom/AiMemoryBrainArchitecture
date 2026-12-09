@@ -44,7 +44,7 @@ document_metadata:
 ---
 # Idempotency Namespace and Receipt Verification Closure Contract
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: b4ef0f68ecdbce31f6c37a17e032ca8cff20ebf7
+- Source revision: e4c4fc3f4d3454fbe5f37c969b50f249153d6614
 
 - Contract ID: H-IDEMPOTENCY-SSOT-001; version: 1.0.0.
 - Authority: Draft / Candidate closure companion proposing provisions for Issue `#3119`; it has no current normative authority and does not supersede or override `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` unless and until formal Owner E approval with Owner B/H/I co-sign, followed by consolidation and ratification.
@@ -221,7 +221,7 @@ After Forget, preserve only the minimum non-reconstructive tombstone required to
 
 All unlisted authorization/scope failures remain fail-closed under the registered Layer-B/I error vocabulary; they MUST NOT be remapped to success or treated as an empty namespace.
 
-## 8. Six negative fail-closed test vectors
+## 8. Negative fail-closed test vectors
 
 Every vector asserts the exact error code and the ledger write counter remains unchanged. For Stages 1–3, the test MUST additionally assert that the ledger was never opened for mutation.
 
@@ -233,6 +233,8 @@ Every vector asserts the exact error code and the ledger write counter remains u
 | N-04 | Existing identical six-field tuple but different semantic payload digest | `IDEMPOTENCY_CONFLICT` | Stage 4 read-only conflict; no update/insert. |
 | N-05 | Replay after published retention lower bound with no valid active record | `IDEMPOTENCY_WINDOW_EXPIRED` | Stage 4 read-only rejection; no re-append. |
 | N-06 | Replay matching a forgotten identity/tombstone | `FORGOTTEN_TOMBSTONE` | Stage 4 read-only, non-disclosing rejection; no resurrection. |
+| N-07 | Missing, unregistered, or unsupported request-digest Profile ID/version (`aimba:idempotency-request-digest:v1` mismatch/absent) | Fail-closed pre-ledger rejection (no default, fallback, or guessing) | Pre-ledger rejection; ledger never opened for mutation; ledger write count = 0. |
+| N-08 | Cross-version request-digest comparison or persisted receipt referencing an unavailable digest Profile version | Fail-closed reject/quarantine; never compare equal or reinterpret under current version | Read-only rejection/quarantine; ledger write count = 0. |
 
 ## 9. Positive, race, and recovery checks
 
@@ -254,7 +256,7 @@ Before acceptance, answer seven questions:
 1. **Identity:** Is the exact six-field tuple complete and bound to all eight Layer-04 source inputs without omission?
 2. **Trust:** Are issuer, Principal, ProducerIdentity, tool_ref, security_domain, tenant, and ScopeContext authenticated/validated before ledger access?
 3. **Ordering:** Are all four stages serial, with no ledger mutation before stage 4?
-4. **Fail-closed:** Do all six error vectors return exact codes and zero ledger writes?
+4. **Fail-closed:** Do all negative fail-closed vectors (N-01 through N-08) return deterministic rejections and zero ledger writes?
 5. **Integrity:** Does the payload digest cover all semantic effect fields and exclude attempt-only noise?
 6. **Lifecycle:** Are receipt replay, retention expiry, current authorization, Forget Fence, and tombstone behavior consistent and non-reconstructive?
 7. **Net complexity:** Does one tuple and one ordered pipeline replace scattered key comparisons, duplicated cryptographic policy, and independent replay rules?
@@ -263,4 +265,4 @@ Before acceptance, answer seven questions:
 
 Non-goals: selecting cryptographic algorithms or trust roots; implementing key rotation; defining Storage DDL/WAL/replication; changing 09-security-governance; modifying Rust source; changing Layer-08 into a normative authority; or changing the separate compiler state machine.
 
-Acceptance requires exact tuple mapping, key constraints, strict four-stage order, zero writes on all pre-ledger failures, all six error mappings/vectors, payload digest coverage, retention lower bound, post-Forget tombstone rules, bilingual semantic parity, valid relative links, and no edits under `crates/**`, `scripts/ci/**`, or occupied files.
+Acceptance requires exact tuple mapping, key constraints, strict four-stage order, zero writes on all pre-ledger failures, all six error mappings and all negative fail-closed vectors (N-01 through N-08), payload digest coverage, retention lower bound, post-Forget tombstone rules, bilingual semantic parity, valid relative links, and no edits under `crates/**`, `scripts/ci/**`, or occupied files.

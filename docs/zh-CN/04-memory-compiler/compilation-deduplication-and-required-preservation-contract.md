@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 编译去重与必选条目保留契约
 - Source: [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](../../../04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md)
-- Source revision: 4e2a8a054c23f9301371d78c60247a6523c893a7
+- Source revision: f82340b1c90e0df22235e340502a10b6a04401c3
 
 - 契约 ID：MC-DEDUP-001；版本：1.0.0。
 - 权威：Layer-04 编译期候选去重、分区隔离、代表元选择及重复谱系的唯一 Normative SSOT。
@@ -86,6 +86,14 @@ Layer-04 是本文编译期语义摘要 Profile 的唯一规范权威及注册�
 JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、trust/taint、epistemic qualifiers，以及本 Profile 的 Profile ID 和 version 构成。它 MUST 明确排除 `required`、`entry_id` 及所有其他代表元选择或平局裁决字段：`required` 仅在语义重复分组完成后参与选择，`entry_id` 仅供确定性代表元比较器使用。因此，语义内容相同且仅 `required` 分别为 `true` 与 `false` 的候选项 MUST 产生完全相同的语义摘要。‘既有规范化语义内容’指适用 Candidate 契约已定义的候选内容；本 Profile 不引入新的候选字段名或 Schema。完整五字段 `CompilationPartitionKey`（`tenant_id`、`policy_domain`、`canonical_scope_set`、`identity_key`、`revision`）独立比较且 MUST 完全相同；它不能被语义摘要替代，也不得从语义摘要推断。`source_refs` 与 `evidence_refs` 属于来源谱系而非语义相等输入：它们 MUST 按 §5 无损保留，但 MUST NOT 使语义相同的候选项变为不相等。`DroppedDuplicate` 审计记录同样不属于摘要输入。不得仅以不透明 `content_hash` 代替规范语义内容。所选 Profile 无法无歧义表示的任何语义候选属性 MUST 导致确定性拒绝，不得静默省略。
 
 每个语义摘要 MUST 随附持久化 Profile ID 与 version。Profile ID/version 缺失、未注册或不受支持时，MUST 在分组前确定性 Fail-Closed 拒绝；禁止隐式默认、历史回退、猜测 Profile 或跨版本比较。不同 Profile ID 或 version 产生的摘要永不判等。Profile 演进必须采用增补方式：新版本 MUST 定义为新的带版本 Profile，不得改变既有版本的含义；持久化的去重/审计记录 MUST 按其记录版本继续可验证。验证方 MUST 保留持久化记录所需的各版本支持；若精确记录版本不可用，MUST 拒绝/隔离，不得重新解释记录。
+
+**自包含确定性输入投影规则（`aimba:dedup-semantic-digest:v1`）：**
+
+1. **封闭顶层 JCS 对象与字段路径：** JCS 输入 MUST 为封闭的五键 JSON 对象，精确路径为 `$.profile_id`（字符串 `"aimba:dedup-semantic-digest:v1"`）、`$.profile_version`（整数 `1`）、`$.semantic_content`（从适用 Candidate 契约既有字段投影的规范化语义载荷）、`$.trust_taint`（从 Candidate 契约投影的规范化信任/污染属性）与 `$.epistemic_qualifiers`（从 Candidate 契约投影的规范化认知限定词）。排除字段（`required`、`entry_id`、`CompilationPartitionKey` 字段、`source_refs`、`evidence_refs`、`DroppedDuplicate`、不透明 `content_hash` 及 attempt/传输元数据）MUST NOT 出现在任何路径中。
+2. **缺失与 `null` 语义：** 全部五个顶层投影路径 MUST 存在且非 `null`；任一必填路径缺失或为 `null` 时，MUST 在分组前确定性 Fail-Closed 拒绝。对于 `$.semantic_content`、`$.trust_taint` 或 `$.epistemic_qualifiers` 内部的可选子字段，除非适用 Candidate 契约明确定义二者等价，否则省略键 MUST 保持缺省，而显式 `null` MUST 序列化为 JSON `null`（因此缺省与显式 `null` 产生不同摘要）。重复 JSON 键、非有限数值（`NaN`、`±Infinity`）及非法 UTF-8 或未配对代理项 MUST 触发 Fail-Closed 拒绝。
+3. **数组排序规则：** 有序序列（按 Candidate 契约元素顺序具有语义意义）MUST 保留精确元素顺序。无序集合型数组（如污染标签集合或无序限定词/标签集合）MUST 在序列化前先校验、去重，并按各元素 RFC 8785 JCS UTF-8 字节表示的字典序排序。若数组的排序语义（有序序列 vs 无序集合）未声明或存在歧义，编译 MUST 触发 Fail-Closed 拒绝，严禁猜测。
+4. **未知/扩展字段：** 投影 Schema 为严格封闭白名单。任何 `aimba:dedup-semantic-digest:v1` 无法确定性投影的未知、未注册或未映射扩展字段/属性，MUST 在分组前触发确定性 Fail-Closed 拒绝；禁止静默省略、透传或尽力而为的强制转换。
+5. **版本绑定与 Fail-Closed 拒绝：** `profile_id` 与 `profile_version` MUST 在持久化摘要元数据、域分离哈希前缀（`UTF8("aimba:dedup-semantic-digest:v1") || 0x00`）与 JCS 对象（`$.profile_id`、`$.profile_version`）三处完全一致。任何不匹配、缺失、未注册或不受支持的 Profile ID/version MUST 在分组前确定性 Fail-Closed 拒绝。
 
 本节仅收敛 `04-memory-compiler/decision-change-log.md:434`（`OPEN-REC-02`）中的 Layer-04 规范语义摘要/规范化 Profile 部分。B/H/I 类型化身份与 `Scope` 线协议/线格式序列化仍由 B/H/I 负责并继续在该 OPEN 项下跟踪；本契约不关闭或重新定义这些事项。
 
@@ -142,6 +150,11 @@ JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、t
 | N-11 | `identity_key` 相同、`tenant_id` 不同且修订不同 | 分别保留；修订比较按租户隔离；双方不得相互淘汰。 |
 | N-12 | `identity_key` 相同、`policy_domain` 不同且修订不同 | 分别保留；修订比较按策略域隔离；双方不得相互淘汰。 |
 | N-13 | `identity_key` 相同、可信 `canonical_scope_set` 不同且修订不同 | 分别保留；修订比较按规范作用域集合隔离；双方不得相互淘汰。 |
+| N-14 | 摘要 Profile ID/version 缺失、未注册、不受支持，或持久化元数据、哈希前缀与 JCS `$.profile_id`/`$.profile_version` 不一致 | 分组前确定性 Fail-Closed 拒绝；禁止默认 Profile、历史回退或猜测。 |
+| N-15 | 相同语义载荷在两个不同摘要 Profile ID 或版本下计算或持久化 | 摘要永不判等；拒绝/隔离跨版本比较，不得重新解释。 |
+| N-16 | 必填投影路径缺失或为 `null`；或同一可选子字段在一个候选中省略、在另一候选中为显式 `null`（且契约未声明等价） | 必填路径缺失/`null` 触发 Fail-Closed 拒绝；省略与显式 `null` 产生不同摘要，在同分区键下触发冲突而非合并。 |
+| N-17 | 无序集合型数组元素乱序 vs 有序序列元素乱序 vs 数组排序语义歧义 | 无序集合经 JCS 字节序去重排序后摘要一致；有序序列产生不同摘要（冲突）；排序语义歧义触发 Fail-Closed 拒绝。 |
+| N-18 | 候选语义输入包含未知、未注册或未映射的扩展字段 | 分组前确定性 Fail-Closed 拒绝；严禁静默丢弃或透传。 |
 
 ## 7. Fail-closed 决策表
 
@@ -154,6 +167,8 @@ JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、t
 | 分区键相同但语义摘要不同 | 冲突；保留输入并给出确定性拒绝。 |
 | 修订权威不可用或有歧义 | 拒绝 supersession；绝不按内容哈希选择。 |
 | 无法保留谱系 | 拒绝或隔离；不得静默丢失来源。 |
+| 摘要 Profile ID/version 缺失、未注册、不受支持，或元数据/前缀/JCS 三处不一致 | 分组前拒绝或隔离；禁止默认、回退或跨版本比较。 |
+| 必填摘要投影路径缺失/`null`、存在未知扩展字段或数组排序语义歧义 | 分组前 Fail-Closed 拒绝；严禁静默省略、强转或猜测排序。 |
 
 ## 8. 复杂度与七问工程门禁
 

@@ -44,7 +44,7 @@ document_metadata:
 ---
 # Compilation Deduplication and Required-Preservation Contract
 - Source: [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](../../../04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md)
-- Source revision: 4e2a8a054c23f9301371d78c60247a6523c893a7
+- Source revision: f82340b1c90e0df22235e340502a10b6a04401c3
 
 - Contract ID: MC-DEDUP-001; version: 1.0.0.
 - Authority: the sole Normative SSOT for Layer-04 compile-time candidate deduplication, partition isolation, representative selection, and duplicate lineage.
@@ -77,7 +77,7 @@ Missing or untrusted `tenant_id`, `policy_domain`, or `ScopeContext` MUST reject
 
 ## 3. Equality and prohibited merge strategies
 
-A duplicate group is formed only from candidates with the same complete `CompilationPartitionKey` and the same canonical semantic content digest. A same-key/different-digest pair is a conflict requiring explicit rejection or quarantine; it is not a duplicate. Different revisions are not deduplicated together: they proceed to `invalidate_superseded` under the authoritative revision rule in §5.
+A duplicate group is formed only from candidates with the same complete `CompilationPartitionKey` and the same canonical semantic content digest. A same-key/different-digest pair is a conflict requiring explicit rejection or quarantine; it is not a duplicate. Different revisions are not deduplicated together: they proceed to `invalidate_superseded` under the authoritative revision rule in §4.
 
 ### 3.1 Canonical semantic digest profile
 
@@ -86,6 +86,14 @@ Layer-04 is the sole normative authority and registry for the compile-time seman
 The JCS semantic-digest input MUST consist exactly of the candidate's existing normalized semantic content, trust/taint, epistemic qualifiers, and this profile's Profile ID and version. It MUST explicitly exclude `required`, `entry_id`, and every other representative-selection or tie-breaker field: `required` is resolved only after semantic duplicate grouping, and `entry_id` is used only by the deterministic representative comparator. Therefore, otherwise identical candidates with `required: true` and `required: false` MUST produce the exact same semantic digest. “Existing normalized semantic content” refers to the candidate content already defined by the applicable Candidate contract; this profile introduces no new candidate field names or schema. The complete five-field `CompilationPartitionKey` (`tenant_id`, `policy_domain`, `canonical_scope_set`, `identity_key`, `revision`) is compared independently and MUST match exactly; it is not a substitute for, or inferred from, the semantic digest. `source_refs` and `evidence_refs` are provenance lineage, not semantic equality inputs: they MUST remain losslessly preserved under §5 but MUST NOT make otherwise identical semantic candidates unequal. The `DroppedDuplicate` audit record is likewise not digest input. An opaque `content_hash` alone MUST NOT stand in for canonical semantic content. Any semantic candidate attribute that the selected profile cannot represent unambiguously MUST cause deterministic rejection; it MUST NOT be silently omitted.
 
 The Profile ID and version MUST be persisted with every semantic digest. A missing, unregistered, or unsupported Profile ID/version MUST cause deterministic Fail-Closed rejection before grouping; no implicit default, legacy fallback, profile guessing, or cross-version comparison is permitted. Digests produced under different Profile IDs or versions MUST never compare equal. Profile evolution is additive: a new version MUST define a new versioned profile without changing the meaning of an existing one, and persisted duplicate/audit records MUST remain verifiable under their recorded version. A verifier MUST retain support for each version needed by persisted records; if that exact version is unavailable, it MUST reject/quarantine rather than reinterpret the record.
+
+**Self-contained deterministic input projection (`aimba:dedup-semantic-digest:v1`):**
+
+1. **Closed top-level JCS object and field paths:** The JCS input MUST be a closed five-key JSON object with exact paths `$.profile_id` (string `"aimba:dedup-semantic-digest:v1"`), `$.profile_version` (integer `1`), `$.semantic_content` (normalized semantic payload projected from the Candidate contract's existing fields), `$.trust_taint` (normalized trust/taint attributes projected from the Candidate contract), and `$.epistemic_qualifiers` (normalized epistemic qualifiers projected from the Candidate contract). Excluded fields (`required`, `entry_id`, `CompilationPartitionKey` fields, `source_refs`, `evidence_refs`, `DroppedDuplicate`, opaque `content_hash`, and attempt/transport metadata) MUST NOT appear at any path.
+2. **Absence vs `null`:** All five top-level projection paths MUST be present and non-`null`; a missing or `null` required path MUST trigger deterministic Fail-Closed rejection before grouping. For optional sub-fields inside `$.semantic_content`, `$.trust_taint`, or `$.epistemic_qualifiers`, an omitted key MUST remain absent while an explicit `null` MUST serialize as JSON `null` (so absence and explicit `null` produce distinct digests unless the governing Candidate contract explicitly defines equivalence). Duplicate JSON object keys, non-finite numbers (`NaN`, `±Infinity`), and invalid UTF-8 or unpaired surrogates MUST reject Fail-Closed.
+3. **Array ordering:** Ordered sequences (where element order is semantically meaningful per the Candidate contract) MUST preserve their exact element order. Unordered set-valued arrays (such as taint-label sets or unordered qualifier/tag sets) MUST be validated, deduplicated, and sorted lexicographically by each element's RFC 8785 JCS UTF-8 byte representation before serialization. If an array's ordering semantics (ordered sequence vs unordered set) is unspecified or ambiguous, compilation MUST reject Fail-Closed rather than guessing.
+4. **Unknown / extension fields:** The projection schema is strictly closed (allowlist-only). Any unknown, unregistered, or unmapped extension field or attribute that `aimba:dedup-semantic-digest:v1` cannot deterministically project MUST trigger deterministic Fail-Closed rejection before grouping; silent omission, pass-through, or best-effort coercion is forbidden.
+5. **Version binding and Fail-Closed rejection:** `profile_id` and `profile_version` MUST match across the persisted digest metadata, the domain-separation hash prefix (`UTF8("aimba:dedup-semantic-digest:v1") || 0x00`), and the JCS object (`$.profile_id` and `$.profile_version`). Any mismatch, missing, unregistered, or unsupported Profile ID/version MUST reject Fail-Closed before grouping.
 
 This closes only the Layer-04 canonical semantic-digest/canonicalization-profile portion of `04-memory-compiler/decision-change-log.md:434` (`OPEN-REC-02`). B/H/I typed identity and `Scope` wire/line-protocol serialization remain owned and tracked by B/H/I under that OPEN item; this contract does not close or redefine them.
 
@@ -142,6 +150,11 @@ A duplicate is not erased from audit history. No merge may discard `required`, r
 | N-11 | Same `identity_key`, different `tenant_id`, and different revisions | Retain both; revision comparison is isolated by tenant; neither candidate supersedes the other. |
 | N-12 | Same `identity_key`, different `policy_domain`, and different revisions | Retain both; revision comparison is isolated by policy domain; neither candidate supersedes the other. |
 | N-13 | Same `identity_key`, different trusted `canonical_scope_set`, and different revisions | Retain both; revision comparison is isolated by canonical scope set; neither candidate supersedes the other. |
+| N-14 | Missing, unregistered, or unsupported digest Profile ID/version, or mismatch between persisted profile metadata, hash prefix, and JCS `$.profile_id`/`$.profile_version` | Deterministic Fail-Closed rejection before grouping; no default profile, legacy fallback, or guessing. |
+| N-15 | Identical semantic payload computed or persisted under two different digest Profile IDs or versions | Digests MUST never compare equal; reject/quarantine cross-version comparison rather than reinterpreting. |
+| N-16 | Required projection path missing or `null`; or optional sub-field omitted in one candidate versus explicit `null` in another (without contract-declared equivalence) | Missing/`null` required path rejects Fail-Closed; omitted optional sub-field vs explicit `null` produces distinct digests and triggers conflict under the same partition key. |
+| N-17 | Unordered set-valued array with permuted elements vs ordered sequence with permuted elements vs array with ambiguous ordering semantics | Unordered set canonicalizes to identical digest after JCS-byte-order dedup and sort; ordered sequence produces distinct digests (conflict); ambiguous array semantics rejects Fail-Closed. |
+| N-18 | Unknown, unregistered, or unmapped extension field present in candidate semantic input | Deterministic Fail-Closed rejection before grouping; never silently dropped or passed through. |
 
 ## 7. Fail-closed decision table
 
@@ -154,6 +167,8 @@ A duplicate is not erased from audit history. No merge may discard `required`, r
 | Same partition key but different semantic digest | Conflict; preserve both inputs and emit a deterministic rejection. |
 | Revision authority is unavailable or ambiguous | Reject supersession; never choose by content hash. |
 | Provenance cannot be preserved | Reject or quarantine; never silently discard lineage. |
+| Digest Profile ID/version missing, unregistered, unsupported, or mismatched across metadata/prefix/JCS | Reject or quarantine before grouping; no default, fallback, or cross-version comparison. |
+| Required digest projection path missing/`null`, unknown extension field, or ambiguous array ordering semantics | Reject Fail-Closed before grouping; never silently omit, coerce, or guess order. |
 
 ## 8. Complexity and 7-question engineering gate
 
