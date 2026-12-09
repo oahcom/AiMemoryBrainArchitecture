@@ -41,7 +41,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../10-storage-consistency/phase-1-storage-eventstore-boundary-contract.md)
-- Source revision: 84b7244fa2a2023505b0b9ab17381c897497116e
+- Source revision: 849b42f3002ecbb65658cb915d82c8c2fa3bbefa
 
 # Phase 1 存储与 EventStore 物理边界规范
 
@@ -215,6 +215,18 @@ D 仍是逻辑 ForgetFence 和 canonical cursor 的唯一签发者。I 仍是独
 | 10-storage-consistency/storage-physical-consistency-contract.md | 更广泛的多资源一致性、可见性、restore 和跨 authority 恢复候选内容 | 本文是 Phase 1 SQLite/EventStore 物理细节的专属权威。更广泛的候选文档仍为 non-canonical，不能覆盖本文较窄的 Phase 1 契约；本文不选择 Phase 2 通用拓扑。 |
 
 02-domain-model/domain-model-overview.md 仍是纯领域范围边界。01-system-architecture/system-boundaries.md 仍是跨层权威边界；本文不复制或修改其系统级策略。物理实现细节由本文拥有。
+
+### 11.1 `01-system-architecture/system-boundaries.md`（§14–§16）逐节权威归属与取代映射表
+
+为在不修改当前被在途 OPEN PR（`#3046`、`#3246`）占用的 `01-system-architecture/system-boundaries.md` 的前提下消除跨文档权威歧义，下表逐节明确 `01`、领域 D 权威规范与本 `10` Phase 1 物理契约之间的边界与取代关系：
+
+| `01` 章节 | `01` 保留的跨层边界裁定 | 领域 D / 所属领域保留的逻辑权威 | 本文（`10`）拥有的 Phase 1 SQLite 物理执行约束 |
+|---|---|---|---|
+| `01 §14`（Forget Fence 权威边界） | 跨层边界裁定：D 规范契约为 Forget 唯一逻辑权威、本地抑制不等同于 Global Forget Completion、D 权威不可建立时受影响读与发布 fail-closed | 领域 D（`01-system-architecture/forget-fence-and-completion-contract.md`）与 Owner I 控制面契约拥有逻辑 `ForgetOperation` / `ForgetFence` 目标、谱系与授权语义 | Phase 1 SQLite 权威 Forget/Tombstone 物理投影、阻断 replay/复活/metadata 泄露的 `ForgottenTombstone` fail-closed 拒绝，以及启动/restore 锚点校验；Storage 永不独立签发 D Fence/Cursor 或 I 授权权威 |
+| `01 §15`（Canonical commit cursor 权威，§§15.1–15.8） | 跨层分区/权威边界裁定（单一逻辑 Brain 权威、按 tenant/shard 分区、无跨分区全序、显式拒绝跨权威/跨分区比较、`max_snapshot_assembly_wait` 预算边界及非目标） | 领域 D 拥有逻辑 `CanonicalCommitCursor` `(authority_identity, epoch_or_incarnation, partition_identity, sequence)`、`MemoryVersion` 谱系与游标绑定、原子 `commit_identity` 信封、多分区 cut proof 及逻辑 `Committed` / `Aborted/Failed` / `Unknown` 语义 | Phase 1 SQLite 物理 append watermark 与持久化 receipt 交接、原子 event+outbox 写集合、严禁 EventStore 物理 append watermark 与 D `CanonicalCommitCursor` 互换（STOR-I06）、gap 检测且禁止合成值填补，以及崩溃恢复中保留 `Unknown` 直至持久化证据协调 |
+| `01 §16`（本地优先一致性预算 B1–B5 与 Fail-closed 门禁 FC-01–FC-07，§§16.1–16.6） | 架构级 B1–B5 预算、FC-01–FC-07 fail-closed 门禁、Owner A–I 终裁归属（A4-2 无第十 Owner、A4-3 组件/Owner 解耦）、`IndexWatermark` 单向依赖（A4-4）及 Bug-04/Bug-07/Bug-08 下游切分 | 既有 Owner A–I 保留各预算唯一逻辑终裁权（B1/B2 Owner D、B3 Owner F 引用 Owner D 规范游标、B4 Owner I、B5 Owner A 就绪协调）；不新增 Storage 第十 Owner | 支撑 B1–B5 的 Phase 1 SQLite 物理执行与证据约束：B1 持久化写确认与 SQLite WAL/synchronous 配置；B2 缺失锚点/cut 时 fail-closed 且禁止部分视图；B3 EventStore 物理 watermark 与 F `IndexWatermark` 隔离；B4 物理 Forget/Tombstone 抑制与 restore 防回滚拒绝；B5 幂等启动 outbox 回填、崩溃恢复协调，以及 `Unknown` 或证据不完整时保持受影响范围 non-`READY` |
+
+**`01 §14–§16` 正文去重裁剪延后说明：** 为保持与 OPEN PR `#3046` 及 `#3246` 零文件碰撞，本 PR 刻意不修改 `01-system-architecture/system-boundaries.md`。`01 §14–§16` 的正文去重裁剪将在 `#3046` 合入并释放该文件后，由独立非碰撞后续 PR 落地。
 
 ## 12. 规范性不变量
 
