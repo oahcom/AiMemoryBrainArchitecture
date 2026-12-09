@@ -32,7 +32,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: Non-Canonical
     canonical_scope: "H BMCP idempotency namespace, request deduplication, durable receipt, linearization and replay boundary"
     canonical_scope_id: "protocol/h-idempotency-replay-boundary"
     canonical_scope_keywords:
@@ -46,7 +46,7 @@ document_metadata:
       - attempt-identity
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     en: "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     zh-CN: "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
@@ -55,19 +55,24 @@ document_metadata:
 # H Idempotency Namespace and Replay Boundary Contract
 
 - Contract ID: H-IDEMPOTENCY-REPLAY-001; version 0.1.0.
-- Status: **Draft / Candidate / Informative**; not approved, not normative, not a wire/schema freeze.
+- Status: **Informative reference only**; the sole normative namespace and receipt-verification authority is the [Layer-04 Idempotency Namespace and Receipt Verification Closure Contract](../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md).
 - Work item: AID-2026-099 (PROVISIONAL).
 - H owns BMCP request identity, transport attempts, protocol receipts and replay disclosure. H does not own C provider outcome truth, G Applied, D ForgetFence, I authorization policy or Storage physical atomicity.
 
 ## 1. Reading rules and vocabulary
 
-This is a candidate proposal, not evidence of implementation. MUST/MUST NOT below are proposed contract requirements, not currently approved normative rules. DOCUMENTED_ONLY checkpoints test whether this text defines a rule. EVIDENCE_REQUIRED checkpoints require exact-version implementation, storage, conformance or Owner evidence; prose alone cannot pass.
+This is an Informative protocol-side reference, not a normative source or implementation evidence. The Layer-04 contract linked above is the sole authority for namespace, key, digest, validation-order, error, retention, and receipt-verification requirements. DOCUMENTED_ONLY checkpoints test whether this reference points to a rule; EVIDENCE_REQUIRED checkpoints still require exact-version implementation, storage, conformance or Owner evidence; prose alone cannot pass.
+
+The normative namespace and replay requirements are defined exclusively by the Layer-04 SSOT linked above. This Informative mirror does not create, approve, or amend BMCP 1.2.17 wire/schema requirements and does not constitute implementation evidence.
 
 - **Logical operation:** one semantic intent, stable across transport retries.
-- **Idempotency key:** caller-generated stable token naming that operation within an explicit authority/scope/operation namespace.
+- **Idempotency key:** caller-generated stable token naming that operation within an explicit authority/tenant/principal/tool/operation namespace.
+- **Namespace tuple:** the complete canonical identity tuple used for lookup and isolation.
+- **Namespace encoding:** the deterministic, versioned, length-delimited byte representation of the complete tuple.
 - **Attempt ID:** one concrete ingress/transport execution. Every retry is a new attempt.
 - **Receipt:** immutable evidence of admission or a terminal result; not proof of C provider success or G Applied.
 - **Duplicate:** request disposition, not a durable lifecycle state.
+- **Replay horizon:** the maximum policy-authorized interval after durable H admission during which the same logical operation may be resolved as a retry of its original identity.
 
 ## 2. Authority boundaries and exact source pins
 
@@ -81,6 +86,7 @@ This is a candidate proposal, not evidence of implementation. MUST/MUST NOT belo
 | Business mutation, idempotency atomicity, commit/recovery and physical storage | Storage | H consumes Storage evidence; it does not define backend schema or transaction protocol |
 
 Read from main at **d5107f68a7f1b61f5f2f7352fadf828aae06cf1c**:
+
 - 07-agent-integration/applied-evidence-contract.md — Blob **273efdd1b02bd9302fc968f07c6d094da2582a6e**. H receipt/ACK is not Applied; retry keeps logical Delivery ID and uses a distinct Attempt ID; G projects Applied only from verified immutable C/H evidence.
 - 06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md — Blob **833815e37ac8d7505d93a0a115421dafe3eb08ad**. G owns the unique durable per-request Applied decision; H evidence is only one predicate; applicable JF-10 requires Storage same-GID terminal resolution and atomic VisibilityPointer/PublicationReceipt or non-publication proof.
 - 01-system-architecture/forget-fence-and-completion-contract.md — Blob **760a1d48011f2a66c23abcf825a3d067e79b8821**. D owns ForgetOperation/Fence and canonical suppression; I owns authorization, retention and global completion; H owns wire, Adapter local state, reconnect and trustworthy application/clear acknowledgement.
@@ -92,40 +98,72 @@ Read from main at **d5107f68a7f1b61f5f2f7352fadf828aae06cf1c**:
 
 ## 3. Idempotency namespace and key ownership
 
-### 3.1 Proposed lookup identity
+The complete identity is exactly the six-field tuple defined by the Layer-04 Normative SSOT:
 
-The complete tuple is the lookup identity, never the raw key alone:
+`HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`
 
-**HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)**
+This 08 document is Informative and does not add identity dimensions. In particular, `Principal` and `ProducerIdentity` are bound as typed subcomponents of `authority_ref`; they are not independent seventh/eighth tuple fields. Transport `Session` and `Attempt ID` are never namespace fields.
 
-- protocol_domain: fixed H/BMCP domain discriminator and contract family.
-- authority_ref: authority owning this operation namespace.
-- tenant_or_scope_ref: already-resolved tenant/canonical scope identity, not a display string.
-- operation_kind: separates semantically distinct commands.
-- key_profile: agreed opaque-key encoding/version.
-- idempotency_key: opaque caller-generated value.
+### 3.1 Six-field lookup identity and Layer-04 mapping
 
-**Default scope is per authority + tenant/scope + operation kind**, not per-agent, per-session or per-attempt. Agent and Session are bound request attributes and authorization inputs, not default dedupe dimensions. An explicitly agent-owned operation may add a stable agent_authority_ref only through a separately reviewed profile. Session rotation/reconnect must not create a new logical operation. Attempt ID is never part of the idempotency key.
+| Tuple field | Layer-04 source mapping | Informative interpretation |
+|---|---|---|
+| `protocol_domain` | Authenticated BMCP protocol discriminator | Fixed protocol-owned domain; not caller-selected free text. |
+| `authority_ref` | `authenticated_issuer` + `Principal` + `ProducerIdentity` + `security_domain` | One typed, canonical authority binding; all subcomponents are retained inside this one tuple field. |
+| `tenant_or_scope_ref` | Trusted tenant binding + validated `ScopeContext` | Tenant and canonical scope set from authenticated authorization context; never model-extracted prose. |
+| `operation_kind` | `operation_family` | Stable operation-family identifier. |
+| `key_profile` | Registered key-profile identifier/version | Selects the key encoding and generation profile frozen by Layer-04. |
+| `idempotency_key` | Exact `caller_key` bytes | Exact opaque bytes, unchanged across retries. |
 
-### 3.2 Generation and collision isolation
+No raw key, payload digest, session ID, attempt ID, principal display name, tool display name, or tenant display string is a complete identity. A same raw key under a different complete tuple is a different logical namespace and MUST NOT disclose or mutate another tuple's receipt.
 
-1. The initiating Producer/Client generates one opaque key before first send and retains it across retry/reconnect.
-2. H MUST NOT mint a new key merely because of timeout, lost ACK or reconnect.
-3. Each transport execution receives a fresh H Attempt ID.
-4. The key profile must provide collision-resistant uniqueness appropriate to deployment. Entropy/encoding details remain OPEN pending H/I security review; no UUID/hash/cryptographic algorithm is selected here.
-5. Namespace components must use an unambiguous, versioned, length-delimited canonical tuple encoding. Ambiguous delimiter concatenation is prohibited.
-6. The same raw key in another authority, tenant/scope or operation kind is a different identity. Same full tuple with a different request digest is Conflict, not a second operation.
-7. A key must not be derived solely from mutable Session ID, Agent display name, timestamp, payload digest or Attempt ID.
+### 3.2 Canonical tuple encoding
 
-### 3.3 Request digest binding
+Namespace equality is computed from the six typed canonical values in the exact tuple order above. Each field has a fixed tag and an unsigned length prefix followed by its exact canonical bytes; `authority_ref` is encoded as one tuple component whose internal typed fields are themselves unambiguously encoded. The encoding is versioned and deterministic. Delimiter concatenation, field omission/reordering, display-name comparison, and session/attempt substitution are prohibited.
 
-The first accepted request binds the full namespace tuple to one immutable request digest and exact final request boundary. Digest algorithm, canonical serialization, volatile transport-field treatment and profile negotiation remain owned by the applicable C/H contract and must be pinned consistently; this proposal does not define a competing digest profile. A retry must reproduce the same semantic digest. Changed semantic payload requires a new logical operation and new key.
+The Layer-04 SSOT defines the precise validation, byte constraints, and failure behavior. This Informative document does not create an alternate Unicode normalization rule, key profile, or namespace encoding.
+
+### 3.3 Retry and collision isolation
+
+1. The initiating Producer/Client creates one caller key before the first send and retains the exact bytes across retry/reconnect.
+2. H MUST NOT mint a new key merely because of timeout, lost ACK, reconnect, Session rotation, or a new transport Attempt.
+3. Each transport execution receives a fresh H Attempt ID; Attempt ID is evidence of one attempt, never part of the six-field identity.
+4. A retry MUST reconstruct all six fields from authenticated and authoritative request context. If any tuple field differs, it is not a retry of the original logical operation.
+5. Same complete tuple + same semantic digest resolves to the original receipt; same complete tuple + different digest is Conflict. Matching raw keys under different authority or tenant/scope bindings are separate namespaces, not cross-namespace Duplicate or Conflict.
+6. The caller key MUST meet the byte alphabet, length, and CSPRNG entropy requirements defined by the Layer-04 Normative SSOT. This 08 reference does not define a second key profile.
+
+### 3.4 Request digest binding
+
+The first accepted request binds the complete six-field tuple to one immutable semantic request digest and exact final request boundary. The Layer-04 Normative SSOT defines digest coverage, canonical byte binding, excluded attempt-local fields, and error behavior. A retry must reproduce the same semantic digest; changed semantic payload requires a new logical operation and new caller key. This Informative document defines no competing digest profile.
 
 ## 4. Deduplication window and persistence
 
-- Deduplication begins when the authoritative H replay ledger durably reserves the full tuple and binds its request digest; not in an in-memory cache.
-- The record and replay-protection tombstone remain available for at least the maximum retry/recovery/replay horizon declared by the owning policy. No fixed duration is invented here. If no finite safe horizon is defined, the identity cannot silently expire while replay could still cause an effect.
-- Expiry of response body/telemetry does not permit key reuse. A compact tombstone must reject conflicting reuse for the required horizon.
+The replay horizon is measured from the first successful H admission of the complete identity, not from request creation, first network transmission, last retry, receipt retrieval or terminal completion.
+
+- **Window start:** the instant at which the authoritative H replay ledger durably commits the unique reservation for the complete namespace tuple and binds the request digest and first Attempt ID. This is the H admission linearization point in §5. The durable `admitted_at` timestamp records that instant.
+- **Window key:** the complete canonical `HIdempotencyIdentity` encoding defined in §3.1–§3.2, together with its immutable request digest. The raw `idempotency_key` alone is never a replay-window key.
+- **Window duration:** the maximum retry, recovery and replay interval explicitly declared by the owning policy for that complete identity/profile. The policy must define a finite, enforceable duration and its time basis before admission. H MUST NOT invent a default duration or derive one from cache TTL, transport timeout, receipt-body retention or an implementation's incidental storage lifecycle.
+- **In-window boundary:** a retry is within the replay horizon only when its authoritative admission-relative time is strictly earlier than `admitted_at + replay_horizon`. At or after that instant it is outside the replay horizon. The comparison uses the authoritative ledger's time basis, not a caller-provided timestamp.
+- **Within-window semantics:** an exact full-tuple and same-digest request resolves to the existing logical operation and receipt. It MUST NOT create a second logical operation or repeat a business side effect.
+- **Beyond-window semantics:** a request carrying the same complete tuple and raw key at or after the horizon MUST be rejected as an expired idempotency identity. It MUST NOT be treated as a new event, a fresh reservation, a Duplicate eligible for result disclosure, or an authorization to repeat the side effect. A new logical operation requires a new idempotency key and a new logical operation identity. An expired identity cannot be revived by changing the digest.
+- **Undefined or unavailable horizon:** if the owning policy does not define a finite safe horizon before admission, if its value cannot be verified, or if the authoritative time basis cannot be established, H MUST fail closed and reject admission. If the horizon or its enforcement becomes unavailable after admission, H MUST NOT assume expiry or admit a new event under the same tuple/key; it retains the reservation/tombstone and returns a non-disclosing Unknown/Pending or policy-unavailable result until authoritative resolution is possible.
+
+The record and replay-protection tombstone MUST remain available for at least the full declared horizon. The tombstone MUST preserve enough information to reject reuse of the same complete tuple/key after expiry. Expiry of response body, telemetry, payload material or other non-identity data does not permit key reuse. Deletion or compaction of the full receipt MUST NOT remove the protection against treating an expired identity as a new event.
+
+**Permanent non-reuse index:** the authoritative H ledger MUST maintain a durable, linearizable, non-evictable identity-occupancy entry for every admitted complete `HIdempotencyIdentity`. The entry MUST preserve the exact canonical tuple encoding (or a collision-resistant index value with mandatory full-tuple verification on every match), together with the immutable admission identity and `replay_expires_at`. A digest-only index that cannot verify the complete tuple is insufficient. This entry is not an expiring cache and has no TTL.
+
+The full receipt and its replay-protection tombstone MUST remain available for at least the entire declared replay horizon. After that horizon, H MAY compact the full receipt/tombstone into the permanent non-reuse index, but MUST NOT delete the identity-occupancy entry. Compaction MUST be ordered so that the permanent index entry is durably committed before the full tombstone or receipt is deleted. If the storage system cannot atomically perform the migration, the safe order is: durably write and verify the permanent index entry first, then delete the larger record. If either step has an unknown outcome, retain the larger record and fail closed; never infer successful migration from absence.
+
+Every admission and recovery lookup MUST consult the authoritative index before creating a reservation. An exact tuple match whose `replay_expires_at` has been reached or passed MUST be rejected as an expired identity, regardless of request digest or whether the full receipt still exists. An exact match before expiry resolves only to the original reservation/receipt; it cannot create a second operation. A non-matching tuple is a separate identity under §3 and MUST NOT disclose another entry.
+
+Permanent index entries MUST survive restart, replica replacement, backup/restore, ledger migration and policy changes. They MUST NOT be evicted, expired, reset, partition-pruned or deleted as a storage optimization. The index grows in proportion to the number of distinct identities ever admitted; this proposal does not claim a finite global storage bound. Implementations MAY use a more compact representation, but MUST preserve exact identity matching and permanent non-reuse. If quota, capacity, corruption, replication lag or index unavailability prevents a reliable lookup or durable insertion, H MUST fail closed and reject new admission or return non-disclosing Unknown/Pending; it MUST NOT evict an older entry or treat an unindexed identity as new.
+
+**Candidate capacity and continuous-operation policy (proposed; not an implementation claim):** The H operator MUST continuously expose and retain, at minimum, the permanent-index entry count, the entry growth rate over a defined measurement interval, available index capacity, and projected time to capacity exhaustion. These values MUST be monitored as operational metrics, with an alert when projected time to exhaustion is no greater than the measured capacity-provisioning lead time plus the operator-defined safety margin. Capacity MUST be expanded before exhaustion; eviction, expiry, partition pruning or deletion of older identity entries MUST NOT be used as a capacity-management or expansion mechanism. If capacity is exhausted, H MUST fail closed for new admissions and emit a distinct, actionable capacity-exhausted health/alert signal, while preserving existing entries and non-disclosing Unknown/Pending behavior where applicable. Admission may resume only after capacity has been expanded, or after migration to a more compact equivalent representation that preserves durable exact-identity matching and permanent non-reuse; the migrated index MUST be verified complete, durable and available for authoritative lookups before admission resumes. These are proposed operational constraints only; they do not assert that metrics, alerts, automated expansion or recovery procedures are currently implemented.
+
+Expiry of response body, telemetry, payload material or other non-identity data does not permit key reuse. Deletion or compaction of the full receipt MUST NOT remove the protection against treating an expired identity as a new event. Absence of a full receipt or tombstone is never evidence that an identity is available for reuse; the permanent index is the required positive evidence for both an existing unexpired reservation and an expired identity.
+
+This section's explicit admission-relative horizon, boundary comparison, expired-key rejection, permanent non-reuse index and fail-closed undefined-horizon behavior are new normative design constraints defined by this document. They do not claim that BMCP 1.2.17 previously fixed a replay duration or encoded an expiry status.
+
 - H protocol receipt/replay metadata resides in the H-owned durable ledger. Business mutation, immutable domain version, CAS, idempotency record and canonical commit sequence are Storage-owned and must follow AID-2026-098.
 - H admission receipt does not prove Storage business commit. Storage prepared receipt alone is not G Applied.
 - If H and Storage ledgers cannot be atomically updated under the applicable Storage/COC contract, the operation stays Pending/Unknown until reconciliation proves its terminal result.
@@ -149,7 +187,8 @@ receipt_id: <stable opaque ID>
 protocol_domain: <H/BMCP domain>
 namespace:
   authority_ref: <authority>
-  tenant_or_scope_ref: <resolved scope>
+  authority_ref: {authenticated_issuer: <issuer>, principal: <Principal>, producer_identity: <ProducerIdentity>, security_domain: <security domain>}
+  tenant_or_scope_ref: <validated tenant and canonical ScopeContext>
   operation_kind: <operation>
   key_profile: <profile version>
   idempotency_key: <opaque key>
@@ -160,7 +199,9 @@ first_attempt_id: <H attempt ID>
 observed_attempt_id: <current/retry attempt ID>
 receipt_state: <PENDING | SUCCEEDED | FAILED>
 disposition: <NEW | DUPLICATE | CONFLICT>
-admitted_at: <UTC timestamp>
+admitted_at: <authoritative UTC timestamp>
+replay_horizon_ref: <owning policy and immutable policy version>
+replay_expires_at: <authoritative admission-relative expiry instant>
 terminal_at: <UTC timestamp or null>
 domain_commit_ref: <Storage-owned ref or null>
 c_outcome_ref: <C-owned immutable ref or null>
@@ -169,34 +210,44 @@ issuer: {authority_ref: <H authority>, key_ref: <verification key ref>}
 integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <signature or immutable proof>}
 ~~~
 
-The receipt also binds authenticated caller/principal and I authorization-decision reference, without treating either as current replay authorization. Sensitive payload plaintext is not copied into the receipt.
+The receipt also binds the authenticated issuer, Principal, ProducerIdentity, security_domain, and I authorization-decision evidence inside the single `authority_ref` tuple component, without treating historical evidence as current replay authorization. Sensitive payload plaintext is not copied into the receipt.
 
 - receipt_id, namespace tuple, logical operation ID, request digest, final boundary and first Attempt ID are immutable after admission.
+- The receipt records the replay policy reference and admission-relative expiry used for the identity. These fields are immutable; a policy change does not silently rewrite an existing admission's replay horizon.
 - Retry creates a new Attempt ID and append-only observation; it never overwrites the receipt or earlier attempt evidence.
 - State changes are append-only transition/evidence records. A mutable latest-status projection may be cached but is not the audit source.
 - A terminal receipt cannot be rewritten from SUCCEEDED to FAILED or vice versa. Correction uses a new linked record with issuer/reason; original remains.
-- Receipt digest/signature authenticates exact immutable fields and evidence refs. Cryptographic profile remains OPEN pending H/I registration and acceptance.
+- Receipt digest/signature authenticates exact immutable fields and evidence refs. Verification MUST consume Layer-09 `crypto_profile_id` under Issue #2915, including mandatory `kid` binding, canonical byte serialization, and `ACTIVE` / `RETIRING` / `REVOKED` lifecycle checks; Layer-04 defines the ordered consumer gate. This 08 document remains Informative.
 
 ## 7. Failure and duplicate semantics
 
 | State/disposition | Meaning | Rule |
 |---|---|---|
-| Unknown | No authoritative durable reservation/terminal record can be established, or lookup/recovery authority is unavailable. Epistemic state; not proof of no side effect. | Retry same tuple/key/digest with new Attempt ID; query/reconcile authoritative ledger. Never claim success or safe-to-create-new-key. |
-| Pending | Durable H reservation exists; no authoritative terminal domain outcome yet. | Same-key/same-digest retry returns Pending/existing receipt; reconcile Storage/C evidence; do not execute another logical operation. |
-| Failed | Authoritative durable terminal failure recorded. | Same key returns same terminal failure. A new semantic attempt after terminal failure is a new logical operation with a new key and explicit successor link. |
-| Duplicate | Current request matches existing tuple/key/digest. Response disposition, not stored lifecycle state. | Return existing receipt/state; no repeated side effect. Recheck I authorization and D Fence before protected disclosure. |
-| Conflict | Same full tuple/key, different request digest. | Reject IdempotencyConflict; do not mutate old receipt or create another operation. |
+| Unknown | No authoritative durable reservation/terminal record can be established, or lookup/recovery authority is unavailable. Epistemic state; not proof of no side effect. | Retry same tuple/key/digest with new Attempt ID only when the replay horizon is known to remain open; query/reconcile authoritative ledger. Never claim success or safe-to-create-new-key. |
+| Pending | Durable H reservation exists; no authoritative terminal domain outcome yet. | Same-key/same-digest retry within the horizon returns Pending/existing receipt; reconcile Storage/C evidence; do not execute another logical operation. |
+| Failed | Authoritative durable terminal failure recorded. | Same key within the horizon returns the same terminal failure. A new semantic attempt after terminal failure is a new logical operation with a new key and explicit successor link. |
+| Duplicate | Current request matches existing complete tuple/key/digest within the replay horizon. Response disposition, not stored lifecycle state. | Return existing receipt/state; no repeated side effect. Recheck I authorization and D Fence before protected disclosure. |
+| Conflict | Same complete tuple/key, different request digest. | Reject IdempotencyConflict; do not mutate old receipt or create another operation. |
+| Expired identity | The complete tuple/key has reached or passed its replay-horizon boundary. | Reject reuse; do not create a new event under that identity and do not disclose the old result merely because the request matches. A new logical operation requires a new key. |
 
-Timeout, connection loss, crash, missing ACK, unavailable ledger, unverifiable signature or incomplete recovery are Unknown/Pending, not Failed. Failed requires authoritative terminal failure evidence. A validation/authorization rejection before H admission is non-accepted and must not be misreported as durable operation failure.
+Timeout, connection loss, crash, missing ACK, unavailable ledger, unverifiable signature or incomplete recovery are Unknown/Pending, not Failed. Failed requires authoritative terminal failure evidence. A validation/authorization rejection before H admission is non-accepted and must not be misreported as durable operation failure. If the replay horizon cannot be established, H MUST NOT classify the request as a new event or permit key reuse.
+
+The Conflict decision is made at the authoritative H ledger after canonical namespace construction and exact full-tuple equality have been established, but before any mutation of the existing receipt or creation of a new operation. The decision predicate is:
+
+- Same complete canonical tuple and same request digest: Duplicate, subject to the replay-horizon and current-disclosure checks.
+- Same complete canonical tuple and different request digest: Conflict (`IdempotencyConflict`).
+- Different authority, tenant/scope, principal, tool or operation component: a different namespace. It MUST NOT be looked up as a Duplicate or Conflict against the other namespace, and no receipt or operation information from that other namespace may be disclosed.
+- Same complete tuple at or beyond its expiry boundary: Expired identity; reject reuse regardless of digest.
 
 ## 8. Replay and crash recovery
 
-1. Retry of the same logical operation reuses full tuple, key, logical operation ID and request digest.
+1. Retry of the same logical operation reuses the complete tuple, key, logical operation ID and request digest.
 2. Every transport execution gets a fresh Attempt ID. Attempt evidence is append-only under logical operation + Attempt ID.
 3. Recovery resolves existing H receipt, then Storage AID-2026-098 transaction/receipt. Absence in a stale replica or timeout does not prove “not committed”.
-4. If Storage reports committed, H may return the immutable result reference only after current replay authorization and Fence checks. Durable terminal abort/failure is returned as terminal. Unresolved Storage means Pending/Unknown and reconciliation, not repeated business side effect.
+4. If Storage reports committed, H may return the immutable result reference only after current replay authorization and Fence checks and confirmation that the replay horizon has not expired. Durable terminal abort/failure is returned as terminal only within the applicable replay disclosure boundary. Unresolved Storage means Pending/Unknown and reconciliation, not repeated business side effect.
 5. Crash after H reservation but before domain commit leaves Pending reservation for reconciliation. Crash after domain commit but before H terminal projection requires reading Storage commit receipt and appending H terminal observation; never repeat the mutation.
 6. New logical operation, changed semantic payload or explicit successor after terminal result uses a new key and logical operation ID. It may link to predecessor but never reuse receipt identity.
+7. At or beyond the replay-horizon boundary, recovery MUST NOT turn the old tuple/key into a fresh reservation. It preserves the expired-identity rejection semantics in §4 and §7.
 
 ### 8.1 C/G Applied join
 
@@ -209,16 +260,16 @@ Timeout, connection loss, crash, missing ACK, unavailable ledger, unverifiable s
 ## 9. Fence and replay disclosure
 
 A historically valid receipt is not perpetual permission to disclose its result. Before returning an existing result or protected receipt fields, H independently rechecks:
-- I current authorization, PermissionEpoch, issuer/key status, principal/delegation, audience and scope;
-- D current ForgetOperation/Fence/lineage applicability and currentness.
 
-Both checks fail closed: either False/denied means no protected disclosure; either Unknown/unavailable/exception means no disclosure and a non-disclosing Unknown/authorization-pending response; only both current and valid permit the allowed receipt/result reference. D owns Fence generation/lineage/suppression. I owns authorization/revocation and global Forget policy. H cannot clear Fence or treat replay as permission to re-materialize forgotten content. Historical receipt remains immutable even when current-use/disclosure eligibility is revoked.
+- I current authorization, PermissionEpoch, issuer/key status, principal/delegation, audience and scope;
+- D current ForgetOperation/Fence/lineage applicability and currentness;
+- the authoritative replay-horizon boundary for the exact complete namespace tuple.
+
+All checks fail closed: either False/denied means no protected disclosure; either Unknown/unavailable/exception means no disclosure and a non-disclosing Unknown/authorization-pending response; an expired or unverifiable replay horizon means no disclosure and expired-identity rejection. Only when all applicable checks are current and valid may H disclose the allowed receipt/result reference. D owns Fence generation/lineage/suppression. I owns authorization/revocation and global Forget policy. H cannot clear Fence or treat replay as permission to re-materialize forgotten content. Historical receipt remains immutable even when current-use/disclosure eligibility is revoked.
 
 ## 10. Non-goals and unresolved decisions
 
-This proposal does not define Storage schema, database transaction, WAL/fsync profile, COC same-GID protocol, VisibilityPointer or PublicationReceipt; these belong to Storage/AID-2026-098. It does not define CSubmitOutcome or G Applied semantics, D namespace canonicalization/Fence generation, I policy, crypto/key/hash/canonical-JSON/entropy profiles, or a fixed dedupe TTL. It does not claim production multi-replica linearizability, durable replay, crash recovery or runtime conformance.
-
-Open decisions: H/I acceptance of key/receipt profiles; exact AID-2026-098 Storage pin and retention mapping; H Attempt ID ↔ C/G DeliveryAttempt mapping; C/G/H acceptance of digest/final-boundary join; D/I replay callback evidence; Owner acceptance of H admission linearization.
+This Informative document does not define Storage schema, database transaction, WAL/fsync profile, COC same-GID protocol, VisibilityPointer or PublicationReceipt; these remain Storage-owned. It does not define CSubmitOutcome or G Applied semantics, D Forget Fence generation, I authorization/retention policy, or Layer-09 cryptographic algorithms/trust roots. Namespace, key encoding/entropy, payload digest coverage, validation ordering, replay errors and retention lower-bound behavior are defined only by the linked Layer-04 Normative SSOT. The document does not claim production multi-replica linearizability, durable replay, crash recovery or runtime conformance.
 
 ## 11. Reviewer checkpoints
 
@@ -226,25 +277,31 @@ PASS/FAIL must be recorded against exact document version and evidence. DOCUMENT
 
 | ID | PASS iff | FAIL iff | Evidence |
 |---|---|---|---|
-| HIR-01 | Full tuple has protocol domain, authority, resolved scope, operation kind, key profile and opaque key | Raw key alone or ambiguous tuple | DOCUMENTED_ONLY |
-| HIR-02 | Producer creates one key per logical operation and retains it across retries | Key rotates on timeout/reconnect | DOCUMENTED_ONLY |
-| HIR-03 | Agent/session are bound attributes, not default dedupe dimensions; Attempt is separate | Session/Agent/Attempt splits one logical operation | DOCUMENTED_ONLY |
-| HIR-04 | Namespace encoding is unambiguous and cross-domain isolated | Ambiguous concatenation/cross-scope alias | DOCUMENTED_ONLY |
-| HIR-05 | Dedup starts at durable H reservation; tombstone exceeds replay horizon | Memory-only or early expiry allows duplicate effect | EVIDENCE_REQUIRED |
-| HIR-06 | Storage mutation, version/CAS, idempotency receipt and commit sequence follow AID-2026-098 | H invents Storage atomicity or partial write is treated committed | EVIDENCE_REQUIRED |
-| HIR-07 | H admission LP is durable unique reservation; domain-effect LP is Storage-owned | Admission conflated with business commit | DOCUMENTED_ONLY |
-| HIR-08 | Concurrent same-key contenders produce one logical operation and durable receipt | Two winners or no recoverable winner | EVIDENCE_REQUIRED |
-| HIR-09 | Receipt binds namespace, digest, logical operation, first/current Attempt, boundary, issuer and proof refs | Identity/provenance missing or mutable | DOCUMENTED_ONLY |
-| HIR-10 | Receipt identity immutable; transitions append-only | Retry overwrites receipt/terminal outcome | DOCUMENTED_ONLY |
-| HIR-11 | Timeout/crash/unavailable resolver/unverifiable evidence stays Unknown/Pending | Uncertainty inferred as success or terminal failure | DOCUMENTED_ONLY |
-| HIR-12 | Pending duplicate returns existing receipt without second logical execution | Pending duplicate starts another side effect | EVIDENCE_REQUIRED |
-| HIR-13 | Failed requires durable authoritative terminal failure | Transient/ambiguous error becomes terminal Failed | DOCUMENTED_ONLY |
-| HIR-14 | Same key/same digest is Duplicate; different digest is Conflict | Mismatch returns old success or mutates receipt | EVIDENCE_REQUIRED |
-| HIR-15 | Same logical retry reuses key/logical ID; every transport retry gets fresh Attempt ID | Attempt reused or ordinary retry gets new key | DOCUMENTED_ONLY |
-| HIR-16 | Crash before/after Storage commit reconciles without repeating effect | Recovery loses committed result or repeats mutation | EVIDENCE_REQUIRED |
-| HIR-17 | H Attempt maps to distinct C/G DeliveryAttempt; G Applied needs its own full evidence | H ACK/receipt promoted to Applied or overwrites evidence | EVIDENCE_REQUIRED |
-| HIR-18 | Replay disclosure rechecks I authorization and D Fence independently, fail-closed | Historical receipt/signature bypasses current I/D | EVIDENCE_REQUIRED |
+| HIR-01 | Complete tuple contains protocol domain, authority, tenant/scope, principal, tool, operation kind, key profile and opaque key; all required components are present and authoritative | Bare key, missing dimension, ambiguous identity or unverified component | DOCUMENTED_ONLY |
+| HIR-02 | Producer generates one key per logical operation and retains it across retries | Timeout/reconnect rotates key | DOCUMENTED_ONLY |
+| HIR-03 | Principal and tool are explicit namespace dimensions; Session and Attempt remain outside the namespace; Attempt is independent per transport execution | Principal/tool omitted, or Session/Attempt splits one logical operation | DOCUMENTED_ONLY |
+| HIR-04 | Canonical NFC, case-sensitive component rules and versioned tagged length-delimited encoding prevent ambiguous concatenation; tenant and authority isolation is enforced | Ambiguous concatenation, silent normalization, cross-scope alias or cross-authority lookup | DOCUMENTED_ONLY |
+| HIR-05 | Deduplication begins at H durable reservation; replay horizon is admission-relative; the full tombstone remains for the entire horizon; after compaction, a permanent, exact-match, non-evictable identity-occupancy index rejects every expired identity and survives recovery | Memory-only deduplication, undefined horizon treated as finite, tombstone removed before horizon, index entry evicted/lost/unverifiable, or expired identity admitted as a new event | EVIDENCE_REQUIRED |
+| HIR-06 | Storage mutation, version/CAS, idempotency receipt and commit sequence follow AID-2026-098 atomic boundary | H invents Storage atomicity or partial write is treated as commit | EVIDENCE_REQUIRED |
+| HIR-07 | H admission LP is the durable unique reservation; domain-effect LP belongs to Storage | Admission and business commit are conflated | DOCUMENTED_ONLY |
+| HIR-08 | Concurrent same-identity contenders produce one logical operation and durable receipt | Double winner or no recoverable winner | EVIDENCE_REQUIRED |
+| HIR-09 | Receipt binds complete namespace, digest, logical operation, first/current Attempt, boundary, issuer and proof refs | Identity/source missing or mutable | DOCUMENTED_ONLY |
+| HIR-10 | Receipt identity is immutable; transitions are append-only | Retry overwrites receipt or terminal result | DOCUMENTED_ONLY |
+| HIR-11 | Timeout/crash/resolver unavailable/unverifiable evidence remains Unknown/Pending | Uncertainty is inferred as success or terminal failure | DOCUMENTED_ONLY |
+| HIR-12 | Pending duplicate returns existing receipt without executing a second logical operation | Pending duplicate starts another side effect | EVIDENCE_REQUIRED |
+| HIR-13 | Failed requires durable authoritative terminal failure | Temporary/ambiguous error becomes terminal Failed | DOCUMENTED_ONLY |
+| HIR-14 | Same complete tuple/key and same digest is Duplicate within horizon; different digest is Conflict; cross-namespace requests never interoperate | Mismatch returns old success, mutates old receipt or crosses namespace boundary | EVIDENCE_REQUIRED |
+| HIR-15 | Same logical retry reuses key/logical ID; every transport retry uses a new Attempt ID | Attempt reused or ordinary retry changes key | DOCUMENTED_ONLY |
+| HIR-16 | Crashes before/after Storage commit reconcile without repeated side effects | Recovery loses committed result or repeats mutation | EVIDENCE_REQUIRED |
+| HIR-17 | H Attempt maps to distinct C/G DeliveryAttempt; G Applied requires its own complete evidence | H ACK/receipt upgrades Applied or overwrites evidence | EVIDENCE_REQUIRED |
+| HIR-18 | Replay disclosure independently rechecks I authorization and D Fence and fails closed | Historical receipt/signature bypasses current I/D | EVIDENCE_REQUIRED |
 
-## 12. Disposition
+## 12. Current disposition
 
-**DOCUMENTED CANDIDATE ONLY.** The proposal separates H idempotency, C outcome, G Applied, D Fence, I authorization and Storage atomicity. It does not establish cross-owner acceptance, availability of AID-2026-098, or implementation conformance. All EVIDENCE_REQUIRED checkpoints remain OPEN. No runtime, validator, schema, workflow, deployment or Issue state is changed.
+**Informative reference only.** The design-level six-field namespace, Layer-04 field mapping, key encoding/entropy profile, canonical digest coverage, serial validation order, error mapping, retention lower bound, permanent non-reuse marker, and Forget-tombstone precedence are now defined exclusively by the Layer-04 Normative SSOT linked in §13. The three previously OPEN design questions summarized in this document are closed at the specification level; this does not assert implementation conformance.
+
+Implementation evidence remains EVIDENCE_REQUIRED: cross-Owner acceptance, exact AID-2026-098 Storage pin, atomic reservation, durable non-evictable identity index, compaction, capacity/backpressure, replication, backup/restore, and crash recovery. This file does not modify runtime, validator, schema, workflow, deployment, or Issue status.
+
+## 13. Layer-04 normative closure reference
+
+This file is an Informative protocol-side navigation document only. The complete normative definitions of the six-field `HIdempotencyIdentity`, Layer-04 field mapping, four serial validation stages, zero Ledger writes in stages 1–3, six error codes, payload-digest coverage, retention lower bound, and Forget tombstone behavior have one source: the [Layer-04 Idempotency Namespace and Receipt Verification Closure Contract](../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md). Layer-09 cryptographic profiles remain governed by [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915). This document creates no second namespace, key profile, digest profile, or cryptographic authority.

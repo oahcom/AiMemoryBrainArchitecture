@@ -42,7 +42,7 @@ document_metadata:
       - attempt-identity
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     zh-CN: "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
@@ -51,15 +51,15 @@ document_metadata:
 # H Idempotency Namespace and Replay Boundary Contract
 
 - Contract ID: H-IDEMPOTENCY-REPLAY-001; version 0.1.0.
-- Status: **Draft / Candidate / Informative**; not approved, not normative, not a wire/schema freeze.
+- Status: **Informative reference only**; the sole normative namespace and receipt-verification authority is the [Layer-04 Idempotency Namespace and Receipt Verification Closure Contract](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md).
 - Work item: AID-2026-099 (PROVISIONAL).
 - H owns BMCP request identity, transport attempts, protocol receipts and replay disclosure. H does not own C provider outcome truth, G Applied, D ForgetFence, I authorization policy or Storage physical atomicity.
 
 ## 1. Reading rules and vocabulary
 
-This is a candidate proposal, not evidence of implementation. MUST/MUST NOT below are proposed contract requirements, not currently approved normative rules. DOCUMENTED_ONLY checkpoints test whether this text defines a rule. EVIDENCE_REQUIRED checkpoints require exact-version implementation, storage, conformance or Owner evidence; prose alone cannot pass.
+This is an Informative protocol-side reference, not a normative source or implementation evidence. The Layer-04 contract linked above is the sole authority for namespace, key, digest, validation-order, error, retention, and receipt-verification requirements. DOCUMENTED_ONLY checkpoints test whether this reference points to a rule; EVIDENCE_REQUIRED checkpoints still require exact-version implementation, storage, conformance or Owner evidence; prose alone cannot pass.
 
-The additional namespace and replay requirements introduced in this revision are **new normative design constraints defined by this document**. They are not represented as previously approved BMCP 1.2.17 requirements, are not evidence of a 1.2.17 schema or wire-format change, and do not acquire approval merely by appearing in this candidate. They require the applicable H/I and cross-Owner review and approval before being treated as an accepted implementation contract.
+The normative namespace and replay requirements are defined exclusively by the Layer-04 SSOT linked above. This Informative mirror does not create, approve, or amend BMCP 1.2.17 wire/schema requirements and does not constitute implementation evidence.
 
 - **Logical operation:** one semantic intent, stable across transport retries.
 - **Idempotency key:** caller-generated stable token naming that operation within an explicit authority/tenant/principal/tool/operation namespace.
@@ -94,76 +94,43 @@ Read from main at **d5107f68a7f1b61f5f2f7352fadf828aae06cf1c**:
 
 ## 3. Idempotency namespace and key ownership
 
-### 3.1 Proposed lookup identity
+The complete identity is exactly the six-field tuple defined by the Layer-04 Normative SSOT:
 
-The complete tuple is the lookup identity, never the raw key alone.
+`HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`
 
-The namespace defined by this document is:
+This 08 document is Informative and does not add identity dimensions. In particular, `Principal` and `ProducerIdentity` are bound as typed subcomponents of `authority_ref`; they are not independent seventh/eighth tuple fields. Transport `Session` and `Attempt ID` are never namespace fields.
 
-**HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_ref, principal_ref, tool_ref, operation_kind, key_profile, idempotency_key)**
+### 3.1 Six-field lookup identity and Layer-04 mapping
 
-Each component has the following meaning:
+| Tuple field | Layer-04 source mapping | Informative interpretation |
+|---|---|---|
+| `protocol_domain` | Authenticated BMCP protocol discriminator | Fixed protocol-owned domain; not caller-selected free text. |
+| `authority_ref` | `authenticated_issuer` + `Principal` + `ProducerIdentity` + `security_domain` | One typed, canonical authority binding; all subcomponents are retained inside this one tuple field. |
+| `tenant_or_scope_ref` | Trusted tenant binding + validated `ScopeContext` | Tenant and canonical scope set from authenticated authorization context; never model-extracted prose. |
+| `operation_kind` | `operation_family` | Stable operation-family identifier. |
+| `key_profile` | Registered key-profile identifier/version | Selects the key encoding and generation profile frozen by Layer-04. |
+| `idempotency_key` | Exact `caller_key` bytes | Exact opaque bytes, unchanged across retries. |
 
-- `protocol_domain`: fixed H/BMCP domain discriminator and contract family. It is a protocol-owned constant, not a caller-selected tenant or tool value.
-- `authority_ref`: stable canonical identity of the authority that owns and resolves the operation namespace. It is not a display name or an unverified caller assertion.
-- `tenant_ref`: stable canonical tenant identity resolved by the responsible authority. If the operation is scoped rather than tenant-owned, the authority must provide its canonical scope identity through this component. A missing, unresolved or ambiguous tenant/scope identity is rejected.
-- `principal_ref`: stable canonical identity of the authenticated principal initiating the logical operation, resolved in the authority's identity domain. It is not a display name, session identifier or caller-supplied unverified string.
-- `tool_ref`: stable canonical identity of the registered BMCP tool or operation provider being invoked. It is not a display label, adapter instance name or transport endpoint that can change across retries.
-- `operation_kind`: stable canonical identifier for the semantic operation. Different operation semantics must use different values even when they invoke the same tool.
-- `key_profile`: agreed opaque-key encoding/profile identifier and version. It is part of identity so that keys governed by different profiles cannot alias.
-- `idempotency_key`: opaque caller-generated value, unchanged across retries of the same logical operation.
+No raw key, payload digest, session ID, attempt ID, principal display name, tool display name, or tenant display string is a complete identity. A same raw key under a different complete tuple is a different logical namespace and MUST NOT disclose or mutate another tuple's receipt.
 
-All eight components are required. A missing, empty, unresolved, malformed or unauthorized component MUST cause fail-closed rejection before H admission. H MUST NOT substitute a default tenant, principal, tool, operation or authority; MUST NOT infer a missing component from a mutable session; and MUST NOT silently fall back to the earlier six-component tuple.
+### 3.2 Canonical tuple encoding
 
-**Principal and tool are namespace dimensions, not merely descriptive request attributes.** Principal identifies whose logical operation is being deduplicated; tool identifies which registered operation target owns the semantic invocation. Consequently, two principals invoking the same tool with the same raw key are different identities, and one principal invoking two different tools with the same raw key is also two different identities.
+Namespace equality is computed from the six typed canonical values in the exact tuple order above. Each field has a fixed tag and an unsigned length prefix followed by its exact canonical bytes; `authority_ref` is encoded as one tuple component whose internal typed fields are themselves unambiguously encoded. The encoding is versioned and deterministic. Delimiter concatenation, field omission/reordering, display-name comparison, and session/attempt substitution are prohibited.
 
-This is an explicit change from the earlier candidate wording that treated Agent and Session as request-binding/authorization attributes and used `(protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)` as the complete lookup tuple. That earlier wording did not make principal or tool independent deduplication dimensions. It is not silently reinterpreted: this revision explicitly supersedes that candidate lookup-identity definition for the scope of this document. The reason for the change is to prevent unrelated principals or tools within a shared tenant/authority/operation space from colliding or receiving one another's receipts, while preserving the rule that transport/session changes do not create a new logical operation. This is a new design constraint requiring H/I and cross-Owner review; it is not asserted to be an already-approved BMCP 1.2.17 rule.
+The Layer-04 SSOT defines the precise validation, byte constraints, and failure behavior. This Informative document does not create an alternate Unicode normalization rule, key profile, or namespace encoding.
 
-### 3.2 Canonicalization and deterministic tuple encoding
+### 3.3 Retry and collision isolation
 
-Namespace equality MUST be computed from canonical component values, never from display strings or ad hoc concatenation.
-
-For each textual component:
-
-1. Resolve the value from its authoritative source before constructing the tuple. `authority_ref`, `tenant_ref`, `principal_ref` and `tool_ref` must be authority-resolved identities; `operation_kind` and `key_profile` must be registered identifiers.
-2. Require valid Unicode input and encode the canonical value as UTF-8.
-3. Normalize Unicode to NFC before validation and encoding. Canonically equivalent Unicode sequences therefore produce the same component bytes.
-4. Do not case-fold or lowercase identity values. Comparison is case-sensitive after NFC normalization. Protocol-owned fixed identifiers must use their registered spelling.
-5. Do not silently trim whitespace. Leading or trailing Unicode whitespace is invalid and MUST be rejected. Identity components must not contain whitespace or control characters unless a future, separately reviewed profile explicitly permits them. Internal whitespace is not collapsed or rewritten.
-6. Reject empty values, invalid UTF-8, unpaired surrogate input, embedded NUL, control characters and values that cannot be resolved to one authoritative identity.
-7. The opaque `idempotency_key` is validated under its declared `key_profile`; it is not Unicode-normalized, case-folded or otherwise rewritten by H. The profile must define its byte representation and reject malformed values.
-
-The canonical tuple encoding MUST be unambiguous and versioned. The encoding defined by this proposal is a sequence of tagged, length-delimited fields in the exact tuple order:
-
-1. A fixed namespace-encoding discriminator identifying the H idempotency tuple encoding.
-2. The encoding version identifier.
-3. Each tuple component in the order listed in §3.1, represented by its fixed field tag, an unsigned 32-bit big-endian byte length, and the exact canonical component bytes.
-
-The length is the number of bytes after UTF-8 encoding, not the number of Unicode code points or characters. Empty components are prohibited, so every required component has a positive encoded length. A component that cannot be represented within the unsigned 32-bit length field is rejected. Tags are fixed by the encoding definition and cannot be supplied or reordered by callers.
-
-No delimiter escaping is needed or permitted as a substitute for length delimitation. Delimiter characters occurring in otherwise valid component bytes remain ordinary data and cannot change tuple boundaries. Implementations MUST NOT build identity by joining values with `:`, `/`, `|`, NUL, whitespace or another delimiter, even if a particular deployment believes those characters cannot occur.
-
-The lookup key is the exact encoded tuple, or a collision-resistant digest of those exact bytes where the storage index requires a fixed-width key. If a digest is used, the implementation MUST retain or verify the full canonical tuple on lookup so that a digest collision cannot merge identities. The encoding version and all component tags are part of the identity. A future encoding change requires a separately identified profile and MUST NOT silently reinterpret existing records.
-
-### 3.3 Generation and collision isolation
-
-1. The initiating Producer/Client generates one opaque key before first send and retains it across retry/reconnect.
-2. H MUST NOT mint a new key merely because of timeout, lost ACK or reconnect.
-3. Each transport execution receives a fresh H Attempt ID.
-4. The key profile must provide collision-resistant uniqueness appropriate to deployment. Entropy/encoding details remain OPEN pending H/I security review; no UUID/hash/cryptographic algorithm is selected here.
-5. Namespace components must use the canonical, unambiguous, versioned, length-delimited tuple encoding defined in §3.2. Ambiguous delimiter concatenation is prohibited.
-6. The same raw key under another authority, tenant/scope, principal, tool or operation kind is a different identity and MUST NOT resolve to, disclose or mutate the first identity's receipt or operation. Same full tuple with a different request digest is Conflict, not a second operation.
-7. A key must not be derived solely from mutable Session ID, Agent display name, timestamp, payload digest or Attempt ID.
-8. A retry MUST resolve all namespace dimensions again from authenticated and authoritative request context. If any dimension differs from the original tuple, the request is not a retry of that operation. H MUST NOT rewrite the original tuple to match the new request.
-9. A caller that cannot establish the original principal or tool identity MUST fail closed; it must not search for a matching raw key across principals, tools, tenants or authorities.
-
-**Cross-tenant/scope and cross-authority isolation are hard invariants.** A matching raw key, request digest, operation kind, principal or tool does not establish identity across different `tenant_ref` or `authority_ref` values. The isolation decision is made at tuple construction and again at authoritative ledger lookup, before duplicate classification, receipt retrieval, replay disclosure or any operation-side effect. A mismatch in either `tenant_ref` or `authority_ref` is a different namespace and MUST NOT be treated as Duplicate, Conflict against the other namespace, or permission to inspect the other namespace's receipt. Scope aliases must first resolve to the same canonical tenant/scope identity under the responsible authority; unproven aliases are not equivalent.
+1. The initiating Producer/Client creates one caller key before the first send and retains the exact bytes across retry/reconnect.
+2. H MUST NOT mint a new key merely because of timeout, lost ACK, reconnect, Session rotation, or a new transport Attempt.
+3. Each transport execution receives a fresh H Attempt ID; Attempt ID is evidence of one attempt, never part of the six-field identity.
+4. A retry MUST reconstruct all six fields from authenticated and authoritative request context. If any tuple field differs, it is not a retry of the original logical operation.
+5. Same complete tuple + same semantic digest resolves to the original receipt; same complete tuple + different digest is Conflict. Matching raw keys under different authority or tenant/scope bindings are separate namespaces, not cross-namespace Duplicate or Conflict.
+6. The caller key MUST meet the byte alphabet, length, and CSPRNG entropy requirements defined by the Layer-04 Normative SSOT. This 08 reference does not define a second key profile.
 
 ### 3.4 Request digest binding
 
-The first accepted request binds the full namespace tuple to one immutable request digest and exact final request boundary. Digest algorithm, canonical serialization, volatile transport-field treatment and profile negotiation remain owned by the applicable C/H contract and must be pinned consistently; this proposal does not define a competing digest profile. A retry must reproduce the same semantic digest. Changed semantic payload requires a new logical operation and new key.
-
-The authoritative H ledger MUST compare the request digest only after confirming exact full-tuple equality. A digest mismatch under the same complete tuple is a Conflict as defined in §7. A matching digest under a different tuple is not a Duplicate and MUST NOT cause cross-namespace receipt disclosure.
+The first accepted request binds the complete six-field tuple to one immutable semantic request digest and exact final request boundary. The Layer-04 Normative SSOT defines digest coverage, canonical byte binding, excluded attempt-local fields, and error behavior. A retry must reproduce the same semantic digest; changed semantic payload requires a new logical operation and new caller key. This Informative document defines no competing digest profile.
 
 ## 4. Deduplication window and persistence
 
@@ -216,9 +183,8 @@ receipt_id: <stable opaque ID>
 protocol_domain: <H/BMCP domain>
 namespace:
   authority_ref: <authority>
-  tenant_ref: <resolved tenant or canonical scope>
-  principal_ref: <authenticated canonical principal>
-  tool_ref: <registered canonical tool>
+  authority_ref: {authenticated_issuer: <issuer>, principal: <Principal>, producer_identity: <ProducerIdentity>, security_domain: <security domain>}
+  tenant_or_scope_ref: <validated tenant and canonical ScopeContext>
   operation_kind: <operation>
   key_profile: <profile version>
   idempotency_key: <opaque key>
@@ -240,14 +206,14 @@ issuer: {authority_ref: <H authority>, key_ref: <verification key ref>}
 integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <signature or immutable proof>}
 ~~~
 
-The receipt also binds the authenticated caller/principal and I authorization-decision reference, without treating either as current replay authorization. The `principal_ref` in the namespace is the canonical initiating principal identity; the caller/authentication evidence in the receipt records the authenticated evidence used to establish it. Sensitive payload plaintext is not copied into the receipt.
+The receipt also binds the authenticated issuer, Principal, ProducerIdentity, security_domain, and I authorization-decision evidence inside the single `authority_ref` tuple component, without treating historical evidence as current replay authorization. Sensitive payload plaintext is not copied into the receipt.
 
 - receipt_id, namespace tuple, logical operation ID, request digest, final boundary and first Attempt ID are immutable after admission.
 - The receipt records the replay policy reference and admission-relative expiry used for the identity. These fields are immutable; a policy change does not silently rewrite an existing admission's replay horizon.
 - Retry creates a new Attempt ID and append-only observation; it never overwrites the receipt or earlier attempt evidence.
 - State changes are append-only transition/evidence records. A mutable latest-status projection may be cached but is not the audit source.
 - A terminal receipt cannot be rewritten from SUCCEEDED to FAILED or vice versa. Correction uses a new linked record with issuer/reason; original remains.
-- Receipt digest/signature authenticates exact immutable fields and evidence refs. Cryptographic profile remains OPEN pending H/I registration and acceptance.
+- Receipt digest/signature authenticates exact immutable fields and evidence refs. Verification MUST consume Layer-09 `crypto_profile_id` under Issue #2915, including mandatory `kid` binding, canonical byte serialization, and `ACTIVE` / `RETIRING` / `REVOKED` lifecycle checks; Layer-04 defines the ordered consumer gate. This 08 document remains Informative.
 
 ## 7. Failure and duplicate semantics
 
@@ -299,11 +265,7 @@ All checks fail closed: either False/denied means no protected disclosure; eithe
 
 ## 10. Non-goals and unresolved decisions
 
-This proposal does not define Storage schema, database transaction, WAL/fsync profile, COC same-GID protocol, VisibilityPointer or PublicationReceipt; these belong to Storage/AID-2026-098. It does not define CSubmitOutcome or G Applied semantics, D namespace canonicalization/Fence generation, I policy, crypto/key/hash/canonical JSON/entropy profiles, or a fixed dedupe TTL. It does not claim production multi-replica linearizability, durable replay, crash recovery or runtime conformance.
-
-The namespace encoding, principal/tool namespace dimensions, admission-relative replay horizon, permanent non-reuse index and expired-key rejection defined in this revision are new design constraints of this candidate document. They do not modify or claim approval of the BMCP 1.2.17 wire/schema baseline. Adoption requires the applicable H/I and cross-Owner review and approval.
-
-Open decisions: H/I acceptance of key/receipt profiles; exact AID-2026-098 Storage pin and retention mapping; H Attempt ID ↔ C/G DeliveryAttempt mapping; C/G/H acceptance of digest/final-boundary join; D/I replay callback evidence; Owner acceptance of H admission linearization; permanent-index schema, exact-match lookup, atomic compaction, non-eviction, capacity/backpressure and backup/restore behavior; evidence that the permanent non-reuse invariant is enforced across replicas and recovery; acceptance of the new namespace encoding and replay-horizon constraints.
+This Informative document does not define Storage schema, database transaction, WAL/fsync profile, COC same-GID protocol, VisibilityPointer or PublicationReceipt; these remain Storage-owned. It does not define CSubmitOutcome or G Applied semantics, D Forget Fence generation, I authorization/retention policy, or Layer-09 cryptographic algorithms/trust roots. Namespace, key encoding/entropy, payload digest coverage, validation ordering, replay errors and retention lower-bound behavior are defined only by the linked Layer-04 Normative SSOT. The document does not claim production multi-replica linearizability, durable replay, crash recovery or runtime conformance.
 
 ## 11. Reviewer checkpoints
 
@@ -332,6 +294,10 @@ PASS/FAIL must be recorded against exact document version and evidence. DOCUMENT
 
 ## 12. Current disposition
 
-**Documented candidate only.** This proposal separates H idempotency, C outcome, G Applied, D Fence, I authorization and Storage atomicity boundaries; it does not prove cross-Owner acceptance, AID-2026-098 availability/pinning or implementation conformance. All EVIDENCE_REQUIRED checkpoints remain OPEN. The permanent non-reuse index and its retention, lookup, compaction, capacity and recovery behavior are also EVIDENCE_REQUIRED and remain OPEN. This document does not modify runtime, validator, schema, workflow, deployment or Issue status.
+**Informative reference only.** The design-level six-field namespace, Layer-04 field mapping, key encoding/entropy profile, canonical digest coverage, serial validation order, error mapping, retention lower bound, permanent non-reuse marker, and Forget-tombstone precedence are now defined exclusively by the Layer-04 Normative SSOT linked in §13. The three previously OPEN design questions summarized in this document are closed at the specification level; this does not assert implementation conformance.
 
-The namespace composition and canonical encoding, principal/tool identity dimensions, admission-relative replay horizon, permanent non-reuse index, expired-identity rejection and fail-closed undefined-horizon behavior are normative design constraints proposed by this document only. They are not represented as previously approved BMCP 1.2.17 facts or as an approved wire/schema change.
+Implementation evidence remains EVIDENCE_REQUIRED: cross-Owner acceptance, exact AID-2026-098 Storage pin, atomic reservation, durable non-evictable identity index, compaction, capacity/backpressure, replication, backup/restore, and crash recovery. This file does not modify runtime, validator, schema, workflow, deployment, or Issue status.
+
+## 13. Layer-04 normative closure reference
+
+This file is an Informative protocol-side navigation document only. The complete normative definitions of the six-field `HIdempotencyIdentity`, Layer-04 field mapping, four serial validation stages, zero Ledger writes in stages 1–3, six error codes, payload-digest coverage, retention lower bound, and Forget tombstone behavior have one source: the [Layer-04 Idempotency Namespace and Receipt Verification Closure Contract](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md). Layer-09 cryptographic profiles remain governed by [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915). This document creates no second namespace, key profile, digest profile, or cryptographic authority.

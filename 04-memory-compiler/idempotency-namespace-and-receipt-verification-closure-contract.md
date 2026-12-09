@@ -1,0 +1,195 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Normative source; owner ratification and implementation conformance are separate evidence gates."
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Idempotency Namespace and Receipt Verification Closure Contract"
+    canonical_scope_id: "memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract"
+    canonical_scope_keywords:
+      - "idempotency-namespace-and-receipt-verification-closure-contract"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
+    zh-CN: "docs/zh-CN/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
+---
+# Idempotency Namespace and Receipt Verification Closure Contract
+
+- Contract ID: H-IDEMPOTENCY-SSOT-001; version: 1.0.0.
+- Authority: the sole Layer-04 Normative SSOT for the B/E/H/I idempotency identity, key profile, receipt verification, ledger admission, replay, retention, and post-Forget behavior.
+- Boundary: H owns protocol idempotency identity and replay disposition; E owns compiler/accepted-receipt evidence; B owns typed scope semantics; I owns identity, authorization, retention, and global Forget policy. Storage owns durable atomicity.
+- Cryptography: consume Layer-09 `#2915` by `crypto_profile_id`; this contract does not choose algorithms, roots, or key-management implementation.
+
+## 1. Authority and precedence
+
+This document is the only normative source for the B/E/H/I idempotency namespace and receipt-verification boundary. The existing accepted-receipt contract remains authoritative for its distinct ingress/compiler receipt lifecycle, but any overlapping namespace, caller-key, receipt-verification, or replay rule is subordinate to this document. The 08 H document is Informative only and MUST link here rather than establish a second authority. Layer-09 cryptographic algorithms and trust roots remain exclusively owned by [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915).
+
+## 2. Unique six-field identity
+
+The complete lookup identity is exactly:
+
+`HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`
+
+No raw key, payload hash, session ID, attempt ID, caller display name, or tenant display string is a complete identity. Each tuple field is required, typed, canonical, and bound before ledger access.
+
+| Tuple field | Layer-04 source mapping | Binding rule |
+|---|---|---|
+| `protocol_domain` | Authenticated BMCP protocol discriminator / endpoint contract family | Fixed registered domain value; never caller-selected free text. |
+| `authority_ref` | `authenticated_issuer` + authenticated `Principal` + `ProducerIdentity` + `security_domain` | Preserve each typed component in a versioned length-delimited encoding; no component may be silently omitted. |
+| `tenant_or_scope_ref` | Authenticated tenant binding + validated `ScopeContext` | Tenant and canonical typed scope set must come from trusted authorization context, not extracted text. |
+| `operation_kind` | `operation_family` | Stable operation-family enum; semantically different operations cannot share a namespace. |
+| `key_profile` | Approved key-profile identifier/version | Binds accepted byte encoding, entropy-generation profile, and lifecycle policy. |
+| `idempotency_key` | Exact `caller_key` bytes | Preserve exact bytes; do not trim, case-fold, truncate, Unicode-normalize, or re-encode. |
+
+The tuple is the only namespace identity used for lookup, uniqueness, receipt binding, conflict detection, and replay. The mapping is a bijection at the contract boundary: every Layer-04 input above maps to exactly one tuple component or one explicitly typed subcomponent of `authority_ref`; no unbound identity input may influence the ledger key.
+
+## 3. Key encoding and entropy profile
+
+1. The caller key MUST contain 16 through 128 bytes inclusive.
+2. Every byte MUST be an ASCII character from `[A-Za-z0-9._-]`; no whitespace, Unicode, control character, or alternate encoding is accepted.
+3. Key generation MUST use a cryptographically secure random number generator and provide at least 128 bits of generation entropy. Length alone is not evidence of entropy.
+4. The registered `key_profile` MUST identify the generator/security profile and version. A verifier cannot infer entropy from the appearance of an arbitrary caller string; if the generation profile or its provenance is not trusted, reject rather than treating length as proof.
+5. Invalid length, alphabet, encoding, or untrusted generation profile returns `IDEMPOTENCY_KEY_INVALID`.
+6. Invalid keys MUST be rejected exactly as received. Silent truncation, padding, normalization, whitespace trimming, case conversion, or replacement characters are forbidden.
+
+## 4. Mandatory serial validation order
+
+The following four stages MUST execute serially in this exact order. No stage may be speculatively bypassed or reordered. Stages 1–3 MUST complete before any idempotency-ledger read or write. Any failure in stages 1–3 guarantees **zero ledger state writes**.
+
+### Stage 1 — Auth and signature verification
+
+- Resolve the registered `crypto_profile_id` from Layer-09 `#2915`. Unknown or unavailable profile returns `CRYPTO_PROFILE_UNAVAILABLE`.
+- Verify the signature over the canonical byte serialization of the complete authenticated envelope and all identity-bearing fields. Canonicalization is versioned and length-delimited; ambiguous JSON/text reserialization is forbidden.
+- `kid` MUST be present and bound to the selected `crypto_profile_id` key set. A key from another profile, missing `kid`, mismatched `kid`, or unregistered key is not accepted.
+- Enforce key lifecycle: `ACTIVE` is accepted while valid; `RETIRING` is accepted only within the exact #2915-authorized overlap/freshness window; `REVOKED` is always rejected. Unknown lifecycle, stale revocation state, unavailable trust data, invalid signature, or expired/future evidence fails closed with `SIGNATURE_INVALID` (profile lookup failure remains `CRYPTO_PROFILE_UNAVAILABLE`).
+- A valid signature proves envelope authenticity only; it does not by itself grant current operation or scope authorization.
+
+### Stage 2 — Key encoding and entropy pre-check
+
+Validate §3 against the exact caller-key bytes and the trusted key-profile generation policy. Failure returns `IDEMPOTENCY_KEY_INVALID`. No ledger read or write is permitted before this stage passes.
+
+### Stage 3 — Tenant and ScopeContext namespace binding
+
+Bind the authenticated issuer, Principal, ProducerIdentity, security_domain, tenant, operation_family, and validated `ScopeContext` into the six-field tuple. Canonical scope references MUST be typed, validated, deduplicated, and deterministically ordered. A missing or ambiguous tenant/scope, an untrusted `ScopeContext`, or an identity/authority mismatch MUST fail closed using the registered scope/authorization rejection (`SCOPE_INVALID` or `SCOPE_DENIED`). No scope may be inferred from model-extracted content, request prose, or a caller-supplied display label. No ledger read or write is permitted before this stage passes.
+
+### Stage 4 — Idempotency ledger read/write
+
+Only after stages 1–3 pass may the authoritative ledger be consulted. The full six-field tuple is the unique key and the payload digest is immutable for that key. The initial reservation/receipt is one atomic linearization point. Concurrent same-tuple contenders MUST resolve to one original receipt; no duplicate side effect is allowed.
+
+| Ledger observation | Result | Mutation |
+|---|---|---|
+| No record and no tombstone; within the allowed window | Atomically reserve tuple + digest and issue the first receipt | One atomic insert/receipt commit. |
+| Existing tuple + same digest | Return the original receipt and current policy-safe status | Read only; no new receipt or side effect. |
+| Existing tuple + different digest | `IDEMPOTENCY_CONFLICT` | Read only; original record unchanged. |
+| Existing record outside the retention lower bound | `IDEMPOTENCY_WINDOW_EXPIRED` | Read only; never silently re-append as a new operation. |
+| Forget tombstone matches the identity | `FORGOTTEN_TOMBSTONE` | Read only; never reconstruct payload or receipt content. |
+
+## 5. Payload digest coverage
+
+The immutable payload digest MUST cover every field that changes the semantic operation or its authorization boundary:
+
+- protocol domain and operation kind;
+- canonical authority and tenant/scope namespace references;
+- canonical target/resource identifier and operation method;
+- canonical semantic request body, including all effect-bearing fields;
+- schema/API version and content type where they affect interpretation;
+- semantic preconditions such as expected revision, conditional version, or compare-and-set value;
+- policy-relevant options that change the requested effect;
+- the registered canonicalization/digest profile identifier and version.
+
+The digest MUST exclude transport-only or attempt-local fields that do not change the logical operation: Attempt ID, retry count, connection/session ID, trace/span ID, arrival timestamp, network address, header ordering, and transport framing. Excluded fields MUST NOT be used to distinguish a new logical operation. The canonical byte representation and digest profile MUST be version-pinned; changing semantic payload requires a new caller key.
+
+## 6. Receipt, replay, retention, and Forget
+
+A receipt binds the exact six-field identity, immutable payload digest, receipt ID, first attempt reference, admission result, and the authority/profile evidence used to verify it. Receipt identity and original digest are immutable. A retry may append a new attempt observation but MUST NOT replace the original receipt or rewrite a terminal result.
+
+Retention lower bound MUST cover the maximum declared retry, lease/recovery, operator replay, and receipt-audit horizons. The effective lower bound is the maximum of those policy horizons; it MUST be explicitly published by the owning retention policy and MUST NOT be guessed by H or E. The full receipt and payload material MUST remain available for at least the published horizon. Independently, a compact identity-only non-reuse index/tombstone MUST remain durable and non-evictable after payload expiry so an expired tuple cannot be admitted as new. It MUST survive restart, replica replacement, backup/restore, ledger migration and policy changes; it MUST NOT be evicted, expired, reset, partition-pruned or deleted as a storage optimization. Capacity, corruption, replication lag or index unavailability MUST fail closed; an unindexed identity MUST never be treated as new. When the lower bound has expired, replay returns `IDEMPOTENCY_WINDOW_EXPIRED` and MUST NOT silently create a fresh operation. This is aligned with the lower-bound and replay outcomes frozen by [Issue #3120](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3120).
+
+Before disclosing any existing receipt, status, result reference, or protected metadata, replay MUST re-evaluate current authorization, current issuer/key status, current tenant/scope permission, and the applicable current Forget Fence. A historically valid signature or receipt is not perpetual authorization. If current authorization or fence state is denied, stale, unknown, or unavailable, protected receipt content MUST NOT be disclosed.
+
+After Forget, preserve only the minimum non-reconstructive tombstone required to prevent resurrection and unauthorized key reuse. A matching replay returns `FORGOTTEN_TOMBSTONE`, does not return payload bytes or protected receipt details, does not renew retention, and does not create a new ledger record. Tombstone retention follows the I-owned Forget/retention policy; physical erasure proof remains a separate Storage/Forget concern.
+
+## 7. Deterministic error mapping
+
+| Error code | Trigger | Required behavior |
+|---|---|---|
+| `CRYPTO_PROFILE_UNAVAILABLE` | `crypto_profile_id` unknown, unregistered, or profile service unavailable | Fail closed at Stage 1; zero ledger writes. |
+| `SIGNATURE_INVALID` | Signature invalid; `kid` missing/mismatched; key revoked/expired; freshness or trust state invalid | Fail closed at Stage 1; zero ledger writes. |
+| `IDEMPOTENCY_KEY_INVALID` | Key length/alphabet/profile/entropy-generation policy invalid | Fail closed at Stage 2; zero ledger writes. |
+| `IDEMPOTENCY_CONFLICT` | Existing full tuple has a different immutable payload digest | Reject; preserve original receipt and zero ledger writes. |
+| `IDEMPOTENCY_WINDOW_EXPIRED` | Replay falls outside the published retention lower bound | Reject; no re-append and zero ledger writes. |
+| `FORGOTTEN_TOMBSTONE` | Matching idempotency identity has a Forget tombstone | Non-disclosing rejection; no resurrection and zero ledger writes. |
+
+All unlisted authorization/scope failures remain fail-closed under the registered Layer-B/I error vocabulary; they MUST NOT be remapped to success or treated as an empty namespace.
+
+## 8. Six negative fail-closed test vectors
+
+Every vector asserts the exact error code and the ledger write counter remains unchanged. For Stages 1–3, the test MUST additionally assert that the ledger was never opened for mutation.
+
+| ID | Adversarial input | Expected result | Zero-write assertion |
+|---|---|---|---|
+| N-01 | Unknown `crypto_profile_id` or unavailable Layer-09 profile resolver | `CRYPTO_PROFILE_UNAVAILABLE` | Stage 1 rejects; ledger write count = 0. |
+| N-02 | Invalid signature, absent/mismatched `kid`, or `REVOKED` key | `SIGNATURE_INVALID` | Stage 1 rejects; ledger write count = 0. |
+| N-03 | Key shorter than 16 bytes, longer than 128 bytes, invalid alphabet, or untrusted/non-CSPRNG generation profile | `IDEMPOTENCY_KEY_INVALID` | Stage 2 rejects; ledger write count = 0. |
+| N-04 | Existing identical six-field tuple but different semantic payload digest | `IDEMPOTENCY_CONFLICT` | Stage 4 read-only conflict; no update/insert. |
+| N-05 | Replay after published retention lower bound with no valid active record | `IDEMPOTENCY_WINDOW_EXPIRED` | Stage 4 read-only rejection; no re-append. |
+| N-06 | Replay matching a forgotten identity/tombstone | `FORGOTTEN_TOMBSTONE` | Stage 4 read-only, non-disclosing rejection; no resurrection. |
+
+## 9. Positive, race, and recovery checks
+
+- Same tuple + same digest returns the original receipt and does not repeat the effect.
+- Same raw caller key under a different authority, tenant/scope, operation kind, or key profile is a different six-field identity.
+- Concurrent same-tuple/same-digest requests produce one reservation and one stable receipt; losers read the winner's receipt.
+- Concurrent same-tuple/different-digest requests produce one winner and deterministic `IDEMPOTENCY_CONFLICT` for the other request.
+- `ACTIVE` and policy-valid `RETIRING` keys follow the exact #2915 profile; `REVOKED` never succeeds.
+- Replay after a permission change or Forget Fence advance is non-disclosing even if the original signature and receipt remain historically valid.
+- An expired record or Forget tombstone never becomes a fresh insert through retry, recompile, new Attempt ID, or session rotation.
+
+## 10. Informative 08 boundary and 7-question engineering gate
+
+`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` remains Informative. It summarizes the six-field identity and validation sequence by reference only. It MUST NOT define a second namespace, digest profile, cryptographic authority, retention duration, or receipt schema. Layer-09 `#2915` remains the exclusive cryptographic authority; Layer-04 consumes its profile identifier and verification result.
+
+Before acceptance, answer seven questions:
+
+1. **Identity:** Is the exact six-field tuple complete and bound to all seven Layer-04 source inputs without omission?
+2. **Trust:** Are issuer, Principal, ProducerIdentity, security_domain, tenant, and ScopeContext authenticated/validated before ledger access?
+3. **Ordering:** Are all four stages serial, with no ledger mutation before stage 4?
+4. **Fail-closed:** Do all six error vectors return exact codes and zero ledger writes?
+5. **Integrity:** Does the payload digest cover all semantic effect fields and exclude attempt-only noise?
+6. **Lifecycle:** Are receipt replay, retention expiry, current authorization, Forget Fence, and tombstone behavior consistent and non-reconstructive?
+7. **Net complexity:** Does one tuple and one ordered pipeline replace scattered key comparisons, duplicated cryptographic policy, and independent replay rules?
+
+## 11. Non-goals and acceptance
+
+Non-goals: selecting cryptographic algorithms or trust roots; implementing key rotation; defining Storage DDL/WAL/replication; changing 09-security-governance; modifying Rust source; changing Layer-08 into a normative authority; or changing the separate compiler state machine.
+
+Acceptance requires exact tuple mapping, key constraints, strict four-stage order, zero writes on all pre-ledger failures, all six error mappings/vectors, payload digest coverage, retention lower bound, post-Forget tombstone rules, bilingual semantic parity, valid relative links, and no edits under `crates/**`, `scripts/ci/**`, or occupied files.

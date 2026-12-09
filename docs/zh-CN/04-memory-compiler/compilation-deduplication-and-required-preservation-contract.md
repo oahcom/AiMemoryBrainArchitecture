@@ -1,0 +1,171 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Normative source; owner ratification and implementation conformance are separate evidence gates."
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Compilation Deduplication and Required Preservation Contract"
+    canonical_scope_id: "memory-compiler/compilation-deduplication-and-required-preservation-contract"
+    canonical_scope_keywords:
+      - "compilation-deduplication-and-required-preservation-contract"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md"
+    en: "docs/en/04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md"
+    zh-CN: null
+---
+# 编译去重与必选条目保留契约
+
+- 契约 ID：MC-DEDUP-001；版本：1.0.0。
+- 权威：Layer-04 编译期候选去重、分区隔离、代表元选择及重复谱系的唯一 Normative SSOT。
+- 范围：Context 预算裁剪前的编译候选归一化。本契约不定义 Canonical Memory 身份、Runtime 检索或存储事务。
+- 一致性声明：本文冻结架构契约，不声称当前 Rust 实现已经符合；实证差异见 §9。
+
+## 1. 权威与优先级
+
+本文是编译期候选去重的唯一规范性权威。`04-memory-compiler/decision-change-log.md:604-606` 记录了“不推导全局内容去重规则”的裁决；`04-memory-compiler/README.md:119` 中的资产登记不构成行为批准。旧编译文档或实现证据与本文的去重边界冲突时，以本文为准。本次变更不编辑任何已占用的旧文件。
+
+本策略刻意窄于“字节相同即为同一记忆”。内容相等只能证明载荷表示相同，不能证明候选共享租户、策略、作用域、身份、修订或权威。
+
+## 2. 唯一分区键
+
+每个候选项 MUST 被赋予且仅赋予一个类型化分区键：
+
+`CompilationPartitionKey = (tenant_id, policy_domain, canonical_scope_set, identity_key, revision)`
+
+| 字段 | 必须来源 | 规范化规则 |
+|---|---|---|
+| `tenant_id` | 已认证、可信的租户上下文 | 稳定的类型化租户标识；绝不可从模型文本抽取。 |
+| `policy_domain` | 可信策略/授权上下文 | 稳定的已注册策略域标识；不得回退到调用方展示名称。 |
+| `canonical_scope_set` | 仅来自已验证的 `ScopeContext` | 类型化作用域引用的规范集合：先验证、去重，再按规范编码排序，并以无歧义方式序列化。 |
+| `identity_key` | 已验证的编译身份输入 | 精确的类型化身份键；不得使用内容哈希或模型推断作用域。 |
+| `revision` | 权威修订元数据 | 精确的非负修订值；不得用内容哈希替代。 |
+
+`canonical_scope_set` MUST 在授权和验证后仅从可信 `ScopeContext` 派生。抽取出的散文、模型输出、用户标签、提示词内容或推断的租户/作用域名称 MUST NOT 创建或扩大作用域集合。规范编码 MUST 具备版本、类型、确定性和长度分隔；禁止含糊拼接。
+
+缺失或不可信的 `tenant_id`、`policy_domain` 或 `ScopeContext` MUST 在去重前拒绝编译。不存在全局/默认租户、空作用域、“尽力而为”或内容哈希回退。无法证明分区的候选项不得参与合并。
+
+## 3. 相等关系与禁止的合并策略
+
+仅当候选项具有相同的完整 `CompilationPartitionKey` 且具有相同的规范语义内容摘要时，才可形成重复组。同键但摘要不同的候选项属于冲突，必须显式拒绝或隔离，不能视为重复。不同修订不得在去重阶段合并：它们必须依据 §4 的权威修订规则进入 `invalidate_superseded`。
+
+以下行为均被禁止：
+
+1. 全局仅凭 `content_hash` 折叠，即使渲染字节完全相同也不例外。
+2. 跨租户、跨策略域或跨 `ScopeContext` 合并。
+3. 使用 Union-Find、连通分量或任何其他传递闭包，对重叠的“内容相同”与“身份/修订相同”关系分组。
+4. 让桥接候选项把两个原本无关的候选项并入同一等价类。
+5. 将内容相等视为身份、授权、作用域或修订相等的证明。
+
+**桥接反例：** A 与 B 的内容哈希相同；B 与 C 的身份/修订相同；A 与 C 不具备任何相同关系。A MUST NOT 与 C 合并。B 的存在不会创建传递等价关系。实现 MUST 使用完整分区键精确分组，而非图连通性。
+
+## 4. 确定性代表元选择
+
+在一个精确重复组内，必须严格按以下顺序选择代表元：
+
+1. `required: true` MUST 优先于 `required: false`。必选候选项绝不可在 `trim_to_budget` 前被静默丢弃。
+2. 修订冲突 MUST NOT 由内容哈希或条目排序解决。去重阶段保留不同修订；随后由 `invalidate_superseded` 选择权威最高修订，且 MUST NOT 允许低修订或内容哈希覆盖高修订。
+3. 若必选状态和修订相同，则以稳定 `entry_id` 字典序最小者作为确定性平局裁决。
+4. 任何剩余精确平局都必须使用已记录的稳定类型字段顺序解决；迭代顺序、哈希表顺序、时钟时间或模型输出顺序均无效。
+
+预算裁剪只能发生在分区、重复代表元选择和权威 supersession 之后。`trim_to_budget` MUST 保留每一个存活的 `required: true` 候选项，即使必选项总量超过预算；此时必须报告 `required_overflow`，不得静默删除必选项。可选项才可按声明的预算策略丢弃。
+
+## 5. 无损重复谱系
+
+代表元 MUST 保留精确重复组内所有 `source_refs` 与 `evidence_refs` 的集合并集，不删除来源，也不改变所引用记录。每个非代表元 MUST 产生一条 `DroppedDuplicate` 审计记录，至少包含原候选引用、`kept_entry_id`、分区键摘要、重复原因及原始来源/证据引用。审计记录只追加，并按 `entry_id` 确定性排序。
+
+重复项不得从审计历史中抹除。任何合并都不得丢弃 `required`、修订、信任/污染标记、认知限定词、来源引用、证据引用或折叠原因。如果现有回执结构无法承载这些谱系，操作 MUST 失败闭锁或将其保存在显式关联的审计记录中；禁止静默丢失。
+
+## 6. 正向与负向一致性测试向量
+
+| ID | 输入 | 必须结果 |
+|---|---|---|
+| P-01 | 完整分区键相同、语义摘要相同，一项可选、一项必选 | 仅一个代表元；必选项胜出；双方谱系均可审计。 |
+| P-02 | 完整分区键和摘要相同，双方均必选、entry ID 不同 | 字典序最小 `entry_id` 胜出；保留全部来源。 |
+| P-03 | 租户/策略/作用域/身份相同但修订不同 | 不在去重阶段合并；由 `invalidate_superseded` 选择权威最高修订。 |
+| P-04 | 精确重复组具有不同来源/证据引用 | 代表元保留确定性并集；每个丢弃项均有 `DroppedDuplicate` 记录。 |
+| P-05 | 必选项超过预算 | 所有存活必选项均保留；`required_overflow=true`；只允许裁剪可选项。 |
+| N-01 | 内容哈希相同但 `tenant_id` 不同 | 分开保留；禁止全局内容折叠。 |
+| N-02 | 内容哈希相同但 `policy_domain` 不同 | 分开保留。 |
+| N-03 | 内容哈希相同但已验证的 `canonical_scope_set` 不同 | 分开保留。 |
+| N-04 | A-B 内容相同；B-C 身份/修订相同；A-C 无关 | A 与 C 保持分离；禁止 Union-Find 桥接或传递闭包。 |
+| N-05 | 完整分区键相同但语义摘要不同 | 冲突/拒绝；不得按 entry ID 或哈希静默择一。 |
+| N-06 | 缺失 tenant 或 policy domain | 分组前拒绝；不使用默认命名空间。 |
+| N-07 | `ScopeContext` 缺失、格式错误、过期或不可信 | 分组前拒绝；模型抽取文本不得修复。 |
+| N-08 | 必选候选项的 entry ID 大于可选重复项 | 无论 entry ID 如何，必选项优先。 |
+| N-09 | 权威高修订的 entry ID 更大或内容哈希不同 | 高修订不得被低修订或内容哈希替代。 |
+| N-10 | 某重复项被折叠 | 来源/证据谱系与 `DroppedDuplicate` 记录仍可访问。 |
+
+## 7. Fail-closed 决策表
+
+| 条件 | 决策 |
+|---|---|
+| `tenant_id` 缺失或不可信 | 去重前拒绝。 |
+| `policy_domain` 缺失或不可信 | 去重前拒绝。 |
+| `ScopeContext` 缺失、未验证、过期或不可信 | 去重前拒绝。 |
+| 规范作用域编码有歧义或不受支持 | 拒绝；不得替换为展示文本。 |
+| 分区键相同但语义摘要不同 | 冲突；保留输入并给出确定性拒绝。 |
+| 修订权威不可用或有歧义 | 拒绝 supersession；绝不按内容哈希选择。 |
+| 无法保留谱系 | 拒绝或隔离；不得静默丢失来源。 |
+
+## 8. 复杂度与七问工程门禁
+
+预期简化为一个类型化分区键、一条精确相等规则、一个代表元比较器和一份谱系回执。移除成对图边、Union-Find 状态、传递闭包推理、全局哈希等价关系及含糊回退路径。按键分组可用有序映射以 O(n log n) 确定性实现，替代全量两两关系与图闭包。此处是契约级复杂度目标，不是对当前运行时测量的声明。
+
+任何实现被接受前，必须回答以下七问：
+
+1. **边界：** 每个候选项是否先按完整可信元组分区，再执行任何相等性比较？
+2. **权威：** tenant、policy、scope 是否来自认证/验证上下文，而非模型文本？
+3. **状态：** 重复选择、修订 supersession 和预算裁剪是否分阶段且顺序正确？
+4. **Fail-closed：** 每个缺失/含糊的分区或修订输入是否无回退地拒绝？
+5. **保留：** required 标记、来源/证据引用、taint 与被丢弃候选谱系是否无损？
+6. **确定性/并发：** 相同输入是否无论迭代顺序都产生相同代表元，并且并发编译不会扩大等价关系？
+7. **净复杂度：** 变更是否移除一种关系/状态/回退，而不是增加第二套注册表、图、缓存或策略引擎？
+
+## 9. 当前实现实证映射（只读）
+
+| 实证 | 当前实现观察 | 契约差距 |
+|---|---|---|
+| `crates/memory-compiler/src/pipeline.rs:9-14` | `CompilableCandidate` 有 `identity_key`、`revision`、`required`，没有 tenant、policy-domain 或 canonical-scope 分区字段。 | 此边界无法强制完整分区键。 |
+| `crates/memory-compiler/src/pipeline.rs:157-215` | `deduplicate` 在 `same_content || same_identity_revision` 时合并候选。 | 全局内容相等会跨命名空间边界。 |
+| `crates/memory-compiler/src/pipeline.rs:134-155,183-187` | 计算 Union-Find 根节点及连通分组。 | 重叠关系会产生传递桥接合并。 |
+| `crates/memory-compiler/src/pipeline.rs:193-207` | 按 entry ID 排序后首项胜出，其余成为 `DroppedDuplicate`。 | 代表元选择未考虑 required 和修订权威。 |
+| `crates/memory-compiler/src/pipeline.rs:280-310` | 预算裁剪在候选进入该函数后保留 required。 | 更早的去重阶段可能已删除必选项。 |
+| `crates/memory-compiler/src/pipeline.rs:359-373` | 流程顺序为 deduplicate、invalidate superseded、trim。 | required/修订感知的代表元选择必须在后续阶段之前完成。 |
+| `crates/memory-context/src/lib.rs:71-86` | `ContextCandidate` 有 `scope_refs`、`source_refs`、`evidence_refs`、`content_hash`，但没有 tenant 或 policy-domain 字段。 | 编译器契约必须要求可信分区上下文，不能从模型抽取内容推导。 |
+
+引用的 Rust 文件仅作为证据。本工作修改 `crates/**` 文件数为 **零**；实现整改须由独立授权工作项完成。
+
+## 10. 验收与非目标
+
+验收要求完整分区元组、可信作用域派生、禁止合并规则、代表元优先级、无损谱系、§6 全部测试向量，以及零未解决权威冲突；同时要求双语镜像和相对链接通过结构校验。
+
+非目标：Rust 实现、crate 拓扑变更、全局内容寻址存储策略、模型提示词变更、检索排序、存储 Schema，以及修改已占用的 README/decision-log 文件。历史实现行为不构成规范豁免。

@@ -1,0 +1,171 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-compiler
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Normative source; owner ratification and implementation conformance are separate evidence gates."
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Compilation Deduplication and Required Preservation Contract"
+    canonical_scope_id: "memory-compiler/compilation-deduplication-and-required-preservation-contract"
+    canonical_scope_keywords:
+      - "compilation-deduplication-and-required-preservation-contract"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md"
+---
+# Compilation Deduplication and Required-Preservation Contract
+
+- Contract ID: MC-DEDUP-001; version: 1.0.0.
+- Authority: the sole Normative SSOT for Layer-04 compile-time candidate deduplication, partition isolation, representative selection, and duplicate lineage.
+- Scope: compiler candidate normalization before Context budget trimming. This contract does not define canonical-memory identity, runtime retrieval, or storage transactions.
+- Conformance: this text freezes the architecture contract. It does not claim that the current Rust implementation conforms; see §10.
+
+## 1. Authority and precedence
+
+This document is the sole normative authority for compile-time candidate deduplication. `04-memory-compiler/decision-change-log.md:604-606` records the decision that no global content-deduplication rule is inferred; the reading-guide asset registration in `04-memory-compiler/README.md:119` is not a behavioral approval. Where older compiler prose or implementation evidence conflicts with this contract, this contract governs the deduplication boundary. No occupied legacy file is edited by this change.
+
+The policy is intentionally narrower than “same bytes means same memory.” Content equality is evidence about payload representation, not proof that two candidates share tenant, policy, scope, identity, revision, or authority.
+
+## 2. Single partition key
+
+Every candidate MUST be assigned exactly one typed partition key:
+
+`CompilationPartitionKey = (tenant_id, policy_domain, canonical_scope_set, identity_key, revision)`
+
+| Component | Required source | Canonicalization rule |
+|---|---|---|
+| `tenant_id` | Authenticated, trusted tenant context | Stable typed tenant identifier; never extracted from model text. |
+| `policy_domain` | Trusted policy/authorization context | Stable registered policy-domain identifier; no caller display-name fallback. |
+| `canonical_scope_set` | Validated `ScopeContext` only | Canonical set of typed scope references: validate, deduplicate, sort by canonical encoded value, then serialize unambiguously. |
+| `identity_key` | Validated compiler identity input | Exact typed identity key; not a content hash or model-inferred scope. |
+| `revision` | Authoritative revision metadata | Exact non-negative revision value; no content-hash substitution. |
+
+`canonical_scope_set` MUST be derived from the trusted `ScopeContext` after authorization and validation. Extracted prose, model output, user-supplied labels, prompt content, or inferred tenant/scope names MUST NOT create or widen the scope set. The canonical encoding MUST be versioned, typed, deterministic, and length-delimited; ambiguous concatenation is forbidden.
+
+Missing or untrusted `tenant_id`, `policy_domain`, or `ScopeContext` MUST reject compilation before deduplication. There is no global/default tenant, empty-scope, “best effort,” or content-hash fallback. A candidate that cannot prove its partition is not eligible for merge.
+
+## 3. Equality and prohibited merge strategies
+
+A duplicate group is formed only from candidates with the same complete `CompilationPartitionKey` and the same canonical semantic content digest. A same-key/different-digest pair is a conflict requiring explicit rejection or quarantine; it is not a duplicate. Different revisions are not deduplicated together: they proceed to `invalidate_superseded` under the authoritative revision rule in §5.
+
+The following are prohibited:
+
+1. Global `content_hash`-only folding, even when rendered bytes are identical.
+2. Cross-tenant, cross-policy-domain, or cross-`ScopeContext` merging.
+3. Union-Find, connected-component, or any other transitive-closure grouping over overlapping “same content” and “same identity/revision” relations.
+4. A bridge candidate that causes two otherwise unrelated candidates to become one equivalence class.
+5. Treating content equality as proof of identity, authorization, scope, or revision equality.
+
+**Bridge counterexample:** A and B have equal content hashes; B and C have equal identity/revision; A and C have neither relation. A MUST NOT merge with C. The presence of B does not create a transitive equivalence relation. Implementations MUST use exact partition-key grouping, not graph connectivity.
+
+## 4. Deterministic representative selection
+
+Within one exact duplicate group, choose the representative in this strict order:
+
+1. `required: true` MUST win over `required: false`. A required candidate may never be silently discarded before `trim_to_budget`.
+2. Revision conflicts MUST NOT be resolved by content hash or entry ordering. Keep revisions distinct during deduplication; pass them to `invalidate_superseded`, which MUST preserve the authoritative highest revision and MUST NOT allow a lower revision or content hash to replace it.
+3. If required status and revision are equal, choose the lexicographically smallest stable `entry_id` as the deterministic tie-breaker.
+4. Any remaining exact tie MUST be resolved by a documented stable typed field order; iteration order, hash-map order, clock time, or model output order is not a valid tie-breaker.
+
+Budget trimming occurs only after partitioning, duplicate selection, and authoritative supersession. `trim_to_budget` MUST retain every surviving `required: true` candidate, even when required entries exceed the budget; it MUST report `required_overflow` rather than silently dropping a required entry. Optional candidates may be dropped by the declared budget policy.
+
+## 5. Lossless duplicate lineage
+
+The representative MUST preserve the set-union of all `source_refs` and `evidence_refs` from its exact duplicate group, without deleting provenance or changing the referenced records. Each non-representative MUST produce a `DroppedDuplicate` audit record containing at least its original candidate reference, `kept_entry_id`, partition-key digest, duplicate reason, and the original source/evidence references. The audit record is append-only and deterministically ordered by `entry_id`.
+
+A duplicate is not erased from audit history. No merge may discard `required`, revision, trust/taint, epistemic qualifiers, source references, evidence references, or the reason the candidate was collapsed. If the available receipt shape cannot carry this lineage, the operation MUST fail closed or preserve it in an explicitly linked audit record; silently dropping it is forbidden.
+
+## 6. Required positive and negative consistency vectors
+
+| ID | Input | Required result |
+|---|---|---|
+| P-01 | Same full partition key, same semantic digest, one optional and one required | One representative; required candidate wins; both lineages remain auditable. |
+| P-02 | Same full partition key, same digest, both required, different entry IDs | Lexicographically smallest `entry_id` wins; all provenance is retained. |
+| P-03 | Same tenant/policy/scope/identity, distinct revisions | No dedup merge; `invalidate_superseded` selects authoritative highest revision. |
+| P-04 | Exact duplicate group with distinct source/evidence refs | Representative carries the deterministic union; every dropped candidate has a `DroppedDuplicate` record. |
+| P-05 | Required candidates exceed budget | All surviving required entries remain; `required_overflow=true`; only optional entries may be budget-dropped. |
+| N-01 | Same content hash, different `tenant_id` | Keep separate; no global content-only fold. |
+| N-02 | Same content hash, different `policy_domain` | Keep separate. |
+| N-03 | Same content hash, different validated `canonical_scope_set` | Keep separate. |
+| N-04 | A-B same content; B-C same identity/revision; A-C unrelated | A and C remain separate; no Union-Find bridge or transitive closure. |
+| N-05 | Same full partition key, different semantic digest | Conflict/reject; never silently select by entry ID or hash. |
+| N-06 | Missing tenant or missing policy domain | Reject before grouping; no default namespace. |
+| N-07 | Missing, malformed, stale, or untrusted `ScopeContext` | Reject before grouping; extracted model text cannot repair it. |
+| N-08 | Required candidate has a larger entry ID than an optional duplicate | Required candidate wins regardless of entry ID. |
+| N-09 | Higher authoritative revision has a larger entry ID or different content hash | Higher revision is not replaced by lower revision or content hash. |
+| N-10 | Duplicate is removed | Source/evidence lineage and a `DroppedDuplicate` record remain available. |
+
+## 7. Fail-closed decision table
+
+| Condition | Decision |
+|---|---|
+| `tenant_id` absent or untrusted | Reject before deduplication. |
+| `policy_domain` absent or untrusted | Reject before deduplication. |
+| `ScopeContext` absent, unvalidated, stale, or not trusted | Reject before deduplication. |
+| Canonical scope encoding is ambiguous or unsupported | Reject; do not substitute display text. |
+| Same partition key but different semantic digest | Conflict; preserve both inputs and emit a deterministic rejection. |
+| Revision authority is unavailable or ambiguous | Reject supersession; never choose by content hash. |
+| Provenance cannot be preserved | Reject or quarantine; never silently discard lineage. |
+
+## 8. Complexity and 7-question engineering gate
+
+The intended simplification is one typed partition key, one exact equality rule, one representative comparator, and one lineage receipt. It removes pairwise graph edges, Union-Find state, transitive-closure reasoning, global hash-based equivalence, and ambiguous fallback paths. Keyed grouping is deterministic and can be implemented with an ordered map in O(n log n), rather than an all-pairs relation plus graph closure. This is a contract-level complexity target, not a claim about current runtime measurements.
+
+Before accepting any implementation, answer all seven questions:
+
+1. **Boundary:** Is every candidate partitioned by the complete trusted tuple before any equality comparison?
+2. **Authority:** Did tenant, policy, and scope originate from authenticated/validated context rather than model text?
+3. **State:** Are duplicate, revision-supersession, and budget-trim phases separate and ordered?
+4. **Fail-closed:** Does every missing/ambiguous partition or revision input reject without fallback?
+5. **Preservation:** Are required flags, source/evidence references, taint, and dropped-candidate lineage lossless?
+6. **Determinism/concurrency:** Do identical inputs produce the same representative independent of iteration order, and can concurrent compilation not widen equivalence?
+7. **Net complexity:** Does the change remove a relation/state/fallback rather than add a second registry, graph, cache, or policy engine?
+
+## 9. Evidence mapping to current implementation (read-only)
+
+| Evidence | Observed implementation | Contract gap |
+|---|---|---|
+| `crates/memory-compiler/src/pipeline.rs:9-14` | `CompilableCandidate` contains `identity_key`, `revision`, and `required`, but no tenant, policy-domain, or canonical-scope partition fields. | The full partition key cannot be enforced at this boundary. |
+| `crates/memory-compiler/src/pipeline.rs:157-215` | `deduplicate` joins candidates when `same_content || same_identity_revision`. | Global content-only equality crosses namespace boundaries. |
+| `crates/memory-compiler/src/pipeline.rs:134-155,183-187` | Union-Find roots and connected groups are computed. | Overlapping relations create transitive bridge merges. |
+| `crates/memory-compiler/src/pipeline.rs:193-207` | The first entry-ID-sorted member wins; remaining members become `DroppedDuplicate`. | `required` and revision authority are not used in representative selection. |
+| `crates/memory-compiler/src/pipeline.rs:280-310` | Budget trim preserves candidates marked required when they reach this function. | Earlier deduplication can already have removed a required candidate. |
+| `crates/memory-compiler/src/pipeline.rs:359-373` | Pipeline order is deduplicate, invalidate superseded, then trim. | Required/revision-aware representative choice must happen before the later phases. |
+| `crates/memory-context/src/lib.rs:71-86` | `ContextCandidate` carries `scope_refs`, `source_refs`, `evidence_refs`, and `content_hash`, but no tenant or policy-domain field. | The compiler contract must require trusted partition context outside model-extracted content. |
+
+The cited Rust files are evidence only. This work changes **zero** files under `crates/**`; implementation remediation requires a separate authorized work item.
+
+## 10. Acceptance and non-goals
+
+Acceptance requires the exact partition tuple, trusted-scope derivation, prohibited merge rules, representative precedence, lossless lineage, all vectors in §6, and zero unresolved authority contradictions. It also requires all bilingual mirrors and relative links to pass their structural checks.
+
+Non-goals: Rust implementation, crate topology changes, global content-addressable storage policy, model prompt changes, retrieval ranking, storage schema, and mutation of occupied README/decision-log files. Historical implementation behavior is not grandfathered as normative policy.
