@@ -58,10 +58,12 @@ Every historical version (including `1.2.0`–`1.2.16`) is governed solely by th
 |---|---|---|---|
 | `Candidate` | Draft / review | No production ingress; canonical validator harness only (no standalone fork) | Joint signature to enter `Phase 1 Baseline` or `Canonical Current` |
 | `Phase 1 Baseline` | Frozen (immutable) | Full conformance, schema, and negative-vector gates | Joint deprecation notice + compatibility window to enter `Deprecated` |
-| `Canonical Current` | Frozen (immutable) | Full conformance, schema, and negative-vector gates | Joint deprecation notice (or emergency supersession with Admission Close Fence + zero in-flight proof + compatibility-window closure proof + complete `supersession_records`) |
+| `Canonical Current` | Frozen (immutable) | Full conformance, schema, and negative-vector gates | Joint deprecation notice (or emergency supersession with Admission Close Fence + zero in-flight proof + compatibility-window closure proof [written ruling that window was never opened and is closed, or closure decision with effective time if previously opened] + complete `supersession_records`) |
 | `Deprecated` | Frozen (read-only) | Regression-only compatibility via canonical validator; new requests fail-closed absent approved `legacy_compat_grant` | Active Admission Close Fence + closed compatibility window + zero in-flight proof + complete `supersession_records` (with `equivalence_evidence_refs` for protected families) to enter `Superseded` |
 | `Superseded` | Frozen (read-only) | Runtime ingress rejected fail-closed (`PROTOCOL_VERSION_RETIRED`); retains supersession pointer and audit mapping | Audit read-only mapping + offline archive integrity check to enter `Archived` |
 | `Archived` | Frozen terminal | Offline provenance check only; zero runtime dispatch; irreversible | Terminal (no outgoing transitions) |
+
+**No Automatic Inference for `1.2.0`–`1.2.16`:** Transitioning any historical artifact to `Deprecated` requires an Owner H + Owner A joint deprecation notice with compatibility-window conditions (without requiring or creating a supersession record); transitioning to `Superseded` requires explicit Owner H + Owner A joint adjudication, an active Admission Close Fence, zero in-flight proof, compatibility-window closure proof, and valid `supersession_records` entries in `version-release-policy.yaml`.
 
 ## 3. Validator Convergence & Fail-Closed Ingress
 

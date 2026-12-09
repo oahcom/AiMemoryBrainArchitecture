@@ -75,7 +75,7 @@ The replacement-packaging worker runtime does not expose a platform-verifiable U
 
 ## Verification boundary
 
-Docs-only scope (`0 crates/**`, `0 scripts/ci/**`). All 6 reused specification files remain `decision_status: Draft` (`accountable_owner: NOT_ASSIGNED` in `manifest.yaml`). No CI pass, Owner approval, or merge authorization is claimed in this record.
+Docs-only scope (`0 crates/**`, `0 scripts/ci/**`). All 6 specification files remain `decision_status: Draft` (`accountable_owner: NOT_ASSIGNED` in `manifest.yaml`). No CI pass, Owner approval, or merge authorization is claimed in this record.
 
 ## Acceptance and authority
 

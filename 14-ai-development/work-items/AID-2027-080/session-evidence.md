@@ -57,8 +57,8 @@ AID-2027-080 — Register AI-assisted session evidence for compliant replacement
 
 Two distinct AI-assisted execution roles are explicitly separated in this provenance record and in `manifest.yaml` `session_evidence`:
 
-- **Original document authoring session (`6b189c4a-cb3c-83e8-8e0e-fb8731f12889`)**: Authored the 6 bilingual Draft architecture specification files (`decision_status: Draft`) originally committed in `62b0bd97d5` and reused byte-for-byte in PR #3195. Recorded as `session_evidence[0]` with `session_reference_status: RECORDED` and bound to `prompt-original-authoring.md` (`executed_prompt_provenance: NOT_VERIFIED`, explicitly distinct from `prompt-v1.md`).
-- **Independent replacement-packaging worker session (`NOT_EXPOSED_BY_PLATFORM`, `session_reference_status: NOT_RECORDED`)**: Performed compliant replacement packaging for PR #3195 (`docs/replace-pr-3178-compliant-issue`), including creating compliant tracking Issue #3193, branching from clean `origin/main`, reusing the 6 Draft specifications byte-for-byte, registering the canonical `AID-2027-080` evidence bundle, and running local/CI verification. Recorded as `session_evidence[1]` and bound to `prompt-v1.md`.
+- **Original document authoring session (`6b189c4a-cb3c-83e8-8e0e-fb8731f12889`)**: Authored the 6 bilingual Draft architecture specification files (`decision_status: Draft`) originally committed in `62b0bd97d5` (subsequently structurally refined on `release/2026-12-09` in PR #3195). Recorded as `session_evidence[0]` with `session_reference_status: RECORDED` and bound to `prompt-original-authoring.md` (`executed_prompt_provenance: NOT_VERIFIED`, explicitly distinct from `prompt-v1.md`).
+- **Independent replacement-packaging worker session (`NOT_EXPOSED_BY_PLATFORM`, `session_reference_status: NOT_RECORDED`)**: Performed compliant replacement packaging and structural refinement for PR #3195 (`docs/replace-pr-3178-compliant-issue`), including creating compliant tracking Issue #3193, deriving and refining the 6 Draft specifications on `release/2026-12-09`, registering the canonical `AID-2027-080` evidence bundle, and running local/CI verification. Recorded as `session_evidence[1]` and bound to `prompt-v1.md`.
 
 Neither role claims independent review or Owner approval.
 
@@ -66,12 +66,12 @@ Neither role claims independent review or Owner approval.
 
 implementing_ai_session: 6b189c4a-cb3c-83e8-8e0e-fb8731f12889
 
-This UUID identifies the original authoring session for the 6 byte-for-byte reused Draft architecture specifications from commit `62b0bd97d5`. It is recorded verbatim on Issue #3193 and in `manifest.yaml` `session_evidence[0]` with `session_reference_status: RECORDED`. Compliant packaging, provenance registration, and verification of replacement PR #3195 were completed by an independent replacement-packaging worker session recorded separately in `manifest.yaml` `session_evidence[1]` (`implementing_ai_session: NOT_EXPOSED_BY_PLATFORM`, `session_reference_status: NOT_RECORDED`) and distinct from the independent cold-start reviewers recorded in `AIMBA_REVIEW_EVIDENCE`.
+This UUID identifies the original authoring session for the 6 Draft architecture specifications originally committed in `62b0bd97d5` (subsequently structurally refined on `release/2026-12-09` in PR #3195). It is recorded verbatim on Issue #3193 and in `manifest.yaml` `session_evidence[0]` with `session_reference_status: RECORDED`. Compliant packaging, provenance registration, and verification of replacement PR #3195 were completed by an independent replacement-packaging worker session recorded separately in `manifest.yaml` `session_evidence[1]` (`implementing_ai_session: NOT_EXPOSED_BY_PLATFORM`, `session_reference_status: NOT_RECORDED`) and distinct from the independent cold-start reviewers recorded in `AIMBA_REVIEW_EVIDENCE`.
 
 ## Actual AI input
 
 - **Original authoring session (`session_evidence[0]`, `6b189c4a-cb3c-83e8-8e0e-fb8731f12889`)**: `14-ai-development/work-items/AID-2027-080/prompt-original-authoring.md` (907 bytes; SHA-256 `72cceb342f282419da61d60c20ead01fd331a7ede4b1524be202bec980086a67`; `executed_prompt_provenance: NOT_VERIFIED`, recording that the original verbatim authoring prompt from `62b0bd97d5` was not archived in-repo).
-- **Independent replacement-packaging worker session (`session_evidence[1]`)**: `14-ai-development/work-items/AID-2027-080/prompt-v1.md` (1481 bytes; SHA-256 `8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f`).
+- **Independent replacement-packaging worker session (`session_evidence[1]`)**: `14-ai-development/work-items/AID-2027-080/prompt-v1.md` (1613 bytes; SHA-256 `ba480f86c999d4ea7f6f587abe77f8b3c9f36093426f4c79ab22caad9edeb298`).
 
 ## AI-visible output
 
@@ -79,12 +79,12 @@ This UUID identifies the original authoring session for the 6 byte-for-byte reus
 - **Independent replacement-packaging worker session**:
   - Created policy-compliant tracking Issue #3193 with initial `AI-assisted work: YES` declaration and `conversation:6b189c4a-cb3c-83e8-8e0e-fb8731f12889` (unedited after creation).
   - Created clean branch `docs/replace-pr-3178-compliant-issue` from `origin/main` (`b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`) targeting `release/2026-12-09` (PR #3195).
-  - Reused byte-for-byte the 6 bilingual Draft architecture specifications from commit `62b0bd97d5` (zero `add/add` conflict against both `origin/main` and active `release/2026-12-09`; their original historical `62b0bd97d5` text and `decision_status: Draft` frontmatter are preserved verbatim while PR #3195 body, commit messages, and `manifest.yaml` `issue_refs` link strictly `#3193`, `#1867`, `#1873`).
+  - Derived the 6 bilingual Draft architecture specifications from commit `62b0bd97d5`, synchronized cleanly with `origin/release/2026-12-09`, and structurally refined them while preserving `decision_status: Draft` frontmatter and lossless normative invariants (with PR #3195 body, commit messages, and `manifest.yaml` `issue_refs` linking strictly `#3193`, `#1867`, `#1873`).
   - Registered `14-ai-development/work-items/AID-2027-080/{manifest.yaml,prompt-v1.md,session-evidence.md}` for Session Evidence Gate compliance and aligned session-to-prompt provenance separation across `manifest.yaml`, `session-evidence.md`, and PR #3195 body.
 
 ## Verification boundary
 
-Docs-only scope (`0 crates/**`, `0 scripts/ci/**`). All 6 reused specification files remain `decision_status: Draft` (`accountable_owner: NOT_ASSIGNED` in `manifest.yaml`). No CI pass, Owner approval, or merge authorization is claimed in this record.
+Docs-only scope (`0 crates/**`, `0 scripts/ci/**`). All 6 specification files remain `decision_status: Draft` (`accountable_owner: NOT_ASSIGNED` in `manifest.yaml`). No CI pass, Owner approval, or merge authorization is claimed in this record.
 
 ## Acceptance and authority
 
