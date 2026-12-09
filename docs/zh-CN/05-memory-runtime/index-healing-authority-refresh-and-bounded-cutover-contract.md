@@ -31,7 +31,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md)
-- Source revision: 6b8f9b6e9800a9d1c3eb8d64b008c0642dcb2a9f
+- Source revision: c36075621a47afe56cde57c7babaa7536422299d
 
 # Index Healing 权威刷新与有界切换契约
 
@@ -367,6 +367,8 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 
 本规范不授权源码修改、创建 crate、新建 Runtime 服务或削弱 CI。
 
+既有 Layer-05 规范入口的导航与交叉引用集成（`05-memory-runtime/runtime-overview.md` 及其镜像、`05-memory-runtime/working-set-and-cache.md` 及其镜像，以及 `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` 及其镜像）明确延后为后续 Owner F 协调事项，原因在于上述路径当前分别被并发 OPEN PR `#3046`、`#3246` 与 `#3245` 占用；PR `#3252` 严格保持零路径重叠，且不宣称已修改上述既有入口文件。
+
 ## 15. 符合性检查清单
 
 - [ ] 表示全部五种状态和每个转移。
@@ -375,7 +377,7 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 - [ ] 权威刷新单调且绑定范围。
 - [ ] 隔离使 shadow 与追平资格失效。
 - [ ] 追平保留单调且已验证的 Snapshot Base，并消费有界连续尾部。
-- [ ] 强制分区写静默/准入栅栏使用 `L_quiesce`、`K_max` 和 `T_barrier_max`。
+- [ ] 强制分区票据式 FIFO 写静默/准入栅栏使用 `L_quiesce`、`K_max`、`T_admit_max` 和 `T_barrier_max`，在 `T_admit_max` 到期时取消排队请求、在 `T_barrier_max` 到期时释放已持有栅栏，并为两类超时分别提供可执行测试证据。
 - [ ] 栅栏排空时重新验证 D ForgetFence 与 I PermissionEpoch 后再原子切流。
 - [ ] 验证 D Fence 与 I 权限当前性。
 - [ ] 切换只有一个原子线性化点。

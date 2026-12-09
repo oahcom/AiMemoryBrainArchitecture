@@ -366,6 +366,8 @@ The follow-up owner must read this contract and upstream D/I/E contracts before 
 
 This specification does not authorize source edits, crate creation, a new runtime service, or CI weakening.
 
+Normative entrypoint navigation wiring into existing Layer-05 documents (`05-memory-runtime/runtime-overview.md` and mirrors, `05-memory-runtime/working-set-and-cache.md` and mirrors, and `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` and mirror) is explicitly deferred as a follow-up Owner F coordination item because those paths are concurrently occupied by OPEN PRs `#3046`, `#3246`, and `#3245`; PR `#3252` preserves strict zero-overlap and does not claim those entrypoint files were modified.
+
 ## 15. Conformance checklist
 
 - [ ] All five states and every transition are represented.
@@ -374,7 +376,7 @@ This specification does not authorize source edits, crate creation, a new runtim
 - [ ] Authority refresh is monotonic and scope-bound.
 - [ ] Quarantine invalidates shadow and catch-up eligibility.
 - [ ] Catch-up preserves a monotonic validated Snapshot Base and consumes a bounded contiguous tail.
-- [ ] Mandatory partition write-quiescence/admission barrier is enforced with `L_quiesce`, `K_max`, and `T_barrier_max`.
+- [ ] Mandatory partition ticketed-FIFO write-quiescence/admission barrier is enforced with `L_quiesce`, `K_max`, `T_admit_max`, and `T_barrier_max`, cancelling queued requests on `T_admit_max` expiry, releasing held barriers on `T_barrier_max` expiry, and providing executable test evidence for both timeouts.
 - [ ] Barrier drain revalidates D ForgetFence and I PermissionEpoch before atomic cutover.
 - [ ] Verification checks D Fence and I permission currentness.
 - [ ] Cutover has one atomic linearization point.
