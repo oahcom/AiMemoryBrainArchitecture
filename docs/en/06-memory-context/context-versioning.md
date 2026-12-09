@@ -54,6 +54,8 @@ occurrences in this document. They are labels only; the normative text is
 unchanged. Other documents SHOULD cite `CV-nn` rather than a section number,
 because section numbers drift.
 
+<!-- BILINGUAL-MIRROR-BOUNDARY: normative sections below align section-by-section with the root and zh-CN counterparts. -->
+
 ## 1. Guarantees
 
 A Context Version is immutable and identifies one complete desired managed-region state. Each Context has one authoritative monotonically increasing sequence. Every committed Change Set identifies Base Version and Target Version. Concurrent mutations cannot silently overwrite; commit uses CAS or equivalent per-Context serialization. Snapshot and Delta represent the same target state; Delta is not independently authoritative. Adapter Applied is separate from Context head.
