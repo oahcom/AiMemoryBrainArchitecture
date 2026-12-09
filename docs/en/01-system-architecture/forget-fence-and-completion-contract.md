@@ -4,26 +4,21 @@ document_metadata:
   role: "design-specification"
   lifecycle:
     approval:
-      decision_status: "Approved"
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-02"
-      approved_version:
-        scheme: "content-hash"
-        value: "aab993b325adb014abde5252bd7373ef02ea2f1b4704c688216afad18b377f04"
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: "Full-document"
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference:
-        - "Delegated direction decision, 2026-11-26"
-        - "Work Item AID-2026-089"
-        - "Issues #1125 and #1211"
+      evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Design-stage architecture contract and Storage & Persistence Owner assignment approved 2026-12-02; CR-P1-01 and implementation verification remain OPEN/Unverified."
+      last_verification_note: "Aligned steward to Architecture Governance per responsibility-matrix.md (no independent Storage Owner; D holds canonical ForgetFence authority) and retired stale Approved status (#3141)."
     usage_status: "Active"
-    modification_status: Pending-Reapproval
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,7 +40,7 @@ document_metadata:
     normative_status: "Informative"
   bilingual_counterpart:
     source: "01-system-architecture/forget-fence-and-completion-contract.md"
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Architecture Governance"
 ---
 # Canonical Forget Fence and Completion Contract
 

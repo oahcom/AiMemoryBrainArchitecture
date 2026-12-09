@@ -47,7 +47,7 @@ document_metadata:
 
 - Document ID: ARCH-MODULE-DOC-MAP-001
 - Version: 1.1
-- Status: DECIDED — Non-normative Reference
+- Status: Draft — Non-normative Reference (legacy 14-row carrier table retained solely for `check_module_doc_map.py` CI transition compatibility)
 - English counterpart: MODULE_DOC_MAP.en.md
 
 ## 1. 目的与权威边界 / Purpose and Authority Boundary
@@ -106,6 +106,8 @@ The table below only records the factual navigation fact "which crate currently 
 | 12 | `docs/zh-CN/12-testing-and-acceptance` | `brain-cli` | 测试与验收规范 / Testing and acceptance specification |
 | 13 | `13-engineering-decisions` | `memory-event-store` | 工程决策与技术裁决 / Engineering decisions and technical rulings |
 | 14 | `14-ai-development` | `memory-event-store-sqlite` | AI 开发治理与执行约束 / AI development governance and execution constraints |
+
+**已知失真映射披露（`#3141`）：** 上表第 1 行（`00-governance -> memory-authorization`）、第 10 行（`09-security-governance -> memory-storage`）、第 13 行（`13-engineering-decisions -> memory-event-store`）与第 14 行（`14-ai-development -> memory-event-store-sqlite`）系早期 1:1 双射 CI 校验产生的人为占位配对，**不具有任何架构语义或所有权含义**；待独立 CI 车道退役 `scripts/ci/check_module_doc_map.py` 的 1:1 双射要求后整体移除该过渡表。
 
 该表的内容及行数不定义、修改或裁决架构要求；但在当前 checker 移除相应检查前，表格变更或 crate 拓扑变化仍可能触发 CI 合并门禁失败。该失败属于仓库流程层面的操作性约束，不会因此使表格成为架构规范或赋予其架构裁决权。Any change to architecture requirements must be made in the owning normative specification, never by editing this table.
 

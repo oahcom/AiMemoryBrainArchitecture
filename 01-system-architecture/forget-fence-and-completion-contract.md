@@ -2,29 +2,24 @@
 document_metadata:
   domain: "memory-brain"
   role: "design-specification"
-  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: "Approved"
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-02"
-      approved_version:
-        scheme: "content-hash"
-        value: "0cc9cdfb3a2c30f51f123cad62290c13f921db7c2d9ad28e9150168f7dcf7a26"
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
-      evidence_reference:
-        - "Delegated direction decision, 2026-11-26"
-        - "Work Item AID-2026-089"
-        - "Issues #1125 and #1211"
+      evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Design-stage architecture contract and Storage & Persistence Owner assignment approved 2026-12-02; CR-P1-01 and implementation verification remain OPEN/Unverified."
+      last_verification_note: "Aligned steward to Architecture Governance per responsibility-matrix.md (no independent Storage Owner; D holds canonical ForgetFence authority) and retired stale Approved status (#3141)."
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
