@@ -116,7 +116,7 @@ document_metadata:
 
 上述未来条件对于各自对应的下游验收声明仍然是强制要求，但其尚未完成不阻止本纯文档 PR 的仓库落地。本节不声称任何下游工件、Owner 批准、测试或验收结果目前已经存在。
 
-**§1.3 Phase-A 纯文档仓库落地记录（Part of Issue `#3121`，`2026-12-09`）：** 上述四项 `phase-3.8.1` 纯文档仓库落地条件已在 `release/2026-12-09` 上满足：（1）英文与中文文件在同一变更中保持语义一致；（2）`git diff --check` 及适用的双语与仓库卫生门禁（`GOV-DOC-001 structural checks`、`check_bilingual_docs.py`、`check_source_revision_pointers.py`、`check_repository_hygiene.py`）均通过，存量非阻塞 `GOV-DOC-002 metadata checks` 作为非阻塞历史元数据债单独跟踪；（3）经测试的确切 commit 与 CI 结果记录于 PR `#3245`，运行时收敛扩展（六状态机、有界重试、缓存防复活、Working Set 确定性全序打破平局规则及 10/15 Phase 1 双语豁免台账）已收敛至 [`fence-aware-runtime-preflight-and-sufficiency-convergence-contract.md`](fence-aware-runtime-preflight-and-sufficiency-convergence-contract.md)；（4）`05-memory-runtime/README.md`（及外部双语镜像）元数据与 10/15 豁免对齐保持显式解耦（`PENDING_PHASE_B`，待 `#3046` 合并后配对实施）。本 PR **不宣称** Issue `#3121` 完整闭合，下游 schema 与运行时实现验收仍为 `NOT RUN`。
+**§1.3 Phase-A 纯文档仓库落地记录（Part of Issue `#3121`，`2026-12-09`）：** 上述四项 `phase-3.8.1` 纯文档仓库落地条件已在 `release/2026-12-09` 上满足：（1）英文与中文文件在同一变更中保持语义一致；（2）`git diff --check` 及适用的双语与仓库卫生门禁（`GOV-DOC-001 structural checks`、`check_bilingual_docs.py`、`check_source_revision_pointers.py`、本地 `check_repository_hygiene.py`，远端 CI 状态以 PR `#3245` 为准）均通过，存量非阻塞 `GOV-DOC-002 metadata checks` 作为非阻塞历史元数据债单独跟踪；（3）经测试的确切 commit 与 CI 结果记录于 PR `#3245`，运行时收敛扩展（六状态机、有界重试、缓存防复活、Working Set 确定性全序打破平局规则及 10/15 Phase 1 双语豁免台账）已收敛至 [`fence-aware-runtime-preflight-and-sufficiency-convergence-contract.md`](fence-aware-runtime-preflight-and-sufficiency-convergence-contract.md)；（4）`05-memory-runtime/README.md`（及外部双语镜像）元数据与 10/15 豁免对齐保持显式解耦（`PENDING_PHASE_B`，待 `#3046` 合并后配对实施）。本 PR **不宣称** Issue `#3121` 完整闭合，下游 schema 与运行时实现验收仍为 `NOT RUN`。
 ## 2. 范围
 
 ### 2.1 继承的 BMCP 1.2.17 义务与当前运行时载体
