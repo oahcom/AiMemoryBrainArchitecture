@@ -63,7 +63,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Pull Request: `#3214`
 - Related Issue: `#3197` (Issue AI-assisted work: `YES`)
-- Target base branch: `release/2026-12-09` (base SHA: `623e614410a6995f38c0100c528a1c03f0972445`)
+- Target base branch: `release/2026-12-09` (base SHA: `6f0a4b814d082638fdfc6394874e96f1e7e052c5`)
 - Pre-evidence branch HEAD: `77286e04ea083b3c936e7c110562b370f793ecd3`
 
 ## Actual AI input
@@ -78,7 +78,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 
 - Updated `02-domain-model/epistemic-and-temporal-semantics.md`, `docs/en/02-domain-model/epistemic-and-temporal-semantics.md`, and `docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md` (commits `78c26ae1d`, `77286e04e`).
 - Claimed `AID-2027-087` in A authority (`refs/heads/aid-claims/AID-2027-087`) and B projection (`refs/heads/work-item-claims`).
-- Registered `14-ai-development/work-items/AID-2027-087/manifest.yaml`, `14-ai-development/work-items/AID-2027-087/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-087/session-evidence.md` and updated `14-ai-development/work-items/INDEX.md`.
+- Registered `14-ai-development/work-items/AID-2027-087/manifest.yaml`, `14-ai-development/work-items/AID-2027-087/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-087/session-evidence.md` (with `14-ai-development/work-items/INDEX.md` restored to the `release/2026-12-09` baseline).
 
 ## Acceptance boundary
 

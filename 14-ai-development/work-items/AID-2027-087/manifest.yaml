@@ -17,7 +17,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
-base_commit_sha: "623e614410a6995f38c0100c528a1c03f0972445"
+base_commit_sha: "6f0a4b814d082638fdfc6394874e96f1e7e052c5"
 prompt_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
 prompt_sha256: "3fec918912e9df69eac4f74412f2d2ed000f2e41dddd5b9cb03b9bd9294cb5da"
 prompt_bytes: 1104
@@ -39,7 +39,6 @@ scope:
     - "14-ai-development/work-items/AID-2027-087/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "crates/**"
     - "Branch protection rulesets or repository settings"
@@ -90,7 +89,6 @@ implementation:
     - "14-ai-development/work-items/AID-2027-087/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-087/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
   tests:
     - "Local governance validators: render_work_item_index.py --check, check_work_item_registry.py --tree HEAD, check_repository_hygiene.py, check_source_revision_pointers.py, check_bilingual_docs.py, and scripts.governance.session_evidence.validate."
 
@@ -104,5 +102,5 @@ review:
     - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "623e614410a6995f38c0100c528a1c03f0972445"
+  reviewed_base_sha: "6f0a4b814d082638fdfc6394874e96f1e7e052c5"
   reviewed_head_sha: null
