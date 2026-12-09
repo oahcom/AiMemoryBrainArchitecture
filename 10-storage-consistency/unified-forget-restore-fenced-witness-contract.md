@@ -122,7 +122,9 @@ Backend error strings are diagnostic only and MUST NOT alter coordinator state t
 
 One durable, linearizable **global admission barrier** governs both Forget and Restore across D1–D5:
 - **Single linearizable authority & monotonic `barrier_epoch`**: A single durable, linearizable barrier authority (co-located in D1 `primary_canonical` within the unified `SqliteUnitOfWork` in Phase 1 Local-First; in Phase 2+ split-DB deployments, the single coordinator/D1 linearizable control-plane authority reachable by D1–D5) holds the sole authoritative record `(barrier_state ∈ {DENY, OPEN}, barrier_epoch, operation_id, coordinator_epoch, state_digest)` with strictly monotonic `barrier_epoch`.
-- **Establish before linearization & atomic CAS release**: `DENY` MUST be durably committed (advancing `barrier_epoch`) before logical Forget or Restore linearizes and remain active until all five participant-local gates are durably installed and read back. Transitioning `DENY -> OPEN` MUST execute as one atomic compare-and-swap (CAS) advancing `barrier_epoch` strictly by `+1`, conditioned simultaneously on current `CoordinatorEpoch`, durable `READY`, exact Witness seal, all five durable participant release receipts, and matching `RestoreId`/`state_digest` (lost CAS returns `SERIALIZATION_CONFLICT` and keeps `DENY`).
+- **Establish before linearization & operation-specific atomic CAS release**: `DENY` MUST be durably committed (advancing `barrier_epoch`) before logical Forget or Restore linearizes and remain active until all five participant-local gates are durably installed and read back. Transitioning `DENY -> OPEN` MUST execute as one atomic compare-and-swap (CAS) advancing `barrier_epoch` strictly by `+1`, verifying current `operation_id`, `barrier_epoch`, and `CoordinatorEpoch` (a lost or stale CAS returns `SERIALIZATION_CONFLICT` and keeps `DENY`), under exactly one operation-specific release contract:
+  - **Restore release CAS**: conditioned simultaneously on current `CoordinatorEpoch`, durable `READY`, exact Witness seal, all five durable participant `release_restore_gate` receipts, and matching `RestoreId`/`state_digest`.
+  - **Forget release CAS**: conditioned simultaneously on current `CoordinatorEpoch`, matching `ForgetOperationId` and active `barrier_epoch`, durable D-issued `(fence_scope_key, fence_generation)`, all five durable participant `commit_forget` receipts verified via durable read-back, and matching `state_digest`.
 - **Linearizable final-boundary enforcement (zero stale `OPEN`)**: Every protected read, write, search, export, snapshot, delivery, rebuild, and publication path in D1 (incl. D1.b)–D5 MUST read or synchronously validate the linearizable barrier authority and its current `barrier_epoch` (plus applicable fence) at its **final visibility/commit boundary**; admission-time-only checks, unverified local caches, and asynchronous/eventually consistent replicas MUST NEVER authorize `OPEN`. Any authority unavailability, network partition, unreadable state, or `barrier_epoch` mismatch fails closed as `DENY` (`DEGRADED_FENCED`).
 - **No silent release**: Missing gate-closure ACK enters `DEGRADED_FENCED` with bounded same-identity retries followed by operator intervention; timeout or partial ACK MUST NEVER release the barrier.
 
@@ -130,7 +132,8 @@ One durable, linearizable **global admission barrier** governs both Forget and R
 1. Validate issuer, canonical request, and D1–D5 registrations; D serializes fence installation against producer admission/publication.
 2. Coordinator durably records intent and dispatches `prepare_forget` to D1–D5; each participant durably fences visibility before returning its prepared receipt.
 3. Only after all five prepared receipts match `(tenant_scope, ForgetOperationId, target_digest, fence_scope_key, fence_generation)` does the coordinator durably commit and dispatch `commit_forget` to D1–D5 (resolving unknown ACKs via `resolve_forget`).
-4. Pre-decision failure may abort only with durable proof that no fence decision committed and every prepared participant rolled back or remains fenced. Post-decision failure is **roll-forward only**. Physical purge continues idempotently after visibility is fenced; purge delay never reopens visibility.
+4. Only after all five durable `commit_forget` receipts are verified via read-back does the coordinator execute the **Forget release CAS** (`DENY -> OPEN`, `barrier_epoch + 1`) bound to `(CoordinatorEpoch, ForgetOperationId, active barrier_epoch, D-issued fence, 5 durable commit receipts, state_digest)`. Lifting the global admission barrier reopens normal non-forgotten traffic only; forgotten objects remain permanently suppressed by the durable D-issued Fence across D1–D5 and MUST NEVER resurface. A crash before Forget release CAS keeps `DENY` (Fail-Closed) and rolls forward idempotently via `resolve_forget` followed by the CAS; any stale Forget CAS or concurrent operation mismatch returns `SERIALIZATION_CONFLICT` and keeps `DENY`.
+5. Pre-decision failure may abort only with durable proof that no fence decision committed and every prepared participant rolled back or remains fenced (releasing `DENY` only via an atomic abort CAS bound to the same `ForgetOperationId`, `barrier_epoch`, and `CoordinatorEpoch` after durable abort proof). Post-decision failure is **roll-forward only**. Physical purge continues idempotently after visibility is fenced; purge delay never reopens visibility.
 
 ## 5. Five-Phase `RESTORE_FENCED` State Machine
 
@@ -215,7 +218,7 @@ No Witness API may support decrement, reset, restore-from-backup, or caller-sele
 
 These vectors are required future conformance tests (not claimed as executed). Passing requires durable evidence for every domain/phase and rejection before protected visibility for every negative vector (in-memory mocks are insufficient).
 
-### 9.1 Forget E2E (`F-01`–`F-08`) and Five-Phase Crash-Injection (`R-01`–`R-12`)
+### 9.1 Forget E2E (`F-01`–`F-09`) and Five-Phase Crash-Injection (`R-01`–`R-12`)
 
 | ID | Fault / Scenario | Required Outcome |
 |---|---|---|
@@ -225,6 +228,7 @@ These vectors are required future conformance tests (not claimed as executed). P
 | `F-04` / `F-05` | Replay same token with identical digest (`F-04`) vs changed target digest (`F-05`) | Identical receipts (`F-04`); `IDEMPOTENCY_CONFLICT` + zero visibility change (`F-05`) |
 | `F-06` | Race producer admission/final publication with fence install | One serialized order; zero post-fence visible derivative |
 | `F-07` / `F-08` | Missing/duplicate/stale participant (`F-07`); retry/DLQ/late result on forgotten ancestry (`F-08`) | Admission rejected or fenced, never partial success (`F-07`); reject/quarantine, zero publication (`F-08`) |
+| `F-09` | Crash before/after Forget `DENY -> OPEN` barrier CAS, concurrent Forget/Restore operation, or stale Forget CAS | Barrier stays `DENY` until 5 durable `commit_forget` read-backs & matching `(ForgetOperationId, barrier_epoch, CoordinatorEpoch)` CAS succeed; stale/concurrent CAS fails with `SERIALIZATION_CONFLICT`; forgotten targets remain fence-suppressed after lift |
 | `R-01` / `R-02` / `R-03` | Crash before Phase-1 intent (`R-01`), before all 5 gates close (`R-02`), or before Phase-1 Witness ACK (`R-03`) | Repeat Phase 1 with same `RestoreId` (`R-01`); close remaining gates (`R-02`); verify/retry exact seal, gates stay closed (`R-03`) |
 | `R-04` / `R-05` | Crash during Phase-2 staging (`R-04`) or before coordinator records stage receipt (`R-05`) | Discard/reuse private staging with zero visibility (`R-04`); `resolve_restore` recovers exact receipt (`R-05`) |
 | `R-06` / `R-07` | Crash during Phase-3 replay (`R-06`) or after reconcile receipts before Phase 4 (`R-07`) | Idempotently replay authority projections & reject regression (`R-06`); verify high-waters & resume Phase 4 (`R-07`) |
@@ -262,6 +266,6 @@ All entries below are deferred until formal repository unfreeze (crate-layering 
 | `UFD-07` | Adapter composition (D1–D5) | Wire exactly one authoritative participant per `DomainId` into coordinator without upward dependencies |
 | `UFD-08` | Witness adapter module | Implement `LocalHardwareWitness` & `CloudExternalWitness` with separated `(tenant_scope, fence_scope_key)` monotonicity, leases, and key rotation |
 | `UFD-09` | Coordinator module | Implement durable journal, five-phase transitions, `CoordinatorEpoch`, crash recovery, and fail-closed states |
-| `UFD-10` | Integration & fault tests | Implement all §9 vectors (`F-01`–`F-08`, `R-01`–`R-12`, `D-01`–`D-11`, `W-01`–`W-12`) with deterministic crash hooks |
+| `UFD-10` | Integration & fault tests | Implement all §9 vectors (`F-01`–`F-09`, `R-01`–`R-12`, `D-01`–`D-11`, `W-01`–`W-12`) with deterministic crash hooks |
 
 **Evidence boundary**: Passing doc/bilingual checks proves document structure, source-blob pointer integrity, and link integrity only — not Rust implementation, physical purge, hardware attestation, quorum behavior, or runtime conformance.

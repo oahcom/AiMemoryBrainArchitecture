@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：abe2766fe57a17d409c7917b4b363dfd4e4c2aa4
+- 源版本：adb81b96788260ebf76a62dbf863baae837b814b
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -123,7 +123,9 @@ trait RestoreParticipant: Send + Sync {
 
 单一持久化、线性一致的**全局准入屏障**同时统辖 D1–D5 的 Forget 与 Restore：
 - **唯一线性化权威与严格单调 `barrier_epoch`**：单一持久化、线性一致的屏障权威（Phase 1 Local-First 下与 D1 `primary_canonical` 共置于统一 `SqliteUnitOfWork`；Phase 2+ 分库部署下为 D1–D5 共同可达的单一协调器/D1 线性化控制面权威）持有唯一权威记录 `(barrier_state ∈ {DENY, OPEN}, barrier_epoch, operation_id, coordinator_epoch, state_digest)`，其中 `barrier_epoch` 严格单调递增。
-- **先于线性化建立与原子 CAS 释放**：`DENY` 必须在逻辑 Forget 或 Restore 线性化前持久化提交（推进 `barrier_epoch`），并持续生效直至全部五个参与者本地门均已持久化关闭并读回。全局 `DENY -> OPEN` 必须通过单次原子比较并交换（CAS）完成，严格将 `barrier_epoch` 递增 `+1`，且同时以当前 `CoordinatorEpoch`、持久化 `READY`、精确 Witness seal、全部五份持久化参与者释放回执以及匹配的 `RestoreId`/`state_digest` 为前置条件（CAS 失败返回 `SERIALIZATION_CONFLICT` 并维持 `DENY`）。
+- **先于线性化建立与按操作专用的原子 CAS 释放**：`DENY` 必须在逻辑 Forget 或 Restore 线性化前持久化提交（推进 `barrier_epoch`），并持续生效直至全部五个参与者本地门均已持久化关闭并读回。全局 `DENY -> OPEN` 必须通过单次原子比较并交换（CAS）完成，严格将 `barrier_epoch` 递增 `+1`，并校验当前 `operation_id`、`barrier_epoch` 与 `CoordinatorEpoch`（竞争失败或过期 CAS 返回 `SERIALIZATION_CONFLICT` 并维持 `DENY`），且严格遵循以下两类之一的操作专属释放契约：
+  - **Restore 释放 CAS**：同时以当前 `CoordinatorEpoch`、持久化 `READY`、精确 Witness seal、全部五份持久化参与者 `release_restore_gate` 回执以及匹配的 `RestoreId`/`state_digest` 为前置条件。
+  - **Forget 释放 CAS**：同时以当前 `CoordinatorEpoch`、匹配的 `ForgetOperationId` 与当前 `barrier_epoch`、持久化 D 签发 `(fence_scope_key, fence_generation)`、经持久化读回核验的全部五份参与者 `commit_forget` 回执以及匹配的 `state_digest` 为前置条件。
 - **线性化最终边界强校验（零陈旧 `OPEN`）**：D1（含 D1.b）–D5 的每条受保护读、写、搜索、导出、快照、投递、重建与发布路径，都必须在**最终可见性/提交边界**读取或同步核验线性化屏障权威及其当前 `barrier_epoch`（及适用围栏）；仅准入时检查、未经验证的本地缓存以及异步/最终一致副本严禁授权 `OPEN`。任何权威不可用、网络分区、状态不可读回或 `barrier_epoch` 失配一律 Fail-Closed 维持 `DENY`（`DEGRADED_FENCED`）。
 - **禁止静默释放**：任一参与者未确认关门即进入 `DEGRADED_FENCED`，按同身份有界重试并升级人工介入；超时或部分 ACK 绝不得释放屏障。
 
@@ -131,7 +133,8 @@ trait RestoreParticipant: Send + Sync {
 1. 校验发行方、规范请求与 D1–D5 注册；D 将围栏安装与生产者准入/发布串行化。
 2. 协调器持久化意图并向 D1–D5 分发 `prepare_forget`；各参与者持久化封闭可见性后返回 prepared 回执。
 3. 仅当全部五个 prepared 回执一致匹配 `(tenant_scope, ForgetOperationId, target_digest, fence_scope_key, fence_generation)`，协调器方持久化提交决策并向 D1–D5 分发 `commit_forget`（未知 ACK 通过 `resolve_forget` 解析）。
-4. 提交决策前失败仅在可证明无围栏提交且已 prepare 参与者已回滚或保持 fenced 时方可中止；提交决策后失败**仅允许前滚**。可见性封闭后物理清理幂等推进，清理延迟绝不重新开放可见性。
+4. 仅当全部五份持久化 `commit_forget` 回执均经读回核验后，协调器方可执行 **Forget 释放 CAS**（`DENY -> OPEN`，`barrier_epoch + 1`），绑定 `(CoordinatorEpoch, ForgetOperationId, 当前 barrier_epoch, D 签发围栏, 5 份持久化 commit 回执, state_digest)`。解除全局准入屏障仅恢复正常非遗忘业务流量；被遗忘对象在 D1–D5 全域仍永久受持久化 D 签发围栏抑制，严禁重新可见。Forget 释放 CAS 前崩溃一律维持 `DENY`（Fail-Closed），通过 `resolve_forget` 幂等前滚后再执行 CAS；任何过期 Forget CAS 或并发操作身份失配均返回 `SERIALIZATION_CONFLICT` 并维持 `DENY`。
+5. 提交决策前失败仅在可证明无围栏提交且已 prepare 参与者已回滚或保持 fenced 时方可中止（仅在取得持久化中止证明后，通过绑定同一 `ForgetOperationId`、`barrier_epoch` 与 `CoordinatorEpoch` 的原子中止 CAS 解除 `DENY`）；提交决策后失败**仅允许前滚**。可见性封闭后物理清理幂等推进，清理延迟绝不重新开放可见性。
 
 ## 5. 五阶段 `RESTORE_FENCED` 状态机
 
@@ -216,7 +219,7 @@ trait AntiRollbackWitness: Send + Sync {
 
 以下向量为必需的未来一致性测试（不声称已执行）。通过须为每个域/阶段提供持久化证据，且每个负向向量均在受保护可见性之前拒绝（内存 mock 无效）。
 
-### 9.1 Forget 端到端（`F-01`–`F-08`）与五阶段崩溃注入（`R-01`–`R-12`）
+### 9.1 Forget 端到端（`F-01`–`F-09`）与五阶段崩溃注入（`R-01`–`R-12`）
 
 | ID | 故障 / 场景 | 必需结果 |
 |---|---|---|
@@ -226,6 +229,7 @@ trait AntiRollbackWitness: Send + Sync {
 | `F-04` / `F-05` | 同令牌同摘要重放（`F-04`）vs 同令牌改目标摘要（`F-05`） | 返回相同回执（`F-04`）；`IDEMPOTENCY_CONFLICT` 且零可见性变更（`F-05`） |
 | `F-06` | 生产者准入/最终发布与围栏安装并发竞争 | 唯一串行序；零围栏后可见派生 |
 | `F-07` / `F-08` | 参与者缺失/重复/代次过期（`F-07`）；重试/DLQ/延迟结果引用已遗忘谱系（`F-08`） | 拒绝接纳或保持 fenced，绝不部分成功（`F-07`）；拒绝/隔离，零发布（`F-08`） |
+| `F-09` | Forget `DENY -> OPEN` 屏障 CAS 前后崩溃、并发 Forget/Restore 操作或过期 Forget CAS | 五份 `commit_forget` 持久化读回与匹配 `(ForgetOperationId, barrier_epoch, CoordinatorEpoch)` 的 CAS 成功前维持 `DENY`；过期/并发 CAS 返回 `SERIALIZATION_CONFLICT`；屏障解除后被遗忘目标仍受 D 围栏永久抑制 |
 | `R-01` / `R-02` / `R-03` | 阶段 1 写意图前（`R-01`）、五门全闭前（`R-02`）或阶段 1 Witness ACK 前（`R-03`）崩溃 | 同 `RestoreId` 重复阶段 1（`R-01`）；关闭余门（`R-02`）；核验/重试精确 seal 且五门保持关闭（`R-03`） |
 | `R-04` / `R-05` | 阶段 2 暂存期间（`R-04`）或协调器落盘 stage 回执前（`R-05`）崩溃 | 幂等清理/复用私有暂存且零可见性（`R-04`）；`resolve_restore` 恢复精确回执（`R-05`） |
 | `R-06` / `R-07` | 阶段 3 重放期间（`R-06`）或对账回执后进入阶段 4 前（`R-07`）崩溃 | 幂等重放权威投影并拒绝回退（`R-06`）；核验水位并仅从阶段 4 继续（`R-07`） |
@@ -263,6 +267,6 @@ trait AntiRollbackWitness: Send + Sync {
 | `UFD-07` | 适配器装配（D1–D5） | 为每个 `DomainId` 装配唯一权威参与者至协调器且无向上依赖 |
 | `UFD-08` | Witness 适配器模块 | 实现 `LocalHardwareWitness` 与 `CloudExternalWitness`，支持分离 `(tenant_scope, fence_scope_key)` 单调性、Lease 与密钥轮换 |
 | `UFD-09` | 协调器模块 | 实现持久化日志、五阶段转换、`CoordinatorEpoch`、崩溃恢复与 fail-closed 状态 |
-| `UFD-10` | 集成与故障注入测试 | 实现全部 §9 向量（`F-01`–`F-08`、`R-01`–`R-12`、`D-01`–`D-11`、`W-01`–`W-12`）与确定性崩溃钩子 |
+| `UFD-10` | 集成与故障注入测试 | 实现全部 §9 向量（`F-01`–`F-09`、`R-01`–`R-12`、`D-01`–`D-11`、`W-01`–`W-12`）与确定性崩溃钩子 |
 
 **证据边界**：通过文档/双语门禁仅证明文档结构、源 blob 指针完整性与链接完整性，不证明 Rust 实现、物理删除、硬件 attestation、仲裁行为或运行时一致性。
