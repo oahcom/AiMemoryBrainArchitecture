@@ -1,0 +1,97 @@
+work_item_id: AID-2027-078
+title: "Register PR #3173 Session Evidence for Umbrella Issue #1865 (Layer-12 testing and acceptance governance entry)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item adds only provenance records and PR description references
+  for PR #3173 (Refs #1865). It does not change runtime behavior, Rust
+  code, CI validators, or any Issue body. No human Owner risk assessment has
+  been recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized evidence-only registration for PR #3173 (Refs #1865).
+  Worker session 6b17b576-e1e8-83ec-8bf1-6b4036900bb1 is recorded verbatim below.
+
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+
+scope:
+  objective: >-
+    Resolve PR #3173's Session Evidence blockers by binding PR #3173 to
+    pre-policy Umbrella Issue #1865 and registering a dedicated officially
+    claimed AID work item (AID-2027-078) with matching session-evidence
+    records without editing any referenced Issue body.
+  in_scope:
+    - "Create the minimal AID-2027-078 manifest, prompt snapshot, and session-evidence bundle."
+    - "Bind PR #3173 and its #1865 mapping row to AID-2027-078 and its session-evidence file."
+  out_of_scope:
+    - "Editing Issue 3112 or Issue #1865 body or comments."
+    - "Modifying crates/**, scripts/ci/**, .github/**, or any files outside AID-2027-078."
+    - "Weakening any CI gate or modifying the two audited Layer-12 contract files."
+  acceptance_criteria:
+    - "AID-2027-078 has an official A claim and B projection bound to PR #3173."
+    - "Manifest and session evidence map to Umbrella Issue #1865 with verified worker session 6b17b576-e1e8-83ec-8bf1-6b4036900bb1."
+    - "Session Evidence, Work item ID claim, Work-item claim uniqueness, and Work Item registry validator pass on PR #3173."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-078/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-078/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-078/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-078/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-078/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-078/manifest.yaml"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Evidence registration only. The 2-file Layer-12 testing and acceptance
+    governance bilingual contract changes are already present in the existing PR #3173 commits.
+  files_changed: []
+  tests:
+    - "Local Work Item registry and bilingual docs validation."
+    - "GitHub-backed Session Evidence validation for PR #3173."
+
+session_evidence:
+  - role: "AI-assisted PR #3173 session evidence registration for Umbrella Issue #1865; no independent approval."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: "6b17b576-e1e8-83ec-8bf1-6b4036900bb1"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-078/prompt-v1.md"
+    executed_prompt_sha256: "21c502a22d1d56070418f76faaf89a0a3cee2ccfc800ec2e2a8c84ee0e123e23"
+    executed_prompt_bytes: 935
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-078/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-078/prompt-v1.md"
+prompt_sha256: "21c502a22d1d56070418f76faaf89a0a3cee2ccfc800ec2e2a8c84ee0e123e23"
+prompt_bytes: 935
+prompt_file_blob_sha: "4e2ba2b48bb10c4034923cc9a4d553b8779832aa"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — evidence-only registration; no implementation change."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-078/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-078/prompt-v1.md"
+  blocker_reason: "Independent review and Owner acceptance are not claimed by this evidence-only registration."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
