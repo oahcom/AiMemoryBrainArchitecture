@@ -26,7 +26,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Candidate
@@ -51,8 +51,8 @@ document_metadata:
 
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
-- Canonical source: `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`
-- Source revision: 2cf292e42667b216b9c35d4cdc94b0caebaf4a24
+- Source: [Normative source specification](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
+- Source revision: 9e521a18fa6e9dcc55bd14aa9fe3af363e197af6
 - Scope: pure architecture convergence; no Rust code or runtime conformance is claimed (§10 registers all unfreeze-deferred work).
 
 ## 1. Authority Boundaries and End-to-End Chain

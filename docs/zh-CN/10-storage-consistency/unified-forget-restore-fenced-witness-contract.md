@@ -26,7 +26,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Candidate
@@ -51,8 +51,8 @@ document_metadata:
 
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
-- 规范来源：`10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`
-- 源版本：2cf292e42667b216b9c35d4cdc94b0caebaf4a24
+- 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
+- 源版本：9e521a18fa6e9dcc55bd14aa9fe3af363e197af6
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
