@@ -27,7 +27,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
@@ -59,7 +59,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 Task prompt snapshot: `14-ai-development/work-items/AID-2027-097/prompt-v1.md` (915 bytes; SHA-256 `4633d43e0b936b06a14dceedc3af4da32f91d43a9e0e750bef634808cd91bced`; blob `0c2e4ced9330a0e422d514fb62e4141df2535582`).
 
 ## AI-visible output
-- Added `02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `c88d85682e8bf76c5c42963133ec50e827fa924b`), `docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`, and `docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`.
+- Added `02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `e8105b76c9d27fb17b1e915648c9d9efa8bf1e5f`), `docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`, and `docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`.
 - Claimed `AID-2027-097` via `scripts/ci/claim_work_item.py` bound to Issue #3148 and PR #3235.
 - Added `14-ai-development/work-items/AID-2027-097/manifest.yaml`, `14-ai-development/work-items/AID-2027-097/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-097/session-evidence.md`.
 

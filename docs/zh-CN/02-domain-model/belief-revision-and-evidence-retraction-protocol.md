@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本： c88d85682e8bf76c5c42963133ec50e827fa924b
+- 源版本：e8105b76c9d27fb17b1e915648c9d9efa8bf1e5f
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - 状态：Draft（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）
@@ -71,6 +71,8 @@ document_metadata:
 2. **阶段二 — 读时血缘围栏（零过期推论泄漏）**：每次读请求必须锚定 `read_epoch = max(client_zookie_epoch, global_revocation_epoch)`。对于任意满足 `verified_at_epoch < read_epoch` 的派生节点，读路径必须在内存中以 O(1) 校验 `support_envs ∩ RevocationRegistry`：若全部析取环境均失效则硬抑制（`SUPPRESSED`）；若部分支撑存活则懒惰重算后验信念、`effective_trust_cap` 与 GRADE 等级（`HIGH | MODERATE | LOW | INSUFFICIENT`）。在任何不可逆外部工具调用前，调用方必须同时通过 MemTX Action Gate 与 DCM 蕴涵守卫。
 3. **阶段三 — 后台异步收缩（单调格序幂等收敛）**：工作进程按节点类型消费 `RetractEvent`——对 Fact 执行核收缩，将 Summary 与 Profile 置为 `QUARANTINED` 等待重建，对已执行动作触发补偿或写入泄漏审计日志。收敛过程必须单调推进 `verified_at_epoch`，且在同级冲突时不得应用静默 LWW。
 
+**Phase 2+ 契约映射说明**：阶段一源证据撤回显式锚定至 `core-entities.md` 中的 `Evidence.availability_state = RETRACTED`，其中 `REVOKED` 与 `SUPERSEDED` 为区分撤销/替代语义的协议逻辑别名。`SUPPRESSED` 与 `QUARANTINED` 属于 Phase 2+ 读时抑制与异步重建隔离态，不得替代 `phase-1-domain-model-freeze.md` 中已冻结的 Fact 聚合四态（`ACTIVE | UNSUPPORTED | REASSESSMENT_REQUIRED | INVALIDATED`）。
+
 ## 4. 六条可机检核心不变量
 | 编号 | 不变量 | 规范性要求 |
 |---|---|---|
@@ -78,7 +80,7 @@ document_metadata:
 | INV-BR-02 | 双时态非破坏性 | 撤回必须封口 `tx_end` 并保留 `valid_from`/`valid_to` 审计历史；不得物理删除已撤回记录。 |
 | INV-BR-03 | Hansson 替代支撑存活 | 撤回 `(e1 ⊗ e2) ⊕ e3` 中的冗余分支不得导致由独立存活环境支撑的结论坍塌。 |
 | INV-BR-04 | 来源封顶反洗白传递 | 派生权重必须遵守 `r_eff = min(provenance_cap(channel), content_epistemic(text))`，传递最小 `effective_trust_cap` 并重定级至 `HIGH | MODERATE | LOW | INSUFFICIENT`。 |
-| INV-BR-05 | 有效性格单调幂等收敛 | 异步收缩必须在重复或乱序投递下保持幂等，同级冲突强制置 `QUARANTINED` 并记录双行审计。 |
+| INV-BR-05 | 单调格序幂等收敛 | 异步收缩必须在重复或乱序投递下保持幂等，同级冲突强制置 `QUARANTINED` 并记录双行审计。 |
 | INV-BR-06 | 不可逆动作前置门禁 | 不可逆外部工具执行在派发前必须通过 MemTX Action Gate 与 DCM 只读派生证书探针。 |
 
 ## 5. 关联单据
