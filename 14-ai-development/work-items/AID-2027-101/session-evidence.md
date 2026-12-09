@@ -59,6 +59,9 @@ AI-assisted repository inspection, atomic AID claim registration, Work Item evid
 ## Session identity
 
 - Worker session UUID: `6b19391b-69b4-83ec-a0b5-040a3592689d`.
+
+implementing_ai_session: 6b19391b-69b4-83ec-a0b5-040a3592689d
+
 - Source: the user explicitly supplied this UUID as the Worker session UUID for this remediation task.
 - `session_reference_status`: `RECORDED`.
 - Attribution boundary: this UUID identifies the worker session performing the AID-2027-101 registration and PR-description remediation only; it is not represented as the original authoring session for the pre-existing architecture deliverables.
