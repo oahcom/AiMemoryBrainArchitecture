@@ -37,13 +37,15 @@ scope:
     - "02-domain-model/scope-and-permission-model.md"
     - "docs/en/02-domain-model/scope-and-permission-model.md"
     - "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     - "14-ai-development/work-items/AID-2027-099/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-099/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-099/session-evidence.md"
   out_of_scope:
     - "crates/**"
     - "14-ai-development/work-items/INDEX.md"
-    - "09-security-governance/**"
     - "08-bmcp-protocol/**"
     - "Branch protection rulesets or repository settings"
   acceptance_criteria:
@@ -63,6 +65,12 @@ documentation:
   - path: "docs/en/02-domain-model/scope-and-permission-model.md"
     relationship: reference
   - path: "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    relationship: reference
+  - path: "09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+  - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     relationship: reference
 
 session_evidence:
@@ -90,6 +98,9 @@ implementation:
     - "02-domain-model/scope-and-permission-model.md"
     - "docs/en/02-domain-model/scope-and-permission-model.md"
     - "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     - "14-ai-development/work-items/AID-2027-099/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-099/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-099/session-evidence.md"
