@@ -399,8 +399,8 @@ canonical current version: NOT DECLARED
 ### 12.2 Context Codec 承诺级压缩（CCL）与 L0–L3 预算降级状态机
 
 - **CCL 语义原子化压缩（`arXiv:2605.17304`）：** 每个压缩语义原子必须（MUST）保留 `atom_id`、`type`、`evidence_spans`、`confidence`、`risk` 与 `conflict_set`。**高风险原子、未决冲突与低置信度关键原子严禁有损压缩或静默调解。** 大观测必须外置为 `artifact_uri + content_hash` 保持 100% Round-Trip 可恢复。
-- **L0–L3 预算降级状态机：**
-  - `L0 (<70% 预算)`：正常追加 Zone 2 工作集。
-  - `L1 (70%–82% 预算)`：尾区工具输出外置瘦身（零 Zone 1/2 前缀破坏）。
-  - `L2 (82%–92% 预算)`：原子换代压缩（`cache_epoch++`，牺牲 1 轮缓存未命中换取后续 10–30 轮高命中）；压缩输出必须通过 `06-memory-context/context-budget-and-sufficiency.md` 定义的两阶段 `CompactionFidelityValidator` 校验（失败即 fail-closed 返回 `COMPACTION_VALIDATION_FAILED`）。
-  - `L3 (>92% 预算)`：硬限显式截断 + Zone 3 强制注入 `context_integrity_manifest`（含 `completeness: FULL | COMPACTED | PARTIAL | DEGRADED`、`omitted_segments`、`unresolved_conflicts`、`epistemic_gaps`、`recoverable_handle`），配合 Compression-Aware Abstention（`arXiv:2608.29934`）阻断截断幻觉。被截断/省略片段必须携带 `TRUNCATED`/`OMITTED` 标记（`context-versioning.md` §14.7），严禁晋升为 Full `Applied`。
+- **L0–L3 预算降级状态机（按预算使用率 `u` 严格互斥划分）：**
+  - `L0 (u < 70%)`：正常追加 Zone 2 工作集。
+  - `L1 (70% <= u < 82%)`：尾区工具输出外置瘦身（零 Zone 1/2 前缀破坏）。
+  - `L2 (82% <= u <= 92%)`：原子换代压缩（`cache_epoch++`，牺牲 1 轮缓存未命中换取后续 10–30 轮高命中）；压缩输出必须通过 `06-memory-context/context-budget-and-sufficiency.md` 定义的两阶段 `CompactionFidelityValidator` 校验（失败即 fail-closed 返回 `COMPACTION_VALIDATION_FAILED`）。
+  - `L3 (u > 92%)`：硬限显式截断 + Zone 3 强制注入 `context_integrity_manifest`（含 `completeness: FULL | COMPACTED | PARTIAL | DEGRADED`、`omitted_segments`、`unresolved_conflicts`、`epistemic_gaps`、`recoverable_handle`），配合 Compression-Aware Abstention（`arXiv:2608.29934`）阻断截断幻觉。被截断/省略片段必须携带 `TRUNCATED`/`OMITTED` 标记（`context-versioning.md` §14.7），严禁晋升为 Full `Applied`。符合性测试必须验证 `u = 70%`（`L1`）、`u = 82%`（`L2`）与 `u = 92%`（`L2`）三个精确边界的确定性归属。

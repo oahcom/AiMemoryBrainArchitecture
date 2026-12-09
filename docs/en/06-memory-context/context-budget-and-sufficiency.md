@@ -184,7 +184,7 @@ All compiler, context, and runtime modules MUST consume one shared typed `TaskRe
 | `tokenizer_profile` | Known profile ID or `UNKNOWN` | Controls exact vs. conservative byte upper-bound accounting |
 | `budget_vector` | Total token cap, byte cap, entry cap, latency cap | Drives deterministic 25/45/20/10 reserve partitioning |
 | `freshness_bounds` | Per-partition watermark + max staleness | Evaluated against F per-partition `IndexWatermark` and D/I authorities |
-| `fidelity_policy` | Stage-1 & Stage-2 thresholds | Pins `p_contra < 0.20`, `p_entail >= 0.85`, and `stage1_budget_ms <= 5` |
+| `fidelity_policy` | Stage-1 & Stage-2 thresholds | Pins `p_contra < 0.20`, `p_entail >= 0.85`, and `stage1_budget_ms < 5` |
 
 **Unknown tokenizer deterministic byte upper bound:** When `tokenizer_profile == UNKNOWN` (or tokenizer binary is unavailable), token count MUST be estimated using the conservative UTF-8 script-bucket byte upper bound:
 

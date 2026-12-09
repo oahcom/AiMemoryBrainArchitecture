@@ -184,7 +184,7 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 | `tokenizer_profile` | 已知配置 ID 或 `UNKNOWN` | 控制精确记账或保守字节上界估算 |
 | `budget_vector` | 总 Token 上限、字节上限、条目上限、延迟上限 | 驱动确定性 25/45/20/10 分层预留划分 |
 | `freshness_bounds` | 按分区水位 + 最大陈旧度 | 对照 F 按分区 `IndexWatermark` 与 D/I 权威评估 |
-| `fidelity_policy` | Stage-1 与 Stage-2 阈值 | 固定 `p_contra < 0.20`、`p_entail >= 0.85` 与 `stage1_budget_ms <= 5` |
+| `fidelity_policy` | Stage-1 与 Stage-2 阈值 | 固定 `p_contra < 0.20`、`p_entail >= 0.85` 与 `stage1_budget_ms < 5` |
 
 **未知分词器确定性字节上界：** 当 `tokenizer_profile == UNKNOWN`（或分词器二进制不可用）时，Token 数必须（MUST）使用保守的 UTF-8 脚本分桶字节上界估算：
 
