@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: D-MEMORY-BRAIN-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 300ccf35782a4f17de9879940a9e5a55ccef5a06
+- Source revision: b820e611daea0b998c9ea5f732a04c44e4022359
 - Historical source blob: `b4ed712ac0626ab127cccfd205c50a9013df01fb` retained; the current root normative source is `03-memory-brain/memory-brain-overview.md` in the current main tree.
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [03-memory-brain/memory-brain-overview.md](../../../03-memory-brain/memory-brain-overview.md) exists in the current main tree as the root normative source; this document is its bilingual mirror.
