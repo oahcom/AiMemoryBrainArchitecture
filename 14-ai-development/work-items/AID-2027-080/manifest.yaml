@@ -14,7 +14,11 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873).
-  Worker session 6b189c4a-cb3c-83e8-8e0e-fb8731f12889 is recorded verbatim below.
+  Session 6b189c4a-cb3c-83e8-8e0e-fb8731f12889 is the original authoring session for
+  the 6 byte-for-byte reused Draft architecture specifications from commit 62b0bd97d5;
+  compliant packaging, work-item provenance registration, and verification of
+  replacement PR #3195 were completed by an independent replacement-packaging worker
+  session.
 
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -23,8 +27,9 @@ base_branch: release/2026-12-09
 scope:
   objective: >-
     Deliver compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873)
-    reusing the 6 approved bilingual architecture specifications from 62b0bd97d5
-    with complete Session Evidence provenance and without editing Issue #3193.
+    reusing byte-for-byte the 6 bilingual Draft architecture specifications
+    (decision_status: Draft) from 62b0bd97d5 with complete Session Evidence
+    provenance and without editing Issue #3193.
   in_scope:
     - "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md (+ EN/ZH mirrors)"
     - "10-storage-consistency/five-domain-physical-consistency-and-lock-order.md (+ EN/ZH mirrors)"
@@ -62,7 +67,7 @@ implementation:
     - "GitHub-backed Session Evidence and 6 Required CI gates on PR #3195."
 
 session_evidence:
-  - role: "AI-assisted PR #3195 authoring and session evidence registration for #3193, #1867, #1873; no independent approval."
+  - role: "Original authoring session for the 6 byte-for-byte reused Draft architecture specifications from 62b0bd97d5 (Issue #3193, #1867, #1873); replacement PR #3195 compliant packaging and verification were completed by an independent replacement-packaging worker session; no independent approval."
     issue_refs:
       - "#3193"
       - "#1867"

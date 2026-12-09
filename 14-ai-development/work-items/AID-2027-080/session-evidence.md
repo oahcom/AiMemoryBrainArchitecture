@@ -51,17 +51,22 @@ document_metadata:
 
 ## Work item
 
-AID-2027-080 — Register AI-assisted session evidence for compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873), delivering 6 bilingual architecture documentation files (`10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` and `08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md` with `docs/en/` and `docs/zh-CN/` mirrors).
+AID-2027-080 — Register AI-assisted session evidence for compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873), delivering 6 bilingual Draft architecture documentation files (`10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` and `08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md` with `docs/en/` and `docs/zh-CN/` mirrors).
 
 ## Session role / use case
 
-AI-assisted architecture documentation reuse, bilingual parity verification, and canonical Work Item evidence-bundle registration for PR #3195 (`docs/replace-pr-3178-compliant-issue`). This role does not claim independent review or Owner approval.
+Two distinct AI-assisted execution roles are explicitly separated in this provenance record:
+
+- **Original document authoring session (`6b189c4a-cb3c-83e8-8e0e-fb8731f12889`)**: Authored the 6 bilingual Draft architecture specification files (`decision_status: Draft`) originally committed in `62b0bd97d5` and reused byte-for-byte in PR #3195.
+- **Independent replacement-packaging worker session**: Performed compliant replacement packaging for PR #3195 (`docs/replace-pr-3178-compliant-issue`), including creating compliant tracking Issue #3193, branching from clean `origin/main`, reusing the 6 Draft specifications byte-for-byte, registering the canonical `AID-2027-080` evidence bundle, and running local/CI verification.
+
+Neither role claims independent review or Owner approval.
 
 ## Session identity
 
 implementing_ai_session: 6b189c4a-cb3c-83e8-8e0e-fb8731f12889
 
-This UUID is the verified worker session recorded on Issue #3193 and PR #3195 and carried verbatim in the manifest with `session_reference_status: RECORDED`.
+This UUID identifies the original authoring session for the 6 byte-for-byte reused Draft architecture specifications from commit `62b0bd97d5`. It is recorded verbatim on Issue #3193 and in `manifest.yaml` with `session_reference_status: RECORDED`. Compliant packaging, provenance registration, and verification of replacement PR #3195 were completed by an independent replacement-packaging worker session (distinct from both the original authoring session and the independent cold-start reviewers recorded in `AIMBA_REVIEW_EVIDENCE`).
 
 ## Actual AI input
 
@@ -69,14 +74,16 @@ The task prompt snapshot is stored at `14-ai-development/work-items/AID-2027-080
 
 ## AI-visible output
 
-- Created policy-compliant tracking Issue #3193 with initial `AI-assisted work: YES` declaration and `conversation:6b189c4a-cb3c-83e8-8e0e-fb8731f12889` (unedited after creation).
-- Created clean branch `docs/replace-pr-3178-compliant-issue` from `origin/main` (`b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`) targeting `release/2026-12-09` (PR #3195).
-- Reused byte-for-byte the 6 approved bilingual architecture specifications from commit `62b0bd97d5` (zero `add/add` conflict against both `origin/main` and active `release/2026-12-09`; their original historical `62b0bd97d5` text is preserved verbatim while PR #3195 body, commit messages, and `manifest.yaml` `issue_refs` link strictly `#3193`, `#1867`, `#1873`).
-- Registered `14-ai-development/work-items/AID-2027-080/{manifest.yaml,prompt-v1.md,session-evidence.md}` for Session Evidence Gate compliance.
+- **Original authoring session (`6b189c4a-cb3c-83e8-8e0e-fb8731f12889`)**: Authored the 6 bilingual Draft architecture specifications (`decision_status: Draft`) originally committed in `62b0bd97d5`.
+- **Independent replacement-packaging worker session**:
+  - Created policy-compliant tracking Issue #3193 with initial `AI-assisted work: YES` declaration and `conversation:6b189c4a-cb3c-83e8-8e0e-fb8731f12889` (unedited after creation).
+  - Created clean branch `docs/replace-pr-3178-compliant-issue` from `origin/main` (`b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`) targeting `release/2026-12-09` (PR #3195).
+  - Reused byte-for-byte the 6 bilingual Draft architecture specifications from commit `62b0bd97d5` (zero `add/add` conflict against both `origin/main` and active `release/2026-12-09`; their original historical `62b0bd97d5` text and `decision_status: Draft` frontmatter are preserved verbatim while PR #3195 body, commit messages, and `manifest.yaml` `issue_refs` link strictly `#3193`, `#1867`, `#1873`).
+  - Registered `14-ai-development/work-items/AID-2027-080/{manifest.yaml,prompt-v1.md,session-evidence.md}` for Session Evidence Gate compliance and aligned traceability wording across `manifest.yaml`, `session-evidence.md`, and PR #3195 body.
 
 ## Verification boundary
 
-Docs-only scope (`0 crates/**`, `0 scripts/ci/**`). No CI pass, Owner approval, or merge authorization is claimed in this record.
+Docs-only scope (`0 crates/**`, `0 scripts/ci/**`). All 6 reused specification files remain `decision_status: Draft` (`accountable_owner: NOT_ASSIGNED` in `manifest.yaml`). No CI pass, Owner approval, or merge authorization is claimed in this record.
 
 ## Acceptance and authority
 
