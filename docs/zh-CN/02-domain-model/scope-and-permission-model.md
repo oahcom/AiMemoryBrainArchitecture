@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：9e678940eb8fb676f34539549542a3e1b51598d7
+- 源版本：4d3d8d9fded101e4458e859a8280a1e5ab12bef5
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
@@ -124,24 +124,24 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
 
 3. **Scope 身份。** Scope 是稳定的命名空间/适用性身份，由不透明 `scope_id`、已注册的 `scope_kind` 和命名空间区分符确定。Scope 身份不等同于 Principal 身份。`owner_ref` 和 `parent_scope_id` 是结构化领域引用；它们本身不确立 Principal 身份、所有权权威、Grant 或 Permission 继承。
 
-4. **单一 Memory 所有权边界。** 每个规范 Memory 在其已声明的 Scope 引用中必须（MUST）具有且仅具有一个明确指定的所有权 Scope。所有权角色必须（MUST）由适用的领域/资源契约显式解析。缺失或存在歧义的所有权指定必须保持未解决，不得（MUST NOT）通过推断补齐。其他 Scope 引用表达适用性或上下文约束，不得（MUST NOT）静默成为额外所有者。这是一项领域语义绑定规则，不代表批准新增物理存储字段或 DDL。
+4. **单一 Memory 所有权边界。** 每个规范 Memory 在其已声明的 Scope 引用中必须（MUST）具有且仅具有一个明确指定的所有权 Scope。所有权角色必须（MUST）由适用的领域/资源契约显式解析。缺失或存在歧义的所有权指定必须（MUST）保持未解决，不得（MUST NOT）通过推断补齐。其他 Scope 引用表达适用性或上下文约束，不得（MUST NOT）静默成为额外所有者。这是一项领域语义绑定规则，不代表批准新增物理存储字段或 DDL。
 
 5. **Scope 类型解释。**
    - User Scope 标识用户命名空间；本节不定义或确立其与已认证 Principal 的绑定关系。
    - Project Scope 标识项目命名空间；项目所有权和管理权归属适用的治理域。
-   - Agent 和 Agent Instance Scope 标识 Workload 命名空间。仅凭其存在或活动状态，不得（MUST NOT）将 Agent 或 Workload 指定为规范 Memory 的所有者。
-   - Task、Session 和 Environment Scope 限定适用性与上下文；不得（MUST NOT）仅因出现在 `scope_refs` 中就将其视为 Memory 所有者。
+   - Agent 和 Agent Instance Scope 标识 Workload 命名空间。仅凭其存在或活动状态，不会将 Agent 或 Workload 指定为规范 Memory 的所有者。
+   - Task、Session 和 Environment Scope 限定适用性与上下文；不会仅因出现在 `scope_refs` 中就将其视为 Memory 所有者。
    - System Scope 标识由 Brain 治理的操作元数据；仅凭命名空间成员资格，不得将 Agent 指定为其所有者。
 
-6. **禁止隐式继承。** 父子 Scope 引用不会自动转移所有权、成员资格、Grant 或 Permission。子 Scope 不得（MUST NOT）扩大其父级所确立的领域适用性或所有权边界。跨 Scope 引用和共享必须（MUST）保留适用的来源侧所有权及目标侧领域绑定。此类操作的授权归属 Owner I 域管理。
+6. **禁止隐式继承。** 父子 Scope 引用不会自动转移所有权、成员资格、Grant 或 Permission。子 Scope 不能扩大其父级所确立的领域适用性或所有权边界。跨 Scope 引用和共享必须（MUST）保留适用的来源侧所有权及目标侧领域绑定。此类操作的授权归属 Owner I 域管理。
 
-7. **共享不转移所有权。** 共享必须（MUST）具有明确指定的来源所有权 Scope、接收方 Scope、声明的目的/操作，以及适用的 Grant 和生命周期引用。共享不得改变规范 Memory 的所有权 Scope。Grant 的签发、授权、过期、撤销和审计执行仍归属其对应的治理与安全域负责。
+7. **共享不转移所有权。** 共享需要具有明确指定的来源所有权 Scope、接收方 Scope、声明的目的/操作，以及适用的 Grant 和生命周期引用。共享不得改变规范 Memory 的所有权 Scope。Grant 的签发、授权、过期、撤销和审计执行仍归属其对应的治理与安全域负责。
 
-8. **领域绑定完整性。** 每个规范 Memory 必须（MUST）具有可显式解析的所有权 Scope。每个 action/resource class 必须（MUST）显式声明其必需的领域 Scope 维度。不得（MUST NOT）从 required Scope 集合推断必需维度。每个 Scope 绑定必须（MUST）携带适用的来源和有效性信息。缺失、存在歧义、不兼容或其他无法解析的必需领域 Scope 绑定必须保持未解决，不得（MUST NOT）视为有效领域绑定。本规则仅涉及领域模型验证；认证状态、Principal 确立及未认证调用方拒绝机制完全归属 Owner I 和 Owner H 域管理。
+8. **领域绑定完整性。** 每个规范 Memory 必须（MUST）具有可显式解析的所有权 Scope。每个 action/resource class 必须（MUST）显式声明其必需的领域 Scope 维度。不得（MUST NOT）从 required Scope 集合推断必需维度。每个 Scope 绑定必须（MUST）携带适用的来源和有效性信息。缺失、存在歧义、不兼容或其他无法解析的必需领域 Scope 绑定必须（MUST）保持未解决，不得（MUST NOT）视为有效领域绑定。本规则仅涉及领域模型验证；认证状态、Principal 确立及未认证调用方拒绝机制完全归属 Owner I 和 Owner H 域管理。
 
 **Phase 1 / Phase 2 边界：** Phase 1 定义 §17 中的最小领域 Scope 和 DAG 继承契约，以及上述单一所有权 Scope 和显式必需维度规则。完整多所有者 Scope 语义和 Issuer 联邦仍属于 Phase 2 演进事项。Principal 安全身份、传输认证、授权执行和委托语义不由本节重新定义或推迟；其定义权分别归属 Owner I 和 Owner H。
 
-**DECIDED（领域 Scope 绑定）：** 每个 action/resource class 必须（MUST）显式声明必需的领域 Scope 维度，不得（MUST NOT）从 required Scope 集合推断。每个领域 Scope 绑定必须（MUST）携带来源和有效性信息。缺失或存在歧义的必需领域 Scope 绑定必须保持未解决，不得作为有效领域绑定接受。本决策不确立认证失败拒绝规则，也不替代 Owner I 的安全规范或 Owner H 的传输规范。
+**DECIDED（领域 Scope 绑定）：** 每个 action/resource class 必须（MUST）显式声明必需的领域 Scope 维度，不得（MUST NOT）从 required Scope 集合推断。每个领域 Scope 绑定必须（MUST）携带来源和有效性信息。缺失或存在歧义的必需领域 Scope 绑定必须（MUST）保持未解决，不得（MUST NOT）作为有效领域绑定接受。本决策不确立认证失败拒绝规则，也不替代 Owner I 的安全规范或 Owner H 的传输规范。
 
 ### 示例：同一个 Agent，不同世界
 
@@ -260,7 +260,7 @@ Phase 1 测量授权 p50/p95/p99 延迟、Scope 解析成本和对抗性泄漏�
 - **Phase 2 延后：** 超出 Phase 1 八类 ScopeKind DAG 最小继承契约（§17）的多所有者 Scope 代数。
 - **Phase 2 延后：** 完整权限策略 DSL 与 Role/Attribute 语言。
 - **Phase 2 延后：** 有界授权缓存语义与撤销 SLA。
-- **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对未经认证的 Scope 声明执行 DENY。
+- **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对缺失或存在歧义的必需领域 Scope 绑定保持未解决语义（未认证调用方拒绝归属 Owner I 和 Owner H 域）。
 - Governance 定义 Grant Lifecycle、撤销、审计和保留。
 - BMCP/Adapter 定义已认证 Actor 和 Scope 声明；Agent Label 不是可信身份。
 - Compiler 将来源/环境 Scope 附加到 Event/Evidence/Claim 提案。
