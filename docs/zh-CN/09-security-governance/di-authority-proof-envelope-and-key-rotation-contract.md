@@ -1,0 +1,166 @@
+---
+document_metadata:
+  domain: security-governance
+  role: design-specification
+  steward: "Architecture Governance（候选安全契约；待 Owner 裁决；不声称运行时实现）"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "AID-2027-103；仅为候选提案，不声明已获规范批准"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "仅为候选架构契约；Owner 批准与实现核验尚待完成。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "D/I 权威证明信封与密钥轮换候选契约"
+    canonical_scope_id: "security-governance/di-authority-proof-envelope-and-key-rotation-contract"
+    canonical_scope_keywords:
+      - "issuer"
+      - "jcs"
+      - "key-rotation"
+      - "issuer"
+      - "jcs"
+      - "key-rotation"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+---
+
+# D/I 权威证明信封与密钥轮换契约
+
+> **契约状态：** 候选架构规范；`Draft`、`Unverified`、`Non-Canonical`、`Informative`。尚待 Owner D/I 批准。本文件定义目标要求，不代表密码学功能已经部署。
+
+## 1. 目的与已核验实现基线
+
+Issue #3220 A1 定义 D Fence 权威与 I 授权权威之间的跨进程证明边界。以下源码指针已在当前 `release/2026-12-09` 检出版本（`defe85172ef9e95e6fb525b3d023ea0a6f6c3924`）核验：
+
+| 源码指针 | 已核验的当前形态 | 契约缺口 / 解释 |
+|---|---|---|
+| `crates/memory-storage-sqlite/src/authority.rs:220-246` | SQLite 本地 commit cursor 从 `canonical_commit_authority` 递增并读取 | 游标变更属于存储行为，不是 D 签名的跨进程权威证明 |
+| `crates/memory-storage-sqlite/src/authority.rs:307-325` | 注释将本地 `MAX+1` D generation 标为 `LEGACY`；读取当前水位并 `checked_add(1)` 后插入 fence | 必须废除本地 `MAX+1` 自签发；Storage 必须消费经过认证的 D 签发 generation |
+| `crates/memory-storage-sqlite/src/authoritative_fence.rs:58-68` | 从本地规范表读取 D fence 与 I permission 水位 | 本地读取不是 issuer 签名、独立新鲜度证明，也不授权签发任一数值 |
+| `crates/memory-authorization/src/issuer_trust.rs:13-26,42-45,71-109` | 内存 issuer registry 保存 issuer、tenant、audience、credential type 与 key window；验证 `not_before` / `not_after` | 这些行未建立持久化 trust-root version、撤销流或跨进程签名 registry snapshot |
+| `crates/memory-authorization/src/evidence.rs:55-96` | `AuthorizationEvidence` 字段私有、无公开 unchecked 构造或反序列化，展示 crate-private `mint` | 此本地不可序列化证据不是跨进程签名信封 |
+| `crates/memory-storage-sqlite/src/restore_gate.rs:70-90` | `AnchorAuthKey` 与 `AntiRollbackAnchor` 包含三个独立水位 | HMAC anchor 校验不能替代 D/I issuer 签名或独立信任根 |
+
+这些指针是基线观察，不代表已实现上述缺口，也不声称其他源码没有额外行为。本契约不引用 `forget_domains.rs` 或 `forget_exception_authority_binding`；它们不是此处认可的源码锚点。
+
+## 2. 跨进程签名证明信封
+
+线缆证明 MUST 复用 `principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope` 已标识的签名 payload framing：
+
+```text
+AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload
+```
+
+`hdr` 与 `payload` 是 UTF-8 RFC 8785 JSON Canonicalization Scheme（JCS）字节串。RFC 8785 JCS（包括对象成员名按 UTF-16 code unit 字典序排序）是 `IssuerTrustRegistry` snapshot 与 `AuthorizationEvidence` 信封签名/验签的唯一规范化算法。实现 MUST NOT 使用 locale 排序、Unicode scalar-value 排序、插入顺序、缺少 UTF-16 语义的通用 `sort_keys` 或保留空白的 JSON 序列化。这与 Issue #3146 的 JCS 收敛请求一致。
+
+验证器 MUST 校验精确 framing 长度、domain separator、header 算法/密钥标识、规范 payload 字节、签名算法、签名者信任、audience、principal、tenant、action、scope digest、nonce、时间边界和全部三个权威维度。影响授权的未知字段必须拒绝，除非版本化 schema 明确定义其语义。
+
+## 3. 确定性 JCS 向量
+
+### 3.1 UTF-16 排序判别向量
+
+输入对象成员为 U+E000（BMP 私用字符）与 U+1F600（GRINNING FACE）。Emoji 的 UTF-16 表示为代理对 `D83D DE00`；首个 code unit `0xD83D` 小于 `0xE000`。因此 JCS 成员顺序是先 U+1F600，再 U+E000。按 Unicode scalar-value 排序会得到相反顺序，不符合规范。
+
+```json
+{"😀":2,"":1}
+```
+
+预期 UTF-16 code-unit 键顺序：`U+1F600 (D83D DE00)`，然后 `U+E000 (E000)`。跨语言运行时测试状态：`NOT RUN`；这是确定性架构向量。
+
+### 3.2 D/I 证明规范 JSON 向量
+
+以下 payload 是摘要向量使用的完整规范 JSON 对象。JSON 文本为 UTF-8、无 BOM、无无意义空白，键按 JCS 顺序排列。值为示例测试夹具，不是生产凭证。
+
+```json
+{"audience":"memory.write","d_commit_cursor":73,"d_fence_generation":12,"i_permission_epoch":9,"issuer_id":"issuer-owner-d-i","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+```
+
+SHA-256 摘要针对以上 JSON 文本的精确 UTF-8 字节计算。本 Work Item 在 VM 上通过 Python 向量构建器生成所记录摘要；验收前仍须由独立实现重新计算。规范 JSON 字节、摘要与 UTF-16 排序向量共同构成跨语言测试夹具。
+
+## 4. 三类独立单调维度
+
+| 维度 | 权威 / 含义 | 允许比较 | 禁止替代 |
+|---|---|---|---|
+| `d_fence_generation` | D 所有的 Forget Fence generation | 仅与相同 ledger/namespace/target lineage 的 D 权威 generation 比较 | MUST NOT 由 Storage `MAX+1` 推断、由 permission epoch 替代或视为 commit cursor |
+| `i_permission_epoch` | I 所有的权限/撤销 epoch | 仅与相同 principal/tenant policy domain 的当前 I 权威比较 | MUST NOT 从 D generation 或 D commit cursor 派生 |
+| `d_commit_cursor` | D 所有的有序提交位置 | 仅在 D ledger/cursor domain 与 snapshot 语义内比较 | MUST NOT 作为 Forget generation 或 permission epoch |
+
+证明分别绑定全部三个具名字段。MUST NOT 合并为通用 `epoch`、一起递增或相互进行数值比较。字段缺失、跨域、歧义或来自不同权威均须 fail-closed。
+
+## 5. 持久化 nonce 防重放
+
+持久化去重键是精确元组 `(issuer_id, principal_id, audience, action, nonce)`。每个组件均须类型化，并在存储键编码中采用长度前缀；禁止无长度前缀拼接。Nonce 接受必须在受保护 commit 或 disclosure 线性化点之前原子且持久化。去重保留窗口至少覆盖以验证器可信时间基准计算的 `not_after + max_clock_skew`。重放命中、nonce 冲突、持久化失败、持久化存储不可用或提交顺序不确定均须拒绝请求（`AUTHORIZATION_INDETERMINATE`）。仅内存重放跟踪不足以满足契约。
+
+## 6. 密钥轮换与宽限期裁决
+
+**Phase 1 候选裁决：** 轮换重叠窗口内，尚未撤销的旧密钥 MAY 仅用于历史归档或恢复链路回放验真。它 MUST NOT 为任何新的实时受保护请求签名、签发或授权。每个新的实时受保护操作都必须使用当前 active key。
+
+撤销优先级严格高于轮换宽限。已撤销密钥必须立即拒绝，包括历史回放；除非另有独立治理的归档验真例外明确授权该特定工件，且不得恢复实时权威。宽限 MUST NOT 延长已撤销密钥权限、续期 `i_permission_epoch` 或绕过当前 I epoch。任何宽限期决策都不得将陈旧或缺失 I epoch 转换为 allow。
+
+### 6.1 前序 PR 合入后的必要同步
+
+| 前序项 | 合并后的精确锚点 | 必需最小同步 |
+|---|---|---|
+| #3237 | `09-security-governance/scope-and-revocation-policy.md:299-301` | 明确重叠宽限仅用于历史归档/恢复验真；新的实时受保护请求必须使用 active key 和当前 I epoch |
+| #3054 | `09-security-governance/principal-actor-and-authorization-contract.md:267-278` | 使 trusted-key 轮换、撤销优先级、签发资格和证明验证器行为与本 Phase 1 裁决一致 |
+
+这些仅是未来接线点。本 PR 不编辑任一现有文件；前序合入后必须重新解析行号。
+
+## 7. 时间边界、离线撤销与信任根防回滚
+
+每个证明携带 `not_before` 与 `not_after`，且 `not_before < not_after`。验证器使用配置化且有限的 `max_clock_skew`；缺失、非有限、负值或超出容忍上界的配置均无效。仅可在配置范围内容忍边界时钟偏移；超界、可信时间丢失或观察到不可信回滚 MUST fail-closed。墙上时钟校正 MUST NOT 延长密钥窗口或 nonce 保留期限。
+
+断网时，验证器 MUST NOT 使用陈旧撤销状态、缓存决策或轮换宽限密钥授权新的受保护请求。撤销更新必须经过认证、按序应用并单调推进。分区恢复后，验证器须收到并验证当前撤销 high-water mark 与所有中间更新，然后证明其与 I 权威连续对齐，方可恢复受保护请求。序列缺失、间隙、回滚、更新不可验证或检查点陈旧，均保持拒绝（`POLICY_UNAVAILABLE`）。
+
+`IssuerTrustRegistry` MUST 携带单调递增的 `trust_root_version`，由当前可信根签名并绑定 registry digest。消费者 MUST 拒绝较低版本、相同版本不同摘要分叉、未签名的版本跳跃或缺少认证连续性证明的根切换。恢复旧 registry snapshot MUST NOT 使信任根回滚。
+
+## 8. 机检状态与负向边界矩阵
+
+| 案例 | 输入 / 前置条件 | 必需迁移 | 预期 fail-closed 结果 |
+|---|---|---|---|
+| V1 | D/I 签名有效、三个维度精确、信任根当前、scope 与时间有效 | `UNBOUND -> VERIFIED` | 仅接受当前绑定请求 |
+| V2 | 签名伪造或无效 | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE` |
+| V3 | Storage 试图用本地 `MAX+1` 签发 D generation | `UNBOUND -> REJECTED` | 拒绝本地自签权威；要求 D 签名 generation |
+| V4 | `d_fence_generation`、`i_permission_epoch`、`d_commit_cursor` 被互换或合并 | `UNBOUND -> REJECTED` | 类型化维度不匹配；禁止数值强制转换 |
+| V5 | 同一 nonce 元组再次出现 | `UNBOUND -> REJECTED` | 拒绝重放；不提交、不披露 |
+| V6 | 旧密钥未撤销且仍在宽限窗口，但请求为新的实时受保护操作 | `UNBOUND -> REJECTED` | 宽限密钥不得授权新实时请求 |
+| V7 | 旧密钥未撤销；工件属于历史归档/恢复回放 | `UNBOUND -> VERIFIED`，仅用于回放验真 | 不授予实时授权或新签发 |
+| V8 | 旧密钥在重叠宽限期间已撤销 | `UNBOUND -> REJECTED` | 撤销优先；宽限不得覆盖撤销 |
+| V9 | `not_before` / `not_after` 缺失、倒置或时钟偏移超界 | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE` |
+| V10 | 离线撤销流存在间隙或 high-water mark 陈旧 | `UNBOUND -> REJECTED` | 连续对齐前 `POLICY_UNAVAILABLE` |
+| V11 | `trust_root_version` 降低或相同版本摘要分叉 | `UNBOUND -> REJECTED` | 拒绝信任根回滚/分叉 |
+| V12 | 线性化前持久化 nonce store 不可用 | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`；无受保护副作用 |
+
+## 9. 验证边界
+
+| 验证项 | 所需证据 | 状态 |
+|---|---|---|
+| JCS UTF-16 排序与 D/I 摘要 | VM 计算字节与 SHA-256，以及独立语言实现 | `NOT RUN` 跨语言符合性 |
+| 签名、密钥轮换、信任根连续性 | V1–V11 正反验证向量 | `NOT RUN` — `rust-impl-out-of-scope` |
+| 持久化 nonce 原子性与保留 | V5/V12 崩溃/重放故障注入记录 | `NOT RUN` — 仅架构规范 |
+| 离线撤销收敛 | 分区、间隙、重放和 high-water reconciliation 证据 | `NOT RUN` — 不作运行时声明 |
+
+本文不声称 Rust 实现、持久化 registry、签名服务、nonce store 或实时密钥轮换执行已经存在。

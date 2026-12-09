@@ -1,0 +1,163 @@
+---
+document_metadata:
+  domain: security-governance
+  role: design-specification
+  steward: "Architecture Governance (candidate security contract; Owner adjudication pending; no runtime implementation asserted)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "AID-2027-103; candidate only; no normative approval asserted"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Candidate architecture contract only; Owner approval and implementation verification are pending."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "di-authority-proof-envelope-and-key-rotation-contract"
+    canonical_scope_id: "security-governance/di-authority-proof-envelope-and-key-rotation-contract"
+    canonical_scope_keywords:
+      - "issuer"
+      - "jcs"
+      - "key-rotation"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+---
+
+# D/I Authority Proof Envelope and Key Rotation Contract
+
+> **Contract status:** Candidate architecture specification; `Draft`, `Unverified`, `Non-Canonical`, `Informative`. Owner D/I ratification is pending. This document defines target requirements, not deployed cryptographic functionality.
+
+## 1. Purpose and verified implementation baseline
+
+Issue #3220 A1 defines the cross-process authority-proof boundary between D Fence authority and I authorization authority. The following source pointers were inspected in the current `release/2026-12-09` checkout (`defe85172ef9e95e6fb525b3d023ea0a6f6c3924`):
+
+| Source pointer | Verified current shape | Contract gap / interpretation |
+|---|---|---|
+| `crates/memory-storage-sqlite/src/authority.rs:220-246` | SQLite-local commit cursor is incremented and read from `canonical_commit_authority` | Cursor mutation is storage behavior; it is not a D-signed cross-process authority proof |
+| `crates/memory-storage-sqlite/src/authority.rs:307-325` | Comment labels local `MAX+1` D generation as `LEGACY`; current watermark is read and `checked_add(1)` is used before fence insert | Local `MAX+1` self-issuance MUST be retired; Storage MUST consume an authenticated D-issued generation |
+| `crates/memory-storage-sqlite/src/authoritative_fence.rs:58-68` | Reads D fence and I permission watermarks from a local canonical table | Local read is not an issuer signature, independent freshness proof, or authority to mint either value |
+| `crates/memory-authorization/src/issuer_trust.rs:13-26,42-45,71-109` | In-memory issuer registry stores issuer, tenant, audience, credential type and key windows; validates `not_before` / `not_after` | No persisted trust-root version, revocation stream, or cross-process signed registry snapshot is established by these lines |
+| `crates/memory-authorization/src/evidence.rs:55-96` | `AuthorizationEvidence` fields are private, no public unchecked constructor or deserialization, and crate-private `mint` is shown | This local non-serializable evidence is not a cross-process signed envelope |
+| `crates/memory-storage-sqlite/src/restore_gate.rs:70-90` | `AnchorAuthKey` and `AntiRollbackAnchor` include three distinct watermarks | HMAC anchor validation is not a substitute for D/I issuer signatures or an independent trust root |
+
+These pointers are a baseline observation, not a claim that the listed gaps have been implemented or that other source code has no additional behavior. This contract deliberately does not cite `forget_domains.rs` or `forget_exception_authority_binding`; neither is an accepted source anchor here.
+
+## 2. Cross-process signed proof envelope
+
+The wire proof MUST reuse the existing signed-payload framing identified by `principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope`:
+
+```text
+AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload
+```
+
+`hdr` and `payload` are UTF-8 RFC 8785 JSON Canonicalization Scheme (JCS) byte strings. RFC 8785 JCS, including UTF-16 code-unit lexicographic ordering of object member names, is the sole normalization algorithm for signing and verification of `IssuerTrustRegistry` snapshots and `AuthorizationEvidence` envelopes. Implementations MUST NOT substitute locale ordering, Unicode scalar-value ordering, insertion ordering, generic `sort_keys` without UTF-16 semantics, or whitespace-preserving JSON serialization. This aligns with Issue #3146's JCS convergence request.
+
+The verifier MUST validate the exact framing lengths, domain separator, header algorithm/key identifiers, canonical payload bytes, signature algorithm, signer trust, audience, principal, tenant, action, scope digest, nonce, time bounds, and all three authority dimensions before accepting a proof. Unknown fields that affect authorization MUST be rejected unless a versioned schema explicitly defines their semantics.
+
+## 3. Deterministic JCS vectors
+
+### 3.1 UTF-16 ordering discriminator
+
+Input object members are U+E000 (BMP private-use character) and U+1F600 (GRINNING FACE). The emoji is represented in UTF-16 as surrogate pair `D83D DE00`; its first code unit `0xD83D` sorts before `0xE000`. Therefore JCS member order is U+1F600 first, then U+E000. Scalar-value sorting would produce the opposite order and is non-conformant.
+
+```json
+{"😀":2,"":1}
+```
+
+Expected UTF-16 code-unit key order: `U+1F600 (D83D DE00)` then `U+E000 (E000)`. Test status: `NOT RUN` in a cross-language runtime; this is a deterministic architecture vector.
+
+### 3.2 D/I proof canonical JSON vector
+
+The following payload is the complete canonical JSON object used for the digest vector. The JSON text is UTF-8, no BOM, no insignificant whitespace, and keys are in JCS order. Values are illustrative test fixtures, not production credentials.
+
+```json
+{"audience":"memory.write","d_commit_cursor":73,"d_fence_generation":12,"i_permission_epoch":9,"issuer_id":"issuer-owner-d-i","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+```
+
+The SHA-256 digest of the exact UTF-8 bytes above, computed on the VM with Python, is `f4515f48a88907c7d25ed33c09319585773dcaba6830e8348f7c9b8fbcca1f2b`. Independent implementations MUST recompute it before acceptance. The canonical JSON bytes, digest, and UTF-16 ordering vector together form the cross-language test fixture.
+
+## 4. Three independent monotonic dimensions
+
+| Dimension | Authority / meaning | Allowed comparisons | Forbidden substitution |
+|---|---|---|---|
+| `d_fence_generation` | D-owned Forget Fence generation | Compare only with the D-authoritative generation for the same ledger/namespace/target lineage | MUST NOT be inferred by Storage `MAX+1`, replaced by permission epoch, or treated as commit cursor |
+| `i_permission_epoch` | I-owned permission/revocation epoch | Compare only with current I authority for the same principal/tenant policy domain | MUST NOT be derived from D generation or D commit cursor |
+| `d_commit_cursor` | D-owned ordered commit position | Compare only within the D ledger/cursor domain and snapshot semantics | MUST NOT be used as a Forget generation or permission epoch |
+
+A proof binds all three named fields independently. They MUST NOT be collapsed into a generic `epoch`, incremented together, or compared numerically against one another. A field missing, cross-domain, ambiguous, or from a different authority fails closed.
+
+## 5. Persistent nonce replay protection
+
+The durable deduplication key is the exact tuple `(issuer_id, principal_id, audience, action, nonce)`. Each component is typed and length-prefixed in the storage key encoding; concatenation without length prefixes is forbidden. Nonce acceptance MUST be atomically and durably persisted before the protected commit or disclosure linearization point. The deduplication retention window MUST be at least `not_after + max_clock_skew` measured from the verifier's trusted time basis. A replay hit, nonce collision, persistence failure, unavailable durable store, or uncertain commit ordering MUST reject the request (`AUTHORIZATION_INDETERMINATE`). In-memory-only replay tracking is insufficient.
+
+## 6. Key rotation and grace-period ruling
+
+**Phase 1 ruling (candidate):** During a rotation overlap window, an old key that has not been revoked MAY be used only to verify historical archive or recovery-chain replay. It MUST NOT sign, issue, or authorize any new real-time protected request. The new active key is required for every new real-time protected operation.
+
+Revocation has strict precedence over rotation grace. A revoked key MUST be rejected immediately, including for historical replay unless a separately governed archival-verification exception explicitly authorizes that specific artifact and does not restore live authority. Grace MUST NOT extend a revoked key's permissions, renew `i_permission_epoch`, or bypass the current I epoch. No grace-period decision may turn a stale or missing I epoch into an allow.
+
+### 6.1 Required predecessor synchronization after merge
+
+| Predecessor | Exact post-merge anchor | Required minimal synchronization |
+|---|---|---|
+| #3237 | `09-security-governance/scope-and-revocation-policy.md:299-301` | Clarify that overlap grace is historical archive/recovery verification only; new live protected requests require the active key and current I epoch |
+| #3054 | `09-security-governance/principal-actor-and-authorization-contract.md:267-278` | Align trusted-key rotation, revocation precedence, signing eligibility, and proof verifier behavior with this Phase 1 ruling |
+
+These are future wiring points only. This PR does not edit either existing file; line numbers must be re-resolved after predecessor merges.
+
+## 7. Time bounds, offline revocation, and trust-root anti-rollback
+
+Every proof carries `not_before` and `not_after`, with `not_before < not_after`. The verifier uses a configured finite `max_clock_skew`; missing, non-finite, negative, or exceeded skew configuration is invalid. Clock offset within the configured bound may be tolerated only for boundary comparison; exceeding the bound, losing trusted time, or observing an untrusted rollback MUST fail closed. Wall-clock correction MUST NOT extend a key window or nonce retention deadline.
+
+When disconnected, the verifier MUST NOT authorize new protected requests using stale revocation state, cached decisions, or a rotation grace key. Revocation updates are authenticated, sequence-ordered, and applied monotonically. Recovery from a partition requires the verifier to receive and validate the current revocation high-water mark and all intervening updates, then attest continuous high-water alignment with I authority before protected requests resume. Missing sequence, gap, rollback, unverifiable update, or stale checkpoint keeps protected requests denied (`POLICY_UNAVAILABLE`).
+
+`IssuerTrustRegistry` MUST carry a monotonically increasing `trust_root_version`, signed by the currently trusted root and bound to the registry digest. A consumer MUST reject a lower version, same-version/different-digest fork, unsigned version jump, or root transition lacking an authenticated continuity proof. Restoring an older registry snapshot MUST NOT roll trust roots backward.
+
+## 8. Machine-checkable state and negative boundary matrix
+
+| Case | Input / precondition | Required transition | Expected fail-closed result |
+|---|---|---|---|
+| V1 | Valid D/I signatures, exact three dimensions, current trust root, scope and time | `UNBOUND -> VERIFIED` | Accept only the single bound request |
+| V2 | Forged or invalid signature | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE` |
+| V3 | Storage attempts to mint D generation with local `MAX+1` | `UNBOUND -> REJECTED` | Reject local self-issued authority; require D-signed generation |
+| V4 | `d_fence_generation`, `i_permission_epoch`, and `d_commit_cursor` are swapped or merged | `UNBOUND -> REJECTED` | Typed dimension mismatch; no numeric coercion |
+| V5 | Same nonce tuple is presented again | `UNBOUND -> REJECTED` | Replay rejection; no commit or disclosure |
+| V6 | Old key is not revoked but grace window remains; request is a new live protected operation | `UNBOUND -> REJECTED` | Grace key cannot authorize new live request |
+| V7 | Old key is not revoked; artifact is historical archive/recovery replay | `UNBOUND -> VERIFIED` only for replay verification | No live authorization or new issuance |
+| V8 | Old key is revoked while overlap grace remains | `UNBOUND -> REJECTED` | Revocation precedence; grace cannot override revocation |
+| V9 | `not_before` / `not_after` missing, inverted, or clock skew exceeds bound | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE` |
+| V10 | Offline revocation stream has a gap or stale high-water mark | `UNBOUND -> REJECTED` | `POLICY_UNAVAILABLE` until continuous alignment |
+| V11 | `trust_root_version` decreases or same-version digest forks | `UNBOUND -> REJECTED` | Trust-root rollback/fork rejected |
+| V12 | Durable nonce store is unavailable before linearization | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`; no protected side effect |
+
+## 9. Verification boundary
+
+| Verification | Evidence required | Status |
+|---|---|---|
+| JCS UTF-16 ordering and D/I digest | VM-computed bytes and SHA-256 plus independent language implementations | `NOT RUN` cross-language conformance |
+| Signature, key rotation, trust-root continuity | Positive and negative verifier vectors V1–V11 | `NOT RUN` — `rust-impl-out-of-scope` |
+| Durable nonce atomicity and retention | Crash/replay fault-injection records V5/V12 | `NOT RUN` — architecture specification only |
+| Offline revocation convergence | Partition, gap, replay, and high-water reconciliation evidence | `NOT RUN` — no runtime claim |
+
+No Rust implementation, persisted registry, signing service, nonce store, or live key-rotation enforcement is claimed to exist as a result of this document.
