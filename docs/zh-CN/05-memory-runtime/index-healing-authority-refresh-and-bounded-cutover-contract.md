@@ -31,7 +31,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md)
-- Source revision: c36075621a47afe56cde57c7babaa7536422299d
+- Source revision: dff6ae97f59df8d10ec1b0578423c14a5df9f6a2
 
 # Index Healing 权威刷新与有界切换契约
 
@@ -176,6 +176,7 @@ generation 是已提交发布代际，只在成功线性化时改变。失败尝
 | Healthy | 漂移、副本无效、权威不确定 | Quarantined | 捕获观测；撤销派生资格 |
 | Healthy | 权威与副本有效且未变化 | Healthy | 无操作；保留代际 |
 | Quarantined | 接受同范围可比较的新权威 | CatchingUp | 启动范围化快照/追平 |
+| Quarantined | 显式有界重试（当前权威重新核验通过） | CatchingUp | 重新核验 D/I 权威、完整范围元组与游标可比性；建立独立新预算；严禁复用旧 shadow 或旧追平载荷 |
 | Quarantined | 权威不可用、陈旧或不可比较 | Quarantined | 保持隔离；记录类型化失败 |
 | CatchingUp | 基础快照建立 | ShadowRebuilding | 创建绑定快照的隔离 shadow |
 | CatchingUp | 预算耗尽或权威推进 | Quarantined | 有效时刷新；丢弃进度 |
@@ -191,6 +192,8 @@ generation 是已提交发布代际，只在成功线性化时改变。失败尝
 每个事件都有一个显式转移或显式拒绝。未列出的转移必须拒绝并保持不可读。默认分支绝不能将未知状态强制转换为 Healthy。
 
 重试是推进尝试，不是复用陈旧权威的许可。每次尝试绑定一个权威快照和一个范围。权威变化后，尝试即失效且不得发布。
+
+显式有界重试与第 6.3 节同范围相等权威的幂等刷新存在明确边界：相等权威观测仅原地幂等刷新并保持 Quarantined（不会自动解除隔离），而显式有界重试必须重新核验当前已接受的 D/I 权威、完整范围元组 `(authority, epoch, tenant, shard/partition)` 与游标可比性后，方可携带独立新预算进入 CatchingUp，且严禁复用任何旧 shadow 或旧追平载荷。
 
 ## 6. 隔离权威刷新协议
 
@@ -213,7 +216,7 @@ generation 是已提交发布代际，只在成功线性化时改变。失败尝
 | 观测 | 必需结果 |
 |---|---|
 | 同范围且更新 | 接受为最新权威；清除陈旧尝试载荷 |
-| 同范围且相等 | 幂等刷新；保持隔离并清除不安全载荷 |
+| 同范围且相等 | 幂等刷新；保持隔离并清除不安全载荷（不自动解除隔离；恢复须经更新权威或第 5 节显式有界重试） |
 | 同范围但更旧 | 拒绝回退；保持隔离 |
 | tenant/partition 不同 | 拒绝范围替换；保持隔离 |
 | authority 或 epoch 不同 | 要求所有者定义迁移；不得按同一流比较 |
@@ -352,6 +355,7 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 | IH-10 | 从持久化中间状态重启 | 重新验证权威；绝不服务未验证状态 |
 | IH-11 | 持续写入、ForgetFence 持续推进及准入竞争负载 | 票据式 FIFO 防饥饿准入阻止后续写入/ForgetFence 请求超越已入队栅栏；所有入队前在飞操作均排空；`BarrierGranted` 在 `T_admit_max` 内发生；最终复核/发布成功且 `BarrierReleased` 在 `T_barrier_max` 内完成；`generation` 严格递增且无已遗忘谱系复活。分别强制任一计时器到期，并断言请求取消/栅栏释放、旧权威指针不变、不发布且 Fail-Closed 进入 `Quarantined(latest_authority)`。 |
 | IH-12 | 分区可比性使用完整身份 | 仅当 `(authority, epoch, tenant, shard/partition)` 完全匹配时才允许游标排序；单独标量 `.value()` 相等/排序不足以证明可比 |
+| IH-13 | 当前有效权威未变时的显式有界重试 | 重新核验 D/I 权威、完整范围元组与游标可比性；分配独立新预算；丢弃任何旧 shadow 或旧追平载荷；在重复重试下可正常进入 CatchingUp 并收敛，遇权限或 Fence 漂移时 Fail-Closed 退回 Quarantined，遇再次预算超时时 Fail-Closed 退回 `Quarantined(latest_authority)` 且零陈旧发布 |
 
 ### 13.1 测试质量
 
@@ -383,7 +387,7 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 - [ ] 切换只有一个原子线性化点。
 - [ ] 仅成功发布后推进 generation。
 - [ ] 切换期间权威推进会触发 Fail-Closed 隔离。
-- [ ] IH-01 至 IH-12 均有可执行证据。
+- [ ] IH-01 至 IH-13 均有可执行证据。
 - [ ] 本文档没有声称修改源码。
 
 ## 16. 变更控制
@@ -398,5 +402,6 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 - 状态定义：crates/memory-runtime/src/index_healing.rs:6-12。
 - 漂移检测：crates/memory-runtime/src/index_healing.rs:129-145。
 - 隔离语义：crates/memory-runtime/src/index_healing.rs:147-156。
+- 显式重试入口：crates/memory-runtime/src/index_healing.rs:158-170。
 - 原子切换：crates/memory-runtime/src/index_healing.rs:288-333。
 - 上游游标与 Fence 契约仍由各自规范文件所有者负责。

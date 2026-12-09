@@ -175,6 +175,7 @@ Callers must not choose between quarantine() and quarantine_with_authority() to 
 | Healthy | Drift, invalid replica, authority uncertainty | Quarantined | Capture observation; revoke derived eligibility |
 | Healthy | Valid unchanged authority and replicas | Healthy | No-op; preserve generation |
 | Quarantined | New comparable authority accepted | CatchingUp | Start scoped snapshot/catch-up attempt |
+| Quarantined | Explicit bounded retry (current authority revalidated) | CatchingUp | Revalidate D/I authority, scope tuple, and cursor comparability; start fresh bounded budget; never reuse prior shadow or catch-up payload |
 | Quarantined | Authority unavailable, stale, incomparable | Quarantined | Remain isolated; record typed failure |
 | CatchingUp | Base snapshot established | ShadowRebuilding | Create isolated shadow bound to snapshot |
 | CatchingUp | Budget exceeded or authority advances | Quarantined | Refresh if valid; discard progress |
@@ -190,6 +191,8 @@ Callers must not choose between quarantine() and quarantine_with_authority() to 
 Every event has one explicit transition or explicit rejection. An unlisted transition is rejected and remains non-readable. A default branch must never coerce an unknown state into Healthy.
 
 Retries are progress attempts, not permission to reuse stale authority. Each attempt is bound to one authority snapshot and one scope. If authority changes, the attempt is obsolete and cannot publish.
+
+An explicit bounded retry is distinct from a §6.3 equal-authority idempotent refresh: an equal-authority observation refreshes in place and preserves Quarantined without automatically exiting isolation, whereas an explicit bounded retry revalidates the currently accepted D/I authority, complete scope tuple `(authority, epoch, tenant, shard/partition)`, and cursor comparability before entering CatchingUp with a fresh independent budget and zero reuse of prior shadow or catch-up payloads.
 
 ## 6. Quarantine authority-refresh protocol
 
@@ -212,7 +215,7 @@ The externally observable result is atomic: either the prior Healthy state remai
 | Observation | Required result |
 |---|---|
 | Newer, same scope | Accept as latest authority; clear stale attempt payload |
-| Equal, same scope | Idempotent refresh; preserve quarantine and clear unsafe payload |
+| Equal, same scope | Idempotent refresh; preserve quarantine and clear unsafe payload (does not auto-exit quarantine; recovery requires newer authority or §5 explicit bounded retry) |
 | Older, same scope | Reject regression; remain quarantined |
 | Different tenant/partition | Reject scope substitution; remain quarantined |
 | Different authority or epoch | Require owner-defined migration; do not compare as same stream |
@@ -351,6 +354,7 @@ These tests are requirements for separately authorized implementation. This docu
 | IH-10 | Restart from persisted intermediate state | Revalidate authority; never serve unverified persisted state |
 | IH-11 | Continuous writes, continuing ForgetFence advancement, and competing admission load | Ticketed FIFO anti-starvation admission prevents later writes/ForgetFence requests overtaking an enqueued barrier; all pre-enqueue in-flight work drains; `BarrierGranted` occurs within `T_admit_max`; successful final verification/publication and `BarrierReleased` complete within `T_barrier_max`; `generation` strictly increases and no forgotten lineage is resurrected. Independently force either timer to expire and assert request cancellation/barrier release, unchanged old authoritative pointer, no publication, and fail-closed `Quarantined(latest_authority)`. |
 | IH-12 | Partition comparability uses complete identity | Reject cursor ordering unless `(authority, epoch, tenant, shard/partition)` matches exactly; scalar `.value()` equality/order alone is insufficient |
+| IH-13 | Explicit bounded retry under unchanged valid authority | Revalidate D/I authority, complete scope tuple, and cursor comparability; allocate a fresh independent budget; discard any prior shadow or catch-up payload; enter CatchingUp and converge cleanly under repeated retries, fail closed to Quarantined on permission or Fence drift, and fail closed to `Quarantined(latest_authority)` on repeated budget timeout with no stale publication |
 
 ### 13.1 Test quality
 
@@ -382,7 +386,7 @@ Normative entrypoint navigation wiring into existing Layer-05 documents (`05-mem
 - [ ] Cutover has one atomic linearization point.
 - [ ] Generation advances only after successful publication.
 - [ ] Authority advance during cutover causes fail-closed quarantine.
-- [ ] IH-01 through IH-12 have executable evidence.
+- [ ] IH-01 through IH-13 have executable evidence.
 - [ ] This documentation-only specification claims no source change.
 
 ## 16. Change control
@@ -397,5 +401,6 @@ Operational budgets may be tuned without changing the state model only when unit
 - State definitions: crates/memory-runtime/src/index_healing.rs:6-12.
 - Drift-detection evidence: crates/memory-runtime/src/index_healing.rs:129-145.
 - Quarantine semantics: crates/memory-runtime/src/index_healing.rs:147-156.
+- Explicit retry entry: crates/memory-runtime/src/index_healing.rs:158-170.
 - Atomic-switch evidence: crates/memory-runtime/src/index_healing.rs:288-333.
 - Upstream cursor and Fence contracts remain owned by their respective normative documents.
