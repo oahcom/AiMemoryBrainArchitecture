@@ -33,6 +33,9 @@ scope:
     and exact lineage compaction across canonical and bilingual mirrors for
     Issue #3198 / PR #3209, and register AID-2027-085 session evidence.
   in_scope:
+    - "02-domain-model/core-entities.md"
+    - "docs/en/02-domain-model/core-entities.md"
+    - "docs/zh-CN/02-domain-model/core-entities.md"
     - "02-domain-model/lifecycle-model.md"
     - "02-domain-model/relationships-and-provenance.md"
     - "docs/en/02-domain-model/lifecycle-model.md"

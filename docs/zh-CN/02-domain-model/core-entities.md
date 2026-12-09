@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 96bb63fc04b08d459eec7d612af63e01004f1267
+- 源版本： 3d44768813beb97632cb69d4a1701419bf5f8842
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -89,7 +89,7 @@ Accepted 不代表已验证真实性。Planned/Predicted 不是 Outcome。同一
 | scope_refs | ScopeRef[]，必填 | 所有权/适用范围边界 |
 | primary_environment_scope_id | OpaqueId，可空 | 相关时明确的环境锚点 |
 | current_version_id | OpaqueId，首次提交后必填 | 当前不可变版本 |
-| lifecycle_state | Enum，必填 | Candidate、Consolidated、Active、Superseded、Archived、Forgotten |
+| lifecycle_state | Enum，必填 | Candidate、Rejected、Consolidated、Active、Superseded、Archived、Forgotten |
 | created_at / updated_at | Instant，必填 | Canonical 创建时间/当前指针更新时间 |
 | retention_class | String，必填 | 保留策略 |
 | sensitivity | Enum，必填 | public-within-scope、internal、sensitive、restricted |

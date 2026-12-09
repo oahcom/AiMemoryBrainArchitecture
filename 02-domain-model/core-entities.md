@@ -87,7 +87,7 @@ Acceptance does not verify truth. Planned/predicted are not outcomes. Same idemp
 | scope_refs | ScopeRef[], required | Ownership/applicability boundary |
 | primary_environment_scope_id | OpaqueId, nullable | Explicit environment anchor where relevant |
 | current_version_id | OpaqueId, required after first commit | Current immutable version |
-| lifecycle_state | Enum, required | Candidate, Consolidated, Active, Superseded, Archived, Forgotten |
+| lifecycle_state | Enum, required | Candidate, Rejected, Consolidated, Active, Superseded, Archived, Forgotten |
 | created_at / updated_at | Instant, required | Canonical creation/current pointer update |
 | retention_class | String, required | Retention policy |
 | sensitivity | Enum, required | public-within-scope, internal, sensitive, restricted |

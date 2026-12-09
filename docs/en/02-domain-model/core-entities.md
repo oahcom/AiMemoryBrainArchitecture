@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-ENTITIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/core-entities.md)
-- Source revision: 96bb63fc04b08d459eec7d612af63e01004f1267
+- Source revision: 3d44768813beb97632cb69d4a1701419bf5f8842
 - Chinese counterpart: [核心领域实体](../../zh-CN/02-domain-model/core-entities.md)
 - Status: DECIDED semantics unless explicitly marked otherwise
 - Owner: Memory Domain Model (MB-01)
@@ -89,7 +89,7 @@ Acceptance does not verify truth. Planned/predicted are not outcomes. Same idemp
 | scope_refs | ScopeRef[], required | Ownership/applicability boundary |
 | primary_environment_scope_id | OpaqueId, nullable | Explicit environment anchor where relevant |
 | current_version_id | OpaqueId, required after first commit | Current immutable version |
-| lifecycle_state | Enum, required | Candidate, Consolidated, Active, Superseded, Archived, Forgotten |
+| lifecycle_state | Enum, required | Candidate, Rejected, Consolidated, Active, Superseded, Archived, Forgotten |
 | created_at / updated_at | Instant, required | Canonical creation/current pointer update |
 | retention_class | String, required | Retention policy |
 | sensitivity | Enum, required | public-within-scope, internal, sensitive, restricted |
