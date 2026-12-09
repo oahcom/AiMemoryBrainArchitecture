@@ -42,477 +42,345 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 42cd0edf4a39afb424f6366c228913024d7f8d60
+- Source revision: 817345f2fd53df6afa6249ce49686de672904b7c
 
 # 生产读取路径权威与恢复围栏门控契约
 
-## 1. 目的、范围与非声明
+- 契约版本：**1.0.0（草案）**
+- 状态：**草案 / 未验证 / 纯架构契约**
+- 范围：Issue #3129；BMCP 生产读取路径 H → F → D。
+- 权威边界：本文定义所需架构与验收标准，不批准、不实现、也不背书任何 Rust 改动。
 
-本契约收口 BMCP 生产读取链路：传输认证 H → memory-runtime 权威校验 F → canonical storage D。任何生产 BMCP 读取，在通过 runtime 的 VerifiedReadAuthority 校验和 storage 事务内的恢复围栏门控之前，MUST NOT 进入 SQLite 变更枚举。
+## 1. 目的、范围与非主张
 
-本契约涵盖：
-- 传输身份与授权证据绑定；
-- PermissionEpoch 不可变透传及撤销当前性；
-- VerifiedReadAuthority 跨证据验证；
-- list_changes 同一事务边界内的 RESTORE_FENCED 准入；
-- 确定性 fail-closed 决策、错误分类、审计证据与无侧信道响应；
-- 待解冻实施债务登记及解冻后的验收。
+本契约闭合从 BMCP 传输认证（H），经 memory-runtime 权威校验（F），到 canonical storage（D）的生产读取路径。生产 BMCP 读取在请求通过 runtime 的已验证权威门控、且 storage 事务独立通过恢复围栏门控之前，MUST NOT 进入 SQLite 变更枚举。
 
-本任务属于纯架构/文档阶段。Issue #3129 评论 IC_kwDOVwHcdc8AAAABwLWAxA 记录的冻结边界继续有效。本次不修改 crates/**、scripts/ci/**、生成代码或任何既有契约。下文列出的 Rust 改动全部属于**待解冻实施债务**，必须另行授权后方可实施。本契约不表示当前 Rust 代码已经满足目标要求。
+覆盖内容：传输身份与授权证据绑定；PermissionEpoch 的不可变透传与撤销当前性；`VerifiedReadAuthority` 的跨证据校验；与 `list_changes` 同一事务边界内的 storage 侧 `RESTORE_FENCED` 准入；确定性 fail-closed 决策、错误分类、审计证据与无侧信道响应；实现债务登记与解冻后验证。
 
-## 2. 已核实源码基线与当前缺口
+本阶段为纯架构/文档阶段。Issue #3129 评论 IC_kwDOVwHcdc8AAAABwLWAxA 记录的冻结边界仍然有效。本文不修改任何 `crates/**`、`scripts/ci/**`、生成代码或既有契约。下文列出的每一项 Rust 改动在被单独授权并实现之前，均为**未完成的实现债务**；本文任何陈述都不意味着 Rust 代码已满足该要求。
 
-以下是目标分支源码的实证事实，不是目标行为：
+## 2. 已验证源码基线与当前缺口
 
-| 源文件 | 当前已核实结构 | 本契约收口的缺口 |
+以下为目标分支源码的观察结果，不是拟议行为。来源以文件与符号引用而非行号引用，因为行位置易变，符号才是稳定锚点。
+
+| 来源 | 已验证的当前结构 | 本契约闭合的缺口 |
 |---|---|---|
-| crates/bmcp-server/src/transport_auth.rs:13-19, 21-57 | AuthenticatedTransportIdentity 包含 principal_id、tenant_id、principal_class、scopes、capabilities；from_verified_claims 校验非空。 | 当前没有 permission_epoch 和 AuthorizationEvidence 字段。 |
-| crates/bmcp-server/src/composition.rs:12-24, 27-39 | ProductionMemoryReadComposition::open 直接打开 SqliteMemoryStorage 并构造 SqliteMemoryReadPort。 | 生产组合路径绕过 memory-runtime 权威编排。 |
-| crates/bmcp-server/src/sqlite_memory_read.rs:156-176 | SqliteMemoryReadPort::search_candidates 仅校验 principal 非空、派生 tenant scope，随后直接调用 store.list_changes。 | H 在没有 VerifiedReadAuthority::verify 的情况下直达 D。 |
-| crates/memory-runtime/src/evidence_verify.rs:14-30, 59-83, 99-171 | VerifiedReadAuthority::verify 接受 AuthorizationEvidence、ForgetFenceEvidence、CommitEvidence，并校验 principal、tenant、scope、operation、epoch、fence、commit。 | 当前生产 BMCP 组合路径没有经过该 verifier。 |
-| crates/memory-authorization/src/evidence.rs:81-87, 89-146, 148-171 | AuthorizationEvidence 的 principal、tenant、scopes、operation、PermissionEpoch 均为私有字段，由可信 mint 路径签发。 | 传输身份当前没有端到端携带该证据。 |
-| crates/memory-runtime/src/evidence.rs:39-45, 68-117 | ForgetFenceEvidence 仅能在实际 fence 为 Inactive 时签发；Unknown 和阻塞状态均拒绝。 | 当前生产读取路径没有使用该证据门控。 |
-| crates/memory-storage-sqlite/src/lib.rs:1412-1488 | SqliteMemoryStorage::list_changes 校验 scope、对 limit=0 提前返回，并查询 commit_log、过滤 canonical 和 authoritative Forget fence。 | 没有 RESTORE_FENCED 检查，也没有包围读取的恢复准入事务。 |
-| crates/memory-storage-sqlite/src/lib.rs:4663-4667；crates/memory-storage-sqlite/src/restore_gate.rs:265-475, 684-855 | 模块导出认证防回滚锚点、binding、候选验证和认证恢复。bind_restore_anchor 使用 BEGIN IMMEDIATE 和单调性比较；认证恢复在激活前复核 live authority。 | 检查到的源码没有 ensure_restore_activated()，list_changes 也没有恢复门控。 |
-| crates/memory-storage/src/lib.rs:10-38 | StorageError 包含 PermissionDenied、InvalidSchema、TransactionUnavailable、StaleVersion 等。 | 当前基线没有专用 RESTORE_FENCED 错误变体。 |
-| crates/bmcp-server/src/memory_read.rs:179-207 | MemoryReadPortError 暴露稳定的 Unknown、Unavailable、InvalidRequest、Unauthorized、NotFound、IntegrityFailure 分类。 | 不得增加泄露资源是否存在或内部恢复进度的公开错误。 |
+| `transport_auth.rs` — `AuthenticatedTransportIdentity`、`from_verified_claims` | 携带 `principal_id`、`tenant_id`、`principal_class`、`scopes`、`capabilities`；`from_verified_claims` 校验非空值。 | 没有 `permission_epoch`，也没有 `AuthorizationEvidence` 字段。 |
+| `composition.rs` — `ProductionMemoryReadComposition::open` | 打开 `SqliteMemoryStorage` 并直接构造 `SqliteMemoryReadPort`。 | 生产组装绕过了 memory-runtime 的权威编排。 |
+| `sqlite_memory_read.rs` — `SqliteMemoryReadPort::search_candidates`、`read_verified` | `search_candidates` 只校验 principal 非空、推导 tenant scope，随后直接调用 `store.list_changes`；`read_verified` 直接调用 `read_memory`、`read_revision`、`read_content_trust`。 | 两个生产读取端口方法都未经 `VerifiedReadAuthority::verify` 即触达 storage。 |
+| `evidence_verify.rs` — `VerifiedReadAuthority::verify` | 接受 `AuthorizationEvidence`、`ForgetFenceEvidence`、`CommitEvidence`，校验 principal、tenant、scope、operation、epoch、fence、commit。 | 生产 BMCP 组装未把读取路由到该校验器。 |
+| `memory-authorization` 的 `evidence.rs` — `AuthorizationEvidence` | principal、tenant、scopes、operation 与 `PermissionEpoch` 字段均为私有，受信铸造时校验。 | 传输身份目前未端到端携带该证据。 |
+| `memory-runtime` 的 `evidence.rs` — `ForgetFenceEvidence` | 私有铸造，仅在生效围栏为 `Inactive` 时签发；`Unknown` 与阻塞态失败。 | 生产读取路径未使用该证据门控。 |
+| `memory-storage-sqlite` 的 `lib.rs` — `SqliteMemoryStorage::list_changes` | 校验 scopes，limit 为零时提前返回，查询 `commit_log` 并过滤 canonical 与权威 Forget 围栏。 | 没有 `RESTORE_FENCED` 检查，也没有包围它的恢复准入事务。 |
+| `restore_gate.rs` 与适配器重导出 — `write_authenticated_anti_rollback_anchor`、`bind_restore_anchor`、候选校验、活权威校验、认证恢复 | 实现锚点与当前性校验；`bind_restore_anchor` 与激活使用 `BEGIN IMMEDIATE`。 | 没有 `ensure_restore_activated()`，`list_changes` 中也没有恢复门控。 |
+| `memory-storage` 的 `lib.rs` — `StorageError` | 含 `PermissionDenied`、`InvalidSchema`、`TransactionUnavailable`、`StaleVersion` 等相关类别。 | 本基线没有专用 `RESTORE_FENCED` 变体。 |
+| `bmcp-server` 的 `memory_read.rs` — `MemoryReadPortError` | 稳定的 `Unknown`、`Unavailable`、`InvalidRequest`、`Unauthorized`、`NotFound`、`IntegrityFailure`。 | 若公开恢复状态细节会泄露资源存在性或恢复进度，则不得新增该类细节。 |
 
-还必须保留以下源码已有不变量：
-- AuthorizationEvidence 没有公开 unchecked 构造器，也不能从不可信传输输入反序列化。
-- ForgetFenceState::is_blocking 将所有非 Inactive 状态视为阻塞；ForgetFenceEvidence::issue 只接受 Inactive。
-- VerifiedReadAuthority::verify 先比较 epoch，再检查 Forget fence 状态；当授权 epoch 同时低于另外两个 epoch 时分类为 EpochExpired，否则为 PermissionEpochMismatch。
-- 当前认证恢复逻辑检查 D fence generation、I permission epoch、D commit cursor 不回退。这些防回滚能力不能替代生产读取时的实时恢复准入围栏。
+已检源码还确立了需要保留的不变量：
 
-## 3. H → F → D 生产调用拓扑
+- `AuthorizationEvidence` 没有公开的未校验构造器，且不可从不可信传输输入反序列化。
+- `ForgetFenceState::is_blocking` 将所有非 `Inactive` 状态视为阻塞，`ForgetFenceEvidence::issue` 拒绝 `Unknown` 与一切阻塞态。
+- `VerifiedReadAuthority::verify` 在评估围栏之前先校验 epoch 相等；当授权 epoch 低于另外两者时为 `EpochExpired`，否则为 `PermissionEpochMismatch`。
+- 既有认证恢复逻辑校验非回退的围栏代次、permission epoch 与 commit 游标。该防回滚行为不能替代实时读取准入门控。
 
-唯一允许的生产读取拓扑：
+## 3. H → F → D 生产拓扑
 
-    H：bmcp-server 传输认证与请求绑定
-       ↓ 已认证身份 + 不可变授权证据
-    F：memory-runtime 已验证读取编排
-       ↓ VerifiedReadAuthority::verify(auth, forget_fence, commit)
-       ↓ 不可变已验证读取快照 / storage-port 调用
-    D：memory-storage port → memory-storage-sqlite
-       ↓ 同一事务内 RESTORE_FENCED 准入
-       ↓ 完整 ChangePage 或 fail-closed 错误
-    H：协议结果映射（拒绝时无部分页、游标或元数据）
+唯一允许的生产读取拓扑为：
 
-### H — 传输与 dispatch
+    H: bmcp-server 传输认证与请求绑定
+       → 已认证身份 + 不可变授权证据
+    F: memory-runtime 已验证读取编排
+       → VerifiedReadAuthority::verify(auth, forget_fence, commit)
+       → 不可变已验证读取快照 / storage 端口调用
+    D: memory-storage 端口 → memory-storage-sqlite
+       → 同事务 RESTORE_FENCED 准入
+       → 完整 ChangePage 或 fail-closed 错误
+    H: 协议结果映射（拒绝时不返回部分页、游标或元数据）
 
-1. 凭据字节 MUST 来自 JSON-RPC 参数和工具参数之外。AuthenticatedTransportIdentity MUST 只能由可信 TransportAuthenticator 在凭据验证成功后生成。
-2. H MUST 将 principal、tenant、principal class、scopes、capabilities、permission_epoch、AuthorizationEvidence 绑定到同一已认证请求和同一授权决策。
-3. H MUST NOT 从客户端参数、缓存 DTO 默认值、数据库行或未经权威 PermissionEpoch 源核验的传输声明推断 permission_epoch。
-4. H MUST NOT 根据请求字符串自行 mint AuthorizationEvidence。它 MUST 接收可信授权解析器已签发的类型化证据。
-5. 身份、证据、epoch 缺失，principal/tenant/scope 为空，或认证失败时，MUST 在任何 memory-storage 调用之前终止 dispatch。
+### H — 传输与分发
 
-### F — runtime 权威验证
+1. 凭据字节 MUST NOT 源自 JSON-RPC 参数或工具实参；`AuthenticatedTransportIdentity` 只能由受信 `TransportAuthenticator` 在凭据校验成功后产生。
+2. H 必须把 principal、tenant、principal class、scopes、capabilities、`permission_epoch` 与 `AuthorizationEvidence` 绑定到同一个已认证请求和同一个授权决策上，该绑定为强制要求。
+3. H MUST NOT 从客户端实参、缓存 DTO 默认值、数据库行或未经权威 PermissionEpoch 源核验的传输声明推断 `permission_epoch`。
+4. H MUST NOT 用请求提供的字符串铸造 `AuthorizationEvidence`；它必须从受信授权解析器接收已签发的类型化证据。
+5. 身份、证据或 epoch 缺失，principal/tenant/scope 为空，或认证结果为失败时，必须在任何 memory-storage 调用之前终止分发。
 
-1. memory-runtime 是 BMCP 与 storage port 之间唯一的生产读取编排边界。
-2. F MUST 使用同一 principal、tenant、operation、scope、PermissionEpoch 对应的 AuthorizationEvidence、ForgetFenceEvidence、CommitEvidence 调用 VerifiedReadAuthority::verify。
-3. 变更枚举 operation MUST 为 MemoryListChanges，并且 MUST 映射为 FenceOperation::Read。
-4. runtime MUST 将 canonical scope set、tenant、principal、permission epoch、observed Forget fence、canonical commit 作为一组绑定证据校验。MUST NOT 混用分别有效但属于不同请求上下文的证据。
-5. authority Unknown/unavailable、证据字段缺失、epoch 过期、Forget fence 非 Inactive、commit cursor 落后于 observed fence，均 MUST NOT 被视为成功读取。
-6. storage 调用 MUST 仅在 F 验证成功后可达。BMCP 生产代码 MUST NOT 直接构造或调用 SqliteMemoryStorage::list_changes。
-7. storage adapter MUST 保持在 backend-neutral storage port 之后。memory-storage-sqlite MUST NOT 反向依赖 memory-runtime 形成 crate 循环；verified orchestration 负责向下调用并传递 storage race check 所需的已验证快照维度。
+### F — runtime 权威校验
 
-### 内容/版本读取——同等的 F → D 门控
+1. 对受保护读取，memory-runtime 是 BMCP 与 storage 端口之间唯一的编排边界。
+2. F 必须针对同一 principal、tenant、operation、scopes 与 `PermissionEpoch`，以 `AuthorizationEvidence`、`ForgetFenceEvidence`、`CommitEvidence` 调用 `VerifiedReadAuthority::verify`。
+3. 变更枚举的操作必须为 `MemoryListChanges`，并映射到 `FenceOperation::Read`。
+4. runtime 必须把 canonical scope 集合、tenant、principal、epoch、观测到的 Forget 围栏与 canonical commit 作为同一个绑定证据集校验；它 MUST NOT 组合为不同请求上下文分别铸造的、各自有效的证据。
+5. F MUST NOT 将 Unknown 或不可用的权威源、缺失的证据字段、过期 epoch、非 `Inactive` 围栏，或滞后于观测围栏的 commit 游标视为成功读取。
+6. storage 调用只能在 F 校验成功之后可达；生产 BMCP 代码 MUST NOT 直接构造或调用 `SqliteMemoryStorage::list_changes`。
+7. 适配器必须始终位于后端中立的 storage 端口之后；`memory-storage-sqlite` MUST NOT 通过导入 memory-runtime 造成依赖环；已验证编排负责向下调用，并提供 storage 竞态检查所需的已验证快照维度。
 
-`SqliteMemoryReadPort::read_verified` 是受保护的生产内容读取路径，并非通过门控后的便利步骤。实读 `crates/bmcp-server/src/sqlite_memory_read.rs:232-272` 可见其直接调用 `read_memory`、`read_revision` 和 `read_content_trust`；因此，这三项调用都 MUST 只能在与变更枚举相同的 runtime-owned `VerifiedReadAuthority` 准入成功后执行。请求 MUST 携带与实际语义相符的授权 operation：真实枚举包含 `AuthorizationOperation::MemoryReadVersion` 和 `AuthorizationOperation::MemoryReadAggregate`，且 `crates/memory-runtime/src/evidence_verify.rs:33-49` 将二者以及 `MemoryListChanges` 都映射为 `FenceOperation::Read`。禁止为了复用证据而将内容读取错误标记为 `MemoryListChanges`。
+### 内容/版本读取 — 同一 F → D 门控
 
-对 `read_verified`，D MUST 在 `read_memory`、`read_revision` 或 `read_content_trust` 之前执行 `ensure_restore_activated()` / 权威 `RESTORE_FENCED` 准入，并 MUST 将门控观察、全部三项内容/信任读取、ownership/scope 检查和响应构造保持在同一个 SQLite 事务或等价的串行化读取快照中。任何 fenced、unknown、损坏、不可用或并发激活的恢复状态都 MUST 中止整个响应：不得泄漏 content、provenance、trust/taint、candidate metadata 或部分结果。`search_candidates` 在 `list_changes` 后逐条读取 memory/revision/trust 时也适用相同快照规则。
+`SqliteMemoryReadPort::read_verified` 是受保护的生产内容读取路径，而非门控之后的便利操作。它直接调用 `read_memory`、`read_revision` 与 `read_content_trust`，因此这些调用中的每一个都必须在与变更枚举相同的、由 runtime 拥有的 `VerifiedReadAuthority` 准入之后才可达。请求必须携带与其语义实际相符的操作：`AuthorizationOperation::MemoryReadVersion` 与 `AuthorizationOperation::MemoryReadAggregate` 是真实的枚举变体，校验器将二者以及 `MemoryListChanges` 都映射到 `FenceOperation::Read`。内容读取 MUST NOT 仅为了复用证据而被改标为 `MemoryListChanges`。
+
+对 `read_verified`，D 必须在 `read_memory`、`read_revision` 或 `read_content_trust` 之前执行 `ensure_restore_activated()` / 权威 `RESTORE_FENCED` 准入，并且必须把门控观测、三项内容与信任读取、归属与 scope 校验以及响应构造保持在同一个 SQLite 事务或等价的串行化读取快照内。任何围栏、Unknown、损坏、不可用或并发激活的恢复状态都必须使整个响应中止：不得逸出任何内容、来源、信任/污染标记、候选元数据或部分结果。当 `search_candidates` 在 `list_changes` 之后进行逐记录读取时，同一条快照规则同样适用。
 
 ### D — canonical storage 与恢复门控
 
-1. D MUST 仅允许 runtime 所拥有的已验证读取路径执行受保护的生产变更枚举。禁止 BMCP 直接、未经验证地访问 SQLite。
-2. SqliteMemoryStorage::list_changes MUST 在任何产生结果的工作之前调用 ensure_restore_activated()，包括 limit=0 快速路径、游标处理、语句准备、行迭代和页元数据构造。
-3. ensure_restore_activated() MUST 与 list_changes 查询处于同一个 SQLite 事务或等价的串行化准入边界。事务外、另一连接或过期缓存中的检查均不充分。
-4. 门控 MUST 读取权威恢复状态。RESTORE_FENCED、状态未知、状态缺失/损坏、状态不可读、激活证据过期、事务/锁失败均 MUST 拒绝读取。
-5. storage 事务 MUST 将恢复状态观察与查询快照绑定。围栏检查成功与 commit-log 读取之间 MUST NOT 出现恢复围栏激活竞态。实现 MUST 使用可提供该保证的事务/锁协议串行化围栏激活和读取准入；BEGIN IMMEDIATE 等 SQLite 事务模式是可能机制之一，不代表当前 list_changes 已使用该机制。
-6. 若已验证快照携带 permission-epoch、Forget-fence、canonical-commit 观察值，D MUST 在同一事务中与权威 storage high-water 比较。F 验证之后出现更新的撤销或 Forget fence 时，MUST 使读取失效，不能留下 TOCTOU 窗口。
-7. D MUST 缓冲完整页，仅在每行、scope 检查及门控全部成功后派生 next_cursor。任何失败 MUST 丢弃整页并回滚/关闭事务。
+1. D 只接受来自 runtime 拥有的已验证读取路径的受保护变更枚举；禁止 BMCP 绕过校验直接访问 SQLite。
+2. `list_changes` 必须在任何会产生结果的工作之前调用 `ensure_restore_activated()`，包括 limit 为零的快速路径、游标处理、语句准备、行迭代与页元数据构造。
+3. `ensure_restore_activated()` 必须在与 `list_changes` 查询相同的 SQLite 事务或等价串行准入边界内执行；在事务之前、在另一连接上或依据过期缓存执行的检查不充分。
+4. 门控必须读取权威恢复状态；`RESTORE_FENCED`、Unknown、缺失或损坏、不可读、过期的激活证据，或事务/锁失败，都必须拒绝该读取。
+5. storage 事务必须把恢复状态观测绑定到查询快照；围栏激活 MUST NOT 在门控检查成功与 commit-log 读取之间发生竞态。串行化必须由某种事务或锁协议提供；诸如 `BEGIN IMMEDIATE` 只是可能机制之一，不是对当前 `list_changes` 实现的断言。
+6. 若已验证快照携带 epoch、围栏与 canonical commit 观测，D 必须在同一事务下将其与权威高水位标记比对；F 校验之后观测到的更新撤销或围栏必须使该读取失效，而不留下检查时/使用时的时间差缺口。
+7. D 必须缓冲完整页面，并且只有在每一行、scope 校验与门控都成功之后才推导 `next_cursor`；任何失败都必须丢弃整页并回滚或关闭事务。
 
 ## 4. AuthenticatedTransportIdentity 扩展与证据绑定
 
-未来 AuthenticatedTransportIdentity MUST 包含以下必选、不可选字段：
+未来的 `AuthenticatedTransportIdentity` 契约必须包含以下必需、不可省略的字段：
 
-| 字段 | 必选语义 |
+| 字段 | 必需语义 |
 |---|---|
-| permission_epoch | 来自权威授权/撤销解析器的类型化 PermissionEpoch；不是客户端选择的整数或可选默认值。 |
-| authorization_evidence | 由可信授权签发器 mint 的类型化 AuthorizationEvidence；不是原始 JSON、序列化断言或从私有字段重建的副本。 |
-| principal_id / tenant_id | 与 AuthorizationEvidence 绑定的精确身份对；禁止跨 tenant 替换。 |
-| scopes / capabilities | 规范化请求授权维度；投影时禁止扩大、回退或默认授权。 |
+| `permission_epoch` | 来自权威授权/撤销解析器的类型化 `PermissionEpoch`；不是调用方选择的整数或可选默认值。 |
+| `authorization_evidence` | 由受信签发方铸造的类型化 `AuthorizationEvidence`；不是原始 JSON、序列化断言，也不是其私有字段的重建副本。 |
+| `principal_id` / `tenant_id` | 由证据绑定的精确身份对；禁止跨租户替换。 |
+| `scopes` / `capabilities` | 规范请求维度；投影期间不得扩宽、回退或默认授予。 |
 
-绑定不变量：
+绑定不变量（均为强制要求）：
 
-- identity.permission_epoch MUST 等于 identity.authorization_evidence.permission_epoch()。
-- 证据 principal 和 tenant MUST 分别等于已认证身份 principal_id、tenant_id。
-- 证据 scopes MUST 与该操作下已认证身份的 canonical scopes 精确绑定；禁止子集扩权、scope 合并、隐式通配符或有损规范化。
-- 变更枚举的证据 operation MUST 为 `MemoryListChanges`；内容读取 MUST 使用请求语义实际选择的 `MemoryReadVersion` 或 `MemoryReadAggregate`。verifier 会将这些读取 operation 分别映射为 `FenceOperation::Read`。
-- 请求生命周期内证据不可变。middleware、retry、replay handler、adapter、storage 在 F 验证后均不得替换 epoch 或 authorization evidence。
-- 原始 AuthorizationEvidence 对象 MUST 沿可信调用链透传。禁止从 principal/tenant/scope/epoch 字符串重建。
-- 边界缺失或不匹配必须 fail-closed。MUST NOT 引入静默填充 epoch/evidence、将缺失视为零或接受旧式未认证读取的兼容构造器。
-- 凭据、token、cookie、原始授权载荷和密钥材料 MUST NOT 写入审计或协议错误。
+- `identity.permission_epoch` 必须等于 `identity.authorization_evidence.permission_epoch()`。
+- 证据的 principal 与 tenant 必须等于已认证身份的 `principal_id` 与 `tenant_id`。
+- 证据 scopes 必须精确绑定该操作下已认证身份所携带的 canonical scopes；禁止子集放宽、scope 并集、隐式通配与有损归一化。
+- 变更枚举时证据操作必须为 `MemoryListChanges`；内容读取时必须为实际选定的 `MemoryReadVersion` 或 `MemoryReadAggregate`。这些读取操作都映射到 `FenceOperation::Read`。
+- 证据在请求生命周期内不可变；任何中间件、重试、回放处理器、适配器或 storage 层，都 MUST NOT 在 F 校验之后替换其 epoch 或证据。
+- 原始证据对象必须沿受信调用链传递；禁止由 principal、tenant、scope 或 epoch 字符串重建它。
+- 字段缺失或不匹配时必须在边界 fail closed，且 MUST NOT 引入会静默填充 epoch/证据、把缺失值视为零或接受历史未认证读取的兼容构造器。
+- 凭据、令牌、cookie、原始授权载荷与机密材料 MUST NOT 出现在审计记录或协议错误中。
 
-### 持久化 PermissionEpoch high-water——强制第一阶段
+### 持久化 PermissionEpoch 高水位 — 强制第一阶段
 
-权威 source MUST 持久化，且 MUST 独立于进程内 `PermissionEpochRegistry`。其查询与连续性接口 MUST 以经过认证的 policy partition 和 issuer 为键（仓库中的 `PolicyDomain` 本身包含 tenant、grant_domain 和 issuer；issuer 仍须作为显式认证的分区维度），并返回持久化 high-water `PermissionEpoch` 以及证明连续性所需的持久化 invalidation sequence/watermark。接口 MUST 原子证明：(a) policy-domain/issuer 精确绑定；(b) 不存在 sequence gap、replay gap、partition gap 或权威不可用；(c) epoch 与 sequence 单调不回退；(d) 证据 epoch 在准入切面仍然 current。进程内缓存或 `PermissionEpochRegistry` 结果可以辅助序列处理，但 MUST NOT 替代持久化权威。
+权威源必须是持久化的，且位于进程内 `PermissionEpochRegistry` 之外。其查找与连续性接口必须以已认证的策略分区与签发方为键（`PolicyDomain` 已包含 tenant、`grant_domain` 与 issuer，且 issuer 仍是显式的已认证分区维度），并且必须返回持久化的高水位 `PermissionEpoch` 以及证明连续性所需的持久失效序列或水印。该接口必须原子地确立：精确的策略域与签发方绑定；不存在序列、回放或分区缺口，也不存在不可用的权威源；epoch 与序列非回退推进；以及在准入截断点上证据 epoch 是当前的。进程内缓存或注册表结果可以辅助排序，但 MUST NOT 替代该持久化权威。
 
-端到端阶段顺序属于规范性要求，并适用于任何 ForgetFence 评估之前：**首先解析并校验持久化 PermissionEpoch high-water；只有成功后才允许调用 `ForgetFenceEvidence::issue`；只有签发成功后才允许调用 `VerifiedReadAuthority::verify`；只有 F 成功后 D 才能评估恢复准入并读取数据**。过期、超前于权威、不匹配、存在 gap 或无法证明 current 的 epoch MUST 在流水线中止，且不得先让 `ForgetFenceEvidence::issue` 检查/短路 Active 或 Unknown fence。当前 `ForgetFenceEvidence::issue` API 本身会在 mint evidence 前评估 effective fence，因此调用方 MUST NOT 在第一阶段前调用它；解冻后的 API/编排 MUST 从结构上强制该顺序，而不是依赖调用点约定。
+阶段顺序是规范性的，且先于任何围栏评估：**先解析并校验持久化高水位；只有它成功之后，编排器才可以调用 `ForgetFenceEvidence::issue`；只有签发之后，才可以调用 `VerifiedReadAuthority::verify`；只有 F 成功之后，D 才可以评估恢复准入并读取数据。** 过期、超前于权威、不匹配、存在缺口或不可证明的 epoch，必须在签发环节检查或短路于 `Active`/`Unknown` 围栏状态之前就终止流水线。由于 `ForgetFenceEvidence::issue` 自身在铸造证据前评估生效围栏，调用方 MUST NOT 在该阶段之前调用它；解冻后的 API 必须使该顺序在结构上可强制，而不是依赖调用点约定。
 
-### 与 Issue #3101 — PermissionEpoch 撤销流的关系
+### 与 Issue #3101 的关系 — 有界撤销同步
 
-自包含的有界撤销流同步契约
+Issue #3101 仅作为跟踪与兼容参考；其批准或完成状态不是规范性前提，下文数值是本契约的规范性默认值，而不是待定的上游参数。
 
-本契约不依赖 Issue #3101 已合并、已批准或已完成。Issue #3101 仅作为问题跟踪引用。以下数值是本契约的规范性默认值，MUST NOT 被视为等待上游确定的参数。
+- 每个已认证 `(policy_domain, issuer)` 分区必须维护独立的持久化 `PermissionEpoch` 高水位与连续的失效序列，此为强制要求。
+- 单次同步尝试最长 100 ms；一次同步操作最多三次尝试，重试延迟为 25 ms 与 50 ms；包含连接建立与响应处理在内的总同步时间 MUST NOT 超过 250 ms。
+- 任何重试、退避或队列等待都不得延长 250 ms 总期限，且实现 MUST NOT 静默放大这些参数或改为无界重试。
+- 每个分区必须有独立熔断器：连续五次同步失败使其打开 30 秒，其他分区不受影响。
+- 熔断打开、高水位缺失、签名无效、序列缺口、回放缺口、epoch 回退、分区不匹配、签发方不匹配或同步期限耗尽，都必须产生 `PERMISSION_EPOCH_UNAVAILABLE`，并必须在证据签发、F 校验或任何 storage 访问之前终止请求。
+- 请求 MUST NOT 回退到 `PermissionEpochRegistry`、过期缓存、其他签发方或其他策略域。
+- epoch 不匹配必须按第 6 节的确定性分类产生 `EPOCH_EXPIRED` 或 `PERMISSION_EPOCH_MISMATCH`。
+- 每次失败都必须丢弃已缓冲结果，且公开响应不得包含任何记录、内容、游标、页数、来源、信任元数据、资源存在性信息或部分响应。
+- 内部审计必须记录分区范围内的失败分类与同步结果，且不得记录凭据、原始授权证据、记忆内容或未脱敏的资源标识符。
+- 任何绑定证据中比传输 epoch 更新的 epoch 都属不匹配，而不是可覆盖的字段；恢复必须重新解析并重新铸造完整证据集，且 MUST NOT 就地修改已绑定请求的 epoch。
 
-每个经过认证的 (policy_domain, issuer) 分区 MUST 独立维护持久化 PermissionEpoch high-water 和连续 invalidation sequence。
+### 与 Issue #3114 的关系 — 并发 Forget/Read/Replay 准入
 
-单次同步尝试的最长执行时间 MUST 为 100 ms。
+Issue #3114 仅作为跟踪与兼容示例保留；它在本契约下不拥有规范权威，其批准或完成不是规范性前提。
 
-一次同步操作最多 MUST 执行三次尝试，重试间隔分别为 25 ms 和 50 ms。包含连接建立和响应处理在内的总同步时间 MUST NOT 超过 250 ms。
+权威 PermissionEpoch 提供方必须暴露持久化、可线性化、分区范围的 `PermissionEpochAdmissionGate`，具备共享读取准入与独占撤销操作。
 
-任何重试、退避或队列等待 MUST NOT 延长 250 ms 总期限。
-
-每个 policy-domain/issuer 分区 MUST 拥有独立的 circuit breaker。连续五次同步失败 MUST 使该分区的 breaker 开启 30 秒。其他分区 MUST 不受影响。
-
-breaker 已开启、high-water 缺失、签名无效、sequence gap、replay gap、epoch 回退、partition 不匹配、issuer 不匹配或同步超时 MUST 产生 PERMISSION_EPOCH_UNAVAILABLE。
-
-PERMISSION_EPOCH_UNAVAILABLE MUST 在 ForgetFenceEvidence::issue、VerifiedReadAuthority::verify 或任何 storage 访问之前终止请求。请求 MUST NOT 回退到 PermissionEpochRegistry、过期缓存、其他 issuer 或其他 policy domain。
-
-epoch mismatch MUST 按第 6 节既有确定性分类产生 EPOCH_EXPIRED 或 PERMISSION_EPOCH_MISMATCH。
-
-每次失败 MUST 丢弃所有缓冲结果。公开响应 MUST NOT 包含 records、content、cursor、page count、provenance、trust metadata、资源存在性信息或部分响应。
-
-内部审计 MUST 记录分区级失败分类和同步结果，但 MUST NOT 记录凭据、原始授权证据、记忆内容或未脱敏资源标识符。
-
-250 ms 同步期限、30 秒分区独立 breaker 开启时间以及最多三次重试是固定契约参数。实现 MUST NOT 静默提高这些参数，也 MUST NOT 替换为无界重试。
-
-Issue #3101（`PermissionEpoch` 撤销/失效流）保留为序列、重放、high-water 与 policy-domain 隔离事项的上游追踪引用。本契约独立固定本读取路径所需的准入与重同步参数：最多进行 3 次同步尝试，每次尝试最长 100 ms；第二、第三次尝试前分别等待 25 ms 和 50 ms；同步总窗口最长为 250 ms。按 policy-domain 隔离的 circuit breaker 在连续 5 次同步失败后打开，并保持打开 30 秒。这些数值及 fail-closed 结果类别由本契约规范性固定，不等待 #3101 定稿。Issue #3101 仅作为追踪与兼容性示例，不构成本契约的规范前提；此处不声称 #3101 已获批准或已实现。
-
-- 读取 MUST 使用适用 policy domain 在准入边界处仍然当前的 epoch。
-- 撤销事件、epoch high-water 前进、stream gap、replay gap 或权威 registry 不可用时，受影响 policy domain 的旧缓存证据立即失效。
-- 当 stream 已知不完整，或无法在固定的 250 ms 同步窗口内确定持久化 high-water 时，受保护读取 MUST 以 `PERMISSION_EPOCH_UNAVAILABLE` fail-closed。按 policy-domain 隔离的 circuit breaker MUST 在连续 5 次同步失败后打开，并保持打开 30 秒；打开期间受保护读取 MUST 以相同结果 fail-closed。同步 MUST NOT 超过 3 次尝试，每次尝试最长 100 ms，第二、第三次尝试前分别等待 25 ms 和 50 ms。失败 MUST 发生在 `ForgetFenceEvidence::issue`、`VerifiedReadAuthority::verify` 或 storage 访问之前。禁止无限等待、回退旧缓存、跨 domain 替换 epoch，也禁止泄露 epoch、tenant 或 policy domain 是否存在。本契约固定上述参数；Issue #3101 仅作为追踪与兼容性引用。
-- 任何绑定证据中的较新 epoch 都不得通过覆盖某个字段来静默协调；这属于 mismatch，必须拒绝请求。
-- 恢复时 MUST 重新解析并重新 mint 完整证据集；MUST NOT 原地修改已绑定请求的 epoch。
-
-### 与 Issue #3114 — 并发 Forget/Read/Replay 主单的关系
-
-PermissionEpoch 撤销与最终披露线性化
-
-本契约自行定义最终披露规则，不依赖 Issue #3114 或任何其他上游工作项尚未合并的实现或批准状态。
-
-PermissionEpoch 权威提供方 MUST 暴露持久化、线性化、按分区隔离的 PermissionEpochAdmissionGate，支持共享读取准入和独占撤销操作。
-
-受保护读取 MUST 在验证持久化 high-water 后、F 到 D 交接之前获取共享准入租约。租约 MUST 绑定精确的经过认证的 (policy_domain, issuer)、PermissionEpoch、invalidation sequence 和 gate epoch。
-
-读取 MUST 持续持有租约，直至完成 storage 准入、完整结果缓冲、最终授权当前性校验以及最终响应发布线性化点。
-
-撤销操作 MUST 为受影响分区获取独占准入。独占准入 MUST 阻止新的读取租约，并 MUST 等待现有读取租约完成响应发布或中止，然后才可提交新的 PermissionEpoch high-water。
-
-如果撤销先获得独占准入，后续读取 MUST 观察到新的 high-water 并拒绝过期证据。如果读取先获得共享准入，该读取 MUST 在撤销提交之前完成响应发布，或者中止且不产生任何外部可见结果。持久化准入门 MUST 确立且仅确立一种顺序。
-
-租约获取 MUST 在 250 ms 内完成。最终受保护响应发布 MUST 在租约获取后 2 秒内完成。无法获取、维持、验证或释放租约时 MUST 中止整个读取，并 MUST NOT 发布缓冲结果。
-
-storage 事务 MUST 在持有适用准入租约期间，针对权威 high-water 重新检查精确绑定的 epoch 和 invalidation sequence。进程内 PermissionEpochRegistry 或缓存 epoch MUST NOT 满足此检查。
-
-租约过期、撤销或无法验证后，读取 MUST NOT 发布响应。若最终校验失败，已经缓冲在内存中的响应 MUST 被丢弃。
-
-EPOCH_EXPIRED、PERMISSION_EPOCH_MISMATCH、PERMISSION_EPOCH_UNAVAILABLE 和 STORAGE_TRANSACTION_UNAVAILABLE MUST 保持为不同的内部失败分类。所有分类均 MUST 映射为不泄漏信息的受保护读取拒绝或 unavailable 结果。
-
-任何失败 MUST 保证外部可见的 records、content、cursor、page count、provenance、trust/taint metadata、candidate identifiers 和部分响应均为零。公开错误结构 MUST NOT 暴露撤销状态、资源存在性、policy-domain 状态或内部准入门状态。
-
-此准入协议 MUST 同时用于 list_changes 和 read_verified。Replay MUST 使用相同的分区级排序，且 MUST NOT 通过底层 storage 调用绕过该协议。
-
-共享读取/独占撤销准入门是规范性的同步边界。仅在 F 验证阶段或仅在 storage 事务开始时执行检查，不足以证明最终披露时的授权当前性。
-
-Issue #3114 仅作为追踪与兼容性示例保留，不拥有本契约的规范权威，也不以其批准或完成作为规范前提。本契约是 BMCP H → F → D 生产读取子契约。
-
-- 读取绑定到同一个因果一致切面，包含 PermissionEpoch、Forget-fence generation/cursor、canonical commit cursor 和适用的 typed watermark。
-- 读取 MUST NOT 混合较新 epoch 与较旧 fence、较新 commit cursor 与较旧 watermark，或不同 tenant/policy domain 的观察值。
-- F 到 D 的交接 MUST 携带足够的不可变观察维度，使 D 能拒绝 F 验证后、storage 准入前发生 high-water 前进的读取。
-- D 准入前激活的 Forget fence MUST 阻止读取。若 fence 在读取事务快照之后激活，则 MUST 排在读取之后串行化，或使读取失效；MUST NOT 对声称属于较新因果切面的读取不可见。
-- Replay MUST 使用相同当前性规则，MUST NOT 通过调用底层 storage 枚举路径绕过读取门控。
-- 本契约不重新定义 #3114 的全局线性化点、replay 状态机或跨域协调器。
+- 受保护读取必须在校验持久化高水位之后、在 F 到 D 交接之前获取共享准入租约；该租约必须绑定精确的已认证 `(policy_domain, issuer)`、`PermissionEpoch`、失效序列与门控 epoch。
+- 读取必须在 storage 准入、完整结果缓冲、最终授权当前性校验与最终响应发布线性化点之间持续持有该租约。
+- 撤销必须获取受影响分区的独占准入；独占性必须阻止新的读取租约，并必须等待既有租约完成发布或中止之后，才提交新高水位。
+- 持久门控必须确立恰好一种顺序：要么撤销先提交，从而使后续读取观测到新高水位并拒绝陈旧证据；要么已准入的读取在撤销提交之前完成发布；在该点被中止的读取必须不产生任何外部可见结果。
+- 租约获取必须在 250 ms 内完成，最终发布必须在获取后 2 秒内完成；获取、维持、校验或释放失败都必须中止整个读取，且 MUST NOT 发布已缓冲结果。
+- storage 事务必须在持有租约期间，将绑定的 epoch 与失效序列与权威高水位重新比对；进程内注册表或缓存 epoch MUST NOT 满足该校验。
+- 读取 MUST NOT 在其租约过期、被撤销或无法验证之后发布；若最终校验失败，已缓冲在内存中的响应必须被丢弃。
+- `EPOCH_EXPIRED`、`PERMISSION_EPOCH_MISMATCH`、`PERMISSION_EPOCH_UNAVAILABLE` 与 `STORAGE_TRANSACTION_UNAVAILABLE` 必须保持为彼此不同的内部失败分类，且都必须映射为非披露的拒绝或不可用结果，外部可见记录、内容、游标、页数、来源、信任/污染元数据、候选标识符或部分响应均为零。
+- 公开错误形态 MUST NOT 泄露撤销状态、资源存在性、策略域状态或内部门控状态。
+- 该协议必须同时用于 `list_changes` 与 `read_verified`；Replay 必须使用同一顺序，且 MUST NOT 通过更低层的 storage 调用绕过它。
+- 读取绑定到唯一因果一致截断，其中包含 epoch、围栏代次与游标、canonical commit 游标以及适用的类型化水印；它 MUST NOT 把更新的 epoch 与更旧的围栏、更新的 commit 游标与更旧的水印，或来自不同 tenant/策略域的观测组合在一起。
+- F 到 D 的交接必须携带足够的不可变观测维度，使 D 在权威高水位于 storage 准入前推进时能够拒绝该读取。在 D 准入之前激活的围栏必须阻塞该读取；在读取事务快照之后激活的围栏必须串行化于读取之后或使其失效，且 MUST NOT 对声称更晚因果截断的读取不可见。
+- 仅在 F 校验处或仅在事务开始时执行的检查，不足以证明最终披露的当前性。
 
 ### ForgetFence 并发读取线性化
 
-ForgetFenceAdmissionGate 是并发受保护读取与 ForgetFence 激活之间的规范性同步边界。它 MUST 由按照经过认证的 (policy_domain, issuer) 分区的持久化、线性化权威提供支持。进程内 registry、缓存的 fence 观察结果、证据快照或存储事务快照 MUST NOT 替代该权威。
+`ForgetFenceAdmissionGate` 是并发受保护读取与 ForgetFence 激活之间的规范同步边界。它必须由按已认证 `(policy_domain, issuer)` 分区的持久化、可线性化权威支撑；进程内注册表、缓存围栏观测、证据快照或 storage 事务快照 MUST NOT 替代该权威。以下协议为强制要求：
 
-以下协议为强制要求：
+1. **读取准入。** 在 F 证据校验之前，每次受保护读取都必须从该门控获取共享读取租约，并绑定已认证策略域、签发方与该次获取时观测到的权威围栏代次。身份绑定缺失、代次未知、权威不可用或代次不可证明，都必须拒绝该读取。
+2. **围栏校验。** F 必须针对绑定到该共享租约的精确代次校验 ForgetFence 证据；指向另一代次、更旧代次或不可证明代次的证据必须被拒绝。F 校验成功本身 MUST NOT 独立授予绕过或释放该准入租约的权限。
+3. **独占激活。** 任何 ForgetFence 激活或改变代次的转换都必须从同一权威分区获取独占准入租约。独占获取必须阻止新的共享读取租约被准入，并必须等到此前所有已准入共享租约完成最终响应发布或已中止并丢弃；在排空完成之前，该激活 MUST NOT 提交新代次或成为外部权威。
+4. **线性化。** 受保护读取必须在授权、storage 准入、数据取回、响应构造与最终响应发布线性化点之间持续持有其共享租约。门控必须提供原子的发布并释放操作或等价的线性化协议，在释放共享租约的同一边界上校验租约仍有效并提交最终响应发布。若该原子操作失败，释放确认 MUST NOT 被视为发布成功。独占激活只有在所有此前已准入的读取成功发布或未发布即中止之后，才可线性化。
+5. **全局获取顺序与死锁预防。** 所有需要多个准入权威的操作，无论它是受保护读取，还是协同撤销、激活或恢复转换，都必须按同一全局顺序获取这些权威：`PermissionEpochAdmissionGate`，然后 `ForgetFenceAdmissionGate`，然后 `RestoreAdmissionGate`。受保护读取按该顺序获取共享租约；协同撤销、激活、替换、移除或恢复围栏安装按完全相同的顺序获取独占租约；共享与独占混合获取遵循同一相对顺序，只涉及子集的操作也遵循其所获取权威的相对顺序。操作 MUST NOT 逆序获取，不得持有后获取的租约去获取更早的权威，也不得通过嵌套调用、回调、重试、回放、恢复编排、撤销、激活或错误处理引入跨序获取、嵌套重入或锁序反转。
+6. **固定期限。** 共享租约获取必须在 250 ms 内完成；完整受保护读取（含续租、storage 工作、响应构造与发布）必须在 2 秒内完成；独占获取必须在 2 秒内完成。有界期限 MUST NOT 替代、削弱或豁免该顺序不变量，也 MUST NOT 通过无界重试被延长。
+7. **租约有效性与失败。** 续租必须保持原权威分区与代次绑定。获取失败、续租失败、租约过期、权威不连续、租约归属无效，或原子发布并释放操作失败，都必须 fail closed：中止读取，丢弃所有已缓冲行与已构造响应，不返回任何内容、部分页、游标、候选标识符、来源、信任元数据或其他受保护读取元数据。失败或过期的租约 MUST NEVER 依据缓存观测被判定为有效。
+8. **激活失败。** 独占获取超时、排空既有读取失败、权威不可用或提交激活失败，都必须未被解释为激活成功或读取准入成功；权威必须保留其最后可证明的代次，并拒绝任何无法确立当前围栏状态的操作。不允许部分激活或部分可见的读取。
+9. **保证范围。** 本协议是规范性同步要求，不是实现状态断言。仅 F 阶段证据校验不足，因为围栏可在校验之后激活；仅 storage 事务起始快照同样不足，因为它未把完整区间串行化到最终响应发布为止。
 
-1. 读取准入。每次受保护读取 MUST 在 ForgetFence 证据验证（F）之前，从 ForgetFenceAdmissionGate 获取 shared read lease。该 lease MUST 绑定经过认证的 policy_domain、issuer 以及获取时观察到的权威 ForgetFence generation。身份绑定缺失、generation 未知、权威不可用或 generation 无法证明时，MUST 拒绝读取。
-
-2. Fence 验证。F MUST 根据 shared lease 绑定的精确 generation 验证 ForgetFence evidence。引用其他 generation、较旧 generation 或无法证明的 generation 的证据 MUST 被拒绝。F 验证成功 MUST NOT 独立授予绕过或释放 admission lease 的权限。
-
-3. 排他性激活。任何 ForgetFence 激活或 generation 变更 MUST 从同一权威分区获取 exclusive admission lease。Exclusive 获取 MUST 阻止新的 shared read lease 准入，并 MUST 等待此前已准入的所有 shared lease 完成最终响应发布，或者中止并丢弃全部缓冲内容。该 drain 完成之前，激活 MUST NOT 提交新的 generation，也 MUST NOT 使其对外成为权威状态。
-
-4. 线性化。受保护读取 MUST 在授权、存储准入、数据读取、响应构建以及最终响应发布线性化点的整个期间持有 shared lease。Gate MUST 提供原子的 publication-and-release 操作，或提供等价的线性化协议，在同一线性化边界验证 lease 仍然有效、提交最终响应发布并释放 shared lease。原子操作失败时，MUST NOT 将 release 确认视为成功发布。Exclusive 激活 MUST 仅在线性化地确认此前所有已准入读取均已成功发布或已无发布地中止之后提交。
-
-5. 全局获取顺序与死锁预防。任何需要获取多个准入权威的操作，无论是受保护读取，还是协调撤销、激活或恢复转换，均 MUST 按照相同的全局顺序获取这些权威：
-
-强制全局获取顺序为：
-
-PermissionEpochAdmissionGate
-
-ForgetFenceAdmissionGate
-
-RestoreAdmissionGate
-
-对于需要全部三个权威的受保护生产读取，操作 MUST 首先从 PermissionEpochAdmissionGate 获取 shared lease，其次从 ForgetFenceAdmissionGate 获取 shared lease，最后从 RestoreAdmissionGate 获取 shared lease。
-
-对于需要同时排他访问多个权威的协调撤销或激活操作，包括恢复围栏的安装、激活、替换或移除，操作 MUST 严格按照相同的全局顺序获取所需的 exclusive lease：首先获取 PermissionEpochAdmissionGate，其次获取 ForgetFenceAdmissionGate，最后获取 RestoreAdmissionGate。Shared 与 exclusive 获取 MUST 保持相同的相对顺序。仅需要其中部分权威的操作 MUST 保持其所获取权威之间的相对顺序。
-
-任何操作 MUST NOT 以相反顺序获取准入权威。任何操作 MUST NOT 在尝试获取较早顺序的权威时继续持有较晚获取的 lease。任何操作 MUST NOT 通过嵌套调用、回调、重试、Replay、Restore 编排、协调撤销或激活，或错误处理引入交叉顺序获取、嵌套重入或锁顺序反转。任何操作 MUST NOT 通过嵌套或可重入执行重新获取已经持有的准入权威。
-
-所有生产读取路径、权威状态转换、恢复转换及其相关代码路径 MUST 强制执行这一统一全局获取顺序。有界获取期限 MUST NOT 替代、削弱或豁免这一顺序不变量。
-
-所有已获取的 lease MUST 在成功、失败、超时、取消及错误退出路径中释放或中止。重试、Replay、Restore 编排、恢复围栏安装或激活，以及协调撤销或激活 MUST 无例外地保持相同的全局获取顺序。
-
-实现 MUST 证明不存在任何可能在 PermissionEpochAdmissionGate、ForgetFenceAdmissionGate 与 RestoreAdmissionGate 之间形成循环等待或死锁的执行交错，包括涉及 shared reader、exclusive 转换、嵌套操作、重试及恢复编排的交错。该证明 MUST 覆盖全部三个权威，不得仅依赖成对顺序检查。
-
-6. 固定期限。Shared lease 获取 MUST 在 250 ms 内完成。完整受保护读取操作，包括所需的 lease 续租、存储工作、响应构建和最终响应发布，MUST 在 2 秒内完成。Exclusive admission 获取 MUST 在 2 秒内完成。实现 MUST NOT 通过无界重试延长这些期限。
-
-7. Lease 有效性与失败处理。Lease 续租 MUST 保持原始权威分区和 generation 绑定。获取失败、续租失败、lease 过期、权威连续性中断、lease 所有权无效，或原子 publication-and-release 操作失败，均 MUST fail-closed。实现 MUST 中止读取，丢弃所有已缓冲行和已构建响应，并且 MUST NOT 返回任何内容、部分页面、cursor、candidate identifier、provenance、trust metadata 或其他受保护读取元数据。过期或失败的 lease MUST NEVER 根据缓存观察结果被视为仍然有效。
-
-8. 激活失败。Exclusive 获取超时、既有读取 drain 失败、权威不可用或激活提交失败，均 MUST NOT 被解释为激活成功或读取准入成功。权威 MUST 保留最后一个可证明的 generation，并 MUST 拒绝任何无法确认当前 fence 状态的操作。不允许部分激活或部分可见的读取结果。
-
-9. 保证范围。本协议是规范性同步要求，不代表任何实现状态声明。仅进行 F 阶段证据验证是不充分的，因为 fence 可能在验证之后激活。仅依赖存储事务开始时的快照同样不充分，因为它不能串行化从读取开始直至最终响应发布的完整时间区间。两者均不能替代本节定义的 shared/exclusive admission 协议。
-
-实现 MUST 证明每个受保护的生产读取入口，包括 MemoryReadVersion、MemoryReadAggregate、MemoryListChanges、zero-limit enumeration 和 replay enumeration，均参与同一 admission 协议。任何生产读取入口 MUST NOT 绕过该 gate。
-
-本节定义的是未来实现必须满足的行为，不声明 ForgetFenceAdmissionGate、原子 publication-and-release 或相关同步保证已经实现或通过运行时验证。
+每个已获取租约都必须在成功、失败、超时、取消与错误退出路径上被释放或中止。实现必须证明：三权威之间的任何执行交错都不会产生循环等待或死锁，覆盖共享读者、独占转换、嵌套操作、重试与恢复编排，且必须覆盖全部三个权威而非仅成对顺序检查；并证明每一次受保护生产读取——`MemoryReadVersion`、`MemoryReadAggregate`、`MemoryListChanges`、零 limit 枚举与回放枚举——都参与同一准入协议，没有任何入口可绕过该门控。本节定义未来必需行为，并不声称 `ForgetFenceAdmissionGate`、原子发布并释放或相关同步保证当前已实现或已运行时验证。
 
 ## 5. Storage RESTORE_FENCED 契约
 
 ### 状态模型
 
-storage adapter MUST 提供权威恢复准入状态，至少包含：
-- RESTORE_FENCED：恢复进行中、激活未完成，或恢复后的 authority 尚未证明当前；
-- READ_ACTIVE：恢复激活及全部必要权威检查已经完成，允许受保护读取；
-- UNKNOWN：无法确定状态、记录缺失/损坏或权威源不可用。
+storage 适配器必须暴露至少包含以下取值的权威恢复准入状态：
 
-只有 READ_ACTIVE 允许 list_changes。RESTORE_FENCED 和 UNKNOWN 均拒绝。
+- `RESTORE_FENCED` — 恢复进行中、激活未完成，或恢复后的权威尚未被证明为当前；
+- `READ_ACTIVE` — 激活与所有必需权威校验均已完成，可准入受保护读取；
+- `UNKNOWN` — 状态无法确立、记录缺失或损坏，或权威源不可用。
 
-### 与 #3188 十态恢复协调器的只读投影
+只有 `READ_ACTIVE` 准入 `list_changes`；另外两态均拒绝。
 
-规范性独立性与本契约内恢复准入接口
+### 恢复准入门控 — 本地规范接口
 
-本契约完全自洽，不依赖 PR #3188 已合并、已批准或已完成。下文对 #3188 及其十态映射的引用仅作为兼容性示例，不构成实现前提、权威性声明，也不意味着目标分支中已经存在被引用的规范文件。
+本契约自包含，不依赖 PR #3188 的已合并、已批准或已完成状态。对 #3188 的任何引用仅为信息性兼容示例，MUST NOT 被当作实现前提、权威断言，或假定该被引用文档存在于目标分支。
 
-规范性接口完全由本契约定义：
+D 必须暴露后端中立的 `RestoreAdmissionGate`，具备 `acquire_shared(authority_partition, deadline)`、`acquire_exclusive(authority_partition, deadline)` 与 `release(lease_id)` 操作。门控必须维护持久、单调递增的 `gate_epoch` 以及上述三态之一（强制要求）。共享租约必须绑定精确分区与门控 epoch，并必须在最终响应发布线性化点之前保持有效。安装或变更恢复围栏必须获取独占准入，阻止新的共享租约，等待既有共享租约完成或中止，并在释放独占之前持久提交新状态。共享获取最长等待 250 ms，读取必须在 2 秒内完成受保护工作与发布，否则租约必须失效且整个缓冲响应必须丢弃。独占获取最长等待 2 秒，超时不得使转换被报告为完成，也不得使受保护读取绕过门控。状态、epoch、租约归属与转换顺序必须由每个适用分区的单一持久、可线性化权威维护，进程内互斥锁、无跨域协调的 SQLite 本地观测、缓存状态与墙钟顺序 MUST NOT 替代该权威。失败或歧义的获取、续租、释放或转换都必须 fail closed，不得发布任何缓冲内容、来源、信任信息、候选元数据或游标。
 
-D MUST 提供后端中立的 RestoreAdmissionGate，包含 acquire_shared(authority_partition, deadline)、acquire_exclusive(authority_partition, deadline) 和 release(lease_id) 操作。
+PR #3188 的十状态协调器模型仅作为信息性投影保留：`READY` 与 `IDLE` 投影为 `READ_ACTIVE`；`RESTORE_FENCED`、`PHASE_1_FENCE_SNAPSHOT`、`PHASE_2_STAGE_VALIDATE`、`PHASE_3_RECONCILE`、`PHASE_4_COMMIT_PREPARED`、`PHASE_5_ACTIVATE`、`DEGRADED_FENCED` 与 `ABORTED_ROLLBACK_DETECTED` 投影为 `RESTORE_FENCED`；状态缺失、损坏、不可读或过期，或 `state_digest` 不匹配，投影为 `UNKNOWN`。若任何示例性陈述与上文本地定义的接口冲突，以上述接口为准。
 
-准入门 MUST 持久化维护单调递增的 gate_epoch，并具有三个状态之一：READ_ACTIVE、RESTORE_FENCED 或 UNKNOWN。
-
-READ_ACTIVE 允许共享读取准入；RESTORE_FENCED 拒绝共享准入；UNKNOWN、状态缺失、状态损坏、权威不可用或 epoch 无法验证时 MUST 拒绝准入。
-
-共享租约 MUST 绑定到精确的 authority partition 和 gate epoch，并 MUST 持续有效直至最终响应发布线性化点。
-
-安装或变更恢复围栏 MUST 获取独占准入。独占操作 MUST 阻止新的共享租约，等待现有共享租约完成或中止，并在释放独占权前持久化提交新 gate 状态。
-
-共享租约获取的最长等待时间 MUST 为 250 ms。受保护读取 MUST 在租约获取后 2 秒内完成受保护工作和响应发布。无法在该期限内维持或续租的租约 MUST 失效，整个缓冲响应 MUST 被丢弃。
-
-独占准入获取的最长等待时间 MUST 为 2 秒。超时 MUST NOT 允许将围栏转换报告为完成，也 MUST NOT 允许受保护读取绕过准入门。
-
-gate 状态、epoch、租约所有权和转换顺序 MUST 由每个适用 authority partition 对应的单一持久化线性化权威维护。进程内 mutex、缺少跨域协调的 SQLite 本地观察、缓存状态和墙上时钟排序 MUST NOT 替代该权威。
-
-acquire、renew、release 或状态转换失败或结果不明确时 MUST fail-closed。不得发布任何缓冲内容、provenance、trust 信息、candidate metadata 或 cursor。
-
-现有三态映射仍作为抽象投影有效：READ_ACTIVE 允许；RESTORE_FENCED 拒绝；UNKNOWN 拒绝。
-
-十态协调器表格及后续 #3188 引用均为非规范性的映射示例。如果任何示例性表述与本地定义的接口冲突，以本接口为准。
-
-本契约规范性定义自身的**只读三态读取门控接口**（`READ_ACTIVE`、`RESTORE_FENCED`、`UNKNOWN`）以及由 `ensure_restore_activated()` 消费的映射规则。PR #3188（`10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`）仅作为拟议中的十态五域恢复协调器的追踪与兼容性示例保留；它不拥有本契约的读取门控接口，不构成本契约的规范前提，其状态模型也不是本契约规则生效的必要条件。下方映射由本契约自行定义；此处不声称 PR #3188 已获批准或已实现：
-
-| #3188 协调器状态 | 投影后的 §5 读取门控状态 | 读取准入 | 必需的持久化前提与边界 |
-|---|---|---|---|
-| `READY` | `READ_ACTIVE` | 允许 | 持久化 `READY` 转换记录、独立 Witness seal 及匹配的已提交 `RestoreId` / `CoordinatorEpoch` / `state_digest` 均已回读验证；全局准入屏障已释放。 |
-| `IDLE` | `READ_ACTIVE` | 允许 | 不存在已准入恢复、不存在活跃的 #3188 全局 Forget/恢复准入屏障，且持久化稳态权威/锚点验证成功；若缺失或未验证则投影为 `UNKNOWN`。 |
-| `RESTORE_FENCED` | `RESTORE_FENCED` | 拒绝 | 总闭门状态；所有受保护读取 fail-closed。 |
-| `PHASE_1_FENCE_SNAPSHOT` | `RESTORE_FENCED` | 拒绝 | 正在捕获快照清单与阶段一 Witness seal，门控保持关闭。 |
-| `PHASE_2_STAGE_VALIDATE` | `RESTORE_FENCED` | 拒绝 | 正在私有暂存与校验，任何暂存状态均不可见。 |
-| `PHASE_3_RECONCILE` | `RESTORE_FENCED` | 拒绝 | 正在跨存储域权威对账，门控保持关闭。 |
-| `PHASE_4_COMMIT_PREPARED` | `RESTORE_FENCED` | 拒绝 | 已持久化 `COMMIT` 决策与 commit-prepared 回执，门控在阶段五完成前保持关闭。 |
-| `PHASE_5_ACTIVATE` | `RESTORE_FENCED` | 拒绝 | 正在执行参与方激活，门控在持久化 `READY` 记录与 Witness seal 回读验证前保持关闭。 |
-| `DEGRADED_FENCED` | `RESTORE_FENCED` | 拒绝 | 全局准入屏障关闭的可用性围栏状态；超时或部分确认均不会弱化门控。 |
-| `ABORTED_ROLLBACK_DETECTED` | `RESTORE_FENCED` | 拒绝 | 该 `RestoreId` 的终态回滚/分叉/完整性隔离；需要新的运维授权恢复谱系与更新的 Witness tuple。 |
-| 缺失 / 损坏 / 不可读 / 过期 `CoordinatorEpoch` 或 `state_digest` 不匹配 | `UNKNOWN` | 拒绝 | 当协调器状态、全局屏障或 Witness 绑定摘要无法确定时 fail-closed。 |
-
-- **持久化边界**：生产读取路径 MUST 将协调器状态视为只读的持久化投影，且 MUST NOT 写入、推进、清除或在本地合成协调器转换状态。本契约自身定义持久化边界：持久化协调器日志写入、Witness seals、全局准入屏障更新以及 `release_restore_gate` 转换均不属于生产读取路径；这些操作只能由本契约定义的权威边界执行，不得由本地读取路径组件执行。#3188 仅作为追踪与兼容性示例保留；它不拥有本契约的规范权威，也不是本契约的规范前提。
-- **读取路径消费与原子屏障串行化规则**：由于本契约自身定义权威准入门及其线性化规则，生产读取路径 MUST 仅将持久化协调器状态作为只读投影消费，且 MUST NOT 写入、推进、清除或在本地合成协调器转换状态。读取 MUST 在执行受保护操作前获取本契约定义的、绑定 epoch 的共享读取准入租约，并且 MUST 将该租约持有至最终响应发布完成。该租约 MUST 与本契约定义的独占准入屏障转换串行化：独占转换 MUST 阻止新的共享准入，并且 MUST 等待此前已准入的所有共享租约释放或中止后才能继续。读取路径 MUST 只接受经过验证、持久化且当前有效的状态；其 `gate_epoch`、`CoordinatorEpoch` 和 `state_digest` MUST 满足本契约的验证规则；`READ_ACTIVE` 允许准入，`RESTORE_FENCED` 拒绝准入，`UNKNOWN` MUST fail closed。若共享租约无法在 250 ms 内获取，或最终响应无法在 2 s 内发布完成，读取 MUST fail closed。发生任何租约、epoch、屏障或验证失败时，读取路径 MUST 丢弃所有已缓冲的响应内容，且 MUST NOT 发布受保护数据。MUST NOT 将缓存的、`READY` 之前的、未持有租约的或未经验证的观察结果视为准入权威。#3188 仅作为追踪与兼容性示例保留；它不拥有本契约的规范权威，也不是本契约的规范前提。
+生产读取路径必须把协调器状态视为只读持久投影，且 MUST NOT 写入、推进、清除或在本地合成转换；持久日志写入、Witness 封印、全局准入屏障更新与释放转换属于本契约定义的权威，而不属于读取路径组件。读取只接受满足本契约 `gate_epoch`、`CoordinatorEpoch` 与 `state_digest` 校验的已验证、持久、当前状态，且 MUST NOT 把缓存、未达 `READY`、未持租约或未验证的观测当作准入权威。
 
 ### ensure_restore_activated() 事务契约
 
-未来 helper ensure_restore_activated() MUST：
+未来的辅助函数 `ensure_restore_activated()` 必须：
 
-1. 在取得事务/串行化边界后、读取 commit_log、memory 行、scope 元数据或 cursor 状态前运行。
-2. 在与 list_changes 相同事务内读取权威恢复状态及其 activation generation/anchor。
-3. 验证恢复激活记录完整、可信且当前；针对权威 high-water 校验 D fence generation、I permission epoch、D commit cursor 的单调防回滚。
-4. 验证不存在待激活恢复，且没有任何恢复参与方仍处于 fenced 状态。仅恢复本地 SQLite 文件 MUST NOT 清除跨存储恢复围栏。
-5. 仅当 READ_ACTIVE 且 activation witness 完整、不回退时返回成功；fenced 状态返回专用内部 RESTORE_FENCED 拒绝；UNKNOWN 或不可读状态返回不可用/权威无效拒绝。
-6. 通过保持同一事务或等价准入锁，确保门控观察在完整 ChangePage 形成和事务关闭期间持续有效。
-7. 读取不得推进、清除或重写恢复围栏。读取只是观察者，不是恢复协调器。
+1. 在获取事务/串行化边界之后、读取 `commit_log`、记忆行、scope 元数据或游标状态之前运行；
+2. 在与 `list_changes` 相同的事务中读取权威恢复状态及其激活动代次/锚点；
+3. 校验激活记录完整、真实且当前，并针对权威高水位标记校验 D 围栏代次、I permission epoch 与 D commit 游标三个单调防回滚维度；
+4. 校验没有待处理激活、没有恢复参与者仍处于围栏态；仅本地恢复的 SQLite 文件本身 MUST NOT 清除跨存储恢复围栏；
+5. 仅对 `READ_ACTIVE` 且激活见证完整、非回退的情况返回成功；对围栏态返回专用内部 `RESTORE_FENCED` 拒绝；对 `UNKNOWN` 或不可读状态返回不可用/无效权威拒绝；
+6. 通过持有同一事务或等价准入锁直到完整页形成且事务关闭，使门控观测在查询期间保持有效；
+7. 绝不在读取副作用中推进、清除或重写恢复围栏——读取是观察者，不是恢复协调者。
 
-恢复状态转换 MUST 单调：只有认证恢复验证、live-authority 再验证、必要参与方激活、activation witness 持久提交全部完成后，RESTORE_FENCED 才可转为 READ_ACTIVE。恢复失败或中断必须保持 fenced。部分激活后禁止自动回退为 READ_ACTIVE。
+恢复转换必须单调：`RESTORE_FENCED` 只有在认证恢复校验、活权威重校、必需参与者激活与激活见证的持久提交均成功之后，才可转为 `READ_ACTIVE`。失败或中断的恢复保持围栏态，部分激活之后不允许自动回滚到 `READ_ACTIVE`。
 
-当前 restore_gate.rs 已有认证防回滚锚点，以及 write_authenticated_anti_rollback_anchor、bind_restore_anchor、validate_restore_candidate_details_with_key、validate_live_authority_for_restore、restore_backup_with_authenticated_gate 中的单调性检查。这些设施是未来门控的输入，不证明当前已经存在实时 RESTORE_FENCED 读取准入状态。实读源码中没有 ensure_restore_activated()，list_changes 中也没有此检查。
+当前恢复适配器已通过 `write_authenticated_anti_rollback_anchor`、`bind_restore_anchor`、候选校验、活权威校验与认证恢复提供了认证防回滚锚点与非回退检查。这些设施是未来门控的输入，而不是实时 `RESTORE_FENCED` 读取准入状态已存在的证明：已检源码中没有 `ensure_restore_activated()` 符号，`list_changes` 中也没有该检查。
 
 ### 事务与页面原子性
 
-- 门控检查、当前性比较、commit-log 枚举、scope 过滤、cursor 派生 MUST 共享同一串行化读取准入边界。
-- limit=0 路径仍 MUST 执行权威和恢复准入；门控通过前 MUST NOT 回显调用方提供的 cursor。
-- 门控拒绝或任何行、schema、scope 完整性错误 MUST 返回无 records、无 next_cursor。
-- 迭代器部分结果 MUST NOT 逃逸。adapter MUST 在发布 ChangePage 前完成全部检查。
-- 事务无法启动、门控状态无法读取或并发状态转换无法串行化时，读取 fail-closed。
-- Storage 错误转换 MUST 在可信审计边界保留内部原因，同时保持公开协议响应不泄漏。
+- 门控检查、当前性比对、commit-log 枚举、scope 过滤与游标推导必须共享同一串行读取准入边界，此为强制要求。
+- 零 limit 路径仍必须执行权威与恢复准入，且 MUST NOT 在门控通过之前返回调用方提供的游标。
+- 门控拒绝或任何行/模式/scope 完整性错误都必须返回零记录与零 `next_cursor`。
+- 部分迭代器结果 MUST NOT 逸出；适配器必须在发布 `ChangePage` 之前完成所有检查。
+- 若事务无法启动、门控状态无法读取，或并发状态转换无法串行化，读取必须 fail closed。
+- storage 错误翻译必须在保留受信审计所需内部原因的同时，保持公开协议响应非披露。
 
 ## 6. 确定性 fail-closed 决策矩阵
 
-这三类条件的内部评估顺序固定为：
+这三类条件的内部评估顺序固定：
 
-1. **PermissionEpoch 当前性**：比较所有绑定证据 epoch 与权威 policy-domain high-water。过期、不匹配或无法证明当前的 epoch 最先拒绝。
-2. **ForgetFence 当前性**：只有已知 Inactive 才允许。Active、Completed、Unknown、不可用，或准入边界前已激活的 fence 均拒绝。
-3. **恢复准入**：只有 READ_ACTIVE 允许。RESTORE_FENCED、UNKNOWN、激活不完整或 activation witness 无法证明均拒绝。
+1. **PermissionEpoch 当前性** — 将所有绑定证据 epoch 与权威策略域高水位比对；过期、不匹配或不可证明的 epoch 最先拒绝。
+2. **ForgetFence 当前性** — 只有已知 `Inactive` 状态准入；`Active`、`Completed`、`Unknown`、不可用，或在准入边界之前已激活的围栏，都必须拒绝。
+3. **恢复准入** — 只有 `READ_ACTIVE` 准入；`RESTORE_FENCED`、`UNKNOWN`、激活未完成或激活见证不可证明，都必须拒绝。
 
-该端到端顺序是未来编排必须满足的不变量，并非当前 `VerifiedReadAuthority::verify` 已保证的属性。实读 `crates/memory-runtime/src/evidence_verify.rs:117-140` 仅比较三类证据彼此的 epoch，然后评估 ForgetFence state；它没有读取或比较持久化 policy-domain high-water。`crates/memory-authorization/src/epoch_registry.rs:89-94` 明确声明 `PermissionEpochRegistry` 仅为进程内模型，不是持久化授权权威。此外，`crates/memory-runtime/src/evidence.rs:69-93` 表明 `ForgetFenceEvidence::issue` 会先评估 effective fence，可能在 `verify` 被调用前就因 Active/Unknown 而拒绝。因此 epoch-first MUST 在整个流水线强制执行：持久化 high-water/连续性校验 → `ForgetFenceEvidence::issue` → `VerifiedReadAuthority::verify`（包括其证据相等性与 fence 检查）→ D 恢复门控。当前 verifier 内部先比较证据 epoch 再检查 fence，并不能单独闭合此缺口。该确定性顺序 MUST NOT 对外暴露为资源存在性或 cursor 侧信道。
+该端到端顺序是未来必需的编排不变量，不是当前校验器已保证的属性。`VerifiedReadAuthority::verify` 只把三个证据 epoch 互相比较，然后评估围栏状态，并不读取或比对持久化策略域高水位；`PermissionEpochRegistry` 被明确定义为进程内、且不是持久授权权威；并且 `ForgetFenceEvidence::issue` 会评估生效围栏，可能在 `verify` 被调用之前就拒绝 `Active`/`Unknown`。因此 epoch 优先必须在整条流水线上强制：持久高水位与连续性检查 → 证据签发 → F 校验（含其证据相等性与围栏检查）→ D 恢复门控。该顺序 MUST NOT 作为资源存在性或游标侧信道被暴露。
 
-| 场景 | 内部决策 | 必须分类 | 公开结果 |
+| 场景 | 内部决策 | 必需分类 | 公开结果 |
 |---|---|---|---|
-| PermissionEpoch 低于绑定 fence/commit epoch | 在 fence 或 storage 枚举前拒绝 | EPOCH_EXPIRED | 通用受保护读取拒绝 |
-| PermissionEpoch 不相等，但请求并非严格低于另外两个证据 epoch | 在 fence 或 storage 枚举前拒绝 | PERMISSION_EPOCH_MISMATCH | 通用受保护读取拒绝 |
-| 权威 PermissionEpoch high-water 不可用、有 gap，或无法在本契约规定的固定 PermissionEpoch 同步限制内完成重放 | 拒绝；不回退缓存 | PERMISSION_EPOCH_UNAVAILABLE | 通用 unavailable/denied；无数据 |
-| ForgetFence 为 Active | 证据签发或 F 验证时拒绝 | FORGET_FENCE_ACTIVE / FenceBlocked | 通用受保护读取拒绝 |
-| ForgetFence 为 Completed、Unknown 或不可用 | 拒绝；仅 Inactive 可准入 | FORGET_FENCE_UNKNOWN 或 FENCE_AUTHORITY_UNAVAILABLE | 通用受保护读取拒绝 |
-| 恢复状态为 RESTORE_FENCED | D 在 commit-log 访问前拒绝 | RESTORE_FENCED | 通用 unavailable/denied；无数据 |
-| 恢复状态 UNKNOWN、缺失、损坏、过期或不可读 | D 在 commit-log 访问前拒绝 | RESTORE_GATE_UNAVAILABLE | 通用 unavailable/denied；无数据 |
-| 三类条件同时存在 | epoch 拒绝优先；F 停止，D 不会进入 | EPOCH_EXPIRED 或 PERMISSION_EPOCH_MISMATCH | 相同通用受保护读取拒绝 |
-| epoch 当前有效，ForgetFence 阻塞，且恢复也 fenced | ForgetFence 拒绝优先；D 不会进入 | FORGET_FENCE_ACTIVE / FenceBlocked | 相同通用受保护读取拒绝 |
-| epoch 当前、ForgetFence Inactive，但恢复 fenced | D 在枚举前拒绝 | RESTORE_FENCED | 相同通用 unavailable/denied |
+| PermissionEpoch 低于绑定的围栏或 commit epoch | 在围栏评估或 storage 枚举之前拒绝 | `EPOCH_EXPIRED` | 通用受保护读取拒绝 |
+| 各 epoch 不同，但请求并非严格早于另外两个证据 epoch | 在围栏评估或 storage 枚举之前拒绝 | `PERMISSION_EPOCH_MISMATCH` | 通用受保护读取拒绝 |
+| 权威高水位不可用、存在缺口，或在固定同步限值内无法重放 | 拒绝；无缓存回退 | `PERMISSION_EPOCH_UNAVAILABLE` | 通用不可用/拒绝结果；无数据 |
+| ForgetFence 为 `Active` | 在证据签发或 F 校验处拒绝 | `FORGET_FENCE_ACTIVE` / `FenceBlocked` | 通用受保护读取拒绝 |
+| ForgetFence 为 `Completed`、`Unknown` 或不可用 | 拒绝；只有 `Inactive` 可准入 | `FORGET_FENCE_UNKNOWN` 或 `FENCE_AUTHORITY_UNAVAILABLE` | 通用受保护读取拒绝 |
+| 恢复状态为 `RESTORE_FENCED` | 在 D 中、commit-log 访问之前拒绝 | `RESTORE_FENCED` | 通用不可用/拒绝结果；无数据 |
+| 恢复状态为 `UNKNOWN`、缺失、损坏、过期或不可读 | 在 D 中、commit-log 访问之前拒绝 | `RESTORE_GATE_UNAVAILABLE` | 通用不可用/拒绝结果；无数据 |
+| 三类条件同时存在 | epoch 拒绝优先；F 在围栏评估前停止，D 不被进入 | `EPOCH_EXPIRED` 或 `PERMISSION_EPOCH_MISMATCH` | 同一通用受保护读取拒绝 |
+| epoch 当前、ForgetFence 阻塞且恢复处于围栏态 | ForgetFence 拒绝优先；D 不被进入 | `FORGET_FENCE_ACTIVE` / `FenceBlocked` | 同一通用受保护读取拒绝 |
+| epoch 当前且 ForgetFence 为 `Inactive`，但恢复处于围栏态 | D 在枚举之前拒绝 | `RESTORE_FENCED` | 同一通用不可用/拒绝结果 |
 
-任何拒绝响应均 MUST NOT 包含：
-- 任何 ChangeRecord 或部分累积列表；
-- next_cursor、previous cursor、commit sequence、页计数或 cursor 派生布尔值；
-- resource ID、tenant 是否存在、memory/version 是否存在、scope 元数据、restore generation 或 fence 元数据；
-- 能揭示受保护资源或 fence 是否存在的不同响应结构。
+任何拒绝响应 MUST NOT 包含：任何 `ChangeRecord` 或已部分累积的列表；`next_cursor`、先前游标、commit 序列、页数或由游标推导的布尔值；资源标识符、tenant 存在性、记忆/版本存在性、scope 元数据、恢复代次或围栏元数据；也不得包含会泄露哪个受保护资源或围栏存在的、彼此不同的响应形态。
 
-公开映射 MUST 保留 mcp-transport-and-memory-read-contract.md 中既有 JSON-RPC/tool 错误层级区分：受保护读取拒绝属于 tool execution result，而不是 JSON-RPC Invalid Params。公开响应 MUST NOT 把 Unauthorized 转成 NotFound，或暗示已权威确认资源不存在。
+公开映射必须保持 `mcp-transport-and-memory-read-contract.md` 中的 JSON-RPC/工具错误分层：受保护读取拒绝是工具执行结果，而不是 JSON-RPC Invalid Params，且响应 MUST NOT 把 Unauthorized 变成 NotFound 或暗示缺席资源已被权威确立。
 
 ## 7. 错误、审计与可观测性契约
 
 ### 内部错误分类
 
-实现 MUST 在可信边界保留类型化内部分类：
-- EPOCH_EXPIRED、PERMISSION_EPOCH_MISMATCH、PERMISSION_EPOCH_UNAVAILABLE；
-- FORGET_FENCE_ACTIVE、FORGET_FENCE_UNKNOWN、FENCE_AUTHORITY_UNAVAILABLE；
-- RESTORE_FENCED、RESTORE_GATE_UNAVAILABLE；
-- VERIFIED_READ_EVIDENCE_MISSING、VERIFIED_READ_BINDING_MISMATCH；
-- CANONICAL_COMMIT_BEHIND_FENCE、STORAGE_TRANSACTION_UNAVAILABLE。
+实现必须在受信边界保留类型化内部类别：`EPOCH_EXPIRED`、`PERMISSION_EPOCH_MISMATCH`、`PERMISSION_EPOCH_UNAVAILABLE`；`FORGET_FENCE_ACTIVE`、`FORGET_FENCE_UNKNOWN`、`FENCE_AUTHORITY_UNAVAILABLE`；`RESTORE_FENCED`、`RESTORE_GATE_UNAVAILABLE`；`VERIFIED_READ_EVIDENCE_MISSING`、`VERIFIED_READ_BINDING_MISMATCH`；`CANONICAL_COMMIT_BEHIND_FENCE`、`STORAGE_TRANSACTION_UNAVAILABLE`。
 
-前两类 epoch/fence 错误在适用时映射到现有 EvidenceVerificationError 分类（EpochExpired、PermissionEpochMismatch、FenceBlocked、UnknownField）。RESTORE_FENCED 和 RESTORE_GATE_UNAVAILABLE 是拟议的 storage 分类，当前 StorageError enum 中并不存在。实现 MUST NOT 声称这些新 storage variant 已经存在。
+epoch 与围栏类别在适用处映射到既有 `EvidenceVerificationError` 类别（`EpochExpired`、`PermissionEpochMismatch`、`FenceBlocked`、`UnknownField`）。`RESTORE_FENCED` 与 `RESTORE_GATE_UNAVAILABLE` 是拟议的 storage 分类，当前 `StorageError` 枚举中并不存在，实现 MUST NOT 声称这些新 storage 变体已存在。
 
-### 可信审计字段
+### 受信审计字段
 
-拒绝审计事件 SHOULD 包含：
-- request/trace correlation ID；
-- decision code 与确定性决策阶段；
-- component 与 contract version；
-- tenant/policy-domain 假名化引用；
-- principal 假名化引用（绝不包含凭据材料）；
-- observed 和 required PermissionEpoch；
-- observed Forget-fence generation/cursor 及规范化 fence state；
-- restore state 与 activation generation（若可知）；
-- 内部决策使用的 canonical commit cursor；
-- transaction/admission-boundary ID；
-- timestamp 与 outcome。
+拒绝审计事件应包含：请求/追踪关联 ID；决策码与确定性决策阶段；组件与契约版本；tenant/策略域与 principal 的假名引用；观测到与要求的 `PermissionEpoch`；观测到的围栏代次/游标与归一化围栏状态；恢复状态与激活代次（若已知）；用于内部决策的 canonical commit 游标；事务/准入边界标识符；以及时间戳与结果。
 
-审计记录 MUST 按仓库审计策略追加写入或具有等价防篡改能力。MUST NOT 包含凭据、bearer token、cookie、原始 AuthorizationEvidence 载荷、记忆内容或未脱敏资源 ID。审计数据 MUST 保持内部属性，MUST NOT 复制到工具错误文本。
+审计记录必须依据仓库审计策略为追加写或等价的防篡改形式，且 MUST NOT 包含凭据、bearer 令牌、cookie、原始 `AuthorizationEvidence` 载荷、记忆内容或未脱敏的资源标识符；审计数据必须保持内部，MUST NOT 被复制进工具错误文本。
 
-### 对外错误映射
+### 外部错误映射
 
-- 传输认证失败保持为认证/dispatch 拒绝，不暴露身份细节。
-- 证据不匹配和 ForgetFence 激活映射为现有非泄漏受保护读取拒绝类别（通常为 Unauthorized）。
-- RESTORE_FENCED 和恢复权威不可用映射为通用、非泄漏 unavailable/denied 结果；MUST NOT 暴露恢复阶段、参与方数量、anchor 或 cursor。
-- 所有内部分类均通过上述可信审计字段记录；不向调用方返回详细错误字符串。
-- JSON-RPC envelope 错误、工具参数错误、传输认证失败、授权拒绝、storage/runtime 失败必须保持为不同层级。错误层级 MUST NOT 仅因为读取被拒绝而被改写成 Invalid Params。
+- 传输认证失败仍是认证/分发拒绝，且不含身份细节。
+- 证据不匹配与活动的 ForgetFence 映射到既有非披露受保护读取拒绝类别（通常为 Unauthorized）。
+- `RESTORE_FENCED` 与恢复权威不可用映射为通用非披露不可用/拒绝结果，且 MUST NOT 暴露恢复阶段、参与者数量、锚点或游标。
+- 所有内部类别按上述受信审计字段记录，不向调用方返回任何详细错误字符串。
+- JSON-RPC 封装错误、工具参数错误、传输认证失败、授权拒绝与 storage/runtime 失败必须保持为彼此独立的层；仅因读取被拒绝，错误层就 MUST NOT 被改写为 Invalid Params。
 
-## 8. 实施债务登记 — 解冻前保持冻结
+## 8. 实现债务 — 冻结至单独解冻
 
-以下为必需的实施登记，不是已完成改动报告。本任务不修改任何 Rust 文件。每一项均保持 OPEN，待纯架构冻结解除后另行授权。
+以下为实现登记册，而非已完成改动报告。当前任务不修改任何 Rust 文件。每一行均为 OPEN，且在纯架构冻结解除后需要单独授权。
 
-| 债务 ID | 目标 crate/文件与已核实符号 | 解冻后所需改动 |
+| 债务 ID | 目标文件与已验证符号 | 解冻后所需改动 |
 |---|---|---|
-| D-3129-01 | crates/bmcp-server/src/transport_auth.rs — AuthenticatedTransportIdentity、from_verified_claims、TransportAuthenticator | 增加必选类型化 PermissionEpoch 和 AuthorizationEvidence 透传；拒绝缺失/不匹配；不得从原始 claims mint 证据。 |
-| D-3129-02 | crates/bmcp-server/src/composition.rs — ProductionMemoryReadComposition::open、handle_request | 将直接 SQLite read-port 生产组合替换为 runtime 所有的 verified-read 编排；注入 backend-neutral storage port。 |
-| D-3129-03 | crates/bmcp-server/src/sqlite_memory_read.rs — SqliteMemoryReadPort::search_candidates | 删除直接生产 list_changes 调用；改由 memory-runtime 路由。所有读取入口，包括 replay 和 limit=0 枚举，使用相同门控。 |
-| D-3129-04 | crates/memory-runtime/src/evidence_verify.rs — VerifiedReadAuthority::verify | 保留精确证据绑定；只暴露 storage-port handoff 所需的不可变已验证快照维度；保留 fail-closed 错误优先级。 |
-| D-3129-05 | crates/memory-runtime/src/evidence.rs、verified_read.rs — ForgetFenceEvidence、CommitEvidence、VerifiedReadAuthority | 将读取快照绑定到请求 principal/tenant/scope/operation/epoch/fence/commit 切面；防止旧证据复用和跨请求替换。 |
-| D-3129-06 | crates/memory-storage/src/lib.rs — StorageError 与 storage read port 契约 | 定义 backend-neutral verified-read handoff 形状和类型化恢复围栏拒绝；不得依赖 memory-runtime 或形成 crate 循环。 |
-| D-3129-07 | crates/memory-storage-sqlite/src/lib.rs — SqliteMemoryStorage::list_changes | 增加同事务恢复准入、high-water 复核、页面原子缓冲，以及每条快速/查询路径之前的 ensure_restore_activated()。 |
-| D-3129-08 | crates/memory-storage-sqlite/src/restore_gate.rs — bind_restore_anchor、validate_live_authority_for_restore、restore_backup_with_authenticated_gate | 增加持久化权威 RESTORE_FENCED/READ_ACTIVE 状态与 activation witness，集成现有防回滚 anchor 检查；恢复失败时保持 fenced。 |
-| D-3129-09 | crates/bmcp-server/src/memory_read.rs — MemoryReadPortError、tool_error_text | 将内部拒绝映射为不泄漏的稳定工具结果，同时保留错误层级区分。 |
-| D-3129-10 | crates/memory-authorization/src/epoch_registry.rs 与 crates/memory-authorization/src/forget_fence.rs — PermissionEpochRegistry、ForgetFenceState | PermissionEpoch 持久化 high-water、连续性与 ForgetFence 当前性均由本契约定义；不得将 #3101 作为权威来源，也不得将 #3114 作为 fence-currentness 的规范所有者。 |
+| D-3129-01 | `bmcp-server/transport_auth.rs` — `AuthenticatedTransportIdentity`、`from_verified_claims`、`TransportAuthenticator` | 增加必需的、类型化的 PermissionEpoch 与 AuthorizationEvidence 透传；拒绝缺失或不匹配值；绝不由原始声明铸造证据。 |
+| D-3129-02 | `bmcp-server/composition.rs` — `ProductionMemoryReadComposition::open`、`handle_request` | 用 runtime 拥有的已验证读取编排与注入的后端中立 storage 端口，替换直接的 SQLite 读取端口生产组装。 |
+| D-3129-03 | `bmcp-server/sqlite_memory_read.rs` — `SqliteMemoryReadPort::search_candidates`、`read_verified` | 从 BMCP 读取处理器中移除直接的生产 `list_changes`、`read_memory`、`read_revision`、`read_content_trust` 调用；把所有读取路由到 memory-runtime，并让回放与零 limit 枚举走同一门控。 |
+| D-3129-04 | `memory-runtime/evidence_verify.rs` — `VerifiedReadAuthority::verify` | 保持精确证据绑定；只暴露 storage 端口交接所需的不可变已验证快照维度；保留 fail-closed 错误优先级。 |
+| D-3129-05 | `memory-runtime/evidence.rs`、`verified_read.rs` — `ForgetFenceEvidence`、`CommitEvidence`、`VerifiedReadAuthority` | 把读取快照绑定到请求的 principal/tenant/scope/operation/epoch/fence/commit 截断；防止陈旧证据复用与跨请求替换。 |
+| D-3129-06 | `memory-storage/lib.rs` — `StorageError` 与 storage 读取端口契约 | 定义后端中立的已验证读取交接形态与类型化恢复围栏拒绝，且不导入 memory-runtime、不造成 crate 环。 |
+| D-3129-07 | `memory-storage-sqlite/lib.rs` — `SqliteMemoryStorage::list_changes` | 增加同事务恢复准入、高水位重检、原子页缓冲，并在每条快速或查询路径之前调用 `ensure_restore_activated()`。 |
+| D-3129-08 | `memory-storage-sqlite/restore_gate.rs` — `bind_restore_anchor`、`validate_live_authority_for_restore`、`restore_backup_with_authenticated_gate` | 增加持久权威的 `RESTORE_FENCED`/`READ_ACTIVE` 状态与激活见证，并与既有防回滚锚点检查集成；失败的恢复保持围栏态。 |
+| D-3129-09 | `bmcp-server/memory_read.rs` — `MemoryReadPortError`、`tool_error_text` | 把内部拒绝映射为非披露的稳定工具结果，同时保持错误分层。 |
+| D-3129-10 | `memory-authorization/epoch_registry.rs`、`memory-authorization/forget_fence.rs` — `PermissionEpochRegistry`、`ForgetFenceState` | 在读取准入截断点集成契约定义的权威高水位与围栏当前性检查；无陈旧缓存回退。 |
+| D-3129-11 | 持久化授权权威边界；`PolicyDomain` 与进程内 `PermissionEpochRegistry` | 以已认证 `(policy_domain, issuer)` 为键定义并集成持久高水位与连续性接口；校验精确域绑定、连续失效序列、单调 epoch/高水位；缺口与不可用时 fail closed。该持久检查是第一读取准入阶段，且必须先于围栏证据签发。 |
+| D-3129-12 | `memory-runtime/evidence.rs` — `ForgetFenceEvidence::issue` | 重排流水线，使持久高水位在调用该方法之前得到证明；防止 `Active`/`Unknown` 围栏短路优先于过期 epoch；使前提在结构上强制，或显式传入不可变的 epoch 当前性证明。 |
+| D-3129-13 | `bmcp-server/sqlite_memory_read.rs` — `SqliteMemoryReadPort::read_verified` | 让内容读取走与 `list_changes` 相同的 H → F → D 门控；把 `MemoryReadVersion`/`MemoryReadAggregate` 绑定到 `FenceOperation::Read`；在 `read_memory`、`read_revision`、`read_content_trust` 之前门控，并把所有读取保持在单一事务快照内。 |
 
-| D-3129-11 | 持久化授权权威边界；`crates/memory-authorization/src/epoch_registry.rs:14-30` 的 `PolicyDomain` 与 :89-94 的进程内 `PermissionEpochRegistry` | 定义/集成以认证 `(policy_domain, issuer)` 为键的持久化 high-water 与连续性接口；验证精确域绑定、连续 invalidation sequence、epoch/high-water 单调性，并在 gap/不可用时 fail-closed。该持久化检查是读取准入第一阶段，MUST 先于 fence evidence 签发。 |
-| D-3129-12 | `crates/memory-runtime/src/evidence.rs:69-93` — `ForgetFenceEvidence::issue` | 重排完整流水线，确保调用本方法前已证明持久化 PermissionEpoch high-water；防止 Active/Unknown fence 短路优先于过期 epoch。通过结构强制前置条件，或显式传入不可变的 epoch-currentness proof。 |
-| D-3129-13 | `crates/bmcp-server/src/sqlite_memory_read.rs:232-272` — `SqliteMemoryReadPort::read_verified` | 将内容读取路由到与 `list_changes` 相同的 H → F → D 门控；将 `MemoryReadVersion` / `MemoryReadAggregate` 绑定到 `FenceOperation::Read`；在 `read_memory`、`read_revision`、`read_content_trust` 前门控，并在同一事务快照中完成全部读取。 |
-
-本 PR 不得将任何一项标记为 implemented、verified 或 closed。
+本文档 PR 不得把任何一行标记为已实现、已验证或已关闭。
 
 ## 9. 解冻后验证矩阵
 
-实现 PR MUST 为下列每一项增加测试。仅有单元测试不足以证明事务竞态；所需集成测试必须使用独立 SQLite 连接或等价并发 actor。
+实现 PR 必须为下表每一行增加测试。仅单元测试不足以覆盖事务竞态；所需集成测试必须使用独立 SQLite 连接或等价的并发参与者。
 
-| 测试 ID | 必需设置 | 必需断言 |
+| 测试 ID | 必需环境 | 必需断言 |
 |---|---|---|
-| V-01 | 传输身份缺少 PermissionEpoch | 在任何 storage 调用前拒绝请求。 |
-| V-02 | 缺少 AuthorizationEvidence | 拒绝请求；不得合成/默认证据。 |
-| V-03 | identity principal 或 tenant 与 AuthorizationEvidence 不同 | binding mismatch；不调用 storage。 |
-| V-04 | identity epoch 与 AuthorizationEvidence epoch 不同 | binding mismatch；不调用 storage。 |
-| V-05 | authorization、fence、commit evidence epoch 过期/不匹配 | 按确定性规则返回 EpochExpired 或 PermissionEpochMismatch；epoch 拒绝后不继续 fence/storage 查询。 |
-| V-06 | #3101 撤销流存在 gap 或 authority provider 不可用 | 受保护读取 fail-closed；不使用旧缓存；保持 policy-domain 隔离。 |
-| V-07 | ForgetFence Active | FenceBlocked；不执行 list_changes 查询，无 page/cursor。 |
-| V-08 | ForgetFence Completed、Unknown 或不可用 | 拒绝；仅 Inactive 接受。 |
-| V-09 | commit cursor 为零或落后于 observed fence | 拒绝；无数据或 cursor。 |
-| V-10 | 恢复状态 RESTORE_FENCED | storage 返回内部 RESTORE_FENCED；不访问 commit_log 语句/行；无 checkpoint/cursor。 |
-| V-11 | 恢复状态缺失、损坏、UNKNOWN 或不可读 | 以 RESTORE_GATE_UNAVAILABLE fail-closed。 |
-| V-12 | limit=0，且 epoch 过期、fence 激活或 RESTORE_FENCED | 仍执行门控；拒绝时不回显调用方 cursor。 |
-| V-13 | F 验证与 D 准入之间并发激活恢复围栏 | D 检测/串行化转换；无旧读取越过围栏。 |
-| V-14 | list_changes 期间激活恢复围栏 | 激活与读取串行化；读取要么完整发生在围栏前，要么整体拒绝，绝不部分可见。 |
-| V-15 | 已缓冲部分行后出现行解码/scope/schema 错误 | 丢弃整页；next_cursor 不存在。 |
-| V-16 | PermissionEpoch、ForgetFence、RESTORE_FENCED 同时失败 | 内部按 epoch-first 分类；公开响应通用；无数据/cursor/元数据。 |
-| V-17 | 两个 tenant 并发执行 Read/Forget/Replay | 不混用跨 tenant 证据、epoch、fence 或 cursor；符合 #3114。 |
-| V-18 | Replay 调用所有生产枚举入口 | 没有 replay 路径绕过 F 或 D 门控。 |
-| V-19 | 认证恢复在 activation witness 提交前中断 | 重启后状态仍为 RESTORE_FENCED。 |
-| V-20 | restore anchor 或 live high-water 回退 | 拒绝激活；读取保持 fenced。 |
-| V-21 | 每条负向路径发出审计事件 | 内部必需字段完整；无凭据/内容/原始资源 ID；公开响应不泄漏。 |
-| V-22 | transport、JSON-RPC、tool、runtime、storage 边界错误映射 | 错误层级保持区分；受保护拒绝不变成 Invalid Params 或泄漏存在性的 NotFound。 |
-
-| V-23 | AuthorizationEvidence、ForgetFenceEvidence、CommitEvidence 的 epoch 彼此相等，但低于持久化 high-water；ForgetFence 为 Active 和/或恢复为 RESTORE_FENCED | 持久化 epoch-first 检查必须在 `ForgetFenceEvidence::issue`、`VerifiedReadAuthority::verify` 的 fence-state 评估及 D 恢复准入前以过期拒绝；不得观察到 fence/restore/data 结果。 |
-| V-24 | 三类证据 epoch 彼此相等但相对持久化 high-water 已过期；ForgetFence 为 Unknown 或其 authority 不可用 | 首先由持久化 PermissionEpoch 阶段拒绝；不得让 `ForgetFenceEvidence::issue` 的 FenceUnknown/FenceUnavailable 抢先于 epoch 结果。 |
-| V-25 | `read_verified` 请求的 permission_epoch 过期或不匹配，包括三类证据彼此相等但相对持久化 high-water 已过期 | 在任何内容读取前拒绝；不得调用 `read_memory`、`read_revision` 或 `read_content_trust`，也不得返回响应 metadata。 |
-| V-26 | `read_verified` 遇到 ForgetFence Active、Unknown、Completed 或不可用 | 经 verified authority fail-closed；不得泄漏 content/trust/provenance 或部分响应。 |
-| V-27 | `read_verified` 遇到 RESTORE_FENCED、恢复状态缺失/损坏/UNKNOWN 或 activation witness 无效 | 同一事务恢复门控必须在首次内容读取前拒绝；content/trust/provenance/metadata 零泄漏。 |
-| V-28 | F 验证与 `read_verified` 内容读取之间或读取期间并发激活恢复围栏 | 事务/串行化边界确保读取完整排在激活前，或整体拒绝；拒绝时不得泄漏 content、trust、taint、provenance、candidate ID 或部分响应。 |
-| V-29 | 将 PermissionEpochAdmissionGate shared lease 获取延迟至超过 250 ms，或使经过认证的 policy-domain/issuer high-water 无法证明。要求在 ForgetFenceAdmissionGate shared admission、F 验证或任何 storage 访问之前拒绝。 | 获取操作 MUST 在 250 ms 内终止。不得获取 ForgetFence lease，不得执行 storage 操作或 F 验证。所有缓冲响应状态必须不存在。不得对外暴露任何内容、部分响应、cursor、provenance、trust metadata 或其他受保护元数据。 |
-| V-30 | 保持既有 shared reader 处于活动状态，同时由协调撤销或激活操作请求所需权威的 exclusive admission，并阻止 exclusive 获取在 2 秒内完成。 | Exclusive 获取 MUST 在 2 秒内终止并被拒绝。新 generation 不得成为权威状态，不得报告激活成功。既有 reader 必须完成有效发布，或中止并丢弃响应。不得暴露部分激活、部分响应、cursor 或受保护元数据。 |
-| V-31 | 分别注入以下任一场景：PermissionEpochAdmissionGate、ForgetFenceAdmissionGate 或 RestoreAdmissionGate 的 shared lease 续租失败，或三个 shared lease 中任意一个在最终响应发布前过期。每个权威均须作为独立故障场景进行测试。 | 每种场景下，受保护读取 MUST 整体中止。所有已缓冲行和已构建响应 MUST 被丢弃。原子 publication-and-release MUST NOT 提交。不得发布或对外暴露任何响应或部分响应、内容、cursor、candidate identifier、provenance、trust metadata 或其他受保护元数据。 |
-| V-32 | 使 shared lease 释放或原子 publication-and-release 操作失败，包括 lease 所有权无效，或者释放确认缺失、无效或失败。 | 最终发布 MUST 被拒绝。不得记录成功发布。所有缓冲数据和响应元数据 MUST 被丢弃。任何内容、部分页面、cursor、provenance、trust metadata 或其他受保护元数据均不得对外可见。释放失败 MUST NOT 被视为发布成功。 |
-| V-33 | 使受保护读取超过 2 秒端到端期限，覆盖 storage 工作、lease 续租、响应构建和最终响应发布。 | 操作 MUST 在 2 秒期限内终止并中止发布。不得发布任何响应，包括部分缓冲内容、cursor、candidate identifier、provenance、trust metadata 或其他受保护元数据。任何超时或取消路径 MUST NOT 绕过任一准入门。 |
-| V-34 | 对成功的 lease 生命周期转换和拒绝路径生成可信审计记录。分别尝试未经授权地修改、删除、截断及重新排序持久化审计记录。 | 追加式或等效防篡改验证 MUST 检测每一次未经授权的修改尝试。必需审计事件保持可验证且顺序正确。审计记录不得包含凭据、bearer token、cookie、原始 AuthorizationEvidence、memory content 或未脱敏资源标识符。审计失败 MUST NOT 导致受保护内容或 cursor 泄漏。 |
-| V-35 | 将 ForgetFenceAdmissionGate shared lease 获取延迟至超过 250 ms，或使其经过认证的 policy-domain/issuer generation 无法证明。此外，执行并发交错：受保护读取依次获取 PermissionEpochAdmissionGate → ForgetFenceAdmissionGate → RestoreAdmissionGate 的 shared lease，同时协调撤销、激活或恢复围栏安装操作请求所需权威的 exclusive lease。 | ForgetFence shared 获取 MUST 在 250 ms 内终止。获取失败时，必须在 F 验证或任何 storage 访问之前拒绝，且不得发布任何内容、部分页面、cursor、candidate identifier、provenance、trust metadata 或其他受保护元数据。并发执行 MUST 证明 shared 与 exclusive 操作均遵循相同的全局获取顺序 PermissionEpochAdmissionGate → ForgetFenceAdmissionGate → RestoreAdmissionGate；任何操作均不得逆序获取或持有权威，不得发生嵌套重入或交叉顺序获取。不得发生循环等待或死锁。所有已获取 lease 均 MUST 在每条退出路径中释放或中止。 |
+| V-01 | 传输身份缺少 PermissionEpoch | 在任何 storage 调用之前拒绝该请求。 |
+| V-02 | 缺少 AuthorizationEvidence | 拒绝该请求；不得合成或使用默认证据。 |
+| V-03 | 身份 principal 或 tenant 与证据不一致 | 绑定不匹配；无 storage 调用。 |
+| V-04 | 身份 epoch 与证据 epoch 不一致 | 绑定不匹配；无 storage 调用。 |
+| V-05 | 授权、围栏与 commit 证据携带过期或不匹配的 epoch | 按确定性规则得到 `EpochExpired` 或 `PermissionEpochMismatch`；epoch 拒绝之后无围栏或 storage 查询。 |
+| V-06 | 撤销流存在缺口，或权威提供方不可用 | 受保护读取 fail closed；不使用陈旧缓存；保持策略域隔离。 |
+| V-07 | ForgetFence 为 `Active` | `FenceBlocked`；无 `list_changes` 查询，无页或游标。 |
+| V-08 | ForgetFence 为 `Completed`、`Unknown` 或不可用 | 拒绝；只接受 `Inactive`。 |
+| V-09 | commit 游标为零或滞后于观测围栏 | 拒绝；无数据或游标。 |
+| V-10 | 恢复状态为 `RESTORE_FENCED` | 返回内部 `RESTORE_FENCED`；无 `commit_log` 语句或行访问；无检查点或游标。 |
+| V-11 | 恢复状态缺失、损坏、为 `UNKNOWN` 或不可读 | 以 `RESTORE_GATE_UNAVAILABLE` fail closed。 |
+| V-12 | `limit = 0` 且 epoch 过期、围栏激活或 `RESTORE_FENCED` | 门控仍执行；拒绝时不回显调用方提供的游标。 |
+| V-13 | 恢复围栏在 F 校验与 D 准入之间并发激活 | D 检测或串行化该转换；无陈旧读取跨越围栏。 |
+| V-14 | 恢复围栏在 `list_changes` 期间激活 | 激活与读取串行化；读取要么完全在围栏之前，要么完全被拒绝，绝不部分可见。 |
+| V-15 | 部分行已缓冲后发生行解码/scope/模式错误 | 整页丢弃；`next_cursor` 缺失。 |
+| V-16 | PermissionEpoch、ForgetFence 与 `RESTORE_FENCED` 同时失败 | 确定性 epoch 优先分类；通用公开响应；无数据、游标或元数据。 |
+| V-17 | 两个 tenant 并发发起 Read/Forget/Replay | 不混合跨 tenant 的证据、epoch、围栏或游标。 |
+| V-18 | Replay 调用每个生产枚举入口 | 任何回放路径都不得绕过 F 或 D 门控。 |
+| V-19 | 认证恢复在激活见证提交之前中断 | 重启后状态仍为 `RESTORE_FENCED`。 |
+| V-20 | 恢复锚点或活高水位回退 | 激活被拒绝；读取保持围栏态。 |
+| V-21 | 每条负向路径都产生审计事件 | 必需内部字段齐备；无凭据、内容或原始资源标识符；公开响应非披露。 |
+| V-22 | 跨传输、JSON-RPC、工具、runtime 与 storage 边界的错误映射 | 错误分层保持独立；任何拒绝都不得变成 Invalid Params 或泄露存在性的 NotFound。 |
+| V-23 | 证据 epoch 彼此相等但低于持久高水位，且 ForgetFence 为 `Active` 或处于 `RESTORE_FENCED` | 持久 epoch 优先检查在证据签发、F 围栏评估或 D 恢复准入之前以过期拒绝；无可观测的围栏、恢复或数据结果。 |
+| V-24 | 彼此相等的证据 epoch 相对持久高水位已过期，且围栏为 `Unknown` 或围栏权威不可用 | 先在持久 epoch 阶段拒绝；围栏分类不得优先于 epoch 结果。 |
+| V-25 | `read_verified` 的 permission epoch 过期或不匹配，包括相等但已过期的证据 epoch | 在任何内容读取之前拒绝；无 `read_memory`、`read_revision`、`read_content_trust` 调用，无响应元数据。 |
+| V-26 | `read_verified` 且 ForgetFence 为 `Active`、`Unknown`、`Completed` 或不可用 | 经已验证权威 fail closed；无内容、信任、来源或部分响应。 |
+| V-27 | `read_verified` 且为 `RESTORE_FENCED`、恢复状态缺失/损坏/`UNKNOWN`，或激活见证无效 | 同事务恢复门控在首次内容读取之前拒绝；内容、信任、来源与元数据零泄露。 |
+| V-28 | 恢复围栏在 F 校验与 `read_verified` 内容读取之间或期间并发激活 | 事务/串行化边界将该读取整体排序于激活之前或拒绝它；拒绝时无内容、信任、污染、来源、候选 ID 或部分响应逸出。 |
+| V-29 | 使 `PermissionEpochAdmissionGate` 共享租约获取延迟或失效超过 250 ms，或使已认证分区高水位不可证明 | 获取必须在 250 ms 内终止；不发生 ForgetFence 租约、F 校验或 storage 操作；无可观测的缓冲状态或受保护元数据。 |
+| V-30 | 在既有共享读者活跃时请求协同独占撤销或激活准入，并使独占获取无法在 2 秒内完成 | 独占获取必须在 2 秒内终止并被拒绝；新代次不得成为权威，激活不得被报告为成功；既有读者要么有效发布，要么中止并丢弃；不暴露部分激活或受保护元数据。 |
+| V-31 | 分别令三个权威之一的共享租约续租失败，或令任一共享租约在最终发布前过期 | 每种场景下读取都必须中止；所有缓冲行与已构造响应都被丢弃；原子发布并释放不得提交；不得发布或可观测任何内容。 |
+| V-32 | 令共享租约释放或原子发布并释放失败，包括租约归属无效或释放确认缺失/失败 | 最终发布必须被拒绝，不记录成功；所有缓冲数据与响应元数据都被丢弃；不得把释放失败当作有效发布。 |
+| V-33 | 使受保护读取超过 2 秒端到端期限，包括 storage 工作、续租、响应构造与最终发布 | 操作必须在 2 秒内终止并中止发布；任何超时或取消路径都不得绕过任何准入门控。 |
+| V-34 | 为租约生命周期转换与负向路径产生受信审计记录，并尝试未授权修改、删除、截断与重排 | 追加写或等价防篡改校验必须检测每一次未授权变动；必需事件保持可验证且有序；无凭据、令牌、cookie、原始证据、内容或未脱敏标识符；审计失败不得泄露内容或游标。 |
+| V-35 | 使 `ForgetFenceAdmissionGate` 共享获取延迟或失效超过 250 ms，或使其代次不可证明，同时令读取按全局顺序获取共享租约，并由协同撤销、激活或恢复围栏安装请求独占租约 | ForgetFence 获取必须在 250 ms 内终止；失败时在 F 校验或 storage 访问之前拒绝且零受保护输出；并发执行必须证明共享与独占保持同一全局顺序 `PermissionEpochAdmissionGate` → `ForgetFenceAdmissionGate` → `RestoreAdmissionGate`，无逆序、嵌套重入、跨序获取、循环等待或死锁，且每条退出路径上的租约都被释放或中止。 |
 
 ## 10. 验收标准与变更边界
 
-仅当以下条件全部成立时，本契约才算闭环：
+只有在以下各项全部保持成立时，本契约才算完整：
 
-1. 每个生产 BMCP 变更读取遵循 H → F → D；没有生产 BMCP composition 或 adapter 在 runtime 验证成功前调用 SqliteMemoryStorage::list_changes。
-2. AuthenticatedTransportIdentity 携带必选 PermissionEpoch 和原始类型化 AuthorizationEvidence，并与同一请求不可变绑定。
-3. F 通过 VerifiedReadAuthority::verify 验证 AuthorizationEvidence、ForgetFenceEvidence、CommitEvidence 后才准入 storage。
-4. D 在 list_changes 事务/准入边界内通过 ensure_restore_activated() 检查 RESTORE_FENCED，复核当前 high-water，并在失败时不产生部分页或 cursor。
-5. 三类负向条件及叠加状态遵循第 6 节确定性优先级，不泄漏资源/cursor/元数据侧信道。
-6. 本契约自身定义 PermissionEpoch 撤销流的持久化边界、同步与准入语义；#3101 仅作为追踪与兼容性示例保留，不拥有本契约的规范权威，也不是本契约的规范前提。#3114 仅作为并发 Forget/Read/Replay 语义的追踪与兼容性示例保留；本契约不取代该主单，也不以其批准或完成作为规范前提。
-7. 第 8 节实施债务必须另行授权、实现，并由第 9 节测试验证后，才允许升级实现状态。
-8. 本纯架构 PR 仅新增双语 counterpart 元数据声明的三个文档文件，不修改源码、CI、workflow、Issue 或任何既有契约。
-9. 按认证 policy-domain/issuer 分区键查询的持久化 PermissionEpoch high-water 与连续性检查是端到端准入第一阶段。它 MUST 在 `ForgetFenceEvidence::issue` 或任何 ForgetFence 评估之前完成；进程内 `PermissionEpochRegistry` 不具备权威性。
-10. `read_verified` 内容访问 MUST 使用实际的 `MemoryReadVersion` / `MemoryReadAggregate` 授权 operation 映射到 `FenceOperation::Read`，并遵循 H → F → D；`ensure_restore_activated()` / `RESTORE_FENCED` 门控 MUST 在同一事务快照中先于 `read_memory`、`read_revision`、`read_content_trust`，任何失败均零泄漏。
+1. 每一次生产 BMCP 变更列表读取都遵循 H → F → D；没有任何生产组装或适配器在未经成功 runtime 校验的情况下调用 `SqliteMemoryStorage::list_changes`。
+2. `AuthenticatedTransportIdentity` 携带必需的 `PermissionEpoch` 与原始类型化 `AuthorizationEvidence`，并不可变地绑定到同一请求。
+3. F 在 storage 准入之前经 `VerifiedReadAuthority::verify` 校验 `AuthorizationEvidence`、`ForgetFenceEvidence` 与 `CommitEvidence`。
+4. D 在 `list_changes` 事务/准入边界内经 `ensure_restore_activated()` 检查 `RESTORE_FENCED`，重检当前高水位维度，并在失败时不产生部分页或游标。
+5. 三类负向条件及其叠加状态遵循第 6 节的确定性优先级，且不泄露任何资源、游标或元数据侧信道。
+6. 本契约自身定义 PermissionEpoch 撤销流的持久化边界、同步与准入语义；Issue #3101 与 #3114 仅作为跟踪与兼容示例保留，二者在本契约下均不拥有规范权威。
+7. 第 8 节的实现债务经单独授权、实现，并通过第 9 节测试验证之后，任何实现状态才可升级。
+8. 本纯架构 PR 只改动其双语对照元数据所命名的三份文档文件，不改动任何源码、CI、工作流、Issue 或既有契约文件。
+9. 以已认证策略域/签发方分区为键的持久高水位与连续性检查是第一端到端准入阶段，必须在 `ForgetFenceEvidence::issue` 或任何 ForgetFence 评估之前完成；进程内 `PermissionEpochRegistry` 不是权威。
+10. `read_verified` 内容访问必须使用映射到 `FenceOperation::Read` 的实际 `MemoryReadVersion`/`MemoryReadAggregate` 操作，遵循 H → F → D；`ensure_restore_activated()` / `RESTORE_FENCED` 准入必须在同一事务快照内先于 `read_memory`、`read_revision` 与 `read_content_trust`，任何失败都零泄露。
