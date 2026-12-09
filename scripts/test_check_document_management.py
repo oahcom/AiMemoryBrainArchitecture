@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 443 executed and skipped test cases.
-EXPECTED_AGGREGATE = 443
+# Aggregate contract: 444 executed and skipped test cases.
+EXPECTED_AGGREGATE = 444
 
 
 def doc(body: str) -> str:
@@ -3055,7 +3055,7 @@ def run_historical_archive_p2() -> None:
         # inserting metadata into unclassified archives remain rejected.
         classified = root / "04-memory-compiler/phase-3.6-test.md"
         classified.parent.mkdir(parents=True, exist_ok=True)
-        classified.write_text(
+        classified_text = (
             "---\ndocument_metadata:\n  steward: \"Architecture Governance\"\n  domain: memory-compiler\n"
             "  role: design-specification\n  lifecycle:\n    approval:\n      decision_status: Approved\n"
             "      approver: \"Architecture Governance\"\n      decision_date: \"2026-12-01\"\n"
@@ -3063,281 +3063,162 @@ def run_historical_archive_p2() -> None:
             "      approval_scope:\n        type: Full-document\n      approval_applicability: Not-Applicable-To-Current-Version\n"
             "    evidence_verification:\n      verification_status: Unverified\n    usage_status: Active\n"
             "    modification_status: Pending-Reapproval\n  authority:\n    canonical_status: Non-Canonical\n"
-            "    canonical_conflict_status: None\n    normative_status: Informative\n---\n# Frozen body\n",
-            encoding="utf-8",
+            "    canonical_conflict_status: None\n    normative_status: Informative\n---\n# Frozen body\n"
         )
+        classified.write_text(classified_text, encoding="utf-8")
         _git(root, "add", "-A")
         _git(root, "commit", "-q", "-m", "add classified phase doc")
         base_classified = _git(root, "rev-parse", "HEAD")
 
+        def _commit_and_errors(base: str, msg: str) -> list[str]:
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", msg)
+            return gate.historical_archive_change_errors(root, base)
+
+        def _assert_frozen(label: str, filename: str, errors: list[str]) -> None:
+            record(
+                label,
+                any(filename in e and "DM-14 historical-archive content is frozen" in e for e in errors),
+                f"  errors: {errors}",
+            )
+
+        def _check_classified_mutation(label: str, new_text: str, msg: str) -> None:
+            _git(root, "reset", "--hard", base_classified)
+            classified.write_text(new_text, encoding="utf-8")
+            _assert_frozen(label, "phase-3.6-test.md", _commit_and_errors(base_classified, msg))
+
         classified.write_text(
-            classified.read_text(encoding="utf-8").replace("decision_status: Approved", "decision_status: Under-Review"),
+            classified_text.replace("decision_status: Approved", "decision_status: Under-Review"),
             encoding="utf-8",
         )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "metadata-only status retirement")
-        meta_only_errors = gate.historical_archive_change_errors(root, base_classified)
+        meta_only_errors = _commit_and_errors(base_classified, "metadata-only status retirement")
         record(
             "DM14-P2b metadata-only frontmatter update on classified archive passes freeze",
             not any("phase-3.6-test.md" in e for e in meta_only_errors),
             f"  errors: {meta_only_errors}",
         )
 
-        # A valid status retirement cannot be combined with a trailing
-        # frontmatter key, even when the resulting metadata still parses.
-        _git(root, "reset", "--hard", base_classified)
-        classified.write_text(
-            classified.read_text(encoding="utf-8").replace(
-                "decision_status: Approved\n",
-                "decision_status: Under-Review\n      forged_trailing_key: true\n",
-                1,
+        for label, mutated_text, msg in (
+            (
+                "DM14-P2b status retirement with trailing frontmatter key is rejected",
+                classified_text.replace("decision_status: Approved\n", "decision_status: Under-Review\n      forged_trailing_key: true\n", 1),
+                "retire status and append frontmatter key",
             ),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "retire status and append frontmatter key")
-        trailing_key_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
-            "DM14-P2b status retirement with trailing frontmatter key is rejected",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in trailing_key_errors),
-            f"  errors: {trailing_key_errors}",
-        )
-
-        # YAML treats an inline comment as trivia; the retirement exception
-        # must nevertheless reject it as non-canonical source syntax.
-        _git(root, "reset", "--hard", base_classified)
-        classified.write_text(
-            classified.read_text(encoding="utf-8").replace(
-                "decision_status: Approved",
-                "decision_status: Under-Review  # forged inline comment",
-                1,
+            (
+                "DM14-P2b decision_status inline comment injection is rejected",
+                classified_text.replace("decision_status: Approved", "decision_status: Under-Review  # forged inline comment", 1),
+                "retire status with inline comment",
             ),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "retire status with inline comment")
-        inline_comment_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
-            "DM14-P2b decision_status inline comment injection is rejected",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in inline_comment_errors),
-            f"  errors: {inline_comment_errors}",
-        )
+            (
+                "DM14-P2b inconsistent indentation on decision_status retirement is rejected",
+                classified_text.replace("      decision_status: Approved", "       decision_status: Under-Review", 1),
+                "retire status with inconsistent indentation",
+            ),
+            (
+                "DM14-P2b uncontrolled frontmatter prefix injection is rejected",
+                classified_text.replace("---\ndocument_metadata:", "---\ninjected_note: forged\ndocument_metadata:", 1),
+                "inject uncontrolled frontmatter prefix",
+            ),
+            (
+                "DM14-P2b malformed frontmatter on classified archive fails closed",
+                "---\ndocument_metadata:\n  broken line without colon\n---\n# Frozen body\n",
+                "corrupt frontmatter",
+            ),
+            (
+                "DM14-P2b partial/incomplete metadata on classified archive fails closed",
+                "---\ndocument_metadata:\n  domain: memory-compiler\n  role: design-specification\n---\n# Frozen body\n",
+                "partial metadata on archive",
+            ),
+            (
+                "DM14-P2b comment injection inside metadata block is rejected",
+                classified_text.replace("decision_status: Approved", "decision_status: Under-Review\n      # forged comment"),
+                "inject comment during retirement",
+            ),
+            (
+                "DM14-P2b non-decision_status metadata mutation is rejected",
+                classified_text.replace("normative_status: Informative", "normative_status: Normative"),
+                "mutate normative_status",
+            ),
+        ):
+            _check_classified_mutation(label, mutated_text, msg)
 
-        _git(root, "reset", "--hard", base_classified)
-
-        classified.write_text(
-            classified.read_text(encoding="utf-8") + "body mutation\n",
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "body mutation on classified archive")
-        body_mut_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
+        _check_classified_mutation(
             "DM14-P2b body edit on classified archive remains rejected by freeze",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in body_mut_errors),
-            f"  errors: {body_mut_errors}",
+            classified_text + "body mutation\n",
+            "body mutation on classified archive",
         )
 
         # Working-tree revert must not mask a committed HEAD body mutation.
-        classified.write_text(
-            classified.read_text(encoding="utf-8").replace("body mutation\n", ""),
-            encoding="utf-8",
-        )
-        masked_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
+        classified.write_text(classified_text, encoding="utf-8")
+        _assert_frozen(
             "DM14-P2b HEAD body edit cannot be masked by clean working tree",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in masked_errors),
-            f"  errors: {masked_errors}",
-        )
-
-        # Uncontrolled frontmatter prefix injection before document_metadata must be rejected.
-        _git(root, "reset", "--hard", base_classified)
-        classified.write_text(
-            classified.read_text(encoding="utf-8").replace("---\ndocument_metadata:", "---\ninjected_note: forged\ndocument_metadata:", 1),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "inject uncontrolled frontmatter prefix")
-        prefix_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
-            "DM14-P2b uncontrolled frontmatter prefix injection is rejected",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in prefix_errors),
-            f"  errors: {prefix_errors}",
-        )
-
-        # Corrupted frontmatter (ParseError) fails closed.
-        _git(root, "reset", "--hard", base_classified)
-        classified.write_text("---\ndocument_metadata:\n  broken line without colon\n---\n# Frozen body\n", encoding="utf-8")
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "corrupt frontmatter")
-        parse_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
-            "DM14-P2b malformed frontmatter on classified archive fails closed",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in parse_errors),
-            f"  errors: {parse_errors}",
+            "phase-3.6-test.md",
+            gate.historical_archive_change_errors(root, base_classified),
         )
 
         # Inserting metadata into an unclassified historical archive remains rejected.
+        _git(root, "reset", "--hard", base_classified)
         unclassified = root / "04-memory-compiler/phase-1-unclassified.md"
         unclassified.write_text("# Raw historical evidence\n", encoding="utf-8")
         _git(root, "add", "-A")
         _git(root, "commit", "-q", "-m", "add unclassified archive")
         base_unclassified = _git(root, "rev-parse", "HEAD")
         unclassified.write_text(
-            "---\ndocument_metadata:\n  steward: \"Architecture Governance\"\n  domain: memory-compiler\n"
-            "  role: design-specification\n  lifecycle:\n    approval:\n      decision_status: Draft\n"
-            "    evidence_verification:\n      verification_status: Unverified\n    usage_status: Active\n"
-            "    modification_status: Unchanged\n  authority:\n    canonical_status: Non-Canonical\n"
-            "    canonical_conflict_status: None\n    normative_status: Informative\n---\n# Raw historical evidence\n",
+            classified_text.replace("decision_status: Approved", "decision_status: Draft"),
             encoding="utf-8",
         )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "insert metadata into unclassified archive")
-        uncl_errors = gate.historical_archive_change_errors(root, base_unclassified)
-        record(
+        _assert_frozen(
             "DM14-P2b inserting metadata into unclassified archive remains rejected",
-            any("phase-1-unclassified.md" in e and "DM-14 historical-archive content is frozen" in e for e in uncl_errors),
-            f"  errors: {uncl_errors}",
-        )
-
-        # Partial / incomplete metadata on classified archive must fail closed.
-        _git(root, "reset", "--hard", base_classified)
-        classified.write_text(
-            "---\ndocument_metadata:\n  domain: memory-compiler\n  role: design-specification\n---\n# Frozen body\n",
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "partial metadata on archive")
-        partial_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
-            "DM14-P2b partial/incomplete metadata on classified archive fails closed",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in partial_errors),
-            f"  errors: {partial_errors}",
+            "phase-1-unclassified.md",
+            _commit_and_errors(base_unclassified, "insert metadata into unclassified archive"),
         )
 
         # Deleting a classified historical archive must fail closed.
         _git(root, "reset", "--hard", base_classified)
         classified.unlink()
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "delete classified archive")
-        del_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
+        _assert_frozen(
             "DM14-P2b deleting classified archive remains rejected by freeze",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in del_errors),
-            f"  errors: {del_errors}",
+            "phase-3.6-test.md",
+            _commit_and_errors(base_classified, "delete classified archive"),
         )
 
         # Renaming a classified historical archive must fail closed.
         _git(root, "reset", "--hard", base_classified)
-        renamed = root / "04-memory-compiler/phase-3.6-test-renamed.md"
-        classified.rename(renamed)
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "rename classified archive")
-        ren_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
+        classified.rename(root / "04-memory-compiler/phase-3.6-test-renamed.md")
+        _assert_frozen(
             "DM14-P2b renaming classified archive remains rejected by freeze",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in ren_errors),
-            f"  errors: {ren_errors}",
+            "phase-3.6-test.md",
+            _commit_and_errors(base_classified, "rename classified archive"),
         )
 
-        # Invalid enum in merge-base metadata must fail closed.
-        _git(root, "reset", "--hard", base_classified)
-        bad_enum = root / "04-memory-compiler/phase-3.6-bad-enum.md"
-        bad_enum.write_text(
-            classified.read_text(encoding="utf-8").replace("usage_status: Active", "usage_status: InvalidEnum", 1),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "add bad-enum archive")
-        base_bad_enum = _git(root, "rev-parse", "HEAD")
-        bad_enum.write_text(
-            classified.read_text(encoding="utf-8").replace("decision_status: Approved", "decision_status: Under-Review", 1),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "try replacing bad-enum base metadata")
-        bad_enum_errors = gate.historical_archive_change_errors(root, base_bad_enum)
-        record(
-            "DM14-P2b invalid enum in merge-base metadata fails closed",
-            any("phase-3.6-bad-enum.md" in e and "DM-14 historical-archive content is frozen" in e for e in bad_enum_errors),
-            f"  errors: {bad_enum_errors}",
-        )
-
-        # Unknown key in merge-base metadata must fail closed.
-        _git(root, "reset", "--hard", base_classified)
-        bad_key = root / "04-memory-compiler/phase-3.6-bad-key.md"
-        bad_key.write_text(
-            classified.read_text(encoding="utf-8").replace("domain: memory-compiler", "domain: memory-compiler\n  forged_key: true", 1),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "add unknown-key archive")
-        base_bad_key = _git(root, "rev-parse", "HEAD")
-        bad_key.write_text(
-            classified.read_text(encoding="utf-8").replace("decision_status: Approved", "decision_status: Under-Review", 1),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "try replacing unknown-key base metadata")
-        bad_key_errors = gate.historical_archive_change_errors(root, base_bad_key)
-        record(
-            "DM14-P2b unknown key in merge-base metadata fails closed",
-            any("phase-3.6-bad-key.md" in e and "DM-14 historical-archive content is frozen" in e for e in bad_key_errors),
-            f"  errors: {bad_key_errors}",
-        )
-
-        # Comment injection inside document_metadata block must be rejected.
-        _git(root, "reset", "--hard", base_classified)
-        classified.write_text(
-            classified.read_text(encoding="utf-8").replace("decision_status: Approved", "decision_status: Under-Review\n      # forged comment"),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "inject comment during retirement")
-        cmt_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
-            "DM14-P2b comment injection inside metadata block is rejected",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in cmt_errors),
-            f"  errors: {cmt_errors}",
-        )
-
-        # Changing another metadata field (e.g. normative_status) must be rejected.
-        _git(root, "reset", "--hard", base_classified)
-        classified.write_text(
-            classified.read_text(encoding="utf-8").replace("normative_status: Informative", "normative_status: Normative"),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "mutate normative_status")
-        norm_errors = gate.historical_archive_change_errors(root, base_classified)
-        record(
-            "DM14-P2b non-decision_status metadata mutation is rejected",
-            any("phase-3.6-test.md" in e and "DM-14 historical-archive content is frozen" in e for e in norm_errors),
-            f"  errors: {norm_errors}",
-        )
-
-        # Retiring a natural-person approval must be rejected by DM-14.
-        _git(root, "reset", "--hard", base_classified)
-        human_doc = root / "04-memory-compiler/phase-3.6-human.md"
-        human_doc.write_text(
-            classified.read_text(encoding="utf-8").replace('approver: "Architecture Governance"', 'approver: "Alice Reviewer"'),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "add human-approved archive")
-        base_human = _git(root, "rev-parse", "HEAD")
-        human_doc.write_text(
-            human_doc.read_text(encoding="utf-8").replace("decision_status: Approved", "decision_status: Under-Review"),
-            encoding="utf-8",
-        )
-        _git(root, "add", "-A")
-        _git(root, "commit", "-q", "-m", "try retiring human-approved archive")
-        human_errors = gate.historical_archive_change_errors(root, base_human)
-        record(
-            "DM14-P2b natural-person approval retirement is rejected",
-            any("phase-3.6-human.md" in e and "DM-14 historical-archive content is frozen" in e for e in human_errors),
-            f"  errors: {human_errors}",
-        )
+        for label, fname, base_text, head_text in (
+            (
+                "DM14-P2b invalid enum in merge-base metadata fails closed",
+                "phase-3.6-bad-enum.md",
+                classified_text.replace("usage_status: Active", "usage_status: InvalidEnum", 1),
+                classified_text.replace("decision_status: Approved", "decision_status: Under-Review", 1),
+            ),
+            (
+                "DM14-P2b unknown key in merge-base metadata fails closed",
+                "phase-3.6-bad-key.md",
+                classified_text.replace("domain: memory-compiler", "domain: memory-compiler\n  forged_key: true", 1),
+                classified_text.replace("decision_status: Approved", "decision_status: Under-Review", 1),
+            ),
+            (
+                "DM14-P2b natural-person approval retirement is rejected",
+                "phase-3.6-human.md",
+                classified_text.replace('approver: "Architecture Governance"', 'approver: "Alice Reviewer"'),
+                classified_text.replace('approver: "Architecture Governance"', 'approver: "Alice Reviewer"').replace("decision_status: Approved", "decision_status: Under-Review"),
+            ),
+        ):
+            _git(root, "reset", "--hard", base_classified)
+            doc_path = root / f"04-memory-compiler/{fname}"
+            doc_path.write_text(base_text, encoding="utf-8")
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", f"add {fname}")
+            base_doc = _git(root, "rev-parse", "HEAD")
+            doc_path.write_text(head_text, encoding="utf-8")
+            _assert_frozen(label, fname, _commit_and_errors(base_doc, f"retire {fname}"))
 
 
 def run_historical_archive_p3() -> None:

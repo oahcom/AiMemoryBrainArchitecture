@@ -50,6 +50,18 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-076/manifest.yaml"
     relationship: evidence
+  - path: "04-memory-compiler/phase-3.6-joint-producer-publication-decision.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.6-joint-producer-publication-decision.zh-CN.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.6.2-jf10-cross-authority-recovery-protocol.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.6.2-jf10-cross-authority-recovery-protocol.zh-CN.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.8-e-publication-orchestration-retry-recovery-contract.md"
+    relationship: design
+  - path: "04-memory-compiler/phase-3.8-e-publication-orchestration-retry-recovery-contract.zh-CN.md"
+    relationship: design
 
 implementation:
   status: NOT_APPLICABLE
