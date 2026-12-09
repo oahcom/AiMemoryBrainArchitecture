@@ -54,6 +54,10 @@ evidence:
 documentation:
   - path: "02-domain-model/scope-and-permission-model.md"
     relationship: reference
+  - path: "docs/en/02-domain-model/scope-and-permission-model.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-091/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-091/prompt-v1.md"
