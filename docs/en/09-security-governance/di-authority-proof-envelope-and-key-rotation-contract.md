@@ -50,7 +50,7 @@ document_metadata:
 
 ## 1. Purpose and verified implementation baseline
 
-Issue #3220 A1 defines the cross-process authority-proof boundary between D Fence authority and I authorization authority. The following source pointers were inspected in the current `release/2026-12-09` checkout (`defe85172ef9e95e6fb525b3d023ea0a6f6c3924`):
+Issue #3220 A1 defines the cross-process authority-proof boundary between D Fence authority and I authorization authority. The following source pointers were inspected in the current `release/2026-12-09` checkout (`3bb398e6f0df16377dda100061e5544ecfb274d5`):
 
 | Source pointer | Verified current shape | Contract gap / interpretation |
 |---|---|---|
@@ -131,18 +131,33 @@ The durable deduplication key is the exact tuple `(d_issuer_id, i_issuer_id, pri
 
 ## 6. Key rotation and grace-period ruling
 
-**Phase 1 ruling (candidate):** During a rotation overlap window, an old key that has not been revoked MAY be used only to verify historical archive or recovery-chain replay. It MUST NOT sign, issue, or authorize any new real-time protected request. The new active key is required for every new real-time protected operation.
+**Phase 1 ruling (candidate):** During a rotation overlap window, an old key that has not been revoked MAY be used strictly to verify historical archive or recovery-chain replay. This ruling separates three distinct operations:
+1. **Historical archive / recovery-chain verification:** Permitted for an unrevoked old key solely within the bounded overlap window, without conferring live authority.
+2. **Verification of live-validity credentials for new requests:** Prohibited for an old key; permission to verify historical artifacts MUST NOT be construed as permission to accept an old-key signature for a new real-time protected request.
+3. **Signing, issuing, or authorizing new real-time protected requests:** Strictly prohibited for an old key. The new active key and current `i_permission_epoch` are mandatory for every new real-time protected operation.
 
-Revocation has strict precedence over rotation grace. A revoked key MUST be rejected immediately, including for historical replay unless a separately governed archival-verification exception explicitly authorizes that specific artifact and does not restore live authority. Grace MUST NOT extend a revoked key's permissions, renew `i_permission_epoch`, or bypass the current I epoch. No grace-period decision may turn a stale or missing I epoch into an allow.
+Revocation has strict precedence over rotation grace. A revoked key MUST be rejected immediately, including for historical replay unless a separately governed archival-verification exception explicitly authorizes that specific artifact; any such independent archival exception MUST NOT restore live signing or authorization capability. Grace MUST NOT extend a revoked key's permissions, renew `i_permission_epoch`, or bypass the current I epoch. No grace-period decision may turn a stale or missing I epoch into an allow.
 
-### 6.1 Required predecessor synchronization after merge
+### 6.1 Cross-document conflict disclosure and interim fail-closed precedence
+
+Existing `Canonical` security-governance documents currently contain looser legacy overlap/grace wording that conflicts with this Phase 1 ruling:
+
+| Conflicting Canonical anchor | Legacy wording in current `release/2026-12-09` | Interim fail-closed precedence (before sync) |
+|---|---|---|
+| `09-security-governance/scope-and-revocation-policy.md` §16 (`lines 299-301`) | Permits an unrevoked retired key within bounded overlap for credentials whose own validity window remains current | MUST NOT authorize new real-time protected requests; old key is restricted to historical archive/recovery verification only |
+| `09-security-governance/scope-and-revocation-policy.md` §17 (`line 315`) | Lists retired-key rejection only *after* the registered overlap/grace boundary | New live protected requests signed by a retired key MUST be rejected even *within* overlap grace (see Case V6) |
+| `09-security-governance/principal-actor-and-authorization-contract.md` §4.2, §8, and Phase 3 targeted remediation (`lines 267-278`) | Declares `bounded old-key grace/revocation` a Phase 1 `DECIDED` requirement without restricting old keys to historical archival verification | MUST NOT be interpreted as authorizing old-key issuance or live-request acceptance during overlap |
+
+This candidate contract (`Non-Canonical`, `Informative`) does not modify any existing `Canonical` file. Until the blocking synchronization below completes, any conflict between legacy overlap wording and this contract MUST resolve **fail-closed** to the strictest rule: old keys are historical archive/recovery verification only and MUST NOT sign, issue, or authorize new live protected requests.
+
+### 6.2 Required predecessor synchronization and Owner ratification blocking gate
 
 | Predecessor | Exact post-merge anchor | Required minimal synchronization |
 |---|---|---|
-| #3237 | `09-security-governance/scope-and-revocation-policy.md:299-301` | Clarify that overlap grace is historical archive/recovery verification only; new live protected requests require the active key and current I epoch |
-| #3054 | `09-security-governance/principal-actor-and-authorization-contract.md:267-278` | Align trusted-key rotation, revocation precedence, signing eligibility, and proof verifier behavior with this Phase 1 ruling |
+| #3237 | `09-security-governance/scope-and-revocation-policy.md` §16 (`lines 299-301`) & §17 (`line 315`) | Restrict overlap grace strictly to historical archive/recovery verification; require active key and current `i_permission_epoch` for all new live protected requests and update §17 adversarial rejection row accordingly |
+| #3054 | `09-security-governance/principal-actor-and-authorization-contract.md` §4.2, §8, and Phase 3 targeted remediation (`lines 267-278`) | Align trusted-key rotation, revocation precedence, signing eligibility, and proof verifier behavior with this Phase 1 ruling (old keys prohibited for new live requests) |
 
-These are future wiring points only. This PR does not edit either existing file; line numbers must be re-resolved after predecessor merges.
+**Blocking synchronization gate:** This PR deliberately avoids editing occupied predecessor files. Promotion of this contract from `Draft` / `Non-Canonical` to Owner-ratified `Canonical` / `Normative` status is **blocked** until `#3237` and `#3054` merge and an authorized follow-up PR synchronizes all listed anchors (re-resolving line numbers on the post-merge commit).
 
 ## 7. Time bounds, offline revocation, and trust-root anti-rollback
 

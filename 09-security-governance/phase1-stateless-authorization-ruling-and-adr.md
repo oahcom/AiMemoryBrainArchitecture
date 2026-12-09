@@ -69,6 +69,20 @@ The ruling preserves the strict no-cross-request-authorization-cache principle a
 
 Phase 1 MUST NOT silently cache an authorization result across requests. Phase 1 MUST NOT convert `POLICY_UNAVAILABLE`, stale epoch, network loss, or an indeterminate verifier result into an allow. Phase 1 MUST NOT issue or accept an offline lease for a new protected request.
 
+### 2.2 Cross-document conflict matrix, interim fail-closed precedence, and `#3149` R1 boundary
+
+The current `release/2026-12-09` (`3bb398e6f0df16377dda100061e5544ecfb274d5`) checkout contains an active hard conflict between `02-domain-model` (strictly stateless Phase 1) and legacy cache/lease phrasing in `09-security-governance`:
+
+| Canonical anchor | Current position in `release/2026-12-09` | Phase 1 disposition & interim fail-closed precedence |
+|---|---|---|
+| `02-domain-model/scope-and-permission-model.md` §11 (`line 218`) & §16 (`line 280`) | Strictly prohibits any cross-request authorization cache in Phase 1; mandates `UNBOUND -> VALIDATED \| REJECTED` per request | **Controlling strictest baseline** in Phase 1 |
+| `09-security-governance/scope-and-revocation-policy.md` §4.1 (`line 135`), §4.2 (`line 141`), §14–§15 (`lines 275-282`) | Describes Decision Lease, bounded-staleness offline mode, and cache read/write epoch checks | Demoted to `CANDIDATE (Phase 2)`; MUST NOT be interpreted as permitting Phase 1 Decision Lease, offline bounded-stale authorization, or cross-request authorization caching |
+| `09-security-governance/principal-actor-and-authorization-contract.md` §4 (`line 215`) & §4.2 (`lines 234, 239`) | References Decision Cache dimensions and short revocable leases | Demoted to `CANDIDATE (Phase 2)`; MUST NOT be interpreted as authorizing cross-request reuse of prior `ALLOW` decisions or leases in Phase 1 |
+
+Until the blocking synchronization in Section 6 completes, any conflict between `02-domain-model` and `09-security-governance` MUST resolve **fail-closed** in favor of strict per-request stateless authorization: Decision Cache, Decision Lease, and offline bounded-stale authorization are uniformly `CANDIDATE (Phase 2)` and strictly forbidden in Phase 1.
+
+**Explicit boundary with `#3149` R1 (`RequestCoalescingKey`):** In-flight retrieval deduplication defined in `09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md` (§3 R1 and §4.2) merges only concurrent in-flight retrieval execution. Every coalesced waiter MUST independently complete real-time per-request stateless authorization under this `#3229` ruling; retrieval deduplication MUST NOT persist, serialize, or reuse authorization decisions across requests and does not constitute a Decision Cache or Decision Lease.
+
 ## 3. Per-request state machine
 
 | State / input | Required checks | Transition | Observable result |
@@ -112,11 +126,11 @@ This proposal is intentionally non-overlapping with the open prerequisite PRs. A
 | Prerequisite | Exact post-merge anchor | Minimum follow-up wiring |
 |---|---|---|
 | #3237 | `02-domain-model/scope-and-permission-model.md:218,280` | Retain strict stateless wording and add a reference to this Owner-confirmed Phase 1 ruling only after approval |
-| #3237 | `09-security-governance/scope-and-revocation-policy.md:141` | Mark Decision Lease / bounded-stale text `CANDIDATE (Phase 2)`; remove any Phase 1 implication |
-| #3054 | `09-security-governance/principal-actor-and-authorization-contract.md:215` | Mark Decision Cache `CANDIDATE (Phase 2)` and cross-reference the approved ruling |
+| #3237 | `09-security-governance/scope-and-revocation-policy.md` §4.1 (`line 135`), §4.2 (`line 141`), §14–§15 (`lines 275-282`) | Mark Decision Lease, offline bounded-stale authorization, and authorization-cache text `CANDIDATE (Phase 2)`; remove any Phase 1 implication |
+| #3054 | `09-security-governance/principal-actor-and-authorization-contract.md` §4 (`line 215`) & §4.2 (`lines 234, 239`) | Mark Decision Cache and short revocable leases `CANDIDATE (Phase 2)` and cross-reference the approved Phase 1 stateless ruling |
 | #3054 | `09-security-governance/principal-actor-and-authorization-contract.md` authorization evidence section | Align proof binding, request-local lifecycle, and error names with A1 / Issue #3220 |
 
-The above line anchors are requested synchronization points, not a claim that the predecessor PRs have already merged or that their post-merge line numbers will remain unchanged. Re-resolve headings and line numbers on the merge commit before editing.
+**Blocking synchronization gate:** The above anchors are mandatory follow-up synchronization points, not a claim that the predecessor PRs have already merged. Promotion of this proposal from `Draft` / `Non-Canonical` to Owner-ratified `Canonical` / `Normative` status is **blocked** until `#3237` and `#3054` merge and an authorized follow-up PR updates all listed `09-security-governance` anchors (re-resolving headings and line numbers on the merge commit).
 
 ## 7. Verification boundary
 

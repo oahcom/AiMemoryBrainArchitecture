@@ -71,6 +71,20 @@ document_metadata:
 
 Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLICY_UNAVAILABLE`、陈旧 epoch、网络丢失或不确定验证器结果转换为 allow。Phase 1 MUST NOT 为新的受保护请求签发或接受离线租约。
 
+### 2.2 跨文档冲突矩阵、过渡期最严 Fail-Closed 优先级与 `#3149` R1 边界
+
+当前 `release/2026-12-09`（`3bb398e6f0df16377dda100061e5544ecfb274d5`）基线中，`02-domain-model`（Phase 1 严格无状态）与 `09-security-governance` 中遗留的缓存/租约措辞存在明确跨文档硬冲突：
+
+| Canonical 锚点 | 当前 `release/2026-12-09` 中的立场 | Phase 1 处置与过渡期最严 Fail-Closed 优先级 |
+|---|---|---|
+| `02-domain-model/scope-and-permission-model.md` §11（`218` 行）与 §16（`280` 行） | 明确禁止 Phase 1 任何跨请求授权缓存；强制逐请求 `UNBOUND -> VALIDATED \| REJECTED` | **Phase 1 最严控制基线** |
+| `09-security-governance/scope-and-revocation-policy.md` §4.1（`135` 行）、§4.2（`141` 行）、§14–§15（`275-282` 行） | 描述 Decision Lease、bounded-staleness 离线模式与缓存读写 epoch 校验 | 统一降级为 `CANDIDATE (Phase 2)`；严禁解释为允许 Phase 1 启用 Decision Lease、离线有界陈旧授权或跨请求授权缓存 |
+| `09-security-governance/principal-actor-and-authorization-contract.md` §4（`215` 行）与 §4.2（`234, 239` 行） | 提及 Decision Cache 维度及短期可撤销租约 | 统一降级为 `CANDIDATE (Phase 2)`；严禁解释为允许 Phase 1 跨请求复用先前 `ALLOW` 决策或租约 |
+
+在第 6 节阻断性同步完成前，凡 `02-domain-model` 与 `09-security-governance` 发生硬冲突时，均须按**最严 Fail-Closed 口径**执行严格逐请求无状态授权：Decision Cache、Decision Lease 与离线有界陈旧授权统一归属 `CANDIDATE (Phase 2)`，Phase 1 一律禁止。
+
+**与 `#3149` R1（`RequestCoalescingKey`）的显式划界：** `09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md`（§3 R1 与 §4.2）定义的在途检索去重仅合并同一瞬时的并发在途检索执行。每个合并等待方（coalesced waiter）必须独立实时完成本 `#3229` 裁决规定的逐请求无状态授权；检索结果合并严禁持久化、序列化或跨请求复用任何授权决策，绝不构成 Decision Cache 或 Decision Lease。
+
 ## 3. 逐请求状态机
 
 | 状态 / 输入 | 必需检查 | 状态迁移 | 可观察结果 |
@@ -114,11 +128,11 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 | 前置项 | 合并后的精确锚点 | 最小后续接线 |
 |---|---|---|
 | #3237 | `02-domain-model/scope-and-permission-model.md:218,280` | 保留严格无状态措辞；仅在批准后引用本 Phase 1 裁决 |
-| #3237 | `09-security-governance/scope-and-revocation-policy.md:141` | 将 Decision Lease / bounded-stale 标记为 `CANDIDATE (Phase 2)`；移除任何 Phase 1 暗示 |
-| #3054 | `09-security-governance/principal-actor-and-authorization-contract.md:215` | 将 Decision Cache 标记为 `CANDIDATE (Phase 2)`，并交叉引用已批准裁决 |
+| #3237 | `09-security-governance/scope-and-revocation-policy.md` §4.1（`135` 行）、§4.2（`141` 行）、§14–§15（`275-282` 行） | 将 Decision Lease、离线有界陈旧授权及授权缓存措辞统一标记为 `CANDIDATE (Phase 2)`；移除任何 Phase 1 暗示 |
+| #3054 | `09-security-governance/principal-actor-and-authorization-contract.md` §4（`215` 行）与 §4.2（`234, 239` 行） | 将 Decision Cache 与短期可撤销租约标记为 `CANDIDATE (Phase 2)`，并交叉引用已批准的 Phase 1 无状态裁决 |
 | #3054 | `09-security-governance/principal-actor-and-authorization-contract.md` 授权证据章节 | 使证明绑定、请求局部生命周期和错误名称与 A1 / Issue #3220 对齐 |
 
-上述行号是请求的同步点，并不表示前置 PR 已合入，也不保证合并后行号不变。编辑前须在合并提交上重新解析标题与行号。
+**Owner 批准阻断门禁（Blocking Synchronization Gate）：** 上述锚点为强制后续同步点，并不表示前置 PR 已合入。在 `#3237` 与 `#3054` 合入并由后续获授权 PR 完成上述全部 `09-security-governance` 锚点同步（在合入提交上重新解析标题与行号）之前，本提案**禁止**从 `Draft` / `Non-Canonical` 升格为 Owner 批准的 `Canonical` / `Normative` 状态。
 
 ## 7. 验证边界
 

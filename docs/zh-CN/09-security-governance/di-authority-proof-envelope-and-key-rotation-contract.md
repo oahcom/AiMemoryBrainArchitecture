@@ -53,7 +53,7 @@ document_metadata:
 
 ## 1. 目的与已核验实现基线
 
-Issue #3220 A1 定义 D Fence 权威与 I 授权权威之间的跨进程证明边界。以下源码指针已在当前 `release/2026-12-09` 检出版本（`defe85172ef9e95e6fb525b3d023ea0a6f6c3924`）核验：
+Issue #3220 A1 定义 D Fence 权威与 I 授权权威之间的跨进程证明边界。以下源码指针已在当前 `release/2026-12-09` 检出版本（`3bb398e6f0df16377dda100061e5544ecfb274d5`）核验：
 
 | 源码指针 | 已核验的当前形态 | 契约缺口 / 解释 |
 |---|---|---|
@@ -134,18 +134,33 @@ Owner D（Memory Brain，负责 `d_fence_generation` 与 `d_commit_cursor` 权�
 
 ## 6. 密钥轮换与宽限期裁决
 
-**Phase 1 候选裁决：** 轮换重叠窗口内，尚未撤销的旧密钥 MAY 仅用于历史归档或恢复链路回放验真。它 MUST NOT 为任何新的实时受保护请求签名、签发或授权。每个新的实时受保护操作都必须使用当前 active key。
+**Phase 1 候选裁决：** 轮换重叠窗口内，尚未撤销的旧密钥 MAY 严格仅用于历史归档或恢复链路回放验真。本裁决明确区分三类操作边界：
+1. **历史归档 / 恢复链验真**：允许未撤销旧密钥仅在有限重叠窗口内执行，且不授予任何实时权威。
+2. **面向新请求的当前有效凭证验签**：严禁使用旧密钥；允许历史归档验真绝不得被解释为允许接受旧密钥签署的新实时受保护请求。
+3. **新实时受保护请求的签名、签发与授权**：严禁使用旧密钥；每个新的实时受保护操作都必须使用当前 active key 与当前 `i_permission_epoch`。
 
-撤销优先级严格高于轮换宽限。已撤销密钥必须立即拒绝，包括历史回放；除非另有独立治理的归档验真例外明确授权该特定工件，且不得恢复实时权威。宽限 MUST NOT 延长已撤销密钥权限、续期 `i_permission_epoch` 或绕过当前 I epoch。任何宽限期决策都不得将陈旧或缺失 I epoch 转换为 allow。
+撤销优先级严格高于轮换宽限。已撤销密钥必须立即拒绝，包括历史回放；除非另有独立治理的归档验真例外明确授权该特定工件，且该独立例外绝不得恢复任何实时签名或授权能力。宽限 MUST NOT 延长已撤销密钥权限、续期 `i_permission_epoch` 或绕过当前 I epoch。任何宽限期决策都不得将陈旧或缺失 I epoch 转换为 allow。
 
-### 6.1 前序 PR 合入后的必要同步
+### 6.1 跨文档冲突显式披露与过渡期最严 Fail-Closed 优先级
+
+现行 `Canonical` 安全治理文档中仍保留较宽松的历史重叠/宽限措辞，与本 Phase 1 裁决存在明确跨文档冲突：
+
+| 冲突的 Canonical 锚点 | 当前 `release/2026-12-09` 中的遗留措辞 | 同步前过渡期最严 Fail-Closed 优先级 |
+|---|---|---|
+| `09-security-governance/scope-and-revocation-policy.md` §16（`299-301` 行） | 允许未撤销退役密钥在有限重叠窗口内验证自身仍在有效期内的凭证 | 严禁用于授权新的实时受保护请求；旧密钥严格限于历史归档/恢复链验真 |
+| `09-security-governance/scope-and-revocation-policy.md` §17（`315` 行） | 仅将超出注册重叠/宽限边界的退役密钥列为拒绝条件 | 即使仍在重叠宽限窗口内，由退役密钥签署的新实时受保护请求亦须拒绝（见案例 V6） |
+| `09-security-governance/principal-actor-and-authorization-contract.md` §4.2、§8 及 Phase 3 定向修复（`267-278` 行） | 将 `bounded old-key grace/revocation` 声明为 Phase 1 `DECIDED` 要求，未将旧密钥限定为仅历史归档验真 | 严禁解释为允许在重叠期内以旧密钥签发或放行实时受保护请求 |
+
+本候选契约（`Non-Canonical`、`Informative`）不修改任何既有 `Canonical` 文件。在下述阻断性同步完成前，凡遗留重叠措辞与本契约发生冲突时，均须按**最严 Fail-Closed 口径**执行：旧密钥仅限历史归档/恢复链验真，严禁签发、颁布或授权任何新实时受保护请求。
+
+### 6.2 前序 PR 合入后的必要同步与 Owner 批准阻断门禁
 
 | 前序项 | 合并后的精确锚点 | 必需最小同步 |
 |---|---|---|
-| #3237 | `09-security-governance/scope-and-revocation-policy.md:299-301` | 明确重叠宽限仅用于历史归档/恢复验真；新的实时受保护请求必须使用 active key 和当前 I epoch |
-| #3054 | `09-security-governance/principal-actor-and-authorization-contract.md:267-278` | 使 trusted-key 轮换、撤销优先级、签发资格和证明验证器行为与本 Phase 1 裁决一致 |
+| #3237 | `09-security-governance/scope-and-revocation-policy.md` §16（`299-301` 行）与 §17（`315` 行） | 将重叠宽限严格限定为历史归档/恢复链验真；要求所有新实时受保护请求使用 active key 与当前 `i_permission_epoch`，并同步修订 §17 对抗拒绝表项 |
+| #3054 | `09-security-governance/principal-actor-and-authorization-contract.md` §4.2、§8 及 Phase 3 定向修复（`267-278` 行） | 使 trusted-key 轮换、撤销优先级、签发资格与证明验证器行为与本 Phase 1 裁决完全对齐（严禁旧密钥用于新实时请求） |
 
-这些仅是未来接线点。本 PR 不编辑任一现有文件；前序合入后必须重新解析行号。
+**Owner 批准阻断门禁（Blocking Synchronization Gate）：** 本 PR 刻意不编辑前序占用的既有文件。在 `#3237` 与 `#3054` 合入并由后续获授权 PR 完成上述全部锚点同步（在合入提交上重新解析行号）之前，本契约**禁止**从 `Draft` / `Non-Canonical` 升格为 Owner 批准的 `Canonical` / `Normative` 状态。
 
 ## 7. 时间边界、离线撤销与信任根防回滚
 

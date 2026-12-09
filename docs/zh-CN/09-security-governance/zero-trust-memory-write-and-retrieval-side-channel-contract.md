@@ -52,7 +52,7 @@ document_metadata:
 
 # 零信任记忆写入管线与检索侧信道硬防护契约（#3149）
 
-> **架构基线**：`origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）  
+> **架构基线**：`origin/release/2026-12-09`（`3bb398e6f0df16377dda100061e5544ecfb274d5`）  
 > **上下游关联**：上级伞单 `#1869`、`#1872`；协同 `#3229`（Phase 1 无状态授权）、`#3220`（A1 D/I 密码学证明信封）、`#3146`（威胁模型）、`#3101` 与 `#3098`（`05-memory-runtime` 检索规范）。  
 > **仓库边界**：仅交付纯架构规范、规范数据契约（`MemoryEnvelope`、`RequestCoalescingKey`）、状态机与可机检负向边界矩阵；外部 Rust/运行时实现（`crates/**`）与测试执行严格归属外部实现仓（`rust-impl-out-of-scope`，验证矩阵状态：`NOT RUN`）。
 
@@ -78,7 +78,7 @@ document_metadata:
 
 | 防护编号 | 目标侧信道 | 规范架构契约 | Fail-Closed 处置 |
 |---|---|---|---|
-| **R1. HMAC 双代际绑定 Request Coalescing** | 共享在途去重缓存的跨主体、局部撤销或在途遗忘泄露 | 去重键必须严格按 `RequestCoalescingKey = HMAC-SHA256(K_coalesce, lp(principal_id) \|\| lp(scope_digest) \|\| u64_be(acl_epoch) \|\| u64_be(d_fence_generation) \|\| lp(normalized_query))` 计算（其中 `lp(x) = u32_be(len(x)) \|\| x` 防止拼接碰撞）。每个合并等待方（coalesced waiter）必须独立完成当前请求的实时无状态授权评估（遵循 `#3229`），严禁继承其他请求的授权决策。在途请求返回结果前，运行时必须同时复核当前 `acl_epoch`（`i_permission_epoch`）与当前 `d_fence_generation`；任一代际推进后，必须**立即丢弃旧结果**，**100% 禁止写入共享缓存**，并**100% 禁止向发起者或任何合并等待方披露**（Fail-Closed 拒绝或按新代际重算）。 | 丢弃旧结果并同时拒绝缓存写入与结果披露（`COALESCING_EPOCH_ADVANCED` / `COALESCING_FENCE_ADVANCED`）；拒绝等待方继承授权（`COALESCING_AUTHZ_INHERITANCE_FORBIDDEN`）；任一代际无法验证时以 `PERMISSION_EPOCH_STALE` / `FENCE_GENERATION_STALE` Fail-Closed 拒绝。 |
+| **R1. HMAC 双代际绑定 Request Coalescing** | 共享在途去重缓存的跨主体、局部撤销或在途遗忘泄露 | 去重键必须严格按 `RequestCoalescingKey = HMAC-SHA256(K_coalesce, lp(principal_id) \|\| lp(scope_digest) \|\| u64_be(acl_epoch) \|\| u64_be(d_fence_generation) \|\| lp(normalized_query))` 计算（其中 `lp(x) = u32_be(len(x)) \|\| x` 防止拼接碰撞）。R1 严格限于同一瞬时的并发**在途检索结果去重**，绝不构成授权 Decision Cache 或 Decision Lease（二者按 `#3229` 统一归属 `CANDIDATE (Phase 2)` 且 Phase 1 严禁启用）。每个合并等待方（coalesced waiter）必须独立完成当前请求的实时无状态授权评估（遵循 `#3229`），严禁继承、持久化或跨请求复用其他请求的授权决策。在途请求返回结果前，运行时必须同时复核当前 `acl_epoch`（`i_permission_epoch`）与当前 `d_fence_generation`；任一代际推进后，必须**立即丢弃旧结果**，**100% 禁止写入共享缓存**，并**100% 禁止向发起者或任何合并等待方披露**（Fail-Closed 拒绝或按新代际重算）。 | 丢弃旧结果并同时拒绝缓存写入与结果披露（`COALESCING_EPOCH_ADVANCED` / `COALESCING_FENCE_ADVANCED`）；拒绝等待方继承授权（`COALESCING_AUTHZ_INHERITANCE_FORBIDDEN`）；任一代际无法验证时以 `PERMISSION_EPOCH_STALE` / `FENCE_GENERATION_STALE` Fail-Closed 拒绝。 |
 | **R2. 严格 `Scope-before-Candidate` 与恒定预算降级** | 后过滤信息泄露与全局丢弃率延迟预言机 | 高敏租户必须物理分片；动态细粒度 Scope 必须在候选打分、排序与计数聚合**之前**应用谓词感知遍历（ACORN）或 Roaring Bitmap 预过滤。从 ANN 降级至精确扫描的阈值**仅允许依赖当前调用方自身授权集合基数**，严禁依赖全局过滤丢弃率，并配合固定工作量预算阻断延迟侧信道。 | 尝试后过滤或基于全局丢弃率降级时，以 `SCOPE_FILTER_BYPASS_FORBIDDEN` 拒绝。 |
 | **R3. HNSW 软删除“幽灵向量”密码学擦除** | 软删除遍历延迟漂移、结果集漂移与 Vec2Text 嵌入反演 | 软删除的 HNSW 向量严禁作为可读墓碑滞留。擦除必须结合 **Epoch Key Rotation** 纪元密钥轮换密码学擦除（令已删除向量载荷在数学上不可恢复）与绑定 `d_fence_generation` 的可审计 **ECDSA 删除证明**，随后执行异步图压缩。 | 拒绝服务任何所属密钥纪元已退役/擦除的向量（`GHOST_VECTOR_ERASED`）；删除证明无法审计时 Fail-Closed 拒绝。 |
 
@@ -125,6 +125,7 @@ RequestCoalescingKey = HMAC-SHA256(
 
 - `K_coalesce` 为不可导出的进程内或租户隔离 HMAC 密钥并随重启轮换；原始查询文本与主体 ID 严禁以明文出现在缓存键或日志中。
 - `acl_epoch`（`i_permission_epoch`）与 `d_fence_generation` 为彼此独立的绑定维度（严禁合并或互相替代）。每个合并等待方在加入去重或接收结果前必须独立完成逐请求无状态授权评估，且最终披露结果前必须同时复核上述双代际。
+- **防漂移硬边界（`#3229` 无状态锁）：** `RequestCoalescingKey` 及其在途去重结构严禁持久化、序列化、缓存或跨请求重放任何授权决策（`PolicyDecision` / `VALIDATED` 状态）。检索结果合并不等于授权决策缓存或 Decision Lease；Decision Cache、Decision Lease 与离线有界陈旧授权严格维持 `CANDIDATE (Phase 2)` 且在 Phase 1 禁止启用。
 
 ## 5. 前序 PR 合入后接线点（零重叠协议）
 
