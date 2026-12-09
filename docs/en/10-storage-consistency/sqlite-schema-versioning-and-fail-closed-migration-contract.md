@@ -43,14 +43,14 @@ document_metadata:
 # SQLite Schema Versioning and Fail-Closed Migration Contract
 
 - Source: [Normative source specification](../../../10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
-- Source revision: 04d534aa5215f0ef487c967135f5f59986120857
+- Source revision: f0ca5dbcc3ec6eb0294614519c1a954c01d3c811
 - Chinese counterpart: [SQLite Schema 显式版本演进与防自愈 Fail-Closed 迁移契约](../../zh-CN/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
 
 **Authority & Scope:** Pure-architecture normative specification under `10-storage-consistency/` closing Issue #3225 (superseding closed #3133), anchored strictly to `origin/release/2026-12-09` (`9d81638ecac5920e8da727368d603fe0273b8f14`). Orthogonal to A1 (#3220) cryptographic signature boundaries: a Schema Manifest SHA-256 Fingerprint validates structural integrity only and MUST NEVER substitute for cryptographic signatures. Rust crate implementations remain out of scope (`rust-impl-out-of-scope`).
 
 ## 1. Canonical Schema Manifest, Fingerprint, and 9-Entrypoint Physical Matrix
 
-1. **Canonical JSON Schema Manifest & SHA-256 Fingerprint:** For every SQLite database file, the Schema Manifest is constructed by serializing its `sqlite_master` structural declarations (tables, columns, indexes) into key-sorted Canonical JSON (lexicographically ordered by table name, column name, and index name) and computing its 64-char lowercase hex SHA-256 digest (`sha256_canonical_sqlite_master`). Structural fingerprints verify schema integrity only and MUST NOT replace A1 cryptographic signatures.
+1. **Canonical JSON Schema Manifest & SHA-256 Fingerprint:** For every SQLite database file (SQLite runtime `>= 3.35.0`), the Schema Manifest queries `sqlite_schema` (`sqlite_master`) for `type IN ('table','index','trigger','view')` with `sql IS NOT NULL` and `name NOT LIKE 'sqlite_%'` (excluding internal/autoindex objects), normalizes unquoted ASCII whitespace runs in `sql` to single spaces and trims outer whitespace (preserving quoted identifiers/literals), combines with `PRAGMA table_xinfo(tbl)` column metadata sorted by `(cid, name)`, serializes entries sorted lexicographically by `(type, name)` into RFC 8785 (JCS) key-sorted Canonical JSON, and computes its 64-char lowercase hex SHA-256 digest (`sha256_canonical_sqlite_master`). DDL canonical forms are pinned per target `user_version`; structural fingerprints verify schema integrity only and MUST NOT replace A1 cryptographic signatures.
 2. **Physical Home of `restore_anchor_binding`:** Initialized by `init_restore_anchor_schema` (`crates/memory-storage-sqlite/src/restore_gate.rs:343-356, 499, 741`), `restore_anchor_binding` belongs solely to the primary `MemoryStorage` physical database (`brain.sqlite`); it is NOT a tenth physical database (staging copies exist transiently during restore verification only; `rollback_probe` at `lib.rs:2186` is test-only).
 3. **9 Logical Entrypoints × Phase 1 `brain.sqlite` Layout (`target_version = 1`):** Anchored to `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` and V3 OD-01, Phase 1 co-locates logical entrypoints #1–#8 in `brain.sqlite` and isolates #9 in `vector_shard.sqlite`:
 

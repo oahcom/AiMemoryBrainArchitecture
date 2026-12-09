@@ -43,7 +43,7 @@ document_metadata:
 # 离线防回滚、加密擦除与 SQLite 持久性契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
-- 源版本：560a748ee917e0ff39693608d4bfd134b9dcd181
+- 源版本：bdee82021b29a308e7eaf7d768741ba6894777e9
 - 英文镜像：[Offline Anti-Rollback, Cryptographic Erasure, and SQLite Durability Contract](../../en/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
 
 **权威与范围：** 本纯架构配套规范位于 `10-storage-consistency/`，关闭 Issue #3143（上级伞单 #1867、#1872；关联 #3064、#3094、#3096、#3102、#3114、#3128）。作为 `09-security-governance/forget-anti-rollback-recovery-addendum.md`、`10-storage-consistency/storage-physical-consistency-contract.md` 与 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` 的配套规范（不修改前述文件），仅定义规范性契约与可证伪验收标准，不声明运行期实现或测试已执行通过。
@@ -68,7 +68,7 @@ document_metadata:
    - 若 `current_sealed_epoch > e+1` 或 `intent_digest` 失配：立即进入 `QUARANTINE_FAIL_STOP`。
 5. **C2SP `tlog-witness` v1.1.0 联网对账（单调下界 `409` 追平 vs. `422` 熔断）：** 重连后节点提交 `POST /add-checkpoint`：
    - **`200 OK`：** 校验共签及 D 账本/检查点绑定后推进 `witnessed_hwm = N_local`。
-   - **`409 Conflict` 且满足 $N_{\text{wit,last}} \le \text{server\_size} \le N_{\text{local}}$：** 校验日志身份、检查点签名及 `server_size` 至 $N_{\text{local}}$ 的 Merkle 一致性证明无误后重提交追平丢失的 ACK。
+   - **`409 Conflict` 且满足 $N_{\text{wit,last}} \le \text{server\_size} \le N_{\text{local}}$：** 必须先拉取 Witness 最新签名检查点 $C_{\text{wit}}(\text{server\_size})$，核验其密码学签名、精确日志 origin/身份，以及从既有可信检查点 $C_{\text{wit}}(N_{\text{wit,last}})$ 到 $C_{\text{wit}}(\text{server\_size})$ 的 Merkle 一致性证明；再核验 `server_size` 到 $N_{\text{local}}$ 的一致性证明后方可重试追平提交；任何签名、身份或连续性不匹配立即进入 `QUARANTINE_FAIL_STOP`。
    - **`server_size < N_wit,last`（Witness 自身回滚）、`server_size > N_local`、`422 Unprocessable Entity` 或证明/身份无效：** 立即进入 `QUARANTINE_FAIL_STOP`，拒绝全部受保护读、写、发布、索引与恢复激活。
 
 ## 3. NIST SP 800-88 Rev.2 加密擦除、LinEra 血缘擦除与 Rebound 恢复门禁
@@ -97,7 +97,7 @@ document_metadata:
 | `INTENT_WRITTEN` | 纪元 CAS 棘轮 + `BEGIN IMMEDIATE` D1/D2/D4 提交 | `COMMITTED_LOCAL` | 执行 $K_{\text{seal}}$ 幂等纪元 CAS 棘轮、PPRF 穿刺、提交 `brain.sqlite`（`WAL`、`synchronous=FULL`）、按 `intent_id` 推进 `local_hwm` 后解链 `intent.wal`。 |
 | `INTENT_WRITTEN` | 进程崩溃 / 掉电 | `ROLL_FORWARD_RECOVERY` | 重启时 MUST 经纪元 CAS 幂等前滚 `intent.wal` 至 `COMMITTED_LOCAL`（`e+1` 摘要一致时禁止重复棘轮）；严禁回滚（MUST NOT）。 |
 | `COMMITTED_LOCAL` | 联网 `POST /add-checkpoint` 返回 `200 OK` | `WITNESSED` | 校验共签及 D 账本/检查点绑定后推进 `witnessed_hwm = N_local`。 |
-| `COMMITTED_LOCAL` | `409 Conflict` 且 `N_wit,last <= server_size <= N_local` | `COMMITTED_LOCAL` | 校验日志身份、签名与自 `server_size` 起的 Merkle 一致性证明后重试提交。 |
+| `COMMITTED_LOCAL` | `409 Conflict` 且 `N_wit,last <= server_size <= N_local` | `COMMITTED_LOCAL` | 先拉取并验签 Witness 最新检查点，核验 `N_wit,last -> server_size` 与 `server_size -> N_local` 连续性证明后再重试追平；任意不匹配转入 `QUARANTINE_FAIL_STOP`。 |
 | `COMMITTED_LOCAL` / `WITNESSED` | `422`、`server_size < N_wit,last`、`server_size > N_local`、无效证明、纪元 CAS 摘要失配或离线租约过期/撤销 | `QUARANTINE_FAIL_STOP` | 立即 Fail-Closed；拒绝受保护读、写、发布、重建与恢复激活（永不视作全局遗忘完成）。 |
 
 ### 4.3 可执行验收判据（`SC-04`–`SC-18` 闭环矩阵）

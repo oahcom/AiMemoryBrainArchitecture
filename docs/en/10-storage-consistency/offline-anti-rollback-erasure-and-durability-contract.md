@@ -43,7 +43,7 @@ document_metadata:
 # Offline Anti-Rollback, Cryptographic Erasure, and SQLite Durability Contract
 
 - Source: [Normative source specification](../../../10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
-- Source revision: 560a748ee917e0ff39693608d4bfd134b9dcd181
+- Source revision: bdee82021b29a308e7eaf7d768741ba6894777e9
 - Chinese counterpart: [离线防回滚、加密擦除与 SQLite 持久性契约](../../zh-CN/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
 
 **Authority & Scope:** Companion pure-architecture specification under `10-storage-consistency/` closing Issue #3143 (umbrellas #1867, #1872; related #3064, #3094, #3096, #3102, #3114, #3128). Complements `09-security-governance/forget-anti-rollback-recovery-addendum.md`, `10-storage-consistency/storage-physical-consistency-contract.md`, and `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` without modifying them. This specification defines normative contracts and falsifiable acceptance criteria only; it does not claim runtime implementation or executed test passes.
@@ -68,7 +68,7 @@ To eliminate permanent `QUARANTINED` deadlock when a Phase 1 Local-First single 
    - If `current_sealed_epoch > e+1` OR `intent_digest` mismatches: immediately enter `QUARANTINE_FAIL_STOP`.
 5. **C2SP `tlog-witness` v1.1.0 Online Reconciliation (Monotonic Lower-Bound `409` vs. `422` Fail-Stop):** Upon reconnect, the node submits `POST /add-checkpoint`:
    - **`200 OK`:** Verify co-signature and D ledger/checkpoint binding, then advance `witnessed_hwm = N_local`.
-   - **`409 Conflict` with $N_{\text{wit,last}} \le \text{server\_size} \le N_{\text{local}}$:** Verify matching log identity, checkpoint signature, and Merkle consistency proof from `server_size` to $N_{\text{local}}$ before resubmitting to catch up lost ACKs.
+   - **`409 Conflict` with $N_{\text{wit,last}} \le \text{server\_size} \le N_{\text{local}}$:** First fetch the Witness's latest signed checkpoint $C_{\text{wit}}(\text{server\_size})$, verify its cryptographic signature, exact log origin/identity, and Merkle consistency proof from previously trusted $C_{\text{wit}}(N_{\text{wit,last}})$ to $C_{\text{wit}}(\text{server\_size})$; then verify the Merkle consistency proof from `server_size` to $N_{\text{local}}$ before resubmitting catch-up. Any signature, origin, or continuity mismatch enters `QUARANTINE_FAIL_STOP`.
    - **`server_size < N_wit,last` (Witness rollback), `server_size > N_local`, `422 Unprocessable Entity`, or invalid proof/identity:** Immediately enter `QUARANTINE_FAIL_STOP` and reject all protected reads, writes, publication, indexing, and restore activation.
 
 ## 3. NIST SP 800-88 Rev.2 Cryptographic Erase, LinEra Lineage Erasure, and Rebound Restore
@@ -97,7 +97,7 @@ To eliminate permanent `QUARANTINED` deadlock when a Phase 1 Local-First single 
 | `INTENT_WRITTEN` | Epoch-CAS ratchet + `BEGIN IMMEDIATE` D1/D2/D4 commit | `COMMITTED_LOCAL` | Execute idempotent epoch-CAS ratchet on $K_{\text{seal}}$, apply PPRF puncture, commit `brain.sqlite` (`WAL`, `synchronous=FULL`), advance `local_hwm` keyed by `intent_id`, unlink `intent.wal`. |
 | `INTENT_WRITTEN` | Process crash / power loss | `ROLL_FORWARD_RECOVERY` | On restart, MUST idempotently roll forward `intent.wal` via epoch-CAS (never re-ratchet if `e+1` matches digest) to `COMMITTED_LOCAL`; rollback is MUST NOT. |
 | `COMMITTED_LOCAL` | Online `POST /add-checkpoint` returns `200 OK` | `WITNESSED` | Verify co-signature and D ledger/checkpoint binding; advance `witnessed_hwm = N_local`. |
-| `COMMITTED_LOCAL` | `409 Conflict` with `N_wit,last <= server_size <= N_local` | `COMMITTED_LOCAL` | Verify log identity, signature, and Merkle consistency proof from `server_size`, then retry submission. |
+| `COMMITTED_LOCAL` | `409 Conflict` with `N_wit,last <= server_size <= N_local` | `COMMITTED_LOCAL` | Fetch Witness latest signed checkpoint, verify signature/origin + consistency from `N_wit,last` to `server_size` and `server_size` to `N_local`, then retry catch-up; mismatch fails closed to `QUARANTINE_FAIL_STOP`. |
 | `COMMITTED_LOCAL` / `WITNESSED` | `422`, `server_size < N_wit,last`, `server_size > N_local`, invalid proof, epoch-CAS digest mismatch, or expired/revoked offline lease | `QUARANTINE_FAIL_STOP` | Immediately fail closed; reject protected reads, writes, publication, rebuild, and restore activation (never satisfies Global Forget Completion). |
 
 ### 4.3 Executable Acceptance Criteria (`SC-04`–`SC-18` Closure Matrix)
