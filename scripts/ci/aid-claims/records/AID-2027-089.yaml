@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-089
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3215
+  pull_request_number: null
+  source_branch: ci/allowlist-brain-bench-manifest-schema
+  created_at: "2026-12-09T07:08:52Z"
+  expires_at: "2026-12-23T07:08:52Z"
+  nonce: "728cf6db18820a89f6297b8be4afc4af"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-089/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-089
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
