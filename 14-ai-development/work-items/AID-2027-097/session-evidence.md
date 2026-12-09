@@ -59,7 +59,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 Task prompt snapshot: `14-ai-development/work-items/AID-2027-097/prompt-v1.md` (915 bytes; SHA-256 `4633d43e0b936b06a14dceedc3af4da32f91d43a9e0e750bef634808cd91bced`; blob `0c2e4ced9330a0e422d514fb62e4141df2535582`).
 
 ## AI-visible output
-- Added `02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `0067eda07dde16d77f82426228f470a00d78ff75`), `docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`, and `docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`.
+- Added `02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `5a0edf8a5dd74973f0806bca1aabe7f2cde53365`), `docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`, and `docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`.
 - Claimed `AID-2027-097` via `scripts/ci/claim_work_item.py` bound to Issue #3148 and PR #3235.
 - Added `14-ai-development/work-items/AID-2027-097/manifest.yaml`, `14-ai-development/work-items/AID-2027-097/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-097/session-evidence.md`.
 

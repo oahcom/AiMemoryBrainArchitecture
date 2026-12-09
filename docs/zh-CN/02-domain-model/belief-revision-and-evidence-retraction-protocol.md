@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本：0067eda07dde16d77f82426228f470a00d78ff75
+- 源版本：5a0edf8a5dd74973f0806bca1aabe7f2cde53365
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - 状态：Draft（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）
@@ -67,11 +67,11 @@ document_metadata:
 - **GRADE 证据等级（Owner B 拍板）**：每条 `EvidenceAssessment` 证据评估记录（`EvidenceAssessment.strength_tier`）与派生节点（独立于逐链接 `EvidenceAssessment.strength_tier`，严禁挂载在来源级 `Evidence` 上）均携带封闭四级枚举 `HIGH | MODERATE | LOW | INSUFFICIENT` 中的 GRADE 等级。撤回重算必须（MUST）将派生节点的 GRADE 等级下调至存活 `support_envs` 与 `effective_trust_cap` 所能支撑的最高等级。
 
 ## 3. 三段式零泄漏撤回协议
-1. **阶段一 — 源提交（单分区 O(1) 短事务）**：封口 `E.tx_end = now` 并将 `E.status` 迁移至 `REVOKED` 或 `SUPERSEDED`；该提交必须（MUST）原子递增租户 `global_revocation_epoch`、写入 `RevocationRegistry` 并产出事务 Outbox `RetractEvent`。阶段一不得（MUST NOT）物理删除 `E`、在事务内遍历下游派生图或调用 LLM。
-2. **阶段二 — 读时血缘围栏（零过期推论泄漏）**：每次读请求必须（MUST）锚定 `read_epoch = max(client_zookie_epoch, global_revocation_epoch)`。对于任意满足 `verified_at_epoch < read_epoch` 的派生节点，读路径必须（MUST）逐一校验有界支撑环境与 `RevocationRegistry`，时间复杂度为 O(max_support_envs)。部署必须（MUST）配置有限的 `max_support_envs` 上限。超出该上限的节点必须（MUST）置为 `QUARANTINED`，并在确定性压缩完成前从读取结果中抑制；实现不得（MUST NOT）静默截断或丢弃支撑环境。若全部析取环境均失效则硬抑制（`SUPPRESSED`）；若部分支撑存活则懒惰重算后验信念、`effective_trust_cap` 与 GRADE 等级（`HIGH | MODERATE | LOW | INSUFFICIENT`）。在任何不可逆外部工具调用前，调用方必须（MUST）同时通过 MemTX Action Gate 与 DCM 蕴涵守卫。
+1. **阶段一 — 源提交（单分区 O(1) 短事务）**：将权威字段 `Evidence.availability_state` 迁移至 `RETRACTED`（遵循 `core-entities.md`），仅将 `REVOKED` 或 `SUPERSEDED` 记录为撤回原因元数据并封口 Phase 2+ 双时态扩展字段 `tx_end = now`；在同一 source-first 原子提交边界内，该提交必须（MUST）写入来源级 fail-closed 保护标记、持久化传播意图与来源级幂等记录，原子递增租户 `global_revocation_epoch`、写入 `RevocationRegistry` 并产出事务 Outbox `RetractEvent`。来源保护不得（MUST NOT）依赖下游传播写入，阶段一不得（MUST NOT）物理删除 `E`、在事务内遍历下游派生图或调用 LLM。
+2. **阶段二 — 读时血缘围栏（零过期推论泄漏）**：所有 Fact 披露读路径（读取、查询、缓存、索引、导出、投影）均必须（MUST）独立校验权威来源级 `Evidence.availability_state` 并锚定 `read_epoch = max(client_zookie_epoch, global_revocation_epoch)`。对于任意满足 `verified_at_epoch < read_epoch` 的派生节点，读路径必须（MUST）逐一校验有界支撑环境与 `RevocationRegistry`，时间复杂度为 O(max_support_envs)。部署必须（MUST）配置有限的 `max_support_envs` 上限。超出该上限的节点必须（MUST）置为 `QUARANTINED`，并在确定性压缩完成前从读取结果中抑制；实现不得（MUST NOT）静默截断或丢弃支撑环境。若全部析取环境均失效则硬抑制（`SUPPRESSED`）；若部分支撑存活则懒惰重算后验信念、`effective_trust_cap` 与 GRADE 等级（`HIGH | MODERATE | LOW | INSUFFICIENT`）。来源级 fail-closed 保护必须（MUST）持续生效，直至完整传播、逐 Fact 聚合 CAS 与可见性提交全部成功。在任何不可逆外部工具调用前，调用方必须（MUST）同时通过 MemTX Action Gate 与 DCM 蕴涵守卫。
 3. **阶段三 — 后台异步收缩（单调格序幂等收敛）**：工作进程按节点类型消费 `RetractEvent`——对 Fact 执行核收缩，将 Summary 与 Profile 置为 `QUARANTINED` 等待重建，对已执行动作触发补偿或写入泄漏审计日志。收敛过程必须（MUST）单调推进 `verified_at_epoch`，且在同级冲突时不得（MUST NOT）应用静默 LWW。
 
-**Phase 2+ 契约映射说明**：阶段一源证据撤回显式锚定至 `core-entities.md` 中的 `Evidence.availability_state = RETRACTED`，其中 `REVOKED` 与 `SUPERSEDED` 为区分撤销/替代语义的协议逻辑别名。`SUPPRESSED` 与 `QUARANTINED` 属于 Phase 2+ 读时抑制与异步重建隔离态，不得（MUST NOT）替代 `phase-1-domain-model-freeze.md` 中已冻结的 Fact 聚合四态（`ACTIVE | UNSUPPORTED | REASSESSMENT_REQUIRED | INVALIDATED`）。
+**Phase 2+ 契约映射说明**：阶段一源证据撤回显式锚定至 `core-entities.md` 中的 `Evidence.availability_state = RETRACTED`，其中 `REVOKED` 与 `SUPERSEDED` 严格作为撤回原因元数据（而非独立的 `E.status` 字段），`tx_end` 为 Phase 2+ 双时态扩展字段。`SUPPRESSED`（读时可见性围栏）与 `QUARANTINED`（异步重建隔离态）不得（MUST NOT）替代 `phase-1-domain-model-freeze.md` 中已冻结的 Fact 聚合四态（`ACTIVE | UNSUPPORTED | REASSESSMENT_REQUIRED | INVALIDATED`）：当全部支撑环境失效时，受影响 Fact 聚合必须（MUST）经逐 Fact 聚合 CAS 迁移至 `UNSUPPORTED`；当部分支撑存活时，在重新评估与聚合 CAS 提交完成前必须（MUST）遵守 `REASSESSMENT_REQUIRED` 非可见约束。
 
 **GRADE 聚合边界**：`EvidenceAssessment.strength_tier` 保留为单条证据评估/证据链接的 GRADE 等级。派生节点的 GRADE 等级则依据存活支撑环境与有效信任上限重新计算；本协议不得改写或合并底层逐链接的 `EvidenceAssessment.strength_tier`。
 
