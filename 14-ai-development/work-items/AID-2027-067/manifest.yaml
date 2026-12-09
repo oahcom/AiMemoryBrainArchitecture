@@ -13,8 +13,8 @@ risk_rationale: >-
 status: PLANNED
 id_status: PROVISIONAL
 sponsor: NOT_RECORDED
-accountable_owner: "Owner G (Memory Context)"
-acceptance_authority: "Owner G (Memory Context) retains acceptance within the 06-memory-context authority boundary; no runtime acceptance is inferred"
+accountable_owner: "Owner G — Context, Snapshot, Delta and delivery-intent boundary"
+acceptance_authority: "Owner G — Context, Snapshot, Delta and delivery-intent boundary; exact-version runtime acceptance remains pending implementation evidence and review"
 
 attribution: >-
   Work-item specification prepared by ChatGPT session
