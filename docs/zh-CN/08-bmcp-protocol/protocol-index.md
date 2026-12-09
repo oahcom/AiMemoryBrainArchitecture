@@ -223,7 +223,7 @@ Recovery Cutoff、Recovery Join、attestation 及相关 schemas 仍为 `EQUIVALE
 
 在适用批准被记录之前，生命周期处置仍为提案，`canonical current version` 仍为 NOT DECLARED。任何实现、索引条目或测试结果都不能独立地将拟议状态转换为终态生命周期状态。
 
-## Unified 1.2.17 候选基线收敛 ledger（CANDIDATE）
+## Unified 1.2.17 Phase 1 基线证据台账（DECIDED；Canonical Current NOT DECLARED）
 
 ### 状态与 authority 边界
 
@@ -239,14 +239,7 @@ Recovery Cutoff、Recovery Join、attestation 及相关 schemas 仍为 `EQUIVALE
 
 ### 两条版本轴（实测）
 
-Unified Schema 暴露出两条不同的版本轴：
-
-| 轴 | 实测声明 | 含义 | 溯源 |
-|---|---|---|---|
-| 制品修订号 | `schema_artifact_revision = 1.2.17` | 标识单个 Schema 制品修订版本。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280` |
-| Wire family 版本 | `schema_version = 1.3.0` | 标识协议族 wire 版本。从制品修订号 1.2.9 起，该值一直保持为 1.3.0。 | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.9.schema.json:2025-2027` |
-
-未来的 canonical-current 声明必须明确指出其命名的是哪条轴。未限定的表达式 `current 1.2.17` 存在歧义，因为 1.2.17 是制品修订号，而实测 wire family 版本为 1.3.0（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）。
+非权威镜像引用，唯一指向 `08-bmcp-protocol/protocol-index.md` 中的权威状态元组 `BMCP-1.2.17-BASELINE-STATUS-01`（不构成独立状态声明）：`schema_artifact_revision = 1.2.17`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）标识单个 Schema 制品修订版本（依据 `OWNER_RULING_20261202#16` 为 Phase 1 `DECIDED` 基线），`schema_version = 1.3.0`（`...:2113-2115`；自 `1.2.9:2025-2027` 起未变）仅标识信封线上族语法版本。二者均严格独立于协议发布/生命周期版本轴（`protocol_version` / Phase 2 BMCP `1.3.0` 演进及 `canonical_current_declaration.status = NOT_DECLARED`，唯一由 `08-bmcp-protocol/version-release-policy.yaml` 与 `08-bmcp-protocol/version-lifecycle-state-machine.md` 治理；Issue #3145）。未来任何 canonical-current 声明 MUST 明确点名版本轴；未限定的 `current 1.2.17` 存在歧义。
 
 制品修订号 1.2.13 至 1.2.17 的顶层 `description` 文本前 120 个字符完全相同，尽管这些修订版本之间存在实测结构变化。因此，该 description 不能作为版本间实际结构差异的证据。记录结构变化时，以 pointer 测量而不是复制的 description 文本作为溯源依据（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.13.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.14.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.15.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:5`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:5`）。
 
@@ -451,3 +444,17 @@ Unified Schema 暴露出两条不同的版本轴：
 | BMCP 协议 Crate 实现 | CRATES/A | Owner Ruling 2026-12-01 |
 | 协议索引与制品清单文档 | ARCH_DOC | Owner Ruling 2026-12-01 |
 | 跨支柱治理与里程碑控制 | META_GOV | Owner Ruling 2026-12-01 |
+
+## 语义校验器与 Conformance 验收矩阵（Issue #3145）
+
+本索引 22 类 `message_type` 中，3 类已有专用语义校验器，剩余 **19 类** 需补齐专用校验器（其中 **7 类** 同步缺失 conformance 测试）；双版本轴规则以正文 `### 两条版本轴（实测）` 为唯一权威源，此处不重复定义。
+
+| 覆盖分层（22 类映射） | 登记簿 `message_type` 标识符 | 强制语义校验与 Conformance 验收要求 | 责任方 |
+| --- | --- | --- | --- |
+| **已覆盖（3 类）** | `APPLIED_DELIVERY_EVIDENCE_RECORDED`、`C_PROVIDER_OUTCOME_RECORDED`、`RECOVERY_JOIN_PROOF` | 维持现有 `validators/*` 专用校验器与 conformance 回归基线，严禁静默降级。 | `H Owner` + `CRATES/A` |
+| **A 层 — 缺校验器、有测试（12 类）** | `COC_PARTICIPANT_MANIFEST`、`COC_RECOVERY_CUTOFF_BATCH`、`JF10_BRIDGE_RECONCILIATION_RECORDED`、`JF10_I_TERMINAL_DECISION_OBSERVED`、`JF10_PREPARED_PARTICIPANT_REGISTERED`、`JF10_PREPARE_INTENT_REGISTERED`、`JF10_STORAGE_PARTICIPANT_RESOLVED`、`OWNER_LOCAL_GATE_RELEASE`、`OWNER_LOCAL_PENDING_GATE`、`PARTICIPANT_SET_RECONCILIATION`、`RECOVERY_CUTOFF_BATCH`、`RECOVERY_EPOCH_COMPLETED` | 补齐权威语义校验器（必填字段、水位/纪元单调性、`scope` 绑定、未知字段 Fail-Closed 拒绝），并在既有夹具上补齐版本错配与越权 Scope 负向向量。 | `H Owner` + `CRATES/A` |
+| **B 层 — 校验器与测试双空白（7 类）** | `I_JF10_TERMINAL_DECISION_OBSERVED`、`OWNER_ADMISSION_ENTRY`、`OWNER_ADMISSION_SNAPSHOT_ATTESTATION`、`OWNER_GATE_RELEASE_ATTESTATION`、`STORAGE_JF10_PARTICIPANT_RESOLVED`、`Storage.PreparedParticipantReceipt`、`Storage.StorageResolutionProof` | 补齐专用语义校验器及每类至少 1 组正向黄金夹具 + 3 组负向 Fail-Closed 向量（信封畸形、权威过期、越权 Scope）；晋升 `CANDIDATE -> DECIDED` 前纳入 CI 强门禁。 | `H Owner` + `CRATES/A` |
+
+### 能力协商（`adapter-capability-and-applied-attestation.md`）退出 `CANDIDATE` 晋升门禁
+
+退出 `CANDIDATE` 状态 MUST 同时满足：（1）专用语义校验器强制校验 `1.2.17` 基线与显式能力白名单（严禁静默降级）；（2）正向协商、不支持能力 Fail-Closed 拒绝与 Applied Attestation 绑定向量全部通过；（3）经 `H_OWNER` + `ARCHITECTURE_OWNER` 双签登记于 `version-release-policy.yaml`，且不擅自变更 `canonical_current_declaration`。

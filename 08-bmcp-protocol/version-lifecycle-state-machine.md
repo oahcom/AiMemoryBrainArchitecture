@@ -58,6 +58,19 @@ document_metadata:
 
 六态是生命周期语义，不是 YAML 当前四值 artifact registry enum 的别名。对 1.2.17，注册簿的 `DECIDED`、`phase1_baseline_declaration` 与 `canonical_current_declaration` 分别表达签署决策、Phase 1 基线和全局当前槽位。
 
+### 2.1 六态↔YAML 四态机检映射（Issue #3145）
+
+双版本轴消歧规则以 `08-bmcp-protocol/protocol-index.md`（`### Two version axes (measured)`）为唯一权威源；以下给出六态语义与 `version-release-policy.yaml` 四值枚举的确定性映射（不新增未知枚举键）：
+
+| 生命周期六态 | YAML `allowed_artifact_statuses` 与槽位组合 | 运行态新请求默认处置 |
+| --- | --- | --- |
+| `Candidate` | `CANDIDATE`（未入 baseline 与 canonical_current 槽位） | Fail-closed 拒绝 |
+| `Phase 1 Baseline` | `DECIDED` + `phase1_baseline_declaration.artifact` 命中（`canonical_current_declaration` 可为 `NOT_DECLARED`） | 校验通过后确定性放行 |
+| `Canonical Current` | `DECIDED` + `canonical_current_declaration` 唯一声明 | 校验通过后确定性放行 |
+| `Deprecated` | `DECIDED` + 独立弃用决议（不新增未知枚举键） | 当前一律 Fail-closed；仅在 §5.1.1 独立 validator 获批启用后按有效 grant 放行 |
+| `Superseded` | `SUPERSEDED` + `supersession_records` 有效记录 | Fail-closed 拒绝（新请求与在途均禁止） |
+| `Archived` | `ARCHIVED` | Fail-closed 拒绝（仅离线只读审计） |
+
 ## 3. 6×6 状态迁移矩阵（36 格）
 
 矩阵中的每格均为确定性规则；`禁止` 和任何未明确列出的迁移均 Default-Deny、Fail-closed。对角线均禁止（无自环）。
@@ -137,6 +150,42 @@ document_metadata:
 | 当前运行态（独立 validator/schema/runtime enforcement 尚未获批或未启用） | 无论请求是否携带看似有效的 grant，所有 Deprecated 新请求一律 Fail-closed 拒绝。 |
 
 因此，当前 policy YAML/checker 不定义或验证 `legacy_compat_grant`，当前也没有独立 validator 或对应 runtime enforcement；当前运行态必须一律 Fail-closed。上表前三种未来判定不构成当前能力声明，也不允许仅凭文档字段创建授权。
+
+#### 5.1.1 `legacy_compat_grant` 封闭 Schema 契约（JSON Schema Draft 2020-12，Issue #3145）
+
+未来独立 validator MUST 启用 `format-assertion` 按以下 Draft 2020-12 封闭 Schema 校验，并对 `window_start_utc` / `window_expiry_utc` 执行严格 RFC3339 UTC 时间解析、对 `signed_on` 执行严格 `YYYY-MM-DD` 日历日期解析（格式非法或非 UTC 一律 Fail-closed），另须 Fail-closed 校验 `window_expiry_utc > window_start_utc` 与两位签署者 `identity` 严格不同，且 MUST NOT 向 `version-release-policy.yaml` 添加未批准顶层键；在独立 validator 与 runtime enforcement 获批启用前，Deprecated 新请求一律保持 Fail-closed：
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aimba.local/schemas/bmcp.legacy-compat-grant-1.0.0.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["grant_id", "bound_version", "target_scope", "window_start_utc", "window_expiry_utc", "dual_owner_approval", "audit_warning_code"],
+  "properties": {
+    "grant_id": { "type": "string", "minLength": 1 },
+    "bound_version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "target_scope": {
+      "type": "object", "additionalProperties": false, "required": ["consumer_identity", "allowed_operations"],
+      "properties": { "consumer_identity": { "type": "string", "minLength": 1 }, "allowed_operations": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } } }
+    },
+    "window_start_utc": { "type": "string", "format": "date-time", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" },
+    "window_expiry_utc": { "type": "string", "format": "date-time", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" },
+    "dual_owner_approval": {
+      "type": "object", "additionalProperties": false, "required": ["decision_reference", "signers"],
+      "properties": {
+        "decision_reference": { "type": "string", "minLength": 1 },
+        "signers": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "allOf": [{ "contains": { "required": ["role"], "properties": { "role": { "const": "H_OWNER" } } } }, { "contains": { "required": ["role"], "properties": { "role": { "const": "ARCHITECTURE_OWNER" } } } }],
+          "items": { "type": "object", "additionalProperties": false, "required": ["role", "identity", "signed_on", "signature_ref"], "properties": { "role": { "enum": ["H_OWNER", "ARCHITECTURE_OWNER"] }, "identity": { "type": "string", "minLength": 1 }, "signed_on": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }, "signature_ref": { "type": "string", "minLength": 1 } } }
+        }
+      }
+    },
+    "audit_warning_code": { "const": "BMCP_DEPRECATED_LEGACY_COMPAT_ADMITTED" }
+  }
+}
+```
 
 ## 6. 下游 04/05/06 最小兼容义务
 

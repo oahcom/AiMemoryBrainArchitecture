@@ -45,7 +45,7 @@ document_metadata:
 
 Agent Integration (C) 负责 Agent-facing 兼容、MCP 分派映射、请求关联、校验和响应映射，不拥有 H 的 wire contract。MCP Server Runtime 负责 listener/process 生命周期及 MCP 协议处理，不拥有 canonical memory semantics。Protocol Gateway / BMCP (H) 负责经过认证的协议 envelope、版本/能力协商、wire schemas、transport、ACK 编码及校验，不解释语义真值，也不拥有 memory。MCP 工具调用可映射为内部类型化操作，但本身不是 BMCP 消息；只有明确跨越已接受 BMCP adapter boundary 的操作才使用 H 定义的 BMCP wire/transport。MCP 成功不代表 BMCP 接受、投递、ACK 或 Applied。BMCP 不取代 I authorization、D lifecycle/Forget 或 G Context authority。
 
-以下领域仍处于 OPEN 状态，且明确属于本文件的 OUT OF SCOPE：多 Agent 共享、Provider capability profile、跨 Agent provenance 与 delegation、portable export/import，以及迁移兼容矩阵。本文件不定义、不裁决，也不声称已收敛上述任何领域；这些领域的需求与处置仍有待单独规范和审查。
+以下领域仍处于 OPEN 状态，且明确属于本文件的 OUT OF SCOPE：多 Agent 共享、Provider capability profile、完整的跨 Agent provenance 与 delegation 协议（如委派令牌签发、Agent 发现与溯源图语义）、portable export/import，以及迁移兼容矩阵。本文件不定义、不裁决，也不声称已收敛上述任何领域；这些领域的需求与处置仍有待单独规范和审查。仅在本文件的 MCP/网关安全边界内，第 4.4 节规定跨 Agent 请求抵达网关时的最小 Fail-Closed 入口护栏。
 
 本文件不定义 Rust 实现，不指定具体函数、线程模型、锁策略、数据库实现或网络库。
 
@@ -116,6 +116,16 @@ HTTP header 字段名比较 MUST 不区分大小写；适用的标准请求元�
 
 每种传输绑定 MUST 定义自身的消息边界、顺序和适用的会话生命周期。接收方 MUST NOT 将 stdio 换行帧定界套用于 HTTP 消息，也 MUST NOT 强加跨传输共用的单一物理持久连接前提。
 
+### 2.2.2 MCP `2026-07-28` 无状态 Handle、`tasks`、CIMD 与 OTel `_meta` 契约（Issue #3145）
+
+在 MCP `2026-07-28` 及后续版本（SEP-2567 / SEP-2575 / SEP-2663 / SEP-414）既有自包含请求元数据（§2.2.1）与免握手执行（§2.3）基础上，服务端与网关 MUST 执行彻底无状态请求模型：
+
+1. **无状态发现与禁用会话头**：服务端 MUST NOT 要求 `Mcp-Session-Id` 或连接级会话状态；能力发现 MUST 通过无状态 `server/discover` 暴露。
+2. **不透明 Handle 与 `CacheableResult`**：跨轮游标（`commit_watermark`、`context_cursor`、`working_set_handle`）及分页令牌 MUST 为服务端签发且带完整性保护的不透明 Handle。可缓存只读响应 MUST 使用 `CacheableResult`，显式携带非负有限整数 `ttlMs`（`0` 表示立即过期/不缓存）与 `cacheScope`（`private` / `public`，已认证记忆读默认为 `private`）。
+3. **异步长任务（`io.modelcontextprotocol/tasks`，SEP-2663）**：针对支持任务增强的 `tools/call` 请求（服务端 MUST NOT 对不支持任务增强的请求类型返回 `CreateTaskResult`），离线巩固、批量回放及耗时编排 MUST 通过每请求能力（per-request capabilities）协商 `io.modelcontextprotocol/tasks`（客户端未声明支持时 MUST Fail-Closed，不得返回未协商的任务 Handle），返回以 `resultType: "task"` 判别且携带高熵服务端生成 `taskId` 的 `CreateTaskResult`，并在每次 `tasks/get`、`tasks/update` 与 `tasks/cancel` 请求中强制校验调用方认证与授权（不得将 `taskId` 视为持有者凭证），且 MUST NOT 长期挂起 HTTP/TCP 连接。
+4. **CIMD 认证替代 DCR**：外部客户端注册与认证发现 MUST 采用 Client ID Metadata Document（CIMD）并弃用 DCR；未验证元数据、TLS 或签名失败时 MUST Fail-Closed 拒绝。
+5. **OpenTelemetry `_meta`（SEP-414）**：请求 `_meta` 中的 W3C `traceparent` 与 `tracestate` MUST 透传并绑定审计日志，且 MUST NOT 参与权限判定或租户路由。
+
 ### 2.3 初始化通知与版本范围
 
 对于 MCP 协议版本 `2025-11-25` 及以前的版本，在 `initialize` 交互成功后，`notifications/initialized` 是用于表示初始化完成的 JSON-RPC notification。
@@ -130,7 +140,7 @@ HTTP header 字段名比较 MUST 不区分大小写；适用的标准请求元�
 
 成功接收该通知后，服务端 MUST 继续保持逻辑会话可用，以便接收后续 `tools/list` 和 `tools/call` 消息。
 
-MCP 协议版本 `2026-07-28` 及后续版本不要求 `initialize` / `notifications/initialized` 握手。实现这些版本的服务端 MUST NOT 仅因客户端未发送任一握手消息，就拒绝其他有效的自包含请求。如果收到 `notifications/initialized` 通知，该消息仍受 JSON-RPC notification 语义约束，MUST NOT 对其返回响应。
+依据第 2.1 节，MCP `2026-07-28`+ 请求无需握手即可自包含处理；如仍收到 `notifications/initialized` 通知，该消息继续受 JSON-RPC notification 语义约束，MUST NOT 返回响应。
 
 ## 3. JSON-RPC 解析与错误分类
 
@@ -274,6 +284,14 @@ MemoryReadPort MUST 仅接受由受信任的认证边界提供的身份上下文
 该拒绝 MUST 发生在受保护数据读取之前。
 
 协议不得向未获授权的调用者泄露受保护内容、资源存在性或内部存储诊断。
+
+### 4.4 A2A v1.0.0 跨 Agent 安全红线（`contextId` 与多跳 OBO 链）
+
+仅作为 Fail-Closed 网关/MCP 入口护栏（不裁决完整 A2A 委派或溯源协议，相关完整协议按第 1 节仍属 OPEN/OUT OF SCOPE），服务端与网关在接收跨 Agent 请求时（防范 `A2ABreak` 类攻击）MUST 强制执行：
+
+1. **禁止将 `contextId` 用作隔离键**：`contextId` 属于会话上下文分组与关联标识（遵循 A2A v1.0.0），MUST NOT 替代主体认证、租户隔离、资源所有权或 Scope 授权；仅凭 `contextId` 发起的访问请求 MUST 在网关入口到达存储/运行时前 Fail-Closed 拒绝。
+2. **网关侧 OAuth / mTLS 所有权校验**：每次跨 Agent 请求 MUST 在网关线性化入口独立验证调用方 OAuth/mTLS 对目标资源、租户及 `contextId` 的所有权；校验不可用或结果不确定时 MUST Default-Deny。
+3. **委派请求的 Fail-Closed 入口校验**：任何声称具备委派或多跳授权的跨 Agent 请求，若缺少由外部治理、可验证且证明有效权限未放大的委派证据，MUST 在网关入口 Fail-Closed 拒绝；本文件不定义委派令牌 Schema、签发流程或溯源图语义（按第 1 节仍属 OPEN/OUT OF SCOPE）。
 
 ## 5. MemoryReadPort 六类错误的协议可见映射
 

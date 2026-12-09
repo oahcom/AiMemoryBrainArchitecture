@@ -53,6 +53,19 @@ This specification governs BMCP protocol versions only. It does not govern Conte
 
 These six states are lifecycle semantics, not aliases for the YAML registry's existing four artifact-status values. For 1.2.17, registry `DECIDED`, `phase1_baseline_declaration`, and `canonical_current_declaration` respectively represent signed decision, Phase 1 baseline, and the global-current slot.
 
+### 2.1 Deterministic 6-State to 4-Status YAML Mapping (Issue #3145)
+
+Dual version-axis disambiguation is authoritatively defined once in `08-bmcp-protocol/protocol-index.md` (`### Two version axes (measured)`). The table below maps the six lifecycle states onto `version-release-policy.yaml`'s closed four-value enum without adding unknown keys:
+
+| Lifecycle State | YAML `allowed_artifact_statuses` & Slot Binding | Default Runtime Disposition (New Requests) |
+| --- | --- | --- |
+| `Candidate` | `CANDIDATE` (neither baseline nor canonical-current slot) | Fail-closed reject |
+| `Phase 1 Baseline` | `DECIDED` + matched by `phase1_baseline_declaration.artifact` (`canonical_current_declaration` may stay `NOT_DECLARED`) | Deterministic admit after checks |
+| `Canonical Current` | `DECIDED` + sole `canonical_current_declaration` | Deterministic admit after checks |
+| `Deprecated` | `DECIDED` + separate deprecation ruling (no unknown enum key) | Fail-closed today; bounded grant admission only after §5.1.1 validator ratification |
+| `Superseded` | `SUPERSEDED` + valid `supersession_records` entry | Fail-closed reject (new & in-flight forbidden) |
+| `Archived` | `ARCHIVED` | Fail-closed reject (offline read-only audit only) |
+
 ## 3. Complete 6×6 transition matrix (36 cells)
 
 Every cell is deterministic. Every `Forbidden` cell and every transition not explicitly listed is Default-Deny and fails closed. All diagonal cells are forbidden (no self-loops).
@@ -132,6 +145,42 @@ Once separately approved and enabled, the independent validator must reject miss
 | Current runtime (independent validator/schema/runtime enforcement not approved or not enabled) | Fail-closed reject every Deprecated new request, whether or not it carries a grant that appears valid. |
 
 Accordingly, the current policy YAML/checker does not define or validate `legacy_compat_grant`, and no independent validator or corresponding runtime enforcement is currently enabled. The current runtime must therefore fail closed in all cases. The first three future decision cases do not claim present capability and do not authorize creating grants based only on these documented fields.
+
+#### 5.1.1 Closed `legacy_compat_grant` Schema Contract (JSON Schema Draft 2020-12, Issue #3145)
+
+Any future independent validator MUST validate with `format-assertion` enabled against the following closed Draft 2020-12 schema, enforce strict RFC3339 UTC timestamp parsing for `window_start_utc` / `window_expiry_utc` and strict `YYYY-MM-DD` calendar date parsing for `signed_on` (failing closed on malformed or non-UTC values), and additionally enforce `window_expiry_utc > window_start_utc` and strictly distinct signer `identity` values fail-closed, and MUST NOT add unapproved top-level keys to `version-release-policy.yaml`; all Deprecated new requests remain fail-closed until validator and runtime enforcement are ratified and enabled:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aimba.local/schemas/bmcp.legacy-compat-grant-1.0.0.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["grant_id", "bound_version", "target_scope", "window_start_utc", "window_expiry_utc", "dual_owner_approval", "audit_warning_code"],
+  "properties": {
+    "grant_id": { "type": "string", "minLength": 1 },
+    "bound_version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "target_scope": {
+      "type": "object", "additionalProperties": false, "required": ["consumer_identity", "allowed_operations"],
+      "properties": { "consumer_identity": { "type": "string", "minLength": 1 }, "allowed_operations": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } } }
+    },
+    "window_start_utc": { "type": "string", "format": "date-time", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" },
+    "window_expiry_utc": { "type": "string", "format": "date-time", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" },
+    "dual_owner_approval": {
+      "type": "object", "additionalProperties": false, "required": ["decision_reference", "signers"],
+      "properties": {
+        "decision_reference": { "type": "string", "minLength": 1 },
+        "signers": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "allOf": [{ "contains": { "required": ["role"], "properties": { "role": { "const": "H_OWNER" } } } }, { "contains": { "required": ["role"], "properties": { "role": { "const": "ARCHITECTURE_OWNER" } } } }],
+          "items": { "type": "object", "additionalProperties": false, "required": ["role", "identity", "signed_on", "signature_ref"], "properties": { "role": { "enum": ["H_OWNER", "ARCHITECTURE_OWNER"] }, "identity": { "type": "string", "minLength": 1 }, "signed_on": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }, "signature_ref": { "type": "string", "minLength": 1 } } }
+        }
+      }
+    },
+    "audit_warning_code": { "const": "BMCP_DEPRECATED_LEGACY_COMPAT_ADMITTED" }
+  }
+}
+```
 
 ## 6. Minimum downstream compatibility obligations for 04/05/06
 
