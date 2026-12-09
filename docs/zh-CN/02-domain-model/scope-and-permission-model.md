@@ -45,8 +45,9 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：e8793d2bc50b085e626af234b154b12f1831cbce
+- 源版本：5048f94e847b95b33e4bcd517dc1dd948de73043
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
+- 状态：分离与隔离、端口边界权威绑定、单一所有权、禁止隐式继承及缓存授权失效/fail-closed 撤销均为 DECIDED（与 `09-security-governance` 及不变量 `I-13` 一致）；策略语言与角色/属性模型、Issuer 联邦及外部 I/H Owner 批准为 OPEN
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
 ## 1. 目的
@@ -133,15 +134,19 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
    - Task、Session 和 Environment Scope 限定适用性与上下文；不会仅因出现在 `scope_refs` 中就将其视为 Memory 所有者。
    - System Scope 标识由 Brain 治理的操作元数据；仅凭命名空间成员资格，不得将 Agent 指定为其所有者。
 
-6. **禁止隐式继承。** 父子 Scope 引用不会自动转移所有权、成员资格、Grant 或 Permission。子 Scope 不能扩大其父级所确立的领域适用性或所有权边界。跨 Scope 引用和共享必须（MUST）保留适用的来源侧所有权及目标侧领域绑定。此类操作的授权归属 Owner I 域管理。
+6. **禁止隐式继承。** 父子 Scope 关系不携带任何隐式所有权、成员资格、Grant 或 Permission 继承。父子关系不得（MUST NOT）转移或扩大授权（MUST NOT transfer or broaden authorization），以防止权限渗透（privilege bleed-through）。子 Scope 不能超出其显式授权扩大领域适用性、所有权边界或访问权。跨 Scope 引用和共享必须（MUST）保留适用的来源侧所有权及目标侧领域绑定，并在 Owner I 域下分别独立校验来源侧权威与目标侧授权。
 
 7. **共享不转移所有权。** 共享需要具有明确指定的来源所有权 Scope、接收方 Scope、声明的目的/操作，以及适用的 Grant 和生命周期引用。共享不得改变规范 Memory 的所有权 Scope。Grant 的签发、授权、过期、撤销和审计执行仍归属其对应的治理与安全域负责。
 
 8. **领域绑定完整性。** 每个规范 Memory 必须（MUST）具有可显式解析的所有权 Scope。每个 action/resource class 必须（MUST）显式声明其必需的领域 Scope 维度。不得（MUST NOT）从 required Scope 集合推断必需维度。每个 Scope 绑定必须（MUST）携带适用的来源和有效性信息。缺失、存在歧义、不兼容或其他无法解析的必需领域 Scope 绑定必须（MUST）保持未解决，不得（MUST NOT）视为有效领域绑定。本规则仅涉及领域模型验证；认证状态、Principal 确立及未认证调用方拒绝机制完全归属 Owner I 和 Owner H 域管理。
 
-**Phase 1 / Phase 2 边界：** Phase 1 定义 §17 中的最小领域 Scope 和 DAG 继承契约，以及上述单一所有权 Scope 和显式必需维度规则。完整多所有者 Scope 语义和 Issuer 联邦仍属于 Phase 2 演进事项。Principal 安全身份、传输认证、授权执行和委托语义不由本节重新定义或推迟；其定义权分别归属 Owner I 和 Owner H。
+**Phase 1 / Phase 2 边界：** Phase 1 定义 §17 中的最小领域 Scope 和 DAG 结构契约，以及上述单一所有权 Scope 和显式必需维度规则。完整多所有者 Scope 语义和 Issuer 联邦仍属于 Phase 2 演进事项。Principal 安全身份、传输认证、授权执行和委托语义不由本节重新定义或推迟；其定义权分别归属 Owner I 和 Owner H。
 
 **DECIDED（领域 Scope 绑定）：** 每个 action/resource class 必须（MUST）显式声明必需的领域 Scope 维度，不得（MUST NOT）从 required Scope 集合推断。每个领域 Scope 绑定必须（MUST）携带来源和有效性信息。缺失或存在歧义的必需领域 Scope 绑定必须（MUST）保持未解决，不得（MUST NOT）作为有效领域绑定接受。本决策不确立认证失败拒绝规则，也不替代 Owner I 的安全规范或 Owner H 的传输规范。
+
+**DECIDED — 端口边界权威绑定：** 每个核心子系统边界端口（包括 EventStore、Storage、Context、Compiler、Runtime/MCM）在执行受保护操作前，必须（MUST）校验已认证的 `Principal` 与 `Capability` 权威凭证，并在委托场景下校验适用的 `Delegation` 链凭证。调用方提供的 `ScopeRef` 仅用于标识目标命名空间，不得（MUST NOT）作为认证或授权证明。缺失、未验证或不匹配的权威凭证必须（MUST）以 `DENY` fail-closed 拒绝（与 `09-security-governance/principal-actor-and-authorization-contract.md` §1.2、`09-security-governance/scope-and-revocation-policy.md` §§3、6 及不变量 `I-13` 一致）。
+
+**DECIDED — Scope 继承与所有权：** 父子 Scope 关系不携带任何隐式权限继承，且不得（MUST NOT）转移或扩大授权（MUST NOT transfer or broaden authorization）。每个规范 Memory 资产必须（MUST）归属于且仅归属于一个显式所有权 Scope。多方协作必须（MUST）通过显式 Governance Grant 实现，而不得使用存在歧义的多所有者 Scope。
 
 ### 示例：同一个 Agent，不同世界
 
@@ -209,6 +214,8 @@ Memory 的所有权必须归属于一个明确指定的所有权 Scope，不得�
 
 Scope 与 Grant 定义均带版本，操作携带显式声明的 Scope 与 Policy/Grant 版本上下文。Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。
 
+**DECIDED — 缓存授权失效与 fail-closed 撤销：** 当发生 Grant 或授权撤销、授权 Epoch（`PermissionEpoch`）递增或 Forget Fence 激活时，缓存的授权决策必须（MUST）立即 fail-closed 失效。过期缓存授权不得（MUST NOT）允许写入或受保护读取（与 `09-security-governance/scope-and-revocation-policy.md` §§3、4.1、6、14 及不变量 `I-13` 一致）。具体缓存 TTL、存储引擎与传播机制仍归属实现层与 Owner I 治理范畴。
+
 **信息性交叉引用（运行时复检、故障与授权缓存）：** 长时间运行任务的权限复检、操作期间策略变更时的 Worker 暂停/Fail-closed 处置、Permission Service 的 fail-closed 处置、跨请求授权缓存、决策租约撤销绑定及撤销 SLA 均独占归属于 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §14）与 `08-bmcp-protocol`（Owner H），并由运行时/MCM 组件执行，详见 §16。
 
 ## 12. 安全与隔离约束
@@ -238,10 +245,13 @@ Scope 与 Grant 定义均带版本，操作携带显式声明的 Scope 与 Polic
 
 ## 14. 开放决策与接口
 
-- **Phase 2 延后：** 超出 Phase 1 八类 ScopeKind DAG 最小继承契约（§17）的多所有者 Scope 代数。
+- **Phase 2 延后：** 超出 Phase 1 八类 ScopeKind DAG 结构契约（§17）的多所有者 Scope 代数。
 - **Phase 2 延后：** 完整权限策略 DSL 与 Role/Attribute 语言。
-- **委派给 Owner I（`09-security-governance`）：** 有界授权缓存语义、决策租约与撤销 SLA（参见 `09-security-governance/scope-and-revocation-policy.md` §14）。
-- **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对缺失或存在歧义的必需领域 Scope 绑定保持未解决语义（未认证调用方拒绝归属 Owner I 和 Owner H 域）。
+- **委派给 Owner I（`09-security-governance`）：** 具体缓存 TTL、决策租约机制与撤销传播 SLA（参见 `09-security-governance/scope-and-revocation-policy.md` §§3、4.1、6、14）。
+- **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对缺失或存在歧义的必需领域 Scope 绑定保持未解决语义（未认证调用方传输层拒绝执行归属 Owner I 和 Owner H 域）。
+- **DECIDED：** 每个核心子系统边界端口（EventStore、Storage、Context、Compiler、Runtime/MCM）均须校验已认证的 `Principal` 与 `Capability` 权威凭证（在存在适用委托链时包含 `Delegation` 凭证）；`ScopeRef` 仅标识目标命名空间，不构成授权证明；缺失、未验证或不匹配的凭证必须 fail-closed 返回 `DENY`（与 `09-security-governance/principal-actor-and-authorization-contract.md` §1.2、`09-security-governance/scope-and-revocation-policy.md` §§3、6 及 `I-13` 一致）。
+- **DECIDED：** 父子 Scope 不存在任何隐式权限继承，且不得（MUST NOT）转移或扩大授权（MUST NOT transfer or broaden authorization）；每个规范 Memory 资产具有且仅具有一个显式所有权 Scope；多方协作必须使用显式 Governance Grant。
+- **DECIDED：** 当发生撤销、授权 Epoch（`PermissionEpoch`）递增或 Forget Fence 激活时，缓存授权立即 fail-closed 失效；过期决策不得（MUST NOT）授权写入或受保护读取（与 `09-security-governance/scope-and-revocation-policy.md` §§3、4.1、6 及 `I-13` 一致）。
 - Governance 定义 Grant Lifecycle、撤销、审计和保留。
 - BMCP/Adapter 定义已认证 Actor 和 Scope 声明；Agent Label 不是可信身份。
 - Compiler 将来源/环境 Scope 附加到 Event/Evidence/Claim 提案。
@@ -287,14 +297,15 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 
 *同类型 `Task -> Task` 父子边仅允许建立在**不同 `scope_id` 实例**之间（`parent_scope_id != child_scope_id`）。所有类型均严格禁止同一实例自引用（`scope_id == parent_scope_id`）及任何传递环（`A -> ... -> A`），检测到环路必须以 `SCOPE_CYCLE_DETECTED` Fail-closed 拒绝。*
 
-### 17.2 结构性拒绝约束与继承求值规则委托
+### 17.2 结构性拒绝约束与禁止隐式继承边界
 
 - **结构性拒绝（归属 `02-domain-model`）：** 父子解析中出现任何环路或自引用，必须在结构层以 `SCOPE_CYCLE_DETECTED` 拒绝；任何 `Forbidden` 父子边、缺失必填 `Environment` 维度或未注册 `ScopeKind`（包括直接传入 `Tenant`），必须在结构层以 `SCOPE_INVALID` 拒绝。
-- **信息性交叉引用（Allow/Deny 继承求值）：** 运行时 Allow/Deny 继承求值规则（包括默认拒绝语义、显式祖先拒绝天花板与多父菱形授权求值）不由 `02-domain-model` 规范治理，而由 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md`）独占拥有。
+- **DECIDED — 禁止隐式父/子 Scope 权限继承：** §17.1 中的合法父子 DAG 边仅表达结构性命名空间包含关系，不得（MUST NOT）转移或扩大授权（MUST NOT transfer or broaden authorization）。祖先 `Allow` 授权不得（MUST NOT）隐式向下继承至子 Scope；任何跨父子 Scope 的授权均须遵循 §5.1 与不变量 `I-13`，在 `09-security-governance`（Owner I）下经显式策略/Grant 求值。
+- **信息性交叉引用（运行时策略求值）：** 运行时策略求值规则（包括默认拒绝语义、显式 Grant 解析与祖先拒绝天花板）由 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md`）独占拥有，并受上述禁止隐式继承边界约束。
 
-### 17.3 继承求值真值表的信息性引用
+### 17.3 运行时授权求值的信息性引用
 
-运行时 Allow/Deny 继承求值真值表与授权裁决结果由 `09-security-governance/scope-and-revocation-policy.md`（Owner I）独占拥有并维护。纯领域结构校验用例（未注册 `ScopeKind`、`Forbidden` 父子边，以及父链环路或自引用检测）由 §17.1 与 §18.1（`SP-NEG-01`、`SP-NEG-03`）承载。
+运行时授权求值真值表与授权裁决结果由 `09-security-governance/scope-and-revocation-policy.md`（Owner I）独占拥有并维护，且不得（MUST NOT）在 §17.1 DAG 边上引入隐式祖先 `Allow` 向下继承。纯领域结构校验用例（未注册 `ScopeKind`、`Forbidden` 父子边，以及父链环路或自引用检测）由 §17.1 与 §18.1（`SP-NEG-01`、`SP-NEG-03`）承载。
 
 ## 18. 纯领域结构负向向量（审计 Sink 失败规则已委托）
 
