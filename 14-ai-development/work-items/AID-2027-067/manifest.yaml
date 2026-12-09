@@ -8,22 +8,36 @@ risk_rationale: >-
   ordered, domain-separated SHA-256 V1 representation. Compatibility with
   previously generated digests and consumers must be explicitly assessed
   before implementation. Assessed as R2 due to cross-consumer runtime
-  snapshot digest compatibility impact; human Owner G ratification remains
-  required prior to runtime rollout.
+  snapshot digest compatibility impact. Owner G ratification is granted on
+  2026-12-09 for this governance manifest and ownership registry update only;
+  it does not approve runtime implementation or rollout. Runtime rollout
+  remains gated on compatibility assessment, implementation evidence,
+  independent review, and exact-version runtime acceptance.
 status: PLANNED
 id_status: PROVISIONAL
 sponsor: NOT_RECORDED
-accountable_owner: "Owner G — Context, Snapshot, Delta and delivery-intent boundary"
-acceptance_authority: "Owner G — Context, Snapshot, Delta and delivery-intent boundary; exact-version runtime acceptance remains pending implementation evidence and review"
+accountable_owner: "Owner G — Context, Snapshot, Delta and delivery-intent boundary; accountable for this governance manifest and ownership registry update"
+acceptance_authority: "Owner G — Context, Snapshot, Delta and delivery-intent boundary; ratifies this governance manifest and ownership registry update on 2026-12-09 only; exact-version runtime acceptance remains pending implementation evidence, compatibility assessment, and independent review; no runtime rollout is authorized"
 
 attribution: >-
   Work-item specification prepared by ChatGPT session
   conversation:6b17df08-308c-83ec-83cd-99f8389029b0.
-  No human Owner participation or runtime implementation is claimed.
+  Owner G ratification is recorded for the governance manifest and ownership
+  registry update only. No human Owner authorship or runtime implementation
+  is claimed.
 
 date: "2026-12-08"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-08
+base_branch: release/2026-12-09
+
+owner_g_ratification:
+  decision: RATIFIED
+  date: "2026-12-09"
+  scope: "Governance manifest and ownership registry update only"
+  decision_basis: >-
+    Rule L3 H-document downgrade has been fully reverted. This PR contains
+    zero H-document changes and zero runtime-code changes.
+  runtime_rollout: NOT_AUTHORIZED
 
 scope:
   objective: >-
