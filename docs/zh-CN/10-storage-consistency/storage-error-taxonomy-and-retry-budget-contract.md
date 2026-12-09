@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md)
-- 源版本：bfdab870e6fb628a5bae23fb93fccd3f3b1282ff
+- 源版本：95b102874ebf5d0e34881c9d838004754538e98d
 - 范围：Issue `#3227`（替代 `#3135`）纯架构契约，锚定 `origin/release/2026-12-09`；Fail-Closed 语义对齐 A1（`#3220`）、A2（`#3221`）、A3（`#3223`）与 `#3226`。Rust 实现不属本仓范围（`rust-impl-out-of-scope`）。
 
 ## 1. 基线折叠锚点与仓库边界
@@ -64,18 +64,20 @@ document_metadata:
 
 跨域 `D1`–`D5` 的全部存储故障必须（MUST）映射至以下五个互斥语义类别之一：
 
-1. **`Transient`（瞬态故障）**：瞬时锁竞争、I/O 背压或临时检查点争用（`WriteLockBusy`、`WalCheckpointBusy`、瞬态 `TransactionUnavailable`）。
-2. **`Integrity`（完整性损坏）**：结构或数据损坏、校验和/摘要不匹配、持久化载荷解码失败或溯源不完整（`ContentDigestMismatch`、持久化 `InvalidSchema`、`ProvenanceIncomplete`）。
+1. **`Transient`（瞬态故障）**：瞬时锁竞争、I/O 背压或临时检查点/读取不可用（`WriteLockBusy`、`WalCheckpointBusy`、瞬态 `TransactionUnavailable`、瞬态后端 `HistoryUnavailable`）。
+2. **`Integrity`（完整性损坏）**：结构或数据损坏、校验和/摘要不匹配、持久化载荷解码失败或溯源/历史链缺失损坏（`ContentDigestMismatch`、持久化 `InvalidSchema`、`ProvenanceIncomplete`、损坏/截断 `HistoryUnavailable`）。
 3. **`Conflict`（并发/版本冲突）**：并发、版本、幂等或发布状态冲突（`StaleVersion`、`IdempotencyConflict`、`PublicationStateConflict`、`VersionImmutable`）。
-4. **`Security`（安全拒绝）**：鉴权、签名、`PermissionEpoch`、作用域边界或遗忘/撤销拒绝（`PermissionDenied`、`ScopeMismatch`、`Forgotten`、策略门控 `NotFoundOrNotVisible`）。
+4. **`Security`（安全拒绝）**：鉴权、签名、`PermissionEpoch`、作用域边界或遗忘/撤销拒绝（`PermissionDenied`、`ScopeMismatch`、`Forgotten`、策略门控 `NotFoundOrNotVisible`、策略/遗忘脱敏 `HistoryUnavailable`）。
 5. **`Invariant`（架构不变量违背）**：架构不变量破坏、锁序违规、非法引用或非锁竞争写失败（`InvalidReference`、`WriteTransactionFailed`、纪元/见证回退）。
+
+`HistoryUnavailable`（`crates/memory-storage/src/lib.rs:21`）必须（MUST）按权威根因归类（历史链缺失/损坏/截断归 `Integrity`，策略/遗忘脱敏归 `Security`，仅瞬态后端不可用归 `Transient`），且严禁（MUST NOT）盲目折叠为 `Transient`。
 
 ## 3. 两级有界重试预算与不可抑制审计契约
 
 1. **零重试与不可抑制审计类**：`Integrity`、`Security` 与 `Invariant` 必须（MUST）强制 `retry_budget = 0`，且在 Fail-Closed 返回前必须（MUST）触发不可抑制审计事件（`unsuppressible_audit = true`）。
 2. **冲突对账处置**：`Conflict` 严禁（MUST NOT）执行盲目原地重试；调用方必须（MUST）执行全新重新读取（`re-read`）并依据最新权威状态对账（`reconcile`）。
 3. **瞬态在线前台路径（Online Tier）**：前台重试必须（MUST）冻结 `max_attempts = 3`（含首次尝试，最多重试 2 次）、`initial_delay = 50ms`、`2x` 指数退避、`max_delay = 250ms`（叠加 `±20%` 抖动）及端到端 `total_budget = 1000ms`（含 `busy_timeout`）。单次 SQLite `PRAGMA busy_timeout` 必须（MUST）钳制为 `min(250ms, remaining_budget)`，杜绝默认 `5000ms` 击穿 `1000ms` 上限。预算耗尽后存储层必须（MUST）返回不可自愈错误并写入结构化诊断，关键路径必须（MUST）立即 Fail-Closed 中止。
-4. **瞬态后台维护路径（Background Tier，含 WAL Checkpoint）**：离线/恢复 `wal_checkpoint(TRUNCATE)`（`#3226`）与 `ForgetT2RetryPolicy`（`crates/memory-storage-sqlite/src/forget.rs:80-98`）必须（MUST）共享同一隔离后台退避基线：`max_attempts = 5`、`initial_delay = 100ms`、`2x` 指数退避、`max_delay = 1000ms`、`±20%` 抖动、硬性总墙钟上限 `total_wall_clock_cap = 5000ms` 及单次 `PRAGMA busy_timeout <= min(250ms, remaining_budget)`。后台预算严禁（MUST NOT）与前台 `1000ms` 在线预算混算。当重试耗尽，或 `wal_checkpoint(TRUNCATE)` 仍返回 `busy != 0` 或存在残留未截断 WAL 帧时，引擎必须（MUST）写入结构化诊断、转为阻断态并进入/保持 `RestoreFenced`；严禁（MUST NOT）静默忽略、假落盘或无限循环重试。
+4. **瞬态后台维护路径（Background Tier，含 WAL Checkpoint）**：离线/恢复 `wal_checkpoint(TRUNCATE)`（`#3226`）与 `ForgetT2RetryPolicy`（`crates/memory-storage-sqlite/src/forget.rs:80-98`）必须（MUST）共享同一隔离后台退避基线：`max_attempts = 5`、`initial_delay = 100ms`、`2x` 指数退避、`max_delay = 1000ms`、`±20%` 抖动、硬性总墙钟上限 `total_wall_clock_cap = 5000ms`（包含退避等待与 SQLite 执行时间）及单次 `PRAGMA busy_timeout <= min(250ms, remaining_budget)`（其中 `remaining_budget` 指后台自身剩余的 `5000ms` 墙钟预算）。后台预算严禁（MUST NOT）与前台 `1000ms` 在线预算混算。当重试耗尽，或 `wal_checkpoint(TRUNCATE)` 仍返回 `busy != 0`、`log_frames != checkpointed_frames` 或存在残留未截断 WAL 帧时，引擎必须（MUST）写入结构化诊断、转为阻断态并进入/保持 `RestoreFenced`；严禁（MUST NOT）静默忽略、假落盘或无限循环重试。
 
 ## 4. 禁止错误降级折叠规则
 
@@ -95,9 +97,10 @@ document_metadata:
 
 | 门禁 ID | 输入前提 | 违规条件 | 预期 Fail-Closed 结果 |
 | --- | --- | --- | --- |
-| `SE-01` | 在线 `Transient` 且 `remaining_budget = 180ms` | 单次配置 `busy_timeout > 180ms`（如 `5000ms`）或超 `1000ms` | 拒绝配置/尝试；钳制至 `min(250ms, remaining_budget)` 并在耗尽时中止 |
+| `SE-01` | 在线 `Transient` 且 `remaining_budget = 180ms` | 单次配置 `busy_timeout > 180ms`（如 `5000ms`）或超 `1000ms` | 门禁失败；必须（MUST）拒绝任何未钳制的 `busy_timeout > min(250ms, remaining_budget)` 尝试并在预算耗尽时 Fail-Closed 中止 |
 | `SE-02` | 持久化行/事件 JSON 解码失败 | 适配器映射为 `Transient` / `TransactionUnavailable` | 门禁失败；必须（MUST）上抛 `Integrity`、`retry_budget = 0` 且触发不可抑制审计 |
 | `SE-03` | 任意域发生 `Security` 或 `Invariant` 故障 | 触发重试（`attempts > 1`）或审计事件被抑制 | 门禁失败；必须（MUST）立即中止、`retry_budget = 0` 且触发不可抑制审计 |
 | `SE-04` | 版本或幂等键触发 `Conflict` | 调用方未执行 `re-read` 即盲目原地重试 | 门禁失败；必须（MUST）拒绝盲目重试并强制 `re-read` + `reconcile` |
-| `SE-05` | 后台 `wal_checkpoint(TRUNCATE)`（`#3226`） | `max_attempts = 5` 或 `total_wall_clock_cap = 5000ms` 耗尽，或 `busy != 0`/存在残留 WAL 帧 | 必须（MUST）写入结构化诊断、阻断推进并进入/保持 `RestoreFenced` |
+| `SE-05` | 后台 `wal_checkpoint(TRUNCATE)`（`#3226`） | `max_attempts = 5` 或 `total_wall_clock_cap = 5000ms` 耗尽，或 `busy != 0`/`log_frames != checkpointed_frames`/存在残留 WAL 帧 | 必须（MUST）写入结构化诊断、阻断推进并进入/保持 `RestoreFenced` |
 | `SE-06` | 前台与后台并发发生 `Transient` 故障 | 后台重试占用或拉长前台 `1000ms` 预算 | 门禁失败；两级预算必须（MUST）严格隔离（`1000ms` 与 `5000ms`） |
+| `SE-07` | 历史链损坏/截断或策略/遗忘脱敏引发的 `HistoryUnavailable` | 适配器盲目折叠为可重试的 `Transient` | 门禁失败；必须（MUST）按根因归类为 `Integrity` 或 `Security`、`retry_budget = 0` 且触发不可抑制审计 |
