@@ -1,0 +1,169 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: protocol
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "Issue #3224 — architecture contract requirements"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Candidate architecture contract; no implementation, Owner approval, exact-head CI, or production conformance is asserted."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "H Reconciliation Attestation, D/I/G rejection mapping and reconnect CAS evidence"
+    canonical_scope_id: null
+    canonical_scope_keywords:
+      - "reconciliation-attestation"
+      - "offline-reconnect"
+      - "fence-cas"
+      - "error-mapping"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    en: "docs/en/08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    zh-CN: null
+---
+# Reconciliation Attestation 与离线重连协议契约
+
+- 文档 ID：H-RECONCILIATION-ATTESTATION-001；版本 0.1.0。
+- 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为 H 侧架构提案；不代表 Owner 批准、BMCP Wire Schema 已采纳、实现或生产符合性。
+- 权威归属：H 拥有 BMCP 协议、Adapter 本地重连状态、传输 ACK 证据及 H Reconciliation Attestation。D 拥有 Fence 真值；I 拥有授权真值；G 拥有 Context Delivery 与 Applied 真值。
+- 相关：Issue #3224；G 配套契约 07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md；#3223；#3116。
+
+## 1. 目的与权威
+
+本文件是 G 重连状态机的 H 侧配套契约，定义 H Reconciliation Attestation 证据、唯一 D/I/G 拒绝映射表、CAS 绑定和幂等崩溃恢复。
+
+| 事项 | 唯一权威 | H 边界 |
+|---|---|---|
+| ForgetOperation、目标集、Fence 代际和当前性证明 | D | 解析/验证 D 证据；不得创建、推进、清除或重新解释。 |
+| Principal、Issuer/Key 信任、当前授权、撤销及 PermissionEpoch | I | 消费当前 I 决定/Epoch；签名有效本身不等于授权。 |
+| ContextVersion、DeliveryIntent、Delivery 投影及 Applied 决定 | G | 验证精确 G 证据；不得制造或修改 G Applied。 |
+| Adapter 协议、重连、传输 Attempt、ACK 和 H Reconciliation Attestation | H | 仅拥有协议侧证据和本地隔离状态。 |
+
+H ACK、传输回执和 Reconciliation Attestation 是不同证据类别。任何一项均不得替代 G AppliedAttestation、D Fence Proof、I Authorization Decision、Forget 完成或物理擦除证明。既有 C/G Applied Evidence、D Fence 和 I Authorization 契约继续拥有其权威及 Schema。
+
+## 2. 验证顺序与必需关联
+
+H MUST 实现 G 配套契约定义的精确顺序：
+
+**QuarantinedOnReconnect → VerifyingD → VerifyingI → VerifyingG → Reconciling → Attesting**
+
+顺序必须严格执行并 Fail-Closed。每个结果绑定同一 Adapter 实例、重连 Epoch、逻辑 Delivery、Delivery Attempt 和对账快照。不得复用较早重连 Epoch 的检查结果。
+
+1. **D 关联：** 解析 D 签发的当前性 Proof 和 Digest；验证命名空间、ForgetOperation/目标适用性、Fence 代际和权威当前状态版本。D 权威缺失/不可用不构成通过。
+2. **I 关联：** 针对已认证 Adapter Principal 和精确 Action/Scope/Audience 解析当前授权；验证 Issuer/Key 状态及当前 PermissionEpoch。历史签名或缓存 ALLOW 不足以通过。
+3. **G 关联：** 解析精确 G DeliveryIntent、ContextVersion 和 DeliveryAttempt。声明 Applied 时，验证现有 G 所有的 AppliedAttestation 及其 C/H 证据关联。H MUST NOT 合成或降级 G 判定。
+4. **对账：** 将待处理 H 传输/ACK 记录与 G 权威 Delivery 投影对账。ACK 到达顺序不改变 G 状态。
+5. **Attestation：** 持久签发前再次执行 D 高水位 CAS。仅 CAS 成功才允许提交不可变 H Reconciliation Attestation。
+
+## 3. Reconciliation Attestation 证据配置
+
+这是候选语义证据配置，不是冻结的 Wire Schema。精确序列化、密码算法、规范 Digest 配置和 Key Registry 编码仍受已接受的 H 协议配置与 I 信任规则约束；本文件不自行发明。
+
+| 语义字段 | 必需含义 |
+|---|---|
+| attestation_id | 一次成功对账结果的稳定不可变身份。 |
+| attestation_schema | 显式 Schema/Profile 标识；未知配置 Fail-Closed。 |
+| adapter_id、adapter_instance_id | 已认证的 H Adapter 身份和具体实例；不得仅依赖 Payload 声明。 |
+| disconnect_epoch | G 排序键使用的持久化 H 重连周期 Epoch。 |
+| reconciliation_id | 精确对账尝试/结果的稳定身份。 |
+| delivery_id、delivery_attempt_id | 精确 G 逻辑 Delivery 和具体 Attempt。 |
+| context_version_id、context_version_sequence | 精确 G ContextVersion 身份及序号；H 不得修改。 |
+| d_currentness_proof_ref、d_currentness_proof_digest | D 签发 Proof 和 Digest 的引用；H 不签发。 |
+| fence_namespace_ref、fence_generation | 绑定到已验证结果的 D 所有命名空间和代际。 |
+| forget_operation_id、target_set_digest | Proof 覆盖的精确 D ForgetOperation 和完整目标集绑定。 |
+| fence_state_version | 单次读取当前性判定及两个 CAS 边界所使用的 D 权威状态版本。 |
+| i_authorization_decision_ref、permission_epoch | 当前 I 决定及 PermissionEpoch 的引用；H 不签发。 |
+| g_applied_attestation_ref | 对账结果声称 Applied 时引用 G 所有的 AppliedAttestation；缺失不得解释为 Applied。 |
+| reconciliation_result_digest | 按协商配置对规范对账证据集计算的 Digest。 |
+| issued_at | 证据时间戳；时间本身不能建立当前性。 |
+| issuer_key_ref、signature | H 签发 Key 引用及完整性保护，按 I 信任/撤销策略验证。 |
+
+Attestation 必须不可变并绑定完整语义元组。不得包含已 Forget 明文，也不得授权其他 Adapter 实例、目标集、Delivery、Attempt、ContextVersion、Fence 代际、PermissionEpoch 或 Audience。任一必需源证据缺失、无效、陈旧或不可用时，不得签发成功 Attestation。
+
+## 4. D 高水位 CAS 与 Attestation 线性化
+
+仅在验证 D 当前性 Proof 后，才能捕获 D 权威 Fence 代际。H 随后执行两次独立比较：
+
+| 边界 | 必需比较 | 失败动作 |
+|---|---|---|
+| 离开 Reconciling | 在单次权威读取中，捕获代际等于 D 当前权威代际。 | 对账结果失效并返回 QuarantinedOnReconnect。 |
+| Attesting 提交 | 持久提交前立即确认捕获代际仍等于 D 当前权威代际。 | 不得签发/提交 Attestation；返回隔离并从 D 重启。 |
+
+当前代际更高、更低、未知或不可用均不得规范化为成功。两个边界之间任何 D 代际变化都会使待签发 Attestation 失效。TTL、本地时间戳、缓存 Fence、G Watermark 和 I PermissionEpoch 均不能替代 D CAS。
+
+## 5. 唯一 D/I/G 拒绝映射——单一事实源
+
+本表是 Issue #3224 的唯一六行映射。它对齐 #3223 D/I SSOT，并且仅使用 #3116 注册 Wire Code 及 09-security-governance/principal-actor-and-authorization-contract.md:258 的 13 个 Logical Error。每行对外字段恰好只有一个值。
+
+| 验证阶段 / 拒绝 | 内部状态或触发条件 | #3116 注册 Wire Code | 唯一 Logical Error | 固定 Structured Reason |
+|---|---|---|---|---|
+| VerifyingD → RejectedD | D Fence 代际不匹配或推进 | STALE_FENCE_ABORT | FORGET_FENCE_ACTIVE | FENCE_GENERATION_ADVANCED |
+| VerifyingD → RejectedD | D Proof 签名/格式无效（D_PROOF_INVALID） | SIGNATURE_INVALID | AUTHORIZATION_INDETERMINATE | D_PROOF_INVALID |
+| VerifyingI → RejectedI | I 权限 Epoch 已撤销或陈旧 | GRANT_INVALID | PERMISSION_EPOCH_STALE | PERMISSION_EPOCH_STALE |
+| VerifyingI → RejectedI | I 状态 I_UNCERTAIN：撤销事件缺失、序列断档或 Issuer 不可用 | GRANT_REVOCATION_UNAVAILABLE | AUTHORIZATION_INDETERMINATE | REVOCATION_AUTHORITY_UNCERTAIN |
+| VerifyingG → RejectedG | Adapter 能力降级或协议版本不兼容（G_CAPABILITY_DOWNGRADE） | VERSION_DENIED | PERMISSION_DENIED | G_CAPABILITY_DOWNGRADE |
+| VerifyingG → RejectedG | G AppliedAttestation 签名/证明无效或伪造（G_ATTESTATION_INVALID） | SIGNATURE_INVALID | AUTHORIZATION_INDETERMINATE | G_ATTESTATION_INVALID |
+
+分类约束：
+
+- D_PROOF_INVALID、G_CAPABILITY_DOWNGRADE 和 G_ATTESTATION_INVALID 仅是内部重连拒绝状态 / Structured Reason，均不是顶层 #3116 Wire Code。
+- I_UNCERTAIN 仅是 09-security-governance/scope-and-revocation-policy.md:267 定义的 I 状态标识；它既不是顶层 #3116 Wire Code，也不是 Structured Reason。
+- 六个 Structured Reason 是固定值，不是自由文本。任何行不得包含备选项、斜杠分隔选择、"or" 或第二个 Logical/Wire Code。
+- 每次失败都必须保持在所属拒绝状态。持续失败按 G 配套契约显式重试策略收敛至 BLOCKED；任何失败均不得推进到下一验证阶段。
+- #3116 注册表包含 27 个 Wire Code；本表仅选取适用于六类失败的代码。不扩展 13 项 Logical Error 注册表。
+
+## 6. 崩溃恢复与幂等
+
+- Attestation 持久签发前崩溃，必须丢弃在途验证进度。H MUST 保持隔离并从 VerifyingD 重启，然后重新执行 I 和 G。
+- Attestation 持久签发后，重启仅可重放精确不可变 Attestation，且必须先重新执行 D 高水位 CAS 证明仍当前。CAS 失败/不可用时返回 QuarantinedOnReconnect。
+- 相同 attestation_id 且规范证据相同的重放返回原不可变 Attestation。同一身份但证据不同属于完整性冲突：保留两个 Digest 的审计证据，不得覆盖。
+- H Attestation 幂等性独立于 H 请求幂等命名空间、G Delivery 身份、G Applied 唯一性、D Fence 命名空间和 I PermissionEpoch。不得用其中任何身份替代。
+- 已持久化 Attestation 是此前成功检查的证据，不是永久授权。每次重连/重放仍必须检查当前 D 和 I。
+
+## 7. 负向验收矩阵
+
+| ID | 负向向量 | 预期结果 |
+|---|---|---|
+| H01 | 对账与 Attestation 提交之间 D 代际推进。 | CAS 拒绝；不签发 Attestation；隔离。 |
+| H02 | D Proof 签名或格式无效。 | RejectedD；精确映射第 2 行。 |
+| H03 | D 当前性 Proof 陈旧或 D 代际推进。 | RejectedD；精确映射第 1 行。 |
+| H04 | I PermissionEpoch 陈旧或撤销。 | RejectedI；精确映射第 3 行。 |
+| H05 | I 撤销事件缺失、序列断档或 Issuer 不可用。 | I_UNCERTAIN / RejectedI；精确映射第 4 行。 |
+| H06 | Adapter 能力降级或协议版本不兼容。 | RejectedG；精确映射第 5 行。 |
+| H07 | G AppliedAttestation 格式错误、伪造或签名无效。 | RejectedG；精确映射第 6 行。 |
+| H08 | Reconciliation Attestation 伪造或签发后被修改。 | 完整性拒绝；保持隔离并保留审计证据。 |
+| H09 | Attestation 签发前崩溃。 | 从 D 重启；不得从最后一个内存阶段恢复。 |
+| H10 | Attestation 签发后崩溃且 D CAS 仍当前。 | 幂等重放精确不可变 Attestation。 |
+| H11 | Attestation 签发后崩溃且 D CAS 陈旧/不可用。 | 隔离并从 D 重启。 |
+| H12 | 试图用 H Attestation 或 ACK 替代 G Applied、D Proof 或 I Authorization。 | 拒绝权威替代；不推进状态。 |
+
+## 8. 一致性与非声明
+
+机检验收要求：恰好六行映射；Wire Code 精确属于 #3116 注册表，Logical Error 精确属于 I 注册表；Structured Reason 精确固定；四个指定状态标识明确为内部专用；无歧义备选项；两个 D CAS 边界存在；Attestation 身份不可变；崩溃恢复规则完整。
+
+仅为架构文档：不声称实现、密码算法选择、已部署 Schema、跨进程存储原子性、精确 Head CI 成功、Owner 批准、生产符合性或激活。规范边界：#3223、#3116、01-system-architecture/forget-fence-and-completion-contract.md、07-agent-integration/applied-evidence-contract.md、09-security-governance/principal-actor-and-authorization-contract.md、09-security-governance/scope-and-revocation-policy.md 和 08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md。
