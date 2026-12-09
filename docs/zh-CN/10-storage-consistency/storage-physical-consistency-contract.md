@@ -60,7 +60,7 @@ document_metadata:
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- 源版本：a9009e66a6e5b2bf30d0a066c4e540c5d9c7e62d
+- 源版本：1a25480d639404b4775c14cdfc571245c00a5728
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 
@@ -118,9 +118,20 @@ document_metadata:
 
 编译域唯一规范生命周期与状态转换定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。Storage 只能实现明确分配给它的物理参与者与可见性谓词，并且仅限于已明确同意由其承担的工作。OPEN-STORAGE-01 仍保持开放；本声明不分配任何尚未接受的实现义务，也不创建独立存储权威。Owner D 保留逻辑 Fence/Producer Barrier 与 Cursor 权威，Owner E 保留 Compiler/Work State 权威，Owner I 按 JF-10 保留独立 Policy Domain 授权与协调器决议权威；物理存储执行角色仅提供已约定的物理执行与证据。任何参与者的单独回执都不能提升其他 Owner 的语义状态。
 
-**统一发布门禁（适用于下列全部四类故障）：** 协调器的 `COMMIT_WON` 决议不等于发布。只有全部必要参与者的提交均已持久化，且匹配的 Storage Visibility Pointer 与 `PublicationReceipt` 已重新读取后，才允许向普通 Reader、Index、Cache、Snapshot 或 Delivery 暴露任何参与者字节或可见性指针。回滚/清理必须以持久化 `ABORT` 或 Owner D 权威“从未准入”证明为前提；否则操作 MUST 保持 `UNKNOWN`、隔离、隐藏并 fail closed。不得仅凭超时、进程退出、缺失 ACK、本地行缺失、租约过期或部分成功推断 `ABORT`。对账 MUST 复用原 GID/Operation ID/Digest，MUST NOT 使用隐式回退或替代事务身份。
+**统一发布门禁（适用于下列全部四类故障）：** 协调器的 `COMMIT_WON` 决议不等于发布。只有全部必要参与者的提交均已持久化，且匹配的 Storage Visibility Pointer 与 `PublicationReceipt` 已重新读取后，才允许向普通 Reader、Index、Cache、Snapshot 或 Delivery 暴露任何参与者字节或可见性指针。对某操作的私有、未绑定产物执行回滚/清理，仅在以下任一对应权威终态成立时获得授权：(a) Owner D 持久化的权威未准入证明；(b) Owner I 权威拒绝、撤销或权威确认不存在，并留下持久化 Owner I 终态决策记录；或 (c) Coordinator 的持久化 `ABORT` 决议。上述条件是各自权威边界内的替代清理授权，不代表领域裁决可以互相替代：不得以 Owner D 的 Registration 证明替代 Owner I 的授权决议，也不得以 Owner I 的授权结论替代 Owner D 的 Registration 决议。若不存在适用的持久化权威终态，操作 MUST 保持 `UNKNOWN`、隔离、隐藏并 fail closed。不得仅凭超时、进程退出、缺失 ACK、本地行缺失、租约过期或部分成功推断 `ABORT` 或授权清理。对账 MUST 复用原 GID/Operation ID/Digest，MUST NOT 使用隐式回退或替代事务身份。
 
 #### 2.4.1 运行期四类故障确定性裁决表
+
+**与 Compiler §2 四个必需场景的映射及裁决优先级：** 以下映射将运行期故障处理对应到 `04-memory-compiler/compiler-state-and-producer-admission.md` §2 的规范场景，不新增状态或状态转换。
+
+| Compiler §2 必需场景 | 对应运行期故障类别 | Storage 侧职责 |
+|---|---|---|
+| 1. 已存在 Prepare，但尚无 commit decision | 准入/决议仍未解决时的 Producer 崩溃或租约过期；尚无持久终态决议时的 Storage 预提交崩溃 | 保持 prepared 数据隐藏；查询原操作所属权威。仅按统一发布门禁执行清理。 |
+| 2. Hidden prepared data 尚未发布 | Storage 预提交崩溃；Index 滞后属于额外的下游可见性投影问题，不替代发布决议 | 保持未发布字节隐藏。Index 滞后时，拒绝受影响的新鲜度敏感查询，并依据权威已提交状态和当前 Fence 对物理索引进行追平或重建。 |
+| 3. 一个参与者报告成功，另一个尚未确认 | Storage 预提交崩溃，或参与者 ACK 丢失/含糊时的 Producer 崩溃；也可能同时发生租约过期 | 按原操作的持久决议处理全部原参与者；部分成功绝不授权可见性或清理。 |
+| 4. 双方或所属权威的结果均未知 | D、I 或 Coordinator 查询不可用或结果含糊时的 Producer 崩溃或租约过期；任何运行期故障均可能暴露此情况 | 在操作所属权威返回持久化结果之前，保留 `UNKNOWN` 并维持私有隔离。 |
+
+**权威与优先级：** Compiler §2 是跨权威终态以及编译/发布状态机转换的唯一裁决依据。本 §2.4.1 和 §2.4.2 仅裁决物理可见性谓词与物理恢复执行。运行期故障表规定 Storage 如何针对 Compiler §2 的规范场景维持可见性约束并执行恢复；MUST NOT 独立创建、推断或替代编译域或跨权威终态。若物理恢复解释与 Compiler §2 规定的终态或转换冲突，以 Compiler §2 为准。适用的所属权威结果不可用时，Storage MUST 保持隐藏、隔离并 fail closed。
 
 | 运行期故障类别 | 可见性不变量 | 确定性恢复与对账动作 | Fail-closed / 禁止规则 |
 |---|---|---|---|
