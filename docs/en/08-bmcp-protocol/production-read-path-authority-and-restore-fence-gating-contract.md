@@ -42,7 +42,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
 ---
 - Source: [Normative source specification](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: c3fb86f50a0d0f0af1284061f23b448313de13b9
+- Source revision: 03a3f8dc75f2e8a67eb282d2c9562251cdee22f2
 
 # Production Read-Path Authority and Restore-Fence Gating Contract / 生产读取路径权威与恢复围栏门控契约
 
@@ -73,12 +73,12 @@ The following are observations from the target branch source, not proposed behav
 |---|---|---|
 | crates/bmcp-server/src/transport_auth.rs:13-19, 21-57 | AuthenticatedTransportIdentity carries principal_id, tenant_id, principal_class, scopes, capabilities. from_verified_claims validates non-empty values. | It has no permission_epoch or AuthorizationEvidence field. |
 | crates/bmcp-server/src/composition.rs:12-24, 27-39 | ProductionMemoryReadComposition::open opens SqliteMemoryStorage and constructs SqliteMemoryReadPort directly. | The production composition bypasses memory-runtime authority orchestration. |
-| crates/bmcp-server/src/sqlite_memory_read.rs:156-176 | SqliteMemoryReadPort::search_candidates validates only a non-empty principal, derives a tenant scope, then calls store.list_changes directly. | H reaches D without VerifiedReadAuthority::verify. |
+| crates/bmcp-server/src/sqlite_memory_read.rs:156-176, 232-272 | SqliteMemoryReadPort::search_candidates validates only a non-empty principal, derives a tenant scope, then calls store.list_changes directly; read_verified directly calls read_memory, read_revision, and read_content_trust. | Both production read-port methods reach storage without VerifiedReadAuthority::verify. |
 | crates/memory-runtime/src/evidence_verify.rs:14-30, 59-83, 99-171 | VerifiedReadAuthority::verify accepts AuthorizationEvidence, ForgetFenceEvidence, CommitEvidence and validates principal, tenant, scope, operation, epoch, fence, and commit. | The production BMCP composition does not route its read through this verifier. |
 | crates/memory-authorization/src/evidence.rs:81-87, 89-146, 148-171 | AuthorizationEvidence has private principal, tenant, scopes, operation, and PermissionEpoch fields; trusted minting validates them. | Transport identity does not currently carry this evidence end-to-end. |
 | crates/memory-runtime/src/evidence.rs:39-45, 68-117 | ForgetFenceEvidence is privately minted and only issued when the effective fence is Inactive; Unknown and blocking states fail. | The production read path does not use this evidence gate. |
 | crates/memory-storage-sqlite/src/lib.rs:1412-1488 | SqliteMemoryStorage::list_changes validates scopes, returns early for limit zero, and queries commit_log while filtering canonical and authoritative Forget fences. | It has no RESTORE_FENCED check or enclosing restore-admission transaction. |
-| crates/memory-storage-sqlite/src/lib.rs:4663-4667; crates/memory-storage-sqlite/src/restore_gate.rs:265-475, 684-855 | The module exports authenticated anti-rollback anchors, binding, candidate validation, and authenticated restore. bind_restore_anchor uses BEGIN IMMEDIATE and monotonic comparisons; authenticated restore checks live authority before activation. | No ensure_restore_activated() method or list_changes restore gate exists in the inspected source. |
+| crates/memory-storage-sqlite/src/lib.rs:4662-4666; crates/memory-storage-sqlite/src/restore_gate.rs:279-475, 492-670, 684-855 | The adapter re-exports authenticated anti-rollback anchor types and RestoreOutcome. write_authenticated_anti_rollback_anchor, bind_restore_anchor, candidate validation, live-authority validation, and authenticated restore implement anchor/currentness checks; bind_restore_anchor and restore activation use BEGIN IMMEDIATE. | No ensure_restore_activated() method or list_changes restore gate exists in the inspected source. |
 | crates/memory-storage/src/lib.rs:10-38 | StorageError includes PermissionDenied, InvalidSchema, TransactionUnavailable, StaleVersion and related errors. | There is no dedicated RESTORE_FENCED error variant in this baseline. |
 | crates/bmcp-server/src/memory_read.rs:179-207 | MemoryReadPortError exposes stable Unknown, Unavailable, InvalidRequest, Unauthorized, NotFound, IntegrityFailure categories. | No public restore-state detail may be added if it would reveal resource existence or internal restore progress. |
 
@@ -156,7 +156,7 @@ Binding invariants:
 - The evidence is immutable for the lifetime of a request. No middleware, retry, replay handler, adapter, or storage layer may replace its epoch or authorization evidence after F verification.
 - The original AuthorizationEvidence object MUST be passed through the trusted call chain. Reconstructing it from principal/tenant/scope/epoch strings is prohibited.
 - Missing or mismatched fields fail closed at the boundary. A compatibility constructor that silently fills epoch/evidence, treats missing values as zero, or accepts legacy unauthenticated reads MUST NOT be introduced.
-- Credentials, tokens, cookies, raw authorization payloads, and secret material MUST never be included in audit records or protocol errors.
+- Credentials, tokens, cookies, raw authorization payloads, and secret material MUST NOT be included in audit records or protocol errors.
 
 ### Persisted PermissionEpoch high-water — mandatory first phase
 
@@ -196,6 +196,27 @@ The storage adapter MUST expose an authoritative restore-admission state with at
 
 Only READ_ACTIVE admits list_changes. RESTORE_FENCED and UNKNOWN both deny.
 
+### Read-only projection from the #3188 10-state restore coordinator
+
+PR #3188 (`10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`) owns the authoritative 10-state five-domain restore coordinator. This contract defines a strictly **read-only 3-state read-gate projection** (`READ_ACTIVE`, `RESTORE_FENCED`, `UNKNOWN`) consumed by `ensure_restore_activated()` so the two contracts share one state machine without semantic drift:
+
+| #3188 coordinator state | Projected §5 read-gate state | Read admission | Required durable precondition & boundary |
+|---|---|---|---|
+| `READY` | `READ_ACTIVE` | Admit | Durable `READY` transition record, independent Witness seal, and matching committed `RestoreId` / `CoordinatorEpoch` / `state_digest` are read back; global admission barrier is released. |
+| `IDLE` | `READ_ACTIVE` | Admit | No restore is admitted, no #3188 global Forget/restore admission barrier is active, and durable steady-state authority/anchor verification succeeds; if absent/unverified, project to `UNKNOWN`. |
+| `RESTORE_FENCED` | `RESTORE_FENCED` | Deny | Umbrella closed-gate state; all protected reads fail closed. |
+| `PHASE_1_FENCE_SNAPSHOT` | `RESTORE_FENCED` | Deny | Gates closed while snapshot manifest and phase-1 Witness seal are captured. |
+| `PHASE_2_STAGE_VALIDATE` | `RESTORE_FENCED` | Deny | Private staging/validation in progress; no staged state is visible. |
+| `PHASE_3_RECONCILE` | `RESTORE_FENCED` | Deny | Cross-domain authority reconciliation in progress; gates remain closed. |
+| `PHASE_4_COMMIT_PREPARED` | `RESTORE_FENCED` | Deny | Durable `COMMIT` decision and commit-prepared receipts persisted; gates remain closed until phase 5 completes. |
+| `PHASE_5_ACTIVATE` | `RESTORE_FENCED` | Deny | Participant activation in progress; gates remain closed until durable `READY` record and Witness seal are read back. |
+| `DEGRADED_FENCED` | `RESTORE_FENCED` | Deny | Availability-fenced with global admission barrier closed; timeout or partial acknowledgement never weakens gating. |
+| `ABORTED_ROLLBACK_DETECTED` | `RESTORE_FENCED` | Deny | Terminal rollback/fork/integrity quarantine for that `RestoreId`; requires a new operator-authorized recovery lineage and newer Witness tuple. |
+| Absent / corrupt / unreadable / stale `CoordinatorEpoch` or `state_digest` mismatch | `UNKNOWN` | Deny | Fail-closed when coordinator state, global barrier, or Witness-bound digest cannot be established. |
+
+- **Persistence boundary**: The #3188 coordinator owns all durable coordinator journal writes, Witness seals, global admission barrier updates, and `release_restore_gate` transitions. The production read path MUST treat the coordinator state as a read-only durable projection and MUST NOT write, advance, clear, or locally synthesize coordinator transitions.
+- **Read-path consumption rule**: `ensure_restore_activated()` MUST evaluate this projection and the #3188 global admission barrier inside the same serialized SQLite transaction boundary as `list_changes` and `read_verified` (verifying the durable `READY` record and committed `CoordinatorEpoch`/`state_digest`, or barrier-free `IDLE` baseline), and MUST NOT admit reads from cached, pre-`READY`, or unverified observations.
+
 ### ensure_restore_activated() transaction contract
 
 The future helper ensure_restore_activated() MUST:
@@ -217,7 +238,7 @@ The current restore_gate.rs implementation already has authenticated anti-rollba
 - Gate check, currentness comparison, commit-log enumeration, scope filtering, and cursor derivation MUST share one serialized read-admission boundary.
 - The zero-limit path MUST still execute authority and restore admission. It MUST NOT return a caller-supplied cursor before the gate passes.
 - A gate denial or any row/schema/scope-integrity error MUST return no records and no next_cursor.
-- A partial iterator result MUST never escape. The adapter MUST complete all checks before publishing a ChangePage.
+- A partial iterator result MUST NOT escape. The adapter MUST complete all checks before publishing a ChangePage.
 - If the transaction cannot start, the gate state cannot be read, or a concurrent state transition cannot be serialized, the read fails closed.
 - Storage error translation MUST preserve the internal reason for trusted audit while keeping the public protocol response non-disclosing.
 
@@ -244,7 +265,7 @@ This end-to-end order is a required future orchestration invariant, not a proper
 | Epoch is current, ForgetFence blocks, and restore is fenced | ForgetFence denial wins; D is not entered | FORGET_FENCE_ACTIVE / FenceBlocked | Same generic protected-read denial |
 | Epoch current and ForgetFence Inactive, but restore is fenced | D denies before enumeration | RESTORE_FENCED | Same generic unavailable/denied result |
 
-No denial response may contain:
+Any denial response MUST NOT contain:
 - any ChangeRecord or a partially accumulated list;
 - next_cursor, previous cursor, commit sequence, page count, or a cursor-derived boolean;
 - resource identifiers, tenant existence, memory/version existence, scope metadata, restore generation, or fence metadata;
@@ -298,7 +319,7 @@ The following is a required implementation register, not a report of completed c
 |---|---|---|
 | D-3129-01 | crates/bmcp-server/src/transport_auth.rs — AuthenticatedTransportIdentity, from_verified_claims, TransportAuthenticator | Add required typed PermissionEpoch and AuthorizationEvidence propagation; reject missing/mismatched values; do not mint evidence from raw claims. |
 | D-3129-02 | crates/bmcp-server/src/composition.rs — ProductionMemoryReadComposition::open, handle_request | Replace direct SQLite read-port production composition with runtime-owned verified-read orchestration; inject backend-neutral storage port. |
-| D-3129-03 | crates/bmcp-server/src/sqlite_memory_read.rs — SqliteMemoryReadPort::search_candidates | Remove direct production list_changes invocation; route through memory-runtime. Ensure all read paths, including replay and zero-limit enumeration, use the same gate. |
+| D-3129-03 | crates/bmcp-server/src/sqlite_memory_read.rs — SqliteMemoryReadPort::search_candidates, read_verified | Remove direct production list_changes, read_memory, read_revision, and read_content_trust calls from BMCP production read handlers; route all reads through memory-runtime. Ensure replay and zero-limit enumeration use the same gate. |
 | D-3129-04 | crates/memory-runtime/src/evidence_verify.rs — VerifiedReadAuthority::verify | Preserve exact evidence binding; expose only immutable verified snapshot dimensions required for the storage-port handoff; retain fail-closed error precedence. |
 | D-3129-05 | crates/memory-runtime/src/evidence.rs and verified_read.rs — ForgetFenceEvidence, CommitEvidence, VerifiedReadAuthority | Bind the read snapshot to the request's principal/tenant/scope/operation/epoch/fence/commit cut; prevent stale evidence reuse and cross-request substitution. |
 | D-3129-06 | crates/memory-storage/src/lib.rs — StorageError and storage read port contract | Define a backend-neutral verified-read handoff shape and typed restore-fence denial without importing memory-runtime or creating a crate cycle. |
@@ -361,7 +382,5 @@ This contract is complete only when all of the following remain true:
 6. #3101 remains the authority for PermissionEpoch revocation-stream semantics; #3114 remains the authority for concurrent Forget/Read/Replay linearization; this contract does not supersede either.
 7. The implementation debt in section 8 is separately authorized, implemented, and verified by the tests in section 9 before any implementation status can be upgraded.
 8. This pure-architecture PR changes exactly the three new documentation files named by its bilingual counterpart metadata and no source, CI, workflow, issue, or pre-existing contract file.
-
----
 9. A durable PermissionEpoch high-water and continuity check keyed by the authenticated policy-domain/issuer partition is the first end-to-end admission phase. It MUST complete before `ForgetFenceEvidence::issue` or any ForgetFence evaluation; process-local `PermissionEpochRegistry` is not authoritative.
-10. `read_verified` content access follows H → F → D using the actual `MemoryReadVersion` / `MemoryReadAggregate` authorization operation mapped to `FenceOperation::Read`; `ensure_restore_activated()` / `RESTORE_FENCED` admission precedes `read_memory`, `read_revision`, and `read_content_trust` within one transaction snapshot, with zero leakage on any failure.
+10. `read_verified` content access MUST follow H → F → D using the actual `MemoryReadVersion` / `MemoryReadAggregate` authorization operation mapped to `FenceOperation::Read`; `ensure_restore_activated()` / `RESTORE_FENCED` admission MUST precede `read_memory`, `read_revision`, and `read_content_trust` within one transaction snapshot, with zero leakage on any failure.
