@@ -56,7 +56,7 @@ document_metadata:
 
 ## Session identity
 
-implementing_ai_session: conversation:6b161711-fc50-83ec-8ed3-7d4c2155b9cc
+implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 
 ## Work item and frozen baseline
 

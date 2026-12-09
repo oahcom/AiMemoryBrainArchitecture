@@ -61,11 +61,15 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-083/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
+    relationship: reference
+  - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.en.md"
+    relationship: reference
 
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
-    implementing_ai_session: "conversation:6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+    implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
     executed_prompt_sha256: "816c273525b6323afedbd2d9af8b7e1e8c225be7f2b7faf778a7d5bc8d523ec2"
     executed_prompt_bytes: 1046
@@ -93,7 +97,7 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: "conversation:6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+  implementation_identity: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-083/session-evidence.md"
