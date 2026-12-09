@@ -48,6 +48,15 @@ The G contract is a concrete downstream dependency: a ContextVersion that refere
 
 The BMCP contract's ProducerWork Registration Ledger Namespace and ForgetFence Currentness Proof are not missing domain entities. They are protocol/governance constructs with explicit D/H/I ownership. B must not create shadow domain types for them.
 
+### Phase 1 Local-first isolation & Candidate Decision Zone
+
+The Phase 1 boundary is the bounded domain semantics in `phase-1-domain-model-freeze.md`: the minimum Event → Memory → MemoryVersion → Claim → ScopeRef → Provenance-reference loop, Scope/Permission separation, and deterministic domain validation independent of models and external services. That freeze records `DECIDED` for Phase 1 implementation scope, while its metadata still records approval as Draft and evidence verification as Unverified; it does not authorize runtime, storage integration, production implementation, or deployment. `phase-1-memory-store.md` requires a non-empty resolved Scope and states that Scope compatibility is not a permission grant. The separate `phase-1-sqlite-adapter-contract.md` decides only the tested local file-backed SQLite profile (WAL, `synchronous=FULL`, foreign keys, bounded busy timeout, and an atomic version/current-pointer/commit-log/idempotency write set); it explicitly does not establish cross-process or multi-host linearizability, distributed coordination, failover safety, production readiness, or deployment topology. In this specification, **Local-first** refers only to that bounded local persistence profile, not to a distributed or complete deployment architecture. Phase 2 MUST NOT break, rewrite, or silently widen the Phase 1 domain semantics or these evidence-bounded persistence guarantees. Phase 2 unresolved extensions are collectively classified as the **Candidate Decision Zone**. Every `PENDING` or `OPEN` item remains undecided, unapproved, and unfrozen; none may be represented as a frozen decision or treated as authorization to implement or backport its semantics.
+
+**Phase 1 domain-boundary invariant (Owner B scope):**
+- MUST NOT backflow unapproved Phase 2 schema or semantics into Phase 1.
+
+An item may leave the Candidate Decision Zone only after its responsible Owner(s) satisfy the recorded pre-dependencies and unblock/exit condition, then explicitly sign off against the exact version/SHA. Until then, its existing `PENDING` or `OPEN` status remains authoritative.
+
 ## 3. Phase 2 domain definitions
 
 ### 3.1 Claim identity and ClaimRevision
@@ -263,17 +272,20 @@ These are acceptance requirements for future implementation, not claims that tes
 - H wire mapping and schema.
 - Implementation and conformance status.
 
-## 8. Cross-owner decision register
+## 8. Candidate Decision Zone & Cross-Owner Decision Register
 
-| ID | Exact question | Responsible Owner(s) | Exit condition |
-|---|---|---|---|
-| B-P2-XO-01 | What exact domain-side Attestor reference may B store, and what I-issued AuthorizationDecisionRef proves the Attestor is authorized for this Fact/Scope/Method? | I (security authority), B (domain binding) | I publishes/accepts the security-side reference contract; B and I agree the exact version/SHA; D confirms canonical persistence reference handling |
-| B-P2-XO-02 | What canonical commit, immutable revision, dependency registration and Forget semantics apply to ClaimRevision/FactRevision and their Evidence/Provenance edges? | D, with B | D accepts the exact domain reference/commit boundary and dependency/Forget handling; B records the agreed binding without changing D's contract |
-| B-P2-XO-03 | How are Entity merge/split identity lineage and historical typed-reference migration committed without rewriting immutable history? | D, with B | D confirms canonical commit/history mechanism; B freezes only the domain-side meaning |
-| B-P2-XO-04 | How are Relation cross-scope references authorized and how do policy decisions bind to the typed endpoints? | I, with B | I defines authorization binding; B preserves Scope semantics without defining grants |
-| B-P2-XO-05 | Is canonical commit/transaction time part of the domain temporal object or storage-only metadata? | D, with B | D gives an explicit decision; B aligns TemporalRef without assuming storage semantics |
+| ID | Candidate Extension Item & Exact Question | Responsible Owner(s) | Pre-dependencies | Unblock / Exit Condition | Status |
+|---|---|---|---|---|---|
+| B-P2-XO-01 | What exact domain-side Attestor reference may B store, and what I-issued AuthorizationDecisionRef proves the Attestor is authorized for this Fact/Scope/Method? | I (security authority), B (domain binding); D confirms persistence handling | Fact/Scope/Method reference shape; I security-side contract; D canonical reference-persistence constraints | I publishes/accepts the security-side reference contract; B and I agree the exact version/SHA; D confirms canonical persistence reference handling | PENDING CROSS-OWNER DECISION |
+| B-P2-XO-02 | What canonical commit, immutable revision, dependency registration and Forget semantics apply to ClaimRevision/FactRevision and their Evidence/Provenance edges? | D, with B | Exact domain references and the affected revision/Evidence/Provenance dependency edges | D accepts the exact domain reference/commit boundary and dependency/Forget handling; B records the agreed binding without changing D's contract | PENDING CROSS-OWNER DECISION |
+| B-P2-XO-03 | How are Entity merge/split identity lineage and historical typed-reference migration committed without rewriting immutable history? | D, with B | Domain-side merge/split lineage meaning and historical typed-reference impact | D confirms canonical commit/history mechanism; B freezes only the domain-side meaning | PENDING CROSS-OWNER DECISION |
+| B-P2-XO-04 | How are Relation cross-scope references authorized and how do policy decisions bind to the typed endpoints? | D, I, with B | Typed Relation endpoint and Scope-reference semantics; D canonical persistence/version constraints; I authorization boundary | D confirms canonical persistence/version and reference consistency; I defines authorization binding; B preserves Scope semantics without defining grants | PENDING CROSS-OWNER DECISION |
+| B-P2-XO-05 | Is canonical commit/transaction time part of the domain temporal object or storage-only metadata? | D, with B; F owns temporal query behavior | D's ownership decision for canonical commit/transaction metadata; F temporal-query boundary | D gives an explicit commit-time ownership decision; F retains temporal query behavior; B aligns TemporalRef without assuming storage or retrieval semantics | PENDING CROSS-OWNER DECISION |
+| B-P2-CDZ-01 | Relation Vocabulary Registry governance: who owns vocabulary additions, compatibility, and versioning for typed Relation definitions? | B | Existing typed Relation endpoint semantics; the existing OPEN/CANDIDATE vocabulary item | B records an explicit vocabulary governance and compatibility/versioning decision against an exact version/SHA; until then the vocabulary remains open | OPEN / CANDIDATE |
+| B-P2-CDZ-02 | What controls Evidence protected-payload access, privacy classification, retention, and Forget behavior? | I, D, with B | Evidence source/locator/integrity model; I privacy/security boundary; D retention and Forget authority | I and D publish/accept their exact access/privacy and retention/Forget contracts; B records only the domain binding against the exact version/SHA | PENDING CROSS-OWNER DECISION |
+| B-P2-CDZ-03 | What derivation method/digest and canonical commit/Forget boundary apply to Provenance and MemorySource? | D, E, with B | Provenance/MemorySource domain shape; E derivation-method/digest semantics; D commit and Forget boundary | D and E explicitly accept the method/digest and commit/Forget contracts; B records only the agreed domain binding against the exact version/SHA | PENDING CROSS-OWNER DECISION |
 
-All five rows are **PENDING CROSS-OWNER DECISION**. No security, canonical persistence, Forget, or wire semantics are unilaterally decided here.
+All entries above remain in the **Candidate Decision Zone**. Their statuses are `PENDING` or `OPEN`; none is a frozen decision, approval, or implementation authorization. An entry may leave this zone only after its responsible Owner(s) complete the stated pre-dependencies, satisfy the unblock/exit condition, and explicitly sign off against the exact version/SHA. No security, canonical persistence, Forget, or wire semantics are unilaterally decided here.
 
 ## 9. Phase boundary and status
 
@@ -294,11 +306,13 @@ Phase 2 implementation status at this branch:
 | D canonical commit semantics | PLACEHOLDER ONLY — KNOWN CONSTRUCTION WINDOW | `pending_d()` is public; `FactRevision::validate` cannot distinguish it from a real D-issued commit reference. Closing it requires D's contract and non-forgeable validated refs |
 | Fact disposition after pinned ClaimRevision retraction | RESOLVED | `OWNER-DECISION-FACT-RETRACTION-001` selects candidate 3: append a successor FactRevision with `FactOutcome::Revoked`. No `retracted` field is added and no existing FactRevision is mutated. Propagation trigger, scope, mixed-dependency treatment and read-path behavior remain undefined |
 
-The Entity, Relation and Evidence Phase 1 structs remain source-compatible; their Phase 2 semantics are represented by additive extension records. Claim remains unchanged; ClaimRevision is additive. Fact construction requires a complete initial FactRevision and its required I/D placeholders.
+The Entity, Relation and Evidence Phase 1 structs remain source-compatible; their Phase 2 semantics are represented by additive extension records. Likewise, the Phase 1 Claim struct remains source-compatible and unchanged in the current incremental implementation with ClaimRevision added as an additive record, whereas moving assertion-state fields from Claim to ClaimRevision (§3.1) is the Phase 2 target logical representation rather than a Phase 1 breaking struct migration. Fact construction requires a complete initial FactRevision and its required I/D placeholders.
 
-- Phase 1: implemented bounded core; this implementation does not reopen its accepted invariants.
+- Phase 1: the bounded domain core is implemented; this proposal does not reopen the semantics marked DECIDED in `phase-1-domain-model-freeze.md`. The freeze's formal approval and evidence-verification metadata remain Draft and Unverified.
 - Phase 2: the listed rows are TYPED only to the extent shown above; NOT TYPED rows remain open. The implementation is not accepted and requires independent review.
 - Phase 3: NOT ASSESSED and NOT CLAIMED COMPLETE.
+
+The Phase 1 domain boundary described above remains the baseline and is strictly isolated from the Phase 2 Candidate Decision Zone. The SQLite behavior cited here is limited to the tested local file-backed adapter contract; it is not a claim about distributed operation or a complete deployment architecture. The `TYPED` rows above are branch-local incremental candidate type experiments only; they do not constitute acceptance or schema freeze. No Phase 2 candidate schema or semantics may flow back into Phase 1 before the §8 unblock/exit conditions are satisfied.
 
 The code and tests are present on this branch. Test execution is reported separately; no self-approval or acceptance is claimed.
 ## 10. References
