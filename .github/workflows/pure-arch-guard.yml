@@ -23,6 +23,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Enforce shared pure architecture policy
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -35,6 +36,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Run pure architecture guard unit tests
         env:
           PYTHONPATH: scripts/ci
