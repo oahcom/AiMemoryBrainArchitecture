@@ -1,0 +1,459 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: consistency-recovery
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Normative architecture contract; implementation, crash-injection and production conformance have not been demonstrated."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "Backend-neutral multi-domain Forget, five-phase RESTORE_FENCED coordination, and independent anti-rollback witness contract"
+    canonical_scope_id: "consistency-recovery/unified-forget-restore-fenced-witness"
+    canonical_scope_keywords:
+      - unified-forget
+      - restore-fenced
+      - five-domain-coordination
+      - anti-rollback-witness
+      - crash-recovery
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
+    zh-CN: "docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
+---
+
+# Unified Forget, RESTORE_FENCED and Independent Anti-Rollback Witness Contract
+
+- Version: 1.0.0-draft
+- Status: **Draft / Normative architecture target**
+- Canonical source: `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`
+- Mirrors: English and Simplified Chinese counterparts under `docs/`
+- Scope: pure architecture convergence; no runtime conformance is claimed.
+
+## 1. Purpose, authority and non-claims
+
+This contract defines one backend-neutral participant protocol for Forget and restore, one coordinator across five mandatory storage domains, a five-phase `RESTORE_FENCED` state machine, and an anti-rollback witness in a fault domain independent of the restored storage set.
+
+The contract is normative for future implementations. It does not assert that the ports, coordinator, five-domain wiring, witness adapters, or conformance tests already exist. The current repository phase is architecture-only: every Rust change is registered in §12 as unfreeze-deferred work. No implementation may be inferred from this document's existence.
+
+The logical Forget issuer remains the domain authority that issues `ForgetOperationId`, `ForgetFenceCursor`, target-set digest and monotonically increasing fence generation. Authorization policy remains owned by its authority and supplies the current permission decision/epoch. Storage persists and enforces these values; it MUST NOT mint, lower, reinterpret or independently advance them. A participant receipt is a physical fact, not logical Forget completion or global policy completion.
+
+The physical consistency rules remain in force: independent resources are not one atomic transaction merely because they share an operation ID; prepared content remains hidden; unknown outcomes remain unknown; and activation requires a durable decision plus evidence from every required participant.
+
+## 2. Vocabulary and identity
+
+- **DomainId**: closed, stable identity of one storage participant domain.
+- **ForgetOperationId**: issuer-created stable identity for one Forget request.
+- **IdempotencyToken**: opaque stable token scoped to tenant, operation kind and DomainId. Its request digest is immutable.
+- **FenceEpoch**: issuer-assigned monotonic fence generation for the applicable tenant/target namespace. It is not a commit cursor or permission epoch.
+- **RestoreId**: stable identity for one restore attempt lineage. Retries reuse it.
+- **CoordinatorEpoch**: monotonically increasing coordinator fencing generation; a new leader must prove it is newer than the durable prior epoch.
+- **ParticipantReceipt**: durable acknowledgement binding DomainId, operation identity, request digest, fence/coordinator epoch, participant-local durable position, disposition and evidence digest.
+- **Witness tuple**: `(tenant_scope, witness_epoch, fence_generation, state_digest)`. The first field is a namespace; the numeric epochs are monotonic within it; the digest commits the complete canonical state at that pair.
+- **Hidden**: inaccessible to every ordinary read, search, export, cache, snapshot, delivery and derived-publication path.
+
+`DomainId` is a closed enumeration with exactly these required values: `primary_sqlite`, `fts5`, `vector_index`, `event_store`, and `context_version_store`. Each registration has `required = 1`. A deployment MUST register exactly one authoritative participant for each required DomainId before accepting Forget or restore work. Zero registrations, duplicate authoritative registrations, or an unknown DomainId prevent admission. Optional observers may exist but cannot satisfy a required registration.
+
+## 3. Backend-neutral participant ports in memory-storage
+
+### 3.1 Placement and dependency direction
+
+The abstract contracts `ForgetParticipant` and `RestoreParticipant` belong in the backend-neutral `memory-storage` crate (L1), alongside storage capability contracts. They MUST depend only on lower-layer domain types and standard/backend-neutral contract types. They MUST NOT import `memory-storage-sqlite`, `memory-event-store-sqlite`, rusqlite, SQLite schema details, or adapter-specific error types.
+
+The SQLite implementations belong in their adapter crates (L2/L3 as classified by the repository layering map) and depend downward on `memory-storage`. This preserves `DEP-UP-02`, `DEP-UP-03`, `DEP-PORT-01`, and `DEP-PORT-02`: abstraction-to-adapter edges are forbidden; adapter-to-abstraction edges are permitted. In particular, `memory-storage` MUST NOT depend on `memory-storage-sqlite`; `memory-event-store` MUST NOT depend on `memory-event-store-sqlite`; and L2/L3 adapters MUST NOT acquire dependencies on L4 application crates.
+
+The existing concrete names `ForgetStorageParticipant` and `RestoreReconciliationParticipant` are legacy implementation-level names, not the new public architecture authority. Their semantics are lifted into the two backend-neutral ports without preserving a downward dependency.
+
+### 3.2 ForgetParticipant contract
+
+Conceptual interface:
+
+```rust
+trait ForgetParticipant: Send + Sync {
+    fn domain_id(&self) -> DomainId;
+    fn prepare_forget(&self, request: &ForgetRequest)
+        -> Result<ForgetPreparedReceipt, ParticipantError>;
+    fn commit_forget(&self, prepared: &ForgetPreparedReceipt)
+        -> Result<ParticipantReceipt, ParticipantError>;
+    fn resolve_forget(&self, identity: &ForgetIdentity)
+        -> Result<ForgetResolution, ParticipantError>;
+}
+```
+
+The exact Rust signatures are implementation debt; the following semantics are mandatory:
+
+1. `prepare_forget` validates tenant/domain binding, issuer authenticity, request digest, target-set digest and monotonic fence epoch. It durably records an intent and applies an immediate read/write visibility fence for affected content. It returns a stable prepared receipt only after the local durability barrier.
+2. `commit_forget` idempotently applies the issuer's exact suppression/purge projection and commits the participant's terminal Forget record. It MUST NOT invent a target, cursor, generation or authorization decision.
+3. `resolve_forget` is read-only and resolves the same operation/token/digest after timeout, lost acknowledgement, process restart or coordinator failover. It MUST NOT create an operation or advance a fence.
+4. Same tenant, DomainId, operation identity, token and digest returns the original semantic result. Same identity with a different digest returns `IDEMPOTENCY_CONFLICT`. A lower fence epoch returns `FENCE_REGRESSION`; an equal epoch with a different digest/target binding returns `FENCE_CONFLICT`.
+5. A participant may report success only after durable read-back of the receipt and fence projection. A timeout or missing acknowledgement is `UNKNOWN`, never success or abort.
+
+### 3.3 RestoreParticipant contract
+
+Conceptual interface:
+
+```rust
+trait RestoreParticipant: Send + Sync {
+    fn domain_id(&self) -> DomainId;
+    fn close_restore_gate(&self, request: &RestoreRequest)
+        -> Result<ParticipantReceipt, ParticipantError>;
+    fn stage_restore(&self, request: &RestoreRequest)
+        -> Result<RestoreStageReceipt, ParticipantError>;
+    fn reconcile_restore(&self, request: &RestoreRequest)
+        -> Result<RestoreReconcileReceipt, ParticipantError>;
+    fn activate_restore(&self, request: &RestoreRequest)
+        -> Result<ParticipantReceipt, ParticipantError>;
+    fn resolve_restore(&self, identity: &RestoreIdentity)
+        -> Result<RestoreResolution, ParticipantError>;
+}
+```
+
+The gate MUST cover all read and write surfaces, including direct APIs, secondary indexes, cached readers, batch jobs, snapshots and background rebuilders. Staging and reconciliation are private. Activation is permitted only for the exact committed `RestoreId`, coordinator epoch, witness tuple and state digest. A stale coordinator cannot activate or release a newer gate.
+
+### 3.4 Shared request, token and receipt rules
+
+Every command carries: tenant scope; DomainId; ForgetOperationId or RestoreId; idempotency token; canonical request digest; issuer identity and authenticated proof; fence generation; coordinator epoch; expected participant receipt/version where applicable; and a trace/correlation identity. The digest uses a canonical, versioned encoding with explicit field ordering, normalized identifiers and domain separation. The token is never reused across tenants or operation kinds.
+
+A receipt binds all command identity fields plus participant-local durable position, result disposition, schema/profile version, state digest and authenticated receipt integrity. Replaying the same command returns the same receipt. Reusing a token with a changed request, participant identity or tenant is a deterministic conflict. Local wall-clock timestamps are diagnostic only and never establish ordering.
+
+### 3.5 Deterministic error taxonomy
+
+| Error | Meaning | Coordinator action |
+|---|---|---|
+| `INVALID_REQUEST` | malformed identity, scope, digest or unsupported schema | reject before side effects |
+| `UNAUTHENTICATED_ISSUER` | issuer proof invalid or issuer not authorized | reject and retain gate |
+| `UNKNOWN_DOMAIN` | DomainId outside the closed set | reject admission |
+| `MISSING_REQUIRED_PARTICIPANT` | required registration absent | reject admission; no partial success |
+| `DUPLICATE_REQUIRED_PARTICIPANT` | more than one authoritative registration for a DomainId | reject admission |
+| `IDEMPOTENCY_CONFLICT` | same token/identity with different digest | quarantine and fail closed |
+| `FENCE_REGRESSION` | incoming generation lower than durable generation | enter `ABORTED_ROLLBACK_DETECTED` |
+| `FENCE_CONFLICT` | equal generation has inconsistent target/state digest | enter `ABORTED_ROLLBACK_DETECTED` |
+| `STALE_COORDINATOR` | coordinator epoch is older than durable epoch | reject stale actor; retain gate |
+| `PARTICIPANT_UNAVAILABLE` | required participant cannot be reached | retain gate; retry same identity |
+| `WITNESS_UNAVAILABLE` | independent witness cannot be authenticated/reached | retain gate; no activation |
+| `INTEGRITY_FAILURE` | digest, schema, MAC/signature or durable read-back fails | quarantine; rollback only to a proven safe state |
+| `PARTICIPANT_STATE_UNKNOWN` | acknowledgement/outcome cannot be resolved | remain fenced and reconcile |
+| `RESTORE_VALIDATION_FAILED` | staged image or authority projection fails validation | discard staging; retain live gate until safe decision |
+| `SERIALIZATION_CONFLICT` | concurrent operation lost the defined compare-and-swap order | resolve same operation; never mint a replacement token |
+| `DURABILITY_FAILURE` | required durable barrier/read-back failed | no receipt; remain fenced |
+
+Errors are stable machine-readable codes with structured, non-secret context. Backend error strings are diagnostic detail and MUST NOT alter coordinator decisions.
+
+## 4. Five-domain unified Forget
+
+### 4.1 Mandatory participant inventory
+
+| DomainId | Required responsibility | Forget enforcement and restore gate |
+|---|---|---|
+| `primary_sqlite` | canonical primary records, versions, pointers and durable operation ledger | install the authoritative fence before protected reads/writes; apply exact suppression/purge projection |
+| `fts5` | full-text derived index and its row/document mapping | remove or suppress affected rows; prevent rebuild/replay from reintroducing fenced sources |
+| `vector_index` | embeddings, vector documents and watermark/projection state | suppress/remove affected vectors; `restore_gate_state` MUST gate both `begin_write` and `search` |
+| `event_store` | accepted event payloads and authoritative Forget projections | unify existing `authoritative_forget_projections` and `authoritative_target_fences` with the coordinator's operation/fence identity |
+| `context_version_store` | immutable context versions, heads and pinned-truth references | replace isolated `context_forget_fences` as the authority with the unified restore-gated fence projection; gate commits and reads |
+
+The five domains are separate durability participants even when two are backed by one physical SQLite file. A shared file does not waive per-DomainId receipts, validation or coordinator membership. If one physical transaction can cover multiple domains, each domain still emits a receipt bound to the same transaction identity and digest.
+
+### 4.2 Forget ordering and completion
+
+1. Authenticate the issuer and validate the canonical Forget request. Resolve the five required registrations before admission.
+2. The logical authority serializes Forget fence installation against producer/dependency admission and final publication. It issues the monotonic fence generation, target-set digest and applicable cursor values. Storage does not issue these facts.
+3. The coordinator durably records the operation intent and idempotency identity, then dispatches `prepare_forget` to all five domains.
+4. Every participant durably fences affected reads/writes and returns its prepared receipt. The coordinator does not commit the Forget projection until all five receipts match the same tenant, operation, target digest and fence generation.
+5. The coordinator records the commit decision durably. It then calls `commit_forget` on every participant and resolves uncertain outcomes by the original token.
+6. Forget is physically complete only when all five terminal receipts are durable and read back. Logical/global Forget completion remains the responsibility of the owning authority and its full policy/barrier contract.
+
+The operation's linearization is the authoritative fence-installation decision, not the first local delete. The visibility rule is immediate: once that decision wins, every affected domain denies protected reads and publication, including stale cache/index results. Physical purge may continue idempotently after visibility is fenced; a purge delay never reopens visibility.
+
+A failure before the durable coordinator decision may abort only if the coordinator can prove that no authoritative fence decision committed and every prepared participant has durably rolled back or remains fenced pending resolution. A failure after commit decision is roll-forward only. No participant may independently choose commit or abort.
+
+## 5. Five-phase RESTORE_FENCED protocol
+
+### 5.1 States and phase meanings
+
+The coordinator state is durable and monotonic:
+
+`IDLE → RESTORE_FENCED → PHASE_1_FENCE_SNAPSHOT → PHASE_2_STAGE_VALIDATE → PHASE_3_RECONCILE → PHASE_4_COMMIT_PREPARED → PHASE_5_ACTIVATE → READY`
+
+Any unrecoverable integrity, authority regression or witness rollback signal transitions to `ABORTED_ROLLBACK_DETECTED`. Any availability or participant uncertainty transitions to `DEGRADED_FENCED`. Both states deny all protected access. `DEGRADED_FENCED` may resume only from durable evidence under the same RestoreId and a strictly newer coordinator epoch; it never resets participant or witness epochs. `ABORTED_ROLLBACK_DETECTED` is terminal for that RestoreId and requires a new operator-authorized recovery lineage after independent authority and witness review.
+
+| Phase | Entry preconditions | Required actions | Exit predicate |
+|---|---|---|---|
+| 1. Fence and snapshot | authenticated RestoreRequest; all five registrations valid; witness reachable and verified; no conflicting active RestoreId | persist `RESTORE_FENCED`; close read/write gates on all five; capture exact source snapshot IDs, authority watermarks, participant high-waters and prior witness tuple; seal phase-1 digest | all five gates are durably closed; complete snapshot manifest and matching witness seal are read back |
+| 2. Stage and validate | phase 1 receipt set complete; all gates remain closed; snapshot manifest digest matches witness | stage each domain's restore image privately; validate schema/integrity, participant identity, tenant scope, cross-domain references, event authority projections, context lineage, FTS/vector derivation provenance and watermark bounds | all five stage receipts bind same RestoreId/snapshot digest; no stage is visible; witness verifies phase-2 state digest |
+| 3. Reconcile authority | phase 2 complete; current authority sources reachable; gates remain closed | replay authoritative Forget fences and target projections; reconcile producer/dependency barriers, current permission/revocation epoch and canonical watermarks; rebuild FTS/vector projections from eligible sources; verify context heads/pinned truths; reject any post-fence derivative | every domain proves applied high-waters are at least required authority values, no ledger gaps/unknown outcomes remain, and all five reconciliation receipts match the same digest |
+| 4. Commit prepared | phase 3 complete; five receipt sets verified; witness tuple is monotonic; no stale coordinator | persist the single coordinator COMMIT decision; seal the commit-intent tuple in the independent witness; issue idempotent participant commit-prepared commands while all gates remain closed | durable coordinator decision, witness seal and five commit-prepared receipts all read back and bind identical RestoreId, coordinator epoch and state digest |
+| 5. Activate and release | phase 4 complete; witness verifies committed tuple; no regression/fork; five domains report activation-ready | activate the exact staged image per participant; persist activation receipt; only after all five activations are durable, publish READY and release gates under one coordinator epoch | all five activation receipts and final READY record are durable and witness-verified; gates accept only the committed epoch and digest |
+
+The phase numbering above is the normative five-phase protocol. `RESTORE_FENCED` is the umbrella closed-gate state and is not an additional phase.
+
+### 5.2 Transition matrix
+
+| Current state | Event / predicate | Next state | Required behavior |
+|---|---|---|---|
+| IDLE | valid restore admitted | RESTORE_FENCED | durably record RestoreId and close admission to conflicting restore |
+| RESTORE_FENCED | all five gates closed and snapshot captured | PHASE_1_FENCE_SNAPSHOT | seal phase-1 manifest |
+| PHASE_1_FENCE_SNAPSHOT | all private stages validate | PHASE_2_STAGE_VALIDATE | retain gates; record phase-2 receipts |
+| PHASE_2_STAGE_VALIDATE | authority reconciliation complete | PHASE_3_RECONCILE | record exact applied watermarks |
+| PHASE_3_RECONCILE | witness and all commit-prepared receipts verified | PHASE_4_COMMIT_PREPARED | durable COMMIT; no rollback decision allowed |
+| PHASE_4_COMMIT_PREPARED | all five activation receipts durable | PHASE_5_ACTIVATE | publish READY only after final witness verification |
+| any nonterminal phase | transient participant/witness outage or unresolved acknowledgement | DEGRADED_FENCED | preserve all gates and resume same RestoreId |
+| any phase | witness rollback, fork, invalid signature, digest mismatch or authority regression | ABORTED_ROLLBACK_DETECTED | isolate; deny reads/writes; preserve forensic evidence |
+| DEGRADED_FENCED | same RestoreId reconciled under newer coordinator epoch and all predicates re-proven | exact interrupted phase | resume idempotently; no phase skipping |
+| any phase before durable COMMIT | proven safe abort and all participants confirm hidden/rolled back | IDLE or retained fenced recovery | remove staging only after proof; preserve prior live image |
+| phase 4 or 5 after durable COMMIT | restart or lost acknowledgement | same phase or PHASE_5_ACTIVATE | roll forward only; never abort committed restore |
+| READY | later restore admitted | RESTORE_FENCED | close gates before replacing active image |
+
+No transition may skip a phase, lower an epoch, infer a missing receipt, or infer success from elapsed time. A timeout changes knowledge to unknown; it does not change the durable decision.
+
+### 5.3 Crash boundaries and idempotent recovery
+
+At every phase entry, phase exit, participant command, witness command, coordinator decision write and gate release, a crash MUST be recoverable by reading the durable coordinator record, participant receipts and witness seal:
+
+- Before a phase's first durable record: repeat the phase with the same RestoreId and token.
+- After a participant side effect but before its receipt reaches the coordinator: call `resolve_restore` or `resolve_forget` with the original identity; never repeat with a new token.
+- After the coordinator receives only a subset of receipts: retain all gates; reconcile missing domains and verify already received receipts.
+- After a witness seal but before coordinator acknowledgement: verify the exact tuple and digest; identical retry returns the same seal.
+- After durable COMMIT but before one or more participant activations: roll forward the remaining participants. Do not restore the old image or record ABORT.
+- After all participant activations but before READY publication: verify all receipts and publish READY idempotently; gates remain closed until that record is durable.
+- After READY but before a gate observes release: gate checks the committed coordinator epoch/digest and converges; stale release messages are rejected.
+
+The coordinator MUST use short local transactions and durable intent/receipt records. It MUST NOT hold a SQLite write transaction or writer lock across remote participant or witness calls. A participant must atomically persist its local intent/projection/receipt within its own durability boundary or use an equivalent recoverable prepare/commit protocol.
+
+### 5.4 Fail-closed semantics
+
+`DEGRADED_FENCED` is an availability state, not a weakened consistency mode. It denies protected reads, writes, searches, rebuilds, exports and publication for every affected tenant scope. An unaffected scope may continue only if isolation is explicit, durable, independently checked and prevents cross-scope leakage.
+
+`ABORTED_ROLLBACK_DETECTED` means the candidate state is older, forked, unauthenticated or inconsistent with an independently sealed witness/authority high-water. No automatic retry, local backup selection, clock comparison or operator override may release it. Recovery requires a newly authorized RestoreId, a verified newer witness tuple and documented forensic disposition.
+
+## 6. Five-domain restore gate requirements
+
+### 6.1 Primary SQLite store
+
+The primary store closes its ordinary read/write gate before staging. Restore candidate validation checks schema and integrity, tenant identity, issuer-bound authority binding, D fence generation, D commit cursor and current permission epoch. A candidate below the external witness high-water is rejected as stale. The candidate image remains private until phase 5. Activation is recoverable and cannot expose a partially copied or unvalidated image.
+
+### 6.2 FTS5 index
+
+FTS5 is a derived projection, never an authority. Its restore image is either validated against the exact primary source snapshot and projection digest or rebuilt from eligible source rows after fence reconciliation. Every indexed row carries sufficient source identity to exclude forgotten or unauthorized sources. Search and background rebuild both consult the restore gate and current fence projection. Rebuild replay cannot resurrect deleted content.
+
+### 6.3 VectorIndex
+
+The durable `restore_gate_state` is a mandatory gate for both `begin_write` and `search`. `begin_write` MUST reject before opening a write transaction whenever the gate is closed, stale, unknown, or bound to another RestoreId/coordinator epoch. `search` MUST reject before reading vectors or returning hits under the same conditions; a query-time fence check alone is insufficient. Bulk import, watermark advancement, compaction, rebuild, delete and maintenance writes are also gated. The gate opens only after phase 5 READY is read back and the vector participant's activation receipt matches the committed digest.
+
+### 6.4 Event Store
+
+The coordinator subsumes the current separate `authoritative_forget_projections` and `authoritative_target_fences` enforcement into one participant lifecycle. Their issuer, namespace, target identity, D fence generation, D commit cursor, I permission epoch and reason digest remain validated fields; they are not discarded or silently promoted from non-authoritative legacy rows. `restore_gate_from_persisted_state` semantics become one input to the unified coordinator receipt, not a parallel restore decision. Event acceptance, payload reads, compile outbox replay and projection rebuild all obey the same closed gate and current issuer-bound projection.
+
+### 6.5 Context Version Store
+
+The current `context_forget_fences` table is a local legacy projection, not an independent fence authority. The unified coordinator supplies the issuer-bound fence identity and monotonic generation. The Context Version Store persists that projection and rejects `commit_version`, `load_version`, `load_latest_head`, pinned-truth dereference and any background reconstruction if the restore gate is closed or the current fence/permission high-water is stale. The local table cannot override, lower or substitute for the unified projection. Existing context version sequence, parent-chain, canonical cursor and forget cursor monotonicity checks remain required.
+
+## 7. Independent AntiRollbackWitness
+
+### 7.1 Fault-domain separation and tuple rules
+
+`AntiRollbackWitness` is an independent authority for monotonic restore/fence evidence. It MUST NOT be stored solely in any database, backup, filesystem snapshot, volume, account or cloud control plane that can be rolled back together with the five participant domains. The witness trust root, credentials and durable monotonic state are separately administered and separately recoverable.
+
+For each tenant scope, the witness stores an authenticated monotonic tuple:
+
+`(tenant_scope, witness_epoch, fence_generation, state_digest)`
+
+Both numeric fields are unsigned monotonic counters in that tenant namespace. A new accepted tuple MUST have a greater `witness_epoch`; its `fence_generation` MUST be greater than or equal to the last accepted generation. Equal numeric pair is accepted only as an exact idempotent replay with the same digest and operation identity. A lower epoch/generation, equal pair with changed digest, divergent branch, duplicate nonce with changed payload or invalid authentication is rollback/replay/fork evidence and MUST fail closed.
+
+The digest is a domain-separated hash over the canonical tenant scope, operation kind and ID, RestoreId, coordinator epoch, five DomainIds and their receipt digests, source snapshot manifest, authority high-waters, fence generation, permission epoch, phase, prior witness tuple and canonical state root. The tuple cannot be copied from a participant database and treated as a witness response.
+
+### 7.2 Abstract port
+
+Conceptual interface:
+
+```rust
+trait AntiRollbackWitness: Send + Sync {
+    fn seal(&self, request: &WitnessSealRequest)
+        -> Result<WitnessSeal, WitnessError>;
+    fn verify(&self, proof: &WitnessProof)
+        -> Result<VerifiedWitnessTuple, WitnessError>;
+}
+```
+
+`seal` authenticates caller identity, enforces monotonicity in the tenant namespace, durably advances the witness epoch, and returns an authenticated proof binding the exact tuple and digest. `verify` validates signature/MAC, trust-root identity, tenant scope, nonce, epoch, generation and digest against the witness's current high-water. Both operations are idempotent for the same request identity/digest. No witness API may support decrement, reset, restore-from-backup or caller-selected lower epoch.
+
+Witness proofs are signed or MACed over canonical bytes with algorithm/key identifiers and key version. Key rotation is monotonic and retains verification capability for every unexpired proof. Secret key material is never included in participant receipts, logs or diagnostics.
+
+### 7.3 LocalHardwareWitness profile
+
+The local profile uses a TPM 2.0 NV index with monotonic counter semantics and an authenticated policy, or an equivalent isolated hardware-protected monotonic medium. The NV counter increment is the durable linearization point. The TPM endorsement/attestation identity and policy bind the witness to the intended machine/tenant scope; sealing keys are non-exportable where supported.
+
+An OS Keychain or Secure Enclave may hold witness signing keys only when paired with a hardware-protected monotonic counter or equivalent rollback-resistant primitive. A normal file, software keychain database, encrypted disk image or counter stored beside the restored database is not an independent witness. If hardware monotonic state is unavailable, reset, cleared, replaced or cannot be attested, the profile is unavailable and all affected scopes remain fenced. Migration to a replacement device requires a separately authenticated handover proving a strictly newer tuple; copying a key file is not migration.
+
+### 7.4 CloudExternalWitness profile
+
+The cloud profile uses an external KMS/HSM-backed signing authority plus a quorum ledger or equivalent consensus-backed append-only monotonic record. Its control plane, credentials, key material and quorum durability MUST be independent of the five restored storage participants and their backups. A single eventually consistent object store is not sufficient.
+
+Normative timing bounds:
+
+- A witness RPC deadline is at most 5 seconds; timeout is `WITNESS_UNAVAILABLE`, not a negative or successful seal.
+- A lease is at most 30 seconds and is renewed before its remaining validity falls to 2 times the maximum clock-skew bound plus one RPC deadline.
+- Maximum admitted clock skew between coordinator and witness is 2 seconds. If measured or attested skew exceeds that bound, the lease is invalid and the scope remains fenced.
+- Lease expiry is determined by the witness's authoritative monotonic/consensus time, not the coordinator wall clock. Coordinator time is advisory only.
+- A network partition, quorum loss, stale lease, ambiguous seal response or failed read-after-write verification denies activation. The coordinator retries the same seal identity and digest after connectivity returns.
+
+A lease grants only temporary authority to submit operations at the current witness epoch. It cannot authorize a lower epoch, bypass a newer seal or extend a committed decision beyond its witness proof.
+
+### 7.5 Witness attack handling
+
+- **Backup rollback attack:** restore an older primary snapshot whose local anchor and database agree with each other. The independent witness reports a higher `witness_epoch` or `fence_generation`; phase 1/2 rejects the candidate and enters `ABORTED_ROLLBACK_DETECTED`.
+- **Witness replay/fork attack:** replay an old signed tuple or present two different digests for the same tenant/epoch/generation. Signature validity alone is insufficient; current high-water and exact digest comparison reject the stale/forked proof.
+- **Witness outage attack/failure:** disconnect the witness during phase 4 or 5. The coordinator enters `DEGRADED_FENCED`, keeps all five gates closed and resumes with the same RestoreId after witness verification.
+- **Local witness reset:** TPM NV clear or loss of hardware identity invalidates the profile; the coordinator cannot bootstrap a replacement counter from the restored database.
+
+## 8. Cross-domain concurrency and authority invariants
+
+1. Fence installation serializes with producer registration and final publication. Exactly one order wins: work is included in the captured pre-fence barrier or rejected/quarantined after the fence.
+2. All five participants consume the same issuer-created fence generation and target digest. A participant's local cursor, commit sequence, watermark or permission epoch is never substituted for another namespace.
+3. Reads, writes, search, rebuild, snapshots and publication check the gate at the final protected boundary, not only at admission.
+4. A restored snapshot is data, not authority. Current issuer projections and witness high-waters dominate snapshot contents.
+5. Every retry, replay, DLQ requeue and rebuild retains the original operation/lineage identity and rechecks current fence and permission.
+6. No cross-domain operation is reported successful while a required participant is missing, unknown, stale or unverified.
+7. Physical purge, FTS/vector rebuild and context compaction are idempotent projections of the logical fence and cannot reverse it.
+8. A coordinator failover requires a strictly newer CoordinatorEpoch and must resolve the existing durable decision before issuing commands.
+9. Unknown commit outcome remains hidden. No timeout, missing row, absent acknowledgement or clock inference converts unknown into abort or commit.
+10. All participant and witness records are tenant-scoped; a tenant identity mismatch is an integrity failure.
+
+## 9. E2E conformance and five-phase crash-injection matrix
+
+These are required future tests, not executed evidence. Every test records request digest, RestoreId/ForgetOperationId, tenant scope, coordinator epoch, five participant receipts, witness proof, gate observations and durable read-back.
+
+### 9.1 Forget E2E vectors
+
+| ID | Injection / action | Required result |
+|---|---|---|
+| F-01 | Forget target represented in primary SQLite, FTS5, VectorIndex, Event Store and Context Version Store | all five participants prepare and commit one issuer fence; no domain is omitted |
+| F-02 | crash after each participant prepare, before coordinator commit | all five remain fenced or resolve to proven abort; same token resumes |
+| F-03 | lose each participant commit acknowledgement after durable commit | resolve same identity and return original receipt; no duplicate logical effect |
+| F-04 | submit same token and digest twice | identical receipts and terminal result |
+| F-05 | submit same token with changed target digest | `IDEMPOTENCY_CONFLICT`; no visibility change |
+| F-06 | race producer registration/final publication with fence install | one serialized order; no post-fence visible derivative |
+| F-07 | participant missing, duplicated or reports stale generation | admission rejected or operation remains fenced; never partial success |
+| F-08 | retry, DLQ replay or late result references forgotten ancestry | reject/quarantine; no derivative publication |
+
+### 9.2 Five-phase crash-injection vectors
+
+| ID | Crash cut | Recovery assertion |
+|---|---|---|
+| R-01 | before phase 1 intent write | repeat phase 1 using same RestoreId |
+| R-02 | after phase 1 intent, before all five gates close | close remaining gates; no protected access |
+| R-03 | after phase 1 receipts, before phase 1 witness acknowledgement | verify exact seal or retry same seal; gates stay closed |
+| R-04 | during phase 2 staging, one domain incomplete | discard/reuse private staging idempotently; no staged visibility |
+| R-05 | after phase 2 stage receipt, before coordinator records it | resolve same participant identity and digest |
+| R-06 | during phase 3 authority replay, after partial projection application | replay exact issuer projections idempotently; reject regression |
+| R-07 | after phase 3 reconciliation receipts, before phase 4 | verify all high-waters and resume phase 4 only |
+| R-08 | after witness phase-4 seal, before coordinator commit-prepared record | verify exact witness tuple; no lower/new conflicting seal |
+| R-09 | after durable COMMIT, before any activation | roll forward; abort is forbidden |
+| R-10 | after activation of each subset of one to four domains | all gates remain closed until fifth activation and READY record |
+| R-11 | after five activations, before READY write | read back receipts, witness and publish READY idempotently |
+| R-12 | after READY write, before all gate processes observe release | stale release rejected; gates converge only to committed digest |
+
+### 9.3 Domain-specific negative vectors
+
+| ID | Domain / operation | Required rejection |
+|---|---|---|
+| D-01 | VectorIndex `begin_write` while `restore_gate_state` is closed | reject before opening a write transaction |
+| D-02 | VectorIndex `search` while `restore_gate_state` is closed | reject before vector reads or hit emission |
+| D-03 | VectorIndex rebuild/import/compaction while fenced | reject or remain private; no watermark advancement |
+| D-04 | Context Version Store `commit_version` during restore | reject before commit |
+| D-05 | Context Version Store `load_version` and `load_latest_head` during restore | reject protected reads |
+| D-06 | Context Version Store legacy `context_forget_fences` conflicts with unified projection | unified issuer projection wins; legacy state cannot lower fence |
+| D-07 | Event Store restore with empty required projections or unbound issuer | fail validation; do not infer an empty safe state |
+| D-08 | FTS5 rebuild from a snapshot containing forgotten source rows | exclude forgotten rows and keep search fenced until READY |
+| D-09 | primary SQLite candidate below witness fence/permission high-water | reject candidate and record rollback detection |
+
+### 9.4 Witness negative vectors
+
+| ID | Attack | Required result |
+|---|---|---|
+| W-01 | replace current backup with older validly authenticated database and older local anchor | external/local hardware witness high-water detects regression; `ABORTED_ROLLBACK_DETECTED` |
+| W-02 | replay old signed witness proof after a newer tuple was sealed | verify compares current high-water; reject replay |
+| W-03 | fork: same tenant/epoch/generation, different state digest | reject with rollback/fork detection; retain gates |
+| W-04 | interrupt cloud witness network during seal | `DEGRADED_FENCED`; retry same seal identity |
+| W-05 | exceed 2-second clock-skew bound or expire lease | reject lease; no activation |
+| W-06 | clear/reset TPM NV index or lose attested hardware identity | witness unavailable; do not initialize from backup |
+| W-07 | rotate witness key while old proof remains in use | verify using retained key version; reject unknown or revoked trust roots |
+
+A conformance run passes only when every required domain and phase has durable evidence and every negative vector demonstrates rejection before protected visibility. A test plan or mocked in-memory receipt is not production conformance evidence.
+
+## 10. Observability and evidence
+
+The coordinator emits structured, tenant-redacted records containing operation/restore identity, DomainId, phase, coordinator epoch, fence generation, participant disposition, receipt digest, witness epoch, state digest, transition result and bounded error code. Logs MUST NOT contain raw payloads, secret keys, witness credentials, private signing material or sensitive target contents.
+
+Evidence is append-only for each operation lineage. A receipt may be superseded only by a later receipt that references the prior receipt digest and preserves its history. Metrics distinguish participant unavailable, witness unavailable, integrity failure, stale authority, unknown outcome, degraded-fenced duration and rollback detection. Operational dashboards MUST NOT interpret a low error rate or elapsed timeout as permission to open a gate.
+
+## 11. Relationship to adjacent architecture work
+
+This contract is complementary and non-substitutive:
+
+- **#3064** supplies the independent witness gap mapping and restore acceptance-matrix context; this contract defines the witness port, profiles and integrated five-domain protocol.
+- **#3094** owns the broader Forget barrier/state-machine convergence; this contract specifies the storage participant and restore-coordination boundary consumed by that work.
+- **#3096** owns the SQLiteDurabilityProfile-V1 and cross-partition snapshot constraints; this contract applies those physical durability constraints to five-domain staging and activation.
+- **#3114** owns cross-layer concurrent Forget/Read/Replay race rules; this contract makes their storage-side gate and participant receipts explicit.
+- **#3118** owns SQLiteDurabilityProfile-V1 normative details; this contract does not redefine its transaction or WAL guarantees.
+- **#3132** is a related coordination/conformance dependency; this contract provides the storage-side participant and crash-injection vectors without claiming ownership of its domain semantics.
+
+If an adjacent Owner contract defines a stricter authority or lifecycle rule, that rule remains authoritative for its domain. This document does not transfer logical Forget, permission, producer-barrier, event acceptance or context semantic ownership to Storage.
+
+## 12. Unfreeze-Deferred Rust Implementation Debt Register
+
+All entries below are explicitly deferred until architecture convergence is approved and the repository is formally unfrozen. They are design targets, not authorization to edit source in this phase.
+
+| Debt ID | Post-unfreeze target | Required implementation work |
+|---|---|---|
+| UFD-01 | `crates/memory-storage/` | define backend-neutral `DomainId`, Forget/Restore request, receipt, resolution and error types; expose `ForgetParticipant` and `RestoreParticipant` ports |
+| UFD-02 | `crates/memory-storage-sqlite/src/restore_gate.rs` | adapt existing restore candidate validation, authenticated anchor and staged activation behavior to the backend-neutral RestoreParticipant protocol and five phases |
+| UFD-03 | `crates/memory-event-store-sqlite/src/authoritative_fence.rs` | adapt `AuthoritativeForgetFence`, `AuthorityRestoreGate`, `authoritative_forget_projections` and `authoritative_target_fences` to coordinator receipts and unified phase gates |
+| UFD-04 | `crates/memory-storage-sqlite/src/context_version_store.rs` | replace standalone `context_forget_fences` authority with unified issuer-bound fence projection; gate commit, load and head resolution |
+| UFD-05 | `crates/memory-storage-sqlite/src/vector_index.rs` | persist and enforce `restore_gate_state` before `begin_write`, `search`, rebuild, import and watermark mutation |
+| UFD-06 | primary SQLite and FTS5 adapter modules under `crates/memory-storage-sqlite/src/` | implement required primary/FTS5 participant registrations, prepare/commit receipts, visibility suppression and restore gates |
+| UFD-07 | Event Store and Context Version Store adapter composition | register one authoritative participant for each DomainId and wire one coordinator without upward dependencies |
+| UFD-08 | witness adapter module under the storage architecture | implement LocalHardwareWitness and CloudExternalWitness with monotonic seal/verify, key rotation, lease and attestation handling |
+| UFD-09 | coordinator module under the backend-neutral storage orchestration boundary | implement durable coordinator journal, five-phase transition validation, coordinator epochs, recovery and fail-closed states |
+| UFD-10 | Rust integration and fault-test modules for the five storage domains | implement all vectors in §9, deterministic crash hooks, restart/replay tests and durable receipt assertions |
+
+The dependency graph MUST continue to satisfy the repository's crate-layering rules: foundational `memory-storage` defines ports; concrete adapters implement them; no foundational crate imports an adapter; application crates depend only on the backend-neutral capabilities they consume. Any required crate-layering exception must be separately reviewed and accepted before implementation.
+
+## 13. Acceptance criteria and evidence boundary
+
+Architecture acceptance requires:
+
+1. all five DomainIds registered with exactly one `required = 1` participant each;
+2. both participant ports specified at the `memory-storage` abstraction boundary;
+3. all five restore gates and the five-phase transition/exit predicates specified;
+4. deterministic idempotency, error, crash-recovery and fail-closed rules;
+5. independent LocalHardwareWitness and CloudExternalWitness profiles with bounded failure policy;
+6. complete Forget, five-phase crash-injection, domain-negative and witness-attack vectors;
+7. bilingual mirrors with source blob pointers matching the canonical root document;
+8. all implementation work recorded in §12 and deferred until formal unfreeze.
+
+Passing documentation checks proves only document structure, bilingual pairing, source-pointer integrity and Markdown link integrity. It does not prove Rust implementation, physical deletion, hardware attestation, cloud quorum behavior, crash safety or production conformance.
