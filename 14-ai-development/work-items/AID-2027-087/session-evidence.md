@@ -138,9 +138,9 @@ The following read-only checks were run during remediation. Commands whose verdi
 | `python3 scripts/check_document_management.py --require-changed origin/release/2026-12-09` | FAIL: 9 whole-tree errors in two `04-memory-compiler/phase-1-event-store-contract*` files; none are among the six PR paths |
 | `GITHUB_EVENT_NAME=pull_request PR_BODY=<live PR body> BASE_SHA=4b4ffc98863cb029d2baf84351d9f786102f3e40 HEAD_SHA=3aaab0f4dda88c671cee64d1366e8b5cc4729e46 python3 scripts/check_bilingual_docs.py` | PASS; 6 changed paths inspected, 74 frozen baseline entries, 0 new gaps; structural parity only |
 | `python3 scripts/ci/check_repository_hygiene.py --base 4b4ffc98863cb029d2baf84351d9f786102f3e40 --head 3aaab0f4dda88c671cee64d1366e8b5cc4729e46` | PASS; 0 new review-contract findings; 3 new paths admitted; 10 legacy manifest-shape warnings remain outside this change |
-| Session Evidence GitHub API validator | Pending final pushed head; validator resolves the PR head from GitHub |
-| Work-item ID claim checker | Pending final pushed head; run against PR #3214 after push |
-| GitHub Actions six required checks | Pending final pushed head |
+| Session Evidence GitHub API validator | The GitHub Session Evidence Gate binds this document to the current PR head; its check-run is the authoritative result |
+| Work-item ID claim checker | The GitHub Work item ID claim check is authoritative; this record does not pre-assert its outcome |
+| GitHub Actions six required checks | Bound externally to the current PR head; exact SHA and outcomes are reported from GitHub check-runs |
 
 The schema checker reports historical legacy findings separately from the AC4/regression verdict; no historical files were edited to suppress them. The document-management failures are outside this PR's changed paths and were not “fixed” by widening scope.
 
@@ -155,4 +155,4 @@ The schema checker reports historical legacy findings separately from the AC4/re
 - Disposition: `IMPLEMENTED` for the original domain-specification work; this remediation updates only the evidence metadata and does not claim that the overall PR is `VERIFIED` or accepted.
 - Completed in this remediation: release baseline synchronization; correction of Owner/prompt metadata; seven-section prompt record; correction of evidence text to match the actual six-path PR diff and current provenance limits.
 - Not completed by this record: independent review, Owner acceptance, release sign-off, merge, and final 6/6 GitHub Actions verification.
-- Final pushed HEAD SHA: pending; it will be verified from the PR ref after push and is intentionally not self-asserted here.
+- Final pushed HEAD SHA is bound externally by PR #3214 `headRefOid`; this file intentionally does not self-embed a self-referential commit SHA.
