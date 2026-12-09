@@ -18,7 +18,7 @@ attribution: >-
   the 6 byte-for-byte reused Draft architecture specifications from commit 62b0bd97d5;
   compliant packaging, work-item provenance registration, and verification of
   replacement PR #3195 were completed by an independent replacement-packaging worker
-  session.
+  session (recorded as a separate session_evidence entry below with prompt-v1.md).
 
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -67,17 +67,25 @@ implementation:
     - "GitHub-backed Session Evidence and 6 Required CI gates on PR #3195."
 
 session_evidence:
-  - role: "Original authoring session for the 6 byte-for-byte reused Draft architecture specifications from 62b0bd97d5 (Issue #3193, #1867, #1873); replacement PR #3195 compliant packaging and verification were completed by an independent replacement-packaging worker session; no independent approval."
+  - role: "Original authoring session for the 6 byte-for-byte reused Draft architecture specifications from commit 62b0bd97d5 (Issue #3193, #1867, #1873); no independent approval."
     issue_refs:
       - "#3193"
       - "#1867"
       - "#1873"
     implementing_ai_session: "6b189c4a-cb3c-83e8-8e0e-fb8731f12889"
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+  - role: "Independent replacement-packaging worker session executing PR #3195 compliant packaging, Issue #3193 creation, byte-for-byte reuse of the 6 Draft specifications, AID-2027-080 provenance registration, and verification; no independent approval."
+    issue_refs:
+      - "#3193"
+      - "#1867"
+      - "#1873"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
     executed_prompt_sha256: "8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f"
     executed_prompt_bytes: 1481
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
