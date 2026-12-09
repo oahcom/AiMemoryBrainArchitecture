@@ -44,4 +44,4 @@ document_metadata:
 
 ## Assumptions
 
-密钥托管优先接入受审 OS Key Store 或独立 KMS；策略评估与撤销检查保持 Fail-Closed。
+密钥托管优先接入受审 OS Key Store 或独立 KMS；策略评估与撤销检查保持 Fail-Closed。详细的备份/恢复操作规程及恢复验收标准仍是 Owner 负责的开放事项，冻结前 MUST 完成裁定。

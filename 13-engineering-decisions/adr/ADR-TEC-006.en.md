@@ -31,7 +31,7 @@ Structured extraction (entities, claims, evidence) in memory compilation require
 
 ## Decision
 
-Edge (12–16GB VRAM) locks llama.cpp (GBNF grammar-constrained decoding) running Qwen3-14B / Qwen3-30B-A3B / Qwen3-8B (Q4); cloud locks vLLM (XGrammar / llguidance).
+Edge (12–16GB VRAM) uses llama.cpp (GBNF grammar-constrained decoding): Qwen3-8B is a fully GPU-resident profile at 12GB+ VRAM; Qwen3-14B is fully GPU-resident only at 16GB+ VRAM with Q4 quantization and a bounded KV cache. Qwen3-30B-A3B is not a fully GPU-resident 12–16GB profile and requires either CPU/RAM hybrid offloading (with higher host-RAM use and latency trade-offs) or a >=24GB VRAM tier; cloud uses vLLM (XGrammar / llguidance).
 
 ## Considered Options
 
@@ -45,4 +45,4 @@ Grammar constraints sharply reduce malformed extraction output, yet extracted it
 
 ## Assumptions
 
-12–16GB VRAM hosts stably run Q4 quantized weights; cloud vLLM and edge llama.cpp share the same `ModelProvider` abstraction.
+Edge feasibility MUST be validated on target hardware by measuring total memory use for model weights, KV cache, and runtime overhead and completing latency benchmarks; both are prerequisites for Owner approval. Cloud vLLM and edge llama.cpp share the same `ModelProvider` abstraction.

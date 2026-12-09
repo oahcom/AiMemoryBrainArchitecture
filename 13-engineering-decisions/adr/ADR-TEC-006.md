@@ -31,7 +31,7 @@ document_metadata:
 
 ## Decision
 
-端侧（12–16GB VRAM）锁定 llama.cpp（GBNF 语法约束）运行 Qwen3-14B / Qwen3-30B-A3B / Qwen3-8B (Q4)；云端锁定 vLLM（XGrammar / llguidance）。
+端侧（12–16GB VRAM）采用 llama.cpp（GBNF 语法约束）：Qwen3-8B 可作为 12GB+ VRAM 全 GPU 常驻配置；Qwen3-14B 仅在 16GB+ VRAM、Q4 量化且 KV cache 有界时作为全 GPU 常驻配置。Qwen3-30B-A3B 不属于 12–16GB 全 GPU 常驻配置，须使用 CPU/RAM 混合卸载（承担更高主机 RAM 占用与延迟权衡）或 >=24GB VRAM 档位；云端锁定 vLLM（XGrammar / llguidance）。
 
 ## Considered Options
 
@@ -45,4 +45,4 @@ document_metadata:
 
 ## Assumptions
 
-12–16GB VRAM 宿主可稳定承载 Q4 量化权重；云端 vLLM 与端侧 llama.cpp 共享同一 `ModelProvider` 抽象。
+端侧可行性 MUST 在目标硬件上验证：测量模型权重、KV cache 与运行时开销的总内存占用，并完成延迟基准测试；两者均为 Owner 批准前置条件。云端 vLLM 与端侧 llama.cpp 共享同一 `ModelProvider` 抽象。

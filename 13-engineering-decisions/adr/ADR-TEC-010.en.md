@@ -44,4 +44,4 @@ Fully aligns with Owner I authorization and anti-rollback contracts; crypto-shre
 
 ## Assumptions
 
-Key custody uses vetted OS Key Stores or external KMS where available; policy evaluation and revocation checks remain strictly fail-closed.
+Key custody uses vetted OS Key Stores or external KMS where available; policy evaluation and revocation checks remain strictly fail-closed. Detailed backup/restore procedures and recovery acceptance criteria remain an Owner-owned open item and MUST be resolved before freeze.
