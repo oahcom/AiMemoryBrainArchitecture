@@ -134,7 +134,9 @@ CandidateProposition {
   execution_evidence_ref: ExecutionEvidenceRef?
   meta_event_wrapper: MetaEventWrapper?
   temporal_qualification: TimeQualification?
+  plan_anchor_time_utc: Instant?           // 可信接入信封提供的前瞻命题锚定时间戳（严禁模型推断）
   scope_refs: ScopeRef[]
+  environment_scope_ref: OpaqueId          // 严格继承自可信接入信封元数据
   qualifiers: TypedMapCandidate
   extraction_confidence: MethodQualifiedScore?
   evidence_span_ref: OpaqueId
@@ -145,12 +147,14 @@ ExecutionEvidenceRef {
   evidence_event_ref: TypedObjectRef
   evidence_span: CanonicalSourceSpan
   evidence_source_kind: tool_receipt | environment_observation | signed_attestation
+  scope_refs: ScopeRef[]                   // 严格继承自可信执行证据信封元数据
+  environment_scope_ref: OpaqueId          // 严格继承自可信执行证据信封元数据
   matched_action_id: OpaqueId              // canonical action/predicate identifier matching the candidate
   matched_target_ref: OpaqueId             // normalized target/object entity matching the candidate
   execution_actor_ref: OpaqueId            // authorized principal/tool executor identity
   completion_status: succeeded | failed | partial
-  executed_at_utc: Instant                 // execution timestamp for causal ordering validation
-  causal_plan_binding_id: OpaqueId?        // independently verifiable causal binding to the specific proposed action
+  executed_at_utc: Instant                 // 可信执行证据信封时间戳，用于因果序校验
+  causal_plan_binding_id: OpaqueId?        // 可选关联 ID，须通过可信接入/工具编排账本独立解析验证
 }
 
 MetaEventWrapper {
@@ -163,7 +167,7 @@ MetaEventWrapper {
 
 **Plan-to-Outcome 禁止提升准入规则（`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`）：**
 
-- 任何计划、意图、预测、尝试、假设或提议动作（`modality` 属于 `{planned, intended, predicted, attempted, hypothetical, questioned, quoted}`、`factuality_tag` 属于 `{prospective_plan, intention, prediction, proposed_action, hypothetical, counterfactual}`，或 `memory_class_hint == prospective_plan`），在缺乏有效、可解析、摘要已验证且同时满足**全部六项机械绑定谓词**的 `execution_evidence_ref` 时，**MUST NOT** 被提升为 `factuality_tag: actual_outcome` 或作为已完成结果/事实输出：(1) `evidence_span` 通过 `CanonicalSourceSpan` 摘要与边界校验且未过期或被遗忘；(2) `scope_refs` 与 `environment_scope_ref` 与候选命题完全一致；(3) `matched_action_id` 与 `matched_target_ref` 确定性匹配候选命题的规范化谓词/动作与目标实体身份（防止无关执行回执被误用于提升其他提议动作）；(4) `execution_actor_ref` 属于该动作类别的已授权执行者；(5) `completion_status == succeeded`；(6) 强制性因果序约束必须得到正向验证：满足（a）存在可信的 `plan_anchor_time_utc` 且 `executed_at_utc >= plan_anchor_time_utc`，**或**（b）存在可独立验证的 `causal_plan_binding_id` 证明该执行回执归属于该特定提议动作；缺失、不可信或无法验证的因果序 **MUST** fail-closed 并拒绝提升。
+- 任何计划、意图、预测、尝试、假设或提议动作（`modality` 属于 `{planned, intended, predicted, attempted, hypothetical, questioned, quoted}`、`factuality_tag` 属于 `{prospective_plan, intention, prediction, proposed_action, hypothetical, counterfactual}`，或 `memory_class_hint == prospective_plan`），在缺乏有效、可解析、摘要已验证且同时满足**全部六项机械绑定谓词**的 `execution_evidence_ref` 时，**MUST NOT** 被提升为 `factuality_tag: actual_outcome` 或作为已完成结果/事实输出：(1) `evidence_span` 通过 `CanonicalSourceSpan` 摘要与边界校验且未过期或被遗忘；(2) `scope_refs` 与 `environment_scope_ref` 与候选命题完全一致；(3) `matched_action_id` 与 `matched_target_ref` 确定性匹配候选命题的规范化谓词/动作与目标实体身份（防止无关执行回执被误用于提升其他提议动作）；(4) `execution_actor_ref` 属于该动作类别的已授权执行者；(5) `completion_status == succeeded`；(6) 强制性因果序约束必须得到正向验证：满足（a）存在来自可信接入信封的 `CandidateProposition.plan_anchor_time_utc` 且 `ExecutionEvidenceRef.executed_at_utc >= CandidateProposition.plan_anchor_time_utc`，**或**（b）`causal_plan_binding_id` 经由可信接入/工具编排执行关联账本独立解析并完成权威核验（严禁采信不可信文本自述），证明该执行回执归属于同一 `scope_refs` 与 `environment_scope_ref` 下的精确候选 `proposition_ref`（或其不可变根 `EventRef`）；缺失、不可信、无法解析或无法验证的因果序 **MUST** 以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` fail-closed 并拒绝提升。
 - 缺失、`null`、已过期/已遗忘、Scope 不匹配、缺失/无法验证因果序、早于计划时间的执行回执或无法解析的 `execution_evidence_ref` 严格视为**非证据（non-evidence）**，**MUST NOT** 凭借 `extraction_confidence`、叙事上下文、重复提及或 `discourse_owner` 自述而被提升。
 - 当言语行为包裹内层命题（例如转述、计划声明、工具提议或引述）时，`meta_event_wrapper` **MUST** 保留外层包裹，防止内层子句被解包为独立的已完成结果。
 - 阶段 `I` 确定性校验以 fail-closed 方式强制执行该规则：任何违反禁止提升规则的模型辅助或规则提案都 **MUST** 被拒绝（或降级为其前瞻/非结果类别），返回结构化错误 `PLAN_TO_OUTCOME_PROMOTION_REJECTED`，并计入 `false_outcome_promotion_blocked_count`。

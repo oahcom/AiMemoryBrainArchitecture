@@ -134,7 +134,9 @@ CandidateProposition {
   execution_evidence_ref: ExecutionEvidenceRef?
   meta_event_wrapper: MetaEventWrapper?
   temporal_qualification: TimeQualification?
+  plan_anchor_time_utc: Instant?           // trusted ingress envelope timestamp for prospective propositions (never model-inferred)
   scope_refs: ScopeRef[]
+  environment_scope_ref: OpaqueId          // inherited strictly from trusted ingress envelope metadata
   qualifiers: TypedMapCandidate
   extraction_confidence: MethodQualifiedScore?
   evidence_span_ref: OpaqueId
@@ -145,12 +147,14 @@ ExecutionEvidenceRef {
   evidence_event_ref: TypedObjectRef
   evidence_span: CanonicalSourceSpan
   evidence_source_kind: tool_receipt | environment_observation | signed_attestation
+  scope_refs: ScopeRef[]                   // inherited strictly from trusted execution-evidence envelope metadata
+  environment_scope_ref: OpaqueId          // inherited strictly from trusted execution-evidence envelope metadata
   matched_action_id: OpaqueId              // canonical action/predicate identifier matching the candidate
   matched_target_ref: OpaqueId             // normalized target/object entity matching the candidate
   execution_actor_ref: OpaqueId            // authorized principal/tool executor identity
   completion_status: succeeded | failed | partial
-  executed_at_utc: Instant                 // execution timestamp for causal ordering validation
-  causal_plan_binding_id: OpaqueId?        // independently verifiable causal binding to the specific proposed action
+  executed_at_utc: Instant                 // trusted execution-evidence envelope timestamp for causal ordering validation
+  causal_plan_binding_id: OpaqueId?        // optional correlation ID resolved via trusted ingress/tool-orchestration ledger
 }
 
 MetaEventWrapper {
@@ -163,7 +167,7 @@ MetaEventWrapper {
 
 **Plan-to-Outcome Non-Promotion Admission Rule (`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`):**
 
-- A plan, intention, prediction, attempt, hypothetical, or proposed action (`modality` in `{planned, intended, predicted, attempted, hypothetical, questioned, quoted}`, `factuality_tag` in `{prospective_plan, intention, prediction, proposed_action, hypothetical, counterfactual}`, or `memory_class_hint == prospective_plan`) **MUST NOT** be promoted to `factuality_tag: actual_outcome` or emitted as a completed outcome/fact without a valid, resolved, digest-verified `execution_evidence_ref` satisfying **all** six mechanical binding predicates: (1) `evidence_span` passes `CanonicalSourceSpan` digest/bounds validation and is not expired or forgotten, (2) `scope_refs` and `environment_scope_ref` match the candidate proposition exactly, (3) `matched_action_id` and `matched_target_ref` deterministically match the candidate's normalized predicate/action and target/subject-object identity (preventing an unrelated execution receipt from promoting a different proposed action), (4) `execution_actor_ref` is an authorized executor for the action class, (5) `completion_status == succeeded`, and (6) mandatory causal ordering is affirmatively verified by **either** (a) a trusted, present `plan_anchor_time_utc` with `executed_at_utc >= plan_anchor_time_utc`, **or** (b) an independently verifiable `causal_plan_binding_id` proving the execution receipt belongs to that exact proposed action; missing, untrusted, or unverifiable causal ordering **MUST** fail closed and deny promotion.
+- A plan, intention, prediction, attempt, hypothetical, or proposed action (`modality` in `{planned, intended, predicted, attempted, hypothetical, questioned, quoted}`, `factuality_tag` in `{prospective_plan, intention, prediction, proposed_action, hypothetical, counterfactual}`, or `memory_class_hint == prospective_plan`) **MUST NOT** be promoted to `factuality_tag: actual_outcome` or emitted as a completed outcome/fact without a valid, resolved, digest-verified `execution_evidence_ref` satisfying **all** six mechanical binding predicates: (1) `evidence_span` passes `CanonicalSourceSpan` digest/bounds validation and is not expired or forgotten, (2) `scope_refs` and `environment_scope_ref` match the candidate proposition exactly, (3) `matched_action_id` and `matched_target_ref` deterministically match the candidate's normalized predicate/action and target/subject-object identity (preventing an unrelated execution receipt from promoting a different proposed action), (4) `execution_actor_ref` is an authorized executor for the action class, (5) `completion_status == succeeded`, and (6) mandatory causal ordering is affirmatively verified by **either** (a) a trusted, envelope-sourced `CandidateProposition.plan_anchor_time_utc` with `ExecutionEvidenceRef.executed_at_utc >= CandidateProposition.plan_anchor_time_utc`, **or** (b) a `causal_plan_binding_id` independently resolved and signature/authority-verified against the trusted ingress/tool-orchestration execution-correlation ledger (never self-asserted in untrusted text) to the exact candidate `proposition_ref` (or its immutable root `EventRef`) under matching `scope_refs` and `environment_scope_ref`; missing, untrusted, unresolvable, or unverifiable causal ordering **MUST** fail closed with `PLAN_TO_OUTCOME_PROMOTION_REJECTED` and deny promotion.
 - Absence, `null`, expired/forgotten, scope-mismatched, missing/unverifiable causal ordering, pre-plan execution receipt, or unresolved `execution_evidence_ref` is strictly **non-evidence** and **MUST NOT** be promoted by `extraction_confidence`, narrative context, repetition, or `discourse_owner` self-assertion.
 - When a speech act wraps an inner clause (for example, reported speech, planning statement, tool proposal, or quotation), `meta_event_wrapper` **MUST** preserve the outer wrapper so the inner clause cannot be unwrapped into a standalone completed outcome.
 - Stage `I` deterministic validation enforces this rule fail-closed: any model-assisted or rule proposal violating non-promotion **MUST** be rejected (or downgraded to its prospective/non-outcome class) with structured error `PLAN_TO_OUTCOME_PROMOTION_REJECTED` and recorded in `false_outcome_promotion_blocked_count`.
