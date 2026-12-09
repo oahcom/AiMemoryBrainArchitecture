@@ -43,7 +43,7 @@ document_metadata:
 # 离线防回滚、加密擦除与 SQLite 持久性契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
-- 源版本：0641b111138a69937b3666bf068fe68abc326db9
+- 源版本：28d0435a5d62cb3b0d6d24352b9760141edbdfe8
 - 英文镜像：[Offline Anti-Rollback, Cryptographic Erasure, and SQLite Durability Contract](../../en/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
 
 **权威与范围：** 本纯架构配套规范位于 `10-storage-consistency/`，关闭 Issue #3143（上级伞单 #1867、#1872；关联 #3064、#3094、#3096、#3102、#3114、#3128）。作为 `09-security-governance/forget-anti-rollback-recovery-addendum.md`、`10-storage-consistency/storage-physical-consistency-contract.md` 与 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` 的配套规范（不修改前述文件），仅定义规范性契约与可证伪验收标准，不声明运行期实现或测试已执行通过。
@@ -62,7 +62,7 @@ document_metadata:
 1. **OS 硬件能力对齐（双层模型）：** 鉴于 Windows 未向第三方应用开放通用 TPM 2.0 NV 单调计数器生命周期 API（且 NV 擦写受寿命限制），Apple Secure Enclave 亦未开放通用第三方单调计数器 API，防回滚拆分为显式双层：
    - **Layer 1（设备本地纪元与密钥棘轮）：** 每次推进纪元时单向棘轮化硬件绑定的 OS Keychain / DPAPI / Secure Enclave 密封密钥（$K_{\text{seal}, e+1} = \mathrm{KDF}(K_{\text{seal}, e}, \text{epoch}\|\text{digest})$），用于封装本地纪元检查点与只追加本地 Merkle 哈希链。
    - **Layer 2（联网云端状态根锚定）：** 由 Owner I 治理的外部 C2SP `tlog-witness` v1.1.0 仲裁共签（`tlog-policy` $k$-of-$n$）。
-2. **Dual-HWM 解耦与严格全局完成规则：** 严格分离 `local_hwm`（$N_{\text{local}}$，本地不可逆穿刺与 Merkle 日志长度）与 `witnessed_hwm`（$N_{\text{wit}}$，外部共签检查点长度）。离线期间允许 $N_{\text{local}} \ge N_{\text{wit}}$，本地遗忘 MUST NOT 阻塞于网络 I/O。**全局遗忘完成（Global Forget Completion）** MUST 由 Owner D、Owner I 与每一相关执行 Owner 按照所有受影响 Owner 均已接受的完成证据契约共同决定；Owner D 与 Owner I 均不得单方面宣告全局遗忘完成。Owner D 提供权威的 `ForgetOperation` / `ForgetFence` 状态，以及 D 域完成谓词与证据。Owner I 保留全局授权、保留策略/法律保全、外部副本策略、全局 Forget 目标清单、全局完成标准及完成评估协调权。每一相关执行 Owner MUST 提供其必需且已被接受的完成/擦除证据。绑定 D 账本身份与检查点的独立 Witness 确认（$N_{\text{wit}} \ge N_{\text{local}}$）是必要的防回滚证据，但不赋予 Witness 独立宣告 Global Forget Completion 的权力。完成还 MUST 遵守 Owner I 当前的 `PermissionEpoch`、授权与撤销权威。
+2. **Dual-HWM 解耦与严格全局完成规则：** 严格分离 `local_hwm`（$N_{\text{local}}$，本地不可逆穿刺与 Merkle 日志长度）与 `witnessed_hwm`（$N_{\text{wit}}$，外部共签检查点长度）。离线期间允许 $N_{\text{local}} \ge N_{\text{wit}}$，本地遗忘 MUST NOT 阻塞于网络 I/O。**全局遗忘完成（Global Forget Completion）** MUST 由 Owner D 与每一相关执行 Owner 按照所有受影响 Owner 均已接受的完成证据契约共同决定；Owner D 与 Owner I 均不得单方面宣告全局遗忘完成。Owner D 提供权威的 `ForgetOperation` / `ForgetFence` 状态，以及 D 域完成谓词与证据。Owner I 保留全局授权、保留策略/法律保全、外部副本策略、全局 Forget 目标清单、全局完成标准及完成评估协调权。每一相关执行 Owner MUST 提供其必需且已被接受的完成/擦除证据。绑定 D 账本身份与检查点的独立 Witness 确认（$N_{\text{wit}} \ge N_{\text{local}}$）是必要的防回滚证据，但不赋予 Witness 独立宣告 Global Forget Completion 的权力。完成还 MUST 遵守 Owner I 当前的 `PermissionEpoch`、授权与撤销权威。
 
 **全设备离线租约持有者门禁：** 只要任何受治理设备仍持有未过期且未协调的离线同步租约（`max_offline_witness_sync_lease_ms`），Owner I MUST NOT 宣告 Global Forget Completion。完成 MUST 等待每一持有有效离线租约的受治理设备完成 Forget fence 协调并作出证明，或其有界离线租约已过期或被撤销。在每一受影响设备上，租约过期或撤销 MUST 在本地转入 `QUARANTINE_FAIL_STOP` 并同时断言 `RestoreFenced`，阻断所有普通读、写、同步、恢复与导出操作，直至经权威明确指导的恢复完成。租约过期或撤销绝不是 Forget 确认或完成证明，且 MUST NOT 满足或自动推进 Global Forget Completion。
 3. **跨平台持久化原子重命名契约（Durable Rename）：** `intent.wal`（本规范）与 `.migration_state.json`（SQLite 迁移规范）在执行任何依赖该日志的不可逆变更前，MUST 完成 4 步持久化重命名屏障：(a) 写入临时文件并刷盘数据与元数据（Linux `fsync(2)`、macOS `fcntl(F_FULLFSYNC)`、Windows `FlushFileBuffers`）；(b) 原子重命名（POSIX `rename(2)`、Windows `MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`）；(c) 持久化父目录项（Linux `fsync(dir_fd)`、macOS `fcntl(dir_fd, F_FULLFSYNC)` 或经验证的 Windows `MOVEFILE_WRITE_THROUGH` / 目录句柄刷盘）；(d) 任一持久化步骤失败或无法保证时，立即 Fail-Closed 中止，MUST NOT 继续执行不可逆状态变更。
