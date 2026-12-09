@@ -42,7 +42,7 @@ document_metadata:
 - 文档 ID：SYS-QA-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-quality-attributes.md)
-- 源版本： cc75ec8419e9fddf879471eb73bbbbf4e3ba4b39
+- 源版本： 07fdafa86533ea813b92dde44faeb3aa87e7bf54
 - 对应英文：[System Quality Attributes](../../en/01-system-architecture/system-quality-attributes.md)
 - 状态：质量优先级和测量原则为 DECIDED；架构策略为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -138,11 +138,11 @@ document_metadata:
 - **Forget 抑制延迟：** 从 Forget Fence 持久化到拒绝目标数据读取/激活的时间。
 - **Agent 层面实用价值：** 相对于声明基线的成对任务成功率/错误指标，附带置信区间和任务分层。
 
-评估标签、跨家族仲裁、统计有效性、消融基线与发布阻断门禁已在 §4.4–§4.7 及 `benchmarks/brain-bench/manifest.schema.json` 中定义；在套件实际执行前，实测分数仍保持 **TO_VALIDATE**。
+评估标签、跨家族仲裁、统计有效性、消融基线与发布阻断门禁已在 §4.4–§4.7 及 `01-system-architecture/schemas/brain-bench-manifest.schema.json` 中定义；在套件实际执行前，实测分数仍保持 **TO_VALIDATE**。
 
 ### 4.4 公开基准与 AIMBA-AF 对抗套件
 
-为在不宣称未执行基准分数的情况下闭合 `QA-01` 与 `I-22`，每份符合 `benchmarks/brain-bench/manifest.schema.json` 的发布评测清单都 MUST 注册公开基准套件以及六套合成的 `AIMBA-AF` 对抗套件。
+为在不宣称未执行基准分数的情况下闭合 `QA-01` 与 `I-22`，每份符合 `01-system-architecture/schemas/brain-bench-manifest.schema.json` 的发布评测清单都 MUST 注册公开基准套件以及六套合成的 `AIMBA-AF` 对抗套件。
 
 #### 4.4.1 必需公开基准覆盖
 
@@ -173,7 +173,7 @@ document_metadata:
 
 ### 4.5 跨家族多裁判仲裁
 
-为闭合 `QA-06`，评测仲裁 MUST 采用两级协议并记录于 `benchmarks/brain-bench/manifest.schema.json`：
+为闭合 `QA-06`，评测仲裁 MUST 采用两级协议并记录于 `01-system-architecture/schemas/brain-bench-manifest.schema.json`：
 
 - **Tier A（确定性校验）：** 针对 Schema 合法性、Scope 隔离、`Applied` 版本一致、`GATE-COMP-01` 非提升、`I-20` 遗忘级联抑制与来源链完整性的精确/结构化断言。Tier A MUST 采用 Fail-closed；LLM 裁判 MUST NOT 覆盖 Tier A 失败。
 - **Tier B（跨家族多裁判评估）：** 开放式语义/实用价值判定 MUST 使用 `>= 2` 个不同模型家族、强制启用 A/B `position_swap`（位置交换），并基于 `>= 200` 条分层人工金标样本进行校准。
@@ -201,7 +201,7 @@ document_metadata:
 
 | 门禁 ID | 责任人 | 输入 | 确定性命令 / 运行器 | 阈值 | 证据产物 | 失败处置 |
 |---|---|---|---|---|---|---|
-| `G-01` | Owner A + Owner I | `benchmarks/brain-bench/manifest.schema.json`、发布清单 | `python3 scripts/bench/validate_manifest.py --gate G-01` | 全部 5 项公开基准具备合法 `version`、`license`、`provenance`、`metric_mapping` | `artifacts/eval/g01-public-manifest.json` | `BLOCK_RELEASE` |
+| `G-01` | Owner A + Owner I | `01-system-architecture/schemas/brain-bench-manifest.schema.json`、发布清单 | `python3 scripts/bench/validate_manifest.py --gate G-01` | 全部 5 项公开基准具备合法 `version`、`license`、`provenance`、`metric_mapping` | `artifacts/eval/g01-public-manifest.json` | `BLOCK_RELEASE` |
 | `G-02` | Owner A + Owner I | 发布清单、`AF-01`..`AF-06` 夹具 | `python3 scripts/bench/validate_manifest.py --gate G-02` | 精确 6 套套件（`AF-01`..`AF-06`），每套 `>= 50` 个唯一确定性用例 | `artifacts/eval/g02-af-coverage.json` | `BLOCK_RELEASE` |
 | `G-03` | Owner A + Owner I | 仲裁清单、人工金标集 | `python3 scripts/bench/validate_adjudication.py --gate G-03` | `>= 2` 个模型家族、`position_swap=true`、`>= 200` 条人工金标、`kappa >= 0.70`、`alpha >= 0.80` | `artifacts/eval/g03-adjudication.json` | `BLOCK_RELEASE` |
 | `G-04` | Owner A | 成对多种子评测输出 | `python3 scripts/bench/run_stats.py --bca-b 10000 --min-seeds 3 --bh-q 0.05` | 成对聚类 BCa `B=10000`、`S>=3`、BH FDR `q=0.05`、显式缺失数据边界 | `artifacts/eval/g04-statistics.json` | `BLOCK_RELEASE` |
@@ -310,7 +310,7 @@ Adapter 必须声明自身限制；Brain 不得暗示超出该能力等级的保
 
 | ID | 状态 | 优先级 | 问题 |
 |---|---|---|---|
-| QA-01 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | 高 | 五套公开基准（`LongMemEval-V2`、`LoCoMo`、`MemoryAgentBench`、`MemBench`、`AgentMemBench`）与六套 `AIMBA-AF` 套件（`AF-01`..`AF-06`，每套 `>=50` 用例）已在 §4.4 与 `benchmarks/brain-bench/manifest.schema.json` 规范闭合；执行仍为 `TO_VALIDATE`。 |
+| QA-01 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | 高 | 五套公开基准（`LongMemEval-V2`、`LoCoMo`、`MemoryAgentBench`、`MemBench`、`AgentMemBench`）与六套 `AIMBA-AF` 套件（`AF-01`..`AF-06`，每套 `>=50` 用例）已在 §4.4 与 `01-system-architecture/schemas/brain-bench-manifest.schema.json` 规范闭合；执行仍为 `TO_VALIDATE`。 |
 | QA-02 | TO_VALIDATE | 高 | 在声明的硬件上建立 Recall 和 Context 应用的 p50/p95/p99 目标。 |
 | QA-03 | OPEN | 高 | 为目标部署模式定义 RTO/RPO 和审计可用性要求。 |
 | QA-04 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | 高 | 五项消融基线（`B0`..`B4`）、成对聚类 BCa Bootstrap（`B=10000`、`S>=3`）与 BH FDR（`q=0.05`）已在 §4.6 与 `G-04`/`G-05` 规范闭合；实测实用价值在执行前仍为 `TO_VALIDATE`。 |
@@ -326,5 +326,5 @@ Adapter 必须声明自身限制；Brain 不得暗示超出该能力等级的保
 - **DECIDED：** 故障隔离必须保护 Canonical 权威并明确暴露降级状态。
 - **CANDIDATE：** 在 Ingress、Compiler、Retrieval、Context 和 Cache 边界执行预算。
 - **TO_VALIDATE：** 延迟/吞吐/资源量化目标、模型辅助 Compilation 可行性和 Agent 层面收益。
-- **DECIDED（评测契约）：** 公开基准覆盖、六套 `AIMBA-AF` 套件（`AF-01`..`AF-06`，绑定 `AF-04 -> GATE-COMP-01` 与 `AF-05 -> I-20`）、Tier A/B 跨家族多裁判仲裁、成对聚类 BCa Bootstrap（`B=10000`、`S>=3`）+ BH FDR（`q=0.05`）、`B0`..`B4` 消融基线以及不可补偿发布门禁 `G-01`..`G-06` 已在契约与 Schema 层闭合（`benchmarks/brain-bench/manifest.schema.json`）；实际基准执行与数值分数仍为 **TO_VALIDATE**。
+- **DECIDED（评测契约）：** 公开基准覆盖、六套 `AIMBA-AF` 套件（`AF-01`..`AF-06`，绑定 `AF-04 -> GATE-COMP-01` 与 `AF-05 -> I-20`）、Tier A/B 跨家族多裁判仲裁、成对聚类 BCa Bootstrap（`B=10000`、`S>=3`）+ BH FDR（`q=0.05`）、`B0`..`B4` 消融基线以及不可补偿发布门禁 `G-01`..`G-06` 已在契约与 Schema 层闭合（`01-system-architecture/schemas/brain-bench-manifest.schema.json`）；实际基准执行与数值分数仍为 **TO_VALIDATE**。
 - **OPEN：** SLO/RTO/RPO 和备份擦除语义。

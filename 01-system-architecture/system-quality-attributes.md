@@ -129,11 +129,11 @@ Suggested definitions:
 - **Forget suppression latency:** time from durable Forget fence to denial of reads/activation for target data.
 - **Agent-level utility:** paired task success and error metrics against declared baseline, with confidence intervals and task stratification.
 
-Evaluation labels, cross-family adjudication, statistical validity, ablations, and release-blocking gates are specified in §4.4–§4.7 and `benchmarks/brain-bench/manifest.schema.json`; measured scores remain **TO_VALIDATE** until actual suite execution.
+Evaluation labels, cross-family adjudication, statistical validity, ablations, and release-blocking gates are specified in §4.4–§4.7 and `01-system-architecture/schemas/brain-bench-manifest.schema.json`; measured scores remain **TO_VALIDATE** until actual suite execution.
 
 ### 4.4 Public benchmarks and AIMBA-AF adversarial suites
 
-To close `QA-01` and `I-22` without claiming unexecuted benchmark scores, every release evaluation manifest conforming to `benchmarks/brain-bench/manifest.schema.json` MUST register both public benchmark suites and six synthetic `AIMBA-AF` adversarial suites.
+To close `QA-01` and `I-22` without claiming unexecuted benchmark scores, every release evaluation manifest conforming to `01-system-architecture/schemas/brain-bench-manifest.schema.json` MUST register both public benchmark suites and six synthetic `AIMBA-AF` adversarial suites.
 
 #### 4.4.1 Required public benchmark coverage
 
@@ -164,7 +164,7 @@ The repository MUST define exactly six deterministic synthetic suites (`AF-01` t
 
 ### 4.5 Cross-family multi-judge adjudication
 
-To close `QA-06`, evaluation adjudication MUST use a two-tier protocol recorded in `benchmarks/brain-bench/manifest.schema.json`:
+To close `QA-06`, evaluation adjudication MUST use a two-tier protocol recorded in `01-system-architecture/schemas/brain-bench-manifest.schema.json`:
 
 - **Tier A (Deterministic checks):** Exact and structural assertions for schema validity, scope isolation, `Applied` version identity, `GATE-COMP-01` non-promotion, `I-20` forget-cascade suppression, and provenance-link integrity. Tier A MUST fail closed; LLM judges MUST NOT override a Tier A failure.
 - **Tier B (Cross-family multi-judge evaluation):** Open-ended semantic/utility judgments MUST use `>= 2` distinct model families, mandatory A/B `position_swap`, and calibration against `>= 200` stratified human-gold examples.
@@ -192,7 +192,7 @@ All six release-blocking gates below are **non-compensable**: no release may pas
 
 | Gate ID | Owner | Inputs | Deterministic command / runner | Threshold | Evidence artifact | Failure disposition |
 |---|---|---|---|---|---|---|
-| `G-01` | Owner A + Owner I | `benchmarks/brain-bench/manifest.schema.json`, release manifest | `python3 scripts/bench/validate_manifest.py --gate G-01` | All 5 public benchmarks carry valid `version`, `license`, `provenance`, `metric_mapping` | `artifacts/eval/g01-public-manifest.json` | `BLOCK_RELEASE` |
+| `G-01` | Owner A + Owner I | `01-system-architecture/schemas/brain-bench-manifest.schema.json`, release manifest | `python3 scripts/bench/validate_manifest.py --gate G-01` | All 5 public benchmarks carry valid `version`, `license`, `provenance`, `metric_mapping` | `artifacts/eval/g01-public-manifest.json` | `BLOCK_RELEASE` |
 | `G-02` | Owner A + Owner I | Release manifest, `AF-01`..`AF-06` fixtures | `python3 scripts/bench/validate_manifest.py --gate G-02` | Exactly 6 suites (`AF-01`..`AF-06`), `>= 50` unique deterministic cases each | `artifacts/eval/g02-af-coverage.json` | `BLOCK_RELEASE` |
 | `G-03` | Owner A + Owner I | Adjudication manifest, human-gold set | `python3 scripts/bench/validate_adjudication.py --gate G-03` | `>= 2` model families, `position_swap=true`, `>= 200` human-gold items, `kappa >= 0.70`, `alpha >= 0.80` | `artifacts/eval/g03-adjudication.json` | `BLOCK_RELEASE` |
 | `G-04` | Owner A | Paired multi-seed evaluation outputs | `python3 scripts/bench/run_stats.py --bca-b 10000 --min-seeds 3 --bh-q 0.05` | Paired clustered BCa `B=10000`, `S>=3`, BH FDR `q=0.05`, explicit missing-data bound | `artifacts/eval/g04-statistics.json` | `BLOCK_RELEASE` |
@@ -301,7 +301,7 @@ Logs, metrics, and traces are not substitutes for domain Evidence or Provenance.
 
 | ID | Status | Priority | Question |
 |---|---|---:|---|
-| QA-01 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | High | Public benchmarks (`LongMemEval-V2`, `LoCoMo`, `MemoryAgentBench`, `MemBench`, `AgentMemBench`) and six `AIMBA-AF` suites (`AF-01`..`AF-06`, `>=50` cases each) specified in §4.4 and `benchmarks/brain-bench/manifest.schema.json`; execution remains `TO_VALIDATE`. |
+| QA-01 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | High | Public benchmarks (`LongMemEval-V2`, `LoCoMo`, `MemoryAgentBench`, `MemBench`, `AgentMemBench`) and six `AIMBA-AF` suites (`AF-01`..`AF-06`, `>=50` cases each) specified in §4.4 and `01-system-architecture/schemas/brain-bench-manifest.schema.json`; execution remains `TO_VALIDATE`. |
 | QA-02 | TO_VALIDATE | High | Establish p50/p95/p99 targets for Recall and Context application on declared hardware. |
 | QA-03 | OPEN | High | Define RTO/RPO and audit availability requirements for intended deployment modes. |
 | QA-04 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | High | Five ablation baselines (`B0`..`B4`), paired clustered BCa Bootstrap (`B=10000`, `S>=3`), and BH FDR (`q=0.05`) specified in §4.6 and `G-04`/`G-05`; measured utility remains `TO_VALIDATE` until executed. |
@@ -317,5 +317,5 @@ Logs, metrics, and traces are not substitutes for domain Evidence or Provenance.
 - **DECIDED:** Failure isolation preserves canonical authority and explicit degraded states.
 - **CANDIDATE:** Enforce budgets at ingress, compiler, retrieval, context, and cache boundaries.
 - **TO_VALIDATE:** Numerical latency/throughput/resource targets, model-assisted compilation feasibility, and Agent-level benefit.
-- **DECIDED (Evaluation Contract):** Public benchmark coverage, six `AIMBA-AF` suites (`AF-01`..`AF-06`, binding `AF-04 -> GATE-COMP-01` and `AF-05 -> I-20`), Tier A/B cross-family multi-judge adjudication, paired clustered BCa Bootstrap (`B=10000`, `S>=3`) + BH FDR (`q=0.05`), `B0`..`B4` ablations, and non-compensable release gates `G-01`..`G-06` are closed at the contract/schema level (`benchmarks/brain-bench/manifest.schema.json`); actual benchmark execution and numerical scores remain **TO_VALIDATE**.
+- **DECIDED (Evaluation Contract):** Public benchmark coverage, six `AIMBA-AF` suites (`AF-01`..`AF-06`, binding `AF-04 -> GATE-COMP-01` and `AF-05 -> I-20`), Tier A/B cross-family multi-judge adjudication, paired clustered BCa Bootstrap (`B=10000`, `S>=3`) + BH FDR (`q=0.05`), `B0`..`B4` ablations, and non-compensable release gates `G-01`..`G-06` are closed at the contract/schema level (`01-system-architecture/schemas/brain-bench-manifest.schema.json`); actual benchmark execution and numerical scores remain **TO_VALIDATE**.
 - **OPEN:** SLO/RTO/RPO and backup erasure semantics.
