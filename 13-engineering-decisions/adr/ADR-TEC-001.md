@@ -31,7 +31,7 @@ Phase 1 要求零外部运维的本地 ACID 事务；Phase 2 多写者云端部�
 
 ## Decision
 
-Phase 1 本地单节点基线沿用 Storage 契约 §2.3 已冻结的 `SQLiteDurabilityProfile-V1`（单一 `brain.sqlite` 上的 SQLite WAL、短物理事务及持久化 Intent/Lease 状态机）；仅 Phase 2 多后端演进选型（例如 PostgreSQL）保持开放，尚未选定。Turso/libSQL 不作为核心依赖。
+Phase 1 本地单节点原型/设计基线拟采用 Storage 候选契约 §2.3 的 `SQLiteDurabilityProfile-V1`（单一 `brain.sqlite` 上的 SQLite WAL、短物理事务及持久化 Intent/Lease 状态机），遵循蓝图与登记表 §6 保持 `CANDIDATE / TO_VALIDATE` 资格，待 Owner 独立评审与原型验证后再行冻结；Phase 2 多后端演进选型（例如 PostgreSQL）同样保持 `CANDIDATE` 开放状态，尚未选定。Turso/libSQL 不作为核心依赖。
 
 ## Considered Options
 

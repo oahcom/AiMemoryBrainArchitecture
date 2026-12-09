@@ -31,7 +31,7 @@ Phase 1 requires local ACID transactions without external services; Phase 2 mult
 
 ## Decision
 
-The Phase 1 local single-node baseline follows the `SQLiteDurabilityProfile-V1` frozen in Storage contract §2.3 (SQLite WAL on a single `brain.sqlite`, short physical transactions, and a persistent Intent/Lease state machine); only Phase 2 multi-backend evolution selection (e.g. PostgreSQL) remains open and unselected. Turso/libSQL is not a core dependency.
+The Phase 1 local single-node prototype/design baseline proposes following `SQLiteDurabilityProfile-V1` from Storage candidate contract §2.3 (SQLite WAL on a single `brain.sqlite`, short physical transactions, and a persistent Intent/Lease state machine), preserving the blueprint and register §6 `CANDIDATE / TO_VALIDATE` qualification pending independent Owner review, prototype validation, and formal freeze; Phase 2 multi-backend evolution selection (e.g. PostgreSQL) likewise remains `CANDIDATE`, open, and unselected. Turso/libSQL is not a core dependency.
 
 ## Considered Options
 
