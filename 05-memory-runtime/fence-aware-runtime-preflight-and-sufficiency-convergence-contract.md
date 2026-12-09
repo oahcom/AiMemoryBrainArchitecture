@@ -1,0 +1,306 @@
+---
+document_metadata:
+  steward: "Owner F (Memory Runtime)"
+  domain: "memory-runtime"
+  role: "design-specification"
+  lifecycle:
+    approval:
+      decision_status: "Under-Review"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3121 (Fence-Aware watermark/retrieval, cache read-path, README/bilingual alignment)"
+        - "Issue #3201 (COG-20261209-05: 4x3 preflight, Stage-0 transition throttling, ATTENTION-COST-001 §2.6, SufficiencyReport v2)"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "Pure-architecture normative contract convergence on release/2026-12-09; downstream Rust implementation and runtime conformance tests remain unexecuted."
+    usage_status: "Active"
+    modification_status: "Unchanged"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archived_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Candidate"
+    canonical_scope: "Runtime convergence SSOT for Fence-aware retrieval/activation, cache anti-resurrection, Working Set total ordering, 4x3 preflight, Stage-0 transition throttling, runtime attention-cost ledger, and SufficiencyReport v2"
+    canonical_scope_id: "memory-runtime/fence-aware-preflight-sufficiency-convergence"
+    canonical_scope_keywords:
+      - "forget-fence"
+      - "watermark"
+      - "working-set-cache"
+      - "preflight-matrix"
+      - "transition-throttling"
+      - "attention-cost-ledger"
+      - "sufficiency-report-v2"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/05-memory-runtime/fence-aware-runtime-preflight-and-sufficiency-convergence-contract.md"
+    zh-CN: "docs/zh-CN/05-memory-runtime/fence-aware-runtime-preflight-and-sufficiency-convergence-contract.md"
+---
+
+# Fence-Aware Runtime, Preflight, Throttling, and SufficiencyReport v2 Convergence Contract
+
+> **Pure-Architecture Convergence SSOT (`05-memory-runtime`, Owner F).** Converges `#3121` (aligned with `#3222`, `#3223`, `#3228`) and `#3201` (`COG-20261209-05`) on `release/2026-12-09`. Documentation-only contract: zero changes to `crates/**`, `scripts/ci/**`, or `.github/workflows/**`.
+
+## 1. Authority Boundaries, Invariants, and Cross-Contract Alignment
+
+### 1.1 Owner Authority and Non-Overreach
+- **Owner F (`05-memory-runtime`)** owns runtime retrieval orchestration, activation policy execution, Working Set assembly, local cache enforcement, Stage-0 transition throttling, and runtime-side preflight/sufficiency projection.
+- **Owner D (`03-memory-brain`)** is the sole authority for `CanonicalCommitCursor`, `ForgetFenceGeneration`, `forgetFenceCurrentnessProof`, and canonical lifecycle state. Owner F **MUST NOT** mint, advance, reconstruct, or independently certify ForgetFence state.
+- **Owner I (`09-security-governance`)** is the sole authority for `PermissionEpoch`, scope authorization, and policy revocation.
+- **Owner E (`04-memory-compiler`)** owns Event ingress, compile outbox, and gap-free `commit_watermark` handoff (`#3120`).
+- **Owner G (`06-memory-context`)** owns `ContextVersion` planning and compaction (`context-budget-and-sufficiency.md`).
+- **Owner H (`07-agent-integration` / `08-bmcp-protocol`)** owns Adapter capability tier attestation (`adapter-capability-tiers.md`) and BMCP transport/session binding.
+- **Linked Invariants:** `I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`.
+- **Metacognitive Non-Overreach Rule:** Metacognitive outputs (`SufficiencyReport` v2, `gap_taxonomy[]`, `parametric_confabulation_risk`, `advisory_epistemic_posture`) are strictly **read-only and advisory**. They **MUST NOT** mutate Claims, promote facts, override D/I source authority, or authorize external actions.
+
+### 1.2 Incremental Pure-Architecture Alignment (`#3222`, `#3223`, `#3228`)
+1. **Four-Dimensional Authoritative Watermark vs. Local Derived Generation (`#3222` / A4):**
+   - Runtime **MUST** treat `IndexWatermark` as a four-dimensional authoritative monotonic tuple `(applied_through, applied_fence_cursor, permission_epoch, applied_lifecycle_cursor)` strictly separated from the fifth local derived field `index_generation` and from adapter-local `VectorWatermark.verified_generation`.
+   - Runtime **MUST** preserve `01-system-architecture/forget-fence-and-completion-contract.md` (`IndexWatermark is not Forget proof`): advancing any watermark axis or `index_generation` **MUST NOT** be treated as Forget completion proof or D-authoritative currentness proof.
+   - Version-level Fence alignment **MUST** verify that every candidate's canonical `MemoryVersion` is eligible under the bound `applied_fence_cursor` and `applied_lifecycle_cursor`; single-axis regression or cross-domain substitution **MUST** fail closed.
+   - SSOT boundary: `#3120` governs E-to-F gap-free `commit_watermark` handoff; `#2914` governs physical `Prepare-Hidden` visibility predicates; this contract governs F's runtime read/activation/cache consumption.
+2. **H → F → D Linearized Atomic Read Snapshot and `RESTORE_FENCED` Gate (`#3223` / A3):**
+   - Every protected read **MUST** bind the cross-domain four-tuple `(SnapshotId, RestoreGatePhase, PermissionEpoch, FenceGeneration)` inside a single read-transaction snapshot boundary and assemble candidate responses strictly in memory with **zero plaintext bytes emitted to transport** until the linearization gate confirms `RestoreGatePhase == RestoreActivated` and current D/I proofs.
+   - If `RestoreGatePhase != RestoreActivated` (including `RESTORE_FENCED`) or linearization fails, runtime **MUST** fail closed with `RESTORE_FENCED` and emit zero protected payload bytes.
+3. **Vector Partition Scan Capacity Ceiling (`#3228` / B4):**
+   - Every vector partition scan request **MUST** enforce an explicit request-level scan bound `max_scan_docs` with `default = 4096`, `min = 1`, `hard_max = 16384`.
+   - Exceeding `max_scan_docs` **MUST** fail closed with `SCAN_LIMIT_EXCEEDED` (silent truncation is strictly **PROHIBITED**). Vector binary encoding and scan bounds are orthogonal to and **MUST NOT** substitute for `AuthoritySnapshot` or `IndexWatermark`.
+
+### 1.3 Cross-Document Binding Matrix (Zero-Overlap SSOT Coupling)
+Existing runtime/cross-layer specifications (`05-memory-runtime/README.md`, `runtime-overview.md`, `activation-policy-engine.md`, `retrieval-engine.md`, `runtime-scheduling.md`, `working-set-and-cache.md`, `01-system-architecture/ATTENTION-COST-001.en.md`, `06-memory-context/context-budget-and-sufficiency.md`, `07-agent-integration/adapter-capability-tiers.md`) remain unchanged in this PR to preserve strict zero-overlap with in-flight governance/convergence PRs. Where this contract defines stricter or newer field-level requirements for `#3121` and `#3201`, this document serves as the normative runtime convergence SSOT until paired index pointers land.
+
+---
+
+## 2. Fence-Aware Retrieval and Activation State Machine (`#3121`)
+
+### 2.1 Six-State Lifecycle and Bounded-Retry Invariants
+Runtime retrieval and activation **MUST** execute strictly through six ordered states:
+`REQUEST_ACCEPTED -> FENCE_RESOLVED -> WATERMARK_BOUND -> CANDIDATES_FETCHED -> FENCE_VERIFIED -> WORKING_SET_RETURNED`.
+
+- **Bounded Retry Cap:** `max_retries` defaults to `3` (valid range `0..=5`). Every retry **MUST** re-enter at `FENCE_RESOLVED` with strictly non-regressing monotonic bounds: `next.fence_epoch >= prev.fence_epoch` and component-wise `next.watermark >= prev.watermark` across all four authoritative axes.
+- **Anti-Silent-Swallow Rule:** Returning an empty Working Set `[]` on missing/unavailable watermark, stale or unverified Forget Fence, `RESTORE_FENCED`, `SCAN_LIMIT_EXCEEDED`, or retry-budget exhaustion is strictly **PROHIBITED** (`MUST NOT`). All failure paths **MUST** fail closed with a deterministic `SCREAMING_SNAKE_CASE` error code.
+
+### 2.2 Complete State Transition Table (Zero Undefined Cells)
+
+| Current State | Success Event | Watermark Missing / Lagging | Fence Advance / Mismatch / `UNKNOWN` | `RESTORE_FENCED` | `SCAN_LIMIT_EXCEEDED` | Retry Budget Exhausted | Deadline Exceeded |
+|---|---|---|---|---|---|---|---|
+| `REQUEST_ACCEPTED` | Valid scope, auth, preflight pass -> `FENCE_RESOLVED` | Fail-closed `WATERMARK_UNAVAILABLE` (not applicable prior to bind; reject malformed hint) | Fail-closed `STALE_FENCE` (reject invalid/regressing caller fence hint) | Fail-closed `RESTORE_FENCED` | Fail-closed `INVALID_SCAN_BOUND` (if `max_scan_docs` outside `1..=16384`) | Fail-closed `STALE_FENCE` (if `max_retries < 0` invalid config) | Fail-closed `RUNTIME_DEADLINE_EXCEEDED` |
+| `FENCE_RESOLVED` | D returns `VALID` `ForgetFenceGeneration` & I returns `PermissionEpoch` -> `WATERMARK_BOUND` | Fail-closed `WATERMARK_UNAVAILABLE` (cannot proceed without authoritative watermark) | If `retry < max_retries` and non-regressing -> `FENCE_RESOLVED` (`retry+1`); else `STALE_FENCE` | Fail-closed `RESTORE_FENCED` | Fail-closed `SCAN_LIMIT_EXCEEDED` (pre-check rejection) | Fail-closed `STALE_FENCE` | Fail-closed `RUNTIME_DEADLINE_EXCEEDED` |
+| `WATERMARK_BOUND` | Four-axis `IndexWatermark` bound to `SnapshotId` without gap -> `CANDIDATES_FETCHED` | Fail-closed `WATERMARK_UNAVAILABLE` (never substitute `[]` or local `index_generation`) | If `retry < max_retries` and non-regressing -> `FENCE_RESOLVED` (`retry+1`); else `STALE_FENCE` | Fail-closed `RESTORE_FENCED` | Fail-closed `SCAN_LIMIT_EXCEEDED` | Fail-closed `STALE_FENCE` | Fail-closed `RUNTIME_DEADLINE_EXCEEDED` |
+| `CANDIDATES_FETCHED` | All partitions fetched within `max_scan_docs` & `SnapshotId` -> `FENCE_VERIFIED` | Fail-closed `WATERMARK_UNAVAILABLE` (partial/missing partition watermark) | Mid-read/multi-page Fence advance: discard partial batch; if `retry < max_retries` -> `FENCE_RESOLVED` (`retry+1`); else `STALE_FENCE` | Discard partial batch; fail-closed `RESTORE_FENCED` | Discard partial batch; fail-closed `SCAN_LIMIT_EXCEEDED` | Discard partial batch; fail-closed `STALE_FENCE` | Discard partial batch; fail-closed `RUNTIME_DEADLINE_EXCEEDED` |
+| `FENCE_VERIFIED` | D re-verification `VALID`, zero fenced/revoked items, deterministic sort complete -> `WORKING_SET_RETURNED` | Fail-closed `WATERMARK_UNAVAILABLE` (watermark regressed or lost) | Fence advanced or proof `INVALID`/`UNKNOWN`: discard candidates; if `retry < max_retries` -> `FENCE_RESOLVED` (`retry+1`); else `STALE_FENCE` | Discard candidates; fail-closed `RESTORE_FENCED` | Fail-closed `SCAN_LIMIT_EXCEEDED` | Discard candidates; fail-closed `STALE_FENCE` | Discard candidates; fail-closed `RUNTIME_DEADLINE_EXCEEDED` |
+| `WORKING_SET_RETURNED` | Terminal immutable handoff to Owner G / caller | Terminal (immutable; no post-return mutation) | Terminal (late Fence change invalidates cache/future reads, never mutates emitted response) | Terminal (subsequent reads gated by `RESTORE_FENCED`) | Terminal | Terminal | Terminal |
+
+---
+
+## 3. Cache Read-Path and Backfill Anti-Resurrection Invariants (`#3121`)
+
+1. **Read-Path Admission Invariant:** Every working-set or retrieval cache hit **MUST** satisfy all four conditions simultaneously:
+   - `entry.fence_epoch >= resolved_fence_epoch` (with D-authoritative currentness status `VALID`, never inferred from numeric order alone);
+   - `entry.permission_epoch == resolved_permission_epoch`;
+   - `RestoreGatePhase == RestoreActivated`;
+   - `entry.watermark` is component-wise `>=` the request's required four-axis watermark floor.
+2. **Stale-Entry Eviction Invariant:** Any cached entry failing `entry.fence_epoch >= resolved_fence_epoch` or any of the conditions above **MUST** be treated as a cache miss, **MUST NOT** be returned to the caller, and **MUST** be immediately evicted/quarantined from the local cache.
+3. **Backfill Anti-Resurrection Invariant:** Responses produced under a lower `fence_epoch` (`response.fence_epoch < current_resolved_fence_epoch`), or lacking both `WATERMARK_BOUND` confirmation and `FENCE_VERIFIED` (`VALID`) status, **MUST NEVER** backfill, populate, or refresh the local working-set cache.
+4. **Coalescing Isolation Invariant:** In-flight request coalescing **MUST NOT** share results across differing `(resolved_fence_epoch, resolved_permission_epoch, scope_digest, max_scan_docs)` tuples.
+
+---
+
+## 4. Deterministic Working Set Total-Order Tie-Breaker (`#3121`)
+
+When transitioning `FENCE_VERIFIED -> WORKING_SET_RETURNED`, Owner F **MUST** sort all surviving eligible candidates using a deterministic total-order comparator with five lexicographical keys (eliminating floating-point drift and non-deterministic map iteration):
+
+| Priority | Key | Direction | Canonical Representation & Rule |
+|---|---|---|---|
+| 1 | `admission_tier` | Ascending | Closed enum rank: `P0_HARD (0) < P1_CORE (1) < P2_SUPPORTING (2) < P3_OPTIONAL (3)`. |
+| 2 | `quantized_relevance_score_bp` | Descending | Fixed-point integer basis points `0..=10000` (half-to-even quantization before sorting; raw IEEE-754 floats **MUST NOT** be used directly as sort keys). |
+| 3 | `canonical_commit_seq` | Descending | Owner D monotonic canonical commit sequence (more recent canonical commit wins ties). |
+| 4 | `memory_id` | Ascending | Canonical UTF-8 byte-order lexicographical comparison. |
+| 5 | `memory_version_id` | Ascending | Canonical UTF-8 byte-order lexicographical comparison (guarantees strict total order with zero remaining ties). |
+
+---
+
+## 5. Honest Metadata Alignment, `phase-3.8.1` §1.3 Closure, and 10/15 Bilingual Exemption Register (`#3121`)
+
+### 5.1 Metadata Contradiction Reconciliation (`#3116` Closed-Enum Alignment)
+`05-memory-runtime/README.md` currently records `decision_status: "Approved"` + `normative_status: "Normative"` alongside `verification_status: "Unverified"` + `canonical_status: "Candidate"` + `AUTHORED_INDEX`. Under `#3116`'s closed-enum governance rules:
+- Directory navigation indexes **MUST** be classified as `role: "index"`, `normative_status: "Informative"`, `canonical_status: "Non-Canonical"`, and **MUST NOT** carry machine-stamped `decision_status: "Approved"` without verified current-version approval provenance.
+- Because `05-memory-runtime/README.md` is currently locked by in-flight PR `#3046`, this convergence PR records the authoritative reconciliation target here and closes `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` (and `.zh-CN.md`) §1.3 repository-landing conditions in-place without modifying files owned by `#3046`.
+
+### 5.2 Per-File Audit Table for the 10/15 Unimported Historical Candidates (Phase 1 Bilingual Exemptions)
+`05-memory-runtime/README.md:88` notes `5/15 source-backed root candidates` (the 5 bilingual core docs: `runtime-overview.md`, `activation-policy-engine.md`, `retrieval-engine.md`, `runtime-scheduling.md`, `working-set-and-cache.md`). The remaining 10 historical candidates from `session-f-memory-runtime` were never imported into `05-memory-runtime/` on `release/2026-12-09`. Each slot is audited below as having **0 residual normative clauses** in the active tree and is registered as a `Non-Normative` Phase 1 bilingual exemption:
+
+| Exemption ID | Historical Candidate Slot (`session-f-memory-runtime`) | Active Tree Presence (`release/2026-12-09`) | Residual Normative Clauses | Phase 1 Disposition |
+|---|---|---|---|---|
+| `MR-EX-01` | Historical candidate 06 (unimported activation heuristics draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-02` | Historical candidate 07 (unimported retrieval channel weights draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-03` | Historical candidate 08 (unimported scheduler queue tuning draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-04` | Historical candidate 09 (unimported cache eviction telemetry draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-05` | Historical candidate 10 (unimported prefetch experiments draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-06` | Historical candidate 11 (unimported session affinity notes) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-07` | Historical candidate 12 (unimported latency budget scratchpad) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-08` | Historical candidate 13 (unimported degradation playbook draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-09` | Historical candidate 14 (unimported replay diagnostics draft) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+| `MR-EX-10` | Historical candidate 15 (unimported operator runbook stub) | Absent from `05-memory-runtime/` | `0` | `Non-Normative` Phase 1 bilingual exemption |
+
+---
+
+## 6. Orthogonal 4×3 Preflight Decision Matrix (`#3201` / `GATE-PF-01`)
+
+Action risk and Adapter capability tier are **strictly orthogonal axes**. No default-allow behavior is permitted when `action_risk_class`, `adapter_tier`, capability evidence, or `enforcement_guarantee` is missing, malformed, or unknown.
+
+### 6.1 Independent Axes
+- **`action_risk_class` (4 values):** `Read-Only-Internal`, `Reversible-Local`, `Policy-Sensitive`, `Irreversible-External`.
+- **`adapter_tier` (3 values + bypassed sub-state):** `Tier-1` (Full inference boundary), `Tier-2` (`controlled_hook` vs. `bypassed`), `Tier-3` (Events and Active Recall).
+- **`enforcement_guarantee` (closed enum):** `FULL_BOUNDARY`, `CONTROLLED_HOOK_ONLY`, `ADVISORY_ONLY`, `NONE`.
+
+### 6.2 Exhaustive 12-Cell + Bypass/Unknown Preflight Matrix
+
+| `action_risk_class` | `adapter_tier` | Required Preflight Checks | Permitted Execution | `enforcement_guarantee` | Fail-Closed Result on Failure / Prohibition |
+|---|---|---|---|---|---|
+| `Read-Only-Internal` | `Tier-1` | Scope + `PermissionEpoch` + `ForgetFence` | Allow with full boundary attestation | `FULL_BOUNDARY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Read-Only-Internal` | `Tier-2` (`controlled_hook`) | Scope + `PermissionEpoch` + `ForgetFence` + hook attestation | Allow on controlled hook | `CONTROLLED_HOOK_ONLY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Read-Only-Internal` | `Tier-3` | Scope + `PermissionEpoch` + `ForgetFence` | Allow as data-only Active Recall response | `ADVISORY_ONLY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Reversible-Local` | `Tier-1` | Scope + `PermissionEpoch` + `ForgetFence` + rollback handle | Allow with full boundary attestation | `FULL_BOUNDARY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Reversible-Local` | `Tier-2` (`controlled_hook`) | Scope + `PermissionEpoch` + `ForgetFence` + hook attestation + rollback handle | Allow on controlled hook only | `CONTROLLED_HOOK_ONLY` | `FAIL_CLOSED_UNSUPPORTED` (if hook unverified) |
+| `Reversible-Local` | `Tier-3` | Scope + `PermissionEpoch` + `ForgetFence` | Allow advisory proposal only (no proactive mutation) | `ADVISORY_ONLY` | `FAIL_CLOSED_POLICY_DENIED` |
+| `Policy-Sensitive` | `Tier-1` | Scope + I explicit policy grant + `PermissionEpoch` + `ForgetFence` + boundary attestation | Allow strictly inside attested Tier-1 boundary | `FULL_BOUNDARY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Policy-Sensitive` | `Tier-2` (`controlled_hook`) | Scope + I explicit policy grant + `PermissionEpoch` + `ForgetFence` + verified non-bypassed hook proof | Allow strictly when non-bypassed hook proof is verified | `CONTROLLED_HOOK_ONLY` | `FAIL_CLOSED_UNSUPPORTED` (if bypassed or proof missing) |
+| `Policy-Sensitive` | `Tier-3` | Reject unconditionally at preflight | **PROHIBITED** | `NONE` | `FAIL_CLOSED_UNSUPPORTED` |
+| `Irreversible-External` | `Tier-1` | Scope + I explicit authorization + `PermissionEpoch` + `ForgetFence` + idempotency key + full boundary attestation | Allow strictly inside attested Tier-1 boundary | `FULL_BOUNDARY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Irreversible-External` | `Tier-2` (`controlled_hook`) | Scope + I explicit authorization + `PermissionEpoch` + `ForgetFence` + idempotency key + verified non-bypassed hook proof | Allow strictly when non-bypassed hook proof is verified | `CONTROLLED_HOOK_ONLY` | `FAIL_CLOSED_UNSUPPORTED` (if bypassed or proof missing) |
+| `Irreversible-External` | `Tier-3` | Reject unconditionally at preflight | **PROHIBITED** | `NONE` | `FAIL_CLOSED_UNSUPPORTED` |
+| `Policy-Sensitive` or `Irreversible-External` | `Tier-2` (`bypassed`) | Detect bypass or missing hook coverage proof | **PROHIBITED** | `NONE` | `FAIL_CLOSED_UNSUPPORTED` |
+| Any (or `Unknown`) | `Unknown` / missing capability or guarantee | Fail-closed capability verification | **PROHIBITED** (zero default-allow) | `NONE` | `FAIL_CLOSED_UNKNOWN_CAPABILITY` |
+
+---
+
+## 7. Stage-0 Zero-LLM Five-Class Transition Gate and Backoff Ledger (`#3201` / `GATE-PF-02`)
+
+Before invoking any LLM or expensive retrieval/planning work, every runtime state transition **MUST** pass through the deterministic **Stage-0 Zero-LLM Transition Gate** (`0` LLM calls permitted in Stage 0).
+
+### 7.1 Five Deterministic State-Transition Classes
+
+| Class | Deterministic Eligibility Rule | LLM Invocation | Required Action |
+|---|---|---|---|
+| `NO_OP_EQUIVALENT` | `requested_state_digest == prior_state_digest` under identical `(fence_epoch, permission_epoch)` | `0` (Forbidden) | Drop idempotently; record `DECISION_DROPPED_NOOP`. |
+| `FAST_PATH_DETERMINISTIC` | Mechanical/metadata transition (e.g., cache eviction, heartbeat, watermark cursor update) with all hard gates satisfied | `0` (Forbidden) | Execute deterministically without slow-path budget. |
+| `BOUNDED_THROTTLED` | Transition is valid in principle but key is currently inside an active `rejection_backoff` or `slow_path_band` cooldown window | `0` (Forbidden) | Defer/reject with deterministic `next_eligible_utc`; return `TRANSITION_THROTTLED`. |
+| `SLOW_PATH_ELIGIBLE` | Material state delta passing hard gates, not retired, not in rejection backoff, and `slow_path_band` token available | Permitted downstream only | Admit to bounded slow path; charge `ATTENTION-COST-001` §2.6 ledger. |
+| `HARD_REJECT_TERMINAL` | Violates `one_shot_retirement`, 4×3 preflight, Fence/Permission invariant, or malformed state | `0` (Forbidden) | Reject fail-closed; update ledger; return `TRANSITION_HARD_REJECTED`. |
+
+### 7.2 Three Explicit Backoff Layers
+1. **`one_shot_retirement`:** Permanently retires a non-repeatable transition key `(tenant_id, session_id, transition_key)` after a terminal policy/fence/retirement event until an explicit higher `retired_until_epoch` (new `PermissionEpoch` or `ForgetFenceGeneration`) or operator reset occurs. Any repeated attempt prior to epoch advance **MUST** classify as `HARD_REJECT_TERMINAL`.
+2. **`rejection_backoff`:** Applies deterministic exponential cooldown on consecutive rejections: `backoff_ms = min(max_backoff_ms, base_backoff_ms * 2^(consecutive_rejections - 1))` (default `base_backoff_ms = 500`, `max_backoff_ms = 60000`). Attempts before `next_eligible_utc` **MUST** classify as `BOUNDED_THROTTLED` with zero LLM calls.
+3. **`slow_path_band`:** Enforces a sliding-window admission cap (`max_slow_path_per_window` and `max_concurrent_slow_path`) per `(session_id, task_id, window_duration_ms)`. Overflow attempts **MUST** classify as `BOUNDED_THROTTLED` (or fail closed with `ATTENTION_BUDGET_EXCEEDED` when budget ceiling is reached).
+
+### 7.3 Transition Throttling Ledger Schema and Deterministic Expiry/Reset
+Every Stage-0 evaluation **MUST** record or update a `TransitionThrottlingLedger` entry with required fields:
+- `ledger_key`: canonical tuple `(tenant_id, session_id, task_id, transition_key)`
+- `prior_state` / `requested_state`: typed state enums + canonical digests
+- `transition_class`: one of the 5 classes in §7.1
+- `reason_code`: deterministic `SCREAMING_SNAKE_CASE` code
+- `attempt_count` (uint64) and `consecutive_rejections` (uint32)
+- `window_start_utc` (RFC-3339), `window_duration_ms` (uint64), `next_eligible_utc` (RFC-3339 or `null`)
+- `decision`: `ADMIT_FAST` | `ADMIT_SLOW` | `DROP_NOOP` | `THROTTLE_DEFER` | `REJECT_TERMINAL`
+- `backoff_layer`: `NONE` | `ONE_SHOT_RETIREMENT` | `REJECTION_BACKOFF` | `SLOW_PATH_BAND`
+- `retired_until_epoch`: `(permission_epoch, fence_epoch)` tuple or `null`
+- `audit_provenance_ref`: immutable request/trace correlation ID
+
+**Deterministic Expiry & Reset Rules:**
+- `rejection_backoff` resets `consecutive_rejections = 0` only upon a verified `ADMIT_FAST`/`ADMIT_SLOW` success or after `window_start_utc + expiry_ttl_ms` elapses without rejection.
+- `slow_path_band` counters roll over deterministically at `window_start_utc + window_duration_ms`.
+- `one_shot_retirement` **MUST NOT** expire by wall-clock TTL alone; it clears only on explicit authoritative epoch advance exceeding `retired_until_epoch` or audited operator reset.
+
+---
+
+## 8. Runtime Attention-Cost Ledger — `ATTENTION-COST-001` §2.6 Binding (`#3201` / `GATE-AC-01`, `GATE-AC-02`)
+
+This section defines the normative runtime-ledger extension bound to `01-system-architecture/ATTENTION-COST-001.en.md` §2.6 (preserving EN/ZH semantic parity):
+
+### 8.1 Mandatory Per-Transition / Per-Action Accounting Fields
+Every admitted or rejected runtime transition/action **MUST** emit a structured §2.6 ledger record containing:
+- `entry_id`, `timestamp_utc`, `session_id`, `task_id`, `transition_key`;
+- `action_risk_class` (§6.1) and `adapter_tier` (§6.1);
+- `gate_class` (§7.1) and `backoff_layer` (§7.2) for explicit attribution;
+- `compute_units` (uint64), `token_budget_spent` (uint64), `latency_ms` (uint64);
+- `window_budget_ceiling` (uint64) and `window_budget_remaining` (uint64);
+- `accounting_status`: `ACCOUNTED` | `REJECTED_OVER_BUDGET` | `REJECTED_UNACCOUNTED`.
+
+### 8.2 Fail-Closed Budget and Attribution Rules
+1. **Zero Unaccounted Transitions:** Any transition lacking a valid §2.6 ledger entry or missing attribution to `(gate_class, backoff_layer)` **MUST** be rejected fail-closed with `UNACCOUNTED_TRANSITION_REJECTED`.
+2. **Bounded Budget Enforcement:** If `window_budget_spent + estimated_cost > window_budget_ceiling`, runtime **MUST** reject the transition fail-closed with `ATTENTION_BUDGET_EXCEEDED` before invoking slow-path retrieval or model execution.
+3. **Cross-Document Consistency (`GATE-AC-02`):** `action_risk_class`, `adapter_tier`, `enforcement_guarantee`, and §2.6 ledger field names **MUST** remain identical across `01-system-architecture/data-flows.md`, `component-interactions.md`, `ATTENTION-COST-001`, `05-memory-runtime/activation-policy-engine.md`, and `07-agent-integration/adapter-capability-tiers.md`.
+
+---
+
+## 9. `SufficiencyReport` v2 Read-Only Metacognitive Contract (`#3201` / `GATE-MC-01`)
+
+`SufficiencyReport` v2 (`schema_version: "2.0"`) extends `06-memory-context/context-budget-and-sufficiency.md` §6.1 / §9.4 with a shared read-only `metacognitive_signals` block produced by Runtime/Context collaboration.
+
+### 9.1 Versioned Schema Structure
+- `schema_version`: literal `"2.0"`
+- `context_version_ref`, `requirement_profile_version`, `watermark_vector[]` (four-axis per-partition watermarks)
+- `sufficiency_outcome`: `SUFFICIENT` | `CONDITIONALLY_SUFFICIENT` | `INSUFFICIENT` | `UNKNOWN`
+- `metacognitive_signals`:
+  - `gap_taxonomy[]`: array of typed gap descriptors (`gap_class`, `severity`, `detection_evidence`, `affected_dimension`, `policy_safe_summary`)
+  - `parametric_confabulation_risk`: `{ score_bp: 0..=10000, normalized_score: 0.0..=1.0, band: LOW | MODERATE | HIGH | CRITICAL, uncertainty_state: MEASURED | INDETERMINATE }`
+  - `advisory_epistemic_posture`: `GROUNDED_SUFFICIENT` | `GROUNDED_WITH_GAPS` | `CONTESTED_UNCERTAIN` | `INSUFFICIENT_ABSTAIN` | `UNKNOWN_FAIL_CLOSED`
+  - `read_only_attestation`: literal `true` (enforces non-mutation / non-authorization invariant)
+
+### 9.2 Seven Named `gap_taxonomy[]` Classes and Detection Evidence
+
+| # | Gap Class | Mandatory Detection Evidence |
+|---|---|---|
+| 1 | `COVERAGE_OMISSION` | Required task/profile dimension absent from `WORKING_SET_RETURNED`. |
+| 2 | `FRESHNESS_LAG` | One or more four-axis watermark components lag the requested freshness floor. |
+| 3 | `FENCE_OR_AUTH_SUPPRESSION` | Policy-safe non-leaking indicator that D ForgetFence or I `PermissionEpoch` constrained visibility (MUST NOT disclose suppressed IDs, counts, or scores). |
+| 4 | `CONFLICT_UNRESOLVED` | Two or more active Claims in scope carry unresolved contradiction markers. |
+| 5 | `PROVENANCE_INCOMPLETE` | Missing, broken, or unverified canonical source/evidence lineage reference. |
+| 6 | `CAPACITY_TRUNCATION` | Budget vector limit or `max_scan_docs` boundary prevented exhaustive evaluation. |
+| 7 | `ENVIRONMENT_OR_SCOPE_MISMATCH` | Missing, stale, or mismatched `EnvironmentRef` / Scope binding. |
+
+### 9.3 `parametric_confabulation_risk` Bands and Fail-Closed Uncertainty
+- **Bands:** `LOW` (`[0.00, 0.25)` / `0..2499 bp`), `MODERATE` (`[0.25, 0.50)` / `2500..4999 bp`), `HIGH` (`[0.50, 0.75)` / `5000..7499 bp`), `CRITICAL` (`[0.75, 1.00]` / `7500..10000 bp`).
+- **Fail-Closed Uncertainty:** If required inputs are missing or `uncertainty_state == INDETERMINATE`, runtime **MUST** emit `band = CRITICAL` (never defaulting to `0.0` / `LOW`) and set `advisory_epistemic_posture = UNKNOWN_FAIL_CLOSED`.
+
+### 9.4 Read-Only Non-Overreach Invariant (`I-05, I-07, I-14, I-20, I-23, I-24`)
+`SufficiencyReport` v2 and `advisory_epistemic_posture` **MUST NOT**:
+1. mutate, retract, or create any Canonical Claim or MemoryVersion;
+2. promote reported/inferred claims into verified facts;
+3. override Owner D ForgetFence/lifecycle or Owner I `PermissionEpoch` authority;
+4. authorize or execute any external action (action authorization belongs exclusively to preflight + Owner I policy).
+
+---
+
+## 10. Falsifiable Verification Matrix and Negative Fail-Closed Vectors
+
+| Vector / Gate ID | Scenario / Input | Expected Deterministic Outcome |
+|---|---|---|
+| `V-3121-01` | Missing or lagging four-axis watermark at `WATERMARK_BOUND` | Fail-closed `WATERMARK_UNAVAILABLE`; **MUST NOT** return `[]`. |
+| `V-3121-02` | Mid-read/multi-page ForgetFence advance within `max_retries` | Discard partial batch; retry from `FENCE_RESOLVED` with non-regressing `(fence_epoch, watermark)`. |
+| `V-3121-03` | ForgetFence advances repeatedly until `retry == max_retries` | Fail-closed `STALE_FENCE`; **MUST NOT** return `[]` or partial data. |
+| `V-3121-04` | Cache entry has `entry.fence_epoch < resolved_fence_epoch` | Treat as cache miss, immediately evict/quarantine entry, never return stale payload. |
+| `V-3121-05` | Late/lower-epoch response attempts working-set cache backfill | Reject backfill unconditionally (zero cache poisoning/resurrection). |
+| `V-3121-06` | `RestoreGatePhase == RESTORE_FENCED` during read snapshot | Fail-closed `RESTORE_FENCED`; emit 0 plaintext bytes to transport. |
+| `V-3121-07` | Vector partition scan exceeds `max_scan_docs` (`default 4096`, `hard_max 16384`) | Fail-closed `SCAN_LIMIT_EXCEEDED`; zero silent truncation. |
+| `V-3121-08` | Equal-tier, equal-score candidates in Working Set | Deterministic order via `(admission_tier, quantized_relevance_score_bp, canonical_commit_seq, memory_id, memory_version_id)`. |
+| `GATE-PF-01` | All 12 `(action_risk_class x adapter_tier)` cells + bypassed Tier-2 + unknown capability | Exhaustive matrix match; Tier-3 & bypassed Tier-2 return `FAIL_CLOSED_UNSUPPORTED` with `enforcement_guarantee = NONE` for `Policy-Sensitive` and `Irreversible-External`; unknown fails closed with `FAIL_CLOSED_UNKNOWN_CAPABILITY`. |
+| `GATE-PF-02` | Repeated transitions across 5 Stage-0 classes and 3 backoff layers | `0` LLM calls in Stage 0; `one_shot_retirement` blocks until epoch advance; `rejection_backoff` enforces exponential cooldown; `slow_path_band` caps window admissions. |
+| `GATE-AC-01` | Over-budget or unaccounted runtime transition | Fail-closed `ATTENTION_BUDGET_EXCEEDED` or `UNACCOUNTED_TRANSITION_REJECTED`; all admitted transitions emit complete §2.6 ledger fields. |
+| `GATE-AC-02` | Cross-document field & enum parity check | Identical risk/tier/guarantee/ledger vocabulary across runtime, attention-cost, data-flow, and adapter-tier specs. |
+| `GATE-MC-01` | `SufficiencyReport` v2 generation with missing evidence / mutation attempt | Validates all 7 `gap_taxonomy[]` classes, `[0.0, 1.0]` confabulation risk (indeterminate -> `CRITICAL`), `read_only_attestation == true`, and rejects any Claim mutation or external action authorization. |
