@@ -51,7 +51,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-078 — Register the AI-assisted PR #3173 session evidence for Umbrella Issue #1865 (Layer-12 testing and acceptance governance entry, unified three-axis verdict state machine, and bidirectional 01-10 invariant to `RT-01..RT-20` traceability matrix). Evidence registration only; no implementation code or unrelated documentation files are modified by this Work Item.
+AID-2027-078 — Register the AI-assisted PR #3173 session evidence for Umbrella Issue #1865 (Layer-12 testing and acceptance governance entry, unified three-axis verdict state machine, and static Layer 01–10 architecture-domain ownership and `TC-*`/`RT-01..RT-20` routing index (no per-invariant `I-01..I-24` bidirectional coverage matrix is claimed)). Evidence registration only; no implementation code or unrelated documentation files are modified by this Work Item.
 
 ## Session role / use case
 
