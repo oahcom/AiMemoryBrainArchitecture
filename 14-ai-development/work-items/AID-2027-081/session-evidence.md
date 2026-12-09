@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -60,9 +60,9 @@ AI-assisted repository inspection, independent 12-question baseline consistency 
 
 ## Session identity
 
-implementing_ai_session: 6b18f64a-9aa0-83ee-8e42-f59abdae77c9
+implementing_ai_session: 6b18f8fe-97cc-83ee-8345-a907fc4f6833
 
-This identifier is a dedicated worker-only ChatGPT Session Ops UUID (`6b18f64a-9aa0-83ee-8e42-f59abdae77c9`) strictly separated from all independent reviewer sessions (including prior commit `1874acb65c381743d67d25ded434f49233b80362` reviewers `6b187ca0-03e8-83ee-83e1-be6fd7e96d6b` and `6b187c54-67cc-83ee-9bca-d1f59ce59f6e`, as well as all independent reviewers of the current HEAD). Carried in the manifest with `session_reference_status: RECORDED`.
+This identifier is a dedicated worker-only ChatGPT Session Ops UUID (`6b18f8fe-97cc-83ee-8345-a907fc4f6833`) strictly separated from all independent reviewer sessions (including prior commit `1874acb65c381743d67d25ded434f49233b80362` reviewers `6b187ca0-03e8-83ee-83e1-be6fd7e96d6b` and `6b187c54-67cc-83ee-9bca-d1f59ce59f6e`, as well as all independent reviewers of the current HEAD). Carried in the manifest with `session_reference_status: RECORDED`.
 
 ## Actual AI input
 

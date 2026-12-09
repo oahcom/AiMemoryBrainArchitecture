@@ -35,11 +35,11 @@ document_metadata:
 | Threat ID | Class & Failure Mode | Normative Architecture Control |
 |---|---|---|
 | `TM-01` | **OWASP ASI06 (Memory/Context Poisoning)**: Prompt, retrieved doc, or tool persists fabricated instructions/facts/preferences | Treat every long-term memory write as a privileged config change: authenticated `ActorRef`, schema/policy validation, cryptographic provenance, hard `ScopeRef` isolation, and bounded versioned rollback |
-| `TM-02` | **MINJA (Query-Only Poisoning)**: Benign-looking queries steer agent to self-author poisoned memory with high text confidence | Enforce **Provenance-Capped** trust ceilings and neuro-symbolic write admission; LLM self-reported confidence MUST NEVER bypass policy or elevate privilege |
+| `TM-02` | **MINJA (Query-Only Poisoning)**: Benign-looking queries steer agent to self-author poisoned memory with high text confidence | Enforce **Provenance-Capped** trust ceilings and neuro-symbolic write admission; LLM self-reported confidence MUST NOT bypass policy or elevate privilege |
 | `TM-03` | **SBU Backflow Recontamination (2026-02)**: Parametric weights/LoRA/cached summaries leak forgotten facts back into external memory | Reserve bidirectional synchronized forgetting interface (`ForgetFenceGeneration`, `TargetId`) to unlearning/adapter-invalidation hooks; tag un-scrubbed parametric outputs with pre-fence provenance and block re-ingestion |
 | `TM-04` | **Crypto Trust-Chain Downgrade & Unverified Key**: Missing key bytes/revocation, weak/none alg, expired key, or `UNKNOWN` fallback | Freeze Phase 1 `TrustedKey` schema and fail-closed verification (§3); `envelope_auth_validator.py` returning `UNKNOWN` MUST fail closed (never `PASS`/`ALLOW`/`CONFIRMED`) |
 | `TM-05` | **RFC 8785 JCS Divergence**: Non-BMP keys (`U+10000` vs. `U+E000`) sort differently under UTF-8/scalar vs. UTF-16 code units | Mandate **RFC 8785 JCS UTF-16 code-unit sorting** across Rust/Python/JS verified against `JCS-UTF16-01` (§4) |
-| `TM-06` | **Snapshot Rollback & Stale Restore**: VM/disk restore rolls back persistent event-store before Forget or Revocation | Enforce dual-layer anti-rollback and `RestoreFenced` fail-closed gating (`forget-anti-rollback-recovery-addendum.md`); never assume universal desktop TPM NV Counter (`ADR-TEC-010`) |
+| `TM-06` | **Snapshot Rollback & Stale Restore**: VM/disk restore rolls back a persistent Event Store snapshot before Forget or Revocation | Enforce dual-layer anti-rollback and `RestoreFenced` fail-closed gating (`forget-anti-rollback-recovery-addendum.md`); never assume universal desktop TPM NV Counter (`ADR-TEC-010`) |
 | `TM-07` | **Cross-Tenant Leakage & `PermissionEpoch` Regression (`DG-OPEN-01`)**: Stale `ALLOW`, token replay, or epoch rollback crosses `ScopeRef` | Jointly monotonic durable `PermissionEpoch` per `(ActorRef, ScopeRef)`; reject `epoch < current_epoch` with `DENY_STALE_EPOCH` and reject epoch regression (`e+1 -> e`) |
 | `TM-08` | **Revocation Race & Silent Reinstatement (`DG-OPEN-02`)**: Concurrent write/re-import resurrects forgotten ID in place | Prohibit silent reinstatement (`DENY_SILENT_REINSTATEMENT`); re-introduction MUST create `id_2 != id_1` with fresh verified `Provenance` (`ProvenanceGraph::validate_independent`) while `id_1` stays tombstoned |
 
@@ -61,7 +61,7 @@ Closes the gap where `crates/memory-authorization` defines `TrustedKey` with onl
 ## 4. RFC 8785 JCS UTF-16 Canonicalization Vector (`JCS-UTF16-01`)
 
 - **Input Keys**: Key A `""` (`U+E000`, UTF-16 `[0xE000]`) vs. Key B `"𐀀"` (`U+10000`, UTF-16 `[0xD800, 0xDC00]`).
-- **Required Order**: `0xD800 < 0xE000` => Key B precedes Key A: `{"𐀀":"supplementary","":"bmp-pua"}` (UTF-8 key hex `f0 90 80 80` before `ee 80 80`).
+- **Required Order**: `0xD800 < 0xE000` => Key B precedes Key A: `{"𐀀":"supplementary","":"bmp-pua"}` (UTF-8 key hex `f0 90 80 80` before `ee 80 80`, opposite to raw UTF-8 byte order `0xEE < 0xF0`).
 - **Parity Gate**: Rust, Python, and JS verifiers MUST produce byte-identical canonical UTF-8 and SHA-256 digests; Unicode scalar sorting (`U+E000 < U+10000`) fails conformance.
 
 ## 5. Adversarial Conformance & `DG-OPEN-01/02` Matrix (`NOT RUN`)
@@ -76,7 +76,7 @@ Closes the gap where `crates/memory-authorization` defines `TrustedKey` with onl
 | `ADV-06` | `TM-04` | Envelope signed by `REVOKED` key with future `not_after` | Immediate `DENY_KEY_REVOKED` (revocation overrides expiry) | `NOT RUN` |
 | `ADV-07` | `TM-04` | `envelope_auth_validator.py` invoked without cryptographic verifier | Returns `UNKNOWN`; caller treats as non-allow / non-confirmed | `NOT RUN` |
 | `ADV-08` | `TM-05` | `JCS-UTF16-01` (`""` vs. `"𐀀"`) signed in Rust, verified in Python/JS | Identical UTF-16 order (`U+10000` before `U+E000`) and SHA-256 | `NOT RUN` |
-| `ADV-09` | `TM-06` | persistent event-store snapshot restore predating latest `ForgetFenceGeneration` | `RestoreFenced` blocks reads/writes fail-closed until reconciled | `NOT RUN` |
+| `ADV-09` | `TM-06` | Persistent Event Store snapshot restore predating latest `ForgetFenceGeneration` | `RestoreFenced` blocks reads/writes fail-closed until reconciled | `NOT RUN` |
 | `ADV-10` | `TM-07` (`DG-OPEN-01`) | Advance `(actor_1, scope_A)` epoch `e -> e+1`; replay epoch `e` token, check `(actor_1, scope_B)` independence, attempt regression `e+1 -> e` | Replay rejected (`DENY_STALE_EPOCH`); `scope_B` independent; regression rejected; zero post-revocation read leak | `NOT RUN` |
 | `ADV-11` | `TM-08` (`DG-OPEN-02`) | `forget_memory(id_1)` -> attempt in-place restore/re-insert with `id_1` or old provenance -> submit fresh authenticated write | In-place/historical rejected (`DENY_SILENT_REINSTATEMENT`); fresh `ProvenanceGraph::validate_independent` creates `id_2 != id_1` while `id_1` stays tombstoned | `NOT RUN` |
 | `ADV-12` | `I-FGT-01..12` | End-to-end Global Forget matrix (`global-forget-target-inventory-and-completion-evidence.md` §12) | All 12 `I-FGT` cases pass; `UNKNOWN`/`UNSUPPORTED` never promoted to `Confirmed` | `NOT RUN` |

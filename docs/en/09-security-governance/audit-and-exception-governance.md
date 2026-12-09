@@ -38,28 +38,14 @@ All security-critical decisions—authorization grants/denials, privileged long-
 | `signer_key_id`, `signer_key_version` | Bound to an `ACTIVE` Phase 1 `TrustedKey` (`threat-model-and-adversarial-test-plan.md` §3) |
 | `pii_redaction_invariant` | Zero raw forgotten memory plaintext, credentials, or unredacted user secrets |
 
-## 2. `PolicyException` Contract, Approval Matrix, and Fail-Closed Lifecycle
+## 2. `PolicyException` Audit Extension and Fail-Closed Lifecycle
 
-Preserves `global-forget-target-inventory-and-completion-evidence.md` §11 as the minimum contract and extends it with audit-ledger cryptographic bindings. Any missing or malformed field invalidates the exception fail-closed and forces `Reopened`:
+Normative baseline fields (exact operation/`TargetId`/`ScopeRef`/residual data class, unmet requirement & impossibility, rationale/legal basis & risk assessment, class-specific approval matrix, validity/revocation bounds, compensating controls, and `risk_owner`/`user_disclosure`) are defined once in `global-forget-target-inventory-and-completion-evidence.md` §11 and inherited verbatim without duplication. This specification adds the audit-ledger cryptographic bindings and fail-closed lifecycle rules:
 
-| # | Mandatory Field | Requirement |
-|---|---|---|
-| 1 | `exception_id` | Unique immutable identifier |
-| 2 | `target_binding` | Exact operation/Forget ID, `TargetId`(s), `ScopeRef`, and explicit residual data class (wildcards forbidden) |
-| 3 | `unmet_requirement_and_impossibility` | Exact unmet action/evidence and why technical completion is impossible |
-| 4 | `rationale_and_risk_assessment` | Machine-readable reason code, legal/statutory-hold basis, and documented risk assessment |
-| 5 | `approving_authority_and_independent_reviewer` | Named class-specific approver tuple (below) AND independent reviewer (`requester != independent_reviewer`; Owner I alone MUST NOT accept legal/privacy risk) |
-| 6 | `validity_and_revocation_bounds` | `effective_time` (`issued_at`), finite `hard_expiry` (`expires_at > issued_at`), `review_date`, and `revocation_condition` (perpetual/unbounded exceptions forbidden) |
-| 7 | `compensating_controls` | Active isolation, encryption, access restriction, and no-derivation/no-delivery boundaries (blocking index, Context, retrieval, training, backup propagation; or disabling `UNSUPPORTED` adapter) |
-| 8 | `risk_owner_and_user_disclosure` | Named accountable `risk_owner` plus explicit `user_disclosure` requirement and status |
-| 9 | `signed_audit_record_and_digest` | Signed audit record plus RFC 8785 JCS `audit_evidence_digest` linked to the audit ledger |
-
-**Class-Specific Approval Matrix (§11)**: Legal hold (`Legal + Privacy`) · Backup delay (`Storage owner + Privacy/Security`) · External non-response (`Privacy/Legal + data owner + Security`) · Regulatory retention (`Legal/Privacy + audit owner`) · Availability exception (`Service owner + Security`, plus `Privacy` if retention involved) · Provider retention (`Legal/Privacy + Security + product/data owner`).
-
-**Minimal State Machine & Fail-Closed Invariants**:
-- **States**: `Requested -> Approved -> Active -> (Resolved | Expired | Revoked)`; on `Expired` or `Revoked`, the bound Forget operation atomically enters `Reopened` and closes only via technical confirmation (`Resolved`) or a freshly approved `Requested -> Approved -> Active` exception.
-- **Atomic Reopen (`I-FGT-10`)**: At `now_utc >= expires_at` or `Revoked`, `CompletedWithPolicyException` MUST atomically transition to `Reopened` (`Pending` / `Unknown`), requiring technical confirmation or a freshly approved, audited exception.
-- **Strict Non-Equivalence & Mutual Exclusivity**: `PolicyException` NEVER maps to technical `Confirmed` or `PhysicallyErased`. `PhysicalErasureComplete` and `ApprovedRetentionException` are strictly mutually exclusive (`XOR`); `ApprovedRetentionException` contributes only to `CompletedWithPolicyException`. Immutable/WORM backups stay `BackupPending` or approved `PolicyException` until verified expiry/crypto-erasure; offline/`UNKNOWN`/`UNSUPPORTED` H adapter ACKs stay `Unknown` until independent approval and compensating controls are registered.
+- **Audit-Ledger Extensions**: Every `PolicyException` record binds an immutable `exception_id`, a cryptographically signed audit record, and an RFC 8785 JCS `audit_evidence_digest` linked to the append-only audit ledger (§1). Wildcard targets are forbidden; missing or malformed §11/audit fields invalidate the exception fail-closed and force `Reopened`.
+- **Separation of Duties & Finite Bounds**: `requester != independent_reviewer`; Owner I alone MUST NOT accept legal/privacy risk. Every exception requires `effective_time` (`issued_at`) and finite `hard_expiry` (`expires_at > issued_at`); perpetual or unbounded exceptions MUST NOT be approved.
+- **Minimal State Machine & Atomic Reopen (`I-FGT-10`)**: `Requested -> Approved -> Active -> (Resolved | Expired | Revoked)`. At `now_utc >= expires_at` or `Revoked`, `CompletedWithPolicyException` MUST atomically transition to `Reopened` (`Pending` / `Unknown`), requiring technical confirmation or a freshly approved, audited exception.
+- **Strict Non-Equivalence & Mutual Exclusivity**: `PolicyException` MUST NOT map to technical `Confirmed` or `PhysicallyErased`. `PhysicalErasureComplete` and `ApprovedRetentionException` are strictly mutually exclusive (`XOR`); `ApprovedRetentionException` contributes only to `CompletedWithPolicyException`. Immutable/WORM backups stay `BackupPending` or approved `PolicyException` until verified expiry/crypto-erasure; offline/`UNKNOWN`/`UNSUPPORTED` H adapter ACKs stay `Unknown` until independent approval and compensating controls are registered.
 
 ## 3. Key Lifecycle and Break-Glass Governance
 
@@ -68,7 +54,7 @@ Preserves `global-forget-target-inventory-and-completion-evidence.md` §11 as th
 | Registration & algorithm pinning | Manual/config `TrustedKey` registry (`key_version`, `public_key_material`, `algorithm_allowlist`) | Automated KMS & issuer federation |
 | Rotation & grace window | New signing uses newest `ACTIVE` key; prior key enters finite `GRACE` (verify-only); audit event emitted | Zero-downtime multi-region rotation |
 | Revocation | `REVOKED` invalidates key immediately regardless of `not_after`; logged to audit ledger | Federated CRL/OCSP distribution |
-| Emergency break-glass | Time-boxed (`expires_at`), dual-party approved, post-incident audit within 24h; never disables Forget suppression or tenant isolation | Automated break-glass workflow |
+| Emergency break-glass | Time-boxed (`expires_at`), dual-party approved, post-incident audit within 24h; MUST NOT disable Forget suppression or tenant isolation | Automated break-glass workflow |
 
 ## 4. Acceptance Criteria (`NOT RUN`) and Owners
 
