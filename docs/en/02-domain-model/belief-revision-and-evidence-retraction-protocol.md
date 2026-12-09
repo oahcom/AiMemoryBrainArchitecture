@@ -50,7 +50,7 @@ document_metadata:
 - Document ID: DOMAIN-BELIEF-REVISION-001
 - Version: 0.1
 - Source: [Normative source specification](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- Source revision: e8105b76c9d27fb17b1e915648c9d9efa8bf1e5f
+- Source revision: 8008ebb87d63173755f9abbcaf517197820cee45
 - Chinese counterpart: [形式化信仰修正与证据撤回三段式零泄漏协议](../../zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - Status: Draft (Phase 2+ / Research Reserve; Issue #3148)
 - Owner: Memory Domain Model (Owner B) with Memory Brain (Owner D) coordination
@@ -68,10 +68,12 @@ This protocol is strictly scoped to **Phase 2+ / Research Reserve** and is exclu
 
 ## 3. Three-Stage Zero-Leakage Retraction Protocol
 1. **Stage 1 — Source Commit (Single-Partition O(1) Short Transaction)**: Seal `E.tx_end = now` and transition `E.status` to `REVOKED` or `SUPERSEDED`; the commit MUST atomically increment the tenant `global_revocation_epoch`, write to `RevocationRegistry`, and emit a transactional Outbox `RetractEvent`. Stage 1 MUST NOT physically delete `E`, traverse downstream derivation graphs, or invoke an LLM inside the transaction.
-2. **Stage 2 — Read-Time Lineage Fence (Zero Stale-Derivation Leakage)**: Every read request MUST anchor `read_epoch = max(client_zookie_epoch, global_revocation_epoch)`. For any derived node with `verified_at_epoch < read_epoch`, the reader MUST evaluate `support_envs ∩ RevocationRegistry` in O(1) in-memory time: if all disjunctive environments are invalidated, the node is hard-suppressed (`SUPPRESSED`); if partial support survives, the reader lazily recomputes posterior belief, `effective_trust_cap`, and GRADE level (`HIGH | MODERATE | LOW | INSUFFICIENT`). Before any irreversible external tool call, the caller MUST pass both the MemTX Action Gate and the DCM entailment guard.
+2. **Stage 2 — Read-Time Lineage Fence (Zero Stale-Derivation Leakage)**: Every read request MUST anchor `read_epoch = max(client_zookie_epoch, global_revocation_epoch)`. For any derived node with `verified_at_epoch < read_epoch`, the reader MUST evaluate each bounded support environment against `RevocationRegistry` in O(max_support_envs) time. The deployment MUST configure a finite `max_support_envs` limit. A node exceeding this limit MUST be `QUARANTINED` and suppressed from reads until deterministic compaction; implementations MUST NOT silently truncate or discard support environments. If all disjunctive environments are invalidated, the node is hard-suppressed (`SUPPRESSED`); if partial support survives, the reader lazily recomputes posterior belief, `effective_trust_cap`, and GRADE level (`HIGH | MODERATE | LOW | INSUFFICIENT`). Before any irreversible external tool call, the caller MUST pass both the MemTX Action Gate and the DCM entailment guard.
 3. **Stage 3 — Background Async Contraction (Monotone Lattice Idempotent Convergence)**: Workers consume `RetractEvent` by node type—kernel-contracting Facts, marking Summaries and Profiles `QUARANTINED` for rebuild, and emitting compensation or leakage audit logs for already-executed actions. Convergence MUST advance `verified_at_epoch` monotonically and MUST NOT apply silent LWW on peer conflicts.
 
 **Phase 2+ Contract Mapping**: Stage 1 source retraction explicitly anchors to `Evidence.availability_state = RETRACTED` in `core-entities.md`, where `REVOKED` and `SUPERSEDED` serve as protocol-level logical aliases distinguishing revocation vs. supersession causes. `SUPPRESSED` and `QUARANTINED` are Phase 2+ read-time suppression and async-rebuild isolation states and MUST NOT replace the frozen Phase 1 Fact aggregate lifecycle states (`ACTIVE | UNSUPPORTED | REASSESSMENT_REQUIRED | INVALIDATED`) in `phase-1-domain-model-freeze.md`.
+
+**GRADE Aggregation Boundary**: `EvidenceAssessment.strength_tier` remains the GRADE tier of an individual evidence assessment/link. A derived node’s GRADE tier is recomputed from its surviving support environments and effective trust cap; this protocol does not rewrite or collapse the underlying per-link `EvidenceAssessment.strength_tier`.
 
 ## 4. Six Machine-Checkable Core Invariants
 | ID | Invariant | Normative Requirement |
