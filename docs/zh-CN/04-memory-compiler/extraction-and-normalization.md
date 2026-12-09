@@ -150,6 +150,7 @@ ExecutionEvidenceRef {
   execution_actor_ref: OpaqueId            // authorized principal/tool executor identity
   completion_status: succeeded | failed | partial
   executed_at_utc: Instant                 // execution timestamp for causal ordering validation
+  causal_plan_binding_id: OpaqueId?        // independently verifiable causal binding to the specific proposed action
 }
 
 MetaEventWrapper {
@@ -162,8 +163,8 @@ MetaEventWrapper {
 
 **Plan-to-Outcome 禁止提升准入规则（`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`）：**
 
-- 任何计划、意图、预测、尝试、假设或提议动作（`modality` 属于 `{planned, intended, predicted, attempted, hypothetical, questioned, quoted}`、`factuality_tag` 属于 `{prospective_plan, intention, prediction, proposed_action, hypothetical, counterfactual}`，或 `memory_class_hint == prospective_plan`），在缺乏有效、可解析、摘要已验证且同时满足**全部六项机械绑定谓词**的 `execution_evidence_ref` 时，**MUST NOT** 被提升为 `factuality_tag: actual_outcome` 或作为已完成结果/事实输出：(1) `evidence_span` 通过 `CanonicalSourceSpan` 摘要与边界校验且未过期或被遗忘；(2) `scope_refs` 与 `environment_scope_ref` 与候选命题完全一致；(3) `matched_action_id` 与 `matched_target_ref` 确定性匹配候选命题的规范化谓词/动作与目标实体身份（防止无关执行回执被误用于提升其他提议动作）；(4) `execution_actor_ref` 属于该动作类别的已授权执行者；(5) `completion_status == succeeded`；(6) 满足因果时序约束（存在计划锚定时间时 `executed_at_utc >= plan_anchor_time_utc`）。
-- 缺失、`null`、已过期/已遗忘、Scope 不匹配或无法解析的 `execution_evidence_ref` 严格视为**非证据（non-evidence）**，**MUST NOT** 凭借 `extraction_confidence`、叙事上下文、重复提及或 `discourse_owner` 自述而被提升。
+- 任何计划、意图、预测、尝试、假设或提议动作（`modality` 属于 `{planned, intended, predicted, attempted, hypothetical, questioned, quoted}`、`factuality_tag` 属于 `{prospective_plan, intention, prediction, proposed_action, hypothetical, counterfactual}`，或 `memory_class_hint == prospective_plan`），在缺乏有效、可解析、摘要已验证且同时满足**全部六项机械绑定谓词**的 `execution_evidence_ref` 时，**MUST NOT** 被提升为 `factuality_tag: actual_outcome` 或作为已完成结果/事实输出：(1) `evidence_span` 通过 `CanonicalSourceSpan` 摘要与边界校验且未过期或被遗忘；(2) `scope_refs` 与 `environment_scope_ref` 与候选命题完全一致；(3) `matched_action_id` 与 `matched_target_ref` 确定性匹配候选命题的规范化谓词/动作与目标实体身份（防止无关执行回执被误用于提升其他提议动作）；(4) `execution_actor_ref` 属于该动作类别的已授权执行者；(5) `completion_status == succeeded`；(6) 强制性因果序约束必须得到正向验证：满足（a）存在可信的 `plan_anchor_time_utc` 且 `executed_at_utc >= plan_anchor_time_utc`，**或**（b）存在可独立验证的 `causal_plan_binding_id` 证明该执行回执归属于该特定提议动作；缺失、不可信或无法验证的因果序 **MUST** fail-closed 并拒绝提升。
+- 缺失、`null`、已过期/已遗忘、Scope 不匹配、缺失/无法验证因果序、早于计划时间的执行回执或无法解析的 `execution_evidence_ref` 严格视为**非证据（non-evidence）**，**MUST NOT** 凭借 `extraction_confidence`、叙事上下文、重复提及或 `discourse_owner` 自述而被提升。
 - 当言语行为包裹内层命题（例如转述、计划声明、工具提议或引述）时，`meta_event_wrapper` **MUST** 保留外层包裹，防止内层子句被解包为独立的已完成结果。
 - 阶段 `I` 确定性校验以 fail-closed 方式强制执行该规则：任何违反禁止提升规则的模型辅助或规则提案都 **MUST** 被拒绝（或降级为其前瞻/非结果类别），返回结构化错误 `PLAN_TO_OUTCOME_PROMOTION_REJECTED`，并计入 `false_outcome_promotion_blocked_count`。
 
@@ -232,12 +233,14 @@ flowchart TD
  D --> E[Tier 0: Deterministic Rule Extraction]
  E --> F{Tier 0 Coverage / Ambiguity}
  F -->|sufficient| I[Stage I: Deterministic Schema / Span / Scope / No-Promotion Validation]
- F -->|insufficient / ambiguous| T1[Tier 1: Local CPU Encoder <=205M]
+ F -->|insufficient / ambiguous| G1{Degradation State Permits Tier 1?}
+ G1 -->|S0_NORMAL / S1_BATCH_THROTTLED / S2_CPU_TIER1_ONLY| T1[Tier 1: Local CPU Encoder <=205M]
+ G1 -->|S3_DETERMINISTIC_SAFE| H[Partial IR + explicit unresolved fields]
  T1 -->|resolved| I
  T1 -->|still insufficient / ambiguous| G2{GPU State Permits Tier 2?}
- T1 -->|S3_DETERMINISTIC_SAFE / budget / timeout| H[Partial IR + explicit unresolved fields]
+ T1 -->|budget / timeout| H
  G2 -->|S0_NORMAL or S1_BATCH_THROTTLED| T2[Tier 2: Batched GPU Constrained Decoding]
- G2 -->|S2_CPU_TIER1_ONLY or S3_DETERMINISTIC_SAFE| H
+ G2 -->|S2_CPU_TIER1_ONLY| H
  T2 -->|model output| I
  T2 -->|timeout / budget| H
  H --> I
@@ -246,12 +249,12 @@ flowchart TD
  J --> K[Evidence/Provenance derivation (cross-cutting)]
 ~~~
 
-**规范路由不变量：** Tier 0 覆盖度为 `sufficient` 的候选 **MUST** 直接进入阶段 `I` 确定性校验，无需调用模型推理；`insufficient` 或 `ambiguous` 候选先进入 Tier 1（CPU `<= 205M` 参数），若 Tier 1 消除覆盖不足/歧义，则直接进入阶段 `I` 并**跳过 Tier 2**；仅当 Tier 1 仍为 `insufficient` 或 `ambiguous` 且 GPU 降级状态允许 Tier 2（`S0_NORMAL` 或按优先级准入的 `S1_BATCH_THROTTLED`）时，才升级至 Tier 2，且其输出 **MUST** 汇回阶段 `I`。降级、超时或预算耗尽时，带显式 `unresolved_fields` 的 Partial IR（`H`）同样汇回阶段 `I`。任何路径均不得绕过阶段 `I`。
+**规范路由不变量：** Tier 0 覆盖度为 `sufficient` 的候选 **MUST** 直接进入阶段 `I` 确定性校验，无需调用模型推理；`insufficient` 或 `ambiguous` 候选先经过降级状态准入判定（`G1`）：处于 `S3_DETERMINISTIC_SAFE` 时 **MUST 同时绕过 Tier 1 与 Tier 2**（零模型推理），在 Partial IR（`H`）中保留未解析字段并直接汇回阶段 `I`；处于 `S0_NORMAL`、`S1_BATCH_THROTTLED` 或 `S2_CPU_TIER1_ONLY` 时进入 Tier 1（CPU `<= 205M` 参数），若 Tier 1 消除覆盖不足/歧义，则直接进入阶段 `I` 并**跳过 Tier 2**；仅当 Tier 1 仍为 `insufficient` 或 `ambiguous` 且 GPU 降级状态允许 Tier 2（`S0_NORMAL` 或按优先级准入的 `S1_BATCH_THROTTLED`；`S2_CPU_TIER1_ONLY` 禁止 Tier 2 并转入 `H`）时，才升级至 Tier 2，且其输出 **MUST** 汇回阶段 `I`。降级、超时或预算耗尽时，带显式 `unresolved_fields` 的 Partial IR（`H`）同样汇回阶段 `I`。任何路径均不得绕过阶段 `I`。
 
 ### 7.1 有序抽取层级
 
 1. **Tier 0 — 确定性规则（常驻 CPU）：** 结构化信封解析、语法/正则/Schema 规则、确定性 Modality/Trust 分类，以及确定性 `CanonicalSourceSpan` 与禁止提升校验。零模型/GPU 依赖，永不受模型不可用阻塞。
-2. **Tier 1 — 本地 CPU 编码器（参数量 `<= 205M`）：** 仅在 Tier 0 覆盖度为 `insufficient` 或 `ambiguous` 且策略允许模型辅助抽取时触发。在严格 CPU/RAM/延迟预算内运行小型 CPU 编码器（`<= 205M` 参数），不依赖 GPU/VRAM。若 Tier 1 消除歧义并通过阶段 `I`，则跳过 Tier 2。
+2. **Tier 1 — 本地 CPU 编码器（参数量 `<= 205M`）：** 仅在 Tier 0 覆盖度为 `insufficient` 或 `ambiguous`、降级状态允许 Tier 1（`S0_NORMAL`、`S1_BATCH_THROTTLED` 或 `S2_CPU_TIER1_ONLY`；`S3_DETERMINISTIC_SAFE` 下严格绕过）且策略允许模型辅助抽取时触发。在严格 CPU/RAM/延迟预算内运行小型 CPU 编码器（`<= 205M` 参数），不依赖 GPU/VRAM。若 Tier 1 消除歧义并通过阶段 `I`，则跳过 Tier 2。
 3. **Tier 2 — 批处理 GPU 受限解码：** 仅在 Tier 1 仍为 `insufficient` 或 `ambiguous` 且 GPU 降级状态允许 Tier 2（`S0_NORMAL` 或按优先级准入的 `S1_BATCH_THROTTLED`）时触发。在有界微批内使用 Schema 受限解码，严格位于持久化接入接收关键路径之外；其输出在通过阶段 `I` 之前均视为不可信。
 
 ### 7.2 本地 GPU 降级状态（已冻结）
@@ -345,8 +348,8 @@ Prompt Injection 控制措施：维护 Source Type/Trust Label；启发式识别
 
 **门禁状态：** `CONTRACT_FROZEN / IMPLEMENTATION_PENDING`（Issue #3199 纯架构规范契约；`crates/**` 与 `scripts/ci/**` 中的可执行 Rust/CI 测试线束明确不属于本纯架构规范里程碑范围，留待后续实现阶段与 Issue #3202 `AF-04` 一并接线）。
 
-- **GATE-COMP-01 — 计划/结果禁止提升（`AF-04-PLAN-NO-PROMOTE`）：** 显式绑定对抗测试套件 `AF-04-PLAN-NO-PROMOTE`。证明任何计划、意图、预测、尝试、假设或提议动作（含转述包裹、不同动作/目标的无关执行回执及高模型置信度场景）在 `execution_evidence_ref` 缺失、`null`、动作/目标/Scope/执行者/时序不匹配、非 `succeeded` 或无法解析时，绝不会成为 `actual_outcome` 或已完成事实（`I-01, I-03, I-20, I-22`）。
-- **GATE-COMP-02 — 路由与降级（`QA-05a/b/c`）：** 图与契约测试证明修正后的 §7 路由（`Tier 0 sufficient -> 阶段 I`；`insufficient/ambiguous -> Tier 1 -> 阶段 I` 若已解决，仅在 Tier 1 仍不足/歧义且 GPU 状态允许时升级 `Tier 2 -> 阶段 I`；回退路径 `H -> 阶段 I`；零绕过阶段 `I`）、有序层级推进（`Tier 0 -> Tier 1 CPU <=205M -> Tier 2 批处理受限 GPU`）、全部四个冻结降级状态（`S0_NORMAL`、`S1_BATCH_THROTTLED`、`S2_CPU_TIER1_ONLY`、`S3_DETERMINISTIC_SAFE`）的迟滞与遥测，以及 `HW-LOCAL-12G`、`HW-LOCAL-16G`、`HW-LOCAL-UMA-24G` 三档硬件上的 `QA-05a/b/c` 预算与降级行为（`I-15, I-23, I-24, QA-05`）。
+- **GATE-COMP-01 — 计划/结果禁止提升（`AF-04-PLAN-NO-PROMOTE`）：** 显式绑定对抗测试套件 `AF-04-PLAN-NO-PROMOTE`。证明任何计划、意图、预测、尝试、假设或提议动作（含转述包裹、不同动作/目标的无关执行回执、缺失计划锚定时间且无可靠 `causal_plan_binding_id`、早于计划时间的执行回执及高模型置信度场景）在 `execution_evidence_ref` 缺失、`null`、动作/目标/Scope/执行者/因果序不匹配、非 `succeeded` 或无法解析时，绝不会成为 `actual_outcome` 或已完成事实（`I-01, I-03, I-20, I-22`）。
+- **GATE-COMP-02 — 路由与降级（`QA-05a/b/c`）：** 图与契约测试证明修正后的 §7 路由（`Tier 0 sufficient -> 阶段 I`；`insufficient/ambiguous -> G1`，其中 `S3_DETERMINISTIC_SAFE` 同时绕过 Tier 1 与 Tier 2 直接进入 `H -> 阶段 I` 且零模型推理；`S0/S1/S2 -> Tier 1 -> 阶段 I` 若已解决，仅在 Tier 1 仍不足/歧义且 GPU 状态允许 `S0/S1` 时升级 `Tier 2 -> 阶段 I`；回退路径 `H -> 阶段 I`；零绕过阶段 `I`）、有序层级推进（`Tier 0 -> Tier 1 CPU <=205M -> Tier 2 批处理受限 GPU`）、全部四个冻结降级状态（`S0_NORMAL`、`S1_BATCH_THROTTLED`、`S2_CPU_TIER1_ONLY`、`S3_DETERMINISTIC_SAFE`）的迟滞与遥测，以及 `HW-LOCAL-12G`、`HW-LOCAL-16G`、`HW-LOCAL-UMA-24G` 三档硬件上的 `QA-05a/b/c` 预算与降级行为（`I-15, I-23, I-24, QA-05`）。
 - **GATE-COMP-03 — 来源跨度完整性：** Schema 与属性测试对 `CanonicalSourceSpan` 的全部四种定位器变体（`Text`、`Image`、`Media`、`Stream`）执行往返校验，验证 SHA-256 `root_source_digest` 绑定、`derived_artifact_refs` 血缘链、`forget_cascade_key` 存在性、可选边界对成对出现规则、闭区间单事件 `Stream` 边界、非法/越界/未知定位器拒绝，以及摘要不匹配时的确定性 fail-closed 失败（`I-05, I-15, I-22`）。
 
 ## 17. 依赖
