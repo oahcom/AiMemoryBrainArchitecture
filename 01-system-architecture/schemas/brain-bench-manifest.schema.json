@@ -76,10 +76,7 @@
               ]
             },
             "vram_gb": {
-              "type": [
-                "number",
-                "null"
-              ],
+              "type": ["number", "null"],
               "minimum": 0
             },
             "storage_type": {
@@ -419,19 +416,13 @@
               "maximum": 1.0
             },
             "observed_kappa": {
-              "type": [
-                "number",
-                "null"
-              ],
+              "type": ["number", "null"],
               "minimum": -1.0,
               "maximum": 1.0,
               "description": "Measured inter-rater kappa in [-1.0, 1.0] (or null before execution); failing measurements below kappa_min remain representable and are enforced by release gates."
             },
             "observed_alpha": {
-              "type": [
-                "number",
-                "null"
-              ],
+              "type": ["number", "null"],
               "minimum": -1.0,
               "maximum": 1.0,
               "description": "Measured Krippendorff's alpha in [-1.0, 1.0] (or null before execution); failing measurements below alpha_min remain representable and are enforced by release gates."
@@ -642,9 +633,8 @@
       }
     },
     "execution_evidence": {
-      "type": "object",
+      "type": ["object", "null"],
       "additionalProperties": false,
-      "description": "Verifiable execution record and evidence references. Required when evaluation_status is EXECUTED; omitted or null when evaluation_status is CONTRACT_ONLY.",
       "required": [
         "executed_at",
         "runner_command",
@@ -985,14 +975,23 @@
             ],
             "properties": {
               "observed_kappa": {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.7
               },
               "observed_alpha": {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.8
               }
             }
           }
         }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "execution_evidence": {
+        "type": "null"
       }
     }
   }
