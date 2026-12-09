@@ -50,7 +50,7 @@ document_metadata:
 # 统一 Forget、RESTORE_FENCED 与独立防回滚 Witness 契约
 
 - 源规范：[规范性英文源文件](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：57ac790c21576d97162d2df469737a09e8b4527f
+- 源版本：99e153aee39e6991b29bb9ca8eaadd443f23ee26
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 适用范围：纯架构收敛；不声明任何运行时实现符合性。
@@ -376,7 +376,7 @@ Lease 仅授予在当前 Witness epoch 提交操作的临时权力。它不能�
 
 | ID | 注入/动作 | 必需结果 |
 |---|---|---|
-| F-01 | 在主 SQLite、FTS5、VectorIndex、Event Store 和 Context Version Store 中存在 Forget 目标 | 五域均准备并提交同一发行方 fence，不得遗漏任何域 |
+| F-01 | Forget 目标覆盖五个顶层域：Primary SQLite（D1，包含 D1.b Context Version Store）、FTS5（D2）、VectorIndex（D3）、Event Store（D4）和 External Carrier（D5） | 五个顶层域均准备并提交同一发行方 fence；D1.b 由 D1 参与者覆盖，不得遗漏 D5 或其他域 |
 | F-02 | 每个参与者 prepare 后、协调器 commit 前分别崩溃 | 五域保持 fenced 或解析为已证明的 abort；同一令牌恢复 |
 | F-03 | 参与者 commit 已持久化但 ACK 丢失 | 解析同一身份并返回原回执；无重复逻辑副作用 |
 | F-04 | 同一令牌和摘要提交两次 | 回执及终态相同 |
@@ -415,6 +415,7 @@ Lease 仅授予在当前 Witness epoch 提交操作的临时权力。它不能�
 | D-07 | Event Store 恢复缺少必需 projection 或 issuer 未绑定 | 验证失败；不得推断空状态安全 |
 | D-08 | FTS5 从含被 Forget 源行的快照重建 | 排除被 Forget 行；READY 前保持搜索 fenced |
 | D-09 | 主 SQLite 候选低于 Witness fence/permission high-water | 拒绝候选并记录回滚检测 |
+| D-10 | `restore_gate_state` 关闭、过期或低于 Witness/Forget high-water 时读取、导出、交付或激活 External Carrier（D5）暂存工件 | 在载体读取、导出、交付或激活前拒绝；绝不暴露旧的或已 Forget 的外部载体工件 |
 
 ### 9.4 Witness 负向向量
 

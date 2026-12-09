@@ -376,7 +376,7 @@ These are required future tests, not executed evidence. Every test records reque
 
 | ID | Injection / action | Required result |
 |---|---|---|
-| F-01 | Forget target represented in primary SQLite, FTS5, VectorIndex, Event Store and Context Version Store | all five required participants D1–D5 prepare and commit one issuer fence; no domain is omitted |
+| F-01 | Forget target spans all five top-level domains: Primary SQLite (D1, including D1.b Context Version Store), FTS5 (D2), VectorIndex (D3), Event Store (D4), and External Carrier (D5) | all five top-level domains prepare and commit one issuer fence; D1.b is covered by the D1 participant; neither D5 nor any other domain is omitted |
 | F-02 | crash after each participant prepare, before coordinator commit | all five remain fenced or resolve to proven abort; same token resumes |
 | F-03 | lose each participant commit acknowledgement after durable commit | resolve same identity and return original receipt; no duplicate logical effect |
 | F-04 | submit same token and digest twice | identical receipts and terminal result |
@@ -415,6 +415,7 @@ These are required future tests, not executed evidence. Every test records reque
 | D-07 | Event Store restore with empty required projections or unbound issuer | fail validation; do not infer an empty safe state |
 | D-08 | FTS5 rebuild from a snapshot containing forgotten source rows | exclude forgotten rows and keep search fenced until READY |
 | D-09 | primary SQLite candidate below witness fence/permission high-water | reject candidate and record rollback detection |
+| D-10 | External Carrier (D5) read, export, delivery, or staged-artifact activation while `restore_gate_state` is closed, stale, or below Witness/Forget high-water | reject before carrier read, export, delivery, or activation; never expose old or forgotten external carrier artifacts |
 
 ### 9.4 Witness negative vectors
 
