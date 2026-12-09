@@ -46,7 +46,7 @@ document_metadata:
 # BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- Source revision: defe85172ef9e95e6fb525b3d023ea0a6f6c3924
+- Source revision: cde35a6befb97ad7cdb548787ceb44a1cb59cce2
 - Chinese counterpart: [BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约](../../zh-CN/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **Authority & Scope:** Pure-architecture normative contract under `08-bmcp-protocol/` converging Issues `#3122` (6×6 version lifecycle alignment under the L48 gate and `bmcp://` SSOT), `#3104` (CF-009 protocol baseline anchor, CF-012 C/H/Storage Compatibility Bundle Manifest, CF-011 cross-owner `AppliedAttestation` closure), and `#3100` (`AppliedAttestation` 1:1 fragment complexity degradation, E/G/C/H four-layer idempotency tuple reconciliation, and MCP `2026-07-28` authentication vs. `-32020 HeaderMismatch` evaluation order). Related umbrella: `#1873`.
