@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：9e521a18fa6e9dcc55bd14aa9fe3af363e197af6
+- 源版本：98973aa785e3745e6e8cac2e283f73f9b6d0bdba
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -142,7 +142,7 @@ trait RestoreParticipant: Send + Sync {
 
 | 阶段 | 进入前提 | 必需动作（短本地事务；严禁跨 RPC 持有库锁） | 退出谓词（须持久化读回） |
 |---|---|---|---|
-| **1. `PHASE_1_FENCE_SNAPSHOT`** | 已认证 `RestoreRequest`；D1–D5 已注册；Witness 可达；无冲突 `RestoreId` | 持久化 `RestoreId` 与全局拒绝屏障；关闭全部五门；采集源快照 ID、权威水位、参与者 high-water 与先前 Witness tuple；密封阶段 1 摘要 | 五门持久化关闭；快照清单与阶段 1 Witness seal 读回一致 |
+| **1. `PHASE_1_FENCE_SNAPSHOT`** | 已认证 `RestoreRequest`；D1–D5 已注册；Witness 可达；无冲突 `RestoreId` | 持久化 `RestoreId` 与全局拒绝屏障；关闭全部五门（在 V3 OD-01/#3178 的 Phase 1 Local-First 中，同库于单文件 `brain.sqlite` 的 D4、D1 含 D1.b 与 D2 必须在外部 RPC 前通过统一 `SqliteUnitOfWork` 单一 `BEGIN IMMEDIATE` 事务原子提交屏障与闭门状态）；采集源快照 ID、权威水位、参与者 high-water 与先前 Witness tuple；密封阶段 1 摘要 | 五门持久化关闭；快照清单与阶段 1 Witness seal 读回一致 |
 | **2. `PHASE_2_STAGE_VALIDATE`** | 阶段 1 回执与 Witness seal 已验证；五门保持关闭 | 私有暂存 D1–D5 恢复映像；校验 Schema、完整性、租户范围、跨域引用、事件/上下文谱系与水位边界 | 全部 5 份 stage 回执绑定同一 `RestoreId`/清单摘要；零暂存可见性；阶段 2 Witness 校验通过 |
 | **3. `PHASE_3_RECONCILE`** | 阶段 2 完成；D/I 权威可达；五门保持关闭 | 重放权威 D Forget 围栏/投影与 I `PermissionEpoch`；对账生产者屏障与规范水位；基于合资格行重建 D2/D3；清理/抑制不合格 D5 引用；拒绝围栏后派生 | 各域证明已应用水位 >= 权威要求；零账本缺口/未知态；全部 5 份对账回执匹配公共摘要 |
 | **4. `PHASE_4_COMMIT_PREPARED`** | 阶段 3 完成；Witness tuple 单调；当前 `CoordinatorEpoch` 有效 | 持久化单一协调器 `COMMIT` 决策；在 Witness 密封 commit-intent tuple；在五门保持关闭下向 D1–D5 分发幂等 `commit_prepared_restore` | 持久化 `COMMIT` 决策、Witness seal 与全部 5 份 commit-prepared 回执读回并绑定同一 `RestoreId`、`CoordinatorEpoch` 与摘要 |
@@ -162,7 +162,7 @@ trait RestoreParticipant: Send + Sync {
 
 | 域 | 权威角色 | 专属 Forget 与恢复门增量要求 |
 |---|---|---|
-| **D1 `primary_sqlite`** *（含 D1.b `context_version_store`）* | 规范主真相、操作账本及 D1.b 上下文版本/头/pinned-truth 引用 | 暂存前关闭读/写/查询/快照/导出；校验 D 围栏代次、提交游标与 `PermissionEpoch`；拒绝低于权威/Witness 水位的候选；统一 D1 投影覆盖历史 `context_forget_fences`（历史状态不得降低围栏）。 |
+| **D1 `primary_sqlite`** *（含 D1.b `context_version_store`）* | 规范主真相、操作账本及 D1.b 上下文版本/头/pinned-truth 引用 | 暂存前关闭读/写/查询/快照/导出；校验 D 围栏代次、提交游标与 `PermissionEpoch`；拒绝低于权威/Witness 水位的候选；统一 D1 投影覆盖历史 `context_forget_fences`（历史状态不得降低围栏）；在 Phase 1 Local-First（V3 OD-01/#3178）中，D1（含 D1.b）必须与同库 D4、D2 共同在统一 `SqliteUnitOfWork`（`BEGIN IMMEDIATE`）内原子完成阶段 1 屏障/闭门持久化，且严禁跨 RPC 持有库锁。 |
 | **D2 `fts5`** | 派生全文索引（非权威） | 封闭搜索/导出/重建；对照 D1 快照核验暂存索引或仅基于 Forget/权限对账后合资格行重建；READY 与门释放前禁止发布。 |
 | **D3 `vector_index`** | 派生向量与水位（非权威） | 持久化 `restore_gate_state` 在门关闭、过期、未知或失配时，必须在开启写事务前拒绝 `begin_write`，在读取向量/返回命中前拒绝 `search`，并拦截批量导入、压缩、重建与水位推进。 |
 | **D4 `event_store`** | 权威事件接纳与 Forget 投影 | 封闭载荷读取、事件接纳、outbox 重放与重建；将 `authoritative_forget_projections` 与 `authoritative_target_fences` 统一绑定到协调器身份；拒绝空/未绑定投影、缺口、未知结果与围栏后派生。 |

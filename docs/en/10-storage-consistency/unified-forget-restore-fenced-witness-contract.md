@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Normative source specification](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- Source revision: 9e521a18fa6e9dcc55bd14aa9fe3af363e197af6
+- Source revision: 98973aa785e3745e6e8cac2e283f73f9b6d0bdba
 - Scope: pure architecture convergence; no Rust code or runtime conformance is claimed (§10 registers all unfreeze-deferred work).
 
 ## 1. Authority Boundaries and End-to-End Chain
@@ -142,7 +142,7 @@ The coordinator state machine has **5 ordered phases**, **2 boundary states** (`
 
 | Phase | Entry Preconditions | Required Actions (Short Local Txns; Never Hold DB Lock Across RPC) | Exit Predicate (Durable Read-Back Required) |
 |---|---|---|---|
-| **1. `PHASE_1_FENCE_SNAPSHOT`** | Authenticated `RestoreRequest`; D1–D5 registered; Witness reachable; no conflicting `RestoreId` | Persist `RestoreId` & global deny barrier; close all five gates; capture source snapshot IDs, authority watermarks, participant high-waters & prior Witness tuple; seal Phase-1 digest | All 5 gates durably closed; snapshot manifest & Phase-1 Witness seal read back |
+| **1. `PHASE_1_FENCE_SNAPSHOT`** | Authenticated `RestoreRequest`; D1–D5 registered; Witness reachable; no conflicting `RestoreId` | Persist `RestoreId` & global deny barrier; close all five gates (in Phase 1 Local-First per V3 OD-01/#3178, co-located D4, D1 incl. D1.b & D2 in single-file `brain.sqlite` MUST commit barrier/gate closure atomically in one unified `SqliteUnitOfWork` `BEGIN IMMEDIATE` transaction before external RPCs); capture source snapshot IDs, authority watermarks, participant high-waters & prior Witness tuple; seal Phase-1 digest | All 5 gates durably closed; snapshot manifest & Phase-1 Witness seal read back |
 | **2. `PHASE_2_STAGE_VALIDATE`** | Phase-1 receipts & Witness seal verified; gates closed | Privately stage D1–D5 restore images; validate schema, integrity, tenant scope, cross-domain refs, event/context lineage & watermark bounds | All 5 stage receipts bind identical `RestoreId`/manifest digest; zero staged visibility; Phase-2 Witness verification passes |
 | **3. `PHASE_3_RECONCILE`** | Phase-2 complete; D & I authorities reachable; gates closed | Replay authoritative D Forget fences/projections & I `PermissionEpoch`; reconcile producer barriers & canonical watermarks; rebuild D2/D3 from eligible rows; sweep/suppress ineligible D5 refs; reject post-fence derivatives | Every domain proves applied high-waters >= required authority values; zero ledger gaps/unknowns; all 5 reconcile receipts match common digest |
 | **4. `PHASE_4_COMMIT_PREPARED`** | Phase-3 complete; Witness tuple monotonic; current `CoordinatorEpoch` | Persist single coordinator `COMMIT` decision; seal commit-intent tuple in Witness; dispatch idempotent `commit_prepared_restore` to D1–D5 while gates stay closed | Durable `COMMIT` decision, Witness seal & all 5 commit-prepared receipts read back with identical `RestoreId`, `CoordinatorEpoch` & digest |
@@ -162,7 +162,7 @@ Every domain enforces the shared rules of §§3–5 (final-boundary barrier chec
 
 | Domain | Authoritative Role | Specific Forget & Restore Gate Delta |
 |---|---|---|
-| **D1 `primary_sqlite`** *(incl. D1.b `context_version_store`)* | Canonical primary truth, operation ledger, and D1.b context versions/heads/pinned-truth refs | Close read/write/query/snapshot/export before staging; validate D fence generation, commit cursor & `PermissionEpoch`; reject candidates below authority/Witness high-water; unified D1 projection overrides legacy `context_forget_fences` (legacy state cannot lower fence). |
+| **D1 `primary_sqlite`** *(incl. D1.b `context_version_store`)* | Canonical primary truth, operation ledger, and D1.b context versions/heads/pinned-truth refs | Close read/write/query/snapshot/export before staging; validate D fence generation, commit cursor & `PermissionEpoch`; reject candidates below authority/Witness high-water; unified D1 projection overrides legacy `context_forget_fences` (legacy state cannot lower fence); in Phase 1 Local-First (V3 OD-01/#3178), D1 (incl. D1.b) MUST participate atomically with co-located D4 & D2 inside the unified `SqliteUnitOfWork` (`BEGIN IMMEDIATE`) for Phase-1 barrier/gate persistence without holding DB locks across RPC. |
 | **D2 `fts5`** | Derived full-text index (never authority) | Fence search/export/rebuild; verify staged index against D1 snapshot or rebuild strictly from post-Forget/post-permission eligible rows; never publish before READY + release. |
 | **D3 `vector_index`** | Derived embeddings & watermarks (never authority) | Durable `restore_gate_state` MUST reject `begin_write` (before opening txn), `search` (before reading vectors/hits), bulk import, compaction, rebuild, and watermark mutation whenever gate is closed, stale, unknown, or mismatched. |
 | **D4 `event_store`** | Authoritative event ingress & Forget projections | Fence payload reads, ingress, outbox replay, and rebuild; unify `authoritative_forget_projections` and `authoritative_target_fences` with coordinator identity; reject empty/unbound projections, gaps, unknown outcomes, and post-fence derivatives. |
