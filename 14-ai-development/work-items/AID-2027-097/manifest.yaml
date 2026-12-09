@@ -12,16 +12,20 @@ attribution: "User-authorized pure-architecture documentation delivery for Issue
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
-base_commit_sha: "178efb98264ac864c4cb67746271d8e4dc770a16"
+initial_base_commit_sha: "178efb98264ac864c4cb67746271d8e4dc770a16"
+base_commit_sha: "3bb398e6f0df16377dda100061e5544ecfb274d5"
+base_commit_sha_note: "The initial work-item base was 178efb9; PR #3235 merged the release/2026-12-09 advancement and now targets 3bb398e6. The branch is synchronized with that current base (0 commits behind)."
+root_protocol_blob_sha: "2af381565782a31fd2c0ef70af1446f81ca88ea7"
 scope:
   objective: "Deliver the Phase 2+ trilingual belief revision and evidence retraction protocol specification resolving Issue #3148."
   in_scope:
-    - "Add 02-domain-model/belief-revision-and-evidence-retraction-protocol.md and its docs/en and docs/zh-CN mirrors."
+    - "Add the 02-domain-model protocol and its EN/ZH-CN mirrors, including a tenant-scoped total-order epoch comparison domain."
+    - "Add the Phase 2+ Memory Brain responsibility contract to 03-memory-brain/memory-brain-overview.md and its EN/ZH-CN mirrors; Owner D confirmation remains pending."
     - "Register AID-2027-097 manifest, prompt snapshot, and session-evidence bundle for PR #3235."
   out_of_scope:
-    - "Modifying existing 02-domain-model/** files, INDEX.md, CI scripts, or crates/**."
+    - "INDEX.md, CI scripts, crates/**, and Phase 1 normative contracts."
   acceptance_criteria:
-    - "Trilingual protocol covers three-stage retraction, Owner B four-tier GRADE enum, and six core invariants with 1:1:1 RFC 2119 parity."
+    - "The 02-domain-model and 03-memory-brain contracts define the Phase 2+ protocol and cross-owner responsibilities; Root/EN/ZH-CN normative semantics and RFC 2119 tokens remain 1:1:1."
     - "All 7 local governance/CI checks exit 0 and PR net additions stay <= 480 lines."
 evidence:
   record: "14-ai-development/work-items/AID-2027-097/session-evidence.md"
@@ -34,6 +38,12 @@ documentation:
   - path: "docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md"
+    relationship: design
+  - path: "03-memory-brain/memory-brain-overview.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/memory-brain-overview.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
     relationship: design
   - path: "14-ai-development/work-items/AID-2027-097/session-evidence.md"
     relationship: evidence
@@ -72,7 +82,7 @@ review:
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-097/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-097/prompt-v1.md"
-  blocker_reason: "Pending independent Owner B/D review and acceptance."
+  blocker_reason: "Pending Owner B/D confirmation and independent review; no Owner approval is recorded."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null

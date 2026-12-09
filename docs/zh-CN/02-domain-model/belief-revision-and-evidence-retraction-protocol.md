@@ -30,8 +30,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Phase 2+ 形式化信仰修正（AGM/ATMS）与证据撤回三段式零泄漏协议中文镜像。"
-    canonical_scope_id: "domain-model/belief-revision-and-evidence-retraction-protocol-zh-cn"
+    canonical_scope: "Phase 2+ formal belief revision (AGM/ATMS) and three-stage zero-leakage evidence retraction protocol."
+    canonical_scope_id: "domain-model/belief-revision-and-evidence-retraction-protocol"
     canonical_scope_keywords:
       - belief-revision
       - evidence-retraction
@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本：8bead97561ba67a68d464dd2738f7cb78301db33
+- 源版本：2af381565782a31fd2c0ef70af1446f81ca88ea7
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - 状态：Draft（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）
@@ -65,6 +65,13 @@ document_metadata:
 - **Nous（`arXiv:2606.22030`）+ MemLineage（`arXiv:2605.14421`）**：来源封顶贝叶斯更新 `r_eff = min(provenance_cap(channel), content_epistemic(text))` 与污点上限传递，防止低信源洪水覆盖与摘要洗白。
 - **TOKI（`arXiv:2606.06240`）+ DCM（`arXiv:2611.40585`）**：时序先于权威，同级冲突强制置 `QUARANTINED`（排除静默 LWW）并写双行审计，只读派生证书探针用于检测外部世界静默漂移。
 - **GRADE 证据等级（Owner B 拍板）**：每条 `EvidenceAssessment` 证据评估记录（`EvidenceAssessment.strength_tier`）与派生节点（独立于逐链接 `EvidenceAssessment.strength_tier`，严禁挂载在来源级 `Evidence` 上）均携带封闭四级枚举 `HIGH | MODERATE | LOW | INSUFFICIENT` 中的 GRADE 等级。撤回重算必须（MUST）将派生节点的 GRADE 等级下调至存活 `support_envs` 与 `effective_trust_cap` 所能支撑的最高等级。
+
+## 2.1 Epoch 比较域
+`client_zookie_epoch`、`global_revocation_epoch` 与 `verified_at_epoch` MUST 均为无符号 64 位整数（`uint64`），并属于同一租户级 epoch 域。
+每个租户持久化且可串行化的 `TenantEpochAuthority` 是唯一权威源：它为每个可能影响派生 Fact 的已提交因果变更及每个撤回事件分配严格递增的序号。
+`client_zookie_epoch` 是经验证客户端 zookie 携带的租户水位；`global_revocation_epoch` 是同一序列中最新已提交撤回的水位；`verified_at_epoch` 记录派生节点最近一次完成验证时的水位。
+仅当租户相同且权威来源已验证时，三者才可比较；因此 `read_epoch = max(client_zookie_epoch, global_revocation_epoch)` 是同一全序域内的最大值。
+不得（MUST NOT）进行跨租户比较；水位缺失、伪造、回退或无法验证时 MUST fail-closed。
 
 ## 3. 三段式零泄漏撤回协议
 1. **阶段一 — 源提交（单分区 O(1) 短事务）**：执行单次独立原子 source-first 事务，其精确写集严格对齐 `core-entities.md` §8 的四组件边界（不新增第五类写入）：（1）权威来源 `Evidence.availability_state` 迁移至 `RETRACTED`、撤回原因元数据（`REVOKED` 或 `SUPERSEDED`）与 Phase 2+ 双时态扩展字段 `tx_end = now`；（2）来源级 fail-closed 保护标记/决策状态，在 Phase 2+ 中具体实现为租户 `global_revocation_epoch` 单调递增与对应 `RevocationRegistry` 保护条目；（3）一条以源 Evidence 与撤回事件为键的固定大小持久化传播意图记录（下游 Fact 扇出由异步阶段解析），在 Phase 2+ 中具体实现为事务 Outbox `RetractEvent`；该单记录写入无论受影响下游记录数量多少均为 O(1)；（4）记录请求身份、规范摘要与提交结果的持久化来源级幂等记录。来源保护不得（MUST NOT）依赖下游传播写入，且阶段一不得（MUST NOT）纳入下游 `EvidenceLink`、`Fact` 或 `Claim` 聚合记录、物理删除 `E`、在事务内遍历下游派生图或调用 LLM。

@@ -299,6 +299,13 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | Historical query behavior and temporal-boundary conformance | The supplied evidence does not identify historical query tests or temporal-boundary conformance tests | CRATES/Storage | MO-2 |
 | Complete restore-transition audit semantics | The restore gate is present, but the supplied evidence does not establish the complete auditable lifecycle transition contract | D | MO-2 |
 
+## 21. Phase 2+ Belief Revision and Evidence Retraction Contract (Issue #3148)
+**Status:** Candidate cross-owner contract for Phase 2+ / Research Reserve only. Owner B owns domain semantics in the `02-domain-model` protocol; Owner D owns Brain-side persistence, read-path enforcement, and worker integration described here. Owner D confirmation and independent review remain pending; no Owner D approval is asserted.
+**Stage 1 — Source protection:** The Brain persistence boundary commits `Evidence.availability_state = RETRACTED`, the tenant epoch and `RevocationRegistry` protection, one fixed-size `RetractEvent` outbox record, and the idempotency result; it does not write downstream Fact/Claim aggregates or traverse the derivation graph in that transaction.
+**Stage 2 — Disclosure fence:** Every Fact read path, including caches, indexes, exports, and projections, checks source availability, current `aggregate_revision`, visibility-fence generation, and the tenant epoch domain defined by the Owner B protocol; missing or unverifiable checks fail closed. The support-environment bound is enforced without truncation, and internal reassessment never publishes an effective Fact.
+**Stage 3 — Convergence:** Brain workers consume the outbox idempotently, advance verification watermarks monotonically, quarantine peer conflicts, and retain source protection until authorized reassessment, valid V3 Attestation, per-Fact CAS, and visibility commit all succeed.
+**Boundary:** This is an architecture contract only: it claims no runtime implementation or production conformance, and does not change Phase 1 Local-first contracts.
+
 ## Responsible Owner
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 

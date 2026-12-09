@@ -30,8 +30,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "English mirror of Phase 2+ formal belief revision (AGM/ATMS) and three-stage zero-leakage evidence retraction protocol."
-    canonical_scope_id: "domain-model/belief-revision-and-evidence-retraction-protocol-en"
+    canonical_scope: "Phase 2+ formal belief revision (AGM/ATMS) and three-stage zero-leakage evidence retraction protocol."
+    canonical_scope_id: "domain-model/belief-revision-and-evidence-retraction-protocol"
     canonical_scope_keywords:
       - belief-revision
       - evidence-retraction
@@ -50,7 +50,7 @@ document_metadata:
 - Document ID: DOMAIN-BELIEF-REVISION-001
 - Version: 0.1
 - Source: [Normative source specification](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- Source revision: 8bead97561ba67a68d464dd2738f7cb78301db33
+- Source revision: 2af381565782a31fd2c0ef70af1446f81ca88ea7
 - Chinese counterpart: [形式化信仰修正与证据撤回三段式零泄漏协议](../../zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - Status: Draft (Phase 2+ / Research Reserve; Issue #3148)
 - Owner: Memory Domain Model (Owner B) with Memory Brain (Owner D) coordination
@@ -65,6 +65,13 @@ This protocol is strictly scoped to **Phase 2+ / Research Reserve** and is exclu
 - **Nous (`arXiv:2606.22030`) + MemLineage (`arXiv:2605.14421`)**: Provenance-capped Bayesian update `r_eff = min(provenance_cap(channel), content_epistemic(text))` and taint-cap propagation prevent low-trust flooding and summary laundering.
 - **TOKI (`arXiv:2606.06240`) + DCM (`arXiv:2611.40585`)**: Temporal ordering precedes authority, peer conflicts force `QUARANTINED` (forbidding silent LWW) with dual-row audit, and read-only derivation certificate probes detect external world drift.
 - **GRADE Evidence Levels (Owner B Decision)**: Every `EvidenceAssessment` record (`EvidenceAssessment.strength_tier`) and derived node (independently of per-link `EvidenceAssessment.strength_tier`, never stored on source-level `Evidence`) carries a four-tier GRADE level from the closed enum `HIGH | MODERATE | LOW | INSUFFICIENT`. Retraction recomputation MUST downgrade derived GRADE levels to the maximum level supported by surviving `support_envs` and `effective_trust_cap`.
+
+## 2.1 Epoch Comparison Domain
+`client_zookie_epoch`, `global_revocation_epoch`, and `verified_at_epoch` MUST each be an unsigned 64-bit integer (`uint64`) in one tenant-scoped epoch domain.
+The tenant's durable, serializable `TenantEpochAuthority` is the sole authority: it allocates strictly increasing values for every committed causal change relevant to a derived Fact and every retraction event.
+`client_zookie_epoch` is the tenant watermark carried by a validated client zookie; `global_revocation_epoch` is the latest committed retraction watermark in that same sequence; `verified_at_epoch` records the watermark at which a derived node was last verified.
+The values are comparable only for the same tenant and verified authority; therefore `read_epoch = max(client_zookie_epoch, global_revocation_epoch)` is the maximum in one total order.
+Cross-tenant comparison MUST NOT occur; a missing, forged, regressing, or unverifiable watermark MUST fail closed.
 
 ## 3. Three-Stage Zero-Leakage Retraction Protocol
 1. **Stage 1 — Source Commit (Single-Partition O(1) Short Transaction)**: Execute one independently atomic source-first transaction whose exact write set strictly conforms to the four-component boundary in `core-entities.md` §8 (no fifth write class is added): (1) the authoritative source `Evidence.availability_state` transition to `RETRACTED` with retraction-cause metadata (`REVOKED` or `SUPERSEDED`) and the Phase 2+ bitemporal extension field `tx_end = now`; (2) the source-side fail-closed protection marker/decision state, realized in Phase 2+ as the monotonic tenant `global_revocation_epoch` advance and corresponding `RevocationRegistry` protection entry; (3) one fixed-size durable propagation-intent record keyed by the source Evidence and revocation event (with downstream Fact fan-out resolved asynchronously), realized in Phase 2+ as a transactional Outbox `RetractEvent`; this single-record write is O(1) regardless of the number of affected downstream records; and (4) the durable source-side idempotency record storing request identity, canonical digest, and committed result. Protection MUST NOT depend on downstream propagation writes, and Stage 1 MUST NOT enlist downstream `EvidenceLink`, `Fact`, or `Claim` aggregate records, physically delete `E`, traverse downstream derivation graphs, or invoke an LLM inside the transaction.
