@@ -49,7 +49,7 @@ document_metadata:
 # Reconciliation Attestation 与离线重连协议契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md)
-- 源文件版本：92f67b7434dce6e941ca06a4667e584d45952b8d
+- 源文件版本：a1004e81e2d50e9a35dc906b87d8f2d9d37a7b7d
 
 - 文档 ID：H-RECONCILIATION-ATTESTATION-001；版本 0.1.0。
 - 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为 H 侧架构提案；不代表 Owner 批准、BMCP Wire Schema 已采纳、实现或生产符合性。
@@ -81,7 +81,7 @@ H MUST 实现 G 配套契约定义的精确顺序：
 2. **I 关联：** 针对已认证 Adapter Principal 和精确 Action/Scope/Audience 解析当前授权；验证 Issuer/Key 状态及当前 PermissionEpoch。历史签名或缓存 ALLOW 不足以通过。
 3. **G 关联：** 解析精确 G DeliveryIntent、ContextVersion 和 DeliveryAttempt。声明 Applied 时，验证现有 G 所有的 AppliedAttestation 及其 C/H 证据关联。H MUST NOT 合成或降级 G 判定。
 4. **对账：** 将待处理 H 传输/ACK 记录与 G 权威 Delivery 投影对账。ACK 到达顺序不改变 G 状态。
-5. **Attestation：** 最终 D 高水位核验与 H Reconciliation Attestation 持久提交必须在同一共同原子线性化 / 条件提交边界内执行（绑定精确 `fence_generation` 与 `fence_state_version`）。仅条件提交满足时，才允许持久化并签发不可变 H Reconciliation Attestation。
+5. **Attestation：** 最终 D 高水位核验与 H Reconciliation Attestation 持久提交必须在 `#3223` 定义的唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`）下执行，并以 `(fence_generation, fence_state_version, fencing_token)` 作为原子条件提交谓词。仅在获得权威提交确认时才允许持久化并签发不可变 H Reconciliation Attestation；权威不可用或提交结果不确定时一律 Fail-Closed 维持 `QuarantinedOnReconnect`。
 
 ## 3. Reconciliation Attestation 证据配置
 
@@ -100,6 +100,7 @@ H MUST 实现 G 配套契约定义的精确顺序：
 | fence_namespace_ref、fence_generation | 绑定到已验证结果的 D 所有命名空间和代际。 |
 | forget_operation_id、target_set_digest | Proof 覆盖的精确 D ForgetOperation 和完整目标集绑定。 |
 | fence_state_version | 单次读取当前性判定及两个 CAS 边界所使用的 D 权威状态版本。 |
+| fencing_token | 由 `#3223` 唯一跨进程线性化权威签发的单调递增串行令牌（H 不得自行签发），与 `(fence_generation, fence_state_version)` 共同构成原子条件提交谓词。 |
 | i_authorization_decision_ref、permission_epoch | 当前 I 决定及 PermissionEpoch 的引用；H 不签发。 |
 | g_applied_attestation_ref | 对账结果声称 Applied 时引用 G 所有的 AppliedAttestation；缺失不得解释为 Applied。 |
 | reconciliation_result_digest | 按协商配置对规范对账证据集计算的 Digest。 |
@@ -110,14 +111,14 @@ Attestation 必须不可变并绑定完整语义元组。不得包含已 Forget 
 
 ## 4. D 高水位 CAS 与 Attestation 线性化
 
-仅在验证 D 当前性 Proof 后，才能捕获 D 权威 `fence_generation` 与 `fence_state_version`。H 强制执行两个清晰边界，并在持久提交点彻底消除读取后写入的 TOCTOU 窗口：
+仅在验证 D 当前性 Proof 后，才能捕获 D 权威 `fence_generation`、`fence_state_version` 及 `#3223` 单调 `fencing_token`。H 不自建第二套跨进程存储锁或事务协议，而是严格委托并参与 `#3223` 定义的唯一跨进程线性化权威（单调 `fencing_token` + 全局五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`，见 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md:67-75`）。H 强制执行两个清晰边界，并在持久提交点彻底消除读取后写入的 TOCTOU 窗口：
 
 | 边界 | 必需线性化 / 条件提交语义 | 失败动作 |
 |---|---|---|
-| 离开 Reconciling | 在单次权威 D 读取中，捕获的 `fence_generation` 与 `fence_state_version` 等于 D 当前权威值。 | 对账结果失效并返回 QuarantinedOnReconnect。 |
-| Attesting 持久提交 | 最终 D 高水位核验与 H Reconciliation Attestation 持久提交必须满足共同原子线性化 / 条件提交语义（绑定精确 `fence_generation` 与 `fence_state_version`）；禁止以普通读取后写入宣称 CAS 成功。 | 拒绝持久提交，不得持久化/签发任何 Attestation；保持或退回 QuarantinedOnReconnect 并从 VerifyingD 重启。 |
+| 离开 Reconciling | 在单次权威 D 读取中，捕获的 `(fence_generation, fence_state_version, fencing_token)` 在 `#3223` 线性化域内等于 D 当前权威值。 | 对账结果失效并返回 QuarantinedOnReconnect。 |
+| Attesting 持久提交 | D–H 条件提交必须参与 `#3223` 唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`），以 `(fence_generation, fence_state_version, fencing_token)` 为原子条件谓词，由唯一串行权威在提交点原子校验确认；禁止以普通读取后写入或进程内锁宣称 CAS 成功。 | 条件谓词失配、`#3223` 权威不可用或提交结果不确定时，均须 Fail-Closed 拒绝持久提交，不得持久化/签发任何 Attestation；保持或退回 QuarantinedOnReconnect 并从 VerifyingD 重启。 |
 
-当前 `fence_generation` 或 `fence_state_version` 更高、更低、未知或不可用均不得规范化为成功。在离开 Reconciling 与 Attesting 原子条件提交边界之间交错发生的任何 D 代际推进或状态版本变化，均必须中止条件提交。TTL、本地时间戳、缓存 Fence、G Watermark 和 I PermissionEpoch 均不能替代 D 权威条件提交 CAS。
+当前 `fence_generation`、`fence_state_version` 或 `fencing_token` 更高、更低、未知或不可用均不得规范化为成功。在离开 Reconciling 与 Attesting 原子条件提交边界之间交错发生的任何 D 代际推进、状态版本变化或 `fencing_token` 推进，均必须中止条件提交。崩溃或提交结果不确定时，恢复必须回读权威 D 高水位 `(fence_generation, fence_state_version, fencing_token)` 与 H 持久化证明；结果不确定一律维持 `QuarantinedOnReconnect` 并从 `VerifyingD` 重启，严禁静默晋升为 `Ready` 或 `Active`。TTL、本地时间戳、缓存 Fence、G Watermark 和 I PermissionEpoch 均不能替代以 `#3223` 为锚点的 D–H 条件提交 CAS。
 
 ## 5. 唯一 D/I/G 拒绝映射——单一事实源
 
@@ -142,7 +143,7 @@ G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不�
 分类约束：
 
 - D_PROOF_INVALID、D_AUTHORITY_UNAVAILABLE、D_TARGET_INAPPLICABLE、G_CAPABILITY_DOWNGRADE 和 G_ATTESTATION_INVALID 仅是内部重连拒绝状态 / Structured Reason，均不是顶层 #3116 Wire Code。
-- I_UNCERTAIN 仅是 09-security-governance/scope-and-revocation-policy.md:267 定义的 I 状态标识；它既不是顶层 #3116 Wire Code，也不是 Structured Reason。
+- I_UNCERTAIN 仅是 09-security-governance/scope-and-revocation-policy.md:263 定义的 I 状态标识；它既不是顶层 #3116 Wire Code，也不是 Structured Reason。
 - 全部八个 Structured Reason（六行核心 #3224 映射与两行 G §2 `RejectedD` 闭合映射）均为固定值，不是自由文本。任何行不得包含备选项、斜杠分隔选择、"or" 或第二个 Logical/Wire Code。
 - 每次失败都必须保持在所属拒绝状态。持续失败按 G 配套契约显式重试策略收敛至 BLOCKED；任何失败均不得推进到下一验证阶段。
 - #3116 注册表包含 27 个 Wire Code；§5 仅选取适用于六类核心 #3224 失败与两类 G §2 `RejectedD` 闭合失败的已注册代码。不扩展 13 项 Logical Error 注册表。
@@ -150,7 +151,8 @@ G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不�
 ## 6. 崩溃恢复与幂等
 
 - Attestation 持久签发前崩溃，必须丢弃在途验证进度。H MUST 保持隔离并从 VerifyingD 重启，然后重新执行 I 和 G。
-- Attestation 持久签发后，重启仅可重放精确不可变 Attestation，且必须先重新执行 D 高水位 CAS 证明仍当前。CAS 失败/不可用时返回 QuarantinedOnReconnect。
+- 若崩溃、超时或传输故障导致 Attesting 提交结果不确定，恢复时必须回读权威 D 高水位 `(fence_generation, fence_state_version, fencing_token)` 与 H 持久化证明。若提交确认缺失、存在歧义或与当前 D 高水位不匹配，H MUST 维持 `QuarantinedOnReconnect` 并从 `VerifyingD` 重启，严禁静默晋升为 `Ready` 或 `Active`。
+- Attestation 经确认持久签发后，重启仅可重放精确不可变 Attestation，且必须先重新执行 D 高水位 CAS 证明仍当前。CAS 失败/不可用时返回 QuarantinedOnReconnect。
 - 相同 attestation_id 且规范证据相同的重放返回原不可变 Attestation。同一身份但证据不同属于完整性冲突：保留两个 Digest 的审计证据，不得覆盖。
 - H Attestation 幂等性独立于 H 请求幂等命名空间、G Delivery 身份、G Applied 唯一性、D Fence 命名空间和 I PermissionEpoch。不得用其中任何身份替代。
 - 已持久化 Attestation 是此前成功检查的证据，不是永久授权。每次重连/重放仍必须检查当前 D 和 I。
@@ -171,10 +173,10 @@ G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不�
 | H10 | Attestation 签发后崩溃且 D CAS 仍当前。 | 幂等重放精确不可变 Attestation。 |
 | H11 | Attestation 签发后崩溃且 D CAS 陈旧/不可用。 | 隔离并从 D 重启。 |
 | H12 | 试图用 H Attestation 或 ACK 替代 G Applied、D Proof 或 I Authorization。 | 拒绝权威替代；不推进状态。 |
-| H13 | 第二次 D 高水位检查与 H 持久提交之间并发交错推进 D `fence_generation`（`N -> N+1`）或 `fence_state_version`（TOCTOU 窗口）。 | 原子条件提交 Fail-Closed 拒绝；不持久化/签发 Attestation；保持或退回 QuarantinedOnReconnect 并从 VerifyingD 重启；普通读取后写入判定为不合规。 |
+| H13 | Attesting 提交边界并发交错推进 D `fence_generation`（`N -> N+1`）、`fence_state_version` 或 `#3223` `fencing_token`，或 `#3223` 线性化权威不可用 / 崩溃导致提交结果不确定。 | 在 `#3223` 唯一串行权威下原子条件提交 Fail-Closed 拒绝；不持久化/签发 Attestation；恢复时回读权威 D 高水位与 H 持久化证明，存在任何不确定性一律维持 `QuarantinedOnReconnect`（严禁静默晋升为 `Ready`/`Active`）并从 VerifyingD 重启；普通读取后写入或进程内锁判定为不合规。 |
 
 ## 8. 一致性与非声明
 
-机检验收要求：六行核心 #3224 映射与两行 G §2 `RejectedD` 闭合映射完整；Wire Code 精确属于 #3116 注册表，Logical Error 精确属于 I 注册表；Structured Reason 精确固定；指定内部状态标识明确为内部专用；无歧义备选项；两个 D CAS 边界（含绑定精确 `fence_generation` 与 `fence_state_version` 的共同原子线性化 / 条件提交）存在；Attestation 身份不可变；崩溃恢复规则完整。
+机检验收要求：六行核心 #3224 映射与两行 G §2 `RejectedD` 闭合映射完整；Wire Code 精确属于 #3116 注册表，Logical Error 精确属于 I 注册表；Structured Reason 精确固定；指定内部状态标识明确为内部专用；无歧义备选项；两个 D CAS 边界锚定 `#3223` 唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`）及原子条件谓词 `(fence_generation, fence_state_version, fencing_token)`；崩溃/提交不确定 Fail-Closed 恢复完整；Attestation 身份不可变；幂等规则完整。
 
-仅为架构文档：不声称实现、密码算法选择、已部署 Schema、跨进程存储原子性、精确 Head CI 成功、Owner 批准、生产符合性或激活。规范边界：#3223、#3116、01-system-architecture/forget-fence-and-completion-contract.md、07-agent-integration/applied-evidence-contract.md、09-security-governance/principal-actor-and-authorization-contract.md、09-security-governance/scope-and-revocation-policy.md 和 08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md。
+线性化边界委托与非声明：H 不自建第二套存储锁，而是严格委托并依赖 `#3223` 的跨进程串行域与单调 `fencing_token`（遵循五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`）实现 D–H 线性化边界；若该权威不可用或提交结果不确定，则 Fail-Closed 拒绝提交并维持 `QuarantinedOnReconnect`。仅为架构文档：不声称实现、密码算法选择、已部署 Wire Schema、精确 Head CI 成功、Owner 批准、生产符合性或激活。规范边界：#3223、#3116、01-system-architecture/forget-fence-and-completion-contract.md、07-agent-integration/applied-evidence-contract.md、09-security-governance/principal-actor-and-authorization-contract.md、09-security-governance/scope-and-revocation-policy.md、08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md 和 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md。

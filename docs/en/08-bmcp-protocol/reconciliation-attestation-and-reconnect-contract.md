@@ -49,7 +49,7 @@ document_metadata:
 # Reconciliation Attestation and Offline Reconnect Protocol Contract
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md)
-- Source revision: 92f67b7434dce6e941ca06a4667e584d45952b8d
+- Source revision: a1004e81e2d50e9a35dc906b87d8f2d9d37a7b7d
 
 - Document ID: H-RECONCILIATION-ATTESTATION-001; version 0.1.0.
 - Status: **Draft / Candidate / Informative / Non-Canonical**. Proposed H-side architecture only; no Owner approval, adopted BMCP wire schema, implementation or production conformance is asserted.
@@ -81,7 +81,7 @@ The sequence is ordered and fail-closed. Every result binds the same Adapter ins
 2. **I join:** Resolve current authorization for the authenticated Adapter principal and exact action/scope/audience; validate issuer/key status and current PermissionEpoch. Historical signature or cached ALLOW is insufficient.
 3. **G join:** Resolve exact G DeliveryIntent, ContextVersion and DeliveryAttempt. When Applied is claimed, verify the existing G-owned AppliedAttestation and its C/H evidence joins. H MUST NOT synthesize or downgrade G's verdict.
 4. **Reconciliation:** Reconcile pending H transport/ACK records with G's authoritative delivery projection. ACK arrival order does not change G state.
-5. **Attestation:** Execute the final D high-water check and durable H Reconciliation Attestation commit under a single joint atomic linearization / conditional-commit boundary bound to exact `fence_generation` and `fence_state_version`. Only a satisfied conditional commit permits persisting and issuing the immutable H Reconciliation Attestation.
+5. **Attestation:** Execute the final D high-water check and durable H Reconciliation Attestation commit under the `#3223` sole cross-process linearization authority (monotonic `fencing_token` + five-domain lock order `D4 -> D1 -> D2 -> D3 -> D5`) using the atomic conditional-commit predicate `(fence_generation, fence_state_version, fencing_token)`. Only an authoritative commit confirmation permits persisting and issuing the immutable H Reconciliation Attestation; any unavailability or uncertain commit outcome fails closed to `QuarantinedOnReconnect`.
 
 ## 3. Reconciliation Attestation evidence profile
 
@@ -100,6 +100,7 @@ This is a candidate semantic evidence profile, not a frozen wire schema. Exact s
 | fence_namespace_ref, fence_generation | D-owned namespace and generation bound to the verified result. |
 | forget_operation_id, target_set_digest | Exact D ForgetOperation and complete target-set binding covered by the proof. |
 | fence_state_version | D authoritative state version used by the single-read currentness decision and the two CAS boundaries. |
+| fencing_token | Monotonic cross-process serialization token issued by the `#3223` sole linearization authority (never minted by H) and bound with `(fence_generation, fence_state_version)` in the atomic conditional-commit predicate. |
 | i_authorization_decision_ref, permission_epoch | References to current I decision and PermissionEpoch; H issues neither. |
 | g_applied_attestation_ref | Reference to G-owned AppliedAttestation when the outcome claims Applied; absence MUST NOT mean Applied. |
 | reconciliation_result_digest | Digest of the canonical reconciliation evidence set under the negotiated profile. |
@@ -110,14 +111,14 @@ The attestation MUST be immutable and bound to the complete semantic tuple. It M
 
 ## 4. D high-water CAS and attestation linearization
 
-Capture D's authoritative `fence_generation` and `fence_state_version` only after validating the D currentness proof. H enforces two distinct boundaries with zero read-then-write TOCTOU gap at durable commit:
+Capture D's authoritative `fence_generation`, `fence_state_version`, and the `#3223` monotonic `fencing_token` only after validating the D currentness proof. H does not invent a second cross-process lock or transaction protocol; instead, D–H conditional commit delegates to and participates in the `#3223` sole cross-process linearization authority (monotonic `fencing_token` + global five-domain lock order `D4 -> D1 -> D2 -> D3 -> D5`, defined at `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md:67-75`). H enforces two distinct boundaries with zero read-then-write TOCTOU gap at durable commit:
 
 | Boundary | Required linearization / conditional-commit semantics | Failure action |
 |---|---|---|
-| Exit from Reconciling | Under one authoritative D read, captured `fence_generation` and `fence_state_version` equal D's current authoritative values. | Invalidate reconciliation result and return to QuarantinedOnReconnect. |
-| Attesting durable commit | The final D high-water check and durable H Reconciliation Attestation commit MUST execute under a joint atomic linearization / conditional-commit boundary bound to exact `fence_generation` and `fence_state_version`. Plain read-then-write MUST NOT be claimed as a valid CAS. | Reject durable commit without persisting/issuing any attestation; remain in or return to QuarantinedOnReconnect and restart at VerifyingD. |
+| Exit from Reconciling | Under one authoritative D read, captured `(fence_generation, fence_state_version, fencing_token)` equals D's current authoritative values under the `#3223` linearization domain. | Invalidate reconciliation result and return to QuarantinedOnReconnect. |
+| Attesting durable commit | D–H conditional commit MUST participate in the `#3223` sole cross-process linearization authority (monotonic `fencing_token` + five-domain lock order `D4 -> D1 -> D2 -> D3 -> D5`) using the atomic conditional predicate `(fence_generation, fence_state_version, fencing_token)`, confirmed by that sole serial authority at commit time. Plain read-then-write or process-local locking MUST NOT be claimed as a valid CAS. | If the predicate fails, the `#3223` authority is unavailable, or the commit outcome is uncertain: fail closed without persisting/issuing any attestation; remain in or return to QuarantinedOnReconnect and restart at VerifyingD. |
 
-A greater, lower, unknown or unavailable current `fence_generation` or `fence_state_version` is never normalized into success. Any D advancement or state-version change interleaved between the Reconciling boundary and the atomic Attesting commit boundary MUST abort the conditional commit. TTL, local timestamps, cached Fence, G watermark and I PermissionEpoch cannot substitute for D authoritative conditional-commit CAS.
+A greater, lower, unknown or unavailable current `fence_generation`, `fence_state_version`, or `fencing_token` is never normalized into success. Any D advancement, state-version change, or `fencing_token` advance interleaved between the Reconciling boundary and the atomic Attesting commit boundary MUST abort the conditional commit. On crash or uncertain commit outcome, recovery MUST re-read both the authoritative D high-water `(fence_generation, fence_state_version, fencing_token)` and H's durable attestation record; any unresolved uncertainty MUST keep the Adapter in `QuarantinedOnReconnect` and restart at `VerifyingD`—silent promotion to `Ready` or `Active` is strictly prohibited. TTL, local timestamps, cached Fence, G watermark and I PermissionEpoch cannot substitute for `#3223`-anchored D–H conditional-commit CAS.
 
 ## 5. Unique D/I/G rejection mapping — single source of truth
 
@@ -142,7 +143,7 @@ G §2 `RejectedD` completeness closure (deterministic outward mapping for unavai
 Classification constraints:
 
 - D_PROOF_INVALID, D_AUTHORITY_UNAVAILABLE, D_TARGET_INAPPLICABLE, G_CAPABILITY_DOWNGRADE and G_ATTESTATION_INVALID are internal reconnect rejection states / Structured Reasons only. None is a top-level #3116 Wire Code.
-- I_UNCERTAIN is only the I state label defined at 09-security-governance/scope-and-revocation-policy.md:267. It is neither a top-level #3116 Wire Code nor a Structured Reason.
+- I_UNCERTAIN is only the I state label defined at 09-security-governance/scope-and-revocation-policy.md:263. It is neither a top-level #3116 Wire Code nor a Structured Reason.
 - All eight Structured Reasons (the six core #3224 rows plus the two G §2 `RejectedD` closure rows) are fixed values, not free-form strings. No row may contain alternatives, slash-separated choices, "or", or a second logical/wire code.
 - Each failure remains isolated in its owning rejection state. Repeated failures follow the G companion contract's explicit retry policy and converge to BLOCKED; no failure advances to the next verification stage.
 - #3116 registers 27 Wire Codes; §5 selects only registered codes applicable to the six core #3224 failure classes and the two G §2 `RejectedD` closure classes. The 13-entry Logical Error registry is not expanded here.
@@ -150,7 +151,8 @@ Classification constraints:
 ## 6. Crash recovery and idempotency
 
 - Before durable attestation issuance, a crash discards in-flight verification progress. H MUST preserve quarantine and restart at VerifyingD, then rerun I and G.
-- After durable attestation issuance, restart may replay only the exact immutable attestation and only after a fresh D high-water CAS proves it current. Failed/unavailable CAS returns to QuarantinedOnReconnect.
+- When a crash, timeout, or transport fault leaves the Attesting commit outcome uncertain, recovery MUST re-read both the authoritative D high-water `(fence_generation, fence_state_version, fencing_token)` and H's durable attestation store. If commit confirmation is absent, ambiguous, or mismatched against current D high-water, H MUST remain in `QuarantinedOnReconnect` and restart at `VerifyingD`; silent promotion to `Ready` or `Active` is prohibited.
+- After confirmed durable attestation issuance, restart may replay only the exact immutable attestation and only after a fresh D high-water CAS proves it current. Failed/unavailable CAS returns to QuarantinedOnReconnect.
 - Replaying the same attestation_id and identical canonical evidence returns the original immutable attestation. Same identity with different evidence is an integrity conflict: preserve both digests in audit and do not overwrite.
 - H attestation idempotency is separate from H request idempotency namespace, G delivery identity, G Applied uniqueness, D Fence namespace and I PermissionEpoch. It MUST NOT reuse any of those identities as a substitute.
 - A persisted attestation is evidence of a prior successful check, not perpetual authorization. Every reconnect/replay requires current D and I checks.
@@ -171,10 +173,10 @@ Classification constraints:
 | H10 | Crash after attestation issuance and D CAS remains current. | Idempotent replay of exact immutable attestation. |
 | H11 | Crash after attestation issuance and D CAS is stale/unavailable. | Quarantine and restart at D. |
 | H12 | H attestation or ACK is used as G Applied, D proof or I authorization. | Reject authority substitution; no state advancement. |
-| H13 | Concurrent interleaving advances D `fence_generation` (`N -> N+1`) or `fence_state_version` between the second D high-water check and H durable attestation commit (TOCTOU window). | Atomic conditional commit fails closed; no attestation persisted/issued; remain in or return to QuarantinedOnReconnect and restart at VerifyingD; plain read-then-write is non-conforming. |
+| H13 | Concurrent interleaving advances D `fence_generation` (`N -> N+1`), `fence_state_version`, or `#3223` `fencing_token` at the Attesting commit boundary, OR the `#3223` linearization authority is unavailable / commit outcome is uncertain on crash. | Atomic conditional commit fails closed under the `#3223` sole serial authority; no attestation persisted/issued; recovery re-reads authoritative D high-water and H durable proof, keeps `QuarantinedOnReconnect` on any uncertainty (never silently promoting to `Ready`/`Active`), and restarts at VerifyingD; plain read-then-write or process-local locking is non-conforming. |
 
 ## 8. Conformance and non-claims
 
-Machine-checkable acceptance requires the six core #3224 mapping rows plus the two G §2 `RejectedD` closure rows; exact membership in #3116 Wire Code and I Logical Error registries; exact fixed Structured Reasons; internal-only classification for the named internal state labels; zero ambiguous alternatives; both D CAS boundaries including joint atomic linearization / conditional commit bound to exact `fence_generation` and `fence_state_version`; immutable attestation identity; and the crash-recovery rules above.
+Machine-checkable acceptance requires the six core #3224 mapping rows plus the two G §2 `RejectedD` closure rows; exact membership in #3116 Wire Code and I Logical Error registries; exact fixed Structured Reasons; internal-only classification for the named internal state labels; zero ambiguous alternatives; both D CAS boundaries anchored to the `#3223` sole cross-process linearization authority (monotonic `fencing_token` + five-domain lock order `D4 -> D1 -> D2 -> D3 -> D5`) with atomic conditional predicate `(fence_generation, fence_state_version, fencing_token)`; fail-closed crash/uncertain-commit recovery; immutable attestation identity; and the idempotency rules above.
 
-Architecture documentation only: no implementation, cryptographic algorithm selection, deployed schema, cross-process storage atomicity, exact-head CI success, Owner approval, production conformance or activation is claimed. Normative boundaries: #3223, #3116, 01-system-architecture/forget-fence-and-completion-contract.md, 07-agent-integration/applied-evidence-contract.md, 09-security-governance/principal-actor-and-authorization-contract.md, 09-security-governance/scope-and-revocation-policy.md and 08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md.
+Linearization boundary delegation and non-claims: H does not build a second storage lock; instead, H strictly delegates and depends on the `#3223` cross-process serialization domain and monotonic `fencing_token` (ordered under `D4 -> D1 -> D2 -> D3 -> D5`) for its D–H linearization boundary, and fails closed rejecting commit whenever that authority is unavailable or uncertain. Architecture documentation only: no implementation, cryptographic algorithm selection, deployed wire schema, exact-head CI success, Owner approval, production conformance or activation is claimed. Normative boundaries: #3223, #3116, 01-system-architecture/forget-fence-and-completion-contract.md, 07-agent-integration/applied-evidence-contract.md, 09-security-governance/principal-actor-and-authorization-contract.md, 09-security-governance/scope-and-revocation-policy.md, 08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md and 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md.
