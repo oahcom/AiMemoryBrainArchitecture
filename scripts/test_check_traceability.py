@@ -19,7 +19,8 @@ sys.path.insert(0, str(HERE))
 
 from check_traceability import parse_manifest_top_level, run_check, run_index_check
 from traceability_helpers import (
-    Reporter, manifest_identity_error, parse_manifest_fields,
+    Reporter, _load_yaml_doc_and_node, manifest_identity_error,
+    manifest_identity_is_valid, parse_manifest_fields,
     stage0_identity_error, stage0_nested_scalars, strip_yaml_comment,
     summarize, verdict,
 )
@@ -247,6 +248,20 @@ class TraceabilityTests(TraceabilityTestBase):
                 "  - malformed\n"
                 "date: 2026-12-01\n".format(aid)
             )
+
+    def test_deep_yaml_nesting_fails_closed_without_recursion_error(self) -> None:
+        for depth in (120, 123, 200, 1000):
+            with self.subTest(depth=depth):
+                nested = ("{a: " * depth) + "value" + ("}" * depth)
+                text = (
+                    "work_item_id: {}\n"
+                    "title: Valid title\n"
+                    "date: 2026-12-01\n"
+                    "nested: {}\n"
+                ).format(AID, nested)
+                with self.assertRaises(ValueError):
+                    _load_yaml_doc_and_node(text, "manifest")
+                self.assertFalse(manifest_identity_is_valid(text, AID))
 
     def test_stage0_top_level_block_title_uses_decoded_yaml_value(self) -> None:
         manifest = self.manifest_path()
