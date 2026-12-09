@@ -192,7 +192,7 @@ Provenance exposes common ancestry and source reuse. Duplicate derivatives MUST 
 
 **TO_VALIDATE:** evidence-strength rubric and independence assessment. No numeric formula is normative.
 
-**DECIDED (Phase 1 / `COG-20261209-02`) — GRADE `EvidenceStrengthTier` orthogonality to A2-4:** `EvidenceStrengthTier` is frozen as the exact four-tier GRADE enum: `High`, `Moderate`, `Low`, `VeryLow`. `EvidenceStrengthTier` MUST remain strictly orthogonal to `A2-4`: evidence quality tier MUST NOT be conflated with, substitute for, or weaken `A2-4` pairwise source independence, support counting, or withdrawal-propagation rules, and `A2-4` support-eligibility-loss transitions MUST NOT alter or conflate a source's GRADE `EvidenceStrengthTier`.
+**DECIDED (Phase 1 / `COG-20261209-02`) — GRADE `EvidenceStrengthTier` orthogonality to A2-4:** `EvidenceStrengthTier` is frozen as the exact four-tier GRADE enum: `HIGH | MODERATE | LOW | INSUFFICIENT` (SCREAMING_SNAKE_CASE), with `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 as the sole normative source of truth. `EvidenceStrengthTier` MUST remain strictly orthogonal to `A2-4`: evidence quality tier MUST NOT be conflated with, substitute for, or weaken `A2-4` pairwise source independence, support counting, or withdrawal-propagation rules, and `A2-4` support-eligibility-loss transitions MUST NOT alter or conflate a source's GRADE `EvidenceStrengthTier`.
 
 ## 7. Input/output contracts and workflow
 
@@ -240,7 +240,7 @@ Acceptance:
 - Forget dependency discovery reaches registered derivatives/projections.
 
 Falsifiable CI gates:
-- **GATE-DOM-02 — Vocabulary registry:** Schema and registry tests MUST accept only SemVer-valid `aimba.core.rel/*` core relations or registered `ext.<org>.<pack>/*` extension relations; unknown, unregistered, unauthorized, or version-incompatible write attempts MUST fail closed; `EvidenceStrengthTier` MUST remain exactly four GRADE tiers (`High`, `Moderate`, `Low`, `VeryLow`) and independent of `A2-4`.
+- **GATE-DOM-02 — Vocabulary registry:** Schema and registry tests MUST accept only SemVer-valid `aimba.core.rel/*` core relations or registered `ext.<org>.<pack>/*` extension relations; unknown, unregistered, unauthorized, or version-incompatible write attempts MUST fail closed; `EvidenceStrengthTier` MUST remain exactly four GRADE tiers (`HIGH | MODERATE | LOW | INSUFFICIENT`, per `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 as the sole normative source of truth) and independent of `A2-4`.
 - **GATE-DOM-03 — Exact lineage:** Compaction round-trip and property tests MUST prove exact `Set<CanonicalSourceIdentity>` set equality before and after `LineageCompactionCheckpoint`, preserve `forget_dependency_index_refs`, fail closed when exact membership cannot be proven, and reject Bloom-filter-backed or otherwise probabilistic membership as authoritative.
 
 ## 11. Open decisions and interfaces
@@ -250,7 +250,7 @@ Falsifiable CI gates:
 
 - **DECIDED (Phase 1 / `COG-20261209-02`):** Two-tier SemVer-governed relation vocabulary (`aimba.core.rel/*` core kernel + `ext.<org>.<pack>/*` controlled extension registry) with deterministic snapshot lookup and fail-closed writes.
 - **DECIDED (Phase 1 / `COG-20261209-02`):** Exact non-probabilistic lineage compaction via `LineageCompactionCheckpoint` preserving exact `Set<CanonicalSourceIdentity>` and `forget_dependency_index_refs`, prohibiting Bloom Filters / probabilistic authority, and failing closed on unverifiable membership.
-- **DECIDED (Phase 1 / `COG-20261209-02`):** GRADE `EvidenceStrengthTier` (`High`, `Moderate`, `Low`, `VeryLow`) remains strictly four-tier and orthogonal to `A2-4`.
+- **DECIDED (Phase 1 / `COG-20261209-02`):** GRADE `EvidenceStrengthTier` (`HIGH | MODERATE | LOW | INSUFFICIENT`, normatively defined in `02-domain-model/epistemic-and-temporal-semantics.md` §4.1) remains strictly four-tier and orthogonal to `A2-4`.
 - **CANDIDATE:** canonical edge with derived inverse traversal.
 - **CLOSED for Phase 1:** direct Provenance causality is acyclic; full graph persistence/traversal is deferred to Phase 2.
 - **TO_VALIDATE:** evidence-strength operational rubric and compaction trigger thresholds (subject to exact `LineageCompactionCheckpoint` invariants).
