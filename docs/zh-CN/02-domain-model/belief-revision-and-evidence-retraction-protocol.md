@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本：8008ebb87d63173755f9abbcaf517197820cee45
+- 源版本：e145364c97ec4328bea5be4f93f6ec623d13c49e
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - 状态：Draft（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）

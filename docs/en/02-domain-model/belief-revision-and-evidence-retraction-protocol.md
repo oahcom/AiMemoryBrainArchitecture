@@ -50,7 +50,7 @@ document_metadata:
 - Document ID: DOMAIN-BELIEF-REVISION-001
 - Version: 0.1
 - Source: [Normative source specification](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- Source revision: 8008ebb87d63173755f9abbcaf517197820cee45
+- Source revision: e145364c97ec4328bea5be4f93f6ec623d13c49e
 - Chinese counterpart: [形式化信仰修正与证据撤回三段式零泄漏协议](../../zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - Status: Draft (Phase 2+ / Research Reserve; Issue #3148)
 - Owner: Memory Domain Model (Owner B) with Memory Brain (Owner D) coordination

@@ -47,7 +47,7 @@ document_metadata:
 # Session Evidence
 
 ## Work item
-AID-2027-097 — Phase 2+ pure-architecture trilingual specification for Issue #3148 (`belief-revision-and-evidence-retraction-protocol.md`) on PR #3235 targeting `release/2026-12-09` (`627414d62bddf784b56dd32c96a731cf7ba59511`).
+AID-2027-097 — Phase 2+ pure-architecture trilingual specification for Issue #3148 (`belief-revision-and-evidence-retraction-protocol.md`) on PR #3235 targeting `release/2026-12-09` (`178efb98264ac864c4cb67746271d8e4dc770a16`).
 
 ## Session role / use case
 AI-assisted pure-architecture authoring, bilingual mirror alignment, atomic AID claim (`AID-2027-097`), and local validation. Does not claim independent review or Owner approval.
@@ -59,7 +59,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 Task prompt snapshot: `14-ai-development/work-items/AID-2027-097/prompt-v1.md` (915 bytes; SHA-256 `4633d43e0b936b06a14dceedc3af4da32f91d43a9e0e750bef634808cd91bced`; blob `0c2e4ced9330a0e422d514fb62e4141df2535582`).
 
 ## AI-visible output
-- Added `02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `e8105b76c9d27fb17b1e915648c9d9efa8bf1e5f`), `docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`, and `docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`.
+- Added `02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `e145364c97ec4328bea5be4f93f6ec623d13c49e`), `docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`, and `docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`.
 - Claimed `AID-2027-097` via `scripts/ci/claim_work_item.py` bound to Issue #3148 and PR #3235.
 - Added `14-ai-development/work-items/AID-2027-097/manifest.yaml`, `14-ai-development/work-items/AID-2027-097/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-097/session-evidence.md`.
 

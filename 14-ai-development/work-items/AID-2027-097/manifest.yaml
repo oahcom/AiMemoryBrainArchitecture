@@ -12,7 +12,7 @@ attribution: "User-authorized pure-architecture documentation delivery for Issue
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
-base_commit_sha: "627414d62bddf784b56dd32c96a731cf7ba59511"
+base_commit_sha: "178efb98264ac864c4cb67746271d8e4dc770a16"
 scope:
   objective: "Deliver the Phase 2+ trilingual belief revision and evidence retraction protocol specification resolving Issue #3148."
   in_scope:
