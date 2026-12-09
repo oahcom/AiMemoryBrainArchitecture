@@ -42,7 +42,7 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: e3014bca233a95c5c1d33e27262597f85cb47cea
+- Source revision: 39ba3d5e656518255eb1e125ec601cc70e09aecf
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -202,7 +202,7 @@ Issue #3114 仅作为跟踪与兼容示例保留；它在本契约下不拥有�
 1. **读取准入。** 在 F 证据校验之前，每次受保护读取都必须从该门控获取共享读取租约，并绑定已认证策略域、签发方与该次获取时观测到的权威围栏代次。身份绑定缺失、代次未知、权威不可用或代次不可证明，都必须拒绝该读取。
 2. **围栏校验。** F 必须针对绑定到该共享租约的精确代次校验 ForgetFence 证据；指向另一代次、更旧代次或不可证明代次的证据必须被拒绝。F 校验成功本身 MUST NOT 独立授予绕过或释放该准入租约的权限。
 3. **独占激活。** 任何 ForgetFence 激活或改变代次的转换都必须从同一权威分区获取独占准入租约。独占获取必须阻止新的共享读取租约被准入，并必须等到此前所有已准入共享租约完成最终响应发布或已中止并丢弃；在排空完成之前，该激活 MUST NOT 提交新代次或成为外部权威。
-4. **线性化。** 受保护读取必须在授权、storage 准入、数据取回、响应构造与最终响应发布线性化点之间持续持有其共享租约。门控必须提供原子的发布并释放操作或等价的线性化协议，在释放共享租约的同一边界上校验租约仍有效并提交最终响应发布。若该原子操作失败，释放确认 MUST NOT 被视为发布成功。独占激活只有在所有此前已准入的读取成功发布或未发布即中止之后，才可线性化。
+4. **线性化。** 受保护读取必须在授权、storage 准入、数据取回、响应构造与最终响应发布线性化点之间持续持有其共享租约。门控必须提供原子的发布并释放操作或等价的线性化协议，在释放共享租约的同一边界上校验租约仍有效并提交最终响应发布。若该原子操作失败，释放确认 MUST NOT 被视为发布成功。独占激活只有在所有此前已准入的读取成功发布或未发布即中止之后，才可线性化。当一次读取同时持有多个准入权威的共享租约时，发布必须在它所持有的全部租约上全有或全无：该原子操作必须一并释放它们或整体失败，任一租约失败都必须中止发布并丢弃响应，且 MUST NOT 把部分释放报告为发布成功。
 5. **全局获取顺序与死锁预防。** 所有需要多个准入权威的操作，无论它是受保护读取，还是协同撤销、激活或恢复转换，都必须按同一全局顺序获取这些权威：`PermissionEpochAdmissionGate`，然后 `ForgetFenceAdmissionGate`，然后 `RestoreAdmissionGate`。受保护读取按该顺序获取共享租约；协同撤销、激活、替换、移除或恢复围栏安装按完全相同的顺序获取独占租约；共享与独占混合获取遵循同一相对顺序，只涉及子集的操作也遵循其所获取权威的相对顺序。操作 MUST NOT 逆序获取，不得持有后获取的租约去获取更早的权威，也不得通过嵌套调用、回调、重试、回放、恢复编排、撤销、激活或错误处理引入跨序获取、嵌套重入或锁序反转。
 6. **固定期限。** 共享租约获取必须在 250 ms 内完成；完整受保护读取（含续租、storage 工作、响应构造与发布）必须在 2 秒内完成；独占获取必须在 2 秒内完成。有界期限 MUST NOT 替代、削弱或豁免该顺序不变量，也 MUST NOT 通过无界重试被延长。
 7. **租约有效性与失败。** 续租必须保持原权威分区与代次绑定。获取失败、续租失败、租约过期、权威不连续、租约归属无效，或原子发布并释放操作失败，都必须 fail closed：中止读取，丢弃所有已缓冲行与已构造响应，不返回任何内容、部分页、游标、候选标识符、来源、信任元数据或其他受保护读取元数据。失败或过期的租约 MUST NEVER 依据缓存观测被判定为有效。
@@ -284,6 +284,8 @@ PR #3188 的十状态协调器模型仅作为信息性投影保留：`READY` 与
 | 绑定证据缺少必需字段 | 在受信边界拒绝 | `VERIFIED_READ_EVIDENCE_MISSING` | 通用受保护读取拒绝 |
 | 证据的 principal、tenant、scope 或 operation 与请求绑定不一致 | 在受信边界拒绝 | `VERIFIED_READ_BINDING_MISMATCH` | 通用受保护读取拒绝 |
 | canonical commit 游标滞后于观测围栏 | 在枚举之前拒绝 | `CANONICAL_COMMIT_BEHIND_FENCE` | 通用受保护读取拒绝 |
+| 三个权威中任一权威的准入租约生命周期失败——获取、续租、过期、归属失效、释放，或原子发布并释放 | 中止该读取并丢弃所有已缓冲行与响应 | `ADMISSION_LEASE_FAILURE`（附内部子原因） | 通用受保护读取拒绝；无部分输出 |
+| 受信审计接收端不可用或拒绝必需事件 | 在发布受保护响应之前 fail closed | `AUDIT_SINK_UNAVAILABLE` | 通用不可用/拒绝结果；无数据 |
 | 事务无法启动、门控状态无法读取，或并发转换无法串行化 | 在 D 中、commit-log 访问之前拒绝 | `STORAGE_TRANSACTION_UNAVAILABLE` | 通用不可用/拒绝结果；无数据 |
 
 任何拒绝响应 MUST NOT 包含：任何 `ChangeRecord` 或已部分累积的列表；`next_cursor`、先前游标、commit 序列、页数或由游标推导的布尔值；资源标识符、tenant 存在性、记忆/版本存在性、scope 元数据、恢复代次或围栏元数据；也不得包含会泄露哪个受保护资源或围栏存在的、彼此不同的响应形态。
@@ -294,7 +296,7 @@ PR #3188 的十状态协调器模型仅作为信息性投影保留：`READY` 与
 
 ### 内部错误分类
 
-实现必须在受信边界保留类型化内部类别：`EPOCH_EXPIRED`、`PERMISSION_EPOCH_MISMATCH`、`PERMISSION_EPOCH_UNAVAILABLE`；`FORGET_FENCE_ACTIVE`、`FORGET_FENCE_UNKNOWN`、`FENCE_AUTHORITY_UNAVAILABLE`；`RESTORE_FENCED`、`RESTORE_GATE_UNAVAILABLE`；`VERIFIED_READ_EVIDENCE_MISSING`、`VERIFIED_READ_BINDING_MISMATCH`；`CANONICAL_COMMIT_BEHIND_FENCE`、`STORAGE_TRANSACTION_UNAVAILABLE`。
+实现必须在受信边界保留类型化内部类别：`EPOCH_EXPIRED`、`PERMISSION_EPOCH_MISMATCH`、`PERMISSION_EPOCH_UNAVAILABLE`；`FORGET_FENCE_ACTIVE`、`FORGET_FENCE_UNKNOWN`、`FENCE_AUTHORITY_UNAVAILABLE`；`RESTORE_FENCED`、`RESTORE_GATE_UNAVAILABLE`；`VERIFIED_READ_EVIDENCE_MISSING`、`VERIFIED_READ_BINDING_MISMATCH`；`CANONICAL_COMMIT_BEHIND_FENCE`、`STORAGE_TRANSACTION_UNAVAILABLE`；`ADMISSION_LEASE_FAILURE`（附内部子原因）；`AUDIT_SINK_UNAVAILABLE`。
 
 epoch 与围栏类别在适用处映射到既有 `EvidenceVerificationError` 类别（`EpochExpired`、`PermissionEpochMismatch`、`FenceBlocked`、`UnknownField`）。`RESTORE_FENCED` 与 `RESTORE_GATE_UNAVAILABLE` 是拟议的 storage 分类，当前 `StorageError` 枚举中并不存在，实现 MUST NOT 声称这些新 storage 变体已存在。
 
@@ -331,7 +333,7 @@ epoch 与围栏类别在适用处映射到既有 `EvidenceVerificationError` 类
 | D-3129-11 | 持久化授权权威边界；`PolicyDomain` 与进程内 `PermissionEpochRegistry` | 以已认证 `(policy_domain, issuer)` 为键定义并集成持久高水位与连续性接口；校验精确域绑定、连续失效序列、单调 epoch/高水位；缺口与不可用时 fail closed。该持久检查是第一读取准入阶段，且必须先于围栏证据签发。 |
 | D-3129-12 | `memory-runtime/evidence.rs` — `ForgetFenceEvidence::issue` | 重排流水线，使持久高水位在调用该方法之前得到证明；防止 `Active`/`Unknown` 围栏短路优先于过期 epoch；使前提在结构上强制，或显式传入不可变的 epoch 当前性证明。 |
 | D-3129-13 | `bmcp-server/sqlite_memory_read.rs` — `SqliteMemoryReadPort::read_verified` | 让内容读取走与 `list_changes` 相同的 H → F → D 门控；把 `MemoryReadVersion`/`MemoryReadAggregate` 绑定到 `FenceOperation::Read`；在 `read_memory`、`read_revision`、`read_content_trust` 之前门控，并把所有读取保持在单一事务快照内。 |
-| D-3129-14 | 准入权威 — `PermissionEpochAdmissionGate`、`ForgetFenceAdmissionGate`、`RestoreAdmissionGate` | 实现三个持久化分区范围门控、单一全局获取顺序、每条退出路径上的续租/过期/释放，以及原子发布并释放的线性化点；交付无死锁证明与 V-29 至 V-35 的并发集成测试。 |
+| D-3129-14 | 准入权威 — `PermissionEpochAdmissionGate`、`ForgetFenceAdmissionGate`、`RestoreAdmissionGate` | 实现三个持久化分区范围门控、单一全局获取顺序、每条退出路径上的续租/过期/释放，、原子发布并释放的线性化点，以及读取所持全部租约的全有或全无发布；交付无死锁证明与 V-29 至 V-35 的并发集成测试。 |
 | D-3129-15 | 受信审计接收端 — 追加写或防篡改审计存储 | 提供追加写或防篡改机制、顺序校验，以及 V-34 所需的篡改检测测试。 |
 | D-3129-16 | `memory-runtime` 准入编排 — 高水位到租约的原子性 | 把高水位校验与共享租约获取做成一个线性化步骤，或在获取后重新校验 epoch、序列与门控 epoch，并补充暂停读者的竞态测试 V-36。 |
 
@@ -378,6 +380,7 @@ epoch 与围栏类别在适用处映射到既有 `EvidenceVerificationError` 类
 | V-33 | 使受保护读取超过 2 秒端到端期限，包括 storage 工作、续租、响应构造与最终发布 | 操作必须在 2 秒内终止并中止发布；任何超时或取消路径都不得绕过任何准入门控。 |
 | V-34 | 为租约生命周期转换与负向路径产生受信审计记录，并尝试未授权修改、删除、截断与重排 | 追加写或等价防篡改校验必须检测每一次未授权变动；必需事件保持可验证且有序；无凭据、令牌、cookie、原始证据、内容或未脱敏标识符；审计失败不得泄露内容或游标。 |
 | V-35 | 使 `ForgetFenceAdmissionGate` 共享获取延迟或失效超过 250 ms，或使其代次不可证明，同时令读取按全局顺序获取共享租约，并由协同撤销、激活或恢复围栏安装请求独占租约 | ForgetFence 获取必须在 250 ms 内终止；失败时在 F 校验或 storage 访问之前拒绝且零受保护输出；并发执行必须证明共享与独占保持同一全局顺序 `PermissionEpochAdmissionGate` → `ForgetFenceAdmissionGate` → `RestoreAdmissionGate`，无逆序、嵌套重入、跨序获取、循环等待或死锁，且每条退出路径上的租约都被释放或中止。 |
+| V-37 | 令读取同时持有三个权威的共享租约，随后只让其中一个释放失败、其余成功；另行在部分释放之后令合并的发布并释放失败 | 发布必须整体被拒绝且不记录成功，所有缓冲数据与元数据都被丢弃，且不得有任何部分释放被观测为发布成功。 |
 | V-36 | 使受保护读取在持久高水位读取与其共享租约获取之间暂停，在该窗口内提交撤销，然后恢复该读取 | 该读取 MUST NOT 获得有效共享租约，必须以 `EPOCH_EXPIRED` 或 `PERMISSION_EPOCH_MISMATCH` 拒绝，且不得发布任何受保护输出。 |
 
 ## 10. 验收标准与变更边界
