@@ -5,9 +5,9 @@ on:
   push: {branches: [main, "release/*"]}
   workflow_dispatch:
     inputs:
-      stage: {required: false, type: choice, options: [linked_in_review, integrated_daily_branch, in_release_train, released_to_main, returned_blocked]}
-      pr_number: {required: true, type: number}
-      reason: {required: false, type: string}
+      stage: {description: 'Explicit lifecycle stage', required: false, type: choice, options: [linked_in_review, integrated_daily_branch, in_release_train, released_to_main, returned_blocked]}
+      pr_number: {description: 'PR number to synchronize', required: true, type: number}
+      reason: {description: 'Auditable transition reason', required: false, type: string}
 permissions: {contents: read}
 jobs:
   validate-pr-issue-link:
