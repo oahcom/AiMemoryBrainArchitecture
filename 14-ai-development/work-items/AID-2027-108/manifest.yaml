@@ -1,0 +1,70 @@
+work_item_id: AID-2027-108
+title: "PR #3258: Cross-domain StorageError five-class taxonomy, retry budget, and audit decision contract (#3227)"
+class: DOC/ARCHITECTURE
+risk: R1
+risk_rationale: "Pure-architecture documentation specification and work-item evidence bundle only; no crates/**, Rust, scripts, workflows, or INDEX.md changes."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: NOT_ASSIGNED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted architecture specification authoring and work-item registration"
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+base_commit_sha: "031ffbe8eef3fea8a19d94fbb8be7f249b9c6f13"
+prompt_file: "14-ai-development/work-items/AID-2027-108/prompt-v1.md"
+prompt_sha256: "e9b12a01e2fff84a1c9667937a0a98bbcf09d593512de3a9ed3e206eabb9a280"
+prompt_file_blob_sha: "4809acc3d3040e05b86567838de0d5ce237c39f5"
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: "Author the trilingual pure-architecture contract for Issue #3227 (StorageError five-class taxonomy, two-tier retry budget, unsuppressible audit, anti-folding prohibition, falsifiable gates) and register AID-2027-108."
+  in_scope:
+    - "10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+    - "docs/en/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+    - "docs/zh-CN/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+    - "14-ai-development/work-items/AID-2027-108/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-108/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-108/session-evidence.md"
+  out_of_scope: ["14-ai-development/work-items/INDEX.md", "crates/**", "scripts/**", ".github/workflows/**"]
+evidence:
+  - type: live_work_item_claim
+    description: "AID-2027-108 claimed via refs/heads/aid-claims/AID-2027-108 (cd0c79e4b666b419c72f8ca4e051c9a6f0a171ae) and projected to work-item-claims; root blob bfdab870e6fb628a5bae23fb93fccd3f3b1282ff pinned in EN/zh-CN mirrors."
+    verification_status: VERIFIED
+documentation:
+  - { path: "10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md", relationship: normative }
+  - { path: "docs/en/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md", relationship: normative }
+  - { path: "docs/zh-CN/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md", relationship: normative }
+  - { path: "14-ai-development/work-items/AID-2027-108/prompt-v1.md", relationship: evidence }
+  - { path: "14-ai-development/work-items/AID-2027-108/session-evidence.md", relationship: evidence }
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#3227"]
+    implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-108/prompt-v1.md"
+    executed_prompt_sha256: "e9b12a01e2fff84a1c9667937a0a98bbcf09d593512de3a9ed3e206eabb9a280"
+    executed_prompt_bytes: 3364
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-108/session-evidence.md"
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-architecture documentation contract and work-item evidence bundle for Issue #3227; Rust implementation is out of scope."
+  files_changed:
+    - "10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+    - "docs/en/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+    - "docs/zh-CN/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+    - "14-ai-development/work-items/AID-2027-108/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-108/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-108/session-evidence.md"
+  tests: ["Local 7-gate suite (bilingual, source-revision, line-endings, repository-hygiene, session-identity, manifest-blob-pins, work-item-claims) executed with EXIT=0."]
+review:
+  required: true
+  status: PENDING
+  implementation_identity: oahcom
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
