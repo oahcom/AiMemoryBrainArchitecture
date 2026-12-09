@@ -48,6 +48,9 @@ document_metadata:
 
 > **Contract status:** Candidate architecture specification; `Draft`, `Unverified`, `Non-Canonical`, `Informative`. Owner D/I ratification is pending. This document defines target requirements, not deployed cryptographic functionality.
 
+- Source: [Canonical source specification](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
+- Source revision: 8ff92efe35e0b63fd9b30661dbde140e0ff14f74
+
 ## 1. Purpose and verified implementation baseline
 
 Issue #3220 A1 defines the cross-process authority-proof boundary between D Fence authority and I authorization authority. The following source pointers were inspected in the current `release/2026-12-09` checkout (`3bb398e6f0df16377dda100061e5544ecfb274d5`):
@@ -93,6 +96,12 @@ The wire envelope binds both authorities to the exact same canonical JCS `payloa
 
 Each signature MUST be computed independently over `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload` using that authority's own JCS-canonicalized `protected` header `hdr` and the shared canonical `payload` bytes. The verifier MUST independently validate BOTH `signatures.owner_d` and `signatures.owner_i` against the shared `payload`, each authority's `IssuerTrustRegistry` trust root, revocation state, `authority_domain`/`endorsed_fields` binding, and request context. If either signature is missing, expired, revoked, cross-domain substituted (`d_issuer_id == i_issuer_id` or wrong `authority_domain`), or fails verification, the verifier MUST fail closed (`AUTHORIZATION_INDETERMINATE`).
 
+### 2.2 Exact uint64 wire representation for JCS
+
+The three authoritative monotonic counters `d_fence_generation`, `i_permission_epoch`, and `d_commit_cursor` are Rust `u64` values and MUST be encoded on the JSON wire as **JSON strings containing canonical unsigned decimal text**, never as JSON numbers. Their decoded value MUST be in the inclusive range `0..=18446744073709551615` (`0..=u64::MAX`). The only accepted lexical form is the ASCII regular expression `^(0|[1-9][0-9]*)$`; parsers MUST perform checked base-10 conversion to `u64` and reject overflow.
+
+Implementations MUST reject raw JSON numbers for any of these fields, including otherwise safe integers. They MUST also reject leading zeroes except the single string `"0"`, plus or minus signs, empty strings, whitespace anywhere in the string, non-ASCII digits, decimals, exponents, and values greater than `18446744073709551615`. No floating-point or lossy numeric coercion is permitted. Keeping these uint64 values as strings prevents RFC 8785 §3.1's interoperable JSON number precision boundary (`2^53 - 1`, `9007199254740991`) from changing signed bytes or authority values.
+
 ## 3. Deterministic JCS vectors
 
 ### 3.1 UTF-16 ordering discriminator
@@ -107,13 +116,41 @@ Expected UTF-16 code-unit key order: `U+1F600 (D83D DE00)` then `U+E000 (E000)`.
 
 ### 3.2 D/I proof canonical JSON vector
 
-The following payload is the complete canonical JSON object used for the digest vector. The JSON text is UTF-8, no BOM, no insignificant whitespace, and keys are in JCS order. Values are illustrative test fixtures, not production credentials.
+The following payload is the complete canonical JSON object used for the baseline digest vector. The JSON text is UTF-8, no BOM, no insignificant whitespace, and keys are in JCS order. All three uint64 counters are represented as decimal strings. Values are illustrative test fixtures, not production credentials.
 
 ```json
-{"audience":"memory.write","d_commit_cursor":73,"d_fence_generation":12,"d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":9,"nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+{"audience":"memory.write","d_commit_cursor":"73","d_fence_generation":"12","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"9","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
 ```
 
-The SHA-256 digest of the exact UTF-8 bytes above, computed on the VM with Python, is `074d6503e8eb8a2d40820e6694bf52894c3652f1f94a5fee67b33c4f72cb9865`. Independent implementations MUST recompute it before acceptance. The canonical JSON bytes, digest, and UTF-16 ordering vector together form the cross-language test fixture.
+The SHA-256 digest of the exact UTF-8 bytes above (excluding the Markdown code fence and its line ending), computed with Python `hashlib.sha256`, is `86051430b9a17bf3ce4762658c7ab2022f9ec358698f31e8d51430910d931cb8`. Independent implementations MUST recompute it before acceptance.
+
+### 3.3 uint64 decimal-string boundary vectors
+
+Each vector sets all three uint64 counters to the stated boundary value, so every field is exercised at each boundary. Each JSON line below is the exact UTF-8 JCS byte string to hash; no trailing newline is part of the hashed payload.
+
+**2^53 - 1** (`9007199254740991`):
+
+```json
+{"audience":"memory.write","d_commit_cursor":"9007199254740991","d_fence_generation":"9007199254740991","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"9007199254740991","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+```
+
+SHA-256: `41348e842748e72f1ac184b5472988ddbb97cc84858143be43e8b816964017d5`.
+
+**2^53** (`9007199254740992`):
+
+```json
+{"audience":"memory.write","d_commit_cursor":"9007199254740992","d_fence_generation":"9007199254740992","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"9007199254740992","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+```
+
+SHA-256: `d5c06d6d5dabfe75879fa530e8991f45d5c8088cb50bd784acafb56a53c2524e`.
+
+**u64::MAX** (`18446744073709551615`):
+
+```json
+{"audience":"memory.write","d_commit_cursor":"18446744073709551615","d_fence_generation":"18446744073709551615","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"18446744073709551615","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+```
+
+SHA-256: `49d0407b6e0dad58888f7d824a088f5724d32b61c902b849ad4b688d450954ac`.
 
 ## 4. Three independent monotonic dimensions
 
@@ -123,7 +160,7 @@ The SHA-256 digest of the exact UTF-8 bytes above, computed on the VM with Pytho
 | `i_permission_epoch` | I-owned permission/revocation epoch | Compare only with current I authority for the same principal/tenant policy domain | MUST NOT be derived from D generation or D commit cursor |
 | `d_commit_cursor` | D-owned ordered commit position | Compare only within the D ledger/cursor domain and snapshot semantics | MUST NOT be used as a Forget generation or permission epoch |
 
-A proof binds all three named fields independently. They MUST NOT be collapsed into a generic `epoch`, incremented together, or compared numerically against one another. A field missing, cross-domain, ambiguous, or from a different authority fails closed.
+All three fields are uint64 counters and MUST use the exact decimal-string wire representation and checked parsing rules in §2.2. A proof binds all three named fields independently. They MUST NOT be collapsed into a generic `epoch`, incremented together, or compared numerically against one another. A field missing, cross-domain, ambiguous, or from a different authority fails closed.
 
 ## 5. Persistent nonce replay protection
 

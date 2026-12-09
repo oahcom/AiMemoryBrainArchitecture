@@ -37,9 +37,6 @@ document_metadata:
       - "issuer"
       - "jcs"
       - "key-rotation"
-      - "issuer"
-      - "jcs"
-      - "key-rotation"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -50,6 +47,9 @@ document_metadata:
 # D/I 权威证明信封与密钥轮换契约
 
 > **契约状态：** 候选架构规范；`Draft`、`Unverified`、`Non-Canonical`、`Informative`。尚待 Owner D/I 批准。本文件定义目标要求，不代表密码学功能已经部署。
+
+- 源规范：[规范原文](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
+- 源版本：8ff92efe35e0b63fd9b30661dbde140e0ff14f74
 
 ## 1. 目的与已核验实现基线
 
@@ -96,6 +96,12 @@ Owner D（Memory Brain，负责 `d_fence_generation` 与 `d_commit_cursor` 权�
 
 两份签名 MUST 各自独立对 `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload` 计算（其中 `hdr` 为各自 JCS 规范化的 `protected` 头，`payload` 为共享规范载荷字节）。验证器 MUST 同时独立校验 `signatures.owner_d` 与 `signatures.owner_i` 对同一 `payload` 的签名、各自 `IssuerTrustRegistry` 信任根、撤销状态、`authority_domain`/`endorsed_fields` 域绑定及请求上下文。任一签名缺失、过期、已撤销、跨权威替换（`d_issuer_id == i_issuer_id` 或 `authority_domain` 不匹配）或验签失败，验证器 MUST fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。
 
+### 2.2 JCS 的 uint64 精确线缆表示
+
+三个权威单调计数器 `d_fence_generation`、`i_permission_epoch` 与 `d_commit_cursor` 在 Rust 中均为 `u64`，在线缆 JSON 中 MUST 编码为**包含规范无符号十进制文本的 JSON 字符串**，绝不得编码为 JSON 数字。解码值必须处于包含两端的范围 `0..=18446744073709551615`（`0..=u64::MAX`）。唯一接受的词法形式为 ASCII 正则 `^(0|[1-9][0-9]*)$`；解析器 MUST 执行带溢出检查的十进制 `u64` 转换。
+
+对上述任一字段，实现 MUST 拒绝原始 JSON 数字（包括本身仍属安全整数范围的数字）。还 MUST 拒绝除单独字符串 `"0"` 外的前导零、正负号、空字符串、字符串内任意空白、非 ASCII 数字、小数、指数形式，以及大于 `18446744073709551615` 的值。严禁浮点转换或有损数值强制转换。将这些 uint64 值保持为字符串，可避免 RFC 8785 §3.1 的可互操作 JSON 数值精度边界（`2^53 - 1`，`9007199254740991`）改变签名字节或权威数值。
+
 ## 3. 确定性 JCS 向量
 
 ### 3.1 UTF-16 排序判别向量
@@ -110,13 +116,41 @@ Owner D（Memory Brain，负责 `d_fence_generation` 与 `d_commit_cursor` 权�
 
 ### 3.2 D/I 证明规范 JSON 向量
 
-以下 payload 是摘要向量使用的完整规范 JSON 对象。JSON 文本为 UTF-8、无 BOM、无无意义空白，键按 JCS 顺序排列。值为示例测试夹具，不是生产凭证。
+以下 payload 是基准摘要向量使用的完整规范 JSON 对象。JSON 文本为 UTF-8、无 BOM、无无意义空白，键按 JCS 顺序排列；三个 uint64 计数器均表示为十进制字符串。值为示例测试夹具，不是生产凭证。
 
 ```json
-{"audience":"memory.write","d_commit_cursor":73,"d_fence_generation":12,"d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":9,"nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+{"audience":"memory.write","d_commit_cursor":"73","d_fence_generation":"12","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"9","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
 ```
 
-以上精确 UTF-8 字节在 VM 上通过 Python 计算的 SHA-256 摘要为 `074d6503e8eb8a2d40820e6694bf52894c3652f1f94a5fee67b33c4f72cb9865`；验收前仍须由独立实现重新计算。规范 JSON 字节、摘要与 UTF-16 排序向量共同构成跨语言测试夹具。
+以上精确 UTF-8 字节（不包括 Markdown 代码围栏及其换行）通过 Python `hashlib.sha256` 实算的 SHA-256 摘要为 `86051430b9a17bf3ce4762658c7ab2022f9ec358698f31e8d51430910d931cb8`。独立实现 MUST 在验收前重新计算。
+
+### 3.3 uint64 十进制字符串边界向量
+
+每个向量均将三个 uint64 计数器设为所列边界值，以便在每个边界分别覆盖全部字段。以下每一行 JSON 均为待哈希的精确 UTF-8 JCS 字节串；哈希 payload 不包含尾随换行。
+
+**2^53 - 1**（`9007199254740991`）：
+
+```json
+{"audience":"memory.write","d_commit_cursor":"9007199254740991","d_fence_generation":"9007199254740991","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"9007199254740991","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+```
+
+SHA-256：`41348e842748e72f1ac184b5472988ddbb97cc84858143be43e8b816964017d5`。
+
+**2^53**（`9007199254740992`）：
+
+```json
+{"audience":"memory.write","d_commit_cursor":"9007199254740992","d_fence_generation":"9007199254740992","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"9007199254740992","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+```
+
+SHA-256：`d5c06d6d5dabfe75879fa530e8991f45d5c8088cb50bd784acafb56a53c2524e`。
+
+**u64::MAX**（`18446744073709551615`）：
+
+```json
+{"audience":"memory.write","d_commit_cursor":"18446744073709551615","d_fence_generation":"18446744073709551615","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"18446744073709551615","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+```
+
+SHA-256：`49d0407b6e0dad58888f7d824a088f5724d32b61c902b849ad4b688d450954ac`。
 
 ## 4. 三类独立单调维度
 
@@ -126,7 +160,7 @@ Owner D（Memory Brain，负责 `d_fence_generation` 与 `d_commit_cursor` 权�
 | `i_permission_epoch` | I 所有的权限/撤销 epoch | 仅与相同 principal/tenant policy domain 的当前 I 权威比较 | MUST NOT 从 D generation 或 D commit cursor 派生 |
 | `d_commit_cursor` | D 所有的有序提交位置 | 仅在 D ledger/cursor domain 与 snapshot 语义内比较 | MUST NOT 作为 Forget generation 或 permission epoch |
 
-证明分别绑定全部三个具名字段。MUST NOT 合并为通用 `epoch`、一起递增或相互进行数值比较。字段缺失、跨域、歧义或来自不同权威均须 fail-closed。
+三个字段均为 uint64 计数器，MUST 使用 §2.2 规定的精确十进制字符串线缆表示与溢出检查解析规则。证明分别绑定全部三个具名字段。MUST NOT 合并为通用 `epoch`、一起递增或相互进行数值比较。字段缺失、跨域、歧义或来自不同权威均须 fail-closed。
 
 ## 5. 持久化 nonce 防重放
 
