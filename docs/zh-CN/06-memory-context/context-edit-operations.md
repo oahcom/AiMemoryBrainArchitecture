@@ -50,7 +50,8 @@ document_metadata:
 
 # 上下文编辑操作
 
-**状态：** DECIDED 语义规则；CANDIDATE 操作编码  
+**状态：** DECIDED 语义规则；CANDIDATE 操作编码
+
 **负责人：** Session G
 
 ## 1. 通用契约

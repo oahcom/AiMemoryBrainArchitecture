@@ -219,6 +219,8 @@ Every compaction output MUST pass both stages sequentially before candidate admi
 
 ### 10.3 Falsifiable Acceptance / CI Gates (`GATE-CTX-01` .. `GATE-CTX-03`)
 
+**Delivery boundary:** `GATE-CTX-01..03` are mandatory downstream implementation-phase acceptance gates for the Rust/crate implementation that consumes these contracts. They require executable schema/property, symbolic/NLI, fallback, retention, and ForgetFence tests plus CI integration in that implementation workstream. They are **not delivered or claimed as executed by this `0 crates/**` documentation-only PR**; this PR records their normative acceptance criteria only. The downstream implementation PR(s) MUST wire the executable suites into CI and demonstrate all three gates before claiming implementation conformance.
+
 - **`GATE-CTX-01` (Profile & Budget):** Schema tests validate `aimba/task-requirement-profile/v1`; property tests verify `ceil(ascii/2.5 + code/1.8 + cjk/1.5 + other/1.0) + T_framing` and exact `25/45/20/10` reserve accounting including unknown-tokenizer, rounding, and overflow cases.
 - **`GATE-CTX-02` (Fidelity Fail-Closed):** Stage-1 deterministic symbolic tests verify `< 5ms` target and I-07 field/provenance checks; Stage-2 boundary tests prove rejection at `p_contra >= 0.20` or `p_entail < 0.85`, and prove missing/invalid scores or validator outage return `COMPACTION_VALIDATION_FAILED`.
 - **`GATE-CTX-03` (Snapshot Fallback & Retention):** Defined in `06-memory-context/context-versioning.md` §7.1; boundary tests cover all six OR fallback predicates (`C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`), the `100-entry / 24h / max(4xSnapshot, 16MiB)` retention caps, and immediate `ForgetFence` truncation with zero cross-fence Delta.

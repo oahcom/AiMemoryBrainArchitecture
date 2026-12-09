@@ -45,12 +45,13 @@ document_metadata:
     zh-CN: null
 ---
 
-<!-- source-revision: 46e5fc59723e445accfcf831c26362c91415415a -->
+<!-- source-revision: 5ba80631f5d835a42adf7d18a7438ba46f02c015 -->
 <!-- bilingual-pair: ../../en/06-memory-context/context-budget-and-sufficiency.md -->
 
 # 上下文预算与充分性
 
-**状态：** DECIDED 多维策略；CANDIDATE 优化；TO_VALIDATE 阈值  
+**状态：** DECIDED 多维策略；CANDIDATE 优化；TO_VALIDATE 阈值
+
 **负责人：** Session G
 
 ## 1. 目的
@@ -220,6 +221,8 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 **校验报告字段与准入映射：** 每次运行产出不可变 `CompactionValidationReport`，包含 `validator_version`、`calibration_profile_id`、`stage1_latency_ms`、`stage1_checks`、`p_contra`、`p_entail`、`verdict`（`PASS` | `COMPACTION_VALIDATION_FAILED`）、`input_digest`、`output_digest` 与 `failure_reason`。仅 `verdict == PASS`（两阶段均通过）允许压缩投影进入候选 `ContextVersion` 暂存；`COMPACTION_VALIDATION_FAILED` 阻断准入并保留未压缩候选或输出 `Insufficient`。
 
 ### 10.3 可证伪验收 / CI 门禁（`GATE-CTX-01` .. `GATE-CTX-03`）
+
+**交付边界：** `GATE-CTX-01..03` 是消费这些契约的 Rust/crate 实现阶段必须满足的下游验收门禁。它们要求在该实现工作流中提供可执行的 schema/属性、符号/NLI、回退、保留及 ForgetFence 测试，并接入 CI。**本 `0 crates/**` 纯文档 PR 不交付这些测试，也不声称已执行这些门禁**；本 PR 仅记录其规范性验收标准。下游实现 PR 必须将可执行测试套件接入 CI，并在声明实现符合性前证明三个门禁全部通过。
 
 - **`GATE-CTX-01`（Profile 与预算）：** Schema 测试校验 `aimba/task-requirement-profile/v1`；属性测试验证 `ceil(ascii/2.5 + code/1.8 + cjk/1.5 + other/1.0) + T_framing` 与精确 `25/45/20/10` 预留记账（含未知分词器、舍入与溢出用例）。
 - **`GATE-CTX-02`（保真度 Fail-Closed）：** Stage-1 确定性符号测试验证 `< 5ms` 目标与 I-07 字段/溯源检查；Stage-2 边界测试证明在 `p_contra >= 0.20` 或 `p_entail < 0.85` 时拒绝，且分数缺失/非法或校验器不可用时返回 `COMPACTION_VALIDATION_FAILED`。

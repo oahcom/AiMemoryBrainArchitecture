@@ -50,7 +50,8 @@ document_metadata:
 
 # Context Edit Operations
 
-**Status:** DECIDED semantic rules; CANDIDATE operation encoding  
+**Status:** DECIDED semantic rules; CANDIDATE operation encoding
+
 **Owner:** Session G
 
 ## 1. Common contract
