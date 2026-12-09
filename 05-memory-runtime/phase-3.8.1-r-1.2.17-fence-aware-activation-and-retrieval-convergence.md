@@ -68,7 +68,7 @@ The directory index requires a separate consistency correction: its existing des
 
 ### 1.2 Lifecycle and normative interpretation
 
-This amendment is **Under-Review / Unverified / Non-Canonical**. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; that historical record does not apply to this current version. The §1.3 closure conditions and implementation remain pending/Unverified. Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
+This amendment is **Under-Review / Unverified / Non-Canonical**. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; that historical record does not apply to this current version. The §1.3 documentation-only repository-landing conditions are satisfied on `release/2026-12-09`, while downstream schema/runtime implementation and acceptance remain Unverified / `NOT RUN`. Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** are to be interpreted as normative requirement levels:
 

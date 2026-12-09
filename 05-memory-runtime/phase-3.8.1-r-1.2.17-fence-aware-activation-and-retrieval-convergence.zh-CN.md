@@ -68,7 +68,7 @@ document_metadata:
 
 ### 1.2 生命周期与规范性解释
 
-本修订当前版本的状态为 **Under-Review / Unverified / Non-Canonical**。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 闭合条件与实现仍待完成/Unverified。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
+本修订当前版本的状态为 **Under-Review / Unverified / Non-Canonical**。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 纯文档仓库落地条件已在 `release/2026-12-09` 上满足，而下游 schema/运行时实现与验收仍为 Unverified / `NOT RUN`。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
 
 关键字 **MUST**、**MUST NOT**、**SHOULD**、**SHOULD NOT** 和 **MAY** 应解释为以下规范性要求级别：
 
