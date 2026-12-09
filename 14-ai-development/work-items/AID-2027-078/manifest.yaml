@@ -46,9 +46,9 @@ evidence:
 
 documentation:
   - path: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
-    relationship: reference
+    relationship: design
   - path: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
-    relationship: reference
+    relationship: design
   - path: "14-ai-development/work-items/AID-2027-078/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-078/prompt-v1.md"
