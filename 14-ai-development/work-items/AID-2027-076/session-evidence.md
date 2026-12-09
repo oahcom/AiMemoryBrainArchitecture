@@ -49,7 +49,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-076 — Register the AI-assisted PR #3055 session evidence for Issue #3039 (DM-14 historical-archive machine-stamped Approved retirement exemption). Evidence registration only; no implementation or documentation remediation files are modified by this Work Item.
+AID-2027-076 — Records the PR #3055 implementation (DM-14 checker exemption, adversarial regression tests, GOV-DOC-002 policy v1.28, and six historical-archive status retirements — 12 files total) together with its canonical session-evidence registration bundle for Issue #3039. Note: `prompt-v1.md` is the immutable prompt snapshot for the evidence-registration sub-task (`executed_prompt_provenance: NOT_VERIFIED` in `manifest.yaml`), not the original DM-14 authoring prompt.
 
 ## Session role / use case
 
@@ -63,7 +63,7 @@ This UUID is the verified worker session recorded on Issue #3039 and carried ver
 
 ## Actual AI input
 
-The task prompt snapshot is stored at `14-ai-development/work-items/AID-2027-076/prompt-v1.md` (706 bytes; SHA-256 `550f8bf592a166e373b089a8978cb9aff72336e18ef130ae75835999d83efe74`). It binds PR #3055 (`fix/gov-doc-002-dm14-exemption`) to its dedicated officially claimed Work Item ID `AID-2027-076` for Issue #3039 without reusing `AID-2027-066` or editing Issue #3039.
+The evidence-registration sub-task prompt snapshot is stored verbatim at `14-ai-development/work-items/AID-2027-076/prompt-v1.md` (706 bytes; SHA-256 `550f8bf592a166e373b089a8978cb9aff72336e18ef130ae75835999d83efe74`). It binds PR #3055 (`fix/gov-doc-002-dm14-exemption`) to its dedicated officially claimed Work Item ID `AID-2027-076` for Issue #3039 without reusing `AID-2027-066` or editing Issue #3039; original DM-14 implementation authoring provenance is explicitly recorded as `NOT_VERIFIED` in `manifest.yaml`.
 
 ## AI-visible output
 
@@ -74,7 +74,7 @@ The task prompt snapshot is stored at `14-ai-development/work-items/AID-2027-076
 
 ## Verification boundary
 
-This Work Item adds only `14-ai-development/work-items/AID-2027-076/{manifest.yaml,prompt-v1.md,session-evidence.md}` and updates PR #3055's description metadata. No CI pass, Owner approval, or merge authorization is claimed in this record.
+PR #3055 modifies 12 files in total (see `implementation.files_changed` in `manifest.yaml`); the evidence-registration sub-task itself added only `14-ai-development/work-items/AID-2027-076/{manifest.yaml,prompt-v1.md,session-evidence.md}` and updated PR #3055's description metadata. No CI pass, Owner approval, or merge authorization is claimed in this record.
 
 ## Acceptance and authority
 

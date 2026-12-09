@@ -136,7 +136,7 @@ review:
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-076/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-076/prompt-v1.md"
-  blocker_reason: "Independent review and Owner acceptance are not claimed by this evidence-only registration."
+  blocker_reason: "Independent review and Owner acceptance are not claimed by this Work Item record."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
