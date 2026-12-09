@@ -49,6 +49,18 @@ evidence:
   implementation: NOT_APPLICABLE
 
 documentation:
+  - path: "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: reference
+  - path: "docs/en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: reference
+  - path: "docs/zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md"
+    relationship: reference
+  - path: "10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    relationship: reference
+  - path: "docs/en/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    relationship: reference
+  - path: "docs/zh-CN/10-storage-consistency/five-domain-physical-consistency-and-lock-order.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-080/session-evidence-packaging.md"
