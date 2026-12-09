@@ -75,11 +75,20 @@ The task prompt snapshot is stored at `14-ai-development/work-items/AID-2027-081
 - Root causes resolved:
   1. PR #3181 lacked `AI-assisted work`, `Session evidence reference(s)`, `Work Item ID`, and Per-Issue mapping table declarations in its PR body.
   2. Policy-effective sub-issues (Issue 3146, Issue 3101, Issue 3064) lacked initial AI-assisted work declarations and cannot be edited post-reference; PR #3181 is bound to pre-policy Umbrella Issue #1872 (`LEGACY_UNDECLARED | N/A`) with all Issue bodies left completely unedited.
-- All six bilingual security-governance candidate specification files (`09-security-governance/{threat-model-and-adversarial-test-plan,audit-and-exception-governance}.md` and their `docs/en/` and `docs/zh-CN/` mirrors) remain byte-for-byte unchanged (`0 crates/**`, `0 scripts/ci/**`, `0 .github/**`).
+- At the time of the initial evidence registration, all six bilingual security-governance candidate specification files (`09-security-governance/{threat-model-and-adversarial-test-plan,audit-and-exception-governance}.md` and their `docs/en/` and `docs/zh-CN/` mirrors) were byte-for-byte unchanged (`0 crates/**`, `0 scripts/ci/**`, `0 .github/**`). The later Worker follow-up below makes only the explicitly requested TM-06 / ADV-09 wording corrections in the threat-model variants.
 
 ## Verification boundary
 
-This Work Item adds only `14-ai-development/work-items/AID-2027-081/{manifest.yaml,prompt-v1.md,session-evidence.md}` and updates PR #3181's description metadata. No CI pass, Owner approval, or merge authorization is claimed in this record.
+The initial registration added only `14-ai-development/work-items/AID-2027-081/{manifest.yaml,prompt-v1.md,session-evidence.md}` and updated PR #3181's description metadata. The subsequent Worker follow-up is separately scoped below. No CI pass, Owner approval, or merge authorization is claimed in this record.
+
+## Subsequent Worker verification and documentation convergence (2026-12-09)
+
+- Worker task: PR #3181 (`oahcom/AiMemoryBrainArchitecture`), Work Item `AID-2027-081`, Umbrella Issue `#1872`.
+- Requested Worker session reference: `6b18f64a-9aa0-83ee-8e42-f59abdae77c9`. This identifier was supplied with the task. Session Ops `session_deliverability` returned `status: unknown` / `SESSION_OWNERSHIP_UNKNOWN`; therefore this record preserves it as a supplied reference only and does not claim independent session-ownership verification.
+- Starting repository commit supplied for this task: `106eca58560d2e1b84d7a340b8622c57689408bf`. Before editing, the live remote branch had advanced to `4a5c55d503531e5c6647cbde63dce38e90f93ce0`, a descendant of that commit. The worker fast-forwarded to the remote tip before making changes; no force push or history rewrite was used. During the first push attempt, the remote advanced again to `2389dbbc83dd162f6c41dd812902103543c7c70d` with a separate prompt-provenance correction. The worker fetched that commit and rebased the unpublished documentation commit onto it; no remote history was overwritten.
+- Rechecked the nine PR files, their line counts, changed-path scope, `crates/` diff, `PolicyException` lifecycle, and the six external documentation entries in `manifest.yaml`.
+- Converged TM-06 and ADV-09 terminology in the root, English, and Chinese threat-model documents to storage-agnostic durable security-state snapshot wording; removed the two specified Chinese spacing defects.
+- This is a documentation/evidence maintenance execution only. It is not an independent review, Owner approval, CI acceptance, or merge authorization. Final commit and push result are reported by the execution response; no unverified SHA is asserted here.
 
 ## Acceptance and authority
 
