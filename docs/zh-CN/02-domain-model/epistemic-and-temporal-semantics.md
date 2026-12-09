@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-EPISTEMIC-TEMPORAL-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)（唯一内容权威源）
-- 源版本： 3d215a92d2c4bc3773236c37005ddefb782ae6f0
+- 源版本： ff664dbb7394a9677197a79b29418f39e13e57c7
 - 对应英文：[Epistemic and Temporal Semantics](../../en/02-domain-model/epistemic-and-temporal-semantics.md)
 - 状态：核心概念区分为 DECIDED；`COG-20261209-01`（Issue `#3197`，待审批及独立运行时验证）
 - Owner：Memory Domain Model（MB-01；Owner B）
@@ -97,7 +97,7 @@ stateDiagram-v2
 1. **追加式不可变性：** `Retracted` 状态转换及其底层 `ClaimRevision` MUST NOT 就地修改、覆写或删除。
 2. **显式 `ReinstatementLink`：** 恢复 MUST 仅通过追加指向不可变撤回记录的 `ReinstatementLink` 表示（自 `t3` 起续立命题效力时关联新的后继 `Claim` / `ClaimRevision`），绝不修改或删除原始撤回记录。
 3. **强制关系类型：** 每条 `ReinstatementLink` MUST 携带 `SUPERSEDES_RETRACTION` 关系。
-4. **权威单调性：** 签发恢复的 Actor 或治理决策权威级别 MUST `>=` 原始撤回权威级别；更低权威级别的恢复尝试 MUST 执行 fail-closed 拒绝。
+4. **权威单调性：** 签发恢复的 Actor 或治理决策权威级别在治理授权等级序下 MUST `>=` 原始撤回权威级别；更低、未知或不可比较权威级别的恢复尝试 MUST 执行 fail-closed 拒绝。
 5. **禁止自动复活 `FactOutcome::Revoked`：** 依据 `OWNER-DECISION-FACT-RETRACTION-001`，追加 `ReinstatementLink` MUST NOT 自动复活任何后继 `FactRevision` 为 `FactOutcome::Revoked` 的 `Fact`；重新确立 Fact 需要独立授权的 `Resolution` 与 `Attestation`。
 6. **禁止 `[t2, t3)` 时间泄漏：** 若在 `t2` 撤回并在 `t3`（`t3 >= t2`）恢复，`[t2, t3)` MUST NOT 被视为有效或追溯恢复；`[t2, t3)` 内的双时态与 as-of 查询 MUST 观察到已撤回状态。
 7. **确定性重放：** 完整事件与 Provenance 历史 MUST 被保留，使事件流重放确定性复现撤回、无效 `[t2, t3)` 窗口与 `t3` 之后的恢复状态。
@@ -195,7 +195,7 @@ stateDiagram-v2
 
 ## 9. 状态、并发与恢复
 
-认知变更采用携带期望 Claim/Version 的追加式修订/事件；过期并发操作 MUST 被拒绝。来源时间派生与撤回/恢复历史的重放具有确定性；模型辅助推断保留模型/方法版本与输入摘要。时间解析失败时保留 `source_text` 并标记未知；缺少 Evidence 时 MUST NOT 伪造验证；当 `calibration_status != CALIBRATED` 且 `calibrated_probability == null` 时，缺失置信度不阻塞保存 `Reported` Claim。
+认知变更采用携带期望 Claim/Version 与调用方唯一 `operation_id`（幂等键）的追加式修订/事件；过期并发操作 MUST 被拒绝，除非该 `operation_id` 匹配已持久化事件。携带相同 `operation_id` 与一致规范载荷的重复重试 MUST 返回原始持久化事件/结果且不重复追加记录，而以冲突载荷复用同一 `operation_id` MUST 执行 fail-closed 拒绝。历史时间戳迁移将精确时间戳映射为带显式时区/偏移的 `[t, t]`（缺失时区时映射为 `FLOATING_UNKNOWN` `±14h`），无法解析的值保留为未知（`source_text`）。来源时间派生与撤回/恢复历史的重放具有确定性；模型辅助推断保留模型/方法版本与输入摘要。时间解析失败时保留 `source_text` 并标记未知；缺少 Evidence 时 MUST NOT 伪造验证；当 `calibration_status != CALIBRATED` 且 `calibrated_probability == null` 时，缺失置信度不阻塞保存 `Reported` Claim。
 
 ## 10. 安全与性能
 
@@ -207,7 +207,7 @@ stateDiagram-v2
 
 - **GATE-EPI-01 — Schema 与字段归属：** 拒绝 `EvidenceAssessment.role`，拒绝 `HIGH | MODERATE | LOW | INSUFFICIENT` 之外的非 GRADE `strength_tier`，并强制 `EvidenceLink.role` 为唯一证据角色字段。
 - **GATE-EPI-02 — 时间代数：** 确定性性质/边界测试覆盖四端点 `TimeValue` 顺序、退化 `[t, t)` 拒绝、时区模式一致性、`±14h` `FLOATING_UNKNOWN` 边界（拒绝 UTC/单点强制转换）、未知边界及 `evaluate_temporal_overlap` 全部四种结果。
-- **GATE-EPI-03 — 追加式事件与校准语义：** 重放测试证明撤回不可变、`ReinstatementLink` 强制 `SUPERSEDES_RETRACTION`、权威单调性（`>=`）、不自动复活 `FactOutcome::Revoked`（`OWNER-DECISION-FACT-RETRACTION-001`）、无 `[t2, t3)` 时间泄漏，以及 `calibration_status != CALIBRATED` 时 `calibrated_probability == null`（仅在 `CALIBRATED` 时为 `[0, 1]` 内有限实数）。
+- **GATE-EPI-03 — 追加式事件与校准语义：** 重放测试证明撤回不可变、幂等重试去重（及冲突载荷 `operation_id` 的 fail-closed 拒绝）、`ReinstatementLink` 强制 `SUPERSEDES_RETRACTION`、权威单调性（`>=`）、不自动复活 `FactOutcome::Revoked`（`OWNER-DECISION-FACT-RETRACTION-001`）、无 `[t2, t3)` 时间泄漏，以及 `calibration_status != CALIBRATED` 时 `calibrated_probability == null`（仅在 `CALIBRATED` 时为 `[0, 1]` 内有限实数）。
 
 ## 12. 开放决策与接口
 

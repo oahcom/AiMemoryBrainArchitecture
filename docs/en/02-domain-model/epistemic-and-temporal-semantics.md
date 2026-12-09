@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-EPISTEMIC-TEMPORAL-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/epistemic-and-temporal-semantics.md) (sole content authority)
-- Source revision: 3d215a92d2c4bc3773236c37005ddefb782ae6f0
+- Source revision: ff664dbb7394a9677197a79b29418f39e13e57c7
 - Chinese counterpart: [认知与时间语义](../../zh-CN/02-domain-model/epistemic-and-temporal-semantics.md)
 - Status: Core distinctions DECIDED; `COG-20261209-01` (Issue `#3197`, pending approval and separate runtime verification)
 - Owner: Memory Domain Model (MB-01; Owner B)
@@ -97,7 +97,7 @@ stateDiagram-v2
 1. **Append-only immutability:** A `Retracted` transition and its underlying `ClaimRevision` MUST NOT be mutated, overwritten, or deleted in place.
 2. **Explicit `ReinstatementLink`:** Reinstatement MUST be represented exclusively by appending a `ReinstatementLink` referencing the immutable retraction record (and a superseding `Claim` / `ClaimRevision` when renewing proposition standing from `t3` onward), never by mutating or deleting the original retraction.
 3. **Mandatory relation type:** Every `ReinstatementLink` MUST carry relation `SUPERSEDES_RETRACTION`.
-4. **Authority monotonicity:** The issuing actor or governance decision authority level MUST be `>=` the original retraction authority level; lower-authority reinstatement attempts MUST fail closed.
+4. **Authority monotonicity:** The issuing actor or governance decision authority level MUST be `>=` the original retraction authority level under the governing authorization rank order; lower, unknown, or incomparable authority reinstatement attempts MUST fail closed.
 5. **No `FactOutcome::Revoked` auto-resurrection:** Per `OWNER-DECISION-FACT-RETRACTION-001`, appending a `ReinstatementLink` MUST NOT automatically resurrect any `Fact` whose successor `FactRevision` carries `FactOutcome::Revoked`; re-establishing a Fact requires an independent authorized `Resolution` and `Attestation`.
 6. **No `[t2, t3)` temporal bleed:** For retraction at `t2` and reinstatement at `t3` (`t3 >= t2`), `[t2, t3)` MUST NOT be treated as active or retroactively restored; bitemporal and as-of queries within `[t2, t3)` MUST observe the retracted state.
 7. **Deterministic replay:** Full event and provenance history MUST be preserved so event-stream replay deterministically reproduces the retraction, the inactive `[t2, t3)` window, and any post-`t3` reinstatement.
@@ -195,7 +195,7 @@ Workflow: (1) preserve verbatim time expressions and attribution; (2) normalize 
 
 ## 9. State, concurrency, and recovery
 
-Epistemic mutations are append-only revisions/events requiring expected Claim/version; stale concurrent operations MUST be rejected. Replay is deterministic for source-derived times and retraction/reinstatement histories; model-assisted inference retains model/method version and input digest. Time parse failure preserves `source_text` as unknown; missing Evidence MUST NOT fabricate verification; absent confidence does not block storing a `Reported` Claim when `calibration_status != CALIBRATED` and `calibrated_probability == null`.
+Epistemic mutations are append-only revisions/events requiring expected Claim/version and a caller-supplied unique `operation_id` (idempotency key) per mutation; stale concurrent operations MUST be rejected unless the `operation_id` matches an already persisted event. Duplicate retries carrying the same `operation_id` and identical canonical payload MUST return the original persisted event/result without appending a duplicate record, whereas reusing an `operation_id` with a conflicting payload MUST fail closed. Legacy timestamp migration maps exact timestamps to `[t, t]` with explicit zone/offset (or `FLOATING_UNKNOWN` `±14h` when zone is absent) and preserves unparseable values as unknown (`source_text`). Replay is deterministic for source-derived times and retraction/reinstatement histories; model-assisted inference retains model/method version and input digest. Time parse failure preserves `source_text` as unknown; missing Evidence MUST NOT fabricate verification; absent confidence does not block storing a `Reported` Claim when `calibration_status != CALIBRATED` and `calibrated_probability == null`.
 
 ## 10. Security and performance
 
@@ -207,7 +207,7 @@ All three gates below MUST fail on a deliberate counterexample and pass on confo
 
 - **GATE-EPI-01 — Schema and field ownership:** rejects `EvidenceAssessment.role`, rejects non-GRADE `strength_tier` values outside `HIGH | MODERATE | LOW | INSUFFICIENT`, and enforces `EvidenceLink.role` as the sole evidential role field.
 - **GATE-EPI-02 — Temporal algebra:** deterministic property/boundary tests verify four-endpoint `TimeValue` ordering, degenerate `[t, t)` rejection, timezone-mode consistency, `±14h` `FLOATING_UNKNOWN` bounds (rejecting UTC/point coercion), unknown bounds, and all four `evaluate_temporal_overlap` outcomes.
-- **GATE-EPI-03 — Append-only event & calibration semantics:** replay tests prove retraction immutability, `SUPERSEDES_RETRACTION` on `ReinstatementLink`, authority monotonicity (`>=`), no `FactOutcome::Revoked` auto-resurrection (`OWNER-DECISION-FACT-RETRACTION-001`), no `[t2, t3)` bleed, and `calibrated_probability == null` whenever `calibration_status != CALIBRATED` (finite in `[0, 1]` only when `CALIBRATED`).
+- **GATE-EPI-03 — Append-only event & calibration semantics:** replay tests prove retraction immutability, idempotent retry deduplication (and fail-closed rejection on conflicting `operation_id` payload), `SUPERSEDES_RETRACTION` on `ReinstatementLink`, authority monotonicity (`>=`), no `FactOutcome::Revoked` auto-resurrection (`OWNER-DECISION-FACT-RETRACTION-001`), no `[t2, t3)` bleed, and `calibrated_probability == null` whenever `calibration_status != CALIBRATED` (finite in `[0, 1]` only when `CALIBRATED`).
 
 ## 12. Open decisions and interfaces
 
