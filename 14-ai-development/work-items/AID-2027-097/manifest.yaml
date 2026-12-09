@@ -12,7 +12,6 @@ attribution: "User-authorized pure-architecture documentation delivery for Issue
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
-initial_base_commit_sha: "178efb98264ac864c4cb67746271d8e4dc770a16"
 base_commit_sha: "3bb398e6f0df16377dda100061e5544ecfb274d5"
 base_commit_sha_note: "The initial work-item base was 178efb9; PR #3235 merged the release/2026-12-09 advancement and now targets 3bb398e6. The branch is synchronized with that current base (0 commits behind)."
 root_protocol_blob_sha: "2af381565782a31fd2c0ef70af1446f81ca88ea7"
