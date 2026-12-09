@@ -40,12 +40,13 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/01-system-architecture/data-flows.md"
 ---
+
 # System Data Flows
 
 - Document ID: SYS-DATA-FLOWS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/data-flows.md)
-- Source revision: 8c3f4a0a3aca8bc91d679225619a37312deecf34
+- Source revision: b0548733b9ac95329058b095550f4c77eaef39a5
 - Chinese counterpart: [系统数据流](../../zh-CN/01-system-architecture/data-flows.md)
 - Status: DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets
 
@@ -306,13 +307,13 @@ No numerical SLO is fixed until workload, hardware, data size, and Adapter tier 
 11. Attempt unauthorized Recall/Forget; no protected data or side effect leaks.
 12. Deliver stale Environment observation; freshness/valid-time handling prevents it silently overriding newer state.
 
-## 12. Open questions
+## 12. Decision and open-question register
 
 | ID | Status | Question |
 |---|---|---|
 | DF-01 | OPEN | Exact event ordering guarantees per source and behavior for out-of-order observations. |
 | DF-02 | CANDIDATE | Physically separate ingress and recall queues; validate under contention/failure. |
-| DF-03 | OPEN | Define delta retention window and snapshot compaction policy. |
+| DF-03 | DECIDED | Deterministic six-condition Delta-to-Full-Snapshot fallback and three-dimensional Delta retention are defined in `06-memory-context/context-versioning.md` §7.1 (Issue #3200). |
 | DF-04 | OPEN | Define Forget completion semantics for offline replicas and immutable backups. |
 | DF-05 | TO_VALIDATE | Set p50/p95/p99 budgets for acceptance, recall, sync, and forgetting. |
 | DF-06 | OPEN | Define which risk classes require synchronous preflight Recall. |

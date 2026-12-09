@@ -40,12 +40,13 @@ document_metadata:
     en: "docs/en/01-system-architecture/data-flows.md"
     zh-CN: null
 ---
+
 # 系统数据流
 
 - 文档 ID：SYS-DATA-FLOWS-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/data-flows.md)
-- 源版本： 8c3f4a0a3aca8bc91d679225619a37312deecf34
+- 源版本： b0548733b9ac95329058b095550f4c77eaef39a5
 - 对应英文：[System Data Flows](../../en/01-system-architecture/data-flows.md)
 - 状态：所有权和语义边界为 DECIDED；调度/传输选择为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -306,13 +307,13 @@ flowchart TD
 11. 尝试未授权 Recall/Forget；不得泄露受保护数据或产生副作用。
 12. 提交陈旧 Environment Observation；新鲜度/有效时间处理必须防止其静默覆盖较新状态。
 
-## 12. 开放问题
+## 12. 决策与开放问题登记表
 
 | ID | 状态 | 问题 |
 |---|---|---|
 | DF-01 | OPEN | 定义每个来源的精确事件顺序保证，以及乱序观察的处理行为。 |
 | DF-02 | CANDIDATE | 物理隔离 Ingress 和 Recall 队列；通过竞争/故障测试验证。 |
-| DF-03 | OPEN | 定义 Delta 保留窗口和 Snapshot 压缩策略。 |
+| DF-03 | DECIDED | 六条件 Delta-to-Full-Snapshot 回退及三维 Delta 保留规则已在 `06-memory-context/context-versioning.md` §7.1 定义（Issue #3200）。 |
 | DF-04 | OPEN | 定义离线副本和不可变备份的 Forget 完成语义。 |
 | DF-05 | TO_VALIDATE | 为接收、Recall、Sync 和 Forget 制定 p50/p95/p99 预算。 |
 | DF-06 | OPEN | 定义哪些风险类别要求同步 Preflight Recall。 |

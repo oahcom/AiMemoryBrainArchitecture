@@ -44,7 +44,11 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
+
 # 上下文版本与变更集
+
+- 源规范：[规范性原文](../../../06-memory-context/context-versioning.md)
+- 源版本： a9a8b761ea8456a6fc73bbadf27ce49ab7bca47c
 
 **状态：** 不变量与 `ContextSnapshotCanonicalization-V1` Profile 已裁定；Transport/Wire Encoding 为候选
 **负责人：** Session G  

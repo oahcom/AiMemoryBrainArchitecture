@@ -43,7 +43,11 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
+
 # Context Versioning and Change Sets
+
+- Source: [Normative source specification](../../../06-memory-context/context-versioning.md)
+- Source revision: a9a8b761ea8456a6fc73bbadf27ce49ab7bca47c
 
 **Status:** DECIDED invariants and `ContextSnapshotCanonicalization-V1` profile; CANDIDATE Transport/Wire Encoding
 **Owner:** Session G  
