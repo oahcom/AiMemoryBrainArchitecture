@@ -19,6 +19,8 @@ The following progress response was emitted visibly in this conversation before 
 
 > The live PR metadata confirms the target branch and exact starting SHA. The failure is not a CI regression: the PR body has no `Related issue(s):` declaration, and its changed-file set lacks a work-item evidence directory. I also confirmed the supplied ChatGPT session ID is present in the session registry under `acct1`; I’m checking the repository’s required evidence schema before making the branch change.
 
+**Evidence limitation:** This quoted in-turn progress update was recorded locally during the turn. It could not be independently verified against the harvested orchestration session transcript because that transcript was unavailable through the orchestration read interface; the quotation is therefore a local record, not transcript-verified evidence.
+
 No final assistant response existed when this evidence snapshot was assembled. Tool results are recorded separately in the manifest and Git/CI verification, not represented as user-visible assistant output.
 
 ## Provenance limitations
