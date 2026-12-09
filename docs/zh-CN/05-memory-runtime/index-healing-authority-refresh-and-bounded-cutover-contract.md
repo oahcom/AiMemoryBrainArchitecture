@@ -31,7 +31,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md)
-- Source revision: d7bbf4ad934755c8616f47cf15b27279835266a3
+- Source revision: 6b8f9b6e9800a9d1c3eb8d64b008c0642dcb2a9f
 
 # Index Healing 权威刷新与有界切换契约
 
@@ -239,7 +239,9 @@ generation 是已提交发布代际，只在成功线性化时改变。失败尝
 
 Controller 在写入持续进行时执行有界增量追平。当满足以下任一条件时，必须申请分区栅栏：(a) `delta_lag <= L_quiesce`，其中 `L_quiesce` 是可配置静默阈值；或 (b) 有界增量追平达到最大轮次 `K_max`。达到 `K_max` 会强制申请栅栏，不得无限重试，也不得带着无界尾部发布。
 
-栅栏限定于分区，持有时长严格不超过 `T_barrier_max`。其准入/线性化契约必须对推进分区增量流的新写入准入进行串行化，并在明确的切流边界上排序 D 所有的 ForgetFence 变更。D 仍是 ForgetFence 唯一所有者和签发方；F 可以请求和消费栅栏，但不得签发、在所有者定义队列之外延迟、改写或抑制 D 权威。栅栏不得弱化 I 授权或任何当前性检查。
+栅栏是分区级的，并使用单调递增票据的 FIFO 准入队列。`BarrierRequested` 是入队事件，并获得该分区的下一个票据。这就是 `fair barrier admission`：票据严格按入队顺序授予，不得优先级绕过或超越排队请求。栅栏请求入队后，此后到达的该分区所有写操作以及 D 所有的 `ForgetFence` 推进请求都必须排在该栅栏票据之后；两者均不得插队（禁止写入优先导致的饥饿）。只有在 `BarrierRequested` 之前已经在飞的写操作和 ForgetFence 更新可以先完成；栅栏必须等待所有这些先序操作排空后才能授予。D 仍是 ForgetFence 唯一所有者和签发方；F 可以请求和消费栅栏，但不得签发、在所有者定义队列之外延迟、改写或抑制 D 权威。栅栏不得弱化 I 授权或任何当前性检查。
+
+准入和持有由两个独立时钟约束。`T_admit_max` 从 `BarrierRequested` 入队时开始，仅在所有先序在飞操作完成排空且分区独占准入栅栏获授（`BarrierGranted`）时结束。`T_barrier_max` 从 `BarrierGranted` 开始，在权威复核与最终排空完成、原子切流发布（或中止）已作出决定且独占栅栏释放（`BarrierReleased`）时结束。准入等待时间绝不计入 `T_barrier_max`；已授予栅栏的持有时间绝不计入 `T_admit_max`。
 
 栅栏授予后，Controller 必须刷新最新 D/I 权威证据，排空最后有界连续增量尾部，验证完整 `(authority, epoch, tenant, shard/partition)` 身份，重新检查 ForgetFence 和 PermissionEpoch，并在 `T_barrier_max` 到期前原子执行 `Verifying -> Healthy`。原子发布将已验证 shadow、最新已接受权威和严格递增的下一 `generation` 绑定。栅栏之后排序的写入和权威变更在切流后处理；在提供任何读取前仍须经过正常 D/I preflight 和 Forget 抑制。
 
@@ -249,7 +251,7 @@ Controller 在写入持续进行时执行有界增量追平。当满足以下任
 
 发生此类推进时，Controller 必须 Fail-Closed：失效或隔离受影响谱系及无效 Shadow；从其所有者单调刷新权威；建立新的有界增量尾部；并最迟在 `K_max` 轮内请求强制栅栏。在公平栅栏准入下，即使写入和 Forget 流量持续到达，也能获得有限切流窗口：栅栏授予前排序的更新全部纳入，之后排序的更新位于切流边界之后，并在服务受影响读取前重新检查。
 
-若栅栏准入或最终排空超过 `T_barrier_max`，不得发布；丢弃无效 Shadow；进入 `Quarantined(latest_authority)`；持续拒绝读取；并报告包含分区、lag、轮次和栅栏耗时的类型化 `CutoverBudgetExhausted`。绝不回退到旧投影或部分验证投影。启用 healing 前，部署必须发布 `L_quiesce`、`K_max` 和 `T_barrier_max` 的实测值、单位、责任人及回滚行为。
+若 `T_admit_max` 或 `T_barrier_max` 任一到期，Controller 必须取消排队请求或释放已持有栅栏，不得发布，必须保持旧权威索引指针不变，丢弃/隔离无效 Shadow，进入 `Quarantined(latest_authority)` 并持续拒绝读取，同时报告类型化 `CutoverBudgetExhausted`，包含分区、lag、轮次、到期的计时器及耗时预算。绝不得将旧投影或部分验证投影作为成功切流回退。假设每个先序在飞操作均有界执行时间且强制执行票据式 FIFO 准入，则排队的切流请求会在 `T_admit_max` 内获授，并在随后至多 `T_barrier_max` 内成功发布或 Fail-Closed 隔离；因此必然在 `T_admit_max + T_barrier_max` 内收敛。启用 healing 前，部署必须发布 `L_quiesce`、`K_max`、`T_admit_max` 和 `T_barrier_max` 的实测值、单位、责任人及回滚行为。
 
 ## 8. 双水位验证与线性化切换
 
@@ -271,7 +273,7 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 
 ### 8.4 切换期间权威推进
 
-若权威在栅栏授予前推进，候选即陈旧：必须 Fail-Closed、不发布、从所有者刷新最新观测，并在有界轮次策略内重试。栅栏授予后，所有者定义的准入顺序固定切流边界；在栅栏内排空最后有界尾部并重新执行全部 D/I 检查。若栅栏或排空超过 `T_barrier_max`，则进入 `Quarantined(latest_authority)`、报告 `CutoverBudgetExhausted` 并拒绝读取。不存在尽力发布近似当前索引的路径。
+若权威在栅栏授予前推进，候选即陈旧：必须 Fail-Closed、不发布、从所有者刷新最新观测，并在有界轮次策略内重试。栅栏授予后，所有者定义的准入顺序固定切流边界；在栅栏内排空最后有界尾部并重新执行全部 D/I 检查。若授予前 `T_admit_max` 到期，则取消排队请求；若授予后 `T_barrier_max` 到期，则释放已持有栅栏。任一超时均保持旧权威指针不变、进入 `Quarantined(latest_authority)`、报告 `CutoverBudgetExhausted` 并拒绝读取。不存在尽力发布近似当前索引的路径。
 
 ## 9. Fail-Closed 决策矩阵
 
@@ -325,7 +327,7 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 | Q1：是否只有一个事实源？ | D/I/E/F/G 矩阵和类型化权威元组 |
 | Q2：状态空间是否闭合？ | 五状态转移表；拒绝未知转移 |
 | Q3：是否 Fail-Closed？ | 完整失败矩阵；只有 Healthy 可服务 |
-| Q4：是否有界收敛？ | 单调快照基础 + 有界增量尾部 + 强制分区准入栅栏（`L_quiesce`、`K_max`、`T_barrier_max`） |
+| Q4：是否有界收敛？ | 单调快照基础 + 有界增量尾部 + 票据式 FIFO 防饥饿栅栏准入（`T_admit_max`）+ 有界独占持有/释放（`T_barrier_max`） |
 | Q5：线性化是否明确？ | 单一原子发布点和单调 generation |
 | Q6：复杂度是否降低？ | 无重复标志、隔离函数或权威缓存 |
 | Q7：是否可验证？ | 覆盖全部转移/失败类别的回归测试与遥测 |
@@ -348,7 +350,7 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 | IH-08 | 切换前 PermissionEpoch 推进 | 最终授权 Fail-Closed；不发布 |
 | IH-09 | 所有最终检查通过 | 单次原子发布；generation 恰好递增一次 |
 | IH-10 | 从持久化中间状态重启 | 重新验证权威；绝不服务未验证状态 |
-| IH-11 | 持续并发写入且 ForgetFence 持续推进 | 有界增量追平加上强制栅栏在公平准入下最终完成切换；`generation` 严格递增；零已遗忘谱系复活 |
+| IH-11 | 持续写入、ForgetFence 持续推进及准入竞争负载 | 票据式 FIFO 防饥饿准入阻止后续写入/ForgetFence 请求超越已入队栅栏；所有入队前在飞操作均排空；`BarrierGranted` 在 `T_admit_max` 内发生；最终复核/发布成功且 `BarrierReleased` 在 `T_barrier_max` 内完成；`generation` 严格递增且无已遗忘谱系复活。分别强制任一计时器到期，并断言请求取消/栅栏释放、旧权威指针不变、不发布且 Fail-Closed 进入 `Quarantined(latest_authority)`。 |
 | IH-12 | 分区可比性使用完整身份 | 仅当 `(authority, epoch, tenant, shard/partition)` 完全匹配时才允许游标排序；单独标量 `.value()` 相等/排序不足以证明可比 |
 
 ### 13.1 测试质量
