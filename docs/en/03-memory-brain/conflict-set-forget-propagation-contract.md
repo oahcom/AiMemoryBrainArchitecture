@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-contract.md)
-- Source revision: c9bae806f6a5de5844614aec8bc92802d873da25
+- Source revision: 98b095c762c69d3a1ce3e1a2f3520c4eaca47bd0
 - Scope: logical authority, ConflictSet semantics, Intent/Lease, and Forget T1 propagation; no implementation conformance is claimed.
 - Issues: #3248 and the logical-authority side of #3118.
 
@@ -116,16 +116,16 @@ T1 is the logical linearization and immediate visibility boundary. In one failur
 
 1. Install/read the D-issued `ForgetFence` for the exact target.
 2. Project `Forgotten` lifecycle state.
-3. Invalidate the target's vector-index rows (`invalidate_vector_index`).
+3. Invalidate co-located vector-index rows (`invalidate_vector_index`) when co-located in the participating SQLite database; when D3 is a detached vector shard (per `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`), do NOT attempt a cross-file pseudo-atomic UOW or treat absence of a co-located `vector_documents` table as proof of D3 deletion—instead, durably persist the D-issued `ForgetFence` and a fence-bound detached-D3 purge debt (outbox) inside the same `brain.sqlite` transaction.
 4. Purge target FTS5 content and reindex affected terms.
 5. Tombstone the target payload.
 6. Erase affected ConflictSet aggregate payload and invalidate/downgrade its decision as specified in §4.
 7. Invalidate every `TypedSupersedes` edge whose source or target is forgotten; preserve unrelated edges.
-8. Enqueue or refresh the durable T2 cleanup task bound to the same fence generation.
+8. Enqueue or refresh the durable T2 cleanup and detached-D3 physical-purge debt bound to the same fence generation.
 
 The first execution and every idempotent re-entry MUST execute the same effect set in the same logical order. Re-entry MUST NOT mint a new fence or advance D authority, but it MUST repair any missing projection, index invalidation, aggregate erasure, edge invalidation, and cleanup debt. A pre-existing fence is not proof that these effects completed. Any failed mandatory effect aborts the local transaction and leaves the global read/admission fence effective; it MUST NOT report T1 complete.
 
-T1 establishes logical invisibility and durable cleanup debt. T2 performs bounded physical reclaim (WAL checkpoint, truncation, VACUUM or backend-equivalent) and records verifiable completion. T2 may be asynchronous; no ordinary read, search, export, context build, or derived publication may expose forgotten content while T2 is pending. Physical reclaim success MUST NOT be used as a substitute for the T1 fence.
+T1 establishes logical invisibility (including fail-closed D-fence filtering on detached D3) and durable cleanup debt within the single-file `brain.sqlite` boundary. T2 performs bounded physical reclaim (WAL checkpoint, truncation, VACUUM or backend-equivalent) and drives detached-D3 physical deletion to explicit shard confirmation, recording verifiable completion. T2 and detached-D3 physical purge may be asynchronous; no ordinary read, search, export, context build, or derived publication may expose forgotten content while they are pending. Physical reclaim success MUST NOT be used as a substitute for the T1 fence, and absence of a co-located vector table MUST NOT be reported as detached-D3 purge completion.
 
 ## 6. TypedSupersedes and retrieval rules
 
@@ -154,7 +154,7 @@ All failures are fail-closed and deterministic. At minimum, implementations MUST
 
 | Vector | Injected condition | Required result |
 |---|---|---|
-| F-01 | Existing D fence, stale vector row remains | Re-entry deletes the row before T1 reports success. |
+| F-01 | Existing D fence, stale vector row remains (co-located or detached D3) | Co-located: re-entry deletes the stale row in the T1 transaction before T1 reports success. Detached D3: re-entry verifies/refreshes the durable D fence and detached-D3 purge debt without treating table absence as D3 purge proof; D3 retrieval stays fail-closed fenced until confirmed physical deletion. |
 | F-02 | ConflictSet contains forgotten member | Aggregate payload erased; decision invalidated; remaining set re-evaluated. |
 | F-03 | TypedSupersedes edge points to forgotten endpoint | Edge and derived traversal invalidated; unrelated edges retained. |
 | F-04 | Legacy `Adjudicated`/`Closed` cannot be mapped unambiguously | Reject with `INVALID_CONFLICT_STATE`; no guessed conversion. |
@@ -169,7 +169,7 @@ All failures are fail-closed and deterministic. At minimum, implementations MUST
 |---|---|
 | Q1 Authority | D alone owns cursor, fence, ConflictSet decisions, and logical Intent/Lease; I owns permission epoch only. |
 | Q2 State space | One canonical ConflictSet enum and one Intent/Lease state machine; storage encodings are projections. |
-| Q3 Atomic boundary | T1 effect set is transactionally failure-atomic within the declared local database boundary. |
+| Q3 Atomic boundary | T1 local effects (D1/D2/D4 + co-located vector rows + durable detached-D3 purge debt) are transactionally failure-atomic within single-file `brain.sqlite`; detached D3 physical purge is asynchronous behind the fail-closed D fence, never cross-file pseudo-atomic. |
 | Q4 Failure closure | Unknown state, stale lease, or incomplete propagation never opens visibility. |
 | Q5 Idempotency | First execution and re-entry execute the identical mandatory effect set without a new fence on re-entry. |
 | Q6 Proof | Transition table, read-back evidence, crash matrix, and F-01…F-08 negative tests. |
