@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-EPISTEMIC-TEMPORAL-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)
-- 源版本： 9522806bf127d26d23cfb1202e3a9b9dabb1e37b
+- 源版本： 601213f4d6b4c81f66654a4c682653e775d9d9ed
 - 对应英文：[Epistemic and Temporal Semantics](../../en/02-domain-model/epistemic-and-temporal-semantics.md)
 - 状态：核心概念区分为 DECIDED；`TimeValue` 规范化、不可逆 `Claim` 撤回/恢复、GRADE `strength_tier` 及四轴 `ConfidenceRecord` 校准契约已在 `COG-20261209-01`（Issue `#3197`）收敛（待审批及独立运行时验证）
 - Owner：Memory Domain Model（MB-01；Owner B）
