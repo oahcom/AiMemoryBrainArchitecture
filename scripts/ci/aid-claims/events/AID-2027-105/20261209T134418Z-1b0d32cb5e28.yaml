@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261209T134418Z-1b0d32cb5e28
+work_item_id: AID-2027-105
+actor: oahcom
+created_at: '2026-12-09T13:45:09Z'
+reason: Bind the claimed AID-2027-105 architecture work item to PR 3243 on the exact
+  published source branch.
+related_pr: 3243
+claim_ref_sha: 8075bb8ec9282279c3c8892855271afae2e60075
+issue_number: null
+source_branch: docs/09-security-p0-3229-3220-3149
+repository: oahcom/AiMemoryBrainArchitecture
