@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: 4d3d8d9fded101e4458e859a8280a1e5ab12bef5
+- Source revision: 4f4b7e79d19aa50c05cafc4d55a15fd2bc60cd2c
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them
 
@@ -164,18 +164,9 @@ Canonical action vocabulary should include:
 - scope.share / scope.manage
 - audit.read
 
-**Phase 1 Rule:** Combine explicit grants with ancestor deny ceilings (§17.2); default deny (`SCOPE_DENIED`) applies to ungranted operations. Full policy DSL syntax is deferred to Phase 2.
+**Informative Cross-Reference (Runtime Evaluation, Enforcement & Revocation):** Runtime policy evaluation verdicts (including default-deny handling, explicit grant resolution, ancestor deny ceilings, and revocation semantics) are owned and governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` and `09-security-governance/principal-actor-and-authorization-contract.md`), not issued as normative requirements by `02-domain-model`. Full policy DSL syntax is deferred to Phase 2.
 
-Check permission:
-1. At ingress before accepting scoped data.
-2. At canonical read before returning content.
-3. At each Evidence/source dereference.
-4. Before mutation and lifecycle transitions.
-5. Before activation/context delivery.
-6. During export, sharing, Forget, and audit.
-7. On async worker execution, re-checking current authorization.
-
-Prior authorization of a queued item does not guarantee permission when it executes.
+Conceptually, runtime permission enforcement and revocation re-checks across ingress, canonical read, Evidence/source dereference, mutation and lifecycle transitions, activation/context delivery, export/sharing/Forget/audit, and asynchronous worker re-execution are governed by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §3–§5). Prior authorization of a queued item does not by itself constitute a domain-model guarantee of execution-time permission.
 
 ## 7. Scope vs Permission examples
 
@@ -278,19 +269,14 @@ PR #3041 attempted to close port-boundary authority binding and scope hierarchy 
 - Permission policy DSL / policy language syntax (deferred to Phase 2).
 - Distributed multi-node consensus or multi-authority federation (deferred to Phase 2).
 
-## 16. Single-Request Stateless Port Validation
+## 16. `ScopeContext` Domain Boundary (Runtime Port Flow Delegated)
 
-Every inbound port request MUST pass a single-request, strictly stateless 3-state validation machine before entering `03-memory-brain` or any downstream domain component:
+Within the `02-domain-model` authority boundary, every scoped domain operation requires an explicit, structurally valid `ScopeContext` carrying a registered closed `ScopeKind` and acyclic parent-child bindings (§17).
 
-`UNBOUND -> VALIDATED | REJECTED`
+- **Mandatory Domain Invariant (`03-memory-brain` Boundary):** `03-memory-brain` MUST NOT implicitly infer, default, or fabricate a missing or ambiguous `ScopeContext`. Requests lacking a structurally valid `ScopeContext` cannot enter domain execution.
+- **Informative Cross-Reference (Runtime Port Flow, Caching, and Pre-Audit Blocking):** Inbound port runtime state-machine execution flow, cross-request authorization cache / decision-lease adjudication, and pre-execution audit-blocking enforcement rules lie outside `02-domain-model` authority and are delegated exclusively to `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md`) and `08-bmcp-protocol` (Owner H; see `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`).
 
-| State | Entry Condition | Permitted Transition | Mandatory Invariant |
-|---|---|---|---|
-| `UNBOUND` | Inbound request arrives at port boundary before scope resolution | `VALIDATED` or `REJECTED` | No domain mutation or memory read may execute while `UNBOUND`. |
-| `VALIDATED` | Authenticated Principal, valid closed `ScopeKind` binding, acyclic DAG path, explicit Allow with zero ancestor Deny, and mandatory audit write succeeded | Terminal for request validation (proceeds to execution) | Strictly stateless per request; any cross-request authorization cache MUST NOT be enabled in Phase 1, regardless of explicit revocation binding. |
-| `REJECTED` | Missing/ambiguous `ScopeContext`, unknown `ScopeKind`, invalid edge, cycle, missing grant, ancestor Deny, or `VALIDATED`-path audit write failure | Terminal (request aborted fail-closed) | `03-memory-brain` MUST NOT infer, default, or fabricate missing `ScopeContext`. |
-
-## 17. 8-ScopeKind DAG Minimum Inheritance Axioms
+## 17. 8-ScopeKind Closed Enumeration and Structural DAG Constraints
 
 `ScopeKind` is a closed 8-kind enumeration: `User`, `Project`, `Agent`, `Agent Instance`, `Task`, `Session`, `Environment`, and `System`. `Tenant` is NOT a `ScopeKind` and binds strictly through `Environment` (`tenant_or_project_scope_id`).
 
@@ -311,40 +297,22 @@ Rows represent the **Parent `ScopeKind`** and columns represent the **Child `Sco
 
 *Same-kind `Task -> Task` edges are permitted strictly between **distinct `scope_id` instances** (`parent_scope_id != child_scope_id`). Any same-instance self-reference (`scope_id == parent_scope_id`) or transitive cycle (`A -> ... -> A`) is strictly forbidden across all kinds and MUST fail closed with `SCOPE_CYCLE_DETECTED`.*
 
-### 17.2 Minimum Inheritance Axioms and Structural Rejections
+### 17.2 Structural Rejection Constraints and Delegation of Inheritance Evaluation
 
-1. **Axiom 1 (Deny-by-Default):** Absence of an explicit Allow grant along any valid ancestor path MUST return `SCOPE_DENIED`.
-2. **Axiom 2 (Explicit Deny Ceiling):** Any explicit Deny on any ancestor unconditionally overrides any Allow on a descendant or sibling path and MUST return `SCOPE_DENIED`.
-3. **Axiom 3 (Multi-Parent Diamond):** In a multi-parent DAG diamond, access is permitted if and only if at least one valid ancestor path carries an explicit Allow AND zero ancestor paths carry an explicit Deny.
-4. **Structural Rejections:** Any cycle in parent-child resolution MUST return `SCOPE_CYCLE_DETECTED`. Any `Forbidden` parent-child edge, missing required dimension, or unregistered `ScopeKind` (including a raw `Tenant` kind) MUST return `SCOPE_INVALID`.
+- **Structural Rejections (Owned by `02-domain-model`):** Any cycle or self-reference in parent-child resolution MUST be rejected structurally with `SCOPE_CYCLE_DETECTED`. Any `Forbidden` parent-child edge, missing required `Environment` dimension, or unregistered `ScopeKind` (including a raw `Tenant` kind) MUST be rejected structurally with `SCOPE_INVALID`.
+- **Informative Cross-Reference (Allow/Deny Inheritance Evaluation):** Runtime Allow/Deny inheritance evaluation rules (including default-deny semantics, explicit ancestor deny ceilings, and multi-parent diamond authorization evaluation) are not normatively governed by `02-domain-model`; they are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md`).
 
-### 17.3 Inheritance Evaluation Truth Table
+### 17.3 Informative Reference to Inheritance Evaluation Truth Table
 
-| Case ID | Scenario | Ancestor / Structural Input | Expected Outcome | Error Code |
-|---|---|---|---|---|
-| `DAG-TT-01` | Single-scope with explicit Allow | Valid `User` scope, explicit Allow, 0 Denies | `VALIDATED` | None |
-| `DAG-TT-02` | Single-scope without grant | Valid `User` scope, 0 Allows, 0 Denies | `REJECTED` | `SCOPE_DENIED` |
-| `DAG-TT-03` | Tenant-via-Environment valid binding | `Environment(tenant_or_project_scope_id=T1) -> Project -> Task`, explicit Allow on `Project`, 0 Denies | `VALIDATED` | None |
-| `DAG-TT-04` | Raw `Tenant` as `ScopeKind` | `scope_kind="Tenant"` supplied directly | `REJECTED` | `SCOPE_INVALID` |
-| `DAG-TT-05` | Multi-parent diamond Allow-only | `Env -> Project(Allow) -> Task` and `Env -> Agent(NoGrant) -> Task`, 0 Denies | `VALIDATED` | None |
-| `DAG-TT-06` | Multi-parent diamond Allow + Deny | `Env -> Project(Allow) -> Task` and `Env -> Agent(Deny) -> Task` | `REJECTED` | `SCOPE_DENIED` |
-| `DAG-TT-07` | Ancestor Deny ceiling | `Environment(Deny) -> Project(Allow) -> Task(Allow)` | `REJECTED` | `SCOPE_DENIED` |
-| `DAG-TT-08` | Cycle in parent chain | `Task(T1) -> Task(T2) -> Task(T1)` | `REJECTED` | `SCOPE_CYCLE_DETECTED` |
-| `DAG-TT-09` | Same-ID self-reference | `Task(T1) -> Task(T1)` (`parent_scope_id == scope_id`) | `REJECTED` | `SCOPE_CYCLE_DETECTED` |
+Runtime Allow/Deny inheritance evaluation truth tables and authorization verdicts are owned and maintained exclusively in `09-security-governance/scope-and-revocation-policy.md` (Owner I). Pure domain structural validation cases (unregistered `ScopeKind`, `Forbidden` parent-child edge, and parent-chain cycle or self-reference detection) are captured in §17.1 and §18.1 (`SP-NEG-01`, `SP-NEG-03`).
 
-## 18. Static Phase 1 Audit-Failure Rule and Negative Fail-Closed Vectors
+## 18. Pure Domain Structural Negative Vectors (Audit-Sink Failure Rules Delegated)
 
-Phase 1 enforces a static audit-failure rule with zero policy-language dependency:
+**Informative Cross-Reference (Audit-Sink I/O Failure Handling & Alert Metrics):** Runtime audit-sink I/O failure handling order, audit-unavailability error codes, and operational alert/metric definitions lie outside `02-domain-model` authority and are delegated exclusively to `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §6 and `09-security-governance/principal-actor-and-authorization-contract.md`). `02-domain-model` issues no normative requirements for runtime audit-sink error handling or observability metric names.
 
-1. **`REJECTED` Path Audit Rule:** Deterministic rejection (`SCOPE_DENIED`, `SCOPE_INVALID`, or `SCOPE_CYCLE_DETECTED`) occurs strictly BEFORE audit write. If the subsequent audit write fails, the port MUST preserve and return the original rejection error code and MUST increment the mandatory `scope_audit_write_failure_total` alert/metric (never silently swallowed).
-2. **`VALIDATED` Path Audit Rule:** Before returning `VALIDATED` to the caller/executor, the port MUST complete the mandatory audit write. If the audit write fails, the port MUST transition to `REJECTED` and fail closed with `AUDIT_UNAVAILABLE` (zero silent allow).
+### 18.1 Pure Domain Structural Negative Vectors
 
-### 18.1 Negative Fail-Closed Test Vectors
-
-| Vector ID | Fault / Negative Input | Expected Port State | Required Error Code & Observable Effect |
-|---|---|---|---|
-| `SP-NEG-01` | Unregistered `ScopeKind` (e.g., `Tenant`), missing required `Environment` dimension, or `Forbidden` edge (`Session -> Task`) | `REJECTED` | `SCOPE_INVALID`; zero downstream call to `03-memory-brain`. |
-| `SP-NEG-02` | Valid scope with no grant, or diamond/ancestor explicit Deny | `REJECTED` | `SCOPE_DENIED`; zero protected existence/content disclosure. |
-| `SP-NEG-03` | Cyclic `parent_scope_id` chain (`T1 -> T2 -> T1`) | `REJECTED` | `SCOPE_CYCLE_DETECTED`; traversal halts immediately without infinite recursion. |
-| `SP-NEG-04` | Request passes scope/permission checks (`VALIDATED` path) but mandatory audit sink returns I/O error | `REJECTED` | `AUDIT_UNAVAILABLE`; fail-closed, zero silent allow, zero downstream execution. |
-| `SP-NEG-05` | Request fails with `SCOPE_DENIED` (`REJECTED` path) and subsequent audit sink returns I/O error | `REJECTED` | Preserves original `SCOPE_DENIED` code (not masked) AND increments mandatory `scope_audit_write_failure_total` alert/metric. |
+| Vector ID | Structural Fault / Negative Input | Expected Structural Outcome |
+|---|---|---|
+| `SP-NEG-01` | Unregistered `ScopeKind` (e.g., raw `Tenant`), missing required `Environment` dimension, or `Forbidden` parent-child edge (`Session -> Task`) | Structurally rejected (`SCOPE_INVALID`); zero downstream call to `03-memory-brain`. |
+| `SP-NEG-03` | Cyclic `parent_scope_id` chain (`T1 -> T2 -> T1`) or same-ID self-reference (`T1 -> T1`) | Structurally rejected (`SCOPE_CYCLE_DETECTED`); traversal halts immediately without infinite recursion. |

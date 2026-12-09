@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：4d3d8d9fded101e4458e859a8280a1e5ab12bef5
+- 源版本：4f4b7e79d19aa50c05cafc4d55a15fd2bc60cd2c
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
@@ -164,18 +164,9 @@ Permission 是针对 Actor、Action、Resource、Scope、Context 和 Policy Vers
 - scope.share / scope.manage
 - audit.read
 
-**Phase 1 规则：** 将显式 Grant 与祖先 Deny 天花板结合（§17.2）；未获授权的操作默认拒绝（`SCOPE_DENIED`）。完整策略 DSL 语法留待 Phase 2。
+**信息性交叉引用（运行时求值、执行与撤销）：** 运行时策略求值裁决（包括默认拒绝处置、显式授权解析、祖先拒绝天花板与撤销语义）均由 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` 与 `09-security-governance/principal-actor-and-authorization-contract.md`）独占拥有并治理，不作为 `02-domain-model` 签发的规范性要求。完整策略 DSL 语法留待 Phase 2。
 
-必须在以下时点检查 Permission：
-1. Ingress 接收有 Scope 的数据之前。
-2. 返回内容之前的 Canonical Read。
-3. 每次 Evidence/Source 解引用。
-4. 修改和 Lifecycle Transition 之前。
-5. Activation/Context Delivery 之前。
-6. Export、Share、Forget 和 Audit 期间。
-7. 异步 Worker 执行时，重新检查当前授权。
-
-排队任务先前获得授权，不代表它执行时仍然有权限。
+在概念边界上，覆盖 Ingress、Canonical Read、Evidence/Source 解引用、修改与 Lifecycle Transition、Activation/Context Delivery、Export/Share/Forget/Audit 以及异步 Worker 重新执行等时点的运行时权限执行与撤销复核，均归属 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §3–§5）治理。排队任务先前获得授权，本身不构成领域层对执行时权限的保证。
 
 ## 7. Scope 与 Permission 示例
 
@@ -278,19 +269,14 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 - 权限策略 DSL / 策略语言语法（留待 Phase 2）。
 - 分布式多节点共识或多权威联邦（留待 Phase 2）。
 
-## 16. 单请求无状态口岸校验
+## 16. `ScopeContext` 领域边界（运行时口岸执行流已委托）
 
-每条入站口岸请求在进入 `03-memory-brain` 或任何下游领域组件之前，必须通过单请求、严格无状态的三态校验状态机：
+在 `02-domain-model` 权威边界内，所有带 Scope 的领域操作均要求携带显式且结构合法的 `ScopeContext`，包含已注册的封闭 `ScopeKind` 与无环父子绑定（§17）。
 
-`UNBOUND -> VALIDATED | REJECTED`
+- **领域必填不变量（`03-memory-brain` 边界）：** `03-memory-brain` 严禁隐式推断、默认填充或伪造缺失或存在歧义的 `ScopeContext`。缺少结构合法 `ScopeContext` 的请求不得进入领域执行。
+- **信息性交叉引用（运行时口岸流、缓存与审计前置阻断）：** 入站口岸运行时状态机执行流、跨请求授权缓存/决策租约裁决以及执行前审计前置阻断执行规则均超出 `02-domain-model` 权威范围，独占委托给 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md`）与 `08-bmcp-protocol`（Owner H；参见 `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`）。
 
-| 状态 | 进入条件 | 允许转换 | 强制不变量 |
-|---|---|---|---|
-| `UNBOUND` | 入站请求抵达口岸边界、尚未完成 Scope 解析 | `VALIDATED` 或 `REJECTED` | 处于 `UNBOUND` 时严禁执行任何领域写操作或记忆读取。 |
-| `VALIDATED` | 已认证 Principal、合法封闭 `ScopeKind` 绑定、无环 DAG 路径、存在显式 Allow 且零祖先 Deny，且强制审计写入成功 | 请求校验终态（放行执行） | 严格单请求无状态；Phase 1 不得启用任何跨请求授权缓存，无论是否具有显式撤销绑定。 |
-| `REJECTED` | 缺失/歧义 `ScopeContext`、未知 `ScopeKind`、非法边、环路、缺失授权、祖先 Deny，或 `VALIDATED` 路径审计写入失败 | 终态（Fail-closed 中止请求） | `03-memory-brain` 严禁推断、默认填充或伪造缺失的 `ScopeContext`。 |
-
-## 17. 八类 ScopeKind DAG 最小继承公理
+## 17. 八类 ScopeKind 封闭枚举与结构性 DAG 约束
 
 `ScopeKind` 是严格封闭的 8 类枚举：`User`、`Project`、`Agent`、`Agent Instance`、`Task`、`Session`、`Environment`、`System`。`Tenant` **不是** `ScopeKind`，必须严格通过 `Environment`（`tenant_or_project_scope_id`）表达。
 
@@ -311,40 +297,22 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 
 *同类型 `Task -> Task` 父子边仅允许建立在**不同 `scope_id` 实例**之间（`parent_scope_id != child_scope_id`）。所有类型均严格禁止同一实例自引用（`scope_id == parent_scope_id`）及任何传递环（`A -> ... -> A`），检测到环路必须以 `SCOPE_CYCLE_DETECTED` Fail-closed 拒绝。*
 
-### 17.2 最小继承公理与结构性拒绝
+### 17.2 结构性拒绝约束与继承求值规则委托
 
-1. **公理 1（默认拒绝 / Deny-by-Default）：** 任何有效祖先路径上均不存在显式 Allow 授权时，必须返回 `SCOPE_DENIED`。
-2. **公理 2（显式拒绝天花板 / Explicit Deny Ceiling）：** 任意祖先节点上的显式 Deny 无条件覆盖任意子节点或兄弟路径上的 Allow，必须返回 `SCOPE_DENIED`。
-3. **公理 3（多父菱形 / Multi-Parent Diamond）：** 在多父 DAG 菱形结构中，当且仅当至少一条有效祖先路径携带显式 Allow **且** 零条祖先路径携带显式 Deny 时方允许访问。
-4. **结构性拒绝：** 父子解析中出现任何环路必须返回 `SCOPE_CYCLE_DETECTED`；任何 `Forbidden` 父子边、缺失必填维度或未注册 `ScopeKind`（包括直接传入 `Tenant`）必须返回 `SCOPE_INVALID`。
+- **结构性拒绝（归属 `02-domain-model`）：** 父子解析中出现任何环路或自引用，必须在结构层以 `SCOPE_CYCLE_DETECTED` 拒绝；任何 `Forbidden` 父子边、缺失必填 `Environment` 维度或未注册 `ScopeKind`（包括直接传入 `Tenant`），必须在结构层以 `SCOPE_INVALID` 拒绝。
+- **信息性交叉引用（Allow/Deny 继承求值）：** 运行时 Allow/Deny 继承求值规则（包括默认拒绝语义、显式祖先拒绝天花板与多父菱形授权求值）不由 `02-domain-model` 规范治理，而由 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md`）独占拥有。
 
-### 17.3 继承求值真值表
+### 17.3 继承求值真值表的信息性引用
 
-| 用例 ID | 场景 | 祖先 / 结构输入 | 预期结果 | 错误码 |
-|---|---|---|---|---|
-| `DAG-TT-01` | 单 Scope 显式 Allow | 合法 `User` Scope，显式 Allow，0 个 Deny | `VALIDATED` | 无 |
-| `DAG-TT-02` | 单 Scope 无授权 | 合法 `User` Scope，0 个 Allow，0 个 Deny | `REJECTED` | `SCOPE_DENIED` |
-| `DAG-TT-03` | 通过 Environment 绑定 Tenant | `Environment(tenant_or_project_scope_id=T1) -> Project -> Task`，`Project` 显式 Allow，0 个 Deny | `VALIDATED` | 无 |
-| `DAG-TT-04` | 直接将 `Tenant` 作为 `ScopeKind` | 直接传入 `scope_kind="Tenant"` | `REJECTED` | `SCOPE_INVALID` |
-| `DAG-TT-05` | 多父菱形仅 Allow | `Env -> Project(Allow) -> Task` 且 `Env -> Agent(NoGrant) -> Task`，0 个 Deny | `VALIDATED` | 无 |
-| `DAG-TT-06` | 多父菱形 Allow + Deny | `Env -> Project(Allow) -> Task` 且 `Env -> Agent(Deny) -> Task` | `REJECTED` | `SCOPE_DENIED` |
-| `DAG-TT-07` | 祖先 Deny 天花板 | `Environment(Deny) -> Project(Allow) -> Task(Allow)` | `REJECTED` | `SCOPE_DENIED` |
-| `DAG-TT-08` | 父链环路 | `Task(T1) -> Task(T2) -> Task(T1)` | `REJECTED` | `SCOPE_CYCLE_DETECTED` |
-| `DAG-TT-09` | 同 ID 自引用 | `Task(T1) -> Task(T1)`（`parent_scope_id == scope_id`） | `REJECTED` | `SCOPE_CYCLE_DETECTED` |
+运行时 Allow/Deny 继承求值真值表与授权裁决结果由 `09-security-governance/scope-and-revocation-policy.md`（Owner I）独占拥有并维护。纯领域结构校验用例（未注册 `ScopeKind`、`Forbidden` 父子边，以及父链环路或自引用检测）由 §17.1 与 §18.1（`SP-NEG-01`、`SP-NEG-03`）承载。
 
-## 18. Phase 1 静态审计失败规则与负向 Fail-Closed 测试向量
+## 18. 纯领域结构负向向量（审计 Sink 失败规则已委托）
 
-Phase 1 执行零策略语言依赖的静态审计失败规则：
+**信息性交叉引用（审计 Sink I/O 失败处置与告警指标）：** 运行时审计 Sink I/O 失败处置顺序、审计不可用错误码以及运维告警/指标定义均超出 `02-domain-model` 权威范围，独占委托给 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §6 与 `09-security-governance/principal-actor-and-authorization-contract.md`）。`02-domain-model` 不对运行时审计 Sink 错误处置或可观测性指标名称签发任何规范性要求。
 
-1. **`REJECTED` 路径审计规则：** 确定性拒绝（`SCOPE_DENIED`、`SCOPE_INVALID` 或 `SCOPE_CYCLE_DETECTED`）严格发生在审计写入之前。若随后的审计写入失败，口岸必须保留并返回原始拒绝错误码，且必须递增强制告警指标 `scope_audit_write_failure_total`（严禁静默吞错）。
-2. **`VALIDATED` 路径审计规则：** 在向调用方/执行器返回 `VALIDATED` 之前，口岸必须完成强制审计写入。若审计写入失败，口岸必须转入 `REJECTED` 并以 `AUDIT_UNAVAILABLE` Fail-closed 拒绝（零静默放行）。
+### 18.1 纯领域结构负向向量
 
-### 18.1 负向 Fail-Closed 测试向量
-
-| 向量 ID | 故障 / 负向输入 | 预期口岸状态 | 强制错误码与可观测效果 |
-|---|---|---|---|
-| `SP-NEG-01` | 未注册 `ScopeKind`（如 `Tenant`）、缺失必填 `Environment` 维度或 `Forbidden` 边（`Session -> Task`） | `REJECTED` | `SCOPE_INVALID`；严禁调用下游 `03-memory-brain`。 |
-| `SP-NEG-02` | 无授权的合法 Scope，或菱形/祖先存在显式 Deny | `REJECTED` | `SCOPE_DENIED`；不得泄露受保护对象的存在性或内容。 |
-| `SP-NEG-03` | 环状 `parent_scope_id` 链（`T1 -> T2 -> T1`） | `REJECTED` | `SCOPE_CYCLE_DETECTED`；立即终止遍历，杜绝无限递归。 |
-| `SP-NEG-04` | 请求通过 Scope/Permission 校验（`VALIDATED` 路径），但强制审计写入返回 I/O 错误 | `REJECTED` | `AUDIT_UNAVAILABLE`；Fail-closed 拒绝，零静默放行、零下游执行。 |
-| `SP-NEG-05` | 请求因 `SCOPE_DENIED` 被拒绝（`REJECTED` 路径），且随后审计写入返回 I/O 错误 | `REJECTED` | 保留原始 `SCOPE_DENIED` 错误码（不得覆盖），并递增强制告警指标 `scope_audit_write_failure_total`。 |
+| 向量 ID | 结构性故障 / 负向输入 | 预期结构性结果 |
+|---|---|---|
+| `SP-NEG-01` | 未注册 `ScopeKind`（如直接传入 `Tenant`）、缺失必填 `Environment` 维度或 `Forbidden` 父子边（`Session -> Task`） | 结构性拒绝（`SCOPE_INVALID`）；严禁调用下游 `03-memory-brain`。 |
+| `SP-NEG-03` | 环状 `parent_scope_id` 链（`T1 -> T2 -> T1`）或同 ID 自引用（`T1 -> T1`） | 结构性拒绝（`SCOPE_CYCLE_DETECTED`）；立即终止遍历，杜绝无限递归。 |
