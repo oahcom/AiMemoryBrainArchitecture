@@ -46,34 +46,26 @@ document_metadata:
 # BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- 源版本：cde35a6befb97ad7cdb548787ceb44a1cb59cce2
+- 源版本：26697db0b9efbd2108169b6c0ae2c6f683e927c5
 - 英文镜像：[BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract](../../en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
-**权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁下的 6×6 版本生命周期对齐与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片复杂度降解、E/G/C/H 四层幂等元组收敛、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
+**权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁对齐、`Informative` 6→4 投影、`legacy_compat_grant` 机检 Schema 加固与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片元数据降解、E/G/C/H 四层幂等元组投影、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
 
 ## 1. 协议基线锚点与 Phase 1 非声明边界（CF-009、`#3122`、`#3104`）
 
 1. **唯一 Phase 1 基线锚点：** 依据 `08-bmcp-protocol/version-release-policy.yaml` 记录的 `OWNER_RULING_20261202#16`，Phase 1 唯一 `DECIDED` BMCP 协议基线产物为 `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json`（`$id`：`https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.17`，线协议 `schema_version`：`1.3.0`，精确文件 SHA-256：`61f5f659f98e6e77d8a3335fb57104e0668f1aec9e19d378b0e12171bf018381`）。`Canonical Current` 仍保持 `NOT_DECLARED`。实现 MUST NOT 将 `Phase 1 Baseline` 提升为未声明的 `Canonical Current` 槽位。
-2. **L48 硬门禁保留：** 本契约严格遵守 `08-bmcp-protocol/version-lifecycle-state-machine.md` 的 L48 硬门禁：治理流程 MUST NOT 向 `08-bmcp-protocol/version-release-policy.yaml` 添加未知键，MUST NOT 将六态生命周期标签注入 `allowed_artifact_statuses`（`CANDIDATE`、`DECIDED`、`SUPERSEDED`、`ARCHIVED`），且在本纯架构基线中 MUST NOT 修改 `08-bmcp-protocol/scripts/check_version_release_policy.py`。
+2. **L48 硬门禁与校验边界保留：** 本契约严格遵守 `08-bmcp-protocol/version-lifecycle-state-machine.md` 的 L48 硬门禁：治理流程 MUST NOT 向 `08-bmcp-protocol/version-release-policy.yaml` 添加未知键，MUST NOT 将六态生命周期标签注入 `allowed_artifact_statuses`（`CANDIDATE`、`DECIDED`、`SUPERSEDED`、`ARCHIVED`），且在本纯架构基线中 MUST NOT 修改 `08-bmcp-protocol/scripts/check_version_release_policy.py`。此外，文档 MUST NOT 宣称 `check_version_release_policy.py` 已机器验证全部六态生命周期迁移规则。
 3. **`bmcp://` 与 MCP 传输 SSOT 边界：** `08-bmcp-protocol/` 是逻辑 `bmcp://` URI 语法与 MCP Streamable HTTP 传输边界的唯一规范性 SSOT。二进制线帧封装与 BMCP `1.3.0` 基线后扩展明确延后至 Phase 2，MUST NOT 阻塞 Phase 1 冻结。
 4. **诚实的 Phase 1 未实现红线：** `version-release-policy.yaml` 当前明确标注 `cryptographic_verification: NOT_IMPLEMENTED` 与 `runtime_implementation_status: NOT_IMPLEMENTED`。在经独立一致性验证的运行时实现与密码学校验套件落地前，文档与清单 MUST NOT 宣称运行时强制执行或密码学验证已实现。
 
-## 2. 6×6 版本生命周期对齐与 `legacy_compat_grant` 契约（`#3122`）
+## 2. 生命周期 SSOT 委托、信息性 6→4 投影与 `legacy_compat_grant`（`#3122`）
 
-六个权威 BMCP 生命周期状态为：`Candidate`（`S1`）、`Phase 1 Baseline`（`S2`）、`Canonical Current`（`S3`）、`Deprecated`（`S4`）、`Superseded`（`S5`）与 `Archived`（`S6`）。
+### 2.1 6×6 状态迁移矩阵的唯一规范 SSOT
 
-### 2.1 完整 6×6 `source_state × target_state` 状态迁移矩阵
+`08-bmcp-protocol/version-lifecycle-state-machine.md`（§2–§5）与 `08-bmcp-protocol/version-release-policy.yaml` 仍共同构成六态 BMCP 生命周期（`Candidate`、`Phase 1 Baseline`、`Canonical Current`、`Deprecated`、`Superseded`、`Archived`）及其 36 格 `source_state × target_state` 状态迁移矩阵的**唯一规范性 SSOT**。本契约**不引入任何并行迁移矩阵**，逐字继承 `version-lifecycle-state-machine.md` §3 的全部 8 条允许迁移与 28 个禁止格：
 
-每个单元格定义从 `source_state`（行）到 `target_state`（列）的直接治理状态迁移是否允许（`ALLOW`）或禁止（`DENY`）。任何未标记为 `ALLOW` 的迁移 MUST 以 `VERSION_TRANSITION_DENIED` 故障闭环拒绝。
-
-| `source_state \ target_state` | `Candidate` | `Phase 1 Baseline` | `Canonical Current` | `Deprecated` | `Superseded` | `Archived` |
-|---|---|---|---|---|---|---|
-| `Candidate` | `DENY` | `ALLOW`（双签 O-16 门禁） | `ALLOW`（双签晋升） | `DENY` | `DENY` | `ALLOW`（撤回） |
-| `Phase 1 Baseline` | `DENY` | `DENY` | `ALLOW`（显式晋升） | `ALLOW`（日落公告） | `ALLOW`（替代已声明） | `DENY` |
-| `Canonical Current` | `DENY` | `DENY` | `DENY` | `ALLOW`（日落公告） | `ALLOW`（后继生效） | `DENY` |
-| `Deprecated` | `DENY` | `DENY` | `DENY` | `DENY` | `ALLOW`（替代生效） | `ALLOW`（TTL 到期） |
-| `Superseded` | `DENY` | `DENY` | `DENY` | `DENY` | `DENY` | `ALLOW`（留存冻结） |
-| `Archived` | `DENY` | `DENY` | `DENY` | `DENY` | `DENY` | `DENY` |
+- 所有被 §3 禁止的直达捷径——包括 `Candidate -> Archived`、`Phase 1 Baseline -> Superseded`、`Deprecated -> Archived`、任意自环以及任何从 `Archived` 回退——MUST 以 `VERSION_TRANSITION_DENIED` 故障闭环拒绝。
+- 每次允许迁入 `Superseded` 的操作 MUST 满足 §3 的全部前置条件（生效中的 `Admission Close Fence`、栅栏持续生效时的零在途证明、兼容窗口关闭证明及双签 `supersession_records`）。
 
 ### 2.2 信息性（Informative）6 态到 4 态 YAML 投影表
 
@@ -84,70 +76,77 @@ document_metadata:
 | `Candidate` | `CANDIDATE` | 已注册产物，且未位于 `phase1_baseline_declaration` 或 `canonical_current_declaration` |
 | `Phase 1 Baseline` | `DECIDED` | 被 `phase1_baseline_declaration.artifact` 引用 |
 | `Canonical Current` | `DECIDED` | 被 `canonical_current_declaration.artifact` 引用（当前为 `NOT_DECLARED`） |
-| `Deprecated` | `DECIDED` | 在替代前经生命周期治理公告标记为弃用 |
+| `Deprecated` | `DECIDED` | 在替代前经 Owner H+A 日落公告标记为弃用 |
 | `Superseded` | `SUPERSEDED` | 记录于 `supersession_records` |
 | `Archived` | `ARCHIVED` | 已退场历史产物；只读审计留存 |
 
-### 2.3 请求处置与 `legacy_compat_grant` 故障闭环规则
+### 2.3 请求处置与机器可判定 `legacy_compat_grant` 契约
 
 1. **非活跃态默认拒绝：** 指向 `Candidate`、`Superseded`、`Archived` 或 `Unknown` 协议版本的请求 MUST 忽略任何附带兼容授权，且 MUST 以 `VERSION_DENIED` 故障闭环拒绝。
 2. **活跃态：** 指向 `Phase 1 Baseline` 或 `Canonical Current` 的请求无需兼容授权，直接进入 Bundle 与传输校验。
-3. **`Deprecated` 授权契约：** 指向 `Deprecated` 版本的请求 MUST 出示经签名的 `legacy_compat_grant`，并包含全部六个必填字段：
-   - `grant_id`：全局唯一不透明授权标识；
-   - `target_version`：与所请求弃用产物精确匹配的语义版本号；
-   - `scope_ref`：限定授权调用方/租户的规范 `ScopeRef`；
-   - `expires_at`：受策略最大 TTL 严格约束的 UTC RFC 3339 时间戳；
-   - `revocation_epoch`：相对权威吊销列表校验的单调吊销纪元；
-   - `approver_signature_ref`：绑定至活跃已注册信任根的密码学签名引用。
-4. **故障闭环校验：** 任何字段缺失、`expires_at` 过期、版本或作用域不匹配或签名校验失败 MUST 以 `GRANT_INVALID` 故障闭环拒绝。任何吊销列表不可达、过期、状态不确定或签名密钥未知 MUST 以 `GRANT_REVOCATION_UNAVAILABLE` 故障闭环拒绝。
+3. **当前运行态 `Deprecated` 门禁：** 依据 `version-lifecycle-state-machine.md` §5.1，在独立 `legacy_compat_grant` schema、validator 与 runtime enforcement 均获正式批准并启用前，所有指向 `Deprecated` 版本的新请求无论是否附带授权 MUST 一律以 `VERSION_DENIED` 故障闭环拒绝。
+4. **机器可判定 `legacy_compat_grant` Schema（未来启用契约）：** 经正式批准并启用后，每份 `legacy_compat_grant` MUST 为不可变记录，包含全部必填类型字段：
+   - `grant_id`（`string`，非空 ASCII UUIDv4，全局唯一）；
+   - `bound_version`（`string`，与所请求弃用产物精确匹配的数值 SemVer `major.minor.patch`；禁止通配符）；
+   - `target_scope`（`object`，规范解析后的 `ScopeRef` + 获准调用方/操作集合；仅允许精确匹配）；
+   - `window_start_utc` 与 `window_expiry_utc`（`string`，带 `Z` 后缀的 RFC 3339 UTC 时间戳；要求 `window_start_utc < window_expiry_utc`、`window_expiry_utc - window_start_utc <= policy_max_ttl` 且 `policy_max_ttl <= 2592000` 秒 / 30 天，仅当 `window_start_utc <= now_utc < window_expiry_utc` 时有效）；
+   - `revocation_epoch`（`u64`，相对权威 `current_revocation_epoch` 校验的单调整数，要求 `grant.revocation_epoch >= current_revocation_epoch`）；
+   - `dual_owner_approval`（`object`，独立 Owner H 与 Owner A 双方批准，含引用活跃已注册信任根密钥 ID 与白名单签名算法、禁止降级且覆盖全部授权字段的 `approver_signature_ref`）；
+   - `audit_warning_code`（`string`，固定常量 `BMCP_DEPRECATED_LEGACY_COMPAT_ADMITTED`）。
+5. **故障闭环校验：** 任何缺失/未知字段、类型错误、时间戳过期或越界、TTL 超出 `policy_max_ttl`、版本/作用域不匹配或签名校验失败 MUST 以 `GRANT_INVALID` 故障闭环拒绝。任何吊销状态不可达、过期、不确定或签名密钥未知 MUST 以 `GRANT_REVOCATION_UNAVAILABLE` 故障闭环拒绝。
 
 ## 3. 统一 C / H / Storage 兼容 Bundle Manifest（CF-012、`#3104`）
 
-为消除 C Provider Outcome 规范、H 线协议 Schema 与 Storage 恢复契约之间的漂移，每个跨 Owner 发布或校验边界 MUST 解析同一不可变 `CompatibilityBundleManifest`：
+为消除 C Provider Outcome 规范、H 线协议 Schema 与 Storage 恢复契约之间的漂移，每个跨 Owner 发布或校验边界 MUST 解析同一不可变 `CompatibilityBundleManifest`，按版本与 SHA-256 摘要同时锁定三方属主：
 
 | 字段 | 属主 | 规范性约束 |
 |---|---|---|
 | `bundle_id` | H / Arch | 兼容 Bundle 的唯一不可变标识 |
 | `bundle_version` | H / Arch | 数值 SemVer 元组（`major.minor.patch`）；禁止字典序比较 |
-| `c_provider_outcome_profile` | C | 绑定 `SideEffectStatus` 证明规则的精确 C Provider Outcome 规范 ID |
+| `c_provider_outcome_profile_id` | C | 绑定 `SideEffectStatus` 证明规则的精确 C Provider Outcome 规范标识 |
+| `c_provider_outcome_profile_version` | C | C Provider Outcome 规范的精确不可变 SemVer 修订号 |
+| `c_provider_outcome_profile_sha256` | C | 对规范 C 配置文件/Schema 字节计算的小写 64 位十六进制 SHA-256 |
 | `h_wire_schema_id` | H | `version-release-policy.yaml` 中精确注册的 `$id` |
-| `h_artifact_revision` | H | 精确产物修订号（Phase 1 基线：`1.2.17`）与线协议 `schema_version`（`1.3.0`） |
-| `h_artifact_sha256` | H | 对精确 Schema 产物字节计算的小写 64 位十六进制 SHA-256 |
-| `storage_recovery_contract_ref` | Storage | 指向 `10-storage-consistency/storage-physical-consistency-contract.md`（AID-2026-098）的精确路径与修订锚点 |
-| `effective_lifecycle_state` | H | 第 2 节定义的六态之一；Phase 1 基线绑定 `Phase 1 Baseline` |
-| `signature_verification_gate` | I / H | 必须记录信任根校验状态；`NOT_IMPLEMENTED` 在生产晋升时故障闭环拒绝 |
+| `h_artifact_revision` | H | 精确产物修订号（`1.2.17`），配对线协议 `h_wire_schema_version`（`1.3.0`） |
+| `h_artifact_sha256` | H | 对精确 Schema 产物字节计算的小写 64 位十六进制 SHA-256（`61f5f659f98e6e77d8a3335fb57104e0668f1aec9e19d378b0e12171bf018381`） |
+| `storage_recovery_contract_ref` | Storage | 精确路径与工作项锚点 `10-storage-consistency/storage-physical-consistency-contract.md`（`AID-2026-098`） |
+| `storage_recovery_contract_sha256` | Storage | 对精确 Storage 契约字节计算的小写 64 位十六进制 SHA-256（`de5777becc7135b058086330c30064108c88cbcbe6d41950372c1ef500c54078`） |
+| `effective_lifecycle_state` | H | `version-lifecycle-state-machine.md` 定义的六态之一；Phase 1 基线绑定 `Phase 1 Baseline` |
+| `signature_verification_gate` | I / H | 记录信任根校验状态；`NOT_IMPLEMENTED` 在生产晋升时故障闭环拒绝 |
 
-1. **原子绑定：** 消费方在接收任何 C Provider Outcome 或 Storage 恢复交接前，MUST 校验 `h_wire_schema_id`、`h_artifact_revision` 与 `h_artifact_sha256` 与锁定产物字节一致。任何不匹配或缺失字段 MUST 以 `BUNDLE_MANIFEST_INVALID` 故障闭环拒绝。
+1. **三方属主原子绑定：** 消费方在接收任何跨属主交接前，MUST 校验全部三方属主的不可变标识、版本与 SHA-256 摘要（`c_provider_outcome_profile_*`、`h_wire_schema_id`/`h_artifact_revision`/`h_artifact_sha256` 以及 `storage_recovery_contract_ref`/`storage_recovery_contract_sha256`）与锁定产物一致。任何不匹配或缺失 MUST 以 `BUNDLE_MANIFEST_INVALID` 故障闭环拒绝。
 2. **签名门禁：** 只要 `signature_verification_gate` 为 `NOT_IMPLEMENTED`、未验证、已过期或不确定，生产准入 MUST 以 `BUNDLE_SIGNATURE_UNVERIFIED` 故障闭环拒绝。
 
 ## 4. 跨 Owner `AppliedAttestation` 闭环与连续区间索引降解（CF-011、`#3104`、`#3100`）
 
-### 4.1 六属主 `AppliedAttestation` 字段与职责映射
+### 4.1 六属主 `AppliedAttestation` 字段与权责分离
 
-G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递回执，MUST NOT 与 Adapter 推理边界的 `Applied` 应用证明混为一谈。
+G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递回执，MUST NOT 与 Adapter 推理边界的 `Applied` 应用证明混为一谈。进一步地，**C 仅产候选覆盖证明，G 是校验多方证据并投影最终 `Applied` 状态的唯一权威**。
 
 | 属主 | 绑定于 `AppliedAttestation` 的权威字段 | 边界与持久化规则 |
 |---|---|---|
-| **G（`06-memory-context`）** | `context_id`、`context_version_id`、`context_version`（u64 序号）、`snapshot_digest` | 拥有已提交快照身份；仅 `ACK` 永不推进 `Applied` |
-| **C（`07-agent-integration`）** | `final_request_digest`、`c_submit_outcome_ref`、`side_effect_status`、`coverage` | 拥有推理请求装配、`CSubmitOutcome` 联结与 `COMPLETE` 谓词 |
+| **G（`06-memory-context`）** | `context_id`、`context_version_id`、`context_version`（`u64` 序号）、`snapshot_digest` | 拥有已提交快照身份，且是校验 C/H/I/D/Storage 证据并投影最终 `Applied` 状态的**唯一权威**；仅 `ACK` 永不推进 `Applied` |
+| **C（`07-agent-integration`）** | `final_request_digest`、`c_submit_outcome_ref`、`side_effect_status`、`candidate_coverage_claim` | 产推理请求装配证据、`CSubmitOutcome` 联结证据与候选 `coverage` 声明；MUST NOT 单方面投影或推进 G `Applied` |
 | **H（`08-bmcp-protocol`）** | `applied_attestation_id`、`delivery_id`、`attempt_id`、`adapter_capability_epoch`、`algorithm_profile` | 拥有线协议信封、重放账本回执与能力纪元关联 |
 | **I（`09-security-governance`）** | `authenticated_principal_ref`、`permission_epoch`、`issuer_ref`、`attestation_signature_ref` | 拥有身份绑定、授权纪元与签名信任链 |
 | **D（`03-memory-brain`）** | `forget_fence_currentness_proof_ref`、`forget_fence_currentness_proof_digest`、`forget_fence_namespace_ref`、`forget_fence_generation_high_water` | 拥有 ForgetFence 新鲜度；过期或缺失证明 MUST 故障闭环拒绝 |
-| **Storage（`10-storage-consistency`）** | `canonical_commit_sequence`、`durable_receipt_ref`、`recovery_cutoff_ref` | 依据 AID-2026-098 拥有原子持久化提交与崩溃恢复 |
+| **Storage（`10-storage-consistency`）** | `canonical_commit_sequence`、`durable_receipt_ref`、`recovery_cutoff_ref` | 依据 `AID-2026-098` 拥有原子持久化提交与崩溃恢复 |
 
-1. **持久化与崩溃恢复线性化：** H 协议回执与重放元数据驻留于 H 持久化账本；业务变更与崩溃恢复驻留于 Storage（`AID-2026-098`）。H 准入回执 MUST NOT 被解释为 Storage 业务提交或 G `Applied` 状态。崩溃后，任何缺少持久化 Storage 恢复锚点或已验证 `CSubmitOutcome` 联结的证明 MUST 保持 `UNKNOWN`，且 MUST NOT 提升为 `COMPLETE`。
+1. **持久化与崩溃恢复线性化：** H 协议回执与重放元数据驻留于 H 持久化账本；业务变更与崩溃恢复驻留于 Storage（`AID-2026-098`）。H 准入回执 MUST NOT 被解释为 Storage 业务提交或 G `Applied` 状态。崩溃后，任何缺少持久化 Storage 恢复锚点或已验证 `CSubmitOutcome` 联结的证明 MUST 保持 `UNKNOWN`，且 MUST NOT 提升为 `Applied` / `COMPLETE`。
 
-### 4.2 连续字节区间 / 块级索引规范（`#3100` 复杂度降解）
+### 4.2 连续字节区间 / 块级索引规范（`#3100` 常数级元数据降解）
 
-为在不改动已冻结 `v1`（`agent-integration/managed-region/v1+sha-256`）的前提下消除 `AE-02-01B/D` 的 $O(N)$ 逐条目物理分片元数据膨胀，本契约定义显式版本化候选规范 `agent-integration/managed-region/v2+range-index`：
+为在不改动已冻结 `v1`（`agent-integration/managed-region/v1+sha-256`）的前提下消除 `AE-02-01B/D` 的逐条目冗余物理分片信封，本契约定义显式版本化候选规范 `agent-integration/managed-region/v2+range-index`。逐条目偏移索引在条目数上仍为线性 $O(N)$ 以确保精确字节切片可机检，但消除了 $N$ 份重复的物理分片封装（`fragment_id`、重复的 `region_registry_id`、`region_registry_version` 与 `region_instance_id`）：
 
-1. **单区域信封 + 紧凑偏移表：** 权威请求装配器不再逐条目输出完整物理分片记录，而是输出单个 `RegionSpanManifest`（`region_registry_id: "agent-integration/context-region-registry"`、`region_registry_version: 1`、`region_id: "brain-managed-memory"`、`region_instance_id`、`region_start_byte`、`region_end_byte`、`entry_count`）与单个有序紧凑元组表 `EntryOffsetTable`（`(entry_index, entry_id, entry_start_byte, entry_end_byte)`）。
-2. **单调连续性不变量：** `0..entry_count-1` 内的每一行 `i` MUST 满足 `entry_index == i`、`region_start_byte <= entry_start_byte <= entry_end_byte <= region_end_byte <= len(R)`，且对 `i > 0` 满足 `entry_start_byte[i] >= entry_end_byte[i-1]`（单一连续受管区域内的非重叠单调序；受保护区域仍排除在外）。
+1. **单区域信封 + 紧凑偏移表：** 权威请求装配器输出单个 `RegionSpanManifest`（`region_registry_id: "agent-integration/context-region-registry"`、`region_registry_version: 1`、`region_id: "brain-managed-memory"`、`region_instance_id`、`region_start_byte`、`region_end_byte`、`entry_count`）与单个有序紧凑四元组表 `EntryOffsetTable`（`(entry_index, entry_id, entry_start_byte, entry_end_byte)`）。
+2. **严格零间隙字节覆盖与空区域不变量：**
+   - 对空快照（`entry_count == 0`），清单 MUST 满足 `region_start_byte == region_end_byte <= len(R)` 且 `len(EntryOffsetTable) == 0`。
+   - 对非空快照（`entry_count > 0`），偏移表 MUST 满足 `len(EntryOffsetTable) == entry_count`、`entry_start_byte[0] == region_start_byte`、`entry_end_byte[entry_count - 1] == region_end_byte`，且对 `0..entry_count - 1` 内每个 `i` 满足：`entry_index == i`、`region_start_byte <= entry_start_byte[i] <= entry_end_byte[i] <= region_end_byte <= len(R)`、`entry_end_byte[i] - entry_start_byte[i] == rendered_bytes[i]`、精确字节相等 `R[entry_start_byte[i]:entry_end_byte[i]] == UTF8(rendered_content[i])`，以及对 `i > 0` 满足 `entry_start_byte[i] == entry_end_byte[i - 1]`（严格零间隙连续；任何未校验间隙、重叠或边界遗漏均以 `INCOMPLETE` 故障闭环拒绝）。
 3. **摘要保持与零静默降级：** 受管区域 SHA-256 摘要 MUST 仍基于精确的 `AE-02-01A` 规范字节帧（`context_id`、`context_version_id`、`context_version`、`region_id`、`entry_count` 及有序条目）计算。校验器 MUST 按字节精确匹配 `algorithm_profile`，对未知、缺失或不匹配的规范 MUST 以 `UNKNOWN_PROFILE` 故障闭环拒绝；禁止在 `v1` 与 `v2+range-index` 间静默回退。
 
-## 5. 四层 `E / G / C / H` 幂等命名空间元组映射（`#3100`）
+## 5. 四层 `E / G / C / H` 幂等命名空间元组投影（`#3100`）
 
-为消除 `04`、`06`、`07`、`08` 四层幂等元组分裂，每次跨层透传 MUST 无损保持以下规范维度映射：
+为消除 `04`、`06`、`07`、`08` 四层幂等元组分裂，每次跨层透传 MUST 无损保持以下精确确定性维度投影：
 
 | 规范维度 | E 层（`04`，7 元组） | G 层（`06`，4 元组） | C/G 投递层（`07`，5 元组） | H 层（`08`，6 元组） |
 |---|---|---|---|---|
@@ -159,9 +158,13 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 | 键编码规范 | 版本化规范配置 | 版本化规范配置 | `key_profile` | `key_profile` |
 | 调用方不透明键 | `caller_idempotency_key` | `caller_key` | `key` | `idempotency_key` |
 
-1. **防碰撞编码：** 所有元组维度 MUST 采用无歧义、版本化、长度前缀帧编码；禁止原始分隔符拼接。
-2. **排除易变属性：** `attempt_id`、`correlation_id`、可变 `session_id` 与重试时间戳 MUST NOT 注入任何层的幂等唯一性元组。
-3. **确定性处置：** 规范元组相同且规范语义请求摘要相同 MUST 返回 `DUPLICATE`（原回执，零重复副作用）。规范元组相同但规范语义请求摘要不同 MUST 以 `IDEMPOTENCY_CONFLICT` 故障闭环拒绝，并保留双方声明证据。
+1. **确定性跨层投影规则：**
+   - `H -> C/G-Delivery`：`authority = authority_ref`、`tenant/scope = tenant_or_scope_ref`、`operation_kind = operation_kind`、`key_profile = key_profile`、`key = idempotency_key`，同时将 `protocol_domain` 与 `authenticated_principal_ref` 作为绑定请求上下文透传。
+   - `C/G-Delivery -> G`：`principal = authenticated_principal_ref`、`context_id = resolved_context_id(tenant/scope)`、`operation_family = map_op_family(operation_kind)`、`caller_key = length_prefixed(key_profile, key)`。
+   - `H -> E`：`issuer_ref` 与 `producer_identity_ref` 源自已认证 `authority_ref` 安全上下文；`security_domain_ref` 与 `validated_scope_binding` 源自经 I 校验的 `tenant_or_scope_ref`；`operation_family = map_op_family(operation_kind)`；`caller_idempotency_key = length_prefixed(key_profile, idempotency_key)`。
+2. **防碰撞规范帧编码：** 每一层 MUST 使用显式域前缀（`idempotency/v1/E`、`idempotency/v1/G`、`idempotency/v1/C` 或 `idempotency/v1/H`）后接各有序维度的 `u32_be(len(dim_k)) || utf8(dim_k)` 序列化其元组；禁止原始分隔符拼接。
+3. **排除易变属性：** `attempt_id`、`correlation_id`、可变 `session_id` 与重试时间戳 MUST NOT 注入任何层的幂等唯一性元组。
+4. **确定性处置：** 规范元组相同且规范语义请求摘要相同 MUST 返回 `DUPLICATE`（原回执，零重复副作用）。规范元组相同但规范语义请求摘要不同 MUST 以 `IDEMPOTENCY_CONFLICT` 故障闭环拒绝，并保留双方声明证据。
 
 ## 6. MCP `2026-07-28` 传输认证与 `-32020 HeaderMismatch` 严格判定序（`#3100`）
 
@@ -178,12 +181,13 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 | 向量 ID | 触发场景 | 必需故障闭环结果 |
 |---|---|---|
 | `V-BMCP-01` | 请求指向 `Candidate`、`Superseded`、`Archived` 或 `Unknown` 版本（无论是否附带授权） | 以 `VERSION_DENIED` 拒绝 |
-| `V-BMCP-02` | 直接执行 `Archived -> Candidate` 或 `Superseded -> Canonical Current` 迁移 | 以 `VERSION_TRANSITION_DENIED` 拒绝 |
-| `V-BMCP-03` | `Deprecated` 版本请求携带过期 `expires_at` 或不匹配 `scope_ref` | 以 `GRANT_INVALID` 拒绝 |
-| `V-BMCP-04` | `Deprecated` 版本请求执行时吊销列表不可达或已过期 | 以 `GRANT_REVOCATION_UNAVAILABLE` 拒绝 |
-| `V-BMCP-05` | `CompatibilityBundleManifest` 中 `h_artifact_sha256` 与产物字节不匹配 | 以 `BUNDLE_MANIFEST_INVALID` 拒绝 |
+| `V-BMCP-02` | 禁止迁移 `Phase 1 Baseline -> Superseded`、`Candidate -> Archived` 或 `Archived -> Candidate` | 以 `VERSION_TRANSITION_DENIED` 拒绝 |
+| `V-BMCP-03` | `Deprecated` 请求存在字段缺失、签名无效、窗口过期、TTL 超出 `policy_max_ttl` 或 `target_scope` 不匹配 | 以 `GRANT_INVALID` 拒绝 |
+| `V-BMCP-04` | `Deprecated` 请求执行时吊销列表不可达/过期或签名密钥未知 | 以 `GRANT_REVOCATION_UNAVAILABLE` 拒绝 |
+| `V-BMCP-05` | `CompatibilityBundleManifest` 中 `c_provider_outcome_profile_sha256`、`h_artifact_sha256` 或 `storage_recovery_contract_sha256` 不匹配 | 以 `BUNDLE_MANIFEST_INVALID` 拒绝 |
 | `V-BMCP-06` | `signature_verification_gate` 仍为 `NOT_IMPLEMENTED` 时发起生产 Bundle 晋升 | 以 `BUNDLE_SIGNATURE_UNVERIFIED` 拒绝 |
-| `V-BMCP-07` | `AppliedAttestation` 使用 `v2+range-index` 且出现重叠区间 `entry_start_byte < prev_end` | 判定 `INCOMPLETE`（禁止 Full Applied） |
+| `V-BMCP-07` | `AppliedAttestation` 使用 `v2+range-index` 且出现重叠区间 `entry_start_byte[i] < entry_end_byte[i-1]` | 判定 `INCOMPLETE`（禁止 G `Applied`） |
 | `V-BMCP-08` | `AppliedAttestation` 缺失或携带未识别 `algorithm_profile` | 以 `UNKNOWN_PROFILE` 拒绝 |
 | `V-BMCP-09` | 跨层重放使用相同幂等元组但篡改语义载荷摘要 | 以 `IDEMPOTENCY_CONFLICT` 拒绝 |
 | `V-BMCP-10` | 未认证 MCP `2026-07-28` `tools/call` 携带不匹配的 `Mcp-Name` 请求头 | 阶段 1 直接以 `UNAUTHENTICATED` 拒绝（永不返回 `-32020`） |
+| `V-BMCP-11` | `AppliedAttestation` 使用 `v2+range-index` 且存在间隙 `entry_start_byte[i] > entry_end_byte[i-1]` 或尾部遗漏 `entry_end_byte[n-1] < region_end_byte` | 判定 `INCOMPLETE`（禁止 G `Applied`） |
