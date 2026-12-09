@@ -31,12 +31,12 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative session provenance for Issue #3148 and PR #3219."
+    canonical_scope: "Informative session provenance for Issue #3148 and PR #3234."
     canonical_scope_id: "ai-development/AID-2027-094-session-evidence"
     canonical_scope_keywords:
       - session-evidence
       - issue-3148
-      - pr-3219
+      - pr-3234
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -47,7 +47,7 @@ document_metadata:
 # Session Evidence
 
 ## Work item
-AID-2027-094 — Phase 2+ pure-architecture trilingual specification for Issue #3148 (`belief-revision-and-evidence-retraction-protocol.md`) on PR #3219 targeting `release/2026-12-09` (`9d81638ecac5920e8da727368d603fe0273b8f14`).
+AID-2027-094 — Phase 2+ pure-architecture trilingual specification for Issue #3148 (`belief-revision-and-evidence-retraction-protocol.md`) on PR #3234 targeting `release/2026-12-09` (`9d81638ecac5920e8da727368d603fe0273b8f14`).
 
 ## Session role / use case
 AI-assisted pure-architecture authoring, bilingual mirror alignment, atomic AID claim (`AID-2027-094`), and local validation. Does not claim independent review or Owner approval.
@@ -56,11 +56,11 @@ AI-assisted pure-architecture authoring, bilingual mirror alignment, atomic AID 
 implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 
 ## Actual AI input
-Task prompt snapshot: `14-ai-development/work-items/AID-2027-094/prompt-v1.md` (915 bytes; SHA-256 `a63a4fab9f5a8ec26bec7a007a37d66fbde4f78305cad2a1d2d5f1a898f8fec9`; blob `f930cd45b1de77e7484a35507900a52616709cdd`).
+Task prompt snapshot: `14-ai-development/work-items/AID-2027-094/prompt-v1.md` (915 bytes; SHA-256 `ddfb4c8f0994a2e672243b2283f836a9f8cd4c406fac4e220c225db0b11ff8ef`; blob `b36a9b046fca3a469120d0703e803bcba1cf2131`).
 
 ## AI-visible output
 - Added `02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `c88d85682e8bf76c5c42963133ec50e827fa924b`), `docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`, and `docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md`.
-- Claimed `AID-2027-094` via `scripts/ci/claim_work_item.py` bound to Issue #3148 and PR #3219.
+- Claimed `AID-2027-094` via `scripts/ci/claim_work_item.py` bound to Issue #3148 and PR #3234.
 - Added `14-ai-development/work-items/AID-2027-094/manifest.yaml`, `14-ai-development/work-items/AID-2027-094/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-094/session-evidence.md`.
 
 ## Verification boundary and authority
