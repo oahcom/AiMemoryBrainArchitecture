@@ -43,7 +43,7 @@ document_metadata:
 # SQLite Schema Versioning and Fail-Closed Migration Contract
 
 - Source: [Normative source specification](../../../10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
-- Source revision: 231fd48e1158093bf257252ff77cd49c4ee81335
+- Source revision: acdcf013ea6b353f29ff2b1817b63c1b8845b38c
 - Chinese counterpart: [SQLite Schema 显式版本演进与防自愈 Fail-Closed 迁移契约](../../zh-CN/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
 
 **Authority & Scope:** Pure-architecture normative specification under `10-storage-consistency/` closing Issue #3225 (superseding closed #3133), anchored strictly to `origin/release/2026-12-09` (`9d81638ecac5920e8da727368d603fe0273b8f14`). Orthogonal to A1 (#3220) cryptographic signature boundaries: a Schema Manifest SHA-256 Fingerprint validates structural integrity only and MUST NEVER substitute for cryptographic signatures. Rust crate implementations remain out of scope (`rust-impl-out-of-scope`).
@@ -69,6 +69,8 @@ document_metadata:
 ## 2. Deterministic Startup Gate, Gate-Before-DDL, and V0 Static Whitelist
 
 **`RestoreFenced` Admission State:** `RestoreFenced` is the fail-closed admission state for a database or migration scope whose schema, V0 whitelist, integrity, or recovery outcome is missing, invalid, or unverified. While this state is active, the affected scope MUST NOT serve protected reads or writes, publish data, or activate a restore. It is an admission/fencing state, not a `PRAGMA user_version` value or a `.migration_state.json` phase. It MUST NOT be cleared by automatic schema repair; release requires a separately authorized recovery decision and successful verification of the applicable schema manifest and database integrity. This contract does not transfer authority to clear the fence to the storage executor.
+
+**Mandatory SQLite foreign-key enforcement and validation:** Every SQLite connection MUST execute and verify `PRAGMA foreign_keys = ON` immediately after opening, for both migration and runtime connections; connection pools MUST enforce it on every newly created/reused connection before any transaction or statement. Every schema migration step MUST run `PRAGMA foreign_key_check` and require zero returned violations before committing that step, and MUST repeat the check during post-migration validation before `MigrationCommitted` or activation. If a table rebuild requires deferred constraint checking, deferred checks do not waive this requirement: `PRAGMA foreign_key_check` MUST pass with zero violations before COMMIT, while `PRAGMA foreign_keys = ON` remains enforced. Any violation or inability to establish enforcement MUST abort and roll back the migration fail-closed, retain `RestoreFenced` / unactivated state, and prohibit protected reads/writes or restore activation; no automatic repair or fence release is permitted.
 
 1. **Startup Gate Priority (`target_version = 1`):**
    - **Priority 1 (Future Version Reject):** `user_version > target_version` -> MUST immediately Fail-Closed and refuse open.
