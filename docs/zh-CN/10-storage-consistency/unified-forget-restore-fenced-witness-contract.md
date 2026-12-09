@@ -59,8 +59,8 @@ document_metadata:
 
 本文档是后端无关五域 Forget、五阶段 `RESTORE_FENCED` 恢复与独立防回滚 Witness 验证的单一权威契约，与 #3178（`five-domain-physical-consistency-and-lock-order.md`）、#3064、#3094、#3096、#3114、#3118、#3132 互补且绝不削弱既有约束。
 
-1. **权威划分**：Owner D 是 `ForgetOperationId`、`ForgetFenceCursor`、目标集摘要与单调 `FenceEpoch` 的唯一发行方；权限权威（I）拥有 `PermissionEpoch`。存储层仅持久化并强制执行上述值，不得自行铸造、降低、重解释或独立推进。参与者回执仅证明物理持久化，不代表逻辑 Forget 或全局策略完成。
-2. **封闭五域集合与锁顺序**：`DomainId` 恰好包含五个必需参与者（每项 `required = 1`）：`primary_canonical`（**D1**，后端无关逻辑主存储，包含逻辑子表面 **D1.b** `context_version_store`；Phase 1 映射至 `brain.sqlite` / `SqliteUnitOfWork`，Phase 2+ 映射至 PostgreSQL 或等价主库）、`fts5`（**D2**）、`vector_index`（**D3**）、`event_store`（**D4**）与 `external_carrier`（**D5**）。D1.b 不是第六个 DomainId、独立回执或独立锁序。缺少、重复或未知注册一律拒绝接纳。所有跨域加锁必须严格遵守 `D4 -> D1 -> D2 -> D3 -> D5`，禁止逆序加锁。
+1. **权威划分**：Owner D 是 `ForgetOperationId`、`ForgetFenceCursor`、目标集摘要与单调 `FenceEpoch` 的唯一发行方；权限权威（I）拥有 `PermissionEpoch`。存储层仅持久化并强制执行上述值，严禁（MUST NOT）自行铸造、降低、重解释或独立推进。参与者回执仅证明物理持久化，不代表逻辑 Forget 或全局策略完成。
+2. **封闭五域集合与锁顺序**：`DomainId` 恰好包含五个必需参与者（每项 `required = 1`）：`primary_canonical`（**D1**，后端无关逻辑主存储，包含逻辑子表面 **D1.b** `context_version_store`；Phase 1 映射至 `brain.sqlite` / `SqliteUnitOfWork`，Phase 2+ 映射至 PostgreSQL 或等价主库）、`fts5`（**D2**）、`vector_index`（**D3**）、`event_store`（**D4**）与 `external_carrier`（**D5**）。D1.b 不是第六个 DomainId、独立回执或独立锁序。缺少、重复或未知注册一律拒绝接纳。所有跨域加锁必须（MUST）严格遵守 `D4 -> D1 -> D2 -> D3 -> D5`，禁止逆序加锁。
 3. **端到端主链路（`Canonical Write → Context Build → Forget → Old-Backup Restore`）**：
    - *Canonical Write*：D4 接纳源事件，D1 以 D 发行之 `object_generation` 提交规范真相；D2/D3/D5 为派生投影或内容寻址载体，绝不覆盖 D1/D4。
    - *Context Build*：D1.b（`context_version_store`）将上下文头绑定到 D1 真相，并在最终提交/读取边界核验全局屏障与适用 D 围栏。
@@ -70,7 +70,7 @@ document_metadata:
 ## 2. 术语与身份标识
 
 - **IdempotencyToken**：限定于 `(tenant_scope, operation_kind, DomainId)` 的不透明令牌，绑定不可变规范请求摘要，严禁跨租户或跨操作复用。
-- **FenceScopeKey 与 FenceEpoch**：`fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)`（遵循 #3178）。`FenceEpoch`（`fence_generation`）由 D 发行并**严格在精确 `fence_scope_key` 内**单调；不同分区或不同目标 Scope 的代次相互独立，不得互相比较，也不得以提交游标、时间戳或权限 epoch 替代。
+- **FenceScopeKey 与 FenceEpoch**：`fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)`（遵循 #3178）。`FenceEpoch`（`fence_generation`）由 D 发行并**严格在精确 `fence_scope_key` 内**单调；不同分区或不同目标 Scope 的代次相互独立，严禁（MUST NOT）互相比较，也不得以提交游标、时间戳或权限 epoch 替代。
 - **RestoreId 与 CoordinatorEpoch**：`RestoreId` 标识一次恢复谱系（重试复用）；`CoordinatorEpoch` 为严格单调的协调器 fencing 令牌，故障切换时必须严格递增。
 - **ParticipantReceipt**：经持久化读回确认的回执，绑定 `DomainId`、操作/恢复 ID、请求摘要、`fence_generation`、`CoordinatorEpoch`、参与者本地持久化位置、处置结果与完整性摘要。
 - **Witness tuple**：`(tenant_scope, witness_epoch, fence_scope_key, fence_generation, state_digest)`。`witness_epoch` 在 Witness 自身的 `tenant_scope` 账本域内严格单调；`fence_generation` 严格按精确 `fence_scope_key` 单调；`state_digest` 承诺规范状态。
@@ -78,7 +78,7 @@ document_metadata:
 
 ## 3. 后端无关参与者 Port（`memory-storage`）
 
-`ForgetParticipant` 与 `RestoreParticipant` 是位于后端无关 `memory-storage` 边界的规范性抽象（具体适配器实现它们；`memory-storage` 不得依赖 `memory-storage-sqlite`、`memory-event-store-sqlite`、`rusqlite` 或适配器错误类型）。
+`ForgetParticipant` 与 `RestoreParticipant` 是位于后端无关 `memory-storage` 边界的规范性抽象（具体适配器实现它们；`memory-storage` 严禁（MUST NOT）依赖 `memory-storage-sqlite`、`memory-event-store-sqlite`、`rusqlite` 或适配器错误类型）。
 
 ```rust
 trait ForgetParticipant: Send + Sync {
@@ -104,11 +104,11 @@ trait RestoreParticipant: Send + Sync {
 1. 每次请求必须携带 `tenant_scope`、`DomainId`、`ForgetOperationId`/`RestoreId`、`IdempotencyToken`、规范版本化请求摘要、发行方认证证明、`fence_scope_key`/`fence_generation`、`CoordinatorEpoch` 与链路追踪 ID。本地挂钟时间仅用于诊断。
 2. 相同身份 + 相同摘要返回原始持久化回执；相同身份 + 摘要变更返回 `IDEMPOTENCY_CONFLICT`。`resolve_forget` / `resolve_restore` 严格只读，绝不新建操作或推进围栏。
 3. 参与者**仅在**持久化读回 intent/projection/receipt 后方可回报成功。超时、断连或丢失 ACK 均为 `PARTICIPANT_STATE_UNKNOWN`——**严禁**静默吞错、视为成功或视为中止。
-4. `activate_restore` 仅记录就绪，绝不得打开可见性。可见性**仅能**在持久化 `COMMIT`、五个激活回执、最终 Witness 验证以及持久化 `READY` + Witness seal 读回全部完成后，通过幂等 `release_restore_gate`（或等价持久化 `READY` 观测边界校验）释放。
+4. `activate_restore` 仅记录就绪，严禁（MUST NOT）打开可见性。可见性**仅能**在持久化 `COMMIT`、五个激活回执、最终 Witness 验证以及持久化 `READY` + Witness seal 读回全部完成后，通过幂等 `release_restore_gate`（或等价持久化 `READY` 观测边界校验）释放。
 
 ### 3.1 确定性错误分类与闭合失败转换
 
-后端错误字符串仅用于诊断，不得改变协调器状态机决策；所有失败必须确定性映射到闭合的 fail-closed 结果：
+后端错误字符串仅用于诊断，严禁（MUST NOT）改变协调器状态机决策；所有失败必须确定性映射到闭合的 fail-closed 结果：
 
 | 错误码 | 触发条件 | 强制协调器转换（零静默吞错） |
 |---|---|---|
@@ -123,19 +123,19 @@ trait RestoreParticipant: Send + Sync {
 
 单一持久化、线性一致的**全局准入屏障**同时统辖 D1–D5 的 Forget 与 Restore：
 - **唯一线性化权威与严格单调 `barrier_epoch`**：单一持久化、线性一致的屏障权威（Phase 1 Local-First 下与 D1 `primary_canonical` 共置于统一 `SqliteUnitOfWork`；Phase 2+ 分库部署下为 D1–D5 共同可达的单一协调器/D1 线性化控制面权威）持有唯一权威记录 `(barrier_state ∈ {DENY, OPEN}, barrier_epoch, operation_id, coordinator_epoch, state_digest)`，其中 `barrier_epoch` 严格单调递增。
-- **先于线性化建立与按操作专用的原子 CAS 释放**：`DENY` 必须在逻辑 Forget 或 Restore 线性化前持久化提交（推进 `barrier_epoch`），并持续生效直至全部五个参与者本地门均已持久化关闭并读回。全局 `DENY -> OPEN` 必须通过单次原子比较并交换（CAS）完成，严格将 `barrier_epoch` 递增 `+1`，并校验当前 `operation_id`、`barrier_epoch` 与 `CoordinatorEpoch`（竞争失败或过期 CAS 返回 `SERIALIZATION_CONFLICT` 并维持 `DENY`），且严格遵循以下两类之一的操作专属释放契约：
+- **先于线性化建立与按操作专用的原子 CAS 释放**：`DENY` 必须（MUST）在逻辑 Forget 或 Restore 线性化前持久化提交（推进 `barrier_epoch`），并持续生效直至全部五个参与者本地门均已持久化关闭并读回。全局 `DENY -> OPEN` 必须（MUST）通过单次原子比较并交换（CAS）完成，严格将 `barrier_epoch` 递增 `+1`，并校验当前 `operation_id`、`barrier_epoch` 与 `CoordinatorEpoch`（竞争失败或过期 CAS 返回 `SERIALIZATION_CONFLICT` 并维持 `DENY`），且严格遵循以下两类之一的操作专属释放契约：
   - **Restore 释放 CAS**：同时以当前 `CoordinatorEpoch`、持久化 `READY`、精确 Witness seal、全部五份持久化参与者 `release_restore_gate` 回执以及匹配的 `RestoreId`/`state_digest` 为前置条件。
   - **Restore 提交前中止 CAS** *（仅限阶段 1–3；阶段 4 持久化 `COMMIT` 后严禁使用）*：同时以当前 `CoordinatorEpoch`、匹配的 `RestoreId` 与当前 `barrier_epoch`、持久化提交前中止决策、全部五份持久化参与者安全中止证明（确认私有暂存已丢弃且原有线上映像完好）、Witness 一致性核验（确认无已提交更新元组）以及匹配的 `state_digest` 为前置条件（任何崩溃或未知回执均维持 `DENY` 并按同一 `RestoreId` 幂等恢复）。
   - **Forget 释放 CAS**：同时以当前 `CoordinatorEpoch`、匹配的 `ForgetOperationId` 与当前 `barrier_epoch`、持久化 D 签发 `(fence_scope_key, fence_generation)`、经持久化读回核验的全部五份参与者 `commit_forget` 回执以及匹配的 `state_digest` 为前置条件。
   - **Forget 决策前中止 CAS** *（仅限提交决策前；持久化 `commit_forget` 决策后严禁使用）*：同时以当前 `CoordinatorEpoch`、匹配的 `ForgetOperationId` 与当前 `barrier_epoch`、持久化决策前中止证明（确认零围栏提交且全部已 prepare 参与者已回滚或保持 fenced）以及匹配的 `state_digest` 为前置条件。
-- **线性化最终边界强校验（零陈旧 `OPEN`）**：D1（含 D1.b）–D5 的每条受保护读、写、搜索、导出、快照、投递、重建与发布路径，都必须在**最终可见性/提交边界**读取或同步核验线性化屏障权威及其当前 `barrier_epoch`（及适用围栏）；仅准入时检查、未经验证的本地缓存以及异步/最终一致副本严禁授权 `OPEN`。任何权威不可用、网络分区、状态不可读回或 `barrier_epoch` 失配一律 Fail-Closed 维持 `DENY`（`DEGRADED_FENCED`）。
-- **禁止静默释放**：任一参与者未确认关门即进入 `DEGRADED_FENCED`，按同身份有界重试并升级人工介入；超时或部分 ACK 绝不得释放屏障。
+- **线性化最终边界强校验（零陈旧 `OPEN`）**：D1（含 D1.b）–D5 的每条受保护读、写、搜索、导出、快照、投递、重建与发布路径，都必须（MUST）在**最终可见性/提交边界**读取或同步核验线性化屏障权威及其当前 `barrier_epoch`（及适用围栏）；仅准入时检查、未经验证的本地缓存以及异步/最终一致副本严禁（MUST NEVER）授权 `OPEN`。任何权威不可用、网络分区、状态不可读回或 `barrier_epoch` 失配一律 Fail-Closed 维持 `DENY`（`DEGRADED_FENCED`）。
+- **禁止静默释放**：任一参与者未确认关门即进入 `DEGRADED_FENCED`，按同身份有界重试并升级人工介入；超时或部分 ACK 严禁（MUST NEVER）释放屏障。
 
 **Forget 生命周期**：
 1. 校验发行方、规范请求与 D1–D5 注册；D 将围栏安装与生产者准入/发布串行化。
 2. 协调器持久化意图并向 D1–D5 分发 `prepare_forget`；各参与者持久化封闭可见性后返回 prepared 回执。
 3. 仅当全部五个 prepared 回执一致匹配 `(tenant_scope, ForgetOperationId, target_digest, fence_scope_key, fence_generation)`，协调器方持久化提交决策并向 D1–D5 分发 `commit_forget`（未知 ACK 通过 `resolve_forget` 解析）。
-4. 仅当全部五份持久化 `commit_forget` 回执均经读回核验后，协调器方可执行 **Forget 释放 CAS**（`DENY -> OPEN`，`barrier_epoch + 1`），绑定 `(CoordinatorEpoch, ForgetOperationId, 当前 barrier_epoch, D 签发围栏, 5 份持久化 commit 回执, state_digest)`。解除全局准入屏障仅恢复正常非遗忘业务流量；被遗忘对象在 D1–D5 全域仍永久受持久化 D 签发围栏抑制，严禁重新可见。Forget 释放 CAS 前崩溃一律维持 `DENY`（Fail-Closed），通过 `resolve_forget` 幂等前滚后再执行 CAS；任何过期 Forget CAS 或并发操作身份失配均返回 `SERIALIZATION_CONFLICT` 并维持 `DENY`。
+4. 仅当全部五份持久化 `commit_forget` 回执均经读回核验后，协调器方可执行 **Forget 释放 CAS**（`DENY -> OPEN`，`barrier_epoch + 1`），绑定 `(CoordinatorEpoch, ForgetOperationId, 当前 barrier_epoch, D 签发围栏, 5 份持久化 commit 回执, state_digest)`。解除全局准入屏障仅恢复正常非遗忘业务流量；被遗忘对象在 D1–D5 全域仍永久受持久化 D 签发围栏抑制，严禁（MUST NEVER）重新可见。Forget 释放 CAS 前崩溃一律维持 `DENY`（Fail-Closed），通过 `resolve_forget` 幂等前滚后再执行 CAS；任何过期 Forget CAS 或并发操作身份失配均返回 `SERIALIZATION_CONFLICT` 并维持 `DENY`。
 5. 提交决策前失败仅在可证明无围栏提交且已 prepare 参与者已回滚或保持 fenced 时方可中止（仅在取得持久化中止证明后，通过绑定同一 `ForgetOperationId`、`barrier_epoch` 与 `CoordinatorEpoch` 的原子中止 CAS 解除 `DENY`）；提交决策后失败**仅允许前滚**。可见性封闭后物理清理幂等推进，清理延迟绝不重新开放可见性。
 
 ## 5. 五阶段 `RESTORE_FENCED` 状态机
@@ -148,7 +148,7 @@ trait RestoreParticipant: Send + Sync {
 
 | 阶段 | 进入前提 | 必需动作（短本地事务；严禁跨 RPC 持有库锁） | 退出谓词（须持久化读回） |
 |---|---|---|---|
-| **1. `PHASE_1_FENCE_SNAPSHOT`** | 已认证 `RestoreRequest`；D1–D5 已注册；Witness 可达；无冲突 `RestoreId` | 持久化 `RestoreId` 与全局拒绝屏障；关闭全部五门（在 V3 OD-01/#3178 的 Phase 1 Local-First 中，同库于单文件 `brain.sqlite` 的 D4、D1 含 D1.b 与 D2 必须在外部 RPC 前通过统一 `SqliteUnitOfWork` 单一 `BEGIN IMMEDIATE` 事务原子提交屏障与闭门状态）；采集源快照 ID、权威水位、参与者 high-water 与先前 Witness tuple；密封阶段 1 摘要 | 五门持久化关闭；快照清单与阶段 1 Witness seal 读回一致 |
+| **1. `PHASE_1_FENCE_SNAPSHOT`** | 已认证 `RestoreRequest`；D1–D5 已注册；Witness 可达；无冲突 `RestoreId` | 持久化 `RestoreId` 与全局拒绝屏障；关闭全部五门（在 V3 OD-01/#3178 的 Phase 1 Local-First 中，同库于单文件 `brain.sqlite` 的 D4、D1 含 D1.b 与 D2 必须（MUST）在外部 RPC 前通过统一 `SqliteUnitOfWork` 单一 `BEGIN IMMEDIATE` 事务原子提交屏障与闭门状态）；采集源快照 ID、权威水位、参与者 high-water 与先前 Witness tuple；密封阶段 1 摘要 | 五门持久化关闭；快照清单与阶段 1 Witness seal 读回一致 |
 | **2. `PHASE_2_STAGE_VALIDATE`** | 阶段 1 回执与 Witness seal 已验证；五门保持关闭 | 私有暂存 D1–D5 恢复映像；校验 Schema、完整性、租户范围、跨域引用、事件/上下文谱系与水位边界 | 全部 5 份 stage 回执绑定同一 `RestoreId`/清单摘要；零暂存可见性；阶段 2 Witness 校验通过 |
 | **3. `PHASE_3_RECONCILE`** | 阶段 2 完成；D/I 权威可达；五门保持关闭 | 重放权威 D Forget 围栏/投影与 I `PermissionEpoch`；对账生产者屏障与规范水位；基于合资格行重建 D2/D3；清理/抑制不合格 D5 引用；拒绝围栏后派生 | 各域证明已应用水位 >= 权威要求；零账本缺口/未知态；全部 5 份对账回执匹配公共摘要 |
 | **4. `PHASE_4_COMMIT_PREPARED`** | 阶段 3 完成；Witness tuple 单调；当前 `CoordinatorEpoch` 有效 | 持久化单一协调器 `COMMIT` 决策；在 Witness 密封 commit-intent tuple；在五门保持关闭下向 D1–D5 分发幂等 `commit_prepared_restore` | 持久化 `COMMIT` 决策、Witness seal 与全部 5 份 commit-prepared 回执读回并绑定同一 `RestoreId`、`CoordinatorEpoch` 与摘要 |
@@ -160,7 +160,7 @@ trait RestoreParticipant: Send + Sync {
 - **提交分界点**：持久化 `COMMIT` 前（阶段 1–3），经证明的安全中止须清理私有暂存并保留原线上映像，且**仅能**在全部五份持久化安全中止证明与 Witness 一致性核验通过后，经 §4 **Restore 提交前中止 CAS**（`DENY -> OPEN`，`barrier_epoch + 1`）退回 `IDLE`（任何崩溃或未知回执均维持 `DENY` 并进入闭门恢复）；持久化 `COMMIT` 后（阶段 4–5）**仅允许前滚**，禁止中止或回退旧映像。
 - **`DEGRADED_FENCED`（可重试故障态）**：任一非终态遇可用性或未知结果时进入。保持全门关闭；仅在通过持久化回执与 Witness 读回重新证明全部谓词后，以相同 `RestoreId` 与严格更大的 `CoordinatorEpoch` 从原中断阶段幂等恢复。未受影响租户范围仅在隔离显式、持久且独立验证防泄漏时方可继续。
 - **`ABORTED_ROLLBACK_DETECTED`（终态故障）**：任一阶段检测到 Witness 回滚/分叉、签名无效、摘要失配或权威回退时进入。对该 `RestoreId` 为终态；禁止自动重试、本地备份覆盖或时钟比较释放，必须经人工取证审查并签发新 `RestoreId` 与严格更新的 Witness tuple。
-- **严格 `READY` 序与全局原子可见性**：持久化 `READY` + Witness seal 必须严格**先于**任何 `release_restore_gate` 指令完成读回；且在**全部 5 份**参与者门释放回执持久化读回并由线性化屏障权威提交原子 CAS（`barrier_epoch + 1`）翻转单一全局准入屏障（`DENY -> OPEN`，条件绑定 `(CoordinatorEpoch, READY, Witness seal, 全部 5 份释放回执, RestoreId, state_digest)`）前，外部读写/查询必须持续保持拒绝（任一参与者单独释放或陈旧缓存 `OPEN` 绝不得提前暴露局部跨域状态）。若在 `READY`、部分门释放与屏障 CAS 之间崩溃，全局屏障保持 `DENY`（Fail-Closed），恢复仅重放剩余幂等门释放并在五域齐备后执行原子 CAS。
+- **严格 `READY` 序与全局原子可见性**：持久化 `READY` + Witness seal 必须（MUST）严格**先于**任何 `release_restore_gate` 指令完成读回；且在**全部 5 份**参与者门释放回执持久化读回并由线性化屏障权威提交原子 CAS（`barrier_epoch + 1`）翻转单一全局准入屏障（`DENY -> OPEN`，条件绑定 `(CoordinatorEpoch, READY, Witness seal, 全部 5 份释放回执, RestoreId, state_digest)`）前，外部读写/查询必须（MUST）持续保持拒绝（任一参与者单独释放或陈旧缓存 `OPEN` 绝不得提前暴露局部跨域状态）。若在 `READY`、部分门释放与屏障 CAS 之间崩溃，全局屏障保持 `DENY`（Fail-Closed），恢复仅重放剩余幂等门释放并在五域齐备后执行原子 CAS。
 
 ## 6. 五域专属门禁增量要求（D1–D5）
 
@@ -168,9 +168,9 @@ trait RestoreParticipant: Send + Sync {
 
 | 域 | 权威角色 | 专属 Forget 与恢复门增量要求 |
 |---|---|---|
-| **D1 `primary_canonical`** *（含 D1.b `context_version_store`；Phase 1 适配器 `brain.sqlite`，Phase 2+ PostgreSQL/等价主库）* | 规范主真相、操作账本及 D1.b 上下文版本/头/pinned-truth 引用 | 暂存前关闭读/写/查询/快照/导出；校验 D 围栏代次、提交游标与 `PermissionEpoch`；拒绝低于权威/Witness 水位的候选；统一 D1 投影覆盖历史 `context_forget_fences`（历史状态不得降低围栏）；在 Phase 1 Local-First（V3 OD-01/#3178）中，D1（含 D1.b）必须与同库 D4、D2 共同在统一 `SqliteUnitOfWork`（`BEGIN IMMEDIATE`）内原子完成阶段 1 屏障/闭门持久化，且严禁跨 RPC 持有库锁。 |
+| **D1 `primary_canonical`** *（含 D1.b `context_version_store`；Phase 1 适配器 `brain.sqlite`，Phase 2+ PostgreSQL/等价主库）* | 规范主真相、操作账本及 D1.b 上下文版本/头/pinned-truth 引用 | 暂存前关闭读/写/查询/快照/导出；校验 D 围栏代次、提交游标与 `PermissionEpoch`；拒绝低于权威/Witness 水位的候选；统一 D1 投影覆盖历史 `context_forget_fences`（历史状态不得降低围栏）；在 Phase 1 Local-First（V3 OD-01/#3178）中，D1（含 D1.b）必须（MUST）与同库 D4、D2 共同在统一 `SqliteUnitOfWork`（`BEGIN IMMEDIATE`）内原子完成阶段 1 屏障/闭门持久化，且严禁跨 RPC 持有库锁。 |
 | **D2 `fts5`** | 派生全文索引（非权威） | 封闭搜索/导出/重建；对照 D1 快照核验暂存索引或仅基于 Forget/权限对账后合资格行重建；READY 与门释放前禁止发布。 |
-| **D3 `vector_index`** | 派生向量与水位（非权威） | 持久化 `restore_gate_state` 在门关闭、过期、未知或失配时，必须在开启写事务前拒绝 `begin_write`，在读取向量/返回命中前拒绝 `search`，并拦截批量导入、压缩、重建与水位推进。 |
+| **D3 `vector_index`** | 派生向量与水位（非权威） | 持久化 `restore_gate_state` 在门关闭、过期、未知或失配时，必须（MUST）在开启写事务前拒绝 `begin_write`，在读取向量/返回命中前拒绝 `search`，并拦截批量导入、压缩、重建与水位推进。 |
 | **D4 `event_store`** | 权威事件接纳与 Forget 投影 | 封闭载荷读取、事件接纳、outbox 重放与重建；将 `authoritative_forget_projections` 与 `authoritative_target_fences` 统一绑定到协调器身份；拒绝空/未绑定投影、缺口、未知结果与围栏后派生。 |
 | **D5 `external_carrier`** | 内容寻址外部对象、备份与清单（对象存在不构成权威） | 隔离暂存清单/对象；阶段 3 对账完整引用图；幂等抑制并物理清理已遗忘、过期、撤销或孤儿对象及全部可达引用；绝不以对象存在推断有效性或成功。 |
 
@@ -178,14 +178,14 @@ trait RestoreParticipant: Send + Sync {
 
 ### 7.1 故障域隔离、单调性命名空间键与 Port
 
-`AntiRollbackWitness` 必须位于独立故障域（独立信任根、凭据与持久化单调存储——绝不得仅存放在可与 D1–D5 一并回滚的数据库、备份、快照、卷或云控制面中）。
+`AntiRollbackWitness` 必须（MUST）位于独立故障域（独立信任根、凭据与持久化单调存储——绝不得仅存放在可与 D1–D5 一并回滚的数据库、备份、快照、卷或云控制面中）。
 
 - **分离单调性命名空间（与 #3178 对齐）**：
-  - `witness_epoch`：Witness 自身 `tenant_scope` 账本域内的无符号严格单调计数器（独立于 D 的围栏代次）。每个新接受的 tuple 在 `tenant_scope` 内必须具有严格更大的 `witness_epoch`。
-  - `fence_generation`：**严格**限定于精确 `fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)` 的无符号单调计数器。新 tuple 必须满足 `fence_generation >= last_accepted[fence_scope_key]`。同一租户内 Partition A / Scope X 已记录的更高 `fence_generation`，绝不得导致 Partition B / Scope Y 上合法的较低 `fence_generation` 被误判为回滚。
+  - `witness_epoch`：Witness 自身 `tenant_scope` 账本域内的无符号严格单调计数器（独立于 D 的围栏代次）。每个新接受的 tuple 在 `tenant_scope` 内必须（MUST）具有严格更大的 `witness_epoch`。
+  - `fence_generation`：**严格**限定于精确 `fence_scope_key = (TenantId, PartitionId, ForgetTargetScopeDigest)` 的无符号单调计数器。新 tuple 必须（MUST）满足 `fence_generation >= last_accepted[fence_scope_key]`。同一租户内 Partition A / Scope X 已记录的更高 `fence_generation`，严禁（MUST NOT）导致 Partition B / Scope Y 上合法的较低 `fence_generation` 被误判为回滚。
   - 相同 `(witness_epoch, fence_scope_key, fence_generation)` **仅**在精确幂等重放（相同操作 ID、tuple 与 `state_digest`）时接受。任何回退、摘要变更、分叉、nonce 重复且 payload 变更或 MAC/签名无效均 fail-closed（`ABORTED_ROLLBACK_DETECTED`）。
-  - `seal`、`verify` 与崩溃恢复读回必须使用完全一致的 `(tenant_scope, fence_scope_key)` 键。
-- **密码学绑定**：每个 `seal` 与 `verify` 证明必须对规范字节签名/MAC，绑定 `(d_authority_ledger_id, namespace_or_partition_id, forget_target_scope_digest, d_checkpoint_id, d_checkpoint_digest, witness_profile_id)` 及操作 ID、`CoordinatorEpoch`、`witness_epoch`、`fence_scope_key`、`fence_generation` 与域分离 `state_digest`（承诺 D1–D5 回执摘要、清单、权威水位、`PermissionEpoch`、阶段、先前 tuple 与状态根）。跨账本、跨分区、跨目标 Scope、跨 checkpoint、改摘要或跨 profile 替换即使签名有效也必须拒绝。密钥轮换单调并保留未过期证明校验能力；私钥永不进入回执或日志。
+  - `seal`、`verify` 与崩溃恢复读回必须（MUST）使用完全一致的 `(tenant_scope, fence_scope_key)` 键。
+- **密码学绑定**：每个 `seal` 与 `verify` 证明必须（MUST）对规范字节签名/MAC，绑定 `(d_authority_ledger_id, namespace_or_partition_id, forget_target_scope_digest, d_checkpoint_id, d_checkpoint_digest, witness_profile_id)` 及操作 ID、`CoordinatorEpoch`、`witness_epoch`、`fence_scope_key`、`fence_generation` 与域分离 `state_digest`（承诺 D1–D5 回执摘要、清单、权威水位、`PermissionEpoch`、阶段、先前 tuple 与状态根）。跨账本、跨分区、跨目标 Scope、跨 checkpoint、改摘要或跨 profile 替换即使签名有效也必须（MUST）拒绝。密钥轮换单调并保留未过期证明校验能力；私钥永不进入回执或日志。
 
 ```rust
 trait AntiRollbackWitness: Send + Sync {
@@ -215,7 +215,7 @@ trait AntiRollbackWitness: Send + Sync {
 
 1. 围栏安装与生产者准入及最终发布串行化；所有重试、DLQ 重放与重建必须保留原始谱系身份并重新核验当前围栏与 `PermissionEpoch`。
 2. 结构化、租户脱敏的仅追加证据记录操作/恢复 ID、`DomainId`、阶段、`CoordinatorEpoch`、`fence_scope_key`、`fence_generation`、处置结果、回执摘要、`witness_epoch`、`state_digest`、转换结果与有界错误码（严禁记录原始载荷、密钥、凭据或敏感目标内容）。
-3. 指标明确区分参与者不可用、Witness 不可用、完整性失败、权威过期、未知结果、degraded-fenced 时长与回滚检测。监控看板绝不得将低错误率或超时流逝解释为开门许可。
+3. 指标明确区分参与者不可用、Witness 不可用、完整性失败、权威过期、未知结果、degraded-fenced 时长与回滚检测。监控看板严禁（MUST NEVER）将低错误率或超时流逝解释为开门许可。
 
 ## 9. 一致性与崩溃注入验收矩阵（未来实现门禁）
 
