@@ -1,3 +1,51 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: "ai-development"
+  role: "normative-standard"
+  lifecycle:
+    approval:
+      decision_status: "Under-Review"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "No approval is claimed for this revision; normative review is pending."
+    usage_status: "Active"
+    modification_status: "Modified"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Canonical"
+    canonical_scope: "Gemini L0 Orchestrator Contract v1 — English canonical normative contract"
+    canonical_scope_id: "ai-development/gemini-l0-orchestrator-contract-v1"
+    canonical_scope_keywords:
+      - "gemini-l0-orchestrator-contract-v1"
+      - "gemini l0 orchestrator contract"
+      - "english"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+    mirrors: []
+---
+
 # Gemini L0 Orchestrator Contract v1
 
 - Prompt ID: GEMINI-L0-ORCHESTRATOR-001

@@ -5,7 +5,7 @@ document_metadata:
   role: "normative-standard"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "Repository Owner (@oahcom) — Architecture Governance"
       decision_date: "2026-12-09"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "56b265ac38e8c22d70f2df6d19510bf6e508477fb899d7010b64ffd3f85bb927"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #3107 Owner Ratification — https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3107#issuecomment-7533570737"
         - "PR #2791 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2791"
@@ -21,11 +21,11 @@ document_metadata:
         - "PR #3033 — https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3033"
       revocation: null
     evidence_verification:
-      verification_status: "Verified"
+      verification_status: "Unverified"
       last_verified_date: "2026-12-09"
-      last_verification_note: "Owner ratification recorded in Issue #3107#issuecomment-7533570737; DM-10 body hash verified against unchanged document body."
+      last_verification_note: "Historical owner ratification in Issue #3107#issuecomment-7533570737 remains recorded for the prior approved body. The current body is modified in PR #3157; approval is not applicable to this version, which remains unverified pending reapproval."
     usage_status: "Active"
-    modification_status: "Unchanged"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null

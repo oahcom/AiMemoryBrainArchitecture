@@ -274,8 +274,6 @@ categorized_scopes:
   prompt-snapshot:
     baseline:
       - "14-ai-development/prompts/global/chatgpt-session-contract-v1.md"
-      - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
-      - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
       - "14-ai-development/prompts/global/independent-reviewer-session-v1.md"
       - "14-ai-development/prompts/owners/2026-11-22-d4-publication-authority-adapter.md"
       - "14-ai-development/prompts/owners/A/owner-session-v1.md"
