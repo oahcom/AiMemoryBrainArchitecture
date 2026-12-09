@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：SYS-QA-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-quality-attributes.md)
-- 源版本： 8eb1cf5d095492c26cbe3dbfd42ce65cbc67354b
+- 源版本： 014e747bac9283e691a1d0209a3a54f55bf73579
 - 对应英文：[System Quality Attributes](../../en/01-system-architecture/system-quality-attributes.md)
 - 状态：质量优先级和测量原则为 DECIDED；架构策略为 CANDIDATE；量化目标为 TO_VALIDATE
 

@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: SYS-QA-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-quality-attributes.md)
-- Source revision: 8eb1cf5d095492c26cbe3dbfd42ce65cbc67354b
+- Source revision: 014e747bac9283e691a1d0209a3a54f55bf73579
 - Chinese counterpart: [系统质量属性](../../zh-CN/01-system-architecture/system-quality-attributes.md)
 - Status: DECIDED quality priorities and measurement principles; CANDIDATE architectural tactics; TO_VALIDATE quantitative targets
 

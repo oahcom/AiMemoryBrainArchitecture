@@ -145,6 +145,11 @@ ExecutionEvidenceRef {
   evidence_event_ref: TypedObjectRef
   evidence_span: CanonicalSourceSpan
   evidence_source_kind: tool_receipt | environment_observation | signed_attestation
+  matched_action_id: OpaqueId              // canonical action/predicate identifier matching the candidate
+  matched_target_ref: OpaqueId             // normalized target/object entity matching the candidate
+  execution_actor_ref: OpaqueId            // authorized principal/tool executor identity
+  completion_status: succeeded | failed | partial
+  executed_at_utc: Instant                 // execution timestamp for causal ordering validation
 }
 
 MetaEventWrapper {
@@ -157,7 +162,7 @@ MetaEventWrapper {
 
 **Plan-to-Outcome Non-Promotion Admission Rule (`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`):**
 
-- A plan, intention, prediction, attempt, hypothetical, or proposed action (`modality` in `{planned, intended, predicted, attempted, hypothetical, questioned, quoted}`, `factuality_tag` in `{prospective_plan, intention, prediction, proposed_action, hypothetical, counterfactual}`, or `memory_class_hint == prospective_plan`) **MUST NOT** be promoted to `factuality_tag: actual_outcome` or emitted as a completed outcome/fact without a valid, resolved, digest-verified `execution_evidence_ref` whose `CanonicalSourceSpan` independently attests to execution completion.
+- A plan, intention, prediction, attempt, hypothetical, or proposed action (`modality` in `{planned, intended, predicted, attempted, hypothetical, questioned, quoted}`, `factuality_tag` in `{prospective_plan, intention, prediction, proposed_action, hypothetical, counterfactual}`, or `memory_class_hint == prospective_plan`) **MUST NOT** be promoted to `factuality_tag: actual_outcome` or emitted as a completed outcome/fact without a valid, resolved, digest-verified `execution_evidence_ref` satisfying **all** six mechanical binding predicates: (1) `evidence_span` passes `CanonicalSourceSpan` digest/bounds validation and is not expired or forgotten, (2) `scope_refs` and `environment_scope_ref` match the candidate proposition exactly, (3) `matched_action_id` and `matched_target_ref` deterministically match the candidate's normalized predicate/action and target/subject-object identity (preventing an unrelated execution receipt from promoting a different proposed action), (4) `execution_actor_ref` is an authorized executor for the action class, (5) `completion_status == succeeded`, and (6) causal temporal ordering holds (`executed_at_utc >= plan_anchor_time_utc` when a plan anchor timestamp exists).
 - Absence, `null`, expired/forgotten, scope-mismatched, or unresolved `execution_evidence_ref` is strictly **non-evidence** and **MUST NOT** be promoted by `extraction_confidence`, narrative context, repetition, or `discourse_owner` self-assertion.
 - When a speech act wraps an inner clause (for example, reported speech, planning statement, tool proposal, or quotation), `meta_event_wrapper` **MUST** preserve the outer wrapper so the inner clause cannot be unwrapped into a standalone completed outcome.
 - Stage `I` deterministic validation enforces this rule fail-closed: any model-assisted or rule proposal violating non-promotion **MUST** be rejected (or downgraded to its prospective/non-outcome class) with structured error `PLAN_TO_OUTCOME_PROMOTION_REJECTED` and recorded in `false_outcome_promotion_blocked_count`.
@@ -209,11 +214,11 @@ SourceLocator =
 1. **Canonicalization:** `CanonicalSourceSpan` serializes deterministically (sorted keys, UTF-8, lowercase 64-hex SHA-256 digests, finite IEEE-754 numbers with no `NaN`, `Infinity`, or `-0.0`) so identical spans produce identical span digests.
 2. **Digest binding:** `root_source_digest` **MUST** match the immutable Event/ContentRef root digest from trusted ingress metadata. Every `derived_artifact_refs[i]` **MUST** carry a valid SHA-256 `artifact_digest` and chain `parent_digest` back to `root_source_digest` (or a preceding entry in `derived_artifact_refs`).
 3. **Closed four-variant locator bounds:**
-   - `Text`: `byte_start < byte_end <= source_byte_len`; offsets **MUST** land on valid UTF-8 scalar boundaries; optional `char_start < char_end` and `line_start <= line_end` must remain consistent with the byte range.
+   - `Text`: `byte_start < byte_end <= source_byte_len`; offsets **MUST** land on valid UTF-8 scalar boundaries; optional pairs `(char_start, char_end)` and `(line_start, line_end)` follow strict **both-or-neither** presence with `char_start < char_end` and `line_start <= line_end` consistent with the byte range.
    - `Image`: `width_px > 0`, `height_px > 0`, `w > 0`, `h > 0`, all finite; for `pixel`, `0 <= x`, `0 <= y`, `x + w <= width_px`, `y + h <= height_px`; for `normalized_0_1`, `0.0 <= x, y`, `x + w <= 1.0`, `y + h <= 1.0`.
-   - `Media`: `start_ms < end_ms <= duration_ms`, non-empty `track_id`, and optional `frame_start < frame_end`.
-   - `Stream`: non-empty `stream_id` and `partition_key`, `seq_start <= seq_end`, optional `event_time_start_utc <= event_time_end_utc`, and valid SHA-256 `chunk_digest` matching the immutable stream segment.
-   - Any locator variant outside `{Text, Image, Media, Stream}` **MUST** be rejected.
+   - `Media`: `start_ms < end_ms <= duration_ms`, non-empty `track_id`, and optional `(frame_start, frame_end)` follows strict **both-or-neither** presence with `frame_start < frame_end`.
+   - `Stream`: non-empty `stream_id` and `partition_key`, inclusive sequence bounds `seq_start <= seq_end` (`seq_start == seq_end` denotes a valid single-event locator), optional `(event_time_start_utc, event_time_end_utc)` follows strict **both-or-neither** presence with `event_time_start_utc <= event_time_end_utc`, and valid SHA-256 `chunk_digest` matching the immutable stream segment.
+   - Partial presence of any optional bound pair or any locator variant outside `{Text, Image, Media, Stream}` **MUST** fail closed with `SPAN_LOCATOR_INVALID`.
 4. **Derivative provenance and Forget linkage:** Derived artifacts (OCR text, ASR transcripts, extracted frames, normalized chunks) **MUST NOT** replace root source bytes; each derivative inherits `forget_cascade_key` so D/I Forget Fence and erasure cascades deterministically locate and suppress/purge dependent spans without re-reading erased payloads.
 5. **Fail-closed behavior:** Unresolvable `root_source_digest`, root or derivative digest mismatch, broken derivative chain, missing/empty `forget_cascade_key`, unknown locator variant, or out-of-bounds/malformed locator **MUST** fail closed in Stage `I` with deterministic error codes (`SPAN_SOURCE_UNRESOLVABLE`, `SPAN_DIGEST_MISMATCH`, `SPAN_DERIVATIVE_CHAIN_BROKEN`, `SPAN_FORGET_KEY_MISSING`, `SPAN_LOCATOR_INVALID`, `SPAN_LOCATOR_OUT_OF_BOUNDS`). Affected proposals are discarded and never advance to `Normalized Candidate IR`.
 
@@ -225,18 +230,23 @@ flowchart TD
  B --> C[Deterministic Parse]
  C --> D[Modality & Trust Classification]
  D --> E[Tier 0: Deterministic Rule Extraction]
- E --> F{Coverage / Ambiguity}
- F -->|sufficient| I[Deterministic Schema / Span / Scope / No-Promotion Validation]
- F -->|insufficient / ambiguous| G[Model-Assisted Path: Tier 1 CPU <=205M -> Tier 2 Batched Constrained GPU]
- G -->|model output| I
- G -->|timeout / budget / S3_DETERMINISTIC_SAFE| H[Partial IR + explicit unresolved fields]
+ E --> F{Tier 0 Coverage / Ambiguity}
+ F -->|sufficient| I[Stage I: Deterministic Schema / Span / Scope / No-Promotion Validation]
+ F -->|insufficient / ambiguous| T1[Tier 1: Local CPU Encoder <=205M]
+ T1 -->|resolved| I
+ T1 -->|still insufficient / ambiguous| G2{GPU State Permits Tier 2?}
+ T1 -->|S3_DETERMINISTIC_SAFE / budget / timeout| H[Partial IR + explicit unresolved fields]
+ G2 -->|S0_NORMAL or S1_BATCH_THROTTLED| T2[Tier 2: Batched GPU Constrained Decoding]
+ G2 -->|S2_CPU_TIER1_ONLY or S3_DETERMINISTIC_SAFE| H
+ T2 -->|model output| I
+ T2 -->|timeout / budget| H
  H --> I
  I -->|pass| J[Normalized Candidate IR]
  I -->|fail-closed reject| R[Quarantined / Rejected Proposal + Error Receipt]
  J --> K[Evidence/Provenance derivation (cross-cutting)]
 ~~~
 
-**Normative routing invariant:** A `sufficient` candidate from Tier 0 **MUST** route directly to Stage `I` deterministic validation without invoking model inference. An `insufficient` or `ambiguous` candidate routes through the ordered model-assisted path (`Tier 1 -> Tier 2`, subject to the active GPU degradation state) and **MUST** return to Stage `I` deterministic validation; no path may bypass Stage `I`.
+**Normative routing invariant:** A `sufficient` candidate from Tier 0 **MUST** route directly to Stage `I` deterministic validation without invoking model inference. An `insufficient` or `ambiguous` candidate enters Tier 1 (CPU `<= 205M` params); if Tier 1 resolves coverage/ambiguity, it routes directly to Stage `I` and **skips Tier 2**. Only when Tier 1 remains `insufficient` or `ambiguous` AND the GPU degradation state permits Tier 2 (`S0_NORMAL` or priority-gated `S1_BATCH_THROTTLED`) does the candidate escalate to Tier 2, after which its output **MUST** converge on Stage `I`. Under degradation, timeout, or budget exhaustion, Partial IR with explicit `unresolved_fields` (`H`) also converges on Stage `I`. No path may bypass Stage `I`.
 
 ### 7.1 Ordered extraction tiers
 
@@ -333,9 +343,11 @@ Errors include unsupported modality/content type, invalid span, scope mismatch, 
 
 ### 16.1 Falsifiable acceptance / CI gates
 
-- **GATE-COMP-01 — Plan/outcome non-promotion (`AF-04-PLAN-NO-PROMOTE`):** Bound explicitly to the adversarial suite `AF-04-PLAN-NO-PROMOTE`. Proves that plans, intentions, predictions, attempts, hypotheticals, and proposed actions (including wrapped speech acts and high model confidence) never become `actual_outcome` / completed facts when `execution_evidence_ref` is absent, `null`, mismatched, or unresolved (`I-01, I-03, I-20, I-22`).
-- **GATE-COMP-02 — Routing and degradation (`QA-05a/b/c`):** Graph and contract tests prove the corrected §7 routing (`sufficient -> Stage I`; `insufficient/ambiguous -> Tier 1 -> Tier 2 -> Stage I`; zero Stage `I` bypass), ordered `Tier 0 -> Tier 1 (CPU <=205M) -> Tier 2 (batched constrained GPU)` progression, all four frozen degradation states (`S0_NORMAL`, `S1_BATCH_THROTTLED`, `S2_CPU_TIER1_ONLY`, `S3_DETERMINISTIC_SAFE`) with hysteresis and telemetry, and `QA-05a/b/c` envelope enforcement across `HW-LOCAL-12G`, `HW-LOCAL-16G`, and `HW-LOCAL-UMA-24G` (`I-15, I-23, I-24, QA-05`).
-- **GATE-COMP-03 — Source span integrity:** Schema and property tests round-trip all four `CanonicalSourceSpan` locator variants (`Text`, `Image`, `Media`, `Stream`), verify SHA-256 `root_source_digest` binding, `derived_artifact_refs` lineage, `forget_cascade_key` presence, invalid/out-of-bounds/unknown locator rejection, and deterministic fail-closed error on digest mismatch (`I-05, I-15, I-22`).
+**Gate Status:** `CONTRACT_FROZEN / IMPLEMENTATION_PENDING` (pure-architecture specification contract under Issue #3199; executable Rust/CI test harnesses in `crates/**` and `scripts/ci/**` are explicitly out of scope for this specification milestone and tracked for implementation wiring alongside Issue #3202 `AF-04`).
+
+- **GATE-COMP-01 — Plan/outcome non-promotion (`AF-04-PLAN-NO-PROMOTE`):** Bound explicitly to the adversarial suite `AF-04-PLAN-NO-PROMOTE`. Proves that plans, intentions, predictions, attempts, hypotheticals, and proposed actions (including wrapped speech acts, unrelated execution receipts for a different action/target, and high model confidence) never become `actual_outcome` / completed facts when `execution_evidence_ref` is absent, `null`, mismatched on action/target/scope/actor/temporal order, non-`succeeded`, or unresolved (`I-01, I-03, I-20, I-22`).
+- **GATE-COMP-02 — Routing and degradation (`QA-05a/b/c`):** Graph and contract tests prove the corrected §7 routing (`Tier 0 sufficient -> Stage I`; `insufficient/ambiguous -> Tier 1 -> Stage I` when resolved, escalating to `Tier 2 -> Stage I` only when Tier 1 remains insufficient/ambiguous and GPU state permits; `H -> Stage I` on fallback; zero Stage `I` bypass), ordered `Tier 0 -> Tier 1 (CPU <=205M) -> Tier 2 (batched constrained GPU)` progression, all four frozen degradation states (`S0_NORMAL`, `S1_BATCH_THROTTLED`, `S2_CPU_TIER1_ONLY`, `S3_DETERMINISTIC_SAFE`) with hysteresis and telemetry, and `QA-05a/b/c` envelope enforcement across `HW-LOCAL-12G`, `HW-LOCAL-16G`, and `HW-LOCAL-UMA-24G` (`I-15, I-23, I-24, QA-05`).
+- **GATE-COMP-03 — Source span integrity:** Schema and property tests round-trip all four `CanonicalSourceSpan` locator variants (`Text`, `Image`, `Media`, `Stream`), verify SHA-256 `root_source_digest` binding, `derived_artifact_refs` lineage, `forget_cascade_key` presence, both-or-neither optional bound pairs, inclusive single-event `Stream` bounds, invalid/out-of-bounds/unknown locator rejection, and deterministic fail-closed error on digest mismatch (`I-05, I-15, I-22`).
 
 ## 17. Dependencies
 
