@@ -254,7 +254,7 @@ Environment Scope 字段：environment_scope_id、environment_kind、environment
 
 - **DECIDED：** Claim 身份语义已确定：每个 Claim 具有稳定的 `ClaimRef`；每个 `ClaimRevision` 均不可变且具有独立的 `ClaimRevisionRef`；仅当修订引用同一稳定 `ClaimRef` 时才属于同一 Claim，任何变更均创建新修订且不改变跨版本 Claim 身份。`ClaimRef` 与 `ClaimRevisionRef` 的关系以及 DOMAIN-MODEL-001 §2.4 中的身份分类均与 Phase-1 Domain Model Freeze §7 一致，状态为 DECIDED。**OPEN/CANDIDATE：** 仅标识符生成算法和 ID 编码格式仍可保持未决；该实现选择 MUST NOT 改变、削弱或重新打开已决的 Claim 身份语义。
 - **OPEN：** ID 策略和时间戳精度。
-- **OPEN：** 可扩展词汇表注册机制的精确定义。
+- **DECIDED（COG-20261209-02）：** 两层 SemVer 关系词表（`aimba.core.rel/*` Core Kernel + `ext.<org>.<pack>/*` Extension Registry）、不可变注册身份、固定快照解析及 Fail-Closed 写入拒绝契约已在 `docs/zh-CN/02-domain-model/relationships-and-provenance.md` §2.1 与 §11 冻结。**OPEN（仅限实现层）：** 注册表后端存储与传输机制仍为实现层选择，MUST NOT 重新打开已冻结的领域词表契约。
 - **CANDIDATE：** 类型化引用采用 object_type + object_id + 可选 version_id 结构。
 - **TO_VALIDATE：** 高扇出情况下 Schema 和 Provenance 性能。
 
