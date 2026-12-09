@@ -59,7 +59,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 Task prompt snapshot: `14-ai-development/work-items/AID-2027-097/prompt-v1.md` (915 bytes; SHA-256 `4633d43e0b936b06a14dceedc3af4da32f91d43a9e0e750bef634808cd91bced`; blob `0c2e4ced9330a0e422d514fb62e4141df2535582`).
 
 ## Base and source revision reconciliation
-Initial `base_commit_sha`: `178efb98264ac864c4cb67746271d8e4dc770a16`. Intermediate PR base: `3bb398e6f0df16377dda100061e5544ecfb274d5`, merged by `7576bdf2e76cc77d539459d27fb859987c20611b`. Current PR base: `release/2026-12-09` at `29c41b79b6413677d543c0353a44ee82edd9c303`, merged by `310d7145945dee02e5a83253abae029254bf0371`; the checked-out branch is 0 commits behind it.
+Initial `base_commit_sha`: `178efb98264ac864c4cb67746271d8e4dc770a16`. Intermediate PR base: `3bb398e6f0df16377dda100061e5544ecfb274d5`, merged by `7576bdf2e76cc77d539459d27fb859987c20611b`. Current PR base: `release/2026-12-09` at `29c41b79b6413677d543c0353a44ee82edd9c303`, merged by the published Release-sync merge commit `0c62447087d3de519bcf5af2832a5ea654698fcc`; the checked-out branch is 0 commits behind it.
 Latest Root protocol blob after the final Root edit: `90e392b2eb9657eee6f9f405f23f26d4a80abb5b` (`git hash-object`); EN and ZH-CN `Source revision` / `源版本` are pinned to this exact blob. The earlier `5a0edf8a5dd74973f0806bca1aabe7f2cde53365` entry below is the initial authoring blob, not the current revision.
 
 ## AI-visible output
