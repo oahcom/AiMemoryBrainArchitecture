@@ -78,6 +78,24 @@ AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) 
 
 验证器 MUST 校验精确 framing 长度、domain separator、header 算法/密钥标识、规范 payload 字节、签名算法、签名者信任、audience、principal、tenant、action、scope digest、nonce、时间边界和全部三个权威维度。影响授权的未知字段必须拒绝，除非版本化 schema 明确定义其语义。
 
+### 2.1 双权威独立签名线协议组合
+
+Owner D（Memory Brain，负责 `d_fence_generation` 与 `d_commit_cursor` 权威）与 Owner I（Security Governance，负责 `i_permission_epoch` 权威）MUST 各自持有独立且互不重叠的签发者身份（`d_issuer_id != i_issuer_id`）及独立签名密钥（`d_kid`、`i_kid`）。单一合并签发者 MUST NOT 同时背书两个权威域。
+
+外层线协议信封将双方独立签名绑定至完全同一份规范 JCS `payload` 字节：
+
+```json
+{
+  "payload": "<canonical JCS payload object>",
+  "signatures": {
+    "owner_d": { "protected": { "authority_domain": "owner_d", "issuer_id": "issuer-owner-d", "kid": "d-key-1", "alg": "Ed25519", "endorsed_fields": ["d_fence_generation", "d_commit_cursor"] }, "signature": "<base64url>" },
+    "owner_i": { "protected": { "authority_domain": "owner_i", "issuer_id": "issuer-owner-i", "kid": "i-key-1", "alg": "Ed25519", "endorsed_fields": ["i_permission_epoch"] }, "signature": "<base64url>" }
+  }
+}
+```
+
+两份签名 MUST 各自独立对 `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload` 计算（其中 `hdr` 为各自 JCS 规范化的 `protected` 头，`payload` 为共享规范载荷字节）。验证器 MUST 同时独立校验 `signatures.owner_d` 与 `signatures.owner_i` 对同一 `payload` 的签名、各自 `IssuerTrustRegistry` 信任根、撤销状态、`authority_domain`/`endorsed_fields` 域绑定及请求上下文。任一签名缺失、过期、已撤销、跨权威替换（`d_issuer_id == i_issuer_id` 或 `authority_domain` 不匹配）或验签失败，验证器 MUST fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。
+
 ## 3. 确定性 JCS 向量
 
 ### 3.1 UTF-16 排序判别向量
@@ -95,10 +113,10 @@ AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) 
 以下 payload 是摘要向量使用的完整规范 JSON 对象。JSON 文本为 UTF-8、无 BOM、无无意义空白，键按 JCS 顺序排列。值为示例测试夹具，不是生产凭证。
 
 ```json
-{"audience":"memory.write","d_commit_cursor":73,"d_fence_generation":12,"i_permission_epoch":9,"issuer_id":"issuer-owner-d-i","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+{"audience":"memory.write","d_commit_cursor":73,"d_fence_generation":12,"d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":9,"nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
 ```
 
-SHA-256 摘要针对以上 JSON 文本的精确 UTF-8 字节计算。本 Work Item 在 VM 上通过 Python 向量构建器生成所记录摘要；验收前仍须由独立实现重新计算。规范 JSON 字节、摘要与 UTF-16 排序向量共同构成跨语言测试夹具。
+以上精确 UTF-8 字节在 VM 上通过 Python 计算的 SHA-256 摘要为 `074d6503e8eb8a2d40820e6694bf52894c3652f1f94a5fee67b33c4f72cb9865`；验收前仍须由独立实现重新计算。规范 JSON 字节、摘要与 UTF-16 排序向量共同构成跨语言测试夹具。
 
 ## 4. 三类独立单调维度
 
@@ -112,7 +130,7 @@ SHA-256 摘要针对以上 JSON 文本的精确 UTF-8 字节计算。本 Work It
 
 ## 5. 持久化 nonce 防重放
 
-持久化去重键是精确元组 `(issuer_id, principal_id, audience, action, nonce)`。每个组件均须类型化，并在存储键编码中采用长度前缀；禁止无长度前缀拼接。Nonce 接受必须在受保护 commit 或 disclosure 线性化点之前原子且持久化。去重保留窗口至少覆盖以验证器可信时间基准计算的 `not_after + max_clock_skew`。重放命中、nonce 冲突、持久化失败、持久化存储不可用或提交顺序不确定均须拒绝请求（`AUTHORIZATION_INDETERMINATE`）。仅内存重放跟踪不足以满足契约。
+持久化去重键是精确元组 `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)`。每个组件均须类型化，并在存储键编码中采用长度前缀；禁止无长度前缀拼接。Nonce 接受必须在受保护 commit 或 disclosure 线性化点之前原子且持久化。去重保留截止时间为以验证器可信时间基准计算的 `nonce_retain_until = proof.not_after + max_clock_skew`；在 `trusted_now >= nonce_retain_until` 之前严禁清理持久化 nonce 记录。重放命中、nonce 冲突、持久化失败、持久化存储不可用或提交顺序不确定均须拒绝请求（`AUTHORIZATION_INDETERMINATE`）。仅内存重放跟踪不足以满足契约。
 
 ## 6. 密钥轮换与宽限期裁决
 
@@ -141,7 +159,7 @@ SHA-256 摘要针对以上 JSON 文本的精确 UTF-8 字节计算。本 Work It
 
 | 案例 | 输入 / 前置条件 | 必需迁移 | 预期 fail-closed 结果 |
 |---|---|---|---|
-| V1 | D/I 签名有效、三个维度精确、信任根当前、scope 与时间有效 | `UNBOUND -> VERIFIED` | 仅接受当前绑定请求 |
+| V1 | 针对同一规范 JCS 载荷的独立 `signatures.owner_d` 与 `signatures.owner_i` 均有效、三个维度精确、双信任根当前、scope 与时间有效 | `UNBOUND -> VERIFIED` | 仅接受当前绑定请求 |
 | V2 | 签名伪造或无效 | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE` |
 | V3 | Storage 试图用本地 `MAX+1` 签发 D generation | `UNBOUND -> REJECTED` | 拒绝本地自签权威；要求 D 签名 generation |
 | V4 | `d_fence_generation`、`i_permission_epoch`、`d_commit_cursor` 被互换或合并 | `UNBOUND -> REJECTED` | 类型化维度不匹配；禁止数值强制转换 |
@@ -153,13 +171,15 @@ SHA-256 摘要针对以上 JSON 文本的精确 UTF-8 字节计算。本 Work It
 | V10 | 离线撤销流存在间隙或 high-water mark 陈旧 | `UNBOUND -> REJECTED` | 连续对齐前 `POLICY_UNAVAILABLE` |
 | V11 | `trust_root_version` 降低或相同版本摘要分叉 | `UNBOUND -> REJECTED` | 拒绝信任根回滚/分叉 |
 | V12 | 线性化前持久化 nonce store 不可用 | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`；无受保护副作用 |
+| V13 | 双权威信封缺失 `signatures.owner_d` 或 `signatures.owner_i` 之一 | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`；D 与 I 双独立签名均为强制项 |
+| V14 | 跨权威替换（Owner D 背书 `i_permission_epoch`、Owner I 背书 D 字段，或 `d_issuer_id == i_issuer_id`） | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`；严禁跨权威代签 |
 
 ## 9. 验证边界
 
 | 验证项 | 所需证据 | 状态 |
 |---|---|---|
 | JCS UTF-16 排序与 D/I 摘要 | VM 计算字节与 SHA-256，以及独立语言实现 | `NOT RUN` 跨语言符合性 |
-| 签名、密钥轮换、信任根连续性 | V1–V11 正反验证向量 | `NOT RUN` — `rust-impl-out-of-scope` |
+| 签名、密钥轮换、信任根连续性 | V1–V14 正反验证向量 | `NOT RUN` — `rust-impl-out-of-scope` |
 | 持久化 nonce 原子性与保留 | V5/V12 崩溃/重放故障注入记录 | `NOT RUN` — 仅架构规范 |
 | 离线撤销收敛 | 分区、间隙、重放和 high-water reconciliation 证据 | `NOT RUN` — 不作运行时声明 |
 

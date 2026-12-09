@@ -76,6 +76,24 @@ AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) 
 
 The verifier MUST validate the exact framing lengths, domain separator, header algorithm/key identifiers, canonical payload bytes, signature algorithm, signer trust, audience, principal, tenant, action, scope digest, nonce, time bounds, and all three authority dimensions before accepting a proof. Unknown fields that affect authorization MUST be rejected unless a versioned schema explicitly defines their semantics.
 
+### 2.1 Dual-authority independent signature wire composition
+
+Owner D (Memory Brain authority for `d_fence_generation` and `d_commit_cursor`) and Owner I (Security Governance authority for `i_permission_epoch`) MUST hold distinct, non-overlapping issuer identities (`d_issuer_id != i_issuer_id`) and independent signing keys (`d_kid`, `i_kid`). A single combined issuer MUST NOT endorse both authority domains.
+
+The wire envelope binds both authorities to the exact same canonical JCS `payload` bytes:
+
+```json
+{
+  "payload": "<canonical JCS payload object>",
+  "signatures": {
+    "owner_d": { "protected": { "authority_domain": "owner_d", "issuer_id": "issuer-owner-d", "kid": "d-key-1", "alg": "Ed25519", "endorsed_fields": ["d_fence_generation", "d_commit_cursor"] }, "signature": "<base64url>" },
+    "owner_i": { "protected": { "authority_domain": "owner_i", "issuer_id": "issuer-owner-i", "kid": "i-key-1", "alg": "Ed25519", "endorsed_fields": ["i_permission_epoch"] }, "signature": "<base64url>" }
+  }
+}
+```
+
+Each signature MUST be computed independently over `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload` using that authority's own JCS-canonicalized `protected` header `hdr` and the shared canonical `payload` bytes. The verifier MUST independently validate BOTH `signatures.owner_d` and `signatures.owner_i` against the shared `payload`, each authority's `IssuerTrustRegistry` trust root, revocation state, `authority_domain`/`endorsed_fields` binding, and request context. If either signature is missing, expired, revoked, cross-domain substituted (`d_issuer_id == i_issuer_id` or wrong `authority_domain`), or fails verification, the verifier MUST fail closed (`AUTHORIZATION_INDETERMINATE`).
+
 ## 3. Deterministic JCS vectors
 
 ### 3.1 UTF-16 ordering discriminator
@@ -93,10 +111,10 @@ Expected UTF-16 code-unit key order: `U+1F600 (D83D DE00)` then `U+E000 (E000)`.
 The following payload is the complete canonical JSON object used for the digest vector. The JSON text is UTF-8, no BOM, no insignificant whitespace, and keys are in JCS order. Values are illustrative test fixtures, not production credentials.
 
 ```json
-{"audience":"memory.write","d_commit_cursor":73,"d_fence_generation":12,"i_permission_epoch":9,"issuer_id":"issuer-owner-d-i","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
+{"audience":"memory.write","d_commit_cursor":73,"d_fence_generation":12,"d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":9,"nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}
 ```
 
-The SHA-256 digest of the exact UTF-8 bytes above, computed on the VM with Python, is `f4515f48a88907c7d25ed33c09319585773dcaba6830e8348f7c9b8fbcca1f2b`. Independent implementations MUST recompute it before acceptance. The canonical JSON bytes, digest, and UTF-16 ordering vector together form the cross-language test fixture.
+The SHA-256 digest of the exact UTF-8 bytes above, computed on the VM with Python, is `074d6503e8eb8a2d40820e6694bf52894c3652f1f94a5fee67b33c4f72cb9865`. Independent implementations MUST recompute it before acceptance. The canonical JSON bytes, digest, and UTF-16 ordering vector together form the cross-language test fixture.
 
 ## 4. Three independent monotonic dimensions
 
@@ -110,7 +128,7 @@ A proof binds all three named fields independently. They MUST NOT be collapsed i
 
 ## 5. Persistent nonce replay protection
 
-The durable deduplication key is the exact tuple `(issuer_id, principal_id, audience, action, nonce)`. Each component is typed and length-prefixed in the storage key encoding; concatenation without length prefixes is forbidden. Nonce acceptance MUST be atomically and durably persisted before the protected commit or disclosure linearization point. The deduplication retention window MUST be at least `not_after + max_clock_skew` measured from the verifier's trusted time basis. A replay hit, nonce collision, persistence failure, unavailable durable store, or uncertain commit ordering MUST reject the request (`AUTHORIZATION_INDETERMINATE`). In-memory-only replay tracking is insufficient.
+The durable deduplication key is the exact tuple `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)`. Each component is typed and length-prefixed in the storage key encoding; concatenation without length prefixes is forbidden. Nonce acceptance MUST be atomically and durably persisted before the protected commit or disclosure linearization point. The deduplication retention deadline is `nonce_retain_until = proof.not_after + max_clock_skew` evaluated against the verifier's trusted time basis; persisted nonce records MUST NOT be purged before `trusted_now >= nonce_retain_until`. A replay hit, nonce collision, persistence failure, unavailable durable store, or uncertain commit ordering MUST reject the request (`AUTHORIZATION_INDETERMINATE`). In-memory-only replay tracking is insufficient.
 
 ## 6. Key rotation and grace-period ruling
 
@@ -139,7 +157,7 @@ When disconnected, the verifier MUST NOT authorize new protected requests using 
 
 | Case | Input / precondition | Required transition | Expected fail-closed result |
 |---|---|---|---|
-| V1 | Valid D/I signatures, exact three dimensions, current trust root, scope and time | `UNBOUND -> VERIFIED` | Accept only the single bound request |
+| V1 | Valid independent `signatures.owner_d` and `signatures.owner_i` over the same canonical JCS payload, exact three dimensions, current trust roots, scope and time | `UNBOUND -> VERIFIED` | Accept only the single bound request |
 | V2 | Forged or invalid signature | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE` |
 | V3 | Storage attempts to mint D generation with local `MAX+1` | `UNBOUND -> REJECTED` | Reject local self-issued authority; require D-signed generation |
 | V4 | `d_fence_generation`, `i_permission_epoch`, and `d_commit_cursor` are swapped or merged | `UNBOUND -> REJECTED` | Typed dimension mismatch; no numeric coercion |
@@ -151,13 +169,15 @@ When disconnected, the verifier MUST NOT authorize new protected requests using 
 | V10 | Offline revocation stream has a gap or stale high-water mark | `UNBOUND -> REJECTED` | `POLICY_UNAVAILABLE` until continuous alignment |
 | V11 | `trust_root_version` decreases or same-version digest forks | `UNBOUND -> REJECTED` | Trust-root rollback/fork rejected |
 | V12 | Durable nonce store is unavailable before linearization | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`; no protected side effect |
+| V13 | Either `signatures.owner_d` or `signatures.owner_i` is missing from the dual-authority envelope | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`; both independent D and I signatures are mandatory |
+| V14 | Cross-authority substitution (Owner D endorses `i_permission_epoch`, Owner I endorses D fields, or `d_issuer_id == i_issuer_id`) | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`; cross-authority endorsement forbidden |
 
 ## 9. Verification boundary
 
 | Verification | Evidence required | Status |
 |---|---|---|
 | JCS UTF-16 ordering and D/I digest | VM-computed bytes and SHA-256 plus independent language implementations | `NOT RUN` cross-language conformance |
-| Signature, key rotation, trust-root continuity | Positive and negative verifier vectors V1–V11 | `NOT RUN` — `rust-impl-out-of-scope` |
+| Signature, key rotation, trust-root continuity | Positive and negative verifier vectors V1–V14 | `NOT RUN` — `rust-impl-out-of-scope` |
 | Durable nonce atomicity and retention | Crash/replay fault-injection records V5/V12 | `NOT RUN` — architecture specification only |
 | Offline revocation convergence | Partition, gap, replay, and high-water reconciliation evidence | `NOT RUN` — no runtime claim |
 
