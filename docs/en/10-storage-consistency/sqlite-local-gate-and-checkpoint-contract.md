@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Canonical specification](../../../10-storage-consistency/sqlite-local-gate-and-checkpoint-contract.md)
-- Source revision: 0c32bd1d09b350a3156117f8624f8b9dcb776ddc
+- Source revision: b80e5a6ef208e89cd5ee126ae6cfa84d0b3a973f
 - Scope: SQLite physical persistence and connection-local gating; no runtime conformance is claimed.
 - Issues: physical-adapter side of #3118 and local-gate/checkpoint closure for #3226.
 
@@ -126,9 +126,10 @@ Profiles MUST be applied to dedicated connection classes rather than changing a 
 
 1. SQLite reports `busy == 0`.
 2. SQLite reports `log_frames == checkpointed_frames`.
-3. After the checkpoint operation and required connection coordination, the WAL contains zero complete frames (the WAL file is absent or contains only its 32-byte header; no frame payload remains).
+3. The returned checkpoint tuple is exactly `busy == 0`, `log == 0`, and `checkpointed == 0`.
+4. After the checkpoint operation and required connection coordination, the physical WAL is a valid zero-frame state if ANY one of these conditions holds: (a) the WAL file is absent; (b) the WAL file exists and is exactly 0 bytes, the standard `SQLITE_CHECKPOINT_TRUNCATE` outcome; or (c) the WAL file exists with only its 32-byte header and zero complete WAL frames. No frame payload may remain.
 
-The implementation MUST read and validate the returned checkpoint tuple; a successful SQL call or zero process exit code alone is insufficient. It MUST independently verify the post-truncate WAL frame condition. Retry is bounded by both attempt count and elapsed deadline. A busy reader, mismatched frame count, inaccessible WAL, uncertain file state, I/O error, or failed read-back means checkpoint failure.
+The implementation MUST read and validate all three returned checkpoint tuple values; a successful SQL call or zero process exit code alone is insufficient. It MUST independently read back the post-TRUNCATE WAL file state and verify one of the three zero-frame conditions above. Retry is bounded by both attempt count and elapsed deadline. A busy reader, non-zero tuple value, mismatched frame count, inaccessible WAL, uncertain file state, I/O error, or failed independent read-back means checkpoint failure.
 
 Checkpoint failure MUST leave `RestoreFenced` closed, retain the cleanup debt, and return a deterministic failure such as `CHECKPOINT_BUSY`, `CHECKPOINT_INCOMPLETE`, or `CHECKPOINT_OUTCOME_UNKNOWN`. It MUST NOT mark T2 complete, release the local gate, or claim that forgotten bytes have been physically reclaimed. A later retry must revalidate the same fence generation and cleanup task identity.
 

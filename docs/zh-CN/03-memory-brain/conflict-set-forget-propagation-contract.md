@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../03-memory-brain/conflict-set-forget-propagation-contract.md)
-- 源版本：98b095c762c69d3a1ce3e1a2f3520c4eaca47bd0
+- 源版本：ab4d8a74ac6779d4b6d6b07b97944003023a7752
 - 范围：逻辑权威、ConflictSet 语义、Intent/Lease 与 Forget T1 传播；不声称实现已符合。
 - Issue：#3248 与 #3118 的逻辑权威部分。
 
@@ -96,17 +96,19 @@ D 发行并拥有持久单调逻辑租约时钟。每个 `PENDING` 认领截止�
 
 唯一规范状态如下：
 
-| 规范状态 | 含义 | 确定性 SQLite 编码 |
-|---|---|---|
-| `open` | 证据尚未解决，没有生效的最终裁决。 | `Open` |
-| `resolved` | D 对当前精确成员/证据接受了一项受支持的解决方案。 | `Closed` |
-| `accepted_coexistence` | D 对当前精确成员/证据接受共存裁决。 | `Adjudicated` |
+| 规范状态 | 含义 | 确定性 SQLite 编码 | 必需的 `resolution_disposition` / `winning_member_id` |
+|---|---|---|---|
+| `open` | 证据尚未解决，没有生效的最终裁决。 | `Open` | `NULL` / `NULL` |
+| `resolved` | D 接受了实质性受支持的解决方案，或 Forget 后成员数低于法定人数。 | `Closed` | 前者为 `adjudicated_winner` 和胜出成员 ID；后者为 `non_actionable_below_quorum` 和 `NULL` 胜出成员 |
+| `accepted_coexistence` | D 对当前精确成员/证据接受共存裁决。 | `Adjudicated` | `NULL` / `NULL` |
+
+持久化的 ConflictSet 记录必须包含 `resolution_disposition` 字段。其唯一非 NULL 值为 `adjudicated_winner` 和 `non_actionable_below_quorum`；`open` 与 `accepted_coexistence` 的该字段必须为 `NULL`。当遗忘后剩余未遗忘合格成员少于两个时，D 必须确定性地将集合转换为 `resolved`，并设置 `resolution_disposition = non_actionable_below_quorum`、`winning_member_id = NULL`。此终态处置不得解释为实质性裁决或选出了胜出成员。实质性的 `resolved` 裁决则使用 `resolution_disposition = adjudicated_winner` 和非 NULL 的 `winning_member_id`。三态枚举严格限定为 `open`、`resolved`、`accepted_coexistence`，不得增加第四种状态。
 
 编码仅是序列化映射，不是第二套状态机。读取时解码为小写规范值；写入只接受规范值并严格按表编码。未知、混合大小写、仅有旧值或存在歧义的值必须以 `INVALID_CONFLICT_STATE` fail-closed，严禁猜测或静默规范化。SQLite 旧词汇 `Open / Adjudicated / Closed` 不再拥有独立语义。
 
 ## 4. 成员 Forget 状态转换
 
-任一成员被遗忘时，D 首先围栏该成员并使 ConflictSet 决策证据失效。该成员的身份载荷及所有成员派生证据必须从聚合载荷中擦除。其余成员须按当前规范可见性和租户范围重新验证。若剩余合格成员少于两个，则该集合变为不可操作状态，不得作为活动冲突返回；只有 D 持有独立有效的终态处置时才可标记 `resolved`。若剩余合格成员不少于两个，任何既有 `resolved` 或 `accepted_coexistence` 决策均失效，集合回到 `open` 等待重新裁决。原本为 `open` 的集合仍为 `open`，但必须更新修订号与证据摘要。成员集合变化后不得继承旧裁决。
+任一成员被遗忘时，D 首先围栏该成员并使 ConflictSet 决策证据失效。该成员的身份载荷及所有成员派生证据必须从聚合载荷中擦除。其余成员须按当前规范可见性和租户范围重新验证。若剩余未遗忘合格成员少于两个，D 必须确定性地将集合转换为 `resolved`，并设置 `resolution_disposition = non_actionable_below_quorum`、`winning_member_id = NULL`；该集合不得作为活动冲突返回。此终态处置仅表示低于法定人数、不可操作，不是实质性裁决，也不表示选出了胜出成员。实质性的 `resolved` 裁决则必须设置 `resolution_disposition = adjudicated_winner` 和非 NULL 的 `winning_member_id`。若剩余合格成员不少于两个，任何既有 `resolved` 或 `accepted_coexistence` 决策均失效，集合回到 `open` 等待重新裁决，并将 `resolution_disposition` 与 `winning_member_id` 均设为 `NULL`。原本为 `open` 的集合仍为 `open`，但必须更新修订号与证据摘要。成员集合变化后不得继承旧裁决。
 
 聚合载荷不得保留已遗忘明文、身份元数据、嵌入、片段或可逆证据。审计记录仅可保留证明该转换所需的最少非身份化证据，并绑定 D 围栏且禁止普通检索。
 
@@ -114,16 +116,14 @@ D 发行并拥有持久单调逻辑租约时钟。每个 `PENDING` 认领截止�
 
 T1 是逻辑线性化与即时可见性边界。在参与的本地数据库事务内，以下效果集合必须具备失败原子性：
 
-1. 为精确目标安装/读取 D 发行的 `ForgetFence`。
-2. 投影 `Forgotten` 生命周期状态。
-3. 当向量索引表与当前 SQLite 数据库同库部署时，失效目标向量索引行（`invalidate_vector_index`）；当 D3 为独立分离的向量分片时（遵循 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`），严禁构造跨文件伪原子 UOW，也不得将同库缺少 `vector_documents` 表视为 D3 已完成删除——必须在同一 `brain.sqlite` 事务内持久化 D 发行的 `ForgetFence` 以及绑定同一围栏代次的分离 D3 物理清理债务（Outbox）。
-4. 清除目标 FTS5 内容并重建受影响词项索引。
-5. 将目标载荷标记为 tombstone。
-6. 擦除受影响 ConflictSet 聚合载荷，并按 §4 使决策失效/降级。
-7. 失效源或目标为已遗忘对象的全部 `TypedSupersedes` 边；保留无关边。
-8. 将绑定同一围栏代次的持久 T2 清理任务及分离 D3 物理清理债务入队或刷新。
+1. 为精确目标安装/读取 D 发行的 `ForgetFence`（D4）。
+2. 投影 `Forgotten` 生命周期状态、将目标载荷标记为 tombstone，并擦除受影响的 ConflictSet 聚合载荷/按 §4 使其决策失效（D1）。
+3. 清除目标 FTS5 内容并重建受影响词项索引（D2）。
+4. 当向量索引表与当前 SQLite 数据库同库部署时，失效目标向量索引行（`invalidate_vector_index`，D3）；当 D3 为独立分离的向量分片时（遵循 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`），严禁构造跨文件伪原子 UOW，也不得将同库缺少 `vector_documents` 表视为 D3 已完成删除——必须在同一 `brain.sqlite` 事务内持久化 D 发行的 `ForgetFence` 以及绑定同一围栏代次的分离 D3 物理清理债务（Outbox）。D2 FTS5 清除必须先于此 D3 失效/债务移交。
+5. 失效源或目标为已遗忘对象的全部 `TypedSupersedes` 边；保留无关边（D5）。
+6. 将绑定同一围栏代次的持久 T2 清理任务及分离 D3 物理清理债务入队或刷新（D5）。
 
-首次执行与每次幂等重入必须按相同逻辑顺序执行完全相同的效果集合。重入不得发行新围栏或推进 D 权威，但必须修复任何缺失的生命周期投影、索引失效、聚合擦除、关系边失效及清理债务。已有围栏不证明这些效果已完成。任一必需效果失败都必须回滚本地事务并保持全局读取/准入围栏有效，不得报告 T1 完成。
+首次执行与每次幂等重入必须按全局逻辑顺序 `D4 → D1 → D2 → D3 → D5` 执行完全相同的效果集合：围栏、本地生命周期/载荷投影、FTS5 清除、向量索引失效或分离 D3 清理债务移交，最后执行其余关系/清理效果。特别是，首次执行与重入时 D2 FTS5 清除均必须先于任何 D3 向量失效或分离 D3 清理债务移交。重入不得发行新围栏或推进 D 权威，但必须按相同顺序修复任何缺失的投影、FTS5 清除、索引失效、聚合擦除、关系边失效及清理债务。已有围栏不证明这些效果已完成。任一必需效果失败都必须回滚本地事务并保持全局读取/准入围栏有效，不得报告 T1 完成。
 
 T1 在单文件 `brain.sqlite` 边界内建立逻辑不可见性（含分离 D3 的 fail-closed D 围栏过滤）与持久清理债务。T2 执行有界物理回收（WAL checkpoint、截断、VACUUM 或后端等价操作），并驱动分离 D3 物理删除直至收到分片显式确认并记录可验证完成。T2 与分离 D3 物理清理可以异步；其待完成期间，普通读取、搜索、导出、Context 构建与派生发布均不得暴露已遗忘内容。物理回收成功绝不能替代 T1 围栏，同库缺少向量表也绝不能被报告为分离 D3 清理完成。
 

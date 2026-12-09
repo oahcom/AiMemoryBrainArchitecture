@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/sqlite-local-gate-and-checkpoint-contract.md)
-- 源版本：0c32bd1d09b350a3156117f8624f8b9dcb776ddc
+- 源版本：b80e5a6ef208e89cd5ee126ae6cfa84d0b3a973f
 - 范围：SQLite 物理持久性与连接局部门控；不声称运行时已符合。
 - Issue：#3118 的物理适配侧，以及 #3226 的局部门控/Checkpoint 闭环。
 
@@ -126,9 +126,10 @@ D 发行持久单调逻辑时钟 tick 与截止时间；SQLite 持久化 `lease_
 
 1. SQLite 返回 `busy == 0`。
 2. SQLite 返回 `log_frames == checkpointed_frames`。
-3. Checkpoint 操作及必要连接协调之后，WAL 不含完整帧（WAL 文件不存在，或仅含 32 字节文件头；不得残留帧载荷）。
+3. 返回的 checkpoint 元组必须严格为 `busy == 0`、`log == 0`、`checkpointed == 0`。
+4. Checkpoint 操作及必要连接协调之后，物理 WAL 满足以下任一条件即为有效的零帧状态：（a）WAL 文件不存在；（b）WAL 文件存在且大小为 0 字节，这是标准 `SQLITE_CHECKPOINT_TRUNCATE` 结果；或（c）WAL 文件存在且仅含 32 字节文件头、完整 WAL 帧数为 0。不得残留任何帧载荷。
 
-实现必须读取并校验 checkpoint 返回元组；SQL 调用成功或进程退出码为零本身不足以证明成功。还必须独立验证截断后的 WAL 帧条件。重试同时受尝试次数与耗时截止时间限制。存在忙读者、帧数不等、WAL 不可访问、文件状态不确定、I/O 错误或读回失败均代表 checkpoint 失败。
+实现必须读取并校验返回元组的全部三个值；SQL 调用成功或进程退出码为零本身不足以证明成功。还必须独立读回 `TRUNCATE` 后的 WAL 文件状态，并验证上述三种零帧条件之一。重试同时受尝试次数与耗时截止时间限制。存在忙读者、元组任一值非零、帧数不等、WAL 不可访问、文件状态不确定、I/O 错误或独立读回失败均代表 checkpoint 失败。
 
 Checkpoint 失败必须保持 `RestoreFenced` 关闭、保留清理债务，并返回确定性错误，例如 `CHECKPOINT_BUSY`、`CHECKPOINT_INCOMPLETE` 或 `CHECKPOINT_OUTCOME_UNKNOWN`。不得标记 T2 完成、释放局部门控或宣称已物理回收遗忘字节。后续重试必须重新验证相同围栏代次与清理任务身份。
 

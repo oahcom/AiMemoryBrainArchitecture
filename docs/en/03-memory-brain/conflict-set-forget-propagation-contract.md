@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-contract.md)
-- Source revision: 98b095c762c69d3a1ce3e1a2f3520c4eaca47bd0
+- Source revision: ab4d8a74ac6779d4b6d6b07b97944003023a7752
 - Scope: logical authority, ConflictSet semantics, Intent/Lease, and Forget T1 propagation; no implementation conformance is claimed.
 - Issues: #3248 and the logical-authority side of #3118.
 
@@ -96,17 +96,19 @@ A `ConflictSet` has a stable opaque ID, tenant/scope, canonical member IDs, evid
 
 The only normative states are:
 
-| Canonical state | Meaning | Deterministic SQLite encoding |
-|---|---|---|
-| `open` | Evidence is unresolved; no final adjudication is in force. | `Open` |
-| `resolved` | D accepted one supported resolution for the exact current membership/evidence. | `Closed` |
-| `accepted_coexistence` | D accepted coexistence for the exact current membership/evidence. | `Adjudicated` |
+| Canonical state | Meaning | Deterministic SQLite encoding | Required `resolution_disposition` / `winning_member_id` |
+|---|---|---|---|
+| `open` | Evidence is unresolved; no final adjudication is in force. | `Open` | `NULL` / `NULL` |
+| `resolved` | D accepted a substantive supported resolution, or the set fell below the two-member quorum after Forget. | `Closed` | `adjudicated_winner` with the selected winner ID, or `non_actionable_below_quorum` with `NULL` winner, respectively |
+| `accepted_coexistence` | D accepted coexistence for the exact current membership/evidence. | `Adjudicated` | `NULL` / `NULL` |
+
+Persisted ConflictSet records MUST carry the `resolution_disposition` field. Its only non-NULL values are `adjudicated_winner` and `non_actionable_below_quorum`; it is `NULL` for `open` and `accepted_coexistence`. When fewer than two non-forgotten eligible members remain, D MUST deterministically transition the set to `resolved` with `resolution_disposition = non_actionable_below_quorum` and `winning_member_id = NULL`. This terminal disposition MUST NOT be interpreted as substantive adjudication or as selecting a winner. A substantive `resolved` adjudication instead uses `resolution_disposition = adjudicated_winner` and a non-NULL `winning_member_id`. The three-state enum remains strictly closed to `open`, `resolved`, and `accepted_coexistence`; no fourth state is introduced.
 
 The encoding is a serialization mapping, not a second state machine. Reads decode to the canonical lower-case value; writes accept only the canonical value and encode exactly as shown. Unknown, mixed-case, legacy-only, or ambiguous values fail closed as `INVALID_CONFLICT_STATE`; they MUST NOT be guessed or silently normalized. The former SQLite vocabulary `Open / Adjudicated / Closed` is retired as an independent semantic vocabulary.
 
 ## 4. Member Forget transition
 
-When any member is forgotten, D first fences that member and invalidates the ConflictSet's decision evidence. The member's identifying payload and all member-derived evidence are erased from the aggregate. All remaining membership is revalidated against current canonical visibility and tenant scope. If fewer than two eligible members remain, the set becomes non-actionable and MUST NOT be returned as an active conflict; it may be marked `resolved` only when D has an independently valid terminal disposition. If at least two eligible members remain, any prior `resolved` or `accepted_coexistence` decision is invalidated and the set returns to `open` for fresh adjudication. An already-open set remains `open` with a new revision and evidence digest. No prior adjudication is inherited across a changed member set.
+When any member is forgotten, D first fences that member and invalidates the ConflictSet's decision evidence. The member's identifying payload and all member-derived evidence are erased from the aggregate. All remaining membership is revalidated against current canonical visibility and tenant scope. If fewer than two non-forgotten eligible members remain, the set MUST deterministically transition to `resolved` with `resolution_disposition = non_actionable_below_quorum` and `winning_member_id = NULL`; it MUST NOT be returned as an active conflict. This is a terminal non-actionable disposition, not a substantive adjudication and not a winning-member selection. A substantive `resolved` decision instead requires `resolution_disposition = adjudicated_winner` and a non-NULL `winning_member_id`. If at least two eligible members remain, any prior `resolved` or `accepted_coexistence` decision is invalidated and the set returns to `open` for fresh adjudication with `resolution_disposition = NULL` and `winning_member_id = NULL`. An already-open set remains `open` with a new revision and evidence digest. No prior adjudication is inherited across a changed member set.
 
 The aggregate MUST not retain forgotten plaintext, identifying metadata, embeddings, snippets, or reversible evidence. An audit record may retain only the minimum non-identifying proof needed to demonstrate the transition, bound to the D fence and protected from ordinary retrieval.
 
@@ -114,16 +116,14 @@ The aggregate MUST not retain forgotten plaintext, identifying metadata, embeddi
 
 T1 is the logical linearization and immediate visibility boundary. In one failure-atomic transaction for the participating local database, the mandatory effect set is:
 
-1. Install/read the D-issued `ForgetFence` for the exact target.
-2. Project `Forgotten` lifecycle state.
-3. Invalidate co-located vector-index rows (`invalidate_vector_index`) when co-located in the participating SQLite database; when D3 is a detached vector shard (per `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`), do NOT attempt a cross-file pseudo-atomic UOW or treat absence of a co-located `vector_documents` table as proof of D3 deletion—instead, durably persist the D-issued `ForgetFence` and a fence-bound detached-D3 purge debt (outbox) inside the same `brain.sqlite` transaction.
-4. Purge target FTS5 content and reindex affected terms.
-5. Tombstone the target payload.
-6. Erase affected ConflictSet aggregate payload and invalidate/downgrade its decision as specified in §4.
-7. Invalidate every `TypedSupersedes` edge whose source or target is forgotten; preserve unrelated edges.
-8. Enqueue or refresh the durable T2 cleanup and detached-D3 physical-purge debt bound to the same fence generation.
+1. Install/read the D-issued `ForgetFence` for the exact target (D4).
+2. Project `Forgotten` lifecycle state, tombstone the target payload, and erase affected ConflictSet aggregate payload/invalidate its decision as specified in §4 (D1).
+3. Purge target FTS5 content and reindex affected terms (D2).
+4. Invalidate co-located vector-index rows (`invalidate_vector_index`) when co-located in the participating SQLite database (D3); when D3 is a detached vector shard (per `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`), do NOT attempt a cross-file pseudo-atomic UOW or treat absence of a co-located `vector_documents` table as proof of D3 deletion—instead, durably persist the D-issued `ForgetFence` and a fence-bound detached-D3 purge debt (outbox) inside the same `brain.sqlite` transaction. D2 FTS5 purge MUST precede this D3 invalidation/debt handoff.
+5. Invalidate every `TypedSupersedes` edge whose source or target is forgotten; preserve unrelated edges (D5).
+6. Enqueue or refresh the durable T2 cleanup and detached-D3 physical-purge debt bound to the same fence generation (D5).
 
-The first execution and every idempotent re-entry MUST execute the same effect set in the same logical order. Re-entry MUST NOT mint a new fence or advance D authority, but it MUST repair any missing projection, index invalidation, aggregate erasure, edge invalidation, and cleanup debt. A pre-existing fence is not proof that these effects completed. Any failed mandatory effect aborts the local transaction and leaves the global read/admission fence effective; it MUST NOT report T1 complete.
+The first execution and every idempotent re-entry MUST execute the same effect set in the global logical order `D4 → D1 → D2 → D3 → D5`: fence, local lifecycle/payload projections, FTS5 purge, vector-index invalidation or detached-D3 purge-debt handoff, then remaining relation/cleanup effects. In particular, D2 FTS5 purge MUST precede every D3 vector invalidation or detached-D3 purge-debt handoff on both first execution and re-entry. Re-entry MUST NOT mint a new fence or advance D authority, but it MUST repair any missing projection, FTS5 purge, index invalidation, aggregate erasure, edge invalidation, and cleanup debt in that same order. A pre-existing fence is not proof that these effects completed. Any failed mandatory effect aborts the local transaction and leaves the global read/admission fence effective; it MUST NOT report T1 complete.
 
 T1 establishes logical invisibility (including fail-closed D-fence filtering on detached D3) and durable cleanup debt within the single-file `brain.sqlite` boundary. T2 performs bounded physical reclaim (WAL checkpoint, truncation, VACUUM or backend-equivalent) and drives detached-D3 physical deletion to explicit shard confirmation, recording verifiable completion. T2 and detached-D3 physical purge may be asynchronous; no ordinary read, search, export, context build, or derived publication may expose forgotten content while they are pending. Physical reclaim success MUST NOT be used as a substitute for the T1 fence, and absence of a co-located vector table MUST NOT be reported as detached-D3 purge completion.
 
