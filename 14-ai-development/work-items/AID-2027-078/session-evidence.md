@@ -83,3 +83,8 @@ This Work Item adds only `14-ai-development/work-items/AID-2027-078/{manifest.ya
 ## Acceptance and authority
 
 Informative provenance record only. Does not constitute Owner approval, independent acceptance, or merge authorization.
+
+## Attribution correction (2026-12-09)
+
+`14-ai-development/work-items/AID-2027-078/prompt-v1.md` is retained byte-for-byte as an immutable, read-only historical prompt snapshot. Its instruction to record `6b17b576-e1e8-83ec-8bf1-6b4036900bb1` as the verified implementing worker session for PR #3173 is unverified: the prompt text itself is not independent evidence that this session identifier belongs to this PR or to the implementing work. No verified provenance has been established here to support that attribution. Accordingly, that original instruction MUST NOT override or replace the existing `NOT_RECORDED` session identity and `session_reference_status: NOT_RECORDED` attribution in this evidence record. The implementing session remains `NOT_RECORDED` unless independently verifiable provenance is supplied through an authorized evidence update.
+- Scope clarification (2026-12-09): Line 77 ("Both bilingual Layer-12 candidate contract files (`13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}`) remain byte-for-byte unchanged") refers strictly to the AID-2027-078 evidence-registration commit leaving PR #3173's previously audited Layer-12 contract files unmodified relative to earlier PR #3173 commits, and does not negate PR #3173's deliverable scope of adding those two Layer-12 contract documents relative to `release/2026-12-09`.
