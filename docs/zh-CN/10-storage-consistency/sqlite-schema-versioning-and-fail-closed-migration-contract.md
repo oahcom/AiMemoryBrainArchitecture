@@ -43,7 +43,7 @@ document_metadata:
 # SQLite Schema 显式版本演进与防自愈 Fail-Closed 迁移契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
-- 源版本：f0ca5dbcc3ec6eb0294614519c1a954c01d3c811
+- 源版本：231fd48e1158093bf257252ff77cd49c4ee81335
 - 英文镜像：[SQLite Schema Versioning and Fail-Closed Migration Contract](../../en/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
 
 **权威与范围：** 本纯架构规范性契约位于 `10-storage-consistency/`，关闭 Issue #3225（替代已关闭旧单 #3133），严格锚定基线 `origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）。与 A1（#3220）密码学签名边界保持正交：Schema Manifest SHA-256 指纹仅校验结构完整性，MUST NEVER 替代密码学签名。Rust 实现归属外部仓（`rust-impl-out-of-scope`）。
@@ -67,6 +67,8 @@ document_metadata:
 | 9 | `SqliteVectorIndex`（`memory-storage-sqlite/src/vector_index.rs:200`） | `vector_documents`, `vector_watermarks` | 独立 `vector_shard.sqlite`（D3） | `manifest.vector_index.v1` | 独立 `user_version = 1` |
 
 ## 2. 确定性启动门控、先门控后 DDL 与 V0 静态白名单
+
+**`RestoreFenced` 准入状态：** `RestoreFenced` 是数据库或迁移范围在其 Schema、V0 白名单、完整性或恢复结果缺失、无效或未经验证时采用的 Fail-Closed 准入状态。该状态生效期间，受影响范围 MUST NOT 提供受保护的读写、发布数据或激活 Restore。它属于准入/围栏状态，不是 `PRAGMA user_version` 值，也不是 `.migration_state.json` 阶段。MUST NOT 通过自动 Schema 修复清除此状态；解除围栏必须经过单独授权的恢复决策，并成功验证适用的 Schema Manifest 与数据库完整性。本契约不将解除围栏的权限转移给 Storage 执行方。
 
 1. **启动门控优先级（`target_version = 1`）：**
    - **优先级 1（未来版本拒绝）：** `user_version > target_version` -> MUST 立即 Fail-Closed 拒绝打开。

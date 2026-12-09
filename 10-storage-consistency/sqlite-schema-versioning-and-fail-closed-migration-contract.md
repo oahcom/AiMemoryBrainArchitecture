@@ -64,6 +64,8 @@ document_metadata:
 
 ## 2. Deterministic Startup Gate, Gate-Before-DDL, and V0 Static Whitelist
 
+**`RestoreFenced` Admission State:** `RestoreFenced` is the fail-closed admission state for a database or migration scope whose schema, V0 whitelist, integrity, or recovery outcome is missing, invalid, or unverified. While this state is active, the affected scope MUST NOT serve protected reads or writes, publish data, or activate a restore. It is an admission/fencing state, not a `PRAGMA user_version` value or a `.migration_state.json` phase. It MUST NOT be cleared by automatic schema repair; release requires a separately authorized recovery decision and successful verification of the applicable schema manifest and database integrity. This contract does not transfer authority to clear the fence to the storage executor.
+
 1. **Startup Gate Priority (`target_version = 1`):**
    - **Priority 1 (Future Version Reject):** `user_version > target_version` -> MUST immediately Fail-Closed and refuse open.
    - **Priority 2 (Fresh Empty DB Init):** `user_version == 0` AND business table count in `sqlite_master == 0` -> pass empty-DB gate first, execute init DDL, then set `PRAGMA user_version = 1`.

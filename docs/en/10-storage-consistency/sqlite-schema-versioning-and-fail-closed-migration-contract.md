@@ -43,7 +43,7 @@ document_metadata:
 # SQLite Schema Versioning and Fail-Closed Migration Contract
 
 - Source: [Normative source specification](../../../10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
-- Source revision: f0ca5dbcc3ec6eb0294614519c1a954c01d3c811
+- Source revision: 231fd48e1158093bf257252ff77cd49c4ee81335
 - Chinese counterpart: [SQLite Schema 显式版本演进与防自愈 Fail-Closed 迁移契约](../../zh-CN/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
 
 **Authority & Scope:** Pure-architecture normative specification under `10-storage-consistency/` closing Issue #3225 (superseding closed #3133), anchored strictly to `origin/release/2026-12-09` (`9d81638ecac5920e8da727368d603fe0273b8f14`). Orthogonal to A1 (#3220) cryptographic signature boundaries: a Schema Manifest SHA-256 Fingerprint validates structural integrity only and MUST NEVER substitute for cryptographic signatures. Rust crate implementations remain out of scope (`rust-impl-out-of-scope`).
@@ -67,6 +67,8 @@ document_metadata:
 | 9 | `SqliteVectorIndex` (`memory-storage-sqlite/src/vector_index.rs:200`) | `vector_documents`, `vector_watermarks` | Detached `vector_shard.sqlite` (D3) | `manifest.vector_index.v1` | Independent `user_version = 1` |
 
 ## 2. Deterministic Startup Gate, Gate-Before-DDL, and V0 Static Whitelist
+
+**`RestoreFenced` Admission State:** `RestoreFenced` is the fail-closed admission state for a database or migration scope whose schema, V0 whitelist, integrity, or recovery outcome is missing, invalid, or unverified. While this state is active, the affected scope MUST NOT serve protected reads or writes, publish data, or activate a restore. It is an admission/fencing state, not a `PRAGMA user_version` value or a `.migration_state.json` phase. It MUST NOT be cleared by automatic schema repair; release requires a separately authorized recovery decision and successful verification of the applicable schema manifest and database integrity. This contract does not transfer authority to clear the fence to the storage executor.
 
 1. **Startup Gate Priority (`target_version = 1`):**
    - **Priority 1 (Future Version Reject):** `user_version > target_version` -> MUST immediately Fail-Closed and refuse open.
