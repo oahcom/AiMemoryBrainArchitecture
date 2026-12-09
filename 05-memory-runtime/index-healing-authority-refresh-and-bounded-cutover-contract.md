@@ -402,5 +402,7 @@ Operational budgets may be tuned without changing the state model only when unit
 - Drift-detection evidence: crates/memory-runtime/src/index_healing.rs:129-145.
 - Quarantine semantics: crates/memory-runtime/src/index_healing.rs:147-156.
 - Explicit retry entry: crates/memory-runtime/src/index_healing.rs:158-170.
+- Baseline/target gap — `quarantine_with_authority()` (lines 153-156) currently overwrites `self.authority` directly. Monotonic authority acceptance and rollback/reversion rejection are normative target acceptance requirements of this contract and remain deferred to a later implementation phase.
+- Baseline/target gap — `begin_catching_up()` (lines 158-170) currently checks only that the state is `Quarantined` and `authority` is present, then changes the state to `CatchingUp` and clears `caught_up`. Full D/I authority revalidation, scope comparability, an independent retry budget, and validation/cleanup of stale Shadow and catch-up payloads are normative target acceptance requirements of this contract and remain deferred to a later implementation phase.
 - Atomic-switch evidence: crates/memory-runtime/src/index_healing.rs:288-333.
 - Upstream cursor and Fence contracts remain owned by their respective normative documents.

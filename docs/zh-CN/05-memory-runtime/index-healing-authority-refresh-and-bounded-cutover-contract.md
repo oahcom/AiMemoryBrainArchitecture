@@ -31,7 +31,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md)
-- Source revision: dff6ae97f59df8d10ec1b0578423c14a5df9f6a2
+- Source revision: e0a34590e280666343bc696085057312cde8b5e4
 
 # Index Healing 权威刷新与有界切换契约
 
@@ -403,5 +403,7 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 - 漂移检测：crates/memory-runtime/src/index_healing.rs:129-145。
 - 隔离语义：crates/memory-runtime/src/index_healing.rs:147-156。
 - 显式重试入口：crates/memory-runtime/src/index_healing.rs:158-170。
+- 基线/目标差异——`quarantine_with_authority()`（第 153-156 行）当前直接覆盖 `self.authority`。权威单调接受及拒绝回退/逆转属于本契约规定的目标验收要求，留待后续实现阶段补齐。
+- 基线/目标差异——`begin_catching_up()`（第 158-170 行）当前仅检查状态为 `Quarantined` 且 `authority` 存在，随后将状态切换为 `CatchingUp` 并清除 `caught_up`。完整的 D/I 权威重验证、scope 可比性校验、独立重试预算，以及旧 Shadow/catch-up payload 的校验与清理，均属于本契约规定的目标验收要求，留待后续实现阶段补齐。
 - 原子切换：crates/memory-runtime/src/index_healing.rs:288-333。
 - 上游游标与 Fence 契约仍由各自规范文件所有者负责。
