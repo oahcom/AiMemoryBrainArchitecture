@@ -81,7 +81,7 @@ ALLOWED_SKIPS = {
 }
 
 # Aggregate contract: 427 executed and skipped test cases.
-EXPECTED_AGGREGATE = 427
+EXPECTED_AGGREGATE = 431
 
 
 def doc(body: str) -> str:
@@ -3341,6 +3341,117 @@ def run_historical_archive_p8() -> None:
         record(
             "DM14-P8 sibling human work-items document stays frozen",
             ok,
+            f"  errors: {errors}",
+        )
+
+
+def run_historical_archive_frontmatter_repair() -> None:
+    """DM14-FM1..FM4: narrow frontmatter-only metadata repair exemption."""
+    print("historical-archive frontmatter metadata repair")
+    import check_document_management as gate
+
+    rel = "04-memory-compiler/phase-1-event-store-contract.md"
+    valid_fm = (
+        "---\n"
+        "document_metadata:\n"
+        "  steward: \"USER-PRINCIPAL-DELEGATED\"\n"
+        "  domain: \"memory-compiler\"\n"
+        "  role: \"normative-standard\"\n"
+        "  lifecycle:\n"
+        "    approval:\n"
+        "      decision_status: \"Draft\"\n"
+        "      approver: null\n"
+        "      decision_date: null\n"
+        "      approved_version: null\n"
+        "      approval_scope:\n"
+        "        type: \"Full-document\"\n"
+        "      approval_applicability: \"Not-Applicable-To-Current-Version\"\n"
+        "      evidence_reference:\n"
+        "        - \"Issue #3120\"\n"
+        "      revocation: null\n"
+        "    evidence_verification:\n"
+        "      verification_status: \"Unverified\"\n"
+        "      last_verified_date: null\n"
+        "      last_verification_note: \"Test fixture.\"\n"
+        "    usage_status: \"Active\"\n"
+        "    modification_status: \"Modified\"\n"
+        "    supersession:\n"
+        "      supersedes: []\n"
+        "      supersession_reason: null\n"
+        "      effective_date: null\n"
+        "    archival:\n"
+        "      archived_date: null\n"
+        "      archival_reason: null\n"
+        "      archival_reference: null\n"
+        "  authority:\n"
+        "    canonical_status: \"Non-Canonical\"\n"
+        "    canonical_scope: null\n"
+        "    canonical_scope_id: null\n"
+        "    canonical_scope_keywords:\n"
+        "      - \"phase-1-event-store\"\n"
+        "    canonical_conflict_status: \"None\"\n"
+        "    canonical_conflict_resolution: null\n"
+        "    normative_status: \"Normative\"\n"
+        "---\n"
+    )
+    broken_fm = valid_fm.replace("archival_reason: null", "archived_reason: null")
+    body = "\n# Phase 1 Event Store Contract\n\nFrozen normative body.\n"
+
+    def _setup(tmp: str, initial: str) -> tuple[Path, str]:
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(initial, encoding="utf-8")
+        _seed_archive_git(root)
+        return root, _git(root, "rev-parse", "HEAD")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root, base = _setup(tmp, broken_fm + body)
+        (root / rel).write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "repair DM-02 key only")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM1 frontmatter-only DM-02 repair with identical body allowed",
+            errors == [],
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root, base = _setup(tmp, broken_fm + body)
+        (root / rel).write_text(valid_fm + body + "Extra line.\n", encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "repair key and edit body")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM2 frontmatter repair with body edit stays frozen",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root, base = _setup(tmp, valid_fm + body)
+        edited_fm = valid_fm.replace("archival_reason: null", "archival_reason: \"note\"")
+        (root / rel).write_text(edited_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "edit valid frontmatter")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM3 editing already-valid historical-archive frontmatter rejected",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root, base = _setup(tmp, broken_fm + body)
+        escalated_fm = valid_fm.replace("Non-Canonical", "Canonical")
+        (root / rel).write_text(escalated_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "repair key with authority change")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM4 frontmatter repair with authority escalation rejected",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
             f"  errors: {errors}",
         )
 
@@ -6681,6 +6792,7 @@ def main() -> int:
         run_historical_archive_p6,
         run_historical_archive_p7,
         run_historical_archive_p8,
+        run_historical_archive_frontmatter_repair,
         run_historical_archive_p9,
         run_kind_contract,
         run_restored_guards,

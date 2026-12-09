@@ -3162,6 +3162,47 @@ def historical_archive_members(
     return members, []
 
 
+def _has_frontmatter(text: str) -> bool:
+    """Return True only when text begins with a closed YAML frontmatter block."""
+    lines = _lf(text).split("\n")
+    if not lines or lines[0].strip() != "---":
+        return False
+    return any(lines[i].strip() in ("---", "...") for i in range(1, len(lines)))
+
+
+def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bool:
+    """Allow repairing invalid frontmatter metadata on an existing historical-archive
+    document only when its body is byte-identical after LF normalization, base
+    actually fails document validation, HEAD passes with zero errors, and core
+    identity/governance/approval fields are unchanged."""
+    base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
+    head_text = git(root, "show", f"HEAD:{rel}", raw=True)
+    if base_text is None or head_text is None:
+        return False
+    if not _has_frontmatter(base_text) or not _has_frontmatter(head_text):
+        return False
+    if _lf(body_text(base_text)) != _lf(body_text(head_text)):
+        return False
+    schema_root = root if (root / SCHEMA_FILE).is_file() else None
+    base_errors, base_meta = check_document(root / rel, base_text, schema_root)
+    head_errors, head_meta = check_document(root / rel, head_text, schema_root)
+    if base_meta is None or head_meta is None:
+        return False
+    if not base_errors or head_errors:
+        return False
+    base_lc = base_meta.get("lifecycle", {})
+    head_lc = head_meta.get("lifecycle", {})
+    return (
+        base_meta.get("domain") == head_meta.get("domain")
+        and base_meta.get("role") == head_meta.get("role")
+        and base_meta.get("steward") == head_meta.get("steward")
+        and base_meta.get("authority") == head_meta.get("authority")
+        and base_lc.get("usage_status") == head_lc.get("usage_status")
+        and base_lc.get("modification_status") == head_lc.get("modification_status")
+        and base_lc.get("approval") == head_lc.get("approval")
+    )
+
+
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
     """DM-14 content integrity for historical-archive.
 
@@ -3233,6 +3274,10 @@ def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
                 # membership relation is enforced by repository hygiene.
                 continue
             if historical_archive_path(rel):
+                if status.startswith("M") and _is_frontmatter_metadata_repair(
+                    root, merge_base, rel
+                ):
+                    continue
                 errors.append(
                     "DM-14 historical-archive content is frozen: "
                     f"{rel} has Git status {status}"
