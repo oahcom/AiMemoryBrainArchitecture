@@ -17,11 +17,11 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
-base_commit_sha: "6f0a4b814d082638fdfc6394874e96f1e7e052c5"
+base_commit_sha: "8d7cf2ff8d4b7ad3c2d6fcf0cfd250f5d74f5e1f"
 prompt_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
-prompt_sha256: "3fec918912e9df69eac4f74412f2d2ed000f2e41dddd5b9cb03b9bd9294cb5da"
-prompt_bytes: 1104
-prompt_file_blob_sha: "449210cc7e5e3f7edd0a42288cf537cc2a5f2343"
+prompt_sha256: "c97158ed6b5fcc45c7a513b49c7f30c614db8f40e94136ca9c2fd79228f92dbf"
+prompt_bytes: 1091
+prompt_file_blob_sha: "a038d1ff9f6e14dba7d58742b1f245dd3e53cfae"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -68,8 +68,8 @@ session_evidence:
       - "#3197"
     implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
-    executed_prompt_sha256: "3fec918912e9df69eac4f74412f2d2ed000f2e41dddd5b9cb03b9bd9294cb5da"
-    executed_prompt_bytes: 1104
+    executed_prompt_sha256: "c97158ed6b5fcc45c7a513b49c7f30c614db8f40e94136ca9c2fd79228f92dbf"
+    executed_prompt_bytes: 1091
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-087/session-evidence.md"
@@ -102,5 +102,5 @@ review:
     - "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "6f0a4b814d082638fdfc6394874e96f1e7e052c5"
+  reviewed_base_sha: "8d7cf2ff8d4b7ad3c2d6fcf0cfd250f5d74f5e1f"
   reviewed_head_sha: null

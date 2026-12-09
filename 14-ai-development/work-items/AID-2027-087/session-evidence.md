@@ -63,15 +63,15 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Pull Request: `#3214`
 - Related Issue: `#3197` (Issue AI-assisted work: `YES`)
-- Target base branch: `release/2026-12-09` (base SHA: `6f0a4b814d082638fdfc6394874e96f1e7e052c5`)
+- Target base branch: `release/2026-12-09` (base SHA: `8d7cf2ff8d4b7ad3c2d6fcf0cfd250f5d74f5e1f`)
 - Pre-evidence branch HEAD: `77286e04ea083b3c936e7c110562b370f793ecd3`
 
 ## Actual AI input
 
 - Executed prompt snapshot: `14-ai-development/work-items/AID-2027-087/prompt-v1.md`
-- Prompt SHA-256: `3fec918912e9df69eac4f74412f2d2ed000f2e41dddd5b9cb03b9bd9294cb5da`
-- Prompt bytes: `1104`
-- Prompt Git blob SHA: `449210cc7e5e3f7edd0a42288cf537cc2a5f2343`
+- Prompt SHA-256: `c97158ed6b5fcc45c7a513b49c7f30c614db8f40e94136ca9c2fd79228f92dbf`
+- Prompt bytes: `1091`
+- Prompt Git blob SHA: `a038d1ff9f6e14dba7d58742b1f245dd3e53cfae`
 - Prompt provenance: `NOT_VERIFIED` (reconstructed task prompt snapshot recorded at evidence-registration time).
 
 ## AI-visible output
