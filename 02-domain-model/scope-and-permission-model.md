@@ -215,7 +215,7 @@ Scope and grant definitions are versioned, and operations carry declared scope a
 
 ## 12. Security and isolation constraints
 
-- Default deny.
+- **Informative Cross-Reference (Default-Deny Policy Evaluation):** Default-deny runtime authorization evaluation and explicit grant resolution are owned exclusively by Owner I in `09-security-governance/scope-and-revocation-policy.md` (see §6 above).
 - Never infer scope from display strings or model-generated text.
 - No implicit cross-user/environment joins.
 - Apply scope filters before ranking, aggregation, and result counts that could leak data.
@@ -243,7 +243,7 @@ Acceptance:
 - **Phase 2 Deferred:** multi-owner scope algebra beyond the Phase 1 8-ScopeKind DAG structural contract (§17).
 - **Phase 2 Deferred:** full permission policy DSL and role/attribute language.
 - **Delegated to Owner I (`09-security-governance`) and Owner H (`08-bmcp-protocol`):** runtime port-boundary credential validation (`Principal`/`Capability`/`Delegation`) and fail-closed `DENY` enforcement, cached authorization fail-closed invalidation on revocation, `PermissionEpoch` increment, or Forget Fence activation, concrete cache TTLs, decision-lease mechanics, and revocation propagation SLAs (see `09-security-governance/principal-actor-and-authorization-contract.md` §1.2, `09-security-governance/scope-and-revocation-policy.md` §§3, 4.1, 6, 14, and invariant `I-13`).
-- **DECIDED:** default-deny with explicit sharing grants and policy obligations; closed scope-kind enumeration; declared required dimensions; binding provenance and validity with unresolved-state semantics for missing or ambiguous required domain Scope bindings (unauthenticated-caller transport enforcement is delegated to Owners I and H).
+- **DECIDED:** explicit sharing grants and policy obligations (runtime default-deny evaluation is delegated to Owner I); closed scope-kind enumeration; declared required dimensions; binding provenance and validity with unresolved-state semantics for missing or ambiguous required domain Scope bindings (unauthenticated-caller transport enforcement is delegated to Owners I and H).
 - **DECIDED:** `ScopeRef` identifies the target domain namespace only and MUST NOT be treated as proof of authentication or authorization.
 - **DECIDED:** parent/child Scopes have no implicit permission inheritance and MUST NOT transfer or broaden authorization; each canonical Memory asset has exactly one explicit ownership Scope; multi-party collaboration requires explicit Governance grants.
 - Governance defines grant lifecycle, revocation, audit, retention.

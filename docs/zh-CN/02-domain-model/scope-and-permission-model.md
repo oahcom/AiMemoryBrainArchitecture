@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：9def30f61b1dc1f3c6f16c547e8c2f73efdd5cd4
+- 源版本：c0e5bfd5f5259577d09f73421a3a9d0bd682685a
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - 状态：分离与隔离、`ScopeRef` 非凭证语义、单一所有权及禁止隐式继承均为 DECIDED（与 `09-security-governance` 及不变量 `I-13` 一致）；策略语言与角色/属性模型、Issuer 联邦及外部 I/H Owner 批准为 OPEN
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
@@ -220,7 +220,7 @@ Scope 与 Grant 定义均带版本，操作携带显式声明的 Scope 与 Polic
 
 ## 12. 安全与隔离约束
 
-- 默认拒绝。
+- **信息性交叉引用（默认拒绝策略求值）：** 运行时默认拒绝授权求值与显式 Grant 解析均由 Owner I 在 `09-security-governance/scope-and-revocation-policy.md` 中独占治理（详见上文 §6）。
 - 永远不要从 Display String 或模型生成文本推断 Scope。
 - 不允许隐式跨 User/Environment Join。
 - 在排序、聚合和可能泄露数据的结果计数之前应用 Scope 过滤。
@@ -248,7 +248,7 @@ Scope 与 Grant 定义均带版本，操作携带显式声明的 Scope 与 Polic
 - **Phase 2 延后：** 超出 Phase 1 八类 ScopeKind DAG 结构契约（§17）的多所有者 Scope 代数。
 - **Phase 2 延后：** 完整权限策略 DSL 与 Role/Attribute 语言。
 - **委派给 Owner I（`09-security-governance`）与 Owner H（`08-bmcp-protocol`）：** 运行时端口边界凭证校验（`Principal`/`Capability`/`Delegation`）与 fail-closed `DENY` 执行、撤销/`PermissionEpoch` 递增/Forget Fence 激活时的缓存授权 fail-closed 失效、具体缓存 TTL、决策租约机制与撤销传播 SLA（参见 `09-security-governance/principal-actor-and-authorization-contract.md` §1.2、`09-security-governance/scope-and-revocation-policy.md` §§3、4.1、6、14 及不变量 `I-13`）。
-- **DECIDED：** 默认拒绝，结合显式共享 Grant 和 Policy Obligation；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对缺失或存在歧义的必需领域 Scope 绑定保持未解决语义（未认证调用方传输层拒绝执行归属 Owner I 和 Owner H 域）。
+- **DECIDED：** 显式共享 Grant 与 Policy Obligation（运行时默认拒绝授权求值委派给 Owner I）；Scope 类型封闭枚举；显式声明必需维度；绑定来源与有效性，并对缺失或存在歧义的必需领域 Scope 绑定保持未解决语义（未认证调用方传输层拒绝执行归属 Owner I 和 Owner H 域）。
 - **DECIDED：** `ScopeRef` 仅标识目标领域命名空间，不得（MUST NOT）作为认证或授权证明。
 - **DECIDED：** 父子 Scope 不存在任何隐式权限继承，且不得（MUST NOT）转移或扩大授权（MUST NOT transfer or broaden authorization）；每个规范 Memory 资产具有且仅具有一个显式所有权 Scope；多方协作必须使用显式 Governance Grant。
 - Governance 定义 Grant Lifecycle、撤销、审计和保留。

@@ -49,6 +49,7 @@ document_metadata:
 # Scope and Revocation Policy
 
 - Owner: Session I
+- Source revision: d8a45073c1ee54b666800d007eb11a3a2739febb
 - Status: **DECIDED (Phase 1):** Revocation semantics, monotonic `PermissionEpoch` advancement and propagation, boundary-specific reauthorization matrix, and prohibition of silent reinstatement. External recipient proof and end-to-end enforcement evidence remain **OPEN**; these evidence gaps do not change or downgrade the DECIDED Phase 1 semantics.
 - Related: INT-P0-02, INT-P1-03, INT-X-03, INT-X-04.
 
@@ -282,6 +283,8 @@ Delegation MUST be deny-by-default and explicitly granted. A delegate MUST NOT e
 Before every protected operation relying on delegation, the complete chain MUST establish all eight conditions for every entry: valid signature and authenticated issuer; correct audience; matching purpose; validity time covering the authorization point; current grantor authority and applicable PermissionEpoch; current revocation state of the entry and all ancestors; compliance with delegated actions and Scope restrictions; and compliance with maximum depth and absence of cycles. Unknown issuer, invalid signature, issuer mismatch, wrong audience, purpose mismatch, expired/not-yet-valid entry, revoked entry, unavailable chain, uncertain epoch or unverifiable ancestor MUST block the operation. A previous ALLOW MUST NOT establish chain validity. Every dependent descendant MUST be denied at the resulting epoch even if its individual expiry has not passed and no individual revocation event was received.
 
 ### 14. Decision cache and lease validity
+
+**Phase 1 Stateless Authorization Gate (DECIDED):** Phase 1 MUST NOT enable cross-request authorization decision caching or decision leases, regardless of revocation binding; every protected request MUST be evaluated statelessly against the authoritative current policy, `PermissionEpoch`, and `ForgetFence` state. Implicit caching, silent fallback, or silent degradation to cached decisions is prohibited. Cross-request authorization decision caching and decision leases are deferred to Phase 2; when introduced in Phase 2, they MUST satisfy all twelve-dimension binding, invalidation, and epoch-continuity invariants below.
 
 Every protected decision cache key MUST contain all twelve binding dimensions: authenticated Principal, authenticated ActorRef, action, resource identifier and class, ownership ScopeRef, applicability ScopeRef or complete applicable ScopeRef set, audience, purpose, environment, policy version, PermissionEpoch and ForgetFence version. Entries MUST NOT be shared across differing values; missing, ambiguous or unverified dimensions MUST prevent a protected hit.
 

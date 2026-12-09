@@ -48,6 +48,7 @@ document_metadata:
 # Scope 与撤销政策
 
 - Owner：Session I
+- 源版本：d8a45073c1ee54b666800d007eb11a3a2739febb
 - 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
 - ActorRef / ScopeRef 强类型及引用语义以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
@@ -281,6 +282,8 @@ ActorRef / ScopeRef 强类型及 Epoch 单调性校验以已合入的 `crates/me
 每次依赖委派执行受保护操作前，完整链中每个条目都必须满足八项条件：签名有效且 Issuer 已认证；受众正确；用途匹配；有效时间覆盖授权时点；授予方当前权限及适用 PermissionEpoch 有效；该条目及所有祖先的当前撤销状态有效；符合委派操作和 Scope 限制；符合最大深度且无循环。未知 Issuer、签名无效、Issuer 不匹配、受众错误、用途不匹配、条目过期/尚未生效、条目已撤销、链不可用、Epoch 不确定或祖先无法验证，都必须阻断操作。先前 ALLOW 不得证明委派链有效。即使后代自身尚未到期且没有收到单独撤销事件，所有依赖后代也必须在新 Epoch 下被拒绝。
 
 ### 14. 决策缓存与租约有效性
+
+**Phase 1 无状态授权门禁（DECIDED）：** Phase 1 不得（MUST NOT）启用跨请求授权决策缓存或决策租约，无论是否存在显式撤销绑定；每条受保护请求必须（MUST）依据权威当前策略、`PermissionEpoch` 与 `ForgetFence` 状态执行单请求无状态求值。禁止隐式缓存、回退或静默降级为缓存决策。跨请求授权决策缓存与决策租约统一延后至 Phase 2；Phase 2 引入时，必须（MUST）满足下文全部十二维绑定、失效与 Epoch 连续性不变量。
 
 每个受保护决策缓存键必须包含全部十二个绑定维度：已认证 Principal、已认证 ActorRef、操作、资源标识与类别、所有权 ScopeRef、适用性 ScopeRef 或完整适用 ScopeRef 集合、受众、用途、环境、策略版本、PermissionEpoch 和 ForgetFence 版本。不同值之间不得共享条目；维度缺失、有歧义或未经验证时不得命中受保护缓存。
 
@@ -554,6 +557,8 @@ Delegation MUST be deny-by-default and explicitly granted. A delegate MUST NOT e
 Before every protected operation relying on delegation, the complete chain MUST establish all eight conditions for every entry: valid signature and authenticated issuer; correct audience; matching purpose; validity time covering the authorization point; current grantor authority and applicable PermissionEpoch; current revocation state of the entry and all ancestors; compliance with delegated actions and Scope restrictions; and compliance with maximum depth and absence of cycles. Unknown issuer, invalid signature, issuer mismatch, wrong audience, purpose mismatch, expired/not-yet-valid entry, revoked entry, unavailable chain, uncertain epoch or unverifiable ancestor MUST block the operation. A previous ALLOW MUST NOT establish chain validity. Every dependent descendant MUST be denied at the resulting epoch even if its individual expiry has not passed and no individual revocation event was received.
 
 ### 14. Decision cache and lease validity
+
+**Phase 1 Stateless Authorization Gate (DECIDED):** Phase 1 MUST NOT enable cross-request authorization decision caching or decision leases, regardless of revocation binding; every protected request MUST be evaluated statelessly against the authoritative current policy, `PermissionEpoch`, and `ForgetFence` state. Implicit caching, silent fallback, or silent degradation to cached decisions is prohibited. Cross-request authorization decision caching and decision leases are deferred to Phase 2; when introduced in Phase 2, they MUST satisfy all twelve-dimension binding, invalidation, and epoch-continuity invariants below.
 
 Every protected decision cache key MUST contain all twelve binding dimensions: authenticated Principal, authenticated ActorRef, action, resource identifier and class, ownership ScopeRef, applicability ScopeRef or complete applicable ScopeRef set, audience, purpose, environment, policy version, PermissionEpoch and ForgetFence version. Entries MUST NOT be shared across differing values; missing, ambiguous or unverified dimensions MUST prevent a protected hit.
 
