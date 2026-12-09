@@ -37,9 +37,6 @@ document_metadata:
       - "authorization"
       - "stateless"
       - "phase-1"
-      - "authorization"
-      - "stateless"
-      - "phase-1"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative

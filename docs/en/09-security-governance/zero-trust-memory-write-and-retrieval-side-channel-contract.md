@@ -101,14 +101,14 @@ Every memory write proposal MUST traverse all five layers sequentially; no downs
     "explicit_verification_status": "UNVERIFIED",
     "quarantine_decay_half_life_s": 86400
   },
-  "acl_epoch": 89,
-  "d_fence_generation": 17,
+  "acl_epoch": "89",
+  "d_fence_generation": "17",
   "causal_parent_ids": ["mem_01H..."],
-  "vector_key_epoch": 12
+  "vector_key_epoch": "12"
 }
 ```
 
-- **Generation Alignment with `#3220`**: `acl_epoch` is a logical binding to Owner I's monotonic `i_permission_epoch`; `d_fence_generation` remains strictly Owner D's independent Forget fence generation; `vector_key_epoch` tracks cryptographic erasure rotation for R3. None of these monotonic counters may be merged or substituted for another.
+- **Generation Alignment with `#3220`**: `acl_epoch` is a logical binding to Owner I's monotonic `i_permission_epoch`; `d_fence_generation` remains strictly Owner D's independent Forget fence generation; `vector_key_epoch` tracks cryptographic erasure rotation for R3. None of these monotonic counters may be merged or substituted for another. In JSON wire serialization, `acl_epoch`, `d_fence_generation`, and `vector_key_epoch` MUST be encoded as canonical base-10 `uint64` decimal strings matching `^(0|[1-9][0-9]*)$` (strictly aligned with `#3220`'s RFC 8785 / IEEE-754 safe-integer wire contract) while preserving `acl_epoch`'s semantic binding to `i_permission_epoch`.
 
 ### 4.2 `RequestCoalescingKey`
 

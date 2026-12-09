@@ -101,14 +101,14 @@ document_metadata:
     "explicit_verification_status": "UNVERIFIED",
     "quarantine_decay_half_life_s": 86400
   },
-  "acl_epoch": 89,
-  "d_fence_generation": 17,
+  "acl_epoch": "89",
+  "d_fence_generation": "17",
   "causal_parent_ids": ["mem_01H..."],
-  "vector_key_epoch": 12
+  "vector_key_epoch": "12"
 }
 ```
 
-- **与 `#3220` 三类代际解耦对齐**：`acl_epoch` 逻辑绑定至 Owner I 的单调 `i_permission_epoch`；`d_fence_generation` 严格保留为 Owner D 独立的遗忘围栏代际；`vector_key_epoch` 用于追踪 R3 的密码学擦除轮换。三者严禁合并或互相替代。
+- **与 `#3220` 三类代际解耦对齐**：`acl_epoch` 逻辑绑定至 Owner I 的单调 `i_permission_epoch`；`d_fence_generation` 严格保留为 Owner D 独立的遗忘围栏代际；`vector_key_epoch` 用于追踪 R3 的密码学擦除轮换。三者严禁合并或互相替代。在 JSON 线缆序列化中，`acl_epoch`、`d_fence_generation` 与 `vector_key_epoch` 必须按 `^(0|[1-9][0-9]*)$` 编码为规范十进制 `uint64` 字符串（与 `#3220` 的 RFC 8785 / IEEE-754 安全整数线缆契约严格对齐），同时保持 `acl_epoch` 到 `i_permission_epoch` 的语义映射。
 
 ### 4.2 `RequestCoalescingKey`
 
