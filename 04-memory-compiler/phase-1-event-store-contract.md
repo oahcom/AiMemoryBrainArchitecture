@@ -104,7 +104,7 @@ The ingress lifecycle comprises **4 progression states** on the happy path and *
 
 ## 3. TOCTOU Elimination & Atomic Persistence Invariants
 
-1. **Single-Transaction Linearization:** The transition `DEDUP_CHECKED -> DURABLY_APPENDED` **MUST** execute inside a single serializable write transaction. The store **MUST NOT** perform deduplication checks outside that transaction (read-then-write TOCTOU).
+1. **Single-Transaction Linearization:** The transition `DEDUP_CHECKED -> DURABLY_APPENDED` **MUST** execute inside a single serializable write transaction. Performing deduplication checks outside that transaction (read-then-write TOCTOU) is strictly **FORBIDDEN**.
 2. **Unique Constraint Enforcement:** The schema **MUST** enforce a unique constraint on `(producer_actor_ref, idempotency_key)` so that even under concurrent writers, at most one transaction can insert a new event for a given idempotency identity.
 3. **Compile-Intent Outbox Atomicity:** The compile-intent outbox row is keyed by `event_id` and **MUST** commit in the exact same transaction as the event envelope and receipt record. The outbox row is a durable processing-intent ledger, not a dispatched queue message.
 
