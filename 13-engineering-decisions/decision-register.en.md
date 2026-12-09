@@ -28,7 +28,7 @@ This register provides navigation and status summaries for engineering decision 
 
 This register is a non-normative index. It does not replace any source record, independently approve a decision, or change the authority of a source record. If this register conflicts with a source record, the source record prevails; the register must be corrected through a separate change.
 
-The core ADR entries added here record only the planned records explicitly listed by the blueprint and their current non-existence. Registering these identifiers does not create ADR bodies, approve any proposal, or replace the Owner review required by the blueprint.
+The core ADR entries added here now correspond to the authored candidate bodies for `ADR-TEC-001` through `ADR-TEC-010` under `13-engineering-decisions/adr/` (`PROPOSED` / `CANDIDATE`); authoring and registering these candidates does not constitute Owner approval or freeze, nor does it replace the Owner review required by the blueprint.
 
 ## 2. Status vocabulary
 
