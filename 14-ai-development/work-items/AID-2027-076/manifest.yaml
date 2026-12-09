@@ -62,6 +62,8 @@ documentation:
     relationship: design
   - path: "04-memory-compiler/phase-3.8-e-publication-orchestration-retry-recovery-contract.zh-CN.md"
     relationship: design
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: reference
 
 implementation:
   status: NOT_APPLICABLE
