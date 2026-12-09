@@ -42,7 +42,7 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 04fffc2028fac4426e91d590ae0647d7ce300bf0
+- Source revision: 652cc2d8d1332b3e75e27bc8f936e161eb1187db
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -233,6 +233,46 @@ Issue #3114 仅作为追踪与兼容性示例保留，不拥有本契约的规�
 - D 准入前激活的 Forget fence MUST 阻止读取。若 fence 在读取事务快照之后激活，则 MUST 排在读取之后串行化，或使读取失效；MUST NOT 对声称属于较新因果切面的读取不可见。
 - Replay MUST 使用相同当前性规则，MUST NOT 通过调用底层 storage 枚举路径绕过读取门控。
 - 本契约不重新定义 #3114 的全局线性化点、replay 状态机或跨域协调器。
+
+### ForgetFence 并发读取线性化
+
+ForgetFenceAdmissionGate 是并发受保护读取与 ForgetFence 激活之间的规范性同步边界。它 MUST 由按照经过认证的 (policy_domain, issuer) 分区的持久化、线性化权威提供支持。进程内 registry、缓存的 fence 观察结果、证据快照或存储事务快照 MUST NOT 替代该权威。
+
+以下协议为强制要求：
+
+1. 读取准入。每次受保护读取 MUST 在 ForgetFence 证据验证（F）之前，从 ForgetFenceAdmissionGate 获取 shared read lease。该 lease MUST 绑定经过认证的 policy_domain、issuer 以及获取时观察到的权威 ForgetFence generation。身份绑定缺失、generation 未知、权威不可用或 generation 无法证明时，MUST 拒绝读取。
+
+2. Fence 验证。F MUST 根据 shared lease 绑定的精确 generation 验证 ForgetFence evidence。引用其他 generation、较旧 generation 或无法证明的 generation 的证据 MUST 被拒绝。F 验证成功 MUST NOT 独立授予绕过或释放 admission lease 的权限。
+
+3. 排他性激活。任何 ForgetFence 激活或 generation 变更 MUST 从同一权威分区获取 exclusive admission lease。Exclusive 获取 MUST 阻止新的 shared read lease 准入，并 MUST 等待此前已准入的所有 shared lease 完成最终响应发布，或者中止并丢弃全部缓冲内容。该 drain 完成之前，激活 MUST NOT 提交新的 generation，也 MUST NOT 使其对外成为权威状态。
+
+4. 线性化。受保护读取 MUST 在授权、存储准入、数据读取、响应构建以及最终响应发布线性化点的整个期间持有 shared lease。Gate MUST 提供原子的 publication-and-release 操作，或提供等价的线性化协议，在同一线性化边界验证 lease 仍然有效、提交最终响应发布并释放 shared lease。原子操作失败时，MUST NOT 将 release 确认视为成功发布。Exclusive 激活 MUST 仅在线性化地确认此前所有已准入读取均已成功发布或已无发布地中止之后提交。
+
+5. 死锁预防。受保护读取同时需要两个准入权威时，获取顺序 MUST 固定为：
+
+首先，获取 PermissionEpochAdmissionGate 的 shared lease。
+
+其次，获取 ForgetFenceAdmissionGate 的 shared lease。
+
+同时需要两个权威排他访问的协调撤销或激活操作 MUST 采用相反顺序：
+
+首先，获取 ForgetFenceAdmissionGate 的 exclusive lease。
+
+其次，获取 PermissionEpochAdmissionGate 的 exclusive lease。
+
+实现 MUST NOT 采用其他获取顺序，也 MUST NOT 在尝试按同一顺序获取更早的 lease 时继续持有后获取的 lease。所有退出路径 MUST 释放或中止所持有的 lease。该顺序是规范性要求，重试、Replay、Restore 编排及错误处理均 MUST 保持一致。
+
+6. 固定期限。Shared lease 获取 MUST 在 250 ms 内完成。完整受保护读取操作，包括所需的 lease 续租、存储工作、响应构建和最终响应发布，MUST 在 2 秒内完成。Exclusive admission 获取 MUST 在 2 秒内完成。实现 MUST NOT 通过无界重试延长这些期限。
+
+7. Lease 有效性与失败处理。Lease 续租 MUST 保持原始权威分区和 generation 绑定。获取失败、续租失败、lease 过期、权威连续性中断、lease 所有权无效，或原子 publication-and-release 操作失败，均 MUST fail-closed。实现 MUST 中止读取，丢弃所有已缓冲行和已构建响应，并且 MUST NOT 返回任何内容、部分页面、cursor、candidate identifier、provenance、trust metadata 或其他受保护读取元数据。过期或失败的 lease MUST NEVER 根据缓存观察结果被视为仍然有效。
+
+8. 激活失败。Exclusive 获取超时、既有读取 drain 失败、权威不可用或激活提交失败，均 MUST NOT 被解释为激活成功或读取准入成功。权威 MUST 保留最后一个可证明的 generation，并 MUST 拒绝任何无法确认当前 fence 状态的操作。不允许部分激活或部分可见的读取结果。
+
+9. 保证范围。本协议是规范性同步要求，不代表任何实现状态声明。仅进行 F 阶段证据验证是不充分的，因为 fence 可能在验证之后激活。仅依赖存储事务开始时的快照同样不充分，因为它不能串行化从读取开始直至最终响应发布的完整时间区间。两者均不能替代本节定义的 shared/exclusive admission 协议。
+
+实现 MUST 证明每个受保护的生产读取入口，包括 MemoryReadVersion、MemoryReadAggregate、MemoryListChanges、zero-limit enumeration 和 replay enumeration，均参与同一 admission 协议。任何生产读取入口 MUST NOT 绕过该 gate。
+
+本节定义的是未来实现必须满足的行为，不声明 ForgetFenceAdmissionGate、原子 publication-and-release 或相关同步保证已经实现或通过运行时验证。
 
 ## 5. Storage RESTORE_FENCED 契约
 
@@ -446,6 +486,12 @@ acquire、renew、release 或状态转换失败或结果不明确时 MUST fail-c
 | V-26 | `read_verified` 遇到 ForgetFence Active、Unknown、Completed 或不可用 | 经 verified authority fail-closed；不得泄漏 content/trust/provenance 或部分响应。 |
 | V-27 | `read_verified` 遇到 RESTORE_FENCED、恢复状态缺失/损坏/UNKNOWN 或 activation witness 无效 | 同一事务恢复门控必须在首次内容读取前拒绝；content/trust/provenance/metadata 零泄漏。 |
 | V-28 | F 验证与 `read_verified` 内容读取之间或读取期间并发激活恢复围栏 | 事务/串行化边界确保读取完整排在激活前，或整体拒绝；拒绝时不得泄漏 content、trust、taint、provenance、candidate ID 或部分响应。 |
+| V-29 | PermissionEpoch shared lease 获取延迟超过 250 ms、权威不可用，或无法证明经过认证的 policy-domain/issuer high-water | 在 ForgetFence shared admission、F 验证或存储访问之前拒绝 | 获取操作在 250 ms 内失败终止；不得获取 ForgetFence lease 或执行存储操作；所有缓冲响应状态均不存在；零内容、cursor、provenance、trust metadata 或部分响应泄漏。 |
+| V-30 | 既有 shared reader 仍处于活动状态时，exclusive revocation 或 activation 请求准入，但 exclusive 获取无法在 2 秒内完成 | 拒绝 exclusive 获取；不得提交新 generation 或报告激活成功 | Exclusive 获取在 2 秒内终止；新 generation 不得成为权威状态；既有读取必须完成有效发布或中止；不得暴露部分激活、部分响应、cursor 或受保护元数据。 |
+| V-31 | Shared PermissionEpoch 或 ForgetFence lease 续租失败，或 lease 在最终响应发布之前过期 | 中止受保护读取并拒绝发布 | 读取被中止；所有已缓冲行和已构建响应均被丢弃；原子 publication-and-release 不得提交；零内容、部分页面、cursor、candidate identifier、provenance、trust metadata 或其他受保护元数据被发布。 |
+| V-32 | Shared lease 释放操作或原子 publication-and-release 操作失败，包括所有权无效或释放确认失败 | 拒绝最终发布；保持 fail-closed | 不得记录成功发布；所有缓冲数据和响应元数据均被丢弃；任何内容、部分页面、cursor、provenance 或 trust metadata 均不得对外可见；释放失败 MUST NOT 被视为读取成功。 |
+| V-33 | 受保护读取超过 2 秒端到端期限，包括存储工作、lease 续租、响应构建或最终响应发布 | 中止读取并拒绝发布 | 操作 MUST 在 2 秒期限内终止；不得发布任何响应，包括部分缓冲内容、cursor、candidate identifier、provenance、trust metadata 或任何其他受保护元数据；任何超时处理路径 MUST NOT 绕过任一 admission gate。 |
+| V-34 | 对成功的 lease 生命周期转换和拒绝路径生成可信审计记录；尝试未经授权地修改、删除、截断或重新排序持久化审计记录 | 拒绝未经授权的审计修改，并保留防篡改证据 | 追加式或等效防篡改验证 MUST 检测每一次未经授权的修改尝试；必需审计事件保持可验证且顺序正确；审计记录不得包含凭据、bearer token、cookie、原始 AuthorizationEvidence、memory content 或未脱敏资源标识符；审计失败不得导致受保护内容或 cursor 泄漏。 |
 
 ## 10. 验收标准与变更边界
 

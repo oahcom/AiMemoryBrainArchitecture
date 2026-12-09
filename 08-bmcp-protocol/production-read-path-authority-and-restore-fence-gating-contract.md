@@ -237,6 +237,46 @@ Issue #3114 is retained solely as a tracking and compatibility example and does 
 - Replay MUST use the same currentness rules and MUST NOT bypass the read gate by invoking a lower-level storage enumeration path.
 - This contract does not redefine #3114's global linearization point, replay state machine, or cross-domain coordinator.
 
+### ForgetFence concurrent read linearization
+
+ForgetFenceAdmissionGate is the normative synchronization boundary for concurrent protected reads and ForgetFence activation. It MUST be backed by a durable, linearizable authority partitioned by authenticated (policy_domain, issuer). A process-local registry, cached fence observation, evidence snapshot, or storage-transaction snapshot MUST NOT substitute for this authority.
+
+The following protocol is mandatory:
+
+1. Read admission. Before ForgetFence evidence verification (F), every protected read MUST acquire a shared read lease from ForgetFenceAdmissionGate. The lease MUST be bound to the authenticated policy_domain, issuer, and the authoritative ForgetFence generation observed at acquisition. Missing identity binding, unknown generation, unavailable authority, or an unprovable generation MUST reject the read.
+
+2. Fence verification. F MUST verify the ForgetFence evidence against the exact generation bound to the shared lease. Evidence referring to another generation, an older generation, or an unprovable generation MUST be rejected. Successful F verification MUST NOT independently grant permission to bypass or release the admission lease.
+
+3. Exclusive activation. Any ForgetFence activation or generation-changing transition MUST acquire an exclusive admission lease from the same authoritative partition. Exclusive acquisition MUST prevent new shared read leases from being admitted and MUST wait until all previously admitted shared leases have either completed final response publication or been aborted and discarded. The activation MUST NOT commit its new generation or become externally authoritative before this drain completes.
+
+4. Linearization. A protected read MUST retain its shared lease throughout authorization, storage admission, data retrieval, response construction, and the final response publication linearization point. The gate MUST provide an atomic publication-and-release operation, or an equivalent linearizable protocol, which verifies that the lease remains valid and commits final response publication at the same linearization boundary at which the shared lease is released. A release acknowledgment MUST NOT be treated as successful publication if the atomic operation fails. An exclusive activation MUST linearize only after all previously admitted reads have published successfully or aborted without publication.
+
+5. Deadlock prevention. When a protected read requires both admission authorities, acquisition order MUST be fixed:
+
+First, acquire the shared PermissionEpochAdmissionGate lease.
+
+Second, acquire the shared ForgetFenceAdmissionGate lease.
+
+A coordinated revocation or activation requiring exclusive access to both authorities MUST acquire them in the reverse order:
+
+First, acquire the exclusive ForgetFenceAdmissionGate lease.
+
+Second, acquire the exclusive PermissionEpochAdmissionGate lease.
+
+Implementations MUST NOT acquire these authorities in another order or hold a later-acquired lease while attempting to acquire an earlier lease in the same order. All leases MUST be released or aborted on every exit path. This ordering is normative and MUST be preserved by retries, replay, restore orchestration, and error handling.
+
+6. Fixed deadlines. Shared lease acquisition MUST complete within 250 ms. The complete protected-read operation, including any required lease renewal, storage work, response construction, and final response publication, MUST complete within 2 seconds. Exclusive admission acquisition MUST complete within 2 seconds. Implementations MUST NOT extend these deadlines through unbounded retries.
+
+7. Lease validity and failure. Lease renewal MUST preserve the original authority partition and generation binding. Acquisition failure, renewal failure, lease expiry, authority discontinuity, invalid lease ownership, or failure of the atomic publication-and-release operation MUST fail closed. The implementation MUST abort the read, discard every buffered row and constructed response, and return no content, partial page, cursor, candidate identifier, provenance, trust metadata, or other protected-read metadata. A failed or expired lease MUST NEVER be treated as valid based on a cached observation.
+
+8. Activation failure. Exclusive acquisition timeout, failure to drain existing readers, authority unavailability, or failure to commit the activation MUST NOT be interpreted as successful activation or successful read admission. The authority MUST preserve its last provable generation and MUST reject any operation whose current fence state cannot be established. No partial activation or partially visible read is permitted.
+
+9. Scope of guarantee. This protocol is a normative synchronization requirement, not an implementation-status assertion. F-stage evidence verification alone is insufficient because a fence can activate after verification. A storage-transaction starting snapshot alone is also insufficient because it does not serialize the complete interval through final response publication. Both are insufficient substitutes for the shared/exclusive admission protocol defined here.
+
+The implementation MUST demonstrate that every protected production read, including MemoryReadVersion, MemoryReadAggregate, MemoryListChanges, zero-limit enumeration, and replay enumeration, participates in this same admission protocol. No production read entrypoint may bypass the gate.
+
+This section defines required future behavior. It does not assert that ForgetFenceAdmissionGate, atomic publication-and-release, or the associated synchronization guarantees are currently implemented or runtime-verified.
+
 ## 5. Storage RESTORE_FENCED contract
 
 ### State model
@@ -449,6 +489,12 @@ The implementation PR MUST add tests for every row below. Unit tests alone are i
 | V-26 | `read_verified` with ForgetFence Active, Unknown, Completed, or unavailable | Fail closed through verified authority; no content/trust/provenance or partial response. |
 | V-27 | `read_verified` with RESTORE_FENCED, missing/corrupt/UNKNOWN restore state, or invalid activation witness | Same-transaction restore gate rejects before the first content read; zero content/trust/provenance/metadata leakage. |
 | V-28 | Restore fence activates concurrently between F verification and, or during, `read_verified` content reads | Transaction/serialization boundary orders the read wholly before activation or rejects it; on rejection no content, trust, taint, provenance, candidate ID, or partial response escapes. |
+| V-29 | PermissionEpoch shared lease acquisition is delayed beyond 250 ms, unavailable, or cannot prove the authenticated policy-domain/issuer high-water | Reject before ForgetFence shared admission, F verification, or storage access | Acquisition fails within 250 ms; no ForgetFence lease or storage operation occurs; all buffered response state is absent; zero content, cursor, provenance, trust metadata, or partial-response leakage. |
+| V-30 | An exclusive revocation or activation requests admission while existing shared readers are active, and the required exclusive acquisition cannot complete within 2 seconds | Reject the exclusive acquisition; do not commit the new generation or report successful activation | Exclusive acquisition terminates within 2 seconds; no new generation becomes authoritative; existing readers either complete their valid publication or abort; no partially visible activation, partial response, cursor, or protected metadata is exposed. |
+| V-31 | A shared PermissionEpoch or ForgetFence lease renewal fails, or the lease expires before final response publication | Abort the protected read and reject publication | The read is aborted; every buffered row and constructed response is discarded; atomic publication-and-release does not commit; zero content, partial page, cursor, candidate identifier, provenance, trust metadata, or other protected metadata is published. |
+| V-32 | The shared lease release or atomic publication-and-release operation fails, including an invalid ownership or release acknowledgment | Reject final publication; retain fail-closed behavior | No successful publication is recorded; all buffered data and response metadata are discarded; no content, partial page, cursor, provenance, or trust metadata becomes externally observable; the failed release is not treated as a successful read. |
+| V-33 | A protected read exceeds the 2-second end-to-end deadline, including storage work, lease renewal, response construction, or final response publication | Abort the read and reject publication | The operation terminates within the 2-second deadline; no response is published, including partially buffered content, cursor, candidate identifiers, provenance, trust metadata, or any other protected metadata; no timeout path bypasses either admission gate. |
+| V-34 | Trusted audit records are emitted for successful lease lifecycle transitions and negative paths; attempt unauthorized modification, deletion, truncation, or reordering of persisted audit records | Reject unauthorized audit mutation and preserve tamper evidence | Append-only or equivalent tamper-evident verification detects every attempted unauthorized mutation; required audit events remain verifiable and correctly ordered; audit records contain no credentials, bearer tokens, cookies, raw AuthorizationEvidence, memory content, or unredacted resource identifiers; no audit failure causes protected content or cursor leakage. |
 
 ## 10. Acceptance criteria and change boundary
 
