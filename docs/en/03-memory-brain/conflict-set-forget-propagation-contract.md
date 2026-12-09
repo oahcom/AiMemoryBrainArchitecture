@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-contract.md)
-- Source revision: 3c77bde8de399b75f52c80a6f78cbd1eb8a0a1b1
+- Source revision: c9bae806f6a5de5844614aec8bc92802d873da25
 - Scope: logical authority, ConflictSet semantics, Intent/Lease, and Forget T1 propagation; no implementation conformance is claimed.
 - Issues: #3248 and the logical-authority side of #3118.
 
@@ -66,9 +66,29 @@ This is an explicit normative correction to the conflicting Owner-I attribution 
 
 ## 2. Logical Intent/Lease state machine
 
-The only logical lifecycle is `PENDING → LEASED → COMMITTED | ABORTED | EXPIRED`. `PENDING` is durable intent awaiting an eligible claimant. `LEASED` binds one holder and a strictly increasing `lease_epoch`. `COMMITTED` is terminal success only after D atomically accepts the canonical commit under the current lease epoch. `ABORTED` is terminal explicit rejection/cancellation. `EXPIRED` is terminal for that lease instance; retry creates or reopens a new attempt under D policy and a newer epoch, never by reviving a stale holder.
+Owner D defines and decides the complete logical state machine. Owner E MUST only adapt D-authorized transitions to SQLite compare-and-swap (CAS); it MUST NOT copy, fork, or independently decide a second logical state machine. `lease_epoch` is scoped to one immutable `intent_id`, starts at 0 before the first lease, and increases by exactly one for every successful lease acquisition.
 
-Transitions are guarded by D authority and compare-and-swap over `(intent_id, state, lease_epoch, request_digest)`. A stale holder MUST receive a deterministic fencing failure and MUST NOT commit. The logical state machine is not duplicated in SQLite or Owner E's adapter. Physical rows, indexes, and recovery markers are projections of D's decision.
+| From | To | Sole authority and guard |
+|---|---|---|
+| `PENDING` | `LEASED(epoch)` | D grants the first eligible lease; persist epoch 1 and a D-issued logical lease deadline. |
+| `PENDING` | `ABORTED` | D explicitly aborts an orphaned intent during recovery or by an authorized cancellation. |
+| `PENDING` | `EXPIRED` | D recovery expires an orphan only after its persisted pending-claim deadline plus the grace window. |
+| `LEASED(epoch)` | `COMMITTED` | D accepts the commit by atomic CAS matching `intent_id`, state, exact `lease_epoch`, and `request_digest`, with D logical time strictly before the lease deadline. |
+| `LEASED(epoch)` | `ABORTED` | D explicitly aborts the current attempt; the holder cannot self-assert this transition. |
+| `LEASED(epoch)` | `EXPIRED` | D recovery marks the attempt expired only after its deadline plus the grace window. |
+| `EXPIRED` | `LEASED(epoch+1)` | D grants a new lease only after the prior deadline plus grace; the new epoch MUST be strictly greater than the expired epoch. |
+| `EXPIRED` | `ABORTED` | D explicitly terminates the expired intent; no lease can be reacquired afterward. |
+| `COMMITTED` or `ABORTED` | — | Terminal states; no outgoing transition is legal. |
+
+A duplicate commit returns `ALREADY_COMMITTED` only after exact durable read-back confirms the same intent, digest, commit identity, and epoch. A stale epoch deterministically returns `LEASE_FENCED`; a matching epoch whose deadline has passed returns `LEASE_EXPIRED`; every other illegal transition returns `INVALID_INTENT_TRANSITION`. `COMMITTED` and `ABORTED` are terminal even when a caller retries.
+
+### Lease clock authority and bounded skew grace
+
+D issues and owns a durable monotonic logical lease clock. Every `PENDING` claim deadline and `LEASED` lease deadline is persisted as a `lease_deadline_tick` in that D clock domain, together with its clock-domain/anchor generation. The durable logical clock floor MUST never move backward across process restart or recovery. Owner D, not SQLite or Owner E, compares the current logical tick and signs/authorizes deadline decisions. A local wall clock, wall-clock timestamp, process-local monotonic counter without a durable D anchor, SQLite rowid, or caller-supplied time MUST NOT determine expiry.
+
+The `clock-skew grace window` is fixed and bounded: `G = 5 seconds` in the D logical clock domain; it MUST NOT be extended dynamically or treated as unbounded. The grace value is also the maximum admitted inter-node clock-skew bound; observed or unprovable skew greater than `G` MUST fail closed and MUST NOT trigger expiry or lease takeover. Before or at `deadline + G`, no recovery worker may transition the old attempt to `EXPIRED` or acquire a replacement lease. Reacquisition `EXPIRED → LEASED(epoch+1)` is allowed only when `now_D > deadline + G`. The old holder is nevertheless forbidden to commit at or after `deadline` (the grace window delays takeover; it does not extend commit authority). If D cannot prove continuity of its durable monotonic clock anchor, expiry and re-leasing fail closed until the anchor is re-established. SQLite persists D-issued deadline/anchor values and applies D's CAS decision; it MUST NOT derive deadlines from its own clock.
+
+Transitions are guarded by D authority and compare-and-swap over `(intent_id, state, lease_epoch, request_digest)`. A stale holder MUST receive the deterministic fencing failure above and MUST NOT commit. Physical rows, indexes, and recovery markers are projections of D's decision.
 
 ## 3. ConflictSet identity and canonical state space
 

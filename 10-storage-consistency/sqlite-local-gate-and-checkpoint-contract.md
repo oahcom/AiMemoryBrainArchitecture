@@ -61,7 +61,7 @@ This contract defines the SQLite physical adapter boundary. Owner D remains the 
 
 The global five-domain `RestoreCoordinator` and activation Witness remain defined solely by `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`. The five-domain lock order remains exactly `D4 → D1 → D2 → D3 → D5`, as defined by `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`. This document references those contracts; it does not copy their global state machine, participant registry, or activation protocol.
 
-`GatedConnection` is a single-connection local guard. It may reject operations when its local durable gate is closed, stale, missing, or inconsistent. It cannot establish global activation, verify all five participant receipts, or substitute for the independent activation Witness. A locally open connection MUST remain globally fenced until the coordinator presents a current, authenticated activation proof bound to the current restore identity and epoch.
+`GatedConnection` is a single-connection local `RestoreFenced` guard only. An open local gate means only that this connection's local restore fence is not blocking; it NEVER means that the caller is authorized. It cannot establish global activation, verify all five participant receipts, substitute for the independent activation Witness, or replace Owner I's runtime `PermissionEpoch` revalidation. Even when locally open, the connection remains globally fenced until the coordinator presents a current, authenticated activation proof bound to the current restore identity and epoch.
 
 ## 2. SQLite atomicity and short-transaction boundary
 
@@ -73,21 +73,39 @@ The UOW owns begin/commit/rollback and connection lifetime. It MUST NOT expose a
 
 ## 3. Physical persistence for logical Intent/Lease
 
-SQLite stores a durable projection keyed by `intent_id` and immutable `request_digest`. The logical state and transition authority remain D-owned. The physical record includes the current state, holder identity where applicable, `lease_epoch`, attempt identity, canonical commit reference, and integrity metadata. It MUST NOT create an independent source of truth.
+SQLite stores a durable projection keyed by `intent_id` and immutable `request_digest`. Owner D alone defines and decides the logical state machine; Owner E MUST only adapt D-authorized transitions to SQLite CAS and MUST NOT copy or decide a second logical state machine. The physical record includes current state, holder identity where applicable, `lease_epoch`, attempt identity, D-issued `lease_deadline_tick`, clock-domain/anchor generation, canonical commit reference, and integrity metadata. It MUST NOT create an independent source of truth.
 
-`lease_epoch` is a strictly increasing fencing token within the exact intent identity. D allocates the next epoch; SQLite persists it monotonically and rejects any write with an epoch lower than the stored value. A claimant or commit must match `(intent_id, expected_state, lease_epoch, request_digest)` in one atomic compare-and-swap. A zero-row CAS is a conflict, not permission to retry with stale state.
+The complete D-owned transition table is:
 
-Commit acceptance and the local committed projection are written in one `BEGIN IMMEDIATE` transaction, guarded by the current D-issued epoch and canonical request digest. The result `ALREADY_COMMITTED` is returned only after reading back the same intent, request digest, commit identity, and epoch. Reusing an idempotency key with a different digest returns `IDEMPOTENCY_CONFLICT`.
+| From | To | Required D decision / SQLite adapter behavior |
+|---|---|---|
+| `PENDING` | `LEASED(epoch)` | First lease is D-authorized; persist epoch 1 and D-issued deadline/anchor. |
+| `PENDING` | `ABORTED` | Persist D-authorized explicit orphan/recovery abort. |
+| `PENDING` | `EXPIRED` | Persist D recovery expiry only after pending-claim deadline plus grace. |
+| `LEASED(epoch)` | `COMMITTED` | Atomic CAS matches intent, state, exact epoch and digest; D logical time is strictly before deadline. |
+| `LEASED(epoch)` | `ABORTED` | Persist D-authorized explicit abort. |
+| `LEASED(epoch)` | `EXPIRED` | Persist D recovery expiry only after lease deadline plus grace. |
+| `EXPIRED` | `LEASED(epoch+1)` | Persist a new D-authorized lease only when `now_D > old_deadline + G`; epoch strictly increases. |
+| `EXPIRED` | `ABORTED` | Persist D-authorized terminal abort. |
+| `COMMITTED` / `ABORTED` | — | Terminal; reject every state transition. |
 
-The durable `commit_watermark` is gap-free within its declared stream/partition scope. It advances only over a contiguous prefix of D-confirmed committed sequence positions. A later completed position MUST NOT skip a missing earlier position. SQLite may persist and report the watermark but cannot mint the sequence or declare a gap resolved. A watermark regression, gap, duplicate sequence with different digest, or scope mismatch returns a deterministic integrity error and keeps affected work fenced.
+The adapter performs a single-row CAS over `(intent_id, expected_state, lease_epoch, request_digest)` and checks that the stored epoch never decreases. A zero-row CAS is a conflict, not permission to retry with stale state. Duplicate commit returns `ALREADY_COMMITTED` only after exact read-back of intent, digest, commit identity, and epoch. Deterministic failures are `LEASE_FENCED` for a stale epoch, `LEASE_EXPIRED` for the current epoch at/after its deadline, and `INVALID_INTENT_TRANSITION` for every other illegal transition. Owner E does not allocate epochs, decide expiry, or reinterpret these outcomes.
 
-Crash recovery is deterministic: `PENDING` with no valid lease remains eligible for D-controlled claim; `LEASED` is checked against D's current lease epoch and expiry; stale leases are fenced; `COMMITTED` is accepted only after matching durable read-back; `ABORTED` is terminal; `EXPIRED` cannot be revived and requires a new attempt/epoch. Recovery MUST NOT infer success from a partially written row, a timestamp, or a local SQLite sequence.
+### Persisted logical lease clock and skew grace
+
+D issues a durable monotonic logical clock tick and deadline; SQLite persists `lease_deadline_tick` plus D clock-domain/anchor generation without substituting its own clock. The durable D logical-clock floor cannot move backward across restart. Wall-clock time, local process monotonic time without a durable D anchor, SQLite rowid, and caller timestamps are not expiry authorities. Owner D alone evaluates deadlines and authorizes expiry/reacquisition.
+
+The bounded `clock-skew grace window` is `G = 5 seconds` in the D logical clock domain. The grace value is also the maximum admitted inter-node clock-skew bound; observed or unprovable skew greater than `G` MUST fail closed and MUST NOT trigger expiry or lease takeover. No attempt may be marked `EXPIRED` and no replacement lease may be acquired at or before `deadline + G`; `EXPIRED → LEASED(epoch+1)` requires `now_D > deadline + G`. The existing holder cannot commit at or after `deadline`; grace delays takeover only and never extends commit authority. If D cannot prove continuity of its durable monotonic clock anchor, expiry and re-leasing remain fail-closed. SQLite's role is limited to persisting the D-issued deadline/anchor and applying D's CAS decision.
+
+Commit acceptance and the local committed projection are written in one `BEGIN IMMEDIATE` transaction, guarded by the current D-issued epoch, deadline decision, and canonical request digest. The result `ALREADY_COMMITTED` is returned only after reading back the same intent, request digest, commit identity, and epoch. Reusing an idempotency key with a different digest returns `IDEMPOTENCY_CONFLICT`.
 
 ## 4. Connection-local gate versus global RESTORE_FENCED
 
-The local gate is a durable deny/allow projection on each SQLite connection or its owning database handle. It MUST be checked before opening a write transaction and again at the final read/return boundary for sensitive reads. It protects against stale local process state, but is not an activation certificate.
+The local gate is a durable deny/allow projection on each SQLite connection or its owning database handle. It MUST be checked before opening a write transaction and at the final execution/return boundary. For sensitive reads, recheck it immediately before returning any data; for writes, recheck it at the final execution/commit boundary. This gate enforces only the local `RestoreFenced` condition and is not an authorization decision.
 
 Global `RESTORE_FENCED` remains closed until the global coordinator has completed the required five-domain reconciliation, verified current D/I high-waters, validated every required durable participant receipt, and obtained the independent Witness proof. A connection-local `open` flag cannot override any global pending, unknown, expired, mismatched, or failed state. Any uncertainty closes the local gate and preserves the global fence.
+
+**Independent runtime authorization is mandatory on both sensitive reads and writes.** Owner I's current runtime `PermissionEpoch` MUST be independently revalidated at the final execution/return boundary: immediately before sensitive read data is returned, and immediately before a write is executed/committed. `GatedConnection`, its open flag, a cached gate result, a restore epoch, or a Witness proof MUST NOT stand in for this authorization check or be treated as evidence that `PermissionEpoch` is current. If the current epoch cannot be obtained or validated, is stale/expired, or does not match the operation's authorization context, the read or write MUST be denied fail-closed. The local restore-gate check and the runtime permission check are separate conjunctive requirements; both must pass.
 
 ## 5. `busy_timeout` profiles and retry discipline
 

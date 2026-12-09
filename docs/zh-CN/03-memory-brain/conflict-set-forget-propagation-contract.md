@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../03-memory-brain/conflict-set-forget-propagation-contract.md)
-- 源版本：3c77bde8de399b75f52c80a6f78cbd1eb8a0a1b1
+- 源版本：c9bae806f6a5de5844614aec8bc92802d873da25
 - 范围：逻辑权威、ConflictSet 语义、Intent/Lease 与 Forget T1 传播；不声称实现已符合。
 - Issue：#3248 与 #3118 的逻辑权威部分。
 
@@ -66,9 +66,29 @@ document_metadata:
 
 ## 2. 逻辑 Intent/Lease 状态机
 
-唯一逻辑生命周期为 `PENDING → LEASED → COMMITTED | ABORTED | EXPIRED`。`PENDING` 表示已持久化、等待合格认领的意图。`LEASED` 绑定唯一持有者及严格递增的 `lease_epoch`。只有 D 在当前租约 epoch 下原子接受规范提交后，`COMMITTED` 才是终态成功。`ABORTED` 是显式拒绝/取消终态。`EXPIRED` 仅终结当前租约实例；重试必须按 D 策略创建或重新开放新尝试并使用更高 epoch，不得复活陈旧持有者。
+Owner D 定义并裁决完整逻辑状态机。Owner E 只能将 D 授权的转换适配为 SQLite compare-and-swap（CAS），严禁复制、分叉或独立裁决第二套逻辑状态机。`lease_epoch` 仅在单个不可变 `intent_id` 范围内有效；首次租约前从 0 开始，每次成功获取租约严格递增 1。
 
-转换由 D 权威通过 `(intent_id, state, lease_epoch, request_digest)` 比较并交换保护。陈旧持有者必须收到确定性 fencing 错误且不得提交。SQLite 或 Owner E 适配器不得复制逻辑状态机；物理行、索引与恢复标记只是 D 决策的投影。
+| 起始状态 | 目标状态 | 唯一权威与守卫条件 |
+|---|---|---|
+| `PENDING` | `LEASED(epoch)` | D 授予首次合格租约；持久化 epoch 1 与 D 发行的逻辑租约截止时间。 |
+| `PENDING` | `ABORTED` | D 在恢复期间显式中止孤儿意图，或按授权取消请求中止。 |
+| `PENDING` | `EXPIRED` | D 恢复流程仅在持久化的待认领截止时间加宽限窗口之后，才可使孤儿意图过期。 |
+| `LEASED(epoch)` | `COMMITTED` | D 通过原子 CAS 接受提交；必须匹配 `intent_id`、状态、精确 `lease_epoch`、`request_digest`，且 D 逻辑时间严格早于租约截止时间。 |
+| `LEASED(epoch)` | `ABORTED` | D 显式中止当前尝试；持有者不得自行宣称该转换。 |
+| `LEASED(epoch)` | `EXPIRED` | D 恢复流程仅在租约截止时间加宽限窗口之后，才可标记该尝试过期。 |
+| `EXPIRED` | `LEASED(epoch+1)` | D 仅在先前截止时间加宽限之后授予新租约；新 epoch 必须严格大于已过期 epoch。 |
+| `EXPIRED` | `ABORTED` | D 显式终止已过期意图；之后不得重新获取租约。 |
+| `COMMITTED` 或 `ABORTED` | — | 终态；不允许任何后续转换。 |
+
+只有精确持久读回确认相同 intent、摘要、提交身份与 epoch 后，重复提交才返回 `ALREADY_COMMITTED`。陈旧 epoch 必须确定性返回 `LEASE_FENCED`；epoch 匹配但已超过截止时间时返回 `LEASE_EXPIRED`；其他所有非法转换返回 `INVALID_INTENT_TRANSITION`。即使调用方重试，`COMMITTED` 与 `ABORTED` 仍为终态。
+
+### 租约时钟权威与有界偏差宽限
+
+D 发行并拥有持久单调逻辑租约时钟。每个 `PENDING` 认领截止时间与 `LEASED` 租约截止时间均以该 D 时钟域中的 `lease_deadline_tick` 持久化，并同时记录时钟域/锚点代次。持久逻辑时钟下界在进程重启或恢复后绝不得回退。当前逻辑 tick 的比较及截止时间裁决由 Owner D 完成并授权；SQLite 或 Owner E 不得裁决。严禁仅依赖本地墙钟、墙钟时间戳、没有 D 持久锚点的进程内单调计数器、SQLite rowid 或调用方提供的时间判断过期。
+
+`clock-skew grace window` 固定且有界：在 D 逻辑时钟域中 `G = 5 seconds`；严禁动态延长或视为无界。该宽限值同时是节点间允许的最大时钟偏差；若观测到或无法证明偏差不超过 `G`，必须 fail-closed，严禁据此触发过期或租约接管。在 `deadline + G` 之前及恰好等于该值时，任何恢复工作者均不得将旧尝试转换为 `EXPIRED`，也不得获取替代租约。只有 `now_D > deadline + G` 才允许重新租赁 `EXPIRED → LEASED(epoch+1)`。但旧持有者在 `deadline` 时刻及之后已不得提交（宽限期只延迟接管，不延长提交权限）。若 D 无法证明其持久单调时钟锚点连续，则必须 fail-closed 暂停过期与重新租赁，直至重新建立锚点。SQLite 仅持久化 D 发行的截止时间/锚点值并执行 D 的 CAS 决策；严禁使用本地时钟推导截止时间。
+
+转换由 D 权威通过 `(intent_id, state, lease_epoch, request_digest)` 比较并交换保护。陈旧持有者必须收到上述确定性 fencing 错误且不得提交。物理行、索引与恢复标记只是 D 决策的投影。
 
 ## 3. ConflictSet 身份与唯一规范状态空间
 

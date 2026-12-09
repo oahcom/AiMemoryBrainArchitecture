@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/sqlite-local-gate-and-checkpoint-contract.md)
-- 源版本：def65a1ad868126c75cbc32d5e765f4ef36374a6
+- 源版本：0c32bd1d09b350a3156117f8624f8b9dcb776ddc
 - 范围：SQLite 物理持久性与连接局部门控；不声称运行时已符合。
 - Issue：#3118 的物理适配侧，以及 #3226 的局部门控/Checkpoint 闭环。
 
@@ -62,7 +62,7 @@ document_metadata:
 
 全局五域 `RestoreCoordinator` 与激活 Witness 仍仅由 `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md` 定义。五域锁序严格保持 `D4 → D1 → D2 → D3 → D5`，依据 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`。本文引用这些契约，不复制其全局状态机、参与者注册表或激活协议。
 
-`GatedConnection` 是单连接局部门控。若本地持久门关闭、陈旧、缺失或不一致，它可以拒绝操作；但它不能建立全局激活、验证全部五域参与者回执，也不能替代独立激活 Witness。即使本地连接已开放，在协调器提供绑定当前恢复身份与 epoch 的有效认证激活证明前，仍必须保持全局围栏。
+`GatedConnection` 仅是单连接 `RestoreFenced` 局部门控。局部门控开放仅表示该连接的本地恢复围栏不再阻断，绝不表示调用方已获授权。它不能建立全局激活、验证全部五域参与者回执、替代独立激活 Witness，也不能替代 Owner I 的运行时 `PermissionEpoch` 复核。即使本地门控开放，在协调器提供绑定当前恢复身份与 epoch 的有效认证激活证明前，连接仍保持全局围栏。
 
 ## 2. SQLite 原子性与短事务边界
 
@@ -74,21 +74,39 @@ UOW 独占 begin/commit/rollback 与连接生命周期。事务结束后不得�
 
 ## 3. 逻辑 Intent/Lease 的物理持久化
 
-SQLite 按 `intent_id` 与不可变 `request_digest` 存储持久投影。逻辑状态与转换权威仍归 D。物理记录包含当前状态、适用时的持有者身份、`lease_epoch`、尝试身份、规范提交引用及完整性元数据，不得形成独立事实源。
+SQLite 按 `intent_id` 与不可变 `request_digest` 存储持久投影。逻辑状态机仅由 Owner D 定义并裁决；Owner E 只能将 D 授权的转换适配为 SQLite CAS，严禁复制或裁决第二套逻辑状态机。物理记录包含当前状态、适用时的持有者身份、`lease_epoch`、尝试身份、D 发行的 `lease_deadline_tick`、时钟域/锚点代次、规范提交引用及完整性元数据，不得形成独立事实源。
 
-`lease_epoch` 在精确 intent 身份范围内是严格递增的 fencing token。下一 epoch 由 D 分配；SQLite 单调持久化并拒绝任何低于已存值的写入。认领或提交必须在一次原子比较并交换中匹配 `(intent_id, expected_state, lease_epoch, request_digest)`。CAS 影响零行表示冲突，不代表可以用陈旧状态重试。
+D 拥有的完整转换表如下：
 
-提交接受与本地已提交投影必须在一个 `BEGIN IMMEDIATE` 事务内写入，并由当前 D 发行 epoch 与规范请求摘要保护。只有读回相同 intent、请求摘要、提交身份和 epoch 后，才返回 `ALREADY_COMMITTED`。相同幂等键搭配不同摘要必须返回 `IDEMPOTENCY_CONFLICT`。
+| 起始状态 | 目标状态 | 必需的 D 决策 / SQLite 适配行为 |
+|---|---|---|
+| `PENDING` | `LEASED(epoch)` | 首次租约必须由 D 授权；持久化 epoch 1 与 D 发行的截止时间/锚点。 |
+| `PENDING` | `ABORTED` | 持久化 D 授权的孤儿/恢复显式中止。 |
+| `PENDING` | `EXPIRED` | 仅在待认领截止时间加宽限之后，持久化 D 恢复流程的过期决策。 |
+| `LEASED(epoch)` | `COMMITTED` | 原子 CAS 匹配 intent、状态、精确 epoch 与摘要；D 逻辑时间严格早于截止时间。 |
+| `LEASED(epoch)` | `ABORTED` | 持久化 D 授权的显式中止。 |
+| `LEASED(epoch)` | `EXPIRED` | 仅在租约截止时间加宽限之后，持久化 D 恢复流程的过期决策。 |
+| `EXPIRED` | `LEASED(epoch+1)` | 仅当 `now_D > old_deadline + G` 时持久化 D 授权的新租约；epoch 严格递增。 |
+| `EXPIRED` | `ABORTED` | 持久化 D 授权的终态中止。 |
+| `COMMITTED` / `ABORTED` | — | 终态；拒绝所有状态转换。 |
 
-持久 `commit_watermark` 在声明的流/分区范围内必须无缺口。只有连续的 D 确认提交序列前缀可以推进水位；后续位置已完成也不得跳过更早缺失位置。SQLite 可以持久化并报告水位，但不能发行序列或宣告缺口已解决。水位回退、缺口、同序列不同摘要或范围不匹配均返回确定性完整性错误，并围栏受影响工作。
+适配器对 `(intent_id, expected_state, lease_epoch, request_digest)` 执行单行 CAS，并检查已存 epoch 永不递减。CAS 影响零行表示冲突，不代表可以用陈旧状态重试。只有精确读回 intent、摘要、提交身份与 epoch 后，重复提交才返回 `ALREADY_COMMITTED`。确定性错误为：陈旧 epoch 返回 `LEASE_FENCED`；当前 epoch 在截止时间及之后返回 `LEASE_EXPIRED`；其他所有非法转换返回 `INVALID_INTENT_TRANSITION`。Owner E 不分配 epoch、不裁决过期，也不重解释这些结果。
 
-崩溃恢复必须确定：没有有效租约的 `PENDING` 等待 D 控制认领；`LEASED` 必须对照 D 当前租约 epoch 与过期状态；陈旧租约必须 fencing；只有持久读回匹配的 `COMMITTED` 才接受；`ABORTED` 为终态；`EXPIRED` 不可复活，必须使用新尝试/epoch。恢复严禁从部分写入行、时间戳或 SQLite 本地序列推断成功。
+### 持久逻辑租约时钟与偏差宽限
+
+D 发行持久单调逻辑时钟 tick 与截止时间；SQLite 持久化 `lease_deadline_tick` 及 D 时钟域/锚点代次，严禁以本地时钟替代。D 持久逻辑时钟下界在重启后不得回退。墙钟时间、没有 D 持久锚点的进程内单调时间、SQLite rowid 与调用方时间戳均不是过期权威。只有 Owner D 可以评估截止时间并授权过期/重新租赁。
+
+有界 `clock-skew grace window` 在 D 逻辑时钟域中固定为 `G = 5 seconds`。该宽限值同时是节点间允许的最大时钟偏差；若观测到或无法证明偏差不超过 `G`，必须 fail-closed，严禁据此触发过期或租约接管。在 `deadline + G` 之前及恰好等于该值时，不得将尝试标记为 `EXPIRED`，也不得获取替代租约；`EXPIRED → LEASED(epoch+1)` 要求 `now_D > deadline + G`。现有持有者在 `deadline` 时刻及之后不得提交；宽限期只延迟接管，绝不延长提交权限。若 D 无法证明持久单调时钟锚点连续，则过期与重新租赁必须保持 fail-closed。SQLite 仅持久化 D 发行的截止时间/锚点并执行 D 的 CAS 决策。
+
+提交接受与本地已提交投影必须在一个 `BEGIN IMMEDIATE` 事务内写入，并由当前 D 发行 epoch、截止时间裁决及规范请求摘要保护。只有读回相同 intent、请求摘要、提交身份和 epoch 后，才返回 `ALREADY_COMMITTED`。相同幂等键搭配不同摘要必须返回 `IDEMPOTENCY_CONFLICT`。
 
 ## 4. 连接局部门控与全局 RESTORE_FENCED
 
-局部门控是每个 SQLite 连接或其所属数据库句柄上的持久拒绝/允许投影。开始写事务前必须检查；敏感读取在最终返回边界还必须再次检查。它防护进程本地陈旧状态，但不是激活证书。
+局部门控是每个 SQLite 连接或其所属数据库句柄上的持久拒绝/允许投影。开始写事务前及最终执行/返回边界均必须检查。敏感读取必须在返回任何数据前立即复核；写入必须在最终执行/提交边界复核。该门控只执行本地 `RestoreFenced` 条件，不是授权决策。
 
 只有全局协调器完成必要五域对账、验证当前 D/I high-water、验证所有必需持久参与者回执并取得独立 Witness 证明后，才可关闭全局 `RESTORE_FENCED`。连接本地 `open` 标志不能覆盖任何全局 pending、unknown、expired、不匹配或失败状态。任何不确定性都必须关闭局部门控并保持全局围栏。
+
+**敏感读取与写入均必须独立复核运行时授权。** Owner I 当前运行时 `PermissionEpoch` 必须在最终执行/返回边界独立复核：敏感读取在返回数据前立即复核；写入在执行/提交前立即复核。`GatedConnection`、其 open 标志、缓存的门控结果、恢复 epoch 或 Witness 证明均不得替代该授权检查，也不得作为 `PermissionEpoch` 仍有效的证据。若无法取得或验证当前 epoch、epoch 已陈旧/过期，或与操作授权上下文不匹配，则必须 fail-closed 拒绝读取或写入。本地恢复门控检查与运行时权限检查是相互独立且必须同时满足的条件。
 
 ## 5. `busy_timeout` 三级配置与重试纪律
 
