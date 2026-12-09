@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-105
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3243
+  source_branch: docs/09-security-p0-3229-3220-3149
+  created_at: "2026-12-09T13:16:14Z"
+  expires_at: "2026-12-23T13:16:14Z"
+  nonce: "0f5bfe908583d5b27367f8f619cac71e"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-105/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-105
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
