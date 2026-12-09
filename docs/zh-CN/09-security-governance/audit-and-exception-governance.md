@@ -42,12 +42,12 @@ document_metadata:
 ### 1.1 台账完整性连续性与独立防回滚检查点
 
 - **哈希链连续性与独立单调 Witness 检查点**：每条记录必须（MUST）绑定 `(sequence_number, previous_record_digest)` 构成连续哈希链（或等价 Merkle 仅追加日志）。周期性签名检查点必须（MUST）以 RFC 8785 JCS 规范化 `checkpoint_payload = {checkpoint_seq, ledger_root_digest, signed_at_utc, signer_key_id, signer_key_version}` 并附加 `checkpoint_signature = Sign(signer_key, JCS(checkpoint_payload))`（使用 `ACTIVE` Phase 1 `TrustedKey`，按 `threat-model-and-adversarial-test-plan.md` §3 校验 `algorithm_allowlist`、`key_version` 与 `revocation_status`），锚定于主可变审计存储之外的独立 Witness（如 WORM/外部见证者）。独立 Witness 必须（MUST）持久化严格单调递增的最高 `checkpoint_seq`，并拒绝任何非单调更新或同序号异根分叉（同一 `checkpoint_seq` 绑定不同 `ledger_root_digest`）。
-- **Fail-Closed 连续性与防回滚校验**：审计校验器必须依据 Phase 1 `TrustedKey` 注册表（按 `threat-model-and-adversarial-test-plan.md` §3 校验 `algorithm_allowlist`、`key_version` 与 `revocation_status`）逐条校验每条记录的 `canonical_digest` 与 `record_signature`，并向独立 Witness 查询最新受信任检查点；对序号断层、记录删除、截断、重排、分叉/歧义、无效 `record_signature` 或 `checkpoint_signature`、未知/`REVOKED` 记录或检查点签名者、旧版有效签名检查点重放或根摘要不匹配，均必须 Fail-Closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`）。
+- **Fail-Closed 连续性与防回滚校验**：审计校验器必须（MUST）依据 Phase 1 `TrustedKey` 注册表（按 `threat-model-and-adversarial-test-plan.md` §3 校验 `algorithm_allowlist`、`key_version` 与 `revocation_status`）逐条校验每条记录的 `canonical_digest` 与 `record_signature`，并向独立 Witness 查询最新受信任检查点；对序号断层、记录删除、截断、重排、分叉/歧义、无效 `record_signature` 或 `checkpoint_signature`、未知/`REVOKED` 记录或检查点签名者、旧版有效签名检查点重放或根摘要不匹配，均必须（MUST）Fail-Closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`）。
 
 ### 1.2 审计台账写入不可用（Fail-Closed 契约）
 
 - **提交前落盘门禁（`AUDIT_UNAVAILABLE`）**：所有保护态 `ALLOW` 裁决、长期记忆特权写入（`TM-01`）、`PermissionEpoch` 演进（`DG-OPEN-01`）、密钥轮换/吊销、Forget 完成声明以及 `PolicyException` 审批/激活，必须（MUST）在状态提交或返回成功前将经签名的审计记录持久化落盘至仅追加台账。若审计台账不可用、不可写或持久化校验失败，操作必须（MUST）以 `AUDIT_UNAVAILABLE` fail-closed 中止，不得（MUST NOT）提交未审计状态或静默降级为尽力而为/纯内存日志。
-- **严格保持 `DENY` 不变**：审计台账写入不可用绝对不得（MUST NEVER）将 `DENY`（或 `UNKNOWN` / `Reopened`）裁决转为 `ALLOW`（或 `Confirmed` / `Completed`）；执行层必须保持 `DENY` 拒绝结果不变，并 fail-closed 上报 `AUDIT_UNAVAILABLE`。
+- **严格保持 `DENY` 不变**：审计台账写入不可用绝对不得（MUST NEVER）将 `DENY`（或 `UNKNOWN` / `Reopened`）裁决转为 `ALLOW`（或 `Confirmed` / `Completed`）；执行层必须（MUST）保持 `DENY` 拒绝结果不变，并 fail-closed 上报 `AUDIT_UNAVAILABLE`。
 - **有界重试与幂等边界**：瞬态审计写入失败可（MAY）在有界重试预算内按不可变 `(event_id, canonical_digest)` 键重试，确保幂等去重既不篡改签名载荷/时间戳，也不产生重复逻辑台账记录；一旦有界重试预算耗尽，调用方必须（MUST）以 `AUDIT_UNAVAILABLE` fail-closed 失败返回。
 
 ## 2. `PolicyException` 审计扩展与 Fail-Closed 生命周期
@@ -79,7 +79,7 @@ document_metadata:
 | `AUD-EXC-05` | 适配器返回 `UNSUPPORTED` 或 `UNKNOWN` 且无有效 `PolicyException` | 目标保持 `Unknown`；阻断完成判定 | `NOT RUN` |
 | `AUD-EXC-06` | 为 Forget / 吊销 / 拒绝产出审计记录 | 含 RFC 8785 JCS 摘要、`signer_key_id`、`key_version`，且零已遗忘明文/机密 | `NOT RUN` |
 | `AUD-EXC-07` | 保护态 `ALLOW`、特权写入（`TM-01`）或 `PolicyException` 激活期间审计台账不可用 | 在状态提交前以 `AUDIT_UNAVAILABLE` fail-closed 中止；有界重试按不可变 `(event_id, canonical_digest)` 幂等去重 | `NOT RUN` |
-| `AUD-EXC-08` | `DENY` 裁决期间审计台账不可用 | 裁决严格保持 `DENY`（不得转为 `ALLOW`），并 fail-closed 上报 `AUDIT_UNAVAILABLE` | `NOT RUN` |
+| `AUD-EXC-08` | `DENY` 裁决期间审计台账不可用 | 裁决严格保持 `DENY`（不得（MUST NOT）转为 `ALLOW`），并 fail-closed 上报 `AUDIT_UNAVAILABLE` | `NOT RUN` |
 | `AUD-EXC-09` | 审计台账记录篡改（无效/未知/`REVOKED` 密钥的 `record_signature`）、记录删除、截断、重排、分叉、旧版有效签名检查点重放、无效/未知/`REVOKED` 密钥的 `checkpoint_signature`，或相同 `checkpoint_seq` 冲突根歧义 | 独立 Witness 与校验器检测逐记录 `TrustedKey`/`record_signature` 校验失败、哈希链/序号断裂、最新检查点防重放失败或根摘要不匹配，并 Fail-Closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`） | `NOT RUN` |
 
 **责任 Owner**：审计与 `PolicyException` 策略 -> Owner I / Architecture Owner（`PROPOSED` / `Draft`）；审计签名与密钥吊销执行 -> `CRATES/memory-authorization`（`OPEN`，阻塞 `MO-2`）；法律保留/留存审批 -> Legal / Privacy Officer 与 Risk Owner。
