@@ -46,7 +46,7 @@ document_metadata:
 # BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- Source revision: 46c2f43a3f778819225c02522171cde9a0c8b87a
+- Source revision: 4fd111faea4f919f4c4fcd0f0c053b31b0249be5
 - Chinese counterpart: [BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约](../../zh-CN/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **Authority & Scope:** Pure-architecture normative contract under `08-bmcp-protocol/` converging Issues `#3122` (L48 gate alignment, `Informative` 6→4 projection, `legacy_compat_grant` schema hardening, and `bmcp://` SSOT), `#3104` (CF-009 protocol baseline anchor, CF-012 C/H/Storage Compatibility Bundle Manifest, CF-011 cross-owner `AppliedAttestation` closure), and `#3100` (`AppliedAttestation` 1:1 fragment metadata degradation, E/G/C/H four-layer idempotency projection, and MCP `2026-07-28` authentication vs. `-32020 HeaderMismatch` evaluation order). Related umbrella: `#1873`.
@@ -90,10 +90,10 @@ document_metadata:
    - `bound_version` (`string`, exact numeric SemVer `major.minor.patch` matching the requested deprecated artifact; wildcards prohibited);
    - `target_scope` (`object`, canonical resolved `ScopeRef` + authorized caller/operation set; exact match only);
    - `window_start_utc` & `window_expiry_utc` (`string`, RFC 3339 UTC timestamps with `Z` suffix; `window_start_utc < window_expiry_utc`, `window_expiry_utc - window_start_utc <= policy_max_ttl` where `policy_max_ttl <= 2592000` seconds / 30 days, valid iff `window_start_utc <= now_utc < window_expiry_utc`);
-   - `revocation_epoch` (`u64`, monotonic integer verified against authoritative `current_revocation_epoch` requiring `grant.revocation_epoch >= current_revocation_epoch`);
+   - `revocation_epoch` (`u64`, monotonic integer verified against authoritative `current_revocation_epoch` requiring exact equality `grant.revocation_epoch == current_revocation_epoch`, plus explicit non-membership of `grant_id` in the authoritative revocation list; any `grant.revocation_epoch < current_revocation_epoch` is revoked and any `grant.revocation_epoch > current_revocation_epoch` is rejected as invalid/future-dated or stale verifier view);
    - `dual_owner_approval` (`object`, distinct Owner H and Owner A approvals with `approver_signature_ref` referencing active registered trust-root key IDs and an allowlisted signature algorithm, no downgrade, covering all grant fields);
    - `audit_warning_code` (`string`, fixed constant `BMCP_DEPRECATED_LEGACY_COMPAT_ADMITTED`).
-5. **Fail-Closed Verification:** Any missing/unknown field, invalid type, expired/out-of-window timestamp, TTL exceeding `policy_max_ttl`, version/scope mismatch, or signature verification failure MUST fail closed with `GRANT_INVALID`. Any unreachable, stale, or indeterminate revocation state or unknown signing key MUST fail closed with `GRANT_REVOCATION_UNAVAILABLE`.
+5. **Fail-Closed Verification:** Any missing/unknown field, invalid type, expired/out-of-window timestamp, TTL exceeding `policy_max_ttl`, version/scope mismatch, `grant.revocation_epoch != current_revocation_epoch`, revoked `grant_id`, or signature verification failure MUST fail closed with `GRANT_INVALID`. Any unreachable, stale, or indeterminate revocation state or unknown signing key MUST fail closed with `GRANT_REVOCATION_UNAVAILABLE`.
 
 ## 3. Unified C / H / Storage Compatibility Bundle Manifest (CF-012, `#3104`)
 
@@ -126,14 +126,15 @@ G-side delivery confirmation (`DeliveryId` / `AttemptId` / `ACK`) proves only tr
 
 | Owner | Authoritative Fields Bound in `AppliedAttestation` | Boundary & Persistence Rule |
 |---|---|---|
-| **G (`06-memory-context`)** | `context_id`, `context_version_id`, `context_version` (`u64` sequence), `snapshot_digest` | Owns committed snapshot identity and is the **sole authority** that validates C/H/I/D/Storage evidence to project final `Applied` state; `ACK` alone never advances `Applied` |
-| **C (`07-agent-integration`)** | `final_request_digest`, `c_submit_outcome_ref`, `side_effect_status`, `candidate_coverage_claim` | Produces inference-request assembly evidence, `CSubmitOutcome` join evidence, and candidate `coverage` claim; MUST NOT unilaterally project or advance G `Applied` |
-| **H (`08-bmcp-protocol`)** | `applied_attestation_id`, `delivery_id`, `attempt_id`, `adapter_capability_epoch`, `algorithm_profile` | Owns wire envelope, replay ledger receipt, and capability epoch correlation |
-| **I (`09-security-governance`)** | `authenticated_principal_ref`, `permission_epoch`, `issuer_ref`, `attestation_signature_ref` | Owns identity binding, authorization epoch, and signature trust chain |
+| **G (`06-memory-context`)** | `context_id`, `context_session_id`, `context_version_id`, `context_version_sequence` (`u64` sequence, alias `context_version`), `snapshot_digest` (`algorithm_profile`, `value`), `verification` (`result`, `verifier_id`, `verified_at`) | Owns committed snapshot identity and is the **sole authority** that validates C/H/I/D/Storage evidence to project final `Applied` state; `ACK` alone never advances `Applied` |
+| **C (`07-agent-integration`)** | `agent_instance_id`, `adapter_id`, `adapter_instance_id`, `inference_boundary_id`, `inference_request_id`, `applied_at`, `region_registry_id`, `region_registry_version`, `region_inventory` (or `v2+range-index` `RegionSpanManifest` + `EntryOffsetTable`), `managed_region_id`, `managed_region_digest` (`algorithm_profile`, `value`), `final_request_digest`, `c_submit_outcome_ref`, `side_effect_status`, `candidate_coverage_claim` (`coverage`) | Produces inference-request assembly evidence, `CSubmitOutcome` join evidence, and candidate `coverage` claim; MUST NOT unilaterally project or advance G `Applied` |
+| **H (`08-bmcp-protocol`)** | `evidence_schema`, `attestation_id` (alias `applied_attestation_id`), `delivery_id`, `delivery_attempt_id` (alias `attempt_id`), `adapter_capability_epoch`, `algorithm_profile` | Owns wire envelope, replay ledger receipt, and capability epoch correlation |
+| **I (`09-security-governance`)** | `authenticated_principal_ref`, `permission_epoch`, `issuer` (`principal_id`, `key_id`, `signature`; aliases `issuer_ref`, `attestation_signature_ref`) | Owns identity binding, authorization epoch, and signature trust chain |
 | **D (`03-memory-brain`)** | `forget_fence_currentness_proof_ref`, `forget_fence_currentness_proof_digest`, `forget_fence_namespace_ref`, `forget_fence_generation_high_water` | Owns ForgetFence currentness; stale or missing proof MUST fail closed |
 | **Storage (`10-storage-consistency`)** | `canonical_commit_sequence`, `durable_receipt_ref`, `recovery_cutoff_ref` | Owns atomic durable commit and crash recovery per `AID-2026-098` |
 
 1. **Persistence & Crash-Recovery Linearization:** H protocol receipt/replay metadata resides in the H durable ledger; domain mutation and crash recovery reside in Storage (`AID-2026-098`). An H admission receipt MUST NOT be interpreted as a Storage business commit or G `Applied` state. After a crash, any attestation lacking both a durable Storage recovery anchor and verified `CSubmitOutcome` join MUST remain `UNKNOWN` and MUST NOT be promoted to `Applied` / `COMPLETE`.
+2. **Mandatory Field Closure (`APPLIED-EVIDENCE-01`):** Every `AppliedAttestation` MUST bind all mandatory fields across G, C, H, I, D, and Storage above (including `context_session_id`, `agent_instance_id`, `adapter_id`, `adapter_instance_id`, `inference_boundary_id`, `inference_request_id`, `applied_at`, `managed_region_id`, `managed_region_digest`, and `region_inventory` / `v2+range-index` manifest); omitting or mismatching any required field MUST fail closed as `INCOMPLETE` / `UNKNOWN` and MUST NOT advance G `Applied`.
 
 ### 4.2 Contiguous Byte-Range / Block-Index Profile (`#3100` Constant-Factor Metadata Degradation)
 
@@ -198,3 +199,5 @@ To prevent unauthenticated callers from probing protected tool or resource names
 | `V-BMCP-12` | H-to-E `issuer_ref`, `authenticated_principal_ref`, or `producer_identity_ref` is missing, unverified, malformed, or conflicting | Reject with `IDEMPOTENCY_IDENTITY_INVALID` |
 | `V-BMCP-13` | `(tenant, canonical_scope_ref)` is unregistered, non-unique, or lacks a bound canonicalization profile | Reject with `CONTEXT_MAPPING_INVALID` |
 | `V-BMCP-14` | `operation_kind` is unregistered, mapping is ambiguous, or result is outside the closed enum | Reject with `OPERATION_FAMILY_INVALID` |
+| `V-BMCP-15` | `Deprecated` request with `grant.revocation_epoch < current_revocation_epoch` (revoked), `grant.revocation_epoch > current_revocation_epoch` (future/forged epoch), or revoked `grant_id` | Reject with `GRANT_INVALID` (or `GRANT_REVOCATION_UNAVAILABLE` if verifier revocation state is stale/indeterminate) |
+| `V-BMCP-16` | `AppliedAttestation` omitting or mismatching any mandatory `APPLIED-EVIDENCE-01` identity/region field (`context_session_id`, `agent_instance_id`, `adapter_id`, `adapter_instance_id`, `inference_boundary_id`, `inference_request_id`, `applied_at`, `managed_region_id`, `managed_region_digest`, or region inventory) | Reject as `INCOMPLETE` / `UNKNOWN` (G `Applied` prohibited) |

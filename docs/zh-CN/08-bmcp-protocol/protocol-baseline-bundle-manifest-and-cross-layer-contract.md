@@ -46,7 +46,7 @@ document_metadata:
 # BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- 源版本：46c2f43a3f778819225c02522171cde9a0c8b87a
+- 源版本：4fd111faea4f919f4c4fcd0f0c053b31b0249be5
 - 英文镜像：[BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract](../../en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁对齐、`Informative` 6→4 投影、`legacy_compat_grant` 机检 Schema 加固与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片元数据降解、E/G/C/H 四层幂等元组投影、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
@@ -90,10 +90,10 @@ document_metadata:
    - `bound_version`（`string`，与所请求弃用产物精确匹配的数值 SemVer `major.minor.patch`；禁止通配符）；
    - `target_scope`（`object`，规范解析后的 `ScopeRef` + 获准调用方/操作集合；仅允许精确匹配）；
    - `window_start_utc` 与 `window_expiry_utc`（`string`，带 `Z` 后缀的 RFC 3339 UTC 时间戳；要求 `window_start_utc < window_expiry_utc`、`window_expiry_utc - window_start_utc <= policy_max_ttl` 且 `policy_max_ttl <= 2592000` 秒 / 30 天，仅当 `window_start_utc <= now_utc < window_expiry_utc` 时有效）；
-   - `revocation_epoch`（`u64`，相对权威 `current_revocation_epoch` 校验的单调整数，要求 `grant.revocation_epoch >= current_revocation_epoch`）；
+   - `revocation_epoch`（`u64` 单调整数，须与权威 `current_revocation_epoch` 精确相等 `grant.revocation_epoch == current_revocation_epoch`，并显式校验 `grant_id` 不在权威撤销列表中；任何 `grant.revocation_epoch < current_revocation_epoch` 视为已撤销，任何 `grant.revocation_epoch > current_revocation_epoch` 视为非法未来纪元或校验端视图陈旧并拒绝）；
    - `dual_owner_approval`（`object`，独立 Owner H 与 Owner A 双方批准，含引用活跃已注册信任根密钥 ID 与白名单签名算法、禁止降级且覆盖全部授权字段的 `approver_signature_ref`）；
    - `audit_warning_code`（`string`，固定常量 `BMCP_DEPRECATED_LEGACY_COMPAT_ADMITTED`）。
-5. **故障闭环校验：** 任何缺失/未知字段、类型错误、时间戳过期或越界、TTL 超出 `policy_max_ttl`、版本/作用域不匹配或签名校验失败 MUST 以 `GRANT_INVALID` 故障闭环拒绝。任何吊销状态不可达、过期、不确定或签名密钥未知 MUST 以 `GRANT_REVOCATION_UNAVAILABLE` 故障闭环拒绝。
+5. **故障闭环校验：** 任何缺失/未知字段、类型错误、时间戳过期或越界、TTL 超出 `policy_max_ttl`、版本/作用域不匹配、`grant.revocation_epoch != current_revocation_epoch`、已撤销的 `grant_id` 或签名校验失败 MUST 以 `GRANT_INVALID` 故障闭环拒绝。任何吊销状态不可达、过期、不确定或签名密钥未知 MUST 以 `GRANT_REVOCATION_UNAVAILABLE` 故障闭环拒绝。
 
 ## 3. 统一 C / H / Storage 兼容 Bundle Manifest（CF-012、`#3104`）
 
@@ -126,14 +126,15 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 
 | 属主 | 绑定于 `AppliedAttestation` 的权威字段 | 边界与持久化规则 |
 |---|---|---|
-| **G（`06-memory-context`）** | `context_id`、`context_version_id`、`context_version`（`u64` 序号）、`snapshot_digest` | 拥有已提交快照身份，且是校验 C/H/I/D/Storage 证据并投影最终 `Applied` 状态的**唯一权威**；仅 `ACK` 永不推进 `Applied` |
-| **C（`07-agent-integration`）** | `final_request_digest`、`c_submit_outcome_ref`、`side_effect_status`、`candidate_coverage_claim` | 产推理请求装配证据、`CSubmitOutcome` 联结证据与候选 `coverage` 声明；MUST NOT 单方面投影或推进 G `Applied` |
-| **H（`08-bmcp-protocol`）** | `applied_attestation_id`、`delivery_id`、`attempt_id`、`adapter_capability_epoch`、`algorithm_profile` | 拥有线协议信封、重放账本回执与能力纪元关联 |
-| **I（`09-security-governance`）** | `authenticated_principal_ref`、`permission_epoch`、`issuer_ref`、`attestation_signature_ref` | 拥有身份绑定、授权纪元与签名信任链 |
+| **G（`06-memory-context`）** | `context_id`、`context_session_id`、`context_version_id`、`context_version_sequence`（`u64` 序号，别名 `context_version`）、`snapshot_digest`（`algorithm_profile`、`value`）、`verification`（`result`、`verifier_id`、`verified_at`） | 拥有已提交快照身份，且是校验 C/H/I/D/Storage 证据并投影最终 `Applied` 状态的**唯一权威**；仅 `ACK` 永不推进 `Applied` |
+| **C（`07-agent-integration`）** | `agent_instance_id`、`adapter_id`、`adapter_instance_id`、`inference_boundary_id`、`inference_request_id`、`applied_at`、`region_registry_id`、`region_registry_version`、`region_inventory`（或 `v2+range-index` `RegionSpanManifest` + `EntryOffsetTable`）、`managed_region_id`、`managed_region_digest`（`algorithm_profile`、`value`）、`final_request_digest`、`c_submit_outcome_ref`、`side_effect_status`、`candidate_coverage_claim`（`coverage`） | 产推理请求装配证据、`CSubmitOutcome` 联结证据与候选 `coverage` 声明；MUST NOT 单方面投影或推进 G `Applied` |
+| **H（`08-bmcp-protocol`）** | `evidence_schema`、`attestation_id`（别名 `applied_attestation_id`）、`delivery_id`、`delivery_attempt_id`（别名 `attempt_id`）、`adapter_capability_epoch`、`algorithm_profile` | 拥有线协议信封、重放账本回执与能力纪元关联 |
+| **I（`09-security-governance`）** | `authenticated_principal_ref`、`permission_epoch`、`issuer`（`principal_id`、`key_id`、`signature`；别名 `issuer_ref`、`attestation_signature_ref`） | 拥有身份绑定、授权纪元与签名信任链 |
 | **D（`03-memory-brain`）** | `forget_fence_currentness_proof_ref`、`forget_fence_currentness_proof_digest`、`forget_fence_namespace_ref`、`forget_fence_generation_high_water` | 拥有 ForgetFence 新鲜度；过期或缺失证明 MUST 故障闭环拒绝 |
 | **Storage（`10-storage-consistency`）** | `canonical_commit_sequence`、`durable_receipt_ref`、`recovery_cutoff_ref` | 依据 `AID-2026-098` 拥有原子持久化提交与崩溃恢复 |
 
 1. **持久化与崩溃恢复线性化：** H 协议回执与重放元数据驻留于 H 持久化账本；业务变更与崩溃恢复驻留于 Storage（`AID-2026-098`）。H 准入回执 MUST NOT 被解释为 Storage 业务提交或 G `Applied` 状态。崩溃后，任何缺少持久化 Storage 恢复锚点或已验证 `CSubmitOutcome` 联结的证明 MUST 保持 `UNKNOWN`，且 MUST NOT 提升为 `Applied` / `COMPLETE`。
+2. **必选字段闭环（`APPLIED-EVIDENCE-01`）：** 每份 `AppliedAttestation` MUST 绑定上述 G、C、H、I、D 与 Storage 六方全部必选字段（包含 `context_session_id`、`agent_instance_id`、`adapter_id`、`adapter_instance_id`、`inference_boundary_id`、`inference_request_id`、`applied_at`、`managed_region_id`、`managed_region_digest` 及 `region_inventory` / `v2+range-index` 清单）；缺省或失配任一必选字段均 MUST fail closed 为 `INCOMPLETE` / `UNKNOWN`，严禁推进 G `Applied`。
 
 ### 4.2 连续字节区间 / 块级索引规范（`#3100` 常数级元数据降解）
 
@@ -198,3 +199,5 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 | `V-BMCP-12` | H→E 的 `issuer_ref`、`authenticated_principal_ref` 或 `producer_identity_ref` 缺失、未验证、非法或冲突 | 以 `IDEMPOTENCY_IDENTITY_INVALID` 拒绝 |
 | `V-BMCP-13` | `(tenant, canonical_scope_ref)` 无注册、非唯一或规范化配置未绑定 | 以 `CONTEXT_MAPPING_INVALID` 拒绝 |
 | `V-BMCP-14` | `operation_kind` 未注册、映射歧义或映射结果不属于封闭枚举 | 以 `OPERATION_FAMILY_INVALID` 拒绝 |
+| `V-BMCP-15` | `Deprecated` 请求携带 `grant.revocation_epoch < current_revocation_epoch`（已撤销）、`grant.revocation_epoch > current_revocation_epoch`（未来/伪造纪元）或已撤销 `grant_id` | 以 `GRANT_INVALID` 拒绝（若校验端撤销视图陈旧或不可判定则以 `GRANT_REVOCATION_UNAVAILABLE` 拒绝） |
+| `V-BMCP-16` | `AppliedAttestation` 缺省或失配任一 `APPLIED-EVIDENCE-01` 必选身份/区域字段（`context_session_id`、`agent_instance_id`、`adapter_id`、`adapter_instance_id`、`inference_boundary_id`、`inference_request_id`、`applied_at`、`managed_region_id`、`managed_region_digest` 或区域清单） | 拒绝为 `INCOMPLETE` / `UNKNOWN`（禁止推进 G `Applied`） |
