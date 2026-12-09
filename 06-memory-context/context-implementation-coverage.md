@@ -10,8 +10,8 @@ document_metadata:
       approver: null
     evidence_verification:
       verification_status: Verified
-      last_verified_date: "2026-12-08"
-      last_verification_note: "Section 6 was re-audited against origin/release/2026-12-09 at 28d05c4934aa44e415c74833ba7ef60b5657d095; the six contract-to-implementation statuses are source-line evidence only and do not claim runtime conformance."
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Section 6 was re-audited against origin/release/2026-12-09 at 5dd3778303cdde9f59add7840b835cb4f4d0170d; the six contract-to-implementation statuses are source-line evidence only and do not claim runtime conformance."
     usage_status: Active
     modification_status: Modified
 
@@ -228,7 +228,7 @@ Assessed base: `0cce40aae5c642f30fabef7b844ac8397322684b`; implementation commit
 
 ## 6. #3049 contract-to-implementation correction and Context boundary
 
-**Evidence baseline:** `origin/release/2026-12-09` at `28d05c4934aa44e415c74833ba7ef60b5657d095` (which descends from the requested freeze `36b6d6d1f6d469f480019e85dad4ece090461d46`). PR #3049 is merged and its normative convergence is controlling contract text; neither that merge nor a contract declaration proves that the Rust implementation has passed the contract. The relevant normative sources are `context-version-contract-convergence.md` and `context-versioning.md` §14.7.1.
+**Evidence baseline:** `origin/release/2026-12-09` at `5dd3778303cdde9f59add7840b835cb4f4d0170d` (which descends from the requested freeze `36b6d6d1f6d469f480019e85dad4ece090461d46`). PR #3049 is merged and its normative convergence is controlling contract text; neither that merge nor a contract declaration proves that the Rust implementation has passed the contract. The relevant normative sources are `context-version-contract-convergence.md` and `context-versioning.md` §14.7.1.
 
 | Contract concern | Current implementation evidence | Status |
 |---|---|---|

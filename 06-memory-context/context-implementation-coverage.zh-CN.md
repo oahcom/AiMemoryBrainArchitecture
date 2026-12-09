@@ -10,8 +10,8 @@ document_metadata:
       approver: null
     evidence_verification:
       verification_status: Verified
-      last_verified_date: "2026-12-08"
-      last_verification_note: "第 6 节已按 origin/release/2026-12-09 基线 28d05c4934aa44e415c74833ba7ef60b5657d095 重新核验；六项契约与实现状态仅为源码行级证据，不表示运行时已符合规范。"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "第 6 节已按 origin/release/2026-12-09 基线 5dd3778303cdde9f59add7840b835cb4f4d0170d 重新核验；六项契约与实现状态仅为源码行级证据，不表示运行时已符合规范。"
     usage_status: Active
     modification_status: Modified
 
@@ -230,7 +230,7 @@ Superseded by: ## Implementation mapping
 
 ## 6. #3049 契约与实现状态纠偏及 Context 边界
 
-**证据基线：** `origin/release/2026-12-09`，提交 `28d05c4934aa44e415c74833ba7ef60b5657d095`（该提交包含指定冻结基线 `36b6d6d1f6d469f480019e85dad4ece090461d46`）。PR #3049 已合入，其规范收敛文本具有控制性；但 PR 合入或契约条款存在，均不能证明 Rust 实现已通过该契约。相关规范依据为 `context-version-contract-convergence.md` 和 `context-versioning.md` §14.7.1。
+**证据基线：** `origin/release/2026-12-09`，提交 `5dd3778303cdde9f59add7840b835cb4f4d0170d`（该提交包含指定冻结基线 `36b6d6d1f6d469f480019e85dad4ece090461d46`）。PR #3049 已合入，其规范收敛文本具有控制性；但 PR 合入或契约条款存在，均不能证明 Rust 实现已通过该契约。相关规范依据为 `context-version-contract-convergence.md` 和 `context-versioning.md` §14.7.1。
 
 | 契约关注点 | 当前实现证据 | 状态 |
 |---|---|---|
@@ -245,7 +245,7 @@ Superseded by: ## Implementation mapping
 
 ### Context 边界：五条跨层非等价红线
 
-以下区分具有强制性，跨层不得合并解释：
+以下区分具有强制性，跨层不得（MUST NOT）合并解释：
 
 1. `ContextTombstone`（删除 Context entry）**≠** `CanonicalForgetTombstone`（Canonical Forget）。
 2. Canonical Forget **≠** Physical Erasure（物理擦除）。
