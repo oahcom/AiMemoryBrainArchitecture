@@ -41,6 +41,8 @@ Archived read-only KuzuDB is prohibited. Lexical retrieval follows ADR-TEC-003; 
 
 External vector projections MUST follow Owner F’s one-way `IndexWatermark` dependency (`01-system-architecture/system-boundaries.md` §16.5; mapped to `VectorWatermark` in the SQLite vector adapter); Forget visibility/erasure follows D’s canonical contract in `01-system-architecture/forget-fence-and-completion-contract.md` §§10.1–10.3. A watermark is not Forget proof.
 
+`VectorWatermark` is only a derived, rebuildable, non-authoritative adapter projection of the `IndexWatermark` event published by Owner F. The vector adapter MUST NOT issue, advance, renumber, or replace any authoritative D/E/F watermark value. Upstream producers MUST NOT read `VectorWatermark` or treat it as a precondition for publication; publication preconditions remain governed solely by the authoritative D/E/F contracts.
+
 ## Assumptions
 
 Phase 1 bitemporal traversal depth is bounded for SQLite recursive CTEs; hybrid fusion scores never bypass hard authorization or ForgetFence filters.

@@ -41,6 +41,8 @@ document_metadata:
 
 外置向量投影 MUST 遵循 F 的单向 `IndexWatermark` 依赖（`01-system-architecture/system-boundaries.md` §16.5；SQLite 向量适配器中映射为 `VectorWatermark`）；Forget 可见性/擦除遵循 D 的规范契约 `01-system-architecture/forget-fence-and-completion-contract.md` §§10.1–10.3。水位不是 Forget 证明。
 
+`VectorWatermark` 仅是由 Owner F 已发布的 `IndexWatermark` 事件派生的、可重建且非权威的适配器投影。向量适配器 MUST NOT 自行签发、递增、重新编号或替代 D/E/F 的任何权威水位值。上游生产者 MUST NOT 读取 `VectorWatermark`，也不得将其作为发布前置条件；发布前置条件仅由 D/E/F 权威契约规定。
+
 ## Assumptions
 
 双时态图遍历深度在 Phase 1 有界（适配 SQLite 递归 CTE）；跨引擎融合分数不绕过硬权限与 ForgetFence 过滤。
