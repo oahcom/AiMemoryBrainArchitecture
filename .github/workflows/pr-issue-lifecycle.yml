@@ -27,12 +27,12 @@ jobs:
         with: {ref: "${{ github.event.pull_request.base.sha }}", path: .trusted-base, fetch-depth: 1, persist-credentials: false}
       - name: Validate PR-Issue linkage with trusted validator
         if: github.event_name == 'pull_request'
-        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITHUB_EVENT_PATH: "${{ github.event_path }}"}
+        env: {GITHUB_EVENT_PATH: "${{ github.event_path }}"}
         shell: bash
         run: |
           set -euo pipefail
-          validator=scripts/ci/pr_issue_lifecycle.py
-          if [ -f .trusted-base/$validator ]; then validator=.trusted-base/$validator; else echo "Bootstrap mode: validator not yet present on base SHA"; fi
+          validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py
+          if [ ! -f "$validator" ]; then echo "Trusted base validator unavailable; refusing PR-head fallback" >&2; exit 1; fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
   sync-issue-lifecycle:
     name: Synchronize Issue lifecycle

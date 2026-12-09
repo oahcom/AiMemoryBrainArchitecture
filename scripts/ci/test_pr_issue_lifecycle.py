@@ -128,9 +128,9 @@ class WorkflowSecurityTests(unittest.TestCase):
     def job(self, name): return re.search(rf'(?ms)^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)', self.workflow).group(1)
     def test_read_only_validation_and_trusted_base(self):
         job = self.job('validate-pr-issue-link')
-        self.assertIn('permissions: {contents: read}', self.workflow); self.assertNotIn('issues: write', job); self.assertIn('GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"', job); self.assertNotIn('closed', re.search(r'(?m)^  pull_request:.*', self.workflow).group(0))
+        self.assertIn('permissions: {contents: read}', self.workflow); self.assertNotIn('issues: write', job); self.assertNotIn('GITHUB_TOKEN', job); self.assertNotIn('closed', re.search(r'(?m)^  pull_request:.*', self.workflow).group(0))
         self.assertIn('workflow_dispatch', job); self.assertIn('github.event.pull_request.base.sha', job); self.assertIn('path: .trusted-base', job)
-        self.assertIn('.trusted-base/$validator', job); self.assertLess(job.index('Run lifecycle unit tests'), job.index('Checkout trusted base validator'))
+        self.assertIn('validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py', job); self.assertIn('exit 1', job); self.assertNotIn('validator=scripts/ci/', job); self.assertLess(job.index('Run lifecycle unit tests'), job.index('Checkout trusted base validator'))
     def test_write_job_is_same_repo_only_and_uses_trusted_code(self):
         job = self.job('sync-issue-lifecycle')
         self.assertIn('github.event.pull_request.head.repo.full_name == github.repository', job)
