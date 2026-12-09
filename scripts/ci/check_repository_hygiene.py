@@ -361,14 +361,6 @@ WORK_ITEM_REGISTRY_SCHEMA_RE = re.compile(
     r"00-governance/schemas/work-item-registry\.schema\.json"
 )
 
-# Issue #3202 (COG-20261209-06): the architecture evaluation benchmark manifest
-# schema. Placed under 01-system-architecture/schemas/ because pure_arch_policy
-# forbids the top-level benchmarks/ root in this architecture-only repository.
-# Exact path only; sibling JSON files stay refused.
-BRAIN_BENCH_MANIFEST_SCHEMA_RE = re.compile(
-    r"01-system-architecture/schemas/brain-bench-manifest\.schema\.json"
-)
-
 # D21: the registry migration program's two non-Markdown artifacts. Each is an
 # exact path, not a directory pattern: a second JSON under
 # registry-adjudications/ or a second YAML under registry-migration/ must stay
@@ -581,9 +573,6 @@ def is_allowed_new_path(path):
         return True
 
     if WORK_ITEM_REGISTRY_SCHEMA_RE.fullmatch(path):
-        return True
-
-    if BRAIN_BENCH_MANIFEST_SCHEMA_RE.fullmatch(path):
         return True
 
     if REGISTRY_ADJUDICATION_SCHEMA_RE.fullmatch(path):
