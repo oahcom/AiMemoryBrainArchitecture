@@ -59,6 +59,10 @@ evidence:
 documentation:
   - path: "02-domain-model/epistemic-and-temporal-semantics.md"
     relationship: reference
+  - path: "docs/en/02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-087/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-087/prompt-v1.md"
