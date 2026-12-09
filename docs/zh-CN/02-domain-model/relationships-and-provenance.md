@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 129b94a81f922acd9ffe97cd673f794562cb785d
+- 源版本： 791d0bb186221c52b38ad726e66d266f298776bf
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -199,7 +199,7 @@ Provenance 必须揭示共同祖先和来源复用。重复派生物 MUST NOT �
 
 **TO_VALIDATE：** Evidence Strength 评估规则和独立性评估。没有任何数值公式具备规范效力。
 
-**DECIDED（Phase 1 / `COG-20261209-02`）——GRADE `EvidenceStrengthTier` 与 A2-4 正交：** `EvidenceStrengthTier` 冻结为精确的四级 GRADE 枚举：`HIGH | MODERATE | LOW | INSUFFICIENT`（SCREAMING_SNAKE_CASE），以 `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 为唯一规范真源。`EvidenceStrengthTier` MUST 与 `A2-4` 保持严格正交：证据质量等级 MUST NOT 与 `A2-4` 成对来源独立性、支持计数或撤回传播规则混同、相互替代或削弱，且 `A2-4` 的支持资格丧失转换 MUST NOT 修改或混同来源的 GRADE `EvidenceStrengthTier`。
+**DECIDED（Phase 1 / `COG-20261209-02`）——GRADE `EvidenceStrengthTier` 与 A2-4 正交：** `EvidenceStrengthTier` 冻结为精确的四级 GRADE 枚举：`HIGH | MODERATE | LOW | INSUFFICIENT`（SCREAMING_SNAKE_CASE），由本文档（`02-domain-model/relationships-and-provenance.md`）定义为规范四级词表，并与 `02-domain-model/epistemic-and-temporal-semantics.md` §4 中的 Evidence Strength 概念语义保持对齐；§4 目前仅提供概念语义，并未定义该枚举。未来如需在该文档中统一收口，须由独立工作项处理。`EvidenceStrengthTier` MUST 与 `A2-4` 保持严格正交：证据质量等级 MUST NOT 与 `A2-4` 成对来源独立性、支持计数或撤回传播规则混同、相互替代或削弱，且 `A2-4` 的支持资格丧失转换 MUST NOT 修改或混同来源的 GRADE `EvidenceStrengthTier`。
 
 ## 7. 输入/输出契约与工作流
 
@@ -247,7 +247,7 @@ Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据�
 - Forget 依赖发现覆盖已登记的派生物/投影。
 
 可证伪 CI 门禁：
-- **GATE-DOM-02 — 词表注册表（Vocabulary registry）：** Schema 与注册表测试 MUST 仅接受符合 SemVer 的 `aimba.core.rel/*` 核心关系或已登记的 `ext.<org>.<pack>/*` 扩展关系；未知、未登记、未授权或版本不兼容的写入尝试 MUST fail-closed；`EvidenceStrengthTier` MUST 严格保持四个 GRADE 等级（`HIGH | MODERATE | LOW | INSUFFICIENT`，以 `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 为唯一规范真源）并与 `A2-4` 相互独立。
+- **GATE-DOM-02 — 词表注册表（Vocabulary registry）：** Schema 与注册表测试 MUST 仅接受符合 SemVer 的 `aimba.core.rel/*` 核心关系或已登记的 `ext.<org>.<pack>/*` 扩展关系；未知、未登记、未授权或版本不兼容的写入尝试 MUST fail-closed；`EvidenceStrengthTier` MUST 严格保持四个 GRADE 等级（`HIGH | MODERATE | LOW | INSUFFICIENT`，由本文档规范定义，并与 `02-domain-model/epistemic-and-temporal-semantics.md` §4 中的 Evidence Strength 概念语义保持对齐）并与 `A2-4` 相互独立。
 - **GATE-DOM-03 — 精确血缘（Exact lineage）：** 压缩往返与性质测试 MUST 证明 `LineageCompactionCheckpoint` 前后的 `Set<CanonicalSourceIdentity>` 集合精确相等、完整保留 `forget_dependency_index_refs`、在无法证明精确成员集合时 fail-closed，并拒绝以 Bloom Filter 或任何概率型成员结构作为权威依据。
 
 ## 11. 开放决策与接口
@@ -257,7 +257,7 @@ Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据�
 
 - **DECIDED（Phase 1 / `COG-20261209-02`）：** 两层 SemVer 治理关系词表（`aimba.core.rel/*` 核心内核 + `ext.<org>.<pack>/*` 受控扩展注册表），采用确定性快照查找与 Fail-Closed 写入。
 - **DECIDED（Phase 1 / `COG-20261209-02`）：** 通过 `LineageCompactionCheckpoint` 实现精确非概率血缘压缩，完整保留 `Set<CanonicalSourceIdentity>` 与 `forget_dependency_index_refs`，严禁 Bloom Filter / 概率型结构作为权威，并在成员无法验证时 Fail-Closed。
-- **DECIDED（Phase 1 / `COG-20261209-02`）：** GRADE `EvidenceStrengthTier`（`HIGH | MODERATE | LOW | INSUFFICIENT`，唯一规范真源见 `02-domain-model/epistemic-and-temporal-semantics.md` §4.1）严格保持四级枚举并与 `A2-4` 正交。
+- **DECIDED（Phase 1 / `COG-20261209-02`）：** GRADE `EvidenceStrengthTier`（`HIGH | MODERATE | LOW | INSUFFICIENT`，规范定义见本文档，并与 `02-domain-model/epistemic-and-temporal-semantics.md` §4 中的 Evidence Strength 概念语义保持对齐）严格保持四级枚举并与 `A2-4` 正交。
 - **CANDIDATE：** 规范边加查询时推导逆向遍历。
 - **Phase 1 已关闭：** 直接 Provenance 因果引用必须无环；完整图持久化/遍历推迟至 Phase 2。
 - **TO_VALIDATE：** Evidence Strength 操作评估规则与压缩触发阈值（须服从精确 `LineageCompactionCheckpoint` 不变量）。
