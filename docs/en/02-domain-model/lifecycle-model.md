@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-LIFECYCLE-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/lifecycle-model.md)
-- Source revision: 385b2893186bd013eeaa30fef461f95705956abc
+- Source revision: 6abf9733d2e55942620136e406b9738dbf342e62
 - Chinese counterpart: [记忆生命周期模型](../../zh-CN/02-domain-model/lifecycle-model.md)
 - Status: State vocabulary, separation, `Rejected` terminal state, and `Consolidated` persisted stage DECIDED (Phase 1 / `COG-20261209-02`); retention/physical-erasure policy thresholds OPEN
 - Owner: Domain Model defines lifecycle semantics; D owns canonical Memory/Forget semantics and fence ordering; I owns authorization and cross-system governance policy; Memory Lifecycle Manager executes only authorized canonical transitions
@@ -70,7 +70,7 @@ Examples: Active Memory can contain a Disputed Claim; Archived Memory can contai
 | Active | Accepted for normal retrieval/activation in scope | Yes, subject to scope, epistemic, and policy filters |
 | Superseded | Replaced by successor for current use; retained as history | Excluded from default current retrieval |
 | Archived | Retained but inactive under current policy | Excluded from default activation; authorized historical access |
-| Rejected | **Terminal state** for a rejected Candidate; records governance/validation rejection and cannot be reopened or activated | No; excluded from default Runtime reads; authorized audit/review only |
+| Rejected | **Terminal state** for a rejected Candidate; retains an immutable non-content audit envelope while its separately stored rejection-reason payload is redactable/erasable under authorized Forget | No; excluded from default Runtime reads; authorized audit/review only |
 | Forgotten | Governed Forget committed; content access denied and deletion/de-identification tracked | No; permissible tombstone only |
 
 State does not imply truth, relevance, or trust.
@@ -96,7 +96,7 @@ stateDiagram-v2
 
 `Forgotten` is terminal for content identity. If information is supplied again later, create a new Memory identity and provenance; do not resurrect forgotten content.
 
-**DECIDED (Phase 1 / `COG-20261209-02`) — `Rejected` terminal state:** `Rejected` is frozen as a terminal lifecycle state for rejected Candidates. The **only** permitted outgoing transition from `Rejected` is `Rejected -> Forgotten` (via authorized Forget). `Rejected` MUST NOT transition to `Candidate`, `Consolidated`, `Active`, `Superseded`, or `Archived`. Re-introducing previously rejected content MUST create a new Memory identity with new provenance; the rejected Memory and its rejection audit record MUST remain unchanged and append-only.
+**DECIDED (Phase 1 / `COG-20261209-02`) — `Rejected` terminal state and audit separation:** `Rejected` is frozen as a terminal lifecycle state for rejected Candidates. The **only** permitted outgoing transition from `Rejected` is `Rejected -> Forgotten` (via authorized Forget). `Rejected` MUST NOT transition to `Candidate`, `Consolidated`, `Active`, `Superseded`, or `Archived`. Its immutable, non-content audit envelope MUST contain the event/transition ID, timestamp, prior/new-state and other transition metadata, and policy/actor references; this envelope is strictly append-only and MUST NOT be changed or erased by Forget. The rejection-reason payload MUST be stored separately from that envelope and MAY be redacted or erased by an authorized Forget policy without modifying the envelope. Re-introducing previously rejected content MUST create a new Memory identity with new provenance.
 
 **DECIDED (Phase 1 / `COG-20261209-02`) — `Consolidated` as a Persisted Stage:** `Consolidated` is frozen as a **Persisted Stage**, not an ephemeral in-memory optimization and not a terminal lifecycle state. A `Consolidated` Memory MUST be durably persisted with its immutable version snapshot, provenance bindings, and lifecycle event so that it is crash-recoverable across restarts. `Consolidated` MUST remain invisible to default Runtime reads; only explicit policy-authorized review, compiler, or lifecycle-activation paths may inspect it. If persisted `Consolidated` state, version bindings, or recovery metadata are invalid, incomplete, or unverifiable during recovery, the system MUST fail closed (`FAIL_CLOSED`): deny default Runtime visibility, block transition to `Active`, and retain an auditable recovery-failure state.
 
@@ -106,7 +106,7 @@ stateDiagram-v2
 Requires schema validation, scope resolution, provenance completeness or explicit unavailable reason, Entity/Relation checks, duplicate assessment, conflict detection, and lifecycle decision. Does not imply all Claims are Verified. The transition MUST durably persist the `Consolidated` stage so it is crash-recoverable, invisible to default Runtime reads, and Fail-Closed on invalid or incomplete recovery.
 
 ### Candidate → Rejected
-Requires structured rejection reason, actor/policy reference, scope/permission validation, and durable append-only rejection audit record. Once committed, `Rejected` is terminal: the only permitted outgoing transition is `Rejected -> Forgotten`.
+Requires a structured rejection-reason payload stored separately from the audit envelope, actor/policy reference, scope/permission validation, and a durable append-only non-content audit envelope containing the event/transition ID, timestamp, transition metadata, and policy/actor references. Once committed, `Rejected` is terminal: the only permitted outgoing transition is `Rejected -> Forgotten`.
 
 ### Consolidated → Active
 Requires policy approval, authorization, required source/evidence references, no blocking governance issue, verified crash-recovery integrity of the persisted `Consolidated` stage, and explicit activation eligibility. Confidence or relevance alone cannot cause transition.
@@ -121,15 +121,15 @@ Requires successor reference and replacement reason. Historical version and vali
 Requires policy or authorized operation, reason, actor, and retention class. Archive neither deletes nor retracts Claims.
 
 ### Any non-Forgotten (including Rejected) → Forgotten
-Requires valid Forget trigger, authorization, dependency discovery, propagation plan, and durable governance record. Ordinary content access is denied at the defined governance barrier; physical erasure may complete asynchronously and is tracked separately. For `Rejected`, `Rejected -> Forgotten` is the sole permitted outgoing transition.
+Requires valid Forget trigger, authorization, dependency discovery, propagation plan, and durable governance record. Ordinary content access is denied at the defined governance barrier; physical erasure may complete asynchronously and is tracked separately. For `Rejected`, `Rejected -> Forgotten` is the sole permitted outgoing transition. Authorized Forget MAY redact or erase the separately stored rejection-reason payload; it MUST preserve the immutable, non-content audit envelope (event/transition ID, timestamp, transition metadata, and policy/actor references) unchanged.
 
 ### Archived → Active
 
 Requires explicit restore authorization, revalidation of scope/evidence/currentness, and new version or lifecycle event.
 
-**DECIDED (Phase 1):** Silent reinstatement is prohibited. An existing object MUST NOT be restored by rewriting its status, reusing its identifier, or clearing any revocation or forgetting trace. Restoration MUST be performed by appending a new Revision carrying new provenance. Historical records MUST remain strictly append-only and MUST NOT be overwritten or erased through lifecycle-state changes.
+**DECIDED (Phase 1):** Silent reinstatement is prohibited. An existing object MUST NOT be restored by rewriting its status, reusing its identifier, or clearing any revocation or forgetting trace. Restoration MUST be performed by appending a new Revision carrying new provenance. Historical lifecycle events and their non-content audit envelopes MUST remain strictly append-only and immutable; separately stored content-bearing payload fields, including rejection reasons, remain subject to authorized redaction/erasure policy and MUST NOT be treated as part of the immutable envelope.
 
-`Forgotten` is terminal and MUST NOT transition to any other state. A request to restore a forgotten Memory MUST instead create a new Memory identity with new provenance; the forgotten Memory and its historical evidence MUST remain unchanged.
+`Forgotten` is terminal and MUST NOT transition to any other state. A request to restore a forgotten Memory MUST instead create a new Memory identity with new provenance. For a forgotten `Rejected` Memory, the non-content audit envelope remains immutable and append-only, while its separately stored rejection-reason payload MUST be erased or redacted when required by the authorized Forget policy.
 
 ## 5. Claim epistemic lifecycle
 
@@ -189,7 +189,7 @@ Measure transition latency, conflict rate, dependency graph size, Forget propaga
 Acceptance:
 - Invalid transitions reject deterministically.
 - Each transition records actor, reason, time, prior/new state, version.
-- `Rejected` is terminal and allows only `Rejected -> Forgotten`; all other outgoing edges reject deterministically with `INVALID_TRANSITION`.
+- `Rejected` is terminal and allows only `Rejected -> Forgotten`; all other outgoing edges reject deterministically with `INVALID_TRANSITION`. Its non-content audit envelope (event/transition ID, timestamp, transition metadata, policy/actor references) is immutable and append-only, while the separately stored rejection-reason payload can be redacted/erased by authorized Forget without changing that envelope.
 - `Consolidated` is durably persisted, crash-recoverable, invisible to default Runtime reads, and Fail-Closed on invalid/incomplete recovery.
 - Superseded assets retain history and successor link.
 - Archived excluded from default activation but policy-readable.

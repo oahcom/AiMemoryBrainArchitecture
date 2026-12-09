@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-LIFECYCLE-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/lifecycle-model.md)
-- 源版本： 385b2893186bd013eeaa30fef461f95705956abc
+- 源版本： 6abf9733d2e55942620136e406b9738dbf342e62
 - 对应英文：[Memory Lifecycle Model](../../en/02-domain-model/lifecycle-model.md)
 - 状态：状态词汇、职责区分、`Rejected` 终态与 `Consolidated` 持久化阶段为 DECIDED（Phase 1 / `COG-20261209-02`）；保留/物理擦除策略阈值为 OPEN
 - Owner：Domain Model 定义生命周期语义；D 负责 Canonical Memory/Forget 语义及 Fence 顺序；I 负责授权与跨系统治理策略；Memory Lifecycle Manager 仅执行已获授权的 Canonical 状态转换
@@ -70,7 +70,7 @@ Lifecycle 回答“该资产处于什么管理阶段？”Epistemic Status 回�
 | Active | 已接受，可在其 Scope 内正常检索/激活 | 是，但仍受 Scope、认知状态和策略过滤 |
 | Superseded | 当前用途已被后继资产取代；仍保留历史 | 默认当前检索排除 |
 | Archived | 按当前策略保留但不活跃 | 默认激活排除；允许授权历史访问 |
-| Rejected | 被拒绝 Candidate 的**终态（Terminal state）**；记录治理/校验拒绝结果，不可重新开放或激活 | 否；对默认 Runtime 读取排除；仅授权审计/审查可访问 |
+| Rejected | 被拒绝 Candidate 的**终态（Terminal state）**；保留不可变的非内容审计信封，拒绝原因负载独立存储并可经授权 Forget 脱敏/擦除 | 否；对默认 Runtime 读取排除；仅授权审计/审查可访问 |
 | Forgotten | 受治理 Forget 已提交；内容访问被拒绝，删除/去标识化进度被跟踪 | 否；仅允许保留符合政策的 Tombstone |
 
 状态不代表真实性、相关性或可信度。
@@ -96,7 +96,7 @@ stateDiagram-v2
 
 `Forgotten` 对内容身份而言是终态。如果以后再次提供相同信息，必须创建新的 Memory Identity 和 Provenance，不得复活已遗忘内容。
 
-**DECIDED（Phase 1 / `COG-20261209-02`）——`Rejected` 终态：** `Rejected` 冻结为被拒绝 Candidate 的终态生命周期状态。`Rejected` **唯一**允许的出边转换是 `Rejected -> Forgotten`（经授权 Forget）。`Rejected` MUST NOT 转换为 `Candidate`、`Consolidated`、`Active`、`Superseded` 或 `Archived`。重新引入此前被拒绝的内容 MUST 创建具有新 Memory 身份与新 provenance 的新对象；原 `Rejected` Memory 及其拒绝审计记录 MUST 保持不变且严格 append-only。
+**DECIDED（Phase 1 / `COG-20261209-02`）——`Rejected` 终态与审计分离：** `Rejected` 冻结为被拒绝 Candidate 的终态生命周期状态。`Rejected` **唯一**允许的出边转换是 `Rejected -> Forgotten`（经授权 Forget）。`Rejected` MUST NOT 转换为 `Candidate`、`Consolidated`、`Active`、`Superseded` 或 `Archived`。其不可变非内容审计信封 MUST 包含事件/迁移 ID、时间戳、前后状态及其他迁移元数据、策略/执行主体引用；该信封严格 append-only，Forget MUST NOT 修改或擦除它。拒绝原因负载 MUST 与信封分离存储，并允许授权 Forget 策略在不改变信封的前提下对其脱敏或擦除。重新引入此前被拒绝的内容 MUST 创建具有新 Memory 身份与新 provenance 的新对象。
 
 **DECIDED（Phase 1 / `COG-20261209-02`）——`Consolidated` 作为持久化阶段（Persisted Stage）：** `Consolidated` 冻结为**持久化阶段（Persisted Stage）**，既不是临时内存优化，也不是终态生命周期状态。处于 `Consolidated` 的 Memory MUST 连同其不可变版本快照、provenance 绑定和生命周期事件一并持久化存储，确保跨进程崩溃可恢复。`Consolidated` MUST 对默认 Runtime 读取不可见；仅显式策略授权的审查、Compiler 或生命周期激活路径可检视。在恢复过程中，若持久化的 `Consolidated` 状态、版本绑定或恢复元数据无效、不完整或无法验证，系统 MUST 执行 Fail-Closed（`FAIL_CLOSED`）：拒绝默认 Runtime 可见性、阻止向 `Active` 转换，并保留可审计的恢复失败状态。
 
@@ -108,7 +108,7 @@ stateDiagram-v2
 
 ### Candidate → Rejected
 
-需要结构化拒绝原因、Actor/策略引用、Scope/权限校验以及持久化 append-only 拒绝审计记录。提交后 `Rejected` 即为终态，唯一允许的出边转换是 `Rejected -> Forgotten`。
+需要将结构化拒绝原因负载与审计信封分离存储，并校验 Actor/策略引用及 Scope/权限；同时持久化 append-only 非内容审计信封，其中包含事件/迁移 ID、时间戳、迁移元数据和策略/执行主体引用。提交后 `Rejected` 即为终态，唯一允许的出边转换是 `Rejected -> Forgotten`。
 
 ### Consolidated → Active
 
@@ -128,15 +128,15 @@ stateDiagram-v2
 
 ### 任意非 Forgotten 状态（含 Rejected）→ Forgotten
 
-需要有效 Forget 触发、授权、依赖发现、传播计划和持久化 Governance 记录。在定义的治理屏障处拒绝普通内容访问；物理擦除可以异步完成，并单独跟踪。对于 `Rejected`，`Rejected -> Forgotten` 是其唯一允许的出边转换。
+需要有效 Forget 触发、授权、依赖发现、传播计划和持久化 Governance 记录。在定义的治理屏障处拒绝普通内容访问；物理擦除可以异步完成，并单独跟踪。对于 `Rejected`，`Rejected -> Forgotten` 是其唯一允许的出边转换。授权 Forget 策略可以脱敏或擦除独立存储的拒绝原因负载，但 MUST 原样保留不可变非内容审计信封（事件/迁移 ID、时间戳、迁移元数据及策略/执行主体引用）。
 
 ### Archived → Active
 
 恢复要求显式的恢复授权，并重新验证 Scope、证据与当前有效性，同时产生新版本或生命周期事件。
 
-**DECIDED（Phase 1）：** 禁止静默恢复。不得通过改写既有对象的状态、复用旧标识，或清空任何撤销、遗忘痕迹来恢复既有对象。恢复 MUST 通过追加携带新来源信息（provenance）的新 Revision 完成。历史记录 MUST 严格保持 append-only，不得通过生命周期状态变更覆盖或抹除历史。
+**DECIDED（Phase 1）：** 禁止静默恢复。不得通过改写既有对象的状态、复用旧标识，或清空任何撤销、遗忘痕迹来恢复既有对象。恢复 MUST 通过追加携带新来源信息（provenance）的新 Revision 完成。历史生命周期事件及其非内容审计信封 MUST 严格 append-only 且不可变；独立存储的含内容负载字段（包括拒绝原因）仍受授权脱敏/擦除策略约束，不属于不可变信封。
 
-`Forgotten` 是终态，MUST NOT 转换为任何其他状态。对于已遗忘 Memory 的恢复请求，只能创建具有新 Memory 身份和新 provenance 的全新 Memory；原已遗忘 Memory 及其历史证据 MUST 保持不变。
+`Forgotten` 是终态，MUST NOT 转换为任何其他状态。对于已遗忘 Memory 的恢复请求，只能创建具有新 Memory 身份和新 provenance 的全新 Memory。对于已 Forgotten 的 `Rejected` Memory，非内容审计信封仍保持不可变且 append-only；其独立存储的拒绝原因负载 MUST 按授权 Forget 策略要求擦除或脱敏。
 
 ## 5. Claim 认知生命周期
 
@@ -196,7 +196,7 @@ Lifecycle Command 在 Actor + Operation + Target + Key 范围内必须幂等。�
 验收：
 - 无效转换必须确定性拒绝。
 - 每次转换都记录 Actor、Reason、Time、前后状态和 Version。
-- `Rejected` 为终态且仅允许 `Rejected -> Forgotten`；其余全部出边均以 `INVALID_TRANSITION` 确定性拒绝。
+- `Rejected` 为终态且仅允许 `Rejected -> Forgotten`；其余全部出边均以 `INVALID_TRANSITION` 确定性拒绝。其非内容审计信封（事件/迁移 ID、时间戳、迁移元数据、策略/执行主体引用）不可变且 append-only；独立存储的拒绝原因负载可由授权 Forget 脱敏/擦除，且不得改变信封。
 - `Consolidated` 为持久化阶段，崩溃可恢复、对默认 Runtime 读取不可见，且在恢复无效或不完整时 Fail-Closed。
 - Superseded 资产保留历史和后继链接。
 - Archived 默认不参与激活，但可按策略读取。
