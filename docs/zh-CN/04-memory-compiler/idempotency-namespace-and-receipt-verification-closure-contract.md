@@ -80,7 +80,7 @@ document_metadata:
 
 ## 3. Key 编码与熵配置
 
-1. 调用方 key 长度 MUST 为 16 至 128 字节（含边界）。
+1. 调用方 key 长度 MUST 为 22 至 128 字节（含边界；在 65 字符的 `[A-Za-z0-9._-]` 字符集下，承载至少 128 bits 生成熵的数学最小长度为 $\lceil 128 / \log_2(65) \rceil = 22$ 字节；21 字节及以下 MUST 拒绝，22 至 128 字节（含边界）方具备准入资格）。
 2. 每个字节 MUST 为 `[A-Za-z0-9._-]` 中的 ASCII 字符；不接受空白、Unicode、控制字符或其他编码。
 3. Key 生成 MUST 使用密码学安全随机数生成器（CSPRNG），且生成熵至少为 128 bits。长度本身不是熵的证据。
 4. 已注册 `key_profile` MUST 标识生成器/安全配置及其版本。验证方无法仅凭任意调用方字符串的外观推断熵；若生成配置或其来源不可信，必须拒绝，不能把长度当作证明。
@@ -165,7 +165,7 @@ Forget 后，仅保留阻止复活和未授权 key 重用所需的最小非重�
 |---|---|---|---|
 | N-01 | 未知 `crypto_profile_id` 或 Layer-09 Profile 解析服务不可用 | `CRYPTO_PROFILE_UNAVAILABLE` | 阶段 1 拒绝；Ledger 写入数 = 0。 |
 | N-02 | 签名无效、缺失/不匹配 `kid` 或密钥状态为 `REVOKED` | `SIGNATURE_INVALID` | 阶段 1 拒绝；Ledger 写入数 = 0。 |
-| N-03 | Key 少于 16 字节、超过 128 字节、字符集非法或生成 Profile 不可信/非 CSPRNG | `IDEMPOTENCY_KEY_INVALID` | 阶段 2 拒绝；Ledger 写入数 = 0。 |
+| N-03 | Key 少于 22 字节（如 21 字节）、超过 128 字节、字符集非法或生成 Profile 不可信/非 CSPRNG | `IDEMPOTENCY_KEY_INVALID` | 阶段 2 拒绝；Ledger 写入数 = 0。 |
 | N-04 | 已有相同六字段元组，但语义载荷摘要不同 | `IDEMPOTENCY_CONFLICT` | 阶段 4 只读冲突；无 update/insert。 |
 | N-05 | 在已发布保留下界之后重放，且无有效活动记录 | `IDEMPOTENCY_WINDOW_EXPIRED` | 阶段 4 只读拒绝；不重新追加。 |
 | N-06 | 重放匹配已遗忘身份/tombstone | `FORGOTTEN_TOMBSTONE` | 阶段 4 只读、非披露性拒绝；不复活。 |

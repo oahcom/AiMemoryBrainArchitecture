@@ -80,7 +80,7 @@ The tuple is the only namespace identity used for lookup, uniqueness, receipt bi
 
 ## 3. Key encoding and entropy profile
 
-1. The caller key MUST contain 16 through 128 bytes inclusive.
+1. The caller key MUST contain 22 through 128 bytes inclusive (22 bytes is the mathematical minimum $\lceil 128 / \log_2(65) \rceil = 22$ required to carry at least 128 bits of entropy over the 65-character `[A-Za-z0-9._-]` alphabet; keys of 21 bytes or fewer MUST be rejected, and keys of 22 through 128 bytes inclusive are eligible for admission).
 2. Every byte MUST be an ASCII character from `[A-Za-z0-9._-]`; no whitespace, Unicode, control character, or alternate encoding is accepted.
 3. Key generation MUST use a cryptographically secure random number generator and provide at least 128 bits of generation entropy. Length alone is not evidence of entropy.
 4. The registered `key_profile` MUST identify the generator/security profile and version. A verifier cannot infer entropy from the appearance of an arbitrary caller string; if the generation profile or its provenance is not trusted, reject rather than treating length as proof.
@@ -165,7 +165,7 @@ Every vector asserts the exact error code and the ledger write counter remains u
 |---|---|---|---|
 | N-01 | Unknown `crypto_profile_id` or unavailable Layer-09 profile resolver | `CRYPTO_PROFILE_UNAVAILABLE` | Stage 1 rejects; ledger write count = 0. |
 | N-02 | Invalid signature, absent/mismatched `kid`, or `REVOKED` key | `SIGNATURE_INVALID` | Stage 1 rejects; ledger write count = 0. |
-| N-03 | Key shorter than 16 bytes, longer than 128 bytes, invalid alphabet, or untrusted/non-CSPRNG generation profile | `IDEMPOTENCY_KEY_INVALID` | Stage 2 rejects; ledger write count = 0. |
+| N-03 | Key shorter than 22 bytes (e.g., 21 bytes), longer than 128 bytes, invalid alphabet, or untrusted/non-CSPRNG generation profile | `IDEMPOTENCY_KEY_INVALID` | Stage 2 rejects; ledger write count = 0. |
 | N-04 | Existing identical six-field tuple but different semantic payload digest | `IDEMPOTENCY_CONFLICT` | Stage 4 read-only conflict; no update/insert. |
 | N-05 | Replay after published retention lower bound with no valid active record | `IDEMPOTENCY_WINDOW_EXPIRED` | Stage 4 read-only rejection; no re-append. |
 | N-06 | Replay matching a forgotten identity/tombstone | `FORGOTTEN_TOMBSTONE` | Stage 4 read-only, non-disclosing rejection; no resurrection. |
