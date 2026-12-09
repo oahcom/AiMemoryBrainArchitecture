@@ -50,7 +50,7 @@ document_metadata:
 - Document ID: DOMAIN-BELIEF-REVISION-001
 - Version: 0.1
 - Source: [Normative source specification](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- Source revision: e145364c97ec4328bea5be4f93f6ec623d13c49e
+- Source revision: 0067eda07dde16d77f82426228f470a00d78ff75
 - Chinese counterpart: [形式化信仰修正与证据撤回三段式零泄漏协议](../../zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - Status: Draft (Phase 2+ / Research Reserve; Issue #3148)
 - Owner: Memory Domain Model (Owner B) with Memory Brain (Owner D) coordination
@@ -64,7 +64,7 @@ This protocol is strictly scoped to **Phase 2+ / Research Reserve** and is exclu
 - **ATMS + Provenance Semirings + StateGraph/DASR (`arXiv:2611.02912`)**: Disjunctive minimal root support environments `(e1 ⊗ e2) ⊕ e3` preserve conclusions backed by surviving alternative paths.
 - **Nous (`arXiv:2606.22030`) + MemLineage (`arXiv:2605.14421`)**: Provenance-capped Bayesian update `r_eff = min(provenance_cap(channel), content_epistemic(text))` and taint-cap propagation prevent low-trust flooding and summary laundering.
 - **TOKI (`arXiv:2606.06240`) + DCM (`arXiv:2611.40585`)**: Temporal ordering precedes authority, peer conflicts force `QUARANTINED` (forbidding silent LWW) with dual-row audit, and read-only derivation certificate probes detect external world drift.
-- **GRADE Evidence Levels (Owner B Decision)**: Every evidence record and derived node carries a four-tier GRADE level from the closed enum `HIGH | MODERATE | LOW | INSUFFICIENT`. Retraction recomputation MUST downgrade derived GRADE levels to the maximum level supported by surviving `support_envs` and `effective_trust_cap`.
+- **GRADE Evidence Levels (Owner B Decision)**: Every `EvidenceAssessment` record (`EvidenceAssessment.strength_tier`) and derived node (independently of per-link `EvidenceAssessment.strength_tier`, never stored on source-level `Evidence`) carries a four-tier GRADE level from the closed enum `HIGH | MODERATE | LOW | INSUFFICIENT`. Retraction recomputation MUST downgrade derived GRADE levels to the maximum level supported by surviving `support_envs` and `effective_trust_cap`.
 
 ## 3. Three-Stage Zero-Leakage Retraction Protocol
 1. **Stage 1 — Source Commit (Single-Partition O(1) Short Transaction)**: Seal `E.tx_end = now` and transition `E.status` to `REVOKED` or `SUPERSEDED`; the commit MUST atomically increment the tenant `global_revocation_epoch`, write to `RevocationRegistry`, and emit a transactional Outbox `RetractEvent`. Stage 1 MUST NOT physically delete `E`, traverse downstream derivation graphs, or invoke an LLM inside the transaction.

@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本：e145364c97ec4328bea5be4f93f6ec623d13c49e
+- 源版本：0067eda07dde16d77f82426228f470a00d78ff75
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - 状态：Draft（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）
@@ -64,7 +64,7 @@ document_metadata:
 - **ATMS + Provenance Semirings + StateGraph/DASR（`arXiv:2611.02912`）**：析取最小根支撑环境 `(e1 ⊗ e2) ⊕ e3` 保护由存活替代路径支撑的结论免于过度坍塌。
 - **Nous（`arXiv:2606.22030`）+ MemLineage（`arXiv:2605.14421`）**：来源封顶贝叶斯更新 `r_eff = min(provenance_cap(channel), content_epistemic(text))` 与污点上限传递，防止低信源洪水覆盖与摘要洗白。
 - **TOKI（`arXiv:2606.06240`）+ DCM（`arXiv:2611.40585`）**：时序先于权威，同级冲突强制置 `QUARANTINED`（排除静默 LWW）并写双行审计，只读派生证书探针用于检测外部世界静默漂移。
-- **GRADE 证据等级（Owner B 拍板）**：每条证据记录与派生节点均携带封闭四级枚举 `HIGH | MODERATE | LOW | INSUFFICIENT` 中的 GRADE 等级。撤回重算必须（MUST）将派生节点的 GRADE 等级下调至存活 `support_envs` 与 `effective_trust_cap` 所能支撑的最高等级。
+- **GRADE 证据等级（Owner B 拍板）**：每条 `EvidenceAssessment` 证据评估记录（`EvidenceAssessment.strength_tier`）与派生节点（独立于逐链接 `EvidenceAssessment.strength_tier`，严禁挂载在来源级 `Evidence` 上）均携带封闭四级枚举 `HIGH | MODERATE | LOW | INSUFFICIENT` 中的 GRADE 等级。撤回重算必须（MUST）将派生节点的 GRADE 等级下调至存活 `support_envs` 与 `effective_trust_cap` 所能支撑的最高等级。
 
 ## 3. 三段式零泄漏撤回协议
 1. **阶段一 — 源提交（单分区 O(1) 短事务）**：封口 `E.tx_end = now` 并将 `E.status` 迁移至 `REVOKED` 或 `SUPERSEDED`；该提交必须（MUST）原子递增租户 `global_revocation_epoch`、写入 `RevocationRegistry` 并产出事务 Outbox `RetractEvent`。阶段一不得（MUST NOT）物理删除 `E`、在事务内遍历下游派生图或调用 LLM。
