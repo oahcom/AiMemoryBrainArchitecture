@@ -50,6 +50,52 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-072/manifest.yaml"
     relationship: evidence
+  - path: "01-system-architecture/system-boundaries.md"
+    relationship: normative
+  - path: "05-memory-runtime/README.md"
+    relationship: normative
+  - path: "05-memory-runtime/activation-policy-engine.md"
+    relationship: normative
+  - path: "05-memory-runtime/retrieval-engine.md"
+    relationship: normative
+  - path: "05-memory-runtime/runtime-overview.md"
+    relationship: normative
+  - path: "05-memory-runtime/runtime-scheduling.md"
+    relationship: normative
+  - path: "05-memory-runtime/working-set-and-cache.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/version-release-and-supersession-rule.en.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/version-release-and-supersession-rule.md"
+    relationship: normative
+  - path: "docs/en/01-system-architecture/system-boundaries.md"
+    relationship: normative
+  - path: "docs/en/05-memory-runtime/README.md"
+    relationship: normative
+  - path: "docs/en/05-memory-runtime/activation-policy-engine.md"
+    relationship: normative
+  - path: "docs/en/05-memory-runtime/retrieval-engine.md"
+    relationship: normative
+  - path: "docs/en/05-memory-runtime/runtime-overview.md"
+    relationship: normative
+  - path: "docs/en/05-memory-runtime/runtime-scheduling.md"
+    relationship: normative
+  - path: "docs/en/05-memory-runtime/working-set-and-cache.md"
+    relationship: normative
+  - path: "docs/zh-CN/01-system-architecture/system-boundaries.md"
+    relationship: normative
+  - path: "docs/zh-CN/05-memory-runtime/README.md"
+    relationship: normative
+  - path: "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
+    relationship: normative
+  - path: "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
+    relationship: normative
+  - path: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
+    relationship: normative
+  - path: "docs/zh-CN/05-memory-runtime/runtime-scheduling.md"
+    relationship: normative
+  - path: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
+    relationship: normative
 
 implementation:
   status: NOT_APPLICABLE
