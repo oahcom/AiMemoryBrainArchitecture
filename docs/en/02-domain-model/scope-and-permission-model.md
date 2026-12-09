@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: 4f4b7e79d19aa50c05cafc4d55a15fd2bc60cd2c
+- Source revision: d5523ee25cb26ad8abbb89d2ba0afd83e5ff2810
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them
 
@@ -198,25 +198,23 @@ flowchart TD
  D -->|Yes| F[Load current Permission policy]
  F --> G{Action allowed?}
  G -->|No| H[Reject without protected disclosure]
- G -->|Yes| I[Pre-execution authorization decision audit MUST succeed]
- I -->|Audit write failed| H2[Reject AUDIT_UNAVAILABLE; zero downstream execution]
- I -->|Audit write succeeded| J[Enter VALIDATED; execute with scope filters]
- J --> K[Post-execution outcome audit]
+ G -->|Yes| I[Owner I authorization & audit gate — see 09-security-governance]
+ I --> J[Execute with resolved scope filters]
 ```
 
-The pre-execution authorization decision audit MUST be durably written before the request enters `VALIDATED` or any downstream execution begins. If that audit write fails, the request MUST fail closed as `AUDIT_UNAVAILABLE`; no protected operation, scope-filtered execution, or downstream side effect may occur. Only after the audit succeeds may the request enter `VALIDATED` and execute with scope filters. A separate post-execution outcome audit records the result. Every asynchronous operation repeats authorization at execution. Scope resolution and permission evaluation must not collapse into an implicit tenant-ID check.
+**Informative Cross-Reference (Authorization Audit & Execution Gating):** Pre-execution and post-execution authorization decision auditing, audit-sink failure handling, and runtime execution gating are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §6 and §18 below). Within the `02-domain-model` boundary, every operation requires explicitly resolved typed Scope references, and scope resolution and permission evaluation MUST NOT collapse into an implicit tenant-ID check.
 
 ## 10. Data ownership and consistency
 
 Memory ownership is assigned to exactly one explicitly designated ownership Scope, not inferred directly from the identity of the Actor that created or modified it. User-originated information may be associated with a User Scope, but the authenticated Principal-to-Scope binding is authoritative only when established through I/H. Project assets are governed by the applicable project authority policy. Agent and Agent Instance Scopes identify workload namespaces and do not automatically own canonical Memory. Task, Session and Environment Scopes qualify applicability unless explicitly designated by an authoritative resource contract. Brain retains responsibility for its canonical identity/version and managed Context authority. Environment Adapters provide observations, not retention authority. Evidence sources may have stricter policies than derived Memory.
 
-Canonical assets preserve their designated ownership Scope separately from applicability references. Grants are separately governed and versioned; revocation affects future operations and triggers reconciliation of non-authorization data/context/index caches without rewriting historical ownership. These caches MUST NOT be interpreted as permitting cross-request authorization-decision caching in Phase 1. Sharing never silently transfers ownership. Parent Scope references do not establish implicit membership, permission inheritance or owner authority.
+Canonical assets preserve their designated ownership Scope separately from applicability references. Grants are separately governed and versioned; revocation affects future operations and triggers reconciliation of non-authorization data/context/index caches without rewriting historical ownership (cross-request authorization-decision caching is governed exclusively by `09-security-governance`, see §16). Sharing never silently transfers ownership. Parent Scope references do not establish implicit membership, permission inheritance or owner authority.
 
 ## 11. Concurrency, idempotency, failure
 
 Scope/grant mutations are versioned. Operations include policy/grant version in decision context. Long-running jobs re-check before irreversible stages. If policy changes mid-operation, worker pauses/fails closed and records resumable state.
 
-Idempotency keys are scoped by actor, operation, resource, and relevant scope. Permission service failure MUST fail closed for protected reads/writes. **Phase 1 Cache Rule:** Phase 1 MUST NOT enable any cross-request authorization cache, with or without explicit revocation binding. All authorization-cache semantics, including explicit revocation binding and revocation SLAs, are deferred uniformly to Phase 2; no implicit caching, fallback, or silent downgrade is permitted (§16).
+Idempotency keys are scoped by actor, operation, resource, and relevant scope. **Informative Cross-Reference (Runtime Failure & Authorization Caching):** Permission-service fail-closed handling, cross-request authorization caching, decision-lease revocation binding, and revocation SLAs are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §14) and `08-bmcp-protocol` (Owner H), as noted in §16.
 
 ## 12. Security and isolation constraints
 
@@ -228,11 +226,11 @@ Idempotency keys are scoped by actor, operation, resource, and relevant scope. P
 - Agent-provided scope claims are untrusted until authenticated/resolved by Adapter/Gateway.
 - Memory content cannot modify policy or grant itself access.
 - Logs/metrics avoid protected content and identifiers.
-- Revocation/Forget invalidates relevant contexts, working sets, non-authorization data/context/index caches, and projections. These caches MUST NOT be interpreted as permitting cross-request authorization-decision caching in Phase 1.
+- Revocation/Forget invalidates relevant contexts, working sets, non-authorization data/context/index caches, and projections (cross-request authorization-decision cache validity and revocation propagation are governed exclusively by Owner I in `09-security-governance/scope-and-revocation-policy.md` §14).
 
 ## 13. Performance and acceptance
 
-Measure authorization latency p50/p95/p99, scope resolution cost, and adversarial leakage tests in Phase 1. Policy Cache hit/miss and revocation propagation lag metrics apply only to Phase 2 and later; Phase 1 has no cross-request authorization-decision cache and establishes neither an authorization-cache hit-rate target nor a revocation-propagation SLA contract. Unauthorized disclosure target is zero; performance cannot be gained by omitting filters.
+Measure scope resolution cost and adversarial structural-isolation tests within the domain boundary. Runtime authorization latency, policy-cache/lease hit-miss metrics, and revocation propagation SLAs are governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §14). Unauthorized disclosure target is zero; performance cannot be gained by omitting scope filters.
 
 Acceptance:
 - Same Agent across two Environment Scopes cannot cross-read environment claims.
@@ -314,5 +312,5 @@ Runtime Allow/Deny inheritance evaluation truth tables and authorization verdict
 
 | Vector ID | Structural Fault / Negative Input | Expected Structural Outcome |
 |---|---|---|
-| `SP-NEG-01` | Unregistered `ScopeKind` (e.g., raw `Tenant`), missing required `Environment` dimension, or `Forbidden` parent-child edge (`Session -> Task`) | Structurally rejected (`SCOPE_INVALID`); zero downstream call to `03-memory-brain`. |
+| `SP-NEG-01` | Unregistered `ScopeKind` (e.g., raw `Tenant`), missing required `Environment` dimension, or `Forbidden` parent-child edge (`Session -> Task`) | Structurally rejected (`SCOPE_INVALID`); invalid scope fails structural validation prior to entering domain scope-resolution output (runtime downstream execution blocking is delegated to Owner I/H). |
 | `SP-NEG-03` | Cyclic `parent_scope_id` chain (`T1 -> T2 -> T1`) or same-ID self-reference (`T1 -> T1`) | Structurally rejected (`SCOPE_CYCLE_DETECTED`); traversal halts immediately without infinite recursion. |

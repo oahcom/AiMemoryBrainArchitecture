@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：4f4b7e79d19aa50c05cafc4d55a15fd2bc60cd2c
+- 源版本：d5523ee25cb26ad8abbb89d2ba0afd83e5ff2810
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
@@ -198,25 +198,23 @@ flowchart TD
  D -->|是| F[加载当前 Permission Policy]
  F --> G{是否允许该 Action？}
  G -->|否| H[拒绝且不泄露受保护信息]
- G -->|是| I[执行前授权决策审计 MUST 成功写入]
- I -->|审计写入失败| H2[拒绝 AUDIT_UNAVAILABLE；零下游执行]
- I -->|审计写入成功| J[进入 VALIDATED；执行并应用 Scope 过滤]
- J --> K[执行后结果审计]
+ G -->|是| I[Owner I 授权与审计门禁 — 参见 09-security-governance]
+ I --> J[基于已解析 Scope 过滤执行]
 ```
 
-执行前授权决策审计 MUST 在请求进入 `VALIDATED` 或任何下游执行开始之前成功持久写入。若该审计写入失败，请求 MUST 以 `AUDIT_UNAVAILABLE` fail-closed 拒绝；不得发生受保护操作、应用 Scope 过滤的执行或任何下游副作用。只有审计成功后，请求才可进入 `VALIDATED` 并执行 Scope 过滤。独立的执行后结果审计负责记录执行结果。每个异步操作在实际执行时都必须重新授权。Scope 解析和 Permission 评估不得简化为隐式 Tenant ID 检查。
+**信息性交叉引用（授权审计与执行门禁）：** 执行前与执行后授权决策审计、审计 Sink 失败处置及运行时执行门禁均独占归属于 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §6 及下文 §18）。在 `02-domain-model` 边界内，所有操作均需显式解析类型化 Scope 引用，且 Scope 解析与 Permission 评估 MUST NOT 简化为隐式 Tenant ID 检查。
 
 ## 10. 数据所有权与一致性
 
 Memory 的所有权必须归属于一个明确指定的所有权 Scope，不得直接根据创建或修改它的 Actor 身份推断。用户来源信息可以关联到 User Scope，但只有通过 I/H 建立的已认证 Principal-to-Scope 绑定才具有权威性。Project 资产由适用的项目权威策略治理。Agent 和 Agent Instance Scope 标识 Workload 命名空间，不会自动拥有规范 Memory。Task、Session 和 Environment Scope 用于限定适用性，除非权威资源契约明确指定其所有权角色。Brain 继续负责其规范身份/版本和受管 Context 权威。Environment Adapter 提供观察，不提供保留策略权威。Evidence 来源的策略可以比派生 Memory 更严格。
 
-规范资产必须分别保留指定的所有权 Scope 和适用性引用。Grant 由 Governance 独立治理并带有版本；撤销影响未来操作，并触发非授权数据/上下文/索引缓存（non-authorization data/context/index caches）的协调，但不得改写历史所有权。此处的缓存 MUST NOT 被理解为 Phase 1 允许跨请求授权决策缓存。共享不得静默转移所有权。父 Scope 引用不建立隐式成员资格、Permission 继承或所有者权威。
+规范资产必须分别保留指定的所有权 Scope 和适用性引用。Grant 由 Governance 独立治理并带有版本；撤销影响未来操作，并触发非授权数据/上下文/索引缓存（non-authorization data/context/index caches）的协调，但不得改写历史所有权（跨请求授权决策缓存由 `09-security-governance` 独占治理，参见 §16）。共享不得静默转移所有权。父 Scope 引用不建立隐式成员资格、Permission 继承或所有者权威。
 
 ## 11. 并发、幂等与故障
 
 Scope/Grant 修改必须带版本。操作的决策上下文包含 Policy/Grant Version。长时间运行任务在不可逆阶段前重新检查。如果操作期间策略变化，Worker 必须暂停或 Fail-closed，并记录可恢复状态。
 
-Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。Permission Service 故障时，受保护读写必须 Fail-closed。**Phase 1 缓存规则：** Phase 1 不得启用任何跨请求授权缓存，无论是否具有显式撤销绑定。所有授权缓存语义（包括显式撤销绑定与撤销 SLA）统一延后至 Phase 2；不得进行隐式缓存、回退或静默降级（见 §16）。
+Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定。**信息性交叉引用（运行时故障与授权缓存）：** Permission Service 的 fail-closed 处置、跨请求授权缓存、决策租约撤销绑定及撤销 SLA 均独占归属于 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §14）与 `08-bmcp-protocol`（Owner H），详见 §16。
 
 ## 12. 安全与隔离约束
 
@@ -228,11 +226,11 @@ Idempotency Key 的范围由 Actor、Operation、Resource 和相关 Scope 确定
 - Agent 提供的 Scope 声明在 Adapter/Gateway 认证并解析之前均不可信。
 - Memory 内容不能修改 Policy 或自行授予访问权。
 - 日志/指标不得包含受保护内容和标识符。
-- 撤销/Forget 必须使相关 Context、Working Set、非授权数据/上下文/索引缓存及投影失效。此处的缓存 MUST NOT 被理解为 Phase 1 允许跨请求授权决策缓存。
+- 撤销/Forget 必须使相关 Context、Working Set、非授权数据/上下文/索引缓存及投影失效（跨请求授权决策缓存有效性及撤销传播由 Owner I 在 `09-security-governance/scope-and-revocation-policy.md` §14 独占治理）。
 
 ## 13. 性能与验收
 
-Phase 1 测量授权 p50/p95/p99 延迟、Scope 解析成本和对抗性泄漏测试。Policy Cache 命中/未命中与撤销传播延迟指标仅适用于 Phase 2 及以后；Phase 1 不存在跨请求授权决策缓存，也不建立授权缓存命中率目标或撤销传播 SLA 契约。未授权披露目标为零；不得通过省略过滤来换取性能。
+在领域模型边界内度量 Scope 解析成本与对抗性结构隔离测试。运行时授权延迟、策略缓存/租约命中率指标及撤销传播 SLA 均由 `09-security-governance`（Owner I；参见 `09-security-governance/scope-and-revocation-policy.md` §14）独占治理。未授权披露目标为零；不得通过省略 Scope 过滤来换取性能。
 
 验收：
 - 同一个 Agent 在两个 Environment Scope 之间不能跨环境读取 Claim。
@@ -314,5 +312,5 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 
 | 向量 ID | 结构性故障 / 负向输入 | 预期结构性结果 |
 |---|---|---|
-| `SP-NEG-01` | 未注册 `ScopeKind`（如直接传入 `Tenant`）、缺失必填 `Environment` 维度或 `Forbidden` 父子边（`Session -> Task`） | 结构性拒绝（`SCOPE_INVALID`）；严禁调用下游 `03-memory-brain`。 |
+| `SP-NEG-01` | 未注册 `ScopeKind`（如直接传入 `Tenant`）、缺失必填 `Environment` 维度或 `Forbidden` 父子边（`Session -> Task`） | 结构性拒绝（`SCOPE_INVALID`）；非法 Scope 在进入领域 Scope 解析输出前即被结构性拒绝（运行时下游执行阻断委托给 Owner I/H）。 |
 | `SP-NEG-03` | 环状 `parent_scope_id` 链（`T1 -> T2 -> T1`）或同 ID 自引用（`T1 -> T1`） | 结构性拒绝（`SCOPE_CYCLE_DETECTED`）；立即终止遍历，杜绝无限递归。 |
