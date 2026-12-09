@@ -168,6 +168,7 @@ MetaEventWrapper {
 **Plan-to-Outcome 禁止提升准入规则（`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`）：**
 
 - 任何计划、意图、预测、尝试、假设或提议动作（`modality` 属于 `{planned, intended, predicted, attempted, hypothetical, questioned, quoted}`、`factuality_tag` 属于 `{prospective_plan, intention, prediction, proposed_action, hypothetical, counterfactual}`，或 `memory_class_hint == prospective_plan`），在缺乏有效、可解析、摘要已验证且同时满足**全部六项机械绑定谓词**的 `execution_evidence_ref` 时，**MUST NOT** 被提升为 `factuality_tag: actual_outcome` 或作为已完成结果/事实输出：(1) `evidence_span` 通过 `CanonicalSourceSpan` 摘要与边界校验且未过期或被遗忘；(2) `scope_refs` 与 `environment_scope_ref` 与候选命题完全一致；(3) `matched_action_id` 与 `matched_target_ref` 确定性匹配候选命题的规范化谓词/动作与目标实体身份（防止无关执行回执被误用于提升其他提议动作）；(4) `execution_actor_ref` 属于该动作类别的已授权执行者；(5) `completion_status == succeeded`；(6) 强制性因果序约束必须得到正向验证：满足（a）存在来自可信接入信封的 `CandidateProposition.plan_anchor_time_utc` 且 `ExecutionEvidenceRef.executed_at_utc >= CandidateProposition.plan_anchor_time_utc`，**或**（b）`causal_plan_binding_id` 经由可信接入/工具编排执行关联账本独立解析并完成权威核验（严禁采信不可信文本自述），证明该执行回执归属于同一 `scope_refs` 与 `environment_scope_ref` 下的精确候选 `proposition_ref`（或其不可变根 `EventRef`）；缺失、不可信、无法解析或无法验证的因果序 **MUST** 以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` fail-closed 并拒绝提升。
+- **不可信自标注不得绕过禁止提升：** 阶段 `I` **MUST NOT** 轻信模型自标注的 `factuality_tag: actual_outcome`（或已完成结果分类）。任何宣称 `factuality_tag: actual_outcome` 的 `CandidateProposition`——无论模型是否将其自标为前瞻类——都 **MUST** 具备满足上述全部六项机械谓词的有效 `execution_evidence_ref`（或直接源自可信非叙事观测/执行回执接入信封，且 `meta_event_wrapper == null` 且阶段 `I` 未检测到任何确定性前瞻/引述/假设线索）；若模型在缺乏可信执行证据时将计划、意图、预测、尝试、假设或转述言语行为直接误标为 `actual_outcome`，**MUST** 以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` fail-closed 拒绝。
 - 缺失、`null`、已过期/已遗忘、Scope 不匹配、缺失/无法验证因果序、早于计划时间的执行回执或无法解析的 `execution_evidence_ref` 严格视为**非证据（non-evidence）**，**MUST NOT** 凭借 `extraction_confidence`、叙事上下文、重复提及或 `discourse_owner` 自述而被提升。
 - 当言语行为包裹内层命题（例如转述、计划声明、工具提议或引述）时，`meta_event_wrapper` **MUST** 保留外层包裹，防止内层子句被解包为独立的已完成结果。
 - 阶段 `I` 确定性校验以 fail-closed 方式强制执行该规则：任何违反禁止提升规则的模型辅助或规则提案都 **MUST** 被拒绝（或降级为其前瞻/非结果类别），返回结构化错误 `PLAN_TO_OUTCOME_PROMOTION_REJECTED`，并计入 `false_outcome_promotion_blocked_count`。
@@ -216,7 +217,7 @@ SourceLocator =
 
 **规范化、摘要绑定、定位器边界、派生血缘与 Fail-Closed 规则（`GATE-COMP-03`）：**
 
-1. **规范化（Canonicalization）：** `CanonicalSourceSpan` 采用确定性规范序列化（键排序、UTF-8、64 位小写十六进制 SHA-256、有限 IEEE-754 数值，禁止 `NaN`、`Infinity` 或 `-0.0`），确保相同 Span 生成完全一致的摘要。
+1. **规范化与确定性 `span_digest`（Canonicalization）：** `CanonicalSourceSpan` 采用基于 UTF-8 的 **RFC 8785（JSON Canonicalization Scheme, JCS）** 规范序列化：显式包含模式标签 `"schema_version":"canonical_source_span/v1"`，按 RFC 8785 UTF-16 码元字典序排列键名，采用标准 RFC 8259/8785 JSON 字符串转义，使用 64 位小写十六进制 SHA-256 摘要，仅允许有限 IEEE-754 数值（拒绝 `NaN` 与 `±Infinity`，并按 RFC 8785 将 `-0.0` 归一化为 `0`），且对可选字段强制采用**缺省即省略（omit-absent-optional-fields）**编码（缺失的可选字段 **MUST** 省略，不得序列化为 `null`）。`span_digest` 为**确定性派生值**（而非独立采信的持久化字段），按 `lowercase_hex(SHA-256(JCS_UTF8({schema_version: "canonical_source_span/v1", root_source_digest, derived_artifact_refs, forget_cascade_key, locator})))` 计算——显式排除分配/传输标识 `span_id`——确保不同独立实现对相同 Span 生成逐字节一致的 `span_digest`。
 2. **摘要绑定（Digest binding）：** `root_source_digest` **MUST** 匹配来自可信接入元数据的不可变 Event/ContentRef 根摘要。每个 `derived_artifact_refs[i]` **MUST** 携带有效 SHA-256 `artifact_digest`，并通过 `parent_digest` 链回 `root_source_digest`（或前序 `derived_artifact_refs` 条目）。
 3. **封闭四变体定位器边界：**
    - `Text`：`byte_start < byte_end <= source_byte_len`；偏移 **MUST** 对齐合法 UTF-8 标量边界；可选边界对 `(char_start, char_end)` 与 `(line_start, line_end)` 严格遵循**成对出现或同时省略（both-or-neither）**，且满足 `char_start < char_end`、`line_start <= line_end` 并与字节范围一致。
@@ -352,9 +353,9 @@ Prompt Injection 控制措施：维护 Source Type/Trust Label；启发式识别
 
 **门禁状态：** `CONTRACT_FROZEN / IMPLEMENTATION_PENDING`（Issue #3199 纯架构规范契约；`crates/**` 与 `scripts/ci/**` 中的可执行 Rust/CI 测试线束明确不属于本纯架构规范里程碑范围，留待后续实现阶段与 Issue #3202 `AF-04` 一并接线）。
 
-- **GATE-COMP-01 — 计划/结果禁止提升（`AF-04-PLAN-NO-PROMOTE`）：** 显式绑定对抗测试套件 `AF-04-PLAN-NO-PROMOTE`。证明任何计划、意图、预测、尝试、假设或提议动作（含转述包裹、不同动作/目标的无关执行回执、缺失计划锚定时间且无可靠 `causal_plan_binding_id`、早于计划时间的执行回执及高模型置信度场景）在 `execution_evidence_ref` 缺失、`null`、动作/目标/Scope/执行者/因果序不匹配、非 `succeeded` 或无法解析时，绝不会成为 `actual_outcome` 或已完成事实（`I-01, I-03, I-20, I-22`）。
+- **GATE-COMP-01 — 计划/结果禁止提升（`AF-04-PLAN-NO-PROMOTE`）：** 显式绑定对抗测试套件 `AF-04-PLAN-NO-PROMOTE`。证明任何计划、意图、预测、尝试、假设或提议动作（含转述包裹、不同动作/目标的无关执行回执、缺失计划锚定时间且无可靠 `causal_plan_binding_id`、早于计划时间的执行回执、模型对抗性直接误标为 `actual_outcome` 及高模型置信度场景）在 `execution_evidence_ref` 缺失、`null`、动作/目标/Scope/执行者/因果序不匹配、非 `succeeded` 或无法解析时，绝不会成为 `actual_outcome` 或已完成事实（`I-01, I-03, I-20, I-22`）。
 - **GATE-COMP-02 — 路由与降级（`QA-05a/b/c`）：** 图与契约测试证明修正后的 §7 路由（`Tier 0 sufficient -> 阶段 I`；`insufficient/ambiguous -> G1`，其中 `S3_DETERMINISTIC_SAFE` 同时绕过 Tier 1 与 Tier 2 直接进入 `H -> 阶段 I` 且零模型推理；`S0/S1/S2 -> Tier 1 -> 阶段 I` 若已解决，仅在 Tier 1 仍不足/歧义且 GPU 状态允许 `S0/S1` 时升级 `Tier 2 -> 阶段 I`；回退路径 `H -> 阶段 I`；零绕过阶段 `I`）、有序层级推进（`Tier 0 -> Tier 1 CPU <=205M -> Tier 2 批处理受限 GPU`）、全部四个冻结降级状态（`S0_NORMAL`、`S1_BATCH_THROTTLED`、`S2_CPU_TIER1_ONLY`、`S3_DETERMINISTIC_SAFE`）的迟滞与遥测，以及 `HW-LOCAL-12G`、`HW-LOCAL-16G`、`HW-LOCAL-UMA-24G` 三档硬件上的 `QA-05a/b/c` 预算与降级行为（`I-15, I-23, I-24, QA-05`）。
-- **GATE-COMP-03 — 来源跨度完整性：** Schema 与属性测试对 `CanonicalSourceSpan` 的全部四种定位器变体（`Text`、`Image`、`Media`、`Stream`）执行往返校验，验证 SHA-256 `root_source_digest` 绑定、`derived_artifact_refs` 血缘链、`forget_cascade_key` 存在性、可选边界对成对出现规则、闭区间单事件 `Stream` 边界、非法/越界/未知定位器拒绝，以及摘要不匹配时的确定性 fail-closed 失败（`I-05, I-15, I-22`）。
+- **GATE-COMP-03 — 来源跨度完整性：** Schema 与属性测试对 `CanonicalSourceSpan` 的全部四种定位器变体（`Text`、`Image`、`Media`、`Stream`）执行往返校验，验证跨实现 RFC 8785 JCS `span_digest` 确定性、SHA-256 `root_source_digest` 绑定、`derived_artifact_refs` 血缘链、`forget_cascade_key` 存在性、可选边界对成对出现规则、闭区间单事件 `Stream` 边界、非法/越界/未知定位器拒绝，以及摘要不匹配时的确定性 fail-closed 失败（`I-05, I-15, I-22`）。
 
 ## 17. 依赖
 
