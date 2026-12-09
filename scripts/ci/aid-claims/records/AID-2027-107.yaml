@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-107
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3246
+  source_branch: chore/gov-doc-002-provenance-cleanup
+  created_at: "2026-12-09T13:38:28Z"
+  expires_at: "2026-12-23T13:38:28Z"
+  nonce: "0f139ac0dcc3773cbae3c48a940fb126"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-107/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-107
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
