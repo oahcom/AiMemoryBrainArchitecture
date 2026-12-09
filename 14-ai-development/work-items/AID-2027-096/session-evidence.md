@@ -63,7 +63,7 @@ implementing_ai_session: 6b18d310-2698-83ee-a468-5d039f856315
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Pull Request: `#3192`
 - Related Issue: `#3194` (Issue AI-assisted work: `YES`, recorded sessions `6b18d310-2698-83ee-a468-5d039f856315`, `6b18d313-7f4c-83ee-ac4f-861899536d3e`)
-- Target base branch: `release/2026-12-09` (base SHA: `627414d62bddf784b56dd32c96a731cf7ba59511`)
+- Target base branch: `release/2026-12-09` (base SHA: `6f0a4b814d082638fdfc6394874e96f1e7e052c5`)
 - Pre-evidence rebased branch HEAD: `d45c0779a3057036c98fc941e35fce2821ee7a64`
 
 ## Actual AI input
@@ -78,7 +78,8 @@ implementing_ai_session: 6b18d310-2698-83ee-a468-5d039f856315
 
 - Updated `03-memory-brain/canonical-memory-store.md` (L131), `docs/en/03-memory-brain/canonical-memory-store.md` (L131), and `docs/zh-CN/03-memory-brain/canonical-memory-store.md` (L123) (rebased commit `d45c0779a`).
 - Claimed `AID-2027-096` via `scripts/ci/claim_work_item.py` (A authority `refs/heads/aid-claims/AID-2027-096` and B projection `refs/heads/work-item-claims`).
-- Registered `14-ai-development/work-items/AID-2027-096/manifest.yaml`, `14-ai-development/work-items/AID-2027-096/prompt-v1.md`, `14-ai-development/work-items/AID-2027-096/session-evidence.md`, and updated `14-ai-development/work-items/INDEX.md`.
+- The initial evidence-registration commit also changed `14-ai-development/work-items/INDEX.md`; reconciliation restored that shared file byte-for-byte to `origin/release/2026-12-09`, because INDEX.md:44 requires independent manifest-backed registrations not to edit the shared index. The final PR diff therefore excludes `14-ai-development/work-items/INDEX.md`.
+- Registered `14-ai-development/work-items/AID-2027-096/manifest.yaml`, `14-ai-development/work-items/AID-2027-096/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-096/session-evidence.md`.
 
 ## Acceptance boundary
 

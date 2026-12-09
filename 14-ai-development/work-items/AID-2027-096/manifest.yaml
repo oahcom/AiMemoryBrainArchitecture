@@ -14,11 +14,11 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
-base_commit_sha: "627414d62bddf784b56dd32c96a731cf7ba59511"
+base_commit_sha: "6f0a4b814d082638fdfc6394874e96f1e7e052c5"
 prompt_file: "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
-prompt_sha256: "af1540d5ce51eb52b8a71bd4da053e83a37e5dde7daa355f55f465f4db5abe25"
-prompt_bytes: 1165
-prompt_file_blob_sha: "a903e939d285a91c49b44c46e3fef39a4d8f8959"
+prompt_sha256: "677827c0c4cb2aed18659f469ebce40009cfa8d4beb3fefd4f04077f96034d81"
+prompt_bytes: 1275
+prompt_file_blob_sha: "d010802211d212be4c5f5f8a1d7768bcb4ed62de"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -34,7 +34,6 @@ scope:
     - "03-memory-brain/canonical-memory-store.md"
     - "docs/en/03-memory-brain/canonical-memory-store.md"
     - "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
-    - "14-ai-development/work-items/INDEX.md"
     - "14-ai-development/work-items/AID-2027-096/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-096/session-evidence.md"
@@ -58,14 +57,6 @@ documentation:
     relationship: reference
   - path: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
     relationship: reference
-  - path: "14-ai-development/work-items/INDEX.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-096/manifest.yaml"
-    relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-096/session-evidence.md"
-    relationship: evidence
 
 session_evidence:
   - role: implementation_authoring
@@ -73,8 +64,8 @@ session_evidence:
       - "#3194"
     implementing_ai_session: "6b18d310-2698-83ee-a468-5d039f856315"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
-    executed_prompt_sha256: "af1540d5ce51eb52b8a71bd4da053e83a37e5dde7daa355f55f465f4db5abe25"
-    executed_prompt_bytes: 1165
+    executed_prompt_sha256: "677827c0c4cb2aed18659f469ebce40009cfa8d4beb3fefd4f04077f96034d81"
+    executed_prompt_bytes: 1275
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-096/session-evidence.md"
@@ -90,7 +81,6 @@ implementation:
     - "03-memory-brain/canonical-memory-store.md"
     - "docs/en/03-memory-brain/canonical-memory-store.md"
     - "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
-    - "14-ai-development/work-items/INDEX.md"
     - "14-ai-development/work-items/AID-2027-096/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-096/session-evidence.md"
@@ -107,5 +97,5 @@ review:
     - "14-ai-development/work-items/AID-2027-096/prompt-v1.md"
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "627414d62bddf784b56dd32c96a731cf7ba59511"
+  reviewed_base_sha: "6f0a4b814d082638fdfc6394874e96f1e7e052c5"
   reviewed_head_sha: null
