@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-109
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3304
+  pull_request_number: 3257
+  source_branch: hotfix/dm02-dm12-event-store-contract
+  created_at: "2026-12-09T17:40:14Z"
+  expires_at: "2026-12-23T17:40:14Z"
+  nonce: "a39d61daf270376e514466a29cc7d618"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-109/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-109
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
