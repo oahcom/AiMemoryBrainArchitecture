@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "5d44c243eaf20a508bad366b243eaede8016a3a7966f7c8b2a326ea51b33bff7"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner stage/degradation direction, 2026-12-01"
         - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Owner direction recorded; no implementation or independent verification."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -349,6 +349,24 @@ The approval status remains Draft, the verification status remains Unverified, t
 This document records a proposed agent-integration design. It does not claim implementation, independent verification, approval, or canonical authority.
 
 The protocol index currently declares `canonical current version: NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`). Nothing in this document changes that declaration or establishes BMCP 1.2.17 as canonical.
-```
 
-### 2. `07-agent-integration/context-staging-and-cache-policy.zh-CN.md` (中文)
+## 12. Frozen KV-Cache Four-Zone Prefix Layout, Anti-SpliceLeak Defense, and CCL/L0–L3 Degradation (Issue #3144)
+
+To preserve 90%–95% prompt-cache hit rates and eliminate cross-tenant KV-Cache side channels, managed-context assembly freezes the following deterministic four-zone layout and commitment-level degradation contract:
+
+### 12.1 Four-Zone Deterministic Prefix Layout & Side-Channel Defense
+
+- **Zone 0 (Tenant / Security-Domain Isolation Anchor):** Self-hosted inference backends (`vLLM` / `SGLang` / `LMCache`) MUST inject `cache_salt = HMAC(K, tenant_id || workspace_id || security_tier || epoch)` into the Block 0 prefix hash. Hosted OpenAI deployments MUST bind a tenant-derived `prompt_cache_key`; Anthropic deployments MUST isolate Workspaces per security domain.
+- **Zone 1 (Immutable Prefix Zone, Breakpoint BP-1):** Strictly ordered as `Tools (lexicographically frozen) -> System Prompt -> Static Charter`. Dynamic timestamps and dynamic tool additions/removals are **prohibited** inside Zone 1 (runtime permission pruning MUST use decode-time tool/logit masking). Runtime MUST verify `prefix_hash` before inference to detect silent prefix drift.
+- **Zone 2 (Append-Only Working Set, Breakpoints BP-2/BP-3):** **In-place mutation and sliding-window head truncation are strictly prohibited** (head truncation destroys KV-Cache prefix alignment). All Zone 2 entries MUST use unified canonical JSON serialization.
+- **Zone 3 (Volatile Suffix Zone, No Cache Breakpoint):** Carries exact wall-clock timestamps, ephemeral RAG evidence, `context_integrity_manifest`, and `user_query`.
+- **Anti-SpliceLeak Non-Prefix Fusion Defense (`arXiv:2606.21842`):** Whenever `LMCache`/`CacheBlend` shares public RAG document chunks across requests, deployments MUST enable **SpliceDefense**: **QCP (Quantized Chunk Padding)** to neutralize the +104ms Step-Wave chunk-length oracle plus **CTBF (Constant-Time Boundary Fusion)**. Medium-sensitivity multi-tenant pools MAY layer **PrefixWall** (`arXiv:2603.10726v2`, 32B metadata tagging) or **SafeKV** (`arXiv:2508.08438`, private-by-default with async privacy detection).
+
+### 12.2 Context Codec Commitment-Level Compaction (CCL) & L0–L3 Budget Degradation
+
+- **CCL Semantic Atomization (`arXiv:2605.17304`):** Every compacted semantic atom MUST retain `atom_id`, `type`, `evidence_spans`, `confidence`, `risk`, and `conflict_set`. **High-risk atoms, unresolved conflicts, and low-confidence critical atoms MUST NOT undergo lossy compaction or silent reconciliation.** Large observations MUST be externalized as `artifact_uri + content_hash` for 100% round-trip recoverability.
+- **L0–L3 Budget Degradation State Machine:**
+  - `L0 (<70% budget)`: Normal append-only Zone 2 operation.
+  - `L1 (70%–82% budget)`: Tail-zone tool-output externalization slimming (zero Zone 1/2 prefix disruption).
+  - `L2 (82%–92% budget)`: Atomic generational compaction (`cache_epoch++`, trading 1 cache-miss turn for 10–30 subsequent high-hit turns); compacted output MUST pass the two-stage `CompactionFidelityValidator` in `06-memory-context/context-budget-and-sufficiency.md` (`COMPACTION_VALIDATION_FAILED` fails closed).
+  - `L3 (>92% budget)`: Hard-limit explicit truncation + mandatory Zone 3 injection of `context_integrity_manifest` (`completeness: FULL | COMPACTED | PARTIAL | DEGRADED`, `omitted_segments`, `unresolved_conflicts`, `epistemic_gaps`, `recoverable_handle`), paired with Compression-Aware Abstention (`arXiv:2608.29934`) to block truncation hallucination. Truncated/omitted slices MUST carry `TRUNCATED`/`OMITTED` markers (`context-versioning.md` §14.7) and are forbidden from Full `Applied`.

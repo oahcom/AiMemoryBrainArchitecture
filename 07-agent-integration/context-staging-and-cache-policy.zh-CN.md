@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "4c64bc07cbc60c46ac49ed84256101d4c891c423122842a0da35cc61f1f0cd77"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner stage/degradation direction, 2026-12-01"
         - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Owner direction recorded; no implementation or independent verification."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -383,3 +383,24 @@ canonical current version: NOT DECLARED
 本文与英文版本构成成对设计文档。后续修改必须保持两种语言的状态标记、context_version 递增规则、Stage 迁移条件、Cache Policy Tiers 操作边界、预算优先级、公式和非声明事项一致。
 
 中文术语可以保留英文原文，但不得通过翻译改变 CANDIDATE、TO_VALIDATE、OPEN 和 UNVERIFIED 的含义及其权威边界。
+
+## 12. 冻结的 KV-Cache 四区前缀布局、防 SpliceLeak 与 CCL/L0–L3 降级规范（Issue #3144）
+
+为稳定获得 90%–95% 前缀缓存命中率并阻断多租户 KV-Cache 侧信道，受管上下文装配正式冻结以下四区确定性布局与承诺级降级契约：
+
+### 12.1 四区确定性前缀布局与多租户侧信道防护
+
+- **Zone 0（租户/安全域隔离锚点）：** 自托管推理后端（`vLLM` / `SGLang` / `LMCache`）必须（MUST）将 `cache_salt = HMAC(K, tenant_id || workspace_id || security_tier || epoch)` 注入 Block 0 前缀哈希；OpenAI 托管部署必须绑定租户派生 `prompt_cache_key`；Anthropic 部署必须按安全域拆分 Workspace。
+- **Zone 1（不可变前缀区，断点 BP-1）：** 严格按 `Tools(字典序冻结) -> System Prompt -> 静态宪章` 排列，**严禁**插入动态时间戳或动态增删工具（运行期权限裁剪必须改用解码期工具/logit 掩码）；运行期必须校验 `prefix_hash` 以防止静默漂移。
+- **Zone 2（Append-Only 工作集，断点 BP-2/BP-3）：** **严禁原地修改与滑动窗口式头部截断**（头部截断会直接破坏 KV-Cache 前缀对齐）；全部条目统一采用 canonical JSON 序列化。
+- **Zone 3（易变后缀区，不设缓存断点）：** 放置精确墙钟时间、临时 RAG 证据、`context_integrity_manifest` 与 `user_query`。
+- **防 SpliceLeak 非前缀融合侧信道（`arXiv:2606.21842`）：** 启用 `LMCache`/`CacheBlend` 跨请求共享公共 RAG 文档块时，必须部署 **SpliceDefense**（**QCP 量化块填充**抹平 +104ms Step-Wave 长度神谕 + **CTBF 恒定时间边界融合**）；多租户中敏池可叠加 **PrefixWall**（`arXiv:2603.10726v2`，32B 元数据打标防深挖）或 **SafeKV**（`arXiv:2508.08438`，默认私有 + 异步隐私检测）。
+
+### 12.2 Context Codec 承诺级压缩（CCL）与 L0–L3 预算降级状态机
+
+- **CCL 语义原子化压缩（`arXiv:2605.17304`）：** 每个压缩语义原子必须（MUST）保留 `atom_id`、`type`、`evidence_spans`、`confidence`、`risk` 与 `conflict_set`。**高风险原子、未决冲突与低置信度关键原子严禁有损压缩或静默调解。** 大观测必须外置为 `artifact_uri + content_hash` 保持 100% Round-Trip 可恢复。
+- **L0–L3 预算降级状态机：**
+  - `L0 (<70% 预算)`：正常追加 Zone 2 工作集。
+  - `L1 (70%–82% 预算)`：尾区工具输出外置瘦身（零 Zone 1/2 前缀破坏）。
+  - `L2 (82%–92% 预算)`：原子换代压缩（`cache_epoch++`，牺牲 1 轮缓存未命中换取后续 10–30 轮高命中）；压缩输出必须通过 `06-memory-context/context-budget-and-sufficiency.md` 定义的两阶段 `CompactionFidelityValidator` 校验（失败即 fail-closed 返回 `COMPACTION_VALIDATION_FAILED`）。
+  - `L3 (>92% 预算)`：硬限显式截断 + Zone 3 强制注入 `context_integrity_manifest`（含 `completeness: FULL | COMPACTED | PARTIAL | DEGRADED`、`omitted_segments`、`unresolved_conflicts`、`epistemic_gaps`、`recoverable_handle`），配合 Compression-Aware Abstention（`arXiv:2608.29934`）阻断截断幻觉。被截断/省略片段必须携带 `TRUNCATED`/`OMITTED` 标记（`context-versioning.md` §14.7），严禁晋升为 Full `Applied`。

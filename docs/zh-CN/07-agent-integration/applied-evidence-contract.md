@@ -320,7 +320,7 @@ AppliedAttestation 至少绑定上述三元组，以及 Context 身份/Session�
 
 ### 4. 八态只读派生观察视图
 
-以下八个值是派生观察视图，不是新的写入侧权威状态机。每个视图均由不可变 Owner 原始事实及 G 的验证记录重建。
+以下八个值是与 `06-memory-context/context-versioning.md` §14.2 唯一权威投递生命周期状态机 1-to-1 映射的只读派生观察视图（Issue #3144：`DeliveryIntended`→`Prepared`、`Dispatched`→`Dispatched`、`Received`→`Received`、`Verified`→`Accepted`、`Applied`→`Applied`、`ApplyFailed`→`Rejected`、`Unknown`→`Unknown`、`SupersededByNewerVersion`→历史 `Applied` 跨版本关系 / 待投递 `Superseded`，叠加 `TerminalConflict` 覆写）。它不是独立的写入侧状态机；每个视图均由不可变 Owner 原始事实及 G 的验证记录重建。
 
 | 派生视图 | 唯一原始事实来源 / 触发条件 | 身份与含义 | 允许的后续观察 |
 |---|---|---|---|

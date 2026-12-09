@@ -1,3 +1,50 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-context
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference:
+        - "Issue #3200 (COG-20261209-04)"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Normative specification binding Compact fidelity validation and Delta fallback rules; implementation unverified."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/06-memory-context/context-edit-operations.md"
+    zh-CN: "docs/zh-CN/06-memory-context/context-edit-operations.md"
+---
+
 # Context Edit Operations
 
 **Status:** DECIDED semantic rules; CANDIDATE operation encoding  
@@ -155,3 +202,9 @@ A G ChangeSet may be logically validated and staged while D/Storage publication 
 - G's own Context BaseVersion CAS succeeds without a competing head advance.
 
 If any condition is Unknown, failed or stale, do not expose the target or send. This is an explicit cross-owner implementation gate; no callable D API or Storage transaction is implied by this prose.
+
+## 6. Compact Fidelity Admission & Delta Fallback Linkage (Issue #3200)
+
+1. **`Compact` two-stage fail-closed admission:** Every `Compact` operation MUST pass the two-stage `CompactionFidelityValidator` defined in `06-memory-context/context-budget-and-sufficiency.md` §10.2 (Stage 1 deterministic symbolic `< 5ms` + Stage 2 lightweight NLI failing closed on `p_contra >= 0.20` OR `p_entail < 0.85` or missing/unavailable scores). Any failure rejects the entire ChangeSet atomically with `COMPACTION_VALIDATION_FAILED`.
+2. **Delta fallback and `ForgetFence` immediate truncation:** Any `ChangeSet` emitting a Delta MUST bind `(base_version_id, target_version_id, base_snapshot_hash, target_snapshot_hash, replay_watermark, forget_fence_cursor)` and obey the six-condition OR Full-Snapshot fallback predicate `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)` and 3D retention window (`100 entries`, `24h`, `max(4xSnapshot, 16MiB)`) in `06-memory-context/context-versioning.md` §7.1. A `ForgetFence` truncates retained Deltas immediately; no Delta may cross a `ForgetFence`.
+3. **Scoped idempotency & environment fail-closed:** `commit_change_set` idempotency is strictly `(principal, context_id, operation_family, caller_key)` (`context-versioning.md` §14.7), and every operation MUST satisfy `EnvMatchFailClosed` (`caller_env_ref == context.environment_ref`).
