@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：bd121a004d72eafaca32db2d5b9453f966923db3
+- 源版本：051285047bd26723ae53057cae130c50c4aec4ce
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -146,7 +146,7 @@ trait RestoreParticipant: Send + Sync {
 | **2. `PHASE_2_STAGE_VALIDATE`** | 阶段 1 回执与 Witness seal 已验证；五门保持关闭 | 私有暂存 D1–D5 恢复映像；校验 Schema、完整性、租户范围、跨域引用、事件/上下文谱系与水位边界 | 全部 5 份 stage 回执绑定同一 `RestoreId`/清单摘要；零暂存可见性；阶段 2 Witness 校验通过 |
 | **3. `PHASE_3_RECONCILE`** | 阶段 2 完成；D/I 权威可达；五门保持关闭 | 重放权威 D Forget 围栏/投影与 I `PermissionEpoch`；对账生产者屏障与规范水位；基于合资格行重建 D2/D3；清理/抑制不合格 D5 引用；拒绝围栏后派生 | 各域证明已应用水位 >= 权威要求；零账本缺口/未知态；全部 5 份对账回执匹配公共摘要 |
 | **4. `PHASE_4_COMMIT_PREPARED`** | 阶段 3 完成；Witness tuple 单调；当前 `CoordinatorEpoch` 有效 | 持久化单一协调器 `COMMIT` 决策；在 Witness 密封 commit-intent tuple；在五门保持关闭下向 D1–D5 分发幂等 `commit_prepared_restore` | 持久化 `COMMIT` 决策、Witness seal 与全部 5 份 commit-prepared 回执读回并绑定同一 `RestoreId`、`CoordinatorEpoch` 与摘要 |
-| **5. `PHASE_5_ACTIVATE`** | 阶段 4 完成；Witness 校验已提交 tuple；无分叉/回退 | 向 D1–D5 分发 `activate_restore`；待全部 5 份激活回执持久化且最终 Witness 校验通过后，持久化并读回 `READY` + Witness seal；**仅在此后**经 `release_restore_gate` 释放五门 | 全部 5 份激活回执、持久化 `READY` + Witness seal 与门释放均针对已提交 epoch 与摘要校验通过 |
+| **5. `PHASE_5_ACTIVATE`** | 阶段 4 完成；Witness 校验已提交 tuple；无分叉/回退 | 向 D1–D5 分发 `activate_restore`；待全部 5 份激活回执持久化且最终 Witness 校验通过后，持久化并读回 `READY` + Witness seal；在**单一全局准入屏障保持 `DENY`** 下向 D1–D5 分发 `release_restore_gate`；**仅在全部 5 份释放回执均读回后**将全局准入屏障原子翻转为 `OPEN` | 全部 5 份激活回执、持久化 `READY` + Witness seal、全部 5 份参与者门释放回执及全局屏障原子解除均针对已提交 epoch 与摘要校验通过 |
 
 ### 5.2 转换不变量与崩溃恢复
 
@@ -154,7 +154,7 @@ trait RestoreParticipant: Send + Sync {
 - **提交分界点**：持久化 `COMMIT` 前（阶段 1–3），经证明的安全中止可清理私有暂存并保留原线上映像（退回 `IDLE` 或闭门恢复）；持久化 `COMMIT` 后（阶段 4–5）**仅允许前滚**，禁止中止或回退旧映像。
 - **`DEGRADED_FENCED`（可重试故障态）**：任一非终态遇可用性或未知结果时进入。保持全门关闭；仅在通过持久化回执与 Witness 读回重新证明全部谓词后，以相同 `RestoreId` 与严格更大的 `CoordinatorEpoch` 从原中断阶段幂等恢复。未受影响租户范围仅在隔离显式、持久且独立验证防泄漏时方可继续。
 - **`ABORTED_ROLLBACK_DETECTED`（终态故障）**：任一阶段检测到 Witness 回滚/分叉、签名无效、摘要失配或权威回退时进入。对该 `RestoreId` 为终态；禁止自动重试、本地备份覆盖或时钟比较释放，必须经人工取证审查并签发新 `RestoreId` 与严格更新的 Witness tuple。
-- **严格 `READY` 序**：持久化 `READY` 与绑定该状态的 Witness seal 必须严格**先于**任何门释放指令或可见性暴露完成持久化与读回。若在 `READY` 与门释放之间崩溃，恢复仅在核验持久化 `READY` + seal 后重放幂等门释放。
+- **严格 `READY` 序与全局原子可见性**：持久化 `READY` + Witness seal 必须严格**先于**任何 `release_restore_gate` 指令完成读回；且在**全部 5 份**参与者门释放回执持久化读回并由协调器原子翻转单一全局准入屏障（`DENY -> OPEN`）前，外部读写/查询必须持续保持拒绝（任一参与者单独释放绝不得提前暴露局部跨域状态）。若在 `READY`、部分门释放与全局屏障解除之间崩溃，全局屏障保持 `DENY`（Fail-Closed），恢复仅重放剩余幂等门释放并在五域齐备后原子解除全局屏障。
 
 ## 6. 五域专属门禁增量要求（D1–D5）
 
