@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：87d3ec3388fc65b191291ac22f74c8535755f615
+- 源版本：abe2766fe57a17d409c7917b4b363dfd4e4c2aa4
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -263,6 +263,6 @@ trait AntiRollbackWitness: Send + Sync {
 | `UFD-07` | 适配器装配（D1–D5） | 为每个 `DomainId` 装配唯一权威参与者至协调器且无向上依赖 |
 | `UFD-08` | Witness 适配器模块 | 实现 `LocalHardwareWitness` 与 `CloudExternalWitness`，支持分离 `(tenant_scope, fence_scope_key)` 单调性、Lease 与密钥轮换 |
 | `UFD-09` | 协调器模块 | 实现持久化日志、五阶段转换、`CoordinatorEpoch`、崩溃恢复与 fail-closed 状态 |
-| `UFD-10` | 集成与故障注入测试 | 实现全部 §9 向量（`F-01`–`F-08`、`R-01`–`R-12`、`D-01`–`D-10`、`W-01`–`W-12`）与确定性崩溃钩子 |
+| `UFD-10` | 集成与故障注入测试 | 实现全部 §9 向量（`F-01`–`F-08`、`R-01`–`R-12`、`D-01`–`D-11`、`W-01`–`W-12`）与确定性崩溃钩子 |
 
 **证据边界**：通过文档/双语门禁仅证明文档结构、源 blob 指针完整性与链接完整性，不证明 Rust 实现、物理删除、硬件 attestation、仲裁行为或运行时一致性。

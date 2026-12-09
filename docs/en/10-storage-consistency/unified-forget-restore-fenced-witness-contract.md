@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Normative source specification](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- Source revision: 87d3ec3388fc65b191291ac22f74c8535755f615
+- Source revision: abe2766fe57a17d409c7917b4b363dfd4e4c2aa4
 - Scope: pure architecture convergence; no Rust code or runtime conformance is claimed (§10 registers all unfreeze-deferred work).
 
 ## 1. Authority Boundaries and End-to-End Chain
@@ -263,6 +263,6 @@ All entries below are deferred until formal repository unfreeze (crate-layering 
 | `UFD-07` | Adapter composition (D1–D5) | Wire exactly one authoritative participant per `DomainId` into coordinator without upward dependencies |
 | `UFD-08` | Witness adapter module | Implement `LocalHardwareWitness` & `CloudExternalWitness` with separated `(tenant_scope, fence_scope_key)` monotonicity, leases, and key rotation |
 | `UFD-09` | Coordinator module | Implement durable journal, five-phase transitions, `CoordinatorEpoch`, crash recovery, and fail-closed states |
-| `UFD-10` | Integration & fault tests | Implement all §9 vectors (`F-01`–`F-08`, `R-01`–`R-12`, `D-01`–`D-10`, `W-01`–`W-12`) with deterministic crash hooks |
+| `UFD-10` | Integration & fault tests | Implement all §9 vectors (`F-01`–`F-08`, `R-01`–`R-12`, `D-01`–`D-11`, `W-01`–`W-12`) with deterministic crash hooks |
 
 **Evidence boundary**: Passing doc/bilingual checks proves document structure, source-blob pointer integrity, and link integrity only — not Rust implementation, physical purge, hardware attestation, quorum behavior, or runtime conformance.
