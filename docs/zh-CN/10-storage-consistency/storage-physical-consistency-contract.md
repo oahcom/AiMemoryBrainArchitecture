@@ -59,6 +59,8 @@ document_metadata:
 - 权威说明：本文仍为待重新批准的候选规范。`SQLiteDurabilityProfile-V1` 仅为 Phase 1 设计冻结；本文不宣称运行时实现符合性、崩溃/断电证据或生产级持久性。
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
+- 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
+- 源版本：1a25480d639404b4775c14cdfc571245c00a5728
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 
@@ -116,14 +118,41 @@ document_metadata:
 
 编译域唯一规范生命周期与状态转换定义于 `04-memory-compiler/compiler-state-and-producer-admission.md` §2。Storage 只能实现明确分配给它的物理参与者与可见性谓词，并且仅限于已明确同意由其承担的工作。OPEN-STORAGE-01 仍保持开放；本声明不分配任何尚未接受的实现义务，也不创建独立存储权威。Owner D 保留逻辑 Fence/Producer Barrier 与 Cursor 权威，Owner E 保留 Compiler/Work State 权威，Owner I 按 JF-10 保留独立 Policy Domain 授权与协调器决议权威；物理存储执行角色仅提供已约定的物理执行与证据。任何参与者的单独回执都不能提升其他 Owner 的语义状态。
 
-| 崩溃/恢复场景 | 必需可见性 | 确定性动作 | Fail-closed 规则 |
-|---|---|---|---|
-| 1. 已 Prepare；尚无提交决议 | 所有参与者继续隐藏 | 超时触发确定性对账/清理流程，但数据继续隐藏。仅在持久化 ABORT 或权威“从未准入”证明后才能回滚并释放已 Prepare 参与者；否则保留 UNKNOWN 并使用相同 Operation ID/Digest 继续对账 | 超时、缺失 ACK 或本地行缺失不构成中止证明 |
-| 2. 隐藏数据尚未发布 | 普通读取不可观察已 Prepare 数据 | 持久化 COMMIT：幂等完成完全相同的参与者并重新读取 PublicationReceipt；持久化 ABORT：回滚并隔离 | 决议未知或参与者结果不完整时继续隐藏 |
-| 3. 一方参与者成功；另一方未确认 | 任何参与者均不可独立可见 | 解析唯一持久决议；COMMIT 时统一前滚所有原参与者，ABORT 时全部回滚 | 部分成功或参与者未决时继续隐藏 |
-| 4. 双方/协调器结果均未知 | 隔离操作；拒绝受影响的读取与发布 | 使用原 ID/Digest 进行经过认证的决议查询与参与者协调 | 在唯一持久决议及所有必要参与者结果得到证明前保持 UNKNOWN 并 Fail-closed |
+**统一发布门禁（适用于下列全部四类故障）：** 协调器的 `COMMIT_WON` 决议不等于发布。只有全部必要参与者的提交均已持久化，且匹配的 Storage Visibility Pointer 与 `PublicationReceipt` 已重新读取后，才允许向普通 Reader、Index、Cache、Snapshot 或 Delivery 暴露任何参与者字节或可见性指针。对某操作的私有、未绑定产物执行回滚/清理，仅在以下任一对应权威终态成立时获得授权：(a) Owner D 持久化的权威未准入证明；(b) Owner I 权威拒绝、撤销或权威确认不存在，并留下持久化 Owner I 终态决策记录；或 (c) Coordinator 的持久化 `ABORT` 决议。上述条件是各自权威边界内的替代清理授权，不代表领域裁决可以互相替代：MUST NOT 以 Owner D 的 Registration 证明替代 Owner I 的授权决议，MUST NOT 以 Owner I 的授权结论替代 Owner D 的 Registration 决议。若不存在适用的持久化权威终态，操作 MUST 保持 `UNKNOWN`、隔离、隐藏并 fail closed。MUST NOT 仅凭超时、进程退出、缺失 ACK、本地行缺失、租约过期或部分成功推断 `ABORT` 或授权清理。对账 MUST 复用原 GID/Operation ID/Digest，MUST NOT 使用隐式回退或替代事务身份。
 
-协调器 `COMMIT_WON` 决议不等于已发布。只有所有必要参与者提交均已持久化，且匹配的 Storage Visibility Pointer 与 PublicationReceipt 已重新读取后，才允许可见。在此之前，并发 Reader、Index、Cache、Snapshot 和 Delivery 路径均必须保持零可见。不得通过猜测或创建替代事务身份来解决未知结果。
+#### 2.4.1 运行期四类故障确定性裁决表
+
+**与 Compiler §2 四个必需场景的映射及裁决优先级：** 以下映射将运行期故障处理对应到 `04-memory-compiler/compiler-state-and-producer-admission.md` §2 的规范场景，不新增状态或状态转换。
+
+| Compiler §2 必需场景 | 对应运行期故障类别 | Storage 侧职责 |
+|---|---|---|
+| 1. 已存在 Prepare，但尚无 commit decision | 准入/决议仍未解决时的 Producer 崩溃或租约过期；尚无持久终态决议时的 Storage 预提交崩溃 | 保持 prepared 数据隐藏；查询原操作所属权威。仅按统一发布门禁执行清理。 |
+| 2. Hidden prepared data 尚未发布 | Storage 预提交崩溃；Index 滞后属于额外的下游可见性投影问题，不替代发布决议 | 保持未发布字节隐藏。Index 滞后时，拒绝受影响的新鲜度敏感查询，并依据权威已提交状态和当前 Fence 对物理索引进行追平或重建。 |
+| 3. 一个参与者报告成功，另一个尚未确认 | Storage 预提交崩溃，或参与者 ACK 丢失/含糊时的 Producer 崩溃；也可能同时发生租约过期 | 按原操作的持久决议处理全部原参与者；部分成功绝不授权可见性或清理。 |
+| 4. 双方或所属权威的结果均未知 | D、I 或 Coordinator 查询不可用或结果含糊时的 Producer 崩溃或租约过期；任何运行期故障均可能暴露此情况 | 在操作所属权威返回持久化结果之前，保留 `UNKNOWN` 并维持私有隔离。 |
+
+**权威与优先级：** Compiler §2 是跨权威终态以及编译/发布状态机转换的唯一裁决依据。本 §2.4.1 和 §2.4.2 仅裁决物理可见性谓词与物理恢复执行。运行期故障表规定 Storage 如何针对 Compiler §2 的规范场景维持可见性约束并执行恢复；MUST NOT 独立创建、推断或替代编译域或跨权威终态。若物理恢复解释与 Compiler §2 规定的终态或转换冲突，以 Compiler §2 为准。适用的所属权威结果不可用时，Storage MUST 保持隐藏、隔离并 fail closed。
+
+| 运行期故障类别 | 可见性不变量 | 确定性恢复与对账动作 | Fail-closed / 禁止规则 |
+|---|---|---|---|
+| 1. Producer 崩溃（含 P2-01：E 持有 `ACCEPTED` 回执而 Owner D 确认无 Registration 记录） | 已 Prepare 或已暂存字节 MUST 对普通读取、索引、缓存、快照与投递保持隐藏。 | 使用原 Operation ID/Digest 与稳定幂等键向对应权威查询；针对 P2-01，先获取 Owner D 持久化的“从未准入”证明再回滚清理未绑定暂存产物，并记录规范终态证据。 | 恢复流程 MUST NOT 仅凭进程死亡、超时或缺失 ACK 推断中止，且 MUST NOT 以协调器决议替代 Owner D 的 Registration 权威；若无法证明未准入，必须保留 UNKNOWN、隔离操作、阻断全部可见性/发布路径并 fail closed。 |
+| 2. Storage 预提交崩溃（已写入预备字节/Intent 行但持久提交尚未跨越持久性屏障前崩溃） | 不完整、撕裂或未跨屏障的 `PREPARED_HIDDEN` 写入在重启与重放后 MUST 保持不可见。 | 校验 WAL/检查点完整性，按原 GID/Operation ID/Digest 解析唯一持久终态决议；持久 COMMIT 时幂等前滚全部原参与者，持久 ABORT 时全部回滚。 | Storage MUST NOT 将未跨屏障字节作为已提交对外暴露；含糊崩溃切面 MUST 保持 UNKNOWN、隔离并 fail closed，绝不可静默转为提交或假定中止。 |
+| 3. Index 滞后（Owner F 派生索引落后于规范 CommitCursor 或 ForgetFence） | 缺失、滞后或落后于 Fence 的派生索引在新鲜度敏感及权威查询下 MUST fail closed，且 `Prepare-Hidden` 数据 MUST 保持不可见。 | Owner F 单向消费不可变单调推进的 `IndexWatermark` 事件，并严格在当前 Fence 过滤之后执行追平或重建。 | 派生索引 MUST NOT 暴露 Fence 之前或 `Prepare-Hidden` 数据；缺失/陈旧水位或当前 Fence 证明时 MUST 拒绝相关查询并 fail closed，Owner F MUST NOT 回调或门控上游 D/E 发布。 |
+| 4. 租约过期（工作节点 `LeaseId` 或 fencing-token 租约触发 `LEASE_EXPIRED`） | 租约过期的工作在获授权继任者对原操作身份完成对账前 MUST 保持隐藏。 | 隔离旧租约持有者，保留原 `WorkItemId`/Operation ID/Digest，分配新的 `AttemptId`/`LeaseId`，并在重试或对账前重新校验当前 D Fence 与 I `PermissionEpoch`。 | 租约过期 MUST NOT 被视为工作终态或中止证明；未决结果 MUST 保持 UNKNOWN，旧持有者 MUST 隔离，所有受影响可见性/发布路径 MUST 阻断并 fail closed，且恢复流程 MUST NOT 签发替代 Operation ID/Digest。 |
+
+#### 2.4.2 五方权威边界、DM-14 归档覆盖优先级与唯一状态机指针
+
+在 Phase 1 单一 I Policy Domain 范围内，`Prepare-Hidden` 可见性与恢复的五方边界划分如下：
+
+- **Owner D：** MUST 保留唯一逻辑 ForgetFence、Producer Barrier、Registration 账本与规范 CommitCursor 权威；D Fence/Registration/Cursor 证明缺失、陈旧或不可验证时，受影响操作 MUST 隐藏并 fail closed，不得由其他权威替代。
+- **Owner E：** MUST 保留编译域/工作状态、`ACCEPTED` 回执与 compile-intent 权威；编译状态、回执或 intent 缺失/不可验证时，准入与发布 MUST 阻断并 fail closed。
+- **Owner F：** MUST 保持只读下游检索/索引消费者角色，在持久发布完成前对 `Prepare-Hidden` 字节零可见；水位或当前 Fence 证明缺失/陈旧时，相关新鲜度敏感及权威查询 MUST 拒绝并 fail closed。
+- **Owner I：** MUST 保留独立 Policy Domain 授权、`PermissionEpoch`、防回滚 Witness 治理与 JF-10 协调器决议权威；授权、epoch、Witness 或决议缺失/不可验证时，受影响读写、发布与恢复 MUST 阻断并 fail closed。
+- **Storage（物理存储执行角色；不构成 Owner A–I 之外的第十个 Owner）：** 仅提供已约定的物理原子持久化、可见性指针门控、持久回执与恢复证据，不具备领域裁决权威；参与者持久性、Visibility Pointer 或 PublicationReceipt 读回缺失/含糊时，操作 MUST 保持 UNKNOWN、隐藏并 fail closed。
+
+**DM-14 归档覆盖优先级与唯一状态机指针：** 指定 `04-memory-compiler/compiler-state-and-producer-admission.md` §2 为唯一权威编译与发布状态机指针，并指定本 §2.4 为权威的物理 `Prepare-Hidden` 可见性与崩溃恢复裁决契约。二者共同覆盖 DM-14 冻结历史归档（`04-memory-compiler/phase-*.md`）中任何历史或分歧的状态/可见性表述；上述冻结归档仅作为只读兼容性参考保留，MUST NOT 定义独立状态转换系统或覆盖本现行契约。
+
+**边界适用范围与相邻 Owner 闭环：** 上述五方边界（`Owner D / E / F / I / Storage`）仅界定存储物理一致性及 `Prepare-Hidden` 核心路径的职责，MUST NOT 被解释为覆盖全部上游与下游 Owner 的完整职责矩阵。Owner G 仍按 §2.2 独立拥有 `ContextVersion`、`Delivery intent`、`Delivery-state projection` 与 `Applied decision`；G 的 delivery-state 或 Applied 决议缺失/含糊时，G 控制的投递 MUST 保持隐藏并 fail closed。Owner F 仅负责只读下游索引与检索投影，F MUST NOT 替代、吞并或裁决 Owner G 在 delivery 侧的隐藏与可见性决定。Owner C 对 visibility/recovery 裁决表的参与，依据 Issue #2914 仍为 pending / unclaimed；任何必须由 C 裁决的路径在该 Issue 明确作出裁决前 MUST 保持阻断并 fail closed，MUST NOT 默认视为已 accepted，也不得被静默排除。
 
 ## 3. WAL、检查点与崩溃恢复
 
@@ -155,7 +184,7 @@ document_metadata:
 
 ### 3.3 部分写入与崩溃切点
 
-只有完整 commit record 及其所需前置日志记录满足后端持久化顺序规则时，事务才算提交。部分记录、撕裂页、截断日志尾或缺失 commit marker 均不构成成功提交。若完整性检查无法区分已提交与未提交状态，则结果为 Unknown，相关记录必须保持隐藏并等待对账。不得把损坏转换成空数据库、虚假的成功回滚声明或推定提交。
+只有完整 commit record 及其所需前置日志记录满足后端持久化顺序规则时，事务才算提交。部分记录、撕裂页、截断日志尾或缺失 commit marker 均不构成成功提交。若完整性检查无法区分已提交与未提交状态，则结果为 Unknown，相关记录必须保持隐藏并等待对账。损坏 MUST NOT 被转换成空数据库、虚假的成功回滚声明或推定提交。跨权威 Prepare-Hidden 参与者的故障裁决与发布仅由 §2.4.1 规定。
 
 恢复必须先暂存备份、验证 schema 和完整性、应用所有强制权威投影与恢复记录，再原子激活暂存镜像。激活前失败必须保留原 live 镜像；激活期间失败或结果不确定时，必须停止服务，直到确定性恢复路径建立唯一有效镜像。
 
@@ -207,6 +236,8 @@ document_metadata:
 4. 返回 COMMITTED 后，提交会话必须满足 read-your-writes。任何被路由到其他连接、副本或缓存的读取，必须至少观察到回执的 commit position；否则必须明确标记 stale/unknown，并排除在权威决策之外。
 5. 副本只有在 applied position 达到所需 commit position 且 D Fence/I epoch 观察值为最新时，才可提供权威读取。滞后、位置缺失或重放不确定时，对受影响数据 fail closed。
 6. 提交前开始的读取可按声明的 snapshot 返回先前提交版本。权威路径上成功提交后才开始的读取，不得返回旧版本却声称具备 current/linearizable 可见性。
+
+Prepare-Hidden 的统一发布门禁与故障恢复仅由 §2.4.1 规定；本节不构成第二套发布规则。
 
 ## 6. Forget Fence 投影与防回滚
 
@@ -282,7 +313,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | I — security/governance | Authorization、PermissionEpoch、retention/global Forget policy 和 Global Forget Completion | 持久化/验证提供的决策及 epoch 引用 | 授权、豁免策略或签发全局完成 |
 | 物理存储执行角色 | Physical transaction、durability、log/recovery、replica/backup/restore 和 physical visibility | 在 Owner D 的逻辑 Fence/Cursor 权威及 Owner I 的独立授权权威下提供物理事实与执行机制 | 成为竞争性的领域权威 |
 
-跨域回执必须通过稳定引用和摘要关联，不得复用同一个命名空间表达不同事实。物理 COMMITTED 回执只证明物理参与者。崩溃后相关 Owner 必须独立解析自身语义状态。Unknown GID 在参与者回执与协调器决策完成对账前必须保持隐藏。
+跨域回执 MUST 通过稳定引用和摘要关联，不得复用同一个命名空间表达不同事实。物理 COMMITTED 回执只证明物理参与者；崩溃后相关 Owner 必须独立解析自身语义状态。Prepare-Hidden 的 UNKNOWN 对账与发布仅由 §2.4.1 规定。
 
 ## 8. 审查检查点与证据分类
 
@@ -346,32 +377,13 @@ SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表
 
 本补充条款不覆盖或修改文档 frontmatter 中的状态（`Draft/Unverified`）。本条款定义所要求的一致性契约，不代表实现已经验证。D 签发者子集现为 `DECIDED`；其余补充条款契约、Owner E/I 接受（附物理存储一致性证据）、整改与证据仍为候选。
 
-### 核心原子性要求
+### 核心原子性与权威验证指针
 
-1. 生产者准入、权威验证与持久化发布必须构成一个可恢复的事务边界。
-2. 每次被接受的写入在持久化之前必须验证当前由 D 签发的逻辑 Fence 和由 I 签发的 PermissionEpoch。
-3. Storage 不得独立生成、递增、重建或替代任何权威序列号。
-4. Fence 验证与事件发布必须针对并发权威状态变更进行串行化。
-5. 被拒绝、过期或使用陈旧权限的准入不得产生部分可见的已提交事件。
-6. 成功发布必须在进程重启后保留，并满足已配置的持久性保证。
-7. 恢复必须保留权威状态的单调性，并拒绝陈旧或冲突的快照。
-8. 多副本必须收敛到相同的权威顺序，不得独立创建逻辑权威。
+核心原子性、权威验证、线性化与可见性要求统一定义于 §§2.1–2.4.2。本补充条款不建立并行事务或发布状态机；以下内容仅记录实现偏差、迁移/整改、证据映射及接受状态。
 
 ### D/I 权威验证与 Storage 原子协调协议
 
-D 是逻辑 Fence 和 Cursor 的唯一签发者。I 是 PermissionEpoch 的唯一签发者。Storage 仅负责物理原子持久化及参与线性化协调，不具备权威签发权限。D 逻辑 Fence/Cursor 单一签发者规则已按 §6.4 条目 1 记为 DECIDED；其余协议接受与实现证据不由该裁决决定。
-
-协议必须执行以下顺序：
-
-1. 获取由 D 签发的权威 Fence/Cursor，以及由 I 签发的 PermissionEpoch。
-2. 在准入前，根据当前权威状态验证这两个值。
-3. 进入 Storage 事务，并将验证过程与发布及并发权威状态更新进行串行化。
-4. 将已接受的权威引用与事件数据原子持久化。
-5. 仅当所有验证条件在线性化点仍然成立时才允许提交。
-6. 只有达到已配置的持久化提交边界后才能返回成功。
-7. 发生故障或重启时，必须从已提交的权威状态恢复；绝不得自行合成替代 Fence、Cursor 或 PermissionEpoch。
-
-Storage 生成的数据库 ID、事务计数器和物理序列值不得暴露为逻辑权威，也不得被解释为逻辑权威。
+D/I 签发与验证边界以 §§2.2、2.4.2 及 §6.4 条目 1 为准：D 独占 Fence/Cursor 签发权，I 独立签发 PermissionEpoch，Storage 仅持久化并执行所提供的权威值，不签发二者。本节不覆盖或改变 §2.4.1 的统一发布门禁；协议接受与实现证据仍须独立验证。
 
 ### 已知实现偏差整改计划
 
@@ -484,13 +496,13 @@ FTS5 在所有指定检查点及 Forget 擦除一致性条件完成验证之前�
 
 ### Single-UoW 物理边界
 
-Single-UoW 是 Canonical 操作唯一允许的写单元。其提交边界 MUST 覆盖（按操作适用）：准确操作/请求身份及 Digest；Actor 与授权 Scope 绑定；在 Compile-Outbox 可见前持久化 ProducerWork 注册及屏障计数递增；当前 D 签发的 ForgetFence/Cursor 证明；当前且独立的 I PermissionEpoch 证明；全部 Canonical Revision 和 Aggregate Head 变更；Lifecycle 记录；Commit Receipt/Cursor；持久化 Outbox Intent。逻辑参与者为 Producer Admission、D、I、Canonical Memory Store 和 Storage 事务/恢复协调方。D 独占逻辑 ForgetFence/Cursor 签发权；I 独立签发 PermissionEpoch；Storage 负责持久化与协调，但不签发二者。Outbox Delivery 和 Projection 属于下游效果。
+Single-UoW 的规范写集合与权威边界由 §§2.1–2.3 规定。本补充条款仅保留下述操作级读—检—写顺序与验收判据；不另建 Prepare-Hidden 状态机，相关可见性和故障裁决以 §2.4.1 为唯一依据。
 
 强制读—检—写顺序：(1) 绑定 Actor、操作、Digest 和 Scope；(2) 在任何对应 Compile-Outbox 可见前持久化注册 ProducerWork 并递增屏障；(3) 独立读取 D、I 权威 Anchor；(4) 进入串行化边界，在该线性化点重新验证两个权威以及 Scope、目标集、Digest、预期 Head 和领域不变量；(5) 原子提交 Canonical 写入、Head 变更、必要 Lifecycle 记录、Producer/屏障计数、Commit Receipt 和 Outbox Intent；(6) 仅在持久化提交后暴露 Canonical 状态和 Outbox Intent。任何并发 D/I 变更必须先于该写入完成串行化，否则拒绝操作。无法证明时必须 fail closed。
 
-可恢复 Prepare/Commit 设计只有在持久化提交决定前不存在部分 Canonical Version、Commit Cursor、已接受 Event 或 Outbox Item 可见，并且重启恢复能确定性地将每个 Prepared 操作解析为 committed 或 aborted 时，才等价于 Single-UoW。未经证明的独立写入不构成 Single-UoW。
+跨资源 Prepared 操作的可见性与崩溃结果统一遵循 §2.4.1：持久化提交决议前不得暴露部分 Canonical Version、Commit Cursor、已接受 Event 或 Outbox Item；未经证明的独立写入不构成 Single-UoW。
 
-提交前任何失败 MUST 回滚 Canonical 写入、Head 移动、Cursor 分配、Event 接受和 Outbox 可见性。ProducerWork/屏障计数必须随 UoW 回滚，或被持久化地终结为 rejected/aborted。回滚操作不消耗 CanonicalCommitCursor。提交后，相同幂等身份和 Request Digest 的重试返回同一 Receipt；Digest 不匹配时拒绝。只有当不可变 Payload 身份/Digest 绑定到已提交操作及持久化 Outbox Intent 时，Event 才可被 Canonical 接受。Delivery/ACK 不等于 Canonical 接受，也不证明下游已应用或 Forget 已完成。
+提交前任何失败 MUST 回滚 Canonical 写入、Head 移动、Cursor 分配、Event 接受和 Outbox 可见性。ProducerWork/屏障计数必须随 UoW 回滚，或被持久化地终结为 rejected/aborted；回滚操作不消耗 CanonicalCommitCursor。提交后的幂等重试遵循 §2.1；Event 仅在不可变 Payload 身份/Digest 与已提交操作及持久化 Outbox Intent 绑定后才可被 Canonical 接受。Delivery/ACK 不等于 Canonical 接受，也不证明下游已应用或 Forget 已完成。
 
 ### D/I 准入与可见性判据
 
@@ -561,4 +573,4 @@ Owner A–I 之外不存在 Storage/Consistency Owner。物理存储执行方依
 
 Owner F 仅只读消费不可变 IndexWatermark 推进事件。上游发布者（Owner D 负责规范提交进度，Owner E 负责已接收事件/派生生产进度）单向发布不可变、单调推进事件。生产者不得读取 F 的内部水位状态，F 不得回调或门控上游发布。
 
-Bug-02 仅定义架构级预算与权责。Bug-04 负责具体游标协议；Bug-07 负责具体遗忘控制面；Bug-08 负责具体跨权威事务与崩溃恢复。本责任划分不修改 Bug-08 自身契约，也不授权修改 §15.8 所列 Prepare-Hidden/Bug-08 非目标。本节不规定实现算法、Schema、后端参数或代码。
+Bug-02 仅定义架构级预算与权责。Bug-04 负责具体游标协议；Bug-07 负责具体遗忘控制面；Bug-08 负责具体跨权威事务与崩溃恢复。本责任划分不修改 Bug-08 自身契约，也不授权修改 §15.8 所列 Prepare-Hidden/Bug-08 非目标；Prepare-Hidden 的现行权威规则仅见 §2.4.1–§2.4.2。本节不规定实现算法、Schema、后端参数或代码。
