@@ -52,13 +52,13 @@ risks:
 
   - id: R-09
     evidence_state: PATH_LINE
-    path_line: "01-system-architecture/system-quality-attributes.md:239"
+    path_line: "01-system-architecture/system-quality-attributes.md:306"
     quote: "| QA-03 | OPEN | High | Define RTO/RPO and audit availability requirements for intended deployment modes. |"
     additional_evidence:
-      - path_line: "01-system-architecture/system-quality-attributes.md:153"
+      - path_line: "01-system-architecture/system-quality-attributes.md:220"
         quote: "Availability SLOs and recovery objectives (RTO/RPO) require workload and deployment assumptions; do not invent values at architecture stage."
-      - path_line: "01-system-architecture/system-quality-attributes.md:253"
-        quote: "- **OPEN:** Workload corpus, SLO/RTO/RPO, evaluation labels, and backup erasure semantics."
+      - path_line: "01-system-architecture/system-quality-attributes.md:321"
+        quote: "- **OPEN:** SLO/RTO/RPO and backup erasure semantics."
     search_command: 'git grep -n -i -E "RPO|RTO|disaster recovery|restore drill" 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1 -- 01-system-architecture 03-memory-brain 04-memory-compiler 05-memory-runtime 06-memory-context 09-security-governance reviews docs'
     search_scope: "Baseline commit 31c1e5d83e7dad326dbd4b69d4a8e19534718ff1; paths: 01-system-architecture, 03-memory-brain, 04-memory-compiler, 05-memory-runtime, 06-memory-context, 09-security-governance, reviews, docs"
     search_executed: true

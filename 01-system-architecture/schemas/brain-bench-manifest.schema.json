@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/blob/main/benchmarks/brain-bench/manifest.schema.json",
+  "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/blob/main/01-system-architecture/schemas/brain-bench-manifest.schema.json",
   "title": "AIMBA Brain-Bench Evaluation & Release-Gate Manifest Schema",
   "description": "Normative JSON Schema for public benchmark coverage, six AIMBA-AF deterministic adversarial suites (AF-01..AF-06), cross-family multi-judge adjudication (Tier A / Tier B), paired clustered BCa Bootstrap + BH FDR statistical evaluation, B0..B4 ablations, and non-compensable release-blocking gates (G-01..G-06). Closes QA-01/QA-04/QA-06 and I-22 (COG-20261209-06).",
   "type": "object",
