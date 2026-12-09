@@ -50,6 +50,28 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-071/manifest.yaml"
     relationship: evidence
+  - path: "02-domain-model/domain-model-overview.md"
+    relationship: design
+  - path: "docs/en/02-domain-model/domain-model-overview.md"
+    relationship: design
+  - path: "docs/zh-CN/02-domain-model/domain-model-overview.md"
+    relationship: design
+  - path: "06-memory-context/README.md"
+    relationship: reference
+  - path: "docs/en/06-memory-context/README.md"
+    relationship: reference
+  - path: "docs/zh-CN/06-memory-context/README.md"
+    relationship: reference
+  - path: "06-memory-context/context-architecture.md"
+    relationship: normative
+  - path: "docs/en/06-memory-context/context-architecture.md"
+    relationship: normative
+  - path: "docs/zh-CN/06-memory-context/context-architecture.md"
+    relationship: normative
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
+  - path: "ARCHITECTURE_ROADMAP.md"
+    relationship: design
 
 implementation:
   status: NOT_APPLICABLE
