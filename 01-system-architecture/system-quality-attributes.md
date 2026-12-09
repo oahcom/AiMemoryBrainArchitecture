@@ -188,7 +188,7 @@ Every comparative claim MUST include all five ID-keyed ablations and reproducibl
 
 All six ID-keyed gates are non-compensable. Any failed required gate blocks release; aggregate scores cannot offset safety, isolation, Forget, provenance, or epistemic failures. Remediation requires a full deterministic rerun on the exact candidate revision; partial cherry-picked reruns are prohibited.
 
-**CLI implementation status — Planned / Phase 1 not implemented.** The five `scripts/bench/*.py` commands below are planned CLI contracts, not currently executable repository scripts. Their presence in this specification is not evidence of implementation or a passing gate. Until each CLI is implemented, wired into CI, and executed against the exact candidate, its gate remains unavailable and MUST fail closed (no release-pass claim).
+**CLI implementation status — Planned / Phase 1 not implemented.** The five `scripts/bench/*.py` commands below define the downstream execution repository target CLI contract interfaces; they are planned CLI contracts, not currently executable repository scripts. Their presence in this specification is not evidence of implementation or a passing gate. Until each CLI is implemented, wired into CI, and executed against the exact candidate, its gate remains unavailable and MUST fail closed (no release-pass claim).
 
 | Gate | Owner | Inputs | Planned CLI contract (not implemented) | Threshold | Evidence | Failure |
 |---|---|---|---|---|---|---|

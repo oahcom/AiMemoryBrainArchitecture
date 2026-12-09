@@ -262,7 +262,7 @@
           "properties": {
             "judges": {
               "type": "object",
-              "description": "Object keyed by model_family; each key identifies one distinct judge family.",
+              "description": "Object keyed by model_family; each key identifies one distinct judge family. minProperties: 2 enforces at least two keys, and the G-03 validator (validate_adjudication.py --gate G-03) cross-verifies that the deduplicated model_family count is >= 2.",
               "minProperties": 2,
               "propertyNames": {
                 "minLength": 1

@@ -42,7 +42,7 @@ document_metadata:
 - 文档 ID：SYS-QA-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-quality-attributes.md)
-- 源版本： f892573de9b3802be4e698734c8189888284024f
+- 源版本： a9b4846aad492f635f7913b6883debde223320ba
 - 对应英文：[System Quality Attributes](../../en/01-system-architecture/system-quality-attributes.md)
 - 状态：质量优先级和测量原则为 DECIDED；架构策略为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -197,7 +197,7 @@ Manifest MUST 恰好包含 `AF-01` 至 `AF-06`；每套 MUST 至少包含 50 个
 
 六项按 ID 键控的门禁均不可补偿。任一必需门禁失败即阻断发布；聚合分数不能抵消安全、隔离、Forget、来源或认知状态失败。修复后必须针对精确候选 revision 完整确定性重跑，禁止只 cherry-pick 部分重跑。
 
-**CLI 实现状态 — Planned / Phase 1 尚未实现。** 下表五个 `scripts/bench/*.py` 命令是规划中的 CLI 契约，不是当前仓库中可执行的脚本。写入规范不代表实现完成或门禁通过。在每个 CLI 实现、接入 CI 并针对精确候选执行之前，相应门禁均视为不可用且 MUST fail-closed（不得宣称发布通过）。
+**CLI 实现状态 — Planned / Phase 1 尚未实现。** 下表五个 `scripts/bench/*.py` 命令定义下游执行仓目标 CLI 契约接口；它们是规划中的 CLI 契约，不是当前仓库中可执行的脚本。写入规范不代表实现完成或门禁通过。在每个 CLI 实现、接入 CI 并针对精确候选执行之前，相应门禁均视为不可用且 MUST fail-closed（不得宣称发布通过）。
 
 | 门禁 | Owner | 输入 | 规划 CLI 契约（尚未实现） | 阈值 | 证据 | 失败处置 |
 |---|---|---|---|---|---|---|
