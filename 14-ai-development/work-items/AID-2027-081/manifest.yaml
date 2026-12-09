@@ -86,18 +86,6 @@ session_evidence:
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-081/session-evidence.md"
-  - role: "Subsequent Worker verification and documentation convergence for PR #3181; no independent review or Owner approval."
-    issue_refs:
-      - "#1872"
-    implementing_ai_session: NOT_RECORDED
-    requested_worker_session_reference: "6b18f64a-9aa0-83ee-8e42-f59abdae77c9"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-081/prompt-v1.md"
-    executed_prompt_sha256: "3e24135df5ebdfe2777f2c3ba187eb4b86d8ce8c12f05e8261eb78db3f2cd0a9"
-    executed_prompt_bytes: 986
-    executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: NOT_RECORDED
-    session_reference_note: "Task-supplied Worker UUID is preserved in requested_worker_session_reference and Session Evidence; Session Ops deliverability returned SESSION_OWNERSHIP_UNKNOWN, so it is not attested as implementing_ai_session."
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-081/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-081/prompt-v1.md"
 prompt_sha256: "3e24135df5ebdfe2777f2c3ba187eb4b86d8ce8c12f05e8261eb78db3f2cd0a9"
