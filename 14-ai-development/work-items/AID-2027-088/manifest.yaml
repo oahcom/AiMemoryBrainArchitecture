@@ -87,11 +87,10 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: 'AID-2027-088 registers the AI-assisted review and evidence for PR #3188; no architecture contract source files are changed by this registration commit.'
+  implementation_identity: oahcom
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs:
-  - 14-ai-development/work-items/AID-2027-088/session-evidence.md
-  blocker_reason: Two independent cold-start six-dimensional reviews on the new PR HEAD are pending; no AIMBA_REVIEW_EVIDENCE has been posted.
+  evidence_refs: []
+  blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: fc98208317c30dc2e1416e36141fbbb6b414864f
+  reviewed_base_sha: null
   reviewed_head_sha: null
