@@ -80,6 +80,7 @@ document_metadata:
 
 ## 1.2 权威与依赖原则
 
+- 本契约的历史批准（`APR-2026-0007`）仅适用于 Phase 1 参考 Rust 工作区及批准时钉死的既定决策，**不得覆盖纯架构规范（`00-governance/`–`10-storage-consistency/`）及其 Owner 裁决**（包括 `01-system-architecture/governance/TYPE_OWNERSHIP.md` 与 `TYPE_CONFLICT_FREEZE.md`）。
 - `memory-domain` 是纯领域值对象的唯一归属层。
 - D Fence 持久化权威唯一归属于 `memory-event-store-sqlite`。
 - `memory-runtime` 是 `VerifiedReadAuthority` 的唯一验证边界。
