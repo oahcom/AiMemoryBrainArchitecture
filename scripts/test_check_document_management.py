@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 427 executed and skipped test cases.
-EXPECTED_AGGREGATE = 433
+# Aggregate contract: 434 executed and skipped test cases.
+EXPECTED_AGGREGATE = 434
 
 
 def doc(body: str) -> str:
@@ -3346,7 +3346,7 @@ def run_historical_archive_p8() -> None:
 
 
 def run_historical_archive_frontmatter_repair() -> None:
-    """DM14-FM1..FM4: narrow frontmatter-only metadata repair exemption."""
+    """DM14-FM1..FM7: narrow frontmatter-only metadata repair exemption."""
     print("historical-archive frontmatter metadata repair")
     import check_document_management as gate
 
@@ -3477,6 +3477,41 @@ def run_historical_archive_frontmatter_repair() -> None:
         errors = gate.historical_archive_change_errors(root, base)
         record(
             "DM14-FM6 frontmatter repair with supersession edit rejected",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        mirror_rel = "docs/en/04-memory-compiler/phase-1-event-store-contract.md"
+        valid_counterpart_block = (
+            "  bilingual_counterpart:\n"
+            f"    en: \"{mirror_rel}\"\n"
+            "---\n"
+        )
+        assert valid_fm.endswith("---\n")
+        mirror_fm = (
+            valid_fm[:-4]
+            + "  bilingual_counterpart:\n"
+            + f"    source: \"{rel}\"\n"
+            + "---\n"
+        )
+        combo_base_fm = broken_fm[:-4] + valid_counterpart_block
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(combo_base_fm + body, encoding="utf-8")
+        mirror = root / mirror_rel
+        mirror.parent.mkdir(parents=True, exist_ok=True)
+        mirror.write_text(mirror_fm + body, encoding="utf-8")
+        _seed_archive_git(root)
+        base = _git(root, "rev-parse", "HEAD")
+        # HEAD fixes archived_reason -> archival_reason AND drops the valid bilingual_counterpart
+        (root / rel).write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "combo attack: repair archived_reason while dropping valid bilingual_counterpart")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM7 combo attack dropping valid bilingual_counterpart during DM-02 repair rejected",
             any("DM-14 historical-archive content is frozen" in e for e in errors),
             f"  errors: {errors}",
         )

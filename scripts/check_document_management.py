@@ -3170,14 +3170,62 @@ def _has_frontmatter(text: str) -> bool:
     return any(lines[i].strip() in ("---", "...") for i in range(1, len(lines)))
 
 
+def _has_invalid_bilingual_counterpart(
+    root: Path, merge_base: str, rel: str, base_meta: dict, base_errors: list[str]
+) -> bool:
+    """Return True only when base_meta's bilingual_counterpart violates DM-02/DM-12."""
+    if "bilingual_counterpart" not in base_meta:
+        return False
+    if any("bilingual_counterpart" in err for err in base_errors):
+        return True
+    counterpart = base_meta.get("bilingual_counterpart")
+    if not isinstance(counterpart, dict):
+        return False
+    docs: dict[str, dict] = {rel: base_meta}
+    refs: list[object] = [
+        counterpart.get("source"),
+        counterpart.get("en"),
+        counterpart.get("zh-CN"),
+    ]
+    mirrors = counterpart.get("mirrors")
+    if isinstance(mirrors, list):
+        refs.extend(mirrors)
+    for ref in refs:
+        if not isinstance(ref, str) or not ref or ref == NO_AUTHORITATIVE_SOURCE:
+            continue
+        target_rel = rel_path(ref, f"{rel}: bilingual_counterpart", [])
+        if target_rel is None or target_rel in docs:
+            continue
+        target_text = git(root, "show", f"{merge_base}:{target_rel}", raw=True)
+        if target_text is None:
+            target_path = root / target_rel
+            if target_path.is_file() and not target_path.is_symlink():
+                try:
+                    target_text = target_path.read_text(encoding="utf-8")
+                except OSError:
+                    target_text = None
+        if target_text is not None:
+            try:
+                target_meta = read_metadata(target_text)
+            except ValueError:
+                target_meta = None
+            if isinstance(target_meta, dict):
+                docs[target_rel] = target_meta
+    rel_errors = check_scope_and_relations(root, docs)
+    return any(
+        err.startswith(f"DM-12 {rel}") or f"{rel}: bilingual_counterpart." in err
+        for err in rel_errors
+    )
+
+
 def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bool:
     """Allow repairing invalid frontmatter metadata on an existing historical-archive
     document only when its body is byte-identical after LF normalization, base
     actually fails document validation, HEAD passes with zero errors, and ONLY
     explicitly allowlisted repair diffs occur (archival.archived_reason ->
     archival_reason, archival.archived_reference -> archival_reference, or
-    removing an invalid bilingual_counterpart block); all other metadata fields
-    must remain identical."""
+    removing a bilingual_counterpart block that itself violates DM-02/DM-12);
+    all other metadata fields must remain identical."""
     base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
     head_text = git(root, "show", f"HEAD:{rel}", raw=True)
     if base_text is None or head_text is None:
@@ -3191,10 +3239,13 @@ def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bo
     head_errors, head_meta = check_document(root / rel, head_text, schema_root)
     if base_meta is None or head_meta is None:
         return False
-    if not base_errors or head_errors:
+    invalid_counterpart = _has_invalid_bilingual_counterpart(
+        root, merge_base, rel, base_meta, base_errors
+    )
+    if (not base_errors and not invalid_counterpart) or head_errors:
         return False
     normalized = dict(base_meta)
-    if "bilingual_counterpart" in normalized and "bilingual_counterpart" not in head_meta:
+    if invalid_counterpart and "bilingual_counterpart" not in head_meta:
         normalized.pop("bilingual_counterpart")
     base_lc = normalized.get("lifecycle")
     if isinstance(base_lc, dict):
