@@ -39,7 +39,7 @@ document_metadata:
 | `TM-03` | **SBU 记忆回流污染（2026-02）**：外部遗忘完成后，参数权重/LoRA/缓存摘要中的残留知识回流至外部记忆 | 预留双向同步遗忘接口（`ForgetFenceGeneration`、`TargetId`）对接遗忘/适配器失效钩子；未清洗参数输出标记前栅栏溯源并阻断回写 |
 | `TM-04` | **密码学信任链降级与未验签密钥**：缺失公钥字节/吊销状态、弱/空算法、过期密钥或 `UNKNOWN` 回退 | 冻结 Phase 1 `TrustedKey` 结构与 fail-closed 验签规则（§3）；`envelope_auth_validator.py` 返回 `UNKNOWN` 必须（MUST）fail-closed（严禁映射为 `PASS`/`ALLOW`/`CONFIRMED`） |
 | `TM-05` | **RFC 8785 JCS 跨语言规范化分歧**：非 BMP 字符（`U+10000` vs. `U+E000`）在 UTF-8/码点序与 UTF-16 码元序下排序不一致 | 强制 Rust/Python/JS 全部采用 **RFC 8785 JCS UTF-16 码元键排序**，并以 `JCS-UTF16-01`（§4）验证字节一致 |
-| `TM-06` | **整机/快照回滚与陈旧恢复**：VM/磁盘快照回放使持久化安全状态快照回退至 Forget 或吊销之前 | 强制双层防回滚与 `RestoreFenced` fail-closed 门控（`forget-anti-rollback-recovery-addendum.md`）；禁止假设桌面端普遍具备 TPM NV Counter（`ADR-TEC-010`） |
+| `TM-06` | **整机/快照回滚与陈旧恢复**：持久化安全状态快照回放使持久化安全状态回退至 Forget 或吊销之前 | 强制双层防回滚与 `RestoreFenced` fail-closed 门控（`forget-anti-rollback-recovery-addendum.md`）；禁止假设桌面端普遍具备 TPM NV Counter（`ADR-TEC-010`） |
 | `TM-07` | **跨租户泄露与 `PermissionEpoch` 回退（`DG-OPEN-01`）**：陈旧 `ALLOW`、令牌重放或非单调 Epoch 越过 `ScopeRef` 边界 | 按 `(ActorRef, ScopeRef)` 维护持久化联合单调 `PermissionEpoch`；拒绝 `epoch < current_epoch`（`DENY_STALE_EPOCH`）并拒绝回退（`e+1 -> e`） |
 | `TM-08` | **吊销竞态与静默恢复（`DG-OPEN-02`）**：并发写入或重导入复用历史记录原地复活已遗忘 ID | 禁止静默恢复（`DENY_SILENT_REINSTATEMENT`）；重新引入必须（MUST）以全新已验证 `Provenance`（`ProvenanceGraph::validate_independent`）创建 `id_2 != id_1`，`id_1` 永久保持墓碑态 |
 

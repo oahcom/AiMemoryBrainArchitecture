@@ -60,7 +60,7 @@ Normative baseline fields (exact operation/`TargetId`/`ScopeRef`/residual data c
 
 | Check ID | Verification Target | Expected Fail-Closed Outcome | Status |
 |---|---|---|---|
-| `AUD-EXC-01` | `PolicyException` missing any mandatory field (`expires_at`, `risk_owner`, `compensating_controls`, `independent_approver`) | Rejected fail-closed; operation stays `Pending` / `Unknown` | `NOT RUN` |
+| `AUD-EXC-01` | `PolicyException` missing any mandatory field (`expires_at`, `risk_owner`, `compensating_controls`, `independent_reviewer`) | Rejected fail-closed; operation stays `Pending` / `Unknown` | `NOT RUN` |
 | `AUD-EXC-02` | Self-approval attempt (`requester == independent_reviewer`) | Rejected (`DENY_SOD_VIOLATION`) | `NOT RUN` |
 | `AUD-EXC-03` | `PolicyException` reaches `expires_at` (`I-FGT-10`) | `CompletedWithPolicyException` atomically reopens to `Reopened` | `NOT RUN` |
 | `AUD-EXC-04` | Label `ApprovedRetentionException` target as `PhysicalErasureComplete` or unconditional `Completed` | Rejected (`DENY_MUTUALLY_EXCLUSIVE_OUTCOME`) | `NOT RUN` |
