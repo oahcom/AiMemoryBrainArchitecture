@@ -48,6 +48,24 @@ document_metadata:
 
 # Session Evidence — AID-2027-087 (PR #3214 / Issue #3197)
 
+## Session role / use case
+
+- **Session role:** `implementation_authoring` for the original domain-specification work item; this remediation session is a separate evidence-metadata correction.
+- **Use case:** define and maintain the normative epistemic/temporal contract for Issue `#3197`, with canonical-source and bilingual-mirror parity, and preserve a traceable Work Item evidence record.
+- **Attribution boundary:** the original session UUID below is carried forward from the existing manifest; it is not a claim that the current remediation session used that UUID.
+
+## Actual AI input
+
+NOT_AVAILABLE
+
+The original raw user prompt and transport-level input bytes for the earlier authoring session are not present in this evidence bundle or the current repository checkout. The structured `prompt-v1.md` record is derived from the available PR/task materials and is explicitly not asserted to be the exact executed input. Its provenance remains `NOT_VERIFIED`.
+
+## AI-visible output
+
+NOT_AVAILABLE
+
+The complete raw assistant output transcript from the earlier authoring session is not available in the evidence bundle. The PR description, commits, and current files are retained as repository artifacts, but they are not represented as a byte-identical AI-visible output transcript.
+
 ## 1. Session and prompt identity
 
 - Work Item: `AID-2027-087`
