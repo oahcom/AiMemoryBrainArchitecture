@@ -325,7 +325,7 @@ The front matter retains `usage_status: Active`.
 
 [CANDIDATE] `usage_status: Active` does not mean that the document is Approved, normative, canonical, implemented, independently verified, or binding on runtime behavior.
 
-The document approval status is Approved and its normative status is Normative; implementation verification remains Unverified and canonical status remains Non-Canonical.
+The 2026-12-02 design direction was approved; that historical approval does not apply to this current revision, whose modification status is Pending-Reapproval (approval applicability: Not-Applicable-To-Current-Version). Its normative status is Normative; implementation verification remains Unverified and canonical status remains Non-Canonical.
 
 ## 11. Status summary and non-claims
 

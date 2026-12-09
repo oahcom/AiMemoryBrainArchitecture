@@ -53,7 +53,7 @@ document_metadata:
 **Context Staging and Cache Policy**
 
 - 源规范：[规范性原文](context-staging-and-cache-policy.md)
-- 源版本： 0391bc1e895d80e2da0b6d236554998625c28a62
+- 源版本： 6651c6dabf313a6139acde55e36d7e47e7f7ba3a
 
 **状态：** 稳定前缀与布局不变量为 Normative；供应商特定防护及 CCL/L0–L3 策略仍为候选；实现未验证
 **所属领域：** Agent Integration
@@ -351,7 +351,7 @@ usage_status: Active
 
 [CANDIDATE] `usage_status: Active` 不表示本文已经 Approved，不表示本文具有规范效力或 Canonical Authority，也不表示本文已经实现、经过独立验证，或者对运行时行为具有强制约束力。
 
-本文档审批状态为 Approved，规范状态为 Normative；实现验证状态仍为 Unverified，Canonical 状态仍为 Non-Canonical。
+2026-12-02 年的设计方向已获批准；该历史审批不适用于当前修订版本，当前修订版本的修改状态为 Pending-Reapproval（审批适用性：Not-Applicable-To-Current-Version）。本文规范状态为 Normative；实现验证状态仍为 Unverified，Canonical 状态仍为 Non-Canonical。
 
 因此，不得根据 `usage_status: Active` 推导功能已实现、设计已批准、规则已生效或其他权威状态发生变化。
 
