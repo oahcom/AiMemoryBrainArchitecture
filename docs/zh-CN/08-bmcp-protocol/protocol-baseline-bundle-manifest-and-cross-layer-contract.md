@@ -46,7 +46,7 @@ document_metadata:
 # BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- 源版本：4fd111faea4f919f4c4fcd0f0c053b31b0249be5
+- 源版本：c23f50e83c44587230a1ea4dfd0ffcaadd97ace0
 - 英文镜像：[BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract](../../en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁对齐、`Informative` 6→4 投影、`legacy_compat_grant` 机检 Schema 加固与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片元数据降解、E/G/C/H 四层幂等元组投影、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
@@ -130,10 +130,10 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 | **C（`07-agent-integration`）** | `agent_instance_id`、`adapter_id`、`adapter_instance_id`、`inference_boundary_id`、`inference_request_id`、`applied_at`、`region_registry_id`、`region_registry_version`、`region_inventory`（或 `v2+range-index` `RegionSpanManifest` + `EntryOffsetTable`）、`managed_region_id`、`managed_region_digest`（`algorithm_profile`、`value`）、`final_request_digest`、`c_submit_outcome_ref`、`side_effect_status`、`candidate_coverage_claim`（`coverage`） | 产推理请求装配证据、`CSubmitOutcome` 联结证据与候选 `coverage` 声明；MUST NOT 单方面投影或推进 G `Applied` |
 | **H（`08-bmcp-protocol`）** | `evidence_schema`、`attestation_id`（别名 `applied_attestation_id`）、`delivery_id`、`delivery_attempt_id`（别名 `attempt_id`）、`adapter_capability_epoch`、`algorithm_profile` | 拥有线协议信封、重放账本回执与能力纪元关联 |
 | **I（`09-security-governance`）** | `authenticated_principal_ref`、`permission_epoch`、`issuer`（`principal_id`、`key_id`、`signature`；别名 `issuer_ref`、`attestation_signature_ref`） | 拥有身份绑定、授权纪元与签名信任链 |
-| **D（`03-memory-brain`）** | `forget_fence_currentness_proof_ref`、`forget_fence_currentness_proof_digest`、`forget_fence_namespace_ref`、`forget_fence_generation_high_water` | 拥有 ForgetFence 新鲜度；过期或缺失证明 MUST 故障闭环拒绝 |
-| **Storage（`10-storage-consistency`）** | `canonical_commit_sequence`、`durable_receipt_ref`、`recovery_cutoff_ref` | 依据 `AID-2026-098` 拥有原子持久化提交与崩溃恢复 |
+| **D（`03-memory-brain`）** | `canonical_commit_sequence`、`forget_fence_currentness_proof_ref`、`forget_fence_currentness_proof_digest`、`forget_fence_namespace_ref`、`forget_fence_generation_high_water` | 拥有规范提交序列的生成/分配权及 ForgetFence 新鲜度；过期或缺失证明 MUST 故障闭环拒绝 |
+| **Storage（`10-storage-consistency`）** | `durable_receipt_ref`、`recovery_cutoff_ref` | 依据 `AID-2026-098` 仅拥有物理持久化与恢复锚点；MUST NOT 生成或重新分配归 D 权威所有的 `canonical_commit_sequence` |
 
-1. **持久化与崩溃恢复线性化：** H 协议回执与重放元数据驻留于 H 持久化账本；业务变更与崩溃恢复驻留于 Storage（`AID-2026-098`）。H 准入回执 MUST NOT 被解释为 Storage 业务提交或 G `Applied` 状态。崩溃后，任何缺少持久化 Storage 恢复锚点或已验证 `CSubmitOutcome` 联结的证明 MUST 保持 `UNKNOWN`，且 MUST NOT 提升为 `Applied` / `COMPLETE`。
+1. **持久化与崩溃恢复线性化：** D 是生成并分配 `canonical_commit_sequence` 的唯一权威；Storage 依据 `AID-2026-098` 持久化已由 D 排序的业务变更，并且仅提供物理持久化/恢复锚点（`durable_receipt_ref`、`recovery_cutoff_ref`），MUST NOT 生成或重新分配该序列。H 协议回执与重放元数据驻留于 H 持久化账本；崩溃恢复驻留于 Storage。H 准入回执 MUST NOT 被解释为 Storage 业务提交或 G `Applied` 状态。崩溃后，任何缺少持久化 Storage 恢复锚点或已验证 `CSubmitOutcome` 联结的证明 MUST 保持 `UNKNOWN`，且 MUST NOT 提升为 `Applied` / `COMPLETE`。
 2. **必选字段闭环（`APPLIED-EVIDENCE-01`）：** 每份 `AppliedAttestation` MUST 绑定上述 G、C、H、I、D 与 Storage 六方全部必选字段（包含 `context_session_id`、`agent_instance_id`、`adapter_id`、`adapter_instance_id`、`inference_boundary_id`、`inference_request_id`、`applied_at`、`managed_region_id`、`managed_region_digest` 及 `region_inventory` / `v2+range-index` 清单）；缺省或失配任一必选字段均 MUST fail closed 为 `INCOMPLETE` / `UNKNOWN`，严禁推进 G `Applied`。
 
 ### 4.2 连续字节区间 / 块级索引规范（`#3100` 常数级元数据降解）
@@ -142,9 +142,10 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 
 1. **单区域信封 + 紧凑偏移表：** 权威请求装配器输出单个 `RegionSpanManifest`（`region_registry_id: "agent-integration/context-region-registry"`、`region_registry_version: 1`、`region_id: "brain-managed-memory"`、`region_instance_id`、`region_start_byte`、`region_end_byte`、`entry_count`）与单个有序紧凑四元组表 `EntryOffsetTable`（`(entry_index, entry_id, entry_start_byte, entry_end_byte)`）。
 2. **严格零间隙字节覆盖与空区域不变量：**
-   - 对空快照（`entry_count == 0`），清单 MUST 满足 `region_start_byte == region_end_byte <= len(R)` 且 `len(EntryOffsetTable) == 0`。
-   - 对非空快照（`entry_count > 0`），偏移表 MUST 满足 `len(EntryOffsetTable) == entry_count`、`entry_start_byte[0] == region_start_byte`、`entry_end_byte[entry_count - 1] == region_end_byte`，且对 `0..entry_count - 1` 内每个 `i` 满足：`entry_index == i`、`region_start_byte <= entry_start_byte[i] <= entry_end_byte[i] <= region_end_byte <= len(R)`、`entry_end_byte[i] - entry_start_byte[i] == rendered_bytes[i]`、精确字节相等 `R[entry_start_byte[i]:entry_end_byte[i]] == UTF8(rendered_content[i])`，以及对 `i > 0` 满足 `entry_start_byte[i] == entry_end_byte[i - 1]`（严格零间隙连续；任何未校验间隙、重叠或边界遗漏均以 `INCOMPLETE` 故障闭环拒绝）。
-3. **摘要保持与零静默降级：** 受管区域 SHA-256 摘要 MUST 仍基于精确的 `AE-02-01A` 规范字节帧（`context_id`、`context_version_id`、`context_version`、`region_id`、`entry_count` 及有序条目）计算。校验器 MUST 按字节精确匹配 `algorithm_profile`，对未知、缺失或不匹配的规范 MUST 以 `UNKNOWN_PROFILE` 故障闭环拒绝；禁止在 `v1` 与 `v2+range-index` 间静默回退。
+   - 对空快照（`entry_count == 0`），清单 MUST 满足 `region_start_byte == region_end_byte <= len(R)` 且 `len(EntryOffsetTable) == 0`；权威快照也 MUST 恰有零个条目。
+   - 对非空快照（`entry_count > 0`），偏移表 MUST 满足 `len(EntryOffsetTable) == entry_count == len(authoritative_snapshot.entries)`、`entry_start_byte[0] == region_start_byte`、`entry_end_byte[entry_count - 1] == region_end_byte`，且对 `0..entry_count - 1` 内每个 `i` 满足：`entry_index == i`、`EntryOffsetTable[i].entry_id == authoritative_snapshot.entries[i].entry_id`、`region_start_byte <= entry_start_byte[i] <= entry_end_byte[i] <= region_end_byte <= len(R)`、`entry_end_byte[i] - entry_start_byte[i] == rendered_bytes[i]`、精确字节相等 `R[entry_start_byte[i]:entry_end_byte[i]] == UTF8(rendered_content[i])`，以及对 `i > 0` 满足 `entry_start_byte[i] == entry_end_byte[i - 1]`。`EntryOffsetTable` 与 `authoritative_snapshot.entries` MUST 构成唯一、有序、1:1 双射：两个集合中的每个 entry ID 均 MUST 唯一，且上述逐索引相等必须全部成立；任何未校验间隙、重叠、重复 ID、重排/缺失/额外条目或边界遗漏均以 `INCOMPLETE` 故障闭环拒绝。
+3. **清单身份与受保护区域隔离：** 校验器 MUST 对照权威注册表与快照验证完整 `RegionSpanManifest` 身份（`region_registry_id`、`region_registry_version`、`region_id`、`region_instance_id`），并证明声明的字节跨度完全位于获准的 `brain-managed-memory` 区域内，且不与任何受保护/越界区域重叠、跨越或泄露。任何身份不匹配、注册绑定歧义或与受保护区域相交均 MUST 故障闭环为 `INCOMPLETE` / `UNKNOWN`；禁止推断身份或扩大区域边界。
+4. **摘要保持、证据闭环与零静默降级：** 受管区域 SHA-256 摘要 MUST 仍基于精确的 `AE-02-01A` 规范字节帧（`context_id`、`context_version_id`、`context_version`、`region_id`、`entry_count` 及有序条目）计算。校验器 MUST 按字节精确匹配 `algorithm_profile`，对未知、缺失或不匹配的规范 MUST 以 `UNKNOWN_PROFILE` 故障闭环拒绝；禁止在 `v1` 与 `v2+range-index` 间静默回退。只有在全部 `APPLIED-EVIDENCE-01` 校验（包括每项 `AE-02-01D` 校验，以及上述快照条目双射、清单身份和受保护区域隔离校验）全部通过后，才 MUST 声明 `COMPLETE`；否则 MUST 故障闭环为 `INCOMPLETE` / `UNKNOWN`。
 
 ## 5. 四层 `E / G / C / H` 幂等命名空间元组投影（`#3100`）
 
@@ -161,6 +162,7 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 | 调用方不透明键 | `caller_idempotency_key` | `caller_key` | `key` | `idempotency_key` |
 
 1. **确定性跨层投影规则：**
+   - **重放或转发前经 I 授权的调用主体校验：** H 在返回任何 `DUPLICATE` 回执或向 E（7 元组）/G（4 元组）转发请求前，MUST 通过 I 获取并验证当前请求调用方 `authenticated_principal_ref` 的授权。已认证调用主体 MUST 与请求绑定，并独立于 H 6 元组进行校验。若未经授权的不同调用主体匹配相同 H 6 元组，H MUST 以 `IDEMPOTENCY_IDENTITY_INVALID` 或 `IDEMPOTENCY_CONFLICT` 故障闭环拒绝；MUST NOT 泄露 `DUPLICATE` 回执、原调用主体/回执信息，或跨调用主体重放/转发操作。该授权校验 MUST 先于重复处置及任何 E/G 转发决策。
    - `H -> C/G-Delivery`：`authority = authority_ref`、`tenant/scope = tenant_or_scope_ref`、`operation_kind = operation_kind`、`key_profile = key_profile`、`key = idempotency_key`，同时将 `protocol_domain` 与 `authenticated_principal_ref` 作为绑定请求上下文透传。
    - `C/G-Delivery -> G`：`principal = authenticated_principal_ref`、`context_id = resolved_context_id(tenant/scope)`、`operation_family = map_op_family(operation_kind)`、`caller_key = length_prefixed(key_profile, key)`。
    - `H -> E`：`issuer_ref` 仅由 I 信任链验证的签发者凭据/证明之 issuer 解析；`authenticated_principal_ref` 仅由 I 对受信任传输认证结果解析；`producer_identity_ref` 仅由 I 的 ProducerIdentity 注册表按已认证 workload/producer 身份解析。三者各自独立解析并与 H 绑定请求上下文逐项比对，MUST NOT 从 `authority_ref`、彼此或 payload 声明互相推导/兜底。任一缺失、未认证/未验证、格式非法或与跨层绑定冲突，均 MUST 拒绝 `IDEMPOTENCY_IDENTITY_INVALID`；不得静默降级或默认回退。
