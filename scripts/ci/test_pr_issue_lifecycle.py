@@ -145,4 +145,9 @@ class WorkflowSecurityTests(unittest.TestCase):
         require_same_repo_head({'pull_request': {'head': {'repo': {'full_name': 'oahcom/AiMemoryBrainArchitecture'}}}}, 'oahcom/AiMemoryBrainArchitecture')
         with mock.patch('scripts.ci.pr_issue_lifecycle.GitHubIssueClient') as api:
             self.assertEqual(run_main({'pull_request': {'head': {'repo': {'full_name': 'attacker/fork'}}}}, {'GITHUB_EVENT_NAME': 'pull_request_target', 'GITHUB_REPOSITORY': 'oahcom/AiMemoryBrainArchitecture'}), 1); api.assert_not_called()
+    def test_workflow_dispatch_requires_explicit_non_blank_stage(self):
+        self.assertRegex(self.workflow, r"(?m)^\s+stage:.*required:\s*true\b"); payload = {'action': 'workflow_dispatch', 'pull_request': {'number': 42, 'body': 'Closes #1', 'labels': [], 'merged': True, 'base': {'ref': 'main'}, 'head': {'ref': 'feature/work', 'sha': SHA}, 'html_url': 'https://github.com/oahcom/AiMemoryBrainArchitecture/pull/42'}}
+        for bad in (None, '', '   '):
+            with self.assertRaises(ValidationError): event_from_payload(payload, bad)
+            with mock.patch('scripts.ci.pr_issue_lifecycle.GitHubIssueClient') as api: self.assertEqual(run_main({}, {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_TOKEN': 't', 'GITHUB_REPOSITORY': 'oahcom/AiMemoryBrainArchitecture'}, argv=('--pr-number', '42', *(('--stage', bad) if bad is not None else ()))), 1); api.assert_not_called()
 if __name__ == '__main__': unittest.main()

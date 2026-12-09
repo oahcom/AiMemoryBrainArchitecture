@@ -9,12 +9,9 @@ INLINE_RE = re.compile('(`+).*?\\1', re.S)
 EXEMPTION_LABEL = 'no-issue-required'
 STAGE_LABELS = {'linked_in_review': 'issue-sync:in-review', 'integrated_daily_branch': 'issue-sync:integrated', 'in_release_train': 'issue-sync:in-train', 'released_to_main': 'issue-sync:released', 'returned_blocked': 'issue-sync:blocked'}
 STATUS_LABELS = frozenset(STAGE_LABELS.values())
-class ValidationError(ValueError):
-    pass
-class GitHubAPIError(RuntimeError):
-    pass
-class ExemptedPR(Exception):
-    pass
+class ValidationError(ValueError): pass
+class GitHubAPIError(RuntimeError): pass
+class ExemptedPR(Exception): pass
 BLOCKQUOTE_RE = re.compile('^(?:[ \\t]{0,3}>[ \\t]?)*')
 def _without_code(body: str) -> str:
     kept = []
@@ -41,8 +38,7 @@ def _without_code(body: str) -> str:
         for char in content:
             if char == ' ': indent_columns += 1
             elif char == '\t': indent_columns += 4 - indent_columns % 4
-            else:
-                break
+            else: break
         in_indented_code = depth in indented_code_depths
         starts_indented_code = indent_columns >= 4
         is_atx_heading = bool(re.match('^[ ]{0,3}#{1,6}(?:[ \\t]+|$)', content))
@@ -207,14 +203,16 @@ def event_from_payload(payload: Mapping[str, object], stage: str | None=None, re
     base = str((pr.get('base') or {}).get('ref', ''))
     merged = _is_pr_merged(pr)
     if stage is None:
+        if action == 'workflow_dispatch': raise ValidationError('workflow_dispatch requires an explicit lifecycle stage')
         if action == 'closed' and merged and (base == 'main'): stage = 'released_to_main'
         elif action == 'closed' and merged and base.startswith('release/'): stage = 'integrated_daily_branch'
         elif any((x in labels for x in ('owner-blocked', 'release-blocked'))): stage = 'returned_blocked'
         elif action == 'closed' and (not merged): stage = 'returned_blocked'
         elif 'release-train' in labels: stage = 'in_release_train'
-        else:
-            stage = 'linked_in_review'
+        else: stage = 'linked_in_review'
     else:
+        stage = stage.strip()
+        if not stage or stage not in STAGE_LABELS: raise ValidationError(f'unsupported or blank lifecycle stage: {stage!r}')
         _validate_explicit_stage(stage, pr, base, verified_push_branch=verified_push_branch)
     head = pr.get('head') or {}
     return LifecycleEvent(int(pr['number']), checked.issue_numbers, stage, str(head.get('ref', 'unknown')), str(head.get('sha', '')), str(pr.get('html_url', '')), reason or f"GitHub pull_request action: {action or 'workflow_dispatch'}", tuple(labels), closing_issue_numbers=closing_issue_numbers)
@@ -225,7 +223,7 @@ def require_same_repo_head(payload: Mapping[str, object], repository: str) -> No
 def main(argv: Sequence[str] | None=None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--event-path', default=os.environ.get('GITHUB_EVENT_PATH'))
-    p.add_argument('--stage', choices=tuple(STAGE_LABELS))
+    p.add_argument('--stage')
     p.add_argument('--pr-number', type=int)
     p.add_argument('--reason', default=os.environ.get('LIFECYCLE_REASON', ''))
     p.add_argument('--validate-only', action='store_true')
@@ -235,6 +233,7 @@ def main(argv: Sequence[str] | None=None) -> int:
         if not a.event_path: raise ValidationError('GITHUB_EVENT_PATH/--event-path required')
         with open(a.event_path, encoding='utf-8') as f: payload = json.load(f)
         event_name = os.environ.get('GITHUB_EVENT_NAME', '')
+        if event_name == 'workflow_dispatch' and not (a.stage or '').strip(): raise ValidationError('workflow_dispatch requires an explicit --stage')
         if event_name == 'pull_request_target': require_same_repo_head(payload, a.repository)
         if a.validate_only: resolver = GitHubIssueClient(a.repository, token=os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN') or None).get_issue if a.repository else None; event = event_from_payload(payload, a.stage, a.reason, resolver=resolver); print('PR-Issue validation passed: ' + ', '.join(('#' + str(n) for n in event.issue_numbers))); return 0
         token = os.environ.get('GITHUB_TOKEN')
