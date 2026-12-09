@@ -50,7 +50,7 @@ document_metadata:
 
 # H 幂等命名空间与重放边界合同
 - Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
-- Source revision: 4d012b49db43d03035d5b3fc0cf2bc07d407a10b
+- Source revision: d315d04dff3ba048fe1cc74e310bb3d03c46f786
 
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
@@ -216,7 +216,7 @@ integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <sig
 - 重试创建新 Attempt ID 和 append-only observation，不覆盖回执或旧 Attempt 证据。
 - 状态变化通过 append-only transition/evidence record 表示。可缓存可变 latest-status 投影，但它不是审计源。
 - 终态回执不得从 SUCCEEDED 改写为 FAILED 或反向改写。更正需新建关联记录，明确 issuer/reason，原记录保留。
-- Receipt digest/signature 认证精确不可变字段和证据引用。验证 MUST 消费 Layer-09 `crypto_profile_id`（依赖 Issue `#2915` 正式闭环），包括必需的 `kid` 绑定、规范字节序列化，以及 `ACTIVE` / `RETIRING` / `REVOKED` 生命周期状态解析与校验；Layer-04 仅定义消费者侧有序门禁，未定义、不可解析、不可用或已撤销的 Profile/密钥必须 Fail-Closed 拒绝。本 08 文档始终仅为 Informative。
+- Receipt digest/signature 认证精确不可变字段和证据引用。验证 MUST 通过 Layer-09 Issue `#2915` 的解析器契约消费 `crypto_profile_id`，包括必需的 `kid` 绑定、规范字节序列化及生命周期状态解析。Layer-04 仅定义有序的消费者侧门禁：Profile/密钥未定义、未注册、不可解析、不可用、状态未知或已撤销时 MUST Fail-Closed 拒绝；Layer-04 不定义也不拥有密码策略。`crypto_profile_id` 的上游规范注册与定义仍是等待 Issue `#2915` 闭环的外部前置条件。本 08 文档始终仅为 Informative。
 
 ## 7. 失败与重复语义
 

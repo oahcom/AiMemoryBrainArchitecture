@@ -220,7 +220,7 @@ The receipt also binds the authenticated issuer, Principal, ProducerIdentity, to
 - Retry creates a new Attempt ID and append-only observation; it never overwrites the receipt or earlier attempt evidence.
 - State changes are append-only transition/evidence records. A mutable latest-status projection may be cached but is not the audit source.
 - A terminal receipt cannot be rewritten from SUCCEEDED to FAILED or vice versa. Correction uses a new linked record with issuer/reason; original remains.
-- Receipt digest/signature authenticates exact immutable fields and evidence refs. Verification MUST consume Layer-09 `crypto_profile_id` under Issue #2915, including mandatory `kid` binding, canonical byte serialization, and `ACTIVE` / `RETIRING` / `REVOKED` lifecycle checks; Layer-04 defines the ordered consumer gate. This 08 document remains Informative.
+- Receipt digest/signature authenticates exact immutable fields and evidence refs. Verification MUST consume Layer-09 `crypto_profile_id` through the Layer-09 resolver contract under Issue #2915, including mandatory `kid` binding, canonical byte serialization, and lifecycle-state resolution. Layer-04 defines only the ordered consumer gate: an undefined, unregistered, unresolvable, unavailable, unknown-state, or revoked profile/key MUST be rejected Fail-Closed; Layer-04 does not define or own cryptographic policy. Formal upstream registration and definition of `crypto_profile_id` remains an external prerequisite pending closure of Issue #2915. This 08 document remains Informative.
 
 ## 7. Failure and duplicate semantics
 
