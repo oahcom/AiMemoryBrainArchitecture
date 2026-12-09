@@ -96,7 +96,7 @@ stateDiagram-v2
 
 `Forgotten` 对内容身份而言是终态。如果以后再次提供相同信息，必须创建新的 Memory Identity 和 Provenance，不得复活已遗忘内容。
 
-**DECIDED（Phase 1 / `COG-20261209-02`）——`Rejected` 终态与审计分离：** `Rejected` 冻结为被拒绝 Candidate 的终态生命周期状态。`Rejected` **唯一**允许的出边转换是 `Rejected -> Forgotten`（经授权 Forget）。`Rejected` MUST NOT 转换为 `Candidate`、`Consolidated`、`Active`、`Superseded` 或 `Archived`。其不可变非内容审计信封 MUST 包含事件/迁移 ID、时间戳、前后状态及其他迁移元数据、策略/执行主体引用；该信封严格 append-only，Forget MUST NOT 修改或擦除它。拒绝原因负载 MUST 与信封分离存储，并允许授权 Forget 策略在不改变信封的前提下对其脱敏或擦除。重新引入此前被拒绝的内容 MUST 创建具有新 Memory 身份与新 provenance 的新对象。
+**DECIDED（Phase 1 / `COG-20261209-02`）——`Rejected` 终态与审计分离：** `Rejected` 冻结为被拒绝 Candidate 的终态生命周期状态。`Rejected` **唯一**允许的出边转换是 `Rejected -> Forgotten`（经授权 Forget）。`Rejected` MUST NOT 转换为 `Candidate`、`Consolidated`、`Active`、`Superseded` 或 `Archived`。其不可变非内容审计信封 MUST 包含事件/迁移 ID、时间戳、前后状态及其他迁移元数据、策略/执行主体引用；该信封严格 append-only，Forget MUST NOT 修改或擦除它。拒绝原因负载 MUST 与信封分离存储，并 MAY 由授权 Forget 策略在不改变信封的前提下对其脱敏或擦除。重新引入此前被拒绝的内容 MUST 创建具有新 Memory 身份与新 provenance 的新对象。
 
 **DECIDED（Phase 1 / `COG-20261209-02`）——`Consolidated` 作为持久化阶段（Persisted Stage）：** `Consolidated` 冻结为**持久化阶段（Persisted Stage）**，既不是临时内存优化，也不是终态生命周期状态。处于 `Consolidated` 的 Memory MUST 连同其不可变版本快照、provenance 绑定和生命周期事件一并持久化存储，确保跨进程崩溃可恢复。`Consolidated` MUST 对默认 Runtime 读取不可见；仅显式策略授权的审查、Compiler 或生命周期激活路径可检视。在恢复过程中，若持久化的 `Consolidated` 状态、版本绑定或恢复元数据无效、不完整或无法验证，系统 MUST 执行 Fail-Closed（`FAIL_CLOSED`）：拒绝默认 Runtime 可见性、阻止向 `Active` 转换，并保留可审计的恢复失败状态。
 
@@ -128,15 +128,15 @@ stateDiagram-v2
 
 ### 任意非 Forgotten 状态（含 Rejected）→ Forgotten
 
-需要有效 Forget 触发、授权、依赖发现、传播计划和持久化 Governance 记录。在定义的治理屏障处拒绝普通内容访问；物理擦除可以异步完成，并单独跟踪。对于 `Rejected`，`Rejected -> Forgotten` 是其唯一允许的出边转换。授权 Forget 策略可以脱敏或擦除独立存储的拒绝原因负载，但 MUST 原样保留不可变非内容审计信封（事件/迁移 ID、时间戳、迁移元数据及策略/执行主体引用）。
+需要有效 Forget 触发、授权、依赖发现、传播计划和持久化 Governance 记录。在定义的治理屏障处拒绝普通内容访问；物理擦除可以异步完成，并单独跟踪。对于 `Rejected`，`Rejected -> Forgotten` 是其唯一允许的出边转换。授权 Forget 策略 MAY 脱敏或擦除独立存储的拒绝原因负载，但 MUST 原样保留不可变非内容审计信封（事件/迁移 ID、时间戳、迁移元数据及策略/执行主体引用）。
 
 ### Archived → Active
 
 恢复要求显式的恢复授权，并重新验证 Scope、证据与当前有效性，同时产生新版本或生命周期事件。
 
-**DECIDED（Phase 1）：** 禁止静默恢复。不得通过改写既有对象的状态、复用旧标识，或清空任何撤销、遗忘痕迹来恢复既有对象。恢复 MUST 通过追加携带新来源信息（provenance）的新 Revision 完成。历史生命周期事件及其非内容审计信封 MUST 严格 append-only 且不可变；独立存储的含内容负载字段（包括拒绝原因）仍受授权脱敏/擦除策略约束，不属于不可变信封。
+**DECIDED（Phase 1）：** 禁止静默恢复。MUST NOT 通过改写既有对象的状态、复用旧标识，或清空任何撤销、遗忘痕迹来恢复既有对象。恢复 MUST 通过追加携带新来源信息（provenance）的新 Revision 完成。历史生命周期事件及其非内容审计信封 MUST 严格 append-only 且不可变；独立存储的含内容负载字段（包括拒绝原因）仍受授权脱敏/擦除策略约束，MUST NOT 视为不可变信封的一部分。
 
-`Forgotten` 是终态，MUST NOT 转换为任何其他状态。对于已遗忘 Memory 的恢复请求，只能创建具有新 Memory 身份和新 provenance 的全新 Memory。对于已 Forgotten 的 `Rejected` Memory，非内容审计信封仍保持不可变且 append-only；其独立存储的拒绝原因负载 MUST 按授权 Forget 策略要求擦除或脱敏。
+`Forgotten` 是终态，MUST NOT 转换为任何其他状态。对于已遗忘 Memory 的恢复请求，MUST 改为创建具有新 Memory 身份和新 provenance 的全新 Memory。对于已 Forgotten 的 `Rejected` Memory，非内容审计信封仍保持不可变且 append-only；其独立存储的拒绝原因负载 MUST 按授权 Forget 策略要求擦除或脱敏。
 
 ## 5. Claim 认知生命周期
 
@@ -152,7 +152,7 @@ Relation 状态（proposed、active、superseded、retracted）也独立存在�
 
 ## 7. Memory Versioning
 
-每次已提交变更都创建不可变 Memory Version，包含稳定 Memory ID、单调版本号、父版本、非内容原因代码/策略或独立负载引用及 Actor、不可变 Claim Snapshot、Provenance 引用和 Content Digest；任何可脱敏/可擦除的含内容拒绝原因负载均不得复制写入不可变 Memory Version。
+每次已提交变更都创建不可变 Memory Version，包含稳定 Memory ID、单调版本号、父版本、非内容原因代码/策略或独立负载引用及 Actor、不可变 Claim Snapshot、Provenance 引用和 Content Digest；任何可脱敏/可擦除的含内容拒绝原因负载均 MUST NOT 复制写入不可变 Memory Version。
 
 当前版本指针必须原子推进。影响 Canonical 语义的 Lifecycle 转换，应记录在 Version/History 中，或记录为关联版本的追加式 Lifecycle Event。精确存储机制由 Canonical Store 负责。
 
