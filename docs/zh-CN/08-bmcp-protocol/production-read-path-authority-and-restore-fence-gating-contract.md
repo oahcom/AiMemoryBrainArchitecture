@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: e6a8cf9b68c3991ae8f96ce330588cb2145be63e
+- Source revision: 3c6de04998d6d2e3989a5ea8974aa56b985635ef
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -230,12 +230,21 @@ Issue #3114 仅作为跟踪与兼容示例保留；它在本契约下不拥有�
 依据 Issue #3223（锚定 `09-security-governance/scope-and-revocation-policy.md`），每次受保护 BMCP 读取必须在两个严格有序的步骤内绑定跨域四元组 `(SnapshotId, RestoreGatePhase, PermissionEpoch, FenceGeneration)`：
 
 1. **第一步·读事务快照点（仅内存组装，零明文字节输出）：** 在绑定 `SnapshotId` 的单一 SQLite 只读事务快照内校验 `(RestoreGatePhase == RestoreActivated, PermissionEpoch, FenceGeneration)` 并仅在内存组装候选响应；第一步期间 MUST NOT 向传输层输出任何明文字节。
-2. **第二步·Phase 1 跨进程唯一串行化权威与双向原子串行域：** 鉴于基线 `sqlite_memory_read.rs` 仅含进程内 `Mutex`，Phase 1 明确以权威物理 SQLite 库（`brain.sqlite` 单写者 `BEGIN IMMEDIATE` 提交序配合主机/单守护进程跨进程互斥门闩）作为唯一跨进程线性化权威，MUST NOT 仅凭进程内 `Mutex` 宣称跨进程串行化。三类权威写操作（`FenceGeneration` 推进、`PermissionEpoch` 撤销递增、`RestoreGatePhase` 状态切换）必须绑定至同一权威持久化提交点并严格遵循全局五域锁序 `D4 → D1 → D2 → D3 → D5`。权威写侧与披露提交侧（首字节 Sink Emission 与每个流式 chunk 边界）必须加入同一个双向跨进程原子串行域，并通过单调递增的 fencing-token 复核 `(RestoreGatePhase, PermissionEpoch, FenceGeneration)`。若权威写先于披露提交线性化，读取必须执行零字节 `abort-before-first-byte`（或在下一 chunk 前执行 `terminate-stream` 并记录不可擦除审计事件）；若披露提交先于权威写线性化，已发射字节遵循 `09-security-governance/scope-and-revocation-policy.md`，紧随其后的新请求或下一 chunk 必然观测到新代际（含 `uncertain` 态）并立即 fail closed 终止。协调不可用、锁超时或 `uncertain` 态必须零字节 fail closed。
-3. **规范错误码映射边界（`#3116` / `09:258`）：** 直接复用已注册码 `STALE_FENCE` / `STALE_FENCE_ABORT`（`FORGET_FENCE_ACTIVE`）、`PERMISSION_EPOCH_STALE` / `PERMISSION_DENIED` / `GRANT_REVOCATION_UNAVAILABLE`（废止未注册名 `PERMISSION_EPOCH_REVOKED`）；`RESTORE_FENCED` 仅为 `10-storage-consistency` 状态标识而非 `#3116` 已注册 wire 错误码，须映射为 `AUTHORIZATION_INDETERMINATE` 或 `WATERMARK_UNAVAILABLE` 并附带结构化 `reason = RESTORE_FENCED`（除非经 `#3116` 正式注册独立顶层 wire 码）。
+2. **第二步·Phase 1 跨进程唯一串行化权威、锁层级与跨进程 `fencing_token: u64` 完整生命周期：** 鉴于基线 `sqlite_memory_read.rs` 仅含进程内 `Mutex`，Phase 1 明确以权威物理 SQLite 库（`brain.sqlite` 单写者 `BEGIN IMMEDIATE` 提交序配合主机/单守护进程跨进程互斥门闩）作为唯一跨进程线性化权威，MUST NOT 仅凭进程内 `Mutex` 宣称跨进程串行化。三类权威写操作（`FenceGeneration` 推进、`PermissionEpoch` 撤销递增、`RestoreGatePhase` 状态切换）必须绑定至同一权威持久化提交点并严格遵循全局五域锁序 `D4 → D1 → D2 → D3 → D5`，跨进程门闩与 `brain.sqlite` `BEGIN IMMEDIATE` 处于 `D4` 或其上游层级（严禁在持有 `D1`–`D5` 时反向争抢上游锁）。`fencing_token: u64` 完整生命周期规则：（a）`brain.sqlite` 单写者 `BEGIN IMMEDIATE` 是持久化元数据/围栏表中严格单调 `fencing_token: u64` 的唯一签发者；（b）每次递增必须在持久化 `BEGIN IMMEDIATE` 事务中原子执行；（c）任何协调者或进程重启后必须从持久化高水位 `persisted_max + 1` 续接；（d）严禁 `fencing_token` 归零、复用或回退；（e）权威写侧与披露提交侧（首字节 Sink Emission 与每个流式 chunk 边界提交）必须加入同一个双向跨进程原子串行域，在首字节及每个流式 chunk 发射前原子比对当前持有 `fencing_token` 是否等于权威最新代际且 `(RestoreGatePhase, PermissionEpoch, FenceGeneration)` 严格一致；（f）任何挂起后恢复运行的旧进程若携带旧 `fencing_token` 尝试发射，必须在提交前原子拒绝（零字节发射并记录不可擦除防篡改审计；仅读侧持闩、读原快照自证或先发字节后校验均属不合规）。若权威写先于披露提交线性化，读取必须执行零字节 `abort-before-first-byte`（或在下一 chunk 前执行 `terminate-stream` 并记录不可擦除审计事件）；若披露提交先于权威写线性化，已发射字节遵循 `09-security-governance/scope-and-revocation-policy.md:261`，紧随其后的新请求或下一 chunk 必然观测到新代际（含 `uncertain` 态）并立即 fail closed 终止。协调不可用、锁超时或 `uncertain` 态必须零字节 fail closed。
+3. **零字节 Fail-Closed 确定性错误码一一映射表（SSOT；所有 Wire Code 严格选自 `#3116` 已注册 27 码，所有逻辑错误严格选自 `09-security-governance/principal-actor-and-authorization-contract.md:258`，每行唯一无歧义）：**
+
+| 触发阻断条件 | 唯一 `#3116` Wire Code | 唯一 `09:258` 逻辑错误 | 唯一固定 Structured Reason |
+|---|---|---|---|
+| 围栏代际陈旧或发射前 `FenceGeneration` 推进 | `STALE_FENCE_ABORT` | `FORGET_FENCE_ACTIVE` | `FENCE_GENERATION_ADVANCED` |
+| 权限纪元已撤销或陈旧（废止未注册名 `PERMISSION_EPOCH_REVOKED`） | `GRANT_INVALID` | `PERMISSION_EPOCH_STALE` | `PERMISSION_EPOCH_STALE` |
+| 撤销权威不可用或进入 `09-security-governance/scope-and-revocation-policy.md:267` `uncertain` 态 | `GRANT_REVOCATION_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `REVOCATION_AUTHORITY_UNCERTAIN` |
+| 系统处于 `RESTORE_FENCED` 恢复隔离态（状态标识非顶层 wire 码） | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `RESTORE_FENCED` |
+| 快照一致性失配（`SnapshotId` 绑定元组校验失败） | `STALE_FENCE_ABORT` | `AUTHORIZATION_INDETERMINATE` | `SNAPSHOT_INCONSISTENT` |
+| 跨进程串行协调者不可用、锁超时或旧 `fencing_token` 被拒 | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `COORDINATOR_UNAVAILABLE` |
 
 ### 恢复准入门控 — 只读协议消费接口
 
-本契约以只读投影方式消费 `10-storage-consistency` 的 SSOT 状态，不依赖 PR #3188 的已合并、已批准或已完成状态。
+五阶段持久化 `RestoreGatePhase` 状态机 SSOT 独占归属 `10-storage-consistency`（按 Issue `#3223` 的 `#3229 → A1 → A2 → A4 → A3 → A5` 架构顺序显式前置依赖 Issue `#3221` / PR `#3188`）。本 `08-bmcp-protocol` 契约仅定义只读协议准入投影而不复制存储状态机；在 `#3221` SSOT 落地前 MUST NOT 启用运行时激活，任何缺失或不可读的 `RestoreGatePhase` 均以 `UNKNOWN`（`WATERMARK_UNAVAILABLE` / `AUTHORIZATION_INDETERMINATE`）执行 fail closed。
 
 D 必须暴露后端中立的 `RestoreAdmissionGate`，具备 `acquire_shared(authority_partition, deadline)`、`acquire_exclusive(authority_partition, deadline)` 与 `release(lease_id)` 操作。门控必须维护持久、单调递增的 `gate_epoch` 以及上述三态之一（强制要求）。共享租约必须绑定精确分区与门控 epoch，并必须在最终响应发布线性化点之前保持有效。安装或变更恢复围栏必须获取独占准入，阻止新的共享租约，等待既有共享租约完成或中止，并在释放独占之前持久提交新状态。共享获取最长等待 250 ms，读取必须在 2 秒内完成受保护工作与发布，否则租约必须失效且整个缓冲响应必须丢弃。独占获取最长等待 2 秒，超时不得使转换被报告为完成，也不得使受保护读取绕过门控。状态、epoch、租约归属与转换顺序必须由每个适用分区的单一持久、可线性化权威维护，进程内互斥锁、无跨域协调的 SQLite 本地观测、缓存状态与墙钟顺序 MUST NOT 替代该权威。失败或歧义的获取、续租、释放或转换都必须 fail closed，不得发布任何缓冲内容、来源、信任信息、候选元数据或游标。
 
