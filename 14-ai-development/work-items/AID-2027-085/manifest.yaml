@@ -43,13 +43,12 @@ scope:
     - "14-ai-development/work-items/AID-2027-085/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-085/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "crates/**"
     - "Branch protection rulesets or repository settings"
   acceptance_criteria:
     - "AID-2027-085 is claimed in A authority and projected in B ledger."
-    - "render_work_item_index.py --check, check_work_item_registry.py --tree HEAD, check_repository_hygiene.py, and session_evidence.validate pass."
+    - "check_session_identity.py --preflight, check_work_item_manifest_schema.py, check_work_item_documentation_links.py, check_bilingual_docs.py, check_source_revision_pointers.py, check_repository_hygiene.py, and scripts.governance.session_evidence.validate pass."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-085/session-evidence.md"
@@ -99,9 +98,8 @@ implementation:
     - "14-ai-development/work-items/AID-2027-085/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-085/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "Local governance validators: render_work_item_index.py --check, check_work_item_registry.py --tree HEAD, check_repository_hygiene.py, and scripts.governance.session_evidence.validate."
+    - "Local governance validators: check_session_identity.py --preflight, check_work_item_manifest_schema.py, check_work_item_documentation_links.py, check_bilingual_docs.py, check_source_revision_pointers.py, check_repository_hygiene.py, and scripts.governance.session_evidence.validate."
 
 review:
   required: true

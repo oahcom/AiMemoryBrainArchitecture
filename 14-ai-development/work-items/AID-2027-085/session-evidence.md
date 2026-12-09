@@ -76,9 +76,9 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 
 ## AI-visible output
 
-- Updated `02-domain-model/lifecycle-model.md`, `02-domain-model/relationships-and-provenance.md`, `docs/en/02-domain-model/{lifecycle-model.md,relationships-and-provenance.md}`, `docs/zh-CN/02-domain-model/{lifecycle-model.md,relationships-and-provenance.md}`, and `14-ai-development/work-items/AID-2026-345/carrier-data.yaml` (commits `60a5b2c64`, `c2ee64423`, `eaae98bfd`).
+- Updated `02-domain-model/lifecycle-model.md`, `02-domain-model/relationships-and-provenance.md`, `docs/en/02-domain-model/lifecycle-model.md`, `docs/en/02-domain-model/relationships-and-provenance.md`, `docs/zh-CN/02-domain-model/lifecycle-model.md`, `docs/zh-CN/02-domain-model/relationships-and-provenance.md`, and `14-ai-development/work-items/AID-2026-345/carrier-data.yaml` (commits `60a5b2c64`, `c2ee64423`, `eaae98bfd`, `7083866fd`).
 - Claimed `AID-2027-085` via `scripts/ci/claim_work_item.py` (A authority `refs/heads/aid-claims/AID-2027-085` and B projection `refs/heads/work-item-claims`).
-- Registered `14-ai-development/work-items/AID-2027-085/{manifest.yaml,prompt-v1.md,session-evidence.md}` and updated `14-ai-development/work-items/INDEX.md`.
+- Registered `14-ai-development/work-items/AID-2027-085/manifest.yaml`, `14-ai-development/work-items/AID-2027-085/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-085/session-evidence.md`.
 
 ## Acceptance boundary
 
