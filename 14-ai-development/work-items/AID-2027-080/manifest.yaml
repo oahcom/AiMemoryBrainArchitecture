@@ -14,10 +14,11 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873).
-  Session 6b189c4a-cb3c-83e8-8e0e-fb8731f12889 is the original authoring session for
-  the 6 Draft architecture specifications originally committed in 62b0bd97d5;
-  compliant packaging, structural refinement on release/2026-12-09, work-item
-  provenance registration, and verification of replacement PR #3195 were completed
+  Session 6b189c4a-cb3c-83e8-8e0e-fb8731f12889 is the original authoring session
+  associated with the 6 Draft architecture specifications, which are derived
+  from 62b0bd97d5 and structurally degraded in e8bdde8d (with lossless BMCP/storage
+  normative invariants subsequently restored in ebf7240); compliant packaging,
+  work-item provenance registration, and verification of replacement PR #3195 were completed
   by an independent replacement-packaging worker session (recorded as a separate
   session_evidence entry below with prompt-v1.md).
 
@@ -28,16 +29,17 @@ base_branch: release/2026-12-09
 scope:
   objective: >-
     Deliver compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873)
-    delivering the 6 bilingual Draft architecture specifications (decision_status: Draft,
-    originally authored in 62b0bd97d5 and structurally refined on release/2026-12-09)
-    with complete Session Evidence provenance and without editing Issue #3193.
+    delivering the 6 bilingual Draft architecture specifications (decision_status: Draft),
+    derived from 62b0bd97d5 and structurally degraded in e8bdde8d (with lossless
+    BMCP/storage normative invariants subsequently restored in ebf7240), with complete
+    Session Evidence provenance and without editing Issue #3193.
   in_scope:
     - "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md (+ EN/ZH mirrors)"
     - "10-storage-consistency/five-domain-physical-consistency-and-lock-order.md (+ EN/ZH mirrors)"
     - "14-ai-development/work-items/AID-2027-080/{manifest.yaml,prompt-v1.md,session-evidence.md}"
   out_of_scope:
     - "Editing Issue #3193 after creation, or referencing undeclared Issue 3132 in PR #3195 body, commit messages, or manifest issue_refs."
-    - "Modifying crates/**, scripts/ci/**, or release/2026-12-09."
+    - "Modifying crates/**, scripts/ci/**, or release/2026-12-09. The 6 specifications are derived from 62b0bd97d5 and structurally degraded in e8bdde8d (with lossless BMCP/storage normative invariants subsequently restored in ebf7240); exact byte identity is not asserted."
   acceptance_criteria:
     - "Local GOV-DOC-002 incremental metadata, bilingual docs, source revision pointers, and work-item registry checks pass."
     - "All 6 Required CI gates and Session Evidence gate pass on PR #3195."
@@ -84,16 +86,16 @@ implementation:
     - "GitHub-backed Session Evidence and 6 Required CI gates on PR #3195."
 
 session_evidence:
-  - role: "Original authoring session for the 6 Draft architecture specifications originally committed in 62b0bd97d5 (subsequently structurally refined on release/2026-12-09 by session_evidence[1]; Issue #3193, #1867, #1873); no independent approval."
+  - role: "Original authoring session for the 6 Draft architecture specifications derived from 62b0bd97d5 and structurally degraded in e8bdde8d (with lossless BMCP/storage normative invariants subsequently restored in ebf7240); Issue #3193, #1867, #1873; no independent approval."
     issue_refs:
       - "#3193"
       - "#1867"
       - "#1873"
     implementing_ai_session: "6b189c4a-cb3c-83e8-8e0e-fb8731f12889"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-080/prompt-original-authoring.md"
-    prompt_file_blob_sha: "dd76ea968057d27f406c2b67d188588707abce3c"
-    executed_prompt_sha256: "72cceb342f282419da61d60c20ead01fd331a7ede4b1524be202bec980086a67"
-    executed_prompt_bytes: 907
+    prompt_file_blob_sha: "af4d1a0e18e5573f0bfce38d0dcc2c1ebf7da063"
+    executed_prompt_sha256: "f2f3da97a583fcb362a6c04cd043d4939e43d04bdb9c34f1224d708ac1b7b53c"
+    executed_prompt_bytes: 950
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
