@@ -43,7 +43,7 @@ document_metadata:
 # SQLite Schema 显式版本演进与防自愈 Fail-Closed 迁移契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
-- 源版本：92352ee9ea64388f95da4da96f8804941b88a770
+- 源版本：04d534aa5215f0ef487c967135f5f59986120857
 - 英文镜像：[SQLite Schema Versioning and Fail-Closed Migration Contract](../../en/10-storage-consistency/sqlite-schema-versioning-and-fail-closed-migration-contract.md)
 
 **权威与范围：** 本纯架构规范性契约位于 `10-storage-consistency/`，关闭 Issue #3225（替代已关闭旧单 #3133），严格锚定基线 `origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）。与 A1（#3220）密码学签名边界保持正交：Schema Manifest SHA-256 指纹仅校验结构完整性，MUST NEVER 替代密码学签名。Rust 实现归属外部仓（`rust-impl-out-of-scope`）。
@@ -91,7 +91,7 @@ document_metadata:
 ## 3. 跨文件迁移协同日志、WAL 快照一致性与 6 类 19 表合库
 
 1. **WAL 快照一致性（禁止裸拷贝 sidecar）：** 预迁移快照 MUST 在独占写静默下通过 `wal_checkpoint(TRUNCATE)`（校验 `busy == 0` 且剩余 WAL 帧归零）或 SQLite Online Backup API（`sqlite3_backup`）生成自包含单文件。裸拷贝 `-wal`/`-shm` sidecar 均 MUST NOT。SHA-256 摘要仅对静默单文件/在线备份产物计算；回滚后 MUST 复验 `PRAGMA integrity_check` 与 SHA-256。
-2. **原子协同日志（`<db_dir>/.migration_state.json`）：** 通过 `write-temp + fsync + rename` 持久化状态机 `MigrationPrepared -> MigrationSnapshotsVerified -> MigrationCommitted / MigrationRolledBack`，记录各库快照路径、快照 SHA-256、目标 `user_version` 与提交状态。重启若检测到未终结 `.migration_state.json`，MUST 逐库核对 `PRAGMA user_version` 与 SHA-256；`MigrationCommitted` 达成前的任何半程崩溃 MUST 基于已校验快照原子回滚至 `MigrationRolledBack`，MUST NOT 静默覆盖已提交库或忽略失配。
+2. **原子协同日志（`<db_dir>/.migration_state.json`）：** 经跨平台持久化原子重命名契约（`write-temp` -> 文件刷盘 `fsync`/`F_FULLFSYNC`/`FlushFileBuffers` -> 原子 `rename`/`MoveFileExW(WRITE_THROUGH)` -> 父目录项同步 `fsync(dir_fd)`/`F_FULLFSYNC`；无法保证持久性时 Fail-Closed 中止）持久化状态机 `MigrationPrepared -> MigrationSnapshotsVerified -> MigrationCommitted / MigrationRolledBack`，记录各库快照路径、快照 SHA-256、目标 `user_version` 与提交状态。重启若检测到未终结 `.migration_state.json`，MUST 逐库核对 `PRAGMA user_version` 与 SHA-256；`MigrationCommitted` 达成前的任何半程崩溃 MUST 基于已校验快照原子回滚至 `MigrationRolledBack`，MUST NOT 静默覆盖已提交库或忽略失配。
 3. **同物理文件免重复搬迁判定：** 跨文件搬迁前先比对源库与 `brain.sqlite` 的规范化绝对路径及底层 `inode`；指向同一物理文件时跳过搬迁，仅执行原地 `V0 -> V1` 门控与升级。
 4. **锁序与外键拓扑序（`D4 -> D1 -> D2 -> D3 -> D5`）及 19 表映射：** 先 `D4` 后 `D1`，严格遵循外键顺序（`accepted_events` 先于 `event_payloads` 与 `compile_outbox`），完整保留主键、外键、`UNIQUE` 约束及 `sqlite_sequence` `AUTOINCREMENT` 高水位：
 
