@@ -44,13 +44,13 @@ document_metadata:
   bilingual_counterpart:
     source: "10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
     en: "docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
-    zh-CN: "docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md"
+    zh-CN: null
 ---
 
 # 统一 Forget、RESTORE_FENCED 与独立防回滚 Witness 契约
 
 - 源规范：[规范性英文源文件](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：d969907863bcd7faa7fd89ee2587317116d6743e
+- 源版本：895b2be04162cd1aadb6381e4ce9928a6de7e97c
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 适用范围：纯架构收敛；不声明任何运行时实现符合性。
@@ -126,14 +126,18 @@ trait RestoreParticipant: Send + Sync {
         -> Result<RestoreStageReceipt, ParticipantError>;
     fn reconcile_restore(&self, request: &RestoreRequest)
         -> Result<RestoreReconcileReceipt, ParticipantError>;
+    fn commit_prepared_restore(&self, request: &RestoreRequest)
+        -> Result<RestoreCommitPreparedReceipt, ParticipantError>;
     fn activate_restore(&self, request: &RestoreRequest)
+        -> Result<ParticipantReceipt, ParticipantError>;
+    fn release_restore_gate(&self, request: &RestoreRequest)
         -> Result<ParticipantReceipt, ParticipantError>;
     fn resolve_restore(&self, identity: &RestoreIdentity)
         -> Result<RestoreResolution, ParticipantError>;
 }
 ```
 
-恢复门必须覆盖所有读取和写入表面，包括直接 API、二级索引、缓存读取方、批处理任务、快照和后台重建器。暂存与协调结果必须保持私有。只有对精确的 `RestoreId`、协调器 epoch、Witness tuple 和状态摘要，才允许激活。过期协调器不得激活或释放更新的围栏。
+恢复门必须覆盖所有读取和写入表面，包括直接 API、二级索引、缓存读取方、批处理任务、快照和后台重建器。暂存与协调结果必须保持私有。`commit_prepared_restore` 必须幂等地持久化并返回阶段 4 的 commit-prepared 回执，且须完成持久化读回。只有对精确的 `RestoreId`、协调器 epoch、Witness tuple 和状态摘要，才允许激活。`activate_restore` 本身绝不得释放参与者门控。`release_restore_gate` 是独立的幂等操作，只有在五份 `activate_restore` 回执均已持久化、最终 Witness 验证成功且协调器持久化的 `READY` 记录已验证后才允许执行。参与者也可采用严格定义的持久化 `READY` 观察协议实现释放，但必须在最终可见性边界验证相同条件。过期协调器不得激活或释放更新的围栏。
 
 ### 3.4 共享请求、令牌与回执规则
 
@@ -187,7 +191,7 @@ trait RestoreParticipant: Send + Sync {
 5. 协调器持久化提交决策，再对每个参与者调用 `commit_forget`，并使用原令牌解析不确定结果。
 6. 仅当五个终态回执均持久化并读回时，Forget 才在物理层完成。逻辑/全局 Forget 完成仍由拥有完整策略/屏障契约的权威负责。
 
-操作线性化点是权威围栏安装决策，而非第一次本地删除。一旦该决策生效，所有受影响域立即拒绝受保护读取和发布，包括陈旧缓存/索引结果。物理清除可以在可见性已封锁后继续幂等执行；清除延迟绝不能重新开放可见性。
+操作线性化点是权威围栏安装决策，而非第一次本地删除。在该逻辑操作线性化之前，协调器必须先建立持久化、权威的全局接纳拒绝状态。`primary_sqlite`、`fts5`、`vector_index`、`event_store` 和 `context_version_store` 中每一条受保护读取、写入、搜索和发布路径，都必须在返回结果或提交/发布副作用之前，于最终可见性边界检查同一个权威屏障；仅在接纳时检查是不充分的。所有五个参与者本地可见性/恢复门安装期间，全局屏障必须持续有效。只有五份持久化参与者回执及所需的独立 Witness 证据均已验证后，才可释放屏障或在恢复后重新开放接纳。若任一参与者未确认门控关闭，协调器必须进入 `DEGRADED_FENCED`，使用同一操作身份进行有界重试，随后要求操作员介入；超时、部分确认或结果未知时绝不得释放全局屏障。该决策生效后，所有受影响域立即拒绝受保护读取和发布，包括陈旧缓存/索引结果。物理清除可以在可见性已封锁后继续幂等执行；清除延迟绝不能重新开放可见性。
 
 持久化协调器决策之前，只有在能证明权威围栏决策未提交，且每个已准备参与者均已持久化回滚或仍被围栏保护等待解析时，才可中止。提交决策之后只能向前完成。参与者不得自行选择提交或中止。
 
@@ -199,7 +203,7 @@ trait RestoreParticipant: Send + Sync {
 
 `IDLE → RESTORE_FENCED → PHASE_1_FENCE_SNAPSHOT → PHASE_2_STAGE_VALIDATE → PHASE_3_RECONCILE → PHASE_4_COMMIT_PREPARED → PHASE_5_ACTIVATE → READY`
 
-任何不可恢复的完整性错误、权威回退或 Witness 回滚信号都会进入 `ABORTED_ROLLBACK_DETECTED`。参与者不确定或可用性故障进入 `DEGRADED_FENCED`。两种状态都拒绝受保护访问。`DEGRADED_FENCED` 只能依据同一 RestoreId 的持久化证据，并在严格更新的协调器 epoch 下恢复；不得重置参与者或 Witness epoch。`ABORTED_ROLLBACK_DETECTED` 对该 RestoreId 是终态，只有经独立权威/Witness 审查后建立新的操作授权谱系才能恢复。
+任何不可恢复的完整性错误、权威回退或 Witness 回滚信号都会进入 `ABORTED_ROLLBACK_DETECTED`。参与者不确定或可用性故障进入 `DEGRADED_FENCED`。两种状态都拒绝受保护访问。Forget 与 `RESTORE_FENCED` 共用一个权威全局接纳屏障：两种逻辑操作线性化前，拒绝状态必须先持久化；五域所有受保护读取、写入、搜索和发布路径必须在最终可见性/提交边界检查该状态；五个参与者本地门均持久化安装前，该屏障必须持续关闭。只有五份持久化参与者回执、所需独立 Witness 证据和适用的持久化完成决策均已读回验证后，才可释放全局屏障。若任一参与者未确认门控关闭，协调器必须进入 `DEGRADED_FENCED`，以相同身份进行有界重试，随后要求操作员介入；超时、部分确认或结果未知绝不得释放或弱化全局屏障。`DEGRADED_FENCED` 只能依据同一 RestoreId 的持久化证据，并在严格更新的协调器 epoch 下恢复；不得重置参与者或 Witness epoch。`ABORTED_ROLLBACK_DETECTED` 对该 RestoreId 是终态，只有经独立权威/Witness 审查后建立新的操作授权谱系才能恢复。
 
 | 阶段 | 进入前提 | 必须执行的动作 | 退出条件 |
 |---|---|---|---|
@@ -219,8 +223,9 @@ trait RestoreParticipant: Send + Sync {
 | RESTORE_FENCED | 五门关闭且快照捕获 | PHASE_1_FENCE_SNAPSHOT | 密封阶段 1 清单 |
 | PHASE_1_FENCE_SNAPSHOT | 五域私有暂存验证通过 | PHASE_2_STAGE_VALIDATE | 保持围栏，记录阶段 2 回执 |
 | PHASE_2_STAGE_VALIDATE | 权威协调完成 | PHASE_3_RECONCILE | 记录精确 applied watermark |
-| PHASE_3_RECONCILE | Witness 和全部 commit-prepared 回执验证通过 | PHASE_4_COMMIT_PREPARED | 持久化 COMMIT；禁止回滚决策 |
-| PHASE_4_COMMIT_PREPARED | 五域激活回执持久化 | PHASE_5_ACTIVATE | 仅最终 Witness 验证后发布 READY |
+| PHASE_3_RECONCILE | 五份协调回执均已验证；权威 high-water 满足要求；协调器与 Witness 前提有效 | PHASE_4_COMMIT_PREPARED | 持久化 COMMIT 决策；禁止回滚决策 |
+| PHASE_4_COMMIT_PREPARED | 持久化 `COMMIT` 决策已写入；Witness commit-intent seal 已验证；五份 `commit_prepared_restore` 回执均已读回 | PHASE_5_ACTIVATE | 仅向前完成；保留全部门控 |
+| PHASE_5_ACTIVATE | 五份 `activate_restore` 回执均已持久化；最终 Witness 验证成功；持久化 `READY` 记录已写入；五个恢复门均通过 `release_restore_gate` 或经验证的持久化 `READY` 观察协议释放 | READY | 仅暴露已提交的 RestoreId、协调器 epoch 和状态摘要 |
 | 任一非终态阶段 | 瞬时参与者/Witness 故障或 ACK 未解析 | DEGRADED_FENCED | 保留全部门控并复用同一 RestoreId 恢复 |
 | 任一阶段 | Witness 回滚、fork、签名无效、摘要不匹配或权威回退 | ABORTED_ROLLBACK_DETECTED | 隔离、拒绝读写、保留取证证据 |
 | DEGRADED_FENCED | 在新协调器 epoch 下重新证明同一 RestoreId 的全部条件 | 精确中断阶段 | 幂等恢复，不得跳阶段 |
@@ -246,7 +251,7 @@ trait RestoreParticipant: Send + Sync {
 
 ### 5.4 Fail-closed 语义
 
-`DEGRADED_FENCED` 是可用性状态，不是弱化一致性的模式。它对受影响租户范围内的受保护读取、写入、搜索、重建、导出和发布全部拒绝。只有在隔离明确、持久化、独立验证且阻止跨范围泄漏时，不受影响的范围才可继续服务。
+`DEGRADED_FENCED` 是可用性状态，不是弱化一致性的模式。权威全局接纳屏障必须持续持久化关闭，并拒绝受影响租户范围内的受保护读取、写入、搜索、重建、导出和发布。五域每条受保护路径都必须在返回、提交或发布前，于最终可见性边界检查该权威屏障。只有协调器读回持久化参与者回执后，才可确认门控已关闭。缺少确认时，协调器必须使用相同操作身份进行有界重试，随后要求操作员介入；绝不得因超时推断门控已关闭或释放全局屏障。只有五份持久化参与者回执和所需 Witness 证据均验证后，才可释放/恢复；对于恢复操作，还必须先持久化 `READY` 并取得五个门释放确认（或等价且已验证的持久化 `READY` 观察）。只有在隔离明确、持久化、独立验证且阻止跨范围泄漏时，不受影响的范围才可继续服务。
 
 `ABORTED_ROLLBACK_DETECTED` 表示候选状态比独立密封的 Witness/权威 high-water 更旧、发生 fork、未认证或不一致。不得自动重试、选择本地备份、比较时钟或由操作员绕过释放。恢复要求新的授权 RestoreId、经过验证的更新 Witness tuple 和书面取证处置。
 
@@ -311,7 +316,16 @@ OS Keychain 或 Secure Enclave 只有在与硬件保护单调计数器或等价�
 
 ### 7.4 CloudExternalWitness 配置
 
-云端配置使用外部 KMS/HSM 签名权威，并配合 quorum ledger 或等价的共识型 append-only 单调记录。其控制面、凭据、密钥材料和 quorum 持久化必须独立于五个恢复参与者及其备份。单一最终一致对象存储不满足要求。
+云端配置使用外部 KMS/HSM 签名权威，并配合具备崩溃故障容错能力的共识 quorum ledger 或等价的共识型 append-only 单调记录。其控制面、凭据、密钥材料和 quorum 持久化必须独立于五个恢复参与者及其备份。单一最终一致对象存储不满足要求。
+
+Quorum 契约为规范性要求：
+
+- 共识成员由 `N = 2f + 1` 个投票成员组成，且最少 `N >= 3`；允许不可用成员预算为 `f = floor((N - 1) / 2)`。超过 `f` 个成员不可用或无法建立 quorum 时，账本必须 Fail-Closed。
+- 每个配置都必须具有显式、单调递增的 `membership_epoch` 和显式 quorum 成员集合。每次 seal、验证读取、lease 和配置变更记录都必须绑定该 epoch 与集合；来自其他或过期成员 epoch 的响应无效。
+- 读 quorum 和写 quorum 必须满足严格交集 `Q_r + Q_w > N`，且写 quorum 必须是严格多数 `Q_w > N/2`。成功读取必须与每个已完成写 quorum 相交；只有写 quorum 已持久化提交后，seal 才可确认。
+- Leader 替换必须推进单调 term/epoch fencing token。每个 proposal、seal 和 commit 都必须携带该 token；成员必须拒绝过期 leader token。更高 token 被接受后，被替换 leader 不得再提交或确认 seal。
+- 成员变更必须保留完整单调历史并防止 split-brain 配置。重配置必须使用旧/新成员及 quorum 的 joint consensus，或逐个单服务器重配置协议；该协议须保持 quorum 交集，并在新配置成为权威前转移和验证完整已提交历史。`membership_epoch` 必须单调递增；任何重配置不得重置、截断或分叉 Witness 历史。
+- 读/写 quorum 丢失、成员关系不确定、term/epoch token 过期或历史未验证时，必须拒绝 seal/activation，并使所有受影响范围保持 `DEGRADED_FENCED`；不得使用本地缓存或单成员回退授权激活。
 
 规范时间边界：
 

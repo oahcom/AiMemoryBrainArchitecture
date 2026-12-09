@@ -126,14 +126,18 @@ trait RestoreParticipant: Send + Sync {
         -> Result<RestoreStageReceipt, ParticipantError>;
     fn reconcile_restore(&self, request: &RestoreRequest)
         -> Result<RestoreReconcileReceipt, ParticipantError>;
+    fn commit_prepared_restore(&self, request: &RestoreRequest)
+        -> Result<RestoreCommitPreparedReceipt, ParticipantError>;
     fn activate_restore(&self, request: &RestoreRequest)
+        -> Result<ParticipantReceipt, ParticipantError>;
+    fn release_restore_gate(&self, request: &RestoreRequest)
         -> Result<ParticipantReceipt, ParticipantError>;
     fn resolve_restore(&self, identity: &RestoreIdentity)
         -> Result<RestoreResolution, ParticipantError>;
 }
 ```
 
-The gate MUST cover all read and write surfaces, including direct APIs, secondary indexes, cached readers, batch jobs, snapshots and background rebuilders. Staging and reconciliation are private. Activation is permitted only for the exact committed `RestoreId`, coordinator epoch, witness tuple and state digest. A stale coordinator cannot activate or release a newer gate.
+The gate MUST cover all read and write surfaces, including direct APIs, secondary indexes, cached readers, batch jobs, snapshots and background rebuilders. Staging and reconciliation are private. `commit_prepared_restore` idempotently persists and returns the Phase 4 commit-prepared receipt after durable read-back. Activation is permitted only for the exact committed `RestoreId`, coordinator epoch, witness tuple and state digest. `activate_restore` MUST NOT release a participant gate. `release_restore_gate` is a distinct idempotent operation and is permitted only after all five `activate_restore` receipts are durable, final witness verification succeeds, and the durable coordinator `READY` record is verified. A participant may alternatively implement release as a strictly defined durable `READY` observation protocol that verifies the same conditions at its final visibility boundary. A stale coordinator cannot activate or release a newer gate.
 
 ### 3.4 Shared request, token and receipt rules
 
@@ -187,7 +191,7 @@ The five domains are separate durability participants even when two are backed b
 5. The coordinator records the commit decision durably. It then calls `commit_forget` on every participant and resolves uncertain outcomes by the original token.
 6. Forget is physically complete only when all five terminal receipts are durable and read back. Logical/global Forget completion remains the responsibility of the owning authority and its full policy/barrier contract.
 
-The operation's linearization is the authoritative fence-installation decision, not the first local delete. The visibility rule is immediate: once that decision wins, every affected domain denies protected reads and publication, including stale cache/index results. Physical purge may continue idempotently after visibility is fenced; a purge delay never reopens visibility.
+The operation's linearization is the authoritative fence-installation decision, not the first local delete. Before that logical operation linearizes, the coordinator MUST establish a durable, authoritative global admission-deny state. Every protected read, write, search and publication path in `primary_sqlite`, `fts5`, `vector_index`, `event_store` and `context_version_store` MUST check that same authoritative barrier at its final visibility boundary immediately before returning results or committing/publishing effects; an admission-time-only check is insufficient. The global barrier remains active while all five participant-local visibility/restore gates are installed. It may be released, or recovery may reopen admission, only after all five durable participant receipts and the required independent witness evidence have been verified. If any participant fails to acknowledge gate closure, the coordinator enters `DEGRADED_FENCED`, performs bounded retries using the same operation identity, then requires operator intervention; it MUST never release the global barrier on timeout, partial acknowledgement or unknown outcome. Once the fence-installation decision wins, every affected domain denies protected reads and publication, including stale cache/index results. Physical purge may continue idempotently after visibility is fenced; a purge delay never reopens visibility.
 
 A failure before the durable coordinator decision may abort only if the coordinator can prove that no authoritative fence decision committed and every prepared participant has durably rolled back or remains fenced pending resolution. A failure after commit decision is roll-forward only. No participant may independently choose commit or abort.
 
@@ -199,7 +203,7 @@ The coordinator state is durable and monotonic:
 
 `IDLE → RESTORE_FENCED → PHASE_1_FENCE_SNAPSHOT → PHASE_2_STAGE_VALIDATE → PHASE_3_RECONCILE → PHASE_4_COMMIT_PREPARED → PHASE_5_ACTIVATE → READY`
 
-Any unrecoverable integrity, authority regression or witness rollback signal transitions to `ABORTED_ROLLBACK_DETECTED`. Any availability or participant uncertainty transitions to `DEGRADED_FENCED`. Both states deny all protected access. `DEGRADED_FENCED` may resume only from durable evidence under the same RestoreId and a strictly newer coordinator epoch; it never resets participant or witness epochs. `ABORTED_ROLLBACK_DETECTED` is terminal for that RestoreId and requires a new operator-authorized recovery lineage after independent authority and witness review.
+Any unrecoverable integrity, authority regression or witness rollback signal transitions to `ABORTED_ROLLBACK_DETECTED`. Any availability or participant uncertainty transitions to `DEGRADED_FENCED`. Both states deny all protected access. A single durable, authoritative global admission barrier governs both Forget and `RESTORE_FENCED`: the deny state MUST be durable before either logical operation linearizes; all protected read, write, search and publication paths across all five domains MUST check it at the final visibility/commit boundary; and it MUST remain active until all five participant-local gates are durably installed. The global barrier may be released only after all five durable participant receipts and required independent witness evidence are verified and the applicable durable completion decision is read back. If any participant does not acknowledge gate closure, the coordinator MUST enter `DEGRADED_FENCED`, retry with the same identity for a bounded interval, and then require operator intervention; timeout, partial acknowledgement or unknown outcome MUST NOT release or weaken the global barrier. `DEGRADED_FENCED` may resume only from durable evidence under the same RestoreId and a strictly newer coordinator epoch; it never resets participant or witness epochs. `ABORTED_ROLLBACK_DETECTED` is terminal for that RestoreId and requires a new operator-authorized recovery lineage after independent authority and witness review.
 
 | Phase | Entry preconditions | Required actions | Exit predicate |
 |---|---|---|---|
@@ -219,8 +223,9 @@ The phase numbering above is the normative five-phase protocol. `RESTORE_FENCED`
 | RESTORE_FENCED | all five gates closed and snapshot captured | PHASE_1_FENCE_SNAPSHOT | seal phase-1 manifest |
 | PHASE_1_FENCE_SNAPSHOT | all private stages validate | PHASE_2_STAGE_VALIDATE | retain gates; record phase-2 receipts |
 | PHASE_2_STAGE_VALIDATE | authority reconciliation complete | PHASE_3_RECONCILE | record exact applied watermarks |
-| PHASE_3_RECONCILE | witness and all commit-prepared receipts verified | PHASE_4_COMMIT_PREPARED | durable COMMIT; no rollback decision allowed |
-| PHASE_4_COMMIT_PREPARED | all five activation receipts durable | PHASE_5_ACTIVATE | publish READY only after final witness verification |
+| PHASE_3_RECONCILE | all five reconciliation receipts verified; authority high-waters satisfied; coordinator and witness preconditions valid | PHASE_4_COMMIT_PREPARED | persist the durable COMMIT decision; no rollback decision allowed |
+| PHASE_4_COMMIT_PREPARED | durable `COMMIT` decision persisted; witness commit-intent seal verified; all five `commit_prepared_restore` receipts read back | PHASE_5_ACTIVATE | roll forward only; retain all gates |
+| PHASE_5_ACTIVATE | all five `activate_restore` receipts durable; final witness verification successful; durable `READY` record persisted; all five restore gates released via `release_restore_gate` or verified durable `READY` observation | READY | expose only the committed RestoreId, coordinator epoch and state digest |
 | any nonterminal phase | transient participant/witness outage or unresolved acknowledgement | DEGRADED_FENCED | preserve all gates and resume same RestoreId |
 | any phase | witness rollback, fork, invalid signature, digest mismatch or authority regression | ABORTED_ROLLBACK_DETECTED | isolate; deny reads/writes; preserve forensic evidence |
 | DEGRADED_FENCED | same RestoreId reconciled under newer coordinator epoch and all predicates re-proven | exact interrupted phase | resume idempotently; no phase skipping |
@@ -246,7 +251,7 @@ The coordinator MUST use short local transactions and durable intent/receipt rec
 
 ### 5.4 Fail-closed semantics
 
-`DEGRADED_FENCED` is an availability state, not a weakened consistency mode. It denies protected reads, writes, searches, rebuilds, exports and publication for every affected tenant scope. An unaffected scope may continue only if isolation is explicit, durable, independently checked and prevents cross-scope leakage.
+`DEGRADED_FENCED` is an availability state, not a weakened consistency mode. The global admission barrier remains durably closed and denies protected reads, writes, searches, rebuilds, exports and publication for every affected tenant scope. Every protected path in all five domains checks the authoritative barrier at its final visibility boundary before returning, committing or publishing. Gate closure is acknowledged only by a durable participant receipt read back by the coordinator. On a missing acknowledgement, the coordinator performs bounded retries with the same operation identity and then requires operator intervention; it MUST never release the global barrier or infer closure from timeout. Release/recovery is permitted only after all five durable participant receipts and required witness evidence are verified, and for restore only after durable `READY` plus all five gate-release acknowledgements (or equivalent verified durable `READY` observations). An unaffected scope may continue only if isolation is explicit, durable, independently checked and prevents cross-scope leakage.
 
 `ABORTED_ROLLBACK_DETECTED` means the candidate state is older, forked, unauthenticated or inconsistent with an independently sealed witness/authority high-water. No automatic retry, local backup selection, clock comparison or operator override may release it. Recovery requires a newly authorized RestoreId, a verified newer witness tuple and documented forensic disposition.
 
@@ -311,7 +316,16 @@ An OS Keychain or Secure Enclave may hold witness signing keys only when paired 
 
 ### 7.4 CloudExternalWitness profile
 
-The cloud profile uses an external KMS/HSM-backed signing authority plus a quorum ledger or equivalent consensus-backed append-only monotonic record. Its control plane, credentials, key material and quorum durability MUST be independent of the five restored storage participants and their backups. A single eventually consistent object store is not sufficient.
+The cloud profile uses an external KMS/HSM-backed signing authority plus a crash-fault-tolerant consensus quorum ledger or equivalent consensus-backed append-only monotonic record. Its control plane, credentials, key material and quorum durability MUST be independent of the five restored storage participants and their backups. A single eventually consistent object store is not sufficient.
+
+The quorum contract is normative:
+
+- The consensus membership contains `N = 2f + 1` voting members, with a minimum `N >= 3`; the permitted unavailable-member budget is `f = floor((N - 1) / 2)`. The ledger MUST fail closed when more than `f` members are unavailable or a quorum cannot be established.
+- Every configuration has an explicit monotonically increasing `membership_epoch` and an explicit quorum membership set. Every seal, verification read, lease and configuration-change record is bound to that epoch and set; a response from another or stale membership epoch is invalid.
+- Read and write quorums MUST satisfy strict intersection, `Q_r + Q_w > N`, and the write quorum MUST be a strict majority, `Q_w > N/2`. A successful read MUST intersect every completed write quorum, and a seal MUST be acknowledged only after its write quorum is durably committed.
+- Leader replacement MUST advance a monotonic term/epoch fencing token. Every proposal, seal and commit MUST carry that token, and members MUST reject stale-leader tokens; a replaced leader cannot commit or acknowledge a seal after a higher token is accepted.
+- Membership changes MUST preserve the complete monotonic history and prevent split-brain configurations. Reconfiguration MUST use joint consensus across old and new membership/quorums, or a single-server-at-a-time reconfiguration protocol that preserves quorum intersection and transfers/verifies the full committed history before the new configuration becomes authoritative. `membership_epoch` advances monotonically; no reconfiguration may reset, truncate or fork witness history.
+- Loss of a required read/write quorum, uncertain membership, stale term/epoch token or unverified history MUST deny seal/activation and keep every affected scope `DEGRADED_FENCED`; no local cache or single-member fallback may authorize activation.
 
 Normative timing bounds:
 
