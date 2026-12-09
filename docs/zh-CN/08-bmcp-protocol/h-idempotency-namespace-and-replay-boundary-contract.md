@@ -49,6 +49,9 @@ document_metadata:
 ---
 
 # H 幂等命名空间与重放边界合同
+- Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
+- Source revision: 4d012b49db43d03035d5b3fc0cf2bc07d407a10b
+
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
 - 状态：**仅作 Informative 参考**；命名空间与回执验证的唯一规范性权威是 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)。
@@ -159,7 +162,7 @@ document_metadata:
 
 响应正文、telemetry、payload material 或其他非身份数据过期，不允许复用 Key。完整回执的删除或压缩 MUST NOT 移除将过期身份视为新事件的保护。完整回执或墓碑缺失绝不构成身份可复用的证据；永久索引才是既有未过期 reservation 与过期身份的必要正向证据。
 
-本节明确规定的 admission-relative 期限、边界比较、过期 Key 拒绝、永久不可复用索引以及未定义期限时 fail-closed 行为，是本文新增的规范性设计约束。本节不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
+本节仅以 Informative 方式概述 admission-relative 期限、边界比较、过期 Key 拒绝、永久不可复用索引及未定义期限时的 fail-closed 行为；这些要求的唯一规范性定义位于 Layer-04 幂等命名空间与回执验证闭环契约。本节不创设、修改或拥有任何规范性约束，也不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
 
 - H 协议回执/重放元数据保存在 H 所有的持久 ledger。业务变更、immutable domain version、CAS、idempotency record 和 canonical commit sequence 由 Storage 所有，并遵循 AID-2026-098。
 - H admission receipt 不证明 Storage 业务提交。Storage prepared receipt 本身也不是 G Applied。
@@ -213,7 +216,7 @@ integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <sig
 - 重试创建新 Attempt ID 和 append-only observation，不覆盖回执或旧 Attempt 证据。
 - 状态变化通过 append-only transition/evidence record 表示。可缓存可变 latest-status 投影，但它不是审计源。
 - 终态回执不得从 SUCCEEDED 改写为 FAILED 或反向改写。更正需新建关联记录，明确 issuer/reason，原记录保留。
-- Receipt digest/signature 认证精确不可变字段和证据引用。密码 profile 等待 H/I 注册和接受。
+- Receipt digest/signature 认证精确不可变字段和证据引用。验证 MUST 消费 Layer-09 `crypto_profile_id`（依赖 Issue `#2915` 正式闭环），包括必需的 `kid` 绑定、规范字节序列化，以及 `ACTIVE` / `RETIRING` / `REVOKED` 生命周期状态解析与校验；Layer-04 仅定义消费者侧有序门禁，未定义、不可解析、不可用或已撤销的 Profile/密钥必须 Fail-Closed 拒绝。本 08 文档始终仅为 Informative。
 
 ## 7. 失败与重复语义
 

@@ -43,17 +43,26 @@ document_metadata:
     zh-CN: null
 ---
 # 幂等命名空间与回执验证闭环契约
+- Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
+- Source revision: da6dff0e0e63cf6508dc8f1135444da677eb792a
+
 
 - 契约 ID：H-IDEMPOTENCY-SSOT-001；版本：1.0.0。
 - 权威：B/E/H/I 幂等身份、Key Profile、回执验证、Ledger 准入、重放、保留与 Forget 后行为的唯一 Layer-04 Normative SSOT。
 - 边界：H 负责协议幂等身份与重放处置；E 负责编译/Accepted Receipt 证据；B 负责类型化作用域语义；I 负责身份、授权、保留和全局 Forget 策略；Storage 负责持久原子性。
-- 密码学：通过 `crypto_profile_id` 消费 Layer-09 `#2915`；本文不选择算法、信任根或密钥管理实现。
+- 密码学边界：Layer-04 仅作为消费者，要求通过 `crypto_profile_id` 解析接口取得 key ID/版本、algorithm ID/版本、`kid` 绑定及密钥生命周期状态；未定义、不可解析、不可用或已撤销的 Profile/密钥必须 Fail-Closed 拒绝。Layer-04 不复制、不拥有 Layer-09 密码策略；上游 `crypto_profile_id` 的规范注册与定义是依赖 Layer-09 Issue `#2915` 闭环的外部前置条件。
 
 ## 1. 权威与优先级
 
 ### 规范性取代与优先级条款（Normative Supersession & Precedence Clause）
 
 `H-IDEMPOTENCY-SSOT-001` 正式取代并关闭 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301` 中待定/OPEN 的幂等条款。它是 Layer-04 关于幂等命名空间身份、caller-key 作用域、类型化身份序列化、Key Profile、payload digest 绑定、回执验证、重放、保留及 Forget 后 tombstone 行为的唯一现行 Normative SSOT。由于旧文件被在途 provenance PR #3047 和 #3246 占用，且本工作严格遵守零重叠原则，因此未原地修改旧文件；其独立的入口/编译回执生命周期保持不变。任何与上述历史待定/OPEN 文本冲突之处，均由 `H-IDEMPOTENCY-SSOT-001` 绝对优先裁决。本优先级不代表 Storage 持久性或 Runtime 符合性已获证明；相应独立证据门禁仍然有效。
+
+### 1.1 Layer-09 `crypto_profile_id` 消费者依赖边界
+
+Layer-04 仅作为消费者声明必需的解析接口契约：解析已注册 `crypto_profile_id`，并取得 key ID/版本、algorithm ID/版本、`kid` 与所选 Profile/密钥集合的绑定，以及密钥生命周期状态。若 `crypto_profile_id` 尚未定义、未注册、不可解析或解析服务不可用，必须 Fail-Closed 拒绝（`CRYPTO_PROFILE_UNAVAILABLE`）；若 `kid` 缺失/不匹配、生命周期状态未知或密钥已撤销/不可用，必须 Fail-Closed 拒绝（`SIGNATURE_INVALID`），且阶段 1 不得打开 Ledger 进行写入。
+
+Layer-04 不复制、不拥有、不选择也不修订 Layer-09 密码策略、算法、信任根、密钥管理、轮换或 `RETIRING` 接受窗口。所有策略语义及其权威状态均由 Layer-09 定义。上游 `crypto_profile_id` 的规范注册、标识符定义及解析数据契约尚未由 Layer-09 正式落地；其完成是依赖 Layer-09 Issue `#2915` 闭环的外部前置条件。在该前置条件正式闭环前，消费者不得推断、内置或回退到本地 Profile 定义，必须按上述规则拒绝无法解析的输入。
 
 本文是 B/E/H/I 幂等命名空间和回执验证边界的唯一规范性来源。既有 Accepted Receipt 契约继续负责其独立的入口/编译回执生命周期；但任何与命名空间、caller key、回执验证或重放规则重叠的内容均从属于本文。08 H 文档仅为 Informative，MUST 链接本文，不得建立第二套权威。Layer-09 密码算法与信任根仍完全归属于 [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915)。
 

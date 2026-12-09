@@ -43,17 +43,26 @@ document_metadata:
     zh-CN: "docs/zh-CN/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
 ---
 # Idempotency Namespace and Receipt Verification Closure Contract
+- Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
+- Source revision: da6dff0e0e63cf6508dc8f1135444da677eb792a
+
 
 - Contract ID: H-IDEMPOTENCY-SSOT-001; version: 1.0.0.
 - Authority: the sole Layer-04 Normative SSOT for the B/E/H/I idempotency identity, key profile, receipt verification, ledger admission, replay, retention, and post-Forget behavior.
 - Boundary: H owns protocol idempotency identity and replay disposition; E owns compiler/accepted-receipt evidence; B owns typed scope semantics; I owns identity, authorization, retention, and global Forget policy. Storage owns durable atomicity.
-- Cryptography: consume Layer-09 `#2915` by `crypto_profile_id`; this contract does not choose algorithms, roots, or key-management implementation.
+- Cryptography boundary: Layer-04 is a consumer only. It requires a `crypto_profile_id` resolver interface returning key ID/version, algorithm ID/version, `kid` binding, and key lifecycle state; undefined, unresolvable, unavailable, or revoked profiles/keys MUST be rejected Fail-Closed. Layer-04 does not copy or own Layer-09 cryptographic policy; formal upstream registration and definition of `crypto_profile_id` is an external prerequisite dependent on closure of Layer-09 Issue `#2915`.
 
 ## 1. Authority and precedence
 
 ### Normative Supersession & Precedence Clause
 
 `H-IDEMPOTENCY-SSOT-001` formally supersedes and closes the pending/OPEN idempotency provisions in `04-memory-compiler/accepted-receipt-and-idempotency-contract.md:196,292,301`. It is the sole effective Layer-04 Normative SSOT for idempotency namespace identity, caller-key scope, typed identity serialization, key profile, payload-digest binding, receipt verification, replay, retention, and post-Forget tombstone behavior. The legacy file remains unchanged because it is occupied by in-flight provenance PRs #3047 and #3246 and this work follows the zero-overlap rule; its distinct ingress/compiler receipt lifecycle remains intact. Any conflict with the cited historical pending/OPEN text is resolved absolutely in favor of `H-IDEMPOTENCY-SSOT-001`. This precedence does not assert Storage durability or runtime conformance; their separate evidence gates remain in force.
+
+### 1.1 Layer-09 `crypto_profile_id` consumer dependency boundary
+
+Layer-04 acts only as a consumer and declares the required resolver interface: resolve a registered `crypto_profile_id` and return key ID/version, algorithm ID/version, the binding of `kid` to the selected profile/key set, and key lifecycle state. If `crypto_profile_id` is undefined, unregistered, unresolvable, or its resolver is unavailable, the consumer MUST reject Fail-Closed with `CRYPTO_PROFILE_UNAVAILABLE`. If `kid` is absent/mismatched, lifecycle state is unknown, or the key/profile is revoked or unavailable, it MUST reject Fail-Closed with `SIGNATURE_INVALID`; Stage 1 MUST NOT open the Ledger for mutation.
+
+Layer-04 does not copy, own, select, or amend Layer-09 cryptographic policy, algorithms, trust roots, key management, rotation, or the acceptance window for `RETIRING` keys. All such policy semantics and authoritative state remain Layer-09-owned. Formal upstream registration and definition of `crypto_profile_id`, including its identifier and resolver-data contract, have not yet been delivered by Layer-09; their completion is an external prerequisite dependent on closure of Layer-09 Issue `#2915`. Until that prerequisite is formally closed, the consumer MUST NOT infer, embed, or fall back to a local Profile definition and MUST reject inputs it cannot resolve under the rules above.
 
 This document is the only normative source for the B/E/H/I idempotency namespace and receipt-verification boundary. The existing accepted-receipt contract remains authoritative for its distinct ingress/compiler receipt lifecycle, but any overlapping namespace, caller-key, receipt-verification, or replay rule is subordinate to this document. The 08 H document is Informative only and MUST link here rather than establish a second authority. Layer-09 cryptographic algorithms and trust roots remain exclusively owned by [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915).
 

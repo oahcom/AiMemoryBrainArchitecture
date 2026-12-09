@@ -49,6 +49,9 @@ document_metadata:
 ---
 
 # H Idempotency Namespace and Replay Boundary Contract
+- Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
+- Source revision: 4d012b49db43d03035d5b3fc0cf2bc07d407a10b
+
 
 - Contract ID: H-IDEMPOTENCY-REPLAY-001; version 0.1.0.
 - Status: **Informative reference only**; the sole normative namespace and receipt-verification authority is the [Layer-04 Idempotency Namespace and Receipt Verification Closure Contract](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md).
@@ -162,7 +165,7 @@ Permanent index entries MUST survive restart, replica replacement, backup/restor
 
 Expiry of response body, telemetry, payload material or other non-identity data does not permit key reuse. Deletion or compaction of the full receipt MUST NOT remove the protection against treating an expired identity as a new event. Absence of a full receipt or tombstone is never evidence that an identity is available for reuse; the permanent index is the required positive evidence for both an existing unexpired reservation and an expired identity.
 
-This section's explicit admission-relative horizon, boundary comparison, expired-key rejection, permanent non-reuse index and fail-closed undefined-horizon behavior are new normative design constraints defined by this document. They do not claim that BMCP 1.2.17 previously fixed a replay duration or encoded an expiry status.
+This section provides only an Informative summary of the admission-relative horizon, boundary comparison, expired-key rejection, permanent non-reuse index, and fail-closed behavior for an undefined horizon. Their sole normative definitions reside in the Layer-04 Idempotency Namespace and Receipt Verification Closure Contract. This section creates, amends, or owns no normative constraint and does not claim that BMCP 1.2.17 previously fixed a replay duration or encoded an expiry status.
 
 - H protocol receipt/replay metadata resides in the H-owned durable ledger. Business mutation, immutable domain version, CAS, idempotency record and canonical commit sequence are Storage-owned and must follow AID-2026-098.
 - H admission receipt does not prove Storage business commit. Storage prepared receipt alone is not G Applied.
