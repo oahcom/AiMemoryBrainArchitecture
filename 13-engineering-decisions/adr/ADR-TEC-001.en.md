@@ -31,7 +31,7 @@ Phase 1 requires local ACID transactions without external services; Phase 2 mult
 
 ## Decision
 
-Phase 1 selects SQLite WAL, short physical transactions (`BEGIN IMMEDIATE`), and a same-database Transactional Outbox; Phase 2 selects PostgreSQL (mature MVCC, partitioning, and HA). Turso/libSQL is not a core dependency.
+Phase 1 selects SQLite WAL, short physical transactions (`BEGIN IMMEDIATE`), and a same-database Transactional Outbox; PostgreSQL (mature MVCC, partitioning, and HA) remains only a Phase 2 candidate pending Owner review, not a settled selection; backend selection remains open under Storage contract §2.3. Turso/libSQL is not a core dependency.
 
 ## Considered Options
 
@@ -39,8 +39,8 @@ Phase 1 selects SQLite WAL, short physical transactions (`BEGIN IMMEDIATE`), and
 
 ## Consequences
 
-Phase 1 strictly prohibits holding SQLite write locks across network or coordinator waits, decoupling via persistent Intent/Lease state machines; Phase 2 relies on port abstraction for clean PostgreSQL migration.
+Phase 1 strictly prohibits holding SQLite write locks across network or coordinator waits, decoupling via persistent Intent/Lease state machines; the storage-port abstraction permits migration if the Owner approves the PostgreSQL candidate.
 
 ## Assumptions
 
-Single-node write concurrency is bounded by SQLite's single-writer model (acceptable for Phase 1); PostgreSQL migration preserves upper-layer domain contracts.
+Single-node write concurrency is bounded by SQLite's single-writer model (acceptable for Phase 1); if the Owner later selects PostgreSQL, migration must preserve upper-layer domain contracts.

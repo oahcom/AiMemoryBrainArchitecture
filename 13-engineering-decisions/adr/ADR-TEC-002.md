@@ -31,7 +31,7 @@ document_metadata:
 
 ## Decision
 
-Phase 1 采用内容寻址本地文件、租约认领的幂等 Worker 与 Litestream v0.5 异步 WAL PITR（RPO > 0）；SQLite Outbox 原子边界遵循 ADR-TEC-001。Phase 2 采用 PostgreSQL CDC / 持久消息队列。
+Phase 1 采用内容寻址本地文件、租约认领的幂等 Worker 与 Litestream v0.5 异步 WAL PITR（RPO > 0）；SQLite Outbox 原子边界遵循 ADR-TEC-001。PostgreSQL CDC / 持久消息队列仅为 Phase 2 待 Owner 评审的候选，并非既定选择；后端选型仍开放，遵循 Storage 契约 §2.3。
 
 ## Considered Options
 

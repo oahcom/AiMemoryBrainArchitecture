@@ -33,13 +33,15 @@ document_metadata:
 
 采用 Cedar（CNCF/Rust）策略引擎、RFC 8785 JCS/Ed25519、NIST SP 800-88 Rev.2 DEK Crypto-shredding，以及本地校验 + 独立故障域外部 Witness 的双层防回滚；不假设 Windows/Apple 提供通用应用级 NV Counter API。
 
+Phase 1 定义两个不可互相替代、由 Owner I 治理的部署 profile：`LocalHardwareWitness` 是设备本地硬件信任根，位于 `brain.sqlite` 及其备份/恢复域之外，支持 Local-first 离线模式；`CloudExternalWitness` 是独立运营、位于本地主机及其备份/恢复域之外的服务，支持在线/多设备模式。启用云同步的离线运行 MUST 受有限正值配置 `max_offline_witness_sync_lease_ms` 约束，并以绑定硬件信任根的不可回滚单调时钟计量；租约仅由 `CloudExternalWitness` 认证对账签发、续期与撤销。活动 Witness 不可用、损坏、回滚、不完整或不可验证，或租约过期/不可验证时，恢复激活及受影响读写、发布、索引重建和投递 MUST 隔离并 fail-closed。全局 Forget 完成须等待租约持有设备完成对账，或租约到期/撤销。
+
 ## Considered Options
 
 - **否决**：假设 Windows/macOS 普遍可用应用级 TPM NV Counter（现实不可落地）；仅依赖逻辑删除或应用层覆写宣称满足物理擦除。
 
 ## Consequences
 
-D/I 权威分离与恢复门禁遵循 `10-storage-consistency/storage-physical-consistency-contract.md` §§6.1–6.3 及 Bug-07 closure；加密粉碎仅在密钥托管与销毁获独立实证后生效，本地 HMAC 不得替代外部 Witness。
+D/I 权威分离、双 Witness profile、offline lease 的签发/计时/续期/撤销及 fail-closed 隔离边界，均以 `10-storage-consistency/storage-physical-consistency-contract.md` §6.3 和 Bug-07 closure 为唯一规范；本 ADR 不复制协议细节。加密粉碎仅在密钥托管与销毁获独立实证后生效，本地 HMAC 不得替代外部 Witness。
 
 ## Assumptions
 

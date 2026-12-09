@@ -31,7 +31,7 @@ Phase 1 要求零外部运维的本地 ACID 事务；Phase 2 多写者云端部�
 
 ## Decision
 
-Phase 1 锁定 SQLite WAL、短物理事务（`BEGIN IMMEDIATE`）及同库 Transactional Outbox；Phase 2 锁定 PostgreSQL（MVCC、成熟分区与 HA）。Turso/libSQL 不作为核心依赖。
+Phase 1 锁定 SQLite WAL、短物理事务（`BEGIN IMMEDIATE`）及同库 Transactional Outbox；PostgreSQL（MVCC、成熟分区与 HA）仅是 Phase 2 待 Owner 评审的候选，并非既定选择；后端选型仍开放，遵循 Storage 契约 §2.3。Turso/libSQL 不作为核心依赖。
 
 ## Considered Options
 
@@ -39,8 +39,8 @@ Phase 1 锁定 SQLite WAL、短物理事务（`BEGIN IMMEDIATE`）及同库 Tran
 
 ## Consequences
 
-Phase 1 严禁在 SQLite 写事务内等待网络/协调器往返，统一通过持久化 Intent/Lease 状态机解耦；Phase 2 需保持存储端口抽象以平滑迁移至 PostgreSQL。
+Phase 1 严禁在 SQLite 写事务内等待网络/协调器往返，统一通过持久化 Intent/Lease 状态机解耦；保持存储端口抽象，以便 Owner 若批准 PostgreSQL 候选时可平滑迁移。
 
 ## Assumptions
 
-单机并发写吞吐受限于单写者模型（Phase 1 可接受）；PostgreSQL 迁移不改写上层领域契约。
+单机并发写吞吐受限于单写者模型（Phase 1 可接受）；若 Owner 后续选定 PostgreSQL，迁移不得改写上层领域契约。

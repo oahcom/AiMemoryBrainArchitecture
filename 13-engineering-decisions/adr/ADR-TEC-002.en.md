@@ -31,7 +31,7 @@ Local disaster recovery needs low-ops continuous WAL archiving and an explicit r
 
 ## Decision
 
-Phase 1 uses content-addressed local files, lease-claimed idempotent workers, and Litestream v0.5 asynchronous WAL PITR (RPO > 0); SQLite Outbox atomicity follows ADR-TEC-001. Phase 2 uses PostgreSQL CDC / a durable message queue.
+Phase 1 uses content-addressed local files, lease-claimed idempotent workers, and Litestream v0.5 asynchronous WAL PITR (RPO > 0); SQLite Outbox atomicity follows ADR-TEC-001. PostgreSQL CDC / a durable message queue remain Phase 2 candidates pending Owner review, not settled choices; backend selection remains open under Storage contract §2.3.
 
 ## Considered Options
 
