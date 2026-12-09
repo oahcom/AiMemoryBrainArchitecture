@@ -57,7 +57,7 @@ AID-2027-080 — Register AI-assisted session evidence for compliant replacement
 
 Two distinct AI-assisted execution roles are explicitly separated in this provenance record and in `manifest.yaml` `session_evidence`:
 
-- **Original document authoring session (`6b189c4a-cb3c-83e8-8e0e-fb8731f12889`)**: Authored the 6 bilingual Draft architecture specification files (`decision_status: Draft`) originally committed in `62b0bd97d5` and reused byte-for-byte in PR #3195. Recorded as `session_evidence[0]` with `session_reference_status: RECORDED` (not bound to `prompt-v1.md`).
+- **Original document authoring session (`6b189c4a-cb3c-83e8-8e0e-fb8731f12889`)**: Authored the 6 bilingual Draft architecture specification files (`decision_status: Draft`) originally committed in `62b0bd97d5` and reused byte-for-byte in PR #3195. Recorded as `session_evidence[0]` with `session_reference_status: RECORDED` and bound to `prompt-original-authoring.md` (`executed_prompt_provenance: NOT_VERIFIED`, explicitly distinct from `prompt-v1.md`).
 - **Independent replacement-packaging worker session (`NOT_EXPOSED_BY_PLATFORM`, `session_reference_status: NOT_RECORDED`)**: Performed compliant replacement packaging for PR #3195 (`docs/replace-pr-3178-compliant-issue`), including creating compliant tracking Issue #3193, branching from clean `origin/main`, reusing the 6 Draft specifications byte-for-byte, registering the canonical `AID-2027-080` evidence bundle, and running local/CI verification. Recorded as `session_evidence[1]` and bound to `prompt-v1.md`.
 
 Neither role claims independent review or Owner approval.
@@ -70,7 +70,8 @@ This UUID identifies the original authoring session for the 6 byte-for-byte reus
 
 ## Actual AI input
 
-The replacement-packaging task prompt snapshot for the independent replacement-packaging worker session (`session_evidence[1]`) is stored at `14-ai-development/work-items/AID-2027-080/prompt-v1.md` (1481 bytes; SHA-256 `8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f`). It is not attributed to the original document authoring session (`6b189c4a-cb3c-83e8-8e0e-fb8731f12889`).
+- **Original authoring session (`session_evidence[0]`, `6b189c4a-cb3c-83e8-8e0e-fb8731f12889`)**: `14-ai-development/work-items/AID-2027-080/prompt-original-authoring.md` (907 bytes; SHA-256 `72cceb342f282419da61d60c20ead01fd331a7ede4b1524be202bec980086a67`; `executed_prompt_provenance: NOT_VERIFIED`, recording that the original verbatim authoring prompt from `62b0bd97d5` was not archived in-repo).
+- **Independent replacement-packaging worker session (`session_evidence[1]`)**: `14-ai-development/work-items/AID-2027-080/prompt-v1.md` (1481 bytes; SHA-256 `8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f`).
 
 ## AI-visible output
 
