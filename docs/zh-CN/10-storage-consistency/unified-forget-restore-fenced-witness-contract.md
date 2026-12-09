@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：051285047bd26723ae53057cae130c50c4aec4ce
+- 源版本：87d3ec3388fc65b191291ac22f74c8535755f615
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -121,9 +121,10 @@ trait RestoreParticipant: Send + Sync {
 
 ## 4. 五域统一 Forget 与全局准入屏障
 
-单一持久化权威**全局准入屏障**同时统辖 D1–D5 的 Forget 与 Restore：
-- **先于线性化建立**：拒绝状态必须在逻辑 Forget 或 Restore 线性化前持久化，并持续生效直至全部五个参与者本地门均已持久化关闭并读回。
-- **最终边界强校验**：D1（含 D1.b）–D5 的每条受保护读、写、搜索、导出、快照、投递、重建与发布路径，都必须在**最终可见性/提交边界**核验全局屏障与适用围栏（仅准入时检查无效）。
+单一持久化、线性一致的**全局准入屏障**同时统辖 D1–D5 的 Forget 与 Restore：
+- **唯一线性化权威与严格单调 `barrier_epoch`**：单一持久化、线性一致的屏障权威（Phase 1 Local-First 下与 D1 `primary_canonical` 共置于统一 `SqliteUnitOfWork`；Phase 2+ 分库部署下为 D1–D5 共同可达的单一协调器/D1 线性化控制面权威）持有唯一权威记录 `(barrier_state ∈ {DENY, OPEN}, barrier_epoch, operation_id, coordinator_epoch, state_digest)`，其中 `barrier_epoch` 严格单调递增。
+- **先于线性化建立与原子 CAS 释放**：`DENY` 必须在逻辑 Forget 或 Restore 线性化前持久化提交（推进 `barrier_epoch`），并持续生效直至全部五个参与者本地门均已持久化关闭并读回。全局 `DENY -> OPEN` 必须通过单次原子比较并交换（CAS）完成，严格将 `barrier_epoch` 递增 `+1`，且同时以当前 `CoordinatorEpoch`、持久化 `READY`、精确 Witness seal、全部五份持久化参与者释放回执以及匹配的 `RestoreId`/`state_digest` 为前置条件（CAS 失败返回 `SERIALIZATION_CONFLICT` 并维持 `DENY`）。
+- **线性化最终边界强校验（零陈旧 `OPEN`）**：D1（含 D1.b）–D5 的每条受保护读、写、搜索、导出、快照、投递、重建与发布路径，都必须在**最终可见性/提交边界**读取或同步核验线性化屏障权威及其当前 `barrier_epoch`（及适用围栏）；仅准入时检查、未经验证的本地缓存以及异步/最终一致副本严禁授权 `OPEN`。任何权威不可用、网络分区、状态不可读回或 `barrier_epoch` 失配一律 Fail-Closed 维持 `DENY`（`DEGRADED_FENCED`）。
 - **禁止静默释放**：任一参与者未确认关门即进入 `DEGRADED_FENCED`，按同身份有界重试并升级人工介入；超时或部分 ACK 绝不得释放屏障。
 
 **Forget 生命周期**：
@@ -146,7 +147,7 @@ trait RestoreParticipant: Send + Sync {
 | **2. `PHASE_2_STAGE_VALIDATE`** | 阶段 1 回执与 Witness seal 已验证；五门保持关闭 | 私有暂存 D1–D5 恢复映像；校验 Schema、完整性、租户范围、跨域引用、事件/上下文谱系与水位边界 | 全部 5 份 stage 回执绑定同一 `RestoreId`/清单摘要；零暂存可见性；阶段 2 Witness 校验通过 |
 | **3. `PHASE_3_RECONCILE`** | 阶段 2 完成；D/I 权威可达；五门保持关闭 | 重放权威 D Forget 围栏/投影与 I `PermissionEpoch`；对账生产者屏障与规范水位；基于合资格行重建 D2/D3；清理/抑制不合格 D5 引用；拒绝围栏后派生 | 各域证明已应用水位 >= 权威要求；零账本缺口/未知态；全部 5 份对账回执匹配公共摘要 |
 | **4. `PHASE_4_COMMIT_PREPARED`** | 阶段 3 完成；Witness tuple 单调；当前 `CoordinatorEpoch` 有效 | 持久化单一协调器 `COMMIT` 决策；在 Witness 密封 commit-intent tuple；在五门保持关闭下向 D1–D5 分发幂等 `commit_prepared_restore` | 持久化 `COMMIT` 决策、Witness seal 与全部 5 份 commit-prepared 回执读回并绑定同一 `RestoreId`、`CoordinatorEpoch` 与摘要 |
-| **5. `PHASE_5_ACTIVATE`** | 阶段 4 完成；Witness 校验已提交 tuple；无分叉/回退 | 向 D1–D5 分发 `activate_restore`；待全部 5 份激活回执持久化且最终 Witness 校验通过后，持久化并读回 `READY` + Witness seal；在**单一全局准入屏障保持 `DENY`** 下向 D1–D5 分发 `release_restore_gate`；**仅在全部 5 份释放回执均读回后**将全局准入屏障原子翻转为 `OPEN` | 全部 5 份激活回执、持久化 `READY` + Witness seal、全部 5 份参与者门释放回执及全局屏障原子解除均针对已提交 epoch 与摘要校验通过 |
+| **5. `PHASE_5_ACTIVATE`** | 阶段 4 完成；Witness 校验已提交 tuple；无分叉/回退 | 向 D1–D5 分发 `activate_restore`；待全部 5 份激活回执持久化且最终 Witness 校验通过后，持久化并读回 `READY` + Witness seal；在**单一全局准入屏障保持 `DENY`** 下向 D1–D5 分发 `release_restore_gate`；**仅在全部 5 份释放回执均读回后**通过原子 CAS（`barrier_epoch + 1`）将权威全局准入屏障从 `DENY -> OPEN`，条件同时绑定 `(CoordinatorEpoch, 持久化 READY, 精确 Witness seal, 全部 5 份释放回执, RestoreId, state_digest)` | 全部 5 份激活回执、持久化 `READY` + Witness seal、全部 5 份参与者门释放回执及全局屏障原子解除均针对已提交 epoch 与摘要校验通过 |
 
 ### 5.2 转换不变量与崩溃恢复
 
@@ -154,7 +155,7 @@ trait RestoreParticipant: Send + Sync {
 - **提交分界点**：持久化 `COMMIT` 前（阶段 1–3），经证明的安全中止可清理私有暂存并保留原线上映像（退回 `IDLE` 或闭门恢复）；持久化 `COMMIT` 后（阶段 4–5）**仅允许前滚**，禁止中止或回退旧映像。
 - **`DEGRADED_FENCED`（可重试故障态）**：任一非终态遇可用性或未知结果时进入。保持全门关闭；仅在通过持久化回执与 Witness 读回重新证明全部谓词后，以相同 `RestoreId` 与严格更大的 `CoordinatorEpoch` 从原中断阶段幂等恢复。未受影响租户范围仅在隔离显式、持久且独立验证防泄漏时方可继续。
 - **`ABORTED_ROLLBACK_DETECTED`（终态故障）**：任一阶段检测到 Witness 回滚/分叉、签名无效、摘要失配或权威回退时进入。对该 `RestoreId` 为终态；禁止自动重试、本地备份覆盖或时钟比较释放，必须经人工取证审查并签发新 `RestoreId` 与严格更新的 Witness tuple。
-- **严格 `READY` 序与全局原子可见性**：持久化 `READY` + Witness seal 必须严格**先于**任何 `release_restore_gate` 指令完成读回；且在**全部 5 份**参与者门释放回执持久化读回并由协调器原子翻转单一全局准入屏障（`DENY -> OPEN`）前，外部读写/查询必须持续保持拒绝（任一参与者单独释放绝不得提前暴露局部跨域状态）。若在 `READY`、部分门释放与全局屏障解除之间崩溃，全局屏障保持 `DENY`（Fail-Closed），恢复仅重放剩余幂等门释放并在五域齐备后原子解除全局屏障。
+- **严格 `READY` 序与全局原子可见性**：持久化 `READY` + Witness seal 必须严格**先于**任何 `release_restore_gate` 指令完成读回；且在**全部 5 份**参与者门释放回执持久化读回并由线性化屏障权威提交原子 CAS（`barrier_epoch + 1`）翻转单一全局准入屏障（`DENY -> OPEN`，条件绑定 `(CoordinatorEpoch, READY, Witness seal, 全部 5 份释放回执, RestoreId, state_digest)`）前，外部读写/查询必须持续保持拒绝（任一参与者单独释放或陈旧缓存 `OPEN` 绝不得提前暴露局部跨域状态）。若在 `READY`、部分门释放与屏障 CAS 之间崩溃，全局屏障保持 `DENY`（Fail-Closed），恢复仅重放剩余幂等门释放并在五域齐备后执行原子 CAS。
 
 ## 6. 五域专属门禁增量要求（D1–D5）
 
@@ -229,9 +230,9 @@ trait AntiRollbackWitness: Send + Sync {
 | `R-04` / `R-05` | 阶段 2 暂存期间（`R-04`）或协调器落盘 stage 回执前（`R-05`）崩溃 | 幂等清理/复用私有暂存且零可见性（`R-04`）；`resolve_restore` 恢复精确回执（`R-05`） |
 | `R-06` / `R-07` | 阶段 3 重放期间（`R-06`）或对账回执后进入阶段 4 前（`R-07`）崩溃 | 幂等重放权威投影并拒绝回退（`R-06`）；核验水位并仅从阶段 4 继续（`R-07`） |
 | `R-08` / `R-09` | 阶段 4 Witness seal 后写 commit-prepared 前（`R-08`）或持久化 `COMMIT` 后激活前（`R-09`）崩溃 | 核验精确 Witness tuple 且不生成冲突 seal（`R-08`）；仅前滚，禁止中止（`R-09`） |
-| `R-10` / `R-11` / `R-12` | 激活 1–4 域后（`R-10`）、5 域激活后写 `READY` 前（`R-11`）或写 `READY` 后门全开前（`R-12`）崩溃 | 第 5 域激活与 `READY` 前保持全门关闭（`R-10`）；读回并幂等发布 `READY`（`R-11`）；拒绝过期释放并收敛至已提交摘要（`R-12`） |
+| `R-10` / `R-11` / `R-12` | 激活 1–4 域后（`R-10`）、5 域激活后写 `READY` 前（`R-11`）或写 `READY` 后部分门释放/原子 `DENY -> OPEN` 屏障 CAS 前（`R-12`）崩溃 | 第 5 域激活与 `READY` 前保持全门关闭（`R-10`）；读回并幂等发布 `READY`（`R-11`）；屏障维持 `DENY`，拒绝过期释放/CAS，重放余门释放后执行原子 CAS（`R-12`） |
 
-### 9.2 域级负向（`D-01`–`D-10`）与 Witness 攻击（`W-01`–`W-12`）向量
+### 9.2 域级负向（`D-01`–`D-11`）与 Witness 攻击（`W-01`–`W-12`）向量
 
 | ID | 攻击 / 故障 | 必需 Fail-Closed 拒绝 |
 |---|---|---|
@@ -239,6 +240,7 @@ trait AntiRollbackWitness: Send + Sync {
 | `D-04` / `D-05` / `D-06` | 恢复期间 D1.b `commit_version`（`D-04`）或 `load_version`/`load_latest_head`（`D-05`）；历史 `context_forget_fences` 冲突（`D-06`） | 提交/读取前拒绝（`D-04`/`D-05`）；统一 D 投影胜出，历史状态不得降围栏（`D-06`） |
 | `D-07` / `D-08` / `D-09` | D4 空/未绑定投影（`D-07`）；D2 含已遗忘行重建（`D-08`）；D1 候选低于 Witness/权威水位（`D-09`） | 校验失败（`D-07`）；排除遗忘行并保持 fenced（`D-08`）；拒绝候选并记录回滚（`D-09`） |
 | `D-10` | 门关闭/过期/低于水位时 D5 读取、导出、投递或激活 | 访问载体前拒绝；绝不暴露旧或已遗忘外部制品 |
+| `D-11` | Phase 2+ 分库部署下，某域读取陈旧缓存/异步副本 `OPEN`、失配 `barrier_epoch`，或网络分区致屏障权威不可达 | 在最终可见性边界 Fail-Closed 维持 `DENY`（`DEGRADED_FENCED`）；零部分跨域可见 |
 | `W-01` / `W-02` / `W-03` | 有效认证的旧库+旧本地 anchor（`W-01`）；重放旧签名证明（`W-02`）；同 tuple 异 `state_digest`（`W-03`） | `ABORTED_ROLLBACK_DETECTED`；保持全门关闭 |
 | `W-04` / `W-05` / `W-06` | 云 Witness 断网（`W-04`）；时钟偏差 `> 2s` 或 Lease 过期（`W-05`）；TPM NV 清除/失去 attestation（`W-06`） | `DEGRADED_FENCED` + 同身份重试（`W-04`）；拒绝 Lease/激活（`W-05`）；配置不可用且禁从备份冷启（`W-06`） |
 | `W-07` / `W-08` | Witness 密钥轮换（`W-07`）；Forget 或任一恢复阶段提交过期 `CoordinatorEpoch`（`W-08`） | 保留旧版本校验并拒绝已撤销根（`W-07`）；`STALE_COORDINATOR` 且零修改/释放（`W-08`） |
