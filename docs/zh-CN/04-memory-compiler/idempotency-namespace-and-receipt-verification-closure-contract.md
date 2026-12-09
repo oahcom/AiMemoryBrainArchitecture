@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执验证闭环契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 44cbe8f10226d5da1e35be3ad5de52248f036bc6
+- Source revision: 95e2c49db9e77ff14fe6c4616db67af59da1103b
 
 
 - 契约 ID：H-IDEMPOTENCY-SSOT-001；版本：1.0.0。
@@ -95,6 +95,13 @@ Layer-04 不复制、不拥有、不选择也不修订 Layer-09 密码策略、�
 4. 已注册 `key_profile` MUST 标识生成器/安全配置及其版本。验证方无法仅凭任意调用方字符串的外观推断熵；若生成配置或其来源不可信，必须拒绝，不能把长度当作证明。
 5. 长度、字符集、编码或不可信生成配置不合格时返回 `IDEMPOTENCY_KEY_INVALID`。
 6. 非法 key MUST 按收到的原始字节拒绝。禁止静默截断、填充、归一化、去空白、大小写转换或替换字符。
+
+### 3.1 16–21 字节历史 Key 兼容性与迁移边界
+
+1. **入口 Fail-Closed 拒绝：** 任何携带 16–21 字节 caller key 的新请求（包括依据早期草案 16–128 字节下界实现的调用方）MUST 在阶段 2 以 `IDEMPOTENCY_KEY_INVALID` 失败闭锁拒绝，且保证 Ledger 写入为零。
+2. **禁止静默放行：** 实现 MUST NOT 通过兼容开关静默放行、填充或重编码长度不足 22 字节的新请求；在 65 字符集 `[A-Za-z0-9._-]` 下，不足 22 字节在数学上无法承载至少 128 bits 熵（$\lceil 128 / \log_2(65) \rceil = 22$）。
+3. **调用方迁移要求：** 此前生成 16–21 字节 Key 的调用方 MUST 升级至已注册的 CSPRNG `key_profile`，在发起新操作前改为生成 22–128 字节、至少 128 bits 生成熵的 ASCII Key。
+4. **历史持久化回执（只读/隔离边界）：** 若既有存储在本契约生效前已持久化记录了 16–21 字节旧长度的历史回执，这些记录 MUST 严格保持只读并与在线阶段 2 准入路径隔离。它们仅可被用于审计、对账、保留期到期判定或 Forget tombstone 强制执行，MUST NOT 被修改、延续、重新准入为新在线操作，或用于放宽阶段 2 入口校验。
 
 ## 4. 强制串行验证顺序
 

@@ -93,6 +93,13 @@ The tuple is the only namespace identity used for lookup, uniqueness, receipt bi
 5. Invalid length, alphabet, encoding, or untrusted generation profile returns `IDEMPOTENCY_KEY_INVALID`.
 6. Invalid keys MUST be rejected exactly as received. Silent truncation, padding, normalization, whitespace trimming, case conversion, or replacement characters are forbidden.
 
+### 3.1 Legacy 16–21 byte key compatibility and migration boundary
+
+1. **Ingress Fail-Closed rejection:** Any new request presenting a 16–21 byte caller key (including callers built against earlier draft 16–128 byte bounds) MUST be rejected Fail-Closed at Stage 2 with `IDEMPOTENCY_KEY_INVALID` and zero ledger writes.
+2. **No silent admission:** Implementations MUST NOT silently admit, accept under a compatibility bypass, pad, or re-encode new requests whose caller key is shorter than 22 bytes, because a 65-character `[A-Za-z0-9._-]` key under 22 bytes cannot carry at least 128 bits of entropy ($\lceil 128 / \log_2(65) \rceil = 22$).
+3. **Caller migration requirement:** Callers that previously generated 16–21 byte keys MUST upgrade to a registered CSPRNG `key_profile` emitting 22–128 byte ASCII keys with at least 128 bits of generation entropy before submitting new operations.
+4. **Historical persisted receipts (read-only isolation boundary):** If an existing store already contains persisted historical receipts recorded with legacy 16–21 byte keys prior to adopting this contract, those records MUST remain strictly read-only and isolated from live Stage 2 admission. They MAY be read for audit, reconciliation, retention expiry, or Forget tombstone enforcement, but MUST NOT be mutated, extended, re-admitted as new live operations, or used to weaken Stage 2 ingress validation.
+
 ## 4. Mandatory serial validation order
 
 The following four stages MUST execute serially in this exact order. No stage may be speculatively bypassed or reordered. Stages 1–3 MUST complete before any idempotency-ledger read or write. Any failure in stages 1–3 guarantees **zero ledger state writes**.
