@@ -50,7 +50,7 @@ document_metadata:
 # 统一 Forget、RESTORE_FENCED 与独立防回滚 Witness 契约
 
 - 源规范：[规范性英文源文件](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：895b2be04162cd1aadb6381e4ce9928a6de7e97c
+- 源版本：da4bb113791de4355ec03f44f5ffdb9e0e842521
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 适用范围：纯架构收敛；不声明任何运行时实现符合性。
@@ -77,17 +77,17 @@ document_metadata:
 - **Witness tuple**：`(tenant_scope, witness_epoch, fence_generation, state_digest)`。第一项是命名空间；两个数值 epoch 在该租户范围内单调递增；摘要承诺该数值对对应的完整规范状态。
 - **隐藏（Hidden）**：所有普通读取、搜索、导出、缓存、快照、投递和派生发布路径均不可访问。
 
-`DomainId` 是封闭枚举，且恰好包含：`primary_sqlite`、`fts5`、`vector_index`、`event_store`、`context_version_store`。每个注册项的 `required = 1`。部署在接受 Forget 或 Restore 前，必须为每个必需 DomainId 注册且仅注册一个权威参与者。缺少注册、同一域存在多个权威注册或出现未知 DomainId，均禁止接纳请求。可存在可选观察者，但不能代替必需注册。
+`DomainId` 是封闭枚举，且恰好包含五个必需值：`primary_sqlite`（D1）、`fts5`（D2）、`vector_index`（D3）、`event_store`（D4）和 `external_carrier`（D5）。这五个注册项均为 `required = 1`；部署在接受 Forget 或 Restore 前，必须为每个域注册且仅注册一个权威参与者。`context_version_store` 是 D1 `primary_sqlite` 内的逻辑子表面 **D1.b**，不是第六个/顶层 DomainId，也不是独立必需注册。其记录、head 和 pinned-truth 引用由 D1 的参与者回执、围栏、持久化和恢复门统一覆盖。缺少注册、同一域存在多个权威注册或出现未知 DomainId，均禁止接纳请求。可存在可选观察者，但不能代替必需注册。
 
 ## 3. memory-storage 中的后端无关参与者 Port
 
 ### 3.1 放置位置与依赖方向
 
-抽象契约 `ForgetParticipant` 和 `RestoreParticipant` 必须定义在后端无关的 `memory-storage` crate（L1），与存储能力契约并列。它们只能依赖更低层领域类型和后端无关契约类型。不得导入 `memory-storage-sqlite`、`memory-event-store-sqlite`、rusqlite、SQLite schema 或适配器专属错误类型。
+本节的抽象契约 `ForgetParticipant` 和 `RestoreParticipant` 是**规范性目标契约抽象**，并不声称仓库中已存在同名 Rust trait。其预期放置位置是后端无关的 `memory-storage` 边界；实施前必须依据仓库当前 crate 分层规范再次核实。它们只能依赖更低层领域类型和后端无关契约类型，不得导入 `memory-storage-sqlite`、`memory-event-store-sqlite`、rusqlite、SQLite schema 或适配器专属错误类型。
 
-SQLite 实现位于对应适配器 crate（按仓库分层图属于 L2/L3），并向下依赖 `memory-storage`。这保持 `DEP-UP-02`、`DEP-UP-03`、`DEP-PORT-01` 和 `DEP-PORT-02`：抽象到适配器的依赖边被禁止；适配器到抽象的依赖边允许。尤其是 `memory-storage` 不得依赖 `memory-storage-sqlite`；`memory-event-store` 不得依赖 `memory-event-store-sqlite`；L2/L3 适配器不得依赖 L4 应用 crate。
+预期实现方向是具体适配器向下依赖后端无关存储边界；精确的 L1/L2/L3 标签和依赖规则标识必须以实施时仓库当前分层规范为准。早期草案中的 `DEP-UP-02`、`DEP-UP-03`、`DEP-PORT-01` 和 `DEP-PORT-02` 在此不再被宣称为已核实的仓库规则标识。架构约束本身仍具规范性：禁止抽象到适配器的依赖边，允许适配器到抽象的依赖边。尤其是 `memory-storage` 不得依赖 `memory-storage-sqlite`；`memory-event-store` 不得依赖 `memory-event-store-sqlite`；适配器 crate 不得依赖应用 crate。
 
-现有具体名称 `ForgetStorageParticipant` 和 `RestoreReconciliationParticipant` 属于旧实现层名称，不是新的公共架构权威。其语义应提升到两个后端无关 Port，不得保留向下依赖。
+名称 `ForgetStorageParticipant` 和 `RestoreReconciliationParticipant` 是本契约引用的历史/示意标签，并非在已检查源码树中核实存在的 Rust 符号，也不是新的公共架构权威。其预期语义应提升到两个后端无关 Port，不得保留向下依赖；本文件不声称相关实现已经存在。
 
 ### 3.2 ForgetParticipant 契约
 
@@ -174,24 +174,24 @@ trait RestoreParticipant: Send + Sync {
 
 | DomainId | 必需职责 | Forget 执行与恢复门控 |
 |---|---|---|
-| `primary_sqlite` | 主记录、版本、指针及持久化操作账本 | 受保护读写前安装权威围栏；应用精确抑制/清除投影 |
-| `fts5` | 全文派生索引及行/文档映射 | 删除或抑制受影响行；阻止重建/重放重新引入被围栏来源 |
-| `vector_index` | embedding、向量文档和 watermark/投影状态 | 抑制/删除受影响向量；`restore_gate_state` 必须同时门控 `begin_write` 和 `search` |
-| `event_store` | 已接收事件 payload 和权威 Forget 投影 | 将现有 `authoritative_forget_projections`、`authoritative_target_fences` 与协调器操作/围栏身份统一 |
-| `context_version_store` | 不可变 Context 版本、head 和 pinned-truth 引用 | 以统一恢复门控围栏投影取代孤立的 `context_forget_fences` 权威；门控提交和读取 |
+| `primary_sqlite`（D1，包含 D1.b） | 主记录、版本、指针、持久化操作账本，以及 Context Version Store 逻辑子表面 | 受保护读写前安装权威围栏；应用精确抑制/清除投影；D1.b 的 Context 版本、head 和 pinned-truth 引用由同一 D1 参与者及回执覆盖 |
+| `fts5`（D2） | 全文派生索引及行/文档映射 | 删除或抑制受影响行；阻止重建/重放重新引入被围栏来源 |
+| `vector_index`（D3） | embedding、向量文档和 watermark/投影状态 | 抑制/删除受影响向量；`restore_gate_state` 必须同时门控 `begin_write` 和 `search` |
+| `event_store`（D4） | 已接收事件 payload 和权威 Forget 投影 | 将现有 `authoritative_forget_projections`、`authoritative_target_fences` 与协调器操作/围栏身份统一 |
+| `external_carrier`（D5） | 外部 artifact、备份和 carrier 引用/对象 | 在任何 carrier 读取/导出/恢复前应用相同 Forget 可见性围栏；阻止孤儿或陈旧 carrier 内容变为可见；幂等协调和清扫物理 artifact，且不得将 carrier 存在视为权威 |
 
-即使两个域由同一个物理 SQLite 文件承载，五个域仍是独立的持久化参与者。共享文件不免除各 DomainId 的回执、验证和协调器成员资格。如果一个物理事务覆盖多个域，每个域仍须生成绑定同一事务身份和摘要的回执。
+五个必需参与者分别是 D1 `primary_sqlite`、D2 `fts5`、D3 `vector_index`、D4 `event_store` 和 D5 `external_carrier`。D1.b `context_version_store` 是 D1 内的逻辑子表面，由 D1 的单一参与者注册/回执覆盖，不得计作独立顶层域。即使多个域由同一物理 SQLite 文件承载，也不免除每个必需 DomainId 的回执、验证和协调器成员资格。如果一个物理事务覆盖多个域，每个必需域仍须生成绑定同一事务身份和摘要的回执。所有多域操作必须严格按冻结的全局锁顺序 `D4 -> D1 -> D2 -> D3 -> D5` 获取锁；不得反向获取或改变顺序。
 
 ### 4.2 Forget 顺序与完成条件
 
-1. 认证发行方并验证规范 Forget 请求。接纳前解析五个必需注册。
+1. 认证发行方并验证规范 Forget 请求。接纳前解析 D1–D5 五个必需注册（D1.b 包含在 D1 内）。
 2. 逻辑权威将 Forget 围栏安装与 producer/dependency 接纳、最终发布串行化。它签发单调围栏代次、目标集合摘要和适用游标。Storage 不签发这些事实。
 3. 协调器持久化操作意图和幂等身份，然后向五域分发 `prepare_forget`。
 4. 每个参与者持久化受影响读写围栏并返回准备回执。五份回执必须绑定同一租户、操作、目标摘要和围栏代次，协调器才可提交 Forget 投影。
 5. 协调器持久化提交决策，再对每个参与者调用 `commit_forget`，并使用原令牌解析不确定结果。
 6. 仅当五个终态回执均持久化并读回时，Forget 才在物理层完成。逻辑/全局 Forget 完成仍由拥有完整策略/屏障契约的权威负责。
 
-操作线性化点是权威围栏安装决策，而非第一次本地删除。在该逻辑操作线性化之前，协调器必须先建立持久化、权威的全局接纳拒绝状态。`primary_sqlite`、`fts5`、`vector_index`、`event_store` 和 `context_version_store` 中每一条受保护读取、写入、搜索和发布路径，都必须在返回结果或提交/发布副作用之前，于最终可见性边界检查同一个权威屏障；仅在接纳时检查是不充分的。所有五个参与者本地可见性/恢复门安装期间，全局屏障必须持续有效。只有五份持久化参与者回执及所需的独立 Witness 证据均已验证后，才可释放屏障或在恢复后重新开放接纳。若任一参与者未确认门控关闭，协调器必须进入 `DEGRADED_FENCED`，使用同一操作身份进行有界重试，随后要求操作员介入；超时、部分确认或结果未知时绝不得释放全局屏障。该决策生效后，所有受影响域立即拒绝受保护读取和发布，包括陈旧缓存/索引结果。物理清除可以在可见性已封锁后继续幂等执行；清除延迟绝不能重新开放可见性。
+操作线性化点是权威围栏安装决策，而非第一次本地删除。在该逻辑操作线性化之前，协调器必须先建立持久化、权威的全局接纳拒绝状态。`primary_sqlite`（包括 D1.b）、`fts5`、`vector_index`、`event_store` 和 `external_carrier` 中每一条受保护读取、写入、搜索和发布路径，都必须在返回结果或提交/发布副作用之前，于最终可见性边界检查同一个权威屏障；仅在接纳时检查是不充分的。所有五个参与者本地可见性/恢复门安装期间，全局屏障必须持续有效。只有五份持久化参与者回执及所需的独立 Witness 证据均已验证后，才可释放屏障或在恢复后重新开放接纳。若任一参与者未确认门控关闭，协调器必须进入 `DEGRADED_FENCED`，使用同一操作身份进行有界重试，随后要求操作员介入；超时、部分确认或结果未知时绝不得释放全局屏障。该决策生效后，所有受影响域立即拒绝受保护读取和发布，包括陈旧缓存/索引结果。物理清除可以在可见性已封锁后继续幂等执行；清除延迟绝不能重新开放可见性。
 
 持久化协调器决策之前，只有在能证明权威围栏决策未提交，且每个已准备参与者均已持久化回滚或仍被围栏保护等待解析时，才可中止。提交决策之后只能向前完成。参与者不得自行选择提交或中止。
 
@@ -213,7 +213,7 @@ trait RestoreParticipant: Send + Sync {
 | 4. 提交准备 | 阶段 3 完成；五组回执已验证；Witness tuple 单调；协调器未过期 | 持久化唯一协调器 COMMIT 决策；在独立 Witness 密封 commit-intent tuple；门仍关闭时向参与者发出幂等 commit-prepared 命令 | 持久化协调器决策、Witness seal 和五份 commit-prepared 回执均读回，并绑定相同 RestoreId、协调器 epoch 和状态摘要 |
 | 5. 激活与释放 | 阶段 4 完成；Witness 验证已提交 tuple；无回退/fork；五域均可激活 | 激活每个参与者的精确暂存映像；持久化激活回执；只有五域激活均持久化后才发布 READY 并释放围栏 | 五份激活回执和最终 READY 记录均持久化且通过 Witness 验证；门只接受已提交 epoch 和摘要 |
 
-上述编号是规范性的五阶段协议。`RESTORE_FENCED` 是关闭门控的总状态，不是额外阶段。
+上述编号是规范性的五阶段协议。`RESTORE_FENCED` 是关闭门控的总状态，不是额外阶段。Forget、Restore、协调、激活和 carrier 清理中的所有多域锁获取都必须遵守唯一冻结顺序 `D4 -> D1 -> D2 -> D3 -> D5`；D1.b 仅作为 D1 的一部分获取。实现不得反向获取这些锁，也不得为 D1.b 引入独立锁级别。
 
 ### 5.2 状态转换矩阵
 
@@ -225,13 +225,15 @@ trait RestoreParticipant: Send + Sync {
 | PHASE_2_STAGE_VALIDATE | 权威协调完成 | PHASE_3_RECONCILE | 记录精确 applied watermark |
 | PHASE_3_RECONCILE | 五份协调回执均已验证；权威 high-water 满足要求；协调器与 Witness 前提有效 | PHASE_4_COMMIT_PREPARED | 持久化 COMMIT 决策；禁止回滚决策 |
 | PHASE_4_COMMIT_PREPARED | 持久化 `COMMIT` 决策已写入；Witness commit-intent seal 已验证；五份 `commit_prepared_restore` 回执均已读回 | PHASE_5_ACTIVATE | 仅向前完成；保留全部门控 |
-| PHASE_5_ACTIVATE | 五份 `activate_restore` 回执均已持久化；最终 Witness 验证成功；持久化 `READY` 记录已写入；五个恢复门均通过 `release_restore_gate` 或经验证的持久化 `READY` 观察协议释放 | READY | 仅暴露已提交的 RestoreId、协调器 epoch 和状态摘要 |
+| PHASE_5_ACTIVATE | 五份 `activate_restore` 回执均已持久化；最终 Witness 验证成功；持久化 `READY` 转换记录及其 Witness seal 已持久化并读回；仅在此之后才通过 `release_restore_gate` 或经验证的持久化 `READY` 观察协议释放五个恢复门 | READY | 仅在上述持久化顺序点之后暴露已提交的 RestoreId、协调器 epoch 和状态摘要 |
 | 任一非终态阶段 | 瞬时参与者/Witness 故障或 ACK 未解析 | DEGRADED_FENCED | 保留全部门控并复用同一 RestoreId 恢复 |
 | 任一阶段 | Witness 回滚、fork、签名无效、摘要不匹配或权威回退 | ABORTED_ROLLBACK_DETECTED | 隔离、拒绝读写、保留取证证据 |
 | DEGRADED_FENCED | 在新协调器 epoch 下重新证明同一 RestoreId 的全部条件 | 精确中断阶段 | 幂等恢复，不得跳阶段 |
 | 持久化 COMMIT 前的任一阶段 | 已证明安全中止且所有参与者确认隐藏/回滚 | IDLE 或保持 fenced 的恢复态 | 仅在有证明后清理暂存，保留原映像 |
 | 阶段 4 或 5 且 COMMIT 已持久化 | 重启或 ACK 丢失 | 同阶段或 PHASE_5_ACTIVATE | 只能向前完成，绝不撤销已提交恢复 |
 | READY | 接纳后续恢复 | RESTORE_FENCED | 替换活动映像前先关闭门 |
+
+持久化 `READY` 转换记录及绑定该精确 READY 状态的 Witness seal，必须先完整持久化并成功读回，严格早于协调器释放任何接纳门、发送任何门释放命令，或向读者/写者暴露终态 `READY`。门释放是之后单独确认的动作；仅尝试写入 `READY` 记录或尚未确认的 Witness seal 均不充分。若在 READY 持久化与门释放之间崩溃，门必须保持关闭；恢复时仅在验证持久化记录和 seal 后幂等重试释放。
 
 任何转换都不得跳阶段、降低 epoch、推断缺失回执或根据时间推断成功。超时只会改变认知为 unknown，不改变持久化决策。
 
@@ -289,7 +291,7 @@ FTS5 是派生投影，不是权威。其恢复映像必须针对精确主库快
 
 两个数值字段在租户命名空间内均为无符号单调计数器。新 tuple 的 `witness_epoch` 必须更大；其 `fence_generation` 必须大于或等于最后接受的代次。相同数值对只有在摘要和操作身份完全相同、属于精确幂等重放时才接受。较低 epoch/代次、相同数值对但摘要改变、分叉、nonce 重复但 payload 改变或认证无效，均属于回滚/重放/fork 证据，必须 fail-closed。
 
-摘要是具有域分离的哈希，覆盖规范租户范围、操作类型和 ID、RestoreId、协调器 epoch、五个 DomainId 及其回执摘要、源快照清单、权威 high-water、围栏代次、权限 epoch、阶段、先前 Witness tuple 和规范状态根。不得从参与者数据库复制 tuple 并冒充 Witness 响应。
+摘要是具有域分离的哈希，覆盖规范租户范围、操作类型和 ID、RestoreId、协调器 epoch、D1–D5 五个必需 DomainId 及其回执摘要、源快照清单、权威 high-water、围栏代次、权限 epoch、阶段、先前 Witness tuple 和规范状态根。每个 Witness `seal` 与 `verify` proof 除上述字段外，还必须以密码学方式绑定精确 tuple：`(d_authority_ledger_id, namespace_or_partition_id, d_checkpoint_id, d_checkpoint_digest, witness_profile_id)`。其中 `d_authority_ledger_id` 标识 D 权威账本；`namespace_or_partition_id` 标识精确命名空间/分区；`d_checkpoint_id` 与 `d_checkpoint_digest` 标识精确且经过认证的 D checkpoint；`witness_profile_id` 标识 LocalHardwareWitness 或 CloudExternalWitness 信任配置。该 tuple 的规范编码必须纳入 proof 签名/MAC，并针对独立获取的当前 Witness high-water 验证。即使替代 proof 的签名/MAC 本身有效，跨账本、跨分区、跨 checkpoint、摘要变更或跨 profile 替换仍必须拒绝。不得从参与者数据库复制 tuple 并冒充 Witness 响应。
 
 ### 7.2 抽象 Port
 
@@ -304,7 +306,7 @@ trait AntiRollbackWitness: Send + Sync {
 }
 ```
 
-`seal` 认证调用者身份，在租户命名空间内执行单调性约束，持久化推进 Witness epoch，并返回绑定精确 tuple 和摘要的认证证明。`verify` 根据 Witness 当前 high-water 验证签名/MAC、信任根身份、租户范围、nonce、epoch、代次和摘要。两种操作对相同请求身份/摘要均须幂等。Witness API 不得支持递减、重置、从备份恢复或由调用方选择较低 epoch。
+`seal` 认证调用者身份，在租户命名空间内执行单调性约束，持久化推进 Witness epoch，并返回绑定精确 tuple `(d_authority_ledger_id, namespace_or_partition_id, d_checkpoint_id, d_checkpoint_digest, witness_profile_id)` 和摘要的认证证明。`verify` 根据 Witness 独立获取的当前 high-water 验证签名/MAC、信任根身份、租户范围、nonce、epoch、代次、摘要及 tuple 的每个成员。只有完整请求身份和 tuple/摘要均相同才允许幂等；任何不匹配都是硬性验证失败。Witness API 不得支持递减、重置、从备份恢复或由调用方选择较低 epoch。
 
 Witness proof 必须使用规范字节进行签名或 MAC，并包含算法/密钥 ID 和密钥版本。密钥轮换必须单调，且对所有未过期证明保留验证能力。秘密密钥不得进入参与者回执、日志或诊断信息。
 
@@ -313,6 +315,8 @@ Witness proof 必须使用规范字节进行签名或 MAC，并包含算法/密�
 本地配置使用具有单调计数器语义和认证策略的 TPM 2.0 NV index，或等价的隔离硬件保护单调介质。NV counter 增量是持久化线性化点。TPM endorsement/attestation 身份及策略将 Witness 绑定到指定机器/租户范围；在支持时，密封密钥不可导出。
 
 OS Keychain 或 Secure Enclave 只有在与硬件保护单调计数器或等价防回滚原语配合时，才可保存 Witness 签名密钥。普通文件、软件 Keychain 数据库、软件加密磁盘映像或与恢复数据库并置的计数器都不是独立 Witness。若硬件单调状态不可用、被重置、清除、替换或无法证明 attestation，则该配置不可用，所有相关范围保持 fenced。迁移到替代设备必须通过独立认证的交接证明严格更新的 tuple；复制密钥文件不构成迁移。
+
+任何无法实时连接 CloudExternalWitness 的时段，都必须签发明确且经过认证的离线同步 lease，并受已配置的正有限值 `max_offline_witness_sync_lease_ms` 限制。Lease 绑定精确账本/命名空间/checkpoint/profile tuple、设备 attestation 身份及最后一次持久化确认的 Witness high-water；不得使用协调器墙上时钟续租或延长。用于测量 lease 时长的本地单调时钟必须不可回滚，并在挂起/恢复及重启后保持连续，且连续性可由硬件保护的单调来源验证。若 lease 过期、其上限缺失/无效，或重启后无法验证单调时钟连续性，离线协调必须 fail-closed：受影响范围保持 `DEGRADED_FENCED`/`QUARANTINED`，拒绝受保护读取、写入、发布、恢复激活和 carrier 投递，并要求先在线完成 Witness reconciliation 才能释放。禁止回退到墙上时钟或重置 lease。
 
 ### 7.4 CloudExternalWitness 配置
 
@@ -329,6 +333,8 @@ Quorum 契约为规范性要求：
 
 规范时间边界：
 
+- `max_offline_witness_sync_lease_ms` 必须是显式配置的正有限整数离线 Witness 同步租期上限；缺失、零、负数、格式错误或无界值都会禁用离线操作并 fail-closed。每个签发的 lease 从其经过认证的单调起点算起，不得晚于该配置上限到期。
+- 用于计算 lease 时长的单调时钟必须不可回滚，并在重启后保持连续；若重启后无法 attestation 证明连续性，则 lease 不可验证，任何受保护操作或激活前都必须在线完成 Witness reconciliation。
 - Witness RPC deadline 最长 5 秒；超时属于 `WITNESS_UNAVAILABLE`，不是 seal 成功或拒绝。
 - Lease 最长 30 秒，并须在剩余有效期降至“最大时钟偏差上限的 2 倍加一个 RPC deadline”之前续租。
 - 协调器与 Witness 之间允许的最大时钟偏差为 2 秒。若测量或 attestation 偏差超过此上限，Lease 失效，相关范围保持 fenced。
@@ -416,6 +422,10 @@ Lease 仅授予在当前 Witness epoch 提交操作的临时权力。它不能�
 | W-05 | 超过 2 秒时钟偏差上限或 Lease 过期 | 拒绝 Lease；禁止激活 |
 | W-06 | 清除/重置 TPM NV index 或失去硬件 attestation 身份 | Witness 不可用；不得从备份初始化 |
 | W-07 | 旧 proof 使用期间轮换 Witness key | 使用保留的 key version 验证；拒绝未知或已撤销信任根 |
+| W-08 | 在 Forget 或任一 `RESTORE_FENCED` 阶段中，新 epoch 已持久化接受后仍提交旧 `CoordinatorEpoch` | 以 `STALE_COORDINATOR` 拒绝；不得修改参与者、发布 READY 或释放门；所有受影响门保持关闭 |
+| W-09 | 替换为来自其他 `d_authority_ledger_id`、`namespace_or_partition_id`、`d_checkpoint_id`/digest 或 `witness_profile_id` 的有效签名 Witness proof | 作为 tuple 绑定不匹配拒绝；不得接受跨账本、跨分区、跨 checkpoint 或跨 profile 替换 |
+| W-10 | `LocalHardwareWitness` 在 NV 单调计数器递增后、持久化 ACK 返回前崩溃 | 将结果视为 unknown；读回硬件计数器和精确 seal tuple，并用同一幂等身份解析；绝不递减/重新初始化计数器，也不得从写入尝试推断 ACK；验证前保持 fenced |
+| W-11 | 离线同步 lease 达到 `max_offline_witness_sync_lease_ms`，或重启后无法验证单调时钟连续性 | 拒绝离线协调及所有受影响的受保护操作/激活；保持 `DEGRADED_FENCED`/`QUARANTINED`，直到在线 Witness reconciliation 成功 |
 
 只有当每个必需域和阶段均有持久化证据，且每个负向向量都证明在受保护可见性之前被拒绝时，一致性执行才通过。测试计划或模拟内存回执不属于生产一致性证据。
 
