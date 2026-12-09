@@ -53,7 +53,7 @@ document_metadata:
 - 范围：连接局部准入与 WAL 检查点语义的纯架构契约；不声称实现或运行时符合性。
 - 关联：Issue #3226；全局恢复协调 #3221；Schema 准入 #3225。
 - 源规范：[根目录规范](../../../10-storage-consistency/storage-connection-local-restore-fence-contract.md)
-- 源版本：afb474db11c6a9df0cbf35bada8ad4408a1d312d
+- 源版本：52ff1cdc6b544cecfb172f07b350c0d793f526f8
 - 英文镜像：[Storage Connection-Local RestoreFenced Contract](../../en/10-storage-consistency/storage-connection-local-restore-fence-contract.md)
 
 ## 1. 权威与依赖边界
@@ -106,11 +106,13 @@ D4→D5 仅表示全序的两个端点，不会取代 D1、D2、D3 的中间顺�
 |---|---|---|
 | 交互式读取 | 面向用户的读取及最终可见性检查 | 最短的有界等待 |
 | 业务写入 | 短物理写事务与提交 | 有界；事务内不得等待协调器/网络 |
-| 后台维护/恢复 | 检查点、清理、重放与协调 | 可长于交互预算，但仍受适用 B3 恢复/重试预算约束 |
+| 后台维护/恢复 | 检查点、清理、重放与协调 | 每次尝试的 `busy_timeout` 仍须有界；检查点/维护重试使用单独配置的有限正数 `max_checkpoint_maintenance_retry_duration`。离线/重启恢复就绪由 B5 管辖，不由此检查点预算管辖。 |
 
-配置的 `busy_timeout` 与外层重试预算是两个独立控制。外层预算 MUST 覆盖全部尝试与退避，保持在治理 B3 上限内，并保留原操作身份及安全绑定。超时 MUST NOT 被重新归类为成功。只有可安全幂等重试的暂态竞争结果才允许重试；永久、格式错误、未知或权威相关故障不是竞争重试。
+配置的 `busy_timeout` 是每次尝试的等待控制，与外层检查点/维护重试预算相互独立。`max_checkpoint_maintenance_retry_duration` MUST 显式配置为有限、正数且可解析的毫秒时长。其计时从后台检查点/维护重试操作开始时启动，并覆盖全部尝试及所有退避；缺失、零、负数、非有限、不可解析或无界值 MUST 被拒绝。这是局部检查点/维护上限，不是全局 B 编号预算。B3 专属派生索引追赶，由 Owner F 拥有并 adjudicate；MUST NOT 将 B3 用作 SQLite busy-timeout、WAL 检查点或恢复/重试时长的权威。
 
-全局锁序契约中既有的五秒竞争基线仍是参考基线，不授权超出更严格配置或 B3 限制。本契约不虚构各类别的数值覆盖配置。
+适用离线/重启恢复就绪时，收敛预算另由 B5 管辖：`max_recovery_convergence_duration`，从节点恢复流程开始时计时，并由 Owner A 负责系统级就绪协调；具体规范见[系统权威边界](../../../01-system-architecture/system-boundaries.md)及[存储物理一致性契约 §3.3](../../../10-storage-consistency/storage-physical-consistency-contract.md)。B5 不是单次检查点重试预算，检查点重试预算也不得替代或延长 B5。三个 `busy_timeout` 类别仍彼此独立；每个外层重试均保留原操作身份及安全绑定。超时 MUST NOT 被重新归类为成功。只有可安全幂等重试的暂态竞争结果才允许重试；永久、格式错误、未知或权威相关故障不是竞争重试。
+
+全局锁序契约中既有的五秒竞争基线仍是参考基线，不授权超出更严格的每次尝试配置或有限的检查点/维护重试时长。本契约不虚构各类别的数值覆盖配置。
 
 ## 5. WAL 检查点成功与重试语义
 
