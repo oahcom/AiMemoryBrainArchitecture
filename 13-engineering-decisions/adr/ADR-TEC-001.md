@@ -27,7 +27,7 @@ document_metadata:
 
 ## Context
 
-Phase 1 单机本地优先需要零外部运维、强 ACID 与同库原子 Outbox；Phase 2 多写者云端部署需要成熟 MVCC 与高可用生态。Turso/libSQL 于 2026-10 被 Supabase 收购且其 Rust 重写引擎仍处 beta 阶段，存在演进与稳定性风险。
+Phase 1 单机本地优先需要零外部运维、强 ACID 与同库原子 Outbox；Phase 2 多写者云端部署需要成熟 MVCC 与高可用生态。Turso（公司）于 2026-10-02 被 Supabase 收购；其独立项目包括 libSQL（独立的 SQLite 分支）和 Turso Database（Rust 重写版数据库引擎）。
 
 ## Decision
 
@@ -37,7 +37,7 @@ Phase 1 Local-First 锁定 SQLite WAL + 同库 Transactional Outbox；Phase 2 �
 
 - **已选（Phase 1）**：SQLite WAL + 短物理事务（`BEGIN IMMEDIATE`）+ 同库 Transactional Outbox。
 - **已选（Phase 2）**：PostgreSQL（MVCC + 成熟分区与 HA 生态）。
-- **否决**：Turso/libSQL（收购后路线不确定且 Rust 引擎仍处 beta）；嵌入式 KV 仅存储（缺乏关系约束与事务 Outbox 原子性）。
+- **否决**：libSQL（独立 SQLite 分支）与 Turso Database（独立 Rust 重写引擎，仍处于 pre-1.0；其各项功能具有实验性，尚未达到 1.0 GA），不作为核心依赖；此外，Turso Database 的成熟度与稳定性风险，以及收购后的路线与治理不确定性，均不符合本 ADR 的核心依赖要求；嵌入式 KV 仅存储（缺乏关系约束与事务 Outbox 原子性）。
 
 ## Consequences
 

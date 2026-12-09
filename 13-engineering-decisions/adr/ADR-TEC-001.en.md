@@ -27,7 +27,7 @@ document_metadata:
 
 ## Context
 
-Phase 1 Local-First requires zero-ops ACID with same-DB atomic outbox; Phase 2 multi-writer cloud requires mature MVCC and HA tooling. Turso/libSQL was acquired by Supabase in 2026-10 and its Rust engine remains beta, introducing stability and governance risk.
+Phase 1 Local-First requires zero-ops ACID with same-DB atomic outbox; Phase 2 multi-writer cloud requires mature MVCC and HA tooling. Turso (the company) was acquired by Supabase on 2026-10-02; its distinct projects include libSQL (a separate SQLite fork) and Turso Database (a Rust rewrite of the database engine).
 
 ## Decision
 
@@ -37,7 +37,7 @@ Phase 1 Local-First locks SQLite WAL with same-database Transactional Outbox; Ph
 
 - **Selected (Phase 1):** SQLite WAL with short physical transactions (`BEGIN IMMEDIATE`) and same-DB Transactional Outbox.
 - **Selected (Phase 2):** PostgreSQL (mature MVCC, partitioning, and HA ecosystem).
-- **Rejected:** Turso/libSQL (post-acquisition roadmap uncertainty and beta Rust engine); raw embedded KV stores (lack relational constraints and atomic transactional outbox).
+- **Rejected:** Neither libSQL (the separate SQLite fork) nor Turso Database (the distinct Rust rewrite) is adopted as a core dependency: Turso Database remains pre-1.0, its individual features are experimental, and it has not reached 1.0 GA. Its maturity and stability risks, together with post-acquisition roadmap and governance uncertainty, make it unsuitable as a core dependency; raw embedded KV stores are also rejected (lack relational constraints and atomic transactional outbox).
 
 ## Consequences
 
