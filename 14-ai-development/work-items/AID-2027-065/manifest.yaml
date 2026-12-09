@@ -116,6 +116,8 @@ documentation:
     relationship: reference
   - path: "reviews/architecture-breakthrough/memory-operating-system/resource-manager-contract.md"
     relationship: reference
+  - path: "reviews/architecture-breakthrough/memory-operating-system/resource-manager-contract.zh-CN.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-065/manifest.yaml"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
