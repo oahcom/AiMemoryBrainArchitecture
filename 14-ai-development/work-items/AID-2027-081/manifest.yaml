@@ -85,7 +85,7 @@ session_evidence:
     executed_prompt_bytes: 986
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_reference_note: "Dedicated Worker ChatGPT Session Ops UUID (6b18f64a-9aa0-83ee-8e42-f59abdae77c9) strictly separated from all independent reviewer sessions."
+    session_reference_note: "Task-supplied Worker session reference (6b18f64a-9aa0-83ee-8e42-f59abdae77c9) recorded verbatim; platform ownership unverified (SESSION_OWNERSHIP_UNKNOWN); reviewer separation governed by AIMBA_REVIEW_EVIDENCE."
     session_evidence_ref: "14-ai-development/work-items/AID-2027-081/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-081/prompt-v1.md"
 prompt_sha256: "3e24135df5ebdfe2777f2c3ba187eb4b86d8ce8c12f05e8261eb78db3f2cd0a9"
