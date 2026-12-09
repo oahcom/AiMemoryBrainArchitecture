@@ -7,23 +7,24 @@ document_metadata:
     approval:
       decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-09"
+      decision_date: "2026-12-02"
       approved_version:
         scheme: "content-hash"
-        value: "2c2b920d21a19ad5dabb6b89f3c7167a8e0b7748d9b7661ddd9b6f0dbbcaee3c"
+        value: "5d44c243eaf20a508bad366b243eaede8016a3a7966f7c8b2a326ea51b33bff7"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
-        - "Issue #3144 acceptance criterion 3: freeze the KV-Cache stable-prefix layout and prohibit sliding-window head truncation"
-        - "PR #3242 delegated approval of the document-level specification and its explicitly classified DECIDED/CANDIDATE boundaries, 2026-12-09"
+        - "Owner stage/degradation direction, 2026-12-01"
+        - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
+        - "Issue #3144 acceptance criterion 3 is requirement provenance, not approval evidence for the current version"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "The stable-prefix contract is approved as normative documentation; runtime implementation and provider-specific defenses remain unverified."
+      last_verification_note: "The 2026-12-02 Owner C/G/H design-direction approval covers approved invariants only; the current full-document revision is pending independent reapproval; runtime implementation and provider-specific defenses remain unverified."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -50,7 +51,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../07-agent-integration/context-staging-and-cache-policy.md)
-- Source revision: 0391bc1e895d80e2da0b6d236554998625c28a62
+- Source revision: 51424e3bdbdee92e84f87fc039eb252c72c62cce
 - Chinese counterpart: [上下文分级退化与缓存策略档位](../../zh-CN/07-agent-integration/context-staging-and-cache-policy.md)
 <!-- bilingual-pair: ../../zh-CN/07-agent-integration/context-staging-and-cache-policy.md -->
 

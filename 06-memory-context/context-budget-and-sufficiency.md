@@ -132,7 +132,7 @@ Measure token/byte/count utilization, stage latency, coverage by dimension, omit
 - **DECIDED:** vector budgets and multi-dimensional sufficiency; hard constraints precede ranking.
 - **CANDIDATE:** marginal coverage optimization and tier reserves.
 - **TO_VALIDATE:** weights, thresholds, tokenizer variance, compaction fidelity and latency.
-- **OPEN:** task requirement schema with F/C; rendering/token accounting with H.
+- **DECIDED:** the shared typed `TaskRequirementProfile` schema (`aimba/task-requirement-profile/v1`) is normatively specified in §10.1. **OPEN:** implementation integration with F/C; rendering/token accounting with H.
 
 
 ## 9. Phase 3.5 candidate integrity, typed freshness and producer constraints

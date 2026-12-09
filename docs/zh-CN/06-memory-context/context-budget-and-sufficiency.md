@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: null
 ---
 
-<!-- source-revision: 5ba80631f5d835a42adf7d18a7438ba46f02c015 -->
+<!-- source-revision: b0af4798c20ea1069d0e18dda4b8b017ed9f12b4 -->
 <!-- bilingual-pair: ../../en/06-memory-context/context-budget-and-sufficiency.md -->
 
 # 上下文预算与充分性
@@ -136,7 +136,7 @@ Planner 声明任务特定的需求配置并评估以下 10 项维度：
 - **DECIDED：** 向量预算与多维充分性；硬约束优先于排序。
 - **CANDIDATE：** 边际覆盖优化与分层预留。
 - **TO_VALIDATE：** 权重、阈值、分词器方差、压缩保真度与延迟。
-- **OPEN：** 与 F/C 对齐的任务需求模式；与 H 对齐的渲染/Token 记账。
+- **DECIDED：** 共享类型化 `TaskRequirementProfile` 模式（`aimba/task-requirement-profile/v1`）已在 §10.1 中作规范性定义。**OPEN：** 与 F/C 的实现集成；与 H 对齐的渲染/Token 记账。
 
 ## 9. Phase 3.5 候选完整性、类型化新鲜度与生产者约束
 

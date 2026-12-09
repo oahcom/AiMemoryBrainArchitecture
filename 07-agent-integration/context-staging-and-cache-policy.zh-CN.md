@@ -7,23 +7,24 @@ document_metadata:
     approval:
       decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-09"
+      decision_date: "2026-12-02"
       approved_version:
         scheme: "content-hash"
-        value: "9f4e4383ec81cab116669e5c9fe9216dd2f23e505ca0f1b67684462ddc35b301"
+        value: "4c64bc07cbc60c46ac49ed84256101d4c891c423122842a0da35cc61f1f0cd77"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
-        - "Issue #3144 验收标准 3：冻结 KV-Cache 稳定前缀布局并禁止滑动窗口式头部截断"
-        - "PR #3242 delegated approval：2026-12-09，对本文明确区分的 DECIDED/CANDIDATE 文档内容作出授权批准"
+        - "Owner 阶段/退化方向，2026-12-01"
+        - "Owner C/G/H 共同设计方向审批，2026-12-02（已批准不变量；OPEN 实现细节与验证仍为 Unverified）"
+        - "Issue #3144 验收标准 3 是需求来源，不构成当前版本审批证据"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "稳定前缀契约已作为规范文档批准；运行时实现与供应商特定防护仍未验证。"
+      last_verification_note: "2026-12-02 Owner C/G/H 设计方向审批仅覆盖已批准不变量；当前全文版本待独立重新审签，运行时实现与供应商特定防护仍未验证。"
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null

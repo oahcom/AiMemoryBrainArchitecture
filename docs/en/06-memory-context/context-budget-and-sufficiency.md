@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md"
 ---
 
-<!-- source-revision: 5ba80631f5d835a42adf7d18a7438ba46f02c015 -->
+<!-- source-revision: b0af4798c20ea1069d0e18dda4b8b017ed9f12b4 -->
 <!-- bilingual-pair: ../../zh-CN/06-memory-context/context-budget-and-sufficiency.md -->
 
 # Context Budget and Sufficiency
@@ -136,7 +136,7 @@ Measure token/byte/count utilization, stage latency, coverage by dimension, omit
 - **DECIDED:** vector budgets and multi-dimensional sufficiency; hard constraints precede ranking.
 - **CANDIDATE:** marginal coverage optimization and tier reserves.
 - **TO_VALIDATE:** weights, thresholds, tokenizer variance, compaction fidelity and latency.
-- **OPEN:** task requirement schema with F/C; rendering/token accounting with H.
+- **DECIDED:** the shared typed `TaskRequirementProfile` schema (`aimba/task-requirement-profile/v1`) is normatively specified in §10.1. **OPEN:** implementation integration with F/C; rendering/token accounting with H.
 
 ## 9. Phase 3.5 candidate integrity, typed freshness and producer constraints
 
