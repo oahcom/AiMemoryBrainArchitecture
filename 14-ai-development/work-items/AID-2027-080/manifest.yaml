@@ -1,0 +1,98 @@
+work_item_id: AID-2027-080
+title: "Register PR #3195 Session Evidence for Issue #3193 (five-domain physical consistency & BMCP historical schema retirement)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item adds 6 bilingual Draft architecture specifications under
+  08-bmcp-protocol/ and 10-storage-consistency/ (plus docs/en and docs/zh-CN
+  mirrors) and its provenance bundle under 14-ai-development/work-items/AID-2027-080/.
+  It modifies zero Rust crates, runtime code, or CI validators.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873).
+  Worker session 6b189c4a-cb3c-83e8-8e0e-fb8731f12889 is recorded verbatim below.
+
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+
+scope:
+  objective: >-
+    Deliver compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873)
+    reusing the 6 approved bilingual architecture specifications from 62b0bd97d5
+    with complete Session Evidence provenance and without editing Issue #3193.
+  in_scope:
+    - "08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md (+ EN/ZH mirrors)"
+    - "10-storage-consistency/five-domain-physical-consistency-and-lock-order.md (+ EN/ZH mirrors)"
+    - "14-ai-development/work-items/AID-2027-080/{manifest.yaml,prompt-v1.md,session-evidence.md}"
+  out_of_scope:
+    - "Editing Issue #3193 after creation, or referencing undeclared Issue 3132 in PR #3195 body, commit messages, or manifest issue_refs (the 6 reused Draft specs retain their verbatim 62b0bd97d5 bytes for 0-conflict mergeability against active release/2026-12-09)."
+    - "Modifying crates/**, scripts/ci/**, or release/2026-12-09."
+  acceptance_criteria:
+    - "Local GOV-DOC-002 incremental metadata, bilingual docs, source revision pointers, and work-item registry checks pass."
+    - "All 6 Required CI gates and Session Evidence gate pass on PR #3195."
+    - "2/2 independent cold-start ChatGPT reviews (account=auto) return APPROVE with verify_review_evidence PASS."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-080/manifest.yaml"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Pure architecture documentation and Session Evidence provenance registration
+    for PR #3195 (Closes #3193, Refs #1867, #1873).
+  files_changed: []
+  tests:
+    - "Local Work Item registry, GOV-DOC-002, bilingual docs, and source revision pointer checks."
+    - "GitHub-backed Session Evidence and 6 Required CI gates on PR #3195."
+
+session_evidence:
+  - role: "AI-assisted PR #3195 authoring and session evidence registration for #3193, #1867, #1873; no independent approval."
+    issue_refs:
+      - "#3193"
+      - "#1867"
+      - "#1873"
+    implementing_ai_session: "6b189c4a-cb3c-83e8-8e0e-fb8731f12889"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
+    executed_prompt_sha256: "8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f"
+    executed_prompt_bytes: 1481
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
+prompt_sha256: "8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f"
+prompt_bytes: 1481
+prompt_file_blob_sha: "b509dffcebc68359a48b12ee968feca394ceeacb"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — pure documentation and evidence registration."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-080/prompt-v1.md"
+  blocker_reason: "Independent review and Owner acceptance are tracked separately via AIMBA_REVIEW_EVIDENCE."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

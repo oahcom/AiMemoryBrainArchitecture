@@ -1,0 +1,83 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: NOT_ASSIGNED
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-080/session-evidence.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Execution outputs are recorded below; this record is not Owner approval or independent acceptance."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Informative session provenance for PR #3195 and Issue #3193 (Refs #1867, #1873)."
+    canonical_scope_id: "ai-development/AID-2027-080-session-evidence"
+    canonical_scope_keywords:
+      - "session-evidence"
+      - "pr-3195"
+      - "issue-3193"
+      - "storage-consistency"
+      - "bmcp-protocol"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    en: null
+    zh-CN: null
+---
+
+# Session Evidence
+
+## Work item
+
+AID-2027-080 — Register AI-assisted session evidence for compliant replacement PR #3195 (Closes #3193, Refs #1867, #1873), delivering 6 bilingual architecture documentation files (`10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` and `08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md` with `docs/en/` and `docs/zh-CN/` mirrors).
+
+## Session role / use case
+
+AI-assisted architecture documentation reuse, bilingual parity verification, and canonical Work Item evidence-bundle registration for PR #3195 (`docs/replace-pr-3178-compliant-issue`). This role does not claim independent review or Owner approval.
+
+## Session identity
+
+implementing_ai_session: 6b189c4a-cb3c-83e8-8e0e-fb8731f12889
+
+This UUID is the verified worker session recorded on Issue #3193 and PR #3195 and carried verbatim in the manifest with `session_reference_status: RECORDED`.
+
+## Actual AI input
+
+The task prompt snapshot is stored at `14-ai-development/work-items/AID-2027-080/prompt-v1.md` (1481 bytes; SHA-256 `8193df8f5e116c7e0a2af7f3943a1b13c15eaae0d9f19be78417f21eb7798a0f`).
+
+## AI-visible output
+
+- Created policy-compliant tracking Issue #3193 with initial `AI-assisted work: YES` declaration and `conversation:6b189c4a-cb3c-83e8-8e0e-fb8731f12889` (unedited after creation).
+- Created clean branch `docs/replace-pr-3178-compliant-issue` from `origin/main` (`b8a19a0b06ae1704bb2fb061dcde3bf07daa7159`) targeting `release/2026-12-09` (PR #3195).
+- Reused byte-for-byte the 6 approved bilingual architecture specifications from commit `62b0bd97d5` (zero `add/add` conflict against both `origin/main` and active `release/2026-12-09`; their original historical `62b0bd97d5` text is preserved verbatim while PR #3195 body, commit messages, and `manifest.yaml` `issue_refs` link strictly `#3193`, `#1867`, `#1873`).
+- Registered `14-ai-development/work-items/AID-2027-080/{manifest.yaml,prompt-v1.md,session-evidence.md}` for Session Evidence Gate compliance.
+
+## Verification boundary
+
+Docs-only scope (`0 crates/**`, `0 scripts/ci/**`). No CI pass, Owner approval, or merge authorization is claimed in this record.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Owner approval, independent acceptance, or merge authorization.
