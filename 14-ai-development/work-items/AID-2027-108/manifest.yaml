@@ -18,7 +18,7 @@ prompt_sha256: "e9b12a01e2fff84a1c9667937a0a98bbcf09d593512de3a9ed3e206eabb9a280
 prompt_file_blob_sha: "4809acc3d3040e05b86567838de0d5ce237c39f5"
 prompt_commit_trace_initial_registration: true
 scope:
-  objective: "Author the trilingual pure-architecture contract for Issue #3227 (StorageError five-class taxonomy, two-tier retry budget, unsuppressible audit, anti-folding prohibition, falsifiable gates) and register AID-2027-108."
+  objective: "Author the trilingual pure-architecture contract for Issue #3227 (StorageError taxonomy, two-tier retry budget, unsuppressible audit, anti-folding, falsifiable gates) and register AID-2027-108."
   in_scope:
     - "10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
     - "docs/en/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
@@ -26,17 +26,19 @@ scope:
     - "14-ai-development/work-items/AID-2027-108/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-108/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-108/session-evidence.md"
-  out_of_scope: ["14-ai-development/work-items/INDEX.md", "crates/**", "scripts/**", ".github/workflows/**"]
+  out_of_scope:
+    - "14-ai-development/work-items/INDEX.md, crates/**, scripts/**, .github/workflows/**"
 evidence:
   - type: live_work_item_claim
     description: "AID-2027-108 claimed via refs/heads/aid-claims/AID-2027-108 (cd0c79e4b666b419c72f8ca4e051c9a6f0a171ae) and projected to work-item-claims; root blob bfdab870e6fb628a5bae23fb93fccd3f3b1282ff pinned in EN/zh-CN mirrors."
     verification_status: VERIFIED
 documentation:
-  - { path: "10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md", relationship: normative }
-  - { path: "docs/en/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md", relationship: normative }
-  - { path: "docs/zh-CN/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md", relationship: normative }
-  - { path: "14-ai-development/work-items/AID-2027-108/prompt-v1.md", relationship: evidence }
-  - { path: "14-ai-development/work-items/AID-2027-108/session-evidence.md", relationship: evidence }
+  - path: "10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+    relationship: normative
+  - path: "docs/en/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+    relationship: normative
+  - path: "docs/zh-CN/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
+    relationship: normative
 session_evidence:
   - role: implementation_authoring
     issue_refs:
@@ -58,7 +60,8 @@ implementation:
     - "14-ai-development/work-items/AID-2027-108/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-108/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-108/session-evidence.md"
-  tests: ["Local 7-gate suite (bilingual, source-revision, line-endings, repository-hygiene, session-identity, manifest-blob-pins, work-item-claims) executed with EXIT=0."]
+  tests:
+    - "Local 7-gate suite and session_evidence.validate executed with EXIT=0."
 review:
   required: true
   status: PENDING
