@@ -97,12 +97,10 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_RECORDED
+  implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs:
-  - 14-ai-development/work-items/AID-2027-098/session-evidence.md
-  - 14-ai-development/work-items/AID-2027-098/prompt-v1.md
+  evidence_refs: []
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: 178efb98264ac864c4cb67746271d8e4dc770a16
+  reviewed_base_sha: null
   reviewed_head_sha: null
