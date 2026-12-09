@@ -28,10 +28,12 @@ document_metadata:
     normative_status: "Normative"
   bilingual_counterpart:
     source: "05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    en: "docs/en/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    zh-CN: "docs/zh-CN/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md)
-- Source revision: 338014185b885d4be8667328c0971989fbe22213
+- Source revision: 8c1b9c2cea1adaea23241f16ceead3935f0ffd4b
 
 # Phase 3.5 — Forget Suppression and Typed Cursor Consumption Contract
 
@@ -45,7 +47,7 @@ document_metadata:
 
 ### 1.1 GAP-01 provenance and non-reconstruction declaration
 
-docs/governance/documentation-gaps.md records GAP-01: the historical Phase 3.5 Runtime contract is missing and its original content is unavailable. The gap record prohibits inventing or claiming recovery of historical text. It requires the owner to provide the authentic contract or publish a corrected statement that the historical artifact is unavailable.
+`docs/governance/documentation-gaps.md` now records GAP-01 as `RESOLVED (Re-authored Normative Specification)`: this PR synchronously publishes this newly authored canonical contract and its English/Chinese mirrors. The resolution does not claim to recover or reconstruct the unavailable historical original.
 
 This is a new specification authored by Owner F from currently available authoritative contracts. It is not the recovered historical Phase 3.5 document, does not claim textual continuity with it, and does not claim to reconstruct unavailable historical requirements.
 
@@ -56,7 +58,7 @@ Grounding documents:
 - 06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md;
 - docs/governance/documentation-gaps.md.
 
-This document changes none of these files. Updating GAP-01 or existing references is a separate governance action requiring non-overlapping review.
+This PR also updates `docs/governance/documentation-gaps.md` to close GAP-01 against this real, newly authored specification. `05-memory-runtime/runtime-overview.md` and its English/Chinese mirrors remain untouched because OPEN PRs #3046 and #3246 occupy those paths; zero-overlap is preserved.
 
 ### 1.2 Scope and non-goals
 
@@ -347,7 +349,7 @@ The follow-up implementation reads D, I, E, F, and G contracts before changing b
 
 The implementation report lists exact changed files, test commands, exit codes, test counts, and unresolved integration dependencies. Every production source file remains below 1,000 lines.
 
-This document changes no historical *-v1 contract, GAP-01, existing documentation, source code, CI policy, or Work Item index.
+This document does not reconstruct historical *-v1 text and changes no runtime-overview file, source code, CI policy, or Work Item index. GAP-01 is resolved in this PR by the newly authored contract and the synchronized governance record.
 
 ## 16. Conformance checklist
 

@@ -31,7 +31,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md)
-- Source revision: 338014185b885d4be8667328c0971989fbe22213
+- Source revision: 8c1b9c2cea1adaea23241f16ceead3935f0ffd4b
 
 # Phase 3.5 — Forget 抑制与强类型游标消费契约
 
@@ -45,7 +45,7 @@ document_metadata:
 
 ### 1.1 GAP-01 溯源与非恢复声明
 
-docs/governance/documentation-gaps.md 记录 GAP-01：历史 Phase 3.5 Runtime 契约缺失，原始内容不可得。该缺口记录禁止臆造或声称恢复历史文本，并要求责任方提供真实契约，或发布经修正的说明确认历史工件不可得。
+`docs/governance/documentation-gaps.md` 现已将 GAP-01 记为 `RESOLVED (Re-authored Normative Specification)`：本 PR 同步发布本全新编写的规范性 Canonical 契约及其英文/中文镜像。该核销不声称找回或重建不可得的历史原文。
 
 本文件是 Owner F 基于当前可用权威契约全新编写的规范。它不是恢复的历史 Phase 3.5 文档，不声称与历史文本连续，也不声称重建不可得的历史要求。
 
@@ -56,7 +56,7 @@ docs/governance/documentation-gaps.md 记录 GAP-01：历史 Phase 3.5 Runtime �
 - 06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md；
 - docs/governance/documentation-gaps.md。
 
-本文件不修改上述文件。更新 GAP-01 或现有引用属于必须独立审查且不重叠的治理动作。
+本 PR 同时更新 `docs/governance/documentation-gaps.md`，以本全新编写的真实规范核销 GAP-01。`05-memory-runtime/runtime-overview.md` 及其英文/中文镜像因 OPEN PR #3046 和 #3246 正占用这些路径而保持不变；本 PR 维持零重叠。
 
 ### 1.2 范围与非目标
 
@@ -347,7 +347,7 @@ Fail-Closed 限定于受影响 tenant、namespace、principal 和 partition。�
 
 实现报告列出准确变更文件、测试命令、退出码、测试数量和未解决集成依赖。每个生产源码文件仍须低于 1,000 行。
 
-本文件不修改历史 *-v1 契约、GAP-01、现有文档、源码、CI 策略或 Work Item 索引。
+本文件不重建历史 *-v1 原文，且不修改任何 runtime-overview 文件、源码、CI 策略或 Work Item 索引。GAP-01 由本 PR 全新编写的规范及同步更新的治理记录核销。
 
 ## 16. 符合性检查清单
 

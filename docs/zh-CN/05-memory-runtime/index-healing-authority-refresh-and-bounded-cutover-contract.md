@@ -31,7 +31,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md)
-- Source revision: 33aee8d1bb06fdf16bebd63c9027ad2021c23576
+- Source revision: d7bbf4ad934755c8616f47cf15b27279835266a3
 
 # Index Healing 权威刷新与有界切换契约
 
@@ -102,6 +102,12 @@ atomic_switch 接收 latest_authority。第 315 行在最终副本水位检查�
 ### 2.5 证据边界
 
 源码不能证明生产发生频率、耗时、吞吐量或精确外部触发序列。本规范不推断数值重试预算、延迟阈值或 backlog 上限。这些值必须通过工作负载测量，并由明确的运行责任方确定。
+
+### 2.6 分区可比性实现偏差
+
+源码：`crates/memory-runtime/src/index_healing.rs:364-373`（固定基线）。
+
+当前副本检查使用 `replica.applied_through.value()` 与 `authority.commit_cursor.value()` 比较，并使用 `replica.applied_fence_cursor.value()` 与 `authority.forget_fence_cursor.value()` 比较。这些都是标量 `.value()` 比较。虽然相邻检查会验证分区成员关系并比较 `permission_epoch`，但游标比较本身没有携带并比较完整身份元组 `(authority, epoch, tenant, shard/partition)`。这是只读实现偏差事实，并非声称源码完全没有范围检查。IH-12 要求在对任一游标排序前验证完整身份可比性。
 
 ## 3. 单一权威与所有权矩阵
 
@@ -227,17 +233,23 @@ generation 是已提交发布代际，只在成功线性化时改变。失败尝
 
 基础快照之后，Controller 消费有界源变更尾部。尾部游标必须按其声明契约连续。缺口、内容冲突的重复事件、无法排序事件或范围变化都会使尝试失效。
 
-### 7.3 可配置预算
+### 7.3 强制有界写静默与切流准入栅栏
 
-追平预算由 Runtime 运行策略所有者管理，可包括最大尾部 backlog、最大追平时间、最大重试/重启次数、最大 shadow 资源范围以及最大切换暂停/写入栅栏时长。
+分区级 **Bounded Write-Quiescence / Cutover Admission Barrier（有界写静默/切流准入栅栏）是强制机制（MUST）**，不是可选预算项，部署策略不得禁用。
 
-本规范不设定硬编码数值默认值。部署启用策略前必须发布经过测量的数值、单位、责任人和回滚行为。
+Controller 在写入持续进行时执行有界增量追平。当满足以下任一条件时，必须申请分区栅栏：(a) `delta_lag <= L_quiesce`，其中 `L_quiesce` 是可配置静默阈值；或 (b) 有界增量追平达到最大轮次 `K_max`。达到 `K_max` 会强制申请栅栏，不得无限重试，也不得带着无界尾部发布。
 
-### 7.4 预算耗尽
+栅栏限定于分区，持有时长严格不超过 `T_barrier_max`。其准入/线性化契约必须对推进分区增量流的新写入准入进行串行化，并在明确的切流边界上排序 D 所有的 ForgetFence 变更。D 仍是 ForgetFence 唯一所有者和签发方；F 可以请求和消费栅栏，但不得签发、在所有者定义队列之外延迟、改写或抑制 D 权威。栅栏不得弱化 I 授权或任何当前性检查。
 
-预算耗尽时：不得发布；使尝试失效；进入 Quarantined；有有效观测时刷新最新权威；仅保留非权威诊断信息；报告预算和范围；仅在策略允许时启动新的有界尝试。
+栅栏授予后，Controller 必须刷新最新 D/I 权威证据，排空最后有界连续增量尾部，验证完整 `(authority, epoch, tenant, shard/partition)` 身份，重新检查 ForgetFence 和 PermissionEpoch，并在 `T_barrier_max` 到期前原子执行 `Verifying -> Healthy`。原子发布将已验证 shadow、最新已接受权威和严格递增的下一 `generation` 绑定。栅栏之后排序的写入和权威变更在切流后处理；在提供任何读取前仍须经过正常 D/I preflight 和 Forget 抑制。
 
-反复重启相同的无界全量重建不是可接受恢复策略。
+### 7.4 单调增量基线与有界耗尽
+
+已验证并持久化的 Snapshot Base 投影必须保持单调，并在普通并发写入期间持久保留。常规写入只推进有界增量尾部，不得无条件丢弃或重建已验证 Snapshot Base。仅当其权威/范围不再有效时才可使基础投影失效，包括影响该投影的 D 所有 `ForgetFence` 或 I 所有 `PermissionEpoch` 推进。
+
+发生此类推进时，Controller 必须 Fail-Closed：失效或隔离受影响谱系及无效 Shadow；从其所有者单调刷新权威；建立新的有界增量尾部；并最迟在 `K_max` 轮内请求强制栅栏。在公平栅栏准入下，即使写入和 Forget 流量持续到达，也能获得有限切流窗口：栅栏授予前排序的更新全部纳入，之后排序的更新位于切流边界之后，并在服务受影响读取前重新检查。
+
+若栅栏准入或最终排空超过 `T_barrier_max`，不得发布；丢弃无效 Shadow；进入 `Quarantined(latest_authority)`；持续拒绝读取；并报告包含分区、lag、轮次和栅栏耗时的类型化 `CutoverBudgetExhausted`。绝不回退到旧投影或部分验证投影。启用 healing 前，部署必须发布 `L_quiesce`、`K_max` 和 `T_barrier_max` 的实测值、单位、责任人及回滚行为。
 
 ## 8. 双水位验证与线性化切换
 
@@ -259,7 +271,7 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 
 ### 8.4 切换期间权威推进
 
-若权威在最终验证期间或线性化点前推进，候选即陈旧。必须 Fail-Closed、不发布，并使用最新有效权威观测重入 Quarantined。清除旧 shadow 和追平进度。不存在尽力发布近似当前索引的路径。
+若权威在栅栏授予前推进，候选即陈旧：必须 Fail-Closed、不发布、从所有者刷新最新观测，并在有界轮次策略内重试。栅栏授予后，所有者定义的准入顺序固定切流边界；在栅栏内排空最后有界尾部并重新执行全部 D/I 检查。若栅栏或排空超过 `T_barrier_max`，则进入 `Quarantined(latest_authority)`、报告 `CutoverBudgetExhausted` 并拒绝读取。不存在尽力发布近似当前索引的路径。
 
 ## 9. Fail-Closed 决策矩阵
 
@@ -298,7 +310,7 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 3. 所有调用方使用一个隔离转移。
 4. 每次尝试只有一个 shadow identity。
 5. 两个类型化水位描述基础和尾部。
-6. 一个可配置预算约束有界进度。
+6. 单调 Snapshot Base、有界增量尾部和强制有界切流栅栏共同约束收敛。
 7. 一次原子发布推进 generation。
 8. 不得使用布尔值重复表达状态不变量。
 9. 隔离后不得保留可发布的陈旧 shadow。
@@ -313,7 +325,7 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 | Q1：是否只有一个事实源？ | D/I/E/F/G 矩阵和类型化权威元组 |
 | Q2：状态空间是否闭合？ | 五状态转移表；拒绝未知转移 |
 | Q3：是否 Fail-Closed？ | 完整失败矩阵；只有 Healthy 可服务 |
-| Q4：是否有界收敛？ | 快照 + 连续增量尾部 + 可配置预算 |
+| Q4：是否有界收敛？ | 单调快照基础 + 有界增量尾部 + 强制分区准入栅栏（`L_quiesce`、`K_max`、`T_barrier_max`） |
 | Q5：线性化是否明确？ | 单一原子发布点和单调 generation |
 | Q6：复杂度是否降低？ | 无重复标志、隔离函数或权威缓存 |
 | Q7：是否可验证？ | 覆盖全部转移/失败类别的回归测试与遥测 |
@@ -336,6 +348,8 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 | IH-08 | 切换前 PermissionEpoch 推进 | 最终授权 Fail-Closed；不发布 |
 | IH-09 | 所有最终检查通过 | 单次原子发布；generation 恰好递增一次 |
 | IH-10 | 从持久化中间状态重启 | 重新验证权威；绝不服务未验证状态 |
+| IH-11 | 持续并发写入且 ForgetFence 持续推进 | 有界增量追平加上强制栅栏在公平准入下最终完成切换；`generation` 严格递增；零已遗忘谱系复活 |
+| IH-12 | 分区可比性使用完整身份 | 仅当 `(authority, epoch, tenant, shard/partition)` 完全匹配时才允许游标排序；单独标量 `.value()` 相等/排序不足以证明可比 |
 
 ### 13.1 测试质量
 
@@ -358,13 +372,14 @@ Verifying -> Healthy 只有一个线性化点：原子发布将已验证 shadow 
 - [ ] 每次隔离都接收并评估触发权威。
 - [ ] 权威刷新单调且绑定范围。
 - [ ] 隔离使 shadow 与追平资格失效。
-- [ ] 追平使用基础快照和有界连续尾部。
-- [ ] 预算经过配置和实证，不在此处臆造。
+- [ ] 追平保留单调且已验证的 Snapshot Base，并消费有界连续尾部。
+- [ ] 强制分区写静默/准入栅栏使用 `L_quiesce`、`K_max` 和 `T_barrier_max`。
+- [ ] 栅栏排空时重新验证 D ForgetFence 与 I PermissionEpoch 后再原子切流。
 - [ ] 验证 D Fence 与 I 权限当前性。
 - [ ] 切换只有一个原子线性化点。
 - [ ] 仅成功发布后推进 generation。
 - [ ] 切换期间权威推进会触发 Fail-Closed 隔离。
-- [ ] IH-01 至 IH-10 均有可执行证据。
+- [ ] IH-01 至 IH-12 均有可执行证据。
 - [ ] 本文档没有声称修改源码。
 
 ## 16. 变更控制
