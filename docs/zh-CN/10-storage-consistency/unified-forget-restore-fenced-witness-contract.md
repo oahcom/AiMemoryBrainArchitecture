@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：19c8604d1ebd33e30e4bc4376297baf0f9c9635c
+- 源版本：3415173744173b51dc0f4b054bec5020f5dd3124
 - 范围：纯架构收敛；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -104,7 +104,7 @@ trait RestoreParticipant: Send + Sync {
 
 **强制 Port 与失败闭环规则**：
 1. 每次请求必须携带 `tenant_scope`、`DomainId`、`ForgetOperationId`/`RestoreId`、`IdempotencyToken`、规范版本化请求摘要、发行方认证证明、`fence_scope_key`/`fence_generation`、`CoordinatorEpoch` 与链路追踪 ID。本地挂钟时间仅用于诊断。
-2. 相同身份 + 相同摘要返回原始持久化回执；相同身份 + 摘要变更返回 `IDEMPOTENCY_CONFLICT`。`resolve_forget` / `resolve_restore` 严格只读，绝不新建操作或推进围栏。
+2. 规范语义 `request_digest` 仅覆盖不可变操作语义（`tenant_scope`、`DomainId`、`ForgetOperationId`/`RestoreId`、`IdempotencyToken` 及目标/清单/状态摘要），**不包含**单次任期 `CoordinatorEpoch`。相同身份 + 相同语义摘要绝不重复执行状态副作用：同 `CoordinatorEpoch` 返回原始持久化回执；发生协调器故障切换并携带严格更新的 `CoordinatorEpoch` 重放时（含 `abort_restore` 与 `release_restore_abort_gate`），参与者须校验单调 `CoordinatorEpoch` 围栏（对过期协调器返回 `STALE_COORDINATOR`），不得返回 `IDEMPOTENCY_CONFLICT`，而应保留原始执行摘要与结果并重新签发/重绑定携带当前 `CoordinatorEpoch` 的持久化 `ParticipantReceipt`。相同身份 + 变更语义摘要返回 `IDEMPOTENCY_CONFLICT`。`resolve_forget` / `resolve_restore` 严格只读，绝不新建操作或推进围栏。
 3. 参与者**仅在**持久化读回 intent/projection/receipt 后方可回报成功。超时、断连或丢失 ACK 均为 `PARTICIPANT_STATE_UNKNOWN`——**严禁**静默吞错、视为成功或视为中止。
 4. `activate_restore` 仅记录就绪，严禁（MUST NOT）打开可见性。可见性**仅能**在持久化 `COMMIT`、五个激活回执、最终 Witness 验证以及持久化 `READY` + Witness seal 读回全部完成后，通过幂等 `release_restore_gate`（或等价持久化 `READY` 观测边界校验）释放。
 5. 幂等 `abort_restore` 与 `release_restore_abort_gate` **仅允许**在阶段 1–3 执行（阶段 4 持久化 `COMMIT` 后严禁/MUST NOT 调用）；每次调用必须（MUST）绑定 `RestoreId`、`CoordinatorEpoch` 与 `state_digest`。`abort_restore` 仅丢弃私有暂存、证明原线上映像完好并持久化读回 `RestoreSafeAbortReceipt`，同时保持参与者本地门关闭；仅当五份持久化 `RestoreSafeAbortReceipt`、Witness 一致性核验与持久化提交前中止决策全部读回后，协调器方可在全局准入屏障维持 `DENY` 的前提下向 D1–D5 派发幂等 `release_restore_abort_gate`（未知 ACK 必须通过同一身份的只读 `resolve_restore` 解析）。
@@ -161,7 +161,7 @@ trait RestoreParticipant: Send + Sync {
 
 - **单调且不可跳步**：状态转换绝不跳过阶段、降低 epoch 或凭耗时推断缺失回执。
 - **提交分界点**：持久化 `COMMIT` 前（阶段 1–3），经证明的安全中止须先执行 `abort_restore`（在保持本地门关闭下清理私有暂存并保留原线上映像），核验全部五份持久化 `RestoreSafeAbortReceipt` 与 Witness 一致性并持久化提交前中止决策，在全局屏障维持 `DENY` 期间向 D1–D5 派发幂等 `release_restore_abort_gate`，且**仅能**在全部五份持久化中止门释放回执读回后，经 §4 **Restore 提交前中止 CAS**（`DENY -> OPEN`，`barrier_epoch + 1`）退回 `IDLE`（任何崩溃或未知回执均维持 `DENY` 并进入闭门恢复）；持久化 `COMMIT` 后（阶段 4–5）**仅允许前滚**，禁止中止或回退旧映像。
-- **`DEGRADED_FENCED`（可重试故障态）**：任一非终态遇可用性或未知结果时进入。保持全门关闭；仅在通过持久化回执与 Witness 读回重新证明全部谓词后，以相同 `RestoreId` 与严格更大的 `CoordinatorEpoch` 从原中断阶段幂等恢复。未受影响租户范围仅在隔离显式、持久且独立验证防泄漏时方可继续。
+- **`DEGRADED_FENCED`（可重试故障态）**：任一非终态遇可用性或未知结果时进入。保持全门关闭；仅在通过持久化回执与 Witness 读回重新证明全部谓词后，以相同 `RestoreId` 与严格更大的 `CoordinatorEpoch` 从原中断阶段幂等恢复（对已执行幂等步骤——含部分 `abort_restore`/`release_restore_abort_gate` 丢失 ACK——按 §3 规则 2 执行纪元重绑定，不重复变更状态且不触发 `IDEMPOTENCY_CONFLICT`）。未受影响租户范围仅在隔离显式、持久且独立验证防泄漏时方可继续。
 - **`ABORTED_ROLLBACK_DETECTED`（终态故障）**：任一阶段检测到 Witness 回滚/分叉、签名无效、摘要失配或权威回退时进入。对该 `RestoreId` 为终态；禁止自动重试、本地备份覆盖或时钟比较释放，必须经人工取证审查并签发新 `RestoreId` 与严格更新的 Witness tuple。
 - **严格 `READY` 序与全局原子可见性**：持久化 `READY` + Witness seal 必须（MUST）严格**先于**任何 `release_restore_gate` 指令完成读回；且在**全部 5 份**参与者门释放回执持久化读回并由线性化屏障权威提交原子 CAS（`barrier_epoch + 1`）翻转单一全局准入屏障（`DENY -> OPEN`，条件绑定 `(CoordinatorEpoch, READY, Witness seal, 全部 5 份释放回执, RestoreId, state_digest)`）前，外部读写/查询必须（MUST）持续保持拒绝（任一参与者单独释放或陈旧缓存 `OPEN` 绝不得提前暴露局部跨域状态）。若在 `READY`、部分门释放与屏障 CAS 之间崩溃，全局屏障保持 `DENY`（Fail-Closed），恢复仅重放剩余幂等门释放并在五域齐备后执行原子 CAS。
 
@@ -224,7 +224,7 @@ trait AntiRollbackWitness: Send + Sync {
 
 以下向量为必需的未来一致性测试（不声称已执行）。通过须为每个域/阶段提供持久化证据，且每个负向向量均在受保护可见性之前拒绝（内存 mock 无效）。
 
-### 9.1 Forget 端到端（`F-01`–`F-09`）与五阶段崩溃注入（`R-01`–`R-13`）
+### 9.1 Forget 端到端（`F-01`–`F-09`）与五阶段崩溃注入（`R-01`–`R-14`）
 
 | ID | 故障 / 场景 | 必需结果 |
 |---|---|---|
@@ -241,6 +241,7 @@ trait AntiRollbackWitness: Send + Sync {
 | `R-08` / `R-09` | 阶段 4 Witness seal 后写 commit-prepared 前（`R-08`）或持久化 `COMMIT` 后激活前（`R-09`）崩溃 | 核验精确 Witness tuple 且不生成冲突 seal（`R-08`）；仅前滚，禁止中止（`R-09`） |
 | `R-10` / `R-11` / `R-12` | 激活 1–4 域后（`R-10`）、5 域激活后写 `READY` 前（`R-11`）或写 `READY` 后部分门释放/原子 `DENY -> OPEN` 屏障 CAS 前（`R-12`）崩溃 | 第 5 域激活与 `READY` 前保持全门关闭（`R-10`）；读回并幂等发布 `READY`（`R-11`）；屏障维持 `DENY`，拒绝过期释放/CAS，重放余门释放后执行原子 CAS（`R-12`） |
 | `R-13` | 阶段 1–3 通过 `abort_restore` + `release_restore_abort_gate` 提交前安全中止期间出现部分完成、ACK 丢失与幂等重试、中止决策/中止门释放与 Restore 提交前中止 CAS 之间崩溃或过期/并发中止 CAS | 未知 `abort_restore`/`release_restore_abort_gate` ACK 通过只读 `resolve_restore` 解析并幂等重试；在全部五份持久化 `RestoreSafeAbortReceipt`、Witness 一致性核验、持久化提交前中止决策、全部五份持久化 `release_restore_abort_gate` 回执与匹配 `(RestoreId, barrier_epoch, CoordinatorEpoch)` 的中止 CAS 成功前维持 `DENY`；过期/并发 CAS 返回 `SERIALIZATION_CONFLICT`；阶段 4 `COMMIT` 后严禁使用 |
+| `R-14` | 恢复或中止途中发生协调器故障切换（严格更新 `CoordinatorEpoch`），伴随部分 `abort_restore`/`release_restore_abort_gate` 完成、旧纪元 ACK 丢失及旧协调器并发重试 | 新协调器经只读 `resolve_restore` 核实后，以不变语义 `request_digest` 幂等重放（不触发 `IDEMPOTENCY_CONFLICT`、无重复变更）获取重绑定当前 `CoordinatorEpoch` 的 `ParticipantReceipt`，补齐剩余域并完成原子 CAS；旧协调器被 `STALE_COORDINATOR` 拒绝且零变更 |
 
 ### 9.2 域级负向（`D-01`–`D-11`）与 Witness 攻击（`W-01`–`W-12`）向量
 
