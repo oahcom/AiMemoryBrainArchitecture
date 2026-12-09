@@ -314,7 +314,7 @@ Rows represent the **Parent `ScopeKind`** and columns represent the **Child `Sco
 |---|---|---|---|---|
 | `DAG-TT-01` | Single-scope with explicit Allow | Valid `User` scope, explicit Allow, 0 Denies | `VALIDATED` | None |
 | `DAG-TT-02` | Single-scope without grant | Valid `User` scope, 0 Allows, 0 Denies | `REJECTED` | `SCOPE_DENIED` |
-| `DAG-TT-03` | Tenant-via-Environment valid binding | `Environment(tenant_id=T1) -> Project -> Task`, explicit Allow on `Project`, 0 Denies | `VALIDATED` | None |
+| `DAG-TT-03` | Tenant-via-Environment valid binding | `Environment(tenant_or_project_scope_id=T1) -> Project -> Task`, explicit Allow on `Project`, 0 Denies | `VALIDATED` | None |
 | `DAG-TT-04` | Raw `Tenant` as `ScopeKind` | `scope_kind="Tenant"` supplied directly | `REJECTED` | `SCOPE_INVALID` |
 | `DAG-TT-05` | Multi-parent diamond Allow-only | `Env -> Project(Allow) -> Task` and `Env -> Agent(NoGrant) -> Task`, 0 Denies | `VALIDATED` | None |
 | `DAG-TT-06` | Multi-parent diamond Allow + Deny | `Env -> Project(Allow) -> Task` and `Env -> Agent(Deny) -> Task` | `REJECTED` | `SCOPE_DENIED` |

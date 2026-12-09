@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：8028a3849cc699457bc5a01170a707d1ab41bfa1
+- 源版本：d6d3b93063329b26a18ebd2ef5b9dad07fa58f65
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
 
@@ -117,7 +117,7 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
 
 2. **Actor 与 Workload 身份。** Actor 是被记录为执行某项操作的 Agent、Workload、组件或进程。Actor 可以代表 Principal 行事，但只要二者的权威不同，就必须（MUST）保持身份区分。`ActorRef` 是归属/Provenance 元数据，不是 Principal 凭证、所有权授权或 Permission 决策。委托或代表关系必须（MUST）具有权威 I/H 绑定，不得（MUST NOT）根据 Actor 标识推断。
 
-3. **Scope 身份。** Scope 是稳定的命名空间/适用性身份，由不透明 `scope_id`、已注册 `scope_kind` 和命名空间区分符确定。Scope 身份不等于 Principal 身份。`owner_ref` 和 `parent_scope_id` 是结构化引用，不是认证证明、所有权权威或 Permission 继承证明。
+3. **Scope 身份。** Scope 是稳定的命名空间/适用性身份，由不透明 `scope_id`、已注册 `scope_kind` 和命名空间区分符确定。Scope 身份不得（MUST NOT）等同于 Principal 身份。`owner_ref` 和 `parent_scope_id` 是结构化引用，不得（MUST NOT）作为认证证明、所有权权威或 Permission 继承证明。
 
 4. **单一 Memory 所有权边界。** 每个规范 Memory 在其已声明的 Scope 引用中必须（MUST）具有且仅具有一个明确指定的所有权 Scope。所有权角色必须（MUST）由适用的资源契约显式解析；缺失或存在歧义时必须（MUST）拒绝，而不是推断。其他 Scope 引用表达适用性或上下文约束，不得（MUST NOT）静默成为额外所有者。这是一项语义绑定规则，不代表批准新增物理存储字段或 DDL。
 
@@ -125,7 +125,7 @@ Display Name、Task Title、Agent Label 和 World Name 永远不能作为安全�
    - User Scope 标识用户命名空间；其与已认证 Principal 的绑定依赖 I/H 权威。
    - Project Scope 标识项目命名空间；项目所有权和管理权限依赖适用的 Governance/Issuer 策略。
    - Agent 和 Agent Instance Scope 标识 Workload 命名空间。仅凭其存在或活动状态，不得（MUST NOT）认定 Agent 或 Workload 是规范 Memory 的所有者。
-   - Task、Session 和 Environment Scope 限定适用性与上下文；仅仅出现在 `scope_refs` 中，不会使它们成为 Memory 所有者。
+   - Task、Session 和 Environment Scope 限定适用性与上下文；不得（MUST NOT）仅因出现在 `scope_refs` 中就将它们视为 Memory 所有者。
    - System Scope 标识由 Brain 治理的操作元数据；Agent 不会因属于某个命名空间而获得其权威。
 
 6. **禁止隐式继承。** 父子 Scope 引用不会自动转移所有权、成员资格、Grant 或 Permission。子 Scope 不得（MUST NOT）超出其明确授权而扩大访问。跨 Scope 引用和共享必须（MUST）分别验证来源侧权威与目标侧授权。
@@ -319,7 +319,7 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 |---|---|---|---|---|
 | `DAG-TT-01` | 单 Scope 显式 Allow | 合法 `User` Scope，显式 Allow，0 个 Deny | `VALIDATED` | 无 |
 | `DAG-TT-02` | 单 Scope 无授权 | 合法 `User` Scope，0 个 Allow，0 个 Deny | `REJECTED` | `SCOPE_DENIED` |
-| `DAG-TT-03` | 通过 Environment 绑定 Tenant | `Environment(tenant_id=T1) -> Project -> Task`，`Project` 显式 Allow，0 个 Deny | `VALIDATED` | 无 |
+| `DAG-TT-03` | 通过 Environment 绑定 Tenant | `Environment(tenant_or_project_scope_id=T1) -> Project -> Task`，`Project` 显式 Allow，0 个 Deny | `VALIDATED` | 无 |
 | `DAG-TT-04` | 直接将 `Tenant` 作为 `ScopeKind` | 直接传入 `scope_kind="Tenant"` | `REJECTED` | `SCOPE_INVALID` |
 | `DAG-TT-05` | 多父菱形仅 Allow | `Env -> Project(Allow) -> Task` 且 `Env -> Agent(NoGrant) -> Task`，0 个 Deny | `VALIDATED` | 无 |
 | `DAG-TT-06` | 多父菱形 Allow + Deny | `Env -> Project(Allow) -> Task` 且 `Env -> Agent(Deny) -> Task` | `REJECTED` | `SCOPE_DENIED` |
