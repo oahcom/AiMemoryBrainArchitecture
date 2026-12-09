@@ -48,6 +48,9 @@ document_metadata:
 ---
 # 离线 Adapter 重连隔离与迟到 ACK 契约
 
+- 源规范：[规范性原文](../../../07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md)
+- 源文件版本：241c7d01a141a7c52851f0dae913a69b70121f43
+
 - 文档 ID：G-OFFLINE-RECONNECT-001；版本 0.1.0。
 - 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为待审查架构约束提案；不代表 Owner 批准、实现声明或 Wire Schema 冻结。
 - 权威归属：G 拥有 Context Delivery/Reconciliation 投影；H 拥有 Adapter 协议、传输尝试和离线重连；D 拥有 ForgetOperation/Fence 真值；I 拥有授权与撤销真值。
@@ -80,7 +83,7 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 | VerifyingI | D 验证成功。 | 获取当前 I 授权、Issuer/Key 状态和 PermissionEpoch；成功进入 G。 |
 | VerifyingG | I 验证成功。 | 验证 G Delivery 身份、精确 ContextVersion/DeliveryAttempt，以及声明 Applied 时的不可变 AppliedAttestation；成功进入对账。 |
 | Reconciling | D、I、G 检查成功。 | 对账待处理 Delivery 与 ACK 证据，不改变 Owner 真值；离开前执行 D 高水位 CAS。 |
-| Attesting | 对账完成且第一次 D CAS 通过。 | 在 Attestation 提交前重新读取权威 D 高水位并比较；仅此后 H 才可签发 Reconciliation Attestation。 |
+| Attesting | 对账完成且第一次 D 高水位检查通过。 | 在同一共同原子线性化 / 条件提交边界内执行最终 D 高水位核验与 H Reconciliation Attestation 持久提交（绑定精确 `fence_generation` 与 `fence_state_version`，禁止普通读取后写入）；仅条件提交满足后 H 才可持久化并签发 Reconciliation Attestation。 |
 | RejectedD | D Proof 无效、陈旧、不可用或目标不适用。 | 保持隔离并记录 D 失败；仅经隔离状态重新执行完整 D→I→G。 |
 | RejectedI | I 授权陈旧/撤销或 I 状态不确定。 | 保持隔离并记录 I 失败；仅经隔离状态重新执行完整 D→I→G。 |
 | RejectedG | G 证据无效、能力/契约不兼容或 AppliedAttestation 无效。 | 保持隔离并记录 G 失败；仅经隔离状态重新执行完整 D→I→G。 |
@@ -93,7 +96,7 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 1. 任何重连 Payload、重放 Delivery、迟到 ACK 或 Application 结果向消费者暴露之前，隔离必须已持久生效。
 2. 先检查 D 当前性，再检查 I 当前授权，最后检查 G Delivery/Applied 证据。顺序强制；缓存证据不得绕过阶段。
 3. Fence 代际必须从 D 权威当前性接口读取。owner_high_water、admission_high_water、时间戳、本地缓存版本和 ACK 序号均不得替代。
-4. Reconciling 结束时，使用 CAS 将捕获的 D 代际与当前权威代际比较。Attesting 提交前立即再次比较。代际推进、失配、读取不可用或不确定时，对账立即失效并返回 QuarantinedOnReconnect。
+4. Reconciling 结束时，在单次权威读取中核验捕获的 `fence_generation` 与 `fence_state_version` 仍等于 D 当前权威值。Attesting 持久提交时，最终 D 高水位核验与 H Reconciliation Attestation 持久化必须在同一共同原子线性化 / 条件提交边界内执行（绑定精确 `fence_generation` 与 `fence_state_version`，禁止以普通读取后写入宣称 CAS 成功）。任何代际推进、失配、读取不可用或不确定均须中止提交、不签发 Attestation，并保持或退回 QuarantinedOnReconnect。
 5. CAS 失败或不可用时不得签发 Attestation。陈旧 Attestation 不得通过编辑修复；必须重新执行完整验证周期。
 6. G Applied 仍完全由 C/G Applied Evidence 契约决定。H Reconciliation Attestation 不是 Applied 回执、Delivery ACK、Forget 完成证明或物理擦除声明。
 
@@ -112,7 +115,7 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 
 全序键为数值字典序三元组 **(disconnect_epoch, fence_generation, ack_seq)**。
 
-- disconnect_epoch 是 H 持久化、严格递增的 Adapter 实例断连周期编号，进程重启不得重置。
+- disconnect_epoch 是 H 持久化、严格递增的 Adapter 实例**事件来源断连周期**编号（即产生该 ACK 的原始断连周期），进程重启不得重置。跨断连重传在后续重连/接收周期到达时，必须保留其原始 `disconnect_epoch`（及 `ack_seq`），严禁以接收周期的 `disconnect_epoch` 替换（接收周期可作为独立归档元数据记录，但不得改写排序键或去重身份）。
 - fence_generation 是绑定到 Delivery/ACK 证据的 D 签发代际；H/G 不得合成。
 - ack_seq 是 Adapter 实例及断连 Epoch 内稳定、单调递增的 ACK 序号；重传同一 ACK 保留相同序号。
 - 三元组按数值及字典序比较。它是裁决键，不是推进 G Delivery 状态的授权。
@@ -126,9 +129,9 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 | ID | 输入 / 交错场景 | 必需结果 |
 |---|---|---|
 | G01 | 未执行 D/I/G 检查即试图恢复 Active。 | 保持隔离；不得 Delivery、Replay Disclosure 或 Application。 |
-| G02 | 对账期间或 Attestation 提交前 D 代际推进。 | CAS 失败；待签发 Attestation 失效并返回隔离。 |
+| G02 | 对账期间或第二次 D 高水位检查与 H 持久提交之间交错推进 D `fence_generation`（`N -> N+1`）或 `fence_state_version`。 | 原子条件提交 Fail-Closed 失败；不持久化/签发 Attestation；保持或退回 QuarantinedOnReconnect。 |
 | G03 | 较高 ACK 到达后又收到较低全序迟到 ACK。 | 作为过期排序证据追加归档；不得覆盖终态。 |
-| G04 | 同一去重身份和 ACK Payload 跨断连周期重复到达。 | 仅一个逻辑 ACK；仅追加重复引用；不重复迁移状态。 |
+| G04 | 同一去重身份和 ACK Payload 跨断连周期重复到达，且重传保留原始 `disconnect_epoch`（不替换为后续接收周期编号）。 | 仅一个逻辑 ACK；按原始 `disconnect_epoch` 去重并仅追加重复引用（可附带接收周期元数据）；不重复迁移状态。 |
 | G05 | 同一去重身份携带不同 ACK Payload。 | 保存冲突证据；禁止最后写入者获胜。 |
 | G06 | 隔离或未完成对账已持久化时进程重启。 | 恢复隔离；不得自动恢复 Active。 |
 | G07 | H Reconciliation Attestation 伪造、篡改或签名无效。 | 拒绝并保持隔离；记录无效 Attestation 证据。 |
@@ -141,6 +144,6 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 
 ## 7. 一致性与非声明
 
-合规架构审查必须机检断言：(a) 每条成功路径依次经过 D、I、G、Reconciling 和 Attesting；(b) 任一拒绝状态均不输出 Delivery/Application；(c) 六类 D/I/G 失败全部使用 H §5 唯一映射；(d) 两个 D CAS 边界均存在；(e) 重启不会清除隔离；(f) 迟到 ACK 排序与去重确定且只追加；(g) BLOCKED 不存在自动退出。
+合规架构审查必须机检断言：(a) 每条成功路径依次经过 D、I、G、Reconciling 和 Attesting；(b) 任一拒绝状态均不输出 Delivery/Application；(c) 全部 D/I/G 失败类别（六行核心 #3224 映射及两行 G §2 `RejectedD` 闭合映射）均使用 H §5 唯一确定映射；(d) 两个 D CAS 边界均存在；(e) 重启不会清除隔离；(f) 迟到 ACK 排序与去重确定且只追加；(g) BLOCKED 不存在自动退出。
 
 仅规定架构要求：不声称代码实现、持久存储原子性、密码学符合性、精确 Head CI 成功、Owner 批准、生产就绪或部署。规范边界：01-system-architecture/forget-fence-and-completion-contract.md；07-agent-integration/applied-evidence-contract.md；09-security-governance/principal-actor-and-authorization-contract.md；09-security-governance/scope-and-revocation-policy.md；08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md。

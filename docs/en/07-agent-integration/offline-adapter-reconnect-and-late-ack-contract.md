@@ -48,6 +48,9 @@ document_metadata:
 ---
 # Offline Adapter Reconnect Isolation and Late-ACK Contract
 
+- Source: [Normative source specification](../../../07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md)
+- Source revision: 241c7d01a141a7c52851f0dae913a69b70121f43
+
 - Document ID: G-OFFLINE-RECONNECT-001; version 0.1.0.
 - Status: **Draft / Candidate / Informative / Non-Canonical**. Proposed architecture constraints only; no Owner approval, implementation claim or wire-schema freeze is asserted.
 - Ownership: G owns Context delivery/reconciliation projection; H owns Adapter protocol, transport attempts and offline reconnect; D owns ForgetOperation/Fence truth; I owns authorization and revocation truth.
@@ -80,7 +83,7 @@ BLOCKED is an isolation terminal state until the explicit administrative recover
 | VerifyingI | D verification succeeded. | Obtain current I authorization, issuer/key status and PermissionEpoch; success advances to G. |
 | VerifyingG | I verification succeeded. | Verify G delivery identity, exact ContextVersion/DeliveryAttempt and immutable AppliedAttestation when Applied is claimed; success advances to reconciliation. |
 | Reconciling | D, I and G checks succeeded. | Reconcile pending delivery and ACK evidence without changing owner truth; perform D high-water CAS before exit. |
-| Attesting | Reconciliation completed and first D CAS passed. | Re-read authoritative D high-water and compare immediately before attestation commit; only then may H issue its Reconciliation Attestation. |
+| Attesting | Reconciliation completed and first D high-water check passed. | Execute the final D high-water check and durable H Reconciliation Attestation commit under one joint atomic linearization / conditional-commit boundary bound to exact `fence_generation` and `fence_state_version` (plain read-then-write is prohibited); only a satisfied conditional commit may persist/issue the attestation. |
 | RejectedD | D proof invalid, stale, unavailable or target-inapplicable. | Remain isolated; record D failure; retry only through quarantine and the full D→I→G sequence. |
 | RejectedI | I authorization stale/revoked or I state uncertain. | Remain isolated; record I failure; retry only through quarantine and the full D→I→G sequence. |
 | RejectedG | G evidence invalid, capability/contract incompatible or AppliedAttestation invalid. | Remain isolated; record G failure; retry only through quarantine and the full D→I→G sequence. |
@@ -93,7 +96,7 @@ The three rejection states are distinct internal states, not Wire Codes. A failu
 1. Quarantine MUST be durable before any reconnect payload, replayed delivery, late ACK or application result is exposed.
 2. Check D currentness, then I current authorization, then G delivery/Applied evidence. The order is mandatory; cached evidence cannot bypass a stage.
 3. Read Fence generation from D's authoritative currentness interface. owner_high_water, admission_high_water, timestamps, local cache versions and ACK sequence numbers are not substitutes.
-4. At the end of Reconciling, compare the captured D generation with the current authoritative generation using CAS. Repeat immediately before Attesting commit. Advance, mismatch, unavailable read or uncertainty invalidates reconciliation and returns to QuarantinedOnReconnect.
+4. At the end of Reconciling, verify captured `fence_generation` and `fence_state_version` against D's current authoritative state under one authoritative read. At Attesting durable commit, the final D high-water check and H Reconciliation Attestation persistence MUST execute under a single joint atomic linearization / conditional-commit boundary bound to exact `fence_generation` and `fence_state_version` (plain read-then-write MUST NOT be claimed as CAS). Any advance, mismatch, unavailable read or uncertainty aborts commit without issuing an attestation and keeps/returns the Adapter in QuarantinedOnReconnect.
 5. No attestation may issue on failed/unavailable CAS. A stale attestation cannot be edited into validity; a new full verification cycle is required.
 6. G Applied remains exclusively determined by the C/G Applied Evidence contract. H Reconciliation Attestation is not an Applied receipt, delivery ACK, Forget completion proof or physical-erasure claim.
 
@@ -112,7 +115,7 @@ Administrative recovery is audited authorization, not automatic self-healing or 
 
 The total-order key is the numeric lexicographic tuple **(disconnect_epoch, fence_generation, ack_seq)**.
 
-- disconnect_epoch is H's durable, strictly increasing Adapter-instance disconnect-cycle number and never resets on restart.
+- disconnect_epoch is H's durable, strictly increasing Adapter-instance disconnect-cycle number of the originating disconnect cycle in which the ACK was produced, and never resets on restart. A retransmission arriving in a later reconnect/receive cycle MUST retain its original `disconnect_epoch` (and `ack_seq`) rather than substituting the receiving cycle's epoch; the receiving cycle may be recorded separately as archive metadata without altering the ordering key or dedup identity.
 - fence_generation is the D-issued generation bound to the delivery/ACK evidence. H/G MUST NOT synthesize it.
 - ack_seq is the stable monotonic ACK sequence within the Adapter instance and disconnect epoch. Retransmission of one ACK retains the same sequence.
 - Compare the tuple numerically and lexicographically. It is an arbitration key, not authority to advance G delivery state.
@@ -126,9 +129,9 @@ The total-order key is the numeric lexicographic tuple **(disconnect_epoch, fenc
 | ID | Input / interleaving | Required result |
 |---|---|---|
 | G01 | Reconnect resumes Active without D/I/G checks. | Remain quarantined; no delivery, replay disclosure or application. |
-| G02 | D generation advances during reconciliation or before attestation commit. | CAS fails; pending attestation invalidated; return to quarantine. |
+| G02 | D `fence_generation` (`N -> N+1`) or `fence_state_version` advances during reconciliation or interleaves between the second D high-water check and H durable attestation commit. | Atomic conditional commit fails closed; no attestation persisted/issued; remain in or return to QuarantinedOnReconnect. |
 | G03 | Lower-order late ACK arrives after a higher-order ACK. | Append as stale ordering evidence; do not overwrite terminal state. |
-| G04 | Same dedup identity and ACK payload repeats across disconnects. | One logical ACK; append duplicate reference only; no repeated transition. |
+| G04 | Same dedup identity and ACK payload repeats across disconnects while retaining its original `disconnect_epoch` (never substituting the later receive cycle's epoch). | One logical ACK; deduplicate on the original `disconnect_epoch`, append duplicate reference (with receive-cycle metadata) only; no repeated transition. |
 | G05 | Same dedup identity carries different ACK payloads. | Preserve conflict evidence; no last-writer-wins behavior. |
 | G06 | Restart occurs with persisted quarantine or unfinished reconciliation. | Restore isolation; never self-heal to Active. |
 | G07 | H Reconciliation Attestation is forged, altered or has invalid signature. | Reject and remain isolated; record invalid-attestation evidence. |
@@ -141,6 +144,6 @@ The total-order key is the numeric lexicographic tuple **(disconnect_epoch, fenc
 
 ## 7. Conformance and non-claims
 
-A conforming architecture review MUST mechanically assert: (a) every successful path visits D, I, G, Reconciling and Attesting in order; (b) no rejection state emits delivery/application; (c) all six D/I/G failure classes use exactly one mapping from H §5; (d) both D CAS boundaries exist; (e) restart never clears quarantine; (f) late-ACK ordering/deduplication is deterministic and append-only; and (g) BLOCKED has no automatic exit.
+A conforming architecture review MUST mechanically assert: (a) every successful path visits D, I, G, Reconciling and Attesting in order; (b) no rejection state emits delivery/application; (c) all D/I/G failure classes (the six core #3224 rows plus the two G §2 `RejectedD` closure rows) use exactly one deterministic mapping from H §5; (d) both D CAS boundaries exist; (e) restart never clears quarantine; (f) late-ACK ordering/deduplication is deterministic and append-only; and (g) BLOCKED has no automatic exit.
 
 Architecture requirements only: no code implementation, persistent-store atomicity, cryptographic conformance, exact-head CI success, Owner approval, production readiness or deployment is claimed. Normative boundaries: 01-system-architecture/forget-fence-and-completion-contract.md; 07-agent-integration/applied-evidence-contract.md; 09-security-governance/principal-actor-and-authorization-contract.md; 09-security-governance/scope-and-revocation-policy.md; 08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md.
