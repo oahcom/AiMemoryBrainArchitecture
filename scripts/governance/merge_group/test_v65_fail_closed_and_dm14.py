@@ -179,5 +179,144 @@ class TestDocumentManagementDM14SkipOrder(unittest.TestCase):
             )
 
 
+class TestMetadataDefectRemediationDM14(unittest.TestCase):
+    BASE_FM = '---\ndocument_metadata:\n  steward: "E Owner / Architecture Governance"\n  domain: "memory-compiler"\n  role: "normative-standard"\n  lifecycle:\n    approval:\n      decision_status: "Draft"\n      approver: null\n      decision_date: null\n      approved_version: null\n      approval_scope:\n        type: "Full-document"\n      approval_applicability: "Not-Applicable-To-Current-Version"\n      evidence_reference:\n        - "Issue #3120"\n        - "Issue #1868"\n      revocation: null\n    evidence_verification:\n      verification_status: "Unverified"\n      last_verified_date: null\n      last_verification_note: "Normative Phase 1 Event Store contract frozen for Issue #3120 review; formal Owner ratification pending."\n    usage_status: "Active"\n    modification_status: "Modified"\n    supersession:\n      supersedes: []\n      supersession_reason: null\n      effective_date: null\n    archival:\n      archived_date: null\n      archived_reason: null\n      archived_reference: null\n  authority:\n    canonical_status: "Non-Canonical"\n    canonical_scope: null\n    canonical_scope_id: null\n    canonical_scope_keywords:\n      - "phase-1-event-store"\n      - "idempotency-ingress"\n      - "accepted-receipt"\n      - "commit-watermark"\n    canonical_conflict_status: "None"\n    canonical_conflict_resolution: null\n    normative_status: "Normative"\n  bilingual_counterpart:\n    source: "04-memory-compiler/phase-1-event-store-contract.md"\n    en: "04-memory-compiler/phase-1-event-store-contract.md"\n    zh-CN: "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"\n    mirrors: []\n---\n'
+    HEAD_FM = '---\ndocument_metadata:\n  steward: "E Owner / Architecture Governance"\n  domain: "memory-compiler"\n  role: "normative-standard"\n  lifecycle:\n    approval:\n      decision_status: "Draft"\n      approver: null\n      decision_date: null\n      approved_version: null\n      approval_scope:\n        type: "Full-document"\n      approval_applicability: "Not-Applicable-To-Current-Version"\n      evidence_reference:\n        - "Issue #3120"\n        - "Issue #1868"\n      revocation: null\n    evidence_verification:\n      verification_status: "Unverified"\n      last_verified_date: null\n      last_verification_note: "Normative Phase 1 Event Store contract frozen for Issue #3120 review; formal Owner ratification pending."\n    usage_status: "Active"\n    modification_status: "Modified"\n    supersession:\n      supersedes: []\n      supersession_reason: null\n      effective_date: null\n    archival:\n      archived_date: null\n      archival_reason: null\n      archival_reference: null\n  authority:\n    canonical_status: "Non-Canonical"\n    canonical_scope: null\n    canonical_scope_id: null\n    canonical_scope_keywords:\n      - "phase-1-event-store"\n      - "idempotency-ingress"\n      - "accepted-receipt"\n      - "commit-watermark"\n    canonical_conflict_status: "None"\n    canonical_conflict_resolution: null\n    normative_status: "Normative"\n  bilingual_counterpart:\n    source: null\n    en: "docs/en/04-memory-compiler/phase-1-event-store-contract.md"\n    zh-CN: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"\n---\n'
+    BODY = "# Phase 1 Body\n\nUnchanged normative text.\n"
+
+    def _init_repo(self, tmp: str, base_doc: str, head_doc: str) -> tuple[pathlib.Path, str]:
+        root = pathlib.Path(tmp)
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=root, check=True)
+        subprocess.run(["git", "config", "user.name", "t"], cwd=root, check=True)
+        rel = "04-memory-compiler/phase-1-event-store-contract.md"
+        doc_p = root / rel
+        doc_p.parent.mkdir(parents=True, exist_ok=True)
+        doc_p.write_bytes(base_doc.encode("utf-8"))
+        subprocess.run(["git", "add", rel], cwd=root, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "base"], cwd=root, check=True)
+        base_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+        doc_p.write_bytes(head_doc.encode("utf-8"))
+        subprocess.run(["git", "add", rel], cwd=root, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "head"], cwd=root, check=True)
+        return root, base_sha
+
+    def test_valid_dm02_dm12_remediation_allowed(self):
+        mod = _load_module("check_document_management_dm14_rem", DM_CHECK_PATH)
+        with tempfile.TemporaryDirectory() as tmp:
+            root, base_sha = self._init_repo(tmp, self.BASE_FM + self.BODY, self.HEAD_FM + self.BODY)
+            self.assertTrue(
+                mod._is_metadata_defect_remediation(
+                    root, base_sha, "04-memory-compiler/phase-1-event-store-contract.md"
+                )
+            )
+
+    def test_body_or_crlf_change_rejected(self):
+        mod = _load_module("check_document_management_dm14_rem2", DM_CHECK_PATH)
+        for bad_body in (
+            "# Phase 1 Body\n\nTampered text.\n",
+            "# Phase 1 Body\r\n\r\nUnchanged normative text.\r\n",
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                root, base_sha = self._init_repo(tmp, self.BASE_FM + self.BODY, self.HEAD_FM + bad_body)
+                self.assertFalse(
+                    mod._is_metadata_defect_remediation(
+                        root, base_sha, "04-memory-compiler/phase-1-event-store-contract.md"
+                    )
+                )
+
+    def test_status_canonical_and_archival_value_tampering_rejected(self):
+        mod = _load_module("check_document_management_dm14_rem3", DM_CHECK_PATH)
+        tampered_variants = [
+            self.HEAD_FM.replace('decision_status: "Draft"', 'decision_status: "Approved"', 1),
+            self.HEAD_FM.replace('canonical_status: "Non-Canonical"', 'canonical_status: "Canonical"', 1),
+            self.HEAD_FM.replace("archival_reason: null", 'archival_reason: "tampered"', 1),
+        ]
+        for bad_fm in tampered_variants:
+            self.assertNotEqual(bad_fm, self.HEAD_FM)
+            with tempfile.TemporaryDirectory() as tmp:
+                root, base_sha = self._init_repo(tmp, self.BASE_FM + self.BODY, bad_fm + self.BODY)
+                self.assertFalse(
+                    mod._is_metadata_defect_remediation(
+                        root, base_sha, "04-memory-compiler/phase-1-event-store-contract.md"
+                    )
+                )
+
+    def test_clean_archive_modification_rejected(self):
+        mod = _load_module("check_document_management_dm14_rem4", DM_CHECK_PATH)
+        clean = self.HEAD_FM + self.BODY
+        tampered = self.HEAD_FM.replace('steward: "E Owner / Architecture Governance"', 'steward: "Tampered"', 1) + self.BODY
+        with tempfile.TemporaryDirectory() as tmp:
+            root, base_sha = self._init_repo(tmp, clean, tampered)
+            self.assertFalse(
+                mod._is_metadata_defect_remediation(
+                    root, base_sha, "04-memory-compiler/phase-1-event-store-contract.md"
+                )
+            )
+
+
+    def test_unaffected_bilingual_counterpart_mutation_rejected(self):
+        mod = _load_module("check_document_management_dm14_rem5", DM_CHECK_PATH)
+        # Base has valid source: null and valid en: docs/en/..., only zh-CN is defective.
+        base_partial = self.BASE_FM.replace(
+            '    source: "04-memory-compiler/phase-1-event-store-contract.md"\n'
+            '    en: "04-memory-compiler/phase-1-event-store-contract.md"\n',
+            '    source: null\n'
+            '    en: "docs/en/04-memory-compiler/phase-1-event-store-contract.md"\n',
+            1,
+        )
+        # Mutating the unaffected en pointer must be rejected fail-closed.
+        tampered_en = self.HEAD_FM.replace(
+            'en: "docs/en/04-memory-compiler/phase-1-event-store-contract.md"',
+            'en: "docs/en/04-memory-compiler/other-file.md"',
+            1,
+        )
+        # Adding additional_mirrors must be rejected fail-closed.
+        tampered_extra = self.HEAD_FM.replace(
+            'zh-CN: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"\n---',
+            'zh-CN: "docs/zh-CN/04-memory-compiler/phase-1-event-store-contract.md"\n'
+            '    additional_mirrors:\n'
+            '      - "docs/en/04-memory-compiler/extra.md"\n---',
+            1,
+        )
+        for bad_fm in (tampered_en, tampered_extra):
+            with tempfile.TemporaryDirectory() as tmp:
+                root, base_sha = self._init_repo(
+                    tmp, base_partial + self.BODY, bad_fm + self.BODY
+                )
+                self.assertFalse(
+                    mod._is_metadata_defect_remediation(
+                        root, base_sha, "04-memory-compiler/phase-1-event-store-contract.md"
+                    )
+                )
+
+    def test_valid_source_mutation_rejected(self):
+        mod = _load_module("check_document_management_dm14_rem6", DM_CHECK_PATH)
+        # Mirror with valid source pointing to canonical doc, defective zh-CN.
+        base_mirror = self.BASE_FM.replace(
+            '    source: "04-memory-compiler/phase-1-event-store-contract.md"\n'
+            '    en: "04-memory-compiler/phase-1-event-store-contract.md"\n',
+            '    source: "04-memory-compiler/canonical-other.md"\n'
+            '    en: null\n',
+            1,
+        )
+        tampered_src = self.HEAD_FM.replace(
+            '    source: null\n'
+            '    en: "docs/en/04-memory-compiler/phase-1-event-store-contract.md"\n',
+            '    source: "04-memory-compiler/hijacked.md"\n'
+            '    en: null\n',
+            1,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root, base_sha = self._init_repo(
+                tmp, base_mirror + self.BODY, tampered_src + self.BODY
+            )
+            self.assertFalse(
+                mod._is_metadata_defect_remediation(
+                    root, base_sha, "04-memory-compiler/phase-1-event-store-contract.md"
+                )
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

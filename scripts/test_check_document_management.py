@@ -21,6 +21,8 @@ import sys
 import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -80,8 +82,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 427 executed and skipped test cases.
-EXPECTED_AGGREGATE = 427
+# Aggregate contract: 444 executed and skipped test cases.
+EXPECTED_AGGREGATE = 444
 
 
 def doc(body: str) -> str:
@@ -3049,6 +3051,176 @@ def run_historical_archive_p2() -> None:
             state_ok,
             f"  output:\n{full_tree_output}",
         )
+
+        # Metadata-only governance edit on an already-classified historical-archive
+        # document with byte-identical body is allowed, while body edits and
+        # inserting metadata into unclassified archives remain rejected.
+        classified = root / "04-memory-compiler/phase-3.6-test.md"
+        classified.parent.mkdir(parents=True, exist_ok=True)
+        classified_text = (
+            "---\ndocument_metadata:\n  steward: \"Architecture Governance\"\n  domain: memory-compiler\n"
+            "  role: design-specification\n  lifecycle:\n    approval:\n      decision_status: Approved\n"
+            "      approver: \"Architecture Governance\"\n      decision_date: \"2026-12-01\"\n"
+            "      approved_version:\n        scheme: content-hash\n        value: \"sha256:0000000000000000000000000000000000000000000000000000000000000000\"\n"
+            "      approval_scope:\n        type: Full-document\n      approval_applicability: Not-Applicable-To-Current-Version\n"
+            "    evidence_verification:\n      verification_status: Unverified\n    usage_status: Active\n"
+            "    modification_status: Pending-Reapproval\n  authority:\n    canonical_status: Non-Canonical\n"
+            "    canonical_conflict_status: None\n    normative_status: Informative\n---\n# Frozen body\n"
+        )
+        classified.write_text(classified_text, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "add classified phase doc")
+        base_classified = _git(root, "rev-parse", "HEAD")
+
+        def _commit_and_errors(base: str, msg: str) -> list[str]:
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", msg)
+            return gate.historical_archive_change_errors(root, base)
+
+        def _assert_frozen(label: str, filename: str, errors: list[str]) -> None:
+            record(
+                label,
+                any(filename in e and "DM-14 historical-archive content is frozen" in e for e in errors),
+                f"  errors: {errors}",
+            )
+
+        def _check_classified_mutation(label: str, new_text: str, msg: str) -> None:
+            _git(root, "reset", "--hard", base_classified)
+            classified.write_text(new_text, encoding="utf-8")
+            _assert_frozen(label, "phase-3.6-test.md", _commit_and_errors(base_classified, msg))
+
+        classified.write_text(
+            classified_text.replace("decision_status: Approved", "decision_status: Under-Review"),
+            encoding="utf-8",
+        )
+        meta_only_errors = _commit_and_errors(base_classified, "metadata-only status retirement")
+        record(
+            "DM14-P2b metadata-only frontmatter update on classified archive passes freeze",
+            not any("phase-3.6-test.md" in e for e in meta_only_errors),
+            f"  errors: {meta_only_errors}",
+        )
+
+        for label, mutated_text, msg in (
+            (
+                "DM14-P2b status retirement with trailing frontmatter key is rejected",
+                classified_text.replace("decision_status: Approved\n", "decision_status: Under-Review\n      forged_trailing_key: true\n", 1),
+                "retire status and append frontmatter key",
+            ),
+            (
+                "DM14-P2b decision_status inline comment injection is rejected",
+                classified_text.replace("decision_status: Approved", "decision_status: Under-Review  # forged inline comment", 1),
+                "retire status with inline comment",
+            ),
+            (
+                "DM14-P2b inconsistent indentation on decision_status retirement is rejected",
+                classified_text.replace("      decision_status: Approved", "       decision_status: Under-Review", 1),
+                "retire status with inconsistent indentation",
+            ),
+            (
+                "DM14-P2b uncontrolled frontmatter prefix injection is rejected",
+                classified_text.replace("---\ndocument_metadata:", "---\ninjected_note: forged\ndocument_metadata:", 1),
+                "inject uncontrolled frontmatter prefix",
+            ),
+            (
+                "DM14-P2b malformed frontmatter on classified archive fails closed",
+                "---\ndocument_metadata:\n  broken line without colon\n---\n# Frozen body\n",
+                "corrupt frontmatter",
+            ),
+            (
+                "DM14-P2b partial/incomplete metadata on classified archive fails closed",
+                "---\ndocument_metadata:\n  domain: memory-compiler\n  role: design-specification\n---\n# Frozen body\n",
+                "partial metadata on archive",
+            ),
+            (
+                "DM14-P2b comment injection inside metadata block is rejected",
+                classified_text.replace("decision_status: Approved", "decision_status: Under-Review\n      # forged comment"),
+                "inject comment during retirement",
+            ),
+            (
+                "DM14-P2b non-decision_status metadata mutation is rejected",
+                classified_text.replace("normative_status: Informative", "normative_status: Normative"),
+                "mutate normative_status",
+            ),
+        ):
+            _check_classified_mutation(label, mutated_text, msg)
+
+        _check_classified_mutation(
+            "DM14-P2b body edit on classified archive remains rejected by freeze",
+            classified_text + "body mutation\n",
+            "body mutation on classified archive",
+        )
+
+        # Working-tree revert must not mask a committed HEAD body mutation.
+        classified.write_text(classified_text, encoding="utf-8")
+        _assert_frozen(
+            "DM14-P2b HEAD body edit cannot be masked by clean working tree",
+            "phase-3.6-test.md",
+            gate.historical_archive_change_errors(root, base_classified),
+        )
+
+        # Inserting metadata into an unclassified historical archive remains rejected.
+        _git(root, "reset", "--hard", base_classified)
+        unclassified = root / "04-memory-compiler/phase-1-unclassified.md"
+        unclassified.write_text("# Raw historical evidence\n", encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "add unclassified archive")
+        base_unclassified = _git(root, "rev-parse", "HEAD")
+        unclassified.write_text(
+            classified_text.replace("decision_status: Approved", "decision_status: Draft"),
+            encoding="utf-8",
+        )
+        _assert_frozen(
+            "DM14-P2b inserting metadata into unclassified archive remains rejected",
+            "phase-1-unclassified.md",
+            _commit_and_errors(base_unclassified, "insert metadata into unclassified archive"),
+        )
+
+        # Deleting a classified historical archive must fail closed.
+        _git(root, "reset", "--hard", base_classified)
+        classified.unlink()
+        _assert_frozen(
+            "DM14-P2b deleting classified archive remains rejected by freeze",
+            "phase-3.6-test.md",
+            _commit_and_errors(base_classified, "delete classified archive"),
+        )
+
+        # Renaming a classified historical archive must fail closed.
+        _git(root, "reset", "--hard", base_classified)
+        classified.rename(root / "04-memory-compiler/phase-3.6-test-renamed.md")
+        _assert_frozen(
+            "DM14-P2b renaming classified archive remains rejected by freeze",
+            "phase-3.6-test.md",
+            _commit_and_errors(base_classified, "rename classified archive"),
+        )
+
+        for label, fname, base_text, head_text in (
+            (
+                "DM14-P2b invalid enum in merge-base metadata fails closed",
+                "phase-3.6-bad-enum.md",
+                classified_text.replace("usage_status: Active", "usage_status: InvalidEnum", 1),
+                classified_text.replace("decision_status: Approved", "decision_status: Under-Review", 1),
+            ),
+            (
+                "DM14-P2b unknown key in merge-base metadata fails closed",
+                "phase-3.6-bad-key.md",
+                classified_text.replace("domain: memory-compiler", "domain: memory-compiler\n  forged_key: true", 1),
+                classified_text.replace("decision_status: Approved", "decision_status: Under-Review", 1),
+            ),
+            (
+                "DM14-P2b natural-person approval retirement is rejected",
+                "phase-3.6-human.md",
+                classified_text.replace('approver: "Architecture Governance"', 'approver: "Alice Reviewer"'),
+                classified_text.replace('approver: "Architecture Governance"', 'approver: "Alice Reviewer"').replace("decision_status: Approved", "decision_status: Under-Review"),
+            ),
+        ):
+            _git(root, "reset", "--hard", base_classified)
+            doc_path = root / f"04-memory-compiler/{fname}"
+            doc_path.write_text(base_text, encoding="utf-8")
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", f"add {fname}")
+            base_doc = _git(root, "rev-parse", "HEAD")
+            doc_path.write_text(head_text, encoding="utf-8")
+            _assert_frozen(label, fname, _commit_and_errors(base_doc, f"retire {fname}"))
 
 
 def run_historical_archive_p3() -> None:
@@ -6398,7 +6570,7 @@ def run_security_readme_canonical_status() -> None:
         approval = (metadata or {}).get("lifecycle", {}).get("approval", {})
         if (authority.get("canonical_status") != "Canonical"
                 or authority.get("normative_status") != "Normative"
-                or approval.get("decision_status") != "Approved"
+                or approval.get("decision_status") != "Under-Review"
                 or approval.get("approved_version") is None):
             statuses_ok = False
             details.append(name)
@@ -6746,3 +6918,265 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# --------------------------------------------------------------------------
+# Historical-archive remediation extraction: module API, facade compatibility,
+# and fail-closed metadata/body boundaries.
+# --------------------------------------------------------------------------
+
+def test_historical_remediation_module_and_compatibility_facade() -> None:
+    import check_document_management as gate
+    from governance import dm_historical_remediation as remediation
+
+    assert gate._is_machine_approval_retirement is not remediation._is_machine_approval_retirement
+    assert gate._is_metadata_defect_remediation is not remediation._is_metadata_defect_remediation
+    assert gate._MACHINE_APPROVERS == remediation._MACHINE_APPROVERS
+
+    root = Path(tempfile.mkdtemp())
+    base = "decision_status: Approved\nbody\n"
+    head = "decision_status: Under-Review\nbody\n"
+    metadata = {
+        "lifecycle": {"approval": {
+            "decision_status": "Approved",
+            "approver": "Architecture Governance",
+        }}
+    }
+    retired = {
+        "lifecycle": {"approval": {
+            "decision_status": "Under-Review",
+            "approver": "Architecture Governance",
+        }}
+    }
+    fake_checker = SimpleNamespace(
+        SCHEMA_FILE="schema.yaml",
+        git=lambda _root, _cmd, ref, raw=False: {"base:doc.md": base, "HEAD:doc.md": head}.get(ref),
+        check_document=lambda _path, text, _schema: ([], metadata if text == base else retired),
+        _lf=lambda text: text.replace("\r\n", "\n").replace("\r", "\n"),
+    )
+    with mock.patch.dict(sys.modules, {"check_document_management": fake_checker}):
+        assert remediation._is_machine_approval_retirement(root, "base", "doc.md")
+    with (
+        mock.patch.object(gate, "git", side_effect=fake_checker.git),
+        mock.patch.object(gate, "check_document", side_effect=fake_checker.check_document),
+        mock.patch.object(gate, "_lf", side_effect=fake_checker._lf),
+    ):
+        assert gate._is_machine_approval_retirement(root, "base", "doc.md")
+
+    human = {"lifecycle": {"approval": {
+        "decision_status": "Approved", "approver": "Alice Reviewer"
+    }}}
+    fake_checker.check_document = lambda _path, text, _schema: (
+        [], human if text == base else retired
+    )
+    with mock.patch.dict(sys.modules, {"check_document_management": fake_checker}):
+        assert not remediation._is_machine_approval_retirement(root, "base", "doc.md")
+
+
+def test_metadata_defect_remediation_requires_unchanged_body_and_only_defect_fix() -> None:
+    from governance import dm_historical_remediation as remediation
+
+    root = Path(tempfile.mkdtemp())
+    base_text = "base frontmatter"
+    head_text = "head frontmatter"
+    base_meta = {"bilingual_counterpart": {"en": "wrong/path.md", "zh-CN": "docs/zh-CN/doc.md"}}
+    head_meta = {"bilingual_counterpart": {"en": None, "zh-CN": "docs/zh-CN/doc.md"}}
+    checker = SimpleNamespace(
+        SCHEMA_FILE="schema.yaml",
+        git=lambda _root, _cmd, ref, raw=False: {"base:doc.md": base_text, "HEAD:doc.md": head_text}.get(ref),
+        check_document=lambda _path, text, _schema: (
+            (["DM-12 bilingual counterpart pointer is invalid"], base_meta)
+            if text == base_text else ([], head_meta)
+        ),
+    )
+    unchanged = b"---\nmeta: old\n---\nidentical body\n"
+    with mock.patch.object(
+        remediation.subprocess,
+        "run",
+        side_effect=[
+            subprocess.CompletedProcess([], 0, unchanged, b""),
+            subprocess.CompletedProcess([], 0, unchanged, b""),
+        ],
+    ):
+        with mock.patch.dict(sys.modules, {"check_document_management": checker}):
+            assert remediation._is_metadata_defect_remediation(root, "base", "doc.md")
+
+    tampered = b"---\nmeta: new\n---\nmodified body\n"
+    with mock.patch.object(
+        remediation.subprocess,
+        "run",
+        side_effect=[
+            subprocess.CompletedProcess([], 0, unchanged, b""),
+            subprocess.CompletedProcess([], 0, tampered, b""),
+        ],
+    ):
+        with mock.patch.dict(sys.modules, {"check_document_management": checker}):
+            assert not remediation._is_metadata_defect_remediation(root, "base", "doc.md")
+
+    forged_meta = {"bilingual_counterpart": {
+        "en": None,
+        "zh-CN": "docs/zh-CN/doc.md",
+        "source_absence_reason": "forged approval",
+    }}
+    checker.check_document = lambda _path, text, _schema: (
+        (["DM-12 bilingual counterpart pointer is invalid"], base_meta)
+        if text == base_text else ([], forged_meta)
+    )
+    with mock.patch.object(
+        remediation.subprocess,
+        "run",
+        side_effect=[
+            subprocess.CompletedProcess([], 0, unchanged, b""),
+            subprocess.CompletedProcess([], 0, unchanged, b""),
+        ],
+    ):
+        with mock.patch.dict(sys.modules, {"check_document_management": checker}):
+            assert not remediation._is_metadata_defect_remediation(root, "base", "doc.md")
+
+
+def test_metadata_defect_remediation_distinguishes_missing_from_explicit_null() -> None:
+    from governance import dm_historical_remediation as remediation
+
+    root = Path(tempfile.mkdtemp())
+    base_text, head_text = "base frontmatter", "head frontmatter"
+    unchanged = b"---\nmeta: unchanged\n---\nidentical body\n"
+    cases = (
+        (False, True, False),
+        (True, False, False),
+        (True, True, True),
+        (False, False, True),
+    )
+
+    for field in (
+        "additional_mirrors", "source_absence_reason", "source", "en", "zh-CN"
+    ):
+        for base_present, head_present, expected in cases:
+            base_bc = {"en": "wrong/path.md", "zh-CN": "docs/zh-CN/doc.md"}
+            head_bc = {"en": None, "zh-CN": "docs/zh-CN/doc.md"}
+            if field == "en":
+                base_bc["zh-CN"] = "wrong/path.md"
+                head_bc["zh-CN"] = None
+                base_bc.pop("en")
+                head_bc.pop("en")
+            elif field == "zh-CN":
+                base_bc["en"] = "wrong/path.md"
+                head_bc["en"] = None
+                base_bc.pop("zh-CN")
+                head_bc.pop("zh-CN")
+            if base_present:
+                base_bc[field] = None
+            if head_present:
+                head_bc[field] = None
+            checker = SimpleNamespace(
+                SCHEMA_FILE="schema.yaml",
+                git=lambda _root, _cmd, ref, raw=False: {
+                    "base:doc.md": base_text, "HEAD:doc.md": head_text
+                }.get(ref),
+                check_document=lambda _path, value, _schema: (
+                    (["DM-12 bilingual counterpart pointer is invalid"],
+                     {"bilingual_counterpart": base_bc})
+                    if value == base_text else ([], {"bilingual_counterpart": head_bc})
+                ),
+            )
+            with mock.patch.object(
+                remediation.subprocess, "run",
+                side_effect=[
+                    subprocess.CompletedProcess([], 0, unchanged, b""),
+                    subprocess.CompletedProcess([], 0, unchanged, b""),
+                ],
+            ):
+                with mock.patch.dict(sys.modules, {"check_document_management": checker}):
+                    assert remediation._is_metadata_defect_remediation(
+                        root, "base", "doc.md"
+                    ) is expected, (field, base_present, head_present, expected)
+
+
+def test_metadata_defect_remediation_rejects_null_mirrors_removal() -> None:
+    from governance import dm_historical_remediation as remediation
+
+    root = Path(tempfile.mkdtemp())
+    base_text, head_text = "base frontmatter", "head frontmatter"
+    base_bc = {
+        "en": "wrong/path.md",
+        "zh-CN": "docs/zh-CN/doc.md",
+        "mirrors": None,
+    }
+    head_bc = {"en": None, "zh-CN": "docs/zh-CN/doc.md"}
+    checker = SimpleNamespace(
+        SCHEMA_FILE="schema.yaml",
+        git=lambda _root, _cmd, ref, raw=False: {
+            "base:doc.md": base_text, "HEAD:doc.md": head_text
+        }.get(ref),
+        check_document=lambda _path, value, _schema: (
+            (["DM-12 bilingual counterpart pointer is invalid"],
+             {"bilingual_counterpart": base_bc})
+            if value == base_text else ([], {"bilingual_counterpart": head_bc})
+        ),
+    )
+    unchanged = b"---\nmeta: unchanged\n---\nidentical body\n"
+    with mock.patch.object(
+        remediation.subprocess,
+        "run",
+        side_effect=[
+            subprocess.CompletedProcess([], 0, unchanged, b""),
+            subprocess.CompletedProcess([], 0, unchanged, b""),
+        ],
+    ):
+        with mock.patch.dict(sys.modules, {"check_document_management": checker}):
+            assert not remediation._is_metadata_defect_remediation(root, "base", "doc.md")
+
+
+def test_metadata_defect_remediation_recognizes_root_source_defect() -> None:
+    from governance import dm_historical_remediation as remediation
+
+    root = Path(tempfile.mkdtemp())
+    base_text, head_text = "base frontmatter", "head frontmatter"
+    base_bc = {
+        "source": "docs/en/source.md",
+        "en": "docs/en/doc.md",
+        "zh-CN": "docs/zh-CN/doc.md",
+    }
+    head_bc = {
+        "source": None,
+        "en": "docs/en/doc.md",
+        "zh-CN": "docs/zh-CN/doc.md",
+    }
+    checker = SimpleNamespace(
+        SCHEMA_FILE="schema.yaml",
+        git=lambda _root, _cmd, ref, raw=False: {
+            "base:doc.md": base_text, "HEAD:doc.md": head_text
+        }.get(ref),
+        check_document=lambda _path, value, _schema: (
+            (["DM-12 source must be the authoritative file, not a mirror"],
+             {"bilingual_counterpart": base_bc})
+            if value == base_text else ([], {"bilingual_counterpart": head_bc})
+        ),
+    )
+    unchanged = b"---\nmeta: unchanged\n---\nidentical body\n"
+    with mock.patch.object(
+        remediation.subprocess,
+        "run",
+        side_effect=[
+            subprocess.CompletedProcess([], 0, unchanged, b""),
+            subprocess.CompletedProcess([], 0, unchanged, b""),
+        ],
+    ):
+        with mock.patch.dict(sys.modules, {"check_document_management": checker}):
+            assert remediation._is_metadata_defect_remediation(root, "base", "doc.md")
+
+
+def test_schema_default_root_resolves_repository_schema() -> None:
+    """schema(root=None) must load the schema at the repository root."""
+    import check_document_management as gate
+    import governance.document_management.schema as schema_module
+
+    repository_root = Path(__file__).resolve().parents[1]
+    module_root = Path(schema_module.__file__).resolve().parents[3]
+    expected_schema = (module_root / gate.SCHEMA_FILE).resolve()
+    assert module_root == repository_root
+    assert expected_schema.is_file()
+
+    loaded = gate.schema(root=None)
+
+    assert loaded["schema_version"] == gate.SCHEMA_VERSION
+    assert set(gate.DIMENSIONS).issubset(loaded["fields"])
