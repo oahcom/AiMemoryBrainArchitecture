@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import os
+import io
+import contextlib
 import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -141,6 +144,93 @@ class MalformedOrphanClaimRefTests(unittest.TestCase):
                 os.chdir(previous)
             self.assertEqual(problems, [])
             self.assertEqual(records, {})
+
+    def test_orphan_pinned_aid_cannot_be_allocated_even_with_matching_b_owner(
+        self,
+    ) -> None:
+        """An exact-SHA orphan ref establishes no A authority regardless of B."""
+        aid = "AID-2027-215"
+        with tempfile.TemporaryDirectory() as temp:
+            repo = _init_repo(Path(temp))
+            base = _commit_file(repo, "README.md", "base\n", "base")
+            manifest = (
+                f"work_item_id: {aid}\n"
+                "status: DRAFT\n"
+            )
+            head = _commit_file(
+                repo,
+                f"14-ai-development/work-items/{aid}/manifest.yaml",
+                manifest,
+                "introduce orphan-pinned aid",
+            )
+            orphan_sha = base
+            _git(repo, "update-ref", f"refs/heads/aid-claims/{aid}", orphan_sha)
+            baseline_path = repo / checker.ORPHAN_BASELINE
+            baseline_path.parent.mkdir(parents=True, exist_ok=True)
+            baseline_path.write_text(f"{aid} {orphan_sha}\n", encoding="utf-8")
+
+            b_claims = [
+                {
+                    "work_item_id": aid,
+                    "status": "CLAIMED",
+                    "repository": "oahcom/AiMemoryBrainArchitecture",
+                    "pull_request": 42,
+                    "owner_work_item": aid,
+                    "claimed_at": "2026-12-10T10:41:11Z",
+                    "updated_at": "2026-12-10T10:41:11Z",
+                    "reservation": {
+                        "method": "migration",
+                        "ref": f"refs/heads/aid-claims/{aid}",
+                        "ref_commit_sha": orphan_sha,
+                    },
+                }
+            ]
+            output = io.StringIO()
+            previous = Path.cwd()
+            os.chdir(repo)
+            try:
+                with (
+                    contextlib.redirect_stdout(output),
+                    unittest.mock.patch.object(
+                        checker,
+                        "load_authoritative_registry",
+                        return_value=(b_claims, "test-registry"),
+                    ),
+                    unittest.mock.patch.object(
+                        checker,
+                        "list_aid_claim_refs",
+                        return_value={aid: orphan_sha},
+                    ),
+                    unittest.mock.patch.object(
+                        checker, "fetch_aid_claim_refs"
+                    ),
+                    unittest.mock.patch.object(
+                        checker, "list_aid_event_refs", return_value={}
+                    ),
+                    unittest.mock.patch.object(
+                        checker, "fetch_aid_event_refs"
+                    ),
+                    unittest.mock.patch.object(
+                        checker,
+                        "read_aid_claim_events",
+                        return_value=({}, []),
+                    ),
+                ):
+                    rc = checker.check(
+                        base,
+                        head,
+                        pull_request=42,
+                        repository="oahcom/AiMemoryBrainArchitecture",
+                        registry_ref="test-registry",
+                        remote="origin",
+                    )
+            finally:
+                os.chdir(previous)
+
+            rendered = output.getvalue()
+            self.assertEqual(rc, 1, rendered)
+            self.assertIn(f"WORK_ITEM_ID_ALREADY_RESERVED {aid}", rendered)
+            self.assertIn("no A-side allocation authority", rendered)
 
 
 if __name__ == "__main__":

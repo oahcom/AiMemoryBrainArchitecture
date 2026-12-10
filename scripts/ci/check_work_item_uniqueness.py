@@ -367,7 +367,16 @@ def check(
                 reservation = reservation if isinstance(reservation, dict) else {}
                 record = a_records.get(work_item_id)
                 if record is None:
-                    continue  # already reported by a_problems
+                    if not any(
+                        problem.startswith(f"CLAIM_INVALID {work_item_id} ")
+                        for problem in a_problems
+                    ):
+                        violations.append(
+                            f"WORK_ITEM_ID_ALREADY_RESERVED {work_item_id} is "
+                            "pinned as an immutable orphan/malformed claim ref "
+                            "and establishes no A-side allocation authority"
+                        )
+                    continue
                 # A row is a projection only when it says it projects the A ref.
                 # Historical rows point at the ledger itself; they are permanent
                 # reservations, not projections, and their original evidence is
