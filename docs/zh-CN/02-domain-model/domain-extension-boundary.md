@@ -55,7 +55,7 @@ document_metadata:
 - Owner：B — Domain Model Architect
 - 状态：PROPOSED — 仅规格；不代表实现、Schema 冻结或验收
 - 基线：`1ad6c2cf67a228f597fcbe1c7149c328ecbf38e9`
-- 语言配对：本文与 `phase-2-domain-extension.md` 具有相同规范语义
+- 语言配对：本文与 `docs/en/02-domain-model/domain-extension-boundary.md` 具有相同规范语义
 
 ## 1. 决策与范围
 

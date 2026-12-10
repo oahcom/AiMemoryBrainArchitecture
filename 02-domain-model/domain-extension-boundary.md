@@ -56,7 +56,7 @@ document_metadata:
 - Owner: B — Domain Model Architect
 - Status: PROPOSED — specification only; not implementation, schema freeze, or acceptance
 - Baseline: `1ad6c2cf67a228f597fcbe1c7149c328ecbf38e9`
-- Language pair: this document and `phase-2-domain-extension.zh-CN.md` are normative semantic peers
+- Language pair: this document and `docs/zh-CN/02-domain-model/domain-extension-boundary.md` are normative semantic peers
 
 ## 1. Decision and scope
 

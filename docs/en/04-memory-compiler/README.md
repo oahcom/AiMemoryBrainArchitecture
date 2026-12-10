@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: E-READING-GUIDE-001
 - Version: 1.2
 - Stage A frozen-snapshot base: `c58878fce24528a0842b4f8887c93ddbf465b566`; source Blob: `5f50d470bf26d46dfffad48ad23059fc7a36c489`.
-- Canonical (Normative) root reading-guide source: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md); source Blob: `87f0ad2499635b8860642719b5ed5cc3b508ba20`. This is its Non-Canonical English mirror.
+- Canonical (Normative) root reading-guide source: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md); source Blob: `2c05d4b1e4a1fd215a01a7b623cc9fb02c455042`. This is its Non-Canonical English mirror.
 
 ## Available bilingual source specifications
 
