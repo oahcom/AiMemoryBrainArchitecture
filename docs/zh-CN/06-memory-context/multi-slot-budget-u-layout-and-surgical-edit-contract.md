@@ -78,7 +78,7 @@ $$B_{\text{total}} = B_{\text{P0\_anchor}} + B_{\text{P1\_task}} + B_{\text{P2\_
 | `P1_task` | P1（高） | 当前轮任务活跃已验证证据、冲突标记与引用 | 允许接收来自 `tool_scratch` 与 `P2_ext` 的单向弹性借用 |
 | `P2_ext` | P2（中） | 背景上下文、次级摘要与有界前瞻提醒（子上限 `<= 15%`） | 仅可作为借出方（`P2_ext -> tool_scratch -> P1_task`） |
 | `tool_scratch` | P2 / 瞬态 | 临时工具输出与中间暂存笔记 | 可向 `P2_ext` 借入；可向 `P1_task` 借出（`P2_ext -> tool_scratch -> P1_task`） |
-| `reserve` | P0（硬性） | 强制硬下界 $B_{\text{reserve}} \ge B_{\text{reserve\_min}}$（系统框架与模型输出余量） | **禁止借出**；装配器在触及前必须失败关闭或裁剪低优槽位 |
+| `reserve` | P0（硬性） | 强制硬下界 $B_{\text{reserve}} \ge B_{\text{reserve\_min}}$（系统框架与模型输出余量） | **禁止借出**；装配器在触及前必须（MUST）失败关闭或裁剪低优槽位 |
 
 - **单向弹性借用铁律**：借用方向必须（MUST）严格限定为 `P2_ext -> tool_scratch -> P1_task`。严禁从 `P1_task` 向 `P2_ext` 反向借用，严禁从 `P0_anchor` 或 `reserve` 借出任何预算。
 - **前缀缓存计量字段**：每个 `ContextBudgetVector` 必须（MUST）携带两个强制缓存经济性字段：
@@ -102,7 +102,7 @@ $$B_{\text{total}} = B_{\text{P0\_anchor}} + B_{\text{P1\_task}} + B_{\text{P2\_
 
 - **内容**：置于提示词头部的 P0 核心锚点、稳定身份/策略框架与高耐久规范锚点。
 - **边界封口**：以 `prefix_boundary_entry_id` 封界，并绑定单调递增的 `prefix_epoch` 与密码学 `zone_a_prefix_hash`。
-- **不可变规则**：在当前 `prefix_epoch` 锁定后，严禁对 Zone A 执行插入、删除、原地编辑或重排，除非满足以下两项条件之一：
+- **不可变规则**：在当前 `prefix_epoch` 锁定后，严禁（MUST NOT）对 Zone A 执行插入、删除、原地编辑或重排，除非满足以下两项条件之一：
   1. **强制安全/治理失效（最高优先级）**：Zone A 中任一条目命中 `ForgetFence` 推进（`I-20`）、`PermissionEpoch` 撤销（`I-13`）或 `Redact` 指令。此时必须（MUST）无视重算成本立即失效 Zone A，单调递增 `prefix_epoch`，并向暂存/适配层下发 `PREFIX_CACHE_INVALIDATE` 指令。
   2. **新鲜度收益达标重排**：未触发任何安全围栏，且预期新鲜度收益严格超过加权重算惩罚：
      $$\Delta U_{\text{freshness}} > \alpha \cdot P_{\text{recompute}}$$
@@ -117,13 +117,13 @@ $$B_{\text{total}} = B_{\text{P0\_anchor}} + B_{\text{P1\_task}} + B_{\text{P2\_
 
 ## 4. 外科手术式上下文编辑原语（`I-07`、`I-08`、`I-19`、`I-20`）
 
-所有上下文编辑操作仅作用于 **Memory Context** 表示层，严禁直接修改 **Canonical Memory**（`I-07`），亦不得等同于或替代 Canonical Forget（`I-08`）。
+所有上下文编辑操作仅作用于 **Memory Context** 表示层，严禁（MUST NEVER）直接修改 **Canonical Memory**（`I-07`），亦不得等同于或替代 Canonical Forget（`I-08`）。
 
 | 原语 | 允许作用域 | 对规范记忆的影响（`I-07`/`I-08`） | 强制安全围栏 |
 |---|---|---|---|
 | `Prune` | Zone B（或达标重排时的 Zone A） | **无**（`0` 写入；绝不触发 Forget） | 仅清理低价值上下文条目以回收 Token 预算；在上下文增量审计中记录被裁剪条目 ID |
 | `Compress` | Zone B（或经批准重排时的 Zone A） | **无**（`0` 写入） | 必须保留 `source_memory_version_refs`、`expansion_handle` 与 `conflict_markers`（`I-19`）；必须输出 `CompactionFidelityReceipt` |
-| `Redact` | Zone A 或 Zone B（一等原语） | 不直接改写规范记忆；执行经授权的掩码抑制 | 确定性掩码替换；若目标命中 Zone A，必须推进 `prefix_epoch` 并发射 `PREFIX_CACHE_INVALIDATE`（`I-20`） |
+| `Redact` | Zone A 或 Zone B（一等原语） | 不直接改写规范记忆；执行经授权的掩码抑制 | 确定性掩码替换；若目标命中 Zone A，必须（MUST）推进 `prefix_epoch` 并发射 `PREFIX_CACHE_INVALIDATE`（`I-20`） |
 | `Replace` | Zone B（或经批准重排时的 Zone A） | **无**（`0` 写入） | 严禁覆写或吞并任何未决 `conflict_markers`（`I-14`）；必须引用替代源 `source_memory_version_refs` |
 
 ### 4.1 `Compress` 反语义漂移校验（`CompactionFidelityReceipt`）
@@ -142,7 +142,7 @@ $$B_{\text{total}} = B_{\text{P0\_anchor}} + B_{\text{P1\_task}} + B_{\text{P2\_
 
 ## 5. 治理与跨文档收敛边界
 
-1. **`ATTENTION-COST-001` 领域边界**：`01-system-architecture/ATTENTION-COST-001.{en,zh-CN}.md` 评估的是研发工单/任务上下文切换成本，严禁与本规范及 `06-memory-context/context-budget-and-sufficiency.md` 治理的推理期 LLM 注意力与 Token 预算混淆。`ATTENTION-COST-001` 内部关于 `AC8` 状态宣称与章节号引用（`§5` vs. `§6`）的矛盾必须显式消解，且不得暗示其覆盖推理期 LLM 注意力预算。
+1. **`ATTENTION-COST-001` 领域边界**：`01-system-architecture/ATTENTION-COST-001.{en,zh-CN}.md` 评估的是研发工单/任务上下文切换成本，严禁（MUST NOT）与本规范及 `06-memory-context/context-budget-and-sufficiency.md` 治理的推理期 LLM 注意力与 Token 预算混淆。`ATTENTION-COST-001` 内部关于 `AC8` 状态宣称与章节号引用（`§5` vs. `§6`）的矛盾必须显式消解，且不得暗示其覆盖推理期 LLM 注意力预算。
 2. **`context-manager.md` 流程取代关系**：13 步编排流程（`§10.3`）规范性取代旧版 11 步流程（`§3`），在投递暂存前显式插入充分性停机条件评估（第 2.2 节）与 Zone A `prefix_epoch` / `ForgetFence` 门控（第 3.1 节）。
 3. **暂存与缓存策略交接**：`07-agent-integration/context-staging-and-cache-policy.md` 必须（MUST）消费 Zone A 因 `ForgetFence` / `PermissionEpoch` / `Redact` 发射的 `prefix_epoch` 与 `PREFIX_CACHE_INVALIDATE`，并拒绝复用绑定于已过期 `prefix_epoch` 的缓存前缀。
 

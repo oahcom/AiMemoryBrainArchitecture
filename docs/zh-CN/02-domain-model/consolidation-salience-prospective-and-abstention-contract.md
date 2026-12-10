@@ -70,9 +70,9 @@ document_metadata:
 
 `Consolidated` 规范性裁定为**持久化生命周期阶段**（闭合 `lifecycle-model.md` L184 `OPEN`）：
 
-- 将多条情景记忆离线巩固为语义综合记忆必须（MUST）经由显式可审计的 `ConsolidationJob` 执行，严禁修改、覆写或删除任何源情景记忆记录（`I-05`、`I-15`）。
-- 所有新派生的语义产物必须（MUST）严格以 `Candidate` 状态进入生命周期并经标准准入/校验策略流转；巩固严禁将产物自动升格为 `Verified`（`I-06`）。
-- 巩固严禁凭空增加独立原始证据数量；下游支持度计量必须沿溯源 DAG 穿透至去重后的底层原始证据根（第 5 节）。
+- 将多条情景记忆离线巩固为语义综合记忆必须（MUST）经由显式可审计的 `ConsolidationJob` 执行，严禁（MUST NOT）修改、覆写或删除任何源情景记忆记录（`I-05`、`I-15`）。
+- 所有新派生的语义产物必须（MUST）严格以 `Candidate` 状态进入生命周期并经标准准入/校验策略流转；巩固严禁（MUST NOT）将产物自动升格为 `Verified`（`I-06`）。
+- 巩固严禁（MUST NOT）凭空增加独立原始证据数量；下游支持度计量必须沿溯源 DAG 穿透至去重后的底层原始证据根（第 5 节）。
 
 ### 2.2 `ConsolidationJob` Schema
 
@@ -81,7 +81,7 @@ document_metadata:
 | `consolidation_job_id` | `string`（UUIDv7/ULID） | 全局唯一作业标识符 |
 | `idempotency_key` | `string` | 基于 `(scope_id, sorted(source_memory_version_refs), policy_version)` 的确定性幂等去重键（`I-16`） |
 | `trigger_kind` | `IMPORTANCE_THRESHOLD \| EPISODE_COUNT_THRESHOLD \| SCHEDULED_IDLE \| EXPLICIT_COMMAND` | 封闭触发器分类枚举 |
-| `source_memory_version_refs[]` | `array<MemoryVersionRef>` | 强制非空的不可变源情景记忆版本引用列表（`I-05`）；缺失列表必须失败关闭 |
+| `source_memory_version_refs[]` | `array<MemoryVersionRef>` | 强制非空的不可变源情景记忆版本引用列表（`I-05`）；缺失列表必须（MUST）失败关闭 |
 | `derivation_kind` | 字面量 `"consolidation"` | 固定溯源边分类 |
 | `consolidation_outcome` | `CREATED_CANDIDATE \| NO_OP_DUPLICATE \| REJECTED_INSUFFICIENT_SOURCES \| FAILED_RETRYABLE` | 可审计终态结果 |
 
@@ -105,8 +105,8 @@ document_metadata:
 
 ### 3.2 硬隔离安全围栏
 
-1. **零规范记忆写入（`I-07`）**：更新 `SalienceProfile` 必须（MUST）对规范记忆版本链执行 **0 次**写入，严禁创建新规范记忆版本。
-2. **零遗忘 / 归档触发（`I-08`、`I-20`）**：显著性跌至 `salience_floor` 或低于排序阈值仅允许将条目降权至 `P3` 或淘汰出活跃上下文，严禁触发规范生命周期转为 `Archived` 或 `Forgotten`，严禁推进 `ForgetFence`。
+1. **零规范记忆写入（`I-07`）**：更新 `SalienceProfile` 必须（MUST）对规范记忆版本链执行 **0 次**写入，严禁（MUST NOT）创建新规范记忆版本。
+2. **零遗忘 / 归档触发（`I-08`、`I-20`）**：显著性跌至 `salience_floor` 或低于排序阈值仅允许将条目降权至 `P3` 或淘汰出活跃上下文，严禁（MUST NEVER）触发规范生命周期转为 `Archived` 或 `Forgotten`，严禁（MUST NEVER）推进 `ForgetFence`。
 3. **严格非零下界不变量**：即使在极端时间流逝（$\Delta t \to 10^6\text{s}$ 及以上）下，有效显著性必须（MUST）保持 $\ge \text{salience\_floor} > 0$。
 
 ## 4. 前瞻记忆触发契约
@@ -130,16 +130,16 @@ Armed -> Fired | Expired | Cancelled | Superseded
 | `bound_memory_version_ref` | `MemoryVersionRef` | 指向底层 `GOAL` / 前瞻记忆版本的不可变引用 |
 | `trigger_mode` | `EVENT_FOCAL \| TIME_WINDOW \| CONDITION_MONITORED` | 封闭双通道前瞻触发分类 |
 | `cooldown_ms` | `uint64 > 0` | 强制防风暴触发冷却间隔 |
-| `max_fire_count` | `uint32 >= 1` | 总触发次数硬上限；超出 `max_fire_count` 的触发请求必须拒绝 |
-| `expires_at` | `Timestamp`（UTC） | 强制有界 TTL；触发器严禁无限期保持 `Armed` |
-| `action_payload_class` | 字面量 `"DESCRIPTIVE_REMINDER_ONLY"` | **非可执行铁律**（`I-06`、`I-12`）：任何非描述性或可执行工具/指令载荷必须失败关闭拒绝 |
+| `max_fire_count` | `uint32 >= 1` | 总触发次数硬上限；超出 `max_fire_count` 的触发请求必须（MUST）拒绝 |
+| `expires_at` | `Timestamp`（UTC） | 强制有界 TTL；触发器严禁（MUST NOT）无限期保持 `Armed` |
+| `action_payload_class` | 字面量 `"DESCRIPTIVE_REMINDER_ONLY"` | **非可执行铁律**（`I-06`、`I-12`）：任何非描述性或可执行工具/指令载荷必须（MUST）失败关闭拒绝 |
 
-- **上下文子预算上限**：触发后注入 Memory Context 的前瞻提醒归属 `P2_ext`，总量严禁超过活跃上下文 Token 预算的 **15%**，且绝不允许挤占 `P0_anchor` 或 `reserve` 槽位。
+- **上下文子预算上限**：触发后注入 Memory Context 的前瞻提醒归属 `P2_ext`，总量严禁（MUST NOT）超过活跃上下文 Token 预算的 **15%**，且绝不允许（MUST NEVER）挤占 `P0_anchor` 或 `reserve` 槽位。
 
 ## 5. 溯源 DAG 单调非增支持度传播
 
 1. **GRADE `strength_tier` 对接**：派生支持度等级必须（MUST）绑定至 `epistemic-and-temporal-semantics.md` 已冻结的 GRADE `strength_tier` 分类（`HIGH > MODERATE > LOW > VERY_LOW`），闭合 `relationships-and-provenance.md` 的 `TO_VALIDATE` 缺口。
-2. **单调非增传播规则**：对溯源 DAG 中父节点集合为 $P(v)$ 的任意派生节点 $v$，其传播支持度等级严禁超过支撑父节点的保守上界：
+2. **单调非增传播规则**：对溯源 DAG 中父节点集合为 $P(v)$ 的任意派生节点 $v$，其传播支持度等级严禁（MUST NOT）超过支撑父节点的保守上界：
    $$\text{grade}(v) \le \text{conservative\_bound}(\{\text{grade}(p) : p \in P(v)\})$$
    任何综合、巩固或摘要边均不得凭空产出高于底层已验证证据的 GRADE 等级（`I-05`、`I-06`）。
 3. **同源钻石 DAG 去重**：`independent_support_count` 必须（MUST）基于溯源 DAG 中可达的去重底层原始 `Evidence` / 源实体集合计算，严禁按入边条数计数。若 `1` 条底层原始证据经 `k >= 2` 条派生路径汇聚至同一派生主张（钻石 DAG），`independent_support_count` 必须等于 `1`。
