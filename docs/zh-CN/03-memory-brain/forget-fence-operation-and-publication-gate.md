@@ -1,3 +1,4 @@
+> 源版本：`03a5ee490ae08c6c68b5f0806067ef8ed145978a`
 ---
 document_metadata:
   domain: "memory-brain"
