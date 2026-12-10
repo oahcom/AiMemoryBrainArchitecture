@@ -48,6 +48,9 @@ document_metadata:
 
 # 记忆生命周期状态与离线抑制栅栏增补契约（SR16-05）
 
+- 源规范：[03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md](../../../03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md)
+- 源版本: 39196de2b43452d3474e306aa17a16b6e6c86a9b
+
 **状态：** Draft / Candidate（Issue `#3377` 零碰撞独立增补；`03-memory-brain/memory-lifecycle-manager.md` 中的交叉引用后置于在途 PR `#3361` 与 `#3371` 合入）。  
 **责任人：** Owner D（Memory Brain 与权威生命周期执行），与 Owner B（`02-domain-model/lifecycle-model.md`，PR `#3209` / `COG-20261209-02`）及 Owner I（遗忘授权、密钥吊销与合规策略）保持严格跨层一致。  
 **关联既有不变量：** `I-01`、`I-05`、`I-16`、`I-20`、`I-23`、`I-24`（零新增顶层不变量；不新增 `I-25`）。
@@ -81,9 +84,9 @@ document_metadata:
 | `Active` | `Superseded` / `Archived` / `Forgotten` | 允许 | 后继引用、保留策略或经授权遗忘。 |
 | `Superseded` | `Archived` / `Forgotten` | 允许 | 保留策略或经授权遗忘。 |
 | `Archived` | `Active` / `Forgotten` | 允许 | 显式恢复并重验（追加新 Revision/溯源，严禁静默复活）或经授权遗忘。 |
-| `Rejected` | `Forgotten` | **允许（唯一出边）** | 经授权遗忘；可/必须擦除或脱敏独立存储的拒绝原因载荷，同时保持不可变非内容审计信封不变（`MLM-ADD-01`）。 |
-| `Rejected` | `Candidate` / `Consolidated` / `Active` / `Superseded` / `Archived` | **禁止（Forbidden）** | 必须返回 `INVALID_TRANSITION` / `ALREADY_REJECTED` 拒绝（`MLM-ADD-01`）。 |
-| `Forgotten` | 任意状态 | **禁止（终态）** | 必须返回 `ALREADY_FORGOTTEN` 拒绝；重新引入须创建全新 `MemoryId` 与新溯源。 |
+| `Rejected` | `Forgotten` | **允许（唯一出边）** | 经授权遗忘；MAY/MUST 擦除或脱敏独立存储的拒绝原因载荷，同时保持不可变非内容审计信封不变（`MLM-ADD-01`）。 |
+| `Rejected` | `Candidate` / `Consolidated` / `Active` / `Superseded` / `Archived` | **禁止（Forbidden）** | MUST 返回 `INVALID_TRANSITION` / `ALREADY_REJECTED` 拒绝（`MLM-ADD-01`）。 |
+| `Forgotten` | 任意状态 | **禁止（终态）** | MUST 返回 `ALREADY_FORGOTTEN` 拒绝；重新引入须创建全新 `MemoryId` 与新溯源。 |
 
 ## 3. `MLM-ADD-01`：`Rejected` 终态执行契约
 
@@ -151,6 +154,6 @@ document_metadata:
 | **`MLM-V03`** | 分配全新 `CandidateId` 与新溯源重新提交此前被拒内容。 | 作为全新 `Candidate` 受理，不修改亦不复活原 `Rejected` 记录。 |
 | **`MLM-V04`** | 对处于 `Consolidated` 阶段的记忆执行默认 Runtime 检索查询。 | 100% 排除在默认 Runtime 读结果之外。 |
 | **`MLM-V05`** | 重启恢复时检测到 `Consolidated` 记忆的 `consolidation_checkpoint_ref` 损坏或缺失 `consolidation_epoch`。 | Fail-Closed（`FAIL_CLOSED`）：拒绝默认读、阻断 `Consolidated -> Active` 并输出 `RECOVERY_INTEGRITY_FAILED`。 |
-| **`MLM-V06`** | 在线遗忘传播中某一已注册目标超过 `suppression_ack_timeout_ms` 未响应。 | 记录 `SUPPRESSION_PENDING(required_epoch)`；严禁宣称全局遗忘完成。 |
+| **`MLM-V06`** | 在线遗忘传播中某一已注册目标超过 `suppression_ack_timeout_ms` 未响应。 | 记录 `SUPPRESSION_PENDING(required_epoch)`；MUST NOT 宣称全局遗忘完成。 |
 | **`MLM-V07`** | 离线副本在 `local_applied_epoch < required_epoch` 时重连并收到 Runtime 读请求。 | 立即进入 `QUARANTINED`；Fail-Closed 拒绝读请求，直至追平 `>= required_epoch` 或完成策略清空。 |
 | **`MLM-V08`** | 离线节点断连后重启且无法连接权威栅栏源。 | 保持 `QUARANTINED` Fail-Closed；严禁将未校验本地旧缓存当作最新状态提供服务。 |

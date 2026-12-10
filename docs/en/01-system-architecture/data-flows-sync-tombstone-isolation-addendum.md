@@ -48,6 +48,9 @@ document_metadata:
 
 # Data Flows Incremental Sync, Non-Reconstructible Tombstone & Queue Isolation Addendum (SR16-05)
 
+- Source: [01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md](../../../01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md)
+- Source revision: efdebd6b3adfa92c9abfaa0f47e10085aeeb47e2
+
 **Status:** Draft / Candidate (zero-collision addendum for Issue `#3377`; cross-links in `01-system-architecture/data-flows.md` deferred until in-flight PR `#3242` merges).  
 **Owner:** Owner A (System Architecture) in coordination with Owner D (Canonical Store & Forget Fence), Owner F (Runtime Recall & Budgets), Owner G (Context Sync), and Owner I (Compliance & Cryptographic Erasure).  
 **Linked Existing Invariants:** `I-01`, `I-03`, `I-07`, `I-09`, `I-14`, `I-19`, `I-20` (zero new top-level invariants; no `I-25`).

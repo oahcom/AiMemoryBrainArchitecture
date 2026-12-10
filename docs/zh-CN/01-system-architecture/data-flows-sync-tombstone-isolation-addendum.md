@@ -48,6 +48,9 @@ document_metadata:
 
 # 数据流增量同步、不可重构审计墓碑与队列隔离增补契约（SR16-05）
 
+- 源规范：[01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md](../../../01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md)
+- 源版本: efdebd6b3adfa92c9abfaa0f47e10085aeeb47e2
+
 **状态：** Draft / Candidate（Issue `#3377` 零碰撞独立增补；`01-system-architecture/data-flows.md` 中的交叉引用后置于在途 PR `#3242` 合入）。  
 **责任人：** Owner A（系统架构），协同 Owner D（权威存储与遗忘栅栏）、Owner F（运行时召回与预算）、Owner G（上下文同步）及 Owner I（合规与加密擦除）。  
 **关联既有不变量：** `I-01`、`I-03`、`I-07`、`I-09`、`I-14`、`I-19`、`I-20`（零新增顶层不变量；不新增 `I-25`）。
