@@ -13,7 +13,7 @@ date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
 base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
-pull_request: null
+pull_request: 3571
 scope:
   objective: "Deliver zero-collision Draft/Candidate normative contracts and falsifiable acceptance gates for Issue #3391 (CM14-03, GATE-MC-STAGE-01..06) and Issue #3422 (CM15-06, GATE-CM-TMP-01..06)."
   in_scope:
