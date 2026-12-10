@@ -49,7 +49,7 @@ def snapshot_projection():
 
 
 def ledger_record():
-    return {
+    record = {
         "ledger_seq": 1,
         "record_id": "record-1",
         "tenant_scope_id": "tenant-1",
@@ -80,8 +80,10 @@ def ledger_record():
             "target_set_digest": SHA,
         },
         "prev_record_digest": None,
-        "record_digest": SHA,
+        "record_digest": "",
     }
+    record["record_digest"] = record_digest(record)
+    return record
 
 
 def contract_document():
@@ -231,35 +233,65 @@ def record_digest(record):
 
 
 class LedgerProtocolModel:
-    """Authenticated Adapter ACK validation plus fsync-backed ledger receipt model."""
+    """Fail-closed ledger oracle with injected independent ACK verification."""
 
-    def __init__(self):
+    def __init__(self, *, ack_verifier=None):
         self.durable_records = []
         self.applied_by_session = {}
+        # adapter_ack_id -> (immutable adapter_ack_digest, original durable receipt)
         self.ack_evidence = {}
         self.events = []
         self.receipts = []
+        self.ack_verifier = ack_verifier
+
+    @staticmethod
+    def _valid_fence_cursor(cursor):
+        return (
+            isinstance(cursor, dict)
+            and isinstance(cursor.get("fence_scope_key"), str)
+            and bool(cursor["fence_scope_key"])
+            and isinstance(cursor.get("generation"), int)
+            and not isinstance(cursor.get("generation"), bool)
+            and cursor["generation"] >= 0
+            and isinstance(cursor.get("target_set_digest"), str)
+            and re.fullmatch(r"[0-9a-f]{64}", cursor["target_set_digest"]) is not None
+        )
+
+    @classmethod
+    def _same_fence_cursor(cls, left, right):
+        fields = ("fence_scope_key", "generation", "target_set_digest")
+        return (cls._valid_fence_cursor(left) and cls._valid_fence_cursor(right)
+                and all(left[field] == right[field] for field in fields))
 
     def append_and_ack(self, record, *, adapter_ack=None, expected=None, fsync_ok=True):
         if adapter_ack is None:
             raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: missing authenticated Adapter ACK")
-        expected = expected or {
-            "adapter_instance_id": "adapter-1", "delivery_id": "delivery-1",
-            "delivery_attempt_id": "attempt-1", "agent_context_session_id": "session-1",
-            "inference_request_id": "inference-1", "final_request_boundary_id": "boundary-1",
-            "target_version": 7, "permission_capability_epoch": 4,
-            "forget_fence_cursor": record["forget_fence_cursor"],
-        }
+        if not isinstance(expected, dict) or "forget_fence_cursor" not in expected:
+            raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: trusted authoritative ForgetFence cursor required")
+        if self.ack_verifier is None or not self.ack_verifier(adapter_ack):
+            raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: independent ACK verifier rejected evidence")
         ack_id = adapter_ack.get("adapter_ack_id")
         ack_digest = adapter_ack.get("adapter_ack_digest")
-        if not ack_id or not ack_digest or not adapter_ack.get("authenticated"):
-            raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: unauthenticated/incomplete ACK")
+        if not ack_id or not ack_digest:
+            raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: missing immutable ACK identity/digest")
+
+        # Bind the authenticated ACK to the caller's trusted delivery/session before
+        # idempotency lookup; this prevents replaying one session's ACK in another.
+        identity_fields = (
+            "adapter_instance_id", "delivery_id", "delivery_attempt_id",
+            "agent_context_session_id", "inference_request_id", "final_request_boundary_id",
+        )
+        for field in identity_fields:
+            if adapter_ack.get(field) != expected.get(field):
+                raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: mismatched " + field)
+
         prior = self.ack_evidence.get(ack_id)
         if prior is not None:
-            if prior != ack_digest:
+            if prior[0] != ack_digest:
                 raise ValueError("ERR_CTX_VER_ADAPTER_ACK_CONFLICT")
             self.events.append("idempotent_prior_receipt")
-            return self.receipts[-1]
+            return prior[1]
+
         bindings = {
             "adapter_instance_id": "adapter_instance_id", "delivery_id": "delivery_id",
             "delivery_attempt_id": "delivery_attempt_id",
@@ -271,22 +303,46 @@ class LedgerProtocolModel:
         for ack_key, record_key in bindings.items():
             if adapter_ack.get(ack_key) != expected.get(ack_key) or record.get(record_key) != expected.get(ack_key):
                 raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: stale or mismatched " + ack_key)
-        if adapter_ack.get("target_version") != expected["target_version"] or record["applied_version"] != expected["target_version"]:
+        if adapter_ack.get("target_version") != expected.get("target_version") or record.get("applied_version") != expected.get("target_version"):
             raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: wrong target version")
-        if adapter_ack.get("apply_coverage") != "FULL" or record["apply_coverage"] != "FULL":
+        if adapter_ack.get("apply_coverage") != "FULL" or record.get("apply_coverage") != "FULL":
             raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: incomplete coverage")
-        if adapter_ack.get("permission_capability_epoch") != expected["permission_capability_epoch"]:
+        if adapter_ack.get("permission_capability_epoch") != expected.get("permission_capability_epoch"):
             raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: revoked/expired epoch")
-        if adapter_ack.get("forget_fence_cursor") != expected["forget_fence_cursor"] or record["forget_fence_cursor"] != expected["forget_fence_cursor"]:
-            raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: stale ForgetFence")
+
+        # All four fence representations must equal the trusted current cursor in
+        # every scope/generation/digest component; no value is inferred from payload.
+        authoritative = expected["forget_fence_cursor"]
+        ack_cursor = adapter_ack.get("forget_fence_cursor")
+        record_cursor = record.get("forget_fence_cursor")
+        record_epoch = record.get("forget_fence_epoch")
+        for candidate in (ack_cursor, record_cursor, record_epoch):
+            if not self._same_fence_cursor(candidate, authoritative):
+                raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: stale or mismatched ForgetFence cursor")
+        if not self._same_fence_cursor(ack_cursor, record_cursor) or not self._same_fence_cursor(record_cursor, record_epoch):
+            raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: inconsistent ForgetFence representations")
+
         if not adapter_ack.get("protected_zone_integrity_ref") or record.get("protected_zone_integrity_ref") != adapter_ack["protected_zone_integrity_ref"]:
             raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: missing final commit evidence")
         if record.get("adapter_ack_id") != ack_id or record.get("adapter_ack_digest") != ack_digest:
             raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: ledger does not bind ACK")
+
         session_key = (record["tenant_scope_id"], record["context_scope_id"], record["adapter_instance_id"], record["agent_context_session_id"])
         current = self.applied_by_session.get(session_key, record["previous_applied_version"])
         if record["previous_applied_version"] != current:
             raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: session watermark mismatch")
+
+        # Validate sequence and hash-chain integrity before append/fsync or any
+        # externally observable Applied advancement/receipt.
+        expected_next_seq = len(self.durable_records) + 1
+        expected_previous_digest = self.durable_records[-1]["record_digest"] if self.durable_records else None
+        if record.get("ledger_seq") != expected_next_seq:
+            raise ValueError("ERR_CTX_VER_LEDGER_SEQUENCE_INVALID: duplicate or skipped ledger_seq")
+        if record.get("prev_record_digest") != expected_previous_digest:
+            raise ValueError("ERR_CTX_VER_LEDGER_CHAIN_INVALID: previous digest mismatch")
+        if record.get("record_digest") != record_digest(record):
+            raise ValueError("ERR_CTX_VER_LEDGER_DIGEST_INVALID: record digest mismatch")
+
         self.events.append("append")
         if not fsync_ok:
             self.events.append("fsync_failed")
@@ -294,8 +350,8 @@ class LedgerProtocolModel:
         self.events.append("fsync")
         self.durable_records.append(copy.deepcopy(record))
         self.applied_by_session[session_key] = record["applied_version"]
-        self.ack_evidence[ack_id] = ack_digest
         receipt = {"ledger_seq": record["ledger_seq"], "record_digest": record["record_digest"], "durable": True}
+        self.ack_evidence[ack_id] = (ack_digest, receipt)
         self.receipts.append(receipt)
         self.events.append("ledger_durable_commit_receipt")
         return receipt
@@ -441,52 +497,149 @@ class CM18_05SemanticTests(unittest.TestCase):
                          "ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED")
         self.assertIsNone(fallback_error(10, 0.2, 1, policy))
 
-    def _valid_ack(self):
+    def _trusted_verifier(self, ack):
+        return ack.get("signature") == "verified-by-test-trust-root"
+
+    def _model(self):
+        return LedgerProtocolModel(ack_verifier=self._trusted_verifier)
+
+    def _expected(self, record):
         return {
-            "authenticated": True, "adapter_ack_id": "ack-1", "adapter_ack_digest": "b" * 64,
-            "adapter_instance_id": "adapter-1", "delivery_id": "delivery-1",
-            "delivery_attempt_id": "attempt-1", "agent_context_session_id": "session-1",
-            "inference_request_id": "inference-1", "final_request_boundary_id": "boundary-1",
-            "target_version": 7, "apply_coverage": "FULL", "permission_capability_epoch": 4,
-            "forget_fence_cursor": ledger_record()["forget_fence_cursor"],
-            "protected_zone_integrity_ref": "integrity-evidence-1",
+            "adapter_instance_id": record["adapter_instance_id"],
+            "delivery_id": record["delivery_id"],
+            "delivery_attempt_id": record["delivery_attempt_id"],
+            "agent_context_session_id": record["agent_context_session_id"],
+            "inference_request_id": record["inference_request_id"],
+            "final_request_boundary_id": record["final_request_boundary_id"],
+            "target_version": record["applied_version"],
+            "permission_capability_epoch": record["permission_capability_epoch"],
+            "forget_fence_cursor": copy.deepcopy(record["forget_fence_cursor"]),
         }
 
-    def test_missing_ack_old_attempt_revoked_epoch_and_stale_fence_fail_closed(self):
+    def _valid_ack(self, record=None, *, ack_id=None, digest=None):
+        record = record or ledger_record()
+        return {
+            "authenticated": True, "signature": "verified-by-test-trust-root",
+            "adapter_ack_id": ack_id or record["adapter_ack_id"],
+            "adapter_ack_digest": digest or record["adapter_ack_digest"],
+            "adapter_instance_id": record["adapter_instance_id"],
+            "delivery_id": record["delivery_id"],
+            "delivery_attempt_id": record["delivery_attempt_id"],
+            "agent_context_session_id": record["agent_context_session_id"],
+            "inference_request_id": record["inference_request_id"],
+            "final_request_boundary_id": record["final_request_boundary_id"],
+            "target_version": record["applied_version"], "apply_coverage": "FULL",
+            "permission_capability_epoch": record["permission_capability_epoch"],
+            "forget_fence_cursor": copy.deepcopy(record["forget_fence_cursor"]),
+            "protected_zone_integrity_ref": record["protected_zone_integrity_ref"],
+        }
+
+    def _prepare_next(self, model, *, session="session-1", version=None, ack_id=None, ack_digest=None):
         record = ledger_record()
+        if model.durable_records:
+            tail = model.durable_records[-1]
+            record.update({
+                "ledger_seq": len(model.durable_records) + 1,
+                "prev_record_digest": tail["record_digest"],
+                "record_id": f"record-{len(model.durable_records) + 1}",
+                "agent_context_session_id": session,
+                "previous_applied_version": model.applied_by_session.get(
+                    (record["tenant_scope_id"], record["context_scope_id"], record["adapter_instance_id"], session), 0
+                ),
+            })
+        record["agent_context_session_id"] = session
+        record["applied_version"] = version if version is not None else record["previous_applied_version"] + 1
+        record["delivery_id"] = f"delivery-{record['ledger_seq']}"
+        record["delivery_attempt_id"] = f"attempt-{record['ledger_seq']}"
+        record["inference_request_id"] = f"inference-{record['ledger_seq']}"
+        record["final_request_boundary_id"] = f"boundary-{record['ledger_seq']}"
+        record["adapter_ack_id"] = ack_id or f"ack-{record['ledger_seq']}"
+        record["adapter_ack_digest"] = ack_digest or hashlib.sha256(record["adapter_ack_id"].encode()).hexdigest()
+        record["record_digest"] = record_digest(record)
+        return record
+
+    def test_missing_ack_old_attempt_revoked_epoch_and_stale_fence_fail_closed(self):
+        record = ledger_record(); model = self._model(); expected = self._expected(record)
         with self.assertRaisesRegex(ValueError, "missing authenticated"):
-            LedgerProtocolModel().append_and_ack(record)
-        for field, value in (("delivery_attempt_id", "attempt-old"), ("permission_capability_epoch", 3),
-                             ("forget_fence_cursor", {"fence_scope_key":"tenant-1/context-1", "generation":2, "target_set_digest":SHA})):
+            model.append_and_ack(record, expected=expected)
+        for field, value in (("delivery_attempt_id", "attempt-old"), ("permission_capability_epoch", 3)):
             with self.subTest(field=field):
-                model=LedgerProtocolModel(); ack=self._valid_ack(); ack[field]=value
-                with self.assertRaises(ValueError): model.append_and_ack(record, adapter_ack=ack)
-                self.assertEqual(model.durable_records, [])
-                self.assertEqual(model.applied_by_session, {})
+                bad_record = copy.deepcopy(record); bad_ack = self._valid_ack(record)
+                bad_record[field] = value; bad_ack[field] = value
+                m = self._model()
+                with self.assertRaises(ValueError): m.append_and_ack(bad_record, adapter_ack=bad_ack, expected=expected)
+                self.assertEqual((m.durable_records, m.applied_by_session, m.receipts), ([], {}, []))
 
-    def test_authenticated_ack_then_fsync_receipt_and_failure_ordering(self):
-        model=LedgerProtocolModel(); record=ledger_record(); ack=self._valid_ack()
-        receipt=model.append_and_ack(record, adapter_ack=ack)
-        self.assertEqual(model.events, ["append", "fsync", "ledger_durable_commit_receipt"])
-        self.assertTrue(receipt["durable"])
-        failed=LedgerProtocolModel()
-        with self.assertRaises(OSError): failed.append_and_ack(record, adapter_ack=ack, fsync_ok=False)
-        self.assertEqual(failed.durable_records, []); self.assertEqual(failed.applied_by_session, {})
+    def test_forget_fence_requires_trusted_cursor_and_all_representations_match(self):
+        record = ledger_record(); ack = self._valid_ack(record); expected = self._expected(record)
+        with self.assertRaisesRegex(ValueError, "trusted authoritative"):
+            self._model().append_and_ack(record, adapter_ack=ack)
+        stale = {**expected["forget_fence_cursor"], "generation": 2}
+        for mutate in (
+            lambda r, a: (r.update(forget_fence_cursor=stale), a.update(forget_fence_cursor=stale)),
+            lambda r, a: r.update(forget_fence_epoch=stale),
+            lambda r, a: (r.update(forget_fence_cursor={**expected["forget_fence_cursor"], "fence_scope_key":"tenant-2/context-1"}), a.update(forget_fence_cursor={**expected["forget_fence_cursor"], "fence_scope_key":"tenant-2/context-1"})),
+        ):
+            bad_record=copy.deepcopy(record); bad_ack=copy.deepcopy(ack); mutate(bad_record,bad_ack)
+            bad_record["record_digest"] = record_digest(bad_record)
+            model=self._model()
+            with self.assertRaises(ValueError): model.append_and_ack(bad_record,adapter_ack=bad_ack,expected=expected)
+            self.assertEqual((model.durable_records,model.applied_by_session,model.receipts),([],{},[]))
 
-    def test_ack_idempotency_conflict_and_session_isolation(self):
-        model=LedgerProtocolModel(); record=ledger_record(); ack=self._valid_ack()
-        first=model.append_and_ack(record, adapter_ack=ack)
-        second=model.append_and_ack(record, adapter_ack=ack)
-        self.assertEqual(first, second); self.assertEqual(len(model.durable_records), 1)
-        conflicting=self._valid_ack(); conflicting["adapter_ack_digest"]="c"*64
-        with self.assertRaisesRegex(ValueError, "ACK_CONFLICT"):
-            model.append_and_ack(record, adapter_ack=conflicting)
-        # Same Adapter, different Context Session has a distinct watermark scope.
-        other=ledger_record(); other.update({"ledger_seq":2,"record_id":"record-2","agent_context_session_id":"session-2","delivery_attempt_id":"attempt-2","delivery_id":"delivery-2","inference_request_id":"inference-2","final_request_boundary_id":"boundary-2","adapter_ack_id":"ack-2","adapter_ack_digest":"d"*64,"previous_applied_version":0})
-        other_ack=self._valid_ack(); other_ack.update({"adapter_ack_id":"ack-2","adapter_ack_digest":"d"*64,"delivery_id":"delivery-2","delivery_attempt_id":"attempt-2","agent_context_session_id":"session-2","inference_request_id":"inference-2","final_request_boundary_id":"boundary-2"})
-        expected={"adapter_instance_id":"adapter-1","delivery_id":"delivery-2","delivery_attempt_id":"attempt-2","agent_context_session_id":"session-2","inference_request_id":"inference-2","final_request_boundary_id":"boundary-2","target_version":7,"permission_capability_epoch":4,"forget_fence_cursor":other["forget_fence_cursor"]}
-        model.append_and_ack(other, adapter_ack=other_ack, expected=expected)
-        self.assertEqual(len(model.applied_by_session), 2)
+    def test_append_rejects_bad_record_digest_chain_and_sequence_before_fsync(self):
+        for defect in ("record_digest", "prev_record_digest", "duplicate_seq", "skipped_seq"):
+            with self.subTest(defect=defect):
+                model=self._model()
+                if defect in ("duplicate_seq", "skipped_seq"):
+                    first=ledger_record(); first_ack=self._valid_ack(first)
+                    model.append_and_ack(first,adapter_ack=first_ack,expected=self._expected(first))
+                    record=self._prepare_next(model)
+                    if defect == "duplicate_seq": record["ledger_seq"] = 1
+                    else: record["ledger_seq"] = 3
+                else:
+                    record=ledger_record()
+                ack=self._valid_ack(record); expected=self._expected(record)
+                if defect == "record_digest": record["record_digest"] = "f" * 64
+                elif defect == "prev_record_digest":
+                    record["prev_record_digest"] = "e" * 64; record["record_digest"] = record_digest(record)
+                elif defect in ("duplicate_seq", "skipped_seq"):
+                    record["record_digest"] = record_digest(record)
+                with self.assertRaises(ValueError): model.append_and_ack(record,adapter_ack=ack,expected=expected)
+                self.assertEqual(model.events[-1], "ledger_durable_commit_receipt") if defect in ("duplicate_seq", "skipped_seq") else self.assertEqual(model.events, [])
+                self.assertEqual(len(model.durable_records), 1 if defect in ("duplicate_seq", "skipped_seq") else 0)
+                self.assertEqual(len(model.receipts), 1 if defect in ("duplicate_seq", "skipped_seq") else 0)
+
+    def test_authenticated_ack_requires_independent_verifier_and_fsync_failure_is_closed(self):
+        record=ledger_record(); ack=self._valid_ack(record); expected=self._expected(record)
+        unverified=copy.deepcopy(ack); unverified["signature"]="forged"
+        model=LedgerProtocolModel(ack_verifier=lambda candidate: False)
+        with self.assertRaisesRegex(ValueError,"independent ACK verifier"):
+            model.append_and_ack(record,adapter_ack=unverified,expected=expected)
+        self.assertEqual((model.durable_records,model.applied_by_session,model.receipts),([],{},[]))
+        failed=self._model()
+        with self.assertRaises(OSError): failed.append_and_ack(record,adapter_ack=ack,expected=expected,fsync_ok=False)
+        self.assertEqual((failed.durable_records,failed.applied_by_session,failed.receipts),([],{},[]))
+
+    def test_interleaved_ack_replay_returns_its_original_receipt_and_is_session_bound(self):
+        model=self._model()
+        record_a=self._prepare_next(model,ack_id="ack-A",ack_digest="a"*64)
+        ack_a=self._valid_ack(record_a)
+        receipt_a=model.append_and_ack(record_a,adapter_ack=ack_a,expected=self._expected(record_a))
+        record_b=self._prepare_next(model,ack_id="ack-B",ack_digest="b"*64)
+        ack_b=self._valid_ack(record_b)
+        receipt_b=model.append_and_ack(record_b,adapter_ack=ack_b,expected=self._expected(record_b))
+        self.assertEqual((receipt_a["ledger_seq"],receipt_b["ledger_seq"]),(1,2))
+        replay=model.append_and_ack(record_a,adapter_ack=ack_a,expected=self._expected(record_a))
+        self.assertEqual(replay,receipt_a)
+        self.assertEqual(replay["record_digest"],record_a["record_digest"])
+        # A replay presented as another Session is not allowed to hit the idempotency map.
+        other_session_expected=self._expected(record_a)
+        other_session_expected["agent_context_session_id"]="session-2"
+        with self.assertRaisesRegex(ValueError,"agent_context_session_id"):
+            model.append_and_ack(record_a,adapter_ack=ack_a,expected=other_session_expected)
+        conflict=copy.deepcopy(ack_a); conflict["adapter_ack_digest"]="c"*64
+        with self.assertRaisesRegex(ValueError,"ACK_CONFLICT"):
+            model.append_and_ack(record_a,adapter_ack=conflict,expected=self._expected(record_a))
 
     def test_recovery_truncates_only_incomplete_tail_and_rejects_corruption(self):
         record = ledger_record()
