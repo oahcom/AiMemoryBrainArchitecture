@@ -236,6 +236,30 @@ Recovery progresses strictly through five ordered phases:
 
 ForgetOperation state is not Memory lifecycle. D operation phases are Requested, FenceEstablished, InventoryOpen, BarrierDraining, TargetReconciliation, CanonicalSuppressionComplete, Blocked and Failed. Memory lifecycle remains Candidate, Consolidated, Active, Superseded, Archived or Forgotten. “Forgetting” is not a Memory state. Transition to Forgotten is appended only as a separate canonical lifecycle event when I's applicable policy criterion is met; the event itself is not physical-erasure evidence.
 
+### 7.1 Authoritative Two-Layer D/I ForgetOperation Mapping and Illegal Transition Rejection
+
+D-domain operational phases (`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`, plus operational `Blocked` and `Failed`) and I-domain global states (`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 and §21) follow the authoritative two-layer mapping below. D's sequence (`Requested → FenceEstablished → InventoryOpen`) MUST NOT be reversed, and D-domain `Blocked` MUST NOT be treated as an I-domain global terminal state.
+
+| Order | D-Domain Operational Phase (`01` §7) | I-Domain High-Level Summary (`09` §3) | I-Domain §21 Global State Enum (`09` §21) | Cross-Layer Ordering and Disambiguation |
+|---|---|---|---|---|
+| 1 | `Requested` | `Requested` → `Authorized` | `Requested` | `Authorized` is an admission milestone inside §21 `Requested` exit conditions (before D fence installation), not a separate §21 enum state. |
+| 2 | `FenceEstablished` | `SuppressionCommitted` | `SuppressionEstablished` | Follows D-domain order (`Requested → FenceEstablished → InventoryOpen`): D commits the immediate suppression fence first; mandatory read/derive/delivery boundaries confirm suppression to enter `SuppressionEstablished` (remaining `SuppressionPending` until all confirm). |
+| 3 | `InventoryOpen` | `InventorySealed` | `InventorySealed` | D opens dependency inventory after `FenceEstablished`, aligning with I's `InventorySealed` domain seal; cross-layer orchestration perspective differs from §21 table order, and D's fence-first order MUST NOT be reversed. |
+| 4 | `BarrierDraining` | `CleanupInProgress` | `BarrierPending` | Drains in-flight reads/writes and pre-fence derived work (leases, retries, DLQ). |
+| 5 | `TargetReconciliation` | `CleanupInProgress` | `TargetCleanupPending`, `ExternalCopyPending`, `BackupPending` | Reconciles local derived targets, external recipient copies (`ExternalCopyPending`), and backup carriers (`BackupPending`). |
+| 6 | `CanonicalSuppressionComplete` | `CompletionEvaluated` → `Completed` / `CompletedWithPolicyException` | `CompletionEvaluated`, `Completed`, `CompletedWithPolicyException` | D canonical suppression completes; I aggregates all evidence at `CompletionEvaluated` and converges to `Completed` or `CompletedWithPolicyException`. |
+| 7 | `Blocked` (D operational phase) | Non-terminal D-domain blocked signal (associated with `CleanupInProgress` / `Reopened`) | Associated non-terminal suspension: `ExternalCopyPending`, `BackupPending`, `Reopened` | `Blocked` is a D-domain operational phase, not an I-domain global terminal state; exit requires resolving the blocker under `01` or explicitly escalating to `Failed`. `Reinstatement — DECIDED` continues to prohibit silent Phase 1 restoration. |
+| 8 | `Failed` | `Failed` / `Cancelled` | `Failed` (including pre-admission `Rejected`) | `Cancelled` is an administrative abort/withdrawal alias in `09` §3 that converges to §21 `Failed` or pre-admission `Rejected` with non-erasable audit. |
+
+**Machine-Checkable Illegal Transition Rejection Matrix:**
+
+| Case ID | Input State / Precondition | Prohibited Transition / Violation | Required Fail-Closed Outcome |
+|---|---|---|---|
+| `FG-MAP-NEG-01` | D phase `Requested` (no committed fence) | Advance directly to `InventoryOpen` or reverse `FenceEstablished` / `InventoryOpen` | Reject transition; retain `Requested` and audit fence-order violation. |
+| `FG-MAP-NEG-02` | D phase `Blocked` | Map `Blocked` directly to I-domain terminal `Completed` or `CompletedWithPolicyException` | Reject completion; keep operation non-terminal (`ExternalCopyPending` / `BackupPending` / `Reopened`) until blocker resolves or escalates to `Failed`. |
+| `FG-MAP-NEG-03` | `MemoryLifecycle = Active` with in-progress `ForgetOperation` | Introduce `"Forgetting"` as a `MemoryLifecycle` state or conflate D operational phase with `MemoryLifecycle` | Reject mutation; preserve strict orthogonality between `MemoryLifecycle` and `ForgetOperation`. |
+| `FG-MAP-NEG-04` | `MemoryLifecycle = Forgotten` or I-domain `Completed` | Silent reinstatement by mutating status back to `Active` without append-only new revision and new provenance | Reject restoration fail-closed; enforce append-only reinstatement policy (`09` §21 `Reinstatement — DECIDED`). |
+
 ## 8. Interfaces, failure, idempotency and observability
 
 - **Producer registration contract:** D owns domain contract; producers E/F/G/H; D dependency/barrier ledger and I completion evaluator consume it. Stable work ID, source refs/revisions, ScopeRefs and observed fence are required. Retry preserves work identity/lineage or creates a linked attempt; no untracked replay.

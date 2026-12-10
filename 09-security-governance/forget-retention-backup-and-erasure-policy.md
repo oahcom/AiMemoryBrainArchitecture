@@ -84,6 +84,12 @@ Recommended high-level phases:
 
 `Requested → Authorized → SuppressionCommitted → InventorySealed → CleanupInProgress → CompletionEvaluated → Completed | CompletedWithPolicyException | Failed | Cancelled`
 
+Cross-layer alignment with `01-system-architecture/forget-fence-and-completion-contract.md` §7 and §21 below:
+- `Authorized` is an admission milestone inside §21 `Requested` exit conditions (prior to D fence creation), not a standalone §21 state.
+- D-domain operational phase order (`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`) establishes the immediate suppression fence (`FenceEstablished`) before opening dependency inventory (`InventoryOpen`), whereas §21 expresses I-domain global orchestration (`InventorySealed` / `SuppressionEstablished`, remaining `SuppressionPending` under §3.1 until all mandatory domains confirm); D's fence-first order MUST NOT be reversed.
+- `Cancelled` is an administrative abort/withdrawal alias converging to §21 `Failed` (or pre-admission `Rejected`) with non-erasable audit.
+- D-domain `Blocked` is an operational phase associated with non-terminal suspension (`CleanupInProgress`, `ExternalCopyPending`, `BackupPending`, or `Reopened`) and MUST NOT be treated as an I-domain global terminal state.
+
 The operation phase is not the Memory lifecycle. D's canonical lifecycle semantics remain authoritative. A request cannot be marked completed merely because a canonical Memory lifecycle field changed or a tombstone exists.
 
 ### 3.1 Immediate suppression barrier
@@ -376,6 +382,8 @@ A retained backup is **BackupPending** or an explicitly approved **PolicyExcepti
 | Reinstatement — DECIDED | A previously revoked, forgotten, suppressed or otherwise invalidated entity is requested for restoration | Phase 1 禁止静默恢复；恢复必须以新 provenance 追加新 Revision / Claim（append-only），不得复活旧实体 | New Revision / Claim identity, new provenance, append-only record and authorization evidence |
 
 Transitions are monotonic in audit history. A terminal state is not silently edited. A later target discovery, inventory epoch change affecting coverage, invalid ACK, expired exception, failed restore suppression or evidence-integrity failure creates a new evaluation and Reopened state. Reopened does not erase the prior result; it marks the previous result superseded for current assurance.
+
+**Two-layer D/I alignment note:** This §21 global state machine aligns one-to-one with D-domain operational phases in `01-system-architecture/forget-fence-and-completion-contract.md` §7.1: `Requested` aligns with D `Requested` (with `Authorized` as its admission milestone); `SuppressionEstablished` (or `SuppressionPending` in §3.1) and `InventorySealed` reflect I-domain global confirmation/seal views without reversing D's `FenceEstablished → InventoryOpen` order; `BarrierPending` aligns with `BarrierDraining`; `TargetCleanupPending`, `ExternalCopyPending`, and `BackupPending` align with `TargetReconciliation`; `CompletionEvaluated`, `Completed`, and `CompletedWithPolicyException` align with `CanonicalSuppressionComplete`; and `Failed` (including pre-admission `Rejected` and §3 `Cancelled`) aligns with D `Failed`. D-domain `Blocked` is an operational phase associated with non-terminal pending/reopened states (`ExternalCopyPending`, `BackupPending`, `Reopened`) and is not an I-domain global terminal state.
 
 ### 22. Global completion hard stops
 
