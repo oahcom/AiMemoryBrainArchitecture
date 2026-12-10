@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：f0a2b29d2ca3591f889f1671d2a15a141116d707
+- 源版本：51b15fe7abfa551e467e325177dee5433154e836
 - 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
 - ActorRef / ScopeRef 强类型及引用语义以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
@@ -93,6 +93,16 @@ ScopeRef 必须解析为权威、带版本的注册表条目，包含：
 
 调用方不得通过图计数、排名影响、错误详情或时间侧信道推断其无权访问的端点。F 必须在候选发出前完成过滤；事后过滤不充分。
 
+### 2.2 Scope DAG 祖先 Deny 上限（Phase 1）
+
+与 `02-domain-model/scope-and-permission-model.md`（§17.1–§17.2）的结构性 DAG 边界及禁止隐式权限继承规则一致，结构性父子边绝不向下隐式级联祖先 `Allow`；未获授权的操作默认以 `SCOPE_DENIED` fail-closed 拒绝。
+
+**显式祖先 Deny 上限：** Scope DAG 中任意有效祖先路径（含多父 DAG 菱形结构）上任一祖先 Scope 的显式 `Deny`，均无条件优先于子级或兄弟 Scope 上的显式 `Allow`，且 MUST 以 `SCOPE_DENIED` fail-closed 拒绝该操作。
+
+| 用例 ID | 场景 | 祖先 / DAG 输入 | 预期结果 | 必需错误码 |
+|---|---|---|---|---|
+| `DAG-TT-07` | 祖先 `Deny` 上限优先于子级显式 `Allow`（单路径及多父 DAG） | `Environment(Deny) -> Project(Allow) -> Task(Allow)`（以及多父 DAG 中任一有效祖先路径存在显式 `Deny`、同时另一祖先或子级存在显式 `Allow` 的情形） | `REJECTED` | `SCOPE_DENIED` |
+
 ## 3. 重新授权矩阵
 
 | 阶段 | 必需的重新授权 | 撤销效果 |
@@ -131,13 +141,16 @@ ScopeRef 必须解析为权威、带版本的注册表条目，包含：
 ### 4.1 Epoch 传播
 
 每个策略域发布有序 Epoch/失效事件流。消费者保存已连续应用的最高 Epoch。事件缺口、事件缺失、未知 Epoch、离线状态或订阅者故障都不等于当前状态。消费者必须：
-1. 停止受保护读/写/交付；
+1. 停止依赖受影响 `(policy_domain, issuer)` 对的受保护读/写/交付（若多域操作中任一必需域状态不确定亦须停止；仅依赖独立健康域的操作可继续）；
 2. 同步获取权威当前策略/Epoch 及受影响 Fence 状态；
-3. 失效本地决策/缓存/租约状态；
+3. 失效绑定至受影响 `(policy_domain, issuer)` 对的本地决策/缓存/租约状态；
 4. 仅在成功对账后恢复。
 
-不得仅因缓存 TTL 尚未过期就使用陈旧缓存条目。TTL 是最长生命周期，不是撤销证明。
+**有界重新同步。** 任何进入不确定 Epoch 状态的事件（包括事件流缺口、事件缺失、未知 Epoch、离线状态、断连或订阅者故障），都必须为受影响的 `(policy_domain, issuer)` 对启动一个单调时钟 **5 秒** 的重新同步截止期限。消费者在该单一截止期限内最多可执行 **3 次**权威重新同步尝试，采用指数退避且退避上限为 **1 秒**；后续不确定状态切换、重连和重试均不得重置或延长截止期限。每个成功响应都必须验证为同一 Issuer 和策略域，并证明事件视图截至返回的权威高水位完整且连续，同时包含当前策略和受影响 Fence 状态。陈旧、不完整、绑定不匹配或不可用的响应均不得恢复新鲜状态。重新同步待处理期间，不得执行依赖该域的任何受保护操作。截止期限是硬性上限，不是允许无限重试的目标时间。
 
+**按策略域隔离降级与恢复。** 重新同步状态、重试预算、降级和恢复必须按 `(policy_domain, issuer)` 独立分区。单一域截止期限届满不得触发全局断路器、使健康域失效，或阻止所需策略域仍然新鲜的操作。若某操作依赖多个域，只要其中任一必需域处于降级状态，该操作就必须被拒绝；仅依赖健康域的无关操作可以继续。只有在该域自身的权威响应确认 Epoch 新鲜、事件视图截至权威高水位完整连续且受影响 Fence 状态已完成协调后，该域才可恢复健康。不得根据其他域的 Epoch、重连信号、缓存 TTL 或全局健康标志推断恢复。
+
+不得仅因缓存 TTL 尚未过期就使用陈旧缓存条目。TTL 是最长生命周期，不是撤销证明。
 ### 4.2 租约
 
 决策租约绑定 Principal、Actor、操作、资源类别/ID、所有权/适用性 Scopes、受众、用途、策略版本、PermissionEpoch 与到期时间。租约必须短期且不可转让。高风险操作必须在提交/披露时在线检查。离线模式仅可在经批准的有界陈旧策略下服务明确分类的非敏感数据；不得声称受保护 Memory 当前已获授权，也不得确认 Forget 已完成。
@@ -173,6 +186,7 @@ G 在 Context 变更和协调时重新授权；H 在 Adapter 应用前重新验�
 - 缺少必需 Scope 绑定；
 - 受保护访问时策略服务不可用；
 - PermissionEpoch 未知/陈旧或事件流缺口未解决；
+- PermissionEpoch 重新同步截止期限届满、权威方不可用或权威状态仍陈旧/不完整；
 - ForgetFence 缺失或陈旧；
 - 委派或外部接收方未验证；
 - Evidence/Provenance 目标未获独立授权；
@@ -194,6 +208,20 @@ G 在 Context 变更和协调时重新授权；H 在 Adapter 应用前重新验�
 |---|---|---|---|
 | `SP-NEG-04` | 请求通过作用域与权限检查（`VALIDATED` 路径），但强制审计 Sink 返回 I/O 错误 | `REJECTED` | `AUDIT_UNAVAILABLE`；fail-closed、零静默放行、零下游执行。 |
 | `SP-NEG-05` | 请求因 `SCOPE_DENIED` 失败（`REJECTED` 路径），且后续审计 Sink 返回 I/O 错误 | `REJECTED` | 保留原始 `SCOPE_DENIED` 错误码（不得掩盖）且递增强制告警/指标 `scope_audit_write_failure_total`。 |
+
+### 6.2 PermissionEpoch 重新同步失败与域隔离
+
+若 §4.1 重新同步截止期限届满、权威方不可用，或返回的 Epoch/事件视图仍陈旧、不完整、不连续或 Issuer/域不匹配，消费者 MUST 在执行前拒绝所有依赖该策略域的受保护操作，并返回确定性错误码 `PERMISSION_EPOCH_RESYNC_FAILED`。该拒绝不得转换为 ALLOW、不得视为缓存未命中、不得延迟为无界等待，也不得在截止期限后继续重试。拒绝范围仅限受影响的 `(policy_domain, issuer)`；独立健康域仍可按 §4.1 继续使用。
+
+边界 MUST 发出可观测的结构化重新同步失败事件/指标 `permission_epoch_resync_failure_total`，记录受影响策略域和 Issuer、失败原因（`timeout`、`authority_unavailable`、`stale_or_incomplete` 或 `issuer_domain_mismatch`）、耗时，以及可用时的已观察/权威高水位。事件不得包含受保护载荷内容。拒绝决策必须遵循 §6.1 的执行前审计顺序和错误保留规则：审计 Sink 失败不得掩盖 `PERMISSION_EPOCH_RESYNC_FAILED`；仍必须递增适用的审计写入失败指标。必需的执行前审计写入成功前，不得开始任何受保护副作用。
+
+只有在失败域自身的权威新鲜 Epoch、Issuer/域绑定、连续高水位及受影响 Fence 状态均得到验证，且绑定旧 Epoch 的本地决策、缓存和租约已失效后，才允许恢复。一个域的恢复不得清除或满足另一域的降级状态。
+
+| 向量 ID | 故障 / 负向输入 | 预期边界结果 | 必需错误码与可观测效应 |
+|---|---|---|---|
+| `SP-NEG-06` | 必需策略域断流，三次重新同步尝试仍未能在 5 秒截止期限前建立连续权威视图 | 在受保护执行前 `REJECTED` | `PERMISSION_EPOCH_RESYNC_FAILED`；无受保护副作用；以 `timeout` 原因递增 `permission_epoch_resync_failure_total`；不得无界等待或 Fail-open。 |
+| `SP-NEG-07` | 域 A 的重新同步截止期限届满，而独立域 B 仍持有新鲜、权威且连续的视图 | 仅拒绝依赖域 A 的操作；域 B 操作继续 | 域 A 返回 `PERMISSION_EPOCH_RESYNC_FAILED`；不得触发全局断路器或将域 B 错误标记为降级。 |
+| `SP-NEG-08` | 域 A 重连但其视图陈旧/不完整，或域 B 新鲜而域 A 仍陈旧；之后域 A 自身权威视图变为新鲜且连续 | 域 A 经验证前持续拒绝；之后仅恢复域 A | 不得因重连或域 B 的 Epoch 恢复；只有验证域 A 自身权威 Epoch/高水位与 Fence，并失效域 A 绑定的缓存/租约状态后，才清除域 A 降级。 |
 
 ## 7. 对抗场景
 
@@ -376,6 +404,16 @@ Cross-scope relation traversal requires independent authorization of:
 
 A caller cannot infer an inaccessible endpoint from a graph count, ranking effect, error detail or timing side channel. F must filter before candidate emission; post-filtering is insufficient.
 
+### 2.2 Scope DAG Ancestor Deny Ceiling (Phase 1)
+
+Consistent with the structural DAG boundary and no-implicit-inheritance rule in `02-domain-model/scope-and-permission-model.md` (§17.1–§17.2), structural parent-child edges never implicitly cascade an ancestor `Allow` downward; ungranted operations fail closed with `SCOPE_DENIED`.
+
+**Explicit Ancestor Deny Ceiling:** Any explicit `Deny` on any ancestor Scope along any valid ancestor path in the Scope DAG — including multi-parent DAG diamonds — unconditionally takes precedence over any explicit `Allow` on a descendant or sibling Scope and MUST reject the operation fail-closed with `SCOPE_DENIED`.
+
+| Case ID | Scenario | Ancestor / DAG Input | Expected Outcome | Required Error Code |
+|---|---|---|---|---|
+| `DAG-TT-07` | Ancestor `Deny` ceiling over descendant explicit `Allow` (single-path and multi-parent DAG) | `Environment(Deny) -> Project(Allow) -> Task(Allow)` (and multi-parent DAGs where any valid ancestor path carries an explicit `Deny` while another ancestor or descendant carries an explicit `Allow`) | `REJECTED` | `SCOPE_DENIED` |
+
 ## 3. Reauthorization matrix
 
 | Stage | Reauthorization required | Revocation effect |
@@ -414,13 +452,16 @@ No system can retract bytes already disclosed to a recipient. For already-disclo
 ### 4.1 Epoch propagation
 
 Each policy domain publishes an ordered epoch/invalidation stream. Consumers store the highest contiguous applied epoch. A gap, missing event, unknown epoch, offline state or failed subscriber is not equivalent to current state. The consumer must:
-1. stop protected reads/writes/delivery;
+1. stop protected reads/writes/delivery requiring the affected `(policy_domain, issuer)` pair (multi-domain operations MUST stop if any required domain is uncertain; operations confined to independently healthy domains MAY continue);
 2. synchronously obtain authoritative current policy/epoch and affected fence state;
-3. invalidate local decision/cache/lease state;
+3. invalidate local decision/cache/lease state bound to the affected `(policy_domain, issuer)` pair;
 4. resume only after successful reconciliation.
 
-A stale cache entry cannot be used just because its TTL has not expired. TTL is a maximum lifetime, not revocation proof.
+**Bounded resynchronization.** Any transition into an uncertain epoch state (including a stream gap, missing event, unknown epoch, offline state, disconnection, or failed subscriber) starts one monotonic resynchronization deadline of **5 seconds** for the affected `(policy_domain, issuer)` pair. The consumer MAY make at most **3** authoritative resynchronization attempts within that single deadline, with exponential backoff capped at **1 second**; subsequent uncertain-state transitions, reconnects, and retries MUST NOT reset or extend the deadline. Each successful response MUST authenticate the same issuer and policy domain and prove a complete, contiguous event view through the returned authoritative high-water mark, including current policy and affected fence state. A response that is stale, incomplete, mismatched or unavailable does not restore freshness. No protected operation requiring that domain may execute while its resynchronization is pending. The deadline is a hard upper bound, not a target for unbounded retries.
 
+**Domain-isolated degradation and recovery.** Resynchronization state, retry budget, degradation and recovery MUST be keyed independently by `(policy_domain, issuer)`. Expiry of one domain's deadline MUST NOT open a global circuit breaker, invalidate healthy domains, or block operations whose required policy domains remain fresh. An operation that requires multiple domains MUST be rejected if any one of its required domains is degraded; unrelated operations confined to healthy domains MAY continue. A degraded domain returns to healthy only after its own authoritative response confirms a fresh epoch and a complete contiguous event view through the authoritative high-water mark, with the affected fence state reconciled. Recovery MUST NOT be inferred from another domain's epoch, reconnect signal, cache TTL or global health flag.
+
+A stale cache entry cannot be used just because its TTL has not expired. TTL is a maximum lifetime, not revocation proof.
 ### 4.2 Leases
 
 A decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
@@ -460,6 +501,7 @@ Fail closed for:
 - missing required Scope binding;
 - policy service unavailable for protected access;
 - unknown/stale PermissionEpoch or unresolved stream gap;
+- PermissionEpoch resynchronization deadline expired, authority unavailable, or authoritative state remained stale/incomplete;
 - missing or stale ForgetFence;
 - unverified delegation or external recipient;
 - Evidence/Provenance target not independently authorized;
@@ -481,6 +523,20 @@ After an authorized (`VALIDATED`) protected operation executes, the authorizatio
 |---|---|---|---|
 | `SP-NEG-04` | Request passes scope and permission checks (`VALIDATED` path) but mandatory audit sink returns I/O error | `REJECTED` | `AUDIT_UNAVAILABLE`; fail-closed, zero silent allow, zero downstream execution. |
 | `SP-NEG-05` | Request fails with `SCOPE_DENIED` (`REJECTED` path) and subsequent audit sink returns I/O error | `REJECTED` | Preserves original `SCOPE_DENIED` code (not masked) AND increments mandatory `scope_audit_write_failure_total` alert/metric. |
+
+### 6.2 PermissionEpoch resynchronization failure and domain isolation
+
+If the §4.1 resynchronization deadline expires, the authority is unavailable, or the returned epoch/event view remains stale, incomplete, non-contiguous or issuer/domain-mismatched, the consumer MUST reject every protected operation requiring that policy domain before execution with the deterministic error code `PERMISSION_EPOCH_RESYNC_FAILED`. The rejection MUST NOT be converted to ALLOW, treated as a cache miss, deferred into an unbounded wait, or retried after the deadline. The rejection remains scoped to the affected `(policy_domain, issuer)`; independent healthy domains MUST remain usable as specified in §4.1.
+
+The boundary MUST emit an observable structured resynchronization-failure event/metric `permission_epoch_resync_failure_total`, recording the affected policy domain and issuer, failure cause (`timeout`, `authority_unavailable`, `stale_or_incomplete`, or `issuer_domain_mismatch`), elapsed time and observed/authoritative high-water marks when available. The event MUST NOT include protected payload content. The denial decision MUST follow §6.1's pre-execution audit ordering and error-preservation rules: an audit-sink failure MUST NOT mask `PERMISSION_EPOCH_RESYNC_FAILED`; the applicable audit-write failure metric MUST still be incremented. No protected side effect may begin before the required pre-execution audit write succeeds.
+
+Recovery is permitted only for the failed domain after its own authoritative fresh epoch, issuer/domain binding, contiguous high-water mark and affected fence state have been verified and local decisions, caches and leases bound to the prior epoch have been invalidated. Recovery in one domain MUST NOT clear or satisfy another domain's degraded state.
+
+| Vector ID | Fault / Negative Input | Expected Boundary Outcome | Required Error Code & Observable Effect |
+|---|---|---|---|
+| `SP-NEG-06` | A required policy-domain stream disconnects and three resynchronization attempts fail to establish a contiguous authoritative view before the 5-second deadline | `REJECTED` before protected execution | `PERMISSION_EPOCH_RESYNC_FAILED`; no protected side effect; emit `permission_epoch_resync_failure_total` with `timeout` cause; no unbounded wait or fail-open. |
+| `SP-NEG-07` | Domain A's resynchronization deadline expires while independent Domain B retains a fresh authoritative contiguous view | Reject only operations requiring Domain A; Domain B operations continue | `PERMISSION_EPOCH_RESYNC_FAILED` for Domain A; no global circuit-breaker transition or false-positive degradation of Domain B. |
+| `SP-NEG-08` | Domain A reconnects but its view is stale/incomplete, or Domain B is fresh while A remains stale; later A's own authoritative view becomes fresh and contiguous | Keep A rejected until A is verified; then recover A only | No recovery from reconnect or B's epoch; clear A's degradation only after A's authoritative epoch/high-water mark and fence are verified and A-bound cache/lease state is invalidated. |
 
 ## 7. Adversarial cases
 
