@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Non-atomic two-phase multi-PolicyDomain forget coordinator, CrossDomainForgetReceipt, cross-domain quarantine with single-domain liveness, and D36 / JF10-01..13 vector matrix"
     canonical_scope_id: "memory-brain/multi-policy-domain-forget-coordination-jf10"
     canonical_scope_keywords:

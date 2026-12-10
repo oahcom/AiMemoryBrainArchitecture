@@ -12,7 +12,7 @@ attribution: 'Track BV 1-to-1 Work Item registration for PR #3730 (Issue #3525) 
 date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3730
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 scope:
   objective: 'Deliver PR #3730 (docs(memory-brain): add SR22-02 multi-PolicyDomain forget coordination & D36/JF10 contract (#3525)) with 1-to-1 Work Item AID-2027-909 traceability.'
@@ -47,13 +47,11 @@ documentation:
     relationship: reference
   - path: 14-ai-development/work-items/AID-2027-909/session-evidence.md
     relationship: evidence
+    blob_sha: "97d5650147266a28a1190b05023c6d0b33cf85a4"
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: 'docs(memory-brain): add SR22-02 multi-PolicyDomain forget coordination & D36/JF10 contract (#3525) plus 1-to-1 AID-2027-909 Work Item bundle.'
-  files_changed:
-    - 03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md
-    - docs/en/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md
-    - docs/zh-CN/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md
+  files_changed: []
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
