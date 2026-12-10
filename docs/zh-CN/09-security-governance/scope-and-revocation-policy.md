@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：950e20c1b627a8a00f45b7d86f03e45494344060
+- 源版本：157972e4293fdce45d5d31174835c5eb058dbcd4
 - 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
 - ActorRef / ScopeRef 强类型及引用语义以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
@@ -131,9 +131,9 @@ ScopeRef 必须解析为权威、带版本的注册表条目，包含：
 ### 4.1 Epoch 传播
 
 每个策略域发布有序 Epoch/失效事件流。消费者保存已连续应用的最高 Epoch。事件缺口、事件缺失、未知 Epoch、离线状态或订阅者故障都不等于当前状态。消费者必须：
-1. 停止受保护读/写/交付；
+1. 停止依赖受影响 `(policy_domain, issuer)` 对的受保护读/写/交付（若多域操作中任一必需域状态不确定亦须停止；仅依赖独立健康域的操作可继续）；
 2. 同步获取权威当前策略/Epoch 及受影响 Fence 状态；
-3. 失效本地决策/缓存/租约状态；
+3. 失效绑定至受影响 `(policy_domain, issuer)` 对的本地决策/缓存/租约状态；
 4. 仅在成功对账后恢复。
 
 **有界重新同步。** 事件流缺口或断连时，必须为受影响的 `(policy_domain, issuer)` 对启动一个单调时钟 **5 秒** 的重新同步截止期限。消费者在该单一截止期限内最多可执行 **3 次**权威重新同步尝试，采用指数退避且退避上限为 **1 秒**；重连和重试不得重置或延长截止期限。每个成功响应都必须验证为同一 Issuer 和策略域，并证明事件视图截至返回的权威高水位完整且连续，同时包含当前策略和受影响 Fence 状态。陈旧、不完整、绑定不匹配或不可用的响应均不得恢复新鲜状态。重新同步待处理期间，不得执行依赖该域的任何受保护操作。截止期限是硬性上限，不是允许无限重试的目标时间。

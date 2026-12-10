@@ -129,9 +129,9 @@ No system can retract bytes already disclosed to a recipient. For already-disclo
 ### 4.1 Epoch propagation
 
 Each policy domain publishes an ordered epoch/invalidation stream. Consumers store the highest contiguous applied epoch. A gap, missing event, unknown epoch, offline state or failed subscriber is not equivalent to current state. The consumer must:
-1. stop protected reads/writes/delivery;
+1. stop protected reads/writes/delivery requiring the affected `(policy_domain, issuer)` pair (multi-domain operations MUST stop if any required domain is uncertain; operations confined to independently healthy domains MAY continue);
 2. synchronously obtain authoritative current policy/epoch and affected fence state;
-3. invalidate local decision/cache/lease state;
+3. invalidate local decision/cache/lease state bound to the affected `(policy_domain, issuer)` pair;
 4. resume only after successful reconciliation.
 
 **Bounded resynchronization.** A stream gap or disconnection starts one monotonic resynchronization deadline of **5 seconds** for the affected `(policy_domain, issuer)` pair. The consumer MAY make at most **3** authoritative resynchronization attempts within that single deadline, with exponential backoff capped at **1 second**; reconnects and retries MUST NOT reset or extend the deadline. Each successful response MUST authenticate the same issuer and policy domain and prove a complete, contiguous event view through the returned authoritative high-water mark, including current policy and affected fence state. A response that is stale, incomplete, mismatched or unavailable does not restore freshness. No protected operation requiring that domain may execute while its resynchronization is pending. The deadline is a hard upper bound, not a target for unbounded retries.
