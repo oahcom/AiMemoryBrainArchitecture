@@ -78,7 +78,7 @@ document_metadata:
 
 所有运行时（Rust / Python / JS）必须 (MUST) 严格遵循 RFC 8785 §3.2.3 UTF-16 码元排序（锚定仓库 L64 实测原样向量 `JCS-UTF16-01`）：规范化 UTF-8 载荷 `{"\ud800\udc00":"supplementary","\ue000":"bmp-pua"}`、规范化 UTF-8 Hex `7b22f0908080223a22737570706c656d656e74617279222c22ee8080223a22626d702d707561227d`、精确 SHA-256 `0ebf8059bcabe815ad248e35fc698aad868923edddd3fe870ff7c738f41717f9`，以及数值归零向量 `{"n":0}`（输入 `-0.0`）精确 SHA-256 `f3013f933b9fb80ab6d995e7ad9da36f683837ba1d81e950c943d40111eac2f0`。
 
-必须 (MUST) 严格拒绝重复键（`DENY_JSON_DUPLICATE_KEY`）、拒绝 `NaN`/`Infinity`/超出 IEEE-754 安全整数范围的数值，并强制验签与业务消费共享「单次解析不变性」（严禁 (MUST NOT) 二次重解析）。
+必须 (MUST) 严格拒绝重复键（`DENY_JSON_DUPLICATE_KEY`）、必须 (MUST) 拒绝 `NaN`/`Infinity`/超出 IEEE-754 安全整数范围的数值，并必须 (MUST) 强制验签与业务消费共享「单次解析不变性」（严禁 (MUST NOT) 二次重解析）。
 
 ### 3.2 `PrivilegedMemoryWriteAdmissionContractV1`
 
