@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
 ---
 
-- Source: [Canonical specification](../../../10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md)
+- Source: [Normative source specification](../../../10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md)
 - Source revision: b5f5d1ba4592a097882aec94c5997d9f31946731
 
 # Phase 1 Forget Projection, Crash Recovery, and Fail-Closed Disposition Contract

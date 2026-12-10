@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 
-- Source: [Canonical specification](../../../10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md)
+- Source: [Normative source specification](../../../10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md)
 - Source revision: b5f5d1ba4592a097882aec94c5997d9f31946731
 
 # Phase 1 Forget 投影、崩溃恢复与 Fail-Closed 处置契约
