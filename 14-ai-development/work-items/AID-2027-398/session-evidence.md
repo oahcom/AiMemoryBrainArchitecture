@@ -55,6 +55,7 @@ AID-2027-398 — Pure-architecture contract for Issue `#3498` (`SEC17-03`: fence
 AI-assisted pure-architecture contract authoring, 1:1 EN/ZH bilingual mirroring with exact `Source revision` blob SHA (`58c9087a2b415e39baa830f349a217836b6d82dd`), and `AID-2027-398` Work Item registration.
 
 ## Session identity
+- Effective timestamp: 2026-12-10T13:56:05Z
 
 implementing_ai_session: NOT_AVAILABLE
 
