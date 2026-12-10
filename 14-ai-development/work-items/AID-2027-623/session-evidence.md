@@ -83,4 +83,3 @@ Informative provenance record only; does not constitute Owner approval or indepe
 ## Final disposition
 
 - Disposition: IMPLEMENTED for Issue `#3527` (PR `#3686`); pending CI and independent review.
-    
