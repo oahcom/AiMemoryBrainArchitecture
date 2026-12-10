@@ -57,7 +57,7 @@ AI-assisted pre-governance remediation: rebase PR #3593 (`arch/issue-3439-sr18-0
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: cdafbed4-9ae6-4736-aec2-a95ff305353e
 
 - `session_reference_status`: `NOT_RECORDED`.
 - Neither the original PR branch nor this pre-governance backfill runtime exposed a verified ChatGPT conversation UUID for PR #3593. No unrelated session or conversation UUID is substituted.
