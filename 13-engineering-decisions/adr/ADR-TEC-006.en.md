@@ -61,7 +61,7 @@ Every structured extraction schema executed via local `llama.cpp` GBNF constrain
 
 ### 4. Isolated `inference-worker` Process, Four-Level Degradation, and `LOCAL_ONLY` Privacy Fence (`Gate-CM13-05-C`)
 
-1. **Process Isolation & Zero Main-Process Crash:** All local model loading and inference MUST execute inside an isolated OS process (`inference-worker`). An `inference-worker` OOM or crash MUST NEVER crash the main Brain process and MUST trip the circuit breaker into controlled degradation.
+1. **Process Isolation & Zero Main-Process Crash:** All local model loading and inference MUST execute inside an isolated OS process (`inference-worker`). An `inference-worker` OOM or crash MUST NOT crash the main Brain process and MUST trip the circuit breaker into controlled degradation.
 2. **Four-Level Degradation to `Deterministic-IR-Only` (`0` Dropped Events):**
    - `L0_FULL_LOCAL` (full GPU extraction) -> `L1_THROTTLED_BATCH` (throttled micro-batch) -> `L2_CPU_LIGHT_ENCODER` (CPU-only light encoder) -> `L3_DETERMINISTIC_IR_ONLY` (zero-model deterministic rule extraction preserving unresolved fields with **0 dropped events**, aligned with `04-memory-compiler/extraction-and-normalization.md` §7.2).
 3. **Restricted-Scope `LOCAL_ONLY` Cloud Privacy Fence (`I-13`):**

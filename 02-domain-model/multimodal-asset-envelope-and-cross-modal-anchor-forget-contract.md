@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Issue #3345 (CM13-05) Multimodal Asset Envelope & Cross-Modal Anchor Cascade-Forget Contract; pending ratification."
     usage_status: Active
     modification_status: Pending-Reapproval

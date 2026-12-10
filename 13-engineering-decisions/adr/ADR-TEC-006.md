@@ -61,7 +61,7 @@ document_metadata:
 
 ### 4. 独立 `inference-worker` 进程隔离、四级降级与 `LOCAL_ONLY` 隐私围栏（`Gate-CM13-05-C`）
 
-1. **进程隔离与零主进程崩溃**：所有本地模型加载与推理 MUST 运行于独立 OS 进程 `inference-worker`。当 `inference-worker` 发生 OOM 或异常崩溃时，主 Brain 进程绝不 (MUST NEVER) 崩溃，并必须 (MUST) 自动熔断并按四级能力阶梯受控降级。
+1. **进程隔离与零主进程崩溃**：所有本地模型加载与推理 MUST 运行于独立 OS 进程 `inference-worker`。当 `inference-worker` 发生 OOM 或异常崩溃时，主 Brain 进程绝不 (MUST NOT) 崩溃，并必须 (MUST) 自动熔断并按四级能力阶梯受控降级。
 2. **四级能力降级至 `Deterministic-IR-Only`（0 丢失事件）**：
    - `L0_FULL_LOCAL`（GPU 全量抽取）→ `L1_THROTTLED_BATCH`（限流微批）→ `L2_CPU_LIGHT_ENCODER`（纯 CPU 轻编码器）→ `L3_DETERMINISTIC_IR_ONLY`（零模型确定性规则抽取，保留未解析字段，**0 丢失事件**，与 `04-memory-compiler/extraction-and-normalization.md` §7.2 降级态严格对齐）。
 3. **受限 Scope `LOCAL_ONLY` 云端隐私围栏（`I-13`）**：

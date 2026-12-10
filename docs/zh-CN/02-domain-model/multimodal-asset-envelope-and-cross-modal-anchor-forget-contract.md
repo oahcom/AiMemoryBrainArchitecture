@@ -19,8 +19,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
-      last_verification_note: "CM13-05 多模态资产统一封装与跨模态锚点级联遗忘契约中文镜像（#3345，Root blob 6d5242864ad4381081ec21535287417f3e34e771）。"
+      last_verified_date: null
+      last_verification_note: "CM13-05 多模态资产统一封装与跨模态锚点级联遗忘契约中文镜像（#3345，Root blob 25990d970293de41b972070beea5f71b83d8de15）。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -44,7 +44,7 @@ document_metadata:
 # 多模态资产统一封装与跨模态锚点级联遗忘契约
 
 - 源规范：[规范源文档](../../../02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md)
-- 源版本: 6d5242864ad4381081ec21535287417f3e34e771
+- 源版本: 25990d970293de41b972070beea5f71b83d8de15
 
 - **关联 Issue：** `#3345`（`CM13-05`）
 - **父级 Umbrella：** `#1865`

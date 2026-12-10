@@ -19,8 +19,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
-      last_verification_note: "English mirror of CM13-05 Multimodal Asset Envelope & Cross-Modal Anchor Cascade-Forget Contract (#3345, Root blob 6d5242864ad4381081ec21535287417f3e34e771)."
+      last_verified_date: null
+      last_verification_note: "English mirror of CM13-05 Multimodal Asset Envelope & Cross-Modal Anchor Cascade-Forget Contract (#3345, Root blob 25990d970293de41b972070beea5f71b83d8de15)."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -44,7 +44,7 @@ document_metadata:
 # Multimodal Asset Envelope & Cross-Modal Anchor Cascade-Forget Contract
 
 - Source: [Normative source specification](../../../02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md)
-- Source revision: 6d5242864ad4381081ec21535287417f3e34e771
+- Source revision: 25990d970293de41b972070beea5f71b83d8de15
 
 - **Issue:** `#3345` (`CM13-05`)
 - **Parent Umbrella:** `#1865`

@@ -11,8 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized AI-assisted Session Evidence registration for PR #3509 (AID-2027-194)."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3509
 scope:
   objective: "Register AID-2027-194 Session Evidence bundle for PR #3509."
@@ -39,7 +39,7 @@ evidence:
 documentation:
   - path: "02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md"
     relationship: design
-    blob_sha: "6d5242864ad4381081ec21535287417f3e34e771"
+    blob_sha: "25990d970293de41b972070beea5f71b83d8de15"
   - path: "13-engineering-decisions/adr/ADR-TEC-005.en.md"
     relationship: design
     blob_sha: "1404970e7b700bd878e53a6aa75dc37be590c5cf"
@@ -48,10 +48,10 @@ documentation:
     blob_sha: "1e008785943e9f866dae42c8c9efd0c345ec4145"
   - path: "13-engineering-decisions/adr/ADR-TEC-006.en.md"
     relationship: design
-    blob_sha: "50057270089ba0aa7d4fd6c4aeb316a5a61725be"
+    blob_sha: "4a93c2b3a29d6bf9ef7edce03a3022a851890b04"
   - path: "13-engineering-decisions/adr/ADR-TEC-006.md"
     relationship: design
-    blob_sha: "0dea9d14758705419c7a409300f16176ae26f966"
+    blob_sha: "ce6499a6745f9b9dfdeaace03d929723e9988234"
   - path: "docs/en/02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md"
