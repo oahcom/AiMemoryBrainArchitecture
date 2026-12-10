@@ -137,7 +137,7 @@ To prevent bulk background jobs or ingestion bursts from starving safety fences 
 ### 5.2 Shuffle Sharding Noisy-Neighbor Isolation
 For multi-tenant or multi-agent workloads sharing worker pools across `Q1_INTERACTIVE_RECALL`, `Q2_INGEST_COMMIT`, and `Q3_BULK_SYNC_CONSOLIDATE`:
 - Each tenant/workload identifier MUST be deterministically mapped to a virtual shard subset of size $k$ drawn from $N$ logical workers ($k \ll N$; e.g., $k = 2, N = 8$, `TO_VALIDATE`) using a keyed permutation.
-- A misbehaving or bursty tenant saturates at most its assigned $k$ workers, bounding cross-tenant blast radius to $\binom{N-k}{k}/\binom{N}{k}$ collision probability without requiring dedicated physical infrastructure per tenant.
+- A misbehaving or bursty tenant saturates at most its assigned $k$ workers: the probability of two tenants being completely disjoint (zero collision) is $\binom{N-k}{k}/\binom{N}{k}$ (arbitrary overlap/conflict probability $1 - \binom{N-k}{k}/\binom{N}{k}$, full collision probability $1/\binom{N}{k}$), bounding cross-tenant blast radius without requiring dedicated physical infrastructure per tenant.
 - `Q0_CONTROL_SAFETY` MUST maintain dedicated reserved workers outside tenant Shuffle Sharding pools so safety fences remain immune to noisy neighbors.
 
 ## 6. Falsifiable Pure-Architecture Acceptance Gates

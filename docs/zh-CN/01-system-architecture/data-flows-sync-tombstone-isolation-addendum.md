@@ -136,7 +136,7 @@ document_metadata:
 ### 5.2 Shuffle Sharding 防噪声邻居隔离
 对于在 `Q1_INTERACTIVE_RECALL`、`Q2_INGEST_COMMIT` 与 `Q3_BULK_SYNC_CONSOLIDATE` 上共享工作池的多租户或多代理负载：
 - 每个租户/负载标识符必须（MUST）通过带密钥置换确定性映射至 $N$ 个逻辑工作者中的大小为 $k$ 的虚拟分片子集（$k \ll N$，例如 $k = 2, N = 8$，`TO_VALIDATE`）。
-- 单个突发或异常租户最多耗尽其分配的 $k$ 个工作者，将跨租户爆炸半径约束在 $\binom{N-k}{k}/\binom{N}{k}$ 碰撞概率内，无需为每租户预置独占物理基础设施。
+- 单个突发或异常租户最多耗尽其分配的 $k$ 个工作者：两租户完全不相交（零碰撞）的概率为 $\binom{N-k}{k}/\binom{N}{k}$（任意共享冲突概率为 $1 - \binom{N-k}{k}/\binom{N}{k}$、完全碰撞概率为 $1/\binom{N}{k}$），从而在无需为每租户预置独占物理基础设施的前提下约束跨租户爆炸半径。
 - `Q0_CONTROL_SAFETY` 必须（MUST）在租户 Shuffle Sharding 池之外维护独立预留工作者，确保安全栅栏对噪声邻居免疫。
 
 ## 6. 可证伪纯架构验收门禁
