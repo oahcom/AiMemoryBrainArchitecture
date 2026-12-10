@@ -68,17 +68,6 @@ session_evidence:
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-470/session-evidence.md"
-  - role: implementation_authoring
-    issue_refs:
-      - "#1872"
-    implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-470/prompt-v2.md"
-    executed_prompt_sha256: "f8d3e066303671c56c321e2f1564eb99651c3434a71c6027cfd2455fa432f0a4"
-    executed_prompt_bytes: 1801
-    executed_prompt_provenance: VERIFIED
-    prompt_file_blob_sha: "1794fe715905e36646ce13d20feb8f4ffa76b90b"
-    session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-470/session-evidence.md"
 implementation:
   status: NOT_APPLICABLE
   summary: "Stage 1 + Stage 2 pure-architecture specification only (10 scoped files); no runtime code or crates/** changes."
