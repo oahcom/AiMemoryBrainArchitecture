@@ -48,11 +48,11 @@ document_metadata:
 ---
 
 - 源规范：[规范性原文](../../../04-memory-compiler/canonical-source-span-routing-and-no-plan-promotion-contract.md)
-- 源版本：d058a820cc568dd4b54808659b0a2eda662094e2
+- 源版本：f586f43962ac5eec8b7f9581a65e9ddd57166021
 
 # Memory Compiler §7 路由、CanonicalSourceSpan 与计划不晋升结果契约
 
-本伴生规范用于收口 Issue `#3199`（`COG-20261209-03`，父议题 `#1865`）在 Layer-04（`04-memory-compiler`）的纯架构契约要求。本文严格保持 24 条已冻结架构不变量（`I-01` 至 `I-24`，不引入 `I-25`），并直接锚定 [Extraction and Normalization](../../../04-memory-compiler/extraction-and-normalization.md)（§6.2、§6.4、§7、§16.1）与 [System Quality Attributes](../../../01-system-architecture/system-quality-attributes.md)（§8、§12）。
+本伴生规范用于收口 Issue `#3199`（`COG-20261209-03`，父议题 `#1865`）在 Layer-04（`04-memory-compiler`）的纯架构契约要求。本文严格保持 24 条已冻结架构不变量（`I-01` 至 `I-24`），并直接锚定 [Extraction and Normalization](../../../04-memory-compiler/extraction-and-normalization.md)（§6.2、§6.4、§7、§16.1）与 [System Quality Attributes](../../../01-system-architecture/system-quality-attributes.md)（§8、§12）。
 
 ## 1. 范围与不变量可追溯性
 

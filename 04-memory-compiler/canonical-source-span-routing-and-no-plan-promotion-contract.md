@@ -50,7 +50,7 @@ document_metadata:
 
 # Memory Compiler §7 Routing, CanonicalSourceSpan, and Plan-to-Outcome Non-Promotion Contract
 
-This companion specification closes the pure-architecture contract requirements tracked under Issue `#3199` (`COG-20261209-03`, Parent Umbrella `#1865`) for Layer-04 (`04-memory-compiler`). It preserves the 24 frozen architectural invariants (`I-01` through `I-24`; no `I-25` is introduced) and anchors directly to [Extraction and Normalization](extraction-and-normalization.md) (§6.2, §6.4, §7, §16.1) and [System Quality Attributes](../01-system-architecture/system-quality-attributes.md) (§8, §12).
+This companion specification closes the pure-architecture contract requirements tracked under Issue `#3199` (`COG-20261209-03`, Parent Umbrella `#1865`) for Layer-04 (`04-memory-compiler`). It preserves the 24 frozen architectural invariants (`I-01` through `I-24`) and anchors directly to [Extraction and Normalization](extraction-and-normalization.md) (§6.2, §6.4, §7, §16.1) and [System Quality Attributes](../01-system-architecture/system-quality-attributes.md) (§8, §12).
 
 ## 1. Scope and Invariant Traceability
 

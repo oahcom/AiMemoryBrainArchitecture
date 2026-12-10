@@ -9,7 +9,7 @@ risk_rationale: >-
   14-ai-development/work-items/INDEX.md, and preserves the 24 frozen invariants
   (I-01..I-24). No human Owner risk assessment is recorded.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -19,6 +19,8 @@ attribution: >-
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3781
+branch: docs/issue-3199-compiler-routing-canonical-source-span
 base_branch: release/2026-12-10
 
 scope:
@@ -41,7 +43,7 @@ scope:
     - "Claiming runtime implementation conformance or Owner approval."
   acceptance_criteria:
     - "AID-2027-277 reuses claimed A-ref refs/heads/aid-claims/AID-2027-277 bound to Issue #3199."
-    - "EN/ZH bilingual mirrors maintain 1:1 parity with pinned Source revision blob SHA d058a820cc568dd4b54808659b0a2eda662094e2."
+    - "EN/ZH bilingual mirrors maintain 1:1 parity with pinned Source revision blob SHA f586f43962ac5eec8b7f9581a65e9ddd57166021."
     - "All 14 local repository governance, link, hygiene, bilingual, prompt-trace, and session-evidence gates pass with 0 violations."
 
 evidence:
@@ -89,16 +91,16 @@ session_evidence:
       - "#1865"
     implementing_ai_session: "a8dceba6-3e7f-4b44-b40a-c6aa341a5be0"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-277/prompt-v1.md"
-    executed_prompt_sha256: "f08bd455046e674b50e8b1514615d1162337dab53c360eac23eca5d620b397a8"
-    executed_prompt_bytes: 2106
+    executed_prompt_sha256: "7399742397bcaabfc9bb765f7f95b6f62977a4fc5df42992387b72c62226433b"
+P97
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-277/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-277/prompt-v1.md"
-prompt_sha256: "f08bd455046e674b50e8b1514615d1162337dab53c360eac23eca5d620b397a8"
-prompt_bytes: 2106
-prompt_file_blob_sha: "1ef56b1727caf7ad5a2c08befd59e99e003d59f4"
+prompt_sha256: "7399742397bcaabfc9bb765f7f95b6f62977a4fc5df42992387b72c62226433b"
+P97
+prompt_file_blob_sha: "01746876042c9755ce4fe0c0376483942eb27b67"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

@@ -48,11 +48,11 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../04-memory-compiler/canonical-source-span-routing-and-no-plan-promotion-contract.md)
-- Source revision: d058a820cc568dd4b54808659b0a2eda662094e2
+- Source revision: f586f43962ac5eec8b7f9581a65e9ddd57166021
 
 # Memory Compiler §7 Routing, CanonicalSourceSpan, and Plan-to-Outcome Non-Promotion Contract
 
-This companion specification closes the pure-architecture contract requirements tracked under Issue `#3199` (`COG-20261209-03`, Parent Umbrella `#1865`) for Layer-04 (`04-memory-compiler`). It preserves the 24 frozen architectural invariants (`I-01` through `I-24`; no `I-25` is introduced) and anchors directly to [Extraction and Normalization](../../../04-memory-compiler/extraction-and-normalization.md) (§6.2, §6.4, §7, §16.1) and [System Quality Attributes](../../../01-system-architecture/system-quality-attributes.md) (§8, §12).
+This companion specification closes the pure-architecture contract requirements tracked under Issue `#3199` (`COG-20261209-03`, Parent Umbrella `#1865`) for Layer-04 (`04-memory-compiler`). It preserves the 24 frozen architectural invariants (`I-01` through `I-24`) and anchors directly to [Extraction and Normalization](../../../04-memory-compiler/extraction-and-normalization.md) (§6.2, §6.4, §7, §16.1) and [System Quality Attributes](../../../01-system-architecture/system-quality-attributes.md) (§8, §12).
 
 ## 1. Scope and Invariant Traceability
 
