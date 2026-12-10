@@ -17,10 +17,10 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-11"
+      last_verified_date: null
       last_verification_note: "Execution provenance recorded for PR #3379 (AID-2027-992); does not constitute Owner approval or independent acceptance."
     usage_status: Active
-    modification_status: Created
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
