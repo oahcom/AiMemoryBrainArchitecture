@@ -47,18 +47,171 @@ document_metadata:
   steward: "Owner A（主责：发布治理）、Owner B–I"
 ---
 
-# 跨 Owner E2E 组合验收包、防 CI 空过证明与分阶段晋升状态机契约（`PG6-05`）
-
 - 源规范：[根级完整规范文档](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- 源文件版本：be49fe7b5c02b1b630a23236e5f3fbc9106e9609
+- 源文件版本：e4b293c06e239753e962aef1a76ba34968e968ba
 - 英文对应：[Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract](../../en/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3633` / `PG6-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 
-## 1. 三方签收验收包与防 CI 空过证明
+## 0. 范围、非目标与委托边界
 
-- `CrossOwnerAcceptanceBundleV1` 绑定 `DEC-01..09`/`HC-01..08`/`E2E-COMP-01..09`、40 位 `target_commit_sha`、`producer/consumer/Owner A` 三方签收（仅 `A–I`，禁 `ABSTAIN`）与 `#1212` 关闭守卫。
-- `AntiVacuousCiProofPredicateV1` 强制新鲜执行、禁缓存回放与路径过滤绕过、`executed_test_count >= 1`、负向/崩溃向量配额、金丝雀缺陷检出与 `[TO_VALIDATE]` 时效阈值。
+### 0.1 三类结构性痛点
 
-## 2. 分阶段晋升状态机、错误码与门禁（`GATE-PG6-05-01`..`06`）
+本契约针对三类可独立证伪的治理缺陷：
 
-- `OPEN -> SPEC_READY -> EVIDENCE_SUBMITTED -> PRODUCER_SIGNED -> CONSUMER_SIGNED -> VERIFIED` 及 `BLOCKED` / `INVALIDATED_ON_DRIFT` 飘移自动失效；定义 9 项 `ERR_ACCEPT_E2E_*` 错误码及 `GATE-PG6-05-01..06`。
+1. **仅凭规范晋升与单边签收。** `DEC-01..09`、`HC-01..08`、`E2E-COMP-01..09` 不得仅因规范存在或单方签字而成为 `VERIFIED`。验收必须绑定精确提交、受影响规范 blob、证据、生产方、消费方及独立治理仲裁方。
+2. **CI 空过。** 若测试未执行、路径过滤绕过必需任务、缓存结果回放、缺少负向/崩溃向量，或门禁未能检出刻意注入的金丝雀缺陷，则绿色状态不构成证据。
+3. **提交飘移后的陈旧证据。** 当目标提交、tree digest、受影响规范 blob 或证据时效窗口变化时，签名与证据不再证明当前状态。既有验收状态必须失效，不得静默沿用。
+
+### 0.2 两阶段文档边界
+
+- **Stage 1（本次变更；仅三个独立文件）：** 本根规范及其 1:1 英文和简体中文镜像。Stage 1 定义架构、Schema、状态转换、错误及可证伪门禁，不实现运行时行为。
+- **Stage 2（重叠工作合入后再添加最小反向链接）：**
+  - `00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md`
+  - `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md`
+  - `00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md`
+  Stage 2 仅增加最小且不冲突的反向链接，不属于本次 Stage-1 文件集。
+
+### 0.3 明确排除项与委托边界
+
+- 审批过期及 DM-14 委托 `PG4-01`；Layer-12 ADR 闭环委托 `PG4-05`；校准审批委托 `PG5-05`。本契约不复制或覆盖这些权威范围。
+- 本规范不授权修改 `crates/**`、运行时实现、CI workflow 实现、数据库变更或发布列车干预。
+- 保留 DEC-12 Gate A / Gate B 分离。Gate A 决策成功不代表 Gate B 证据已验收；两者均不能替代本契约要求的生产方、消费方及仲裁方独立检查。
+- 保留六条正交状态轴；不得把审批、证据验证、使用、修改、替代及归档状态合并为单一状态。本契约的晋升状态是额外决策轴，不替代原有六轴。
+- 仅绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`。`I-22` 管理显式 `[TO_VALIDATE]` 阈值登记；`I-23`、`I-24` 管理双语一致性。**严禁引入、推断或将 `I-25` 作为别名。**
+
+### 0.4 规范用语与 Fail-Closed 原则
+
+`MUST`、`MUST NOT`、`SHALL` 均为规范性要求。未知字段、身份格式错误、证据缺失或陈旧、Owner 归属不明确、证明无法验证及签收不完整均必须 Fail-Closed。解析器或消费者不得把缺失/未知数据转换为成功、零风险或默认同意。`[TO_VALIDATE]` 表示尚未校准批准的候选阈值；在 `I-22` 完成批准前不具权威效力。
+
+## 1. `CrossOwnerAcceptanceBundleV1`
+
+### 1.1 用途与字段级 Schema
+
+该 Bundle 是跨 Owner 验收的不可变、提交固定（commit-pinned）封套。哈希前必须规范化序列化；重复键、重复 ID、未知 Owner token 或角色分配歧义均无效。
+
+| 字段 | 类型 / 约束 | 规范含义 |
+|---|---|---|
+| `bundle_version` | 字符串；必须为 `CrossOwnerAcceptanceBundleV1` | Schema 版本标识；不支持的版本 Fail-Closed。 |
+| `bundle_id` | 非空稳定标识符 | Bundle 唯一身份；仅同一逻辑验收重试时复用。 |
+| `decision_ids` | 非空、无重复字符串数组 | 覆盖适用的 `DEC-01..09`、`HC-01..08`、`E2E-COMP-01..09`；不得遗漏必需项或包含未知项。 |
+| `target_commit_sha` | `^[0-9a-f]{40}$` | 精确 40 位小写十六进制 Git commit SHA；缩写、大写、tag、branch 或可移动引用均无效。 |
+| `git_tree_digest_sha256` | `^[0-9a-f]{64}$` | 目标提交对应规范 Git tree 身份的 SHA-256 摘要；必须重新计算并匹配。 |
+| `affected_spec_blobs` | 非空 `{path, blob_sha}` 数组 | 每份受影响规范均绑定精确 Git blob SHA；重复路径或非 40 位 blob ID 无效。 |
+| `invariant_bindings` | 无重复不变量 ID 数组 | 允许集合仅为 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`；`I-25` 及未知 ID 均失败。 |
+| `ci_proof` | `AntiVacuousCiProofPredicateV1` 对象 | 必须满足第 2 节所有谓词，并绑定相同目标提交。 |
+| `signoffs` | 含 `producer_owners`、`consumer_owners`、`governance_arbiter` 的对象 | 三种独立验收职能；见第 1.2 节。 |
+| `issue_close_guard` | `{issue, all_linked_items_verified, stale_evidence_count}` 对象 | 对 `#1212`，仅当所有关联条目均为 `VERIFIED` 且陈旧证据数严格为零时允许关闭。 |
+
+### 1.2 三方签收与身份规则
+
+- `producer_owners` 与 `consumer_owners` 必须是明确、非空的规范 Owner 身份数组。每个身份仅允许 `Owner A` 至 `Owner I`；别名、自由文本姓名、未知 Owner 和 `ABSTAIN` 均禁止。
+- 生产方与消费方集合必须互斥。任何一方不得对同一交付物同时自任生产方和消费方。消费方必须独立验证生产方提交的证据及精确制品身份。
+- `governance_arbiter` 必须精确为 `Owner A`。仲裁是第三种职能，不能替代生产方或消费方确认；仲裁方验证角色分离、不变量绑定、commit/tree/blob 固定值及所有 Fail-Closed 谓词。
+- 每条签收必须记录 Owner、角色、决定、时间戳、`target_commit_sha`、`git_tree_digest_sha256` 及 `affected_spec_blobs` 摘要。对不同摘要的签名不可转用。
+- 缺失、重复、冲突、撤销、过期或未签名的签收均阻断晋升。不得把法定人数、沉默、`ABSTAIN` 或生产方单方声明解释为验收。
+
+### 1.3 Issue 关闭守卫
+
+`issue_close_guard.issue` 必须指向 `#1212`。只有当每个关联决策、硬约束及 E2E 组合条目均针对相同且当前的固定值处于 `VERIFIED`，`all_linked_items_verified` 才能为 true；`stale_evidence_count` 必须严格等于零。任何关联项未验证、证据陈旧或固定值不一致时，关闭请求必须触发 `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE`。
+
+## 2. `AntiVacuousCiProofPredicateV1`
+
+### 2.1 证明封套与字段级 Schema
+
+证明必须采用 SLSA Verification Summary Attestation（VSA）v1 / in-toto Attestation Statement v1 数据形态：包含版本化 statement、显式 subjects、predicate type、predicate 及可验证来源。截图、Job URL、workflow 结论字符串、测试计划或仅有规范文件均不满足要求。subject 必须标识精确 `target_commit_sha` 及对应仓库 tree；predicate 必须绑定同一 Bundle。
+
+| 字段 | 类型 / 约束 | 规范含义 |
+|---|---|---|
+| `proof_version` | 字符串；必须为 `AntiVacuousCiProofPredicateV1` | Predicate Schema 标识。 |
+| `attestation_format` | SLSA VSA v1 + in-toto Statement v1 | 可机器验证的 Statement 与 Predicate 来源。 |
+| `subject_commit_sha` | `^[0-9a-f]{40}$` | 必须等于 Bundle 的 `target_commit_sha`；不匹配即陈旧。 |
+| `fresh_execution_attestation` | 布尔值；必须为 `true` | 证明针对该 subject 的新执行，而非复制报告。 |
+| `cache_replay_detected` | 布尔值；必须为 `false` | 任何作为唯一证明的回放均使本次运行无效。 |
+| `path_filter_bypass_detected` | 布尔值；必须为 `false` | 必需测试套件不得被路径或条件过滤跳过。 |
+| `executed_test_count` | 整数；`>= 1` | 本次证明运行中实际执行的测试数。 |
+| `skipped_test_count` | 整数；`== 0` `[TO_VALIDATE]` | 候选零跳过阈值；未校准前，非零值不得视为通过。 |
+| `negative_vector_count` | 整数；`>= min_negative_vector_quota` | 已执行负向/对抗向量数。 |
+| `min_negative_vector_quota` | 整数；`3` `[TO_VALIDATE]` | 候选负向向量下限；必须依 `I-22` 校准。 |
+| `crash_vector_count` | 整数；`>= min_crash_vector_quota` | 已执行崩溃/故障向量数。 |
+| `min_crash_vector_quota` | 整数；`2` `[TO_VALIDATE]` | 候选崩溃向量下限；必须依 `I-22` 校准。 |
+| `canary_defect_injected` | 布尔值；必须为 `true` | 在验证路径中刻意注入已知且受控的缺陷。 |
+| `canary_detected` | 布尔值；必须为 `true` | 必需门禁实际检测并拒绝注入缺陷。 |
+| `evidence_generated_at_utc` | RFC 3339 UTC 时间戳 | 可信生成时间；格式错误、未来时间或无法验证均失败。 |
+| `max_evidence_age_hours` | 整数；`72` `[TO_VALIDATE]` | 候选证据最大时效，以验证时刻计算。 |
+
+### 2.2 谓词求值
+
+仅当证明可验证、subject 等于 Bundle 目标提交、执行为新鲜执行、缓存回放和路径过滤绕过均为 false、至少执行一个测试、跳过数满足当前经 `I-22` 批准的阈值、负向及崩溃数达到登记配额、两个 canary 布尔值均为 true，且证据年龄未超过批准上限时，谓词才为 true。字段缺失、矛盾或来源不可信一律为 false。workflow 显示成功本身绝不足以证明通过。
+
+### 2.3 新鲜度与回放抵抗
+
+验证器必须依据待验收仓库状态重新计算 commit/tree/spec 固定值。subject 为父提交、兄弟提交、缩写 SHA 或与 Bundle 不同的提交时必须拒绝。重用制品可保留审计，但不得计为新鲜执行。证据年龄依据可信 UTC 时间计算；时钟歧义或时间戳缺失属于失败，不构成豁免。
+
+## 3. `StagedDecisionGraduationStateMachineV1`
+
+### 3.1 状态与允许转换
+
+正常路径严格线性：`OPEN -> SPEC_READY -> EVIDENCE_SUBMITTED -> PRODUCER_SIGNED -> CONSUMER_SIGNED -> VERIFIED`。异常状态为 `BLOCKED` 与 `INVALIDATED_ON_DRIFT`。
+
+| 起始状态 | 目标状态 | 必需守卫 |
+|---|---|---|
+| `OPEN` | `SPEC_READY` | 必需规范集存在且可解析；所有受影响 blob 路径和 SHA 均已登记。 |
+| `SPEC_READY` | `EVIDENCE_SUBMITTED` | 附加完整、新鲜的 `AntiVacuousCiProofPredicateV1`，并固定到目标 commit/tree。 |
+| `EVIDENCE_SUBMITTED` | `PRODUCER_SIGNED` | 每位生产方 Owner 对精确证据及固定值签名；不得兼任消费方自签。 |
+| `PRODUCER_SIGNED` | `CONSUMER_SIGNED` | 互斥的消费方 Owner 独立验证所有谓词，并对相同固定值签名。 |
+| `CONSUMER_SIGNED` | `VERIFIED` | Owner A 仲裁角色分离、不变量闭环、Issue 关闭守卫、新鲜度及 commit/tree/blob 未变化。 |
+| 任意非终态 | `BLOCKED` | 必需制品缺失、谓词失败、Owner 冲突或存在明确审查挂起。 |
+| `VERIFIED` 或任意已签收/已提交证据状态 | `INVALIDATED_ON_DRIFT` | Commit SHA、tree digest、任一受影响规范 blob 或证据时效发生变化/过期。 |
+| `BLOCKED` | 先前有效阶段 | 仅在阻断原因修复且重新执行重入阶段的全部守卫后允许。 |
+| `INVALIDATED_ON_DRIFT` | `SPEC_READY` | 重新计算所有固定值并重启证据/签名流程；旧签名不可复用。 |
+
+### 3.2 禁止转换与回退语义
+
+禁止 `SPEC_READY -> VERIFIED`。任何转换不得跳过证据提交、生产方签收、消费方签收或 Owner A 仲裁。生产方不能推进消费方阶段；消费方不能豁免仲裁方；仲裁方不能伪造缺失的生产/消费证据。CI 绿色或 Issue 已关闭均不产生隐式状态转换。
+
+`target_commit_sha`、`git_tree_digest_sha256`、任一 `affected_spec_blobs` 条目变化，或证据超过批准时效上限时，必须自动使当前验收失效。状态变为 `INVALIDATED_ON_DRIFT`；所有派生签收及 Issue 关闭资格均撤销。只有重新计算完整受影响规范集合及固定值后，才可从 `SPEC_READY` 重入，随后重新生成证据并取得三种职能的全新签名。历史证明仅供审计，永远不能作为当前证明。
+
+## 4. 标准 Fail-Closed 错误码
+
+| 错误码 | 触发条件 | 必需行为 |
+|---|---|---|
+| `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE` | 仅提交规范，未提供有效防空过 CI 证明。 | 拒绝晋升；不得进入 `VERIFIED`。 |
+| `ERR_ACCEPT_E2E_VACUOUS_ZERO_TESTS` | `executed_test_count == 0` 或无法验证任何测试执行。 | 拒绝证明并标记门禁失败。 |
+| `ERR_ACCEPT_E2E_STALE_COMMIT_SHA` | Subject SHA、tree/blob 固定值或证据时效与当前目标不符。 | 使所有受影响签收状态失效。 |
+| `ERR_ACCEPT_E2E_CACHE_REPLAY_FORBIDDEN` | 检测到缓存回放或路径过滤绕过，或无法排除。 | 拒绝证明；要求重新完整执行。 |
+| `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` | 生产/消费/仲裁角色缺失、重叠或未独立签名。 | 阻断转换；不得推定法定人数。 |
+| `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA` | 负向或崩溃向量数低于登记配额。 | 拒绝证明并要求执行缺失向量。 |
+| `ERR_ACCEPT_E2E_CANARY_UNCAUGHT` | 未注入金丝雀缺陷，或门禁未能检出。 | 拒绝证明；门禁有效性尚未得到证明。 |
+| `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT` | 未知 Owner、`ABSTAIN`、禁用的 `I-25` 或未知不变量绑定。 | 拒绝 Bundle 并保持 Fail-Closed。 |
+| `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE` | 关联项未验证或证据陈旧时请求关闭 `#1212`。 | 拒绝关闭，直至所有关联项当前且为 `VERIFIED`。 |
+
+## 5. 可证伪验收门禁与阈值登记
+
+| 门禁 | 对抗输入 / 证伪方式 | 必需可观察结果 |
+|---|---|---|
+| `GATE-PG6-05-01` | 仅使用规范文档、不提供有效证明对象却尝试晋升 `VERIFIED`。 | 返回 `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE`；状态不得成为 `VERIFIED`。 |
+| `GATE-PG6-05-02` | 注入零执行测试、缓存回放或路径过滤绕过。 | 零测试触发 `ERR_ACCEPT_E2E_VACUOUS_ZERO_TESTS`；回放/绕过触发 `ERR_ACCEPT_E2E_CACHE_REPLAY_FORBIDDEN`；不得绿色验收。 |
+| `GATE-PG6-05-03` | 负向/崩溃计数低于配额，或注入的 canary 缺陷未被门禁检出。 | 触发 `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA` 和/或 `ERR_ACCEPT_E2E_CANARY_UNCAUGHT`；拒绝证明。 |
+| `GATE-PG6-05-04` | 缺少消费方或仲裁方签收、生产/消费角色重叠、使用 `ABSTAIN`、未知 Owner 或 `I-25`。 | 触发 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` 和/或 `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`；禁止晋升。 |
+| `GATE-PG6-05-05` | 签收后修改 commit/tree/blob、证据过期，或关联项未验证即关闭 `#1212`。 | 触发 `INVALIDATED_ON_DRIFT` 与 `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`；提前关闭触发 `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE`。 |
+| `GATE-PG6-05-06` | 破坏 EN/zh-CN 对齐、遗漏必需不变量或校准前删除 `[TO_VALIDATE]`。 | 双语/Owner/不变量检查失败；所有未校准阈值必须依 `I-22` 显式登记。 |
+
+### 5.1 `[TO_VALIDATE]` 阈值登记表（`I-22`）
+
+| 阈值 | 候选值 | 校准义务 | 批准前处理 |
+|---|---:|---|---|
+| `skipped_test_count` | `0` | 验证所有必需套件均可执行且跳过计数来自本次证明运行。 | 非零或未知均 Fail-Closed；不得静默豁免。 |
+| `min_negative_vector_quota` | `3` | 按适用威胁模型校准，并证明计数对应已执行且互不重复的向量。 | 3 为临时下限；既有更严格规则优先。 |
+| `min_crash_vector_quota` | `2` | 校准崩溃/故障类别，确保每个向量均实际执行且有观察结果。 | 2 为临时下限；既有更严格规则优先。 |
+| `max_evidence_age_hours` | `72` | 结合发布节奏、证据生成与可信 UTC 时钟校准新鲜度窗口。 | 72 小时为临时上限；既有更短规则优先。 |
+
+只有在 `I-22` 下明确记录校准/批准后，阈值才具权威性；修改数字或删除 `[TO_VALIDATE]` 不等于批准。验证器必须采用已批准策略与候选值中更严格者。缺少校准证据时，必须显式保留未校准状态，不得声称阈值已完全验证。
+
+## 6. 一手外部标准参考
+
+- [SLSA Verification Summary Attestation (VSA) v1](https://slsa.dev/verification_summary/v1)
+- [SLSA v1.2 Source Requirements](https://slsa.dev/spec/v1.2/source-requirements)
+- [in-toto Specification](https://github.com/in-toto/docs/blob/master/in-toto-spec.md)
+- [in-toto Attestation Statement v1](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md)
+- [NIST SP 800-53 Rev. 5 (Update 1)](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)
+- [Google Testing Blog — Mutation Testing](https://testing.googleblog.com/2021/04/mutation-testing.html)

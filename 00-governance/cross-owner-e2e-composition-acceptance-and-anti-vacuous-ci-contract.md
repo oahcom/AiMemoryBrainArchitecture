@@ -47,29 +47,166 @@ document_metadata:
   steward: "Owner A (Primary: Release Governance), Owner B-I"
 ---
 
-# Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract (`PG6-05`)
+## 0. Scope, non-goals, and delegated boundaries
 
-> **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3633` / `PG6-05`)
-> **Authority & Boundaries**: Complements `00-governance/2026-11-26-20-decision-acceptance-register.md`, `00-governance/2026-11-26-a-i-storage-acceptance-matrix.md`, and `00-governance/2026-11-26-a-i-storage-e2e-composition-review.md` via deferred Stage-2 back-links. Non-overlapping delegation: approval expiry & DM-14 (`PG4-01`), Layer-12 ADR closure (`PG4-05`), calibration approval (`PG5-05`). Strictly binds to `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+### 0.1 Problem statement
+
+This contract addresses three independently falsifiable governance failures:
+
+1. **Spec-only graduation and unilateral acceptance.** `DEC-01..09`, `HC-01..08`, and `E2E-COMP-01..09` must not become `VERIFIED` merely because a specification exists or one party signs. Acceptance must bind the exact commit, affected specification blobs, evidence, producer, consumer, and independent governance arbiter.
+2. **Vacuous CI success.** A green status is not proof when tests were not executed, path filters bypassed required work, cached results were replayed, negative/crash vectors were absent, or the gate failed to detect an intentionally injected canary defect.
+3. **Stale evidence after drift.** Signatures and evidence cease to establish currentness when the target commit, tree digest, affected specification blobs, or evidence freshness window changes. Previously accepted state must be invalidated, not silently carried forward.
+
+### 0.2 Two-stage document boundary
+
+- **Stage 1 (this change; three independent files only):** this canonical root contract and its 1:1 English and zh-CN mirrors. Stage 1 defines architecture, schemas, state transitions, errors, and falsifiable gates; it does not implement runtime behavior.
+- **Stage 2 (deferred minimal backlinks only after the overlapping work is integrated):**
+  - `00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md`
+  - `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md`
+  - `00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md`
+  Stage 2 adds only the smallest non-conflicting backlinks; it is not part of this Stage-1 file set.
+
+### 0.3 Explicit exclusions and delegation
+
+- Approval expiry and DM-14 are delegated to `PG4-01`; Layer-12 ADR closure to `PG4-05`; calibration approval to `PG5-05`. This contract neither duplicates nor overrides those authorities.
+- No `crates/**` changes, runtime implementation, CI workflow implementation, database mutation, or release-train intervention is authorized by this specification.
+- Preserve DEC-12 Gate A / Gate B separation. A successful Gate A decision does not imply Gate B evidence acceptance, and neither substitutes for this contract's independent producer, consumer, and arbiter checks.
+- Preserve six orthogonal status axes; never collapse approval, evidence verification, usage, modification, supersession, and archival into one status. This contract's graduation state is an additional decision-state axis, not a replacement for those six axes.
+- Bind only to `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, and `I-24`. `I-22` governs explicit `[TO_VALIDATE]` registration; `I-23` and `I-24` govern bilingual parity. **`I-25` is forbidden and must not be introduced, inferred, or treated as an alias.**
+
+### 0.4 Normative language and fail-closed rule
+
+`MUST`, `MUST NOT`, and `SHALL` are normative. Unknown fields, malformed identities, missing evidence, stale evidence, ambiguous ownership, unverifiable attestations, and incomplete sign-offs fail closed. A parser or consumer MUST NOT convert missing/unknown data into success, zero-risk, or implicit consent. `[TO_VALIDATE]` marks a proposed threshold that remains non-authoritative until calibrated and approved under `I-22`.
 
 ## 1. `CrossOwnerAcceptanceBundleV1`
 
-- `decision_ids`: Binds `DEC-01..09`, `HC-01..08`, and `E2E-COMP-01..09`.
-- `target_commit_sha` (exact 40-char Git SHA) + `git_tree_digest_sha256`.
-- `signoffs`: Distinct `producer_owners`, `consumer_owners`, and `governance_arbiter` (`Owner A`), strictly restricted to canonical roles `A-I` with `ABSTAIN` forbidden.
-- `issue_close_guard`: Closing `#1212` requires all linked items in `VERIFIED` with zero stale evidence.
+### 1.1 Purpose and field schema
 
-## 2. `AntiVacuousCiProofPredicateV1` & `StagedDecisionGraduationStateMachineV1`
+The bundle is the immutable, commit-pinned envelope for cross-owner acceptance. It MUST be serialized canonically before hashing; duplicate keys, duplicate IDs, unknown owner tokens, and ambiguous role assignments are invalid.
 
-- **Anti-Vacuous CI Predicate**: `fresh_execution_attestation: true` (SLSA VSA / in-toto Statement), `cache_replay_detected: false`, `path_filter_bypass_detected: false`, `executed_test_count >= 1`, `skipped_test_count == 0 [TO_VALIDATE]`, `min_negative_vector_quota: 3 [TO_VALIDATE]`, `min_crash_vector_quota: 2 [TO_VALIDATE]`, `canary_defect_injected: true` & `canary_detected: true`, `max_evidence_age_hours: 72 [TO_VALIDATE]`.
-- **Staged Graduation**: `OPEN -> SPEC_READY -> EVIDENCE_SUBMITTED -> PRODUCER_SIGNED -> CONSUMER_SIGNED -> VERIFIED`, plus exception states `BLOCKED` and `INVALIDATED_ON_DRIFT` (automatic demotion from `VERIFIED` upon `target_commit_sha` or spec digest drift). Forbids skipping evidence or unilateral sign-off from `SPEC_READY -> VERIFIED`.
-- **9 Fail-Closed Error Codes**: `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE`, `ERR_ACCEPT_E2E_VACUOUS_ZERO_TESTS`, `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`, `ERR_ACCEPT_E2E_CACHE_REPLAY_FORBIDDEN`, `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF`, `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA`, `ERR_ACCEPT_E2E_CANARY_UNCAUGHT`, `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`, `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE`.
+| Field | Type / constraint | Normative meaning |
+|---|---|---|
+| `bundle_version` | string; exactly `CrossOwnerAcceptanceBundleV1` | Schema discriminator; unsupported versions fail closed. |
+| `bundle_id` | non-empty stable identifier | Unique bundle identity; reuse for retries of the same logical acceptance only. |
+| `decision_ids` | non-empty unique string array | Must cover the applicable IDs in `DEC-01..09`, `HC-01..08`, and `E2E-COMP-01..09`; no unknown or omitted required item. |
+| `target_commit_sha` | `^[0-9a-f]{40}$` | Exact lowercase 40-hex Git commit SHA; abbreviated, uppercase, tag, branch, or moving ref is invalid. |
+| `git_tree_digest_sha256` | `^[0-9a-f]{64}$` | SHA-256 digest of the canonical Git tree identity for the target commit; must be recomputed and match. |
+| `affected_spec_blobs` | non-empty array of `{path, blob_sha}` | Every affected normative document is path-pinned to its exact Git blob SHA; duplicate paths and non-40-hex blob IDs are invalid. |
+| `invariant_bindings` | unique array of invariant IDs | Allowed set is exactly `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; `I-25` and unknown IDs fail. |
+| `ci_proof` | `AntiVacuousCiProofPredicateV1` object | Must satisfy every predicate in Section 2 and identify the same target commit. |
+| `signoffs` | object with `producer_owners`, `consumer_owners`, `governance_arbiter` | Three distinct acceptance functions; see Section 1.2. |
+| `issue_close_guard` | object `{issue, all_linked_items_verified, stale_evidence_count}` | For `#1212`, closure is permitted only when all linked items are `VERIFIED` and stale evidence count is exactly zero. |
 
-## 3. Falsifiable Acceptance Gates (`GATE-PG6-05-01`..`06`)
+### 1.2 Three-party sign-off and identity rules
 
-- `GATE-PG6-05-01`: Promoting `VERIFIED` with spec-only evidence triggers `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE`.
-- `GATE-PG6-05-02`: `executed_test_count == 0`, `cache_replay_detected == true`, or `path_filter_bypass_detected == true` triggers `VACUOUS_ZERO_TESTS` / `CACHE_REPLAY_FORBIDDEN`.
-- `GATE-PG6-05-03`: Insufficient negative/crash quota or `canary_detected == false` triggers `MISSING_NEGATIVE_QUOTA` / `CANARY_UNCAUGHT`.
-- `GATE-PG6-05-04`: Missing consumer sign-off, `ABSTAIN`, or invalid non-`A-I` / `I-25` token triggers `UNILATERAL_SIGNOFF` / `INVALID_OWNER_OR_INVARIANT`.
-- `GATE-PG6-05-05`: SHA mismatch/expired evidence triggers `STALE_COMMIT_SHA`; premature `#1212` close triggers `ISSUE_CLOSE_PREMATURE`.
-- `GATE-PG6-05-06`: Bilingual `docs/en/` & `docs/zh-CN/` parity and `[TO_VALIDATE]` bounds pass (`I-22`/`I-23`/`I-24`).
+- `producer_owners` and `consumer_owners` are explicit, non-empty arrays of canonical owner identities. Every identity MUST be one of `Owner A` through `Owner I`; aliases, free-form names, unknown owners, and `ABSTAIN` are forbidden.
+- Producer and consumer sets MUST be disjoint. A party MUST NOT self-certify the same deliverable as both producer and consumer. The consumer MUST independently verify the producer's submitted evidence and exact artifact identity.
+- `governance_arbiter` MUST be exactly `Owner A`. It is a third function, not a substitute for producer or consumer acknowledgement. The arbiter verifies role separation, invariant bindings, commit/tree/blob pins, and all fail-closed predicates.
+- A sign-off record MUST identify owner, role, decision, timestamp, `target_commit_sha`, `git_tree_digest_sha256`, and the digest of `affected_spec_blobs`. A signature over a different digest is not transferable.
+- Missing, duplicated, conflicting, revoked, expired, or unsigned sign-offs block graduation. No quorum, silence, `ABSTAIN`, or a producer-only declaration can be interpreted as acceptance.
+
+### 1.3 Issue-close guard
+
+`issue_close_guard.issue` MUST identify `#1212`. `all_linked_items_verified` MUST be true only after every linked decision, hard-constraint, and E2E composition item is `VERIFIED` against the same current pins. `stale_evidence_count` MUST equal zero. A request to close while any linked item is not `VERIFIED`, any evidence is stale, or any pin differs MUST fail with `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE`.
+
+## 2. `AntiVacuousCiProofPredicateV1`
+
+### 2.1 Attestation envelope and field schema
+
+The proof MUST use the SLSA Verification Summary Attestation (VSA) v1 / in-toto Attestation Statement v1 data shape: a versioned statement with explicit subjects, predicate type, predicate, and verifiable provenance. The envelope is not satisfied by a screenshot, job URL, workflow conclusion string, test plan, or specification-only artifact. Its subject MUST identify the exact `target_commit_sha` and corresponding repository tree; predicate data MUST be bound to the same bundle.
+
+| Field | Type / constraint | Normative meaning |
+|---|---|---|
+| `proof_version` | string; exactly `AntiVacuousCiProofPredicateV1` | Predicate schema discriminator. |
+| `attestation_format` | SLSA VSA v1 + in-toto Statement v1 | Machine-verifiable statement and predicate provenance. |
+| `subject_commit_sha` | `^[0-9a-f]{40}$` | Must equal bundle `target_commit_sha`; mismatch is stale. |
+| `fresh_execution_attestation` | boolean; MUST be `true` | Proves a new execution for this subject, not a copied report. |
+| `cache_replay_detected` | boolean; MUST be `false` | Any replay used as the sole proof invalidates the run. |
+| `path_filter_bypass_detected` | boolean; MUST be `false` | Required suites must not be skipped by path or conditional filters. |
+| `executed_test_count` | integer; `>= 1` | Count of tests actually executed in this attested run. |
+| `skipped_test_count` | integer; `== 0` `[TO_VALIDATE]` | Proposed zero-skip threshold; until validated, a nonzero value cannot be treated as passing. |
+| `negative_vector_count` | integer; `>= min_negative_vector_quota` | Count of executed negative/adversarial vectors. |
+| `min_negative_vector_quota` | integer; `3` `[TO_VALIDATE]` | Proposed minimum negative-vector quota; calibration required under `I-22`. |
+| `crash_vector_count` | integer; `>= min_crash_vector_quota` | Count of executed crash/failure vectors. |
+| `min_crash_vector_quota` | integer; `2` `[TO_VALIDATE]` | Proposed minimum crash-vector quota; calibration required under `I-22`. |
+| `canary_defect_injected` | boolean; MUST be `true` | A known controlled defect was deliberately injected into the validation path. |
+| `canary_detected` | boolean; MUST be `true` | The required gate detected and rejected the injected defect. |
+| `evidence_generated_at_utc` | RFC 3339 UTC timestamp | Trusted generation time; malformed, future, or unverifiable time fails closed. |
+| `max_evidence_age_hours` | integer; `72` `[TO_VALIDATE]` | Proposed maximum evidence age, measured at verification time. |
+
+### 2.2 Predicate evaluation
+
+The predicate is true only if the attestation verifies, its subject equals the bundle target commit, execution is fresh, cache replay and path-filter bypass are both false, at least one test executed, skipped tests meet the currently approved `I-22` threshold, negative and crash counts meet their registered quotas, both canary booleans are true, and evidence age is within the approved maximum. Missing, contradictory, or untrusted fields evaluate to false. A passing workflow conclusion alone is never sufficient.
+
+### 2.3 Freshness and replay resistance
+
+The verifier MUST recompute the commit/tree/spec pins from the repository state being accepted. It MUST reject attestations whose subject is a parent, sibling, abbreviated SHA, or a commit different from the bundle. Reused artifacts may be retained for audit but MUST NOT count as fresh execution. Evidence age is measured against trusted UTC time; clock ambiguity or missing timestamp is failure, not an exemption.
+
+## 3. `StagedDecisionGraduationStateMachineV1`
+
+### 3.1 States and allowed transitions
+
+The normal path is strictly linear: `OPEN -> SPEC_READY -> EVIDENCE_SUBMITTED -> PRODUCER_SIGNED -> CONSUMER_SIGNED -> VERIFIED`. Exception states are `BLOCKED` and `INVALIDATED_ON_DRIFT`.
+
+| From | To | Required guard |
+|---|---|---|
+| `OPEN` | `SPEC_READY` | Required specification set exists, is parseable, and all affected blob paths and SHAs are recorded. |
+| `SPEC_READY` | `EVIDENCE_SUBMITTED` | Complete fresh `AntiVacuousCiProofPredicateV1` is attached and pinned to the target commit/tree. |
+| `EVIDENCE_SUBMITTED` | `PRODUCER_SIGNED` | Every producer owner signs the exact evidence and pins; no self-assignment as consumer. |
+| `PRODUCER_SIGNED` | `CONSUMER_SIGNED` | Disjoint consumer owner(s) independently validate all predicates and sign the same pins. |
+| `CONSUMER_SIGNED` | `VERIFIED` | Owner A arbitrates role separation, invariant closure, issue-close guard, freshness, and unchanged commit/tree/blob pins. |
+| Any nonterminal state | `BLOCKED` | A required artifact is missing, a predicate fails, ownership conflicts, or an explicit review hold exists. |
+| `VERIFIED` or any signed/evidence-submitted state | `INVALIDATED_ON_DRIFT` | Commit SHA, tree digest, any affected spec blob, or evidence freshness changes/expires. |
+| `BLOCKED` | prior valid stage | Only after the blocking cause is corrected and all guards for the re-entered stage are rerun. |
+| `INVALIDATED_ON_DRIFT` | `SPEC_READY` | Recompute all pins and restart evidence/signatures; prior signatures are not reusable. |
+
+### 3.2 Prohibited transitions and rollback semantics
+
+`SPEC_READY -> VERIFIED` is forbidden. No transition may skip evidence submission, producer sign-off, consumer sign-off, or Owner A arbitration. A producer cannot advance the consumer stage; a consumer cannot waive the arbiter; the arbiter cannot fabricate missing producer/consumer evidence. No implicit transition occurs because a CI check is green or an issue is closed.
+
+A change to `target_commit_sha`, `git_tree_digest_sha256`, any `affected_spec_blobs` entry, or expiry beyond the approved evidence-age limit automatically invalidates the current acceptance. The state becomes `INVALIDATED_ON_DRIFT`; all derived sign-offs and issue-close eligibility are revoked. Re-entry starts at `SPEC_READY` only after recomputing the complete affected-spec set and pins, then obtaining new evidence and all three functions' signatures. Historical attestations remain audit records but are never current proof.
+
+## 4. Standard fail-closed error codes
+
+| Code | Trigger | Required behavior |
+|---|---|---|
+| `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE` | Specification supplied without a valid anti-vacuous CI proof. | Reject graduation; remain below `VERIFIED`. |
+| `ERR_ACCEPT_E2E_VACUOUS_ZERO_TESTS` | `executed_test_count == 0` or no test execution can be verified. | Reject proof and mark gate failure. |
+| `ERR_ACCEPT_E2E_STALE_COMMIT_SHA` | Subject SHA, tree/blob pin, or evidence freshness does not match current target. | Invalidate all affected signed state. |
+| `ERR_ACCEPT_E2E_CACHE_REPLAY_FORBIDDEN` | Cache replay or path-filter bypass is detected or cannot be ruled out. | Reject proof; require fresh complete execution. |
+| `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` | Producer/consumer/arbiter role missing, overlapping, or not independently signed. | Block transition; no implicit quorum. |
+| `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA` | Negative or crash vector count is below the registered quota. | Reject proof and require the missing vectors to execute. |
+| `ERR_ACCEPT_E2E_CANARY_UNCAUGHT` | Canary defect was not injected or the gate failed to detect it. | Reject proof; gate is not demonstrated effective. |
+| `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT` | Unknown owner, `ABSTAIN`, forbidden `I-25`, or unknown invariant binding. | Reject bundle and preserve fail-closed state. |
+| `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE` | `#1212` close requested with unverified items or stale evidence. | Reject closure until all linked items are current and `VERIFIED`. |
+
+## 5. Falsifiable acceptance gates and threshold registry
+
+| Gate | Adversarial input / falsification | Required observable result |
+|---|---|---|
+| `GATE-PG6-05-01` | Attempt `VERIFIED` using only specification documents and no valid proof object. | `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE`; state cannot become `VERIFIED`. |
+| `GATE-PG6-05-02` | Inject zero executed tests, cache replay, or path-filter bypass. | Zero tests yields `ERR_ACCEPT_E2E_VACUOUS_ZERO_TESTS`; replay/bypass yields `ERR_ACCEPT_E2E_CACHE_REPLAY_FORBIDDEN`; no green acceptance. |
+| `GATE-PG6-05-03` | Submit negative/crash counts below quota, or inject a canary defect that the gate does not catch. | `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA` and/or `ERR_ACCEPT_E2E_CANARY_UNCAUGHT`; proof rejected. |
+| `GATE-PG6-05-04` | Omit consumer or arbiter sign-off, overlap producer/consumer, use `ABSTAIN`, unknown owner, or `I-25`. | `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` and/or `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`; no graduation. |
+| `GATE-PG6-05-05` | Change commit/tree/blob after signing, let evidence expire, or close `#1212` with an unverified item. | `INVALIDATED_ON_DRIFT` and `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`; premature close yields `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE`. |
+| `GATE-PG6-05-06` | Break EN/zh-CN parity, omit a required invariant, or remove a `[TO_VALIDATE]` marker before calibration. | Bilingual/owner/invariant checks fail; every uncalibrated threshold remains visibly registered under `I-22`. |
+
+### 5.1 `[TO_VALIDATE]` threshold registry (`I-22`)
+
+| Threshold | Proposed value | Validation obligation | Until approved |
+|---|---:|---|---|
+| `skipped_test_count` | `0` | Validate that all required suites can execute without policy-sanctioned skips and that the count is measured from the attested run. | Nonzero or unknown is fail-closed; do not silently waive. |
+| `min_negative_vector_quota` | `3` | Calibrate against the applicable threat model and prove the count is of executed, distinct vectors. | Treat 3 as provisional floor; stricter existing rule wins. |
+| `min_crash_vector_quota` | `2` | Calibrate crash/failure classes and ensure each vector is actually executed and observed. | Treat 2 as provisional floor; stricter existing rule wins. |
+| `max_evidence_age_hours` | `72` | Validate freshness window against release cadence, evidence generation, and trusted UTC clock. | Treat 72 hours as provisional ceiling; shorter existing rule wins. |
+
+A threshold becomes authoritative only after explicit calibration/approval is recorded under `I-22`; editing a number or deleting `[TO_VALIDATE]` is not approval. The verifier MUST use the stricter of an already-approved policy and the provisional value. Missing calibration evidence remains visible and blocks any claim that the threshold is fully validated.
+
+## 6. First-party external standards references
+
+- [SLSA Verification Summary Attestation (VSA) v1](https://slsa.dev/verification_summary/v1)
+- [SLSA v1.2 Source Requirements](https://slsa.dev/spec/v1.2/source-requirements)
+- [in-toto Specification](https://github.com/in-toto/docs/blob/master/in-toto-spec.md)
+- [in-toto Attestation Statement v1](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md)
+- [NIST SP 800-53 Rev. 5 (Update 1)](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)
+- [Google Testing Blog — Mutation Testing](https://testing.googleblog.com/2021/04/mutation-testing.html)
