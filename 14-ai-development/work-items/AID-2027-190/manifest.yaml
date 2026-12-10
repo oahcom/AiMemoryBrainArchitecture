@@ -58,12 +58,12 @@ session_evidence:
   - role: "Track L work-item backfill session for PR #3429 / AID-2027-190."
     issue_refs:
       - "#1867"
-    implementing_ai_session: NOT_AVAILABLE
+    implementing_ai_session: "gemini-trackat-remediation"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-190/prompt-v1.md"
     executed_prompt_sha256: "42b3016546bd55791dfb72bf970bb5d36529996cae403423502bd5d0f43a00bc"
     executed_prompt_bytes: 1045
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-190/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-190/prompt-v1.md"
 prompt_sha256: "42b3016546bd55791dfb72bf970bb5d36529996cae403423502bd5d0f43a00bc"
@@ -76,7 +76,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: "AI-assisted authoring (PR #3429 / AID-2027-190); Track AT governance remediation"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-190/session-evidence.md"
