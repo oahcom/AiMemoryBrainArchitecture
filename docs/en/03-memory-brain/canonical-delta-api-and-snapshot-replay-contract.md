@@ -50,14 +50,14 @@ document_metadata:
 # Canonical Delta API, Consistent Snapshot Bootstrap Handshake, and IndexWatermark Gap-Healing Contract
 
 - Version: 1.0.0-draft | Status: **Draft / Candidate** (not final SSOT until accepted by Owners D, F, E) | Issue: `#3411` (`SR17-02`)
-- Source: [Normative source specification](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md) | Source revision: 44eccb4f8563805a8bf0b20877ca1b4930887718
+- Source: [Normative source specification](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md) | Source revision: 6949f04696fa8a54ea9f280c90bc7300ac091b8d
 - Stage 1 boundary: standalone contract + EN/ZH-CN mirrors only; Stage 2 pointer updates (`03-memory-brain/commit-cursor-semantics.md` L54, L65–72, L83–95; `05-memory-runtime/retrieval-engine.md` §11, L125–132, L166) are deferred. Orthogonal to `SR15-01` (`#3335`, read-only `min_retained_cursor`) and `CM14-05` (`#3394`). Zero edits to `crates/**` or `INDEX.md`.
 
 ## 1. Purpose, Invariants, and Ownership
 Closes `OPEN: canonical delta API, watermark granularity` across Memory Brain (Owner D: canonical `CanonicalCommitCursor`, `CanonicalDeltaRead`, snapshot pin leases), Derived Indexing (Owner E: consumer projection without redefining order), and Memory Runtime (Owner F: `IndexWatermark`, gap-healing, read-through policy).
 - `I-16`: Retries and snapshot-to-delta replay MUST be idempotent (`sequence > base_cursor.sequence`) with `commit_digest` verification.
 - `I-20`: Retention/forget MUST cover derived records; `reset to latest` is banned; overlays/rebuilds MUST apply `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` masking.
-- `I-22`: Thresholds MUST be validated reproducibly; `I-23`/`I-24`: Root/EN/ZH-CN MUST keep semantic, identifier, status, and blob-revision parity (no `I-25`).
+- `I-22`: Thresholds MUST be validated reproducibly; `I-23`/`I-24`: Root/EN/ZH-CN MUST keep semantic, identifier, status, and blob-revision parity (strictly within `I-01`–`I-24`).
 
 ## 2. CanonicalCommitCursor Preservation and CanonicalDeltaRead API
 `CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` (`commit-cursor-semantics.md:65`). Implementations MUST NOT alter arity or compare cursors across differing `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` prefixes; integrity uses `commit_digest: bytes32`.

@@ -55,7 +55,7 @@ document_metadata:
 Closes `OPEN: canonical delta API, watermark granularity` across Memory Brain (Owner D: canonical `CanonicalCommitCursor`, `CanonicalDeltaRead`, snapshot pin leases), Derived Indexing (Owner E: consumer projection without redefining order), and Memory Runtime (Owner F: `IndexWatermark`, gap-healing, read-through policy).
 - `I-16`: Retries and snapshot-to-delta replay MUST be idempotent (`sequence > base_cursor.sequence`) with `commit_digest` verification.
 - `I-20`: Retention/forget MUST cover derived records; `reset to latest` is banned; overlays/rebuilds MUST apply `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` masking.
-- `I-22`: Thresholds MUST be validated reproducibly; `I-23`/`I-24`: Root/EN/ZH-CN MUST keep semantic, identifier, status, and blob-revision parity (no `I-25`).
+- `I-22`: Thresholds MUST be validated reproducibly; `I-23`/`I-24`: Root/EN/ZH-CN MUST keep semantic, identifier, status, and blob-revision parity (strictly within `I-01`–`I-24`).
 
 ## 2. CanonicalCommitCursor Preservation and CanonicalDeltaRead API
 `CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` (`commit-cursor-semantics.md:65`). Implementations MUST NOT alter arity or compare cursors across differing `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` prefixes; integrity uses `commit_digest: bytes32`.

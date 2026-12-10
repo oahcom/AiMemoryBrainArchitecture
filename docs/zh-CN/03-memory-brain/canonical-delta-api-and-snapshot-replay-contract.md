@@ -50,14 +50,14 @@ document_metadata:
 # Canonical Delta API、一致快照基线握手与 IndexWatermark 空洞自愈契约
 
 - 版本：1.0.0-draft | 状态：**Draft / Candidate**（Owner D、F、E 验收前非最终 SSOT）| Issue：`#3411`（`SR17-02`）
-- 源规范：[规范性原文](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md) | 源版本：44eccb4f8563805a8bf0b20877ca1b4930887718
+- 源规范：[规范性原文](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md) | 源版本：6949f04696fa8a54ea9f280c90bc7300ac091b8d
 - 阶段 1 边界：仅新增本独立契约及 EN/ZH-CN 镜像；阶段 2 交叉引用更新（`commit-cursor-semantics.md` L54, L65–72, L83–95；`retrieval-engine.md` §11, L125–132, L166）延后。与 `SR15-01`（`#3335`）及 `CM14-05`（`#3394`）正交。零修改 `crates/**` 或 `INDEX.md`。
 
 ## 1. 目标、不变量与所有权边界
 收口 Memory Brain（Owner D：规范 `CanonicalCommitCursor`、`CanonicalDeltaRead` 与快照保护租约）、派生索引（Owner E：消费投影且不重定义顺序）与 Memory Runtime（Owner F：`IndexWatermark`、空洞自愈与读穿策略）间的 `OPEN: canonical delta API, watermark granularity` 契约空白。
 - `I-16`：重试与快照-增量重放 MUST 保持幂等（`sequence > base_cursor.sequence`）并校验 `commit_digest`。
 - `I-20`：保留/遗忘 MUST 覆盖派生记录；禁用 `reset to latest`；overlay 与重建 MUST 应用 `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` 遮蔽。
-- `I-22`：阈值 MUST 可复现验证；`I-23`/`I-24`：Root/EN/ZH-CN MUST 保持语义、标识符、状态与源 Blob 版本对等（不引入 `I-25`）。
+- `I-22`：阈值 MUST 可复现验证；`I-23`/`I-24`：Root/EN/ZH-CN MUST 保持语义、标识符、状态与源 Blob 版本对等（严格限定于既有 `I-01`–`I-24`）。
 
 ## 2. CanonicalCommitCursor 保留与 CanonicalDeltaRead API
 `CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`（`commit-cursor-semantics.md:65`）。实现 MUST NOT 更改元数或跨不同 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 前缀比较游标；完整性通过 `commit_digest: bytes32` 校验。
