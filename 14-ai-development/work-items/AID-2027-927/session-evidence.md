@@ -73,3 +73,19 @@ AI-assisted Track CN8 Work Item provenance registration and validation for PR `#
   - `docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md`
 
 - Independent cold-start reviews and Owner acceptance are not claimed by this Work Item record.
+
+## Actual AI input
+
+```text
+Purge residual Rust-crates-as-authority references from 09-security-governance/scope-and-revocation-policy.md
+and 10-storage-consistency/storage-physical-consistency-contract.md along with their docs/en/ and docs/zh-CN/
+mirrors, and register 1-to-1 Work Item AID-2027-927 for PR #3867.
+```
+
+## AI-visible output
+
+```text
+Registered 14-ai-development/work-items/AID-2027-927/{manifest.yaml,prompt-v1.md,session-evidence.md},
+passed local governance gates (manifest_schema, doc_links, placeholders, session_identity, test_reachability,
+prompt_trace_ratchet, hygiene, bilingual, dm_delta=0), and aligned PR #3867 body to pre-policy parent #1865.
+```
