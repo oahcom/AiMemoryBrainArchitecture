@@ -30,7 +30,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: "Non-Canonical"
-    canonical_scope: "Fail-closed archived memory restore precheck sequence, expired-evidence quarantine, and cycle-safe bounded suppression traversal closing memory-lifecycle-manager L53/179/183"
+    canonical_scope: "Fail-closed archived memory restore precheck sequence, expired-evidence quarantine, and cycle-safe bounded suppression traversal closing memory-lifecycle-manager restore-precheck and suppression-traversal sections"
     canonical_scope_id: "memory-brain/archived-restore-evidence-expiry-suppression-traversal"
     canonical_scope_keywords:
       - "archived-restore"
@@ -49,8 +49,8 @@ document_metadata:
 
 # Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract (`SR21-05`)
 
-- Source specification: [Canonical root contract](../../../03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
-- Source revision: d193c190329de1eef2b7053fb0396d745285e421
+- Source: [Canonical root contract](../../../03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
+- Source revision: 8094d22d68a58d2a4b1dcb91798856d534bdfe0d
 - Chinese counterpart: [归档记忆恢复前置校验、证据过期隔离与有界抑制依赖图遍历契约](../../zh-CN/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3518` / `SR21-05`; binds to `I-05`, `I-06`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 

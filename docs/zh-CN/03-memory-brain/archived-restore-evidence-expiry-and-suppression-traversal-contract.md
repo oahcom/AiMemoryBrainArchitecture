@@ -30,7 +30,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: "Non-Canonical"
-    canonical_scope: "归档记忆恢复失败封闭前置校验顺序、过期证据隔离与防环有界抑制图遍历（闭合 memory-lifecycle-manager L53/179/183）"
+    canonical_scope: "归档记忆恢复失败封闭前置校验顺序、过期证据隔离与防环有界抑制图遍历（闭合 memory-lifecycle-manager 恢复预检与抑制遍历章节）"
     canonical_scope_id: "memory-brain/archived-restore-evidence-expiry-suppression-traversal"
     canonical_scope_keywords:
       - "archived-restore"
@@ -50,7 +50,7 @@ document_metadata:
 # 归档记忆恢复前置校验、证据过期隔离与有界抑制依赖图遍历契约（`SR21-05`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
-- 源文件版本：d193c190329de1eef2b7053fb0396d745285e421
+- 源文件版本：8094d22d68a58d2a4b1dcb91798856d534bdfe0d
 - 英文对应：[Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract](../../en/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3518` / `SR21-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-06`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 
