@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
-- 源版本：28bb7f1a3e4d9f1a4bc03c132f40dd583eabda61
+- 源版本：243bd26f32f8946b051a117ed273c3b7a38ba77f
 - 源规范：[规范源文件](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
 
 # Break-Glass 紧急授权契约
@@ -57,7 +57,7 @@ document_metadata:
 
 ## 1. 权威与范围
 
-本文是 Break-Glass 紧急授权的唯一契约，不改变其他安全契约的权威归属。实测实现缺口 BG-GAP-01..03 仍未关闭；本文不宣称运行时已符合规范。
+本文定义规范的 Break-Glass 签名载荷、审批证明与 fail-closed 校验契约。本文细化并完整保留 [Scope and Revocation Policy §15](../../../09-security-governance/scope-and-revocation-policy.md#15-capability-propagation-and-break-glass-boundary) 中的全部七项强制 Break-Glass 条件，不削弱任何既有要求，也不改变其他安全契约的权威归属。实测实现缺口 BG-GAP-01..03 仍未关闭；本文不宣称运行时已符合规范。
 
 Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理员授权。它不得被视为超级用户权限、常规自动化凭证、委派授权，或绕过 fail-closed 检查的豁免。
 
@@ -74,7 +74,7 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 | `reason` | 有效原因码及至少 16 个非空白字符的说明。 |
 | `approvers` | 至少两个不同的人类 PrincipalRef，且均不得等于请求 principal。 |
 | `approver_attestations` | 每位审批人恰有一份有效、可独立验证的签名证明。 |
-| `issued_at_secs`、`expires_at_secs` | 正有效期，且不超过 900 秒。 |
+| `issued_at_secs`、`expires_at_secs` | `issued_at_secs` 为记录的 Break-Glass 激活时间戳；自记录激活起算的正有效期，且不超过 900 秒（15 分钟）。 |
 | `obligations` | 非空，并必须包含 `Audit`、`NotifySecurity`、`Review`、`RevokeAfterUse`。 |
 
 ## 3. 规范化签名载荷
@@ -84,8 +84,8 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 序列化前，必须拒绝数组中的任何重复完整规范对象（包括经 RFC 8785 JCS 规范化后相同的对象）；不得静默去重。每个数组均按完整复合键排序：
 
 1. **`approvers`：** 按 `(issuer_id, security_domain, principal_id)` 升序；各字段使用精确 wire 值并按无符号 UTF-8 字节比较；键相同时，再按完整 `PrincipalRef` 对象的 RFC 8785 JCS UTF-8 字节无符号字典序决胜。
-2. **`scope_set`：** 按既有 `(scope_id, scope_kind, namespace_key)` 三元组升序；各字段使用精确 wire 值并按无符号 UTF-8 字节比较；键相同时，再按完整规范化 `ScopeRef` 对象的 RFC 8785 JCS UTF-8 字节无符号字典序决胜。
-3. **`obligations`：** 按既有规范义务排序键升序，并将其精确规范 wire 值按无符号 UTF-8 字节字典序比较；键相同时，再按完整 obligation 对象的 RFC 8785 JCS UTF-8 字节无符号字典序决胜。
+2. **`scope_set`：** 按 [Scope and Permission Model](../../../02-domain-model/scope-and-permission-model.md) 定义的 Owner B 规范 Scope 身份三元组 `(scope_id, scope_kind, namespace_key)` 升序；各字段使用精确 wire 值并按无符号 UTF-8 字节比较；键相同时，再按完整规范化 `ScopeRef` 对象的 RFC 8785 JCS UTF-8 字节无符号字典序决胜。
+3. **`obligations`：** 按每项义务条目（无论是规范义务标识串如 `"Audit"`、`"NotifySecurity"`、`"Review"`、`"RevokeAfterUse"`，还是结构化义务对象）的完整规范 RFC 8785 JCS UTF-8 字节无符号字典序升序排列。
 
 所有字节比较均与区域设置无关、区分大小写、不执行 Unicode 规范化；相同前缀时较短字节串在前。完整复合排序键必须具有单射性：若两个元素的完整排序键仍相同，必须拒绝数组并 fail-closed。禁止依赖实现定义的 map、set、区域设置、插入顺序或合并重复项。
 
@@ -93,13 +93,13 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 
 `canonical_grant_digest = SHA-256(ASCII("aimba.break_glass.grant.v1") || 0x00 || JCS_UTF8(payload))`。
 
-每位审批人还必须独立签署 `ApproverAttestationSigningPayloadV1`，其字段严格为 `schema_version`、`canonical_grant_digest`、`approver_id`、`approver_key_id`、`algorithm_version`、`role_claim_ref` 和 `signed_at_secs`。Attestation 域字符串定义为精确的 ASCII 字节序列 `aimba.break_glass.attestation.v1`（不含 NUL 字节），其与 JCS UTF-8 证明载荷之间以且仅以一个 NUL 字节（octet `0x00`，1 byte，绝非 `\x00`）分隔：
+每位审批人还必须独立签署 `ApproverAttestationSigningPayloadV1`，其字段严格为 `schema_version`、`canonical_grant_digest`、`approver_id`（与同一 `(tenant_id, policy_domain)` 下 `approvers` 中某一唯一条目精确一致的规范 `PrincipalRef` `(issuer_id, security_domain, principal_id)`）、`approver_key_id`、`algorithm_version`、`role_claim_ref` 和 `signed_at_secs`。Attestation 域字符串定义为精确的 ASCII 字节序列 `aimba.break_glass.attestation.v1`（不含 NUL 字节），其与 JCS UTF-8 证明载荷之间以且仅以一个 NUL 字节（octet `0x00`，1 byte，绝非 `\x00`）分隔：
 
 `attestation_digest = SHA-256(ASCII("aimba.break_glass.attestation.v1") || 0x00 || JCS_UTF8(attestation_payload))`。
 
 签名本身不得包含在自身载荷中。
 
-验证器必须强制执行 `approvers` 与 `approver_attestations` 的一对一绑定，验证每个密钥属于同一审批人及租户/策略域，并拒绝重复、缺失/未列出的证明、已撤销密钥、元数据替换或无效签名。
+验证器必须在同一 `(tenant_id, policy_domain)` 内按规范 `PrincipalRef` 精确相等（`approver_id == (issuer_id, security_domain, principal_id)`）强制执行 `approvers` 与 `approver_attestations` 的严格一对一绑定，验证每个密钥属于该确切审批人及租户/策略域，并拒绝重复、缺失/未列出的证明、已撤销密钥、元数据替换或无效签名。
 
 ## 4. Fail-Closed 校验顺序
 
@@ -110,17 +110,17 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 3. **权威连续性：** 策略权威及连续的 `PermissionEpoch` 高水位必须可用且确定。
 4. **撤销与 Epoch 有效性：** Grant、issuer/key、`PermissionEpoch`、每位审批人的有效角色以及每位审批人的已注册签名密钥在当前权威高水位上均须未被撤销且保持有效。
 5. **租户/策略域：** Grant 租户和策略域必须与已认证上下文完全一致。
-6. **有效期：** `issued_at_secs <= now < expires_at_secs`；时长必须大于零且不超过 900 秒；时钟偏差必须满足策略。
-7. **原因、义务与可审计性：** 原因格式及四项强制义务必须齐全，且激活/使用的持久化审计记录写入能力必须可用（审计持久化不可用或不确定时 fail-closed 拒绝）。
+6. **有效期：** `issued_at_secs <= now < expires_at_secs`；自记录激活时间（`issued_at_secs`）起算的时长必须大于零且不超过 900 秒（15 分钟），且受最早适用的凭证、策略、会话或 Scope 到期时间约束；时钟偏差必须满足策略。
+7. **原因、义务与可审计性：** 原因格式及四项强制义务必须齐全，且激活、使用、到期与终止的持久化审计记录写入能力必须可用（审计持久化不可用或不确定时 fail-closed 拒绝）。
 8. **审批人与签名证明：** 在第 4 步撤销校验之后，quorum、活跃人类角色绑定、已注册密钥归属、`canonical_grant_digest` 及每份 `attestation_digest` 密码学签名均必须一对一验证通过。
 9. **精确绑定：** principal、operation、resource、audience 和 scope 必须完全匹配；禁止委派和常规自动化。
-10. **单次使用与持久化审计提交：** nonce 消耗与强制激活/使用审计记录的持久化落盘，必须与受保护提交/披露操作原子性一起提交（或在受保护操作前完成持久化落盘）。若持久化审计写入或条件提交失败，必须 fail-closed 拒绝/中止受保护操作且不得消耗 nonce；重复或不确定的 nonce 或审计提交状态均拒绝。
+10. **单次使用与持久化审计提交：** nonce 消耗与强制激活/使用审计记录的持久化落盘，必须与受保护提交/披露操作原子性一起提交（或在受保护操作前完成持久化落盘）；Grant 到期与终止同样必须按 [Scope and Revocation Policy §15](../../../09-security-governance/scope-and-revocation-policy.md#15-capability-propagation-and-break-glass-boundary) 发出持久化审计记录。若持久化审计写入或条件提交失败，必须 fail-closed 拒绝/中止受保护操作且不得消耗 nonce；重复或不确定的 nonce 或审计提交状态均拒绝。
 
 所有不可用、格式错误、过期、含糊或不确定的安全证据均必须 fail-closed。先前的 ALLOW、缓存条目或本地快照不能替代当前权威状态。
 
 ## 5. 撤销与决策优先级
 
-Grant 在以下最早时点失效：900 秒上限、声明的到期时间、凭证到期、策略到期、会话到期或 Scope 到期。Grant、issuer/key、PermissionEpoch，或任一审批人的有效角色或已注册签名密钥被撤销时，Grant 立即失效。必须履行 `RevokeAfterUse`。
+Grant 在以下最早时点自动失效：自记录激活（`issued_at_secs`）起算的 900 秒上限、声明的 `expires_at_secs`、凭证到期、策略到期、会话到期或 Scope 到期，且必须按 [Scope and Revocation Policy §15](../../../09-security-governance/scope-and-revocation-policy.md#15-capability-propagation-and-break-glass-boundary) 发出持久化到期或终止审计记录。Grant、issuer/key、PermissionEpoch，或任一审批人的有效角色或已注册签名密钥被撤销时，Grant 立即失效。必须履行 `RevokeAfterUse`。
 
 决策优先级与 §4 严格一致：Restore/Quarantine Fence（第 1 步）→ ForgetFence（第 2 步）→ 权威连续性与 Grant/issuer/审批人角色/审批人密钥撤销及 Epoch 有效性（第 3–4 步）→ 租户/策略域、有效期、原因/义务/可审计性、审批人证明与精确绑定（第 5–9 步）→ 原子 nonce 消耗与持久化审计提交（第 10 步）。后续的正向条件不得覆盖先前拒绝。
 

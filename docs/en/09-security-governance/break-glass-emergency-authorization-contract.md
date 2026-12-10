@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
-- Source revision: 28bb7f1a3e4d9f1a4bc03c132f40dd583eabda61
+- Source revision: 243bd26f32f8946b051a117ed273c3b7a38ba77f
 - Source: [canonical source](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
 
 # Break-Glass Emergency Authorization Contract
@@ -57,7 +57,7 @@ document_metadata:
 
 ## 1. Authority and scope
 
-This document is the sole Break-Glass emergency authorization contract and does not change the authority of other security contracts. The measured implementation gaps BG-GAP-01..03 remain open; this document does not claim runtime conformance.
+This document defines the canonical Break-Glass signing payload, attestation, and fail-closed verification contract. It elaborates and preserves all seven mandatory Break-Glass conditions in [Scope and Revocation Policy §15](../../../09-security-governance/scope-and-revocation-policy.md#15-capability-propagation-and-break-glass-boundary) without weakening any existing requirement, and does not change the authority of other security contracts. The measured implementation gaps BG-GAP-01..03 remain open; this document does not claim runtime conformance.
 
 A Break-Glass grant is a short-lived, explicit, single-operation human/admin authorization. It MUST NOT be treated as superuser access, a routine automation credential, a delegation grant, or an exemption from fail-closed checks.
 
@@ -74,7 +74,7 @@ A Break-Glass grant is a short-lived, explicit, single-operation human/admin aut
 | `reason` | Valid reason code plus at least 16 non-whitespace explanation characters. |
 | `approvers` | At least two distinct human PrincipalRefs, none equal to the requesting principal. |
 | `approver_attestations` | Exactly one valid, independently verifiable attestation for each approver. |
-| `issued_at_secs`, `expires_at_secs` | Positive validity interval no longer than 900 seconds. |
+| `issued_at_secs`, `expires_at_secs` | `issued_at_secs` is the recorded Break-Glass activation timestamp; positive validity interval no longer than 900 seconds (15 minutes) measured from recorded activation. |
 | `obligations` | Non-empty and includes `Audit`, `NotifySecurity`, `Review`, and `RevokeAfterUse`. |
 
 ## 3. Canonical signing payload
@@ -84,8 +84,8 @@ A Break-Glass grant is a short-lived, explicit, single-operation human/admin aut
 Before serialization, reject any repeated complete canonical object in an array (including objects that become equal after RFC 8785 JCS canonicalization); do not silently deduplicate. Sort each array by its complete composite key:
 
 1. **`approvers`:** `(issuer_id, security_domain, principal_id)` ascending, comparing each exact wire value as unsigned UTF-8 bytes; break ties with the complete `PrincipalRef` object's RFC 8785 JCS UTF-8 bytes in unsigned lexicographic order.
-2. **`scope_set`:** the existing `(scope_id, scope_kind, namespace_key)` tuple ascending, comparing each exact wire value as unsigned UTF-8 bytes; break ties with the complete normalized `ScopeRef` object's RFC 8785 JCS UTF-8 bytes in unsigned lexicographic order.
-3. **`obligations`:** the existing normative obligation sort key ascending, comparing its exact canonical wire value as unsigned lexicographic UTF-8 bytes; break ties with the complete obligation object's RFC 8785 JCS UTF-8 bytes in unsigned lexicographic order.
+2. **`scope_set`:** the canonical Owner B Scope identity tuple `(scope_id, scope_kind, namespace_key)` defined in [Scope and Permission Model](../../../02-domain-model/scope-and-permission-model.md) ascending, comparing each exact wire value as unsigned UTF-8 bytes; break ties with the complete normalized `ScopeRef` object's RFC 8785 JCS UTF-8 bytes in unsigned lexicographic order.
+3. **`obligations`:** the complete canonical RFC 8785 JCS UTF-8 bytes of each obligation entry (whether a canonical obligation token such as `"Audit"`, `"NotifySecurity"`, `"Review"`, `"RevokeAfterUse"`, or a structured obligation object) ascending in unsigned lexicographic byte order.
 
 All byte comparisons are locale-independent, case-sensitive, perform no Unicode normalization, and place a shorter equal-prefix byte string first. The complete composite key MUST be injective: if two entries compare equal on the full key, reject the array and fail closed. No implementation-defined map, set, locale, insertion order or duplicate collapse is permitted.
 
@@ -93,13 +93,13 @@ Serialize the complete payload with RFC 8785 JCS to UTF-8. Define the grant doma
 
 `canonical_grant_digest = SHA-256(ASCII("aimba.break_glass.grant.v1") || 0x00 || JCS_UTF8(payload))`.
 
-Each approver separately signs an `ApproverAttestationSigningPayloadV1` containing exactly `schema_version`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs`. Define the attestation domain string as the exact ASCII bytes `aimba.break_glass.attestation.v1` (excluding the NUL octet), separated from the JCS UTF-8 attestation payload by exactly one NUL octet (`0x00`, one byte, never `\x00`):
+Each approver separately signs an `ApproverAttestationSigningPayloadV1` containing exactly `schema_version`, `canonical_grant_digest`, `approver_id` (the exact canonical `PrincipalRef` `(issuer_id, security_domain, principal_id)` matching one distinct entry in `approvers` within the same `(tenant_id, policy_domain)`), `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs`. Define the attestation domain string as the exact ASCII bytes `aimba.break_glass.attestation.v1` (excluding the NUL octet), separated from the JCS UTF-8 attestation payload by exactly one NUL octet (`0x00`, one byte, never `\x00`):
 
 `attestation_digest = SHA-256(ASCII("aimba.break_glass.attestation.v1") || 0x00 || JCS_UTF8(attestation_payload))`.
 
 The attestation signature is excluded from its own payload.
 
-The verifier MUST enforce a one-to-one mapping between `approvers` and `approver_attestations`, verify each key belongs to the same approver and tenant/domain, and reject duplicates, missing/unlisted attestations, revoked keys, metadata substitution or invalid signatures.
+The verifier MUST enforce a strict one-to-one mapping between `approvers` and `approver_attestations` by exact canonical `PrincipalRef` equality (`approver_id == (issuer_id, security_domain, principal_id)`) within the same `(tenant_id, policy_domain)`, verify each key belongs to that exact approver and tenant/domain, and reject duplicates, missing/unlisted attestations, revoked keys, metadata substitution, or invalid signatures.
 
 ## 4. Fail-closed validation order
 
@@ -110,17 +110,17 @@ Every protected operation MUST perform all checks in this single authoritative o
 3. **Authority continuity:** policy authority and continuous `PermissionEpoch` high-water mark MUST be available and certain.
 4. **Revocation and epoch validity:** grant, issuer/key, `PermissionEpoch`, every approver's active role, and every approver's registered signing key MUST remain non-revoked and valid at the current authoritative high-water mark.
 5. **Tenant/domain:** grant tenant and policy domain MUST exactly match the authenticated context.
-6. **Lifetime:** `issued_at_secs <= now < expires_at_secs`; duration MUST be positive and at most 900 seconds; clock skew MUST satisfy policy.
-7. **Reason, obligations, and auditability:** reason format and all four mandatory obligations MUST be present, and durable audit-record persistence for activation/use MUST be available (unavailable or uncertain audit persistence fails closed).
+6. **Lifetime:** `issued_at_secs <= now < expires_at_secs`; duration measured from recorded activation (`issued_at_secs`) MUST be positive and at most 900 seconds (15 minutes), bounded by the earliest applicable credential, policy, session, or scope expiry; clock skew MUST satisfy policy.
+7. **Reason, obligations, and auditability:** reason format and all four mandatory obligations MUST be present, and durable audit-record persistence for activation, use, expiry, and termination MUST be available (unavailable or uncertain audit persistence fails closed).
 8. **Approvers and attestations:** quorum, active-human role binding, registered-key ownership, `canonical_grant_digest`, and every `attestation_digest` cryptographic signature MUST verify one-to-one (following Step 4 revocation checks).
 9. **Exact binding:** principal, operation, resource, audience and scope MUST match exactly; delegation and routine automation are forbidden.
-10. **Single use and durable audit commit:** nonce consumption and durable persistence of the mandatory activation/use audit record MUST be committed atomically with (or durably persisted prior to) the protected commit/disclosure operation. If durable audit persistence or the conditional commit fails, the protected operation MUST be denied/aborted and MUST NOT consume the nonce; duplicate or uncertain nonce or audit-commit state denies fail-closed.
+10. **Single use and durable audit commit:** nonce consumption and durable persistence of the mandatory activation/use audit record MUST be committed atomically with (or durably persisted prior to) the protected commit/disclosure operation; grant expiry and termination MUST likewise emit durable audit records per [Scope and Revocation Policy §15](../../../09-security-governance/scope-and-revocation-policy.md#15-capability-propagation-and-break-glass-boundary). If durable audit persistence or the conditional commit fails, the protected operation MUST be denied/aborted and MUST NOT consume the nonce; duplicate or uncertain nonce or audit-commit state denies fail-closed.
 
 All unavailable, malformed, stale, ambiguous or indeterminate security evidence MUST fail closed. An earlier ALLOW, cache entry or local snapshot cannot substitute for current authority.
 
 ## 5. Revocation and decision precedence
 
-A grant expires at the earliest of its 900-second ceiling, declared expiry, credential expiry, policy expiry, session expiry or scope expiry. Revocation of the grant, its issuer/key, the permission epoch, or any approver's active role or registered signing key immediately invalidates the grant. `RevokeAfterUse` is mandatory.
+A grant expires automatically at the earliest of its 900-second ceiling from recorded activation (`issued_at_secs`), declared `expires_at_secs`, credential expiry, policy expiry, session expiry, or scope expiry, and MUST emit durable expiry or termination audit records per [Scope and Revocation Policy §15](../../../09-security-governance/scope-and-revocation-policy.md#15-capability-propagation-and-break-glass-boundary). Revocation of the grant, its issuer/key, the permission epoch, or any approver's active role or registered signing key immediately invalidates the grant. `RevokeAfterUse` is mandatory.
 
 Decision precedence strictly matches §4: restore/quarantine fence (Step 1) → ForgetFence (Step 2) → authority continuity and grant/issuer/approver-role/approver-key revocation & epoch validity (Steps 3–4) → tenant/domain, lifetime, reason/obligations/auditability, approver attestations, and exact binding (Steps 5–9) → atomic nonce consumption and durable audit commit (Step 10). No later positive condition overrides an earlier denial.
 
