@@ -8,8 +8,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -47,7 +47,7 @@ document_metadata:
 # 审批过期、排除诚实性与人类批准分离治理契约
 
 - 源规范：[00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md](../../../00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md)
-- 源版本：146ccc9f0b3db30a596f6691647dbb7c4ffb63c3
+- 源版本：c803e36cc5fa546e9866a72dd212b64b42aef378
 
 - 契约编号：GOV-APR-001（对应 Issue `#3423` / `PG4-01`）
 - 状态：**规范性——零碰撞第一阶段契约**（`canonical_status: Non-Canonical`，待第二阶段负责人批准）
@@ -56,7 +56,7 @@ document_metadata:
 
 ## 1. DM-14 排除诚实性治理
 
-对齐 `00-governance/document-scope-registry.yaml`，目录级 `excluded:` MUST 仅限 `kind: not-documentation` 路径（如 `.github`、`.governance`、`reviews`、`benchmarks`、`crates`、`experiments`、`prompts`、`recovery`、`scripts`、`tests`、`tools`）；架构文档或 `not-yet-migrated` 目录 MUST NEVER 放入 `excluded:`（未迁移目录使用 `backlog:` / `categorized_scopes:`，而文档级 `evidence_exemptions:` 仅在如 `AID-*/prompt-v1.md` 等精确路径上豁免特定 `DM-*` 元数据检查，仍受治理、扫描与计数）。每条 `excluded` 记录 MUST 使用封闭五值 `exclusion_category` 枚举声明有界排除理由：
+对齐 `00-governance/document-scope-registry.yaml`，目录级 `excluded:` MUST 仅限 `kind: not-documentation` 路径（如 `.github`、`.governance`、`reviews`、`benchmarks`、`crates`、`experiments`、`prompts`、`recovery`、`scripts`、`tests`、`tools`）；架构文档或 `not-yet-migrated` 目录 MUST NOT 放入 `excluded:`（未迁移目录使用 `backlog:` / `categorized_scopes:`，而文档级 `evidence_exemptions:` 仅在如 `AID-*/prompt-v1.md` 等精确路径上豁免特定 `DM-*` 元数据检查，仍受治理、扫描与计数）。每条 `excluded` 记录 MUST 使用封闭五值 `exclusion_category` 枚举声明有界排除理由：
 
 1. `EXTERNAL_VENDOR_ARTIFACT`：非本架构编写的第三方供应商载荷。
 2. `GENERATED_READONLY_MIRROR`：从规范源确定性重新生成的只读构建投影。
@@ -70,7 +70,7 @@ document_metadata:
 
 ## 2. Pending-Reapproval 严重度矩阵与发布列车阻断
 
-当受治理文档在先前批准后发生变更时，MUST 将 `reapproval_severity` 归类为三个层级之一并结合 `stale_age_days` 判定（遵守 `00-governance/architecture-document-management-policy.md` `Layer-3` 与 `DM-10`：`Pending-Reapproval` MAY 无限期存续而不改变 `Normative`/`Informative` 约束力，前提是正文自 `approved_version` 起发生变更时记录 `approval_applicability: Not-Applicable-To-Current-Version`，且无论何种层级，`Non-Canonical` 文档 MUST NEVER 被视为 `Canonical`）：
+当受治理文档在先前批准后发生变更时，MUST 将 `reapproval_severity` 归类为三个层级之一并结合 `stale_age_days` 判定（遵守 `00-governance/architecture-document-management-policy.md` `Layer-3` 与 `DM-10`：`Pending-Reapproval` MAY 无限期存续而不改变 `Normative`/`Informative` 约束力，前提是正文自 `approved_version` 起发生变更时记录 `approval_applicability: Not-Applicable-To-Current-Version`，且无论何种层级，`Non-Canonical` 文档 MUST NOT 被视为 `Canonical`）：
 
 | `reapproval_severity` | 规范范围变更 | `stale_age_days` 阈值 | 发布列车 / 晋升效果 |
 | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ document_metadata:
 - **`machine_verified`**：`{PASS, FAIL, NOT_RUN}`，附带 `verified_commit_sha`、`verified_at` 与 `verifier_id`。自动化 CI 作业 MAY 仅写入 `machine_verified`。
 - **`owner_ratified`**：`{RATIFIED, PENDING_REAPPROVAL, REVOKED}`，附带 `ratified_scope_digest`（`approved_version` 下规范文档/子树的 `SHA256`）、`ratified_by`（经治理管理员权威校验的具名人类管理员）、`ratified_at` 与 `approval_evidence_ref`。
 
-自动化机器人、CI 工作流与合并脚本 MUST NEVER 写入 `owner_ratified = RATIFIED` 或自动晋升 `PENDING_REAPPROVAL`。缺失或未验证的人类 `approval_evidence_ref` 或不匹配的 `ratified_scope_digest` MUST 失败封闭为 `PENDING_REAPPROVAL`；任何 `REVOKED` 状态、未授权的 `ratified_by` 或过期/吊销证明 MUST 硬失败（`owner_ratified != RATIFIED`）并阻断晋升。
+自动化机器人、CI 工作流与合并脚本 MUST NOT 写入 `owner_ratified = RATIFIED` 或自动晋升 `PENDING_REAPPROVAL`。缺失或未验证的人类 `approval_evidence_ref` 或不匹配的 `ratified_scope_digest` MUST 失败封闭为 `PENDING_REAPPROVAL`；任何 `REVOKED` 状态、未授权的 `ratified_by` 或过期/吊销证明 MUST 硬失败（`owner_ratified != RATIFIED`）并阻断晋升。
 
 ## 4. 可机器验证的验收门禁（`GATE-GOV-APR-01..06`）
 
