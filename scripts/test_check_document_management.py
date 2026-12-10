@@ -81,7 +81,7 @@ ALLOWED_SKIPS = {
 }
 
 # Aggregate contract: 457 executed and skipped test cases.
-EXPECTED_AGGREGATE = 458
+EXPECTED_AGGREGATE = 460
 
 
 def doc(body: str) -> str:
@@ -3857,6 +3857,35 @@ def run_historical_archive_frontmatter_repair() -> None:
         errors = gate.historical_archive_change_errors(root, base)
         record(
             "DM14-FM14 valid bilingual_counterpart with DM-02 unknown key cannot be deleted during DM-02 repair",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        non_dict_bc = "  bilingual_counterpart: \"invalid-scalar\"\n"
+        root, base = _setup(tmp, broken_fm[:-4] + non_dict_bc + "---\n" + body)
+        (root / rel).write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "drop non-dict bilingual_counterpart during DM-02 repair")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM15 non-dict bilingual_counterpart (DM-01) cannot authorize deletion during DM-02 repair",
+            any("DM-14 historical-archive content is frozen" in e for e in errors),
+            f"  errors: {errors}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        traversal_bc = (
+            "  bilingual_counterpart:\n"
+            "    source: \"../outside.md\"\n"
+        )
+        root, base = _setup(tmp, broken_fm[:-4] + traversal_bc + "---\n" + body)
+        (root / rel).write_text(valid_fm + body, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "drop traversal bilingual_counterpart during DM-02 repair")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-FM16 path-traversal bilingual_counterpart (DM-01) cannot authorize deletion during DM-02 repair",
             any("DM-14 historical-archive content is frozen" in e for e in errors),
             f"  errors: {errors}",
         )

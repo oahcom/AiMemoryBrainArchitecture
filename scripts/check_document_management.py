@@ -3274,7 +3274,7 @@ def _is_invalid_bilingual_counterpart(
     if node is None:
         return False
     if not isinstance(node, dict):
-        return True
+        return False
 
     lang_prefix = {
         "en": "docs/en/",
@@ -3300,7 +3300,7 @@ def _is_invalid_bilingual_counterpart(
                 raw_source, f"{rel}: bilingual_counterpart.source", path_errors
             )
             if source_rel is None or path_errors:
-                return True
+                return False
             if source_rel == rel:
                 return True
             if source_rel.startswith(mirror_prefixes):
@@ -3311,7 +3311,7 @@ def _is_invalid_bilingual_counterpart(
 
     mirrors = node.get("mirrors", [])
     if not isinstance(mirrors, list):
-        return True
+        return False
 
     seen: set[str] = set()
     candidates: list[tuple[str, object, str | None]] = [
@@ -3328,7 +3328,7 @@ def _is_invalid_bilingual_counterpart(
             value, f"{rel}: bilingual_counterpart.{field}", path_errors
         )
         if target_rel is None or path_errors:
-            return True
+            return False
         if target_rel == rel:
             return True
         if target_rel in seen:
