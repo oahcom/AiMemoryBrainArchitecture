@@ -1,0 +1,19 @@
+schema_version: 1
+work_item_id: AID-2027-277
+status: CLAIMED
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3199
+  pull_request_number: null
+  source_branch: docs/issue-3199-compiler-routing-canonical-source-span
+  created_at: 2026-12-10T08:42:06Z
+  expires_at: 2026-12-24T08:42:06Z
+  nonce: 7f0ada945c6e8fe5897477d7
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-277/manifest.yaml
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-277
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
