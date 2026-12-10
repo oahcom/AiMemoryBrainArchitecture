@@ -129,7 +129,644 @@ document_metadata:
 - `GATE-CM18-01-06`: A persisted provenance cycle halts traversal and quarantines the affected subgraph; no silent truncation or mixed-layer Forget traversal is allowed.
 
 ## 7. Machine-Readable Schema and Test Boundary
-- Normative schema: `02-domain-model/schemas/relation-vocabulary-registry-v1.schema.json` (JSON Schema Draft 2020-12). It validates the registry entry shape, identity fields, layer/algebraic constraints, canonical-edge policy, paired-edge transaction envelope, provenance DAG policy, budget annotations, and error-code vocabulary.
-- Schema conformance tests: `python -m pytest -q scripts/test_relation_vocabulary_contract.py`.
+- Normative schema: embedded JSON Schema Draft 2020-12 in Section 7.1 below. It validates the registry entry shape, identity fields, layer/algebraic constraints, canonical-edge policy, paired-edge transaction envelope, provenance DAG policy, budget annotations, and error-code vocabulary.
+- Schema conformance tests: `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance -p test_relation_vocabulary_contract.py -v`.
 - JSON Schema does not prove registry-snapshot membership, cross-record identity uniqueness, authorization, transactional atomicity, concurrent reachability, or runtime quarantine. Those remain mandatory semantic/runtime enforcement obligations and MUST NOT be represented as already implemented by this schema-only Stage 1 artifact.
 - All numeric limits and deprecation windows remain `[TO_VALIDATE]`; this contract introduces no `I-25` and does not authorize implementation in `crates/**`.
+
+### 7.1 Machine-Readable JSON Schema (Draft 2020-12)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aimemorybrainarchitecture.invalid/domain-model/relation-vocabulary-registry-v1",
+  "title": "Relation Vocabulary Registry and Graph Policy Contract V1",
+  "description": "Normative architecture schema for CM18-01. JSON Schema validates shape and local constraints; registry snapshot uniqueness, authorization, graph reachability, transactional atomicity and quarantine remain mandatory semantic enforcement responsibilities.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "registry_version",
+    "lifecycle_policy",
+    "governance_caps",
+    "entries",
+    "edge_policy",
+    "provenance_policy",
+    "error_codes"
+  ],
+  "properties": {
+    "registry_version": {
+      "$ref": "#/$defs/semver",
+      "description": "Immutable registry snapshot version; distinct from each relation identity's semver."
+    },
+    "lifecycle_policy": {
+      "$ref": "#/$defs/lifecyclePolicy"
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/relationVocabularyEntry"
+      }
+    },
+    "edge_policy": {
+      "$ref": "#/$defs/edgePolicy"
+    },
+    "provenance_policy": {
+      "$ref": "#/$defs/provenancePolicy"
+    },
+    "error_codes": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/errorCode"
+      }
+    },
+    "governance_caps": {
+      "$ref": "#/$defs/governanceCaps"
+    }
+  },
+  "$defs": {
+    "lifecyclePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed_transitions",
+        "retired_write_allowed",
+        "retired_historical_read_allowed",
+        "retired_reactivation_or_rebind_allowed"
+      ],
+      "properties": {
+        "allowed_transitions": {
+          "const": [
+            [
+              "CANDIDATE",
+              "ACTIVE"
+            ],
+            [
+              "ACTIVE",
+              "DEPRECATED"
+            ],
+            [
+              "DEPRECATED",
+              "RETIRED"
+            ]
+          ]
+        },
+        "retired_write_allowed": {
+          "const": false
+        },
+        "retired_historical_read_allowed": {
+          "const": true,
+          "description": "Historical edges referencing RETIRED predicates MUST remain resolvable in read-only compatibility mode via their immutable identity mapping."
+        },
+        "retired_reactivation_or_rebind_allowed": {
+          "const": false,
+          "description": "RETIRED predicates MUST NOT be reactivated or rebound to a different canonical identity tuple."
+        }
+      }
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "predicateId": {
+      "type": "string",
+      "pattern": "^(core|ext\\.[a-z0-9_]+):[a-z][a-z0-9_]{1,62}$"
+    },
+    "relationVocabularyEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "predicate_id",
+        "registry_identity",
+        "graph_layer",
+        "lifecycle_state",
+        "canonical_direction",
+        "algebraic_properties",
+        "cross_scope_policy",
+        "allow_explicit_materialization"
+      ],
+      "properties": {
+        "predicate_id": {
+          "$ref": "#/$defs/predicateId",
+          "description": "Stable lookup key. It MUST map one-to-one to registry_identity in this immutable snapshot; it does not replace or rewrite the canonical identity tuple."
+        },
+        "registry_identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "registry_id",
+            "namespace",
+            "relation_type",
+            "semver"
+          ],
+          "properties": {
+            "registry_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "namespace": {
+              "type": "string",
+              "pattern": "^(aimba\\.core\\.rel|ext\\.[a-z0-9_-]+\\.[a-z0-9_-]+)$"
+            },
+            "relation_type": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "semver": {
+              "$ref": "#/$defs/semver"
+            }
+          }
+        },
+        "graph_layer": {
+          "enum": [
+            "PROVENANCE_LINEAGE",
+            "DOMAIN_RELATION"
+          ]
+        },
+        "lifecycle_state": {
+          "enum": [
+            "CANDIDATE",
+            "ACTIVE",
+            "DEPRECATED",
+            "RETIRED"
+          ]
+        },
+        "canonical_direction": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_types",
+            "target_types",
+            "forward_label"
+          ],
+          "properties": {
+            "source_types": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "target_types": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "forward_label": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "algebraic_properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "symmetric",
+            "irreflexive",
+            "transitive",
+            "functional"
+          ],
+          "properties": {
+            "symmetric": {
+              "type": "boolean"
+            },
+            "irreflexive": {
+              "type": "boolean"
+            },
+            "transitive": {
+              "type": "boolean"
+            },
+            "functional": {
+              "type": "boolean"
+            }
+          }
+        },
+        "cross_scope_policy": {
+          "type": "string",
+          "enum": [
+            "DENY_CROSS_SCOPE",
+            "EXPLICIT_SHARED_AUTH_ONLY"
+          ],
+          "default": "DENY_CROSS_SCOPE",
+          "description": "Default-deny cross-scope policy. Cross-tenant edges are unconditionally denied; EXPLICIT_SHARED_AUTH_ONLY allows same-tenant cross-scope edges only with explicit sharing authorization and dual-endpoint proof."
+        },
+        "conflict_group_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allow_explicit_materialization": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "graph_layer": {
+                "const": "PROVENANCE_LINEAGE"
+              }
+            },
+            "required": [
+              "graph_layer"
+            ]
+          },
+          "then": {
+            "properties": {
+              "algebraic_properties": {
+                "properties": {
+                  "symmetric": {
+                    "const": false
+                  },
+                  "irreflexive": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "algebraic_properties": {
+                "properties": {
+                  "symmetric": {
+                    "const": true
+                  }
+                }
+              }
+            },
+            "required": [
+              "algebraic_properties"
+            ]
+          },
+          "then": {
+            "properties": {
+              "canonical_direction": {
+                "properties": {
+                  "source_types": {
+                    "minItems": 1
+                  },
+                  "target_types": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "scopeIsolationProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "predicate_id",
+        "source_tenant_ref",
+        "target_tenant_ref",
+        "source_scope_ref",
+        "target_scope_ref",
+        "authorization_decision_ref"
+      ],
+      "properties": {
+        "predicate_id": {
+          "$ref": "#/$defs/predicateId"
+        },
+        "source_tenant_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_tenant_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_scope_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_scope_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authorization_decision_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cross_scope_authorized": {
+          "type": "boolean",
+          "default": false
+        },
+        "explicit_sharing_grant_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "explicit_sharing_grant_verification": {
+          "$ref": "#/$defs/explicitSharingGrantVerification"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "cross_scope_authorized": {
+                "const": true
+              }
+            },
+            "required": [
+              "cross_scope_authorized"
+            ]
+          },
+          "then": {
+            "required": [
+              "explicit_sharing_grant_ref",
+              "explicit_sharing_grant_verification"
+            ]
+          }
+        }
+      ],
+      "description": "Dual-endpoint scope isolation proof bound to the exact operation predicate_id. Validators MUST require the caller's actual operation predicate_id and unconditionally compare it against predicate_id. Caller-provided grant references and booleans are never self-authorizing without trusted-boundary explicit_sharing_grant_verification."
+    },
+    "pairedEdgeTxInvariant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "atomic_tx_group_id",
+        "forget_cascade_coupled"
+      ],
+      "properties": {
+        "atomic_tx_group_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "forget_cascade_coupled": {
+          "const": true
+        }
+      }
+    },
+    "edgePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_storage_mode",
+        "inverse_traversal_mode",
+        "max_derived_inverse_fanout",
+        "scope_isolation_proof",
+        "materialized_predicates"
+      ],
+      "properties": {
+        "inverse_traversal_mode": {
+          "const": "DERIVED_AT_QUERY_TIME"
+        },
+        "max_derived_inverse_fanout": {
+          "type": "integer",
+          "minimum": 1,
+          "x-calibration-status": "TO_VALIDATE"
+        },
+        "scope_isolation_proof": {
+          "$ref": "#/$defs/scopeIsolationProof"
+        },
+        "default_storage_mode": {
+          "const": "CANONICAL_SINGLE_EDGE"
+        },
+        "materialized_predicates": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "predicate_id",
+              "storage_mode",
+              "paired_edge_tx_invariant"
+            ],
+            "properties": {
+              "predicate_id": {
+                "$ref": "#/$defs/predicateId"
+              },
+              "storage_mode": {
+                "const": "PAIRED_MATERIALIZED_EDGE"
+              },
+              "paired_edge_tx_invariant": {
+                "$ref": "#/$defs/pairedEdgeTxInvariant"
+              }
+            }
+          }
+        }
+      }
+    },
+    "provenancePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "graph_layer_isolation",
+        "write_time_cycle_check",
+        "causal_epoch_order",
+        "max_provenance_dag_depth",
+        "max_write_check_visited_nodes",
+        "max_domain_traversal_depth",
+        "max_forget_cascade_nodes",
+        "corrupted_cycle_quarantine_action"
+      ],
+      "properties": {
+        "graph_layer_isolation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provenance_layer_acyclic",
+            "domain_layer_cycles_allowed",
+            "mixed_layer_traversal_prohibited_in_forget"
+          ],
+          "properties": {
+            "provenance_layer_acyclic": {
+              "const": true
+            },
+            "domain_layer_cycles_allowed": {
+              "const": true
+            },
+            "mixed_layer_traversal_prohibited_in_forget": {
+              "const": true
+            }
+          }
+        },
+        "write_time_cycle_check": {
+          "const": "STRICT_FAIL_CLOSED"
+        },
+        "causal_epoch_order": {
+          "const": "parent.causal_epoch < child.causal_epoch"
+        },
+        "max_provenance_dag_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "x-calibration-status": "TO_VALIDATE"
+        },
+        "max_write_check_visited_nodes": {
+          "type": "integer",
+          "minimum": 1,
+          "x-calibration-status": "TO_VALIDATE"
+        },
+        "max_domain_traversal_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "x-calibration-status": "TO_VALIDATE"
+        },
+        "max_forget_cascade_nodes": {
+          "type": "integer",
+          "minimum": 1,
+          "x-calibration-status": "TO_VALIDATE"
+        },
+        "corrupted_cycle_quarantine_action": {
+          "const": "HALT_TRAVERSAL_AND_QUARANTINE_SUBGRAPH"
+        }
+      }
+    },
+    "errorCode": {
+      "enum": [
+        "ERR_REL_PROV_UNREGISTERED_PREDICATE",
+        "ERR_REL_PROV_RETIRED_PREDICATE_WRITE",
+        "ERR_REL_PROV_DIRECTION_OR_TYPE_MISMATCH",
+        "ERR_REL_PROV_UNAPPROVED_INVERSE_MATERIALIZATION",
+        "ERR_REL_PROV_PAIRED_EDGE_TX_MISMATCH",
+        "ERR_REL_PROV_PROVENANCE_CYCLE_DETECTED",
+        "ERR_REL_PROV_DAG_DEPTH_OR_BUDGET_EXCEEDED",
+        "ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED",
+        "ERR_REL_PROV_CORRUPTED_CYCLE_QUARANTINED"
+      ]
+    },
+    "governanceCaps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_deprecation_window_days",
+        "max_extension_predicates_per_namespace"
+      ],
+      "properties": {
+        "min_deprecation_window_days": {
+          "type": "integer",
+          "minimum": 0,
+          "x-calibration-status": "TO_VALIDATE"
+        },
+        "max_extension_predicates_per_namespace": {
+          "type": "integer",
+          "minimum": 1,
+          "x-calibration-status": "TO_VALIDATE"
+        }
+      }
+    },
+    "explicitSharingGrantVerification": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Trusted policy-engine verification record for same-tenant cross-scope sharing grants. Explicitly binds attestation_protocol_version (cm18-grant-hmac-sha256-v1), grant_ref, predicate_id, endpoint tenants/scopes, trusted issuer_ref and issuer-bound key_id, caller principal_ref, permitted_operation, validity window, bounded revocation freshness (revocation_checked_at_epoch_ms / max_revocation_staleness_ms <= 60000ms) plus live authoritative revocation introspection, decision freshness, and constant-time HMAC-SHA256 attestation_mac over UTF-8 compact sorted JSON.",
+      "required": [
+        "attestation_protocol_version",
+        "grant_ref",
+        "issuer_ref",
+        "key_id",
+        "principal_ref",
+        "predicate_id",
+        "source_tenant_ref",
+        "target_tenant_ref",
+        "source_scope_ref",
+        "target_scope_ref",
+        "permitted_operation",
+        "issued_at_epoch_ms",
+        "expires_at_epoch_ms",
+        "revocation_checked_at_epoch_ms",
+        "max_revocation_staleness_ms",
+        "decision_freshness_verified",
+        "revocation_checked",
+        "revoked",
+        "attestation_mac"
+      ],
+      "properties": {
+        "attestation_protocol_version": {
+          "const": "cm18-grant-hmac-sha256-v1"
+        },
+        "grant_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issuer_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$"
+        },
+        "principal_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "predicate_id": {
+          "$ref": "#/$defs/predicateId"
+        },
+        "source_tenant_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_tenant_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_scope_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_scope_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "permitted_operation": {
+          "type": "string",
+          "enum": [
+            "READ",
+            "WRITE",
+            "TRAVERSE"
+          ]
+        },
+        "issued_at_epoch_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expires_at_epoch_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "revocation_checked_at_epoch_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_revocation_staleness_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "decision_freshness_verified": {
+          "const": true
+        },
+        "revocation_checked": {
+          "const": true
+        },
+        "revoked": {
+          "const": false
+        },
+        "attestation_mac": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}
+```

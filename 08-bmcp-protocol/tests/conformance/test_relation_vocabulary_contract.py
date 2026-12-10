@@ -14,17 +14,45 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-import pytest
+from contextlib import contextmanager
+import re
+import unittest
 from jsonschema import Draft202012Validator, ValidationError
 
-ROOT = Path(__file__).resolve().parents[1]
-SCHEMA_PATH = (
+
+@contextmanager
+def _raises(exc_type, match=None):
+    try:
+        yield
+    except exc_type as exc:
+        if match is not None and re.search(match, str(exc)) is None:
+            raise AssertionError(
+                f"Expected exception message matching {match!r}, got {str(exc)!r}"
+            ) from exc
+    else:
+        raise AssertionError(f"Expected {exc_type.__name__} to be raised")
+
+
+class _PytestShim:
+    raises = staticmethod(_raises)
+
+
+pytest = _PytestShim()
+
+ROOT = Path(__file__).resolve().parents[3]
+CONTRACT_PATH = (
     ROOT
     / "02-domain-model"
-    / "schemas"
-    / "relation-vocabulary-registry-v1.schema.json"
+    / "relation-vocabulary-governance-and-provenance-dag-contract.md"
 )
-SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+_SCHEMA_MATCH = re.search(
+    r"### 7\.1 Machine-Readable JSON Schema \(Draft 2020-12\).*?```json\n(.*?)\n```",
+    CONTRACT_PATH.read_text(encoding="utf-8"),
+    re.DOTALL,
+)
+if _SCHEMA_MATCH is None:
+    raise RuntimeError("CM18-01 JSON Schema block missing from canonical contract")
+SCHEMA = json.loads(_SCHEMA_MATCH.group(1))
 VALIDATOR = Draft202012Validator(SCHEMA)
 
 ERROR_CODES = {
@@ -980,3 +1008,29 @@ def test_gate_cm18_01_07_revocation_freshness_key_lifecycle_and_conformance_vect
     ).encode("utf-8")
     expected_digest = hmac.new(_TEST_POLICY_VERIFIER_KEY, expected_canonical, hashlib.sha256).hexdigest()
     assert compute_grant_attestation_mac(vector_record) == expected_digest
+
+
+class TestRelationVocabularyContract(unittest.TestCase):
+    def test_gate_cm18_01_01_schema_and_registry_vocabulary(self) -> None:
+        test_gate_cm18_01_01_schema_and_registry_vocabulary()
+
+    def test_gate_cm18_01_02_canonical_single_edge_and_inverse_query(self) -> None:
+        test_gate_cm18_01_02_canonical_single_edge_and_inverse_query()
+
+    def test_gate_cm18_01_03_materialized_inverse_requires_atomic_pair(self) -> None:
+        test_gate_cm18_01_03_materialized_inverse_requires_atomic_pair()
+
+    def test_gate_cm18_01_04_provenance_is_acyclic_and_layer_isolated(self) -> None:
+        test_gate_cm18_01_04_provenance_is_acyclic_and_layer_isolated()
+
+    def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded(self) -> None:
+        test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded()
+
+    def test_gate_cm18_01_06_corrupted_cycle_quarantine_and_error_taxonomy(self) -> None:
+        test_gate_cm18_01_06_corrupted_cycle_quarantine_and_error_taxonomy()
+
+    def test_gate_cm18_01_07_revocation_freshness_key_lifecycle_and_conformance_vector(self) -> None:
+        test_gate_cm18_01_07_revocation_freshness_key_lifecycle_and_conformance_vector()
+
+if __name__ == "__main__":
+    unittest.main()

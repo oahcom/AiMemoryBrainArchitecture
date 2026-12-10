@@ -28,10 +28,9 @@ scope:
     with bilingual EN/zh-CN mirrors and 1-to-1 Work Item AID-2027-856 traceability.
   in_scope:
     - "02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
-    - "02-domain-model/schemas/relation-vocabulary-registry-v1.schema.json"
     - "docs/en/02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
     - "docs/zh-CN/02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
-    - "scripts/test_relation_vocabulary_contract.py"
+    - "08-bmcp-protocol/tests/conformance/test_relation_vocabulary_contract.py"
     - "14-ai-development/work-items/AID-2027-856/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-856/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-856/session-evidence.md"
@@ -51,13 +50,11 @@ evidence:
 documentation:
   - path: "02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
     relationship: normative
-  - path: "02-domain-model/schemas/relation-vocabulary-registry-v1.schema.json"
-    relationship: normative
   - path: "docs/en/02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
     relationship: reference
   - path: "docs/zh-CN/02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
     relationship: reference
-  - path: "scripts/test_relation_vocabulary_contract.py"
+  - path: "08-bmcp-protocol/tests/conformance/test_relation_vocabulary_contract.py"
     relationship: normative
   - path: "14-ai-development/work-items/AID-2027-856/manifest.yaml"
     relationship: reference
@@ -85,10 +82,9 @@ implementation:
     PR #3749 (Issue #3655).
   files_changed:
     - "02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
-    - "02-domain-model/schemas/relation-vocabulary-registry-v1.schema.json"
     - "docs/en/02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
     - "docs/zh-CN/02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
-    - "scripts/test_relation_vocabulary_contract.py"
+    - "08-bmcp-protocol/tests/conformance/test_relation_vocabulary_contract.py"
     - "14-ai-development/work-items/AID-2027-856/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-856/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-856/session-evidence.md"
@@ -101,6 +97,8 @@ implementation:
     - "PASS: check_bilingual_docs.py"
     - "PASS: check_source_revision_pointers.py"
     - "PASS: check_document_management.py"
+    - "PASS: check_test_reachability.py"
+    - "PASS: unittest 08-bmcp-protocol/tests/conformance/test_relation_vocabulary_contract.py"
 
 review:
   required: true
