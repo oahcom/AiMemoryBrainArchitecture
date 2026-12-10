@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-113
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3150
+  pull_request_number: 3355
+  source_branch: feat/issue-3150-dual-speed-compilation-skill-safety
+  created_at: "2026-12-10T00:45:59Z"
+  expires_at: "2026-12-24T00:45:59Z"
+  nonce: "55c2b0a548bacd6088873ea687916570"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-113/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-113
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
