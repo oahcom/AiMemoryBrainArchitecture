@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-910
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3493
+  pull_request_number: 3731
+  source_branch: arch/issue-3493-cm16-04-surgical-compaction-writer-contention
+  created_at: "2026-12-10T17:52:23Z"
+  expires_at: "2026-12-24T17:52:23Z"
+  nonce: "a173268a46d71c90480e9084beab323c"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-910/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-910
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
