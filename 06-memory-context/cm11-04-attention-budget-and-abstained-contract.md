@@ -15,12 +15,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-211/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-520/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Created for Issue #3287 under AID-2027-211; pending independent cold-start review and Owner acceptance."
+      last_verification_note: "Created for Issue #3287 under AID-2027-520; pending independent cold-start review and Owner acceptance."
     usage_status: Active
     modification_status: Modified
     supersession:

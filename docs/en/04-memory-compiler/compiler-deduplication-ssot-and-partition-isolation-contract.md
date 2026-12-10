@@ -15,12 +15,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-211/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-520/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Language mirror pinned to root blob 28344fcbbdcb503c074cc03ccfe10570f73807ab; created for Issue #3250 under AID-2027-211."
+      last_verification_note: "Language mirror pinned to root blob 12668e36160f44ee73b7b14a95a922231b45855d; created for Issue #3250 under AID-2027-520."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -52,7 +52,7 @@ document_metadata:
 # Compiler Deduplication SSOT and Partition Isolation Contract
 
 - Source: [Normative source specification](../../../04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)
-- Source revision: 28344fcbbdcb503c074cc03ccfe10570f73807ab
+- Source revision: 12668e36160f44ee73b7b14a95a922231b45855d
 - Chinese counterpart: [Compiler 去重 SSOT 与分区隔离契约](../../zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)
 - Status: Under-Review (Core-Arch P1 remediation for Issue #3250; preserves 24 architecture invariants I-01 through I-24).
 - Owner: Session E — Memory Compiler.

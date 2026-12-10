@@ -15,12 +15,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-211/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-520/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Language mirror pinned to root blob 4eeafaa2d31e36e763f3a5e9783251cb006fbad1; created for Issue #3287 under AID-2027-211."
+      last_verification_note: "Language mirror pinned to root blob 60f58ab86880c2cc96b2557cab2ca652ee33bd7f; created for Issue #3287 under AID-2027-520."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -52,7 +52,7 @@ document_metadata:
 # CM11-04 Attention-Degradation Budget and Metacognitive Abstained Contract
 
 - Source: [Normative source specification](../../../06-memory-context/cm11-04-attention-budget-and-abstained-contract.md)
-- Source revision: 4eeafaa2d31e36e763f3a5e9783251cb006fbad1
+- Source revision: 60f58ab86880c2cc96b2557cab2ca652ee33bd7f
 - Chinese counterpart: [CM11-04 注意力退化预算与元认知 Abstained 契约](../../zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md)
 - Status: Under-Review (CM11-04 P1 contract for Issue #3287; Owner A+F; preserves 24 architecture invariants I-01 through I-24).
 - Owner: Session A (System Architecture) + Session F (Memory Context).
