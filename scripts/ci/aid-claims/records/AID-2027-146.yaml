@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-146
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3406
+  pull_request_number: null
+  source_branch: feat/issue-3406-compile-outbox-forget-race-contract
+  created_at: "2026-12-10T06:58:48Z"
+  expires_at: "2026-12-24T06:58:48Z"
+  nonce: "fe8761653f4528eaec0f1d391e540497"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-146/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-146
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
