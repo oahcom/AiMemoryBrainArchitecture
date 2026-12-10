@@ -54,7 +54,7 @@ document_metadata:
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：5c6f8920dfec2e8d4b701cb9f310e2ec46372d36
+- 源文件版本：cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：D 语义契约为 DECIDED；E/Storage 执行、I 授权新鲜度和跨模块 Conformance 仍为 OPEN
@@ -159,5 +159,3 @@ document_metadata:
 **重要说明：** DECIDED 仅指 D 拥有的领域语义。它不表示 Storage 原子性已实现、E/F/G/H/I 执行已完成、JF-10 已可用于生产，或 Forget 已在全局/物理层面完成。
 
 > **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.
-
-- **SEC17-04 `BLOCKED_REGISTRY_INCOMPLETE` 对账回链（`#3499`）**：生产者作用域 `D/I` 集合差对账与防止合法 `EXTERNAL_RECIPIENT` 误阻断的 `target_role` 分类规则见 `09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md`。

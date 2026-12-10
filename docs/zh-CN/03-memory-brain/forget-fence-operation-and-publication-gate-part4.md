@@ -53,7 +53,7 @@ document_metadata:
 # Forget Fence 原子性 — 第 4 部分：JF-10 / COC Owner 决议
 
 - 文档 ID：D-FORGET-GATE-001-P4
-- 源文件版本：5c6f8920dfec2e8d4b701cb9f310e2ec46372d36
+- 源文件版本：cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 4 — JF-10 / COC Owner Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 4 部分，对应 Phase 3.6.2 JF-10 / COC Owner 决议内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。

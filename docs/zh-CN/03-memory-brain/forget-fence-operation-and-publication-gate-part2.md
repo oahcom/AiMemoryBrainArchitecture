@@ -54,7 +54,7 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P2
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：5c6f8920dfec2e8d4b701cb9f310e2ec46372d36
+- 源文件版本：cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
 - 对应英文：[Part 2 — Derivative Visibility, Evidence, Fault Matrix and Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 2 部分，对应源文件第 6–11 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
 - 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。

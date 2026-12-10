@@ -401,5 +401,3 @@ D 单独创建/推进 Forget 操作及 Fence 字段。I 单独治理独立防回
 各域消费者在登记、投影、清理、恢复或报告目标时均保留公共信封。字段缺失、歧义、陈旧或不匹配时结果为 `Unknown`/阻断，不得为 `Confirmed`。FTS5 及所有搜索索引都是单向可丢弃投影，MUST NOT 裁决规范存在性、Forget 完成或恢复安全性。条目可查询前，重建必须校验当前 D Fence 与 I Anchor。
 
 共享锁键为 `(TenantId, PartitionId, ForgetTargetScopeDigest)`。租约到期/进程死亡不代表目标已关闭：接管必须使陈旧持有者失效，重新读取两个权威，协调已登记工作，并保持拒绝屏障，直到追平证明覆盖同一目标集摘要。证明绑定两个高水位引用、已应用操作、投影覆盖、零未解决目标、验证者及时间。I 控制面不可达/不可验证时，受影响目标保持 `Unknown`；读取、重建及 Restore 激活均 fail closed。
-
-- **SEC17-04 跨 Owner 对账回链（`#3499`）**：封闭世界 `D/I` 目标角色清单对账、影子消费者准入隔离与六域 DSSE 符合性证据载荷规范见 `09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md`。

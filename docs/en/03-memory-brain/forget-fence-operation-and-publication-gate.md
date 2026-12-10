@@ -54,7 +54,7 @@ document_metadata:
 - Document ID: D-FORGET-GATE-001
 - Version: 1.0 (split bilingual companion)
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 5c6f8920dfec2e8d4b701cb9f310e2ec46372d36
+- Source revision: cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md).
 - Chinese counterpart: [Forget Fence Operation and Publication Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - Status: D semantic contract DECIDED; E/Storage enforcement, I authorization freshness and cross-module conformance OPEN
@@ -159,5 +159,3 @@ Part 4 covers:
 **Important:** DECIDED describes D-owned domain semantics only. It does not assert that Storage atomicity is implemented, that E/F/G/H/I enforcement is complete, that JF-10 is production-ready, or that Forget is globally or physically complete.
 
 > **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.
-
-- **SEC17-04 `BLOCKED_REGISTRY_INCOMPLETE` Reconciliation Back-Link (`#3499`)**: Producer-scoped `D/I` set-difference reconciliation (`P_I \setminus P_D`, `P_D \setminus P_I`) and `target_role` classification preventing false blocks on `EXTERNAL_RECIPIENT` targets are specified in `09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md`.

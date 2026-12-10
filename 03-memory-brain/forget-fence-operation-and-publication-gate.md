@@ -624,5 +624,3 @@ This is D's exact-version architecture acceptance for D-owned fence/barrier sema
 - D36, JF10-01..13, Storage crash/fault and cross-owner conformance remain NOT RUN. JF-10 P0 remains OPEN; no production activation or merge is authorized.
 
 > **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.
-
-- **SEC17-04 `BLOCKED_REGISTRY_INCOMPLETE` Reconciliation Back-Link (`#3499`)**: Producer-scoped `D/I` set-difference reconciliation (`P_I \setminus P_D`, `P_D \setminus P_I`) and `target_role` classification preventing false blocks on `EXTERNAL_RECIPIENT` targets are specified in `09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md`.
