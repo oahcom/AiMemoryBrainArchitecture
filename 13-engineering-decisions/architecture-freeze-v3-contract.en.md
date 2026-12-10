@@ -31,8 +31,6 @@ document_metadata:
 
 ## Source Documents and Evidence Boundary
 
-- **Chinese counterpart (same-directory bilingual pair):** `13-engineering-decisions/architecture-freeze-v3-contract.md` (per current `DM-12` rules, frontmatter `bilingual_counterpart` fields are reserved exclusively for `docs/en/` and `docs/zh-CN/` mirror trees; same-directory `.en.md` pairing is declared explicitly here).
-
 The source decision record is:
 
 - `D:\code\opencode-supervisor\research_reports\ARCH_FREEZE_2180_2186_V3.md` — 169 lines, read-only and not ingested into the repository.
@@ -40,16 +38,10 @@ The source decision record is:
 
 The source files above are external read-only materials and are not distributed with the repository. This document is the sole verifiable carrier of the frozen decisions within the repository. It records the approved requirements and their applicability; it does not claim that implementation or verification has been completed.
 
-**Pure-Architecture Authority Boundary and Version Split (`#3093` / `#3141` / `#3097` Convergence Ruling):**
-
-- **Pure-Architecture Precedence**: Per `ARCHITECTURE_ROADMAP.md` §0 / §1.4 (`FC-3`) and `01-system-architecture/system-boundaries.md` §3.5, `crates/**` carries **zero architectural authority**. The 14-crate dependency matrix, Cargo layout, and `SqliteUnitOfWork` rules in this contract govern **only the Phase-1 reference Rust workspace baseline** and must never reverse-constrain, override, or veto pure-architecture specifications (`00-governance/`–`10-storage-consistency/`).
-- **Version Split Resolving Authority Inversion**: The historical Owner approval records (`APR-2026-0007` for the Chinese document and `APR-2026-0008` for this English counterpart, both dated `2026-12-04`) pin only their respective core baseline bodies approved on that date; subsequent additions (PR `#2746`, PR `#2832`, and this pure-architecture reconciliation) remain `Draft` / `Pending-Reapproval`. Downstream pure-architecture specifications must not treat this un-reapproved draft as a blanket cross-layer freeze.
-- **Single Authoritative Type Ownership**: Logical ownership and conflict resolution for `R01–R10` (including `R08 IndexWatermark` and `R09 PermissionEpoch`) are governed solely by `01-system-architecture/governance/TYPE_OWNERSHIP.md` (`ARCH-TYPE-OWNERSHIP-001`) and `TYPE_CONFLICT_FREEZE.md`. Historical crate-table entries in §3 (`#2180`) do not establish a second OWNER.
-
 ## Approval and Freeze Status
 
 - Historical Owner approval time: `2026-12-02 18:10` (Owner comment `7342121372` on issue #2180).
-- Historical version-specific approval records: `APR-2026-0007` for the Chinese document and `APR-2026-0008` for this English counterpart, each approved by `oahcom` at `2026-12-04 14:00 +08:00`; both share issue #2686 comment `7402952042` as their external anchor.
+- Historical version-specific approval record: `APR-2026-0008`, approved by `oahcom` at `2026-12-04 14:00 +08:00`; its external anchor is issue #2686 comment `7402952042`.
 - Current document version status: `Draft` / `Pending-Reapproval`. PR #2746 added Known Debt content after that approval record, and PR #2832 subsequently reconciled Appendix D and recorded the BR-06 provenance verdict. Neither change is covered by the historical version-specific approval; no Owner reapproval for the current body is recorded.
 - Architecture review freeze order: `LIFTED`.
 - Approved scope: the complete V3 decision set, including OD-01–OD-04 and the per-issue decisions #2180–#2186.
@@ -75,7 +67,7 @@ This document records the V3 architecture decisions for the `oahcom/AiMemoryBrai
 
 ## 1.2 Authority
 
-The V3 decisions were historically approved by the Owner and remain normative within their stated scope. The current document body includes the later #2746 Known Debt registration and the subsequent #2832 Appendix D reconciliation, and remains pending reapproval; the historical approval is not a claim that this current body is approved. The historical V3 approval records (`APR-2026-0007` for the Chinese document and `APR-2026-0008` for this English counterpart) apply strictly to the Phase 1 reference Rust workspace and the specific decisions pinned in each document at approval time; they MUST NOT override pure-architecture specifications (`00-governance/`–`10-storage-consistency/`) or their Owner rulings (including `01-system-architecture/governance/TYPE_OWNERSHIP.en.md` and `TYPE_CONFLICT_FREEZE.en.md`). Within that Phase 1 reference-workspace scope only, where a workspace implementation, test, or interface conflicts with the historically pinned decisions, those decisions govern unless the Owner explicitly approves a subsequent change.
+The V3 decisions were historically approved by the Owner and remain normative within their stated scope. The current document body includes the later #2746 Known Debt registration and the subsequent #2832 Appendix D reconciliation, and remains pending reapproval; the historical approval is not a claim that this current body is approved. Where an implementation, document, test, or existing interface conflicts with the historically approved decisions, those decisions govern unless the Owner explicitly approves a subsequent change.
 
 This document is `Non-Canonical` but `Normative`. It carries the approved decisions into the repository; it does not replace the external source record or claim to be the canonical source of every implementation detail.
 
@@ -161,7 +153,7 @@ The frozen workspace consists of all 14 workspace crates plus `benchmarks/brain-
 
 ### 2. Domain Value Objects and Cursor Separation
 
-In the Phase-1 reference Rust workspace baseline, the following pure domain value objects were placed in `memory-domain`; for cross-layer public type conflict groups `R01` (`CanonicalFenceTargetKind`) and `R09` (`PermissionEpoch`), `01-system-architecture/governance/TYPE_OWNERSHIP.md` (`ARCH-TYPE-OWNERSHIP-001`) is the sole authoritative ownership registry (`PermissionEpoch` logical authority belongs to `09-security-governance/` / `memory-authorization`, with other layers referencing or re-exporting without creating a second OWNER):
+The following pure domain value objects belong in `memory-domain`:
 
 - `PermissionEpoch`
 - `ForgetFenceCursor`
@@ -178,7 +170,7 @@ In particular, an index generation or index watermark must never be used as a su
 | Crate / component | Layer | Frozen dependency and responsibility boundary |
 |---|---:|---|
 | `memory-domain` | L0 | No dependencies. Owns pure domain types and the frozen value objects. |
-| `memory-storage` | L1 | Depends on `memory-domain`. Historical V3 table note for the `IndexWatermark` abstraction; reconciled to `ARCH-TYPE-OWNERSHIP-001` `R08` (`IndexWatermark` logical owner = `05-memory-runtime/` / `memory-runtime`; persisted full-text index watermark renamed to `PersistedIndexWatermark`). |
+| `memory-storage` | L1 | Depends on `memory-domain`. Sole owner of the `IndexWatermark` abstraction. |
 | `memory-event-store` | L1 | Depends on `memory-domain`. Defines the seven Ports split out of BR-07: `EventAcceptancePort`, `DAuthorityPort`, `CanonicalCommitPort`, `CompileOutboxPort`, `AdmissionLedgerPort`, `PublicationDecisionPort`, and `GidDecisionPort`. |
 | `memory-authorization` | L1 | Depends on `memory-domain`. Issues `AuthorizationEvidence`; has no D Fence persistence authority. |
 | `memory-context` | L1 | Depends on `memory-domain`. Owns context-domain responsibilities without direct SQLite access. |

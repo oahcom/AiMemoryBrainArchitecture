@@ -4,21 +4,26 @@ document_metadata:
   role: "design-specification"
   lifecycle:
     approval:
-      decision_status: "Draft"
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approved_version:
+        scheme: "content-hash"
+        value: "aab993b325adb014abde5252bd7373ef02ea2f1b4704c688216afad18b377f04"
       approval_scope:
         type: "Full-document"
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+        - "Delegated direction decision, 2026-11-26"
+        - "Work Item AID-2026-089"
+        - "Issues #1125 and #1211"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Aligned steward to Architecture Governance per responsibility-matrix.md (no independent Storage Owner; D holds canonical ForgetFence authority) and retired stale Approved status (#3141)."
+      last_verification_note: "Design-stage architecture contract and Storage & Persistence Owner assignment approved 2026-12-02; CR-P1-01 and implementation verification remain OPEN/Unverified."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -40,14 +45,14 @@ document_metadata:
     normative_status: "Informative"
   bilingual_counterpart:
     source: "01-system-architecture/forget-fence-and-completion-contract.md"
-  steward: "Architecture Governance"
+  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
 ---
 # Canonical Forget Fence and Completion Contract
 
 - Document ID: D-FORGET-CONTRACT-001
 - Version: 1.0
 - Source branch: main
-- Source revision: b7c12696f94b8fd26d7c5de4a3698b0b8f2afc7f
+- Source revision: 6c6eb0cb306469df9e52cad1a68d27ad3c6998ac
 - Historical source branch head: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3 (provenance only)
 - Source: [01-system-architecture/forget-fence-and-completion-contract.md](../../../01-system-architecture/forget-fence-and-completion-contract.md); this English file and the Chinese counterpart are mirrors.
 - Chinese counterpart: [Canonical Forget Fence 与完成契约](../../zh-CN/01-system-architecture/forget-fence-and-completion-contract.md)

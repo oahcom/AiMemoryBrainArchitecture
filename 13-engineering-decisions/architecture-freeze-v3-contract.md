@@ -31,7 +31,6 @@ document_metadata:
 
 ## 来源文件与支撑记录
 
-- **英文镜像（同目录双语配对）**：`13-engineering-decisions/architecture-freeze-v3-contract.en.md`（按现行 `DM-12` 校验规则，frontmatter `bilingual_counterpart` 字段仅允许指向 `docs/en/` 或 `docs/zh-CN/` 镜像树，故同目录 `.en.md` 配对在正文显式互链）。
 - **来源文件（只读、不入库）**：`D:\code\opencode-supervisor\research_reports\ARCH_FREEZE_2180_2186_V3.md`（169 行）。
 - **支撑记录**：
   - `OWNER_RULING_20261201.md`
@@ -40,19 +39,13 @@ document_metadata:
 ## Owner 批准与当前状态
 
 - **历史 Owner 批准时间**：`2026-12-02 18:10`（Issue #2180 的 Owner 评论 `7342121372`）。
-- **历史版本级批准记录**：`APR-2026-0007` 对应本中文文档，`APR-2026-0008` 对应英文镜像文档；Owner `oahcom` 于 `2026-12-04 14:00 +08:00` 分别批准各记录所 pin 的正文版本，二者均锚定 Issue #2686 评论 `7402952042`。
+- **历史版本级批准记录**：`APR-2026-0007`，Owner `oahcom` 于 `2026-12-04 14:00 +08:00` 批准该记录所 pin 的正文版本；外部锚点为 Issue #2686 评论 `7402952042`。
 - **当前文档版本状态**：`Draft` / `Pending-Reapproval`。PR #2746 在上述批准记录之后新增 Known Debt 内容；PR #2832 随后完成附录 D 的依赖矩阵对账并记录 BR-06 来源核验结论。历史版本级批准不覆盖上述后续修改；目前没有针对当前正文版本的 Owner 重新批准记录。
 - **架构评审冻结令状态**：`LIFTED`。
 
 ## 文件定位与权威边界
 
 本文件是仓库内唯一可核验载体。外部来源文件及支撑记录均为只读材料，不随仓库分发。
-
-**纯架构权威边界与版本切分（`#3093` / `#3141` / `#3097` 收敛声明）：**
-
-- **纯架构优先原则**：依据 `ARCHITECTURE_ROADMAP.md` §0 / §1.4（`FC-3`）与 `01-system-architecture/system-boundaries.md` §3.5，`crates/**` 具有**零架构权威**。本文档中的 14-crate 依赖矩阵、Cargo 布局与 `SqliteUnitOfWork` 条款仅约束 **Phase 1 参考 Rust 工作区实现基线**，不得反向约束、覆盖或否决纯架构规范层（`00-governance/`–`10-storage-consistency/`）。
-- **版本切分以消除权威倒挂**：历史 Owner 批准记录（本中文文档 `APR-2026-0007`；英文镜像文档 `APR-2026-0008`，均为 `2026-12-04`）仅绑定各自批准时的核心基线版本；此后 PR `#2746`、`#2832` 及本次纯架构收敛补正均为 `Draft` / `Pending-Reapproval` 增量。下游纯架构文档不得将本文档的未复核 `Draft` 状态当作跨层规范冻结令。
-- **公共类型单一权威归属**：关于 `R01–R10`（含 `R08 IndexWatermark` 与 `R09 PermissionEpoch`）的唯一逻辑归属与冲突裁决，统一以 `01-system-architecture/governance/TYPE_OWNERSHIP.md`（`ARCH-TYPE-OWNERSHIP-001`）与 `TYPE_CONFLICT_FREEZE.md` 为**唯一规范权威源**；本文档 §3.1 历史参考工作区表中的 `memory-domain` / `memory-storage` 条目不得构成第二个 OWNER。
 
 本文件承载历史上已获 Owner 批准的 V3 架构决策，作为 `#2180`–`#2186` 后续执行及 `RT-01`–`RT-20` 验收的规范性依据。PR #2746 后续在本文中增加了 Known Debt 内容，PR #2832 又完成了附录 D 的依赖矩阵对账及 BR-06 来源核验结论记录。上述修改均发生在历史版本级批准之后；当前正文尚未获得针对该版本的 Owner 重新批准。历史批准不应被解释为当前正文已获批准。
 
@@ -80,7 +73,6 @@ document_metadata:
 
 ## 1.2 权威与依赖原则
 
-- 本契约的历史批准（本中文文档 `APR-2026-0007`；英文镜像文档 `APR-2026-0008`）仅适用于 Phase 1 参考 Rust 工作区及各自批准时钉死的既定决策，**不得覆盖纯架构规范（`00-governance/`–`10-storage-consistency/`）及其 Owner 裁决**（包括 `01-system-architecture/governance/TYPE_OWNERSHIP.md` 与 `TYPE_CONFLICT_FREEZE.md`）。
 - `memory-domain` 是纯领域值对象的唯一归属层。
 - D Fence 持久化权威唯一归属于 `memory-event-store-sqlite`。
 - `memory-runtime` 是 `VerifiedReadAuthority` 的唯一验证边界。
@@ -175,7 +167,7 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 
 ### 冻结决策二：领域纯值对象的唯一归属
 
-在 Phase 1 参考 Rust 工作区基线中，以下领域纯值对象归属于 `memory-domain`（`L0`）；其中涉及跨层公共类型冲突组 `R01`（`CanonicalFenceTargetKind`）与 `R09`（`PermissionEpoch`）的唯一逻辑权威归属，统一以 `01-system-architecture/governance/TYPE_OWNERSHIP.md`（`ARCH-TYPE-OWNERSHIP-001`）为准（`PermissionEpoch` 逻辑权威归属于 `09-security-governance/` / `memory-authorization`，其他层仅通过引用或 re-export 复用，不得形成第二个 OWNER）：
+以下领域纯值对象唯一归属于 `memory-domain`（`L0`）：
 
 - `PermissionEpoch`
 - `ForgetFenceCursor`
@@ -194,7 +186,7 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 | Crate / Workspace Member | Layer | Dependencies / Ownership |
 |---|---|---|
 | `memory-domain` | L0 | none |
-| `memory-storage` | L1 | `memory-domain`（历史 V3 表中曾登记 `IndexWatermark` 抽象；按 `ARCH-TYPE-OWNERSHIP-001` `R08` 唯一权威裁决，运行时 `IndexWatermark` 归属 `05-memory-runtime/` / `memory-runtime`，持久化全文索引水位改名为 `PersistedIndexWatermark`） |
+| `memory-storage` | L1 | `memory-domain`（`IndexWatermark` 的唯一所有者） |
 | `memory-event-store` | L1 | `memory-domain`；依据 `BR-07` 拆分为 7 个正交能力 Ports |
 | `memory-authorization` | L1 | `memory-domain`（签发 `AuthorizationEvidence`；不持有任何 D Fence 持久化权威） |
 | `memory-context` | — | `memory-domain` |

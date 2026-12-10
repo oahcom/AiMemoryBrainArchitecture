@@ -2,24 +2,29 @@
 document_metadata:
   domain: "memory-brain"
   role: "design-specification"
-  steward: "Architecture Governance"
+  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
   lifecycle:
     approval:
-      decision_status: "Draft"
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approved_version:
+        scheme: "content-hash"
+        value: "0cc9cdfb3a2c30f51f123cad62290c13f921db7c2d9ad28e9150168f7dcf7a26"
       approval_scope:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
-      evidence_reference: []
+      evidence_reference:
+        - "Delegated direction decision, 2026-11-26"
+        - "Work Item AID-2026-089"
+        - "Issues #1125 and #1211"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Aligned steward to Architecture Governance per responsibility-matrix.md (no independent Storage Owner; D holds canonical ForgetFence authority) and retired stale Approved status (#3141)."
+      last_verification_note: "Design-stage architecture contract and Storage & Persistence Owner assignment approved 2026-12-02; CR-P1-01 and implementation verification remain OPEN/Unverified."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -48,12 +53,12 @@ document_metadata:
 - Document ID: D-FORGET-CONTRACT-001
 - Version: 1.0
 - Source branch: main
+- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head.
 - Historical source branch head: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3 (provenance only)
 - Canonical source: this file (`01-system-architecture/forget-fence-and-completion-contract.md`); EN/ZH-CN counterparts are mirrors under `docs/`.
 - Chinese counterpart: [Canonical Forget Fence 与完成契约](../docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md)
 - Owner: Session D — Memory Brain Principal Architect
 - Status: D canonical-domain semantics DECIDED; cross-module execution and global completion policy OPEN / I-owned
-- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head.
 - Related: D-REV-P1-001, D-REV-P1-003, INT-P0-02, INT-P0-03, INT-P1-03, INT-P1-06
 
 ## 1. Purpose and authority
