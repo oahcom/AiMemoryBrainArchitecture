@@ -27,8 +27,8 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
-      archived_reference: null
+      archival_reason: null
+      archival_reference: null
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Informative worker-session provenance for PR #3466 (umbrella #1865) and AID-2027-184."
