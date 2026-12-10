@@ -54,14 +54,14 @@ document_metadata:
 
 ## 1. Scope, Non-Overlap Boundary, and Baseline Anchors
 
-This Stage 1 pure-architecture contract closes the `SEC20-03` normative gaps for Issue `#3770` on baseline `origin/release/2026-12-10 @ acf223d17` (invariants `I-13`, `I-20`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) and does not modify runtime code (`rust-impl-out-of-scope`) or contested upstream files touched by concurrent open PRs.
+This Stage 1 pure-architecture contract closes the `SEC20-03` normative gaps for Issue `#3770` on baseline `origin/release/2026-12-11 @ 88ec0983d` (originating from `origin/release/2026-12-10 @ acf223d17`, including `3f63f546a` / `#3463`; invariants `I-13`, `I-20`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`, zero `I-25`) and does not modify runtime code (`rust-impl-out-of-scope`) or contested upstream files touched by concurrent open PRs (Stage 2 backlinks to `scope-and-revocation-policy.md` and `forget-anti-rollback-recovery-addendum.md` are deferred until concurrent open PRs settle).
 
-- **Non-overlap boundary**: Does not duplicate SEC12-02 (Global Forget derived inventory & GlobalCompletionEnvelope_v2). Focuses exclusively on exhaustive Scope DAG ancestor-deny closure evaluation, pre-emission/pre-ranking graph authorization filtering without existence side-channels, and formal D/I joint ratification of the tombstone vs backup TTL anti-resurrection inequality.
+- **Non-overlap boundary**: Does not duplicate SEC12-02 (Global Forget derived inventory & `GlobalCompletionEnvelope_v2`). Focuses exclusively on exhaustive Scope DAG ancestor-deny closure evaluation, pre-emission/pre-ranking graph authorization filtering without existence side-channels, and formal D/I joint ratification of the tombstone vs backup TTL anti-resurrection inequality.
 
 ### 1.1 Exact Baseline Gap Anchors
 
-- `09-security-governance/scope-and-revocation-policy.md` (L91–103): establishes §2.1 pre-emission filter and §2.2 `DAG-TT-07` ancestor `Deny` ceiling (single-path and multi-parent diamond DAGs), but lacks full evaluation algorithm semantics, cycle/depth error codes, and anti-existence side-channel constraints.
-- `09-security-governance/forget-anti-rollback-recovery-addendum.md` (L155–177): `tombstone_retention_ttl > max_backup_retention_ttl` remains `Pending Joint D/I Ratification`, lacking formal ratification receipt schema and recovery-time violation blocking semantics.
+- `09-security-governance/scope-and-revocation-policy.md` (L90–96): establishes §2.1 pre-emission filter and §2.2 `DAG-TT-07` ancestor `Deny` ceiling (`SCOPE_DENIED` across single-path and multi-parent diamond DAGs), but lacks full evaluation algorithm semantics, cycle/depth error codes, and anti-existence side-channel constraints.
+- `09-security-governance/forget-anti-rollback-recovery-addendum.md` (L158–175): `tombstone_retention_ttl > max_backup_retention_ttl` remains `Pending Joint D/I Ratification`, lacking formal dual-signature ratification receipt schema and recovery-time violation blocking semantics.
 
 ## 2. Production Failure Modes Prevented
 
@@ -76,30 +76,63 @@ This Stage 1 pure-architecture contract closes the `SEC20-03` normative gaps for
 
 Evaluation MUST enforce `EXHAUSTIVE_ANCESTOR_CLOSURE` and `short_circuit_on_allow: false`: even if one ancestor path in a diamond or multi-parent DAG returns `Allow`, all ancestor closures MUST be traversed, and any ancestor `Deny` MUST yield global `Deny` (aligned with AWS SCP / Cedar forbid-overrides).
 
-Three-color cycle detection and bounded traversal MUST be enforced (`max_dag_depth [TO_VALIDATE]`, `max_ancestor_nodes [TO_VALIDATE]` per `I-22`); any cycle or bound exceedance MUST fail closed with `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`.
+Three-color cycle detection (`WHITE`/`GRAY`/`BLACK`) and bounded traversal MUST be enforced (`max_dag_depth [TO_VALIDATE]`, `max_ancestor_nodes [TO_VALIDATE]` per `I-22`); any cycle or bound exceedance MUST fail closed with `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`.
+
+| Field | Type / Value | Normative Requirement |
+| --- | --- | --- |
+| `evaluation_mode` | `EXHAUSTIVE_ANCESTOR_CLOSURE` | Fixed; evaluator MUST traverse the complete ancestor closure of `target_scope_id`. |
+| `short_circuit_on_allow` | `false` | Fixed; evaluator MUST NOT terminate early upon encountering an `Allow` path. |
+| `cycle_detection` | `THREE_COLOR_DFS` (`WHITE`/`GRAY`/`BLACK`) | Encountering a `GRAY` ancestor edge MUST immediately abort with `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`. |
+| `max_dag_depth` | `u32 [TO_VALIDATE]` | Depth strictly exceeding bound MUST fail closed with `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`. |
+| `max_ancestor_nodes` | `u32 [TO_VALIDATE]` | Visited ancestor count strictly exceeding bound MUST fail closed with `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`. |
+| `internal_reason_code` | `ERR_SEC20_03_ANCESTOR_DENY_OVERRIDES` / `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED` | Internal audit reason only; direct point operations map ancestor deny to `SCOPE_DENIED` (`DAG-TT-07`), while graph pre-emission suppresses it under §3.2. |
 
 ### 3.2 `PreEmissionGraphAuthFilterContractV1`
 
-Filtering MUST enforce `PRE_EXPANSION_AND_PRE_RANKING`: scope filtering MUST execute prior to graph adjacency expansion, scoring/ranking, and context assembly.
+Filtering MUST enforce `PRE_EXPANSION_AND_PRE_RANKING`: scope filtering MUST execute prior to graph adjacency expansion, scoring/ranking, and context assembly, independently authorizing edges, endpoint objects, expanded evidence/provenance references, and derived aggregates.
 
-Exposing `filtered_count`, denied node IDs, or distinct error codes distinguishing `not found` vs `unauthorized` to callers MUST NOT occur, preventing existence-inference side-channels (`I-13`).
+Exposing `filtered_count`, denied node IDs, or distinct error codes distinguishing `not found` vs `unauthorized` to callers MUST NOT occur, preventing existence-inference side-channels (`I-13`). Internal diagnostic counters MAY be recorded only in privileged audit telemetry inaccessible to callers.
+
+| Field | Type / Value | Normative Requirement |
+| --- | --- | --- |
+| `filter_stage` | `PRE_EXPANSION_AND_PRE_RANKING` | Fixed; unauthorized nodes and edges MUST be pruned before expansion, scoring, or context assembly. |
+| `expose_filtered_count` | `false` | Fixed; caller responses and caller-visible logs MUST NOT include `filtered_count`. |
+| `expose_denied_ids` | `false` | Fixed; caller responses MUST NOT include denied node/edge IDs or ancestor-deny diagnostics. |
+| `caller_error_uniformity` | `OPAQUE_NOT_FOUND_OR_EMPTY` | Fixed; nonexistent and unauthorized targets MUST produce indistinguishable caller-facing responses. |
 
 ### 3.3 `JointDITtlRatificationAndRestoreBoundaryV1`
 
-Anti-resurrection inequality MUST hold: `tombstone_retention_ttl_sec >= max_backup_retention_ttl_sec + clock_skew_margin_sec + gc_batch_margin_sec` (default margin values marked `[TO_VALIDATE]` per `I-22`).
+Anti-resurrection inequality MUST hold: `tombstone_retention_ttl_sec >= max_backup_retention_ttl_sec + clock_skew_margin_sec + gc_batch_margin_sec`, where `clock_skew_margin_sec > 0 [TO_VALIDATE]` and `gc_batch_margin_sec > 0 [TO_VALIDATE]` (per `I-22`), ensuring strict `tombstone_retention_ttl_sec > max_backup_retention_ttl_sec` (`forget-anti-rollback-recovery-addendum.md` L162).
 
-Dual-signature ratification (`Owner D` and `Owner I` co-signed and bound to active version) MUST be present; prior to restore or snapshot import, inequality violation MUST return `ERR_TTL_INEQUALITY_VIOLATION`, and missing joint ratification receipt MUST return `ERR_TTL_RATIFICATION_PENDING` (`I-20`).
+Dual-signature ratification (`Owner D` and `Owner I` co-signed and bound to active `effective_version` and `policy_digest_sha256`) MUST be present; prior to restore or snapshot import, finite-positive bound violations or inequality violations MUST return `ERR_TTL_INEQUALITY_VIOLATION`, and missing, single-party, or version-mismatched joint ratification receipts MUST return `ERR_TTL_RATIFICATION_PENDING` (`I-20`).
+
+| Field | Type / Value | Normative Requirement |
+| --- | --- | --- |
+| `ratification_id` | `string` (immutable UUID/ID) | Unique identifier for the D/I joint ratification receipt. |
+| `effective_version` | `string` | Active policy version bound by both signatures; mismatch MUST return `ERR_TTL_RATIFICATION_PENDING`. |
+| `tombstone_retention_ttl_sec` | `u64` (`> 0`) | Finite positive tombstone retention horizon; zero/missing/unbounded MUST return `ERR_TTL_INEQUALITY_VIOLATION`. |
+| `max_backup_retention_ttl_sec` | `u64` (`> 0`) | Finite positive backup retention ceiling; zero/missing/unbounded MUST return `ERR_TTL_INEQUALITY_VIOLATION`. |
+| `clock_skew_margin_sec` | `u64 (> 0) [TO_VALIDATE]` | Positive clock-skew safety margin (`I-22`). |
+| `gc_batch_margin_sec` | `u64 (> 0) [TO_VALIDATE]` | Positive tombstone GC/compaction batch margin (`I-22`). |
+| `owner_d_signature` | `string` (non-empty) | Mandatory `Owner D` co-signature; absence MUST return `ERR_TTL_RATIFICATION_PENDING`. |
+| `owner_i_signature` | `string` (non-empty) | Mandatory `Owner I` co-signature; absence MUST return `ERR_TTL_RATIFICATION_PENDING`. |
+| `policy_digest_sha256` | `hex64` | Digest of canonical TTL policy payload signed by both `Owner D` and `Owner I`. |
 
 ## 4. Fail-Closed Error Codes and Falsifiable Acceptance Gates
 
-- **Canonical error codes**: `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`, `ERR_TTL_INEQUALITY_VIOLATION`, `ERR_TTL_RATIFICATION_PENDING`, `ERR_SEC20_03_ANCESTOR_DENY_OVERRIDES`
+| Error Code | Boundary | Trigger Condition |
+| --- | --- | --- |
+| `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED` | Evaluator / Direct & Graph | Cycle detected (`GRAY` edge) or `max_dag_depth` / `max_ancestor_nodes` exceeded. |
+| `ERR_SEC20_03_ANCESTOR_DENY_OVERRIDES` | Internal Evaluator Audit | Any ancestor path in the Scope DAG carries explicit `Deny`; maps to `SCOPE_DENIED` (`DAG-TT-07`) or opaque filter drop (§3.2). |
+| `ERR_TTL_INEQUALITY_VIOLATION` | Restore / Snapshot Import | Non-positive/unbounded TTL or `tombstone_retention_ttl_sec < max_backup_retention_ttl_sec + clock_skew_margin_sec + gc_batch_margin_sec`. |
+| `ERR_TTL_RATIFICATION_PENDING` | Restore / Snapshot Import | Missing, single-party, invalid, or version-mismatched `Owner D` / `Owner I` joint ratification receipt. |
 
-1. **`GATE-SEC20-03-01`**: In a diamond DAG with one Allow parent path and one Deny ancestor path, evaluator 100% rules Deny (verifies short_circuit_on_allow: false and DAG-TT-07).
-2. **`GATE-SEC20-03-02`**: Injecting cyclic or over-depth DAGs 100% terminates and returns ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED.
-3. **`GATE-SEC20-03-03`**: Unauthorized nodes are stripped before graph expansion and ranking, with zero filtered_count leakage in responses or caller-facing logs.
-4. **`GATE-SEC20-03-04`**: When tombstone_retention_ttl_sec violates the anti-resurrection inequality, restore entrypoint 100% returns ERR_TTL_INEQUALITY_VIOLATION.
-5. **`GATE-SEC20-03-05`**: TTL configuration missing either Owner D or Owner I signature is blocked and returns ERR_TTL_RATIFICATION_PENDING.
-6. **`GATE-SEC20-03-06`**: EN/ZH-CN spec, error codes, and [TO_VALIDATE] markers achieve 100% parity (I-23/I-24).
+1. **`GATE-SEC20-03-01`**: In a diamond DAG with one `Allow` parent path and one `Deny` ancestor path, evaluator 100% rules `Deny` (verifies `short_circuit_on_allow: false` and `DAG-TT-07`).
+2. **`GATE-SEC20-03-02`**: Injecting cyclic or over-depth/over-node DAGs 100% terminates fail-closed and returns `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`.
+3. **`GATE-SEC20-03-03`**: Unauthorized nodes are stripped before graph expansion and ranking, with zero `filtered_count`, denied-ID, or differential error-code leakage in caller responses or caller-facing logs.
+4. **`GATE-SEC20-03-04`**: When `tombstone_retention_ttl_sec` violates the anti-resurrection inequality (including equality `<= max_backup_retention_ttl_sec` or non-positive bounds), restore entrypoint 100% returns `ERR_TTL_INEQUALITY_VIOLATION`.
+5. **`GATE-SEC20-03-05`**: TTL configuration missing either `Owner D` or `Owner I` signature (or bound to a stale `effective_version`) is blocked and returns `ERR_TTL_RATIFICATION_PENDING`.
+6. **`GATE-SEC20-03-06`**: Root, EN, and ZH-CN specs, RFC 2119 verbs, error codes, and `[TO_VALIDATE]` markers achieve 100% parity (`I-23`/`I-24`).
 
 ## 5. External Authoritative References
 
