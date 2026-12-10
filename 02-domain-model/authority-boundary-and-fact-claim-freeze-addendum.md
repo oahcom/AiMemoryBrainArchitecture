@@ -77,6 +77,6 @@ PR #3041 was forward-reverted by #3085 because it lacked joint Owner B and Owner
 
 ### 4.2 Downstream Schema / DDL / API / Wire Freeze Preconditions (Not Yet Implemented)
 This addendum freezes **logical semantics only** and explicitly does **not** claim that downstream physical DDL, SQLite/storage adapters, API payloads, or wire codecs are implemented. Downstream layers may freeze only after:
-1. Joint sign-off of `BIE-01` through `BIE-06` by Owner B, Owner I, Owner E, and Owner A.
+1. Joint sign-off of `BIE-01` through `BIE-06` by Owner B, Owner I, Owner E, and Owner A, each signing only the gates that Section 3 assigns to it.
 2. Owner D binds logical `ClaimRevisionRef` and `FactRevision` immutability to physical persistence constraints in storage contracts.
 3. API/Wire owners define explicit versioned serialization schemas preserving distinct `Claim` and `Fact` types without lossy union collapse; the Wire serialization format specification is owned by Owner H.

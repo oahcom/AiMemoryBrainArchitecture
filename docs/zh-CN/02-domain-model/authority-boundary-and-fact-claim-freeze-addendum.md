@@ -44,7 +44,7 @@ document_metadata:
 - 状态：Draft（待 Owner B / Owner I / Owner E / Owner A 联合签批）
 - Owner：Memory Domain Model（Owner B）
 - 源规范：[02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md](../../../02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md)
-- 源版本：09ef653b285f05566f3d67e5b3346c1945dc19f4
+- 源版本：757f7e6fa92a31b640555d18023c02cd04194394
 - 关联追踪：#3103、伞单 #1866、前向回滚 #3085（回滚 #3041）、冲突 CF-006
 - 范围：纯逻辑领域语义与跨 Owner 口岸边界；不定义任何物理存储 DDL、Wire 编码，也不对下游实现状态作越权宣称。
 
@@ -79,6 +79,6 @@ PR #3041 因未取得 Owner B 与 Owner A 联合接受而被 #3085 前向回滚�
 
 ### 4.2 下游 Schema / DDL / API / Wire 冻结前置条件（尚未宣称实现）
 本增补仅冻结**逻辑领域语义**，明确**不宣称**下游物理 DDL、SQLite/存储适配器、API 载荷或 Wire 编解码已实现。下游各层仅在满足以下前置条件后方可冻结：
-1. Owner B、Owner I、Owner E 与 Owner A 完成 `BIE-01` 至 `BIE-06` 联合签批。
+1. Owner B、Owner I、Owner E 与 Owner A 各自仅就第 3 节指派给自身的门禁完成 `BIE-01` 至 `BIE-06` 联合签批。
 2. Owner D 在存储契约中将逻辑 `ClaimRevisionRef` 与 `FactRevision` 不可变性绑定至物理持久化约束。
 3. API/Wire 责任方定义显式版本化序列化 Schema，完整保留 `Claim` 与 `Fact` 独立类型，禁止有损合并折叠；Wire 序列化格式规范由 Owner H 承接。
