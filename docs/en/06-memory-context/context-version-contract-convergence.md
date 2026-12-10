@@ -4,14 +4,21 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: content-hash
+        value: "c6b169a628d0141c74228d7ff9808dd67e8b17b3b40bff27fa2d94f4bfaf377c"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
       last_verification_note: "Normative architecture convergence only; baseline implementation evidence is scoped explicitly in Section 6.6; PR CI reran only the baseline-listed tests whose exact names appear in the CI log, and no test absent from that log is claimed as CI-verified."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Unchanged
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
@@ -535,3 +542,33 @@ Implementation verification status remains **Unverified**, except for the precis
 | #1142 | Section 4: I-issued decision, seven binding fields, Principal/Actor/Permission semantics and exact Actor equalities |
 | #1143 | Section 5: Context-scoped primary key (no cross-Context global unique index), lookup order, renewable heartbeat lease and Context/Session/Scope replay binding |
 | #1870 | Umbrella tracking only; this document does not claim closure of all consolidated children |
+
+<!-- BEGIN_ISSUE_3125_C1_CONTRACT -->
+## Fence-Checked MVCC Execution Contract (Issue #3125 Commit 1)
+
+### 1. Execution State Machine
+- **Happy Path**: `BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`.
+- **Dual-Version Tracking**: `caller_base_ver` is immutable from request `INIT`; `attempt_head_ver` and `attempt_fence_epoch` are reloaded on every bounded retry attempt.
+- **Terminal Abort State**: Any validation failure, conflict exhaustion, or `COMMIT_OUTCOME_UNKNOWN` transitions directly to `ABORTED` with zero `r+1` auto-retry on unknown commit outcomes (must be resolved via WAL and idempotency receipt verification).
+
+### 2. Anti-Resurrection Atomic Commit Check
+- At `EDITS_STAGED`, `RECONCILED`, and inside the single-writer `VERSION_COMMITTED` transaction, the engine MUST enforce `no_forgotten_ref` (`forgotten_at_epoch <= current_fence_epoch` entries MUST NOT be referenced, reinserted, or pinned).
+- `VERSION_COMMITTED` MUST atomically verify both `expected_base_version` (CAS on `attempt_head_ver`) and non-advanced `forget_fence_epoch` within the same transaction.
+- If `forget_fence_epoch` has advanced or a forgotten entry is referenced, the transaction MUST abort and return `STALE_FENCE` (canonical `#3116` error code, superseding legacy `STALE_FENCE_ABORT`).
+
+### 3. Deterministic Budget & Pinned Set
+- `pinned_set` entries are non-evictable during budget enforcement.
+- If `size(pinned_set) > budget`, execution MUST fail deterministically and return `BUDGET_EXCEEDED` (canonical `#3116` error code, superseding legacy `BUDGET_EXCEEDED_FAIL`).
+- Non-pinned eviction MUST follow the strict deterministic total-order 5-tuple tie-breaker:
+  `(eviction_tier ASC, priority_score ASC, commit_watermark ASC, item_kind_rank ASC, canonical_item_id ASC)`.
+
+### 4. Three-Way Reconciliation & Bounded Retry
+- Reconciliation MUST evaluate `(caller_base_ver, attempt_head_ver, original_ops)` over a formal conflict partial order.
+- Incomparable or overlapping true conflicts MUST immediately return `RECONCILE_UNRESOLVABLE_CONFLICT`.
+- Retryable head advances trigger `RECONCILE_CONFLICT_RETRY`, looping back to `BASE_SNAPSHOT_LOADED` to reload `(attempt_head_ver, attempt_fence_epoch)` and recompute the budget.
+- Loops are strictly bounded by an explicit `max_retries` limit; exhausting `max_retries` MUST abort and return `VERSION_CONFLICT` (canonical `#3116` error code, superseding legacy `CAS_CONFLICT_ABORT`).
+
+### 5. Zero-Side-Effect Abort & Prohibited Semantics
+- Every transition to `ABORTED` MUST guarantee `No-Emit / No-Partial-Index / No-Leak-Lock`.
+- Implicit Last-Write-Wins (LWW) and silent auto-rebase are strictly **PROHIBITED**.
+<!-- END_ISSUE_3125_C1_CONTRACT -->

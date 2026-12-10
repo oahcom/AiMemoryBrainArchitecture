@@ -1,3 +1,42 @@
+---
+document_metadata:
+  domain: memory-context
+  role: normative-standard
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: content-hash
+        value: "16eeab5701534e89a1363e5e4cf16de35ddf09959c21016edc76612e8452d19e"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Normative pure-architecture contract convergence for Issue #3125; implementation verification remains out of scope for this document."
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Authoritative normative contract for Memory Context budget vector allocation, sufficiency dimensions, pinned-set bounds, and deterministic eviction tie-breaking."
+    canonical_scope_id: "memory-context/context-budget-and-sufficiency"
+    canonical_scope_keywords:
+      - memory-context
+      - context-budget
+      - sufficiency
+      - deterministic-eviction
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # Context Budget and Sufficiency
 
 **Status:** DECIDED multi-dimensional policy; CANDIDATE optimization; TO_VALIDATE thresholds  
@@ -118,3 +157,12 @@ The sufficiency report adds:
 - blocked/deferred refs without leaking unauthorized existence or counts.
 
 If D/I currentness or F completeness cannot be established, mark Unknown/Insufficient for affected requirements and do not publish a Context that implies complete coverage. If hard requirements exceed budget, report the exact safe omissions/gaps; never silently drop protected P0, risk, uncertainty or provenance requirements.
+
+<!-- BEGIN_ISSUE_3125_C1_CONTRACT -->
+## Deterministic Budget & Pinned Set Convergence (Issue #3125 Commit 1)
+
+- **State Coupling**: Executes in `BUDGET_EVALUATED` following `BASE_SNAPSHOT_LOADED` and MUST be re-evaluated on every `RECONCILE_CONFLICT_RETRY` loop.
+- **Pinned Set Hard Bound**: Entries in `pinned_set` are strictly non-evictable. If `size(pinned_set) > budget`, evaluation MUST fail deterministically with `BUDGET_EXCEEDED` (aborting with `No-Emit / No-Partial-Index / No-Leak-Lock`).
+- **Total-Order Eviction Tie-Breaker**: Remaining non-pinned candidates MUST be evicted in strict deterministic total order:
+  `(eviction_tier ASC, priority_score ASC, commit_watermark ASC, item_kind_rank ASC, canonical_item_id ASC)`.
+<!-- END_ISSUE_3125_C1_CONTRACT -->

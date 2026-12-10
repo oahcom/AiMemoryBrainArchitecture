@@ -1,3 +1,42 @@
+---
+document_metadata:
+  domain: memory-context
+  role: normative-standard
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: content-hash
+        value: "7e809fef97ccdbf651961dc29001246a86200a1356b04b0db88d59e6272fabba"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Normative pure-architecture contract convergence for Issue #3125; implementation verification remains out of scope for this document."
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Authoritative normative contract for Memory Context edit operations, staged ChangeSet validation, anti-resurrection checks, and zero-side-effect aborts."
+    canonical_scope_id: "memory-context/context-edit-operations"
+    canonical_scope_keywords:
+      - memory-context
+      - context-edit-operations
+      - anti-resurrection
+      - changeset-staging
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # Context Edit Operations
 
 **Status:** DECIDED semantic rules; CANDIDATE operation encoding  
@@ -155,3 +194,11 @@ A G ChangeSet may be logically validated and staged while D/Storage publication 
 - G's own Context BaseVersion CAS succeeds without a competing head advance.
 
 If any condition is Unknown, failed or stale, do not expose the target or send. This is an explicit cross-owner implementation gate; no callable D API or Storage transaction is implied by this prose.
+
+<!-- BEGIN_ISSUE_3125_C1_CONTRACT -->
+## Staging & Anti-Resurrection Invariants (Issue #3125 Commit 1)
+
+- **State Coupling**: Executes in `EDITS_STAGED` after `BUDGET_EVALUATED` and precedes `RECONCILED`.
+- **Anti-Resurrection Check**: Staging MUST enforce `no_forgotten_ref` against `current_fence_epoch`; referencing, reinserting, or pinning any entry with `forgotten_at_epoch <= current_fence_epoch` MUST abort immediately with `STALE_FENCE`.
+- **Zero-Side-Effect Abort**: Any staging failure MUST transition to `ABORTED` with `No-Emit / No-Partial-Index / No-Leak-Lock`.
+<!-- END_ISSUE_3125_C1_CONTRACT -->

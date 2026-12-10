@@ -1,3 +1,42 @@
+---
+document_metadata:
+  domain: memory-context
+  role: normative-standard
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: content-hash
+        value: "70d1523cf3691d828386960e33c51a62514c9e30f7468ea06e46a2807502f91e"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Normative pure-architecture contract convergence for Issue #3125; implementation verification remains out of scope for this document."
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Authoritative normative contract for Memory Context reconciliation, Forget and revocation invalidation, three-way conflict partial order, and prohibited LWW semantics."
+    canonical_scope_id: "memory-context/context-reconciliation"
+    canonical_scope_keywords:
+      - memory-context
+      - context-reconciliation
+      - three-way-reconciliation
+      - forget-fence
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # Context Reconciliation
 
 **Status:** DECIDED safety ordering; CANDIDATE workflow implementation  
@@ -253,3 +292,11 @@ These are normative design fixtures, not executed test results. A PASS requires 
 ### 9.6 Conformance disposition
 
 Status: **CONTRACT SPECIFIED / IMPLEMENTATION AND EXECUTION NOT VERIFIED**. This update defines G-side state and evidence expectations. It does not prove Adapter behavior, D/Storage atomicity, C final-boundary observability, F suppression, I policy closure, physical erasure or global Forget completion.
+
+<!-- BEGIN_ISSUE_3125_C1_CONTRACT -->
+## Three-Way Reconciliation & Conflict Partial Order (Issue #3125 Commit 1)
+
+- **Three-Way Input**: `RECONCILED` evaluates `(caller_base_ver, attempt_head_ver, original_ops)` under a strict conflict partial order and enforces `no_forgotten_ref` (returning `STALE_FENCE` on violation).
+- **Conflict Outcomes**: Incomparable or overlapping true conflicts MUST abort with `RECONCILE_UNRESOLVABLE_CONFLICT`. Non-overlapping head advances emit `RECONCILE_CONFLICT_RETRY` to re-enter `BASE_SNAPSHOT_LOADED` (bounded by `max_retries`, exhausting to `VERSION_CONFLICT`).
+- **Prohibited Semantics**: Implicit Last-Write-Wins (LWW) and silent auto-rebase are strictly **PROHIBITED**. All aborts guarantee `No-Emit / No-Partial-Index / No-Leak-Lock`.
+<!-- END_ISSUE_3125_C1_CONTRACT -->

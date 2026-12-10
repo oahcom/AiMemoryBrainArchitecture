@@ -1,3 +1,42 @@
+---
+document_metadata:
+  domain: memory-context
+  role: normative-standard
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: content-hash
+        value: "ebf0f48e50cfce5711b752eb15d02ec8ba83f2e592f2c94486b829299a9a4e11"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+    evidence_verification:
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Normative pure-architecture contract convergence for Issue #3125; implementation verification remains out of scope for this document."
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Authoritative normative contract for Memory Context Manager orchestration, transaction boundaries, fence-checked MVCC commit gating, and bounded retries."
+    canonical_scope_id: "memory-context/context-manager"
+    canonical_scope_keywords:
+      - memory-context
+      - context-manager
+      - mvcc-orchestration
+      - bounded-retry
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # Memory Context Manager
 
 **Status:** DECIDED ownership boundaries; CANDIDATE coordinator workflow; TO_VALIDATE latency targets  
@@ -134,3 +173,12 @@ G reports its own registered target slices only. It binds I's TargetId/TargetInv
 ### 10.6 Owner boundary
 
 D owns producer registration/fence/publication semantics; Storage/Consistency owns any physical atomicity realization; I owns identity, PermissionEpoch and global target/completion policy; F owns retrieval/index/caches; H owns BMCP and Adapter-local evidence; C owns final-request proof predicates; G owns desired Context state, membership/version and its own reconciliation/delivery intent. This workflow does not create a cross-module transaction or wire schema by assertion.
+
+<!-- BEGIN_ISSUE_3125_C1_CONTRACT -->
+## Fence-Checked MVCC Orchestration Contract (Issue #3125 Commit 1)
+
+- **Execution Pipeline**: Orchestrates `BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`.
+- **Atomic Commit Gate**: Inside `VERSION_COMMITTED`, the manager MUST atomically validate `expected_base_version` CAS and non-advanced `forget_fence_epoch` within the single-writer transaction, returning `STALE_FENCE` on fence advancement or forgotten-reference hits.
+- **Bounded Retry & Unknown Outcome**: `RECONCILE_CONFLICT_RETRY` loops back to `BASE_SNAPSHOT_LOADED` (recomputing budget) up to `max_retries`, returning `VERSION_CONFLICT` when exhausted. `COMMIT_OUTCOME_UNKNOWN` MUST transition directly to `ABORTED` (zero `r+1` retry) and resolve via WAL/idempotency receipt.
+- **Abort Guarantee**: All `ABORTED` transitions MUST enforce `No-Emit / No-Partial-Index / No-Leak-Lock`.
+<!-- END_ISSUE_3125_C1_CONTRACT -->

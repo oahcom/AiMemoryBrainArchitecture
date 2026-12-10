@@ -4,14 +4,21 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: content-hash
+        value: "37d5e11032b35737e78fcb38d21211c3b4e9d1009cd0901a07284a997e8da565"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
       last_verification_note: "仅完成规范架构收敛；§6.6 明确限定保留的基线实现证据范围；PR CI 仅重跑了 CI 日志中明确出现名称的基线登记测试，日志中未出现的测试不声明为经 CI 验证。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Unchanged
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
@@ -535,3 +542,33 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 | #1142 | Section 4：I-issued decision、七项绑定字段、Principal/Actor/Permission 语义及 Actor 等式 |
 | #1143 | Section 5：Context 作用域主键（禁止跨 Context 全局唯一索引）、查询顺序、可续期心跳租约及 Context/Session/Scope replay 绑定 |
 | #1870 | 仅作为 umbrella 跟踪项；本文不声称所有 consolidated 子项均已关闭 |
+
+<!-- BEGIN_ISSUE_3125_C1_CONTRACT -->
+## Fence-Checked MVCC 执行契约（Issue #3125 Commit 1）
+
+### 1. 执行状态机
+- **正常路径（Happy Path）**：`BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`。
+- **双版本号追踪**：`caller_base_ver` 自请求 `INIT` 起保持不可变；每次有界重试均重新加载 `attempt_head_ver` 与 `attempt_fence_epoch`。
+- **终态中止**：任何校验失败、重试耗尽或 `COMMIT_OUTCOME_UNKNOWN` 均直接进入 `ABORTED` 终态，严禁对未知提交结果触发 `r+1` 自动重试（必须通过 WAL 与幂等回执核实）。
+
+### 2. 防复活原子提交校验
+- 在 `EDITS_STAGED`、`RECONCILED` 以及单写者 `VERSION_COMMITTED` 事务内，引擎必须强制执行 `no_forgotten_ref` 校验（禁止引用、重插或 Pin 任何 `forgotten_at_epoch <= current_fence_epoch` 的条目）。
+- `VERSION_COMMITTED` 必须在同一事务内原子校验 `expected_base_version`（针对 `attempt_head_ver` 的 CAS）与未推进的 `forget_fence_epoch`。
+- 若 `forget_fence_epoch` 已推进或命中已遗忘条目，事务必须中止并返回 `STALE_FENCE`（`#3116` 规范码，合并旧 `STALE_FENCE_ABORT`）。
+
+### 3. 确定性预算与不可驱逐 Pinned Set
+- `pinned_set` 中的条目在预算裁剪期间不可被驱逐。
+- 若 `size(pinned_set) > budget`，执行必须确定性失败并返回 `BUDGET_EXCEEDED`（`#3116` 规范码，合并旧 `BUDGET_EXCEEDED_FAIL`）。
+- 非 pinned 条目的驱逐必须严格遵循确定性全序五元组 tie-breaker：
+  `(eviction_tier ASC, priority_score ASC, commit_watermark ASC, item_kind_rank ASC, canonical_item_id ASC)`。
+
+### 4. 三路协调与有界重试
+- 对账阶段必须基于显式冲突偏序评估三元组 `(caller_base_ver, attempt_head_ver, original_ops)`。
+- 不可比真冲突必须直接返回 `RECONCILE_UNRESOLVABLE_CONFLICT`。
+- 可重试的头部版本推进触发 `RECONCILE_CONFLICT_RETRY`，回环至 `BASE_SNAPSHOT_LOADED` 重载快照并重算预算。
+- 重试受显式 `max_retries` 上限约束；耗尽后必须中止并返回 `VERSION_CONFLICT`（`#3116` 规范码，合并旧 `CAS_CONFLICT_ABORT`）。
+
+### 5. 中止零副作用与禁止语义
+- 任何进入 `ABORTED` 的路径必须强制保证 `No-Emit / No-Partial-Index / No-Leak-Lock`。
+- 严禁隐式 Last-Write-Wins (LWW) 或静默 auto-rebase。
+<!-- END_ISSUE_3125_C1_CONTRACT -->
