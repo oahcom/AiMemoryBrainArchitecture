@@ -11,7 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "AI-assisted Stage 1 architecture specification under explicit user authorization"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 3821
+branch: "docs/issue-3763-stage1-contract"
 base_branch: release/2026-12-10
 base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
 prompt_file: "14-ai-development/work-items/AID-2027-458/prompt-v1.md"
