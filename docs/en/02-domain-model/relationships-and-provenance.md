@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-REL-PROV-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/relationships-and-provenance.md)
-- Source revision: 791d0bb186221c52b38ad726e66d266f298776bf
+- Source revision: dfd93a3b7cee0ee0742eeda94accad16e7a5ce80
 - Chinese counterpart: [关系与来源链模型](../../zh-CN/02-domain-model/relationships-and-provenance.md)
 - Status: Core semantics, two-tier SemVer relation vocabulary, GRADE `EvidenceStrengthTier` orthogonality, and exact non-probabilistic lineage compaction DECIDED (Phase 1 / `COG-20261209-02`); full canonical graph representation/persistence/traversal OPEN (Phase 2)
 - Owner: Memory Domain Model, with Evidence & Provenance and Entity/Relationship Managers executing the contracts
@@ -199,7 +199,7 @@ Provenance exposes common ancestry and source reuse. Duplicate derivatives MUST 
 
 **TO_VALIDATE:** Evidence-strength rubric and independence assessment. No numeric formula is normative.
 
-**DECIDED (Phase 1 / `COG-20261209-02`) — GRADE `EvidenceStrengthTier` orthogonality to A2-4:** `EvidenceStrengthTier` is frozen as the exact four-tier GRADE enum: `HIGH | MODERATE | LOW | INSUFFICIENT` (SCREAMING_SNAKE_CASE), with this document (`02-domain-model/relationships-and-provenance.md`) defining the normative four-tier vocabulary. Its conceptual meaning is aligned with the Evidence Strength discussion in `02-domain-model/epistemic-and-temporal-semantics.md` §4; §4 provides conceptual semantics and does not define this enum. Any future consolidation in that document is deferred to a separately scoped work item. `EvidenceStrengthTier` MUST remain strictly orthogonal to `A2-4`: evidence quality tier MUST NOT be conflated with, substitute for, or weaken `A2-4` pairwise source independence, support counting, or withdrawal-propagation rules, and `A2-4` support-eligibility-loss transitions MUST NOT alter or conflate a source's GRADE `EvidenceStrengthTier`.
+**DECIDED (Phase 1 / `COG-20261209-02`) — GRADE `EvidenceStrengthTier` orthogonality to A2-4:** `EvidenceStrengthTier` is frozen as the exact four-tier GRADE enum: `HIGH | MODERATE | LOW | INSUFFICIENT` (SCREAMING_SNAKE_CASE), aligned with the authoritative link-scoped `EvidenceAssessment.strength_tier` contract in `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 (bound to `evidence_link_ref`, `claim_ref`, and `evidence_ref`; link-scoped rather than source-global). `EvidenceStrengthTier` (`EvidenceAssessment.strength_tier`) MUST remain strictly orthogonal to `A2-4`: evidence quality tier MUST NOT be conflated with, substitute for, or weaken `A2-4` pairwise source independence, support counting, or withdrawal-propagation rules, and `A2-4` support-eligibility-loss transitions MUST NOT alter or conflate the link-scoped GRADE `EvidenceStrengthTier` (`EvidenceAssessment.strength_tier`) of a particular `EvidenceLink` / Claim-Evidence assessment.
 
 ## 7. Input/output contracts and workflow
 
@@ -247,7 +247,7 @@ Acceptance:
 - Forget dependency discovery reaches registered derivatives/projections.
 
 Falsifiable CI gates:
-- **GATE-DOM-02 — Vocabulary registry:** Schema and registry tests MUST accept only SemVer-valid `aimba.core.rel/*` core relations or registered `ext.<org>.<pack>/*` extension relations; unknown, unregistered, unauthorized, or version-incompatible write attempts MUST fail closed; `EvidenceStrengthTier` MUST remain exactly four GRADE tiers (`HIGH | MODERATE | LOW | INSUFFICIENT`, normatively defined in this document and conceptually aligned with the Evidence Strength discussion in `02-domain-model/epistemic-and-temporal-semantics.md` §4) and independent of `A2-4`.
+- **GATE-DOM-02 — Vocabulary registry:** Schema and registry tests MUST accept only SemVer-valid `aimba.core.rel/*` core relations or registered `ext.<org>.<pack>/*` extension relations; unknown, unregistered, unauthorized, or version-incompatible write attempts MUST fail closed; `EvidenceStrengthTier` MUST remain exactly four GRADE tiers (`HIGH | MODERATE | LOW | INSUFFICIENT`, aligned with the link-scoped `EvidenceAssessment.strength_tier` contract in `02-domain-model/epistemic-and-temporal-semantics.md` §4.1) and independent of `A2-4`.
 - **GATE-DOM-03 — Exact lineage:** Compaction round-trip and property tests MUST prove exact `Set<CanonicalSourceIdentity>` set equality before and after `LineageCompactionCheckpoint`, preserve `forget_dependency_index_refs`, fail closed when exact membership cannot be proven, and reject Bloom-filter-backed or otherwise probabilistic membership as authoritative.
 
 ## 11. Open decisions and interfaces
@@ -257,7 +257,7 @@ Falsifiable CI gates:
 
 - **DECIDED (Phase 1 / `COG-20261209-02`):** Two-tier SemVer-governed relation vocabulary (`aimba.core.rel/*` core kernel + `ext.<org>.<pack>/*` controlled extension registry) with deterministic snapshot lookup and fail-closed writes.
 - **DECIDED (Phase 1 / `COG-20261209-02`):** Exact non-probabilistic lineage compaction via `LineageCompactionCheckpoint` preserving exact `Set<CanonicalSourceIdentity>` and `forget_dependency_index_refs`, prohibiting Bloom Filters / probabilistic authority, and failing closed on unverifiable membership.
-- **DECIDED (Phase 1 / `COG-20261209-02`):** GRADE `EvidenceStrengthTier` (`HIGH | MODERATE | LOW | INSUFFICIENT`, normatively defined in this document and conceptually aligned with `02-domain-model/epistemic-and-temporal-semantics.md` §4) remains strictly four-tier and orthogonal to `A2-4`.
+- **DECIDED (Phase 1 / `COG-20261209-02`):** GRADE `EvidenceStrengthTier` (`HIGH | MODERATE | LOW | INSUFFICIENT`, aligned with the link-scoped `EvidenceAssessment.strength_tier` contract in `02-domain-model/epistemic-and-temporal-semantics.md` §4.1) remains strictly four-tier and orthogonal to `A2-4`.
 - **CANDIDATE:** Canonical edge with derived inverse traversal.
 - **CLOSED for Phase 1:** direct Provenance causality is acyclic; full graph persistence/traversal is deferred to Phase 2.
 - **TO_VALIDATE:** Evidence-strength operational rubric and compaction trigger thresholds (subject to exact `LineageCompactionCheckpoint` invariants).
