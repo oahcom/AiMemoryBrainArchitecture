@@ -9,7 +9,7 @@ risk_rationale: >-
   missing, expired, mismatched, or unauthenticated receipts must remain on the
   strict-review path. No Owner risk assessment or approval is claimed.
 status: IMPLEMENTED
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -18,7 +18,7 @@ attribution: >-
   authorization; implementation and test evidence are recorded below.
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_file: "14-ai-development/work-items/AID-2027-504/prompt-v1.md"
 prompt_sha256: "cb4ff202dcc06a39128d4feddb7e66bbe2af5466c9948bc3e2919ffc64284812"
@@ -85,9 +85,7 @@ documentation:
 session_evidence:
   - role: "Implementation authoring and unit-test execution for Issue #3859; runtime session identifier recorded as supplied, without claiming a canonical platform UUID."
     issue_refs:
-      - "#3855"
-      - "#3859"
-      - "#1873"
+      - '#1865'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-504/prompt-v1.md"
     executed_prompt_sha256: "cb4ff202dcc06a39128d4feddb7e66bbe2af5466c9948bc3e2919ffc64284812"
