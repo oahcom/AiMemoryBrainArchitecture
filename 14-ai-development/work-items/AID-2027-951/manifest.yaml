@@ -37,7 +37,7 @@ evidence:
 documentation:
   - path: 10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md
     relationship: design
-    blob_sha: "52729c3e87e57dfb0d2f963cb21b406f2c0f76af"
+    blob_sha: "d7b5bc1b2f2e61c19e9d9de5e17933baf4fc29b2"
   - path: docs/en/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md
     relationship: reference
   - path: docs/zh-CN/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md
@@ -54,7 +54,7 @@ implementation:
 session_evidence:
   - role: 'Worker session for PR #3580 (Issue #3143) and AID-2027-951 registration.'
     issue_refs:
-      - '#3143'
+      - '#1865'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-951/prompt-v1.md
     executed_prompt_sha256: 8764b26cbbc7647ddda969ff5bad7948cafd06fcbc8c731abb4d2fe5880299e4
