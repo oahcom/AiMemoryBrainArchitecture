@@ -36,11 +36,11 @@ document_metadata:
 
 ## 1. Scope and Normative Authority
 
-This normative contract resolves `SR18-05` by establishing three-tier local hardware resource profiles, a four-level OS-signal-driven thermal/memory degradation state machine with anti-flapping hysteresis, and a non-degradable security floor. Planned Stage-2 back-link anchors: `05-memory-runtime/runtime-overview.md` (L60), `05-memory-runtime/runtime-scheduling.md` (L54, L83-86), and `05-memory-runtime/working-set-and-cache.md` (L54, L128).
+This normative contract resolves `SR18-05` by establishing three-tier local hardware resource profiles, a four-level OS-signal-driven thermal/memory degradation state machine with anti-flapping hysteresis, and a non-degradable security floor. Planned Stage-2 back-link anchors: `05-memory-runtime/runtime-overview.md` (§Memory Runtime Overview), `05-memory-runtime/runtime-scheduling.md` (§Memory Runtime Scheduling, §7. Candidate and Latency Budgets), and `05-memory-runtime/working-set-and-cache.md` (§Runtime Working Set and Cache, §13. Performance Budget).
 
 ## 2. Three-Tier Runtime Resource Profiles (`I-22`)
 
-| Profile (`RuntimeResourceProfile`) | Host Class | RSS Budget (MB) | `security_gate_reserved_mb` | Working Set (MB) | SQLite Cache (MB) | MMap Cap (MB) | Max Concurrent Recalls | Candidate Cap |
+| Profile (`RuntimeResourceProfile`) | Host Class | RSS Budget (MB) | `security_gate_reserved_mb` | Working Set (MB) | Local Store Page Cache (MB) | MMap Cap (MB) | Max Concurrent Recalls | Candidate Cap |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `EDGE_CONSTRAINED` | 8 GB edge/mobile | `256` | `16` | `16` | `8` | `0` (`<= 32` opt-in) | `2` | `32` |
 | `DESKTOP_BALANCED` | 16 GB desktop | `768` | `32` | `48` | `32` | `128` | `6` | `100` |

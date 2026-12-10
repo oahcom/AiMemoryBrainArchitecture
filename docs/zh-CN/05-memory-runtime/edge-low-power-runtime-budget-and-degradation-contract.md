@@ -35,15 +35,15 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md](../../../05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md)
-- Source revision: 48b18597d7067e78cd41f0f4e9308af310ab54fc
+- Source revision: c9dc350065c45858f068366addcbc3c952fe22a9
 
 ## 1. 范围与规范性权威
 
-本规范契约用于闭环 `SR18-05`，定义三档本地硬件资源配置、由操作系统热/内存信号驱动的四级降级状态机与防抖迟滞窗口，以及不可降级的安全底线。计划在 Stage-2 回链的锚点：`05-memory-runtime/runtime-overview.md`（L60）、`05-memory-runtime/runtime-scheduling.md`（L54、L83-86）与 `05-memory-runtime/working-set-and-cache.md`（L54、L128）。
+本规范契约用于闭环 `SR18-05`，定义三档本地硬件资源配置、由操作系统热/内存信号驱动的四级降级状态机与防抖迟滞窗口，以及不可降级的安全底线。计划在 Stage-2 回链的锚点：`05-memory-runtime/runtime-overview.md`（§Memory Runtime Overview）、`05-memory-runtime/runtime-scheduling.md`（§Memory Runtime Scheduling、§7. Candidate and Latency Budgets）与 `05-memory-runtime/working-set-and-cache.md`（§Runtime Working Set and Cache、§13. Performance Budget）。
 
 ## 2. 三档运行时资源配置（`I-22`）
 
-| 配置档位（`RuntimeResourceProfile`） | 宿主规格 | RSS 预算 (MB) | `security_gate_reserved_mb` | Working Set (MB) | SQLite 缓存 (MB) | MMap 上限 (MB) | 最大并发召回 | 候选上限 |
+| 配置档位（`RuntimeResourceProfile`） | 宿主规格 | RSS 预算 (MB) | `security_gate_reserved_mb` | Working Set (MB) | 本地存储页缓存 (MB) | MMap 上限 (MB) | 最大并发召回 | 候选上限 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `EDGE_CONSTRAINED` | 8 GB 边缘/移动 | `256` | `16` | `16` | `8` | `0`（显式开启 `<= 32`） | `2` | `32` |
 | `DESKTOP_BALANCED` | 16 GB 桌面 | `768` | `32` | `48` | `32` | `128` | `6` | `100` |
