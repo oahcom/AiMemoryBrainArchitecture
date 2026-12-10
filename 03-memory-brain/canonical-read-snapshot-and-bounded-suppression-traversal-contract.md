@@ -30,7 +30,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: "Canonical"
-    canonical_scope: "Logical-cursor canonical read snapshot lease (no physical WAL/MVCC pinning), safety-over-stability fence-advance abort, and two-phase batched suppression traversal cursor"
+    canonical_scope: "Logical-cursor canonical read snapshot lease (no physical journal/MVCC pinning), safety-over-stability fence-advance abort, and two-phase batched suppression traversal cursor"
     canonical_scope_id: "memory-brain/canonical-read-snapshot-bounded-suppression-traversal"
     canonical_scope_keywords:
       - "canonical-read-snapshot"
@@ -50,12 +50,12 @@ document_metadata:
 # Canonical Read Snapshot Lease, Fence-Advance Abort, and Bounded Suppression Traversal Contract (`SR23-05`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3604` / `SR23-05`)
-> **Authority & Boundaries**: Complements `05-memory-runtime/runtime-overview.md` (L151) and `03-memory-brain/memory-lifecycle-manager.md` (L183) via deferred Stage-2 back-links for zero file collision. Zero-overlap delegation: `SR18-04` (`#3442`) owns SQLite WAL checkpoint starvation caps; `SR20-02` (`#3469`) owns append-only version layout & keyset pagination; `SR21-05` (`#3518`) owns archived restore prechecks. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `05-memory-runtime/runtime-overview.md` (snapshot-read section) and `03-memory-brain/memory-lifecycle-manager.md` (suppression-traversal section) via deferred Stage-2 back-links for zero file collision. Zero-overlap delegation: `SR18-04` (`#3442`) owns embedded journal checkpoint starvation caps; `SR20-02` (`#3469`) owns append-only version layout & keyset pagination; `SR21-05` (`#3518`) owns archived restore prechecks. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
 
 ## 1. `CanonicalReadSnapshotHandleV1` (`I-13`, `I-20`, `I-22`)
 
 - **Normative Fields**: `(snapshot_id, tenant_id, workspace_id, snapshot_commit_cursor, forget_fence_gen, permission_epoch, max_snapshot_lease_ms: 5000/30000 [TO_VALIDATE], handle_mac)`.
-- **No-Renewal & Logical-Cursor Default**: Enforces **No-Renewal Policy** (expired handles MUST be re-acquired) and defaults to `LOGICAL_CURSOR_ONLY` mode so read sessions NEVER pin underlying physical SQLite WAL or PostgreSQL MVCC transactions.
+- **No-Renewal & Logical-Cursor Default**: Enforces **No-Renewal Policy** (expired handles MUST be re-acquired) and defaults to `LOGICAL_CURSOR_ONLY` mode so read sessions NEVER pin underlying physical storage journal or MVCC transactions.
 
 ## 2. `SnapshotFenceRevalidationAndExpiryContractV1` (`I-13`, `I-20`)
 
@@ -75,7 +75,7 @@ document_metadata:
 
 ## 4. Falsifiable Acceptance Gates (`GATE-SR23-05-01`..`06`)
 
-- `GATE-SR23-05-01`: `LOGICAL_CURSOR_ONLY` snapshot lease does not block concurrent SQLite WAL checkpoint or PostgreSQL VACUUM.
+- `GATE-SR23-05-01`: `LOGICAL_CURSOR_ONLY` snapshot lease does not block concurrent storage journal checkpoint or background compaction/VACUUM.
 - `GATE-SR23-05-02`: Mid-read `forget_fence_gen` or `permission_epoch` advance aborts immediately with `ERR_SNAP_FENCE_ADVANCE_ABORT` / `ERR_SNAP_PERM_EPOCH_REVOKED` (zero stale leakage).
 - `GATE-SR23-05-03`: Post-expiry read returns `ERR_SNAP_EXPIRED_REACQUIRE` with zero silent `READ COMMITTED` fallback.
 - `GATE-SR23-05-04`: Deep/wide graph suppression enforces batch/frontier/depth caps and supports idempotent restart (`I-16`).
