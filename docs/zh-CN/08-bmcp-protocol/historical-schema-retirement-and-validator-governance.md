@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-09"
-      last_verification_note: "历史 Schema 退场与校验器收敛治理契约中文镜像（#3132）。"
+      last_verification_note: "历史 Schema 退场与校验器收敛治理契约中文镜像（#3132, #3366）；已锁定 Root blob 87f5647c4f7aae697a938fbce432f638a4fc6df8。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -43,7 +43,7 @@ document_metadata:
 # 历史 Schema 退场与校验器收敛治理契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- 源版本：59cf0816e96b91dd18d52d137e49f9f89662efe8
+- 源版本: 87f5647c4f7aae697a938fbce432f638a4fc6df8
 - 英文镜像：[Historical Schema Retirement and Validator Convergence Governance](../../en/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **权威与范围：** 本契约位于 `08-bmcp-protocol/`，追踪 Issue #3132（关联 #1873、#3104、#3122）。本文件**不引入任何并行生命周期状态机**，所有历史 Schema 冻结、退场与校验器收敛规则严格映射至 `08-bmcp-protocol/version-lifecycle-state-machine.md` 定义的权威 **6 状态 BMCP 生命周期**及机检注册表 `08-bmcp-protocol/version-release-policy.yaml`。
@@ -60,19 +60,19 @@ document_metadata:
 
 | 权威生命周期状态 | Schema 可变性 | 校验器与入口治理规则 | 强制迁移前提（Owner H + Owner A） |
 |---|---|---|---|
-| `Candidate` | 草案 / 审查中 | 禁止生产入口；仅允许使用规范校验器（禁止独立分叉） | 联合签署进入 `Phase 1 Baseline` 或 `Canonical Current` |
+| `Candidate` | 草案 / 审查中 | 禁止生产入口；仅允许使用规范校验器（禁止独立分叉） | 联合签署进入 `Phase 1 Baseline` 或 `Canonical Current`；或由 Owner H + Owner A 联合签署 `archival_records`（钉死实测 `sha256`）沿 `Candidate -> Archived` 边直接退役（严禁伪造 `Superseded`） |
 | `Phase 1 Baseline` | 冻结（不可变） | 全量一致性、Schema 与负向向量门禁 | 联合弃用公告 + 兼容窗口边界以进入 `Deprecated` |
 | `Canonical Current` | 冻结（不可变） | 全量一致性、Schema 与负向向量门禁 | 联合弃用公告（或紧急替代：Admission Close Fence + 零在途证明 + 兼容窗口关闭证明〔从未开启须书面裁决“未开启且已关闭”，曾开启须关闭决议与生效时间〕 + 完整 `supersession_records`） |
 | `Deprecated` | 冻结（只读） | 仅由规范校验器做回归兼容；当前尚无获批的 `legacy_compat_grant` schema 与独立校验器，因此当前所有 `Deprecated` 新请求 MUST 一律 fail-closed 拒绝；未来仅在 `version-lifecycle-state-machine.md` §5.1 定义的独立 grant schema、独立校验器与 runtime enforcement 三者均获正式批准并启用，且授权通过 §5.1 全部校验后，方可在兼容窗口内按授权放行 | 激活 Admission Close Fence + 关闭兼容窗口 + 零在途证明 + 完整 `supersession_records`（受保护族含 `equivalence_evidence_refs`）以进入 `Superseded` |
 | `Superseded` | 冻结（只读） | 运行时入口 fail-closed 拒绝（`PROTOCOL_VERSION_RETIRED`）；保留替代指针与审计映射 | 审计只读映射与离线归档完整性就绪后进入 `Archived` |
 | `Archived` | 冻结终态 | 仅离线溯源完整性检查；零运行时分发；不可逆 | 终态（无出边迁移） |
 
-**严禁对 `1.2.0`–`1.2.16` 自动推断退场：** 将历史制品迁入 `Deprecated` 须由 Owner H 与 Owner A 联合签署弃用公告并明确兼容窗口条件（不要求也不自动创建 supersession 记录）；迁入 `Superseded` 须具备 Owner H 与 Owner A 正式联合裁决、持续生效的 Admission Close Fence、零在途证明、兼容窗口关闭证明，以及写入 `version-release-policy.yaml` 的有效 `supersession_records`。
+**严禁自动推断与 `1.2.0`–`1.2.16` 的 `Candidate -> Archived` 退役（Issue #3366）：** 从未进入 `DECIDED` 的基线前历史 `Candidate` 制品（`1.2.0`–`1.2.16`）经由 Owner H 与 Owner A 联合签署的 `version-release-policy.yaml` 顶层 `archival_records`（绑定磁盘实测 `sha256`）沿 `Candidate -> Archived` 治理边直接退役，清零历史冻结遗留债，且不伪造 `Superseded` 记录、不突破封闭四值 `allowed_artifact_statuses` 枚举。已生效基线迁入 `Deprecated` 或 `Superseded` 仍须具备 Owner H 与 Owner A 正式联合裁决、持续生效的 Admission Close Fence、零在途证明、兼容窗口关闭证明及有效 `supersession_records`。
 
 ## 3. 校验器收敛与 Fail-Closed 入口
 
 1. **单一规范校验器（零历史分叉）：** `08-bmcp-protocol` MUST 收敛至单一按声明协议版本分发的规范校验器入口；禁止为任何 `Deprecated`、`Superseded` 或 `Archived` 版本新增独立校验器脚本。
-2. **防膨胀准入与 Fail-Closed 分发：** 新增协议版本的 PR MUST 在 `version-release-policy.yaml` 注册元数据、通过 `supersession_records` 记录被替代前驱，且引入零孤立校验器脚本。未知、`Superseded` 或 `Archived` 版本 MUST 在入口 fail-closed 拒绝（`PROTOCOL_VERSION_UNSUPPORTED` 或 `PROTOCOL_VERSION_RETIRED`），严禁静默降级。
+2. **防膨胀准入、`1.2.17 -> 1.3.0` 晋升门禁与 Fail-Closed 分发：** 新增协议版本的 PR MUST 在 `version-release-policy.yaml` 注册元数据及实测 `sha256`、通过 `supersession_records` 记录被替代前驱（或通过 `archival_records` 记录 `Candidate -> Archived` 退役）、强制满足 `JSON Schema Draft 2020-12` + `unevaluatedProperties: false` 并显式区分 `#3184` 的三条版本轴（`schema_artifact_revision` / `schema_version` / `protocol_version`），且引入零孤立校验器脚本。未知、`Superseded` 或 `Archived` 版本 MUST 在入口 fail-closed 拒绝（`PROTOCOL_VERSION_UNSUPPORTED` 或 `PROTOCOL_VERSION_RETIRED`），严禁静默降级。
 
 ## 4. 可证伪治理验收向量
 

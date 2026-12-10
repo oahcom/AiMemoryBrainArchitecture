@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-09"
-      last_verification_note: "English mirror of historical schema retirement and validator convergence governance contract (#3132)."
+      last_verification_note: "English mirror of historical schema retirement and validator convergence governance contract (#3132, #3366); verified against root blob 87f5647c4f7aae697a938fbce432f638a4fc6df8."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -43,7 +43,7 @@ document_metadata:
 # Historical Schema Retirement and Validator Convergence Governance
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
-- Source revision: 59cf0816e96b91dd18d52d137e49f9f89662efe8
+- Source revision: 87f5647c4f7aae697a938fbce432f638a4fc6df8
 - Chinese counterpart: [历史 Schema 退场与校验器收敛治理契约](../../zh-CN/08-bmcp-protocol/historical-schema-retirement-and-validator-governance.md)
 
 **Authority & Scope:** Protocol directory governance contract under `08-bmcp-protocol/` tracking Issue #3132 (related: #1873, #3104, #3122). This document **introduces zero parallel lifecycle states**; it projects schema freeze, retirement, and validator convergence strictly onto the authoritative **6-state BMCP lifecycle** in `08-bmcp-protocol/version-lifecycle-state-machine.md` and the machine-checked registry `08-bmcp-protocol/version-release-policy.yaml`.
@@ -60,19 +60,19 @@ Every historical version (including `1.2.0`–`1.2.16`) is governed solely by th
 
 | Authoritative State | Schema Mutability | Validator & Ingress Rule | Mandatory Transition Prerequisite (Owner H + Owner A) |
 |---|---|---|---|
-| `Candidate` | Draft / review | No production ingress; canonical validator harness only (no standalone fork) | Joint signature to enter `Phase 1 Baseline` or `Canonical Current` |
+| `Candidate` | Draft / review | No production ingress; canonical validator harness only (no standalone fork) | Joint signature to enter `Phase 1 Baseline` or `Canonical Current`; OR direct `Candidate -> Archived` retirement via Owner H + Owner A joint `archival_records` entry with pinned on-disk `sha256` (without fabricating `Superseded`) |
 | `Phase 1 Baseline` | Frozen (immutable) | Full conformance, schema, and negative-vector gates | Joint deprecation notice + compatibility window to enter `Deprecated` |
 | `Canonical Current` | Frozen (immutable) | Full conformance, schema, and negative-vector gates | Joint deprecation notice (or emergency supersession with Admission Close Fence + zero in-flight proof + compatibility-window closure proof [written ruling that window was never opened and is closed, or closure decision with effective time if previously opened] + complete `supersession_records`) |
 | `Deprecated` | Frozen (read-only) | Regression-only compatibility via canonical validator; because no approved `legacy_compat_grant` schema or independent validator currently exists, all `Deprecated` new requests MUST unconditionally fail closed today; future grant-based admission within the compatibility window is permitted only after `version-lifecycle-state-machine.md` §5.1's independent grant schema, independent validator, and runtime enforcement are all formally approved and enabled (and the grant passes all §5.1 checks) | Active Admission Close Fence + closed compatibility window + zero in-flight proof + complete `supersession_records` (with `equivalence_evidence_refs` for protected families) to enter `Superseded` |
 | `Superseded` | Frozen (read-only) | Runtime ingress rejected fail-closed (`PROTOCOL_VERSION_RETIRED`); retains supersession pointer and audit mapping | Audit read-only mapping + offline archive integrity check to enter `Archived` |
 | `Archived` | Frozen terminal | Offline provenance check only; zero runtime dispatch; irreversible | Terminal (no outgoing transitions) |
 
-**No Automatic Inference for `1.2.0`–`1.2.16`:** Transitioning any historical artifact to `Deprecated` requires an Owner H + Owner A joint deprecation notice with compatibility-window conditions (without requiring or creating a supersession record); transitioning to `Superseded` requires explicit Owner H + Owner A joint adjudication, an active Admission Close Fence, zero in-flight proof, compatibility-window closure proof, and valid `supersession_records` entries in `version-release-policy.yaml`.
+**No Automatic Inference & `Candidate -> Archived` Retirement for `1.2.0`–`1.2.16` (Issue #3366):** Pre-baseline historical `Candidate` artifacts (`1.2.0`–`1.2.16`) that were never promoted to `DECIDED` retire directly along the `Candidate -> Archived` governance edge through explicit Owner H + Owner A joint `archival_records` entries in `version-release-policy.yaml` (with measured on-disk `sha256` digests), closing the legacy freeze debt without fabricating `Superseded` records or altering the closed 4-value `allowed_artifact_statuses` enum. Transitioning any active baseline artifact to `Deprecated` or `Superseded` continues to require explicit Owner H + Owner A joint adjudication, active Admission Close Fence, zero in-flight proof, compatibility-window closure proof, and valid `supersession_records`.
 
 ## 3. Validator Convergence & Fail-Closed Ingress
 
 1. **Single Canonical Validator (Zero Historical Forks):** `08-bmcp-protocol` MUST converge onto one version-dispatched canonical validator entrypoint. Adding a standalone validator script for any `Deprecated`, `Superseded`, or `Archived` version is prohibited.
-2. **Anti-Bloat Admission & Fail-Closed Dispatch:** Any PR adding a protocol version MUST register its metadata in `version-release-policy.yaml`, record `supersession_records` for any superseded predecessor, and introduce zero orphaned validator scripts. Unknown, `Superseded`, or `Archived` versions MUST fail closed at ingress (`PROTOCOL_VERSION_UNSUPPORTED` or `PROTOCOL_VERSION_RETIRED`) with zero silent downgrade.
+2. **Anti-Bloat Admission, `1.2.17 -> 1.3.0` Promotion Gate & Fail-Closed Dispatch:** Any PR adding a protocol version MUST register its metadata and measured `sha256` in `version-release-policy.yaml`, record `supersession_records` for any superseded predecessor (or `archival_records` for direct `Candidate -> Archived` retirement), enforce `JSON Schema Draft 2020-12` with `unevaluatedProperties: false` while distinguishing `#3184`'s three version axes (`schema_artifact_revision`, `schema_version`, `protocol_version`), and introduce zero orphaned validator scripts. Unknown, `Superseded`, or `Archived` versions MUST fail closed at ingress (`PROTOCOL_VERSION_UNSUPPORTED` or `PROTOCOL_VERSION_RETIRED`) with zero silent downgrade.
 
 ## 4. Falsifiable Governance Acceptance Vectors
 
