@@ -31,6 +31,8 @@ scope:
     - "docs/governance/documentation-gaps.md"
     - "docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
     - "docs/zh-CN/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    - "14-ai-development/reports/steward-adoption-baseline.json"
+    - "14-ai-development/reports/steward-adoption-baseline.json"
     - "14-ai-development/work-items/AID-2027-583/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-583/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-583/session-evidence.md"
@@ -62,6 +64,8 @@ documentation:
   - path: "docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
     relationship: reference
   - path: "docs/zh-CN/05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md"
+    relationship: reference
+  - path: "14-ai-development/reports/steward-adoption-baseline.json"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-583/manifest.yaml"
     relationship: evidence
