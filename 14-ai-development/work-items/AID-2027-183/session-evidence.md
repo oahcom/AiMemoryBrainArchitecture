@@ -43,7 +43,11 @@ document_metadata:
 ---
 # Session Evidence — AID-2027-183 (PR #3387 / Issue #3201)
 
-- Session role / use case: `implementation` (pure-architecture contract convergence & governance backfill)
+## Session role / use case
+implementation (pure-architecture contract convergence and 1-to-1 work-item governance backfill for PR #3387)
+
+## Actual AI input
+Converge 4x3 preflight matrix & Stage-0 transition gate (#3201 Part A) in `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` and bilingual mirrors (`docs/en/`, `docs/zh-CN/`), bind 1-to-1 Work Item `AID-2027-183`, and verify local governance gates.
 
 ## Scope
 Independent 1-to-1 work-item backfill for PR #3387 (`Converge 4x3 preflight matrix & Stage-0 transition gate (#3201 Part A)`) covering:
