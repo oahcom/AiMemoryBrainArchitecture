@@ -1,24 +1,47 @@
 ---
-title: Embedding Inversion, Membership Inference (MIA) & Vector Index Centroid Forget Privacy Contract
-status: Active
-owner: Owner I
-version: 1.0.0
-last_updated: 2026-12-10
-domain: security-governance
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 09-security-governance/embedding-inversion-membership-inference-and-vector-privacy-contract.md
-  en: docs/en/09-security-governance/embedding-inversion-membership-inference-and-vector-privacy-contract.md
-  zh-CN: docs/zh-CN/09-security-governance/embedding-inversion-membership-inference-and-vector-privacy-contract.md
+document_metadata:
+  domain: security-governance
+  role: normative-standard
+  steward: "Owner I"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "Stage 1 normative contract for Issue #3487 (SEC16-04)."
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Embedding inversion, MIA, and vector index centroid forget privacy contract (SEC16-04)."
+    canonical_scope_id: "security-governance/sec16-04-embedding-vector-privacy"
+    canonical_scope_keywords:
+      - "sec16-04"
+      - "embedding-inversion"
+      - "vector-privacy"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    en: docs/en/09-security-governance/embedding-inversion-membership-inference-and-vector-privacy-contract.md
+    zh-CN: docs/zh-CN/09-security-governance/embedding-inversion-membership-inference-and-vector-privacy-contract.md
 ---
 
 # Embedding Inversion, Membership Inference (MIA) & Vector Index Centroid Forget Privacy Contract (SEC16-04)
