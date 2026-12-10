@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/activation-feature-calibration-conflict-preservation-and-sufficiency-signal-contract.md](../../../05-memory-runtime/activation-feature-calibration-conflict-preservation-and-sufficiency-signal-contract.md)
-- Source revision: 0187f29aa6206b0e72bba497cfd2658136307f4a
+- Source revision: d35c0b3f0cdc221df9acce96a884b2f135e16929
 
 ## 1. 范围与规范性权威
 
@@ -63,13 +63,13 @@ document_metadata:
 
 ## 4. `ContextSufficiencySignalContract`（`Owner G -> Owner F`）
 
-1. 信号字段：`context_snapshot_epoch`、`scope_id`（`I-13`）、`context_budget_remaining_tokens`、`already_resident_memory_version_refs`（用于抑制重复激活抖动）、取自 `{SUFFICIENT, MARGINAL_BUDGET, DEFICIT_REQUIRES_RECALL}` 的 `sufficiency_state`，以及 `eviction_pressure`。
+1. 信号字段与 Owner F 消费契约：`context_snapshot_epoch`、`scope_id`（`I-13`）、`context_budget_remaining_tokens`、`already_resident_memory_version_refs`（抑制驻留项重复重激活抖动）、`sufficiency_state`（封闭 4 值枚举 `{SUFFICIENT, MARGINAL_BUDGET, DEFICIT_REQUIRES_RECALL, SUFFICIENCY_SIGNAL_DEGRADED}`）与 `eviction_pressure`。Owner F 消费时必须（MUST）校验 `scope_id` 与新鲜度；缺失、过期或域失配时必须（MUST）失败封闭降级为 `SUFFICIENCY_SIGNAL_DEGRADED` 并启用保守预算上限。
 2. **`ContextSufficiencySignal` 决策矩阵**：
 
 | 信号状态 | 激活与准入动作 | 超预算 `ConflictBundle` 路由 |
 | :--- | :--- | :--- |
-| `SUFFICIENT` | 抑制 `already_resident_memory_version_refs` 重复激活；仅在 `context_budget_remaining_tokens` 内准入高价值净新增候选。 | 原子 `recommend_deferred` |
-| `MARGINAL_BUDGET` | 抑制已驻留引用；在 `eviction_pressure` 下收紧准入，同时保持 `I-13`/`I-14`/`I-20` 不降级。 | 原子 `recommend_deferred` 或 `require_explicit_recall` |
+| `SUFFICIENT` | 抑制 `already_resident_memory_version_refs` 重复激活；仅在 `context_budget_remaining_tokens` 内准入高价值净新增候选。 | 原子 `require_explicit_recall`（若 `blocking`）或 `recommend_deferred`（若 `non-blocking`） |
+| `MARGINAL_BUDGET` | 抑制已驻留引用；在 `eviction_pressure` 下收紧准入，同时保持 `I-13`/`I-14`/`I-20` 不降级。 | 原子 `require_explicit_recall`（若 `blocking`）或 `recommend_deferred`（若 `non-blocking`） |
 | `DEFICIT_REQUIRES_RECALL` | 在安全与预算边界内扩展有界召回，不放宽硬门禁。 | 原子 `require_explicit_recall` |
 | 缺失 / 过期 / 作用域不匹配 | 故障关闭降级至 `SUFFICIENCY_SIGNAL_DEGRADED` 并应用保守预算上限（`I-13`/`I-14`/`I-20` 保持完整）。 | 原子 `require_explicit_recall` |
 

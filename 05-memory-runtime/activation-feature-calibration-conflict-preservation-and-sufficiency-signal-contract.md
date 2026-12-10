@@ -49,7 +49,8 @@ This normative contract resolves `SR21-04` (`I-06`, `I-12`, `I-13`, `I-14`, `I-2
    - Any `NaN`, `Inf`, or out-of-range numeric feature or score MUST immediately trigger `RANKER_FALLBACK_TO_BASELINE`.
 3. **Atomic `ConflictBundle` Co-Activation (`I-14`)**:
    - Splitting or partially truncating a `ConflictBundle` (e.g., placing one side into `recommend_now` while dropping or excluding contradicting members) is strictly prohibited and MUST fail closed with `ERR_CONFLICT_BUNDLE_SPLIT_FORBIDDEN`.
-   - **Over-Budget Whole-Bundle Routing**: If a complete `ConflictBundle` exceeds `context_budget_remaining_tokens`, the runtime MUST route the entire bundle atomically to `require_explicit_recall` (when `sufficiency_state == DEFICIT_REQUIRES_RECALL` or conflict severity is blocking) or `recommend_deferred` (when `MARGINAL_BUDGET` and non-blocking), never emitting a single-sided subset.
+   - **`ConflictSet` Identity Mapping & Member Closure**: Each `ConflictBundle` MUST carry a deterministic `conflict_set_id` mapping 1:1 to its canonical `Conflict Set` (`INT-P1-02`) and a `member_closure_digest` verified against the full `Conflict Set` membership; incomplete or unverified closures MUST fail closed with `ERR_CONFLICT_BUNDLE_SPLIT_FORBIDDEN`.
+   - **Over-Budget Whole-Bundle Routing**: If a complete `ConflictBundle` exceeds `context_budget_remaining_tokens`, the runtime MUST route the entire bundle atomically to `require_explicit_recall` whenever conflict severity is `blocking` OR `sufficiency_state in {DEFICIT_REQUIRES_RECALL, SUFFICIENCY_SIGNAL_DEGRADED}` (including when `sufficiency_state == SUFFICIENT`), and MAY route atomically to `recommend_deferred` only when conflict severity is `non-blocking` AND `sufficiency_state in {SUFFICIENT, MARGINAL_BUDGET}`—never emitting a single-sided subset.
 
 ## 3. `DeterministicBaselineToLearnedRankerPromotionContract` (`I-22`)
 
@@ -60,15 +61,15 @@ This normative contract resolves `SR21-04` (`I-06`, `I-12`, `I-13`, `I-14`, `I-2
 
 ## 4. `ContextSufficiencySignalContract` (`Owner G -> Owner F`)
 
-1. Signal fields: `context_snapshot_epoch`, `scope_id` (`I-13`), `context_budget_remaining_tokens`, `already_resident_memory_version_refs` (suppresses redundant re-activation thrash), `sufficiency_state` in `{SUFFICIENT, MARGINAL_BUDGET, DEFICIT_REQUIRES_RECALL}`, and `eviction_pressure`.
+1. Signal fields & Owner F Consumption: `context_snapshot_epoch`, `scope_id` (`I-13`), `context_budget_remaining_tokens`, `already_resident_memory_version_refs` (suppresses redundant re-activation thrash), `sufficiency_state` (closed 4-value enum `{SUFFICIENT, MARGINAL_BUDGET, DEFICIT_REQUIRES_RECALL, SUFFICIENCY_SIGNAL_DEGRADED}`), and `eviction_pressure`. Owner F MUST validate `scope_id` and freshness on consumption, falling back fail-closed to `SUFFICIENCY_SIGNAL_DEGRADED` with a conservative budget cap whenever the signal is missing, expired, or scope-mismatched.
 2. **`ContextSufficiencySignal` Decision Matrix**:
 
 | Signal Condition | Activation & Admission Action | Over-Budget `ConflictBundle` Routing |
 | :--- | :--- | :--- |
-| `SUFFICIENT` | Suppress `already_resident_memory_version_refs` re-activation; admit only high-value net-new candidates within `context_budget_remaining_tokens`. | Atomic `recommend_deferred` |
-| `MARGINAL_BUDGET` | Suppress resident refs; tighten admission under `eviction_pressure` while preserving `I-13`/`I-14`/`I-20`. | Atomic `recommend_deferred` or `require_explicit_recall` |
+| `SUFFICIENT` | Suppress `already_resident_memory_version_refs` re-activation; admit only high-value net-new candidates within `context_budget_remaining_tokens`. | Atomic `require_explicit_recall` (if `blocking`) or `recommend_deferred` (if `non-blocking`) |
+| `MARGINAL_BUDGET` | Suppress resident refs; tighten admission under `eviction_pressure` while preserving `I-13`/`I-14`/`I-20`. | Atomic `require_explicit_recall` (if `blocking`) or `recommend_deferred` (if `non-blocking`) |
 | `DEFICIT_REQUIRES_RECALL` | Expand bounded recall within safety/budget limits without relaxing hard gates. | Atomic `require_explicit_recall` |
-| Missing / Expired / Scope-Mismatch | Fail closed to `SUFFICIENCY_SIGNAL_DEGRADED` with conservative budget cap (`I-13`/`I-14`/`I-20` intact). | Atomic `require_explicit_recall` |
+| `SUFFICIENCY_SIGNAL_DEGRADED` (or Missing / Expired / Scope-Mismatch) | Fail closed to `SUFFICIENCY_SIGNAL_DEGRADED` with conservative budget cap (`I-13`/`I-14`/`I-20` intact). | Atomic `require_explicit_recall` |
 
 ## 5. Conformance Verification Gates
 
