@@ -35,38 +35,53 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/deterministic-query-routing-and-untrusted-rewrite-isolation-contract.md](../../../05-memory-runtime/deterministic-query-routing-and-untrusted-rewrite-isolation-contract.md)
-- Source revision: 4273ec8e78a8f566e39b9e6e29cdf809ed2ee28e
+- Source revision: 3f069765b131bc34cbb562e0e3bd40483e84c8a1
 
 ## 1. 范围与规范性权威
 
-本规范契约用于闭环 `SR22-03`（`I-12`、`I-13`、`I-14`、`I-20`、`I-22`、`I-23`、`I-24`），定义零 LLM 确定性查询路由矩阵、带 HMAC 封存鉴权上下文的非信任本地查询改写沙箱，以及路由质量校准门禁。计划在 Stage-2 回链的锚点：`05-memory-runtime/retrieval-engine.md`（L106、L147）与 `05-memory-runtime/runtime-overview.md`（L86、L146）。
+本规范契约用于闭环 `SR22-03`（`I-12`、`I-13`、`I-14`、`I-20`、`I-22`、`I-23`、`I-24`），定义零 LLM 依赖的确定性查询路由矩阵、带 HMAC 密封授权上下文的非信任本地查询改写沙箱，以及路由质量标定门禁。计划在 Stage-2 回链的锚点：`05-memory-runtime/retrieval-engine.md`（§7 Candidate Generation and Routing、§18 Dependencies and Open Questions）与 `05-memory-runtime/runtime-overview.md`（§6 Routing / Scheduling、§18 Open Questions）。
 
 ## 2. `DeterministicQueryRoutingMatrixContract`（`I-14`）
 
-1. 查询路由 MUST 以零 LLM 依赖确定性映射至封闭 8 类 `QueryRouteClass` 枚举：
-   `STRUCTURED_LOOKUP`、`ENTITY_CENTRIC`、`LEXICAL`、`SEMANTIC`、`TEMPORAL`、`RELATION_TRAVERSAL`、`PROVENANCE_EXPANSION`、`HYBRID`。
-2. 相同输入 MUST 产出相同路由计划；任意路由计划 MUST 强制携带不可关闭的 `conflict_marker_channel`（`conflict_channel_enforced: true`，守护 `I-14`）与 `explicit_filters_digest`。
+1. 路由必须在零 LLM 依赖下按严格优先级顺序（`P1` 最高至 `P8` 最低）将每条合法查询确定性归类至封闭 8 值 `QueryRouteClass` 枚举：
+
+| 优先级 | `QueryRouteClass` | 确定性判定谓词 |
+| :--- | :--- | :--- |
+| `P1` | `STRUCTURED_LOOKUP` | 精确记录/ID/键查询，或不含自由文本语义意图的纯结构化过滤查询。 |
+| `P2` | `PROVENANCE_EXPANSION` | 显式引用链、血缘、审计链或源证据展开谓词。 |
+| `P3` | `RELATION_TRAVERSAL` | 多跳图边、因果或带类型实体关系遍历谓词。 |
+| `P4` | `TEMPORAL` | 显式时间范围、时点快照、近期时间窗或时序排列约束。 |
+| `P5` | `ENTITY_CENTRIC` | 已解析规范实体锚点的属性或档案查询谓词。 |
+| `P6` | `HYBRID` | 组合两类及以上独立检索信号（如词法词项叠加语义意图或结构化过滤）。 |
+| `P7` | `LEXICAL` | 不含语义扩展的精确关键词、标识符、代码符号或引号短语匹配。 |
+| `P8` | `SEMANTIC` | 未命中任何更高优先级谓词的纯自然语言概念相似性查询。 |
+
+2. **并列仲裁与故障关闭兜底**：
+   - 当多个谓词同时命中时，路由器必须选择序号最小（优先级最高）的单一 `QueryRouteClass`。
+   - 格式错误、Schema 非法或缺失作用域的查询封包必须在路由前故障关闭并返回 `ERR_INVALID_QUERY_ENVELOPE`。
+   - 未命中任何显式谓词的合法带作用域查询必须确定性回退至 `ROUTE_FALLBACK_LEXICAL`（按 `P7 LEXICAL` 执行）。
+3. 相同输入必须产生完全一致的路由计划；每份路由计划均必须携带不可禁用的 `conflict_marker_channel`（`conflict_channel_enforced: true`，保障 `I-14`）及 `explicit_filters_digest`。
 
 ## 3. `UntrustedLocalQueryRewriteSandboxContract`（`I-13`、`I-20`、`I-22`）
 
-1. 本地查询改写 MUST 默认关闭（`enabled_by_default: false`）。
-2. 调用改写器前，运行时 MUST 封存不可变鉴权上下文 `ImmutableAuthContext`（`scope_binding`、`permission_epoch`、`forget_fence_generation`、`hard_filters`、`auth_context_hmac`）。
-3. 改写沙箱输出 MUST 严格限定为 `INERT_TEXT_LIST_ONLY`（纯文本候选列表）；严禁修改任何结构化过滤器、权限声明或 `QueryRouteClass`。
-4. 对 `STRUCTURED_LOOKUP` 与 `PROVENANCE_EXPANSION` 路径永久禁用改写；所有允许改写的路径 MUST 强制 `preserve_original_query: true`。
-5. 资源上限（`max_rewritten_queries`、`max_rewrite_tokens`、`max_rewrite_latency_ms`）一律标注 `TO_VALIDATE`（`I-22`）；任何超限、HMAC/白名单校验失败或异常 MUST Fail-Closed 回退至 `DETERMINISTIC_ORIGINAL_ONLY`。
+1. 本地查询改写必须默认关闭（`enabled_by_default: false`）。
+2. **密码学密封与密钥隔离**：在调用任何改写器前，运行时必须使用 RFC 8785 JSON 规范化方案（`JCS`）按 `auth_context_hmac = HMAC-SHA256(key_id, JCS(ImmutableAuthContext))` 密封 `ImmutableAuthContext`（`scope_binding`、`permission_epoch`、`forget_fence_generation`、`hard_filters`、`original_query_digest`、`route_plan_digest`、`issued_at_utc`、`expires_at_utc`、`key_id`）。签名密钥必须隔离保存在受信任运行时密钥库中，绝不得暴露给非信任改写沙箱。
+3. 改写沙箱必须严格仅输出 `INERT_TEXT_LIST_ONLY`（纯文本候选串列表）；严禁修改结构化过滤器、授权声明或 `QueryRouteClass`。
+4. `STRUCTURED_LOOKUP` 与 `PROVENANCE_EXPANSION` 永久禁止改写；所有允许改写的路由均强制启用 `preserve_original_query: true`。
+5. **下游独立校验与故障关闭语义**：下游检索阶段在消费任何改写输出前，必须以恒定时间独立校验 `auth_context_hmac` 并验证 `expires_at_utc`。资源上限（`max_rewritten_queries`、`max_rewrite_tokens`、`max_rewrite_latency_ms`）必须标注 `TO_VALIDATE`（`I-22`）。任何预算超限、白名单违规、异常或 `auth_context_hmac` 无效/过期均必须丢弃全部改写并故障关闭回退至 `DETERMINISTIC_ORIGINAL_ONLY`；若底层授权上下文自身无效、已撤销或过期，运行时必须拒绝请求并返回 `SCOPE_DENIED`。
 
 ## 4. `RoutingQualityCalibrationContract`
 
-- 校准指标（`route_precision`、`channel_recall_at_k`、`p95_routing_overhead_ms`）一律标注 `TO_VALIDATE`。
-- 硬不变量门禁：`conflict_channel_preservation_rate == 100.0%` 与 `auth_context_immutability_rate == 100.0%`。
+- 标定指标（`route_precision`、`channel_recall_at_k`、`p95_routing_overhead_ms`）必须标注 `TO_VALIDATE`。
+- 硬不变量门禁：`conflict_channel_preservation_rate == 100.0%` 且 `auth_context_immutability_rate == 100.0%`。
 
 ## 5. 一致性验证门禁
 
-| 门禁 ID | 验证准则 |
+| Gate ID | 验证标准 |
 | :--- | :--- |
-| `GATE-SR22-03-01` | 8 类 `QueryRouteClass` 路由判定 100% 确定性且零 LLM 依赖。 |
-| `GATE-SR22-03-02` | 任意路由下 `conflict_channel_enforced` 恒为 `true`（`I-14`）。 |
-| `GATE-SR22-03-03` | 改写沙箱企图篡改 `ImmutableAuthContext` 或注入过滤谓词时必被 HMAC/白名单拦截并回退 `DETERMINISTIC_ORIGINAL_ONLY`。 |
-| `GATE-SR22-03-04` | `STRUCTURED_LOOKUP` 与 `PROVENANCE_EXPANSION` 路径永久禁止激活改写器。 |
-| `GATE-SR22-03-05` | 所有未校准质量、延迟与 Token 阈值均显式标注 `TO_VALIDATE`（`I-22`）。 |
-| `GATE-SR22-03-06` | 英文/中文双语镜像与 Stage-1 零写冲突检查 100% 通过（`I-23`、`I-24`）。 |
+| `GATE-SR22-03-01` | 全部 8 类 `QueryRouteClass` 决策严格遵循 `P1..P8` 优先级与最小序号并列仲裁且零 LLM 依赖；畸形/无作用域封包返回 `ERR_INVALID_QUERY_ENVELOPE`，未命中谓词的合法查询回退至 `ROUTE_FALLBACK_LEXICAL`。 |
+| `GATE-SR22-03-02` | 每条路由均保持 `conflict_channel_enforced == true`（`I-14`）。 |
+| `GATE-SR22-03-03` | `auth_context_hmac = HMAC-SHA256(key_id, JCS(ImmutableAuthContext))` 密钥库隔离且由下游恒定时间独立校验；签名无效/过期或篡改过滤/声明时丢弃改写并回退 `DETERMINISTIC_ORIGINAL_ONLY`，底层授权上下文无效/过期则返回 `SCOPE_DENIED`。 |
+| `GATE-SR22-03-04` | `STRUCTURED_LOOKUP` 与 `PROVENANCE_EXPANSION` 上永久拒绝启用改写器。 |
+| `GATE-SR22-03-05` | 所有未标定质量、时延与 token 阈值均显式标注 `TO_VALIDATE`（`I-22`）。 |
+| `GATE-SR22-03-06` | EN/zh-CN 双语镜像与 Stage-1 零碰撞检查 100% 通过（`I-23`、`I-24`）。 |
