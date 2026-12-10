@@ -70,6 +70,7 @@ AID-2026-109 仅恢复由 F4、F6、F7 缺口映射出的五份政策/契约文�
 - [Principal、ActorRef 与授权契约](principal-actor-and-authorization-contract.md)
 - [Scope 与撤销政策](scope-and-revocation-policy.md)
 - [安全与身份概览](security-and-identity-overview.md)
+- [Break-Glass 紧急授权契约](break-glass-emergency-authorization-contract.md) — 跨层规范性契约；Rust 实现缺口 BG-GAP-01..03 仍待单独跟进。
 
 ---
 
@@ -128,13 +129,13 @@ Restoration and source/new blob comparisons are recorded in [AID-2026-109](../14
 | I 域职责 | 文档位置 | 代码入口 | 状态 |
 |---|---|---|---|
 | 全局 Forget 目标清单与完成证据 | `09-security-governance/global-forget-target-inventory-and-completion-evidence.md:58` | 仅政策文档 | DOCUMENTED |
-| Forget、保留、备份与物理擦除 | `09-security-governance/forget-retention-backup-and-erasure-policy.md:58` | `crates/memory-authorization/src/forget_fence.rs:423` | PRESENT（仅源码） |
-| Principal、ActorRef 与授权决策 | `09-security-governance/principal-actor-and-authorization-contract.md:61` | `crates/memory-authorization/src/lib.rs:351`、`:423`；`src/evidence.rs:197` | PRESENT（仅源码） |
-| Scope 绑定 | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/scope_binding.rs:154` | PRESENT（仅源码） |
-| 撤销 | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/revocation.rs:136` | PRESENT（仅源码） |
-| 委派深度与有效性 | `09-security-governance/principal-actor-and-authorization-contract.md:146` | `crates/memory-authorization/src/delegation.rs:169`；`src/delegation_validity.rs:109` | PRESENT（仅源码） |
-| Break-glass 义务与授权审计记录 | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-authorization/src/break_glass.rs:70`；`src/audit.rs:111` | PRESENT（仅源码） |
-| ActorRef / ScopeRef 决策输入 | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-domain/src/lib.rs:103`、`:225` | PRESENT（仅源码） |
+| Forget、保留、备份与物理擦除 | `09-security-governance/forget-retention-backup-and-erasure-policy.md:58` | `crates/memory-authorization/src/forget_fence.rs` | PRESENT（仅源码） |
+| Principal、ActorRef 与授权决策 | `09-security-governance/principal-actor-and-authorization-contract.md:61` | `crates/memory-authorization/src/lib.rs`、`:423`；`src/evidence.rs` | PRESENT（仅源码） |
+| Scope 绑定 | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/scope_binding.rs` | PRESENT（仅源码） |
+| 撤销 | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/revocation.rs` | PRESENT（仅源码） |
+| 委派深度与有效性 | `09-security-governance/principal-actor-and-authorization-contract.md:146` | `crates/memory-authorization/src/delegation.rs`；`src/delegation_validity.rs` | PRESENT（仅源码） |
+| Break-glass 义务与授权审计记录 | [Break-Glass 契约 §1.1](break-glass-emergency-authorization-contract.md#measured-source-vs-spec-gap-register) | `crates/memory-authorization/src/break_glass.rs`；`src/audit.rs` | **NON_CONFORMANT (CONTRACT_BYPASS_GAP)** — BG-GAP-01..03 Rust 实现待跟进 |
+| ActorRef / ScopeRef 决策输入 | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-domain/src/lib.rs`、`:225` | PRESENT（仅源码） |
 
 本域的实测汇总已存在于 `09-security-governance/security-and-identity-overview.md:193`、`:205`、`:216`、`:226`；镜像位置为 `docs/en/09-security-governance/security-and-identity-overview.md:191`、`:203`、`:214`、`:224` 与 `docs/zh-CN/09-security-governance/security-and-identity-overview.md:205`、`:217`、`:228`、`:238`。本页只指向这些表，不复制其内容。
 

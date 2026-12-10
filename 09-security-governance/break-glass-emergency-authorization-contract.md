@@ -1,0 +1,138 @@
+---
+document_metadata:
+  domain: security-governance
+  role: normative-standard
+  steward: "Owner I (Security & Governance); Co-sign: Owner B (Domain Model)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "Issue #3247: Break-Glass emergency authorization cross-layer contract and source-vs-spec gap register"
+        - "Owner #1128 Option B (convergence path 3) and #1191 Option C boundary preservation"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Pure-architecture normative contract closing #3247 only; Phase 1 Rust implementation conformance remains a separate follow-up."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes:
+      supersession_reason: "Establishes the Break-Glass emergency authorization contract (#3247)."
+      effective_date: "2026-12-09"
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Break-Glass emergency authorization cross-layer contract and source-vs-spec deviation register"
+    canonical_scope_id: "security-governance/break-glass-emergency-authorization"
+    canonical_scope_keywords:
+      - break-glass
+      - emergency-authorization
+      - permission-epoch
+      - anti-replay
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    en: "docs/en/09-security-governance/break-glass-emergency-authorization-contract.md"
+    zh-CN: "docs/zh-CN/09-security-governance/break-glass-emergency-authorization-contract.md"
+---
+# Break-Glass Emergency Authorization Contract
+
+- **Lead Owner:** Owner I (Security & Governance); **Co-sign:** Owner B (Domain Model)
+- **Closes:** Issue #3247 — Break-Glass emergency authorization cross-layer contract and source-vs-spec gap register.
+- **Baseline:** `release/2026-12-10`
+- **Boundary:** Normative architecture contract only. Runtime implementation and conformance remain separate follow-up work.
+
+## 1. Authority and scope
+
+This document is the sole Break-Glass emergency authorization contract. It does not change the authority of other security contracts. The measured implementation gaps BG-GAP-01..03 remain open; this document does not claim runtime conformance.
+
+A Break-Glass grant is a short-lived, explicit, single-operation human/admin authorization. It MUST NOT be treated as superuser access, a routine automation credential, a delegation grant, or an exemption from fail-closed checks.
+
+## 2. Required grant fields
+
+| Field | Normative requirement |
+|---|---|
+| `schema_version` | Fixed value `BreakGlassGrantSigningPayloadV1`. |
+| `grant_ref`, `tenant_id`, `policy_domain` | Stable grant identity and exact tenant/domain binding. |
+| `principal`, `operation`, `resource`, `audience` | Exact authenticated caller, one operation, one target and one service audience. |
+| `scope_set` | Explicit, validated ownership/applicability scopes; never inferred or widened. |
+| `permission_epoch`, `revocation_handle` | Issuance epoch and authoritative revocation identity/high-water-mark binding. |
+| `nonce` | At least 128 bits of entropy; unique to tenant, domain, grant, operation and resource. |
+| `reason` | Valid reason code plus at least 16 non-whitespace explanation characters. |
+| `approvers` | At least two distinct human PrincipalRefs, none equal to the requesting principal. |
+| `approver_attestations` | Exactly one valid, independently verifiable attestation for each approver. |
+| `issued_at_secs`, `expires_at_secs` | Positive validity interval no longer than 900 seconds. |
+| `obligations` | Non-empty and includes `Audit`, `NotifySecurity`, `Review`, and `RevokeAfterUse`. |
+
+## 3. Canonical signing payload
+
+`BreakGlassGrantSigningPayloadV1` contains every authorization-boundary field listed above except `approver_attestations`. It MUST reject missing required fields and unknown/extra fields.
+
+Before serialization, each array is deduplicated by its complete canonical item value and sorted using these explicit keys:
+
+1. **`approvers`:** the `PrincipalRef` opaque identifier string, compared as unsigned lexicographic UTF-8 bytes.
+2. **`scope_set`:** the tuple `(scope_id, scope_kind, namespace_key)`, in that field order; each component is compared as unsigned lexicographic UTF-8 bytes using its exact wire value.
+3. **`obligations`:** the RFC 8785 JCS UTF-8 serialization of the complete obligation value, compared as unsigned lexicographic bytes.
+
+For every key, byte comparison is locale-independent, case-sensitive, performs no Unicode normalization, and orders a shorter equal-prefix byte string first. Equal keys represent duplicate canonical values and MUST be collapsed before signing. No implementation-defined map, set, locale or insertion order is permitted.
+
+Serialize the complete payload with RFC 8785 JCS to UTF-8, then compute:
+
+`canonical_grant_digest = SHA-256("aimba.break_glass.grant.v1\\x00" || JCS_UTF8(payload))`.
+
+Each approver separately signs an `ApproverAttestationSigningPayloadV1` containing exactly `schema_version`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs`. Its digest uses the `aimba.break_glass.attestation.v1\\x00` domain prefix and the same JCS/UTF-8/SHA-256 process. The attestation signature is excluded from its own payload.
+
+The verifier MUST enforce a one-to-one mapping between `approvers` and `approver_attestations`, verify each key belongs to the same approver and tenant/domain, and reject duplicates, missing/unlisted attestations, revoked keys, metadata substitution or invalid signatures.
+
+## 4. Fail-closed validation order
+
+Every protected operation MUST perform all checks in this order as inputs to the atomic commit/disclosure decision. The first failure denies the operation:
+
+1. **System state:** `RESTORE_FENCED` or `QUARANTINED` blocks immediately.
+2. **Authority continuity:** policy authority and continuous `PermissionEpoch` high-water mark MUST be available and certain.
+3. **Tenant/domain:** grant tenant and policy domain MUST exactly match the authenticated context.
+4. **Lifetime:** `issued_at_secs <= now < expires_at_secs`; duration MUST be positive and at most 900 seconds; clock skew MUST satisfy policy.
+5. **Reason/obligations:** reason format and all four mandatory obligations MUST be present.
+6. **Approvers:** quorum, active-human role, registered non-revoked keys, canonical grant digest, and every attestation signature MUST verify.
+7. **Revocation:** grant, epoch, and every approver role MUST remain valid at the current authoritative high-water mark.
+8. **ForgetFence:** an active Owner D fence on the target or its lineage blocks the operation.
+9. **Exact binding:** principal, operation, resource, audience and scope MUST match exactly; delegation and routine automation are forbidden.
+10. **Single use:** nonce consumption MUST be part of the same atomic conditional commit/disclosure operation. Failed conditional commits MUST NOT consume it; duplicate or uncertain nonce state denies.
+
+All unavailable, malformed, stale, ambiguous or indeterminate security evidence MUST fail closed. An earlier ALLOW, cache entry or local snapshot cannot substitute for current authority.
+
+## 5. Revocation and decision precedence
+
+A grant expires at the earliest of its 900-second ceiling, declared expiry, credential expiry, policy expiry, session expiry or scope expiry. Revocation of the grant, its issuer/key, the permission epoch, or either approver's active role immediately invalidates the grant. `RevokeAfterUse` is mandatory.
+
+Decision precedence is: restore/quarantine fence; ForgetFence; grant/issuer/approver revocation and epoch validity; exact grant binding; then atomic nonce consumption. No later positive condition overrides an earlier denial.
+
+## 6. Negative fail-closed vectors
+
+| Case | Expected result |
+|---|---|
+| Missing/extra payload field, changed signed field, or non-canonical array order | Deny; `SIGNATURE_INVALID`. |
+| Duplicate approver, missing/unlisted attestation, or key belonging to another approver | Deny; `BREAK_GLASS_APPROVER_UNVERIFIED`. |
+| Missing mandatory obligation or invalid reason | Deny; `GRANT_INVALID`. |
+| Expired grant, stale epoch, revoked issuer/key or revoked approver role | Deny; no protected operation. |
+| Tenant, domain, resource, audience or scope mismatch | Deny; `SCOPE_DENIED`. |
+| Restore/quarantine or ForgetFence active | Deny before grant execution. |
+| Replayed nonce or uncertain replay state | Deny; `IDEMPOTENCY_CONFLICT` or `GRANT_REVOCATION_UNAVAILABLE`. |
+| Attempted delegation, downstream delegation validation or routine automation | Deny; `GRANT_INVALID`. |
+
+Cross-module error-code registration remains governed by Issue #3116; this contract does not create a second error-code registry.
+
+## 7. Rollback and non-goals
+
+This is a documentation-only, atomic LIFO change. Reverting it restores the prior Break-Glass documentation state without modifying implementation or critical-path code. It does not implement Rust runtime behavior, alter Forget/Restore policy, or claim timing-side-channel resistance.

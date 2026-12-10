@@ -1,0 +1,140 @@
+---
+document_metadata:
+  domain: security-governance
+  role: normative-standard
+  steward: "Owner I（安全与治理）；会签：Owner B（领域模型）"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "Issue #3247：Break-Glass 紧急授权跨层契约与源码撕裂缺口登记"
+        - "保留 Owner #1128 Option B（收敛路径 3）与 #1191 Option C 边界"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "纯架构规范契约，仅关闭 #3247；Phase 1 Rust 实现对齐仍属独立后续工作。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes:
+      supersession_reason: "确立 Break-Glass 紧急授权跨层契约（#3247）。"
+      effective_date: "2026-12-09"
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Break-Glass 紧急授权跨层契约与源码/规范偏差登记"
+    canonical_scope_id: "security-governance/break-glass-emergency-authorization"
+    canonical_scope_keywords:
+      - break-glass
+      - emergency-authorization
+      - permission-epoch
+      - anti-replay
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "09-security-governance/break-glass-emergency-authorization-contract.md"
+---
+- 源版本：d9d43c237782adb323bd967186bf2d9dcfe19b20
+- 源规范：[规范源文件](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
+
+# Break-Glass 紧急授权契约
+
+- **主导 Owner：** Owner I（安全与治理）；**会签：** Owner B（领域模型）
+- **闭环目标：** Issue #3247 — Break-Glass 紧急授权跨层契约与源码/规范偏差登记。
+- **基线：** `release/2026-12-10`
+- **边界：** 仅定义规范性架构契约。运行时实现与符合性验证仍是独立后续工作。
+
+## 1. 权威与范围
+
+本文是 Break-Glass 紧急授权的唯一契约，不改变其他安全契约的权威归属。实测实现缺口 BG-GAP-01..03 仍未关闭；本文不宣称运行时已符合规范。
+
+Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理员授权。它不得被视为超级用户权限、常规自动化凭证、委派授权，或绕过 fail-closed 检查的豁免。
+
+## 2. 必需 Grant 字段
+
+| 字段 | 规范要求 |
+|---|---|
+| `schema_version` | 固定为 `BreakGlassGrantSigningPayloadV1`。 |
+| `grant_ref`、`tenant_id`、`policy_domain` | 稳定 Grant 身份及精确租户/策略域绑定。 |
+| `principal`、`operation`、`resource`、`audience` | 精确的已认证调用方、单一操作、单一目标和单一服务受众。 |
+| `scope_set` | 显式且经过验证的所有权/适用范围；不得推断或扩大。 |
+| `permission_epoch`、`revocation_handle` | 签发时 Epoch 及权威撤销身份/高水位绑定。 |
+| `nonce` | 至少 128 位熵；绑定租户、策略域、Grant、操作和资源且只能使用一次。 |
+| `reason` | 有效原因码及至少 16 个非空白字符的说明。 |
+| `approvers` | 至少两个不同的人类 PrincipalRef，且均不得等于请求 principal。 |
+| `approver_attestations` | 每位审批人恰有一份有效、可独立验证的签名证明。 |
+| `issued_at_secs`、`expires_at_secs` | 正有效期，且不超过 900 秒。 |
+| `obligations` | 非空，并必须包含 `Audit`、`NotifySecurity`、`Review`、`RevokeAfterUse`。 |
+
+## 3. 规范化签名载荷
+
+`BreakGlassGrantSigningPayloadV1` 包含上述全部授权边界字段，但排除 `approver_attestations`。缺少必需字段或出现未知/额外字段均必须拒绝。
+
+序列化前，每个数组必须按完整规范化元素值去重，并使用以下确定性排序键：
+
+1. **`approvers`：** `PrincipalRef` 不透明标识字符串，按无符号 UTF-8 字节字典序比较。
+2. **`scope_set`：** 元组 `(scope_id, scope_kind, namespace_key)`，严格按该字段顺序；各分量使用精确 wire 值，按无符号 UTF-8 字节字典序比较。
+3. **`obligations`：** 完整 obligation 值的 RFC 8785 JCS UTF-8 序列化字节，按无符号字节字典序比较。
+
+所有键比较均与区域设置无关、区分大小写、不执行 Unicode 规范化；当前缀相同时较短字节串排在前面。排序键相同即表示规范化值重复，签名前必须合并。禁止依赖实现定义的 map、set、区域设置或插入顺序。
+
+使用 RFC 8785 JCS 将完整载荷序列化为 UTF-8，然后计算：
+
+`canonical_grant_digest = SHA-256("aimba.break_glass.grant.v1\\x00" || JCS_UTF8(payload))`。
+
+每位审批人还必须独立签署 `ApproverAttestationSigningPayloadV1`，其字段严格为 `schema_version`、`canonical_grant_digest`、`approver_id`、`approver_key_id`、`algorithm_version`、`role_claim_ref` 和 `signed_at_secs`。其摘要使用 `aimba.break_glass.attestation.v1\\x00` 域分离前缀，并采用相同 JCS/UTF-8/SHA-256 流程。签名本身不得包含在自身载荷中。
+
+验证器必须强制执行 `approvers` 与 `approver_attestations` 的一对一绑定，验证每个密钥属于同一审批人及租户/策略域，并拒绝重复、缺失/未列出的证明、已撤销密钥、元数据替换或无效签名。
+
+## 4. Fail-Closed 校验顺序
+
+每项受保护操作必须按以下顺序执行全部检查，并将其作为原子提交/披露决议的输入。首个失败项即拒绝操作：
+
+1. **系统状态：** `RESTORE_FENCED` 或 `QUARANTINED` 立即阻断。
+2. **权威连续性：** 策略权威及连续的 `PermissionEpoch` 高水位必须可用且确定。
+3. **租户/策略域：** Grant 租户和策略域必须与已认证上下文完全一致。
+4. **有效期：** `issued_at_secs <= now < expires_at_secs`；时长必须大于零且不超过 900 秒；时钟偏差必须满足策略。
+5. **原因/义务：** 原因格式及四项强制义务必须齐全。
+6. **审批人：** quorum、人类角色、已注册且未撤销密钥、规范 Grant 摘要及每份证明签名均必须验证通过。
+7. **撤销：** Grant、Epoch 及每位审批人的角色在当前权威高水位上仍须有效。
+8. **ForgetFence：** Owner D 对目标或其血缘的有效 Fence 阻断操作。
+9. **精确绑定：** principal、operation、resource、audience 和 scope 必须完全匹配；禁止委派和常规自动化。
+10. **单次使用：** nonce 消耗必须与同一原子条件提交/披露操作绑定。条件提交失败不得消耗 nonce；重复或不确定的 nonce 状态均拒绝。
+
+所有不可用、格式错误、过期、含糊或不确定的安全证据均必须 fail-closed。先前的 ALLOW、缓存条目或本地快照不能替代当前权威状态。
+
+## 5. 撤销与决策优先级
+
+Grant 在以下最早时点失效：900 秒上限、声明的到期时间、凭证到期、策略到期、会话到期或 Scope 到期。Grant、issuer/key、PermissionEpoch 或任一审批人的有效角色被撤销时，Grant 立即失效。必须履行 `RevokeAfterUse`。
+
+决策优先级依次为：Restore/Quarantine Fence；ForgetFence；Grant/issuer/审批人撤销及 Epoch 有效性；Grant 精确绑定；最后才是原子 nonce 消耗。后续的正向条件不得覆盖先前拒绝。
+
+## 6. Fail-Closed 负向向量
+
+| 情况 | 预期结果 |
+|---|---|
+| 缺少/额外载荷字段、已签字段变更或数组顺序非规范 | 拒绝；`SIGNATURE_INVALID`。 |
+| 审批人重复、证明缺失/未列出或密钥属于其他审批人 | 拒绝；`BREAK_GLASS_APPROVER_UNVERIFIED`。 |
+| 缺少强制义务或原因无效 | 拒绝；`GRANT_INVALID`。 |
+| Grant 过期、Epoch 过期、issuer/key 或审批人角色已撤销 | 拒绝；不得执行受保护操作。 |
+| 租户、策略域、资源、受众或 Scope 不匹配 | 拒绝；`SCOPE_DENIED`。 |
+| Restore/Quarantine 或 ForgetFence 生效 | 在执行 Grant 前拒绝。 |
+| nonce 重放或重放状态不确定 | 拒绝；`IDEMPOTENCY_CONFLICT` 或 `GRANT_REVOCATION_UNAVAILABLE`。 |
+| 尝试委派、验证下游委派或执行常规自动化 | 拒绝；`GRANT_INVALID`。 |
+
+跨模块错误码注册仍由 Issue #3116 管理；本文不另建错误码注册表。
+
+## 7. 回滚与非目标
+
+这是仅修改文档的原子 LIFO 变更。回滚本变更即可恢复此前 Break-Glass 文档状态，不修改实现或关键路径代码。本文不实现 Rust 运行时行为，不改变 Forget/Restore 政策，也不宣称具备时序侧信道防护。

@@ -64,6 +64,7 @@ Each of the five documents declares `canonical_status: Canonical` in its own fro
 - [Principal, ActorRef and Authorization Contract](principal-actor-and-authorization-contract.md)
 - [Scope and Revocation Policy](scope-and-revocation-policy.md)
 - [Security, Identity & Governance Overview](security-and-identity-overview.md)
+- [Break-Glass Emergency Authorization Contract](break-glass-emergency-authorization-contract.md) — normative cross-layer contract; Rust implementation gaps BG-GAP-01..03 remain open for follow-up implementation.
 
 ## Authority boundaries that remain controlling
 
@@ -80,7 +81,7 @@ Restoration and source/new blob comparisons are recorded in [AID-2026-109](../14
 
 ## Status of the Chinese side
 
-Although the following five documents carry the metadata `canonical_status: Canonical`, their current zh-CN mirrors do not constitute Chinese normative texts. Their bodies remain predominantly in English, with only limited Chinese headings or notes. They are not complete Chinese translations and must not be treated as Chinese normative documentation.
+The five documents restored by AID-2026-109 carry the metadata `canonical_status: Canonical`; their current zh-CN mirrors do not constitute Chinese normative texts and must not be treated as Chinese normative documentation. The separately authored Break-Glass Emergency Authorization Contract has its own maintained zh-CN mirror and is listed above.
 
 Affected documents:
 
@@ -99,13 +100,13 @@ Measured against `origin/main` at `b423e39850ffe3de326fb54a6ab427b8406d7f13`. Ro
 | I responsibility | Written down at | Entry point present at | Status |
 |---|---|---|---|
 | Global Forget target inventory and completion evidence | `09-security-governance/global-forget-target-inventory-and-completion-evidence.md:58` | policy only | DOCUMENTED |
-| Forget, retention, backup and physical erasure | `09-security-governance/forget-retention-backup-and-erasure-policy.md:58` | `crates/memory-authorization/src/forget_fence.rs:423` | PRESENT (source only) |
-| Principal, ActorRef and authorization decisions | `09-security-governance/principal-actor-and-authorization-contract.md:61` | `crates/memory-authorization/src/lib.rs:351`, `:423`; `src/evidence.rs:197` | PRESENT (source only) |
-| Scope binding | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/scope_binding.rs:154` | PRESENT (source only) |
-| Revocation | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/revocation.rs:136` | PRESENT (source only) |
-| Delegation depth and validity | `09-security-governance/principal-actor-and-authorization-contract.md:146` | `crates/memory-authorization/src/delegation.rs:169`; `src/delegation_validity.rs:109` | PRESENT (source only) |
-| Break-glass obligations and authorization audit records | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-authorization/src/break_glass.rs:70`; `src/audit.rs:111` | PRESENT (source only) |
-| ActorRef / ScopeRef decision inputs | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-domain/src/lib.rs:103`, `:225` | PRESENT (source only) |
+| Forget, retention, backup and physical erasure | `09-security-governance/forget-retention-backup-and-erasure-policy.md:58` | `crates/memory-authorization/src/forget_fence.rs` | PRESENT (source only) |
+| Principal, ActorRef and authorization decisions | `09-security-governance/principal-actor-and-authorization-contract.md:61` | `crates/memory-authorization/src/lib.rs`, `:423`; `src/evidence.rs` | PRESENT (source only) |
+| Scope binding | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/scope_binding.rs` | PRESENT (source only) |
+| Revocation | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/revocation.rs` | PRESENT (source only) |
+| Delegation depth and validity | `09-security-governance/principal-actor-and-authorization-contract.md:146` | `crates/memory-authorization/src/delegation.rs`; `src/delegation_validity.rs` | PRESENT (source only) |
+| Break-glass obligations and authorization audit records | [Break-Glass Contract §1.1](break-glass-emergency-authorization-contract.md#measured-source-vs-spec-gap-register) | `crates/memory-authorization/src/break_glass.rs`; `src/audit.rs` | **NON_CONFORMANT (CONTRACT_BYPASS_GAP)** — BG-GAP-01..03 Rust implementation follow-up |
+| ActorRef / ScopeRef decision inputs | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-domain/src/lib.rs`, `:225` | PRESENT (source only) |
 
 The measured roll-up for this domain already lives at `09-security-governance/security-and-identity-overview.md:193`, `:205`, `:216` and `:226`, with mirrors at `docs/en/09-security-governance/security-and-identity-overview.md:191`, `:203`, `:214`, `:224` and `docs/zh-CN/09-security-governance/security-and-identity-overview.md:205`, `:217`, `:228`, `:238`. This index points at those tables and reproduces none of them.
 
