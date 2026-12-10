@@ -48,8 +48,8 @@ document_metadata:
 
 # 确定性 CI-01..CI-13 Claim 身份分类与 Entity 合并/拆分重定向谱系契约
 
-- 源规范：[规范性原文](../../../02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md)
-- 源版本：1676b0a648d0d8c7fb2cab078f82a036954ee419
+- 源规范: [02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md](../../../02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md)
+- 源版本: 1676b0a648d0d8c7fb2cab078f82a036954ee419
 - 责任人：Owner B（主责，Domain Model）；Owner D/E/F/G/I（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3762`（`CM19-02`）；关联不变量 `I-04`、`I-05`、`I-13`、`I-14`、`I-16`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`02-domain-model/domain-model-overview.md`、`02-domain-model/phase-2-domain-extension.md`、`02-domain-model/core-entities.md`。

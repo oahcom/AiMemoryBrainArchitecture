@@ -3,7 +3,7 @@ title: "Deterministic CI-01..CI-13 Claim Identity Classification and Entity Merg
 class: DOC
 risk: R1
 risk_rationale: "Stage 1 pure-architecture specification for Issue #3762 (CM19-02); strictly 6 exclusive new files, zero baseline or crates/** edits."
-status: IN_PROGRESS
+status: CLAIMED
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
@@ -11,7 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "AI-assisted Stage 1 architecture specification under explicit user authorization"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 3820
+branch: "docs/issue-3762-stage1-contract"
 base_branch: release/2026-12-10
 base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
 prompt_file: "14-ai-development/work-items/AID-2027-457/prompt-v1.md"
