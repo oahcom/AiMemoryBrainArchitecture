@@ -1,10 +1,10 @@
-work_item_id: AID-2027-902
+work_item_id: AID-2027-970
 title: "Add pure-arch portable memory bundle contract (Issue #3427)"
 class: DOC
 risk: R1
 risk_rationale: >-
   Documentation-only Pure-Arch normative contract (1 canonical document + 1:1
-  EN and zh-CN mirrors) and 1-to-1 Work Item registration (AID-2027-902) for PR #3609
+  EN and zh-CN mirrors) and 1-to-1 Work Item registration (AID-2027-970) for PR #3609
   (Issue #3427) targeting release/2026-12-10. Does not modify crates/**,
   14-ai-development/work-items/INDEX.md, or main.
 status: CLAIMED
@@ -15,7 +15,7 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
-  Pure-Arch specification and 1-to-1 Work Item registration (AID-2027-902) for PR #3609
+  Pure-Arch specification and 1-to-1 Work Item registration (AID-2027-970) for PR #3609
   (Issue #3427) targeting release/2026-12-10.
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -24,25 +24,25 @@ base_branch: release/2026-12-10
 scope:
   objective: >-
     Define the pure-architecture portable memory bundle and migration compatibility
-    contract (Issue #3427) with 1:1 EN/zh-CN mirrors and Work Item AID-2027-902.
+    contract (Issue #3427) with 1:1 EN/zh-CN mirrors and Work Item AID-2027-970.
   in_scope:
     - "08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md"
     - "docs/en/08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md"
     - "docs/zh-CN/08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md"
-    - "14-ai-development/work-items/AID-2027-902/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-902/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-902/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-970/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-970/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-970/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, scripts/**, 00-governance/**, or main."
     - "Modifying 14-ai-development/work-items/INDEX.md or unrelated PRs."
   acceptance_criteria:
     - "Canonical contract and 1:1 EN/zh-CN mirrors pass bilingual and source-revision pointer gates."
-    - "AID-2027-902 manifest.yaml passes manifest parse, v2 schema, documentation-link, and repository hygiene gates."
+    - "AID-2027-970 manifest.yaml passes manifest parse, v2 schema, documentation-link, and repository hygiene gates."
 
 evidence:
-  record: "14-ai-development/work-items/AID-2027-902/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-902/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-902/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-970/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-970/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-970/session-evidence.md"
   implementation: NOT_APPLICABLE
 
 documentation:
@@ -52,18 +52,18 @@ documentation:
     relationship: reference
   - path: "docs/zh-CN/08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-902/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-970/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-902/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-970/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-902/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-970/session-evidence.md"
     relationship: evidence
 
 implementation:
   status: IMPLEMENTED
   summary: >-
     Added pure-arch portable memory bundle and migration compatibility contract
-    with 1:1 EN/zh-CN mirrors and Work Item AID-2027-902 for PR #3609 (Issue #3427).
+    with 1:1 EN/zh-CN mirrors and Work Item AID-2027-970 for PR #3609 (Issue #3427).
   files_changed:
     - "08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md"
     - "docs/en/08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md"
@@ -74,22 +74,22 @@ implementation:
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/check_source_revision_pointers.py"
 
-prompt_file: "14-ai-development/work-items/AID-2027-902/prompt-v1.md"
-prompt_sha256: "93b39d9fe0cc7190162c1f3777fb5c75c91e21e0d7e239160eb6a005d4cbec7a"
+prompt_file: "14-ai-development/work-items/AID-2027-970/prompt-v1.md"
+prompt_sha256: "f46a9c063a29d2dd668fdb77be6536446291d2c0a45a717c2c4f4341d9d3cb20"
 prompt_bytes: 336
-prompt_file_blob_sha: "b817495cc10925184232316ec81c3396521b1c76"
+prompt_file_blob_sha: "1847c74f89f502f893c2608cdec9b0aaab6ad893"
 
 session_evidence:
   - role: implementing
     issue_refs:
-      - "#1867"
+      - "#3427"
     implementing_ai_session: 0d2df98c-423e-4adb-abaa-7b7fa430d8d3
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-902/prompt-v1.md
-    executed_prompt_sha256: 93b39d9fe0cc7190162c1f3777fb5c75c91e21e0d7e239160eb6a005d4cbec7a
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-970/prompt-v1.md
+    executed_prompt_sha256: "f46a9c063a29d2dd668fdb77be6536446291d2c0a45a717c2c4f4341d9d3cb20"
     executed_prompt_bytes: 336
     executed_prompt_provenance: NOT_AVAILABLE
     session_reference_status: NOT_AVAILABLE
-    session_evidence_ref: 14-ai-development/work-items/AID-2027-902/session-evidence.md
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-970/session-evidence.md
 
 review:
   required: true
@@ -97,8 +97,8 @@ review:
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-902/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-902/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-970/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-970/prompt-v1.md"
   blocker_reason: "Pending independent cold-start reviews and Owner acceptance."
   exception_ref: null
   reviewed_base_sha: null

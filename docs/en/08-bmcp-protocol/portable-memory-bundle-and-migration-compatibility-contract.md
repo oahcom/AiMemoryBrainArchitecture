@@ -1,28 +1,54 @@
 ---
-title: Portable Memory Bundle & Migration Compatibility Contract
-status: Active
-owner: Owner H
-version: 1.0.0
-last_updated: 2026-12-10
-domain: protocol
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md
-  en: docs/en/08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md
-  zh-CN: docs/zh-CN/08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md
+document_metadata:
+  steward: "Architecture Governance"
+  domain: protocol
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "English mirror of PG4-05 portable memory bundle contract (Issue #3427)."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "Portable memory bundle artifact format, single-scope isolation, two-phase tombstone-first import, and 4-tier version migration compatibility contract (PG4-05, Issue #3427)"
+    canonical_scope_id: "protocol/portable-memory-bundle-and-migration-compatibility-contract"
+    canonical_scope_keywords:
+      - portable-memory-bundle
+      - migration-compatibility
+      - pg4-05
+      - tombstone-first
+      - single-scope
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md"
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/portable-memory-bundle-and-migration-compatibility-contract.md)
-- Source revision: 64fcd903284728a8c981ea91e913cab5be1e78cc
+- Source revision: 8926b55cf684f6dbd5dccfe821ff4ea377baa751
 
 # Portable Memory Bundle & Migration Compatibility Contract (PG4-05)
 

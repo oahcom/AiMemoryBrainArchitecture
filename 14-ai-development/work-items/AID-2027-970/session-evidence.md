@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Session evidence for PR #3609 (AID-2027-902)."
+      last_verification_note: "Session evidence for PR #3609 (AID-2027-970)."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -40,18 +40,18 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2027-902 Session Evidence — PR #3609 (#3427)
+# AID-2027-970 Session Evidence — PR #3609 (#3427)
 
 ## Work item
 
-- Work Item ID: `AID-2027-902`
+- Work Item ID: `AID-2027-970`
 - Pull Request: `#3609`
 - Branch: `e08-3427-portable-memory-bundle-contract`
-- Related Issue: `#1867` (tracks `#3427`)
+- Related Issue: `#3427`
 
 ## Session role / use case
 
-Worker session for PR #3609 (`AID-2027-902`), delivering Pure-Arch specification for `#3427`.
+Worker session for PR #3609 (`AID-2027-970`), delivering Pure-Arch specification for `#3427`.
 
 ## Session identity
 
@@ -59,7 +59,7 @@ Worker session for PR #3609 (`AID-2027-902`), delivering Pure-Arch specification
 
 ## Actual AI input
 
-- Prompt snapshot: `14-ai-development/work-items/AID-2027-902/prompt-v1.md` (sha256 `93b39d9fe0cc7190162c1f3777fb5c75c91e21e0d7e239160eb6a005d4cbec7a`, 336 bytes)
+- Prompt snapshot: `14-ai-development/work-items/AID-2027-970/prompt-v1.md` (sha256 `f46a9c063a29d2dd668fdb77be6536446291d2c0a45a717c2c4f4341d9d3cb20`, 336 bytes)
 
 ## AI-visible output
 
