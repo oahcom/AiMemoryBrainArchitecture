@@ -1,0 +1,128 @@
+work_item_id: AID-2027-193
+title: "Pure-architecture contract convergence for Issue #3116 (PR #3359)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Binds synchronized pure-architecture documentation PR #3359 (Issue #3116,
+  7 documentation files) to an independent 1-to-1 Work Item
+  (AID-2027-193) on release/2026-12-10. Does not modify crates/**, scripts/**,
+  .github/workflows/**, or 14-ai-development/work-items/INDEX.md. No human
+  Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Work Item registration and 3-file evidence bundle completion
+  for PR #3359 (Issue #3116) targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Register independent 1-to-1 Work Item AID-2027-193 for synchronized
+    pure-architecture documentation PR #3359 (Issue #3116) and explicitly
+    declare all 7 external documentation paths.
+  in_scope:
+    - "01-system-architecture/governance/TYPE_OWNERSHIP.en.md"
+    - "01-system-architecture/governance/TYPE_OWNERSHIP.md"
+    - "01-system-architecture/system-architecture-specification.md"
+    - "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+    - "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    - "docs/en/01-system-architecture/system-architecture-specification.md"
+    - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
+    - "14-ai-development/work-items/AID-2027-193/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-193/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-193/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, or .github/workflows/**."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+    - "Merging PR #3359 or unlocking main."
+  acceptance_criteria:
+    - "AID-2027-193 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3359."
+    - "All 7 external documentation paths changed by PR #3359 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations."
+    - "scripts/ci/check_work_item_manifest_schema.py passes with 0 new violations."
+    - "PR #3359 body lists all changed paths explicitly one per line and binds AID-2027-193."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-193/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-193/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-193/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "01-system-architecture/governance/TYPE_OWNERSHIP.en.md"
+    relationship: design
+  - path: "01-system-architecture/governance/TYPE_OWNERSHIP.md"
+    relationship: design
+  - path: "01-system-architecture/system-architecture-specification.md"
+    relationship: design
+  - path: "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+    relationship: design
+  - path: "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    relationship: design
+  - path: "docs/en/01-system-architecture/system-architecture-specification.md"
+    relationship: reference
+  - path: "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-193/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-193/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-193/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only pure-architecture contract convergence for Issue #3116
+    (7 external documentation files) plus 3 AID-2027-193 Work Item
+    bundle files. No runtime or Rust code modified.
+  files_changed:
+    - "01-system-architecture/governance/TYPE_OWNERSHIP.en.md"
+    - "01-system-architecture/governance/TYPE_OWNERSHIP.md"
+    - "01-system-architecture/system-architecture-specification.md"
+    - "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+    - "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    - "docs/en/01-system-architecture/system-architecture-specification.md"
+    - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+
+session_evidence:
+  - role: "Worker session for AID-2027-193 3-file Work Item registration on PR #3359 (Issue #3116)."
+    issue_refs:
+      - "#3116"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-193/prompt-v1.md"
+    executed_prompt_sha256: "1d058b0b052e7b77301332ef00d2509cbbb64361fd4ad1d2b56be258d89ae4ed"
+    executed_prompt_bytes: 1452
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-193/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-193/prompt-v1.md"
+prompt_sha256: "1d058b0b052e7b77301332ef00d2509cbbb64361fd4ad1d2b56be258d89ae4ed"
+prompt_bytes: 1452
+prompt_file_blob_sha: "fdaef22c6c4a868e105fd3f96a8ff082b38c7153"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-193/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-193/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
