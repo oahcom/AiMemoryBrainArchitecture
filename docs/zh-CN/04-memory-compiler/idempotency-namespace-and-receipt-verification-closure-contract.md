@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执校验收敛契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 076db8071b621859ca7e81bd8819f4588ce4818e
+- Source revision: 53a64c0a2b4f685492ce7d4d7cb45a1858d764a2
 
 - 契约 ID：`H-IDEMPOTENCY-SSOT-001`（v1.0.0）| 面向 Issue `#3119` 的 **Draft / Candidate** 收敛配套文档。在获得 Owner E 正式批准与 Owner B/H/I 会签、整合及批准确认前，不替代或覆盖 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。请求摘要 Profile `aimba:idempotency-request-digest:v1` 与 H/E 保留域对账见配套文档 `04-memory-compiler/idempotency-digest-and-retention-reconciliation-contract.md`（`H-IDEMPOTENCY-DIGEST-RETENTION-001`）。
 - 权责边界：H 负责协议层幂等身份与重放处置；E 负责编译器与已接收回执证据；B 负责带类型作用域语义；I 负责身份、授权、保留与全局 Forget；Storage 负责持久化原子性。
@@ -65,6 +65,8 @@ document_metadata:
 | `idempotency_key` | 精确 `caller_key` 字节 | 保留精确字节；禁止裁剪、大小写折叠、截断或重编码。 |
 H 到 E 的交接 MUST 保留 Event Store 已定义的双字段唯一键 `(producer_actor_ref, idempotency_key)`；严禁将该二元组展平为无界文本键。依据 `04-memory-compiler/phase-1-event-store-contract.md` 所述的 Candidate 编码，`producer_actor_ref` 是由规范 JCS/UTF-8-NFC Actor 元组导出的定长 32 字节 SHA-256 值；`idempotency_key` 则保持为按 §3 校验的调用方 Key 原始字节。Event Store 身份是有序二元组 `(producer_actor_ref[32 bytes], idempotency_key)`：两个组成部分保持独立类型与边界，禁止对整个二元组执行 Base64url 扩展、拼接、截断或重新编码。
 **带类型 `tool_ref`（HIR-01/HIR-03）：** `tool_ref` 是承载于 `authority_ref` 内部（非第七外层字段）的经认证、注册表签发的 `ToolRef`。其规范表示 MUST 已为 NFC UTF-8、1–256 字节、大小写敏感、非空、不含控制字符与首尾空白，且符合版本化 `ToolRef` 文法。精确规范字节 MUST 解析至绑定当前签发方与 `Principal` 的活跃已注册工具。空值、畸形、非 NFC、未知或未认证 `tool_ref` MUST 被拒绝；禁止静默归一化、别名替换或显示名替代。签名规范信封 MUST 覆盖 `tool_ref`，且阶段 3 MUST 在访问 Ledger 前校验注册表与 `Principal` 绑定。
+
+**Event Store 投影（兼容 Phase-1 六输入格式）：** H 到 E 的边界 MUST 将已认证的 tool_ref 投影进现有 Phase-1 operation_family 分量；MUST NOT 遗漏工具身份，也 MUST NOT 增加第七个输入。定义 Event Store 使用的值为 event_store_operation_family = "tool-op:v1:" + BASE64URL_NOPAD(UTF8(canonical_tool_ref)) + ":" + BASE64URL_NOPAD(UTF8(canonical_operation_family))。BASE64URL_NOPAD 指省略 '=' 填充的 RFC 4648 URL-safe Base64，对精确输入字节具有单射性。canonical_tool_ref 是上文已认证且已完成注册表绑定的精确 NFC UTF-8 ToolRef 字节；canonical_operation_family 是精确、稳定且已注册的操作族标识。两者 MUST 非空。入口网关 MUST 将该派生值放入未改变的 Phase-1 六元素 JCS 输入的第六个位置：[issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, event_store_operation_family]，且 Event Store 提交证明 MUST 覆盖同一派生值。对于此 H 到 E Profile，MUST NOT 仅使用未绑定工具身份的原始 operation_family。该规则保留 Phase-1 六元素格式及 (producer_actor_ref, idempotency_key) 存储键，并确保不同规范 tool_ref 产生不同哈希前像（因此在 SHA-256 抗碰撞假设下产生密码学上不同的 32 字节 Actor Key）。相同工具与操作的重试 MUST 复用完全相同的派生值。
 
 ## 3. Key 编码、熵 Profile 与历史 16–21 字节迁移边界
 1. 调用方 Key 长度 MUST 为 22–128 字节（含边界；65 字符集 `[A-Za-z0-9._-]` 承载 >=128 比特熵的数学下界为 $\lceil 128 / \log_2(65) \rceil = 22$ 字节；<=21 字节 MUST 拒绝）。

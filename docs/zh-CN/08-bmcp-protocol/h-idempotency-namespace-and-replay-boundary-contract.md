@@ -50,7 +50,7 @@ document_metadata:
 
 # H 幂等命名空间与重放边界合同
 - Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
-- Source revision: 95c0bf5c46b02c67596a6558361aabb2196b45b1
+- Source revision: 53a64c0a2b4f685492ce7d4d7cb45a1858d764a2
 
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
@@ -117,6 +117,8 @@ document_metadata:
 任何裸 Key、payload digest、session ID、attempt ID、principal 展示名称、tool 展示名称或 tenant 展示字符串都不是完整身份。相同裸 Key 若处于不同完整元组下，即属于不同逻辑命名空间，MUST NOT 披露或修改另一元组的回执。
 
 `tool_ref` 是封装在 `authority_ref` 内、由已认证注册表签发的类型化 ToolRef；它 MUST 已经是规范 NFC UTF-8、长度为 1–256 字节、区分大小写、非空、不含控制字符及首尾空白，并符合带版本的 ToolRef 注册表语法且可解析。空值、格式错误、非 NFC、未知、未注册、有歧义或未经认证的引用均须拒绝；不得 trim、大小写折叠、使用别名或替换为展示名称。签名封套绑定精确 `tool_ref` 字节，并在访问 Ledger 前检查当前注册表/Principal 绑定。这是 HIR-01 与 HIR-03 要求的显式 Tool Identity，不是外层元组的第七字段。
+
+**Informative 的 H 到 Event Store 投影（不新增身份字段）：** Phase-1 Event Store 哈希输入已有六个字符串位置，并无专用 tool_ref 位置。为使其 (producer_actor_ref, idempotency_key) 键保留 H authority_ref 中的工具命名空间，同时不改变该六元素契约，已认证网关将精确规范 ToolRef 与稳定操作族标识映射为 event_store_operation_family = "tool-op:v1:" + BASE64URL_NOPAD(UTF8(canonical_tool_ref)) + ":" + BASE64URL_NOPAD(UTF8(canonical_operation_family))。无填充 Base64url 对字节具有单射性；固定版本标签与分隔符使复合值无歧义。该值占用 Phase-1 [issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family] 中现有的 operation_family 位置；网关 MUST 将完全相同的值绑定进提交证明。因此，在其他 Principal/Producer/Scope/Operation/Key 相同的情况下，两个不同的已认证 tool_ref 不可能具有相同的 Actor 哈希前像；在哈希抗碰撞假设下，其 32 字节 SHA-256 输出也应不同。这仅是投影规则：不增加 H 外层元组字段，不改变 Event Store Schema/键形状，也不使本文 Informative 文档成为第二份规范性 SSOT。
 
 ### 3.2 规范元组编码
 
