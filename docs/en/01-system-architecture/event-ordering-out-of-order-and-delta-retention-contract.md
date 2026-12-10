@@ -47,21 +47,21 @@ document_metadata:
   steward: "Owner A (Primary: System Architecture / Release Governance), Owner D, Owner E, Owner G"
 ---
 - Source: [`01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md`](../../../01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
-- Source revision: c44c6e8073fc68ec58a3161cac9a4799e6f4fd76
+- Source revision: e1baf3fffeffd2488cb7b92c0da0e2bc7efd3533
 
 # Per-Source Event Ordering, Out-of-Order Observations, and Delta/Snapshot Retention Contract (`SR19-01` / `DF-01`, `DF-03`)
 
 > **Status**: `Under-Review` / `Unverified` (`Non-Canonical` Pure-Architecture Stage-1 Normative Contract for Issue `#3455` / `SR19-01`)
-> **Authority & Boundaries**: Closes the `DF-01`, `DF-03`, and delta-retention `OPEN` items anchored in `01-system-architecture/data-flows.md` (deferred Stage-2 back-link for zero file collision), aligned with `SR19-02` (`authoritative_forget_fence_generation`) and `SR18-01` (`DF-02`). Strictly binds to canonical invariants `I-09`, `I-15`, `I-16`, `I-20`, `I-23`, and `I-24` plus `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Closes the `DF-01`, `DF-03`, and delta-retention `OPEN` items anchored in `01-system-architecture/data-flows.md` (deferred Stage-2 back-link for zero file collision), aligned with `SR19-02` (`authoritative_forget_fence_generation`) and `SR18-01` (`DF-02`). Strictly binds to canonical invariants `I-09`, `I-15`, `I-16`, `I-17`, `I-20`, `I-23`, and `I-24` plus `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `I-25`.
 
 ## 1. Per-Source Total Ordering and Three-Timestamp Separation (`I-15`)
 
 - **Per-Source Total Order Key**: Within each `source_stream_key`, events are totally ordered solely by `(source_stream_key, source_seq, idempotency_key)`; each source stream advances its own `committed_source_seq`. No cross-source global sequence or timestamp-derived ordering is implied. The key is strictly decoupled from `event_time`, `observed_time`, and `valid_time` so cross-source clock skew cannot perturb commit ordering or temporal validity semantics.
 - **Out-of-Order & Sequence-Gap Recovery State Machine**:
-  - **Replay identity before ordering**: An exact `(source_stream_key, source_seq, idempotency_key)` replay with the same `payload_digest` is an idempotent no-op; the same tuple with a different digest fails closed with `ERR_IDEMPOTENCY_PAYLOAD_CONFLICT` before any cursor or compile side effect.
+  - **Replay identity before ordering**: An exact `(source_stream_key, source_seq, idempotency_key)` replay with the same `payload_digest` is an idempotent no-op; the same tuple with a different digest fails closed with `ERR_IDEMPOTENCY_PAYLOAD_CONFLICT` before any cursor or compile side effect (`I-16`).
   - **`IN_ORDER`**: When `source_seq == committed_source_seq + 1`, immediately advances `committed_source_seq` watermark monotonically.
   - **`GAP_WAIT` / `BOUNDED_LATE_REORDER`**: When `source_seq > committed_source_seq + 1`, enters `GAP_WAIT` and buffers the gap without advancing `committed_source_seq`; if the gap closes within `allowed_lateness_ms [TO_VALIDATE]`, the buffered events are reordered by the total-order key, `committed_source_seq` advances monotonically only through the now-contiguous prefix (never beyond an open gap), and a deterministic compensating compile event is emitted. A previously unseen tuple with `source_seq <= committed_source_seq` is also a late arrival, not permission to rewind the watermark: when it is within the same allowed-lateness window, it MUST emit a deterministic compensating compile event while leaving `committed_source_seq` and `Applied` unchanged. Neither path may silently discard an accepted event.
-  - **`EXCESSIVELY_LATE_SIDE_PATH`**: A gap that remains open beyond `allowed_lateness_ms [TO_VALIDATE]`, or a previously unseen event at/below the committed watermark that arrives outside that window, MUST be durably written to an isolated side-path audit stream and trigger asynchronous recomputation. It MUST NOT be silently dropped and MUST NOT regress `committed_source_seq` or `Applied` cursors (`I-16`).
+  - **`EXCESSIVELY_LATE_SIDE_PATH`**: A gap that remains open beyond `allowed_lateness_ms [TO_VALIDATE]`, or a previously unseen event at/below the committed watermark that arrives outside that window, MUST be durably written to an isolated side-path audit stream and trigger asynchronous recomputation. It MUST NOT be silently dropped and MUST NOT regress `committed_source_seq` or `Applied` cursors (`I-17`).
 
 ## 2. Dual Lower-Bound + Hard Upper-Bound Delta Retention
 
@@ -74,7 +74,7 @@ document_metadata:
 
 | Priority | Trigger Code | Normative Rule |
 |---|---|---|
-| 1 (Highest) | `FORGET_FENCE_CROSSED` | Whenever `client_forget_fence_generation < authoritative_forget_fence_generation` (or `authoritative_forget_fence_generation` is `UNKNOWN`/`UNAVAILABLE` -> `FORGET_FENCE_AUTHORITY_UNKNOWN`), MUST force full snapshot unconditionally, overriding delta retention windows (`I-20`) |
+| 1 (Highest) | `FORGET_FENCE_CROSSED` / `FORGET_FENCE_AUTHORITY_UNKNOWN` | Whenever `client_forget_fence_generation < authoritative_forget_fence_generation` (`FORGET_FENCE_CROSSED`), MUST force full snapshot unconditionally, overriding delta retention windows (`I-20`). When `authoritative_forget_fence_generation` is `UNKNOWN`/`UNAVAILABLE` (`FORGET_FENCE_AUTHORITY_UNKNOWN`), MUST fail closed by denying or deferring delivery: requesting or preparing a full snapshot MUST NOT release its contents until the current applicable `ForgetFence` generation is established and enforced (`I-20`). |
 | 2 | `DELTA_HISTORY_EVICTED` | Requested client cursor precedes the oldest retained delta version |
 | 3 | `DELTA_BYTE_RATIO_EXCEEDED` | Cumulative delta chain size / full snapshot size exceeds `0.75 [TO_VALIDATE]` |
 | 4 | `DELTA_CHAIN_INTEGRITY_GAP` | Sequence gap or checksum mismatch detected along the delta chain |
@@ -84,6 +84,6 @@ document_metadata:
 1. **`GATE-SR19-01-01`**: Under gap-opening out-of-order events, previously unseen late events at/below the committed watermark, beyond-window events, duplicate replays, and conflicting-digest injection (`ERR_IDEMPOTENCY_PAYLOAD_CONFLICT`), `committed_source_seq` and `Applied` never regress; each accepted event is reordered/compensated or durably side-pathed, with zero silent drops.
 2. **`GATE-SR19-01-02`**: Cross-source clock drift (`±5 min`) has zero effect on per-source total order or `valid_time` semantics (`I-15`).
 3. **`GATE-SR19-01-03`**: Boundary pruning regression verifies `AND` lower bound (`127` vs `128 [TO_VALIDATE]` versions), `OR` hard upper bound (`168h [TO_VALIDATE]` cap), and missing-snapshot fail-closed behavior with retained deltas plus bounded admission/backpressure.
-4. **`GATE-SR19-01-04`**: After `ForgetFence` advancement (or `UNKNOWN`/`UNAVAILABLE` fence authority), stale client cursors return `FALLBACK_FULL_SNAPSHOT(FORGET_FENCE_CROSSED)` / `FORGET_FENCE_AUTHORITY_UNKNOWN` 100% of the time.
+4. **`GATE-SR19-01-04`**: After `ForgetFence` advancement, stale client cursors return `FALLBACK_FULL_SNAPSHOT(FORGET_FENCE_CROSSED)` 100% of the time; when `authoritative_forget_fence_generation` is `UNKNOWN`/`UNAVAILABLE`, requests fail closed with `FORGET_FENCE_AUTHORITY_UNKNOWN` (denying/deferring snapshot content release until the current applicable fence is established and enforced) 100% of the time.
 5. **`GATE-SR19-01-05`**: Delta byte ratio `> 0.75 [TO_VALIDATE]` and integrity-gap injections deterministically fall back to full snapshot.
 6. **`GATE-SR19-01-06`**: `docs/en/` and `docs/zh-CN/` mirrors satisfy `I-23` same-change-set bilingual coverage and `I-24` semantic/stable-identifier/decision-status/source-revision parity, plus anchor integrity checks (`GOV-DOC-001`/`GOV-DOC-002`).
