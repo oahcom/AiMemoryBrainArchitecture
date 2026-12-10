@@ -35,9 +35,6 @@ document_metadata:
     canonical_scope_id: "ai-development/AID-2027-124-session-evidence"
     canonical_scope_keywords:
       - session-evidence
-      - pr-3402
-      - issue-3378
-      - memory-runtime
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -46,26 +43,15 @@ document_metadata:
     zh-CN: null
 ---
 # Session Evidence
-
 ## Work item
-
 AID-2027-124 — PR #3402 (Tracks #3378; canonical Session Evidence umbrella #1869) for `05-memory-runtime`: fence-aware retrieval completeness, RRF score-safe early stop, hedged fan-out, and untrusted query rewrite sandbox closing `MR-OPEN-02/03/04`.
-
 ## Session role / use case
-
 AI-assisted authoring of the standalone Draft / Candidate architecture specification (EN source + EN/ZH mirrors), atomic AID-2027-124 claim registration, local validator execution, and PR #3402 metadata binding. Does not claim independent review, Owner approval, or remote CI completion.
-
 ## Session identity
-
 implementing_ai_session: 4f8a2c1d-7b3e-4a91-9c52-8e1d6f3a0b47
-
 ## Actual AI input
-
 Captured verbatim in `14-ai-development/work-items/AID-2027-124/prompt-v1.md` (SHA-256 `a0167252985532bb4ed984c832ed8d0d5e6144beff80ceea1c66692257f4240e`, 1022 bytes, blob `28c0cbdbf8b072f8df186a515c72f5f5288d4967`).
-
 ## AI-visible output
-
-- Base branch: `release/2026-12-10` at `base_commit_sha` `02bf5297dc20f1aa3518d8e0979ee76b69497e4e`.
-- Root specification blob SHA: `43196be8e1df99858a8650e8dd44078796cd9db5` (`05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md`, mirrored 1:1:1 under `docs/en/` and `docs/zh-CN/`).
-- Atomic claim `AID-2027-124` registered on A/B claim authorities bound to Issue #3378 and PR #3402; canonical Session Evidence maps to pre-policy `05-memory-runtime` umbrella issue `#1869` (`LEGACY_UNDECLARED`) per PR #3169 precedent while PR #3402 tracks `#3378`.
-- No `crates/**`, `14-ai-development/work-items/INDEX.md`, or `#3046`/`#3245`/`#3357`-locked files modified. Remote CI and independent reviews are not claimed as passed here.
+- Base: `release/2026-12-10` @ `base_commit_sha` `02bf5297dc20f1aa3518d8e0979ee76b69497e4e`; root spec blob SHA `43196be8e1df99858a8650e8dd44078796cd9db5`.
+- Claim: `AID-2027-124` registered on A/B authorities for PR #3402 (`Tracks #3378.`; canonical Session Evidence umbrella `#1869` `LEGACY_UNDECLARED`).
+- Scope: 6 files only; zero `crates/**`, `INDEX.md`, or `#3046`/`#3245`/`#3357` edits; no remote CI pass or review approval claimed.
