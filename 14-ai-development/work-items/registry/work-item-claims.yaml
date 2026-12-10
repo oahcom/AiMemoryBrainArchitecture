@@ -12504,7 +12504,7 @@ claims:
 - work_item_id: AID-2027-411
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: null
+  pull_request: 3835
   owner_work_item: AID-2027-411
   claimed_at: '2026-12-10T10:42:58Z'
   updated_at: '2026-12-10T10:42:58Z'
