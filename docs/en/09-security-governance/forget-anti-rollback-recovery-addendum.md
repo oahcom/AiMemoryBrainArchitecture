@@ -49,6 +49,8 @@ document_metadata:
 
 # Forget Anti-Rollback Recovery Addendum
 
+- Source revision: c2e09c64712696cd7fab5039d199a3e0300e356f
+
 This document is an informative companion to the canonical Forget, Retention, Backup and Physical Erasure Policy. It records the anti-rollback witness, three-tier assurance alignment (`AR-T1` / `AR-T2` / `AR-T3`), `RESTORE_FENCED` / Audit-Before-Unseal Break-Glass governance, and restore-verification requirements proposed for `#1125` / `#1872` / `#3329` / `#3380` Pure-Arch convergence. It does not replace the canonical policy, add any new architecture invariant beyond the 24 canonical invariants (`I-01`–`I-24`), or establish Owner approval, implementation, or runtime conformance.
 
 ## Phase 3.6 — D Fence authority, target granularity and Storage projection
