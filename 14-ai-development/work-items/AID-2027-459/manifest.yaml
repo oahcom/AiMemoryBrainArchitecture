@@ -3,7 +3,7 @@ title: "Procedural Memory vs Skill Isolation and Stage I Outcome Correspondence 
 class: DOC
 risk: R1
 risk_rationale: "Stage 1 pure-architecture specification for Issue #3764 (CM19-04); strictly 6 exclusive new files, zero baseline or crates/** edits."
-status: IN_PROGRESS
+status: CLAIMED
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
