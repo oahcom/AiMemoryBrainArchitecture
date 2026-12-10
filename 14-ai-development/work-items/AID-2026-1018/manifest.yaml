@@ -9,7 +9,7 @@ risk_rationale: >-
   14-ai-development/work-items/AID-2026-1018/ (6 files total, 0-overlap scope).
   Zero changes to crates/**, *.rs, Cargo.*, or 14-ai-development/work-items/INDEX.md.
 status: IMPLEMENTED
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
