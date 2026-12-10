@@ -63,12 +63,11 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-924/prompt-v1.md` (SHA-256 `48b55c35797a7597de7cf372458d5cade621f5df67b41538c4adc8549b7d512b`, 930 bytes).
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-924/prompt-v1.md` (SHA-256 `3bbf566ce586f09fac8b61e719ff0fac25953cc7df6bff707ff36669bda37744`, 881 bytes).
 
 ## AI-visible output
 
-- Aligned PR `#3877` branch `docs/issue-3765-cm19-05-reconciliation-saga-cvi` against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 4 non-overlapping delivered path(s):
-- `06-memory-context/context-reconciliation.md`
+- Aligned PR `#3877` branch `docs/issue-3765-cm19-05-reconciliation-saga-cvi` against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 3 non-overlapping delivered path(s):
 - `06-memory-context/context-version-immutability-decision.md`
 - `docs/en/06-memory-context/context-version-immutability-decision.md`
 - `docs/zh-CN/06-memory-context/context-version-immutability-decision.md`
@@ -77,7 +76,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## Verification boundary
 
-This Work Item covers the 4 PR path(s) and the 3 `AID-2027-924` Work Item files (7 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 3 PR path(s) and the 3 `AID-2027-924` Work Item files (6 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 

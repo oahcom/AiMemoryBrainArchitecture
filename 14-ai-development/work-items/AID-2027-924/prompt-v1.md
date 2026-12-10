@@ -1,7 +1,6 @@
 Track CN2 Work Item backfill and compliance closure for PR #3877 (Issue #3765, umbrella #1870) on oahcom/AiMemoryBrainArchitecture targeting release/2026-12-11:
 
-1. Preserve all non-overlapping changes across 4 path(s):
-   - 06-memory-context/context-reconciliation.md
+1. Preserve all non-overlapping changes across 3 path(s):
    - 06-memory-context/context-version-immutability-decision.md
    - docs/en/06-memory-context/context-version-immutability-decision.md
    - docs/zh-CN/06-memory-context/context-version-immutability-decision.md

@@ -17,7 +17,6 @@ base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 scope:
   objective: 'Deliver PR #3877 (docs(memory-context): CM19-05 context reconciliation saga, 11-class drift matrix, G-CON-01..07 & CVI-01..08 contract (Closes #3765)) with 1-to-1 Work Item AID-2027-924 traceability.'
   in_scope:
-    - 06-memory-context/context-reconciliation.md
     - 06-memory-context/context-version-immutability-decision.md
     - docs/en/06-memory-context/context-version-immutability-decision.md
     - docs/zh-CN/06-memory-context/context-version-immutability-decision.md
@@ -36,8 +35,6 @@ evidence:
   session: 14-ai-development/work-items/AID-2027-924/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - path: 06-memory-context/context-reconciliation.md
-    relationship: design
   - path: 06-memory-context/context-version-immutability-decision.md
     relationship: design
   - path: docs/en/06-memory-context/context-version-immutability-decision.md
@@ -54,7 +51,6 @@ implementation:
   status: IMPLEMENTED
   summary: 'docs(memory-context): CM19-05 context reconciliation saga, 11-class drift matrix, G-CON-01..07 & CVI-01..08 contract (Closes #3765) plus 1-to-1 AID-2027-924 Work Item bundle.'
   files_changed:
-    - 06-memory-context/context-reconciliation.md
     - 06-memory-context/context-version-immutability-decision.md
     - docs/en/06-memory-context/context-version-immutability-decision.md
     - docs/zh-CN/06-memory-context/context-version-immutability-decision.md
@@ -73,15 +69,15 @@ session_evidence:
       - '#1870'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-924/prompt-v1.md
-    executed_prompt_sha256: 48b55c35797a7597de7cf372458d5cade621f5df67b41538c4adc8549b7d512b
-    executed_prompt_bytes: 930
+    executed_prompt_sha256: 3bbf566ce586f09fac8b61e719ff0fac25953cc7df6bff707ff36669bda37744
+    executed_prompt_bytes: 881
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-924/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-924/prompt-v1.md
-prompt_sha256: 48b55c35797a7597de7cf372458d5cade621f5df67b41538c4adc8549b7d512b
-prompt_bytes: 930
-prompt_file_blob_sha: 7e26b04321a99173a26a31aa33969b2c68fb7ff8
+prompt_sha256: 3bbf566ce586f09fac8b61e719ff0fac25953cc7df6bff707ff36669bda37744
+prompt_bytes: 881
+prompt_file_blob_sha: 1f5c6d3c9fb48dae084def59aa7d7cfd14edee8a
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
