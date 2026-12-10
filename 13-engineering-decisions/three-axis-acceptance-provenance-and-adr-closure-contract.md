@@ -33,7 +33,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: Candidate
     canonical_scope: "Layer-12 three-axis acceptance truth table, provenance envelope, and ADR closure ledger"
     canonical_scope_id: "testing-acceptance/three-axis-provenance-adr-closure"
     canonical_scope_keywords:

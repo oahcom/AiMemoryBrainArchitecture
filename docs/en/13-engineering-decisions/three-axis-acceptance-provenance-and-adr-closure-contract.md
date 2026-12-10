@@ -48,7 +48,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md](../../../13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md)
-- Source revision: 8701e20b2021f11d2788e2018679c2ef2c5c0676
+- Source revision: b54a10f50e60f2d3bbeb1bd9e06c6c6656b59083
 
 - Contract ID: GOV-ACC-001 (tracks Issue `#3428` / `PG4-06`)
 - Status: **NORMATIVE — ZERO-COLLISION STAGE-1 CONTRACT**

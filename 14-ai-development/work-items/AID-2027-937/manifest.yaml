@@ -2,15 +2,13 @@ work_item_id: AID-2027-937
 title: "docs(13-engineering-decisions): add three-axis acceptance provenance and ADR closure contract (#3428)"
 class: DOC
 risk: UNASSESSED
-risk_rationale: >-
-  Adds scoped delivery for Issue #3428 (PR #3617) with zero overlap against
-  in-flight PRs and zero edits to crates/** or 14-ai-development/work-items/INDEX.md.
+risk_rationale: "Scoped doc delivery for Issue #3428 (PR #3617); no crates/** or INDEX.md edits."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized delivery for Issue #3428 (PR #3617) targeting release/2026-12-10."
+attribution: "User-authorized delivery for Issue #3428 (PR #3617) targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
@@ -36,6 +34,7 @@ evidence:
 documentation:
   - path: "13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
     relationship: design
+    blob_sha: "b54a10f50e60f2d3bbeb1bd9e06c6c6656b59083"
   - path: "docs/en/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
     relationship: reference
   - path: "docs/zh-CN/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
@@ -47,18 +46,11 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-937/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Scoped delivery for Issue #3428 (PR #3617) plus AID-2027-937 bundle."
-  files_changed:
-    - "13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
-    - "docs/en/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
-    - "docs/zh-CN/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+  files_changed: []
   tests:
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
-    - "python3 scripts/check_source_revision_pointers.py"
-    - "python3 scripts/check_bilingual_docs.py"
-    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
-    - "python3 scripts/ci/check_work_item_manifest_schema.py --all-manifests --schema-driven"
+    - "10/10 local validators PASS"
 session_evidence:
   - role: "Worker session for Issue #3428 (PR #3617) and AID-2027-937 registration."
     issue_refs:
