@@ -50,7 +50,7 @@ document_metadata:
 # BMCP Version Publication, `CANONICAL_CURRENT` Declaration, and `1.2.17` Validator Parity Contract (`PG6-01`)
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md)
-- Source revision: 7f3c51899ecd19ad8666f79e1e98d7f7016ec8d3
+- Source revision: 80b0f0e2a9bb98fe4c94cebc2f40935774470a67
 - Chinese counterpart: [BMCP 版本发布、CANONICAL_CURRENT 唯一宣告与 1.2.17 校验器对齐契约](../../zh-CN/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3628` / `PG6-01`; Primary Owner `Owner H`, cross-layer co-signers `Owner A, C, D, G, I`; binds to `I-16`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`; touches **zero** files under `crates/**`).
 
@@ -77,26 +77,30 @@ document_metadata:
 | Field | Type / Value Constraint | Normative Requirement |
 |---|---|---|
 | `protocol_version` | Strict SemVer string (`MAJOR.MINOR.PATCH`) | Axis-qualified on `schema_artifact_revision`; sole Phase-1 baseline artifact revision is `"1.2.17"` (aligned with `C-DEC-008` / `OWNER_RULING_20261202#16`); lexicographic ordering is forbidden. |
-| `lifecycle_state` | Closed enum (`6` states) | Strict linear state machine: `DRAFT_UNBOUND -> CANDIDATE_FROZEN -> CANONICAL_CURRENT -> SUPERSEDED -> OBSOLETE \| RESCINDED`. |
+| `lifecycle_state` | Closed enum (`6` publication-governance states) | Publication-governance view (`DRAFT_UNBOUND`, `CANDIDATE_FROZEN`, `CANONICAL_CURRENT`, `SUPERSEDED`, `OBSOLETE`, `RESCINDED`); MUST NOT merge or override the six distinct runtime lifecycle states in `version-lifecycle-state-machine.md` §2 (`Candidate`, `Phase 1 Baseline`, `Canonical Current`, `Deprecated`, `Superseded`, `Archived`). |
 | `supersedes_version` | `SemVer \| null` | Linear predecessor pointer; MUST form a single acyclic chain with zero branching or multi-head supersession. |
 | `superseded_by_version` | `SemVer \| null` | Linear successor pointer; MUST be reciprocal with the successor's `supersedes_version` once transitioned to `SUPERSEDED`. |
 | `compatibility_mode` | `BACKWARD_TRANSITIVE \| FULL_TRANSITIVE` | Only transitive compatibility modes are permitted; `NONE` is explicitly forbidden (fail-closed). |
-| `grace_window_days` | Positive integer | `90 [TO_VALIDATE]` (`I-22`); governs bounded transition window before `SUPERSEDED` retirement enforcement. |
-| `phase_leakage_guard_hash` | Lowercase SHA-256 hex (`64` chars) | Cryptographic digest over the canonical Phase-1 `1.2.17` schema pointer set and Phase-2 (`1.3.0+`) reserved-field deny-list; blocks any Phase-2 reserved field from leaking into Phase-1 `1.2.17` specifications or schemas. |
+| `grace_window_days` | Positive integer | `90 [TO_VALIDATE]` (`I-22`); governs the bounded compatibility window while the version holds runtime `Deprecated` state before transitioning to runtime `Superseded`. |
+| `phase_leakage_guard_hash` | Lowercase SHA-256 hex (`64` chars) | Deterministic SHA-256 digest over a UTF-8 **RFC 8785 (JCS)** canonical JSON payload `{"phase1_schema_pointers":[...],"phase2_reserved_field_denylist":[...]}` (sorted unique POSIX relative paths with blob SHA-256 and sorted Phase-2 `1.3.0+` reserved JSON Pointer/field tokens); blocks any Phase-2 reserved field from leaking into Phase-1 `1.2.17` specs or schemas. |
 
 ### 2.2 State-Machine Rules and Projection onto Runtime Lifecycle
 
-- **Allowed Forward Transitions Only**: `DRAFT_UNBOUND -> CANDIDATE_FROZEN -> CANONICAL_CURRENT -> SUPERSEDED -> OBSOLETE` and `SUPERSEDED -> RESCINDED` (or emergency revocation from `CANONICAL_CURRENT` via explicit dual-signed supersession/rescission record with zero in-flight proof per `version-lifecycle-state-machine.md` §3). Self-loops, backward transitions, implicit promotion by SemVer ordering, and forked supersession chains MUST fail closed with `ERR_BMCP_VER_SUPERSESSION_CHAIN_BROKEN`.
-- **Projection onto `version-lifecycle-state-machine.md` & `version-release-policy.yaml`**:
+- **Strict Separation from Runtime Lifecycle**: The 6-state `PG6-01` publication-contract enum is a publication-governance projection only; it MUST NOT conflate distinct runtime states in `version-lifecycle-state-machine.md` §2–§4 (`Candidate` vs `Phase 1 Baseline`, `Deprecated` vs `Superseded`, `Superseded` vs `Archived`) and preserves the legality of `Phase 1 Baseline = 1.2.17` coexisting with `Canonical Current = NOT_DECLARED`.
+- **Mandatory Transition Preconditions (`version-lifecycle-state-machine.md` §3, 8 Allowed / 28 Forbidden, Default-Deny)**:
+  - **Normal Supersession (`Canonical Current -> Deprecated -> Superseded`)**: Normal supersession MUST NOT bypass runtime `Deprecated`. Entering `Deprecated` requires a dual-signed `Owner H + Owner A` deprecation notice with compatibility-window cutoff (`grace_window_days`). Entering `Superseded` from `Deprecated` requires: (1) active **Admission Close Fence**, (2) formal closure of the compatibility window, (3) **post-fence zero-in-flight proof** while the fence remains continuously active, and (4) complete `Owner H + Owner A` `supersession_records[]`.
+  - **Emergency Direct Supersession (`Canonical Current -> Superseded`)**: Permitted ONLY under emergency supersession when ALL THREE proofs are simultaneously valid at commit time alongside formal `Owner H + Owner A` `supersession_records[]`: (1) active **Admission Close Fence** on the prior version, (2) **post-fence zero-in-flight proof** while the fence stays continuously active, and (3) **compatibility-window close proof** (written ruling that no window was opened and it is closed, or closure resolution with effective timestamp if previously opened). If any in-flight request exists, the version MUST enter `Deprecated` to drain first.
+  - **Fail-Closed Disallowed Transitions**: Self-loops, backward transitions, implicit promotion by SemVer ordering, bypassing `Deprecated` on normal supersession, re-activating `Archived`, and forked supersession chains MUST fail closed with `ERR_BMCP_VER_SUPERSESSION_CHAIN_BROKEN`.
+- **Non-Collapsing Mapping onto `version-lifecycle-state-machine.md` & `version-release-policy.yaml`**:
 
-| Publication Contract State (`PG6-01`) | Runtime Lifecycle Projection (`version-lifecycle-state-machine.md`) | Existing Registry Slot/Status (`version-release-policy.yaml`) |
+| Publication Contract State (`PG6-01`) | Distinct Runtime Lifecycle State(s) (`version-lifecycle-state-machine.md` §2) | Existing Registry Slot/Status (`version-release-policy.yaml`) & Boundary |
 |---|---|---|
-| `DRAFT_UNBOUND` | `Candidate` (unfrozen draft) | `CANDIDATE` (not yet frozen) |
-| `CANDIDATE_FROZEN` | `Candidate` / `Phase 1 Baseline` (`1.2.17` frozen baseline before global promotion) | `CANDIDATE` or `phase1_baseline_declaration = DECIDED` (`canonical_current_declaration = NOT_DECLARED`) |
-| `CANONICAL_CURRENT` | `Canonical Current` (globally unique active recommendation) | `canonical_current_declaration` (requires formal `Owner H + Owner A` activation) |
-| `SUPERSEDED` | `Deprecated` (during `grace_window_days`) -> `Superseded` (post-window) | `SUPERSEDED` (requires explicit `supersession_records[]` entry) |
-| `OBSOLETE` | `Archived` (read-only historical audit/replay) | `ARCHIVED` |
-| `RESCINDED` | `Archived` / revoked terminal disposition (blocked for new execution) | `ARCHIVED` with explicit rescission evidence reference |
+| `DRAFT_UNBOUND` | `Candidate` (unfrozen draft) | `CANDIDATE` (not yet frozen; cannot serve production traffic) |
+| `CANDIDATE_FROZEN` | Distinct runtime states: frozen `Candidate` **OR** `Phase 1 Baseline` (never conflated; `Phase 1 Baseline` is NOT `Canonical Current`) | `CANDIDATE` (frozen candidate) or `phase1_baseline_declaration = DECIDED` with `canonical_current_declaration = NOT_DECLARED` |
+| `CANONICAL_CURRENT` | `Canonical Current` (globally unique active recommendation; `NOT_DECLARED` remains valid prior to activation) | `canonical_current_declaration` (requires formal `Owner H + Owner A` dual-signed activation) |
+| `SUPERSEDED` | `Superseded` **only** (during `grace_window_days` the runtime state remains distinct `Deprecated`; normal path MUST traverse `Deprecated -> Superseded`, emergency direct path requires all 3 proofs above) | `SUPERSEDED` (requires explicit `supersession_records[]` entry; never inferred from SemVer) |
+| `OBSOLETE` | `Archived` (read-only historical audit/replay terminal state; entered only from `Superseded`) | `ARCHIVED` (audit/offline integrity checks ready; non-reactivatable) |
+| `RESCINDED` | `Archived` with revoked terminal disposition (entered only after `Superseded` / emergency fence & rescission ruling; blocked for new execution) | `ARCHIVED` with explicit `Owner H + Owner A` rescission evidence reference |
 
 ## 3. `CanonicalCurrentVersionDeclarationGateV1`
 
@@ -107,7 +111,7 @@ document_metadata:
 | `version_axis` | Fixed literal `"schema_artifact_revision"` | Explicitly binds the canonical-current declaration to the `schema_artifact_revision` axis per `protocol-index.md` (`C-b`), preserving wire-family `schema_version = "1.3.0"` as a separate axis; unqualified declarations fail closed with `ERR_BMCP_VER_CANONICAL_NOT_DECLARED`. |
 | `canonical_current_version` | Axis-qualified SemVer string (`schema_artifact_revision`) | Globally, **exactly one (`== 1`)** `schema_artifact_revision` MAY hold `lifecycle_state == CANONICAL_CURRENT` once formally declared (sole Phase-1 eligible baseline: `"1.2.17"`, while repository status remains `NOT_DECLARED` until dual-signed activation). Zero declared on an enforced canonical-current gate triggers `ERR_BMCP_VER_CANONICAL_NOT_DECLARED`; `>= 2` triggers `ERR_BMCP_VER_DUAL_CANONICAL_CONFLICT`. |
 | `dual_signoff` | Structured signature tuple | Mandatory distinct `Owner H + Owner A` dual sign-off, accompanied by a cross-layer co-sign summary from `Owner C, D, G, I`. |
-| `validator_parity_ref` | Immutable digest / evidence URI | Points to the verified `100%` `1.2.17` validator parity proof artifact (`validator_coverage_ratio == 1.0`). |
+| `validator_parity_ref` | Immutable digest (`sha256`) + evidence URI | Points to an immutable Stage-2 coverage manifest recording `denominator_rule_count`, `verified_rule_count`, per-rule IDs, negative fixture bindings, and reproducible `validator_coverage_ratio == 1.0`. |
 | `zero_open_divergence_certified` | Boolean (`true` required) | MUST be `true`; any unresolved `PROSE_VERSION_DRIFT` or `CONDITIONAL_FIELD_NAME_SPLIT` blocks publication with `ERR_BMCP_VER_SCHEMA_DIVERGENCE_OPEN`. |
 | `bilingual_mirror_sync_certified` | Boolean (`true` required) | MUST be `true`; `docs/en/` and `docs/zh-CN/` mirrors MUST match the canonical root specification section-by-section, field-by-field, error-code-by-error-code, and gate-by-gate (`I-23` / `I-24`). |
 
@@ -122,7 +126,7 @@ document_metadata:
 
 | Field | Type / Value Constraint | Normative Requirement |
 |---|---|---|
-| `validator_coverage_ratio` | Float (`== 1.0`) | Strictly `1.0` (`100%` coverage of `1.2.17` normative schema pointers, non-empty constraints, and negative regression fixtures). Any gap triggers `ERR_BMCP_VER_VALIDATOR_PARITY_GAP`. |
+| `validator_coverage_ratio` | Float (`== 1.0`) | Strictly `verified_rule_count / denominator_rule_count == 1.0`, measured against an immutable Stage-2 coverage manifest enumerating all `1.2.17` normative schema pointers, `schema-nonempty-audit.md` non-empty constraints (`325` measured baseline constraints), and mandatory negative regression fixtures (e.g., `neg_i_snapshot_legacy_inventory_alias.json`). Any gap triggers `ERR_BMCP_VER_VALIDATOR_PARITY_GAP`. |
 | `legacy_validator_fallback_policy` | `"FORBID_FAIL_CLOSED"` | Explicitly forbids silent downgrade or fallback to `1.2.15` (or any prior) validator when `1.2.17` rules are absent or indeterminate. |
 | `divergence_categories` | Closed set of categories | MUST track and adjudicate `PROSE_VERSION_DRIFT` (e.g., `1.2.15` vs `1.2.17` prose mismatch) and `CONDITIONAL_FIELD_NAME_SPLIT` (`I`-branch conditional field naming split). |
 | `ci_index_consistency_mode` | `"REQUIRED_BLOCKING"` | Protocol index consistency (`08-bmcp-protocol/scripts/check_protocol_index.py`, `check_version_release_policy.py`, and Stage-2 contract-manifest path/version parity) MUST run as a blocking CI gate. |
