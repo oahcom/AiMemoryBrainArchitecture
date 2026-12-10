@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "EN mirror pinned to canonical root blob SHA bfaffdca381170cfe9868e1bbc3609db978837f5 for Issue #3151 (AID-2027-216)."
+      last_verification_note: "EN mirror pinned to canonical root blob SHA e7252a68e4cafa79ccd54d6ff7cf00c6a9a67417 for Issue #3151 (AID-2027-216)."
     usage_status: Active
     modification_status: New
     supersession:
@@ -53,7 +53,7 @@ document_metadata:
 - Document ID: ARCH-MFV-001
 - Status: Under-Review / Derived English Mirror
 - Source: [Normative source specification](../../../01-system-architecture/model-first-metamodel-and-dst-verification-contract.md)
-- Source revision: bfaffdca381170cfe9868e1bbc3609db978837f5
+- Source revision: e7252a68e4cafa79ccd54d6ff7cf00c6a9a67417
 - Chinese counterpart: [Model-First 元模型、锁定不变量验证与 SQLite WAL 确定性仿真契约](../../zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md)
 - Related Issue: #3151 (Parent Umbrella: #1865; Related: #3141, #3147, #2620)
 - Invariant Boundary: Strictly preserves existing 24 system invariants (I-01 through I-24) with zero new top-level invariants beyond I-01..I-24.
@@ -93,3 +93,8 @@ document_metadata:
 3. Gate 3 (Anti-Tautology): PRs touching verification-scoped code MUST pass incremental `cargo-mutants --in-diff` mutation testing to block surviving mutants and tautological checks.
 4. Gate 4 (Static AST and Heterogeneous Critic): Static AST checks MUST reject empty assertions, `assume`/`admit` escapes, and weakened contracts, paired with an independent heterogeneous model family Critic audit classifying checks as `sound`, `vacuous`, or `dead_check`.
 5. Gate 5 (Dual-Tier Seed Budget and Cross-Check): PR gating MUST run golden-seed fast suites while nightly runs MAY execute high-budget randomized seed stress sweeps and dual-verifier backend cross-checks.
+## 6. Governance/Acceptance Coverage and Follow-Up Engineering Handoff Boundary
+
+1. Governance and Acceptance Domain Coverage (Issue #3151 AC 1): This contract establishes the normative Model-First (FINOS CALM, LikeC4, Alloy 6, Quint, Quint Connect, and SQLite WAL DST) upgrade roadmap and the five anti-cheating CI hard gates on behalf of `00-governance` (authority, invariant-lock, and `CODEOWNERS` policy) and `12-testing-and-acceptance` (bidirectional trace validation, fault-injection DST, and negative broken-fixture gates). Cross-reference updates to existing shared index or policy files in `00-governance/` and `12-testing-and-acceptance/` MUST be reconciled in a dedicated follow-up documentation PR once in-flight PR locks clear.
+2. Quint Specifications and `spec/invariants_manifest.toml` Engineering Handoff Boundary (Issue #3151 AC 2): Initial locked-invariant Quint specifications (`.qnt`) and `spec/invariants_manifest.toml` entries MUST cover Forget anti-rollback, Evidence asynchronous withdrawal, and Delivery state machine transitions under the locked whitelist schema defined in Sections 3 and 5.
+3. Pure-Arch vs. Engineering Boundary: This Pure-Arch PR delivers the normative specification only and MUST NOT add executable `.qnt` models, `spec/invariants_manifest.toml`, `calm` schema artifacts, Rust DST harnesses (`orbitinghail/sqlite-plugin` + `tokio-rs/turmoil`), or `.github/workflows/**` CI gates; all executable artifacts MUST be delivered by dedicated follow-up engineering PR(s) bound to this contract.

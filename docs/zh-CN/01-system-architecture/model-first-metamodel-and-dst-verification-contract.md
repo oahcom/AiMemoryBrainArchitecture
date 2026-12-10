@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "中文镜像精确锚定正本 Git blob SHA bfaffdca381170cfe9868e1bbc3609db978837f5，对应 Issue #3151 (AID-2027-216)。"
+      last_verification_note: "中文镜像精确锚定正本 Git blob SHA e7252a68e4cafa79ccd54d6ff7cf00c6a9a67417，对应 Issue #3151 (AID-2027-216)。"
     usage_status: Active
     modification_status: New
     supersession:
@@ -53,7 +53,7 @@ document_metadata:
 - 文档编号：ARCH-MFV-001
 - 状态：Under-Review / 中文语义对等镜像
 - 源规范：[规范性原文](../../../01-system-architecture/model-first-metamodel-and-dst-verification-contract.md)
-- 源版本: bfaffdca381170cfe9868e1bbc3609db978837f5
+- 源版本: e7252a68e4cafa79ccd54d6ff7cf00c6a9a67417
 - 英文镜像：[Model-First Metamodel, Locked-Invariant Verification, and SQLite WAL DST Contract](../../en/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md)
 - 关联 Issue：#3151（上级伞单：#1865；强关联：#3141, #3147, #2620）
 - 不变量边界：严格保持既有 24 条系统不变量（I-01 至 I-24），严禁在 I-01..I-24 之外新增顶层不变量。
@@ -93,3 +93,8 @@ document_metadata:
 3. 门禁 3（反同义反复）：触及验证作用域代码的 PR 必须 (MUST) 通过增量 `cargo-mutants --in-diff` 变异测试，拦截幸存变异体与同义反复检查。
 4. 门禁 4（静态 AST 与异构 Critic）：静态 AST 检查必须 (MUST) 拦截空壳断言、`assume`/`admit` 逃逸与契约弱化，并配合独立异构模型家族 Critic 审计将检查项分类为 `sound`、`vacuous` 或 `dead_check`。
 5. 门禁 5（双层种子预算与交叉校验）：PR 门禁必须 (MUST) 运行黄金种子快测套件，而夜间任务可以 (MAY) 执行大预算随机种子压测与双检验后端交叉校验。
+## 6. 治理与验收域契约覆盖及后续工程 PR 承接边界
+
+1. 治理与验收域契约覆盖（Issue #3151 AC 1）：本契约代表 `00-governance`（治理权威、不变量锁定与 `CODEOWNERS` 策略）与 `12-testing-and-acceptance`（双向轨迹验证、故障注入 DST 与负向 Broken Fixture 门禁）确立 Model-First（FINOS CALM、LikeC4、Alloy 6、Quint、Quint Connect 与 SQLite WAL DST）升级路线及五道反作弊 CI 硬门禁规范。既有 `00-governance/` 与 `12-testing-and-acceptance/` 共享索引或策略文件的交叉引用更新必须 (MUST) 在在途 PR 锁释放后由独立后续文档 PR 完成对账。
+2. Quint 规约与 `spec/invariants_manifest.toml` 工程承接边界（Issue #3151 AC 2）：首批锁定不变量 Quint 规约（`.qnt`）与 `spec/invariants_manifest.toml` 条目必须 (MUST) 按第 3 节与第 5 节定义的锁定白名单结构覆盖 Forget 防回滚、Evidence 异步撤回与投递状态机迁移。
+3. 纯架构与工程实现边界：本纯架构 PR 仅交付规范性契约，严禁 (MUST NOT) 新增可执行 `.qnt` 模型、`spec/invariants_manifest.toml`、`calm` schema 产物、Rust DST 仿真台（`orbitinghail/sqlite-plugin` + `tokio-rs/turmoil`）或 `.github/workflows/**` CI 门禁；所有可执行工程产物必须 (MUST) 由绑定本契约的独立后续工程 PR 承接交付。

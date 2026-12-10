@@ -69,7 +69,7 @@ The exact task prompt snapshot is archived verbatim in `14-ai-development/work-i
 ## AI-visible output
 
 - Authored `00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md` (Git blob SHA `862952e48a1b43e9948cfe572a9a911a680e4844`) with 1:1:1 EN and ZH mirrors pinned via `Source revision` / `源版本` for Issue `#3113`.
-- Authored `01-system-architecture/model-first-metamodel-and-dst-verification-contract.md` (Git blob SHA `bfaffdca381170cfe9868e1bbc3609db978837f5`) with 1:1:1 EN and ZH mirrors pinned via `Source revision` / `源版本` for Issue `#3151`.
+- Authored `01-system-architecture/model-first-metamodel-and-dst-verification-contract.md` (Git blob SHA `e7252a68e4cafa79ccd54d6ff7cf00c6a9a67417`) with 1:1:1 EN and ZH mirrors pinned via `Source revision` / `源版本` for Issue `#3151`.
 - Created the `AID-2027-216` Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) bound 1-to-1 to PR `#3743`.
 - Verified zero file collisions across all live `OPEN` PRs, zero `crates/**` modifications, and zero top-level invariants beyond `I-01..I-24`.
 
