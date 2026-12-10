@@ -48,7 +48,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md](../../../00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md)
-- Source revision: 94a2fa95e8dd985c4282ad3e89c7b138a761abde
+- Source revision: 0faa94b52c22d2857f1fb40d1c68d3a8805a1e19
 
 - 契约编号：GOV-APR-001（对应 Issue `#3423` / `PG4-01`）
 - 状态：**规范性——零碰撞第一阶段契约**（`canonical_status: Non-Canonical`，待第二阶段负责人批准）
@@ -57,49 +57,48 @@ document_metadata:
 
 ## 1. DM-14 排除诚实性治理
 
-`00-governance/document-scope-registry.yaml` 中 `excluded` 下的每一条记录 MUST 使用封闭五值 `exclusion_category` 枚举声明有界、可审计的排除理由：
+对齐 `00-governance/document-scope-registry.yaml`，`excluded` MUST 仅限 `kind: not-documentation` 路径（如 `.ai`、`.github`、`crates`、`scripts`、`tests`、`tools`）；架构文档或 `not-yet-migrated` 目录 MUST NEVER 放入 `excluded`（未迁移架构目录使用 `backlog:`）。每条 `excluded` 记录 MUST 使用封闭五值 `exclusion_category` 枚举声明有界排除理由：
 
 1. `EXTERNAL_VENDOR_ARTIFACT`：非本架构编写的第三方供应商载荷。
 2. `GENERATED_READONLY_MIRROR`：从规范源确定性重新生成的只读构建投影。
 3. `HISTORICAL_IMMUTABLE_ARCHIVE`：已封存、禁止事后改写的历史不可变归档。
 4. `THIRD_PARTY_STANDARD_EXCERPT`：来自外部标准组织的逐字摘录。
-5. `REGULATORY_LEGAL_VERBATIM`：字节不可更改的法规或法律逐字文本。
+5. `REGULATORY_LEGAL_VERBATIM`：字节不可更改的法定或法律逐字文本。
 
-每条排除记录 MUST 携带全部九个必填字段：`exclusion_id`（`EXC-YYYY-NNNN`）、`target_path`（精确路径或单目录前缀；通配符 `**` 被 FORBIDDEN 禁止）、`exclusion_category`、`rationale_en`、`rationale_zh`、`expiry_date`（自 `granted_at` 起 `<= 90` 天，唯 `HISTORICAL_IMMUTABLE_ARCHIVE` 与 `REGULATORY_LEGAL_VERBATIM` 除外，二者 MUST 声明年度 `review_milestone`）、`compensating_control`、`approving_owner`（具名人类治理负责人）及 `granted_at`（RFC 3339 UTC）。偷懒或回避式理由（`not done yet`、`wip`、`todo`、`tbd`、`temporary`、`暂未完成`）一律严格 FORBIDDEN。
+每条排除记录 MUST 携带全部必填字段：`exclusion_id`（`EXC-YYYY-NNNN`）、`target_path`（精确路径或单目录前缀；通配符 `**` 为 FORBIDDEN）、`exclusion_category`、`rationale_en`、`rationale_zh`、`expiry_date`、`review_milestone`、`compensating_control`、`approving_owner`（具名人类管理员）及 `granted_at`（RFC 3339 UTC）。非豁免类别（`EXTERNAL_VENDOR_ARTIFACT`、`GENERATED_READONLY_MIRROR`、`THIRD_PARTY_STANDARD_EXCERPT`）MUST 设置 `expiry_date <= granted_at + 90` 天且 `review_milestone: null`；豁免不可变类别（`HISTORICAL_IMMUTABLE_ARCHIVE`、`REGULATORY_LEGAL_VERBATIM`）MUST 设置 `expiry_date: null` 且年度 `review_milestone <= granted_at + 365` 天（两者皆 `null` 或无效时 MUST 失败封闭）。懒惰理由（`not done yet`、`wip`、`todo`、`tbd`、`temporary`、`暂未完成`）为 FORBIDDEN。
 
-排除覆盖率 MUST 遵守基于受治理文档的单调棘轮：`R_current = active_exclusions / total_governed_docs <= R_ceiling = min(R_baseline, 5.0%)`。任何导致 `active_exclusions / total_governed_docs` 超过 `R_ceiling` 的 PR MUST fail-closed 失败。
+排除覆盖率 MUST 服从单调棘轮：`R_current = active_exclusions / total_governed_docs <= R_ceiling = min(R_baseline, 5.0%)`，其中 `R_baseline` 为锁定于 `00-governance/document-scope-registry.yaml` 的已批准基线比率，且 MUST 单调不增（PR 绝不可抬高）。超过 `R_ceiling` MUST 失败封闭。
 
-## 2. 待重审严重度矩阵与发布列车阻断
+## 2. Pending-Reapproval 严重度矩阵与发布列车阻断
 
-受治理文档在先前批准后发生修改时，MUST 将 `reapproval_severity` 连同 `stale_age_days` 精确归类至三个等级之一：
+当受治理文档在先前批准后发生变更时，MUST 将 `reapproval_severity` 归类为三个层级之一并结合 `stale_age_days` 判定（遵守 `00-governance/architecture-document-management-policy.md` `Layer-3` 与 `DM-10`：`Pending-Reapproval` MAY 无限期存续而不改变 `Normative`/`Informative` 约束力，前提是正文自 `approved_version` 起发生变更时记录 `approval_applicability: Not-Applicable-To-Current-Version`，且无论何种层级，`Non-Canonical` 文档 MUST NEVER 被视为 `Canonical`）：
 
-| `reapproval_severity` | 规范性范围变更 | `stale_age_days` 阈值 | 发布列车 / 晋升效应 |
+| `reapproval_severity` | 规范范围变更 | `stale_age_days` 阈值 | 发布列车 / 晋升效果 |
 | --- | --- | --- | --- |
-| `COSMETIC_NON_NORMATIVE` | 仅拼写、标点、排版修正 | `<= 30` 天告警 | 非阻断 |
-| `CLARIFICATION` | 非破坏性示例或解释性文字 | `> 14` 天告警 | 升级至 Steward |
-| `NORMATIVE_BREAKING`（`Canonical`） | 任何触及 RFC 2119 关键词、表格、门禁或 `canonical_status` 的修改 | `> 14` 天或跨越冻结线 | `RELEASE_TRAIN_BLOCKING` |
-| `NORMATIVE_BREAKING`（`Candidate`） | 任何触及 RFC 2119 关键词、表格、门禁或 `canonical_status` 的修改 | `> 30` 天 | `PROMOTION_BLOCKED` |
+| `COSMETIC_NON_NORMATIVE` | 仅限拼写错误、标点、格式 | `<= 30` 天告警 | 非阻断（不改变 `Non-Canonical` 状态） |
+| `CLARIFICATION` | 非破坏性示例或解释性散文 | `> 14` 天告警；`> 30` 天升级至 Steward | 升级至 Steward（禁止静默豁免） |
+| `NORMATIVE_BREAKING`（`Canonical`） | 任何触及 RFC 2119 关键词、表格、门禁或 `canonical_status` 的编辑 | `> 14` 天或跨越冻结期 | `RELEASE_TRAIN_BLOCKING` |
+| `NORMATIVE_BREAKING`（`Candidate`） | 任何触及 RFC 2119 关键词、表格、门禁或 `canonical_status` 的编辑 | `> 30` 天 | `PROMOTION_BLOCKED` |
 
-任何触及 RFC 2119 规范性关键词、契约表格、门禁定义或 `canonical_status` 的修改 MUST 自动将 `reapproval_severity` 提升为 `NORMATIVE_BREAKING`。对于 `Canonical` 文档，`NORMATIVE_BREAKING` 且 `stale_age_days > 14` 或跨越发布冻结边界 MUST 触发 `RELEASE_TRAIN_BLOCKING`，同时保持 Layer-3 约束力且禁止静默豁免。对于 `Candidate` 文档，`NORMATIVE_BREAKING` 且 `stale_age_days > 30` MUST 触发 `PROMOTION_BLOCKED`，直至完成负责人重新批准。
+任何触及 RFC 2119 规范关键词、契约表格、门禁定义或 `canonical_status` 的编辑 MUST 将 `reapproval_severity` 提升为 `NORMATIVE_BREAKING`。对于 `Canonical` 文档，`NORMATIVE_BREAKING` 且 `stale_age_days > 14` 或跨越发布冻结边界时 MUST 触发 `RELEASE_TRAIN_BLOCKING`，禁止静默豁免。对于 `Candidate` 文档，`NORMATIVE_BREAKING` 且 `stale_age_days > 30` 时 MUST 触发 `PROMOTION_BLOCKED`，直至负责人完成重新批准。
 
-## 3. 正交机器验证与人类负责人批准分离
+## 3. 正交的机器验证与人类负责人批准
 
-文档机器验证与人类治理批准 MUST 保持严格正交的状态机：
+文档验证与人类治理批准 MUST 保持严格正交的状态机：
+- **`machine_verified`**：`{PASS, FAIL, NOT_RUN}`，附带 `verified_commit_sha`、`verified_at` 与 `verifier_id`。自动化 CI 作业 MAY 仅写入 `machine_verified`。
+- **`owner_ratified`**：`{RATIFIED, PENDING_REAPPROVAL, REVOKED}`，附带 `ratified_scope_digest`（`approved_version` 下规范文档/子树的 `SHA256`）、`ratified_by`（经治理管理员权威校验的具名人类管理员）、`ratified_at` 与 `approval_evidence_ref`。
 
-- **`machine_verified`**：`{PASS, FAIL, NOT_RUN}`，记录 `verified_commit_sha`、`verified_at` 与 `verifier_id`。自动化 CI 任务 MAY 仅写入 `machine_verified`。
-- **`owner_ratified`**：`{RATIFIED, PENDING_REAPPROVAL, REVOKED}`，记录 `ratified_scope_digest`、`ratified_by`（具名人类负责人）、`ratified_at` 与 `approval_evidence_ref`。
+自动化机器人、CI 工作流与合并脚本 MUST NEVER 写入 `owner_ratified = RATIFIED` 或自动晋升 `PENDING_REAPPROVAL`。任何 `REVOKED` 状态、缺失或不匹配的 `ratified_scope_digest`、未授权的 `ratified_by` 或过期/吊销证明 MUST 失败封闭（`owner_ratified != RATIFIED`）并阻断晋升。
 
-自动化机器人、CI 工作流与合并脚本 MUST NEVER 写入 `owner_ratified = RATIFIED`。自动化检查通过 MUST NOT 将 `PENDING_REAPPROVAL` 自动提升为 `RATIFIED`。
-
-## 4. 机器可验证验收门禁（`GATE-GOV-APR-01..06`）
+## 4. 可机器验证的验收门禁（`GATE-GOV-APR-01..06`）
 
 | 门禁编号 | 验证规则 | 失败处置 |
 | --- | --- | --- |
-| `GATE-GOV-APR-01` | 每条排除记录使用 5 值枚举、全部 9 个必填字段、合法 `EXC-YYYY-NNNN` 并禁止 `**` 通配符。 | 硬失败 |
-| `GATE-GOV-APR-02` | 拒绝偷懒理由短语并强制 `expiry_date <= 90d` 或年度 `review_milestone`。 | 硬失败 |
-| `GATE-GOV-APR-03` | 强制排除棘轮 `active_exclusions / total_governed_docs <= min(R_baseline, 5.0%)`。 | 硬失败 |
-| `GATE-GOV-APR-04` | 自动将触及 RFC 2119/表格/门禁/`canonical_status` 的修改提升为 `NORMATIVE_BREAKING`。 | 硬失败 |
-| `GATE-GOV-APR-05` | 当 `Canonical` + `NORMATIVE_BREAKING` 超过 14 天或跨越冻结线时阻断发布（`RELEASE_TRAIN_BLOCKING`），且当 `Candidate` + `NORMATIVE_BREAKING` 超过 30 天时阻断晋升（`PROMOTION_BLOCKED`）。 | `RELEASE_TRAIN_BLOCKING` / `PROMOTION_BLOCKED` |
-| `GATE-GOV-APR-06` | 拒绝任何机器人/CI 身份写入 `owner_ratified = RATIFIED` 或混淆双轴状态。 | 硬失败 |
+| `GATE-GOV-APR-01` | 强制 `excluded` 仅限 `kind: not-documentation`、五值枚举、全部必填字段、`EXC-YYYY-NNNN`，并禁用 `**` 通配符。 | 硬失败 |
+| `GATE-GOV-APR-02` | 拒绝懒惰理由，并强制无歧义的 `expiry_date <= 90d` 与年度 `review_milestone <= 365d`。 | 硬失败 |
+| `GATE-GOV-APR-03` | 强制锁定单调 `R_baseline` 与棘轮 `active_exclusions / total_governed_docs <= min(R_baseline, 5.0%)`。 | 硬失败 |
+| `GATE-GOV-APR-04` | 自动将 RFC 2119/表格/门禁/`canonical_status` 编辑提升为 `NORMATIVE_BREAKING`，强制 `Layer-3`/`DM-10` 与 `Non-Canonical` 边界。 | 硬失败 |
+| `GATE-GOV-APR-05` | 当 `Canonical` + `NORMATIVE_BREAKING` 超过 14 天或冻结期时阻断发布晋升（`RELEASE_TRAIN_BLOCKING`），当 `Candidate` 超过 30 天时阻断晋升（`PROMOTION_BLOCKED`）。 | `RELEASE_TRAIN_BLOCKING` / `PROMOTION_BLOCKED` |
+| `GATE-GOV-APR-06` | 拒绝机器人写入 `owner_ratified = RATIFIED`，并在 `REVOKED`、摘要不匹配或未授权 `ratified_by` 时失败封闭。 | 硬失败 |
 
-不变量边界：顶层架构不变量严格冻结在 `I-01..I-24`，严禁注册任何第 25 号不变量 ID。
+不变量边界：顶层架构不变量严格冻结于 `I-01..I-24`，禁止任何未注册的第 25 号不变量 ID。
