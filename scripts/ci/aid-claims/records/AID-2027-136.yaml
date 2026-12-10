@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-136
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: null
+  pull_request_number: 3454
+  source_branch: docs/sr15-01-commit-cursor-3335-3096
+  created_at: "2026-12-10T06:43:36Z"
+  expires_at: "2026-12-24T06:43:36Z"
+  nonce: "9bdb808e42c3045c779aae13a1a0331f"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-136/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-136
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
