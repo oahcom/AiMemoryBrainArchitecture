@@ -66,7 +66,7 @@ implementation:
 session_evidence:
   - role: "Worker session authoring SEC17-04 pure-architecture contract for Issue #3499."
     issue_refs:
-      - "#3499"
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-987/prompt-v1.md"
     executed_prompt_sha256: "35b98c2e97b9d07794d5fbf22ac4b9085578a7279a5327d7cb80ef724bf22f26"
