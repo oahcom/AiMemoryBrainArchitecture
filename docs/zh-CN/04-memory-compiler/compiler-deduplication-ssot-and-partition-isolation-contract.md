@@ -15,12 +15,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-183/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-211/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "语言镜像已绑定根规范 Blob 15d9f8500e12ef81aebb8d08dd9983f3ed50a386；为 Issue #3250（AID-2027-183）创建。"
+      last_verification_note: "语言镜像已绑定根规范 Blob 28344fcbbdcb503c074cc03ccfe10570f73807ab；为 Issue #3250（AID-2027-211）创建。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -52,7 +52,7 @@ document_metadata:
 # Compiler 去重 SSOT 与分区隔离契约
 
 - 源规范：[规范性原文](../../../04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)
-- 源版本: 15d9f8500e12ef81aebb8d08dd9983f3ed50a386
+- 源版本: 28344fcbbdcb503c074cc03ccfe10570f73807ab
 - 英文对照：[Compiler Deduplication SSOT and Partition Isolation Contract](../../en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)
 - 状态：Under-Review（Issue #3250 的 Core-Arch P1 修复；严格保持 I-01 至 I-24 共 24 条架构不变量）。
 - 责任方：Session E — Memory Compiler。

@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：SYS-INTERACTIONS-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/component-interactions.md)
-- 源版本： 0b0d61d6b5e00054bc3b21718887ae988c2acd35
+- 源版本： 622fa7592be24d86c4d6679c8814747e722e5f2e
 - 对应英文：[Component Interactions](../../en/01-system-architecture/component-interactions.md)
 - 状态：权威归属和主要协作为 DECIDED；编排模式和调用拓扑为 CANDIDATE；委托给 Session H 的协议细节为 OPEN
 
@@ -199,7 +199,7 @@ flowchart TB
 ### 4.6 Retrieval → Activation
 
 **输入：** 有 Scope 的查询和检索约束。  
-**输出：** 包含 Canonical 引用、相关性信号、Evidence、有效性/新鲜度和 Permission 过滤结果的候选。  
+**输出：** 包含 Canonical 引用、相关性信号、`calibrated_confidence`、`evidence_sufficiency`（或依据 `CM11-06` / `COG-04` 与 `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md` 的显式 `Abstained { reason, missing_evidence_refs }`）、有效性/新鲜度和 Permission 过滤结果的候选。  
 **保证：** Retrieval 只提供候选，不决定最终 Context 成员。  
 **故障：** 明确返回 Partial/Degraded/Timeout；Permission 失败不得泄露片段。
 
@@ -207,7 +207,7 @@ flowchart TB
 
 **输入：** 激活提案、原因代码、目标 Context、候选引用、紧急程度/过期提示。  
 **输出：** 已提交 Context Version，或 No-op/Deferred 结果。  
-**保证：** MCM 执行预算、Scope、去重和版本规则，并拥有 Context 序列。  
+**保证：** MCM 执行运行时注意力退化预算（`CM11-04`）、Scope、去重和版本规则，同时透传上游 `calibrated_confidence`、`evidence_sufficiency` 与 `Abstained { reason, missing_evidence_refs }` 不确定性信号，并拥有 Context 序列。  
 **故障：** Base Version 过期时必须明确重新规划/重基或拒绝；不得静默采用 Last-write-wins。
 
 ### 4.8 MCM → Sync → Adapter
@@ -256,6 +256,7 @@ flowchart TB
 - `RetryableUnavailable`：依赖、存储或传输暂时不可用。
 - `AcceptedPending`：已可靠接收，但异步工作尚未完成。
 - `Partial`：读取/Recall 已完成，但存在明确缺项或依赖降级。
+- `Abstained { reason, missing_evidence_refs }`：当 `evidence_sufficiency` 或 `calibrated_confidence` 未达阈值或注意力预算耗尽时发出的元认知弃权结果（`CM11-04` / `CM11-06` / `COG-04`）；绝不静默提升为肯定性结论。
 - `Conflict`：Base/Version/语义冲突，需要协调。
 - `Expired`：操作/Delivery 已失效。
 - `Superseded`：更新的目标版本已取代当前工作。

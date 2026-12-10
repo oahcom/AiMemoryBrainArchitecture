@@ -594,9 +594,11 @@ Conflict 也不等于成功 Replay。
 
 因此，该裁决不能作为实现证据。
 
-不同 Memory 身份之间的内容级仲裁，
-包括 rendered content 字节完全相同的情况，
-仍未解决。不得自行推断全局内容去重规则。
+禁止跨越不同 memory 身份的跨分区内容级仲裁
+（不同 `tenant_id`、`policy_domain` 或 `scope_id`，包括字节完全相同的渲染内容）：
+不得推断任何全局跨分区内容去重规则。`crates/memory-compiler/src/pipeline.rs` 中的分区内去重
+受 `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`（Issue #3250）约束，
+严格限定于单一 `(tenant_id, policy_domain, scope_id)` 分区内且不具有传递性。
 
 ### 5. #1183 —— 规范源恢复
 

@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: SYS-INTERACTIONS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/component-interactions.md)
-- Source revision: 0b0d61d6b5e00054bc3b21718887ae988c2acd35
+- Source revision: 622fa7592be24d86c4d6679c8814747e722e5f2e
 - Chinese counterpart: [组件交互](../../zh-CN/01-system-architecture/component-interactions.md)
 - Status: DECIDED for authority and primary collaboration; CANDIDATE for orchestration patterns and call topology; OPEN for protocol details delegated to Session H
 
@@ -199,7 +199,7 @@ The diagram shows logical dependencies, not mandatory synchronous calls. Governa
 ### 4.6 Retrieval → Activation
 
 **Input:** scoped query and retrieval constraints.  
-**Output:** candidates with canonical references, relevance signals, evidence, validity/freshness, and permission-filter result.  
+**Output:** candidates with canonical references, relevance signals, `calibrated_confidence`, `evidence_sufficiency` (or explicit `Abstained { reason, missing_evidence_refs }` per `CM11-06` / `COG-04` and `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md`), validity/freshness, and permission-filter result.  
 **Guarantee:** Retrieval supplies candidates, not final context membership.  
 **Failure:** Partial/degraded/timeout result is explicit; permission failures do not leak snippets.
 
@@ -207,7 +207,7 @@ The diagram shows logical dependencies, not mandatory synchronous calls. Governa
 
 **Input:** activation proposal, reason codes, target context, candidate references, urgency/expiry hints.  
 **Output:** committed context version or no-op/deferred result.  
-**Guarantee:** MCM applies budget, scope, duplicate and version rules; it owns context sequence.  
+**Guarantee:** MCM applies runtime attention-degradation budget (`CM11-04`), scope, duplicate and version rules while preserving upstream `calibrated_confidence`, `evidence_sufficiency`, and `Abstained { reason, missing_evidence_refs }` uncertainty signals; it owns context sequence.  
 **Failure:** Stale base version causes explicit re-plan/rebase or rejection; never silent last-write-wins.
 
 ### 4.8 MCM → Sync → Adapter
@@ -256,6 +256,7 @@ System-level outcomes should distinguish:
 - `RetryableUnavailable`: temporary dependency/storage/transport issue.
 - `AcceptedPending`: durably accepted but asynchronous work incomplete.
 - `Partial`: a read/recall completed with declared omissions/degraded dependencies.
+- `Abstained { reason, missing_evidence_refs }`: metacognitive abstention emitted when `evidence_sufficiency` or `calibrated_confidence` fails threshold or attention budget is exhausted (`CM11-04` / `CM11-06` / `COG-04`); never silently promoted to an affirmative claim.
 - `Conflict`: base/version/semantic conflict requiring reconciliation.
 - `Expired`: operation/delivery no longer valid.
 - `Superseded`: a newer desired version replaces this work.

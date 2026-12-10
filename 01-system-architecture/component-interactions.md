@@ -13,7 +13,7 @@ document_metadata:
         value: "03f85541f53323843a864bba013ab26059df1581e6a105294cf477bdb8806af7"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a normative root that carried no front-matter: records domain, role and the status the document states in its own body (Status: DECIDED for authority and primary collaboration). Claims no canonical authority (canonical_status stays Non-Canonical) and records no Owner approval. Pre-metadata content blob: 50ddbeed51d88aecbeee0403a4021e21a668dbcb."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -190,7 +190,7 @@ The diagram shows logical dependencies, not mandatory synchronous calls. Governa
 ### 4.6 Retrieval → Activation
 
 **Input:** scoped query and retrieval constraints.  
-**Output:** candidates with canonical references, relevance signals, evidence, validity/freshness, and permission-filter result.  
+**Output:** candidates with canonical references, relevance signals, `calibrated_confidence`, `evidence_sufficiency` (or explicit `Abstained { reason, missing_evidence_refs }` per `CM11-06` / `COG-04` and `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md`), validity/freshness, and permission-filter result.  
 **Guarantee:** Retrieval supplies candidates, not final context membership.  
 **Failure:** Partial/degraded/timeout result is explicit; permission failures do not leak snippets.
 
@@ -198,7 +198,7 @@ The diagram shows logical dependencies, not mandatory synchronous calls. Governa
 
 **Input:** activation proposal, reason codes, target context, candidate references, urgency/expiry hints.  
 **Output:** committed context version or no-op/deferred result.  
-**Guarantee:** MCM applies budget, scope, duplicate and version rules; it owns context sequence.  
+**Guarantee:** MCM applies runtime attention-degradation budget (`CM11-04`), scope, duplicate and version rules while preserving upstream `calibrated_confidence`, `evidence_sufficiency`, and `Abstained { reason, missing_evidence_refs }` uncertainty signals; it owns context sequence.  
 **Failure:** Stale base version causes explicit re-plan/rebase or rejection; never last-write-wins silently.
 
 ### 4.8 MCM → Sync → Adapter
@@ -247,6 +247,7 @@ System-level outcomes should distinguish:
 - `RetryableUnavailable`: temporary dependency/storage/transport issue.
 - `AcceptedPending`: durably accepted but asynchronous work incomplete.
 - `Partial`: a read/recall completed with declared omissions/degraded dependencies.
+- `Abstained { reason, missing_evidence_refs }`: metacognitive abstention emitted when `evidence_sufficiency` or `calibrated_confidence` fails threshold or attention budget is exhausted (`CM11-04` / `CM11-06` / `COG-04`); never silently promoted to an affirmative claim.
 - `Conflict`: base/version/semantic conflict requiring reconciliation.
 - `Expired`: operation/delivery no longer valid.
 - `Superseded`: a newer desired version replaces this work.

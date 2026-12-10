@@ -15,12 +15,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-183/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-211/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "语言镜像已绑定根规范 Blob b94d6cb18384449e493a8a67eddfafa4167e98c0；为 Issue #3287（AID-2027-183）创建。"
+      last_verification_note: "语言镜像已绑定根规范 Blob 4eeafaa2d31e36e763f3a5e9783251cb006fbad1；为 Issue #3287（AID-2027-211）创建。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -52,7 +52,7 @@ document_metadata:
 # CM11-04 注意力退化预算与元认知 Abstained 契约
 
 - 源规范：[规范性原文](../../../06-memory-context/cm11-04-attention-budget-and-abstained-contract.md)
-- 源版本: b94d6cb18384449e493a8a67eddfafa4167e98c0
+- 源版本: 4eeafaa2d31e36e763f3a5e9783251cb006fbad1
 - 英文对照：[CM11-04 Attention-Degradation Budget and Metacognitive Abstained Contract](../../en/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md)
 - 状态：Under-Review（Issue #3287 的 CM11-04 P1 契约；Owner A+F；严格保持 I-01 至 I-24 共 24 条架构不变量）。
 - 责任方：Session A（系统架构）+ Session F（记忆上下文）。

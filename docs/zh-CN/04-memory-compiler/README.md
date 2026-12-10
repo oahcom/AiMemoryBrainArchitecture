@@ -44,7 +44,7 @@ document_metadata:
 
 - 文档 ID：E-READING-GUIDE-001
 - 版本：1.2
-- Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`1ce0146bfd4acfccc7c2747a5b1eaf6440002725`。
+- Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`509ea924217cde1bdd1b4241bc6e710ed7d6f371`。
 - Canonical（Normative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`87f0ad2499635b8860642719b5ed5cc3b508ba20`；本文为其 Non-Canonical 简体中文镜像。
 
 ## 已完成双语配对的源规范
@@ -114,7 +114,7 @@ CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/
 | `docs/zh-CN/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical / Normative 简体中文语言镜像。 | ASSET PRESENT |
 | `crates/memory-compiler/src/lib.rs` | 定义编译器核心类型与契约，包括 `StageName`、`StageExecution`、`IngestedEvent`、`ExtractionIR`、`NormalizedIR`、`StagingInput`、`StagedDerivative`、`PublishedDerivative`、`PublicationDisposition`、`WorkerLease`、`PublicationProof`、`PublicationGate`、`MemoryCompiler`、`Provenance` 和 `Identity`；同时提供 `canonical_subject_digest` 和 `accepted_event_from`。 | ASSET PRESENT |
 | `crates/memory-compiler/src/admission.rs` | 实现 WorkItem / Attempt / Lease 准入状态机以及 Retry / Replay 决策。 | ASSET PRESENT |
-| `crates/memory-compiler/src/pipeline.rs` | 实现 `deduplicate`、`invalidate_superseded`、`trim_to_budget` 和 `run_minimal_pipeline` 等参考流水线操作。 | ASSET PRESENT |
+| `crates/memory-compiler/src/pipeline.rs` | 实现分区限定的 `deduplicate`、`invalidate_superseded`、`trim_to_budget` 和 `run_minimal_pipeline` 参考流水线操作；严格限定在单一 `(tenant_id, policy_domain, scope_id)` 分区内（非传递合并、`required: true` 优先 + 最高修订 + `trim_to_budget` 前可审计谱系，禁止全局跨分区去重），依据 [`compiler-deduplication-ssot-and-partition-isolation-contract.md`](compiler-deduplication-ssot-and-partition-isolation-contract.md) 与 [`decision-change-log.md`](../../../04-memory-compiler/decision-change-log.md) §4。 | ASSET PRESENT |
 | `crates/memory-compiler/src/producer_admission.rs` | 实现 producer 侧准入决策 `decide_producer_admission`。 | ASSET PRESENT |
 | `crates/memory-compiler/src/publication_authority.rs` | 实现 `PublicationAuthority` 及发布门检查。 | ASSET PRESENT |
 | `crates/memory-compiler/src/authoritative_fence.rs` | 实现由权威 Forget Fence 执行的 producer 侧抑制。 | ASSET PRESENT |
