@@ -38,13 +38,55 @@ document_metadata:
       - "issue-3765"
       - "pr-3877"
     canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    en: null
+    zh-CN: null
 ---
+# Session Evidence
 
-# Session Evidence — AID-2027-924 (PR #3877)
+## Work item
 
-- **Work Item**: `AID-2027-924`
-- **Pull Request**: `#3877` (branch `docs/issue-3765-cm19-05-reconciliation-saga-cvi`, base `release/2026-12-11`, base commit `88ec0983d2d39b085fe346dda07566c610d26a84`)
-- **Original Issue**: `#3765` (retained via `Closes #3765` in PR body; Issue body unmodified per governance rule)
-- **Pre-Policy Umbrella Issue**: `#1870` (`LEGACY_UNDECLARED | N/A`)
-- **Prompt Snapshot**: `14-ai-development/work-items/AID-2027-924/prompt-v1.md` (SHA-256: `88d37d10d915ed8a80bb23d8959cd979b33c430717be901b3f7dd6022ee9dcb5`, bytes: `1071`)
-- **Verification**: All official local CI validators and live `scripts.governance.session_evidence.validate` executed against `HEAD` with 0 self-violations.
+AID-2027-924 — docs(memory-context): CM19-05 context reconciliation saga, 11-class drift matrix, G-CON-01..07 & CVI-01..08 contract (Closes #3765)
+
+## Session role / use case
+
+AI-assisted Work Item provenance registration and metadata alignment for PR `#3877` (Refs `#3765`, parent umbrella `#1870`), claiming `AID-2027-924` via `refs/heads/aid-claims/AID-2027-924` with `origin/work-item-claims` projection, and authoring the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+
+## Session identity
+
+implementing_ai_session: NOT_AVAILABLE
+
+- `session_reference_status`: `NOT_RECORDED`.
+- No unrelated session or conversation UUID is substituted.
+
+## Actual AI input
+
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-924/prompt-v1.md` (SHA-256 `48b55c35797a7597de7cf372458d5cade621f5df67b41538c4adc8549b7d512b`, 930 bytes).
+
+## AI-visible output
+
+- Aligned PR `#3877` branch `docs/issue-3765-cm19-05-reconciliation-saga-cvi` against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 4 non-overlapping delivered path(s):
+- `06-memory-context/context-reconciliation.md`
+- `06-memory-context/context-version-immutability-decision.md`
+- `docs/en/06-memory-context/context-version-immutability-decision.md`
+- `docs/zh-CN/06-memory-context/context-version-immutability-decision.md`
+- Claimed `AID-2027-924` via `refs/heads/aid-claims/AID-2027-924` + `origin/work-item-claims` projection bound to PR `#3877` (Refs `#3765`).
+- Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
+
+## Verification boundary
+
+This Work Item covers the 4 PR path(s) and the 3 `AID-2027-924` Work Item files (7 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
+
+## Final disposition
+
+- Effective timestamp: 2026-12-10T20:30:00Z
+- Related issue(s): #1870
+- Disposition: IMPLEMENTED for PR `#3877` (Refs `#3765`, umbrella `#1870`) and `AID-2027-924` registration.
+- Reviewer identity: NOT_ASSIGNED.
+- Owner approval: NOT_RECORDED.
