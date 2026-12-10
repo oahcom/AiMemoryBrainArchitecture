@@ -48,7 +48,7 @@ AID-2027-136 — PR #3454 (umbrella #1867): SR15-01 commit cursor semantics and 
 ## Session role / use case
 AI-assisted authoring of PR #3454 architecture specification and atomic AID-2027-136 provenance bundle.
 ## Session identity
-implementing_ai_session: 6d9359eb-a0a5-5c4b-9915-942c1e39f99e
+implementing_ai_session: 4849eaf2-43e9-429b-9a2a-4a9b70ba1396
 ## Actual AI input
 Captured verbatim in 14-ai-development/work-items/AID-2027-136/prompt-v1.md (SHA-256 3330550f44a275cb5f0500c900f6f355689ebcdd41f914149a116b3cb0affc0f, 440 bytes, blob 703347210f9c1edea575b880db7e5d17a813f57b).
 ## AI-visible output
