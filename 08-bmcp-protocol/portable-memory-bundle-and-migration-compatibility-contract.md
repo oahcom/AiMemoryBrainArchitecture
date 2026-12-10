@@ -24,7 +24,7 @@ bilingual_counterpart:
 # Portable Memory Bundle & Migration Compatibility Contract (PG4-05)
 
 ## 1. Scope, Closure & Authority
-- **Closure**: Resolves the `OPEN / OUT OF SCOPE` portable export/import & version migration gap in `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` (L48) as a standalone zero-collision normative specification.
+- **Closure**: Resolves the `OPEN / OUT OF SCOPE` portable export/import & version migration gap in `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` as a standalone zero-collision normative specification.
 - **Owners**: **Owner H** (primary), **Owner D** (ForgetFence & erasure tombstones), **Owner I** (scope isolation & authority).
 - **Invariants**: `I-05` (non-empty provenance), `I-13` (fail-closed validation), `I-15` (orthogonal temporal axes), `I-20` (ForgetFence / zero-resurrection dominance), `I-23` (strict single-scope boundary), `I-24` (pure protocol layer; zero physical code bindings).
 
@@ -33,8 +33,8 @@ A compliant portable memory bundle MUST contain the following canonical members:
 
 | Member File | Normative Contents & Constraints |
 | :--- | :--- |
-| `manifest.json` | Declares `schema_version`, `hash_algorithm: "sha-256"`, single `export_scope_id`, `feature_flags_used[]`, `payload_files[]` (per-file path, byte length, SHA-256), `root_merkle_or_manifest_digest`, and optional non-downgradeable `dsse_signature` reference. |
-| `records.jsonl` | One canonical JSON record per line. Each record MUST carry non-empty `provenance_refs[]` (`I-05`), orthogonal `time_axes` (`event_time`, `recorded_time`, `valid_from`, `valid_to`; `I-15`), and preserve unknown fields under `unparsed_extensions`. |
+| `manifest.json` | Declares `bundle_format_version`, `schema_version`, `hash_algorithm: "sha-256"`, `created_at_utc`, `source_brain_instance_id`, `exporter_version`, single `export_scope_id`, `record_count`, `tombstone_count`, `feature_flags_used[]`, `payload_files[]` (per-file path, byte length, SHA-256), `root_merkle_or_manifest_digest`, and optional non-downgradeable `dsse_signature` reference. |
+| `records.jsonl` | One canonical JSON record per line. Each record MUST carry `record_id`, `record_kind`, `scope_id`, `content_digest`, `schema_version`, non-empty `provenance_refs[]` (`I-05`) with mandatory `provenance` subfields `{ source_id, source_kind, producer_actor_ref, captured_at, trust_tier }`, orthogonal `time_axes` (`event_time`, `recorded_time`, `valid_from`, `valid_to`; `I-15`), and `unparsed_extensions`. |
 | `tombstones.jsonl` | Zero-plaintext erasure records containing ONLY `{ tombstone_id, erasure_scope_id, target_record_id_hash, target_content_digest, tombstone_issued_at, tombstone_reason_code, hash_domain_separator }`. Plaintext payload fragments are strictly forbidden. |
 | `signature.dsse.json` | Optional DSSE envelope over `manifest.json`. Once signed or required by policy, stripping or downgrading the signature MUST fail closed. |
 
@@ -42,6 +42,7 @@ A compliant portable memory bundle MUST contain the following canonical members:
 - **Single-Scope Red Line**: Every record and tombstone MUST match `manifest.export_scope_id`, and `manifest.export_scope_id` MUST equal `target_import_scope_id`. Any mismatch or digest failure MUST abort immediately with `0` writes (`I-13`, `I-23`).
 - **Phase A — Tombstones First**: The importer MUST ingest `tombstones.jsonl` before touching payload records, unioning imported tombstones with target-scope tombstones and suppressing any matching live target records.
 - **Phase B — Payload Second**: The importer ingests `records.jsonl`, dropping any record whose salted ID hash or content digest matches the unioned tombstone set, emitting `suppressed_by_tombstone_count` and guaranteeing `0` resurrections.
+- **Pre-Validation & Atomic Rollback Protocol**: Before any durable Phase A/B write, the importer MUST pre-validate `manifest.json` digests/signature, all `payload_files[]` SHA-256 hashes, `export_scope_id == target_import_scope_id`, and every line of `tombstones.jsonl` and `records.jsonl` (including `provenance` subfields and `time_axes`). Phase A persistence and Phase B ingestion MUST execute in a single atomic transaction or staged commit with deterministic rollback on Phase B failure, guaranteeing `0` writes on digest/schema/summary failure and `0` resurrections after Forget.
 
 ## 4. 4-Tier Version Migration Compatibility Matrix
 | Source -> Target | Condition | Migration Mode | Required Behavior / Error |
