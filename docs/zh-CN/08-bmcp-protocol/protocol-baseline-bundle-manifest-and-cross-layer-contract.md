@@ -46,7 +46,7 @@ document_metadata:
 # BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- 源版本：44b2b711388da6b994fc46846488fda705532975
+- 源版本：1e2b2486f28717a5636cd6da04dd13931dc6df4a
 - 英文镜像：[BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract](../../en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁对齐、`Informative` 6→4 投影、`legacy_compat_grant` 机检 Schema 加固与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片元数据降解、E/G/C/H 四层幂等元组投影、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
@@ -173,23 +173,23 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 |---|---|---|---|---|
 | 协议域 | 隐式（`compiler`） | 隐式（`context-mvcc`） | 隐式（`delivery`） | `protocol_domain` |
 | 权威 / 签发者 | `issuer_ref` + `producer_identity_ref` | 已认证调用权威 | `authority` | `authority_ref` |
-| 调用主体 | `authenticated_principal_ref` | `principal` | 绑定请求认证属性 | 绑定请求认证属性 |
+| 调用主体 | `authenticated_principal_ref` | `principal` | 绑定请求认证属性 | `authenticated_principal_ref`（绑定至 H 6 元组的必选 principal 作用域 H 重复身份维度） |
 | 隔离域 / 作用域 | `security_domain_ref` + `validated_scope_binding` | `context_id`（作用域授权下） | `tenant/scope` | `tenant_or_scope_ref` |
 | 操作类型区分符 | `operation_family` | `operation_family` | `operation_kind` | `operation_kind` |
 | 键编码规范 | 版本化规范配置 | 版本化规范配置 | `key_profile` | `key_profile` |
 | 调用方不透明键 | `caller_idempotency_key` | `caller_key` | `key` | `idempotency_key` |
 
 1. **确定性跨层投影规则：**
-   - **重放或转发前经 I 授权的调用主体校验：** H 在返回任何 `DUPLICATE` 回执或向 E（7 元组）/G（4 元组）转发请求前，MUST 通过 I 获取并验证当前请求调用方 `authenticated_principal_ref` 的授权。已认证调用主体 MUST 与请求绑定，并独立于 H 6 元组进行校验。若未经授权的不同调用主体匹配相同 H 6 元组，H MUST 以 `IDEMPOTENCY_IDENTITY_INVALID` 或 `IDEMPOTENCY_CONFLICT` 故障闭环拒绝；MUST NOT 泄露 `DUPLICATE` 回执、原调用主体/回执信息，或跨调用主体重放/转发操作。该授权校验 MUST 先于重复处置及任何 E/G 转发决策。
+   - **Principal 作用域 H 重复身份与查账前 I 授权校验：** 在执行任何 H 幂等账本查询、`DUPLICATE` / `IDEMPOTENCY_CONFLICT` 处置或向 E（7 元组）/G（4 元组）转发请求前，H MUST 通过 I 获取并验证当前请求调用方的 `authenticated_principal_ref` 及其当前授权；任何缺失、未认证或未授权的调用主体均 MUST 以 `IDEMPOTENCY_IDENTITY_INVALID` 故障闭环拒绝。在保持 `h-idempotency-namespace-and-replay-boundary-contract.md` §3.1 线协议 6 元组的同时，H 的持久化重复身份 MUST 建立为 principal 作用域，将经 I 验证的 `authenticated_principal_ref` 作为必选键维度与 H 6 元组绑定：`(protocol_domain, authority_ref, authenticated_principal_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)`。因此，两个不同的调用主体——即使双方均已获 I 授权访问同一 `(authority_ref, tenant_or_scope_ref, operation_kind)`——也 MUST 解析为彼此不相交的 H 重复身份；H MUST NOT 向另一调用主体返回原调用主体的 `DUPLICATE` 回执，MUST NOT 触发跨调用主体 `IDEMPOTENCY_CONFLICT` 或泄露另一调用主体键/回执的存在性，且 MUST NOT 跨调用主体重放或转发操作。
    - `H -> C/G-Delivery`：`authority = authority_ref`、`tenant/scope = tenant_or_scope_ref`、`operation_kind = operation_kind`、`key_profile = key_profile`、`key = idempotency_key`，同时将 `protocol_domain` 与 `authenticated_principal_ref` 作为绑定请求上下文透传。
    - `C/G-Delivery -> G`：`principal = authenticated_principal_ref`、`context_id = resolved_context_id(tenant/scope)`、`operation_family = map_op_family(operation_kind)`、`caller_key = length_prefixed(key_profile, key)`。
    - `H -> E`：`issuer_ref` 仅由 I 信任链验证的签发者凭据/证明之 issuer 解析；`authenticated_principal_ref` 仅由 I 对受信任传输认证结果解析；`producer_identity_ref` 仅由 I 的 ProducerIdentity 注册表按已认证 workload/producer 身份解析。三者各自独立解析并与 H 绑定请求上下文逐项比对，MUST NOT 从 `authority_ref`、彼此或 payload 声明互相推导/兜底。任一缺失、未认证/未验证、格式非法或与跨层绑定冲突，均 MUST 拒绝 `IDEMPOTENCY_IDENTITY_INVALID`；不得静默降级或默认回退。
    - `security_domain_ref` 仅由 I 当前授权决策解析；`validated_scope_binding` 仅由 I 对经 B 类型校验的 `tenant_or_scope_ref` 授权并按绑定的规范化配置编码。`resolved_context_id(tenant, scope)` 的输入必须是已认证 tenant 与 B 类型、已验证且规范化的 ScopeRef；按 G 权威 Context 注册表中精确复合键 `(tenant, canonical_scope_ref)` 唯一解析 `context_id`。缺失注册、无唯一结果、规范化配置未绑定或越界输入 MUST 拒绝 `CONTEXT_MAPPING_INVALID`，不得按 tenant-only、默认 Context 或字符串前缀回退。
    - `map_op_family(operation_kind)` 仅接受规范化后的非空 `operation_kind`，按与该请求绑定且版本固定的 G operation-family 映射注册表执行精确键查找；结果必须且只能是该注册表当前封闭、有限的 `operation_family` 枚举成员。未知/未注册键、重复或歧义映射、未注册枚举值、配置缺失/版本不符或越界输入 MUST 拒绝 `OPERATION_FAMILY_INVALID`；禁止猜测映射、通配匹配或默认 family。
    - `operation_family = map_op_family(operation_kind)`；`caller_idempotency_key = length_prefixed(key_profile, idempotency_key)`。
-2. **防碰撞规范帧编码：** 每一层 MUST 使用显式域前缀（`idempotency/v1/E`、`idempotency/v1/G`、`idempotency/v1/C` 或 `idempotency/v1/H`）后接各有序维度的 `u32_be(len(dim_k)) || utf8(dim_k)` 序列化其元组；禁止原始分隔符拼接。
+2. **防碰撞规范帧编码：** 每一层 MUST 使用显式域前缀（`idempotency/v1/E`、`idempotency/v1/G`、`idempotency/v1/C` 或 `idempotency/v1/H`）后接各有序维度的 `u32_be(len(dim_k)) || utf8(dim_k)` 序列化其元组（其中 H 层的 `idempotency/v1/H` 规范账本键按固定规范顺序将经 I 验证的 `authenticated_principal_ref` 与 H 6 元组一并纳入）；禁止原始分隔符拼接。
 3. **排除易变属性：** `attempt_id`、`correlation_id`、可变 `session_id` 与重试时间戳 MUST NOT 注入任何层的幂等唯一性元组。
-4. **确定性处置：** 规范元组相同且规范语义请求摘要相同 MUST 返回 `DUPLICATE`（原回执，零重复副作用）。规范元组相同但规范语义请求摘要不同 MUST 以 `IDEMPOTENCY_CONFLICT` 故障闭环拒绝，并保留双方声明证据。
+4. **确定性处置：** 在同一 principal 作用域规范元组内，规范元组相同且规范语义请求摘要相同 MUST 返回 `DUPLICATE`（原回执，零重复副作用），规范元组相同但规范语义请求摘要不同 MUST 以 `IDEMPOTENCY_CONFLICT` 故障闭环拒绝，并保留双方声明证据。
 
 ## 6. MCP `2026-07-28` 传输认证与 `-32020 HeaderMismatch` 严格判定序（`#3100`）
 
@@ -221,3 +221,4 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 | `V-BMCP-14` | `operation_kind` 未注册、映射歧义或映射结果不属于封闭枚举 | 以 `OPERATION_FAMILY_INVALID` 拒绝 |
 | `V-BMCP-15` | `Deprecated` 请求携带 `grant.revocation_epoch < current_revocation_epoch`（已撤销）、`grant.revocation_epoch > current_revocation_epoch`（未来/伪造纪元）或已撤销 `grant_id` | 以 `GRANT_INVALID` 拒绝（若校验端撤销视图陈旧或不可判定则以 `GRANT_REVOCATION_UNAVAILABLE` 拒绝） |
 | `V-BMCP-16` | `AppliedAttestation` 缺省或失配任一 `APPLIED-EVIDENCE-01` 必选身份/区域字段（`context_session_id`、`agent_instance_id`、`adapter_id`、`adapter_instance_id`、`inference_boundary_id`、`inference_request_id`、`applied_at`、`managed_region_id`、`managed_region_digest` 或区域清单） | 拒绝为 `INCOMPLETE` / `UNKNOWN`（禁止推进 G `Applied`） |
+| `V-BMCP-17` | 两个不同且均经 I 授权的调用主体提交相同 H 6 元组（`idempotency_key` 等），或未认证/未授权调用主体提交匹配的 H 6 元组 | 不同已授权调用主体 MUST 解析为彼此不相交的 principal 作用域 H 重复身份（禁止跨调用主体 `DUPLICATE` 泄露或 `IDEMPOTENCY_CONFLICT`）；未认证/未授权调用方 MUST 在任何账本查询前以 `IDEMPOTENCY_IDENTITY_INVALID` 故障闭环拒绝 |
