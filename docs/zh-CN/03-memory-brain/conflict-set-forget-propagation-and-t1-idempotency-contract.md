@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 1b895f74c1a27697c265913e609ab47127cc3824
+- Source revision: 5674a140a0b89e4f4ae4fcb272a2a0788587ac4f
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -63,6 +63,8 @@ document_metadata:
 - 任何未识别状态标记均必须 fail-closed 拒绝。
 
 **低于法定成员数的退场不变量（通用）：** 任何 `ConflictSet`，只要其活跃且未遗忘的成员基数低于两条，即必须退场并排除出活跃的 `{open, resolved, accepted_coexistence}` 状态集合；无论成员减少源自权威 Forget/Tombstone（该情形由第 3 节第 3 项规定）还是任何其他权威生命周期事件，均适用本不变量。退场过程不得泄露已遗忘或已退场成员的任何信息。
+
+**活跃未遗忘成员基数（计数口径）：** 本契约中一切基数判定所指的“活跃未遗忘成员”，均指仍存在于该 `ConflictSet` 中、且未被权威 `ForgetFence`/Tombstone 覆盖的成员。裁决结果不得改变计数：被裁决判定为胜出、被替代、被降级或落败的成员仍然存在并继续计入；成员只有在被权威遗忘或被显式退场时才离开计数。因此，合法的两成员 `resolved` 集合基数仍为两条，不得仅因裁决降级了其中一名成员即触发退场。
 
 ## 2. `ConflictSet` 与 `TypedSupersedes` 的 Fail-Closed 门控与并发线性化
 
@@ -101,7 +103,7 @@ Forget T1 定义单一完整的逻辑同步失效集合，其逻辑结果 `（a�
 
 T1 的原子保证仅覆盖三类结果：逻辑不可见、`ForgetFence`/`RestoreFenced` 读取抑制，以及持久的清理意图入队，外加 `（b）` 的按资源持久失效记录。它不主张对独立存储的跨库单事务提交：`10-storage-consistency/storage-physical-consistency-contract.md` 的 SC-17 仍将跨资源 GID/COC 协调协议记录为未冻结、未证明，本契约不得假定该协议或任何等价的隐式原子性。
 
-因此，`ConflictSet` 聚合载荷、`TypedSupersedes` 边、主记录以及向量/检索索引条目的物理删除，必须在显式的按资源事务边界下执行，并对每个受影响资源满足：参与者身份稳定、持久的 prepare 与终态记录、确定性重放，以及单一已接受的终态裁决权威。上述任一项缺失、不可验证，或资源不可达时，该资源必须保持逻辑抑制状态，并必须报告为未完成而非已完成。可验证完成意味着每个受影响资源都暴露可查询的终态记录；部分执行不得表示为成功完成，与 Owner I 全局完成证据契约保持一致。
+因此，`ConflictSet` 聚合载荷、`TypedSupersedes` 边、主记录以及向量/检索索引条目的物理删除，必须在显式的按资源事务边界下执行，并对每个受影响资源满足：参与者身份稳定、持久的 prepare 与终态记录、确定性重放，以及该资源单一已接受的终态裁决权威。该权威系指第 1 节权威边界下拥有该资源执行权的权威：规范记忆生命周期资源（`ConflictSet` 聚合体及其成员、`TypedSupersedes` 边、主记录）由 Owner D 裁决，向量索引与检索索引条目由该派生索引的所属权威裁决。按资源终态裁决不得被解读为 Owner I 的全局完成裁决：仅当每个受影响资源都暴露经其所属权威接受的终态记录时，Owner I 方可宣告全局遗忘完成；缺少该 Owner I 裁决时，不得将按资源完成聚合为全局完成声明。上述任一项缺失、不可验证，或资源不可达时，该资源必须保持逻辑抑制状态，并必须报告为未完成而非已完成。可验证完成意味着每个受影响资源都暴露可查询的终态记录；部分执行不得表示为成功完成，与 Owner I 全局完成证据契约保持一致。
 
 ## 5. 规范不变量（`CSFP-I01`–`CSFP-I07`）与负向向量
 
