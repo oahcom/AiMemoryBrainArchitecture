@@ -39,13 +39,13 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/subject-export-third-party-redaction-and-audit-bundle-privacy-contract.md)
-- Source revision: bfadf83c0bbd1c49f609d007cee1b0b4f9535ca5
+- Source revision: 9fa4fb327030cf41781f00f0bb20620c835933f3
 
 # Subject Export, Multi-Party Third-Party PII Redaction & Zero-Plaintext DSSE Audit-Bundle Contract (SEC16-06)
 
 ## 1. Scope, Authority & Zero-Overlap Boundaries
 - **Closure**: Stage 1 zero-collision normative contract closing `SEC16-06` (`#3489`) for GDPR Art. 15/20 subject exports, multi-party third-party PII redaction, non-canonical export projection digests, and zero-plaintext DSSE audit bundles (closing `external-recipient proof OPEN` and `INT-P0-03 OPEN`).
-- **Deferred Stage 2 Backlinks**: Post-merge index backlinks will connect `09-security-governance/partial-scope-projection-addendum.md` (L57–85) and `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (L54, L307).
+- **Deferred Stage 2 Backlinks**: Post-merge index backlinks will connect `09-security-governance/partial-scope-projection-addendum.md` (§1 Projection Rules) and `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (§1 Target Inventory & §4 Completion Evidence).
 - **Zero-Overlap Boundaries**: Does not overlap with `PG4-05` (`#3427`), `SEC14-04` (`#3407`), or `SEC15-06` (`#3451`).
 - **Owners**: **Owner I** (Security / Isolation, primary); **Owner D** (Memory Brain), **Owner B** (Schema / Core Contracts), **Owner H** (Protocol / Export Delivery).
 - **Invariants Bound**: `I-05`, `I-13`, `I-20`, `I-23`, `I-24`.
