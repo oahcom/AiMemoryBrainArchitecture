@@ -113,13 +113,15 @@ def _normalize_owner(owner: str) -> str:
 
 
 def _extract_ack_owner(ack: Any) -> str:
-    if isinstance(ack, str):
-        return _normalize_owner(ack)
-    if isinstance(ack, Mapping):
-        for key in ("owner", "login", "actor", "reviewer"):
-            val = ack.get(key)
-            if isinstance(val, str) and val.strip():
-                return _normalize_owner(val)
+    if not isinstance(ack, Mapping):
+        raise ReceiptValidationError(
+            "INVALID_ACK_ENTRY",
+            f"Ack entry must be a mapping, got {type(ack).__name__}: {ack!r}",
+        )
+    for key in ("owner", "login", "actor", "reviewer"):
+        val = ack.get(key)
+        if isinstance(val, str) and val.strip():
+            return _normalize_owner(val)
     raise ReceiptValidationError("INVALID_ACK_ENTRY", f"Ack entry is missing owner identifier: {ack!r}")
 
 
@@ -148,25 +150,28 @@ def _validate_owner_coverage(
     covered_owners: set[str] = set()
     for ack in acks:
         owner = _extract_ack_owner(ack)
-        if isinstance(ack, Mapping):
-            ack_sha = ack.get("head_sha")
-            if ack_sha is not None:
-                if not isinstance(ack_sha, str) or not SHA40_RE.fullmatch(ack_sha):
-                    raise ReceiptValidationError(
-                        "INVALID_ACK_SHA",
-                        f"Ack for {owner} has invalid head_sha: {ack_sha!r}",
-                    )
-                if ack_sha.lower() != head_sha.lower():
-                    raise ReceiptValidationError(
-                        "ACK_SHA_MISMATCH",
-                        f"Ack for {owner} binds head_sha {ack_sha}, expected {head_sha}.",
-                    )
-            ack_approved = ack.get("approved")
-            if ack_approved is False:
-                raise ReceiptValidationError(
-                    "ACK_NOT_APPROVED",
-                    f"Ack for {owner} has approved=False.",
-                )
+        ack_sha = ack.get("head_sha")
+        if not isinstance(ack_sha, str) or not SHA40_RE.fullmatch(ack_sha):
+            raise ReceiptValidationError(
+                "INVALID_ACK_SHA",
+                f"Ack for {owner} must carry a 40-char head_sha: {ack_sha!r}",
+            )
+        if ack_sha.lower() != head_sha.lower():
+            raise ReceiptValidationError(
+                "ACK_SHA_MISMATCH",
+                f"Ack for {owner} binds head_sha {ack_sha}, expected {head_sha}.",
+            )
+        owner_session_id = ack.get("owner_session_id")
+        if not isinstance(owner_session_id, str) or not owner_session_id.strip():
+            raise ReceiptValidationError(
+                "MISSING_OWNER_SESSION_ID",
+                f"Ack for {owner} must carry a non-empty owner_session_id.",
+            )
+        if ack.get("approved") is not True:
+            raise ReceiptValidationError(
+                "ACK_NOT_APPROVED",
+                f"Ack for {owner} must set approved=true.",
+            )
         covered_owners.add(owner)
 
     missing = [o for o in normalized_required if o not in covered_owners]

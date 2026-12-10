@@ -23,7 +23,9 @@ if __package__ in (None, ""):
 from scripts.ci.fast_track.receipt_signer import (
     FastTrackReceipt,
     RELEASE_BRANCH_RE,
+    ReceiptValidationError,
     SHA40_RE,
+    _validate_owner_coverage,
     format_utc_timestamp,
     sign_fast_track_receipt,
 )
@@ -353,6 +355,14 @@ def validate_ack_verdict(verdict: Mapping[str, Any]) -> str:
             "INVALID_HEAD_SHA",
             f"Verdict head_sha must be an exact 40-char hex SHA, got {head_sha!r}.",
         )
+    try:
+        _validate_owner_coverage(
+            verdict.get("required_owners", ()),
+            verdict.get("acks", ()),
+            head_sha,
+        )
+    except ReceiptValidationError as exc:
+        raise AutomergeError("INVALID_ACK_VERDICT", str(exc)) from exc
     return head_sha.lower()
 
 
@@ -466,6 +476,11 @@ def execute_serial_automerge(
     ttl_seconds: int = DEFAULT_RECEIPT_TTL_SECONDS,
 ) -> AutomergeResult:
     """Execute fail-closed verification, CAS squash merge, and receipt ref persistence."""
+    if not isinstance(automerge_actor_id, str) or not automerge_actor_id.strip().isdigit():
+        raise AutomergeError(
+            "INVALID_AUTOMERGE_ACTOR_ID",
+            f"automerge_actor_id must be a numeric GitHub actor ID, got {automerge_actor_id!r}.",
+        )
     verified_head_sha = validate_ack_verdict(verdict)
     verdict_base_branch = verdict.get("base_branch")
     if verdict_base_branch is not None and not isinstance(verdict_base_branch, str):
@@ -558,6 +573,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--automerge-actor-id", required=True, help="Automerge actor identifier.")
     parser.add_argument("--ttl-seconds", type=int, default=DEFAULT_RECEIPT_TTL_SECONDS, help="Receipt TTL in seconds.")
     args = parser.parse_args(argv)
+    if not args.automerge_actor_id.strip().isdigit():
+        parser.error("--automerge-actor-id must be a numeric GitHub actor ID (e.g. 41898282).")
 
     github_token = os.environ.get("GITHUB_TOKEN", "")
     hmac_secret = os.environ.get("FAST_TRACK_HMAC_SECRET") or os.environ.get(
@@ -574,7 +591,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         verdict=verdict,
         hmac_secret=hmac_secret,
         worker_session_id=args.worker_session_id,
-        automerge_actor_id=args.automerge_actor_id,
+        automerge_actor_id=args.automerge_actor_id.strip(),
         ttl_seconds=args.ttl_seconds,
     )
     print(

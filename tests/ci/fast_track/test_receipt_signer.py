@@ -32,8 +32,18 @@ class ReceiptSignerTest(unittest.TestCase):
             "worker_session_id": "worker-session-3858",
             "required_owners": ["alice", "bob"],
             "acks": [
-                {"owner": "@Alice", "head_sha": self.HEAD_SHA, "approved": True},
-                {"owner": "bob", "head_sha": self.HEAD_SHA, "approved": True},
+                {
+                    "owner": "@Alice",
+                    "head_sha": self.HEAD_SHA,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                },
+                {
+                    "owner": "bob",
+                    "head_sha": self.HEAD_SHA,
+                    "approved": True,
+                    "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                },
             ],
             "automerge_actor_id": "github-actions[bot]",
             "issued_at": "2026-12-10T10:00:00Z",
@@ -97,8 +107,18 @@ class ReceiptSignerTest(unittest.TestCase):
             self._sign_valid(
                 required_owners=["alice", "bob", "carol"],
                 acks=[
-                    {"owner": "alice", "head_sha": self.HEAD_SHA, "approved": True},
-                    {"owner": "bob", "head_sha": self.HEAD_SHA, "approved": True},
+                    {
+                        "owner": "alice",
+                        "head_sha": self.HEAD_SHA,
+                        "approved": True,
+                        "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                    },
+                    {
+                        "owner": "bob",
+                        "head_sha": self.HEAD_SHA,
+                        "approved": True,
+                        "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                    },
                 ],
             )
         self.assertEqual(ctx.exception.code, "OWNER_COVERAGE_INCOMPLETE")
@@ -106,7 +126,14 @@ class ReceiptSignerTest(unittest.TestCase):
     def test_owner_prefix_required_owner_matches_bare_ack_owner(self) -> None:
         receipt = self._sign_valid(
             required_owners=["owner:I"],
-            acks=[{"owner": "I", "head_sha": self.HEAD_SHA, "approved": True}],
+            acks=[
+                {
+                    "owner": "I",
+                    "head_sha": self.HEAD_SHA,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                }
+            ],
         )
         verified = verify_fast_track_receipt(
             receipt.to_json(),
@@ -118,7 +145,14 @@ class ReceiptSignerTest(unittest.TestCase):
     def test_owner_prefix_normalization_is_case_and_at_sign_insensitive(self) -> None:
         receipt = self._sign_valid(
             required_owners=["@Owner:I"],
-            acks=[{"login": "i", "head_sha": self.HEAD_SHA, "approved": True}],
+            acks=[
+                {
+                    "login": "i",
+                    "head_sha": self.HEAD_SHA,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                }
+            ],
         )
         verified = verify_fast_track_receipt(
             receipt.to_json(),
@@ -126,6 +160,89 @@ class ReceiptSignerTest(unittest.TestCase):
             now=datetime(2026, 12, 10, 12, 0, 0, tzinfo=timezone.utc),
         )
         self.assertEqual(verified.pr_number, 3858)
+
+    def test_p1_6_bare_string_ack_rejected(self) -> None:
+        with self.assertRaises(ReceiptValidationError) as ctx:
+            self._sign_valid(acks=["alice", "bob"])
+        self.assertEqual(ctx.exception.code, "INVALID_ACK_ENTRY")
+
+    def test_p1_6_ack_requires_head_sha(self) -> None:
+        with self.assertRaises(ReceiptValidationError) as ctx:
+            self._sign_valid(
+                acks=[
+                    {"owner": "alice", "approved": True, "owner_session_id": "11111111-1111-4111-8111-111111111111"},
+                    {"owner": "bob", "approved": True, "owner_session_id": "22222222-2222-4222-8222-222222222222"},
+                ]
+            )
+        self.assertEqual(ctx.exception.code, "INVALID_ACK_SHA")
+
+    def test_p1_6_ack_head_sha_mismatch_rejected(self) -> None:
+        with self.assertRaises(ReceiptValidationError) as ctx:
+            self._sign_valid(
+                acks=[
+                    {
+                        "owner": "alice",
+                        "head_sha": "9" * 40,
+                        "approved": True,
+                        "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                    },
+                    {
+                        "owner": "bob",
+                        "head_sha": self.HEAD_SHA,
+                        "approved": True,
+                        "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                    },
+                ]
+            )
+        self.assertEqual(ctx.exception.code, "ACK_SHA_MISMATCH")
+
+    def test_p1_6_ack_requires_owner_session_id(self) -> None:
+        with self.assertRaises(ReceiptValidationError) as ctx:
+            self._sign_valid(
+                acks=[
+                    {"owner": "alice", "head_sha": self.HEAD_SHA, "approved": True},
+                    {"owner": "bob", "head_sha": self.HEAD_SHA, "approved": True},
+                ]
+            )
+        self.assertEqual(ctx.exception.code, "MISSING_OWNER_SESSION_ID")
+
+    def test_p1_6_ack_requires_approved_true(self) -> None:
+        with self.assertRaises(ReceiptValidationError) as ctx:
+            self._sign_valid(
+                acks=[
+                    {
+                        "owner": "alice",
+                        "head_sha": self.HEAD_SHA,
+                        "approved": False,
+                        "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                    },
+                    {
+                        "owner": "bob",
+                        "head_sha": self.HEAD_SHA,
+                        "approved": True,
+                        "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                    },
+                ]
+            )
+        self.assertEqual(ctx.exception.code, "ACK_NOT_APPROVED")
+
+        with self.assertRaises(ReceiptValidationError) as ctx_missing:
+            self._sign_valid(
+                acks=[
+                    {
+                        "owner": "alice",
+                        "head_sha": self.HEAD_SHA,
+                        "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                    },
+                    {
+                        "owner": "bob",
+                        "head_sha": self.HEAD_SHA,
+                        "approved": True,
+                        "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                    },
+                ]
+            )
+        self.assertEqual(ctx_missing.exception.code, "ACK_NOT_APPROVED")
 
     def test_l07_expired_receipt_rejected(self) -> None:
         receipt = self._sign_valid()

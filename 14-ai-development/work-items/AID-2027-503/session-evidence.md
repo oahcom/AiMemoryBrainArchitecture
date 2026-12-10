@@ -87,13 +87,13 @@ The five implementation, test, and workflow files were present and non-empty. Th
 PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v
 ```
 
-Result: `Ran 19 tests`, `OK`, exit code `0`. The combined `track-3856 + track-3857 + track-3858 + track-3859` tree passes `Ran 61 tests`, `OK`.
+Result: `Ran 28 tests`, `OK`, exit code `0`. The combined `track-3856 + track-3857 + track-3858 + track-3859` tree passes `Ran 77 tests`, `OK`.
 
 ## Local gate results
 
 | Gate | Command / check | Exit | Result |
 | --- | --- | ---: | --- |
-| Fast-track unit tests | `PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v` | `0` | 19/19 passed (isolated); 61/61 in the combined 3856-3859 tree |
+| Fast-track unit tests | `PYTHONPATH=. python3 -m unittest discover -s tests/ci/fast_track -p "test_*.py" -v` | `0` | 28/28 passed (isolated); 77/77 in the combined 3856-3859 tree |
 | Requested manifest command | `python3 scripts/ci/check_work_item_manifest_schema.py --workspace --strict` | `2` | Unsupported CLI combination: `--strict` requires `--all-manifests`; `--workspace` is legacy-only |
 | Supported manifest ratchet | `python3 scripts/ci/check_work_item_manifest_schema.py --workspace --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json` | `0` | `new_manifest_noncompliance=0`; `regressions=0`; target manifest direct validation: 0 findings |
 | Full-tree strict manifest diagnostic | `python3 scripts/ci/check_work_item_manifest_schema.py --all-manifests --strict` | `1` | 472 manifests discovered; 896 pre-existing non-AC4 schema violations; no target manifest finding |

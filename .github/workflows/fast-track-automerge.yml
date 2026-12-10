@@ -69,4 +69,4 @@ jobs:
             --pr-number "${{ inputs.pr_number }}" \
             --verdict-path "${{ inputs.verdict_path }}" \
             --worker-session-id "${{ inputs.worker_session_id }}" \
-            --automerge-actor-id "${{ github.actor }}"
+            --automerge-actor-id "${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}"

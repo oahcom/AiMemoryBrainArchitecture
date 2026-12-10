@@ -99,7 +99,7 @@ implementation:
 verification_results:
   unittest:
     exit_code: 0
-    summary: "19 tests passed in the isolated worktree; 61 tests passed in the combined 3856-3859 tree"
+    summary: "28 tests passed in the isolated worktree; 77 tests passed in the combined 3856-3859 tree"
   requested_manifest_command:
     exit_code: 2
     summary: "--workspace and --strict are mutually incompatible in the checked-in CLI"

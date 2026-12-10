@@ -159,8 +159,18 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             "head_sha": self.HEAD_SHA,
             "required_owners": ["alice", "bob"],
             "acks": [
-                {"owner": "alice", "head_sha": self.HEAD_SHA, "approved": True},
-                {"owner": "bob", "head_sha": self.HEAD_SHA, "approved": True},
+                {
+                    "owner": "alice",
+                    "head_sha": self.HEAD_SHA,
+                    "approved": True,
+                    "owner_session_id": "11111111-1111-4111-8111-111111111111",
+                },
+                {
+                    "owner": "bob",
+                    "head_sha": self.HEAD_SHA,
+                    "approved": True,
+                    "owner_session_id": "22222222-2222-4222-8222-222222222222",
+                },
             ],
         }
         data.update(overrides)
@@ -194,7 +204,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             verdict=self._base_verdict(),
             hmac_secret=self.SECRET,
             worker_session_id="worker-3858",
-            automerge_actor_id="github-actions[bot]",
+            automerge_actor_id="41898282",
             now=now,
         )
 
@@ -232,7 +242,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                 verdict=self._base_verdict(),
                 hmac_secret=self.SECRET,
                 worker_session_id="worker-3858",
-                automerge_actor_id="github-actions[bot]",
+                automerge_actor_id="41898282",
             )
         self.assertEqual(ctx_missing.exception.code, "L06_REQUIRED_CI_GATE_FAILED")
         self.assertEqual(len(transport_missing.merge_calls), 0)
@@ -251,7 +261,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                 verdict=self._base_verdict(),
                 hmac_secret=self.SECRET,
                 worker_session_id="worker-3858",
-                automerge_actor_id="github-actions[bot]",
+                automerge_actor_id="41898282",
             )
         self.assertEqual(ctx_skipped.exception.code, "L06_REQUIRED_CI_GATE_FAILED")
         self.assertEqual(len(transport_skipped.merge_calls), 0)
@@ -270,10 +280,88 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                 verdict=self._base_verdict(),
                 hmac_secret=self.SECRET,
                 worker_session_id="worker-3858",
-                automerge_actor_id="github-actions[bot]",
+                automerge_actor_id="41898282",
             )
         self.assertEqual(ctx.exception.code, "L03_CAS_SHA_MISMATCH")
         self.assertEqual(len(transport.persisted_refs), 0)
+
+    def test_p0_2_non_numeric_automerge_actor_id_rejected_before_merge(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(), check_runs=_all_green_checks()
+        )
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="github-actions[bot]",
+            )
+        self.assertEqual(ctx.exception.code, "INVALID_AUTOMERGE_ACTOR_ID")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_p0_2_cli_rejects_non_numeric_automerge_actor_id(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            verdict_path = os.path.join(td, "verdict.json")
+            with open(verdict_path, "w", encoding="utf-8") as fh:
+                json.dump({"schema_version": ACK_VERDICT_SCHEMA_VERSION}, fh)
+            with self.assertRaises(SystemExit) as ctx:
+                main(
+                    [
+                        "--repo",
+                        self.REPO,
+                        "--pr-number",
+                        str(self.PR_NUMBER),
+                        "--verdict-path",
+                        verdict_path,
+                        "--worker-session-id",
+                        "worker-3858",
+                        "--automerge-actor-id",
+                        "octocat",
+                    ]
+                )
+        self.assertEqual(ctx.exception.code, 2)
+
+    def test_p1_6_string_ack_rejected_before_merge(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(), check_runs=_all_green_checks()
+        )
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(acks=["alice", "bob"]),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "INVALID_ACK_VERDICT")
+        self.assertEqual(len(transport.merge_calls), 0)
+
+    def test_p1_6_ack_without_owner_session_id_rejected_before_merge(self) -> None:
+        transport = MockFastTrackTransport(
+            pr=self._base_pr(), check_runs=_all_green_checks()
+        )
+        with self.assertRaises(AutomergeError) as ctx:
+            execute_serial_automerge(
+                transport=transport,
+                repo=self.REPO,
+                pr_number=self.PR_NUMBER,
+                verdict=self._base_verdict(
+                    acks=[
+                        {"owner": "alice", "head_sha": self.HEAD_SHA, "approved": True},
+                        {"owner": "bob", "head_sha": self.HEAD_SHA, "approved": True},
+                    ]
+                ),
+                hmac_secret=self.SECRET,
+                worker_session_id="worker-3858",
+                automerge_actor_id="41898282",
+            )
+        self.assertEqual(ctx.exception.code, "INVALID_ACK_VERDICT")
+        self.assertEqual(len(transport.merge_calls), 0)
 
     def test_compute_expected_patch_id_matches_git_patch_id_stable(self) -> None:
         diff_tree, diff_index = _make_repo_diffs()
@@ -368,7 +456,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                         "--worker-session-id",
                         "worker-3858",
                         "--automerge-actor-id",
-                        "github-actions[bot]",
+                        "41898282",
                     ]
                 )
         self.assertEqual(rc, 0)
@@ -411,7 +499,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
                 verdict=self._base_verdict(),
                 hmac_secret=self.SECRET,
                 worker_session_id="worker-3858",
-                automerge_actor_id="github-actions[bot]",
+                automerge_actor_id="41898282",
             )
         self.assertEqual(ctx.exception.code, "BLOCKING_LABEL_PRESENT")
         self.assertEqual(len(transport.merge_calls), 0)
