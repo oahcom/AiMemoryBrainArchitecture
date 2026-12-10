@@ -1,0 +1,113 @@
+---
+document_metadata:
+  domain: security-governance
+  role: design-specification
+  steward: "Owner I (Primary, Security/Auth/Isolation); Owner A/B/D/F (Cross-Domain Co-Review)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-465/manifest.yaml"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Stage 1 candidate architecture contract for Issue #3768 (SEC20-01); Owner adjudication and runtime verification pending."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Candidate
+    canonical_scope: "phase1-stateless-authorization-enforcement-and-conformance-contract"
+    canonical_scope_id: "security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract"
+    canonical_scope_keywords:
+      - "sec20-01"
+      - "stateless-authorization"
+      - "n9-recheck"
+      - "phase-2-isolation"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"
+    zh-CN: "docs/zh-CN/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"
+---
+
+# Phase 1 Stateless Request Authorization Envelope, N9 Pre-Commit Recheck, and Phase-2 Clause Isolation Contract
+
+- Source: [Normative source specification](../../../09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md)
+- Source revision: e0250c1bde1e1e88193d636cf88a88270bec5acc
+- Owner: Owner I (Primary, Security/Auth/Isolation); Owner A/B/D/F (Cross-Domain Co-Review)
+- Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3768` (`SEC20-01`); invariants `I-13`, `I-16`, `I-22`, `I-23`, `I-24`.
+- Baseline anchors: `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`, `09-security-governance/scope-and-revocation-policy.md`, `09-security-governance/principal-actor-and-authorization-contract.md`.
+
+## 1. Scope, Non-Overlap Boundary, and Baseline Anchors
+
+This Stage 1 pure-architecture contract closes the `SEC20-01` normative gaps for Issue `#3768` on baseline `origin/release/2026-12-10 @ acf223d17` (invariants `I-13`, `I-16`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) and does not modify runtime code (`rust-impl-out-of-scope`) or contested upstream files touched by concurrent open PRs.
+
+- **Non-overlap boundary**: Does not duplicate SEC16-01 (Phase 2 12D decision cache & revocable lease). Focuses exclusively on Phase 1 request-scoped stateless authorization envelope enforcement, N9 pre-disclosure strong-consistency recheck, and explicit `[PHASE-2-ONLY / FORBIDDEN-IN-PHASE-1]` isolation of residual stateful/cache clauses.
+
+### 1.1 Exact Baseline Gap Anchors
+
+- `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` (L54–140, `#3229`): rules Phase 1 uses stateless request-level authorization, but `N1–N9` gates are `NOT RUN` and lack an executable contract pinning the request-level envelope state machine and `N9` pre-disclosure recheck.
+- `09-security-governance/scope-and-revocation-policy.md` (L134–137, L141, L279–281, L293–297, L301) and `09-security-governance/principal-actor-and-authorization-contract.md` (L215, L234, L239, `#3054`): retain unmarked stateful session/cache authorization clauses risking cross-request auth cache or stale group membership reuse (cf. CVE-2026-130838, CVE-2026-133851).
+
+## 2. Production Failure Modes Prevented
+
+1. **FM-01 (Cross-request auth state leakage on pooled connections)**: Reusing `principal_id`, `actor_claims`, or `scope_grants` from thread-local storage, connection pool context, or in-memory cache across requests (violates `I-13`).
+2. **FM-02 (N9 TOCTOU disclosure after mid-flight revocation)**: Sensitive fragments retrieved before revocation are disclosed in final response assembly without live recheck (violates `I-13`/`N9`).
+3. **FM-03 (Fail-open fallback on unreachable policy store)**: Returning cached or partial unverified fragments when authoritative policy/revocation store times out (violates `I-13`/`I-16`).
+4. **FM-04 (Phase-2 stateful cache clauses implemented in Phase 1)**: Unmarked stateful session/cache rules in baseline docs mislead Phase 1 implementers into introducing positive auth caching (violates `I-13`).
+
+## 3. Normative Field-Level Contracts
+
+### 3.1 `Phase1StatelessRequestAuthEnvelopeV1`
+
+The request-scoped authorization envelope MUST follow a strictly unidirectional irreversible state machine: `UNBOUND -> VALIDATED | REJECTED`; cross-request reuse or state regression MUST NOT occur.
+
+Mandatory field invariants: `forbid_serialization: true`, `destroy_on_request_terminal: true`, and `positive_auth_cache_ttl_ms: 0` (positive authorization caching MUST NOT be used in Phase 1).
+
+Inheriting `principal_id`, `actor_claims`, or `scope_grants` from prior-request thread-local storage, connection-pool context, or in-memory caches MUST NOT occur (`I-13`).
+
+### 3.2 `PreCommitDisclosureRecheckGuardV1` (`N9` Guard)
+
+Before any sensitive memory fragment enters final response assembly or commit, the runtime MUST execute a live `consistency_mode: STRONG_AUTHORITATIVE_LIVE` authorization and revocation recheck.
+
+`epoch_delta_tolerance` MUST be `0`; any revocation, domain permission change, or unreachable/timed-out authoritative store MUST trigger `FAIL_CLOSED_DENY` (degraded pass-through or returning partial unverified fragments MUST NOT occur; latency budget thresholds marked `[TO_VALIDATE]` per `I-22`).
+
+### 3.3 `ResidualPhase2ClauseProhibitionRuleV1`
+
+Enumerates and locks all non-Phase-1 stateful session/cache clauses in `scope-and-revocation-policy.md` and `principal-actor-and-authorization-contract.md`, requiring explicit `[PHASE-2-ONLY / FORBIDDEN-IN-PHASE-1]` annotation and `N1–N9` mapping closure in Stage 2.
+
+## 4. Fail-Closed Error Codes and Falsifiable Acceptance Gates
+
+- **Canonical error codes**: `FAIL_CLOSED_DENY`, `ERR_SEC20_01_ENVELOPE_REUSE_FORBIDDEN`, `ERR_SEC20_01_SERIALIZATION_FORBIDDEN`, `ERR_SEC20_01_POSITIVE_CACHE_FORBIDDEN`, `ERR_SEC20_01_N9_RECHECK_EPOCH_MISMATCH`, `ERR_SEC20_01_PHASE2_CLAUSE_FORBIDDEN_IN_PHASE1`
+
+1. **`GATE-SEC20-01-01`**: Phase1StatelessRequestAuthEnvelopeV1 exhibits 0% state leakage when two consecutive requests from different principals reuse the same connection (maps N1–N4).
+2. **`GATE-SEC20-01-02`**: Serialization or cross-request persistence attempts are explicitly flagged as violations by normative gate (forbid_serialization: true).
+3. **`GATE-SEC20-01-03`**: N9 pre-disclosure recheck 100% denies output in the race window where permission is revoked after retrieval and before response commit (epoch_delta_tolerance: 0).
+4. **`GATE-SEC20-01-04`**: Authoritative policy store unreachable or timeout strictly triggers FAIL_CLOSED_DENY with zero stale-snapshot fallback.
+5. **`GATE-SEC20-01-05`**: Residual clauses in scope-and-revocation-policy.md and principal-actor-and-authorization-contract.md 100% achieve Phase-2 isolation annotation and N1–N9 index alignment.
+6. **`GATE-SEC20-01-06`**: EN/ZH-CN sections, field names, error codes, and [TO_VALIDATE] markers achieve 100% parity (I-23/I-24).
+
+## 5. External Authoritative References
+
+- [NIST SP 800-207: Zero Trust Architecture](https://nvlpubs.nist.gov/nistpubs/specialpublications/NIST.SP.800-207.pdf)
+- [RFC 9700: Best Current Practice for OAuth 2.0 Security](https://www.rfc-editor.org/info/rfc9700/)
+- [Zanzibar: Google's Consistent, Global Authorization System (USENIX ATC '19)](https://www.usenix.org/system/files/atc19-pang.pdf)
+- [AuthZed: Consistency Is the Key to Performance and Safety](https://authzed.com/blog/consistency-is-the-key-to-performance-and-safety)
+- [NVD CVE-2026-130838: Radicale Authorization Bypass](https://nvd.nist.gov/vuln/detail/CVE-2026-130838)
+- [NVD CVE-2026-133851: FlowIntel Alerting Authorization Bypass](https://nvd.nist.gov/vuln/detail/CVE-2026-133851)
