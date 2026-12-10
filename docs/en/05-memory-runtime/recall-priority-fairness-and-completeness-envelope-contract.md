@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md](../../../05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md)
-- Source revision: 3f2e524d38bbf541a4b332ce9aa3821c3bdf18db
+- Source revision: 9abff0c946110039cc5244871cf6f1113cb18846
 
 # Recall Priority Classification (P0..P3), Fair-Queueing Deficit Quantum, Early-Stop Marginal Gain & Truthful Completeness/Omission Envelope Contract (Wave SR24-03)
 
@@ -56,7 +56,7 @@ document_metadata:
   - Cross-type or cross-authority comparison, conversion, increment, or substitution MUST NOT occur.
 - **Zero-Overlap Delegation Boundaries**:
   - `SR16-06 (#3378)`: owns early-stop/query-rewrite sandbox execution and loop guardrails; this contract owns runtime scheduler marginal-gain stopping criteria and truthful completeness reporting.
-  - `SR19-04 (#3458)`: owns multi-channel fan-out, graph traversal budgets, and RRF fusion; this contract consumes per-channel budget exhaustion signals into `budget_exhausted_dimensions[]`.
+  - `SR19-04 (#3458)`: owns multi-channel fan-out, graph traversal budgets, and RRF fusion; this contract consumes fused normalized scores and per-channel budget exhaustion signals into `budget_exhausted_dimensions[]`.
   - `SR20-04 (#3471)`: owns multi-tenant quotas and bulkheads; this contract enforces per-`(authenticated_principal, scope_partition_hash)` DRR fairness inside admitted Recall capacity.
   - `SR22-05 (#3528)`: owns physical queue isolation between Ingress and Recall; this contract defines logical `P0..P3` admission and fair-queueing within the Recall scheduler and enforces `durability_semantics: NON_DURABLE_READ_ADMISSION`.
 - **Cross-Contract Field Unification (`SR24-06`)**: This contract and `SR24-06` MUST share the exact 6-state closed `completeness_verdict` enumeration and the exact dual-dimensional lag fields `cursor_lag_commits` and `estimated_lag_ms` (`I-15`).
@@ -150,13 +150,20 @@ Under sustained pressure, the scheduler MUST apply overload controls in the foll
 ```yaml
 early_stop_marginal_gain_contract:
   early_stop_reason: "NONE_NATURAL_COMPLETION | DEADLINE_EXPIRED | BUDGET_EXHAUSTED | MARGINAL_GAIN_BELOW_THRESHOLD | SUFFICIENCY_CRITERIA_MET | CALLER_CANCELLED | FENCE_OR_REVOCATION_PREEMPTED"
-  min_marginal_gain_threshold: "[TO_VALIDATE]"
+  score_normalization_domain: "SR19_04_FUSED_NORMALIZED_0_1"
+  min_evaluated_candidates: "[TO_VALIDATE]"
   marginal_gain_window_candidates: "[TO_VALIDATE]"
+  min_marginal_gain_threshold: "[TO_VALIDATE]"
   mandatory_channels_completed: "boolean"
   late_result_cache_write_permitted: false
 ```
 
-- **Controlled Marginal-Gain Stopping**: `MARGINAL_GAIN_BELOW_THRESHOLD` MAY trigger early stop of optional/secondary candidate expansion ONLY AFTER all mandatory channels satisfy minimum coverage AND incremental utility gain remains below `min_marginal_gain_threshold [TO_VALIDATE]` across `marginal_gain_window_candidates [TO_VALIDATE]`.
+- **Cross-Channel Normalization & Utility Calculation**: Marginal gain MUST be computed strictly over deduplicated, authorized, fence-verified candidates projected into the unified `[0.0, 1.0]` fused relevance score domain defined by `SR19-04 (#3458)` (`score_normalization_domain: SR19_04_FUSED_NORMALIZED_0_1`); raw unnormalized per-channel scores (e.g., BM25 vs cosine similarity) MUST NOT be compared directly across channels. For each newly admitted candidate $i$ in the fused stream, let $u_i \in [0.0, 1.0]$ denote its normalized deduplicated utility contribution ($u_i = 0.0$ for duplicates or already-covered evidence equivalents) and cumulative utility $U(k) = \sum_{i=1}^{k} u_i$. Over a trailing window $W =$ `marginal_gain_window_candidates [TO_VALIDATE]`, the normalized marginal gain at step $k \ge W$ is $\Delta G(k) = rac{U(k) - U(k - W)}{W} \in [0.0, 1.0]$.
+- **Deterministic Evaluation & Termination Rule**: `MARGINAL_GAIN_BELOW_THRESHOLD` MAY trigger early stop of optional/secondary candidate expansion ONLY when ALL three conditions hold simultaneously: (1) `mandatory_channels_completed == true`, (2) total evaluated candidates $k \ge \max(	ext{min\_evaluated\_candidates}, W)$ (`[TO_VALIDATE]`), and (3) strict inequality $\Delta G(k) < 	ext{min\_marginal\_gain\_threshold}$ (`[TO_VALIDATE]`).
+- **Deterministic Boundary & Tie-Breaking Precedence**:
+  - **Boundary Rule**: When $\Delta G(k) == 	ext{min\_marginal\_gain\_threshold}$, early stop MUST NOT trigger (strict `<` inequality only).
+  - **Candidate Tie-Breaker**: Equal normalized scores MUST be ordered deterministically by `(normalized_score DESC, canonical_commit_cursor DESC, memory_id ASC)` prior to window evaluation.
+  - **Reason Precedence**: When multiple stop conditions coincide at the same checkpoint, `early_stop_reason` MUST resolve deterministically in strict precedence order: `FENCE_OR_REVOCATION_PREEMPTED > CALLER_CANCELLED > DEADLINE_EXPIRED > BUDGET_EXHAUSTED > MARGINAL_GAIN_BELOW_THRESHOLD > SUFFICIENCY_CRITERIA_MET > NONE_NATURAL_COMPLETION`.
 - **Mandatory Non-Complete Coupling**: Whenever `early_stop_reason != NONE_NATURAL_COMPLETION`, the response MUST NOT emit `completeness_verdict = COMPLETE`.
 - **Cooperative Cancellation & Fence Preemption**: Cancellation MUST propagate cooperatively to all child channel, graph, evidence, and reranking tasks. Late results arriving after deadline or cancellation MUST be discarded and MUST NOT populate Working Set or cache (`late_result_cache_write_permitted: false`) unless independently revalidated under policy. An in-flight `ForgetFence` or `PermissionEpoch` advancement (`FENCE_OR_REVOCATION_PREEMPTED`) MUST override normal cancellation and suppress unverified results immediately (`I-13`, `I-20`).
 
@@ -212,8 +219,8 @@ Exact wire/HTTP status mappings remain under `Owner H` authority; the following 
 | `GATE-SR24-03-02` | **DRR Cross-Principal Deficit Fairness**: Run a 10x noisy-neighbor principal against compliant principals; noisy neighbor MUST be throttled first (`ERR_RT_FAIR_SHARE_THROTTLED`), compliant principals MUST preserve fair share, and emptied flow queues MUST reset deficit to `0`. | `I-13`, `I-22` |
 | `GATE-SR24-03-03` | **5-Step Overload Ladder & Zero-Leakage Black-Box Probe**: Drive sustained CoDel sojourn pressure across `P0..P3`; shedding MUST execute strictly in order Step 1 -> Step 2 -> Step 3 -> Step 4 -> Step 5, and black-box response inspection MUST prove zero cross-tenant Principal IDs, protected Scope names, global queue depths, or unauthorized counts in `429`/`503` payloads. | `I-13`, `I-22` |
 | `GATE-SR24-03-04` | **Post-Admission Zero Silent-Drop Chaos**: Inject downstream channel crashes and worker aborts after `SchedulerLease` issuance; 100% of leased requests MUST reach an explicit terminal outcome (`ERR_RT_POST_ADMISSION_ABORTED` or typed partial/cancel), with 0% silent drops and explicit `NON_DURABLE_READ_ADMISSION` semantics. | `I-06` |
-| `GATE-SR24-03-05` | **`top-k full` != `COMPLETE` & Unified `SR24-06` Envelope Validation**: Fill `top_k` results while injecting an omitted channel, exhausted budget dimension, stale watermark lag (`cursor_lag_commits > 0`), or marginal-gain early stop; runtime MUST NEVER emit `COMPLETE` (or MUST block via `ERR_RT_ENVELOPE_INVARIANT_VIOLATION`), and schema validation MUST match the 6-state `completeness_verdict` enum and dual-dimensional lag fields shared with `SR24-06`. | `I-15` |
-| `GATE-SR24-03-06` | **High-Priority / Coalesced Refresh Fence Invariant & Bilingual Parity**: Advance `PermissionEpoch` or `ForgetFenceGeneration` during `P0` execution and `STEP_3_COALESCE_KEY_SAFE_REFRESH`; runtime MUST immediately suppress fenced/revoked items or fail closed (`ERR_RT_FENCE_UNVERIFIABLE`), and CI MUST verify EN/zh-CN semantic, identifier, and `Source revision` parity. | `I-13`, `I-20`, `I-22`, `I-23`, `I-24` |
+| `GATE-SR24-03-05` | **Deterministic Marginal-Gain Stopping, `top-k full` != `COMPLETE` & Unified `SR24-06` Envelope Validation**: (a) On a deterministic normalized candidate stream in `SR19_04_FUSED_NORMALIZED_0_1`, MUST verify that early stop never triggers while `mandatory_channels_completed == false` or at exact equality $\Delta G(k) == 	ext{min\_marginal\_gain\_threshold}$, triggers deterministically on strict $\Delta G(k) < 	ext{min\_marginal\_gain\_threshold}$ after $k \ge \max(	ext{min\_evaluated\_candidates}, W)$, and resolves simultaneous stop conditions by exact precedence; (b) fill `top_k` results while injecting an omitted channel, exhausted budget dimension, stale watermark lag (`cursor_lag_commits > 0`), or marginal-gain early stop; runtime MUST NEVER emit `COMPLETE` (or MUST block via `ERR_RT_ENVELOPE_INVARIANT_VIOLATION`), and schema validation MUST match the 6-state `completeness_verdict` enum and dual-dimensional lag fields shared with `SR24-06`. | `I-15`, `I-22` |
+| `GATE-SR24-03-06` | **High-Priority / Coalesced Refresh Fence Invariant & Bilingual Parity**: Advance `PermissionEpoch` or `ForgetFenceGeneration` during `P0` execution and `STEP_3_COALESCE_KEY_SAFE_REFRESH`; runtime MUST immediately suppress fenced/revoked items or fail closed (`ERR_RT_FENCE_UNVERIFIABLE`), and CI MUST verify EN/zh-CN semantic, identifier, RFC 2119 token, and `Source revision` parity. | `I-13`, `I-20`, `I-22`, `I-23`, `I-24` |
 
 ## 9. Observability & Privacy Boundaries
 
