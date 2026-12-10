@@ -21,7 +21,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
-      last_verification_note: "The Chinese mirror contains a complete section-by-section semantic translation of the English source; the English source is retained below for parity review."
+      last_verification_note: "The Chinese mirror contains a complete section-by-section semantic translation of the English source."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
