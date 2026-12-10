@@ -1,0 +1,96 @@
+---
+document_metadata:
+  domain: protocol
+  role: normative-standard
+  steward: "Architecture Governance (draft; no Owner approval asserted)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "Issue #3223: pure-architecture correction for the BMCP production read path"
+        - "Issue #3129: historical origin and freeze-boundary record"
+        - "Issue #3101: PermissionEpoch revocation stream"
+        - "Issue #3114: concurrent Forget/Read/Replay admission"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Architecture contract only. No implementation, runtime conformance, or production behavior is claimed."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+---
+
+- Source: [Normative source specification](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
+- Source revision: 0200c33a2a64c76a1a54ebce7c0e42de2b85dcbe
+
+# Production Read-Path Authority and Restore-Fence Gating Contract
+
+- Contract version: **1.0.1 (Draft)**
+- Status: **DRAFT / UNVERIFIED / PURE-ARCHITECTURE CONTRACT**
+- Scope: Issue #3223; protected BMCP canonical-memory reads through H → F → D.
+- Authority: normative architecture and acceptance criteria only; no implementation or runtime-conformance claim.
+
+## 1. Purpose and boundaries
+
+A protected read MUST pass transport authentication (H), runtime authority verification (F), and storage admission (D), in that order. This contract consumes the authority of I (PermissionEpoch), F (ForgetFence), and D (canonical commit and restore state); it MUST NOT redefine their state machines or issuance rules. The storage restore-state machine and global lock order remain solely owned by `10-storage-consistency/storage-physical-consistency-contract.md`.
+
+This is a documentation-only freeze stage. Implementation debt remains open until separately authorized, implemented, and verified. Context delivery and application decisions remain owned by G and are outside this canonical-memory read contract.
+
+## 2. H → F → D admission
+
+- **H — identity:** trusted transport authentication binds principal, tenant, principal class, canonical scopes, capabilities, PermissionEpoch, and the original typed authorization evidence to one request. Client-supplied or reconstructed evidence, missing fields, and identity/evidence mismatches MUST fail before storage access.
+- **I — epoch currentness:** consume I's authoritative durable high-water and continuity proof for the authenticated policy-domain/issuer partition. I alone owns epoch issuance, revocation, partitioning, and issuer semantics. The epoch check MUST precede any ForgetFence evaluation.
+- **F — fence authority:** after I succeeds, obtain current ForgetFence evidence and verify authorization, fence, commit, operation, principal, tenant, scopes, and epoch as one bound evidence set. Only the actual operation (`MemoryListChanges`, `MemoryReadVersion`, or `MemoryReadAggregate`) may be asserted; all protected read operations map to the read fence.
+- **D — storage admission:** only a successful F decision may reach D. D independently consumes the authoritative restore-state projection and checks current fence/epoch/commit dimensions before returning data. No direct or replay path may bypass H, F, or D.
+
+A protected read performs short shared-admission checks in the order I → ForgetFence → Restore. Each check binds the authenticated partition and current generation, then releases its admission primitive before lengthy staging or external I/O. Revalidate the same expected tuple at publication and before each later stream chunk; if it changed, abort before publishing the next byte. This is a read-side order only; each authority retains exclusive ownership of its own state transitions. A read MUST NOT reverse the order, reacquire an earlier authority while holding a later one, or introduce nested/callback/retry lock inversion. Shared admission is not an exclusive storage write lock.
+
+## 3. Snapshot, staging, and publication — corrected two-step contract
+
+**Step 1 — consistent read snapshot and private staging.** Each protected read uses a read-only consistent snapshot bound to an immutable `SnapshotId`, restore projection, PermissionEpoch, FenceGeneration, and canonical commit. All reads needed for one result use that same snapshot. Assemble candidate pages or payloads in private memory, then close the snapshot and release shared admission before lengthy transfer, chunk validation, or other staging work. Staging remains private and invisible; no bytes, cursor, provenance, trust data, or partial metadata are externally visible before final admission succeeds. Ordinary readers remain concurrently readable. Read paths MUST NOT be promoted to exclusive/write transactions merely to prevent a concurrent writer.
+
+**Step 2 — short publication fence, not a streaming lock.** Long-running transfer, chunk receipt, decoding, hashing, validation, and response construction MUST occur in private staging, outside admission locks and outside any commit transaction. Staged chunks are immutable and invisible. For a protected read, the final step is a short read-side revalidation of the bound (`SnapshotId, restore projection, PermissionEpoch, FenceGeneration, canonical commit`) against authoritative current values; it MUST remain read-only and MUST NOT open a storage write transaction or mutate metadata. For an operation that actually changes durable state, only after staging succeeds may a short bounded atomic version/metadata switch compare the expected tuple, confirm required participants are prepared, and record the sole durable commit decision. This write-side decision does not apply to reads. In either case, all locks and transactions close before network or transport I/O. No admission lock, exclusive lock, or storage transaction may span a stream, coordinator wait, or other external I/O.
+
+For chunked read delivery, perform a short shared fence check before each next chunk, release the admission primitive, and only then send the chunk. A transition that wins before a boundary prevents that chunk; bytes already delivered cannot be recalled. No per-chunk network transfer or validation is performed while holding a lock.
+
+**Conflict and retry semantics.** A stable transaction/idempotency key plus payload digest identifies a staged operation. Repeating the same key and digest returns the original committed outcome; reusing the key with a different digest is a conflict. If the expected version, epoch, fence generation, restore projection, or participant set changed, reject the stale attempt, discard its unpublished staging, and require a fresh authority snapshot before retry. Unknown authority, timeout, lease loss, or uncertain state fails closed. A retry MUST NOT reuse stale evidence or silently overwrite a concurrent commit.
+
+## 4. Restore projection and read atomicity
+
+`10-storage-consistency` is the sole owner of restore phases and transition rules. BMCP consumes only a read-only projection: admit protected reads only when the authoritative state is fully activated with its required witness and participant receipts; otherwise project to `RESTORE_FENCED` or `UNKNOWN` and deny. A locally restored resource or cached state cannot clear a cross-authority fence.
+
+A result is all-or-nothing. Any stale or mismatched evidence, active/unknown ForgetFence, non-active or unprovable restore state, unavailable authority, scope failure, or snapshot inconsistency MUST discard the complete staged result. No content, candidate identifier, cursor, provenance, trust/taint, or partial page may escape on denial. Concurrent readers remain permitted under read-only snapshots and shared admission; writers and fence transitions are serialized by their owning authorities, not by converting readers into writers.
+
+## 5. Failure, audit, and deadlines
+
+Internal decisions MUST distinguish stale/expired epoch, epoch-authority unavailable, ForgetFence blocked/unknown, restore fenced/unknown, evidence missing/mismatched, stale canonical commit, snapshot conflict, admission-lease failure, and audit failure. The externally visible response MUST be generic and MUST NOT reveal resource existence, protected metadata, cursor position, credentials, tokens, cookies, or raw evidence.
+
+Every denial and lease lifecycle transition MUST produce ordered, tamper-evident audit evidence without secrets or content. Failure to acquire or maintain shared admission, validate the final publication fence, or record required audit evidence MUST abort publication and discard staged output. Consumer-side epoch synchronization is bounded: one attempt ≤100 ms, at most three attempts, and ≤250 ms total; a partition-local breaker opens after five consecutive failures for 30 seconds. Admission/transition waits are bounded and MUST fail closed rather than fall back to cache or unbounded retry.
+
+## 6. Frozen implementation debt and acceptance
+
+No implementation status is implied. A separately authorized implementation must demonstrate: (1) authenticated evidence binding and epoch-first ordering; (2) no read-path bypass; (3) concurrent read-only snapshots; (4) private chunk staging with no lock across I/O; (5) one short, idempotent publication fence with stale-version rejection; (6) correct retry/conflict behavior; (7) restore and ForgetFence races; (8) all-or-nothing output and non-disclosing errors; and (9) lease cleanup, deadlock freedom, and tamper-evident audit.
+
+This contract changes no executable implementation and does not prescribe physical storage-engine details or source-code line locations. The bilingual mirrors MUST preserve the same normative requirements and metadata.
