@@ -27,7 +27,7 @@ scope:
     - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
     - Unlocking or merging directly into main.
   acceptance_criteria:
-    - 'AID-2027-951 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3580 and Issue #3143.'
+    - 'AID-2027-951 has a create-only A claim ref, schema_version 2 PR_BOUND event, and origin/work-item-claims projection bound to PR #3580 and Issue #3143.'
     - All PR paths are explicitly declared in manifest.yaml and pass all local validators with 0 self-violations.
 evidence:
   record: 14-ai-development/work-items/AID-2027-951/session-evidence.md
@@ -37,16 +37,11 @@ evidence:
 documentation:
   - path: 10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md
     relationship: design
+    blob_sha: "52729c3e87e57dfb0d2f963cb21b406f2c0f76af"
   - path: docs/en/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md
     relationship: reference
   - path: docs/zh-CN/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-951/manifest.yaml
-    relationship: evidence
-  - path: 14-ai-development/work-items/AID-2027-951/prompt-v1.md
-    relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-951/session-evidence.md
-    relationship: evidence
 implementation:
   status: IMPLEMENTED
   summary: 'docs(10-storage-consistency): pure-arch offline anti-rollback, erasure, and durability contract (#3143, split 1/2 from #3244) plus 1-to-1 AID-2027-951 Work Item bundle.'
@@ -55,14 +50,7 @@ implementation:
     - docs/en/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md
     - docs/zh-CN/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md
   tests:
-    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
-    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88ec0983d2d39b085fe346dda07566c610d26a84
-    - python3 scripts/ci/check_work_item_placeholders.py
-    - python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84 --head HEAD
-    - python3 scripts/check_bilingual_docs.py
-    - python3 scripts/check_source_revision_pointers.py
-    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+    - "9/9 local governance validators (bilingual, source-pointers, placeholders, session-identity, manifest-schema, doc-links, repo-hygiene, GOV-DOC-002, line-endings) at base 88ec0983d2d39b085fe346dda07566c610d26a84"
 session_evidence:
   - role: 'Worker session for PR #3580 (Issue #3143) and AID-2027-951 registration.'
     issue_refs:

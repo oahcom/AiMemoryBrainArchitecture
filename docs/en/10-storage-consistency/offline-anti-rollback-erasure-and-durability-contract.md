@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "English mirror of pure-architecture split 1/2 from PR #3244 (#3143)."
     usage_status: Active
     modification_status: Modified
@@ -41,7 +41,7 @@ document_metadata:
 # Offline Anti-Rollback, Cryptographic Erasure, and Storage Durability Contract
 
 - Source: [Normative source specification](../../../10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
-- Source revision: d7ee9a1edcaf0c77fc18f3f1fc4284e140ef376e
+- Source revision: 52729c3e87e57dfb0d2f963cb21b406f2c0f76af
 - Chinese counterpart: [离线防回滚、加密擦除与存储持久性契约](../../zh-CN/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
 
 **Authority & Scope:** Companion pure-architecture specification under `10-storage-consistency/` for Issue #3143 (umbrellas #1867, #1872; related #3064, #3094, #3096, #3102, #3114, #3128; atomic split 1/2 from PR #3244). Complements `09-security-governance/forget-anti-rollback-recovery-addendum.md`, `10-storage-consistency/storage-physical-consistency-contract.md`, and `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` without modifying them. This specification defines normative contracts and falsifiable acceptance criteria only; concrete storage-engine implementations remain in external implementation repositories.

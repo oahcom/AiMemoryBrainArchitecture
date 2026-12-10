@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Pure-architecture split 1/2 from PR #3244 for Issue #3143; pending ratification."
     usage_status: Active
     modification_status: Modified

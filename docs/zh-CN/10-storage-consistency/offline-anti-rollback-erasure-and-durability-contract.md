@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "PR #3244 原子拆包 1/2（Issue #3143）离线防回滚、加密擦除与存储持久性契约中文镜像。"
     usage_status: Active
     modification_status: Modified
@@ -41,7 +41,7 @@ document_metadata:
 # 离线防回滚、加密擦除与存储持久性契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
-- 源版本：d7ee9a1edcaf0c77fc18f3f1fc4284e140ef376e
+- 源版本：52729c3e87e57dfb0d2f963cb21b406f2c0f76af
 - 英文镜像：[Offline Anti-Rollback, Cryptographic Erasure, and Storage Durability Contract](../../en/10-storage-consistency/offline-anti-rollback-erasure-and-durability-contract.md)
 
 **权威与范围：** 本纯架构配套规范位于 `10-storage-consistency/`，对应 Issue #3143（上级伞单 #1867、#1872；关联 #3064、#3094、#3096、#3102、#3114、#3128；源自 PR #3244 原子拆包 1/2）。作为 `09-security-governance/forget-anti-rollback-recovery-addendum.md`、`10-storage-consistency/storage-physical-consistency-contract.md` 与 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` 的配套规范（不修改前述文件），仅定义规范性契约与可证伪验收标准；具体存储引擎实现归属外部实现仓。
