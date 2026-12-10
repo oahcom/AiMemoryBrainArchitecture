@@ -4,7 +4,7 @@ class: DOC
 risk: UNASSESSED
 risk_rationale: "Adds standalone Pure-Arch contract and 1:1 bilingual mirrors under 05-memory-runtime/ for Issue #3098 and binds 1-to-1 Work Item AID-2027-404. Zero crates/** or INDEX.md changes."
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED

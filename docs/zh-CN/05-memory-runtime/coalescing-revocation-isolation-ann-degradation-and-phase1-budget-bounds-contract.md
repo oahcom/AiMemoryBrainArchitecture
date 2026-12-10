@@ -44,7 +44,7 @@ document_metadata:
 ## 2. 请求合并期间的单等待者本地解离
 
 1. 当合并请求组包含多个共享在途检索的等待者且其中单个等待者发生会话关闭或权限撤销（`I-13`、`I-20`）时，运行时 MUST 执行**单等待者本地解离**，不得取消共享上游执行。
-2. 被解离的等待者 MUST 立即按 fail-closed 返回撤销/取消错误，MUST 接收零条共享结果载荷，且 MUST 不得触发或填充任何 `Working Set`。
+2. 被解离的等待者 MUST 立即按 fail-closed 返回撤销/取消错误，MUST 接收零条共享结果载荷，且 MUST NOT 触发或填充任何 `Working Set`。
 3. 同一合并组内其余已授权等待者 MUST 继续接收共享执行结果，避免跨会话拒绝服务。
 4. 仅当剩余已授权等待者数量降至 `0` 时，才 MUST 取消共享在途任务。
 
@@ -52,11 +52,11 @@ document_metadata:
 
 1. 在 `Cache Fill Publication Gate`（§18）下，向缓存发布计算完成的填充结果 MUST 使用受当前 `PermissionEpoch` 与 `ForgetFence` 代际保护的单次原子比较并交换（CAS）。
 2. 发生 CAS 冲突（陈旧 epoch、遗忘栅栏推进或并发失效）时，本次填充 MUST **确定性丢弃**（`max_cas_retries = 0`）；严禁无界重试或自旋 CAS 重试。
-3. 被丢弃的填充 MUST 不得覆盖更新的失效墓碑，也不得重新暴露已删除或已撤销的记忆对象。
+3. 被丢弃的填充 MUST NOT 覆盖更新的失效墓碑，也不得重新暴露已删除或已撤销的记忆对象。
 
 ## 4. 无泄漏 ANN 精确路径降级完备性真值表
 
-当 ANN 索引检索因 `candidate_budget` 或 `wall_clock_deadline` 耗尽而降级为精确路径扫描时，`Completeness` 报告 MUST 不得泄露扫描边界之外是否存在未授权或已遗忘记录（零侧信道计数预言机）：
+当 ANN 索引检索因 `candidate_budget` 或 `wall_clock_deadline` 耗尽而降级为精确路径扫描时，`Completeness` 报告 MUST NOT 泄露扫描边界之外是否存在未授权或已遗忘记录（零侧信道计数预言机）：
 
 | 扫描结果 | 返回已授权命中数 | 耗尽条件（`candidate_budget` 或 `wall_clock_deadline`） | 规范 `Completeness` 值 | 禁止的侧信道泄露 |
 | :--- | :--- | :--- | :--- | :--- |
