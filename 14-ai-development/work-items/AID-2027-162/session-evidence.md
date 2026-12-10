@@ -49,7 +49,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-162 — Work Item 3-piece bundle registration for PR #3352 (Issue #3247: pure-arch Break-Glass emergency authorization contract) targeting `release/2026-12-10`.
+AID-2027-162 — Work Item 3-piece bundle registration for PR #3352 (Issue #3247: standalone zero-overlap pure-arch Break-Glass emergency authorization contract) targeting `release/2026-12-11`.
 
 ## Session role / use case
 
@@ -68,12 +68,17 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 ## AI-visible output
 
 - Claimed `AID-2027-162` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-162` + `origin/work-item-claims` projection bound to PR `#3352`).
-- Added the compliant 3-file Work Item bundle (`14-ai-development/work-items/AID-2027-162/manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), explicitly declaring all 9 trilingual security-governance business documents in `manifest.yaml`.
-- Preserved all 9 business documentation files unchanged; zero modifications to `crates/**`, `09-security-governance/scope-and-revocation-policy.md`, or `14-ai-development/work-items/INDEX.md`.
+- Added the compliant 3-file Work Item bundle (`14-ai-development/work-items/AID-2027-162/manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), explicitly declaring all 3 trilingual Break-Glass contract documents in `manifest.yaml` (6 files total in PR `#3352`).
+- Preserved strict 6-file zero-overlap boundaries: zero modifications to `crates/**`, `09-security-governance/scope-and-revocation-policy.md`, `09-security-governance/principal-actor-and-authorization-contract.md`, `09-security-governance/README.md`, or `14-ai-development/work-items/INDEX.md`.
+
+## Scope and base-branch execution deviation from prompt-v1.md
+
+- `14-ai-development/work-items/AID-2027-162/prompt-v1.md` is preserved verbatim as the immutable original task snapshot (which originally referenced `release/2026-12-10` and 9 business documentation files / 12 total paths).
+- During zero-overlap convergence and release-train roll-forward, the 6 overlapping files (`09-security-governance/README.md`, `09-security-governance/principal-actor-and-authorization-contract.md`, and their EN/zh-CN mirrors) were stripped and explicitly deferred (together with `09-security-governance/scope-and-revocation-policy.md` §15) to an independent downstream PR after `#3259` merges, and the target base branch rolled forward from `release/2026-12-10` to `release/2026-12-11` (`base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84`).
 
 ## Verification boundary
 
-This Work Item covers the 9 trilingual Break-Glass documentation files and the 3 `AID-2027-162` files (12 files total). Independent reviews and platform CI are verified separately on the frozen 40-character HEAD SHA.
+This Work Item covers the 3 trilingual Break-Glass documentation files and the 3 `AID-2027-162` files (6 files total) targeting `release/2026-12-11`. Independent reviews and platform CI are verified separately on the frozen 40-character HEAD SHA.
 
 ## Acceptance and authority
 

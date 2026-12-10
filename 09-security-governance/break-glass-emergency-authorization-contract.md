@@ -41,7 +41,7 @@ document_metadata:
       - approver-attestation
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     en: "docs/en/09-security-governance/break-glass-emergency-authorization-contract.md"
     zh-CN: "docs/zh-CN/09-security-governance/break-glass-emergency-authorization-contract.md"
@@ -51,7 +51,7 @@ document_metadata:
 
 - **Lead Owner:** Owner I (`09-security-governance`) | **Co-sign:** Owner B (`02-domain-model`)
 - **Tracks:** `#3247` (atomic split from `#3251`; zero overlap with `#3259` on `scope-and-revocation-policy.md`)
-- **Scope Boundary:** Pure-architecture contract (`0` edits to `crates/**`, `scripts/ci/**`, `.github/workflows/**`, `INDEX.md`).
+- **Scope Boundary:** Standalone zero-overlap prerequisite normative pure-architecture contract (`0` edits to `crates/**`, `scripts/ci/**`, `.github/workflows/**`, `INDEX.md`); mounting and synchronization into existing `scope-and-revocation-policy.md` §15, `principal-actor-and-authorization-contract.md`, and `09-security-governance/README.md` are explicitly split into an independent downstream PR after `#3259` merges.
 
 <a id="measured-source-vs-spec-gap-register"></a>
 ## 1. Logical Conformance Gap Register (`BG-GAP-01..03`)
@@ -88,7 +88,7 @@ Every `BreakGlassGrant` MUST bind all 17 fields below (missing, empty, or malfor
 - **Least-Privilege / No-Wildcard Scope Bound:** `scope_set` MUST be a finite, non-empty, explicitly enumerated singleton exact `(resource, operation)` pair matching the grant’s `resource` and `operation`; `*`, `**`, glob/prefix patterns, `all`, implicit defaults, and any wildcard or indirect expansion are forbidden. The grant authorizes only that exact pair for one invocation, one nonce consumption, and no delegation; broader work requires ordinary authorization or a separately approved grant.
 
 - **First-Layer Grant Digest (`BreakGlassGrantSigningPayloadV1`):** Serialize all authorization-boundary fields (`schema_version="BreakGlassGrantSigningPayloadV1"`, `grant_ref`, `tenant_id`, `policy_domain`, `principal`, `operation`, `resource`, `audience`, sorted deduplicated `scope_set`, `permission_epoch`, `revocation_handle`, `nonce`, the complete structured `reason` object (including required typed `reason.incident_ref`, `reason.reason_code`, and `reason.explanation`), `approvers` (after explicitly rejecting any duplicate `(issuer_id, security_domain, principal_id)` tuple—even when auxiliary/descriptive metadata differs—before sorting by `(issuer_id, security_domain, principal_id)`, so no single approver can be silently deduplicated or double-counted toward quorum), `issued_at_secs`, `expires_at_secs`, sorted deduplicated `obligations`; excluding `approver_attestations`) via **RFC 8785 JCS (UTF-8)** and hash as `canonical_grant_digest = SHA-256("aimba.break_glass.grant.v1\x00" || JCS_UTF8(payload))`. `reason.incident_ref` MUST therefore be serialized as part of `reason` and cryptographically bound by `canonical_grant_digest`; missing or extra fields MUST fail closed.
-- **Second-Layer Attestation Digest (`ApproverAttestationSigningPayloadV1`):** Each approver MUST sign `SHA-256("aimba.break_glass.attestation.v1\x00" || JCS_UTF8(payload))` over `schema_version="ApproverAttestationSigningPayloadV1"`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs` (excluding signature). Each `approver_id` MUST resolve unambiguously to its canonical `(issuer_id, security_domain, principal_id)` tuple; verification MUST enforce exact 1-to-1 `approvers` <-> `approver_attestations` binding on that canonical tuple, and duplicates, unlisted approvers, or key/metadata tampering MUST fail closed with `SIGNATURE_INVALID` (`BREAK_GLASS_APPROVER_UNVERIFIED`).
+- **Second-Layer Attestation Digest (`ApproverAttestationSigningPayloadV1`):** Each approver MUST sign using registered, non-revoked keys over `SHA-256("aimba.break_glass.attestation.v1\x00" || JCS_UTF8(payload))` covering `schema_version="ApproverAttestationSigningPayloadV1"`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs` (excluding signature). Each `approver_id` MUST resolve unambiguously to its canonical `(issuer_id, security_domain, principal_id)` tuple; verification MUST enforce exact 1-to-1 `approvers` <-> `approver_attestations` binding on that canonical tuple, and duplicates, unlisted approvers, or key/metadata tampering MUST fail closed with `SIGNATURE_INVALID` (`BREAK_GLASS_APPROVER_UNVERIFIED`).
 
 ## 3. Deterministic 10-Step Fail-Closed Validation & Atomic CAS Linearization
 
@@ -129,5 +129,5 @@ Every protected Break-Glass operation MUST execute all 10 checks in strict order
 
 ## 6. LIFO Rollback & Non-Goals
 
-- **LIFO Rollback:** Pure-architecture documentation delta limited to `09-security-governance` and its EN/zh-CN mirrors; reverting restores prior state without affecting implementation or critical paths.
-- **Non-Goals:** Does NOT modify Rust crates (`crates/**`), `scope-and-revocation-policy.md` (serialized behind `#3259`), `partial-scope-projection-addendum.md` (`#3123` split), or `14-ai-development/work-items/INDEX.md`.
+- **LIFO Rollback:** Pure-architecture documentation delta limited to the 3 trilingual contract files under `09-security-governance` / `docs/{en,zh-CN}/09-security-governance` plus the 3 Work Item files under `14-ai-development/work-items/AID-2027-162/` (6 files total); reverting restores prior state without affecting implementation or critical paths.
+- **Non-Goals:** Does NOT modify Rust crates (`crates/**`), `scope-and-revocation-policy.md` §15, `principal-actor-and-authorization-contract.md`, or `09-security-governance/README.md` (mounting/synchronization into those three existing documents is explicitly split into a downstream PR after `#3259` merges), `partial-scope-projection-addendum.md` (`#3123` split), or `14-ai-development/work-items/INDEX.md`.

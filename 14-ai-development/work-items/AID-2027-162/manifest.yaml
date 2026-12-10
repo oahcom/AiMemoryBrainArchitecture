@@ -3,10 +3,11 @@ title: "Pure-arch Break-Glass emergency authorization contract (#3247, PR #3352)
 class: DOC
 risk: UNASSESSED
 risk_rationale: >-
-  Adds the pure-architecture trilingual Break-Glass emergency authorization contract
-  and updates 09-security-governance README and principal-actor-and-authorization-contract
-  (9 documentation files) plus 1-to-1 Work Item registration (AID-2027-162). Does not
-  modify crates/**, scope-and-revocation-policy.md, or 14-ai-development/work-items/INDEX.md.
+  Adds the standalone zero-overlap pure-architecture trilingual Break-Glass emergency
+  authorization contract (3 documentation files) plus 1-to-1 Work Item registration
+  (AID-2027-162, 3 files; 6 files total) targeting release/2026-12-11. Does not modify
+  crates/**, scope-and-revocation-policy.md, principal-actor-and-authorization-contract.md,
+  09-security-governance/README.md, or 14-ai-development/work-items/INDEX.md.
   No human Owner risk assessment is recorded.
 status: IN_PROGRESS
 id_status: CLAIMED
@@ -16,7 +17,7 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized Work Item 3-piece bundle registration for PR #3352 (Issue #3247)
-  targeting release/2026-12-10.
+  targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -25,9 +26,10 @@ pull_request: 3352
 
 scope:
   objective: >-
-    Preserve the 9 trilingual Break-Glass emergency authorization contract documentation
-    files in PR #3352 (Issue #3247) and register the compliant 1-to-1 Work Item bundle
-    AID-2027-162 explicitly declaring all 9 business documentation paths.
+    Deliver the standalone zero-overlap 3-file trilingual Break-Glass emergency
+    authorization contract in PR #3352 (Issue #3247) targeting release/2026-12-11
+    and register the compliant 1-to-1 Work Item bundle AID-2027-162 explicitly
+    declaring all 3 business documentation paths and 3 Work Item files (6 files total).
   in_scope:
     - "09-security-governance/break-glass-emergency-authorization-contract.md"
     - "docs/en/09-security-governance/break-glass-emergency-authorization-contract.md"
@@ -36,12 +38,12 @@ scope:
     - "14-ai-development/work-items/AID-2027-162/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-162/session-evidence.md"
   out_of_scope:
-    - "Modifying crates/**, 09-security-governance/scope-and-revocation-policy.md, or 14-ai-development/work-items/INDEX.md."
+    - "Modifying crates/**, 09-security-governance/scope-and-revocation-policy.md, 09-security-governance/principal-actor-and-authorization-contract.md, 09-security-governance/README.md (split into a downstream PR after #3259 merges), or 14-ai-development/work-items/INDEX.md."
     - "Merging directly into main."
   acceptance_criteria:
     - "AID-2027-162 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3352."
-    - "All 9 business documentation paths are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 violations for AID-2027-162."
-    - "PR #3352 body lists all 12 changed paths explicitly one per line and binds AID-2027-162 session evidence."
+    - "All 3 business documentation paths are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 violations for AID-2027-162."
+    - "PR #3352 maintains the exact 6-file zero-overlap scope (3 trilingual contract files + 3 AID-2027-162 files) targeting release/2026-12-11 and binds AID-2027-162 session evidence."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-162/session-evidence.md"
@@ -66,8 +68,9 @@ documentation:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Documentation-only Break-Glass emergency authorization contract across 9
-    trilingual security-governance files plus 3 AID-2027-162 Work Item bundle files.
+    Documentation-only standalone zero-overlap Break-Glass emergency authorization
+    contract across 3 trilingual security-governance files plus 3 AID-2027-162 Work
+    Item bundle files (6 files total) targeting release/2026-12-11.
   files_changed:
     - "09-security-governance/break-glass-emergency-authorization-contract.md"
     - "docs/en/09-security-governance/break-glass-emergency-authorization-contract.md"

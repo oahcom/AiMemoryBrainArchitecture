@@ -39,7 +39,7 @@ document_metadata:
       - bilingual-mirror
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
@@ -47,9 +47,9 @@ document_metadata:
 # Break-Glass 紧急授权契约
 
 - 源规范：[根目录 Break-Glass 紧急授权契约](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
-- 源版本：8f18b3e7a6daa16f0ddcac6b3366ec2d78512708
+- 源版本：b3c0db5ee7cc34ad46d022a73d4614c9ceefddb8
 - **追踪：** `#3247`（自 `#3251` 原子拆包；与 `#3259` 在 `scope-and-revocation-policy.md` 零重叠）
-- **范围边界：** 纯架构契约（`0` 改动 `crates/**`、`scripts/ci/**`、`.github/workflows/**`、`INDEX.md`）。
+- **范围边界：** 零重叠前置独立规范纯架构契约（`0` 改动 `crates/**`、`scripts/ci/**`、`.github/workflows/**`、`INDEX.md`）；对既有 `scope-and-revocation-policy.md` §15、`principal-actor-and-authorization-contract.md` 及 `09-security-governance/README.md` 的挂载同步明确拆分为 `#3259` 合入后的下游独立 PR。
 
 <a id="measured-source-vs-spec-gap-register"></a>
 ## 1. 逻辑符合性缺口登记表（`BG-GAP-01..03`）
@@ -127,5 +127,5 @@ document_metadata:
 
 ## 6. LIFO 回滚与非目标
 
-- **LIFO 回滚：** 仅限 `09-security-governance` 及其 EN/zh-CN 镜像的纯架构文档增量；回滚即可无损恢复原状态，不影响实现或关键路径。
-- **非目标：** 不修改 Rust 代码（`crates/**`）、不触碰 `scope-and-revocation-policy.md`（串行排在 `#3259` 之后）、不触碰 `partial-scope-projection-addendum.md`（归入 `#3123` 独立拆包）、不触碰 `14-ai-development/work-items/INDEX.md`。
+- **LIFO 回滚：** 仅限 `09-security-governance` 与 `docs/{en,zh-CN}/09-security-governance` 下的 3 份三语契约文件及 `14-ai-development/work-items/AID-2027-162/` 下的 3 份工作项文件（共 6 个文件）的纯架构文档增量；回滚即可无损恢复原状态，不影响实现或关键路径。
+- **非目标：** 不修改 Rust 代码（`crates/**`）、不触碰 `scope-and-revocation-policy.md` §15、`principal-actor-and-authorization-contract.md` 或 `09-security-governance/README.md`（上述三份既有文档的挂载同步明确拆分为 `#3259` 合入后的下游独立 PR）、不触碰 `partial-scope-projection-addendum.md`（归入 `#3123` 独立拆包）、不触碰 `14-ai-development/work-items/INDEX.md`。
