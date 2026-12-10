@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Issue #3399 PG3-04 protocol slot promotion, four-proof retirement state machine, and LegacyCompatGrant contract; pending ratification."
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -43,7 +43,7 @@ document_metadata:
 # Protocol Slot Promotion, Four-Proof Drain, and LegacyCompatGrant Contract
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/protocol-slot-promotion-drain-proof-and-compat-grant-contract.md)
-- Source revision: 6cb540141eedbc55ae7720234ed788e69b4439e9
+- Source revision: abbb21916c620ad547349b0f417041f07f053264
 - Chinese counterpart: [协议槽位晋升、退役四证排空与 LegacyCompatGrant 防扩散契约](../../zh-CN/08-bmcp-protocol/protocol-slot-promotion-drain-proof-and-compat-grant-contract.md)
 
 **Authority & Scope:** Protocol directory governance contract under `08-bmcp-protocol/` tracking Issue #3399 (related: #1873, #3366). **Owner H (BMCP Protocol)** holds primary responsibility for protocol lifecycle and slot contracts; **Owner A (System Architecture)** co-signs baseline promotion and gate verification. This specification **introduces zero parallel lifecycle states**; it projects directly onto `08-bmcp-protocol/version-lifecycle-state-machine.md` and `08-bmcp-protocol/version-release-policy.yaml`, and decouples cryptographic signature verification (`PG2-03` / #3366) via `verification_envelope_ref`. Strictly 24 architecture invariants (`I-01`–`I-24`) apply.

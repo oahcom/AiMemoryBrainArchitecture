@@ -1,4 +1,4 @@
-work_item_id: AID-2027-147
+work_item_id: AID-2027-962
 title: "PG3-04/05/06 pure-architecture contracts: protocol slot promotion & drain proof, Stage 0-3 & CanonicalDeclarationDigest, and release train & review evidence (#3399, #3400, #3401)"
 class: DOC
 risk: UNASSESSED
@@ -8,11 +8,11 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized AI-assisted authoring of Issues #3399, #3400, #3401 pure-architecture specifications and AID-2027-147 provenance bundle."
+attribution: "User-authorized AI-assisted authoring of Issues #3399, #3400, #3401 pure-architecture specifications and AID-2027-962 provenance bundle."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3565
 scope:
   objective: "Deliver standalone zero-collision Draft/Candidate pure-architecture contracts and falsifiable gates for Issues #3399 (PG3-04), #3400 (PG3-05), and #3401 (PG3-06)."
@@ -26,45 +26,45 @@ scope:
     - "00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     - "docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     - "docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
-    - "14-ai-development/work-items/AID-2027-147/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-147/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-147/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-962/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-962/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-962/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, CI workflows, README.md, architecture-invariants.md, decision-register.md, or files locked by open PRs; adding a 25th invariant."
   acceptance_criteria:
-    - "1:1:1 RFC 2119 alignment across EN/ZH mirrors covering GATE-BMCP-LIFE-01..06, GATE-INT-STG-01..06, and GATE-GOV-RT-01..06; AID-2027-147 registered; all local validators EXIT=0."
+    - "1:1:1 RFC 2119 alignment across EN/ZH mirrors covering GATE-BMCP-LIFE-01..06, GATE-INT-STG-01..06, and GATE-GOV-RT-01..06; AID-2027-962 registered; all local validators EXIT=0."
 evidence:
-  record: "14-ai-development/work-items/AID-2027-147/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-147/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-147/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-962/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-962/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-962/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
   - path: "08-bmcp-protocol/protocol-slot-promotion-drain-proof-and-compat-grant-contract.md"
     relationship: design
-    blob_sha: "6cb540141eedbc55ae7720234ed788e69b4439e9"
+    blob_sha: "abbb21916c620ad547349b0f417041f07f053264"
   - path: "docs/en/08-bmcp-protocol/protocol-slot-promotion-drain-proof-and-compat-grant-contract.md"
     relationship: design
   - path: "docs/zh-CN/08-bmcp-protocol/protocol-slot-promotion-drain-proof-and-compat-grant-contract.md"
     relationship: design
   - path: "07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     relationship: design
-    blob_sha: "1d9040a1e8532c9bffbab82d56d05b2c2d331adc"
+    blob_sha: "fddda12d9abf8ab5d2cc9028027cec5d5d3c0a11"
   - path: "docs/en/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     relationship: design
   - path: "docs/zh-CN/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     relationship: design
   - path: "00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     relationship: design
-    blob_sha: "93fa6e3b81883a0055e2340ce60c22d5a4769d5c"
+    blob_sha: "4d17b12894b48a6c2f039e4a932ecfadd0c6fc4a"
   - path: "docs/en/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     relationship: design
   - path: "docs/zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md"
     relationship: design
-  - path: "14-ai-development/work-items/AID-2027-147/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-962/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-147/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-962/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-147/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-962/session-evidence.md"
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
@@ -73,22 +73,22 @@ implementation:
   tests:
     - "Local line-endings, fence-issuer, bilingual-docs, repository-hygiene, source-revision-pointers, document-management, pure_arch_policy, and session_evidence.validate checks."
 session_evidence:
-  - role: "Worker session for Issues #3399, #3400, #3401 pure-architecture specification authoring and AID-2027-147 provenance registration."
+  - role: "Worker session for Issues #3399, #3400, #3401 pure-architecture specification authoring and AID-2027-962 provenance registration."
     issue_refs:
       - "#1873"
       - "#1871"
       - "#1865"
     implementing_ai_session: "7e3c91a4-5d28-4b6e-8a1f-3c90d4e2f71b"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-147/prompt-v1.md"
-    executed_prompt_sha256: "2bcacc58507dcabd68fec6f4fe2a22bb3756f77f819bfc4a479a5240d4e16643"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-962/prompt-v1.md"
+    executed_prompt_sha256: "71e351f43128aa446bef7b00a8dee55b9c60d665b22df8025872f2fcbfc49cf0"
     executed_prompt_bytes: 756
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-147/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-147/prompt-v1.md"
-prompt_sha256: "2bcacc58507dcabd68fec6f4fe2a22bb3756f77f819bfc4a479a5240d4e16643"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-962/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-962/prompt-v1.md"
+prompt_sha256: "71e351f43128aa446bef7b00a8dee55b9c60d665b22df8025872f2fcbfc49cf0"
 prompt_bytes: 756
-prompt_file_blob_sha: "158135c483b0b342ba08010977cffc8f7752a5fe"
+prompt_file_blob_sha: "a218a596619800ee224f87a3296fb54b8f53cf5f"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -99,8 +99,8 @@ review:
   implementation_identity: "7e3c91a4-5d28-4b6e-8a1f-3c90d4e2f71b"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-147/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-147/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-962/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-962/prompt-v1.md"
   blocker_reason: "Independent cold-start reviews, remote CI completion, and Owner approval remain pending."
   exception_ref: null
   reviewed_base_sha: null

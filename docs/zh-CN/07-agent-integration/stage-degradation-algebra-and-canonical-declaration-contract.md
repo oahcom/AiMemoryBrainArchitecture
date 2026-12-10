@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Issue #3400 PG3-05 Stage 0-3 渐进降级代数、CanonicalDeclarationDigest 与四字段 ForgetFence 载体契约中文镜像。"
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -43,7 +43,7 @@ document_metadata:
 # Stage 0-3 渐进降级代数、CanonicalDeclarationDigest 与四字段 ForgetFence 载体契约
 
 - 源规范：[规范性原文](../../../07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
-- 源版本：1d9040a1e8532c9bffbab82d56d05b2c2d331adc
+- 源版本：fddda12d9abf8ab5d2cc9028027cec5d5d3c0a11
 - 英文镜像：[Stage 0-3 Degradation Algebra, CanonicalDeclarationDigest, and ForgetFence Carrier Contract](../../en/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
 
 **权威与范围：** 本契约位于 `07-agent-integration/`，追踪 Issue #3400（关联 #1871）。**Owner C（Agent Integration）** 主责集成交付、缓存分层与 `CanonicalDeclarationDigest`；**Owner G（Memory Context）** 承接 `WorkingContextView` Stage 0–3 投影降级（`I-07`/`I-08`/`I-19`）；**Owner H（BMCP Protocol）** 承接幂等线协议状态码（`I-16`）；**Owner D（Canonical Memory / Forget Fence Authority）** 与 **Owner I（Security Governance）** 负责原子推进与发布 `ForgetFenceCurrentnessCarrier`（`I-20`）。本文件独立新增，与 `context-staging-and-cache-policy.md` 及 `delivery-replay-and-currentness.md` 零碰撞。

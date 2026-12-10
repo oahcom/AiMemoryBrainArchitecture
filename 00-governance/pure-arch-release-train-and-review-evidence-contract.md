@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Issue #3401 PG3-06 pure-architecture release train, review evidence schema, and BASELINE_PROMPT de-Rustification checklist; pending ratification."
     usage_status: Active
     modification_status: Pending-Reapproval

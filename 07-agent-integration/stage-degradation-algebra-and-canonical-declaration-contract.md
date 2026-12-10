@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Issue #3400 PG3-05 Stage 0-3 degradation algebra, JCS+SHA-256 CanonicalDeclarationDigest, and 4-field ForgetFence carrier contract; pending ratification."
     usage_status: Active
     modification_status: Pending-Reapproval

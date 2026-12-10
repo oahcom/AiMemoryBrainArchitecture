@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Issue #3400 PG3-05 Stage 0-3 degradation algebra, JCS+SHA-256 CanonicalDeclarationDigest, and 4-field ForgetFence carrier contract; pending ratification."
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -43,7 +43,7 @@ document_metadata:
 # Stage 0-3 Degradation Algebra, CanonicalDeclarationDigest, and ForgetFence Carrier Contract
 
 - Source: [Normative source specification](../../../07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
-- Source revision: 1d9040a1e8532c9bffbab82d56d05b2c2d331adc
+- Source revision: fddda12d9abf8ab5d2cc9028027cec5d5d3c0a11
 - Chinese counterpart: [Stage 0-3 渐进降级代数、CanonicalDeclarationDigest 与四字段 ForgetFence 载体契约](../../zh-CN/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
 
 **Authority & Scope:** Agent Integration contract under `07-agent-integration/` tracking Issue #3400 (related: #1871). **Owner C (Agent Integration)** owns integration delivery, cache tiering, and `CanonicalDeclarationDigest`; **Owner G (Memory Context)** owns `WorkingContextView` Stage 0–3 projection degradation (`I-07`/`I-08`/`I-19`); **Owner H (BMCP Protocol)** owns idempotency wire status codes (`I-16`); **Owner D (Canonical Memory / Forget Fence Authority)** and **Owner I (Security Governance)** own atomic advancement and issuance of `ForgetFenceCurrentnessCarrier` (`I-20`). This file is standalone and zero-collision with `context-staging-and-cache-policy.md` and `delivery-replay-and-currentness.md`.

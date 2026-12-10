@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Issue #3401 PG3-06 pure-architecture release train, review evidence schema, and BASELINE_PROMPT de-Rustification checklist; pending ratification."
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -43,7 +43,7 @@ document_metadata:
 # Pure-Architecture Release Train, Cold-Start Review Evidence, and Baseline Prompt Alignment Contract
 
 - Source: [Normative source specification](../../../00-governance/pure-arch-release-train-and-review-evidence-contract.md)
-- Source revision: 93fa6e3b81883a0055e2340ce60c22d5a4769d5c
+- Source revision: 4d17b12894b48a6c2f039e4a932ecfadd0c6fc4a
 - Chinese counterpart: [纯架构三层发布列车、双轮冷启动审查证据与基线提示词对齐契约](../../zh-CN/00-governance/pure-arch-release-train-and-review-evidence-contract.md)
 
 **Authority & Scope:** Governance contract under `00-governance/` tracking Issue #3401 (related: #1865). **Owner A (Architecture Authority)** and **`META_GOV` (Release Governance)** hold primary ownership; high-risk **Forget / Fence / Auth** changes MUST carry independent **Owner D + Owner I** dual approval. This contract strictly preserves the 24 architecture invariants (`I-01`–`I-24`).

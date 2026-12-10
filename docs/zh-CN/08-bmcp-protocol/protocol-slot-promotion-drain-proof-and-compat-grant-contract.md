@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Issue #3399 PG3-04 协议槽位晋升、退役四证状态机与 LegacyCompatGrant 契约中文镜像。"
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -43,7 +43,7 @@ document_metadata:
 # 协议槽位晋升、退役四证排空与 LegacyCompatGrant 防扩散契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-slot-promotion-drain-proof-and-compat-grant-contract.md)
-- 源版本：6cb540141eedbc55ae7720234ed788e69b4439e9
+- 源版本：abbb21916c620ad547349b0f417041f07f053264
 - 英文镜像：[Protocol Slot Promotion, Four-Proof Drain, and LegacyCompatGrant Contract](../../en/08-bmcp-protocol/protocol-slot-promotion-drain-proof-and-compat-grant-contract.md)
 
 **权威与范围：** 本契约位于 `08-bmcp-protocol/`，追踪 Issue #3399（关联 #1873、#3366）。**Owner H（BMCP Protocol）** 主责协议生命周期与槽位契约，**Owner A（System Architecture）** 联签基线晋升与门禁复核。本规范**不引入任何并行生命周期状态机**，严格映射至 `08-bmcp-protocol/version-lifecycle-state-machine.md` 与 `08-bmcp-protocol/version-release-policy.yaml`，并通过 `verification_envelope_ref` 与 `PG2-03`（#3366）密码学验签解耦。严格遵守 24 条架构不变量（`I-01`–`I-24`）。

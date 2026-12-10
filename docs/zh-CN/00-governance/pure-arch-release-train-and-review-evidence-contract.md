@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Issue #3401 PG3-06 纯架构三层发布列车、审查证据 Schema 与基线提示词去 Rust 化清单中文镜像。"
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -43,7 +43,7 @@ document_metadata:
 # 纯架构三层发布列车、双轮冷启动审查证据与基线提示词对齐契约
 
 - 源规范：[规范性原文](../../../00-governance/pure-arch-release-train-and-review-evidence-contract.md)
-- 源版本：93fa6e3b81883a0055e2340ce60c22d5a4769d5c
+- 源版本：4d17b12894b48a6c2f039e4a932ecfadd0c6fc4a
 - 英文镜像：[Pure-Architecture Release Train, Cold-Start Review Evidence, and Baseline Prompt Alignment Contract](../../en/00-governance/pure-arch-release-train-and-review-evidence-contract.md)
 
 **权威与范围：** 本契约位于 `00-governance/`，追踪 Issue #3401（关联 #1865）。**Owner A（Architecture Authority）** 与 **`META_GOV`（Release Governance）** 共同主责；高危 **Forget / Fence / Auth** 域变更 MUST 具备独立的 **Owner D + Owner I** 联合双批。本契约严格保持 24 条架构不变量（`I-01`–`I-24`）。
