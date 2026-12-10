@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Downstream index watermark contiguity (no-gap-skipping), E/F/G consumer conformance matrix, and Read-Your-Writes vs ForgetFence fail-closed arbitration"
     canonical_scope_id: "memory-brain/index-watermark-contiguity-consumer-conformance"
     canonical_scope_keywords:

@@ -50,7 +50,7 @@ document_metadata:
 # Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract (`SR18-02`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- Source revision: f456ccdea71a4a3851ac2165fc9b6bddfed0bd5d
+- Source revision: 7d3f62cf9a6c74b8c64bf3d728ac046ef49bb2c4
 - Chinese counterpart: [索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约](../../zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3440` / `SR18-02`; complements `03-memory-brain/commit-cursor-semantics.md` while preserving §2/§3/§4/§6/§7/§8 ownership and typed-cursor invariants, and aligns with `01-system-architecture/forget-fence-and-completion-contract.md` for scoped `ForgetFenceCursor` lineage semantics; zero overlap with `#3411`, `#3374`, and `#3254`; binds strictly to `I-01`, `I-13`, `I-16`, `I-20`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `traceability-invariant`).
 

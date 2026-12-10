@@ -17,73 +17,38 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records pre-governance AID-2027-559 Work Item registration for PR #3606 (Issue #3440); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Modified
-    supersession:
-      supersedes: []
-      supersession_reason: null
-      effective_date: null
-    archival:
-      archived_date: null
-      archival_reason: null
-      archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for PR #3606 and AID-2027-559."
-    canonical_scope_id: "ai-development/AID-2027-559-session-evidence"
-    canonical_scope_keywords:
-      - "session-evidence"
-      - "pr-3606"
-      - "issue-3440"
-      - "AID-2027-559"
     canonical_conflict_status: None
-    canonical_conflict_resolution: null
     normative_status: Informative
-  bilingual_counterpart:
-    en: null
-    zh-CN: null
 ---
+
 # Session Evidence
 
 ## Work item
-
 AID-2027-559 — Pre-governance 1-to-1 Work Item registration and bundle backfill for PR #3606 (Issue #3440) targeting `release/2026-12-10`.
 
 ## Session role / use case
-
-AI-assisted pre-governance remediation: rebase PR #3606 (`docs/issue-3440-sr18-02-index-watermark-contiguity-contract`) onto `origin/release/2026-12-10`, claim `AID-2027-559` via `scripts/ci/claim_work_item.py`, author the compliant 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), and verify all 5 local governance prechecks. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted pre-governance remediation: sync PR #3606 onto `origin/release/2026-12-10`, claim `AID-2027-559` via `scripts/ci/claim_work_item.py`, author the compliant 3-file Work Item bundle, and verify all local governance gates. Does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
-
 implementing_ai_session: NOT_AVAILABLE
 
-- `session_reference_status`: `NOT_RECORDED`.
-- Neither the original PR branch nor this pre-governance backfill runtime exposed a verified ChatGPT conversation UUID for PR #3606. No unrelated session or conversation UUID is substituted.
+Neither the original PR branch nor this backfill runtime exposed a verified ChatGPT conversation UUID for PR #3606; no unrelated session UUID is substituted.
 
 ## Actual AI input
-
 The exact pre-governance backfill task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-559/prompt-v1.md` (SHA-256 `94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88`, 1335 bytes).
 
 ## AI-visible output
-
-- Rebased PR #3606 (`docs/issue-3440-sr18-02-index-watermark-contiguity-contract`) cleanly onto `origin/release/2026-12-10` (`behind_by == 0`, 0 conflicts).
-- Claimed `AID-2027-559` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-559` + `origin/work-item-claims` projection bound to PR #3606 and Issue #3440).
-- Added the 3-file `AID-2027-559` Work Item bundle alongside the 3 zero-overlap Pure-Arch documentation files (6 files total; 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`).
-- Verified all 5 local governance checks (`check_work_item_manifest_schema.py`, `check_work_item_documentation_links.py`, `check_session_identity.py --preflight`, `check_work_item_placeholders.py`, `precheck_pr_body.py`) with 0 new violations.
+- Synced PR #3606 onto `origin/release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`, `behind_by == 0`), pinning root spec blob `7d3f62cf9a6c74b8c64bf3d728ac046ef49bb2c4` across EN/ZH mirrors and `manifest.yaml`.
+- Claimed `AID-2027-559` atomically (`refs/heads/aid-claims/AID-2027-559`, `PR_BOUND` event ref) with 0 changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`.
 
 ## Verification boundary
+Six files total: the 3 Pure-Arch documentation files of PR #3606 plus the 3 `AID-2027-559` Work Item files.
 
-This Work Item covers the 3 Pure-Arch documentation files of PR #3606 and the 3 `AID-2027-559` Work Item files. It does not modify `crates/**`, `scripts/**`, `14-ai-development/work-items/INDEX.md`, or `main`.
-
-## Acceptance and authority
-
-Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
-
-## Final disposition
-
-- Disposition: IMPLEMENTED for pre-governance `AID-2027-559` Work Item registration.
-- Reviewer identity: `NOT_ASSIGNED`.
-- Owner approval: `NOT_RECORDED`.
-- Residual gate: platform CI checks and independent cold-start reviews remain to be completed on the pushed HEAD SHA.
+## Acceptance and authority / final disposition
+Informative provenance record only: IMPLEMENTED for pre-governance `AID-2027-559` Work Item registration; reviewer identity `NOT_ASSIGNED`; Owner approval `PENDING`.
