@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
-- 源版本：9113265fb77a62cd5ee72b59f294baf71a19947c
+- 源版本：38e8ea3a7c09de34141932cf0eb5a75df3c881d7
 - 源规范：[规范源文件](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
 
 # Break-Glass 紧急授权契约
@@ -89,26 +89,30 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 
 所有字节比较均与区域设置无关、区分大小写、不执行 Unicode 规范化；相同前缀时较短字节串在前。完整复合排序键必须具有单射性：若两个元素的完整排序键仍相同，必须拒绝数组并 fail-closed。禁止依赖实现定义的 map、set、区域设置、插入顺序或合并重复项。
 
-使用 RFC 8785 JCS 将完整载荷序列化为 UTF-8。Grant 域分离前缀是精确的 ASCII 字节序列 `aimba.break_glass.grant.v1`，其后紧接且仅紧接一个 NUL 字节（octet `0x00`，1 byte），绝不是四字符转义文本 `\x00`：
+使用 RFC 8785 JCS 将完整载荷序列化为 UTF-8。Grant 域字符串定义为精确的 ASCII 字节序列 `aimba.break_glass.grant.v1`（不含 NUL 字节），其与 JCS UTF-8 载荷之间以且仅以一个 NUL 字节（octet `0x00`，1 byte，绝非四字符转义文本 `\x00`）分隔：
 
 `canonical_grant_digest = SHA-256(ASCII("aimba.break_glass.grant.v1") || 0x00 || JCS_UTF8(payload))`。
 
-每位审批人还必须独立签署 `ApproverAttestationSigningPayloadV1`，其字段严格为 `schema_version`、`canonical_grant_digest`、`approver_id`、`approver_key_id`、`algorithm_version`、`role_claim_ref` 和 `signed_at_secs`。Attestation 域分离前缀是精确的 ASCII 字节序列 `aimba.break_glass.attestation.v1`，其后紧接且仅紧接一个 NUL 字节（octet `0x00`，1 byte），绝不是四字符转义文本 `\x00`；随后将此前缀、单个 NUL 字节和 JCS UTF-8 载荷一起使用 SHA-256 计算摘要。签名本身不得包含在自身载荷中。
+每位审批人还必须独立签署 `ApproverAttestationSigningPayloadV1`，其字段严格为 `schema_version`、`canonical_grant_digest`、`approver_id`、`approver_key_id`、`algorithm_version`、`role_claim_ref` 和 `signed_at_secs`。Attestation 域字符串定义为精确的 ASCII 字节序列 `aimba.break_glass.attestation.v1`（不含 NUL 字节），其与 JCS UTF-8 证明载荷之间以且仅以一个 NUL 字节（octet `0x00`，1 byte，绝非 `\x00`）分隔：
+
+`attestation_digest = SHA-256(ASCII("aimba.break_glass.attestation.v1") || 0x00 || JCS_UTF8(attestation_payload))`。
+
+签名本身不得包含在自身载荷中。
 
 验证器必须强制执行 `approvers` 与 `approver_attestations` 的一对一绑定，验证每个密钥属于同一审批人及租户/策略域，并拒绝重复、缺失/未列出的证明、已撤销密钥、元数据替换或无效签名。
 
 ## 4. Fail-Closed 校验顺序
 
-每项受保护操作必须按以下顺序执行全部检查，并将其作为原子提交/披露决议的输入。首个失败项即拒绝操作：
+每项受保护操作必须按以下唯一权威顺序执行全部检查，并将其作为原子提交/披露决议的输入。首个失败项即拒绝操作：
 
 1. **系统状态：** `RESTORE_FENCED` 或 `QUARANTINED` 立即阻断。
-2. **权威连续性：** 策略权威及连续的 `PermissionEpoch` 高水位必须可用且确定。
-3. **租户/策略域：** Grant 租户和策略域必须与已认证上下文完全一致。
-4. **有效期：** `issued_at_secs <= now < expires_at_secs`；时长必须大于零且不超过 900 秒；时钟偏差必须满足策略。
-5. **原因/义务：** 原因格式及四项强制义务必须齐全。
-6. **审批人：** quorum、人类角色、已注册且未撤销密钥、规范 Grant 摘要及每份证明签名均必须验证通过。
-7. **ForgetFence：** Owner D 对目标或其血缘的有效 Fence 阻断操作。
-8. **撤销：** Grant、Epoch 及每位审批人的角色在当前权威高水位上仍须有效。
+2. **ForgetFence：** Owner D 对目标或其血缘的有效 Fence（或 ForgetFence 状态不可用/不确定）立即阻断，早于任何 Epoch 或 Grant 评估。
+3. **权威连续性：** 策略权威及连续的 `PermissionEpoch` 高水位必须可用且确定。
+4. **撤销与 Epoch 有效性：** Grant、issuer/key、`PermissionEpoch` 及每位审批人的有效角色在当前权威高水位上均须有效。
+5. **租户/策略域：** Grant 租户和策略域必须与已认证上下文完全一致。
+6. **有效期：** `issued_at_secs <= now < expires_at_secs`；时长必须大于零且不超过 900 秒；时钟偏差必须满足策略。
+7. **原因、义务与可审计性：** 原因格式及四项强制义务必须齐全，且激活/使用的持久化审计记录写入能力必须可用（审计持久化不可用或不确定时 fail-closed 拒绝）。
+8. **审批人与签名证明：** quorum、人类角色、已注册且未撤销密钥、`canonical_grant_digest` 及每份 `attestation_digest` 签名均必须一对一验证通过。
 9. **精确绑定：** principal、operation、resource、audience 和 scope 必须完全匹配；禁止委派和常规自动化。
 10. **单次使用：** nonce 消耗必须与同一原子条件提交/披露操作绑定。条件提交失败不得消耗 nonce；重复或不确定的 nonce 状态均拒绝。
 
@@ -118,13 +122,14 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 
 Grant 在以下最早时点失效：900 秒上限、声明的到期时间、凭证到期、策略到期、会话到期或 Scope 到期。Grant、issuer/key、PermissionEpoch 或任一审批人的有效角色被撤销时，Grant 立即失效。必须履行 `RevokeAfterUse`。
 
-决策优先级依次为：Restore/Quarantine Fence；ForgetFence；Grant/issuer/审批人撤销及 Epoch 有效性；Grant 精确绑定；最后才是原子 nonce 消耗。后续的正向条件不得覆盖先前拒绝。
+决策优先级与 §4 严格一致：Restore/Quarantine Fence（第 1 步）→ ForgetFence（第 2 步）→ 权威连续性与 Grant/issuer/审批人撤销及 Epoch 有效性（第 3–4 步）→ 租户/策略域、有效期、原因/义务/可审计性、审批人证明与精确绑定（第 5–9 步）→ 原子 nonce 消耗（第 10 步）。后续的正向条件不得覆盖先前拒绝。
 
 ## 6. Fail-Closed 负向向量
 
 | 情况 | 预期结果 |
 |---|---|
-| 缺少/额外载荷字段、已签字段变更或数组顺序非规范 | 拒绝；`SIGNATURE_INVALID`。 |
+| 缺少/额外载荷字段、已签字段变更、证明域分隔符不匹配、JCS 重复对象或数组顺序非规范 | 拒绝；`SIGNATURE_INVALID`。 |
+| 审计持久化不可用或不确定 | 在执行受保护操作前 fail-closed 拒绝。 |
 | 审批人重复、证明缺失/未列出或密钥属于其他审批人 | 拒绝；`BREAK_GLASS_APPROVER_UNVERIFIED`。 |
 | 缺少强制义务或原因无效 | 拒绝；`GRANT_INVALID`。 |
 | Grant 过期、Epoch 过期、issuer/key 或审批人角色已撤销 | 拒绝；不得执行受保护操作。 |

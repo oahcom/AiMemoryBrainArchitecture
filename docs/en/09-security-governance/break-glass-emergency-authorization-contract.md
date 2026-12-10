@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
-- Source revision: 9113265fb77a62cd5ee72b59f294baf71a19947c
+- Source revision: 38e8ea3a7c09de34141932cf0eb5a75df3c881d7
 - Source: [canonical source](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
 
 # Break-Glass Emergency Authorization Contract
@@ -89,26 +89,30 @@ Before serialization, reject any repeated complete canonical object in an array 
 
 All byte comparisons are locale-independent, case-sensitive, perform no Unicode normalization, and place a shorter equal-prefix byte string first. The complete composite key MUST be injective: if two entries compare equal on the full key, reject the array and fail closed. No implementation-defined map, set, locale, insertion order or duplicate collapse is permitted.
 
-Serialize the complete payload with RFC 8785 JCS to UTF-8. The grant domain-separation prefix is the exact ASCII byte sequence for `aimba.break_glass.grant.v1` followed by exactly one NUL octet (`0x00`, one byte), never the four-character escape text `\x00`:
+Serialize the complete payload with RFC 8785 JCS to UTF-8. Define the grant domain string as the exact ASCII bytes `aimba.break_glass.grant.v1` (excluding the NUL octet), separated from the JCS UTF-8 payload by exactly one NUL octet (`0x00`, one byte, never the four-character escape text `\x00`):
 
 `canonical_grant_digest = SHA-256(ASCII("aimba.break_glass.grant.v1") || 0x00 || JCS_UTF8(payload))`.
 
-Each approver separately signs an `ApproverAttestationSigningPayloadV1` containing exactly `schema_version`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs`. Its domain-separation prefix is the exact ASCII byte sequence for `aimba.break_glass.attestation.v1` followed by exactly one NUL octet (`0x00`, one byte), never the four-character escape text `\x00`; hash the prefix, one NUL octet and JCS UTF-8 payload with SHA-256. The attestation signature is excluded from its own payload.
+Each approver separately signs an `ApproverAttestationSigningPayloadV1` containing exactly `schema_version`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs`. Define the attestation domain string as the exact ASCII bytes `aimba.break_glass.attestation.v1` (excluding the NUL octet), separated from the JCS UTF-8 attestation payload by exactly one NUL octet (`0x00`, one byte, never `\x00`):
+
+`attestation_digest = SHA-256(ASCII("aimba.break_glass.attestation.v1") || 0x00 || JCS_UTF8(attestation_payload))`.
+
+The attestation signature is excluded from its own payload.
 
 The verifier MUST enforce a one-to-one mapping between `approvers` and `approver_attestations`, verify each key belongs to the same approver and tenant/domain, and reject duplicates, missing/unlisted attestations, revoked keys, metadata substitution or invalid signatures.
 
 ## 4. Fail-closed validation order
 
-Every protected operation MUST perform all checks in this order as inputs to the atomic commit/disclosure decision. The first failure denies the operation:
+Every protected operation MUST perform all checks in this single authoritative order as inputs to the atomic commit/disclosure decision. The first failure denies the operation:
 
 1. **System state:** `RESTORE_FENCED` or `QUARANTINED` blocks immediately.
-2. **Authority continuity:** policy authority and continuous `PermissionEpoch` high-water mark MUST be available and certain.
-3. **Tenant/domain:** grant tenant and policy domain MUST exactly match the authenticated context.
-4. **Lifetime:** `issued_at_secs <= now < expires_at_secs`; duration MUST be positive and at most 900 seconds; clock skew MUST satisfy policy.
-5. **Reason/obligations:** reason format and all four mandatory obligations MUST be present.
-6. **Approvers:** quorum, active-human role, registered non-revoked keys, canonical grant digest, and every attestation signature MUST verify.
-7. **ForgetFence:** an active Owner D fence on the target or its lineage blocks the operation.
-8. **Revocation:** grant, epoch, and every approver role MUST remain valid at the current authoritative high-water mark.
+2. **ForgetFence:** an active Owner D fence on the target or its lineage (or unavailable/uncertain ForgetFence state) blocks immediately before any epoch or grant evaluation.
+3. **Authority continuity:** policy authority and continuous `PermissionEpoch` high-water mark MUST be available and certain.
+4. **Revocation and epoch validity:** grant, issuer/key, `PermissionEpoch`, and every approver's active role MUST remain valid at the current authoritative high-water mark.
+5. **Tenant/domain:** grant tenant and policy domain MUST exactly match the authenticated context.
+6. **Lifetime:** `issued_at_secs <= now < expires_at_secs`; duration MUST be positive and at most 900 seconds; clock skew MUST satisfy policy.
+7. **Reason, obligations, and auditability:** reason format and all four mandatory obligations MUST be present, and durable audit-record persistence for activation/use MUST be available (unavailable or uncertain audit persistence fails closed).
+8. **Approvers and attestations:** quorum, active-human role, registered non-revoked keys, `canonical_grant_digest`, and every `attestation_digest` signature MUST verify one-to-one.
 9. **Exact binding:** principal, operation, resource, audience and scope MUST match exactly; delegation and routine automation are forbidden.
 10. **Single use:** nonce consumption MUST be part of the same atomic conditional commit/disclosure operation. Failed conditional commits MUST NOT consume it; duplicate or uncertain nonce state denies.
 
@@ -118,13 +122,14 @@ All unavailable, malformed, stale, ambiguous or indeterminate security evidence 
 
 A grant expires at the earliest of its 900-second ceiling, declared expiry, credential expiry, policy expiry, session expiry or scope expiry. Revocation of the grant, its issuer/key, the permission epoch, or either approver's active role immediately invalidates the grant. `RevokeAfterUse` is mandatory.
 
-Decision precedence is: restore/quarantine fence; ForgetFence; grant/issuer/approver revocation and epoch validity; exact grant binding; then atomic nonce consumption. No later positive condition overrides an earlier denial.
+Decision precedence strictly matches §4: restore/quarantine fence (Step 1) → ForgetFence (Step 2) → authority continuity and grant/issuer/approver revocation & epoch validity (Steps 3–4) → tenant/domain, lifetime, reason/obligations/auditability, approver attestations, and exact binding (Steps 5–9) → atomic nonce consumption (Step 10). No later positive condition overrides an earlier denial.
 
 ## 6. Negative fail-closed vectors
 
 | Case | Expected result |
 |---|---|
-| Missing/extra payload field, changed signed field, or non-canonical array order | Deny; `SIGNATURE_INVALID`. |
+| Missing/extra payload field, changed signed field, attestation domain-separator mismatch, duplicate JCS object, or non-canonical array order | Deny; `SIGNATURE_INVALID`. |
+| Audit persistence unavailable or uncertain | Deny fail-closed before protected execution. |
 | Duplicate approver, missing/unlisted attestation, or key belonging to another approver | Deny; `BREAK_GLASS_APPROVER_UNVERIFIED`. |
 | Missing mandatory obligation or invalid reason | Deny; `GRANT_INVALID`. |
 | Expired grant, stale epoch, revoked issuer/key or revoked approver role | Deny; no protected operation. |
