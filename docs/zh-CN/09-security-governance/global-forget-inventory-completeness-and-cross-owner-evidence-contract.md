@@ -91,7 +91,7 @@ document_metadata:
 
 | 证据域 | 负责 Owner | 必需机器可验载荷字段 |
 |---|---|---|
-| D — Memory Brain / ForgetFence | D | `d_registry_digest`；`fence_publication_seq`；`acked_producer_count`；`dlq_residual_count == 0`；`wal_tombstone_lsn`；D 签发 Fence 回执及精确覆盖 ID |
+| D — Memory Brain / Governance / ForgetFence | D | `d_registry_digest`；`fence_publication_seq`；`acked_producer_count`；`dlq_residual_count == 0`；`wal_tombstone_lsn`；D 签发 Fence 回执及精确覆盖 ID |
 | E — Memory Compiler | E | `compiler_pipeline_ids[]`；`inflight_compile_fence_gen >= forget_fence_generation`；`candidate_staging_residual_count == 0`；`lineage_tombstone_propagated == true`（I-05） |
 | F — Memory Runtime | F | `index_shard_ids[]`；`working_set_cache_invalidation_epoch`；`post_fence_query_probe_hits == 0`；`tombstone_filter_watermark >= forget_fence_generation` |
 | G — Storage / Context | G | `context_store_partitions[]`；`replay_buffer_cutoff_generation >= forget_fence_generation`；`derived_context_residual_count == 0`；`policy_boundary_enforcement_digest` |
@@ -131,8 +131,19 @@ Storage 验证必须标明实际执行的方法及覆盖的 Scope/层级。`CRYP
 
 `tests/test_sec17_04_global_forget_contract.py` 中的 pytest 套件是可执行结构契约：验证规范文本包含每条门禁、精确 Owner 边界、必需字段和失败封闭谓词。它不模拟密码学，也不宣称生产执行。阻断项关闭前，各 Owner 还必须独立验证真实签名、准入顺序、存储擦除和竞态行为。
 
-## 7. 跨文档权威关系与关闭边界
+## 7. 外部标准对标与非声明
+
+本契约将以下一手框架作为设计参考，不声称获得认证，也不构成法律意见：
+
+- [NIST Privacy Framework 1.1（NIST.CSWP.40）](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.40.pdf)及其 [v1.1 Core](https://www.nist.gov/document/privacy-framework-11-core-pdf)：生态系统/系统/角色清单与可审计治理义务，为封闭世界注册表和对账证明提供设计依据。
+- [GDPR 第 17(2) 与第 19 条](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02016R0679-20160504)、[CJEU C-129/21](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:62021CC0129)及 [英国 ICO 擦除权指南](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-erasure/)：下游接收方传播，以及备份/派生系统处理证据，为目标覆盖和完成证据提供设计依据。
+- [NIST SP 800-88 Rev. 2（2025 年 9 月）](https://csrc.nist.gov/pubs/sp/800/88/r2/final)：清理方法、验证模式和可审计介质清理证据，为联合 Storage 执行载荷提供设计依据。
+- [SLSA v1.0 Provenance](https://slsa.dev/spec/v1.0/provenance)与 [in-toto Link Predicate](https://github.com/in-toto/attestation/blob/main/spec/predicates/link.md)：封闭世界证明和失败封闭解析原则，为精确目标覆盖、载荷绑定及拒绝缺失/不确定证据提供设计依据。
+
+这些参考不表示框架强制要求本契约的精确 Schema、不表示仓库已获认证，也不表示某项清理操作已经执行。适用性和法律解释仍须由负责的治理及法律审查确认。
+
+## 8. 跨文档权威关系与关闭边界
 
 本契约细化但不取代 `global-forget-target-inventory-and-completion-evidence.md`（I 全局清单与完成判定）或 `forget-fence-operation-and-publication-gate.md`（D 本地 Fence、注册和发布）。前者原有 G/Storage 签署行由本矩阵更正。后者必须将全局清单不完备和影子消费者发现视为发布阻断，同时保留 D 为唯一 Fence 签发者。`forget-anti-rollback-recovery-addendum.md` 继续规范 I 独立反回滚 Witness 和恢复裁决。
 
-本契约补齐 `INT-P0-03` 的架构规范，但在 Owner A、D、E、F、G、H、I 分别接受各自义务且所需执行证据完成审查前，状态仍为 **实现/符合性 OPEN**。本文不伪造批准、运行时证据或发布授权。
+本契约关闭 `INT-P0-03` 的**架构定义缺口**。运行时实现/符合性仍为 **OPEN**，直至 Owner A、D、E、F、G、H、I 分别接受各自义务且所需执行证据完成审查。本文不伪造批准、运行时证据或发布授权。

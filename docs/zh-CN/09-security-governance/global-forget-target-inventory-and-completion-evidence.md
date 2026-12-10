@@ -51,7 +51,7 @@ document_metadata:
 
 本文件定义 I 负责的全局 Forget 目标清单、目标证据与完成判断。它不取代 D 的唯一逻辑 Fence 权威。
 
-**翻译状态：** 本镜像目前提供中文标题与摘要；为防止未经审定的政策译文被误认为权威，下方保留英文 canonical 正文。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
+**翻译状态：** 本镜像目前提供中文标题与摘要；为防止未经审定的政策译文被误认为权威，下方保留英文 canonical 正文。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。SEC17-04 已关闭 `INT-P0-03` 的架构定义缺口；D/E/F/G/H 与 G/D/I 联合 Storage 运行时符合性仍为 OPEN。
 
 ---
 
@@ -60,7 +60,7 @@ document_metadata:
 # Global Forget Target Inventory and Completion Evidence Contract
 
 - Owner: Session I — Security, Identity & Governance
-- Status: **CANDIDATE global governance contract; D/E/F/G/H/Storage conformance OPEN**
+- Status: **CANDIDATE global governance contract; SEC17-04 architecture-definition gap closed; D/E/F/G/H/Storage runtime conformance OPEN**
 - Related: CR-P1-05, CR-P0-02, INT-P0-02, INT-P0-03, INT-X-02, INT-X-03, CT-004, CT-009..014, CT-020.
 - Companion: `forget-retention-backup-and-erasure-policy.md`
 
@@ -313,7 +313,7 @@ Completed is prohibited while any of the following holds:
 
 - **CR-P1-05:** I-side target/evidence/ACK mapping is specified here as a candidate governance contract. D/E/F/G/H implementation evidence remains required.
 - **CR-P0-02 / INT-P0-02:** identity semantics are clarified in the I identity contracts; B still owns ActorRef/ScopeRef types and H transport binding. Joint approval is OPEN.
-- **INT-P0-03:** remains OPEN. D/E/Storage atomic registration/publication conformance and F/G/H target evidence are not proven by this policy document.
+- **INT-P0-03:** its architectural-definition gap is closed by SEC17-04; D/E/F/G/H and joint G/D/I Storage runtime conformance evidence remains OPEN and is not proven by this policy document.
 - **B Fact/Claim ADR:** remains ADR-BLOCKED. No schema decision is made here.
 
 ## 15. Non-claims

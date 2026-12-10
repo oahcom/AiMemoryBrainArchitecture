@@ -91,7 +91,7 @@ All six DSSE payloads bind the identical tuple `(forget_operation_id, target_inv
 
 | Evidence domain | Accountable Owner | Mandatory machine-verifiable payload fields |
 |---|---|---|
-| D — Memory Brain / ForgetFence | D | `d_registry_digest`; `fence_publication_seq`; `acked_producer_count`; `dlq_residual_count == 0`; `wal_tombstone_lsn`; D-issued fence receipt and exact covered IDs |
+| D — Memory Brain / Governance / ForgetFence | D | `d_registry_digest`; `fence_publication_seq`; `acked_producer_count`; `dlq_residual_count == 0`; `wal_tombstone_lsn`; D-issued fence receipt and exact covered IDs |
 | E — Memory Compiler | E | `compiler_pipeline_ids[]`; `inflight_compile_fence_gen >= forget_fence_generation`; `candidate_staging_residual_count == 0`; `lineage_tombstone_propagated == true` (I-05) |
 | F — Memory Runtime | F | `index_shard_ids[]`; `working_set_cache_invalidation_epoch`; `post_fence_query_probe_hits == 0`; `tombstone_filter_watermark >= forget_fence_generation` |
 | G — Storage / Context | G | `context_store_partitions[]`; `replay_buffer_cutoff_generation >= forget_fence_generation`; `derived_context_residual_count == 0`; `policy_boundary_enforcement_digest` |
@@ -131,8 +131,19 @@ Replay prevention is exact tuple equality, not numeric proximity: a receipt from
 
 The pytest suite in `tests/test_sec17_04_global_forget_contract.py` is an executable structural contract: it checks that the canonical text contains each gate, exact owner boundary, required field and fail-closed predicate. It does not simulate cryptography or claim production enforcement. Independent owner tests must additionally validate actual signature verification, admission ordering, storage erasure and race behavior before the blocker can be marked closed.
 
-## 7. Cross-document authority and closure boundary
+## 7. External standards alignment and non-claims
+
+This contract uses the following primary frameworks as design references, not as claims of certification or legal advice:
+
+- [NIST Privacy Framework 1.1 (NIST.CSWP.40)](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.40.pdf) and its [v1.1 Core](https://www.nist.gov/document/privacy-framework-11-core-pdf): ecosystem/system/role inventory and auditable governance obligations inform the closed-world registry and reconciliation proof.
+- [GDPR Article 17(2) and Article 19](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02016R0679-20160504), [CJEU C-129/21](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:62021CC0129), and [UK ICO Right to Erasure guidance](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-erasure/): downstream-recipient propagation and evidence for backup/derived-system handling inform target coverage and completion evidence.
+- [NIST SP 800-88 Rev. 2 (September 2025)](https://csrc.nist.gov/pubs/sp/800/88/r2/final): sanitization method, verification mode and auditable media-clearing evidence inform the joint Storage execution payload.
+- [SLSA v1.0 Provenance](https://slsa.dev/spec/v1.0/provenance) and [in-toto Link Predicate](https://github.com/in-toto/attestation/blob/main/spec/predicates/link.md): closed-world attestation and fail-closed parsing principles inform the exact target coverage, payload binding and rejection of missing/indeterminate evidence.
+
+These references do not imply that a framework mandates this exact schema, that this repository is certified, or that a particular sanitization action has run. Applicability and legal interpretation remain subject to the responsible governance and legal review.
+
+## 8. Cross-document authority and closure boundary
 
 This contract specializes, and does not replace, `global-forget-target-inventory-and-completion-evidence.md` (I global inventory and completion) or `forget-fence-operation-and-publication-gate.md` (D local Fence, registration and publication). The former's legacy G/Storage sign-off rows are corrected by this matrix. The latter MUST treat global registry incompleteness and shadow-consumer findings as publication blockers while preserving D as sole Fence issuer. `forget-anti-rollback-recovery-addendum.md` continues to govern I's independent anti-rollback Witness and restore adjudication.
 
-`INT-P0-03` is architecturally specified by this contract but remains **OPEN for implementation/conformance closure** until Owners A, D, E, F, G, H and I have independently accepted their assigned obligations and the required execution evidence has been reviewed. This document does not manufacture approvals, runtime evidence or release authorization.
+This contract closes the **architectural-definition gap** for `INT-P0-03`. Runtime implementation/conformance remains **OPEN** until Owners A, D, E, F, G, H and I independently accept their assigned obligations and the required execution evidence is reviewed. This document does not manufacture approvals, runtime evidence or release authorization.

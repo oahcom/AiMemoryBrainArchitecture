@@ -32,7 +32,7 @@ def test_shadow_consumers_fail_before_any_data_or_capability_is_granted():
 def test_six_evidence_domains_and_storage_joint_authority_are_explicit():
     text = CONTRACT.read_text(encoding="utf-8")
     for token in (
-        "SixOwnerForgetConformanceEvidenceMatrix", "D — Memory Brain", "E — Memory Compiler",
+        "SixOwnerForgetConformanceEvidenceMatrix", "D — Memory Brain / Governance / ForgetFence", "E — Memory Compiler",
         "F — Memory Runtime", "G — Storage / Context", "H — BMCP Protocol",
         "sanitization_method", "crypto_shred_key_ids", "compaction_watermark_lsn",
         "backup_tier_retention_fence_gen", "Owners G + D + I",
@@ -57,6 +57,16 @@ def test_all_six_sec17_04_gates_are_present_and_named():
         assert f"GATE-SEC17-04-0{number}" in text
 
 
+def test_primary_external_frameworks_are_linked_with_non_claims():
+    text = CONTRACT.read_text(encoding="utf-8")
+    for token in (
+        "NIST.CSWP.40", "GDPR Article 17(2)", "CJEU C-129/21",
+        "NIST SP 800-88 Rev. 2", "SLSA v1.0 Provenance", "in-toto Link Predicate",
+        "not as claims of certification or legal advice",
+    ):
+        assert token in text
+
+
 def test_existing_authority_documents_link_back_without_reassigning_fence():
     inventory = INVENTORY.read_text(encoding="utf-8")
     fence = FENCE.read_text(encoding="utf-8")
@@ -68,8 +78,11 @@ def test_existing_authority_documents_link_back_without_reassigning_fence():
 
 def test_bilingual_mirrors_exist_and_owner_mapping_has_no_tenth_owner():
     name = CONTRACT.name
-    assert (ROOT / "docs/en/09-security-governance" / name).is_file()
-    assert (ROOT / "docs/zh-CN/09-security-governance" / name).is_file()
+    en = ROOT / "docs/en/09-security-governance" / name
+    zh = ROOT / "docs/zh-CN/09-security-governance" / name
+    assert en.is_file() and zh.is_file()
+    assert "GlobalProducerAndRecipientInventoryRegistry" in en.read_text(encoding="utf-8")
+    assert "封闭世界声明" in zh.read_text(encoding="utf-8")
     text = CONTRACT.read_text(encoding="utf-8")
     assert "Owners A–I" in text
     assert "No I-25 is introduced" in text

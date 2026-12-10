@@ -48,7 +48,7 @@ document_metadata:
 # Global Forget Target Inventory and Completion Evidence Contract
 
 - Owner: Session I — Security, Identity & Governance
-- Status: **CANDIDATE global governance contract; D/E/F/G/H/Storage conformance OPEN**
+- Status: **CANDIDATE global governance contract; SEC17-04 architecture-definition gap closed; D/E/F/G/H/Storage runtime conformance OPEN**
 - Related: CR-P1-05, CR-P0-02, INT-P0-02, INT-P0-03, INT-X-02, INT-X-03, CT-004, CT-009..014, CT-020.
 - Companion: `forget-retention-backup-and-erasure-policy.md`
 
@@ -301,7 +301,7 @@ Completed is prohibited while any of the following holds:
 
 - **CR-P1-05:** I-side target/evidence/ACK mapping is specified here as a candidate governance contract. D/E/F/G/H implementation evidence remains required.
 - **CR-P0-02 / INT-P0-02:** identity semantics are clarified in the I identity contracts; B still owns ActorRef/ScopeRef types and H transport binding. Joint approval is OPEN.
-- **INT-P0-03:** remains OPEN. D/E/Storage atomic registration/publication conformance and F/G/H target evidence are not proven by this policy document.
+- **INT-P0-03:** its architectural-definition gap is closed by SEC17-04; D/E/F/G/H and joint G/D/I Storage runtime conformance evidence remains OPEN and is not proven by this policy document.
 - **B Fact/Claim ADR:** remains ADR-BLOCKED. No schema decision is made here.
 
 ## 15. Non-claims
