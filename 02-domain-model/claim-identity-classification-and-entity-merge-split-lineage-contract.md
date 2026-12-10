@@ -1,12 +1,48 @@
 ---
-title: "Deterministic CI-01..CI-13 Claim Identity Classification and Entity Merge/Split Redirect Lineage Contract (CM19-02)"
-domain: domain-model
-status: normative
-version: "1.0.0"
-owner: "Owner B"
-last_updated: "2026-12-10"
+document_metadata:
+  domain: domain-model
+  role: design-specification
+  steward: "Owner B"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "GOV-DOC-002 document_metadata backfill for Stage 1 normative contract."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Canonical
+    canonical_scope: "Deterministic CI-01..CI-13 claim identity classification and entity merge/split redirect lineage contract (CM19-02, #3762)"
+    canonical_scope_id: "domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract"
+    canonical_scope_keywords:
+      - claim-identity
+      - ci-01-ci-13
+      - entity-merge-split
+      - cm19-02
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    en: "docs/en/02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md"
+    zh-CN: "docs/zh-CN/02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md"
 ---
-
 # Deterministic CI-01..CI-13 Claim Identity Classification and Entity Merge/Split Redirect Lineage Contract (CM19-02)
 
 ## 1. Scope, Non-Overlap, and Invariants

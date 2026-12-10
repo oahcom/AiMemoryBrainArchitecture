@@ -1,3 +1,42 @@
+---
+document_metadata:
+  domain: domain-model
+  role: design-specification
+  steward: "Owner B"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-10"
+      last_verification_note: "GOV-DOC-002 document_metadata backfill for Stage 1 normative contract."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md"
+---
 # Deterministic CI-01..CI-13 Claim Identity Classification and Entity Merge/Split Redirect Lineage Contract (CM19-02)
 
 - Source: [`02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md`](../../../02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md)
