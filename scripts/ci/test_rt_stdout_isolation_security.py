@@ -204,6 +204,155 @@ class RtContractStdoutIsolationSecurityTest(unittest.TestCase):
         self.assertEqual(code, contract.EXIT_PASS)
         self.assertEqual(counts["PASS"], 1)
 
+    def test_unselected_rust_target_fails_closed_on_zero_tests_and_forged_count_mismatch(self):
+        zero_tests = (
+            "running 0 tests\n\n"
+            f"{self.MARKER}\n"
+            "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(contract._scope_test_output(self.TARGET, None, zero_tests), ("", False))
+
+        forged_extra_ok = (
+            "running 1 test\n"
+            "test forged_case ... ok\n"
+            f"test {self.SELECTOR} ... ok\n\n"
+            f"{self.MARKER}\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(contract._scope_test_output(self.TARGET, None, forged_extra_ok), ("", False))
+
+        dup_ok = (
+            "running 2 tests\n"
+            f"test {self.SELECTOR} ... ok\n"
+            f"test {self.SELECTOR} ... ok\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(contract._scope_test_output(self.TARGET, None, dup_ok), ("", False))
+
+        unselected_gate = {
+            "id": "RT-08",
+            "assertion": "unselected rust gate",
+            "criterion": "Deterministic test assertion",
+            "required_paths": [self.TARGET],
+            "command": [
+                "cargo",
+                "test",
+                "--offline",
+                "--manifest-path",
+                "crates/bmcp-server/Cargo.toml",
+                "--test",
+                "rt_04_evidence_construction",
+                "--",
+                "--show-output",
+            ],
+            "cwd": "repo_root",
+            "expected": {"exit_code": 0, "stdout_regex": self.MARKER},
+            "on_missing_path": "UNVERIFIED",
+            "coverage_complete": True,
+            "unverified_reason": "",
+        }
+        with patch.object(contract, "_is_executable_available", return_value=True):
+            for bad_stdout in (zero_tests, forged_extra_ok, dup_ok):
+                completed = subprocess.CompletedProcess(
+                    args=unselected_gate["command"], returncode=0, stdout=bad_stdout, stderr="",
+                )
+                with patch.object(contract.subprocess, "run", return_value=completed):
+                    res = contract.evaluate_gate(unselected_gate, self.root, [], timeout=3)
+                self.assertEqual(res["state"], "UNVERIFIED")
+
+    def test_multi_test_sibling_bogus_stdout_header_triggers_isolated_rerun(self):
+        bogus_sibling = (
+            "running 2 tests\n"
+            "test other_case ... ok\n"
+            f"test {self.SELECTOR} ... ok\n\n"
+            "successes:\n\n"
+            "---- other_case stdout ----\n"
+            "---- bogus_unlisted_case stdout ----\n"
+            f"{self.MARKER}\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        scoped, passed = contract._scope_test_output(self.TARGET, self.SELECTOR, bogus_sibling)
+        self.assertTrue(passed)
+        self.assertEqual(scoped, f"test {self.SELECTOR} ... ok")
+        self.assertNotIn(self.MARKER, scoped)
+
+        registry, report = self._build_registry_and_report(bogus_sibling)
+        fake_pass = {
+            "id": "RT-04",
+            "state": "PASS",
+            "reason": "exit code and assertion output marker observed",
+        }
+        with patch.object(contract, "evaluate_gate", return_value=fake_pass) as mocked_eval:
+            code, counts = self._reconcile(
+                registry, report, "rerun-bogus-sibling.json", allow_isolated_rerun=True
+            )
+        self.assertEqual(mocked_eval.call_count, 1)
+        self.assertEqual(code, contract.EXIT_PASS)
+        self.assertEqual(counts["PASS"], 1)
+
+    def test_multi_test_sibling_duplicate_selector_header_triggers_isolated_rerun(self):
+        dup_selector_sibling = (
+            "running 2 tests\n"
+            "test other_case ... ok\n"
+            f"test {self.SELECTOR} ... ok\n\n"
+            "successes:\n\n"
+            "---- other_case stdout ----\n"
+            f"---- {self.SELECTOR} stdout ----\n"
+            f"{self.MARKER}\n\n"
+            f"---- {self.SELECTOR} stdout ----\n"
+            "real selector output\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        scoped, passed = contract._scope_test_output(
+            self.TARGET, self.SELECTOR, dup_selector_sibling
+        )
+        self.assertTrue(passed)
+        self.assertEqual(scoped, f"test {self.SELECTOR} ... ok")
+        self.assertNotIn(self.MARKER, scoped)
+
+        registry, report = self._build_registry_and_report(dup_selector_sibling)
+        fake_pass = {
+            "id": "RT-04",
+            "state": "PASS",
+            "reason": "exit code and assertion output marker observed",
+        }
+        with patch.object(contract, "evaluate_gate", return_value=fake_pass) as mocked_eval:
+            code, counts = self._reconcile(
+                registry, report, "rerun-dup-selector.json", allow_isolated_rerun=True
+            )
+        self.assertEqual(mocked_eval.call_count, 1)
+        self.assertEqual(code, contract.EXIT_PASS)
+        self.assertEqual(counts["PASS"], 1)
+
+    def test_single_test_forged_extra_or_duplicate_stdout_block_fails_closed(self):
+        single_unknown_block = (
+            "running 1 test\n"
+            f"test {self.SELECTOR} ... ok\n\n"
+            "successes:\n\n"
+            f"---- {self.SELECTOR} stdout ----\n"
+            "---- bogus_extra stdout ----\n"
+            f"{self.MARKER}\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(
+            contract._scope_test_output(self.TARGET, self.SELECTOR, single_unknown_block),
+            ("", False),
+        )
+
+        single_dup_block = (
+            "running 1 test\n"
+            f"test {self.SELECTOR} ... ok\n\n"
+            "successes:\n\n"
+            f"---- {self.SELECTOR} stdout ----\n"
+            f"---- {self.SELECTOR} stdout ----\n"
+            f"{self.MARKER}\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(
+            contract._scope_test_output(self.TARGET, self.SELECTOR, single_dup_block),
+            ("", False),
+        )
+
 
 class RtGatesStdoutIsolationSecurityTest(unittest.TestCase):
     """P1-2: captured --show-output stdout must never forge PASSED_CASE_PATTERN matches."""

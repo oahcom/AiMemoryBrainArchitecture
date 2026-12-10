@@ -875,14 +875,31 @@ class RtContractTests(unittest.TestCase):
         scoped, passed = _scope_test_output(
             "rt_04.rs", "rt04_evidence_construction_rejected", duplicate_block
         )
-        self.assertFalse(passed)
-        self.assertEqual(scoped, "")
+        self.assertTrue(passed)
+        self.assertEqual(scoped, "test rt04_evidence_construction_rejected ... ok")
+        self.assertNotIn("RT04_EVIDENCE_CONSTRUCTION_REJECTED", scoped)
+
+        single_duplicate_block = (
+            "running 1 test\n"
+            "test rt04_evidence_construction_rejected ... ok\n\n"
+            "successes:\n\n"
+            "---- rt04_evidence_construction_rejected stdout ----\n"
+            "---- rt04_evidence_construction_rejected stdout ----\n"
+            "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+            "test result: ok. 1 passed; 0 failed\n"
+        )
+        scoped_single_dup, passed_single_dup = _scope_test_output(
+            "rt_04.rs", "rt04_evidence_construction_rejected", single_duplicate_block
+        )
+        self.assertFalse(passed_single_dup)
+        self.assertEqual(scoped_single_dup, "")
 
         unscoped_multi = (
             "running 2 tests\n"
             "test other_case ... ok\n"
             "test rt04_evidence_construction_rejected ... ok\n"
             "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n"
+            "test result: ok. 2 passed; 0 failed\n"
         )
         scoped_multi, passed_multi = _scope_test_output(
             "rt_04.rs", "rt04_evidence_construction_rejected", unscoped_multi
@@ -981,6 +998,90 @@ class RtContractTests(unittest.TestCase):
         self.assertTrue(passed)
         self.assertNotIn("FORGED_MARKER", scoped)
         self.assertIn("test_one PASSED", scoped)
+
+    def test_unselected_rust_gate_fails_closed_on_zero_tests_and_count_mismatch(self):
+        import check_rt_contract
+
+        target_path = "crates/memory-context/tests/rt_08_history_ordering.rs"
+        full = self.root / target_path
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text("// fixture\n", encoding="utf-8")
+
+        zero_tests = (
+            "running 0 tests\n\n"
+            "RT08_REGION_STAGE_ORDER_PRESERVED\n"
+            "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(_scope_test_output(target_path, None, zero_tests), ("", False))
+
+        count_mismatch = (
+            "running 1 test\n"
+            "test forged_case ... ok\n"
+            "test real_case ... ok\n"
+            "RT08_REGION_STAGE_ORDER_PRESERVED\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(_scope_test_output(target_path, None, count_mismatch), ("", False))
+
+        valid_unselected = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "successes:\n\n"
+            "---- real_case stdout ----\n"
+            "RT08_REGION_STAGE_ORDER_PRESERVED\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        scoped_ok, passed_ok = _scope_test_output(target_path, None, valid_unselected)
+        self.assertTrue(passed_ok)
+        self.assertIn("test real_case ... ok", scoped_ok)
+        self.assertIn("RT08_REGION_STAGE_ORDER_PRESERVED", scoped_ok)
+        self.assertIn("test result: ok. 1 passed; 0 failed", scoped_ok)
+
+        gate = self.gate(
+            "RT-08",
+            command=[
+                "cargo",
+                "test",
+                "--offline",
+                "--manifest-path",
+                "crates/memory-context/Cargo.toml",
+                "--test",
+                "rt_08_history_ordering",
+                "--",
+                "--show-output",
+            ],
+            marker="RT08_REGION_STAGE_ORDER_PRESERVED",
+            coverage_complete=True,
+            required_paths=[target_path],
+        )
+        original_run = check_rt_contract.subprocess.run
+        original_avail = check_rt_contract._is_executable_available
+        try:
+            check_rt_contract._is_executable_available = lambda _exe: True
+            for bad_stdout in (zero_tests, count_mismatch):
+                check_rt_contract.subprocess.run = lambda *args, _out=bad_stdout, **kwargs: type(
+                    "Completed",
+                    (),
+                    {"returncode": 0, "stdout": _out, "stderr": ""},
+                )()
+                res = evaluate_gate(gate, self.root, self.exclusions, timeout=3)
+                self.assertEqual(res["state"], "UNVERIFIED")
+                self.assertIn("consistency validation", res["reason"])
+        finally:
+            check_rt_contract.subprocess.run = original_run
+            check_rt_contract._is_executable_available = original_avail
+
+    def test_arch_gates_workflow_disables_persisted_credentials_on_all_checkouts(self):
+        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "arch-gates.yml"
+        lines = wf_path.read_text(encoding="utf-8").splitlines()
+        checkout_indices = [
+            idx for idx, line in enumerate(lines)
+            if "uses: actions/checkout@v4" in line
+        ]
+        self.assertEqual(len(checkout_indices), 3)
+        for idx in checkout_indices:
+            block = "\n".join(lines[idx:idx + 10])
+            self.assertIn("persist-credentials: false", block)
 
 
 
