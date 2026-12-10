@@ -7,6 +7,8 @@ runtime semantic gates.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import time
 from pathlib import Path
@@ -166,16 +168,43 @@ def symmetric_types_match(entry: dict) -> bool:
     ) == set(direction["target_types"])
 
 
+TRUSTED_POLICY_ISSUERS = frozenset({"policy-engine:aimba-authz-v1"})
+_TEST_POLICY_VERIFIER_KEY = b"aimba-stage1-contract-test-policy-verifier-key-v1"
+
+
+def compute_grant_attestation_mac(
+    record: dict, *, signing_key: bytes = _TEST_POLICY_VERIFIER_KEY
+) -> str:
+    payload = {k: v for k, v in record.items() if k != "attestation_mac"}
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hmac.new(signing_key, canonical, hashlib.sha256).hexdigest()
+
+
 def valid_grant_verification(
     *,
+    grant_ref: str = "share-grant-001",
+    issuer_ref: str = "policy-engine:aimba-authz-v1",
+    principal_ref: str = "principal:agent-reader-01",
+    predicate_id: str = "core:part_of",
+    source_tenant_ref: str = "tenant-a",
+    target_tenant_ref: str = "tenant-a",
+    source_scope_ref: str = "scope-a",
+    target_scope_ref: str = "scope-b",
     permitted_operation: str = "READ",
     issued_at_epoch_ms: int | None = None,
     expires_at_epoch_ms: int | None = None,
+    signing_key: bytes = _TEST_POLICY_VERIFIER_KEY,
 ) -> dict:
     now_ms = int(time.time() * 1000)
-    return {
-        "issuer_ref": "policy-engine:aimba-authz-v1",
-        "principal_ref": "principal:agent-reader-01",
+    record = {
+        "grant_ref": grant_ref,
+        "issuer_ref": issuer_ref,
+        "principal_ref": principal_ref,
+        "predicate_id": predicate_id,
+        "source_tenant_ref": source_tenant_ref,
+        "target_tenant_ref": target_tenant_ref,
+        "source_scope_ref": source_scope_ref,
+        "target_scope_ref": target_scope_ref,
         "permitted_operation": permitted_operation,
         "issued_at_epoch_ms": (now_ms - 60_000) if issued_at_epoch_ms is None else issued_at_epoch_ms,
         "expires_at_epoch_ms": (now_ms + 3_600_000) if expires_at_epoch_ms is None else expires_at_epoch_ms,
@@ -183,6 +212,8 @@ def valid_grant_verification(
         "revocation_checked": True,
         "revoked": False,
     }
+    record["attestation_mac"] = compute_grant_attestation_mac(record, signing_key=signing_key)
+    return record
 
 
 def validate_relation_vocabulary_contract(
@@ -190,6 +221,9 @@ def validate_relation_vocabulary_contract(
     predicate_id: str,
     *,
     operation: str = "READ",
+    caller_principal_ref: str = "principal:agent-reader-01",
+    trusted_issuers: frozenset[str] = TRUSTED_POLICY_ISSUERS,
+    verifier_key: bytes = _TEST_POLICY_VERIFIER_KEY,
     now_epoch_ms: int | None = None,
 ) -> None:
     """Authoritative contract validation entry point combining JSON Schema and semantic invariants."""
@@ -248,6 +282,25 @@ def validate_relation_vocabulary_contract(
             raise ValueError("explicit sharing grant is expired")
         if verification["permitted_operation"] != operation:
             raise ValueError("explicit sharing grant operation mismatch")
+        if verification["issuer_ref"] not in trusted_issuers:
+            raise ValueError("explicit sharing grant issuer is not trusted")
+        if verification["principal_ref"] != caller_principal_ref:
+            raise ValueError("explicit sharing grant principal mismatch")
+        if verification["grant_ref"] != proof["explicit_sharing_grant_ref"]:
+            raise ValueError("explicit sharing grant_ref mismatch")
+        if verification["predicate_id"] != bound_predicate_id:
+            raise ValueError("explicit sharing grant predicate_id mismatch")
+        for endpoint_key in (
+            "source_tenant_ref",
+            "target_tenant_ref",
+            "source_scope_ref",
+            "target_scope_ref",
+        ):
+            if verification[endpoint_key] != proof[endpoint_key]:
+                raise ValueError(f"explicit sharing grant {endpoint_key} mismatch")
+        expected_mac = compute_grant_attestation_mac(verification, signing_key=verifier_key)
+        if not hmac.compare_digest(verification["attestation_mac"], expected_mac):
+            raise ValueError("explicit sharing grant attestation_mac verification failed")
 
 
 def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
@@ -499,6 +552,7 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
             "cross_scope_authorized": True,
             "explicit_sharing_grant_ref": "share-grant-exp-2025",
             "explicit_sharing_grant_verification": valid_grant_verification(
+                grant_ref="share-grant-exp-2025",
                 issued_at_epoch_ms=1_749_990_000_000,
                 expires_at_epoch_ms=1_750_000_000_000,
             ),
@@ -534,23 +588,108 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
     private_only["registry_identity"]["relation_type"] = "private_only"
     private_only["cross_scope_policy"] = "DENY_CROSS_SCOPE"
     mixed["entries"] = [shareable, private_only]
+    # P2-01: Future-issued (not-yet-valid) grant fails closed.
+    future_ms = int(time.time() * 1000) + 600_000
+    not_yet_valid = valid_contract()
+    not_yet_valid["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    not_yet_valid["edge_policy"]["scope_isolation_proof"].update(
+        {
+            "target_scope_ref": "scope-b",
+            "cross_scope_authorized": True,
+            "explicit_sharing_grant_ref": "share-grant-future",
+            "explicit_sharing_grant_verification": valid_grant_verification(
+                grant_ref="share-grant-future",
+                issued_at_epoch_ms=future_ms,
+                expires_at_epoch_ms=future_ms + 3_600_000,
+            ),
+        }
+    )
+    with pytest.raises(ValueError, match="not yet valid"):
+        validate_relation_vocabulary_contract(not_yet_valid, predicate_id="core:part_of", operation="READ")
+
+    # P1 adversarial tests: untrusted issuer, mismatched principal, forged/tampered attestation_mac fail closed.
+    forged_issuer = valid_contract()
+    forged_issuer["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    forged_issuer["edge_policy"]["scope_isolation_proof"].update(
+        {
+            "target_scope_ref": "scope-b",
+            "cross_scope_authorized": True,
+            "explicit_sharing_grant_ref": "share-grant-evil-iss",
+            "explicit_sharing_grant_verification": valid_grant_verification(
+                grant_ref="share-grant-evil-iss",
+                issuer_ref="attacker:self-issued",
+            ),
+        }
+    )
+    with pytest.raises(ValueError, match="issuer is not trusted"):
+        validate_relation_vocabulary_contract(forged_issuer, predicate_id="core:part_of", operation="READ")
+
+    with pytest.raises(ValueError, match="principal mismatch"):
+        validate_relation_vocabulary_contract(
+            cross_scope_ok,
+            predicate_id="core:part_of",
+            operation="READ",
+            caller_principal_ref="principal:other-caller",
+        )
+
+    tampered_mac = valid_contract()
+    tampered_mac["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    bad_ver = valid_grant_verification(grant_ref="share-grant-tamper")
+    bad_ver["attestation_mac"] = "0" * 64
+    tampered_mac["edge_policy"]["scope_isolation_proof"].update(
+        {
+            "target_scope_ref": "scope-b",
+            "cross_scope_authorized": True,
+            "explicit_sharing_grant_ref": "share-grant-tamper",
+            "explicit_sharing_grant_verification": bad_ver,
+        }
+    )
+    with pytest.raises(ValueError, match="attestation_mac"):
+        validate_relation_vocabulary_contract(tampered_mac, predicate_id="core:part_of", operation="READ")
+
     mixed["edge_policy"]["scope_isolation_proof"].update(
         {
             "predicate_id": "core:private_only",
             "target_scope_ref": "scope-b",
             "cross_scope_authorized": True,
             "explicit_sharing_grant_ref": "share-grant-002",
-            "explicit_sharing_grant_verification": valid_grant_verification(),
+            "explicit_sharing_grant_verification": valid_grant_verification(
+                grant_ref="share-grant-002",
+                predicate_id="core:private_only",
+            ),
         }
     )
     with pytest.raises(ValueError, match="DENY_CROSS_SCOPE"):
         validate_relation_vocabulary_contract(mixed, predicate_id="core:private_only")
 
-    mixed["edge_policy"]["scope_isolation_proof"]["predicate_id"] = "core:shareable"
+    mixed["edge_policy"]["scope_isolation_proof"].update(
+        {
+            "predicate_id": "core:shareable",
+            "explicit_sharing_grant_ref": "share-grant-003",
+            "explicit_sharing_grant_verification": valid_grant_verification(
+                grant_ref="share-grant-003",
+                predicate_id="core:shareable",
+            ),
+        }
+    )
     # P1-01 regression: operation on core:private_only cannot substitute proof bound to core:shareable.
     with pytest.raises(ValueError, match="predicate_id mismatch"):
         validate_relation_vocabulary_contract(mixed, predicate_id="core:private_only")
     validate_relation_vocabulary_contract(mixed, predicate_id="core:shareable")
+
+    # P1 replay regression: grant issued for core:shareable -> scope-b CANNOT be replayed for core:shareable_b or scope-c.
+    shareable_b = valid_entry(predicate_id="core:shareable_b")
+    shareable_b["registry_identity"]["relation_type"] = "shareable_b"
+    shareable_b["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    mixed["entries"].append(shareable_b)
+    mixed["edge_policy"]["scope_isolation_proof"]["predicate_id"] = "core:shareable_b"
+    with pytest.raises(ValueError, match="grant predicate_id mismatch"):
+        validate_relation_vocabulary_contract(mixed, predicate_id="core:shareable_b")
+
+    mixed["edge_policy"]["scope_isolation_proof"]["predicate_id"] = "core:shareable"
+    mixed["edge_policy"]["scope_isolation_proof"]["target_scope_ref"] = "scope-c"
+    with pytest.raises(ValueError, match="target_scope_ref mismatch"):
+        validate_relation_vocabulary_contract(mixed, predicate_id="core:shareable")
 
     # Unregistered predicate in scope_isolation_proof fails closed.
     unregistered_proof = valid_contract()

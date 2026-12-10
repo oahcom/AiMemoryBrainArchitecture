@@ -46,7 +46,7 @@ document_metadata:
 # 关系词表治理与溯源 DAG 契约（CM18-01）
 
 - 源规范：[`02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md`](../../../02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md)
-- 源版本：f7d7710fbb7fe7b7e0b1aea290964f4cb6636bee
+- 源版本：4c46beed29f5379b2a9a0fb79da9e3a204635b82
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3655`（`CM18-01`、`INT-P1-06`，Owner B）。
@@ -89,7 +89,7 @@ document_metadata:
    - `max_derived_inverse_fanout`：`500 [TO_VALIDATE]`（单跳查询）。
 4. **端点授权与 Scope 证明**：
    - 正向或逆向遍历前，读取方都必须同时获得两个端点引用及固定词表条目的授权。授权检查必须先于结果计数、扇出披露以及节点/边存在性差异的暴露。
-   - 每次校验、写入或遍历操作都必须显式传入目标操作的 `predicate_id`（严禁省略）并与 `scope_isolation_proof.predicate_id` 无条件比对；`scope_isolation_proof` 必须绑定该精确 `predicate_id`、两个端点的租户与 Scope 引用，并携带双端授权决策的 `authorization_decision_ref`；逐谓词 `cross_scope_policy` 仅针对该绑定词表条目判定，严禁跨谓词继承或串用。跨租户边一律无条件拒绝。在默认 `DENY_CROSS_SCOPE` 下拒绝跨 Scope 关系边；在 `EXPLICIT_SHARED_AUTH_ONLY` 下，同租户跨 Scope 边还必须同时提供 `cross_scope_authorized: true`、`explicit_sharing_grant_ref` 以及受信任策略边界出具的 `explicit_sharing_grant_verification` 记录，完整验证签发方真实性（`issuer_ref`）、主体/调用方绑定（`principal_ref`）、双端租户与 Scope 及精确 `predicate_id`、允许的操作（`permitted_operation`）、未过期（`issued_at_epoch_ms < expires_at_epoch_ms` 且 `now < expires_at_epoch_ms`）、未吊销（`revocation_checked: true`、`revoked: false`）以及授权决策新鲜度（`decision_freshness_verified: true`）。仅凭调用方提供的字符串引用与布尔值绝不构成自证授权。调用方拥有一端访问权不代表拥有另一端访问权；证明缺失、过期、已吊销或不可验证时，必须以 `ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED` fail-closed。
+   - 每次校验、写入或遍历操作都必须显式传入目标操作的 `predicate_id`（严禁省略）并与 `scope_isolation_proof.predicate_id` 无条件比对；`scope_isolation_proof` 必须绑定该精确 `predicate_id`、两个端点的租户与 Scope 引用，并携带双端授权决策的 `authorization_decision_ref`；逐谓词 `cross_scope_policy` 仅针对该绑定词表条目判定，严禁跨谓词继承或串用。跨租户边一律无条件拒绝。在默认 `DENY_CROSS_SCOPE` 下拒绝跨 Scope 关系边；在 `EXPLICIT_SHARED_AUTH_ONLY` 下，同租户跨 Scope 边还必须同时提供 `cross_scope_authorized: true`、`explicit_sharing_grant_ref` 以及受信任策略边界出具的 `explicit_sharing_grant_verification` 记录，显式绑定 `grant_ref`、`predicate_id`、`source_tenant_ref`、`target_tenant_ref`、`source_scope_ref`、`target_scope_ref`、受信任白名单签发方（`issuer_ref`）、当前调用主体（`principal_ref`）、`permitted_operation`、有效期（`issued_at_epoch_ms <= now < expires_at_epoch_ms`）、未吊销（`revocation_checked: true`、`revoked: false`）、决策新鲜度（`decision_freshness_verified: true`）以及覆盖上述全部绑定字段的可验证密码学证明（`attestation_mac`），确保授权记录无法被伪造或跨谓词、跨端点、跨主体重放。仅凭调用方提供的字符串引用与布尔值绝不构成自证授权。调用方拥有一端访问权不代表拥有另一端访问权；证明缺失、过期、已吊销或不可验证时，必须以 `ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED` fail-closed。
    - 逆向视图是同一规范边的查询投影，不是第二个谓词或可独立变更的事实。对称边只存储一次，按字典序较小的 `node_id` 作为 source；当 `irreflexive=true` 时拒绝自环。
 
 ## 4. ProvenanceDagAcyclicityAndCycleGuardV1

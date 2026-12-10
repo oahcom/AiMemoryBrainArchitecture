@@ -527,23 +527,53 @@
     "explicitSharingGrantVerification": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Trusted policy-engine verification record for same-tenant cross-scope sharing grants. Caller-supplied strings and booleans are never self-authorizing.",
+      "description": "Trusted policy-engine verification record for same-tenant cross-scope sharing grants. Explicitly binds grant_ref, predicate_id, endpoint tenants/scopes, trusted issuer_ref, caller principal_ref, permitted_operation, validity window, revocation state, decision freshness, and cryptographic attestation_mac.",
       "required": [
+        "grant_ref",
         "issuer_ref",
         "principal_ref",
+        "predicate_id",
+        "source_tenant_ref",
+        "target_tenant_ref",
+        "source_scope_ref",
+        "target_scope_ref",
         "permitted_operation",
         "issued_at_epoch_ms",
         "expires_at_epoch_ms",
         "decision_freshness_verified",
         "revocation_checked",
-        "revoked"
+        "revoked",
+        "attestation_mac"
       ],
       "properties": {
+        "grant_ref": {
+          "type": "string",
+          "minLength": 1
+        },
         "issuer_ref": {
           "type": "string",
           "minLength": 1
         },
         "principal_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "predicate_id": {
+          "$ref": "#/$defs/predicateId"
+        },
+        "source_tenant_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_tenant_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_scope_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_scope_ref": {
           "type": "string",
           "minLength": 1
         },
@@ -571,6 +601,10 @@
         },
         "revoked": {
           "const": false
+        },
+        "attestation_mac": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       }
     }
