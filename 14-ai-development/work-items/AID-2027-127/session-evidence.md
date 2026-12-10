@@ -58,6 +58,6 @@ implementing_ai_session: NOT_AVAILABLE
 - Prompt snapshot: `14-ai-development/work-items/AID-2027-127/prompt-v1.md` (SHA-256 `0ac2c0a3dd8a27c73c58ae72c9a1204a70ab4c0c685316acb4c64b8a2a24e918`, 1378 bytes, blob `2e1b477f84c2834aee354d2a5d2f9294d3f8d352`).
 
 ## AI-visible output
-- Created `03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md` (git blob `c93694ae597fed4b89e3910979e0419f4de3cef2`) and 1:1:1 EN/ZH mirrors under `docs/en/03-memory-brain/` and `docs/zh-CN/03-memory-brain/` on base `release/2026-12-10` (`base_commit_sha`: `f57ed70c859b0d061adc09b797e630a065c19847`).
+- Created `03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md` (git blob `bebf124e3ebdc58aed936bf491d542b0316d8b9a`) and 1:1:1 EN/ZH mirrors under `docs/en/03-memory-brain/` and `docs/zh-CN/03-memory-brain/` on base `release/2026-12-10` (`base_commit_sha`: `88ec0983d2d39b085fe346dda07566c610d26a84`).
 - Registered atomic claim `AID-2027-127` (`refs/heads/aid-claims/AID-2027-127`, `d7f40fc8fa2246bcb11154f6f1ebf84526782e96`) bound to pre-policy `03-memory-brain` umbrella `#1867` while tracking Issue `#3410`.
 - Zero edits to `crates/**`, `14-ai-development/work-items/INDEX.md`, or existing baseline files; remote CI is verified on GitHub Actions after push.

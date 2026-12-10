@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob c93694ae597fed4b89e3910979e0419f4de3cef2）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
+      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob bebf124e3ebdc58aed936bf491d542b0316d8b9a）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -47,7 +47,7 @@ document_metadata:
     en: "docs/en/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
 ---
 - 源规范：[`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md)
-- 源版本：c93694ae597fed4b89e3910979e0419f4de3cef2
+- 源版本：bebf124e3ebdc58aed936bf491d542b0316d8b9a
 
 # 多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约
 
@@ -67,7 +67,7 @@ document_metadata:
 跨域 `JF-10` 执行 MUST 遵循以下五个单调阶段：
 
 1. **`INTENT_REGISTERED`**：Owner D 分配单调 `fence_epoch`、`global_op_id` 以及规范长度前缀与域分离编码的分域标识 `xid_i = SHA256("aimba:jf10:xid:v1" || u64_be(fence_epoch) || u32_be(len(policy_domain_id_i)) || utf8(policy_domain_id_i) || u32_be(len(intent_digest)) || ascii(intent_digest))[0..32]`（32 位 ASCII 十六进制字符，`<= 64` 字节；消除拼接前缀碰撞歧义）。
-2. **`DOMAIN_FENCED_PREPARED`**：各参与 `PolicyDomain` 执行本地 ACID 短事务，将意图持久化至 `StoragePreparedXidRecoveryLedger` 并激活逻辑栅栏掩码，随后立即释放本地物理数据库锁。Owner D MUST NOT 跨物理域持有数据库锁。
+2. **`DOMAIN_FENCED_PREPARED`**：在接受目标域的准备意图之前，各参与 `PolicyDomain` MUST 针对该精确 `policy_domain_id` 依据 Owner I 的权威 `PermissionEpoch` 校验调用方 `Scope` 与权限授权（`I-13`）；任何未授权、跨作用域或无法核验的准备意图 MUST 在写入台账或激活逻辑栅栏前 Fail-Closed 拒绝。通过分域 `Scope` 与权限校验后，各参与 `PolicyDomain` 执行本地 ACID 短事务，将意图持久化至 `StoragePreparedXidRecoveryLedger` 并激活逻辑栅栏掩码，随后立即释放本地物理数据库锁。Owner D MUST NOT 跨物理域持有数据库锁。
 3. **`BARRIER_QUORUM_SEALED`**：全部参与域确认 `DOMAIN_FENCED_PREPARED` 后，唯一 Owner D 原子持久化 `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` 作为逻辑原子点。每个 `global_op_id` MUST 至多拥有一个不可变终态决策（`SEALED_COMMIT` 与 `SEALED_ABORT` 原子互斥）：末位参与域 ACK 与租约超时发生竞态时，以 Owner D 排序器首个原子持久化决策为唯一胜出；在提交封口前发生任意域拒绝、校验失败或租约超时 MUST 触发 Owner D 在任何物理擦除前封口 `SEALED_ABORT`。
 4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`**：各域仅凭经校验的 `BarrierDecisionProof` 幂等收敛至 `COMMITTED` 或 `ABORTED`，并清理残留后端句柄。跨域 Owner D 屏障 MUST NOT 在以下三元联合条件未同时满足时关闭：(a) Owner I 排序器权威终态证明（`SEALED_COMMIT` 或 `SEALED_ABORT`），(b) Storage 对全部参与域同 `xid_id` 的提交或回滚解决证据，以及 (c) Owner D 全部谱系义务（lineage obligations）已满足。
 5. **`IN_DOUBT_QUARANTINED`**：当 `lock_lease_expires_at` 过期或 Owner D 不可达且缺少经校验的 `BarrierDecisionProof` 时，参与域 MUST 将条目转入 `IN_DOUBT_QUARANTINED`（Fail-Closed），且 MUST NOT 静默回滚或静默释放逻辑栅栏。若已隔离或超时域后续收到经校验的迟到 `BarrierDecisionProof(SEALED_COMMIT)`，其 MUST 安全幂等收敛至 `COMMITTED` 且不得推翻已封口决策。
@@ -94,6 +94,7 @@ document_metadata:
 
 ## 4. 确定性 Fail-Closed 反例断言
 
+- **无未授权跨域准备**：参与 `PolicyDomain` 在未先完成针对 Owner I 权威 `PermissionEpoch` 的分域 `Scope` 与权限校验前 MUST NOT 接受或持久化准备意图（`I-13`）；任何缺失、不匹配或无法核验的授权 MUST Fail-Closed 拒绝。
 - **无重复 GID 失败**：携带相同 `xid_id` 与匹配 `intent_digest` 重启恢复 MUST 保持幂等，MUST NOT 因重复 GID 报错。
 - **无静默摘要篡改**：以相同 `xid_id` 提交不同 `intent_digest` MUST 确定性拒绝并返回 `DIGEST_MISMATCH`。
 - **无静默逃逸隔离**：清扫器或重启流程在无经校验 `BarrierDecisionProof` 时 MUST NOT 释放逻辑栅栏或擦除/提交 `PREPARED_INTENT` 条目。
