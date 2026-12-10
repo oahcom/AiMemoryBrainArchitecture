@@ -62,8 +62,11 @@ def _require(condition, message, code="ERR_EXT_ROUTE_SCHEMA_CONSTRAINT_VIOLATION
 
 
 def load_schema(path):
-    with Path(path).open("r", encoding="utf-8") as handle:
-        schema = json.load(handle)
+    document = Path(path).read_text(encoding="utf-8")
+    schema_blocks = re.findall(r"```json\s*(.*?)\s*```", document, flags=re.DOTALL)
+    _require(len(schema_blocks) == 1,
+             "canonical CM18-03 document must contain exactly one JSON Schema block")
+    schema = json.loads(schema_blocks[0])
     _require(schema.get("$schema") == "https://json-schema.org/draft/2020-12/schema",
              "schema must declare JSON Schema 2020-12")
     definitions = schema.get("$defs", {})
@@ -127,11 +130,14 @@ def validate_instruction_spans(spans, source_bytes=None):
                 "verbatim_excerpt": excerpt,
             })
         _require(span.get("quarantine_class") in QUARANTINE_CLASSES,
-                 "instruction span {} has an unknown quarantine class".format(index))
+                 "instruction span {} has an unknown quarantine class".format(index),
+                 "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
         _require(span.get("never_promote_to_directive") is True,
-                 "instruction span {} can be promoted to a directive".format(index))
+                 "instruction span {} can be promoted to a directive".format(index),
+                 "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
         _require(span.get("strip_from_control_plane") is True,
-                 "instruction span {} is not stripped from control plane".format(index))
+                 "instruction span {} is not stripped from control plane".format(index),
+                 "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
     return True
 
 
@@ -176,18 +182,22 @@ def validate_candidate(candidate, source_bytes=None, verified_evidence_refs=None
                  "ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING")
     promotion = (candidate["factuality_tag"] == "actual_outcome" or
                  candidate["verification_status"] == "VERIFIED")
+    if modality in NON_OUTCOME_MODALITIES and evidence_kind == "none" and promotion:
+        raise ContractViolation("non-outcome modality cannot promote without independent evidence",
+                                "ERR_EXT_ROUTE_MODALITY_ILLEGAL_PROMOTION")
     if promotion:
         _require(evidence_kind in EVIDENCE_KINDS and isinstance(evidence_ref, str) and evidence_ref.strip()
                  and verified_evidence_refs is not None and evidence_ref in verified_evidence_refs,
                  "outcome/Verified promotion requires independently resolved evidence",
                  "ERR_EXT_ROUTE_OUTCOME_EVIDENCE_MISSING")
-    if modality in NON_OUTCOME_MODALITIES and evidence_kind == "none":
-        _require(not promotion, "non-outcome modality cannot promote without independent evidence",
-                 "ERR_EXT_ROUTE_MODALITY_ILLEGAL_PROMOTION")
     if source_bytes is not None:
         validate_source_span(source_bytes, candidate["source_span"])
     if "instruction_like_spans" in candidate:
         validate_instruction_spans(candidate["instruction_like_spans"], source_bytes)
+        if candidate["instruction_like_spans"]:
+            _require(candidate["pending_action_flag"] is False,
+                     "instruction-like source content cannot generate pending actions",
+                     "ERR_EXT_ROUTE_INSTRUCTION_SPAN_UNQUARANTINED")
     return True
 
 
@@ -234,6 +244,27 @@ def validate_lane_admission_policy(policy):
         _require(type(lane[quota_key]) is int and 0 <= lane[quota_key] <= 100,
                  "{} quota must be a percentage in [0, 100]; target remains TO_VALIDATE".format(name))
     return True
+
+
+def decide_lane_admission(policy, lane_name, requested_percent, available_percent,
+                          gpu_pressure=False):
+    """Apply deterministic admission; uncalibrated target percentages stay advisory."""
+    validate_lane_admission_policy(policy)
+    _require(isinstance(lane_name, str) and lane_name in LANE_TARGETS,
+             "unknown logical lane")
+    _require(type(requested_percent) is int and 0 <= requested_percent <= 100,
+             "requested lane budget must be an integer percentage")
+    _require(type(available_percent) is int and 0 <= available_percent <= 100,
+             "available lane budget must be an integer percentage")
+    _require(type(gpu_pressure) is bool, "GPU pressure flag must be boolean")
+    if lane_name == "LANE_TELEMETRY_BULK" and gpu_pressure and policy["telemetry_shed_first"]:
+        return {"admitted": False, "error_code": "ERR_EXT_ROUTE_TELEMETRY_SHED",
+                "higher_priority_capacity_preserved": policy["protect_p0_p1_reservations"]}
+    _require(requested_percent <= available_percent,
+             "logical lane request exceeds available admission budget",
+             "ERR_EXT_ROUTE_LANE_QUOTA_EXHAUSTED")
+    return {"admitted": True, "error_code": None,
+            "higher_priority_capacity_preserved": policy["protect_p0_p1_reservations"]}
 
 
 def detect_instruction_like_spans(source_bytes):
@@ -303,7 +334,8 @@ def validate_contract_documents(root):
         _require(token in canonical and token in en and token in zh, "missing bilingual gate {}".format(token))
     for token in ("tool_execution_receipt", "verified_external_state", "user_explicit_confirmation",
                   "OVERRIDE_DIRECTIVE", "TOOL_INVOCATION_MIMIC", "CONFIDENCE_OR_MODALITY_SPOOF",
-                  "IMPERCEPTIBLE_PAYLOAD", "source_trust", "UNTRUSTED", "[TO_VALIDATE]"):
+                  "IMPERCEPTIBLE_PAYLOAD", "source_trust", "UNTRUSTED", "Draft 2020-12",
+                  "[TO_VALIDATE]"):
         _require(token in canonical and token in en and token in zh, "missing bilingual contract token {}".format(token))
     return True
 
@@ -313,7 +345,7 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args(argv)
     try:
-        schema = load_schema(args.root / "04-memory-compiler/schemas/extraction-modality-isolation-v1.schema.json")
+        schema = load_schema(args.root / "04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md")
         validate_contract_documents(args.root)
         validate_lane_admission_policy({
             "lanes": {

@@ -43,7 +43,7 @@ document_metadata:
 # 抽取情态隔离与确定性路由契约（CM18-03）
 
 - 源规范：[`04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md`](../../../04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md)
-- 源版本：d2ec886ac15049524e58379f44ee38c7ad1ac670
+- 源版本：dbd1fa67577f3b8881584281af34749c908d60f4
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3658`（`CM18-03`，Owner E）。
@@ -90,5 +90,5 @@ document_metadata:
 - `GATE-CM18-03-06`：不新增不变量；所有未校准数值阈值保留 `[TO_VALIDATE]`；EN/ZH 镜像与本规范源版本一致。
 
 ## 7. Schema 与校验边界
-- 候选、源信任、抽取器、路由及四车道配额结构由 `schemas/extraction-modality-isolation-v1.schema.json` 定义；确定性跨字段、字节落地、词法隔离及车道目标校验由 `scripts/ci/check_cm18_03_contract.py` 执行。
+- 语言无关的 JSON Schema 嵌入在源规范第 8 节；确定性跨字段与源字节校验由 `scripts/ci/check_cm18_03_contract.py` 执行。
 - 这些产物校验契约结构与 fail-closed 谓词；不声称实现生产抽取器、操作系统沙箱、GPU 调度器或运行时车道队列。这些运行时集成属于独立实现工作。

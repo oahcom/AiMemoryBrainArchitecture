@@ -43,7 +43,7 @@ document_metadata:
 # Extraction Modality Isolation and Deterministic Routing Contract (CM18-03)
 
 - Source: [`04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md`](../../../04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md)
-- Source revision: d2ec886ac15049524e58379f44ee38c7ad1ac670
+- Source revision: dbd1fa67577f3b8881584281af34749c908d60f4
 
 
 ## 1. Scope, Non-Overlap, and Invariants
@@ -91,5 +91,5 @@ document_metadata:
 - `GATE-CM18-03-06`: No new invariant is introduced; every uncalibrated numeric threshold remains `[TO_VALIDATE]`; EN/ZH mirrors track this canonical source revision.
 
 ## 7. Schema and Validation Boundary
-- Structural candidate, source-trust, extractor, routing, and four-lane quota shapes are defined in `schemas/extraction-modality-isolation-v1.schema.json`; deterministic cross-field, byte-grounding, lexical quarantine, and lane-target checks are in `scripts/ci/check_cm18_03_contract.py`.
+- The language-neutral JSON Schema is embedded in §8 of the canonical source; deterministic cross-field and source-byte checks are in `scripts/ci/check_cm18_03_contract.py`.
 - These artifacts validate the contract shape and fail-closed predicates; they do not claim to implement a production extractor, operating-system sandbox, GPU scheduler, or runtime lane queue. Those runtime integrations remain separate implementation work.
