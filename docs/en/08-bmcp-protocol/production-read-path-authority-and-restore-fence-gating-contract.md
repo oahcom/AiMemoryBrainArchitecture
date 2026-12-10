@@ -43,29 +43,29 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 0200c33a2a64c76a1a54ebce7c0e42de2b85dcbe
+- Source revision: 6cd79ed6d12491a3cb1d09f662ec2397aab1b25f
 
 # Production Read-Path Authority and Restore-Fence Gating Contract
 
 - Contract version: **1.0.1 (Draft)**
 - Status: **DRAFT / UNVERIFIED / PURE-ARCHITECTURE CONTRACT**
-- Scope: Issue #3223; protected BMCP canonical-memory reads through H → F → D.
+- Scope: Issue #3223; protected BMCP canonical-memory reads through H → I → D, followed by storage admission and F runtime execution.
 - Authority: normative architecture and acceptance criteria only; no implementation or runtime-conformance claim.
 
 ## 1. Purpose and boundaries
 
-A protected read MUST pass transport authentication (H), runtime authority verification (F), and storage admission (D), in that order. This contract consumes the authority of I (PermissionEpoch), F (ForgetFence), and D (canonical commit and restore state); it MUST NOT redefine their state machines or issuance rules. The storage restore-state machine and global lock order remain solely owned by `10-storage-consistency/storage-physical-consistency-contract.md`.
+A protected read MUST pass H identity binding, I PermissionEpoch currentness, and D canonical ForgetFence, canonical commit, and restore-projection checks, in that order, before storage admission. Only after those authorities pass and storage admission succeeds may F execute the read in its runtime/retrieval role; F is not an authority gate. This contract consumes H (BMCP transport identity binding), I (PermissionEpoch and authorization/global completion policy), and D (canonical ForgetFence and commit state), together with the restore-state authority held by D and I under their respective contracts. F supplies runtime/retrieval execution only and MUST NOT issue, own, or decide fence, commit, or restore state. This contract MUST NOT redefine the authorities' state machines or issuance rules. Restore phases and global lock-order rules are defined in `10-storage-consistency/storage-physical-consistency-contract.md`; that document is a subsystem contract, not an Owner. Execution authority over physical storage, recovery, and restore projection is held by Owners D and I under their respective contracts.
 
 This is a documentation-only freeze stage. Implementation debt remains open until separately authorized, implemented, and verified. Context delivery and application decisions remain owned by G and are outside this canonical-memory read contract.
 
-## 2. H → F → D admission
+## 2. H → I → D admission
 
-- **H — identity:** trusted transport authentication binds principal, tenant, principal class, canonical scopes, capabilities, PermissionEpoch, and the original typed authorization evidence to one request. Client-supplied or reconstructed evidence, missing fields, and identity/evidence mismatches MUST fail before storage access.
-- **I — epoch currentness:** consume I's authoritative durable high-water and continuity proof for the authenticated policy-domain/issuer partition. I alone owns epoch issuance, revocation, partitioning, and issuer semantics. The epoch check MUST precede any ForgetFence evaluation.
-- **F — fence authority:** after I succeeds, obtain current ForgetFence evidence and verify authorization, fence, commit, operation, principal, tenant, scopes, and epoch as one bound evidence set. Only the actual operation (`MemoryListChanges`, `MemoryReadVersion`, or `MemoryReadAggregate`) may be asserted; all protected read operations map to the read fence.
-- **D — storage admission:** only a successful F decision may reach D. D independently consumes the authoritative restore-state projection and checks current fence/epoch/commit dimensions before returning data. No direct or replay path may bypass H, F, or D.
+- **H — identity binding:** trusted transport authentication binds principal, tenant, principal class, canonical scopes, capabilities, PermissionEpoch, and the original typed authorization evidence to one request. H provides BMCP transport identity authentication and binding, not ForgetFence or PermissionEpoch ownership. Client-supplied or reconstructed evidence, missing fields, and identity/evidence mismatches MUST fail before storage access.
+- **I — PermissionEpoch currentness:** consume I's authoritative durable high-water and continuity proof for the authenticated policy-domain/issuer partition. I alone owns PermissionEpoch issuance, revocation, partitioning, issuer semantics, authorization, and global Forget Completion policy. The PermissionEpoch check MUST precede any ForgetFence evaluation.
+- **D — canonical state authority:** after H and I succeed, obtain current D-owned ForgetFence evidence and verify canonical ForgetOperation identity/state, affected canonical target references, fence generation/cursor, canonical suppression proof, canonical commit, operation, principal, tenant, scopes, and epoch as one bound evidence set. D alone owns canonical ForgetFence authority and canonical commit state. The authoritative restore projection MUST also be consumed under the respective D and I contracts. Only the actual operation (`MemoryListChanges`, `MemoryReadVersion`, or `MemoryReadAggregate`) may be asserted; all protected read operations map to the D-owned read fence.
+- **Storage admission and F execution:** storage admission MUST occur only after H identity binding, I PermissionEpoch currentness, and D ForgetFence, canonical commit, and restore-projection checks have succeeded. No direct or replay path may bypass any of these checks. F is the Memory Runtime Architect boundary for runtime/retrieval/index/cache execution. F consumes the passed authority and executes the admitted read; F MUST NOT act as an admission authority, own or mint ForgetFence state, or decide commit or restore state.
 
-A protected read performs short shared-admission checks in the order I → ForgetFence → Restore. Each check binds the authenticated partition and current generation, then releases its admission primitive before lengthy staging or external I/O. Revalidate the same expected tuple at publication and before each later stream chunk; if it changed, abort before publishing the next byte. This is a read-side order only; each authority retains exclusive ownership of its own state transitions. A read MUST NOT reverse the order, reacquire an earlier authority while holding a later one, or introduce nested/callback/retry lock inversion. Shared admission is not an exclusive storage write lock.
+A protected read performs short shared-admission checks in the order H identity binding → I PermissionEpoch currentness → D ForgetFence → D canonical commit → authoritative restore projection under D and I → storage admission. Each check binds the authenticated partition and current generation, then releases its admission primitive before lengthy staging or external I/O. Revalidate the same expected tuple at publication and before each later stream chunk; if it changed, abort before publishing the next byte. F executes the read only after these authority checks and storage admission succeed. This is a read-side order only; each authority retains exclusive ownership of its own state transitions. A read MUST NOT reverse the order, reacquire an earlier authority while holding a later one, or introduce nested/callback/retry lock inversion. Shared admission is not an exclusive storage write lock.
 
 ## 3. Snapshot, staging, and publication — corrected two-step contract
 
@@ -79,7 +79,7 @@ For chunked read delivery, perform a short shared fence check before each next c
 
 ## 4. Restore projection and read atomicity
 
-`10-storage-consistency` is the sole owner of restore phases and transition rules. BMCP consumes only a read-only projection: admit protected reads only when the authoritative state is fully activated with its required witness and participant receipts; otherwise project to `RESTORE_FENCED` or `UNKNOWN` and deny. A locally restored resource or cached state cannot clear a cross-authority fence.
+The `10-storage-consistency` module defines restore phases and transition rules; it is a subsystem path, not an Owner. Physical-storage, recovery, and restore-projection execution authority is held by Owners D and I under their respective contracts: D owns canonical commit/ForgetFence state and the D-owned storage projection; I owns authorization and global Forget Completion policy. BMCP consumes only a read-only projection: admit protected reads only when the authoritative state is fully activated with its required witness and participant receipts; otherwise project to `RESTORE_FENCED` or `UNKNOWN` and deny. A locally restored resource or cached state cannot clear a cross-authority fence.
 
 A result is all-or-nothing. Any stale or mismatched evidence, active/unknown ForgetFence, non-active or unprovable restore state, unavailable authority, scope failure, or snapshot inconsistency MUST discard the complete staged result. No content, candidate identifier, cursor, provenance, trust/taint, or partial page may escape on denial. Concurrent readers remain permitted under read-only snapshots and shared admission; writers and fence transitions are serialized by their owning authorities, not by converting readers into writers.
 

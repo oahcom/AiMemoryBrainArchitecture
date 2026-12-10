@@ -43,29 +43,29 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 0200c33a2a64c76a1a54ebce7c0e42de2b85dcbe
+- Source revision: 6cd79ed6d12491a3cb1d09f662ec2397aab1b25f
 
 # 生产读取路径权威与恢复围栏门控契约
 
 - 契约版本：**1.0.1（草案）**
 - 状态：**草案 / 未验证 / 纯架构契约**
-- 范围：Issue #3223；受保护的 BMCP Canonical Memory 读取链路 H → F → D。
+- 范围：Issue #3223；受保护的 BMCP Canonical Memory 读取链路 H → I → D，随后执行存储准入及 F 运行时读取。
 - 权威边界：仅定义规范性架构与验收标准，不声称已实现或已通过运行时验证。
 
 ## 1. 目的与边界
 
-受保护读取必须依次通过传输认证（H）、运行时权威验证（F）和存储准入（D）。本文消费 I（PermissionEpoch）、F（ForgetFence）和 D（Canonical Commit 与恢复状态）的权威，不得重定义其状态机或签发规则。恢复状态机及全局锁顺序仍仅由 `10-storage-consistency/storage-physical-consistency-contract.md` 负责。
+受保护读取必须依次通过 H 身份绑定、I PermissionEpoch 当前性检查，以及 D 的规范 ForgetFence、规范提交状态和恢复投影检查，随后才能进行存储准入。只有这些权威检查通过且存储准入成功后，F 才能以运行时/检索执行层的身份执行读取；F 不是权威准入门。本文消费 H（BMCP 传输身份认证与绑定）、I（PermissionEpoch 及授权/全局 Forget Completion 策略）和 D（规范 ForgetFence 与规范提交状态）的权威，并依据 D 与 I 各自契约消费恢复状态权威。F 仅提供运行时/检索执行能力，绝不得签发、拥有或裁决围栏、提交或恢复状态。本文不得重定义这些权威的状态机或签发规则。恢复阶段及全局锁顺序由 `10-storage-consistency/storage-physical-consistency-contract.md` 定义；该文档是子系统契约，而不是 Owner。物理存储、恢复及恢复投影的执行权威由 Owners D 和 I 按各自契约持有。
 
 本阶段仅冻结文档架构。实现债务在另行授权、实现并验证前始终开放。Context 投递及应用决策仍由 G 负责，不属于本 Canonical Memory 读取契约。
 
-## 2. H → F → D 准入
+## 2. H → I → D 准入
 
-- **H — 身份：**可信传输认证将主体、租户、主体类别、规范化 scopes、capabilities、PermissionEpoch 和原始类型化授权证据绑定到同一请求。客户端提供或重建的证据、字段缺失及身份/证据不匹配，必须在访问存储前拒绝。
-- **I — 纪元当前性：**针对已认证的 policy-domain/issuer 分区，消费 I 的权威持久化高水位及连续性证明。纪元签发、撤销、分区和签发者语义仅归 I 所有。纪元检查必须先于任何 ForgetFence 评估。
-- **F — 围栏权威：**I 成功后，获取当前 ForgetFence 证据，并将授权、围栏、提交游标、操作、主体、租户、scopes 和纪元作为同一绑定证据集验证。只能声明真实操作（`MemoryListChanges`、`MemoryReadVersion` 或 `MemoryReadAggregate`）；所有受保护读取操作均映射为 read fence。
-- **D — 存储准入：**只有 F 成功后才能访问 D。D 独立消费权威恢复状态投影，并在返回数据前检查当前围栏、纪元和提交游标维度。直接路径及 replay 路径均不得绕过 H、F 或 D。
+- **H — 身份绑定：**可信传输认证将主体、租户、主体类别、规范化 scopes、capabilities、PermissionEpoch 和原始类型化授权证据绑定到同一请求。H 提供 BMCP 传输身份认证与绑定，不拥有 ForgetFence 或 PermissionEpoch。客户端提供或重建的证据、字段缺失及身份/证据不匹配，必须在访问存储前拒绝。
+- **I — PermissionEpoch 当前性：**针对已认证的 policy-domain/issuer 分区，消费 I 的权威持久化高水位及连续性证明。PermissionEpoch 的签发、撤销、分区、签发者语义、授权及全局 Forget Completion 策略仅归 I 所有。PermissionEpoch 检查必须先于任何 ForgetFence 评估。
+- **D — 规范状态权威：**H 和 I 成功后，获取由 D 唯一拥有的当前 ForgetFence 证据，并将规范 ForgetOperation 身份/状态、受影响的规范目标引用、围栏代际/游标、规范抑制证明、规范提交状态、操作、主体、租户、scopes 和纪元作为同一绑定证据集验证。D 独占规范 ForgetFence 权威及规范提交状态。权威恢复投影还必须依据 D 与 I 各自的契约消费。只能声明真实操作（`MemoryListChanges`、`MemoryReadVersion` 或 `MemoryReadAggregate`）；所有受保护读取操作均映射为 D 所拥有的 read fence。
+- **存储准入与 F 执行：**只有 H 身份绑定、I PermissionEpoch 当前性以及 D ForgetFence、规范提交状态和恢复投影检查全部成功后，才能进行存储准入。任何直接路径或 replay 路径均不得绕过上述检查。F 是 Memory Runtime Architect 的运行时/检索/索引/缓存执行边界。F 消费已经通过的权威证据并执行获准读取；F 绝不得充当准入权威、拥有或签发 ForgetFence 状态，或裁决提交及恢复状态。
 
-受保护读取按 I → ForgetFence → Restore 顺序执行短时共享准入检查。每次检查绑定已认证分区及当前代际，并在耗时暂存或外部 I/O 前释放准入原语。发布时及后续每个流式分块前，均须重新验证同一预期元组；若元组变化，则必须在发布下一字节前中止。该顺序仅约束读侧；各权威仍独立拥有自身状态转换。读取不得逆序获取、持有后续租约时重新获取前序权威，或通过嵌套调用、回调、重试引入锁序反转。共享准入不是排他的存储写锁。
+受保护读取按 H 身份绑定 → I PermissionEpoch 当前性 → D ForgetFence → D 规范提交状态 → D 与 I 共同依据各自契约提供的权威恢复投影 → 存储准入的顺序执行短时共享准入检查。每次检查绑定已认证分区及当前代际，并在耗时暂存或外部 I/O 前释放准入原语。发布时及后续每个流式分块前，均须重新验证同一预期元组；若元组变化，则必须在发布下一字节前中止。只有这些权威检查和存储准入全部成功后，F 才能执行读取。该顺序仅约束读侧；各权威仍独立拥有自身状态转换。读取不得逆序获取、持有后续租约时重新获取前序权威，或通过嵌套调用、回调、重试引入锁序反转。共享准入不是排他的存储写锁。
 
 ## 3. 快照、暂存与发布——修正后的两步契约
 
@@ -79,7 +79,7 @@ document_metadata:
 
 ## 4. 恢复投影与读取原子性
 
-恢复阶段及转换规则仅由 `10-storage-consistency` 负责。BMCP 只消费只读投影：仅当权威状态已完整激活且具备所需见证和参与方收据时，才允许受保护读取；其他情况均投影为 `RESTORE_FENCED` 或 `UNKNOWN` 并拒绝。仅恢复本地资源或使用缓存状态，均不能清除跨权威恢复围栏。
+`10-storage-consistency` 模块定义恢复阶段及转换规则；它是子系统路径，而不是 Owner。物理存储、恢复及恢复投影的执行权威由 Owners D 和 I 按各自契约持有：D 拥有规范提交/ForgetFence 状态及 D 所有的存储投影；I 拥有授权及全局 Forget Completion 策略。BMCP 只消费只读投影：仅当权威状态已完整激活且具备所需见证和参与方收据时，才允许受保护读取；其他情况均投影为 `RESTORE_FENCED` 或 `UNKNOWN` 并拒绝。仅恢复本地资源或使用缓存状态，均不能清除跨权威恢复围栏。
 
 结果必须整体成功或整体失败。证据陈旧或不匹配、ForgetFence 活跃/未知、恢复状态非激活或无法证明、权威不可用、scope 失败或快照不一致，都必须丢弃完整暂存结果。拒绝时不得泄漏内容、候选标识、游标、来源、信任/污染信息或部分页面。只读快照及共享准入允许并发读取；写入和围栏转换由各自权威串行化，不得通过把读取者改成写入者来实现。
 
