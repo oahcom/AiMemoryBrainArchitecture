@@ -69,3 +69,27 @@ implementing_ai_session: NOT_AVAILABLE
 
 - `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`: `15d9f8500e12ef81aebb8d08dd9983f3ed50a386`
 - `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md`: `b94d6cb18384449e493a8a67eddfafa4167e98c0`
+
+## Actual AI input
+
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-183/prompt-v1.md` (SHA-256 `8559c28a876445f2d02f71d16e1b68329549e07b26780f45f0a7b54819bbb65c`, 969 bytes).
+
+## AI-visible output
+
+- Created standalone normative contract `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md` and synchronized `docs/en/` and `docs/zh-CN/` mirrors for Issue `#3250` (root blob `15d9f8500e12ef81aebb8d08dd9983f3ed50a386`).
+- Created standalone normative contract `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md` and synchronized `docs/en/` and `docs/zh-CN/` mirrors for Issue `#3287` (root blob `b94d6cb18384449e493a8a67eddfafa4167e98c0`).
+- Strictly preserved the 24 existing architecture invariants (`I-01` through `I-24`) with zero `I-25` and zero edits to `crates/**`, `scripts/**`, `00-governance/**`, or shared indexes.
+
+## Verification boundary
+
+This Work Item covers the 6 new contract/mirror files and the 3 `AID-2027-183` Work Item files (9 files total). Local governance validators (`check_line_endings.py`, `check_fence_issuer.py`, `check_bilingual_docs.py`, `check_source_revision_pointers.py`, `check_document_management.py`, `check_repository_hygiene.py`, `pure_arch_policy.py`, and `session_evidence.validate`) are verified against the branch HEAD.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
+
+## Final disposition
+
+- Disposition: IMPLEMENTED for Issues `#3250` and `#3287` under `AID-2027-183` (PR `#3641`).
+- Reviewer identity: `NOT_ASSIGNED`.
+- Owner approval: `NOT_RECORDED`.
