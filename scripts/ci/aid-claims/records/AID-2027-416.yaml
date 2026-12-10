@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-416
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3777
+  source_branch: arch/issue-3738-scheduler-coalescing-reauth-contract
+  created_at: "2026-12-10T09:40:34Z"
+  expires_at: "2026-12-24T09:40:34Z"
+  nonce: "e67547e7f81993898c9e8db253b9266b"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-416/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-416
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
