@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted Session Evidence registration for PR #
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "3f63f546a4313f268290abcd1398d328d57a6cdd"
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3466
 scope:
   objective: "Register AID-2027-184 Session Evidence bundle for PR #3466."
@@ -81,7 +81,7 @@ documentation:
     relationship: design
   - path: "scripts/ci/check_repository_hygiene.py"
     relationship: design
-    blob_sha: "be8c37fa4212ecde4e445450327573fb40a637ea"
+    blob_sha: "c97e71987a455391becd5e036c3ef44117283b26"
   - path: "14-ai-development/work-items/AID-2027-184/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
@@ -98,6 +98,8 @@ session_evidence:
   - role: "Worker session for PR #3466 (AID-2027-184)."
     issue_refs:
       - "#1865"
+      - "#3369"
+      - "#3215"
     implementing_ai_session: "1f0dd379-d5aa-4716-83d3-6f1067358ad4"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
     executed_prompt_sha256: "c66df3aed441a616e43300f796ed255a80fecdf282e6a686af4ae0ec50b87467"

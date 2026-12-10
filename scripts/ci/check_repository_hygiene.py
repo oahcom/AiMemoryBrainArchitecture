@@ -361,6 +361,14 @@ WORK_ITEM_REGISTRY_SCHEMA_RE = re.compile(
     r"00-governance/schemas/work-item-registry\.schema\.json"
 )
 
+# Issue #3202 (COG-20261209-06): the architecture evaluation benchmark manifest
+# schema. Placed under 01-system-architecture/schemas/ because pure_arch_policy
+# forbids the top-level benchmarks/ root in this architecture-only repository.
+# Exact path only; sibling JSON files stay refused.
+BRAIN_BENCH_MANIFEST_SCHEMA_RE = re.compile(
+    r"01-system-architecture/schemas/brain-bench-manifest\.schema\.json"
+)
+
 # PG2-06 (#3369): canonical Verification Evidence Envelope schema.
 # Exact path only; sibling YAML files under 00-governance/schemas/ remain refused.
 VERIFICATION_EVIDENCE_ENVELOPE_SCHEMA_RE = re.compile(
@@ -579,6 +587,9 @@ def is_allowed_new_path(path):
         return True
 
     if WORK_ITEM_REGISTRY_SCHEMA_RE.fullmatch(path):
+        return True
+
+    if BRAIN_BENCH_MANIFEST_SCHEMA_RE.fullmatch(path):
         return True
 
     if VERIFICATION_EVIDENCE_ENVELOPE_SCHEMA_RE.fullmatch(path):
