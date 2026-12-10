@@ -540,10 +540,18 @@ def _scope_test_output(target, selector, stdout):
             ]
             if len(matching_blocks) > 1:
                 return "", False
-            scoped = list(matching_result_lines)
-            if len(matching_blocks) == 1:
+            # Only trust captured stdout when this selector ran in strict
+            # single-test isolation; in multi-test libtest --show-output runs,
+            # any sibling test can emit a forged `---- <selector> stdout ----`
+            # header and marker indistinguishable from libtest's own delimiter.
+            if (
+                len(passed_names) == 1
+                and len(matching_result_lines) == 1
+                and len(matching_blocks) == 1
+            ):
+                scoped = list(matching_result_lines)
                 scoped.extend(matching_blocks[0])
-            return "\n".join(scoped), True
+                return "\n".join(scoped), True
 
         return "\n".join(matching_result_lines), True
 
@@ -564,7 +572,24 @@ def _selector_passed_in_output(target, selector, output):
     return passed
 
 
-def reconcile_gate_report(registry, report_path, repo_root):
+def _rust_passed_test_count(stdout):
+    count = 0
+    for line in stdout.splitlines():
+        if _RUST_SECTION_BOUNDARY_RE.match(line):
+            break
+        if _RUST_TEST_OK_RE.match(line):
+            count += 1
+    return count
+
+
+def reconcile_gate_report(
+    registry,
+    report_path,
+    repo_root,
+    *,
+    allow_isolated_rerun=False,
+    timeout=900,
+):
     """Reconcile contract assertions against one same-commit gate execution report."""
     try:
         with open(report_path, "r", encoding="utf-8") as handle:
@@ -677,6 +702,7 @@ def reconcile_gate_report(registry, report_path, repo_root):
                 else:
                     marker = gate["expected"]["stdout_regex"]
                     any_selector_passed = False
+                    any_multi_test_attempt = False
                     marker_matched = False
                     for attempt_stdout in passed_outputs[cmd_target]:
                         scoped_stdout, selector_passed = _scope_test_output(
@@ -685,10 +711,28 @@ def reconcile_gate_report(registry, report_path, repo_root):
                         if cmd_selector and not selector_passed:
                             continue
                         any_selector_passed = True
+                        if cmd_target.endswith(".rs") and _rust_passed_test_count(attempt_stdout) > 1:
+                            any_multi_test_attempt = True
                         if re.search(marker, scoped_stdout, re.MULTILINE):
                             marker_matched = True
                             break
-                    if cmd_selector and not any_selector_passed:
+                    if (
+                        allow_isolated_rerun
+                        and cmd_target.endswith(".rs")
+                        and cmd_selector
+                        and any_selector_passed
+                        and any_multi_test_attempt
+                        and not marker_matched
+                    ):
+                        isolated = evaluate_gate(
+                            gate,
+                            repo_root,
+                            registry["exclusions"],
+                            timeout,
+                        )
+                        result_state = isolated["state"]
+                        reason = isolated["reason"]
+                    elif cmd_selector and not any_selector_passed:
                         reason = "gate execution report did not execute the contract command selector"
                     elif not marker_matched:
                         reason = "expected assertion output marker was not observed in gate report"
@@ -853,7 +897,13 @@ def main(argv=None):
 
     if args.gate_report:
         try:
-            code, _ = reconcile_gate_report(registry, args.gate_report, args.repo_root)
+            code, _ = reconcile_gate_report(
+                registry,
+                args.gate_report,
+                args.repo_root,
+                allow_isolated_rerun=True,
+                timeout=args.timeout,
+            )
         except RegistryError as exc:
             print("REGISTRY ERROR: {}".format(exc))
             return EXIT_REGISTRY_ERROR
