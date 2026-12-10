@@ -53,6 +53,9 @@ document_metadata:
 
 # Fence-Aware Runtime, Preflight, Throttling, and SufficiencyReport v2 Convergence Contract
 
+- Source: [Normative source specification](../../../05-memory-runtime/fence-aware-runtime-preflight-and-sufficiency-convergence-contract.md)
+- Source revision: 50bc06f8273d4a1490eea0b79326d27737e4eb1b
+
 > **Pure-Architecture Convergence SSOT (`05-memory-runtime`, Owner F).** Converges `#3121` (aligned with `#3222`, `#3223`, `#3228`) and `#3201` (`COG-20261209-05`) on `release/2026-12-09`. Documentation-only contract: zero changes to `crates/**`, `scripts/ci/**`, or `.github/workflows/**`.
 
 ## 1. Authority Boundaries, Invariants, and Cross-Contract Alignment

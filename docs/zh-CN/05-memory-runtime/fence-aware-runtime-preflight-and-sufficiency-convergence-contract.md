@@ -53,6 +53,9 @@ document_metadata:
 
 # 感知 Fence 的运行时、预检、节流与 SufficiencyReport v2 收敛契约
 
+- 源规范：[规范性原文](../../../05-memory-runtime/fence-aware-runtime-preflight-and-sufficiency-convergence-contract.md)
+- 源版本：50bc06f8273d4a1490eea0b79326d27737e4eb1b
+
 > **纯架构收敛 SSOT（`05-memory-runtime`，Owner F）。** 在 `release/2026-12-09` 上收敛 `#3121`（对齐 `#3222`、`#3223`、`#3228`）与 `#3201`（`COG-20261209-05`）。纯文档契约：对 `crates/**`、`scripts/ci/**` 与 `.github/workflows/**` 零修改。
 
 ## 1. 权威边界、不变量与跨契约对齐
