@@ -5,7 +5,7 @@ Task: Deliver Stage 1 zero-collision Pure-Arch specification and 1:1 EN/ZH bilin
 Constraints:
 - Base branch: `origin/release/2026-12-10`
 - Zero edits to `crates/**`, `14-ai-development/work-items/INDEX.md`, `main`, or any contested files in open PRs.
-- Preserve canonical invariants `I-01`..`I-24` (zero `I-25`).
+- Preserve canonical invariants `I-01`..`I-24`.
 - Deliver:
   1. `10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md`
   2. `docs/en/10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md`

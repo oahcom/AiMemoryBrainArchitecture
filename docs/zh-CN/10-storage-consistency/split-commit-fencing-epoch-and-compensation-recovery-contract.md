@@ -48,7 +48,7 @@ document_metadata:
 
 # Phase 2+ 拆库提交 Fencing Epoch 租约权威、非对称 PENDING_D1/D4 恢复与零回滚补偿契约（SR19-05 / SC-5D-04）
 
-> **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3459（`SR19-05`）的 Phase 2+ 跨库拆仓提交恢复架构，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`（严禁新增 `I-25`）。
+> **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3459（`SR19-05`）的 Phase 2+ 跨库拆仓提交恢复架构，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`。
 
 - 源规范：[规范性原文](../../../10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md)
 - 源版本: 48c8057b6e88fef4ae5db64a481fe005b7cafeb7
