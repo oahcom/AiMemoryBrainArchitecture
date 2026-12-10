@@ -64,7 +64,7 @@ implementation:
 session_evidence:
   - role: "Worker session for PR #3685 (Issue #3446) pure-architecture contract and AID-2027-563 backfill."
     issue_refs:
-      - "#3446"
+      - "#1872"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-563/prompt-v1.md"
     executed_prompt_sha256: "d6d8c0e291e1289bf13006171176c252bcbd4735ee4b2b0dbe1403617c79a3bd"
