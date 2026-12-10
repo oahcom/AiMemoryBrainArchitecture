@@ -47,7 +47,7 @@ document_metadata:
 # Break-Glass Emergency Authorization Contract
 
 - Source: [Root Break-Glass Emergency Authorization Contract](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
-- Source revision: df5aeccb9c93a1745d02c61e488fdbdf1ed6abc3
+- Source revision: c7015b649c4147c00066f72a2f2469c45a8d702f
 - **Tracks:** `#3247` (atomic split from `#3251`; zero overlap with `#3259` on `scope-and-revocation-policy.md`)
 - **Scope Boundary:** Pure-architecture contract (`0` edits to `crates/**`, `scripts/ci/**`, `.github/workflows/**`, `INDEX.md`).
 
@@ -65,21 +65,25 @@ Until a dedicated Phase 1 implementation closes `BG-GAP-01..03` with full regres
 <a id="part-i-break-glass-emergency-authorization-contract"></a>
 ## 2. Mandatory `BreakGlassGrant` Schema & Canonical Signing Payload
 
-Every `BreakGlassGrant` MUST bind all 16 fields below (missing, empty, or malformed fields MUST fail closed):
+Every `BreakGlassGrant` MUST bind all 17 fields below (missing, empty, or malformed fields MUST fail closed):
 
 | Field | Required Type / Constraint | Security Purpose |
 |---|---|---|
 | `grant_ref` | `BreakGlassGrantRef` (globally unique per issuance) | Immutable audit & revocation identifier; never reused |
 | `tenant_id` / `policy_domain` | Authenticated `TenantId` + registered `PolicyDomainId` | Hard tenant isolation; binds `PermissionEpoch` and revocation stream |
 | `principal` | Authenticated human/admin `PrincipalRef` | Requester identity; MUST NOT be routine automation or service |
-| `operation` / `resource` / `audience` / `scope_set` | Exact single action (NEVER `delegate`), target resource, target service, explicit scopes | Prevents privilege broadening, lateral movement, and token confusion |
+| `operation` / `resource` / `audience` / `scope_set` | Exact single action, target resource and service; `scope_set` is an explicit singleton exactly matching that action/resource | Prevents privilege broadening, lateral movement, and token confusion |
 | `permission_epoch` / `revocation_handle` | Authoritative issuance `PermissionEpoch` + `RevocationHandle` (`target_type=break_glass_grant`, `target_id=grant_ref`, `issuer`, `policy_domain`, `permission_epoch`, `seq`) | Anchors grant to monotonic generation and enables immediate mid-window revocation |
 | `nonce` | `SingleUseNonce` (`>= 128` bits entropy, bound to `(tenant_id, policy_domain, grant_ref, operation, resource)`) | Single-operation consumption & anti-replay |
 | `reason` | Structured `reason_code` + explanation (`>= 16` non-whitespace chars) | Mandatory incident traceability |
 | `approvers` | `Vec<PrincipalRef>` (`len >= 2`, distinct, none equal to `principal`) | Dual-control separation of duties |
 | `approver_attestations` | Exact 1-to-1 binding with `approvers` (`approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, `signed_at_secs`, signature) | Eliminates forged `PrincipalRef` and metadata tampering; aligns with [Principal, ActorRef and Authorization Contract](principal-actor-and-authorization-contract.md) |
 | `issued_at_secs` / `expires_at_secs` | `u64` timestamps (`0 < expires_at_secs - issued_at_secs <= 900`) | Hard 15-minute ceiling (`MAX_BREAK_GLASS_LIFETIME_SECS = 900`) |
-| `obligations` | Non-empty set containing `Audit`, `NotifySecurity`, `Review`, `RevokeAfterUse` | Post-incident accountability and immediate post-use termination |
+| `obligations` | Non-empty set containing `Audit`, `NotifySecurity`, `Review`, `RevokeAfterUse` | Pre-execution audit evidence, notification, review, and immediate post-use termination |
+
+- **Emergency Activation Predicate (fail-closed):** A grant MAY be activated only for a declared, active critical incident with an `incident_ref`, credible imminent material harm to confidentiality, integrity, or availability, and a documented containment action for which the ordinary authorization path is unavailable or cannot meet the containment deadline; the action MUST be necessary, proportionate, and the narrowest safe option. Approval requires at least two distinct, authenticated human Break-Glass Approvers in the same `(tenant_id, policy_domain)`, neither the requester, with a valid attestation from every listed approver (no one-person override); activation and use MUST remain within the grant’s single-use binding and `<= 900`-second lifetime. Routine, planned, convenience, testing, or non-emergency work MUST use ordinary authorization and MUST NOT activate Break-Glass. Missing/uncertain incident evidence, quorum, role, attestation, or TTL MUST deny activation.
+- **Audit Obligation Fail-Closed:** Before any protected action or disclosure, an immutable audit record binding the incident/reason, grant digest, requester, exact operation/resource/scope, all approver identities and attestations, `PermissionEpoch`, `ForgetFence` validation context, nonce, and expiry MUST be durably persisted and its successful persistence confirmed. Audit unavailability, write failure, uncertain persistence, or inability to establish immutability MUST deny execution; asynchronous, best-effort, volatile, or post-execution audit is not a substitute. A later final-CAS denial may leave the immutable denial-attempt record, but MUST release no protected effect.
+- **Least-Privilege / No-Wildcard Scope Bound:** `scope_set` MUST be a finite, non-empty, explicitly enumerated singleton exact `(resource, operation)` pair matching the grant’s `resource` and `operation`; `*`, `**`, glob/prefix patterns, `all`, implicit defaults, and any wildcard or indirect expansion are forbidden. The grant authorizes only that exact pair for one invocation, one nonce consumption, and no delegation; broader work requires ordinary authorization or a separately approved grant.
 
 - **First-Layer Grant Digest (`BreakGlassGrantSigningPayloadV1`):** Serialize all authorization-boundary fields (`schema_version="BreakGlassGrantSigningPayloadV1"`, `grant_ref`, `tenant_id`, `policy_domain`, `principal`, `operation`, `resource`, `audience`, sorted deduplicated `scope_set`, `permission_epoch`, `revocation_handle`, `nonce`, `reason`, sorted deduplicated `approvers`, `issued_at_secs`, `expires_at_secs`, sorted deduplicated `obligations`; excluding `approver_attestations`) via **RFC 8785 JCS (UTF-8)** and hash as `canonical_grant_digest = SHA-256("aimba.break_glass.grant.v1\x00" || JCS_UTF8(payload))`. Missing or extra fields MUST fail closed.
 - **Second-Layer Attestation Digest (`ApproverAttestationSigningPayloadV1`):** Each approver MUST sign `SHA-256("aimba.break_glass.attestation.v1\x00" || JCS_UTF8(payload))` over `schema_version="ApproverAttestationSigningPayloadV1"`, `canonical_grant_digest`, `approver_id`, `approver_key_id`, `algorithm_version`, `role_claim_ref`, and `signed_at_secs` (excluding signature). Verification MUST enforce exact 1-to-1 `approvers` <-> `approver_attestations` binding; duplicates, unlisted approvers, or key/metadata tampering MUST fail closed with `SIGNATURE_INVALID` (`BREAK_GLASS_APPROVER_UNVERIFIED`).
@@ -88,22 +92,22 @@ Every `BreakGlassGrant` MUST bind all 16 fields below (missing, empty, or malfor
 
 Every protected Break-Glass operation MUST execute all 10 checks in strict order as inputs to one atomic commit/disclosure linearization operation; the first failure MUST abort fail-closed:
 
-1. **System State Precedence:** Deny if `RESTORE_FENCED` or `QUARANTINED` (`STALE_FENCE` / `BREAK_GLASS_BLOCKED_BY_RESTORE_FENCE`, `BREAK_GLASS_BLOCKED_BY_QUARANTINE`).
-2. **Authority & HWM Continuity:** Deny if policy authority is unavailable or HWM is gapped/`uncertain` (`GRANT_REVOCATION_UNAVAILABLE` / `BREAK_GLASS_AUTHORITY_UNCERTAIN`).
-3. **Tenant & Domain Isolation:** Require exact match of `tenant_id` and `policy_domain` (`SCOPE_DENIED` / `BREAK_GLASS_TENANT_MISMATCH`, `BREAK_GLASS_DOMAIN_MISMATCH`).
-4. **Lifetime & Freshness:** Require `0 < expires_at_secs - issued_at_secs <= 900`, `issued_at_secs <= now_secs < expires_at_secs`, and bounded clock skew (`GRANT_INVALID` / `BREAK_GLASS_INVALID_LIFETIME`, `BREAK_GLASS_NOT_YET_VALID`, `BREAK_GLASS_EXPIRED`).
-5. **Reason & Obligations:** Require `reason >= 16` non-whitespace chars and all four mandatory obligations (`GRANT_INVALID` / `BREAK_GLASS_INVALID_REASON`, `BREAK_GLASS_MISSING_OBLIGATION`).
-6. **Approver Quorum, Role & Attestation:** Verify `>= 2` distinct active human approvers (`!= principal`) with Break-Glass Approver role in `(tenant_id, policy_domain)` and valid two-layer JCS signatures (`SIGNATURE_INVALID` / `BREAK_GLASS_APPROVER_UNVERIFIED`; `AUTH_FAILED` / `BREAK_GLASS_APPROVER_ROLE_DENIED`; `GRANT_INVALID` / `BREAK_GLASS_APPROVER_QUORUM_FAILED`).
-7. **Epoch, Mid-Window Revocation & Approver Cascade:** Verify unrevoked `revocation_handle`, valid `permission_epoch`, and continuing qualification of every approver at current HWM (`GRANT_INVALID` / `BREAK_GLASS_REVOKED`, `BREAK_GLASS_APPROVER_REVOKED`, `BREAK_GLASS_EPOCH_STALE`).
-8. **ForgetFence Non-Bypass:** Deny if target resource/lineage is covered by active Owner D `ForgetFence` (`FORGOTTEN_TOMBSTONE` / `BREAK_GLASS_FORGET_FENCE_DENIED`).
-9. **Exact Binding & No-Delegation:** Verify exact `principal`, `operation`, `resource`, `audience`, `scope_set`; reject `delegate` and routine automation (`SCOPE_DENIED` / `BREAK_GLASS_BINDING_MISMATCH`; `GRANT_INVALID` / `BREAK_GLASS_DELEGATION_FORBIDDEN`).
-10. **Atomic Single-Use Nonce Consumption & Anti-TOCTOU CAS:** The authoritative boundary MUST execute one atomic conditional CAS against the typed pair `(PermissionEpoch, ForgetFence)` while committing/disclosing and consuming `(tenant_id, policy_domain, grant_ref, nonce)`. A failed CAS MUST NOT consume the nonce or emit protected bytes; duplicate nonce MUST deny (`IDEMPOTENCY_CONFLICT` / `BREAK_GLASS_NONCE_REPLAYED`); indeterminate replay store MUST deny (`GRANT_REVOCATION_UNAVAILABLE` / `BREAK_GLASS_REPLAY_STATE_UNCERTAIN`).
+1. **System State Precedence:** Deny if typed system state is `RESTORE_FENCED` or `QUARANTINED` (`STALE_FENCE` / `BREAK_GLASS_BLOCKED_BY_RESTORE_FENCE`, `BREAK_GLASS_BLOCKED_BY_QUARANTINE`).
+2. **ForgetFence Non-Bypass:** Deny if the target resource or any covered lineage is under an active Owner D `ForgetFence` (`FORGOTTEN_TOMBSTONE` / `BREAK_GLASS_FORGET_FENCE_DENIED`). This check strictly precedes Authority/HWM evaluation.
+3. **Authority & HWM Continuity:** Deny if policy authority is unavailable, HWM is gapped/`uncertain`, or its authoritative continuity token cannot be verified (`GRANT_REVOCATION_UNAVAILABLE` / `BREAK_GLASS_AUTHORITY_UNCERTAIN`).
+4. **Tenant & Domain Isolation:** Require exact match of `tenant_id` and `policy_domain` (`SCOPE_DENIED` / `BREAK_GLASS_TENANT_MISMATCH`, `BREAK_GLASS_DOMAIN_MISMATCH`).
+5. **Lifetime & Freshness:** Require `0 < expires_at_secs - issued_at_secs <= 900`, `issued_at_secs <= now_secs < expires_at_secs`, and bounded clock skew (`GRANT_INVALID` / `BREAK_GLASS_INVALID_LIFETIME`, `BREAK_GLASS_NOT_YET_VALID`, `BREAK_GLASS_EXPIRED`).
+6. **Reason & Obligations:** Require an incident-linked reason of at least 16 non-whitespace characters and all four mandatory obligations, including pre-execution `Audit` (`GRANT_INVALID` / `BREAK_GLASS_INVALID_REASON`, `BREAK_GLASS_MISSING_OBLIGATION`).
+7. **Approver Quorum, Role & Attestation:** Verify at least two distinct active human approvers (`!= principal`) with Break-Glass Approver role in `(tenant_id, policy_domain)` and valid two-layer JCS signatures (`SIGNATURE_INVALID` / `BREAK_GLASS_APPROVER_UNVERIFIED`; `AUTH_FAILED` / `BREAK_GLASS_APPROVER_ROLE_DENIED`; `GRANT_INVALID` / `BREAK_GLASS_APPROVER_QUORUM_FAILED`).
+8. **Epoch, Mid-Window Revocation & Approver Cascade:** Verify unrevoked `revocation_handle`, current `permission_epoch`, and continuing qualification of every approver (`GRANT_INVALID` / `BREAK_GLASS_REVOKED`, `BREAK_GLASS_APPROVER_REVOKED`, `BREAK_GLASS_EPOCH_STALE`).
+9. **Exact Binding & No-Delegation:** Verify exact `principal`, `operation`, `resource`, `audience`, and singleton `scope_set`; reject `delegate`, wildcard expansion, and routine automation (`SCOPE_DENIED` / `BREAK_GLASS_BINDING_MISMATCH`; `GRANT_INVALID` / `BREAK_GLASS_DELEGATION_FORBIDDEN`).
+10. **Final Atomic CAS, Nonce Consumption & Anti-TOCTOU:** At the final commit/disclosure point, one atomic conditional operation MUST revalidate the typed `RESTORE_FENCED`/`QUARANTINED` system state, Authority/HWM continuity, `PermissionEpoch`, and `ForgetFence` against the validated snapshots, while consuming `(tenant_id, policy_domain, grant_ref, nonce)` and committing/disclosing the single authorized action. Any state/version drift, unavailable or indeterminate authority, active fence, or failed comparison MUST deny with zero protected mutation/disclosure and MUST NOT consume the nonce. Duplicate nonce MUST deny (`IDEMPOTENCY_CONFLICT` / `BREAK_GLASS_NONCE_REPLAYED`); indeterminate replay state MUST deny (`GRANT_REVOCATION_UNAVAILABLE` / `BREAK_GLASS_REPLAY_STATE_UNCERTAIN`).
 
 ## 4. State Machine, Approver Cascade & Priority Matrix
 
 - **Terminal States:** `ISSUED` -> `ACTIVE` -> terminal `{CONSUMED, REVOKED_MID_WINDOW, INVALIDATED_BY_APPROVER, EXPIRED}`. Terminal grants MUST NEVER be reactivated; any follow-up action requires a new `grant_ref`, fresh dual attestations, and a fresh `nonce`.
 - **Approver Cascade:** Revoking, suspending, or demoting any approver advances `PermissionEpoch` and immediately transitions the grant to `INVALIDATED_BY_APPROVER` even within the 15-minute window.
-- **Strict Precedence:** `RESTORE_FENCED` > `QUARANTINED` > Owner D `ForgetFence` > Authority/HWM availability > valid single-use Break-Glass grant.
+- **Strict Precedence:** `RESTORE_FENCED` > `QUARANTINED` > Owner D `ForgetFence` > Authority/HWM availability > valid single-use Break-Glass grant; ForgetFence MUST strictly precede Authority/HWM.
 
 ## 5. `#3116` Target Error-Code Alignment & Negative Test Vectors (`BG-V01..BG-V18`)
 
@@ -118,7 +122,7 @@ Issue `#3116` (`OPEN`) owns the 27-symbol cross-module error-code registry in `0
 | `BG-V09` / `BG-V10` | Mismatched tenant, stale epoch, or uncertain HWM / missing mandatory obligation | `SCOPE_DENIED` (`BREAK_GLASS_TENANT_MISMATCH`) / `GRANT_INVALID` (`BREAK_GLASS_EPOCH_STALE`, `BREAK_GLASS_MISSING_OBLIGATION`) / `GRANT_REVOCATION_UNAVAILABLE` (`BREAK_GLASS_AUTHORITY_UNCERTAIN`) |
 | `BG-V11`–`BG-V14` | Post-sign field tampering, cross-tenant or cross-resource transplant, or 1-to-1 approver binding violation | `SIGNATURE_INVALID` (`BREAK_GLASS_APPROVER_UNVERIFIED`) |
 | `BG-V15`–`BG-V17` | Post-sign attestation metadata tampering (`signed_at_secs`, `role_claim_ref`, or `algorithm_version`) | `SIGNATURE_INVALID` (`BREAK_GLASS_APPROVER_UNVERIFIED`) |
-| `BG-V18` | Concurrent revocation or Forget advances `(PermissionEpoch, ForgetFence)` before CAS linearization | `DENY`; CAS fails with zero mutation/disclosure (`GRANT_INVALID` / `BREAK_GLASS_EPOCH_STALE` or `FORGOTTEN_TOMBSTONE` / `BREAK_GLASS_FORGET_FENCE_DENIED`) |
+| `BG-V18` | `RESTORE_FENCED`/`QUARANTINED`, Authority/HWM, `PermissionEpoch`, or `ForgetFence` drifts before final CAS | `DENY`; atomic comparison fails with zero protected mutation/disclosure and no nonce consumption |
 
 ## 6. LIFO Rollback & Non-Goals
 
