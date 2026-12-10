@@ -47,6 +47,7 @@ document_metadata:
     zh-CN: null
 ---
 
+- Source revision: 8f8c6dbf6ae3a078ea595944e9bcb2b2f05a9c1c
 # `ADR-TEC-001..010` 2026 生产级选型基线与 `ADR-RUN-001..004` 裁决收口契约
 
 - 版本：1.0.0-draft
