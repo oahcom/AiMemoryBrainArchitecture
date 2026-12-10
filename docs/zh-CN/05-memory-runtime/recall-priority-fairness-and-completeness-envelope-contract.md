@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md](../../../05-memory-runtime/recall-priority-fairness-and-completeness-envelope-contract.md)
-- 源版本：42104bb76ff31812a2e5b9d4a56c84076a484622
+- 源版本：bf9583b9a49d1b081e5882a3f51ec4d95854cd67
 
 # Recall 优先级分级（P0..P3）、公平队列赤字配额、早停边际收益与真实完整性/遗漏信封契约（Wave SR24-03）
 
@@ -126,6 +126,7 @@ scheduler_fairness_and_overload_contract:
   quantum_cost_units_by_class: { P0: "[TO_VALIDATE]", P1: "[TO_VALIDATE]", P2: "[TO_VALIDATE]", P3: "[TO_VALIDATE]" }
   max_deficit_cap_units_by_class: { P0: "[TO_VALIDATE]", P1: "[TO_VALIDATE]", P2: "[TO_VALIDATE]", P3: "[TO_VALIDATE]" }
   max_single_request_cost_units: "[TO_VALIDATE]"
+  service_share_window_rounds: "[TO_VALIDATE]"
   min_service_share_ratio_by_class: { P1: "[TO_VALIDATE]", P2: "[TO_VALIDATE]", P3: "[TO_VALIDATE]" }
   max_starvation_rounds_by_class: { P1: "[TO_VALIDATE]", P2: "[TO_VALIDATE]", P3: "[TO_VALIDATE]" }
   reset_deficit_on_empty: true
@@ -142,7 +143,10 @@ scheduler_fairness_and_overload_contract:
   1. 信用补充：$D_q \leftarrow \min(D_q + Q_c, D_{\max,c})$。
   2. 派发循环：当队列 $q$ 非空且队首请求代价 $\text{cost}(r) \le D_q$ 时，出队 $r$、签发 `SchedulerLease` 并扣减 $D_q \leftarrow D_q - \text{cost}(r)$。
   3. 防囤积归零：当队列 $q$ 排空时，其赤字必须（MUST）立即归零 $D_q \leftarrow 0$（`reset_deficit_on_empty: true`），防止空闲期囤积信用并在突发时饿死同侪主体。
-- **确定性防饿死下限**：每个未被降载的活跃优先级 $c \in \{P1, P2, P3\}$ 必须（MUST）受 `min_service_share_ratio_by_class[c] [TO_VALIDATE]` 与 `max_starvation_rounds_by_class[c] [TO_VALIDATE]` 保护。只要 Recall 总容量可用且优先级 $c$ 未处于 §4.2 降载态，连续达到 `max_starvation_rounds_by_class[c]` 轮未获服务的非空队列必须（MUST）在下一调度轮次获得保底派发槽位。
+- **确定性服务份额记账与防饿死下限**：在最近 $R =$ `service_share_window_rounds [TO_VALIDATE]`（$R \ge 1$）个已完成调度轮次的滑动窗口内，每个未降载优先级 $c \in \{P1, P2, P3\}$ 的观测非 `P0` 服务份额按 IEEE-754 `f64` 定义为 $S_c(R) = \frac{C_c(R)}{C_{\text{non-P0}}(R)} \in [0.0, 1.0]$，其中 $C_c(R)$ 为该 $R$ 轮内优先级 $c$ 的已派发 $\text{cost}(r)$ 总和，$C_{\text{non-P0}}(R) = \sum_{x \in \{P1, P2, P3\}} C_x(R)$（在 $C_{\text{non-P0}}(R) > 0$ 且优先级 $c$ 于窗口内持续非空时求值）。
+  - **配置可行性约束**：各优先级下限配置必须（MUST）满足 $\sum_{c \in \{P1, P2, P3\}} \text{min\_service\_share\_ratio\_by\_class}[c] \le 1.0 - \text{p0\_reserved\_capacity\_ratio}$。
+  - **执行规则**：只要 Recall 总容量可用且优先级 $c \in \{P1, P2, P3\}$ 未处于 §4.2 降载态，若优先级 $c$ 的非空队列满足严格 $S_c(R) < \text{min\_service\_share\_ratio\_by\_class}[c]$ 或连续未获服务轮次 $\ge$ `max_starvation_rounds_by_class[c] [TO_VALIDATE]`，调度器必须（MUST）在下一调度轮次优先于超额流为优先级 $c$ 分配保底派发槽位。
+  - **容量不足仲裁**：当总容量不足以同时满足所有未降载优先级的下限时，调度器必须（MUST）按严格优先级序 `P0 > P1 > P2 > P3` 优先保障高优先级下限，并启动 §4.2 过载降载阶梯（`STEP_1` -> `STEP_2` -> `STEP_4` -> `STEP_5`）。
 - **调度器确定性决胜**：同一优先级内多个活跃队列同时满足派发条件时，调度器必须（MUST）按 `(round_eligibility_seq ASC, enqueue_monotonic_seq ASC, authenticated_principal ASC, scope_partition_hash ASC, request_id ASC)` 确定性排序；禁止（FORBIDDEN）依赖非确定性哈希表遍历顺序。
 - **CoDel 持续积压识别**：过载状态跃迁必须（MUST）基于队列驻留时延（在 `codel_interval_ms [TO_VALIDATE]` 窗口内评估 `codel_target_sojourn_ms [TO_VALIDATE]`），而非仅凭瞬时队列深度，从而区分良性短突发与持续过载。
 
@@ -246,10 +250,10 @@ completeness_and_omission_envelope:
 | 门禁 ID | 验证目标与可证伪断言 | 关联不变量 |
 | --- | --- | --- |
 | `GATE-SR24-03-01` | **确定性 `P0..P3` 分类、伪造降级与防饿死**：注入 95% 无有效 Owner I 授权的伪造 `CRITICAL` 紧急度提示、过期/范围不匹配凭证及超 `P0` 并发上限突发，并与合法授权 `P0` 并发；必须（MUST）严格按 §3.2 确定性分类（`UNTRUSTED_URGENCY_CLAMPED`、`P0_GRANT_EXPIRED_OR_INVALID`、`P0_GRANT_SCOPE_MISMATCH`、`P0_CAP_EXCEEDED`），拒绝无授权 `P3` 返回 `ERR_RT_P3_WARMUP_UNAUTHORIZED`，且保障合法 `P0` 零饿死。 | `I-12`, `I-13` |
-| `GATE-SR24-03-02` | **WDRR 跨 Principal 赤字公平性、防饿死与决胜**：跨 `P1..P3` 以 10x 噪声邻域主体与守规主体并发；噪声邻域必须（MUST）优先触发 `ERR_RT_FAIR_SHARE_THROTTLED`，守规方必须（MUST）获得 WDRR 公平保障，排空队列赤字必须（MUST）立即归零，非降载低优先级队列必须（MUST）在 `max_starvation_rounds_by_class[c]` 轮内获服务，同级决胜必须（MUST）与 §4.1 一致。 | `I-13`, `I-22` |
+| `GATE-SR24-03-02` | **WDRR 跨 Principal 赤字公平性、服务份额比例边界、防饿死与决胜**：跨 `P1..P3` 以 10x 噪声邻域主体与守规主体并发；噪声邻域必须（MUST）优先触发 `ERR_RT_FAIR_SHARE_THROTTLED`，守规方必须（MUST）获得 WDRR 公平保障，排空队列赤字必须（MUST）立即归零，非降载低优先级队列必须（MUST）在 `max_starvation_rounds_by_class[c]` 轮内获服务，同级决胜必须（MUST）与 §4.1 一致。**服务份额比例夹具**：在 $R = 8$ 轮、单位代价请求、`p0_reserved_capacity_ratio = 0.125`、`min_service_share_ratio_by_class = {P1: 0.50, P2: 0.25, P3: 0.125}` 下，若积压且未降载的 `P2` 满足 $C_{P2}(8) = 1$、$C_{\text{non-P0}}(8) = 8$（$S_{P2}(8) = 0.125 < 0.25$），调度器必须（MUST）在下一轮优先于超额 `P1` 为 `P2` 分配保底派发槽位；总容量不足时下限必须（MUST）严格按 `P0 > P1 > P2 > P3` 仲裁。 | `I-13`, `I-22` |
 | `GATE-SR24-03-03` | **5 阶过载降载顺序与黑盒防泄露探测**：跨 `P0..P3` 施加持续 CoDel 驻留压力；降载必须（MUST）严格按 Step 1 -> Step 2 -> Step 3 -> Step 4 -> Step 5 执行，黑盒探测必须（MUST）证实 `429`/`503` 响应中零跨租户 Principal ID、受保护 Scope 名、全局队列深度与未授权计数泄露。 | `I-13`, `I-22` |
 | `GATE-SR24-03-04` | **准入后零静默丢弃与 `P0` Fail-Closed 混沌**：在签发 `SchedulerLease` 后注入下游通道崩溃与预算/截止耗尽；100% 持租请求必须（MUST）到达显式终态、静默丢弃率 0% 且显式携带 `NON_DURABLE_READ_ADMISSION`，`allow_p0_partial_envelope: false` 的 `P0` 请求必须（MUST）fail-closed 返回 `ERR_RT_P0_INCOMPLETE_FAIL_CLOSED`。 | `I-06`, `I-13` |
-| `GATE-SR24-03-05` | **可执行边际收益数值夹具、`top-k full` != `COMPLETE` 与 `SR24-06` 统一信封校验**：在 `SR19_04_FUSED_NORMALIZED_0_1` 上固定参数 $W = 4$、`min_evaluated_candidates = 4`、`min_marginal_gain_threshold = 0.05`、`mandatory_channels_completed = true`：（a）**触发夹具**——唯一候选（$n_i = 1$）序列 $s = [0.90, 0.70, 0.40, 0.20, 0.06, 0.04, 0.04, 0.04]$ 满足 $U(7) = 2.34, \Delta G(7) = 0.085 \ge 0.05$（继续）且 $U(8) = 2.38, \Delta G(8) = (2.38 - 2.20)/4 = 0.045 < 0.05$，运行时必须（MUST）在 $k = 8$ 以 `MARGINAL_GAIN_BELOW_THRESHOLD` 停止且 `completeness_verdict != COMPLETE`；（b）**相等边界夹具**——令 $s_8 = 0.06$ 得 $\Delta G(8) = (2.40 - 2.20)/4 = 0.050 == 0.05$，运行时严禁（MUST NOT）停止（仅严格 `<`）；（c）**重复项新颖度归零夹具**——令 $s_8 = 0.80$ 但重复 $i = 1$ 的 `memory_id`（$n_8 = 0, u_8 = 0.0$）得 $\Delta G(8) = (2.34 - 2.20)/4 = 0.035 < 0.05$，运行时必须（MUST）在 $k = 8$ 停止；（d）**必需通道与 `top-k full` 守卫**——在夹具（a）中置 `mandatory_channels_completed = false` 时严禁（MUST NOT）触发早停；在填满 `top_k` 同时存在任意遗漏、预算耗尽、水位滞后（`cursor_lag_commits > 0`）或早停时严禁（MUST NEVER）输出 `COMPLETE`（否则 `ERR_RT_ENVELOPE_INVARIANT_VIOLATION`），且 Schema 校验必须（MUST）完全匹配与 `SR24-06` 共用的 6 态 `completeness_verdict` 枚举与双维滞后字段。 | `I-15`, `I-22` |
+| `GATE-SR24-03-05` | **IEEE-754 `f64` 位精确边际收益数值夹具、`top-k full` != `COMPLETE` 与 `SR24-06` 统一信封校验**：在 `SR19_04_FUSED_NORMALIZED_0_1` 上采用二进有理精确 binary64 参数 $W = 4$、`min_evaluated_candidates = 4`、`min_marginal_gain_threshold = 0.0625`（$1/16$）、`mandatory_channels_completed = true`：（a）**触发夹具**——唯一候选（$n_i = 1$）序列 $s = [0.875, 0.75, 0.50, 0.25, 0.0625, 0.0625, 0.0625, 0.03125]$ 产生精确 binary64 $U(3) = 2.125, U(4) = 2.375, U(7) = 2.5625, \Delta G(7) = 0.109375 \ge 0.0625$（继续）且 $U(8) = 2.59375, \Delta G(8) = (2.59375 - 2.375)/4 = 0.0546875 < 0.0625$，运行时必须（MUST）在 $k = 8$ 以 `MARGINAL_GAIN_BELOW_THRESHOLD` 停止且 `completeness_verdict != COMPLETE`；（b）**位精确相等边界夹具**——令 $s_8 = 0.0625$ 得精确 binary64 $U(8) = 2.625, \Delta G(8) = (2.625 - 2.375)/4 = 0.0625 == 0.0625$，运行时严禁（MUST NOT）停止（仅严格 `<`）；（c）**重复项新颖度归零夹具**——令 $s_8 = 0.875$ 但重复 $i = 1$ 的 `memory_id`（$n_8 = 0, u_8 = 0.0$）得精确 binary64 $U(8) = 2.5625, \Delta G(8) = (2.5625 - 2.375)/4 = 0.046875 < 0.0625$，运行时必须（MUST）在 $k = 8$ 停止；（d）**必需通道与 `top-k full` 守卫**——在夹具（a）中置 `mandatory_channels_completed = false` 时严禁（MUST NOT）触发早停；在填满 `top_k` 同时存在任意遗漏、预算耗尽、水位滞后（`cursor_lag_commits > 0`）或早停时严禁（MUST NEVER）输出 `COMPLETE`（否则 `ERR_RT_ENVELOPE_INVARIANT_VIOLATION`），且 Schema 校验必须（MUST）完全匹配与 `SR24-06` 共用的 6 态 `completeness_verdict` 枚举与双维滞后字段。 | `I-15`, `I-22` |
 | `GATE-SR24-03-06` | **高优先级/合并刷新围栏不变量与双语一致**：在 `P0` 执行与 `STEP_3_COALESCE_KEY_SAFE_REFRESH` 期间推进 `PermissionEpoch` 或 `ForgetFenceGeneration`；运行时必须（MUST）立即抑制受限条目或 fail-closed（`ERR_RT_FENCE_UNVERIFIABLE`），且 CI 必须（MUST）验证 EN/zh-CN 语义、标识符、RFC 2119 词元与 `Source revision` 100% 一致。 | `I-13`, `I-20`, `I-22`, `I-23`, `I-24` |
 
 ## 9. 可观测性与隐私边界
