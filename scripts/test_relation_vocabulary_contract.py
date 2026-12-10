@@ -162,6 +162,32 @@ def symmetric_types_match(entry: dict) -> bool:
     ) == set(direction["target_types"])
 
 
+def validate_relation_vocabulary_contract(contract: dict) -> None:
+    """Authoritative contract validation entry point combining JSON Schema and semantic invariants."""
+    VALIDATOR.validate(contract)
+    if not registry_bindings_are_unique(contract["entries"]):
+        raise ValueError("duplicate predicate_id or registry_identity binding")
+    for entry in contract["entries"]:
+        if not symmetric_types_match(entry):
+            raise ValueError(
+                f"symmetric predicate {entry['predicate_id']} requires equal source_types and target_types sets"
+            )
+    if contract["edge_policy"]["materialized_predicates"] and not materialization_is_registry_approved(contract):
+        raise ValueError("materialized predicate is not registry-approved")
+    proof = contract["edge_policy"]["scope_isolation_proof"]
+    if proof["source_tenant_ref"] != proof["target_tenant_ref"]:
+        raise ValueError("cross-tenant relation edges are unconditionally denied")
+    if proof["source_scope_ref"] != proof["target_scope_ref"]:
+        allows_shared = any(
+            entry["cross_scope_policy"] == "EXPLICIT_SHARED_AUTH_ONLY"
+            for entry in contract["entries"]
+        )
+        if not allows_shared:
+            raise ValueError("cross-scope relation denied under DENY_CROSS_SCOPE")
+        if not proof.get("cross_scope_authorized") or not proof.get("explicit_sharing_grant_ref"):
+            raise ValueError("cross-scope relation requires explicit sharing authorization proof")
+
+
 def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
     Draft202012Validator.check_schema(SCHEMA)
     contract = valid_contract()
@@ -212,10 +238,16 @@ def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
         with pytest.raises(ValidationError):
             VALIDATOR.validate(bad)
 
-    bad_semver = valid_contract()
-    bad_semver["registry_version"] = "2.0"
-    with pytest.raises(ValidationError):
-        VALIDATOR.validate(bad_semver)
+    for invalid_semver in ("2.0", "01.2.3", "2.0.0-01", "1.2.3-alpha.01"):
+        bad_semver = valid_contract()
+        bad_semver["registry_version"] = invalid_semver
+        with pytest.raises(ValidationError):
+            VALIDATOR.validate(bad_semver)
+
+    for ok_semver in ("2.0.0-alpha.1", "2.0.0-0", "2.0.0-rc.1+build.001"):
+        good_semver = valid_contract()
+        good_semver["registry_version"] = ok_semver
+        validate_relation_vocabulary_contract(good_semver)
 
 
 def test_gate_cm18_01_02_canonical_single_edge_and_inverse_query() -> None:
@@ -227,12 +259,12 @@ def test_gate_cm18_01_02_canonical_single_edge_and_inverse_query() -> None:
 
     symmetric = valid_entry(predicate_id="core:related_to")
     symmetric["algebraic_properties"]["symmetric"] = True
-    assert symmetric_types_match(symmetric)
     symmetric["canonical_direction"]["target_types"] = ["Account"]
-    assert not symmetric_types_match(symmetric)
-    symmetric["canonical_direction"]["target_types"] = ["Entity"]
     contract["entries"] = [symmetric]
-    VALIDATOR.validate(contract)
+    with pytest.raises(ValueError, match="symmetric predicate"):
+        validate_relation_vocabulary_contract(contract)
+    symmetric["canonical_direction"]["target_types"] = ["Entity"]
+    validate_relation_vocabulary_contract(contract)
 
     # The canonical orientation is an ordered pair, not two stored rows.
     source_id, target_id = sorted(("node-z", "node-a"))
@@ -325,12 +357,39 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
 
     assert scope_proof_passes(proof)
 
-    # The schema requires both endpoint identities; equality is a semantic
-    # authorization check and is deliberately not represented as JSON Schema
-    # shape validation.
-    proof["target_tenant_ref"] = "tenant-b"
-    assert proof["source_tenant_ref"] != proof["target_tenant_ref"]
-    assert not scope_proof_passes(proof)
+    validate_relation_vocabulary_contract(contract)
+
+    # Cross-tenant edges are unconditionally denied.
+    cross_tenant = valid_contract()
+    cross_tenant["edge_policy"]["scope_isolation_proof"]["target_tenant_ref"] = "tenant-b"
+    with pytest.raises(ValueError, match="cross-tenant"):
+        validate_relation_vocabulary_contract(cross_tenant)
+
+    # Default DENY_CROSS_SCOPE rejects cross-scope edges even within the same tenant.
+    cross_scope_default = valid_contract()
+    cross_scope_default["edge_policy"]["scope_isolation_proof"]["target_scope_ref"] = "scope-b"
+    with pytest.raises(ValueError, match="DENY_CROSS_SCOPE"):
+        validate_relation_vocabulary_contract(cross_scope_default)
+
+    # EXPLICIT_SHARED_AUTH_ONLY fails closed when explicit sharing authorization is missing.
+    cross_scope_missing_grant = valid_contract()
+    cross_scope_missing_grant["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    cross_scope_missing_grant["edge_policy"]["scope_isolation_proof"]["target_scope_ref"] = "scope-b"
+    cross_scope_missing_grant["edge_policy"]["scope_isolation_proof"]["cross_scope_authorized"] = True
+    with pytest.raises(ValidationError):
+        validate_relation_vocabulary_contract(cross_scope_missing_grant)
+
+    # EXPLICIT_SHARED_AUTH_ONLY succeeds when same-tenant and explicit sharing grant + dual-endpoint proof are present.
+    cross_scope_ok = valid_contract()
+    cross_scope_ok["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    cross_scope_ok["edge_policy"]["scope_isolation_proof"].update(
+        {
+            "target_scope_ref": "scope-b",
+            "cross_scope_authorized": True,
+            "explicit_sharing_grant_ref": "share-grant-001",
+        }
+    )
+    validate_relation_vocabulary_contract(cross_scope_ok)
 
     budgets = {
         "max_derived_inverse_fanout": contract["edge_policy"][
@@ -345,9 +404,9 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
     assert all(isinstance(value, int) and value > 0 for value in budgets.values())
 
     schema_defs = SCHEMA["$defs"]
-    assert schema_defs["relationVocabularyEntry"]["properties"][
-        "cross_scope_policy"
-    ] == {"const": "DENY_CROSS_SCOPE"}
+    cross_scope_prop = schema_defs["relationVocabularyEntry"]["properties"]["cross_scope_policy"]
+    assert cross_scope_prop["default"] == "DENY_CROSS_SCOPE"
+    assert cross_scope_prop["enum"] == ["DENY_CROSS_SCOPE", "EXPLICIT_SHARED_AUTH_ONLY"]
     for name in (
         "min_deprecation_window_days",
         "max_extension_predicates_per_namespace",

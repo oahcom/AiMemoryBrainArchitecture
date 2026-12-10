@@ -80,7 +80,7 @@
     },
     "semver": {
       "type": "string",
-      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
     },
     "predicateId": {
       "type": "string",
@@ -203,7 +203,13 @@
           }
         },
         "cross_scope_policy": {
-          "const": "DENY_CROSS_SCOPE"
+          "type": "string",
+          "enum": [
+            "DENY_CROSS_SCOPE",
+            "EXPLICIT_SHARED_AUTH_ONLY"
+          ],
+          "default": "DENY_CROSS_SCOPE",
+          "description": "Default-deny cross-scope policy. Cross-tenant edges are unconditionally denied; EXPLICIT_SHARED_AUTH_ONLY allows same-tenant cross-scope edges only with explicit sharing authorization and dual-endpoint proof."
         },
         "conflict_group_id": {
           "type": "string",
@@ -303,8 +309,35 @@
         "authorization_decision_ref": {
           "type": "string",
           "minLength": 1
+        },
+        "cross_scope_authorized": {
+          "type": "boolean",
+          "default": false
+        },
+        "explicit_sharing_grant_ref": {
+          "type": "string",
+          "minLength": 1
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "cross_scope_authorized": {
+                "const": true
+              }
+            },
+            "required": [
+              "cross_scope_authorized"
+            ]
+          },
+          "then": {
+            "required": [
+              "explicit_sharing_grant_ref"
+            ]
+          }
+        }
+      ]
     },
     "pairedEdgeTxInvariant": {
       "type": "object",
