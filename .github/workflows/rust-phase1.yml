@@ -47,16 +47,19 @@ jobs:
             echo "run_rust=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          CHANGED=$(git diff --name-only "${PR_BASE_SHA}...${PR_HEAD_SHA}" || true)
+          if ! CHANGED=$(git diff --name-only "${PR_BASE_SHA}...${PR_HEAD_SHA}"); then
+            echo "run_rust=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ -z "$CHANGED" ]; then
             echo "run_rust=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if printf '%s\n' "$CHANGED" | grep -Eq '(^crates/|^08-bmcp-protocol/|^Cargo\.toml$|^Cargo\.lock$|^rust-toolchain|^\.?rustfmt\.toml$|^\.?clippy\.toml$|\.rs$|^\.cargo/|^scripts/check_fmt|^scripts/test_check_fmt|^\.github/workflows/rust-phase1\.yml$)'; then
+          if printf '%s\n' "$CHANGED" | grep -Eq '(^crates/|^benchmarks/|^08-bmcp-protocol/|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.?rustfmt\.toml$|^\.?clippy\.toml$|\.rs$|^\.cargo/|^scripts/check_fmt|^scripts/test_check_fmt|^\.github/workflows/rust-phase1\.yml$)'; then
             echo "run_rust=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_rust=false" >> "$GITHUB_OUTPUT"
-            echo "Rust workspace unchanged on PR (docs/metadata only); skipping cargo clippy/test. Full Rust CI still runs unconditionally on release-staging/*, release/*, main, and merge_group." >> "$GITHUB_STEP_SUMMARY"
+            echo "Rust workspace unchanged on PR (docs/metadata only); skipping cargo clippy/test. Full Rust CI still runs unconditionally on push to release-staging/*, release/*, main, and merge_group." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Self-test format checker against dirty worktrees
         if: steps.rust-scope.outputs.run_rust == 'true'
