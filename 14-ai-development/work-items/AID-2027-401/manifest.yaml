@@ -21,6 +21,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
 pull_request: 3611
 
+branch: arch/issue-3092-phase3-addenda-consolidation-and-bmcp-slimming
 scope:
   objective: >-
     Sync PR #3611 with latest origin/release/2026-12-10 and bind its 3 pure-architecture documentation files (04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md and 1:1 EN/zh-CN mirrors) to independent Work Item AID-2027-401 without modifying INDEX.md.
