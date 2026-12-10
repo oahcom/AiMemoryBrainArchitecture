@@ -51,7 +51,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-274 — Independent 1-to-1 Work Item remediation and 3-file evidence bundle for PR #3363 (`docs/purearch-3125`, Issue #3125) targeting `release/2026-12-10`.
+AID-2027-274 — Independent 1-to-1 Work Item remediation and 3-file evidence bundle for PR #3363 (`docs/purearch-3125`, Issue #3125) targeting `release/2026-12-11`.
 
 ## Session role / use case
 
@@ -69,7 +69,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-- Synced `docs/purearch-3125` with `origin/release/2026-12-10`.
+- Synced `docs/purearch-3125` with `origin/release/2026-12-11`.
 - Restored and stripped all 4 excluded `context-implementation-coverage*` files so PR #3363 diff touches only the 4 `context-version-contract-convergence*` external docs and the 3 `AID-2027-274` Work Item files (7 files total).
 - Restored compliant `Draft` / `Unverified` / `Modified` / `Non-Canonical` YAML frontmatter on all 4 `context-version-contract-convergence*` files and declared/folded all 14 `06-memory-context/phase-3.*.md` historical-archive files under `lifecycle.supersession.supersedes` and body §6 without modifying the content-frozen archive files.
 - Updated `14-ai-development/work-items/AID-2027-274/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md` with recorded `implementing_ai_session: NOT_EXPOSED_BY_PLATFORM` and 1-to-1 file parity.

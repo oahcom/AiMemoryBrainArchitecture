@@ -5,7 +5,7 @@ risk: UNASSESSED
 risk_rationale: >-
   Binds synchronized pure-architecture documentation PR #3363 (Issue #3125,
   4 external documentation files plus 3 Work Item files) to an independent
-  1-to-1 Work Item (AID-2027-274) on release/2026-12-10. Does not modify
+  1-to-1 Work Item (AID-2027-274) on release/2026-12-11. Does not modify
   crates/**, scripts/**, .github/workflows/**, or
   14-ai-development/work-items/INDEX.md. No human Owner risk assessment is
   recorded.
@@ -16,11 +16,11 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized Work Item registration, P1 remediation, and 3-file evidence
-  bundle completion for PR #3363 (Issue #3125) targeting release/2026-12-10.
+  bundle completion for PR #3363 (Issue #3125) targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 
 scope:
   objective: >-
@@ -86,7 +86,7 @@ implementation:
   tests:
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
     - "python3 scripts/ci/check_work_item_manifest_schema.py"
-    - "python3 scripts/ci/check_session_identity.py --preflight --base origin/release/2026-12-10"
+    - "python3 scripts/ci/check_session_identity.py --preflight --base origin/release/2026-12-11"
     - "pytest -q scripts/test_check_document_management.py"
 
 session_evidence:

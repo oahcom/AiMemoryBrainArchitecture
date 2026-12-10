@@ -20,23 +20,9 @@ document_metadata:
     usage_status: Active
     modification_status: Modified
     supersession:
-      supersedes:
-        - "06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md"
-        - "06-memory-context/phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md"
-        - "06-memory-context/phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md"
-        - "06-memory-context/phase-3.6.4-g-prepared-participant-gid-applied-acceptance.md"
-        - "06-memory-context/phase-3.6.5-g-restore-reconciliation-consumer-acceptance.md"
-        - "06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md"
-        - "06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md"
-        - "06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md"
-        - "06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md"
-        - "06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md"
-        - "06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.zh-CN.md"
-        - "06-memory-context/phase-3.8.4-g-c-provider-outcome-consumer-review.md"
-        - "06-memory-context/phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md"
-        - "06-memory-context/phase-3.8.6-g-review-storage-serialization-anchor.md"
-      supersession_reason: "Fold and declare the 14 historical-archive phase-3.*.md addenda under 06-memory-context into this convergence contract without modifying the content-frozen archive files (GOV-DOC-001 / DM-02 / DM-14)."
-      effective_date: "2026-12-10"
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
     archival:
       archived_date: null
       archival_reason: null
@@ -569,34 +555,70 @@ Implementation verification status remains **Unverified**, except for the precis
 <!-- BEGIN_ISSUE_3125_C1_CONTRACT -->
 ## Fence-Checked MVCC Execution Contract (Issue #3125 Commit 1)
 
-### 1. Execution State Machine
-- **Happy Path**: `BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`.
-- **Dual-Version Tracking**: `caller_base_ver` is immutable from request `INIT`; `attempt_head_ver` and `attempt_fence_epoch` are reloaded on every bounded retry attempt.
-- **Terminal Abort State**: Any validation failure, conflict exhaustion, or `COMMIT_OUTCOME_UNKNOWN` transitions directly to `ABORTED` with zero `r+1` auto-retry on unknown commit outcomes (must be resolved via durable commit-log and idempotency receipt verification).
+> **Provisional `#3116` Error-Code Notice**: Issue `#3116` (and its candidate PR `#3359`) has not yet been merged into the authoritative repository registry. All `#3116` error codes referenced below (`STALE_FENCE`, `BUDGET_EXCEEDED_FAIL`, `CAS_CONFLICT_ABORT`, `RECONCILE_UNRESOLVABLE_CONFLICT`, `MISSING_EXPECTED_BASE_VERSION`, `COMMIT_OUTCOME_UNKNOWN`) are **provisional/candidate mappings** pending `#3116` ratification. In particular, candidate PR `#3359` proposes canonicalizing `CAS_CONFLICT_ABORT` -> `VERSION_CONFLICT`, `BUDGET_EXCEEDED_FAIL` -> `BUDGET_EXCEEDED`, and legacy `STALE_FENCE_ABORT` -> `STALE_FENCE`.
 
-### 2. Anti-Resurrection Atomic Commit Check
-- At `EDITS_STAGED`, `RECONCILED`, and inside the single-writer `VERSION_COMMITTED` transaction, the engine MUST enforce `no_forgotten_ref` (`forgotten_at_epoch <= current_fence_epoch` entries MUST NOT be referenced, reinserted, or pinned).
-- `VERSION_COMMITTED` MUST atomically verify both `expected_base_version` (CAS on `attempt_head_ver`) and non-advanced `forget_fence_epoch` within the same transaction.
-- If `forget_fence_epoch` has advanced or a forgotten entry is referenced, the transaction MUST abort and return `STALE_FENCE` (canonical `#3116` error code, superseding legacy `STALE_FENCE_ABORT`).
+### 1. Execution State Machine
+- **Happy Path**: `INIT -> BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`.
+- **Dual-Version Tracking**: `caller_base_ver` (validated from mandatory `expected_base_version` at `INIT`) is immutable across the request lifecycle; `attempt_head_ver` and `attempt_fence_epoch` are reloaded on every bounded retry attempt.
+- **Terminal `ABORTED` State (Zero Side Effects)**: Entered strictly on deterministic pre-commit rejection (missing/invalid `expected_base_version`, stale fence / forgotten ref, pinned-set budget overflow, unresolvable conflict, or retry exhaustion). Every transition to `ABORTED` MUST guarantee zero side effects (`No-Emit / No-Partial-Index / No-Leak-Lock`).
+- **Isolated `OUTCOME_UNKNOWN` (`RECONCILIATION_REQUIRED`) State**: If durable commit acknowledgment is lost or indeterminate (`COMMIT_OUTCOME_UNKNOWN`), execution MUST transition to the distinct non-terminal `OUTCOME_UNKNOWN` (`RECONCILIATION_REQUIRED`) state—**NEVER** directly to `ABORTED`. Automatic `r+1` retry is strictly **PROHIBITED** in `OUTCOME_UNKNOWN`. Execution MUST query the durable commit log and idempotency receipt to establish authoritative durable state before converging unidirectionally to `VERSION_COMMITTED` (if durably committed) or `ABORTED` (only if proven uncommitted with zero side effects).
+
+### 2. Mandatory Base Version & Anti-Resurrection Atomic Commit Check
+- **Mandatory `expected_base_version` at `INIT`**: Every mutating request MUST supply an explicit, non-null, well-formed `expected_base_version`. If `expected_base_version` is absent, null, or malformed, execution MUST fail closed immediately at `INIT` to `ABORTED` with `MISSING_EXPECTED_BASE_VERSION` (provisional `#3116` candidate); the engine MUST NEVER degrade a CAS into an unconditional write or substitute the current head implicitly.
+- **Anti-Resurrection (`no_forgotten_ref`)**: At `EDITS_STAGED`, `RECONCILED`, and inside the single-writer `VERSION_COMMITTED` transaction, the engine MUST enforce `no_forgotten_ref` (`forgotten_at_epoch <= current_fence_epoch` entries MUST NOT be referenced, reinserted, or pinned).
+- **Atomic Dual-Guard Commit**: `VERSION_COMMITTED` MUST atomically verify both `expected_base_version` (CAS against `attempt_head_ver`) and non-advanced `forget_fence_epoch` within the same durable Storage transaction.
+- If `forget_fence_epoch` has advanced or any forgotten entry is referenced, the transaction MUST abort to `ABORTED` and return `STALE_FENCE` (provisional `#3116` candidate code; supersedes legacy `STALE_FENCE_ABORT` per candidate PR `#3359`).
 
 ### 3. Deterministic Budget & Pinned Set
 - `pinned_set` entries are non-evictable during budget enforcement.
-- If `size(pinned_set) > budget`, execution MUST fail deterministically and return `BUDGET_EXCEEDED_FAIL` (canonical `#3116` registered error code).
+- If `size(pinned_set) > budget`, execution MUST fail deterministically to `ABORTED` and return `BUDGET_EXCEEDED_FAIL` (provisional `#3116` candidate code; candidate PR `#3359` canonical name: `BUDGET_EXCEEDED`).
 - Non-pinned eviction MUST follow the strict deterministic total-order 5-tuple tie-breaker:
   `(eviction_tier ASC, priority_score ASC, commit_watermark ASC, item_kind_rank ASC, canonical_item_id ASC)`.
 
-### 4. Three-Way Reconciliation & Bounded Retry
-- Reconciliation MUST evaluate `(caller_base_ver, attempt_head_ver, original_ops)` over a formal conflict partial order.
-- Incomparable or overlapping true conflicts MUST immediately return `RECONCILE_UNRESOLVABLE_CONFLICT`.
-- Retryable head advances trigger `RECONCILE_CONFLICT_RETRY`, looping back to `BASE_SNAPSHOT_LOADED` to reload `(attempt_head_ver, attempt_fence_epoch)` and recompute the budget.
-- Loops are strictly bounded by an explicit `max_retries` limit; exhausting `max_retries` MUST abort and return `CAS_CONFLICT_ABORT` (canonical `#3116` registered error code).
+### 4. Deterministic Three-Way Reconciliation, Bounded Retry & State-Transition Table
+- **Formal Conflict Partial Order & Disjointness Predicate**:
+  - Let `D_head = delta(caller_base_ver -> attempt_head_ver)` be the authoritative committed operation set between `caller_base_ver` and `attempt_head_ver`, and `D_req = original_ops` be the caller's proposed operation set.
+  - For each operation `op`, define its conflict scope `S(op) = (entry_id, field_or_pin_domain, structural_slot)` together with context-level `pinned_set` membership and fence/budget invariants.
+  - Define the partial order `<=_c` by causal visibility (`caller_base_ver <=_c attempt_head_ver` iff `D_head` is an exact, gap-free committed chain from `caller_base_ver` to `attempt_head_ver`):
+    - **Disjoint & Commutative (`D_head ⊥ D_req`) — Retry-Eligible**: Holds iff `caller_base_ver <=_c attempt_head_ver`, `∀ h ∈ D_head, r ∈ D_req: S(h) ∩ S(r) = ∅`, neither `D_head` nor `D_req` alters the other's `pinned_set` membership or budget-critical invariants, and no entry in `D_req` violates `no_forgotten_ref` at `attempt_fence_epoch`. Only this case is eligible for `RECONCILE_CONFLICT_RETRY`, looping back to `BASE_SNAPSHOT_LOADED` to reload `(attempt_head_ver, attempt_fence_epoch)` and recompute budget/staging.
+    - **Overlapping or Incomparable (`¬(D_head ⊥ D_req)`) — Non-Retryable Conflict**: Holds if any `h ∈ D_head` and `r ∈ D_req` share a target `entry_id`/slot/pin-domain (write-write, delete-update, or pin-evict conflict), or if `caller_base_ver` and `attempt_head_ver` are causally incomparable / missing delta history. MUST immediately transition to `ABORTED` with `RECONCILE_UNRESOLVABLE_CONFLICT` (zero retry).
+- **Bounded Retry Limit**: Retry counter `r` initializes to `0` and is strictly bounded by an explicit `max_retries >= 0`. Exhausting `max_retries` on retryable head advances or CAS loss at `VERSION_COMMITTED` MUST transition to `ABORTED` and return `CAS_CONFLICT_ABORT` (provisional `#3116` candidate code; candidate PR `#3359` canonical name: `VERSION_CONFLICT`).
+- **Error-Selection Precedence (Highest First)**: When multiple failure conditions co-occur on an attempt, emit exactly one primary code in fixed order:
+  1. `MISSING_EXPECTED_BASE_VERSION`
+  2. `STALE_FENCE`
+  3. `BUDGET_EXCEEDED_FAIL` (candidate `#3116` / PR `#3359`: `BUDGET_EXCEEDED`)
+  4. `RECONCILE_UNRESOLVABLE_CONFLICT`
+  5. `CAS_CONFLICT_ABORT` (candidate `#3116` / PR `#3359`: `VERSION_CONFLICT`)
+  6. `COMMIT_OUTCOME_UNKNOWN`
+
+| Current State | Event / Guard Predicate | Next State | Deterministic Code / Outcome |
+|---|---|---|---|
+| `INIT` | `expected_base_version` absent, null, or malformed | `ABORTED` | `MISSING_EXPECTED_BASE_VERSION` |
+| `INIT` | Valid `expected_base_version` captured as immutable `caller_base_ver` | `BASE_SNAPSHOT_LOADED` | Load `(attempt_head_ver, attempt_fence_epoch)` |
+| `BASE_SNAPSHOT_LOADED` | `size(pinned_set) > budget` | `ABORTED` | `BUDGET_EXCEEDED_FAIL` (PR `#3359`: `BUDGET_EXCEEDED`) |
+| `BASE_SNAPSHOT_LOADED` | Budget & deterministic 5-tuple eviction plan valid | `BUDGET_EVALUATED` | Proceed to staging |
+| `BUDGET_EVALUATED` | Any staged op violates `no_forgotten_ref` at `attempt_fence_epoch` | `ABORTED` | `STALE_FENCE` |
+| `BUDGET_EVALUATED` | All staged ops pass `no_forgotten_ref` | `EDITS_STAGED` | Proceed to reconciliation |
+| `EDITS_STAGED` | `attempt_head_ver == caller_base_ver` and fence unchanged | `RECONCILED` | Direct commit candidate |
+| `EDITS_STAGED` | Head advanced, `¬(D_head ⊥ D_req)` (overlapping or incomparable) | `ABORTED` | `RECONCILE_UNRESOLVABLE_CONFLICT` |
+| `EDITS_STAGED` | Head advanced, `D_head ⊥ D_req`, and `r < max_retries` | `BASE_SNAPSHOT_LOADED` | `RECONCILE_CONFLICT_RETRY` (`r := r + 1`) |
+| `EDITS_STAGED` | Head advanced, `D_head ⊥ D_req`, and `r >= max_retries` | `ABORTED` | `CAS_CONFLICT_ABORT` (PR `#3359`: `VERSION_CONFLICT`) |
+| `RECONCILED` | Commit TX detects fence advance or `no_forgotten_ref` violation | `ABORTED` | `STALE_FENCE` |
+| `RECONCILED` | Commit TX CAS fails on `attempt_head_ver` and `r < max_retries` | `BASE_SNAPSHOT_LOADED` | `RECONCILE_CONFLICT_RETRY` (`r := r + 1`) |
+| `RECONCILED` | Commit TX CAS fails on `attempt_head_ver` and `r >= max_retries` | `ABORTED` | `CAS_CONFLICT_ABORT` (PR `#3359`: `VERSION_CONFLICT`) |
+| `RECONCILED` | Commit TX succeeds durably | `VERSION_COMMITTED` | Authoritative commit receipt |
+| `RECONCILED` | Commit TX acknowledgment lost / indeterminate | `OUTCOME_UNKNOWN` | `COMMIT_OUTCOME_UNKNOWN` (zero `r+1` auto-retry) |
+| `OUTCOME_UNKNOWN` | Durable commit-log / idempotency receipt proves commit persisted | `VERSION_COMMITTED` | Replay authoritative committed result |
+| `OUTCOME_UNKNOWN` | Durable commit-log / idempotency receipt proves no commit persisted | `ABORTED` | Proven zero-side-effect abort |
 
 ### 5. Zero-Side-Effect Abort & Prohibited Semantics
 - Every transition to `ABORTED` MUST guarantee `No-Emit / No-Partial-Index / No-Leak-Lock`.
+- `COMMIT_OUTCOME_UNKNOWN` MUST NOT transition directly to `ABORTED` before durable commit-log and idempotency-receipt verification proves non-commit.
 - Implicit Last-Write-Wins (LWW) and silent auto-rebase are strictly **PROHIBITED**.
 
-### 6. Folded Historical-Archive Phase-3 Addenda (GOV-DOC-001 / DM-02 / DM-14)
-- Pursuant to `00-governance/document-scope-registry.yaml` (`historical-archive`, `DM-14` content freeze), the following 14 `06-memory-context/phase-3.*.md` files remain unmodified in-place as immutable historical records and are formally declared/folded under `lifecycle.supersession.supersedes`:
+### 6. Pre-Closure Traceability Registration for Historical-Archive Phase-3 Addenda (GOV-DOC-001 / DM-02 / DM-14)
+- Pursuant to `00-governance/document-scope-registry.yaml` (`historical-archive`, `DM-14` content freeze), the following 14 `06-memory-context/phase-3.*.md` files remain unmodified in-place as immutable historical records.
+- Because predecessor Issues `#3118` and `#3121` remain open (`Pending Predecessor Closure`), YAML frontmatter `lifecycle.supersession.supersedes` and `effective_date` intentionally remain empty/`null` (`[]` / `null`) and **do not declare effective supersession yet**. Effective supersession in frontmatter may be activated only after both predecessor issues close:
   - `06-memory-context/phase-3.6-applied-forget-reconciliation-contract.md`
   - `06-memory-context/phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md`
   - `06-memory-context/phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md`
@@ -614,7 +636,7 @@ Implementation verification status remains **Unverified**, except for the precis
 
 #### 6.1 1:1 Clause Traceability Ledger (14 Phase-3 Files)
 
-> **Predecessor Dependency Gate (Pending Predecessor Closure)**: The 1:1 clause traceability ledger for the 14 historical phase-3 documents below is ready, while final folding effectiveness remains gated on closing predecessor Issues #3118 and #3121 (`Pending Predecessor Closure`); this document does not prematurely claim predecessor closure.
+> **Predecessor Dependency Gate (Pending Predecessor Closure)**: The 1:1 clause traceability ledger for the 14 historical phase-3 documents below is a pre-closure traceability registration only; final folding and frontmatter supersession effectiveness remain gated on closing predecessor Issues #3118 and #3121 (`Pending Predecessor Closure`). This document does not claim predecessor closure or active frontmatter supersession.
 
 | Clause ID | Source File & Section | Key Normative Clause | Disposition | Target / Superseding Anchor | Tracking Issue & Runtime Fail-Closed Code |
 |---|---|---|---|---|---|
@@ -623,7 +645,7 @@ Implementation verification status remains **Unverified**, except for the precis
 | `P3.6-03` | `phase-3.6-applied-forget-reconciliation-contract.md` §4, Addendum #4 | Same identity+digest idempotency vs. changed-digest conflict/quarantine; no Last-Write-Wins | `FOLDED` | §5.1–§5.3, Commit 1 §5 | N/A (`IDEMPOTENCY_KEY_REUSE`) |
 | `P3.6-04` | `phase-3.6-applied-forget-reconciliation-contract.md` §5–§6, Addendum #7–#8 | Immediate deny tombstone on Forget/revocation; invalidate ContextVersion/ChangeSet/Snapshot/Delta/Delivery; `Context Remove != Canonical Forget` | `FOLDED` | §2.3, §3.1–§3.3, Commit 1 §2 | N/A (`STALE_FENCE` / `FORGET_BLOCKED`) |
 | `P3.6-05` | `phase-3.6-applied-forget-reconciliation-contract.md` §7, Addendum #9 | Reconnect trust boundary: re-authenticate session, fetch I `PermissionEpoch` and D `ForgetFence`, reject stale Snapshot/Delta | `DEFERRED` | Reconnect/Adapter session reconciliation | `#1870` / `RECONCILE_REQUIRED` |
-| `P3.6-06` | `phase-3.6-applied-forget-reconciliation-contract.md` §8–§10 | Legacy abort code (`STALE_FENCE_ABORT`) and unverified L3/L4 Applied claims (preserving `#3116` registered `BUDGET_EXCEEDED_FAIL` and `CAS_CONFLICT_ABORT`) | `SUPERSEDED` | `#3116` canonical codes (`STALE_FENCE`, `BUDGET_EXCEEDED_FAIL`, `CAS_CONFLICT_ABORT`) in Commit 1 §2–§4; §7 non-claims | N/A |
+| `P3.6-06` | `phase-3.6-applied-forget-reconciliation-contract.md` §8–§10 | Legacy abort code (`STALE_FENCE_ABORT`) and unverified L3/L4 Applied claims (mapping provisional `#3116` candidate codes `BUDGET_EXCEEDED_FAIL` -> PR `#3359` `BUDGET_EXCEEDED` and `CAS_CONFLICT_ABORT` -> PR `#3359` `VERSION_CONFLICT`) | `SUPERSEDED` | Provisional `#3116` candidate codes (`STALE_FENCE`, `BUDGET_EXCEEDED_FAIL` / `BUDGET_EXCEEDED`, `CAS_CONFLICT_ABORT` / `VERSION_CONFLICT`) in Commit 1 §2–§4; §7 non-claims | `#3116` (pending ratification) |
 | `P3.6.2-01` | `phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md` §1–§2 | JF-10/COC bridge is mandatory causal-order evidence for Full Applied, never sufficient alone; COC outage or stale owner high-water blocks promotion | `DEFERRED` | COC/JF-10 Applied bridge validation | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
 | `P3.6.2-02` | `phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md` §3–§4 | G does not own COC consensus, I receipt, D fence, Storage XID, C provider truth, or H crypto; multi-I-PolicyDomain atomicity blocked | `DEFERRED` | Cross-owner Applied & multi-domain closure | `#1870` / `AUTHORITY_STATE_UNKNOWN` |
 | `P3.6.3-01` | `phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md` Clauses 1–5 | COC durable protocol boundary: Full Applied requires C/H/I/D/Storage same-XID and `CausalOrderTerminalProof`; missing COC prefix or unresolved batch blocks | `DEFERRED` | COC durable protocol Applied consumer gate | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
