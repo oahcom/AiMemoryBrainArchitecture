@@ -1,0 +1,89 @@
+work_item_id: AID-2027-981
+title: "docs(security,memory-brain): converge SEC12-01 + SEC13-01 forget fence and anti-rollback contracts (#3329, #3380)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-architecture PR #3461 Session Evidence registration (no crates/**, zero new invariants beyond I-01..I-24)."
+status: CLAIMED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted Session Evidence registration for PR #3461 (AID-2027-981)."
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3461
+branch: feat/sec12-01-sec13-01-forget-fence-anti-rollback
+scope:
+  objective: "Register atomic AID-2027-981 Session Evidence bundle for PR #3461."
+  in_scope:
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    - "14-ai-development/work-items/AID-2027-981/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-981/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-981/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, existing PR docs, or adding new invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "AID-2027-981 atomically claimed (A+B) and bound to PR #3461 (umbrella #1872); local validators PASS."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-981/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-981/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-981/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+    blob_sha: "03a5ee490ae08c6c68b5f0806067ef8ed145978a"
+  - path: "09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    relationship: design
+    blob_sha: "c2e09c64712696cd7fab5039d199a3e0300e356f"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    relationship: design
+    blob_sha: "52120854a32c9cf77913a85ffa56c28eed6079a0"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    relationship: design
+    blob_sha: "18484b16fb8e9e392ef90f92aa3fbea4e748dd1c"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: design
+    blob_sha: "ac101443cf2c1b586591aa935342b7bd2b8a96fa"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    relationship: design
+    blob_sha: "3a7fa37e8cf538c786de441b2fe2b4f102df7667"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+    blob_sha: "fc785043a60c8ae7c00f942e3ee2e1326c101d9b"
+  - path: "docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    relationship: design
+    blob_sha: "8add099742b265768a35c819ec1c31920d36ceec"
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    relationship: design
+    blob_sha: "5bd73e04336b77200e2cf7aa81bfdbe7981e18a6"
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    relationship: design
+    blob_sha: "9fd56df225bdbc22f78e1c6a44359232af9e82ea"
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: design
+    blob_sha: "a75b02c30bce56a3578ff75883773c58a0a249f5"
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    relationship: design
+    blob_sha: "aa16a09d5f1ea62792a3558d78e11ceba7976ef1"
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+    blob_sha: "f339ec5bb4f7cb19e8f2f0a2fb1563c0063e8ea5"
+  - path: "docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    relationship: design
+    blob_sha: "8c01b14f16df893a0ffc93dc9d8862915076e657"
