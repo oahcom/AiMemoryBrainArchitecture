@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "ea9fbb5997b8455fddc9c6fa731d5611968d51be62d19fdc396716f20873b663"
+        value: "496893bb200102f068f91124726eba33a7f5ac13759fefe6372812f53c1748d0"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -60,7 +60,7 @@ document_metadata:
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- 源版本：1a25480d639404b4775c14cdfc571245c00a5728
+- 源版本：656f7a13d24d97ab503578f4c28669fce17b854a
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 

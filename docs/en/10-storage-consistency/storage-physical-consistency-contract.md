@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "4ec73269ece35483d118ed38e3baa373f8e17bd97341b08889cf84c5ce1e67dc"
+        value: "a88fd05b4c9c60e64bb539800aca29a1e9145784be1f83e463ccafeb8718280d"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -53,7 +53,7 @@ document_metadata:
 # Storage Physical Consistency Contract
 
 - Source: [10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- Source revision: 1a25480d639404b4775c14cdfc571245c00a5728
+- Source revision: 656f7a13d24d97ab503578f4c28669fce17b854a
 - Status: **Approved / Non-Canonical (Mirror) / Normative; Applicable-To-Current-Version**
 - Authority note: Approved / Non-Canonical (Mirror) / Normative (`Applicable-To-Current-Version`). `SQLiteDurabilityProfile-V1` is a Phase 1 design freeze only; this document does not claim runtime implementation conformance, crash/power-loss evidence, or production durability.
 

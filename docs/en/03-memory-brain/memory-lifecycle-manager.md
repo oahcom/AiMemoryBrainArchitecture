@@ -7,22 +7,22 @@ document_metadata:
     approval:
       decision_status: Under-Review
       approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "9d72f32507abe9a95ecb96793ef103e9a4f1fbfb3b8daddf5eb28854ba02a3c1"
+        value: "07d39124795f96193d5171b40db7bc6a0b614434169de12b6104121b3e408826"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "03-memory-brain/memory-lifecycle-manager.md"
       revocation: null
     evidence_verification:
       verification_status: Verified
-      last_verified_date: null
-      last_verification_note: "Bilingual mirror of a candidate root restored by AID-2026-100; content acceptance and semantic parity review remain pending."
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Issue #3118 C1: synced English mirror with 03-memory-brain/memory-lifecycle-manager.md link fix and refreshed approved_version content-hash."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -219,7 +219,7 @@ There is no generic D-owned Complete state meaning the whole system has forgotte
 
 ### Failure and retry
 
-Fence installation is monotonic and idempotent by ForgetOperation ID. Worker crash cannot lower fence or regress a confirmed target. Unknown inventory, expired producer lease without recovery evidence, unreachable required target, cursor gap or missing acknowledgement leaves operation in progress/blocked. Retry resumes from durable registrations and target checkpoints; it does not restart with a weaker inventory snapshot.
+Fence installation is monotonic and idempotent by ForgetOperation ID. Worker crash cannot lower fence or regress a confirmed target. Unknown inventory, expired producer lease without recovery evidence, unreachable required target, cursor gap or missing acknowledgement leaves operation in progress/blocked. Retry resumes from durable registrations and target checkpoints; it does not restart with a weaker inventory snapshot. See [forget-fence-and-completion-contract.md](../01-system-architecture/forget-fence-and-completion-contract.md).
 
 ### Cursor references
 
