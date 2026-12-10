@@ -16,12 +16,11 @@ document_metadata:
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner F/R 设计阶段批准 2026-12-02（§3.1-§3.6 与 §4.1-§4.4 已批准；实现未验证）"
-        - "Issue #3121 §1.3 仓库落地条件闭合，已与 05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md 收敛（2026-12-09）"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
-      last_verified_date: "2026-12-09"
-      last_verification_note: "§1.3 纯文档仓库落地条件已于 release/2026-12-09 在 Issue #3121 下闭合；下游 schema 与运行时实现符合性仍为 Unverified/NOT RUN。"
+      last_verified_date: "2026-12-01"
+      last_verification_note: "Owner F/R 设计阶段批准已于 2026-12-02 完成（§1.3 闭合条件与实现仍待完成/Unverified）。"
     usage_status: "Active"
     modification_status: "Pending-Reapproval"
   authority:
@@ -68,7 +67,7 @@ document_metadata:
 
 ### 1.2 生命周期与规范性解释
 
-本修订当前版本的状态为 **Under-Review / Unverified / Non-Canonical**。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 纯文档仓库落地条件已在 `release/2026-12-09` 上满足，而下游 schema/运行时实现与验收仍为 Unverified / `NOT RUN`。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
+本修订当前版本的状态为 **Under-Review / Unverified / Non-Canonical**。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 闭合条件与实现仍待完成/Unverified。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
 
 关键字 **MUST**、**MUST NOT**、**SHOULD**、**SHOULD NOT** 和 **MAY** 应解释为以下规范性要求级别：
 
@@ -115,8 +114,6 @@ document_metadata:
    - `restore_reconciles_fence_before_working_set_repopulation`。
 
 上述未来条件对于各自对应的下游验收声明仍然是强制要求，但其尚未完成不阻止本纯文档 PR 的仓库落地。本节不声称任何下游工件、Owner 批准、测试或验收结果目前已经存在。
-
-**§1.3 Phase-A 纯文档仓库落地记录（Part of Issue `#3121`，`2026-12-09`）：** 上述四项 `phase-3.8.1` 纯文档仓库落地条件已在 `release/2026-12-09` 上满足：（1）英文与中文文件在同一变更中保持语义一致；（2）`git diff --check` 及适用的双语与仓库卫生门禁（`GOV-DOC-001 structural checks`、`check_bilingual_docs.py`、`check_source_revision_pointers.py`、本地 `check_repository_hygiene.py`，远端 CI 状态以 PR `#3245` 为准）均通过，存量非阻塞 `GOV-DOC-002 metadata checks` 作为非阻塞历史元数据债单独跟踪；（3）经测试的确切 commit 与 CI 结果记录于 PR `#3245`，运行时收敛扩展（六状态机、有界重试、缓存防复活、Working Set 确定性全序打破平局规则及 10/15 Phase 1 双语豁免台账）已收敛至 [`fence-aware-retrieval-and-cache-convergence-contract.md`](fence-aware-retrieval-and-cache-convergence-contract.md)；（4）`05-memory-runtime/README.md`（及外部双语镜像）元数据与 10/15 豁免对齐保持显式解耦（`PENDING_PHASE_B`，待 `#3046` 合并后配对实施）。本 PR **不宣称** Issue `#3121` 完整闭合，下游 schema 与运行时实现验收仍为 `NOT RUN`。
 ## 2. 范围
 
 ### 2.1 继承的 BMCP 1.2.17 义务与当前运行时载体
@@ -587,4 +584,3 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 | 日期 | 来源 | 变更 |
 |---|---|---|
 | 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行。当前版本：Under-Review；Unverified；Non-Canonical。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 闭合条件与实现验证仍未完成。 |
-| 2026-12-09 | Issue `#3121` | 在 `release/2026-12-09` 上闭合 §1.3 纯文档仓库落地条件，并关联运行时收敛 SSOT `fence-aware-retrieval-and-cache-convergence-contract.md`。下游 schema/运行时实现验证仍为 `NOT RUN`。 |
