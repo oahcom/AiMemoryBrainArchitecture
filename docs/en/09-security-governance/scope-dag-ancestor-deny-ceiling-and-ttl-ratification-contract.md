@@ -1,6 +1,6 @@
 ---
 language: en
-source_revision: e5e245c50a7bcff17787cf4e79706e2924194b67
+source_revision: 02728aa402d5c189494c320c181c14acd7ef9e44
 document_metadata:
   domain: security-governance
   role: design-specification
@@ -132,7 +132,7 @@ Both envelopes MUST pass all seven elements of `#security-trust-chain-verificati
 | `ERR_SEC20_03_ANCESTOR_DENY_OVERRIDES` | Internal Evaluator Audit | Any ancestor path in the Scope DAG carries explicit `Deny`; maps to `SCOPE_DENIED` (`DAG-TT-07`) or opaque filter drop (§3.2). |
 | `ERR_TTL_INEQUALITY_VIOLATION` | Restore / Snapshot Import | Non-positive/unbounded TTL, `u64` margin-sum overflow, or `tombstone_retention_ttl_sec < max_backup_retention_ttl_sec + clock_skew_margin_sec + gc_batch_margin_sec`. |
 | `ERR_TTL_RATIFICATION_PENDING` | Restore / Snapshot Import | Missing, single-party, or `effective_version`-mismatched `Owner D` / `Owner I` joint ratification receipt. |
-| `ERR_TTL_RATIFICATION_SIGNATURE_INVALID` | Restore / Snapshot Import | Failed RFC 8785 JCS canonical-envelope validation or any Element 1–7 trust-chain check (untrusted anchor, wrong Owner role, unknown/revoked/expired key, disallowed/non-canonical algorithm encoding, payload digest mismatch, stale/future timestamp, replayed/duplicate `ratification_nonce`, or unavailable trust/key/revocation/replay service). |
+| `ERR_TTL_RATIFICATION_SIGNATURE_INVALID` | Ratification Registration & Restore / Snapshot Import | Failed RFC 8785 JCS canonical-envelope validation or any Element 1–7 trust-chain check: at registration, untrusted anchor, wrong Owner role, unknown/revoked/expired key, disallowed/non-canonical algorithm encoding, payload digest mismatch, stale/future timestamp, duplicate/concurrent replay registration of `ratification_nonce`, or unavailable trust/key/revocation/replay service; at restore/snapshot import, live trust-anchor/key/revocation/expiry failure or unavailable verification service against the registered receipt (legitimate repeated restores do not re-consume the registration nonce). |
 
 1. **`GATE-SEC20-03-01`**: In a diamond DAG with one `Allow` parent path and one `Deny` ancestor path, evaluator 100% rules `Deny` (verifies `short_circuit_on_allow: false` and `DAG-TT-07`).
 2. **`GATE-SEC20-03-02`**: Injecting cyclic or over-depth/over-node DAGs 100% terminates fail-closed and returns `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`.

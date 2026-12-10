@@ -1,6 +1,6 @@
 ---
 language: zh-CN
-source_revision: e5e245c50a7bcff17787cf4e79706e2924194b67
+source_revision: 02728aa402d5c189494c320c181c14acd7ef9e44
 document_metadata:
   domain: security-governance
   role: design-specification
@@ -132,7 +132,7 @@ document_metadata:
 | `ERR_SEC20_03_ANCESTOR_DENY_OVERRIDES` | 内部求值审计 | Scope DAG 任意祖先路径存在显式 `Deny`；对外映射为 `SCOPE_DENIED`（`DAG-TT-07`）或静默过滤（§3.2）。 |
 | `ERR_TTL_INEQUALITY_VIOLATION` | 恢复 / 快照导入 | TTL 非正/无界、`u64` 余量求和溢出，或 `tombstone_retention_ttl_sec < max_backup_retention_ttl_sec + clock_skew_margin_sec + gc_batch_margin_sec`。 |
 | `ERR_TTL_RATIFICATION_PENDING` | 恢复 / 快照导入 | 缺失、单方或 `effective_version` 不匹配的 `Owner D` / `Owner I` 联合批准收据。 |
-| `ERR_TTL_RATIFICATION_SIGNATURE_INVALID` | 恢复 / 快照导入 | RFC 8785 JCS 规范信封校验失败或要素 1–7 任一信任链检查失败（不受信任锚点、Owner 角色不匹配、未知/已吊销/过期密钥、禁用或非规范算法编码、载荷摘要不匹配、过期/未来时间戳、重放/重复 `ratification_nonce` 或信任/密钥/吊销/防重放服务不可用）。 |
+| `ERR_TTL_RATIFICATION_SIGNATURE_INVALID` | 批准注册与恢复 / 快照导入 | RFC 8785 JCS 规范信封校验失败或要素 1–7 任一信任链检查失败：注册阶段包含不受信任锚点、Owner 角色不匹配、未知/已吊销/过期密钥、禁用或非规范算法编码、载荷摘要不匹配、过期/未来时间戳、`ratification_nonce` 重复或并发重放注册及信任/密钥/吊销/防重放服务不可用；恢复/快照导入阶段包含针对已注册收据的实时信任锚/密钥/吊销/过期校验失败或验证服务不可用（合法重复恢复不重复消费注册 nonce）。 |
 
 1. **`GATE-SEC20-03-01`**：在一条父路径 `Allow` 且另一条祖先路径 `Deny` 的菱形 DAG 中，求值器 100% 裁定 `Deny`（验证 `short_circuit_on_allow: false` 与 `DAG-TT-07`）。
 2. **`GATE-SEC20-03-02`**：注入含环或超深/超节点数 DAG 时，100% 失败关闭并返回 `ERR_DAG_CYCLE_OR_DEPTH_EXCEEDED`。
