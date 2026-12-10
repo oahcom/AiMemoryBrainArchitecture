@@ -54,7 +54,7 @@ implementation:
 session_evidence:
   - role: "Track L work-item backfill session for PR #3387 / AID-2027-183."
     issue_refs:
-      - "#3201"
+      - "#1869"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-183/prompt-v1.md"
     executed_prompt_sha256: "897a732a46f7a2f8e4be2de21e2accc69408d894b643da46330580a8f9c72e54"
