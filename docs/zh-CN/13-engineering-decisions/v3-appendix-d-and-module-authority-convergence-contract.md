@@ -46,8 +46,8 @@ document_metadata:
 # V3 附录 D 与模块规范权威收敛契约（Issue #2621）
 
 > 双语镜像说明：
-> - 原文来源：[规范性原文](../../../13-engineering-decisions/v3-appendix-d-and-module-authority-convergence-contract.md)
-> - 原文修订（Source revision）：ddb8eacb2ab1240b1a50061e3510e76c153df376
+- 源规范：[13-engineering-decisions/v3-appendix-d-and-module-authority-convergence-contract.md](../../../13-engineering-decisions/v3-appendix-d-and-module-authority-convergence-contract.md)
+- 源版本: ddb8eacb2ab1240b1a50061e3510e76c153df376
 > - 配套译文：[英文译文](../../en/13-engineering-decisions/v3-appendix-d-and-module-authority-convergence-contract.md)
 
 

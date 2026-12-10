@@ -46,8 +46,8 @@ document_metadata:
 # V3 Appendix D and Module Authority Convergence Contract (Issue #2621)
 
 > Bilingual mirror notice:
-> - Source: [Normative source specification](../../../13-engineering-decisions/v3-appendix-d-and-module-authority-convergence-contract.md)
-> - Source revision: ddb8eacb2ab1240b1a50061e3510e76c153df376
+- Source: [Normative source specification](../../../13-engineering-decisions/v3-appendix-d-and-module-authority-convergence-contract.md)
+- Source revision: ddb8eacb2ab1240b1a50061e3510e76c153df376
 > - Companion translation: [Chinese translation](../../zh-CN/13-engineering-decisions/v3-appendix-d-and-module-authority-convergence-contract.md)
 
 
