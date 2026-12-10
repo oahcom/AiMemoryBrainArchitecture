@@ -1,34 +1,51 @@
 ---
-title: 记忆投毒、休眠触发与 Sybil 排名劫持防线契约
-status: Active
-owner: Owner I
-version: 1.0.0
-last_updated: 2026-12-10
-domain: security-governance
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
-  en: docs/en/09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
-  zh-CN: docs/zh-CN/09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
+document_metadata:
+  domain: security-governance
+  role: normative-standard
+  steward: "Owner I"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: 09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
+    en: docs/en/09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
+    zh-CN: null
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md)
-- Source revision: 81c2c097e6121989649be5443a11df6f9bee6c35
+- 源版本：6414cd84e95e946059221a5c080e600275a15116
 
 # 记忆投毒、休眠触发与 Sybil 排名劫持防线契约（SEC15-03）
 
 ## 1. 范围、权威性与零重叠边界
 - **闭环目标**：本文件为 Stage 1 零碰撞规范契约，深化 `I-12` 并闭环 `C-DEC-002`（`SEC15-03`），建立写侧 Sybil/离群准入门禁、检索侧多样性上限与休眠触发拦截、结构化 Spotlighting 序列化及受污染血缘级联非破坏性隔离回滚。
-- **延后 Stage 2 回链**：合并后索引回链将对接 `13-engineering-decisions/decision-register.md`（L152 `C-DEC-002`）与 `09-security-governance/security-and-identity-overview.md`（L156）。
+- **延后 Stage 2 回链**：合并后索引回链将对接 `13-engineering-decisions/decision-register.md`（§5 `C-DEC-002`）与 `09-security-governance/security-and-identity-overview.md`（§7）。
 - **零重叠边界**：不与 `#3385`（`SEC13-06` 写时污点信封 / MCP TOFU Schema 摘要）及 `#3438`（零信任写/检索时序侧信道）重叠。
 - **责任人**：**Owner I**（安全/隔离，主责）；**Owner F**（Memory Runtime：top-k 多样性、信任重排封顶、ANN 驱逐、Sleeper Hold）、**Owner D**（Memory Brain：准入隔离与血缘回滚）、**Owner E**（Memory Compiler）、**Owner C**（Agent Integration：Spotlighting 与 `C-DEC-002`）。
 - **不变量**：`I-05`、`I-06`、`I-12`、`I-14`、`I-23`、`I-24`。

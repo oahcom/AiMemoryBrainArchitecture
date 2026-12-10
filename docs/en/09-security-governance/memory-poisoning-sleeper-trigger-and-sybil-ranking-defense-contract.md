@@ -1,34 +1,51 @@
 ---
-title: Memory Poisoning, Sleeper Trigger & Sybil Ranking Defense Contract
-status: Active
-owner: Owner I
-version: 1.0.0
-last_updated: 2026-12-10
-domain: security-governance
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
-  en: docs/en/09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
-  zh-CN: docs/zh-CN/09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
+document_metadata:
+  domain: security-governance
+  role: normative-standard
+  steward: "Owner I"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: 09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
+    en: null
+    zh-CN: docs/zh-CN/09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md)
-- Source revision: 81c2c097e6121989649be5443a11df6f9bee6c35
+- Source revision: 6414cd84e95e946059221a5c080e600275a15116
 
 # Memory Poisoning, Sleeper Trigger & Sybil Ranking Defense Contract (SEC15-03)
 
 ## 1. Scope, Authority & Zero-Overlap Boundaries
 - **Closure**: Stage 1 zero-collision normative contract deepening `I-12` and closing `C-DEC-002` (`SEC15-03`) with write-side Sybil/outlier admission gates, retrieval-side diversity caps & sleeper-trigger hold, structured Spotlighting serialization, and cascading non-destructive lineage quarantine rollback.
-- **Deferred Stage 2 Backlinks**: Post-merge index backlinks will connect `13-engineering-decisions/decision-register.md` (L152 `C-DEC-002`) and `09-security-governance/security-and-identity-overview.md` (L156).
+- **Deferred Stage 2 Backlinks**: Post-merge index backlinks will connect `13-engineering-decisions/decision-register.md` (§5 `C-DEC-002`) and `09-security-governance/security-and-identity-overview.md` (§7).
 - **Zero-Overlap Boundaries**: Does not overlap with `#3385` (`SEC13-06` write-time taint envelope / MCP TOFU schema digest) or `#3438` (zero-trust write/retrieval timing side channels).
 - **Owners**: **Owner I** (Security / Isolation, primary); **Owner F** (Memory Runtime: top-k diversity, trust-tier ranking ceiling, ANN eviction, Sleeper Hold), **Owner D** (Memory Brain: admission quarantine & lineage rollback), **Owner E** (Memory Compiler), **Owner C** (Agent Integration: Spotlighting & `C-DEC-002`).
 - **Invariants**: `I-05`, `I-06`, `I-12`, `I-14`, `I-23`, `I-24`.
