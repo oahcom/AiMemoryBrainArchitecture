@@ -87,6 +87,11 @@ documentation:
   - path: "docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md"
     relationship: design
     blob_sha: "8c01b14f16df893a0ffc93dc9d8862915076e657"
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-architecture documentation convergence for SEC12-01 + SEC13-01 forget fence and anti-rollback contracts (#3329, #3380); no crates/** or runtime code modified."
+  files_changed: []
+  tests: []
 review:
   required: true
   status: PENDING
