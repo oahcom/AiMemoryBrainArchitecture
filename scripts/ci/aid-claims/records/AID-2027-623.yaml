@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-623
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3527
+  pull_request_number: 3686
+  source_branch: arch/e06-3527-prefanout-reservation-vram-offload
+  created_at: "2026-12-10T13:56:14Z"
+  expires_at: "2026-12-24T13:56:14Z"
+  nonce: "9c25a79b95b09b9695491e4b8460e66b"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-623/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-623
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
