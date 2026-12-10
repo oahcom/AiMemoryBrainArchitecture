@@ -22,12 +22,12 @@ document_metadata:
 
 # Session role / use case
 
-Pure-architecture contract authoring session for `AID-2027-147`, delivering zero-collision
+Pure-architecture contract authoring session for `AID-2027-165`, delivering zero-collision
 contracts for `PG3-02` (Issue `#3397`, closing `DEC-14/16/17/18`) and `PG3-03` (Issue `#3398`,
 `BMCP-NS-CANON-v2` namespace canonicalization security pipeline and 14 conformance test vectors),
 plus their `docs/en/` and `docs/zh-CN/` bilingual mirrors on `release/2026-12-10`.
 
-implementing_ai_session: oachom-local-agent (AID-2027-147)
+implementing_ai_session: oachom-local-agent (AID-2027-165)
 
 ## Actual AI input
 
@@ -37,9 +37,9 @@ implementing_ai_session: oachom-local-agent (AID-2027-147)
 
 - `00-governance/normative-source-pin-and-scope-authority-contract.md` (and `docs/en/`, `docs/zh-CN/` mirrors)
 - `08-bmcp-protocol/namespace-canonicalization-security-and-conformance-vectors-contract.md` (and `docs/en/`, `docs/zh-CN/` mirrors)
-- `14-ai-development/work-items/AID-2027-147/manifest.yaml`
-- `14-ai-development/work-items/AID-2027-147/prompt-v1.md`
-- `14-ai-development/work-items/AID-2027-147/session-evidence.md`
+- `14-ai-development/work-items/AID-2027-165/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-165/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-165/session-evidence.md`
 
 ## Coordinator verification (measured, not asserted)
 
