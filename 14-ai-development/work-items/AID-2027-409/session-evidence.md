@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records PR #3350 (Issue #3119 Split 2/3, Layer-04 only) convergence and AID-2027-409 Work Item registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified

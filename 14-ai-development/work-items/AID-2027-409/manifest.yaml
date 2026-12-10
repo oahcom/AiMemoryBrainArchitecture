@@ -4,7 +4,7 @@ class: DOC
 risk: UNASSESSED
 risk_rationale: "Binds independent 1-to-1 Work Item AID-2027-409 to PR #3350 (Issue #3119 Split 2/3) covering 3 Layer-04 documentation files and 3 Work Item files (6 files total). Zero Layer-08, crates/**, scripts/ci/**, .github/workflows/**, or INDEX.md changes."
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -12,6 +12,7 @@ attribution: "User-authorized Pure-Arch convergence and Work Item registration f
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3350
 scope:
   objective: "Deliver Layer-04 idempotency namespace closure companion (Draft Proposed Contract / Informative) and bilingual mirrors for Issue #3119 Split 2/3, bound 1-to-1 to AID-2027-409. Layer-08 informative sync is owned separately outside PR #3350 (PR #3597 / Layer-08 track)."
@@ -40,7 +41,7 @@ documentation:
   - {path: "14-ai-development/work-items/AID-2027-409/prompt-v1.md", relationship: reference}
   - {path: "14-ai-development/work-items/AID-2027-409/session-evidence.md", relationship: evidence}
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Layer-04 idempotency closure companion, bilingual mirrors, and AID-2027-409 Work Item bundle (6 files total; Layer-08 excluded and owned separately) for PR #3350."
   files_changed:
     - "04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
