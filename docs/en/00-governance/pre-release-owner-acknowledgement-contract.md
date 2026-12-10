@@ -49,7 +49,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- Source revision: a81fb0b99faa6cc5501401a970fa18c9a762c5d0
+- Source revision: 70aac7d7cb2bc5c608c82a4138f86befe9f03424
 - Schema: [pre-release-owner-acknowledgement.schema.json](../../../00-governance/schemas/pre-release-owner-acknowledgement.schema.json)
 
 # Pre-Release Owner Acknowledgement and Release-Train Fast-Track Contract
@@ -72,7 +72,7 @@ This contract defines one fail-closed decision boundary for the sequence:
 
 This contract does not authorize a person, worker, bot, or ordinary GitHub merge action to self-merge. It does not replace required CI, branch protection, release-train approval, independent cold-start review, security freeze controls, or the human ratification rules in GOV-DOC-002 / the related #3423 contract. It does not grant a free-text comment the status of an attestation.
 
-The normative authority for owner-to-path assignment is the repository's currently ratified Owner A–I responsibility matrix and governance owner register. This document deliberately does not invent or duplicate that matrix. A resolver MUST identify and pin the exact matrix revision used for a decision. If that authoritative mapping cannot be read, is stale, is contradictory, or does not classify a changed path, fast-track eligibility MUST be denied.
+The sole normative authority for Owner A–I path-prefix assignment is `scripts/ci/config/release-owners.json` from the target release branch base commit. Every decision MUST bind the exact base commit SHA and the SHA-256 digest of the raw UTF-8 file bytes; the pinned baseline for this contract is base commit `88ec0983d2d39b085fe346dda07566c610d26a84`, Git blob `eae0b46a381549b10994f5dfdf0803dc393285df`, SHA-256 `697ab999028bac1b72aac96f5691848721443d78b83d4bf5153c09d69b3da87c`. The resolver MUST reject a missing file, base mismatch, digest mismatch, unreadable or malformed JSON, duplicate/conflicting prefix declarations, and any path with no matching prefix. `01-system-architecture/responsibility-matrix.md` is only a capability-to-Owner crosswalk; its current metadata is `Under-Review` / `Pending-Reapproval`, and it MUST NOT be used as a path-prefix table or substitute for `release-owners.json`.
 
 ## 2. Terms and immutable inputs
 
