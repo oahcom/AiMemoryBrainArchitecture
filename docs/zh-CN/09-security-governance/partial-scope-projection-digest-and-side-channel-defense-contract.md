@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "仅为候选纯架构增补契约；Owner 批准与实现核验尚待完成。"
+      last_verification_note: "已核验与 09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md@8199b75773398ab033010252bb645d8a62307aad 的 1:1 对等。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -72,7 +72,7 @@ document_metadata:
 
 ### 3.1 `ScopedProjectionEnvelope` 与有效作用域交集
 
-- **有效作用域法则（`I-13`）**：`effective_scope = AuthoritativePrincipalScopes ∩ RequestedScopeSelector`。客户端选择器仅能收缩、严禁放大权威主体作用域。
+- **有效作用域法则（`I-13`）**：`effective_scope = AuthoritativePrincipalScopes ∩ RequestedScopeSelector`。客户端选择器仅能 (MUST) 收缩、严禁放大权威主体作用域。
 - **强制字段**：
   - `is_canonical`：恒为 `false`（禁止冒充规范全量视图）。
   - `projection_id`：不透明的投影实例标识。
@@ -88,22 +88,22 @@ projection_digest = "sha256:" || hex(SHA256("aimba:scoped-proj:v1
 " || JCS(authorized_subset)))
 ```
 
-- **前序规范化裁剪**：在进入 RFC 8785 JCS 规范化序列化前，必须将 `entity_refs`、`relation_refs`、`source_refs`、`provenance_refs` 严格裁剪为**仅授权可见子集**并按字典序确定性排序。对不可见作用域或不可见引用的任何修改，必须保证低权限主体的 `projection_digest` 比特级不变。
+- **前序规范化裁剪**：在进入 RFC 8785 JCS 规范化序列化前，必须 (MUST) 将 `entity_refs`、`relation_refs`、`source_refs`、`provenance_refs` 严格裁剪为**仅授权可见子集**并按字典序确定性排序。对不可见作用域或不可见引用的任何修改，必须 (MUST) 保证低权限主体的 `projection_digest` 比特级不变。
 
 ### 3.3 预过滤满页不变量与无状态定长 AEAD 游标
 
-- **满页不变量**：权限过滤必须下推至发射/分页之前。只要授权结果集尚有剩余条目，所有非尾页必须严格满足 `len(items) == page_size`（严禁输出因过滤导致的短页）。
-- **无状态定长 AEAD 游标**：`next_cursor` 必须采用定长填充的 AEAD 密文，其关联认证数据（AAD）强制绑定 5 维上下文：
+- **满页不变量**：权限过滤必须 (MUST) 下推至发射/分页之前。只要授权结果集尚有剩余条目，所有非尾页必须 (MUST) 严格满足 `len(items) == page_size`（严禁输出因过滤导致的短页）。
+- **无状态定长 AEAD 游标**：`next_cursor` 必须 (MUST) 采用定长填充的 AEAD 密文，其关联认证数据（AAD）强制绑定 5 维上下文：
   `(tenant_id, principal_id, effective_scope_hash, query_fingerprint, key_epoch)`。
-  任何篡改、过期纪元、跨作用域或跨主体游标均须统一拒绝，且不得返回差异化预言机错误。
+  任何篡改、过期纪元、跨作用域或跨主体游标均须 (MUST) 统一拒绝，且不得返回差异化预言机错误。
 
 ### 3.4 统一响应形状与量化侧信道边界
 
 | 防御维度 | 规范要求 |
 | --- | --- |
-| 存在性预言机（CWE-204） | 未授权单对象查询与不存在对象查询必须返回完全一致的 `404`；列表查询返回空集 `[]`。 |
+| 存在性预言机（CWE-204） | 未授权单对象查询与不存在对象查询必须 (MUST) 返回完全一致的 `404`；列表查询返回空集 `[]`。 |
 | 时序侧信道（CWE-208） | 恒定形状校验路径；DudeCT 统计检验 Welch's `\|t\| < 4.5`。 |
-| BudgetLeak MIA | 红队成员推断攻击 ROC AUC 必须保持 `<= 0.52`（接近随机猜测）。 |
+| BudgetLeak MIA | 红队成员推断攻击 ROC AUC 必须 (MUST) 保持 `<= 0.52`（接近随机猜测）。 |
 
 ## 4. 可证伪红队验收门禁（`GATE-SEC-PROJ-01..06`）
 

@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Candidate Pure-Arch companion contract; Owner approval and implementation verification are pending."
+      last_verification_note: "Verified 1:1 parity against 09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md@8199b75773398ab033010252bb645d8a62307aad."
     usage_status: Active
     modification_status: Modified
     supersession:
