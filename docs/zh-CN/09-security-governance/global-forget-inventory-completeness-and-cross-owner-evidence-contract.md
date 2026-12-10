@@ -39,7 +39,7 @@ document_metadata:
 
 - **双签权威**：每份清单快照必须（MUST）同时携带 `Owner I` 与 `Owner A` 的有效签名。单方签名、缺失签名或非单调的 `target_inventory_version` 必须（MUST）失败封闭拒绝，且不得（MUST NOT）激活。
 - **必填字段**：`target_inventory_version`（严格单调 `u64`）、`inventory_manifest_digest`（RFC 8785 JCS SHA-256）、`d_registry_digest`、`i_global_inventory_digest`、`targets[]`（绑定 `target_id`、`target_role in {PRODUCER, DERIVED_STORE, EXTERNAL_RECIPIENT}`、`owner_id in {A..I}`、`state in {ACTIVE, DRAINING, DECOMMISSIONED_VERIFIED}`、`scope_capability`）及 `ReconciliationProof`。
-- **确定性集合差对账**：令 $P_I = \{t \in \text{Owner I 活跃/排空目标} \mid t.\text{target\_role} = \text{PRODUCER}\}$ 为 `Owner I` 全局清单中的生产者子集（显式排除由 `Owner H` 向下游传播擦除的 `EXTERNAL_RECIPIENT` 合法外部接收方），$P_D$ 为 `Owner D` 注册的生产者集。计算 $\Delta_{\text{missing\_in\_d}} = P_I \setminus P_D$ 与 $\Delta_{\text{unattested\_in\_i}} = P_D \setminus P_I$。若任一集合差非空或目标属性失配，`Owner D` 发布门禁与 `Owner I` 全局协调器必须（MUST）立即同时转入失败封闭状态 `BLOCKED_REGISTRY_INCOMPLETE`。缺失字段绝不可（MUST NEVER）将 `DENY` 放宽为 `ALLOW`。
+- **确定性集合差对账**：令 $P_I = \{t \in \text{Owner I 活跃/排空目标} \mid t.\text{target\_role} = \text{PRODUCER}\}$ 为 `Owner I` 全局清单中的生产者子集（显式排除由 `Owner H` 向下游传播擦除的 `EXTERNAL_RECIPIENT` 合法外部接收方），$P_D$ 为 `Owner D` 注册的生产者集。计算 $\Delta_{\text{missing\_in\_d}} = P_I \setminus P_D$ 与 $\Delta_{\text{unattested\_in\_i}} = P_D \setminus P_I$。若任一集合差非空或目标属性失配，`Owner D` 发布门禁与 `Owner I` 全局协调器必须（MUST）立即同时转入失败封闭状态 `BLOCKED_REGISTRY_INCOMPLETE`。缺失字段绝不可（MUST NOT）将 `DENY` 放宽为 `ALLOW`。
 
 ## 3. 影子消费者准入与隔离规则（`ShadowConsumerDetectionAndQuarantineRule`）
 

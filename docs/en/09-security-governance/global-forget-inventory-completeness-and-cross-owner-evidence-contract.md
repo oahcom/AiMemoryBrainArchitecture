@@ -23,7 +23,7 @@ document_metadata:
 # Global Forget Inventory Completeness, Shadow Consumer Isolation, and Six-Owner Conformance Evidence Contract (SEC17-04)
 
 - Source: [Normative source specification](../../../09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
-- Source revision: 773b077c9141eccfc5ceeccee5554b068cf3477c
+- Source revision: 4ab2a24b65e6784bf42f5fe09627bd6dfd500858
 - Chinese counterpart: [全局遗忘清单完备性、影子消费者隔离与六域跨 Owner 符合性证据契约](../../zh-CN/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
 
 - **Scope & Non-Claims**: Candidate pure-architecture specification (`Draft`) for Issue `#3499` (`SEC17-04`, closing `INT-P0-03` and six-owner `Cross-Module Interface Mapping & Sign-off Matrix` evidence gaps on `release/2026-12-10`). Anchors existing invariants `I-05`, `I-13`, `I-20`, `I-23`, and `I-24`; new invariant IDs (such as `I-25`) MUST NOT be introduced. Does not modify `crates/**` or CI scripts, and does not claim Owner ratification or deployed runtime enforcement.
@@ -39,7 +39,7 @@ document_metadata:
 
 - **Dual-Signature Authority**: Every registry snapshot MUST carry valid signatures from both `Owner I` and `Owner A`. Any snapshot with a single signature, missing signature, or non-monotonic `target_inventory_version` MUST fail closed and MUST NOT be activated.
 - **Required Fields**: `target_inventory_version` (strictly monotonic `u64`), `inventory_manifest_digest` (RFC 8785 JCS SHA-256), `d_registry_digest`, `i_global_inventory_digest`, `targets[]` (each binding `target_id`, `target_role in {PRODUCER, DERIVED_STORE, EXTERNAL_RECIPIENT}`, `owner_id in {A..I}`, `state in {ACTIVE, DRAINING, DECOMMISSIONED_VERIFIED}`, `scope_capability`), and `ReconciliationProof`.
-- **Deterministic Set-Difference Reconciliation**: Let $P_I = \{t \in \text{Owner I active/draining targets} \mid t.\text{target\_role} = \text{PRODUCER}\}$ be the producer-scoped subset of `Owner I` global inventory (excluding `EXTERNAL_RECIPIENT` targets governed by `Owner H` onward erasure) and $P_D$ be the registered producer set in `Owner D`. Compute $\Delta_{\text{missing\_in\_d}} = P_I \setminus P_D$ and $\Delta_{\text{unattested\_in\_i}} = P_D \setminus P_I$. If $\Delta_{\text{missing\_in\_d}} \neq \emptyset$, $\Delta_{\text{unattested\_in\_i}} \neq \emptyset$, or any target attribute mismatches, both `Owner D`'s publication gate and `Owner I`'s global coordinator MUST transition immediately to fail-closed `BLOCKED_REGISTRY_INCOMPLETE`. Missing fields MUST NEVER relax `DENY` to `ALLOW`.
+- **Deterministic Set-Difference Reconciliation**: Let $P_I = \{t \in \text{Owner I active/draining targets} \mid t.\text{target\_role} = \text{PRODUCER}\}$ be the producer-scoped subset of `Owner I` global inventory (excluding `EXTERNAL_RECIPIENT` targets governed by `Owner H` onward erasure) and $P_D$ be the registered producer set in `Owner D`. Compute $\Delta_{\text{missing\_in\_d}} = P_I \setminus P_D$ and $\Delta_{\text{unattested\_in\_i}} = P_D \setminus P_I$. If $\Delta_{\text{missing\_in\_d}} \neq \emptyset$, $\Delta_{\text{unattested\_in\_i}} \neq \emptyset$, or any target attribute mismatches, both `Owner D`'s publication gate and `Owner I`'s global coordinator MUST transition immediately to fail-closed `BLOCKED_REGISTRY_INCOMPLETE`. Missing fields MUST NOT relax `DENY` to `ALLOW`.
 
 ## 3. Shadow Consumer Admission & Quarantine (`ShadowConsumerDetectionAndQuarantineRule`)
 

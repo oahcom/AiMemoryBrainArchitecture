@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Track K authoring and AID-2027-987 Work Item registration for Issue #3499; not Owner ratification."
     usage_status: Active
     modification_status: Modified
@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-987 — SEC17-04 global forget inventory completeness, shadow consumer isolation, and six-owner conformance evidence contract for Issue `#3499` targeting `release/2026-12-10`.
+AID-2027-987 — SEC17-04 global forget inventory completeness, shadow consumer isolation, and six-owner conformance evidence contract for Issue `#3499` targeting `release/2026-12-11`.
 
 ## Session role / use case
 
@@ -76,4 +76,4 @@ Covers only the 6 newly added files in this PR; excludes `crates/**`, `scripts/*
 
 ## Final disposition
 
-- Disposition: IMPLEMENTED; Reviewer identity: `NOT_ASSIGNED`; Owner approval: `NOT_RECORDED`.
+- Disposition: IMPLEMENTED; Reviewer identity: `NOT_ASSIGNED`; Owner approval: `PENDING`.
