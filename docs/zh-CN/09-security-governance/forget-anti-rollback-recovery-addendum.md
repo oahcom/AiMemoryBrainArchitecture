@@ -49,6 +49,9 @@ document_metadata:
 
 # Forget 防回滚恢复补充说明
 
+- 源规范：[09-security-governance/forget-anti-rollback-recovery-addendum.md](../../../09-security-governance/forget-anti-rollback-recovery-addendum.md)
+- 源版本: c2e09c64712696cd7fab5039d199a3e0300e356f
+
 本文是规范 Forget、Retention、Backup and Physical Erasure Policy 的信息性伴生文件，记录 `#1125` / `#1872` / `#3329` / `#3380` 纯架构收敛所提出的防回滚见证、三档保障等级对齐（`AR-T1` / `AR-T2` / `AR-T3`）、`RESTORE_FENCED` 与 Audit-Before-Unseal Break-Glass 治理及恢复校验要求。本文不替代规范策略，不在 24 条规范架构不变量（`I-01`–`I-24`）之外新增任何不变量，也不建立 Owner 批准、实现或运行时符合性。
 
 ## 第 3.6 阶段——D Fence 权威、目标粒度与 Storage 投影
@@ -76,7 +79,7 @@ D 仍是 ForgetOperation 身份、ForgetFence 状态、generation、cursor/snaps
 根据 `01-system-architecture/system-boundaries.md` §16.3，Owner A–I 之外不存在第十 Owner（`Storage/Consistency Owner`）。**Owner I** 治理并审计独立防回滚见证控制面与恢复防回滚裁决，而物理存储执行角色严格在对应域 Owner 契约下执行持久化与备份/恢复机制（逻辑 Fence/规范记录归 Owner D；Witness 托管与恢复防回滚策略归 Owner I）。Owner I MUST 确保在 D Fence 数据库之外，以及在能够回滚该数据库的备份、恢复、管理与故障域之外，维护一个受信任、经认证且单调递增的防回滚见证，并通过对齐三档防回滚保障等级（`AR-T1` / `AR-T2` / `AR-T3`）的两种显式部署配置落地：
 
 - **`AR-T1`（仅限非合规开发沙箱）：** 显式标记为 `NON_COMPLIANT_FOR_HIGH_ASSURANCE_FORGET`。MUST NOT 用于生产部署、多设备同步或合规范围遗忘声明。
-- **`AR-T2` — `LocalHardwareWitness`（Phase 1 本地优先离线配置）：** 将单调高水位锚定在设备本地硬件信任根（TPM 2.0 NV 单调计数器、Secure Enclave 或具备硬件防回滚能力的 OS Keychain），严格独立于主存储及其备份/快照/恢复域。允许离线本地 Forget 推进与本地恢复校验而无云端死锁。硬件 NV 单调计数器 MUST **仅**在 `InstallForgetFence` 世代跃迁与有界离线租约检查点递增（严禁在普通记忆写入时递增，以防 TPM NV 磨损与 `TPM_RC_NV_RATE` 耗尽）。异常断电引起的正向硬件计数器跳变（`MAX_ORDERLY_COUNT`）仅在记录 `ORDERLY_GAP_AUDIT` 并与存活 D 检查点对账后方可容忍；任何计数器归零/重置（如 `TPM2_Clear()`）MUST 立即将存储锁死为 `RESTORE_FENCED`。启用云同步时，Owner I MUST 绑定显式有限正整数 `max_offline_witness_sync_lease_ms`（`> 0`；缺失/零/负/无界值均 fail closed），自最近一次已验证 `CloudExternalWitness` 同步检查点起，使用绑定硬件信任根的不可回拨单调时钟/硬件滴答计数器（`monotonic_tick_origin_id`）计时（墙钟/NTP 调整 MUST NOT 延长租约；跨重启无法验证单调时间即租约失效；签发、续期与吊销均需经认证的 `CloudExternalWitness` 对账）。若 OS Keychain 缺乏单调防回滚能力、硬件信任根重置/不可用，或离线同步租约过期/无法验证且未完成云端对账，则恢复激活、受影响/受保护读取、写入、发布、索引重建与投递 MUST 全部 fail closed（`RESTORE_FENCED` / `QUARANTINED`）。
+- **`AR-T2` — `LocalHardwareWitness`（Phase 1 本地优先离线配置）：** 将单调高水位锚定在设备本地硬件信任根（TPM 2.0 NV 单调计数器、Secure Enclave 或具备硬件防回滚能力的 OS Keychain），严格独立于主存储及其备份/快照/恢复域。允许离线本地 Forget 推进与本地恢复校验而无云端死锁。硬件 NV 单调计数器 MUST **仅**在 `InstallForgetFence` 世代跃迁与有界离线租约检查点递增（严禁在普通记忆写入时递增，以防 TPM NV 磨损与 `TPM_RC_NV_RATE` 耗尽）。异常断电引起的正向硬件计数器跳变（`MAX_ORDERLY_COUNT`）仅在记录 `ORDERLY_GAP_AUDIT` 并与存活 D 检查点对账后 MAY 容忍；任何计数器归零/重置（如 `TPM2_Clear()`）MUST 立即将存储锁死为 `RESTORE_FENCED`。启用云同步时，Owner I MUST 绑定显式有限正整数 `max_offline_witness_sync_lease_ms`（`> 0`；缺失/零/负/无界值均 fail closed），自最近一次已验证 `CloudExternalWitness` 同步检查点起，使用绑定硬件信任根的不可回拨单调时钟/硬件滴答计数器（`monotonic_tick_origin_id`）计时（墙钟/NTP 调整 MUST NOT 延长租约；跨重启无法验证单调时间即租约失效；签发、续期与吊销均需经认证的 `CloudExternalWitness` 对账）。若 OS Keychain 缺乏单调防回滚能力、硬件信任根重置/不可用，或离线同步租约过期/无法验证且未完成云端对账，则恢复激活、受影响/受保护读取、写入、发布、索引重建与投递 MUST 全部 fail closed（`RESTORE_FENCED` / `QUARANTINED`）。
 - **`AR-T3` — `CloudExternalWitness`（在线 / 多设备配置；Quorum/Rekor 深化保留为 `PHASE2_EXTENSION_SLOT`）：** 由 Owner I 在本地主机与备份/恢复域之外治理的外部独立 Witness 服务；跨设备校验与全局 Forget 完成均依赖此配置。硬件配置与云端配置 MUST NOT 互相冒充。对于跨云同步设备的全局 Forget 完成，当任一受治理设备持有未过期且未对账的离线同步租约（`max_offline_witness_sync_lease_ms`）时，Owner I MUST NOT 声明全局 Forget 完成：完成判定 MUST 等待每个活跃租约持有者完成对账并证明 Forget 围栏，或等待其有界租约过期/被吊销（租约过期后设备本地受影响路径 fail closed）。作为 **`PHASE2_EXTENSION_SLOT`**（不阻塞 Phase 1 本地优先交付），高保障多租户 `AR-T3` 部署将在此配置上扩展多 Witness Quorum（`quorum_policy`：$n \ge 3f+1, k \ge 2f+1$ 或跨 AZ CFT + 外部透明度日志）、至少两维独立故障隔离的 `anti_collusion_isolation`（`ORG_OPERATOR_SPLIT` / `CLOUD_OR_REGION_SPLIT` / `HARDWARE_ROOT_SPLIT`），以及 C2SP/Rekor Merkle 一致性证明——任何早于已背书 ForgetFence 的气隙快照回灌 MUST 判为 `SNAPSHOT_EPOCH_REGRESSION` 拒载。
 
 #### `WitnessCheckpointEnvelope` 与信任域隔离契约
@@ -106,7 +109,7 @@ D 仍是 `ForgetFence` generation/cursor 的唯一签发者与推进者，并保
 
 仅 D 提交成功并不代表 Forget generation 在外部已完成。对于从 generation N 到 N+1 的每次跃迁，D MUST 先持久化提交 Forget 记录及其认证检查点（并在见证跃迁槽位记录 `fence_generation_pending = Some(N+1)`）；随后独立见证 MUST 持久化推进 `fence_generation_committed` 至 N+1、清空 `fence_generation_pending`，并返回绑定该 D 账本身份与检查点的持久化确认。在收到该确认前，Forget 操作 MUST 保持挂起且 MUST NOT 报告完成；受影响数据的受保护读取与恢复激活 MUST 保持 FAIL-CLOSED。仅在收到独立持久化确认后，操作方可对外暴露为完成，受影响的受保护操作方可依据当前 D 状态重新评估资格。
 
-若进程在 D 提交成功后、见证推进获持久化确认前崩溃，恢复或重启 MUST 将该 generation 视为未确认：进入 `RESTORE_FENCED` / `QUARANTINED`，将 D 权威已提交记录/检查点与独立获取的见证进行恢复对账，并在差异解决前拒绝受保护读取与恢复激活。若无法从存活的 D 权威证据建立 N+1 的 D 提交，恢复 MUST 保持隔离并 fail closed。恢复候选 MUST NOT 仅因 `restored_generation >= witness_high_water_mark` 就被激活；相等条件仍可能在 N+1 的 D 持久化提交尚未反映到见证时放行 generation N。恢复路径 MUST 将候选与最新可恢复的 D 权威提交/检查点对账，并在放行前取得对应的独立见证确认。恢复 MUST NOT 将恢复候选或从同一回滚域恢复的 D 账本/检查点视为不存在更新 D 提交的独立证明；必须获取独立于候选回滚域存活的当前 D 权威提交/检查点证据，若该证据不可用或无法确认 N+1 是否已提交，候选 MUST 保持隔离。
+若进程在 D 提交成功后、见证推进获持久化确认前崩溃，恢复或重启 MUST 将该 generation 视为未确认：进入 `RESTORE_FENCED` / `QUARANTINED`，将 D 权威已提交记录/检查点与独立获取的见证进行恢复对账，并在差异解决前拒绝受保护读取与恢复激活。若无法从存活的 D 权威证据建立 N+1 的 D 提交，恢复 MUST 保持隔离并 fail closed。恢复候选 MUST NOT 仅因 `restored_generation >= witness_high_water_mark` 就被激活；相等条件仍可能在 N+1 的 D 持久化提交尚未反映到见证时放行 generation N。恢复路径 MUST 将候选与最新可恢复的 D 权威提交/检查点对账，并在放行前取得对应的独立见证确认。恢复 MUST NOT 将恢复候选或从同一回滚域恢复的 D 账本/检查点视为不存在更新 D 提交的独立证明；MUST 获取独立于候选回滚域存活的当前 D 权威提交/检查点证据，若该证据不可用或无法确认 N+1 是否已提交，候选 MUST 保持隔离。
 
 可复现的故障注入验收测试 MUST 将以下两种场景作为两个独立测试用例执行，各自保留独立的准备、执行与证据记录。两类场景 MUST NOT 合并为单一状态序列。
 
