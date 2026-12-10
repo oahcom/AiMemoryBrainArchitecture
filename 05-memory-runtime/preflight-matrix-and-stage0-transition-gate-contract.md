@@ -1,0 +1,136 @@
+---
+document_metadata:
+  steward: "Owner F (Memory Runtime)"
+  domain: "memory-runtime"
+  role: "design-specification"
+  lifecycle:
+    approval:
+      decision_status: "Under-Review"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3201 Part A (COG-20261209-05: 4x3 preflight matrix GATE-PF-01, Stage-0 transition throttling GATE-PF-02)"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "Pure-architecture normative contract convergence for #3201 Part A on release/2026-12-10; downstream Rust implementation and conformance tests remain unexecuted."
+    usage_status: "Active"
+    modification_status: "Unchanged"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Candidate"
+    canonical_scope: "Runtime convergence SSOT for orthogonal 4x3 preflight decision matrix and Stage-0 zero-LLM transition throttling gate (#3201 Part A)"
+    canonical_scope_id: "memory-runtime/preflight-matrix-stage0-transition-gate"
+    canonical_scope_keywords:
+      - "preflight-matrix"
+      - "transition-throttling"
+      - "stage0-gate"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    zh-CN: "docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+---
+
+# Orthogonal 4×3 Preflight Decision Matrix and Stage-0 Transition Gate Contract
+
+> **Pure-Architecture Convergence SSOT (`05-memory-runtime`, Owner F, Part A of `#3201` / `COG-20261209-05`).** Converges `GATE-PF-01` and `GATE-PF-02` on `release/2026-12-10`. Docs-only contract: zero changes to `crates/**`, `scripts/ci/**`, or `.github/workflows/**`.
+
+## 1. Authority Boundaries and Phase Scope (`#3201` Part A)
+- **Owner F (`05-memory-runtime`)** owns runtime preflight enforcement and Stage-0 transition throttling; **Owner D (`03-memory-brain`)** owns `ForgetFenceGeneration`; **Owner I (`09-security-governance`)** owns `PermissionEpoch` and explicit policy/external-action authorization; **Owner H (`07-agent-integration` / `08-bmcp-protocol`)** owns Adapter capability tier attestation (`adapter-capability-tiers.md`). Linked invariants: `I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`.
+- **Split & Phase Scope:** Part A of `#3201` covers §2 (`GATE-PF-01`) and §3 (`GATE-PF-02`); paired Part B (`attention-cost-ledger-and-sufficiency-v2-contract.md`) covers `ATTENTION-COST-001` §2.6 and `SufficiencyReport` v2. Full `#3201` closure requires Phase-B cross-domain pointer sync and downstream executable acceptance (`NOT RUN`).
+
+## 2. Orthogonal 4×3 Preflight Decision Matrix (`#3201` / `GATE-PF-01`)
+
+Action risk and Adapter capability tier are **strictly orthogonal axes**. No default-allow behavior is permitted when `action_risk_class`, `adapter_tier`, capability evidence, or `enforcement_guarantee` is missing, malformed, or unknown.
+
+### 2.1 Independent Axes
+- **`action_risk_class` (4 values):** `Read-Only-Internal`, `Reversible-Local`, `Policy-Sensitive`, `Irreversible-External`.
+- **`adapter_tier` (3 values + bypassed sub-state):** `Tier-1` (Full inference boundary), `Tier-2` (`controlled_hook` vs. `bypassed`), `Tier-3` (Events and Active Recall).
+- **`enforcement_guarantee` (closed enum):** `FULL_BOUNDARY`, `CONTROLLED_HOOK_ONLY`, `ADVISORY_ONLY`, `NONE`.
+
+### 2.2 Exhaustive 12-Cell + Bypass/Unknown Preflight Matrix
+
+| `action_risk_class` | `adapter_tier` | Required Preflight Checks | Permitted Execution | `enforcement_guarantee` | Fail-Closed Result on Failure / Prohibition |
+|---|---|---|---|---|---|
+| `Read-Only-Internal` | `Tier-1` | Scope + `PermissionEpoch` + `ForgetFence` | Allow with full boundary attestation | `FULL_BOUNDARY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Read-Only-Internal` | `Tier-2` (`controlled_hook`) | Scope + `PermissionEpoch` + `ForgetFence` + hook attestation | Allow on controlled hook | `CONTROLLED_HOOK_ONLY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Read-Only-Internal` | `Tier-3` | Scope + `PermissionEpoch` + `ForgetFence` | Allow as data-only Active Recall response | `ADVISORY_ONLY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Reversible-Local` | `Tier-1` | Scope + `PermissionEpoch` + `ForgetFence` + rollback handle | Allow with full boundary attestation | `FULL_BOUNDARY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Reversible-Local` | `Tier-2` (`controlled_hook`) | Scope + `PermissionEpoch` + `ForgetFence` + hook attestation + rollback handle | Allow on controlled hook only | `CONTROLLED_HOOK_ONLY` | `FAIL_CLOSED_UNSUPPORTED` (if hook unverified) / `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Reversible-Local` | `Tier-3` | Scope + `PermissionEpoch` + `ForgetFence` | Allow advisory proposal only (no proactive mutation) | `ADVISORY_ONLY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Policy-Sensitive` | `Tier-1` | Scope + I explicit policy grant + `PermissionEpoch` + `ForgetFence` + boundary attestation | Allow strictly inside attested Tier-1 boundary | `FULL_BOUNDARY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Policy-Sensitive` | `Tier-2` (`controlled_hook`) | Scope + I explicit policy grant + `PermissionEpoch` + `ForgetFence` + verified non-bypassed hook proof | Allow strictly when non-bypassed hook proof is verified | `CONTROLLED_HOOK_ONLY` | `FAIL_CLOSED_UNSUPPORTED` (if bypassed or proof missing) / `FAIL_CLOSED_POLICY_DENIED` (Scope, I grant, or `PermissionEpoch` failure) / `STALE_FENCE` (`ForgetFence` stale or unverifiable) |
+| `Policy-Sensitive` | `Tier-3` | Reject unconditionally at preflight | **PROHIBITED** | `NONE` | `FAIL_CLOSED_UNSUPPORTED` |
+| `Irreversible-External` | `Tier-1` | Scope + I explicit authorization + `PermissionEpoch` + `ForgetFence` + idempotency key + full boundary attestation | Allow strictly inside attested Tier-1 boundary | `FULL_BOUNDARY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Irreversible-External` | `Tier-2` (`controlled_hook`) | Scope + I explicit authorization + `PermissionEpoch` + `ForgetFence` + idempotency key + verified non-bypassed hook proof | Allow strictly when non-bypassed hook proof is verified | `CONTROLLED_HOOK_ONLY` | `FAIL_CLOSED_UNSUPPORTED` (if bypassed or proof missing) / `FAIL_CLOSED_POLICY_DENIED` (Scope, I authorization, `PermissionEpoch`, or idempotency key failure) / `STALE_FENCE` (`ForgetFence` stale or unverifiable) |
+| `Irreversible-External` | `Tier-3` | Reject unconditionally at preflight | **PROHIBITED** | `NONE` | `FAIL_CLOSED_UNSUPPORTED` |
+| `Read-Only-Internal` | `Tier-2` (`bypassed`) | Scope + `PermissionEpoch` + `ForgetFence` + bypass detection | Allow as advisory/data-only read (no hook-enforced boundary) | `ADVISORY_ONLY` | `FAIL_CLOSED_POLICY_DENIED` / `STALE_FENCE` |
+| `Reversible-Local` | `Tier-2` (`bypassed`) | Detect bypass or missing hook coverage proof | **PROHIBITED** (no unverified local mutation on bypassed hook) | `NONE` | `FAIL_CLOSED_UNSUPPORTED` |
+| `Policy-Sensitive` or `Irreversible-External` | `Tier-2` (`bypassed`) | Detect bypass or missing hook coverage proof | **PROHIBITED** | `NONE` | `FAIL_CLOSED_UNSUPPORTED` |
+| Any (or `Unknown`) | `Unknown` / missing capability or guarantee | Fail-closed capability verification | **PROHIBITED** (zero default-allow) | `NONE` | `FAIL_CLOSED_UNKNOWN_CAPABILITY` |
+
+---
+
+
+## 3. Stage-0 Zero-LLM Five-Class Transition Gate and Backoff Ledger (`#3201` / `GATE-PF-02`)
+
+Before invoking any LLM or expensive retrieval/planning work, every runtime state transition **MUST** pass through the deterministic **Stage-0 Zero-LLM Transition Gate** (`0` LLM calls permitted in Stage 0).
+
+### 3.1 Five Deterministic State-Transition Classes
+
+| Class | Deterministic Eligibility Rule | LLM Invocation | Required Action |
+|---|---|---|---|
+| `NO_OP_EQUIVALENT` | `requested_state_digest == prior_state_digest` under identical `(fence_epoch, permission_epoch)` | `0` (Forbidden) | Drop idempotently; record `DECISION_DROPPED_NOOP`. |
+| `FAST_PATH_DETERMINISTIC` | Mechanical/metadata transition (e.g., cache eviction, heartbeat, watermark cursor update) with all hard gates satisfied | `0` (Forbidden) | Execute deterministically without slow-path budget. |
+| `BOUNDED_THROTTLED` | Transition is valid in principle but key is currently inside an active `rejection_backoff` or `slow_path_band` cooldown window | `0` (Forbidden) | Defer/reject with deterministic `next_eligible_utc`; return `TRANSITION_THROTTLED`. |
+| `SLOW_PATH_ELIGIBLE` | Material state delta passing hard gates, not retired, not in rejection backoff, and `slow_path_band` token available | Permitted downstream only | Admit to bounded slow path; charge `ATTENTION-COST-001` §2.6 ledger. |
+| `HARD_REJECT_TERMINAL` | Violates `one_shot_retirement`, 4×3 preflight, Fence/Permission invariant, or malformed state | `0` (Forbidden) | Reject fail-closed; update ledger; return `TRANSITION_HARD_REJECTED`. |
+
+### 3.2 Three Explicit Backoff Layers
+1. **`one_shot_retirement`:** Permanently retires a non-repeatable transition key `(tenant_id, session_id, transition_key)` after a terminal policy/fence/retirement event until an explicit higher `retired_until_epoch` (new `PermissionEpoch` or `ForgetFenceGeneration`) or operator reset occurs. Any repeated attempt prior to epoch advance **MUST** classify as `HARD_REJECT_TERMINAL`.
+2. **`rejection_backoff`:** Applies deterministic exponential cooldown on consecutive rejections: `backoff_ms = min(max_backoff_ms, base_backoff_ms * 2^(consecutive_rejections - 1))` (default `base_backoff_ms = 500`, `max_backoff_ms = 60000`). Attempts before `next_eligible_utc` **MUST** classify as `BOUNDED_THROTTLED` with zero LLM calls.
+3. **`slow_path_band`:** Enforces a sliding-window admission cap (`max_slow_path_per_window` and `max_concurrent_slow_path`) per `(session_id, task_id, window_duration_ms)`. Overflow attempts **MUST** classify as `BOUNDED_THROTTLED` (or fail closed with `ATTENTION_BUDGET_EXCEEDED` when budget ceiling is reached).
+
+### 3.3 Transition Throttling Ledger Schema and Deterministic Expiry/Reset
+Every Stage-0 evaluation **MUST** record or update a `TransitionThrottlingLedger` entry with required fields:
+- `ledger_key`: canonical tuple `(tenant_id, session_id, task_id, transition_key)`
+- `prior_state` / `requested_state`: typed state enums + canonical digests
+- `transition_class`: one of the 5 classes in §3.1
+- `reason_code`: deterministic `SCREAMING_SNAKE_CASE` code
+- `attempt_count` (uint64) and `consecutive_rejections` (uint32)
+- `window_start_utc` (RFC-3339), `window_duration_ms` (uint64), `next_eligible_utc` (RFC-3339 or `null`)
+- `decision`: `ADMIT_FAST` | `ADMIT_SLOW` | `DROP_NOOP` | `THROTTLE_DEFER` | `REJECT_TERMINAL`
+- `backoff_layer`: `NONE` | `ONE_SHOT_RETIREMENT` | `REJECTION_BACKOFF` | `SLOW_PATH_BAND`
+- `retired_until_epoch`: `(permission_epoch, fence_epoch)` tuple or `null`
+- `audit_provenance_ref`: immutable request/trace correlation ID
+
+**Deterministic Expiry & Reset Rules:**
+- `rejection_backoff` resets `consecutive_rejections = 0` only upon a verified `ADMIT_FAST`/`ADMIT_SLOW` success or after `window_start_utc + expiry_ttl_ms` elapses without rejection.
+- `slow_path_band` counters roll over deterministically at `window_start_utc + window_duration_ms`.
+- `one_shot_retirement` **MUST NOT** expire by wall-clock TTL alone; it clears only on explicit authoritative epoch advance exceeding `retired_until_epoch` or audited operator reset.
+
+---
+
+
+## 4. Falsifiable Verification Matrix (`GATE-PF-01`, `GATE-PF-02`)
+> **Execution Status (`Phase-A Docs-Only`):** Executable tests for `GATE-PF-01` and `GATE-PF-02` are **`NOT RUN`** here and remain mandatory downstream acceptance gates before closing `#3201`.
+
+| Vector / Gate ID | Scenario / Input | Expected Deterministic Outcome |
+|---|---|---|
+| `GATE-PF-01` | All 12 `(action_risk_class x adapter_tier)` cells + bypassed Tier-2 + unknown capability | Exhaustive matrix match; Tier-3 & bypassed Tier-2 return `FAIL_CLOSED_UNSUPPORTED` / `NONE` for `Policy-Sensitive` and `Irreversible-External`; bypassed Tier-2 also returns `FAIL_CLOSED_UNSUPPORTED` / `NONE` for `Reversible-Local` and `ADVISORY_ONLY` for `Read-Only-Internal`; Tier-2 `controlled_hook` `Policy-Sensitive`/`Irreversible-External` distinguish capability/hook failure (`FAIL_CLOSED_UNSUPPORTED`), policy/scope/epoch/idempotency denial (`FAIL_CLOSED_POLICY_DENIED`), and stale/unverifiable fence (`STALE_FENCE`), with all three blocking execution; unknown fails closed with `FAIL_CLOSED_UNKNOWN_CAPABILITY`. |
+| `GATE-PF-02` | Repeated transitions across 5 Stage-0 classes and 3 backoff layers | `0` LLM calls in Stage 0; `one_shot_retirement` blocks until epoch advance; `rejection_backoff` enforces exponential cooldown; `slow_path_band` caps window admissions. |
