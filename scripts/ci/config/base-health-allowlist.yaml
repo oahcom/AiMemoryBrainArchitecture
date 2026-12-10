@@ -47,11 +47,10 @@
 # context would exempt the gate itself; it is also green on every main commit
 # observed after #2436 (0aac829172), so the entry was stale by its own rule.
 #
+# 2026-12-10 (#2693 / #2180): the "Repository hygiene (hard gate)" entry
+# (expires_on: 2026-12-17) is deleted after four consecutive green runs on main
+# (b8a19a0b0, 6d867a561, 7f2da211c, baad6ae85); retaining it would be a
+# STALE_BASE_HEALTH_EXEMPTION violation under this register's own rule.
+#
 # Register owner: M20-BASE-HEALTH, tracking issue #2180.
-# Registered against main at bc0ff0a74212597ac9037fb7cf763df027a98ff5
-# (2026-12-03, feat(rt): make the V3 RT-01..RT-20 contract executable (#2450)).
-entries:
-  - context: "Repository hygiene (hard gate)"
-    reason: "Why red: eight unledgered pin transitions at 64331fca80bc77e1990e5cadf0a4552a879fac6d -- AID-2026-707 prompt-v1.md (14856 -> 15586 bytes) and AID-2026-822 prompt-v1.md (3982 -> 3977 bytes), each in both bytes and sha256 fields, with no matching record in scripts/ci/manifest-pin-ledger.md. Runs on every push, so the red is on every commit: real debt, not a scheduling artifact. Who clears: the AID-2026-707 and AID-2026-822 owners append the ledger records for the repin commits (check_manifest_blob_pins.py is the gate) and delete this entry in the change that observes green."
-    work_item_id: "#2180"
-    expires_on: "2026-12-17"
+entries: []
