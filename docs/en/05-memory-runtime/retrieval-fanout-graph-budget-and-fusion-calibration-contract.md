@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/retrieval-fanout-graph-budget-and-fusion-calibration-contract.md](../../../05-memory-runtime/retrieval-fanout-graph-budget-and-fusion-calibration-contract.md)
-- Source revision: 23bbe75bc4e80a5fc868ac96bd1333b4bef3929d
+- Source revision: b54018e185b290a9f3379b94e5f9cc6346633da7
 
 ## 1. Scope and Normative Authority
 
