@@ -676,6 +676,70 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
             "orphan.txt",
         )
 
+    def add_malformed_record(self, work_item_id: str) -> str:
+        """Point a claim ref at a commit carrying a malformed legacy record."""
+        path = self.repo / RECORDS_DIR / f"{work_item_id}.yaml"
+        path.write_text(
+            "\n".join(
+                [
+                    f"work_item_id: {work_item_id}",
+                    'claimed_at_utc: "2026-12-10T08:29:53Z"',
+                    "status: claimed",
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        commit = self.commit(f"malformed {work_item_id}")
+        git(
+            self.repo,
+            self.env,
+            "update-ref",
+            f"refs/heads/aid-claims/{work_item_id}",
+            commit,
+        )
+        return commit
+
+    def test_23_registered_malformed_orphan_record_is_legacy_unbound(self) -> None:
+        item = "AID-2027-201"
+        tip = self.add_malformed_record(item)
+        (self.repo / "orphan.txt").write_text(
+            f"{item} {tip}\n", encoding="utf-8"
+        )
+        self.check_case(
+            "registered malformed orphan record is exempt",
+            0,
+            f"LEGACY_UNBOUND {item}",
+            "--orphan-baseline",
+            "orphan.txt",
+        )
+
+    def test_24_malformed_orphan_tip_mismatch_fails_closed(self) -> None:
+        item = "AID-2027-201"
+        self.add_malformed_record(item)
+        (self.repo / "orphan.txt").write_text(
+            f"{item} {'0' * 40}\n", encoding="utf-8"
+        )
+        self.check_case(
+            "malformed orphan pinned to wrong tip is INCOMPLETE",
+            2,
+            "INCOMPLETE",
+            "--orphan-baseline",
+            "orphan.txt",
+        )
+
+    def test_25_unregistered_malformed_record_fails_closed(self) -> None:
+        item = "AID-2027-201"
+        self.add_malformed_record(item)
+        (self.repo / "orphan.txt").write_text("", encoding="utf-8")
+        self.check_case(
+            "unregistered malformed record is INCOMPLETE",
+            2,
+            "INCOMPLETE",
+            "--orphan-baseline",
+            "orphan.txt",
+        )
+
 
 def main() -> int:
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(

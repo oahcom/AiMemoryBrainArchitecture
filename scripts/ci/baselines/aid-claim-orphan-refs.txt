@@ -1,10 +1,11 @@
-# Claim refs that exist but never carried a claim.
+# Claim refs that exist but never carried a valid claim carrier.
 #
-# Each ref below resolves to a commit that contains neither
+# Each ref below resolves either to a commit that contains neither
 # scripts/ci/aid-claims/records/<AID>.yaml nor
-# scripts/ci/aid-claims/attestations/<AID>.yaml: the ref points at a
-# pull-request branch head that predates the carrier contract, so the tip is
-# not an A claim at all.
+# scripts/ci/aid-claims/attestations/<AID>.yaml (such as an accidental
+# pull-request branch head), or to a malformed legacy orphan commit whose
+# record violates the carrier contract. None of these tips establishes A-side
+# authority.
 #
 # Claim refs are immutable (ruleset 28372909). The missing record can never be
 # added retroactively and the ref can never be rewritten or deleted from this
@@ -38,3 +39,34 @@ AID-2027-020 efafff2f6cd35cf0343b7fd4f37140f98ecd9643
 # carrier and the work-item-claims ledger holds no row for it; the tip is
 # immutable, so pin exactly this observed SHA instead of rewriting it.
 AID-2027-063 508f60f274e9a7e12dcb4dfa0a560c18c64220cc
+
+# orphan: AID-2027-171 tip is an accidental PR commit push (#3461) carrying no
+# records/ or attestations/ carrier; immutable under ruleset 28372909, so pin
+# only this exact observed tip SHA.
+AID-2027-171 0d1c772152abd62f31653935ac68a89414adcc31
+
+# orphan: AID-2027-172 tip is an accidental PR commit push (#3464) carrying no
+# records/ or attestations/ carrier; immutable under ruleset 28372909, so pin
+# only this exact observed tip SHA.
+AID-2027-172 6fa97de22dc43dd732334e9c682315a53b9a7335
+
+# orphan: AID-2027-201 tip is a manual orphan commit carrying a malformed
+# records/AID-2027-201.yaml (lowercase `status: claimed`, non-standard schema
+# without claim/target/provenance); immutable under ruleset 28372909, so pin
+# only this exact observed tip SHA.
+AID-2027-201 bcdc260a9e1281533e4cf3f8ca861bf27d926cb5
+
+# orphan: AID-2027-210 tip is an accidental PR commit push carrying no records/
+# or attestations/ carrier; immutable under ruleset 28372909, so pin only this
+# exact observed tip SHA.
+AID-2027-210 0701f33f6528db08603a55f7c4b035bb9f123576
+
+# orphan: AID-2027-211 tip is an accidental PR commit push carrying no records/
+# or attestations/ carrier; immutable under ruleset 28372909, so pin only this
+# exact observed tip SHA.
+AID-2027-211 0701f33f6528db08603a55f7c4b035bb9f123576
+
+# orphan: AID-2027-215 tip is an accidental PR commit push carrying no records/
+# or attestations/ carrier; immutable under ruleset 28372909, so pin only this
+# exact observed tip SHA.
+AID-2027-215 acf223d174a5894b200f029751b61f0e90e15177

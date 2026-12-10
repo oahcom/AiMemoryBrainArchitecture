@@ -419,6 +419,18 @@ def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
         if not work_item_id:
             raise IncompleteError(f"invalid empty A claim ref: {ref}")
 
+        if work_item_id in orphans:
+            tip_result = git("rev-parse", "--verify", f"{ref}^{{commit}}")
+            if tip_result.returncode != 0:
+                raise IncompleteError(
+                    f"cannot resolve A claim ref {ref}: "
+                    f"{tip_result.stderr.strip()[:300]}"
+                )
+            tip = tip_result.stdout.strip()
+            if orphans[work_item_id] == tip:
+                print(f"LEGACY_UNBOUND {work_item_id} tip={tip}")
+                continue
+
         record_path = (
             f"{args.records_dir.rstrip('/')}/{work_item_id}.yaml"
         )
@@ -438,10 +450,6 @@ def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
         )
 
         if has_record == has_attestation:
-            tip = git("rev-parse", ref).stdout.strip()
-            if orphans.get(work_item_id) == tip:
-                print(f"LEGACY_UNBOUND {work_item_id} tip={tip}")
-                continue
             raise IncompleteError(
                 f"AID {work_item_id} must have exactly one of "
                 f"{record_path} or {attestation_path} in {ref}"
