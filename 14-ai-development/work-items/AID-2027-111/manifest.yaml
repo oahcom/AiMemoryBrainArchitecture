@@ -1,0 +1,149 @@
+work_item_id: AID-2027-111
+title: "Wave 6 final zero-overlap atomic GOV-DOC-002 provenance cleanup (PR #3079)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Retires machine/delegated-stamped decision_status: Approved to Under-Review
+  across 4 complete atomic documentation units (11 files), re-pins mirror
+  Source revision blob SHAs where source documents changed, and binds PR #3079
+  to an independent 1-to-1 Work Item (AID-2027-111). Does not modify runtime
+  Rust code, CI gates, 00-governance/, historical-archive documents, or Issue
+  #3039. No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Wave 6 provenance cleanup and Work Item registration for
+  PR #3079 (Issue #3039) targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Retire machine/delegated-stamped decision_status: Approved to Under-Review
+    on the final 4 zero-overlap atomic units (11 files) under Issue #3039,
+    re-pin mirror Source revision pointers where source blobs changed, and
+    bind PR #3079 1-to-1 to AID-2027-111 on release/2026-12-10.
+  in_scope:
+    - "01-system-architecture/component-map.md"
+    - "01-system-architecture/responsibility-matrix.md"
+    - "04-memory-compiler/forget-fence-and-derived-registration.md"
+    - "04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md"
+    - "06-memory-context/context-version-immutability-decision.md"
+    - "docs/en/01-system-architecture/component-map.md"
+    - "docs/en/01-system-architecture/responsibility-matrix.md"
+    - "docs/en/06-memory-context/context-version-immutability-decision.md"
+    - "docs/zh-CN/01-system-architecture/component-map.md"
+    - "docs/zh-CN/01-system-architecture/responsibility-matrix.md"
+    - "docs/zh-CN/06-memory-context/context-version-immutability-decision.md"
+    - "14-ai-development/work-items/AID-2027-111/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-111/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-111/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or historical-archive documents."
+    - "Modifying 14-ai-development/work-items/INDEX.md or Issue #3039 body."
+    - "Reverting any natural-person approval or unlocking/merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-111 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3079."
+    - "All 11 external documentation paths changed by PR #3079 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py with 0 violations."
+    - "PR #3079 targets release/2026-12-10 with behind_by == 0, MERGEABLE status, and explicit per-line changed paths (no brace expansion) in the PR body."
+    - "All required platform CI checks, Repository hygiene (hard gate), and Session Evidence pass on the frozen 40-char HEAD SHA."
+    - "Independent cold-start 6-dimensional reviews achieve 0 P0 / 0 P1 APPROVE on the frozen HEAD SHA prior to posting AIMBA_REVIEW_EVIDENCE."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-111/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-111/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-111/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "01-system-architecture/component-map.md"
+    relationship: design
+  - path: "01-system-architecture/responsibility-matrix.md"
+    relationship: design
+  - path: "04-memory-compiler/forget-fence-and-derived-registration.md"
+    relationship: design
+  - path: "04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md"
+    relationship: design
+  - path: "06-memory-context/context-version-immutability-decision.md"
+    relationship: design
+  - path: "docs/en/01-system-architecture/component-map.md"
+    relationship: reference
+  - path: "docs/en/01-system-architecture/responsibility-matrix.md"
+    relationship: reference
+  - path: "docs/en/06-memory-context/context-version-immutability-decision.md"
+    relationship: reference
+  - path: "docs/zh-CN/01-system-architecture/component-map.md"
+    relationship: reference
+  - path: "docs/zh-CN/01-system-architecture/responsibility-matrix.md"
+    relationship: reference
+  - path: "docs/zh-CN/06-memory-context/context-version-immutability-decision.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-111/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-111/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-111/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only Wave 6 GOV-DOC-002 provenance remediation across 11
+    zero-overlap files plus 3 AID-2027-111 Work Item bundle files. No runtime
+    or Rust code modified.
+  files_changed:
+    - "01-system-architecture/component-map.md"
+    - "01-system-architecture/responsibility-matrix.md"
+    - "04-memory-compiler/forget-fence-and-derived-registration.md"
+    - "04-memory-compiler/forget-fence-and-derived-registration.zh-CN.md"
+    - "06-memory-context/context-version-immutability-decision.md"
+    - "docs/en/01-system-architecture/component-map.md"
+    - "docs/en/01-system-architecture/responsibility-matrix.md"
+    - "docs/en/06-memory-context/context-version-immutability-decision.md"
+    - "docs/zh-CN/01-system-architecture/component-map.md"
+    - "docs/zh-CN/01-system-architecture/responsibility-matrix.md"
+    - "docs/zh-CN/06-memory-context/context-version-immutability-decision.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_bilingual_docs.py"
+
+session_evidence:
+  - role: "Worker session for Wave 6 GOV-DOC-002 provenance cleanup and AID-2027-111 registration on PR #3079."
+    issue_refs:
+      - "#3039"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-111/prompt-v1.md"
+    executed_prompt_sha256: "32eb1e4e1895f24eb09685b7ed8cb86c0b93b66eba987f855b0e485bb383dbcd"
+    executed_prompt_bytes: 1994
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-111/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-111/prompt-v1.md"
+prompt_sha256: "32eb1e4e1895f24eb09685b7ed8cb86c0b93b66eba987f855b0e485bb383dbcd"
+prompt_bytes: 1994
+prompt_file_blob_sha: "ea297829a684f15d20fce468fd08501a0c867569"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-111/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-111/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
