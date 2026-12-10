@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： dfd93a3b7cee0ee0742eeda94accad16e7a5ce80
+- 源版本： 6bdf7d9412785bae01a6ab4ede38ea5a98260973
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -180,8 +180,8 @@ Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 - **精确 `Set<CanonicalSourceIdentity>` 保留：** `LineageCompactionCheckpoint` MUST 在压缩前后精确保留 `Set<CanonicalSourceIdentity>`（§6 定义的规范三元组 `(identity_namespace, normalized_key, normalization_profile_version)`），实现零假阳性与零假阴性。
 - **严禁概率型成员结构：** 明确禁止将 Bloom Filter 及任何其他概率型或有损成员结构（包括 Cuckoo Filter、HyperLogLog、Sketch 或有损哈希摘要）作为血缘成员判定、来源独立性校验或 Forget 依赖决策的权威依据。
 - **保留 `forget_dependency_index_refs`：** `LineageCompactionCheckpoint` MUST 在压缩、检查点持久化及崩溃恢复全程完整保留 `forget_dependency_index_refs`。压缩 MUST NOT 丢弃、弱化或切断 Forget 依赖引用。
-- **检查点必需契约与确定性重建：** 每个 `LineageCompactionCheckpoint` MUST 持久化 `checkpoint_id`、`target_ref`、`covered_provenance_refs`、精确的 `canonical_source_identities`（`Set<CanonicalSourceIdentity>`）、`forget_dependency_index_refs`、`integrity_digest` 与 `created_at`。给定相同的前置检查点与规范 Provenance 记录，重建 MUST 具备确定性，并在加载与恢复时校验 `integrity_digest`。
-- **成员无法证明时 Fail-Closed：** 凡无法证明精确 `Set<CanonicalSourceIdentity>` 成员集合、`forget_dependency_index_refs` 或检查点完整性（缺失、损坏、截断或无法验证），操作 MUST fail-closed（`FAIL_CLOSED`），阻止压缩提交、拒绝任何不安全的 Forget 排除或来源独立性假设，并要求从权威规范 Provenance 记录确定性重建。
+- **检查点必需契约与确定性重建：** 每个 `LineageCompactionCheckpoint` MUST 持久化 `checkpoint_id`、`target_ref`、`covered_provenance_refs`、精确的 `canonical_source_identities`（`Set<CanonicalSourceIdentity>`）、精确的 `canonical_source_version_identities`（`Set<CanonicalSourceVersionIdentity>` 及其受治理的 profile/映射版本）、精确的 `provenance_ancestor_closure_refs`（覆盖压缩派生链的权威 Provenance 祖先可达性闭包）、`forget_dependency_index_refs`、`integrity_digest` 与 `created_at`。给定相同的前置检查点与规范 Provenance 记录，重建 MUST 具备确定性，在加载与恢复时校验 `integrity_digest`，并完整复现 §6 全部三个排除维度（规范来源身份、规范来源版本身份与共同 Provenance 祖先）上的精确 `A2-4` 成对独立性判定。
+- **成员无法证明时 Fail-Closed：** 凡无法证明精确 `Set<CanonicalSourceIdentity>` 成员集合、`canonical_source_version_identities`/profile 映射、权威 Provenance 祖先闭包、`forget_dependency_index_refs` 或检查点完整性（缺失、损坏、截断或无法验证），操作 MUST fail-closed（`FAIL_CLOSED`），阻止压缩提交、将 `A2-4` 独立性资格保持为 `UNKNOWN`（MUST NOT 提升为独立支持）、拒绝任何不安全的 Forget 排除或来源独立性假设，并要求从权威规范 Provenance 记录确定性重建。
 
 ## 6. Evidence Strength 与独立性
 
@@ -248,7 +248,7 @@ Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据�
 
 可证伪 CI 门禁：
 - **GATE-DOM-02 — 词表注册表（Vocabulary registry）：** Schema 与注册表测试 MUST 仅接受符合 SemVer 的 `aimba.core.rel/*` 核心关系或已登记的 `ext.<org>.<pack>/*` 扩展关系；未知、未登记、未授权或版本不兼容的写入尝试 MUST fail-closed；`EvidenceStrengthTier` MUST 严格保持四个 GRADE 等级（`HIGH | MODERATE | LOW | INSUFFICIENT`，与 `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 中的链接级 `EvidenceAssessment.strength_tier` 契约保持对齐）并与 `A2-4` 相互独立。
-- **GATE-DOM-03 — 精确血缘（Exact lineage）：** 压缩往返与性质测试 MUST 证明 `LineageCompactionCheckpoint` 前后的 `Set<CanonicalSourceIdentity>` 集合精确相等、完整保留 `forget_dependency_index_refs`、在无法证明精确成员集合时 fail-closed，并拒绝以 Bloom Filter 或任何概率型成员结构作为权威依据。
+- **GATE-DOM-03 — 精确血缘（Exact lineage）：** 压缩往返、性质与对抗测试 MUST 证明 `LineageCompactionCheckpoint` 前后的 `Set<CanonicalSourceIdentity>`、`canonical_source_version_identities`/profile 映射以及权威 Provenance 祖先闭包完整保留（针对共享来源版本与共享 Provenance 祖先复现精确的 `A2-4` 成对独立性判定，并在祖先或版本映射不可验证时保持 `UNKNOWN` 而绝不判定为独立）、完整保留 `forget_dependency_index_refs`、在无法证明精确成员集合或祖先关系时 fail-closed，并拒绝以 Bloom Filter 或任何概率型成员结构作为权威依据。
 
 ## 11. 开放决策与接口
 
