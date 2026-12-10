@@ -1,7 +1,7 @@
 # 认识论校准、声明恢复与双时态查询契约（CM18-02）
 
 - 源规范：[`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- 源版本：b9bb0382cc0cf2e89194461a6a8eb89ebdae4343
+- 源版本：361289c5bc62a0f4dcc4b4169bea5efb6710bf71
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3657`（`CM18-02`），主责 **Owner B（Domain Model）**；联合会签 `Owner A, D, E, F, G, I`。
@@ -15,7 +15,7 @@
 1. **分数与方法限定**：
    - 每条置信度记录必须携带 `raw_score`、`calibrated_value`、`scale`（`PROBABILITY_0_1 | LOG_ODDS | ORDINAL_TIER | UNBOUNDED_SCORE`）、`method_ref`、`calibration_population` 与 `calibration_status`（`CALIBRATED | UNCALIBRATED_RAW | STALE_DRIFT | INSUFFICIENT_SAMPLES`）。
    - 非 `CALIBRATED` 状态下 `calibrated_value` 必须强制为 `null`；处于 `CALIBRATED` 状态时必须为 `[0, 1]` 内有限值。严禁将 LLM 原始 logit 或自评分数直接写入 `calibrated_value` 或 `confidence.value` 作为已校准概率。
-   - **与 `COG-20261209-01`（`02-domain-model/epistemic-and-temporal-semantics.md` §4.2）的规范映射**：`calibrated_value` 与 `ConfidenceRecord.calibrated_probability` 构成 1:1 对应；非校准状态（`UNCALIBRATED_RAW`、`STALE_DRIFT`、`INSUFFICIENT_SAMPLES`）细化原有粗粒度非校准状态（`UNCALIBRATED`、`STALE`、`UNKNOWN`），并保持完全一致的 fail-closed 不变量（`calibration_status != CALIBRATED` 时 `calibrated_value == null`）。
+   - **与 `COG-20261209-01`（`02-domain-model/epistemic-and-temporal-semantics.md` §4.2）的规范映射**：`calibrated_value` 与 `ConfidenceRecord.calibrated_probability` 构成 1:1 对应。`ConfidenceRecord.calibration_status` 必须持久化规范 4 值枚举（`CALIBRATED | UNCALIBRATED | STALE | UNKNOWN`），伴随的 `MethodQualifiedConfidenceCalibrationContractV1` 记录保留细粒度契约状态（`CALIBRATED | UNCALIBRATED_RAW | STALE_DRIFT | INSUFFICIENT_SAMPLES`），并按如下确定性全映射投影至 `ConfidenceRecord.calibration_status`：`CALIBRATED -> CALIBRATED`、`UNCALIBRATED_RAW -> UNCALIBRATED`、`STALE_DRIFT -> STALE`、`INSUFFICIENT_SAMPLES -> UNCALIBRATED`（规范值 `UNKNOWN` 专用于缺失有效契约状态或溯源校验失败的记录，严禁提升为 `CALIBRATED`）。两套枚举中任何未识别、缺失或非法状态值都必须 fail-closed 返回 `ERR_EPI_TEMP_UNCALIBRATED_CONFIDENCE_REJECTED`，并始终维持 `calibration_status != CALIBRATED` 时 `calibrated_value == null` / `ConfidenceRecord.calibrated_probability == null`。
 2. **统计校准阈值与有效期窗口**：
    - `calibration_sample_size >= 500 [TO_VALIDATE]`。
    - `ece <= 0.05 [TO_VALIDATE]`（高风险域 `<= 0.02 [TO_VALIDATE]`）。
