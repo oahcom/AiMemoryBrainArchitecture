@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`08-bmcp-protocol/engineering-memory-provenance-profile-and-canonical-vectors-contract.md`](../../../08-bmcp-protocol/engineering-memory-provenance-profile-and-canonical-vectors-contract.md)
-- 源版本：5ea2b66faa00c1f8ad4de14e402d935d6c9f214a
+- 源版本：5f8cde5b0353632807f0a9ec2c6ecc018bd74e02
 
 # 工程记忆溯源配置文件与规范向量契约（PG5-05）
 
