@@ -50,11 +50,11 @@ document_metadata:
 
 ## Work item
 
-AID-2027-332 — Freeze Phase 1 Forget projection, crash recovery, and fail-closed matrix (PR #3431, Issue #3091 S3/4) targeting `release/2026-12-10`.
+AID-2027-332 — Freeze Phase 1 Forget projection, crash recovery, and fail-closed matrix (PR #3431, Issue #3091 S3/4) targeting `release/2026-12-11`.
 
 ## Session role / use case
 
-AI-assisted baseline sync onto `origin/release/2026-12-10`, atomic `AID-2027-332` claim registration, 1-to-1 Work Item 3-file bundle creation, local gate verification, and PR `#3431` traceability update. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted baseline sync onto `origin/release/2026-12-11`, atomic `AID-2027-332` claim registration, 1-to-1 Work Item 3-file bundle creation, local gate verification, and PR `#3431` traceability update. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -69,10 +69,10 @@ The exact convergence task prompt is archived verbatim in `14-ai-development/wor
 
 ## AI-visible output
 
-- Synced PR `#3431` (`arch/pr3253-s3-forget-recovery-fail-closed`) cleanly onto `origin/release/2026-12-10` with 0 merge conflicts in `/home/ubuntu/.worktrees/wt-trackt-3431`.
+- Synced PR `#3431` (`arch/pr3253-s3-forget-recovery-fail-closed`) cleanly onto `origin/release/2026-12-11` with 0 merge conflicts in `/home/ubuntu/.worktrees/wt-trackt-3431`.
 - Verified strict 0 file overlap against all 228 live `OPEN` PRs in `oahcom/AiMemoryBrainArchitecture`.
 - Claimed `AID-2027-332` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-332` + `origin/work-item-claims` projection bound to PR `#3431`).
-- Added the 3-file `AID-2027-332` Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) explicitly declaring all 3 external documentation files (`10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`, `docs/en/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`, `docs/zh-CN/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`); 6 changed files total vs `origin/release/2026-12-10` (0 changes to `crates/**` or `14-ai-development/work-items/INDEX.md`).
+- Added the 3-file `AID-2027-332` Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) explicitly declaring all 3 external documentation files (`10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`, `docs/en/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`, `docs/zh-CN/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`); 6 changed files total vs `origin/release/2026-12-11` (0 changes to `crates/**` or `14-ai-development/work-items/INDEX.md`).
 - No reviewer UUIDs, independent cold-start reviews, approvals, `AIMBA_REVIEW_EVIDENCE`, or final platform CI conclusions are claimed in this evidence snapshot; those gates are verified separately on the exact pushed 40-character HEAD SHA.
 
 ## Verification boundary

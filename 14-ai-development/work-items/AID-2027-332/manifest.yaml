@@ -1,10 +1,12 @@
+# `release/2026-12-11` resolves to `88ec0983d2d39b085fe346dda07566c610d26a84`, the same commit as
+# `release/2026-12-10`; the PR targets the current release train branch.
 work_item_id: AID-2027-332
 title: "Freeze Phase 1 Forget projection, crash recovery, and fail-closed matrix (PR #3431, Issue #3091 S3/4)"
 class: DOC
 risk: UNASSESSED
 risk_rationale: >-
   Documentation-only pure-architecture contract convergence for PR #3431
-  (Issue #3091) targeting release/2026-12-10. Preserves the 3 bilingual
+  (Issue #3091) targeting release/2026-12-11. Preserves the 3 bilingual
   contract documents and binds PR #3431 1-to-1 to AID-2027-332. Does not modify
   crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md.
   No human Owner risk assessment is recorded.
@@ -15,15 +17,15 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized Track T B2b baseline sync and 1-to-1 Work Item registration
-  for PR #3431 (Issue #3091) targeting release/2026-12-10.
+  for PR #3431 (Issue #3091) targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 
 scope:
   objective: >-
-    Sync PR #3431 (pure-architecture split 3/4 of #3253 for Issue #3091: authoritative D/I Forget/Tombstone persistence projection, crash-cut recovery matrix, and 10-condition fail-closed disposition matrix) onto latest origin/release/2026-12-10 and bind 1-to-1 Work Item AID-2027-332.
+    Sync PR #3431 (pure-architecture split 3/4 of #3253 for Issue #3091: authoritative D/I Forget/Tombstone persistence projection, crash-cut recovery matrix, and 10-condition fail-closed disposition matrix) onto latest origin/release/2026-12-11 and bind 1-to-1 Work Item AID-2027-332.
   in_scope:
     - "10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
     - "docs/en/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
@@ -38,7 +40,7 @@ scope:
   acceptance_criteria:
     - "AID-2027-332 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3431."
     - "All 3 external documentation paths changed by PR #3431 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 violations."
-    - "PR #3431 targets release/2026-12-10 with latest baseline synced and explicit per-line changed paths (no brace expansion) in the PR body."
+    - "PR #3431 targets release/2026-12-11 with latest baseline synced and explicit per-line changed paths (no brace expansion) in the PR body."
     - "Local gates (check_work_item_documentation_links.py, check_bilingual_docs.py, test_check_document_management.py) pass with 0 new violations."
 
 evidence:
