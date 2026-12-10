@@ -5,6 +5,6 @@ Track BV Work Item backfill and compliance fix for PR #3710 (Issue #3448) on oah
    - 09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
    - docs/en/09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
    - docs/zh-CN/09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md
-3. Claim independent 1-to-1 Work Item AID-2027-903 via scripts/ci/claim_work_item.py and add its 3-file bundle (manifest.yaml, prompt-v1.md, session-evidence.md).
+3. Claim independent 1-to-1 Work Item AID-2027-996 via scripts/ci/claim_work_item.py and add its 3-file bundle (manifest.yaml, prompt-v1.md, session-evidence.md).
 4. Strictly preserve 0 changes to crates/** and 14-ai-development/work-items/INDEX.md.
 5. Verify all 8 local CI gates pass with 0 self-violations, push via SSH remote, and update PR #3710 body.
