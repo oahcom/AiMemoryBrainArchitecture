@@ -43,7 +43,7 @@ document_metadata:
 ---
 # Session Evidence — AID-2027-183 (PR #3387 / Issue #3201)
 
-- **Session role / use case**: `implementation` (pure-architecture contract convergence & governance backfill)
+- Session role / use case: `implementation` (pure-architecture contract convergence & governance backfill)
 
 ## Scope
 Independent 1-to-1 work-item backfill for PR #3387 (`Converge 4x3 preflight matrix & Stage-0 transition gate (#3201 Part A)`) covering:
