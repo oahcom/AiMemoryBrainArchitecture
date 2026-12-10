@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Issue #3098 specification delivery and AID-2027-404 Work Item registration for PR #3652; not Owner ratification."
     usage_status: Active
     modification_status: Modified
@@ -48,10 +48,10 @@ document_metadata:
 # Session Evidence
 
 ## Work item
-AID-2027-404 — PR `#3652` (Issue `#3098`: coalescing revocation isolation, ANN degradation, and Phase-1 budget bounds contract) targeting `release/2026-12-10`.
+AID-2027-404 — PR `#3652` (Issue `#3098`: coalescing revocation isolation, ANN degradation, and Phase-1 budget bounds contract) targeting `release/2026-12-11`.
 
 ## Session role / use case
-AI-assisted Work Item claim registration, 3-file evidence bundle creation, and PR `#3652` traceability convergence onto `origin/release/2026-12-10`.
+AI-assisted Work Item claim registration, 3-file evidence bundle creation, and PR `#3652` traceability convergence onto `origin/release/2026-12-11`.
 
 ## Session identity
 implementing_ai_session: NOT_AVAILABLE
@@ -72,5 +72,5 @@ Covers the 3 contract/mirror files and 3 `AID-2027-404` Work Item files (6 files
 Informative provenance record only. Does not constitute Owner ratification, independent review, or merge authorization.
 
 ## Final disposition
-- Disposition: IMPLEMENTED for `AID-2027-404` registration and PR `#3652` convergence.
+- Disposition: IN_PROGRESS for `AID-2027-404` registration and PR `#3652` convergence.
 - Reviewer identity: `NOT_ASSIGNED`.

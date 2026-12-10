@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -19,7 +19,7 @@ document_metadata:
     usage_status: Active
     modification_status: Unchanged
   authority:
-    canonical_status: Canonical
+    canonical_status: Candidate
     canonical_scope: "Memory Runtime normative contract: coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract"
     canonical_scope_id: "memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract"
     canonical_scope_keywords:

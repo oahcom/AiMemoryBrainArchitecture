@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md](../../../05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md)
-- Source revision: e6e6305979be9c638b9c0de0fd727c4802568294
+- Source revision: b931d3296f66177882da5b82eecff98dc769cc61
 
 ## 1. 范围与规范性权威
 
