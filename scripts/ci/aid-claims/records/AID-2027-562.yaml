@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-562
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3684
+  source_branch: e01-3275-embedding-space-migration-tombstone-contract
+  created_at: "2026-12-10T11:46:27Z"
+  expires_at: "2026-12-24T11:46:27Z"
+  nonce: "acd20ae10f761decdbd32cecbc02d75b"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-562/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-562
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
