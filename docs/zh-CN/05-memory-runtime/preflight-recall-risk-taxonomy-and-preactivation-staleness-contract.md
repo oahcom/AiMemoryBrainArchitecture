@@ -51,16 +51,16 @@ document_metadata:
 # 预检召回风险分级与异步预激活陈旧度围栏契约（`SR23-04` / `DF-06`）
 
 - 源规范：[根级完整规范文档](../../../05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
-- 源文件版本：1ec334cb0334f165ad0c7d48253c894ce163af0e
+- 源文件版本：e72e15181af9b40060e8d0b87c30b5a1049a71d3
 - 英文对应：[Preflight Recall Risk Taxonomy and Async Preactivation Staleness Contract](../../en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3603` / `SR23-04`、同步闭环 `01-system-architecture/data-flows.md` 中 `DF-06` 的 Stage-1 Pure-Arch 规范契约；`CanonicalCommitCursor` 严格绑定 `03-memory-brain/commit-cursor-semantics.md`；绑定 `I-06`、`I-13`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 
 ## 1. `PreflightRecallRiskTaxonomyV1`（`I-06`）
 
 - **四级风险分层**：`RISK_L0_READONLY_LOW`、`RISK_L1_MUTATION_REVERSIBLE`、`RISK_L2_CONFLICT_OR_SENSITIVE`、`RISK_L3_IRREVERSIBLE_EXTERNAL`。
-- **能力下限与禁止降级规则**：动作的实际能力、敏感性与外部副作用决定其最低风险等级（不可逆/外部副作用 -> `L3`；敏感或冲突 -> `L2`；可逆写操作 -> `L1`；低敏感只读 -> `L0`）；声明风险元数据 MAY 等于或高于该下限，MUST NEVER 低于能力下限降级，任何降级尝试 MUST 向上钳制或 Fail-Closed 拒绝（`ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`）。
+- **能力下限与禁止降级规则**：动作的实际能力、敏感性与外部副作用决定其最低风险等级（不可逆/外部副作用 -> `L3`；敏感或冲突 -> `L2`；可逆写操作 -> `L1`；低敏感只读 -> `L0`）；声明风险元数据 MAY 等于或高于该下限，MUST NOT 低于能力下限降级，任何降级尝试 MUST 向上钳制或 Fail-Closed 拒绝（`ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`）。
 - **未声明动作默认分级与禁跳过规则**：未声明动作 MUST 默认归入 `RISK_L2_CONFLICT_OR_SENSITIVE`（具备写能力动作 MUST 升级至 `RISK_L3_IRREVERSIBLE_EXTERNAL`）；任何试图跳过未声明或 `L2`/`L3` 动作同步预检的行为 MUST Fail-Closed 拒绝（`ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`）。
-- **`L2`/`L3` 显式召回与 `I-06` 严格隔离**：`L2`/`L3` 强制 `require_explicit_recall: true` 与 `require_commit_cursor_proof: true`。待决预检 MUST 与已确认外部执行严格隔离，且预检放行判定或 `audit_receipt` MUST NEVER 断言或暗示外部动作已执行成功（`I-06`）。
+- **`L2`/`L3` 显式召回与 `I-06` 严格隔离**：`L2`/`L3` 强制 `require_explicit_recall: true` 与 `require_commit_cursor_proof: true`。待决预检 MUST 与已确认外部执行严格隔离，且预检放行判定或 `audit_receipt` MUST NOT 断言或暗示外部动作已执行成功（`I-06`）。
 
 ## 2. `AsyncPreactivationStalenessAndFenceContractV1`（`I-13`、`I-20`、`I-22`）
 
@@ -70,7 +70,7 @@ document_metadata:
 
 ## 3. `PreflightTimeoutAndFailClosedDispositionV1` 与错误码
 
-- **同步预算与 `L1`/`L2`/`L3` 零副作用 Fail-Closed 保证**：`[TO_VALIDATE]` 同步预算 `L1=150ms`、`L2=300ms`、`L3=500ms`。`L1` 遇超时、后端断连或校验失败 MUST NOT 隐式 Fail-Open（MUST Fail-Closed 阻断写入，仅允许调用方在恢复后显式重试）。`L2`/`L3` 发生超时、后端断连/不可用、同分区游标倒退、跨分区游标不可比（`CROSS_PARTITION_CURSOR_NOT_COMPARABLE`）、围栏/权限纪元不匹配或未决冲突时，MUST 执行 `HARD_FAIL_CLOSED_BLOCK`，确保零放行、零外部副作用，并 MUST 输出不可变 `audit_receipt`（MUST NEVER 代表外部执行成功）（`{decision, risk_class, verified_commit_cursor, forget_fence_gen, permission_epoch}`，保留完整 `CanonicalCommitCursor` 五元组或跨分区快照句柄）。
+- **同步预算与 `L1`/`L2`/`L3` 零副作用 Fail-Closed 保证**：`[TO_VALIDATE]` 同步预算 `L1=150ms`、`L2=300ms`、`L3=500ms`。`L1` 遇超时、后端断连或校验失败 MUST NOT 隐式 Fail-Open（MUST Fail-Closed 阻断写入，仅允许调用方在恢复后显式重试）。`L2`/`L3` 发生超时、后端断连/不可用、同分区游标倒退、跨分区游标不可比（`CROSS_PARTITION_CURSOR_NOT_COMPARABLE`）、围栏/权限纪元不匹配或未决冲突时，MUST 执行 `HARD_FAIL_CLOSED_BLOCK`，确保零放行、零外部副作用，并 MUST 输出不可变 `audit_receipt`（MUST NOT 代表外部执行成功）（`{decision, risk_class, verified_commit_cursor, forget_fence_gen, permission_epoch}`，保留完整 `CanonicalCommitCursor` 五元组或跨分区快照句柄）。
 - **7 项显式错误码**：`ERR_PREFLIGHT_TIMEOUT_FAIL_CLOSED`、`ERR_PREFLIGHT_BACKEND_UNAVAILABLE`、`ERR_PREFLIGHT_FENCE_STALE`、`ERR_PREFLIGHT_PERMISSION_EPOCH_MISMATCH`、`ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`、`ERR_PREFLIGHT_CONFLICT_UNRESOLVED`、`ERR_PREFLIGHT_CURSOR_REGRESSION`（同分区 `sequence` 倒退；跨分区/权威/纪元比较 MUST Fail-Closed 返回 `CROSS_PARTITION_CURSOR_NOT_COMPARABLE`）。
 
 ## 4. 可证伪验收门禁（`GATE-SR23-04-01`..`06`）

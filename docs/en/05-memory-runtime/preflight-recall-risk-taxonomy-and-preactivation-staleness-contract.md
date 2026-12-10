@@ -51,16 +51,16 @@ document_metadata:
 # Preflight Recall Risk Taxonomy and Async Preactivation Staleness Contract (`SR23-04` / `DF-06`)
 
 - Source: [Canonical root contract](../../../05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
-- Source revision: 1ec334cb0334f165ad0c7d48253c894ce163af0e
+- Source revision: e72e15181af9b40060e8d0b87c30b5a1049a71d3
 - Chinese counterpart: [预检召回风险分级与异步预激活陈旧度围栏契约](../../zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3603` / `SR23-04`, closing `DF-06` in `01-system-architecture/data-flows.md`; binds `CanonicalCommitCursor` to `03-memory-brain/commit-cursor-semantics.md`; binds to `I-06`, `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
 ## 1. `PreflightRecallRiskTaxonomyV1` (`I-06`)
 
 - **Four Risk Tiers**: `RISK_L0_READONLY_LOW`, `RISK_L1_MUTATION_REVERSIBLE`, `RISK_L2_CONFLICT_OR_SENSITIVE`, and `RISK_L3_IRREVERSIBLE_EXTERNAL`.
-- **Capability Floor & No-Downgrade Rule**: Actual action capability, sensitivity, and external side effects establish the minimum risk tier (`L3` irreversible/external, `L2` sensitive/conflict, `L1` reversible write, `L0` read-only low-sensitivity); declared risk metadata MAY match or escalate above this floor and MUST NEVER downgrade below it; any downgrade attempt MUST be clamped upward or rejected fail-closed (`ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`).
+- **Capability Floor & No-Downgrade Rule**: Actual action capability, sensitivity, and external side effects establish the minimum risk tier (`L3` irreversible/external, `L2` sensitive/conflict, `L1` reversible write, `L0` read-only low-sensitivity); declared risk metadata MAY match or escalate above this floor and MUST NOT downgrade below it; any downgrade attempt MUST be clamped upward or rejected fail-closed (`ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`).
 - **Undeclared Default & No-Skip Rule**: Undeclared actions MUST default to `RISK_L2_CONFLICT_OR_SENSITIVE` (write-capable actions MUST escalate to `RISK_L3_IRREVERSIBLE_EXTERNAL`); any attempt to skip synchronous preflight for undeclared or `L2`/`L3` actions MUST be rejected fail-closed (`ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`).
-- **`L2`/`L3` Explicit Recall & `I-06` Separation**: `L2`/`L3` mandate `require_explicit_recall: true` and `require_commit_cursor_proof: true`. Pending preflight verification MUST remain separated from confirmed execution, and passing preflight or `audit_receipt` MUST NEVER assert or imply confirmed external execution (`I-06`).
+- **`L2`/`L3` Explicit Recall & `I-06` Separation**: `L2`/`L3` mandate `require_explicit_recall: true` and `require_commit_cursor_proof: true`. Pending preflight verification MUST remain separated from confirmed execution, and passing preflight or `audit_receipt` MUST NOT assert or imply confirmed external execution (`I-06`).
 
 ## 2. `AsyncPreactivationStalenessAndFenceContractV1` (`I-13`, `I-20`, `I-22`)
 
@@ -70,7 +70,7 @@ document_metadata:
 
 ## 3. `PreflightTimeoutAndFailClosedDispositionV1` & Error Codes
 
-- **Sync Budgets & `L1`/`L2`/`L3` Fail-Closed Guarantee**: `[TO_VALIDATE]` sync budgets `L1=150ms`, `L2=300ms`, `L3=500ms`. `L1` MUST NOT fail-open on timeout, backend disconnect, or validation failure (it MUST block the mutation fail-closed, caller-initiated retry only). Timeout, backend disconnect/unavailability, intra-partition cursor regression, cross-partition cursor incomparability (`CROSS_PARTITION_CURSOR_NOT_COMPARABLE`), fence/epoch mismatch, or unresolved conflict on `L2`/`L3` MUST enforce `HARD_FAIL_CLOSED_BLOCK` with zero allow-through, zero external side effects, and MUST emit an immutable `audit_receipt` that MUST NEVER represent execution success (`{decision, risk_class, verified_commit_cursor, forget_fence_gen, permission_epoch}`, preserving the full `CanonicalCommitCursor` 5-tuple or multi-partition snapshot handle).
+- **Sync Budgets & `L1`/`L2`/`L3` Fail-Closed Guarantee**: `[TO_VALIDATE]` sync budgets `L1=150ms`, `L2=300ms`, `L3=500ms`. `L1` MUST NOT fail-open on timeout, backend disconnect, or validation failure (it MUST block the mutation fail-closed, caller-initiated retry only). Timeout, backend disconnect/unavailability, intra-partition cursor regression, cross-partition cursor incomparability (`CROSS_PARTITION_CURSOR_NOT_COMPARABLE`), fence/epoch mismatch, or unresolved conflict on `L2`/`L3` MUST enforce `HARD_FAIL_CLOSED_BLOCK` with zero allow-through, zero external side effects, and MUST emit an immutable `audit_receipt` that MUST NOT represent execution success (`{decision, risk_class, verified_commit_cursor, forget_fence_gen, permission_epoch}`, preserving the full `CanonicalCommitCursor` 5-tuple or multi-partition snapshot handle).
 - **7 Explicit Error Codes**: `ERR_PREFLIGHT_TIMEOUT_FAIL_CLOSED`, `ERR_PREFLIGHT_BACKEND_UNAVAILABLE`, `ERR_PREFLIGHT_FENCE_STALE`, `ERR_PREFLIGHT_PERMISSION_EPOCH_MISMATCH`, `ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`, `ERR_PREFLIGHT_CONFLICT_UNRESOLVED`, `ERR_PREFLIGHT_CURSOR_REGRESSION` (intra-partition `sequence` regression; cross-partition/authority/epoch comparison MUST instead fail closed with `CROSS_PARTITION_CURSOR_NOT_COMPARABLE`).
 
 ## 4. Falsifiable Acceptance Gates (`GATE-SR23-04-01`..`06`)

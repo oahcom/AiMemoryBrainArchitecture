@@ -6,15 +6,15 @@ risk_rationale: >-
   Pure-architecture documentation contract PR #3697 (Issue #3603) with 1:1
   bilingual mirrors and AID-2027-811 work-item bundle; modifies zero Rust crates,
   runtime code, or CI workflows.
-status: IMPLEMENTED
-id_status: PROVISIONAL
+status: IN_PROGRESS
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_file: "14-ai-development/work-items/AID-2027-811/prompt-v1.md"
 prompt_sha256: "f4a2b27305e09d33deefbc69b73b680f7b3ff34bceec66dbcfe284053e33d5a2"
@@ -49,6 +49,7 @@ evidence:
 documentation:
   - path: "05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     relationship: normative
+    blob_sha: e72e15181af9b40060e8d0b87c30b5a1049a71d3
   - path: "docs/en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     relationship: reference
   - path: "docs/zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
@@ -73,17 +74,11 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-811/session-evidence.md"
 
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: >-
     Completed AID-2027-811 3-piece Work Item bundle and release/2026-12-10 rebase for
     PR #3697 (Issue #3603).
-  files_changed:
-    - "05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
-    - "docs/en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
-    - "docs/zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
-    - "14-ai-development/work-items/AID-2027-811/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-811/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-811/session-evidence.md"
+  files_changed: []
   tests:
     - "PASS: check_work_item_manifest_schema.py"
     - "PASS: check_work_item_documentation_links.py"

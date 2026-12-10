@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: Candidate
     canonical_scope: "Preflight recall risk taxonomy (L0-L3), async preactivation fence/epoch staleness bounds, and L1/L2/L3 fail-closed disposition closing DF-06"
     canonical_scope_id: "memory-runtime/preflight-recall-risk-staleness"
     canonical_scope_keywords:
@@ -60,9 +60,9 @@ document_metadata:
   - `RISK_L1_MUTATION_REVERSIBLE`: Reversible mutations; bounded L1 staleness and strict sync budget; fail-closed on preflight failure.
   - `RISK_L2_CONFLICT_OR_SENSITIVE`: Conflict-bearing or sensitive operations; forbids async preactivation reuse and mandates synchronous preflight.
   - `RISK_L3_IRREVERSIBLE_EXTERNAL`: Irreversible or external side-effect actions; forbids async preactivation reuse and enforces strictest synchronous preflight and fail-closed block.
-- **Capability Floor & No-Downgrade Rule**: An action's actual capability, sensitivity, and external side-effect scope determine its minimum risk tier (capability floor: irreversible/external side-effect -> `L3`; sensitive or conflict-bearing -> `L2`; reversible write-capable -> `L1`; strictly read-only low-sensitivity -> `L0`). Declared risk metadata MAY match or escalate above this floor, and MUST NEVER downgrade an action below its capability floor; any downgrade attempt MUST be clamped upward or rejected fail-closed (`ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`).
+- **Capability Floor & No-Downgrade Rule**: An action's actual capability, sensitivity, and external side-effect scope determine its minimum risk tier (capability floor: irreversible/external side-effect -> `L3`; sensitive or conflict-bearing -> `L2`; reversible write-capable -> `L1`; strictly read-only low-sensitivity -> `L0`). Declared risk metadata MAY match or escalate above this floor, and MUST NOT downgrade an action below its capability floor; any downgrade attempt MUST be clamped upward or rejected fail-closed (`ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`).
 - **Undeclared Action Default & No-Skip Rule**: Undeclared actions MUST default to `RISK_L2_CONFLICT_OR_SENSITIVE`, and any undeclared write-capable action MUST escalate to `RISK_L3_IRREVERSIBLE_EXTERNAL`; any attempt to skip synchronous preflight for an undeclared or `L2`/`L3` action MUST be rejected fail-closed (`ERR_PREFLIGHT_UNDECLARED_RISK_CLASS`).
-- **Mandatory `L2`/`L3` Explicit Recall & `I-06` Separation**: `RISK_L2` and `RISK_L3` mandate `require_explicit_recall: true` and `require_commit_cursor_proof: true`. Pending preflight verification MUST remain strictly separated from confirmed external execution (`I-06`): a passing preflight decision or `audit_receipt` MUST NEVER assert or imply that the external action has executed or succeeded.
+- **Mandatory `L2`/`L3` Explicit Recall & `I-06` Separation**: `RISK_L2` and `RISK_L3` mandate `require_explicit_recall: true` and `require_commit_cursor_proof: true`. Pending preflight verification MUST remain strictly separated from confirmed external execution (`I-06`): a passing preflight decision or `audit_receipt` MUST NOT assert or imply that the external action has executed or succeeded.
 
 ## 2. `AsyncPreactivationStalenessAndFenceContractV1` (`I-13`, `I-20`, `I-22`)
 
@@ -85,7 +85,7 @@ document_metadata:
 
 - **Sync Preflight Budgets (`[TO_VALIDATE]`, `I-22`)**: `L1=150ms`, `L2=300ms`, `L3=500ms`.
 - **`L1` Fail-Closed Mutation Guard (Zero Implicit Fail-Open)**: `RISK_L1_MUTATION_REVERSIBLE` MUST NOT fail-open on sync preflight timeout, backend disconnect/unavailability, or fence/epoch/cursor validation failure; it MUST block the mutation fail-closed (emitting `ERR_PREFLIGHT_TIMEOUT_FAIL_CLOSED` or `ERR_PREFLIGHT_BACKEND_UNAVAILABLE` as applicable) with zero unverified mutation, allowing only explicit caller-initiated retry after recovery.
-- **`L2`/`L3` Fail-Closed Disposition & Zero Side-Effect Guarantee**: Timeout, backend unavailability/disconnect, intra-partition cursor regression, cross-partition cursor incomparability (`CROSS_PARTITION_CURSOR_NOT_COMPARABLE`), fence/epoch mismatch, or unresolved conflict on `L2`/`L3` MUST enforce `HARD_FAIL_CLOSED_BLOCK` with zero allow-through and zero external side effects, and MUST emit an immutable `audit_receipt` containing `{decision, risk_class, verified_commit_cursor, forget_fence_gen, permission_epoch}` (where `verified_commit_cursor` preserves the full `CanonicalCommitCursor` 5-tuple or multi-partition snapshot handle). An `audit_receipt` records preflight disposition only and MUST NEVER represent external execution success (`I-06`).
+- **`L2`/`L3` Fail-Closed Disposition & Zero Side-Effect Guarantee**: Timeout, backend unavailability/disconnect, intra-partition cursor regression, cross-partition cursor incomparability (`CROSS_PARTITION_CURSOR_NOT_COMPARABLE`), fence/epoch mismatch, or unresolved conflict on `L2`/`L3` MUST enforce `HARD_FAIL_CLOSED_BLOCK` with zero allow-through and zero external side effects, and MUST emit an immutable `audit_receipt` containing `{decision, risk_class, verified_commit_cursor, forget_fence_gen, permission_epoch}` (where `verified_commit_cursor` preserves the full `CanonicalCommitCursor` 5-tuple or multi-partition snapshot handle). An `audit_receipt` records preflight disposition only and MUST NOT represent external execution success (`I-06`).
 - **7 Explicit Error Codes (Deterministic Trigger Binding)**:
   - `ERR_PREFLIGHT_TIMEOUT_FAIL_CLOSED`: synchronous preflight exceeds tier budget (`L1` fail-closed block; `L2`/`L3` -> `HARD_FAIL_CLOSED_BLOCK`).
   - `ERR_PREFLIGHT_BACKEND_UNAVAILABLE`: memory/storage backend unreachable or disconnected during preflight (`L1` fail-closed block; `L2`/`L3` -> `HARD_FAIL_CLOSED_BLOCK`).
