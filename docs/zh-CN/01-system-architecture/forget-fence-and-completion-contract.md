@@ -47,7 +47,7 @@ document_metadata:
 - 文档 ID：D-FORGET-CONTRACT-001
 - 版本：1.0
 - 源分支：main
-- 源文件版本：0a33d08ce9e89aa3a290386efd022754f3a35d29
+- 源文件版本：b7c12696f94b8fd26d7c5de4a3698b0b8f2afc7f
 - 历史源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3（仅作来源证据）
 - 源规范：[01-system-architecture/forget-fence-and-completion-contract.md](../../../01-system-architecture/forget-fence-and-completion-contract.md)；本文件和英文文件均为镜像。
 - 对应英文：[Canonical Forget Fence and Completion Contract](../../en/01-system-architecture/forget-fence-and-completion-contract.md)
@@ -81,7 +81,7 @@ D 的 CanonicalSuppressionComplete 仅表示：D 定义的封闭世界 Producer 
 每个被接受的 Forget Request 都获得唯一、不透明、持久化的 ForgetOperationId。客户端重试使用有 Scope 的 Idempotency Key 和规范化 Request Digest：相同 Key/相同 Digest 返回同一 Operation；相同 Key/不同 Digest 属于幂等冲突。Operation 记录准确的 Target TypedObjectRefs、Target Set Digest、ScopeRefs、请求方 ActorRef、I 的授权决策引用/Policy Version、Reason、时间戳、Dependency Inventory ID、Producer Barrier 元数据、逐目标状态和证明引用。不得存储已遗忘的明文内容。
 
 Fence 安装是 Canonical Transaction。D 从 Canonical Forget Authority 分配严格递增的 fence_generation，并持久化：
-- ForgetFenceCursor = (forget_operation_id, fence_generation, target_set_digest)；
+- ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)，其中 `fence_scope_key` 为绑定游标单调 `fence_generation` 序列与目标范围的规范 Scope 分区键；
 - 准确覆盖的 Target Identity 和 Version Family，包括之后发现的 Canonical Descendant；
 - 生效抑制时间戳和 Fence 安装时的 Canonical Commit Cursor；
 - Idempotency Receipt 和可恢复 Outbox Intent。
@@ -149,6 +149,61 @@ Proof 不可变且不能反向重建内容：只包含标识符、Digest、状�
 
 I 的策略决定全局完成是否要求 Cleanup ACK、离线 Adapter ACK、Backup、外部接收方或物理擦除。例外只有在 I 提供持久化、策略批准的引用时才有效，其中必须包含 Target、Scope、理由、过期/复核条件和残余风险。D 不得自行发明或批准例外。
 
+### 5.1 离线适配器活性逃生与重连 Fence-out
+
+在活跃遗忘操作期间，当已登记交付适配器持续离线或不可达且超过策略超时窗口时，D 严禁静默丢弃目标、伪造 `suppression_confirmed` 或 `cleanup_confirmed`，亦严禁自行审批例外。活性逃生与重连闭环必须遵循严格的 H/I/D 职责切分：
+
+1. **D 侧上报升级**：D 保留该适配器当前的非终态未完成状态（`discovered`、`suppression_requested`、`suppression_confirmed`、`failed` 或 `unknown`），并将阻塞目标上报至 I。
+2. **`PermissionEpoch` 严格单调递增（I 权威）**：I 吊销离线适配器的活跃凭据与租约集合，并严格单调推进 `PermissionEpoch`，满足 `revocation_permission_epoch > prior_i_permission_epoch`，确保全部旧凭据与离线缓存严格满足 `epoch < revocation_permission_epoch`。上述数值比较仅在两个 epoch 由同一 `issuer` 签发、属于同一 `policy domain` 且绑定相同授权范围（authorization scope）时有效；严禁跨 issuer、policy domain 或授权范围直接比较 epoch 数值。撤销完成必须由该精确 issuer/domain/scope 绑定下的权威撤销事件序列（authoritative revocation event sequence）及其连续应用高水位（contiguous applied high-water mark）确立；纯数值 epoch 比较本身绝不得作为撤销完成证据。任何身份不匹配、事件缺失/不完整、序列缺口或高水位不足/不连续均必须 fail-closed，且不得恢复交付。（依据 §10，`PermissionEpoch` 与 `ForgetFenceGeneration` 属于不同类型命名空间。）
+3. **残余例外记录（I 权威，线协议无关）**：I 签发经审批的残余例外记录并引用已吊销凭据/租约集合。具体线协议字段名由下游接口契约定义，本领域契约仅规定必选语义要素：
+   - 目标适配器标识；
+   - 已吊销凭据/租约集合；
+   - 吊销后 `PermissionEpoch`；
+   - 遗忘操作标识与 `ForgetFenceGeneration`（围栏代次）；
+   - 残余风险说明及复审与重连条件。
+4. **D 闭世界解死锁转移**：D 校验 I 审批的残余例外引用后，允许目标从任意非终态未完成状态（`discovered`、`suppression_requested`、`suppression_confirmed`、`failed` 或 `unknown`）单调转为 `excepted`。同一 `fence_generation` 下的后续失败重试绝不得将 `excepted` 回退为 `discovered`、`suppression_requested`、`suppression_confirmed`、`failed` 或 `unknown`，亦不得清空残余例外引用。
+5. **重连 Fence-out 与 TOCTOU 闭合（H/I/D 切分）**：
+   - **H 入口边界强制执行**：H 的 BMCP 入口边界拒绝旧凭据、旧 `PermissionEpoch` 请求（`epoch < revocation_permission_epoch`）与迟到 `Applied` ACK。迟到 `Applied` ACK 仅归档为历史证据，严禁恢复目标状态或回滚围栏。
+   - **重认证后保持入口隔离**：即使设备使用新 I 凭据完成重认证，H 仍须保持入口隔离，阻止其经由正常同步或上下文通道复用陈旧本地受管区缓存、Snapshot 或 Delta。
+   - **对账与 I/D 权威校验**：设备必须拉取最新 D `ForgetFenceCursor`、彻底清除本地陈旧受管区，并提交绑定完整权威 `ForgetFenceCursor` 的 Reconciliation Attestation，其中必须包含精确的 `fence_scope_key` 与目标集合摘要（target-set digest）。`fence_generation` 仅允许在完全相同的 `fence_scope_key` 与目标范围内比较；严禁将跨 scope 的 generation 比较用作对账完成证据。**由 I 与 D 权威校验**完整游标身份，并确认所证明代次在同一 scope 内不落后于当前权威游标。任何 scope/目标不匹配、游标字段缺失或绑定无法验证均必须 fail-closed；若期间同 scope 内推进了新围栏代次，H 必须保持隔离并要求重新对账，闭合 TOCTOU 竞态。
+   - **解除隔离与审计闭环**：仅当 I/D 权威校验通过后，H 方可解除入口隔离，并向 D 与 I 追加重连闭环审计记录。
+
+### 5.2 多存储清理 Barrier 与 RESTORE_FENCED 跨库重放边界
+
+#### 闭世界多存储清理 Barrier
+
+D 侧多存储清理 Barrier 严格采用 `10-storage-consistency` §1.2 定义的五个逻辑域：**D1** = `primary_canonical`（主规范存储），包含内部子表面 **D1.b** `context_version_store`；**D2** = `fts5`（全文投影）；**D3** = `vector_index`（向量投影）；**D4** = `event_store`（事件/审计存储）；**D5** = `external_carrier`，并纳入本次操作全部已登记的交付适配器。D1.b 是 D1 的内部子表面，绝非独立 `DomainId`，不产生独立域回执，也不引入独立锁级别（lock rank）。
+
+每次 Forget/Restore 操作必须在操作准入时固定其精确参与者集合。该集合必须包含必需的 D1–D5 参与者，以及本次操作登记到 D5 的全部交付适配器；在重试或恢复期间不得缩减或静默变更。每个必需参与者均必须提供身份与操作绑定有效完成证据。任一必需参与者或证据缺失、无效、未决或不属于冻结的参与者集合时，整体操作不得报告完成（fail-closed）。
+
+- 仅完成主规范存储清理绝不得宣告多存储清理 Barrier 完成。
+- 给定 `fence_generation` 下，仅当每个已登记必需存储域均持久化记录以下二选一结果时，D 侧多存储清理 Barrier 方可达成：
+  - `cleanup_confirmed`：由所属存储域依据 `10-storage-consistency` 证明针对目标遗忘项的域级清理义务已满足，且其规范状态与派生投影中无已遗忘数据残留或可见；或
+  - 合法的 I 审批 `excepted` 引用（含 §5.1 离线适配器活性逃生，且不剥夺 I 对其他场景审批例外的策略权）。
+- 全局遗忘完成（Global Forget Completion）与例外适用范围仍由 I 策略最终裁定。
+- 未登记存储域的上报必须拒绝。
+- 同一 `fence_generation` 下，`cleanup_confirmed` 与 `excepted` 不得在重试中回退。
+
+`fence_generation` 比较与清理证据均严格限定于操作绑定的精确 `fence_scope_key` 和目标集合摘要；其他 scope 的 generation 不得满足本 Barrier。
+
+#### `RESTORE_FENCED` 五阶段跨库恢复边界
+
+跨库备份恢复与灾备遵循四方架构职责边界：**Storage 与恢复运行时**依据 `10-storage-consistency` 执行存储层恢复、对账与域级清理并上交域级证明；**H** 强制入口 fail-closed 隔离；**D** 提供权威遗忘围栏与游标断言；**I** 提供权威 `PermissionEpoch` 与防回滚锚点校验。严禁未经完整跨存储域对账的单库替换或部分域提前激活。
+
+恢复严格按以下五个有序阶段推进：
+
+1. **`RestoreFenced`**：在任何目标存储域发生变更或激活前，恢复流程依据 `10-storage-consistency` 进入持久化隔离态，H 对所有正常业务读、写与发布 fail closed，防止崩溃后发生误激活或脑裂。
+2. **`ParticipantsReconciled`**：要求全部已登记必需存储域参与者到齐，若任一必需参与者依据 `10-storage-consistency` 存在未达终态的跨存储域恢复结果，则 fail closed。
+3. **`ForgetReplayed`**：激活前向主规范存储、派生全文与向量检索投影及全部已登记必需存储参与者幂等重放全部权威 `Memory` 与 `Version` 遗忘围栏，并满足 `10-storage-consistency` 定义的域级清理义务。
+4. **`AuthorityVerified`**：复核经认证的防回滚锚点绑定（锚点标识、权威 D 围栏代次与规范提交游标、权威 I `PermissionEpoch`），并核验全部已登记存储域均无已遗忘残留条目。**失败迁移**：若权威复核失败（例如恢复期间 D 或 I 推进了新的围栏代次或 `PermissionEpoch`，或检测到残留已遗忘条目），恢复必须 fail closed 保持隔离状态，并回环至 `ForgetReplayed`（阻断激活直至重新对账通过）。
+5. **`Active`（受控激活）**：仅当第 1–4 阶段全部成功并依据 `10-storage-consistency` 持久化后，方可解除入口隔离并恢复正常服务。
+
+**崩溃续跑不变量**：任意非 `Active` 阶段的崩溃续跑都必须幂等，且推进前必须重新校验全部已登记必需存储域参与者到齐，防止空或残缺参与者集合绕过对账与遗忘重放。
+
+**与存储恢复门禁的显式映射**：上述五个领域阶段构成架构生命周期；其存储层完成门禁映射至 `10-storage-consistency` 如下：第 4 阶段记录持久化 `COMMIT` 决策及其 Witness seal；第 5 阶段仅在全部激活回执与最终 Witness 校验通过后持久化并回读 durable `READY`；参与者 gate release 期间全局准入 Barrier 始终保持 `DENY`；仅在五个 release 回执均持久化回读后，才可通过最终 Barrier CAS 开启可见性。任何回执、seal、`READY` 记录缺失，或 CAS 失败/过期，均必须保持恢复围栏。
+
+**分层边界声明**：具体存储引擎与恢复执行机制（包括备份与恢复流程、恢复/引导状态持久化机制、跨库事务对账实现、物理清理与空间回收、物理验证证明以及跨库见证模式）均归属存储一致性规范（`10-storage-consistency`），本文仅定义 D 侧实现无关的领域与恢复不变量。
+
 ## 6. 必需竞争矩阵与边界要求
 
 | 竞争场景/子系统 | D Canonical 要求 | Owner 模块执行义务 | 失败结果 |
@@ -163,6 +218,10 @@ I 的策略决定全局完成是否要求 Cleanup ACK、离线 Adapter ACK、Bac
 | G Prepared/Delivered Work | Pending Delivery 已登记并绑定准确 ContextVersion | G 尽可能取消/Supersede，并在 Delivery 前立即检查 Tombstone/Fence | Delivery 保持 Pending/Unknown/Superseded；不得迟到提升 Applied |
 | H Adapter 在线 Delivery | Adapter/Session 是已登记派生目标；D 不定义 Wire 字段 | H 消费 Fence/Revocation 并返回其拥有的 ACK | 抑制受管区域；缺失 ACK 保持 Unknown |
 | H Adapter 离线重连 | 离线 Adapter 仍是未解决目标；Offline 不等于成功 | H 认证并协调最新 Fence，丢弃陈旧 Snapshot/Delta，应用安全状态并在复用前证明 | 不得复用缓存 Context；在 H 的标准满足前保持 Unknown/Blocked |
+| 离线适配器重试 / 迟到 `Applied` ACK vs. I 审批 `excepted` 转移及纪元范围/撤销高水位绑定（BMCP / I / D） | 校验 I 审批的残余例外引用后，允许目标从 `discovered`、`suppression_requested`、`suppression_confirmed`、`failed` 或 `unknown` 单调转为 `excepted`；同一 `fence_generation` 下后续重试绝不得回退 `excepted` 或清空残余例外引用。 | I 在完全相同的 `(issuer, policy domain, authorization scope)` 绑定内吊销活跃凭据/租约集合并严格推进 `revocation_permission_epoch > prior_i_permission_epoch`，通过权威撤销事件序列及其连续应用高水位确立撤销完成（绝不以纯数值比较替代），并签发线协议无关的残余例外记录；H 拒绝 `epoch < revocation_permission_epoch` 请求，并将迟到 `Applied` ACK 仅归档为历史证据，严禁恢复状态或回滚围栏。 | 缺失或无效 I 例外将阻断 `excepted` 转移；跨 issuer/domain/scope 纪元比较、撤销事件缺失/不完整、序列缺口或非连续/不足高水位均 fail-closed 并阻断交付恢复；旧纪元请求在 H 入口 fail-closed 拒绝；迟到 `Applied` ACK 仅归档，不改变目标状态亦不回滚围栏。 |
+| 重连 Reconciliation Attestation vs. 并发 `ForgetFenceCursor` 推进或游标 Scope/摘要失配（H / I / D） | 暴露完整权威 `ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`，并与 I 共同权威校验适配器证明与精确 `fence_scope_key` 及 `target_set_digest` 匹配且同 scope 内 `fence_generation` 不落后于当前权威游标；禁止跨 scope 比较代次；校验通过后记录重连闭环审计。 | H 在设备使用新 I 凭据重认证后保持入口隔离（阻止复用陈旧本地受管区缓存、Snapshot 与 Delta），要求设备清除陈旧受管区并提交绑定完整权威 `ForgetFenceCursor` 的 Reconciliation Attestation，仅在 I/D 权威校验通过后解除隔离并向 D 与 I 追加审计记录。 | 同 scope 证明代次落后、`fence_scope_key` 或 `target_set_digest` 失配、跨 scope 代次比较、游标字段缺失或绑定无法验证均 fail-closed，H 保持入口隔离并强制基于最新权威 `ForgetFenceCursor` 重新对账。 |
+| 主存储 `cleanup_confirmed` vs. 滞后派生投影、未登记存储域上报或跨 Scope 清理 Barrier（Storage / D / I） | 在操作准入时冻结精确的 D1–D5 及已登记 D5 交付适配器参与者集合且重试/恢复期间不得缩减；严禁仅凭主规范存储 `cleanup_confirmed` 宣告多存储清理 Barrier 完成；要求每个已登记必需存储域均持久化绑定精确 `fence_scope_key`、`target_set_digest` 与 `fence_generation` 的 `cleanup_confirmed` 或合法 I 审批 `excepted` 引用；拒绝未登记存储域与跨 scope 代次上报；禁止重试回退。 | 各已登记存储域依据 `10-storage-consistency` 完成其域级清理与证明义务后上报绑定身份与操作的 `cleanup_confirmed`；I 最终裁定全局遗忘完成与例外适用范围。 | 在全量冻结已登记必需存储域持久化合法同 scope `cleanup_confirmed` 或 `excepted` 前，多存储清理 Barrier 保持未达成；未登记存储域上报、缩减参与者集合以及跨 scope 或摘要失配的 `fence_generation` 证明均被拒绝（fail-closed）；全局遗忘完成受 I 策略阻断。 |
+| `RESTORE_FENCED` 激活 vs. 恢复中途崩溃、参与者缺失、D/I 权威推进或存储 `COMMIT`/seal/`READY`/release 回执/CAS 故障（Storage / H / D / I） | 为 `ForgetReplayed` 与 `AuthorityVerified` 提供权威 `Memory`/`Version` 遗忘围栏及规范提交游标断言；要求任意非 `Active` 阶段崩溃续跑均重验全量已登记必需存储域参与者到齐，且禁止未协调的单库或部分域激活。 | Storage/恢复运行时依据 `10-storage-consistency` 强制持久化 `RestoreFenced` 隔离、在 `ParticipantsReconciled` 完成参与者对账、在 `ForgetReplayed` 幂等重放围栏、第 4 阶段持久化 `COMMIT` 决策与 Witness seal、第 5 阶段在全部激活回执与最终 Witness 校验通过后持久化并回读 durable `READY`、在全局准入 Barrier 保持 `DENY` 下释放参与者门禁、且仅在五个 release 回执均持久化回读后通过最终 Barrier CAS 开启可见性；H 在第 1–4 阶段强制入口 fail-closed 隔离。 | `ParticipantsReconciled` 遇未决参与者恢复结果或缺失已登记参与者即 fail closed；`AuthorityVerified` 失败（D 围栏/I `PermissionEpoch` 推进或检出残留已遗忘条目）则 fail closed 保持隔离并回环至 `ForgetReplayed`；任何缺失或损坏的 `COMMIT` 决策、Witness seal、`READY` 记录、五个域中任一缺失或失配的 release 回执，或失败/过期的最终 Barrier CAS，均使全局准入 Barrier 保持 `DENY` 并阻断进入 `Active`。 |
 | 迟到 Applied ACK | 迟到 ACK 不得覆盖更新的 Fence 或恢复陈旧 Target | G/H 拒绝对当前状态应用陈旧 Target Version；只保留为历史证据 | 记录迟到证据；不得复活或回滚 Head |
 | Backup / 外部副本 | 清单/ACK 要求由 I 定义；D 记录发现的 Target/Ref | I 和指定 Owner 执行 Retention、Backup 和外部接收方策略 | D 不得声称物理删除；全局完成仍由 I 拥有 |
 | 并发 Canonical Write | Fence 与写入 Gate 必须针对相同 Target Lineage 串行化 | D 在 Canonical Transaction Commit 时检查最新 Fence | 拒绝/隔离写入；不得出现 Fence 后可见派生物 |
@@ -192,6 +251,28 @@ ForgetOperation 状态不是 Memory Lifecycle。D 的 Operation 阶段包括 Req
 10. 重复 Forget Request 返回相同 Operation；相同 Idempotency Key 配不同 Target Digest 时冲突。
 11. 迟到的未登记派生物使既有 Proof 失效并重新打开协调；不得静默成功。
 12. Proof 不包含已遗忘明文，也不声称 Backup/Provider 已物理擦除。
+13. **离线适配器活性逃生、`PermissionEpoch` 严格推进与 `excepted` 单调保持**：
+    - 构造已登记适配器持续不可达超过策略超时的场景，验证 I 吊销其活跃凭据/租约集合并严格推进 `revocation_permission_epoch > prior_i_permission_epoch`，且签发的例外记录包含全部必选语义要素（目标适配器标识、已吊销凭据/租约集合、吊销后 `PermissionEpoch`、遗忘操作标识与 `ForgetFenceGeneration`、残余风险及复审/重连条件）。
+    - 验证 D 从 `discovered`、`suppression_requested`、`suppression_confirmed`、`failed` 或 `unknown` 单调转为 `excepted`，同一 `fence_generation` 下后续失败重试既不回退 `excepted` 也不清空残余例外引用，且 H 拒绝 `epoch < revocation_permission_epoch` 请求并将迟到 `Applied` ACK 仅归档为历史证据。
+14. **重连 Fence-out 与 `ForgetFenceCursor` 推进下的 TOCTOU 闭合**：
+    - 构造曾转为 `excepted` 的适配器使用新 I 凭据重认证的场景，验证 H 保持入口隔离并阻止复用陈旧本地受管区缓存、Snapshot 或 Delta。
+    - 在其 Reconciliation Attestation 完成校验前推进 D 的 `ForgetFenceCursor`，验证 I/D 权威校验拒绝落后代次、保持隔离并强制重新对账；仅当提交不落后于当前权威 `ForgetFenceCursor` 的证明并通过 I/D 校验后，H 方可解除隔离并向 D 与 I 追加重连闭环审计记录。
+15. **闭世界多存储清理 Barrier 与未登记存储域拒绝**：
+    - 验证仅主规范存储记录 `cleanup_confirmed`、而任一其他已登记必需存储域（派生全文/向量检索投影、事件/审计历史存储、上下文版本与交付状态存储或已登记交付适配器）尚未具备 `cleanup_confirmed` 或合法 I 审批 `excepted` 引用时，D 侧多存储清理 Barrier 不得达成。
+    - 验证未登记存储域上报被拒绝、同一 `fence_generation` 下重试不回退 `cleanup_confirmed` 与 `excepted`，且全局遗忘完成仍由 I 策略最终裁定。
+16. **`RESTORE_FENCED` 五阶段恢复、`AuthorityVerified` 回环与崩溃续跑参与者重验**：
+    - 验证恢复流程依据 `10-storage-consistency` 在任何目标存储域变更或激活前进入持久化 `RestoreFenced` 隔离（由 H 对所有正常读、写与发布 fail closed），拒绝未协调的单库或部分域激活，在 `ParticipantsReconciled` 阶段遇未决参与者恢复结果或缺失已登记参与者时 fail closed，并在 `ForgetReplayed` 阶段幂等重放全部权威 `Memory` 与 `Version` 遗忘围栏。
+    - 在 `AuthorityVerified` 阶段注入并发 D 围栏代次或 I `PermissionEpoch` 推进（或残留已遗忘条目），验证恢复 fail closed 并回环至 `ForgetReplayed` 而不进入 `Active`（受控激活）；在每个非 `Active` 阶段注入崩溃，验证续跑幂等且推进至 `Active`（受控激活）前重新校验全部已登记必需存储域参与者到齐。
+17. **负向 `PermissionEpoch` 绑定与撤销高水位连续性校验**：
+    - 注入不同 `issuer`、不同 `policy domain` 或不同授权范围（authorization scope）间的 `PermissionEpoch` 数值比较，验证该比较被 fail-closed 拒绝，不得确立撤销完成或授权恢复交付。
+    - 注入仅有数值推进而无权威撤销事件序列证据的场景，以及在绑定 `(issuer, policy domain, authorization scope)` 下注入撤销事件缺失/不完整、序列缺口或非连续/不足应用高水位，验证每种场景均 fail-closed 并阻断交付恢复。
+18. **负向 `ForgetFenceCursor` 身份失配与跨 Scope 比较拒绝**：
+    - 提交包含失配 `fence_scope_key`、失配 `target_set_digest`、缺失游标字段、无法验证绑定，或来自不同 `fence_scope_key` 的相等/更高 `fence_generation` 的重连 Reconciliation Attestation，验证 I/D 权威校验 fail-closed 拒绝，H 保持入口隔离且不产生重连闭环审计记录。
+19. **负向跨 Scope 多存储清理 Barrier 与参与者集合变更拒绝**：
+    - 提交来自其他 `fence_scope_key` 或绑定不同 `target_set_digest` 的相等/更高 `fence_generation` `cleanup_confirmed` 证明，验证 D 拒绝该上报且目标 scope 的多存储清理 Barrier 保持未达成。
+    - 在重试或恢复期间尝试从准入冻结的参与者集合中剔除或篡改任一已登记 D1–D5 参与者或已登记 D5 交付适配器，或提交缺失有效身份/操作绑定的完成证据，验证 Barrier fail-closed 阻断完成上报。
+20. **负向 `RESTORE_FENCED` 存储门禁故障保持 `DENY` 校验**：
+    - 在恢复流程中分别注入五类存储层门禁故障：(a) 第 4 阶段 `COMMIT` 决策缺失或未持久化，(b) Witness seal 缺失或无效，(c) 第 5 阶段 durable `READY` 缺失或回读校验失败，(d) 五个域的 gate release 回执缺失任一或操作绑定失配，以及 (e) 最终全局准入 Barrier CAS 失败或过期。验证在每类故障下全局准入 Barrier 均严格保持 `DENY`、可见性不得开启，且恢复保持围栏隔离（fail-closed）。
 
 **验收状态：** 语义已定义；实现一致性、I 策略批准和 E/F/G/H 执行证据仍为 OPEN。本文不代表 INT-P0-03 已在全局关闭。
 
