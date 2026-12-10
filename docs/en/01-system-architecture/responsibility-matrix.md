@@ -4,7 +4,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -41,7 +41,7 @@ document_metadata:
 - Document ID: SYS-RESP-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/responsibility-matrix.md)
-- Source revision: aad03220d6c553f9547ca3308d97a9562ac7c78f
+- Source revision: 32452c8483991e833468d794605eae083863f113
 - Chinese counterpart: [子系统职责矩阵](../../zh-CN/01-system-architecture/responsibility-matrix.md)
 - Status: DECIDED ownership baseline; detailed boundary questions remain OPEN where stated
 
