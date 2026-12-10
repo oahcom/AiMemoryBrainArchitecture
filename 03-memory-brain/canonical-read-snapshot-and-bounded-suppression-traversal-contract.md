@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Logical-cursor canonical read snapshot lease (no physical journal/MVCC pinning), safety-over-stability fence-advance abort, and two-phase batched suppression traversal cursor"
     canonical_scope_id: "memory-brain/canonical-read-snapshot-bounded-suppression-traversal"
     canonical_scope_keywords:
@@ -63,7 +63,7 @@ document_metadata:
 - **Safety Strictly Overrides Snapshot Stability**:
   - `observed_forget_fence_gen > handle.forget_fence_gen` MUST abort with `ERR_SNAP_FENCE_ADVANCE_ABORT` (`I-20`).
   - Advancing `permission_epoch` MUST abort with `ERR_SNAP_PERM_EPOCH_REVOKED` (`I-13`).
-  - Lease expiry or GC'd history MUST return `ERR_SNAP_EXPIRED_REACQUIRE` and MUST NEVER silently degrade to `READ COMMITTED`.
+  - Lease expiry or GC'd history MUST return `ERR_SNAP_EXPIRED_REACQUIRE` and MUST NOT silently degrade to `READ COMMITTED`.
 
 ## 3. `BoundedSuppressionGraphTraversalCursorV1` & 10 Error Codes (`I-16`, `I-20`, `I-22`)
 

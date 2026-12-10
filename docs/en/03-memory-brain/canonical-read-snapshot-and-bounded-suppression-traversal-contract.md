@@ -50,14 +50,14 @@ document_metadata:
 # Canonical Read Snapshot Lease, Fence-Advance Abort, and Bounded Suppression Traversal Contract (`SR23-05`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
-- Source revision: 886729df5c52e411d391f23153fee48a1c90fd09
+- Source revision: 2c185b2c2cf503ad1b24759d8c5a3b16b9c02d02
 - Chinese counterpart: [权威读快照租约、围栏前进中止与有界抑制传播图遍历契约](../../zh-CN/03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3604` / `SR23-05`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
 ## 1. Logical Snapshot Lease & Fence-Advance Abort
 
 - `CanonicalReadSnapshotHandleV1` binds `(snapshot_id, tenant_id, workspace_id, snapshot_commit_cursor, forget_fence_gen, permission_epoch, max_snapshot_lease_ms: 5000/30000 [TO_VALIDATE], handle_mac)` under No-Renewal Policy (expired handles MUST be re-acquired) and `LOGICAL_CURSOR_ONLY` (no physical journal/MVCC pinning).
-- `SnapshotFenceRevalidationAndExpiryContractV1` enforces per-hop revalidation (`max_read_hops: 8 [TO_VALIDATE]`): advancing `forget_fence_gen` MUST abort (`ERR_SNAP_FENCE_ADVANCE_ABORT`), advancing `permission_epoch` MUST abort (`ERR_SNAP_PERM_EPOCH_REVOKED`), and expiry MUST return `ERR_SNAP_EXPIRED_REACQUIRE` and MUST NEVER silently degrade to `READ COMMITTED`.
+- `SnapshotFenceRevalidationAndExpiryContractV1` enforces per-hop revalidation (`max_read_hops: 8 [TO_VALIDATE]`): advancing `forget_fence_gen` MUST abort (`ERR_SNAP_FENCE_ADVANCE_ABORT`), advancing `permission_epoch` MUST abort (`ERR_SNAP_PERM_EPOCH_REVOKED`), and expiry MUST return `ERR_SNAP_EXPIRED_REACQUIRE` and MUST NOT silently degrade to `READ COMMITTED`.
 
 ## 2. Two-Phase Bounded Suppression Cursor & Gates (`GATE-SR23-05-01`..`06`)
 
