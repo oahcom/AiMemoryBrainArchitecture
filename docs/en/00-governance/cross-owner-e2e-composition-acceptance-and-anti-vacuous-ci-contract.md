@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - Source: [Canonical root contract](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- Source revision: e4b293c06e239753e962aef1a76ba34968e968ba
+- Source revision: 9c0defe3e5d7323c80772674a331bd2af9e78384
 - Chinese counterpart: [跨 Owner E2E 组合验收包、防 CI 空过证明与分阶段晋升状态机契约](../../zh-CN/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch contract for Issue `#3633` / `PG6-05`; binds `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
@@ -102,12 +102,26 @@ The bundle is the immutable, commit-pinned envelope for cross-owner acceptance. 
 | `signoffs` | object with `producer_owners`, `consumer_owners`, `governance_arbiter` | Three distinct acceptance functions; see Section 1.2. |
 | `issue_close_guard` | object `{issue, all_linked_items_verified, stale_evidence_count}` | For `#1212`, closure is permitted only when all linked items are `VERIFIED` and stale evidence count is exactly zero. |
 
-### 1.2 Three-party sign-off and identity rules
+### 1.2 Three-party sign-off schema (`SignoffRecordV1`) and identity rules
 
-- `producer_owners` and `consumer_owners` are explicit, non-empty arrays of canonical owner identities. Every identity MUST be one of `Owner A` through `Owner I`; aliases, free-form names, unknown owners, and `ABSTAIN` are forbidden.
-- Producer and consumer sets MUST be disjoint. A party MUST NOT self-certify the same deliverable as both producer and consumer. The consumer MUST independently verify the producer's submitted evidence and exact artifact identity.
-- `governance_arbiter` MUST be exactly `Owner A`. It is a third function, not a substitute for producer or consumer acknowledgement. The arbiter verifies role separation, invariant bindings, commit/tree/blob pins, and all fail-closed predicates.
-- A sign-off record MUST identify owner, role, decision, timestamp, `target_commit_sha`, `git_tree_digest_sha256`, and the digest of `affected_spec_blobs`. A signature over a different digest is not transferable.
+- `signoffs.producer_owners` and `signoffs.consumer_owners` MUST be non-empty arrays of `SignoffRecordV1` objects; `signoffs.governance_arbiter` MUST be a single `SignoffRecordV1` object whose `owner_role` is `Owner A` and `signoff_role` is `governance_arbiter`.
+- **Strict Three-Way Disjointness**: Every `owner_role` MUST belong to `Owner A`..`Owner I` (aliases, free-form names, unknown owners, and `ABSTAIN` are forbidden). The three functions MUST be pairwise disjoint: `producer_owners ∩ consumer_owners = ∅`, `Owner A ∉ producer_owners`, and `Owner A ∉ consumer_owners`. Any role overlap — including `Owner A` appearing in either `producer_owners` or `consumer_owners` — fails closed with `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF`.
+- **Machine-Verifiable `SignoffRecordV1` Schema**:
+
+| Field | Type / constraint | Normative meaning |
+|---|---|---|
+| `owner_role` | enum `Owner A`..`Owner I` | Canonical accountable owner; `governance_arbiter` MUST be `Owner A` and MUST NOT appear in producer/consumer sets. |
+| `signoff_role` | enum `producer \| consumer \| governance_arbiter` | Must match the container slot in `signoffs`. |
+| `decision` | enum `ACCEPT \| REJECT` | `ABSTAIN` is forbidden (`ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`); `REJECT` transitions to `BLOCKED`. |
+| `signed_at_utc` | RFC 3339 UTC timestamp | Trusted signing timestamp; malformed, missing, or future time fails closed. |
+| `target_commit_sha` | `^[0-9a-f]{40}$` | Must exactly match bundle `target_commit_sha`. |
+| `git_tree_digest_sha256` | `^[0-9a-f]{64}$` | Must exactly match bundle `git_tree_digest_sha256`. |
+| `affected_spec_blobs_digest_sha256` | `^[0-9a-f]{64}$` | SHA-256 over canonical path-sorted `affected_spec_blobs`; non-transferable across edits. |
+| `signer_identity` | non-empty principal/key URI | Trusted cryptographic key or verified identity mapped to `owner_role` in the governance trust root. |
+| `signature_alg` | enum `Ed25519 \| ECDSA-P256 \| DSSE-v1` | Approved asymmetric signature algorithm; `none` or unsigned records fail closed. |
+| `signature_value` | non-empty detached signature (base64url/DSSE) | Verifies over canonical serialization of `(bundle_id, owner_role, signoff_role, decision, signed_at_utc, target_commit_sha, git_tree_digest_sha256, affected_spec_blobs_digest_sha256)`. |
+
+- **Signature Verification (Fail-Closed)**: A verifier MUST validate `signer_identity` against the trusted owner-key mapping, verify `signature_value` over the exact canonical signing payload, and confirm all commit/tree/blob digests match the active bundle. Untrusted keys, invalid signatures, or digest mismatches fail closed (`ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`).
 - Missing, duplicated, conflicting, revoked, expired, or unsigned sign-offs block graduation. No quorum, silence, `ABSTAIN`, or a producer-only declaration can be interpreted as acceptance.
 
 ### 1.3 Issue-close guard
@@ -118,13 +132,17 @@ The bundle is the immutable, commit-pinned envelope for cross-owner acceptance. 
 
 ### 2.1 Attestation envelope and field schema
 
-The proof MUST use the SLSA Verification Summary Attestation (VSA) v1 / in-toto Attestation Statement v1 data shape: a versioned statement with explicit subjects, predicate type, predicate, and verifiable provenance. The envelope is not satisfied by a screenshot, job URL, workflow conclusion string, test plan, or specification-only artifact. Its subject MUST identify the exact `target_commit_sha` and corresponding repository tree; predicate data MUST be bound to the same bundle.
+The proof MUST be wrapped in a signed in-toto Attestation Statement v1 (`_type = "https://in-toto.io/Statement/v1"`, `subject[{name, digest}]`, `predicateType`, `predicate`) paired with SLSA Verification Summary Attestation (VSA) v1 fields (`verifier.id`, `timeVerified`, `resourceUri`, `policy{uri, digest}`, `verificationResult`, `verifiedLevels`). The envelope is not satisfied by a screenshot, bare job URL, workflow conclusion string, test plan, or specification-only artifact. Booleans MUST be backed by verifiable execution and canary evidence digests signed by a trusted independent verifier.
 
 | Field | Type / constraint | Normative meaning |
 |---|---|---|
 | `proof_version` | string; exactly `AntiVacuousCiProofPredicateV1` | Predicate schema discriminator. |
 | `attestation_format` | SLSA VSA v1 + in-toto Statement v1 | Machine-verifiable statement and predicate provenance. |
 | `subject_commit_sha` | `^[0-9a-f]{40}$` | Must equal bundle `target_commit_sha`; mismatch is stale. |
+| `ci_run_id` / `ci_run_attempt` | non-empty run ID + integer `>= 1` | Immutable CI execution identity and attempt number bound to `subject_commit_sha`. |
+| `verifier_id` | non-empty trusted verifier URI | Independent VSA verifier identity trusted by the consumer policy; untrusted or self-asserted verifiers fail closed. |
+| `policy_uri` / `policy_digest_sha256` | URI + `^[0-9a-f]{64}$` | Pinned verification policy URI and SHA-256 digest used to evaluate `verificationResult = "PASSED"`. |
+| `test_execution_log_digest_sha256` | `^[0-9a-f]{64}$` | SHA-256 digest of the raw test-runner transcript backing `executed_test_count`, `skipped_test_count`, and vector quotas. |
 | `fresh_execution_attestation` | boolean; MUST be `true` | Proves a new execution for this subject, not a copied report. |
 | `cache_replay_detected` | boolean; MUST be `false` | Any replay used as the sole proof invalidates the run. |
 | `path_filter_bypass_detected` | boolean; MUST be `false` | Required suites must not be skipped by path or conditional filters. |
@@ -136,6 +154,8 @@ The proof MUST use the SLSA Verification Summary Attestation (VSA) v1 / in-toto 
 | `min_crash_vector_quota` | integer; `2` `[TO_VALIDATE]` | Proposed minimum crash-vector quota; calibration required under `I-22`. |
 | `canary_defect_injected` | boolean; MUST be `true` | A known controlled defect was deliberately injected into the validation path. |
 | `canary_detected` | boolean; MUST be `true` | The required gate detected and rejected the injected defect. |
+| `canary_defect_id` / `canary_defect_patch_digest_sha256` | non-empty ID + `^[0-9a-f]{64}$` | Unique identifier and patch SHA-256 of the injected canary defect; prevents unverified boolean self-claims. |
+| `canary_run_id` / `canary_detection_log_digest_sha256` | non-empty run ID + `^[0-9a-f]{64}$` | Isolated canary CI run identity and failure-transcript SHA-256 proving the gate observed and rejected the defect. |
 | `evidence_generated_at_utc` | RFC 3339 UTC timestamp | Trusted generation time; malformed, future, or unverifiable time fails closed. |
 | `max_evidence_age_hours` | integer; `72` `[TO_VALIDATE]` | Proposed maximum evidence age, measured at verification time. |
 
@@ -159,7 +179,7 @@ The normal path is strictly linear: `OPEN -> SPEC_READY -> EVIDENCE_SUBMITTED ->
 | `SPEC_READY` | `EVIDENCE_SUBMITTED` | Complete fresh `AntiVacuousCiProofPredicateV1` is attached and pinned to the target commit/tree. |
 | `EVIDENCE_SUBMITTED` | `PRODUCER_SIGNED` | Every producer owner signs the exact evidence and pins; no self-assignment as consumer. |
 | `PRODUCER_SIGNED` | `CONSUMER_SIGNED` | Disjoint consumer owner(s) independently validate all predicates and sign the same pins. |
-| `CONSUMER_SIGNED` | `VERIFIED` | Owner A arbitrates role separation, invariant closure, issue-close guard, freshness, and unchanged commit/tree/blob pins. |
+| `CONSUMER_SIGNED` | `VERIFIED` | Owner A (disjoint from both `producer_owners` and `consumer_owners`) arbitrates 3-way role separation, cryptographic sign-offs, invariant closure, issue-close guard, freshness, and unchanged commit/tree/blob pins. |
 | Any nonterminal state | `BLOCKED` | A required artifact is missing, a predicate fails, ownership conflicts, or an explicit review hold exists. |
 | `VERIFIED` or any signed/evidence-submitted state | `INVALIDATED_ON_DRIFT` | Commit SHA, tree digest, any affected spec blob, or evidence freshness changes/expires. |
 | `BLOCKED` | prior valid stage | Only after the blocking cause is corrected and all guards for the re-entered stage are rerun. |
@@ -192,7 +212,7 @@ A change to `target_commit_sha`, `git_tree_digest_sha256`, any `affected_spec_bl
 | `GATE-PG6-05-01` | Attempt `VERIFIED` using only specification documents and no valid proof object. | `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE`; state cannot become `VERIFIED`. |
 | `GATE-PG6-05-02` | Inject zero executed tests, cache replay, or path-filter bypass. | Zero tests yields `ERR_ACCEPT_E2E_VACUOUS_ZERO_TESTS`; replay/bypass yields `ERR_ACCEPT_E2E_CACHE_REPLAY_FORBIDDEN`; no green acceptance. |
 | `GATE-PG6-05-03` | Submit negative/crash counts below quota, or inject a canary defect that the gate does not catch. | `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA` and/or `ERR_ACCEPT_E2E_CANARY_UNCAUGHT`; proof rejected. |
-| `GATE-PG6-05-04` | Omit consumer or arbiter sign-off, overlap producer/consumer, use `ABSTAIN`, unknown owner, or `I-25`. | `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` and/or `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`; no graduation. |
+| `GATE-PG6-05-04` | Omit consumer or arbiter sign-off, overlap producer/consumer, place `Owner A` inside `producer_owners` or `consumer_owners`, supply an invalid/untrusted `SignoffRecordV1` signature, or use `ABSTAIN`, unknown owner, or `I-25`. | `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` and/or `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`; no graduation. |
 | `GATE-PG6-05-05` | Change commit/tree/blob after signing, let evidence expire, or close `#1212` with an unverified item. | `INVALIDATED_ON_DRIFT` and `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`; premature close yields `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE`. |
 | `GATE-PG6-05-06` | Break EN/zh-CN parity, omit a required invariant, or remove a `[TO_VALIDATE]` marker before calibration. | Bilingual/owner/invariant checks fail; every uncalibrated threshold remains visibly registered under `I-22`. |
 
@@ -209,7 +229,7 @@ A threshold becomes authoritative only after explicit calibration/approval is re
 
 ## 6. First-party external standards references
 
-- [SLSA Verification Summary Attestation (VSA) v1](https://slsa.dev/verification_summary/v1)
+- [SLSA Verification Summary Attestation (VSA) v1](https://slsa.dev/verification_summary/v1) (stable VSA predicate URI used with SLSA v1.1/v1.2 verification workflows)
 - [SLSA v1.2 Source Requirements](https://slsa.dev/spec/v1.2/source-requirements)
 - [in-toto Specification](https://github.com/in-toto/docs/blob/master/in-toto-spec.md)
 - [in-toto Attestation Statement v1](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md)

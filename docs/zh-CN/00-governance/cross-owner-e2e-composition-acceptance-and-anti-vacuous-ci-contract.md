@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - 源规范：[根级完整规范文档](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- 源文件版本：e4b293c06e239753e962aef1a76ba34968e968ba
+- 源文件版本：9c0defe3e5d7323c80772674a331bd2af9e78384
 - 英文对应：[Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract](../../en/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3633` / `PG6-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 
@@ -102,12 +102,26 @@ document_metadata:
 | `signoffs` | 含 `producer_owners`、`consumer_owners`、`governance_arbiter` 的对象 | 三种独立验收职能；见第 1.2 节。 |
 | `issue_close_guard` | `{issue, all_linked_items_verified, stale_evidence_count}` 对象 | 对 `#1212`，仅当所有关联条目均为 `VERIFIED` 且陈旧证据数严格为零时允许关闭。 |
 
-### 1.2 三方签收与身份规则
+### 1.2 三方签收记录 Schema（`SignoffRecordV1`）与身份规则
 
-- `producer_owners` 与 `consumer_owners` 必须是明确、非空的规范 Owner 身份数组。每个身份仅允许 `Owner A` 至 `Owner I`；别名、自由文本姓名、未知 Owner 和 `ABSTAIN` 均禁止。
-- 生产方与消费方集合必须互斥。任何一方不得对同一交付物同时自任生产方和消费方。消费方必须独立验证生产方提交的证据及精确制品身份。
-- `governance_arbiter` 必须精确为 `Owner A`。仲裁是第三种职能，不能替代生产方或消费方确认；仲裁方验证角色分离、不变量绑定、commit/tree/blob 固定值及所有 Fail-Closed 谓词。
-- 每条签收必须记录 Owner、角色、决定、时间戳、`target_commit_sha`、`git_tree_digest_sha256` 及 `affected_spec_blobs` 摘要。对不同摘要的签名不可转用。
+- `signoffs.producer_owners` 与 `signoffs.consumer_owners` 必须为非空 `SignoffRecordV1` 对象数组；`signoffs.governance_arbiter` 必须为单个 `SignoffRecordV1` 对象，且其 `owner_role` 为 `Owner A`、`signoff_role` 为 `governance_arbiter`。
+- **严格三方两两互斥**：每个 `owner_role` 仅允许 `Owner A` 至 `Owner I`（禁止别名、自由文本姓名、未知 Owner 和 `ABSTAIN`）。三种职能必须两两互斥：`producer_owners ∩ consumer_owners = ∅`、`Owner A ∉ producer_owners` 且 `Owner A ∉ consumer_owners`。任何角色重叠（含 `Owner A` 兼任生产方或消费方）均以 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` 失败关闭。
+- **可机器验证的 `SignoffRecordV1` Schema**：
+
+| 字段 | 类型 / 约束 | 规范含义 |
+|---|---|---|
+| `owner_role` | 枚举 `Owner A`..`Owner I` | 规范责任 Owner；`governance_arbiter` 必须为 `Owner A` 且严禁出现在生产/消费集合中。 |
+| `signoff_role` | 枚举 `producer \| consumer \| governance_arbiter` | 必须与 `signoffs` 中的所属槽位一致。 |
+| `decision` | 枚举 `ACCEPT \| REJECT` | 严禁 `ABSTAIN`（`ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`）；`REJECT` 触发 `BLOCKED`。 |
+| `signed_at_utc` | RFC 3339 UTC 时间戳 | 可信签收时间；格式错误、缺失或未来时间均失败关闭。 |
+| `target_commit_sha` | `^[0-9a-f]{40}$` | 必须与 Bundle 的 `target_commit_sha` 精确一致。 |
+| `git_tree_digest_sha256` | `^[0-9a-f]{64}$` | 必须与 Bundle 的 `git_tree_digest_sha256` 精确一致。 |
+| `affected_spec_blobs_digest_sha256` | `^[0-9a-f]{64}$` | 对按路径规范排序后的 `affected_spec_blobs` 计算的 SHA-256；不可跨修改转用。 |
+| `signer_identity` | 非空主体/密钥 URI | 在治理信任根中绑定至对应 `owner_role` 的可信密码学密钥或已验证身份。 |
+| `signature_alg` | 枚举 `Ed25519 \| ECDSA-P256 \| DSSE-v1` | 已批准的非对称签名算法；`none` 或未签名记录失败关闭。 |
+| `signature_value` | 非空分离签名（base64url/DSSE） | 覆盖 `(bundle_id, owner_role, signoff_role, decision, signed_at_utc, target_commit_sha, git_tree_digest_sha256, affected_spec_blobs_digest_sha256)` 规范序列化载荷的签名验证。 |
+
+- **签名验真（Fail-Closed）**：验证器必须依据治理信任根校验 `signer_identity` 与 `owner_role` 的绑定，对精确规范化载荷校验 `signature_value`，并核对所有 commit/tree/blob 摘要与当前 Bundle 一致。不可信密钥、无效签名或摘要失配均失败关闭（`ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`）。
 - 缺失、重复、冲突、撤销、过期或未签名的签收均阻断晋升。不得把法定人数、沉默、`ABSTAIN` 或生产方单方声明解释为验收。
 
 ### 1.3 Issue 关闭守卫
@@ -118,13 +132,17 @@ document_metadata:
 
 ### 2.1 证明封套与字段级 Schema
 
-证明必须采用 SLSA Verification Summary Attestation（VSA）v1 / in-toto Attestation Statement v1 数据形态：包含版本化 statement、显式 subjects、predicate type、predicate 及可验证来源。截图、Job URL、workflow 结论字符串、测试计划或仅有规范文件均不满足要求。subject 必须标识精确 `target_commit_sha` 及对应仓库 tree；predicate 必须绑定同一 Bundle。
+证明必须封装在带签名的 in-toto Attestation Statement v1（`_type = "https://in-toto.io/Statement/v1"`、`subject[{name, digest}]`、`predicateType`、`predicate`）中，并配对 SLSA Verification Summary Attestation（VSA）v1 必填字段（`verifier.id`、`timeVerified`、`resourceUri`、`policy{uri, digest}`、`verificationResult`、`verifiedLevels`）。截图、裸 Job URL、workflow 结论字符串、测试计划或仅有规范文件均不满足要求。所有布尔字段必须绑定可信独立验证者签名的真实执行与金丝雀证据摘要。
 
 | 字段 | 类型 / 约束 | 规范含义 |
 |---|---|---|
 | `proof_version` | 字符串；必须为 `AntiVacuousCiProofPredicateV1` | Predicate Schema 标识。 |
 | `attestation_format` | SLSA VSA v1 + in-toto Statement v1 | 可机器验证的 Statement 与 Predicate 来源。 |
 | `subject_commit_sha` | `^[0-9a-f]{40}$` | 必须等于 Bundle 的 `target_commit_sha`；不匹配即陈旧。 |
+| `ci_run_id` / `ci_run_attempt` | 非空运行 ID + 整数 `>= 1` | 绑定至 `subject_commit_sha` 的不可变 CI 运行身份与尝试次序。 |
+| `verifier_id` | 非空可信验证者 URI | 消费方策略信任的独立 VSA 验证者身份；不可信或自声明验证者失败关闭。 |
+| `policy_uri` / `policy_digest_sha256` | URI + `^[0-9a-f]{64}$` | 用于求值 `verificationResult = "PASSED"` 的固定验证策略 URI 与 SHA-256 摘要。 |
+| `test_execution_log_digest_sha256` | `^[0-9a-f]{64}$` | 支撑 `executed_test_count`、`skipped_test_count` 及向量配额的原始测试日志 SHA-256 摘要。 |
 | `fresh_execution_attestation` | 布尔值；必须为 `true` | 证明针对该 subject 的新执行，而非复制报告。 |
 | `cache_replay_detected` | 布尔值；必须为 `false` | 任何作为唯一证明的回放均使本次运行无效。 |
 | `path_filter_bypass_detected` | 布尔值；必须为 `false` | 必需测试套件不得被路径或条件过滤跳过。 |
@@ -136,6 +154,8 @@ document_metadata:
 | `min_crash_vector_quota` | 整数；`2` `[TO_VALIDATE]` | 候选崩溃向量下限；必须依 `I-22` 校准。 |
 | `canary_defect_injected` | 布尔值；必须为 `true` | 在验证路径中刻意注入已知且受控的缺陷。 |
 | `canary_detected` | 布尔值；必须为 `true` | 必需门禁实际检测并拒绝注入缺陷。 |
+| `canary_defect_id` / `canary_defect_patch_digest_sha256` | 非空 ID + `^[0-9a-f]{64}$` | 被注入金丝雀缺陷的唯一标识与补丁 SHA-256，防止未经验证的布尔自声明。 |
+| `canary_run_id` / `canary_detection_log_digest_sha256` | 非空运行 ID + `^[0-9a-f]{64}$` | 隔离金丝雀 CI 运行身份与检出失败日志 SHA-256，证明门禁实际捕获并拒绝该缺陷。 |
 | `evidence_generated_at_utc` | RFC 3339 UTC 时间戳 | 可信生成时间；格式错误、未来时间或无法验证均失败。 |
 | `max_evidence_age_hours` | 整数；`72` `[TO_VALIDATE]` | 候选证据最大时效，以验证时刻计算。 |
 
@@ -159,7 +179,7 @@ document_metadata:
 | `SPEC_READY` | `EVIDENCE_SUBMITTED` | 附加完整、新鲜的 `AntiVacuousCiProofPredicateV1`，并固定到目标 commit/tree。 |
 | `EVIDENCE_SUBMITTED` | `PRODUCER_SIGNED` | 每位生产方 Owner 对精确证据及固定值签名；不得兼任消费方自签。 |
 | `PRODUCER_SIGNED` | `CONSUMER_SIGNED` | 互斥的消费方 Owner 独立验证所有谓词，并对相同固定值签名。 |
-| `CONSUMER_SIGNED` | `VERIFIED` | Owner A 仲裁角色分离、不变量闭环、Issue 关闭守卫、新鲜度及 commit/tree/blob 未变化。 |
+| `CONSUMER_SIGNED` | `VERIFIED` | Owner A（与 `producer_owners`、`consumer_owners` 均严格互斥）仲裁三方角色分离、密码学签收、不变量闭环、Issue 关闭守卫、新鲜度及 commit/tree/blob 未变化。 |
 | 任意非终态 | `BLOCKED` | 必需制品缺失、谓词失败、Owner 冲突或存在明确审查挂起。 |
 | `VERIFIED` 或任意已签收/已提交证据状态 | `INVALIDATED_ON_DRIFT` | Commit SHA、tree digest、任一受影响规范 blob 或证据时效发生变化/过期。 |
 | `BLOCKED` | 先前有效阶段 | 仅在阻断原因修复且重新执行重入阶段的全部守卫后允许。 |
@@ -192,7 +212,7 @@ document_metadata:
 | `GATE-PG6-05-01` | 仅使用规范文档、不提供有效证明对象却尝试晋升 `VERIFIED`。 | 返回 `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE`；状态不得成为 `VERIFIED`。 |
 | `GATE-PG6-05-02` | 注入零执行测试、缓存回放或路径过滤绕过。 | 零测试触发 `ERR_ACCEPT_E2E_VACUOUS_ZERO_TESTS`；回放/绕过触发 `ERR_ACCEPT_E2E_CACHE_REPLAY_FORBIDDEN`；不得绿色验收。 |
 | `GATE-PG6-05-03` | 负向/崩溃计数低于配额，或注入的 canary 缺陷未被门禁检出。 | 触发 `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA` 和/或 `ERR_ACCEPT_E2E_CANARY_UNCAUGHT`；拒绝证明。 |
-| `GATE-PG6-05-04` | 缺少消费方或仲裁方签收、生产/消费角色重叠、使用 `ABSTAIN`、未知 Owner 或 `I-25`。 | 触发 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` 和/或 `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`；禁止晋升。 |
+| `GATE-PG6-05-04` | 缺少消费方或仲裁方签收、生产/消费角色重叠、将 `Owner A` 置于 `producer_owners` 或 `consumer_owners` 中、提供无效/不可信的 `SignoffRecordV1` 签名、或使用 `ABSTAIN`、未知 Owner 或 `I-25`。 | 触发 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` 和/或 `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`；禁止晋升。 |
 | `GATE-PG6-05-05` | 签收后修改 commit/tree/blob、证据过期，或关联项未验证即关闭 `#1212`。 | 触发 `INVALIDATED_ON_DRIFT` 与 `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`；提前关闭触发 `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE`。 |
 | `GATE-PG6-05-06` | 破坏 EN/zh-CN 对齐、遗漏必需不变量或校准前删除 `[TO_VALIDATE]`。 | 双语/Owner/不变量检查失败；所有未校准阈值必须依 `I-22` 显式登记。 |
 
@@ -209,7 +229,7 @@ document_metadata:
 
 ## 6. 一手外部标准参考
 
-- [SLSA Verification Summary Attestation (VSA) v1](https://slsa.dev/verification_summary/v1)
+- [SLSA Verification Summary Attestation (VSA) v1](https://slsa.dev/verification_summary/v1)（与 SLSA v1.1/v1.2 验证流程配合使用的稳定 VSA predicate URI）
 - [SLSA v1.2 Source Requirements](https://slsa.dev/spec/v1.2/source-requirements)
 - [in-toto Specification](https://github.com/in-toto/docs/blob/master/in-toto-spec.md)
 - [in-toto Attestation Statement v1](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md)
