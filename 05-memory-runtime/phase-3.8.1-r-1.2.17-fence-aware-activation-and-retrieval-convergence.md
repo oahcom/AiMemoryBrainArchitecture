@@ -16,11 +16,12 @@ document_metadata:
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner F/R design-stage approval 2026-12-02 (sections 3.1-3.6 & 4.1-4.4 approved; implementation unverified)"
+        - "Issue #3121 §1.3 repository-landing closure converged with 05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md (2026-12-09)"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
-      last_verified_date: "2026-12-01"
-      last_verification_note: "Owner F/R design-stage approval completed 2026-12-02 (§1.3 closure conditions and implementation remain pending/Unverified)."
+      last_verified_date: "2026-12-09"
+      last_verification_note: "§1.3 documentation-only repository-landing conditions closed under Issue #3121 on release/2026-12-09; downstream schema and runtime implementation conformance remain Unverified/NOT RUN."
     usage_status: "Active"
     modification_status: "Pending-Reapproval"
   authority:
@@ -67,7 +68,7 @@ The directory index requires a separate consistency correction: its existing des
 
 ### 1.2 Lifecycle and normative interpretation
 
-This amendment is **Under-Review / Unverified / Non-Canonical**. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; that historical record does not apply to this current version. The §1.3 closure conditions and implementation remain pending/Unverified. Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
+This amendment is **Under-Review / Unverified / Non-Canonical**. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; that historical record does not apply to this current version. The §1.3 documentation-only repository-landing conditions are satisfied on `release/2026-12-09`, while downstream schema/runtime implementation and acceptance remain Unverified / `NOT RUN`. Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** are to be interpreted as normative requirement levels:
 
@@ -114,6 +115,8 @@ The following are future downstream acceptance conditions, not repository-landin
    - `restore_reconciles_fence_before_working_set_repopulation`.
 
 These future conditions remain mandatory for their respective downstream acceptance claims, but their absence does not block repository landing of this documentation-only PR. This section does not assert that any downstream artefact, Owner approval, test, or acceptance result currently exists.
+
+**§1.3 Phase-A Documentation-Only Repository-Landing Record (Part of Issue `#3121`, `2026-12-09`):** The four `phase-3.8.1` documentation-only repository-landing conditions above are satisfied on `release/2026-12-09`: (1) EN and ZH-CN files remain semantically aligned in the same change; (2) `git diff --check` and applicable bilingual/hygiene gates (`GOV-DOC-001 structural checks`, `check_bilingual_docs.py`, `check_source_revision_pointers.py`, local `check_repository_hygiene.py`, with remote CI status tracked on PR `#3245`) pass, while pre-existing non-blocking `GOV-DOC-002 metadata checks` remain tracked separately as non-blocking legacy metadata debt; (3) exact tested commit and CI results are tracked on PR `#3245`, and runtime convergence extensions (6-state machine, bounded retry, cache anti-resurrection, deterministic Working Set total-order tie-breaker, and 10/15 Phase 1 bilingual exemption register) are converged in [`fence-aware-retrieval-and-cache-convergence-contract.md`](fence-aware-retrieval-and-cache-convergence-contract.md); and (4) `05-memory-runtime/README.md` (+ external bilingual mirrors) metadata and 10/15 exemption alignment remain explicitly decoupled (`PENDING_PHASE_B` post-`#3046`). Full Issue `#3121` closure is **NOT** claimed by this PR, and downstream schema/runtime acceptance remain `NOT RUN`.
 ## 2. Scope
 
 ### 2.1 Inherited BMCP 1.2.17 obligations and current runtime carriers
@@ -582,3 +585,4 @@ Any required fact not supplied by the applicable authority remains `NOT_SUPPLIED
 | Date | Source | Change |
 |---|---|---|
 | 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths. Current version: Under-Review; Unverified; Non-Canonical. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; it does not apply to the current version. §1.3 closure conditions and implementation remain unverified. |
+| 2026-12-09 | Issue `#3121` | Closed §1.3 documentation-only repository-landing conditions on `release/2026-12-09` and linked the runtime convergence SSOT `fence-aware-retrieval-and-cache-convergence-contract.md`. Downstream schema/runtime implementation verification remains `NOT RUN`. |
