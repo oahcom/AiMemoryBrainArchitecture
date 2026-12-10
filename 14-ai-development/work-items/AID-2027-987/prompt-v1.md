@@ -1,5 +1,5 @@
 Implement Issue #3499 (SEC17-04) on origin/release/2026-12-10 in /home/ubuntu/.worktrees/wt-issue-3499:
 1. Author standalone pure-architecture contract 09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md and 1:1 bilingual mirrors under docs/en/ and docs/zh-CN/ with compliant frontmatter, exact Source revision blob SHA, and RFC 2119 parity.
 2. Cover GlobalProducerAndRecipientInventoryRegistry (Owner I + Owner A dual-signature, deterministic set-difference reconciliation, BLOCKED_REGISTRY_INCOMPLETE), ShadowConsumerDetectionAndQuarantineRule (ERR_UNREGISTERED_FORGET_TARGET), SixOwnerForgetConformanceEvidenceMatrix (strictly Owner A-I, zero 10th Storage Owner), and GATE-SEC17-04-01..06.
-3. Claim independent 1-to-1 Work Item AID-2027-582 via scripts/ci/claim_work_item.py and add manifest.yaml, prompt-v1.md, and session-evidence.md (with ## AI-visible output). Zero changes to crates/** or 14-ai-development/work-items/INDEX.md.
+3. Claim independent 1-to-1 Work Item AID-2027-987 via scripts/ci/claim_work_item.py and add manifest.yaml, prompt-v1.md, and session-evidence.md (with ## AI-visible output). Zero changes to crates/** or 14-ai-development/work-items/INDEX.md.
 4. Pass all 4 local validators and open PR targeting release/2026-12-10 with Closes #3499 and BILINGUAL-MANIFEST: COMPLETE.
