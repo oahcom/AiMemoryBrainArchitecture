@@ -56,9 +56,9 @@ AI-assisted implementation of exact-SHA baseline exemptions in `scripts/ci/basel
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: cd4b84e4-b9af-4831-b922-15ea5efe92a4
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `RECORDED`.
 
 ## Actual AI input
 
