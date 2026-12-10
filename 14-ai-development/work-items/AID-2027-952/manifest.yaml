@@ -41,12 +41,6 @@ documentation:
     relationship: reference
   - path: docs/zh-CN/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md
     relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-952/manifest.yaml
-    relationship: evidence
-  - path: 14-ai-development/work-items/AID-2027-952/prompt-v1.md
-    relationship: reference
-  - path: 14-ai-development/work-items/AID-2027-952/session-evidence.md
-    relationship: evidence
 implementation:
   status: IMPLEMENTED
   summary: 'docs(10-storage-consistency): pure-arch StorageError taxonomy, retry budget, and audit decision contract (#3227, split 1/1 from #3258) plus 1-to-1 AID-2027-952 Work Item bundle.'

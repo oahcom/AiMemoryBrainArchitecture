@@ -50,7 +50,7 @@ document_metadata:
 
 - 状态：**Draft / Candidate**（v1.0.0-draft；拟议规范目标，合入并通过 Owner 批准前非最终 SSOT；GOV-DOC-002 元数据三元组：`decision_status: Draft`、`canonical_status: Candidate`、`normative_status: Normative`）
 - 源规范：[规范性原文](../../../10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md)
-- 源版本：fcda8e9c7516e4c4eb5891dd5a7cf391c97015a8
+- 源版本：ba502c50504ab5c2ca40969fb43807f6708d3f29
 - 范围：Issue `#3227`（替代 `#3135`；源自 PR `#3258` 原子拆包 1/1）纯架构契约，锚定 `origin/release/2026-12-10`；Fail-Closed 语义对齐 A1（`#3220`）、A2（`#3221`）、A3（`#3223`）与 `#3226`。具体存储引擎实现归属外部实现仓。
 
 ## 1. 错误折叠边界与纯架构范围
@@ -73,8 +73,10 @@ document_metadata:
 1. **零重试与不可抑制审计类别**：`Integrity`、`Security` 与 `Invariant` MUST 强制 `retry_budget = 0`，并在 Fail-Closed 返回前 MUST 输出不可抑制审计事件（`unsuppressible_audit = true`）。
 2. **Conflict 协调**：`Conflict` MUST NOT 执行盲目原地重试；调用方 MUST 针对最新权威状态执行全新 `re-read` 与 `reconcile`。
 3. **Transient 在线层（前台路径）与显式基线收紧**：前台重试 MUST 冻结 `max_attempts = 3`（1 次初始尝试加至多 2 次重试）、`initial_delay = 50ms`、`2x` 指数退避、`max_delay = 250ms`（`±20%` 抖动）与端到端 `total_budget = 1000ms`（含单次锁等待）。单次尝试锁等待超时 MUST 钳制为 `min(250ms, remaining_budget)` 作为单次重试切片，确保单次 `5000ms` 等待永不突破 `1000ms` 上限。相对于 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`（§3.3）中的 `5s` 基线，本 `1000ms` 总预算是显式声明的前台收紧，严格限定于在线交互路径（作为 `Draft / Candidate` 目标待 Owner 批准，非静默替换）。预算耗尽时，存储 MUST 返回带结构化诊断的非自愈错误，关键路径 MUST Fail-Closed 中止。写与状态迁移操作在任何重试前还 MUST 满足第 3.5 节。
-4. **Transient 后台层（维护与持久性日志检查点路径）与 `5s` 基线对齐**：离线/恢复持久性日志检查点/截断（`#3226`）与 `ForgetT2RetryPolicy` MUST 共享统一隔离后台重试基线：`max_attempts = 5`、`initial_delay = 100ms`、`2x` 指数退避、`max_delay = 1000ms`、`±20%` 抖动、硬墙钟上限 `total_wall_clock_cap = 5000ms`（含退避等待与存储执行耗时），且单次尝试锁等待超时 `<= min(250ms, remaining_budget)`（其中 `remaining_budget` 为后台层 `5000ms` 剩余预算）。这在保持 `five-domain-physical-consistency-and-lock-order.md`（§3.3）`5s` 争用总上限的同时将其拆分为有界单次切片。后台层预算 MUST NOT 与在线层 `1000ms` 预算混用。当重试耗尽，或持久性日志检查点/截断仍报告繁忙争用、未完成检查点帧或残留未截断日志帧时，引擎 MUST 记录结构化诊断、进入阻塞态并进入或保持 `RestoreFenced`；禁止静默忽略、伪造持久性或无界重试（`MUST NOT`）。变更类后台操作（含 `forget`）在任何重试前还 MUST 满足第 3.5 节。
+4. **Transient 后台层（仅限本地维护重试上限）**：离线/恢复持久性日志检查点/截断（`#3226`）与 `ForgetT2RetryPolicy` MUST 共享隔离的本地维护重试基线：`max_attempts = 5`、`initial_delay = 100ms`、`2x` 指数退避、`max_delay = 1000ms`、`±20%` 抖动，以及硬墙钟上限 `total_wall_clock_cap = 5000ms`（包含退避等待与存储执行耗时），且单次尝试锁等待超时 `<= min(250ms, remaining_budget)`（其中 `remaining_budget` 为后台层 `5000ms` 剩余预算）。此 `5000ms` / `max_attempts = 5` 预算仅属于本地维护重试上限，MUST NOT 被复用、延长或解释为 B3 收敛预算或 B5 恢复就绪预算。后台层预算 MUST 与在线层 `1000ms` 预算严格隔离。重试耗尽，或检查点/截断仍未完成或报告残留未截断日志帧时，引擎 MUST 记录结构化诊断、进入阻塞态并进入或保持 `RestoreFenced`。重试耗尽、阻塞态及 `RestoreFenced` 均不构成恢复就绪。变更类后台操作在重试前还 MUST 满足第 3.5 节。
 5. **写路径幂等性与重放安全前置条件**：在 `Transient` 故障后重试任何写或状态迁移操作（含 `commit_version`、`prepare`、`publish`、`forget` 或任意变更事务）前，调用方或存储层 MUST 满足以下三项前置条件之一：(a) **已证回滚 / 未提交态**——引擎权威确认失败尝试已回滚或从未进入提交/持久化；(b) **带匹配请求摘要的操作级幂等键**——写操作携带绑定规范请求摘要的操作级幂等键并强制幂等去重（摘要失配 MUST 映射为 `Conflict` / `IdempotencyConflict` 且零盲目重试）；或 (c) **重放前权威读取协调**——调用方在重放前读取权威已提交状态，若已提交则跳过重放。只要写入提交结果未知或存在歧义且 (a)–(c) 均未满足，禁止盲目写重放（`MUST NOT`）；操作 MUST 先执行权威协调，或带结构化诊断 Fail-Closed 中止（围栏后台路径同时进入或保持 `RestoreFenced`）。
+- **B3 — Owner F 派生索引追赶：** Owner F 的追赶 MUST 仅受显式配置的有限正值 `max_watermark_lag` 约束。Storage 重试预算及 `Transient` 重试 MUST NOT 被复用以满足、掩盖或延长该上限。F MUST 始终作为只读消费者，消费不可变、单向的 `IndexWatermark` 推进事件，MUST NOT 回调上游、门控上游或延迟上游发布。
+- **B5 — Owner A 离线/重启恢复就绪：** Owner A 仅负责协调恢复就绪。就绪 MUST 要求在显式配置的有限正值 `max_recovery_convergence_duration` 内，全部适用恢复证据达到 100% 完整。重试耗尽、阻塞态及 `RestoreFenced` MUST NOT 被报告、推断或接受为恢复就绪。
 
 ## 4. 防降级折叠禁令
 跨层错误适配器 MUST NOT 将 `Integrity`、`Security` 或 `Invariant` 降级或折叠为可重试 `Transient` 或不透明泛化错误。具体而言，将持久化 JSON/模式解码失败映射为 `TransactionUnavailable` 属于 Fail-Closed 契约违规，MUST 予以拒绝。
@@ -107,3 +109,6 @@ document_metadata:
 | `SE-12` | 持久化作用域 JSON 解码/校验失败并返回 `InvalidSchema` | 适配器将持久化数据故障归为调用方输入 `Invariant` 或执行重试 | 门禁失败；MUST 归类为 `Integrity`、执行完整性/审计处置并强制零重试；与 `SE-11` 严格区分 |
 | `SE-13` | 写或状态迁移操作（`commit_version`、`prepare`、`publish`、`forget`）遇 `Transient` 故障且提交结果未知，同时无已证回滚、无幂等键、无权威读取协调 | 调用方或适配器执行盲目写重试 | 门禁失败；MUST 拒绝盲目写重放，MUST 要求权威读取协调或带结构化诊断 Fail-Closed 中止 |
 | `SE-14` | 写或状态迁移操作在 `Transient` 故障后携带操作级幂等键重试，但请求摘要失配 | 存储静默覆盖、重复执行变更或继续按 `Transient` 重试 | 门禁失败；MUST 作为 `Conflict`（`IdempotencyConflict`）以 `0` 盲目重试拒绝重放，并强制 `re-read` + `reconcile` |
+| `SE-15` | Owner F 消费不可变 `IndexWatermark` 推进事件，且配置有限正值 `max_watermark_lag` | 复用 Storage `Transient` 重试满足或延长滞后上限，或 Owner F 门控上游发布 | 门禁失败；MUST 将超限索引数据标记为陈旧并拒绝新鲜度敏感使用；MUST NOT 阻断上游发布 |
+| `SE-16` | 后台维护检查点/截断使用 `max_attempts = 5` 和 `5000ms` | 将维护上限复用或延长为 B3 收敛预算或 B5 就绪预算，或将耗尽/阻塞/`RestoreFenced` 报告为就绪 | 门禁失败；MUST 在适用时保持阻塞/`RestoreFenced` 状态；维护上限 MUST NOT 建立收敛或恢复就绪 |
+| `SE-17` | Owner A 恢复流程启动时具有有限正值 `max_recovery_convergence_duration` | 在全部适用证据达到 100% 完整前或期限之后报告就绪，包括重试耗尽、阻塞态或 `RestoreFenced` 时 | 门禁失败；MUST 保持未就绪、拒绝正常流量并输出证据不完整/超时诊断，直至在期限内达到 100% 完整 |
