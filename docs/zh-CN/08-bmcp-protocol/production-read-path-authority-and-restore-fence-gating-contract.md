@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 4e95d0a7c74960347b1d0d249059a4292513f4ab
+- Source revision: 8dc494d53cd73bdf4ca9cdc8fbca52878db90fb2
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -53,6 +53,8 @@ document_metadata:
 - 权威边界：仅定义规范性架构与验收标准，不声称已实现或已通过运行时验证。
 
 ## 1. 目的与边界
+
+在本契约中，H、I、D 和 F 分别是 Owner H、Owner I、Owner D 和 Owner F 的简称，且本契约中的所有责任归属均指向这些 Owner。
 
 受保护读取必须满足第 2 节定义的准入顺序，随后才能进行存储准入。只有这些权威检查通过且存储准入成功后，F 才能以运行时/检索执行层的身份执行读取；F 不是权威准入门。本文消费 H（BMCP 传输身份认证与绑定）、I（PermissionEpoch 及授权/全局 Forget Completion 策略）和 D（规范 ForgetFence 与规范提交状态）的权威，并依据各自契约消费恢复状态权威。F 仅提供运行时/检索执行能力，绝不得签发、拥有或裁决围栏、提交或恢复状态。本文不得重定义这些权威的状态机或签发规则。恢复阶段及全局锁顺序由 `10-storage-consistency/storage-physical-consistency-contract.md` 定义；该文档是子系统契约，而不是 Owner。D 拥有规范 ForgetFence 和提交状态及其派生存储投影；I 拥有授权及全局 Forget Completion 策略。
 

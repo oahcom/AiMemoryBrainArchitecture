@@ -51,6 +51,8 @@ document_metadata:
 
 ## 1. Purpose and boundaries
 
+In this contract, H, I, D, and F are shorthand for Owner H, Owner I, Owner D, and Owner F, respectively; every accountability attribution in this contract is therefore made to those Owners.
+
 A protected read MUST satisfy the admission sequence defined in Section 2 before storage admission. Only after those authorities pass and storage admission succeeds may F execute the read in its runtime/retrieval role; F is not an authority gate. This contract consumes H (BMCP transport identity binding), I (PermissionEpoch and authorization/global completion policy), and D (canonical ForgetFence and commit state), together with the restore-state authority held under their respective contracts. F supplies runtime/retrieval execution only and MUST NOT issue, own, or decide fence, commit, or restore state. This contract MUST NOT redefine the authorities' state machines or issuance rules. Restore phases and global lock-order rules are defined in `10-storage-consistency/storage-physical-consistency-contract.md`; that document is a subsystem contract, not an Owner. D owns canonical ForgetFence and commit state and its derived storage projection; I owns authorization and global Forget Completion policy.
 
 This is a documentation-only freeze stage. Implementation debt remains open until separately authorized, implemented, and verified. Context delivery and application decisions remain owned by G and are outside this canonical-memory read contract.
