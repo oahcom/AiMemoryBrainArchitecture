@@ -1013,7 +1013,6 @@ class RustShowOutputTest(unittest.TestCase):
         self.assertIn(self.CASES[0], detail)
 
 
-from test_rt_stdout_isolation_security import RtGatesStdoutIsolationSecurityTest  # noqa: E402,F401
 
 if __name__ == "__main__":
     unittest.main()

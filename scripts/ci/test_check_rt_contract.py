@@ -983,7 +983,6 @@ class RtContractTests(unittest.TestCase):
         self.assertIn("test_one PASSED", scoped)
 
 
-from test_rt_stdout_isolation_security import RtContractStdoutIsolationSecurityTest  # noqa: E402,F401
 
 if __name__ == "__main__":
     unittest.main()
