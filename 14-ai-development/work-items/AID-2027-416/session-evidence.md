@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-416 — Issue `#3738` (Parent Umbrella `#1866`) Stage 1 standalone Draft/Candidate architecture contract targeting `release/2026-12-10`.
+AID-2027-416 — Issue `#3738` (Parent Umbrella `#1866`) Stage 1 standalone Draft/Candidate architecture contract targeting `release/2026-12-11`.
 
 ## Session role / use case
 
@@ -67,8 +67,8 @@ The exact Stage 1 task prompt is archived verbatim in `14-ai-development/work-it
 
 ## AI-visible output
 
-- Created isolated branch `arch/issue-3738-scheduler-coalescing-reauth-contract` from `origin/release/2026-12-10` (`acf223d174a5894b200f029751b61f0e90e15177`).
-- Authored `05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` (blob `cba85325b61a3f54b1ef0916a38e308ddc8147d0`) and synchronized `docs/en/05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` and `docs/zh-CN/05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` with 1:1:1 RFC 2119 parity.
+- Created isolated branch `arch/issue-3738-scheduler-coalescing-reauth-contract` from `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`).
+- Authored `05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` (blob `168f964f4eab778c77b1b36ccffca514c09e777a`) and synchronized `docs/en/05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` and `docs/zh-CN/05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` with 1:1:1 RFC 2119 parity.
 - Added the 3-file `AID-2027-416` bundle (6 files total; 0 modifications to `crates/**`, `scripts/**`, `00-governance/**`, or `14-ai-development/work-items/INDEX.md`).
 
 ## Verification boundary

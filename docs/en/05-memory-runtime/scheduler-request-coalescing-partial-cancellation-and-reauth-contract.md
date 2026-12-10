@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Draft/Candidate Stage 1 EN mirror for Issue #3738 aligned to root blob cba85325b61a3f54b1ef0916a38e308ddc8147d0; Owner acceptance and executable verification remain pending."
+      last_verification_note: "Draft/Candidate Stage 1 EN mirror for Issue #3738 aligned to root blob 168f964f4eab778c77b1b36ccffca514c09e777a; Owner acceptance and executable verification remain pending."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Candidate** (proposed normative architecture contract; not final SSOT until merged and accepted by Owners F, D, G, H, and I)
 - Source: [Normative source specification](../../../05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md)
-- Source revision: cba85325b61a3f54b1ef0916a38e308ddc8147d0
+- Source revision: 168f964f4eab778c77b1b36ccffca514c09e777a
 - Tracking issue: `#3738` (`Wave SR24-02`, Owner F; co-signers D / G / H / I)
 - Stage 1 zero-collision boundary: introduces this standalone contract and its EN/ZH-CN mirrors only; Stage 2 minimal cross-reference pointer updates to `05-memory-runtime/runtime-scheduling.md` are deferred to a follow-up PR. Orthogonal to `SR19-03` (`#3457`), `SR20-04` (`#3471`), and `SR22-04` (`#3527`). Zero modifications to `crates/**`, `scripts/**`, `00-governance/**`, or `14-ai-development/work-items/INDEX.md`.
 
@@ -70,7 +70,7 @@ This specification closes the field-level contract gaps in `05-memory-runtime/ru
 
 1. The scheduler MUST construct a coalescing key only when `read_only: true` and `idempotent: true`.
 2. The key MUST bind all 9 mandatory fields (`principal_id`, `normalized_scope_digest`, `environment_ref`, `permission_epoch`, `forget_fence_generation`, `forget_fence_cursor`, `query_fingerprint`, `config_digest`, `consistency_fence`) via canonical JSON (RFC 8785 semantics) into `coalescing_key_digest`; any missing or unnormalized field MUST fail closed with `SCHED_COALESCING_KEY_INCOMPLETE`.
-3. `normalized_scope_digest` MUST be computed as the SHA-256 digest of the canonicalized Owner I authorization scope; `principal_id`, `normalized_scope_digest`, `environment_ref`, `permission_epoch`, `forget_fence_generation`, and `forget_fence_cursor` MUST be populated exclusively from trusted Owner I and Owner D authorities and MUST NOT be overridden by caller-supplied hints.
+3. `normalized_scope_digest` MUST be computed as the SHA-256 digest of the sorted, deduplicated, canonicalized Owner I authorization scope; `principal_id`, `normalized_scope_digest`, `environment_ref`, `permission_epoch`, `forget_fence_generation`, and `forget_fence_cursor` MUST be populated exclusively from trusted Owner I and Owner D authorities and MUST NOT be overridden by caller-supplied hints.
 4. Shared slots MUST NOT mix authorization contexts (`SCHED_COALESCING_CONTEXT_MISMATCH`).
 5. `max_waiters_per_flight [TO_VALIDATE]` and `coalescing_join_window_ms [TO_VALIDATE]` bound slot fan-in (`SCHED_COALESCING_WAITER_CAP_EXCEEDED`).
 

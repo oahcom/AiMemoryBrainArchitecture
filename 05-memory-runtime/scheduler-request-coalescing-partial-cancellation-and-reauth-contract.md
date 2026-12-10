@@ -68,7 +68,7 @@ This specification closes the field-level contract gaps in `05-memory-runtime/ru
 
 1. The scheduler MUST construct a coalescing key only when `read_only: true` and `idempotent: true`.
 2. The key MUST bind all 9 mandatory fields (`principal_id`, `normalized_scope_digest`, `environment_ref`, `permission_epoch`, `forget_fence_generation`, `forget_fence_cursor`, `query_fingerprint`, `config_digest`, `consistency_fence`) via canonical JSON (RFC 8785 semantics) into `coalescing_key_digest`; any missing or unnormalized field MUST fail closed with `SCHED_COALESCING_KEY_INCOMPLETE`.
-3. `normalized_scope_digest` MUST be computed as the SHA-256 digest of the canonicalized Owner I authorization scope; `principal_id`, `normalized_scope_digest`, `environment_ref`, `permission_epoch`, `forget_fence_generation`, and `forget_fence_cursor` MUST be populated exclusively from trusted Owner I and Owner D authorities and MUST NOT be overridden by caller-supplied hints.
+3. `normalized_scope_digest` MUST be computed as the SHA-256 digest of the sorted, deduplicated, canonicalized Owner I authorization scope; `principal_id`, `normalized_scope_digest`, `environment_ref`, `permission_epoch`, `forget_fence_generation`, and `forget_fence_cursor` MUST be populated exclusively from trusted Owner I and Owner D authorities and MUST NOT be overridden by caller-supplied hints.
 4. Shared slots MUST NOT mix authorization contexts (`SCHED_COALESCING_CONTEXT_MISMATCH`).
 5. `max_waiters_per_flight [TO_VALIDATE]` and `coalescing_join_window_ms [TO_VALIDATE]` bound slot fan-in (`SCHED_COALESCING_WAITER_CAP_EXCEEDED`).
 

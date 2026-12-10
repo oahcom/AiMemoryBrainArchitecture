@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3738 的 Draft/Candidate 阶段 1 中文镜像规范，已对齐 Root blob cba85325b61a3f54b1ef0916a38e308ddc8147d0；Owner 验收与可执行验证仍待完成。"
+      last_verification_note: "Issue #3738 的 Draft/Candidate 阶段 1 中文镜像规范，已对齐 Root blob 168f964f4eab778c77b1b36ccffca514c09e777a；Owner 验收与可执行验证仍待完成。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（拟议规范性架构契约；合入并通过 Owner F、D、G、H、I 验收前非最终 SSOT）
 - 源规范：[规范性原文](../../../05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md)
-- 源版本: cba85325b61a3f54b1ef0916a38e308ddc8147d0
+- 源版本: 168f964f4eab778c77b1b36ccffca514c09e777a
 - 追踪 Issue：`#3738`（`Wave SR24-02`，Owner F；会签 D / G / H / I）
 - 阶段 1 零碰撞边界：仅新增本独立契约及其 EN/ZH-CN 双语镜像；阶段 2 对 `05-memory-runtime/runtime-scheduling.md` 的最小交叉引用更新滞后至后续小 PR 完成。与 `SR19-03`（`#3457`）、`SR20-04`（`#3471`）、`SR22-04`（`#3527`）正交无重叠。严禁修改 `crates/**`、`scripts/**`、`00-governance/**` 或 `14-ai-development/work-items/INDEX.md`。
 
@@ -70,7 +70,7 @@ document_metadata:
 
 1. 调度器 MUST 仅在 `read_only: true` 且 `idempotent: true` 时构造合并键。
 2. 合并键 MUST 经规范 JSON（RFC 8785 语义）绑定全部 9 个强制字段（`principal_id`、`normalized_scope_digest`、`environment_ref`、`permission_epoch`、`forget_fence_generation`、`forget_fence_cursor`、`query_fingerprint`、`config_digest`、`consistency_fence`）输出 `coalescing_key_digest`；任一字段缺失或未归一化 MUST fail-closed 返回 `SCHED_COALESCING_KEY_INCOMPLETE`。
-3. `normalized_scope_digest` MUST 为规范化 Owner I 授权作用域的 SHA-256 摘要；`principal_id`、`normalized_scope_digest`、`environment_ref`、`permission_epoch`、`forget_fence_generation` 与 `forget_fence_cursor` MUST 仅由可信 Owner I 与 Owner D 权威来源填充，MUST NOT 被调用方提示覆盖。
+3. `normalized_scope_digest` MUST 为经排序去重并规范化后的 Owner I 授权作用域的 SHA-256 摘要；`principal_id`、`normalized_scope_digest`、`environment_ref`、`permission_epoch`、`forget_fence_generation` 与 `forget_fence_cursor` MUST 仅由可信 Owner I 与 Owner D 权威来源填充，MUST NOT 被调用方提示覆盖。
 4. 共享槽位 MUST NOT 混合不同授权上下文（`SCHED_COALESCING_CONTEXT_MISMATCH`）。
 5. `max_waiters_per_flight [TO_VALIDATE]` 与 `coalescing_join_window_ms [TO_VALIDATE]` 约束槽位扇入上限（`SCHED_COALESCING_WAITER_CAP_EXCEEDED`）。
 
