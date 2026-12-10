@@ -56,8 +56,8 @@ document_metadata:
 
 ## 1. Linearizability Budgets & Forget-vs-Restore Arbitration
 
-- Local caches and weak `serializable` reads never authorize `OPEN`. Latency budgets (`I-22`): Phase 1 `SqliteUnitOfWork` (`P99 <= 0.80 ms`), Phase 2+ batched Raft `ReadIndex` (`<= 0.5 ms` batch, `P99 <= 4.50 ms`), optional `LeaseRead` (`P99 <= 2.00 ms`, skew `> 80% * max_clock_offset` revokes lease -> `DEGRADED_FENCED`).
-- Forget preempts `PRE_COMMIT` Restore via `barrier_epoch + 1` (`PREEMPTED_BY_FORGET`); post-`COMMIT` Restore (`COMMITTED_ROLLING_FORWARD`) never rolls back—Forget sets `pending_forget_op_id` + `barrier_lift_inhibited = true` so Restore skips `OPEN` and hands off under `DENY` (0 ms ghost window).
+- Authorizing `OPEN` MUST use linearizable reads; local caches and weak `serializable` reads MUST NEVER authorize `OPEN`. Latency budgets (`I-22`): Phase 1 `SqliteUnitOfWork` (`P99 <= 0.80 ms`), Phase 2+ batched Raft `ReadIndex` (`<= 0.5 ms` batch, `P99 <= 4.50 ms`), optional `LeaseRead` (`P99 <= 2.00 ms`, skew `> 80% * max_clock_offset` MUST immediately revoke the lease -> `DEGRADED_FENCED`).
+- Forget preempts `PRE_COMMIT` Restore via `barrier_epoch + 1` (`PREEMPTED_BY_FORGET`); post-`COMMIT` Restore (`COMMITTED_ROLLING_FORWARD`) MUST NEVER roll back—Forget sets `pending_forget_op_id` + `barrier_lift_inhibited = true` so Restore skips `OPEN` and hands off under `DENY` (0 ms ghost window).
 
 ## 2. 5-Stage `barrier_transition_journal` & `DEGRADED_FENCED` Auto-Exit
 

@@ -56,8 +56,8 @@ document_metadata:
 
 ## 1. 线性一致延迟预算与遗忘/恢复无锁仲裁
 
-- 严禁使用本地缓存或弱 `serializable` 读授权 `OPEN`。延迟预算（`I-22`）：Phase 1 `SqliteUnitOfWork` 零 RPC（`P99 <= 0.80 ms`），Phase 2+ 默认微批 Raft `ReadIndex`（微批 `<= 0.5 ms`、`P99 <= 4.50 ms`），可选有界时钟 `LeaseRead`（`P99 <= 2.00 ms`，时钟偏差 `> 80% * max_clock_offset` 立即吊销租约并切入 `DEGRADED_FENCED`）。
-- Forget 通过 `barrier_epoch + 1` 抢占 `PRE_COMMIT` 阶段 Restore（`PREEMPTED_BY_FORGET`）；已越过 `COMMIT` 的 Restore（`COMMITTED_ROLLING_FORWARD`）永不回滚，Forget 写入 `pending_forget_op_id` 与 `barrier_lift_inhibited = true`，Restore 跳过 `OPEN` 抬升并在 `DENY` 下零毫秒幽灵窗口交接。
+- 授权 `OPEN` MUST 使用线性一致读；本地缓存或弱 `serializable` 读 MUST NEVER 授权 `OPEN`。延迟预算（`I-22`）：Phase 1 `SqliteUnitOfWork` 零 RPC（`P99 <= 0.80 ms`），Phase 2+ 默认微批 Raft `ReadIndex`（微批 `<= 0.5 ms`、`P99 <= 4.50 ms`），可选有界时钟 `LeaseRead`（`P99 <= 2.00 ms`，时钟偏差 `> 80% * max_clock_offset` MUST 立即吊销租约并切入 `DEGRADED_FENCED`）。
+- Forget 通过 `barrier_epoch + 1` 抢占 `PRE_COMMIT` 阶段 Restore（`PREEMPTED_BY_FORGET`）；已越过 `COMMIT` 的 Restore（`COMMITTED_ROLLING_FORWARD`）MUST NEVER 回滚，Forget 写入 `pending_forget_op_id` 与 `barrier_lift_inhibited = true`，Restore 跳过 `OPEN` 抬升并在 `DENY` 下零毫秒幽灵窗口交接。
 
 ## 2. 5 阶段 `barrier_transition_journal` 与 `DEGRADED_FENCED` 自动退出
 
