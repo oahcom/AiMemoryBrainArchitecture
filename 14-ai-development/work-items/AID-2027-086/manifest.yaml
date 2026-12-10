@@ -35,7 +35,6 @@ scope:
     canonical and bilingual mirrors for Issue #3202 / PR #3211, and register
     AID-2027-086 session evidence.
   in_scope:
-    - "01-system-architecture/schemas/brain-bench-manifest.schema.json"
     - "01-system-architecture/system-quality-attributes.md"
     - "docs/en/01-system-architecture/system-quality-attributes.md"
     - "docs/zh-CN/01-system-architecture/system-quality-attributes.md"
@@ -59,8 +58,6 @@ evidence:
 
 documentation:
   - path: "01-system-architecture/system-quality-attributes.md"
-    relationship: reference
-  - path: "01-system-architecture/schemas/brain-bench-manifest.schema.json"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-086/manifest.yaml"
     relationship: evidence
@@ -87,7 +84,6 @@ implementation:
     Added the ID-keyed evaluation schema, synchronized canonical/EN/ZH
     contracts, re-pinned carrier evidence, and registered this Work Item.
   files_changed:
-    - "01-system-architecture/schemas/brain-bench-manifest.schema.json"
     - "01-system-architecture/system-quality-attributes.md"
     - "docs/en/01-system-architecture/system-quality-attributes.md"
     - "docs/zh-CN/01-system-architecture/system-quality-attributes.md"

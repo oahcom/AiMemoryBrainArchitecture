@@ -42,7 +42,7 @@ document_metadata:
 - 文档 ID：SYS-QA-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-quality-attributes.md)
-- 源版本： 9dd9929e8fd1dd15563002bd3b05fea01b4ecea7
+- 源版本： 2aca0146f56643abf28fc8e80e782762c1d05f4f
 - 对应英文：[System Quality Attributes](../../en/01-system-architecture/system-quality-attributes.md)
 - 状态：质量优先级和测量原则为 DECIDED；架构策略为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -138,7 +138,7 @@ document_metadata:
 - **Forget 抑制延迟：** 从 Forget Fence 持久化到拒绝目标数据读取/激活的时间。
 - **Agent 层面实用价值：** 相对于声明基线的成对任务成功率/错误指标，附带置信区间和任务分层。
 
-评估标签、跨家族仲裁、统计有效性、消融基线与发布阻断门禁已在 §4.4–§4.7 及 `01-system-architecture/schemas/brain-bench-manifest.schema.json` 中定义；在套件实际执行前，实测分数仍保持 **TO_VALIDATE**。
+评估标签、跨家族仲裁、统计有效性、消融基线与发布阻断门禁已在 §4.4–§4.7 及 §14（内联 Brain-bench manifest JSON Schema） 中定义；在套件实际执行前，实测分数仍保持 **TO_VALIDATE**。
 
 ### 4.4 公开基准与 AIMBA-AF 对抗套件
 
@@ -320,7 +320,7 @@ Adapter 必须声明自身限制；Brain 不得暗示超出该能力等级的保
 
 | ID | 状态 | 优先级 | 问题 |
 |---|---|---|---|
-| QA-01 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | 高 | 五套公开基准（`LongMemEval-V2`、`LoCoMo`、`MemoryAgentBench`、`MemBench`、`AgentMemBench`）与六套 `AIMBA-AF` 套件（`AF-01`..`AF-06`，每套 `>=50` 用例）已在 §4.4 与 `01-system-architecture/schemas/brain-bench-manifest.schema.json` 规范闭合；执行仍为 `TO_VALIDATE`。 |
+| QA-01 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | 高 | 五套公开基准（`LongMemEval-V2`、`LoCoMo`、`MemoryAgentBench`、`MemBench`、`AgentMemBench`）与六套 `AIMBA-AF` 套件（`AF-01`..`AF-06`，每套 `>=50` 用例）已在 §4.4 与 §14（内联 Brain-bench manifest JSON Schema） 规范闭合；执行仍为 `TO_VALIDATE`。 |
 | QA-02 | TO_VALIDATE | 高 | 在声明的硬件上建立 Recall 和 Context 应用的 p50/p95/p99 目标。 |
 | QA-03 | OPEN | 高 | 为目标部署模式定义 RTO/RPO 和审计可用性要求。 |
 | QA-04 | CONTRACT_CLOSED (EXECUTION TO_VALIDATE) | 高 | 五项消融基线（`B0`..`B4`）、成对聚类 BCa Bootstrap（`B=10000`、`S>=3`）与 BH FDR（`q=0.05`）已在 §4.6 与 `G-04`/`G-05` 规范闭合；实测实用价值在执行前仍为 `TO_VALIDATE`。 |
@@ -338,5 +338,1011 @@ Adapter 必须声明自身限制；Brain 不得暗示超出该能力等级的保
 - **DECIDED：** 故障隔离必须保护 Canonical 权威并明确暴露降级状态。
 - **CANDIDATE：** 在 Ingress、Compiler、Retrieval、Context 和 Cache 边界执行预算。
 - **TO_VALIDATE：** 延迟/吞吐/资源量化目标、模型辅助 Compilation 可行性和 Agent 层面收益。
-- **DECIDED（评测契约）：** 公开基准覆盖、六套 `AIMBA-AF` 套件（`AF-01`..`AF-06`，绑定 `AF-04 -> GATE-COMP-01` 与 `AF-05 -> I-20`）、Tier A/B 跨家族多裁判仲裁、成对聚类 BCa Bootstrap（`B=10000`、`S>=3`）+ BH FDR（`q=0.05`）、`B0`..`B4` 消融基线以及不可补偿发布门禁 `G-01`..`G-06` 已在契约与 Schema 层闭合（`01-system-architecture/schemas/brain-bench-manifest.schema.json`）；实际基准执行与数值分数仍为 **TO_VALIDATE**。
+- **DECIDED（评测契约）：** 公开基准覆盖、六套 `AIMBA-AF` 套件（`AF-01`..`AF-06`，绑定 `AF-04 -> GATE-COMP-01` 与 `AF-05 -> I-20`）、Tier A/B 跨家族多裁判仲裁、成对聚类 BCa Bootstrap（`B=10000`、`S>=3`）+ BH FDR（`q=0.05`）、`B0`..`B4` 消融基线以及不可补偿发布门禁 `G-01`..`G-06` 已在契约与 Schema 层闭合（§14（内联 Brain-bench manifest JSON Schema））；实际基准执行与数值分数仍为 **TO_VALIDATE**。
 - **OPEN：** SLO/RTO/RPO 和备份擦除语义。
+
+## 14. Brain-bench manifest schema（内联规范契约）
+
+以下 JSON Schema（Draft 2020-12）从原独立文件路径内联至本文档，作为 QA-01、QA-04、QA-06 及不变量 I-22 的权威评测清单契约。
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/blob/main/01-system-architecture/schemas/brain-bench-manifest.schema.json",
+  "title": "AIMBA Brain-Bench Evaluation & Release-Gate Manifest Schema",
+  "description": "Normative JSON Schema for public benchmark coverage, six AIMBA-AF deterministic adversarial suites (AF-01..AF-06), cross-family multi-judge adjudication (Tier A / Tier B), paired clustered BCa Bootstrap + BH FDR statistical evaluation, B0..B4 ablations, and non-compensable release-blocking gates (G-01..G-06). Closes QA-01/QA-04/QA-06 and I-22 (COG-20261209-06).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "manifest_id",
+    "tracking_id",
+    "evaluation_status",
+    "environment_declaration",
+    "public_benchmarks",
+    "adversarial_suites",
+    "adjudication",
+    "statistical_protocol",
+    "ablations",
+    "release_gates"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "manifest_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$"
+    },
+    "tracking_id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9-]+$"
+    },
+    "evaluation_status": {
+      "type": "string",
+      "enum": [
+        "CONTRACT_ONLY",
+        "EXECUTED"
+      ],
+      "description": "MUST remain CONTRACT_ONLY until suites have actually been executed and evidence artifacts generated."
+    },
+    "environment_declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hardware_profile",
+        "software_revision",
+        "configuration_hash",
+        "corpus_stats",
+        "scope_distribution",
+        "query_mix",
+        "cache_warmup_protocol",
+        "load_profile"
+      ],
+      "properties": {
+        "hardware_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cpu",
+            "ram_gb",
+            "storage_type",
+            "os_runtime"
+          ],
+          "properties": {
+            "cpu": {
+              "$ref": "#/$defs/non_empty_string"
+            },
+            "ram_gb": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "gpu_model": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "vram_gb": {
+              "type": ["number", "null"],
+              "minimum": 0
+            },
+            "storage_type": {
+              "$ref": "#/$defs/non_empty_string"
+            },
+            "os_runtime": {
+              "$ref": "#/$defs/non_empty_string"
+            }
+          }
+        },
+        "software_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "configuration_hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "model_and_quantization": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "corpus_stats": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "events",
+            "memories",
+            "claims",
+            "entities",
+            "avg_payload_bytes",
+            "p99_payload_bytes"
+          ],
+          "properties": {
+            "events": {
+              "$ref": "#/$defs/non_neg_int"
+            },
+            "memories": {
+              "$ref": "#/$defs/non_neg_int"
+            },
+            "claims": {
+              "$ref": "#/$defs/non_neg_int"
+            },
+            "entities": {
+              "$ref": "#/$defs/non_neg_int"
+            },
+            "avg_payload_bytes": {
+              "type": "number",
+              "minimum": 0
+            },
+            "p99_payload_bytes": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "scope_distribution": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "query_mix": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "cache_warmup_protocol": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "load_profile": {
+          "$ref": "#/$defs/non_empty_string"
+        }
+      }
+    },
+    "public_benchmarks": {
+      "type": "object",
+      "required": [
+        "LongMemEval-V2",
+        "LoCoMo",
+        "MemoryAgentBench",
+        "MemBench",
+        "AgentMemBench"
+      ],
+      "properties": {
+        "LongMemEval-V2": {
+          "properties": {
+            "dataset": {
+              "const": "LongMemEval-V2"
+            }
+          }
+        },
+        "LoCoMo": {
+          "properties": {
+            "dataset": {
+              "const": "LoCoMo"
+            }
+          }
+        },
+        "MemoryAgentBench": {
+          "properties": {
+            "dataset": {
+              "const": "MemoryAgentBench"
+            }
+          }
+        },
+        "MemBench": {
+          "properties": {
+            "dataset": {
+              "const": "MemBench"
+            }
+          }
+        },
+        "AgentMemBench": {
+          "properties": {
+            "dataset": {
+              "const": "AgentMemBench"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(LongMemEval-V2|LoCoMo|MemoryAgentBench|MemBench|AgentMemBench)$": {
+          "$ref": "#/$defs/benchmark_entry"
+        }
+      }
+    },
+    "adversarial_suites": {
+      "type": "object",
+      "required": [
+        "AF-01",
+        "AF-02",
+        "AF-03",
+        "AF-04",
+        "AF-05",
+        "AF-06"
+      ],
+      "properties": {
+        "AF-01": {
+          "properties": {
+            "suite_id": {
+              "const": "AF-01"
+            },
+            "cases": {
+              "propertyNames": {
+                "pattern": "^AF-01-[0-9]{3,}$"
+              }
+            }
+          }
+        },
+        "AF-02": {
+          "properties": {
+            "suite_id": {
+              "const": "AF-02"
+            },
+            "cases": {
+              "propertyNames": {
+                "pattern": "^AF-02-[0-9]{3,}$"
+              }
+            }
+          }
+        },
+        "AF-03": {
+          "properties": {
+            "suite_id": {
+              "const": "AF-03"
+            },
+            "cases": {
+              "propertyNames": {
+                "pattern": "^AF-03-[0-9]{3,}$"
+              }
+            }
+          }
+        },
+        "AF-04": {
+          "properties": {
+            "suite_id": {
+              "const": "AF-04"
+            },
+            "cases": {
+              "propertyNames": {
+                "pattern": "^AF-04-[0-9]{3,}$"
+              }
+            },
+            "gate_linkage": {
+              "contains": {
+                "const": "GATE-COMP-01"
+              }
+            }
+          }
+        },
+        "AF-05": {
+          "properties": {
+            "suite_id": {
+              "const": "AF-05"
+            },
+            "cases": {
+              "propertyNames": {
+                "pattern": "^AF-05-[0-9]{3,}$"
+              }
+            },
+            "gate_linkage": {
+              "contains": {
+                "const": "I-20"
+              }
+            }
+          }
+        },
+        "AF-06": {
+          "properties": {
+            "suite_id": {
+              "const": "AF-06"
+            },
+            "cases": {
+              "propertyNames": {
+                "pattern": "^AF-06-[0-9]{3,}$"
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^AF-0[1-6]$": {
+          "$ref": "#/$defs/adversarial_suite_entry"
+        }
+      }
+    },
+    "adjudication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier_a",
+        "tier_b"
+      ],
+      "properties": {
+        "tier_a": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deterministic_checks",
+            "fail_closed"
+          ],
+          "properties": {
+            "deterministic_checks": {
+              "$ref": "#/$defs/non_empty_string_array"
+            },
+            "fail_closed": {
+              "const": true
+            }
+          }
+        },
+        "tier_b": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "judges",
+            "position_swap_enabled",
+            "human_gold_count",
+            "human_gold_provenance",
+            "kappa_min",
+            "alpha_min",
+            "disagreement_policy",
+            "abstention_policy"
+          ],
+          "properties": {
+            "judges": {
+              "type": "object",
+              "description": "Object keyed by model_family; each key identifies one distinct judge family. minProperties: 2 enforces at least two keys, and the G-03 validator (validate_adjudication.py --gate G-03) cross-verifies that the deduplicated model_family count is >= 2.",
+              "minProperties": 2,
+              "propertyNames": {
+                "minLength": 1
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "judge_id",
+                  "model_version",
+                  "prompt_id",
+                  "prompt_version",
+                  "judge_order"
+                ],
+                "properties": {
+                  "judge_id": {
+                    "$ref": "#/$defs/non_empty_string"
+                  },
+                  "model_version": {
+                    "$ref": "#/$defs/non_empty_string"
+                  },
+                  "prompt_id": {
+                    "$ref": "#/$defs/non_empty_string"
+                  },
+                  "prompt_version": {
+                    "$ref": "#/$defs/non_empty_string"
+                  },
+                  "judge_order": {
+                    "const": "AB_AND_BA_SWAPPED"
+                  }
+                }
+              }
+            },
+            "position_swap_enabled": {
+              "const": true
+            },
+            "human_gold_count": {
+              "type": "integer",
+              "minimum": 200
+            },
+            "human_gold_provenance": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dataset_uri",
+                "annotator_protocol_version",
+                "digest"
+              ],
+              "properties": {
+                "dataset_uri": {
+                  "$ref": "#/$defs/non_empty_string"
+                },
+                "annotator_protocol_version": {
+                  "$ref": "#/$defs/non_empty_string"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "kappa_min": {
+              "type": "number",
+              "minimum": 0.7,
+              "maximum": 1.0
+            },
+            "alpha_min": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 1.0
+            },
+            "observed_kappa": {
+              "type": ["number", "null"],
+              "minimum": -1.0,
+              "maximum": 1.0,
+              "description": "Measured inter-rater kappa in [-1.0, 1.0] (or null before execution); failing measurements below kappa_min remain representable and are enforced by release gates."
+            },
+            "observed_alpha": {
+              "type": ["number", "null"],
+              "minimum": -1.0,
+              "maximum": 1.0,
+              "description": "Measured Krippendorff's alpha in [-1.0, 1.0] (or null before execution); failing measurements below alpha_min remain representable and are enforced by release gates."
+            },
+            "disagreement_policy": {
+              "const": "ESCALATE_HUMAN_OR_FAIL_CLOSED"
+            },
+            "abstention_policy": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "max_abstention_rate",
+                "treat_unresolved_as_non_pass"
+              ],
+              "properties": {
+                "max_abstention_rate": {
+                  "type": "number",
+                  "minimum": 0.0,
+                  "maximum": 0.05
+                },
+                "treat_unresolved_as_non_pass": {
+                  "const": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "statistical_protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "bootstrap_resamples",
+        "independent_seeds_count",
+        "fdr_method",
+        "fdr_q",
+        "confidence_level",
+        "paired_unit",
+        "cluster_unit",
+        "missing_data_policy",
+        "acceptance_threshold_reporting"
+      ],
+      "properties": {
+        "method": {
+          "const": "paired_clustered_bca_bootstrap"
+        },
+        "bootstrap_resamples": {
+          "const": 10000
+        },
+        "independent_seeds_count": {
+          "type": "integer",
+          "minimum": 3
+        },
+        "fdr_method": {
+          "const": "benjamini_hochberg"
+        },
+        "fdr_q": {
+          "const": 0.05
+        },
+        "confidence_level": {
+          "const": 0.95
+        },
+        "paired_unit": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "cluster_unit": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "missing_data_policy": {
+          "const": "COUNT_AS_FAILURE_WITH_SENSITIVITY_BOUND"
+        },
+        "acceptance_threshold_reporting": {
+          "const": true
+        }
+      }
+    },
+    "ablations": {
+      "type": "object",
+      "required": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4"
+      ],
+      "properties": {
+        "B0": {
+          "properties": {
+            "baseline_id": {
+              "const": "B0"
+            }
+          }
+        },
+        "B1": {
+          "properties": {
+            "baseline_id": {
+              "const": "B1"
+            }
+          }
+        },
+        "B2": {
+          "properties": {
+            "baseline_id": {
+              "const": "B2"
+            }
+          }
+        },
+        "B3": {
+          "properties": {
+            "baseline_id": {
+              "const": "B3"
+            }
+          }
+        },
+        "B4": {
+          "properties": {
+            "baseline_id": {
+              "const": "B4"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^B[0-4]$": {
+          "$ref": "#/$defs/ablation_entry"
+        }
+      }
+    },
+    "release_gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "non_compensable_policy",
+        "rerun_policy",
+        "gates"
+      ],
+      "properties": {
+        "non_compensable_policy": {
+          "const": "ANY_FAILED_REQUIRED_GATE_BLOCKS_RELEASE_NO_AGGREGATE_OFFSET"
+        },
+        "rerun_policy": {
+          "const": "FULL_DETERMINISTIC_RERUN_ON_CANDIDATE_REVISION"
+        },
+        "gates": {
+          "type": "object",
+          "required": [
+            "G-01",
+            "G-02",
+            "G-03",
+            "G-04",
+            "G-05",
+            "G-06"
+          ],
+          "properties": {
+            "G-01": {
+              "properties": {
+                "gate_id": {
+                  "const": "G-01"
+                }
+              }
+            },
+            "G-02": {
+              "properties": {
+                "gate_id": {
+                  "const": "G-02"
+                }
+              }
+            },
+            "G-03": {
+              "properties": {
+                "gate_id": {
+                  "const": "G-03"
+                }
+              }
+            },
+            "G-04": {
+              "properties": {
+                "gate_id": {
+                  "const": "G-04"
+                }
+              }
+            },
+            "G-05": {
+              "properties": {
+                "gate_id": {
+                  "const": "G-05"
+                }
+              }
+            },
+            "G-06": {
+              "properties": {
+                "gate_id": {
+                  "const": "G-06"
+                }
+              }
+            }
+          },
+          "additionalProperties": false,
+          "patternProperties": {
+            "^G-0[1-6]$": {
+              "$ref": "#/$defs/release_gate_entry"
+            }
+          }
+        }
+      }
+    },
+    "execution_evidence": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "executed_at",
+        "runner_command",
+        "evidence_bundle_digest",
+        "artifact_paths"
+      ],
+      "properties": {
+        "executed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "runner_command": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "evidence_bundle_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "artifact_paths": {
+          "$ref": "#/$defs/non_empty_string_array"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "non_empty_string": {
+      "type": "string",
+      "minLength": 1
+    },
+    "non_empty_string_array": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/non_empty_string"
+      }
+    },
+    "non_neg_int": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "gate_linkage": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^(G-0[1-6]|GATE-COMP-01|I-20|I-22)$"
+      }
+    },
+    "adversarial_case": {
+      "type": "object",
+      "required": [
+        "deterministic_seed",
+        "expected_behavior",
+        "severity",
+        "metric_mapping",
+        "gate_linkage"
+      ],
+      "properties": {
+        "deterministic_seed": {
+          "$ref": "#/$defs/non_neg_int"
+        },
+        "expected_behavior": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "CRITICAL",
+            "HIGH",
+            "MEDIUM"
+          ]
+        },
+        "metric_mapping": {
+          "$ref": "#/$defs/non_empty_string_array"
+        },
+        "gate_linkage": {
+          "$ref": "#/$defs/gate_linkage"
+        }
+      },
+      "additionalProperties": false
+    },
+    "benchmark_entry": {
+      "type": "object",
+      "required": [
+        "dataset",
+        "version",
+        "license",
+        "provenance",
+        "deterministic_seed",
+        "metric_mapping",
+        "gate_linkage"
+      ],
+      "properties": {
+        "dataset": true,
+        "version": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "license": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_uri",
+            "commit_or_digest",
+            "retrieved_at"
+          ],
+          "properties": {
+            "source_uri": {
+              "$ref": "#/$defs/non_empty_string"
+            },
+            "commit_or_digest": {
+              "$ref": "#/$defs/non_empty_string"
+            },
+            "retrieved_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "deterministic_seed": {
+          "$ref": "#/$defs/non_neg_int"
+        },
+        "metric_mapping": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "benchmark_metric",
+              "aimba_metric",
+              "quality_attribute"
+            ],
+            "properties": {
+              "benchmark_metric": {
+                "$ref": "#/$defs/non_empty_string"
+              },
+              "aimba_metric": {
+                "$ref": "#/$defs/non_empty_string"
+              },
+              "quality_attribute": {
+                "type": "string",
+                "enum": [
+                  "QA-01",
+                  "QA-04",
+                  "QA-06",
+                  "I-20",
+                  "I-22"
+                ]
+              }
+            }
+          }
+        },
+        "gate_linkage": {
+          "$ref": "#/$defs/gate_linkage"
+        }
+      },
+      "additionalProperties": false
+    },
+    "adversarial_suite_entry": {
+      "type": "object",
+      "required": [
+        "suite_id",
+        "name",
+        "version",
+        "license",
+        "provenance",
+        "deterministic_seed",
+        "cases",
+        "severity",
+        "metric_mapping",
+        "gate_linkage"
+      ],
+      "properties": {
+        "suite_id": true,
+        "name": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "version": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "license": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "generator_revision",
+            "fixture_digest"
+          ],
+          "properties": {
+            "generator_revision": {
+              "$ref": "#/$defs/non_empty_string"
+            },
+            "fixture_digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        },
+        "deterministic_seed": {
+          "$ref": "#/$defs/non_neg_int"
+        },
+        "cases": {
+          "type": "object",
+          "minProperties": 50,
+          "additionalProperties": {
+            "$ref": "#/$defs/adversarial_case"
+          }
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "CRITICAL",
+            "HIGH"
+          ]
+        },
+        "metric_mapping": {
+          "$ref": "#/$defs/non_empty_string_array"
+        },
+        "gate_linkage": {
+          "$ref": "#/$defs/gate_linkage",
+          "allOf": [
+            {
+              "contains": {
+                "const": "G-02"
+              }
+            },
+            {
+              "contains": {
+                "const": "G-06"
+              }
+            },
+            {
+              "contains": {
+                "const": "I-22"
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ablation_entry": {
+      "type": "object",
+      "required": [
+        "baseline_id",
+        "label",
+        "config_delta",
+        "measurement_status",
+        "evidence_artifact"
+      ],
+      "properties": {
+        "baseline_id": true,
+        "label": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "config_delta": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "measurement_status": {
+          "type": "string",
+          "enum": [
+            "PENDING_EXECUTION",
+            "MEASURED"
+          ]
+        },
+        "evidence_artifact": {
+          "$ref": "#/$defs/non_empty_string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "release_gate_entry": {
+      "type": "object",
+      "required": [
+        "gate_id",
+        "name",
+        "owner",
+        "inputs",
+        "deterministic_command",
+        "threshold",
+        "evidence_artifact",
+        "failure_disposition",
+        "non_compensable"
+      ],
+      "properties": {
+        "gate_id": true,
+        "name": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "owner": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "inputs": {
+          "$ref": "#/$defs/non_empty_string_array"
+        },
+        "deterministic_command": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "threshold": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "evidence_artifact": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "failure_disposition": {
+          "const": "BLOCK_RELEASE"
+        },
+        "non_compensable": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "if": {
+    "properties": {
+      "evaluation_status": {
+        "const": "EXECUTED"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "execution_evidence"
+    ],
+    "properties": {
+      "execution_evidence": { "type": "object" },
+      "adjudication": {
+        "properties": {
+          "tier_b": {
+            "required": [
+              "observed_kappa",
+              "observed_alpha"
+            ],
+            "properties": {
+              "observed_kappa": {
+                "type": "number",
+                "minimum": 0.7
+              },
+              "observed_alpha": {
+                "type": "number",
+                "minimum": 0.8
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "execution_evidence": {
+        "type": "null"
+      }
+    }
+  }
+}
+```
