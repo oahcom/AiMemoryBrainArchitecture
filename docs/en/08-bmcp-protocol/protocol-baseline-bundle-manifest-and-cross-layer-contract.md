@@ -46,7 +46,7 @@ document_metadata:
 # BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- Source revision: 7763c23993620243a9dbaff1e4295f74f97fca29
+- Source revision: 10ddc414b7d10ac239c26229ec589fb60b327d18
 - Chinese counterpart: [BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约](../../zh-CN/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **Authority & Scope:** Pure-architecture normative contract under `08-bmcp-protocol/` converging Issues `#3122` (L48 gate alignment, `Informative` 6→4 projection, `legacy_compat_grant` schema hardening, and `bmcp://` SSOT), `#3104` (CF-009 protocol baseline anchor, CF-012 C/H/Storage Compatibility Bundle Manifest, CF-011 cross-owner `AppliedAttestation` closure), and `#3100` (`AppliedAttestation` 1:1 fragment metadata degradation, E/G/C/H four-layer idempotency projection, and MCP `2026-07-28` authentication vs. `-32020 HeaderMismatch` evaluation order). Related umbrella: `#1873`.
@@ -89,6 +89,7 @@ document_metadata:
    - `grant_id` (`string`, non-empty ASCII UUIDv4, globally unique);
    - `target_version` (`string`, exact numeric SemVer `major.minor.patch` matching the requested deprecated artifact; wildcards prohibited);
    - `scope_ref` (`object`, canonical resolved `ScopeRef` + authorized caller/operation set; exact match only);
+   - `issued_at` (`string`, RFC 3339 UTC timestamp with `Z` suffix; issuance/start bound satisfying `issued_at < expires_at`, `expires_at - issued_at <= policy_max_ttl` where `policy_max_ttl <= 2592000` seconds / 30 days, and `issued_at <= now_utc < expires_at`);
    - `expires_at` (`string`, RFC 3339 UTC timestamp with `Z` suffix; with issuance/start bound `issued_at < expires_at`, `expires_at - issued_at <= policy_max_ttl` where `policy_max_ttl <= 2592000` seconds / 30 days, valid iff `issued_at <= now_utc < expires_at`);
    - `revocation_epoch` (`u64`, monotonic integer verified against the authoritative `current_epoch`, requiring exact equality `grant.revocation_epoch == current_epoch` plus explicit non-membership of `grant_id` in the authoritative revocation list; `grant.revocation_epoch < current_epoch` indicates a revoked grant and `grant.revocation_epoch > current_epoch` indicates an invalid/mismatched future epoch);
    - `approver_signature_ref` (`object`, dual-owner approval proof from distinct Owner H and Owner A referencing active registered trust-root key IDs and an allowlisted signature algorithm, no downgrade, covering all grant fields);

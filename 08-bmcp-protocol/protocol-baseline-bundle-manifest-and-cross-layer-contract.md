@@ -85,6 +85,7 @@ document_metadata:
    - `grant_id` (`string`, non-empty ASCII UUIDv4, globally unique);
    - `target_version` (`string`, exact numeric SemVer `major.minor.patch` matching the requested deprecated artifact; wildcards prohibited);
    - `scope_ref` (`object`, canonical resolved `ScopeRef` + authorized caller/operation set; exact match only);
+   - `issued_at` (`string`, RFC 3339 UTC timestamp with `Z` suffix; issuance/start bound satisfying `issued_at < expires_at`, `expires_at - issued_at <= policy_max_ttl` where `policy_max_ttl <= 2592000` seconds / 30 days, and `issued_at <= now_utc < expires_at`);
    - `expires_at` (`string`, RFC 3339 UTC timestamp with `Z` suffix; with issuance/start bound `issued_at < expires_at`, `expires_at - issued_at <= policy_max_ttl` where `policy_max_ttl <= 2592000` seconds / 30 days, valid iff `issued_at <= now_utc < expires_at`);
    - `revocation_epoch` (`u64`, monotonic integer verified against the authoritative `current_epoch`, requiring exact equality `grant.revocation_epoch == current_epoch` plus explicit non-membership of `grant_id` in the authoritative revocation list; `grant.revocation_epoch < current_epoch` indicates a revoked grant and `grant.revocation_epoch > current_epoch` indicates an invalid/mismatched future epoch);
    - `approver_signature_ref` (`object`, dual-owner approval proof from distinct Owner H and Owner A referencing active registered trust-root key IDs and an allowlisted signature algorithm, no downgrade, covering all grant fields);

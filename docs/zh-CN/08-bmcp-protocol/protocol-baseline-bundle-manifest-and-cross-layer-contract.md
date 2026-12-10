@@ -46,7 +46,7 @@ document_metadata:
 # BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- 源版本：7763c23993620243a9dbaff1e4295f74f97fca29
+- 源版本：10ddc414b7d10ac239c26229ec589fb60b327d18
 - 英文镜像：[BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract](../../en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁对齐、`Informative` 6→4 投影、`legacy_compat_grant` 机检 Schema 加固与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片元数据降解、E/G/C/H 四层幂等元组投影、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
@@ -89,6 +89,7 @@ document_metadata:
    - `grant_id`（`string`，非空 ASCII UUIDv4，全局唯一）；
    - `target_version`（`string`，与所请求弃用产物精确匹配的数值 SemVer `major.minor.patch`；禁止通配符）；
    - `scope_ref`（`object`，规范解析后的 `ScopeRef` + 获准调用方/操作集合；仅允许精确匹配）；
+   - `issued_at`（`string`，带 `Z` 后缀的 RFC 3339 UTC 时间戳；签发起始边界，须满足 `issued_at < expires_at`、`expires_at - issued_at <= policy_max_ttl` 且 `policy_max_ttl <= 2592000` 秒 / 30 天，以及 `issued_at <= now_utc < expires_at`）；
    - `expires_at`（`string`，带 `Z` 后缀的 RFC 3339 UTC 时间戳；配合签发起始边界满足 `issued_at < expires_at`、`expires_at - issued_at <= policy_max_ttl` 且 `policy_max_ttl <= 2592000` 秒 / 30 天，仅当 `issued_at <= now_utc < expires_at` 时有效）；
    - `revocation_epoch`（`u64` 单调整数，须与权威 `current_epoch` 精确相等 `grant.revocation_epoch == current_epoch`，并显式校验 `grant_id` 不在权威撤销列表中；`grant.revocation_epoch < current_epoch` 视为已撤销，`grant.revocation_epoch > current_epoch` 视为非法/不匹配的未来纪元）；
    - `approver_signature_ref`（`object`，独立 Owner H 与 Owner A 双方批准证明，引用活跃已注册信任根密钥 ID 与白名单签名算法、禁止降级且覆盖全部授权字段）；
