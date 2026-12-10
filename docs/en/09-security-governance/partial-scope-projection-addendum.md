@@ -45,5 +45,6 @@ document_metadata:
     source: "09-security-governance/partial-scope-projection-addendum.md"
 ---
 
-- Source revision: 5385c4348f7f671d578f228a683e3ab6cf5586b3- Source: [Normative source specification](../../../09-security-governance/partial-scope-projection-addendum.md)
+- Source revision: 8228d9188219173f05be715984494ae8377fe1b8
+- Source: [Normative source specification](../../../09-security-governance/partial-scope-projection-addendum.md)
 Non-Normative / Superseded. The sole normative partial-scope projection contract is [§15.1 of Scope and Revocation Policy](scope-and-revocation-policy.md#partial-scope-projection-and-anti-leakage); historical context remains tracked by Issue #3123; this tombstone adds no parallel normative requirements.

@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本: 9d3caf99582d2fa02e0862f0528419473b742526
+- 源版本：9d3caf99582d2fa02e0862f0528419473b742526
 - ActorRef / ScopeRef 强类型及引用语义以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
 - **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限与撤销处理均为必需门禁。
