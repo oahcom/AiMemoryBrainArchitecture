@@ -1,4 +1,3 @@
-> 源版本：`03a5ee490ae08c6c68b5f0806067ef8ed145978a`
 ---
 document_metadata:
   domain: "memory-brain"
@@ -49,6 +48,8 @@ document_metadata:
     zh-CN: null
   steward: "Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness 与全局 Forget）；Owner A–I 之外无第十 Owner"
 ---
+
+> 源版本：`03a5ee490ae08c6c68b5f0806067ef8ed145978a`
 
 # Forget Fence Operation 与 Publication Gate（遗忘栅栏操作与发布门）
 
