@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-09"
+      last_verified_date: null
       last_verification_note: "权威四维单调水位线与 Version 级围栏对齐契约中文镜像（#3222）。"
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -41,15 +41,11 @@ document_metadata:
     zh-CN: null
 ---
 # 权威四维单调水位线与 Version 级围栏对齐契约
-
 - 源规范：[规范性原文](../../../10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md)
-- 源版本：cf993cc7baa9135d84b48600692fd1a499119089
+- 源版本：922b77a8c88d2da0446b46be4d02785a4bec7844
 - 英文镜像：[Authoritative Four-Axis Monotonic Watermark and Version-Level Fence Alignment Contract](../../en/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md)
-
 **权威与范围：** 本规范位于 `10-storage-consistency/`，追踪 Issue #3222（`#3130` 的纯架构合规替代单），严格锚定基线 `origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）。遵循冻结的核心架构顺序 **A1 -> A2 -> A4 -> A3 -> A5**（上游依赖：A1 #3220、A2 #3221），在本仓仅冻结跨仓规范契约，不修改 `crates/**`。
-
 ## 1. 四维权威单调水位线与适配器局部字段隔离
-
 1. **唯一权威定义（`IndexWatermark`）：** 工作区唯一权威水位线契约位于 `crates/memory-storage/src/watermark.rs:40-58`。它 MUST 携带四个独立的权威单调轴——`applied_through: CanonicalCommitCursor`、`applied_fence_cursor: Option<ForgetFenceCursor>`、`permission_epoch: Option<PermissionEpoch>`、`applied_lifecycle_cursor: Option<LifecycleEventCursor>`——以及局部派生元数据（`index_generation: u64`、`schema_version: Option<String>`、`has_gap: bool`）。
 2. **未上报维度严格保留：** 生产者未上报的任一权威轴 MUST 保持为 `None`。调用方与适配器 MUST NOT 用 `0` 或人工默认值替代未上报维度。
 3. **`index_generation` 与 `IndexAuthoritySnapshot` 严格隔离：** `IndexWatermark::index_generation` 仅属分片本地单调计数器。生产者与校验者 MUST NOT 将 `index_generation` 与 `CanonicalCommitCursor`、`ForgetFenceCursor`、`PermissionEpoch`、`LifecycleEventCursor` 或 `IndexAuthoritySnapshot::verified_generation`（`crates/memory-storage/src/watermark.rs:32-38`）互换。`IndexAuthoritySnapshot` MUST 仅由可信双分区发布者构造，且自身不单独确立权威。
@@ -64,13 +60,10 @@ document_metadata:
 | `VectorWatermark`（`crates/memory-storage-sqlite/src/vector_index.rs:69-77`） | SQLite 向量适配器局部记录 | 投影的 `applied_through`、`applied_fence_cursor`、`permission_epoch` | `verified_generation`、`has_gap` | MUST NOT 替代 `IndexWatermark` 或绕过 `VerifiedIndexAuthority` |
 
 ## 2. 保留水位线非证明不变量（`IndexWatermark is not Forget proof`）
-
 1. **规范继承：** 本契约原样保留 `01-system-architecture/forget-fence-and-completion-contract.md:222` 既定原则——**`IndexWatermark is not Forget proof`**。
 2. **进度边界与完成证明分离：** 已推进的 `IndexWatermark`（含 `applied_fence_cursor`）仅表征分片宣称已应用的消费进度边界。消费者与评估器 MUST NOT 将水位线推进等同于遗忘完成证明、屏障关闭证明或物理擦除凭据。
 3. **强制围栏复验与缺口纪律：** 派生索引重建、段发布/切换与检索候选生成在可见前 MUST 复验适用的 D-issued ForgetFence。当 `has_gap == true` 时，分片 MUST NOT 跨越未解提交缺口推进已校验水位线，且在提供生产读服务前 MUST 隔离或重建。
-
 ## 3. 按 D / I / F 归属域拆解与 Version 级围栏对齐
-
 1. **禁止跨上帝结构体耦合：** 水位线签发、校验与生命周期治理 MUST 按归属域（D / I / F）拆解。规范与实现 MUST NOT 使用单一上帝结构体耦合多域签发与校验职责。
 
 | 水位线轴 / 围栏维度 | 权威签发者 | 校验者 / 消费者 | 单调性与对齐规则 |
@@ -82,15 +75,11 @@ document_metadata:
 | `index_generation` / `has_gap` | **Owner F**（派生索引分片） | Owner F / `VerifiedIndexAuthority` | 仅属分片局部运行态；零域权威签发权 |
 
 2. **Version 级围栏对齐（闭合 `vector_index.rs:639-648` 缺口）：** 基线 `crates/memory-storage-sqlite/src/vector_index.rs:639-648` 写入前仅核验 `CanonicalFenceTargetKind::Memory`。依据本契约，全部派生索引写入、段发布与查询过滤 MUST 同时评估绑定 `(TenantId, PartitionId, ForgetTargetScopeDigest)` 的 `Memory` 级与 `Version` 级适用 D-issued ForgetFence。任一级命中围栏、缺失或不可验证时，操作 MUST Fail-Closed 且 MUST NOT 暴露或保留受影响版本。
-
 ## 4. 跨单 SSOT 边界对齐
-
 1. **与 `#3120`（PR `#3183` —— Phase 1 事件存储契约）的边界：** `#3120` 归口源事件入口托管、幂等与 outbox 持久性（D4）。`#3222` 归口四维派生索引水位线契约、适配器隔离与 Version 级围栏对齐；`#3222` MUST NOT 重定义 D4 入口表或事件存储线协议。
 2. **与 `#2914`（PR `#3189` —— 存储可见性与派生投影门控）的边界：** `#2914` 归口高层存储可见性不变量与跨域读门控语义。`#3222` 是四维 `IndexWatermark` 字段拆解、`VectorWatermark` 隔离与 `VerifiedIndexAuthority` 生产装配要求的唯一事实来源；重叠文档 MUST 引用 `#3222` 而非重复定义水位线字段。
 3. **与 `#3228`（B4 —— 向量扫描上限与二进制编码）的正交性：** `#3228` 冻结的向量二进制布局与 `max_scan_docs` 容量边界与本单正交，MUST NOT 替代 `IndexAuthoritySnapshot`、`IndexWatermark` 或 Version 级围栏执行。
-
 ## 5. 机检状态转换表与负向验证矩阵
-
 ### 5.1 校验状态机
 
 | 当前状态 | 事件 / 条件 | 目标状态 | 规范处置结果 |

@@ -19,7 +19,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-09"
+      last_verified_date: null
       last_verification_note: "Issue #3222 authoritative four-axis monotonic watermark and version-level fence alignment contract; pending ratification."
     usage_status: Active
     modification_status: Pending-Reapproval
@@ -41,11 +41,8 @@ document_metadata:
     zh-CN: "docs/zh-CN/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md"
 ---
 # Authoritative Four-Axis Monotonic Watermark and Version-Level Fence Alignment Contract
-
 **Authority & Scope:** Companion pure-architecture contract under `10-storage-consistency/` tracking Issue #3222 (pure-architecture replacement for #3130), anchored to `origin/release/2026-12-09` (`9d81638ecac5920e8da727368d603fe0273b8f14`). Follows the frozen core architecture order **A1 -> A2 -> A4 -> A3 -> A5** (upstream dependencies: A1 #3220, A2 #3221) and freezes cross-repository normative contracts without modifying `crates/**`.
-
 ## 1. Four-Axis Authoritative Monotonic Watermark vs. Adapter-Local Fields
-
 1. **Single Authoritative Definition (`IndexWatermark`):** The workspace's sole authoritative watermark contract is `IndexWatermark` at `crates/memory-storage/src/watermark.rs:40-58`. It MUST carry four independent authoritative monotonic axes—`applied_through: CanonicalCommitCursor`, `applied_fence_cursor: Option<ForgetFenceCursor>`, `permission_epoch: Option<PermissionEpoch>`, and `applied_lifecycle_cursor: Option<LifecycleEventCursor>`—plus local derived metadata (`index_generation: u64`, `schema_version: Option<String>`, `has_gap: bool`).
 2. **Strict Unreported-Axis Preservation:** Any authoritative axis not reported by a producer MUST remain `None`. Callers and adapters MUST NOT substitute `0` or a synthetic default for an unreported axis.
 3. **Strict Isolation of `index_generation` and `IndexAuthoritySnapshot`:** `IndexWatermark::index_generation` is strictly a partition-local monotonic counter. Producers and verifiers MUST NOT interchange `index_generation` with `CanonicalCommitCursor`, `ForgetFenceCursor`, `PermissionEpoch`, `LifecycleEventCursor`, or `IndexAuthoritySnapshot::verified_generation` (`crates/memory-storage/src/watermark.rs:32-38`). `IndexAuthoritySnapshot` MUST only be constructed by a trusted dual-partition publisher and does not establish authority on its own.
@@ -60,13 +57,10 @@ document_metadata:
 | `VectorWatermark` (`crates/memory-storage-sqlite/src/vector_index.rs:69-77`) | SQLite vector adapter-local record | Projected `applied_through`, `applied_fence_cursor`, `permission_epoch` | `verified_generation`, `has_gap` | MUST NOT replace `IndexWatermark` or bypass `VerifiedIndexAuthority` |
 
 ## 2. Preservation of the Non-Proof Invariant (`IndexWatermark is not Forget proof`)
-
 1. **Normative Inheritance:** This contract preserves `01-system-architecture/forget-fence-and-completion-contract.md:222` verbatim: **`IndexWatermark is not Forget proof`**.
 2. **Progress Boundary vs. Completion Evidence:** An advanced `IndexWatermark` (including `applied_fence_cursor`) only reports the partition's claimed consumption boundary. Consumers and evaluators MUST NOT treat watermark advancement as Forget completion proof, barrier closure proof, or physical erasure evidence.
 3. **Mandatory Fence Recheck and Gap Discipline:** Derived index rebuilds, segment publication/swap, and retrieval candidate emission MUST recheck the applicable D-issued ForgetFence prior to visibility. When `has_gap == true`, a partition MUST NOT advance its verified watermark across an unresolved commit gap and MUST quarantine or rebuild before serving production reads.
-
 ## 3. Domain Ownership Decomposition (D / I / F) and Version-Level Fence Alignment
-
 1. **No God Struct Across Domains:** Watermark issuance, verification, and lifecycle governance MUST be decomposed by owner domain (D / I / F). Specifications and implementations MUST NOT couple multi-domain issuance and verification into a single god struct.
 
 | Watermark Axis / Fence Dimension | Authoritative Issuer | Verifier / Consumer | Monotonicity & Alignment Rule |
@@ -78,15 +72,11 @@ document_metadata:
 | `index_generation` / `has_gap` | **Owner F** (Derived Index Partition) | Owner F / `VerifiedIndexAuthority` | Partition-local operational state only; zero domain-authority issuance right |
 
 2. **Version-Level Fence Alignment (`vector_index.rs:639-648` Gap Closure):** Baseline `crates/memory-storage-sqlite/src/vector_index.rs:639-648` checks only `CanonicalFenceTargetKind::Memory` before upsert. Under this contract, all derived-index ingestion, segment publication, and query-time filtering MUST evaluate both `Memory`-level and `Version`-level applicable D-issued ForgetFences bound by `(TenantId, PartitionId, ForgetTargetScopeDigest)`. If either level is fenced, missing, or unverifiable, the operation MUST fail closed and MUST NOT expose or retain the affected version.
-
 ## 4. Cross-Issue SSOT Boundaries
-
 1. **Boundary with `#3120` (PR `#3183` — Phase 1 Event Store Contract):** `#3120` owns source-event ingress, idempotency, and outbox durability (D4). `#3222` owns the four-axis derived-index watermark contract, adapter isolation, and Version-level Fence alignment; `#3222` MUST NOT redefine D4 ingress tables or event-store wire schemas.
 2. **Boundary with `#2914` (PR `#3189` — Storage Visibility & Derived Projection Gating):** `#2914` owns high-level storage visibility invariants and cross-domain read gating semantics. `#3222` is the sole SSOT for the four-axis `IndexWatermark` field decomposition, `VectorWatermark` isolation, and `VerifiedIndexAuthority` production wiring requirement; overlapping documents MUST reference `#3222` rather than duplicating watermark field definitions.
 3. **Orthogonality with `#3228` (B4 — Vector Scan Bounds & Binary Encoding):** Vector binary layout and `max_scan_docs` capacity bounds in `#3228` are orthogonal and MUST NOT substitute for `IndexAuthoritySnapshot`, `IndexWatermark`, or Version-level Fence enforcement.
-
 ## 5. Machine-Checkable State Transitions and Negative Verification Matrix
-
 ### 5.1 Verification State Machine
 
 | Current State | Event / Condition | Next State | Normative Outcome |
