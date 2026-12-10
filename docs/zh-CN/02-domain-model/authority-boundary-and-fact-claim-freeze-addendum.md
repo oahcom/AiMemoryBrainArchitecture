@@ -44,7 +44,7 @@ document_metadata:
 - 状态：Draft（待 Owner B / Owner I / Owner E / Owner A 联合签批）
 - Owner：Memory Domain Model（Owner B）
 - 源规范：[02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md](../../../02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md)
-- 源版本：5ce75915bac8788f7321c82d769e69d4d9b86b31
+- 源版本：820c6b9890d1664ab97ba13fd425644a8db75172
 - 关联追踪：#3103、伞单 #1866、前向回滚 #3085（回滚 #3041）、冲突 CF-006
 - 范围：纯逻辑领域语义与跨 Owner 口岸边界；不定义任何物理存储 DDL、Wire 编码，也不对下游实现状态作越权宣称。
 
@@ -57,7 +57,7 @@ PR #3041 因未取得 Owner B 与 Owner A 联合接受而被 #3085 前向回滚�
 1. **Owner B（领域模型）权威边界**：拥有逻辑实体身份、领域模型不变量定义（`I-02`、`I-03`、`I-04`、`I-06`、`I-14`、`I-15`、`I-21`）、`Claim`/`Fact` 分离语义及 `ScopeRef` 结构分类；不越权批准物理存储 Schema 或运行时策略执行规则。
 2. **Owner I（访问与作用域治理）权威边界**：拥有权限判定、跨作用域授权、主体-执行者绑定与撤回审批门禁；任何跨作用域读取、升格或撤回，若未获 Owner I 策略契约显式放行，MUST fail-closed 拒绝。
 3. **Owner E（记忆编译器 / 摄入）权威边界**：拥有事件摄入、抽取编排及无缺口水位线移交；Owner E MUST NOT 直接篡改 `Fact` 认证状态，或绕过 `ClaimRevisionRef` 谱系合成未认证的 `Fact` 对象。
-4. **作用域层级不变量**：`ScopeRef` 的合法性完全由 `scope-and-permission-model.md` 第 17 节规定的八种封闭 `ScopeKind` 枚举与完整 8×8 父子 DAG 约束决定；`Tenant` 不是 `ScopeKind`，只能通过 `Environment` 作用域绑定。合法父子边仅表示结构命名空间包含，严禁传递或放宽授权：祖先 `Allow` 授权永不下溢至子作用域；任何跨作用域读取、升格或撤回仍须由 Owner I 作显式策略判定并记录于 `Provenance`。
+4. **作用域层级不变量**：`ScopeRef` 的合法性完全由 `scope-and-permission-model.md` 第 17 节规定的八种封闭 `ScopeKind` 枚举与完整 8×8 父子 DAG 约束决定；`Tenant` 不是 `ScopeKind`，只能通过 `Environment` 作用域绑定。合法父子边仅表示结构命名空间包含，严禁传递或放宽授权：祖先 `Allow` 授权永不下溢至子作用域；任何跨作用域读取、升格或撤回仍须由 Owner I 以 Owner I 的 `AuthorizationDecisionRef` 作显式策略判定并留痕。领域 `Provenance` 仅记录对象派生谱系，永不承载授权决策。
 
 ## 3. 可逐条核验的 B / I / E 联合验收矩阵
 
@@ -66,7 +66,7 @@ PR #3041 因未取得 Owner B 与 Owner A 联合接受而被 #3085 前向回滚�
 | `BIE-01` | 口岸权威切分 | 任何 Owner 不得重定义其他 Owner 的权威实体或策略口岸 | Owner B + Owner A | 跨规范边界审查 |
 | `BIE-02` | 作用域包含 | `ScopeRef` 无环包含；缺失作用域时默认 fail-closed | Owner B + Owner I | 作用域层级不变量校验 |
 | `BIE-03` | 撤回授权 | 仅经 Owner I 授权的主体可触发 `Fact`/`Claim` 撤回 | Owner I + Owner B | 撤回门禁契约核验 |
-| `BIE-04` | 摄入移交 | Owner E 仅产出 `Event` 与前置规范 `CandidateProposition`（仅经受 `core-entities.md` 的 `CandidateEnvelope` Claim candidate 通道准入），不得直接伪造规范 `ClaimRevision`，也不得绕过 `Fact` 认证 | Owner E + Owner B | 编译器移交契约核验 |
+| `BIE-04` | 摄入移交 | Owner E 仅产出 `Event` 与前置规范 `CandidateProposition`（按 `14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md` 仅为编译器 IR，非规范实体），且必须经受 `core-entities.md` 的 `CandidateEnvelope` Claim candidate 准入契约；其具体字段/类型 Schema 留待 Owner B 与 Owner E 联合规范定义，且绝不得被视为已准入的 `Claim` 或 `ClaimRevision`；编译器不得直接伪造规范 `ClaimRevision`，也不得绕过 `Fact` 认证 | Owner E + Owner B | 编译器移交契约核验 |
 | `BIE-05` | CF-006 身份分离 | `Claim`（命题）与 `Fact`（认证）保持独立 `I1` 稳定身份 | Owner B + Owner A | CF-006 身份分离审计 |
 | `BIE-06` | 禁止越权宣称 | 逻辑冻结不对下游 DDL/API/Wire 已实现作任何宣称 | Owner B + Owner E + Owner I | 纯架构与正文审计 |
 
