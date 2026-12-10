@@ -36,7 +36,7 @@ document_metadata:
       - commit-watermark
       - freshness-handoff
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md"
     en: "docs/en/10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md"
@@ -44,14 +44,14 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
-- Source revision: c89a08b8e952959599745a4db19e71b84ab12560
+- Source revision: ed9731bf94e514ea31ecbfded47b940372457f8b
 
 # Phase 1 EventStore 持久化托管、Outbox 原子性与水位交接契约
 
 - 规范 ID：STOR-OUTBOX-WM-001
 - 版本：1.0
 - 关联 Issue：#3091
-- 状态：规范性设计提案，Under-Review，等待正式批准。下文规范性语句仅在本契约获批并从 `Candidate` 晋升后具有约束力；在此之前，此处列出的既有规范文档保持控制力。
+- 状态：信息性设计提案，Under-Review，等待正式批准。本文件分类为 `Informative`，在 `Candidate` 期间不具有约束力；下文义务仅在本契约获批并晋升后生效，届时由单独的治理变更将其分类改为 `Normative` 与 `Canonical`。在此之前，此处列出的既有规范文档保持控制力。
 - 范围：EventStore 原子追加写集合、持久化编译意图 Outbox、幂等启动回填及提交水位可见性交接。
 - 非声明：本文不选型具体存储引擎，不定义表结构，不替代 `04-memory-compiler` 的逻辑状态机权威。
 

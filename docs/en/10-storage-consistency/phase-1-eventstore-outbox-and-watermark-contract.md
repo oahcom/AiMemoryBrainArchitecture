@@ -36,7 +36,7 @@ document_metadata:
       - commit-watermark
       - freshness-handoff
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md"
     en: null
@@ -44,14 +44,14 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
-- Source revision: c89a08b8e952959599745a4db19e71b84ab12560
+- Source revision: ed9731bf94e514ea31ecbfded47b940372457f8b
 
 # Phase 1 EventStore Durable Custody, Outbox Atomicity, and Watermark Handoff Contract
 
 - Document ID: STOR-OUTBOX-WM-001
 - Version: 1.0
 - Related issue: #3091
-- Status: Normative design proposal; Under-Review pending formal approval. The normative statements below become binding only when this contract is approved and promoted from `Candidate`; until then the existing normative documents named here remain controlling.
+- Status: Informative design proposal; Under-Review pending formal approval. This document is classified `Informative` and carries no binding force while `Candidate`; the obligations below become binding only when this contract is approved and promoted, at which point a separate governance update changes its classification to `Normative` and `Canonical`. Until then the existing normative documents named here remain controlling.
 - Scope: Atomic EventStore append write set, durable compile-intent outbox, idempotent startup backfill, and commit-watermark visibility handoff.
 - Non-claim: This document does not select a storage engine, define table schemas, or replace `04-memory-compiler` logical state-machine authority.
 
