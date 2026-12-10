@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Issue #3524 (PR #3691) pure-architecture contract delivery and AID-2027-631 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
