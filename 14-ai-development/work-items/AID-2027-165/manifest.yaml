@@ -78,7 +78,7 @@ session_evidence:
       - "#1873"
     implementing_ai_session: "oachom-local-agent"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-165/prompt-v1.md"
-    executed_prompt_sha256: "1fa0d3e3e4bac816285ec3979a309b7d32cb33bb3f1574f6ee05d8f20f66ca51"
+    executed_prompt_sha256: "abec8ea847028a8c3bf3fd72caf355cdadd8530bd09b9965d206ddb5b6beeaa7"
     executed_prompt_bytes: 900
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
