@@ -47,11 +47,11 @@ document_metadata:
 | Phase 1 `TRUNCATED` / `OMITTED` | 仅机械字节/token 前缀截断或条目省略，零新合成摘要或改写文本 | **豁免**（未在 D/G 持久化新派生语义产物） | 必须复核 D `ForgetFence` 与 I 权限代际；必须在 `ContextCompleteness` 显式标注 `TRUNCATED`/`OMITTED`；严禁修改规范记忆（`I-07`、`I-08`） |
 | Phase 2 语义 `Compaction` | 合成 G-owned 派生压缩文本、融合摘要或重述片段（`Compact fidelity optimizer`） | **可见前强制注册**：向 D 注册 `ProducerWork` 与完整传递血缘（`I-05`、`I-19`、`I-20`） | 最终可见门必须复核 D `ForgetFence` 与 I 撤销代际；未注册压缩产物一律 fail-closed 拒绝 |
 
-在 Phase 1 未启用语义 `Compaction` 时，D 注册门禁严禁对基础 `TRUNCATED`/`OMITTED` 条目产生空转失败；一旦启用语义 `Compaction`，严禁绕过 D 侧注册。
+在 Phase 1 未启用语义 `Compaction` 时，D 注册门禁 MUST NOT 对基础 `TRUNCATED`/`OMITTED` 条目产生空转失败；一旦启用语义 `Compaction`，严禁绕过 D 侧注册。
 
 ## 3. V1 16 字段剥离 `scope_refs` 后回溯命中 `ForgetFence` / `Tombstone` 的处置规则
 
-因 `context-versioning.md` §14.7 将 `ContextEntryVersion` 冻结为 16 字段且严禁内联 `scope_refs`，所有读取与对账必须按 `memory_version_id` 回溯权威 `MemoryVersion` 并校验 `context.effective_scope <= entry.scope_refs`（`I-13`）。回溯失败时按故障类别执行确定性分流：
+因 `context-versioning.md` §14.7 将 `ContextEntryVersion` 冻结为 16 字段且严禁内联 `scope_refs`，所有读取与对账 MUST 按 `memory_version_id` 回溯权威 `MemoryVersion` 并校验 `context.effective_scope <= entry.scope_refs`（`I-13`）。回溯失败时按故障类别执行确定性分流：
 
 | 回溯失败类别 | 确定性读取处置 | 响应完整性与后续动作 |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ document_metadata:
 
 ### 3.1 与 `ContextSnapshotCanonicalization-V1` 摘要校验的关系
 
-读取期动态 `OMITTED` 过滤严禁篡改或重算提交 `ContextVersion` 时落盘的不可变历史 `snapshot_digest`。校验严格拆分为两层：
+读取期动态 `OMITTED` 过滤 MUST NEVER 篡改或重算提交 `ContextVersion` 时落盘的不可变历史 `snapshot_digest`。校验严格拆分为两层：
 
 1. **存储快照完整性（`snapshot_digest`）**：在读取期遗忘过滤前，对已提交的不可变 16 字段 `ContextEntryVersion` 集合进行验证。
 2. **有效交付视图摘要（`effective_delivery_digest`）**：在遗忘/权限过滤后对实际交付视图计算独立摘要（附 `omitted_entry_count`、`forget_fence_epoch` 与 `reason_code` 汇总），使 Adapter ACK（`I-10`、`I-18`）与审计能够精确区分「历史快照完整」与「遗忘过滤后的有效交付视图」。
