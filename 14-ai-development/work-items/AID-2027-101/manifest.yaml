@@ -1,0 +1,115 @@
+work_item_id: AID-2027-101
+title: "Bind PR #3169 Product-First Owner ADR deliverables to a dedicated Work Item"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item records scope and session provenance for the three existing
+  architecture-document deliverables in PR #3169 and corrects the PR's Work
+  Item binding. It does not change runtime behavior, Rust code, CI validators,
+  or any referenced Issue body. No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized provenance remediation for PR #3169. The recorded Worker
+  session performed the Work Item claim, evidence registration, and PR
+  traceability correction; it does not claim original authorship of the three
+  architecture deliverables already present in the PR.
+
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+
+scope:
+  objective: >-
+    Establish a dedicated, officially claimed Work Item for PR #3169 and bind
+    its three existing Product-First Owner ADR / CF-016 architecture
+    deliverables to an accurate provenance record without editing any
+    referenced GitHub Issue body or changing the existing deliverable files
+    during this remediation.
+  in_scope:
+    - "PR #3169 deliverable: 13-engineering-decisions/adr-product-first-001-owner-boundary.en.md."
+    - "PR #3169 deliverable: 13-engineering-decisions/adr-product-first-001-owner-boundary.md."
+    - "PR #3169 deliverable: docs/architecture-convergence/ARCH-CONVERGENCE-001-CONFLICT-REGISTER.md."
+    - "Create the AID-2027-101 manifest, immutable prompt snapshot, and session-evidence record."
+    - "Bind PR #3169 to AID-2027-101 and its session-evidence file in the PR description."
+  out_of_scope:
+    - "Editing Issue #3106 or Issue #1865 bodies or comments."
+    - "Modifying crates/** or 14-ai-development/work-items/INDEX.md."
+    - "Further modifying the three pre-existing architecture deliverable files as part of this provenance remediation."
+    - "Changing runtime code, CI gates, governance policy, or unrelated documentation."
+  acceptance_criteria:
+    - "AID-2027-101 has a create-only A claim ref and an origin/work-item-claims projection bound to PR #3169."
+    - "The manifest covers exactly the three architecture deliverable paths changed by PR #3169 and binds the PR number and base branch."
+    - "The PR description identifies AID-2027-101 and its session-evidence reference and no longer identifies AID-2027-052 as its Work Item."
+    - "Session Evidence and Work Item claim/registry validation succeed on the final PR head."
+    - "The remediation adds only the three AID-2027-101 files; no Issue body, crates/**, INDEX.md, or existing architecture deliverable is modified by this remediation commit."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-101/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-101/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-101/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "13-engineering-decisions/adr-product-first-001-owner-boundary.en.md"
+    relationship: design
+  - path: "13-engineering-decisions/adr-product-first-001-owner-boundary.md"
+    relationship: design
+  - path: "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONFLICT-REGISTER.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-101/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-101/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-101/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Provenance registration only. The three architecture deliverables are
+    pre-existing PR #3169 content and are covered by this Work Item, but this
+    remediation worker did not author or modify them. No runtime or Rust
+    implementation is claimed.
+  files_changed: []
+  tests:
+    - "Work Item manifest schema and required-field validation."
+    - "Session Evidence manifest-entry, prompt-hash, and evidence-document validation."
+    - "Platform CI on the final PR head: required architecture, Rust, reachability, and hygiene checks."
+
+session_evidence:
+  - role: "Worker session for PR #3169 Work Item provenance remediation and PR-description binding; not the original authoring session for the pre-existing architecture deliverables."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: "6b19391b-69b4-83ec-a0b5-040a3592689d"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-101/prompt-v1.md"
+    executed_prompt_sha256: "370081183e04edec1f51b3f24a62749352a7a323537359dbc6870d335009e8cf"
+    executed_prompt_bytes: 3851
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-101/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-101/prompt-v1.md"
+prompt_sha256: "370081183e04edec1f51b3f24a62749352a7a323537359dbc6870d335009e8cf"
+prompt_bytes: 3851
+prompt_file_blob_sha: "a666b91d4c671a65172f3172c72d2e03b41bbd00"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — this remediation registers provenance and does not claim authorship of the pre-existing architecture deliverables."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-101/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-101/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
