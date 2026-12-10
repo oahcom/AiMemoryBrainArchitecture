@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执验证闭环契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 483fb72d767fe695e0efbd08521448b2cc514142
+- Source revision: c90f08729964ceb47608d2bafb2715b379f28fb3
 
 
 - 契约 ID：H-IDEMPOTENCY-SSOT-001；版本：1.0.0。
@@ -176,11 +176,12 @@ Digest MUST 排除不改变逻辑操作的纯传输或 attempt 局部字段：At
 | 操作方法 | `$.operation_method` | 必填 | UTF-8 NFC 字符串（已注册规范方法标识） | 必须存在、非空且非 `null`。 |
 | Schema / API 版本 | `$.schema_api_version` | 必填 | UTF-8 NFC 字符串（影响解释的规范 Schema/API 版本） | 必须存在、非空且非 `null`。 |
 | Content-Type | `$.content_type` | 必填 | UTF-8 ASCII 小写规范媒体类型（若含参数则按小写参数名排序，无多余空白） | 必须存在、非空且非 `null`。 |
-| 规范语义请求体 | `$.semantic_request_body` | 必填 | 承载所有影响效果字段的封闭 JSON 对象/值，遵循 RFC 8785 JCS（UTF-8 NFC 字符串、仅限有限数值、无重复键、无未配对代理项） | 必须存在且非 `null`；有序序列保留元素顺序，无序集合型数组去重并按 RFC 8785 JCS UTF-8 字节序排序；未声明/有歧义的数组排序语义或未知扩展字段 Fail-Closed 拒绝。 |
-| 语义前置条件 | `$.semantic_preconditions` | 可选 | 封闭 JSON 对象，可选叶子键：`expected_revision`（非负 JSON 整数）、`conditional_version`（UTF-8 NFC 字符串）、`compare_and_set_value`（UTF-8 NFC 字符串或 RFC 8785 JSON 值） | 未提供时省略 `$.semantic_preconditions`（或对应缺失叶子键）；显式 `null` 序列化为 JSON `null`（与省略区分）；未知叶子键 Fail-Closed 拒绝。 |
-| 策略相关选项 | `$.policy_options` | 可选 | 已注册且影响效果的 `snake_case` 选项键构成的封闭 JSON 对象（UTF-8 NFC 字符串、布尔值、整数，或去重并按 UTF-8 码点排序的字符串集合数组） | 未提供时省略 `$.policy_options`；显式 `null` 序列化为 JSON `null`（与省略区分）；未知或未注册选项键 Fail-Closed 拒绝。 |
+| 规范语义请求体 | `$.semantic_request_body` | 必填 | 承载所有影响效果字段并遵循 RFC 8785 JCS 的封闭 `CanonicalJcsValueV1` 对象（`null \| boolean \| IEEE-754 安全整数范围 [-(2^53-1), 2^53-1] 内的有符号 64 位整数（禁止浮点数） \| UTF-8 NFC 字符串 \| array<CanonicalJcsValueV1> \| object<snake_case ASCII 键 -> CanonicalJcsValueV1>`，最大嵌套深度 `8`），其业务键集严格受 `(schema_api_version, operation_kind, operation_method)` 唯一绑定的版本化操作契约约束 | 必须存在且非 `null`；有序序列保留元素顺序，无序集合型数组去重并按 RFC 8785 JCS UTF-8 字节序排序；任何未声明键、非 `CanonicalJcsValueV1` 值、超限嵌套深度、重复键或未声明/有歧义的数组排序语义均在访问 Ledger 前 Fail-Closed 拒绝。 |
+| 语义前置条件 | `$.semantic_preconditions` | 可选 | 封闭 JSON 对象，可选叶子键：`expected_revision`（非负 JSON 整数）、`conditional_version`（UTF-8 NFC 字符串）、`compare_and_set_value`（`CanonicalJcsValueV1`） | 未提供时省略 `$.semantic_preconditions`（或对应缺失叶子键）；显式 `null` 序列化为 JSON `null`（与省略区分）；未知叶子键或非 `CanonicalJcsValueV1` 值 Fail-Closed 拒绝。 |
+| 策略相关选项 | `$.policy_options` | 可选 | 封闭 JSON 对象（仅允许空对象 `{}` 或以下 5 个 `snake_case` 键及精确类型的白名单子集）：`dedup_mode`（UTF-8 NFC 字符串枚举：`"strict"` \| `"partition_scoped"`）、`conflict_policy`（UTF-8 NFC 字符串枚举：`"reject"` \| `"quarantine"`）、`retention_class`（UTF-8 NFC 字符串枚举：`"standard"` \| `"extended"` \| `"legal_hold"`）、`durability_mode`（UTF-8 NFC 字符串枚举：`"sync"` \| `"quorum"`）、`require_receipt`（JSON 布尔值） | 未提供时省略 `$.policy_options`；显式 `null` 序列化为 JSON `null`（与省略区分）；上述 5 键白名单外任何键、错误值类型或未知枚举字面量均按下方封闭 Schema 规则在访问 Ledger 前 Fail-Closed 拒绝。 |
 
 - **封闭 Schema 与排除字段：** 顶层 JCS 对象严格采用白名单（仅上述 13 个键）。纯传输/attempt 局部字段（`attempt_id`、`retry_count`、`connection_id`、`session_id`、`trace_id`、`span_id`、`arrival_timestamp`、`network_address`、Header 顺序、传输 framing）及任意深度的未知/未注册键 MUST 触发访问 Ledger 前的 Fail-Closed 拒绝（Ledger 写入为零）。
+- **封闭递归值文法（`CanonicalJcsValueV1`）与封闭 `$.policy_options` 白名单：** 任何 `CanonicalJcsValueV1` 值（含 `$.semantic_request_body` 与 `$.semantic_preconditions.compare_and_set_value`）MUST 严格遵循 `null | boolean | IEEE-754 安全整数范围 [-(2^53-1), 2^53-1] 内的有符号 64 位整数（禁止浮点数） | UTF-8 NFC 字符串 | array<CanonicalJcsValueV1> | object<snake_case ASCII 键 (^[a-z][a-z0-9_]*$) -> CanonicalJcsValueV1>`，最大嵌套深度为 `8`（根值深度为 `0`）；重复键、浮点数或越界数值、非法 UTF-8/未配对代理项、非 `snake_case` ASCII 对象键、超过最大嵌套深度或操作契约未声明键 MUST 在访问 Ledger 前 Fail-Closed 拒绝。`$.policy_options` 仅允许 `{}` 或上述精确 5 个枚举键的子集（零未列举选项键）。
 - **缺失与 `null` 及序列化卫生：** 所有`必填`路径 MUST 存在且非 `null`。对于`可选`路径，省略键 MUST 保持缺省，而显式 `null` MUST 序列化为 JSON `null`（产生不同摘要）。重复 JSON 对象键、非有限数值（`NaN`、`±Infinity`）、非法 UTF-8 或未配对代理项 MUST 在访问 Ledger 前触发 Fail-Closed 拒绝。
 - **Profile 与元数据绑定：** `$.profile_id` 与 `$.profile_version` MUST 与域分离哈希前缀（`UTF8("aimba:idempotency-request-digest:v1") || 0x00`）及持久化回执元数据完全一致；任何不匹配 MUST 在访问 Ledger 前 Fail-Closed 拒绝。
 

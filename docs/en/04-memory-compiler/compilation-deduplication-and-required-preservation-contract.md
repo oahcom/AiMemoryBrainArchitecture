@@ -44,7 +44,7 @@ document_metadata:
 ---
 # Compilation Deduplication and Required-Preservation Contract
 - Source: [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](../../../04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md)
-- Source revision: 05c0e93958d5004c8c9c646445ab6de54b654808
+- Source revision: c8649eb4bd67a6c46abfaf21521e6c282314fefd
 
 - Contract ID: MC-DEDUP-001; version: 1.0.0.
 - Authority: the sole Normative SSOT for Layer-04 compile-time candidate deduplication, partition isolation, representative selection, and duplicate lineage.
@@ -108,7 +108,7 @@ To guarantee byte-for-byte identical digests across independent implementations,
 | `$.semantic_content.canonical_text` | Required | UTF-8 NFC string (normalized semantic text; no unpaired surrogates) | Must be present and non-`null` (empty string `""` only if allowed by `content_kind`). |
 | `$.semantic_content.subject_ref` | Optional | UTF-8 NFC string (typed subject identifier) | Omit key when absent; explicit `null` serializes as `null` (distinct from omission). |
 | `$.semantic_content.predicate` | Optional | UTF-8 NFC string (typed predicate identifier) | Omit key when absent; explicit `null` serializes as `null`. |
-| `$.semantic_content.object_value` | Optional | UTF-8 NFC string, boolean, RFC 8785 finite number, or closed JSON value (no `NaN`/`±Infinity`, no duplicate keys) | Omit key when absent; explicit `null` serializes as `null`; ordered sequences preserve order, unordered sets with undeclared ordering semantics reject Fail-Closed. |
+| `$.semantic_content.object_value` | Optional | `CanonicalJcsValueV1`: `null \| boolean \| signed 64-bit integer in IEEE-754 safe range [-(2^53-1), 2^53-1] (floating-point numbers forbidden) \| UTF-8 NFC string \| array<CanonicalJcsValueV1> \| object<snake_case ASCII key -> CanonicalJcsValueV1>` (max nesting depth `8`) | Omit key when absent; explicit `null` serializes as `null`; ordered sequences preserve order, unordered sets deduplicate and sort by RFC 8785 JCS UTF-8 byte order; undeclared array ordering, duplicate keys, non-`CanonicalJcsValueV1` values, non-`snake_case` ASCII object keys, or excess nesting depth reject Fail-Closed. |
 | `$.trust_taint` | Required | Closed JSON object (allowlist leaf keys below only) | Must be present and non-`null`; unknown leaf keys reject Fail-Closed. |
 | `$.trust_taint.trust_level` | Required | UTF-8 NFC string (registered trust-level enum) | Must be present, non-empty, and non-`null`. |
 | `$.trust_taint.taint_tags` | Required | JSON array of unique UTF-8 NFC strings | Must be present and non-`null` (`[]` when untainted); deduplicated and sorted in ascending UTF-8 code-point (RFC 8785 JCS UTF-8 byte) lexicographical order. |
@@ -118,6 +118,8 @@ To guarantee byte-for-byte identical digests across independent implementations,
 | `$.epistemic_qualifiers.confidence_bps` | Required | JSON integer in `0..=10000` (basis points, preventing floating-point drift) | Must be present and non-`null`; fractional, non-integer, or out-of-range values reject Fail-Closed. |
 | `$.epistemic_qualifiers.valid_from_rfc3339_utc` | Optional | UTF-8 string in canonical RFC 3339 UTC format (`YYYY-MM-DDTHH:MM:SSZ`, or fractional seconds trimmed of trailing zeros with mandatory `Z` suffix; no numeric offsets) | Omit key when absent; explicit `null` serializes as `null`; non-UTC or unparseable timestamps reject Fail-Closed. |
 | `$.epistemic_qualifiers.valid_until_rfc3339_utc` | Optional | UTF-8 string in canonical RFC 3339 UTC format (`YYYY-MM-DDTHH:MM:SSZ` / trimmed fractional `Z`) | Omit key when absent; explicit `null` serializes as `null`; if both bounds are present and `valid_until_rfc3339_utc < valid_from_rfc3339_utc`, reject Fail-Closed. |
+
+**Closed recursive value grammar (`CanonicalJcsValueV1`):** Any field typed as `CanonicalJcsValueV1` MUST conform strictly to the deterministic recursive grammar `null | boolean | signed 64-bit integer within IEEE-754 safe range [-(2^53-1), 2^53-1] (floating-point numbers forbidden) | UTF-8 NFC string | array<CanonicalJcsValueV1> | object<snake_case ASCII key (^[a-z][a-z0-9_]*$) -> CanonicalJcsValueV1>`, with maximum nesting depth `8` (root value = depth `0`). Duplicate object keys, floating-point or out-of-range numbers, invalid UTF-8 or unpaired surrogates, non-`snake_case` ASCII object keys, excess nesting depth, or any type outside this grammar MUST trigger deterministic Fail-Closed rejection before grouping.
 
 This closes only the Layer-04 canonical semantic-digest/canonicalization-profile portion of `04-memory-compiler/decision-change-log.md:434` (`OPEN-REC-02`). B/H/I typed identity and `Scope` wire/line-protocol serialization remain owned and tracked by B/H/I under that OPEN item; this contract does not close or redefine them.
 

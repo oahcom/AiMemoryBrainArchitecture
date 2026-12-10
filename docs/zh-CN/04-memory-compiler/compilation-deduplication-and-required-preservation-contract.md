@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 编译去重与必选条目保留契约
 - Source: [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](../../../04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md)
-- Source revision: 05c0e93958d5004c8c9c646445ab6de54b654808
+- Source revision: c8649eb4bd67a6c46abfaf21521e6c282314fefd
 
 - 契约 ID：MC-DEDUP-001；版本：1.0.0。
 - 权威：Layer-04 编译期候选去重、分区隔离、代表元选择及重复谱系的唯一 Normative SSOT。
@@ -108,7 +108,7 @@ JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、t
 | `$.semantic_content.canonical_text` | 必填 | UTF-8 NFC 字符串（规范化语义文本；无未配对代理项） | 必须存在且非 `null`（仅在 `content_kind` 允许时可为空串 `""`）。 |
 | `$.semantic_content.subject_ref` | 可选 | UTF-8 NFC 字符串（类型化主体标识） | 缺失时省略该键；显式 `null` 序列化为 `null`（与省略区分）。 |
 | `$.semantic_content.predicate` | 可选 | UTF-8 NFC 字符串（类型化谓词标识） | 缺失时省略该键；显式 `null` 序列化为 `null`。 |
-| `$.semantic_content.object_value` | 可选 | UTF-8 NFC 字符串、布尔值、RFC 8785 有限数值或封闭 JSON 值（禁止 `NaN`/`±Infinity` 及重复键） | 缺失时省略该键；显式 `null` 序列化为 `null`；有序序列保留顺序，排序语义未声明的无序集合 Fail-Closed 拒绝。 |
+| `$.semantic_content.object_value` | 可选 | `CanonicalJcsValueV1`：`null \| boolean \| IEEE-754 安全整数范围 [-(2^53-1), 2^53-1] 内的有符号 64 位整数（禁止浮点数） \| UTF-8 NFC 字符串 \| array<CanonicalJcsValueV1> \| object<snake_case ASCII 键 -> CanonicalJcsValueV1>`（最大嵌套深度 `8`） | 缺失时省略该键；显式 `null` 序列化为 `null`；有序序列保留顺序，无序集合去重并按 RFC 8785 JCS UTF-8 字节序排序；未声明数组排序语义、重复键、非 `CanonicalJcsValueV1` 值、非 `snake_case` ASCII 对象键或超过最大嵌套深度均 Fail-Closed 拒绝。 |
 | `$.trust_taint` | 必填 | 封闭 JSON 对象（仅允许下述白名单叶子键） | 必须存在且非 `null`；未知叶子键 Fail-Closed 拒绝。 |
 | `$.trust_taint.trust_level` | 必填 | UTF-8 NFC 字符串（已注册的信任等级枚举） | 必须存在、非空且非 `null`。 |
 | `$.trust_taint.taint_tags` | 必填 | 唯一 UTF-8 NFC 字符串组成的 JSON 数组 | 必须存在且非 `null`（无污染时为 `[]`）；须去重并按 UTF-8 码点（RFC 8785 JCS UTF-8 字节）升序字典序排列。 |
@@ -118,6 +118,8 @@ JCS 语义摘要输入 MUST 精确由候选项既有的规范化语义内容、t
 | `$.epistemic_qualifiers.confidence_bps` | 必填 | 区间 `0..=10000` 内的 JSON 整数（基点表示，消除浮点漂移） | 必须存在且非 `null`；小数、非整数或越界值 Fail-Closed 拒绝。 |
 | `$.epistemic_qualifiers.valid_from_rfc3339_utc` | 可选 | 规范 RFC 3339 UTC 格式的 UTF-8 字符串（`YYYY-MM-DDTHH:MM:SSZ`，或去除末尾零的亚秒格式并强制使用 `Z` 后缀；禁止数字时区偏移） | 缺失时省略该键；显式 `null` 序列化为 `null`；非 UTC 或不可解析时间戳 Fail-Closed 拒绝。 |
 | `$.epistemic_qualifiers.valid_until_rfc3339_utc` | 可选 | 规范 RFC 3339 UTC 格式的 UTF-8 字符串（`YYYY-MM-DDTHH:MM:SSZ` / 去除末尾零的亚秒 `Z` 格式） | 缺失时省略该键；显式 `null` 序列化为 `null`；若起止时间均存在且 `valid_until_rfc3339_utc < valid_from_rfc3339_utc`，Fail-Closed 拒绝。 |
+
+**封闭递归值文法（`CanonicalJcsValueV1`）：** 任何类型为 `CanonicalJcsValueV1` 的字段 MUST 严格遵循确定性递归文法 `null | boolean | IEEE-754 安全整数范围 [-(2^53-1), 2^53-1] 内的有符号 64 位整数（禁止浮点数） | UTF-8 NFC 字符串 | array<CanonicalJcsValueV1> | object<snake_case ASCII 键 (^[a-z][a-z0-9_]*$) -> CanonicalJcsValueV1>`，最大嵌套深度为 `8`（根值深度为 `0`）。重复对象键、浮点数或越界数值、非法 UTF-8 或未配对代理项、非 `snake_case` ASCII 对象键、超过最大嵌套深度或任何文法外类型 MUST 在分组前触发确定性 Fail-Closed 拒绝。
 
 本节仅收敛 `04-memory-compiler/decision-change-log.md:434`（`OPEN-REC-02`）中的 Layer-04 规范语义摘要/规范化 Profile 部分。B/H/I 类型化身份与 `Scope` 线协议/线格式序列化仍由 B/H/I 负责并继续在该 OPEN 项下跟踪；本契约不关闭或重新定义这些事项。
 
