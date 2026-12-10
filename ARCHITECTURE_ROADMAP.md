@@ -1,7 +1,7 @@
 ---
 document_metadata:
-  domain: system-architecture
-  role: architecture-roadmap
+  domain: architecture
+  role: reference
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
@@ -46,7 +46,7 @@ document_metadata:
       - "owner-rulings"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Non-Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     en: null
