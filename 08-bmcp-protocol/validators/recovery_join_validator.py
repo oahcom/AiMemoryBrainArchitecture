@@ -24,24 +24,6 @@ SCHEMA_PATH = (
     / "bmcp.recovery-join-1.0.2.schema.json"
 )
 SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-for _defs_path in sorted(SCHEMA_PATH.parent.glob("bmcp.recovery-join-defs-*.schema.json")):
-    _defs_doc = json.loads(_defs_path.read_text(encoding="utf-8"))
-    SCHEMA.setdefault("$defs", {}).update(_defs_doc["$defs"])
-
-
-def _localize_schema_refs(value: Any) -> Any:
-    if isinstance(value, list):
-        return [_localize_schema_refs(item) for item in value]
-    if isinstance(value, dict):
-        result = {key: _localize_schema_refs(item) for key, item in value.items()}
-        ref = result.get("$ref")
-        if isinstance(ref, str) and ref.startswith("./bmcp.recovery-join-defs-"):
-            result["$ref"] = "#/$defs/" + ref.split("#/$defs/", 1)[1]
-        return result
-    return value
-
-
-SCHEMA = _localize_schema_refs(SCHEMA)
 
 class DuplicateJSONMemberError(ValueError):
     """Raised when a JSON object repeats a member name."""
@@ -302,7 +284,7 @@ def validate_d_fence_evidence_binding(
         return _result("INVALID", "lineage_manifest_digest differs between evidence and currentness proof")
 
     if p["currentness_status"] == "STALE":
-        return _result("STALE", "D currentness proof explicitly reports STALE")
+        return _result("INVALID", "D currentness proof explicitly reports STALE")
     if p["currentness_status"] == "UNKNOWN":
         return _result("UNKNOWN", "D currentness proof explicitly reports UNKNOWN")
     if verify_currentness_proof is None:

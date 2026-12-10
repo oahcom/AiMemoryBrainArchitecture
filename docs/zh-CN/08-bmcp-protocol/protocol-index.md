@@ -35,14 +35,14 @@ document_metadata:
 
 | 测量项 | 审计基线结果 |
 |---|---:|
-| `schemas/` 中的 JSON Schema 文件数 | 37 |
-| 含有限 `message_type` 约束的文件数 | 32 |
-| 不含有限 `message_type` 约束的文件数 | 5 |
-| 唯一消息类型数 | 23 |
-| 本索引中的消息类型行数 | 23 |
+| `schemas/` 中的 JSON Schema 文件数 | 32 |
+| 含有限 `message_type` 约束的文件数 | 31 |
+| 不含有限 `message_type` 约束的文件数 | 1 |
+| 唯一消息类型数 | 22 |
+| 本索引中的消息类型行数 | 22 |
 | 缺失 / 多余 / 重复 / 无效索引行 | 0 / 0 / 0 / 0 |
 
-共有五个 Schema 不含有限消息类型：`schemas/bmcp.i-owner-snapshot-attestation-1.0.0.schema.json`，以及四个模块化 RecoveryJoin 定义文件（`bmcp.recovery-join-defs-core-1.0.2.schema.json`、`defs-join`、`defs-proof`、`defs-snapshot`）。它们计入 Schema 总数，不作为未编入索引的消息处理。
+唯一不含有限消息类型的 Schema 是 `schemas/bmcp.i-owner-snapshot-attestation-1.0.0.schema.json`。该文件计入 Schema 总数，不作为未编入索引的消息处理。
 
 ## 消息类型
 
@@ -54,7 +54,6 @@ document_metadata:
 | `COC_PARTICIPANT_MANIFEST` | Schema 内部定义；`runtime_reference/recovery_cutoff_semantics.py` 是参考代码，不是权威来源 | `schemas/bmcp.recovery-cutoff-1.0.5.schema.json` — `/$defs/participantManifest/properties/message_type/const` | —（未发现专用 validator） | `tests/conformance/recovery_cutoff/test_two_phase_recovery.py`（fixture/参考覆盖） | **SCHEMA PRESENT** — 测试/参考代码存在不代表权威符合性。 |
 | `COC_RECOVERY_CUTOFF_BATCH` | Schema 内部定义；`runtime_reference/unified_manifest_semantics.py` 是参考代码，不是权威来源 | `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` — `/oneOf/0/allOf/1/properties/message_type/const` | —（参考语义不是生产 validator） | `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_15.py`；`tests/conformance/recovery_cutoff/test_unified_manifest_1_2_17.py` | **SCHEMA + REFERENCE TESTS PRESENT** — 不主张生产符合性或基于权威的符合性。 |
 | `C_PROVIDER_OUTCOME_RECORDED` | C 所有的 CSubmitOutcome 1.0.1 源 Schema fixture；H Phase 3.8.26 join addendum；C outcome 语义仍归 C 所有 | `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` — `/oneOf/10/allOf/1/properties/message_type/const`；重复条件 guard 位于 `/oneOf/10/allOf/9/if/properties/message_type/const` | `validators/provider_outcome_validator.py`；`validators/provider_outcome_validator_1_2_15.py`；`validators/envelope_auth_validator.py`；`validators/gateway_attestation_validator.py` | `tests/conformance/provider_outcome/test_provider_outcome.py`；`tests/conformance/provider_outcome/test_provider_outcome_validator.py`；`tests/conformance/provider_outcome/test_envelope_auth_validator.py`；`tests/conformance/provider_outcome/test_gateway_attestation_validator.py` | **PARTIAL** — BMCP 结构/参考验证已经存在；C 所有的 issuer、ledger、gate、provider side effect 和 final-request authority 检查仍依赖外部权威，在不可用时必须保持 `UNKNOWN`。 |
-| `H_IDEMPOTENCY_RECEIPT` | Issue #3324 Owner 裁决；H 幂等命名空间与重放边界契约 §§3.6–3.7 | `schemas/bmcp.h-idempotency-receipt-1.0.0.schema.json` — `/properties/message_type/const` | —（仅结构性 Schema；PG1-04 验签仍由权威验证） | `tests/conformance/recovery_cutoff/test_h_idempotency_receipt_schema.py` | **SCHEMA + STRUCTURAL TESTS PRESENT** — 不主张生产 signer、issuer 状态或 D 当前性符合性。 |
 | `I_JF10_TERMINAL_DECISION_OBSERVED` | `docs/en/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md`（来源引用）；保留消息类型的准确拼写 | `schemas/bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json` — `/oneOf/2/properties/message_type/const` | —（未发现专用 validator） | —（未发现消息专用测试） | **SCHEMA PRESENT** — 不给出符合性判定。 |
 | `JF10_BRIDGE_RECONCILIATION_RECORDED` | Schema 内部定义；本次限定审计未映射到独立规范来源 | `schemas/bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json` — `/oneOf/4/properties/message_type/const`；Unified 1.2.17 中也位于 `/oneOf/9/allOf/1/properties/message_type/const` | —（未发现专用 validator） | `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_15.py`（消息族覆盖） | **SCHEMA + LIMITED TEST REFERENCE** — 没有专用 validator，也不主张生产符合性。 |
 | `JF10_I_TERMINAL_DECISION_OBSERVED` | Schema 内部定义；不得与 `I_JF10_TERMINAL_DECISION_OBSERVED` 混淆 | `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` — `/oneOf/7/allOf/1/properties/message_type/const` | —（未发现专用 validator） | `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_15.py`；`tests/conformance/recovery_cutoff/test_i_crypto_profile.py` | **SCHEMA + REFERENCE TESTS PRESENT** — 不主张生产权威符合性。 |
@@ -76,12 +75,11 @@ document_metadata:
 
 ## 完整 Schema 清单
 
-审计目录 `schemas/` 中的全部 37 个 JSON Schema 文件：
+审计目录 `schemas/` 中的全部 32 个 JSON Schema 文件：
 
 - `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`
 - `bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json`
 - `bmcp.applied-delivery-evidence-1.0.0.schema.json`
-- `bmcp.h-idempotency-receipt-1.0.0.schema.json`
 - `bmcp.coc-jf10-unified-1.2.0.schema.json`
 - `bmcp.coc-jf10-unified-1.2.1.schema.json`
 - `bmcp.coc-jf10-unified-1.2.2.schema.json`
@@ -109,10 +107,6 @@ document_metadata:
 - `bmcp.recovery-cutoff-1.0.5.schema.json`
 - `bmcp.recovery-join-1.0.0.schema.json`
 - `bmcp.recovery-join-1.0.1.schema.json`
-- `bmcp.recovery-join-defs-core-1.0.2.schema.json`
-- `bmcp.recovery-join-defs-join-1.0.2.schema.json`
-- `bmcp.recovery-join-defs-proof-1.0.2.schema.json`
-- `bmcp.recovery-join-defs-snapshot-1.0.2.schema.json`
 - `bmcp.recovery-join-1.0.2.schema.json`
 - `bmcp.storage-prepared-participant-proof-1.0.0.schema.json`
 

@@ -368,61 +368,6 @@
           "status": "CANDIDATE"
         }
       ]
-    },
-    {
-      "family": "bmcp.h-idempotency-receipt",
-      "artifacts": [
-        {
-          "version": "1.0.0",
-          "filename": "bmcp.h-idempotency-receipt-1.0.0.schema.json",
-          "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.h-idempotency-receipt/1.0.0",
-          "status": "CANDIDATE"
-        }
-      ]
-    },
-    {
-      "family": "bmcp.recovery-join-defs-core",
-      "artifacts": [
-        {
-          "version": "1.0.2",
-          "filename": "bmcp.recovery-join-defs-core-1.0.2.schema.json",
-          "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.2/defs-core",
-          "status": "CANDIDATE"
-        }
-      ]
-    },
-    {
-      "family": "bmcp.recovery-join-defs-join",
-      "artifacts": [
-        {
-          "version": "1.0.2",
-          "filename": "bmcp.recovery-join-defs-join-1.0.2.schema.json",
-          "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.2/defs-join",
-          "status": "CANDIDATE"
-        }
-      ]
-    },
-    {
-      "family": "bmcp.recovery-join-defs-proof",
-      "artifacts": [
-        {
-          "version": "1.0.2",
-          "filename": "bmcp.recovery-join-defs-proof-1.0.2.schema.json",
-          "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.2/defs-proof",
-          "status": "CANDIDATE"
-        }
-      ]
-    },
-    {
-      "family": "bmcp.recovery-join-defs-snapshot",
-      "artifacts": [
-        {
-          "version": "1.0.2",
-          "filename": "bmcp.recovery-join-defs-snapshot-1.0.2.schema.json",
-          "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.2/defs-snapshot",
-          "status": "CANDIDATE"
-        }
-      ]
     }
   ]
 }

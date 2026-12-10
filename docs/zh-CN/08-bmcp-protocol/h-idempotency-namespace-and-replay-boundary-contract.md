@@ -177,7 +177,7 @@ H key 必须采用 UUIDv7/UUIDv4（RFC 9562），或 ASCII 长度 22–128 且�
 重放墓碑到期时间相对于 admission 计算且不可变。收据必须包含 receipt_id、request_digest_sha256、tombstone_expires_at_utc、issuer_authority_id、issuer_key_id 与 signature_b64u。收据签名必须采用共享 PG1-04 配置：RFC 8785 JCS 规范化与 Ed25519；H 不得定义私有签名封装或替代算法。每次签发及受保护的重放披露均须检查 I 权威的 key/authority 状态。签名验证仅认证不可变收据字节，不替代当前授权或 D Fence 当前性检查。
 
 
-Machine-readable receipt schema: [bmcp.h-idempotency-receipt-1.0.0.schema.json](../../../08-bmcp-protocol/schemas/bmcp.h-idempotency-receipt-1.0.0.schema.json).
+机器可读回执 Schema（`H_IDEMPOTENCY_RECEIPT`，`bmcp.h-idempotency-receipt-1.0.0.schema.json`）：已明确延后至 Rust 实施阶段，将随 `bmcp-protocol` 消息类型清单测试同步合入。
 
 
 ## 4. 去重窗口与持久化

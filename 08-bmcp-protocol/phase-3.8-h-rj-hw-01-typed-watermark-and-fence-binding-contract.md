@@ -4,12 +4,12 @@
 Bilingual index. Normative text is split into language modules, each strictly below 1,000 lines. The #3324 Owner ruling addendum appears in both Part 2 files.
 
 ## English modules
-- [English Part 1](docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md)
-- [English Part 2](docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md)
+- [English Part 1](../docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md)
+- [English Part 2](../docs/en/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md)
 
 ## 中文模块
-- [中文第 1 部分](docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md)
-- [中文第 2 部分](docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md)
+- [中文第 1 部分](../docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-1.md)
+- [中文第 2 部分](../docs/zh-CN/08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract-part-2.md)
 
 ## English section index
 # Phase 3.8 H-RJ-HW-01 — Typed Watermark and Fence Binding Contract

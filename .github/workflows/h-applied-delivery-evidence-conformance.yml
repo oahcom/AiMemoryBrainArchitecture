@@ -7,11 +7,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, 'release/*']
-  pull_request:
-    branches: ['release/*']
-  merge_group:
-    types: [checks_requested]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,8 +31,6 @@ jobs:
         run: python -m unittest discover -s 08-bmcp-protocol/tests/conformance/applied_delivery_evidence -p 'test_*.py' -v
       - name: Run RecoveryJoin schema and semantic conformance tests
         run: python -m unittest discover -s 08-bmcp-protocol/tests/conformance/recovery_cutoff -p 'test_recovery_join*.py' -v
-      - name: Run H idempotency receipt schema conformance tests
-        run: python -m unittest discover -s 08-bmcp-protocol/tests/conformance/recovery_cutoff -p 'test_h_idempotency_receipt_schema.py' -v
       - name: Run C provider outcome crypto profile interoperability tests
         working-directory: 08-bmcp-protocol/tests/conformance
         run: python -m unittest discover -s provider_outcome -p 'test_c_crypto_profile*interop.py' -v

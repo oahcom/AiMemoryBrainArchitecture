@@ -177,7 +177,7 @@ The H key MUST be UUIDv7/UUIDv4 (RFC 9562) or unpadded URL-safe Base64 with ASCI
 The replay tombstone expiry is admission-relative and immutable. The receipt MUST include receipt_id, request_digest_sha256, tombstone_expires_at_utc, issuer_authority_id, issuer_key_id, and signature_b64u. Receipt signing MUST use the shared PG1-04 profile: RFC 8785 JCS canonicalization and Ed25519; H MUST NOT define a private signature envelope or alternate algorithm. I-authoritative key/authority status is checked at issuance and every protected replay disclosure. Signature verification authenticates immutable receipt bytes; it does not replace current authorization or D Fence currentness.
 
 
-Machine-readable receipt schema: [bmcp.h-idempotency-receipt-1.0.0.schema.json](schemas/bmcp.h-idempotency-receipt-1.0.0.schema.json).
+Machine-readable receipt schema (`H_IDEMPOTENCY_RECEIPT`, `bmcp.h-idempotency-receipt-1.0.0.schema.json`): deferred to the Rust implementation stage and will be merged together with the `bmcp-protocol` message-type inventory update.
 
 
 ## 4. Deduplication window and persistence
