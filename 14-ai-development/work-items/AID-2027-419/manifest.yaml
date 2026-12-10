@@ -17,6 +17,8 @@ attribution: >-
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3800
+branch: docs/sec16-01-phase2-decision-cache-3484
 base_branch: release/2026-12-10
 
 scope:
@@ -80,16 +82,16 @@ session_evidence:
       - "#3484"
     implementing_ai_session: "c_1235f532b961e8ac"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-419/prompt-v1.md"
-    executed_prompt_sha256: "28cbc7fb2137e541f2c0bdb742b5653bceb499a4d4c47ba712b16d06d5a7caeb"
-    executed_prompt_bytes: 1083
+    executed_prompt_sha256: "feb32319866c6959da12e7d0d9a90d5370cd6daa299bd6405dff35be6e1c7ca9"
+H69
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_reference_note: "Recorded executing AI session c_1235f532b961e8ac verbatim; independent reviewer separation governed post-push."
     session_evidence_ref: "14-ai-development/work-items/AID-2027-419/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-419/prompt-v1.md"
-prompt_sha256: "28cbc7fb2137e541f2c0bdb742b5653bceb499a4d4c47ba712b16d06d5a7caeb"
-prompt_bytes: 1083
-prompt_file_blob_sha: "102e8a46868ffc983d98fc882655df2f185c5e5e"
+prompt_sha256: "feb32319866c6959da12e7d0d9a90d5370cd6daa299bd6405dff35be6e1c7ca9"
+H69
+prompt_file_blob_sha: "2d4263fe8a4e4c1c017de61cee27fa5317fc3a14"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

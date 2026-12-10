@@ -48,7 +48,7 @@ document_metadata:
 
 # Phase 2 决策缓存（12 维键）与可撤销决策租约契约（SEC16-01）
 
-> **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3484（`SEC16-01`）的 Phase 2 决策缓存与可撤销决策租约安全契约，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`（严禁新增 `I-25`）。
+> **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3484（`SEC16-01`）的 Phase 2 决策缓存与可撤销决策租约安全契约，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`。
 
 ## 1. 范围、锚点对齐与去重边界
 
@@ -61,15 +61,15 @@ document_metadata:
 
 ## 2. `Phase-1-Guard` 激活防火墙
 
-Phase 1 保持严格逐请求无状态（`phase1-stateless-authorization-ruling-and-adr.md` §2）。任何 Phase 2 决策缓存或可撤销决策租约激活均须通过机器可检的 `Phase-1-Guard`：
+Phase 1 保持严格逐请求无状态（`phase1-stateless-authorization-ruling-and-adr.md` §2）。任何 Phase 2 决策缓存或可撤销决策租约激活 MUST 通过机器可检的 `Phase-1-Guard`：
 
-1. **强制激活清单：** 缓存或租约初始化与读取必须同时满足运行态为 `PHASE_2_ACTIVATED` 且具备经加密验签的 `Owner I` 签名 DSSE `Phase2ActivationManifest`。
-2. **Fail-Closed 拒绝：** 运行态处于 `PHASE_1`，或缺失/过期/验签失败的 `Owner I` 签名 `Phase2ActivationManifest` 时，任何决策缓存或租约的初始化、写入或查询均须 Fail-Closed 拒绝并返回 `ERR_PHASE1_CACHE_LEASE_FORBIDDEN`。
+1. **强制激活清单：** 缓存或租约初始化与读取 MUST 同时满足运行态为 `PHASE_2_ACTIVATED` 且具备经加密验签的 `Owner I` 签名 DSSE `Phase2ActivationManifest`。
+2. **Fail-Closed 拒绝：** 运行态处于 `PHASE_1`，或缺失/过期/验签失败的 `Owner I` 签名 `Phase2ActivationManifest` 时，任何决策缓存或租约的初始化、写入或查询 MUST Fail-Closed 拒绝并返回 `ERR_PHASE1_CACHE_LEASE_FORBIDDEN`。
 3. **零静默降级：** 守卫拒绝时严禁隐式缓存、降级放行或离线宽限。
 
 ## 3. 12 维确定性决策缓存键（`AIMBA-DCK12-v2`）
 
-为防止跨租户、跨权威、跨策略缓存混淆（参见实战漏洞 CVE-2026-50202：缺失权威隔离维度与 TTL 导致跨 IdP 密钥串用与撤销后持续信任），每个缓存键必须按以下方式计算：
+为防止跨租户、跨权威、跨策略缓存混淆（参见实战漏洞 CVE-2026-50202：缺失权威隔离维度与 TTL 导致跨 IdP 密钥串用与撤销后持续信任），每个缓存键 MUST 按以下方式计算：
 
 $$\text{key} = \text{SHA-256}\Big(\text{"AIMBA-DCK12-v2"} \parallel \bigoplus_{i=1}^{12} \big(\text{uint32\_be}(\text{len}(f_i)) \parallel f_i\big)\Big)$$
 
@@ -92,13 +92,13 @@ $$\text{key} = \text{SHA-256}\Big(\text{"AIMBA-DCK12-v2"} \parallel \bigoplus_{i
 
 ### 3.1 与 `SEC16-05` 的跨契约衔接
 
-当 Phase 2 `PartitionedPermissionEpochKey`（`SEC16-05`）激活时，第 9 维 `i_permission_epoch` 槽位必须确定性编码带长度前缀的元组 `(tenant_partition_id, policy_domain_id, partition_epoch, global_security_floor_epoch)`，严禁与 `authoritative_forget_fence_generation`（Owner D）或 `barrier_epoch`（Owner G）混用。
+当 Phase 2 `PartitionedPermissionEpochKey`（`SEC16-05`）激活时，第 9 维 `i_permission_epoch` 槽位 MUST 确定性编码带长度前缀的元组 `(tenant_partition_id, policy_domain_id, partition_epoch, global_security_floor_epoch)`，严禁与 `authoritative_forget_fence_generation`（Owner D）或 `barrier_epoch`（Owner G）混用。
 
 ### 3.2 高危动作禁令与多级缓存叠加禁令
 
-- **仅纯读可缓存：** 仅允许缓存纯 `READ` 类授权决策；硬禁止缓存 `Forget`、`Write`、`Admin`、`Grant` 或 `Revoke` 决策，违规尝试必须 Fail-Closed 返回 `ERR_UNCACHEABLE_HIGH_RISK_ACTION`。
-- **单级防叠加（`X-AIMBA-Authz-Source: cache`）：** 任何命中缓存返回的决策必须携带 `X-AIMBA-Authz-Source: cache` 标记；下游组件（Adapter、Runtime、Proxy）必须拒绝二次缓存携带该标记的决策（`ERR_MULTI_TIER_CACHE_STACKING_FORBIDDEN`），防止多级陈旧窗口线性叠加突破 `I-20` 撤销上限。
-- **拒绝优先：** 任何权威 `DENY` 决策均不可被缓存 `ALLOW` 覆盖，且必须立即驱逐本地匹配条目。
+- **仅纯读可缓存：** 仅允许缓存纯 `READ` 类授权决策；硬禁止缓存 `Forget`、`Write`、`Admin`、`Grant` 或 `Revoke` 决策，违规尝试 MUST Fail-Closed 返回 `ERR_UNCACHEABLE_HIGH_RISK_ACTION`。
+- **单级防叠加（`X-AIMBA-Authz-Source: cache`）：** 任何命中缓存返回的决策 MUST 携带 `X-AIMBA-Authz-Source: cache` 标记；下游组件（Adapter、Runtime、Proxy）MUST 拒绝二次缓存携带该标记的决策（`ERR_MULTI_TIER_CACHE_STACKING_FORBIDDEN`），防止多级陈旧窗口线性叠加突破 `I-20` 撤销上限。
+- **拒绝优先：** 任何权威 `DENY` 决策 MUST NOT 被缓存 `ALLOW` 覆盖，且 MUST 立即驱逐本地匹配条目。
 
 ## 4. DSSE `RevocableDecisionLease` 契约
 
@@ -106,10 +106,10 @@ $$\text{key} = \text{SHA-256}\Big(\text{"AIMBA-DCK12-v2"} \parallel \bigoplus_{i
 - **TTL 封顶（`I-22` `TO_VALIDATE`）：**
   - 常规读层：`max_lease_ttl_ms <= 30_000 ms`（`TO_VALIDATE`，待硬件/拓扑基线实测校准）。
   - 敏感读层：`max_lease_ttl_ms <= 5_000 ms`（`TO_VALIDATE`，待硬件/拓扑基线实测校准）。
-  - **跨契约联合封顶（`SEC16-05`）：** 当 `SEC16-05` 分片水位租约启用时，强制满足：
+  - **跨契约联合封顶（`SEC16-05`）：** 当 `SEC16-05` 分片水位租约启用时，MUST 满足：
     $$\text{effective\_lease\_ttl\_ms} \le \min(\text{decision\_lease\_ttl\_ms}, \text{watermark\_lease\_ttl\_ms})$$
-- **单调时钟强制约束：** 租约到期判定必须严格绑定单调时钟（`CLOCK_MONOTONIC`），严禁依赖系统壁钟（`CLOCK_REALTIME`），抵御 NTP/系统时钟回拨攻击。
-- **推送撤销水位与 Fail-Closed 过期：** 验证器必须订阅推送撤销水位流；一旦单调时钟到期、撤销水位抬升或失联超出有界租约窗口，必须 Fail-Closed 返回 `ERR_LEASE_EXPIRED_FAIL_CLOSED`。
+- **单调时钟强制约束：** 租约到期判定 MUST 严格绑定单调时钟（`CLOCK_MONOTONIC`），严禁依赖系统壁钟（`CLOCK_REALTIME`），抵御 NTP/系统时钟回拨攻击。
+- **推送撤销水位与 Fail-Closed 过期：** 验证器 MUST 订阅推送撤销水位流；一旦单调时钟到期、撤销水位抬升或失联超出有界租约窗口，MUST Fail-Closed 返回 `ERR_LEASE_EXPIRED_FAIL_CLOSED`。
 
 ## 5. 负面边界矩阵（`N1`–`N8`）
 

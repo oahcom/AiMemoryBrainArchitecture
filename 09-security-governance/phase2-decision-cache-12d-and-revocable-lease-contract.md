@@ -49,7 +49,7 @@ document_metadata:
 
 # Phase 2 Decision Cache (12D Key) and Revocable Decision Lease Contract (SEC16-01)
 
-> **Contract status:** Candidate / pending Owner ratification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`). This specification defines the Phase 2 Decision Cache and Revocable Decision Lease security contract for Issue #3484 (`SEC16-01`) under the Pure-Arch boundary. It asserts zero runtime implementation and strictly preserves the canonical invariant set `I-01`–`I-24` (zero `I-25`).
+> **Contract status:** Candidate / pending Owner ratification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`). This specification defines the Phase 2 Decision Cache and Revocable Decision Lease security contract for Issue #3484 (`SEC16-01`) under the Pure-Arch boundary. It asserts zero runtime implementation and strictly preserves the canonical invariant set `I-01`–`I-24`.
 
 ## 1. Scope, Anchor Alignment, and Deduplication Boundary
 

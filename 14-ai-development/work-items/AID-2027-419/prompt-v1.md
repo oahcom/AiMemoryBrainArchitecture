@@ -5,7 +5,7 @@ Task: Deliver Stage 1 zero-collision Pure-Arch specification and 1:1 EN/ZH bilin
 Constraints:
 - Base branch: `origin/release/2026-12-10`
 - Zero edits to `crates/**`, `14-ai-development/work-items/INDEX.md`, `main`, or any contested files in open PRs.
-- Preserve canonical invariants `I-01`..`I-24` (zero `I-25`) and `I-22` `TO_VALIDATE` honesty labels.
+- Preserve canonical invariants `I-01`..`I-24` and `I-22` `TO_VALIDATE` honesty labels.
 - Deliver:
   1. `09-security-governance/phase2-decision-cache-12d-and-revocable-lease-contract.md`
   2. `docs/en/09-security-governance/phase2-decision-cache-12d-and-revocable-lease-contract.md`
