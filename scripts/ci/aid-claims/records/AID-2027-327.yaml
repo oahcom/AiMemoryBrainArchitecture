@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-327
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 2620
+  pull_request_number: null
+  source_branch: arch/issue-2620-rt-gap-followup-traceability
+  created_at: "2026-12-10T08:49:48Z"
+  expires_at: "2026-12-24T08:49:48Z"
+  nonce: "099ae8b6ac6a36cbef6ca6916d013f9b"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-327/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-327
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
