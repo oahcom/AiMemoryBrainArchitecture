@@ -60,7 +60,7 @@ AI-assisted remediation of the repo-wide `Session Evidence self-test (base)` fai
 
 implementing_ai_session: NOT_AVAILABLE
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `NOT_AVAILABLE`.
 - This convergence runtime does not expose a verified ChatGPT conversation UUID; no unrelated UUID is substituted.
 
 ## Actual AI input
