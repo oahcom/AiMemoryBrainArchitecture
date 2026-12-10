@@ -52,7 +52,7 @@ implementing_ai_session: 4849eaf2-43e9-429b-9a2a-4a9b70ba1396
 ## Actual AI input
 Captured verbatim in 14-ai-development/work-items/AID-2027-136/prompt-v1.md (SHA-256 3330550f44a275cb5f0500c900f6f355689ebcdd41f914149a116b3cb0affc0f, 440 bytes, blob 703347210f9c1edea575b880db7e5d17a813f57b).
 ## AI-visible output
-- Base: 
+- Base:
 elease/2026-12-10 @ ase_commit_sha 3f63f546a4313f268290abcd1398d328d57a6cdd.
 - Claim: AID-2027-136 registered on A/B authorities for PR #3454 (umbrella #1867).
 - Scope: 6 spec files + 3 AID-2027-136 files; zero unrelated edits.

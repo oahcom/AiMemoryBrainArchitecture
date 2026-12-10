@@ -53,7 +53,7 @@ document_metadata:
 - Document ID: D-CURSOR-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 1ade5d27690dae71b94c355468952cbcc23587eb
+- Source revision: 7d68cc66042a9bd1c28184ba4cd0350754c44471
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [Normative source specification](../../../03-memory-brain/commit-cursor-semantics.md)
 - Chinese counterpart: [Canonical Commit 与 Cursor 语义](../../zh-CN/03-memory-brain/commit-cursor-semantics.md)
@@ -88,13 +88,13 @@ A read at cursor N is scoped to the exact authority, epoch and tenant/shard part
 ### 3.1 Isolation boundary, structured concurrency/lease errors, and HLC partition limits
 
 1. **Serializable Snapshot Isolation (SSI) conflict boundary (`I-01`, `I-16`, `I-17`):** Plain Snapshot Isolation permits cross-key Write Skew anomalies. Any canonical transaction that performs causal multi-key reads and writes within a partition MUST enforce SSI conflict detection (via SIRead/rw-antidependency tracking or equivalent serializable CAS validation on expected aggregate heads) before committing. Conflicting transactions MUST abort without consuming a `CanonicalCommitCursor` or `AggregateRevision`.
-2. **Read snapshot TTL bound (`max_read_snapshot_ttl`):** To prevent long-lived read transactions from pinning WAL checkpoints and causing unbounded WAL growth (aligned with SR15-06 WAL retention bounds), every read transaction and assembled read snapshot is bounded by `max_read_snapshot_ttl = 30s`. When a read transaction or snapshot exceeds `30s`, the authority MUST immediately invalidate the snapshot and reject further reads with `SNAPSHOT_EXPIRED`. Silent fallback to latest state, implicit cursor refresh, or unbounded WAL pinning is forbidden.
+2. **Read snapshot TTL bound (`max_read_snapshot_ttl`):** To prevent long-lived read transactions from pinning transaction-log checkpoints and causing unbounded commit-log growth (aligned with SR15-06 log-retention bounds), every read transaction and assembled read snapshot is bounded by `max_read_snapshot_ttl = 30s`. When a read transaction or snapshot exceeds `30s`, the authority MUST immediately invalidate the snapshot and reject further reads with `SNAPSHOT_EXPIRED`. Silent fallback to latest state, implicit cursor refresh, or unbounded log pinning is forbidden.
 3. **Structured concurrency and lease error enumeration:**
 
 | Error code | Trigger condition | Retry / recovery contract |
 |---|---|---|
 | `SERIALIZATION_CONFLICT` | Lost CAS, expected aggregate-head mismatch, or SSI rw-antidependency conflict on a canonical write. | Caller MAY retry only under the original idempotency key (`commit_identity` / operation ID) after re-reading fresh state; MUST NOT consume a cursor or aggregate revision. |
-| `SNAPSHOT_EXPIRED` | Read transaction or snapshot exceeded `max_read_snapshot_ttl` (`30s`), its history retention window expired, or its cut was invalidated (including by `ForgetFenceCursor` advancement). | Caller MUST obtain a fresh cursor/snapshot handle and retry; silent downgrade to latest or WAL pinning is forbidden. |
+| `SNAPSHOT_EXPIRED` | Read transaction or snapshot exceeded `max_read_snapshot_ttl` (`30s`), its history retention window expired, or its cut was invalidated (including by `ForgetFenceCursor` advancement). | Caller MUST obtain a fresh cursor/snapshot handle and retry; silent downgrade to latest or log pinning is forbidden. |
 | `EPOCH_FENCED` | Authority `epoch_or_incarnation`, writer lease, or governing `PermissionEpoch` advanced past the caller's stale epoch. | Permanently rejected for the fenced lease/epoch; automatic blind retry under the stale epoch is **strictly forbidden** (caller must re-acquire current authority/policy epoch). |
 
 4. **Hybrid Logical Clock (HLC) partition boundaries:** Where HLC timestamps `(physical_ms, logical_counter)` are attached as auxiliary causal/observability metadata, each partition MUST enforce local HLC monotonicity and reject updates whose physical clock skew exceeds the configured `max_clock_skew` bound. HLC values are NEVER a substitute for `CanonicalCommitCursor`, MUST NOT be truncated to a bare physical scalar for cross-partition ordering, and MUST NOT be used to synthesize a global total order across unaligned partitions.
@@ -166,7 +166,7 @@ Six mandatory contracts:
 
 `max_snapshot_assembly_wait` is a required explicit configuration in milliseconds and MUST parse as a finite positive number. Missing, zero, negative, non-finite or unparseable values MUST be rejected before assembly starts. Aligned with `01-system-architecture/system-boundaries.md` §15.7, the budget starts immediately when the cross-partition snapshot request is received, before any queueing or acceptance step; queueing or acceptance MUST NOT defer the timer start. If all participants and the `common-cut proof` are not available before expiry, assembly MUST immediately fail closed with a timeout diagnostic and return no partial snapshot. No infinite default, silent downgrade or unbounded wait is permitted.
 
-Once assembled, the resulting read snapshot is additionally bounded by `max_read_snapshot_ttl = 30s` (see §3.1). Exceeding `30s` MUST immediately invalidate `snapshot_id` and return `SNAPSHOT_EXPIRED` so read snapshots cannot pin WAL checkpoints.
+Once assembled, the resulting read snapshot is additionally bounded by `max_read_snapshot_ttl = 30s` (see §3.1). Exceeding `30s` MUST immediately invalidate `snapshot_id` and return `SNAPSHOT_EXPIRED` so read snapshots cannot pin transaction-log checkpoints.
 
 ### 10.2 Phase 1 acceptance vectors
 
@@ -183,7 +183,7 @@ Once assembled, the resulting read snapshot is additionally bounded by `max_read
 | A3-9 | Assembly timeout and invalid config | Explicit finite positive budget required; timeout/invalid config rejects immediately with no incomplete snapshot. |
 | A3-10 | Verify `common-cut proof` fields and issuer authority | Proof contains all §10.3 minimal fields and is issued exclusively by Owner D; F/G-synthesized or incomplete proof is rejected fail-closed. |
 | A3-11 | `ForgetFenceCursor` or `PermissionEpoch` advances during `max_snapshot_assembly_wait` | In-flight or newly assembled `snapshot_id` is immediately invalidated fail-closed (`EPOCH_FENCED` or `SNAPSHOT_EXPIRED`); no partial or pre-fence view is served. |
-| A3-12 | Long-lived read snapshot exceeds `max_read_snapshot_ttl = 30s` | Read snapshot terminates deterministically with `SNAPSHOT_EXPIRED`; WAL checkpoint pinning is prevented. |
+| A3-12 | Long-lived read snapshot exceeds `max_read_snapshot_ttl = 30s` | Read snapshot terminates deterministically with `SNAPSHOT_EXPIRED`; transaction-log checkpoint pinning is prevented. |
 | A3-13 | Cold compaction below `compaction_watermark_seq` and restart recovery | `CanonicalCommitCursor.sequence` remains strictly monotonic (never zeroed/decremented) and protected Canonical Forget Tombstones remain 100% intact with zero resurrection. |
 
 ### 10.3 Common-cut proof structure, issuing authority, and assembly-window invalidation
