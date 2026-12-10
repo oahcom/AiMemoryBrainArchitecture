@@ -51,7 +51,7 @@ document_metadata:
 ## Session role / use case
 
 - Role: `implementation_authoring`
-- Scope: Authoring, linear rebase onto `release/2026-12-10`, 0-overlap convergence, and work-item evidence registration for PR #3437 (`docs/09-security-3220-di-authority-proof-envelope`) adding the pure-architecture D/I Authority Proof Envelope and Key Rotation Contract across canonical root and EN/zh-CN mirrors for Issue #3220 (6 files total).
+- Scope: Authoring, linear rebase onto `release/2026-12-11`, 0-overlap convergence, and work-item evidence registration for PR #3437 (`docs/09-security-3220-di-authority-proof-envelope`) adding the pure-architecture D/I Authority Proof Envelope and Key Rotation Contract across canonical root and EN/zh-CN mirrors for Issue #3220 (6 files total).
 
 ## Session identity
 
@@ -65,7 +65,7 @@ implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Pull Request: `#3437`
 - Related Issue: `#3220` (Issue AI-assisted work: `YES`)
-- Target base branch: `release/2026-12-10` (merge-base SHA: `88ec0983d2d39b085fe346dda07566c610d26a84`)
+- Target base branch: `release/2026-12-11` (merge-base SHA: `88ec0983d2d39b085fe346dda07566c610d26a84`)
 - Pre-evidence rebased branch HEAD: `61a5f8d0ba1477b866d1815a5b3da3eefd98187e`
 - Claim A ref: `refs/heads/aid-claims/AID-2026-1018` (`34f5523f7159a955a990a71292020e43fa235eb7`)
 - Claim B projection: `refs/heads/work-item-claims` (bound to `pull_request: 3437`)

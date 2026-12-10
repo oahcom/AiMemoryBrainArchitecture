@@ -48,7 +48,7 @@ document_metadata:
 # D/I 权威证明信封与密钥轮换契约（#3220 A1）
 
 - 源规范：[根目录 D/I 权威证明信封与密钥轮换契约](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- 源版本： 038f936c32e87908173958e6925be6b35911f220
+- 源版本： dad8485d5e7cf26fb6277300a3e89da3c255b2c8
 
 > **契约状态：** 候选纯架构规范（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）；待 Owner D/I 批准。外部运行时实现与跨语言验证不在本仓范围（`NOT RUN`）。
 
@@ -66,17 +66,26 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 - **双权威独立性与域绑定：** Owner D（`d_fence_generation`、`d_commit_cursor`）与 Owner I（`i_permission_epoch`）必须（MUST）持有互异签发者身份（`d_issuer_id != i_issuer_id`）及独立密钥（`d_kid`、`i_kid`）；单一签发者不得（MUST NOT）同时背书两域。`signatures.owner_d` 必须（MUST）经 `IssuerTrustRegistry` 解析至 `payload.d_issuer_id`（`authority_domain = "owner_d"`、`hdr_d.kid = d_kid`）并规范背书 `d_fence_generation` 与 `d_commit_cursor`；`signatures.owner_i` 必须（MUST）经 `IssuerTrustRegistry` 解析至 `payload.i_issuer_id`（`authority_domain = "owner_i"`、`hdr_i.kid = i_kid`）并规范背书 `i_permission_epoch`。`signatures.owner_d` 与 `signatures.owner_i` 必须（MUST）各自使用 `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr_x)) || hdr_x || u64_be(len(payload)) || payload` 与严格仅含 `alg`、`kid`、`typ`（`"AIMBA-TRUST-CHAIN"`）和 `v`（`1`）的独立 JCS `protected` 头（对齐 `principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope`）对完全相同的规范 JCS `payload` 字节独立签名。任一签名缺失、过期、被撤销或跨域替代均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
 - **精确 `uint64` 线缆编码：** `d_fence_generation`、`i_permission_epoch` 与 `d_commit_cursor` 必须（MUST）编码为匹配 `^(0|[1-9][0-9]*)$` 且范围在 `0..=18446744073709551615` 的 JSON 字符串（受检十进制转换，避免 RFC 8785 §3.1 `2^53 - 1` 精度损失）。实现必须（MUST）拒绝原始 JSON 数字、除 `"0"` 外的前导零、正负号、空白、小数、指数或溢出。未知授权影响字段必须（MUST）拒绝。
 
-## 3. 确定性 JCS 向量（跨语言 `NOT RUN`）
+## 3. 确定性 JCS 向量与双签测试夹具（跨语言 `NOT RUN`）
 
 - **UTF-16 排序判别向量：** `{"😀":2,"":1}` —— `U+1F600`（`0xD83D 0xDE00`）排在 `U+E000`（`0xE000`）之前；标量值排序不符合规范。
-- **双签输入构造（跨语言 `NOT RUN`）：** 给定解码后的 `payload_bytes = base64url_no_pad_decode(envelope.payload)` 及双方各自的解码保护头 `hdr_d = base64url_no_pad_decode(envelope.signatures.owner_d.protected)` 与 `hdr_i = base64url_no_pad_decode(envelope.signatures.owner_i.protected)`（均校验为无尾换行的精确规范 UTF-8 RFC 8785 JCS 字节串，且保护头严格仅含 `{alg, kid, typ: "AIMBA-TRUST-CHAIN", v: 1}`），两份独立签名输入分别为：
+- **双签输入构造：** 给定解码后的 `payload_bytes = base64url_no_pad_decode(envelope.payload)` 及双方各自的解码保护头 `hdr_d = base64url_no_pad_decode(envelope.signatures.owner_d.protected)` 与 `hdr_i = base64url_no_pad_decode(envelope.signatures.owner_i.protected)`（均校验为无尾换行的精确规范 UTF-8 RFC 8785 JCS 字节串，且保护头严格仅含 `{alg, kid, typ: "AIMBA-TRUST-CHAIN", v: 1}`），两份独立签名输入分别为：
   - `signing_input_d = AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr_d)) || hdr_d || u64_be(len(payload_bytes)) || payload_bytes`
   - `signing_input_i = AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr_i)) || hdr_i || u64_be(len(payload_bytes)) || payload_bytes`
 - **规范 D/I 证明载荷（精确 UTF-8 JCS `payload_bytes`，无尾换行）与已核验 SHA-256：**
-  - 基线（`73 / 12 / 9`）：`{"audience":"memory.write","d_commit_cursor":"73","d_fence_generation":"12","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"9","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}` -> `86051430b9a17bf3ce4762658c7ab2022f9ec358698f31e8d51430910d931cb8`
+  - 基线（`73 / 12 / 9`，364 字节）：`{"audience":"memory.write","d_commit_cursor":"73","d_fence_generation":"12","d_issuer_id":"issuer-owner-d","i_issuer_id":"issuer-owner-i","i_permission_epoch":"9","nonce":"nonce-0000000000000001","principal_id":"principal-42","scope_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"AIMBA-DI-AUTHORITY-PROOF","version":1}` -> `86051430b9a17bf3ce4762658c7ab2022f9ec358698f31e8d51430910d931cb8`
   - `2^53 - 1`（三计数器均为 `9007199254740991`）：`41348e842748e72f1ac184b5472988ddbb97cc84858143be43e8b816964017d5`
   - `2^53`（三计数器均为 `9007199254740992`）：`d5c06d6d5dabfe75879fa530e8991f45d5c8088cb50bd784acafb56a53c2524e`
   - `2^64 - 1`（三计数器均为 `18446744073709551615`）：`49d0407b6e0dad58888f7d824a088f5724d32b61c902b849ad4b688d450954ac`
+- **确定性 Ed25519 双签复合信封夹具（`V1` 参考夹具；Python `cryptography` 实算验签通过，跨语言 `NOT RUN`）：** 使用非生产 RFC 8032 §7.1 测试专用 Ed25519 种子（`owner_d` Test 1 种子 `9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60`；`owner_i` Test 2 种子 `4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb`）对上述基线（`73 / 12 / 9`）`payload_bytes` 签名：
+  - `owner_d` 测试公钥（`d-key-2026-01`，32 字节）：hex `d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`（`base64url_no_pad`：`11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo`）
+  - `owner_i` 测试公钥（`i-key-2026-01`，32 字节）：hex `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c`（`base64url_no_pad`：`PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw`）
+  - `hdr_d`（71 字节 JCS）：`{"alg":"Ed25519","kid":"d-key-2026-01","typ":"AIMBA-TRUST-CHAIN","v":1}` -> `protected`：`eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiZC1rZXktMjAyNi0wMSIsInR5cCI6IkFJTUJBLVRSVVNULUNIQUlOIiwidiI6MX0`
+  - `hdr_i`（71 字节 JCS）：`{"alg":"Ed25519","kid":"i-key-2026-01","typ":"AIMBA-TRUST-CHAIN","v":1}` -> `protected`：`eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaS1rZXktMjAyNi0wMSIsInR5cCI6IkFJTUJBLVRSVVNULUNIQUlOIiwidiI6MX0`
+  - `envelope.payload`（`base64url_no_pad(payload_bytes)`）：`eyJhdWRpZW5jZSI6Im1lbW9yeS53cml0ZSIsImRfY29tbWl0X2N1cnNvciI6IjczIiwiZF9mZW5jZV9nZW5lcmF0aW9uIjoiMTIiLCJkX2lzc3Vlcl9pZCI6Imlzc3Vlci1vd25lci1kIiwiaV9pc3N1ZXJfaWQiOiJpc3N1ZXItb3duZXItaSIsImlfcGVybWlzc2lvbl9lcG9jaCI6IjkiLCJub25jZSI6Im5vbmNlLTAwMDAwMDAwMDAwMDAwMDEiLCJwcmluY2lwYWxfaWQiOiJwcmluY2lwYWwtNDIiLCJzY29wZV9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInN1YmplY3QiOiJBSU1CQS1ESS1BVVRIT1JJVFktUFJPT0YiLCJ2ZXJzaW9uIjoxfQ`
+  - `signing_input_d`（468 字节）SHA-256：`e2daa4d3388a425c18448f2eedc6745a8bea1b6f6582884271dc83701a314510` -> `signatures.owner_d.signature`：`ZM8fUwHCE3FxlXJAelQM3z1RCBxx2b9mZ4LJk8QzGxcUQp8RaipK7xLqU63gt1_WVKrTDTvC4tFipcbtgnFeCw`
+  - `signing_input_i`（468 字节）SHA-256：`5c2784dd977a06ba65dba7de471972774fd92cba9e82c0742c2a6305f4388a27` -> `signatures.owner_i.signature`：`kajx2rDNL4e0zM7WHYVW_HfqZ91auPs9N91ng4DfHwoJBY_pXU67dYJ7KaD1To6vzzRibhEibTfpdhEksyXEBQ`
+  - 预期验签结果：双 Ed25519 签名均验签通过（`V1`：`UNBOUND -> VERIFIED`）；跨密钥验签（`owner_d` 公钥验 `sig_i` 或 `owner_i` 公钥验 `sig_d`）以及对 `payload`、`protected`、`signature` 的任意单字节篡改均必须失败（`V2`/`V14`：`REJECTED` / `AUTHORIZATION_INDETERMINATE`）。
 
 ## 4. 三项独立单调维度与持久 Nonce 防重放
 
@@ -85,21 +94,24 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 
 ## 5. 密钥轮换宽限期裁定、时间边界、离线撤销与信任根防回滚
 
-- **Phase 1 密钥宽限期裁定：** 任何轮换重叠窗口均必须（MUST）具备已注册的起止宽限边界。在该有界重叠窗口内，未撤销旧密钥仅在同时满足以下两项条件时可（MAY）用于历史归档/恢复链重放验证：（1）验证落在已注册轮换重叠起止宽限边界内；（2）凭证签名的 `not_before`/`not_after` 有效窗口覆盖该历史操作时间戳；任何超出已注册宽限边界的旧密钥验证，或针对已过期/尚未生效历史凭证的验证，均必须（MUST）fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。旧密钥不得（MUST NOT）签发、颁发或授权新的实时受保护请求（强制使用当前活跃密钥与 `i_permission_epoch`）。撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。规范前向对齐说明：本契约作为候选规范冻结上述历史重放宽限边界与凭证有效窗口要求；基线文档 `scope-and-revocation-policy.md`（§16–§17）与 `principal-actor-and-authorization-contract.md`（要素 3–4）的对应同步由独立关联变更跟进，以保持 0-overlap 收敛。
+- **Phase 1 密钥宽限期裁定（在线实时鉴权与离线历史重放严格分离）：**
+  - **在线实时鉴权**必须（MUST）严格遵循 `principal-actor-and-authorization-contract.md`（要素 4）：校验器必须（MUST）强制要求活跃密钥与当前 `i_permission_epoch`，并相对当前 `trusted_now` 拒绝任何已过期或尚未生效的凭证；旧密钥/宽限密钥不得（MUST NOT）签发、颁发或授权新的实时受保护请求。
+  - **离线只读归档/恢复回放**与实时鉴权严格分离：任何轮换重叠窗口均必须（MUST）具备已注册的起止宽限边界，未撤销旧密钥仅在同时满足以下三项条件时可（MAY）用于历史归档/恢复链重放验证：（1）验证落在已注册轮换重叠起止宽限边界内；（2）历史操作时间戳签入归档记录或证明信封载荷内，并与该归档记录具备密码学完整性绑定（严禁采信未认证调用方提供的时间戳）；（3）凭证签名的 `not_before`/`not_after` 有效窗口覆盖该已认证历史操作时间戳。缺少或未认证的历史时间戳绑定、相对绑定历史时间戳已过期/尚未生效的凭证，或超出已注册宽限边界的验证，一律必须（MUST）fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。
+  - **撤销优先与前向对齐范围：** 撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。规范前向对齐说明：本契约作为候选规范冻结上述实时鉴权与离线重放区分、已认证历史时间戳绑定及宽限边界规则；基线文档 `scope-and-revocation-policy.md`（§16–§17）与 `principal-actor-and-authorization-contract.md`（要素 3–4）的对应同步由独立下游 PR 跟进，以保持 6 文件 0-overlap 收敛。
 - **时间边界与离线撤销：** 要求采用 `uint64` UTC Unix 秒、`not_before < not_after`、有限 `max_clock_skew` 及受检 `uint64` 时间算术（溢出必须失败封闭为 `AUTHORIZATION_INDETERMINATE`）；超界偏差或不可信时钟回退必须（MUST）fail-closed，时钟校正不得（MUST NOT）延长密钥或 Nonce 保留窗口。断网校验器不得（MUST NOT）凭过期撤销态或宽限密钥授权新实时请求；恢复须经认证连续撤销高水位对齐（断序/回退返回 `POLICY_UNAVAILABLE`）。
 - **信任根防回滚：** `IssuerTrustRegistry` 必须（MUST）携带与注册表摘要绑定的签名单调递增 `trust_root_version`；消费方必须（MUST）拒绝更低版本、同版本摘要分叉或无签名版本跃迁。消费方必须（MUST）在严格独立于被还原状态回滚域之外的抗回滚权威存储/独立信任边界中维护最高已认证的 `(trust_root_version, registry_digest)` 高水位锚点（防止快照与本地高水位一并回滚），并在启动、故障恢复及状态还原（restore）后执行经认证的高水位对账，通过后方可接受任何权威证明；独立高水位锚点缺失、损坏、不可读、未认证、低版本或同版本分叉均必须（MUST）fail-closed（`POLICY_UNAVAILABLE`）。
 
-## 6. 可机检边界矩阵（`V1`–`V14`，状态：`NOT RUN`）
+## 6. 可机检边界矩阵（`V1`–`V14`，跨语言状态：`NOT RUN`）
 
 | 用例 | 前提条件 / 触发条件 | 预期 Fail-Closed 结果 |
 |---|---|---|
-| `V1` | 共享 JCS `payload` 的有效 D+I 双签且 `protected` 头严格仅含 `{alg,kid,typ,v}` | `UNBOUND -> VERIFIED`（仅单次绑定请求） |
+| `V1` | 共享 JCS `payload` 的有效 D+I Ed25519 双签且 `protected` 头严格仅含 `{alg,kid,typ,v}`（锚定 §3 确定性 Ed25519 双签复合信封夹具） | `UNBOUND -> VERIFIED`（仅单次绑定请求） |
 | `V2` | 伪造或篡改 `owner_d` 或 `owner_i` 签名 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V3` | Storage 尝试本地 `MAX+1` 自签发 `d_fence_generation` | `REJECTED`（强制 D 签名代际） |
 | `V4` | 互换、合并或跨维度比较 `d_fence_generation` / `i_permission_epoch` / `d_commit_cursor` | `REJECTED`（禁止跨维度数值强转） |
 | `V5` | 重放 `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)` 元组 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V6` | 未撤销宽限密钥用于新的实时受保护请求 | `REJECTED`（强制活跃密钥与当前 `i_permission_epoch`） |
-| `V7` | 未撤销宽限密钥用于历史归档/恢复重放：(a) 处于已注册轮换重叠起止宽限边界内且凭证签名 `not_before`/`not_after` 有效窗口覆盖历史操作时间戳；对比 (b) 凭证已过期、尚未生效或超出已注册宽限边界 | (a) `VERIFIED`（仅限历史重放）；(b) `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
+| `V7` | 未撤销宽限密钥用于离线只读历史归档/恢复重放：(a) 处于已注册轮换重叠起止宽限边界内，且签入归档/信封载荷并受完整性绑定的已认证历史操作时间戳落在签名 `not_before`/`not_after` 有效窗口内；对比 (b) 缺失或未认证的历史时间戳绑定、相对绑定时间戳已过期/尚未生效、超出已注册宽限边界，或用于在线实时鉴权 | (a) `VERIFIED`（仅限离线历史重放）；(b) `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V8` | 仍处于轮换宽限期内的已撤销密钥 | `REJECTED`（撤销严格优先于宽限期） |
 | `V9` | 非法时间边界（`not_before >= not_after`）、超界 `max_clock_skew` 或 `uint64` 溢出 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V10` | 断网校验器持过期或断序撤销状态处理实时请求 | `REJECTED`（`POLICY_UNAVAILABLE`） |
