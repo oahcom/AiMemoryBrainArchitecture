@@ -8,10 +8,10 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "Track 8 Stage 1 standalone architecture specification for Issue #3411 (SR17-02) targeting release/2026-12-10."
+attribution: "Track 8 Stage 1 standalone architecture specification for Issue #3411 (SR17-02) targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 pull_request: 3521
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 scope:
@@ -38,6 +38,7 @@ evidence:
 documentation:
   - path: "03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md"
     relationship: design
+    blob_sha: "f295bc7b12fedf4d132a37e249c191de21773660"
   - path: "docs/en/03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md"
     relationship: reference
   - path: "docs/zh-CN/03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md"
