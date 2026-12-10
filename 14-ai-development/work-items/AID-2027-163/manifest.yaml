@@ -1,0 +1,115 @@
+work_item_id: AID-2027-163
+title: "SEC14-04 Pure-Arch companion contract for Issue #3407"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Adds a zero-collision Pure-Arch companion contract and 1:1 EN/ZH bilingual
+  mirrors for Issue #3407 (SEC14-04) targeting release/2026-12-10. Strictly
+  preserves invariants I-01..I-24 (zero I-25) and makes zero modifications to
+  crates/**, scripts/**, 00-governance/**, or INDEX.md. No human Owner risk
+  assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Pure-Arch sweep authoring and Work Item registration for
+  Issue #3407 (SEC14-04) targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Deliver a zero-collision Pure-Arch companion contract with 1:1 EN/ZH
+    bilingual mirrors for Issue #3407 (SEC14-04) under Parent Umbrella
+    #1872 and bind it 1-to-1 to AID-2027-163.
+  in_scope:
+    - "09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    - "docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    - "docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    - "14-ai-development/work-items/AID-2027-163/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-163/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-163/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
+    - "Adding I-25 or modifying any existing invariant count."
+    - "Modifying upstream hotspot files touched by concurrent open PRs."
+  acceptance_criteria:
+    - "AID-2027-163 has a unique remote claim ref and complete 3-file provenance bundle."
+    - "Root, EN, and ZH documents pass bilingual parity, source revision pointer, and GOV-DOC-002 checks."
+    - "All 12+ local governance and session_evidence.validate gates pass on the pushed HEAD SHA."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-163/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-163/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-163/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    relationship: design
+  - path: "docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-163/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-163/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-163/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only Pure-Arch companion contract (3 bilingual docs + 3 AID-2027-163
+    provenance files) closing Issue #3407 (SEC14-04). Zero runtime code
+    modified.
+  files_changed:
+    - "09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    - "docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    - "docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+  tests:
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 scripts/ci/pure_arch_policy.py"
+    - "python3 scripts/ci/pure_arch_guard.py"
+    - "python3 -m scripts.governance.session_evidence.validate"
+
+session_evidence:
+  - role: "Worker session for Issue #3407 (SEC14-04) Pure-Arch companion contract and AID-2027-163 registration."
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-163/prompt-v1.md"
+    executed_prompt_sha256: "3fed44fdb65b18bdad8175d4e3969366481f59575ade4b8239cb9e39bdfcb060"
+    executed_prompt_bytes: 953
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-163/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-163/prompt-v1.md"
+prompt_sha256: "3fed44fdb65b18bdad8175d4e3969366481f59575ade4b8239cb9e39bdfcb060"
+prompt_bytes: 953
+prompt_file_blob_sha: "979ce73b357dee0e59fce03041a4150605f31c02"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-163/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-163/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
