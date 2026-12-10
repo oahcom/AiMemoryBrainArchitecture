@@ -67,7 +67,7 @@ document_metadata:
 | CF-013 | Cedar PDP candidate vs I authorization authority | PRODUCT-FIRST report recommends only a bounded Cedar candidate; no production approval; evaluation errors must fail closed | Product evaluator may accidentally become policy authority or permit on error | I + Security governance | CANDIDATE — wrapper vectors, revocation tests and Owner approval required |
 | CF-014 | SQLite local vs PostgreSQL server profile | PRODUCT-FIRST and Storage research leave L4 open; no representative Brain workload or full restore evidence | Cannot freeze storage engine or deployment topology | Storage + D + Engineering | OPEN — workload, atomicity, HA, backup/restore and operational comparison |
 | CF-015 | Bilingual reader guides vs detailed normative contract parity | Translation status says multiple detailed Owner sources NOT STARTED; only reader guides are paired | Normative meaning may diverge or be missing in Chinese | All Owners + A | OPEN — per-contract semantic parity and Owner review |
-| CF-016 | Product research recommendation vs architecture approval | PR #74–#79 all Open/Draft/Unmerged; PR #89 is non-normative | No product may be treated as approved or as Brain authority | Product research Owners + Architecture Governance | OPEN — exact Owner ADR and measured conformance evidence |
+| CF-016 | Product research recommendation vs architecture approval | PR #74–#79 merged as non-normative historical research (2026-11-17; no approved Owner ADR); PR #89 is non-normative; candidate boundary & conformance contract drafted in `13-engineering-decisions/adr-product-first-001-owner-boundary.en.md` (`#3106`) | No product may be treated as approved or as Brain authority | Product research Owners + Architecture Governance | BLOCKED (Candidate ADR drafted) — pending joint Owner ratification and measured conformance evidence |
 
 ### 1.1 Active conflicts — Chinese mirror / 当前冲突中文镜像
 
@@ -88,7 +88,7 @@ document_metadata:
 | CF-013 | Cedar PDP 候选与 I 授权权威边界 | 研究仅建议有限 Cedar 候选，未获生产批准；错误必须 fail closed | 产品 evaluator 可能被误当作 policy authority | I + Security Governance | CANDIDATE — wrapper vectors、撤销测试及 Owner 批准 |
 | CF-014 | SQLite local 与 PostgreSQL server profile 尚未裁决 | 研究将 L4 留空；缺少代表性 workload 和完整恢复证据 | 不能冻结数据库引擎或部署拓扑 | Storage + D + Engineering | OPEN — workload、原子性、HA、备份恢复及运维比较 |
 | CF-015 | 双语读者指南与详细规范合同的语言覆盖不一致 | 翻译状态显示多个详细 Owner 来源未开始；仅读者指南成对存在 | 规范语义可能在中文中缺失或漂移 | All Owners + A | OPEN — 逐合同语义对齐及 Owner 审查 |
-| CF-016 | 产品研究建议不等于架构批准 | PR #74–#79 均 Open/Draft/Unmerged；PR #89 非规范性 | 不得将产品视为已批准或 Brain 权威 | Product research Owners + Architecture Governance | OPEN — 精确 Owner ADR 和实测符合性证据 |
+| CF-016 | 产品研究建议不等于架构批准 | PR #74–#79 已于 2026-11-17 作为非规范历史研究合并（不构成 Owner ADR 批准）；PR #89 非规范性；候选边界与符合性契约已起草于 `13-engineering-decisions/adr-product-first-001-owner-boundary.md`（`#3106`） | 不得将产品视为已批准或 Brain 权威 | Product research Owners + Architecture Governance | BLOCKED（候选 ADR 已起草）— 待联合 Owner 签批与实测符合性证据 |
 
 ## 2. Priority order / 优先级
 
@@ -281,7 +281,7 @@ The table retains the disposition and accountable owner for all 16 conflicts. Hi
 | CF-013 | BLOCKED | I + Security Governance | 固定版本 wrapper vectors、revocation、fail-closed 测试和 I 批准。/ Pinned vectors, revocation, fail-closed tests, and I approval. |
 | CF-014 | DEFERRED | Storage + D + Engineering | 同一代表性 workload 的可复现比较和 Owner 决策。/ Reproducible comparison and Owner decision. |
 | CF-015 | DEFERRED | All Owners；A 协调 | 逐规范文件双语配对、条款审查和 Owner review。/ Per-contract bilingual pairing, clause review, and Owner review. |
-| CF-016 | BLOCKED | Product Owners + Architecture Governance | 精确 Owner ADR、产品版本、适用边界和可复现 conformance evidence。/ Exact Owner ADRs, product versions, scope, and conformance evidence. |
+| CF-016 | BLOCKED | Product Owners + Architecture Governance | 候选边界 ADR 与符合性契约已落盘于 `13-engineering-decisions/adr-product-first-001-owner-boundary.{md,en.md}`（`#3106`），仍待联合 Owner 签批及逐产品实测 conformance evidence。/ Candidate boundary ADR drafted (`#3106`); pending joint ratification and measured conformance evidence. |
 
 ### 6.4 W10 reconciliation accounting / W10 对账
 
@@ -332,7 +332,7 @@ Recorded by the coordinating session acting under delegated Owner authority (ope
 | CF-013 | BLOCKED | PRODUCT-FIRST report 只推荐 bounded Cedar candidate，没有 production approval。现有证据没有版本固定的 wrapper vectors、revocation tests 或 I Owner 明确批准。产品评估结果不能代替 I 的 authorization authority。 | I Owner；Security Governance | **关闭条件：** 提交版本固定的 Cedar wrapper；allow/deny/error vectors 全部通过；revocation tests 全部通过；明确验证 evaluator error fail-closed；I Owner 与 Security Governance 发布明确批准记录并 pin 对应版本。 | PRODUCT-FIRST report 中的 Cedar candidate；尚未完成的 wrapper vectors、revocation tests 和 I Owner approval。 |
 | CF-014 | DEFERRED | PRODUCT-FIRST 与 Storage research 均将 L4 保持 OPEN；尚无 representative Brain workload，也没有 full restore evidence。因此现在选择 SQLite 或 PostgreSQL 都缺乏足够实测依据。本处置不预先接受任何一种引擎或部署拓扑。 | Storage Owner；D Owner；Engineering | **重开条件：** 提交可复现的 representative Brain workload；SQLite local 与 PostgreSQL server 使用相同 workload 执行；记录 atomicity、HA、backup/restore、operational comparison；结果文件包含执行版本、测试命令及结果；Storage、D、Engineering 对比较结果签署决定。 | PRODUCT-FIRST report；Storage research；尚未完成的 L4 physical engine/profile 决策。 |
 | CF-015 | DEFERRED | Translation status 明确显示多个详细 Owner sources 为 NOT STARTED，当前只有 reader guides 配对。reader-guide bilingual parity 不能证明 normative contract parity。现阶段不接受中文读者指南等价于完整规范翻译。 | All Owners；A（协调与汇总） | **重开条件：** 建立逐规范文件的中英对应清单；每个 normative contract 均具有对应中文文件；对每个文件执行章节/规范条款对应检查；各 Owner 对对应版本提交 review 记录；NOT STARTED 项计数为 0。 | Translation status 中 NOT STARTED 的 Owner normative sources；尚未完成的逐合同中英对应文件。 |
-| CF-016 | BLOCKED | PR #74–#79 均为 Open/Draft/Unmerged，PR #89 明确为 non-normative。PRODUCT research recommendation 不等于架构批准，现有证据没有 approved Owner ADR 或 reproducible conformance results。不得把候选产品写成已批准架构组件或 Brain authority。 | Product research Owners；Architecture Governance；相关契约 Owner | **关闭条件：** 每个拟采用产品均有明确 Owner ADR；ADR pin 精确产品版本、适用边界、替代方案和决策理由；提供可复现 conformance results；相关契约 Owner 与 Architecture Governance 明确批准；PR #74–#79 的相关决策材料已完成合并或明确关闭处置。 | PR #74、#75、#76、#77、#78、#79；PR #89（non-normative）；尚未批准的 Owner ADR。 |
+| CF-016 | BLOCKED | PR #74–#79 已于 2026-11-17 作为历史研究 PR 合并但仍为非规范性输入，PR #89 明确为 non-normative。PRODUCT research recommendation 不等于架构批准，候选边界与符合性契约已起草于 `13-engineering-decisions/adr-product-first-001-owner-boundary.{md,en.md}`（`#3106`），但现有证据仍没有 approved Owner ADR 或 reproducible conformance results。不得把候选产品写成已批准架构组件或 Brain authority。 | Product research Owners；Architecture Governance；相关契约 Owner | **关闭条件：** 每个拟采用产品均有明确 Owner ADR；ADR pin 精确产品版本、适用边界、替代方案和决策理由；提供可复现 conformance results；相关契约 Owner 与 Architecture Governance 明确批准；PR #74–#79 对应的各项产品研究结论已完成规范 ADR 裁定或明确关闭处置。 | PR #74、#75、#76、#77、#78、#79；PR #89（non-normative）；尚未批准的 Owner ADR（候选边界 ADR 已起草于 `13-engineering-decisions/adr-product-first-001-owner-boundary.{md,en.md}`，`#3106`）。 |
 
 ### Summary / 汇总
 
