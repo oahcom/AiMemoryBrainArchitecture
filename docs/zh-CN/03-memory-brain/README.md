@@ -40,7 +40,7 @@ document_metadata:
       - candidate
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "03-memory-brain/README.md"
     en: "docs/en/03-memory-brain/README.md"
@@ -63,6 +63,7 @@ document_metadata:
 6. [Canonical Commit 与 Cursor 语义](commit-cursor-semantics.md) — 不同 Cursor Namespace 的区别。
 7. [Forget Fence 与完成契约](../01-system-architecture/forget-fence-and-completion-contract.md) — D 拥有的抑制和证明边界。
 8. [Forget Fence Operation 与 Publication Gate](forget-fence-operation-and-publication-gate.md) — 操作级线性化、竞争以及 JF-10/COC 决议。
+9. [Memory Brain 指南](memory-brain-guide.md) — `03-memory-brain/` 规范文档的信息性伴随指南。
 
 ## 权威与状态
 
