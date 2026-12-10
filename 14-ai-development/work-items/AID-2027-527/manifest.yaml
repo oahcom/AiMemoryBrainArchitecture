@@ -7,15 +7,15 @@ risk_rationale: >-
   plus AID-2027-527 governance evidence bundle. Zero changes to crates/**,
   14-ai-development/work-items/INDEX.md, or branch protection.
 status: IMPLEMENTED
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_file: "14-ai-development/work-items/AID-2027-527/prompt-v1.md"
 prompt_sha256: "f2143b836c3b4d1f6177daf6cefa69e93b64b752e0c526a73c3e34d28687ed60"
 prompt_bytes: 881
