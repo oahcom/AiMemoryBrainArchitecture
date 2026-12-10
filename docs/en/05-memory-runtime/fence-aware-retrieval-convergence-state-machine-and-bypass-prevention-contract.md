@@ -49,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md)
-- Source revision: f259aacf5d679ef2d4bff9c5547ae8d07de9f82a
+- Source revision: 38bbc219d505c47139c6948f1143b62bc2d0b00c
 
 # SEC17-03 Fence-Aware Retrieval Convergence State Machine, Universal Visibility Predicate, and Multi-Channel Bypass Prevention Contract
 
@@ -95,7 +95,7 @@ In strict continuity with `phase-3.8.1-r-1.2.17` (`R-05-01`..`R-05-03`), `Owner 
 2. **Elasticsearch NRT Search, Delete-by-Query, and Index Operations** ([NRT Search](https://www.elastic.co/docs/manage-data/data-store/near-real-time-search), [Delete by Query](https://www.elastic.co/docs/api/elasticsearch/operation/operation-delete-by-query), [Index Operations](https://www.elastic.co/docs/manage-data/data-store/index-operations-reference)): documents near-real-time segment refresh lag and segment-rebuild windows as root causes of visibility drift.
 3. **Google Zanzibar** ([USENIX ATC '19](https://www.usenix.org/conference/atc19/presentation/pang) / [PDF](https://www.usenix.org/system/files/atc19-pang.pdf)): introduces monotonic freshness tokens (Zookies) to prevent the "new enemy" problem of stale authorization reads after revocation.
 4. **OWASP LLM08:2025 Vector and Embedding Weaknesses** ([OWASP GenAI LLM08:2025](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/)): specifies fine-grained access control and cross-tenant data leakage risks in vector databases and RAG pipelines.
-5. **Policy-Aware Vector Search** (*SeQureDB '26 / SIGMOD '26*, [arXiv:2606.19803](https://arxiv.org/abs/2606.19803)): demonstrates why authorization predicates MUST be enforced prior to top-k truncation rather than via post-hoc filtering alone.
+5. **Policy-Aware Vector Search** (*SeQureDB '26 / SIGMOD '26*, [arXiv:2606.19803](https://arxiv.org/abs/2606.19803)): frames the vision and research agenda for fine-grained access control (FGAC) in vector databases and its security/performance trade-offs, motivating this contract's normative requirement to enforce authorization predicates prior to top-k truncation.
 6. **Retrieval Pivot Attacks in Hybrid RAG** ([arXiv:2602.08668](https://arxiv.org/abs/2602.08668)): empirically proves that 2-hop graph expansion from authorized vector seeds amplifies cross-tenant leakage unless every traversed hop re-evaluates policy and fence predicates.
 7. **Exposing Privacy Risks in Graph Retrieval-Augmented Generation** ([arXiv:2508.17222](https://arxiv.org/abs/2508.17222)): demonstrates amplified structural entity and relation extraction risks in Graph RAG pipelines.
 
@@ -134,6 +134,7 @@ To close `phase-3.8.1-r-1.2.17` L322 and L380, any promotion from `CANDIDATE` to
 ```yaml
 promotion_gate:
   target_artifact: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
+  target_commit_sha: "<40-hex-lowercase-git-commit-sha>"
   silent_promotion_prohibited: true
   required_owners:
     - "Owner F"
@@ -148,10 +149,30 @@ promotion_gate:
     - "GATE-SEC17-03-04"
     - "GATE-SEC17-03-05"
     - "GATE-SEC17-03-06"
+  owner_attestations: # MUST contain exact 4 distinct records covering required_owners
+    - owner_role: "Owner F | Owner I | Owner D | Owner G"
+      principal_id: "<authoritative-principal-id>"
+      role_binding_authority: "<Owner-I-or-governance-role-registry-ref>"
+      signed_commit_sha: "<40-hex-lowercase-git-commit-sha>"
+      decision: "APPROVE"
+      signed_at_utc: "<ISO-8601-UTC>"
+      verification_method: "signed_git_attestation | verified_provenance_receipt"
+      signature_or_receipt_ref: "<immutable-signature-or-receipt-uri-and-sha256>"
+  gate_evidence_records: # MUST contain exact 6 records covering required_gates
+    - gate_id: "GATE-SEC17-03-01..06"
+      evaluated_commit_sha: "<40-hex-lowercase-git-commit-sha>"
+      verdict: "PASS"
+      evidence_ref: "<immutable-ci-or-conformance-artifact-uri>"
+      evidence_sha256: "<64-hex-sha256>"
   missing_or_mismatched_sha_action: "FAIL_CLOSED_REJECT"
 ```
 
-If any of the four required Owners (`Owner F`, `Owner I`, `Owner D`, `Owner G`) is missing, signs a different commit SHA, or omits passing evidence for any of `GATE-SEC17-03-01..06`, promotion MUST be rejected fail-closed and status MUST remain `CANDIDATE`.
+**Mandatory Machine Verification Rules (Fail-Closed):**
+1. Verify `silent_promotion_prohibited == true` and `target_commit_sha` is a valid 40-hex Git commit SHA matching the candidate revision of `target_artifact`.
+2. Verify `owner_attestations` contains exactly one record per role in `required_owners` (`Owner F`, `Owner I`, `Owner D`, `Owner G`), each `principal_id` is authorized for `owner_role` under `role_binding_authority`, each `signature_or_receipt_ref` validates under `verification_method`, and every `decision == APPROVE`.
+3. Verify strict SHA binding: every `owner_attestations[i].signed_commit_sha == target_commit_sha` AND every `gate_evidence_records[j].evaluated_commit_sha == target_commit_sha`.
+4. Verify `gate_evidence_records` covers all six `required_gates` (`GATE-SEC17-03-01..06`) with `verdict == PASS` and resolvable immutable `evidence_ref` matching `evidence_sha256`.
+5. If any Owner attestation is missing, unauthorized, unverified, non-`APPROVE`, or bound to a different SHA, or if any gate record is missing, non-`PASS`, or mismatched, promotion MUST be rejected fail-closed (`FAIL_CLOSED_REJECT`) and status MUST remain `CANDIDATE`.
 
 ## 4. `UniversalVisibilityPredicateContract`
 
@@ -174,7 +195,7 @@ V(item, active_forget_fence_gen, current_permission_epoch, scope_acl) -> ALLOW |
 
 | Channel / Path | Mandatory Enforcement Point | Required Behavior on Violation |
 |---|---|---|
-| **1. FTS / ANN Retrieval** | (a) **Pre-truncation filtering**: `V(...)` MUST filter candidates BEFORE `top-k` ranking/truncation (preventing recall starvation and unauthorized leakage per [arXiv:2606.19803](https://arxiv.org/abs/2606.19803)); (b) **Assembly handoff re-check**: re-verify `V(...)` against latest `active_forget_fence_gen` and `current_permission_epoch` immediately before context assembly. | Exclude item; if index trails beyond tolerance, block channel with `ERR_STALE_INDEX_BEHIND_FORGET_FENCE`. |
+| **1. FTS / ANN Retrieval** | (a) **Pre-truncation filtering**: as a normative security requirement of this contract (informed by FGAC trade-offs in [arXiv:2606.19803](https://arxiv.org/abs/2606.19803)), `V(...)` MUST filter candidates BEFORE `top-k` ranking/truncation to prevent recall starvation and unauthorized leakage; (b) **Assembly handoff re-check**: re-verify `V(...)` against latest `active_forget_fence_gen` and `current_permission_epoch` immediately before context assembly. | Exclude item; if index trails beyond tolerance, block channel with `ERR_STALE_INDEX_BEHIND_FORGET_FENCE`. |
 | **2. Multi-Hop Graph Expansion** | **Per-hop pruning**: `V(...)` MUST be evaluated at every hop `h >= 1` on both the candidate intermediate node and traversed edge BEFORE expanding neighbors at hop `h + 1`. Traversing through a fenced or unauthorized intermediate node (`Seed(authorized) -> Mid(forgotten/fenced) -> Target(authorized)`) is strictly PROHIBITED. | Prune branch immediately at `Mid`; never enqueue `Mid`'s neighbors; emit/record `ERR_FENCED_HOP_TRAVERSAL_BLOCKED`. |
 | **3. Index Rebuild / Backfill Catch-Up** | During `REBUILD_IN_PROGRESS_FENCED`, only committed `PUBLISHED` records with valid `PublicationReceipt` are eligible; every replayed record and its `lineage_parent_ids` MUST pass live `V(...)` before index commit and before any read exposure. | Quarantine/exclude covered or unknown records; enforce `forgotten_item_leakage_rate == 0.0`; emit `ERR_REPLAY_FENCE_VIOLATION` on stale replay injection. |
 | **4. Adapter Replay / Context Consumers** | Every replayed historical activation context or queued Adapter delivery MUST be re-validated against live `V(...)`, current `active_forget_fence_gen`, and `current_permission_epoch` before inference-context handoff. Prior acceptance of a queued delivery MUST NOT authorize exposure. | Reject or suppress stale delivery; trigger rebuild from current authorized Context; emit `ERR_REPLAY_FENCE_VIOLATION`. |

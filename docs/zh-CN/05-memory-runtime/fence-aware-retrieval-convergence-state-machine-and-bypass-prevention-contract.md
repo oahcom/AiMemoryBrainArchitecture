@@ -49,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md)
-- Source revision: f259aacf5d679ef2d4bff9c5547ae8d07de9f82a
+- Source revision: 38bbc219d505c47139c6948f1143b62bc2d0b00c
 
 # SEC17-03 围栏感知检索收敛状态机、全局可见性谓词与多通道绕过防御契约
 
@@ -95,7 +95,7 @@ document_metadata:
 2. **Elasticsearch NRT 检索、Delete-by-Query 与索引操作**（[NRT Search](https://www.elastic.co/docs/manage-data/data-store/near-real-time-search)、[Delete by Query](https://www.elastic.co/docs/api/elasticsearch/operation/operation-delete-by-query)、[Index Operations](https://www.elastic.co/docs/manage-data/data-store/index-operations-reference)）：揭示近实时分段刷新延迟与分段重建窗口导致可见性漂移的根因。
 3. **Google Zanzibar**（[USENIX ATC '19](https://www.usenix.org/conference/atc19/presentation/pang) / [PDF](https://www.usenix.org/system/files/atc19-pang.pdf)）：引入单调新鲜度令牌（Zookie）防范权限撤销后的陈旧读回退（"new enemy" 问题）。
 4. **OWASP LLM08:2025 Vector and Embedding Weaknesses**（[OWASP GenAI LLM08:2025](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/)）：明确向量数据库与 RAG 管道中的细粒度访问控制与跨租户数据泄漏风险。
-5. **Policy-Aware Vector Search**（*SeQureDB '26 / SIGMOD '26*，[arXiv:2606.19803](https://arxiv.org/abs/2606.19803)）：论证访问控制谓词 MUST 在 top-k 截断前执行，而非仅靠后过滤。
+5. **Policy-Aware Vector Search**（*SeQureDB '26 / SIGMOD '26*，[arXiv:2606.19803](https://arxiv.org/abs/2606.19803)）：阐述向量数据库细粒度访问控制（FGAC）的愿景、研究议程与安全/性能权衡，为本契约确立“在 top-k 截断前强制执行访问控制谓词”的规范性安全要求提供背景依据。
 6. **Retrieval Pivot Attacks in Hybrid RAG**（[arXiv:2602.08668](https://arxiv.org/abs/2602.08668)）：实证 2-hop 图谱扩展若未在每一跳重验策略与围栏，即便向量种子合法也会沿共享实体放大跨租户泄漏。
 7. **Exposing Privacy Risks in Graph Retrieval-Augmented Generation**（[arXiv:2508.17222](https://arxiv.org/abs/2508.17222)）：揭示 Graph RAG 显著放大结构化实体与关系隐私提取风险。
 
@@ -134,6 +134,7 @@ document_metadata:
 ```yaml
 promotion_gate:
   target_artifact: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
+  target_commit_sha: "<40-hex-lowercase-git-commit-sha>"
   silent_promotion_prohibited: true
   required_owners:
     - "Owner F"
@@ -148,10 +149,30 @@ promotion_gate:
     - "GATE-SEC17-03-04"
     - "GATE-SEC17-03-05"
     - "GATE-SEC17-03-06"
+  owner_attestations: # MUST 包含精确覆盖 required_owners 的 4 条独立签署记录
+    - owner_role: "Owner F | Owner I | Owner D | Owner G"
+      principal_id: "<authoritative-principal-id>"
+      role_binding_authority: "<Owner-I-or-governance-role-registry-ref>"
+      signed_commit_sha: "<40-hex-lowercase-git-commit-sha>"
+      decision: "APPROVE"
+      signed_at_utc: "<ISO-8601-UTC>"
+      verification_method: "signed_git_attestation | verified_provenance_receipt"
+      signature_or_receipt_ref: "<immutable-signature-or-receipt-uri-and-sha256>"
+  gate_evidence_records: # MUST 包含精确覆盖 required_gates 的 6 条门禁证据记录
+    - gate_id: "GATE-SEC17-03-01..06"
+      evaluated_commit_sha: "<40-hex-lowercase-git-commit-sha>"
+      verdict: "PASS"
+      evidence_ref: "<immutable-ci-or-conformance-artifact-uri>"
+      evidence_sha256: "<64-hex-sha256>"
   missing_or_mismatched_sha_action: "FAIL_CLOSED_REJECT"
 ```
 
-若四方必选 Owner（`Owner F`、`Owner I`、`Owner D`、`Owner G`）缺失任意一方、签署的 commit SHA 不一致，或缺少 `GATE-SEC17-03-01..06` 任一通过实证，晋升操作 MUST 失败封闭拒绝且状态 MUST 维持 `CANDIDATE`。
+**强制机器校验规则（失败封闭）：**
+1. 校验 `silent_promotion_prohibited == true`，且 `target_commit_sha` 为合法的 40 位小写十六进制 Git commit SHA 并匹配 `target_artifact` 候选版本。
+2. 校验 `owner_attestations` 精确包含 `required_owners`（`Owner F`、`Owner I`、`Owner D`、`Owner G`）各一条记录，每个 `principal_id` 经 `role_binding_authority` 授权绑定对应 `owner_role`，每条 `signature_or_receipt_ref` 按 `verification_method` 验签/验真通过，且所有 `decision == APPROVE`。
+3. 校验严格同 SHA 绑定：全部 `owner_attestations[i].signed_commit_sha == target_commit_sha` 且全部 `gate_evidence_records[j].evaluated_commit_sha == target_commit_sha`。
+4. 校验 `gate_evidence_records` 完整覆盖全部六条 `required_gates`（`GATE-SEC17-03-01..06`），每条 `verdict == PASS` 且不可变 `evidence_ref` 可解析并匹配 `evidence_sha256`。
+5. 若任一 Owner 签署缺失、无权、未通过验真、非 `APPROVE` 或 SHA 不一致，或任一门禁证据缺失、非 `PASS` 或 SHA 不匹配，晋升操作 MUST 失败封闭拒绝（`FAIL_CLOSED_REJECT`）且状态 MUST 维持 `CANDIDATE`。
 
 ## 4. `UniversalVisibilityPredicateContract` 全局可见性谓词契约
 
@@ -174,7 +195,7 @@ V(item, active_forget_fence_gen, current_permission_epoch, scope_acl) -> ALLOW |
 
 | 通道 / 路径 | 强制执行检查点 | 违规处理行为 |
 |---|---|---|
-| **1. FTS / ANN 检索** | (a) **截断前预过滤**：`V(...)` MUST 在 `top-k` 排序/截断前过滤候选（防止召回饥饿与越权泄漏，对标 [arXiv:2606.19803](https://arxiv.org/abs/2606.19803)）；(b) **装配交接复核**：在上下文装配交接前依据最新 `active_forget_fence_gen` 与 `current_permission_epoch` 二次复核 `V(...)`。 | 剔除候选；若索引滞后超限，阻断通道并返回 `ERR_STALE_INDEX_BEHIND_FORGET_FENCE`。 |
+| **1. FTS / ANN 检索** | (a) **截断前预过滤**：作为本契约的规范性安全要求（参考 [arXiv:2606.19803](https://arxiv.org/abs/2606.19803) 讨论的 FGAC 权衡），`V(...)` MUST 在 `top-k` 排序/截断前过滤候选以防止召回饥饿与越权泄漏；(b) **装配交接复核**：在上下文装配交接前依据最新 `active_forget_fence_gen` 与 `current_permission_epoch` 二次复核 `V(...)`。 | 剔除候选；若索引滞后超限，阻断通道并返回 `ERR_STALE_INDEX_BEHIND_FORGET_FENCE`。 |
 | **2. 多跳图谱扩展** | **逐跳剪枝**：在每一跳 `h >= 1` 展开 `h + 1` 邻居前，MUST 对候选中间节点与遍历边同步执行 `V(...)`。严禁穿越被围栏封锁或无权访问的中间节点（`Seed(authorized) -> Mid(forgotten/fenced) -> Target(authorized)`）。 | 在 `Mid` 处立即剪枝；严禁将 `Mid` 的邻居入队；返回/记录 `ERR_FENCED_HOP_TRAVERSAL_BLOCKED`。 |
 | **3. 索引重建 / 回填追赶** | 在 `REBUILD_IN_PROGRESS_FENCED` 状态下，仅持有有效 `PublicationReceipt` 的已提交 `PUBLISHED` 记录具备候选资格；每条回放记录及其 `lineage_parent_ids` 在索引提交与任何读取暴露前 MUST 通过实时 `V(...)` 校验。 | 隔离/剔除被覆盖或未知状态记录；强制 `forgotten_item_leakage_rate == 0.0`；陈旧回放注入触发 `ERR_REPLAY_FENCE_VIOLATION`。 |
 | **4. Adapter 重放 / 上下文消费者** | 所有重放的历史激活上下文或排队 Adapter 投递在推理上下文交接前 MUST 对照实时 `V(...)`、当前 `active_forget_fence_gen` 与 `current_permission_epoch` 重新验证；历史已接收状态 MUST NOT 授权当前暴露。 | 拒绝或抑制陈旧投递；触发基于当前授权 Context 的重建；触发 `ERR_REPLAY_FENCE_VIOLATION`。 |
