@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-150
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 3382
+  pull_request_number: null
+  source_branch: feat/sec13-02-06-federation-kms-i12-poisoning
+  created_at: "2026-12-10T07:04:30Z"
+  expires_at: "2026-12-24T07:04:30Z"
+  nonce: "7a2ebd9f18e969547ad4479d19557508"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-150/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-150
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
