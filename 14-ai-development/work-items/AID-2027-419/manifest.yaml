@@ -25,7 +25,7 @@ base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 scope:
   objective: >-
     Deliver Stage 1 zero-collision Pure-Arch specification and 1:1 EN/ZH
-    bilingual mirrors for Issue #3484 targeting release/2026-12-10.
+    bilingual mirrors for Issue #3484 targeting release/2026-12-11.
   in_scope:
     - "Create standalone Stage 1 architecture specification and 1:1 EN/ZH mirrors."
     - "Register AID-2027-419 manifest, prompt snapshot, and session-evidence bundle."
@@ -71,7 +71,7 @@ implementation:
     - "14-ai-development/work-items/AID-2027-419/session-evidence.md"
   tests:
     - "scripts/ci/check_markdown_link_integrity.py --tree HEAD"
-    - "scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "scripts/check_document_management.py --require-changed origin/release/2026-12-11"
     - "scripts/check_bilingual_docs.py"
     - "scripts/ci/pure_arch_guard.py"
     - "scripts/ci/check_rt_contract.py"
@@ -106,7 +106,7 @@ review:
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-419/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-419/prompt-v1.md"
-  blocker_reason: "Awaiting post-push independent review on PR targeting release/2026-12-10."
+  blocker_reason: "Awaiting post-push independent review on PR targeting release/2026-12-11."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
