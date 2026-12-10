@@ -1,0 +1,118 @@
+work_item_id: AID-2027-071
+title: "Register PR #3051 Session Evidence for Issue #3039 (Wave-1 supersession index and provenance drift)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item adds only provenance records and PR description references
+  for PR #3051 (Issue #3039). It does not change runtime behavior, Rust
+  code, CI validators, or Issue #3039. No human Owner risk assessment has been
+  recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized evidence-only registration for PR #3051 (Issue #3039).
+  Worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc is recorded verbatim below.
+
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-09
+
+scope:
+  objective: >-
+    Resolve PR #3051's Session Evidence Work Item ID blocker by registering
+    a dedicated officially claimed AID work item (AID-2027-071) and matching
+    session-evidence record for Issue #3039 without reusing AID-2027-066.
+  in_scope:
+    - "Create the minimal AID-2027-071 manifest, prompt snapshot, and session-evidence bundle."
+    - "Bind PR #3051 and its #3039 mapping row to AID-2027-071 and its session-evidence file."
+  out_of_scope:
+    - "Editing Issue #3039 body or comments."
+    - "Modifying any existing documentation remediation or script files in PR #3051."
+    - "Reusing AID-2027-066 or weakening any CI gate."
+  acceptance_criteria:
+    - "AID-2027-071 has an official A claim and B projection bound to PR #3051."
+    - "Manifest and session evidence both map to Issue #3039 with verified worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc."
+    - "Session Evidence and Work-item claim uniqueness pass on PR #3051."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-071/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-071/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-071/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-071/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-071/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-071/manifest.yaml"
+    relationship: evidence
+  - path: "02-domain-model/domain-model-overview.md"
+    relationship: design
+  - path: "docs/en/02-domain-model/domain-model-overview.md"
+    relationship: design
+  - path: "docs/zh-CN/02-domain-model/domain-model-overview.md"
+    relationship: design
+  - path: "06-memory-context/README.md"
+    relationship: reference
+  - path: "docs/en/06-memory-context/README.md"
+    relationship: reference
+  - path: "docs/zh-CN/06-memory-context/README.md"
+    relationship: reference
+  - path: "06-memory-context/context-architecture.md"
+    relationship: normative
+  - path: "docs/en/06-memory-context/context-architecture.md"
+    relationship: normative
+  - path: "docs/zh-CN/06-memory-context/context-architecture.md"
+    relationship: normative
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
+  - path: "ARCHITECTURE_ROADMAP.md"
+    relationship: design
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Evidence registration only. The Wave-1 supersession index and provenance drift remediation changes are already
+    present in the existing PR #3051 commits.
+  files_changed: []
+  tests:
+    - "Local Work Item registry and placeholder validation."
+    - "GitHub-backed Session Evidence validation for PR #3051."
+
+session_evidence:
+  - role: "AI-assisted PR #3051 session evidence registration for Issue #3039; no independent approval."
+    issue_refs:
+      - "#3039"
+    implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-071/prompt-v1.md"
+    executed_prompt_sha256: "db292d4f32c3bfe4b79fa200d997ca03061594a069738f27a581b1cd54eae243"
+    executed_prompt_bytes: 689
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-071/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-071/prompt-v1.md"
+prompt_sha256: "db292d4f32c3bfe4b79fa200d997ca03061594a069738f27a581b1cd54eae243"
+prompt_bytes: 689
+prompt_file_blob_sha: "033414f76eed45c0d8883949b0fede16d10cc53e"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — evidence-only registration; no implementation change."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-071/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-071/prompt-v1.md"
+  blocker_reason: "Independent review and Owner acceptance are not claimed by this evidence-only registration."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
