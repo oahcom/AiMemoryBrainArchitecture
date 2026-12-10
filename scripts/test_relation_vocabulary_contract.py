@@ -79,6 +79,8 @@ def valid_contract() -> dict:
                 ["DEPRECATED", "RETIRED"],
             ],
             "retired_write_allowed": False,
+            "retired_historical_read_allowed": True,
+            "retired_reactivation_or_rebind_allowed": False,
         },
         "governance_caps": {
             "min_deprecation_window_days": 90,
@@ -163,11 +165,37 @@ def symmetric_types_match(entry: dict) -> bool:
     ) == set(direction["target_types"])
 
 
+def valid_grant_verification(
+    *,
+    permitted_operation: str = "READ",
+    issued_at_epoch_ms: int = 1_699_999_000_000,
+    expires_at_epoch_ms: int = 1_700_003_600_000,
+) -> dict:
+    return {
+        "issuer_ref": "policy-engine:aimba-authz-v1",
+        "principal_ref": "principal:agent-reader-01",
+        "permitted_operation": permitted_operation,
+        "issued_at_epoch_ms": issued_at_epoch_ms,
+        "expires_at_epoch_ms": expires_at_epoch_ms,
+        "decision_freshness_verified": True,
+        "revocation_checked": True,
+        "revoked": False,
+    }
+
+
 def validate_relation_vocabulary_contract(
-    contract: dict, predicate_id: str | None = None
+    contract: dict,
+    predicate_id: str,
+    *,
+    operation: str = "READ",
+    now_epoch_ms: int = 1_700_000_000_000,
 ) -> None:
     """Authoritative contract validation entry point combining JSON Schema and semantic invariants."""
     VALIDATOR.validate(contract)
+    if not isinstance(predicate_id, str) or not predicate_id.strip():
+        raise ValueError("operation predicate_id is required and cannot be omitted")
+    if operation not in {"READ", "WRITE", "TRAVERSE"}:
+        raise ValueError(f"unsupported operation: {operation}")
     if not registry_bindings_are_unique(contract["entries"]):
         raise ValueError("duplicate predicate_id or registry_identity binding")
     for entry in contract["entries"]:
@@ -179,7 +207,7 @@ def validate_relation_vocabulary_contract(
         raise ValueError("materialized predicate is not registry-approved")
     proof = contract["edge_policy"]["scope_isolation_proof"]
     bound_predicate_id = proof["predicate_id"]
-    if predicate_id is not None and predicate_id != bound_predicate_id:
+    if predicate_id != bound_predicate_id:
         raise ValueError("scope_isolation_proof predicate_id mismatch")
     matches = [
         entry
@@ -191,6 +219,8 @@ def validate_relation_vocabulary_contract(
             f"scope_isolation_proof references unregistered or ambiguous predicate_id: {bound_predicate_id}"
         )
     bound_entry = matches[0]
+    if bound_entry["lifecycle_state"] == "RETIRED" and operation == "WRITE":
+        raise ValueError(f"writes using RETIRED predicate {bound_predicate_id} are denied")
     if proof["source_tenant_ref"] != proof["target_tenant_ref"]:
         raise ValueError("cross-tenant relation edges are unconditionally denied")
     if proof["source_scope_ref"] != proof["target_scope_ref"]:
@@ -198,8 +228,19 @@ def validate_relation_vocabulary_contract(
             raise ValueError(
                 f"cross-scope relation denied for {bound_predicate_id} under DENY_CROSS_SCOPE"
             )
-        if not proof.get("cross_scope_authorized") or not proof.get("explicit_sharing_grant_ref"):
-            raise ValueError("cross-scope relation requires explicit sharing authorization proof")
+        verification = proof.get("explicit_sharing_grant_verification")
+        if (
+            not proof.get("cross_scope_authorized")
+            or not proof.get("explicit_sharing_grant_ref")
+            or not isinstance(verification, dict)
+        ):
+            raise ValueError("cross-scope relation requires verified explicit sharing authorization proof")
+        if verification["issued_at_epoch_ms"] >= verification["expires_at_epoch_ms"]:
+            raise ValueError("explicit sharing grant validity window is inverted")
+        if now_epoch_ms >= verification["expires_at_epoch_ms"]:
+            raise ValueError("explicit sharing grant is expired")
+        if verification["permitted_operation"] != operation:
+            raise ValueError("explicit sharing grant operation mismatch")
 
 
 def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
@@ -213,6 +254,23 @@ def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
     )
     with pytest.raises(ValidationError):
         VALIDATOR.validate(bad_lifecycle)
+
+    # P1-03: RETIRED predicates allow historical read-only resolution, reject writes, and forbid reactivation/rebind.
+    assert contract["lifecycle_policy"]["retired_historical_read_allowed"] is True
+    assert contract["lifecycle_policy"]["retired_reactivation_or_rebind_allowed"] is False
+    bad_retired_read = valid_contract()
+    bad_retired_read["lifecycle_policy"]["retired_historical_read_allowed"] = False
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(bad_retired_read)
+    bad_retired_reactivate = valid_contract()
+    bad_retired_reactivate["lifecycle_policy"]["retired_reactivation_or_rebind_allowed"] = True
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(bad_retired_reactivate)
+    retired_contract = valid_contract()
+    retired_contract["entries"] = [valid_entry(lifecycle_state="RETIRED")]
+    validate_relation_vocabulary_contract(retired_contract, predicate_id="core:part_of", operation="READ")
+    with pytest.raises(ValueError, match="RETIRED"):
+        validate_relation_vocabulary_contract(retired_contract, predicate_id="core:part_of", operation="WRITE")
 
     entry = contract["entries"][0]
     assert entry["predicate_id"] == "core:part_of"
@@ -261,7 +319,7 @@ def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
     for ok_semver in ("2.0.0-alpha.1", "2.0.0-0", "2.0.0-rc.1+build.001"):
         good_semver = valid_contract()
         good_semver["registry_version"] = ok_semver
-        validate_relation_vocabulary_contract(good_semver)
+        validate_relation_vocabulary_contract(good_semver, predicate_id="core:part_of")
 
 
 def test_gate_cm18_01_02_canonical_single_edge_and_inverse_query() -> None:
@@ -372,29 +430,47 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
 
     assert scope_proof_passes(proof)
 
-    validate_relation_vocabulary_contract(contract)
+    validate_relation_vocabulary_contract(contract, predicate_id="core:part_of")
+
+    # P1-01: Omitting or passing empty/None operation predicate_id fails closed.
+    with pytest.raises(TypeError):
+        validate_relation_vocabulary_contract(contract)  # type: ignore[call-arg]
+    with pytest.raises(ValueError, match="operation predicate_id is required"):
+        validate_relation_vocabulary_contract(contract, predicate_id="")
 
     # Cross-tenant edges are unconditionally denied.
     cross_tenant = valid_contract()
     cross_tenant["edge_policy"]["scope_isolation_proof"]["target_tenant_ref"] = "tenant-b"
     with pytest.raises(ValueError, match="cross-tenant"):
-        validate_relation_vocabulary_contract(cross_tenant)
+        validate_relation_vocabulary_contract(cross_tenant, predicate_id="core:part_of")
 
     # Default DENY_CROSS_SCOPE rejects cross-scope edges even within the same tenant.
     cross_scope_default = valid_contract()
     cross_scope_default["edge_policy"]["scope_isolation_proof"]["target_scope_ref"] = "scope-b"
     with pytest.raises(ValueError, match="DENY_CROSS_SCOPE"):
-        validate_relation_vocabulary_contract(cross_scope_default)
+        validate_relation_vocabulary_contract(cross_scope_default, predicate_id="core:part_of")
 
-    # EXPLICIT_SHARED_AUTH_ONLY fails closed when explicit sharing authorization is missing.
+    # EXPLICIT_SHARED_AUTH_ONLY fails closed when explicit sharing authorization or verification record is missing.
     cross_scope_missing_grant = valid_contract()
     cross_scope_missing_grant["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
     cross_scope_missing_grant["edge_policy"]["scope_isolation_proof"]["target_scope_ref"] = "scope-b"
     cross_scope_missing_grant["edge_policy"]["scope_isolation_proof"]["cross_scope_authorized"] = True
     with pytest.raises(ValidationError):
-        validate_relation_vocabulary_contract(cross_scope_missing_grant)
+        validate_relation_vocabulary_contract(cross_scope_missing_grant, predicate_id="core:part_of")
 
-    # EXPLICIT_SHARED_AUTH_ONLY succeeds when same-tenant and explicit sharing grant + dual-endpoint proof are present.
+    cross_scope_missing_verification = valid_contract()
+    cross_scope_missing_verification["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    cross_scope_missing_verification["edge_policy"]["scope_isolation_proof"].update(
+        {
+            "target_scope_ref": "scope-b",
+            "cross_scope_authorized": True,
+            "explicit_sharing_grant_ref": "share-grant-001",
+        }
+    )
+    with pytest.raises(ValidationError):
+        validate_relation_vocabulary_contract(cross_scope_missing_verification, predicate_id="core:part_of")
+
+    # EXPLICIT_SHARED_AUTH_ONLY succeeds when same-tenant and verified explicit sharing grant + dual-endpoint proof are present.
     cross_scope_ok = valid_contract()
     cross_scope_ok["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
     cross_scope_ok["edge_policy"]["scope_isolation_proof"].update(
@@ -402,11 +478,46 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
             "target_scope_ref": "scope-b",
             "cross_scope_authorized": True,
             "explicit_sharing_grant_ref": "share-grant-001",
+            "explicit_sharing_grant_verification": valid_grant_verification(),
         }
     )
-    validate_relation_vocabulary_contract(cross_scope_ok, predicate_id="core:part_of")
+    validate_relation_vocabulary_contract(cross_scope_ok, predicate_id="core:part_of", operation="READ")
 
-    # Mixed-policy registry: DENY_CROSS_SCOPE predicate MUST NOT inherit EXPLICIT_SHARED_AUTH_ONLY from another entry.
+    # P1-02: Expired, revoked, or operation-mismatched explicit sharing grants fail closed.
+    expired_grant = valid_contract()
+    expired_grant["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    expired_grant["edge_policy"]["scope_isolation_proof"].update(
+        {
+            "target_scope_ref": "scope-b",
+            "cross_scope_authorized": True,
+            "explicit_sharing_grant_ref": "share-grant-exp",
+            "explicit_sharing_grant_verification": valid_grant_verification(
+                expires_at_epoch_ms=1_699_999_500_000
+            ),
+        }
+    )
+    with pytest.raises(ValueError, match="expired"):
+        validate_relation_vocabulary_contract(expired_grant, predicate_id="core:part_of", operation="READ")
+
+    revoked_grant = valid_contract()
+    revoked_grant["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+    revoked_ver = valid_grant_verification()
+    revoked_ver["revoked"] = True
+    revoked_grant["edge_policy"]["scope_isolation_proof"].update(
+        {
+            "target_scope_ref": "scope-b",
+            "cross_scope_authorized": True,
+            "explicit_sharing_grant_ref": "share-grant-rev",
+            "explicit_sharing_grant_verification": revoked_ver,
+        }
+    )
+    with pytest.raises(ValidationError):
+        validate_relation_vocabulary_contract(revoked_grant, predicate_id="core:part_of", operation="READ")
+
+    with pytest.raises(ValueError, match="operation mismatch"):
+        validate_relation_vocabulary_contract(cross_scope_ok, predicate_id="core:part_of", operation="WRITE")
+
+    # Mixed-policy registry: DENY_CROSS_SCOPE predicate MUST NOT inherit EXPLICIT_SHARED_AUTH_ONLY or reuse another predicate's proof.
     mixed = valid_contract()
     shareable = valid_entry(predicate_id="core:shareable")
     shareable["registry_identity"]["relation_type"] = "shareable"
@@ -421,19 +532,23 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
             "target_scope_ref": "scope-b",
             "cross_scope_authorized": True,
             "explicit_sharing_grant_ref": "share-grant-002",
+            "explicit_sharing_grant_verification": valid_grant_verification(),
         }
     )
     with pytest.raises(ValueError, match="DENY_CROSS_SCOPE"):
         validate_relation_vocabulary_contract(mixed, predicate_id="core:private_only")
 
     mixed["edge_policy"]["scope_isolation_proof"]["predicate_id"] = "core:shareable"
+    # P1-01 regression: operation on core:private_only cannot substitute proof bound to core:shareable.
+    with pytest.raises(ValueError, match="predicate_id mismatch"):
+        validate_relation_vocabulary_contract(mixed, predicate_id="core:private_only")
     validate_relation_vocabulary_contract(mixed, predicate_id="core:shareable")
 
     # Unregistered predicate in scope_isolation_proof fails closed.
     unregistered_proof = valid_contract()
     unregistered_proof["edge_policy"]["scope_isolation_proof"]["predicate_id"] = "core:nonexistent"
     with pytest.raises(ValueError, match="unregistered or ambiguous"):
-        validate_relation_vocabulary_contract(unregistered_proof)
+        validate_relation_vocabulary_contract(unregistered_proof, predicate_id="core:nonexistent")
 
     budgets = {
         "max_derived_inverse_fanout": contract["edge_policy"][

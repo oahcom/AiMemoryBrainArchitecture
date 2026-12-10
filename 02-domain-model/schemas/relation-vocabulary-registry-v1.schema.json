@@ -54,7 +54,9 @@
       "additionalProperties": false,
       "required": [
         "allowed_transitions",
-        "retired_write_allowed"
+        "retired_write_allowed",
+        "retired_historical_read_allowed",
+        "retired_reactivation_or_rebind_allowed"
       ],
       "properties": {
         "allowed_transitions": {
@@ -75,6 +77,14 @@
         },
         "retired_write_allowed": {
           "const": false
+        },
+        "retired_historical_read_allowed": {
+          "const": true,
+          "description": "Historical edges referencing RETIRED predicates MUST remain resolvable in read-only compatibility mode via their immutable identity mapping."
+        },
+        "retired_reactivation_or_rebind_allowed": {
+          "const": false,
+          "description": "RETIRED predicates MUST NOT be reactivated or rebound to a different canonical identity tuple."
         }
       }
     },
@@ -321,6 +331,9 @@
         "explicit_sharing_grant_ref": {
           "type": "string",
           "minLength": 1
+        },
+        "explicit_sharing_grant_verification": {
+          "$ref": "#/$defs/explicitSharingGrantVerification"
         }
       },
       "allOf": [
@@ -337,11 +350,13 @@
           },
           "then": {
             "required": [
-              "explicit_sharing_grant_ref"
+              "explicit_sharing_grant_ref",
+              "explicit_sharing_grant_verification"
             ]
           }
         }
-      ]
+      ],
+      "description": "Dual-endpoint scope isolation proof bound to the exact operation predicate_id. Validators MUST require the caller's actual operation predicate_id and unconditionally compare it against predicate_id. Caller-provided grant references and booleans are never self-authorizing without trusted-boundary explicit_sharing_grant_verification."
     },
     "pairedEdgeTxInvariant": {
       "type": "object",
@@ -506,6 +521,56 @@
           "type": "integer",
           "minimum": 1,
           "x-calibration-status": "TO_VALIDATE"
+        }
+      }
+    },
+    "explicitSharingGrantVerification": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Trusted policy-engine verification record for same-tenant cross-scope sharing grants. Caller-supplied strings and booleans are never self-authorizing.",
+      "required": [
+        "issuer_ref",
+        "principal_ref",
+        "permitted_operation",
+        "issued_at_epoch_ms",
+        "expires_at_epoch_ms",
+        "decision_freshness_verified",
+        "revocation_checked",
+        "revoked"
+      ],
+      "properties": {
+        "issuer_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "principal_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "permitted_operation": {
+          "type": "string",
+          "enum": [
+            "READ",
+            "WRITE",
+            "TRAVERSE"
+          ]
+        },
+        "issued_at_epoch_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expires_at_epoch_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "decision_freshness_verified": {
+          "const": true
+        },
+        "revocation_checked": {
+          "const": true
+        },
+        "revoked": {
+          "const": false
         }
       }
     }
