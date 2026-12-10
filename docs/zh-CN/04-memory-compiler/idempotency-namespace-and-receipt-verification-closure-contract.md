@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执校验收敛契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: a70a971f17d002e100e71889b9b9a61a32356194
+- Source revision: 704276d0813ebf0ee6f83c9476da208678763f13
 
 - 契约 ID：`H-IDEMPOTENCY-SSOT-001`（v1.0.0）| 面向 Issue `#3119` 的 **Draft / Candidate** 收敛配套文档。在获得 Owner E 正式批准与 Owner B/H/I 会签、整合及批准确认前，不替代或覆盖 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。请求摘要 Profile `aimba:idempotency-request-digest:v1` 与 H/E 保留域对账见配套文档 `04-memory-compiler/idempotency-digest-and-retention-reconciliation-contract.md`（`H-IDEMPOTENCY-DIGEST-RETENTION-001`）。
 - 权责边界：H 负责协议层幂等身份与重放处置；E 负责编译器与已接收回执证据；B 负责带类型作用域语义；I 负责身份、授权、保留与全局 Forget；Storage 负责持久化原子性。
@@ -79,7 +79,7 @@ H 到 E 的交接 MUST 保留 Event Store 已定义的双字段唯一键 `(produ
 - **阶段 1（认证与签名校验）：** 解析 Layer-09 `#2915` `crypto_profile_id`（未知/不可用返回 `CRYPTO_PROFILE_UNAVAILABLE`）。校验版本化带长度前缀规范信封签名；`kid` MUST 存在且绑定所选 Profile 密钥集。强制生命周期策略（`ACTIVE` 放行；`RETIRING` 仅限 #2915 授权窗口；`REVOKED`/未知/陈旧/验签失败返回 `SIGNATURE_INVALID`）。
 - **阶段 2（Key 与熵预检）：** 按 §3 校验精确调用方 Key 字节与可信 `key_profile`；失败返回 `IDEMPOTENCY_KEY_INVALID` 且零 Ledger 访问。
 - **阶段 3（租户与 `ScopeContext` 绑定）：** 将全部 8 项 Layer-04 输入绑定为六元组，并确保规范作用域经校验、去重与确定性排序。缺失/不可信作用域或权威/`tool_ref` 失配 MUST Fail-Closed 拒绝（`SCOPE_INVALID` 或 `SCOPE_DENIED`）且零 Ledger 访问。
-- **阶段 4（权威 Ledger 线性化读写）：** 阶段 3 绑定完成后，在检查任何重放或 Ledger 状态前重新验证当前 Scope Authorization；授权被拒绝、撤销或状态不确定时 MUST Fail-Closed 返回 `SCOPE_DENIED`，不得披露任何回执。随后按精确六元组访问权威 Ledger，并严格按以下优先级依序判定。首次预留/回执仍为绑定不可变载荷摘要的单一原子线性化点：
+- **阶段 4（权威 Ledger 线性化读写）：** 阶段 3 绑定完成后，在检查任何重放或 Ledger 状态前重新验证当前 Scope Authorization；授权被拒绝、撤销或状态不确定时 MUST Fail-Closed 返回 `SCOPE_DENIED`，不得披露任何回执。授权判定 MUST 绑定至其观测到的撤销版本（`PermissionEpoch` 或等价版本），并在回执披露线性化点保持有效；若在披露前授权被撤销、被取代或状态变为不确定，阶段 4 MUST Fail-Closed 拒绝（`SCOPE_DENIED`），严禁基于过期授权快照披露历史回执元数据。随后按精确六元组访问权威 Ledger，并严格按以下优先级依序判定。首次预留/回执仍为绑定不可变载荷摘要的单一原子线性化点：
 | 判定顺序 / Ledger 观测状态 | 返回结果 | 状态变更 / 必须行为 |
 |---|---|---|
 | 1. Scope Authorization 被拒绝、已撤销或状态不确定 | `SCOPE_DENIED` | 在披露回执或返回重放结果前 Fail-Closed；零 Ledger 状态写入。 |
