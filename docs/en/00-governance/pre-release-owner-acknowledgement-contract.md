@@ -49,7 +49,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- Source revision: 70aac7d7cb2bc5c608c82a4138f86befe9f03424
+- Source revision: 58b5c5bfd957e99a478426f3fbac24faf40fd24a
 - Schema: [pre-release-owner-acknowledgement.schema.json](../../../00-governance/schemas/pre-release-owner-acknowledgement.schema.json)
 
 # Pre-Release Owner Acknowledgement and Release-Train Fast-Track Contract
@@ -72,12 +72,12 @@ This contract defines one fail-closed decision boundary for the sequence:
 
 This contract does not authorize a person, worker, bot, or ordinary GitHub merge action to self-merge. It does not replace required CI, branch protection, release-train approval, independent cold-start review, security freeze controls, or the human ratification rules in GOV-DOC-002 / the related #3423 contract. It does not grant a free-text comment the status of an attestation.
 
-The sole normative authority for Owner A–I path-prefix assignment is `scripts/ci/config/release-owners.json` from the target release branch base commit. Every decision MUST bind the exact base commit SHA and the SHA-256 digest of the raw UTF-8 file bytes; the pinned baseline for this contract is base commit `88ec0983d2d39b085fe346dda07566c610d26a84`, Git blob `eae0b46a381549b10994f5dfdf0803dc393285df`, SHA-256 `697ab999028bac1b72aac96f5691848721443d78b83d4bf5153c09d69b3da87c`. The resolver MUST reject a missing file, base mismatch, digest mismatch, unreadable or malformed JSON, duplicate/conflicting prefix declarations, and any path with no matching prefix. `01-system-architecture/responsibility-matrix.md` is only a capability-to-Owner crosswalk; its current metadata is `Under-Review` / `Pending-Reapproval`, and it MUST NOT be used as a path-prefix table or substitute for `release-owners.json`.
+The sole normative authority for Owner A–I path-to-Owner assignment and path-prefix precedence is `scripts/ci/config/release-owners.json` from the target release branch base commit; this configuration alone defines the mapping and the `longest-prefix-wins` rule. Every decision MUST bind the exact base commit SHA, the configuration's exact Git blob SHA, and the SHA-256 digest of the raw UTF-8 file bytes. The pinned baseline for this contract is base commit `88ec0983d2d39b085fe346dda07566c610d26a84`, Git blob `eae0b46a381549b10994f5dfdf0803dc393285df`, SHA-256 `697ab999028bac1b72aac96f5691848721443d78b83d4bf5153c09d69b3da87c`. The resolver MUST reject a missing file, base mismatch, blob-SHA mismatch, digest mismatch, unreadable or malformed JSON, duplicate/conflicting prefix declarations, and any path with no matching prefix. `01-system-architecture/responsibility-matrix.md` is informational, non-authoritative only: it is a capability-to-Owner crosswalk and MUST NOT be used to resolve, override, validate, or break ties in path ownership or precedence.
 
 ## 2. Terms and immutable inputs
 
 - **Issue owner declarations**: valid `owner:*` labels and structured requirement-ownership metadata on the single linked Issue.
-- **Path owner mapping**: the set of Owner A–I / META_GOV assignments returned by the ratified responsibility matrix for a repository-relative changed path.
+- **Path owner mapping**: the Owner A–I / META_GOV assignments returned for a repository-relative changed path by the pinned `scripts/ci/config/release-owners.json` configuration using its `longest-prefix-wins` rule; `responsibility-matrix.md` is not an input to this mapping.
 - **High-risk overlay**: a mandatory additional owner rule for a sensitive change class, independent of ordinary path ownership.
 - **PR head SHA**: the exact lowercase 40-hex Git commit SHA at the PR head when acknowledgement is issued.
 - **Content diff digest**: SHA-256 over the canonical, sorted PR change manifest (path, change kind, and blob identity for each old/new side); it is not a substitute for the head SHA.
@@ -85,15 +85,15 @@ The sole normative authority for Owner A–I path-prefix assignment is `scripts/
 - **Baseline-only synchronization**: a release-base update whose resulting PR change manifest is byte-for-byte equivalent in path set, change kinds, and content diff digest, with no conflict-resolution edits.
 - **Substantive change**: any changed path, changed blob, changed diff digest, added/removed owner, conflict resolution, or other PR content mutation.
 
-A decision MUST be computed from one consistent snapshot containing: repository identity; PR number; linked Issue number and state; Issue labels and structured ownership metadata; PR author identity; execution-worker identity; complete changed-file manifest including rename old/new paths; target release branch; head SHA; merge-base SHA; authoritative owner-matrix revision; high-risk classification; applicable expiry policy; and required-check configuration. Missing, unreadable, or mutually inconsistent inputs MUST produce `INELIGIBLE`, never an empty/default value.
+A decision MUST be computed from one consistent snapshot containing: repository identity; PR number; linked Issue number and state; Issue labels and structured ownership metadata; PR author identity; execution-worker identity; complete changed-file manifest including rename old/new paths; target release branch; head SHA; merge-base SHA; authoritative `release-owners.json` configuration revision (Git blob SHA); high-risk classification; applicable expiry policy; and required-check configuration. Missing, unreadable, or mutually inconsistent inputs MUST produce `INELIGIBLE`, never an empty/default value.
 
 ## 3. Required-Owner Resolution
 
 ### 3.1 Deterministic set-union algorithm
 
-For a PR (P), linked Issue (I), changed path set (F), owner matrix (M), and high-risk classifier (H), compute:
+For a PR (P), linked Issue (I), changed path set (F), pinned `release-owners.json` configuration (C), and high-risk classifier (H), compute:
 
-`required_owners = issue_owners(I) UNION path_owners(F, M) UNION high_risk_owners(F, H)`
+`required_owners = issue_owners(I) UNION path_owners(F, C) UNION high_risk_owners(F, H)`
 
 The union is monotonic: no source may remove an owner supplied by another source. The result MUST be sorted by the canonical owner identifier before it is serialized or hashed. Duplicate declarations collapse to one owner; conflicting or invalid declarations do not.
 
@@ -108,16 +108,16 @@ The accepted identifiers are `A` through `I` and `META_GOV`. An unknown, malform
 
 ### 3.3 Changed-path ownership source
 
-The resolver MUST classify every path in the complete PR diff using only the pinned `release-owners.json` path-prefix table. Normalize repository-relative paths to forward slashes before matching. Apply longest-prefix-wins: shorter ancestor prefixes are superseded; all owners attached to the exact longest matching prefix are unioned monotonically. Evaluate both old and new paths for renames, and each source/destination path for copies. A duplicate prefix with conflicting source records, malformed prefix, ambiguous normalization, or unmapped path is a hard failure; never guess from the responsibility matrix, filename, or nearest directory.
+The resolver MUST classify every path in the complete PR diff using only the pinned `scripts/ci/config/release-owners.json` path-prefix table and its `longest-prefix-wins` precedence rule. Normalize repository-relative paths to forward slashes before matching. Shorter ancestor prefixes are superseded; all owners attached to the exact longest matching prefix are unioned monotonically. Evaluate both old and new paths for renames, and each source/destination path for copies. A duplicate prefix with conflicting source records, malformed prefix, ambiguous normalization, or unmapped path is a hard failure. `responsibility-matrix.md` is informational and MUST NOT participate in path matching or precedence; never guess from it, a filename, or the nearest directory.
 
 - Added or modified files contribute their new path.
 - Deleted files contribute their old path.
 - Renames contribute both old and new paths.
 - Copies contribute both source and destination paths when the diff identifies both.
 - Generated, binary, hidden, and non-Markdown files are not exempt from ownership resolution.
-- Directory matching MUST use the matrix's declared precedence rule. An ambiguous match, missing mapping, unreadable matrix, or unclassified path is a hard failure.
+- Directory matching MUST use only the `longest-prefix-wins` rule defined by the pinned `release-owners.json` configuration. An ambiguous match, missing mapping, unreadable/malformed configuration, or unclassified path is a hard failure. The responsibility matrix MUST NOT supply a precedence rule.
 
-The resolver MUST record the matrix identifier, revision SHA, matching rule, and owner set for every path. It MUST NOT infer an owner from a filename, PR title, worker prompt, prior PR, or a nearest-looking directory.
+The resolver MUST record the matched `release-owners.json` rule identifier, the configuration Git blob SHA (`matrix_revision_sha`), the matching rule, and the owner set for every path. `matrix_revision_sha` MUST equal the Git blob SHA of the exact configuration identified by `owner_mapping_source.config_path`; this is its sole meaning and forms a one-to-one traceable reference to that source. It MUST NOT identify or hash `responsibility-matrix.md`. The resolver MUST NOT infer an owner from a filename, PR title, worker prompt, prior PR, or a nearest-looking directory.
 
 ### 3.4 High-risk overlays
 
@@ -132,15 +132,15 @@ High-risk classification is additive and cannot be disabled by labels or path ma
 
 If a change belongs to more than one class, all overlays apply. If the classifier cannot determine whether a changed path or semantic change belongs to a high-risk class, the PR is ineligible for fast-track and MUST receive strict owner review.
 
-For `META_GOV`, the authoritative identity and authorization record MUST exist in `release-owners.json` or the controlled master Owner registry and MUST bind the immutable owner identity, authorized stewards, and validity interval. The pinned base `release-owners.json` currently contains no `META_GOV` registration. Therefore any PR whose Issue declaration, path mapping, or high-risk overlay requires `META_GOV` MUST fail closed for fast-track until an approved registration is present and independently verified; it MUST return to the full strict release-train review. No label, inferred identity, responsibility-matrix row, or worker assertion can implicitly authorize `META_GOV`.
+For `META_GOV`, the authoritative identity and authorization record MUST exist in `release-owners.json` or the controlled master Owner registry and MUST bind the immutable owner identity, authorized stewards, and validity interval. The pinned base `release-owners.json` currently contains no `META_GOV` registration. Therefore any PR whose Issue declaration, path mapping, or high-risk overlay requires `META_GOV` MUST fail closed for fast-track until an approved registration is present and independently verified; it MUST return to the full strict release-train review. No label, inferred identity, `responsibility-matrix.md` row (which is informational and non-authoritative), or worker assertion can implicitly authorize `META_GOV`.
 
 ### 3.5 Resolution output and fail-closed cases
 
 The `input_digest` MUST be SHA-256 over RFC 8785 canonical JSON of exactly these inputs: (1) the linked Issue metadata snapshot, including Issue number, state, labels, and structured ownership metadata; (2) `diff_manifest_digest`; (3) the fixed Owner mapping configuration identity consisting of target base commit SHA plus raw-file SHA-256 of `scripts/ci/config/release-owners.json`; and (4) the high-risk-domain rule-set identifier and immutable version. No timestamps, unordered collections, display names, or ambient defaults may enter the digest. Missing any input makes resolution ineligible.
 
-The resolver MUST emit a deterministic resolution record containing the Issue owner set, per-path owner map, high-risk overlays, sorted final `required_owners`, matrix revision, input digest, and a verdict. The final set MUST be non-empty.
+The resolver MUST emit a deterministic resolution record containing the Issue owner set, per-path owner map, high-risk overlays, sorted final `required_owners`, `release-owners.json` configuration revision (`matrix_revision_sha`), input digest, and a verdict. The final set MUST be non-empty.
 
-The following conditions MUST produce an ineligible verdict: no valid linked Issue; no valid owner declaration; empty final owner set; unknown owner identifier; missing or stale owner matrix; any changed path without exactly resolvable ownership; unresolved path-mapping conflict; unavailable high-risk classifier; or an incomplete diff manifest. No caller may override these failures with an acknowledgement.
+The following conditions MUST produce an ineligible verdict: no valid linked Issue; no valid owner declaration; empty final owner set; unknown owner identifier; missing, stale, or mismatched `release-owners.json` mapping configuration; any changed path without exactly resolvable ownership; unresolved path-mapping conflict; unavailable high-risk classifier; or an incomplete diff manifest. No caller may override these failures with an acknowledgement.
 
 ## 4. Single-owner acknowledgement: `AIMBA_OWNER_ACK`
 
@@ -187,7 +187,7 @@ The controlled governance service MUST create a signed aggregate only after it i
 - `attestation_id`, schema version, repository, PR number, linked Issue number, target release branch, exact `head_sha`, and `content_diff_digest`;
 - exact sorted `required_owners` and `acked_owners` arrays;
 - the acknowledgement IDs, owner IDs, signer immutable user IDs, signer `session_uuid` values, and exact SHA for every accepted acknowledgement;
-- the pinned owner-matrix revision and Required-Owner resolution digest;
+- the pinned `release-owners.json` configuration Git blob SHA (`matrix_revision_sha`) and Required-Owner resolution digest;
 - the required-check configuration digest and a per-check snapshot (name, conclusion, completion time, and checked head SHA);
 - `required_checks_policy_ref` and `required_checks_policy_digest`: the immutable reference and SHA-256 of the exact authoritative required-check policy snapshot used for this decision; both are mandatory and the digest MUST equal `required_check_config_digest`.
 - Each `RequiredCheck` MUST bind `check_run_id`, trusted `app_id` (GitHub Actions is `15368`), `status: COMPLETED`, `conclusion: SUCCESS`, completion time, and exact checked HEAD SHA. Any missing check, missing run ID, untrusted/mismatched app ID, non-COMPLETED status, or non-SUCCESS conclusion MUST fail closed. The authoritative source is the target branch's live GitHub branch-protection required-status-check configuration plus applicable active repository rulesets, read from GitHub's protection/ruleset APIs at decision time; canonicalize and hash the complete returned policy snapshot. A workflow inventory or check runs observed on a PR is not an authoritative required-check policy. If the API source is unavailable or cannot be pinned, fast-track is forbidden.
@@ -206,13 +206,13 @@ An acknowledgement or aggregate MUST be invalidated when any of the following oc
 1. The PR head SHA changes, including a force-push or new commit.
 2. The content diff digest or changed-path set changes.
 3. A new path, rename endpoint, or semantic change adds an owner or high-risk overlay.
-4. The linked Issue, owner labels, structured ownership metadata, or owner matrix changes.
+4. The linked Issue, owner labels, structured ownership metadata, or the pinned `release-owners.json` mapping configuration or its Git blob revision changes.
 5. An acknowledgement expires, is revoked, loses authorization, or fails signature/identity verification.
 6. A new `CHANGES_REQUESTED` review is submitted by an authorized reviewer.
 7. The PR author, execution worker, target release branch, merge base, required-check configuration, or security/freeze state changes in a way that affects eligibility.
 8. A conflict is resolved manually or a merge operation introduces content not represented by the acknowledged diff.
 
-A new head SHA always requires a new SHA-bound acknowledgement payload. A baseline-only synchronization MAY use a reduced re-confirmation workflow only when the controlled verifier proves all of the following: no conflict occurred; the complete old/new path set is identical; the canonical content diff digest is identical; no owner or high-risk classification changed; the linked Issue and owner-matrix revisions are unchanged; and the new exact head SHA is recorded. Each required owner MUST explicitly re-confirm the new SHA through the controlled channel. The old acknowledgement is evidence of the prior decision only; it MUST NOT be represented as an acknowledgement of the new SHA.
+A new head SHA always requires a new SHA-bound acknowledgement payload. A baseline-only synchronization MAY use a reduced re-confirmation workflow only when the controlled verifier proves all of the following: no conflict occurred; the complete old/new path set is identical; the canonical content diff digest is identical; no owner or high-risk classification changed; the linked Issue and `release-owners.json` configuration revision (`matrix_revision_sha`) is unchanged; and the new exact head SHA is recorded. Each required owner MUST explicitly re-confirm the new SHA through the controlled channel. The old acknowledgement is evidence of the prior decision only; it MUST NOT be represented as an acknowledgement of the new SHA.
 
 Any substantive change requires fresh acknowledgement from the entire recomputed required-owner set. A manual conflict resolution is substantive regardless of whether the resulting patch appears similar. If the verifier cannot prove baseline-only synchronization, the PR MUST follow the full strict-review path.
 
@@ -222,11 +222,11 @@ A PR is eligible to omit the duplicated strict Owner review only if **every** co
 
 1. The target is a currently valid, remotely verified active `release/YYYY-MM-DD` branch; it is not a future or expired release branch.
 2. Exactly one valid, open, same-repository linked Issue exists and its ownership declarations are valid.
-3. The complete PR diff is available and every path is mapped by the pinned authoritative Owner matrix.
+3. The complete PR diff is available and every path is mapped by the pinned authoritative `release-owners.json` configuration using `longest-prefix-wins`.
 4. The high-risk classifier completed and every mandatory overlay is present.
 5. The recomputed `required_owners` is non-empty and exactly equals the aggregate's `acked_owners`.
 6. Every owner acknowledgement is authorized, independently signed, unexpired, non-revoked, non-self-approved, and bound to the exact current 40-character `head_sha` and diff digest.
-7. The aggregate signature is valid and its repository, PR, Issue, target branch, SHA, owner-matrix revision, and policy digest match the current snapshot.
+7. The aggregate signature is valid and its repository, PR, Issue, target branch, SHA, `release-owners.json` configuration blob SHA (`matrix_revision_sha`), and policy digest match the current snapshot.
 8. Every required branch-protection / CI check in the current authoritative required-check configuration is `COMPLETED + SUCCESS` on the exact current head SHA; no stale or missing check is accepted.
 9. The PR has no unresolved review request, authorized `CHANGES_REQUESTED`, `hold`, `do-not-merge`, security freeze, release freeze, or other blocking state.
 10. The merge is performed only by the controlled merge engine with an atomic expected-head-SHA compare-and-swap. The engine records the exact merge commit SHA in the aggregate.
@@ -240,9 +240,9 @@ The following states MUST immediately remove fast-track eligibility and return t
 
 - missing, malformed, unsigned, expired, revoked, or mismatched acknowledgement or aggregate;
 - any missing or unresolved required owner;
-- path outside the authoritative matrix or ambiguous owner mapping;
+- path not mapped by the authoritative `release-owners.json` configuration or an ambiguous owner mapping;
 - manual conflict resolution or changed content after synchronization;
-- SHA, diff digest, Issue, matrix, policy, merge-base, or required-check snapshot drift;
+- SHA, diff digest, Issue, `release-owners.json` configuration revision, policy, merge-base, or required-check snapshot drift;
 - `CHANGES_REQUESTED`, `hold`, `do-not-merge`, security freeze, or release freeze;
 - required check absent, pending, cancelled, stale, or unsuccessful;
 - direct push, manual merge, or merge commit not issued by the controlled merge engine;
@@ -271,7 +271,7 @@ The downgrade MUST be monotonic for the affected snapshot: once invalidated, an 
 | V-03 SHA drift | ACK head SHA differs from current PR head by one hex digit. | Reject: stale acknowledgement. |
 | V-04 Self-approval | ACK principal equals PR author or execution worker. | Reject: identity collision. |
 | V-05 Scope expansion | New diff path maps to Owner E after A/D/I acknowledgements. | Recompute set; require E and fresh full acknowledgement after substantive change. |
-| V-06 Unmapped path | One changed path has no unique matrix owner. | Reject: owner resolution incomplete. |
+| V-06 Unmapped path | One changed path has no unique Owner mapping under `release-owners.json`. | Reject: owner resolution incomplete. |
 | V-07 Expiry / replay | Expired ACK or ACK issued for another release branch. | Reject: expired or wrong target. |
 | V-08 Baseline-only sync | No conflicts; identical path set and diff digest; new head SHA; every owner re-confirms new SHA. | Eligible only after new-SHA acknowledgements and all §7 checks. |
 | V-09 Conflict resolution | Manual resolution changes even one resulting blob. | Reject old ACKs; strict review and full re-ack. |
@@ -281,7 +281,7 @@ The downgrade MUST be monotonic for the affected snapshot: once invalidated, an 
 
 ## 10. Downstream interface boundaries
 
-- **#3857 — verifier**: consumes the linked Issue, full diff, owner matrix, high-risk classifier, identity evidence, expiry policy, and current required-check configuration; emits deterministic resolution and validation results. It MUST NOT mint human owner signatures.
+- **#3857 — verifier**: consumes the linked Issue, full diff, the authoritative `release-owners.json` mapping configuration (not the informational `responsibility-matrix.md`), high-risk classifier, identity evidence, expiry policy, and current required-check configuration; emits deterministic resolution and validation results. It MUST NOT mint human owner signatures.
 - **#3858 — controlled merge engine**: consumes a valid pre-merge aggregate, uses exact-head compare-and-swap, merges only the authorized PR, and binds the resulting merge commit SHA. It MUST reject stale SHA and bypass attempts.
 - **#3859 — release-train verifier**: consumes the post-merge aggregate, checks one-PR/one-merge-commit coverage and current release policy, and skips strict Owner review only when §7 is fully satisfied. It MUST return to strict review on every unknown or invalid state.
 
