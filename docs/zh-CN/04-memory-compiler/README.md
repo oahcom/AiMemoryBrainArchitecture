@@ -46,6 +46,7 @@ document_metadata:
 - 版本：1.2
 - Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`509ea924217cde1bdd1b4241bc6e710ed7d6f371`。
 - Canonical（Normative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`87f0ad2499635b8860642719b5ed5cc3b508ba20`；本文为其 Non-Canonical 简体中文镜像。
+- 源版本: 509ea924217cde1bdd1b4241bc6e710ed7d6f371
 
 ## 已完成双语配对的源规范
 

@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
-      last_verification_note: null
+      last_verification_note: "已记录 Issue #265 AC8（ATTENTION-COST-001）仓库证据；运行时 AC8 测量仍待完成。"
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:

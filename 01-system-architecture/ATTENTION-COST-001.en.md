@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
-      last_verification_note: null
+      last_verification_note: "Evidence documented for Issue #265 AC8 (ATTENTION-COST-001); runtime AC8 measurement remains pending."
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:

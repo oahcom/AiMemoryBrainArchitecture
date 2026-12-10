@@ -44,8 +44,8 @@ document_metadata:
 
 - 文档 ID：SYS-INTERACTIONS-001
 - 版本：1.0
-- 源规范：[规范性原文](../../../01-system-architecture/component-interactions.md)
-- 源版本： 622fa7592be24d86c4d6679c8814747e722e5f2e
+- 源规范: [规范性原文](../../../01-system-architecture/component-interactions.md)
+- 源版本: 622fa7592be24d86c4d6679c8814747e722e5f2e
 - 对应英文：[Component Interactions](../../en/01-system-architecture/component-interactions.md)
 - 状态：权威归属和主要协作为 DECIDED；编排模式和调用拓扑为 CANDIDATE；委托给 Session H 的协议细节为 OPEN
 
