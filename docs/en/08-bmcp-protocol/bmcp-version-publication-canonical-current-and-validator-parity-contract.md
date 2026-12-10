@@ -50,7 +50,7 @@ document_metadata:
 # BMCP Version Publication, `CANONICAL_CURRENT` Declaration, and `1.2.17` Validator Parity Contract (`PG6-01`)
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md)
-- Source revision: bff4453522dc347ea6494e1166fa63ccdf467853
+- Source revision: 7f3c51899ecd19ad8666f79e1e98d7f7016ec8d3
 - Chinese counterpart: [BMCP 版本发布、CANONICAL_CURRENT 唯一宣告与 1.2.17 校验器对齐契约](../../zh-CN/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3628` / `PG6-01`; Primary Owner `Owner H`, cross-layer co-signers `Owner A, C, D, G, I`; binds to `I-16`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`; touches **zero** files under `crates/**`).
 
@@ -76,7 +76,7 @@ document_metadata:
 
 | Field | Type / Value Constraint | Normative Requirement |
 |---|---|---|
-| `protocol_version` | Strict SemVer string (`MAJOR.MINOR.PATCH`) | Sole Phase-1 baseline artifact revision is `"1.2.17"` (aligned with `C-DEC-008` / `OWNER_RULING_20261202#16`); lexicographic ordering is forbidden. |
+| `protocol_version` | Strict SemVer string (`MAJOR.MINOR.PATCH`) | Axis-qualified on `schema_artifact_revision`; sole Phase-1 baseline artifact revision is `"1.2.17"` (aligned with `C-DEC-008` / `OWNER_RULING_20261202#16`); lexicographic ordering is forbidden. |
 | `lifecycle_state` | Closed enum (`6` states) | Strict linear state machine: `DRAFT_UNBOUND -> CANDIDATE_FROZEN -> CANONICAL_CURRENT -> SUPERSEDED -> OBSOLETE \| RESCINDED`. |
 | `supersedes_version` | `SemVer \| null` | Linear predecessor pointer; MUST form a single acyclic chain with zero branching or multi-head supersession. |
 | `superseded_by_version` | `SemVer \| null` | Linear successor pointer; MUST be reciprocal with the successor's `supersedes_version` once transitioned to `SUPERSEDED`. |
@@ -104,7 +104,8 @@ document_metadata:
 
 | Field | Type / Value Constraint | Normative Requirement |
 |---|---|---|
-| `canonical_current_version` | Strict SemVer string | Globally, **exactly one (`== 1`)** version MAY hold `lifecycle_state == CANONICAL_CURRENT` once declared (sole Phase-1 eligible baseline: `"1.2.17"`). Zero declared on an enforced canonical-current gate triggers `ERR_BMCP_VER_CANONICAL_NOT_DECLARED`; `>= 2` triggers `ERR_BMCP_VER_DUAL_CANONICAL_CONFLICT`. |
+| `version_axis` | Fixed literal `"schema_artifact_revision"` | Explicitly binds the canonical-current declaration to the `schema_artifact_revision` axis per `protocol-index.md` (`C-b`), preserving wire-family `schema_version = "1.3.0"` as a separate axis; unqualified declarations fail closed with `ERR_BMCP_VER_CANONICAL_NOT_DECLARED`. |
+| `canonical_current_version` | Axis-qualified SemVer string (`schema_artifact_revision`) | Globally, **exactly one (`== 1`)** `schema_artifact_revision` MAY hold `lifecycle_state == CANONICAL_CURRENT` once formally declared (sole Phase-1 eligible baseline: `"1.2.17"`, while repository status remains `NOT_DECLARED` until dual-signed activation). Zero declared on an enforced canonical-current gate triggers `ERR_BMCP_VER_CANONICAL_NOT_DECLARED`; `>= 2` triggers `ERR_BMCP_VER_DUAL_CANONICAL_CONFLICT`. |
 | `dual_signoff` | Structured signature tuple | Mandatory distinct `Owner H + Owner A` dual sign-off, accompanied by a cross-layer co-sign summary from `Owner C, D, G, I`. |
 | `validator_parity_ref` | Immutable digest / evidence URI | Points to the verified `100%` `1.2.17` validator parity proof artifact (`validator_coverage_ratio == 1.0`). |
 | `zero_open_divergence_certified` | Boolean (`true` required) | MUST be `true`; any unresolved `PROSE_VERSION_DRIFT` or `CONDITIONAL_FIELD_NAME_SPLIT` blocks publication with `ERR_BMCP_VER_SCHEMA_DIVERGENCE_OPEN`. |
@@ -113,7 +114,7 @@ document_metadata:
 ### 3.2 Idempotency and Concurrency Discipline (`I-16`)
 
 - Publication and `CANONICAL_CURRENT` declaration updates MUST be serialized under a single governance adjudication lock.
-- Retrying an identical declaration request (same `protocol_version`, `dual_signoff` digests, and `phase_leakage_guard_hash`) MUST be idempotent (`I-16`); re-submitting conflicting payloads for the same version or concurrently declaring two versions MUST fail closed with `ERR_BMCP_VER_DUAL_CANONICAL_CONFLICT`.
+- Retrying an identical declaration request (same `version_axis`, `protocol_version`, `dual_signoff` digests, and `phase_leakage_guard_hash`) MUST be idempotent (`I-16`); re-submitting conflicting payloads for the same version or concurrently declaring two versions MUST fail closed with `ERR_BMCP_VER_DUAL_CANONICAL_CONFLICT`.
 
 ## 4. `SchemaValidatorParityAndDivergenceAdjudicationV1`
 
@@ -124,7 +125,7 @@ document_metadata:
 | `validator_coverage_ratio` | Float (`== 1.0`) | Strictly `1.0` (`100%` coverage of `1.2.17` normative schema pointers, non-empty constraints, and negative regression fixtures). Any gap triggers `ERR_BMCP_VER_VALIDATOR_PARITY_GAP`. |
 | `legacy_validator_fallback_policy` | `"FORBID_FAIL_CLOSED"` | Explicitly forbids silent downgrade or fallback to `1.2.15` (or any prior) validator when `1.2.17` rules are absent or indeterminate. |
 | `divergence_categories` | Closed set of categories | MUST track and adjudicate `PROSE_VERSION_DRIFT` (e.g., `1.2.15` vs `1.2.17` prose mismatch) and `CONDITIONAL_FIELD_NAME_SPLIT` (`I`-branch conditional field naming split). |
-| `ci_index_consistency_mode` | `"REQUIRED_BLOCKING"` | Protocol index consistency (`08-bmcp-protocol/scripts/check_protocol_index.py`, `check_version_release_policy.py`, and contract manifest path/version parity) MUST run as a blocking CI gate. |
+| `ci_index_consistency_mode` | `"REQUIRED_BLOCKING"` | Protocol index consistency (`08-bmcp-protocol/scripts/check_protocol_index.py`, `check_version_release_policy.py`, and Stage-2 contract-manifest path/version parity) MUST run as a blocking CI gate. |
 | `max_adjudication_sla_hours` | Positive integer | `48 [TO_VALIDATE]` (`I-22`); any divergence remaining open beyond SLA automatically holds `zero_open_divergence_certified = false` and blocks `CANONICAL_CURRENT` promotion. |
 
 ### 4.2 Grounded Baseline Divergence Accounting
@@ -141,7 +142,7 @@ document_metadata:
 
 | Error Code | Trigger Condition | Blocking Scope & Fail-Closed Disposition |
 |---|---|---|
-| `ERR_BMCP_VER_CANONICAL_NOT_DECLARED` | `0` versions hold `lifecycle_state == CANONICAL_CURRENT` when canonical-current activation/resolution is required | Block canonical publication/dispatch; never alias `Phase 1 Baseline` as `CANONICAL_CURRENT`. |
+| `ERR_BMCP_VER_CANONICAL_NOT_DECLARED` | `0` versions hold `lifecycle_state == CANONICAL_CURRENT` (or `version_axis` is omitted) when canonical-current activation/resolution is required | Block canonical publication/dispatch; never alias `Phase 1 Baseline` as `CANONICAL_CURRENT`. |
 | `ERR_BMCP_VER_DUAL_CANONICAL_CONFLICT` | `>= 2` versions hold `lifecycle_state == CANONICAL_CURRENT` or conflicting concurrent declarations occur | Reject mutation atomically; retain prior verified registry state. |
 | `ERR_BMCP_VER_SUPERSESSION_CHAIN_BROKEN` | Forked/multi-head supersession, missing reciprocal `supersedes_version`/`superseded_by_version`, backward transition, or `compatibility_mode == NONE` | Reject publication and lifecycle transition fail-closed. |
 | `ERR_BMCP_VER_PHASE_LEAKAGE_DETECTED` | `phase_leakage_guard_hash` mismatch or any Phase-2 (`1.3.0+`) reserved field injected into Phase-1 `1.2.17` spec/schema | Block merge/publication until Phase-2 field is stripped or isolated to Phase-2 candidate lane. |
@@ -154,20 +155,20 @@ document_metadata:
 
 | Gate ID | Falsifiable Verification Procedure | Required Fail-Closed Error Code(s) |
 |---|---|---|
-| `GATE-PG6-01-01` | Scan protocol version registry with `0` or `>= 2` entries marked `CANONICAL_CURRENT`. | `ERR_BMCP_VER_CANONICAL_NOT_DECLARED` / `ERR_BMCP_VER_DUAL_CANONICAL_CONFLICT` |
+| `GATE-PG6-01-01` | Scan protocol version registry with `0` or `>= 2` entries marked `CANONICAL_CURRENT` (or omit `version_axis = "schema_artifact_revision"`). | `ERR_BMCP_VER_CANONICAL_NOT_DECLARED` / `ERR_BMCP_VER_DUAL_CANONICAL_CONFLICT` |
 | `GATE-PG6-01-02` | Inject a forked supersession chain (or `compatibility_mode: NONE`) or insert a Phase-2 `1.3.0` reserved field into the `1.2.17` schema. | `ERR_BMCP_VER_SUPERSESSION_CHAIN_BROKEN` / `ERR_BMCP_VER_PHASE_LEAKAGE_DETECTED` |
 | `GATE-PG6-01-03` | Remove any `1.2.17` validator rule (or accept `neg_i_snapshot_legacy_inventory_alias.json`) or simulate fallback to the `1.2.15` validator. | `ERR_BMCP_VER_VALIDATOR_PARITY_GAP` |
 | `GATE-PG6-01-04` | Retain any unclosed `PROSE_VERSION_DRIFT` or `CONDITIONAL_FIELD_NAME_SPLIT` entry (or exceed `48 [TO_VALIDATE]` hours SLA). | `ERR_BMCP_VER_SCHEMA_DIVERGENCE_OPEN` |
-| `GATE-PG6-01-05` | Introduce any path or version mismatch between `08-bmcp-protocol/protocol-index.md` and the contract/schema manifest. | `ERR_BMCP_VER_INDEX_CI_UNVERIFIED` |
+| `GATE-PG6-01-05` | Introduce any path or version mismatch between `08-bmcp-protocol/protocol-index.md` and the contract/schema manifest (schema-index checks run today; `PG6-01` contract-pointer machine verification activates in Stage-2 alongside deferred back-links). | `ERR_BMCP_VER_INDEX_CI_UNVERIFIED` |
 | `GATE-PG6-01-06` | Introduce any section, field, error-code, or gate-ID drift between `docs/en/` and `docs/zh-CN/` mirrors (`I-23`/`I-24`). | `ERR_BMCP_VER_BILINGUAL_MIRROR_DRIFT` |
 
 ## 7. Stage-2 Deferred Back-Links and Explicit Non-Claims
 
-- **Stage-2 Deferred Back-Links** (minimal pointer additions after overlapping PRs merge):
-  - `08-bmcp-protocol/protocol-index.md` (link to `PG6-01` contract alongside `BMCP-1.2.17-BASELINE-STATUS-01` and conflict register `C-a..C-c`).
+- **Stage-2 Deferred Back-Links** (minimal pointer additions and contract-pointer CI binding after overlapping PRs merge):
+  - `08-bmcp-protocol/protocol-index.md` (link to `PG6-01` contract alongside `BMCP-1.2.17-BASELINE-STATUS-01` and conflict register `C-a..C-c`, enabling Stage-2 machine verification for `GATE-PG6-01-05`).
   - `08-bmcp-protocol/schema-nonempty-audit.md` (reconcile L5765-5773 stale `inventory_epoch_ref` prose with `#1999` closure and `PG6-01` divergence adjudication).
   - `13-engineering-decisions/decision-register.md` (register `PG6-01` publication and validator parity contract reference).
-- **Explicit Non-Claims**: This Stage-1 normative contract does **not** claim runtime Rust validator conformance, does **not** mutate `crates/**` or `version-release-policy.yaml`, does **not** introduce `I-25`, and does **not** convert `canonical_current_declaration = NOT_DECLARED` into an active declaration without formal `Owner H + Owner A` dual sign-off.
+- **Explicit Non-Claims**: This Stage-1 normative contract does **not** claim runtime Rust validator conformance, does **not** claim Stage-2 contract-pointer CI enforcement is already wired into `check_protocol_index.py`, does **not** mutate `crates/**` or `version-release-policy.yaml`, does **not** introduce `I-25`, and does **not** convert `canonical_current_declaration = NOT_DECLARED` into an active declaration without formal `Owner H + Owner A` dual sign-off.
 
 ## 8. Primary External Standards References
 
