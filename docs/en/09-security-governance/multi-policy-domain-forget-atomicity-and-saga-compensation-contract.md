@@ -50,7 +50,7 @@ document_metadata:
 
 # Multi-PolicyDomain Forget Trust-Root Signatures and Forward-Only Saga Compensation Contract (`SEC19-01`)
 
-- Source specification: [Canonical root contract](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
+- Source: [Canonical root contract](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
 - Source: [09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
 - Source revision: 65cd26b16c12b55d11fb98a2a9fe9db64cc31f5c
 - Chinese counterpart: [多 PolicyDomain 遗忘信任根签名与前滚无复活 Saga 补偿安全契约](../../zh-CN/09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
