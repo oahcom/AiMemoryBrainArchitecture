@@ -53,7 +53,7 @@ document_metadata:
 
 - Source: [Normative source specification](../../../06-memory-context/cm11-04-attention-budget-and-abstained-contract.md)
 - Source revision: 60f58ab86880c2cc96b2557cab2ca652ee33bd7f
-- Chinese counterpart: [CM11-04 注意力退化预算与元认知 Abstained 契约](../../zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md)
+- Chinese counterpart: [CM11-04 Attention Degradation Budget and Metacognitive Abstained Contract](../../zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md)
 - Status: Under-Review (CM11-04 P1 contract for Issue #3287; Owner A+F; preserves 24 architecture invariants I-01 through I-24).
 - Owner: Session A (System Architecture) + Session F (Memory Context).
 

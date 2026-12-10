@@ -53,7 +53,7 @@ document_metadata:
 
 - Source: [Normative source specification](../../../04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)
 - Source revision: 12668e36160f44ee73b7b14a95a922231b45855d
-- Chinese counterpart: [Compiler 去重 SSOT 与分区隔离契约](../../zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)
+- Chinese counterpart: [Compiler Deduplication SSOT and Partition Isolation Contract](../../zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)
 - Status: Under-Review (Core-Arch P1 remediation for Issue #3250; preserves 24 architecture invariants I-01 through I-24).
 - Owner: Session E — Memory Compiler.
 
