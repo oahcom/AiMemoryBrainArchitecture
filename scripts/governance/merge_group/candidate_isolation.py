@@ -82,7 +82,6 @@ def reap(code, message=None):
 
 def main():
     if len(sys.argv) < 3: fail()
-    expected_ppid = os.getppid()
     cfg_path, cmd = sys.argv[1], sys.argv[2:]
     try:
         with open(cfg_path, encoding="utf-8") as fh: cfg = json.load(fh)
@@ -140,7 +139,6 @@ def main():
     _bring = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         try:
-            import struct
             req = struct.pack("16sH14s", b"lo", 0, b"")
             flags = struct.unpack("16sH14s", fcntl.ioctl(_bring.fileno(), 0x8913, req))[1]
             if not flags & 1: fcntl.ioctl(_bring.fileno(), 0x8914, struct.pack("16sH14s", b"lo", flags | 1, b""))
@@ -161,10 +159,10 @@ def main():
     if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0: fail()
     pdeathsig = ctypes.c_int(0)
     if libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0) != 0 or pdeathsig.value != signal.SIGKILL: fail()
-    if os.getppid() != expected_ppid: fail()
     if cfg.get("parent_liveness_stdin"):
         try:
-            if not stat.S_ISFIFO(os.fstat(0).st_mode): fail()
+            st_mode = os.fstat(0).st_mode
+            if not (stat.S_ISFIFO(st_mode) or (cfg.get("use_sudo") and stat.S_ISCHR(st_mode))): fail()
             if select.select([0], [], [], 0)[0]: fail()
         except OSError: fail()
     if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 or libc.prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1: fail()
@@ -200,7 +198,10 @@ def main():
         if remaining <= 0:
             reap(124, f"CANDIDATE_TIMEOUT: exceeded {timeout_s}s\n")
         if cfg.get("parent_liveness_stdin"):
-            if select.select([0], [], [], min(0.05, remaining))[0]:
+            try:
+                if select.select([0], [], [], min(0.05, remaining))[0]:
+                    reap(2, "ISOLATION_UNAVAILABLE\n")
+            except OSError:
                 reap(2, "ISOLATION_UNAVAILABLE\n")
         else:
             time.sleep(min(0.05, remaining))
@@ -437,6 +438,7 @@ def run_isolated_candidate(repo_dir: Path, base_sha: str, head_sha: str, command
             "preserve_ro_targets": _preserve_ro_targets(mask_targets),
             "env": env, "ready_marker": str(marker),
             "parent_liveness_stdin": runner is None,
+            "use_sudo": use_sudo,
         }
         fd = os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh: json.dump(cfg, fh)

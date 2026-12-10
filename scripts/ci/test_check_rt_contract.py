@@ -883,6 +883,7 @@ class RtContractTests(unittest.TestCase):
             "test other_case ... ok\n"
             "test rt04_evidence_construction_rejected ... ok\n"
             "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n"
+            "test result: ok. 2 passed; 0 failed\n"
         )
         scoped_multi, passed_multi = _scope_test_output(
             "rt_04.rs", "rt04_evidence_construction_rejected", unscoped_multi

@@ -219,69 +219,10 @@ RUST_TEST_PATTERN = re.compile(
 
 # libtest prints one line per executed case: `test <name> ... ok`. Only those
 # lines prove a case actually ran; a zero-test `exit 0` proves nothing.
-PASSED_CASE_PATTERN = re.compile(
-    r"^test[ \t]+(\S+)[ \t]+\.\.\.[ \t]+ok[ \t]*$",
-    re.MULTILINE,
-)
-
-LIBTEST_SECTION_BOUNDARY_PATTERN = re.compile(
-    r"^(?:successes:|failures:|test result:)"
-)
-
-LIBTEST_RUNNING_COUNT_PATTERN = re.compile(
-    r"^running[ \t]+(\d+)[ \t]+tests?[ \t]*$"
-)
-
-LIBTEST_OK_RESULT_COUNT_PATTERN = re.compile(
-    r"^test result:[ \t]+ok\.[ \t]+(\d+)[ \t]+passed;[ \t]+0[ \t]+failed;"
-    r"[ \t]+(\d+)[ \t]+ignored(?:;[ \t]+(\d+)[ \t]+measured)?\b"
-)
-
-
-def _extract_passed_rust_cases(stdout: str) -> set[str]:
-    """Extract passed case names only when libtest header, summary, and footer agree.
-
-    Closes captured --show-output spoofing and direct stdout injection during normal
-    stable libtest runs (in-process std::process::exit(0) harness hijacking is out of
-    scope of a stdout parser, equivalent to deleting assertions in the test binary).
-    """
-    lines = (stdout or "").splitlines()
-    summary_lines: list[str] = []
-    for line in lines:
-        if LIBTEST_SECTION_BOUNDARY_PATTERN.match(line):
-            break
-        summary_lines.append(line)
-
-    running_hits = [
-        (idx, int(m.group(1)))
-        for idx, line in enumerate(summary_lines)
-        if (m := LIBTEST_RUNNING_COUNT_PATTERN.match(line))
-    ]
-    if len(running_hits) != 1:
-        return set()
-    running_idx, expected_running = running_hits[0]
-
-    matched_cases = PASSED_CASE_PATTERN.findall(
-        "\n".join(summary_lines[running_idx + 1:])
-    )
-    unique_cases = set(matched_cases)
-    if len(unique_cases) != len(matched_cases) or len(unique_cases) > expected_running:
-        return set()
-
-    non_empty = [line for line in lines if line.strip()]
-    if not non_empty:
-        return set()
-    footer = LIBTEST_OK_RESULT_COUNT_PATTERN.match(non_empty[-1])
-    if not footer:
-        return set()
-    passed_count = int(footer.group(1))
-    ignored_count = int(footer.group(2))
-    measured_count = int(footer.group(3) or 0)
-    if passed_count != len(unique_cases):
-        return set()
-    if passed_count + ignored_count + measured_count != expected_running:
-        return set()
-    return unique_cases
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
+from libtest_stdout import PASSED_CASE_PATTERN, extract_passed_rust_cases as _extract_passed_rust_cases  # noqa: E402
 
 SCANNED_SUFFIXES = frozenset({".rs", ".py"})
 

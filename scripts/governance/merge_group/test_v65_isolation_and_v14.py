@@ -375,15 +375,19 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         first_pdeath_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)")
         post_pdeath_idx = _WRAPPER_SCRIPT.rindex("libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)")
         pdeath_get_idx = _WRAPPER_SCRIPT.index("libc.prctl(PR_GET_PDEATHSIG, ctypes.addressof(pdeathsig), 0, 0, 0)")
-        ppid_guard_idx = _WRAPPER_SCRIPT.index("if os.getppid() != expected_ppid: fail()")
+        pty_guard_idx = _WRAPPER_SCRIPT.index('stat.S_ISFIFO(st_mode) or (cfg.get("use_sudo") and stat.S_ISCHR(st_mode))')
         pipe_guard_idx = _WRAPPER_SCRIPT.index("if select.select([0], [], [], 0)[0]: fail()")
+        loop_oserror_idx = _WRAPPER_SCRIPT.rindex("except OSError:")
         self.assertEqual(_WRAPPER_SCRIPT.count("PR_SET_PDEATHSIG, signal.SIGKILL"), 2)
+        self.assertNotIn("expected_ppid", _WRAPPER_SCRIPT)
+        self.assertNotIn("import struct", _WRAPPER_SCRIPT)
         self.assertLess(first_pdeath_idx, setuid_idx)
         self.assertGreater(post_pdeath_idx, setuid_idx)
         self.assertGreater(post_pdeath_idx, capset_idx)
         self.assertGreater(pdeath_get_idx, post_pdeath_idx)
-        self.assertGreater(ppid_guard_idx, post_pdeath_idx)
+        self.assertGreater(pty_guard_idx, post_pdeath_idx)
         self.assertGreater(pipe_guard_idx, post_pdeath_idx)
+        self.assertGreater(loop_oserror_idx, pipe_guard_idx)
         self.assertIn("stdin=subprocess.DEVNULL", _WRAPPER_SCRIPT)
         self.assertIn("reap(2, \"ISOLATION_UNAVAILABLE\\n\")", _WRAPPER_SCRIPT)
 
@@ -448,19 +452,101 @@ class CandidateIsolationHardeningTests(unittest.TestCase):
         ])
         r_fd3, w_fd3 = os.pipe()
         try:
-            mon = subprocess.Popen([sys.executable, "-c", live_monitor], stdin=r_fd3, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-            os.close(r_fd3); r_fd3 = -1
-            assert mon.stdout is not None
-            grandchild_pid = int(mon.stdout.readline().strip())
-            # Simulate parent death AFTER candidate startup
-            os.close(w_fd3); w_fd3 = -1
-            rc = mon.wait(timeout=5)
+            with subprocess.Popen([sys.executable, "-c", live_monitor], stdin=r_fd3, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as mon:
+                os.close(r_fd3); r_fd3 = -1
+                assert mon.stdout is not None
+                grandchild_pid = int(mon.stdout.readline().strip())
+                # Simulate parent death AFTER candidate startup
+                os.close(w_fd3); w_fd3 = -1
+                rc = mon.wait(timeout=5)
             self.assertEqual(rc, ISOLATION_UNAVAILABLE_EXIT_CODE)
             with self.assertRaises(ProcessLookupError):
                 os.kill(grandchild_pid, 0)
         finally:
             if r_fd3 >= 0: os.close(r_fd3)
             if w_fd3 >= 0: os.close(w_fd3)
+
+    def test_run_isolated_candidate_wires_liveness_pipe_use_sudo_and_closes_fds(self) -> None:
+        import errno
+        import json
+        from unittest.mock import patch
+        import candidate_isolation as ci
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            _init_repo(repo)
+            sha = _git(repo, "rev-parse", "HEAD")
+            captured: dict[str, object] = {}
+            real_pipe = os.pipe
+            real_run = subprocess.run
+            created_fds: list[tuple[int, int]] = []
+
+            def tracking_pipe() -> tuple[int, int]:
+                pair = real_pipe()
+                created_fds.append(pair)
+                return pair
+
+            def fake_run(cmd, **kwargs):
+                if cmd and cmd[0] == "git":
+                    return real_run(cmd, **kwargs)
+                captured["cmd"] = list(cmd)
+                captured["stdin"] = kwargs.get("stdin")
+                cfg_path = Path(cmd[cmd.index("-c") + 2])
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+                captured["cfg"] = cfg
+                Path(cfg["ready_marker"]).write_text("READY\n", encoding="utf-8")
+                return subprocess.CompletedProcess(cmd, 0, "ok\n", "")
+
+            with (
+                patch.object(ci, "_can_passwordless_sudo", return_value=True),
+                patch.object(ci.os, "geteuid", return_value=1000),
+                patch.object(ci.os, "pipe", side_effect=tracking_pipe),
+                patch.object(ci.subprocess, "run", side_effect=fake_run),
+            ):
+                res = run_isolated_candidate(repo, sha, sha, ["true"], source_env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+            self.assertEqual(res.returncode, 0)
+            self.assertTrue(created_fds)
+            r_fd, w_fd = created_fds[-1]
+            self.assertEqual(captured["stdin"], r_fd)
+            cfg = captured["cfg"]
+            assert isinstance(cfg, dict)
+            self.assertTrue(cfg["parent_liveness_stdin"])
+            self.assertTrue(cfg["use_sudo"])
+            for fd in (r_fd, w_fd):
+                with self.assertRaises(OSError) as ctx:
+                    os.fstat(fd)
+                self.assertEqual(ctx.exception.errno, errno.EBADF)
+
+    def test_wrapper_stdin_liveness_accepts_pty_only_under_use_sudo_and_handles_oserror(self) -> None:
+        if sys.platform != "linux":
+            self.skipTest("PTY liveness test is Linux-specific")
+        check_snippet = "\n".join([
+            "import json, os, select, stat, sys",
+            "cfg = json.loads(sys.argv[1])",
+            "if cfg.get('close_stdin'): os.close(0)",
+            "try:",
+            "    st_mode = os.fstat(0).st_mode",
+            "    if not (stat.S_ISFIFO(st_mode) or (cfg.get('use_sudo') and stat.S_ISCHR(st_mode))): raise SystemExit(2)",
+            "    if select.select([0], [], [], 0)[0]: raise SystemExit(2)",
+            "except OSError:",
+            "    raise SystemExit(2)",
+            "print('OK')",
+        ])
+        master_fd, slave_fd = os.openpty()
+        try:
+            ok_sudo = subprocess.run([sys.executable, "-c", check_snippet, '{"use_sudo": true}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
+            self.assertEqual(ok_sudo.returncode, 0, msg=ok_sudo.stderr)
+            self.assertIn("OK", ok_sudo.stdout)
+            deny_nosudo = subprocess.run([sys.executable, "-c", check_snippet, '{"use_sudo": false}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
+            self.assertEqual(deny_nosudo.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+            oserror_closed = subprocess.run([sys.executable, "-c", check_snippet, '{"use_sudo": true, "close_stdin": true}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
+            self.assertEqual(oserror_closed.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+            os.close(master_fd); master_fd = -1
+            eof_sudo = subprocess.run([sys.executable, "-c", check_snippet, '{"use_sudo": true}'], stdin=slave_fd, capture_output=True, text=True, check=False, timeout=5)
+            self.assertEqual(eof_sudo.returncode, ISOLATION_UNAVAILABLE_EXIT_CODE)
+        finally:
+            if master_fd >= 0: os.close(master_fd)
+            os.close(slave_fd)
 
     def test_tree_readonly_uses_other_traversal_and_preserves_execute(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

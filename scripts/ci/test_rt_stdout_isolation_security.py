@@ -293,6 +293,182 @@ class RtGatesStdoutIsolationSecurityTest(unittest.TestCase):
         )
         self.assertEqual(gate._extract_passed_rust_cases(dup_stdout), set())
 
+    def test_should_panic_cases_are_extracted_and_trailing_footer_garbage_rejected(self):
+        should_panic_stdout = (
+            "running 2 tests\n"
+            "test real_case ... ok\n"
+            "test panicking_case - should panic ... ok\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        self.assertEqual(
+            gate._extract_passed_rust_cases(should_panic_stdout),
+            {"real_case", "panicking_case"},
+        )
+        scoped, passed = contract._scope_test_output(
+            self.RELATIVE, "panicking_case", should_panic_stdout
+        )
+        self.assertTrue(passed)
+        self.assertIn("panicking_case - should panic ... ok", scoped)
+
+        trailing_garbage = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s GARBAGE\n"
+        )
+        self.assertEqual(gate._extract_passed_rust_cases(trailing_garbage), set())
+
+    def test_no_selector_rust_gate_requires_verified_libtest_structure_and_scoped_blocks(self):
+        valid_multi = (
+            "running 2 tests\n"
+            "test case_a ... ok\n"
+            "test case_b ... ok\n\n"
+            "successes:\n\n"
+            "---- case_b stdout ----\n"
+            "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n\n"
+            "successes:\n"
+            "    case_a\n"
+            "    case_b\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        scoped, passed = contract._scope_test_output(self.RELATIVE, None, valid_multi)
+        self.assertTrue(passed)
+        self.assertIn("RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED", scoped)
+
+        zero_tests = (
+            "running 0 tests\n"
+            "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n"
+            "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        self.assertEqual(contract._scope_test_output(self.RELATIVE, None, zero_tests), ("", False))
+
+        unattributed = (
+            "running 1 test\n"
+            "test case_a ... ok\n"
+            "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        scoped_unattr, passed_unattr = contract._scope_test_output(self.RELATIVE, None, unattributed)
+        self.assertTrue(passed_unattr)
+        self.assertNotIn("RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED", scoped_unattr)
+
+        missing_footer = "running 1 test\ntest case_a ... ok\nRT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n"
+        self.assertEqual(contract._scope_test_output(self.RELATIVE, None, missing_footer), ("", False))
+
+
+class RtContractCliIsolatedRerunFlagTest(unittest.TestCase):
+    """--gate-report defaults to read-only (no live rerun) unless --allow-isolated-rerun is passed."""
+
+    def test_cli_gate_report_defaults_to_no_rerun_and_flag_enables_it(self):
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            helper = RtContractStdoutIsolationSecurityTest()
+            helper.root = root
+            target_file = root / helper.TARGET
+            target_file.parent.mkdir(parents=True, exist_ok=True)
+            target_file.write_text("// fixture\n", encoding="utf-8")
+            multi_stdout = (
+                "running 2 tests\n"
+                "test other_case ... ok\n"
+                f"test {helper.SELECTOR} ... ok\n\n"
+                "successes:\n\n"
+                f"---- {helper.SELECTOR} stdout ----\n"
+                f"{helper.MARKER}\n\n"
+                "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+            )
+            registry, report = helper._build_registry_and_report(multi_stdout)
+            for g in registry["gates"]:
+                g["assertion"] = g.pop("name")
+                g["cwd"] = "repo_root"
+                g["on_missing_path"] = "UNVERIFIED"
+            reg_path = root / "rt_contract.json"
+            rep_path = root / "report.json"
+            reg_path.write_text(json.dumps(registry), encoding="utf-8")
+            rep_path.write_text(json.dumps(report), encoding="utf-8")
+            git_ok = subprocess.CompletedProcess(args=["git"], returncode=0, stdout="a" * 40, stderr="")
+            fake_pass = {"id": "RT-04", "state": "PASS", "reason": "exit code and assertion output marker observed"}
+
+            with (
+                patch.object(contract.subprocess, "run", return_value=git_ok),
+                patch.object(contract, "evaluate_gate", return_value=fake_pass) as mocked_eval,
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                default_rc = contract.main(["--registry", str(reg_path), "--repo-root", str(root), "--gate-report", str(rep_path)])
+            self.assertEqual(default_rc, contract.EXIT_FAIL)
+            self.assertEqual(mocked_eval.call_count, 0)
+
+            with (
+                patch.object(contract.subprocess, "run", return_value=git_ok),
+                patch.object(contract, "evaluate_gate", return_value=fake_pass) as mocked_eval,
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                opted_rc = contract.main([
+                    "--registry", str(reg_path),
+                    "--repo-root", str(root),
+                    "--gate-report", str(rep_path),
+                    "--allow-isolated-rerun",
+                ])
+            self.assertEqual(opted_rc, contract.EXIT_PASS)
+            self.assertEqual(mocked_eval.call_count, 1)
+
+
+class RustShowOutputTest(unittest.TestCase):
+    """libtest must use --show-output (never --nocapture) while keeping strict parsing."""
+
+    RELATIVE = "crates/bmcp-server/tests/rt_15_transport_identity.rs"
+    CASES = [
+        "rt_15_invalid_transport_credential_never_reaches_memory_port",
+        "rt_15_transport_identity_reaches_memory_port_and_cannot_be_overridden_by_params",
+    ]
+
+    def test_run_rust_target_uses_show_output_not_nocapture(self):
+        show_output_stdout = (
+            "\nrunning 2 tests\n"
+            f"test {self.CASES[0]} ... ok\n"
+            f"test {self.CASES[1]} ... ok\n\n"
+            "successes:\n\n"
+            f"---- {self.CASES[1]} stdout ----\n"
+            "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n\n"
+            "successes:\n"
+            f"    {self.CASES[0]}\n"
+            f"    {self.CASES[1]}\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        completed = subprocess.CompletedProcess(
+            args=["cargo", "test"], returncode=0, stdout=show_output_stdout, stderr="",
+        )
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            with patch("subprocess.run", return_value=completed) as mocked:
+                result = gate.run_rust_target(self.RELATIVE, self.CASES, root)
+            invoked_argv = mocked.call_args.args[0]
+        state, detail, command, exit_code, _duration_ms, _attempts = result
+        self.assertIn("--show-output", invoked_argv)
+        self.assertNotIn("--nocapture", invoked_argv)
+        self.assertNotIn("--test-threads=1", invoked_argv)
+        self.assertIn("--show-output", command)
+        self.assertNotIn("--nocapture", command)
+        self.assertEqual(state, gate.STATE_PASSED, detail)
+        self.assertEqual(exit_code, 0)
+
+    def test_interleaved_split_libtest_line_remains_fail_closed(self):
+        mangled_stdout = (
+            "\nrunning 2 tests\n"
+            f"test {self.CASES[0]} ... RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n"
+            "ok\n"
+            f"test {self.CASES[1]} ... ok\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        completed = subprocess.CompletedProcess(
+            args=["cargo", "test"], returncode=0, stdout=mangled_stdout, stderr="",
+        )
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            with patch("subprocess.run", return_value=completed):
+                result = gate.run_rust_target(self.RELATIVE, self.CASES, root)
+        state, detail, _command, _exit_code, _duration_ms, _attempts = result
+        self.assertEqual(state, gate.STATE_NOT_RUNNABLE)
+        self.assertIn(self.CASES[0], detail)
+
 
 if __name__ == "__main__":
     unittest.main()

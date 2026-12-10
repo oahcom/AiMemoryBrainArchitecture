@@ -36,6 +36,14 @@ import sys
 import threading
 from pathlib import Path
 
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
+from libtest_stdout import (  # noqa: E402
+    extract_passed_rust_cases,
+    scope_test_output as _scope_test_output,
+)
+
 
 EXIT_PASS = 0
 EXIT_FAIL = 1
@@ -45,9 +53,6 @@ EXIT_REGISTRY_ERROR = 3
 TAIL_LINES = 12
 
 VALID_ID = re.compile(r"^RT-(0[1-9]|1[0-9]|20)$")
-_RUST_TEST_OK_RE = re.compile(r"^test\s+(\S+)\s+\.\.\.\s+ok$")
-_RUST_STDOUT_HEADER_RE = re.compile(r"^----\s+(\S+)\s+stdout\s+----$")
-_RUST_SECTION_BOUNDARY_RE = re.compile(r"^(?:successes:|failures:|test result:)")
 
 SCHEMA_VERSION = 1
 
@@ -396,10 +401,15 @@ def evaluate_gate(gate, repo_root, exclusions, timeout):
         cmd_target, cmd_selector, stdout
     )
 
-    if cmd_selector and not selector_passed:
+    if not selector_passed:
+        reason = (
+            "expected contract command selector did not pass in stdout"
+            if cmd_selector
+            else "expected Rust libtest stdout structure was not verified"
+        )
         return _unverified(
             gate,
-            "expected contract command selector did not pass in stdout",
+            reason,
             command=command,
             cwd=str(cwd),
             returncode=completed.returncode,
@@ -481,105 +491,13 @@ def _extract_command_target_and_selector(command):
                 return token, None
     return None, None
 
-
-def _rust_name_matches_selector(name, selector):
-    return name == selector or name.endswith("::" + selector)
-
-
-def _scope_test_output(target, selector, stdout):
-    """Return (scoped_stdout, selector_passed) strictly from stdout."""
-    if not target or not selector:
-        return stdout, True
-
-    if target.endswith(".rs"):
-        lines = stdout.splitlines()
-        boundary_idx = len(lines)
-        for idx, line in enumerate(lines):
-            if _RUST_SECTION_BOUNDARY_RE.match(line):
-                boundary_idx = idx
-                break
-
-        matching_result_lines = []
-        passed_names = set()
-        for line in lines[:boundary_idx]:
-            match = _RUST_TEST_OK_RE.match(line)
-            if not match:
-                continue
-            passed_names.add(match.group(1))
-            if _rust_name_matches_selector(match.group(1), selector):
-                matching_result_lines.append(line)
-
-        if not matching_result_lines:
-            return "", False
-
-        all_blocks = []
-        if boundary_idx < len(lines) and lines[boundary_idx].strip() == "successes:":
-            current_name = None
-            current_body = []
-            for line in lines[boundary_idx + 1:]:
-                if _RUST_SECTION_BOUNDARY_RE.match(line):
-                    break
-                header = _RUST_STDOUT_HEADER_RE.match(line)
-                if header:
-                    if current_name is not None:
-                        all_blocks.append((current_name, current_body))
-                    current_name = header.group(1)
-                    current_body = []
-                elif current_name is not None:
-                    current_body.append(line)
-            if current_name is not None:
-                all_blocks.append((current_name, current_body))
-
-        if all_blocks:
-            if any(name not in passed_names for name, _ in all_blocks):
-                return "", False
-            matching_blocks = [
-                body
-                for name, body in all_blocks
-                if _rust_name_matches_selector(name, selector)
-            ]
-            if len(matching_blocks) > 1:
-                return "", False
-            # Only trust captured stdout when this selector ran in strict
-            # single-test isolation; in multi-test libtest --show-output runs,
-            # any sibling test can emit a forged `---- <selector> stdout ----`
-            # header and marker indistinguishable from libtest's own delimiter.
-            if (
-                len(passed_names) == 1
-                and len(matching_result_lines) == 1
-                and len(matching_blocks) == 1
-            ):
-                scoped = list(matching_result_lines)
-                scoped.extend(matching_blocks[0])
-                return "\n".join(scoped), True
-
-        return "\n".join(matching_result_lines), True
-
-    if target.endswith(".py"):
-        selector_re = re.compile(
-            r"::" + re.escape(selector) + r"(?:\[[^\]]*\])?\s+PASSED\b"
-        )
-        matching_lines = [line for line in stdout.splitlines() if selector_re.search(line)]
-        if not matching_lines:
-            return "", False
-        return "\n".join(matching_lines), True
-
-    return "", False
-
-
 def _selector_passed_in_output(target, selector, output):
     _, passed = _scope_test_output(target, selector, output)
     return passed
 
 
 def _rust_passed_test_count(stdout):
-    count = 0
-    for line in stdout.splitlines():
-        if _RUST_SECTION_BOUNDARY_RE.match(line):
-            break
-        if _RUST_TEST_OK_RE.match(line):
-            count += 1
-    return count
+    return len(extract_passed_rust_cases(stdout))
 
 
 def reconcile_gate_report(
@@ -708,7 +626,7 @@ def reconcile_gate_report(
                         scoped_stdout, selector_passed = _scope_test_output(
                             cmd_target, cmd_selector, attempt_stdout
                         )
-                        if cmd_selector and not selector_passed:
+                        if not selector_passed:
                             continue
                         any_selector_passed = True
                         if cmd_target.endswith(".rs") and _rust_passed_test_count(attempt_stdout) > 1:
@@ -732,8 +650,12 @@ def reconcile_gate_report(
                         )
                         result_state = isolated["state"]
                         reason = isolated["reason"]
-                    elif cmd_selector and not any_selector_passed:
-                        reason = "gate execution report did not execute the contract command selector"
+                    elif not any_selector_passed:
+                        reason = (
+                            "gate execution report did not execute the contract command selector"
+                            if cmd_selector
+                            else "gate execution report did not contain verified Rust libtest stdout"
+                        )
                     elif not marker_matched:
                         reason = "expected assertion output marker was not observed in gate report"
                     elif gate["coverage_complete"]:
@@ -882,6 +804,11 @@ def main(argv=None):
         "--gate-report",
         help="Reconcile against check_rt_gates.py's same-commit JSON report instead of re-running targets.",
     )
+    parser.add_argument(
+        "--allow-isolated-rerun",
+        action="store_true",
+        help="With --gate-report, allow live isolated single-selector cargo reruns when a multi-test report cannot scope stdout.",
+    )
 
     args = parser.parse_args(argv)
 
@@ -901,7 +828,7 @@ def main(argv=None):
                 registry,
                 args.gate_report,
                 args.repo_root,
-                allow_isolated_rerun=True,
+                allow_isolated_rerun=args.allow_isolated_rerun,
                 timeout=args.timeout,
             )
         except RegistryError as exc:
