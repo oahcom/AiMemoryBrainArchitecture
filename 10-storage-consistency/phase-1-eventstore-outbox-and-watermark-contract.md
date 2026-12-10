@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: Candidate
     canonical_scope: "Phase 1 EventStore durable write set, outbox atomicity, startup backfill, and commit-watermark handoff"
     canonical_scope_id: "consistency-recovery/phase-1-eventstore-outbox-and-watermark"
     canonical_scope_keywords:
@@ -59,6 +59,8 @@ document_metadata:
 ## 1. EventStore logical and durable custody split
 
 `04-memory-compiler/phase-1-event-store-contract.md` remains the sole authority for the EventStore ingress lifecycle and its nine logical outcomes (`Received`, `Dedup Checked`, `Durably Appended`, `Receipt Issued`, `Duplicate Replayed`, `Idempotency Conflict`, `Append Failed`, `Idempotency Window Expired`, and `Forgotten Tombstone`).
+
+The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its EventStore write-set obligations and MUST NOT be read as a second authority for the split itself.
 
 This contract governs the durable realization of an accepted append. A successful new append MUST atomically persist, within one transactional commit unit:
 

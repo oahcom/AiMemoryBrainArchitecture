@@ -21,9 +21,20 @@ document_metadata:
       last_verification_note: "Phase 1 纯逻辑 EventStore 持久化、Outbox 原子性与提交水位交接契约。"
     usage_status: Active
     modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Candidate
     canonical_scope: "Phase 1 EventStore 持久化写集合、Outbox 原子性、启动回填与提交水位交接"
+    canonical_scope_id: "consistency-recovery/phase-1-eventstore-outbox-and-watermark"
+    canonical_scope_keywords:
+      - eventstore-custody
+      - outbox-atomicity
+      - startup-backfill
+      - commit-watermark
+      - freshness-handoff
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
@@ -33,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
-- Source revision: cc9a64a98926720a0ecfad3d96f21aa8733c677a
+- Source revision: be4bb4b6d67afb801a29b69356606871de9bf93e
 
 # Phase 1 EventStore 持久化托管、Outbox 原子性与水位交接契约
 
@@ -47,6 +58,8 @@ document_metadata:
 ## 1. EventStore 逻辑与持久化托管分工
 
 `04-memory-compiler/phase-1-event-store-contract.md` 仍是 EventStore 接入生命周期及九种逻辑结果（`Received`、`Dedup Checked`、`Durably Appended`、`Receipt Issued`、`Duplicate Replayed`、`Idempotency Conflict`、`Append Failed`、`Idempotency Window Expired`、`Forgotten Tombstone`）的唯一权威。
+
+界定本契约的 Phase 1 存储权威分工，由 `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`（`STOR-AUTH-BOUNDARY-001`）定义。该文档是此分工的 `Candidate` 权威；本契约只细化其在 EventStore 写集合上的义务，不得被解读为该分工本身的第二权威。
 
 本契约治理已接纳追加操作的持久化落盘。一次成功的新追加必须在单一事务提交单元内原子持久化：
 

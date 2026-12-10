@@ -21,9 +21,20 @@ document_metadata:
       last_verification_note: "Pure logical Phase 1 EventStore durability, outbox atomicity, and commit-watermark contract."
     usage_status: Active
     modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Candidate
     canonical_scope: "Phase 1 EventStore durable write set, outbox atomicity, startup backfill, and commit-watermark handoff"
+    canonical_scope_id: "consistency-recovery/phase-1-eventstore-outbox-and-watermark"
+    canonical_scope_keywords:
+      - eventstore-custody
+      - outbox-atomicity
+      - startup-backfill
+      - commit-watermark
+      - freshness-handoff
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
@@ -33,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
-- Source revision: cc9a64a98926720a0ecfad3d96f21aa8733c677a
+- Source revision: be4bb4b6d67afb801a29b69356606871de9bf93e
 
 # Phase 1 EventStore Durable Custody, Outbox Atomicity, and Watermark Handoff Contract
 
@@ -47,6 +58,8 @@ document_metadata:
 ## 1. EventStore logical and durable custody split
 
 `04-memory-compiler/phase-1-event-store-contract.md` remains the sole authority for the EventStore ingress lifecycle and its nine logical outcomes (`Received`, `Dedup Checked`, `Durably Appended`, `Receipt Issued`, `Duplicate Replayed`, `Idempotency Conflict`, `Append Failed`, `Idempotency Window Expired`, and `Forgotten Tombstone`).
+
+The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its EventStore write-set obligations and MUST NOT be read as a second authority for the split itself.
 
 This contract governs the durable realization of an accepted append. A successful new append MUST atomically persist, within one transactional commit unit:
 
