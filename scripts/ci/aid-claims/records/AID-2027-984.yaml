@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-984
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3277
+  pull_request_number: 3590
+  source_branch: arch/issue-3277-sr11-06-adr-ssot-and-production-storage-guardrails
+  created_at: "2026-12-10T18:51:26Z"
+  expires_at: "2026-12-24T18:51:26Z"
+  nonce: "32e68bcac006c0bd25c770c7aa474db2"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-984/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-984
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
