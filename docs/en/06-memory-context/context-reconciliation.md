@@ -40,8 +40,8 @@ document_metadata:
 
 # Context Reconciliation
 
-**Status:** DECIDED safety ordering; CANDIDATE workflow implementation  
-**Owner:** Session G  
+**Status:** DECIDED safety ordering; CANDIDATE workflow implementation
+**Owner:** Session G
 **Related:** INT-P0-02, INT-P0-03, INT-P1-06
 
 Requirement ID `CR-01` is a stable reference for the 1 MUST occurrence in

@@ -122,9 +122,10 @@ If `observed_signals` is empty, malformed, contains an unrecognized signal varia
 
 ### 3.1 Composite Idempotency Key & Typed Watermark Vector Separation
 
-Every reconciliation saga execution MUST persist a composite idempotency key:
+Every reconciliation saga execution MUST persist a composite idempotency tuple separating the stable lookup identity from the independently validated payload digest:
 
-`idempotency_key = (trigger_id, scope_ref, target_watermark_vector, payload_hash)`
+`idempotency_identity = (trigger_id, scope_ref, target_watermark_vector)`
+`idempotency_record = (idempotency_identity, payload_hash)`
 
 - `target_watermark_vector` MUST preserve strictly separated opaque authority fields:
   - `d_canonical_commit_cursor`, `d_forget_fence_cursor`, `d_producer_registry_version`, `d_producer_registration_high_water` (`Owner D`);
@@ -133,11 +134,11 @@ Every reconciliation saga execution MUST persist a composite idempotency key:
   - `g_base_context_version` (`Owner G`);
   - `h_capability_epoch` (`Owner H`).
 - Collapsing these cursors into a single integer or performing cross-authority comparison/arithmetic is strictly FORBIDDEN.
-- **Idempotency Law**: Re-submitting the exact `(trigger_id, scope_ref, target_watermark_vector)` with an identical `payload_hash` MUST replay the durable checkpoint/outcome without duplicate side effects. Re-submitting the same key with a different `payload_hash` MUST fail closed with `ERR_CM19_IDEMPOTENCY_KEY_REUSE`.
+- **Idempotency Law**: Re-submitting the exact `idempotency_identity = (trigger_id, scope_ref, target_watermark_vector)` with an identical `payload_hash` MUST replay the durable checkpoint/outcome without duplicate side effects. Re-submitting the same `idempotency_identity` with a divergent `payload_hash` MUST fail closed with `ERR_CM19_IDEMPOTENCY_KEY_REUSE`.
 
 ### 3.2 Append-Only Checkpoint Envelope & Irreversible Pivot Barrier
 
-`ReconciliationSagaCheckpointEnvelope` is an append-only durable record containing: `saga_run_id`, `idempotency_key`, `stage_id` (`STAGE_1..STAGE_12`), `pivot_barrier_crossed` (`bool`), `durable_tombstone_refs[]`, `observed_authority_vector`, `cas_attempt_index`, `max_cas_rebase_attempts` (`[TO_VALIDATE]`), `status` (`RUNNING | RECONCILED | BLOCKED_FAIL_CLOSED | BLOCKED_CAS_BUDGET_EXHAUSTED`), and `recorded_at`.
+`ReconciliationSagaCheckpointEnvelope` is an append-only durable record containing: `saga_run_id`, `idempotency_identity`, `payload_hash`, `stage_id` (`STAGE_1..STAGE_12`), `pivot_barrier_crossed` (`bool`), `durable_tombstone_refs[]`, `observed_authority_vector`, `cas_attempt_index`, `max_cas_rebase_attempts` (`[TO_VALIDATE]`), `status` (`RUNNING | RECONCILED | BLOCKED_FAIL_CLOSED | BLOCKED_CAS_BUDGET_EXHAUSTED`), and `recorded_at`.
 
 1. **Irreversible Security Pivot (`STAGE_3_TOMBSTONE_INSTALLED`)**:
    - All rank 1–4 tombstones MUST be durably committed before entering `STAGE_4_STATE_LOADED`, flipping `pivot_barrier_crossed = true`.
@@ -156,7 +157,7 @@ Every reconciliation saga execution MUST persist a composite idempotency key:
 | ID | Concurrent Race | Linearization Point | Authoritative Winner Predicate | Mandatory Fail-Closed Error / Outcome |
 |---|---|---|---|---|
 | `G-CON-01` | Duplicate ChangeSet | Atomic idempotency ledger lookup/insert on `(principal, context_id, family, idempotency_key)` | Same normalized `payload_hash` -> replay original committed `ContextVersion`/receipt; different `payload_hash` -> reject | `ERR_CM19_IDEMPOTENCY_KEY_REUSE` (head unchanged) |
-| `G-CON-02` | Duplicate ACK | Atomic ACK ledger lookup/insert on `(adapter_id, delivery_id, attempt_id, ack_id)` | Same ACK digest -> idempotent return without second promotion; different ACK digest -> conflict/quarantine | `ERR_CM19_IDEMPOTENCY_KEY_REUSE` (no double promotion) |
+| `G-CON-02` | Duplicate / Unauthenticated ACK (`I-10`) | Atomic ACK ledger lookup/insert on `(adapter_id, delivery_id, attempt_id, ack_id)` + explicit authenticated Adapter ACK binding check | First `Applied` promotion requires explicit authenticated Adapter ACK bound to `(delivery_id, attempt_id, target_version, G digest, H/C digest)`; same ACK digest -> idempotent return without second promotion; different ACK digest -> conflict/quarantine; missing/unauthenticated/mismatched ACK -> block `Applied` | `ERR_CM19_IDEMPOTENCY_KEY_REUSE` / `ERR_CM19_STALE_DELIVERY_TARGET` / `ERR_CM19_AUTH_EPOCH_STALE` |
 | `G-CON-03` | Out-of-Order ACKs | Per-attempt monotonic sequence & invalidation-order check against current head/delivery ledger | Newer attempt / current head ALWAYS wins; older/superseded ACK stored as historical evidence only and never rolls back head or current Applied pointer | `ERR_CM19_STALE_DELIVERY_TARGET` (if promotion attempted) |
 | `G-CON-04` | Context Update vs. Delivery | Context head CAS (`expected_base_version -> successor_version`) + pre-send/pre-apply head check | If update CAS commits first, prior delivery transitions to `Superseded`; if delivery prepared first, final send/apply gate rechecks current head and aborts stale target; CAS loser reloads head + re-runs D/I gates | `ERR_CM19_STALE_DELIVERY_TARGET` (or `BLOCKED_CAS_BUDGET_EXHAUSTED` on budget exhaustion) |
 | `G-CON-05` | Forget vs. Delivery | `D ForgetFence` install + atomic `PublishDerivedIfFenceCurrent` visibility gate prior to visibility/apply | **Forget ALWAYS wins** before visibility transition or final inference submission: tombstone denies immediately, staged artifact stays private, delivery cancelled/superseded; if already submitted prior to fence, keep historical request evidence, invalidate current use, and issue Adapter clear | `ERR_CM19_FORGET_RESURRECTION_ATTEMPT` (on any post-fence publish/replay attempt) |
@@ -180,7 +181,7 @@ Every reconciliation saga execution MUST persist a composite idempotency key:
 | `CVI-02` | Verify committed `v7` includes all 15 Snapshot projection fields and 16-field ordered `ContextEntryVersion` items + `ForgetFenceCursor` refs | Omit required immutable metadata (e.g., `parent_base_version_ref`, entry order, or `ForgetFenceCursor`) or encode superseded 28-name entry shape | `ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` |
 | `CVI-03` | Advance head `v7 -> v8` via ChangeSet declaring `expected_base_version = v7` under atomic CAS | Advance head without successor ChangeSet or with stale `expected_base_version = v6` | Stale-base CAS conflict / `ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` |
 | `CVI-04` | Correction, removal, policy change, or Forget produces successor `v8` with provenance/reason while `v7` remains intact as non-serving audit history | Edit `v7` in place to strip forgotten/removed entry | `ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` |
-| `CVI-05` | Record delivery attempt, `Applied` attestation, health, and Forget propagation status in external append-only ledgers leaving `v7` bytes untouched | Embed `delivery_state`, `applied_flag`, `forget_ack`, or cache projection inside committed `ContextVersion` payload | `ERR_CM19_CVI05_MUTABLE_STATE_EMBEDDED` |
+| `CVI-05` | Record delivery attempt, health, Forget propagation, and promote `Applied` ONLY in external append-only ledgers upon an explicit, authenticated Adapter ACK bound to exact `(delivery_id, attempt_id, target_version, G digest, H/C digest)` (`I-10`), leaving `v7` bytes untouched | Embed `delivery_state`, `applied_flag`, `forget_ack`, or projection inside committed `ContextVersion`, OR promote `Applied` with missing, stale, mismatched, or unauthenticated Adapter ACK (`I-10`) | `ERR_CM19_CVI05_MUTABLE_STATE_EMBEDDED` (embedded state) / `ERR_CM19_STALE_DELIVERY_TARGET` or `ERR_CM19_AUTH_EPOCH_STALE` (invalid/missing ACK) |
 | `CVI-06` | Trusted commit boundary recomputes `ContextSnapshotCanonicalization-V1` SHA-256 over ordered entries; Delta replay verifies `Base -> Ops -> Target -> SHA-256` | Accept caller-supplied mismatched digest, reorder entries without digest change, or conflate G digest with H/C managed-region digest | `ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` |
 | `CVI-07` | Replay same `(idempotency_key, payload_hash)` returns original `v8` receipt without advancing head to `v9` | Submit same `idempotency_key` with altered ChangeSet payload/digest | `ERR_CM19_IDEMPOTENCY_KEY_REUSE` |
 | `CVI-08` | Automated parity audit confirms `docs/en/` and `docs/zh-CN/` express identical immutable boundaries, legal paths, error codes, and CVI-01..08 vectors | Semantic divergence or omitted negative vector / error code between EN and ZH-CN mirrors | `GATE-CM19-05-06` FAIL |
@@ -212,7 +213,7 @@ Every reconciliation saga execution MUST persist a composite idempotency key:
 | `GATE-CM19-05-02` | Crash injection at every stage `STAGE_4..STAGE_10` after `STAGE_3_TOMBSTONE_INSTALLED` followed by recovery replay | `0` tombstoned/fenced entries resurrected; all resurrection attempts rejected with `ERR_CM19_FORGET_RESURRECTION_ATTEMPT` |
 | `GATE-CM19-05-03` | Concurrent Context update racing Forget/Permission Revocation on Head CAS | 100% rejection of blind rebases skipping D fence / I permission re-gating; exceeding `max_cas_rebase_attempts` (`[TO_VALIDATE]`) transitions 100% to `BLOCKED_CAS_BUDGET_EXHAUSTED` |
 | `GATE-CM19-05-04` | Race injection harness for all 7 concurrency classes `G-CON-01..07` | 100% conformance to Section 3.3 linearization points, winner predicates, and fail-closed error codes |
-| `GATE-CM19-05-05` | Positive and negative test vectors for all 8 immutability rules `CVI-01..08` | 100% pass on positive vectors; 100% fail-closed rejection (`ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` / `ERR_CM19_CVI05_MUTABLE_STATE_EMBEDDED` / `ERR_CM19_IDEMPOTENCY_KEY_REUSE`) on negative vectors |
+| `GATE-CM19-05-05` | Positive and negative test vectors for all 8 immutability rules `CVI-01..08` and `I-10` explicit Adapter ACK gate | 100% pass on positive vectors (including authenticated bound Adapter ACK for `Applied`); 100% fail-closed rejection (`ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` / `ERR_CM19_CVI05_MUTABLE_STATE_EMBEDDED` / `ERR_CM19_IDEMPOTENCY_KEY_REUSE` / `ERR_CM19_STALE_DELIVERY_TARGET` / `ERR_CM19_AUTH_EPOCH_STALE`) on negative vectors |
 | `GATE-CM19-05-06` | Governance, bilingual parity (`I-23`/`I-24`), and `[TO_VALIDATE]` parameter audit (`I-22`) | Root + `docs/en/` + `docs/zh-CN/` mirrors pass `GOV-DOC-001` & link checks; all operational tuning parameters (`max_cas_rebase_attempts`, CAS backoff/jitter, fan-out concurrency, propagation lag SLA, reconnect convergence timeout) remain explicitly tagged `[TO_VALIDATE]` |
 
 ### 5.3 `[TO_VALIDATE]` Operational Parameter Registry (`I-22`)

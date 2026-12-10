@@ -122,9 +122,10 @@ document_metadata:
 
 ### 3.1 复合幂等键与类型化水位线向量分离
 
-每次协调 Saga 执行 MUST 持久化如下复合幂等键：
+每次协调 Saga 执行 MUST 持久化将稳定查询身份与独立校验摘要分离的复合幂等元组：
 
-`idempotency_key = (trigger_id, scope_ref, target_watermark_vector, payload_hash)`
+`idempotency_identity = (trigger_id, scope_ref, target_watermark_vector)`
+`idempotency_record = (idempotency_identity, payload_hash)`
 
 - `target_watermark_vector` MUST 保持各独立权威游标的类型分离：
   - `d_canonical_commit_cursor`、`d_forget_fence_cursor`、`d_producer_registry_version`、`d_producer_registration_high_water`（`Owner D`）；
@@ -133,11 +134,11 @@ document_metadata:
   - `g_base_context_version`（`Owner G`）；
   - `h_capability_epoch`（`Owner H`）。
 - 严禁将上述独立权威游标折叠为单一整数，严禁跨权威做数值比较或算术运算。
-- **幂等定律**：相同 `(trigger_id, scope_ref, target_watermark_vector)` 且相同 `payload_hash` MUST 幂等重放既有检查点/结果；同键不同 `payload_hash` MUST 以 `ERR_CM19_IDEMPOTENCY_KEY_REUSE` Fail-Closed 拒绝。
+- **幂等定律**：相同 `idempotency_identity = (trigger_id, scope_ref, target_watermark_vector)` 且相同 `payload_hash` MUST 幂等重放既有检查点/结果；相同 `idempotency_identity` 但 `payload_hash` 不同 MUST 以 `ERR_CM19_IDEMPOTENCY_KEY_REUSE` Fail-Closed 拒绝。
 
 ### 3.2 追加式检查点信封与不可逆枢轴屏障
 
-`ReconciliationSagaCheckpointEnvelope` 为追加式持久化记录，包含：`saga_run_id`、`idempotency_key`、`stage_id`（`STAGE_1..STAGE_12`）、`pivot_barrier_crossed`（`bool`）、`durable_tombstone_refs[]`、`observed_authority_vector`、`cas_attempt_index`、`max_cas_rebase_attempts`（`[TO_VALIDATE]`）、`status`（`RUNNING | RECONCILED | BLOCKED_FAIL_CLOSED | BLOCKED_CAS_BUDGET_EXHAUSTED`）与 `recorded_at`。
+`ReconciliationSagaCheckpointEnvelope` 为追加式持久化记录，包含：`saga_run_id`、`idempotency_identity`、`payload_hash`、`stage_id`（`STAGE_1..STAGE_12`）、`pivot_barrier_crossed`（`bool`）、`durable_tombstone_refs[]`、`observed_authority_vector`、`cas_attempt_index`、`max_cas_rebase_attempts`（`[TO_VALIDATE]`）、`status`（`RUNNING | RECONCILED | BLOCKED_FAIL_CLOSED | BLOCKED_CAS_BUDGET_EXHAUSTED`）与 `recorded_at`。
 
 1. **不可逆安全枢轴（`STAGE_3_TOMBSTONE_INSTALLED`）**：
    - 所有秩 1–4 墓碑 MUST 在进入 `STAGE_4_STATE_LOADED` 前持久化落盘，并将 `pivot_barrier_crossed` 置为 `true`。
@@ -156,7 +157,7 @@ document_metadata:
 | 编号 | 并发竞态 | 线性化点 | 权威胜出谓词 | 强制 Fail-Closed 错误码 / 结果 |
 |---|---|---|---|---|
 | `G-CON-01` | 重复 ChangeSet | 按 `(principal, context_id, family, idempotency_key)` 的原子幂等账本查询/写入 | 同规范化 `payload_hash` -> 重放原始 `ContextVersion`/回执；不同 `payload_hash` -> 拒绝 | `ERR_CM19_IDEMPOTENCY_KEY_REUSE`（head 不变） |
-| `G-CON-02` | 重复 ACK | 按 `(adapter_id, delivery_id, attempt_id, ack_id)` 的原子 ACK 账本查询/写入 | 同 ACK 摘要 -> 幂等返回不二次晋升；不同摘要 -> 冲突/隔离 | `ERR_CM19_IDEMPOTENCY_KEY_REUSE`（禁止二次晋升） |
+| `G-CON-02` | 重复 / 未鉴权 ACK（`I-10`） | 按 `(adapter_id, delivery_id, attempt_id, ack_id)` 的原子 ACK 账本查询/写入 + 显式已鉴权 Adapter ACK 绑定校验 | 首次 `Applied` 晋升必须具备绑定至精确 `(delivery_id, attempt_id, target_version, G 摘要, H/C 摘要)` 的显式已鉴权 Adapter ACK；同摘要 -> 幂等返回不二次晋升；异摘要 -> 冲突/隔离；缺失/未鉴权/不匹配 ACK -> 阻断 `Applied` | `ERR_CM19_IDEMPOTENCY_KEY_REUSE` / `ERR_CM19_STALE_DELIVERY_TARGET` / `ERR_CM19_AUTH_EPOCH_STALE` |
 | `G-CON-03` | 乱序 ACK | 逐尝试单调序号与失效顺序相对当前 head/投递账本的校验 | 新尝试 / 当前 head 恒胜；旧/已替代 ACK 仅作历史证据留存，严禁回滚 head 或当前 Applied 指针 | `ERR_CM19_STALE_DELIVERY_TARGET`（若尝试晋升） |
 | `G-CON-04` | Context 更新 vs. 投递 | Context head 原子 CAS（`expected_base_version -> successor_version`）+ 发送/应用前 head 复检 | 更新 CAS 先提交则旧投递转 `Superseded`；投递先准备则最终发送/应用门禁复检当前 head 并中止过期目标；CAS 败者重载 head 并重过 D/I 门禁 | `ERR_CM19_STALE_DELIVERY_TARGET`（预算耗尽转 `BLOCKED_CAS_BUDGET_EXHAUSTED`） |
 | `G-CON-05` | Forget vs. 投递 | `D ForgetFence` 安装 + 可见性/应用前的原子 `PublishDerivedIfFenceCurrent` 可见性门禁 | **Forget 在可见性跃迁或最终推理提交前恒胜**：墓碑立即拒绝、暂存制品保持私有、投递取消/替代；若在围栏前已提交推理则保留历史请求证据、失效当前使用并下发 Adapter 清理 | `ERR_CM19_FORGET_RESURRECTION_ATTEMPT`（任何围栏后发布/重放尝试） |
@@ -180,7 +181,7 @@ document_metadata:
 | `CVI-02` | 校验已提交 `v7` 完整包含 15 字段 Snapshot 投影、16 字段有序 `ContextEntryVersion` 与 `ForgetFenceCursor` 引用 | 省略必填不可变元数据（如 `parent_base_version_ref`、条目顺序或 `ForgetFenceCursor`）或编码已废弃的 28 名称条目形状 | `ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` |
 | `CVI-03` | 通过声明 `expected_base_version = v7` 的 ChangeSet 经原子 CAS 将 head 推进至 `v8` | 未经后继 ChangeSet 或携带过期 `expected_base_version = v6` 推进 head | 过期基线 CAS 冲突 / `ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` |
 | `CVI-04` | 更正、移除、策略变更或 Forget 生成带溯源/原因的后继 `v8`，`v7` 保持原样仅作非服务审计历史 | 原地编辑 `v7` 剔除被遗忘/移除条目 | `ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` |
-| `CVI-05` | 将投递尝试、`Applied` 证明、健康态与 Forget 传播状态写入外部追加式账本，`v7` 字节零变化 | 在已提交 `ContextVersion` 载荷内嵌 `delivery_state`、`applied_flag`、`forget_ack` 或缓存投影 | `ERR_CM19_CVI05_MUTABLE_STATE_EMBEDDED` |
+| `CVI-05` | 将投递尝试、健康态、Forget 传播状态写入外部追加式账本，且仅在收到绑定精确 `(delivery_id, attempt_id, target_version, G 摘要, H/C 摘要)` 的显式已鉴权 Adapter ACK 后于外部账本晋升 `Applied`（`I-10`），`v7` 字节零变化 | 在已提交 `ContextVersion` 内嵌 `delivery_state`/`applied_flag`/`forget_ack`/投影，或在缺失、过期、不匹配或未鉴权 Adapter ACK 下晋升 `Applied`（`I-10`） | `ERR_CM19_CVI05_MUTABLE_STATE_EMBEDDED`（内嵌可变态）/ `ERR_CM19_STALE_DELIVERY_TARGET` 或 `ERR_CM19_AUTH_EPOCH_STALE`（无效/缺失 ACK） |
 | `CVI-06` | 可信提交边界按 `ContextSnapshotCanonicalization-V1` 对有序条目重算 SHA-256；Delta 重放验证 `Base -> Ops -> Target -> SHA-256` | 接受调用方不匹配摘要、改变条目顺序而摘要不变或混用 G 摘要与 H/C 托管区摘要 | `ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` |
 | `CVI-07` | 重放相同 `(idempotency_key, payload_hash)` 返回原 `v8` 回执且不推进至 `v9` | 相同 `idempotency_key` 提交不同 ChangeSet 载荷/摘要 | `ERR_CM19_IDEMPOTENCY_KEY_REUSE` |
 | `CVI-08` | 自动化对等审计确认 `docs/en/` 与 `docs/zh-CN/` 表达完全一致的不可变边界、合法路径、错误码与 CVI-01..08 向量 | EN 与 ZH-CN 镜像出现语义偏离或缺失负向向量/错误码 | `GATE-CM19-05-06` FAIL |
@@ -212,7 +213,7 @@ document_metadata:
 | `GATE-CM19-05-02` | 在 `STAGE_3_TOMBSTONE_INSTALLED` 之后、`STAGE_4..STAGE_10` 任意点注入崩溃并恢复重试 | `0` 已墓碑化/受围栏条目复活；所有复活尝试 100% 触发 `ERR_CM19_FORGET_RESURRECTION_ATTEMPT` |
 | `GATE-CM19-05-03` | 并发 Context 更新与 Forget/权限撤销竞争 Head CAS | 100% 拒绝未重过 D 围栏/I 权限门禁的盲目 rebase；超 `max_cas_rebase_attempts`（`[TO_VALIDATE]`）100% 转入 `BLOCKED_CAS_BUDGET_EXHAUSTED` |
 | `GATE-CM19-05-04` | 针对全部 7 类竞态 `G-CON-01..07` 的竞态注入测试套件 | 100% 满足第 3.3 节线性化点、胜出谓词与 Fail-Closed 错误码 |
-| `GATE-CM19-05-05` | 针对 `CVI-01..08` 全部 8 条规则的正/负向测试向量 | 正向向量 100% 通过；负向向量 100% Fail-Closed 拒绝（`ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` / `ERR_CM19_CVI05_MUTABLE_STATE_EMBEDDED` / `ERR_CM19_IDEMPOTENCY_KEY_REUSE`） |
+| `GATE-CM19-05-05` | 针对 `CVI-01..08` 全部 8 条规则与 `I-10` 显式 Adapter ACK 门禁的正/负向测试向量 | 正向向量 100% 通过（含已鉴权绑定 Adapter ACK 的 `Applied` 晋升）；负向向量 100% Fail-Closed 拒绝（`ERR_CM19_CVI01_IMMUTABLE_VERSION_MUTATION` / `ERR_CM19_CVI05_MUTABLE_STATE_EMBEDDED` / `ERR_CM19_IDEMPOTENCY_KEY_REUSE` / `ERR_CM19_STALE_DELIVERY_TARGET` / `ERR_CM19_AUTH_EPOCH_STALE`） |
 | `GATE-CM19-05-06` | 治理合规、双语对等（`I-23`/`I-24`）与 `[TO_VALIDATE]` 参数审计（`I-22`） | 根目录 + `docs/en/` + `docs/zh-CN/` 镜像通过 `GOV-DOC-001` 与链接校验；所有运行调优参数（`max_cas_rebase_attempts`、CAS 退避/抖动、扇出上限、传播延迟 SLA、重连收敛超时）均显式标注 `[TO_VALIDATE]` |
 
 ### 5.3 `[TO_VALIDATE]` 运行参数登记表（`I-22`）

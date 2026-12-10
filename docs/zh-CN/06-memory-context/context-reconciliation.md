@@ -40,8 +40,8 @@ document_metadata:
 
 # 上下文协调（Context Reconciliation）
 
-**Status:** DECIDED 安全顺序；CANDIDATE 工作流实现  
-**Owner:** Session G  
+**Status:** DECIDED 安全顺序；CANDIDATE 工作流实现
+**Owner:** Session G
 **Related:** INT-P0-02, INT-P0-03, INT-P1-06
 
 需求标识 `CR-01` 是本文档中 1 处 MUST 条款的稳定引用标签，仅作标签用途，不改变规范正文。其他文档 SHOULD 引用 `CR-nn` 而非易漂移的章节号。
