@@ -80,7 +80,6 @@ session_evidence:
   - role: "Worker session for Wave PG7-03 Stage 1 contract delivery on Issue #3726."
     issue_refs:
       - "#1865"
-      - "#3726"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-423/prompt-v1.md"
     executed_prompt_sha256: "c4f7574779c68b7a5083ebe0f8ebcec13420b45dc949413ceb811452624622e9"
