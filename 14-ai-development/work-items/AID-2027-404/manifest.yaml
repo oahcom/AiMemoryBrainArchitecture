@@ -34,12 +34,18 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-404/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
-  - {path: "05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md", relationship: design}
-  - {path: "docs/en/05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md", relationship: reference}
-  - {path: "docs/zh-CN/05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md", relationship: reference}
-  - {path: "14-ai-development/work-items/AID-2027-404/manifest.yaml", relationship: evidence}
-  - {path: "14-ai-development/work-items/AID-2027-404/prompt-v1.md", relationship: reference}
-  - {path: "14-ai-development/work-items/AID-2027-404/session-evidence.md", relationship: evidence}
+  - path: "05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-404/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-404/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-404/session-evidence.md"
+    relationship: evidence
 implementation:
   status: IMPLEMENTED
   summary: "Standalone Pure-Arch contract, 1:1 bilingual mirrors, and AID-2027-404 Work Item bundle for Issue #3098 (PR #3652)."
@@ -47,7 +53,10 @@ implementation:
     - "05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md"
     - "docs/en/05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md"
     - "docs/zh-CN/05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md"
-  tests: ["python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD", "python3 scripts/check_bilingual_docs.py", "python3 scripts/check_source_revision_pointers.py"]
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_source_revision_pointers.py"
 session_evidence:
   - role: "Worker session for AID-2027-404 Work Item registration and PR #3652 convergence."
     issue_refs:
