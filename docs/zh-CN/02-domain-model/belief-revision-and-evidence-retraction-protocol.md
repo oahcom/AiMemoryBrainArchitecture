@@ -2,7 +2,7 @@
 document_metadata:
   domain: domain-model
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "B-DOMAIN-MODEL"
   lifecycle:
     approval:
       decision_status: Draft
@@ -39,7 +39,7 @@ document_metadata:
       - grade-evidence-levels
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "02-domain-model/belief-revision-and-evidence-retraction-protocol.md"
     en: "docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md"
@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本：f2172a9ed83cc49d0144b4beba1213931e7a50c5
+- 源版本：813f601798b2216b53945c0718021b18ad45af84
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - 状态：Draft（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）

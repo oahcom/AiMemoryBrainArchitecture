@@ -14,7 +14,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-09
 base_commit_sha: "51bf4cfde34846cd09bcb1e5e3e5f18d9391f827"
 base_commit_sha_note: "Initial work-item base: 178efb98264ac864c4cb67746271d8e4dc770a16; intermediate PR base: 3bb398e6f0df16377dda100061e5544ecfb274d5; current PR base after Release advancement: 51bf4cfde34846cd09bcb1e5e3e5f18d9391f827. The branch merged the current Release tip and is 0 commits behind."
-root_protocol_blob_sha: "f2172a9ed83cc49d0144b4beba1213931e7a50c5"
+root_protocol_blob_sha: "813f601798b2216b53945c0718021b18ad45af84"
 scope:
   objective: "Deliver the Phase 2+ trilingual belief revision and evidence retraction protocol specification resolving Issue #3148."
   in_scope:

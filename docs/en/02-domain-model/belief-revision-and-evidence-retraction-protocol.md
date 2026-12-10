@@ -2,7 +2,7 @@
 document_metadata:
   domain: domain-model
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "B-DOMAIN-MODEL"
   lifecycle:
     approval:
       decision_status: Draft
@@ -39,7 +39,7 @@ document_metadata:
       - grade-evidence-levels
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "02-domain-model/belief-revision-and-evidence-retraction-protocol.md"
     en: null
@@ -50,7 +50,7 @@ document_metadata:
 - Document ID: DOMAIN-BELIEF-REVISION-001
 - Version: 0.1
 - Source: [Normative source specification](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- Source revision: f2172a9ed83cc49d0144b4beba1213931e7a50c5
+- Source revision: 813f601798b2216b53945c0718021b18ad45af84
 - Chinese counterpart: [形式化信仰修正与证据撤回三段式零泄漏协议](../../zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - Status: Draft (Phase 2+ / Research Reserve; Issue #3148)
 - Owner: Memory Domain Model (Owner B) with Memory Brain (Owner D) coordination

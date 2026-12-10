@@ -2,7 +2,7 @@
 document_metadata:
   domain: domain-model
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "B-DOMAIN-MODEL"
   lifecycle:
     approval:
       decision_status: Draft
@@ -39,7 +39,7 @@ document_metadata:
       - grade-evidence-levels
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     en: "docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md"
