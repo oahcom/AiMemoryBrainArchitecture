@@ -50,6 +50,14 @@ document_metadata:
 
 AID-2027-933 — Deliverable for Issue `#3456` (PR `#3610`) targeting `release/2026-12-10`.
 
+- Parent Umbrella: #1867 (Refs #3456)
+
+## Traceability
+
+| Related Issue | Issue AI-assisted work | Evidence refs for this Issue |
+| --- | --- | --- |
+| #1867 | LEGACY_UNDECLARED | N/A |
+
 ## Session role / use case
 
 AI-assisted delivery and `AID-2027-933` Work Item 3-piece bundle registration for PR `#3610` (Issue `#3456`).
