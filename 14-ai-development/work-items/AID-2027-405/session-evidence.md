@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records PR #3386 (Part of Issue #3121) convergence and AID-2027-405 Work Item registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
@@ -46,30 +46,22 @@ document_metadata:
     zh-CN: null
 ---
 # Session Evidence
-
 ## Work item
 AID-2027-405 — PR `#3386` (Part of Issue `#3121`: fence-aware retrieval and cache convergence contract) targeting `release/2026-12-10`.
-
 ## Session role / use case
 AI-assisted convergence onto `origin/release/2026-12-10`, overlap decoupling from PR `#3357`, and `AID-2027-405` Work Item registration.
-
 ## Session identity
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: NOT_RECORDED
 - `session_reference_status`: `NOT_RECORDED`.
-
 ## Actual AI input
 Archived verbatim in `14-ai-development/work-items/AID-2027-405/prompt-v1.md` (SHA-256 `b00b39009af9d763a129211300e5b946d21a1d8d0f7d9171b785635cfee5a2bd`, 473 bytes).
-
 ## AI-visible output
-- Preserved standalone contract `05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md` (blob `d440c2e2fc1d19636f860e17ba7615cb8aa9838a`) and 1:1 bilingual mirrors under `docs/en/` and `docs/zh-CN/`.
+- Preserved standalone contract `05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md` (blob `56e35a186b48048baafae98b83a15d96eecc3e2d`) and 1:1 bilingual mirrors under `docs/en/` and `docs/zh-CN/`.
 - Decoupled `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` and `.zh-CN.md` back to `origin/release/2026-12-10` to eliminate overlap with PR `#3357`.
 - Claimed `AID-2027-405` via `scripts/ci/claim_work_item.py` bound to PR `#3386` and added the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
-
 ## Verification boundary
 Covers the 3 standalone contract/mirror files and 3 `AID-2027-405` Work Item files (6 files total). Zero `crates/**` or `INDEX.md` edits.
-
 ## Acceptance and authority
 Informative provenance record only. Does not constitute Owner ratification or independent review.
-
 ## Final disposition
 - Disposition: IMPLEMENTED for `AID-2027-405` registration and PR `#3386` zero-overlap convergence; Reviewer identity: `NOT_ASSIGNED`.
