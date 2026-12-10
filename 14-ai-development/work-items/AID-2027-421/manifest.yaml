@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of PR #3238 architecture spe
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3238
 scope:
   objective: "Deliver standalone zero-collision Pure-Arch normative specification contract for PR #3238 (Closes #3100, #3104, #3122) with bound AID-2027-421 Session Evidence."
@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
     relationship: design
-    blob_sha: "26fe47b04e0f970591ed2753140520425a3cb6bd"
+    blob_sha: "7763c23993620243a9dbaff1e4295f74f97fca29"
   - path: "docs/en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"
     relationship: design
   - path: "docs/zh-CN/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md"

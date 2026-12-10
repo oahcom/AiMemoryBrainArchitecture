@@ -46,7 +46,7 @@ document_metadata:
 # BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- 源版本：26fe47b04e0f970591ed2753140520425a3cb6bd
+- 源版本：7763c23993620243a9dbaff1e4295f74f97fca29
 - 英文镜像：[BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract](../../en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁对齐、`Informative` 6→4 投影、`legacy_compat_grant` 机检 Schema 加固与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片元数据降解、E/G/C/H 四层幂等元组投影、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
@@ -85,15 +85,17 @@ document_metadata:
 1. **非活跃态默认拒绝：** 指向 `Candidate`、`Superseded`、`Archived` 或 `Unknown` 协议版本的请求 MUST 忽略任何附带兼容授权，且 MUST 以 `VERSION_DENIED` 故障闭环拒绝。
 2. **活跃态：** 指向 `Phase 1 Baseline` 或 `Canonical Current` 的请求无需兼容授权，直接进入 Bundle 与传输校验。
 3. **当前运行态 `Deprecated` 门禁：** 依据 `version-lifecycle-state-machine.md` §5.1，在独立 `legacy_compat_grant` schema、validator 与 runtime enforcement 均获正式批准并启用前，所有指向 `Deprecated` 版本的新请求无论是否附带授权 MUST 一律以 `VERSION_DENIED` 故障闭环拒绝。
-4. **机器可判定 `legacy_compat_grant` Schema（未来启用契约）：** 经正式批准并启用后，每份 `legacy_compat_grant` MUST 为不可变记录，包含全部必填类型字段：
+4. **机器可判定 `legacy_compat_grant` Schema（未来启用契约）：** 经正式批准并启用后，每份 `legacy_compat_grant` MUST 为不可变记录，字段名与 Issue `#3122` 验收契约严格对齐，包含全部必填类型字段：
    - `grant_id`（`string`，非空 ASCII UUIDv4，全局唯一）；
-   - `bound_version`（`string`，与所请求弃用产物精确匹配的数值 SemVer `major.minor.patch`；禁止通配符）；
-   - `target_scope`（`object`，规范解析后的 `ScopeRef` + 获准调用方/操作集合；仅允许精确匹配）；
-   - `window_start_utc` 与 `window_expiry_utc`（`string`，带 `Z` 后缀的 RFC 3339 UTC 时间戳；要求 `window_start_utc < window_expiry_utc`、`window_expiry_utc - window_start_utc <= policy_max_ttl` 且 `policy_max_ttl <= 2592000` 秒 / 30 天，仅当 `window_start_utc <= now_utc < window_expiry_utc` 时有效）；
-   - `revocation_epoch`（`u64` 单调整数，须与权威 `current_revocation_epoch` 精确相等 `grant.revocation_epoch == current_revocation_epoch`，并显式校验 `grant_id` 不在权威撤销列表中；任何 `grant.revocation_epoch < current_revocation_epoch` 视为已撤销，任何 `grant.revocation_epoch > current_revocation_epoch` 视为非法未来纪元或校验端视图陈旧并拒绝）；
-   - `dual_owner_approval`（`object`，独立 Owner H 与 Owner A 双方批准，含引用活跃已注册信任根密钥 ID 与白名单签名算法、禁止降级且覆盖全部授权字段的 `approver_signature_ref`）；
+   - `target_version`（`string`，与所请求弃用产物精确匹配的数值 SemVer `major.minor.patch`；禁止通配符）；
+   - `scope_ref`（`object`，规范解析后的 `ScopeRef` + 获准调用方/操作集合；仅允许精确匹配）；
+   - `expires_at`（`string`，带 `Z` 后缀的 RFC 3339 UTC 时间戳；配合签发起始边界满足 `issued_at < expires_at`、`expires_at - issued_at <= policy_max_ttl` 且 `policy_max_ttl <= 2592000` 秒 / 30 天，仅当 `issued_at <= now_utc < expires_at` 时有效）；
+   - `revocation_epoch`（`u64` 单调整数，须与权威 `current_epoch` 精确相等 `grant.revocation_epoch == current_epoch`，并显式校验 `grant_id` 不在权威撤销列表中；`grant.revocation_epoch < current_epoch` 视为已撤销，`grant.revocation_epoch > current_epoch` 视为非法/不匹配的未来纪元）；
+   - `approver_signature_ref`（`object`，独立 Owner H 与 Owner A 双方批准证明，引用活跃已注册信任根密钥 ID 与白名单签名算法、禁止降级且覆盖全部授权字段）；
    - `audit_warning_code`（`string`，固定常量 `BMCP_DEPRECATED_LEGACY_COMPAT_ADMITTED`）。
-5. **故障闭环校验：** 任何缺失/未知字段、类型错误、时间戳过期或越界、TTL 超出 `policy_max_ttl`、版本/作用域不匹配、`grant.revocation_epoch != current_revocation_epoch`、已撤销的 `grant_id` 或签名校验失败 MUST 以 `GRANT_INVALID` 故障闭环拒绝。任何吊销状态不可达、过期、不确定或签名密钥未知 MUST 以 `GRANT_REVOCATION_UNAVAILABLE` 故障闭环拒绝。
+5. **故障闭环校验：**
+   - **授权无效（`GRANT_INVALID`）：** 任何缺失/未知字段、类型错误、`expires_at` 过期或越界、TTL 超出 `policy_max_ttl`、`target_version` 或 `scope_ref` 不匹配、`revocation_epoch < current_epoch`（已撤销）、`revocation_epoch > current_epoch` 或任意纪元非法/不匹配、已撤销的 `grant_id` 或 `approver_signature_ref` 签名校验失败 MUST 以 `GRANT_INVALID` 故障闭环拒绝。
+   - **撤销权威不可用（`GRANT_REVOCATION_UNAVAILABLE`）：** 当撤销纪元数据源不可达或权威撤销视图不可用/不确定（或签名密钥信任根状态无法解析）时，MUST 以 `GRANT_REVOCATION_UNAVAILABLE` 故障闭环拒绝。
 
 ## 3. 统一 C / H / Storage 兼容 Bundle Manifest（CF-012、`#3104`）
 
@@ -208,8 +210,8 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 |---|---|---|
 | `V-BMCP-01` | 请求指向 `Candidate`、`Superseded`、`Archived` 或 `Unknown` 版本（无论是否附带授权） | 以 `VERSION_DENIED` 拒绝 |
 | `V-BMCP-02` | 禁止迁移 `Phase 1 Baseline -> Superseded`、`Candidate -> Archived` 或 `Archived -> Candidate` | 以 `VERSION_TRANSITION_DENIED` 拒绝 |
-| `V-BMCP-03` | `Deprecated` 请求存在字段缺失、签名无效、窗口过期、TTL 超出 `policy_max_ttl` 或 `target_scope` 不匹配 | 以 `GRANT_INVALID` 拒绝 |
-| `V-BMCP-04` | `Deprecated` 请求执行时吊销列表不可达/过期或签名密钥未知 | 以 `GRANT_REVOCATION_UNAVAILABLE` 拒绝 |
+| `V-BMCP-03` | `Deprecated` 请求存在字段缺失、`approver_signature_ref` 无效、`expires_at` 过期、TTL 超出 `policy_max_ttl` 或 `target_version`/`scope_ref` 不匹配 | 以 `GRANT_INVALID` 拒绝 |
+| `V-BMCP-04` | `Deprecated` 请求执行时撤销纪元数据源不可达、权威撤销视图不可用或签名密钥信任根状态无法解析 | 以 `GRANT_REVOCATION_UNAVAILABLE` 拒绝 |
 | `V-BMCP-05` | `CompatibilityBundleManifest` 中 `c_provider_outcome_profile_sha256`、`h_artifact_sha256` 或 `storage_recovery_contract_version` 或 `storage_recovery_contract_sha256` 不匹配 | 以 `BUNDLE_MANIFEST_INVALID` 拒绝 |
 | `V-BMCP-06` | `signature_verification_gate` 仍为 `NOT_IMPLEMENTED` 时发起生产 Bundle 晋升 | 以 `BUNDLE_SIGNATURE_UNVERIFIED` 拒绝 |
 | `V-BMCP-07` | `AppliedAttestation` 使用 `v2+range-index` 且出现重叠区间 `entry_start_byte[i] < entry_end_byte[i-1]` | 判定 `INCOMPLETE`（禁止 G `Applied`） |
@@ -220,6 +222,6 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 | `V-BMCP-12` | H→E 的 `issuer_ref`、`authenticated_principal_ref` 或 `producer_identity_ref` 缺失、未验证、非法或冲突 | 以 `IDEMPOTENCY_IDENTITY_INVALID` 拒绝 |
 | `V-BMCP-13` | `(tenant, canonical_scope_ref)` 无注册、非唯一或规范化配置未绑定 | 以 `CONTEXT_MAPPING_INVALID` 拒绝 |
 | `V-BMCP-14` | `operation_kind` 未注册、映射歧义或映射结果不属于封闭枚举 | 以 `OPERATION_FAMILY_INVALID` 拒绝 |
-| `V-BMCP-15` | `Deprecated` 请求携带 `grant.revocation_epoch < current_revocation_epoch`（已撤销）、`grant.revocation_epoch > current_revocation_epoch`（未来/伪造纪元）或已撤销 `grant_id` | 以 `GRANT_INVALID` 拒绝（若校验端撤销视图陈旧或不可判定则以 `GRANT_REVOCATION_UNAVAILABLE` 拒绝） |
+| `V-BMCP-15` | `Deprecated` 请求携带 `grant.revocation_epoch < current_epoch`（已撤销）、`grant.revocation_epoch > current_epoch`（非法/不匹配未来纪元）或已撤销 `grant_id` | 以 `GRANT_INVALID` 拒绝（与撤销纪元数据源不可达或权威视图不可用时返回的 `GRANT_REVOCATION_UNAVAILABLE` 严格区分） |
 | `V-BMCP-16` | `AppliedAttestation` 缺省或失配任一 `APPLIED-EVIDENCE-01` 必选身份/区域字段（`context_session_id`、`agent_instance_id`、`adapter_id`、`adapter_instance_id`、`inference_boundary_id`、`inference_request_id`、`applied_at`、`managed_region_id`、`managed_region_digest` 或区域清单） | 拒绝为 `INCOMPLETE` / `UNKNOWN`（禁止推进 G `Applied`） |
 | `V-BMCP-17` | 两个不同且均经 I 授权的调用主体提交相同线协议元组（`authority_ref`、`tenant_or_scope_ref`、`tool_ref`、`operation_kind`、`key_profile`、`idempotency_key`），或未认证/未授权调用主体提交匹配请求 | 不同已授权调用主体 MUST 解析为彼此不相交的 8 维 principal 作用域 H 重复身份（禁止跨调用主体 `DUPLICATE` 泄露或 `IDEMPOTENCY_CONFLICT`，且禁止退回旧版 6 元组）；未认证/未授权调用方 MUST 在任何账本查询前以 `IDEMPOTENCY_IDENTITY_INVALID` 故障闭环拒绝 |
