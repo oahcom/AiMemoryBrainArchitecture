@@ -12,7 +12,7 @@ attribution: "AI-assisted architecture specification authoring and Work Item reg
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "79a2b342a0b3c68616864d6a65d6aa088994d1f8"
+base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
 pull_request: 3481
 issue_number: 3410
 prompt_file: "14-ai-development/work-items/AID-2027-127/prompt-v1.md"
@@ -44,13 +44,13 @@ evidence:
   prompt: "14-ai-development/work-items/AID-2027-127/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-127/session-evidence.md"
   implementation: NOT_APPLICABLE
-  root_spec_blob_sha: "4de99e49c41e3647acc553fed41bfe9f179f9a4c"
+  root_spec_blob_sha: "c93694ae597fed4b89e3910979e0419f4de3cef2"
   claim_ref: "refs/heads/aid-claims/AID-2027-127"
   claim_commit_sha: "d7f40fc8fa2246bcb11154f6f1ebf84526782e96"
 documentation:
   - path: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
     relationship: design
-    blob_sha: "4de99e49c41e3647acc553fed41bfe9f179f9a4c"
+    blob_sha: "c93694ae597fed4b89e3910979e0419f4de3cef2"
   - path: "docs/en/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
     relationship: design
   - path: "docs/zh-CN/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
@@ -71,17 +71,17 @@ session_evidence:
   - role: "AI-assisted architecture specification authoring and Work Item registration for Issue #3410 (SR17-01)."
     issue_refs:
       - "#1867"
-    implementing_ai_session: "c4a91f72-6d3e-4b8a-9f12-3410d7f40fc8"
+    implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-127/prompt-v1.md"
     executed_prompt_sha256: "0ac2c0a3dd8a27c73c58ae72c9a1204a70ab4c0c685316acb4c64b8a2a24e918"
     executed_prompt_bytes: 1378
     executed_prompt_provenance: VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-127/session-evidence.md"
 review:
   required: true
   status: PENDING
-  implementation_identity: "c4a91f72-6d3e-4b8a-9f12-3410d7f40fc8"
+  implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-127/session-evidence.md"

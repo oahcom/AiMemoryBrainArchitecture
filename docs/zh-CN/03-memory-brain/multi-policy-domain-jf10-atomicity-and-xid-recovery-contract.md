@@ -17,8 +17,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
-      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob 4de99e49c41e3647acc553fed41bfe9f179f9a4c）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
+      last_verified_date: null
+      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob c93694ae597fed4b89e3910979e0419f4de3cef2）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -32,7 +32,7 @@ document_metadata:
   authority:
     canonical_status: Candidate
     canonical_scope: "多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约中文镜像（Issue #3410 / SR17-01）。"
-    canonical_scope_id: "memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract-zh-cn"
+    canonical_scope_id: "memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract"
     canonical_scope_keywords:
       - "multi-policy-domain"
       - "jf-10"
@@ -46,8 +46,8 @@ document_metadata:
     source: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
     en: "docs/en/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
 ---
-> 源文件：`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`
-> 源文件版本：`4de99e49c41e3647acc553fed41bfe9f179f9a4c`
+- 源规范：[`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md)
+- 源版本：c93694ae597fed4b89e3910979e0419f4de3cef2
 
 # 多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约
 
@@ -66,11 +66,11 @@ document_metadata:
 
 跨域 `JF-10` 执行 MUST 遵循以下五个单调阶段：
 
-1. **`INTENT_REGISTERED`**：Owner D 分配单调 `fence_epoch`、`global_op_id` 以及确定性分域标识 `xid_i = SHA256(fence_epoch || policy_domain_id_i || intent_digest)[0..32]`（32 位 ASCII 十六进制字符，`<= 64` 字节）。
+1. **`INTENT_REGISTERED`**：Owner D 分配单调 `fence_epoch`、`global_op_id` 以及规范长度前缀与域分离编码的分域标识 `xid_i = SHA256("aimba:jf10:xid:v1" || u64_be(fence_epoch) || u32_be(len(policy_domain_id_i)) || utf8(policy_domain_id_i) || u32_be(len(intent_digest)) || ascii(intent_digest))[0..32]`（32 位 ASCII 十六进制字符，`<= 64` 字节；消除拼接前缀碰撞歧义）。
 2. **`DOMAIN_FENCED_PREPARED`**：各参与 `PolicyDomain` 执行本地 ACID 短事务，将意图持久化至 `StoragePreparedXidRecoveryLedger` 并激活逻辑栅栏掩码，随后立即释放本地物理数据库锁。Owner D MUST NOT 跨物理域持有数据库锁。
-3. **`BARRIER_QUORUM_SEALED`**：全部参与域确认 `DOMAIN_FENCED_PREPARED` 后，唯一 Owner D 原子持久化 `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` 作为逻辑原子点。任意域拒绝、校验失败或租约超时 MUST 触发 Owner D 在任何物理擦除前封口 `SEALED_ABORT`。
-4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`**：各域仅凭经校验的 `BarrierDecisionProof` 幂等收敛至 `COMMITTED` 或 `ABORTED`，并清理残留后端句柄。
-5. **`IN_DOUBT_QUARANTINED`**：当 `lock_lease_expires_at` 过期或 Owner D 不可达且缺少经校验的 `BarrierDecisionProof` 时，参与域 MUST 将条目转入 `IN_DOUBT_QUARANTINED`（Fail-Closed），且 MUST NOT 静默回滚或静默释放逻辑栅栏。
+3. **`BARRIER_QUORUM_SEALED`**：全部参与域确认 `DOMAIN_FENCED_PREPARED` 后，唯一 Owner D 原子持久化 `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` 作为逻辑原子点。每个 `global_op_id` MUST 至多拥有一个不可变终态决策（`SEALED_COMMIT` 与 `SEALED_ABORT` 原子互斥）：末位参与域 ACK 与租约超时发生竞态时，以 Owner D 排序器首个原子持久化决策为唯一胜出；在提交封口前发生任意域拒绝、校验失败或租约超时 MUST 触发 Owner D 在任何物理擦除前封口 `SEALED_ABORT`。
+4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`**：各域仅凭经校验的 `BarrierDecisionProof` 幂等收敛至 `COMMITTED` 或 `ABORTED`，并清理残留后端句柄。跨域 Owner D 屏障 MUST NOT 在以下三元联合条件未同时满足时关闭：(a) Owner I 排序器权威终态证明（`SEALED_COMMIT` 或 `SEALED_ABORT`），(b) Storage 对全部参与域同 `xid_id` 的提交或回滚解决证据，以及 (c) Owner D 全部谱系义务（lineage obligations）已满足。
+5. **`IN_DOUBT_QUARANTINED`**：当 `lock_lease_expires_at` 过期或 Owner D 不可达且缺少经校验的 `BarrierDecisionProof` 时，参与域 MUST 将条目转入 `IN_DOUBT_QUARANTINED`（Fail-Closed），且 MUST NOT 静默回滚或静默释放逻辑栅栏。若已隔离或超时域后续收到经校验的迟到 `BarrierDecisionProof(SEALED_COMMIT)`，其 MUST 安全幂等收敛至 `COMMITTED` 且不得推翻已封口决策。
 
 ## 3. `StoragePreparedXidRecoveryLedger` 契约与后端映射
 

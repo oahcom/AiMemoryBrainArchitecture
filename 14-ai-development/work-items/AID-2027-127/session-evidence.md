@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Authoring provenance for Issue #3410 (SR17-01) / AID-2027-127; does not constitute Owner approval, independent review, or remote CI pass."
     usage_status: Active
     modification_status: Modified
@@ -51,13 +51,13 @@ document_metadata:
 AI-assisted Stage 1 architecture specification authoring, atomic `AID-2027-127` claim registration, 1:1:1 trilingual RFC 2119 alignment, and local validator verification for Issue `#3410` (`SR17-01`) / PR `#3481` on `release/2026-12-10`.
 
 ## Session identity
-implementing_ai_session: c4a91f72-6d3e-4b8a-9f12-3410d7f40fc8
-- `session_reference_status`: `RECORDED`.
+implementing_ai_session: NOT_AVAILABLE
+- `session_reference_status`: `NOT_RECORDED` — the authoring runtime does not expose a verifiable platform-issued session UUID; no synthetic identifier is asserted.
 
 ## Actual AI input
 - Prompt snapshot: `14-ai-development/work-items/AID-2027-127/prompt-v1.md` (SHA-256 `0ac2c0a3dd8a27c73c58ae72c9a1204a70ab4c0c685316acb4c64b8a2a24e918`, 1378 bytes, blob `2e1b477f84c2834aee354d2a5d2f9294d3f8d352`).
 
 ## AI-visible output
-- Created `03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md` (git blob `4de99e49c41e3647acc553fed41bfe9f179f9a4c`) and 1:1:1 EN/ZH mirrors under `docs/en/03-memory-brain/` and `docs/zh-CN/03-memory-brain/` on base `release/2026-12-10` (`base_commit_sha`: `79a2b342a0b3c68616864d6a65d6aa088994d1f8`).
+- Created `03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md` (git blob `c93694ae597fed4b89e3910979e0419f4de3cef2`) and 1:1:1 EN/ZH mirrors under `docs/en/03-memory-brain/` and `docs/zh-CN/03-memory-brain/` on base `release/2026-12-10` (`base_commit_sha`: `f57ed70c859b0d061adc09b797e630a065c19847`).
 - Registered atomic claim `AID-2027-127` (`refs/heads/aid-claims/AID-2027-127`, `d7f40fc8fa2246bcb11154f6f1ebf84526782e96`) bound to pre-policy `03-memory-brain` umbrella `#1867` while tracking Issue `#3410`.
 - Zero edits to `crates/**`, `14-ai-development/work-items/INDEX.md`, or existing baseline files; remote CI is verified on GitHub Actions after push.
