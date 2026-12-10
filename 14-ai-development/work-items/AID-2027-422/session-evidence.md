@@ -52,7 +52,7 @@ AID-2027-422 — Option B exact-SHA baseline exemption for immutable broken `ref
 
 ## Session role / use case
 
-AI-assisted implementation of exact-SHA baseline exemptions in `scripts/ci/baselines/aid-claim-orphan-refs.txt` and `scripts/ci/check_work_item_uniqueness.py`, plus 1-to-1 `AID-2027-422` registration.
+AI-assisted implementation of exact-SHA baseline exemptions in `scripts/ci/baselines/aid-claim-orphan-refs.txt` and `scripts/ci/check_work_item_uniqueness.py`, unit tests in `scripts/ci/test_work_item_uniqueness.py`, plus 1-to-1 `AID-2027-422` registration.
 
 ## Session identity
 
@@ -62,17 +62,18 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-Archived verbatim in `14-ai-development/work-items/AID-2027-422/prompt-v1.md` (SHA-256 `700e08c96e93796eabef44c5595f28aacf442780799c285ff196750f5e474c58`).
+Archived verbatim in `14-ai-development/work-items/AID-2027-422/prompt-v1.md` (SHA-256 `46f1f6c58863d0751bc9159e82c69ebb8cf590a7f60e2335aa92787744deb8b8`).
 
 ## AI-visible output
 
-- Added exact 40-char tip SHAs for `AID-2027-171`, `AID-2027-210`, `AID-2027-211`, and `AID-2027-215` to `scripts/ci/baselines/aid-claim-orphan-refs.txt`.
+- Added exact 40-char tip SHAs for `AID-2027-171` (`0d1c772152abd62f31653935ac68a89414adcc31`), `AID-2027-172` (`6fa97de22dc43dd732334e9c682315a53b9a7335`), `AID-2027-210` (`0701f33f6528db08603a55f7c4b035bb9f123576`), `AID-2027-211` (`0701f33f6528db08603a55f7c4b035bb9f123576`), and `AID-2027-215` (`acf223d174a5894b200f029751b61f0e90e15177`) to `scripts/ci/baselines/aid-claim-orphan-refs.txt`.
 - Added exact-SHA `LEGACY_LOWERCASE_CLAIMED_BASELINE` exemption for `AID-2027-201` (`bcdc260a9e1281533e4cf3f8ca861bf27d926cb5`) in `scripts/ci/check_work_item_uniqueness.py`.
+- Added `LegacyLowercaseClaimedBaselineTests` unit tests in `scripts/ci/test_work_item_uniqueness.py`.
 - Verified `check_work_item_uniqueness.py` passes with `CLAIM_INVALID = 0` and exit code `0`.
 
 ## Verification boundary
 
-Covers `scripts/ci/baselines/aid-claim-orphan-refs.txt`, `scripts/ci/check_work_item_uniqueness.py`, and `14-ai-development/work-items/AID-2027-422/*`. Does not touch `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`.
+Covers `scripts/ci/baselines/aid-claim-orphan-refs.txt`, `scripts/ci/check_work_item_uniqueness.py`, `scripts/ci/test_work_item_uniqueness.py`, and `14-ai-development/work-items/AID-2027-422/*`. Does not touch `crates/**`, `14-ai-development/work-items/INDEX.md`, or `main`.
 
 ## Acceptance and authority
 

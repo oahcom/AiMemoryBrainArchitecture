@@ -3,10 +3,11 @@ title: "ci(work-items): pin exact-SHA exemptions for immutable broken AID claim 
 class: INFRA
 risk: UNASSESSED
 risk_rationale: >-
-  Pins exact 40-char tip SHAs for five immutable broken refs/heads/aid-claims/*
-  entries (AID-2027-171, AID-2027-210, AID-2027-211, AID-2027-215 in
-  scripts/ci/baselines/aid-claim-orphan-refs.txt and AID-2027-201 in
-  scripts/ci/check_work_item_uniqueness.py) blocked by Ruleset 28372909.
+  Pins exact 40-char tip SHAs for six immutable broken refs/heads/aid-claims/*
+  entries (AID-2027-171, AID-2027-172, AID-2027-210, AID-2027-211, AID-2027-215
+  in scripts/ci/baselines/aid-claim-orphan-refs.txt and AID-2027-201 in
+  scripts/ci/check_work_item_uniqueness.py) blocked by Ruleset 28372909, plus
+  unit tests in scripts/ci/test_work_item_uniqueness.py.
   Does not generalize exemptions, does not modify crates/** or
   14-ai-development/work-items/INDEX.md. No human Owner risk assessment is recorded.
 status: IN_PROGRESS
@@ -30,6 +31,7 @@ scope:
   in_scope:
     - "scripts/ci/baselines/aid-claim-orphan-refs.txt"
     - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/test_work_item_uniqueness.py"
     - "14-ai-development/work-items/AID-2027-422/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-422/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-422/session-evidence.md"
@@ -39,8 +41,9 @@ scope:
     - "Merging PRs directly or modifying main / Ruleset 28372909."
   acceptance_criteria:
     - "scripts/ci/check_work_item_uniqueness.py exits 0 with CLAIM_INVALID = 0 against origin/work-item-claims."
+    - "LegacyLowercaseClaimedBaselineTests in scripts/ci/test_work_item_uniqueness.py passes."
     - "AID-2027-422 has a create-only A claim ref and origin/work-item-claims projection bound to this PR."
-    - "All 4 local work-item/session/schema/uniqueness checks pass on HEAD."
+    - "All 4 local work-item/session/schema/hygiene checks pass on HEAD."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-422/session-evidence.md"
@@ -65,15 +68,30 @@ session_evidence:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Pinned exact 40-char tip SHAs for immutable broken aid-claims refs in
-    scripts/ci/baselines/aid-claim-orphan-refs.txt and added exact-SHA
+    Pinned exact 40-char tip SHAs for immutable broken aid-claims refs
+    (AID-2027-171, AID-2027-172, AID-2027-210, AID-2027-211, AID-2027-215) in
+    scripts/ci/baselines/aid-claim-orphan-refs.txt, added exact-SHA
     LEGACY_LOWERCASE_CLAIMED_BASELINE exemption for AID-2027-201 in
-    scripts/ci/check_work_item_uniqueness.py.
+    scripts/ci/check_work_item_uniqueness.py, and added unit tests in
+    scripts/ci/test_work_item_uniqueness.py.
   files_changed:
     - "scripts/ci/baselines/aid-claim-orphan-refs.txt"
     - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/test_work_item_uniqueness.py"
     - "14-ai-development/work-items/AID-2027-422/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-422/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-422/session-evidence.md"
   tests:
+    - "python3 -m unittest scripts/ci/test_work_item_uniqueness.py -k LegacyLowercaseClaimedBaselineTests"
     - "python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-10 --head HEAD --registry-ref origin/work-item-claims --remote origin --pull-request 3802 --repository oahcom/AiMemoryBrainArchitecture"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
