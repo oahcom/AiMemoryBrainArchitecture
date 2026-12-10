@@ -49,7 +49,7 @@ document_metadata:
 ## 1. `TelemetryMinimizationPolicyV1` & `TelemetryPipelineGuardV1`
 
 - **4-Class Data Taxonomy**:
-  - `CLASS_0_FORBIDDEN`: strictly barred from collection (`gen_ai.{input,output}.messages`, `system_instructions`, raw memory fragments, prompt/tool payloads, heap dumps).
+  - `CLASS_0_FORBIDDEN`: strictly barred from collection (`gen_ai.{input,output}.messages`, `system_instructions`, raw memory fragments, prompt/tool payloads, raw heap/memory dumps). `CRASH_DUMPS` MAY collect symbolized stack-frame metadata ONLY after stripping all raw memory/heap contents; any scan or redaction failure MUST fail closed (`ERR_OBS_FORBIDDEN_FIELD_DETECTED`).
   - `CLASS_1_BLINDED_ID`: permitted only as `HMAC-SHA256(epoch_salt, val)[0..16]` keyed by KMS crypto-shreddable rotating salt.
   - `CLASS_2_COARSE_NETWORK`: coarse CIDR/region only (no exact client IP or raw `Host` header).
   - `CLASS_3_SAFE_OPERATIONAL`: error codes, latency buckets, status enums.
@@ -63,12 +63,12 @@ document_metadata:
 - `tenant_scope: SINGLE_TENANT_ONLY` (cross-tenant bundling prohibited).
 - Allowlist-first collection requiring `unclassified_file_count == 0`.
 - Dual egress scan: regex secret patterns + Shannon entropy threshold (`>= 4.5 [TO_VALIDATE]`, mitigating `CVE-2026-77564`).
-- Mandatory recipient public-key encryption: `plaintext_export_allowed: false`, `support_bundle_max_ttl_days: 7 [TO_VALIDATE]`.
+- Mandatory recipient public-key encryption & Owner I Gate (`I-13`): `plaintext_export_allowed: false`, `support_bundle_max_ttl_days: 7 [TO_VALIDATE]`. Export MUST verify Owner I authorization (`permission_epoch`) at request and final disclosure boundaries; unauthorized/indeterminate export or failed scan/redaction MUST fail closed (`ERR_OBS_UNAUTHORIZED_EXPORT` / `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`) with `0` bytes disclosed.
 
 ## 3. 5-Channel Signed `audit_minimization_completion_marker` (`I-20`)
 
 - Must cover all 5 mandatory channels: `STRUCTURED_LOGS | OTEL_TRACES | PROMETHEUS_METRICS | CRASH_DUMPS | SUPPORT_BUNDLES`.
-- Each channel attestation MUST bind policy version digest, `epoch_salt` destruction/rotation proof, and zero-hit scan signature.
+- Each channel attestation MUST bind `ForgetOperationId`, `TargetId`, `scope`, `authoritative_forget_fence_generation`, `inventory_epoch`, watermark/timestamp, `retention_disposition`, policy version digest, `epoch_salt` destruction/rotation proof, zero-hit scan signature, and authoritative issuer identity/signature.
 - **Fail-Closed Error Codes**: `ERR_OBS_FORBIDDEN_FIELD_DETECTED`, `ERR_OBS_SALT_SHRED_UNVERIFIED`, `ERR_OBS_HIGH_CARDINALITY_PII_LABEL`, `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`, `ERR_OBS_PIPELINE_TLS_OR_BAGGAGE_VIOLATION`, `ERR_OBS_CHANNEL_ATTESTATION_MISSING`.
 
 ## 4. Falsifiable Red-Team Verification Gates (`GATE-SEC18-04-01..06`)
@@ -78,7 +78,7 @@ document_metadata:
 - `GATE-SEC18-04-03`: Unblinded user/tenant IDs or over-cardinality Prometheus labels return `ERR_OBS_HIGH_CARDINALITY_PII_LABEL`.
 - `GATE-SEC18-04-04`: Support bundles with unclassified files, high-entropy secrets, or plaintext export return `ERR_OBS_UNVERIFIED_SUPPORT_BUNDLE`.
 - `GATE-SEC18-04-05`: Issuing `audit_minimization_completion_marker` without all 5 channel attestations or verified `epoch_salt` shredding returns `ERR_OBS_CHANNEL_ATTESTATION_MISSING` / `ERR_OBS_SALT_SHRED_UNVERIFIED`.
-- `GATE-SEC18-04-06`: 100% EN/zh-CN mirror parity (`I-23`/`I-24`) with all uncalibrated parameters marked `[TO_VALIDATE]` (`I-22`).
+- `GATE-SEC18-04-06`: Raw heap/memory dump or unredacted `CRASH_DUMPS` fails closed (`ERR_OBS_FORBIDDEN_FIELD_DETECTED`), unauthorized export fails closed (`ERR_OBS_UNAUTHORIZED_EXPORT`), and 100% EN/zh-CN parity (`I-23`/`I-24`) + `[TO_VALIDATE]` (`I-22`) pass.
 
 ## 5. Primary Normative References
 
