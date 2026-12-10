@@ -45,27 +45,19 @@ document_metadata:
     en: "docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
     zh-CN: null
 ---
-
 # 正交 4×3 预检决策矩阵与 Stage-0 转换门控契约
-
 - 源规范：[规范性原文](../../../05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md)
-- 源版本：5a87a72764d97a197f6fe10b53b7f1c3d02a632c
-
+- 源版本：db88ad9b8d0afcc265fa20a94813f0768a127908
 > **纯架构收敛 SSOT（`05-memory-runtime`，Owner F，`#3201` / `COG-20261209-05` Part A）。** 在 `release/2026-12-10` 上收敛 `GATE-PF-01` 与 `GATE-PF-02`。纯文档契约：对 `crates/**`、`scripts/ci/**` 与 `.github/workflows/**` 零修改。
-
 ## 1. 权威边界与阶段范围（`#3201` Part A）
 - **Owner F（`05-memory-runtime`）** 拥有运行时预检强制执行与 Stage-0 转换节流；**Owner D（`03-memory-brain`）** 拥有 `ForgetFenceGeneration`；**Owner I（`09-security-governance`）** 拥有 `PermissionEpoch` 与显式策略/外部动作授权；**Owner H（`07-agent-integration` / `08-bmcp-protocol`）** 拥有 Adapter 能力层级认证（`adapter-capability-tiers.md`）。关联不变量：`I-05`、`I-07`、`I-14`、`I-20`、`I-23`、`I-24`。
 - **拆分与阶段范围：** `#3201` Part A 覆盖 §2（`GATE-PF-01`）与 §3（`GATE-PF-02`）；配对 Part B（`attention-cost-ledger-and-sufficiency-v2-contract.md`）覆盖 `ATTENTION-COST-001` §2.6 与 `SufficiencyReport` v2。完整闭合 `#3201` 仍需 Phase-B 跨文档指针同步与下游可执行验收（`NOT RUN`）。
-
 ## 2. 正交 4×3 预检决策矩阵（`#3201` / `GATE-PF-01`）
-
 动作风险与 Adapter 能力层级为**严格正交双轴**。当 `action_risk_class`、`adapter_tier`、能力证据或 `enforcement_guarantee` 缺失、非法或未知时，严禁任何默认放行（default-allow）行为。
-
 ### 2.1 独立正交轴
 - **`action_risk_class`（4 个枚举值）：** `Read-Only-Internal`、`Reversible-Local`、`Policy-Sensitive`、`Irreversible-External`。
 - **`adapter_tier`（3 个层级 + 旁路子态）：** `Tier-1`（完整推理边界）、`Tier-2`（`controlled_hook` 与 `bypassed`）、`Tier-3`（事件与主动召回）。
 - **`enforcement_guarantee`（封闭枚举）：** `FULL_BOUNDARY`、`CONTROLLED_HOOK_ONLY`、`ADVISORY_ONLY`、`NONE`。
-
 ### 2.2 穷举 12 单元格 + 旁路/未知预检矩阵
 
 | `action_risk_class` | `adapter_tier` | 必需预检项 | 允许执行范围 | `enforcement_guarantee` | 失败/禁止时的失败关闭结果 |
@@ -87,13 +79,8 @@ document_metadata:
 | `Policy-Sensitive` 或 `Irreversible-External` | `Tier-2`（`bypassed`） | 检测到旁路或缺少钩子覆盖证明 | **PROHIBITED** | `NONE` | `FAIL_CLOSED_UNSUPPORTED` |
 | 任意（或 `Unknown`） | `Unknown` / 缺少能力或保障 | 失败关闭能力校验 | **PROHIBITED**（零默认放行） | `NONE` | `FAIL_CLOSED_UNKNOWN_CAPABILITY` |
 
----
-
-
 ## 3. Stage-0 零 LLM 五类状态转换门控与三层退避台账（`#3201` / `GATE-PF-02`）
-
 在调用任何 LLM 或高成本检索/规划工作之前，所有运行时状态转换 **MUST** 先经过确定性 **Stage-0 零 LLM 转换门控**（Stage-0 内允许 `0` 次 LLM 调用）。
-
 ### 3.1 五类确定性状态转换分类
 
 | 类别 | 确定性准入规则 | LLM 调用 | 必需动作 |
@@ -108,28 +95,17 @@ document_metadata:
 1. **`one_shot_retirement`：** 在终态策略/Fence/退役事件后，对键 `(tenant_id, session_id, transition_key)` 永久退役不可重复转换，直至出现显式更高的 `retired_until_epoch`（新的 `PermissionEpoch` 或 `ForgetFenceGeneration`）或运维重置。在纪元推进前的任何重复尝试 **MUST** 归类为 `HARD_REJECT_TERMINAL`。
 2. **`rejection_backoff`：** 对连续拒绝施加确定性指数冷却：`backoff_ms = min(max_backoff_ms, base_backoff_ms * 2^(consecutive_rejections - 1))`（默认 `base_backoff_ms = 500`，`max_backoff_ms = 60000`）。早于 `next_eligible_utc` 的尝试 **MUST** 以零 LLM 调用归类为 `BOUNDED_THROTTLED`。
 3. **`slow_path_band`：** 按 `(session_id, task_id, window_duration_ms)` 施加滑动窗口准入上限（`max_slow_path_per_window` 与 `max_concurrent_slow_path`）。溢出尝试 **MUST** 归类为 `BOUNDED_THROTTLED`（触及预算上限时以 `ATTENTION_BUDGET_EXCEEDED` 失败关闭）。
-
 ### 3.3 转换节流台账 Schema 与确定性过期/重置规则
 每次 Stage-0 评估 **MUST** 记录或更新包含以下必需字段的 `TransitionThrottlingLedger` 条目：
-- `ledger_key`：规范元组 `(tenant_id, session_id, task_id, transition_key)`
-- `prior_state` / `requested_state`：强类型状态枚举与规范摘要
-- `transition_class`：§3.1 中五类之一
-- `reason_code`：确定性 `SCREAMING_SNAKE_CASE` 原因码
-- `attempt_count`（uint64）与 `consecutive_rejections`（uint32）
-- `window_start_utc`（RFC-3339）、`window_duration_ms`（uint64）、`next_eligible_utc`（RFC-3339 或 `null`）
-- `decision`：`ADMIT_FAST` | `ADMIT_SLOW` | `DROP_NOOP` | `THROTTLE_DEFER` | `REJECT_TERMINAL`
-- `backoff_layer`：`NONE` | `ONE_SHOT_RETIREMENT` | `REJECTION_BACKOFF` | `SLOW_PATH_BAND`
-- `retired_until_epoch`：`(permission_epoch, fence_epoch)` 元组或 `null`
-- `audit_provenance_ref`：不可变请求/链路关联 ID
-
+- `ledger_key`：规范元组 `(tenant_id, session_id, task_id, transition_key)`；`prior_state` / `requested_state`：强类型状态枚举与规范摘要
+- `transition_class`：§3.1 中五类之一；`reason_code`：确定性 `SCREAMING_SNAKE_CASE` 原因码
+- `attempt_count`（uint64）与 `consecutive_rejections`（uint32）；`window_start_utc`（RFC-3339）、`window_duration_ms`（uint64）、`next_eligible_utc`（RFC-3339 或 `null`）
+- `decision`：`ADMIT_FAST` | `ADMIT_SLOW` | `DROP_NOOP` | `THROTTLE_DEFER` | `REJECT_TERMINAL`；`backoff_layer`：`NONE` | `ONE_SHOT_RETIREMENT` | `REJECTION_BACKOFF` | `SLOW_PATH_BAND`
+- `retired_until_epoch`：`(permission_epoch, fence_epoch)` 元组或 `null`；`audit_provenance_ref`：不可变请求/链路关联 ID
 **确定性过期与重置规则：**
 - `rejection_backoff` 仅在一次经验证的 `ADMIT_FAST`/`ADMIT_SLOW` 成功后，或超过 `window_start_utc + expiry_ttl_ms` 无新拒绝时重置 `consecutive_rejections = 0`。
 - `slow_path_band` 计数器在 `window_start_utc + window_duration_ms` 边界确定性滚动。
 - `one_shot_retirement` **MUST NOT** 仅凭墙钟 TTL 过期；仅在权威纪元显式超过 `retired_until_epoch` 或经审计运维重置时清除。
-
----
-
-
 ## 4. 可证伪验证矩阵（`GATE-PF-01`、`GATE-PF-02`）
 > **执行状态（`Phase-A 纯文档`）：** `GATE-PF-01` 与 `GATE-PF-02` 的可执行测试在本 PR 中为 **`NOT RUN`**，仍为 `#3201` 闭合前的强制下游验收门禁。
 

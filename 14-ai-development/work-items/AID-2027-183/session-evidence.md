@@ -27,7 +27,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
@@ -41,15 +41,10 @@ document_metadata:
     canonical_conflict_resolution: null
     normative_status: Informative
 ---
-
 # Session Evidence — AID-2027-183 (PR #3387 / Issue #3201)
-
 ## Scope
 Independent 1-to-1 work-item backfill for PR #3387 (`Converge 4x3 preflight matrix & Stage-0 transition gate (#3201 Part A)`) covering:
-- `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`
-- `docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`
-- `docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`
-
+- `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`, `docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`, `docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`
 ## AI-visible output
 - Claimed independent work-item ID `AID-2027-183` via `scripts/ci/claim_work_item.py --id AID-2027-183 --pull-request 3387 --source-branch docs/issue-3201-preflight-stage0-gate`.
 - Generated `14-ai-development/work-items/AID-2027-183/manifest.yaml`, `14-ai-development/work-items/AID-2027-183/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-183/session-evidence.md` with zero edits to `14-ai-development/work-items/INDEX.md` or `crates/**`.
