@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-808
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3515
+  pull_request_number: 3688
+  source_branch: docs/issue-3515-sr21-02-delta-retention-snapshot-fallback-contract
+  created_at: "2026-12-10T15:35:36Z"
+  expires_at: "2026-12-24T15:35:36Z"
+  nonce: "f0d438b1550238c7d3c77801092bd075"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-808/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-808
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
