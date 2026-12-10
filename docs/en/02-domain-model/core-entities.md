@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-ENTITIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/core-entities.md)
-- Source revision: 96bb63fc04b08d459eec7d612af63e01004f1267
+- Source revision: e2a64196d246f65f44d09c44be62c7ff7206d14a
 - Chinese counterpart: [核心领域实体](../../zh-CN/02-domain-model/core-entities.md)
 - Status: DECIDED semantics unless explicitly marked otherwise
 - Owner: Memory Domain Model (MB-01)
@@ -89,7 +89,7 @@ Acceptance does not verify truth. Planned/predicted are not outcomes. Same idemp
 | scope_refs | ScopeRef[], required | Ownership/applicability boundary |
 | primary_environment_scope_id | OpaqueId, nullable | Explicit environment anchor where relevant |
 | current_version_id | OpaqueId, required after first commit | Current immutable version |
-| lifecycle_state | Enum, required | Candidate, Consolidated, Active, Superseded, Archived, Forgotten |
+| lifecycle_state | Enum, required | Candidate, Rejected, Consolidated, Active, Superseded, Archived, Forgotten |
 | created_at / updated_at | Instant, required | Canonical creation/current pointer update |
 | retention_class | String, required | Retention policy |
 | sensitivity | Enum, required | public-within-scope, internal, sensitive, restricted |
@@ -258,7 +258,7 @@ Scope-filter objects and references before disclosure. Evidence access may be st
 
 - **DECIDED:** Claim identity semantics are fixed: each Claim has a stable `ClaimRef`; each `ClaimRevision` is immutable and has its own `ClaimRevisionRef`; revisions belong to the same Claim exactly when they reference the same stable `ClaimRef`, and changes create new revisions without changing Claim identity across versions. The relationship between `ClaimRef` and `ClaimRevisionRef`, and the identity classification in DOMAIN-MODEL-001 §2.4, are DECIDED in alignment with Phase-1 Domain Model Freeze §7. **OPEN/CANDIDATE:** only the identifier-generation algorithm and ID encoding format remain open; that implementation choice MUST NOT change, weaken, or reopen the decided Claim identity semantics.
 - **OPEN:** ID strategy and timestamp precision.
-- **OPEN:** Exact extensible vocabulary registry.
+- **DECIDED (COG-20261209-02):** Two-tier SemVer relation vocabulary (`aimba.core.rel/*` Core Kernel + `ext.<org>.<pack>/*` Extension Registry) with immutable registry identity, pinned snapshot resolution, and Fail-Closed write rejection is frozen in `docs/en/02-domain-model/relationships-and-provenance.md` §2.1 and §11. **OPEN (implementation-layer only):** Registry backend storage and transport mechanics remain implementation choices and MUST NOT reopen the frozen domain vocabulary contract.
 - **CANDIDATE:** Typed references shaped as object_type + object_id + optional version_id.
 - **TO_VALIDATE:** Schema and provenance performance at high fan-out.
 

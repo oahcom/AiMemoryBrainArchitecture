@@ -5,7 +5,7 @@ document_metadata:
   role: "guide"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -62,7 +62,7 @@ document_metadata:
 
 ## Documents present in this directory
 
-All five documents below are **Draft / Candidate / Informative**. Their source blobs are pinned to the F Owner branch; bilingual EN/ZH-CN mirrors are present. Exact-version semantic review, F Owner acceptance, and watermark/scanned-through evidence remain pending.
+All five design documents carry `decision_status: Under-Review`, `normative_status: Normative`, `canonical_status: Non-Canonical`, and `verification_status: Unverified` in their front matter. Historical approval fields and source-blob pins are retained as provenance; they do not reinstate an Approved decision. Their source blobs are pinned to the F Owner branch; bilingual EN/ZH-CN mirrors are present. Exact-version semantic review, F Owner acceptance, and watermark/scanned-through evidence remain pending.
 
 | Document | Current disposition | Source evidence | Bilingual mirrors |
 |---|---|---|---|
