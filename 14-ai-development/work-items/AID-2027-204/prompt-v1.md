@@ -1,0 +1,5 @@
+Author zero-collision Pure-Arch companion contract for Issue #3446 (SEC15-01) targeting release/2026-12-10 in oahcom/AiMemoryBrainArchitecture:
+
+1. Add root contract `09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md` and 1:1 bilingual mirrors `docs/en/09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md` and `docs/zh-CN/09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md` (pinned to exact root blob SHA), strictly preserving invariants I-01..I-24 with zero crates/** edits.
+2. Claim fresh work item ID `AID-2027-204` on refs/heads/aid-claims/AID-2027-204 and commit `14-ai-development/work-items/AID-2027-204/manifest.yaml`, `14-ai-development/work-items/AID-2027-204/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-204/session-evidence.md` with UUIDv4 session identity.
+3. Bind pre-2026-12-01 Parent Umbrella `#1872` (LEGACY_UNDECLARED | N/A) and verify all local governance gates before opening the PR.
