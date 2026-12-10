@@ -58,9 +58,9 @@ AI-assisted Pure-Arch specification authoring, 1:1 EN/ZH bilingual mirror alignm
 
 ## Session identity
 
-implementing_ai_session: c_1235f532b961e8ac
+implementing_ai_session: NOT_AVAILABLE
 
-This session identifier is recorded verbatim with `session_reference_status: RECORDED`. Independent reviewer separation and Owner ratification are tracked separately via post-push PR review evidence.
+This session identifier is recorded verbatim with `session_reference_status: NOT_RECORDED` (original runtime handle `c_1235f532b961e8ac` is not a UUID/conv_/ses_ identifier). Independent reviewer separation and Owner ratification are tracked separately via post-push PR review evidence.
 
 ## Actual AI input
 
