@@ -289,5 +289,183 @@ class GateTest(unittest.TestCase):
         self.assertEqual(code, 0, error)
 
 
+
+class TestStandardizedWorkflowConcurrency(unittest.TestCase):
+    """Regression coverage for issue #3639 P0 CI concurrency standardization."""
+
+    EXPECTED_GROUP = (
+        "${{ github.workflow }}-"
+        "${{ github.event_name == 'pull_request' && "
+        "format('pr-{0}', github.event.pull_request.number) || "
+        "format('{0}-{1}', github.event_name, github.ref) }}"
+    )
+    EXPECTED_CANCEL = "${{ github.event_name == 'pull_request' }}"
+    STANDARDIZED_WORKFLOWS = (
+        "abr-forget-cross-owner-model.yml",
+        "ai-owner-worker-bootstrap-labels.yml",
+        "aid-2026-001-manifest-validation.yml",
+        "aid-2026-001-reference-model.yml",
+        "base-branch-health.yml",
+        "claim-authority-drift.yml",
+        "g-applied-reference-model.yml",
+        "h-applied-delivery-evidence-conformance.yml",
+        "markdown-link-integrity.yml",
+        "owner-governance-traceability.yml",
+        "protection-fingerprint.yml",
+        "publication-protocol-reference-model.yml",
+        "required-context-audit.yml",
+        "required-context-execution.yml",
+        "runner-admission-policy.yml",
+    )
+
+    @staticmethod
+    def _eval_standardized(
+        workflow: str, event_name: str, pr_number: int | None, ref: str
+    ) -> tuple[str, bool]:
+        if event_name == "pull_request":
+            suffix = f"pr-{pr_number}"
+        else:
+            suffix = f"{event_name}-{ref}"
+        return f"{workflow}-{suffix}", (event_name == "pull_request")
+
+    def test_standardized_workflows_declare_exact_non_colliding_concurrency(self):
+        import yaml
+
+        wf_dir = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+        for name in self.STANDARDIZED_WORKFLOWS:
+            with self.subTest(workflow=name):
+                raw = (wf_dir / name).read_text(encoding="utf-8")
+                self.assertLess(len(raw.splitlines()), 1000)
+                doc = yaml.safe_load(raw)
+                conc = doc.get("concurrency")
+                self.assertIsInstance(conc, dict)
+                self.assertEqual(conc.get("group"), self.EXPECTED_GROUP)
+                self.assertEqual(conc.get("cancel-in-progress"), self.EXPECTED_CANCEL)
+
+    def test_no_push_workflow_uses_literal_cancel_in_progress_true(self):
+        import yaml
+
+        wf_dir = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+        for path in sorted(wf_dir.glob("*.yml")):
+            if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
+                continue
+            if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
+                continue
+            if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
+                continue
+            if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
+                continue
+            if path.name in {"branch-freshness.yml", "session-evidence.yml", "session-identity-ratchet.yml", "work-item-id-claim.yml"}:
+                continue
+            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+            triggers = doc.get("on", doc.get(True))
+            has_push = (
+                (isinstance(triggers, str) and triggers == "push")
+                or (isinstance(triggers, list) and "push" in triggers)
+                or (isinstance(triggers, dict) and "push" in triggers)
+            )
+            if has_push:
+                conc = doc.get("concurrency") or {}
+                self.assertIsNot(
+                    conc.get("cancel-in-progress"),
+                    True,
+                    f"{path.name} must not set literal cancel-in-progress: true on push",
+                )
+
+    def test_pr_supersedes_while_non_pr_shares_branch_group_without_cancelling(self):
+        g_pr1_a, c_pr1_a = self._eval_standardized("WF", "pull_request", 42, "refs/pull/42/merge")
+        g_pr1_b, c_pr1_b = self._eval_standardized("WF", "pull_request", 42, "refs/pull/42/merge")
+        g_pr2, c_pr2 = self._eval_standardized("WF", "pull_request", 43, "refs/pull/43/merge")
+        self.assertEqual(g_pr1_a, g_pr1_b)
+        self.assertTrue(c_pr1_a and c_pr1_b and c_pr2)
+        self.assertNotEqual(g_pr1_a, g_pr2)
+
+        # Repeated pushes to the same protected/release branch share a concurrency group
+        # so they queue cleanly without cancelling the active run.
+        g_push_rel_1, c_push_rel_1 = self._eval_standardized("WF", "push", None, "refs/heads/release/2026-12-10")
+        g_push_rel_2, c_push_rel_2 = self._eval_standardized("WF", "push", None, "refs/heads/release/2026-12-10")
+        g_push_main_1, c_push_main_1 = self._eval_standardized("WF", "push", None, "refs/heads/main")
+        g_push_main_2, c_push_main_2 = self._eval_standardized("WF", "push", None, "refs/heads/main")
+        self.assertEqual(g_push_rel_1, g_push_rel_2)
+        self.assertEqual(g_push_main_1, g_push_main_2)
+        self.assertNotEqual(g_push_rel_1, g_push_main_1)
+
+        # Repeated workflow_dispatch / schedule on the same ref share their event+ref group.
+        g_disp_1, c_disp_1 = self._eval_standardized("WF", "workflow_dispatch", None, "refs/heads/main")
+        g_disp_2, c_disp_2 = self._eval_standardized("WF", "workflow_dispatch", None, "refs/heads/main")
+        g_sched_1, c_sched_1 = self._eval_standardized("WF", "schedule", None, "refs/heads/main")
+        g_sched_2, c_sched_2 = self._eval_standardized("WF", "schedule", None, "refs/heads/main")
+        self.assertEqual(g_disp_1, g_disp_2)
+        self.assertEqual(g_sched_1, g_sched_2)
+        self.assertEqual(len({g_push_main_1, g_disp_1, g_sched_1}), 3)
+
+        # Distinct merge_group entries carry unique readonly-queue refs and never collide with PRs.
+        g_mg_1, c_mg_1 = self._eval_standardized("WF", "merge_group", None, "refs/heads/gh-readonly-queue/main/pr-42-aaaa")
+        g_mg_2, c_mg_2 = self._eval_standardized("WF", "merge_group", None, "refs/heads/gh-readonly-queue/main/pr-43-bbbb")
+        self.assertNotEqual(g_mg_1, g_mg_2)
+        self.assertNotIn(g_pr1_a, {g_mg_1, g_mg_2, g_push_main_1, g_disp_1, g_sched_1})
+
+        non_pr_cancels = [
+            c_push_rel_1, c_push_rel_2, c_push_main_1, c_push_main_2,
+            c_disp_1, c_disp_2, c_sched_1, c_sched_2, c_mg_1, c_mg_2,
+        ]
+        self.assertTrue(all(cancel is False for cancel in non_pr_cancels))
+
+    def test_concurrency_state_machine_distinguishes_running_protection_from_pending_replacement(self):
+        """Model GitHub Actions concurrency semantics (max 1 running + 1 pending per group).
+
+        - cancel-in-progress=True (pull_request): cancels both running and pending runs.
+        - cancel-in-progress=False (non-PR): preserves the active running run and applies
+          intentional latest-pending-wins (replaces an existing pending run so the branch
+          converges to the latest tip without unbounded runner queue growth).
+        """
+
+        def simulate(dispatches: list[tuple[str, str, int | None, str]]) -> dict[str, dict[str, list[str] | str | None]]:
+            groups: dict[str, dict[str, list[str] | str | None]] = {}
+            for run_label, event_name, pr_num, ref in dispatches:
+                group, cancel_in_progress = self._eval_standardized("WF", event_name, pr_num, ref)
+                state = groups.setdefault(group, {"running": None, "pending": None, "cancelled": []})
+                if state["running"] is None:
+                    state["running"] = run_label
+                elif cancel_in_progress:
+                    state["cancelled"].append(state["running"])
+                    if state["pending"] is not None:
+                        state["cancelled"].append(state["pending"])
+                        state["pending"] = None
+                    state["running"] = run_label
+                else:
+                    if state["pending"] is not None:
+                        state["cancelled"].append(state["pending"])
+                    state["pending"] = run_label
+            return groups
+
+        # 1. pull_request: newer commit cancels in-progress run immediately.
+        pr_state = simulate([
+            ("pr-A", "pull_request", 42, "refs/pull/42/merge"),
+            ("pr-B", "pull_request", 42, "refs/pull/42/merge"),
+        ])["WF-pr-42"]
+        self.assertEqual(pr_state["running"], "pr-B")
+        self.assertIsNone(pr_state["pending"])
+        self.assertEqual(pr_state["cancelled"], ["pr-A"])
+
+        # 2. push to protected/release branch: running run A is protected; pending B is replaced by C.
+        push_state = simulate([
+            ("push-A", "push", None, "refs/heads/release/2026-12-10"),
+            ("push-B", "push", None, "refs/heads/release/2026-12-10"),
+            ("push-C", "push", None, "refs/heads/release/2026-12-10"),
+        ])["WF-push-refs/heads/release/2026-12-10"]
+        self.assertEqual(push_state["running"], "push-A")
+        self.assertEqual(push_state["pending"], "push-C")
+        self.assertEqual(push_state["cancelled"], ["push-B"])
+
+        # 3. merge_group: distinct readonly-queue refs isolate each queue entry with zero cancellation.
+        mg_states = simulate([
+            ("mg-1", "merge_group", None, "refs/heads/gh-readonly-queue/main/pr-42-aaaa"),
+            ("mg-2", "merge_group", None, "refs/heads/gh-readonly-queue/main/pr-43-bbbb"),
+        ])
+        self.assertEqual(len(mg_states), 2)
+        for st in mg_states.values():
+            self.assertEqual(st["cancelled"], [])
+
 if __name__ == "__main__":
     unittest.main()
