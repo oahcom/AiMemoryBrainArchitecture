@@ -41,7 +41,7 @@ document_metadata:
       - agent-integration
       - memory-runtime
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     en: "docs/en/13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md"
@@ -52,7 +52,7 @@ document_metadata:
 
 - Decision ID: ADR-3091-LAYER-TOPOLOGY-001
 - Related issue: #3091
-- Status: Proposed normative target; Path A is the target selected by this ADR, with Owner ratification and coordinated governance update pending (Under-Review). This ADR becomes binding only when approved; until then the executable layer map and validator remain authoritative.
+- Status: Proposed normative target; Path A is the target selected by this ADR, with Owner ratification and coordinated governance update pending (Under-Review). This ADR becomes binding only when approved; until then the executable layer map and validator remain authoritative. This ADR is classified `Informative` while Under-Review and carries no binding force; ratification would promote it to `Normative`.
 - Decision: Select Path A (assign `agent-integration` to `L4` alongside `memory-runtime` while preserving the V3 target dependency); reject Path B.
 
 ## 1. Problem statement and authority precedence

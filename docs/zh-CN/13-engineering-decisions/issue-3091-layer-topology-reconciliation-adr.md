@@ -37,7 +37,7 @@ document_metadata:
       - agent-integration
       - memory-runtime
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md"
     en: "docs/en/13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md"
@@ -45,13 +45,13 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
-- Source revision: 0965191ca89485069f8794b2162edee43288a139
+- Source revision: 2853a2f8be4cd6fb94cad0b99d439036a351159e
 
 # ADR-3091 — 逻辑分层拓扑收敛（`agent-integration` 与 `memory-runtime`）
 
 - 决策 ID：ADR-3091-LAYER-TOPOLOGY-001
 - 关联 Issue：#3091
-- 状态：拟议规范目标；Path A 为本 ADR 选定的目标，待 Owner 批准及协同治理变更落地（Under-Review）。本 ADR 仅在获批后具有约束力；在此之前，可执行分层映射与校验器保持权威。
+- 状态：拟议规范目标；Path A 为本 ADR 选定的目标，待 Owner 批准及协同治理变更落地（Under-Review）。本 ADR 仅在获批后具有约束力；在此之前，可执行分层映射与校验器保持权威。本 ADR 在 Under-Review 期间分类为 `Informative`，不具有约束力；获批后将晋升为 `Normative`。
 - 决策结论：选定 Path A（将 `agent-integration` 归入 `L4` 与 `memory-runtime` 同层并保留 V3 目标依赖）；否决 Path B。
 
 ## 1. 问题陈述与权威优先级
