@@ -1,8 +1,8 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
-  domain: protocol
-  role: design-specification
+  domain: "protocol"
+  role: "design-specification"
   lifecycle:
     approval:
       decision_status: "Draft"
@@ -10,14 +10,15 @@ document_metadata:
       decision_date: null
       approved_version: null
       approval_scope:
-        type: Full-document
+        type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference: []
+      revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Candidate only; implementation, production durability, multi-replica linearizability and cross-owner acceptance are not claimed."
-    usage_status: Active
+      last_verification_note: "Owner ruling #3324 defines an explicit normative subset; production implementation, durability, multi-replica linearizability and cross-owner acceptance are not claimed."
+    usage_status: "Active"
     modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
@@ -28,38 +29,39 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: "Non-Canonical"
     canonical_scope: "H BMCP idempotency namespace, request deduplication, durable receipt, linearization and replay boundary"
     canonical_scope_id: "protocol/h-idempotency-replay-boundary"
     canonical_scope_keywords:
-      - bmcp
-      - idempotency
-      - namespace
-      - replay
-      - durable-receipt
-      - linearization
-      - unknown
-      - attempt-identity
-    canonical_conflict_status: None
+      - "bmcp"
+      - "idempotency"
+      - "namespace"
+      - "replay"
+      - "durable-receipt"
+      - "linearization"
+      - "unknown"
+      - "attempt-identity"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    en: null
     zh-CN: "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
 ---
 
 # H Idempotency Namespace and Replay Boundary Contract
 
 - Contract ID: H-IDEMPOTENCY-REPLAY-001; version 0.1.0.
-- Status: **Draft / Candidate / Informative**; not approved, not normative, not a wire/schema freeze.
+- Status: **Draft (full-document approval pending); normative subset under Owner ruling #3324; implementation and conformance unverified; not a wire/schema freeze.**
 - Work item: AID-2026-099 (PROVISIONAL).
 - H owns BMCP request identity, transport attempts, protocol receipts and replay disclosure. H does not own C provider outcome truth, G Applied, D ForgetFence, I authorization policy or Storage physical atomicity.
 
 ## 1. Reading rules and vocabulary
 
-This is a candidate proposal, not evidence of implementation. MUST/MUST NOT below are proposed contract requirements, not currently approved normative rules. DOCUMENTED_ONLY checkpoints test whether this text defines a rule. EVIDENCE_REQUIRED checkpoints require exact-version implementation, storage, conformance or Owner evidence; prose alone cannot pass.
+This document remains Draft for full-document approval and is not evidence of implementation. The normative subset expressly identified by Owner ruling #3324 in §12 is normative; MUST/MUST NOT statements outside that subset remain candidate requirements. DOCUMENTED_ONLY checkpoints test whether this text defines a rule. EVIDENCE_REQUIRED checkpoints require exact-version implementation, storage, conformance or Owner evidence; prose alone cannot pass.
 
-The additional namespace and replay requirements introduced in this revision are **new normative design constraints defined by this document**. They are not represented as previously approved BMCP 1.2.17 requirements, are not evidence of a 1.2.17 schema or wire-format change, and do not acquire approval merely by appearing in this candidate. They require the applicable H/I and cross-Owner review and approval before being treated as an accepted implementation contract.
+The namespace and replay requirements expressly included in the normative subset in §12 are **new normative design constraints for Issue #3324**. They are not represented as previously approved BMCP 1.2.17 requirements, do not change the historical 1.2.17 schema or wire-format baseline, and do not establish implementation. Full-document approval remains pending; production implementation and adoption still require the applicable H/I and cross-Owner conformance evidence and approval.
 
 - **Logical operation:** one semantic intent, stable across transport retries.
 - **Idempotency key:** caller-generated stable token naming that operation within an explicit authority/tenant/principal/tool/operation namespace.
@@ -96,7 +98,7 @@ Read from main at **d5107f68a7f1b61f5f2f7352fadf828aae06cf1c**:
 
 ### 3.1 Normative lookup identity
 
-The complete and exclusive lookup identity is HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major). The deterministic, injective authority/principal-to-owner and tool/scope-to-namespace mappings, isolation invariants, and rejection rules are defined normatively in §3.4. No legacy five-field or eight-field tuple is an alternate identity.
+The complete and exclusive lookup identity is HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major). The deterministic, injective authority/principal-to-owner and tool/scope-to-namespace mappings, isolation invariants, and rejection rules are defined normatively in §3.5. No legacy five-field or eight-field tuple is an alternate identity.
 
 ### 3.2 Canonicalization and deterministic tuple encoding
 
@@ -145,7 +147,7 @@ The first accepted request binds the full namespace tuple to one immutable reque
 The authoritative H ledger MUST compare the request digest only after confirming exact full-tuple equality. A digest mismatch under the same complete tuple is a Conflict as defined in §7. A matching digest under a different tuple is not a Duplicate and MUST NOT cause cross-namespace receipt disclosure.
 
 
-### 3.4 Normative six-field identity and deterministic isolation mapping (Owner ruling #3324)
+### 3.5 Normative six-field identity and deterministic isolation mapping (Owner ruling #3324)
 
 The sole normative H lookup primary key is:
 
@@ -168,7 +170,7 @@ Isolation invariants: (1) different tenant_id values MUST never collide; (2) dif
 
 The protocol-domain discriminator is fixed by the BMCP contract family, and key-profile is a validation profile, not an additional tuple dimension. Neither may be used to reintroduce a competing tuple. The canonical tuple encoding MUST be versioned, length-delimited, and unambiguous; concatenation with ambiguous delimiters is forbidden.
 
-### 3.5 Key, conflict, tombstone and receipt-signature profile
+### 3.6 Key, conflict, tombstone and receipt-signature profile
 
 The H key MUST be UUIDv7/UUIDv4 (RFC 9562) or unpadded URL-safe Base64 with ASCII length 22–128 and at least 128 bits of CSPRNG entropy. Same six-tuple and same request_digest_sha256 resolves to the original receipt; same six-tuple and different digest MUST return IDEMPOTENCY_PAYLOAD_CONFLICT (HTTP 422 or equivalent BMCP error) without modifying the original receipt. A different six-tuple is isolated, not a conflict against the other tuple.
 
@@ -303,7 +305,7 @@ All checks fail closed: either False/denied means no protected disclosure; eithe
 
 This proposal does not define Storage schema, database transaction, WAL/fsync profile, COC same-GID protocol, VisibilityPointer or PublicationReceipt; these belong to Storage/AID-2026-098. It does not define CSubmitOutcome or G Applied semantics, D namespace canonicalization/Fence generation, I policy, crypto/key/hash/canonical JSON/entropy profiles, or a fixed dedupe TTL. It does not claim production multi-replica linearizability, durable replay, crash recovery or runtime conformance.
 
-The namespace encoding, principal/tool namespace dimensions, admission-relative replay horizon, permanent non-reuse index and expired-key rejection defined in this revision are new design constraints of this candidate document. They do not modify or claim approval of the BMCP 1.2.17 wire/schema baseline. Adoption requires the applicable H/I and cross-Owner review and approval.
+**Owner ruling #3324 — normative subset.** Sections 3.5–3.6 define the sole six-field H identity, deterministic isolation mapping, key syntax/entropy floor, PG1-04 receipt signing, immutable tombstone, and same-key/different-digest conflict semantics; these requirements are normative and supersede prior tuple/profile alternatives. The NFC and case-sensitive component rules plus tagged, length-delimited encoding in §3.2, and the admission-relative replay horizon, permanent non-evictable identity-occupancy index, tombstone compaction order, expired-identity rejection, and fail-closed undefined-horizon behavior in §4, are also normative for this Issue. Remaining EVIDENCE_REQUIRED checkpoints concern production implementation and cross-owner conformance only; this document does not claim a production signer, I issuer-status enforcement, D currentness enforcement, Storage retention/compaction, or completed cross-owner acceptance. These are new #3324 architecture requirements, not a claim that they were already part of the prior BMCP 1.2.17 baseline.
 
 Open decisions: production conformance evidence for the PG1-04 key/receipt profile; exact AID-2026-098 Storage pin and retention mapping; H Attempt ID ↔ C/G DeliveryAttempt mapping; C/G/H acceptance of digest/final-boundary join; D/I replay callback evidence; Owner acceptance of H admission linearization; permanent-index schema, exact-match lookup, atomic compaction, non-eviction, capacity/backpressure and backup/restore behavior; evidence that the permanent non-reuse invariant is enforced across replicas and recovery; implementation evidence for the length-delimited canonical namespace encoding and replay-horizon enforcement.
 
@@ -313,7 +315,7 @@ PASS/FAIL must be recorded against exact document version and evidence. DOCUMENT
 
 | ID | PASS iff | FAIL iff | Evidence |
 |---|---|---|---|
-| HIR-01 | Complete tuple contains protocol domain, authority, tenant/scope, principal, tool, operation kind, key profile and opaque key; all required components are present and authoritative | Bare key, missing dimension, ambiguous identity or unverified component | DOCUMENTED_ONLY |
+| HIR-01 | The sole lookup identity is the exact six-field `HIdempotencyIdentity` in §3.1; authenticated tenant, authority/principal, tool/scope and operation-registry inputs are authoritatively mapped into its six fields before lookup; protocol discriminator and key profile remain encoding/validation metadata, not extra tuple fields | Bare-key lookup, an alternate five/eight-field tuple, missing or ambiguous mapping, or an unverified component | DOCUMENTED_ONLY |
 | HIR-02 | Producer generates one key per logical operation and retains it across retries | Timeout/reconnect rotates key | DOCUMENTED_ONLY |
 | HIR-03 | Principal and tool are explicit namespace dimensions; Session and Attempt remain outside the namespace; Attempt is independent per transport execution | Principal/tool omitted, or Session/Attempt splits one logical operation | DOCUMENTED_ONLY |
 | HIR-04 | Canonical NFC, case-sensitive component rules and versioned tagged length-delimited encoding prevent ambiguous concatenation; tenant and authority isolation is enforced | Ambiguous concatenation, silent normalization, cross-scope alias or cross-authority lookup | DOCUMENTED_ONLY |
@@ -334,6 +336,4 @@ PASS/FAIL must be recorded against exact document version and evidence. DOCUMENT
 
 ## 12. Current disposition
 
-**Owner ruling #3324 — normative subset.** The six-field H identity, deterministic isolation mapping, key syntax/entropy floor, PG1-04 receipt signing, immutable tombstone and same-key/different-digest conflict semantics in §§3.6–3.7 are normative and supersede prior tuple/profile alternatives. Remaining EVIDENCE_REQUIRED checkpoints concern production implementation and cross-Owner conformance only; this document does not claim a production signer, I issuer-status enforcement, D currentness enforcement, Storage retention/compaction, or completed cross-Owner acceptance.
-
-Owner ruling #3324 makes the namespace composition, canonical length-delimited encoding, principal/tool identity dimensions, admission-relative replay horizon, permanent non-reuse index, expired-identity rejection and fail-closed undefined-horizon behavior normative for this Issue. This is a new #3324 architecture contract, not a claim that these changes were already part of the prior BMCP 1.2.17 baseline.
+**Owner ruling #3324 — normative subset.** Sections 3.5–3.6 define the sole six-field H identity, deterministic isolation mapping, key syntax/entropy floor, PG1-04 receipt signing, immutable tombstone, and same-key/different-digest conflict semantics; these requirements are normative and supersede prior tuple/profile alternatives. The NFC and case-sensitive component rules plus tagged, length-delimited encoding in §3.2, and the admission-relative replay horizon, permanent non-evictable identity-occupancy index, tombstone compaction order, expired-identity rejection, and fail-closed undefined-horizon behavior in §4, are also normative for this Issue. Remaining EVIDENCE_REQUIRED checkpoints concern production implementation and cross-owner conformance only; this document does not claim a production signer, I issuer-status enforcement, D currentness enforcement, Storage retention/compaction, or completed cross-owner acceptance. These are new #3324 architecture requirements, not a claim that they were already part of the prior BMCP 1.2.17 baseline.

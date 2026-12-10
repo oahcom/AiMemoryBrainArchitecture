@@ -1,8 +1,8 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
-  domain: protocol
-  role: design-specification
+  domain: "protocol"
+  role: "design-specification"
   lifecycle:
     approval:
       decision_status: "Draft"
@@ -10,14 +10,15 @@ document_metadata:
       decision_date: null
       approved_version: null
       approval_scope:
-        type: Full-document
+        type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference: []
+      revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Candidate only; implementation, production durability, multi-replica linearizability and cross-owner acceptance are not claimed."
-    usage_status: Active
+      last_verification_note: "Owner ruling #3324 defines an explicit normative subset; production implementation, durability, multi-replica linearizability and cross-owner acceptance are not claimed."
+    usage_status: "Active"
     modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
@@ -28,38 +29,39 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: "Non-Canonical"
     canonical_scope: "H BMCP 幂等命名空间、请求去重、持久回执、线性化与重放边界"
     canonical_scope_id: "protocol/h-idempotency-replay-boundary"
     canonical_scope_keywords:
-      - bmcp
-      - idempotency
-      - namespace
-      - replay
-      - durable-receipt
-      - linearization
-      - unknown
-      - attempt-identity
-    canonical_conflict_status: None
+      - "bmcp"
+      - "idempotency"
+      - "namespace"
+      - "replay"
+      - "durable-receipt"
+      - "linearization"
+      - "unknown"
+      - "attempt-identity"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     en: "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    zh-CN: null
 ---
 
 # H 幂等命名空间与重放边界合同
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
-- 状态：**Draft / Candidate / Informative**；未批准、非规范性、非线缆/Schema 冻结。
+- 状态：**Draft（全文审批待完成）；Owner 裁决 #3324 明确的规范子集为规范要求；实现与符合性未验证；非线缆/Schema 冻结。**
 - 工作项：AID-2026-099（PROVISIONAL）。
 - H 拥有 BMCP 请求身份、传输 Attempt、协议回执与重放披露。H 不拥有 C Provider Outcome 真值、G Applied、D ForgetFence、I 授权策略或 Storage 物理原子性。
 
 ## 1. 阅读规则与术语
 
-本文是候选提案，不是实现证据。下文 MUST/MUST NOT 是拟议合同要求，不代表当前已批准规范。DOCUMENTED_ONLY 检查文本是否定义规则；EVIDENCE_REQUIRED 必须提供精确版本实现、存储、符合性或 Owner 证据，不能仅凭文字通过。
+本文全文审批状态仍为 Draft，且不构成实现证据。第 12 节由 Owner 裁决 #3324 明确列出的规范子集属于规范要求；该子集以外的 MUST/MUST NOT 表述仍属候选要求。DOCUMENTED_ONLY 检查文本是否定义规则；EVIDENCE_REQUIRED 必须提供精确版本实现、存储、符合性或 Owner 证据，不能仅凭文字通过。
 
-本次修订新增的命名空间与重放要求是**由本文定义的新规范性设计约束**。不得将其表述为此前已经批准的 BMCP 1.2.17 要求，也不得将其视为 1.2.17 Schema 或线缆格式变更的证据。它们必须经过适用的 H/I 及跨 Owner 审查和批准，才能作为已接受的实现合同。
+第 12 节明确纳入规范子集的命名空间与重放要求，是**Issue #3324 的新增规范性设计约束**。不得将其表述为此前已经批准的 BMCP 1.2.17 要求；它们不改变历史 1.2.17 Schema 或线缆格式基线，也不构成实现完成证明。全文审批仍待完成；生产实现与采用仍须具备适用的 H/I 及跨 Owner 符合性证据并获得批准。
 
 - **逻辑操作（Logical operation）：** 一次语义意图，在传输重试中保持稳定。
 - **幂等键（Idempotency key）：** 调用方生成的稳定 Token，在明确的 authority/tenant/principal/tool/operation 命名空间内标识该逻辑操作。
@@ -96,7 +98,7 @@ document_metadata:
 
 ### 3.1 规范查找身份
 
-完整且唯一的查找身份为 HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)。authority/principal 到 owner 及 tool/scope 到 namespace 的确定性单射映射、隔离不变量与拒绝规则由 §3.4 规范定义。旧五字段或八字段元组均不得作为替代身份。
+完整且唯一的查找身份为 HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)。authority/principal 到 owner 及 tool/scope 到 namespace 的确定性单射映射、隔离不变量与拒绝规则由 §3.5 规范定义。旧五字段或八字段元组均不得作为替代身份。
 
 ### 3.2 规范化与确定性元组编码
 
@@ -138,14 +140,14 @@ document_metadata:
 
 **跨 tenant/scope 和跨 authority 隔离是硬性不变量。** 相同裸 Key、request digest、operation kind、principal 或 tool 均不能建立不同 `tenant_ref` 或 `authority_ref` 之间的身份关系。隔离判定在元组构造时进行，并且在权威 ledger 查找时再次执行；其位置必须早于 Duplicate 分类、回执检索、重放披露或任何操作副作用。`tenant_ref` 或 `authority_ref` 任一不匹配，都意味着不同命名空间，MUST NOT 被视为另一命名空间的 Duplicate、Conflict，也不得被当作检查另一命名空间回执的许可。Scope 别名必须先由责任 authority 解析为相同的规范 tenant/scope 身份；未经证明的别名不具有等价性。
 
-### 3.3 Request digest 绑定
+### 3.4 Request digest 绑定
 
 首次接受将完整 namespace 元组绑定到一个不可变 request digest 和精确 final request boundary。Digest 算法、规范序列化、volatile transport 字段处理和 profile 协商由适用 C/H 合同拥有，必须一致 pin；本文不创建竞争的 digest profile。重试必须复现相同语义 digest。语义 payload 变化必须创建新逻辑操作和新 Key。
 
 权威 H ledger MUST 在确认完整元组精确相等之后才比较 request digest。同一完整元组下 digest 不匹配属于 §7 定义的 Conflict。不同元组下 digest 匹配不构成 Duplicate，也 MUST NOT 导致跨命名空间回执披露。
 
 
-### 3.4 Owner 裁决：规范六字段身份与确定性隔离映射
+### 3.5 Owner 裁决：规范六字段身份与确定性隔离映射
 
 H 层唯一规范查找主键为：
 
@@ -168,7 +170,7 @@ HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempote
 
 protocol-domain discriminator 由 BMCP 契约族固定，key-profile 是校验配置而非额外元组维度。二者均不得用于重新引入竞争元组。规范元组编码必须版本化、长度分隔且无歧义；禁止使用存在歧义的分隔符拼接。
 
-### 3.5 Key、冲突、墓碑与收据签名配置
+### 3.6 Key、冲突、墓碑与收据签名配置
 
 H key 必须采用 UUIDv7/UUIDv4（RFC 9562），或 ASCII 长度 22–128 且至少具有 128 位 CSPRNG 熵的无填充 URL-safe Base64。六元组相同且 request_digest_sha256 相同，必须解析到原收据；六元组相同但 digest 不同，必须返回 IDEMPOTENCY_PAYLOAD_CONFLICT（HTTP 422 或等价 BMCP 错误），不得修改原收据。六元组不同属于隔离的独立身份，不得与另一元组发生冲突比较。
 
@@ -301,7 +303,7 @@ Conflict 判定在权威 H ledger 执行，必须先完成规范命名空间构�
 
 本文不定义 Storage schema、数据库事务、WAL/fsync profile、COC same-GID 协议、VisibilityPointer 或 PublicationReceipt；这些属于 Storage/AID-2026-098。本文不定义 CSubmitOutcome 或 G Applied 语义、D namespace canonicalization/Fence generation、I policy、密码 Key/签名/hash/canonical JSON/entropy profile，也不设固定去重 TTL。不声称生产多副本线性化、持久重放、崩溃恢复或 runtime conformance。
 
-本次修订定义的命名空间编码、principal/tool 命名空间维度、admission-relative 重放期限、永久不可复用索引及过期 Key 拒绝规则，均是本文提出的新设计约束。它们不修改也不声称已获批准的 BMCP 1.2.17 线缆/Schema 基线。采用这些约束需要适用的 H/I 和跨 Owner 审查及批准。
+命名空间编码、principal/tool 命名空间维度、admission-relative 重放期限、永久不可复用索引及过期 Key 拒绝规则，是 Owner 裁决 #3324 为本 Issue 确立的规范性架构约束。它们不修改，也不声称这些要求此前已属于 BMCP 1.2.17 线缆/Schema 基线。全文审批、生产实现及跨 Owner 符合性仍待完成；本文不声称其中任何一项已经完成。
 
 未决事项：H/I 接受 Key/receipt profile；AID-2026-098 精确 Storage pin 和保留映射；H Attempt ID ↔ C/G DeliveryAttempt 映射；C/G/H 接受 digest/final-boundary join；D/I replay callback 证据；Owner 接受 H admission 线性化；永久索引 Schema、精确匹配查找、原子压缩、不可驱逐、容量/背压和备份/恢复行为；永久不可复用不变量跨副本与恢复持续成立的证据；接受新的命名空间编码及重放期限约束。
 
@@ -311,7 +313,7 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 | ID | PASS 条件 | FAIL 条件 | 证据 |
 |---|---|---|---|
-| HIR-01 | 完整元组包含 protocol domain、authority、tenant/scope、principal、tool、operation kind、key profile 和 opaque key；所有必填组成部分均存在且具有权威来源 | 仅裸 Key、维度缺失、身份有歧义或组成部分未经验证 | DOCUMENTED_ONLY |
+| HIR-01 | 唯一查找身份是 §3.1 定义的精确六字段 `HIdempotencyIdentity`；已认证 tenant、authority/principal、tool/scope 与 operation registry 输入必须在查找前由权威映射到六个字段；protocol discriminator 与 key profile 属于编码/校验元数据，不是额外元组字段 | 仅按裸 Key 查找、使用其他五/八字段元组、映射缺失或歧义，或组成部分未经验证 | DOCUMENTED_ONLY |
 | HIR-02 | Producer 每个逻辑操作生成一个 Key，并在重试中保留 | timeout/reconnect 轮换 Key | DOCUMENTED_ONLY |
 | HIR-03 | Principal 和 tool 是明确的命名空间维度；Session 和 Attempt 不属于命名空间；每次传输执行拥有独立 Attempt | principal/tool 缺失，或 Session/Attempt 将同一逻辑操作拆分 | DOCUMENTED_ONLY |
 | HIR-04 | NFC、大小写敏感的组成部分规则以及带版本、tag 和长度分隔的编码防止拼接歧义；tenant 和 authority 隔离得到执行 | 有歧义拼接、静默规范化、跨 scope 别名或跨 authority 查找 | DOCUMENTED_ONLY |
@@ -332,6 +334,4 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 ## 12. 当前处置
 
-**Owner 裁决 #3324——规范子集。** §§3.4–3.5 的 H 六字段身份、确定性隔离映射、Key 语法/熵下限、PG1-04 收据签名、不可变墓碑及同 Key 不同 digest 冲突语义现为规范要求，并取代此前所有竞争元组/签名配置。剩余 EVIDENCE_REQUIRED 检查点仅涉及生产实现与跨 Owner 符合性；本文不声称生产 signer、I issuer 状态执行、D currentness 执行、Storage 保留/压缩或跨 Owner 接受已完成。
-
-Owner 裁决 #3324 将命名空间组成、规范长度分隔编码、principal/tool 身份维度、admission-relative 重放期限、永久不可复用索引、过期身份拒绝及未定义期限时 fail-closed 行为确立为本 Issue 的规范要求。这是新的 #3324 架构契约，不表示这些变更此前已属于 BMCP 1.2.17 基线。
+**Owner 裁决 #3324——规范子集。** 第 3.5–3.6 节定义 H 唯一六字段身份、确定性隔离映射、Key 语法/熵下限、PG1-04 收据签名、不可变墓碑及同 Key 不同 digest 冲突语义；这些要求属于规范要求，并取代此前所有竞争元组/签名配置。第 3.2 节的 NFC 与大小写敏感组成部分规则、带标签长度分隔编码，以及第 4 节的 admission-relative 重放期限、永久不可驱逐身份占用索引、墓碑压缩顺序、过期身份拒绝和未定义期限时 fail-closed 行为，也属于本 Issue 的规范要求。剩余 EVIDENCE_REQUIRED 检查点仅涉及生产实现与跨 Owner 符合性；本文不声称生产 signer、I issuer 状态执行、D currentness 执行、Storage 保留/压缩或跨 Owner 接受已完成。这些是 #3324 新增的架构要求，不表示它们此前已属于 BMCP 1.2.17 基线。
