@@ -5,24 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-02"
-      approved_version:
-        scheme: content-hash
-        value: "4d0530c2957aa04ede121c6fdaac934aa51913c549a5669104fb7ef6bedd480f"
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference:
-        - "14-ai-development/work-items/AID-2026-905/session-evidence.md"
+      evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Current-version verification has not been completed. The 2026-12-06 PR #2855 checks include operator-reported local results, an incomplete claim check, and failing CI gates. These results do not establish independent verification of this roadmap version. No implementation or production verification is claimed."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
