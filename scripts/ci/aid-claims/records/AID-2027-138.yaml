@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-138
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3340
+  pull_request_number: null
+  source_branch: feat/issue-3340-eventstore-upcasting-outbox-sqlite
+  created_at: "2026-12-10T06:47:28Z"
+  expires_at: "2026-12-24T06:47:28Z"
+  nonce: "f397a2ee5f2fa4cabf9e6e9aab323d11"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-138/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-138
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
