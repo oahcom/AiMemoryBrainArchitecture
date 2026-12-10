@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records 1-to-1 Work Item registration (AID-2027-522) for PR #3351 (Refs #3119); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Modified
