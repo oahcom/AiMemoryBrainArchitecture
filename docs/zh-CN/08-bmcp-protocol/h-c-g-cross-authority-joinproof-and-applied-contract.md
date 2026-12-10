@@ -130,16 +130,16 @@ document_metadata:
 
 ### 4.2 `SAME_DIGEST_REPLAY × SIDE_EFFECT_UNKNOWN` 安全互锁真值表
 
-严格对齐 `PG2-01`（`C-DEC-003`）：当先序尝试被归类为 `SIDE_EFFECT_UNKNOWN` 时，严禁（MUST NOT）经由 `SAME_DIGEST_REPLAY` 盲目重新触发外部副作用：
+严格对齐 `PG2-01`（`C-DEC-003`）：当先序尝试被归类为 `SIDE_EFFECT_UNKNOWN` 时，严格禁止经由 `SAME_DIGEST_REPLAY` 盲目重新触发外部副作用：
 
 | 预留账本状态 | 先序 `SideEffectStatus` | C 账本解析结果 | I/D 双回调门禁 | 强制处置动作 |
 |---|---|---|---|---|
 | `COMMITTED_TERMINAL` | 任意 | `FOUND_IMMUTABLE` | 双 `True` | 返回原已提交结果引用（`SAME_DIGEST_REPLAY`） |
 | `COMMITTED_TERMINAL` | 任意 | `FOUND_IMMUTABLE` | 任一 `False` 或 `Unknown` | Fail-Closed；禁止披露原结果（`I-10`、`I-11`） |
-| `RESERVED_IN_FLIGHT` | `SIDE_EFFECT_UNKNOWN` | `FOUND_IMMUTABLE` | 双 `True` | 直接收敛至 `COMMITTED_TERMINAL`；严禁重新执行 |
+| `RESERVED_IN_FLIGHT` | `SIDE_EFFECT_UNKNOWN` | `FOUND_IMMUTABLE` | 双 `True` | 直接收敛至 `COMMITTED_TERMINAL`；严禁（MUST NOT）重新执行 |
 | `RESERVED_IN_FLIGHT` | `SIDE_EFFECT_UNKNOWN` | `NOT_FOUND` | 任意 | **阻断重新执行**；隔离转入对账（`SIDE_EFFECT_UNKNOWN` 禁止盲目重放） |
 | `RESERVED_IN_FLIGHT` | `PROVEN_NONE` | `NOT_FOUND` | 双 `True` | 允许在全新尝试令牌下重新执行 |
-| 任意 | 任意 | `UNAVAILABLE` 或 `EQUIVOCATION_DETECTED` | 任意 | Fail-Closed；严禁执行或推进终态 |
+| 任意 | 任意 | `UNAVAILABLE` 或 `EQUIVOCATION_DETECTED` | 任意 | Fail-Closed；严禁（MUST NOT）执行或推进终态 |
 
 任何结果披露或终态推进必须（MUST）通过 **I/D 双回调门禁**（`verify_current_i_replay_authorization` 与 `verify_current_d_forget_fence` 在各自权威域内同时返回 `True`）。
 
@@ -157,11 +157,11 @@ $$
 4. **$C_4(d)$ — ForgetFence Currentness 通过**：4 个 D-owned currentness 载体字段全部核验为 `CURRENT`，且 `RFC 8785 JCS` `target_set_digest` 与操作精确目标集一致。
 5. **$C_5(d)$ — I/D 双回调确认**：`verify_current_i_replay_authorization` 与 `verify_current_d_forget_fence` 同时返回 `True`。
 
-**无 `Accepted` 状态证明：** 由于 `IsFullApplied(d)` 是 `{C_1..C_5}` 上的全定义布尔谓词，任一合取项不满足即保持非终态（`PENDING_OR_BLOCKED` / `REJECTED_FAIL_CLOSED`）。严禁（MUST NOT）引入任何模糊的 `Accepted` 中间终态。
+**无 `Accepted` 状态证明：** 由于 `IsFullApplied(d)` 是 `{C_1..C_5}` 上的全定义布尔谓词，任一合取项不满足即保持非终态（`PENDING_OR_BLOCKED` / `REJECTED_FAIL_CLOSED`）。不存在也不得（MAY）引入任何模糊的 `Accepted` 中间终态。
 
 ## 6. D-owned 4 字段 ForgetFence Currentness 载体与 RFC 8785 JCS 目标集摘要
 
-收口 `07-agent-integration/delivery-replay-and-currentness.md` §3，所有投递载荷与产出的 Applied 实证必须（MUST）原样透传以下 4 个 D-owned ForgetFence currentness 引用（投递层严禁自行签发或篡改）：
+收口 `07-agent-integration/delivery-replay-and-currentness.md` §3，所有投递载荷与产出的 Applied 实证必须（MUST）原样透传以下 4 个 D-owned ForgetFence currentness 引用（投递层严禁（MUST NOT）自行签发或篡改）：
 
 1. `forget_fence_currentness_proof_ref`（`URI`）：指向 D 签发的不可变 currentness 证明对象引用。
 2. `forget_fence_currentness_proof_digest`（`hex-sha256`）：规范证明对象的精确 SHA-256 摘要。
