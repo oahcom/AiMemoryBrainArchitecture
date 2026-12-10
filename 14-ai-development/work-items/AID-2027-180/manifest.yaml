@@ -7,7 +7,7 @@ risk_rationale: >-
   files and 3 AID-2027-180 Work Item evidence files with zero overlap against open PRs.
   Does not modify crates/**, CI scripts, or 14-ai-development/work-items/INDEX.md.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -15,6 +15,7 @@ attribution: "User-authorized Track K pure-architecture authoring for Issue #334
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
+pull_request: 3625
 scope:
   objective: >-
     Author standalone CM13-06 pure-architecture contract and 1:1 EN/zh-CN mirrors
@@ -66,7 +67,7 @@ implementation:
 session_evidence:
   - role: "Worker session authoring CM13-06 pure-architecture contract for Issue #3346."
     issue_refs:
-      - "#3346"
+      - "#1867"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-180/prompt-v1.md"
     executed_prompt_sha256: "0745e36e636342b5e456f1d10d09d09808044418274fd876ee47257f70b8ae03"
