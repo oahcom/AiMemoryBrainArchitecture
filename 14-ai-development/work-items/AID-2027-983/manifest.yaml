@@ -86,7 +86,7 @@ session_evidence:
   - role: "Worker session for CI workflow concurrency/fast-path remediation and AID-2027-983 registration on PR #3853."
     issue_refs:
       - "#3875"
-    implementing_ai_session: "conversation:6b1ae429-db4c-83ec-bc2e-de1638164a4d"
+    implementing_ai_session: "6b1ae429-db4c-83ec-bc2e-de1638164a4d"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-983/prompt-v1.md"
     executed_prompt_sha256: "797556dc0e8742f69be8ac6afb8d4d9873e3d15f3dc50047f49611ee5c65ea83"
     executed_prompt_bytes: 1365
@@ -106,7 +106,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: "conversation:6b1ae429-db4c-83ec-bc2e-de1638164a4d"
+  implementation_identity: "6b1ae429-db4c-83ec-bc2e-de1638164a4d"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-983/session-evidence.md"

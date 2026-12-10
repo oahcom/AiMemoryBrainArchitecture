@@ -58,7 +58,7 @@ AI-assisted CI workflow audit, `cancel-in-progress` remediation on `document-man
 
 ## Session identity
 
-implementing_ai_session: conversation:6b1ae429-db4c-83ec-bc2e-de1638164a4d
+implementing_ai_session: 6b1ae429-db4c-83ec-bc2e-de1638164a4d
 
 - `session_reference_status`: `RECORDED`.
 - Linked audit/planning conversation reference: `conversation:6b1ae429-db4c-83ec-bc2e-de1638164a4d` (also recorded in immutable Issue `#3875` and PR `#3853`).
