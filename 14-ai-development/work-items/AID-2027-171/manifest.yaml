@@ -46,7 +46,7 @@ evidence:
 documentation:
   - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     relationship: design
-    blob_sha: "bc8d924168c136202dfd54d3178be9808dbd33e6"
+    blob_sha: "03a5ee490ae08c6c68b5f0806067ef8ed145978a"
   - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     relationship: design
   - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"

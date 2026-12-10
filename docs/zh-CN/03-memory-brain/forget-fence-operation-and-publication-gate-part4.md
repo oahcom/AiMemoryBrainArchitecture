@@ -53,11 +53,11 @@ document_metadata:
 # Forget Fence 原子性 — 第 4 部分：JF-10 / COC Owner 决议
 
 - 文档 ID：D-FORGET-GATE-001-P4
-- 源文件版本：bc8d924168c136202dfd54d3178be9808dbd33e6
+- 源文件版本：03a5ee490ae08c6c68b5f0806067ef8ed145978a
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 4 — JF-10 / COC Owner Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 4 部分，对应 Phase 3.6.2 JF-10 / COC Owner 决议内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `bc8d924168c136202dfd54d3178be9808dbd33e6`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `03a5ee490ae08c6c68b5f0806067ef8ed145978a`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 
 ## Phase 3.6.2 — D Owner 接受修订版 JF-10 v2
 
@@ -149,4 +149,4 @@ D 接受 Bridge 的 Prospective-participant Ordering 和 Barrier 要求与现有
 - C Provider Idempotency/Outcome、H Generated Schema/Parser/SDK Interoperability，以及 COC Consensus/Quorum Durability 仍由各自 Owner 负责且未验证。
 - **Phase 1 规范闭环与运行时验证边界：** Phase 1 `JF-10` 规范语义（`SQLiteDurabilityProfile-V1` + `PublicationGateCommitProof` + 统一状态机）已达到 **SPEC_CONVERGED**；分布式 XA `prepared-XID` / COC 法定人数 / 多 PolicyDomain 原子性显式标记为 **`PHASE2_DEFERRED`**，不阻塞 Phase 1 规范收敛。运行时一致性套件（`D36`、`JF10-01..13`、Storage 崩溃/故障注入）仍为 **`NOT RUN / RUNTIME_UNVERIFIED`**；未获运行时证据前不得授权生产激活。
 
-> **设计阶段批准边界（2026-12-10 Pure-Arch Convergence）：** 本规范仅确立已收敛的 Phase 1 架构契约与 Owners A–I 权责边界（严格遵循规范不变量 `I-01`–`I-24`；零新增 `I-25`），不声称实现一致性、运行时验证、存储事务/CAS 证明、授权新鲜度或全局擦除已完成。`CR-P1-01` 与 `JF-10` 在获得负责 Owner 独立举证与验收前仍保持运行时实现未验证状态。
+> **设计阶段批准边界（2026-12-10 Pure-Arch Convergence）：** 本规范仅确立已收敛的 Phase 1 架构契约与 Owners A–I 权责边界（严格遵循规范不变量 `I-01`–`I-24`；零新增 `I-01`–`I-24` 之外的不变量），不声称实现一致性、运行时验证、存储事务/CAS 证明、授权新鲜度或全局擦除已完成。`CR-P1-01` 与 `JF-10` 在获得负责 Owner 独立举证与验收前仍保持运行时实现未验证状态。

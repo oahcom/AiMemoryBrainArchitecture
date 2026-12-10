@@ -52,6 +52,6 @@ implementing_ai_session: 7b3e9a1c-4d2f-4e8a-9c1b-5f6a7d8e9c01
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-171/prompt-v1.md` (SHA-256 `b7d2c33244e71c1407b390560e7db186b514bae234a8a7ca4f763bc6c1871310`, 786 bytes, blob `7c90d70965ec5d5e2e9178d6add5fbaeacecdd9f`).
 ## AI-visible output
-- Base: `release/2026-12-10` @ `base_commit_sha` `f57ed70c859b0d061adc09b797e630a065c19847`; root spec blob SHAs `bc8d924168c136202dfd54d3178be9808dbd33e6` (`03-memory-brain`) and `c2e09c64712696cd7fab5039d199a3e0300e356f` (`09-security-governance`).
+- Base: `release/2026-12-10` @ `base_commit_sha` `f57ed70c859b0d061adc09b797e630a065c19847`; root spec blob SHAs `03a5ee490ae08c6c68b5f0806067ef8ed145978a` (`03-memory-brain`) and `c2e09c64712696cd7fab5039d199a3e0300e356f` (`09-security-governance`).
 - Claim: `AID-2027-171` bound to PR #3461 (`Refs #3329, #3380`; canonical Session Evidence umbrella `#1872` `LEGACY_UNDECLARED`).
 - Scope: 14 spec files + 3 AID-2027-171 provenance files only; zero `crates/**`, `INDEX.md`, `memory-lifecycle-manager.md`, or `architecture-invariants.md` edits; strictly within `I-01..I-24`; no remote CI pass or review approval claimed.
