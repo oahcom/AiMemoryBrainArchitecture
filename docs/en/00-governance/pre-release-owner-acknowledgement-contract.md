@@ -43,13 +43,13 @@ document_metadata:
     normative_status: Normative
   bilingual_counterpart:
     source: "00-governance/pre-release-owner-acknowledgement-contract.md"
-    en: null
+    en: "docs/en/00-governance/pre-release-owner-acknowledgement-contract.md"
     zh-CN: "docs/zh-CN/00-governance/pre-release-owner-acknowledgement-contract.md"
 ---
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- Source revision: 58b5c5bfd957e99a478426f3fbac24faf40fd24a
+- Source revision: decdbb86847f23cdc701654afb73f1ff790894c4
 - Schema: [pre-release-owner-acknowledgement.schema.json](../../../00-governance/schemas/pre-release-owner-acknowledgement.schema.json)
 
 # Pre-Release Owner Acknowledgement and Release-Train Fast-Track Contract
@@ -162,7 +162,7 @@ Each owner acknowledgement MUST conform to the `OwnerAck` definition in the comp
 | `owner_id` | One of `A`–`I` or `META_GOV`. |
 | `ack_principal` | Authenticated human principal: GitHub login, immutable GitHub user ID, and session UUID. |
 | `pr_author` | PR author identity snapshot used for anti-self-approval. |
-| `execution_worker` | Execution worker principal and session identity. |
+| `execution_worker` | Authenticated execution-worker human principal with immutable GitHub user ID and session UUID; it MUST use the same `Principal` identity shape as `ack_principal`. |
 | `issued_at`, `expires_at` | RFC 3339 timestamps; expiry MUST be later than issue time and within the centrally governed acknowledgement TTL. |
 | `verdict` | Exactly `APPROVE`; other verdicts cannot satisfy completeness. |
 | `evidence_ids` | One or more immutable evidence identifiers. |
@@ -172,7 +172,7 @@ Each owner acknowledgement MUST conform to the `OwnerAck` definition in the comp
 
 An acknowledgement is valid only when the controlled channel authenticates the principal as an authorized steward for the named owner at issuance time and verifies the signature over the canonical payload. The verifier MUST compare immutable identities, not display names.
 
-The acknowledgement principal MUST be distinct from both the PR author and the execution worker. The execution worker's human principal and session identity MUST also be captured; changing worker identity after acknowledgement invalidates the acknowledgement. A single human, account, session, or worker MUST NOT satisfy two owner slots merely by changing the displayed owner label.
+The acknowledgement principal MUST be distinct from both the PR author and the execution worker. The execution worker MUST be captured using the same immutable identity tuple (`github_user_id`, `session_uuid`) as `ack_principal`. The verifier MUST compare immutable `github_user_id` and `session_uuid` values for author/worker separation and owner-slot isolation; `github_login` or display names MUST NOT be used as identity keys. It MUST reject a matching immutable human identity or session across different Owner slots, even when the `owner_id` labels differ. Changing worker identity after acknowledgement invalidates the acknowledgement. A single human, account, session, or worker MUST NOT satisfy two owner slots merely by changing the displayed owner label.
 
 A free-text `AIMBA_OWNER_ACK` comment, PR-body declaration, label, unsigned JSON attachment, bot-generated approval, or worker-authored evidence is non-authoritative and MUST be rejected. A controlled channel MUST enforce role authorization, session identity ratcheting, anti-replay, and signature verification.
 
@@ -255,7 +255,7 @@ The downgrade MUST be monotonic for the affected snapshot: once invalidated, an 
 | ID | Attack path | Mandatory defense | Positive / negative acceptance |
 | --- | --- | --- | --- |
 | L-01 | Under-report owners by declaring one Issue label while changing another domain or high-risk path. | Recompute the union of Issue declarations, every diff path, and overlays; unmapped path fails closed. | PASS: A + E + D + I all appear when independently required. FAIL: a missing path mapping or omitted I blocks fast-track. |
-| L-02 | Worker writes a comment and impersonates an owner, or one principal fills multiple slots. | Controlled signature, authorization lookup, immutable identity comparison, and author/worker separation. | PASS: distinct authorized principals and sessions sign. FAIL: worker self-ack, bot comment, duplicate principal, or unsigned payload. |
+| L-02 | Worker writes a comment and impersonates an owner, or one principal fills multiple slots. | Controlled signature, authorization lookup, immutable `github_user_id` and `session_uuid` comparison, and author/worker separation. | PASS: distinct authorized principals and sessions sign. FAIL: worker self-ack, bot comment, matching immutable human ID or session across different Owner slots (even with different `owner_id` labels), or unsigned payload. |
 | L-03 | Push a new commit after approval (TOCTOU). | Every ACK and aggregate bind the exact 40-hex head SHA; merge uses expected-SHA CAS. | PASS: unchanged exact SHA. FAIL: one-character SHA drift or force-push. |
 | L-04 | Add an unauthorized commit directly to the release branch or hide a manual conflict edit. | One-PR/one-merge-commit coverage; controlled engine only; train verifies exact merge SHA. | PASS: certificate covers the exact PR merge commit. FAIL: adjacent commit, direct push, or unlisted conflict edit. |
 | L-05 | Hide substantive edits inside a release-base synchronization. | Compare complete path set and canonical diff digest; require explicit current-SHA re-confirmation even for proven baseline-only sync. | PASS: conflict-free identical diff receives re-confirmation. FAIL: any conflict or changed blob requires full re-ack. |
@@ -269,7 +269,7 @@ The downgrade MUST be monotonic for the affected snapshot: once invalidated, an 
 | V-01 Complete coverage | Required owners `[A, D, I, META_GOV]`; four distinct valid acknowledgements on one exact SHA; checks all successful. | Eligible, subject to every §7 predicate. |
 | V-02 Missing one owner | Required owners `[A, D, I]`; acknowledgements `[A, D]`. | Reject: incomplete owner set. |
 | V-03 SHA drift | ACK head SHA differs from current PR head by one hex digit. | Reject: stale acknowledgement. |
-| V-04 Self-approval | ACK principal equals PR author or execution worker. | Reject: identity collision. |
+| V-04 Self-approval / cross-slot identity collision | ACK principal's immutable `github_user_id` or `session_uuid` matches the PR author or execution worker, or the same immutable human identity/session appears in acknowledgements for different Owner slots. | Reject: identity collision, including cross-Owner-slot reuse regardless of differing `owner_id` labels. |
 | V-05 Scope expansion | New diff path maps to Owner E after A/D/I acknowledgements. | Recompute set; require E and fresh full acknowledgement after substantive change. |
 | V-06 Unmapped path | One changed path has no unique Owner mapping under `release-owners.json`. | Reject: owner resolution incomplete. |
 | V-07 Expiry / replay | Expired ACK or ACK issued for another release branch. | Reject: expired or wrong target. |
