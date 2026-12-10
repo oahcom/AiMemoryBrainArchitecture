@@ -21,9 +21,21 @@ document_metadata:
       last_verification_note: "Pure logical architecture ADR for #3091 layer topology; no implementation manifest or CI validator is edited."
     usage_status: Active
     modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Candidate
     canonical_scope: "Issue #3091 logical layer topology adjudication and DEP-UP-04 retirement predicates"
+    canonical_scope_id: "architecture/issue-3091-layer-topology-reconciliation"
+    canonical_scope_keywords:
+      - issue-3091
+      - layer-topology
+      - dep-up-04
+      - dependency-dag
+      - agent-integration
+      - memory-runtime
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
@@ -33,7 +45,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
-- Source revision: 7975210aa2db6fd01a6298f0b85fc523f79842b2
+- Source revision: b6e4ea3430d90d52f5f4bb24a830c05530aeb90e
 
 # ADR-3091 — Logical Layer Topology Reconciliation (`agent-integration` and `memory-runtime`)
 
@@ -102,3 +114,5 @@ Any partial edit (layer-map-only, validator-only, or deleting the exception with
 ## 6. Change control and non-goals
 
 Any normative revision to this ADR MUST ship with synchronized English and Chinese mirrors. This ADR does not modify implementation code, CI layer maps, validators, work-item indexes, or V3 freeze documents, and does not reassign storage ownership (governed by `10-storage-consistency`).
+
+The three Phase 1 storage contracts split from this issue close the cross-contract topology for this decision: `STOR-AUTH-BOUNDARY-001` (`10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`, the `Candidate` authority for the storage authority split), `STOR-OUTBOX-WM-001` (`10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md`), and `STOR-FORGET-REC-001` (`10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`). This ADR adjudicates layer topology only and MUST NOT be read as a storage authority. None of the three contracts supersedes `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md`, and none may be promoted to `Canonical` without a separate, approved supersession decision.

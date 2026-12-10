@@ -21,9 +21,21 @@ document_metadata:
       last_verification_note: "针对 #3091 的纯逻辑架构分层拓扑 ADR；不修改任何实现清单或 CI 校验器。"
     usage_status: Active
     modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Candidate
     canonical_scope: "Issue #3091 逻辑分层拓扑裁定与 DEP-UP-04 退役谓词"
+    canonical_scope_id: "architecture/issue-3091-layer-topology-reconciliation"
+    canonical_scope_keywords:
+      - issue-3091
+      - layer-topology
+      - dep-up-04
+      - dependency-dag
+      - agent-integration
+      - memory-runtime
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
@@ -33,7 +45,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
-- Source revision: 7975210aa2db6fd01a6298f0b85fc523f79842b2
+- Source revision: b6e4ea3430d90d52f5f4bb24a830c05530aeb90e
 
 # ADR-3091 — 逻辑分层拓扑收敛（`agent-integration` 与 `memory-runtime`）
 
@@ -102,3 +114,5 @@ Issue `#3091` 指出 `agent-integration` 处于 `L3` 而 `memory-runtime` 处于
 ## 6. 变更控制与非目标
 
 对本 ADR 的任何规范性修订均必须同步更新中英文镜像。本 ADR 不修改实现代码、CI 分层映射、校验器、工作项索引或 V3 冻结文档，亦不重新分配存储所有权（由 `10-storage-consistency` 治理）。
+
+本议题拆分出的三份 Phase 1 存储契约闭合了本决策的跨契约拓扑：`STOR-AUTH-BOUNDARY-001`（`10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`，存储权威分工的 `Candidate` 权威）、`STOR-OUTBOX-WM-001`（`10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md`）与 `STOR-FORGET-REC-001`（`10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md`）。本 ADR 仅裁定分层拓扑，不得被解读为存储权威。上述三份契约均不替代 `02-domain-model/phase-1-sqlite-adapter-contract.md` 或 `04-memory-compiler/phase-1-event-store-contract.md`，亦不得在缺少单独批准的替代裁定的情况下晋升为 `Canonical`。
