@@ -1,0 +1,1 @@
+Track Q pure-architecture closure for Issue #3496 (SEC17-01) on release/2026-12-10: author standalone publish-gate revocation freshness and commit linearization contract (closing CR-P1-01 and PublishDerivedIfFenceCurrent TOCTOU window) with 1:1 EN/ZH bilingual mirrors, exact Source revision blob SHA, and AID-2027-278 registration, without editing crates/** or INDEX.md.
