@@ -22,12 +22,12 @@ working_branch: docs/issue-2826-opencode-guardrails-f01-f02
 tracking_issue: 2826
 pull_request: 3157
 prompt_file: "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
-prompt_sha256: "880785d278e9ac9f5fc291585241401d20fdf85cdcf195291f1d6cf997d050fc"
-prompt_bytes: 547
-prompt_file_blob_sha: "4297ce955d8e02c95dd1f53595c188ad88ee7807"
+prompt_sha256: "8dbc5de5bc1de9f6e2a418d7bf35f91a79bb2b484728f20dfaae02f0a6c93e78"
+prompt_bytes: 652
+prompt_file_blob_sha: "eebf174a9f92f8627bbdeeca98efab8b81f0c95c"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
-prompt_provenance: NOT_AVAILABLE
+prompt_provenance: VERIFIED
 
 scope:
   objective: >-
@@ -99,15 +99,15 @@ session_evidence:
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-079/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
-    executed_prompt_sha256: "880785d278e9ac9f5fc291585241401d20fdf85cdcf195291f1d6cf997d050fc"
-    executed_prompt_bytes: 547
-    executed_prompt_provenance: NOT_AVAILABLE
-    prompt_file_blob_sha: "4297ce955d8e02c95dd1f53595c188ad88ee7807"
+    executed_prompt_sha256: "8dbc5de5bc1de9f6e2a418d7bf35f91a79bb2b484728f20dfaae02f0a6c93e78"
+    executed_prompt_bytes: 652
+    executed_prompt_provenance: VERIFIED
+    prompt_file_blob_sha: "eebf174a9f92f8627bbdeeca98efab8b81f0c95c"
     prompt_file_commit_sha: null
 
 implementation:
   status: IMPLEMENTED
-  implementation_commit_sha: "a0ce51afcac928424c2c59308ea554ad9b014f05"
+  implementation_commit_sha: null
   summary: >-
     Rebased the original four-file F-01/F-02 documentation change onto the
     latest release/2026-12-09 base; corrected OpenCode approval lifecycle and
