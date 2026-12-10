@@ -1,0 +1,68 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: architecture
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/01-system-architecture/adr-ssot-vocabulary-and-production-storage-guardrails-contract.md"
+    zh-CN: "docs/zh-CN/01-system-architecture/adr-ssot-vocabulary-and-production-storage-guardrails-contract.md"
+---
+
+# ADR SSOT Vocabulary Convergence, Cross-ADR Conflict Resolution & Four Production Storage Guardrails Contract (SR11-06)
+
+## 1. Scope & Stage-2 Deferral
+- **Scope**: Establishes the normative SSOT rules resolving `#3277` (`SR11-06`): unifying `ADR-TEC-001..010` and `decision-register` status vocabulary and bilingual metadata, eliminating cross-ADR conflicts, and codifying four production storage incident guardrails for `SQLiteDurabilityProfile-V1`.
+- **Invariants**: Enforces `I-01`..`I-24` explicit ADR traceability (specifically `I-01`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`/`I-24`).
+- **Stage-2 Deferral**: Direct back-edits to existing `13-engineering-decisions/adr/ADR-TEC-001..010.{md,en.md}`, `decision-register.{md,en.md}`, and `10-storage-consistency/storage-physical-consistency-contract.md` are deferred to Stage 2 to maintain zero file collision with in-flight PRs.
+
+## 2. ADR SSOT Vocabulary & Bilingual Metadata Rules
+- **Canonical Status Vocabulary**: `PROPOSED` is retired and FORBIDDEN across `ADR-TEC-001..010` and `decision-register`; unratified entries MUST use the official `CANDIDATE` status matching `decision-register`.
+- **Reciprocal Bilingual Parity (`I-23`/`I-24`)**: Every ADR and register file MUST declare non-null reciprocal `bilingual_counterpart` paths, explicit mappings to `00-governance/architecture-invariants.md` (`I-01..I-24`), and uppercase RFC 2119 normative keywords (`MUST`, `MUST NOT`, `SHOULD`; zero lowercase `must` violations such as `ADR-TEC-003`).
+
+## 3. Cross-ADR Conflict Resolution
+- **Phase 2 Vector/Graph Backend (`ADR-TEC-004` vs `ADR-TEC-001`/`002`)**: Restores Phase 2 backend selection to `CANDIDATE` (forbidding premature lock-in to `pgvectorscale`/`Qdrant 1.20+`/`Graphiti`/`HippoRAG 2`) and mandates a symmetric comparison matrix across `usearch`, `sqlite-vec`, and `LanceDB` before promotion.
+- **PITR Forget Safety (`ADR-TEC-002` vs `ADR-TEC-010`)**: Litestream v0.5 asynchronous WAL PITR MUST bind to `ADR-TEC-010` per-scope DEK crypto-shredding and monotonic anti-rollback Witness verification so historical WAL snapshots CANNOT resurrect forgotten data (`I-20`).
+- **Joint 12–16 GB Edge VRAM Budget (`ADR-TEC-005` + `ADR-TEC-006`)**: Replaces independent exclusive-VRAM assumptions with a joint allocation envelope: Embedding/Reranker `<= 2.5 GB`, generation model + KV cache `<= 9.5 GB`; exceeding either ceiling MUST deterministically trigger CPU offload.
+
+## 4. Four Production Storage Incident Guardrails (`SQLiteDurabilityProfile-V1`)
+1. **WAL Checkpoint Starvation Guard**: Enforce `Read-Tx TTL <= 2000 ms`, `journal_size_limit = 64 MiB`, and single-checkpointer arbitration (Litestream exclusive checkpointer when PITR is enabled).
+2. **`fsync EIO` (`fsyncgate`) Fail-Closed Guard**: On any `fsync` `EIO` failure, the storage engine MUST immediately transition to `QUARANTINED`/`PANIC` and reject all subsequent writes; silent retry is strictly FORBIDDEN.
+3. **HNSW/ANN Memory Isolation Guard**: Vector index builders and query buffers MUST run under an isolated cgroup hard memory ceiling to prevent host OOM Kill propagation.
+4. **Write-Path Lock & DDL Guard**: All write transactions MUST use `BEGIN IMMEDIATE` (forbidding `BEGIN DEFERRED` write upgrades) and enforce a bounded `ddl_lock_timeout_ms` ceiling.
+
+## 5. Falsifiable CI Verification Gates
+| Gate ID | Scenario | Pass Criterion |
+| --- | --- | --- |
+| `CI-SR11-06-ADR-VOCAB-BILINGUAL` | Static lint across `ADR-TEC-001..010` & register | `0` occurrences of `PROPOSED`, `0` `bilingual_counterpart: null`, `0` lowercase RFC 2119 `must` violations. |
+| `CI-SR11-06-FSYNC-QUARANTINE` | Fault injection (`dm-flakey` / simulated `EIO`) | Storage engine enters `QUARANTINED` immediately on `fsync EIO`, rejecting writes with `0` silent retries. |
+| `CI-SR11-06-WAL-STARVATION` | Long-running read transaction stress test | Read transactions exceeding `2000 ms` TTL auto-abort and WAL size stays `<= 64 MiB`. |
