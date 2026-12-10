@@ -33,7 +33,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: f4de21e19058dd71879b749a1179903c215e85a8
+- Source revision: eae4b70e7321af09c6adae6aed78a533e7ac2ebb
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -41,10 +41,10 @@ document_metadata:
 - 版本：1.0
 - 关联 Issue：#3248
 - 状态：规范性设计，Under-Review，等待正式批准。
-- 范围：`ConflictSet` 权威状态枚举 SSOT、权威 Forget/Tombstone 向 `ConflictSet` 与 `TypedSupersedes` 的传播、fail-closed 访问门控，以及 Forget T1 幂等重入等价性。
+- 范围：`ConflictSet` 权威状态枚举 SSOT（含确定性遗留标签映射与跨层 B/D 权威边界）、权威 Forget/Tombstone 向 `ConflictSet` 与 `TypedSupersedes` 的传播、fail-closed 访问与并发线性化门控，以及 Forget T1 幂等重入等价性。
 - 非声明：本文不绑定任何存储引擎、表结构或运行时代码，不宣称实现符合性。
 
-## 1. `ConflictSet` 状态枚举单一事实源（SSOT）
+## 1. `ConflictSet` 状态枚举单一事实源（SSOT）与权威边界
 
 在 `02-domain-model` 与 `03-memory-brain` 之间，`ConflictSet` 唯一权威逻辑生命周期枚举冻结为：
 
@@ -52,15 +52,23 @@ document_metadata:
 - `resolved`：权威裁决已选定胜出声明/谱系，并替代或降级竞争成员。
 - `accepted_coexistence`：权威裁决明确允许竞争声明在受限范围/上下文规则下共存。
 
-持久化层的分歧标签（如 `Adjudicated` 或 `Closed`）不具权威性，不得引入独立语义状态。任何持久化适配器均必须将存储表示无损映射至 `{open, resolved, accepted_coexistence}`，并在遇到未识别状态标记时必须 fail-closed 拒绝。
+**跨层权威边界：** Owner B（`02-domain-model/relationships-and-provenance.md`）保留领域实体、关系与领域标识/状态语义权威；Owner D（`03-memory-brain/canonical-memory-store.md`、`03-memory-brain/memory-lifecycle-manager.md` 及本契约）拥有规范记忆生命周期执行、Forget/Tombstone 传播与 Forget T1 幂等重入语义权威。`03-memory-brain/memory-lifecycle-manager.md` 中尚未收敛的 `Claim` 标识/修订 ADR 事项与本契约解耦，不得重新打开本文已冻结的 `{open, resolved, accepted_coexistence}` 枚举以及遗忘传播与 T1 重入不变量。
 
-## 2. `ConflictSet` 与 `TypedSupersedes` 的 Fail-Closed 门控
+**确定性遗留标签映射：** 持久化层的分歧标签（如 `Open`、`Adjudicated` 或 `Closed`）不具权威性，不得引入独立语义状态。任何持久化适配器均必须执行下述确定性映射，并在缺少必需的消歧证据或证据存在歧义时必须 fail-closed 拒绝：
 
-冲突结构与替代边携带受保护声明的派生引用，必须遵守与规范记忆记录同等的权威门控：
+- `Open` 映射为 `open`（受第 3.3 节活跃未遗忘成员基数 `>= 2` 约束；不足两条时退场）。
+- `Adjudicated` 必须严格依据已记录的权威裁决结果证据消歧：胜出/替代裁决映射为 `resolved`；明确的受限共存裁决映射为 `accepted_coexistence`；缺少权威裁决结果证据的历史记录必须 fail-closed 拒绝，严禁猜测状态。
+- `Closed` 必须严格依据权威生命周期/裁决证据消歧：遗忘后或活跃成员不足两条的退场映射为已退场（排除出活跃 `ConflictSet` 状态）；具备权威胜出证据的已裁决记录映射为 `resolved`；存在歧义或缺少证据的 `Closed` 记录必须 fail-closed 拒绝。
+- 任何未识别状态标记均必须 fail-closed 拒绝。
+
+## 2. `ConflictSet` 与 `TypedSupersedes` 的 Fail-Closed 门控与并发线性化
+
+冲突结构与替代边携带受保护声明的派生引用，必须遵守与规范记忆记录同等的权威门控与线性化约束：
 
 1. 对 `ConflictSet` 或 `TypedSupersedes` 的每次读取、写入、裁决或投影，在返回或变更状态前必须强制校验活跃的 Domain D `ForgetFence`、Owner I `PermissionEpoch` 与 `RestoreFenced` 门控。
 2. 当 `ForgetFence`、`PermissionEpoch` 或恢复锚点权威缺失、过期或不可验证时，对受影响 `ConflictSet` 与 `TypedSupersedes` 记录的访问必须 fail-closed 阻断。
 3. 持久化层不得经由冲突聚合体或替代边暴露已遗忘成员的载荷、摘要、来源摘录或存在性元数据。
+4. **并发线性化与提交时重校验：** 每次 `ConflictSet` 裁决、状态变更与 `TypedSupersedes` 边变更均必须与权威 `ForgetFence` 安装过程串行化（或采用等价的原子围栏重校验协议），并在提交/可见性边界重新校验当前 `ForgetFence`、`PermissionEpoch` 与 `RestoreFenced` 权威。任何基于围栏前观测计算的在途裁决或变更均必须 fail-closed 拒绝或重试，不得在覆盖该成员的 `ForgetFence` 生效后提交。并发检索与谱系遍历必须观测到原子的 T1 后可见性边界，一旦 `ForgetFence` 生效即不得暴露陈旧冲突投影或已失效边。
 
 ## 3. 权威 Forget/Tombstone 传播规则
 
@@ -68,7 +76,9 @@ document_metadata:
 
 1. **聚合载荷擦除**：在 T1 同步失效边界内，必须从 `ConflictSet` 聚合体中清除已遗忘成员的内容、摘要、摘录与标识性元数据。
 2. **`TypedSupersedes` 边失效**：凡源端或目标端被权威 Forget Tombstone 覆盖的 `TypedSupersedes` 边，均必须失效并从谱系遍历、检索与冲突消解中排除。
-3. **裁决作废与重算**：若受影响 `ConflictSet` 处于 `resolved` 或 `accepted_coexistence`，且被遗忘成员对原裁决起决定性作用，或导致剩余活跃未遗忘成员少于两条，则原裁决必须作废，且不得继续保持权威效用。若仍剩余两条及以上冲突活跃成员，该集合必须回退至 `open` 重新裁决；若剩余活跃成员不足两条，该冲突集合必须清理退场且不泄露已遗忘成员信息。
+3. **裁决作废与基数归一化（覆盖全部既有状态）**：
+   - 若受影响 `ConflictSet` 原处于 `resolved` 或 `accepted_coexistence`，且被遗忘成员对原裁决起决定性作用，或导致剩余活跃未遗忘成员少于两条，则原裁决必须作废，且不得继续保持权威效用。
+   - 无论受影响 `ConflictSet` 原处于何种状态（`open`、`resolved` 或 `accepted_coexistence`），均必须原子执行基数归一化：若仍剩余两条及以上活跃未遗忘冲突成员，该集合必须保持或回退至 `open` 重新裁决；若剩余活跃未遗忘成员不足两条（包括原处于 `open` 状态的两成员集合退化为单成员），该 `ConflictSet` 必须清理退场且不泄露已遗忘成员信息。
 
 ## 4. Forget T1 同步失效集合与幂等重入等价性
 
@@ -81,24 +91,27 @@ Forget T1 定义单一完整的逻辑同步失效集合，必须在 T1 提交边
 
 **全量等价重入不变量：** 在既有 `ForgetFence` 下幂等重入 Forget T1 时，必须执行与首次 T1 执行完全等价的完整同步失效集合 `（a）–（d）`。重入分支不得假定先前执行已完成而跳过同步向量/派生索引失效或 `ConflictSet`/`TypedSupersedes` 擦除。
 
-## 5. 规范不变量（`CSFP-I01`–`CSFP-I06`）与负向向量
+## 5. 规范不变量（`CSFP-I01`–`CSFP-I07`）与负向向量
 
-- `CSFP-I01`：`{open, resolved, accepted_coexistence}` 为 `ConflictSet` 唯一权威状态枚举。
-- `CSFP-I02`：所有 `ConflictSet` 与 `TypedSupersedes` 操作均对 `ForgetFence`、`PermissionEpoch` 与 `RestoreFenced` 执行 fail-closed 门控。
+- `CSFP-I01`：`{open, resolved, accepted_coexistence}` 为 `ConflictSet` 唯一权威状态枚举；遗留标签严格依据权威证据映射，否则 fail-closed 拒绝。
+- `CSFP-I02`：所有 `ConflictSet` 与 `TypedSupersedes` 操作均对 `ForgetFence`、`PermissionEpoch` 与 `RestoreFenced` 执行 fail-closed 门控，并与 `ForgetFence` 安装线性化且在提交边界重校验。
 - `CSFP-I03`：已遗忘成员在 `ConflictSet` 聚合体中不留任何可恢复载荷、摘要或元数据。
 - `CSFP-I04`：凡触及已遗忘端点的 `TypedSupersedes` 边均失效并排除出遍历路径。
-- `CSFP-I05`：遗忘决定性成员将作废既有的 `resolved`/`accepted_coexistence` 裁决。
+- `CSFP-I05`：遗忘决定性成员将作废既有的 `resolved`/`accepted_coexistence` 裁决；任何受影响 `ConflictSet`（无论原为 `open`、`resolved` 或 `accepted_coexistence`）在剩余活跃未遗忘成员不足两条时均清理退场且零泄露。
 - `CSFP-I06`：Forget T1 幂等重入执行完整同步失效集合（含向量/派生索引失效），零跳步。
+- `CSFP-I07`：基于围栏前快照的在途裁决或变更不得在权威 `ForgetFence` 生效后提交，且并发读取观测原子 T1 后可见性边界。
 
 | 向量 | 输入 / 故障 | 必需结果 |
 |---|---|---|
-| `CSFP-NEG-01` | 持久化层返回未识别或分歧状态（`Adjudicated`/`Closed`） | fail-closed；拒绝未映射状态标记 |
+| `CSFP-NEG-01` | 持久化层返回未识别状态或缺少权威消歧证据的 `Adjudicated`/`Closed` 记录 | fail-closed；拒绝未映射或歧义状态标记 |
 | `CSFP-NEG-02` | `RestoreFenced` 或 `ForgetFence` 权威缺失时读写 `ConflictSet` | fail-closed；零读取且零变更 |
-| `CSFP-NEG-03` | 遗忘覆盖 `resolved` 状态 `ConflictSet` 成员 | 擦除聚合载荷，作废原裁决，按剩余成员重开或退场且零泄露 |
+| `CSFP-NEG-03` | 遗忘覆盖 `resolved` 状态 `ConflictSet` 成员 | 擦除聚合载荷，作废原裁决，按剩余活跃成员重开（`>= 2`）或退场（`< 2`）且零泄露 |
 | `CSFP-NEG-04` | 遗忘覆盖 `TypedSupersedes` 源端或目标端 | 边失效并从谱系/检索中排除 |
 | `CSFP-NEG-05` | 存在带外遗留向量索引条目时触发 Forget T1 幂等重入 | 执行完整 `（a）–（d）` 集合并同步失效遗留向量索引条目 |
 | `CSFP-NEG-06` | 重入分支因围栏已存在而企图跳过索引失效 | 按违反 `CSFP-I06` 契约拒绝 |
+| `CSFP-NEG-07` | 遗忘覆盖原处于 `open` 状态的两成员 `ConflictSet` 之一 | 擦除聚合载荷并使退化后的单成员集合清理退场且零泄露（`CSFP-I05`） |
+| `CSFP-NEG-08` | 基于围栏前快照的并发裁决与权威 `ForgetFence` 安装发生竞态 | 在提交边界重校验 fail-closed 拒绝或重试；零围栏后提交（`CSFP-I02`、`CSFP-I07`） |
 
 ## 6. 变更控制与非目标
 
-对本契约的任何规范性修订均必须同步更新中英文镜像。本文不修改实现代码、CI 脚本、工作项索引或既有在途 PR 文件。
+对本契约的任何规范性修订均必须同步更新中英文镜像。`02-domain-model/relationships-and-provenance.md` 与 `03-memory-brain/memory-lifecycle-manager.md` 中的反向引用将由无写冲突的后续 PR 补充，以避免与并行赛道发生写冲突。本文不修改实现代码、CI 脚本、工作项索引或既有在途 PR 文件。
