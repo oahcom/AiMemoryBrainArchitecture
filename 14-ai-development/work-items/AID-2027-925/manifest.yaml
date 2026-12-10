@@ -1,4 +1,4 @@
-work_item_id: AID-2027-995
+work_item_id: AID-2027-925
 title: "[P0][Pure-Arch] Partial-scope projection addendum for 09-security-governance (PR #3123)"
 class: DOC
 risk: LOW
@@ -8,7 +8,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized AI-assisted Work Item registration for PR #3123 (AID-2027-995)."
+attribution: "User-authorized AI-assisted Work Item registration for PR #3123 (AID-2027-925)."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
@@ -21,17 +21,17 @@ scope:
     - "09-security-governance/partial-scope-projection-addendum.md"
     - "docs/en/09-security-governance/partial-scope-projection-addendum.md"
     - "docs/zh-CN/09-security-governance/partial-scope-projection-addendum.md"
-    - "14-ai-development/work-items/AID-2027-995/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-995/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-995/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-925/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-925/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-925/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, INDEX.md, or overlapping #3867 files."
   acceptance_criteria:
     - "09-security-governance/partial-scope-projection-addendum.md and bilingual mirrors pass all local gates."
 evidence:
-  record: "14-ai-development/work-items/AID-2027-995/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-995/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-995/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-925/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-925/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-925/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
   - path: "09-security-governance/partial-scope-projection-addendum.md"
@@ -48,22 +48,22 @@ session_evidence:
     issue_refs:
       - "#1870"
     implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-995/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-925/prompt-v1.md"
     executed_prompt_sha256: "addb0036f38fee0478cec7d12f2abb03db69b1bc6349b59d1d96429b6f68d5e2"
     executed_prompt_bytes: 407
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-995/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-925/session-evidence.md"
 implementation:
   status: IMPLEMENTED
-  summary: "Pure-architecture DOC work item AID-2027-995 for PR #3123 (partial-scope projection addendum)."
+  summary: "Pure-architecture DOC work item AID-2027-925 for PR #3123 (partial-scope projection addendum)."
   files_changed:
     - "09-security-governance/partial-scope-projection-addendum.md"
     - "docs/en/09-security-governance/partial-scope-projection-addendum.md"
     - "docs/zh-CN/09-security-governance/partial-scope-projection-addendum.md"
-    - "14-ai-development/work-items/AID-2027-995/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-995/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-995/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-925/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-925/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-925/session-evidence.md"
   tests:
     - "PASS: check_work_item_manifest_schema.py"
     - "PASS: check_work_item_documentation_links.py"
@@ -71,10 +71,10 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: "Gemini App RMC coordinator packaging (AID-2027-995)"
+  implementation_identity: "Gemini App RMC coordinator packaging (AID-2027-925)"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-995/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-925/session-evidence.md"
   blocker_reason: null
   exception_ref: null
   reviewed_base_sha: null
