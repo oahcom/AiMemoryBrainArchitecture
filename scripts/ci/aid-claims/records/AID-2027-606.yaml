@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-606
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3425
+  pull_request_number: 3643
+  source_branch: arch/issue-3425-pg4-03-managed-region-stream-and-boundary-lease
+  created_at: "2026-12-10T13:25:11Z"
+  expires_at: "2026-12-24T13:25:11Z"
+  nonce: "4d27b9e9d6a006ecd5612dbf8df2caa6"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-606/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-606
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
