@@ -1,0 +1,124 @@
+work_item_id: AID-2027-582
+title: "Add append-only protection-change-records ledger and validator (#1946) (PR #3156)"
+class: GOVERNANCE
+risk: UNASSESSED
+risk_rationale: >-
+  Register independent 1-to-1 Work Item 3-file bundle for PR #3156 (#1946).
+  Does not modify crates/**, main, or 14-ai-development/work-items/INDEX.md.
+  No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Track BO Work Item registration and convergence for
+  PR #3156 targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Register independent 1-to-1 Work Item 3-file bundle for PR #3156 (#1946).
+  in_scope:
+    - ".github/workflows/protection-change-records.yml"
+    - "14-ai-development/governance/protection-change-records/README.en.md"
+    - "14-ai-development/governance/protection-change-records/README.md"
+    - "14-ai-development/governance/protection-change-records/records/README.en.md"
+    - "14-ai-development/governance/protection-change-records/records/README.md"
+    - "scripts/governance/check_protection_change_records.py"
+    - "tests/test_check_protection_change_records.py"
+    - "14-ai-development/work-items/AID-2027-582/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-582/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-582/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, main, or 14-ai-development/work-items/INDEX.md."
+    - "Merging PR #3156 or asserting Owner acceptance."
+  acceptance_criteria:
+    - "AID-2027-582 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3156."
+    - "All scoped files changed by PR #3156 are explicitly declared in manifest.yaml and pass local validators with 0 violations."
+    - "PR #3156 targets release/2026-12-10 and binds AID-2027-582 in the PR body."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-582/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-582/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-582/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: ".github/workflows/protection-change-records.yml"
+    relationship: implementation
+  - path: "14-ai-development/governance/protection-change-records/README.en.md"
+    relationship: design
+  - path: "14-ai-development/governance/protection-change-records/README.md"
+    relationship: design
+  - path: "14-ai-development/governance/protection-change-records/records/README.en.md"
+    relationship: design
+  - path: "14-ai-development/governance/protection-change-records/records/README.md"
+    relationship: design
+  - path: "scripts/governance/check_protection_change_records.py"
+    relationship: implementation
+  - path: "tests/test_check_protection_change_records.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2027-582/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-582/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-582/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Register independent 1-to-1 Work Item 3-file bundle for PR #3156 (#1946).
+  files_changed:
+    - ".github/workflows/protection-change-records.yml"
+    - "14-ai-development/governance/protection-change-records/README.en.md"
+    - "14-ai-development/governance/protection-change-records/README.md"
+    - "14-ai-development/governance/protection-change-records/records/README.en.md"
+    - "14-ai-development/governance/protection-change-records/records/README.md"
+    - "scripts/governance/check_protection_change_records.py"
+    - "tests/test_check_protection_change_records.py"
+  tests:
+    - "python3 scripts/check_document_management.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "pytest tests/test_check_protection_change_records.py -q"
+
+session_evidence:
+  - role: "Worker session for PR #3156 convergence and AID-2027-582 1-to-1 Work Item registration."
+    issue_refs:
+      - "#1946"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-582/prompt-v1.md"
+    executed_prompt_sha256: "045ec4388f3f14cf4d8ad86efb79037c89c6e95dd0e9bf768ee0a6e9bfbd3f74"
+    executed_prompt_bytes: 1390
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-582/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-582/prompt-v1.md"
+prompt_sha256: "045ec4388f3f14cf4d8ad86efb79037c89c6e95dd0e9bf768ee0a6e9bfbd3f74"
+prompt_bytes: 1390
+prompt_file_blob_sha: "65b49070f14b75b377edb9be52255ae169d8f831"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-582/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-582/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
