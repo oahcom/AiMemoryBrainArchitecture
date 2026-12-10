@@ -11,11 +11,12 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized pure-architecture contract delivery for Issue #3441 (PR #3653) targeting release/2026-12-10."
+attribution: "User-authorized pure-architecture contract delivery for Issue #3441 (PR #3653) targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3653
 scope:
   objective: "Deliver standalone pure-architecture contract and 1:1 EN/ZH bilingual mirrors for Issue #3441 (PR #3653) bound 1-to-1 to AID-2027-628."
   in_scope:
@@ -48,14 +49,11 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-628/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Standalone pure-architecture contract and 1:1 EN/ZH mirrors for Issue #3441 (PR #3653) plus AID-2027-628 bundle."
-  files_changed:
-    - "05-memory-runtime/cross-model-embedding-migration-and-shadow-cutover-contract.md"
-    - "docs/en/05-memory-runtime/cross-model-embedding-migration-and-shadow-cutover-contract.md"
-    - "docs/zh-CN/05-memory-runtime/cross-model-embedding-migration-and-shadow-cutover-contract.md"
+  files_changed: []
   tests:
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"

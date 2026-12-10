@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/cross-model-embedding-migration-and-shadow-cutover-contract.md](../../../05-memory-runtime/cross-model-embedding-migration-and-shadow-cutover-contract.md)
-- Source revision: 1165f42c0b0e5f8ca07e4382993a9b223bfae3e9
+- Source revision: f22eb1771c480dd3a5ef5c64a7f3963a07f60412
 
 ## 1. 范围与规范性权威
 

@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Issue #3441 (PR #3653) pure-architecture contract delivery and AID-2027-628 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-628 — Pure-architecture contract for Issue `#3441` (PR `#3653`) targeting `release/2026-12-10`.
+AID-2027-628 — Pure-architecture contract for Issue `#3441` (PR `#3653`) targeting `release/2026-12-11`.
 
 ## Session role / use case
 
@@ -83,4 +83,4 @@ Informative provenance record only; does not constitute Owner approval or indepe
 
 ## Final disposition
 
-- Disposition: IMPLEMENTED for Issue `#3441` (PR `#3653`); pending CI and independent review.
+- Disposition: IN_PROGRESS for Issue `#3441` (PR `#3653`); pending CI and independent review.
