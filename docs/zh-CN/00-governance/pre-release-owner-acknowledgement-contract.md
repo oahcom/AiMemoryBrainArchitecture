@@ -49,7 +49,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - 源规范：[00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- 源版本：70aac7d7cb2bc5c608c82a4138f86befe9f03424
+- 源版本：58b5c5bfd957e99a478426f3fbac24faf40fd24a
 
 # 发布前 Owner 承认与发布列车快车道契约
 
@@ -71,27 +71,27 @@ document_metadata:
 
 本契约不授权任何个人、worker、bot 或普通 GitHub 合入动作自合入；不替代必选 CI、分支保护、发布列车批准、独立冷启动审查、安全冻结控制或 GOV-DOC-002 / 关联 #3423 契约规定的人类批准规则。自由文本评论不构成证明凭证。
 
-Owner A–I 路径前缀分配的唯一规范权威是目标 release 分支基线中的 `scripts/ci/config/release-owners.json`。每次决策必须绑定精确的 base commit SHA 与该文件原始 UTF-8 字节的 SHA-256 摘要；本契约固定基线为 commit `88ec0983d2d39b085fe346dda07566c610d26a84`、Git blob `eae0b46a381549b10994f5dfdf0803dc393285df`、SHA-256 `697ab999028bac1b72aac96f5691848721443d78b83d4bf5153c09d69b3da87c`。文件缺失、base 不匹配、摘要不匹配、JSON 不可读或格式错误、前缀重复/冲突，或路径没有匹配前缀时，解析器必须拒绝。当前 `01-system-architecture/responsibility-matrix.md` 仅是能力到 Owner 的对照参考，其元数据状态为 `Under-Review` / `Pending-Reapproval`；不得将其用作路径前缀表，也不得替代 `release-owners.json`。
+Owner A–I 路径到 Owner 的映射及路径前缀优先级的唯一规范权威，是目标 release 分支基线中的 `scripts/ci/config/release-owners.json`；只有该配置定义路径映射与 `longest-prefix-wins` 规则。每次决策必须绑定精确的 base commit SHA、该配置的精确 Git blob SHA，以及文件原始 UTF-8 字节的 SHA-256 摘要。本契约固定基线为 commit `88ec0983d2d39b085fe346dda07566c610d26a84`、Git blob `eae0b46a381549b10994f5dfdf0803dc393285df`、SHA-256 `697ab999028bac1b72aac96f5691848721443d78b83d4bf5153c09d69b3da87c`。文件缺失、base 不匹配、blob SHA 不匹配、摘要不匹配、JSON 不可读或格式错误、前缀重复/冲突，或路径没有匹配前缀时，解析器必须拒绝。`01-system-architecture/responsibility-matrix.md` 仅供参考且不具权威性，只是能力到 Owner 的对照表；不得用它解析、覆盖、验证或裁决路径归属及优先级。
 
 ## 2. 术语与不可变输入
 
 - **Issue Owner 声明**：唯一关联 Issue 上有效的 `owner:*` 标签及结构化需求归属元数据。
-- **路径 Owner 映射**：权威责任矩阵针对仓库相对路径返回的 Owner A–I / META_GOV 集合。
+- **路径 Owner 映射**：由固定版本的 `scripts/ci/config/release-owners.json` 配置及其 `longest-prefix-wins` 规则，为仓库相对路径返回的 Owner A–I / META_GOV 集合；`responsibility-matrix.md` 不参与该映射。
 - **高危域叠加规则**：针对敏感变更类别强制增加的 Owner 规则，独立于普通路径归属。
 - **PR HEAD SHA**：签发承认时 PR HEAD 的精确小写 40 位 Git commit SHA。
 - **内容差异摘要**：对规范化、排序后的 PR 变更清单（路径、变更类型及每个旧/新侧的 blob 身份）计算的 SHA-256；它不能替代 HEAD SHA。
 - **受控证明通道**：经过认证的 GitHub App / 受保护治理服务，负责验证 actor 身份、授权、签名及不可变证据。Markdown 评论、PR 正文、标签或 worker 编写的 JSON 单独均不属于该通道。
 - **纯基线同步**：release 基线更新后，PR 变更清单在路径集合、变更类型和内容差异摘要上逐字节等价，且没有冲突解决编辑。
 
-决策必须来自同一一致性快照，至少包含：仓库身份、PR 编号、关联 Issue 编号与状态、Issue 标签及结构化归属元数据、PR 作者身份、执行 worker 身份、包含重命名旧/新路径的完整变更文件清单、目标 release 分支、HEAD SHA、merge-base SHA、权威 Owner 矩阵版本、高危分类、适用的过期策略及必选检查配置。任何输入缺失、不可读或互相矛盾，都必须产生 `INELIGIBLE`，不得使用空值或默认值。
+决策必须来自同一一致性快照，至少包含：仓库身份、PR 编号、关联 Issue 编号与状态、Issue 标签及结构化归属元数据、PR 作者身份、执行 worker 身份、包含重命名旧/新路径的完整变更文件清单、目标 release 分支、HEAD SHA、merge-base SHA、权威 `release-owners.json` 配置版本（Git blob SHA）、高危分类、适用的过期策略及必选检查配置。任何输入缺失、不可读或互相矛盾，都必须产生 `INELIGIBLE`，不得使用空值或默认值。
 
 ## 3. Required-Owner 确定性解析
 
 ### 3.1 确定性并集算法
 
-对于 PR (P)、关联 Issue (I)、变更路径集合 (F)、Owner 矩阵 (M) 和高危分类器 (H)，计算：
+对于 PR (P)、关联 Issue (I)、变更路径集合 (F)、固定版本的 `release-owners.json` 配置 (C) 和高危分类器 (H)，计算：
 
-`required_owners = issue_owners(I) UNION path_owners(F, M) UNION high_risk_owners(F, H)`
+`required_owners = issue_owners(I) UNION path_owners(F, C) UNION high_risk_owners(F, H)`
 
 该并集具有单调性：任何来源均不得删除其他来源提供的 Owner。序列化或计算摘要前，最终集合必须按规范 Owner 标识符排序。重复声明合并为一个 Owner；冲突或无效声明不得被静默接受。
 
@@ -106,16 +106,16 @@ Owner A–I 路径前缀分配的唯一规范权威是目标 release 分支基�
 
 ### 3.3 变更路径归属来源
 
-解析器必须仅使用固定版本的 `release-owners.json` 路径前缀表分类 PR 完整差异中的每条路径。匹配前将仓库相对路径规范化为正斜杠。采用“最长前缀优先”：较短祖先前缀被更长前缀覆盖；同一最长匹配前缀所声明的全部 Owner 必须单调并集。重命名必须分别解析旧路径和新路径；复制必须分别解析源路径和目标路径。重复前缀存在冲突来源记录、前缀格式错误、规范化存在歧义或路径未映射，均为硬失败；不得依据责任矩阵、文件名或最近目录猜测。
+解析器必须仅使用固定版本的 `scripts/ci/config/release-owners.json` 路径前缀表及其 `longest-prefix-wins` 优先级规则，分类 PR 完整差异中的每条路径。匹配前将仓库相对路径规范化为正斜杠。较短祖先前缀被更长前缀覆盖；同一最长匹配前缀所声明的全部 Owner 必须单调并集。重命名必须分别解析旧路径和新路径；复制必须分别解析源路径和目标路径。重复前缀存在冲突来源记录、前缀格式错误、规范化存在歧义或路径未映射，均为硬失败。`responsibility-matrix.md` 仅供参考且不具权威性，不得参与路径匹配或优先级裁决；不得依据该文件、文件名或最近目录猜测。
 
 - 新增或修改文件贡献新路径。
 - 删除文件贡献旧路径。
 - 重命名同时贡献旧路径和新路径。
 - 差异明确标识源与目标时，复制操作同时贡献源路径和目标路径。
 - 生成文件、二进制文件、隐藏文件及非 Markdown 文件均不得免于 Owner 解析。
-- 目录匹配必须使用矩阵声明的优先级规则。匹配歧义、映射缺失、矩阵不可读或路径未分类，均属于硬失败。
+- 目录匹配必须仅使用固定版本 `release-owners.json` 配置定义的 `longest-prefix-wins` 规则。匹配歧义、映射缺失、配置不可读/格式错误或路径未分类，均属于硬失败。责任矩阵不得提供优先级规则。
 
-解析器必须记录每条路径所使用的矩阵标识符、版本 SHA、匹配规则及 Owner 集合。严禁根据文件名、PR 标题、worker 提示词、历史 PR 或相似目录推断 Owner。
+解析器必须记录每条路径匹配的 `release-owners.json` 规则标识符、配置 Git blob SHA（`matrix_revision_sha`）、匹配规则及 Owner 集合。`matrix_revision_sha` 的唯一语义是 `owner_mapping_source.config_path` 所指向的精确配置 Git blob SHA；它与该来源构成一对一可追溯关系，不得表示或摘要 `responsibility-matrix.md`。严禁根据文件名、PR 标题、worker 提示词、历史 PR 或相似目录推断 Owner。
 
 ### 3.4 高危域叠加规则
 
@@ -130,15 +130,15 @@ Owner A–I 路径前缀分配的唯一规范权威是目标 release 分支基�
 
 变更同时属于多个类别时，必须应用全部叠加规则。若分类器无法判断某个变更路径或语义变更是否属于高危类别，则 PR 不具备快车道资格，必须进入严格 Owner 复审。
 
-对于 `META_GOV`，权威身份与授权记录必须存在于 `release-owners.json` 或受控主 Owner 注册表中，并绑定不可变 Owner 身份、授权 steward 及有效期。当前固定基线的 `release-owners.json` 不包含 `META_GOV` 注册记录。因此，凡 Issue 声明、路径映射或高危叠加要求 `META_GOV` 的 PR，在批准注册记录存在且经过独立核验前，必须 Fail-Closed 拒绝快车道，并退回完整发布列车严格审查。标签、推断身份、责任矩阵行或 worker 声明均不得隐式授权 `META_GOV`。
+对于 `META_GOV`，权威身份与授权记录必须存在于 `release-owners.json` 或受控主 Owner 注册表中，并绑定不可变 Owner 身份、授权 steward 及有效期。当前固定基线的 `release-owners.json` 不包含 `META_GOV` 注册记录。因此，凡 Issue 声明、路径映射或高危叠加要求 `META_GOV` 的 PR，在批准注册记录存在且经过独立核验前，必须 Fail-Closed 拒绝快车道，并退回完整发布列车严格审查。标签、推断身份、`responsibility-matrix.md` 行（仅供参考且不具权威性）或 worker 声明均不得隐式授权 `META_GOV`。
 
 ### 3.5 解析输出与 Fail-Closed 条件
 
 `input_digest` 必须按 RFC 8785 对规范 JSON 计算 SHA-256，且输入必须恰好包括：(1) 关联 Issue 元数据快照，含 Issue 编号、状态、标签及结构化归属元数据；(2) `diff_manifest_digest`；(3) 固定 Owner 映射配置身份，即目标 base commit SHA 与 `scripts/ci/config/release-owners.json` 原始文件 SHA-256；(4) 高危域规则集标识符及不可变版本。不得将时间戳、无序集合、显示名称或环境默认值纳入摘要。任一输入缺失均使解析不具备资格。
 
-解析器必须生成确定性解析记录，包含 Issue Owner 集合、逐路径 Owner 映射、高危叠加、排序后的最终 `required_owners`、矩阵版本、输入摘要及判定结果。最终集合不得为空。
+解析器必须生成确定性解析记录，包含 Issue Owner 集合、逐路径 Owner 映射、高危叠加、排序后的最终 `required_owners`、`release-owners.json` 配置版本（`matrix_revision_sha`）、输入摘要及判定结果。最终集合不得为空。
 
-以下任一情况必须判定为不具备资格：不存在有效关联 Issue；没有有效 Owner 声明；最终 Owner 集合为空；Owner 标识符未知；Owner 矩阵缺失或过期；任一变更路径无法唯一解析归属；路径映射冲突未解决；高危分类器不可用；或完整差异清单不完整。任何调用方均不得使用承认凭证覆盖这些失败。
+以下任一情况必须判定为不具备资格：不存在有效关联 Issue；没有有效 Owner 声明；最终 Owner 集合为空；Owner 标识符未知；`release-owners.json` 映射配置缺失、过期或版本不匹配；任一变更路径无法唯一解析归属；路径映射冲突未解决；高危分类器不可用；或完整差异清单不完整。任何调用方均不得使用承认凭证覆盖这些失败。
 
 ## 4. 单 Owner 承认：`AIMBA_OWNER_ACK`
 
@@ -185,7 +185,7 @@ Owner A–I 路径前缀分配的唯一规范权威是目标 release 分支基�
 - `attestation_id`、Schema 版本、仓库、PR 编号、关联 Issue 编号、目标 release 分支、精确 `head_sha` 与 `content_diff_digest`；
 - 精确排序的 `required_owners` 与 `acked_owners` 数组；
 - 每份已接受承认的承认 ID、Owner ID、签名主体不可变 user ID、签名者 `session_uuid` 及精确 SHA；
-- 固定的 Owner 矩阵版本及 Required-Owner 解析摘要；
+- 固定的 `release-owners.json` 配置 Git blob SHA（`matrix_revision_sha`）及 Required-Owner 解析摘要；
 - 必选检查配置摘要及逐项检查快照（名称、结论、完成时间及检查所针对的 HEAD SHA）；
 - `required_checks_policy_ref` 与 `required_checks_policy_digest`：本次决策所用权威必选检查策略快照的不可变引用及 SHA-256；二者必填，且摘要必须等于 `required_check_config_digest`。
 - 每个 `RequiredCheck` 必须绑定 `check_run_id`、受信任的 `app_id`（GitHub Actions 为 `15368`）、`status: COMPLETED`、`conclusion: SUCCESS`、完成时间及精确检查 HEAD SHA。检查缺失、run ID 缺失、应用 ID 不受信任/不匹配、状态非 COMPLETED 或结论非 SUCCESS，均必须 Fail-Closed。权威来源是决策时从 GitHub branch-protection 必选状态检查配置及适用的活动仓库 rulesets API 读取的目标分支实时策略；必须对完整返回策略快照规范化并计算摘要。Workflow 清单或 PR 上观察到的 Check Runs 均不是权威必选检查策略。API 来源不可用或无法固定时，禁止快车道。
@@ -204,13 +204,13 @@ Owner A–I 路径前缀分配的唯一规范权威是目标 release 分支基�
 1. PR HEAD SHA 发生变化，包括 force-push 或新 commit。
 2. 内容差异摘要或变更路径集合发生变化。
 3. 新路径、重命名端点或语义变更引入新 Owner 或高危叠加规则。
-4. 关联 Issue、Owner 标签、结构化归属元数据或 Owner 矩阵发生变化。
+4. 关联 Issue、Owner 标签、结构化归属元数据或 `release-owners.json` 映射配置或其 Git blob 版本发生变化。
 5. 承认过期、撤销、失去授权或签名/身份验证失败。
 6. 授权审查者提交新的 `CHANGES_REQUESTED`。
 7. PR 作者、执行 worker、目标 release 分支、merge base、必选检查配置或安全/冻结状态发生影响资格的变化。
 8. 手动解决冲突，或合入操作引入未被已承认差异覆盖的内容。
 
-新 HEAD SHA 始终要求新的 SHA 绑定承认载荷。纯基线同步只有在受控验证器证明以下全部条件时，才可以采用简化的重新确认流程：没有冲突；完整的新旧路径集合相同；规范内容差异摘要相同；Owner 与高危分类没有变化；关联 Issue 与 Owner 矩阵版本不变；且记录了新的精确 HEAD SHA。每个必需 Owner 都必须通过受控通道明确重新确认新的 SHA。旧承认仅是此前决策的证据，不得伪称为对新 SHA 的承认。
+新 HEAD SHA 始终要求新的 SHA 绑定承认载荷。纯基线同步只有在受控验证器证明以下全部条件时，才可以采用简化的重新确认流程：没有冲突；完整的新旧路径集合相同；规范内容差异摘要相同；Owner 与高危分类没有变化；关联 Issue 与 `release-owners.json` 配置版本（`matrix_revision_sha`）不变；且记录了新的精确 HEAD SHA。每个必需 Owner 都必须通过受控通道明确重新确认新的 SHA。旧承认仅是此前决策的证据，不得伪称为对新 SHA 的承认。
 
 任何实质性变更都要求重新计算完整必需 Owner 集合，并由整个集合重新承认。无论最终补丁看起来多么相似，手动冲突解决均属于实质性变更。验证器无法证明属于纯基线同步时，PR 必须回退到完整严格审查流程。
 
@@ -220,11 +220,11 @@ Owner A–I 路径前缀分配的唯一规范权威是目标 release 分支基�
 
 1. 目标为当前有效、经远端核验的活跃 `release/YYYY-MM-DD` 分支，不得为未来或过期 release 分支。
 2. 恰好存在一个有效、开放、同仓库关联 Issue，且归属声明有效。
-3. PR 完整差异可读取，且每条路径均由固定版本的权威 Owner 矩阵映射。
+3. PR 完整差异可读取，且每条路径均由固定版本的权威 `release-owners.json` 配置按 `longest-prefix-wins` 规则映射。
 4. 高危分类器已完成，且所有强制叠加 Owner 均已包含。
 5. 重新计算的 `required_owners` 非空，并与聚合凭证的 `acked_owners` 完全相等。
 6. 每份 Owner 承认均已授权、独立签名、未过期、未撤销、非自我批准，并绑定当前精确 40 位 `head_sha` 与差异摘要。
-7. 聚合签名有效，且仓库、PR、Issue、目标分支、SHA、Owner 矩阵版本及策略摘要均与当前快照一致。
+7. 聚合签名有效，且仓库、PR、Issue、目标分支、SHA、`release-owners.json` 配置 Git blob SHA（`matrix_revision_sha`）及策略摘要均与当前快照一致。
 8. 当前权威必选检查配置中的每项分支保护 / CI 检查，均在精确当前 HEAD SHA 上达到 `COMPLETED + SUCCESS`；不得接受过期或缺失检查。
 9. PR 不存在未解决的审查请求、授权的 `CHANGES_REQUESTED`、`hold`、`do-not-merge`、安全冻结、发布冻结或其他阻断状态。
 10. 仅由受控合入引擎使用原子化的预期 HEAD SHA compare-and-swap 执行合入，并在聚合凭证中记录精确合入 commit SHA。
@@ -238,7 +238,7 @@ Owner A–I 路径前缀分配的唯一规范权威是目标 release 分支基�
 
 - 承认或聚合凭证缺失、格式错误、未签名、过期、撤销或不匹配；
 - 任一必需 Owner 缺失或未解决；
-- 路径不在权威矩阵中，或 Owner 映射存在歧义；
+- 路径未由权威 `release-owners.json` 配置映射，或 Owner 映射存在歧义；
 - 手动解决冲突，或同步后内容发生变化；
 - SHA、差异摘要、Issue、矩阵、策略、merge-base 或必选检查快照漂移；
 - `CHANGES_REQUESTED`、`hold`、`do-not-merge`、安全冻结或发布冻结；
@@ -269,7 +269,7 @@ Owner A–I 路径前缀分配的唯一规范权威是目标 release 分支基�
 | V-03 SHA 漂移 | ACK HEAD SHA 与当前 PR HEAD 有一位十六进制字符不同。 | 拒绝：承认过期。 |
 | V-04 自我批准 | ACK 主体等于 PR 作者或执行 worker。 | 拒绝：身份冲突。 |
 | V-05 范围扩大 | 在 A/D/I 承认后，新差异路径映射到 Owner E。 | 重新计算集合；实质性变更后要求 E 及完整集合重新承认。 |
-| V-06 未映射路径 | 某条变更路径没有唯一矩阵 Owner。 | 拒绝：Owner 解析不完整。 |
+| V-06 未映射路径 | 某条变更路径无法依据 `release-owners.json` 得到唯一 Owner 集合。 | 拒绝：Owner 解析不完整。 |
 | V-07 过期 / 重放 | ACK 已过期，或签发于另一个 release 分支。 | 拒绝：过期或目标不匹配。 |
 | V-08 纯基线同步 | 无冲突；路径集合和差异摘要相同；HEAD SHA 更新；每个 Owner 重新确认新 SHA。 | 只有新 SHA 承认及第 7 节所有检查完成后才具备资格。 |
 | V-09 冲突解决 | 手动解决使任一最终 blob 发生变化。 | 拒绝旧 ACK；要求严格审查及完整重新承认。 |
@@ -279,7 +279,7 @@ Owner A–I 路径前缀分配的唯一规范权威是目标 release 分支基�
 
 ## 10. 下游接口边界
 
-- **#3857 — 验证器**：消费关联 Issue、完整差异、Owner 矩阵、高危分类器、身份证据、过期策略及当前必选检查配置；输出确定性解析与验证结果。不得签发人类 Owner 签名。
+- **#3857 — 验证器**：消费关联 Issue、完整差异、权威 `release-owners.json` 映射配置（不使用仅供参考的 `responsibility-matrix.md`）、高危分类器、身份证据、过期策略及当前必选检查配置；输出确定性解析与验证结果。不得签发人类 Owner 签名。
 - **#3858 — 受控合入引擎**：消费有效的合入前聚合凭证，执行精确 HEAD compare-and-swap，仅合入获授权 PR，并绑定最终合入 commit SHA。必须拒绝过期 SHA 与绕过尝试。
 - **#3859 — 发布列车验证器**：消费合入后聚合凭证，检查单 PR / 单合入 commit 覆盖范围及当前发布策略；仅在第 7 节全部成立时跳过严格 Owner 复审。任何未知或无效状态均必须返回严格复审。
 
