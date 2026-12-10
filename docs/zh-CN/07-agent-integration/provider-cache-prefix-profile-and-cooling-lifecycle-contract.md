@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[07-agent-integration/provider-cache-prefix-profile-and-cooling-lifecycle-contract.md](../../../07-agent-integration/provider-cache-prefix-profile-and-cooling-lifecycle-contract.md)
-- 源版本：2b53ac66ee0dac6c6e58853c8276722e520425eb
+- 源版本：ef69457df4320b8b5c2733530993b881839d940d
 
 # Provider 前缀缓存能力剖面、`PrefixIdentityDigest` 与检索冷却生命周期契约（`PG5-02`）
 

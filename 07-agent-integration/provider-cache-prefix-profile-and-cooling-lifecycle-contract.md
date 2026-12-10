@@ -70,7 +70,7 @@ document_metadata:
 1. **`RetrievalNotificationKey` (`rnk:v1:`)**: Computed over Unicode NFC normalized, ASCII-lowercased, deduplicated, lexicographically sorted tag sets—empty tag sets MUST encode the literal sentinel `"__EMPTY_TAG_SET__"`—bound to `authoritative_forget_fence_generation`.
 2. **5-State FSM**: `ELIGIBLE -> NOTIFIED -> COOLING -> EXPIRED | RESET`.
 3. **Safety Iron Rules (`I-07`, `I-20`)**:
-   - `COOLING` suppresses only duplicate background proactive nudges; it MUST NEVER suppress `EXPLICIT_USER` retrieval.
+   - `COOLING` suppresses only duplicate background proactive nudges; it MUST NOT suppress `EXPLICIT_USER` retrieval.
    - Any advance of `authoritative_forget_fence_generation` or change in `i_permission_epoch` MUST trigger immediate transition to `RESET`.
 
 ## 5. Falsifiable Verification Gates (`GATE-PG5-02-01..06`)
