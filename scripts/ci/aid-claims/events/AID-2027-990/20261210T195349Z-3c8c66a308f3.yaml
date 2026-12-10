@@ -1,0 +1,9 @@
+schema_version: 2
+event_id: 20261210T195349Z-3c8c66a308f3
+event_type: PR_BOUND
+work_item_id: AID-2027-990
+repository: oahcom/AiMemoryBrainArchitecture
+related_pr: 3865
+issue_number: 3864
+source_branch: fix/manifest-base-pointers-batch-ff
+created_at: "2026-12-10T19:53:49Z"
