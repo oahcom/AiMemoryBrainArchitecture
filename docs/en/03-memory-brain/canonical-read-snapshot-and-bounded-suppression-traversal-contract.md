@@ -56,12 +56,12 @@ document_metadata:
 
 ## 1. Logical Snapshot Lease & Fence-Advance Abort
 
-- `CanonicalReadSnapshotHandleV1` binds `(snapshot_id, tenant_id, workspace_id, snapshot_commit_cursor, forget_fence_gen, permission_epoch, max_snapshot_lease_ms: 5000/30000 [TO_VALIDATE], handle_mac)` under No-Renewal Policy and `LOGICAL_CURSOR_ONLY` (no physical journal/MVCC pinning).
-- `SnapshotFenceRevalidationAndExpiryContractV1` enforces per-hop revalidation (`max_read_hops: 8 [TO_VALIDATE]`): safety overrides snapshot stability (`ERR_SNAP_FENCE_ADVANCE_ABORT`, `ERR_SNAP_PERM_EPOCH_REVOKED`, `ERR_SNAP_EXPIRED_REACQUIRE`; never silent `READ COMMITTED`).
+- `CanonicalReadSnapshotHandleV1` binds `(snapshot_id, tenant_id, workspace_id, snapshot_commit_cursor, forget_fence_gen, permission_epoch, max_snapshot_lease_ms: 5000/30000 [TO_VALIDATE], handle_mac)` under No-Renewal Policy (expired handles MUST be re-acquired) and `LOGICAL_CURSOR_ONLY` (no physical journal/MVCC pinning).
+- `SnapshotFenceRevalidationAndExpiryContractV1` enforces per-hop revalidation (`max_read_hops: 8 [TO_VALIDATE]`): advancing `forget_fence_gen` MUST abort (`ERR_SNAP_FENCE_ADVANCE_ABORT`), advancing `permission_epoch` MUST abort (`ERR_SNAP_PERM_EPOCH_REVOKED`), and expiry MUST return `ERR_SNAP_EXPIRED_REACQUIRE` and MUST NEVER silently degrade to `READ COMMITTED`.
 
 ## 2. Two-Phase Bounded Suppression Cursor & Gates (`GATE-SR23-05-01`..`06`)
 
-- `BoundedSuppressionGraphTraversalCursorV1`: Phase 0 `O(1)` `ActiveSuppressionFence` (armed until `COMPLETED`, even on `FAILED_NEEDS_INTERVENTION`); Phase 1 persisted batched BFS (`500` nodes / `2000` edges / depth `16` / frontier `4096` / total `100000` / yield `20ms`, all `[TO_VALIDATE]`).
+- `BoundedSuppressionGraphTraversalCursorV1`: Phase 0 `O(1)` `ActiveSuppressionFence` (MUST NOT be disarmed until `COMPLETED`, even on `FAILED_NEEDS_INTERVENTION`); Phase 1 persisted batched BFS (`500` nodes / `2000` edges / depth `16` / frontier `4096` / total `100000` / yield `20ms`, all `[TO_VALIDATE]`).
 - **All 10 explicit error codes**: `ERR_SNAP_EXPIRED_REACQUIRE`, `ERR_SNAP_FENCE_ADVANCE_ABORT`, `ERR_SNAP_PERM_EPOCH_REVOKED`, `ERR_SNAP_INVALID_OR_TAMPERED`, `ERR_SNAP_HOP_BUDGET_EXCEEDED`, `ERR_SUPP_TRAV_BATCH_TIMEOUT`, `ERR_SUPP_TRAV_BACKPRESSURE_PAUSED`, `ERR_SUPP_TRAV_DEPTH_LIMIT_EXCEEDED`, `ERR_SUPP_TRAV_NODE_CAP_EXCEEDED`, `ERR_SUPP_TRAV_LEASE_CONFLICT`.
 - **Acceptance gates**:
   - `GATE-SR23-05-01`: `LOGICAL_CURSOR_ONLY` leases do not block journal checkpoint or background compaction/VACUUM.
