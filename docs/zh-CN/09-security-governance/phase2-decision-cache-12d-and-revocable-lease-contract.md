@@ -50,6 +50,7 @@ document_metadata:
 
 > **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3484（`SEC16-01`）的 Phase 2 决策缓存与可撤销决策租约安全契约，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`。
 
+- 源规范：[规范性原文](../../../09-security-governance/phase2-decision-cache-12d-and-revocable-lease-contract.md)
 - 源版本: fa4db4526de53d027d75d8938bf320141c6eb2bf
 
 ## 1. 范围、锚点对齐与去重边界
