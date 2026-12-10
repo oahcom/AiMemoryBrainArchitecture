@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3768（SEC20-01）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验。"
+      last_verification_note: "面向 Issue #3768 的中文镜像（锁定 Root blob SHA e0250c1bde1e1e88193d636cf88a88270bec5acc）；待 Owner 裁决与运行时核验。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,7 +49,7 @@ document_metadata:
 # Phase 1 无状态请求级授权信封、N9 披露前复核与 Phase-2 条款隔离契约
 
 - 源规范：[规范性原文](../../../09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md)
-- 源版本：e0250c1bde1e1e88193d636cf88a88270bec5acc
+- 源版本: e0250c1bde1e1e88193d636cf88a88270bec5acc
 - 责任人：Owner I（主责，Security/Auth/Isolation）；Owner A/B/D/F（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3768`（`SEC20-01`）；关联不变量 `I-13`、`I-16`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`、`09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/principal-actor-and-authorization-contract.md`。
@@ -90,7 +90,7 @@ document_metadata:
 
 ### 3.3 `ResidualPhase2ClauseProhibitionRuleV1`
 
-必须 (MUST) 枚举并锁定 `scope-and-revocation-policy.md` 与 `principal-actor-and-authorization-contract.md` 中所有非 Phase-1 有状态会话/缓存条款，要求在 Stage 2 显式标注 `[PHASE-2-ONLY / FORBIDDEN-IN-PHASE-1]` 并与 `N1–N9` 映射闭环。
+必须枚举并锁定 `scope-and-revocation-policy.md` 与 `principal-actor-and-authorization-contract.md` 中所有非 Phase-1 有状态会话/缓存条款，要求在 Stage 2 显式标注 `[PHASE-2-ONLY / FORBIDDEN-IN-PHASE-1]` 并与 `N1–N9` 映射闭环。
 
 ## 4. Fail-Closed 错误码与可证伪验收门禁
 

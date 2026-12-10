@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Stage 1 candidate architecture contract for Issue #3768 (SEC20-01); Owner adjudication and runtime verification pending."
+      last_verification_note: "English mirror for Issue #3768 pinned to root blob e0250c1bde1e1e88193d636cf88a88270bec5acc; Owner adjudication and runtime verification pending."
     usage_status: Active
     modification_status: Modified
     supersession:
