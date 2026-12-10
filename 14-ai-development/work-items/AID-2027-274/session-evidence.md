@@ -55,7 +55,7 @@ AID-2027-274 — Independent 1-to-1 Work Item remediation and 3-file evidence bu
 
 ## Session role / use case
 
-AI-assisted P1 remediation for PR #3363 (Issue #3125), YAML frontmatter & GOV-DOC-001 / DM-02 phase-3 folding alignment, 3-file evidence bundle authoring (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), local validator verification, and PR #3363 traceability synchronization. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted P1 remediation for PR #3363 (Issue #3125), YAML frontmatter & GOV-DOC-001 / DM-02 phase-3 pre-closure traceability alignment, 3-file evidence bundle authoring (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), local validator verification, and PR #3363 traceability synchronization. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -71,7 +71,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 - Synced `docs/purearch-3125` with `origin/release/2026-12-11`.
 - Restored and stripped all 4 excluded `context-implementation-coverage*` files so PR #3363 diff touches only the 4 `context-version-contract-convergence*` external docs and the 3 `AID-2027-274` Work Item files (7 files total).
-- Restored compliant `Draft` / `Unverified` / `Modified` / `Non-Canonical` YAML frontmatter on all 4 `context-version-contract-convergence*` files and declared/folded all 14 `06-memory-context/phase-3.*.md` historical-archive files under `lifecycle.supersession.supersedes` and body §6 without modifying the content-frozen archive files.
+- Restored compliant `Draft` / `Unverified` / `Modified` / `Non-Canonical` YAML frontmatter on all 4 `context-version-contract-convergence*` files and registered the pre-closure 1:1 clause traceability ledger for all 14 `06-memory-context/phase-3.*.md` historical-archive files in body §6/§6.1 without modifying the content-frozen archive files, leaving frontmatter `lifecycle.supersession.supersedes` empty (`[]`) and `effective_date: null` pending closure of predecessor Issues `#3118` and `#3121`.
 - Updated `14-ai-development/work-items/AID-2027-274/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md` with recorded `implementing_ai_session: NOT_EXPOSED_BY_PLATFORM` and 1-to-1 file parity.
 - Verified local validators (`check_work_item_documentation_links.py`, `check_work_item_manifest_schema.py`, `check_session_identity.py --preflight`, `check_approved_status_provenance.py`, `test_check_document_management.py`, `check_bilingual_docs.py`, and Session Evidence tests) with 0 new violations.
 

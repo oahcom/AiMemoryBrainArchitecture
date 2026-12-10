@@ -559,14 +559,17 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 
 ### 1. 执行状态机
 - **正常路径（Happy Path）**：`INIT -> BASE_SNAPSHOT_LOADED -> BUDGET_EVALUATED -> EDITS_STAGED -> RECONCILED -> VERSION_COMMITTED`。
-- **双版本号追踪**：`caller_base_ver`（由 `INIT` 阶段必填的 `expected_base_version` 校验确立）在请求全生命周期内不可变；每次有界重试均重新加载 `attempt_head_ver` 与 `attempt_fence_epoch`。
+- **双版本号追踪与 CAS 操作数分离**：
+  - `caller_base_ver`：由 `INIT` 阶段必填的 `expected_base_version` 校验确立，并在请求全生命周期内严格**不可变**；仅用作三路对账的固定血缘基点（`D_head = delta(caller_base_ver -> attempt_head_ver)`）。
+  - `attempt_head_ver` 与 `attempt_fence_epoch`：当前尝试 `r` 在 `BASE_SNAPSHOT_LOADED` 阶段观测到的权威头部版本与 Fence 纪元（`r = 0` 且无并发推进时 `attempt_head_ver == caller_base_ver`；每次有界重试 `r > 0` 重新加载最新头部）。
+  - **提交 CAS 操作数**：`VERSION_COMMITTED` 事务内的原子 CAS 始终校验 `live_storage_head == attempt_head_ver`（互不相交重试后绝不拿陈旧的 `caller_base_ver` 直接做 CAS 相等校验，也绝不改写 `caller_base_ver`）。
 - **终态 `ABORTED`（零副作用）**：仅在确定性提交前拒绝路径（缺失/非法 `expected_base_version`、Fence 过期或命中遗忘引用、Pinned 预算溢出、不可对账冲突或重试耗尽）下进入；任何进入 `ABORTED` 的路径必须保证零副作用（`No-Emit / No-Partial-Index / No-Leak-Lock`），严禁由 `COMMIT_OUTCOME_UNKNOWN` 直接转入。
 - **独立隔离态 `OUTCOME_UNKNOWN`（`RECONCILIATION_REQUIRED`）**：当持久化提交回执丢失或结果未决（`COMMIT_OUTCOME_UNKNOWN`）时，执行必须转入独立的非终态 `OUTCOME_UNKNOWN`（`RECONCILIATION_REQUIRED`），**严禁**直接归入 `ABORTED`。处于 `OUTCOME_UNKNOWN` 期间严禁触发 `r+1` 自动重试；必须通过持久化提交日志与幂等回执对账核定权威落盘状态后，方可单向收敛至 `VERSION_COMMITTED`（已持久化提交）或 `ABORTED`（经证实未提交且零副作用）。
 
 ### 2. 必填基准版本与防复活原子提交校验
 - **`INIT` 必填 `expected_base_version`**：所有写请求在 `INIT` 阶段必须显式携带非空、格式合法的 `expected_base_version`。若缺失、为 null 或格式非法，执行必须在 `INIT` 立即 fail-closed 转入 `ABORTED` 并返回 `MISSING_EXPECTED_BASE_VERSION`（`#3116` 暂定候选码）；严禁将 CAS 退化为无条件写入或隐式回退读取当前头部版本。
 - **防复活校验（`no_forgotten_ref`）**：在 `EDITS_STAGED`、`RECONCILED` 以及单写者 `VERSION_COMMITTED` 事务内，引擎必须强制执行 `no_forgotten_ref` 校验（禁止引用、重插或 Pin 任何 `forgotten_at_epoch <= current_fence_epoch` 的条目）。
-- **原子双守卫提交**：`VERSION_COMMITTED` 必须在同一持久化 Storage 事务内原子校验 `expected_base_version`（针对 `attempt_head_ver` 的 CAS）与未推进的 `forget_fence_epoch`。
+- **原子双守卫提交**：`VERSION_COMMITTED` 必须在同一持久化 Storage 事务内原子校验 `live_storage_head == attempt_head_ver`（针对当前尝试观测到的头部执行 CAS：`r = 0` 时等于 `caller_base_ver`，`r > 0` 时等于经互不相交对账后的重载头部）以及未推进的 `forget_fence_epoch`。
 - 若 `forget_fence_epoch` 已推进或命中已遗忘条目，事务必须中止至 `ABORTED` 并返回 `STALE_FENCE`（`#3116` 暂定候选码；按候选 PR `#3359` 替代旧码 `STALE_FENCE_ABORT`）。
 
 ### 3. 确定性预算与不可驱逐 Pinned Set
@@ -576,36 +579,39 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
   `(eviction_tier ASC, priority_score ASC, commit_watermark ASC, item_kind_rank ASC, canonical_item_id ASC)`。
 
 ### 4. 确定性三路对账、有界重试与状态转换表
-- **显式冲突偏序与互不相交谓词**：
-  - 令 `D_head = delta(caller_base_ver -> attempt_head_ver)` 表示 `caller_base_ver` 至 `attempt_head_ver` 之间权威已提交操作集，令 `D_req = original_ops` 表示调用方待提交操作集。
-  - 对任意操作 `op`，定义其冲突作用域 `S(op) = (entry_id, field_or_pin_domain, structural_slot)` 及上下文级 `pinned_set` 成员关系与 Fence/预算不变量。
+- **显式冲突偏序与互不相交资源集谓词**：
+  - 令 `D_head = delta(caller_base_ver -> attempt_head_ver)` 表示不可变 `caller_base_ver` 至当前尝试 `attempt_head_ver` 之间权威已提交操作集，令 `D_req = original_ops` 表示调用方待提交操作集。
+  - 对任意操作 `op`，定义其冲突资源键集合 `R(op) ⊆ { (entry_id, field_or_pin_domain, structural_slot) }`，显式包含该操作触及的条目级生命周期变更、`pinned_set` 成员变更及预算关键结构槽位。
   - 基于因果可见性定义偏序 `<=_c`（当且仅当 `D_head` 为从 `caller_base_ver` 到 `attempt_head_ver` 的完整无缺口已提交链时，`caller_base_ver <=_c attempt_head_ver` 成立）：
-    - **互不相交且可交换（`D_head ⊥ D_req`）——具备重试资格**：当且仅当 `caller_base_ver <=_c attempt_head_ver`、`∀ h ∈ D_head, r ∈ D_req: S(h) ∩ S(r) = ∅`，且 `D_head` 与 `D_req` 互不改变对方的 `pinned_set` 成员关系或预算关键不变量，且 `D_req` 在 `attempt_fence_epoch` 下全部满足 `no_forgotten_ref`。仅此情形触发 `RECONCILE_CONFLICT_RETRY`，回环至 `BASE_SNAPSHOT_LOADED` 重载 `(attempt_head_ver, attempt_fence_epoch)` 并重算预算与暂存。
-    - **重叠或不可比冲突（`¬(D_head ⊥ D_req)`）——不可重试**：若存在任意 `h ∈ D_head` 与 `r ∈ D_req` 共享目标 `entry_id`/槽位/Pin 域（写写冲突、删改冲突或 Pin/驱逐冲突），或 `caller_base_ver` 与 `attempt_head_ver` 因果不可比/缺失增量历史，必须立即转入 `ABORTED` 并返回 `RECONCILE_UNRESOLVABLE_CONFLICT`（零重试）。
+    - **互不相交且可交换（`D_head ⊥ D_req`）——可对账/具备重试资格**：当且仅当 `caller_base_ver <=_c attempt_head_ver`、`∀ h ∈ D_head, q ∈ D_req: R(h) ∩ R(q) = ∅`，且 `D_head` 与 `D_req` 互不改变对方的 `pinned_set` 成员关系或预算关键不变量，且 `D_req` 在 `attempt_fence_epoch` 下全部满足 `no_forgotten_ref`。
+      - 首次观测到 `attempt_head_ver > caller_base_ver` 且满足 `D_head ⊥ D_req`、`r < max_retries` 时，触发 `RECONCILE_CONFLICT_RETRY`（`r := r + 1`），回环至 `BASE_SNAPSHOT_LOADED` 重载 `(attempt_head_ver, attempt_fence_epoch)` 并基于新头部重算预算与暂存。
+      - 在该重载后的 `attempt_head_ver` 上预算与暂存通过且 `D_head ⊥ D_req` 仍成立、Fence 未推进时，执行由 `EDITS_STAGED` 进入 `RECONCILED`，并通过原子 CAS（`live_storage_head == attempt_head_ver`）完成提交。
+    - **重叠或不可比冲突（`¬(D_head ⊥ D_req)`）——不可重试**：若存在 `h ∈ D_head, q ∈ D_req` 使 `R(h) ∩ R(q) ≠ ∅`（写写冲突、删改冲突或 Pin/驱逐冲突），或 `caller_base_ver` 与 `attempt_head_ver` 因果不可比/缺失增量历史，必须立即转入 `ABORTED` 并返回 `RECONCILE_UNRESOLVABLE_CONFLICT`（零重试）。
 - **有界重试上限**：重试计数器 `r` 初值为 `0`，受显式 `max_retries >= 0` 严格约束；可重试头部推进或 `VERSION_COMMITTED` CAS 失败达到 `r >= max_retries` 时，必须转入 `ABORTED` 并返回 `CAS_CONFLICT_ABORT`（`#3116` 暂定候选码；候选 PR `#3359` 规范化命名：`VERSION_CONFLICT`）。
-- **错误码选择优先级（从高到低）**：单次尝试同时命中多项失败条件时，按以下固定优先级仅发射一个主错误码：
+- **提交前错误码选择优先级（从高到低）**：单次尝试在提交前同时命中多项失败条件时，按以下固定优先级仅发射一个主 `ABORTED` 错误码：
   1. `MISSING_EXPECTED_BASE_VERSION`
   2. `STALE_FENCE`
   3. `BUDGET_EXCEEDED_FAIL`（候选 `#3116` / PR `#3359`：`BUDGET_EXCEEDED`）
   4. `RECONCILE_UNRESOLVABLE_CONFLICT`
   5. `CAS_CONFLICT_ABORT`（候选 `#3116` / PR `#3359`：`VERSION_CONFLICT`）
-  6. `COMMIT_OUTCOME_UNKNOWN`
+- **提交后传输未决事件分离**：`COMMIT_OUTCOME_UNKNOWN` 仅在 `RECONCILED` 提交事务发出后持久化回执丢失或未决时发生，与上述提交前拒绝互斥，严禁归入提交前中止码排序，必须转入 `OUTCOME_UNKNOWN`（`RECONCILIATION_REQUIRED`）。
 
 | 当前状态 | 事件 / 守卫谓词 | 下一状态 | 确定性错误码 / 结果 |
 |---|---|---|---|
 | `INIT` | `expected_base_version` 缺失、为 null 或格式非法 | `ABORTED` | `MISSING_EXPECTED_BASE_VERSION` |
-| `INIT` | 合法 `expected_base_version` 锁定为不可变 `caller_base_ver` | `BASE_SNAPSHOT_LOADED` | 加载 `(attempt_head_ver, attempt_fence_epoch)` |
+| `INIT` | 合法 `expected_base_version` 锁定为不可变 `caller_base_ver` | `BASE_SNAPSHOT_LOADED` | 加载 `(attempt_head_ver, attempt_fence_epoch)`（`r = 0`） |
 | `BASE_SNAPSHOT_LOADED` | `size(pinned_set) > budget` | `ABORTED` | `BUDGET_EXCEEDED_FAIL`（PR `#3359`：`BUDGET_EXCEEDED`） |
 | `BASE_SNAPSHOT_LOADED` | 预算与五元组确定性驱逐计划合法 | `BUDGET_EVALUATED` | 进入暂存 |
 | `BUDGET_EVALUATED` | 任意暂存操作在 `attempt_fence_epoch` 下违反 `no_forgotten_ref` | `ABORTED` | `STALE_FENCE` |
 | `BUDGET_EVALUATED` | 全部暂存操作通过 `no_forgotten_ref` | `EDITS_STAGED` | 进入对账 |
-| `EDITS_STAGED` | `attempt_head_ver == caller_base_ver` 且 Fence 未推进 | `RECONCILED` | 直接进入提交候选 |
-| `EDITS_STAGED` | 头部已推进且 `¬(D_head ⊥ D_req)`（重叠或不可比） | `ABORTED` | `RECONCILE_UNRESOLVABLE_CONFLICT` |
-| `EDITS_STAGED` | 头部已推进、`D_head ⊥ D_req` 且 `r < max_retries` | `BASE_SNAPSHOT_LOADED` | `RECONCILE_CONFLICT_RETRY`（`r := r + 1`） |
-| `EDITS_STAGED` | 头部已推进、`D_head ⊥ D_req` 且 `r >= max_retries` | `ABORTED` | `CAS_CONFLICT_ABORT`（PR `#3359`：`VERSION_CONFLICT`） |
+| `EDITS_STAGED` | `attempt_head_ver == caller_base_ver` 且 Fence 未推进 | `RECONCILED` | 直接进入提交候选（CAS 操作数 = `attempt_head_ver`） |
+| `EDITS_STAGED` | `attempt_head_ver > caller_base_ver`、当前重载 `attempt_head_ver` 上已验证 `D_head ⊥ D_req` 且 Fence 未推进 | `RECONCILED` | 对账后进入提交候选（CAS 操作数 = `attempt_head_ver`） |
+| `EDITS_STAGED` | 头部超出暂存快照且 `¬(D_head ⊥ D_req)`（重叠或不可比） | `ABORTED` | `RECONCILE_UNRESOLVABLE_CONFLICT` |
+| `EDITS_STAGED` | 头部超出暂存快照、`D_head ⊥ D_req` 且 `r < max_retries` | `BASE_SNAPSHOT_LOADED` | `RECONCILE_CONFLICT_RETRY`（`r := r + 1`；重载头部与 Fence） |
+| `EDITS_STAGED` | 头部超出暂存快照、`D_head ⊥ D_req` 且 `r >= max_retries` | `ABORTED` | `CAS_CONFLICT_ABORT`（PR `#3359`：`VERSION_CONFLICT`） |
 | `RECONCILED` | 提交事务检测到 Fence 推进或违反 `no_forgotten_ref` | `ABORTED` | `STALE_FENCE` |
-| `RECONCILED` | 提交事务在 `attempt_head_ver` 上 CAS 失败且 `r < max_retries` | `BASE_SNAPSHOT_LOADED` | `RECONCILE_CONFLICT_RETRY`（`r := r + 1`） |
-| `RECONCILED` | 提交事务在 `attempt_head_ver` 上 CAS 失败且 `r >= max_retries` | `ABORTED` | `CAS_CONFLICT_ABORT`（PR `#3359`：`VERSION_CONFLICT`） |
+| `RECONCILED` | 提交事务 CAS（`live_storage_head == attempt_head_ver`）失败且 `r < max_retries` | `BASE_SNAPSHOT_LOADED` | `RECONCILE_CONFLICT_RETRY`（`r := r + 1`；重载头部与 Fence） |
+| `RECONCILED` | 提交事务 CAS（`live_storage_head == attempt_head_ver`）失败且 `r >= max_retries` | `ABORTED` | `CAS_CONFLICT_ABORT`（PR `#3359`：`VERSION_CONFLICT`） |
 | `RECONCILED` | 提交事务持久化成功 | `VERSION_COMMITTED` | 返回权威提交回执 |
 | `RECONCILED` | 提交事务回执丢失 / 结果未决 | `OUTCOME_UNKNOWN` | `COMMIT_OUTCOME_UNKNOWN`（禁止 `r+1` 自动重试） |
 | `OUTCOME_UNKNOWN` | 持久化提交日志 / 幂等回执证实已落盘提交 | `VERSION_COMMITTED` | 重放权威已提交结果 |
@@ -645,7 +651,7 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 | `P3.6-03` | `phase-3.6-applied-forget-reconciliation-contract.md` §4、Addendum #4 | 同身份+同摘要幂等，同身份+变更摘要冲突隔离；禁止 Last-Write-Wins | `FOLDED` | §5.1–§5.3、Commit 1 §5 | N/A（`IDEMPOTENCY_KEY_REUSE`） |
 | `P3.6-04` | `phase-3.6-applied-forget-reconciliation-contract.md` §5–§6、Addendum #7–#8 | Forget/撤权时立即安装拒绝墓碑，使 ContextVersion/ChangeSet/Snapshot/Delta/Delivery 失效；`Context Remove != Canonical Forget` | `FOLDED` | §2.3、§3.1–§3.3、Commit 1 §2 | N/A（`STALE_FENCE` / `FORGET_BLOCKED`） |
 | `P3.6-05` | `phase-3.6-applied-forget-reconciliation-contract.md` §7、Addendum #9 | Reconnect 信任边界：重新认证会话、拉取 I `PermissionEpoch` 与 D `ForgetFence`、拒绝过期 Snapshot/Delta | `DEFERRED` | Reconnect/Adapter 会话对账 | `#1870` / `RECONCILE_REQUIRED` |
-| `P3.6-06` | `phase-3.6-applied-forget-reconciliation-contract.md` §8–§10 | 历史旧中止码（`STALE_FENCE_ABORT`）及未验证的 L3/L4 Applied 声明（映射待 `#3116` 确立的候选码 `BUDGET_EXCEEDED_FAIL` -> PR `#3359` `BUDGET_EXCEEDED` 与 `CAS_CONFLICT_ABORT` -> PR `#3359` `VERSION_CONFLICT`） | `SUPERSEDED` | Commit 1 §2–§4 中的 `#3116` 暂定候选码（`STALE_FENCE`、`BUDGET_EXCEEDED_FAIL` / `BUDGET_EXCEEDED`、`CAS_CONFLICT_ABORT` / `VERSION_CONFLICT`）；§7 非声明 | `#3116`（待合并确立） |
+| `P3.6-06` | `phase-3.6-applied-forget-reconciliation-contract.md` §8–§10 | 历史旧中止码（`STALE_FENCE_ABORT`）及未验证的 L3/L4 Applied 声明（映射待 `#3116` 确立的候选码 `BUDGET_EXCEEDED_FAIL` -> PR `#3359` `BUDGET_EXCEEDED` 与 `CAS_CONFLICT_ABORT` -> PR `#3359` `VERSION_CONFLICT`） | `DEFERRED` | Commit 1 §2–§4 中的 `#3116` 暂定候选码（`STALE_FENCE`、`BUDGET_EXCEEDED_FAIL` / `BUDGET_EXCEEDED`、`CAS_CONFLICT_ABORT` / `VERSION_CONFLICT`）；§7 非声明 | `#3116`（待合并确立） |
 | `P3.6.2-01` | `phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md` §1–§2 | JF-10/COC 桥接为 Full Applied 的必要因果顺序证据，但单独不充分；COC 不可用或 Owner 高水位过期阻断晋升 | `DEFERRED` | COC/JF-10 Applied 桥接校验 | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
 | `P3.6.2-02` | `phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md` §3–§4 | G 不拥有 COC 共识、I 回执、D Fence、Storage XID、C Provider 真值或 H 密码学；多 I-PolicyDomain 原子性阻断 | `DEFERRED` | 跨 Owner Applied 与多域原子性闭合 | `#1870` / `AUTHORITY_STATE_UNKNOWN` |
 | `P3.6.3-01` | `phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md` 条款 1–5 | COC 持久化协议边界：Full Applied 需 C/H/I/D/Storage 同 XID 及 `CausalOrderTerminalProof`；缺失 COC 前缀或未决恢复批次阻断 | `DEFERRED` | COC 持久化协议 Applied 消费门控 | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
