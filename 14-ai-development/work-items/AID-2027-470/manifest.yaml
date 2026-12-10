@@ -1,0 +1,83 @@
+work_item_id: AID-2027-470
+title: "Cross-Runtime JCS UTF-16 Signing Parity, Privileged Write Admission, and Provenance Trust-Ceiling Contract (Issue #3773 / SEC20-06)"
+class: DOC
+risk: R1
+risk_rationale: "Stage 1 pure-architecture specification for Issue #3773 (SEC20-06); strictly 6 exclusive new files, zero baseline or crates/** edits."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted Stage 1 architecture specification under explicit user authorization"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-10
+base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+prompt_file: "14-ai-development/work-items/AID-2027-470/prompt-v1.md"
+prompt_sha256: "c9447902ac8f7529d297c6874202210e056d7c6cd917b962e1ab3409fa58d178"
+prompt_bytes: 1279
+prompt_file_blob_sha: "7d1ad33a6f3cf44cf0fe2619c82f30d55097660b"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+scope:
+  objective: "Deliver zero-collision trilingual Stage 1 contract for Issue #3773 (SEC20-06): Cross-Runtime JCS UTF-16 Signing Parity, Privileged Write Admission, and Provenance Trust-Ceiling Contract."
+  in_scope:
+    - "09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md"
+    - "docs/en/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md"
+    - "docs/zh-CN/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md"
+    - "14-ai-development/work-items/AID-2027-470/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-470/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-470/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "All pre-existing baseline files touched by open PRs (deferred for post-merge folding)"
+  acceptance_criteria:
+    - "Strictly 6 exclusive new files with zero collision against all open PRs."
+    - "Root, EN, and ZH-CN specs achieve 1:1:1 heading and RFC 2119 verb parity with exact source_revision pin."
+    - "All local governance, bilingual, source-revision, hygiene, and work-item validators pass with EXIT=0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-470/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-470/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-470/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md"
+    relationship: design
+    blob_sha: "b103b2668b579d60e1600a4fc1894ca57455d4a6"
+  - path: "docs/en/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md"
+    relationship: reference
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#3773"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-470/prompt-v1.md"
+    executed_prompt_sha256: "c9447902ac8f7529d297c6874202210e056d7c6cd917b962e1ab3409fa58d178"
+    executed_prompt_bytes: 1279
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-470/session-evidence.md"
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Stage 1 pure-architecture specification only; no runtime code or crates/** changes."
+  files_changed: []
+  tests:
+    - "Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-470/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-470/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+  reviewed_head_sha: null
