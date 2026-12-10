@@ -95,8 +95,7 @@ implementation:
 session_evidence:
   - role: "Worker session for #3113 and #3151 Pure-Arch delivery (AID-2027-216)."
     issue_refs:
-      - "#3113"
-      - "#3151"
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-216/prompt-v1.md"
     executed_prompt_sha256: "493237004b157c6c0138d39b60e406d128098ac31a8f4b76d7b319e424e403e0"
