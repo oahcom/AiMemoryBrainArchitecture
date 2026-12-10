@@ -38,6 +38,8 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md"
 ---
+
+- Source revision: `c95fba4b7909b6747feaeecf99d7e11bb10bec35`
 # SEC17-04 — Global Forget Inventory Completeness, Shadow-Consumer Isolation and Six-Domain Evidence Contract
 
 - **Issue / blocker:** #3499; closes the architectural definition gap for `INT-P0-03` only after independent Owner acceptance and implementation evidence.

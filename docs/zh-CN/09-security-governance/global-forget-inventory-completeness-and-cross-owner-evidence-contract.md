@@ -38,6 +38,8 @@ document_metadata:
     en: "docs/en/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md"
     zh-CN: null
 ---
+
+- 源版本：`c95fba4b7909b6747feaeecf99d7e11bb10bec35`
 # SEC17-04 — 全局遗忘清单完备性、影子消费者隔离与六域证据契约
 
 - **Issue / 阻断项：** #3499；本契约补齐 `INT-P0-03` 的架构定义，但只有在各 Owner 独立验收并审查实现证据后才能关闭。

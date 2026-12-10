@@ -45,6 +45,8 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
 ---
+
+- Source revision: `d2336182f21a5becd9a826f069cb96865298d5f9`
 # Global Forget Target Inventory and Completion Evidence Contract
 
 - Owner: Session I — Security, Identity & Governance

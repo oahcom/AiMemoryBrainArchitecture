@@ -46,6 +46,8 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/README.md"
 ---
+
+- 源版本：`2931f2db12e4e77a0303d34616eb46f7fe449c3e`
 # 安全、身份与治理
 
 ## 中文镜像状态

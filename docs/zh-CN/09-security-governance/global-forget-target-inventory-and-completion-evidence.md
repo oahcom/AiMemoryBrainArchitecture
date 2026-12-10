@@ -45,6 +45,8 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
 ---
+
+- 源版本：`d2336182f21a5becd9a826f069cb96865298d5f9`
 # 全局 Forget 目标清单与完成证据契约
 
 ## 中文镜像状态

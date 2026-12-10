@@ -47,6 +47,8 @@ document_metadata:
     source: "09-security-governance/README.md"
 ---
 
+- Source revision: `2931f2db12e4e77a0303d34616eb46f7fe449c3e`
+
 # Security, Identity & Governance
 
 This is the bounded canonical entry point for the restored I-domain source set.
