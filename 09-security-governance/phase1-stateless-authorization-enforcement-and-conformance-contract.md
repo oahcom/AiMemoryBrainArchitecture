@@ -82,9 +82,9 @@ Inheriting `principal_id`, `actor_claims`, or `scope_grants` from prior-request 
 
 ### 3.2 `PreCommitDisclosureRecheckGuardV1` (`N9` Guard)
 
-Before any sensitive memory fragment enters final response assembly or commit, the runtime MUST execute a live `consistency_mode: STRONG_AUTHORITATIVE_LIVE` authorization and revocation recheck.
+Before any sensitive memory fragment is disclosed or committed, the runtime MUST execute a final live `consistency_mode: STRONG_AUTHORITATIVE_LIVE` authorization and revocation recheck atomically bound to the disclosure/commit linearization point (i.e., after response assembly and immediately prior to protected emission/commit, with no unguarded post-check/pre-commit gap).
 
-`epoch_delta_tolerance` MUST be `0`; any revocation, domain permission change, or unreachable/timed-out authoritative store MUST trigger `FAIL_CLOSED_DENY` (degraded pass-through or returning partial unverified fragments MUST NOT occur; latency budget thresholds marked `[TO_VALIDATE]` per `I-22`).
+`epoch_delta_tolerance` MUST be `0`; any revocation, domain permission change, or unreachable/timed-out authoritative store occurring up to and including the disclosure/commit linearization point MUST trigger `FAIL_CLOSED_DENY` (degraded pass-through or returning partial unverified fragments MUST NOT occur; latency budget thresholds marked `[TO_VALIDATE]` per `I-22`).
 
 ### 3.3 `ResidualPhase2ClauseProhibitionRuleV1`
 
@@ -96,7 +96,7 @@ Enumerates and locks all non-Phase-1 stateful session/cache clauses in `scope-an
 
 1. **`GATE-SEC20-01-01`**: Phase1StatelessRequestAuthEnvelopeV1 exhibits 0% state leakage when two consecutive requests from different principals reuse the same connection (maps N1–N4).
 2. **`GATE-SEC20-01-02`**: Serialization or cross-request persistence attempts are explicitly flagged as violations by normative gate (forbid_serialization: true).
-3. **`GATE-SEC20-01-03`**: N9 pre-disclosure recheck 100% denies output in the race window where permission is revoked after retrieval and before response commit (epoch_delta_tolerance: 0).
+3. **`GATE-SEC20-01-03`**: N9 pre-disclosure recheck 100% denies output across both adversarial race windows—revocation after retrieval/assembly and revocation injected after an earlier guard pass before the disclosure/commit linearization point (`epoch_delta_tolerance: 0`, zero unguarded post-check/pre-commit disclosure).
 4. **`GATE-SEC20-01-04`**: Authoritative policy store unreachable or timeout strictly triggers FAIL_CLOSED_DENY with zero stale-snapshot fallback.
 5. **`GATE-SEC20-01-05`**: Residual clauses in scope-and-revocation-policy.md and principal-actor-and-authorization-contract.md 100% achieve Phase-2 isolation annotation and N1–N9 index alignment.
 6. **`GATE-SEC20-01-06`**: EN/ZH-CN sections, field names, error codes, and [TO_VALIDATE] markers achieve 100% parity (I-23/I-24).

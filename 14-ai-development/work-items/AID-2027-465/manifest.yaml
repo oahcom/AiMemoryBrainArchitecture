@@ -48,7 +48,7 @@ evidence:
 documentation:
   - path: "09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"
     relationship: design
-    blob_sha: "e0250c1bde1e1e88193d636cf88a88270bec5acc"
+    blob_sha: "19e58ece4103fc19acfc3fc13fab00be892629ab"
   - path: "docs/en/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md"

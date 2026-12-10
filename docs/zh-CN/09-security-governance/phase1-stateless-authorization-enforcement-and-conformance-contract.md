@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "面向 Issue #3768 的中文镜像（锁定 Root blob SHA e0250c1bde1e1e88193d636cf88a88270bec5acc）；待 Owner 裁决与运行时核验。"
+      last_verification_note: "面向 Issue #3768 的中文镜像（锁定 Root blob SHA 19e58ece4103fc19acfc3fc13fab00be892629ab）；待 Owner 裁决与运行时核验。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,7 +49,7 @@ document_metadata:
 # Phase 1 无状态请求级授权信封、N9 披露前复核与 Phase-2 条款隔离契约
 
 - 源规范：[规范性原文](../../../09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md)
-- 源版本: e0250c1bde1e1e88193d636cf88a88270bec5acc
+- 源版本: 19e58ece4103fc19acfc3fc13fab00be892629ab
 - 责任人：Owner I（主责，Security/Auth/Isolation）；Owner A/B/D/F（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3768`（`SEC20-01`）；关联不变量 `I-13`、`I-16`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`、`09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/principal-actor-and-authorization-contract.md`。
@@ -84,9 +84,9 @@ document_metadata:
 
 ### 3.2 `PreCommitDisclosureRecheckGuardV1`（`N9` 披露前强一致复核守卫）
 
-在任何敏感记忆片段进入最终响应组装或提交前，必须 (MUST) 执行 `consistency_mode: STRONG_AUTHORITATIVE_LIVE` 实时授权与撤销态复核。
+在任何敏感记忆片段被披露或提交前，运行时必须 (MUST) 在原子绑定于披露/提交线性化点（即响应组装完成后、受保护输出/提交前的最终临界点，消除复核后至提交前的无保护窗口）执行一次 `consistency_mode: STRONG_AUTHORITATIVE_LIVE` 实时授权与撤销态复核。
 
-必须 (MUST) 设定 `epoch_delta_tolerance: 0`，任何撤销、域权限变更或存储不可达/超时均必须 (MUST) 触发 `FAIL_CLOSED_DENY`（严禁 (MUST NOT) 降级放行或返回部分未复核片段；延迟预算阈值标 `[TO_VALIDATE]`，`I-22`）。
+必须 (MUST) 设定 `epoch_delta_tolerance: 0`，在披露/提交线性化点及之前发生的任何撤销、域权限变更或存储不可达/超时均必须 (MUST) 触发 `FAIL_CLOSED_DENY`（严禁 (MUST NOT) 降级放行或返回部分未复核片段；延迟预算阈值标 `[TO_VALIDATE]`，`I-22`）。
 
 ### 3.3 `ResidualPhase2ClauseProhibitionRuleV1`
 
@@ -98,7 +98,7 @@ document_metadata:
 
 1. **`GATE-SEC20-01-01`**：验证 Phase1StatelessRequestAuthEnvelopeV1 在连续两笔不同主体请求复用同一连接时 0% 状态泄漏（映射 N1–N4）。
 2. **`GATE-SEC20-01-02`**：验证序列化或跨请求持久化尝试被规范层显式判定为违规（forbid_serialization: true）。
-3. **`GATE-SEC20-01-03`**：验证 N9 披露前复核在权限于检索后、响应提交前被撤销的竞态窗口下 100% 拒绝输出（epoch_delta_tolerance: 0）。
+3. **`GATE-SEC20-01-03`**：验证 N9 披露前复核在两类对抗性竞态窗口下均 100% 拒绝输出——包括检索/组装后撤销，以及早期守卫通过后但在披露/提交线性化点之前注入的撤销（`epoch_delta_tolerance: 0`，消除复核后至提交前无保护披露）。
 4. **`GATE-SEC20-01-04`**：验证权威策略源不可达或超时时严格 FAIL_CLOSED_DENY，不得回退旧快照。
 5. **`GATE-SEC20-01-05`**：验证 scope-and-revocation-policy.md 与 principal-actor-and-authorization-contract.md 残留条款 100% 完成 Phase-2 隔离标注与 N1–N9 索引对齐。
 6. **`GATE-SEC20-01-06`**：验证中英双语文件章节、字段名、错误码与 [TO_VALIDATE] 标注 100% 对等（I-23/I-24）。
