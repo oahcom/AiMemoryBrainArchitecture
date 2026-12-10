@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-936
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3419
+  pull_request_number: 3614
+  source_branch: arch/issue-3419-cm15-03-compiler-lanes-routing-backlog-recovery
+  created_at: "2026-12-10T16:32:23Z"
+  expires_at: "2026-12-24T16:32:23Z"
+  nonce: "becd94d408202677a601013c730688b9"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-936/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-936
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
