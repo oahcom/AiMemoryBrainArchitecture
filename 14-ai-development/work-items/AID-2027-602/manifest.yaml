@@ -2,82 +2,75 @@ work_item_id: AID-2027-602
 title: SR20-05 Phase-1 SQLite intent lease, short-txn & prepared-hidden contract (#3472)
 class: DOC
 risk: UNASSESSED
-risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-602 for zero-collision PR #3637
-  (Issue #3472); zero edits to crates/** or INDEX.md. No human Owner risk assessment
-  is recorded.'
+risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-602 for zero-collision PR #3637 (Issue #3472); zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: 'Track BP 1-to-1 Work Item registration for PR #3637 (Issue #3472) targeting
-  release/2026-12-10.'
+attribution: 'Track BP 1-to-1 Work Item registration for PR #3637 (Issue #3472) targeting release/2026-12-10.'
 date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3637
 base_branch: release/2026-12-10
 base_commit_sha: acf223d174a5894b200f029751b61f0e90e15177
 scope:
-  objective: 'Deliver PR #3637 (SR20-05 Phase-1 SQLite intent lease, short-txn & prepared-hidden
-    contract (#3472)) with 1-to-1 Work Item AID-2027-602 traceability.'
+  objective: 'Deliver PR #3637 (SR20-05 Phase-1 SQLite intent lease, short-txn & prepared-hidden contract (#3472)) with 1-to-1 Work Item AID-2027-602 traceability.'
   in_scope:
-  - 10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
-  - docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
-  - docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
-  - 14-ai-development/work-items/AID-2027-602/manifest.yaml
-  - 14-ai-development/work-items/AID-2027-602/prompt-v1.md
-  - 14-ai-development/work-items/AID-2027-602/session-evidence.md
+    - 10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
+    - docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
+    - docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
+    - 14-ai-development/work-items/AID-2027-602/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-602/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-602/session-evidence.md
   out_of_scope:
-  - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
-  - Unlocking or merging directly into main.
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
   acceptance_criteria:
-  - 'AID-2027-602 has a create-only A claim ref and origin/work-item-claims projection
-    bound to PR #3637 and Issue #3472.'
-  - All PR paths are explicitly declared in manifest.yaml and pass all 5 local validators
-    with 0 new violations.
+    - 'AID-2027-602 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3637 and Issue #3472.'
+    - All PR paths are explicitly declared in manifest.yaml and pass all 5 local validators with 0 new violations.
 evidence:
   record: 14-ai-development/work-items/AID-2027-602/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-602/prompt-v1.md
   session: 14-ai-development/work-items/AID-2027-602/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-- path: 10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
-  relationship: design
-- path: docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
-  relationship: reference
-- path: docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
-  relationship: reference
-- path: 14-ai-development/work-items/AID-2027-602/manifest.yaml
-  relationship: evidence
-- path: 14-ai-development/work-items/AID-2027-602/prompt-v1.md
-  relationship: reference
-- path: 14-ai-development/work-items/AID-2027-602/session-evidence.md
-  relationship: evidence
+  - path: 10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
+    relationship: design
+  - path: docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
+    relationship: reference
+  - path: docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-602/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-602/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-602/session-evidence.md
+    relationship: evidence
 implementation:
   status: IMPLEMENTED
-  summary: SR20-05 Phase-1 SQLite intent lease, short-txn & prepared-hidden contract
-    (#3472) plus 1-to-1 AID-2027-602 Work Item bundle.
+  summary: SR20-05 Phase-1 SQLite intent lease, short-txn & prepared-hidden contract (#3472) plus 1-to-1 AID-2027-602 Work Item bundle.
   files_changed:
-  - 10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
-  - docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
-  - docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
+    - 10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
+    - docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
+    - docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md
   tests:
-  - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
-  - python3 scripts/check_source_revision_pointers.py
-  - python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10
-  - python3 scripts/check_bilingual_docs.py
-  - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
 session_evidence:
-- role: 'Worker session for PR #3637 (Issue #3472) and AID-2027-602 registration.'
-  issue_refs:
-  - '#3472'
-  implementing_ai_session: NOT_AVAILABLE
-  executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-602/prompt-v1.md
-  executed_prompt_sha256: d30be51a986767b383cd618a1f7ae40857ee722bc8c77c23a43192a734f6a9a9
-  executed_prompt_bytes: 935
-  executed_prompt_provenance: VERIFIED
-  session_reference_status: NOT_RECORDED
-  session_evidence_ref: 14-ai-development/work-items/AID-2027-602/session-evidence.md
+  - role: 'Worker session for PR #3637 (Issue #3472) and AID-2027-602 registration.'
+    issue_refs:
+      - '#1865'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-602/prompt-v1.md
+    executed_prompt_sha256: d30be51a986767b383cd618a1f7ae40857ee722bc8c77c23a43192a734f6a9a9
+    executed_prompt_bytes: 935
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-602/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-602/prompt-v1.md
 prompt_sha256: d30be51a986767b383cd618a1f7ae40857ee722bc8c77c23a43192a734f6a9a9
 prompt_bytes: 935
