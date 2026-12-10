@@ -114,8 +114,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Core-Arch #3250 and CM11-04 #3287 contracts under AID-2027-520."
     issue_refs:
-      - "#3250"
-      - "#3287"
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-520/prompt-v1.md"
     executed_prompt_sha256: "d84cb945ad3231107e020353176f3f4b2ad23de4c1e58b5b2e23d1b8c7a15e59"
