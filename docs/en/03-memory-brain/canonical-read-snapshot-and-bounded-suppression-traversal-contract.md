@@ -61,5 +61,12 @@ document_metadata:
 
 ## 2. Two-Phase Bounded Suppression Cursor & Gates (`GATE-SR23-05-01`..`06`)
 
-- `BoundedSuppressionGraphTraversalCursorV1`: Phase 0 `O(1)` `ActiveSuppressionFence` (armed until `COMPLETED`, even on `FAILED_NEEDS_INTERVENTION`); Phase 1 persisted batched BFS (`500` nodes / `2000` edges / depth `16` / frontier `4096` / total `100000` / yield `20ms`, all `[TO_VALIDATE]`); 10 `ERR_SNAP_*` / `ERR_SUPP_TRAV_*` codes.
-- `GATE-SR23-05-01..06` verify non-blocking journal-checkpoint/compaction, fence/epoch abort, expiry without fallback, bounded idempotent traversal, armed fence on failure, and `I-23`/`I-24`.
+- `BoundedSuppressionGraphTraversalCursorV1`: Phase 0 `O(1)` `ActiveSuppressionFence` (armed until `COMPLETED`, even on `FAILED_NEEDS_INTERVENTION`); Phase 1 persisted batched BFS (`500` nodes / `2000` edges / depth `16` / frontier `4096` / total `100000` / yield `20ms`, all `[TO_VALIDATE]`).
+- **All 10 explicit error codes**: `ERR_SNAP_EXPIRED_REACQUIRE`, `ERR_SNAP_FENCE_ADVANCE_ABORT`, `ERR_SNAP_PERM_EPOCH_REVOKED`, `ERR_SNAP_INVALID_OR_TAMPERED`, `ERR_SNAP_HOP_BUDGET_EXCEEDED`, `ERR_SUPP_TRAV_BATCH_TIMEOUT`, `ERR_SUPP_TRAV_BACKPRESSURE_PAUSED`, `ERR_SUPP_TRAV_DEPTH_LIMIT_EXCEEDED`, `ERR_SUPP_TRAV_NODE_CAP_EXCEEDED`, `ERR_SUPP_TRAV_LEASE_CONFLICT`.
+- **Acceptance gates**:
+  - `GATE-SR23-05-01`: `LOGICAL_CURSOR_ONLY` leases do not block journal checkpoint or background compaction/VACUUM.
+  - `GATE-SR23-05-02`: Mid-read forget-fence or permission-epoch advance aborts with the corresponding safety error (zero stale leakage).
+  - `GATE-SR23-05-03`: Expired snapshots return `ERR_SNAP_EXPIRED_REACQUIRE`, never silent `READ COMMITTED` fallback.
+  - `GATE-SR23-05-04`: Deep/wide suppression traversal enforces batch/frontier/depth caps and idempotent restart (`I-16`).
+  - `GATE-SR23-05-05`: `FAILED_NEEDS_INTERVENTION` keeps `ActiveSuppressionFence` armed (`I-20`).
+  - `GATE-SR23-05-06`: EN/ZH-CN parity satisfies `I-23`/`I-24`.

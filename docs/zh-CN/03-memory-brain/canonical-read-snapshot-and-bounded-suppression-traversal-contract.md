@@ -61,5 +61,12 @@ document_metadata:
 
 ## 2. 两阶段有界抑制游标与门禁（`GATE-SR23-05-01`..`06`）
 
-- `BoundedSuppressionGraphTraversalCursorV1`：Phase 0 `O(1)` 原子挂起 `ActiveSuppressionFence`（`COMPLETED` 前严禁撤除，`FAILED_NEEDS_INTERVENTION` 亦保持武装）；Phase 1 持久化分批 BFS（`500` 节点/`2000` 边/深度 `16`/前沿 `4096`/总计 `100000`/间隔 `20ms`，均 `[TO_VALIDATE]`）；定义 10 项 `ERR_SNAP_*` / `ERR_SUPP_TRAV_*` 错误码。
-- `GATE-SR23-05-01..06` 验证不阻塞日志检查点/后台压缩、围栏/纪元中止、过期禁降级、有界幂等遍历、失败保持武装及 `I-23`/`I-24`。
+- `BoundedSuppressionGraphTraversalCursorV1`：Phase 0 `O(1)` 原子挂起 `ActiveSuppressionFence`（`COMPLETED` 前严禁撤除，`FAILED_NEEDS_INTERVENTION` 亦保持武装）；Phase 1 持久化分批 BFS（`500` 节点/`2000` 边/深度 `16`/前沿 `4096`/总计 `100000`/间隔 `20ms`，均 `[TO_VALIDATE]`）。
+- **10 项显式错误码**：`ERR_SNAP_EXPIRED_REACQUIRE`、`ERR_SNAP_FENCE_ADVANCE_ABORT`、`ERR_SNAP_PERM_EPOCH_REVOKED`、`ERR_SNAP_INVALID_OR_TAMPERED`、`ERR_SNAP_HOP_BUDGET_EXCEEDED`、`ERR_SUPP_TRAV_BATCH_TIMEOUT`、`ERR_SUPP_TRAV_BACKPRESSURE_PAUSED`、`ERR_SUPP_TRAV_DEPTH_LIMIT_EXCEEDED`、`ERR_SUPP_TRAV_NODE_CAP_EXCEEDED`、`ERR_SUPP_TRAV_LEASE_CONFLICT`。
+- **验收门禁**：
+  - `GATE-SR23-05-01`：`LOGICAL_CURSOR_ONLY` 租约不得阻塞日志检查点或后台 compaction/VACUUM。
+  - `GATE-SR23-05-02`：读期间遗忘围栏或权限纪元推进时，必须以对应安全错误中止（零旧数据泄漏）。
+  - `GATE-SR23-05-03`：快照过期必须返回 `ERR_SNAP_EXPIRED_REACQUIRE`，严禁静默降级为 `READ COMMITTED`。
+  - `GATE-SR23-05-04`：深/宽抑制遍历必须执行批次/前沿/深度上限并支持幂等重启（`I-16`）。
+  - `GATE-SR23-05-05`：`FAILED_NEEDS_INTERVENTION` 状态必须保持 `ActiveSuppressionFence` 武装（`I-20`）。
+  - `GATE-SR23-05-06`：EN/ZH-CN 镜像对齐满足 `I-23`/`I-24`。
