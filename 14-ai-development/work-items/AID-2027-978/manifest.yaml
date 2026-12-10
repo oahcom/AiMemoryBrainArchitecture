@@ -62,3 +62,25 @@ session_evidence:
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-978/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-978/prompt-v1.md"
+prompt_sha256: "3427bd584c6c8b305fa235d30943e0af2f2c2730bcd6c385994523bccba2efc6"
+prompt_bytes: 852
+prompt_file_blob_sha: "beb276778ca9ee764156950924cb4f11fe7070a5"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-978/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-978/prompt-v1.md"
+  blocker_reason: "Pending independent dual-engine review before release-train merge."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
