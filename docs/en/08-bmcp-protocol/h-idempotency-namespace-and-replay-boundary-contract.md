@@ -50,7 +50,7 @@ document_metadata:
 
 # H Idempotency Namespace and Replay Boundary Contract
 - Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
-- Source revision: e5b0dbd7e1e66edfb401dbf223e8e797df909c32
+- Source revision: 95c0bf5c46b02c67596a6558361aabb2196b45b1
 
 
 - Contract ID: H-IDEMPOTENCY-REPLAY-001; version 0.1.0.
@@ -123,7 +123,7 @@ No raw key, payload digest, session ID, attempt ID, principal display name, tool
 
 Namespace equality is computed from the six typed canonical values in the exact tuple order above. Each field has a fixed tag and an unsigned length prefix followed by its exact canonical bytes; `authority_ref` is encoded as one tuple component whose internal typed fields are themselves unambiguously encoded. The encoding is versioned and deterministic. Delimiter concatenation, field omission/reordering, display-name comparison, and session/attempt substitution are prohibited. `authority_ref` MUST encode the ordered typed components (authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain) using distinct fixed tags and unsigned length prefixes; the exact canonical `tool_ref` bytes participate in namespace equality.
 
-The Layer-04 SSOT defines the precise validation, byte constraints, and failure behavior. This Informative document does not create an alternate Unicode normalization rule, key profile, or namespace encoding.
+Precise validation, key-byte constraints, and failure behavior remain governed by the currently effective `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`; the linked closure companion remains Draft / Candidate. This Informative document does not create an alternate Unicode normalization rule, key profile, or namespace encoding.
 
 ### 3.3 Retry and collision isolation
 
@@ -143,7 +143,7 @@ The first accepted request binds the complete six-field tuple to one immutable s
 
 This section provides only an Informative summary of the replay horizon, boundary comparison, expired-key rejection, permanent non-reuse index, ordered compaction, fail-closed undefined-horizon handling, and proposed capacity/continuous-operation policy. The linked Draft / Candidate companion proposes these provisions in §6, but they are not effective normative definitions until Owner E approval with Owner B/H/I co-sign and consolidation/ratification; until then the existing `accepted-receipt-and-idempotency-contract.md` remains the normative SSOT. See the [Draft / Candidate closure companion](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md). This section creates, amends, or owns no normative constraint and does not claim that BMCP 1.2.17 previously fixed a replay duration or encoded an expiry status.
 
-In summary (by reference to Layer-04 SSOT §6):
+In summary (as an Informative reference to §6 of the currently effective `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`):
 
 - Replay horizons are admission-relative (`admitted_at + replay_horizon` on the authoritative ledger's time basis), bound to the complete canonical `HIdempotencyIdentity` and immutable payload digest, and fail closed when undefined or unavailable.
 - Full receipts and replay-protection tombstones are retained for at least the published horizon, backed by a durable, non-evictable permanent non-reuse index with ordered compaction and fail-closed capacity-exhaustion behavior; expired identities are rejected rather than admitted as new operations.

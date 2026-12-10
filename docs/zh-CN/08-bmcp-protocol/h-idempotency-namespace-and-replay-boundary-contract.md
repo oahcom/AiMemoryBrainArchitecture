@@ -50,7 +50,7 @@ document_metadata:
 
 # H 幂等命名空间与重放边界合同
 - Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
-- Source revision: e5b0dbd7e1e66edfb401dbf223e8e797df909c32
+- Source revision: 95c0bf5c46b02c67596a6558361aabb2196b45b1
 
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
@@ -122,7 +122,7 @@ document_metadata:
 
 命名空间相等性按上述精确元组顺序，对六个类型化规范值进行计算。每个字段具有固定 Tag、无符号长度前缀及其精确规范字节；`authority_ref` 作为一个元组分量编码，其内部类型化字段也采用无歧义编码。编码必须有版本且确定性。禁止分隔符拼接、省略/重排字段、比较展示名称或以 session/attempt 替代字段。`authority_ref` MUST 按顺序编码类型化组件 (authenticated_issuer, Principal, ProducerIdentity, tool_ref, security_domain)，每个组件使用不同的固定 Tag 和无符号长度前缀；精确规范 `tool_ref` 字节参与命名空间相等性判定。
 
-精确验证规则、字节约束和失败行为由 Layer-04 SSOT 定义。本 Informative 文档不创建另一套 Unicode 规范化规则、Key Profile 或命名空间编码。
+精确验证规则、Key 字节约束与失败行为仍由当前生效的 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 管辖；链接的闭环 companion 仍为 Draft / Candidate。本 Informative 文档不创建另一套 Unicode 规范化规则、Key Profile 或命名空间编码。
 
 ### 3.3 重试与碰撞隔离
 

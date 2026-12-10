@@ -44,7 +44,7 @@ document_metadata:
 ---
 # 幂等命名空间与回执校验收敛契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 08d22b72c895be6aaf63e883afd125fcba717fc9
+- Source revision: 7fa90ca2faf9caaa861fb879d754e87f7fc6f7c4
 
 - 契约 ID：`H-IDEMPOTENCY-SSOT-001`（v1.0.0）| 面向 Issue `#3119` 的 **Draft / Candidate** 收敛配套文档。在获得 Owner E 正式批准与 Owner B/H/I 会签、整合及批准确认前，不替代或覆盖 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。请求摘要 Profile `aimba:idempotency-request-digest:v1` 与 H/E 保留域对账见配套文档 `04-memory-compiler/idempotency-digest-and-retention-reconciliation-contract.md`（`H-IDEMPOTENCY-DIGEST-RETENTION-001`）。
 - 权责边界：H 负责协议层幂等身份与重放处置；E 负责编译器与已接收回执证据；B 负责带类型作用域语义；I 负责身份、授权、保留与全局 Forget；Storage 负责持久化原子性。
@@ -63,7 +63,7 @@ document_metadata:
 | `operation_kind` | `operation_family` | 区分不同语义操作的稳定枚举。 |
 | `key_profile` | 获批 Key Profile ID/版本 | 绑定允许字节编码、CSPRNG 熵策略与生命周期策略。 |
 | `idempotency_key` | 精确 `caller_key` 字节 | 保留精确字节；禁止裁剪、大小写折叠、截断或重编码。 |
-该映射在契约边界上构成双射，任何未绑定输入不得影响 Ledger 键。每次 H 到 E 交接 MUST 应用 `H-IDEMPOTENCY-DIGEST-RETENTION-001` 定义的单射域分离物理键投影（`h2e:v1`），严禁将裸客户端 Key 直接转发至 Event Store。
+H 到 E 的交接 MUST 保留 Event Store 已定义的双字段唯一键 `(producer_actor_ref, idempotency_key)`；严禁将该二元组展平为无界文本键。依据 `04-memory-compiler/phase-1-event-store-contract.md` 所述的 Candidate 编码，`producer_actor_ref` 是由规范 JCS/UTF-8-NFC Actor 元组导出的定长 32 字节 SHA-256 值；`idempotency_key` 则保持为按 §3 校验的调用方 Key 原始字节。Event Store 身份是有序二元组 `(producer_actor_ref[32 bytes], idempotency_key)`：两个组成部分保持独立类型与边界，禁止使用 `h2e:v1:base64url(...)` 扩展、拼接、截断或重新编码。
 **带类型 `tool_ref`（HIR-01/HIR-03）：** `tool_ref` 是承载于 `authority_ref` 内部（非第七外层字段）的经认证、注册表签发的 `ToolRef`。其规范表示 MUST 已为 NFC UTF-8、1–256 字节、大小写敏感、非空、不含控制字符与首尾空白，且符合版本化 `ToolRef` 文法。精确规范字节 MUST 解析至绑定当前签发方与 `Principal` 的活跃已注册工具。空值、畸形、非 NFC、未知或未认证 `tool_ref` MUST 被拒绝；禁止静默归一化、别名替换或显示名替代。签名规范信封 MUST 覆盖 `tool_ref`，且阶段 3 MUST 在访问 Ledger 前校验注册表与 `Principal` 绑定。
 
 ## 3. Key 编码、熵 Profile 与历史 16–21 字节迁移边界
