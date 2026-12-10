@@ -112,11 +112,15 @@ The bundle is the immutable, commit-pinned envelope for cross-owner acceptance. 
 | `target_commit_sha` | `^[0-9a-f]{40}$` | Must exactly match bundle `target_commit_sha`. |
 | `git_tree_digest_sha256` | `^[0-9a-f]{64}$` | Must exactly match bundle `git_tree_digest_sha256`. |
 | `affected_spec_blobs_digest_sha256` | `^[0-9a-f]{64}$` | SHA-256 over canonical path-sorted `affected_spec_blobs`; non-transferable across edits. |
+| `ci_proof_digest_sha256` | `^[0-9a-f]{64}$` | SHA-256 over the RFC 8785 (JCS) canonical serialization of `ci_proof`; prevents post-signoff proof substitution. |
+| `bundle_content_digest_sha256` | `^[0-9a-f]{64}$` | SHA-256 over the RFC 8785 (JCS) canonical serialization of `CrossOwnerAcceptanceBundleV1` excluding `signoffs` (binding `bundle_version`, `bundle_id`, `decision_ids`, `target_commit_sha`, `git_tree_digest_sha256`, `affected_spec_blobs`, `invariant_bindings`, `ci_proof`, and `issue_close_guard`). |
 | `signer_identity` | non-empty principal/key URI | Trusted cryptographic key or verified identity mapped to `owner_role` in the governance trust root. |
-| `signature_alg` | enum `Ed25519 \| ECDSA-P256 \| DSSE-v1` | Approved asymmetric signature algorithm; `none` or unsigned records fail closed. |
-| `signature_value` | non-empty detached signature (base64url/DSSE) | Verifies over canonical serialization of `(bundle_id, owner_role, signoff_role, decision, signed_at_utc, target_commit_sha, git_tree_digest_sha256, affected_spec_blobs_digest_sha256)`. |
+| `trust_root_id` / `trust_root_digest_sha256` | non-empty versioned URI + `^[0-9a-f]{64}$` | Pinned governance trust-root version and SHA-256 digest containing the authoritative `owner_role -> signer_identity` key map and revocation/rotation schedule. |
+| `envelope_format` | enum `DSSE-v1` | Mandatory Dead Simple Signing Envelope v1 wrapper (`payloadType = "application/vnd.amba.pg6-05.signoff+json"`). |
+| `signature_alg` | enum `Ed25519 \| ECDSA-P256-SHA256` | Approved asymmetric cryptographic algorithm (RFC 8032 pure Ed25519 with SHA-512, or ECDSA over P-256 with SHA-256); `none` or unsigned records fail closed. |
+| `signature_value` | non-empty base64url DSSE signature | Computed over DSSE-v1 Pre-Authentication Encoding `PAE("application/vnd.amba.pg6-05.signoff+json", jcs_bytes)` where `jcs_bytes` is the RFC 8785 (JCS) UTF-8 serialization of `{domain_context: "amba.pg6-05.signoff.v1", bundle_id, owner_role, signoff_role, decision, signed_at_utc, target_commit_sha, git_tree_digest_sha256, affected_spec_blobs_digest_sha256, ci_proof_digest_sha256, bundle_content_digest_sha256, trust_root_id, trust_root_digest_sha256}`. |
 
-- **Signature Verification (Fail-Closed)**: A verifier MUST validate `signer_identity` against the trusted owner-key mapping, verify `signature_value` over the exact canonical signing payload, and confirm all commit/tree/blob digests match the active bundle. Untrusted keys, invalid signatures, or digest mismatches fail closed (`ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`).
+- **Signature Verification & Trust-Root Lifecycle (Fail-Closed)**: A verifier MUST resolve `trust_root_id` and verify its digest matches `trust_root_digest_sha256`, confirm `signer_identity` is bound to `owner_role` and neither revoked nor expired at `signed_at_utc` under key-rotation/revocation rules, recompute `ci_proof_digest_sha256` and `bundle_content_digest_sha256` via RFC 8785 (JCS), and verify `signature_value` over the exact DSSE-v1 `PAE(...)` bytes using `signature_alg`. Untrusted, rotated-out, or revoked keys, invalid signatures, or any commit/tree/blob/proof/bundle digest mismatch fail closed (`ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`).
 - Missing, duplicated, conflicting, revoked, expired, or unsigned sign-offs block graduation. No quorum, silence, `ABSTAIN`, or a producer-only declaration can be interpreted as acceptance.
 
 ### 1.3 Issue-close guard
@@ -176,7 +180,7 @@ The normal path is strictly linear: `OPEN -> SPEC_READY -> EVIDENCE_SUBMITTED ->
 | `PRODUCER_SIGNED` | `CONSUMER_SIGNED` | Disjoint consumer owner(s) independently validate all predicates and sign the same pins. |
 | `CONSUMER_SIGNED` | `VERIFIED` | Owner A (disjoint from both `producer_owners` and `consumer_owners`) arbitrates 3-way role separation, cryptographic sign-offs, invariant closure, issue-close guard, freshness, and unchanged commit/tree/blob pins. |
 | Any nonterminal state | `BLOCKED` | A required artifact is missing, a predicate fails, ownership conflicts, or an explicit review hold exists. |
-| `VERIFIED` or any signed/evidence-submitted state | `INVALIDATED_ON_DRIFT` | Commit SHA, tree digest, any affected spec blob, or evidence freshness changes/expires. |
+| `SPEC_READY`, `EVIDENCE_SUBMITTED`, `PRODUCER_SIGNED`, `CONSUMER_SIGNED`, or `VERIFIED` | `INVALIDATED_ON_DRIFT` | Commit SHA, tree digest, any affected spec blob, or evidence freshness changes/expires. |
 | `BLOCKED` | prior valid stage | Only after the blocking cause is corrected and all guards for the re-entered stage are rerun. |
 | `INVALIDATED_ON_DRIFT` | `SPEC_READY` | Recompute all pins and restart evidence/signatures; prior signatures are not reusable. |
 

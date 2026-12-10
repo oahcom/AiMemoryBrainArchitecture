@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - 源规范：[根级完整规范文档](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- 源文件版本：9c0defe3e5d7323c80772674a331bd2af9e78384
+- 源文件版本：dabb74e52fef72fbb1b67c093d113fa81b53224b
 - 英文对应：[Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract](../../en/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3633` / `PG6-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 
@@ -117,11 +117,15 @@ document_metadata:
 | `target_commit_sha` | `^[0-9a-f]{40}$` | 必须与 Bundle 的 `target_commit_sha` 精确一致。 |
 | `git_tree_digest_sha256` | `^[0-9a-f]{64}$` | 必须与 Bundle 的 `git_tree_digest_sha256` 精确一致。 |
 | `affected_spec_blobs_digest_sha256` | `^[0-9a-f]{64}$` | 对按路径规范排序后的 `affected_spec_blobs` 计算的 SHA-256；不可跨修改转用。 |
+| `ci_proof_digest_sha256` | `^[0-9a-f]{64}$` | 对 `ci_proof` 按 RFC 8785（JCS）规范序列化计算的 SHA-256；防止签收后替换证明对象。 |
+| `bundle_content_digest_sha256` | `^[0-9a-f]{64}$` | 对剔除 `signoffs` 后的完整 `CrossOwnerAcceptanceBundleV1` 按 RFC 8785（JCS）规范序列化计算的 SHA-256（绑定 `bundle_version`、`bundle_id`、`decision_ids`、`target_commit_sha`、`git_tree_digest_sha256`、`affected_spec_blobs`、`invariant_bindings`、`ci_proof` 与 `issue_close_guard`）。 |
 | `signer_identity` | 非空主体/密钥 URI | 在治理信任根中绑定至对应 `owner_role` 的可信密码学密钥或已验证身份。 |
-| `signature_alg` | 枚举 `Ed25519 \| ECDSA-P256 \| DSSE-v1` | 已批准的非对称签名算法；`none` 或未签名记录失败关闭。 |
-| `signature_value` | 非空分离签名（base64url/DSSE） | 覆盖 `(bundle_id, owner_role, signoff_role, decision, signed_at_utc, target_commit_sha, git_tree_digest_sha256, affected_spec_blobs_digest_sha256)` 规范序列化载荷的签名验证。 |
+| `trust_root_id` / `trust_root_digest_sha256` | 非空版本化 URI + `^[0-9a-f]{64}$` | 固定版本的治理信任根标识与 SHA-256 摘要，定义权威 `owner_role -> signer_identity` 密钥映射与轮换/吊销清单。 |
+| `envelope_format` | 枚举 `DSSE-v1` | 强制使用 Dead Simple Signing Envelope v1 封套（`payloadType = "application/vnd.amba.pg6-05.signoff+json"`）。 |
+| `signature_alg` | 枚举 `Ed25519 \| ECDSA-P256-SHA256` | 已批准的非对称密码学签名算法（RFC 8032 纯 Ed25519 配 SHA-512，或 P-256 上 ECDSA 配 SHA-256）；`none` 或未签名记录失败关闭。 |
+| `signature_value` | 非空 base64url DSSE 签名 | 对 DSSE-v1 预认证编码 `PAE("application/vnd.amba.pg6-05.signoff+json", jcs_bytes)` 计算签名，其中 `jcs_bytes` 为 `{domain_context: "amba.pg6-05.signoff.v1", bundle_id, owner_role, signoff_role, decision, signed_at_utc, target_commit_sha, git_tree_digest_sha256, affected_spec_blobs_digest_sha256, ci_proof_digest_sha256, bundle_content_digest_sha256, trust_root_id, trust_root_digest_sha256}` 的 RFC 8785（JCS）UTF-8 序列化字节。 |
 
-- **签名验真（Fail-Closed）**：验证器必须依据治理信任根校验 `signer_identity` 与 `owner_role` 的绑定，对精确规范化载荷校验 `signature_value`，并核对所有 commit/tree/blob 摘要与当前 Bundle 一致。不可信密钥、无效签名或摘要失配均失败关闭（`ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`）。
+- **签名验真与信任根生命周期（Fail-Closed）**：验证器必须解析 `trust_root_id` 并校验其摘要匹配 `trust_root_digest_sha256`，确认 `signer_identity` 绑定至 `owner_role` 且在 `signed_at_utc` 时刻未按密钥轮换/吊销规则失效或吊销，依 RFC 8785（JCS）重算 `ci_proof_digest_sha256` 与 `bundle_content_digest_sha256`，并按 `signature_alg` 对精确 DSSE-v1 `PAE(...)` 字节校验 `signature_value`。不可信、已轮换出或已吊销密钥、无效签名或任一 commit/tree/blob/proof/bundle 摘要失配均失败关闭（`ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` / `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`）。
 - 缺失、重复、冲突、撤销、过期或未签名的签收均阻断晋升。不得把法定人数、沉默、`ABSTAIN` 或生产方单方声明解释为验收。
 
 ### 1.3 Issue 关闭守卫
@@ -181,7 +185,7 @@ document_metadata:
 | `PRODUCER_SIGNED` | `CONSUMER_SIGNED` | 互斥的消费方 Owner 独立验证所有谓词，并对相同固定值签名。 |
 | `CONSUMER_SIGNED` | `VERIFIED` | Owner A（与 `producer_owners`、`consumer_owners` 均严格互斥）仲裁三方角色分离、密码学签收、不变量闭环、Issue 关闭守卫、新鲜度及 commit/tree/blob 未变化。 |
 | 任意非终态 | `BLOCKED` | 必需制品缺失、谓词失败、Owner 冲突或存在明确审查挂起。 |
-| `VERIFIED` 或任意已签收/已提交证据状态 | `INVALIDATED_ON_DRIFT` | Commit SHA、tree digest、任一受影响规范 blob 或证据时效发生变化/过期。 |
+| `SPEC_READY`、`EVIDENCE_SUBMITTED`、`PRODUCER_SIGNED`、`CONSUMER_SIGNED` 或 `VERIFIED` | `INVALIDATED_ON_DRIFT` | Commit SHA、tree digest、任一受影响规范 blob 或证据时效发生变化/过期。 |
 | `BLOCKED` | 先前有效阶段 | 仅在阻断原因修复且重新执行重入阶段的全部守卫后允许。 |
 | `INVALIDATED_ON_DRIFT` | `SPEC_READY` | 重新计算所有固定值并重启证据/签名流程；旧签名不可复用。 |
 
