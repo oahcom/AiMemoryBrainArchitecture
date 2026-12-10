@@ -59,7 +59,7 @@ document_metadata:
 - Related governance: [#3401](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3401), [#3423](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3423), [#2829](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2829)
 - Status: **NORMATIVE — STAGE-1 CONTRACT; NON-CANONICAL pending independent ratification**
 - Scope: pre-release owner resolution, owner acknowledgement, aggregation, and eligibility to use the controlled release-train fast-track.
-- Schema: [pre-release-owner-acknowledgement.schema.json](schemas/pre-release-owner-acknowledgement.schema.json)
+- Schema: [pre-release-owner-acknowledgement.schema.json](../../../00-governance/schemas/pre-release-owner-acknowledgement.schema.json)
 
 ## 1. Purpose, authority, and non-goals
 
