@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import json
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -250,6 +251,13 @@ def valid_grant_verification(
     return record
 
 
+def make_live_revocation_lookup(
+    revoked_grant_refs: frozenset[str] = frozenset(), *, snapshot_age_ms: int = 0
+) -> Callable[[str, int], tuple[bool, int]]:
+    """Build an authoritative live revocation lookup returning (is_revoked, checked_at_epoch_ms)."""
+    return lambda grant_ref, now_ms: (grant_ref in revoked_grant_refs, now_ms - snapshot_age_ms)
+
+
 def validate_relation_vocabulary_contract(
     contract: dict,
     predicate_id: str,
@@ -259,7 +267,7 @@ def validate_relation_vocabulary_contract(
     trusted_issuers: frozenset[str] = TRUSTED_POLICY_ISSUERS,
     issuer_keys: dict[str, dict[str, bytes]] = TRUSTED_ISSUER_KEYS,
     revoked_key_ids: frozenset[str] = DEFAULT_REVOKED_KEY_IDS,
-    revoked_grant_refs: frozenset[str] = frozenset(),
+    live_revocation_lookup: Callable[[str, int], tuple[bool, int]] | None = None,
     now_epoch_ms: int | None = None,
 ) -> None:
     """Authoritative contract validation entry point combining JSON Schema and semantic invariants."""
@@ -330,8 +338,6 @@ def validate_relation_vocabulary_contract(
             raise ValueError("explicit sharing grant revocation_checked_at_epoch_ms is in the future")
         if effective_now_ms - rev_checked_at > max_staleness:
             raise ValueError("explicit sharing grant revocation check is stale")
-        if verification["grant_ref"] in revoked_grant_refs:
-            raise ValueError("explicit sharing grant was revoked after issuance")
         issuer_ref = verification["issuer_ref"]
         key_id = verification["key_id"]
         if issuer_ref not in trusted_issuers or issuer_ref not in issuer_keys:
@@ -358,6 +364,23 @@ def validate_relation_vocabulary_contract(
         expected_mac = compute_grant_attestation_mac(verification, signing_key=bound_key)
         if not hmac.compare_digest(verification["attestation_mac"], expected_mac):
             raise ValueError("explicit sharing grant attestation_mac verification failed")
+        if live_revocation_lookup is None or not callable(live_revocation_lookup):
+            raise ValueError("live authoritative revocation lookup is required and cannot be omitted")
+        try:
+            live_result = live_revocation_lookup(verification["grant_ref"], effective_now_ms)
+        except Exception as exc:
+            raise ValueError(f"live revocation lookup unavailable: {exc}") from exc
+        if not isinstance(live_result, tuple) or len(live_result) != 2:
+            raise ValueError("live revocation lookup returned unverifiable result")
+        is_revoked, live_checked_at_ms = live_result
+        if not isinstance(is_revoked, bool) or not isinstance(live_checked_at_ms, int) or isinstance(live_checked_at_ms, bool) or live_checked_at_ms <= 0:
+            raise ValueError("live revocation lookup returned unverifiable result")
+        if live_checked_at_ms > effective_now_ms:
+            raise ValueError("live revocation snapshot timestamp is in the future")
+        if effective_now_ms - live_checked_at_ms > max_staleness:
+            raise ValueError("live revocation snapshot is stale")
+        if is_revoked:
+            raise ValueError("explicit sharing grant was revoked after issuance")
 
 
 def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
@@ -598,7 +621,9 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
             "explicit_sharing_grant_verification": valid_grant_verification(),
         }
     )
-    validate_relation_vocabulary_contract(cross_scope_ok, predicate_id="core:part_of", operation="READ")
+    validate_relation_vocabulary_contract(
+        cross_scope_ok, predicate_id="core:part_of", operation="READ", live_revocation_lookup=make_live_revocation_lookup()
+    )
 
     # P1-02: Expired (including stale post-2023 grants under default wall clock), revoked, or operation-mismatched grants fail closed.
     expired_grant = valid_contract()
@@ -732,7 +757,7 @@ def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
     # P1-01 regression: operation on core:private_only cannot substitute proof bound to core:shareable.
     with pytest.raises(ValueError, match="predicate_id mismatch"):
         validate_relation_vocabulary_contract(mixed, predicate_id="core:private_only")
-    validate_relation_vocabulary_contract(mixed, predicate_id="core:shareable")
+    validate_relation_vocabulary_contract(mixed, predicate_id="core:shareable", live_revocation_lookup=make_live_revocation_lookup())
 
     # P1 replay regression: grant issued for core:shareable -> scope-b CANNOT be replayed for core:shareable_b or scope-c.
     shareable_b = valid_entry(predicate_id="core:shareable_b")
@@ -837,20 +862,41 @@ def test_gate_cm18_01_07_revocation_freshness_key_lifecycle_and_conformance_vect
         }
         return c
 
-    # 1. Post-issuance revocation replay: valid MAC & unexpired grant MUST fail when revoked live.
+    # 1. Mandatory fail-closed live revocation introspection: omitted/unavailable/unverifiable/stale/future/revoked MUST fail.
     valid_rec = valid_grant_verification(
         issued_at_epoch_ms=now_ms - 10_000,
         expires_at_epoch_ms=now_ms + 300_000,
         revocation_checked_at_epoch_ms=now_ms - 1_000,
     )
     contract = _shareable_contract(valid_rec)
-    validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms)
+    with pytest.raises(ValueError, match="live authoritative revocation lookup is required"):
+        validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms)
+    with pytest.raises(ValueError, match="live revocation lookup unavailable"):
+        validate_relation_vocabulary_contract(
+            contract, predicate_id="core:part_of", now_epoch_ms=now_ms,
+            live_revocation_lookup=lambda _g, _t: (_ for _ in ()).throw(RuntimeError("store offline")),
+        )
+    with pytest.raises(ValueError, match="unverifiable result"):
+        validate_relation_vocabulary_contract(
+            contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=lambda _g, _t: None  # type: ignore[arg-type,return-value]
+        )
+    with pytest.raises(ValueError, match="live revocation snapshot is stale"):
+        validate_relation_vocabulary_contract(
+            contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup(snapshot_age_ms=45_000)
+        )
+    with pytest.raises(ValueError, match="live revocation snapshot timestamp is in the future"):
+        validate_relation_vocabulary_contract(
+            contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup(snapshot_age_ms=-5_000)
+        )
+    validate_relation_vocabulary_contract(
+        contract, predicate_id="core:part_of", now_epoch_ms=now_ms, live_revocation_lookup=make_live_revocation_lookup()
+    )
     with pytest.raises(ValueError, match="revoked after issuance"):
         validate_relation_vocabulary_contract(
             contract,
             predicate_id="core:part_of",
             now_epoch_ms=now_ms,
-            revoked_grant_refs=frozenset({"share-grant-001"}),
+            live_revocation_lookup=make_live_revocation_lookup(frozenset({"share-grant-001"})),
         )
 
     # 2. Stale revocation check exceeds max_revocation_staleness_ms -> fail closed.
