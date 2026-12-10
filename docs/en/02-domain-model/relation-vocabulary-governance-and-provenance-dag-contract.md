@@ -1,7 +1,52 @@
+---
+document_metadata:
+  steward: "Owner B"
+  domain: domain-model
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
+---
 # Relation Vocabulary Governance and Provenance DAG Contract (CM18-01)
 
 - Source: [`02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md`](../../../02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md)
-- Source revision: 9953c7798df36f21b8c00d932121de092bbf43a0
+- Source revision: be47eec9e54768f77a2adce7e4d47ddd5d91177d
 
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3655` (`CM18-01`, `INT-P1-06`, Owner B).
@@ -24,6 +69,14 @@
    - `min_deprecation_window_days`: `90 [TO_VALIDATE]` before `DEPRECATED -> RETIRED` transition.
    - `max_extension_predicates_per_namespace`: `128 [TO_VALIDATE]`.
 
+4. **Canonical Identity Compatibility**:
+   - The existing immutable identity tuple `(registry_id, namespace, relation_type, semver)` and the two-tier namespaces `aimba.core.rel/*` / `ext.<org>.<pack>/*` remain authoritative. `registry_version` versions the registry snapshot and MUST NOT replace the per-relation `semver`.
+   - `predicate_id` MUST match the Issue grammar `^(core|ext\.[a-z0-9_]+):[a-z][a-z0-9_]{1,62}$`. It is a stable lookup key bound one-to-one to the complete identity tuple in the pinned registry snapshot; it is not a replacement identity and MUST NOT be reconstructed through lossy namespace normalization. The extension alias-to-`ext.<org>.<pack>` binding MUST be explicit and immutable in that snapshot. Missing, ambiguous, or colliding bindings fail closed.
+5. **Direction and Algebraic Semantics**:
+   - `canonical_direction` MUST declare non-empty `source_types`, `target_types`, and `forward_label`; endpoint types are checked against both actual endpoints before write and before inverse projection.
+   - `algebraic_properties` MUST declare `symmetric`, `irreflexive`, `transitive`, and `functional`. `PROVENANCE_LINEAGE` MUST set `symmetric=false` and `irreflexive=true`. `DOMAIN_RELATION` may contain cycles where its registered semantics permit them.
+   - A `conflict_group_id` groups mutually exclusive predicates. Conflict detection MUST use the registered group plus canonical endpoint identity, scope, and overlapping valid-time interval; a conflicting write MUST produce an auditable conflict and MUST NOT silently overwrite another relation.
+
 ## 3. CanonicalDirectedEdgeAndInversePolicyV1
 1. **Canonical Single-Edge Storage**:
    - Default storage mode is `CANONICAL_SINGLE_EDGE`; reverse lookups use `DERIVED_AT_QUERY_TIME` via reverse index projection.
@@ -33,6 +86,10 @@
    - Unapproved inverse materialization MUST be rejected fail-closed.
 3. **Fanout Bound**:
    - `max_derived_inverse_fanout`: `500 [TO_VALIDATE]` per query hop.
+4. **Endpoint Authorization and Scope Proof**:
+   - Before either forward or inverse traversal, the reader MUST be authorized for both endpoint references and the pinned registry entry. Authorization MUST precede result counts, fanout disclosure, and node/edge existence distinctions.
+   - `scope_isolation_proof` MUST bind both endpoint tenant and scope references. Cross-tenant edges are always denied. `DENY_CROSS_SCOPE` denies cross-scope relation edges; a caller's access to one endpoint MUST NOT imply access to the other. Missing or unverifiable proof fails closed with `ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED`.
+   - The reverse view is a query projection of the same canonical edge, not a second predicate or independently mutable fact. Symmetric edges are stored once using the lexicographically smaller `node_id` as source; a self-edge is rejected when `irreflexive=true`.
 
 ## 4. ProvenanceDagAcyclicityAndCycleGuardV1
 1. **Write-Time Acyclicity (`STRICT_FAIL_CLOSED`)**:
@@ -44,6 +101,12 @@
    - `max_forget_cascade_nodes`: `50000 [TO_VALIDATE]`.
 3. **Corrupted Cycle Quarantine**:
    - If a cycle is ever observed in persisted provenance storage, traversal MUST execute `HALT_TRAVERSAL_AND_QUARANTINE_SUBGRAPH` and emit a fail-closed quarantine error without silent truncation.
+4. **Layer Isolation and Forget**:
+   - `PROVENANCE_LINEAGE` is a directed acyclic graph; `DOMAIN_RELATION` cycles are not provenance cycles. A predicate or edge MUST belong to exactly one graph layer, and mixed-layer traversal is prohibited.
+   - Forget dependency discovery MUST traverse the bounded `PROVENANCE_LINEAGE` closure only. It MUST NOT traverse `DOMAIN_RELATION` edges as causal lineage. Every traversal carries a `visited_set`; depth, visited-node, and cascade budgets are hard limits, and exhaustion fails closed rather than returning a silently truncated closure.
+5. **Concurrent Write Linearization**:
+   - Cycle validation and insertion MUST share one serialization boundary (e.g. serializable transaction or graph-partition CAS/epoch). The ancestor-reachability check MUST be evaluated against the same linearized graph state that the edge commit extends; concurrent individually-valid writes MUST NOT jointly create a cycle.
+   - The target revision and required provenance edge set MUST commit atomically, or through a transactional outbox with an explicit non-published/incomplete state. A derived target MUST NOT be reported complete while lineage is missing.
 
 ## 5. Normative Error Codes
 - `ERR_REL_PROV_UNREGISTERED_PREDICATE`: Predicate ID absent from registry or malformed.
@@ -57,9 +120,15 @@
 - `ERR_REL_PROV_CORRUPTED_CYCLE_QUARANTINED`: Persisted provenance cycle detected; subgraph quarantined.
 
 ## 6. Verification Gates
-- `GATE-CM18-01-01`: Registry regex, SemVer `2.0.0`, `CANDIDATE -> ACTIVE -> DEPRECATED -> RETIRED`, and `DENY_CROSS_SCOPE` rejection tests.
+- `GATE-CM18-01-01`: Registry schema validates the exact `predicate_id` grammar, immutable identity binding, SemVer snapshot version, lifecycle enum, and `DENY_CROSS_SCOPE`; unregistered and `RETIRED` writes fail closed at the registry semantic boundary.
 - `GATE-CM18-01-02`: Canonical single-edge orientation (`source_ref.node_id < target_ref.node_id`) and query-time inverse derivation tests.
-- `GATE-CM18-01-03`: Whitelisted `PAIRED_MATERIALIZED_EDGE` atomic `atomic_tx_group_id` and `forget_cascade_coupled` tests.
-- `GATE-CM18-01-04`: Provenance write-time `STRICT_FAIL_CLOSED` cycle detection and `causal_epoch` monotonicity tests.
-- `GATE-CM18-01-05`: Depth/visited/fanout/forget-cascade bound enforcement with `[TO_VALIDATE]` budget overrides.
-- `GATE-CM18-01-06`: Corrupted persisted cycle `HALT_TRAVERSAL_AND_QUARANTINE_SUBGRAPH` fail-closed tests.
+- `GATE-CM18-01-03`: Only an explicitly approved predicate can use `PAIRED_MATERIALIZED_EDGE`; both writes and Forget deletion share `atomic_tx_group_id` and `forget_cascade_coupled=true`.
+- `GATE-CM18-01-04`: Provenance write-time `STRICT_FAIL_CLOSED`, no-self/ancestor-cycle checks, `causal_epoch` monotonicity, graph-layer isolation, and concurrent-write linearization.
+- `GATE-CM18-01-05`: Both-endpoint tenant/Scope authorization and depth/visited/fanout/Forget budgets fail closed; all uncalibrated numeric values retain `[TO_VALIDATE]`.
+- `GATE-CM18-01-06`: A persisted provenance cycle halts traversal and quarantines the affected subgraph; no silent truncation or mixed-layer Forget traversal is allowed.
+
+## 7. Machine-Readable Schema and Test Boundary
+- Normative schema: `02-domain-model/schemas/relation-vocabulary-registry-v1.schema.json` (JSON Schema Draft 2020-12). It validates the registry entry shape, identity fields, layer/algebraic constraints, canonical-edge policy, paired-edge transaction envelope, provenance DAG policy, budget annotations, and error-code vocabulary.
+- Schema conformance tests: `python -m pytest -q scripts/test_relation_vocabulary_contract.py`.
+- JSON Schema does not prove registry-snapshot membership, cross-record identity uniqueness, authorization, transactional atomicity, concurrent reachability, or runtime quarantine. Those remain mandatory semantic/runtime enforcement obligations and MUST NOT be represented as already implemented by this schema-only Stage 1 artifact.
+- All numeric limits and deprecation windows remain `[TO_VALIDATE]`; this contract introduces no `I-25` and does not authorize implementation in `crates/**`.

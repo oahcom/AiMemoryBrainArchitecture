@@ -1,7 +1,52 @@
+---
+document_metadata:
+  steward: "Owner B"
+  domain: domain-model
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
+    en: "docs/en/02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md"
+    zh-CN: null
+---
 # 关系词表治理与溯源 DAG 契约（CM18-01）
 
 - 源规范：[`02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md`](../../../02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md)
-- 源版本：9953c7798df36f21b8c00d932121de092bbf43a0
+- 源版本：be47eec9e54768f77a2adce7e4d47ddd5d91177d
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3655`（`CM18-01`、`INT-P1-06`，Owner B）。
@@ -24,6 +69,14 @@
    - `min_deprecation_window_days`：`90 [TO_VALIDATE]`（`DEPRECATED -> RETIRED` 最短窗口）。
    - `max_extension_predicates_per_namespace`：`128 [TO_VALIDATE]`。
 
+4. **规范身份兼容性**：
+   - 既有不可变身份元组 `(registry_id, namespace, relation_type, semver)` 及两级命名空间 `aimba.core.rel/*` / `ext.<org>.<pack>/*` 继续作为权威身份。`registry_version` 仅版本化词表快照，不得替代每个关系自身的 `semver`。
+   - `predicate_id` 必须符合 Issue 给定语法 `^(core|ext\.[a-z0-9_]+):[a-z][a-z0-9_]{1,62}$`。它是在固定词表快照中与完整身份元组一对一绑定的稳定查找键，不是替代身份，也不得通过有损命名空间规范化重建。扩展别名到 `ext.<org>.<pack>` 的绑定必须在快照中显式且不可变；缺失、歧义或冲突均须 fail-closed。
+5. **方向与代数语义**：
+   - `canonical_direction` 必须声明非空的 `source_types`、`target_types` 和 `forward_label`；写入前及逆向投影前均须校验实际两端节点类型。
+   - `algebraic_properties` 必须声明 `symmetric`、`irreflexive`、`transitive` 和 `functional`。`PROVENANCE_LINEAGE` 强制 `symmetric=false`、`irreflexive=true`。`DOMAIN_RELATION` 可在其注册语义允许时形成环路。
+   - `conflict_group_id` 用于分组互斥谓词。冲突检测必须联合注册分组、规范端点身份、Scope 与重叠有效时间区间；冲突写入必须产生可审计结果，不得静默覆盖既有关系。
+
 ## 3. CanonicalDirectedEdgeAndInversePolicyV1
 1. **规范单边存储**：
    - 默认模式为 `CANONICAL_SINGLE_EDGE`；反向查询通过逆向索引投影执行 `DERIVED_AT_QUERY_TIME`。
@@ -33,6 +86,10 @@
    - 未经白名单批准的逆向边物化必须 fail-closed 拒绝。
 3. **扇出上限**：
    - `max_derived_inverse_fanout`：`500 [TO_VALIDATE]`（单跳查询）。
+4. **端点授权与 Scope 证明**：
+   - 正向或逆向遍历前，读取方都必须同时获得两个端点引用及固定词表条目的授权。授权检查必须先于结果计数、扇出披露以及节点/边存在性差异的暴露。
+   - `scope_isolation_proof` 必须绑定两个端点的租户与 Scope 引用。跨租户边一律拒绝。`DENY_CROSS_SCOPE` 拒绝跨 Scope 关系边；调用方拥有一端访问权不代表拥有另一端访问权。证明缺失或不可验证时，必须以 `ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED` fail-closed。
+   - 逆向视图是同一规范边的查询投影，不是第二个谓词或可独立变更的事实。对称边只存储一次，按字典序较小的 `node_id` 作为 source；当 `irreflexive=true` 时拒绝自环。
 
 ## 4. ProvenanceDagAcyclicityAndCycleGuardV1
 1. **写时无环性（`STRICT_FAIL_CLOSED`）**：
@@ -44,6 +101,12 @@
    - `max_forget_cascade_nodes`：`50000 [TO_VALIDATE]`。
 3. **损坏环路隔离**：
    - 若在持久化溯源存储中观测到环路，遍历必须执行 `HALT_TRAVERSAL_AND_QUARANTINE_SUBGRAPH` 并返回 fail-closed 隔离错误，严禁静默截断。
+4. **图层隔离与 Forget**：
+   - `PROVENANCE_LINEAGE` 是有向无环图；`DOMAIN_RELATION` 环路不属于溯源环路。每个谓词或边必须且只能属于一个图层，禁止混合图层遍历。
+   - Forget 依赖发现只能遍历有界的 `PROVENANCE_LINEAGE` 闭包，不得把 `DOMAIN_RELATION` 边当作因果血缘遍历。每次遍历都必须携带 `visited_set`；深度、访问节点数和级联预算均为硬上限，耗尽时必须 fail-closed，不得返回静默截断的闭包。
+5. **并发写入线性化**：
+   - 环路校验与边插入必须共享同一串行化边界（例如可串行化事务或图分区 CAS/epoch）。祖先可达性检查必须针对提交所扩展的同一线性化图状态；多个单独合法的并发写入不得共同形成环路。
+   - 目标修订与所需溯源边集合必须原子提交，或通过事务 outbox 与明确的未发布/不完整状态提交。所需血缘缺失时，不得报告派生目标已完成。
 
 ## 5. 规范错误码
 - `ERR_REL_PROV_UNREGISTERED_PREDICATE`：谓词 ID 未注册或格式非法。
@@ -57,9 +120,15 @@
 - `ERR_REL_PROV_CORRUPTED_CYCLE_QUARANTINED`：检测到持久化溯源环路，子图已隔离。
 
 ## 6. 验证门禁
-- `GATE-CM18-01-01`：词表正则、SemVer `2.0.0`、`CANDIDATE -> ACTIVE -> DEPRECATED -> RETIRED` 与 `DENY_CROSS_SCOPE` 拒绝测试。
+- `GATE-CM18-01-01`：词表 Schema 校验精确 `predicate_id` 语法、不可变身份绑定、SemVer 快照版本、生命周期枚举及 `DENY_CROSS_SCOPE`；未注册与 `RETIRED` 写入必须在词表语义边界 fail-closed。
 - `GATE-CM18-01-02`：规范单边序（`source_ref.node_id < target_ref.node_id`）与查询期逆向派生测试。
-- `GATE-CM18-01-03`：白名单 `PAIRED_MATERIALIZED_EDGE` 原子 `atomic_tx_group_id` 与 `forget_cascade_coupled` 测试。
-- `GATE-CM18-01-04`：溯源写时 `STRICT_FAIL_CLOSED` 环检测与 `causal_epoch` 单调性测试。
-- `GATE-CM18-01-05`：深度/访问节点/扇出/遗忘级联预算与 `[TO_VALIDATE]` 覆盖测试。
-- `GATE-CM18-01-06`：损坏持久化环路 `HALT_TRAVERSAL_AND_QUARANTINE_SUBGRAPH` fail-closed 测试。
+- `GATE-CM18-01-03`：仅显式批准的谓词可使用 `PAIRED_MATERIALIZED_EDGE`；双向写入与 Forget 删除共享 `atomic_tx_group_id` 和 `forget_cascade_coupled=true`。
+- `GATE-CM18-01-04`：溯源写时 `STRICT_FAIL_CLOSED`、无自环/祖先环检查、`causal_epoch` 单调性、图层隔离及并发写入线性化。
+- `GATE-CM18-01-05`：双端租户/Scope 授权以及深度/访问节点/扇出/Forget 预算均 fail-closed；所有未校准数值继续标记 `[TO_VALIDATE]`。
+- `GATE-CM18-01-06`：持久化溯源环路必须停止遍历并隔离受影响子图；禁止静默截断或在 Forget 中混合图层遍历。
+
+## 7. 机器可读 Schema 与测试边界
+- 规范 Schema：`02-domain-model/schemas/relation-vocabulary-registry-v1.schema.json`（JSON Schema Draft 2020-12）。它校验词表条目结构、身份字段、图层/代数约束、规范边策略、成对边事务封套、溯源 DAG 策略、预算标记及错误码词汇。
+- Schema 一致性测试：`python -m pytest -q scripts/test_relation_vocabulary_contract.py`。
+- JSON Schema 本身不能证明词表快照成员关系、跨记录身份唯一性、授权、事务原子性、并发可达性或运行时隔离。这些仍是强制的语义/运行时执行义务；不得将本 Stage 1 的纯 Schema 产物描述为已实现这些运行时能力。
+- 所有数值上限和弃用窗口继续标记 `[TO_VALIDATE]`；本契约不引入 `I-25`，也不授权修改 `crates/**`。

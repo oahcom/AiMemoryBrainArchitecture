@@ -1,0 +1,357 @@
+"""CM18-01 schema-level conformance tests.
+
+These tests validate the normative schema and its declared invariants. They do
+not claim to exercise a production graph runtime; authorization, registry
+snapshot membership, transactional atomicity and graph reachability remain
+runtime semantic gates.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from jsonschema import Draft202012Validator, ValidationError
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA_PATH = (
+    ROOT
+    / "02-domain-model"
+    / "schemas"
+    / "relation-vocabulary-registry-v1.schema.json"
+)
+SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+VALIDATOR = Draft202012Validator(SCHEMA)
+
+ERROR_CODES = {
+    "ERR_REL_PROV_UNREGISTERED_PREDICATE",
+    "ERR_REL_PROV_RETIRED_PREDICATE_WRITE",
+    "ERR_REL_PROV_DIRECTION_OR_TYPE_MISMATCH",
+    "ERR_REL_PROV_UNAPPROVED_INVERSE_MATERIALIZATION",
+    "ERR_REL_PROV_PAIRED_EDGE_TX_MISMATCH",
+    "ERR_REL_PROV_PROVENANCE_CYCLE_DETECTED",
+    "ERR_REL_PROV_DAG_DEPTH_OR_BUDGET_EXCEEDED",
+    "ERR_REL_PROV_CROSS_TENANT_OR_SCOPE_DENIED",
+    "ERR_REL_PROV_CORRUPTED_CYCLE_QUARANTINED",
+}
+
+
+def valid_entry(
+    *,
+    predicate_id: str = "core:part_of",
+    graph_layer: str = "DOMAIN_RELATION",
+    lifecycle_state: str = "ACTIVE",
+) -> dict:
+    return {
+        "predicate_id": predicate_id,
+        "registry_identity": {
+            "registry_id": "aimba-domain-core",
+            "namespace": "aimba.core.rel",
+            "relation_type": "part_of",
+            "semver": "1.0.0",
+        },
+        "graph_layer": graph_layer,
+        "lifecycle_state": lifecycle_state,
+        "canonical_direction": {
+            "source_types": ["Entity"],
+            "target_types": ["Entity"],
+            "forward_label": "part_of",
+        },
+        "algebraic_properties": {
+            "symmetric": False,
+            "irreflexive": True,
+            "transitive": False,
+            "functional": False,
+        },
+        "cross_scope_policy": "DENY_CROSS_SCOPE",
+        "conflict_group_id": "entity-containment",
+        "allow_explicit_materialization": False,
+        "min_deprecation_window_days": 90,
+        "max_extension_predicates_per_namespace": 128,
+    }
+
+
+def valid_contract() -> dict:
+    return {
+        "registry_version": "2.0.0",
+        "lifecycle_policy": {
+            "allowed_transitions": [
+                ["CANDIDATE", "ACTIVE"],
+                ["ACTIVE", "DEPRECATED"],
+                ["DEPRECATED", "RETIRED"],
+            ],
+            "retired_write_allowed": False,
+        },
+        "entries": [valid_entry()],
+        "edge_policy": {
+            "storage_mode": "CANONICAL_SINGLE_EDGE",
+            "inverse_traversal_mode": "DERIVED_AT_QUERY_TIME",
+            "max_derived_inverse_fanout": 500,
+            "scope_isolation_proof": {
+                "source_tenant_ref": "tenant-a",
+                "target_tenant_ref": "tenant-a",
+                "source_scope_ref": "scope-a",
+                "target_scope_ref": "scope-a",
+            },
+        },
+        "provenance_policy": {
+            "graph_layer_isolation": {
+                "provenance_layer_acyclic": True,
+                "domain_layer_cycles_allowed": True,
+                "mixed_layer_traversal_prohibited_in_forget": True,
+            },
+            "write_time_cycle_check": "STRICT_FAIL_CLOSED",
+            "causal_epoch_order": "parent.causal_epoch < child.causal_epoch",
+            "max_provenance_dag_depth": 32,
+            "max_write_check_visited_nodes": 10000,
+            "max_domain_traversal_depth": 6,
+            "max_forget_cascade_nodes": 50000,
+            "corrupted_cycle_quarantine_action": (
+                "HALT_TRAVERSAL_AND_QUARANTINE_SUBGRAPH"
+            ),
+        },
+        "error_codes": sorted(ERROR_CODES),
+    }
+
+
+def registry_bindings_are_unique(entries: list[dict]) -> bool:
+    predicate_ids = [entry["predicate_id"] for entry in entries]
+    identities = [
+        (
+            entry["registry_identity"]["registry_id"],
+            entry["registry_identity"]["namespace"],
+            entry["registry_identity"]["relation_type"],
+            entry["registry_identity"]["semver"],
+        )
+        for entry in entries
+    ]
+    return len(predicate_ids) == len(set(predicate_ids)) and len(identities) == len(
+        set(identities)
+    )
+
+
+def materialization_is_registry_approved(contract: dict) -> bool:
+    policy = contract["edge_policy"]
+    matches = [
+        entry
+        for entry in contract["entries"]
+        if entry["predicate_id"] == policy.get("materialized_predicate_id")
+    ]
+    return len(matches) == 1 and matches[0]["allow_explicit_materialization"] is True
+
+
+def test_gate_cm18_01_01_schema_and_registry_vocabulary() -> None:
+    Draft202012Validator.check_schema(SCHEMA)
+    contract = valid_contract()
+    VALIDATOR.validate(contract)
+    assert contract["lifecycle_policy"]["retired_write_allowed"] is False
+    bad_lifecycle = valid_contract()
+    bad_lifecycle["lifecycle_policy"]["allowed_transitions"].append(
+        ["RETIRED", "ACTIVE"]
+    )
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(bad_lifecycle)
+
+    entry = contract["entries"][0]
+    assert entry["predicate_id"] == "core:part_of"
+    assert entry["registry_identity"]["namespace"] == "aimba.core.rel"
+    assert entry["registry_identity"]["relation_type"] == "part_of"
+    assert entry["registry_identity"]["semver"] == "1.0.0"
+
+    extension = valid_entry(
+        predicate_id="ext.acme_pack:owns",
+        lifecycle_state="CANDIDATE",
+    )
+    extension["registry_identity"].update(
+        namespace="ext.acme.pack",
+        relation_type="owns",
+    )
+    contract["entries"].append(extension)
+    VALIDATOR.validate(contract)
+    assert registry_bindings_are_unique(contract["entries"])
+    duplicate_identity = valid_entry(predicate_id="core:another_alias")
+    contract["entries"].append(duplicate_identity)
+    assert not registry_bindings_are_unique(contract["entries"])
+
+    for invalid_id in (
+        "CORE:part_of",
+        "core:Part_of",
+        "core:p",
+        "ext.Acme:owns",
+        "unknown:part_of",
+        "core:part-of",
+    ):
+        bad = valid_contract()
+        bad["entries"][0]["predicate_id"] = invalid_id
+        with pytest.raises(ValidationError):
+            VALIDATOR.validate(bad)
+
+    bad_semver = valid_contract()
+    bad_semver["registry_version"] = "2.0"
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(bad_semver)
+
+
+def test_gate_cm18_01_02_canonical_single_edge_and_inverse_query() -> None:
+    contract = valid_contract()
+    policy = contract["edge_policy"]
+    assert policy["storage_mode"] == "CANONICAL_SINGLE_EDGE"
+    assert policy["inverse_traversal_mode"] == "DERIVED_AT_QUERY_TIME"
+    assert "paired_edge_tx_invariant" not in policy
+    assert "materialized_predicate_id" not in policy
+
+    symmetric = valid_entry(predicate_id="core:related_to")
+    symmetric["algebraic_properties"]["symmetric"] = True
+    contract["entries"] = [symmetric]
+    VALIDATOR.validate(contract)
+
+    # The canonical orientation is an ordered pair, not two stored rows.
+    source_id, target_id = sorted(("node-z", "node-a"))
+    assert (source_id, target_id) == ("node-a", "node-z")
+    assert source_id != target_id
+
+
+def test_gate_cm18_01_03_materialized_inverse_requires_atomic_pair() -> None:
+    contract = valid_contract()
+    policy = contract["edge_policy"]
+    policy["storage_mode"] = "PAIRED_MATERIALIZED_EDGE"
+    policy["materialized_predicate_id"] = "core:part_of"
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(contract)
+
+    policy["paired_edge_tx_invariant"] = {
+        "atomic_tx_group_id": "tx-group-001",
+        "forget_cascade_coupled": True,
+    }
+    VALIDATOR.validate(contract)
+    assert not materialization_is_registry_approved(contract)
+    contract["entries"][0]["allow_explicit_materialization"] = True
+    assert materialization_is_registry_approved(contract)
+
+    policy["paired_edge_tx_invariant"]["forget_cascade_coupled"] = False
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(contract)
+
+    policy["paired_edge_tx_invariant"]["forget_cascade_coupled"] = True
+    policy["paired_edge_tx_invariant"].pop("atomic_tx_group_id")
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(contract)
+
+
+def test_gate_cm18_01_04_provenance_is_acyclic_and_layer_isolated() -> None:
+    contract = valid_contract()
+    policy = contract["provenance_policy"]
+    assert policy["write_time_cycle_check"] == "STRICT_FAIL_CLOSED"
+    assert policy["causal_epoch_order"] == (
+        "parent.causal_epoch < child.causal_epoch"
+    )
+    assert policy["graph_layer_isolation"] == {
+        "provenance_layer_acyclic": True,
+        "domain_layer_cycles_allowed": True,
+        "mixed_layer_traversal_prohibited_in_forget": True,
+    }
+
+    provenance_entry = valid_entry(
+        predicate_id="core:derived_from",
+        graph_layer="PROVENANCE_LINEAGE",
+    )
+    provenance_entry["algebraic_properties"].update(
+        symmetric=False,
+        irreflexive=True,
+    )
+    contract["entries"] = [provenance_entry]
+    VALIDATOR.validate(contract)
+
+    provenance_entry["algebraic_properties"]["symmetric"] = True
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(contract)
+
+    provenance_entry["algebraic_properties"]["symmetric"] = False
+    provenance_entry["algebraic_properties"]["irreflexive"] = False
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(contract)
+
+
+def test_gate_cm18_01_05_scope_proof_and_all_budgets_are_bounded() -> None:
+    contract = valid_contract()
+    proof = contract["edge_policy"]["scope_isolation_proof"]
+    assert proof["source_tenant_ref"] == proof["target_tenant_ref"]
+    assert proof["source_scope_ref"] == proof["target_scope_ref"]
+
+    def scope_proof_passes(value: dict) -> bool:
+        return (
+            value["source_tenant_ref"] == value["target_tenant_ref"]
+            and value["source_scope_ref"] == value["target_scope_ref"]
+        )
+
+    assert scope_proof_passes(proof)
+
+    # The schema requires both endpoint identities; equality is a semantic
+    # authorization check and is deliberately not represented as JSON Schema
+    # shape validation.
+    proof["target_tenant_ref"] = "tenant-b"
+    assert proof["source_tenant_ref"] != proof["target_tenant_ref"]
+    assert not scope_proof_passes(proof)
+
+    budgets = {
+        "max_derived_inverse_fanout": contract["edge_policy"][
+            "max_derived_inverse_fanout"
+        ],
+        **{
+            key: value
+            for key, value in contract["provenance_policy"].items()
+            if key.startswith("max_")
+        },
+    }
+    assert all(isinstance(value, int) and value > 0 for value in budgets.values())
+
+    schema_defs = SCHEMA["$defs"]
+    assert schema_defs["relationVocabularyEntry"]["properties"][
+        "cross_scope_policy"
+    ] == {"const": "DENY_CROSS_SCOPE"}
+    for name in (
+        "min_deprecation_window_days",
+        "max_extension_predicates_per_namespace",
+    ):
+        assert (
+            schema_defs["relationVocabularyEntry"]["properties"][name][
+                "x-calibration-status"
+            ]
+            == "TO_VALIDATE"
+        )
+    assert (
+        schema_defs["edgePolicy"]["properties"]["max_derived_inverse_fanout"][
+            "x-calibration-status"
+        ]
+        == "TO_VALIDATE"
+    )
+    for name in (
+        "max_provenance_dag_depth",
+        "max_write_check_visited_nodes",
+        "max_domain_traversal_depth",
+        "max_forget_cascade_nodes",
+    ):
+        assert (
+            schema_defs["provenancePolicy"]["properties"][name][
+                "x-calibration-status"
+            ]
+            == "TO_VALIDATE"
+        )
+
+
+def test_gate_cm18_01_06_corrupted_cycle_quarantine_and_error_taxonomy() -> None:
+    contract = valid_contract()
+    policy = contract["provenance_policy"]
+    assert policy["corrupted_cycle_quarantine_action"] == (
+        "HALT_TRAVERSAL_AND_QUARANTINE_SUBGRAPH"
+    )
+    assert set(contract["error_codes"]) == ERROR_CODES
+
+    policy["corrupted_cycle_quarantine_action"] = "TRUNCATE_AND_CONTINUE"
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(contract)
+
+    contract = valid_contract()
+    contract["error_codes"].remove("ERR_REL_PROV_PROVENANCE_CYCLE_DETECTED")
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(contract)
