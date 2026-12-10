@@ -1,24 +1,27 @@
 ---
-title: Embedding Space Migration, Dual-Space Deduplication, Tombstone Compaction & Roadmap Parity Contract
-status: Active
-owner: Owner F
-version: 1.0.0
-last_updated: 2026-12-10
-domain: memory-runtime
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md
-  en: docs/en/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md
-  zh-CN: docs/zh-CN/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md
+document_metadata:
+  domain: memory-runtime
+  role: normative-standard
+  steward: "Owner F"
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
+    zh-CN: "docs/zh-CN/05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md"
 ---
 
 # Embedding Space Migration, Dual-Space Deduplication, Tombstone Compaction & Roadmap Parity Contract (SR11-04)
