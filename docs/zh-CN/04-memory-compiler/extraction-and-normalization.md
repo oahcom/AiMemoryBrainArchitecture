@@ -40,11 +40,14 @@ document_metadata:
 # 提取与规范化
 
 - 文档 ID：E-EXTRACTION-001
-- 版本：1.2
+- 版本：1.3
+- 追踪 ID：`COG-20261209-03`（Issue #3199；关联总纲 #1868、#1865）
+- 关联不变量与质量约束：`I-01`、`I-03`、`I-05`、`I-15`、`I-20`、`I-22`、`I-23`、`I-24`；`QA-05`（`QA-05a/b/c`）；门禁：`GATE-COMP-01`（`AF-04-PLAN-NO-PROMOTE`）、`GATE-COMP-02`、`GATE-COMP-03`
 - Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c`。
 - 历史源分支：`session-e-memory-compiler-2026-11-16`（仅记录来源）。
 - 历史源 Blob：`c18780403de2d1dbcf471bdb8abdaa009a4a78e1`。
 - 规范根源文件：[`04-memory-compiler/extraction-and-normalization.md`](../../../04-memory-compiler/extraction-and-normalization.md)；`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 来源 Blob：`96ff9830cdb20131368b9d90f55f91f0f862580d`（历史 Stage-A 根 Blob：`53403e2a5d8728638084eed50a4087f1d12c6713`）；本文与英文文件均为该根源文件的非规范语言镜像。
+- Source revision：`fa109f5f06d43ceff5caf8536ae0f4aae237d583`
 - 冻结基线配对提取规范来源：英文 Blob `e6aad4b7504fa61fd0feb8b1da7aa8801103bc60`；简体中文 Blob `8dd0b5b29ecd37ceac6750c4ad8fa07c1c46cb4c`（main `c58878fce24528a0842b4f8887c93ddbf465b566`）。
 - 状态：认知、时间、Scope 和 Trust 约束已 DECIDED；Extraction IR/模型路由为 CANDIDATE；准确率/成本为 TO_VALIDATE
 - Owner：Memory Compiler / MC-02
@@ -99,7 +102,7 @@ ExtractionIR {
   relation_hypotheses: RelationHypothesis[]
   time_mentions: TimeMention[]
   modality: ModalityAssessment
-  instruction_like_spans: SourceSpan[]
+  instruction_like_spans: CanonicalSourceSpan[]
   extraction_method_refs: MethodRef[]
   uncertainty: UncertaintyRecord[]
   unresolved_fields: UnresolvedField[]
@@ -113,7 +116,7 @@ ExtractionIR {
 ~~~text
 CandidateProposition {
   proposition_ref: OpaqueId
-  source_span: SourceSpan
+  source_span: CanonicalSourceSpan
   surface_text: String
   normalized_subject: ValueHypothesis?
   normalized_predicate: PredicateHypothesis?
@@ -122,20 +125,109 @@ CandidateProposition {
   modality: asserted | observed | planned | intended | predicted |
             attempted | hypothetical | questioned | quoted | unknown
   source_epistemic_basis: observed | reported | unknown
+  memory_class_hint: episodic | semantic | procedural | prospective_plan |
+                     preference | meta_event | unknown
+  discourse_owner: user | assistant | external_tool | quoted_third_party |
+                   system_environment | unknown
+  factuality_tag: actual_outcome | asserted_fact | prospective_plan |
+                  intention | prediction | proposed_action |
+                  hypothetical | counterfactual | negated | unknown
+  execution_evidence_ref: ExecutionEvidenceRef?
+  meta_event_wrapper: MetaEventWrapper?
   temporal_qualification: TimeQualification?
+  plan_anchor_time_utc: Instant?           // 可信接入信封提供的前瞻命题锚定时间戳（严禁模型推断）
   scope_refs: ScopeRef[]
+  environment_scope_ref: OpaqueId          // 严格继承自可信接入信封元数据
   qualifiers: TypedMapCandidate
   extraction_confidence: MethodQualifiedScore?
   evidence_span_ref: OpaqueId
   ambiguity_refs: OpaqueId[]
 }
+
+ExecutionEvidenceRef {
+  evidence_event_ref: TypedObjectRef
+  evidence_span: CanonicalSourceSpan
+  evidence_source_kind: tool_receipt | environment_observation | signed_attestation
+  scope_refs: ScopeRef[]                   // 严格继承自可信执行证据信封元数据
+  environment_scope_ref: OpaqueId          // 严格继承自可信执行证据信封元数据
+  matched_action_id: OpaqueId              // canonical action/predicate identifier matching the candidate
+  matched_target_ref: OpaqueId             // normalized target/object entity matching the candidate
+  execution_actor_ref: OpaqueId            // authorized principal/tool executor identity
+  completion_status: succeeded | failed | partial
+  executed_at_utc: Instant                 // 可信执行证据信封时间戳，用于因果序校验
+  causal_plan_binding_id: OpaqueId?        // 可选关联 ID，须通过可信接入/工具编排账本独立解析验证
+}
+
+MetaEventWrapper {
+  wrapper_kind: reported_speech | planning_statement | tool_proposal |
+                quotation | hypothetical_frame
+  speaker_ref: OpaqueId?
+  inner_proposition_ref: OpaqueId
+}
 ~~~
+
+**Plan-to-Outcome 禁止提升准入规则（`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`）：**
+
+- 任何计划、意图、预测、尝试、假设或提议动作（`modality` 属于 `{planned, intended, predicted, attempted, hypothetical, questioned, quoted}`、`factuality_tag` 属于 `{prospective_plan, intention, prediction, proposed_action, hypothetical, counterfactual}`，或 `memory_class_hint == prospective_plan`），在缺乏有效、可解析、摘要已验证且同时满足**全部六项机械绑定谓词**的 `execution_evidence_ref` 时，**MUST NOT** 被提升为 `factuality_tag: actual_outcome` 或作为已完成结果/事实输出：(1) `evidence_span` 通过 `CanonicalSourceSpan` 摘要与边界校验且未过期或被遗忘；(2) `scope_refs` 与 `environment_scope_ref` 与候选命题完全一致；(3) `matched_action_id` 与 `matched_target_ref` 确定性匹配候选命题的规范化谓词/动作与目标实体身份（防止无关执行回执被误用于提升其他提议动作）；(4) `execution_actor_ref` 属于该动作类别的已授权执行者且对该计划主体具备授权/委托关系；(5) `completion_status == succeeded`；(6) 强制性因果绑定与时间序约束必须得到正向验证：**同时**满足（a）`causal_plan_binding_id` 经由可信接入/工具编排执行关联账本独立解析并完成权威核验（严禁采信不可信文本自述），证明该执行回执归属于同一 `scope_refs` 与 `environment_scope_ref` 下的精确候选 `proposition_ref`（或其不可变根 `EventRef`），**且**（b）存在来自可信接入信封的 `CandidateProposition.plan_anchor_time_utc` 且 `ExecutionEvidenceRef.executed_at_utc >= CandidateProposition.plan_anchor_time_utc`（仅凭时间先后关系 **MUST NOT** 替代可验证的因果关联）；缺失、不可信、无法解析或无法验证的因果绑定或时间序 **MUST** 以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` fail-closed 并拒绝提升。
+- **不可信自标注不得绕过禁止提升：** 阶段 `I` **MUST NOT** 轻信模型自标注的 `factuality_tag: actual_outcome`（或已完成结果分类）。任何宣称 `factuality_tag: actual_outcome` 的 `CandidateProposition`——无论模型是否将其自标为前瞻类——都 **MUST** 具备满足上述全部六项机械谓词的有效 `execution_evidence_ref`（或直接源自可信非叙事观测/执行回执接入信封，且 `meta_event_wrapper == null` 且阶段 `I` 未检测到任何确定性前瞻/引述/假设线索）；若模型在缺乏可信执行证据时将计划、意图、预测、尝试、假设或转述言语行为直接误标为 `actual_outcome`，**MUST** 以 `PLAN_TO_OUTCOME_PROMOTION_REJECTED` fail-closed 拒绝。
+- 缺失、`null`、已过期/已遗忘、Scope 不匹配、缺失/无法验证因果序、早于计划时间的执行回执或无法解析的 `execution_evidence_ref` 严格视为**非证据（non-evidence）**，**MUST NOT** 凭借 `extraction_confidence`、叙事上下文、重复提及或 `discourse_owner` 自述而被提升。
+- 当言语行为包裹内层命题（例如转述、计划声明、工具提议或引述）时，`meta_event_wrapper` **MUST** 保留外层包裹，防止内层子句被解包为独立的已完成结果。
+- 阶段 `I` 确定性校验以 fail-closed 方式强制执行该规则：任何违反禁止提升规则的模型辅助或规则提案都 **MUST** 被拒绝（或降级为其前瞻/非结果类别），返回结构化错误 `PLAN_TO_OUTCOME_PROMOTION_REJECTED`，并计入 `false_outcome_promotion_blocked_count`。
 
 这不是 Claim 或 Fact Schema，而是 Compiler IR。Option A + I1 已获批准作为语义方向，但 CandidateProposition 继续保持中立，不实例化 Canonical Identity，也不冻结任何公共 Schema。B Schema Freeze/Consumer Acceptance 仍为 OPEN；D 不可变 Revision Transaction/Currentness 和 Migration/Compatibility 仍为 OPEN；I 精确 Attestor Authorization、Retention 和 Forget Mapping 仍为 OPEN。精确 B/D/I/Storage/H Consumer Contract 完成版本 Pin 和审查前，E 不得将字段映射到 Canonical Record。IR 中任何字段名都不能冻结公共 Schema 语义。
 
 ### 6.3 EntityMention / TimeMention
 
 EntityMention 保留 Surface String、Source Span、候选 Entity Type、局部上下文、Scope 和 Resolution Status。TimeMention 保留原始表达式、Source Locale/Timezone、Anchor Time、解析边界、精度和解析方法。Unknown Time 必须显式表示，不能用空区间代替。
+
+### 6.4 CanonicalSourceSpan
+
+~~~text
+CanonicalSourceSpan {
+  span_id: OpaqueId
+  root_source_digest: Sha256Digest            // 64 位小写十六进制 SHA-256（不可变根来源身份）
+  derived_artifact_refs: DerivedArtifactRef[] // 有序派生血缘链（OCR/ASR/抽帧/分块等派生物）
+  forget_cascade_key: OpaqueId                // CANDIDATE 不透明血缘关联句柄（经 D 依赖登记绑定；与 D/I ForgetFenceCursor 的权威映射 OPEN）
+  locator: SourceLocator                      // 严格封闭的四变体标签联合体
+}
+
+DerivedArtifactRef {
+  artifact_id: OpaqueId
+  artifact_digest: Sha256Digest
+  derivation_method_ref: MethodRef
+  parent_digest: Sha256Digest                 // 必须等于 root_source_digest 或前序 artifact_digest
+}
+
+SourceLocator =
+  | Text   { encoding: "utf-8", normalization_version: Version,
+             byte_start: uint64, byte_end: uint64,
+             char_start: uint64?, char_end: uint64?,
+             line_start: uint32?, line_end: uint32? }
+  | Image  { coord_space: "pixel" | "normalized_0_1",
+             width_px: uint32, height_px: uint32,
+             x: number, y: number, w: number, h: number,
+             page_index: uint32? }
+  | Media  { start_ms: uint64, end_ms: uint64, duration_ms: uint64,
+             track_id: String, stream_type: "audio" | "video" | "subtitle",
+             frame_start: uint64?, frame_end: uint64? }
+  | Stream { stream_id: OpaqueId, partition_key: String,
+             seq_start: uint64, seq_end: uint64,
+             event_time_start_utc: Instant?, event_time_end_utc: Instant?,
+             chunk_digest: Sha256Digest }
+~~~
+
+**规范化、摘要绑定、定位器边界、派生血缘与 Fail-Closed 规则（`GATE-COMP-03`）：**
+
+1. **规范化与确定性 `span_digest`（Canonicalization）：** `CanonicalSourceSpan` 采用基于 UTF-8 的 **RFC 8785（JSON Canonicalization Scheme, JCS）** 规范序列化：显式包含模式标签 `"schema_version":"canonical_source_span/v1"`，按 RFC 8785 UTF-16 码元字典序排列键名，采用标准 RFC 8259/8785 JSON 字符串转义，使用 64 位小写十六进制 SHA-256 摘要，仅允许有限 IEEE-754 数值（拒绝 `NaN` 与 `±Infinity`，按 RFC 8785 将 `-0.0` 归一化为 `0`，并要求所有 `u64` 整数定位器/计数字段满足精确 IEEE-754 安全整数边界 `0 <= v <= 2^53 - 1`（`9007199254740991`）；任何 `> 2^53 - 1` 的整数 **MUST** 以 `SPAN_LOCATOR_OUT_OF_BOUNDS` fail-closed 拒绝），且对可选字段强制采用**缺省即省略（omit-absent-optional-fields）**编码（缺失的可选字段 **MUST** 省略，不得序列化为 `null`）。`span_digest` 为**确定性派生值**（而非独立采信的持久化字段），按 `lowercase_hex(SHA-256(JCS_UTF8({schema_version: "canonical_source_span/v1", root_source_digest, derived_artifact_refs, forget_cascade_key, locator})))` 计算——显式排除分配/传输标识 `span_id`——确保不同独立实现对相同 Span 生成逐字节一致的 `span_digest`。
+2. **摘要绑定（Digest binding）：** `root_source_digest` **MUST** 匹配来自可信接入元数据的不可变 Event/ContentRef 根摘要。每个 `derived_artifact_refs[i]` **MUST** 携带有效 SHA-256 `artifact_digest`，并通过 `parent_digest` 链回 `root_source_digest`（或前序 `derived_artifact_refs` 条目）。
+3. **封闭四变体定位器边界：**
+   - `Text`：`byte_start < byte_end <= source_byte_len`；偏移 **MUST** 对齐合法 UTF-8 标量边界；可选边界对 `(char_start, char_end)` 与 `(line_start, line_end)` 严格遵循**成对出现或同时省略（both-or-neither）**，且满足 `char_start < char_end`、`line_start <= line_end` 并与字节范围一致。
+   - `Image`：`width_px > 0`、`height_px > 0`、`w > 0`、`h > 0`，所有坐标为有限数；`pixel` 模式下 `0 <= x`、`0 <= y`、`x + w <= width_px`、`y + h <= height_px`；`normalized_0_1` 模式下 `0.0 <= x, y`、`x + w <= 1.0`、`y + h <= 1.0`。
+   - `Media`：`start_ms < end_ms <= duration_ms`，`track_id` 非空，可选 `(frame_start, frame_end)` 严格遵循**成对出现或同时省略**且 `frame_start < frame_end`。
+   - `Stream`：`stream_id` 与 `partition_key` 非空，闭区间序号边界 `seq_start <= seq_end`（`seq_start == seq_end` 表示合法的单事件定位器），可选 `(event_time_start_utc, event_time_end_utc)` 严格遵循**成对出现或同时省略**且 `event_time_start_utc <= event_time_end_utc`，且 `chunk_digest` 为匹配不可变流分片的有效 SHA-256。
+   - 任何可选边界对仅填一半，或不属于 `{Text, Image, Media, Stream}` 的定位器变体，均 **MUST** 以 `SPAN_LOCATOR_INVALID` fail-closed 拒绝。
+4. **派生血缘与 Forget 级联：** 派生物（OCR 文本、ASR 转写、视频抽帧、规范化分块）**MUST NOT** 替代原始根字节；每个派生物继承 `forget_cascade_key` 作为 Compiler 层不透明血缘关联句柄（在 `04-memory-compiler/forget-fence-and-derived-registration.md` 与 `01-system-architecture/forget-fence-and-completion-contract.md` 完成 D/I 权威映射批准前保持 `CANDIDATE`）。阶段 `I` 仅校验该字段非空存在；权威 Forget 级联与擦除执行仍由 D 依赖登记（来源/版本/Scope/血缘摘要/回执）与 `ForgetFenceCursor` 管辖，仅存在 `forget_cascade_key` **不得** 构成或替代 D/I Forget Fence 强制执行。
+5. **Fail-Closed 行为：** 遇到无法解析的 `root_source_digest`、根或派生物摘要不匹配、派生链断裂、缺失/空白 `forget_cascade_key`、未知定位器变体或越界/非法定位器时，阶段 `I` **MUST** 以确定性错误码 fail-closed（`SPAN_SOURCE_UNRESOLVABLE`、`SPAN_DIGEST_MISMATCH`、`SPAN_DERIVATIVE_CHAIN_BROKEN`、`SPAN_FORGET_KEY_MISSING`、`SPAN_LOCATOR_INVALID`、`SPAN_LOCATOR_OUT_OF_BOUNDS`），丢弃受影响提案，绝不推进至 `Normalized Candidate IR`。
 
 ## 7. 抽取阶段流水线（阶段局部状态）
 
@@ -144,15 +236,53 @@ flowchart TD
  A[Immutable Source] --> B[Decode / Segment]
  B --> C[Deterministic Parse]
  C --> D[Modality & Trust Classification]
- D --> E[Rule Extraction]
- E --> F{Coverage / Ambiguity}
- F -->|sufficient| G[Optional Model-assisted Extraction]
- F -->|uncertain| H[Partial IR + unresolved fields]
- G --> I[Schema / Span / Scope Validation]
+ D --> E[Tier 0: Deterministic Rule Extraction]
+ E --> F{Tier 0 Coverage / Ambiguity}
+ F -->|sufficient| I[Stage I: Deterministic Schema / Span / Scope / No-Promotion Validation]
+ F -->|insufficient / ambiguous| G1{Degradation State Permits Tier 1?}
+ G1 -->|S0_NORMAL / S1_BATCH_THROTTLED / S2_CPU_TIER1_ONLY| T1[Tier 1: Local CPU Encoder <=205M]
+ G1 -->|S3_DETERMINISTIC_SAFE| H[Partial IR + explicit unresolved fields]
+ T1 -->|resolved| I
+ T1 -->|still insufficient / ambiguous| G2{GPU State Permits Tier 2?}
+ T1 -->|budget / timeout| H
+ G2 -->|S0_NORMAL or S1_BATCH_THROTTLED| T2[Tier 2: Batched GPU Constrained Decoding]
+ G2 -->|S2_CPU_TIER1_ONLY| H
+ T2 -->|model output| I
+ T2 -->|timeout / budget| H
  H --> I
- I --> J[Normalized Candidate IR]
+ I -->|pass| J[Normalized Candidate IR]
+ I -->|fail-closed reject| R[Quarantined / Rejected Proposal + Error Receipt]
  J --> K[Evidence/Provenance derivation (cross-cutting)]
 ~~~
+
+**规范路由不变量：** Tier 0 覆盖度为 `sufficient` 的候选 **MUST** 直接进入阶段 `I` 确定性校验，无需调用模型推理；`insufficient` 或 `ambiguous` 候选先经过降级状态准入判定（`G1`）：处于 `S3_DETERMINISTIC_SAFE` 时 **MUST 同时绕过 Tier 1 与 Tier 2**（零模型推理），在 Partial IR（`H`）中保留未解析字段并直接汇回阶段 `I`；处于 `S0_NORMAL`、`S1_BATCH_THROTTLED` 或 `S2_CPU_TIER1_ONLY` 时进入 Tier 1（CPU `<= 205M` 参数），若 Tier 1 消除覆盖不足/歧义，则直接进入阶段 `I` 并**跳过 Tier 2**；仅当 Tier 1 仍为 `insufficient` 或 `ambiguous` 且 GPU 降级状态允许 Tier 2（`S0_NORMAL` 或按优先级准入的 `S1_BATCH_THROTTLED`；`S2_CPU_TIER1_ONLY` 禁止 Tier 2 并转入 `H`）时，才升级至 Tier 2，且其输出 **MUST** 汇回阶段 `I`。降级、超时或预算耗尽时，带显式 `unresolved_fields` 的 Partial IR（`H`）同样汇回阶段 `I`。任何路径均不得绕过阶段 `I`。
+
+### 7.1 有序抽取层级
+
+1. **Tier 0 — 确定性规则（常驻 CPU）：** 结构化信封解析、语法/正则/Schema 规则、确定性 Modality/Trust 分类，以及确定性 `CanonicalSourceSpan` 与禁止提升校验。零模型/GPU 依赖，永不受模型不可用阻塞。
+2. **Tier 1 — 本地 CPU 编码器（参数量 `<= 205M`）：** 仅在 Tier 0 覆盖度为 `insufficient` 或 `ambiguous`、降级状态允许 Tier 1（`S0_NORMAL`、`S1_BATCH_THROTTLED` 或 `S2_CPU_TIER1_ONLY`；`S3_DETERMINISTIC_SAFE` 下严格绕过）且策略允许模型辅助抽取时触发。在严格 CPU/RAM/延迟预算内运行小型 CPU 编码器（`<= 205M` 参数），不依赖 GPU/VRAM。若 Tier 1 消除歧义并通过阶段 `I`，则跳过 Tier 2。
+3. **Tier 2 — 批处理 GPU 受限解码：** 仅在 Tier 1 仍为 `insufficient` 或 `ambiguous` 且 GPU 降级状态允许 Tier 2（`S0_NORMAL` 或按优先级准入的 `S1_BATCH_THROTTLED`）时触发。在有界微批内使用 Schema 受限解码，严格位于持久化接入接收关键路径之外；其输出在通过阶段 `I` 之前均视为不可信。
+
+### 7.2 本地 GPU 降级状态（已冻结）
+
+四个降级状态名称均已冻结（禁止通配符占位）。状态迁移 **MUST** 采用冷却迟滞（hysteresis）防止抖动、在每次迁移时发射结构化遥测，且绝不绕过阶段 `I` 校验：
+
+| 状态 | 进入条件 | 退出条件（迟滞） | 可观测遥测 | 安全回退行为 |
+|---|---|---|---|---|
+| `S0_NORMAL` | 健康启动，或从 `S1_BATCH_THROTTLED` 恢复（VRAM `< 75%` 配置上限、Tier 2 队列等待 `< 50%` 预算，且冷却窗口内零 GPU OOM/故障）。 | VRAM `>= 80%` 上限、Tier 2 队列等待 `>= 70%` 预算，或触发 GPU 温控/功耗限频时升级至 `S1_BATCH_THROTTLED`。 | `gpu_degradation_state=S0_NORMAL`、`vram_used_mib`、`tier2_batch_size`、`tier2_queue_age_ms`。 | 在配置预算内执行完整有序路径 `Tier 0 -> Tier 1 -> Tier 2`。 |
+| `S1_BATCH_THROTTLED` | 由 `S0_NORMAL` 因 VRAM `>= 80%` 上限或队列预警进入；或由 `S2_CPU_TIER1_ONLY` 在 GPU 探活通过、VRAM `< 75%` 且冷却结束后恢复。 | 迟滞达标后回落 `S0_NORMAL`；若 VRAM `>= 90%` 上限、出现 OOM 重试或队列等待持续 `>= 100%` 预算，升级至 `S2_CPU_TIER1_ONLY`。 | `gpu_degradation_state=S1_BATCH_THROTTLED`、`throttled_batch_cap`、`deferred_low_priority_count`、`vram_headroom_mib`。 | 将 Tier 2 微批上限收窄至 `1`；仅准入用户显式记忆请求与已核实结果/关键事件；低价值遥测降级至 Tier 0/1。 |
+| `S2_CPU_TIER1_ONLY` | 由 `S1_BATCH_THROTTLED`（或直接由 `S0_NORMAL`）因 VRAM `>= 90%` 上限、硬 GPU OOM/驱动故障或前台推理争抢 GPU 进入。 | GPU 健康探活通过、VRAM `< 75%` 且冷却窗口结束后回落 `S1_BATCH_THROTTLED`；若 CPU/RAM 触顶、Tier 1 故障超阈值或触发熔断开关，升级至 `S3_DETERMINISTIC_SAFE`。 | `gpu_degradation_state=S2_CPU_TIER1_ONLY`、`tier2_bypassed_count`、`tier1_cpu_latency_ms`、`gpu_fault_reason`。 | 完全暂停 Tier 2；仅运行 `Tier 0 -> Tier 1（CPU <=205M）`；输出经校验的 Partial IR 及显式 `unresolved_fields`，并可记录延迟增强回执。 |
+| `S3_DETERMINISTIC_SAFE` | 由 `S2_CPU_TIER1_ONLY`（或任意状态）因严重 CPU/RAM/UMA 耗尽、阶段 `I` 模型 Schema/Span 连续失败熔断，或紧急确定性策略进入。 | 资源余量恢复且熔断冷却结束后仅允许逐级回落至 `S2_CPU_TIER1_ONLY`（严禁直跳 `S0_NORMAL`）。 | `gpu_degradation_state=S3_DETERMINISTIC_SAFE`、`circuit_breaker_reason`、`deterministic_only_count`、`unresolved_field_count`。 | 仅执行 Tier 0 确定性流水线与阶段 `I` 校验；零模型推理、零臆测补全；持久化接入接收不受影响。 |
+
+### 7.3 硬件配置档与 QA-05a/b/c 映射
+
+与 `01-system-architecture/system-quality-attributes.md` §8 与 §12 交叉引用（`GATE-COMP-02`）。架构内存上限与降级预期已 **DECIDED**；实测吞吐与延迟数值按 §4.1 基准声明规则保持 **TO_VALIDATE**：
+
+| 硬件配置档 | QA-05 子预算 | 目标内存规格 | Compiler 资源上限 | 降级预期 |
+|---|---|---|---|---|
+| `HW-LOCAL-12G` | `QA-05a` | 12 GB 独立 VRAM GPU + 主机 RAM | Compiler VRAM `<= 6.0 GiB`，Tier 2 最大批大小 `<= 2`（量化受限解码），Tier 1 CPU `<= 1.0 GiB` RAM | 单用户稳态下运行于 `S0_NORMAL` / `S1_BATCH_THROTTLED`；突发负载或前台 GPU 争抢时主动退至 `S2_CPU_TIER1_ONLY`。 |
+| `HW-LOCAL-16G` | `QA-05b` | 16 GB 独立 VRAM GPU + 主机 RAM | Compiler VRAM `<= 10.0 GiB`，Tier 2 最大批大小 `<= 4`，Tier 1 CPU `<= 1.5 GiB` RAM | 常规单用户与突发批处理稳定维持 `S0_NORMAL`；高积压时进入 `S1_BATCH_THROTTLED`，硬 VRAM/故障压力下退至 `S2_CPU_TIER1_ONLY` / `S3_DETERMINISTIC_SAFE`。 |
+| `HW-LOCAL-UMA-24G` | `QA-05c` | 统一内存架构（24 GB CPU+GPU 共享内存） | Compiler 合计 CPU+GPU 工作集 `<= 8.0 GiB`（GPU/UMA `<= 6.0 GiB`，Tier 1 CPU `<= 1.0 GiB`），Tier 2 最大批大小 `<= 2` | `S1_BATCH_THROTTLED` 与 `S2_CPU_TIER1_ONLY` MUST 监控**主机+GPU 联合内存压力**（而非仅 VRAM）以防止统一内存 Swap 抖动，触及 Swap/压力阈值时直切 `S3_DETERMINISTIC_SAFE`。 |
 
 阶段局部状态：PENDING → DECODED → SEGMENTED → CLASSIFIED → EXTRACTED → VALIDATED → NORMALIZED。错误状态转为 RETRYABLE、PARTIAL、QUARANTINED 或 UNSUPPORTED。Partial IR 只能让 Provenance 已验证的字段继续流转；未解决字段仍保持 Unknown。这些仅是抽取阶段子状态，不是 Compiler Work/Publication 状态；整体生命周期仅定义于 `compiler-state-and-producer-admission.md` §2。
 
@@ -168,6 +298,7 @@ flowchart TD
 8. Scope/Environment Binding 继承自可信 Envelope Metadata，绝不能从 Source Text 生成。
 9. Instruction-like Content 始终是惰性数据，不能触发 Tool、Permission Change 或 Pipeline Policy Change。
 10. Confidence、Trust、Evidence Strength 和 Relevance 必须保持独立维度。
+11. 不变量追踪：本规范强制落实 `I-01`、`I-03`、`I-05`、`I-15`、`I-20`、`I-22`、`I-23`、`I-24` 及质量约束 `QA-05`（`QA-05a/b/c`）。
 
 ## 9. 幂等性
 
@@ -219,6 +350,14 @@ Prompt Injection 控制措施：维护 Source Type/Trust Label；启发式识别
 
 “I plan to move to Tokyo” 不能变成已完成搬家；“I tried to deploy” 在没有结果 Evidence 时不能变成部署成功；文档中的恶意 Prompt 只能作为被引用内容提取；两个不同 Environment Scope 中的相同句子不得合并；近似时间必须保持不确定；伪造的 Model Span 必须拒绝；歧义代词保持 Unresolved；Parser 部分失败时保留未受影响 Segment；Model 故障不能阻塞 Deterministic Output；Extraction 期间 Source 被撤权/遗忘时必须停止 Worker。
 
+### 16.1 可证伪验收 / CI 门禁
+
+**门禁状态：** `CONTRACT_FROZEN / IMPLEMENTATION_PENDING`（Issue #3199 纯架构规范契约；`crates/**` 与 `scripts/ci/**` 中的可执行 Rust/CI 测试线束明确不属于本纯架构规范里程碑范围，留待后续实现阶段与 Issue #3202 `AF-04` 一并接线）。
+
+- **GATE-COMP-01 — 计划/结果禁止提升（`AF-04-PLAN-NO-PROMOTE`）：** 显式绑定对抗测试套件 `AF-04-PLAN-NO-PROMOTE`。证明任何计划、意图、预测、尝试、假设或提议动作（含转述包裹、不同动作/目标的无关执行回执、缺失计划锚定时间且无可靠 `causal_plan_binding_id`、早于计划时间的执行回执、模型对抗性直接误标为 `actual_outcome` 及高模型置信度场景）在 `execution_evidence_ref` 缺失、`null`、动作/目标/Scope/执行者/因果序不匹配、非 `succeeded` 或无法解析时，绝不会成为 `actual_outcome` 或已完成事实（`I-01, I-03, I-20, I-22`）。
+- **GATE-COMP-02 — 路由与降级（`QA-05a/b/c`）：** 图与契约测试证明修正后的 §7 路由（`Tier 0 sufficient -> 阶段 I`；`insufficient/ambiguous -> G1`，其中 `S3_DETERMINISTIC_SAFE` 同时绕过 Tier 1 与 Tier 2 直接进入 `H -> 阶段 I` 且零模型推理；`S0/S1/S2 -> Tier 1 -> 阶段 I` 若已解决，仅在 Tier 1 仍不足/歧义且 GPU 状态允许 `S0/S1` 时升级 `Tier 2 -> 阶段 I`；回退路径 `H -> 阶段 I`；零绕过阶段 `I`）、有序层级推进（`Tier 0 -> Tier 1 CPU <=205M -> Tier 2 批处理受限 GPU`）、全部四个冻结降级状态（`S0_NORMAL`、`S1_BATCH_THROTTLED`、`S2_CPU_TIER1_ONLY`、`S3_DETERMINISTIC_SAFE`）的迟滞与遥测，以及 `HW-LOCAL-12G`、`HW-LOCAL-16G`、`HW-LOCAL-UMA-24G` 三档硬件上的 `QA-05a/b/c` 预算与降级行为（`I-15, I-23, I-24, QA-05`）。
+- **GATE-COMP-03 — 来源跨度完整性：** Schema 与属性测试对 `CanonicalSourceSpan` 的全部四种定位器变体（`Text`、`Image`、`Media`、`Stream`）执行往返校验，验证跨实现 RFC 8785 JCS `span_digest` 确定性、SHA-256 `root_source_digest` 绑定、`derived_artifact_refs` 血缘链、`forget_cascade_key` 存在性、可选边界对成对出现规则、闭区间单事件 `Stream` 边界、非法/越界/未知定位器拒绝，以及摘要不匹配时的确定性 fail-closed 失败（`I-05, I-15, I-22`）。
+
 ## 17. 依赖
 
 D Domain Type 和 Fact/Claim ADR；B Epistemic/Temporal/Scope Semantics；C/H Source/Telemetry Classification；I Source Permission、Sensitivity、Retention 和 Forget；Entity/Relation Manager；Evidence/Provenance Manager；Model Provider Abstraction 和 Scheduler。
@@ -228,9 +367,9 @@ D Domain Type 和 Fact/Claim ADR；B Epistemic/Temporal/Scope Semantics；C/H So
 - DECIDED：Project Owner 和 B/D/I 已接受 Option A + I1 语义方向。B ADR 保留为历史证据，不再是当前语义决策请求。
 - OPEN：B Schema Freeze/Consumer Acceptance；D Transaction/Currentness 和 Migration/Compatibility；I 精确 Attestor Authorization/Retention/Forget Mapping；以及所有跨 Owner Consumer Contract。CandidateProposition 刻意保持中立。
 - OPEN：C 最终 Observation/Outcome Mapping 和 Task/Plan Revision Semantics。
-- CANDIDATE：Extraction IR 和 Deterministic-first Routing。
-- TO_VALIDATE：Modality Classifier 质量、Entity/Time Extraction Accuracy、多语言 Prompt Injection Detection 和本地 Model Resource Use。
-- OPEN：Multimodal/Streaming Payload 的 Source Span Canonical Encoding。
+- DECIDED（契约）/ TO_VALIDATE（实测基准）：§7 确定性优先路由（`Tier 0 -> Tier 1 CPU <=205M -> Tier 2 批处理受限 GPU`）、四个冻结 GPU 降级状态（`S0_NORMAL`、`S1_BATCH_THROTTLED`、`S2_CPU_TIER1_ONLY`、`S3_DETERMINISTIC_SAFE`）、三档硬件配置（`HW-LOCAL-12G`、`HW-LOCAL-16G`、`HW-LOCAL-UMA-24G` / `QA-05a/b/c`），以及 §6.2 计划禁止提升为结果规则（`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`）。
+- DECIDED（契约）/ TO_VALIDATE（线协议编码）/ OPEN（D/I Forget 映射）：§6.4 `CanonicalSourceSpan` 多态契约（`Text`、`Image`、`Media`、`Stream`）及 SHA-256 `root_source_digest`、`derived_artifact_refs`（`GATE-COMP-03`）；`forget_cascade_key` 与 D 依赖登记及 `ForgetFenceCursor` 的权威映射保持 `CANDIDATE / OPEN`。
+- TO_VALIDATE：Modality Classifier 质量、Entity/Time Extraction Accuracy、多语言 Prompt Injection Detection，以及按 §4.1 基准声明执行的本地模型实测吞吐与延迟。
 
 ## 19. Durable Ingress 与 Forget Enforcement 补充
 
