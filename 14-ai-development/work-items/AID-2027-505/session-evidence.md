@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records #3861 pure-additive bilingual Owner ACK guidance and AID-2027-505 provenance; not Owner ratification."
     usage_status: Active
     modification_status: Modified

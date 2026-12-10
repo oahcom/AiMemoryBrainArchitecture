@@ -16,7 +16,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Pure-additive bilingual guidance for release/* fast-track Owner ACK (#3861)."
     usage_status: "Active"
     modification_status: "Modified"
@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - Source: [owner-ack-guidance-v1.en.md](owner-ack-guidance-v1.en.md)
-- Source revision: cc2e29df708712c7605da5645e432f55cf7bb7da
+- Source revision: effd87ce24b224bcf19dba65c4b67d0131d0e1fe
 
 # AIMBA 快车道 Owner 签认与 Agent 渐进引导规范（v1）
 

@@ -16,7 +16,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Pure-additive bilingual guidance for release/* fast-track Owner ACK (#3861)."
     usage_status: "Active"
     modification_status: "Modified"
