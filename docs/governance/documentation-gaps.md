@@ -2,6 +2,7 @@
 document_metadata:
   domain: security-governance
   role: work-record
+  steward: NOT_ASSIGNED
   lifecycle:
     approval:
       decision_status: Under-Review
