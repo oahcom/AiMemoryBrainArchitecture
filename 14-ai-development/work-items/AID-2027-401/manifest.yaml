@@ -4,27 +4,28 @@ class: DOC
 risk: UNASSESSED
 risk_rationale: >-
   Pure-architecture documentation and 1-to-1 Work Item registration (AID-2027-401)
-  for PR #3611 (Issue #3092) targeting release/2026-12-10. Does not
+  for PR #3611 (Issue #3092) targeting release/2026-12-11. Does not
   modify crates/**, scripts/**, 00-governance/**, or INDEX.md. No human Owner
   risk assessment is recorded.
-status: CLAIMED
+status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized Track S synchronization and 1-to-1 Work Item registration
-  for PR #3611 (Issue #3092) targeting release/2026-12-10.
+  for PR #3611 (Issue #3092) targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 pull_request: 3611
 
 branch: arch/issue-3092-phase3-addenda-consolidation-and-bmcp-slimming
 scope:
   objective: >-
-    Sync PR #3611 with latest origin/release/2026-12-10 and bind its 3 pure-architecture documentation files (04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md and 1:1 EN/zh-CN mirrors) to independent Work Item AID-2027-401 without modifying INDEX.md.
+    Sync PR #3611 with latest origin/release/2026-12-11 and bind its 3 pure-architecture documentation files (04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md and 1:1 EN/zh-CN mirrors) to independent Work Item AID-2027-401 without modifying INDEX.md.
   in_scope:
     - "04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
     - "docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
@@ -38,7 +39,7 @@ scope:
   acceptance_criteria:
     - "AID-2027-401 has a create-only A claim ref and origin/work-item-claims projection bound 1-to-1 to PR #3611."
     - "All 3 external documentation paths introduced by PR #3611 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations."
-    - "PR #3611 is synced with latest origin/release/2026-12-10 and lists all changed paths explicitly one per line (no brace expansion) in the PR body."
+    - "PR #3611 is synced with latest origin/release/2026-12-11 and lists all changed paths explicitly one per line (no brace expansion) in the PR body."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-401/session-evidence.md"
@@ -61,15 +62,12 @@ documentation:
     relationship: evidence
 
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: >-
     Pure-architecture documentation contract plus 1:1 EN/zh-CN mirrors and
     3-file AID-2027-401 Work Item bundle for PR #3611 (Issue #3092).
     No runtime or Rust code modified.
-  files_changed:
-    - "04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
-    - "docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
-    - "docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md"
+  files_changed: []
   tests:
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
     - "python3 scripts/check_source_revision_pointers.py"

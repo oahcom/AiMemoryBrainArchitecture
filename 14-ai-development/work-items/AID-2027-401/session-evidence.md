@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records 1-to-1 Work Item registration and branch synchronization for PR #3611 (Issue #3092); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Modified
@@ -53,7 +53,7 @@ AID-2027-401 — 1-to-1 Work Item registration for PR #3611 (Issue #3092 phase-3
 
 ## Session role / use case
 
-AI-assisted branch synchronization onto `origin/release/2026-12-10`, atomic `AID-2027-401` claim registration via `scripts/ci/claim_work_item.py`, 1-to-1 Work Item 3-file bundle creation, and PR `#3611` body traceability update for Issue `#3092`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted branch synchronization onto `origin/release/2026-12-11`, atomic `AID-2027-401` claim registration via `scripts/ci/claim_work_item.py`, 1-to-1 Work Item 3-file bundle creation, and PR `#3611` body traceability update for Issue `#3092`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -68,7 +68,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-- Synced PR `#3611` (`arch/issue-3092-phase3-addenda-consolidation-and-bmcp-slimming`) with latest `origin/release/2026-12-10` with 0 conflicts.
+- Synced PR `#3611` (`arch/issue-3092-phase3-addenda-consolidation-and-bmcp-slimming`) with latest `origin/release/2026-12-11` with 0 conflicts.
 - Claimed `AID-2027-401` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-401` + `origin/work-item-claims` projection bound to PR `#3611`).
 - Added `14-ai-development/work-items/AID-2027-401/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md` declaring all 3 external documentation files introduced by PR `#3611` without modifying `14-ai-development/work-items/INDEX.md` or `crates/**`.
 - Verified `python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD` passes with 0 new violations.
@@ -84,7 +84,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 ## Final disposition
 
-- Disposition: IMPLEMENTED for `AID-2027-401` 1-to-1 Work Item registration and branch synchronization on PR `#3611`.
+- Disposition: IN_PROGRESS for `AID-2027-401` 1-to-1 Work Item registration and branch synchronization on PR `#3611`.
 - Reviewer identity: `NOT_ASSIGNED`.
-- Owner approval: `NOT_RECORDED`.
-- Residual gate: independent cold-start reviews and all required/hard-gate CI checks must pass on the exact final 40-character HEAD SHA before release-train integration into `release/2026-12-10`.
+- Owner approval: `NOT_ASSIGNED`.
+- Residual gate: independent cold-start reviews and all required/hard-gate CI checks must pass on the exact final 40-character HEAD SHA before release-train integration into `release/2026-12-11`.
