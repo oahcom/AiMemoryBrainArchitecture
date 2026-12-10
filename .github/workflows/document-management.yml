@@ -270,7 +270,9 @@ jobs:
           fetch-depth: 0
 
       - name: Self-test work-item uniqueness gate
-        run: python3 scripts/ci/test_work_item_uniqueness.py
+        run: |
+          python3 scripts/ci/test_work_item_uniqueness.py
+          python3 scripts/ci/test_work_item_uniqueness_orphan_refs.py
 
       - name: Self-test PR-bound claim event gate
         run: |
