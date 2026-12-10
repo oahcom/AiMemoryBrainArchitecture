@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-458
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3763
+  pull_request_number: null
+  source_branch: docs/issue-3763-stage1-contract
+  created_at: "2026-12-10T10:05:41Z"
+  expires_at: "2026-12-24T10:05:41Z"
+  nonce: "39606206b3ab247070a8be6c4632d990"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-458/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-458
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
