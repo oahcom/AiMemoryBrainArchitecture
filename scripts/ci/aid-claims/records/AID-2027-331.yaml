@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-331
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3596
+  source_branch: arch/issue-3288-cm11-05-procedural-multimodal-dsr-decay-contract
+  created_at: "2026-12-10T09:05:45Z"
+  expires_at: "2026-12-24T09:05:45Z"
+  nonce: "397f2f42f51dc310eb6bbe450e88f2be"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-331/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-331
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
