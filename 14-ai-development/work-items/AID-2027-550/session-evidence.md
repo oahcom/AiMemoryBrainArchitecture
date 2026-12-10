@@ -18,7 +18,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: null
     usage_status: Active
     modification_status: Unchanged
@@ -44,7 +44,7 @@ document_metadata:
 
 ## Session role / use case
 
-Author and govern the Pure-Arch contract `09-security-governance/non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md` and its 1:1 EN/zh-CN mirrors for Issue #3557 (PR #3676) against `origin/release/2026-12-10 = acf223d174a5894b200f029751b61f0e90e15177`.
+Author and govern the Pure-Arch contract `09-security-governance/non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md` and its 1:1 EN/zh-CN mirrors for Issue #3557 (PR #3676) against `origin/release/2026-12-10 = 88ec0983d2d39b085fe346dda07566c610d26a84`.
 
 implementing_ai_session: 6b1c6c9c-5027-4635-a85a-000000003676
 

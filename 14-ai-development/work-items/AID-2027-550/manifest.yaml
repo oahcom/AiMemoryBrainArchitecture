@@ -1,4 +1,5 @@
 work_item_id: AID-2027-550
+pull_request: 3676
 title: "Add SEC18-04 non-reconstructive observability telemetry minimization and support bundle contract (#3557)"
 class: DOC
 risk: R1
@@ -15,7 +16,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 prompt_file: "14-ai-development/work-items/AID-2027-550/prompt-v1.md"
 prompt_sha256: "45d30c6e430993d7a97ea0d87c1f6862e0163402c976c85e90aa47bb6464f604"
 prompt_bytes: 530
@@ -54,6 +55,7 @@ documentation:
     relationship: evidence
   - path: "09-security-governance/non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md"
     relationship: reference
+    blob_sha: "d045828fcb0b16978d7589f530912e630d4a6584"
   - path: "docs/en/09-security-governance/non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md"
