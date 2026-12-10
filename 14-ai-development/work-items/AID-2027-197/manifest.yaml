@@ -1,81 +1,87 @@
 work_item_id: AID-2027-197
-title: "Layer-12 acceptance index, verdict crosswalk, and I-01..I-24 RT traceability convergence (#3112)"
+title: Layer-12 acceptance index, verdict crosswalk, and I-01..I-24 RT traceability convergence (#3112)
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Pure-Arch Layer-12 testing & acceptance governance convergence for PR #3512 (#3112); zero Rust/CI changes."
+risk_rationale: 'Pure-Arch Layer-12 testing & acceptance governance convergence for PR #3512 (#3112); zero Rust/CI changes.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized AI-assisted authoring of PR #3512 architecture specification and AID-2027-197 provenance bundle."
-date: "2026-12-10"
+attribution: 'User-authorized AI-assisted authoring of PR #3512 architecture specification and AID-2027-197 provenance bundle.'
+date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
+base_commit_sha: f57ed70c859b0d061adc09b797e630a065c19847
 pull_request: 3512
 scope:
-  objective: "Deliver Layer-12 acceptance convergence for PR #3512 (#3112) with bound AID-2027-197 Session Evidence."
+  objective: 'Deliver Layer-12 acceptance convergence for PR #3512 (#3112) with bound AID-2027-197 Session Evidence.'
   in_scope:
-    - "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md"
-    - "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md"
-    - "13-engineering-decisions/rt-evidence-ledger.md"
-    - "13-engineering-decisions/rt-evidence-ledger.en.md"
-    - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
-    - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
-    - "14-ai-development/work-items/AID-2027-197/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-197/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-197/session-evidence.md"
+    - 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md
+    - 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md
+    - 13-engineering-decisions/rt-evidence-ledger.en.md
+    - 13-engineering-decisions/rt-evidence-ledger.md
+    - docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
+    - docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
+    - 14-ai-development/work-items/AID-2027-197/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-197/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-197/session-evidence.md
   out_of_scope:
-    - "Modifying crates/**, CI workflows, or reviewed specification documents outside AID-2027-197 work-item registration."
+    - Modifying crates/**, CI workflows, or reviewed specification documents outside AID-2027-197 work-item registration.
   acceptance_criteria:
-    - "Bilingual alignment preserved; AID-2027-197 claimed and bound to PR #3512; local hygiene, bilingual, and session_evidence validators EXIT=0."
+    - 'Bilingual alignment preserved; AID-2027-197 claimed and bound to PR #3512; local hygiene, bilingual, and session_evidence validators EXIT=0.'
 evidence:
-  record: "14-ai-development/work-items/AID-2027-197/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-197/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-197/session-evidence.md"
+  record: 14-ai-development/work-items/AID-2027-197/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-197/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-197/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - path: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md"
+  - path: 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md
     relationship: design
-    blob_sha: "2fd929b69469bdffdc8602cfa97fb47549a8605e"
-  - path: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md"
+    blob_sha: 2fd929b69469bdffdc8602cfa97fb47549a8605e
+  - path: 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md
     relationship: design
-  - path: "13-engineering-decisions/rt-evidence-ledger.md"
+  - path: 13-engineering-decisions/rt-evidence-ledger.md
     relationship: design
-  - path: "13-engineering-decisions/rt-evidence-ledger.en.md"
+  - path: 13-engineering-decisions/rt-evidence-ledger.en.md
     relationship: design
-  - path: "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
+  - path: docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
     relationship: design
-  - path: "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
+  - path: docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
     relationship: design
-  - path: "14-ai-development/work-items/AID-2027-197/manifest.yaml"
+  - path: 14-ai-development/work-items/AID-2027-197/manifest.yaml
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-197/prompt-v1.md"
+  - path: 14-ai-development/work-items/AID-2027-197/prompt-v1.md
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-197/session-evidence.md"
+  - path: 14-ai-development/work-items/AID-2027-197/session-evidence.md
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
-  summary: "Pure architecture specification PR; no Rust code or runtime behavior changes."
-  files_changed: []
+  summary: Pure architecture specification PR; no Rust code or runtime behavior changes.
+  files_changed:
+    - 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md
+    - 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md
+    - 13-engineering-decisions/rt-evidence-ledger.en.md
+    - 13-engineering-decisions/rt-evidence-ledger.md
+    - docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
+    - docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
   tests:
-    - "Local check_bilingual_docs.py, check_repository_hygiene.py, and scripts.governance.session_evidence.validate."
+    - Local check_bilingual_docs.py, check_repository_hygiene.py, and scripts.governance.session_evidence.validate.
 session_evidence:
-  - role: "Worker session for PR #3512 (#3112) AID-2027-197 provenance registration."
+  - role: 'Worker session for PR #3512 (#3112) AID-2027-197 provenance registration.'
     issue_refs:
-      - "#1865"
-    implementing_ai_session: "9e10bcbf-8bd6-417e-bc1f-6cf1a7d70893"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-197/prompt-v1.md"
-    executed_prompt_sha256: "4c57580387ad5502e657aeae8c3e9d5d991601d1187400b73d874b1a28070ebf"
+      - '#1865'
+    implementing_ai_session: 9e10bcbf-8bd6-417e-bc1f-6cf1a7d70893
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-197/prompt-v1.md
+    executed_prompt_sha256: 4c57580387ad5502e657aeae8c3e9d5d991601d1187400b73d874b1a28070ebf
     executed_prompt_bytes: 581
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-197/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-197/prompt-v1.md"
-prompt_sha256: "4c57580387ad5502e657aeae8c3e9d5d991601d1187400b73d874b1a28070ebf"
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-197/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-197/prompt-v1.md
+prompt_sha256: 4c57580387ad5502e657aeae8c3e9d5d991601d1187400b73d874b1a28070ebf
 prompt_bytes: 581
-prompt_file_blob_sha: "4c39dbd413728f5fc87222b2b4c96f91dd6f54e6"
+prompt_file_blob_sha: 4c39dbd413728f5fc87222b2b4c96f91dd6f54e6
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
@@ -83,12 +89,12 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: "9e10bcbf-8bd6-417e-bc1f-6cf1a7d70893"
+  implementation_identity: 9e10bcbf-8bd6-417e-bc1f-6cf1a7d70893
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-197/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-197/prompt-v1.md"
-  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+    - 14-ai-development/work-items/AID-2027-197/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-197/prompt-v1.md
+  blocker_reason: Remote CI completion and Owner acceptance remain pending.
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null

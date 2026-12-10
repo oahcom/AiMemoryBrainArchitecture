@@ -8,7 +8,6 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-      last_verification_note: "Pinned to 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md blob 0bca6b9d9d935734f4506f797cd6375e53abd03c (#3112)."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -17,7 +16,7 @@ document_metadata:
     normative_status: Normative
   bilingual_counterpart:
     source: "NO_AUTHORITATIVE_SOURCE"
-    source_absence_reason: "No 1:1 root-level copy exists: published as the docs/en and docs/zh-CN mirror pair; Layer-12 convergence root is 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md."
+    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
     en: null
     zh-CN: "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
 ---
@@ -31,8 +30,7 @@ document_metadata:
 - Version: 1.0
 - Coordinator: A — Principal Integration
 - Contributors: B/C/D/E/F/G/H/I, Storage/Consistency, Testing/QA, Engineering
-- Source: [Layer-12 Conformance Root](../../../13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md)
-- Source revision: 0bca6b9d9d935734f4506f797cd6375e53abd03c
+- Source: A owner branch, Phase 3 Cross-Module Conformance and Fault-Injection Plan
 - Chinese counterpart: [跨模块一致性与故障注入指南](../../zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - Status: TO_VALIDATE test design; no test is claimed executed or passed
 
@@ -135,8 +133,3 @@ A design review, document diff, or green static lint is not sufficient for concu
 5. Run representative performance/resource benchmarks after correctness-critical behavior stabilizes.
 
 See the [A owner branch conformance plan](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-a-integration-2026-11-16/reviews/integration/cross-module-conformance-plan.md) for the detailed test catalogue.
-## 6. Layer-12 Convergence & RT-01..RT-20 Traceability (`#3112`)
-
-- **Governed convergence index**: `13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md` (source revision `a79f30ed32b34ed43855dc2df75776420dbbdbdb`).
-- **Unified verdict crosswalk**: `TO_VALIDATE` / `NOT_RUN` -> `UNVERIFIED`; `PASS` (partial) / `BLOCKED` -> `PARTIAL`; `PASS` (full invariant closure) -> `PROVEN` (`coverage_complete: true` in `scripts/ci/rt_contract.json`).
-- **Four-source acceptance index**: Unifies this guide (`DOC-TEST-001`), `13-engineering-decisions/rt-evidence-ledger.en.md`, `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md`, and `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md`.
