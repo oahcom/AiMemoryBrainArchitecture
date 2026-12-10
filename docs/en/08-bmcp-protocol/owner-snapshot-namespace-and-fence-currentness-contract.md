@@ -671,7 +671,7 @@ Specific signature algorithms, key registry schemas, key revocation timestamps, 
 | The authoritative result or source binding for either high-water value cannot be verified | UNKNOWN | Reject; do not infer validity |
 | A cross-source numeric comparison or ordering claim between `captured` and `installed` is required or attempted | UNKNOWN | Reject; no cross-source comparison is defined |
 | Proof acceptance depends on a relationship between `captured` and `installed` | UNKNOWN | Fail closed; do not accept the proof |
-| High-water value contains leading zeros | INVALID | Reject with `INVALID_HIGH_WATER_FORMAT`; do not canonicalize malformed input |
+| High-water value contains leading zeros | INVALID | Reject with `INVALID_HIGH_WATER_FORMAT`; never canonicalize malformed input |
 | Mandatory issuer identity field missing | INVALID | Reject |
 | Issuer Key authorization cannot be confirmed | UNKNOWN | MUST NOT pass |
 | Issuing Authority authorization revoked | INVALID | Reject at scope level |

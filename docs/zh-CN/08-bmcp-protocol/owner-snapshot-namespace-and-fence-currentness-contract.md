@@ -272,7 +272,7 @@ Canonicalization 必须产生唯一、可重复的 canonical representation。
 3. 每个值必须精确对应其各自权威操作的实际结果。调用方提供的值或从其他字段重建的值不得替代该结果。
 4. 禁止由 `admission_high_water` 推导 captured 或 installed。
 5. 禁止由 `owner_high_water` 推导 captured 或 installed。
-6. 前导零必须被接受，且不得改变数值；仅在同一来源域内允许比较时，比较必须基于数值进行，不得基于字符串形式进行。
+6. 除单独的 `0` 外，任何包含前导零的高水位字符串均为非规范输入，必须以 `INVALID_HIGH_WATER_FORMAT` 拒绝；不得先规范化再比较。
 7. 全部由零构成的表示必须视为数值零，零的 canonical 渲染为 `0`。
 8. 高水位值的 canonical 十进制渲染不得包含前导零；将收到的值按 canonical 形式重新输出时，必须精确保留其数值。
 9. 前导 `+` 或 `-` 号、首尾空白、千位分隔符、指数记法及小数部分均判定为 `INVALID`，不得被归一化为合法值。
