@@ -41,7 +41,7 @@ The inventory walks only `08-bmcp-protocol/schemas/*.json` and only counts finit
 | Message-type rows in this index | 23 |
 | Missing / extra / duplicate / invalid index rows | 0 / 0 / 0 / 0 |
 
-Five schemas have no finite message type: `schemas/bmcp.i-owner-snapshot-attestation-1.0.0.schema.json` and the four modular RecoveryJoin definition files (`bmcp.recovery-join-1.0.2.defs-core.schema.json`, `defs-join`, `defs-proof`, `defs-snapshot`). They are counted in the Schema total, not treated as unindexed messages.
+Five schemas have no finite message type: `schemas/bmcp.i-owner-snapshot-attestation-1.0.0.schema.json` and the four modular RecoveryJoin definition files (`bmcp.recovery-join-defs-core-1.0.2.schema.json`, `defs-join`, `defs-proof`, `defs-snapshot`). They are counted in the Schema total, not treated as unindexed messages.
 
 ## Message types
 
@@ -108,10 +108,10 @@ All 37 JSON Schema files in the audited `schemas/` directory:
 - `bmcp.recovery-cutoff-1.0.5.schema.json`
 - `bmcp.recovery-join-1.0.0.schema.json`
 - `bmcp.recovery-join-1.0.1.schema.json`
-- `bmcp.recovery-join-1.0.2.defs-core.schema.json`
-- `bmcp.recovery-join-1.0.2.defs-join.schema.json`
-- `bmcp.recovery-join-1.0.2.defs-proof.schema.json`
-- `bmcp.recovery-join-1.0.2.defs-snapshot.schema.json`
+- `bmcp.recovery-join-defs-core-1.0.2.schema.json`
+- `bmcp.recovery-join-defs-join-1.0.2.schema.json`
+- `bmcp.recovery-join-defs-proof-1.0.2.schema.json`
+- `bmcp.recovery-join-defs-snapshot-1.0.2.schema.json`
 - `bmcp.recovery-join-1.0.2.schema.json`
 - `bmcp.storage-prepared-participant-proof-1.0.0.schema.json`
 

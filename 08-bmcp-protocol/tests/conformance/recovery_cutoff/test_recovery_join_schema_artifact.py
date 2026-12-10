@@ -19,6 +19,25 @@ SCHEMA_PATH = ROOT / "schemas" / "bmcp.recovery-join-1.0.2.schema.json"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
+for _defs_path in sorted((ROOT / "schemas").glob("bmcp.recovery-join-defs-*.schema.json")):
+    _defs_doc = json.loads(_defs_path.read_text(encoding="utf-8"))
+    SCHEMA.setdefault("$defs", {}).update(_defs_doc["$defs"])
+
+
+def _localize_refs(value):
+    if isinstance(value, list):
+        return [_localize_refs(item) for item in value]
+    if isinstance(value, dict):
+        result = {key: _localize_refs(item) for key, item in value.items()}
+        ref = result.get("$ref")
+        if isinstance(ref, str) and ref.startswith("./bmcp.recovery-join-defs-"):
+            result["$ref"] = "#/$defs/" + ref.split("#/$defs/", 1)[1]
+        return result
+    return value
+
+
+SCHEMA = _localize_refs(SCHEMA)
+
 # Resolve local modular $defs into an in-memory validation view for this test suite.
 for _defs_path in sorted((ROOT / "schemas").glob("bmcp.recovery-join-1.0.2.defs-*.schema.json")):
     _defs_doc = json.loads(_defs_path.read_text(encoding="utf-8"))
@@ -69,7 +88,7 @@ class RecoveryJoinSchemaArtifactTests(unittest.TestCase):
 
     def test_02_modular_refs_and_fence_issuer_fields_are_complete(self):
         root_schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-        sidecars = sorted((ROOT / "schemas").glob("bmcp.recovery-join-1.0.2.defs-*.schema.json"))
+        sidecars = sorted((ROOT / "schemas").glob("bmcp.recovery-join-defs-*.schema.json"))
         self.assertEqual(len(sidecars), 4)
         for sidecar_path in sidecars:
             sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))

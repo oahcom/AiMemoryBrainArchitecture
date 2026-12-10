@@ -42,7 +42,7 @@ document_metadata:
 | 本索引中的消息类型行数 | 23 |
 | 缺失 / 多余 / 重复 / 无效索引行 | 0 / 0 / 0 / 0 |
 
-共有五个 Schema 不含有限消息类型：`schemas/bmcp.i-owner-snapshot-attestation-1.0.0.schema.json`，以及四个模块化 RecoveryJoin 定义文件（`bmcp.recovery-join-1.0.2.defs-core.schema.json`、`defs-join`、`defs-proof`、`defs-snapshot`）。它们计入 Schema 总数，不作为未编入索引的消息处理。
+共有五个 Schema 不含有限消息类型：`schemas/bmcp.i-owner-snapshot-attestation-1.0.0.schema.json`，以及四个模块化 RecoveryJoin 定义文件（`bmcp.recovery-join-defs-core-1.0.2.schema.json`、`defs-join`、`defs-proof`、`defs-snapshot`）。它们计入 Schema 总数，不作为未编入索引的消息处理。
 
 ## 消息类型
 
@@ -109,10 +109,10 @@ document_metadata:
 - `bmcp.recovery-cutoff-1.0.5.schema.json`
 - `bmcp.recovery-join-1.0.0.schema.json`
 - `bmcp.recovery-join-1.0.1.schema.json`
-- `bmcp.recovery-join-1.0.2.defs-core.schema.json`
-- `bmcp.recovery-join-1.0.2.defs-join.schema.json`
-- `bmcp.recovery-join-1.0.2.defs-proof.schema.json`
-- `bmcp.recovery-join-1.0.2.defs-snapshot.schema.json`
+- `bmcp.recovery-join-defs-core-1.0.2.schema.json`
+- `bmcp.recovery-join-defs-join-1.0.2.schema.json`
+- `bmcp.recovery-join-defs-proof-1.0.2.schema.json`
+- `bmcp.recovery-join-defs-snapshot-1.0.2.schema.json`
 - `bmcp.recovery-join-1.0.2.schema.json`
 - `bmcp.storage-prepared-participant-proof-1.0.0.schema.json`
 

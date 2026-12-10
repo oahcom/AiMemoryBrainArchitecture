@@ -21,7 +21,7 @@ SCHEMA = json.loads(
 )
 
 # Resolve local modular $defs into an in-memory validation view for this test suite.
-for _defs_path in sorted((ROOT / "schemas").glob("bmcp.recovery-join-1.0.2.defs-*.schema.json")):
+for _defs_path in sorted((ROOT / "schemas").glob("bmcp.recovery-join-defs-*.schema.json")):
     _defs_doc = json.loads(_defs_path.read_text(encoding="utf-8"))
     SCHEMA.setdefault("$defs", {}).update(_defs_doc["$defs"])
 
@@ -31,7 +31,7 @@ def _localize_refs(value):
     if isinstance(value, dict):
         result = {key: _localize_refs(item) for key, item in value.items()}
         ref = result.get("$ref")
-        if isinstance(ref, str) and ref.startswith("./bmcp.recovery-join-1.0.2.defs-"):
+        if isinstance(ref, str) and ref.startswith("./bmcp.recovery-join-defs-"):
             result["$ref"] = "#/$defs/" + ref.split("#/$defs/", 1)[1]
         return result
     return value
