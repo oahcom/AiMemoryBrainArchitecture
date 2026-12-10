@@ -49,7 +49,7 @@ document_metadata:
 
 # Fuzzy Time Interval Algebra, 3-Valued Allen Logic, and Compile-Time Normalization Contract (`CM17-01`)
 
-- Source specification: [Canonical root contract](../../../02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
+- Source: [Canonical root contract](../../../02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
 - Source: [02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md](../../../02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
 - Source revision: 7947ebe1c2a3a41d68b15819a276debc0b0c08b0
 - Chinese counterpart: [模糊时间区间代数、三值 Allen 逻辑与编译期归一化契约](../../zh-CN/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
