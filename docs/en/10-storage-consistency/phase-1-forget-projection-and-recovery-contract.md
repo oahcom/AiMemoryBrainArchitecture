@@ -44,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md)
-- Source revision: 4abe3d3d98179e9ff9a61df82f9262af6bba8c90
+- Source revision: 901f3da88f4fdc5fb297b795c7a15b4809a25082
 
 # Phase 1 Forget Projection, Crash Recovery, and Fail-Closed Disposition Contract
 
@@ -59,7 +59,7 @@ document_metadata:
 
 Domain D remains the sole issuer of logical `ForgetFence` and `CanonicalCommitCursor` authority; Owner I remains the independent authorization and anti-rollback authority. Storage persists and validates their authoritative references and maintains local projections; Storage MUST NOT mint, advance, repair, or independently adjudicate D or I authority.
 
-The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its Forget/Tombstone projection and recovery obligations and MUST NOT be read as a second authority for the split itself. Where that document's §5 delegates a persistence mechanism to `10-storage-consistency`, this contract would state that mechanism only on approval and only after a separate approved supersession decision; until then the existing documents control, a mechanism disagreement MUST fail closed to them, and this contract neither creates a second co-equal authority nor records anything in `lifecycle.supersession.supersedes`, which stays empty because no document is replaced or withdrawn. It does not supersede `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md`, and their approved decisions remain in force.
+The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its Forget/Tombstone projection and recovery obligations and MUST NOT be read as a second authority for the split itself. Where that document's §5 delegates a persistence mechanism to `10-storage-consistency`, this contract would state that mechanism only on approval and only after a separate approved supersession decision; until then the existing documents control, a mechanism disagreement MUST fail closed to them, and this contract neither creates a second co-equal authority nor records anything in `lifecycle.supersession.supersedes`, which stays empty because no document is replaced or withdrawn. It does not supersede `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md`: the approved `02` decision remains in force, and `04` keeps its existing normative content until it is separately approved or revised.
 
 Persistence obligations:
 

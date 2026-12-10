@@ -44,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md)
-- Source revision: 4abe3d3d98179e9ff9a61df82f9262af6bba8c90
+- Source revision: 901f3da88f4fdc5fb297b795c7a15b4809a25082
 
 # Phase 1 Forget 投影、崩溃恢复与 Fail-Closed 处置契约
 
@@ -59,7 +59,7 @@ document_metadata:
 
 Domain D 仍是逻辑 `ForgetFence` 与 `CanonicalCommitCursor` 权威的唯一签发者；Owner I 仍是独立授权与防回滚权威。存储层仅持久化、校验其权威引用并维护本地投影；存储层不得签发、推进、修补或独立裁定 D 或 I 权威。
 
-界定本契约的 Phase 1 存储权威分工，由 `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`（`STOR-AUTH-BOUNDARY-001`）定义。该文档是此分工的 `Candidate` 权威；本契约只细化其在 Forget/Tombstone 投影与恢复上的义务，不得被解读为该分工本身的第二权威。 该文档 §5 将持久化机制委托给 `10-storage-consistency`；本契约仅在获批并单独作出获准的替代裁定后，才表述该机制。在此之前以既有文档为准，机制上的分歧必须向其 fail-closed；本契约既不构成第二份同级权威，也不在 `lifecycle.supersession.supersedes` 中记录任何内容——后者保持为空，因为没有任何文档被替代或撤回。本契约不替代 `02-domain-model/phase-1-sqlite-adapter-contract.md` 或 `04-memory-compiler/phase-1-event-store-contract.md`，其已批准的裁定继续有效。
+界定本契约的 Phase 1 存储权威分工，由 `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`（`STOR-AUTH-BOUNDARY-001`）定义。该文档是此分工的 `Candidate` 权威；本契约只细化其在 Forget/Tombstone 投影与恢复上的义务，不得被解读为该分工本身的第二权威。 该文档 §5 将持久化机制委托给 `10-storage-consistency`；本契约仅在获批并单独作出获准的替代裁定后，才表述该机制。在此之前以既有文档为准，机制上的分歧必须向其 fail-closed；本契约既不构成第二份同级权威，也不在 `lifecycle.supersession.supersedes` 中记录任何内容——后者保持为空，因为没有任何文档被替代或撤回。本契约不替代 `02-domain-model/phase-1-sqlite-adapter-contract.md` 或 `04-memory-compiler/phase-1-event-store-contract.md`：`02` 的已批准裁定继续有效，`04` 在其被单独批准或修订前保持现有规范内容。
 
 持久化义务：
 
