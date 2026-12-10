@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Track BO convergence and AID-2027-586 1-to-1 Work Item registration for PR #3635; not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Modified
@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-586 — Add forget & legal hold dual-track split-state and anti-zombie drain contract (SEC15-06) (PR `#3635`, branch `e09-3451-forget-legal-hold-contract` targeting `release/2026-12-10`).
+AID-2027-586 — Add forget & legal hold dual-track split-state and anti-zombie drain contract (SEC15-06) (PR `#3635`, branch `e09-3451-forget-legal-hold-contract` targeting `release/2026-12-11`).
 
 ## Session role / use case
 
@@ -83,6 +83,6 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 ## Final disposition
 
-- Disposition: IMPLEMENTED for Track BO convergence and `AID-2027-586` 1-to-1 Work Item registration.
+- Disposition: IN_PROGRESS for Track BO convergence and `AID-2027-586` 1-to-1 Work Item registration.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
