@@ -49,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md)
-- Source revision: 38bbc219d505c47139c6948f1143b62bc2d0b00c
+- Source revision: f568b7bd4b922069df25e9ab8fa03ec69b455747
 
 # SEC17-03 Fence-Aware Retrieval Convergence State Machine, Universal Visibility Predicate, and Multi-Channel Bypass Prevention Contract
 
@@ -134,13 +134,10 @@ To close `phase-3.8.1-r-1.2.17` L322 and L380, any promotion from `CANDIDATE` to
 ```yaml
 promotion_gate:
   target_artifact: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
-  target_commit_sha: "<40-hex-lowercase-git-commit-sha>"
+  target_commit_sha: "<string: ^[0-9a-f]{40}$>"
+  target_artifact_blob_sha256: "<string: ^[0-9a-f]{64}$>"
   silent_promotion_prohibited: true
-  required_owners:
-    - "Owner F"
-    - "Owner I"
-    - "Owner D"
-    - "Owner G"
+  required_owners: ["Owner F", "Owner I", "Owner D", "Owner G"]
   same_commit_sha_required: true
   required_gates:
     - "GATE-SEC17-03-01"
@@ -149,30 +146,51 @@ promotion_gate:
     - "GATE-SEC17-03-04"
     - "GATE-SEC17-03-05"
     - "GATE-SEC17-03-06"
-  owner_attestations: # MUST contain exact 4 distinct records covering required_owners
-    - owner_role: "Owner F | Owner I | Owner D | Owner G"
-      principal_id: "<authoritative-principal-id>"
-      role_binding_authority: "<Owner-I-or-governance-role-registry-ref>"
-      signed_commit_sha: "<40-hex-lowercase-git-commit-sha>"
-      decision: "APPROVE"
-      signed_at_utc: "<ISO-8601-UTC>"
-      verification_method: "signed_git_attestation | verified_provenance_receipt"
-      signature_or_receipt_ref: "<immutable-signature-or-receipt-uri-and-sha256>"
-  gate_evidence_records: # MUST contain exact 6 records covering required_gates
-    - gate_id: "GATE-SEC17-03-01..06"
-      evaluated_commit_sha: "<40-hex-lowercase-git-commit-sha>"
-      verdict: "PASS"
-      evidence_ref: "<immutable-ci-or-conformance-artifact-uri>"
-      evidence_sha256: "<64-hex-sha256>"
+  trust_anchor_ref: "<immutable-uri-pinned-at-target_commit_sha-or-root-sha256>"
+  attestation_envelope:
+    payload_type: "application/vnd.amba.sec17-03.owner-promotion-attestation.v1+json"
+    canonicalization: "RFC 8785 (JCS)"
+    signed_payload_fields:
+      - "target_artifact"
+      - "target_commit_sha"
+      - "target_artifact_blob_sha256"
+      - "owner_role"
+      - "principal_id"
+      - "role_binding_authority"
+      - "role_binding_digest_sha256"
+      - "signed_commit_sha"
+      - "decision"
+      - "signed_at_utc"
+      - "gate_evidence_bundle_sha256"
+  owner_attestations: # array<object>, minItems: 4, maxItems: 4, uniqueKey: owner_role
+    - owner_role: { enum: ["Owner F", "Owner I", "Owner D", "Owner G"] }
+      principal_id: "<string: authoritative-principal-id>"
+      role_binding_authority: "<string: Owner-I-or-governance-role-registry-uri>"
+      role_binding_digest_sha256: "<string: ^[0-9a-f]{64}$>"
+      signed_commit_sha: "<string: ^[0-9a-f]{40}$>"
+      decision: { enum: ["APPROVE", "REJECT"] }
+      signed_at_utc: "<string: RFC-3339-UTC>"
+      gate_evidence_bundle_sha256: "<string: ^[0-9a-f]{64}$>"
+      payload_sha256: "<string: ^[0-9a-f]{64}$>" # SHA-256 of JCS(signed_payload_fields)
+      verification_method: { enum: ["signed_git_attestation", "verified_provenance_receipt"] }
+      signature_or_receipt_ref: "<string: immutable-dsse-or-receipt-uri>"
+      signature_sha256: "<string: ^[0-9a-f]{64}$>"
+  gate_evidence_records: # array<object>, minItems: 6, maxItems: 6, uniqueKey: gate_id
+    - gate_id: { enum: ["GATE-SEC17-03-01", "GATE-SEC17-03-02", "GATE-SEC17-03-03", "GATE-SEC17-03-04", "GATE-SEC17-03-05", "GATE-SEC17-03-06"] }
+      evaluated_commit_sha: "<string: ^[0-9a-f]{40}$>"
+      verdict: { enum: ["PASS", "FAIL"] }
+      evidence_ref: "<string: immutable-ci-or-conformance-artifact-uri>"
+      evidence_sha256: "<string: ^[0-9a-f]{64}$>"
   missing_or_mismatched_sha_action: "FAIL_CLOSED_REJECT"
 ```
 
 **Mandatory Machine Verification Rules (Fail-Closed):**
-1. Verify `silent_promotion_prohibited == true` and `target_commit_sha` is a valid 40-hex Git commit SHA matching the candidate revision of `target_artifact`.
-2. Verify `owner_attestations` contains exactly one record per role in `required_owners` (`Owner F`, `Owner I`, `Owner D`, `Owner G`), each `principal_id` is authorized for `owner_role` under `role_binding_authority`, each `signature_or_receipt_ref` validates under `verification_method`, and every `decision == APPROVE`.
-3. Verify strict SHA binding: every `owner_attestations[i].signed_commit_sha == target_commit_sha` AND every `gate_evidence_records[j].evaluated_commit_sha == target_commit_sha`.
-4. Verify `gate_evidence_records` covers all six `required_gates` (`GATE-SEC17-03-01..06`) with `verdict == PASS` and resolvable immutable `evidence_ref` matching `evidence_sha256`.
-5. If any Owner attestation is missing, unauthorized, unverified, non-`APPROVE`, or bound to a different SHA, or if any gate record is missing, non-`PASS`, or mismatched, promotion MUST be rejected fail-closed (`FAIL_CLOSED_REJECT`) and status MUST remain `CANDIDATE`.
+1. **Closed Schema & Uniqueness**: Verify `silent_promotion_prohibited == true`, `target_commit_sha` matches `^[0-9a-f]{40}$` and resolves to the candidate revision of `target_artifact` with digest `target_artifact_blob_sha256`; verify `owner_attestations` has exactly 4 records with unique `owner_role` values forming a bijection with `required_owners`, and `gate_evidence_records` has exactly 6 records with unique `gate_id` values forming a bijection with `required_gates`.
+2. **Gate Evidence Integrity & Bundle Digest**: Verify every `gate_evidence_records[j]` has `evaluated_commit_sha == target_commit_sha`, `verdict == "PASS"`, and a resolvable immutable `evidence_ref` matching `evidence_sha256`; compute `gate_evidence_bundle_sha256` as SHA-256 over the RFC 8785 (JCS) serialization of `gate_evidence_records` sorted by `gate_id`.
+3. **Trust Anchor & Role Binding**: Resolve `trust_anchor_ref` (pinned at `target_commit_sha` or an immutable governance root hash) and `role_binding_authority` (verifying `role_binding_digest_sha256`) to confirm each `principal_id` is authorized for its claimed `owner_role` and mapped to an active verification key or OIDC identity.
+4. **Canonical Payload Reconstruction**: For each of the 4 `owner_attestations`, verify `signed_commit_sha == target_commit_sha`, `decision == "APPROVE"`, and `gate_evidence_bundle_sha256` equals the digest computed in Step 2; reconstruct the exact 11-field `signed_payload_fields` object in RFC 8785 (JCS) canonical form and verify its SHA-256 equals `payload_sha256`.
+5. **Cryptographic Signature / Provenance Verification**: Verify `signature_or_receipt_ref` (digest matching `signature_sha256`) cryptographically against `trust_anchor_ref` under `verification_method` and `payload_type` over the exact `payload_sha256` subject digest; signatures covering only a raw commit SHA or a subset of `signed_payload_fields` MUST be rejected.
+6. **Fail-Closed Rejection**: If any check in Steps 1–5 fails (missing, duplicate, unauthorized, tampered, unverified, non-`APPROVE`, non-`PASS`, or mismatched SHA/digest), promotion MUST return `FAIL_CLOSED_REJECT` and status MUST remain `CANDIDATE`.
 
 ## 4. `UniversalVisibilityPredicateContract`
 
