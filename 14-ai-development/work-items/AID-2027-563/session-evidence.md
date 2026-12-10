@@ -50,7 +50,7 @@ document_metadata:
 AID-2027-563 — Backfill 1-to-1 Work Item bundle for PR #3685 (Issue #3446, branch `e01-3446-cryptographic-erasure-key-hierarchy-contract`) targeting `release/2026-12-10`.
 
 ## Session role / use case
-AI-assisted 1-to-1 Work Item registration (`AID-2027-563`), bilingual mirror pointer verification (`Source revision: 9537f180623c0526f92e323e0d8633614a0b64e9`), and local CI validator verification for PR #3685.
+AI-assisted 1-to-1 Work Item registration (`AID-2027-563`), bilingual mirror pointer verification (`Source revision: 01529cf7a20d97ad4c7d284c4f2e876592cd7c24`), and local CI validator verification for PR #3685.
 
 ## Session identity
 implementing_ai_session: NOT_AVAILABLE (`session_reference_status: NOT_RECORDED`).

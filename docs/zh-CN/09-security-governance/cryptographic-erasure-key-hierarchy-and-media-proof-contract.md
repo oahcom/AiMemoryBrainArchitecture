@@ -1,35 +1,50 @@
 ---
-title: 密码学擦除三级密钥分层、主体级 DEK 非派生与介质级举证契约
-status: Active
-owner: Owner I
-version: 1.0.0
-last_updated: 2026-12-10
-domain: security-governance
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md
-  en: docs/en/09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md
-  zh-CN: docs/zh-CN/09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md
+document_metadata:
+  domain: "security-governance"
+  role: "design-specification"
+  lifecycle:
+    approval:
+      decision_status: "Under-Review"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #3446 (SEC15-01 / ADR-TEC-010)：密码学擦除三级密钥分层、主体级 DEK 非派生与介质级举证契约中文镜像"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "面向 Issue #3446（SEC15-01）的纯架构规范契约中文镜像；运行时验证仍为 OPEN/Unverified。"
+    usage_status: "Active"
+    modification_status: "Pending-Reapproval"
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "密码学擦除三级密钥分层、主体级非派生 DEK、信封前置检查与介质级举证契约"
+    canonical_conflict_status: "None"
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: "09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md"
+    en: "docs/en/09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md"
+    zh-CN: null
+  steward: "Owner I（主责：安全与授权）、Owner D、Owner G、Owner F、Owner A"
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md)
-- Source revision: 9537f180623c0526f92e323e0d8633614a0b64e9
+- Source revision: 01529cf7a20d97ad4c7d284c4f2e876592cd7c24
 
 # 密码学擦除三级密钥分层、主体级 DEK 非派生与介质级举证契约（SEC15-01）
 
 ## 1. 范围、权威性与零重叠边界
 - **闭环目标**：本文件为 Stage 1 零碰撞规范契约，闭环 `ADR-TEC-010`（`SEC15-01`），建立三级密码学擦除密钥树、主体级 DEK 非派生铁律、信封加密前置检查与介质级 `CryptoErasureAttestation` 举证契约。
-- **延后 Stage 2 回链**：合并后索引回链将对接 `09-security-governance/forget-retention-backup-and-erasure-policy.md`（L182–183、L202–214）、`09-security-governance/forget-anti-rollback-recovery-addendum.md`（L116）与 `13-engineering-decisions/decision-register.md`（L229 `ADR-TEC-010`）。
-- **零重叠边界**：不与 `#3382`（Phase 2 KMS 轮换/联邦）、`#3404`（Phase 1 签名密钥版本与宽限期）、`#3405`（备份擦除排期）及 `#3444`（HNSW/FTS5 Vacuum）重叠。
+- **延后 Stage 2 回链**：合并后索引回链将对接 `09-security-governance/forget-retention-backup-and-erasure-policy.md`（保留与加密擦除章节）、`09-security-governance/forget-anti-rollback-recovery-addendum.md`（防回滚恢复章节）与 `13-engineering-decisions/decision-register.md`（`ADR-TEC-010`）。
+- **零重叠边界**：不与 `#3382`（Phase 2 KMS 轮换/联邦）、`#3404`（Phase 1 签名密钥版本与宽限期）、`#3405`（备份擦除排期）及 `#3444`（向量/词法索引压缩）重叠。
 - **法律保留域解耦（`SEC15-06`）**：在线记录使用本三级密钥树；进入 `SEC15-06` Track 2 `HOLD_QUARANTINED` 的记录 MUST 仅将最小合规证据切片重加密转入物理/逻辑隔离的 `kms-legal-hold-isolated` 域，解除保留后独立销毁。
 - **责任人**：**Owner I**（主责）；协同责任人：**Owner D**、**Owner G**、**Owner F**、**Owner A**。
 - **不变量**：`I-01`、`I-13`、`I-16`、`I-20`、`I-23`、`I-24`。
@@ -43,7 +58,7 @@ bilingual_counterpart:
 
 ## 3. `CipherEnvelopeV1` 与五项销毁前置检查
 - **AEAD 信封**：算法限定 `AES_256_GCM`（单 DEK 加密上限 `<= 2^30` 次，相对 NIST SP 800-38D `2^32` 保留 2-bit 安全裕度）或 `XCHACHA20_POLY1305`。严禁非认证模式（CBC/ECB/OFB）。AAD MUST 绑定 `(tenant_id, scope_id, subject_id, record_id, retention_class, forget_epoch_id)`。
-- **五项前置检查（签发 `CRYPTO_PURGED_ATTESTED` 须 5/5 通过）**：(1) 零明文副本扫描；(2) SQLite WAL 仅含密文信封验证 + `wal_checkpoint(TRUNCATE)`；(3) 运行时明文 DEK 强制 `mlock` + `MADV_DONTDUMP` + `zeroize_on_drop` 且 Swap 禁用或临时密钥加密；(4) 零外部托管/BYOK 重导入及零多区域存活副本；(5) `dek_origin == CSPRNG_WRAPPED` 校验。
+- **五项前置检查（签发 `CRYPTO_PURGED_ATTESTED` 须 5/5 通过）**：(1) 零明文副本扫描；(2) 预写日志仅含密文信封验证 + 完整日志截断检查点；(3) 运行时明文 DEK 强制 `mlock` + `MADV_DONTDUMP` + `zeroize_on_drop` 且 Swap 禁用或临时密钥加密；(4) 零外部托管/BYOK 重导入及零多区域存活副本；(5) `dek_origin == CSPRNG_WRAPPED` 校验。
 
 ## 4. `CryptoErasureAttestation` 与失败关闭状态机
 - **状态机**：`LOGICAL_FORGET_ACTIVE -> SHRED_PENDING_KMS_WINDOW -> CRYPTO_PURGED_ATTESTED | ERASURE_FAILED_CLOSED`。仅当 `provider_state_observed == DESTROYED_CONFIRMED`、`irrevocable_destroyed_at_utc != null` 且 5 项前置检查全 `PASS` 时，方可迁移至 `CRYPTO_PURGED_ATTESTED`。
