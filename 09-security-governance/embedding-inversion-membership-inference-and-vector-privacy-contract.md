@@ -47,7 +47,7 @@ document_metadata:
 # Embedding Inversion, Membership Inference (MIA) & Vector Index Centroid Forget Privacy Contract (SEC16-04)
 
 ## 1. Scope, Authority & Zero-Overlap Boundaries
-- **Closure**: Stage 1 zero-collision normative contract resolving the vector sensitivity, shared IVF/PQ codebook & HNSW graph-edge isolation, forget-triggered centroid retraining, and similarity-score MIA privacy gaps anchored to `09-security-governance/forget-retention-backup-and-erasure-policy.md` (§1–§4) and `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (L363, L366).
+- **Closure**: Stage 1 zero-collision normative contract resolving the vector sensitivity, shared IVF/PQ codebook & HNSW graph-edge isolation, forget-triggered centroid retraining, and similarity-score MIA privacy gaps anchored to `09-security-governance/forget-retention-backup-and-erasure-policy.md` (§1–§4) and `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (Vector & Derived Index Target Sections).
 - **Zero-Overlap Delegation**: Per-tenant/per-scope epoch DEK encryption is delegated to `SEC15-01` (`#3446`), HNSW physical tombstone vacuuming to `SR18-06` (`#3444`), and online ANN pre-filter performance to `SR17-03` (`#3412`).
 - **Owners**: **Owner I** (primary), **Owner F** (retrieval runtime), **Owner G** (vector storage), **Owner D** (Memory Brain forget governance).
 - **Invariants**: `I-13` (tenant/scope isolation), `I-20` (forget coverage across derived vectors & centroids), `I-22` (retrain & privacy budget thresholds marked `TO_VALIDATE`), `I-23`/`I-24` (bilingual parity; zero physical code bindings).
