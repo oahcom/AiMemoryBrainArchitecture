@@ -50,39 +50,62 @@ document_metadata:
 
 - Owner: Owner I (Primary, Security/Auth/Isolation); Owner A/D/H (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3769` (`SEC20-02`); invariants `I-13`, `I-22`, `I-23`, `I-24`.
-- Baseline anchors: `09-security-governance/threat-model-and-adversarial-test-plan.md`.
+- Baseline anchors: `09-security-governance/threat-model-and-adversarial-test-plan.md`, `09-security-governance/audit-and-exception-governance.md`.
 
 ## 1. Scope, Non-Overlap Boundary, and Baseline Anchors
 
-This Stage 1 pure-architecture contract closes the `SEC20-02` normative gaps for Issue `#3769` on baseline `origin/release/2026-12-10 @ acf223d17` (invariants `I-13`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) and does not modify runtime code (`rust-impl-out-of-scope`) or contested upstream files touched by concurrent open PRs.
+This Stage 1 pure-architecture contract closes the `SEC20-02` normative gaps for Issue `#3769` (originated on baseline `origin/release/2026-12-10 @ acf223d17` and aligned onto target `origin/release/2026-12-11`; invariants `I-13`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) and does not modify runtime code (`rust-impl-out-of-scope`) or contested upstream files touched by concurrent open PRs.
 
-- **Non-overlap boundary**: Does not duplicate SEC12-05 (KeyDestructionReceipt cryptographic erasure) or SEC20-06 (JCS UTF-16 canonicalization). Focuses exclusively on Phase 1 `TrustedKey` composite-key immutability, strict asymmetric algorithm allowlist, lifecycle separation between `LIVE_CREDENTIAL` and `HISTORICAL_AUDIT`, and `UNKNOWN -> FAIL_CLOSED_DENY` verifier semantics.
+- **Non-overlap boundary**: Does not duplicate SEC12-05 (KeyDestructionReceipt cryptographic erasure) or SEC20-06 (JCS UTF-16 canonicalization). Focuses exclusively on Phase 1 `TrustedKey` composite-key immutability, strict asymmetric algorithm allowlist, lifecycle transitions (including immediate emergency revocation), separation between `LIVE_CREDENTIAL` and `HISTORICAL_AUDIT` (inheriting `audit-and-exception-governance.md` §1.1–§1.2), and `UNKNOWN -> FAIL_CLOSED_DENY` verifier semantics.
 
 ### 1.1 Exact Baseline Gap Anchors
 
 - `09-security-governance/threat-model-and-adversarial-test-plan.md` (L25, L40 `TM-04`, L46–60 Phase 1 `TrustedKey` structure, L75–77 `ADV-05..07` `NOT RUN`, L90 `OPEN` blocking `MO-2`).
-- Existing docs outline basic `TrustedKey` fields only, lacking standalone contracts for immutable `(key_id, key_version)` + algorithm allowlist, lifecycle separation (`LIVE_CREDENTIAL` vs `HISTORICAL_AUDIT`), and mandatory `UNKNOWN -> FAIL_CLOSED_DENY` (`DENY_VERIFIER_UNKNOWN`).
+- `09-security-governance/audit-and-exception-governance.md` (§1.1 Witness-anchored pre-retirement historical audit continuity, §1.2 emergency revocation tombstone durability under `AUDIT_UNAVAILABLE`, §3 key lifecycle governance).
+- Existing docs outline basic `TrustedKey` fields only, lacking standalone contracts for immutable `(key_id, key_version)` + algorithm allowlist, explicit lifecycle state-transition table, `LIVE_CREDENTIAL` vs `HISTORICAL_AUDIT` verification boundaries, and mandatory `UNKNOWN -> FAIL_CLOSED_DENY` (`DENY_VERIFIER_UNKNOWN`).
 
 ## 2. Production Failure Modes Prevented
 
 1. **FM-01 (Algorithm confusion / `alg: none` / weak hash bypass)**: Verifier accepts `alg: none`, SHA-1, or symmetric `HS*` tokens on asymmetric verification paths (cf. RFC 8725, GHSA-c7hr-j4mj-j2w6).
-2. **FM-02 (Revoked key accepted prior to `not_after`)**: Verifier checks expiration timestamp without enforcing irreversible `REVOKED` terminal state (violates `I-13`).
+2. **FM-02 (Revoked key accepted prior to `not_after` or delayed by `GRACE`)**: Verifier checks expiration timestamp without enforcing immediate irreversible `REVOKED` terminal state (violates `I-13`).
 3. **FM-03 (In-place public-key overwrite on `(key_id, key_version)`)**: Reusing or mutating key material breaks audit attribution and enables key substitution.
-4. **FM-04 (Verifier fail-open on unknown/malformed inputs)**: Unknown `key_id`, malformed signatures, or unreachable revocation metadata degrade to permissive booleans instead of `DENY_VERIFIER_UNKNOWN`.
+4. **FM-04 (Verifier fail-open on unknown/malformed inputs or backdated historical records)**: Unknown `key_id`, malformed signatures, unreachable revocation metadata, or backdated post-retirement records degrade to permissive booleans instead of failing closed (`DENY_VERIFIER_UNKNOWN` / `DENY_AUDIT_CONTINUITY_VIOLATION`).
 
 ## 3. Normative Field-Level Contracts
 
 ### 3.1 `Phase1TrustedKeyRecordV1`
 
-Composite primary key `(key_id, key_version)` MUST be globally immutable; overwriting public-key material or algorithm parameters in place MUST NOT occur.
+Composite primary key `(key_id, key_version)` MUST be globally immutable; overwriting public-key material or algorithm parameters in place MUST NOT occur (`ERR_SEC20_02_KEY_IMMUTABLE_CONFLICT`).
 
-`algorithm_allowlist` MUST be strictly restricted to `{Ed25519, ECDSA-P256-SHA256}`; `none`, MD5, SHA-1, `RSA-PKCS1v15-SHA1`, and all symmetric `HS*` algorithms on asymmetric verification paths MUST be explicitly rejected (cf. RFC 8725 and CVE-2022-21449).
+`algorithm_allowlist` MUST be strictly restricted to `{Ed25519, ECDSA-P256-SHA256}`; `none`, MD5, SHA-1, `RSA-PKCS1v15-SHA1`, and all symmetric `HS*` algorithms on asymmetric verification paths MUST be explicitly rejected (`ERR_SEC20_02_ALGORITHM_FORBIDDEN`; cf. RFC 8725 and CVE-2022-21449).
+
+| Field | Normative Constraint | Fail-Closed Error Code |
+|---|---|---|
+| `(key_id, key_version)` | Globally unique immutable composite key; monotonic positive `key_version` per issuer lineage | `ERR_SEC20_02_KEY_IMMUTABLE_CONFLICT` |
+| `public_key_material` | Explicit raw/SPKI public-key bytes matching declared algorithm; non-empty and immutable | `DENY_VERIFIER_UNKNOWN` |
+| `algorithm_allowlist` | Strictly `{Ed25519, ECDSA-P256-SHA256}`; forbids `none`, MD5, SHA-1, `RSA-PKCS1v15-SHA1`, `HS*` | `ERR_SEC20_02_ALGORITHM_FORBIDDEN` |
+| `not_before` / `not_after` | Explicit UTC validity window (`not_before < not_after`) with bounded `clock_skew_tolerance` (`[TO_VALIDATE]`) | `DENY_VERIFIER_UNKNOWN` |
+| `revocation_status` | Enum `{ACTIVE, GRACE, RETIRED, REVOKED}` with `retired_at` / `revoked_at` metadata | `ERR_SEC20_02_KEY_REVOKED` |
 
 ### 3.2 `TrustedKeyLifecycleTransitionContractV1`
 
-Lawful lifecycle transitions MUST follow `ACTIVE -> GRACE -> RETIRED | REVOKED`; terminal `REVOKED` MUST be irreversible and MUST unconditionally override any future `not_after` timestamp.
+Normal rotation MUST follow `ACTIVE -> GRACE -> RETIRED`, and emergency compromise revocation MUST be permitted immediately from `ACTIVE`, `GRACE`, or `RETIRED` directly to terminal `REVOKED`. Terminal `REVOKED` MUST be irreversible and MUST unconditionally override any future `not_after` timestamp. Emergency `REVOKED` transitions MUST immediately persist a monotonic revocation tombstone in the independent durable `TrustedKey` security-control authority even when the audit ledger is unavailable (`audit-and-exception-governance.md` §1.2).
 
-Verification purposes MUST be explicitly separated: `LIVE_CREDENTIAL` (MUST accept only `ACTIVE` and bounded `GRACE` window; MUST reject `RETIRED`/`REVOKED`) vs `HISTORICAL_AUDIT` (MAY verify audit evidence with `RETIRED` keys within valid historical windows while strictly honoring revocation timelines). Default `GRACE` duration and clock-skew tolerance ceilings MUST be marked `[TO_VALIDATE]` (`I-22`).
+| Current State | Trigger / Event | Required Next State | Normative Rule & Failure Outcome |
+|---|---|---|---|
+| `ACTIVE` | Normal key rotation | `GRACE` | New signing switches to newest `ACTIVE` key; prior key enters finite verify-only `GRACE` window; requires durable audit + Witness checkpoint (`AUDIT_UNAVAILABLE` on failure). |
+| `ACTIVE` | Emergency compromise / revocation | `REVOKED` | Immediate direct revocation bypassing `GRACE`; persists monotonic revocation tombstone in independent authority even under `AUDIT_UNAVAILABLE`. |
+| `GRACE` | Grace window expires normally | `RETIRED` | Anchors authenticated pre-retirement Witness checkpoint (`retired_at <= not_after`, `retired_at_checkpoint_seq`, `retired_at_ledger_sequence = covered_ledger_sequence`). |
+| `GRACE` | Emergency compromise / revocation | `REVOKED` | Immediate revocation overriding `not_after`; persists monotonic revocation tombstone in independent authority. |
+| `RETIRED` | Post-retirement compromise / revocation | `REVOKED` | Immediate irreversible revocation invalidating compromised timelines per `audit-and-exception-governance.md` §1.1–§1.2. |
+| `RETIRED` | Attempted reinstatement to `ACTIVE` / `GRACE` | `DENY` | Forbidden transition (`ERR_SEC20_02_LIFECYCLE_VIOLATION`). |
+| `REVOKED` | Any attempted transition or restoration | `DENY` | Terminal irreversible state (`ERR_SEC20_02_KEY_REVOKED`); unconditionally overrides future `not_after`. |
+
+Verification purposes MUST be explicitly separated:
+- `LIVE_CREDENTIAL`: MUST accept only `ACTIVE` and bounded `GRACE` keys (new signing MUST use newest `ACTIVE` key only); MUST reject `RETIRED` (`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`) and `REVOKED` (`ERR_SEC20_02_KEY_REVOKED`).
+- `HISTORICAL_AUDIT`: Explicitly inherits `09-security-governance/audit-and-exception-governance.md` §1.1 as the authoritative verification contract. A normally `RETIRED` key MAY verify (a) historical audit records whose `recorded_at_utc` falls within `[not_before, retired_at)` and whose `sequence_number <= retired_at_ledger_sequence` is independently proven included in an authenticated pre-retirement Witness checkpoint (`checkpoint_seq <= retired_at_checkpoint_seq`), and (b) historical Witness checkpoints whose `signed_at_utc` falls within `[not_before, retired_at)` and whose `checkpoint_seq <= retired_at_checkpoint_seq` (`covered_ledger_sequence <= retired_at_ledger_sequence`) in the contiguous Witness chain. Any `RETIRED`-key signature on post-cutover or backdated records (`sequence_number > retired_at_ledger_sequence`), post-cutover checkpoints (`checkpoint_seq > retired_at_checkpoint_seq`), out-of-window timestamps, `REVOKED` or unknown signers, or checkpoint replay/equivocation MUST be rejected fail-closed (`DENY_AUDIT_CONTINUITY_VIOLATION` / `ERR_SEC20_02_KEY_REVOKED` / `DENY_VERIFIER_UNKNOWN`).
+
+Default `rotation_grace_window` duration and `clock_skew_tolerance` ceilings MUST be marked `[TO_VALIDATE]` (`I-22`).
 
 ### 3.3 `FailClosedVerifierOutcomeContractV1`
 
@@ -92,14 +115,14 @@ Silent degradation, verification bypass, or returning ambiguous booleans MUST NO
 
 ## 4. Fail-Closed Error Codes and Falsifiable Acceptance Gates
 
-- **Canonical error codes**: `DENY_VERIFIER_UNKNOWN`, `ERR_SEC20_02_KEY_IMMUTABLE_CONFLICT`, `ERR_SEC20_02_ALGORITHM_FORBIDDEN`, `ERR_SEC20_02_KEY_REVOKED`, `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`
+- **Canonical error codes**: `DENY_VERIFIER_UNKNOWN`, `ERR_SEC20_02_KEY_IMMUTABLE_CONFLICT`, `ERR_SEC20_02_ALGORITHM_FORBIDDEN`, `ERR_SEC20_02_KEY_REVOKED`, `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`, `ERR_SEC20_02_LIFECYCLE_VIOLATION`, `DENY_AUDIT_CONTINUITY_VIOLATION` (inherited from `audit-and-exception-governance.md` §1.1)
 
-1. **`GATE-SEC20-02-01`**: Illegal algorithms (alg: none, SHA-1, HS256 confusion) 100% rejected before entering verification core (maps ADV-05).
-2. **`GATE-SEC20-02-02`**: REVOKED keys 100% rejected on LIVE_CREDENTIAL path even when now < not_after (maps ADV-06).
-3. **`GATE-SEC20-02-03`**: RETIRED keys rejected on LIVE_CREDENTIAL but succeed on HISTORICAL_AUDIT within valid historical time windows.
-4. **`GATE-SEC20-02-04`**: Unknown key_id, malformed signature, or unreachable metadata strictly outputs DENY_VERIFIER_UNKNOWN (maps ADV-07).
-5. **`GATE-SEC20-02-05`**: Duplicate writes or public-key tampering on same (key_id, key_version) flagged as illegal conflicts.
-6. **`GATE-SEC20-02-06`**: EN/ZH-CN fields, state transition tables, error codes, and [TO_VALIDATE] markers achieve 100% parity (I-23/I-24).
+1. **`GATE-SEC20-02-01`**: Illegal algorithms (alg: none, SHA-1, HS256 confusion) 100% rejected before entering verification core with `ERR_SEC20_02_ALGORITHM_FORBIDDEN` (maps ADV-05).
+2. **`GATE-SEC20-02-02`**: Emergency direct `ACTIVE -> REVOKED` and `GRACE -> REVOKED` keys 100% rejected on `LIVE_CREDENTIAL` path with `ERR_SEC20_02_KEY_REVOKED` even when `now < not_after` or under `AUDIT_UNAVAILABLE` (maps ADV-06).
+3. **`GATE-SEC20-02-03`**: `RETIRED` keys rejected on `LIVE_CREDENTIAL` (`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`), succeed on `HISTORICAL_AUDIT` solely for pre-retirement Witness-anchored records (`sequence_number <= retired_at_ledger_sequence`, `[not_before, retired_at)`) and checkpoints (`checkpoint_seq <= retired_at_checkpoint_seq`), and reject backdated post-cutover records/checkpoints, `REVOKED`/unknown signers, and checkpoint replay (`DENY_AUDIT_CONTINUITY_VIOLATION`).
+4. **`GATE-SEC20-02-04`**: Unknown `key_id`, malformed signature, or unreachable metadata strictly outputs `DENY_VERIFIER_UNKNOWN` (maps ADV-07).
+5. **`GATE-SEC20-02-05`**: Duplicate writes or public-key tampering on same `(key_id, key_version)` flagged as illegal conflicts (`ERR_SEC20_02_KEY_IMMUTABLE_CONFLICT`).
+6. **`GATE-SEC20-02-06`**: Root, EN, and zh-CN fields, state transition tables, error codes, RFC 2119 verbs, and `[TO_VALIDATE]` markers achieve 100% parity (`I-23`/`I-24`).
 
 ## 5. External Authoritative References
 

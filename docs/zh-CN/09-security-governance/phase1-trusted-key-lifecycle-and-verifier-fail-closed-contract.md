@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "面向 Issue #3769 的中文镜像（锁定 Root blob SHA 616a7e7c14c0150a270227d7e2494635c3a403b8）；待 Owner 裁决与运行时核验。"
+      last_verification_note: "面向 Issue #3769 的中文镜像（锁定 Root blob SHA e884de9abd51a86000de896bb1f06cbcbf39023f）；待 Owner 裁决与运行时核验。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,42 +49,65 @@ document_metadata:
 # Phase 1 TrustedKey 不可变生命周期、算法白名单与 Fail-Closed 验签器契约
 
 - 源规范：[规范性原文](../../../09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md)
-- 源版本: 616a7e7c14c0150a270227d7e2494635c3a403b8
+- 源版本: e884de9abd51a86000de896bb1f06cbcbf39023f
 - 责任人：Owner I（主责，Security/Auth/Isolation）；Owner A/D/H（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3769`（`SEC20-02`）；关联不变量 `I-13`、`I-22`、`I-23`、`I-24`。
-- 基线锚点：`09-security-governance/threat-model-and-adversarial-test-plan.md`。
+- 基线锚点：`09-security-governance/threat-model-and-adversarial-test-plan.md`、`09-security-governance/audit-and-exception-governance.md`。
 
 ## 1. 范围、非重叠边界与基线锚点
 
-本 Stage 1 纯架构契约在基线 `origin/release/2026-12-10 @ acf223d17` 上收口 Issue `#3769`（`SEC20-02`，关联不变量 `I-13`、`I-22`、`I-23`、`I-24`）的全部规范层缺口。本契约严格保留 24 条核心架构不变量（`I-01`–`I-24`），不修改任何运行时代码（`rust-impl-out-of-scope`）或被在途 PR 占用的上游基线文件。
+本 Stage 1 纯架构契约收口 Issue `#3769`（`SEC20-02`，源自基线 `origin/release/2026-12-10 @ acf223d17` 并对齐至目标分支 `origin/release/2026-12-11`；关联不变量 `I-13`、`I-22`、`I-23`、`I-24`）的全部规范层缺口。本契约严格保留 24 条核心架构不变量（`I-01`–`I-24`），不修改任何运行时代码（`rust-impl-out-of-scope`）或被在途 PR 占用的上游基线文件。
 
-- **严格非重叠边界**：不重复 SEC12-05（KeyDestructionReceipt 密码学擦除）或 SEC20-06（JCS UTF-16 规范化），专攻 Phase 1 `TrustedKey` 复合主键不可变性、严格非对称算法白名单、`LIVE_CREDENTIAL` 与 `HISTORICAL_AUDIT` 生命周期分离，以及 `UNKNOWN -> FAIL_CLOSED_DENY` 验签器裁决语义。
+- **严格非重叠边界**：不重复 SEC12-05（KeyDestructionReceipt 密码学擦除）或 SEC20-06（JCS UTF-16 规范化），专攻 Phase 1 `TrustedKey` 复合主键不可变性、严格非对称算法白名单、生命周期状态迁移（含紧急即时吊销）、`LIVE_CREDENTIAL` 与 `HISTORICAL_AUDIT` 验证分离（继承 `audit-and-exception-governance.md` §1.1–§1.2），以及 `UNKNOWN -> FAIL_CLOSED_DENY` 验签器裁决语义。
 
 ### 1.1 精确基线缺口锚点
 
 - `09-security-governance/threat-model-and-adversarial-test-plan.md`（L25、L40 `TM-04`、L46–60 Phase 1 `TrustedKey` 结构、L75–77 `ADV-05..07` `NOT RUN`、L90 `OPEN` 阻塞 `MO-2`）。
-- 现有文档仅勾勒基础字段，尚未在独立规范契约中定义不可变 `(key_id, key_version)` 与强算法白名单、`LIVE_CREDENTIAL` 与 `HISTORICAL_AUDIT` 验签语义分离，以及 `UNKNOWN -> FAIL_CLOSED_DENY` 强制裁决边界。
+- `09-security-governance/audit-and-exception-governance.md`（§1.1 经 Witness 锚定的退役前历史审计连续性、§1.2 `AUDIT_UNAVAILABLE` 场景下的紧急吊销墓碑持久化、§3 密钥生命周期治理）。
+- 现有文档仅勾勒基础字段，尚未在独立规范契约中定义不可变 `(key_id, key_version)` 与强算法白名单、显式生命周期状态机转换表、`LIVE_CREDENTIAL` 与 `HISTORICAL_AUDIT` 验证边界，以及 `UNKNOWN -> FAIL_CLOSED_DENY` 强制裁决边界。
 
 ## 2. 防范的生产故障模式
 
 1. **FM-01（算法混淆 / `alg: none` / 弱哈希绕过）**：验签器在非对称验签路径接受 `alg: none`、SHA-1 或对称 `HS*` 算法（对照 RFC 8725、GHSA-c7hr-j4mj-j2w6）。
-2. **FM-02（已吊销密钥在 `not_after` 前仍被放行）**：仅检查过期时间窗而未强制不可逆 `REVOKED` 终态（违背 `I-13`）。
+2. **FM-02（已吊销密钥在 `not_after` 前仍被放行或受 `GRACE` 延迟）**：仅检查过期时间窗而未强制即时不可逆 `REVOKED` 终态（违背 `I-13`）。
 3. **FM-03（原地覆写 `(key_id, key_version)` 公钥材料）**：复用或篡改公钥材料破坏审计归因并引入密钥替换风险。
-4. **FM-04（未知/畸形输入下验签器 Fail-Open）**：未知密钥 ID、畸形签名或吊销源不可达时退化为模糊布尔放行，而非 `DENY_VERIFIER_UNKNOWN`。
+4. **FM-04（未知/畸形输入或倒签历史记录下验签器 Fail-Open）**：未知密钥 ID、畸形签名、吊销源不可达或倒签的退役后记录退化为模糊布尔放行，而非 Fail-Closed（`DENY_VERIFIER_UNKNOWN` / `DENY_AUDIT_CONTINUITY_VIOLATION`）。
 
 ## 3. 字段级规范契约
 
 ### 3.1 `Phase1TrustedKeyRecordV1`
 
-复合主键 `(key_id, key_version)` 必须 (MUST) 全局不可变，严禁 (MUST NOT) 原地覆写公钥材料或算法参数。
+复合主键 `(key_id, key_version)` 必须 (MUST) 全局不可变，严禁 (MUST NOT) 原地覆写公钥材料或算法参数（`ERR_SEC20_02_KEY_IMMUTABLE_CONFLICT`）。
 
-`algorithm_allowlist` 必须 (MUST) 严格限定为 `{Ed25519, ECDSA-P256-SHA256}`；必须 (MUST) 显式禁止 `none`、MD5、SHA-1、`RSA-PKCS1v15-SHA1` 及一切对称 `HS*` 算法混入非对称验签路径（对照 RFC 8725 与 CVE-2022-21449）。
+`algorithm_allowlist` 必须 (MUST) 严格限定为 `{Ed25519, ECDSA-P256-SHA256}`；必须 (MUST) 显式禁止 `none`、MD5、SHA-1、`RSA-PKCS1v15-SHA1` 及一切对称 `HS*` 算法混入非对称验签路径（`ERR_SEC20_02_ALGORITHM_FORBIDDEN`；对照 RFC 8725 与 CVE-2022-21449）。
+
+| 字段 | 规范约束 | Fail-Closed 错误码 |
+|---|---|---|
+| `(key_id, key_version)` | 全局唯一不可变复合主键；同一签发者密钥谱系内 `key_version` 严格正整数单调递增 | `ERR_SEC20_02_KEY_IMMUTABLE_CONFLICT` |
+| `public_key_material` | 与声明算法匹配的显式原始/SPKI 公钥字节；非空且不可变 | `DENY_VERIFIER_UNKNOWN` |
+| `algorithm_allowlist` | 严格限定 `{Ed25519, ECDSA-P256-SHA256}`；禁止 `none`、MD5、SHA-1、`RSA-PKCS1v15-SHA1`、`HS*` | `ERR_SEC20_02_ALGORITHM_FORBIDDEN` |
+| `not_before` / `not_after` | 显式 UTC 有效时间窗（`not_before < not_after`），附带受限 `clock_skew_tolerance`（`[TO_VALIDATE]`） | `DENY_VERIFIER_UNKNOWN` |
+| `revocation_status` | 枚举 `{ACTIVE, GRACE, RETIRED, REVOKED}`，附带 `retired_at` / `revoked_at` 元数据 | `ERR_SEC20_02_KEY_REVOKED` |
 
 ### 3.2 `TrustedKeyLifecycleTransitionContractV1`
 
-合法状态迁移必须 (MUST) 为 `ACTIVE -> GRACE -> RETIRED | REVOKED`；终态 `REVOKED` 必须 (MUST) 不可逆且必须 (MUST) 无条件覆盖未来 `not_after` 时间戳。
+正常轮换必须 (MUST) 遵循 `ACTIVE -> GRACE -> RETIRED`，紧急泄露吊销必须 (MUST) 允许直接从 `ACTIVE`、`GRACE` 或 `RETIRED` 即时迁移至终态 `REVOKED`。终态 `REVOKED` 必须 (MUST) 不可逆且必须 (MUST) 无条件覆盖未来 `not_after` 时间戳。紧急 `REVOKED` 迁移即使在审计账本不可用时也必须 (MUST) 立即在独立持久化 `TrustedKey` 安全控制权威中写入单调吊销墓碑（`audit-and-exception-governance.md` §1.2）。
 
-必须 (MUST) 显式分离两种验签用途：`LIVE_CREDENTIAL`（仅接受 `ACTIVE` 与受限 `GRACE` 窗口，必须 (MUST) 拒绝 `RETIRED`/`REVOKED`）与 `HISTORICAL_AUDIT`（允许 (MAY) 在有效历史时间窗内使用 `RETIRED` 密钥校验审计存证，但仍必须 (MUST) 遵守吊销时间线）。未标定的 `GRACE` 默认时长与时钟偏斜容忍上限必须 (MUST) 标注 `[TO_VALIDATE]`（`I-22`）。
+| 当前状态 | 触发事件 | 要求下一状态 | 规范规则与失败结果 |
+|---|---|---|---|
+| `ACTIVE` | 正常密钥轮换 | `GRACE` | 新签发切换至最新 `ACTIVE` 密钥；旧密钥进入有限仅验签 `GRACE` 窗口；须完成持久化审计与 Witness 检查点锚定（失败返回 `AUDIT_UNAVAILABLE`）。 |
+| `ACTIVE` | 紧急泄露 / 吊销 | `REVOKED` | 跳过 `GRACE` 直接即时吊销；即使在 `AUDIT_UNAVAILABLE` 下也在独立权威中持久化单调吊销墓碑。 |
+| `GRACE` | 宽限期正常届满 | `RETIRED` | 锚定经认证的退役前 Witness 检查点（`retired_at <= not_after`、`retired_at_checkpoint_seq`、`retired_at_ledger_sequence = covered_ledger_sequence`）。 |
+| `GRACE` | 紧急泄露 / 吊销 | `REVOKED` | 即时吊销并覆盖 `not_after`；在独立权威中持久化单调吊销墓碑。 |
+| `RETIRED` | 退役后泄露 / 吊销 | `REVOKED` | 即时不可逆吊销，按 `audit-and-exception-governance.md` §1.1–§1.2 吊销受影响时间线。 |
+| `RETIRED` | 尝试恢复至 `ACTIVE` / `GRACE` | `DENY` | 非法迁移（`ERR_SEC20_02_LIFECYCLE_VIOLATION`）。 |
+| `REVOKED` | 任何迁移或恢复尝试 | `DENY` | 不可逆终态（`ERR_SEC20_02_KEY_REVOKED`）；无条件覆盖未来 `not_after`。 |
+
+必须 (MUST) 显式分离两种验签用途：
+- `LIVE_CREDENTIAL`：必须 (MUST) 仅接受 `ACTIVE` 与受限 `GRACE` 密钥（新签发必须 (MUST) 仅使用最新 `ACTIVE` 密钥）；必须 (MUST) 拒绝 `RETIRED`（`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`）与 `REVOKED`（`ERR_SEC20_02_KEY_REVOKED`）。
+- `HISTORICAL_AUDIT`：显式继承 `09-security-governance/audit-and-exception-governance.md` §1.1 作为权威验证契约。正常 `RETIRED` 密钥允许 (MAY) 仅用于校验：（a）`recorded_at_utc` 落于 `[not_before, retired_at)` 且 `sequence_number <= retired_at_ledger_sequence` 并经独立证明包含于认证退役前 Witness 检查点（`checkpoint_seq <= retired_at_checkpoint_seq`）的历史审计记录；以及（b）连续 Witness 链中 `signed_at_utc` 落于 `[not_before, retired_at)` 且 `checkpoint_seq <= retired_at_checkpoint_seq`（`covered_ledger_sequence <= retired_at_ledger_sequence`）的历史 Witness 检查点。任何 `RETIRED` 密钥对切换后或倒签记录（`sequence_number > retired_at_ledger_sequence`）、切换后检查点（`checkpoint_seq > retired_at_checkpoint_seq`）、超窗时间戳、`REVOKED` 或未知签发者，以及检查点重放/歧义分叉的签名均必须 (MUST) Fail-Closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION` / `ERR_SEC20_02_KEY_REVOKED` / `DENY_VERIFIER_UNKNOWN`）。
+
+未标定的默认 `rotation_grace_window` 时长与 `clock_skew_tolerance` 上限必须 (MUST) 标注 `[TO_VALIDATE]`（`I-22`）。
 
 ### 3.3 `FailClosedVerifierOutcomeContractV1`
 
@@ -94,14 +117,14 @@ document_metadata:
 
 ## 4. Fail-Closed 错误码与可证伪验收门禁
 
-- **规范错误码**：`DENY_VERIFIER_UNKNOWN`、`ERR_SEC20_02_KEY_IMMUTABLE_CONFLICT`、`ERR_SEC20_02_ALGORITHM_FORBIDDEN`、`ERR_SEC20_02_KEY_REVOKED`、`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`
+- **规范错误码**：`DENY_VERIFIER_UNKNOWN`、`ERR_SEC20_02_KEY_IMMUTABLE_CONFLICT`、`ERR_SEC20_02_ALGORITHM_FORBIDDEN`、`ERR_SEC20_02_KEY_REVOKED`、`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`、`ERR_SEC20_02_LIFECYCLE_VIOLATION`、`DENY_AUDIT_CONTINUITY_VIOLATION`（继承自 `audit-and-exception-governance.md` §1.1）
 
-1. **`GATE-SEC20-02-01`**：验证非法算法（alg: none、SHA-1、HS256 混淆）在进入验签核心前 100% 拒绝（对应 ADV-05）。
-2. **`GATE-SEC20-02-02`**：验证 REVOKED 密钥即使 now < not_after 仍被 LIVE_CREDENTIAL 路径 100% 拒绝（对应 ADV-06）。
-3. **`GATE-SEC20-02-03`**：验证 RETIRED 密钥在 LIVE_CREDENTIAL 被拒、但在 HISTORICAL_AUDIT 有效历史时间窗内可正常验签。
-4. **`GATE-SEC20-02-04`**：验证验签器遭遇未知密钥 ID、畸形签名或元数据不可达时严格输出 DENY_VERIFIER_UNKNOWN（对应 ADV-07）。
-5. **`GATE-SEC20-02-05`**：验证同一 (key_id, key_version) 的重复写入或公钥篡改尝试被契约判定为非法冲突。
-6. **`GATE-SEC20-02-06`**：验证中英双语规范字段、状态机转换表、错误码与 [TO_VALIDATE] 标注 100% 对等（I-23/I-24）。
+1. **`GATE-SEC20-02-01`**：验证非法算法（alg: none、SHA-1、HS256 混淆）在进入验签核心前 100% 拒绝并返回 `ERR_SEC20_02_ALGORITHM_FORBIDDEN`（对应 ADV-05）。
+2. **`GATE-SEC20-02-02`**：验证紧急直接 `ACTIVE -> REVOKED` 与 `GRACE -> REVOKED` 密钥即使在 `now < not_after` 或 `AUDIT_UNAVAILABLE` 下仍被 `LIVE_CREDENTIAL` 路径 100% 拒绝并返回 `ERR_SEC20_02_KEY_REVOKED`（对应 ADV-06）。
+3. **`GATE-SEC20-02-03`**：验证 `RETIRED` 密钥在 `LIVE_CREDENTIAL` 被拒（`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`），在 `HISTORICAL_AUDIT` 仅对经认证退役前 Witness 检查点锚定的记录（`sequence_number <= retired_at_ledger_sequence`、`[not_before, retired_at)`）与检查点（`checkpoint_seq <= retired_at_checkpoint_seq`）放行，并拒绝倒签切换后记录/检查点、`REVOKED`/未知签发者与检查点重放（`DENY_AUDIT_CONTINUITY_VIOLATION`）。
+4. **`GATE-SEC20-02-04`**：验证验签器遭遇未知 `key_id`、畸形签名或元数据不可达时严格输出 `DENY_VERIFIER_UNKNOWN`（对应 ADV-07）。
+5. **`GATE-SEC20-02-05`**：验证同一 `(key_id, key_version)` 的重复写入或公钥篡改尝试被契约判定为非法冲突（`ERR_SEC20_02_KEY_IMMUTABLE_CONFLICT`）。
+6. **`GATE-SEC20-02-06`**：验证 Root、EN 与 zh-CN 规范字段、状态机转换表、错误码、RFC 2119 动词与 `[TO_VALIDATE]` 标注 100% 对等（`I-23`/`I-24`）。
 
 ## 5. 外部权威参考
 

@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-466 — Stage 1 pure-architecture specification for Issue `#3769` (`SEC20-02`) targeting `release/2026-12-10` at base commit `acf223d174a5894b200f029751b61f0e90e15177`.
+AID-2027-466 — Stage 1 pure-architecture specification for Issue `#3769` (`SEC20-02`), originated on baseline `release/2026-12-10 @ acf223d174a5894b200f029751b61f0e90e15177` and aligned onto target `release/2026-12-11` at base commit `88ec0983d2d39b085fe346dda07566c610d26a84`.
 
 ## Session role / use case
 
@@ -65,7 +65,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-466/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Created `09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` (blob `616a7e7c14c0150a270227d7e2494635c3a403b8`) plus synchronized `docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` and `docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
+- Created `09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` (blob `e884de9abd51a86000de896bb1f06cbcbf39023f`) plus synchronized `docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` and `docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` mirrors with 1:1:1 heading, state transition table, and RFC 2119 verb parity.
 - Created `14-ai-development/work-items/AID-2027-466/manifest.yaml`, `14-ai-development/work-items/AID-2027-466/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-466/session-evidence.md` for atomically claimed `AID-2027-466` (strictly 6 exclusive new files; zero changes to existing files or `crates/**`).
 
 ## Verification boundary
