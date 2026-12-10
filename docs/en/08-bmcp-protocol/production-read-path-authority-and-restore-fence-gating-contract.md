@@ -243,6 +243,8 @@ Per Issue #3223 (anchored to `09-security-governance/scope-and-revocation-policy
 | Snapshot consistency mismatch (`SnapshotId` binding tuple verification failure) | `STALE_FENCE_ABORT` | `AUTHORIZATION_INDETERMINATE` | `SNAPSHOT_INCONSISTENT` |
 | Cross-process serialization coordinator unavailable, lock timeout, or stale `fencing_token` rejected | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `COORDINATOR_UNAVAILABLE` |
 
+**Supersession of the Issue #3223 wire-code uniqueness claim.** The inline table in Issue #3223 states that every row carries a unique `#3116` wire code and a unique `09-security-governance/principal-actor-and-authorization-contract.md:258` logical error, yet its own six rows reuse `STALE_FENCE_ABORT` for both fence-generation advancement and snapshot inconsistency, and `WATERMARK_UNAVAILABLE` for both `RESTORE_FENCED` isolation and coordinator unavailability, inside a closed 27-code registry that offers no further applicable code for these conditions. This section therefore supersedes that uniqueness claim for BMCP protected reads only: a blocking condition's required classification is the unique triple of wire code, logical error, and fixed structured reason, while the wire-code and logical-error columns are deterministic many-to-one projections onto their closed sets. No other clause of Issue #3223 is modified, no unregistered wire code is invented, and the Issue's inline table MUST be amended by its owner before it is cited as a source of per-condition-unique wire codes.
+
 ### Restore admission gate — read-only protocol consumer interface
 
 The five-phase durable `RestoreGatePhase` state machine SSOT is owned exclusively by `10-storage-consistency` (tracked by upstream dependency Issue `#3221` / PR `#3188` under Issue `#3223`'s `#3229 → A1 → A2 → A4 → A3 → A5` architecture sequence). This `08-bmcp-protocol` contract defines only the read-only protocol admission projection without duplicating the storage state machine; runtime activation MUST NOT proceed before the `#3221` SSOT lands, and any absent or unreadable `RestoreGatePhase` fails closed as `UNKNOWN` (`WATERMARK_UNAVAILABLE` / `AUTHORIZATION_INDETERMINATE`).
@@ -290,8 +292,8 @@ This order is a required future orchestration invariant, not a property the curr
 
 | Scenario | Internal decision | Required classification | Public result |
 |---|---|---|---|
-| PermissionEpoch is lower than the bound fence or commit epoch | Reject before fence evaluation or storage enumeration | `EPOCH_EXPIRED` | Generic protected-read denial |
-| Epochs differ but the request is not strictly older than both other evidence epochs | Reject before fence evaluation or storage enumeration | `PERMISSION_EPOCH_MISMATCH` | Generic protected-read denial |
+| PermissionEpoch is strictly lower than both the bound fence epoch and the commit epoch | Reject before fence evaluation or storage enumeration | `EPOCH_EXPIRED` | Generic protected-read denial |
+| Epochs differ, but PermissionEpoch is not strictly lower than both other evidence epochs (the complement of the row above) | Reject before fence evaluation or storage enumeration | `PERMISSION_EPOCH_MISMATCH` | Generic protected-read denial |
 | Authoritative high-water is unavailable, gapped, or cannot be replayed within the fixed synchronization limits | Reject; no cached fallback | `PERMISSION_EPOCH_UNAVAILABLE` | Generic unavailable/denied result; no data |
 | ForgetFence is `Active` | Reject at evidence issuance or F verification | `FORGET_FENCE_ACTIVE` / `FenceBlocked` | Generic protected-read denial |
 | ForgetFence is `Completed`, `Unknown`, or unavailable | Reject; only `Inactive` is admissible | `FORGET_FENCE_UNKNOWN` or `FENCE_AUTHORITY_UNAVAILABLE` | Generic protected-read denial |

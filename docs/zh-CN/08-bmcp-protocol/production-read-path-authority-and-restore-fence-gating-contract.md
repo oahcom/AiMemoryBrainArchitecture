@@ -241,6 +241,8 @@ BMCP 读取路径 MUST 消费 I 的权威读取准入/撤销接口。本契约 M
 | 快照一致性失配（`SnapshotId` 绑定元组校验失败） | `STALE_FENCE_ABORT` | `AUTHORIZATION_INDETERMINATE` | `SNAPSHOT_INCONSISTENT` |
 | 跨进程串行协调者不可用、锁超时或旧 `fencing_token` 被拒 | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `COORDINATOR_UNAVAILABLE` |
 
+**对 Issue #3223 线码唯一性主张的取代声明。** Issue #3223 内联表声称每行携带唯一 `#3116` 线码与唯一 `09-security-governance/principal-actor-and-authorization-contract.md:258` 逻辑错误，但其自身六行在封闭的 27 码注册表内，对「围栏代际推进」与「快照一致性失配」复用了 `STALE_FENCE_ABORT`，对「`RESTORE_FENCED` 隔离」与「跨进程协调者不可用」复用了 `WATERMARK_UNAVAILABLE`，而该注册表对这四类条件再无其它可适用码。因此本节仅在 BMCP 受保护读取范围内取代该唯一性主张：阻断条件的必需分类是由线码、逻辑错误与固定 Structured Reason 组成的唯一三元组，而线码列与逻辑错误列是对各自封闭集合的确定性多对一投影。Issue #3223 的其它条款不受影响，本节不发明任何未注册线码，且该 Issue 的内联表 MUST 由其所有者先行修订，之后方可被引为「每条件唯一线码」的来源。
+
 ### 恢复准入门控 — 只读协议消费接口
 
 五阶段持久化 `RestoreGatePhase` 状态机 SSOT 独占归属 `10-storage-consistency`（按 Issue `#3223` 的 `#3229 → A1 → A2 → A4 → A3 → A5` 架构顺序显式前置依赖 Issue `#3221` / PR `#3188`）。本 `08-bmcp-protocol` 契约仅定义只读协议准入投影而不复制存储状态机；在 `#3221` SSOT 落地前 MUST NOT 启用运行时激活，任何缺失或不可读的 `RestoreGatePhase` 均以 `UNKNOWN`（`WATERMARK_UNAVAILABLE` / `AUTHORIZATION_INDETERMINATE`）执行 fail closed。
@@ -288,24 +290,24 @@ PR #3188 的十状态协调器模型仅作为信息性投影保留：Issue `#322
 
 | 场景 | 内部决策 | 必需分类 | 公开结果 |
 |---|---|---|---|
-| PermissionEpoch 低于绑定的围栏或 commit epoch | 在围栏评估或 storage 枚举之前拒绝 | `EPOCH_EXPIRED` | 通用受保护读取拒绝 |
-| 各 epoch 不同，但请求并非严格早于另外两个证据 epoch | 在围栏评估或 storage 枚举之前拒绝 | `PERMISSION_EPOCH_MISMATCH` | 通用受保护读取拒绝 |
+| PermissionEpoch 严格低于绑定的围栏 epoch 与 commit epoch 两者 | 在围栏评估或 storage 枚举之前拒绝 | `EPOCH_EXPIRED` | 通用受保护读取拒绝 |
+| 各 epoch 不同，但 PermissionEpoch 并非严格低于另外两个证据 epoch 两者（上一行的互补情形） | 在围栏评估或 storage 枚举之前拒绝 | `PERMISSION_EPOCH_MISMATCH` | 通用受保护读取拒绝 |
 | 权威高水位不可用、存在缺口，或在固定同步限值内无法重放 | 拒绝；无缓存回退 | `PERMISSION_EPOCH_UNAVAILABLE` | 通用不可用/拒绝结果；无数据 |
 | ForgetFence 为 `Active` | 在证据签发或 F 校验处拒绝 | `FORGET_FENCE_ACTIVE` / `FenceBlocked` | 通用受保护读取拒绝 |
 | ForgetFence 为 `Completed`、`Unknown` 或不可用 | 拒绝；只有 `Inactive` 可准入 | `FORGET_FENCE_UNKNOWN` 或 `FENCE_AUTHORITY_UNAVAILABLE` | 通用受保护读取拒绝 |
 | 恢复状态为 `RESTORE_FENCED` | 在 D 中、commit-log 访问之前拒绝 | `RESTORE_FENCED` | 通用不可用/拒绝结果；无数据 |
 | 恢复状态为 `UNKNOWN`、缺失、损坏、过期或不可读 | 在 D 中、commit-log 访问之前拒绝 | `RESTORE_GATE_UNAVAILABLE` | 通用不可用/拒绝结果；无数据 |
-| 三类条件同时存在 | epoch 拒绝优先；F 在围栏评估前停止，D 不被进入 | `EPOCH_EXPIRED` 或 `PERMISSION_EPOCH_MISMATCH` | 同一通用受保护读取拒绝 |
-| epoch 当前、ForgetFence 阻塞且恢复处于围栏态 | ForgetFence 拒绝优先；D 不被进入 | `FORGET_FENCE_ACTIVE` / `FenceBlocked` | 同一通用受保护读取拒绝 |
-| epoch 当前且 ForgetFence 为 `Inactive`，但恢复处于围栏态 | D 在枚举之前拒绝 | `RESTORE_FENCED` | 同一通用不可用/拒绝结果 |
 | PermissionEpoch 超前于权威高水位 | 拒绝；权威无法证明该 epoch | `PERMISSION_EPOCH_MISMATCH` | 通用受保护读取拒绝 |
 | 绑定证据缺少必需字段 | 在受信边界拒绝 | `VERIFIED_READ_EVIDENCE_MISSING` | 通用受保护读取拒绝 |
 | 证据的 principal、tenant、scope 或 operation 与请求绑定不一致 | 在受信边界拒绝 | `VERIFIED_READ_BINDING_MISMATCH` | 通用受保护读取拒绝 |
 | canonical commit 游标滞后于观测围栏 | 在枚举之前拒绝 | `CANONICAL_COMMIT_BEHIND_FENCE` | 通用受保护读取拒绝 |
+| 事务无法启动、门控状态无法读取，或并发转换无法串行化 | 在 D 中、commit-log 访问之前拒绝 | `STORAGE_TRANSACTION_UNAVAILABLE` | 通用不可用/拒绝结果；无数据 |
+| 三类条件同时存在 | epoch 拒绝优先；F 在围栏评估前停止，D 不被进入 | `EPOCH_EXPIRED` 或 `PERMISSION_EPOCH_MISMATCH` | 同一通用受保护读取拒绝 |
+| epoch 当前、ForgetFence 阻塞且恢复处于围栏态 | ForgetFence 拒绝优先；D 不被进入 | `FORGET_FENCE_ACTIVE` / `FenceBlocked` | 同一通用受保护读取拒绝 |
 | 三个权威中任一权威的准入租约生命周期失败——获取、续租、过期、归属失效、释放，或原子发布并释放 | 中止该读取并丢弃所有已缓冲行与响应 | `ADMISSION_LEASE_FAILURE`（附内部子原因） | 通用受保护读取拒绝；无部分输出 |
 | 受信审计接收端不可用或拒绝必需事件 | 在发布受保护响应之前 fail closed | `AUDIT_SINK_UNAVAILABLE` | 通用不可用/拒绝结果；无数据 |
 | 传输凭据缺失或无效、已认证身份不完整，或 principal、tenant、scope 为空 | 在任何 memory-storage 调用之前终止分发 | `TRANSPORT_AUTHENTICATION_FAILED` 或 `TRANSPORT_IDENTITY_INCOMPLETE` | 不含身份细节的认证或分发拒绝 |
-| 事务无法启动、门控状态无法读取，或并发转换无法串行化 | 在 D 中、commit-log 访问之前拒绝 | `STORAGE_TRANSACTION_UNAVAILABLE` | 通用不可用/拒绝结果；无数据 |
+| epoch 当前且 ForgetFence 为 `Inactive`，但恢复处于围栏态 | D 在枚举之前拒绝 | `RESTORE_FENCED` | 同一通用不可用/拒绝结果 |
 
 任何拒绝响应 MUST NOT 包含：任何 `ChangeRecord` 或已部分累积的列表；`next_cursor`、先前游标、commit 序列、页数或由游标推导的布尔值；资源标识符、tenant 存在性、记忆/版本存在性、scope 元数据、恢复代次或围栏元数据；也不得包含会泄露哪个受保护资源或围栏存在的、彼此不同的响应形态。
 
