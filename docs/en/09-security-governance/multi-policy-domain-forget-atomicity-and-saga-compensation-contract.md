@@ -51,7 +51,8 @@ document_metadata:
 # Multi-PolicyDomain Forget Trust-Root Signatures and Forward-Only Saga Compensation Contract (`SEC19-01`)
 
 - Source specification: [Canonical root contract](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
-- Source revision: aa72327035e5ab61231aa07ab89ab2d8ef625e6c
+- Source: [09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
+- Source revision: 65cd26b16c12b55d11fb98a2a9fe9db64cc31f5c
 - Chinese counterpart: [多 PolicyDomain 遗忘信任根签名与前滚无复活 Saga 补偿安全契约](../../zh-CN/09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3581` / `SEC19-01`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
