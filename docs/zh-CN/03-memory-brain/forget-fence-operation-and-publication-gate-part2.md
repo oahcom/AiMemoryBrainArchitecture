@@ -92,16 +92,16 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 
 ### 7.1 `PublicationGateCommitProof` 字段级契约（Phase 1 Intent/Lease 与 `PHASE2_DEFERRED` XA/COC）
 
-在 Phase 1 `SQLiteDurabilityProfile-V1` 下，每次可见性提交都必须产生一个不可变的 **`PublicationGateCommitProof`**（封装于 `AIMBA-TRUST-CHAIN`：RFC 8785 JCS + `Ed25519 | EcdsaP256Fixed`），严格保持命名空间隔离，且不得跨协调器持有物理数据库锁：
+在 Phase 1 `SQLiteDurabilityProfile-V1` 下，每次可见性提交都必须 (MUST) 产生一个不可变的 **`PublicationGateCommitProof`**（封装于 `AIMBA-TRUST-CHAIN`：RFC 8785 JCS + `Ed25519 | EcdsaP256Fixed`），严格保持命名空间隔离，且不得跨协调器持有物理数据库锁：
 
 | 字段 | 类型 / 枚举 | 规范性要求 |
 |---|---|---|
-| `fence_cursor` | `ForgetFenceCursor` | D 拥有的类型化元组 `(forget_operation_id, forget_fence_generation, target_set_digest)`；不得与 `permission_attestation` 共享数值命名空间 |
-| `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, decision_ref, decision_nonce, valid_at_intent_id }` | I 拥有的当前授权证明，绑定至精确的 `intent_id`；不透明 epoch 不得与 `forget_fence_generation` 进行数值比较 |
+| `fence_cursor` | `ForgetFenceCursor` | D 拥有的类型化元组 `(forget_operation_id, forget_fence_generation, target_set_digest)`；不得 (MUST NOT) 与 `permission_attestation` 共享数值命名空间 |
+| `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, decision_ref, decision_nonce, valid_at_intent_id }` | I 拥有的当前授权证明，绑定至精确的 `intent_id`；不透明 epoch 不得 (MUST NOT) 与 `forget_fence_generation` 进行数值比较 |
 | `intent_id` | 稳定不透明 UUID/ULID | 持久化 Phase 1 意图标识，在短物理事务中记录，等待 Owner I 时不持有数据库写锁 |
 | `fencing_lease_epoch` | `u64`（严格单调） | 拒绝租约替换后的陈旧 Worker 或重放提交 |
 | `intent_state` | `PREPARED_HIDDEN \| COMMITTED_VISIBLE \| ABORTED_HIDDEN` | 歧义/超时意图保持 `PREPARED_HIDDEN`（不可见），并保持所有重叠 Forget Barrier 开放，直至幂等对账解析 Owner I 的持久化裁决 |
-| `phase2_xa_coc_extension` | `PHASE2_DEFERRED` | 分布式 XA `prepared-XID`、多分区 2PC 与多 PolicyDomain COC 法定人数显式标记为 `PHASE2_DEFERRED`，不得阻塞 Phase 1 `SQLiteDurabilityProfile-V1` 收敛 |
+| `phase2_xa_coc_extension` | `PHASE2_DEFERRED` | 分布式 XA `prepared-XID`、多分区 2PC 与多 PolicyDomain COC 法定人数显式标记为 `PHASE2_DEFERRED`，不得 (MUST NOT) 阻塞 Phase 1 `SQLiteDurabilityProfile-V1` 收敛 |
 
 ## 8. E / Storage / I 接口映射
 

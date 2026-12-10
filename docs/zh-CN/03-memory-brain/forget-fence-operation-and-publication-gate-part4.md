@@ -114,7 +114,7 @@ D 接受 Bridge 的 Prospective-participant Ordering 和 Barrier 要求与现有
 5. 未解决/有歧义 Participant 使 Barrier 保持开放。COC/I/Storage Outage、Timeout、Missing Row、Stale Replica 或 Lost ACK 都不能释放 Participant，也不能允许 Effective Fence Completion。
 6. D 与 COC Position 是类型化的不同排序。D 不比较不透明值，也不根据 Wall-clock 推断顺序；D 消费经过认证的 Bridge Tuple 和自身 Canonical Fence/Lineage Evidence。
 
-**Phase 1 与 Phase 2 解耦裁定（`PHASE2_DEFERRED`）：** 上述 `prepared-XID` / COC 法定人数桥接显式归类为 **`PHASE2_DEFERRED`**。它不得死锁或阻塞 Phase 1 `SQLiteDurabilityProfile-V1`（短物理事务 + §7.1 中的持久化 `PREPARED_HIDDEN` / `COMMITTED_VISIBLE` / `ABORTED_HIDDEN` Intent/Lease 状态机）。多策略域分布式原子性仍为 `PHASE2_DEFERRED`。D36 与 JF10-COC-01..10 仍为 `NOT RUN`（运行时执行未验证）。
+**Phase 1 与 Phase 2 解耦裁定（`PHASE2_DEFERRED`）：** 上述 `prepared-XID` / COC 法定人数桥接显式归类为 **`PHASE2_DEFERRED`**。它不得 (MUST NOT) 死锁或阻塞 Phase 1 `SQLiteDurabilityProfile-V1`（短物理事务 + §7.1 中的持久化 `PREPARED_HIDDEN` / `COMMITTED_VISIBLE` / `ABORTED_HIDDEN` Intent/Lease 状态机）。多策略域分布式原子性仍为 `PHASE2_DEFERRED`。D36 与 JF10-COC-01..10 仍为 `NOT RUN`（运行时执行未验证）。
 
 ## Phase 3.6.2 — D 对完整 JF-10 ↔ COC 决议包的精确接受
 

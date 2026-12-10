@@ -188,8 +188,8 @@ ProducerRegistrationSequence、CanonicalCommitCursor、AggregateRevision、Lifec
 
 - **`ProducerClass`：** `UNREGISTERED -> ENABLED -> DISABLED | QUARANTINED`。新准入要求 `ENABLED`；既有 Work 继续在所有活跃 Barrier 中被跟踪。
 - **`ProducerWork`（规范 10 态枚举，与 Phase 3.6 §3 对齐）：** `Registered`、`CapturedByBarrier`、`Staged`、`DependencyRegistered`、`PublishEligible`、`Published`、`Suppressed`、`Rejected`、`RetryPending`、`Terminal`（在持久化 `RegisterProducerWork` 之前起始于逻辑态 `ABSENT`）。
-  - 执行子阶段（`QUEUED`、`LEASED`、`RUNNING`）是由 `AttemptId`/`LeaseId` 持有的执行尝试子状态，归属于 `Registered` 或 `RetryPending` 内部，不得建模为相互冲突的顶层 Barrier 状态。
-  - **强制 `PublishEligible` 撤销边：** `PublishEligible` 是可撤销的提交前评估，绝非持久持有型许可（bearer permit）。在原子可见性提交前，若 `ForgetFenceCursor`、`PermissionEpoch`、租约活性或血缘发生任何变化，必须迁移为 `PublishEligible -> Suppressed | Rejected | RetryPending`。
+  - 执行子阶段（`QUEUED`、`LEASED`、`RUNNING`）是由 `AttemptId`/`LeaseId` 持有的执行尝试子状态，归属于 `Registered` 或 `RetryPending` 内部，不得 (MUST NOT) 建模为相互冲突的顶层 Barrier 状态。
+  - **强制 `PublishEligible` 撤销边：** `PublishEligible` 是可撤销的提交前评估，绝非持久持有型许可（bearer permit）。在原子可见性提交前，若 `ForgetFenceCursor`、`PermissionEpoch`、租约活性或血缘发生任何变化，必须 (MUST) 迁移为 `PublishEligible -> Suppressed | Rejected | RetryPending`。
   - 重试以相同的 `WorkItemId` 与新的 `AttemptId`/`LeaseEpoch` 返回 `RetryPending -> Registered`。DLQ 保持 Barrier-open。租约过期属于尝试条件，而非 `Terminal`。Suppression/Quarantine 仅在具备持久化“不再发布”证据后方可进入 `Terminal`。重编译创建显式链接至原始血缘的新 `DerivationRunId`。
 - **`ForgetOperation`（规范 7 态生命周期 + 失败处置，与 Phase 3.6.2 对齐）：** `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`，外加非正常路径处置 `Blocked`（经对账后可重新打开）与 `Failed`（历史简写 `FENCE_INSTALLED`、`BARRIER_OPEN`、`BARRIER_DRAINED`、`D_CANONICAL_SUPPRESSION_PROVEN` 分别与 `FenceEstablished`、`InventoryOpen`、`BarrierDraining`、`CanonicalSuppressionComplete` 一一映射）。Registry Gap、迟到派生物、未知租约/发布或缺失依赖会转入 `Blocked` 并重新打开 Proof。
 - **`Publish`（可见性提交边界）：** `PRIVATE_STAGED -> DEPENDENCIES_DURABLE -> FINAL_GATE_PENDING ->（通过 PublicationGateCommitProof 执行 Fence + Permission + Visibility 原子提交）-> VISIBLE`。任何拒绝均保持私有/隔离（`ABORTED_HIDDEN`）。不存在“Gate 已批准，Artifact 稍后才可见”的中间许可状态。
