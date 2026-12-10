@@ -1,0 +1,1 @@
+Author Stage 1 standalone Pure-Arch contract for Issue #3761 (CM19-01, Owner B): 02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md with synchronized docs/en/ and docs/zh-CN/ mirrors, 1:1:1 RFC 2119 parity, [TO_VALIDATE] tags, and AID-2027-511 bundle. Zero modifications to crates/**, scripts/**, 00-governance/**, or INDEX.md.
