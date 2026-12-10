@@ -20,6 +20,7 @@ attribution: >-
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
+base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
 branch: arch/sr24-04-event-payload-custody-dispatch-3740
 pull_request: 3796
 
