@@ -3,7 +3,7 @@ title: "Cross-Component 7-Axis Failure Isolation, Push-First/Bounded-Pull Teleme
 class: DOC
 risk: R1
 risk_rationale: "Stage 1 pure-architecture specification for Issue #3766 (CM19-06); strictly 6 exclusive new files, zero baseline or crates/** edits."
-status: IN_PROGRESS
+status: CLAIMED
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
