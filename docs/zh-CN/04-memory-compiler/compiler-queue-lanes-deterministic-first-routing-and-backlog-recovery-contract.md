@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[04-memory-compiler/compiler-queue-lanes-deterministic-first-routing-and-backlog-recovery-contract.md](../../../04-memory-compiler/compiler-queue-lanes-deterministic-first-routing-and-backlog-recovery-contract.md)
-- 源版本：4c746b194f3bc77406471042cb535953aabf8cee
+- 源版本：896b141d5504d58614d10c41be437bee642a62ae
 
 # 记忆编译器队列车道、确定性优先分级路由（12–16 GB VRAM）与阶段日志积压恢复契约（CM15-03）
 
@@ -56,8 +56,8 @@ document_metadata:
   - `REPLACEABLE_TELEMETRY`：上限 `<= 15%`（唯一允许合并车道）。
 - **`Accepted` 前后持久性分界**：
   - `Accepted` 之前：队列满载必须（MUST）返回可重试拒绝（`RETRYABLE_DEPENDENCY_UNAVAILABLE` + `retry_after_ms`），严禁（FORBIDDEN）静默吞没。
-  - `Accepted` 之后：进入持久非丢弃承诺（durable non-drop），过载仅允许降级为 `DEFERRED` 并落盘至 Stage Journal。
-- **统一分母、空闲借用与饱和规则**：配额在滑动 `scheduling_window_ms [TO_VALIDATE]` 内共享 `effective_worker_slot_capacity`（`CRITICAL_OUTCOME` `40%` + `INTERACTIVE_EVENT` `35%` = `75%` 保底，留 `25%` 弹性余量；`BULK_IMPORT <= 30%` 与 `REPLACEABLE_TELEMETRY <= 15%` 为硬上限）。空闲保底槽位仅可通过可抢占槽位借予低优先级车道；四车道全饱和时，`Accepted` 前新入队必须（MUST）返回 `RETRYABLE_DEPENDENCY_UNAVAILABLE` + `retry_after_ms`，`Accepted` 后低优先级任务必须（MUST）转入 `DEFERRED`。
+  - `Accepted` 之后：进入持久非丢弃承诺（durable non-drop），过载 MAY 仅降级为 `DEFERRED` 并落盘至 Stage Journal。
+- **统一分母、空闲借用与饱和规则**：配额在滑动 `scheduling_window_ms [TO_VALIDATE]` 内共享 `effective_worker_slot_capacity`（`CRITICAL_OUTCOME` `40%` + `INTERACTIVE_EVENT` `35%` = `75%` 保底，留 `25%` 弹性余量；`BULK_IMPORT <= 30%` 与 `REPLACEABLE_TELEMETRY <= 15%` 为硬上限）。空闲保底槽位 MAY 仅通过可抢占槽位借予低优先级车道；四车道全饱和时，`Accepted` 前新入队必须（MUST）返回 `RETRYABLE_DEPENDENCY_UNAVAILABLE` + `retry_after_ms`，`Accepted` 后低优先级任务必须（MUST）转入 `DEFERRED`。
 - **唯一合法合并条件（`I-05`）**：仅当 `lane == REPLACEABLE_TELEMETRY && coalesceable == true && coalesce_key != null` 时允许同键合并，且合并产物必须（MUST）保留全部 `superseded_event_ids[]`。
 
 ## 3. `DeterministicFirstModelRoutingContract`（Tier 0 -> Tier 1a/1b 与 12–16 GB VRAM 红线）
@@ -67,7 +67,11 @@ document_metadata:
   - **显存硬红线**：始终保留 `>= 2.0–2.5 GiB` 安全余量（headroom），满足 `vram_free_after_weights_and_headroom >= max_parallel_slots * per_slot_kv_cache_budget`，且 `max_parallel_slots <= 2`（12 GB VRAM）或 `<= 4`（16 GB VRAM 配合 KV cache 量化）；过载时严禁强杀或静默丢弃，统一转入 `DEFERRED` 并落盘 Stage Journal。
 
 ## 4. `StageJournalBacklogRecoveryContract`（幂等恢复与双点合规复检）
-- **原子 Stage Journal 与代际防线（`I-16`）**：持久化 `{ work_item_id, stage_name, journal_state, attempt_no, lease_generation, input_digest, stage_output_ref, next_stage_intent, idempotency_key, forget_fence_generation, permission_epoch, deferred_reason }`，其中 `durable stage result + next_stage_intent` 必须（MUST）原子提交。Journal 状态机：`QUEUED -> IN_PROGRESS -> STAGE_COMMITTED / DEFERRED -> COMPLETED | DLQ | FORGET_FENCE_BLOCKED | STALE_PERMISSION_EPOCH`。过期 `lease_generation` 写入必须（MUST）被拒绝；同 `idempotency_key` 不同 `input_digest` 必须（MUST）以 `IDEMPOTENCY_CONFLICT` 失败封闭；Commit 成功响应丢失时必须（MUST）幂等重放已提交 `stage_output_ref`；超过 `max_retry_attempts [TO_VALIDATE]` 必须（MUST）隔离至 `DLQ`。
+- **原子 Stage Journal、规范状态机对齐与代际防线（`I-16`）**：持久化 `{ work_item_id, stage_name, journal_state, attempt_no, lease_generation, input_digest, stage_output_ref, next_stage_intent, idempotency_key, forget_fence_generation, permission_epoch, deferred_reason }`，其中 `durable stage result + next_stage_intent` MUST 原子提交。与 `04-memory-compiler/compiler-state-and-producer-admission.md`（§2/§3 及 Phase 3.5 §B–§C）严格对齐，Journal 状态机为 `QUEUED -> IN_PROGRESS -> STAGE_COMMITTED | DEFERRED` 并定义以下规范恢复与终态路径：
+  - **`DEFERRED` 恢复路径**：`DEFERRED -> QUEUED -> IN_PROGRESS`（非终态；Owner D 生产者登记保持开放）。从 `DEFERRED` 恢复时 MUST 保留原 `work_item_id`，重新分配新的 `AttemptId`（递增 `attempt_no`）与 `LeaseId`（递增 `lease_generation`），并在重新进入 `IN_PROGRESS` 前同步复检 `ForgetFence` 与 `PermissionEpoch`。
+  - **`DLQ_PARKED` 与授权重放**：超过 `max_retry_attempts [TO_VALIDATE]` MUST 转入非终态 `DLQ_PARKED`（映射至 `DeadLettered` / `FAILED_PARKED`；D 栅栏保持开放）。授权重放执行 `DLQ_PARKED -> RETRY_QUEUED`（映射至 `Retry -> Queued`），保留 `work_item_id`，按 `(ProducerWorkItemId, digest)` 解析既有 D 登记回执，分配新 `AttemptId` + `LeaseId`，并在派发前复检 `ForgetFence` 与 `PermissionEpoch`。
+  - **`SUPPRESSED_QUARANTINED` 与 Owner D 终态接受**：`FORGET_FENCE_BLOCKED` 与 `STALE_PERMISSION_EPOCH` 均将记录转入 `SUPPRESSED_QUARANTINED`（映射至 `Suppressed` / `SUPPRESSED_NO_PUBLICATION`），将暂存产物隔离为不可见并禁用后续发布。关闭 D 栅栏（`Terminal`）MUST 提交持久化不可再发布证明（含 `work_item_id`、登记回执、`SUPPRESSED_NO_PUBLICATION`、全部 `AttemptId`、产物清单摘要、观测到的栅栏/权限引用及证据摘要）并获得 Owner D 终态接受；E MUST NOT 仅凭本地日志状态关闭 D 栅栏条目。
+  - **代际防线与幂等**：过期 `lease_generation` 写入 MUST 被拒绝；同 `idempotency_key` 不同 `input_digest` MUST 以 `IDEMPOTENCY_CONFLICT` 失败封闭；Commit 成功响应丢失时 MUST 幂等重放已提交 `stage_output_ref`。
 - **强制同步双点复检与错误优先级**：在 **进入 Tier 1 推理前** 与 **写入最终 Commit 前**，必须（MUST）同步绑定并复检 `forget_fence_generation`（Owner D，`I-20`）与 `permission_epoch`（Owner I，`I-13`）。最终 Commit 必须（MUST）原子校验两代际均未漂移；权威服务超时或 `UNKNOWN` 必须（MUST）失败封闭（`AUTHORITY_UNAVAILABLE_FAIL_CLOSED`，零写入），双失败优先级为 `FORGET_FENCE_BLOCKED` > `STALE_PERMISSION_EPOCH` > `AUTHORITY_UNAVAILABLE_FAIL_CLOSED`。
 
 ## 5. 可证伪验收门禁（`GATE-CM-CMP-01..06`）
@@ -77,5 +81,5 @@ document_metadata:
 | `GATE-CM-CMP-02` | 合并护栏（`I-05`） | 严格限定于 `REPLACEABLE_TELEMETRY` 且 `coalesceable == true && coalesce_key != null`，完整保留 `superseded_event_ids[]`。 |
 | `GATE-CM-CMP-03` | Tier 0 强制前置门（`I-12`） | `DATA_ONLY` 消毒先于任何 LLM 调用，`det_confidence < tau_det` 为升级 Tier 1 唯一触发条件。 |
 | `GATE-CM-CMP-04` | 12–16 GB VRAM 包络（`I-22`） | 声明 `>= 2.0–2.5 GiB` headroom、`max_parallel_slots <= 2/4`、过载转 `DEFERRED` 及硬件/量化基线。 |
-| `GATE-CM-CMP-05` | 双点恢复复检（`I-13`/`I-20`） | Tier 1 推理前与 Commit 前均强制同步复检 `ForgetFence` 与 `PermissionEpoch`。 |
+| `GATE-CM-CMP-05` | 双点恢复与规范状态机（`I-13`/`I-20`） | `DEFERRED -> QUEUED -> IN_PROGRESS`、`DLQ_PARKED -> RETRY_QUEUED` 与 `SUPPRESSED_QUARANTINED`（Owner D 终态接受）强制新 Attempt/Lease 及同步 `ForgetFence`/`PermissionEpoch` 复检。 |
 | `GATE-CM-CMP-06` | 双语一致性（`I-23`/`I-24`） | `docs/en/` 与 `docs/zh-CN/` 语义与标识符 `100%` 对齐。 |
