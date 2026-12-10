@@ -54,7 +54,7 @@ document_metadata:
 
 ## 1. Scope, Non-Overlap Boundary, and Baseline Anchors
 
-This Stage 1 pure-architecture contract closes the `SEC20-03` normative gaps for Issue `#3770` on baseline `origin/release/2026-12-11 @ 88ec0983d` (originating from `origin/release/2026-12-10 @ acf223d17`, including `3f63f546a` / `#3463`; invariants `I-13`, `I-20`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`, zero `I-25`) and does not modify runtime code (`rust-impl-out-of-scope`) or contested upstream files touched by concurrent open PRs (Stage 2 backlinks to `scope-and-revocation-policy.md` and `forget-anti-rollback-recovery-addendum.md` are deferred until concurrent open PRs settle).
+This Stage 1 pure-architecture contract closes the `SEC20-03` normative gaps for Issue `#3770` on baseline `origin/release/2026-12-11 @ 88ec0983d` (originating from `origin/release/2026-12-10 @ acf223d17`, including `3f63f546a` / `#3463`; invariants `I-13`, `I-20`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) and does not modify runtime code (`rust-impl-out-of-scope`) or contested upstream files touched by concurrent open PRs (Stage 2 backlinks to `scope-and-revocation-policy.md` and `forget-anti-rollback-recovery-addendum.md` are deferred until concurrent open PRs settle).
 
 - **Non-overlap boundary**: Does not duplicate SEC12-02 (Global Forget derived inventory & `GlobalCompletionEnvelope_v2`). Focuses exclusively on exhaustive Scope DAG ancestor-deny closure evaluation, pre-emission/pre-ranking graph authorization filtering without existence or timing side-channels, and formal cryptographically authenticated D/I joint ratification of the tombstone vs backup TTL anti-resurrection inequality.
 

@@ -1,6 +1,6 @@
 ---
 language: zh-CN
-source_revision: 02728aa402d5c189494c320c181c14acd7ef9e44
+source_revision: f1a68eca15ec1e3a8a5b6329035b803696db6019
 document_metadata:
   domain: security-governance
   role: design-specification
@@ -56,7 +56,7 @@ document_metadata:
 
 ## 1. 范围、非重叠边界与基线锚点
 
-本阶段一纯架构契约在基线 `origin/release/2026-12-11 @ 88ec0983d`（源自 `origin/release/2026-12-10 @ acf223d17`，含 `3f63f546a` / `#3463`；不变量 `I-13`、`I-20`、`I-22`、`I-23`、`I-24`）上补齐 Issue `#3770` 的 `SEC20-03` 规范缺口。契约严格维持 24 条规范不变量（`I-01`–`I-24`，禁止新增 `I-25`），不修改运行时代码（`rust-impl-out-of-scope`）或与并发打开 PR 冲突的上游文件（向 `scope-and-revocation-policy.md` 与 `forget-anti-rollback-recovery-addendum.md` 回链的阶段二集成待并发 PR 收敛后执行）。
+本阶段一纯架构契约在基线 `origin/release/2026-12-11 @ 88ec0983d`（源自 `origin/release/2026-12-10 @ acf223d17`，含 `3f63f546a` / `#3463`；不变量 `I-13`、`I-20`、`I-22`、`I-23`、`I-24`）上补齐 Issue `#3770` 的 `SEC20-03` 规范缺口。契约严格维持 24 条规范不变量（`I-01`–`I-24`），不修改运行时代码（`rust-impl-out-of-scope`）或与并发打开 PR 冲突的上游文件（向 `scope-and-revocation-policy.md` 与 `forget-anti-rollback-recovery-addendum.md` 回链的阶段二集成待并发 PR 收敛后执行）。
 
 - **非重叠边界**：不重复 SEC12-02（全局遗忘派生清单与 `GlobalCompletionEnvelope_v2`）。本契约仅聚焦 Scope DAG 穷举祖先拒绝闭包求值、防存在性与防时序侧信道泄露的发射前/排序前图鉴权过滤，以及防数据复活的墓碑与备份 TTL 不等式密码学认证 D/I 联合批准。
 
