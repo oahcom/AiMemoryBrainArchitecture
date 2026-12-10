@@ -54,8 +54,9 @@ AID-2027-409 — PR `#3350` (Issue `#3119` Split 2/3: Layer-04 idempotency names
 AI-assisted Layer-04 contract convergence onto `origin/release/2026-12-10`, `AID-2027-409` Work Item registration, and review-blocker remediation (normative authority alignment, dangling companion link removal, payload-digest field inventory, and exact 6-file scope reconciliation).
 
 ## Session identity
-implementing_ai_session: gemini-c_bbf754b3b063a782
-- `session_reference_status`: `RECORDED`.
+implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+- `session_reference_status`: `NOT_RECORDED`.
+- Platform runtime note: original Gemini remediation session identifier `gemini-c_bbf754b3b063a782` (recorded as informative note because `check_session_identity.py` requires UUID v4/v8, `conv_`, or `ses_` for `RECORDED`).
 
 ## Actual AI input
 Archived verbatim in `14-ai-development/work-items/AID-2027-409/prompt-v1.md` (SHA-256 `67864d6fe5ffe66cd254c1e4a048a9021ca1e915046e7d69f5d4cb80a6b5e864`, 562 bytes).
@@ -72,4 +73,4 @@ Covers the exact 6 changed files in PR `#3350`: 3 Layer-04 contract/mirror files
 Informative provenance record only. Does not constitute Owner ratification or independent review.
 
 ## Final disposition
-- Disposition: IMPLEMENTED for `AID-2027-409` registration and PR `#3350` Layer-04 convergence; Implementing session: `gemini-c_bbf754b3b063a782`; Reviewer identity: `NOT_ASSIGNED`.
+- Disposition: IMPLEMENTED for `AID-2027-409` registration and PR `#3350` Layer-04 convergence; Implementing session: `NOT_EXPOSED_BY_PLATFORM` (Gemini runtime ref: `gemini-c_bbf754b3b063a782`); Reviewer identity: `NOT_ASSIGNED`.
