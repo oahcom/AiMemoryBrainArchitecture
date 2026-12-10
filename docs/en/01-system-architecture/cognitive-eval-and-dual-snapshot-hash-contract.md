@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "English informative mirror of Canonical CM13-06 (#3346) contract; awaiting independent review and Owner acceptance."
+      last_verification_note: "English informative mirror pinned to root blob a0fe47ccd7a9bb0404065969d2d7e9524292d077 of Canonical CM13-06 (#3346) contract; awaiting independent review and Owner acceptance."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
@@ -47,8 +47,8 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/01-system-architecture/cognitive-eval-and-dual-snapshot-hash-contract.md"
 ---
-> **Source document**: [01-system-architecture/cognitive-eval-and-dual-snapshot-hash-contract.md](../../../01-system-architecture/cognitive-eval-and-dual-snapshot-hash-contract.md)
-> **Source revision**: `a0fe47ccd7a9bb0404065969d2d7e9524292d077`
+- Source: [Normative source specification](../../../01-system-architecture/cognitive-eval-and-dual-snapshot-hash-contract.md)
+- Source revision: a0fe47ccd7a9bb0404065969d2d7e9524292d077
 
 # CM13-06: Cognitive Memory 6D Evaluation Benchmark Gates and Dual-Domain Snapshot Hash Contract
 

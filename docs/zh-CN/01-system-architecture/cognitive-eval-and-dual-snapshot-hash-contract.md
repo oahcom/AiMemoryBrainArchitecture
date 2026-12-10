@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "CM13-06 (#3346) 权威契约的中文信息镜像；待独立审查与 Owner 验收。"
+      last_verification_note: "CM13-06 (#3346) 权威契约的中文信息镜像（已绑定根规范 Blob a0fe47ccd7a9bb0404065969d2d7e9524292d077）；待独立审查与 Owner 验收。"
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
@@ -47,8 +47,8 @@ document_metadata:
     en: "docs/en/01-system-architecture/cognitive-eval-and-dual-snapshot-hash-contract.md"
     zh-CN: null
 ---
-> **源文档**: [01-system-architecture/cognitive-eval-and-dual-snapshot-hash-contract.md](../../../01-system-architecture/cognitive-eval-and-dual-snapshot-hash-contract.md)
-> **源版本**: `a0fe47ccd7a9bb0404065969d2d7e9524292d077`
+- 源规范：[规范性原文](../../../01-system-architecture/cognitive-eval-and-dual-snapshot-hash-contract.md)
+- 源版本: a0fe47ccd7a9bb0404065969d2d7e9524292d077
 
 # CM13-06：认知记忆六维评测基准门禁与双域快照哈希契约
 
