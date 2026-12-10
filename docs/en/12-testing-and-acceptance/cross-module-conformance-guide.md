@@ -137,6 +137,6 @@ A design review, document diff, or green static lint is not sufficient for concu
 See the [A owner branch conformance plan](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-a-integration-2026-11-16/reviews/integration/cross-module-conformance-plan.md) for the detailed test catalogue.
 ## 6. Layer-12 Convergence & RT-01..RT-20 Traceability (`#3112`)
 
-- **Governed convergence index**: `13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md` (source revision `f2ed0f5dd5e217a38d4ba360ed25b0677721e368`).
+- **Governed convergence index**: `13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md` (source revision `a79f30ed32b34ed43855dc2df75776420dbbdbdb`).
 - **Unified verdict crosswalk**: `TO_VALIDATE` / `NOT_RUN` -> `UNVERIFIED`; `PASS` (partial) / `BLOCKED` -> `PARTIAL`; `PASS` (full invariant closure) -> `PROVEN` (`coverage_complete: true` in `scripts/ci/rt_contract.json`).
 - **Four-source acceptance index**: Unifies this guide (`DOC-TEST-001`), `13-engineering-decisions/rt-evidence-ledger.en.md`, `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md`, and `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md`.
