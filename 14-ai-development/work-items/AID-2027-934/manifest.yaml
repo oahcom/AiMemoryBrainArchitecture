@@ -60,7 +60,7 @@ implementation:
 session_evidence:
   - role: "Historical non-UUID worker session for Issue #3274 (PR #3612); sentinel NOT_AVAILABLE + NOT_RECORDED retained per check_session_identity.py without fabricating a UUID."
     issue_refs:
-      - "#3274"
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-934/prompt-v1.md"
     executed_prompt_sha256: "dd3621cb29b2228b916ab67a137cf42e122c314738e0c725f621318a8f648183"
