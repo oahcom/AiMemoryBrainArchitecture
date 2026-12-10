@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3739 的 Draft/Candidate 阶段 1 中文镜像规范；Owner 验收与可执行验证仍待完成。"
+      last_verification_note: "Issue #3739 的 Draft/Candidate 阶段 1 中文镜像规范，已对齐 Root blob a927b9371c3e63fe9b286e8b0f03a6285e05c911；Owner 验收与可执行验证仍待完成。"
     usage_status: Active
     modification_status: Modified
     supersession:

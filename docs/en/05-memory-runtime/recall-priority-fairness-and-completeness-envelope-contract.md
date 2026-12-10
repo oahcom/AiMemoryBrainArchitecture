@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Draft/Candidate Stage 1 EN mirror for Issue #3739; Owner acceptance and executable verification remain pending."
+      last_verification_note: "Draft/Candidate Stage 1 EN mirror for Issue #3739 aligned to root blob a927b9371c3e63fe9b286e8b0f03a6285e05c911; Owner acceptance and executable verification remain pending."
     usage_status: Active
     modification_status: Modified
     supersession:
