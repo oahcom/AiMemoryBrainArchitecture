@@ -53,7 +53,7 @@ document_metadata:
 - Document ID: D-CURSOR-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 7d68cc66042a9bd1c28184ba4cd0350754c44471
+- Source revision: b8321d374ded43fb1aa37ee4be6cc705765d8082
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [Normative source specification](../../../03-memory-brain/commit-cursor-semantics.md)
 - Chinese counterpart: [Canonical Commit 与 Cursor 语义](../../zh-CN/03-memory-brain/commit-cursor-semantics.md)
@@ -107,7 +107,7 @@ Outbox intent is committed with canonical data. Publication can be delayed, dupl
 
 ### 4.1 Cold compaction watermark, cursor monotonicity, and tombstone decoupling
 
-1. **Cold compaction watermark and no-cursor-reset contract (`I-01`, `I-16`, `I-17`):** Cold compaction MAY fold committed historical records into Snapshot Stripes only strictly below an explicit partition-local `compaction_watermark_seq`. Cold compaction MUST NEVER reset, zero, or decrement `CanonicalCommitCursor.sequence` — including across full-history compaction or node restart. All post-compaction commits MUST continue strictly monotonically above the highest previously committed sequence in that partition.
+1. **Cold compaction watermark and no-cursor-reset contract (`I-01`, `I-16`, `I-17`):** Cold compaction MAY fold committed historical records into Snapshot Stripes only strictly below an explicit partition-local `compaction_watermark_seq`. Cold compaction MUST NOT reset, zero, or decrement `CanonicalCommitCursor.sequence` — including across full-history compaction or node restart. All post-compaction commits MUST continue strictly monotonically above the highest previously committed sequence in that partition.
 2. **Anti-resurrection Canonical Forget Tombstone decoupling (`I-20`):** Canonical Forget Tombstones (governed by the `#3329` / `#3333` anti-resurrection invariants and `ForgetFenceCursor`) MUST remain strictly decoupled from cold-compaction Snapshot Stripes and derived ANN/index soft-delete tombstones. Cold compaction MUST NOT physically purge or drop a protected Canonical Forget Tombstone before its statutory/policy retention window and anti-resurrection barrier conditions are satisfied. Replaying compacted Snapshot Stripes together with post-watermark commits MUST guarantee zero resurrection of forgotten targets.
 
 ## 5. LifecycleEvent semantics

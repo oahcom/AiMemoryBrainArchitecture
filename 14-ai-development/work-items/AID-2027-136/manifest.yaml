@@ -11,8 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized AI-assisted authoring of PR #3454 architecture specification and AID-2027-136 provenance bundle."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: "3f63f546a4313f268290abcd1398d328d57a6cdd"
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3454
 scope:
   objective: "SR15-01 commit cursor semantics and epoch-window invariants (#3335, #3096)"

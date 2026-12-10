@@ -49,13 +49,13 @@ document_metadata:
     zh-CN: null
 ---
 
-> 源版本：`7d68cc66042a9bd1c28184ba4cd0350754c44471`
+> 源版本：`b8321d374ded43fb1aa37ee4be6cc705765d8082`
 # Canonical Commit 与 Cursor 语义
 
 - 文档 ID：D-CURSOR-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：7d68cc66042a9bd1c28184ba4cd0350754c44471
+- 源文件版本：b8321d374ded43fb1aa37ee4be6cc705765d8082
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[规范性原文](../../../03-memory-brain/commit-cursor-semantics.md)
 - 对应英文：[Canonical Commit and Cursor Semantics](../../en/03-memory-brain/commit-cursor-semantics.md)
@@ -109,7 +109,7 @@ Outbox Intent 与 Canonical Data 一起提交。发布可能延迟、重复或�
 
 ### 4.1 冷压缩水位线、游标单调性与防复活墓碑解耦
 
-1. **冷压缩水位线与游标禁归零契约（`I-01`、`I-16`、`I-17`）：** 冷压缩 MAY 仅对严格低于分区内显式 `compaction_watermark_seq` 的已提交历史记录执行快照条带（Snapshot Stripe）归并。冷压缩 MUST NEVER 将 `CanonicalCommitCursor.sequence` 归零、重置或回退——包括全历史压缩或节点重启恢复场景。压缩后的所有后续提交 MUST 在该分区历史最高已提交序列之上保持严格单调递增。
+1. **冷压缩水位线与游标禁归零契约（`I-01`、`I-16`、`I-17`）：** 冷压缩 MAY 仅对严格低于分区内显式 `compaction_watermark_seq` 的已提交历史记录执行快照条带（Snapshot Stripe）归并。冷压缩 MUST NOT 将 `CanonicalCommitCursor.sequence` 归零、重置或回退——包括全历史压缩或节点重启恢复场景。压缩后的所有后续提交 MUST 在该分区历史最高已提交序列之上保持严格单调递增。
 2. **防复活权威遗忘墓碑解耦（`I-20`）：** 权威遗忘墓碑（Canonical Forget Tombstone，受 `#3329` / `#3333` 防复活不变量与 `ForgetFenceCursor` 约束）MUST 与冷压缩快照条带及派生 ANN/索引软删墓碑严格解耦。在法定/策略保留窗口及防复活屏障条件满足之前，冷压缩 MUST NOT 物理清除或丢弃受保护的权威遗忘墓碑；重放压缩快照条带与水位线之后的提交 MUST 保证已遗忘目标零复活。
 
 ## 5. LifecycleEvent 语义
