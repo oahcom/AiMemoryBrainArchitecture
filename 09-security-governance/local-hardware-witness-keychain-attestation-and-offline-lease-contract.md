@@ -68,7 +68,7 @@ document_metadata:
 
 ## 4. Falsifiable Red-Team Acceptance Gates (`GATE-SEC19-02-01`..`06`)
 
-1. **`GATE-SEC19-02-01`**: Rolling back local SQLite/snapshot files while TPM NV counter remains higher triggers `ERR_LHW_NV_COUNTER_REGRESSION` and `QUARANTINED_LOCKED`.
+1. **`GATE-SEC19-02-01`**: Rolling back local canonical store/snapshot files while TPM NV counter remains higher triggers `ERR_LHW_NV_COUNTER_REGRESSION` and `QUARANTINED_LOCKED`.
 2. **`GATE-SEC19-02-02`**: Rolling back OS wall-clock beyond `max_wall_clock_skew_ms` or setting `clock_safe_flag=false` rejects offline renewal with `ERR_LHW_CLOCK_ROLLBACK_OR_UNSAFE`.
 3. **`GATE-SEC19-02-03`**: Forging long-horizon offline leases or skipping cloud reconciliation under `TIER_3_OS_KEYCHAIN_ONLY` / `TIER_4_UNTRUSTED_SOFTWARE` returns `ERR_LHW_KEYCHAIN_CAPABILITY_DOWNGRADE` / `ERR_LHW_OFFLINE_LEASE_EXPIRED`.
 4. **`GATE-SEC19-02-04`**: Attestations missing `pcr_or_boot_state_digest` or carrying a revoked firmware hash fail closed with `ERR_LHW_ATTESTATION_REVOKED_OR_INVALID`.

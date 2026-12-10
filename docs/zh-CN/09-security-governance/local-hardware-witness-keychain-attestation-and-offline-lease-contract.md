@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md`](../../../09-security-governance/local-hardware-witness-keychain-attestation-and-offline-lease-contract.md)
-- 源版本：2d5a3ab36294850b7c59ff01bc7fdc947a95e564
+- 源版本：d79da7ef5349b49ecf095107950867b547690566
 
 # 端侧本地硬件防回滚见证、OS Keychain 分级与离线同步租约契约（`SEC19-02`）
 
@@ -71,7 +71,7 @@ document_metadata:
 
 ## 4. 可证伪红队验收门禁（`GATE-SEC19-02-01`..`06`）
 
-1. **`GATE-SEC19-02-01`**：回滚本地 SQLite/快照文件同时保持 TPM NV 计数更高，必须触发 `ERR_LHW_NV_COUNTER_REGRESSION` 并进入 `QUARANTINED_LOCKED`。
+1. **`GATE-SEC19-02-01`**：回滚本地规范存储/快照文件同时保持 TPM NV 计数更高，必须触发 `ERR_LHW_NV_COUNTER_REGRESSION` 并进入 `QUARANTINED_LOCKED`。
 2. **`GATE-SEC19-02-02`**：将 OS 墙上时钟回拨超过 `max_wall_clock_skew_ms` 或令 `clock_safe_flag=false`，必须拒绝离线续命并触发 `ERR_LHW_CLOCK_ROLLBACK_OR_UNSAFE`。
 3. **`GATE-SEC19-02-03`**：在 `TIER_3_OS_KEYCHAIN_ONLY` / `TIER_4_UNTRUSTED_SOFTWARE` 下伪造长周期离线租约或跳过云端对账，必须返回 `ERR_LHW_KEYCHAIN_CAPABILITY_DOWNGRADE` / `ERR_LHW_OFFLINE_LEASE_EXPIRED`。
 4. **`GATE-SEC19-02-04`**：注入缺失 `pcr_or_boot_state_digest` 或吊销固件哈希的证明，必须返回 `ERR_LHW_ATTESTATION_REVOKED_OR_INVALID`。
