@@ -3208,6 +3208,56 @@ def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bo
     )
 
 
+
+def _has_frontmatter(text: str) -> bool:
+    """Return True only when text begins with a closed YAML frontmatter block."""
+    lines = _lf(text).split("\n")
+    if not lines or lines[0].strip() != "---":
+        return False
+    return any(lines[i].strip() in ("---", "...") for i in range(1, len(lines)))
+
+
+def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bool:
+    """Allow repairing invalid frontmatter metadata on an existing historical-archive
+    document only when its body is byte-identical after LF normalization, base
+    actually fails document validation, HEAD passes with zero errors, and ONLY
+    explicitly allowlisted repair diffs occur (archival.archived_reason ->
+    archival_reason, archival.archived_reference -> archival_reference, or
+    removing an invalid bilingual_counterpart block); all other metadata fields
+    must remain identical."""
+    base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
+    head_text = git(root, "show", f"HEAD:{rel}", raw=True)
+    if base_text is None or head_text is None:
+        return False
+    if not _has_frontmatter(base_text) or not _has_frontmatter(head_text):
+        return False
+    if _lf(body_text(base_text)) != _lf(body_text(head_text)):
+        return False
+    schema_root = root if (root / SCHEMA_FILE).is_file() else None
+    base_errors, base_meta = check_document(root / rel, base_text, schema_root)
+    head_errors, head_meta = check_document(root / rel, head_text, schema_root)
+    if base_meta is None or head_meta is None:
+        return False
+    if not base_errors or head_errors:
+        return False
+    normalized = dict(base_meta)
+    if "bilingual_counterpart" in normalized and "bilingual_counterpart" not in head_meta:
+        normalized.pop("bilingual_counterpart")
+    base_lc = normalized.get("lifecycle")
+    if isinstance(base_lc, dict):
+        lc_copy = dict(base_lc)
+        arch = lc_copy.get("archival")
+        if isinstance(arch, dict):
+            arch_copy = dict(arch)
+            if "archived_reason" in arch_copy and "archival_reason" not in arch_copy:
+                arch_copy["archival_reason"] = arch_copy.pop("archived_reason")
+            if "archived_reference" in arch_copy and "archival_reference" not in arch_copy:
+                arch_copy["archival_reference"] = arch_copy.pop("archived_reference")
+            lc_copy["archival"] = arch_copy
+        normalized["lifecycle"] = lc_copy
+    return normalized == head_meta
+
+
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
     """DM-14 content integrity for historical-archive.
 
@@ -3280,6 +3330,10 @@ def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
                 continue
             if historical_archive_path(rel):
                 if status.startswith("M") and _is_machine_approval_retirement(root, merge_base, rel):
+                    continue
+                if status.startswith("M") and _is_frontmatter_metadata_repair(
+                    root, merge_base, rel
+                ):
                     continue
                 errors.append(
                     "DM-14 historical-archive content is frozen: "
