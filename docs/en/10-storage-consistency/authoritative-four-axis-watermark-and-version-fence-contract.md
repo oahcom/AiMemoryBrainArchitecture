@@ -43,7 +43,7 @@ document_metadata:
 # Authoritative Four-Axis Monotonic Watermark and Version-Level Fence Alignment Contract
 
 - Source: [Normative source specification](../../../10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md)
-- Source revision: f8fec25c3dc0623472c2f7b03f472ebae4321529
+- Source revision: cf993cc7baa9135d84b48600692fd1a499119089
 - Chinese counterpart: [权威四维单调水位线与 Version 级围栏对齐契约](../../zh-CN/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md)
 
 **Authority & Scope:** Companion pure-architecture contract under `10-storage-consistency/` tracking Issue #3222 (pure-architecture replacement for #3130), anchored to `origin/release/2026-12-09` (`9d81638ecac5920e8da727368d603fe0273b8f14`). Follows the frozen core architecture order **A1 -> A2 -> A4 -> A3 -> A5** (upstream dependencies: A1 #3220, A2 #3221) and freezes cross-repository normative contracts without modifying `crates/**`.
@@ -55,6 +55,7 @@ document_metadata:
 3. **Strict Isolation of `index_generation` and `IndexAuthoritySnapshot`:** `IndexWatermark::index_generation` is strictly a partition-local monotonic counter. Producers and verifiers MUST NOT interchange `index_generation` with `CanonicalCommitCursor`, `ForgetFenceCursor`, `PermissionEpoch`, `LifecycleEventCursor`, or `IndexAuthoritySnapshot::verified_generation` (`crates/memory-storage/src/watermark.rs:32-38`). `IndexAuthoritySnapshot` MUST only be constructed by a trusted dual-partition publisher and does not establish authority on its own.
 4. **Strict Separation of Adapter-Local `VectorWatermark`:** `VectorWatermark` at `crates/memory-storage-sqlite/src/vector_index.rs:69-77` (`partition_id`, `applied_through`, `applied_fence_cursor`, `permission_epoch`, `verified_generation`, `has_gap`) is strictly a SQLite adapter-local persistence projection. Implementations MUST NOT conflate `VectorWatermark` with the workspace-canonical `IndexWatermark`, nor promote adapter-local fields into domain authority without passing through the verified-read authority boundary.
 5. **Production Verified-Read Authority Closure (`verified_read_authority.rs:6-8`):** `crates/brain-cli/src/verified_read_authority.rs:6-8` implements only persistent identity, authorization, global forget-fence, and canonical-commit ports and deliberately omits `VerifiedIndexAuthority` and `TrustedPartitionRegistry`. A production composition root MUST fail closed when a real `VerifiedIndexAuthority` or `TrustedPartitionRegistry` adapter is absent, and MUST NOT synthesize production read authority from raw `IndexWatermark`, `VectorWatermark`, or `index_generation`.
+6. **Fourth-Axis Lifecycle-Cursor Authority Binding (`verified_read.rs` Target Closure):** Baseline `crates/memory-runtime/src/verified_read.rs` (`DerivedIndexWatermark` at `:125`, `VerifiedAuthorityStamp` at `:353`, `VerifiedReadAuthority` at `:416`) does not yet carry `applied_lifecycle_cursor: Option<LifecycleEventCursor>`. Under this target pure-architecture contract (without modifying Rust code in this PR), entering `AuthorityVerified` for production reads MUST close this gap through one of two explicit normative boundaries—never by silently omitting the fourth axis: (a) **Unified Propagation:** propagate Owner D's monotonic `LifecycleEventCursor` from the canonical lifecycle ledger into `DerivedIndexWatermark`, `VerifiedAuthorityStamp`, and `VerifiedReadAuthority` via `VerifiedIndexAuthority` and enforce `applied_lifecycle_cursor >= required_lifecycle_cursor` at read admission; or (b) **Dedicated Lifecycle Verification Gate:** bind a companion Owner D lifecycle-ledger verification port to the same `(TenantId, PartitionId, verified_generation)` snapshot prior to read admission. In either path, an unreported (`None`), regressed, or stale `applied_lifecycle_cursor` MUST fail closed.
 
 | Structure / Anchor | Role & Scope | Authoritative Axes | Local / Non-Authoritative Fields | Prohibited Substitution |
 |---|---|---|---|---|
@@ -64,7 +65,7 @@ document_metadata:
 
 ## 2. Preservation of the Non-Proof Invariant (`IndexWatermark is not Forget proof`)
 
-1. **Normative Inheritance:** This contract preserves `01-system-architecture/forget-fence-and-completion-contract.md:167` verbatim: **`IndexWatermark is not Forget proof`**.
+1. **Normative Inheritance:** This contract preserves `01-system-architecture/forget-fence-and-completion-contract.md:222` verbatim: **`IndexWatermark is not Forget proof`**.
 2. **Progress Boundary vs. Completion Evidence:** An advanced `IndexWatermark` (including `applied_fence_cursor`) only reports the partition's claimed consumption boundary. Consumers and evaluators MUST NOT treat watermark advancement as Forget completion proof, barrier closure proof, or physical erasure evidence.
 3. **Mandatory Fence Recheck and Gap Discipline:** Derived index rebuilds, segment publication/swap, and retrieval candidate emission MUST recheck the applicable D-issued ForgetFence prior to visibility. When `has_gap == true`, a partition MUST NOT advance its verified watermark across an unresolved commit gap and MUST quarantine or rebuild before serving production reads.
 
@@ -94,7 +95,7 @@ document_metadata:
 
 | Current State | Event / Condition | Next State | Normative Outcome |
 |---|---|---|---|
-| `UnverifiedReported` | All 4 axes monotonic, `has_gap == false`, `VerifiedIndexAuthority` & `TrustedPartitionRegistry` bound, Memory+Version fences verified | `AuthorityVerified` | Partition eligible for verified read gating (still not Forget proof) |
+| `UnverifiedReported` | All 4 axes monotonic & non-stale (including `applied_lifecycle_cursor` via unified `VerifiedIndexAuthority` propagation or dedicated Owner D lifecycle gate), `has_gap == false`, `VerifiedIndexAuthority` & `TrustedPartitionRegistry` bound, Memory+Version fences verified | `AuthorityVerified` | Partition eligible for verified read gating (still not Forget proof) |
 | `UnverifiedReported` | `has_gap == true` or unreported required axis (`None`) on production read path | `GapBlocked` | Fail-closed; MUST NOT advance verified watermark across gap |
 | `UnverifiedReported` / `AuthorityVerified` | Any axis regression, cross-axis substitution, `index_generation` spoofing, or `Memory`/`Version` fence hit | `FenceRejected` | Fail-closed; quarantine stale segment and emit structured audit |
 | Any State | Missing `VerifiedIndexAuthority` or `TrustedPartitionRegistry` (e.g., `verified_read_authority.rs:6-8` bare factory) | `FailClosedUnavailable` | Production read authority issuance blocked; zero fallback |
@@ -111,3 +112,5 @@ document_metadata:
 | `WM-NEG-06` | Partition reports `has_gap == true` with higher `applied_through` | Attempt to advance verified watermark across gap or serve verified read | Block (`GapBlocked`); MUST quarantine/rebuild before serving |
 | `WM-NEG-07` | `IndexWatermark::applied_fence_cursor >= target_fence` | Evaluator treats watermark advancement alone as Forget completion proof | Reject (`WatermarkNotForgetProof`); MUST require D/I Forget completion evidence |
 | `WM-NEG-08` | Production read factory built only with `SqliteAuthorityAdapters` (`verified_read_authority.rs:6-8`) | Request production read authority without real `VerifiedIndexAuthority` and `TrustedPartitionRegistry` | Fail closed (`FailClosedUnavailable`); MUST NOT fall back to raw `VectorWatermark` |
+| `WM-NEG-09` | Production read path evaluated when `applied_lifecycle_cursor` is `None` or unpropagated (`verified_read.rs:125,353,416`) | Verified-read authority attempts to admit partition without Owner D lifecycle-cursor binding | Reject (`LifecycleCursorUnreported`); MUST fail closed until fourth-axis lifecycle cursor is verified |
+| `WM-NEG-10` | Partition previously verified at `applied_lifecycle_cursor = L` or Owner D requires `required_lifecycle_cursor > L` | Partition reports regressed (`< L`) or stale (`< required_lifecycle_cursor`) lifecycle cursor | Reject (`LifecycleCursorRegressedOrStale`); MUST fail closed and block production read admission |

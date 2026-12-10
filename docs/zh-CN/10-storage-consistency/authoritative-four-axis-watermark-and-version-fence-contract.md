@@ -43,7 +43,7 @@ document_metadata:
 # 权威四维单调水位线与 Version 级围栏对齐契约
 
 - 源规范：[规范性原文](../../../10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md)
-- 源版本：f8fec25c3dc0623472c2f7b03f472ebae4321529
+- 源版本：cf993cc7baa9135d84b48600692fd1a499119089
 - 英文镜像：[Authoritative Four-Axis Monotonic Watermark and Version-Level Fence Alignment Contract](../../en/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md)
 
 **权威与范围：** 本规范位于 `10-storage-consistency/`，追踪 Issue #3222（`#3130` 的纯架构合规替代单），严格锚定基线 `origin/release/2026-12-09`（`9d81638ecac5920e8da727368d603fe0273b8f14`）。遵循冻结的核心架构顺序 **A1 -> A2 -> A4 -> A3 -> A5**（上游依赖：A1 #3220、A2 #3221），在本仓仅冻结跨仓规范契约，不修改 `crates/**`。
@@ -55,6 +55,7 @@ document_metadata:
 3. **`index_generation` 与 `IndexAuthoritySnapshot` 严格隔离：** `IndexWatermark::index_generation` 仅属分片本地单调计数器。生产者与校验者 MUST NOT 将 `index_generation` 与 `CanonicalCommitCursor`、`ForgetFenceCursor`、`PermissionEpoch`、`LifecycleEventCursor` 或 `IndexAuthoritySnapshot::verified_generation`（`crates/memory-storage/src/watermark.rs:32-38`）互换。`IndexAuthoritySnapshot` MUST 仅由可信双分区发布者构造，且自身不单独确立权威。
 4. **适配器局部 `VectorWatermark` 严格分离：** 位于 `crates/memory-storage-sqlite/src/vector_index.rs:69-77` 的 `VectorWatermark`（`partition_id`、`applied_through`、`applied_fence_cursor`、`permission_epoch`、`verified_generation`、`has_gap`）仅属 SQLite 适配器局部持久化投影。实现 MUST NOT 将 `VectorWatermark` 与工作区唯一 `IndexWatermark` 混为一谈，也不得绕过已校验读权威边界将适配器局部字段提升为域权威。
 5. **生产已校验读权威闭环（`verified_read_authority.rs:6-8`）：** `crates/brain-cli/src/verified_read_authority.rs:6-8` 仅实现持久化身份、授权、全局遗忘围栏与规范提交端口，刻意未实现 `VerifiedIndexAuthority` 与 `TrustedPartitionRegistry`。生产组合根在缺少真实 `VerifiedIndexAuthority` 或 `TrustedPartitionRegistry` 适配器时 MUST Fail-Closed 拒绝签发，且 MUST NOT 使用原始 `IndexWatermark`、`VectorWatermark` 或 `index_generation` 伪造生产读权威。
+6. **第四轴生命周期游标权威绑定（`verified_read.rs` 目标闭环）：** 基线 `crates/memory-runtime/src/verified_read.rs`（`:125` 的 `DerivedIndexWatermark`、`:353` 的 `VerifiedAuthorityStamp` 与 `:416` 的 `VerifiedReadAuthority`）尚未携带 `applied_lifecycle_cursor: Option<LifecycleEventCursor>`。依据本目标纯架构契约（本 PR 不修改任何 Rust 源码），生产读路径进入 `AuthorityVerified` 必须通过以下两条显式规范边界之一闭合该缺口，严禁静默省略第四轴：（a）**统一传播路径：** 经 `VerifiedIndexAuthority` 将 Owner D 规范生命周期台账签发的单调 `LifecycleEventCursor` 传播至 `DerivedIndexWatermark`、`VerifiedAuthorityStamp` 与 `VerifiedReadAuthority`，并在读准入时强制校验 `applied_lifecycle_cursor >= required_lifecycle_cursor`；或（b）**独立生命周期验证门控：** 在读准入签发前，将配套的 Owner D 生命周期台账验证端口绑定至同一 `(TenantId, PartitionId, verified_generation)` 快照。任一路径下，若 `applied_lifecycle_cursor` 未上报（`None`）、回退或落后于 Owner D 要求的生命周期游标，均 MUST Fail-Closed 拒绝。
 
 | 结构体 / 源码锚点 | 角色与范围 | 权威轴字段 | 局部 / 非权威字段 | 禁止替代规则 |
 |---|---|---|---|---|
@@ -64,7 +65,7 @@ document_metadata:
 
 ## 2. 保留水位线非证明不变量（`IndexWatermark is not Forget proof`）
 
-1. **规范继承：** 本契约原样保留 `01-system-architecture/forget-fence-and-completion-contract.md:167` 既定原则——**`IndexWatermark is not Forget proof`**。
+1. **规范继承：** 本契约原样保留 `01-system-architecture/forget-fence-and-completion-contract.md:222` 既定原则——**`IndexWatermark is not Forget proof`**。
 2. **进度边界与完成证明分离：** 已推进的 `IndexWatermark`（含 `applied_fence_cursor`）仅表征分片宣称已应用的消费进度边界。消费者与评估器 MUST NOT 将水位线推进等同于遗忘完成证明、屏障关闭证明或物理擦除凭据。
 3. **强制围栏复验与缺口纪律：** 派生索引重建、段发布/切换与检索候选生成在可见前 MUST 复验适用的 D-issued ForgetFence。当 `has_gap == true` 时，分片 MUST NOT 跨越未解提交缺口推进已校验水位线，且在提供生产读服务前 MUST 隔离或重建。
 
@@ -94,7 +95,7 @@ document_metadata:
 
 | 当前状态 | 事件 / 条件 | 目标状态 | 规范处置结果 |
 |---|---|---|---|
-| `UnverifiedReported` | 四轴单调、`has_gap == false`、绑定真实 `VerifiedIndexAuthority` 与 `TrustedPartitionRegistry`、Memory+Version 围栏校验通过 | `AuthorityVerified` | 分片具备已校验读门控资格（仍非遗忘完成证明） |
+| `UnverifiedReported` | 四轴单调且未过期（含经 `VerifiedIndexAuthority` 统一传播或独立 Owner D 生命周期门控校验的 `applied_lifecycle_cursor`）、`has_gap == false`、绑定真实 `VerifiedIndexAuthority` 与 `TrustedPartitionRegistry`、Memory+Version 围栏校验通过 | `AuthorityVerified` | 分片具备已校验读门控资格（仍非遗忘完成证明） |
 | `UnverifiedReported` | 生产读路径上 `has_gap == true` 或必需权威轴未上报（`None`） | `GapBlocked` | Fail-Closed 阻断；MUST NOT 跨缺口推进已校验水位线 |
 | `UnverifiedReported` / `AuthorityVerified` | 任一轴回退、跨轴混用、`index_generation` 冒充，或命中 `Memory`/`Version` 围栏 | `FenceRejected` | Fail-Closed 拒绝；隔离陈旧段并写入结构化审计 |
 | 任意状态 | 缺失真实 `VerifiedIndexAuthority` 或 `TrustedPartitionRegistry`（如仅用 `verified_read_authority.rs:6-8` 裸工厂） | `FailClosedUnavailable` | 阻断生产读权威签发；零降级兜底 |
@@ -111,3 +112,5 @@ document_metadata:
 | `WM-NEG-06` | 分片上报 `has_gap == true` 且 `applied_through` 更高 | 试图跨缺口推进已校验水位线或直接放行已校验读 | 阻断（`GapBlocked`）；提供服务前 MUST 隔离/重建 |
 | `WM-NEG-07` | `IndexWatermark::applied_fence_cursor >= target_fence` | 评估器仅凭水位线推进判定遗忘已完成 | 拒绝（`WatermarkNotForgetProof`）；MUST 要求 D/I 遗忘完成证明 |
 | `WM-NEG-08` | 生产读工厂仅装配 `SqliteAuthorityAdapters`（`verified_read_authority.rs:6-8`） | 在缺少真实 `VerifiedIndexAuthority` 与 `TrustedPartitionRegistry` 时请求生产读权威 | Fail-Closed（`FailClosedUnavailable`）；MUST NOT 回退至原始 `VectorWatermark` |
+| `WM-NEG-09` | 生产读路径评估时 `applied_lifecycle_cursor` 为 `None` 或未传播（`verified_read.rs:125,353,416`） | 已校验读权威在缺少 Owner D 生命周期游标绑定时尝试放行分片 | 拒绝（`LifecycleCursorUnreported`）；在第四轴生命周期游标完成校验前 MUST Fail-Closed |
+| `WM-NEG-10` | 分片先前已校验至 `applied_lifecycle_cursor = L` 或 Owner D 要求 `required_lifecycle_cursor > L` | 分片上报回退（`< L`）或过期（`< required_lifecycle_cursor`）的生命周期游标 | 拒绝（`LifecycleCursorRegressedOrStale`）；MUST Fail-Closed 并阻断生产读准入 |
