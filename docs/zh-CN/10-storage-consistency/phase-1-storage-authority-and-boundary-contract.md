@@ -43,8 +43,8 @@ document_metadata:
     zh-CN: null
 ---
 
-- Source: [Canonical specification](../../../10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md)
-- Source revision: b6ae5cc84a16311c15a43283cad799d83d7968af
+- Source: [Normative source specification](../../../10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md)
+- Source revision: 27160a4e80404766ee3a02154fbb3ae0a667e789
 
 # Phase 1 存储权威分工与边界契约
 
@@ -108,7 +108,7 @@ Storage Port 保持引擎无关契约；任何实现该 Port 的持久化适配�
 
 本契约以 `Candidate` 身份发布，作为权威分区而非既有规范文档的替代物。
 
-保留行内部的权威属于委托而非复制。当既有规范的表述描述的是持久化机制而非领域或接入含义时，本契约是该机制的控制性表述，旧表述必须被读作理由说明，而不是并行的同级权威；当表述描述的是含义时，由既有规范控制，本契约不得重述。机制层面的表面分歧在重新对齐前必须 fail-closed 到本契约规则。该委托写在此处，而不写入 `lifecycle.supersession.supersedes`；后者保持为空，因为没有任何文档被替代或撤回。它不替代、不重发，也不保留 `02-domain-model/phase-1-sqlite-adapter-contract.md` 或 `04-memory-compiler/phase-1-event-store-contract.md`（`E-PHASE1-EVENT-STORE-001`）的第二份副本：下文保留行所列权威仍各自在原文档中生效，直至另一项单独批准的替代裁定将其迁移。晋升为 `Canonical` 同样取决于该项裁定。
+保留行内部的权威属于委托而非复制，且仅在获批后生效。在本契约仍为 `Candidate` 与 `Under-Review` 期间，所有既有规范文档保持控制力：当既有表述与本契约在持久化机制上不一致时，以既有文档为准，本契约必须 fail-closed，直至一项单独批准的替代裁定把该机制迁移至此；当表述涉及含义时，始终由既有规范控制，本契约不得重述。本段不改变 `02-domain-model/phase-1-sqlite-adapter-contract.md` 的效力（其已批准决定继续有效），也不在 `lifecycle.supersession.supersedes` 中记录任何内容——后者保持为空，因为没有任何文档被替代或撤回。
 
 | 既有规范 | 保留权威 | 由 `10-storage-consistency` 治理的权威 |
 |---|---|---|
