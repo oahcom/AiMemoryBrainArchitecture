@@ -11362,7 +11362,7 @@ claims:
 - work_item_id: AID-2027-182
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: null
+  pull_request: 3623
   owner_work_item: AID-2027-182
   claimed_at: '2026-12-10T09:59:40Z'
   updated_at: '2026-12-10T09:59:40Z'
@@ -11668,7 +11668,7 @@ claims:
 - work_item_id: AID-2027-202
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: null
+  pull_request: 3680
   owner_work_item: AID-2027-202
   claimed_at: '2026-12-10T08:32:09Z'
   updated_at: '2026-12-10T08:32:09Z'
@@ -11685,7 +11685,7 @@ claims:
 - work_item_id: AID-2027-203
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: null
+  pull_request: 3681
   owner_work_item: AID-2027-203
   claimed_at: '2026-12-10T08:33:23Z'
   updated_at: '2026-12-10T08:33:23Z'
@@ -12532,3 +12532,19 @@ claims:
   - type: aid-claim-ref
     reference: refs/heads/aid-claims/AID-2027-461
     description: A create-only claim 89926faba4ea76fcc41d00168606729540943549 projected into the ledger; the ledger does not allocate
+- work_item_id: AID-2027-163
+  status: CLAIMED
+  repository: oahcom/AiMemoryBrainArchitecture
+  pull_request: 3595
+  owner_work_item: AID-2027-163
+  claimed_at: '2026-12-10T10:06:52Z'
+  updated_at: '2026-12-10T10:06:52Z'
+  head_sha: null
+  merge_commit_sha: null
+  reservation:
+    method: migration
+    ref: refs/heads/aid-claims/AID-2027-163
+    ref_commit_sha: ea9600a3b06cc81d7b26f9af579d4be2e4d4431b
+  evidence:
+  - type: aid-claim-ref
+    reference: refs/heads/aid-claims/AID-2027-163
