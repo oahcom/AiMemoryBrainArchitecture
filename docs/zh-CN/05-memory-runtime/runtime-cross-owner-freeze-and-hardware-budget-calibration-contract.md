@@ -45,7 +45,7 @@ document_metadata:
 
 1. 严格区分 **A 类 `NORMATIVE_METHODOLOGY`**（服务化档位强制开环到达调度、HdrHistogram `significant_value_digits >= 3` + 协同遗漏校正、严禁跨试验平均分位数、`>= 5` 轮随机化独立试验）与 **B 类 `TO_VALIDATE`**（所有依赖硬件/语料的 `p50/p95/p99_ms`、`target_qps`、`peak_vram_utilization_cap_pct`、`recall_at_k_max_delta`、`cross_trial_cv_max_pct`）。
 2. 每次基准测试 MUST 声明 `hardware.gpu_envelope`（本地参考档 `LOCAL_12_16GB_VRAM`：`12 <= vram_gib <= 16`）、`storage_tier`、`dataset_sha256` 与 `container_image_digest`，并覆盖三档语料（`SMALL_LOCAL`、`MEDIUM_WORKSPACE`、`LARGE_MULTI_TENANT`）。
-3. 在 `CLOSED_REFERENCE` 下从 `TO_VALIDATE -> DECIDED` 晋升 MUST 具备完整硬件/语料声明且满足 `0` 条 `I-13`/`I-20` 违例。
+3. 在 `CLOSED_REFERENCE` 下从 `TO_VALIDATE -> DECIDED` 晋升须具备完整硬件/语料声明且满足 `0` 条 `I-13`/`I-20` 违例。
 
 ## 3. `CrossOwnerRuntimeBoundaryMatrix`（闭合 `MO-5`）与 5-Owner 同 SHA 冻结
 
