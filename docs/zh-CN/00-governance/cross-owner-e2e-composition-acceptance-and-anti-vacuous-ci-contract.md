@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - 源规范：[根级完整规范文档](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- 源文件版本：bf70687d7b4a539365e8a53bd9549d586fae1851
+- 源文件版本：38a9bb8354c01c6241234321bbe4be29e5cc25cc
 - 英文对应：[Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract](../../en/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3633` / `PG6-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 
@@ -99,19 +99,19 @@ document_metadata:
 | `affected_spec_blobs` | 非空 `{path, blob_sha}` 数组 | 每份受影响规范均绑定精确 Git blob SHA；重复路径或非 40 位 blob ID 无效。 |
 | `invariant_bindings` | 无重复不变量 ID 数组 | 允许集合仅为 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，且每项须在 `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` 中解析至其 `OWNER_CONFIRMED` 的 `Authority Owner` 与 `Dependent Owners`；`I-25` 及未知或未映射 ID 均失败。 |
 | `ci_proof` | `AntiVacuousCiProofPredicateV1` 对象 | 必须满足第 2 节所有谓词，并绑定相同目标提交。 |
-| `signoffs` | 含 `producer_owners`、`consumer_owners`、`governance_arbiter` 的对象 | 绑定至权威登记所要求 `Authority Owner`（`producer_owners`）、`Dependent Owners`（`consumer_owners`）与 `Owner A`（`governance_arbiter`）的三种独立验收职能；见第 1.2 节。 |
+| `signoffs` | 含 `producer_owners`、`consumer_owners`、`governance_arbiter` 的对象 | 绑定至权威登记所要求 `Authority Owner`（`producer_owners`）、`Dependent Owners`（`consumer_owners`）与独立 `governance_arbiter`（默认 `Owner A`，`Owner A` 回避时为 `Governance Arbiter Delegate`）的三种独立验收职能；见第 1.2 节。 |
 | `issue_close_guard` | `{issue, all_linked_items_verified, stale_evidence_count}` 对象 | 对 `#1212`，仅当所有关联条目均为 `VERIFIED` 且陈旧证据数严格为零时允许关闭。 |
 
 ### 1.2 三方签收记录 Schema（`SignoffRecordV1`）与身份规则
 
-- `signoffs.producer_owners` 与 `signoffs.consumer_owners` 必须为非空 `SignoffRecordV1` 对象数组；`signoffs.governance_arbiter` 必须为单个 `SignoffRecordV1` 对象，且其 `owner_role` 为 `Owner A`、`signoff_role` 为 `governance_arbiter`。
-- **权威登记责任映射绑定（Fail-Closed）**：`decision_ids` 中的每一项决策与 `invariant_bindings` 中的每一条不变量必须依据提交固定的仓库权威责任登记（`00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md`、`00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md`、`00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md`，其精确 blob SHA 必须纳入 `affected_spec_blobs`）完成解析。令 `R_prod` 为所有声明 `decision_ids` 与 `invariant_bindings` 所需 `Authority Owner` 角色集合（`Owner B`..`Owner I`）的并集，`R_cons` 为所有所需 `Dependent Owners` 角色集合（`Owner B`..`Owner I`，不含仅担任 `governance_arbiter` 的协调方 `Owner A`）的并集（凡含 `Storage/Consistency` 条目必须解析至登记指定的规范 Owner 角色；未解析或存在歧义一律失败关闭）。`signoffs.producer_owners` 必须精确匹配 `R_prod`（`{r.owner_role} == R_prod`），`signoffs.consumer_owners` 必须精确匹配 `R_cons`（`{r.owner_role} == R_cons`）。若合并多个条目导致 `R_prod ∩ R_cons != ∅`，必须拆分为互不重叠的独立 Bundle 以保持严格三方互斥。遗漏必需 `Authority Owner` 或 `Dependent Owner`、以非责任范围内的任意互斥 Owner 替代签收，或引用未映射条目，均以 `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT` 失败关闭（必需生产/消费角色缺失或重叠同时触发 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF`）。
-- **严格三方两两互斥与密码学主体互斥**：每个 `owner_role` 仅允许 `Owner A` 至 `Owner I`（禁止别名、自由文本姓名、未知 Owner 和 `ABSTAIN`）。三种职能在角色层与密码学主体层均必须两两互斥：`producer_owners ∩ consumer_owners = ∅`、`Owner A ∉ producer_owners` 且 `Owner A ∉ consumer_owners`；治理信任根中的 `owner_role -> signer_identity`（及底层公钥材料）映射必须严格单射（任意两个不同 `owner_role` 不得共享同一 `signer_identity` 或底层公钥）；且同一 Bundle 内全部 `SignoffRecordV1` 的 `signer_identity` 及解析公钥必须两两互异（`|distinct(signer_identity)| == |distinct(public_key)| == total_signoffs`）。任何角色重叠（含 `Owner A` 兼任生产方或消费方）、非单射信任根映射、重复 `signer_identity` 或跨角色共享底层公钥，均以 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` 失败关闭。
+- `signoffs.producer_owners` 与 `signoffs.consumer_owners` 必须为非空 `SignoffRecordV1` 对象数组；`signoffs.governance_arbiter` 必须为单个 `SignoffRecordV1` 对象，且其 `signoff_role` 为 `governance_arbiter`，默认 `owner_role` 为 `Owner A`，严格仅当 `Owner A ∈ R_prod ∪ R_cons` 必须回避时为 `Governance Arbiter Delegate`。
+- **权威登记责任映射绑定与仲裁回避（Fail-Closed）**：`decision_ids` 中的每一项决策与 `invariant_bindings` 中的每一条不变量必须依据提交固定的仓库权威责任登记（`00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md`、`00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md`、`00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md`，其精确 blob SHA 必须纳入 `affected_spec_blobs`）完成解析。规范责任领域角色严格对应权威登记的 10 个角色（`Owner A`..`Owner I` 与 `Storage/Consistency`），外加仅用于仲裁的专用角色 `Governance Arbiter Delegate`（严禁出现在 `producer_owners` 与 `consumer_owners` 中）。令 `R_prod` 为所有声明 `decision_ids` 与 `invariant_bindings` 所需 `Authority Owner` 角色集合的并集，`R_cons` 为所有所需 `Dependent Owners` 角色集合的并集（凡权威登记列为 `Authority Owner` 或 `Dependent Owners` 的 `Owner A` 与 `Storage/Consistency` 均须原样保留，例如 `I-22`..`I-24`、`DEC-06`..`DEC-09` 及含 Storage 依赖的条目；未解析或存在歧义一律失败关闭）。`signoffs.producer_owners` 必须精确匹配 `R_prod`（`{r.owner_role} == R_prod`），`signoffs.consumer_owners` 必须精确匹配 `R_cons`（`{r.owner_role} == R_cons`）。若 `Owner A ∉ R_prod ∪ R_cons`，则 `signoffs.governance_arbiter.owner_role` 必须为 `Owner A`；若 `Owner A ∈ R_prod ∪ R_cons`，则 `Owner A` 必须在其权威登记指定槽位签收并强制回避仲裁，且 `signoffs.governance_arbiter.owner_role` 必须为 `Governance Arbiter Delegate`（在治理信任根中绑定其独立且严格单射的 `signer_identity` 与公钥）。若合并多个条目导致 `R_prod ∩ R_cons != ∅`，必须拆分为互不重叠的独立 Bundle 以保持严格三方互斥。遗漏必需 `Authority Owner` 或 `Dependent Owner`、以非责任范围内的任意互斥 Owner 替代签收、`Owner A ∈ R_prod ∪ R_cons` 时未回避仲裁、无冲突时越权启用 `Governance Arbiter Delegate`，或引用未映射条目，均以 `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT` 失败关闭（必需角色缺失或重叠同时触发 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF`）。
+- **严格三方两两互斥与密码学主体互斥**：每个 `owner_role` 仅允许 `{Owner A..Owner I, Storage/Consistency, Governance Arbiter Delegate}`（禁止别名、自由文本姓名、未知 Owner 和 `ABSTAIN`）。三种职能在角色层与密码学主体层均必须两两互斥：`producer_owners ∩ consumer_owners = ∅`、`governance_arbiter.owner_role ∉ producer_owners` 且 `governance_arbiter.owner_role ∉ consumer_owners`；治理信任根中的 `owner_role -> signer_identity`（及底层公钥材料）映射必须在全部 11 个规范角色上严格单射（任意两个不同 `owner_role` 不得共享同一 `signer_identity` 或底层公钥）；且同一 Bundle 内全部 `SignoffRecordV1` 的 `signer_identity` 及解析公钥必须两两互异（`|distinct(signer_identity)| == |distinct(public_key)| == total_signoffs`）。任何角色重叠（含 `governance_arbiter.owner_role` 出现在生产方或消费方集合中）、非单射信任根映射、重复 `signer_identity` 或跨角色共享底层公钥，均以 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` 失败关闭。
 - **可机器验证的 `SignoffRecordV1` Schema**：
 
 | 字段 | 类型 / 约束 | 规范含义 |
 |---|---|---|
-| `owner_role` | 枚举 `Owner A`..`Owner I` | 规范责任 Owner；`governance_arbiter` 必须为 `Owner A` 且严禁出现在生产/消费集合中。 |
+| `owner_role` | 枚举 `Owner A`..`Owner I \| Storage/Consistency \| Governance Arbiter Delegate` | 规范责任角色；`Governance Arbiter Delegate` 仅允许在 `Owner A` 回避时用于 `governance_arbiter`，且 `governance_arbiter.owner_role` 严禁出现在生产/消费集合中。 |
 | `signoff_role` | 枚举 `producer \| consumer \| governance_arbiter` | 必须与 `signoffs` 中的所属槽位一致。 |
 | `decision` | 枚举 `ACCEPT \| REJECT` | 严禁 `ABSTAIN`（`ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`）；`REJECT` 触发 `BLOCKED`。 |
 | `signed_at_utc` | RFC 3339 UTC 时间戳 | 签收方声明时间；不得单独作为时序依据，且必须在允许时钟偏差内与 `timestamp_attestation` 一致。 |
@@ -200,17 +200,17 @@ document_metadata:
 | `SPEC_READY` | `EVIDENCE_SUBMITTED` | 附加完整、新鲜的 `AntiVacuousCiProofPredicateV1`，并固定到目标 commit/tree。 |
 | `EVIDENCE_SUBMITTED` | `PRODUCER_SIGNED` | 每位权威登记要求的 `Authority Owner`（`R_prod`）使用各自单射映射的独立 `signer_identity` 对精确证据及固定值签名；不得由非责任方替代或兼任消费方自签。 |
 | `PRODUCER_SIGNED` | `CONSUMER_SIGNED` | 每位权威登记要求且互斥的 `Dependent Owner`（`R_cons`）独立验证所有谓词，并使用各自单射映射的独立 `signer_identity` 对相同固定值签名。 |
-| `CONSUMER_SIGNED` | `VERIFIED` | Owner A（在角色层与 `signer_identity`/公钥层均与 `producer_owners`、`consumer_owners` 严格互斥）仲裁权威登记责任映射（`R_prod`/`R_cons`）、三方角色与密钥分离、密码学签收、不变量闭环、金丝雀提交与门禁/workflow 固定、Issue 关闭守卫、新鲜度及 commit/tree/blob 未变化。 |
+| `CONSUMER_SIGNED` | `VERIFIED` | 独立 `governance_arbiter`（`Owner A`，或 `Owner A` 回避时的 `Governance Arbiter Delegate` —— 在角色层与 `signer_identity`/公钥层均与 `producer_owners`、`consumer_owners` 严格互斥）仲裁权威登记责任映射（`R_prod`/`R_cons`）、三方角色与密钥分离、密码学签收、不变量闭环、金丝雀提交与门禁/workflow 固定、Issue 关闭守卫、新鲜度及 commit/tree/blob/门禁 workflow 未变化。 |
 | 任意非终态 | `BLOCKED` | 必需制品缺失、谓词失败、Owner 冲突或存在明确审查挂起。 |
-| `SPEC_READY`、`EVIDENCE_SUBMITTED`、`PRODUCER_SIGNED`、`CONSUMER_SIGNED` 或 `VERIFIED` | `INVALIDATED_ON_DRIFT` | Commit SHA、tree digest、任一受影响规范 blob 或证据时效发生变化/过期。 |
+| `SPEC_READY`、`EVIDENCE_SUBMITTED`、`PRODUCER_SIGNED`、`CONSUMER_SIGNED` 或 `VERIFIED` | `INVALIDATED_ON_DRIFT` | Commit SHA、tree digest、任一受影响规范 blob、`gate_workflow_ref` / `gate_workflow_digest_sha256` 或证据时效发生变化/过期。 |
 | `BLOCKED` | 先前有效阶段 | 仅在阻断原因修复且重新执行重入阶段的全部守卫后允许。 |
-| `INVALIDATED_ON_DRIFT` | `SPEC_READY` | 重新计算所有固定值并重启证据/签名流程；旧签名不可复用。 |
+| `INVALIDATED_ON_DRIFT` | `SPEC_READY` | 重新计算所有 commit/tree/规范 blob/门禁 workflow 固定值并重启证据/签名流程；旧签名不可复用。 |
 
 ### 3.2 禁止转换与回退语义
 
 禁止 `SPEC_READY -> VERIFIED`。任何转换不得跳过证据提交、生产方签收、消费方签收或 Owner A 仲裁。生产方不能推进消费方阶段；消费方不能豁免仲裁方；仲裁方不能伪造缺失的生产/消费证据。CI 绿色或 Issue 已关闭均不产生隐式状态转换。
 
-`target_commit_sha`、`git_tree_digest_sha256`、任一 `affected_spec_blobs` 条目变化，或证据超过批准时效上限时，必须自动使当前验收失效。状态变为 `INVALIDATED_ON_DRIFT`；所有派生签收及 Issue 关闭资格均撤销。只有重新计算完整受影响规范集合及固定值后，才可从 `SPEC_READY` 重入，随后重新生成证据并取得三种职能的全新签名。历史证明仅供审计，永远不能作为当前证明。
+`target_commit_sha`、`git_tree_digest_sha256`、任一 `affected_spec_blobs` 条目、`gate_workflow_ref` 或 `gate_workflow_digest_sha256` 变化，或证据超过批准时效上限时，必须自动使当前验收（含已达 `VERIFIED` 状态）失效。状态变为 `INVALIDATED_ON_DRIFT`；所有派生签收及 Issue 关闭资格均撤销。只有重新计算完整受影响规范集合及 commit/tree/规范 blob/门禁 workflow 固定值后，才可从 `SPEC_READY` 重入，随后重新生成证据并取得三种职能的全新签名。历史证明仅供审计，永远不能作为当前证明。
 
 ## 4. 标准 Fail-Closed 错误码
 
@@ -233,7 +233,7 @@ document_metadata:
 | `GATE-PG6-05-01` | 仅使用规范文档、不提供有效证明对象却尝试晋升 `VERIFIED`。 | 返回 `ERR_ACCEPT_E2E_SPEC_ONLY_EVIDENCE`；状态不得成为 `VERIFIED`。 |
 | `GATE-PG6-05-02` | 注入零执行测试、缓存回放或路径过滤绕过。 | 零测试触发 `ERR_ACCEPT_E2E_VACUOUS_ZERO_TESTS`；回放/绕过触发 `ERR_ACCEPT_E2E_CACHE_REPLAY_FORBIDDEN`；不得绿色验收。 |
 | `GATE-PG6-05-03` | 负向/崩溃计数低于配额、注入的 canary 缺陷未被门禁检出，或重放 `canary_subject_commit_sha != subject_commit_sha` 或 `canary_gate_workflow_digest_sha256 != gate_workflow_digest_sha256` 的金丝雀运行。 | 触发 `ERR_ACCEPT_E2E_MISSING_NEGATIVE_QUOTA`、`ERR_ACCEPT_E2E_CANARY_UNCAUGHT` 和/或 `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`；拒绝证明。 |
-| `GATE-PG6-05-04` | 缺少权威登记要求的 `Authority Owner`/`Dependent Owner` 或仲裁方签收、以 `R_prod`/`R_cons` 之外的任意互斥 Owner 替代签收、生产/消费角色重叠、将 `Owner A` 置于 `producer_owners` 或 `consumer_owners` 中、跨不同角色复用同一 `signer_identity` 或公钥（非单射信任根）、`signer_identity` 与 `jcs_bytes` 不一致、提供无效/不可信的 `SignoffRecordV1` 签名，或使用 `ABSTAIN`、未知 Owner 或 `I-25`。 | 触发 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` 和/或 `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`；禁止晋升。 |
+| `GATE-PG6-05-04` | 缺少权威登记要求的 `Authority Owner`/`Dependent Owner`（含必需时的 `Storage/Consistency` 或 `Owner A`）或仲裁方签收、以 `R_prod`/`R_cons` 之外的任意互斥 Owner 替代签收、生产/消费角色重叠、`Owner A ∈ R_prod ∪ R_cons` 时未回避 `governance_arbiter`、将 `governance_arbiter.owner_role` 置于 `producer_owners` 或 `consumer_owners` 中、跨不同角色复用同一 `signer_identity` 或公钥（非单射信任根）、`signer_identity` 与 `jcs_bytes` 不一致、提供无效/不可信的 `SignoffRecordV1` 签名，或使用 `ABSTAIN`、未知 Owner 或 `I-25`。 | 触发 `ERR_ACCEPT_E2E_UNILATERAL_SIGNOFF` 和/或 `ERR_ACCEPT_E2E_INVALID_OWNER_OR_INVARIANT`；禁止晋升。 |
 | `GATE-PG6-05-05` | 签收后修改 commit/tree/blob 或门禁/workflow 摘要、证据过期，或关联项未验证即关闭 `#1212`。 | 触发 `INVALIDATED_ON_DRIFT` 与 `ERR_ACCEPT_E2E_STALE_COMMIT_SHA`；提前关闭触发 `ERR_ACCEPT_E2E_ISSUE_CLOSE_PREMATURE`。 |
 | `GATE-PG6-05-06` | 破坏 EN/zh-CN 对齐、遗漏必需不变量或校准前删除 `[TO_VALIDATE]`。 | 双语/Owner/不变量检查失败；所有未校准阈值必须依 `I-22` 显式登记。 |
 
