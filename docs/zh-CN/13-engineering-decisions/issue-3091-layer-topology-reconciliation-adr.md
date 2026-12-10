@@ -44,7 +44,7 @@ document_metadata:
     zh-CN: null
 ---
 
-- Source: [Canonical specification](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
+- Source: [Normative source specification](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
 - Source revision: b6e4ea3430d90d52f5f4bb24a830c05530aeb90e
 
 # ADR-3091 — 逻辑分层拓扑收敛（`agent-integration` 与 `memory-runtime`）

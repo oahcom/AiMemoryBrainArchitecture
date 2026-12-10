@@ -44,7 +44,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md"
 ---
 
-- Source: [Canonical specification](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
+- Source: [Normative source specification](../../../13-engineering-decisions/issue-3091-layer-topology-reconciliation-adr.md)
 - Source revision: b6e4ea3430d90d52f5f4bb24a830c05530aeb90e
 
 # ADR-3091 — Logical Layer Topology Reconciliation (`agent-integration` and `memory-runtime`)
