@@ -12761,10 +12761,10 @@ claims:
 - work_item_id: AID-2027-457
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: null
+  pull_request: 3820
   owner_work_item: AID-2027-457
   claimed_at: '2026-12-10T10:05:25Z'
-  updated_at: '2026-12-10T10:05:25Z'
+  updated_at: '2026-12-10T12:42:07Z'
   head_sha: null
   merge_commit_sha: null
   reservation:
@@ -12846,10 +12846,10 @@ claims:
 - work_item_id: AID-2027-464
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: null
+  pull_request: 3813
   owner_work_item: AID-2027-464
   claimed_at: '2026-12-10T10:12:33Z'
-  updated_at: '2026-12-10T10:12:33Z'
+  updated_at: '2026-12-10T12:42:07Z'
   head_sha: null
   merge_commit_sha: null
   reservation:
