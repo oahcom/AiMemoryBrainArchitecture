@@ -1,0 +1,95 @@
+work_item_id: AID-2027-172
+title: "SR16-05 memory lifecycle state & data-flows sync/tombstone addenda (#3377)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Draft/Candidate normative design addenda and falsifiable acceptance gates for Issue #3377 (SR16-05); zero Rust/CI changes and no human Owner risk assessment recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of Issue #3377 pure-architecture specifications and AID-2027-172 provenance bundle."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "3f63f546a4313f268290abcd1398d328d57a6cdd"
+pull_request: 3464
+scope:
+  objective: "Deliver zero-collision Pure-Arch Draft/Candidate addenda for SR16-05 (#3377) closing MLM-ADD-01..03, DF-ADD-01..04, and MLM-DF-G01..03."
+  in_scope:
+    - "01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md"
+    - "docs/en/01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md"
+    - "docs/zh-CN/01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md"
+    - "03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md"
+    - "docs/en/03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md"
+    - "docs/zh-CN/03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md"
+    - "14-ai-development/work-items/AID-2027-172/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-172/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-172/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, memory-lifecycle-manager.md, data-flows.md, or 14-ai-development/work-items/INDEX.md; introducing invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "1:1:1 heading tree and RFC 2119 verb parity across root/EN/ZH mirrors covering MLM-DF-G01..03; AID-2027-172 bound to PR #3464; all local governance and session-evidence validators EXIT=0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-172/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-172/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-172/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md"
+    relationship: design
+    blob_sha: "efdebd6b3adfa92c9abfaa0f47e10085aeeb47e2"
+  - path: "docs/en/01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md"
+    relationship: design
+  - path: "docs/zh-CN/01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md"
+    relationship: design
+  - path: "03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md"
+    relationship: design
+    blob_sha: "39196de2b43452d3474e306aa17a16b6e6c86a9b"
+  - path: "docs/en/03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-172/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-172/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-172/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed."
+  files_changed: []
+  tests:
+    - "Local bilingual-docs and session-evidence validators."
+session_evidence:
+  - role: "Worker session for Issue #3377 (SR16-05) architecture specification authoring and AID-2027-172 provenance registration."
+    issue_refs:
+      - "#1867"
+    implementing_ai_session: "3c6d8e2f-1a4b-4f90-8d2e-6b7c8a9f0e12"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-172/prompt-v1.md"
+    executed_prompt_sha256: "ca5326a3910836cce780cb8a65e053db64a3180cbddb2747a0379fef70f54f71"
+    executed_prompt_bytes: 744
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-172/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-172/prompt-v1.md"
+prompt_sha256: "ca5326a3910836cce780cb8a65e053db64a3180cbddb2747a0379fef70f54f71"
+prompt_bytes: 744
+prompt_file_blob_sha: "82eb3a08e7cc1b35bd43d4a61a04587c313d7a10"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "3c6d8e2f-1a4b-4f90-8d2e-6b7c8a9f0e12"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-172/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-172/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews, remote CI completion, and Owner approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
