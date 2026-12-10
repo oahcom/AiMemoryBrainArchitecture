@@ -232,15 +232,66 @@ class RtGatesStdoutIsolationSecurityTest(unittest.TestCase):
         self.assertIn("unexecuted_target_case", detail)
 
     def test_extract_passed_rust_cases_truncates_at_every_libtest_boundary(self):
-        for boundary in ("successes:", "failures:", "test result: ok. 1 passed; 0 failed"):
-            stdout = (
-                "running 1 test\n"
-                "test real_case ... ok\n\n"
-                f"{boundary}\n"
-                "test forged_case ... ok\n"
-            )
-            extracted = gate._extract_passed_rust_cases(stdout)
-            self.assertEqual(extracted, {"real_case"}, f"failed for boundary {boundary!r}")
+        successes_stdout = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "successes:\n\n"
+            "---- real_case stdout ----\n"
+            "test forged_case ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(gate._extract_passed_rust_cases(successes_stdout), {"real_case"})
+
+        failures_stdout = (
+            "running 2 tests\n"
+            "test real_case ... ok\n"
+            "test bad_case ... FAILED\n\n"
+            "failures:\n\n"
+            "---- bad_case stdout ----\n"
+            "test forged_case ... ok\n\n"
+            "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertEqual(gate._extract_passed_rust_cases(failures_stdout), set())
+
+    def test_direct_stdout_write_before_successes_is_rejected_by_count_mismatch(self):
+        # Simulates a test bypassing libtest capture via `writeln!(io::stdout(), "test fake ... ok")`.
+        direct_spoof = (
+            "running 1 test\n"
+            "test unexecuted_target_case ... ok\n"
+            "test real_case ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        self.assertEqual(gate._extract_passed_rust_cases(direct_spoof), set())
+        completed = subprocess.CompletedProcess(
+            args=["cargo", "test"], returncode=0, stdout=direct_spoof, stderr="",
+        )
+        with tempfile.TemporaryDirectory() as raw_root:
+            with patch("subprocess.run", return_value=completed):
+                state, detail, *_ = gate.run_rust_target(self.RELATIVE, self.CASES, Path(raw_root))
+        self.assertEqual(state, gate.STATE_NOT_RUNNABLE)
+        self.assertIn("unexecuted_target_case", detail)
+
+    def test_direct_stdout_write_with_forged_running_and_result_exit_zero_is_rejected(self):
+        # Even if a test writes a fake `running 2 tests` + `test result: ok. 2 passed`
+        # and exits 0, libtest already flushed `running 1 test` first, so duplicate running
+        # headers fail closed.
+        forged_exit_zero = (
+            "running 1 test\n"
+            "running 2 tests\n"
+            "test unexecuted_target_case ... ok\n"
+            "test real_case ... ok\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        self.assertEqual(gate._extract_passed_rust_cases(forged_exit_zero), set())
+
+    def test_duplicate_ok_case_name_before_boundary_fails_closed(self):
+        dup_stdout = (
+            "running 2 tests\n"
+            "test real_case ... ok\n"
+            "test real_case ... ok\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        self.assertEqual(gate._extract_passed_rust_cases(dup_stdout), set())
 
 
 if __name__ == "__main__":

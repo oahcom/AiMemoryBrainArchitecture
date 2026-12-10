@@ -228,15 +228,55 @@ LIBTEST_SECTION_BOUNDARY_PATTERN = re.compile(
     r"^(?:successes:|failures:|test result:)"
 )
 
+LIBTEST_RUNNING_COUNT_PATTERN = re.compile(
+    r"^running[ \t]+(\d+)[ \t]+tests?[ \t]*$"
+)
+
+LIBTEST_OK_RESULT_COUNT_PATTERN = re.compile(
+    r"^test result:[ \t]+ok\.[ \t]+(\d+)[ \t]+passed;[ \t]+0[ \t]+failed;"
+    r"[ \t]+(\d+)[ \t]+ignored(?:;[ \t]+(\d+)[ \t]+measured)?\b"
+)
+
 
 def _extract_passed_rust_cases(stdout: str) -> set[str]:
-    """Extract passed case names only before libtest's captured stdout sections."""
+    """Extract passed case names only when libtest header, summary, and footer agree."""
+    lines = (stdout or "").splitlines()
     summary_lines: list[str] = []
-    for line in (stdout or "").splitlines():
+    for line in lines:
         if LIBTEST_SECTION_BOUNDARY_PATTERN.match(line):
             break
         summary_lines.append(line)
-    return set(PASSED_CASE_PATTERN.findall("\n".join(summary_lines)))
+
+    running_hits = [
+        (idx, int(m.group(1)))
+        for idx, line in enumerate(summary_lines)
+        if (m := LIBTEST_RUNNING_COUNT_PATTERN.match(line))
+    ]
+    if len(running_hits) != 1:
+        return set()
+    running_idx, expected_running = running_hits[0]
+
+    matched_cases = PASSED_CASE_PATTERN.findall(
+        "\n".join(summary_lines[running_idx + 1:])
+    )
+    unique_cases = set(matched_cases)
+    if len(unique_cases) != len(matched_cases) or len(unique_cases) > expected_running:
+        return set()
+
+    non_empty = [line for line in lines if line.strip()]
+    if not non_empty:
+        return set()
+    footer = LIBTEST_OK_RESULT_COUNT_PATTERN.match(non_empty[-1])
+    if not footer:
+        return set()
+    passed_count = int(footer.group(1))
+    ignored_count = int(footer.group(2))
+    measured_count = int(footer.group(3) or 0)
+    if passed_count != len(unique_cases):
+        return set()
+    if passed_count + ignored_count + measured_count != expected_running:
+        return set()
+    return unique_cases
 
 SCANNED_SUFFIXES = frozenset({".rs", ".py"})
 
