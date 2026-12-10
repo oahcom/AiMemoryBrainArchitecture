@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Cross-domain trust-root barrier envelope, Zanzibar fence_epoch_vector dominance, shared descriptor purge (CVE-2026-35172), and 8-state forward-only saga compensation"
     canonical_scope_id: "security-governance/multi-policy-domain-forget-atomicity-saga"
     canonical_scope_keywords:

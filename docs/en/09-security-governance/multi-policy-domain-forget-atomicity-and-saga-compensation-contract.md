@@ -52,7 +52,7 @@ document_metadata:
 
 - Source: [Canonical root contract](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
 - Source: [09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
-- Source revision: 65cd26b16c12b55d11fb98a2a9fe9db64cc31f5c
+- Source revision: 16fd79a212c997238f3b1a724b85949332fb70b3
 - Chinese counterpart: [多 PolicyDomain 遗忘信任根签名与前滚无复活 Saga 补偿安全契约](../../zh-CN/09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3581` / `SEC19-01`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
