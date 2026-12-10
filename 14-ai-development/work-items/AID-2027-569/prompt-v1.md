@@ -1,0 +1,6 @@
+Prepare oahcom/AiMemoryBrainArchitecture PR #3718 (Issue #3492, CM16-03 Recompile Child-Work Identity, Receipt Retention & Outcome Disposition Contract) on release/2026-12-10 for independent cold-start review:
+
+1. Claim independent 1-to-1 Work Item ID AID-2027-569 via scripts/ci/claim_work_item.py bound to PR #3718 and Issue #3492.
+2. Verify GOV-DOC-002 frontmatter, bilingual parity, and mirror Source revision blob pins on 04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md, docs/en/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md, and docs/zh-CN/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md with 0 new violations.
+3. Add only the 3-file Work Item bundle (14-ai-development/work-items/AID-2027-569/manifest.yaml, 14-ai-development/work-items/AID-2027-569/prompt-v1.md, 14-ai-development/work-items/AID-2027-569/session-evidence.md) explicitly declaring all changed documentation paths.
+4. Never modify main, crates/**, 14-ai-development/work-items/INDEX.md, or unrelated files. Run all local manifest, documentation-link, session-identity, placeholder, bilingual, and repository-hygiene gates before pushing.
