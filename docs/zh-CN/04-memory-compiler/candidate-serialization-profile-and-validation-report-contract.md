@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md](../../../04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md)
-- 源版本：eba7b11675089db7455e455f806694ea616ccfd7
+- 源版本：c18a3714a3d1ba84eeae71fd18ed136ef6c03b31
 
 # 候选记忆序列化 Profile（JCS/Unicode）与 16 类零回显脱敏 ValidationReport 契约（CM15-04）
 
