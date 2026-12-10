@@ -382,7 +382,7 @@ For Phase 1, unauthorized and non-existent single-item queries MUST return the s
 |---|---|
 | Policy DSL | No policy DSL or grammar is frozen; use fixed typed contracts and deterministic error codes. |
 | Distributed multi-domain consensus | No distributed consensus is introduced; Phase 1 remains Local-first with single-node monotonic `PermissionEpoch` and local control high-water marks. |
-| ID algorithm, wire format, or SQLite DDL | `OpaqueId`, projection identifiers and nonce remain algorithm-agnostic logical contracts; no wire encoding or DDL is frozen. |
+| ID algorithm, wire format, or physical storage schema | `OpaqueId`, projection identifiers and nonce remain algorithm-agnostic logical contracts; no wire encoding or physical storage schema is frozen. |
 | Physical Forget semantics | Logical `ForgetFence` remains under Owner D; physical erasure and witness requirements remain under existing Owner I contracts. |
 
 

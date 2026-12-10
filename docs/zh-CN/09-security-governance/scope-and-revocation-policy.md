@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：16b4385e58694a63c294749f51c54139bd84d5cd
+- 源版本：a308219c6b50afd0bb228882564e844d0dc3595b
 - ActorRef / ScopeRef 强类型及引用语义以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
 - **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限与撤销处理均为必需门禁。
@@ -378,7 +378,7 @@ Phase 1 中，单对象未授权查询与对象不存在查询必须返回相同
 |---|---|
 | Policy DSL | 不冻结 Policy DSL 或语法；使用固定类型契约与确定性错误码。 |
 | 分布式多域共识 | 不引入分布式共识；Phase 1 保持 Local-first，使用单节点单调递增的 `PermissionEpoch` 与本地控制高水位。 |
-| ID 算法、Wire Format 或 SQLite DDL | `OpaqueId`、投影标识和 Nonce 保持算法无关的逻辑契约；不冻结 Wire Encoding 或 DDL。 |
+| ID 算法、Wire Format 或物理存储模式 | `OpaqueId`、投影标识和 Nonce 保持算法无关的逻辑契约；不冻结 Wire Encoding 或物理存储模式。 |
 | 物理 Forget 语义 | 逻辑 `ForgetFence` 仍由 Owner D 负责；物理擦除与见证要求仍由 Owner I 既有契约负责。 |
 
 
@@ -502,56 +502,56 @@ Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audien
 
 
 <a id="partial-scope-projection-and-anti-leakage"></a>
-#### 15.1 Partial-scope projection and anti-leakage
+#### 15.1 部分 Scope 投影与防侧漏（规范性安全条款）
 
-This subsection is the sole normative authority for partial-scope reads and collection projection under Issue #3123. It incorporates Owner-selected #1128 Option B (convergence path 3) and records the #1191 Option C dependency boundary. The standalone addendum is superseded; historical traceability and negative vectors remain recorded under Issue #3123.
+本小节是 Issue #3123 下部分 Scope 读取与集合投影的唯一规范性权威源。它纳入 Owner 选择的 #1128 Option B（收敛路径 3），并记录 #1191 Option C 的依赖边界。独立 addendum 已被取代；历史追溯说明与负向测试向量由 Issue #3123 记录。
 
-**Negative Fail-Closed Verification Vectors**
+**负向 Fail-closed 验证向量**
 
-| Vector | Required Phase 1 result |
+| 验证向量 | Phase 1 必须满足的结果 |
 |---|---|
-| Unauthorized vs. non-existent entity lookup | Return identical `NOT_FOUND_OR_DENIED` codes and identical canonical response-body structure. |
-| Mixed-scope collection query | Zero unauthorized count, cursor, or ranking leakage. |
-| Unverifiable projection context | Fail closed with `SCOPE_DENIED`; do not widen to Tenant or Global Scope. |
-| Strict mode (`allow_partial_projection = false`) with vs. without hidden members | Decision depends strictly on Owner-I full-subtree Scope authorization, never on hidden-member presence; the same caller without full-subtree authorization receives identical `SCOPE_DENIED` whether hidden items exist or not. |
+| 未授权与不存在的 Entity 查询 | 返回完全相同的 `NOT_FOUND_OR_DENIED` 错误码与完全相同的规范响应体结构。 |
+| 混合 Scope 集合查询 | 零未授权计数、游标或排名泄漏。 |
+| 投影上下文无法验证 | 以 `SCOPE_DENIED` Fail-closed；不得扩大至 Tenant 或 Global Scope。 |
+| 严格模式（`allow_partial_projection = false`）存在与不存在隐藏成员的对照 | 判定严格取决于 Owner-I 完整子树 Scope 授权，绝不取决于隐藏成员是否存在；同一调用方若未获完整子树授权，无论隐藏项目是否存在，均收到完全相同的 `SCOPE_DENIED`。 |
 
-**Single-item anti-leakage.** When a caller queries a single target item (Memory, MemoryVersion, Claim, Entity, Relation, or provenance artifact) by identifier, the boundary MUST apply this decision table before disclosing any target metadata:
+**单对象防侧漏。** 当调用方按标识符查询单个目标对象（Memory、MemoryVersion、Claim、Entity、Relation 或 Provenance 工件）时，边界必须（MUST）在披露任何目标元数据前应用以下决策表：
 
-| Target state | Caller authorization | Required error code | Canonical response body shape |
+| 目标状态 | 调用方授权状态 | 必须返回的错误码 | 规范响应体结构 |
 |---|---|---|---|
-| Target exists | Authorized for target and every disclosed field | `OK` | Authorized payload (canonical for full-scope access; explicitly non-canonical projection for partial-scope access) |
-| Target exists | Unauthorized, scope-denied, revoked, or hidden | `NOT_FOUND_OR_DENIED` | Canonical error envelope with zero resource metadata and zero owner, scope, or existence hints |
-| Target does not exist | Not applicable | `NOT_FOUND_OR_DENIED` | Byte-structurally identical canonical error envelope to the unauthorized case |
-| Target state or projection context cannot be verified | Unverifiable or uncertain high-water mark | `SCOPE_DENIED` | Fail-closed denial; MUST NOT widen to tenant or global scope |
+| 目标存在 | 已获授权访问目标及所有披露字段 | `OK` | 已授权负载（完整 Scope 访问时为规范对象；部分 Scope 访问时为显式非规范投影） |
+| 目标存在 | 未授权、Scope 拒绝、已撤销或被隐藏 | `NOT_FOUND_OR_DENIED` | 规范错误信封；零资源元数据，零 Owner、Scope 或存在性提示 |
+| 目标不存在 | 不适用 | `NOT_FOUND_OR_DENIED` | 与未授权情形逐字节结构完全相同的规范错误信封 |
+| 目标状态或投影上下文无法验证 | 无法验证或高水位不确定 | `SCOPE_DENIED` | Fail-closed 拒绝；不得（MUST NOT）扩大至 Tenant 或 Global Scope |
 
-For Phase 1, unauthorized and non-existent single-item queries MUST return the same error code and identical canonical response-body structure. Constant-time execution and timing-side-channel resistance are explicitly out of scope.
+在 Phase 1 中，未授权与不存在的单对象查询必须（MUST）返回相同错误码与完全相同的规范响应体结构。常数时间执行与时序侧信道防护明确不在本阶段范围内。
 
-**Mixed-permission collection projection.** For a collection, search, retrieval, change feed, or Context assembly spanning a parent Scope with authorized and unauthorized child Scopes or Claims, the boundary MUST apply the following rules before serialization:
+**混合权限集合投影。** 对于跨越同时包含已授权与未授权子 Scope 或 Claim 的父 Scope 的集合、搜索、检索、变更馈送或 Context 组装，边界必须（MUST）在序列化前应用以下规则：
 
-| Query mode | Required handling before serialization | Metadata, counts, cursors and digests | Verdict |
+| 查询模式 | 序列化前必须执行的处理 | 元数据、计数、游标与摘要 | 裁决 |
 |---|---|---|---|
-| Default Phase 1 mode (scrubbed partial projection) | Compute the Owner-I-authorized visible ClaimRevision subset before constructing aggregate references, summaries, counts, or cursors. Silently exclude unauthorized child Scopes and hidden Claims. | Scrub `total_count`, `returned_count`, `has_more`, `next_cursor`, `truncated`, `entity_refs`, `relation_refs`, `source_refs`, `provenance_refs`, summaries, and `content_digest` so every field reflects only the authorized subset. Cursors MUST NOT encode offsets, sequence IDs, or gaps that reveal hidden items. | `OK`; mark the result explicitly non-canonical whenever any member was filtered. |
-| Strict mode (`allow_partial_projection = false`) | Require Owner-I policy-layer proof of full-subtree authorization over the entire requested parent-Scope policy boundary, independent of stored hidden-member presence; if full-subtree authorization cannot be proven, fail closed unconditionally regardless of whether any unauthorized child Scope or hidden Claim currently exists. | Emit zero partial items and zero existence hints; return identical `SCOPE_DENIED` whether hidden members exist or not. | `SCOPE_DENIED` (when full-subtree authorization is absent) / `OK` (canonical full-scope result only when full-subtree authorization is proven) |
-| Unverifiable context (missing/ambiguous `ScopeSet`, uncertain high-water mark, or unprovable Claim-to-target binding) | Abort before serialization. | Suppress the reference or abort the query; inability to prove authorization is denial. | `SCOPE_DENIED` |
+| Phase 1 默认模式（清洗后的部分投影） | 在构造聚合引用、摘要、计数或游标前，计算 Owner-I 授权可见的 ClaimRevision 子集；静默排除未授权子 Scope 与隐藏 Claim。 | 清洗 `total_count`、`returned_count`、`has_more`、`next_cursor`、`truncated`、`entity_refs`、`relation_refs`、`source_refs`、`provenance_refs`、摘要及 `content_digest`，使每个字段仅反映已授权子集。游标不得（MUST NOT）编码偏移量、序列 ID 或可揭示隐藏项目的间隙。 | `OK`；只要过滤了任何成员，就必须显式标记为非规范投影。 |
+| 严格模式（`allow_partial_projection = false`） | 要求 Owner-I 策略层提供整个请求父 Scope 策略边界上的完整子树授权证明，独立于已存储隐藏成员是否存在；若无法证明完整子树授权，无论当前是否存在未授权子 Scope 或隐藏 Claim，均必须无条件 fail-closed。 | 输出零部分对象与零存在性提示；无论隐藏成员是否存在，均返回完全相同的 `SCOPE_DENIED`。 | `SCOPE_DENIED`（缺失完整子树授权时）/ `OK`（仅在证明完整子树授权时返回规范完整范围结果） |
+| 不可验证上下文（缺失/歧义 `ScopeSet`、高水位不确定或 Claim-to-target 绑定无法证明） | 在序列化前中止。 | 抑制引用或中止查询；无法证明授权即为拒绝。 | `SCOPE_DENIED` |
 
-**Strict-mode Owner-I full-subtree proof.** For `allow_partial_projection = false`, Owner I MUST determine full-subtree coverage solely from authoritative Owner-I Scope DAG topology and policy/revocation metadata; it MUST NOT read, probe, enumerate, or infer whether hidden resource members currently exist. The proof MUST cover the requested parent Scope boundary itself and every descendant Scope node reachable from it in the DAG. For a multi-parent DAG, every applicable parent path MUST resolve explicitly to `Allow`; an explicit `Deny`, missing `Allow`, revocation, or unresolved multi-parent ambiguity at any reachable node or path MUST unconditionally return `SCOPE_DENIED`. Each decision MUST atomically bind `scope_registry_revision`, `policy_revision`, and `PermissionEpoch` from one verifiable snapshot; any revision/epoch drift or unverifiable snapshot MUST fail closed with `SCOPE_DENIED`. The auditable Owner-I policy decision record MUST include the requested parent Scope boundary, the boolean `full_subtree_coverage_proven`, `scope_registry_revision`, `policy_revision`, and `permission_epoch`; it MUST NOT include hidden child-resource identifiers or existence counts.
+**严格模式下的 Owner-I 完整子树证明。** 对于 `allow_partial_projection = false`，Owner I 必须（MUST）仅依据权威 Owner-I Scope DAG 拓扑及策略/撤销元数据判定完整子树覆盖；不得（MUST NOT）读取、探测、枚举或推断隐藏资源成员当前是否存在。证明必须（MUST）覆盖请求父 Scope 边界本身及 DAG 中从该边界可达的每个后代 Scope 节点。对于多父 DAG，每条适用父路径均必须（MUST）显式解析为 `Allow`；任一可达节点或路径上的显式 `Deny`、缺失 `Allow`、撤销或未决多父歧义，均必须（MUST）无条件返回 `SCOPE_DENIED`。每次判定必须（MUST）从同一可验证快照原子绑定 `scope_registry_revision`、`policy_revision` 与 `PermissionEpoch`；任何版本/Epoch 漂移或不可验证快照均必须（MUST）以 `SCOPE_DENIED` fail-closed。可审计的 Owner-I 策略决策记录必须（MUST）包含请求父 Scope 边界、布尔值 `full_subtree_coverage_proven`、`scope_registry_revision`、`policy_revision` 与 `permission_epoch`；不得（MUST NOT）包含隐藏子资源标识符或存在性计数。
 
-**Non-canonical MemoryVersion projection and #1191 dependency.**
+**非规范 MemoryVersion 投影与 #1191 依赖。**
 
-- **Option B (convergence path 3):** When a reader is authorized for only a proper subset of Claims in a `MemoryVersion`, return an explicitly non-canonical, Scope-specific projection with `is_canonical: false`, an independent `projection_id` bound to `(authorized_scope_set, permission_epoch, visible_claim_revision_refs)`, and a recomputed `projection_digest` calculated strictly over the filtered visible membership and its derived projections.
-- **Canonical immutability:** The canonical `MemoryVersion` remains immutable. Its canonical `memory_version_id` (when it could act as a canonical-digest oracle) and full canonical `content_digest` MUST NOT be copied into the projection, used as its `projection_digest`, or disclosed to a partial-scope reader.
-- **#1191 Option C dependency:** `claim_revision_refs` is authoritative membership; `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` are deterministic derived projections. Derive aggregate references only from the Owner-I-authorized visible ClaimRevision subset; never copy them from canonical arrays. This records the dependency and does not claim #1191 implementation or closure.
-- **Independent target authorization:** A visible ClaimRevision does not authorize its referenced targets. Every emitted Entity, Relation, Source, or Provenance reference MUST have both a verifiable binding to an Owner-I-authorized visible ClaimRevision and independent Owner I authorization for the target. If either check fails, suppress the reference without target identity or metadata leakage. If binding or target authorization is unverifiable (including uncertain high-water mark or unverifiable provenance), fail closed with `SCOPE_DENIED`.
-- **Selector is not authorization:** A caller-supplied `ScopeSet` is only a projection selector. Intersect it with and validate it against an Owner I authorization result at the disclosure boundary. It MUST NEVER widen access.
+- **Option B（收敛路径 3）：** 当读取方仅获授权访问某个 `MemoryVersion` 中 Claim 的真子集时，返回显式非规范、按 Scope 隔离的投影，包含 `is_canonical: false`、绑定到 `(authorized_scope_set, permission_epoch, visible_claim_revision_refs)` 的独立 `projection_id`，以及严格基于过滤后可见成员及其派生投影重新计算的 `projection_digest`。
+- **规范不可变性：** 规范 `MemoryVersion` 保持不可变。其规范 `memory_version_id`（可能充当规范摘要探针时）与完整规范 `content_digest` 不得（MUST NOT）复制到投影中、用作 `projection_digest`，或披露给部分 Scope 读取方。
+- **#1191 Option C 依赖：** `claim_revision_refs` 为权威成员关系；`entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` 为确定性派生投影。仅从 Owner-I 授权可见的 ClaimRevision 子集派生聚合引用；绝不得从规范数组复制。本条仅记录依赖关系，不宣称 #1191 已实现或关闭。
+- **独立目标授权：** 可见的 ClaimRevision 并不授权其引用的目标。每个输出的 Entity、Relation、Source 或 Provenance 引用均必须（MUST）同时具备与 Owner-I 授权可见 ClaimRevision 的可验证绑定，以及 Owner I 对目标本身的独立授权。任一检查失败时，抑制该引用且不得泄漏目标身份或元数据。若绑定或目标授权不可验证（含高水位不确定或 Provenance 不可验证），以 `SCOPE_DENIED` fail-closed。
+- **选择器不是授权：** 调用方提供的 `ScopeSet` 仅作为投影选择器。在披露边界将其与 Owner I 授权结果求交并校验。它绝不得（MUST NEVER）扩大访问权限。
 
-**Phase 1 domain-model freeze boundary.** This contract MUST NOT introduce or imply any of the following:
+**Phase 1 领域模型冻结边界。** 本契约不得（MUST NOT）引入或暗示以下任何内容：
 
-| Phase 1 freeze non-goal | Required boundary |
+| Phase 1 冻结非目标 | 必须遵守的边界 |
 |---|---|
-| Policy DSL | No policy DSL or grammar is frozen; use fixed typed contracts and deterministic error codes. |
-| Distributed multi-domain consensus | No distributed consensus is introduced; Phase 1 remains Local-first with single-node monotonic `PermissionEpoch` and local control high-water marks. |
-| ID algorithm, wire format, or SQLite DDL | `OpaqueId`, projection identifiers and nonce remain algorithm-agnostic logical contracts; no wire encoding or DDL is frozen. |
-| Physical Forget semantics | Logical `ForgetFence` remains under Owner D; physical erasure and witness requirements remain under existing Owner I contracts. |
+| Policy DSL | 不冻结 Policy DSL 或语法；使用固定类型契约与确定性错误码。 |
+| 分布式多域共识 | 不引入分布式共识；Phase 1 保持 Local-first，使用单节点单调递增的 `PermissionEpoch` 与本地控制高水位。 |
+| ID 算法、Wire Format 或物理存储模式 | `OpaqueId`、投影标识和 Nonce 保持算法无关的逻辑契约；不冻结 Wire Encoding 或物理存储模式。 |
+| 物理 Forget 语义 | 逻辑 `ForgetFence` 仍由 Owner D 负责；物理擦除与见证要求仍由 Owner I 既有契约负责。 |
 
 
 <a id="credential-freshness-key-rollover-anti-replay"></a>

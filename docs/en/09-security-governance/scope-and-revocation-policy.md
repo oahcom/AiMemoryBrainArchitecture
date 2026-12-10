@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner: Session I
 - Source: [Normative source specification](../../../09-security-governance/scope-and-revocation-policy.md)
-- Source revision: 16b4385e58694a63c294749f51c54139bd84d5cd
+- Source revision: a308219c6b50afd0bb228882564e844d0dc3595b
 - Status: **DECIDED (Phase 1):** Revocation semantics, monotonic `PermissionEpoch` advancement and propagation, boundary-specific reauthorization matrix, and prohibition of silent reinstatement. External recipient proof and end-to-end enforcement evidence remain **OPEN**; these evidence gaps do not change or downgrade the DECIDED Phase 1 semantics.
 - Related: INT-P0-02, INT-P1-03, INT-X-03, INT-X-04.
 
@@ -380,7 +380,7 @@ For Phase 1, unauthorized and non-existent single-item queries MUST return the s
 |---|---|
 | Policy DSL | No policy DSL or grammar is frozen; use fixed typed contracts and deterministic error codes. |
 | Distributed multi-domain consensus | No distributed consensus is introduced; Phase 1 remains Local-first with single-node monotonic `PermissionEpoch` and local control high-water marks. |
-| ID algorithm, wire format, or SQLite DDL | `OpaqueId`, projection identifiers and nonce remain algorithm-agnostic logical contracts; no wire encoding or DDL is frozen. |
+| ID algorithm, wire format, or physical storage schema | `OpaqueId`, projection identifiers and nonce remain algorithm-agnostic logical contracts; no wire encoding or physical storage schema is frozen. |
 | Physical Forget semantics | Logical `ForgetFence` remains under Owner D; physical erasure and witness requirements remain under existing Owner I contracts. |
 
 
