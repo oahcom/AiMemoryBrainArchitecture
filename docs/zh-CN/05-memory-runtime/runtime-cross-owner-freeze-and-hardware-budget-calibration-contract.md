@@ -35,11 +35,11 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md](../../../05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md)
-- Source revision: 14020ac12747a1c0c44ff0188d0ec14b1eeee3e1
+- 源版本：ea5bfe5bba5bba41536557a43d04073b22edf2ac
 
 ## 1. 范围与规范性权威
 
-本规范契约用于闭环 `SR21-03`（`I-13`、`I-20`、`I-22`、`I-23`、`I-24`），通过机器可校验的硬件/语料基准清单、强类型 `F <-> D/E/G/I` 跨 Owner 边界矩阵与 5-Owner 同 SHA 冻结协议，以及 `MR-OPEN-01..05` 1-to-1 退出判据，闭合 `MO-3`、`MO-5` 与 `MR-OPEN-01..05`。计划在 Stage-2 回链的锚点：`05-memory-runtime/runtime-overview.md`（L62、L129、L267-275、L321、L323）与 `05-memory-runtime/README.md`（L114-118）。
+本规范契约用于闭环 `SR21-03`（`I-13`、`I-20`、`I-22`、`I-23`、`I-24`），通过机器可校验的硬件/语料基准清单、强类型 `F <-> D/E/G/I` 跨 Owner 边界矩阵与 5-Owner 同 SHA 冻结协议，以及 `MR-OPEN-01..05` 1-to-1 退出判据，闭合 `MO-3`、`MO-5` 与 `MR-OPEN-01..05`。计划在 Stage-2 回链的锚点：`05-memory-runtime/runtime-overview.md`（运行时冻结与硬件预算章节）与 `05-memory-runtime/README.md`（索引锚点）。
 
 ## 2. `DeclaredHardwareAndCorpusBenchmarkProfile`（闭合 `MO-3`，守 `I-22`）
 

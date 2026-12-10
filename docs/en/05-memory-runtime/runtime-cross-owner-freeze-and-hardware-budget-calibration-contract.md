@@ -35,11 +35,11 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md](../../../05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md)
-- Source revision: 14020ac12747a1c0c44ff0188d0ec14b1eeee3e1
+- Source revision: ea5bfe5bba5bba41536557a43d04073b22edf2ac
 
 ## 1. Scope and Normative Authority
 
-This normative contract resolves `SR21-03` (`I-13`, `I-20`, `I-22`, `I-23`, `I-24`) by closing `MO-3`, `MO-5`, and `MR-OPEN-01..05` via a machine-verifiable hardware/corpus benchmark profile, a typed `F <-> D/E/G/I` cross-owner boundary matrix with 5-Owner atomic SHA freeze, and 1-to-1 `MR-OPEN` exit criteria. Planned Stage-2 back-link anchors: `05-memory-runtime/runtime-overview.md` (L62, L129, L267-275, L321, L323) and `05-memory-runtime/README.md` (L114-118).
+This normative contract resolves `SR21-03` (`I-13`, `I-20`, `I-22`, `I-23`, `I-24`) by closing `MO-3`, `MO-5`, and `MR-OPEN-01..05` via a machine-verifiable hardware/corpus benchmark profile, a typed `F <-> D/E/G/I` cross-owner boundary matrix with 5-Owner atomic SHA freeze, and 1-to-1 `MR-OPEN` exit criteria. Planned Stage-2 back-link anchors: `05-memory-runtime/runtime-overview.md` (runtime freeze & hardware budget sections) and `05-memory-runtime/README.md` (index anchor).
 
 ## 2. `DeclaredHardwareAndCorpusBenchmarkProfile` (`MO-3`, `I-22`)
 
