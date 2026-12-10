@@ -53,7 +53,7 @@ document_metadata:
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Work item: `AID-2027-110`
 - Target branch: `release/2026-12-10`
-- Base commit: `51bf4cfde34846cd09bcb1e5e3e5f18d9391f827`
+- Base commit: `e479371c0e43739b67888350b859726e9da7cef6`
 - Worker branch: `docs/issue-3229-phase1-stateless-auth-ruling`
 - Related declared AI-assisted issue: `#3229`
 - Split context: Extracted as a minimal single-root-cause PR-A from wide PR `#3243` (`#3229` only; excludes `#3220` and `#3149`).
@@ -78,7 +78,7 @@ implementing_ai_session: 3f7c9e24-8a1b-4d6e-9c52-7b41e8a03f19
 ## AI-visible output
 
 - Delivered 1 focused root architecture contract (`09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`) plus its `docs/en/` and `docs/zh-CN/` bilingual mirrors and 3 work-item records under `14-ai-development/work-items/AID-2027-110/`.
-- Verified live line anchors against `origin/release/2026-12-10` (`51bf4cfde34846cd09bcb1e5e3e5f18d9391f827`) after PR `#3237` merged, removed dangling references to unmerged PR `#3243` sibling contracts, and passed local bilingual, GOV-DOC-002, source-pointer, link-integrity, pure-arch, work-item registry/schema, and session-identity checks.
+- Verified live line anchors against `origin/release/2026-12-10` (`e479371c0e43739b67888350b859726e9da7cef6`) after PR `#3237` merged, removed dangling references to unmerged PR `#3243` sibling contracts, preserved canonical pre-commit/pre-disclosure final authorization recheck and atomic first-use anti-replay semantics, and passed local bilingual, GOV-DOC-002, source-pointer, link-integrity, pure-arch, work-item registry/schema, and session-identity checks.
 
 ## Authored outputs
 

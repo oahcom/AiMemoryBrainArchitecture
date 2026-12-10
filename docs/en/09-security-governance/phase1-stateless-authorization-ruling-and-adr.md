@@ -54,7 +54,7 @@ This record isolates and resolves the Phase 1 authorization conflict tracked by 
 
 ## 2. ADR — the single Phase 1 ruling
 
-**Ruling (candidate): Phase 1 is strictly stateless per request.** Each protected operation independently validates current issuer trust, principal, tenant, audience, action, scope, policy availability, D Fence freshness, and I `PermissionEpoch`. The per-request state machine is `UNBOUND -> VALIDATED | REJECTED`. A `VALIDATED` decision applies strictly to the current request and MUST NOT be reused as an authorization credential for any subsequent request.
+**Ruling (candidate): Phase 1 is strictly stateless per request.** Each protected operation independently validates current issuer trust, principal, tenant, audience, action, scope, expiry window, atomic first-use nonce/request-ID anti-replay state, policy availability, D Fence freshness, and I `PermissionEpoch`. The per-request state machine is `UNBOUND -> VALIDATED | REJECTED` with a mandatory final authorization recheck immediately before protected commit or disclosure linearization (`VALIDATED -> REJECTED` on revocation or `PermissionEpoch` advance, with zero commit or disclosure). A `VALIDATED` decision applies strictly to the current request and MUST NOT be reused as an authorization credential for any subsequent request.
 
 This ruling enforces the `Phase 1 Stateless Authorization Gate (DECIDED)` in `09-security-governance/scope-and-revocation-policy.md` (§14, line 291) and aligns with the domain-boundary delegation in `02-domain-model/scope-and-permission-model.md` (§11, line 214; §16, line 271 — following the merge of PR #3237 from the historical `#3229` baseline anchors `:218, 280`). It prohibits reusing a prior allow decision, signed decision lease, offline bounded-stale authorization result, stale replica, or locally inferred authorization state.
 
@@ -70,7 +70,7 @@ Phase 1 MUST NOT silently cache an authorization result across requests. Phase 1
 
 ### 2.2 Cross-document conflict matrix and interim fail-closed precedence
 
-On the current `release/2026-12-10` (`51bf4cfde34846cd09bcb1e5e3e5f18d9391f827`) baseline, residual cache/lease clauses in `09-security-governance` still lack explicit `CANDIDATE (Phase 2)` qualifiers:
+On the current `release/2026-12-10` (`e479371c0e43739b67888350b859726e9da7cef6`) baseline, residual cache/lease clauses in `09-security-governance` still lack explicit `CANDIDATE (Phase 2)` qualifiers:
 
 | Canonical anchor | Current position in `release/2026-12-10` | Phase 1 disposition & interim fail-closed precedence |
 |---|---|---|
@@ -86,20 +86,21 @@ Until the blocking synchronization in Section 6 completes, any conflict between 
 | State / input | Required checks | Transition | Observable result |
 |---|---|---|---|
 | `UNBOUND` + new request | Parse a complete request envelope; bind principal, tenant, audience, action, target scope, nonce, and request identifier | Continue only if all fields are present and well-formed | No authority is implied by parsing |
-| `UNBOUND` + malformed or missing binding | Reject missing identity, ambiguous scope, mismatched tenant/audience, or malformed proof | `REJECTED` | `SCOPE_MISMATCH` or `AUTHORIZATION_INDETERMINATE` |
-| Fresh trust and policy available | Verify issuer signature, current trust root, time window, D Fence state, current I `PermissionEpoch`, and exact scope/action | `VALIDATED` for this request only | Permit only the bound operation; discard decision after request completion |
+| `UNBOUND` + malformed, expired, or replayed binding | Reject missing identity, ambiguous scope, mismatched tenant/audience/issuer/action, expired window, malformed proof, or duplicate/reused nonce | `REJECTED` | `SCOPE_MISMATCH` or `AUTHORIZATION_INDETERMINATE` |
+| Fresh trust, policy, and first-use nonce available | Verify issuer signature, current trust root, expiry window, atomic first-use nonce/request-ID acceptance, D Fence state, current I `PermissionEpoch`, and exact scope/action | `VALIDATED` for this request only | Permit entry to bound execution only; subject to mandatory pre-commit/pre-disclosure recheck |
+| `VALIDATED` at protected commit/disclosure linearization | Mandatory final authorization recheck against current revocation state, D Fence freshness, and I `PermissionEpoch` immediately before commit or disclosure | Keep `VALIDATED` only if still current; else `VALIDATED -> REJECTED` | On recheck failure, abort with `PERMISSION_EPOCH_STALE` or `POLICY_UNAVAILABLE`; zero protected commit or disclosure |
 | Trust/policy/authority unavailable | Do not consult an earlier allow, local cache, stale replica, or offline lease | `REJECTED` | `POLICY_UNAVAILABLE` |
 | Current permission epoch differs from proof | Require fresh evidence bound to current `i_permission_epoch` | `REJECTED` | `PERMISSION_EPOCH_STALE` |
 | D Fence generation/cursor cannot be proven current | Do not infer authority from storage-local watermarks | `REJECTED` | `AUTHORIZATION_INDETERMINATE` |
 | Request completes | Destroy request-scoped decision material and release request-local references | Terminal | No reusable authorization artifact remains |
 
-A `VALIDATED` result is not serializable into a general-purpose cache key and MUST NOT be replayed for another request, even when principal and action strings are identical. Idempotency of an operation does not imply reusability of its authorization decision.
+A `VALIDATED` result is not serializable into a general-purpose cache key and MUST NOT be replayed for another request, even when principal and action strings are identical. Idempotency of an operation does not imply reusability of its authorization decision. A validly signed, correctly scoped request MUST still be rejected if its nonce/request-ID fails atomic first-use acceptance or its expiry window has elapsed.
 
 ## 4. Fail-closed error semantics
 
 - `PERMISSION_EPOCH_STALE`: proof epoch is lower than, higher than, absent from, or otherwise not exactly bound to the current I `PermissionEpoch`; no numeric coercion or fallback is allowed.
 - `POLICY_UNAVAILABLE`: the authoritative policy or current revocation state cannot be consulted and verified.
-- `AUTHORIZATION_INDETERMINATE`: proof verification, issuer freshness, D Fence freshness, or request binding cannot produce a determinate result.
+- `AUTHORIZATION_INDETERMINATE`: proof verification, issuer freshness, expiry window, atomic first-use nonce/request-ID anti-replay verification, D Fence freshness, or request binding cannot produce a determinate, fresh first-use result (including duplicate or reused nonces).
 - `SCOPE_MISMATCH`: principal, tenant, audience, action, target, namespace, or scope digest does not exactly match the request's authorized binding.
 
 Errors are deny outcomes, not retry-as-allow signals. A retry is a new request and must repeat all checks against current authority.
@@ -114,8 +115,9 @@ Errors are deny outcomes, not retry-as-allow signals. A retry is a new request a
 | N4 | Request enters authorization evaluation | D Fence snapshot is missing, stale, or unverifiable | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE` |
 | N5 | Policy service unreachable or partitioned | Caller relies on offline lease or bounded-stale mode | `UNBOUND -> REJECTED` | `POLICY_UNAVAILABLE`; offline lease forbidden |
 | N6 | Valid proof for another tuple | Principal, tenant, audience, action, or scope differs | `UNBOUND -> REJECTED` | `SCOPE_MISMATCH` |
-| N7 | Request carries proof envelope | Signature, nonce, or proof schema cannot be verified | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE` |
+| N7 | Request carries proof envelope | Signature, expiry window, nonce, or proof schema cannot be verified, or nonce/request-ID is duplicate/reused (fails atomic first-use acceptance) | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`; replay rejected |
 | N8 | Identical principal/action retry | Previous `VALIDATED` result is presented for a new request | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`; no cross-request decision reuse |
+| N9 | Request passed initial check (`VALIDATED`) | Permission is revoked or I `PermissionEpoch` advances before protected commit/disclosure linearization | `VALIDATED -> REJECTED` | `PERMISSION_EPOCH_STALE` or `POLICY_UNAVAILABLE`; zero protected commit or disclosure |
 
 ## 6. Cross-document alignment and prerequisite wiring
 
@@ -133,7 +135,7 @@ This PR is intentionally additive-only and has zero file overlap with open PR #3
 
 | Verification | Expected evidence | Status |
 |---|---|---|
-| Stateless state-machine conformance | Independent per-request transition tests for N1–N8 | `NOT RUN` — architecture acceptance specification only |
+| Stateless state-machine conformance | Independent per-request transition tests for N1–N9 | `NOT RUN` — architecture acceptance specification only |
 | A1 proof and epoch binding | Cross-reference to Issue #3220 contract | `NOT RUN` — `rust-impl-out-of-scope` |
 | A3 scope / revocation binding | Cross-reference to Issue #3223 contract | `NOT RUN` — `rust-impl-out-of-scope` |
 | Runtime cache / lease absence | Runtime instrumentation and configuration audit | `NOT RUN` — no runtime claim |

@@ -54,7 +54,7 @@ document_metadata:
 
 ## 2. ADR——Phase 1 唯一裁决
 
-**候选裁决：Phase 1 严格逐请求无状态。** 每个受保护操作均须独立验证当前 issuer trust、principal、tenant、audience、action、scope、策略可用性、D Fence 新鲜度及 I `PermissionEpoch`。逐请求状态机为 `UNBOUND -> VALIDATED | REJECTED`。`VALIDATED` 决策仅属于当前请求，MUST NOT 作为后续请求的授权凭证复用。
+**候选裁决：Phase 1 严格逐请求无状态。** 每个受保护操作均须独立验证当前 issuer trust、principal、tenant、audience、action、scope、有效期窗口、原子首次使用 nonce/request-ID 防重放状态、策略可用性、D Fence 新鲜度及 I `PermissionEpoch`。逐请求状态机为 `UNBOUND -> VALIDATED | REJECTED`，且在受保护提交或披露线性化点前必须执行最终授权复核（若期间权限被撤销或 `PermissionEpoch` 推进，则 `VALIDATED -> REJECTED`，严禁产生任何受保护提交或披露）。`VALIDATED` 决策仅属于当前请求，MUST NOT 作为后续请求的授权凭证复用。
 
 该裁决落实 `09-security-governance/scope-and-revocation-policy.md`（§14，`291` 行）中的 `Phase 1 Stateless Authorization Gate (DECIDED)`，并与 `02-domain-model/scope-and-permission-model.md`（§11，`214` 行；§16，`271` 行——PR #3237 合入后的现行锚点，对应 `#3229` 历史基线 `:218, 280`）的域边界委托保持一致。严禁复用先前 allow 决策、签名决策租约、离线有界陈旧授权结果、陈旧副本或本地推断的授权状态。
 
@@ -70,7 +70,7 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 ### 2.2 跨文档冲突矩阵与过渡期最严 Fail-Closed 优先级
 
-在当前 `release/2026-12-10`（`51bf4cfde34846cd09bcb1e5e3e5f18d9391f827`）基线上，`09-security-governance` 中残留的缓存与租约条款仍缺少显式 `CANDIDATE (Phase 2)` 标注：
+在当前 `release/2026-12-10`（`e479371c0e43739b67888350b859726e9da7cef6`）基线上，`09-security-governance` 中残留的缓存与租约条款仍缺少显式 `CANDIDATE (Phase 2)` 标注：
 
 | Canonical 锚点 | 当前 `release/2026-12-10` 中的立场 | Phase 1 处置与过渡期最严 Fail-Closed 优先级 |
 |---|---|---|
@@ -86,20 +86,21 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 | 状态 / 输入 | 必需检查 | 状态迁移 | 可观察结果 |
 |---|---|---|---|
 | `UNBOUND` + 新请求 | 解析完整请求信封；绑定 principal、tenant、audience、action、target scope、nonce 和请求标识 | 仅当所有字段完整且格式正确时继续 | 解析本身不产生任何权威 |
-| `UNBOUND` + 绑定缺失或格式错误 | 拒绝身份缺失、scope 有歧义、tenant/audience 不匹配或证明格式错误 | `REJECTED` | `SCOPE_MISMATCH` 或 `AUTHORIZATION_INDETERMINATE` |
-| 信任与策略均为当前且可用 | 验证 issuer 签名、当前 trust root、时间窗口、D Fence 状态、当前 I `PermissionEpoch` 及精确 scope/action | `VALIDATED`，仅限本请求 | 仅允许绑定操作；请求结束后丢弃决策 |
+| `UNBOUND` + 绑定缺失、过期或重放 | 拒绝身份缺失、scope 有歧义、tenant/audience/issuer/action 不匹配、超过有效期窗口、证明格式错误或重复/复用 nonce | `REJECTED` | `SCOPE_MISMATCH` 或 `AUTHORIZATION_INDETERMINATE` |
+| 信任、策略与首次使用 nonce 均当前可用 | 验证 issuer 签名、当前 trust root、有效期窗口、原子首次使用 nonce/request-ID 接纳、D Fence 状态、当前 I `PermissionEpoch` 及精确 scope/action | `VALIDATED`，仅限本请求 | 仅允许进入绑定执行；仍受提交/披露前强制最终复核约束 |
+| `VALIDATED` 到达受保护提交/披露线性化点 | 在提交或披露前即刻执行最终授权复核，核验当前撤销状态、D Fence 新鲜度与当前 I `PermissionEpoch` | 仅当仍为最新时保持 `VALIDATED`；否则 `VALIDATED -> REJECTED` | 复核失败即中止，返回 `PERMISSION_EPOCH_STALE` 或 `POLICY_UNAVAILABLE`，零提交/零披露 |
 | 信任/策略/权威不可用 | 不得查询先前 allow、本地缓存、陈旧副本或离线租约 | `REJECTED` | `POLICY_UNAVAILABLE` |
 | 当前 permission epoch 与证明不一致 | 要求绑定当前 `i_permission_epoch` 的新证据 | `REJECTED` | `PERMISSION_EPOCH_STALE` |
 | 无法证明 D Fence generation/cursor 为当前 | 不得从存储本地水位推断权威 | `REJECTED` | `AUTHORIZATION_INDETERMINATE` |
 | 请求完成 | 销毁请求作用域内的决策材料并释放本地引用 | 终态 | 不保留可复用授权工件 |
 
-`VALIDATED` 结果不得序列化为通用缓存键，也 MUST NOT 在另一个请求中重放，即使 principal 与 action 字符串相同。操作幂等不代表授权决策可复用。
+`VALIDATED` 结果不得序列化为通用缓存键，也 MUST NOT 在另一个请求中重放，即使 principal 与 action 字符串相同。操作幂等不代表授权决策可复用。即使请求签名有效且 scope 正确，若其 nonce/request-ID 未通过原子首次使用接纳或有效期窗口已过期，仍 MUST 拒绝。
 
 ## 4. Fail-closed 错误语义
 
 - `PERMISSION_EPOCH_STALE`：证明 epoch 低于、高于、缺失或未精确绑定当前 I `PermissionEpoch`；禁止数值强制转换或回退。
 - `POLICY_UNAVAILABLE`：无法查询并验证权威策略或当前撤销状态。
-- `AUTHORIZATION_INDETERMINATE`：证明验证、issuer 新鲜度、D Fence 新鲜度或请求绑定无法产生确定结果。
+- `AUTHORIZATION_INDETERMINATE`：证明验证、issuer 新鲜度、有效期窗口、原子首次使用 nonce/request-ID 防重放核验、D Fence 新鲜度或请求绑定无法产生确定且新鲜的首次使用结果（含重复或复用 nonce）。
 - `SCOPE_MISMATCH`：principal、tenant、audience、action、target、namespace 或 scope digest 与请求授权绑定不完全一致。
 
 错误属于拒绝结果，不是允许重试为 allow 的信号。重试即新请求，必须针对当前权威重复全部检查。
@@ -114,8 +115,9 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 | N4 | 请求进入授权评估 | D Fence snapshot 缺失、陈旧或不可验证 | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE` |
 | N5 | 策略服务不可达或网络分区 | 调用方依赖离线租约或有界陈旧模式 | `UNBOUND -> REJECTED` | `POLICY_UNAVAILABLE`；禁止离线租约 |
 | N6 | 另一元组的有效证明 | Principal、tenant、audience、action 或 scope 不同 | `UNBOUND -> REJECTED` | `SCOPE_MISMATCH` |
-| N7 | 请求携带证明信封 | 签名、nonce 或证明 schema 无法验证 | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE` |
+| N7 | 请求携带证明信封 | 签名、有效期窗口、nonce 或证明 schema 无法验证，或 nonce/request-ID 重复/复用（未通过原子首次使用接纳） | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`；拒绝重放 |
 | N8 | 相同 principal/action 重试 | 将先前 `VALIDATED` 结果用于新请求 | `UNBOUND -> REJECTED` | `AUTHORIZATION_INDETERMINATE`；禁止跨请求复用决策 |
+| N9 | 请求已通过初始校验（`VALIDATED`） | 在受保护提交/披露线性化点前权限被撤销或 I `PermissionEpoch` 推进 | `VALIDATED -> REJECTED` | `PERMISSION_EPOCH_STALE` 或 `POLICY_UNAVAILABLE`；零提交/零披露 |
 
 ## 6. 跨文档对齐与前置依赖接线
 
@@ -133,7 +135,7 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 | 验证项 | 预期证据 | 状态 |
 |---|---|---|
-| 无状态状态机符合性 | N1–N8 的独立逐请求状态迁移测试 | `NOT RUN` — 仅架构验收规范 |
+| 无状态状态机符合性 | N1–N9 的独立逐请求状态迁移测试 | `NOT RUN` — 仅架构验收规范 |
 | A1 证明与 epoch 绑定 | 引用 Issue #3220 契约 | `NOT RUN` — `rust-impl-out-of-scope` |
 | A3 scope / 撤销绑定 | 引用 Issue #3223 契约 | `NOT RUN` — `rust-impl-out-of-scope` |
 | 运行时无缓存/租约 | 运行时监控与配置审计 | `NOT RUN` — 不作运行时声明 |

@@ -15,7 +15,7 @@ attribution: "AI-assisted architecture authoring under explicit user authorizati
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "51bf4cfde34846cd09bcb1e5e3e5f18d9391f827"
+base_commit_sha: "e479371c0e43739b67888350b859726e9da7cef6"
 prompt_file: "14-ai-development/work-items/AID-2027-110/prompt-v1.md"
 prompt_sha256: "c06daa2f8966fbb10fe806fec22c5e835741d65ea0160326a8eab575287e0b1b"
 prompt_bytes: 598
@@ -111,5 +111,5 @@ review:
     - "14-ai-development/work-items/AID-2027-110/prompt-v1.md"
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "51bf4cfde34846cd09bcb1e5e3e5f18d9391f827"
+  reviewed_base_sha: "e479371c0e43739b67888350b859726e9da7cef6"
   reviewed_head_sha: null
