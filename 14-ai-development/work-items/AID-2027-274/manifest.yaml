@@ -94,12 +94,12 @@ session_evidence:
     issue_refs:
       - "#3125"
       - "#1867"
-    implementing_ai_session: "d6d7867b-5162-8631-b30b-f1ebbdb818c8"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-274/prompt-v1.md"
     executed_prompt_sha256: "6575bbb37d85d1e9578c3da0bca6348b2ac6fa5937c49c585435e5ab77de4194"
     executed_prompt_bytes: 1990
     executed_prompt_provenance: VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-274/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-274/prompt-v1.md"
@@ -114,7 +114,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: "d6d7867b-5162-8631-b30b-f1ebbdb818c8"
+  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-274/session-evidence.md"

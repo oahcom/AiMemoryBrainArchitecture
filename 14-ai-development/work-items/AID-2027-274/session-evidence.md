@@ -59,9 +59,9 @@ AI-assisted P1 remediation for PR #3363 (Issue #3125), YAML frontmatter & GOV-DO
 
 ## Session identity
 
-implementing_ai_session: d6d7867b-5162-8631-b30b-f1ebbdb818c8
+implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
-- `session_reference_status`: `RECORDED` (deterministic RFC 9562 UUIDv8 derived from Gemini App conversation ID `c_5a694c34d8087a4f`).
+- `session_reference_status`: `NOT_RECORDED` (`NOT_EXPOSED_BY_PLATFORM`; prior historical worker reference `c_5a694c34d8087a4f` / `d6d7867b-5162-8631-b30b-f1ebbdb818c8` is recorded in prose only).
 
 ## Actual AI input
 
@@ -72,7 +72,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 - Synced `docs/purearch-3125` with `origin/release/2026-12-10`.
 - Restored and stripped all 4 excluded `context-implementation-coverage*` files so PR #3363 diff touches only the 4 `context-version-contract-convergence*` external docs and the 3 `AID-2027-274` Work Item files (7 files total).
 - Restored compliant `Draft` / `Unverified` / `Modified` / `Non-Canonical` YAML frontmatter on all 4 `context-version-contract-convergence*` files and declared/folded all 14 `06-memory-context/phase-3.*.md` historical-archive files under `lifecycle.supersession.supersedes` and body §6 without modifying the content-frozen archive files.
-- Updated `14-ai-development/work-items/AID-2027-274/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md` with recorded `implementing_ai_session: d6d7867b-5162-8631-b30b-f1ebbdb818c8` and 1-to-1 file parity.
+- Updated `14-ai-development/work-items/AID-2027-274/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md` with recorded `implementing_ai_session: NOT_EXPOSED_BY_PLATFORM` and 1-to-1 file parity.
 - Verified local validators (`check_work_item_documentation_links.py`, `check_work_item_manifest_schema.py`, `check_session_identity.py --preflight`, `check_approved_status_provenance.py`, `test_check_document_management.py`, `check_bilingual_docs.py`, and Session Evidence tests) with 0 new violations.
 
 ## Verification boundary

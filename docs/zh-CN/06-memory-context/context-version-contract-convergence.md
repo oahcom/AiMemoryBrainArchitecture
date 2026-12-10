@@ -581,15 +581,15 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 
 ### 3. 确定性预算与不可驱逐 Pinned Set
 - `pinned_set` 中的条目在预算裁剪期间不可被驱逐。
-- 若 `size(pinned_set) > budget`，执行必须确定性失败并返回 `BUDGET_EXCEEDED`（`#3116` 规范码，合并旧 `BUDGET_EXCEEDED_FAIL`）。
+- 若 `size(pinned_set) > budget`，执行必须确定性失败并返回 `BUDGET_EXCEEDED_FAIL`（`#3116` 规范注册错误码）。
 - 非 pinned 条目的驱逐必须严格遵循确定性全序五元组 tie-breaker：
   `(eviction_tier ASC, priority_score ASC, commit_watermark ASC, item_kind_rank ASC, canonical_item_id ASC)`。
 
 ### 4. 三路协调与有界重试
 - 对账阶段必须基于显式冲突偏序评估三元组 `(caller_base_ver, attempt_head_ver, original_ops)`。
-- 不可比真冲突必须直接返回 `RECONCILE_UNRESOLVABLE_CONFLICT`。
+- 不可比或重叠（overlapping）真冲突必须立即返回 `RECONCILE_UNRESOLVABLE_CONFLICT`。
 - 可重试的头部版本推进触发 `RECONCILE_CONFLICT_RETRY`，回环至 `BASE_SNAPSHOT_LOADED` 重载快照并重算预算。
-- 重试受显式 `max_retries` 上限约束；耗尽后必须中止并返回 `VERSION_CONFLICT`（`#3116` 规范码，合并旧 `CAS_CONFLICT_ABORT`）。
+- 重试受显式 `max_retries` 上限约束；耗尽后必须中止并返回 `CAS_CONFLICT_ABORT`（`#3116` 规范注册错误码）。
 
 ### 5. 中止零副作用与禁止语义
 - 任何进入 `ABORTED` 的路径必须强制保证 `No-Emit / No-Partial-Index / No-Leak-Lock`。
@@ -614,6 +614,8 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 
 #### 6.1 1:1 逐条条款追溯台账（14 份 Phase-3 文件）
 
+> **前置依赖收口门禁（Pending Predecessor Closure）**：以下 14 份历史 phase-3 文档的 1:1 逐条映射台账已就绪，但最终折叠生效仍受限于前置 Issue #3118 与 #3121 合入闭环（`Pending Predecessor Closure`），本文档不提前宣称前置依赖已终结。
+
 | 条款 ID | 源文件与章节 | 关键规范条款 | 处置分类 | 目标 / 替代锚点 | 跟踪 Issue 与运行时 Fail-Closed 错误码 |
 |---|---|---|---|---|---|
 | `P3.6-01` | `phase-3.6-applied-forget-reconciliation-contract.md` §1–§3、Addendum #1–#3、CGH-APPLIED-1.0/1.1 | 6 阶段 Context 交付/Applied 生命周期（`Prepared` 至 `Execution Started`）与 13 项 Full Applied 谓词，要求 C/H/COC/I/D/Storage 联合证明（仅凭 ACK/`COMMIT_WON` 不足） | `DEFERRED` | `#3125` MVCC 提交路径之外的跨 Owner Applied 闭合 | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
@@ -621,7 +623,7 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 | `P3.6-03` | `phase-3.6-applied-forget-reconciliation-contract.md` §4、Addendum #4 | 同身份+同摘要幂等，同身份+变更摘要冲突隔离；禁止 Last-Write-Wins | `FOLDED` | §5.1–§5.3、Commit 1 §5 | N/A（`IDEMPOTENCY_KEY_REUSE`） |
 | `P3.6-04` | `phase-3.6-applied-forget-reconciliation-contract.md` §5–§6、Addendum #7–#8 | Forget/撤权时立即安装拒绝墓碑，使 ContextVersion/ChangeSet/Snapshot/Delta/Delivery 失效；`Context Remove != Canonical Forget` | `FOLDED` | §2.3、§3.1–§3.3、Commit 1 §2 | N/A（`STALE_FENCE` / `FORGET_BLOCKED`） |
 | `P3.6-05` | `phase-3.6-applied-forget-reconciliation-contract.md` §7、Addendum #9 | Reconnect 信任边界：重新认证会话、拉取 I `PermissionEpoch` 与 D `ForgetFence`、拒绝过期 Snapshot/Delta | `DEFERRED` | Reconnect/Adapter 会话对账 | `#1870` / `RECONCILE_REQUIRED` |
-| `P3.6-06` | `phase-3.6-applied-forget-reconciliation-contract.md` §8–§10 | 历史旧中止码（`STALE_FENCE_ABORT`、`BUDGET_EXCEEDED_FAIL`、`CAS_CONFLICT_ABORT`）及未验证的 L3/L4 Applied 声明 | `SUPERSEDED` | Commit 1 §2–§4 中的 `#3116` 规范码（`STALE_FENCE`、`BUDGET_EXCEEDED`、`VERSION_CONFLICT`）；§7 非声明 | N/A |
+| `P3.6-06` | `phase-3.6-applied-forget-reconciliation-contract.md` §8–§10 | 历史旧中止码（`STALE_FENCE_ABORT`）及未验证的 L3/L4 Applied 声明（保留 `#3116` 规范注册码 `BUDGET_EXCEEDED_FAIL` 与 `CAS_CONFLICT_ABORT`） | `SUPERSEDED` | Commit 1 §2–§4 中的 `#3116` 规范码（`STALE_FENCE`、`BUDGET_EXCEEDED_FAIL`、`CAS_CONFLICT_ABORT`）；§7 非声明 | N/A |
 | `P3.6.2-01` | `phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md` §1–§2 | JF-10/COC 桥接为 Full Applied 的必要因果顺序证据，但单独不充分；COC 不可用或 Owner 高水位过期阻断晋升 | `DEFERRED` | COC/JF-10 Applied 桥接校验 | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
 | `P3.6.2-02` | `phase-3.6.2-g-jf10-coc-bridge-applied-evidence-acceptance.md` §3–§4 | G 不拥有 COC 共识、I 回执、D Fence、Storage XID、C Provider 真值或 H 密码学；多 I-PolicyDomain 原子性阻断 | `DEFERRED` | 跨 Owner Applied 与多域原子性闭合 | `#1870` / `AUTHORITY_STATE_UNKNOWN` |
 | `P3.6.3-01` | `phase-3.6.3-g-coc-durable-protocol-applied-boundary-acceptance.md` 条款 1–5 | COC 持久化协议边界：Full Applied 需 C/H/I/D/Storage 同 XID 及 `CausalOrderTerminalProof`；缺失 COC 前缀或未决恢复批次阻断 | `DEFERRED` | COC 持久化协议 Applied 消费门控 | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
@@ -629,14 +631,14 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 | `P3.6.5-01` | `phase-3.6.5-g-restore-reconciliation-consumer-acceptance.md` 正文 | `RestoreReconciliationReceipt` 不等于 Full Applied 或交付许可；恢复工件须先与 COC/I/D/Storage 对账方可服务 | `DEFERRED` | Restore 对账与交付门控 | `#1870` / `RECONCILE_REQUIRED` |
 | `P3.7-01` | `phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md` §1–§3、§10.1 | G 派生工件向 D 注册（`ProducerWorkItemId`、可见前完成直接/传递血缘注册）；`Context Remove != Canonical Forget` | `FOLDED` | §2.1–§2.3、§3.1–§3.3、Commit 1 §2 | N/A（`STALE_FENCE` / `MISSING_ENTRY_LINEAGE`） |
 | `P3.7-02` | `phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md` §4、§10.1–§10.2 | 交付队列状态机（`Prepared -> Applied`）及 C Provider Submit 前必须具备 D `ParticipantIntentRef` 准入 | `DEFERRED` | 交付队列与 Provider Submit Intent 门控 | `#1870` / `DELIVERY_GAP` |
-| `P3.7-03` | `phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md` §5–§6 | Recall 候选向 D/I 校验、预算与充分性选择（禁止静默替换修订版本）及 Context/Entry/Delivery 生命周期分离 | `FOLDED` | §6.1–§6.4、Commit 1 §3 | N/A（`BUDGET_EXCEEDED` / `SUFFICIENCY_INCOMPLETE`） |
+| `P3.7-03` | `phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md` §5–§6 | Recall 候选向 D/I 校验、预算与充分性选择（禁止静默替换修订版本）及 Context/Entry/Delivery 生命周期分离 | `FOLDED` | §6.1–§6.4、Commit 1 §3 | N/A（`BUDGET_EXCEEDED_FAIL` / `SUFFICIENCY_INCOMPLETE`） |
 | `P3.7-04` | `phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md` §7、§10.3 | Restore/Reconnect 合取证明清单（Storage/COC/I/D/G 独立验证）、禁止合并标量高水位、名义类型分离（`ContextVersion` 区分于 `WorkingSet`） | `DEFERRED` | 多权威 Restore 清单校验 | `#1870` / `RECONCILE_REQUIRED` |
 | `P3.8.18-01` | `phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md` §1–§2 | H Unified 1.2.14 x `CSubmitOutcome` 1.0.1 Outcome x SideEffectStatus 矩阵；仅 `HANDOFF_ACCEPTED + PROVEN_OCCURRED` 具备资格；禁止 `UNKNOWN`/`IN_DOUBT` 晋升 | `DEFERRED` | C/H Applied 消费侧结果映射 | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
 | `P3.8.18-02` | `phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md` §3–§7 | 10 项精确 Join（`RequestDigest != ManagedRegion` 摘要）、非自断言权威回调及替代 Phase 3.8.4 的 H 1.2.8 / C 1.0.0 绑定 | `DEFERRED` | C/H 全路径 Join 与验证器闭合 | `#1870` / `AUTHORITY_STATE_UNKNOWN` |
 | `P3.8.22-01` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md` §1–§3 | 四种不可互换身份（`CProviderAttemptIdentity`、`HEvidenceIdentity`、`COCParticipantIdentity`、不含证据摘要的 `GAppliedIdentityKey`） | `DEFERRED` | 持久化 G Applied 账本身份 Schema | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
-| `P3.8.22-02` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md` §4–§6 | 不可变 `AppliedEvidenceRevision`、摘要冲突隔离、禁止 LWW 及 `UNKNOWN`/`IN_DOUBT` 崩溃恢复禁止 `r+1` 当新请求重试 | `FOLDED` | §5.1–§5.3、Commit 1 §1 与 §5 | N/A（`IDEMPOTENCY_KEY_REUSE` / `VERSION_CONFLICT`） |
+| `P3.8.22-02` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md` §4–§6 | 不可变 `AppliedEvidenceRevision`、摘要冲突隔离、禁止 LWW 及 `UNKNOWN`/`IN_DOUBT` 崩溃恢复禁止 `r+1` 当新请求重试 | `FOLDED` | §5.1–§5.3、Commit 1 §1 与 §5 | N/A（`IDEMPOTENCY_KEY_REUSE` / `CAS_CONFLICT_ABORT`） |
 | `P3.8.22-03` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md` §7–§13 | `GRestoreFence` 抗回滚、Forget/撤权竞争与当前使用投影、G Applied 机器可读字段及 SQLite 参考模型证据上限 | `DEFERRED` | 生产 G Applied 账本与 Restore Fence | `#1870` / `RECONCILE_REQUIRED` |
-| `P3.8.22-ZH-01` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md` §4–§6 | `AppliedEvidenceRevision` 冲突隔离、禁止 LWW 及 `UNKNOWN`/`IN_DOUBT` 禁止新请求重试的中文对等条款 | `FOLDED` | §5.1–§5.3、Commit 1 §1 与 §5 | N/A（`IDEMPOTENCY_KEY_REUSE` / `VERSION_CONFLICT`） |
+| `P3.8.22-ZH-01` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md` §4–§6 | `AppliedEvidenceRevision` 冲突隔离、禁止 LWW 及 `UNKNOWN`/`IN_DOUBT` 禁止新请求重试的中文对等条款 | `FOLDED` | §5.1–§5.3、Commit 1 §1 与 §5 | N/A（`IDEMPOTENCY_KEY_REUSE` / `CAS_CONFLICT_ABORT`） |
 | `P3.8.22-ZH-02` | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md` §1–§3、§7–§13 | 四元组 `GAppliedIdentityKey`、`GRestoreFence` 及 SQLite 参考模型证据上限的中文对等条款 | `DEFERRED` | 生产 G Applied 账本与 Restore Fence | `#1870` / `APPLIED_PROOF_INSUFFICIENT` |
 | `P3.8.23-01` | `phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md` §2.2、§3（`R-06-01`..`R-06-17`）、§4.1–§4.3 | `build_context` 12 步全序 `ForgetFence` 当代性校验（`CURRENT`/`STALE`/`UNKNOWN` 三分法、禁止 `ProducerRegistrationHighWater` 与 `lineage_manifest_digest` 替代） | `DEFERRED` | BMCP 1.2.17 消费侧当代性路径 | `#2621` / `STALE_FENCE` |
 | `P3.8.23-02` | `phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md` §3.3–§3.6、§4.3 | 核心 fail-closed Fence 推进与防复活不变量（过期/未知 Fence 阻断提交与可见性；禁止降级回退旧快照） | `FOLDED` | §2.3、§3.1、Commit 1 §2 | N/A（`STALE_FENCE`） |
