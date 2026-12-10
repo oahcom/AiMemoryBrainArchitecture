@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261210T205702Z-a5791688c75b
+work_item_id: AID-2027-172
+actor: oahcom
+created_at: '2026-12-10T20:57:02Z'
+reason: 'Bind AID-2027-172 claim to PR #3464 for release/2026-12-11 convergence'
+related_pr: 3464
+claim_ref_sha: 6fa97de22dc43dd732334e9c682315a53b9a7335
+issue_number: null
+source_branch: feat/issue-3377-lifecycle-dataflows-addendum
+repository: oahcom/AiMemoryBrainArchitecture
