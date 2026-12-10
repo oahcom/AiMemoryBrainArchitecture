@@ -67,7 +67,7 @@ session_evidence:
       - '#1867'
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-996/prompt-v1.md
-    executed_prompt_sha256: a4666a63a3675f78b0d77d422ac7d07a9eea46188bfb62fd07fadb1f908592aa
+    executed_prompt_sha256: a58f6bb9133018580976f0b1448d527d597d8945efd4e5791640b83c77793a1d
     executed_prompt_bytes: 1008
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
