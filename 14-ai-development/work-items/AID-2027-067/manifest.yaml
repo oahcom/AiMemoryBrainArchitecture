@@ -15,7 +15,7 @@ risk_rationale: >-
   independent review, and exact-version runtime acceptance.
 status: PLANNED
 id_status: PROVISIONAL
-sponsor: NOT_RECORDED
+sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: "Owner G — Context, Snapshot, Delta and delivery-intent boundary; ratifies this governance manifest and ownership registry update on 2026-12-09 only; exact-version runtime acceptance remains pending implementation evidence, compatibility assessment, and independent review; no runtime rollout is authorized"
 
@@ -28,7 +28,8 @@ attribution: >-
 
 date: "2026-12-08"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-09
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 
 owner_g_ratification:
   decision: RATIFIED
@@ -132,5 +133,5 @@ review:
     - "14-ai-development/work-items/AID-2027-067/prompt-v1.md"
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "bb79adc92cf186bbd3acc7c081b1dff6561b1422"
+  reviewed_base_sha: null
   reviewed_head_sha: null
