@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Worker-session provenance record for Issue #3105 (AID-2027-186); not Owner approval or remote CI verdict."
     usage_status: Active
     modification_status: Modified
@@ -53,5 +53,5 @@ implementing_ai_session: c4b9e201-7f3a-4c8d-9a12-8e4f5a2b3c10
 Captured verbatim in `14-ai-development/work-items/AID-2027-186/prompt-v1.md` (SHA-256 `2707f0b6ca0f54cf08b223f06a9dc6fde1da725d027943ef6b3c97bcc666ae8b`, 701 bytes, blob `61210ba05c7f6739f33b2b0cb9083450c858353c`).
 ## AI-visible output
 - Base: `release/2026-12-10` @ `base_commit_sha` `f57ed70c859b0d061adc09b797e630a065c19847`.
-- Root spec blob SHA: `00-governance/canonical-path-map-and-bilingual-parity-contract.md` (`908defba0eb5096e5ec2faf8f4c7da8fbeecfbb2`).
+- Root spec blob SHA: `00-governance/canonical-path-map-and-bilingual-parity-contract.md` (`d98781681afe9afc2c9cdb20382269e399807b21`).
 - Scope: 3 specification files + 3 `AID-2027-186` work-item provenance files; zero `crates/**`, zero `I-25`; no remote CI pass or review approval claimed.

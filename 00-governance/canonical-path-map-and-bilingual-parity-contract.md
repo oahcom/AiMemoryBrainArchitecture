@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Draft
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -33,7 +33,14 @@ document_metadata:
     canonical_status: Non-Canonical
     canonical_scope: "Governance: canonical path map and bilingual parity contract"
     canonical_scope_id: "governance/canonical-path-map-and-bilingual-parity-contract"
-    canonical_scope_keywords: [canonical-path-map, bilingual-parity, cf-001, cf-002, cf-003, cf-004, cf-015]
+    canonical_scope_keywords:
+      - canonical-path-map
+      - bilingual-parity
+      - cf-001
+      - cf-002
+      - cf-003
+      - cf-004
+      - cf-015
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative

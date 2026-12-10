@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Draft
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Draft governance contract for Issue #3105 (CF-001/CF-002/CF-003/CF-004/CF-015) synced to root blob 908defba0eb5096e5ec2faf8f4c7da8fbeecfbb2."
+      last_verification_note: "Draft governance contract for Issue #3105 (CF-001/CF-002/CF-003/CF-004/CF-015) synced to root blob d98781681afe9afc2c9cdb20382269e399807b21."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -33,7 +33,14 @@ document_metadata:
     canonical_status: Non-Canonical
     canonical_scope: "Governance: canonical path map and bilingual parity contract"
     canonical_scope_id: "governance/canonical-path-map-and-bilingual-parity-contract"
-    canonical_scope_keywords: [canonical-path-map, bilingual-parity, cf-001, cf-002, cf-003, cf-004, cf-015]
+    canonical_scope_keywords:
+      - canonical-path-map
+      - bilingual-parity
+      - cf-001
+      - cf-002
+      - cf-003
+      - cf-004
+      - cf-015
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -48,7 +55,7 @@ document_metadata:
 - 关联单据：`#3105`（上级伞单：`#1865`；强关联：`#3093`、`#3039`、`#3092`）
 - 实测基线提交：`origin/release/2026-12-10`（`3f63f546a4313f268290abcd1398d328d57a6cdd`）
 - 源规范：[项目规范性原文](../../../00-governance/canonical-path-map-and-bilingual-parity-contract.md)
-- 源版本：908defba0eb5096e5ec2faf8f4c7da8fbeecfbb2
+- 源版本：d98781681afe9afc2c9cdb20382269e399807b21
 - 对应英文：[English mirror](../../en/00-governance/canonical-path-map-and-bilingual-parity-contract.md)
 - 关闭冲突项：`CF-001`、`CF-002`、`CF-003`、`CF-004`、`CF-015`
 
