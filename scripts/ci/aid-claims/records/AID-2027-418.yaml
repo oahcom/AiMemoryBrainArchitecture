@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-418
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3459
+  pull_request_number: null
+  source_branch: docs/sr19-05-split-commit-fencing-3459
+  created_at: "2026-12-10T09:45:44Z"
+  expires_at: "2026-12-24T09:45:44Z"
+  nonce: "ee5ea77955dd31a76d34ae5900a20316"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-418/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-418
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
