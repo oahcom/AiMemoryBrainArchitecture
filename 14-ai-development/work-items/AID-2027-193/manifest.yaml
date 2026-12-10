@@ -94,15 +94,15 @@ implementation:
     - "python3 scripts/ci/check_work_item_manifest_schema.py"
 
 session_evidence:
-  - role: "Worker session for AID-2027-193 3-file Work Item registration on PR #3359 (Issue #3116)."
+  - role: "Worker session for AID-2027-193 3-file Work Item registration on PR #3359 (Issue #3116 under pre-2026-12-01 Parent Umbrella #1865)."
     issue_refs:
-      - "#3116"
-    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+      - "#1865"
+    implementing_ai_session: "1e94b734-71ec-47dd-a477-de515649f5b0"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-193/prompt-v1.md"
     executed_prompt_sha256: "1d058b0b052e7b77301332ef00d2509cbbb64361fd4ad1d2b56be258d89ae4ed"
     executed_prompt_bytes: 1452
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-193/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-193/prompt-v1.md"
@@ -117,7 +117,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: "1e94b734-71ec-47dd-a477-de515649f5b0"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-193/session-evidence.md"

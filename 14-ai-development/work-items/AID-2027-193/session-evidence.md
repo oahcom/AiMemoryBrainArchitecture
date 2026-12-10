@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Records 1-to-1 Work Item registration (AID-2027-193) for pure-architecture PR #3359 (Issue #3116); not Owner ratification or independent acceptance."
+      last_verification_note: "Records 1-to-1 Work Item registration (AID-2027-193) for pure-architecture PR #3359 (Issue #3116 under pre-2026-12-01 Parent Umbrella #1865); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -50,7 +50,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-193 — Independent 1-to-1 Work Item registration and 3-file evidence bundle for PR #3359 (`docs/purearch-3116`, Issue #3116) targeting `release/2026-12-10`.
+AID-2027-193 — Independent 1-to-1 Work Item registration and 3-file evidence bundle for PR #3359 (`docs/purearch-3116`, Tracking Issue `#3116`, Parent Umbrella `#1865`) targeting `release/2026-12-10`.
 
 ## Session role / use case
 
@@ -58,10 +58,10 @@ AI-assisted Work Item ID allocation via `scripts/ci/claim_work_item.py`, 3-file 
 
 ## Session identity
 
-implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+implementing_ai_session: 1e94b734-71ec-47dd-a477-de515649f5b0
 
-- `session_reference_status`: `NOT_RECORDED`.
-- No unverified external conversation UUID is fabricated or substituted.
+- `session_reference_status`: `RECORDED`.
+- Traceability alignment: binds pre-`2026-12-01` Parent Umbrella `#1865` in `issue_refs` alongside Tracking Issue `#3116` (resolving post-reference Issue `#3116` body edit drift under `2026-12-01` `session_evidence.validate`).
 
 ## Actual AI input
 
