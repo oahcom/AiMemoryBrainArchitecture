@@ -98,3 +98,20 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: "e139c4d8-efeb-4711-9570-036a3bd2e50b"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-981/prompt-v1.md"
+    executed_prompt_sha256: "63b7f0fa5176453dcd4168da5df90114d8ae6626c5f22cf98a7e0f219cf351df"
+    executed_prompt_bytes: 668
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-981/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-981/prompt-v1.md"
+prompt_sha256: "63b7f0fa5176453dcd4168da5df90114d8ae6626c5f22cf98a7e0f219cf351df"
+prompt_file_blob_sha: "41c7800223a91f45717079b66e9bb3726f8e3400"
+prompt_commit_trace_initial_registration: true
