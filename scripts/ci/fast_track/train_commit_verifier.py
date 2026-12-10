@@ -59,11 +59,15 @@ def parse_iso_utc(value: str) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
+def _normalize_owner(owner: str) -> str:
+    s = str(owner).strip().lstrip("@").lower()
+    return s[6:] if s.startswith("owner:") else s
+
 def _normalize_owners(owners: Sequence[str]) -> tuple[str, ...]:
     seen: set[str] = set()
     ordered: list[str] = []
     for owner in owners:
-        cleaned = str(owner).strip()
+        cleaned = _normalize_owner(owner)
         if cleaned and cleaned not in seen:
             seen.add(cleaned)
             ordered.append(cleaned)
@@ -77,7 +81,7 @@ def extract_approved_ack_owners(
     seen: set[str] = set()
     for ack in acks:
         if isinstance(ack, str):
-            owner = ack.strip()
+            owner = _normalize_owner(ack)
             if owner and owner not in seen:
                 seen.add(owner)
                 approved.append(owner)
@@ -92,7 +96,7 @@ def extract_approved_ack_owners(
             for key in ("owner", "login", "actor", "reviewer"):
                 candidate = ack.get(key)
                 if candidate is not None and str(candidate).strip():
-                    owner = str(candidate).strip()
+                    owner = _normalize_owner(str(candidate))
                     break
             if owner and owner not in seen:
                 seen.add(owner)

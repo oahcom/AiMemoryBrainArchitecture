@@ -288,6 +288,46 @@ class TestTrainCommitVerifier(unittest.TestCase):
         self.assertFalse(result.verified)
         self.assertEqual(result.reason_code, REASON_L01_OWNER_INCOMPLETE)
 
+    def test_owner_prefix_required_matches_bare_ack_owner(self) -> None:
+        commit = "c_owner_prefix"
+        head = "h901"
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=901, head_sha=head, merged_by_id=TEST_ACTOR_ID)
+        ]
+        self.git.patch_ids[commit] = "patch-id-901"
+        self.git.receipts[build_receipt_ref(901, head)] = _make_signed_receipt_json(
+            pr_number=901,
+            head_sha=head,
+            expected_patch_id="patch-id-901",
+            required_owners=("owner:I",),
+            acks=[{"owner": "I", "head_sha": head, "approved": True}],
+        )
+
+        result = self.verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertTrue(result.verified)
+        self.assertEqual(result.reason_code, REASON_VERIFIED)
+
+    def test_owner_prefix_normalization_is_case_and_at_sign_insensitive(self) -> None:
+        commit = "c_owner_case"
+        head = "h902"
+        self.git.commits = [commit]
+        self.git.prs_by_commit[commit] = [
+            PullRequestInfo(pr_number=902, head_sha=head, merged_by_id=TEST_ACTOR_ID)
+        ]
+        self.git.patch_ids[commit] = "patch-id-902"
+        self.git.receipts[build_receipt_ref(902, head)] = _make_signed_receipt_json(
+            pr_number=902,
+            head_sha=head,
+            expected_patch_id="patch-id-902",
+            required_owners=("@Owner:I",),
+            acks=[{"reviewer": "i", "head_sha": head, "approved": True}],
+        )
+
+        result = self.verifier.verify_commit(commit, "release/2026-12-11")
+        self.assertTrue(result.verified)
+        self.assertEqual(result.reason_code, REASON_VERIFIED)
+
     def test_l07_cross_train_branch_replay_rejected(self) -> None:
         commit = "c_replay"
         head = "h701"
