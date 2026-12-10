@@ -492,68 +492,6 @@ A cached decision or lease MUST become invalid at the earliest of these eight ev
 
 Cache reads MUST establish that the bound PermissionEpoch remains current and its high-water mark continuous; cache writes MUST establish the same before publication. Failure MUST cause bypass/invalidation and denial or synchronous reauthorization. TTL is only an upper lifetime bound, NOT proof of active authorization, absence of revocation or application of the current epoch. An unexpired TTL MUST NOT preserve a stale hit, compensate for uncertainty, extend an ALLOW or justify lease reuse.
 
-### 15. Capability propagation and Break-glass boundary
-
-Revocation MUST propagate through three independent paths: (1) Adapter capability registration revocation MUST advance H's applicable capability epoch and immediately quarantine the affected managed region; H MUST NOT apply/reapply snapshots under that capability, and reuse requires authenticated AdapterIdentity, current capability epoch, current PermissionEpoch, current ForgetFence and region reconciliation; an old capability epoch MUST NOT be accepted because a snapshot or lease remains available. (2) Authorization grant, revoke or policy change MUST advance the affected PermissionEpoch under its policy domain+issuer, invalidate decisions and leases bound to the prior epoch, and require reauthorization at each protected commit/disclosure point. (3) Cache entries MUST bind PermissionEpoch and ForgetFence version; an applicable revocation event or bound epoch advancement MUST immediately invalidate affected entries, and a protected hit MUST NOT continue because TTL remains. Capability epoch, PermissionEpoch and ForgetFence MUST remain independent; verification or advancement of one MUST NOT establish another's validity.
-
-Break-glass is a separate, short-lived human/admin path and MUST NOT be treated as implicit superuser access or exemption from fail-closed requirements. Each authorization MUST satisfy all seven conditions: maximum duration of 15 minutes from recorded activation; a non-empty reason code; verifiable approval evidence; auditable activation, use, expiry and termination records; explicit restrictions on actions, resources, ownership/applicability scopes and audience; recording of the applicable PermissionEpoch at activation and checking its current validity at every protected operation; and automatic expiry at the maximum duration or any earlier bound credential, policy, session or scope expiry.
-
-Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission. The detailed Break-Glass grant schema, dual-approver attestations, continuing approver qualification and validation sequence are governed separately under Issue #3247.
-
-
-<a id="partial-scope-projection-and-anti-leakage"></a>
-#### 15.1 部分 Scope 投影与防侧漏（规范性安全条款）
-
-本小节是 Issue #3123 下部分 Scope 读取与集合投影的唯一规范性权威源。它纳入 Owner 选择的 #1128 Option B（收敛路径 3），并记录 #1191 Option C 的依赖边界。独立 addendum 已被取代；历史追溯说明与负向测试向量由 Issue #3123 记录。
-
-**负向 Fail-closed 验证向量**
-
-| 验证向量 | Phase 1 必须满足的结果 |
-|---|---|
-| 未授权与不存在的 Entity 查询 | 返回完全相同的 `NOT_FOUND_OR_DENIED` 错误码与完全相同的规范响应体结构。 |
-| 混合 Scope 集合查询 | 零未授权计数、游标或排名泄漏。 |
-| 投影上下文无法验证 | 以 `SCOPE_DENIED` Fail-closed；不得扩大至 Tenant 或 Global Scope。 |
-| 严格模式（`allow_partial_projection = false`）存在与不存在隐藏成员的对照 | 判定严格取决于 Owner-I 完整子树 Scope 授权，绝不取决于隐藏成员是否存在；同一调用方若未获完整子树授权，无论隐藏项目是否存在，均收到完全相同的 `SCOPE_DENIED`。 |
-
-**单对象防侧漏。** 当调用方按标识符查询单个目标对象（Memory、MemoryVersion、Claim、Entity、Relation 或 Provenance 工件）时，边界必须（MUST）在披露任何目标元数据前应用以下决策表：
-
-| 目标状态 | 调用方授权状态 | 必须返回的错误码 | 规范响应体结构 |
-|---|---|---|---|
-| 目标存在 | 已获授权访问目标及所有披露字段 | `OK` | 已授权负载（完整 Scope 访问时为规范对象；部分 Scope 访问时为显式非规范投影） |
-| 目标存在 | 未授权、Scope 拒绝、已撤销或被隐藏 | `NOT_FOUND_OR_DENIED` | 规范错误信封；零资源元数据，零 Owner、Scope 或存在性提示 |
-| 目标不存在 | 不适用 | `NOT_FOUND_OR_DENIED` | 与未授权情形逐字节结构完全相同的规范错误信封 |
-| 目标状态或投影上下文无法验证 | 无法验证或高水位不确定 | `SCOPE_DENIED` | Fail-closed 拒绝；不得（MUST NOT）扩大至 Tenant 或 Global Scope |
-
-在 Phase 1 中，未授权与不存在的单对象查询必须（MUST）返回相同错误码与完全相同的规范响应体结构。常数时间执行与时序侧信道防护明确不在本阶段范围内。
-
-**混合权限集合投影。** 对于跨越同时包含已授权与未授权子 Scope 或 Claim 的父 Scope 的集合、搜索、检索、变更馈送或 Context 组装，边界必须（MUST）在序列化前应用以下规则：
-
-| 查询模式 | 序列化前必须执行的处理 | 元数据、计数、游标与摘要 | 裁决 |
-|---|---|---|---|
-| Phase 1 默认模式（清洗后的部分投影） | 在构造聚合引用、摘要、计数或游标前，计算 Owner-I 授权可见的 ClaimRevision 子集；静默排除未授权子 Scope 与隐藏 Claim。 | 清洗 `total_count`、`returned_count`、`has_more`、`next_cursor`、`truncated`、`entity_refs`、`relation_refs`、`source_refs`、`provenance_refs`、摘要及 `content_digest`，使每个字段仅反映已授权子集。游标不得（MUST NOT）编码偏移量、序列 ID 或可揭示隐藏项目的间隙。 | `OK`；只要过滤了任何成员，就必须显式标记为非规范投影。 |
-| 严格模式（`allow_partial_projection = false`） | 要求 Owner-I 策略层提供整个请求父 Scope 策略边界上的完整子树授权证明，独立于已存储隐藏成员是否存在；若无法证明完整子树授权，无论当前是否存在未授权子 Scope 或隐藏 Claim，均必须无条件 fail-closed。 | 输出零部分对象与零存在性提示；无论隐藏成员是否存在，均返回完全相同的 `SCOPE_DENIED`。 | `SCOPE_DENIED`（缺失完整子树授权时）/ `OK`（仅在证明完整子树授权时返回规范完整范围结果） |
-| 不可验证上下文（缺失/歧义 `ScopeSet`、高水位不确定或 Claim-to-target 绑定无法证明） | 在序列化前中止。 | 抑制引用或中止查询；无法证明授权即为拒绝。 | `SCOPE_DENIED` |
-
-**严格模式下的 Owner-I 完整子树证明。** 对于 `allow_partial_projection = false`，Owner I 必须（MUST）仅依据权威 Owner-I Scope DAG 拓扑及策略/撤销元数据判定完整子树覆盖；不得（MUST NOT）读取、探测、枚举或推断隐藏资源成员当前是否存在。证明必须（MUST）覆盖请求父 Scope 边界本身及 DAG 中从该边界可达的每个后代 Scope 节点。对于多父 DAG，每条适用父路径均必须（MUST）显式解析为 `Allow`；任一可达节点或路径上的显式 `Deny`、缺失 `Allow`、撤销或未决多父歧义，均必须（MUST）无条件返回 `SCOPE_DENIED`。每次判定必须（MUST）从同一可验证快照原子绑定 `scope_registry_revision`、`policy_revision` 与 `PermissionEpoch`；任何版本/Epoch 漂移或不可验证快照均必须（MUST）以 `SCOPE_DENIED` fail-closed。可审计的 Owner-I 策略决策记录必须（MUST）包含请求父 Scope 边界、布尔值 `full_subtree_coverage_proven`、`scope_registry_revision`、`policy_revision` 与 `permission_epoch`；不得（MUST NOT）包含隐藏子资源标识符或存在性计数。
-
-**非规范 MemoryVersion 投影与 #1191 依赖。**
-
-- **Option B（收敛路径 3）：** 当读取方仅获授权访问某个 `MemoryVersion` 中 Claim 的真子集时，返回显式非规范、按 Scope 隔离的投影，包含 `is_canonical: false`、绑定到 `(authorized_scope_set, permission_epoch, visible_claim_revision_refs)` 的独立 `projection_id`，以及严格基于过滤后可见成员及其派生投影重新计算的 `projection_digest`。
-- **规范不可变性：** 规范 `MemoryVersion` 保持不可变。其规范 `memory_version_id`（可能充当规范摘要探针时）与完整规范 `content_digest` 不得（MUST NOT）复制到投影中、用作 `projection_digest`，或披露给部分 Scope 读取方。
-- **#1191 Option C 依赖：** `claim_revision_refs` 为权威成员关系；`entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` 为确定性派生投影。仅从 Owner-I 授权可见的 ClaimRevision 子集派生聚合引用；绝不得从规范数组复制。本条仅记录依赖关系，不宣称 #1191 已实现或关闭。
-- **独立目标授权：** 可见的 ClaimRevision 并不授权其引用的目标。每个输出的 Entity、Relation、Source 或 Provenance 引用均必须（MUST）同时具备与 Owner-I 授权可见 ClaimRevision 的可验证绑定，以及 Owner I 对目标本身的独立授权。任一检查失败时，抑制该引用且不得泄漏目标身份或元数据。若绑定或目标授权不可验证（含高水位不确定或 Provenance 不可验证），以 `SCOPE_DENIED` fail-closed。
-- **选择器不是授权：** 调用方提供的 `ScopeSet` 仅作为投影选择器。在披露边界将其与 Owner I 授权结果求交并校验。它绝不得（MUST NEVER）扩大访问权限。
-
-**Phase 1 领域模型冻结边界。** 本契约不得（MUST NOT）引入或暗示以下任何内容：
-
-| Phase 1 冻结非目标 | 必须遵守的边界 |
-|---|---|
-| Policy DSL | 不冻结 Policy DSL 或语法；使用固定类型契约与确定性错误码。 |
-| 分布式多域共识 | 不引入分布式共识；Phase 1 保持 Local-first，使用单节点单调递增的 `PermissionEpoch` 与本地控制高水位。 |
-| ID 算法、Wire Format 或物理存储模式 | `OpaqueId`、投影标识和 Nonce 保持算法无关的逻辑契约；不冻结 Wire Encoding 或物理存储模式。 |
-| 物理 Forget 语义 | 逻辑 `ForgetFence` 仍由 Owner D 负责；物理擦除与见证要求仍由 Owner I 既有契约负责。 |
-
-
 <a id="credential-freshness-key-rollover-anti-replay"></a>
 ## 16. Credential freshness, key rollover and anti-replay
 
