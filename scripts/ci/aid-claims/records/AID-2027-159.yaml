@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-159
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3508
+  source_branch: arch/sr16-02-sr15-03-adr-tec-003-004-hybrid-index
+  created_at: "2026-12-10T07:31:20Z"
+  expires_at: "2026-12-24T07:31:20Z"
+  nonce: "ad693b8b06f80510c32f329ce283c5de"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-159/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-159
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
