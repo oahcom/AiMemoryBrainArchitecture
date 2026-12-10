@@ -69,7 +69,7 @@ session_reference_status: RECORDED
 
 ## Actual AI input
 
-Archived verbatim in `14-ai-development/work-items/AID-2027-408/prompt-v1.md` (SHA-256 `436f20949a6bedfedad41ff43a6e35f20369b9484b76a227ae88b6f4dcf09911`, 1478 bytes).
+Archived verbatim in `14-ai-development/work-items/AID-2027-408/prompt-v1.md` (SHA-256 `eb012211397390df87a41fdf657ca1a1bb00d9c1f7188fdd78565fd233b224fe`, 1478 bytes).
 
 ## AI-visible output
 
