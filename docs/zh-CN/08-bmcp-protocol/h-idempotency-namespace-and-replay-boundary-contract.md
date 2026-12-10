@@ -50,7 +50,7 @@ document_metadata:
 
 # H 幂等命名空间与重放边界合同
 - Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
-- Source revision: f65d362d9fc763e9903b4554b25a30afcc0b0029
+- Source revision: 0246c2f4fbfca7a7322c09a063f0124a33aa9197
 
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
@@ -142,9 +142,9 @@ document_metadata:
 
 ## 4. 去重窗口与持久化
 
-本节仅以 Informative 方式概述重放期限、边界比较、过期 Key 拒绝、永久不可复用索引、有序压缩、未定义期限时的 Fail-Closed 处理以及拟议容量与持续运行策略；链接的 Layer-04 Draft / Candidate companion 在 §6 提出这些条款，但在 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，它们不是已生效的规范性定义，现行规范性 SSOT 仍为 `accepted-receipt-and-idempotency-contract.md`。详见 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §6。本节不创设、修改或拥有任何规范性约束，也不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
+本节仅以 Informative 方式概述尚未批准的候选概念（重放期限、边界比较、过期 Key 拒绝、永久不可复用索引、有序压缩、未定义期限时的 Fail-Closed 处理以及拟议容量与持续运行策略）。链接的 Layer-04 Draft / Candidate 闭环契约在 §4 概述了 Stage-4 已清理 Key 墓碑与保留下界优先级（其余重放期限、永久不可复用索引、压缩与容量条款仍属待 Layer-04 正式整合的未批准提案）；在 Owner E 正式批准、Owner B/H/I 会签并完成整合与批准确认之前，上述候选条款均不是已生效的规范性定义。在此之前，当前生效的 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 仍为唯一规范性 SSOT（且将具体保留期限保持为 OPEN）。详见 [Layer-04 幂等命名空间与回执验证闭环契约](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §4。本节不创设、修改或拥有任何规范性约束，也不声称 BMCP 1.2.17 或当前生效的 Layer-04 SSOT 已经批准固定重放时长、过期状态或永久索引策略。
 
-提案摘要（Draft / Candidate §6）：
+未批准候选条款的 Informative 摘要（尚未被当前生效的 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 批准）：
 
 - 重放期限采用准入相对时间（基于权威 ledger 时间基准的 `admitted_at + replay_horizon`），绑定完整规范 `HIdempotencyIdentity` 与不可变 payload digest，且在期限未定义或不可用时 Fail-Closed。
 - 完整回执与重放保护墓碑至少保留至已发布期限结束，并由持久、不可驱逐的永久不可复用索引、有序压缩及容量耗尽 Fail-Closed 行为提供支撑；过期身份一律拒绝，不得作为新操作准入。

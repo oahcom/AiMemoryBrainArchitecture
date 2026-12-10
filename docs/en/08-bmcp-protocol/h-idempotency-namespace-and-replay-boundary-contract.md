@@ -50,7 +50,7 @@ document_metadata:
 
 # H Idempotency Namespace and Replay Boundary Contract
 - Source: [`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`](../../../08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md)
-- Source revision: f65d362d9fc763e9903b4554b25a30afcc0b0029
+- Source revision: 0246c2f4fbfca7a7322c09a063f0124a33aa9197
 
 
 - Contract ID: H-IDEMPOTENCY-REPLAY-001; version 0.1.0.
@@ -144,9 +144,9 @@ The first accepted request binds the complete six-field tuple to one immutable s
 
 ## 4. Deduplication window and persistence
 
-This section provides only an Informative summary of the replay horizon, boundary comparison, expired-key rejection, permanent non-reuse index, ordered compaction, fail-closed undefined-horizon handling, and proposed capacity/continuous-operation policy. The linked Draft / Candidate companion proposes these provisions in §6, but they are not effective normative definitions until Owner E approval with Owner B/H/I co-sign and consolidation/ratification; until then the existing `accepted-receipt-and-idempotency-contract.md` remains the normative SSOT. See the [Draft / Candidate closure companion](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md). This section creates, amends, or owns no normative constraint and does not claim that BMCP 1.2.17 previously fixed a replay duration or encoded an expiry status.
+This section provides only an Informative summary of unratified candidate concepts for the replay horizon, boundary comparison, expired-key rejection, permanent non-reuse index, ordered compaction, fail-closed undefined-horizon handling, and proposed capacity/continuous-operation policy. The linked Draft / Candidate closure companion outlines Stage-4 pruned-key tombstone and retention lower-bound precedence in §4 (while the remaining replay-horizon, permanent non-reuse index, compaction, and capacity provisions remain unratified proposals pending formal Layer-04 consolidation); none of these candidate provisions are effective normative definitions until Owner E approval with Owner B/H/I co-sign and consolidation/ratification. Until then, the currently effective `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` remains the sole normative SSOT (and leaves detailed retention horizons OPEN). See the [Draft / Candidate closure companion](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md) §4. This section creates, amends, or owns no normative constraint and does not claim that BMCP 1.2.17 or the currently effective Layer-04 SSOT has already ratified a fixed replay duration, expiry status, or permanent-index policy.
 
-In summary (as an Informative reference to §6 of the currently effective `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`):
+Informative summary of unratified candidate provisions (NOT yet ratified by the currently effective `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`):
 
 - Replay horizons are admission-relative (`admitted_at + replay_horizon` on the authoritative ledger's time basis), bound to the complete canonical `HIdempotencyIdentity` and immutable payload digest, and fail closed when undefined or unavailable.
 - Full receipts and replay-protection tombstones are retained for at least the published horizon, backed by a durable, non-evictable permanent non-reuse index with ordered compaction and fail-closed capacity-exhaustion behavior; expired identities are rejected rather than admitted as new operations.
