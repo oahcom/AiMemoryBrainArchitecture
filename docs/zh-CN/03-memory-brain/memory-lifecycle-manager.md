@@ -219,7 +219,7 @@ ForgetOperation 拥有独立于 Memory Lifecycle 的持久化状态机：
 
 ### 故障与重试
 
-Fence 安装按 ForgetOperation ID 单调且幂等。Worker 崩溃不能降低 Fence，也不能回退已确认 Target。Unknown Inventory、过期且没有恢复证据的 Producer Lease、不可达必需 Target、Cursor Gap 或缺失 ACK 都会使 Operation 保持 In-progress/Blocked。Retry 从持久化 Registration 和 Target Checkpoint 恢复，不能使用更弱的 Inventory Snapshot 重新开始。
+Fence 安装按 ForgetOperation ID 单调且幂等。Worker 崩溃不能降低 Fence，也不能回退已确认 Target。Unknown Inventory、过期且没有恢复证据的 Producer Lease、不可达必需 Target、Cursor Gap 或缺失 ACK 都会使 Operation 保持 In-progress/Blocked。Retry 从持久化 Registration 和 Target Checkpoint 恢复，不能使用更弱的 Inventory Snapshot 重新开始。参见 [forget-fence-and-completion-contract.md](../01-system-architecture/forget-fence-and-completion-contract.md)。
 
 ### Cursor 引用
 

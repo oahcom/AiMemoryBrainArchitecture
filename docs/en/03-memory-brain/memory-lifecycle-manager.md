@@ -219,7 +219,7 @@ There is no generic D-owned Complete state meaning the whole system has forgotte
 
 ### Failure and retry
 
-Fence installation is monotonic and idempotent by ForgetOperation ID. Worker crash cannot lower fence or regress a confirmed target. Unknown inventory, expired producer lease without recovery evidence, unreachable required target, cursor gap or missing acknowledgement leaves operation in progress/blocked. Retry resumes from durable registrations and target checkpoints; it does not restart with a weaker inventory snapshot.
+Fence installation is monotonic and idempotent by ForgetOperation ID. Worker crash cannot lower fence or regress a confirmed target. Unknown inventory, expired producer lease without recovery evidence, unreachable required target, cursor gap or missing acknowledgement leaves operation in progress/blocked. Retry resumes from durable registrations and target checkpoints; it does not restart with a weaker inventory snapshot. See [forget-fence-and-completion-contract.md](../01-system-architecture/forget-fence-and-completion-contract.md).
 
 ### Cursor references
 

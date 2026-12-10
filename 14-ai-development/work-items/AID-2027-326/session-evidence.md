@@ -65,5 +65,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-326/prompt-v1.md` (S
 - Claimed `AID-2027-326` via `scripts/ci/claim_work_item.py` and authored its 3-file evidence bundle.
 - Verified `test_check_document_management.py`, `check_source_revision_pointers.py`, `check_bilingual_docs.py`, and `check_work_item_documentation_links.py --tree HEAD` locally with 0 new violations.
 
+- Rewrote `03-memory-brain/canonical-memory-store.md` §17 (and `docs/en/`, `docs/zh-CN/` mirrors) to bind Forget Fence authority solely to `AID-2026-089` / `01-system-architecture/forget-fence-and-completion-contract.md`, removed the temporary L55 conflict banner, converged frontmatter notes, and fixed the broken relative link in `03-memory-brain/memory-lifecycle-manager.md` (and EN/ZH mirrors).
+
 ## Verification boundary
-Covers only the 3 new contract files and 3 `AID-2027-326` bundle files; 0 edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
+Covers the 3 new `10-storage-consistency` contract files, the 6 `03-memory-brain` CMS/lifecycle convergence files, and 3 `AID-2027-326` bundle files; 0 edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
