@@ -168,15 +168,30 @@ def symmetric_types_match(entry: dict) -> bool:
     ) == set(direction["target_types"])
 
 
-TRUSTED_POLICY_ISSUERS = frozenset({"policy-engine:aimba-authz-v1"})
+ATTESTATION_PROTOCOL_VERSION = "cm18-grant-hmac-sha256-v1"
+MAX_REVOCATION_STALENESS_CAP_MS = 60_000
 _TEST_POLICY_VERIFIER_KEY = b"aimba-stage1-contract-test-policy-verifier-key-v1"
+_TEST_SECONDARY_ISSUER_KEY = b"aimba-stage1-contract-test-secondary-issuer-key-v1"
+TRUSTED_ISSUER_KEYS: dict[str, dict[str, bytes]] = {
+    "policy-engine:aimba-authz-v1": {
+        "authz-k1": _TEST_POLICY_VERIFIER_KEY,
+        "authz-k0-revoked": b"aimba-stage1-contract-test-revoked-key-v0",
+    },
+    "policy-engine:aimba-authz-secondary-v1": {
+        "secondary-k1": _TEST_SECONDARY_ISSUER_KEY,
+    },
+}
+TRUSTED_POLICY_ISSUERS = frozenset(TRUSTED_ISSUER_KEYS.keys())
+DEFAULT_REVOKED_KEY_IDS = frozenset({"authz-k0-revoked"})
 
 
 def compute_grant_attestation_mac(
     record: dict, *, signing_key: bytes = _TEST_POLICY_VERIFIER_KEY
 ) -> str:
     payload = {k: v for k, v in record.items() if k != "attestation_mac"}
-    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    canonical = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True
+    ).encode("utf-8")
     return hmac.new(signing_key, canonical, hashlib.sha256).hexdigest()
 
 
@@ -184,6 +199,7 @@ def valid_grant_verification(
     *,
     grant_ref: str = "share-grant-001",
     issuer_ref: str = "policy-engine:aimba-authz-v1",
+    key_id: str = "authz-k1",
     principal_ref: str = "principal:agent-reader-01",
     predicate_id: str = "core:part_of",
     source_tenant_ref: str = "tenant-a",
@@ -193,12 +209,28 @@ def valid_grant_verification(
     permitted_operation: str = "READ",
     issued_at_epoch_ms: int | None = None,
     expires_at_epoch_ms: int | None = None,
-    signing_key: bytes = _TEST_POLICY_VERIFIER_KEY,
+    revocation_checked_at_epoch_ms: int | None = None,
+    max_revocation_staleness_ms: int = 30_000,
+    signing_key: bytes | None = None,
 ) -> dict:
     now_ms = int(time.time() * 1000)
+    eff_issued = (now_ms - 60_000) if issued_at_epoch_ms is None else issued_at_epoch_ms
+    eff_expires = (now_ms + 3_600_000) if expires_at_epoch_ms is None else expires_at_epoch_ms
+    eff_rev_checked = (
+        max(now_ms, eff_issued)
+        if revocation_checked_at_epoch_ms is None
+        else revocation_checked_at_epoch_ms
+    )
+    resolved_key = (
+        signing_key
+        if signing_key is not None
+        else TRUSTED_ISSUER_KEYS.get(issuer_ref, {}).get(key_id, _TEST_POLICY_VERIFIER_KEY)
+    )
     record = {
+        "attestation_protocol_version": ATTESTATION_PROTOCOL_VERSION,
         "grant_ref": grant_ref,
         "issuer_ref": issuer_ref,
+        "key_id": key_id,
         "principal_ref": principal_ref,
         "predicate_id": predicate_id,
         "source_tenant_ref": source_tenant_ref,
@@ -206,13 +238,15 @@ def valid_grant_verification(
         "source_scope_ref": source_scope_ref,
         "target_scope_ref": target_scope_ref,
         "permitted_operation": permitted_operation,
-        "issued_at_epoch_ms": (now_ms - 60_000) if issued_at_epoch_ms is None else issued_at_epoch_ms,
-        "expires_at_epoch_ms": (now_ms + 3_600_000) if expires_at_epoch_ms is None else expires_at_epoch_ms,
+        "issued_at_epoch_ms": eff_issued,
+        "expires_at_epoch_ms": eff_expires,
+        "revocation_checked_at_epoch_ms": eff_rev_checked,
+        "max_revocation_staleness_ms": max_revocation_staleness_ms,
         "decision_freshness_verified": True,
         "revocation_checked": True,
         "revoked": False,
     }
-    record["attestation_mac"] = compute_grant_attestation_mac(record, signing_key=signing_key)
+    record["attestation_mac"] = compute_grant_attestation_mac(record, signing_key=resolved_key)
     return record
 
 
@@ -223,7 +257,9 @@ def validate_relation_vocabulary_contract(
     operation: str = "READ",
     caller_principal_ref: str = "principal:agent-reader-01",
     trusted_issuers: frozenset[str] = TRUSTED_POLICY_ISSUERS,
-    verifier_key: bytes = _TEST_POLICY_VERIFIER_KEY,
+    issuer_keys: dict[str, dict[str, bytes]] = TRUSTED_ISSUER_KEYS,
+    revoked_key_ids: frozenset[str] = DEFAULT_REVOKED_KEY_IDS,
+    revoked_grant_refs: frozenset[str] = frozenset(),
     now_epoch_ms: int | None = None,
 ) -> None:
     """Authoritative contract validation entry point combining JSON Schema and semantic invariants."""
@@ -282,8 +318,29 @@ def validate_relation_vocabulary_contract(
             raise ValueError("explicit sharing grant is expired")
         if verification["permitted_operation"] != operation:
             raise ValueError("explicit sharing grant operation mismatch")
-        if verification["issuer_ref"] not in trusted_issuers:
+        if verification["attestation_protocol_version"] != ATTESTATION_PROTOCOL_VERSION:
+            raise ValueError("explicit sharing grant attestation_protocol_version unsupported")
+        rev_checked_at = verification["revocation_checked_at_epoch_ms"]
+        max_staleness = verification["max_revocation_staleness_ms"]
+        if max_staleness < 0 or max_staleness > MAX_REVOCATION_STALENESS_CAP_MS:
+            raise ValueError("explicit sharing grant max_revocation_staleness_ms exceeds cap")
+        if rev_checked_at < verification["issued_at_epoch_ms"]:
+            raise ValueError("explicit sharing grant revocation check precedes issuance")
+        if rev_checked_at > effective_now_ms:
+            raise ValueError("explicit sharing grant revocation_checked_at_epoch_ms is in the future")
+        if effective_now_ms - rev_checked_at > max_staleness:
+            raise ValueError("explicit sharing grant revocation check is stale")
+        if verification["grant_ref"] in revoked_grant_refs:
+            raise ValueError("explicit sharing grant was revoked after issuance")
+        issuer_ref = verification["issuer_ref"]
+        key_id = verification["key_id"]
+        if issuer_ref not in trusted_issuers or issuer_ref not in issuer_keys:
             raise ValueError("explicit sharing grant issuer is not trusted")
+        if key_id in revoked_key_ids:
+            raise ValueError("explicit sharing grant key_id is revoked")
+        bound_key = issuer_keys[issuer_ref].get(key_id)
+        if bound_key is None:
+            raise ValueError("explicit sharing grant key_id is not bound to issuer")
         if verification["principal_ref"] != caller_principal_ref:
             raise ValueError("explicit sharing grant principal mismatch")
         if verification["grant_ref"] != proof["explicit_sharing_grant_ref"]:
@@ -298,7 +355,7 @@ def validate_relation_vocabulary_contract(
         ):
             if verification[endpoint_key] != proof[endpoint_key]:
                 raise ValueError(f"explicit sharing grant {endpoint_key} mismatch")
-        expected_mac = compute_grant_attestation_mac(verification, signing_key=verifier_key)
+        expected_mac = compute_grant_attestation_mac(verification, signing_key=bound_key)
         if not hmac.compare_digest(verification["attestation_mac"], expected_mac):
             raise ValueError("explicit sharing grant attestation_mac verification failed")
 
@@ -759,3 +816,133 @@ def test_gate_cm18_01_06_corrupted_cycle_quarantine_and_error_taxonomy() -> None
     contract["error_codes"].remove("ERR_REL_PROV_PROVENANCE_CYCLE_DETECTED")
     with pytest.raises(ValidationError):
         VALIDATOR.validate(contract)
+
+
+def test_gate_cm18_01_07_revocation_freshness_key_lifecycle_and_conformance_vector() -> None:
+    now_ms = int(time.time() * 1000)
+
+    def _shareable_contract(verification: dict) -> dict:
+        c = valid_contract()
+        c["entries"][0]["cross_scope_policy"] = "EXPLICIT_SHARED_AUTH_ONLY"
+        c["edge_policy"]["scope_isolation_proof"] = {
+            "predicate_id": "core:part_of",
+            "source_tenant_ref": "tenant-a",
+            "target_tenant_ref": "tenant-a",
+            "source_scope_ref": "scope-a",
+            "target_scope_ref": "scope-b",
+            "authorization_decision_ref": "authz-decision-rev-001",
+            "cross_scope_authorized": True,
+            "explicit_sharing_grant_ref": verification["grant_ref"],
+            "explicit_sharing_grant_verification": verification,
+        }
+        return c
+
+    # 1. Post-issuance revocation replay: valid MAC & unexpired grant MUST fail when revoked live.
+    valid_rec = valid_grant_verification(
+        issued_at_epoch_ms=now_ms - 10_000,
+        expires_at_epoch_ms=now_ms + 300_000,
+        revocation_checked_at_epoch_ms=now_ms - 1_000,
+    )
+    contract = _shareable_contract(valid_rec)
+    validate_relation_vocabulary_contract(contract, predicate_id="core:part_of", now_epoch_ms=now_ms)
+    with pytest.raises(ValueError, match="revoked after issuance"):
+        validate_relation_vocabulary_contract(
+            contract,
+            predicate_id="core:part_of",
+            now_epoch_ms=now_ms,
+            revoked_grant_refs=frozenset({"share-grant-001"}),
+        )
+
+    # 2. Stale revocation check exceeds max_revocation_staleness_ms -> fail closed.
+    stale_rec = valid_grant_verification(
+        issued_at_epoch_ms=now_ms - 120_000,
+        expires_at_epoch_ms=now_ms + 300_000,
+        revocation_checked_at_epoch_ms=now_ms - 45_000,
+        max_revocation_staleness_ms=30_000,
+    )
+    with pytest.raises(ValueError, match="revocation check is stale"):
+        validate_relation_vocabulary_contract(
+            _shareable_contract(stale_rec), predicate_id="core:part_of", now_epoch_ms=now_ms
+        )
+
+    # 3. Future revocation_checked_at_epoch_ms -> fail closed.
+    future_rev_rec = valid_grant_verification(
+        issued_at_epoch_ms=now_ms - 10_000,
+        expires_at_epoch_ms=now_ms + 300_000,
+        revocation_checked_at_epoch_ms=now_ms + 5_000,
+    )
+    with pytest.raises(ValueError, match="in the future"):
+        validate_relation_vocabulary_contract(
+            _shareable_contract(future_rev_rec), predicate_id="core:part_of", now_epoch_ms=now_ms
+        )
+
+    # 4. Cross-issuer key confusion (secondary issuer key used with primary issuer_ref) -> fail closed.
+    confused_rec = valid_grant_verification(
+        issuer_ref="policy-engine:aimba-authz-v1",
+        key_id="secondary-k1",
+        signing_key=_TEST_SECONDARY_ISSUER_KEY,
+        issued_at_epoch_ms=now_ms - 10_000,
+        expires_at_epoch_ms=now_ms + 300_000,
+        revocation_checked_at_epoch_ms=now_ms,
+    )
+    with pytest.raises(ValueError, match="key_id is not bound to issuer"):
+        validate_relation_vocabulary_contract(
+            _shareable_contract(confused_rec), predicate_id="core:part_of", now_epoch_ms=now_ms
+        )
+
+    # 5. Revoked key_id -> fail closed.
+    revoked_key_rec = valid_grant_verification(
+        issuer_ref="policy-engine:aimba-authz-v1",
+        key_id="authz-k0-revoked",
+        issued_at_epoch_ms=now_ms - 10_000,
+        expires_at_epoch_ms=now_ms + 300_000,
+        revocation_checked_at_epoch_ms=now_ms,
+    )
+    with pytest.raises(ValueError, match="key_id is revoked"):
+        validate_relation_vocabulary_contract(
+            _shareable_contract(revoked_key_rec), predicate_id="core:part_of", now_epoch_ms=now_ms
+        )
+
+    # 6. Deterministic cm18-grant-hmac-sha256-v1 conformance vector.
+    vector_record = {
+        "attestation_protocol_version": ATTESTATION_PROTOCOL_VERSION,
+        "decision_freshness_verified": True,
+        "expires_at_epoch_ms": 1_800_003_600_000,
+        "grant_ref": "share-grant-vector-01",
+        "issued_at_epoch_ms": 1_800_000_000_000,
+        "issuer_ref": "policy-engine:aimba-authz-v1",
+        "key_id": "authz-k1",
+        "max_revocation_staleness_ms": 30_000,
+        "permitted_operation": "READ",
+        "predicate_id": "core:part_of",
+        "principal_ref": "principal:agent-reader-01",
+        "revocation_checked": True,
+        "revocation_checked_at_epoch_ms": 1_800_000_050_000,
+        "revoked": False,
+        "source_scope_ref": "scope-a",
+        "source_tenant_ref": "tenant-a",
+        "target_scope_ref": "scope-b",
+        "target_tenant_ref": "tenant-a",
+    }
+    expected_canonical = (
+        '{"attestation_protocol_version":"cm18-grant-hmac-sha256-v1",'
+        '"decision_freshness_verified":true,'
+        '"expires_at_epoch_ms":1800003600000,'
+        '"grant_ref":"share-grant-vector-01",'
+        '"issued_at_epoch_ms":1800000000000,'
+        '"issuer_ref":"policy-engine:aimba-authz-v1",'
+        '"key_id":"authz-k1",'
+        '"max_revocation_staleness_ms":30000,'
+        '"permitted_operation":"READ",'
+        '"predicate_id":"core:part_of",'
+        '"principal_ref":"principal:agent-reader-01",'
+        '"revocation_checked":true,'
+        '"revocation_checked_at_epoch_ms":1800000050000,'
+        '"revoked":false,'
+        '"source_scope_ref":"scope-a",'
+        '"source_tenant_ref":"tenant-a",'
+        '"target_scope_ref":"scope-b",'
+        '"target_tenant_ref":"tenant-a"}'
+    ).encode("utf-8")
+    expected_digest = hmac.new(_TEST_POLICY_VERIFIER_KEY, expected_canonical, hashlib.sha256).hexdigest()
+    assert compute_grant_attestation_mac(vector_record) == expected_digest

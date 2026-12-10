@@ -527,10 +527,12 @@
     "explicitSharingGrantVerification": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Trusted policy-engine verification record for same-tenant cross-scope sharing grants. Explicitly binds grant_ref, predicate_id, endpoint tenants/scopes, trusted issuer_ref, caller principal_ref, permitted_operation, validity window, revocation state, decision freshness, and cryptographic attestation_mac.",
+      "description": "Trusted policy-engine verification record for same-tenant cross-scope sharing grants. Explicitly binds attestation_protocol_version (cm18-grant-hmac-sha256-v1), grant_ref, predicate_id, endpoint tenants/scopes, trusted issuer_ref and issuer-bound key_id, caller principal_ref, permitted_operation, validity window, bounded revocation freshness (revocation_checked_at_epoch_ms / max_revocation_staleness_ms <= 60000ms) plus live authoritative revocation introspection, decision freshness, and constant-time HMAC-SHA256 attestation_mac over UTF-8 compact sorted JSON.",
       "required": [
+        "attestation_protocol_version",
         "grant_ref",
         "issuer_ref",
+        "key_id",
         "principal_ref",
         "predicate_id",
         "source_tenant_ref",
@@ -540,12 +542,17 @@
         "permitted_operation",
         "issued_at_epoch_ms",
         "expires_at_epoch_ms",
+        "revocation_checked_at_epoch_ms",
+        "max_revocation_staleness_ms",
         "decision_freshness_verified",
         "revocation_checked",
         "revoked",
         "attestation_mac"
       ],
       "properties": {
+        "attestation_protocol_version": {
+          "const": "cm18-grant-hmac-sha256-v1"
+        },
         "grant_ref": {
           "type": "string",
           "minLength": 1
@@ -553,6 +560,10 @@
         "issuer_ref": {
           "type": "string",
           "minLength": 1
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$"
         },
         "principal_ref": {
           "type": "string",
@@ -592,6 +603,15 @@
         "expires_at_epoch_ms": {
           "type": "integer",
           "minimum": 1
+        },
+        "revocation_checked_at_epoch_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_revocation_staleness_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
         },
         "decision_freshness_verified": {
           "const": true
