@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md](../../../05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md)
-- Source revision: c9dc350065c45858f068366addcbc3c952fe22a9
+- Source revision: f002600272edf7bc12f3bff790c61725a7395f38
 
 ## 1. Scope and Normative Authority
 
@@ -67,7 +67,7 @@ The runtime MUST bind `RuntimeDegradationLevel` transitions to native OS pressur
 ## 4. Non-Degradable Security Floor (`I-13`, `I-20`)
 
 1. `security_gate_reserved_mb` MUST be exclusively reserved and never reclaimed by caches, embeddings, or query buffers under any degradation level (`L0`-`L3`).
-2. `I-13` Scope/`PermissionEpoch` checks, `I-20` `ForgetFence` enforcement, and active Forget writes MUST NEVER be skipped, deferred, or downgraded even in `L3: CRITICAL_READONLY_MINIMAL`.
+2. `I-13` Scope/`PermissionEpoch` checks, `I-20` `ForgetFence` enforcement, and active Forget writes MUST NOT be skipped, deferred, or downgraded even in `L3: CRITICAL_READONLY_MINIMAL`.
 3. If the security gate cannot allocate or verify within `security_gate_reserved_mb`, the runtime MUST fail closed with `ERR_SECURITY_GATE_UNAVAILABLE`.
 
 ## 5. Conformance Verification Gates

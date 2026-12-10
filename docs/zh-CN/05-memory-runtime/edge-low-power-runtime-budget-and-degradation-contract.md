@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md](../../../05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md)
-- Source revision: c9dc350065c45858f068366addcbc3c952fe22a9
+- Source revision: f002600272edf7bc12f3bff790c61725a7395f38
 
 ## 1. 范围与规范性权威
 

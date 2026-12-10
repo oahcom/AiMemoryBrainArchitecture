@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records AID-2027-701 Work Item registration and local compliance convergence for PR #3654 (Issue #3443); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Modified
@@ -49,7 +49,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-701 — 1-to-1 Work Item registration and local compliance convergence for PR #3654 (Issue #3443) targeting `release/2026-12-10`.
+AID-2027-701 — 1-to-1 Work Item registration and local compliance convergence for PR #3654 (Issue #3443) targeting `release/2026-12-11`.
 
 ## Session role / use case
 
@@ -69,7 +69,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 ## AI-visible output
 
 - Claimed `AID-2027-701` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-701` + `origin/work-item-claims` projection bound to PR `#3654` and Issue `#3443`).
-- Verified PR `#3654` (`arch/e06-3443-edge-low-power-runtime-budget`) is based on `origin/release/2026-12-10` with 0 out-of-bounds files (`crates/**`, `14-ai-development/work-items/INDEX.md`, `00-governance/**`).
+- Verified PR `#3654` (`arch/e06-3443-edge-low-power-runtime-budget`) is based on `origin/release/2026-12-11` with 0 out-of-bounds files (`crates/**`, `14-ai-development/work-items/INDEX.md`, `00-governance/**`).
 - Added the 3-file `AID-2027-701` Work Item bundle (`14-ai-development/work-items/AID-2027-701/manifest.yaml`, `14-ai-development/work-items/AID-2027-701/prompt-v1.md`, `14-ai-development/work-items/AID-2027-701/session-evidence.md`) covering `05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md`, `docs/en/05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md`, and `docs/zh-CN/05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md`.
 - Verified local validators (`check_work_item_manifest_schema.py`, `check_work_item_documentation_links.py`, `check_session_identity.py --preflight`, `check_work_item_placeholders.py`, `check_repository_hygiene.py`, `check_bilingual_docs.py`, `check_source_revision_pointers.py`, `check_document_management.py`) pass with 0 own violations.
 - No reviewer UUIDs, independent reviews, or Owner approvals are claimed in this evidence snapshot.
@@ -84,6 +84,6 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 ## Final disposition
 
-- Disposition: IMPLEMENTED for `AID-2027-701` registration and local compliance convergence on PR `#3654`.
+- Disposition: IN_PROGRESS for `AID-2027-701` registration and local compliance convergence on PR `#3654`.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
