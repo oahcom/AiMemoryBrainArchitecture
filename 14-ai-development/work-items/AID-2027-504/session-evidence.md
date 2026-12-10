@@ -73,3 +73,24 @@ document_metadata:
 | --- | --- | --- |
 | `#1873` | `LEGACY_UNDECLARED` | `N/A` |
 | `#3859` | `PR_BOUND` | Primary implementation issue for release train per-commit fast-track verification and strict owner review exemption gate (under Umbrella `#3855`). |
+## Actual AI input
+
+The task prompt is archived in `14-ai-development/work-items/AID-2027-504/prompt-v1.md` (checksums and byte length recorded in `14-ai-development/work-items/AID-2027-504/manifest.yaml`).
+
+## AI-visible output
+
+- Release train per-commit fast-track receipt verifier (`scripts/ci/fast_track/train_commit_verifier.py`), PR-level exemption gate (`scripts/ci/fast_track/train_exempt_gate.py`), unit tests (`tests/ci/fast_track/test_train_commit_verifier.py`, `tests/ci/fast_track/test_train_exempt_gate.py`), workflow (`.github/workflows/fast-track-train-verify.yml`), and `AID-2027-504` work-item provenance files.
+
+## Verification boundary
+
+Strictly scoped to the 8 additive files of `AID-2027-504` for Issue `#3859`. Does not modify `crates/**`, `14-ai-development/work-items/INDEX.md`, or unrelated repository files.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Owner ratification, independent review, or merge authorization.
+
+## Final disposition
+
+- Disposition: IMPLEMENTED for Issue `#3859` and `AID-2027-504`.
+- Reviewer identity: `NOT_ASSIGNED`.
+- Owner approval: `NOT_RECORDED`.
