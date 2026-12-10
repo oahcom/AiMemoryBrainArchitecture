@@ -504,5 +504,3 @@ def load_authoritative_registry(
 
 class DuplicateClaims(Incomplete):
     """Two current claims for one id: a violation, not an unreadable input."""
-
-

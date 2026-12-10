@@ -567,5 +567,3 @@ def is_own_claim(
         and bool(pull_request_head_ref)
         and source_branch == pull_request_head_ref
     )
-
-
