@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "11-field FuzzyTimeValue (13-level precision), 3-valued AllenFuzzyTruth over 13 relations with UNKNOWN_TZ expansion, and compile-time anchor normalization"
     canonical_scope_id: "domain-model/fuzzy-time-interval-algebra-normalization"
     canonical_scope_keywords:
@@ -62,7 +62,7 @@ document_metadata:
 
 - **3-Valued Logic**: `AllenFuzzyTruth ∈ {DEFINITELY_TRUE, POSSIBLY_OVERLAPPING, DEFINITELY_FALSE}` evaluated across all 13 Allen interval relations over `[lower_bound, upper_bound)` and `[core_lower_bound, core_upper_bound)`.
 - **Conservative Timezone Expansion**: `UNKNOWN_TZ` operands apply conservative `[-12h, +14h]` outer expansion before relation evaluation.
-- **Conflict Classification (`I-14`)**: `HARD_CONFLICT`, `POTENTIAL_CONFLICT_NEEDS_DISAMBIGUATION`, `NO_CONFLICT`, `UNCOMPARABLE_MISSING_TZ`. `POSSIBLY_OVERLAPPING` MUST NEVER be silently escalated to `HARD_CONFLICT` or dropped to `NO_CONFLICT`.
+- **Conflict Classification (`I-14`)**: `HARD_CONFLICT`, `POTENTIAL_CONFLICT_NEEDS_DISAMBIGUATION`, `NO_CONFLICT`, `UNCOMPARABLE_MISSING_TZ`. `POSSIBLY_OVERLAPPING` MUST NOT be silently escalated to `HARD_CONFLICT` or dropped to `NO_CONFLICT`.
 - **Fail-Closed Error Codes**: `ERR_ALLEN_UNBOUNDED_OPERAND`, `ERR_ALLEN_CONFLICT_ESCALATION_VIOLATION`, `ERR_ALLEN_INCOMPATIBLE_CLOSURE`.
 
 ## 3. `RelativeTimeNormalizationAndCalibrationContract` (`I-16`, `I-22`)
