@@ -1,0 +1,113 @@
+work_item_id: AID-2027-559
+title: "Pre-governance AID bundle for PR #3606 (Issue #3440)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Documentation-only Pure-Arch normative contract (1 canonical document + 1:1
+  EN and zh-CN mirrors) and 1-to-1 Work Item registration (AID-2027-559) for PR #3606
+  (Issue #3440) targeting release/2026-12-10. Does not modify crates/**,
+  14-ai-development/work-items/INDEX.md, or main. No human Owner risk
+  assessment is recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Pre-governance AID-* 3-piece bundle backfill for zero-overlap PR #3606
+  (Issue #3440) targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+
+scope:
+  objective: >-
+    Sync PR #3606 onto latest origin/release/2026-12-10 and register 1-to-1
+    Work Item AID-2027-559 with compliant manifest.yaml, prompt-v1.md, and
+    session-evidence.md covering all 3 changed documentation files.
+  in_scope:
+    - "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
+    - "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
+    - "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
+    - "14-ai-development/work-items/AID-2027-559/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-559/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-559/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or main."
+    - "Modifying 14-ai-development/work-items/INDEX.md or unrelated PRs."
+    - "Claiming independent cold-start review, Owner approval, or merging."
+  acceptance_criteria:
+    - "AID-2027-559 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3606."
+    - "All 3 documentation paths changed by PR #3606 are explicitly declared in manifest.yaml and pass local schema, link, session-identity, placeholder, and PR-body precheck validators with 0 new violations."
+    - "PR #3606 targets release/2026-12-10 with behind_by == 0, Closes #3440, and explicit per-line changed paths in the PR body."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-559/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-559/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-559/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-559/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-559/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-559/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Pre-governance 1-to-1 Work Item bundle (AID-2027-559) added alongside the 3
+    zero-overlap Pure-Arch documentation files of PR #3606 (Issue #3440).
+  files_changed:
+    - "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
+    - "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
+    - "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py"
+    - "python3 scripts/ci/check_session_identity.py --preflight"
+    - "python3 scripts/ci/check_work_item_placeholders.py"
+    - "python3 scripts/ci/precheck_pr_body.py --body <pr_body> --work-item AID-2027-559 --pull-request 3606 --base-ref origin/release/2026-12-10"
+
+session_evidence:
+  - role: "Pre-governance Work Item backfill session for PR #3606 (Issue #3440)."
+    issue_refs:
+      - "#3440"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-559/prompt-v1.md"
+    executed_prompt_sha256: "94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88"
+    executed_prompt_bytes: 1335
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-559/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-559/prompt-v1.md"
+prompt_sha256: "94444bf8f9eab1d9d27281294275e5069e89533286a099c742a698ff42e7ae88"
+prompt_bytes: 1335
+prompt_file_blob_sha: "3c217912305e53032780a99690d9337ccb075afa"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-559/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-559/prompt-v1.md"
+  blocker_reason: "Pre-governance AID-* backfill only; independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
