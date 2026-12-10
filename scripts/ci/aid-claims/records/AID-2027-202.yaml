@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-202
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3142
+  pull_request_number: null
+  source_branch: docs/trackp-issue-3142-closure
+  created_at: "2026-12-10T08:30:59Z"
+  expires_at: "2026-12-24T08:30:59Z"
+  nonce: "46126946e7e6923f3a93f2d54d8e610f"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-202/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-202
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
