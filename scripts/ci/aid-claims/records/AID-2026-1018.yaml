@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-1018
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3220
+  pull_request_number: 3437
+  source_branch: docs/09-security-3220-di-authority-proof-envelope
+  created_at: "2026-12-10T18:04:20Z"
+  expires_at: "2026-12-24T18:04:20Z"
+  nonce: "9e92bf62eba58986aa728614279c2790"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-1018/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-1018
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
