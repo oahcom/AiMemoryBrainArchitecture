@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Issue #3337 (SR15-03) hybrid index, ANN tombstone reclamation, FTS5 sync gate, and cross-model vector migration specification; pending ratification."
+      last_verification_note: "Issue #3345 (CM13-05) Multimodal Asset Envelope & Cross-Modal Anchor Cascade-Forget Contract; pending ratification."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:

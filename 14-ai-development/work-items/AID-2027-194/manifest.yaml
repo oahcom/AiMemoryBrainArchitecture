@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted Session Evidence registration for PR #
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "3f63f546a4313f268290abcd1398d328d57a6cdd"
+base_commit_sha: "acf223d174a5894b200f029751b61f0e90e15177"
 pull_request: 3509
 scope:
   objective: "Register AID-2027-194 Session Evidence bundle for PR #3509."

@@ -53,7 +53,7 @@ document_metadata:
 ### 3. Reranker 增补验收范围登记（对齐 `decision-register.md` L224）
 
 - 原技术蓝图未覆盖独立 Reranker 组件；本 ADR 将 `Qwen3-Reranker-0.6B` / `BGE-Reranker-v2-M3` 显式登记为**增补验收范围（Additive Scope）**。
-- 在 Owner 冻结签批前，MUST 补齐目标硬件上的 **NDCG@10 实测收益与延迟开销报告**（`decision-register.md` L224 同步更新后置于 PR `#3379` 合并后执行，确保零碰撞）。
+- 在 Owner 冻结签批前，需补齐目标硬件上的 **NDCG@10 实测收益与延迟开销报告**（`decision-register.md` L224 同步更新后置于 PR `#3379` 合并后执行，确保零碰撞）。
 
 ## Considered Options
 

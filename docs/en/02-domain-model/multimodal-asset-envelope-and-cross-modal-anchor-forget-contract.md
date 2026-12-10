@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "English mirror of hybrid index, ANN tombstone reclamation, FTS5 sync gate, and cross-model vector migration specification (#3337)."
+      last_verification_note: "English mirror of CM13-05 Multimodal Asset Envelope & Cross-Modal Anchor Cascade-Forget Contract (#3345, Root blob 6d5242864ad4381081ec21535287417f3e34e771)."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -43,9 +43,8 @@ document_metadata:
 
 # Multimodal Asset Envelope & Cross-Modal Anchor Cascade-Forget Contract
 
-> Language: English (Bilingual Mirror)
-> Authoritative source: `02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md`
-> Source revision: `8aaa19acfbe9e970ff7678afeaf0ac8fa64e89d1`
+- Source: [Normative source specification](../../../02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md)
+- Source revision: 6d5242864ad4381081ec21535287417f3e34e771
 
 - **Issue:** `#3345` (`CM13-05`)
 - **Parent Umbrella:** `#1865`

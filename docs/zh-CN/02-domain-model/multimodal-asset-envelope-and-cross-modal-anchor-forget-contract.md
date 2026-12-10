@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "混合索引同步、ANN 墓碑回收与跨模型向量迁移契约中文镜像（#3337）。"
+      last_verification_note: "CM13-05 多模态资产统一封装与跨模态锚点级联遗忘契约中文镜像（#3345，Root blob 6d5242864ad4381081ec21535287417f3e34e771）。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -43,9 +43,8 @@ document_metadata:
 
 # 多模态资产统一封装与跨模态锚点级联遗忘契约
 
-> 语言：简体中文（双语镜像）
-> 权威源文件：`02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md`
-> 源版本：`8aaa19acfbe9e970ff7678afeaf0ac8fa64e89d1`
+- 源规范：[规范源文档](../../../02-domain-model/multimodal-asset-envelope-and-cross-modal-anchor-forget-contract.md)
+- 源版本: 6d5242864ad4381081ec21535287417f3e34e771
 
 - **关联 Issue：** `#3345`（`CM13-05`）
 - **父级 Umbrella：** `#1865`
@@ -62,7 +61,7 @@ document_metadata:
 
 ## 2. 统一多模态资产封装 `MultimodalAssetEnvelope` 契约
 
-所有进入 Memory Compiler 或 Memory Brain 的非文本与混合模态制品均必须封装为 `MultimodalAssetEnvelope`：
+所有进入 Memory Compiler 或 Memory Brain 的非文本与混合模态制品均必须 (MUST) 封装为 `MultimodalAssetEnvelope`：
 
 | 字段 | 类型 | 规范要求 |
 | --- | --- | --- |
@@ -71,20 +70,20 @@ document_metadata:
 | `mime_type` | `String` | 经魔数（magic bytes）校验的规范 IANA MIME 类型（禁止仅信任文件扩展名）。 |
 | `content_sha256` | `[u8; 32]` | 内容寻址摘要，用于去重、防篡改校验与对象存储寻址。 |
 | `byte_size` | `u64` | 精确字节长度；暂存前必须通过租户/作用域配额检查。 |
-| `storage_tier` | `enum { InlineCanonical, ContentAddressedBlobStore }` | 超过内联阈值的载荷必须存放于加密内容寻址对象存储；规范库仅存元数据、`content_sha256` 与 `blob_ref`。 |
+| `storage_tier` | `enum { InlineCanonical, ContentAddressedBlobStore }` | 超过内联阈值的载荷必须 (MUST) 存放于加密内容寻址对象存储；规范库仅存元数据、`content_sha256` 与 `blob_ref`。 |
 | `encryption_key_ref` | `KeyId` | 作用域绑定的信封加密密钥引用（支持 `I-20` 密码学擦除）。 |
 | `provenance_span` | `CanonicalSourceSpan` | 必须与 `04-memory-compiler/extraction-and-normalization.md` §6.4（`Text \| Image \| Media \| Stream`）一致。 |
 | `retention_class` | `RetentionClass` | 控制保留期限、墓碑资格与遗忘围栏级联优先级。 |
 | `forget_fence_epoch` | `u64` | 单调递增遗忘围栏纪元（`I-07` / `I-20`）；`forget_fence_epoch > 0` 的资产永久不可召回。 |
 
 ### 2.1 Fail-Closed 接入与一致性规则
-- **禁止将大二进制直接内嵌规范 SQLite 行：** 超过内联阈值的媒体对象必须走 `storage_tier = ContentAddressedBlobStore`，以保障 WAL 吞吐与备份确定性。
-- **不可变摘要校验：** 读路径水合或送入本地推理（`ADR-TEC-005` / `ADR-TEC-006`）前必须校验 `content_sha256`；不匹配时 fail-closed 返回 `IntegrityMismatch` 并隔离。
-- **不支持模态禁止静默降级：** 不支持的 `mime_type` 或损坏容器必须返回强类型 `UnsupportedModalityError`，禁止静默丢弃非文本载荷。
+- **禁止将大二进制直接内嵌规范 SQLite 行：** 大媒体二进制对象严禁 (MUST NOT) 直接内嵌规范 SQLite 行；超过内联阈值的媒体对象应走 `storage_tier = ContentAddressedBlobStore`，以保障 WAL 吞吐与备份确定性。
+- **不可变摘要校验：** 读路径水合或送入本地推理（`ADR-TEC-005` / `ADR-TEC-006`）前必须 (MUST) 校验 `content_sha256`；不匹配时 fail-closed 返回 `IntegrityMismatch` 并隔离。
+- **不支持模态禁止静默降级：** 不支持的 `mime_type` 或损坏容器必须 (MUST) 返回强类型 `UnsupportedModalityError`，禁止静默丢弃非文本载荷。
 
 ## 3. `CrossModalAnchor` 与 `I-20` 级联遗忘契约
 
-所有衍生文本或向量记忆（OCR 文本、ASR 转写、VLM 描述、关键帧、CLIP/多模态向量）均必须维护指向父级 `MultimodalAssetEnvelope` 的显式非空 `CrossModalAnchor`：
+所有衍生文本或向量记忆（OCR 文本、ASR 转写、VLM 描述、关键帧、CLIP/多模态向量）均必须 (MUST) 维护指向父级 `MultimodalAssetEnvelope` 的显式非空 `CrossModalAnchor`：
 
 | 字段 | 类型 | 规范要求 |
 | --- | --- | --- |
@@ -93,14 +92,14 @@ document_metadata:
 | `derived_memory_id` | `MemoryId` | 由该资产衍生的 `MemoryRecord`、`FactClaim` 或 `VectorEntry`。 |
 | `source_span` | `CanonicalSourceSpan` | 精确模态坐标（`Image` 边界框、`Media` 时间区间 `[start_ms, end_ms]`、`DocumentPdf` 页码区域、`Text` 字节/字符范围）。 |
 | `extractor_profile` | `String` | 提取模型/引擎标识与摘要（例如 `ADR-TEC-005`/`006` 规定的 `whisper.cpp`、`llama.cpp` VLM、OCR 引擎）。 |
-| `cascade_policy` | `enum { StrictCascadeForget }` | Phase-2 规范默认值：遗忘父资产必须级联遗忘所有锚定衍生物。 |
+| `cascade_policy` | `enum { StrictCascadeForget }` | Phase-2 规范默认值：遗忘父资产必须 (MUST) 级联遗忘所有锚定衍生物。 |
 
 ### 3.1 `I-20` B4 零暴露级联遗忘时序
-当遗忘请求命中某个 `asset_id`（或其所属作用域/主体）时，执行必须满足以下原子可见性与物理回收契约：
+当遗忘请求命中某个 `asset_id`（或其所属作用域/主体）时，执行必须 (MUST) 满足以下原子可见性与物理回收契约：
 1. **围栏发布（同步，Ack 之前完成）：** 在单一规范事务中推进 `MultimodalAssetEnvelope` 以及所有通过 `CrossModalAnchor` 关联的 `derived_memory_id` 的 `forget_fence_epoch`。提交瞬间即成立 **B4 零暴露**：任何词法、向量、图谱或对象读路径均不得返回原始资产、缩略图/关键帧或衍生转写/描述/论断。
 2. **密码学与物理对象擦除：** 通过持久化 Outbox 调度对象墓碑与密钥版本吊销（或在租户合规要求下执行物理删除与覆写）；对象读路径在解密前必须检查 `forget_fence_epoch`（fail-closed）。
 3. **衍生索引与缓存清理：** 将墓碑传播至 FTS5 词法索引、ANN 向量索引、跨模态向量缓存及本地推理 KV/媒体缓存。
-4. **恢复围栏不变量：** 任何恢复操作均不得复活父资产已被围栏隔离的 `CrossModalAnchor` 衍生物（`I-07`、`I-20`）。
+4. **恢复围栏不变量：** 任何恢复操作均不得 (MUST NOT) 复活父资产已被围栏隔离的 `CrossModalAnchor` 衍生物（`I-07`、`I-20`）。
 
 ## 4. 与本地推理 ADR 及 Phase-2 门禁对齐
 
