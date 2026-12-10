@@ -49,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md)
-- Source revision: ca981582e429e1cedfa375511e2b85e59705cd47
+- Source revision: f76345cfb8e755e8f0785cfa11d182ab5ae16e23
 
 # Memory Poisoning, Sleeper Trigger & Sybil Ranking Defense Contract (SEC15-03)
 

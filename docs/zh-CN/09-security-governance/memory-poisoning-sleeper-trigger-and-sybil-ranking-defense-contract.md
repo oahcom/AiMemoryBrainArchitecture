@@ -49,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md)
-- 源版本：ca981582e429e1cedfa375511e2b85e59705cd47
+- 源版本：f76345cfb8e755e8f0785cfa11d182ab5ae16e23
 
 # 记忆投毒、休眠触发与 Sybil 排名劫持防线契约（SEC15-03）
 

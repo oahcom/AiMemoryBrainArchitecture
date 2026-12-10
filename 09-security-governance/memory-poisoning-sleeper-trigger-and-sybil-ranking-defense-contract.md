@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: "Candidate"
     canonical_scope: Memory poisoning admission quarantine, Sybil cluster flood defense, sleeper-trigger hold, and cascading lineage rollback contract (SEC15-03 / C-DEC-002).
     canonical_scope_id: security-governance/memory-poisoning-sleeper-sybil-defense
     canonical_scope_keywords:
