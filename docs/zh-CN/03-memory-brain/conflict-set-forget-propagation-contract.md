@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / 规范性架构目标**
 - 源规范：[规范性原文](../../../03-memory-brain/conflict-set-forget-propagation-contract.md)
-- 源版本：ab4d8a74ac6779d4b6d6b07b97944003023a7752
+- 源版本：a469935023dcd058daaea7f71bce1304aaa23ba9
 - 范围：逻辑权威、ConflictSet 语义、Intent/Lease 与 Forget T1 传播；不声称实现已符合。
 - Issue：#3248 与 #3118 的逻辑权威部分。
 
@@ -60,7 +60,7 @@ document_metadata:
 
 本契约收敛 #3248 与 #3118 跟踪的逻辑缺口。Owner D 是 `CanonicalCommitCursor`、`ForgetFence`、`ConflictSet` 状态及转换、逻辑 `Intent/Lease` 的唯一权威。Owner I 仍拥有授权与 `PermissionEpoch` 权威；不得发行或拥有 Forget 围栏、规范提交游标、ConflictSet 决策或逻辑租约结果。存储适配器仅持久化并执行 D 发行的值，严禁自行铸造、重解释、降低或独立推进这些值。存储回执只证明本地持久性。
 
-本规范明确纠正 `03-memory-brain/canonical-memory-store.md` §17（审查版本第 55 行报告）的 Owner I 归属冲突，并确立本规范为 `03-memory-brain/memory-lifecycle-manager.md` 第 216 行所报告失效相对链接的预期指向。本变更有意不修改上述既有文件；后续协调属于独立变更。本规范不会暗中改写旧文件内容。
+ForgetFence 权威边界已由 AID-2026-089（PR #1232，合并提交 d914e8a1f8a1ba24c21c41a9249489d544388185）确立：D 是 ForgetOperation 身份／状态及 ForgetFence Generation／Cursor 的唯一逻辑签发方；Storage 本地 Fence 行是源自 D、可重建的投影；I 负责授权、全局政策与 Global Forget Completion。canonical-memory-store.md §17 中历史性的 Owner-I Fence 归属表述已在本 PR 基线之前被取代；当前 §17 不赋予 I Fence 签发权。本 PR 不修改 canonical-memory-store.md 或 memory-lifecycle-manager.md；这两个文件均保持不变。memory-lifecycle-manager.md 中现存的失效相对链接明确延期，因为修复必须同步协调 scripts/ci 基线变更，超出本 PR 范围。
 
 `CanonicalCommitCursor` 由 D 发行，在声明的流/分区范围内严格单调，并标识规范提交顺序。时间戳、SQLite rowid、本地序列、租约 epoch 或存储回执均不得替代它。`ForgetFence` 由 D 发行，并在其精确目标/范围键内单调；不同范围不可比较。
 
@@ -130,23 +130,6 @@ T1 在单文件 `brain.sqlite` 边界内建立逻辑不可见性（含分离 D3 
 ## 6. TypedSupersedes 与检索规则
 
 `TypedSupersedes` 是具备明确源、目标、关系类型、范围与溯源的类型化有向关系。接纳时两个端点都必须是可见规范身份。任一端点 Forget 都会使该边及其派生遍历/索引投影失效。悬空边绝不能作为目标仍有效的证据。检索返回节点或遍历关系前必须先按当前 D 围栏和生命周期投影过滤；缓存关系结果必须随围栏代次失效。
-
-## 7. 只读实现证据与已知漂移
-
-以下是审查基线的只读快照，不表示本 PR 修改 Rust 代码：
-
-| 证据 | 观察到的实现 | 契约缺口 |
-|---|---|---|
-| `crates/memory-storage-sqlite/src/conflict_store.rs:102-114` | 创建 `conflict_sets` 与 `typed_supersedes`。 | 表存在不等于 Forget 传播已建立。 |
-| `.../conflict_store.rs:130-136` | 映射 `Open / Adjudicated / Closed`。 | 与规范 `open / resolved / accepted_coexistence` 双轨冲突。 |
-| `.../conflict_store.rs:230-271` | 持久化 ConflictSet 数据。 | 聚合载荷擦除必须纳入 T1。 |
-| `.../conflict_store.rs:477+` | 持久化 TypedSupersedes 关系。 | 端点 Forget 失效必须纳入 T1。 |
-| `crates/memory-storage-sqlite/src/forget.rs:236+` | 实现 `forget_t1_in_tx`。 | 统一效果集合必须覆盖首次执行与重入。 |
-| `.../forget.rs:273-284` | 已有围栏分支投影生命周期、清理工件、入队后返回。 | 跳过 `invalidate_vector_index`。 |
-| `.../forget.rs:305` | 首次围栏路径调用 `invalidate_vector_index`。 | 这是可实证的重入路径不对称缺陷。 |
-| `.../forget.rs:706+` | `purge_artifacts_in_tx` 调用 FTS5 擦除/重建及载荷 tombstone。 | 此 helper 未包含 ConflictSet 与 TypedSupersedes 效果。 |
-
-以上实现路径仅作为证据指针。本架构变更不修改任何 `crates/**`；代码修复、迁移策略、故障注入与兼容性测试留待另行授权的实现轨道。
 
 ## 8. 失败语义与负向测试向量
 

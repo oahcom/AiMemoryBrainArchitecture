@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-contract.md)
-- Source revision: ab4d8a74ac6779d4b6d6b07b97944003023a7752
+- Source revision: a469935023dcd058daaea7f71bce1304aaa23ba9
 - Scope: logical authority, ConflictSet semantics, Intent/Lease, and Forget T1 propagation; no implementation conformance is claimed.
 - Issues: #3248 and the logical-authority side of #3118.
 
@@ -60,7 +60,7 @@ document_metadata:
 
 This contract closes the logical gaps tracked by #3248 and #3118. Owner D is the sole logical authority for `CanonicalCommitCursor`, `ForgetFence`, `ConflictSet` state and transitions, and logical `Intent/Lease`. Owner I remains the authority for authorization and `PermissionEpoch`; it does not issue or own a Forget fence, canonical commit cursor, ConflictSet decision, or logical lease outcome. Storage adapters persist and enforce D-issued values but MUST NOT mint, reinterpret, lower, or independently advance them. A storage receipt proves local durability only.
 
-This is an explicit normative correction to the conflicting Owner-I attribution in `03-memory-brain/canonical-memory-store.md` §17 (reported at line 55 in the reviewed revision). It also establishes this document as the intended target for the broken relative reference reported at `03-memory-brain/memory-lifecycle-manager.md` line 216. Those existing files are intentionally not edited by this change. This contract does not silently rewrite their contents; downstream reconciliation is a separate change.
+ForgetFence authority is already established by AID-2026-089 (PR #1232, merge commit d914e8a1f8a1ba24c21c41a9249489d544388185): D is the sole logical issuer of ForgetOperation identity/state and ForgetFence generation/cursor; Storage-local fence rows are D-derived, rebuildable projections; I owns authorization, global policy and Global Forget Completion. The historical Owner-I Fence attribution in canonical-memory-store.md §17 was superseded before this PR's base; §17 does not assign Fence issuance to I. This contract does not modify canonical-memory-store.md or memory-lifecycle-manager.md; both remain unchanged by this PR. The existing dangling relative reference in memory-lifecycle-manager.md is intentionally deferred because its repair requires a coordinated scripts/ci baseline change outside this PR.
 
 `CanonicalCommitCursor` is D-issued, strictly monotonic in its declared stream/partition scope, and identifies committed canonical order. A timestamp, SQLite rowid, local sequence, lease epoch, or storage receipt MUST NOT substitute for it. `ForgetFence` is D-issued and monotonically scoped to its exact target/scope key. Unrelated scopes are not comparable.
 
@@ -130,23 +130,6 @@ T1 establishes logical invisibility (including fail-closed D-fence filtering on 
 ## 6. TypedSupersedes and retrieval rules
 
 `TypedSupersedes` is a typed directed relation with explicit source, target, relation kind, scope, and provenance. Both endpoints must be visible canonical identities at admission. Forget of either endpoint invalidates the edge and any derived traversal/index projection. A dangling edge is never interpreted as evidence that the target remains valid. Retrieval MUST filter by the current D fence and lifecycle projection before returning nodes or traversing relations; cached relation results are invalidated by the fence generation.
-
-## 7. Read-only implementation evidence and known drift
-
-The following is a read-only snapshot of the reviewed baseline, not a claim that this PR changes Rust code:
-
-| Evidence | Observed implementation | Contract gap |
-|---|---|---|
-| `crates/memory-storage-sqlite/src/conflict_store.rs:102-114` | Creates `conflict_sets` and `typed_supersedes`. | Persistence exists; Forget propagation is not established by table creation. |
-| `.../conflict_store.rs:130-136` | Maps `Open / Adjudicated / Closed`. | Competes with canonical `open / resolved / accepted_coexistence`. |
-| `.../conflict_store.rs:230-271` | Persists ConflictSet data. | Aggregate payload erasure must join T1. |
-| `.../conflict_store.rs:477+` | Persists TypedSupersedes relations. | Endpoint Forget invalidation must join T1. |
-| `crates/memory-storage-sqlite/src/forget.rs:236+` | Implements `forget_t1_in_tx`. | Shared effect set must cover first execution and re-entry. |
-| `.../forget.rs:273-284` | Existing-fence branch projects lifecycle, purges artifacts, enqueues cleanup, then returns. | It skips `invalidate_vector_index`. |
-| `.../forget.rs:305` | First-fence path calls `invalidate_vector_index`. | Asymmetric behavior is the concrete re-entry defect. |
-| `.../forget.rs:706+` | `purge_artifacts_in_tx` invokes FTS5 erase/reindex and payload tombstone. | ConflictSet and TypedSupersedes effects are not included in this helper. |
-
-The implementation paths above are evidence pointers only. This architecture-only change modifies no `crates/**`; code changes, migration strategy, fault injection, and compatibility tests belong to a separately authorized implementation track.
 
 ## 8. Failure semantics and negative test vectors
 
