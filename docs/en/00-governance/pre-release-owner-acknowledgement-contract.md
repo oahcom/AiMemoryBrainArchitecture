@@ -49,7 +49,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- Source revision: decdbb86847f23cdc701654afb73f1ff790894c4
+- Source revision: 5d67f6ebd6abc09563bb8393e523477ba7544366
 - Schema: [pre-release-owner-acknowledgement.schema.json](../../../00-governance/schemas/pre-release-owner-acknowledgement.schema.json)
 
 # Pre-Release Owner Acknowledgement and Release-Train Fast-Track Contract
@@ -172,7 +172,7 @@ Each owner acknowledgement MUST conform to the `OwnerAck` definition in the comp
 
 An acknowledgement is valid only when the controlled channel authenticates the principal as an authorized steward for the named owner at issuance time and verifies the signature over the canonical payload. The verifier MUST compare immutable identities, not display names.
 
-The acknowledgement principal MUST be distinct from both the PR author and the execution worker. The execution worker MUST be captured using the same immutable identity tuple (`github_user_id`, `session_uuid`) as `ack_principal`. The verifier MUST compare immutable `github_user_id` and `session_uuid` values for author/worker separation and owner-slot isolation; `github_login` or display names MUST NOT be used as identity keys. It MUST reject a matching immutable human identity or session across different Owner slots, even when the `owner_id` labels differ. Changing worker identity after acknowledgement invalidates the acknowledgement. A single human, account, session, or worker MUST NOT satisfy two owner slots merely by changing the displayed owner label.
+The acknowledgement principal MUST be distinct from both the PR author and the execution worker. The execution worker MUST be captured using the same immutable identity tuple (`github_user_id`, `session_uuid`) as `ack_principal`. The verifier MUST compare `ack_principal.github_user_id` with `pr_author.github_user_id`; it MUST compare both immutable `github_user_id` and `session_uuid` between the acknowledgement principal, `execution_worker`, and acknowledgements across Owner slots. `github_login` or display names MUST NOT be used as identity keys. It MUST reject a matching immutable human identity or session across different Owner slots, even when the `owner_id` labels differ. Changing worker identity after acknowledgement invalidates the acknowledgement. A single human, account, session, or worker MUST NOT satisfy two owner slots merely by changing the displayed owner label.
 
 A free-text `AIMBA_OWNER_ACK` comment, PR-body declaration, label, unsigned JSON attachment, bot-generated approval, or worker-authored evidence is non-authoritative and MUST be rejected. A controlled channel MUST enforce role authorization, session identity ratcheting, anti-replay, and signature verification.
 
@@ -269,7 +269,7 @@ The downgrade MUST be monotonic for the affected snapshot: once invalidated, an 
 | V-01 Complete coverage | Required owners `[A, D, I, META_GOV]`; four distinct valid acknowledgements on one exact SHA; checks all successful. | Eligible, subject to every §7 predicate. |
 | V-02 Missing one owner | Required owners `[A, D, I]`; acknowledgements `[A, D]`. | Reject: incomplete owner set. |
 | V-03 SHA drift | ACK head SHA differs from current PR head by one hex digit. | Reject: stale acknowledgement. |
-| V-04 Self-approval / cross-slot identity collision | ACK principal's immutable `github_user_id` or `session_uuid` matches the PR author or execution worker, or the same immutable human identity/session appears in acknowledgements for different Owner slots. | Reject: identity collision, including cross-Owner-slot reuse regardless of differing `owner_id` labels. |
+| V-04 Self-approval / cross-slot identity collision | ACK principal's immutable `github_user_id` matches the PR author's immutable `github_user_id`, either immutable `github_user_id` or `session_uuid` matches the execution worker, or the same immutable human identity/session appears in acknowledgements for different Owner slots. | Reject: identity collision, including cross-Owner-slot reuse regardless of differing `owner_id` labels. |
 | V-05 Scope expansion | New diff path maps to Owner E after A/D/I acknowledgements. | Recompute set; require E and fresh full acknowledgement after substantive change. |
 | V-06 Unmapped path | One changed path has no unique Owner mapping under `release-owners.json`. | Reject: owner resolution incomplete. |
 | V-07 Expiry / replay | Expired ACK or ACK issued for another release branch. | Reject: expired or wrong target. |
