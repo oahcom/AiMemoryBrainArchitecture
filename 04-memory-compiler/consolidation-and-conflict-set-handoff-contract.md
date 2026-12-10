@@ -40,7 +40,7 @@ document_metadata:
 # Compiler Consolidation Candidate Synthesis, Neutral `ConflictSet` Handoff & 4-Checkpoint `I-20` Gate Contract (`CM17-04`)
 
 - **Tracking Issue**: `#3540` (`CM17-04`, resolves `E-OPEN-01`)
-- **Stage 1 Zero-Collision Delivery**: Standalone memory-compiler contract closing `E-OPEN-01` in `04-memory-compiler/README.md` and `04-memory-compiler/compiler-overview.md` (Stage 2 back-links deferred until overlapping open PRs land).
+- **Stage 1 Zero-Collision Delivery**: Standalone `Non-Canonical` Stage-1 normative draft closing `E-OPEN-01` in `04-memory-compiler/README.md` and `04-memory-compiler/compiler-overview.md` (Stage 2 canonical ratification and back-links deferred until overlapping open PRs land).
 - **Explicit Zero-Overlap Boundary**: Strictly disjoint from `CM15-03 (#3419)` (entity resolution/alias merge), `CM15-04 (#3420)` (extraction pipeline/error budgets), and `CM16-02`/`CM16-03`.
 - **Invariants**: `I-04`, `I-05`, `I-06`, `I-14`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`.
 - **Owners**: Primary `Owner E`; Co-signers `Owner D`, `Owner B`, `Owner F`, `Owner G`, `Owner I`.
@@ -63,7 +63,7 @@ document_metadata:
   2. `PRE_CLUSTER`
   3. `PRE_SYNTHESIS_COMMIT`
   4. `PRE_D_HANDOFF`
-  Any fence hit executes `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES` with zero forgotten-content echo in logs, summaries, or proposals.
+  Any fence hit—or any `UNKNOWN` / `UNAVAILABLE` ForgetFence authority state—MUST fail closed and execute `ABORT_IMMEDIATELY_AND_STRIP_AFFECTED_CANDIDATES` with zero forgotten-content echo in logs, summaries, or proposals.
 - **Idempotency & Windowing (`I-16`, `I-22`)**: Deterministic `idempotency_key` guarantees identical candidate IDs across window replays; `window_duration_sec [TO_VALIDATE]`, `window_max_candidates [TO_VALIDATE]`, and `window_lateness_grace_sec [TO_VALIDATE]`.
 
 ## 4. Falsifiable Acceptance Gates (`GATE-CM17-04-01`..`06`)
@@ -71,6 +71,6 @@ document_metadata:
 1. **`GATE-CM17-04-01`**: Consolidation emits strictly `NEUTRAL_CANDIDATE_PROPOSITION` or `NEUTRAL_EXTRACTION_IR`; any `ClaimRef`/`FactRef` minting fails closed.
 2. **`GATE-CM17-04-02`**: All `source_episodic_candidate_refs[]` and dissenting outliers are preserved without silent loss.
 3. **`GATE-CM17-04-03`**: `CandidateConflictProposal` carries `>= 2` competing refs and blocks compiler-side winner selection (`I-14`).
-4. **`GATE-CM17-04-04`**: All 4 `I-20` ForgetFence checkpoints abort and strip affected candidates with zero forgotten-content echo.
+4. **`GATE-CM17-04-04`**: All 4 `I-20` ForgetFence checkpoints abort and strip affected candidates on any fence hit or `UNKNOWN`/`UNAVAILABLE` fence state with zero forgotten-content echo.
 5. **`GATE-CM17-04-05`**: Replaying identical consolidation windows yields identical `idempotency_key` and candidate IDs (`I-16`), with zero overlap against `CM15-03 (#3419)` / `CM15-04 (#3420)`.
 6. **`GATE-CM17-04-06`**: Bilingual `docs/en/` & `docs/zh-CN/` parity (`I-23`/`I-24`) and `[TO_VALIDATE]` tagging on all numeric thresholds (`I-22`) pass 100%.
