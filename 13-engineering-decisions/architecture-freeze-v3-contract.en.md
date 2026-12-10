@@ -5,21 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "b2243955bcf621176d582440da07b0d7794ed064a7e43320a930bff902d7a7ff"
+        value: "ce1f9e9d46e1ea91d2ca48ee31c46f09ed6305cc2c8fd6de7bc69f15165f7d97"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: "Verified"
       last_verified_date: "2026-12-09"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Canonical
     normative_status: Normative
@@ -481,7 +481,7 @@ Legacy serialized stage values must be mapped explicitly, in the same direction 
 ### 2. Region-Scoped Promotion
 `new_entity_or_symbol_jump` must upgrade only the affected Region toward `Stage0Full`.
 
-It must not globally reset unrelated Regions. A local semantic change must not cause unrelated prompt regions to be regenerated or their provider cache prefixes to be unnecessarily invalidated. This avoids unnecessary KV-cache busting.
+It MUST NOT globally reset unrelated Regions. A local semantic change must not cause unrelated prompt regions to be regenerated or their provider cache prefixes to be unnecessarily invalidated. This avoids unnecessary KV-cache busting.
 
 ### 3. ThinkingView Lifecycle, Recoverability and Authority
 

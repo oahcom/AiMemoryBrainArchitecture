@@ -5,7 +5,7 @@ document_metadata:
   role: "reference"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "Architecture Governance"
       decision_date: "2026-12-09"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "be9785fc601377066a82081a77b467d0adbfe03c87a5bfd85edafd861ef49e79"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: "2026-12-09"
       last_verification_note: "Architecture contract and governance baseline document verified on 2026-12-09 under Issue #3116; document verification covers contract and metadata consistency only and does not conflict with the R01–R10 implementation status remaining planned."
     usage_status: "Active"
-    modification_status: "Unchanged"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null

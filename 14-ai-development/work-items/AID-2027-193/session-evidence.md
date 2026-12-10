@@ -67,6 +67,8 @@ implementing_ai_session: 1e94b734-71ec-47dd-a477-de515649f5b0
 
 The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-193/prompt-v1.md` (SHA-256 `1d058b0b052e7b77301332ef00d2509cbbb64361fd4ad1d2b56be258d89ae4ed`, 1452 bytes).
 
+- Release-target rollover note: `prompt-v1.md` is preserved verbatim with its original `release/2026-12-10` target for immutable provenance; PR #3359 was retargeted to `release/2026-12-11` during daily release-train rollover, as reflected in `manifest.yaml` and this record.
+
 ## AI-visible output
 
 - Claimed `AID-2027-193` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-193` + `origin/work-item-claims` projection bound to PR #3359).

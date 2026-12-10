@@ -5,15 +5,15 @@ document_metadata:
   role: "reference"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "Architecture Governance"
       decision_date: "2026-12-09"
       approved_version:
         scheme: "content-hash"
-        value: "47b1c30669d757dc06aa292bc451e0e7930e7a21fb801f9d01a7117dcae08d81"
+        value: "69e9148fbf9531d382411525d6a9188e91a176bb5693770f91d48e23855d3ca6"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: "2026-12-09"
       last_verification_note: "架构契约与治理基线文档已于 2026-12-09 在 Issue #3116 下完成核验；该文档核验状态仅覆盖契约与元数据一致性，与正文 R01–R10 仍处于 planned 实施规划状态不冲突。"
     usage_status: "Active"
-    modification_status: "Unchanged"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -241,7 +241,7 @@ OWNER：`memory-context`
 
 ### 5.4 原子提交约束 / Atomic Commit Constraint
 
-**R03 必须与 R04 在同一提交中完成，不允许拆分。**
+**R03 必须（MUST）与 R04 在同一提交中完成，不允许拆分。**
 
 ### 5.5 验收方式 / Acceptance Criteria
 
@@ -297,7 +297,7 @@ OWNER：`memory-context`
 
 ### 6.4 原子提交约束 / Atomic Commit Constraint
 
-**R04 必须与 R03 在同一提交中完成，不允许拆分。**
+**R04 必须（MUST）与 R03 在同一提交中完成，不允许拆分。**
 
 ### 6.5 验收方式 / Acceptance Criteria
 
@@ -528,7 +528,7 @@ runtime 通过 `pub use` 重导出。
 
 ### 11.4 原子提交约束 / Atomic Commit Constraint
 
-**R09 的七项工作必须在同一提交完成，不可拆分：**
+**R09 的七项工作必须（MUST）在同一提交完成，不可拆分：**
 
 1. 新增 `memory-runtime -> memory-authorization` 依赖。
 2. 删除 runtime 本地 `PermissionEpoch` 定义。
@@ -599,13 +599,13 @@ R10 独立提交。
 
 | 原子组 | 包含组 | 约束 | 性质 |
 |---|---|---|---|
-| R01 | R01 | 建议单提交，三个 crate 同时完成 | SHOULD |
+| R01 | R01 | 建议（SHOULD）单提交，三个 crate 同时完成 | SHOULD |
 | R02 | R02 | 独立提交 | DECIDED |
 | R05 | R05 | 独立提交 | DECIDED |
-| R06+R07 | R06、R07 | 建议同一提交 | SHOULD |
-| R03+R04 | R03、R04 | 必须同一提交 | MUST |
+| R06+R07 | R06、R07 | 建议（SHOULD）同一提交 | SHOULD |
+| R03+R04 | R03、R04 | 必须（MUST）同一提交 | MUST |
 | R08 | R08 | 独立提交 | DECIDED |
-| R09 | R09 | 七项工作必须同一提交，不可拆分 | MUST |
+| R09 | R09 | 七项工作必须（MUST）同一提交，不可拆分 | MUST |
 | R10 | R10 | 独立提交 | DECIDED |
 
 ### 13.2 全局提交顺序 / Global Commit Order

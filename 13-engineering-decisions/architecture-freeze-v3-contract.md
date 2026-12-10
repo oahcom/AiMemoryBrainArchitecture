@@ -5,21 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "b425b9336392cd387a763605ac82ed8ac0d76c6679b14dad9ad321a1c07908c3"
+        value: "8ff6fcb9a89aef385721043ac623585af13cbf49c916b37e81d6117d5d537e46"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: "Verified"
       last_verified_date: "2026-12-09"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
@@ -584,7 +584,7 @@ Legacy serde decode mapping 必须严格为（按历史枚举方向：`S0` 为�
 
 - `HostMessageAnchor` 仅用于 locator/audit，**NEVER authoritative body**。
 - `BodyAlias` 是 authoritative recovery path。
-- 每次通过 `BodyAlias` 读取正文时，必须重新验证 D Fence + Permission Epoch。
+- 每次通过 `BodyAlias` 读取正文时，必须（MUST）重新验证 D Fence + Permission Epoch。
 
 此外，必须分离：
 
@@ -707,7 +707,7 @@ Forget/Epoch invalidation 必须先执行完整的 10-step cleanup，然后才�
 
 **Security gates NEVER trade off for recall or cache hit rate.**
 
-不得以提高 recall 或 cache hit rate 为理由降低安全门禁要求。
+不得（MUST NEVER）以提高 recall 或 cache hit rate 为理由降低安全门禁要求。
 
 ### 冻结决策三：强制并发压力测试输入（`NT-10`）
 
@@ -733,7 +733,7 @@ Phase 1 必须严格区分以下三个不可互换的时间/顺序字段：
 
 Client timestamps **NEVER dictate commit order**。
 
-Canonical commit order 必须由 `CanonicalCommitCursor` 决定，不得根据客户端提供的时间戳推导、覆盖或重建提交顺序。
+Canonical commit order 必须由 `CanonicalCommitCursor` 决定，不得（MUST NEVER）根据客户端提供的时间戳推导、覆盖或重建提交顺序。
 
 ### 冻结决策二：保持 `FactRevision -> ClaimRevision` 的 1:N 关系
 
@@ -1526,7 +1526,7 @@ Provider cache thresholds 必须位于 Adapter Capability tables，具体数值�
 
 ## C.3 单一 D Authority 约束
 
-`SqliteVectorIndex` 必须遵循与 `fts5.rs` 完全相同的 single-authority discipline。
+`SqliteVectorIndex` 必须（MUST）遵循与 `fts5.rs` 完全相同的 single-authority discipline。
 
 必须消除：
 
