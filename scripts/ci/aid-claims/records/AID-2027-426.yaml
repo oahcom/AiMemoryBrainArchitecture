@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-426
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3587
+  source_branch: arch/pr3244-s2-schema-versioning-fail-closed-migration
+  created_at: "2026-12-10T21:02:04Z"
+  expires_at: "2026-12-24T21:02:04Z"
+  nonce: "5d1302b5537d57ffb91cdd827572b558"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-426/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-426
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
