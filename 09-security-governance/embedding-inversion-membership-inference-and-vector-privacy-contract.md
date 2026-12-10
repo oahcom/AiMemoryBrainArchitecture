@@ -16,7 +16,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Stage 1 normative contract for Issue #3487 (SEC16-04)."
     usage_status: Active
     modification_status: Unchanged

@@ -16,7 +16,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Stage 1 normative contract for Issue #3487 (SEC16-04)."
     usage_status: Active
     modification_status: Unchanged
@@ -46,7 +46,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/embedding-inversion-membership-inference-and-vector-privacy-contract.md)
-- Source revision: 5f7809ff333dde99030feacb347ccb2c0289d49b
+- Source revision: 3b1b6c1778d36e9d5b2ca4d21bd3d429fac46819
 
 # Embedding Inversion, Membership Inference (MIA) & Vector Index Centroid Forget Privacy Contract (SEC16-04)
 
