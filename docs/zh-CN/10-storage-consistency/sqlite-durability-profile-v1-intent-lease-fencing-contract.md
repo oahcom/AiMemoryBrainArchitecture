@@ -48,7 +48,7 @@ document_metadata:
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏与权威边界契约
 
 - 源规范：[10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- 源版本：fe5d59d6dc7c13b98db2cff6eb1c7fb97b65915c
+- 源版本：2b5891ad172a5adf6b5c6e4f7a6fde7a175ee205
 - English mirror：[EN](../../en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
 - 状态：**Draft Proposed Contract / Informative（拟议草案契约 / 待 Owner D/E 批准）**
 - 权威说明：本文为待 Owner D/E 批准的**拟议草案契约**（`normative_status: Informative`）。正文第 1–4 节中的 RFC 2119 关键词（`MUST`、`MUST NOT`）仅表达**拟议**契约要求，仅在获得正式 Owner 批准并升格为 `Normative` 后生效；本文不宣称现行规范效力或 Tier 2 运行时符合性。
@@ -65,14 +65,18 @@ Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的�
 | 当前状态 | 触发事件 | 下一状态 | 规范不变量与错误码 |
 |---|---|---|---|
 | `PENDING` | 获取有效租约（`epoch + 1`） | `LEASED` | 单一活跃写者持有严格单调 `lease_epoch`。 |
-| `PENDING` | 孤儿崩溃恢复超时 | `EXPIRED` | 未获租约的孤儿意图转为可回收状态，不消耗水位线。 |
-| `PENDING` | 显式取消或校验拒绝 | `ABORTED` | 终态隐藏；零可见副作用。 |
+| `PENDING` | 孤儿崩溃恢复超时（可回收 TTL 过期） | `EXPIRED` | 未获租约的孤儿意图超时转为可回收状态；MUST NOT 消耗或阻塞 `commit_watermark`。 |
+| `PENDING` | 孤儿崩溃恢复（不可恢复/未获租约孤儿中止） | `ABORTED` | 终态隐藏；未获租约即 Fail-Closed 中止的孤儿意图 MUST NOT 消耗或阻塞 `commit_watermark`。 |
+| `PENDING` | 显式取消或校验拒绝 | `ABORTED` | 终态隐藏；零可见副作用；MUST NOT 消耗或阻塞 `commit_watermark`。 |
 | `LEASED` | 有效 CAS（`lease_epoch`）提交 | `COMMITTED` | 原子分配无空洞 `commit_watermark`；快照对外可见。 |
 | `LEASED` | 写者中止或 Fail-Closed 错误 | `ABORTED` | 终态隐藏；读端仅观测既有 `COMMITTED` 快照。 |
 | `LEASED` | 超出逻辑租约截止时间与宽限窗口 | `EXPIRED` | 过期写者丧失围栏权；后续提交返回 `LEASE_EPOCH_STALE`。 |
 | `EXPIRED` | 重新租约恢复（`epoch + 1`） | `LEASED` | 新写者递增 `lease_epoch`；旧持有者保持受围栏阻断。 |
 | `EXPIRED` | 恢复中止 | `ABORTED` | 终态隐藏；水位线不受影响。 |
 | `COMMITTED` | 同一意图的幂等崩溃重入 | `COMMITTED` | MUST 返回 `ALREADY_COMMITTED` 以支持确定性回执重建。 |
+
+**孤儿崩溃恢复边界（`PENDING -> ABORTED | EXPIRED`）**：对未获租约的 `PENDING` 意图执行崩溃恢复时，若该意图不可恢复（如载荷不完整/损坏、作用域失效或策略禁止重试），恢复协调器 MUST 将其直接跃迁至 `ABORTED`；仅当意图结构有效但超过有界孤儿恢复超时且允许后续显式重新租约（`EXPIRED -> LEASED`）或延迟清理（`EXPIRED -> ABORTED`）时，才跃迁至 `EXPIRED`。无论进入 `ABORTED` 还是 `EXPIRED`，均须严格满足 Fail-Closed 水位线不变量：被中止或过期的意图 MUST NOT 分配、消耗、推进或阻塞 `commit_watermark`。
+
 
 ## 3. 短 `BEGIN IMMEDIATE` 事务不变量与持久性基线
 

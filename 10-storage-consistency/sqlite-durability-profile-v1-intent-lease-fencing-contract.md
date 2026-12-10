@@ -62,14 +62,18 @@ Lease expiration is governed by SQLite-persisted monotonic logical lease deadlin
 | Current State | Trigger / Event | Next State | Normative Invariant & Error Code |
 |---|---|---|---|
 | `PENDING` | Acquire valid lease (`epoch + 1`) | `LEASED` | Single active writer holds strictly monotonic `lease_epoch`. |
-| `PENDING` | Orphan crash recovery timeout | `EXPIRED` | Unleased orphan intent becomes reclaimable without consuming watermark. |
-| `PENDING` | Explicit cancel or validation reject | `ABORTED` | Terminal hidden state; zero visible side effects. |
+| `PENDING` | Orphan crash recovery timeout (reclaimable TTL expiry) | `EXPIRED` | Unleased orphan intent expires into reclaimable state; MUST NOT consume or stall `commit_watermark`. |
+| `PENDING` | Orphan crash recovery (unrecoverable / unleased orphan abort) | `ABORTED` | Terminal hidden state; orphan aborted fail-closed without lease acquisition MUST NOT consume or stall `commit_watermark`. |
+| `PENDING` | Explicit cancel or validation reject | `ABORTED` | Terminal hidden state; zero visible side effects; MUST NOT consume or stall `commit_watermark`. |
 | `LEASED` | Valid CAS(`lease_epoch`) commit | `COMMITTED` | Atomically allocates gap-free `commit_watermark`; visible snapshot. |
 | `LEASED` | Writer abort or fail-closed error | `ABORTED` | Terminal hidden state; readers observe only prior `COMMITTED` snapshots. |
 | `LEASED` | Logical lease deadline + grace exceeded | `EXPIRED` | Stale writer loses fencing right; subsequent commit returns `LEASE_EPOCH_STALE`. |
 | `EXPIRED` | Re-lease recovery (`epoch + 1`) | `LEASED` | New writer increments `lease_epoch`; prior holder remains fenced. |
 | `EXPIRED` | Recovery abort | `ABORTED` | Terminal hidden state; watermark unaffected. |
 | `COMMITTED` | Idempotent crash-reentry on same intent | `COMMITTED` | MUST return `ALREADY_COMMITTED` for deterministic receipt reconstruction. |
+
+**Orphan Crash Recovery Boundary (`PENDING -> ABORTED | EXPIRED`)**: During crash recovery of an unleased `PENDING` intent, the recovery coordinator MUST transition the intent directly to `ABORTED` when the intent is unrecoverable (for example, incomplete/corrupt payload, invalidated scope, or policy-disallowed retry) and to `EXPIRED` only when the intent remains structurally valid past its bounded orphan recovery timeout and is eligible for explicit re-lease (`EXPIRED -> LEASED`) or deferred cleanup (`EXPIRED -> ABORTED`). Under both outcomes, the fail-closed watermark invariant holds strictly: an `ABORTED` or `EXPIRED` intent MUST NOT allocate, consume, advance, or stall `commit_watermark`.
+
 
 ## 3. Short `BEGIN IMMEDIATE` Invariant and Durability Baseline
 
