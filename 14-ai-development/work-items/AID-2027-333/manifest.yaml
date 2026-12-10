@@ -60,7 +60,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Track T B2b baseline sync and AID-2027-333 registration on PR #3432."
     issue_refs:
-      - "#3091"
+      - "#1865"
     implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-333/prompt-v1.md"
     executed_prompt_sha256: "002dc0f08f93991becd326d2e349991a24b0a355f150da66e056212d7ead739b"
