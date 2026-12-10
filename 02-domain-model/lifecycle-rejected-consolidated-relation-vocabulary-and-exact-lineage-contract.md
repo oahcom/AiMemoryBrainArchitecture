@@ -50,13 +50,13 @@ document_metadata:
 # `Rejected` / `Consolidated` Lifecycle, Two-Tier Relation Vocabulary, and Exact Lineage Compaction Contract (`COG-20261209-02`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3198` / `COG-20261209-02`; related umbrella `#1866` / `#1865`)
-> **Authority & Boundaries**: Complements `02-domain-model/lifecycle-model.md` and `02-domain-model/relationships-and-provenance.md` (deferred Stage-2 back-links, L198 `DECIDED (Phase 1)` ZH sync, and duplicate `## 11.` heading deduplication for zero file collision). Binds strictly to `I-01`, `I-05`, `I-16`, `I-20`, `I-23`, `I-24`, and `A2-4`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `02-domain-model/lifecycle-model.md` and `02-domain-model/relationships-and-provenance.md` (deferred Stage-2 back-links, `DECIDED (Phase 1)` ZH sync, and duplicate `## 11.` heading deduplication for zero file collision). Binds strictly to `I-01`, `I-05`, `I-16`, `I-20`, `I-23`, `I-24`, and `A2-4`; does **not** introduce `I-25`.
 
 ## 1. Frozen Lifecycle Semantics (`Rejected` & `Consolidated`)
 
 - **`Rejected` (Terminal State)**: Frozen terminal lifecycle state whose **sole permitted outgoing transition** is `Rejected -> Forgotten` (`I-20`). Any outgoing edge to `Active`, `Archived`, `Candidate`, or `Consolidated` MUST fail closed.
 - **`Consolidated` (Persisted Stage)**: Frozen as a durable **Persisted Stage**—NOT an ephemeral in-memory optimization and NOT a terminal lifecycle state. It MUST be crash-recoverable (`I-16`), invisible to default Runtime recall reads (`I-01`), and **Fail-Closed** on incomplete or uncertain recovery.
-- **Stage-2 Mirror Sync**: Deferred Stage-2 updates synchronize `docs/zh-CN/02-domain-model/lifecycle-model.md` (L198 -> `DECIDED (Phase 1)`) and deduplicate `## 11.` headings in `relationships-and-provenance.md` (EN L216/L230, ZH L223/L237).
+- **Stage-2 Mirror Sync**: Deferred Stage-2 updates synchronize `docs/zh-CN/02-domain-model/lifecycle-model.md` (decision-status -> `DECIDED (Phase 1)`) and deduplicate `## 11.` headings in `relationships-and-provenance.md` (EN/ZH mirrors).
 
 ## 2. Two-Tier SemVer Relation Vocabulary & GRADE Orthogonality
 
