@@ -42,20 +42,48 @@ document_metadata:
     canonical_conflict_resolution: null
     normative_status: Informative
   bilingual_counterpart:
-    pair_exempt: true
-    exempt_reason: "AI development work-record under 14-ai-development/work-items/."
+    en: null
+    zh-CN: null
 ---
+# Session Evidence
 
-# Session Evidence — AID-2027-216 (Issues #3113, #3151)
+## Work item
 
-- Work Item ID: `AID-2027-216`
-- Base Branch: `release/2026-12-10`
-- Related Issues: `#3113`, `#3151` (Parent Umbrella: `#1865`)
-- Prompt Snapshot: `14-ai-development/work-items/AID-2027-216/prompt-v1.md`
-  - SHA-256: `493237004b157c6c0138d39b60e406d128098ac31a8f4b76d7b319e424e403e0`
-  - Bytes: `1282`
-  - Git Blob SHA: `9359e7b09b4e747cb800081b48d266e56482f620`
-- Root Specification Blob SHAs:
-  - `00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md`: `862952e48a1b43e9948cfe572a9a911a680e4844`
-  - `01-system-architecture/model-first-metamodel-and-dst-verification-contract.md`: `bfaffdca381170cfe9868e1bbc3609db978837f5`
-- Invariant Boundary Check: Zero new top-level invariants beyond `I-01..I-24`; zero `crates/**` modifications.
+AID-2027-216 — Zero-collision Pure-Arch delivery for Issues `#3113` (SSOT single-writer and bilingual drift elimination) and `#3151` (Model-First CALM/LikeC4 metamodel, Alloy 6 / Quint Connect locked-invariant verification, Rust SQLite WAL DST, and five anti-cheating CI gates) for PR `#3743` targeting `release/2026-12-10`.
+
+## Session role / use case
+
+AI-assisted Pure-Arch specification authoring, bilingual EN/ZH mirror generation with exact Root Git blob SHA pinning, `AID-2027-216` Work Item bundle creation, and PR `#3743` traceability registration. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+
+## Session identity
+
+implementing_ai_session: NOT_AVAILABLE
+
+- `session_reference_status`: `NOT_RECORDED`.
+- No verified ChatGPT conversation UUID is exposed in this runtime; no unrelated session or conversation UUID is substituted.
+
+## Actual AI input
+
+The exact task prompt snapshot is archived verbatim in `14-ai-development/work-items/AID-2027-216/prompt-v1.md` (SHA-256 `493237004b157c6c0138d39b60e406d128098ac31a8f4b76d7b319e424e403e0`, Git blob SHA `9359e7b09b4e747cb800081b48d266e56482f620`).
+
+## AI-visible output
+
+- Authored `00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md` (Git blob SHA `862952e48a1b43e9948cfe572a9a911a680e4844`) with 1:1:1 EN and ZH mirrors pinned via `Source revision` / `源版本` for Issue `#3113`.
+- Authored `01-system-architecture/model-first-metamodel-and-dst-verification-contract.md` (Git blob SHA `bfaffdca381170cfe9868e1bbc3609db978837f5`) with 1:1:1 EN and ZH mirrors pinned via `Source revision` / `源版本` for Issue `#3151`.
+- Created the `AID-2027-216` Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) bound 1-to-1 to PR `#3743`.
+- Verified zero file collisions across all live `OPEN` PRs, zero `crates/**` modifications, and zero top-level invariants beyond `I-01..I-24`.
+
+## Verification boundary
+
+This Work Item covers the 6 newly created specification/mirror files and the 3 `AID-2027-216` Work Item files (9 files total). It does not modify `crates/**`, `scripts/**`, existing shared indexes, or add invariants beyond `I-01..I-24`.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
+
+## Final disposition
+
+- Disposition: IMPLEMENTED for `#3113` and `#3151` Pure-Arch specification delivery and `AID-2027-216` registration.
+- Reviewer identity: `NOT_ASSIGNED`.
+- Owner approval: `NOT_RECORDED`.
+- Residual gate: two independent cold-start reviews and all required/hard-gate CI checks must pass on the exact final 40-character HEAD SHA before merging into `release/2026-12-10`.
