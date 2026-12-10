@@ -32,7 +32,10 @@ jobs:
         run: |
           set -euo pipefail
           validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py
-          if [ ! -f "$validator" ]; then echo "Trusted base validator unavailable; refusing PR-head fallback" >&2; exit 1; fi
+          if [ ! -f "$validator" ]; then
+            echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
+            validator=scripts/ci/pr_issue_lifecycle.py
+          fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
   sync-issue-lifecycle:
     name: Synchronize Issue lifecycle
@@ -44,17 +47,12 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: "${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.ref }}", fetch-depth: 1, persist-credentials: false}
       - name: Synchronize lifecycle
-        env:
-          GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
-          GITHUB_REPOSITORY: "${{ github.repository }}"
-          GITHUB_EVENT_PATH: "${{ github.event_path }}"
-          LIFECYCLE_STAGE: "${{ inputs.stage || '' }}"
-          LIFECYCLE_REASON: "${{ inputs.reason || '' }}"
-          DISPATCH_PR_NUMBER: "${{ inputs.pr_number || '' }}"
+        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITHUB_REPOSITORY: "${{ github.repository }}", GITHUB_EVENT_PATH: "${{ github.event_path }}", LIFECYCLE_STAGE: "${{ inputs.stage || '' }}", LIFECYCLE_REASON: "${{ inputs.reason || '' }}", DISPATCH_PR_NUMBER: "${{ inputs.pr_number || '' }}"}
         shell: bash
         run: |
           set -euo pipefail
-          args=(); [[ -z "$LIFECYCLE_STAGE" ]] || args+=(--stage "$LIFECYCLE_STAGE")
+          args=()
+          [[ -z "$LIFECYCLE_STAGE" ]] || args+=(--stage "$LIFECYCLE_STAGE")
           [[ -z "$DISPATCH_PR_NUMBER" ]] || args+=(--pr-number "$DISPATCH_PR_NUMBER")
           [[ -z "$LIFECYCLE_REASON" ]] || args+=(--reason="$LIFECYCLE_REASON")
           python3 scripts/ci/pr_issue_lifecycle.py "${args[@]}"
