@@ -50,7 +50,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-193 — Independent 1-to-1 Work Item registration and 3-file evidence bundle for PR #3359 (`docs/purearch-3116`, Tracking Issue `#3116`, Parent Umbrella `#1865`) targeting `release/2026-12-10`.
+AID-2027-193 — Independent 1-to-1 Work Item registration and 3-file evidence bundle for PR #3359 (`docs/purearch-3116`, Tracking Issue `#3116`, Parent Umbrella `#1865`) targeting `release/2026-12-11`.
 
 ## Session role / use case
 

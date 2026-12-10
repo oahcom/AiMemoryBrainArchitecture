@@ -5,7 +5,7 @@ risk: UNASSESSED
 risk_rationale: >-
   Binds synchronized pure-architecture documentation PR #3359 (Issue #3116,
   7 documentation files) to an independent 1-to-1 Work Item
-  (AID-2027-193) on release/2026-12-10. Does not modify crates/**, scripts/**,
+  (AID-2027-193) on release/2026-12-11. Does not modify crates/**, scripts/**,
   .github/workflows/**, or 14-ai-development/work-items/INDEX.md. No human
   Owner risk assessment is recorded.
 status: IN_PROGRESS
@@ -16,11 +16,11 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   User-authorized Work Item registration and 3-file evidence bundle completion
-  for PR #3359 (Issue #3116) targeting release/2026-12-10.
+  for PR #3359 (Issue #3116) targeting release/2026-12-11.
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 
 scope:
   objective: >-

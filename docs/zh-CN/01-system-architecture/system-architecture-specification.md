@@ -210,7 +210,7 @@ Scope 与 Permission 相互独立：
 <!-- BEGIN PURE-ARCH-3116-C1:METADATA-MATRIX -->
 ## 闭枚举元数据兼容性矩阵（#3116 SSOT）
 
-> 纯架构治理规则（`GOV-DOC-002`）：`document_metadata:` 仅允许顶层键 `domain`、`role`、`lifecycle`、`authority`、`bilingual_counterpart`、`steward`。任何 `Draft + DECIDED` 组合或未经例外授权的 `Non-Canonical + Normative` 组合均须 Fail-Closed，并一律按 `Non-Normative`（`Informative`）处理。
+> 纯架构治理规则（`GOV-DOC-002`）：`document_metadata:` 仅允许顶层键 `domain`、`role`、`lifecycle`、`authority`、`bilingual_counterpart`、`steward`。任何 `Draft + DECIDED` 组合或未经例外授权的 `Non-Canonical + Normative` 组合均须（MUST）Fail-Closed，并必须（MUST）一律按 `Non-Normative`（`Informative`）处理。
 >
 > **闭枚举值域声明（完整笛卡尔空间 = 3 × 5 × 3 × 2 = 90 组合，零未定义单元格）**：
 > - `DocumentStatus`（`usage_status`）∈ `{Active, Superseded, Deprecated}`
@@ -218,31 +218,31 @@ Scope 与 Permission 相互独立：
 > - `CanonicalStatus`（`canonical_status`）∈ `{Canonical, Candidate, Non-Canonical}`
 > - `Normativity`（`normative_status`）∈ `{Normative, Informative}`
 >
-> **双语镜像例外条款（`GOV-DOC-002 DM-12`）**：位于 `docs/{en,zh-CN}/` 下且声明了 `bilingual_counterpart.source` 的已登记双语镜像文档，在保持 `canonical_status: Non-Canonical` 的同时，须继承根规范文档的 `normative_status`（例如 `Normative`）以满足 `DM-12` 元数据一致性校验；除受 `GOV-DOC-002 DM-12` 约束的 `docs/{en,zh-CN}/` 双语镜像外，任何 `Non-Canonical + Normative` 组合均属非法，须 Fail-Closed 为 `Non-Normative`（`Informative`）。
+> **双语镜像例外条款（`GOV-DOC-002 DM-12`）**：位于 `docs/{en,zh-CN}/` 下且声明了 `bilingual_counterpart.source` 的已登记双语镜像文档，必须（MUST）在保持 `canonical_status: Non-Canonical` 的同时继承根规范文档的 `normative_status`（例如 `Normative`）以满足 `DM-12` 元数据一致性校验；除受 `GOV-DOC-002 DM-12` 约束的 `docs/{en,zh-CN}/` 双语镜像外，任何 `Non-Canonical + Normative` 组合均属非法，必须（MUST）Fail-Closed 为 `Non-Normative`（`Informative`）。
 
 | usage_status | decision_status | canonical_status | normative_status | 兼容性 | Fail-Closed 规则 |
 | --- | --- | --- | --- | --- | --- |
 | Active | Draft | Non-Canonical / Candidate | Informative | LEGAL | 允许的工作草案或未批准候选稿 |
-| Active | Draft | Canonical | 任意（`Normative` / `Informative`） | ILLEGAL | Fail-Closed -> Non-Normative（未批准草案禁止宣称 `Canonical`） |
-| Active | Draft | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（未批准草案禁止宣称 `Normative`） |
+| Active | Draft | Canonical | 任意（`Normative` / `Informative`） | ILLEGAL | Fail-Closed -> Non-Normative（未批准草案不得（MUST NOT）宣称 `Canonical`） |
+| Active | Draft | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（未批准草案不得（MUST NOT）宣称 `Normative`） |
 | Active | Under-Review | Non-Canonical / Candidate | Informative | LEGAL | 允许的待 Owner 批准评审候选稿 |
-| Active | Under-Review | Canonical | 任意（`Normative` / `Informative`） | ILLEGAL | Fail-Closed -> Non-Normative（未批准文档禁止宣称 `Canonical`） |
-| Active | Under-Review | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（未批准文档禁止宣称 `Normative`） |
+| Active | Under-Review | Canonical | 任意（`Normative` / `Informative`） | ILLEGAL | Fail-Closed -> Non-Normative（未批准文档不得（MUST NOT）宣称 `Canonical`） |
+| Active | Under-Review | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（未批准文档不得（MUST NOT）宣称 `Normative`） |
 | Active | Approved | Canonical | Normative | LEGAL | 权威规范文档 |
 | Active | Approved | Canonical | Informative | LEGAL | 权威信息性参考文档 |
 | Active | Approved | Non-Canonical | Informative | LEGAL | 独立信息性规范或非规范镜像 |
 | Active | Approved | Non-Canonical | Normative | LEGAL（DM-12 例外） | `docs/{en,zh-CN}/` 双语镜像按 `GOV-DOC-002 DM-12` 继承根文档 `normative_status` |
 | Active | Approved | Non-Canonical | Normative | ILLEGAL（非镜像） | Fail-Closed -> Non-Normative（除 `GOV-DOC-002 DM-12` 双语镜像外禁止 `Non-Canonical + Normative`） |
-| Active | Approved | Candidate | 任意（`Normative` / `Informative`） | ILLEGAL | Fail-Closed -> Non-Normative（已批准文档须将 `Candidate` 收敛为 `Canonical` 或 `Non-Canonical`） |
+| Active | Approved | Candidate | 任意（`Normative` / `Informative`） | ILLEGAL | Fail-Closed -> Non-Normative（已批准文档必须（MUST）将 `Candidate` 收敛为 `Canonical` 或 `Non-Canonical`） |
 | Active | Deprecated / Rejected | 任意 | 任意 | ILLEGAL | Fail-Closed -> Non-Normative（`Active` 使用态与 `Deprecated`/`Rejected` 决策态冲突） |
 | Superseded | Approved / Deprecated | Non-Canonical | Informative | LEGAL | 已替代归档存根；禁止 `Canonical`、`Candidate` 与 `Normative` |
-| Superseded | 任意 | Canonical / Candidate | 任意 | ILLEGAL | Fail-Closed -> Non-Normative（已替代文档必须为 `Non-Canonical`） |
-| Superseded | 任意 | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（已替代文档必须为 `Informative`） |
-| Superseded | Draft / Under-Review / Rejected | Non-Canonical | Informative | ILLEGAL | Fail-Closed -> Non-Normative（已替代文档的决策态必须为 `Approved` 或 `Deprecated`） |
+| Superseded | 任意 | Canonical / Candidate | 任意 | ILLEGAL | Fail-Closed -> Non-Normative（已替代文档必须（MUST）为 `Non-Canonical`） |
+| Superseded | 任意 | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（已替代文档必须（MUST）为 `Informative`） |
+| Superseded | Draft / Under-Review / Rejected | Non-Canonical | Informative | ILLEGAL | Fail-Closed -> Non-Normative（已替代文档的决策态必须（MUST）为 `Approved` 或 `Deprecated`） |
 | Deprecated | Deprecated / Rejected | Non-Canonical | Informative | LEGAL | 已废弃或已拒绝归档文档；禁止 `Canonical`、`Candidate` 与 `Normative` |
-| Deprecated | 任意 | Canonical / Candidate | 任意 | ILLEGAL | Fail-Closed -> Non-Normative（已废弃文档必须为 `Non-Canonical`） |
-| Deprecated | 任意 | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（已废弃文档必须为 `Informative`） |
-| Deprecated | Draft / Under-Review / Approved | Non-Canonical | Informative | ILLEGAL | Fail-Closed -> Non-Normative（已废弃文档的决策态必须为 `Deprecated` 或 `Rejected`） |
+| Deprecated | 任意 | Canonical / Candidate | 任意 | ILLEGAL | Fail-Closed -> Non-Normative（已废弃文档必须（MUST）为 `Non-Canonical`） |
+| Deprecated | 任意 | 任意 | Normative | ILLEGAL | Fail-Closed -> Non-Normative（已废弃文档必须（MUST）为 `Informative`） |
+| Deprecated | Draft / Under-Review / Approved | Non-Canonical | Informative | ILLEGAL | Fail-Closed -> Non-Normative（已废弃文档的决策态必须（MUST）为 `Deprecated` 或 `Rejected`） |
 | Any | Draft + DECIDED（混用） | Any | Any | ILLEGAL | Fail-Closed -> Non-Normative（禁止 `Draft + DECIDED`） |
 | 其余任意组合 / 未声明枚举值 | 任意 | 任意 | 任意 | ILLEGAL | 默认 Fail-Closed -> Non-Normative（`Informative`）；严禁存在未定义单元格 |
 <!-- END PURE-ARCH-3116-C1:METADATA-MATRIX -->
@@ -250,7 +250,7 @@ Scope 与 Permission 相互独立：
 <!-- BEGIN PURE-ARCH-3116-C1:ERROR-REGISTRY -->
 ## 规范错误码注册表 SSOT（#3116 — 32 个规范错误码）
 
-> 仅追加与永久墓碑（Append-Only & Tombstone-Forever）：新错误码仅允许追加；退役错误码永久保留其字面量并标注 `DEPRECATED`。`DRIFT_BLOCKED` 属于文档治理门禁状态，严禁进入本运行时错误码注册表。`CACHE_FENCE_OR_SCOPE_INVALIDATED` 为 `05-memory-runtime` 内部枚举，不纳入本外部 SSOT。
+> 仅追加与永久墓碑（Append-Only & Tombstone-Forever）：新错误码仅允许追加；退役错误码永久保留其字面量并标注 `DEPRECATED`。`DRIFT_BLOCKED` 属于文档治理门禁状态，不得（MUST NOT）进入本运行时错误码注册表。`CACHE_FENCE_OR_SCOPE_INVALIDATED` 为 `05-memory-runtime` 内部枚举，不纳入本外部 SSOT。
 
 ### 外部三级掩码优先级
 
@@ -304,7 +304,7 @@ Scope 与 Permission 相互独立：
 
 ### 负向拒绝向量（规范性）
 
-1. **未注册错误码**：任何下游规范或线协议契约若引用本 32 码 SSOT 之外的错误码，须在治理评审中予以拒绝，并按 Fail-Closed 映射为 `INVALID_REQUEST_SYNTAX` / `REJECT_FRAME`。
-2. **`Draft + DECIDED` 冲突**：任何同时包含 `decision_status: Draft` 与正文 `Status: DECIDED` 的文档均须 Fail-Closed 视为 `Non-Normative`，不得晋升为 `Canonical`。
-3. **`Non-Canonical + Normative` 冲突**：除受 `GOV-DOC-002 DM-12` 继承例外约束的 `docs/{en,zh-CN}/` 已登记双语镜像外，任何同时声明 `canonical_status: Non-Canonical` 与 `normative_status: Normative` 的独立文档或存根均须 Fail-Closed 视为 `Non-Normative`。
+1. **未注册错误码**：任何下游规范或线协议契约若引用本 32 码 SSOT 之外的错误码，必须（MUST）在治理评审中予以拒绝，并按 Fail-Closed 映射为 `INVALID_REQUEST_SYNTAX` / `REJECT_FRAME`。
+2. **`Draft + DECIDED` 冲突**：任何同时包含 `decision_status: Draft` 与正文 `Status: DECIDED` 的文档均必须（MUST）Fail-Closed 视为 `Non-Normative`，不得晋升为 `Canonical`。
+3. **`Non-Canonical + Normative` 冲突**：除受 `GOV-DOC-002 DM-12` 继承例外约束的 `docs/{en,zh-CN}/` 已登记双语镜像外，任何同时声明 `canonical_status: Non-Canonical` 与 `normative_status: Normative` 的独立文档或存根均必须（MUST）Fail-Closed 视为 `Non-Normative`。
 <!-- END PURE-ARCH-3116-C1:ERROR-REGISTRY -->
