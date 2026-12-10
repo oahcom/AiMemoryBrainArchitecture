@@ -12,7 +12,7 @@ document_metadata:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
-        - "Issue #3514 (SR21-01): CanonicalSequencePartitionContract and TransactionalOutboxAtomicityContract (closes canonical-memory-store L181-182 and data-flows L318)"
+        - "Issue #3514 (SR21-01): CanonicalSequencePartitionContract and TransactionalOutboxAtomicityContract (closes canonical-memory-store sequence partitioning and data-flows transactional outbox sections)"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
@@ -50,12 +50,12 @@ document_metadata:
 # Canonical Sequence Partitioning and Transactional Outbox Atomicity Contract (`SR21-01`)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3514` / `SR21-01`)
-> **Authority & Boundaries**: Complements `03-memory-brain/canonical-memory-store.md` (L181–182) and `01-system-architecture/data-flows.md` (L318) via deferred Stage-2 back-links for zero file collision. Never touches `#3254`. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
+> **Authority & Boundaries**: Complements `03-memory-brain/canonical-memory-store.md` (sequence-partitioning section) and `01-system-architecture/data-flows.md` (transactional-outbox section) via deferred Stage-2 back-links for zero file collision. Never touches `#3254`. Strictly binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce `I-25`.
 
 ## 1. `CanonicalSequencePartitionContract` (`I-13`)
 
 - **Partition Key & Monotonic Sequence**: Every canonical sequence counter is strictly partitioned by `sequence_partition_key = (policy_domain_id, scope_partition_id)`, deriving `partition_routing_hash` (SHA-256). Within each partition, `commit_seq: uint64` is strictly monotonic and gap-free.
-- **Evolution Epochs**: `sequence_epoch = 1` runs on Phase-1 SQLite `BEGIN IMMEDIATE` counter rows inside the same `UnitOfWork`; `sequence_epoch >= 2` runs on Phase-2+ sharded partition logs.
+- **Evolution Epochs**: `sequence_epoch = 1` runs on Phase-1 single-store exclusive-write transaction counter rows inside the same `UnitOfWork`; `sequence_epoch >= 2` runs on Phase-2+ sharded partition logs.
 - **No Cross-Tenant Global Total Order**: The system explicitly **does not** provide cross-tenant global total ordering, eliminating multi-tenant head-of-line (HOL) blocking and preventing low-privilege tenants from inferring peer activity via `commit_seq` gaps (`I-13`).
 
 ## 2. `TransactionalOutboxAtomicityContract` (`I-16`, `I-20`, `I-22`)
@@ -63,7 +63,7 @@ document_metadata:
 - **Mandatory `OutboxEventEnvelope` Fields**: `outbox_event_id`, `sequence_partition_key`, `commit_seq`, `event_ordinal`, `forget_fence_generation`, `idempotency_key`, `payload_digest_sha256`, `dispatch_state ∈ {PENDING, IN_FLIGHT, RETRY_SCHEDULED, DISPATCHED, SUPPRESSED_FORGET_TOMBSTONE, DEAD_LETTERED}`, `payload_bytes`, `attempt_count`, `lease_expires_at_utc`.
 - **Same-Transaction Append (Zero Dual-Write)**: Canonical state mutation and Outbox row insertion MUST commit or abort atomically within the same local database transaction. Relays perform ordered at-least-once per-partition delivery; downstream consumers enforce an idempotency deduplication ledger (`I-16`). A duplicate `idempotency_key` carrying a mismatched `payload_digest_sha256` MUST fail closed with `SECURITY_INTEGRITY_VIOLATION`.
 - **ForgetFence Erasure Coupling (`I-20`)**: Within the `Forget` transaction itself, all undispatched Outbox rows for the forgotten scope MUST synchronously clear `payload_bytes = NULL` and transition to `dispatch_state = SUPPRESSED_FORGET_TOMBSTONE`. Relays MUST re-verify `forget_fence_generation` immediately before emitting any event.
-- **Measurement Honesty (`I-22`)**: All Outbox retention windows, relay batch sizes, and WAL/CDC slot ceilings remain explicitly marked `TO_VALIDATE`.
+- **Measurement Honesty (`I-22`)**: All Outbox retention windows, relay batch sizes, and journal/CDC relay slot ceilings remain explicitly marked `TO_VALIDATE`.
 
 ## 3. Falsifiable Acceptance Gates (`GATE-SR21-01-01`..`06`)
 

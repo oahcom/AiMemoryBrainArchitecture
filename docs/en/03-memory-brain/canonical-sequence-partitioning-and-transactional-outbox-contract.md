@@ -49,14 +49,14 @@ document_metadata:
 
 # Canonical Sequence Partitioning and Transactional Outbox Atomicity Contract (`SR21-01`)
 
-- Source specification: [Canonical root contract](../../../03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
-- Source revision: 9e6230b2b9672fd9e8cb5a63f3888e0e22cb8c59
+- Source: [Canonical root contract](../../../03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
+- Source revision: f51b32adc36899a1af7ff2588ae00f10614c8b89
 - Chinese counterpart: [权威序列分区键、租户间隔离定序与同事务 Outbox 原子派发契约](../../zh-CN/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3514` / `SR21-01`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
 ## 1. `CanonicalSequencePartitionContract` & `TransactionalOutboxAtomicityContract`
 
-- Partitioned by `sequence_partition_key = (policy_domain_id, scope_partition_id)` with SHA-256 `partition_routing_hash` and gap-free per-partition `commit_seq: uint64` (`sequence_epoch = 1` SQLite `BEGIN IMMEDIATE`, `>= 2` sharded log); explicitly no cross-tenant global total order (`I-13`).
+- Partitioned by `sequence_partition_key = (policy_domain_id, scope_partition_id)` with SHA-256 `partition_routing_hash` and gap-free per-partition `commit_seq: uint64` (`sequence_epoch = 1` single-store exclusive-write transaction, `>= 2` sharded log); explicitly no cross-tenant global total order (`I-13`).
 - `OutboxEventEnvelope` (11 mandatory fields, 6 `dispatch_state` values) appends strictly inside the same local ACID txn (zero dual-write); `idempotency_key` + `payload_digest_sha256` mismatch fails closed with `SECURITY_INTEGRITY_VIOLATION` (`I-16`).
 - `Forget` synchronously scrubs undispatched Outbox rows (`payload_bytes = NULL`, `SUPPRESSED_FORGET_TOMBSTONE`) and relays re-verify `forget_fence_generation` (`I-20`); retention/batch/CDC ceilings stay `TO_VALIDATE` (`I-22`).
 

@@ -50,13 +50,13 @@ document_metadata:
 # 权威序列分区键、租户间隔离定序与同事务 Outbox 原子派发契约（`SR21-01`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
-- 源文件版本：9e6230b2b9672fd9e8cb5a63f3888e0e22cb8c59
+- 源文件版本：f51b32adc36899a1af7ff2588ae00f10614c8b89
 - 英文对应：[Canonical Sequence Partitioning and Transactional Outbox Atomicity Contract](../../en/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3514` / `SR21-01` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 
 ## 1. 序列分区契约与同事务 Outbox 原子性
 
-- 按 `sequence_partition_key = (policy_domain_id, scope_partition_id)` 分区并派生 SHA-256 `partition_routing_hash`，分片内 `commit_seq: uint64` 严格单调无空洞（`sequence_epoch = 1` 为 Phase-1 SQLite `BEGIN IMMEDIATE`，`>= 2` 为分片分区日志），显式不提供跨租户全局全序以消除队头阻塞与序列空洞侧信道（`I-13`）。
+- 按 `sequence_partition_key = (policy_domain_id, scope_partition_id)` 分区并派生 SHA-256 `partition_routing_hash`，分片内 `commit_seq: uint64` 严格单调无空洞（`sequence_epoch = 1` 为 Phase-1 单库排他写事务，`>= 2` 为分片分区日志），显式不提供跨租户全局全序以消除队头阻塞与序列空洞侧信道（`I-13`）。
 - `OutboxEventEnvelope`（11 项强制字段与 6 态 `dispatch_state`）与状态变更同事务提交（零双写）；同 `idempotency_key` 出现 `payload_digest_sha256` 失配时 Fail-Closed 返回 `SECURITY_INTEGRITY_VIOLATION`（`I-16`）。
 - 并发 `Forget` 在同事务将未派发 Outbox 行置为 `payload_bytes = NULL` 与 `SUPPRESSED_FORGET_TOMBSTONE`，中继二次核验 `forget_fence_generation`（`I-20`）；所有留存/批大小/CDC 槽上限标注 `TO_VALIDATE`（`I-22`）。
 
