@@ -74,3 +74,31 @@ document_metadata:
 ## Verification Ledger
 
 - Local preflight validators executed in clean worktree before SSH push.
+
+## Session role / use case
+
+Normative documentation worker session for PR #3679 (`AID-2027-807`, Issue #3516 / parent umbrella #1865).
+
+## Session identity
+
+- Work Item ID: `AID-2027-807`
+- implementing_ai_session: `NOT_AVAILABLE`
+- session_reference_status: `NOT_RECORDED`
+
+## Work item and frozen baseline
+
+- Repository: `oahcom/AiMemoryBrainArchitecture`
+- Base branch: `release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`)
+- Prompt snapshot: `14-ai-development/work-items/AID-2027-807/prompt-v1.md`
+
+## Actual AI input
+
+See committed verbatim prompt snapshot `14-ai-development/work-items/AID-2027-807/prompt-v1.md`.
+
+## AI-visible output
+
+Standalone pure-architecture contract `05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md` and 1:1 EN/zh-CN mirrors.
+
+## Acceptance boundary
+
+Records implementation and governance provenance only; does not claim independent cold-start review approval or Owner acceptance.
