@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-927
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 1865
+  pull_request_number: 3867
+  source_branch: arch/baseline-crates-authority-purge
+  created_at: "2026-12-10T22:23:29Z"
+  expires_at: "2026-12-24T22:23:29Z"
+  nonce: "bb92d741abe8807e97b7c9453a7370fe"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-927/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-927
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
