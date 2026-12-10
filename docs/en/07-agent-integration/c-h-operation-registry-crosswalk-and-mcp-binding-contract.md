@@ -50,7 +50,7 @@ document_metadata:
 # Phase-1 Read-Only Operation Allowlist, `C -> H` Identity Crosswalk, and MCP `2026-07-28` Negotiation Contract (`PG6-02`)
 
 - Source: [Canonical root contract](../../../07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md)
-- Source revision: 04dbcb3b5dcd69e91aa19fa1c07ac7ba7bc1dbcc
+- Source revision: b2a1a361a9059237780d66693a6e781dd21540dc
 - Chinese counterpart: [Phase-1 只读操作白名单、C->H 身份映射与 MCP 2026-07-28 协商契约](../../zh-CN/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3629` / `PG6-02`; runtime conformance `[TO_VALIDATE]`).
 
@@ -76,7 +76,7 @@ Only six fail-closed Phase-1 read-only operations are permitted across `C -> H`;
 
 - `trust_mcp_readonly_hint_as_authz: false`: MCP `readOnlyHint` is advisory only and MUST NEVER authorize requests.
 - `forbidden_phase2_write_patterns`: `["bmcp.memory.write.*", "bmcp.memory.mutate.*", "bmcp.governance.forget.*", "bmcp.compiler.commit.*"]` MUST hard-reject with `ERR_CH_MAP_PHASE1_WRITE_FORBIDDEN` (`-32010`) even if `readOnlyHint: true` is present.
-- **RFC 8785 JCS Profiles**: `JCS_NEGOTIATION_V1` (`op_id`, `mcp_profile`, `bmcp_artifact_version`, `principal_id`, `correlation_id`, `message_id`, `issued_at_utc`, `nonce`), `JCS_RO_QUERY_V1` (+ `tool_name`, `scope`, `params_sha256`), and `JCS_RO_RESOURCE_V1` (+ `resource_uri`, `scope`) use `Ed25519` or `ECDSA-P256-SHA256` with `kid` bound to `principal_id`/`env_principal_id` (Owner I/`PG5-01`) and single-use `nonce` + bounded clock-skew anti-replay; mismatch triggers `-32016`.
+- **RFC 8785 JCS Profiles**: `JCS_NEGOTIATION_V1` (`op_id`, `mcp_profile`, `bmcp_artifact_version`, `principal_id`, `correlation_id`, `message_id`, `issued_at_utc`, `nonce`), `JCS_RO_QUERY_V1` (+ `tool_name`, `scope`, `params_sha256`), and `JCS_RO_RESOURCE_V1` (+ `resource_uri`, `scope`) use `Ed25519` (64B raw) or `ECDSA-P256-SHA256` (IEEE P1363 64B `r||s`) in detached `jcs_sig_v1` (`{profile, alg, kid, signature_b64u}` unpadded `base64url`; omit absent optional fields, forbid `null` on required fields), `kid` bound to `principal_id`/`env_principal_id` (Owner I/`PG5-01`), and single-use `nonce` + bounded clock-skew anti-replay; mismatch triggers `-32016`.
 
 ## 3. `AgentToBmcpIdentityCrosswalkContractV1`
 
@@ -90,7 +90,7 @@ Only six fail-closed Phase-1 read-only operations are permitted across `C -> H`;
 ## 4. `ProtocolVersionNegotiationAndEnvIngressContractV1`
 
 - `min_supported_bmcp_version: "1.2.17"` (Phase-1 DECIDED BMCP artifact revision baseline locked to `C-DEC-008` and `PG6-01`, distinct from MCP wire versions; does not alter `08-bmcp-protocol/protocol-index.md`).
-- Supports MCP `2026-07-28` (stateless `_meta.protocolVersion`, `MCP-Protocol-Version` HTTP header, wire `-32022` `UnsupportedProtocolVersionError`) and MCP `2025-11-25` (`initialize` handshake returning server-supported version or `-32602` Invalid Params on wire; no `-32022` on `2025-11-25` wire).
+- Supports MCP `2026-07-28` (stateless `params._meta["io.modelcontextprotocol/protocolVersion"]` matching HTTP `MCP-Protocol-Version` header, wire `-32022` `UnsupportedProtocolVersionError`) and MCP `2025-11-25` (`initialize` handshake returning server-supported version or `-32602` Invalid Params on wire; no `-32022` on `2025-11-25` wire).
 - `silent_downgrade_allowed: false` (`RT-16`): BMCP `< "1.2.17"` or forbidden silent downgrade fails explicitly on the C→H internal adapter boundary (`-32022` / `-32023`, with `-32023` strictly internal C→H non-MCP-wire).
 - `environment_adapter_ingress_mode` defaults to `RELAY_VIA_AGENT_ADAPTER`. `DIRECT_ATTESTED_READ_ONLY` is permitted only when all four prerequisites hold simultaneously: (1) independent `env_principal_id` authz, (2) Phase-1 read-only allowlist check, (3) independent RFC 8785 JCS signing credential, and (4) single-path anti-duplicate delivery gate (mutually exclusive with `RELAY`). Any violation triggers `-32017` (`ERR_CH_MAP_ENV_INGRESS_UNATTESTED`).
 

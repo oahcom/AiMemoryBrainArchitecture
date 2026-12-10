@@ -50,7 +50,7 @@ document_metadata:
 # Phase-1 只读操作白名单、`C -> H` 身份映射与 MCP `2026-07-28` 协商契约（`PG6-02`）
 
 - 源规范：[根级完整规范文档](../../../07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md)
-- 源文件版本：04dbcb3b5dcd69e91aa19fa1c07ac7ba7bc1dbcc
+- 源文件版本：b2a1a361a9059237780d66693a6e781dd21540dc
 - 英文对应：[Phase-1 Read-Only Operation Allowlist, C -> H Identity Crosswalk, and MCP 2026-07-28 Negotiation Contract](../../en/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3629` / `PG6-02` 的 Stage-1 纯架构规范契约；运行时一致性为 `[TO_VALIDATE]`）。
 
@@ -76,7 +76,7 @@ document_metadata:
 
 - `trust_mcp_readonly_hint_as_authz: false`：MCP `readOnlyHint` 仅为提示性元数据，严禁作为授权凭证。
 - `forbidden_phase2_write_patterns`：`["bmcp.memory.write.*", "bmcp.memory.mutate.*", "bmcp.governance.forget.*", "bmcp.compiler.commit.*"]`，命中即以 `ERR_CH_MAP_PHASE1_WRITE_FORBIDDEN`（`-32010`）硬拒绝（即便携带 `readOnlyHint: true`）。
-- **RFC 8785 JCS 签名档定义**：`JCS_NEGOTIATION_V1`（`op_id`、`mcp_profile`、`bmcp_artifact_version`、`principal_id`、`correlation_id`、`message_id`、`issued_at_utc`、`nonce`）、`JCS_RO_QUERY_V1`（加 `tool_name`、`scope`、`params_sha256`）与 `JCS_RO_RESOURCE_V1`（加 `resource_uri`、`scope`）采用 `Ed25519` 或 `ECDSA-P256-SHA256`，将 `kid` 绑定至 `principal_id`/`env_principal_id`（Owner I/`PG5-01`）并实施一次性 `nonce` 与受限时钟偏移防重放；违规触发 `-32016`。
+- **RFC 8785 JCS 签名档定义**：`JCS_NEGOTIATION_V1`（`op_id`、`mcp_profile`、`bmcp_artifact_version`、`principal_id`、`correlation_id`、`message_id`、`issued_at_utc`、`nonce`）、`JCS_RO_QUERY_V1`（加 `tool_name`、`scope`、`params_sha256`）与 `JCS_RO_RESOURCE_V1`（加 `resource_uri`、`scope`）采用 `Ed25519`（64B 原始签名）或 `ECDSA-P256-SHA256`（IEEE P1363 64B `r||s`）封装于独立 `jcs_sig_v1`（`{profile, alg, kid, signature_b64u}`，无填充 `base64url`；缺失可选字段省略而非序列化为 `null`，必填字段禁 `null`），`kid` 绑定 `principal_id`/`env_principal_id`（Owner I/`PG5-01`）并实施一次性 `nonce` 与受限时钟偏移防重放；违规触发 `-32016`。
 
 ## 3. `AgentToBmcpIdentityCrosswalkContractV1`
 
@@ -90,7 +90,7 @@ document_metadata:
 ## 4. `ProtocolVersionNegotiationAndEnvIngressContractV1`
 
 - `min_supported_bmcp_version: "1.2.17"`（与 `C-DEC-008` 及 `PG6-01` 对齐的 Phase-1 DECIDED BMCP 构件版本基线，独立于 MCP 线协议版本，不改变 `08-bmcp-protocol/protocol-index.md` 声明）。
-- 同时支持 MCP `2026-07-28`（无状态 `_meta.protocolVersion`、`MCP-Protocol-Version` HTTP 头、线协议 `-32022` `UnsupportedProtocolVersionError`）与 MCP `2025-11-25`（`initialize` 握手返回服务端支持版本或线协议 `-32602` Invalid Params，不在 `2025-11-25` 线协议返回 `-32022`）。
+- 同时支持 MCP `2026-07-28`（无状态 `params._meta["io.modelcontextprotocol/protocolVersion"]` 且与 `MCP-Protocol-Version` HTTP 头一致、线协议 `-32022` `UnsupportedProtocolVersionError`）与 MCP `2025-11-25`（`initialize` 握手返回服务端支持版本或线协议 `-32602` Invalid Params，不在 `2025-11-25` 线协议返回 `-32022`）。
 - `silent_downgrade_allowed: false`（`RT-16`）：BMCP `< "1.2.17"` 或企图静默降级须在 C→H 内部适配器边界显式失败（`-32022` / `-32023`，其中 `-32023` 严格为 C→H 内部错误码，非 MCP 规范保留线码）。
 - `environment_adapter_ingress_mode` 默认 `RELAY_VIA_AGENT_ADAPTER`；仅在同时满足 4 项前提时允许 `DIRECT_ATTESTED_READ_ONLY`：（1）独立 `env_principal_id` 鉴权，（2）Phase-1 只读白名单校验，（3）独立 RFC 8785 JCS 签名凭据，（4）单路径防重投递门禁（与 `RELAY` 互斥）。缺失前提或双路径重复投递立即以 `-32017`（`ERR_CH_MAP_ENV_INGRESS_UNATTESTED`）阻断。
 

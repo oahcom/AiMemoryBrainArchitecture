@@ -113,7 +113,7 @@ allowed_jcs_profiles:
 
 ### 2.3 RFC 8785 JCS Signing Profile Specification
 
-Each request across `C -> H` MUST be canonicalized via RFC 8785 JCS and signed under the exact profile bound to its `Op ID`. Cryptographic key issuance, rotation, and transport trust roots are delegated to Owner I and `PG5-01`; allowed asymmetric signature algorithms are `Ed25519` or `ECDSA-P256-SHA256` bound to a verified `kid` owned by `principal_id` (or `env_principal_id` in direct ingress).
+Each request across `C -> H` MUST be canonicalized via RFC 8785 JCS and signed under the exact profile bound to its `Op ID`. Cryptographic key issuance, rotation, and transport trust roots are delegated to Owner I and `PG5-01`; allowed asymmetric signature algorithms are `Ed25519` (64-byte raw signature) or `ECDSA-P256-SHA256` (IEEE P1363 64-byte `r||s` raw signature) bound to a verified `kid` owned by `principal_id` (or `env_principal_id` in direct ingress). Required fields MUST NOT be `null` and absent optional fields MUST be omitted (never serialized as `null`) prior to RFC 8785 JCS UTF-8 serialization; the detached envelope `jcs_sig_v1` carries `{profile, alg, kid, signature_b64u}` using unpadded RFC 4648 §5 `base64url`.
 
 | Signing Profile | Canonicalized Input Field Scope (RFC 8785 JCS) | Key Trust & Anti-Replay Constraints |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ silent_downgrade_allowed: false
 mcp_protocol_profiles:
   - version: "2026-07-28"
     mode: "STATELESS_HEADER_AND_META"
-    version_carriers: ["_meta.protocolVersion", "HTTP:MCP-Protocol-Version"]
+    version_carriers: ["params._meta[\"io.modelcontextprotocol/protocolVersion\"]", "HTTP:MCP-Protocol-Version"]
     northbound_mismatch_behavior: "MCP JSON-RPC -32022 (UnsupportedProtocolVersionError)"
   - version: "2025-11-25"
     mode: "STATEFUL_INITIALIZE_HANDSHAKE"
@@ -166,7 +166,7 @@ dual_path_delivery_allowed: false
 
 - **BMCP Baseline Lock vs. MCP Wire Axis**: `min_supported_bmcp_version` is strictly locked to `"1.2.17"` as the Phase-1 DECIDED BMCP artifact revision baseline aligned with `C-DEC-008` and `PG6-01` (never relaxed to `"1.0"`). This lock is distinct from northbound MCP wire protocol versions and does not alter `08-bmcp-protocol/protocol-index.md` (`canonical current version: NOT DECLARED`). Any peer offering BMCP artifact revision `< "1.2.17"` MUST be rejected on the C→H internal adapter boundary with `ERR_CH_MAP_UNSUPPORTED_PROTOCOL_VERSION` (`-32022`).
 - **MCP Dual-Profile Wire Semantics**:
-  - **MCP `2026-07-28`**: Carries protocol version via stateless `_meta.protocolVersion` and/or HTTP `MCP-Protocol-Version` header; unsupported MCP versions fail explicitly on the wire with MCP-assigned `-32022` (`UnsupportedProtocolVersionError`).
+  - **MCP `2026-07-28`**: Carries protocol version via stateless `params._meta["io.modelcontextprotocol/protocolVersion"]` and HTTP `MCP-Protocol-Version` header (whose values MUST match); unsupported MCP versions fail explicitly on the wire with MCP-assigned `-32022` (`UnsupportedProtocolVersionError`).
   - **MCP `2025-11-25`**: Negotiates protocol version via the `initialize` lifecycle handshake; per MCP `2025-11-25` Lifecycle specification, the server returns its supported protocol version or rejects invalid/unacceptable negotiation with JSON-RPC `-32602` (never emitting 2026-specific `-32022` on a `2025-11-25` wire response).
 - **No Silent Downgrade (`RT-16`)**: `silent_downgrade_allowed: false`. Any attempt to silently fall back from `2026-07-28` to an unnegotiated older profile or from BMCP `>= 1.2.17` to a legacy revision MUST fail closed on the internal C→H adapter boundary with `ERR_CH_MAP_DOWNGRADE_FORBIDDEN` (`-32023`, carrying `data.aimba_error_code: "ERR_CH_MAP_DOWNGRADE_FORBIDDEN"`). Because MCP `2026-07-28` reserves `-32020..-32099` for MCP specification codes, `-32023` is strictly an internal C→H adapter error code and MUST NOT be misrepresented as an MCP-specification-assigned wire code.
 
