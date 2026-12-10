@@ -12,12 +12,12 @@ document_metadata:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
-        - "Issue #3455 (SR19-01)：单源事件全序、乱序观测与增量/快照保留契约（DF-01/DF-03）中文镜像"
+        - "Issue #3455 (SR19-01): Per-source event ordering, out-of-order observations, and delta/snapshot retention contract (DF-01/DF-03)"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "面向 Issue #3455（SR19-01）的规范契约中文镜像；运行时验证仍为 OPEN/Unverified。"
+      last_verification_note: "Pure-Arch Stage-1 normative contract resolving Issue #3455 (SR19-01); runtime conformance remains OPEN/Unverified."
     usage_status: "Active"
     modification_status: "Pending-Reapproval"
     supersession:
@@ -30,7 +30,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: "Non-Canonical"
-    canonical_scope: "单源事件全序、三区乱序观测处理、双下限硬上限 Delta 保留与确定性 FALLBACK_FULL_SNAPSHOT 优先级矩阵（DF-01/DF-03）"
+    canonical_scope: "Per-source event total ordering, three-zone out-of-order observation handling, dual-bound delta retention, and deterministic FALLBACK_FULL_SNAPSHOT priority matrix (DF-01/DF-03)"
     canonical_scope_id: "architecture/event-ordering-out-of-order-delta-retention"
     canonical_scope_keywords:
       - "architecture"
@@ -44,33 +44,44 @@ document_metadata:
     source: "01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     en: "docs/en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     zh-CN: null
-  steward: "Owner A（主责：System Architecture / Release Governance）、Owner D、Owner E、Owner G"
+  steward: "Owner A (Primary: System Architecture / Release Governance), Owner D, Owner E, Owner G"
 ---
+- 源规范：[`01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md`](../../../01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
+- 源版本：01ec0bb90591590bca12d68d357d1cbab4d27786
 
-# 单源事件全序、乱序观测与增量/快照保留契约（`SR19-01` / `DF-01`、`DF-03`）
+# 按源事件全序、乱序观测与增量/快照保留契约（`SR19-01` / `DF-01`、`DF-03`）
 
-- 源规范：[根级完整规范文档](../../../01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
-- 源版本：9d85a18c0f2d0bed287ff84b43419c94f1ffadf4
-- 英文对应：[Per-Source Event Ordering, Out-of-Order Observations, and Delta/Snapshot Retention Contract](../../en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3455` / `SR19-01` 的 Stage-1 Pure-Arch 规范契约；绑定既有 `I-09`、`I-15`、`I-16`、`I-20` 与 `GOV-DOC-001`/`002`，严禁新增 `I-25`）。
+> **状态**：`Under-Review` / `Unverified`（Issue `#3455` / `SR19-01` 的 `Non-Canonical` 纯架构第一阶段规范契约）
+> **权威与边界**：收口 `01-system-architecture/data-flows.md` 中的 `DF-01`、`DF-03` 及增量保留 `OPEN` 项（第二阶段回链延后以保持零文件碰撞），对齐 `SR19-02`（`authoritative_forget_fence_generation`）与 `SR18-01`（`DF-02`）。严格绑定规范不变量 `I-09`、`I-15`、`I-16`、`I-20`、`I-22` 与 `GOV-DOC-001`/`GOV-DOC-002`；**不**引入 `I-25`。
 
-## 1. 单源全序与三区乱序处理（`I-15`）
+## 1. 按源全序与三时间戳分离（`I-15`）
 
-- 全序键固定为 `(source_stream_key, source_seq, idempotency_key)`，严格与 `event_time`、`observed_time`、`valid_time` 解耦。
-- **乱序与序列缺口恢复状态机**：`IN_ORDER`（`source_seq == committed_source_seq + 1`）单调推进 `committed_source_seq` 水位；`GAP_WAIT`（`source_seq > committed_source_seq + 1`）在 `allowed_lateness_ms` 内缓存乱序事件且不越过缺口推进水位（缺口闭合后经 `BOUNDED_LATE_REORDER` 生成补偿编译事件）；超时事件转入 `EXCESSIVELY_LATE_SIDE_PATH` 持久化至旁路审计流触发异步重算，绝不得（MUST NEVER）静默丢弃且绝不得（MUST NEVER）回退 `committed_source_seq` 或 `Applied` 游标（`I-16`），重复 `(source_stream_key, source_seq, idempotency_key)` 重放必须（MUST）幂等无操作。
+- **全序键**：每个权威源流仅由 `(source_stream_key, source_seq, idempotency_key)` 决定全序，与 `event_time`、`observed_time` 及 `valid_time` 严格解耦，从而使跨源时钟偏移无法扰动提交顺序或时间有效性语义。
+- **乱序与序列缺口恢复状态机**：
+  - **`IN_ORDER`**：当 `source_seq == committed_source_seq + 1` 时，立即单调推进 `committed_source_seq` 水位。
+  - **`GAP_WAIT` / `BOUNDED_LATE_REORDER`**：当 `source_seq > committed_source_seq + 1` 时，进入 `GAP_WAIT` 在 `allowed_lateness_ms [TO_VALIDATE]` 窗口内缓冲乱序事件而不越过缺口推进 `committed_source_seq`，待缺口闭合后重排序并发出确定性补偿编译事件。
+  - **`EXCESSIVELY_LATE_SIDE_PATH` 与幂等重放**：超过 `allowed_lateness_ms [TO_VALIDATE]` 的事件 MUST 持久化至隔离旁路审计流以触发异步重算；MUST NEVER 静默丢弃，且 MUST NEVER 回退 `committed_source_seq` 或 `Applied` 游标（`I-16`）。具有相同 `payload_digest` 的重复 `(source_stream_key, source_seq, idempotency_key)` 重放 MUST 作为幂等空操作执行，而 `payload_digest` 不同时 MUST 失败封闭并返回 `ERR_IDEMPOTENCY_PAYLOAD_CONFLICT`。
 
-## 2. Delta 保留边界与 `FALLBACK_FULL_SNAPSHOT` 优先级矩阵
+## 2. 双下界 + 硬上界增量保留
 
-- **完整快照前置条件**：在存在覆盖待淘汰区间的可验证、可读取完整快照前，严禁（FORBIDDEN）淘汰任何 Delta（`ERR_DELTA_EVICTION_NO_VERIFIED_SNAPSHOT`）。
-- **保留下限（`AND` 逻辑）**：仅当上述可验证快照前置条件满足 **且** `age >= min_delta_retention_hours`（默认 `24h` / 生产高可用 `72h`）**且** `retained_versions >= min_delta_versions`（`min_delta_versions >= 128`）同时满足时才允许裁剪。
-- **保留硬上限（`OR` 逻辑）**：满足 `max_delta_retention_hours = 168h` **或** `max_delta_chain_bytes` 任一条件即强制裁剪。
-- **确定性降级优先级**：（1）`FORGET_FENCE_CROSSED`（`client_forget_fence_generation < authoritative_forget_fence_generation` 时无条件强制全量快照，覆盖保留窗口，守 `I-20`）；（2）`DELTA_HISTORY_EVICTED`；（3）`DELTA_BYTE_RATIO_EXCEEDED`（`> 0.75`）；（4）`DELTA_CHAIN_INTEGRITY_GAP`。
+- **强制全量快照前置条件**：除非已存在覆盖被淘汰范围的已验证可读全量快照，否则 FORBIDDEN 淘汰或压缩任何增量范围（`ERR_DELTA_EVICTION_NO_VERIFIED_SNAPSHOT` 失败封闭）。
+- **保留下界（`AND` 逻辑）**：仅当已验证快照前置条件成立 **且** **同时**满足以下两个条件时，方允许压缩/裁剪上下文编译器增量历史：`age >= min_delta_retention_hours`（默认 `24h [TO_VALIDATE]`；生产 HA `72h [TO_VALIDATE]`）**且** `retained_versions >= min_delta_versions`（`min_delta_versions >= 128 [TO_VALIDATE]`）。
+- **保留硬上界（`OR` 逻辑）**：为防止无界磁盘耗尽，每当**任一**条件成立时 MUST 触发强制裁剪：`age >= max_delta_retention_hours`（`168h [TO_VALIDATE]`）**或** `delta_chain_bytes >= max_delta_chain_bytes [TO_VALIDATE]`。
 
-## 3. 可证伪验收门禁（`GATE-SR19-01-01`..`06`）
+## 3. 确定性 `FALLBACK_FULL_SNAPSHOT` 优先级矩阵
 
-- `GATE-SR19-01-01`：乱序/重放注入下 `committed_source_seq` 单调不回退且零静默丢弃。
-- `GATE-SR19-01-02`：跨源时钟漂移（`±5 min`）不影响单源全序与 `valid_time` 语义（`I-15`）。
-- `GATE-SR19-01-03`：`AND` 下限（127 vs 128 版本）与 `OR` 硬上限（168h）边界裁剪回归。
-- `GATE-SR19-01-04`：`ForgetFence` 推进后旧游标 100% 返回 `FALLBACK_FULL_SNAPSHOT(FORGET_FENCE_CROSSED)`。
-- `GATE-SR19-01-05`：Delta 字节比 `> 0.75` 与断层场景确定性降级至全量快照。
-- `GATE-SR19-01-06`：双语文档与锚点完整性校验通过（`GOV-DOC-001`/`002`）。
+| 优先级 | 触发码 | 规范规则 |
+|---|---|---|
+| 1（最高） | `FORGET_FENCE_CROSSED` | 每当 `client_forget_fence_generation < authoritative_forget_fence_generation`（或 `authoritative_forget_fence_generation` 为 `UNKNOWN`/`UNAVAILABLE` -> `FORGET_FENCE_AUTHORITY_UNKNOWN`）时，MUST 无条件强制全量快照，覆盖增量保留窗口（`I-20`） |
+| 2 | `DELTA_HISTORY_EVICTED` | 请求的客户端游标早于最旧保留增量版本 |
+| 3 | `DELTA_BYTE_RATIO_EXCEEDED` | 累计增量链大小 / 全量快照大小超过 `0.75 [TO_VALIDATE]` |
+| 4 | `DELTA_CHAIN_INTEGRITY_GAP` | 沿增量链检测到序列缺口或校验和不匹配 |
+
+## 4. 可证伪验收门禁（`GATE-SR19-01-01`..`06`）
+
+1. **`GATE-SR19-01-01`**：在乱序、重复与冲突摘要事件注入（`ERR_IDEMPOTENCY_PAYLOAD_CONFLICT`）下，`committed_source_seq` 保持严格单调且零静默丢弃。
+2. **`GATE-SR19-01-02`**：跨源时钟漂移（`±5 min`）对按源全序或 `valid_time` 语义零影响（`I-15`）。
+3. **`GATE-SR19-01-03`**：边界裁剪回归验证 `AND` 下界（`127` 对比 `128 [TO_VALIDATE]` 版本）与 `OR` 硬上界（`168h [TO_VALIDATE]` 上限）。
+4. **`GATE-SR19-01-04`**：在 `ForgetFence` 推进（或 `UNKNOWN`/`UNAVAILABLE` 栅栏权威）后，过期客户端游标 100% 返回 `FALLBACK_FULL_SNAPSHOT(FORGET_FENCE_CROSSED)` / `FORGET_FENCE_AUTHORITY_UNKNOWN`。
+5. **`GATE-SR19-01-05`**：增量字节比 `> 0.75 [TO_VALIDATE]` 与完整性缺口注入确定性地回退至全量快照。
+6. **`GATE-SR19-01-06`**：`docs/en/` 与 `docs/zh-CN/` 镜像通过双语一致性、`[TO_VALIDATE]`（`I-22`）及锚点完整性校验（`GOV-DOC-001`/`GOV-DOC-002`）。
