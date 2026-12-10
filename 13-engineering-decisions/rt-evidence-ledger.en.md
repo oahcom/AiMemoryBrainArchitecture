@@ -15,10 +15,6 @@ document_metadata:
     canonical_status: Non-Canonical
     normative_status: Informative
     canonical_conflict_status: None
-  bilingual_counterpart:
-    source: null
-    en: null
-    zh-CN: null
 ---
 # RT-01–RT-20 Evidence Ledger
 

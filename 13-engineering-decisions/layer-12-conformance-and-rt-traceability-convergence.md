@@ -40,10 +40,6 @@ document_metadata:
       - verdict-crosswalk
     canonical_conflict_status: None
     normative_status: Normative
-  bilingual_counterpart:
-    source: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md"
-    en: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md"
-    zh-CN: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md"
 ---
 # Layer-12 一致性收敛入口、裁决口径映射与 `I-01`–`I-24` ↔ `RT-01..RT-20` 追踪契约（`#3112`）
 

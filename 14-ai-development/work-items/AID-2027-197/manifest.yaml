@@ -36,7 +36,7 @@ evidence:
 documentation:
   - path: 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md
     relationship: design
-    blob_sha: b03f76942e45643c74cfb623579c219e224cdaba
+    blob_sha: 4cbd12c0dcbf012b44cad6f3d7f5f06279075038
   - path: 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md
     relationship: design
   - path: 13-engineering-decisions/rt-evidence-ledger.md

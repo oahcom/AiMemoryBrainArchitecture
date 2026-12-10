@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Issue #3112; source revision b03f76942e45643c74cfb623579c219e224cdaba; pure-architecture convergence only"
+        - "Issue #3112; source revision 4cbd12c0dcbf012b44cad6f3d7f5f06279075038; pure-architecture convergence only"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Converged Layer-12 acceptance index, deterministic verdict crosswalk, and item-by-item I-01..I-24 <-> RT-01..RT-20 bidirectional traceability (#3112); pinned to source blob b03f76942e45643c74cfb623579c219e224cdaba."
+      last_verification_note: "Converged Layer-12 acceptance index, deterministic verdict crosswalk, and item-by-item I-01..I-24 <-> RT-01..RT-20 bidirectional traceability (#3112); pinned to source blob 4cbd12c0dcbf012b44cad6f3d7f5f06279075038."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -40,15 +40,11 @@ document_metadata:
       - verdict-crosswalk
     canonical_conflict_status: None
     normative_status: Normative
-  bilingual_counterpart:
-    source: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md"
-    en: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md"
-    zh-CN: "13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md"
 ---
 # Layer-12 Conformance Root, Verdict Crosswalk, and `I-01`–`I-24` ↔ `RT-01..RT-20` Traceability Convergence (`#3112`)
 
 - Source: [Normative Source](layer-12-conformance-and-rt-traceability-convergence.md)
-- Source revision: b03f76942e45643c74cfb623579c219e224cdaba
+- Source revision: 4cbd12c0dcbf012b44cad6f3d7f5f06279075038
 > **Tracked Issue:** `#3112` (Parent `#2620`, Umbrella `#1865`–`#1873`)
 > **Invariant Anchors:** `I-01`–`I-24` (strictly preserves the 24 frozen architectural invariants; no new invariant introduced)
 
