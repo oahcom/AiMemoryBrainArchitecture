@@ -64,7 +64,7 @@ session_evidence:
   - role: "Worker session for PR #3453 architecture specification authoring and AID-2027-135 provenance registration."
     issue_refs:
       - "#1865"
-    implementing_ai_session: "8b8fcb9f-571a-5ae8-b7ec-b8de49a65cd7"
+    implementing_ai_session: "4881e3c5-a687-4559-a56d-068d3647b707"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-135/prompt-v1.md"
     executed_prompt_sha256: "768cd92b21353446ebc15d33c48b342333f55db6b3e8eecb3340c10ec9d2b3f8"
     executed_prompt_bytes: 447
@@ -82,7 +82,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: "8b8fcb9f-571a-5ae8-b7ec-b8de49a65cd7"
+  implementation_identity: "4881e3c5-a687-4559-a56d-068d3647b707"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-135/session-evidence.md"
