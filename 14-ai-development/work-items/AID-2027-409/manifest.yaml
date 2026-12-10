@@ -1,17 +1,17 @@
 work_item_id: AID-2027-409
 title: 'Layer-04 idempotency namespace & 4-stage serial gate (PR #3350, Issue #3119 Split 2/3)'
 class: DOC
-risk: UNASSESSED
+risk: R1
 risk_rationale: 'Binds independent 1-to-1 Work Item AID-2027-409 to PR #3350 (Issue #3119 Split 2/3) covering 3 Layer-04 documentation files and 3 Work Item files (6 files total). Zero Layer-08, crates/**, scripts/ci/**, .github/workflows/**, or INDEX.md changes.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
-attribution: 'User-authorized Pure-Arch convergence and Work Item registration for PR #3350 (Issue #3119) targeting release/2026-12-10.'
-date: '2026-12-10'
+accountable_owner: "Owner E (Layer-04 Memory Compiler; pending human sign-off)"
+acceptance_authority: "Owner E with Owner B/H/I co-sign (pending human ratification)"
+attribution: 'User-authorized Pure-Arch convergence and Work Item registration for PR #3350 (Issue #3119) targeting release/2026-12-11.'
+date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 pull_request: 3350
 scope:
@@ -64,7 +64,7 @@ implementation:
 session_evidence:
   - role: 'Worker session for AID-2027-409 registration and PR #3350 Layer-04 convergence.'
     issue_refs:
-      - "#1865"
+      - "#3119"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-409/prompt-v1.md
     executed_prompt_sha256: 67864d6fe5ffe66cd254c1e4a048a9021ca1e915046e7d69f5d4cb80a6b5e864

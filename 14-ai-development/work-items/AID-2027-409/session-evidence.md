@@ -48,10 +48,10 @@ document_metadata:
 # Session Evidence
 
 ## Work item
-AID-2027-409 — PR `#3350` (Issue `#3119` Split 2/3: Layer-04 idempotency namespace and 4-stage serial gate) targeting `release/2026-12-10`.
+AID-2027-409 — PR `#3350` (Issue `#3119` Split 2/3: Layer-04 idempotency namespace and 4-stage serial gate) targeting `release/2026-12-11`.
 
 ## Session role / use case
-AI-assisted Layer-04 contract convergence onto `origin/release/2026-12-10`, `AID-2027-409` Work Item registration, and review-blocker remediation (normative authority alignment, dangling companion link removal, payload-digest field inventory, and exact 6-file scope reconciliation).
+AI-assisted Layer-04 contract convergence onto `origin/release/2026-12-11`, `AID-2027-409` Work Item registration, and review-blocker remediation (normative authority alignment, dangling companion link removal, payload-digest field inventory, and exact 6-file scope reconciliation).
 
 ## Session identity
 implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
