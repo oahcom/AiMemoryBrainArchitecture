@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: Candidate
     canonical_scope: "Layer-12 conformance root and RT traceability convergence"
     canonical_scope_id: "architecture/layer-12-conformance-and-rt-traceability-convergence"
     canonical_scope_keywords:

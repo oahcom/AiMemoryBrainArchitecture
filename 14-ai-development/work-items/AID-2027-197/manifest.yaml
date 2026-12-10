@@ -11,8 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: 'User-authorized AI-assisted authoring of PR #3512 architecture specification and AID-2027-197 provenance bundle.'
 date: '2026-12-10'
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
-base_commit_sha: f57ed70c859b0d061adc09b797e630a065c19847
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3512
 scope:
   objective: 'Deliver Layer-12 acceptance convergence for PR #3512 (#3112) with bound AID-2027-197 Session Evidence.'
@@ -36,7 +36,7 @@ evidence:
 documentation:
   - path: 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md
     relationship: design
-    blob_sha: 4cbd12c0dcbf012b44cad6f3d7f5f06279075038
+    blob_sha: b92657cdd8943bc9acf858a8cd7b02b2c898b43f
   - path: 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md
     relationship: design
   - path: 13-engineering-decisions/rt-evidence-ledger.md
@@ -52,11 +52,7 @@ documentation:
 implementation:
   status: NOT_APPLICABLE
   summary: Pure architecture specification PR; no Rust code or runtime behavior changes.
-  files_changed:
-    - 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.en.md
-    - 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md
-    - 13-engineering-decisions/rt-evidence-ledger.en.md
-    - 13-engineering-decisions/rt-evidence-ledger.md
+  files_changed: []
   tests:
     - Local check_bilingual_docs.py, check_repository_hygiene.py, and scripts.governance.session_evidence.validate.
 session_evidence:
