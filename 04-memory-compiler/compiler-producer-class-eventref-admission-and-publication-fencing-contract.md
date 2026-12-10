@@ -27,7 +27,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archival_reason: null
+      archived_reason: null
       archival_reference: null
   authority:
     canonical_status: Candidate
@@ -54,9 +54,9 @@ document_metadata:
 
 ## 1. Scope, Non-Overlap Boundary, and Baseline Anchors
 
-This Stage 1 pure-architecture contract closes the `CM19-03` normative gaps for Issue `#3763` on baseline `origin/release/2026-12-10 @ acf223d17` (invariants `I-05`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) and does not modify runtime code (`rust-impl-out-of-scope`) or contested upstream files touched by concurrent open PRs.
+This Stage 1 pure-architecture contract closes the `CM19-03` normative gaps for Issue `#3763` on baseline `origin/release/2026-12-10 @ acf223d17` (carried forward cleanly onto `origin/release/2026-12-11`; invariants `I-05`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) and does not modify runtime code (`rust-impl-out-of-scope`) or contested upstream files touched by concurrent open PRs.
 
-- **Non-overlap boundary**: Does not duplicate CM16-03 (#3492 recompilation work-item ID & E/I receipt preservation), CM18-03 (#3658 ExtractionIR modality/I-12), CM18-04 (#3659 Stage Journal), or SR20-01 (#3468 D-side ProducerWork barrier registry & DLQ). Focuses exclusively on E-side OPEN-D-CLASS-01 closed-world ProducerClass registration consumption, EventRef-only pre-canonical admission & promotion binding, and E->D/Storage final publication gate atomic visibility & PublicationReceipt ownership.
+- **Non-overlap boundary**: Does not duplicate CM16-03 (#3492 recompilation work-item ID & E/I receipt preservation), CM18-03 (#3658 ExtractionIR modality/I-12), CM18-04 (#3659 Stage Journal), or SR20-01 (#3468 D-side ProducerWork barrier registry & DLQ). Focuses exclusively on E-side OPEN-D-CLASS-01 closed-world ProducerClass registration consumption (preserving Owner D's authoritative registry enum without redefining D-side state transitions), EventRef-only pre-canonical admission & promotion binding, and E->D/Storage final publication gate atomic visibility & PublicationReceipt ownership.
 
 ### 1.1 Exact Baseline Gap Anchors
 
@@ -76,11 +76,17 @@ This Stage 1 pure-architecture contract closes the `CM19-03` normative gaps for 
 
 Closed-world registration MUST bind `producer_class_id`, `class_version`, `owning_module`, `authenticated_producer_identity_class` (from H/I auth context, never self-reported), `allowed_source_kinds`, `scope_coverage`, and `d_registry_binding` (`d_registration_receipt_id`, `producer_registry_version`).
 
-Lifecycle MUST be strictly tri-state: `ACTIVE` (maps to D `ENABLED`), `DRAINING` (MUST reject new admissions while allowing lawful finalization of in-flight items), and `DISABLED` (fail-closed rejection of all new admissions/leases; existing non-terminal items MUST NOT be silently deleted).
+Owner E's consumer-side admission lifecycle MUST be strictly tri-state and MUST map cleanly onto Owner D's authoritative `RegisterProducerClass` state machine (`UNREGISTERED -> ENABLED -> DISABLED | QUARANTINED`, per `SR20-01` `#3468`) without inventing a new D-side registry enum:
+
+- `ACTIVE`: maps to Owner D `ENABLED` (normal admission and in-flight execution permitted).
+- `DRAINING`: E-side consumer-local drain substate while Owner D remains `ENABLED` (or is transitioning toward `DISABLED`); Owner E MUST reject all new admissions with `ERR_CM19_PRODUCER_CLASS_DRAINING_OR_DISABLED` while allowing lawful finalization of already-registered in-flight items.
+- `DISABLED`: maps to Owner D `DISABLED` or `QUARANTINED` (fail-closed rejection of all new admissions and leases; existing non-terminal items MUST NOT be silently deleted and remain subject to Owner D barrier tracking and terminalization).
 
 ### 3.2 `EventRefPreCanonicalAdmissionEnvelope` (Closes §4.1)
 
-`admission_mode: EVENT_REF_ONLY_PRE_CANONICAL` MAY carry `canonical_memory_refs: []`, but MUST require non-empty `source_event_refs[]`, `source_lineage_digest`, `admission_canonical_commit_cursor` (explicit `D_GENESIS_ZERO` when uncommitted; `SourceEventCursor` MUST NOT be substituted), and the 7-tuple `authenticated_idempotency_binding`.
+`admission_mode: EVENT_REF_ONLY_PRE_CANONICAL` MAY carry `canonical_memory_refs: []`, but MUST require non-empty `source_event_refs[]`, `source_lineage_digest`, `admission_canonical_commit_cursor` (explicit `D_GENESIS_ZERO` when uncommitted; `SourceEventCursor` MUST NOT be substituted), and the 7-tuple `authenticated_idempotency_binding` `(issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family, caller_idempotency_key)`.
+
+To close the §3 namespace-binding gap, `operation_family` MUST bind `producer_class_id`, `class_version`, and `admission_mode` (`EVENT_REF_ONLY_PRE_CANONICAL`), and `producer_identity_ref` MUST match `ProducerClassRegistrationContract.authenticated_producer_identity_class`. The canonical semantic request digest MUST include `producer_class_id`, `class_version`, `admission_mode`, canonically ordered `source_event_refs[]`, `source_lineage_digest`, and `admission_canonical_commit_cursor` so same-key/same-digest retries idempotently reuse the same `producer_work_item_id` while same-key/different-digest replays fail closed with an idempotency conflict.
 
 Before dependency registration or publication, `lineage_promotion_links[]` MUST backfill exact `canonical_memory_ref` + `canonical_memory_version_ref` + `canonical_commit_cursor` (or explicitly declare `EVENT_ONLY_NO_CANONICAL_MEMORY`).
 

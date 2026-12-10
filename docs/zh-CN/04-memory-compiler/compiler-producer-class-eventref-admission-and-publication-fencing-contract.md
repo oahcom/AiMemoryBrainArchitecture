@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3763（CM19-03）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验（已锁定 Root blob 1b7f54afc48d7b5418ebe8805b79dd7c0279c772）。"
+      last_verification_note: "Issue #3763（CM19-03）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验（已锁定 Root blob 71ad0d796db5f56d01b1a3932bfbb83c8eb1b873）。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -27,7 +27,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archival_reason: null
+      archived_reason: null
       archival_reference: null
   authority:
     canonical_status: Candidate
@@ -49,16 +49,16 @@ document_metadata:
 # 编译器 ProducerClass 注册（OPEN-D-CLASS-01）、EventRef-Only 准入与发布围栏契约
 
 - 源规范：[规范性原文](../../../04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md)
-- 源版本：1b7f54afc48d7b5418ebe8805b79dd7c0279c772
+- 源版本：71ad0d796db5f56d01b1a3932bfbb83c8eb1b873
 - 责任人：Owner E（主责，Memory Compiler）；Owner D/G/H/I（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3763`（`CM19-03`）；关联不变量 `I-05`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`04-memory-compiler/compiler-state-and-producer-admission.md`、`04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。
 
 ## 1. 范围、非重叠边界与基线锚点
 
-本 Stage 1 纯架构契约在基线 `origin/release/2026-12-10 @ acf223d17` 上收口 Issue `#3763`（`CM19-03`，关联不变量 `I-05`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`）的全部规范层缺口。本契约严格保留 24 条核心架构不变量（`I-01`–`I-24`），不修改任何运行时代码（`rust-impl-out-of-scope`）或被在途 PR 占用的上游基线文件。
+本 Stage 1 纯架构契约在基线 `origin/release/2026-12-10 @ acf223d17`（并平滑承接至 `origin/release/2026-12-11`）上收口 Issue `#3763`（`CM19-03`，关联不变量 `I-05`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`）的全部规范层缺口。本契约严格保留 24 条核心架构不变量（`I-01`–`I-24`），不修改任何运行时代码（`rust-impl-out-of-scope`）或被在途 PR 占用的上游基线文件。
 
-- **严格非重叠边界**：不重复 CM16-03（#3492 重编译子工作项 ID 与 E/I 接入回执保留）、CM18-03（#3658 ExtractionIR 模态/I-12）、CM18-04（#3659 Stage Journal）或 SR20-01（#3468 D 侧 ProducerWork 屏障注册表与 DLQ），专攻 E 侧 OPEN-D-CLASS-01 封闭世界 ProducerClass 注册消费、EventRef-only 预规范准入与升级绑定，以及 E->D/Storage 最终发布闸门原子可见性与 PublicationReceipt 归属。
+- **严格非重叠边界**：不重复 CM16-03（#3492 重编译子工作项 ID 与 E/I 接入回执保留）、CM18-03（#3658 ExtractionIR 模态/I-12）、CM18-04（#3659 Stage Journal）或 SR20-01（#3468 D 侧 ProducerWork 屏障注册表与 DLQ），专攻 E 侧 OPEN-D-CLASS-01 封闭世界 ProducerClass 注册消费（保留 Owner D 权威注册表枚举，不重定义 D 侧状态迁移）、EventRef-only 预规范准入与升级绑定，以及 E->D/Storage 最终发布闸门原子可见性与 PublicationReceipt 归属。
 
 ### 1.1 精确基线缺口锚点
 
@@ -78,11 +78,17 @@ document_metadata:
 
 封闭世界注册必须 (MUST) 绑定 `producer_class_id`、`class_version`、`owning_module`、`authenticated_producer_identity_class`（来自 H/I 认证上下文，非自报）、`allowed_source_kinds`、`scope_coverage` 与 `d_registry_binding`（`d_registration_receipt_id`、`producer_registry_version`）。
 
-生命周期必须 (MUST) 为严格三态：`ACTIVE`（对应 D `ENABLED`）、`DRAINING`（必须 (MUST) 拒绝新准入但允许在途项合法终态化）、`DISABLED`（fail-closed 拒绝所有新准入/租约，存量未终态项严禁 (MUST NOT) 静默删除）。
+Owner E 侧消费者准入生命周期必须 (MUST) 为严格三态，且必须 (MUST) 精确映射至 Owner D 权威的 `RegisterProducerClass` 状态机（`UNREGISTERED -> ENABLED -> DISABLED | QUARANTINED`，对应 `SR20-01` `#3468`），不向 D 侧发明额外注册表枚举：
+
+- `ACTIVE`：对应 Owner D `ENABLED`（允许正常新准入与在途执行）。
+- `DRAINING`：Owner E 侧消费者本地排空子态，此时 Owner D 侧仍处于 `ENABLED`（或正过渡至 `DISABLED`）；Owner E 必须 (MUST) 以 `ERR_CM19_PRODUCER_CLASS_DRAINING_OR_DISABLED` 拒绝所有新准入，同时允许已登记的在途工作项合法终态化。
+- `DISABLED`：对应 Owner D `DISABLED` 或 `QUARANTINED`（fail-closed 拒绝所有新准入与租约；存量未终态项严禁 (MUST NOT) 静默删除，并继续受 Owner D 屏障追踪与终态化约束）。
 
 ### 3.2 `EventRefPreCanonicalAdmissionEnvelope`（收口 §4.1）
 
-`admission_mode: EVENT_REF_ONLY_PRE_CANONICAL` 可以 (MAY) 允许 `canonical_memory_refs: []`，但必须 (MUST) 强制非空 `source_event_refs[]`、`source_lineage_digest`、`admission_canonical_commit_cursor`（无提交时用显式 `D_GENESIS_ZERO`，严禁 (MUST NOT) 用 `SourceEventCursor` 替代）与 7 元组 `authenticated_idempotency_binding`。
+`admission_mode: EVENT_REF_ONLY_PRE_CANONICAL` 可以 (MAY) 允许 `canonical_memory_refs: []`，但必须 (MUST) 强制非空 `source_event_refs[]`、`source_lineage_digest`、`admission_canonical_commit_cursor`（无提交时用显式 `D_GENESIS_ZERO`，严禁 (MUST NOT) 用 `SourceEventCursor` 替代）与 7 元组 `authenticated_idempotency_binding` `(issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family, caller_idempotency_key)`。
+
+为收口 §3 命名空间绑定缺口，`operation_family` 必须 (MUST) 绑定 `producer_class_id`、`class_version` 与 `admission_mode`（`EVENT_REF_ONLY_PRE_CANONICAL`），且 `producer_identity_ref` 必须 (MUST) 匹配 `ProducerClassRegistrationContract.authenticated_producer_identity_class`。规范语义请求摘要必须 (MUST) 包含 `producer_class_id`、`class_version`、`admission_mode`、规范化排序后的 `source_event_refs[]`、`source_lineage_digest` 与 `admission_canonical_commit_cursor`，确保同键同摘要重试幂等复用同一 `producer_work_item_id`，同键异摘要重放 fail-closed 触发幂等冲突拒绝。
 
 进入依赖注册/发布前必须 (MUST) 通过 `lineage_promotion_links[]` 回填精确 `canonical_memory_ref` + `canonical_memory_version_ref` + `canonical_commit_cursor`（或显式声明 `EVENT_ONLY_NO_CANONICAL_MEMORY`）。
 
