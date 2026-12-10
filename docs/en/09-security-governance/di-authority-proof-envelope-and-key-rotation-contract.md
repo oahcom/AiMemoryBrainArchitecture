@@ -48,7 +48,7 @@ document_metadata:
 # D/I Authority Proof Envelope and Key Rotation Contract (#3220 A1)
 
 - Source: [Root D/I Authority Proof Envelope and Key Rotation Contract](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- Source revision: bda0886e564607f4b32ce3f1a29f0afe6cc806f0
+- Source revision: 6a7970a7db88f6a4eb362e1e2570ada53f605624
 
 > **Contract Status:** Candidate pure-architecture specification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`); Owner D/I ratification pending. External runtime implementation and cross-language verification remain out of scope (`NOT RUN`).
 
@@ -62,7 +62,7 @@ Wire proofs MUST reuse the signed-payload framing (`principal-actor-and-authoriz
 `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload`
 
 - **Canonicalization:** `hdr` and `payload` are UTF-8 **RFC 8785 (JCS)** byte strings using UTF-16 code-unit lexicographic key ordering (aligning with `#3146`). Implementations MUST NOT substitute locale sorting, Unicode scalar-value sorting, or whitespace-preserving JSON.
-- **Dual-Authority Independence:** Owner D (`d_fence_generation`, `d_commit_cursor`) and Owner I (`i_permission_epoch`) MUST hold distinct issuer identities (`d_issuer_id != i_issuer_id`) and independent keys (`d_kid`, `i_kid`); a single issuer MUST NOT endorse both domains. Both `signatures.owner_d` and `signatures.owner_i` MUST independently sign the exact same canonical JCS `payload` bytes with their own JCS `protected` header (`authority_domain`, `issuer_id`, `kid`, `alg`, `endorsed_fields`). Missing, expired, revoked, or cross-domain substituted signatures MUST fail closed (`AUTHORIZATION_INDETERMINATE`).
+- **Dual-Authority Independence:** Owner D (`d_fence_generation`, `d_commit_cursor`) and Owner I (`i_permission_epoch`) MUST hold distinct issuer identities (`d_issuer_id != i_issuer_id`) and independent keys (`d_kid`, `i_kid`); a single issuer MUST NOT endorse both domains. Both `signatures.owner_d` and `signatures.owner_i` MUST independently sign the exact same canonical JCS `payload` bytes with their own JCS `protected` header containing strictly `alg`, `kid`, `typ` (`"AIMBA-TRUST-CHAIN"`), and `v` (`1`) per `principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope`, while binding `authority_domain`, `issuer_id` (`d_issuer_id` / `i_issuer_id`), and domain-endorsed fields inside the canonical JCS `payload` and `IssuerTrustRegistry`. Missing, expired, revoked, or cross-domain substituted signatures MUST fail closed (`AUTHORIZATION_INDETERMINATE`).
 - **Exact `uint64` Wire Encoding:** `d_fence_generation`, `i_permission_epoch`, and `d_commit_cursor` MUST be encoded as JSON strings matching `^(0|[1-9][0-9]*)$` within `0..=18446744073709551615` (checked base-10 conversion; avoiding RFC 8785 §3.1 `2^53 - 1` precision loss). Implementations MUST reject raw JSON numbers, leading zeroes (except `"0"`), signs, whitespace, decimals, exponents, or overflow. Unknown authorization-affecting fields MUST be rejected.
 
 ## 3. Deterministic JCS Vectors (`NOT RUN` Cross-Language)
@@ -87,11 +87,19 @@ Wire proofs MUST reuse the signed-payload framing (`principal-actor-and-authoriz
 
 ## 6. Machine-Checkable Boundary Matrix (`V1`–`V14`, Status: `NOT RUN`)
 
-| Case | Scenario | Required Fail-Closed Outcome |
+| Case | Precondition / Trigger | Required Fail-Closed Outcome |
 |---|---|---|
-| `V1` / `V2` | Valid dual D+I signatures over shared JCS payload / forged signature | `UNBOUND -> VERIFIED` (single bound request) / `REJECTED` (`AUTHORIZATION_INDETERMINATE`) |
-| `V3` / `V4` | Storage local `MAX+1` D generation / swapped or merged three dimensions | `REJECTED` (require D-signed generation; no numeric coercion across dimensions) |
-| `V5` / `V12` | Replayed nonce tuple / durable nonce store unavailable before linearization | `REJECTED` (`AUTHORIZATION_INDETERMINATE`; zero protected side effect) |
-| `V6` / `V7` / `V8` | Unrevoked grace key on live request / on historical replay / revoked key in grace | `REJECTED` (live) / `VERIFIED` (replay only) / `REJECTED` (revocation precedence) |
-| `V9` / `V10` / `V11` | Bad time bounds or skew / offline revocation gap / `trust_root_version` rollback or fork | `REJECTED` (`AUTHORIZATION_INDETERMINATE` / `POLICY_UNAVAILABLE` / trust-root rollback denied) |
-| `V13` / `V14` | Missing `owner_d` or `owner_i` signature / cross-authority substitution (`d_issuer_id == i_issuer_id`) | `REJECTED` (`AUTHORIZATION_INDETERMINATE`; both independent D and I signatures mandatory) |
+| `V1` | Valid dual D+I signatures over shared JCS `payload` with strict `{alg,kid,typ,v}` headers | `UNBOUND -> VERIFIED` (single bound request) |
+| `V2` | Forged or tampered `owner_d` or `owner_i` signature | `REJECTED` (`AUTHORIZATION_INDETERMINATE`) |
+| `V3` | Storage attempts local `MAX+1` self-issuance of `d_fence_generation` | `REJECTED` (require D-signed generation) |
+| `V4` | Swapped, collapsed, or cross-compared `d_fence_generation` / `i_permission_epoch` / `d_commit_cursor` | `REJECTED` (no numeric coercion across dimensions) |
+| `V5` | Replayed `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)` tuple | `REJECTED` (`AUTHORIZATION_INDETERMINATE`) |
+| `V6` | Unrevoked grace key presented on new live protected request | `REJECTED` (active key + current `i_permission_epoch` mandatory) |
+| `V7` | Unrevoked grace key presented on historical archive/recovery replay | `VERIFIED` (historical replay only) |
+| `V8` | Revoked key still within rotation grace window | `REJECTED` (revocation strictly overrides grace) |
+| `V9` | Invalid time bounds (`not_before >= not_after`), exceeded `max_clock_skew`, or `uint64` overflow | `REJECTED` (`AUTHORIZATION_INDETERMINATE`) |
+| `V10` | Disconnected verifier with stale/gapped revocation state on live request | `REJECTED` (`POLICY_UNAVAILABLE`) |
+| `V11` | Lower `trust_root_version`, same-version digest fork, or unsigned jump | `REJECTED` (trust-root anti-rollback denied) |
+| `V12` | Durable nonce store unavailable before commit/disclosure linearization | `REJECTED` (`AUTHORIZATION_INDETERMINATE`; zero protected side effect) |
+| `V13` | Missing `owner_d` or `owner_i` signature | `REJECTED` (`AUTHORIZATION_INDETERMINATE`; both mandatory) |
+| `V14` | Cross-authority substitution (`d_issuer_id == i_issuer_id` or shared key) | `REJECTED` (`AUTHORIZATION_INDETERMINATE`) |

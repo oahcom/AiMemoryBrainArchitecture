@@ -48,7 +48,7 @@ document_metadata:
 # D/I 权威证明信封与密钥轮换契约（#3220 A1）
 
 - 源规范：[根目录 D/I 权威证明信封与密钥轮换契约](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- 源版本： bda0886e564607f4b32ce3f1a29f0afe6cc806f0
+- 源版本： 6a7970a7db88f6a4eb362e1e2570ada53f605624
 
 > **契约状态：** 候选纯架构规范（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）；待 Owner D/I 批准。外部运行时实现与跨语言验证不在本仓范围（`NOT RUN`）。
 
@@ -62,7 +62,7 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload`
 
 - **规范化：** `hdr` 与 `payload` 为采用 UTF-16 码元字典序键排序的 UTF-8 **RFC 8785（JCS）** 字节串（对齐 `#3146`）。实现不得（MUST NOT）以区域排序、Unicode 标量值排序或保留空白的 JSON 替代。
-- **双权威独立性：** Owner D（`d_fence_generation`、`d_commit_cursor`）与 Owner I（`i_permission_epoch`）必须（MUST）持有互异签发者身份（`d_issuer_id != i_issuer_id`）及独立密钥（`d_kid`、`i_kid`）；单一签发者不得（MUST NOT）同时背书两域。`signatures.owner_d` 与 `signatures.owner_i` 必须（MUST）各自使用独立 JCS `protected` 头（`authority_domain`、`issuer_id`、`kid`、`alg`、`endorsed_fields`）对完全相同的规范 JCS `payload` 字节独立签名。任一签名缺失、过期、被撤销或跨域替代均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
+- **双权威独立性：** Owner D（`d_fence_generation`、`d_commit_cursor`）与 Owner I（`i_permission_epoch`）必须（MUST）持有互异签发者身份（`d_issuer_id != i_issuer_id`）及独立密钥（`d_kid`、`i_kid`）；单一签发者不得（MUST NOT）同时背书两域。`signatures.owner_d` 与 `signatures.owner_i` 必须（MUST）各自使用严格仅含 `alg`、`kid`、`typ`（`"AIMBA-TRUST-CHAIN"`）与 `v`（`1`）的独立 JCS `protected` 头（对齐 `principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope`）对完全相同的规范 JCS `payload` 字节独立签名，并将 `authority_domain`、`issuer_id`（`d_issuer_id` / `i_issuer_id`）及域背书字段绑定在规范 JCS `payload` 与 `IssuerTrustRegistry` 中。任一签名缺失、过期、被撤销或跨域替代均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
 - **精确 `uint64` 线缆编码：** `d_fence_generation`、`i_permission_epoch` 与 `d_commit_cursor` 必须（MUST）编码为匹配 `^(0|[1-9][0-9]*)$` 且范围在 `0..=18446744073709551615` 的 JSON 字符串（受检十进制转换，避免 RFC 8785 §3.1 `2^53 - 1` 精度损失）。实现必须（MUST）拒绝原始 JSON 数字、除 `"0"` 外的前导零、正负号、空白、小数、指数或溢出。未知授权影响字段必须（MUST）拒绝。
 
 ## 3. 确定性 JCS 向量（跨语言 `NOT RUN`）
@@ -77,7 +77,7 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 ## 4. 三项独立单调维度与持久 Nonce 防重放
 
 - **正交维度：** `d_fence_generation`（D Forget 栅栏）、`i_permission_epoch`（I 权限/撤销纪元）与 `d_commit_cursor`（D 提交顺序）不得（MUST NOT）合并为泛化 `epoch`、联动递增或跨域比较。
-- **持久 Nonce 去重：** 去重键按 `0x01 || u8(tag) || u32_be(len(val)) || val_utf8`（tag `1..6`）编码 `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)`，其中 `action` 必须（MUST）绑定自已签名 JCS `payload`（`payload.action`，或在受众作用域下为 `payload.audience`；严禁采信未认证调用方声明）。时间戳（`not_before`、`not_after`、`max_clock_skew`、`trusted_now`）为 `uint64` UTC Unix 秒；接收记录必须（MUST）在提交/披露线性化前原子持久化，并保留至 `trusted_now >= proof.not_after.checked_add(max_clock_skew)`（算术溢出必须失败封闭为 `AUTHORIZATION_INDETERMINATE`）；记录不得（MUST NOT）提前清除。重放命中、持久化失败或顺序不确定均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
+- **持久 Nonce 去重：** 去重键按 `0x01 || u8(tag) || u32_be(len(val)) || val_utf8`（tag `1..6`）编码 `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)`，其中 `action` 必须（MUST）绑定自已签名 JCS `payload`（`payload.action`，或在受众作用域下为 `payload.audience`；严禁采信未认证调用方声明）。时间戳（`not_before`、`not_after`、`max_clock_skew`、`trusted_now`）为 `uint64` UTC Unix 秒；接收记录必须（MUST）在提交/披露线性化前原子持久化，并保留至 `trusted_now >= proof.not_after.checked_add(max_clock_skew)`（算术溢出必须（MUST）失败封闭为 `AUTHORIZATION_INDETERMINATE`）；记录不得（MUST NOT）提前清除。重放命中、持久化失败或顺序不确定均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
 
 ## 5. 密钥轮换宽限期裁定、时间边界、离线撤销与信任根防回滚
 
@@ -87,11 +87,19 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 
 ## 6. 可机检边界矩阵（`V1`–`V14`，状态：`NOT RUN`）
 
-| 用例 | 场景 | 预期 Fail-Closed 结果 |
+| 用例 | 前提条件 / 触发条件 | 预期 Fail-Closed 结果 |
 |---|---|---|
-| `V1` / `V2` | 共享 JCS 载荷的有效 D+I 双签 / 伪造签名 | `UNBOUND -> VERIFIED`（仅单次绑定请求） / `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
-| `V3` / `V4` | Storage 本地 `MAX+1` 自签发 D 代际 / 三维度互换或合并 | `REJECTED`（强制 D 签名代际；禁止跨维度数值强转） |
-| `V5` / `V12` | Nonce 元组重放 / 线性化前持久 Nonce 存储不可用 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`；零受保护副作用） |
-| `V6` / `V7` / `V8` | 未撤销宽限密钥用于实时请求 / 历史重放 / 宽限期内密钥已撤销 | `REJECTED`（实时） / `VERIFIED`（仅重放） / `REJECTED`（撤销优先） |
-| `V9` / `V10` / `V11` | 时间边界异常或偏差超界 / 离线撤销流断序 / `trust_root_version` 回滚或分叉 | `REJECTED`（`AUTHORIZATION_INDETERMINATE` / `POLICY_UNAVAILABLE` / 拒绝信任根回滚） |
-| `V13` / `V14` | 缺失 `owner_d` 或 `owner_i` 签名 / 跨权威替代（`d_issuer_id == i_issuer_id`） | `REJECTED`（`AUTHORIZATION_INDETERMINATE`；强制独立 D/I 双签） |
+| `V1` | 共享 JCS `payload` 的有效 D+I 双签且 `protected` 头严格仅含 `{alg,kid,typ,v}` | `UNBOUND -> VERIFIED`（仅单次绑定请求） |
+| `V2` | 伪造或篡改 `owner_d` 或 `owner_i` 签名 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
+| `V3` | Storage 尝试本地 `MAX+1` 自签发 `d_fence_generation` | `REJECTED`（强制 D 签名代际） |
+| `V4` | 互换、合并或跨维度比较 `d_fence_generation` / `i_permission_epoch` / `d_commit_cursor` | `REJECTED`（禁止跨维度数值强转） |
+| `V5` | 重放 `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)` 元组 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
+| `V6` | 未撤销宽限密钥用于新的实时受保护请求 | `REJECTED`（强制活跃密钥与当前 `i_permission_epoch`） |
+| `V7` | 未撤销宽限密钥用于历史归档/恢复重放 | `VERIFIED`（仅限历史重放） |
+| `V8` | 仍处于轮换宽限期内的已撤销密钥 | `REJECTED`（撤销严格优先于宽限期） |
+| `V9` | 非法时间边界（`not_before >= not_after`）、超界 `max_clock_skew` 或 `uint64` 溢出 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
+| `V10` | 断网校验器持过期或断序撤销状态处理实时请求 | `REJECTED`（`POLICY_UNAVAILABLE`） |
+| `V11` | `trust_root_version` 回退、同版本摘要分叉或无签名跃迁 | `REJECTED`（拒绝信任根回滚） |
+| `V12` | 线性化前持久 Nonce 存储不可用 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`；零受保护副作用） |
+| `V13` | 缺失 `owner_d` 或 `owner_i` 签名 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`；双签缺一不可） |
+| `V14` | 跨域替代（`d_issuer_id == i_issuer_id` 或共用密钥） | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
