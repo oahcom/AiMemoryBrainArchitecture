@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（拟议规范性架构契约；合入并通过 Owner F、D、G、H、I 验收前非最终 SSOT）
 - 源规范：[规范性原文](../../../05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md)
-- 源版本：69f061d0d3ea4868dc55fcb49078392dc05f31b9
+- 源版本: 69f061d0d3ea4868dc55fcb49078392dc05f31b9
 - 追踪 Issue：`#3738`（`Wave SR24-02`，Owner F；会签 D / G / H / I）
 - 阶段 1 零碰撞边界：仅新增本独立契约及其 EN/ZH-CN 双语镜像；阶段 2 对 `05-memory-runtime/runtime-scheduling.md` 的最小交叉引用更新滞后至后续小 PR 完成。与 `SR19-03`（`#3457`）、`SR20-04`（`#3471`）、`SR22-04`（`#3527`）正交无重叠。严禁修改 `crates/**`、`scripts/**`、`00-governance/**` 或 `14-ai-development/work-items/INDEX.md`。
 
