@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-707
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3491
+  pull_request_number: 3666
+  source_branch: docs/issue-3491-cm16-02-multimodal-source-span-gpu-hysteresis-contract
+  created_at: "2026-12-10T13:45:01Z"
+  expires_at: "2026-12-24T13:45:01Z"
+  nonce: "b67ab5e9e59ee3ab68b6f3cd401b1e6c"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-707/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-707
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
