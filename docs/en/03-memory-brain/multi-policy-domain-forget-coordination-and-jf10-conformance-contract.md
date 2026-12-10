@@ -50,7 +50,7 @@ document_metadata:
 
 # Multi-PolicyDomain Forget Coordination and `D36` / `JF10-01..13` Conformance Contract (`SR22-02`)
 
-- Source specification: [Canonical root contract](../../../03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
+- Source: [Canonical root contract](../../../03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
 - Source: [03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md](../../../03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
 - Source revision: e434bce34d820141a04047f2dc8b4d08a219c32a
 - Chinese counterpart: [多 PolicyDomain 遗忘协调与 D36 / JF10-01..13 声明式一致性契约](../../zh-CN/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
