@@ -72,7 +72,8 @@ document_metadata:
 |---|---|---|---|
 | `TO_VALIDATE` | `UNVERIFIED` | `coverage_complete: false`（`UNVERIFIED`） | 候选设计或待审契约；严禁（MUST NOT）声称已执行或 `PROVEN` |
 | `NOT_RUN` | `UNVERIFIED` | `coverage_complete: false`（`UNVERIFIED`） | 存在可执行测试或计划，但缺少精确 Head 运行证据 |
-| `BLOCKED`（完全阻塞、无证明） | `UNVERIFIED` | `coverage_complete: false`（`UNVERIFIED`） | 必需依赖缺失且无有效部分证明；不得推断覆盖或质量结论 |\n| `BLOCKED`（部分阻塞、有部分证明） | `PARTIAL` | `coverage_complete: false`（`UNVERIFIED`） | 已有可复核的部分证明，但至少一项必需依赖/路径仍阻塞；明确记录缺口 |
+| `BLOCKED`（完全阻塞、无证明） | `UNVERIFIED` | `coverage_complete: false`（`UNVERIFIED`） | 必需依赖缺失且无有效部分证明；不得推断覆盖或质量结论 |
+| `BLOCKED`（部分阻塞、有部分证明） | `PARTIAL` | `coverage_complete: false`（`UNVERIFIED`） | 已有可复核的部分证明，但至少一项必需依赖/路径仍阻塞；明确记录缺口 |
 | `FAIL`（可复现失败反例） | `FAIL` | `FAIL`（CI 门禁失败） | 存在可复现反例；若仅证明无效/同义反复而无反例，则保持 `UNVERIFIED`（如 `RT-08`） |
 | `PASS`（部分套件） | `PARTIAL` | `coverage_complete: false`（`UNVERIFIED`） | 本地/单元测试通过，但仍有 ≥1 条不变量或生产路径证明未闭合 |
 | `PASS`（全量不变量闭合） | `PROVEN` | `coverage_complete: true`（`PASS`） | 精确 Head 留存 `test result: ok.` 且全量映射不变量零跳测、零生产旁路 |
