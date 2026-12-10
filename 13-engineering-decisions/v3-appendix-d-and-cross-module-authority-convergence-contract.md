@@ -12,7 +12,7 @@ document_metadata:
     usage_status: Active
     modification_status: Unchanged
   authority:
-    canonical_status: Canonical
+    canonical_status: "Candidate"
     canonical_scope: "Engineering Decisions: V3 Appendix D 16-item disposition, BR-06 verification, 01-10 authority boundary, and #1865-#1875 snapshot"
     canonical_scope_id: "architecture/v3-appendix-d-and-cross-module-authority-convergence-contract"
     canonical_scope_keywords:

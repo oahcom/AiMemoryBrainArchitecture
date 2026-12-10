@@ -8,7 +8,7 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-      last_verification_note: "面向 Issue #2621 的中文镜像（锁定 Root blob SHA 916f8619352e8adccca189f95d1960733a85a173）；待 Owner 裁决与运行时核验。"
+      last_verification_note: "面向 Issue #2621 的中文镜像（锁定 Root blob SHA 702618f1e60e48761b0174f07571b0d78b47fd3b）；待 Owner 裁决与运行时核验。"
     usage_status: Active
     modification_status: Unchanged
   authority:
@@ -27,7 +27,7 @@ document_metadata:
 - Owner：A — Architecture Authority + 跨模块治理
 - 锚定发布基线：`origin/release/2026-12-10`（`acf223d174a5894b200f029751b61f0e90e15177`）
 - 源规范：[13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md](../../../13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md)
-- 源版本：916f8619352e8adccca189f95d1960733a85a173
+- 源版本：702618f1e60e48761b0174f07571b0d78b47fd3b
 - 对应英文：[V3 Appendix D 16-Item Disposition & Cross-Module Authority Convergence Contract (#2621)](../../en/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md)
 
 ## 1. 范围与零碰撞边界
