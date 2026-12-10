@@ -8,6 +8,7 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
+      last_verification_note: "Pure-Arch standalone contract for Issue #2621; runtime conformance remains OPEN/Unverified."
     usage_status: Active
     modification_status: Unchanged
   authority:

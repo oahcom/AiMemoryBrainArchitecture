@@ -8,7 +8,7 @@ risk_rationale: >-
   PRs; does not modify crates/** or 14-ai-development/work-items/INDEX.md. No
   human Owner risk assessment is recorded.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -18,6 +18,7 @@ attribution: >-
 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3714
 base_branch: release/2026-12-10
 
 scope:
@@ -37,7 +38,7 @@ scope:
   acceptance_criteria:
     - "AID-2027-328 has a create-only A claim ref and origin/work-item-claims projection bound to Issue #2621."
     - "All 3 external business documentation paths are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations."
-    - "Bilingual mirrors pin the exact canonical root blob SHA (7537a1d9e7a3d7bbdfe173191d0b2e24760f14e2) and pass check_bilingual_docs.py, check_source_revision_pointers.py, check_document_management.py, and check_markdown_link_integrity.py with 0 new violations."
+    - "Bilingual mirrors pin the exact canonical root blob SHA (d1235a349a84e3d9b7961cc408337907f8570e6f) and pass check_bilingual_docs.py, check_source_revision_pointers.py, check_document_management.py, and check_markdown_link_integrity.py with 0 new violations."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-328/session-evidence.md"

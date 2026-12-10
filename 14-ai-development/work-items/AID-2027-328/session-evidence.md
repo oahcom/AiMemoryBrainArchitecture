@@ -53,7 +53,7 @@ AID-2027-328 — V3 Appendix D 16-item disposition & cross-module authority conv
 
 ## Session role / use case
 
-AI-assisted Track O Pure-Arch normative contract authoring, 1:1 EN/zh-CN mirror generation with blob-SHA pinning (`7537a1d9e7a3d7bbdfe173191d0b2e24760f14e2`), atomic `AID-2027-328` claim registration via `scripts/ci/claim_work_item.py`, and 3-file Work Item bundle creation for P0 Issue `#2621`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted Track O Pure-Arch normative contract authoring, 1:1 EN/zh-CN mirror generation with blob-SHA pinning (`d1235a349a84e3d9b7961cc408337907f8570e6f`), atomic `AID-2027-328` claim registration via `scripts/ci/claim_work_item.py`, and 3-file Work Item bundle creation for P0 Issue `#2621`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -85,6 +85,10 @@ This Work Item covers the 3 new documentation files and the 3 `AID-2027-328` Wor
 Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent review, or merge authorization.
 
 ## Final disposition
+
+- Effective timestamp: 2026-12-10T11:34:00Z
+- Parent Umbrella: `#1872` (`LEGACY_UNDECLARED | N/A`)
+- Related issue(s): `#2621`, `#1872`
 
 - Disposition: IMPLEMENTED for P0 Issue `#2621` standalone Pure-Arch contract and `AID-2027-328` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
