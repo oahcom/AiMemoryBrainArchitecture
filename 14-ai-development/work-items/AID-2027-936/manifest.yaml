@@ -60,7 +60,7 @@ implementation:
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --all-manifests --schema-driven"
 session_evidence:
-  - role: "Worker session for Issue #3419 (PR #3614) and AID-2027-936 registration."
+  - role: "Historical non-UUID worker session for Issue #3419 (PR #3614); sentinel NOT_AVAILABLE + NOT_RECORDED retained per check_session_identity.py without fabricating a UUID."
     issue_refs:
       - "#3419"
     implementing_ai_session: NOT_AVAILABLE
