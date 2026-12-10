@@ -37,6 +37,7 @@ evidence:
 documentation:
   - path: 10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md
     relationship: design
+    blob_sha: "945e79cd61f802e0d5fe25d62ac67e5db1e019fe"
   - path: docs/en/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md
     relationship: reference
   - path: docs/zh-CN/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md
@@ -49,14 +50,7 @@ implementation:
     - docs/en/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md
     - docs/zh-CN/10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md
   tests:
-    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
-    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88ec0983d2d39b085fe346dda07566c610d26a84
-    - python3 scripts/ci/check_work_item_placeholders.py
-    - python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84 --head HEAD
-    - python3 scripts/check_bilingual_docs.py
-    - python3 scripts/check_source_revision_pointers.py
-    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+    - "9/9 local governance validators (bilingual, source-pointers, placeholders, session-identity, manifest-schema, doc-links, repo-hygiene, GOV-DOC-002, line-endings) at base 88ec0983d2d39b085fe346dda07566c610d26a84"
 session_evidence:
   - role: 'Worker session for PR #3588 (Issue #3227) and AID-2027-952 registration.'
     issue_refs:

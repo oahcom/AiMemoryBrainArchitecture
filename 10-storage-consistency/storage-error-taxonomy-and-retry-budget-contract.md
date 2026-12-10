@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Draft / Candidate pure-architecture split 1/1 from PR #3258 for Issue #3227; unapproved proposed normative target pending Owner ratification."
     usage_status: Active
     modification_status: Modified

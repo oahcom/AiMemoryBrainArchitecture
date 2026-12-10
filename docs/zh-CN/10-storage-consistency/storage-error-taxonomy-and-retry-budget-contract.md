@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Draft / Candidate（PR #3258 原子拆包 1/1，Issue #3227 拟议规范目标，合入并通过 Owner 批准前非最终规范性 SSOT）。"
     usage_status: Active
     modification_status: Modified
@@ -50,7 +50,7 @@ document_metadata:
 
 - 状态：**Draft / Candidate**（v1.0.0-draft；拟议规范目标，合入并通过 Owner 批准前非最终 SSOT；GOV-DOC-002 元数据三元组：`decision_status: Draft`、`canonical_status: Candidate`、`normative_status: Normative`）
 - 源规范：[规范性原文](../../../10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md)
-- 源版本：ba502c50504ab5c2ca40969fb43807f6708d3f29
+- 源版本：945e79cd61f802e0d5fe25d62ac67e5db1e019fe
 - 范围：Issue `#3227`（替代 `#3135`；源自 PR `#3258` 原子拆包 1/1）纯架构契约，锚定 `origin/release/2026-12-10`；Fail-Closed 语义对齐 A1（`#3220`）、A2（`#3221`）、A3（`#3223`）与 `#3226`。具体存储引擎实现归属外部实现仓。
 
 ## 1. 错误折叠边界与纯架构范围

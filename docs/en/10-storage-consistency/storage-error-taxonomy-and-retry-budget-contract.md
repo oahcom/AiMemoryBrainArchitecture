@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "English mirror of Draft / Candidate pure-architecture split 1/1 from PR #3258 (#3227)."
     usage_status: Active
     modification_status: Modified
@@ -50,7 +50,7 @@ document_metadata:
 
 - Status: **Draft / Candidate** (v1.0.0-draft; unapproved proposed normative target, not final approved SSOT until merged and Owner-approved; GOV-DOC-002 tuple: `decision_status: Draft`, `canonical_status: Candidate`, `normative_status: Normative`)
 - Source: [Normative source specification](../../../10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md)
-- Source revision: ba502c50504ab5c2ca40969fb43807f6708d3f29
+- Source revision: 945e79cd61f802e0d5fe25d62ac67e5db1e019fe
 - Scope: Pure-architecture contract for Issue `#3227` (superseding `#3135`; atomic split 1/1 from PR `#3258`), anchored to `origin/release/2026-12-10`; aligns Fail-Closed semantics with A1 (`#3220`), A2 (`#3221`), A3 (`#3223`), and `#3226`. Concrete storage-engine implementations remain in external implementation repositories.
 
 ## 1. Error-Folding Boundaries and Pure-Architecture Scope

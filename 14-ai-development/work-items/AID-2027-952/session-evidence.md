@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Track CG 1-to-1 Work Item AID-2027-952 registration and provenance backfill for PR #3588 (Issue #3227); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Unchanged
@@ -52,4 +52,4 @@ The exact Track CG task prompt is archived verbatim in `14-ai-development/work-i
 Six files total: the three architecture documents plus this three-file Work Item bundle.
 
 ## Acceptance and authority / final disposition
-Informative provenance record only: IMPLEMENTED for PR `#3588` (Issue `#3227`) at `2026-12-10T16:05:03Z`; reviewer identity `NOT_ASSIGNED`; Owner approval `NOT_RECORDED`.
+Informative provenance record only: IMPLEMENTED for PR `#3588` (Issue `#3227`) at `2026-12-10T16:05:03Z`; reviewer identity `NOT_ASSIGNED`; Owner approval `PENDING`.
