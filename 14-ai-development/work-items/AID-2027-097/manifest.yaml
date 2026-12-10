@@ -2,7 +2,7 @@ work_item_id: AID-2027-097
 title: "Add Phase 2+ belief revision and evidence retraction protocol trilingual specification (Issue #3148)"
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Adds Phase 2+ pure-architecture trilingual specification and work-item provenance records for Issue #3148 without touching crates/**, CI scripts, or Phase 1 normative files."
+risk_rationale: "Adds Phase 2+ pure-architecture trilingual specification and work-item provenance records for Issue #3148 without touching crates/** or CI scripts; `02-domain-model/core-entities.md` §8 (root plus EN/ZH-CN mirrors) only gains an explicitly informative Phase 2+ proposal clause that defers to Owner B/D approval and does not replace any Phase 1 normative sentence."
 status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -20,7 +20,13 @@ scope:
   in_scope:
     - "Add the 02-domain-model protocol and its EN/ZH-CN mirrors, including a tenant-scoped total-order epoch comparison domain."
     - "Add the Phase 2+ Memory Brain responsibility contract to 03-memory-brain/memory-brain-overview.md and its EN/ZH-CN mirrors; Owner D confirmation remains pending."
+    - "Add the explicitly informative Phase 2+ discovery-precedence proposal clause to 02-domain-model/core-entities.md §8 and its EN/ZH-CN mirrors (no Phase 1 sentence replaced)."
+    - "Re-pin the EN/ZH-CN 03-memory-brain/memory-brain-guide.md source-revision pointers after the overview blob change."
     - "Register AID-2027-097 manifest, prompt snapshot, and session-evidence bundle for PR #3235."
+  scope_amendment:
+    recorded_at: "2026-12-10"
+    reason: "The prompt-v1.md snapshot stays unmodified; the coordinator corrective instruction of 2026-12-10 extended the authorised surface to authority/metadata alignment plus the core-entities §8 Phase 2+ proposal clause and mirror source-revision re-pins. This block records that extension instead of rewriting the historical prompt."
+    authorised_paths_total: 14
   out_of_scope:
     - "INDEX.md, CI scripts, crates/**, and Phase 1 normative contracts."
   acceptance_criteria:
