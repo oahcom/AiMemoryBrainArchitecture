@@ -60,7 +60,7 @@ implementation:
 session_evidence:
   - role: "Track AP 1-to-1 work-item backfill for PR #3545 / AID-2027-518."
     issue_refs:
-      - "#3114"
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-518/prompt-v1.md"
     executed_prompt_sha256: "41e83866773e22915b6299c2f02399df38568f08e0ebd9f58b1954ca12bd3fa7"
