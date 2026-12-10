@@ -64,6 +64,7 @@ implementing_ai_session: 78c1b611-d0af-4103-bce7-bf111ec6e5ff
 ## Actual AI input
 
 The exact Track BS task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-953/prompt-v1.md` (SHA-256 `eef499a166c8430912ec42a90fa4907b218606e8fa66436c06805ed6a0ae3385`, 911 bytes).
+- **Base-branch & issue-link reconciliation**: `prompt-v1.md` is preserved verbatim from the `2026-12-10` Track BS dispatch (`release/2026-12-10` at `88ec0983d2d39b085fe346dda07566c610d26a84`); PR `#3670` and `manifest.yaml` target the rolled daily branch `release/2026-12-11` at the same base commit `88ec0983d2d39b085fe346dda07566c610d26a84`. PR `#3670` closes primary target Issue `#3485` (`Closes #3485`) and links parent umbrella `#1868` in `session_evidence` for legacy cutoff compatibility.
 
 ## AI-visible output
 

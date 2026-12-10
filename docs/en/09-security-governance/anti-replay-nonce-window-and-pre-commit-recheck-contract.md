@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md](../../../09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md)
-- Source revision: a7dfba153a0c6e94a3ef76c9e3240a1442663925
+- Source revision: 20469924eda9dabdd99dc124f7e3e22e1551de0d
 
 # Anti-Replay Nonce Window, Clock-Skew Envelope & N9 Pre-Commit/Pre-Disclosure Linearization Recheck Contract (`SEC16-02`)
 
@@ -67,7 +67,9 @@ document_metadata:
 ## 3. `N9LinearizationRecheckProtocol` (N9 Closure)
 
 - **Phase 1 (Single-Store SQLite Atomic Transaction)**: Within the same `BEGIN IMMEDIATE` `SqliteUnitOfWork` transaction prior to `COMMIT`, the PEP MUST atomically re-verify `(principal_revoked == false, i_permission_epoch == pinned_epoch, authoritative_forget_fence_generation == pinned_fence)`. Read paths MUST execute `N9_POST_READ_EPOCH_CHECK` before emitting response bytes.
-- **Phase 2+ (Distributed / Sharded)**: Commit and disclosure paths MUST execute a fenced linearizable OCC / ReadIndex recheck prior to commit and byte disclosure.
+- **Phase 2+ (Distributed / Sharded Commit & Disclosure Linearization)**:
+  - **Fenced Atomic Commit**: Write paths MUST bind the final `(principal_revoked == false, i_permission_epoch == pinned_epoch, authoritative_forget_fence_generation == pinned_fence)` verification to the protected commit as an indivisible fenced compare-and-commit (fencing-token / OCC conditional write) at the storage linearization point; any concurrent revocation or epoch/fence advance racing before commit MUST cause the storage coordinator to abort atomically with zero persisted writes.
+  - **Fenced Pre-Disclosure Barrier**: Read and export paths MUST buffer protected response bytes until a linearizable `ReadIndex` / fenced authority barrier confirms the pinned `(principal_revoked == false, i_permission_epoch == pinned_epoch, authoritative_forget_fence_generation == pinned_fence)` tuple holds at the disclosure linearization point immediately prior to emitting the first response byte; any concurrent advance or authority unavailability MUST abort emission with zero disclosed bytes.
 - **Fail-Closed State Transition**: Any revocation, epoch/fence drift, or authority unavailability MUST transition the per-request state machine from `VALIDATED` to `REJECTED` (`PERMISSION_EPOCH_STALE` on revocation or `PermissionEpoch` advance, `AUTHORIZATION_INDETERMINATE` on `ForgetFence` advance or unverifiable fence, or `POLICY_UNAVAILABLE` on authority unavailability) with zero persisted writes and zero disclosed bytes.
 
 ## 4. Falsifiable Red-Team Verification Gates (`GATE-SEC16-02-01..06`)
@@ -76,7 +78,7 @@ document_metadata:
 - `GATE-SEC16-02-02`: Filling anti-replay storage to capacity and replaying an unexpired nonce returns `ERR_ANTIREPLAY_STORE_SATURATED` with 0 LRU-eviction bypasses.
 - `GATE-SEC16-02-03`: Tokens with `exp - iat > max_token_lifetime_sec`, clock skew outside `max_clock_skew_sec`, or upper-bound window replay (`CVE-2026-65905` class) are 100% rejected.
 - `GATE-SEC16-02-04`: `auth_request_nonce == bmcp_idempotency_key` triggers `ERR_AUTH_NONCE_CONFLATED_WITH_IDEMPOTENCY_KEY` at 100%; retrying with same `bmcp_idempotency_key` and fresh `auth_request_nonce` returns the idempotent result (`I-16`).
-- `GATE-SEC16-02-05`: Injecting principal revocation or `ForgetFence` advance between authorization and `COMMIT`/disclosure transitions 100% to `REJECTED` with zero writes and zero leaked bytes.
+- `GATE-SEC16-02-05`: Deterministic injection of all four N9 failure modes — (a) principal revocation (`PERMISSION_EPOCH_STALE`), (b) `PermissionEpoch` advance (`PERMISSION_EPOCH_STALE`), (c) `ForgetFence` advance (`AUTHORIZATION_INDETERMINATE`), and (d) authority unavailability (`POLICY_UNAVAILABLE`) — BOTH between initial authorization and final recheck AND immediately between final recheck and commit / first response-byte disclosure transitions 100% of requests from `VALIDATED` to `REJECTED` with the exact expected error code, zero persisted writes, and zero disclosed bytes.
 - `GATE-SEC16-02-06`: 100% EN/zh-CN mirror parity across formulas, error codes, RFC 2119 normative tokens, and state transitions (`I-23`/`I-24`).
 
 ## 5. Primary Normative References

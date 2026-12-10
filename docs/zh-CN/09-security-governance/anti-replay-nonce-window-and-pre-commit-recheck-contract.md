@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md](../../../09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md)
-- 源版本：a7dfba153a0c6e94a3ef76c9e3240a1442663925
+- 源版本：20469924eda9dabdd99dc124f7e3e22e1551de0d
 
 # 防重放 Nonce 留存窗口、时钟偏移信封与 N9 提交前/披露前线性化复核契约（`SEC16-02`）
 
@@ -67,7 +67,9 @@ document_metadata:
 ## 3. `N9LinearizationRecheckProtocol`（N9 闭环）
 
 - **Phase 1（单存储 SQLite 原子事务）**：在同一 `BEGIN IMMEDIATE` `SqliteUnitOfWork` 事务 `COMMIT` 前，PEP MUST 原子复核 `(principal_revoked == false, i_permission_epoch == pinned_epoch, authoritative_forget_fence_generation == pinned_fence)`。读路径在字节外发前 MUST 执行 `N9_POST_READ_EPOCH_CHECK`。
-- **Phase 2+（分布式/拆仓）**：提交与披露路径在提交及字节披露前 MUST 执行带围栏的线性化 OCC / ReadIndex 复核。
+- **Phase 2+（分布式/拆仓提交与披露线性化）**：
+  - **带围栏原子提交**：写路径 MUST 将最终 `(principal_revoked == false, i_permission_epoch == pinned_epoch, authoritative_forget_fence_generation == pinned_fence)` 复核与受保护提交绑定为存储线性化点处的不可分割带围栏比较并提交操作（fencing-token / OCC 条件写）；任意在提交前竞态发生的主体撤销或纪元/围栏推进 MUST 触发存储协调器原子中止，确保零落盘写入。
+  - **带围栏披露前屏障**：读路径与导出路径 MUST 缓冲受保护响应字节，直至线性化 `ReadIndex` / 带围栏权威屏障在首字节外发前的披露线性化点确认已钉住的 `(principal_revoked == false, i_permission_epoch == pinned_epoch, authoritative_forget_fence_generation == pinned_fence)` 仍成立；任意并发推进或权威源不可达 MUST 中止外发，确保零字节披露。
 - **Fail-Closed 状态迁徙**：任意主体撤销、纪元/围栏漂移或权威源不可达 MUST 将单请求状态机从 `VALIDATED` 转迁为 `REJECTED`（撤销或 `PermissionEpoch` 推进返回 `PERMISSION_EPOCH_STALE`，`ForgetFence` 推进或围栏不可验证返回 `AUTHORIZATION_INDETERMINATE`，权威源不可达返回 `POLICY_UNAVAILABLE`），零提交、零字节披露。
 
 ## 4. 可证伪红队验收门禁（`GATE-SEC16-02-01..06`）
@@ -76,7 +78,7 @@ document_metadata:
 - `GATE-SEC16-02-02`：防重放存储满载后重放未过期 Nonce，必返 `ERR_ANTIREPLAY_STORE_SATURATED`（0 次 LRU 驱逐放行）。
 - `GATE-SEC16-02-03`：注入 `exp - iat > max_token_lifetime_sec`、超 `max_clock_skew_sec` 或窗口上界重放（`CVE-2026-65905` 类），100% 拒绝。
 - `GATE-SEC16-02-04`：`auth_request_nonce == bmcp_idempotency_key` 100% 返回 `ERR_AUTH_NONCE_CONFLATED_WITH_IDEMPOTENCY_KEY`；复用 `bmcp_idempotency_key` 配合新 `auth_request_nonce` 按 `I-16` 幂等返回原结果。
-- `GATE-SEC16-02-05`：在鉴权通过与 `COMMIT`/字节披露之间注入主体撤销或 `ForgetFence` 抬升，100% 转入 `REJECTED`，零落盘、零明文外泄。
+- `GATE-SEC16-02-05`：在初次鉴权与最终复核之间以及在最终复核与提交/首字节披露之间，分别确定性注入全部四类 N9 故障——(a) 主体撤销（`PERMISSION_EPOCH_STALE`）、(b) `PermissionEpoch` 推进（`PERMISSION_EPOCH_STALE`）、(c) `ForgetFence` 推进（`AUTHORIZATION_INDETERMINATE`）、(d) 权威源不可达（`POLICY_UNAVAILABLE`）——100% 触发 `VALIDATED -> REJECTED` 并返回精确错误码，零落盘写入、零明文外泄。
 - `GATE-SEC16-02-06`：同变更集双语公式、错误码、RFC 2119 规范词与状态迁移 100% 对等（`I-23`/`I-24`）。
 
 ## 5. 一手规范参考
