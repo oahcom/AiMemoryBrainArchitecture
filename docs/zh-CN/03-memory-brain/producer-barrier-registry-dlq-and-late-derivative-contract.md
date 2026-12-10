@@ -50,9 +50,9 @@ document_metadata:
 # 生产者屏障注册表、DLQ 治理与迟到派生对账契约（`SR20-01`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
-- 源文件版本：8eb8e73349506903cb815d112f8fbe5c4914c880
+- 源文件版本：90e2339cf31353ed11f5972353852741ae312fd5
 - 英文对应：[Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract](../../en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3468` / `SR20-01` 的 Stage-1 Pure-Arch 规范契约；零文件冲突补齐 `03-memory-brain/forget-fence-operation-and-publication-gate.md` L54/L71/L105/L125/L159–189 缺口，绝不触碰 `#3254`，消费 `SR19-02` `#3456` 的 `authoritative_forget_fence_generation`，严格绑定规范不变量 `I-16`（状态变更协议重试幂等性）、`I-20`（对派生与二级表示的遗忘/保留治理）、`I-22`（禁止未经实测的运行时性能/SLA 声明，租约/TTL/重放参数均为可配置安全边界）、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，明确**不新增规范不变量**且 **0** 物理 Rust/crate 行号绑定；Owners A–I 之外不存在第十个 Owner）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3468` / `SR20-01` 的 Stage-1 Pure-Arch 规范契约；零文件冲突补齐 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 的生产者屏障、DLQ 与迟到派生缺口，绝不触碰 `#3254`，消费 `SR19-02` `#3456` 的 `authoritative_forget_fence_generation`，严格绑定规范不变量 `I-16`（状态变更协议重试幂等性）、`I-20`（对派生与二级表示的遗忘/保留治理）、`I-22`（禁止未经实测的运行时性能/SLA 声明，租约/TTL/重放参数均为可配置安全边界）、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，明确**不新增规范不变量**且 **0** 物理 Rust/crate 行号绑定；Owners A–I 之外不存在第十个 Owner）。
 - 跨层纪元隔离：`attempt_id` 严格限定为单条 `ProducerWork` 的执行栅栏令牌，严禁与 `barrier_epoch`、`fencing_epoch`、`authoritative_forget_fence_generation`、`PermissionEpoch` 或 `CanonicalCommitCursor` 混用、转换或数值比较。
 
 ## 1. 权威 `ProducerClass` 注册表完备性与失败封闭准入
@@ -99,7 +99,7 @@ document_metadata:
 - **非法迁移拒绝**：任何未列出的跨态跳跃、显式重试路径之外的逆向回退或从 `TERMINAL` 再激活，必须失败封闭拒绝（`ERR_ILLEGAL_WORK_TRANSITION` / `ERR_TERMINAL_REACTIVATION_FORBIDDEN`）。
 - **三因子原子发布门禁（`PUBLISH_PENDING -> PUBLISHED`，增量叠加于 §3.6）**：在不替代 `03-memory-brain/forget-fence-operation-and-publication-gate.md` §3.6 既有全部前置条件（有效 `RegistrationReceipt`、完整持久化 `DependencyRegistrationReceipt`、当前 Owner I `PermissionEpoch` 与授权裁决、以及单一线性化围栏加可见性提交）的前提下，发布提交当且仅当以下三项尝试围栏谓词在同一线性化边界上同时原子成立：
   1. `attempt_id == current_attempt_id`，
-  2. `now_utc <= lease_expires_at_utc`，且
+  2. `now_utc < lease_expires_at_utc`，且
   3. `fence_generation_seen >= authoritative_forget_fence_generation`。
   任意一项违背必须失败封闭中止并返回 `ERR_STALE_ATTEMPT_FENCED`，保证零字节可见污染与过期重试的幂等拒绝（`I-16`、`I-20`）。
 
@@ -129,7 +129,7 @@ document_metadata:
 ## 5. 可证伪验收门禁（`GATE-SR20-01-01`..`06`）
 
 - **`GATE-SR20-01-01`**：任意 `ACTIVE`/`DRAINING` 生产者类失联或发生 `registry_epoch` 漂移，或未注册/`RETIRED` 影子生产者尝试写入/发布时，屏障 100% 保持 `BLOCKED_REGISTRY_INCOMPLETE` 且 Owner G 失败封闭拒绝。
-- **`GATE-SR20-01-02`**：来自过期租约、过期 `attempt_id = N < current_attempt_id` 或 `fence_generation_seen < authoritative_forget_fence_generation` 的延迟提交 100% 返回 `ERR_STALE_ATTEMPT_FENCED` 且零字节污染，同时保留全部 §3.6 依赖、注册与 Owner I `PermissionEpoch` 校验。
+- **`GATE-SR20-01-02`**：来自过期租约（含精确到期边界 `now_utc >= lease_expires_at_utc`）、过期 `attempt_id = N < current_attempt_id` 或 `fence_generation_seen < authoritative_forget_fence_generation` 的延迟提交 100% 返回 `ERR_STALE_ATTEMPT_FENCED` 且零字节污染，同时保留全部 §3.6 依赖、注册与 Owner I `PermissionEpoch` 校验。
 - **`GATE-SR20-01-03`**：10 态 `ProducerWork` 状态机的非法跨态/逆向跳跃、缺少持久化未发布/可见性证明进入 `TERMINAL` 及 `TERMINAL` 再激活 100% 拒绝；通用租约获取（首次获取与非重放重试）及续租在 `now_utc >= work_created_at_utc + max_total_work_ttl_ms` 时 100% 失败封闭拒绝，严格强制 `now_utc < lease_expires_at_utc <= work_created_at_utc + max_total_work_ttl_ms` 且 `(lease_expires_at_utc - now_utc) <= max_lease_duration_ms`，并绝不重置 `work_created_at_utc`；`heartbeat_timeout_ms > max_lease_duration_ms / 3` 校验失败。
 - **`GATE-SR20-01-04`**：任意未清除的 `ENQUEUED_DLQ` 或 `REDRIVING` 条目 100% 阻断 `DRAINED`（`BARRIER_OPEN`）；停泊入 DLQ 的条目规范驻留于 `(QUEUED, ENQUEUED_DLQ)`；自动围栏清除（`PURGED_WITH_PROOF -> TERMINAL`）幂等排空至零；成功重放（含此前因租约过期入 DLQ 且满足 `now_utc < work_created_at_utc + max_total_work_ttl_ms` 的条目）经 `(QUEUED, ENQUEUED_DLQ) -> (QUEUED, REDRIVING) -> (LEASED, REDRIVING)` 重新进入，原子将单一递增 `attempt_id` 与新持久化 `lease_expires_at_utc`（满足 `now_utc < lease_expires_at_utc <= work_created_at_utc + max_total_work_ttl_ms` 且 `(lease_expires_at_utc - now_utc) <= max_lease_duration_ms`）绑定至新 `RedriveOperationId`，持久化 `RedriveCompletionReceipt` 并将 `REDRIVING -> NONE` 以释放屏障（剩余外层 TTL 为零或负时失败封闭走自动围栏清除；失败重放记为 `FAILED_REENQUEUED` 并退回 `(QUEUED, ENQUEUED_DLQ)` 且维持 `BARRIER_OPEN`）；重复提交相同 `(RedriveOperationId, canonical_request_digest)` 100% 返回原始持久化结果且不分配新 `attempt_id`，相同 `RedriveOperationId` 搭配不同摘要 100% 失败封闭返回 `ERR_IDEMPOTENCY_CONFLICT`，丢失/不确定 ACK 100% 可按原 `RedriveOperationId` 确定性查询恢复且未决产物保持隐藏（`BARRIER_OPEN`）。
 - **`GATE-SR20-01-05`**：闭环后注入 `LATE_DERIVATIVE` 100% 原样保留 `receipt_version = k`，追加 `k + 1`（`LATE_DERIVATIVE` / `BARRIER_REOPENED`）并递增 `authoritative_forget_fence_generation`，复验后追加 `k + 2`。
