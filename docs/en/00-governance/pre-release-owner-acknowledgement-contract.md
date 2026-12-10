@@ -50,6 +50,7 @@ document_metadata:
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
 - Source revision: 48a483686c38912a20220bb9aa828d93c7f7b903
+- Schema: [pre-release-owner-acknowledgement.schema.json](../../../00-governance/schemas/pre-release-owner-acknowledgement.schema.json)
 
 # Pre-Release Owner Acknowledgement and Release-Train Fast-Track Contract
 
@@ -286,7 +287,7 @@ This contract preserves the existing invariant set **I-01 through I-24**. It doe
 
 ## 12. Normative references
 
-- [Architecture document management policy](architecture-document-management-policy.md) and its metadata schema.
+- [Architecture document management policy](../../../00-governance/architecture-document-management-policy.md) and its metadata schema.
 - [Issue #3856](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3856): required scope and acceptance criteria.
 - [Issue #3401](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3401): release-train and high-risk Owner D / Owner I joint approval context.
 - [Issue #3423](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/3423): approval expiry and human attestation separation; this contract MUST NOT redefine its expiry policy.
