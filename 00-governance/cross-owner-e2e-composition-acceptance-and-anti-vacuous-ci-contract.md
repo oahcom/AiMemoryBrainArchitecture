@@ -203,7 +203,7 @@ The normal path is strictly linear: `OPEN -> SPEC_READY -> EVIDENCE_SUBMITTED ->
 
 ### 3.2 Prohibited transitions and rollback semantics
 
-`SPEC_READY -> VERIFIED` is forbidden. No transition may skip evidence submission, producer sign-off, consumer sign-off, or Owner A arbitration. A producer cannot advance the consumer stage; a consumer cannot waive the arbiter; the arbiter cannot fabricate missing producer/consumer evidence. No implicit transition occurs because a CI check is green or an issue is closed.
+`SPEC_READY -> VERIFIED` is forbidden. No transition may skip evidence submission, producer sign-off, consumer sign-off, or independent `governance_arbiter` arbitration (`Owner A` by default, or `Governance Arbiter Delegate` upon `Owner A` recusal). A producer cannot advance the consumer stage; a consumer cannot waive the arbiter; the arbiter cannot fabricate missing producer/consumer evidence. No implicit transition occurs because a CI check is green or an issue is closed.
 
 A change to `target_commit_sha`, `git_tree_digest_sha256`, any `affected_spec_blobs` entry, `gate_workflow_ref` or `gate_workflow_digest_sha256`, or expiry beyond the approved evidence-age limit automatically invalidates the current acceptance (including a previously `VERIFIED` state). The state becomes `INVALIDATED_ON_DRIFT`; all derived sign-offs and issue-close eligibility are revoked. Re-entry starts at `SPEC_READY` only after recomputing the complete affected-spec set and commit/tree/spec-blob/gate-workflow pins, then obtaining new evidence and all three functions' signatures. Historical attestations remain audit records but are never current proof.
 

@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - Source: [Canonical root contract](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- Source revision: 38a9bb8354c01c6241234321bbe4be29e5cc25cc
+- Source revision: f68fa331e32c2726c9a86f708e42675b1b6fe927
 - Chinese counterpart: [跨 Owner E2E 组合验收包、防 CI 空过证明与分阶段晋升状态机契约](../../zh-CN/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch contract for Issue `#3633` / `PG6-05`; binds `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
@@ -208,7 +208,7 @@ The normal path is strictly linear: `OPEN -> SPEC_READY -> EVIDENCE_SUBMITTED ->
 
 ### 3.2 Prohibited transitions and rollback semantics
 
-`SPEC_READY -> VERIFIED` is forbidden. No transition may skip evidence submission, producer sign-off, consumer sign-off, or Owner A arbitration. A producer cannot advance the consumer stage; a consumer cannot waive the arbiter; the arbiter cannot fabricate missing producer/consumer evidence. No implicit transition occurs because a CI check is green or an issue is closed.
+`SPEC_READY -> VERIFIED` is forbidden. No transition may skip evidence submission, producer sign-off, consumer sign-off, or independent `governance_arbiter` arbitration (`Owner A` by default, or `Governance Arbiter Delegate` upon `Owner A` recusal). A producer cannot advance the consumer stage; a consumer cannot waive the arbiter; the arbiter cannot fabricate missing producer/consumer evidence. No implicit transition occurs because a CI check is green or an issue is closed.
 
 A change to `target_commit_sha`, `git_tree_digest_sha256`, any `affected_spec_blobs` entry, `gate_workflow_ref` or `gate_workflow_digest_sha256`, or expiry beyond the approved evidence-age limit automatically invalidates the current acceptance (including a previously `VERIFIED` state). The state becomes `INVALIDATED_ON_DRIFT`; all derived sign-offs and issue-close eligibility are revoked. Re-entry starts at `SPEC_READY` only after recomputing the complete affected-spec set and commit/tree/spec-blob/gate-workflow pins, then obtaining new evidence and all three functions' signatures. Historical attestations remain audit records but are never current proof.
 

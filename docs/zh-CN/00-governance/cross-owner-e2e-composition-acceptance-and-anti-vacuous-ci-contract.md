@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - 源规范：[根级完整规范文档](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- 源文件版本：38a9bb8354c01c6241234321bbe4be29e5cc25cc
+- 源文件版本：f68fa331e32c2726c9a86f708e42675b1b6fe927
 - 英文对应：[Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract](../../en/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3633` / `PG6-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-25`）。
 
@@ -208,7 +208,7 @@ document_metadata:
 
 ### 3.2 禁止转换与回退语义
 
-禁止 `SPEC_READY -> VERIFIED`。任何转换不得跳过证据提交、生产方签收、消费方签收或 Owner A 仲裁。生产方不能推进消费方阶段；消费方不能豁免仲裁方；仲裁方不能伪造缺失的生产/消费证据。CI 绿色或 Issue 已关闭均不产生隐式状态转换。
+禁止 `SPEC_READY -> VERIFIED`。任何转换不得跳过证据提交、生产方签收、消费方签收或独立 `governance_arbiter` 仲裁（默认 `Owner A`，`Owner A` 回避时为 `Governance Arbiter Delegate`）。生产方不能推进消费方阶段；消费方不能豁免仲裁方；仲裁方不能伪造缺失的生产/消费证据。CI 绿色或 Issue 已关闭均不产生隐式状态转换。
 
 `target_commit_sha`、`git_tree_digest_sha256`、任一 `affected_spec_blobs` 条目、`gate_workflow_ref` 或 `gate_workflow_digest_sha256` 变化，或证据超过批准时效上限时，必须自动使当前验收（含已达 `VERIFIED` 状态）失效。状态变为 `INVALIDATED_ON_DRIFT`；所有派生签收及 Issue 关闭资格均撤销。只有重新计算完整受影响规范集合及 commit/tree/规范 blob/门禁 workflow 固定值后，才可从 `SPEC_READY` 重入，随后重新生成证据并取得三种职能的全新签名。历史证明仅供审计，永远不能作为当前证明。
 
