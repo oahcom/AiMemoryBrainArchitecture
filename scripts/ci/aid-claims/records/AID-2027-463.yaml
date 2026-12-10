@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-463
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3742
+  pull_request_number: 3809
+  source_branch: arch/issue-3742-retrieval-freshness-wait-sync-class
+  created_at: "2026-12-10T10:13:41Z"
+  expires_at: "2026-12-24T10:13:41Z"
+  nonce: "4914517881eca465dbee4db5d2d63156"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-463/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-463
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
