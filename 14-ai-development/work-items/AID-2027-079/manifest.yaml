@@ -21,7 +21,7 @@ base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 working_branch: docs/issue-2826-opencode-guardrails-f01-f02
 tracking_issue: 2826
 pull_request: 3157
-prompt_file: "14-ai-development/work-items/AID-2027-079/prompt-snapshot-unavailable.md"
+prompt_file: "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
 prompt_sha256: "880785d278e9ac9f5fc291585241401d20fdf85cdcf195291f1d6cf997d050fc"
 prompt_bytes: 547
 prompt_file_blob_sha: "4297ce955d8e02c95dd1f53595c188ad88ee7807"
@@ -35,14 +35,13 @@ scope:
     applicability accurately stale after body changes, and bind the PR's
     AI-assisted authoring evidence to an atomically claimed AID Work Item.
   in_scope:
-    - "00-governance/document-scope-registry.yaml"
     - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
     - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
     - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
     - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
     - "14-ai-development/work-items/AID-2027-079/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-079/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-079/prompt-snapshot-unavailable.md"
+    - "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
   out_of_scope:
     - "crates/** and all Rust source or Cargo manifests"
     - "scripts/**, .github/**, workflows, and CI policy changes"
@@ -77,8 +76,6 @@ evidence:
     verification_status: RECORDED
 
 documentation:
-  - path: "00-governance/document-scope-registry.yaml"
-    relationship: reference
   - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
     relationship: normative
   - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
@@ -89,7 +86,7 @@ documentation:
     relationship: normative
   - path: "14-ai-development/work-items/AID-2027-079/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-079/prompt-snapshot-unavailable.md"
+  - path: "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-079/manifest.yaml"
     relationship: reference
@@ -101,7 +98,7 @@ session_evidence:
     implementing_ai_session: "6b14e986-9580-83ec-9151-02b4e3b553d1"
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-079/session-evidence.md"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-079/prompt-snapshot-unavailable.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
     executed_prompt_sha256: "880785d278e9ac9f5fc291585241401d20fdf85cdcf195291f1d6cf997d050fc"
     executed_prompt_bytes: 547
     executed_prompt_provenance: NOT_AVAILABLE
@@ -122,14 +119,13 @@ implementation:
     prompt snapshot can be recovered; approved-status provenance still reports
     10 unrelated repository findings outside this PR.
   files_changed:
-    - "00-governance/document-scope-registry.yaml"
     - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
     - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
     - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
     - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
     - "14-ai-development/work-items/AID-2027-079/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-079/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-079/prompt-snapshot-unavailable.md"
+    - "14-ai-development/work-items/AID-2027-079/prompt-v1.md"
   tests:
     - "PASS: git diff --check origin/release/2026-12-09...HEAD (exit 0)."
     - "PASS: scripts/check_document_management.py --require-changed origin/release/2026-12-09 (DM-01, DM-10, DM-14; exit 0)."
