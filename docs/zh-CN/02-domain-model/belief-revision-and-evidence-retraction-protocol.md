@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本：4128ab0cb2afbed467337acf219371aeec397443
+- 源版本：f2172a9ed83cc49d0144b4beba1213931e7a50c5
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - 状态：Draft（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）
@@ -85,7 +85,7 @@ document_metadata:
 ## 4. 六条可机检核心不变量
 | 编号 | 不变量 | 规范性要求 |
 |---|---|---|
-| INV-BR-01 | 零过期推论可见性（MemTX G3） | `committed` 或 `action-safe` 读取状态不得（MUST NOT）暴露所有根支撑环境均含已撤销祖先的节点。 |
+| INV-BR-01 | 零过期推论可见性（MemTX G3） | `committed` 或 `action-safe` 读取状态不得（MUST NOT）暴露所有根支撑环境均含已撤销祖先的节点；仅部分支撑存活时，该节点不得（MUST NOT）对普通消费者可见，直到授权重评估、有效 V3 Attestation 与逐 Fact `aggregate_revision` CAS 提交全部成功；支撑环境数量超过配置的 `max_support_envs` 时，必须（MUST）标记为 `QUARANTINED` 并抑制读取，且实现不得（MUST NOT）静默截断。 |
 | INV-BR-02 | 双时态非破坏性 | 撤回必须（MUST）封口 `tx_end` 并保留 `valid_from`/`valid_to` 审计历史；不得（MUST NOT）物理删除已撤回记录。 |
 | INV-BR-03 | Hansson 替代支撑存活 | 撤回 `(e1 ⊗ e2) ⊕ e3` 中的冗余分支不得（MUST NOT）导致由独立存活环境支撑的结论坍塌。 |
 | INV-BR-04 | 来源封顶反洗白传递 | 派生权重必须（MUST）遵守 `r_eff = min(provenance_cap(channel), content_epistemic(text))`，传递最小 `effective_trust_cap` 并重定级至 `HIGH | MODERATE | LOW | INSUFFICIENT`。 |

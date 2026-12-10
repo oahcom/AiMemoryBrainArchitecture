@@ -50,7 +50,7 @@ document_metadata:
 - Document ID: DOMAIN-BELIEF-REVISION-001
 - Version: 0.1
 - Source: [Normative source specification](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- Source revision: 4128ab0cb2afbed467337acf219371aeec397443
+- Source revision: f2172a9ed83cc49d0144b4beba1213931e7a50c5
 - Chinese counterpart: [形式化信仰修正与证据撤回三段式零泄漏协议](../../zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - Status: Draft (Phase 2+ / Research Reserve; Issue #3148)
 - Owner: Memory Domain Model (Owner B) with Memory Brain (Owner D) coordination
@@ -85,7 +85,7 @@ Cross-tenant comparison MUST NOT occur; a missing, forged, regressing, or unveri
 ## 4. Six Machine-Checkable Core Invariants
 | ID | Invariant | Normative Requirement |
 |---|---|---|
-| INV-BR-01 | Zero Stale-Derivation Visibility (MemTX G3) | A `committed` or `action-safe` read state MUST NOT expose a node whose root support environments all contain a revoked ancestor. |
+| INV-BR-01 | Zero Stale-Derivation Visibility (MemTX G3) | A `committed` or `action-safe` read state MUST NOT expose a node whose root support environments all contain a revoked ancestor; when only partial support survives, the node MUST NOT be visible to ordinary consumers until an authorized reassessment, a valid V3 Attestation, and a per-Fact `aggregate_revision` CAS commit all succeed; when the support-environment count exceeds the configured `max_support_envs`, the node MUST be `QUARANTINED` and suppressed from reads, and implementations MUST NOT silently truncate. |
 | INV-BR-02 | Bitemporal Non-Destructiveness | Retraction MUST seal `tx_end` and preserve `valid_from`/`valid_to` audit history; it MUST NOT physically delete retracted records. |
 | INV-BR-03 | Hansson Alternative-Support Survival | Retracting a redundant branch in `(e1 ⊗ e2) ⊕ e3` MUST NOT collapse a conclusion supported by an independent surviving environment. |
 | INV-BR-04 | Provenance-Capped Anti-Laundering | Derived weights MUST obey `r_eff = min(provenance_cap(channel), content_epistemic(text))`, propagate minimum `effective_trust_cap`, and re-tier into `HIGH | MODERATE | LOW | INSUFFICIENT`. |
