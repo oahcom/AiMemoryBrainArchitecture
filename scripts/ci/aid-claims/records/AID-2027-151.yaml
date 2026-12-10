@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-151
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3405
+  pull_request_number: null
+  source_branch: docs/issue-3405-backup-erasure-attestation
+  created_at: "2026-12-10T07:05:59Z"
+  expires_at: "2026-12-24T07:05:59Z"
+  nonce: "f2284d6f81ab21f27719de69b0d45c6e"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-151/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-151
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
