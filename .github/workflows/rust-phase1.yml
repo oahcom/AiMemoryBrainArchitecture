@@ -55,7 +55,7 @@ jobs:
             echo "run_rust=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if printf '%s\n' "$CHANGED" | grep -Eq '(^crates/|^benchmarks/|^08-bmcp-protocol/|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.?rustfmt\.toml$|^\.?clippy\.toml$|\.rs$|^\.cargo/|^scripts/check_fmt|^scripts/test_check_fmt|^\.github/workflows/rust-phase1\.yml$)'; then
+          if grep -E '(^crates/|^benchmarks/|^08-bmcp-protocol/|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.?rustfmt\.toml$|^\.?clippy\.toml$|\.rs$|^\.cargo/|^scripts/check_fmt|^scripts/test_check_fmt|^\.github/workflows/rust-phase1\.yml$)' <<< "$CHANGED" >/dev/null; then
             echo "run_rust=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_rust=false" >> "$GITHUB_OUTPUT"
