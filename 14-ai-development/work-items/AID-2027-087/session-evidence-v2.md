@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Verified verbatim convergence execution prompt and durable reply SHA-256 from so-mcp job cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d (session 6b196b36-c854-83ee-b16b-04d869d3a85b); does not constitute Owner approval."
+      last_verification_note: "Verified durable so-mcp raw prompt receipt SHA-256 (1411 bytes) and durable reply SHA-256 from job cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d (session 6b196b36-c854-83ee-b16b-04d869d3a85b); repository file executed-prompt-6b196b36.source.txt (1278 bytes) is a sanitized derivative business-task summary (manifest executed_prompt_provenance: NOT_VERIFIED); does not constitute Owner approval."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -51,12 +51,12 @@ document_metadata:
 ## Session role / use case
 
 - **Session role:** `implementation_convergence` (final PR `#3214` convergence execution session, recorded as an append-only addendum while keeping historical archive files `prompt-v1.md` and `session-evidence.md` frozen per DM-14).
-- **Use case:** pin the verbatim executed prompt and durable reply receipt for PR `#3214` final convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` without mutating frozen historical archive files or conflating the 7-section `prompt-v1.md` record with the verbatim executed prompt bytes.
-- **Attribution boundary:** historical authoring session `6b161711-fc50-83ec-8ed3-7d4c2155b9cc` (in frozen `session-evidence.md`) retains `executed_prompt_provenance: NOT_VERIFIED`; convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (this addendum) has `executed_prompt_provenance: VERIFIED`.
+- **Use case:** record the verified durable `so-mcp` raw prompt receipt digest (`1411` bytes) and reply receipt for PR `#3214` final convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b`, and pin a sanitized derivative business-task summary snapshot (`executed-prompt-6b196b36.source.txt`, `1278` bytes) in git without mutating frozen historical archive files (`prompt-v1.md`, `session-evidence.md`) or exposing internal orchestration directives, hostnames, or local paths.
+- **Attribution boundary:** historical authoring session `6b161711-fc50-83ec-8ed3-7d4c2155b9cc` (in frozen `session-evidence.md`) retains `executed_prompt_provenance: NOT_VERIFIED`. Convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (this addendum) also records `executed_prompt_provenance: NOT_VERIFIED` in `manifest.yaml` because the checked-in `executed-prompt-6b196b36.source.txt` (`1278` bytes) is a sanitized derivative business-task summary rather than the verbatim `1411`-byte raw `so-mcp` prompt payload (whose raw receipt SHA-256 `9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181` was verified directly against the durable `so-mcp` SQLite receipt).
 
 ## Actual AI input
 
-Recovered from durable `so-mcp` SQLite receipt for PR `#3214` final convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `2026-12-09T14:55:32Z`, `acct4`, raw `so-mcp` prompt `1411` UTF-8 bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`). Sanitized to remove internal orchestration directives, hostname, and temporary local path, and pinned in `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt` (`1278` UTF-8 bytes, `sha256: cc6f3f3da4e8b5f63a17754a8d1ac47d7c08c76ee47b67ee88d870e017e9b5b0`).
+Raw prompt receipt verified in durable `so-mcp` SQLite storage for PR `#3214` final convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `2026-12-09T14:55:32Z`, `acct4`, raw `so-mcp` prompt `1411` UTF-8 bytes, `sha256: 9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181`). Because the raw payload contains internal orchestration directives, hostname, and temporary local path, it is not committed verbatim; instead, a sanitized derivative business-task summary is pinned in `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt` (`1278` UTF-8 bytes, `sha256: cc6f3f3da4e8b5f63a17754a8d1ac47d7c08c76ee47b67ee88d870e017e9b5b0`, recorded in `manifest.yaml` with `executed_prompt_provenance: NOT_VERIFIED`).
 
 ## AI-visible output
 
@@ -70,7 +70,7 @@ Durable `so-mcp` receipt verified for session `6b196b36-c854-83ee-b16b-04d869d3a
 
 implementing_ai_session: 6b196b36-c854-83ee-b16b-04d869d3a85b
 - Job ID: `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d` (`2026-12-09T14:55:32Z`, `acct4`)
-- Sanitized executed prompt snapshot: `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt` (`1278` UTF-8 bytes; SHA-256: `cc6f3f3da4e8b5f63a17754a8d1ac47d7c08c76ee47b67ee88d870e017e9b5b0`; raw `so-mcp` receipt SHA-256: `9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181` / `1411` bytes; `executed_prompt_provenance: VERIFIED`).
+- Sanitized derivative business-task summary snapshot: `14-ai-development/work-items/AID-2027-087/executed-prompt-6b196b36.source.txt` (`1278` UTF-8 bytes; SHA-256: `cc6f3f3da4e8b5f63a17754a8d1ac47d7c08c76ee47b67ee88d870e017e9b5b0`; manifest `executed_prompt_provenance: NOT_VERIFIED` because the committed file is a sanitized summary rather than the verbatim `1411`-byte raw prompt; verified raw `so-mcp` SQLite receipt SHA-256: `9da951e28856f410ecb11d700903de51de37814982ba9835737bd1a73259c181` / `1411` bytes).
 - Frozen 7-section work-item prompt record: `14-ai-development/work-items/AID-2027-087/prompt-v1.md` (`8640` UTF-8 bytes; SHA-256: `17755fca41bb083f0287e72d285ef2a789c42fbd89e090b1ba92b9ba3a738d5a`; Git blob SHA: `a83ededa6f50bccb96c33b3e0d00c58a5996bccd`; untouched per DM-14).
 
 ## 2. Governance boundary
