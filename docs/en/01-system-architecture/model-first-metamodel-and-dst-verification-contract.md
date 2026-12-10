@@ -1,7 +1,7 @@
 ---
 document_metadata:
   domain: architecture
-  role: bilingual-mirror
+  role: normative-standard
   steward: NOT_ASSIGNED
   lifecycle:
     approval:
@@ -18,9 +18,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "EN mirror pinned to canonical root blob SHA e7252a68e4cafa79ccd54d6ff7cf00c6a9a67417 for Issue #3151 (AID-2027-216)."
+      last_verification_note: "EN mirror pinned to canonical root blob SHA b9bb8837ed32cad2c1b170260b767f412b189d08 for Issue #3151 (AID-2027-216)."
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Derived-Mirror
+    canonical_status: Non-Canonical
     canonical_scope: "English mirror of 01-system-architecture/model-first-metamodel-and-dst-verification-contract.md."
     canonical_scope_id: "docs/en/01-system-architecture/model-first-metamodel-and-dst-verification-contract"
     canonical_scope_keywords:
@@ -42,10 +42,10 @@ document_metadata:
       - "issue-3151"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Mirror
+    normative_status: Normative
   bilingual_counterpart:
-    canonical_source: "01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
-    zh_mirror: "docs/zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
+    source: "01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
+    zh-CN: "docs/zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
 ---
 
 # Model-First Metamodel, Locked-Invariant Verification, and SQLite WAL DST Contract
@@ -53,7 +53,7 @@ document_metadata:
 - Document ID: ARCH-MFV-001
 - Status: Under-Review / Derived English Mirror
 - Source: [Normative source specification](../../../01-system-architecture/model-first-metamodel-and-dst-verification-contract.md)
-- Source revision: e7252a68e4cafa79ccd54d6ff7cf00c6a9a67417
+- Source revision: b9bb8837ed32cad2c1b170260b767f412b189d08
 - Chinese counterpart: [Model-First 元模型、锁定不变量验证与 SQLite WAL 确定性仿真契约](../../zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md)
 - Related Issue: #3151 (Parent Umbrella: #1865; Related: #3141, #3147, #2620)
 - Invariant Boundary: Strictly preserves existing 24 system invariants (I-01 through I-24) with zero new top-level invariants beyond I-01..I-24.

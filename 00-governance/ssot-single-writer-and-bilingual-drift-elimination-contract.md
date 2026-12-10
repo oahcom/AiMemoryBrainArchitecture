@@ -1,7 +1,7 @@
 ---
 document_metadata:
-  domain: governance
-  role: normative-contract
+  domain: architecture
+  role: normative-standard
   steward: NOT_ASSIGNED
   lifecycle:
     approval:
@@ -20,7 +20,7 @@ document_metadata:
       last_verified_date: "2026-12-10"
       last_verification_note: "Initial SSOT single-writer and bilingual drift elimination contract for Issue #3113 (AID-2027-216)."
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -32,7 +32,7 @@ document_metadata:
   authority:
     canonical_status: Canonical
     canonical_scope: "Single-Source-of-Truth (SSOT) single-writer governance and 3-copy bilingual drift elimination across 01-10 and docs/{en,zh-CN}."
-    canonical_scope_id: "00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract"
+    canonical_scope_id: "architecture/ssot-single-writer-and-bilingual-drift-elimination-contract"
     canonical_scope_keywords:
       - "ssot"
       - "single-writer"
@@ -42,8 +42,8 @@ document_metadata:
     canonical_conflict_resolution: null
     normative_status: Normative
   bilingual_counterpart:
-    en_mirror: "docs/en/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
-    zh_mirror: "docs/zh-CN/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
+    en: "docs/en/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
+    zh-CN: "docs/zh-CN/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
 ---
 
 # SSOT Single-Writer and Bilingual Drift Elimination Contract

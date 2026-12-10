@@ -1,7 +1,7 @@
 ---
 document_metadata:
-  domain: governance
-  role: bilingual-mirror
+  domain: architecture
+  role: normative-standard
   steward: NOT_ASSIGNED
   lifecycle:
     approval:
@@ -18,9 +18,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "EN mirror pinned to canonical root blob SHA 862952e48a1b43e9948cfe572a9a911a680e4844 for Issue #3113 (AID-2027-216)."
+      last_verification_note: "EN mirror pinned to canonical root blob SHA fa8be5a0e7a158ed7b6f4da15d18001e06e99e9b for Issue #3113 (AID-2027-216)."
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Derived-Mirror
+    canonical_status: Non-Canonical
     canonical_scope: "English mirror of 00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md."
     canonical_scope_id: "docs/en/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract"
     canonical_scope_keywords:
@@ -40,10 +40,10 @@ document_metadata:
       - "issue-3113"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Mirror
+    normative_status: Normative
   bilingual_counterpart:
-    canonical_source: "00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
-    zh_mirror: "docs/zh-CN/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
+    source: "00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
+    zh-CN: "docs/zh-CN/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
 ---
 
 # SSOT Single-Writer and Bilingual Drift Elimination Contract
@@ -51,7 +51,7 @@ document_metadata:
 - Document ID: GOV-SSOT-001
 - Status: Under-Review / Derived English Mirror
 - Source: [Normative source specification](../../../00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md)
-- Source revision: 862952e48a1b43e9948cfe572a9a911a680e4844
+- Source revision: fa8be5a0e7a158ed7b6f4da15d18001e06e99e9b
 - Chinese counterpart: [SSOT 单写者与双语漂移消除契约](../../zh-CN/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md)
 - Related Issue: #3113
 - Invariant Boundary: Strictly preserves existing 24 system invariants (I-01 through I-24) with zero new top-level invariants beyond I-01..I-24.

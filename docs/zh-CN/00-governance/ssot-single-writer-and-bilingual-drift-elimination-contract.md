@@ -1,7 +1,7 @@
 ---
 document_metadata:
-  domain: governance
-  role: bilingual-mirror
+  domain: architecture
+  role: normative-standard
   steward: NOT_ASSIGNED
   lifecycle:
     approval:
@@ -18,9 +18,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "中文镜像精确锚定正本 Git blob SHA 862952e48a1b43e9948cfe572a9a911a680e4844，对应 Issue #3113 (AID-2027-216)。"
+      last_verification_note: "中文镜像精确锚定正本 Git blob SHA fa8be5a0e7a158ed7b6f4da15d18001e06e99e9b，对应 Issue #3113 (AID-2027-216)。"
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Derived-Mirror
+    canonical_status: Non-Canonical
     canonical_scope: "00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md 的中文语义对等镜像。"
     canonical_scope_id: "docs/zh-CN/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract"
     canonical_scope_keywords:
@@ -40,10 +40,10 @@ document_metadata:
       - "issue-3113"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Mirror
+    normative_status: Normative
   bilingual_counterpart:
-    canonical_source: "00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
-    en_mirror: "docs/en/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
+    source: "00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
+    en: "docs/en/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md"
 ---
 
 # SSOT 单写者与双语漂移消除契约
@@ -51,7 +51,7 @@ document_metadata:
 - 文档编号：GOV-SSOT-001
 - 状态：Under-Review / 中文语义对等镜像
 - 源规范：[规范性原文](../../../00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md)
-- 源版本: 862952e48a1b43e9948cfe572a9a911a680e4844
+- 源版本: fa8be5a0e7a158ed7b6f4da15d18001e06e99e9b
 - 英文镜像：[SSOT Single-Writer and Bilingual Drift Elimination Contract](../../en/00-governance/ssot-single-writer-and-bilingual-drift-elimination-contract.md)
 - 关联 Issue：#3113
 - 不变量边界：严格保持既有 24 条系统不变量（I-01 至 I-24），严禁在 I-01..I-24 之外新增顶层不变量。

@@ -1,7 +1,7 @@
 ---
 document_metadata:
   domain: architecture
-  role: normative-contract
+  role: normative-standard
   steward: NOT_ASSIGNED
   lifecycle:
     approval:
@@ -20,7 +20,7 @@ document_metadata:
       last_verified_date: "2026-12-10"
       last_verification_note: "Initial Model-First metamodel, Quint Connect oracle, SQLite WAL DST, and 5 anti-cheating CI gates contract for Issue #3151 (AID-2027-216)."
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -32,7 +32,7 @@ document_metadata:
   authority:
     canonical_status: Canonical
     canonical_scope: "Model-First architecture metamodel (FINOS CALM / LikeC4), locked-invariant formal verification (Alloy 6 / Quint Connect), Rust SQLite WAL deterministic simulation (turmoil + sqlite-plugin), and five anti-cheating CI hard gates."
-    canonical_scope_id: "01-system-architecture/model-first-metamodel-and-dst-verification-contract"
+    canonical_scope_id: "architecture/model-first-metamodel-and-dst-verification-contract"
     canonical_scope_keywords:
       - "model-first"
       - "calm"
@@ -44,8 +44,8 @@ document_metadata:
     canonical_conflict_resolution: null
     normative_status: Normative
   bilingual_counterpart:
-    en_mirror: "docs/en/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
-    zh_mirror: "docs/zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
+    en: "docs/en/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
+    zh-CN: "docs/zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
 ---
 
 # Model-First Metamodel, Locked-Invariant Verification, and SQLite WAL DST Contract

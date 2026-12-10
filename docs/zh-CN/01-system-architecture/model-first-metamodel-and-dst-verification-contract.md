@@ -1,7 +1,7 @@
 ---
 document_metadata:
   domain: architecture
-  role: bilingual-mirror
+  role: normative-standard
   steward: NOT_ASSIGNED
   lifecycle:
     approval:
@@ -18,9 +18,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "中文镜像精确锚定正本 Git blob SHA e7252a68e4cafa79ccd54d6ff7cf00c6a9a67417，对应 Issue #3151 (AID-2027-216)。"
+      last_verification_note: "中文镜像精确锚定正本 Git blob SHA b9bb8837ed32cad2c1b170260b767f412b189d08，对应 Issue #3151 (AID-2027-216)。"
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Derived-Mirror
+    canonical_status: Non-Canonical
     canonical_scope: "01-system-architecture/model-first-metamodel-and-dst-verification-contract.md 的中文语义对等镜像。"
     canonical_scope_id: "docs/zh-CN/01-system-architecture/model-first-metamodel-and-dst-verification-contract"
     canonical_scope_keywords:
@@ -42,10 +42,10 @@ document_metadata:
       - "issue-3151"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Mirror
+    normative_status: Normative
   bilingual_counterpart:
-    canonical_source: "01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
-    en_mirror: "docs/en/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
+    source: "01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
+    en: "docs/en/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md"
 ---
 
 # Model-First 元模型、锁定不变量验证与 SQLite WAL 确定性仿真契约
@@ -53,7 +53,7 @@ document_metadata:
 - 文档编号：ARCH-MFV-001
 - 状态：Under-Review / 中文语义对等镜像
 - 源规范：[规范性原文](../../../01-system-architecture/model-first-metamodel-and-dst-verification-contract.md)
-- 源版本: e7252a68e4cafa79ccd54d6ff7cf00c6a9a67417
+- 源版本: b9bb8837ed32cad2c1b170260b767f412b189d08
 - 英文镜像：[Model-First Metamodel, Locked-Invariant Verification, and SQLite WAL DST Contract](../../en/01-system-architecture/model-first-metamodel-and-dst-verification-contract.md)
 - 关联 Issue：#3151（上级伞单：#1865；强关联：#3141, #3147, #2620）
 - 不变量边界：严格保持既有 24 条系统不变量（I-01 至 I-24），严禁在 I-01..I-24 之外新增顶层不变量。
