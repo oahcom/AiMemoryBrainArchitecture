@@ -1,0 +1,585 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.2/defs-proof",
+  "title": "BMCP RecoveryJoin 1.0.2 proof definitions",
+  "description": "Local proof definitions referenced by the RecoveryJoin root schema.",
+  "$defs": {
+    "completeEmptyProof": {
+      "type": "object",
+      "properties": {
+        "proof_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "owner_authority_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "set_kind": {
+          "enum": [
+            "REQUEST_SET",
+            "ADMISSION_SET"
+          ]
+        },
+        "scope_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "scope_generation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+        },
+        "owner_ledger_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "owner_ledger_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+        },
+        "ledger_query_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "owner_high_water": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+        },
+        "pagination_complete": {
+          "const": true
+        },
+        "count": {
+          "const": 0
+        },
+        "canonical_empty_root": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "This digest MUST be a complete fixed-width lowercase hexadecimal value; empty or partial text is not a content commitment."
+        },
+        "key_status_generation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+        },
+        "anti_rollback_anchor_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "signature_profile_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "signature_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "proof_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "This digest MUST be a complete fixed-width lowercase hexadecimal value; empty or partial text is not a content commitment."
+        }
+      },
+      "required": [
+        "proof_ref",
+        "owner_authority_ref",
+        "set_kind",
+        "scope_ref",
+        "scope_generation",
+        "owner_ledger_ref",
+        "owner_ledger_version",
+        "ledger_query_ref",
+        "owner_high_water",
+        "pagination_complete",
+        "count",
+        "canonical_empty_root",
+        "key_status_generation",
+        "anti_rollback_anchor_ref",
+        "signature_profile_ref",
+        "signature_ref",
+        "issued_at",
+        "proof_digest"
+      ],
+      "additionalProperties": false
+    },
+    "outOfScopeProof": {
+      "type": "object",
+      "properties": {
+        "proof_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "owner_authority_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "request_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "operation_identity_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "operation_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "This digest MUST be a complete fixed-width lowercase hexadecimal value; empty or partial text is not a content commitment."
+        },
+        "target_class_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "scope_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "scope_generation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+        },
+        "applicability_policy_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "decision": {
+          "const": "OUT_OF_SCOPE_WITH_PROOF"
+        },
+        "reason_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "When present, this reason MUST identify the disposition; an empty string communicates no rationale."
+        },
+        "owner_ledger_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "owner_ledger_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+        },
+        "owner_high_water": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+        },
+        "ledger_query_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "pagination_complete": {
+          "const": true
+        },
+        "key_status_generation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+        },
+        "anti_rollback_anchor_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "signature_profile_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "signature_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "proof_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "This digest MUST be a complete fixed-width lowercase hexadecimal value; empty or partial text is not a content commitment."
+        }
+      },
+      "required": [
+        "proof_ref",
+        "owner_authority_ref",
+        "request_ref",
+        "operation_identity_ref",
+        "operation_digest",
+        "target_class_ref",
+        "scope_ref",
+        "scope_generation",
+        "applicability_policy_ref",
+        "decision",
+        "reason_code",
+        "owner_ledger_ref",
+        "owner_ledger_version",
+        "owner_high_water",
+        "ledger_query_ref",
+        "pagination_complete",
+        "key_status_generation",
+        "anti_rollback_anchor_ref",
+        "signature_profile_ref",
+        "signature_ref",
+        "issued_at",
+        "proof_digest"
+      ],
+      "additionalProperties": false
+    },
+    "ownerSnapshotMembershipProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "proof_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "owner_kind": {
+          "enum": [
+            "I",
+            "D",
+            "C"
+          ]
+        },
+        "owner_authority_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "issuer_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "subject_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "audience_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "purpose": {
+          "const": "COC_RECOVERY_CUTOFF_MANIFEST_MEMBERSHIP"
+        },
+        "owner_ledger_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "owner_ledger_version": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "owner_entry_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "owner_entry_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "owner_admission_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "owner_sequence_namespace": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "owner_local_sequence": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "owner_high_water": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "owner_ledger_root": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "owner_snapshot_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "owner_snapshot_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "owner_snapshot_attestation_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "owner_snapshot_attestation_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "owner_gate_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "owner_gate_generation": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "scope_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "scope_generation": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "scope_binding_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "operation_identity_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "operation_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "request_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "anti_rollback_anchor_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "key_status_generation": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "signature_profile_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "key_id": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "key_version": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "canonicalization_profile_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "digest_profile_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "proof_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "signature_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "producer_registration_sequence_namespace_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "producer_registration_high_water": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "forget_fence_namespace_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "forget_fence_generation_high_water": {
+          "$ref": "./bmcp.recovery-join-defs-proof-1.0.2.schema.json#/$defs/forgetFenceGeneration"
+        },
+        "forget_fence_currentness_proof_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "forget_fence_currentness_proof_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "forget_fence_currentness_proof": {
+          "$ref": "#/$defs/forgetFenceCurrentnessProof",
+          "description": "The D-authoritative currentness proof, including its mandatory state version and distinct issuer Authority and Key identities."
+        }
+      },
+      "required": [
+        "proof_ref",
+        "owner_kind",
+        "owner_authority_ref",
+        "issuer_ref",
+        "subject_ref",
+        "audience_ref",
+        "purpose",
+        "owner_ledger_ref",
+        "owner_ledger_version",
+        "owner_entry_ref",
+        "owner_entry_digest",
+        "owner_admission_ref",
+        "owner_sequence_namespace",
+        "owner_local_sequence",
+        "owner_high_water",
+        "owner_ledger_root",
+        "owner_snapshot_ref",
+        "owner_snapshot_digest",
+        "owner_snapshot_attestation_ref",
+        "owner_snapshot_attestation_digest",
+        "owner_gate_ref",
+        "owner_gate_generation",
+        "scope_ref",
+        "scope_generation",
+        "scope_binding_digest",
+        "operation_identity_ref",
+        "operation_digest",
+        "request_digest",
+        "anti_rollback_anchor_ref",
+        "key_status_generation",
+        "signature_profile_ref",
+        "key_id",
+        "key_version",
+        "canonicalization_profile_ref",
+        "digest_profile_ref",
+        "proof_digest",
+        "signature_ref"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "owner_kind": {
+                "const": "D"
+              }
+            },
+            "required": [
+              "owner_kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "producer_registration_sequence_namespace_ref",
+              "producer_registration_high_water",
+              "forget_fence_namespace_ref",
+              "forget_fence_generation_high_water",
+              "forget_fence_currentness_proof_ref",
+              "forget_fence_currentness_proof_digest",
+              "forget_fence_currentness_proof"
+            ]
+          }
+        }
+      ]
+    },
+    "forgetFenceGeneration": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$",
+      "description": "D ForgetFence namespace generation; distinct from ProducerRegistrationHighWater."
+    },
+    "forgetFenceCurrentnessProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "D currentness proof. State-version and issuer Authority/Key fields are mandatory; structural validation does not authenticate the proof.",
+      "properties": {
+        "proof_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "proof_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "owner_kind": {
+          "const": "D"
+        },
+        "forget_operation_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "target_set_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "forget_fence_namespace_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "forget_fence_generation": {
+          "$ref": "./bmcp.recovery-join-defs-proof-1.0.2.schema.json#/$defs/forgetFenceGeneration"
+        },
+        "forget_fence_generation_high_water": {
+          "$ref": "./bmcp.recovery-join-defs-proof-1.0.2.schema.json#/$defs/forgetFenceGeneration"
+        },
+        "producer_registration_high_water": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "owner_snapshot_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "owner_snapshot_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "owner_gate_generation": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "anti_rollback_anchor_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "currentness_status": {
+          "enum": [
+            "CURRENT",
+            "STALE",
+            "UNKNOWN"
+          ]
+        },
+        "signature_ref": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "lineage_manifest_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest",
+          "$comment": "Named by §5.8 but omitted from the §5.4 object and required list; optional here pending clarification."
+        },
+        "fence_state_version": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "issuer_authority_id": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        },
+        "issuer_key_id": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/ref"
+        }
+      },
+      "required": [
+        "proof_ref",
+        "proof_digest",
+        "owner_kind",
+        "forget_operation_ref",
+        "target_set_digest",
+        "forget_fence_namespace_ref",
+        "forget_fence_generation",
+        "forget_fence_generation_high_water",
+        "producer_registration_high_water",
+        "owner_snapshot_ref",
+        "owner_snapshot_digest",
+        "owner_gate_generation",
+        "anti_rollback_anchor_ref",
+        "currentness_status",
+        "signature_ref",
+        "fence_state_version",
+        "issuer_authority_id",
+        "issuer_key_id"
+      ]
+    }
+  }
+}

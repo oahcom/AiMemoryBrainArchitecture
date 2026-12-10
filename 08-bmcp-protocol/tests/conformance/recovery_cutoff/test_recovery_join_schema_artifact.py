@@ -18,6 +18,24 @@ ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_PATH = ROOT / "schemas" / "bmcp.recovery-join-1.0.2.schema.json"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+
+# Resolve local modular $defs into an in-memory validation view for this test suite.
+for _defs_path in sorted((ROOT / "schemas").glob("bmcp.recovery-join-defs-*.schema.json")):
+    _defs_doc = json.loads(_defs_path.read_text(encoding="utf-8"))
+    SCHEMA.setdefault("$defs", {}).update(_defs_doc["$defs"])
+
+def _localize_refs(value):
+    if isinstance(value, list):
+        return [_localize_refs(item) for item in value]
+    if isinstance(value, dict):
+        result = {key: _localize_refs(item) for key, item in value.items()}
+        ref = result.get("$ref")
+        if isinstance(ref, str) and ref.startswith("./bmcp.recovery-join-defs-"):
+            result["$ref"] = "#/$defs/" + ref.split("#/$defs/", 1)[1]
+        return result
+    return value
+
+SCHEMA = _localize_refs(SCHEMA)
 VALIDATOR = Draft202012Validator(SCHEMA)
 
 

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.recovery-join/1.0.2/defs-core",
+  "title": "BMCP RecoveryJoin 1.0.2 core definitions",
+  "description": "Local modular definitions referenced by the RecoveryJoin 1.0.2 root schema.",
+  "$defs": {
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[A-Za-z][A-Za-z0-9._:/-]*$",
+      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "This digest MUST be a complete fixed-width lowercase hexadecimal value; empty or partial text is not a content commitment."
+    },
+    "counter": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$",
+      "description": "Canonical non-negative decimal counter string; leading zeros, signs, whitespace and exponent notation are forbidden."
+    },
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "term": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "index": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "entry_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        }
+      },
+      "required": [
+        "term",
+        "index",
+        "entry_digest"
+      ]
+    },
+    "prefix": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "term": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "index": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "root": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        },
+        "configuration_epoch": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/counter"
+        },
+        "previous_prefix_digest": {
+          "$ref": "./bmcp.recovery-join-defs-core-1.0.2.schema.json#/$defs/digest"
+        }
+      },
+      "required": [
+        "term",
+        "index",
+        "root",
+        "configuration_epoch",
+        "previous_prefix_digest"
+      ]
+    }
+  }
+}

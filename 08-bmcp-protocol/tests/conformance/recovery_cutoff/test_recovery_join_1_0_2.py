@@ -19,6 +19,24 @@ sys.path.insert(0, str(ROOT / "validators"))
 SCHEMA = json.loads(
     (ROOT / "schemas" / "bmcp.recovery-join-1.0.2.schema.json").read_text(encoding="utf-8")
 )
+
+# Resolve local modular $defs into an in-memory validation view for this test suite.
+for _defs_path in sorted((ROOT / "schemas").glob("bmcp.recovery-join-defs-*.schema.json")):
+    _defs_doc = json.loads(_defs_path.read_text(encoding="utf-8"))
+    SCHEMA.setdefault("$defs", {}).update(_defs_doc["$defs"])
+
+def _localize_refs(value):
+    if isinstance(value, list):
+        return [_localize_refs(item) for item in value]
+    if isinstance(value, dict):
+        result = {key: _localize_refs(item) for key, item in value.items()}
+        ref = result.get("$ref")
+        if isinstance(ref, str) and ref.startswith("./bmcp.recovery-join-defs-"):
+            result["$ref"] = "#/$defs/" + ref.split("#/$defs/", 1)[1]
+        return result
+    return value
+
+SCHEMA = _localize_refs(SCHEMA)
 from recovery_join_validator import (  # noqa: E402
     validate_d_producer_registration_binding,
     validate_d_fence_evidence_binding,
@@ -112,6 +130,7 @@ def membership_proof() -> dict:
         "forget_fence_generation_high_water": "4",
         "forget_fence_currentness_proof_ref": "D/fence-currentness-proof/1",
         "forget_fence_currentness_proof_digest": "d" * 64,
+        "forget_fence_currentness_proof": currentness_proof(),
     }
 
 
@@ -150,6 +169,9 @@ def currentness_proof() -> dict:
         "currentness_status": "CURRENT",
         "signature_ref": "D/fence-currentness-signature/1",
         "lineage_manifest_digest": "1" * 64,
+        "fence_state_version": "7",
+        "issuer_authority_id": "D/authority/issuer-1",
+        "issuer_key_id": "D/key/issuer-1",
     }
 
 
@@ -294,13 +316,13 @@ class RecoveryJoin102ConformanceTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "INVALID")
 
-    def test_22_stale_fence_is_invalid(self):
+    def test_22_stale_fence_remains_stale(self):
         proof = currentness_proof()
         proof["currentness_status"] = "STALE"
         result = validate_d_fence_evidence_binding(
             forget_evidence(), proof, owner_snapshot(), lambda _: True
         )
-        self.assertEqual(result["status"], "INVALID")
+        self.assertEqual(result["status"], "STALE")
 
     def test_23_unknown_fence_currentness_remains_unknown(self):
         proof = currentness_proof()
@@ -332,6 +354,32 @@ class RecoveryJoin102ConformanceTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "INVALID")
         self.assertIn("duplicate JSON object member", result["errors"][0])
+
+    def test_27_currentness_proof_requires_each_fence_issuer_field(self):
+        for field in ("fence_state_version", "issuer_authority_id", "issuer_key_id"):
+            with self.subTest(field=field):
+                value = currentness_proof()
+                value.pop(field)
+                with self.assertRaises(ValidationError):
+                    fragment_validator("forgetFenceCurrentnessProof").validate(value)
+
+    def test_28_fence_state_version_rejects_leading_zero(self):
+        value = currentness_proof()
+        value["fence_state_version"] = "07"
+        with self.assertRaises(ValidationError):
+            fragment_validator("forgetFenceCurrentnessProof").validate(value)
+
+    def test_29_fence_generation_rejects_leading_zero(self):
+        value = currentness_proof()
+        value["forget_fence_generation"] = "03"
+        with self.assertRaises(ValidationError):
+            fragment_validator("forgetFenceCurrentnessProof").validate(value)
+
+    def test_30_d_membership_proof_requires_nested_fence_currentness_proof(self):
+        value = membership_proof()
+        value.pop("forget_fence_currentness_proof")
+        with self.assertRaises(ValidationError):
+            fragment_validator("ownerSnapshotMembershipProof").validate(value)
 
 
 if __name__ == "__main__":

@@ -35,14 +35,14 @@ The inventory walks only `08-bmcp-protocol/schemas/*.json` and only counts finit
 
 | Measurement | Audited base result |
 |---|---:|
-| JSON Schema files in `schemas/` | 32 |
-| Files with finite `message_type` constraints | 31 |
-| Files without a finite `message_type` constraint | 1 |
-| Unique message types | 22 |
-| Message-type rows in this index | 22 |
+| JSON Schema files in `schemas/` | 37 |
+| Files with finite `message_type` constraints | 32 |
+| Files without a finite `message_type` constraint | 5 |
+| Unique message types | 23 |
+| Message-type rows in this index | 23 |
 | Missing / extra / duplicate / invalid index rows | 0 / 0 / 0 / 0 |
 
-The one schema without a finite message type is `schemas/bmcp.i-owner-snapshot-attestation-1.0.0.schema.json`. Its presence is counted in the Schema total, not treated as an unindexed message.
+Five schemas have no finite message type: `schemas/bmcp.i-owner-snapshot-attestation-1.0.0.schema.json` and the four modular RecoveryJoin definition files (`bmcp.recovery-join-1.0.2.defs-core.schema.json`, `defs-join`, `defs-proof`, `defs-snapshot`). They are counted in the Schema total, not treated as unindexed messages.
 
 ## Message types
 
@@ -54,6 +54,7 @@ JSON Pointers below identify the exact `const` constraint (or the enclosing prop
 | `COC_PARTICIPANT_MANIFEST` | Schema-local definition; `runtime_reference/recovery_cutoff_semantics.py` is reference code, not an authority source | `schemas/bmcp.recovery-cutoff-1.0.5.schema.json` — `/$defs/participantManifest/properties/message_type/const` | — (no dedicated validator located) | `tests/conformance/recovery_cutoff/test_two_phase_recovery.py` (fixture/reference coverage) | **SCHEMA PRESENT** — test/reference presence does not establish authoritative conformance. |
 | `COC_RECOVERY_CUTOFF_BATCH` | Schema-local definition; `runtime_reference/unified_manifest_semantics.py` is reference code, not an authority source | `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` — `/oneOf/0/allOf/1/properties/message_type/const` | — (reference semantics are not a production validator) | `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_15.py`; `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_17.py` | **SCHEMA + REFERENCE TESTS PRESENT** — no production or authority-backed conformance claim. |
 | `C_PROVIDER_OUTCOME_RECORDED` | C-owned CSubmitOutcome 1.0.1 source schema fixture; H Phase 3.8.26 join addendum; C outcome semantics remain C-owned | `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` — `/oneOf/10/allOf/1/properties/message_type/const`; repeated conditional guard at `/oneOf/10/allOf/9/if/properties/message_type/const` | `validators/provider_outcome_validator.py`; `validators/provider_outcome_validator_1_2_15.py`; `validators/envelope_auth_validator.py`; `validators/gateway_attestation_validator.py` | `tests/conformance/provider_outcome/test_provider_outcome.py`; `tests/conformance/provider_outcome/test_provider_outcome_validator.py`; `tests/conformance/provider_outcome/test_envelope_auth_validator.py`; `tests/conformance/provider_outcome/test_gateway_attestation_validator.py` | **PARTIAL** — BMCP structure/reference validation exists; C-owned issuer, ledger, gate, provider-side-effect and final-request authority checks remain external/UNKNOWN when unavailable. |
+| `H_IDEMPOTENCY_RECEIPT` | Issue #3324 Owner ruling; H Idempotency Namespace and Replay Boundary Contract §§3.6–3.7 | `schemas/bmcp.h-idempotency-receipt-1.0.0.schema.json` — `/properties/message_type/const` | — (structural schema only; PG1-04 verification remains authoritative) | `tests/conformance/recovery_cutoff/test_h_idempotency_receipt_schema.py` | **SCHEMA + STRUCTURAL TESTS PRESENT** — no production signer, issuer-status or D-currentness conformance claim. |
 | `I_JF10_TERMINAL_DECISION_OBSERVED` | `docs/en/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md` (source reference); exact message spelling is preserved | `schemas/bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json` — `/oneOf/2/properties/message_type/const` | — (no dedicated validator located) | — (no message-specific test located) | **SCHEMA PRESENT** — no conformance verdict. |
 | `JF10_BRIDGE_RECONCILIATION_RECORDED` | Schema-local definition; no separate normative source mapped in this scoped audit | `schemas/bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json` — `/oneOf/4/properties/message_type/const`; also Unified 1.2.17 `/oneOf/9/allOf/1/properties/message_type/const` | — (no dedicated validator located) | `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_15.py` (message-family coverage) | **SCHEMA + LIMITED TEST REFERENCE** — no dedicated validator or production conformance claim. |
 | `JF10_I_TERMINAL_DECISION_OBSERVED` | Schema-local definition; do not conflate with `I_JF10_TERMINAL_DECISION_OBSERVED` | `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` — `/oneOf/7/allOf/1/properties/message_type/const` | — (no dedicated validator located) | `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_15.py`; `tests/conformance/recovery_cutoff/test_i_crypto_profile.py` | **SCHEMA + REFERENCE TESTS PRESENT** — no production authority claim. |
@@ -75,11 +76,12 @@ JSON Pointers below identify the exact `const` constraint (or the enclosing prop
 
 ## Complete Schema inventory
 
-All 32 JSON Schema files in the audited `schemas/` directory:
+All 37 JSON Schema files in the audited `schemas/` directory:
 
 - `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`
 - `bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json`
 - `bmcp.applied-delivery-evidence-1.0.0.schema.json`
+- `bmcp.h-idempotency-receipt-1.0.0.schema.json`
 - `bmcp.coc-jf10-unified-1.2.0.schema.json`
 - `bmcp.coc-jf10-unified-1.2.1.schema.json`
 - `bmcp.coc-jf10-unified-1.2.2.schema.json`
@@ -107,6 +109,10 @@ All 32 JSON Schema files in the audited `schemas/` directory:
 - `bmcp.recovery-cutoff-1.0.5.schema.json`
 - `bmcp.recovery-join-1.0.0.schema.json`
 - `bmcp.recovery-join-1.0.1.schema.json`
+- `bmcp.recovery-join-1.0.2.defs-core.schema.json`
+- `bmcp.recovery-join-1.0.2.defs-join.schema.json`
+- `bmcp.recovery-join-1.0.2.defs-proof.schema.json`
+- `bmcp.recovery-join-1.0.2.defs-snapshot.schema.json`
 - `bmcp.recovery-join-1.0.2.schema.json`
 - `bmcp.storage-prepared-participant-proof-1.0.0.schema.json`
 

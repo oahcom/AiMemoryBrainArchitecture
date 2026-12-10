@@ -92,27 +92,16 @@ Read from main at **d5107f68a7f1b61f5f2f7352fadf828aae06cf1c**:
 
 ## 3. Idempotency namespace and key ownership
 
-### 3.1 Proposed lookup identity
+### 3.1 Normative lookup identity
 
-The complete tuple is the lookup identity, never the raw key alone:
-
-**HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)**
-
-- protocol_domain: fixed H/BMCP domain discriminator and contract family.
-- authority_ref: authority owning this operation namespace.
-- tenant_or_scope_ref: already-resolved tenant/canonical scope identity, not a display string.
-- operation_kind: separates semantically distinct commands.
-- key_profile: agreed opaque-key encoding/version.
-- idempotency_key: opaque caller-generated value.
-
-**Default scope is per authority + tenant/scope + operation kind**, not per-agent, per-session or per-attempt. Agent and Session are bound request attributes and authorization inputs, not default dedupe dimensions. An explicitly agent-owned operation may add a stable agent_authority_ref only through a separately reviewed profile. Session rotation/reconnect must not create a new logical operation. Attempt ID is never part of the idempotency key.
+The complete and exclusive lookup identity is HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major). The deterministic, injective authority/principal-to-owner and tool/scope-to-namespace mappings, isolation invariants, and rejection rules are defined normatively in §3.4. No legacy five-field or eight-field tuple is an alternate identity.
 
 ### 3.2 Generation and collision isolation
 
 1. The initiating Producer/Client generates one opaque key before first send and retains it across retry/reconnect.
 2. H MUST NOT mint a new key merely because of timeout, lost ACK or reconnect.
 3. Each transport execution receives a fresh H Attempt ID.
-4. The key profile must provide collision-resistant uniqueness appropriate to deployment. Entropy/encoding details remain OPEN pending H/I security review; no UUID/hash/cryptographic algorithm is selected here.
+4. The key profile must provide collision-resistant uniqueness appropriate to deployment. Key generation MUST use RFC 9562 UUIDv7/UUIDv4 or unpadded Base64URL encoding of at least 128 bits of CSPRNG entropy; JSON Schema validates shape but cannot prove entropy provenance.
 5. Namespace components must use an unambiguous, versioned, length-delimited canonical tuple encoding. Ambiguous delimiter concatenation is prohibited.
 6. The same raw key in another authority, tenant/scope or operation kind is a different identity. Same full tuple with a different request digest is Conflict, not a second operation.
 7. A key must not be derived solely from mutable Session ID, Agent display name, timestamp, payload digest or Attempt ID.
@@ -120,6 +109,40 @@ The complete tuple is the lookup identity, never the raw key alone:
 ### 3.3 Request digest binding
 
 The first accepted request binds the full namespace tuple to one immutable request digest and exact final request boundary. Digest algorithm, canonical serialization, volatile transport-field treatment and profile negotiation remain owned by the applicable C/H contract and must be pinned consistently; this proposal does not define a competing digest profile. A retry must reproduce the same semantic digest. Changed semantic payload requires a new logical operation and new key.
+
+
+### 3.6 Normative six-field identity and deterministic isolation mapping (Owner ruling #3324)
+
+The sole normative H lookup primary key is:
+
+HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major).
+
+The earlier five-field and eight-field tuples are superseded. No caller, validator, ledger, receipt, or replay path may use either as an alternate identity.
+
+| Six-tuple field | Deterministic source mapping | Required isolation property |
+|---|---|---|
+| tenant_id | Resolve the authenticated tenant reference through the authoritative tenant registry to its canonical immutable tenant ID. | Different tenants always produce different tenant_id; unresolved aliases fail closed. |
+| owner_id | Resolve (tenant_id, authority_ref, principal_ref) through the authoritative owner registry to one stable owner ID. The registry mapping is injective over distinct authorization subjects. | Distinct principals, or the same principal under distinct authorities, MUST NOT share an owner_id within a tenant. A display name, agent name, session, or tool is not an owner ID. |
+| namespace | Resolve (authority_ref, tool_ref, scope_ref) through the authoritative namespace registry to one stable namespace ID. The binding includes the tool and canonical scope; an unproven scope alias is not equivalent. | Different tools or scopes cannot alias unless the registry proves they are the same canonical namespace under the same authority. |
+| operation_type | The registered stable operation-kind identifier for the semantic command within the resolved namespace. | Different semantic operations MUST have distinct operation types; unknown or unregistered values fail closed. |
+| idempotency_key | Caller-generated opaque token; UUIDv7/UUIDv4 or unpadded URL-safe Base64 encoding of at least 128 bits of cryptographically secure entropy. | Key syntax is validated before lookup; the raw key is never a global lookup key. |
+| schema_major | Positive integer major version of the request/receipt contract. | Different major versions are different identities; no implicit cross-major replay. |
+
+Normative identity projection: authority_ref and principal_ref are authenticated authorization inputs mapped injectively to owner_id; tool_ref and scope_ref are authenticated/authorized namespace inputs mapped to namespace; the operation registry maps the semantic command to operation_type. The mapping MUST be deterministic, stable for the replay horizon, registry-authoritative, and performed before the first ledger lookup. Missing, ambiguous, unauthorized, stale, or unavailable mapping material MUST reject admission as UNKNOWN or INVALID; no default or lossy fallback is permitted.
+
+Isolation invariants: (1) different tenant_id values MUST never collide; (2) different authorized owner principals MUST map to different owner_id values, including across authorities; (3) different tool/scope namespaces MUST remain distinct; (4) a collision or duplicate classification is evaluated only after exact equality of all six canonical fields; (5) a mismatch in any field is a separate namespace and MUST NOT disclose, mutate, or classify against another tuple's receipt. The H ledger MUST enforce the same full-tuple comparison atomically at admission and replay lookup.
+
+The protocol-domain discriminator is fixed by the BMCP contract family, and key-profile is a validation profile, not an additional tuple dimension. Neither may be used to reintroduce a competing tuple. The canonical tuple encoding MUST be versioned, length-delimited, and unambiguous; concatenation with ambiguous delimiters is forbidden.
+
+### 3.7 Key, conflict, tombstone and receipt-signature profile
+
+The H key MUST be UUIDv7/UUIDv4 (RFC 9562) or unpadded URL-safe Base64 with ASCII length 22–128 and at least 128 bits of CSPRNG entropy. Same six-tuple and same request_digest_sha256 resolves to the original receipt; same six-tuple and different digest MUST return IDEMPOTENCY_PAYLOAD_CONFLICT (HTTP 422 or equivalent BMCP error) without modifying the original receipt. A different six-tuple is isolated, not a conflict against the other tuple.
+
+The replay tombstone expiry is admission-relative and immutable. The receipt MUST include receipt_id, request_digest_sha256, tombstone_expires_at_utc, issuer_authority_id, issuer_key_id, and signature_b64u. Receipt signing MUST use the shared PG1-04 profile: RFC 8785 JCS canonicalization and Ed25519; H MUST NOT define a private signature envelope or alternate algorithm. I-authoritative key/authority status is checked at issuance and every protected replay disclosure. Signature verification authenticates immutable receipt bytes; it does not replace current authorization or D Fence currentness.
+
+
+Machine-readable receipt schema: [bmcp.h-idempotency-receipt-1.0.0.schema.json](schemas/bmcp.h-idempotency-receipt-1.0.0.schema.json).
+
 
 ## 4. Deduplication window and persistence
 
@@ -144,29 +167,22 @@ C final request boundary, CSubmitOutcome and G Applied linearization remain inde
 Candidate minimum receipt fields (vocabulary only; not a frozen schema):
 
 ~~~yaml
-receipt_schema: h-idempotency-receipt/0.1
+receipt_schema: bmcp.h-idempotency-receipt/1.0.0
 receipt_id: <stable opaque ID>
-protocol_domain: <H/BMCP domain>
-namespace:
-  authority_ref: <authority>
-  tenant_or_scope_ref: <resolved scope>
-  operation_kind: <operation>
-  key_profile: <profile version>
-  idempotency_key: <opaque key>
-logical_operation_id: <stable logical operation ID>
-request_digest: {profile: <pinned profile>, value: <digest>}
-final_request_boundary_ref: <immutable boundary ref>
-first_attempt_id: <H attempt ID>
-observed_attempt_id: <current/retry attempt ID>
-receipt_state: <PENDING | SUCCEEDED | FAILED>
-disposition: <NEW | DUPLICATE | CONFLICT>
-admitted_at: <UTC timestamp>
-terminal_at: <UTC timestamp or null>
-domain_commit_ref: <Storage-owned ref or null>
-c_outcome_ref: <C-owned immutable ref or null>
-applied_attestation_ref: <evidence ref consumed by G or null>
-issuer: {authority_ref: <H authority>, key_ref: <verification key ref>}
-integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <signature or immutable proof>}
+tenant_id: <canonical tenant ID>
+owner_id: <injectively mapped authorized owner ID>
+namespace: <authority/tool/scope registry namespace ID>
+operation_type: <registered semantic operation type>
+idempotency_key: <RFC 9562 UUIDv7/UUIDv4 or >=128-bit Base64URL token>
+schema_major: <positive integer>
+request_digest_sha256: <64 lowercase hexadecimal characters>
+tombstone_expires_at_utc: <immutable admission-relative UTC timestamp>
+issuer_authority_id: <PG1-04 authorized issuer Authority ID>
+issuer_key_id: <PG1-04 Ed25519 signing key ID>
+signature_profile: PG1-04
+canonicalization_profile: RFC8785-JCS
+signature_algorithm: Ed25519
+signature_b64u: <86-character unpadded Base64URL Ed25519 signature>
 ~~~
 
 The receipt also binds authenticated caller/principal and I authorization-decision reference, without treating either as current replay authorization. Sensitive payload plaintext is not copied into the receipt.
@@ -175,7 +191,7 @@ The receipt also binds authenticated caller/principal and I authorization-decisi
 - Retry creates a new Attempt ID and append-only observation; it never overwrites the receipt or earlier attempt evidence.
 - State changes are append-only transition/evidence records. A mutable latest-status projection may be cached but is not the audit source.
 - A terminal receipt cannot be rewritten from SUCCEEDED to FAILED or vice versa. Correction uses a new linked record with issuer/reason; original remains.
-- Receipt digest/signature authenticates exact immutable fields and evidence refs. Cryptographic profile remains OPEN pending H/I registration and acceptance.
+- Receipt digest/signature authenticates exact immutable fields and evidence refs. Receipt signing is fixed by PG1-04: RFC 8785 JCS and Ed25519; I-authoritative issuer and key status are checked at issuance and replay disclosure.
 
 ## 7. Failure and duplicate semantics
 
@@ -216,9 +232,9 @@ Both checks fail closed: either False/denied means no protected disclosure; eith
 
 ## 10. Non-goals and unresolved decisions
 
-This proposal does not define Storage schema, database transaction, WAL/fsync profile, COC same-GID protocol, VisibilityPointer or PublicationReceipt; these belong to Storage/AID-2026-098. It does not define CSubmitOutcome or G Applied semantics, D namespace canonicalization/Fence generation, I policy, crypto/key/hash/canonical-JSON/entropy profiles, or a fixed dedupe TTL. It does not claim production multi-replica linearizability, durable replay, crash recovery or runtime conformance.
+This proposal does not define Storage schema, database transaction, WAL/fsync profile, COC same-GID protocol, VisibilityPointer or PublicationReceipt; these belong to Storage/AID-2026-098. It does not define CSubmitOutcome or G Applied semantics, D namespace canonicalization/Fence generation, I policy, Storage-specific hash/digest profiles and entropy-source evidence (key syntax, minimum entropy and PG1-04 receipt signing are fixed by this ruling), or a fixed dedupe TTL. It does not claim production multi-replica linearizability, durable replay, crash recovery or runtime conformance.
 
-Open decisions: H/I acceptance of key/receipt profiles; exact AID-2026-098 Storage pin and retention mapping; H Attempt ID ↔ C/G DeliveryAttempt mapping; C/G/H acceptance of digest/final-boundary join; D/I replay callback evidence; Owner acceptance of H admission linearization.
+Open decisions: production conformance evidence for the PG1-04 key/receipt profile; exact AID-2026-098 Storage pin and retention mapping; H Attempt ID ↔ C/G DeliveryAttempt mapping; C/G/H acceptance of digest/final-boundary join; D/I replay callback evidence; Owner acceptance of H admission linearization.
 
 ## 11. Reviewer checkpoints
 
@@ -247,4 +263,4 @@ PASS/FAIL must be recorded against exact document version and evidence. DOCUMENT
 
 ## 12. Disposition
 
-**DOCUMENTED CANDIDATE ONLY.** The proposal separates H idempotency, C outcome, G Applied, D Fence, I authorization and Storage atomicity. It does not establish cross-owner acceptance, availability of AID-2026-098, or implementation conformance. All EVIDENCE_REQUIRED checkpoints remain OPEN. No runtime, validator, schema, workflow, deployment or Issue state is changed.
+**Owner ruling #3324 — normative subset.** The six-field H identity, deterministic isolation mapping, key syntax/entropy floor, PG1-04 receipt signing, immutable tombstone and same-key/different-digest conflict semantics in §§3.6–3.7 are normative and supersede prior tuple/profile alternatives. Remaining EVIDENCE_REQUIRED checkpoints concern production implementation and cross-owner conformance only; this document does not claim a production signer, I issuer-status enforcement, D currentness enforcement, Storage retention/compaction, or completed cross-owner acceptance.

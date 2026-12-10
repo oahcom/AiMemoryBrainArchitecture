@@ -94,30 +94,9 @@ document_metadata:
 
 ## 3. 幂等命名空间与 Key 所有权
 
-### 3.1 拟议查找身份
+### 3.1 规范查找身份
 
-查找身份是完整元组，不是裸 Key。
-
-本文定义的命名空间为：
-
-**HIdempotencyIdentity = (protocol_domain, authority_ref, tenant_ref, principal_ref, tool_ref, operation_kind, key_profile, idempotency_key)**
-
-各组成部分定义如下：
-
-- `protocol_domain`：固定的 H/BMCP 域标识和合同族。它是协议拥有的常量，不是调用方可自行选择的 tenant 或 tool 值。
-- `authority_ref`：拥有并解析此操作命名空间的 authority 的稳定规范身份。它不是展示名称，也不是未经验证的调用方声明。
-- `tenant_ref`：由责任 authority 解析的稳定规范 tenant 身份。如果操作属于 scope 而非 tenant，则 authority 必须通过此字段提供其规范 scope 身份。缺失、未解析或存在歧义的 tenant/scope 身份必须拒绝。
-- `principal_ref`：发起逻辑操作的已认证 principal 在该 authority 身份域内的稳定规范身份。它不是展示名称、session 标识或调用方自行提供的未验证字符串。
-- `tool_ref`：被调用的已注册 BMCP tool 或 operation provider 的稳定规范身份。它不是展示标签、adapter 实例名称或可能在重试期间改变的传输端点。
-- `operation_kind`：语义操作的稳定规范标识。即使调用同一个 tool，语义不同的操作也必须使用不同值。
-- `key_profile`：约定的 opaque-key 编码/profile 标识及版本。它属于身份的一部分，因此不同 profile 管理的 Key 不得互相别名。
-- `idempotency_key`：不透明的调用方生成值，在同一逻辑操作的所有重试中保持不变。
-
-全部八个组成部分均为必填项。任何组成部分缺失、为空、无法解析、格式错误或未经授权，都 MUST 在 H admission 前导致 fail-closed 拒绝。H MUST NOT 使用默认 tenant、principal、tool、operation 或 authority；MUST NOT 从可变 session 推断缺失组成部分；也 MUST NOT 静默退回此前的六维元组。
-
-**Principal 和 tool 是命名空间维度，而不仅仅是描述性请求属性。** Principal 标识其逻辑操作由谁进行去重；tool 标识哪个已注册操作目标拥有该语义调用。因此，同一 tenant/authority/operation 空间内两个 principal 使用相同裸 Key，是不同身份；同一 principal 使用相同裸 Key 调用两个不同 tool，也属于两个不同身份。
-
-这明确改变了早期候选文本中的定义：早期文本将 Agent 和 Session 视为请求绑定/授权属性，并使用 `(protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)` 作为完整查找元组。该旧表述没有将 principal 或 tool 设为独立去重维度。本次修订不对其进行静默重新解释，而是明确在本文适用范围内以本节定义取代此前的候选查找身份。改变的理由是防止共享 tenant/authority/operation 空间中的不同 principal 或 tool 发生碰撞，或接收彼此的回执，同时保留传输/session 变化不应创建新逻辑操作的原则。这是一项需要 H/I 和跨 Owner 审查的新设计约束，不声称它是已经批准的 BMCP 1.2.17 规则。
+完整且唯一的查找身份为 HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)。authority/principal 到 owner 及 tool/scope 到 namespace 的确定性单射映射、隔离不变量与拒绝规则由 §3.4 规范定义。旧五字段或八字段元组均不得作为替代身份。
 
 ### 3.2 规范化与确定性元组编码
 
@@ -150,7 +129,7 @@ document_metadata:
 1. 发起操作的 Producer/Client 在首次发送前生成一个 opaque key，并在重试/重连中保留。
 2. 不得仅因 timeout、ACK 丢失或 reconnect 由 H 生成新 Key。
 3. 每次传输执行分配新的 H Attempt ID。
-4. Key profile 必须提供适合部署环境的抗碰撞唯一性。Entropy/encoding 细节等待 H/I 安全审查；本文不选择 UUID/hash/密码算法。
+4. Key generation MUST 使用 RFC 9562 UUIDv7/UUIDv4，或至少具有 128 位 CSPRNG 熵的无填充 Base64URL；JSON Schema 仅校验格式，不能证明熵来源。
 5. Namespace 组件必须使用 §3.2 定义的规范、无歧义、带版本、长度分隔的元组编码。禁止有歧义的分隔符拼接。
 6. 不同 authority、tenant/scope、principal、tool 或 operation kind 下相同裸 Key 是不同身份，并且 MUST NOT 解析到、披露或修改第一个身份的回执或操作。同一完整元组但 request digest 不同则是 Conflict，不是第二个操作。
 7. Key 不得仅由可变 Session ID、Agent 展示名、时间戳、payload digest 或 Attempt ID 派生。
@@ -164,6 +143,40 @@ document_metadata:
 首次接受将完整 namespace 元组绑定到一个不可变 request digest 和精确 final request boundary。Digest 算法、规范序列化、volatile transport 字段处理和 profile 协商由适用 C/H 合同拥有，必须一致 pin；本文不创建竞争的 digest profile。重试必须复现相同语义 digest。语义 payload 变化必须创建新逻辑操作和新 Key。
 
 权威 H ledger MUST 在确认完整元组精确相等之后才比较 request digest。同一完整元组下 digest 不匹配属于 §7 定义的 Conflict。不同元组下 digest 匹配不构成 Duplicate，也 MUST NOT 导致跨命名空间回执披露。
+
+
+### 3.6 Owner 裁决：规范六字段身份与确定性隔离映射
+
+H 层唯一规范查找主键为：
+
+HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)。
+
+此前五字段及八字段元组均已被取代。任何调用方、验证器、ledger、收据或重放路径均不得将其作为替代身份。
+
+| 六元组字段 | 确定性来源映射 | 强制隔离属性 |
+|---|---|---|
+| tenant_id | 通过权威 tenant registry 将已认证 tenant reference 解析为规范、不可变 tenant ID。 | 不同租户必须产生不同 tenant_id；无法解析的别名 fail-closed。 |
+| owner_id | 通过权威 owner registry 将 (tenant_id, authority_ref, principal_ref) 映射为一个稳定 owner ID。该映射对不同授权主体必须为单射。 | 同一租户内，不同 principal 或同一 principal 在不同 authority 下不得共享 owner_id。显示名称、agent 名称、session 或 tool 均不是 owner ID。 |
+| namespace | 通过权威 namespace registry 将 (authority_ref, tool_ref, scope_ref) 映射为稳定 namespace ID。绑定必须包含 tool 与规范 scope；未经证明的 scope 别名不等价。 | 不同 tool 或 scope 不得别名映射，除非 registry 证明其在同一 authority 下属于同一规范 namespace。 |
+| operation_type | 已解析 namespace 内，语义命令对应的已注册稳定 operation-kind 标识。 | 不同语义操作必须使用不同 operation type；未知或未注册值 fail-closed。 |
+| idempotency_key | 调用方生成的不透明 token；采用 UUIDv7/UUIDv4，或至少 128 位密码学安全随机熵的无填充 URL-safe Base64 编码。 | 查找前必须校验 key 语法；原始 key 永远不是全局查找键。 |
+| schema_major | 请求/收据契约的正整数主版本。 | 不同主版本属于不同身份；禁止隐式跨主版本重放。 |
+
+规范身份投影：authority_ref 与 principal_ref 是经过认证的授权输入，并以单射方式映射到 owner_id；tool_ref 与 scope_ref 是经过认证/授权的 namespace 输入，并映射到 namespace；operation registry 将语义命令映射到 operation_type。映射必须确定性、稳定覆盖整个重放期限、由 registry 权威提供，并在首次 ledger 查找前完成。映射材料缺失、歧义、未授权、过期或不可用时，必须以 UNKNOWN 或 INVALID 拒绝 admission；禁止默认值或有损回退。
+
+隔离不变量：（1）不同 tenant_id 永不碰撞；（2）不同授权 owner principal 必须映射到不同 owner_id，包括跨 authority；（3）不同 tool/scope namespace 必须保持隔离；（4）只有六个规范字段全部精确相等后才能判定碰撞或重复；（5）任一字段不匹配均为独立 namespace，不得披露、修改或与另一元组的收据进行分类比较。H ledger 必须在 admission 与 replay lookup 时原子执行相同的完整元组比较。
+
+protocol-domain discriminator 由 BMCP 契约族固定，key-profile 是校验配置而非额外元组维度。二者均不得用于重新引入竞争元组。规范元组编码必须版本化、长度分隔且无歧义；禁止使用存在歧义的分隔符拼接。
+
+### 3.7 Key、冲突、墓碑与收据签名配置
+
+H key 必须采用 UUIDv7/UUIDv4（RFC 9562），或 ASCII 长度 22–128 且至少具有 128 位 CSPRNG 熵的无填充 URL-safe Base64。六元组相同且 request_digest_sha256 相同，必须解析到原收据；六元组相同但 digest 不同，必须返回 IDEMPOTENCY_PAYLOAD_CONFLICT（HTTP 422 或等价 BMCP 错误），不得修改原收据。六元组不同属于隔离的独立身份，不得与另一元组发生冲突比较。
+
+重放墓碑到期时间相对于 admission 计算且不可变。收据必须包含 receipt_id、request_digest_sha256、tombstone_expires_at_utc、issuer_authority_id、issuer_key_id 与 signature_b64u。收据签名必须采用共享 PG1-04 配置：RFC 8785 JCS 规范化与 Ed25519；H 不得定义私有签名封装或替代算法。每次签发及受保护的重放披露均须检查 I 权威的 key/authority 状态。签名验证仅认证不可变收据字节，不替代当前授权或 D Fence 当前性检查。
+
+
+Machine-readable receipt schema: [bmcp.h-idempotency-receipt-1.0.0.schema.json](../../../08-bmcp-protocol/schemas/bmcp.h-idempotency-receipt-1.0.0.schema.json).
+
 
 ## 4. 去重窗口与持久化
 
@@ -209,33 +222,22 @@ C final request boundary、CSubmitOutcome 和 G Applied 线性化仍由 C/G 独�
 候选回执最小字段（仅字段词汇，不是冻结 Schema）：
 
 ~~~yaml
-receipt_schema: h-idempotency-receipt/0.1
+receipt_schema: bmcp.h-idempotency-receipt/1.0.0
 receipt_id: <stable opaque ID>
-protocol_domain: <H/BMCP domain>
-namespace:
-  authority_ref: <authority>
-  tenant_ref: <resolved tenant or canonical scope>
-  principal_ref: <authenticated canonical principal>
-  tool_ref: <registered canonical tool>
-  operation_kind: <operation>
-  key_profile: <profile version>
-  idempotency_key: <opaque key>
-logical_operation_id: <stable logical operation ID>
-request_digest: {profile: <pinned profile>, value: <digest>}
-final_request_boundary_ref: <immutable boundary ref>
-first_attempt_id: <H attempt ID>
-observed_attempt_id: <current/retry attempt ID>
-receipt_state: <PENDING | SUCCEEDED | FAILED>
-disposition: <NEW | DUPLICATE | CONFLICT>
-admitted_at: <authoritative UTC timestamp>
-replay_horizon_ref: <owning policy and immutable policy version>
-replay_expires_at: <authoritative admission-relative expiry instant>
-terminal_at: <UTC timestamp or null>
-domain_commit_ref: <Storage-owned ref or null>
-c_outcome_ref: <C-owned immutable ref or null>
-applied_attestation_ref: <evidence ref consumed by G or null>
-issuer: {authority_ref: <H authority>, key_ref: <verification key ref>}
-integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <signature or immutable proof>}
+tenant_id: <canonical tenant ID>
+owner_id: <injectively mapped authorized owner ID>
+namespace: <authority/tool/scope registry namespace ID>
+operation_type: <registered semantic operation type>
+idempotency_key: <RFC 9562 UUIDv7/UUIDv4 or >=128-bit Base64URL token>
+schema_major: <positive integer>
+request_digest_sha256: <64 lowercase hexadecimal characters>
+tombstone_expires_at_utc: <immutable admission-relative UTC timestamp>
+issuer_authority_id: <PG1-04 authorized issuer Authority ID>
+issuer_key_id: <PG1-04 Ed25519 signing key ID>
+signature_profile: PG1-04
+canonicalization_profile: RFC8785-JCS
+signature_algorithm: Ed25519
+signature_b64u: <86-character unpadded Base64URL Ed25519 signature>
 ~~~
 
 回执还绑定经认证 caller/principal 和 I 授权决策引用，但二者不能替代重放时的当前授权。命名空间中的 `principal_ref` 是规范的发起 principal 身份；回执中的 caller/authentication 证据记录用于确立该身份的已认证证据。回执不复制敏感 payload 明文。
@@ -245,7 +247,7 @@ integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <sig
 - 重试创建新 Attempt ID 和 append-only observation，不覆盖回执或旧 Attempt 证据。
 - 状态变化通过 append-only transition/evidence record 表示。可缓存可变 latest-status 投影，但它不是审计源。
 - 终态回执不得从 SUCCEEDED 改写为 FAILED 或反向改写。更正需新建关联记录，明确 issuer/reason，原记录保留。
-- Receipt digest/signature 认证精确不可变字段和证据引用。密码 profile 等待 H/I 注册和接受。
+- Receipt digest/signature 认证精确不可变字段和证据引用。收据签名固定采用 PG1-04：RFC 8785 JCS 与 Ed25519；签发 Authority/Key 状态必须在签发和重放披露时校验。
 
 ## 7. 失败与重复语义
 
@@ -330,6 +332,6 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 ## 12. 当前处置
 
-**仅为已文档化候选。** 本提案分离 H 幂等、C outcome、G Applied、D Fence、I 授权和 Storage 原子性边界；不证明跨 Owner 接受、不证明 AID-2026-098 已可用/pin，也不证明实现符合。所有 EVIDENCE_REQUIRED 检查点保持 OPEN。永久不可复用索引及其保留、查找、压缩、容量和恢复行为同样属于 EVIDENCE_REQUIRED，仍保持 OPEN。本文件不修改 runtime、validator、schema、workflow、部署或 Issue 状态。
+**Owner 裁决 #3324——规范子集。** §§3.6–3.7 的 H 六字段身份、确定性隔离映射、Key 语法/熵下限、PG1-04 收据签名、不可变墓碑及同 Key 不同 digest 冲突语义现为规范要求，并取代此前所有竞争元组/签名配置。剩余 EVIDENCE_REQUIRED 检查点仅涉及生产实现与跨 Owner 符合性；本文不声称生产 signer、I issuer 状态执行、D currentness 执行、Storage 保留/压缩或跨 Owner 接受已完成。
 
-本次修订提出的命名空间组成与规范编码、principal/tool 身份维度、admission-relative 重放期限、永久不可复用索引、过期身份拒绝及未定义期限时 fail-closed 行为，均仅为本文提出的规范性设计约束。不得将其表述为此前已经批准的 BMCP 1.2.17 事实或已批准的线缆/Schema 变更。
+Owner 裁决 #3324 将命名空间组成、规范长度分隔编码、principal/tool 身份维度、admission-relative 重放期限、永久不可复用索引、过期身份拒绝及未定义期限时 fail-closed 行为确立为本 Issue 的规范要求。这是新的 #3324 架构契约，不表示这些变更此前已属于 BMCP 1.2.17 基线。
