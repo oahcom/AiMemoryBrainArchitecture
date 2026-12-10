@@ -1,0 +1,113 @@
+work_item_id: AID-2027-324
+title: "Register PR #3290 offline reconnect isolation and reconciliation attestation architecture delivery (Issue #3224)"
+class: DOC/ARCHITECTURE
+risk: R1
+risk_rationale: >-
+  Documentation-only pure-architecture delivery for Issue #3224 (PR #3290) plus
+  governance session-evidence registration. Zero modifications to crates/**,
+  scripts/**, .github/**, or 14-ai-development/work-items/INDEX.md.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted governance evidence registration and Session Evidence CI remediation"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file: "14-ai-development/work-items/AID-2027-324/prompt-v1.md"
+prompt_sha256: "92138bb1ec3db16d0c04b5741f82874bc6ad3a587423363c233db1a61467864f"
+prompt_bytes: 3000
+prompt_file_blob_sha: "ae2d0e9e71008b6f2ff099f21c947180b88c1b4f"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Register PR #3290 (Issue #3224) pure-architecture offline adapter reconnect
+    isolation, late-ACK arbitration, and H reconciliation attestation contracts
+    together with their bilingual mirrors and Work Item session evidence bundle.
+  in_scope:
+    - "07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md"
+    - "docs/en/07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md"
+    - "docs/zh-CN/07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md"
+    - "08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    - "docs/en/08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    - "14-ai-development/work-items/AID-2027-324/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-324/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-324/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "scripts/**"
+    - ".github/**"
+    - "14-ai-development/work-items/INDEX.md"
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-324/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-324/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-324/session-evidence.md"
+
+documentation:
+  - path: "07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md"
+    relationship: normative
+  - path: "docs/en/07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md"
+    relationship: normative
+  - path: "docs/zh-CN/07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    relationship: normative
+  - path: "docs/en/08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    relationship: normative
+  - path: "docs/zh-CN/08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2027-324/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-324/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: governance_evidence_registration_and_ci_remediation
+    issue_refs:
+      - "#3224"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-324/prompt-v1.md"
+    executed_prompt_sha256: "92138bb1ec3db16d0c04b5741f82874bc6ad3a587423363c233db1a61467864f"
+    executed_prompt_bytes: 3000
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-324/session-evidence.md"
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Documentation-only pure-architecture delivery for Issue #3224 and Work Item
+    AID-2027-324 governance evidence registration. No Rust, scripts, CI
+    workflows, or runtime code changes.
+  files_changed:
+    - "07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md"
+    - "docs/en/07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md"
+    - "docs/zh-CN/07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md"
+    - "08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    - "docs/en/08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md"
+    - "14-ai-development/work-items/AID-2027-324/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-324/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-324/session-evidence.md"
+  tests: []
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: oahcom
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-324/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-324/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_head_sha: null
