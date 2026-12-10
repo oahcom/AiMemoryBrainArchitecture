@@ -44,8 +44,8 @@ document_metadata:
     en: "docs/en/13-engineering-decisions/rt-01-20-v3-contract-coverage-audit-and-evidence-ledger-contract.md"
 ---
 > 双语镜像说明：
-> - 源规范：[项目规范性原文](../../../13-engineering-decisions/rt-01-20-v3-contract-coverage-audit-and-evidence-ledger-contract.md)
-> - 源版本：90fe03234acdf30fe1ce388a2be63edd3006d974
+- 源规范：[项目规范性原文](../../../13-engineering-decisions/rt-01-20-v3-contract-coverage-audit-and-evidence-ledger-contract.md)
+- 源版本: 90fe03234acdf30fe1ce388a2be63edd3006d974
 > - 对应英文版：[English mirror](../../en/13-engineering-decisions/rt-01-20-v3-contract-coverage-audit-and-evidence-ledger-contract.md)
 
 # RT-01 至 RT-20 V3 契约覆盖率审查与证据台账契约

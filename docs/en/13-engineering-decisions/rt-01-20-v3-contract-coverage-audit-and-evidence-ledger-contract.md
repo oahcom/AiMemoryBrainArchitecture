@@ -44,8 +44,8 @@ document_metadata:
     zh-CN: "docs/zh-CN/13-engineering-decisions/rt-01-20-v3-contract-coverage-audit-and-evidence-ledger-contract.md"
 ---
 > Bilingual mirror notice:
-> - Source: [Normative source specification](../../../13-engineering-decisions/rt-01-20-v3-contract-coverage-audit-and-evidence-ledger-contract.md)
-> - Source revision: 90fe03234acdf30fe1ce388a2be63edd3006d974
+- Source: [Normative source specification](../../../13-engineering-decisions/rt-01-20-v3-contract-coverage-audit-and-evidence-ledger-contract.md)
+- Source revision: 90fe03234acdf30fe1ce388a2be63edd3006d974
 > - Companion translation: [Chinese translation](../../zh-CN/13-engineering-decisions/rt-01-20-v3-contract-coverage-audit-and-evidence-ledger-contract.md)
 
 # RT-01 to RT-20 V3 Contract Coverage Audit and Evidence Ledger Contract
