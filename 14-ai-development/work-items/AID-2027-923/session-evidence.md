@@ -69,7 +69,6 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 - Aligned PR `#3866` branch `docs/issue-3856-pre-release-owner-ack-contract` against `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 4 non-overlapping delivered path(s):
 - `00-governance/pre-release-owner-acknowledgement-contract.md`
-- `00-governance/schemas/pre-release-owner-acknowledgement.schema.json`
 - `docs/en/00-governance/pre-release-owner-acknowledgement-contract.md`
 - `docs/zh-CN/00-governance/pre-release-owner-acknowledgement-contract.md`
 - Claimed `AID-2027-923` via `refs/heads/aid-claims/AID-2027-923` + `origin/work-item-claims` projection bound to PR `#3866` (Refs `#3856`).
