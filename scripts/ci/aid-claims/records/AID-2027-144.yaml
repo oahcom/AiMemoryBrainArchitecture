@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-144
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3408
+  pull_request_number: null
+  source_branch: feat/issue-3408-stage1-spec
+  created_at: "2026-12-10T06:55:49Z"
+  expires_at: "2026-12-24T06:55:49Z"
+  nonce: "b7c68a96a714d54714b1b0738b9f0e4d"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-144/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-144
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
