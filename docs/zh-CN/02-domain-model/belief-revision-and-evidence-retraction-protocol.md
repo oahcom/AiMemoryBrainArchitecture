@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本：813f601798b2216b53945c0718021b18ad45af84
+- 源版本：b5fabe3fa641eea7c02c7eab421efa6e5cba8d75
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - 状态：Draft（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）
@@ -67,11 +67,13 @@ document_metadata:
 - **GRADE 证据等级：** 逐链接 `EvidenceAssessment.strength_tier` 字段及封闭四级枚举 `HIGH | MODERATE | LOW | INSUFFICIENT` 遵循 `epistemic-and-temporal-semantics.md` §4.1（Issue #3214 / `COG-20261209-01`）；每个派生节点另行携带聚合 GRADE 等级，撤回后依据存活 `support_envs` 与 `effective_trust_cap` 重算。撤回重算 必须（MUST）将派生 GRADE 等级下调至存活环境所能支撑的最高等级。
 
 ## 2.1 Epoch 比较域
-`client_zookie_epoch`、`global_revocation_epoch` 与 `verified_at_epoch` 必须（MUST）均为无符号 64 位整数（`uint64`），并属于同一租户级 epoch 域。
-每个租户持久化且可串行化的 `TenantEpochAuthority` 是唯一权威源：它为每个可能影响派生 Fact 的已提交因果变更及每个撤回事件分配严格递增的序号。
-`client_zookie_epoch` 是经验证客户端 zookie 携带的租户水位；`global_revocation_epoch` 是同一序列中最新已提交撤回的水位；`verified_at_epoch` 记录派生节点最近一次完成验证时的水位。
-仅当租户相同且权威来源已验证时，三者才可比较；因此 `read_epoch = max(client_zookie_epoch, global_revocation_epoch)` 是同一全序域内的最大值。
-不得（MUST NOT）进行跨租户比较；水位缺失、伪造、回退或无法验证时 必须（MUST） fail-closed。
+共享比较类型定义为 `TenantEpoch`，即绑定不可变 `tenant_id` 的无符号 64 位整数（`uint64`）。`ClientZookieEpoch`、`GlobalRevocationEpoch` 和 `VerifiedAtEpoch` 是同一 `TenantEpoch` 值的语义包装类型，并非各自独立递增的计数器。每个持久化值及每个签名 zookie MUST 保留其 `tenant_id` 绑定；比较无符号数值前 MUST 先确认租户一致。
+每个租户持久化且可串行化的 `TenantEpochAuthority` 是唯一分配者和线性化权威，为所有与派生 Fact 相关的已提交因果变更（包括每次已提交撤回）分配一个严格递增序列，并覆盖该租户的所有分区和派生节点。该序列在单一租户范围内构成全序；不存在可与其比较的按分区、对象或节点划分的独立序列。`global_revocation_epoch` 表示该租户全部撤回事件的全局最新水位，而非跨租户或跨进程的全局计数器。
+各字段的权威来源与范围如下：
+- `client_zookie_epoch: ClientZookieEpoch` 是由租户可信 zookie 签发方依据 `TenantEpochAuthority` 签发并经验证的签名 zookie 中携带的值；调用方自行提供的值不具权威性。
+- `global_revocation_epoch: GlobalRevocationEpoch` 是 `TenantEpochAuthority` 分配的租户级最新已提交撤回水位，并须与匹配的 `RevocationRegistry` 保护条目在同一 source-side commit 中持久化。
+- `verified_at_epoch: VerifiedAtEpoch` 是可信验证器在验证快照中读取的 `TenantEpochAuthority` 水位，并与派生节点一同持久化；它不使用独立序列分配。
+三个字段 MUST 使用相同租户绑定和同一 authority-issued sequence。因此 `read_epoch: TenantEpoch = max(client_zookie_epoch, global_revocation_epoch)` 是该租户全序中的最大值。Cross-tenant comparison MUST NOT occur；租户绑定或水位缺失、伪造、回退或无法验证时 MUST fail closed。
 
 ## 3. 三段式零泄漏撤回协议
 1. **阶段一 — 源提交（源优先短原子事务）**：执行单次独立原子 source-first 事务，其精确写集严格对齐 `core-entities.md` §8 的四组件边界（不新增第五类写入）：（1）权威来源 `Evidence.availability_state` 迁移至 `RETRACTED`、撤回原因元数据（`REVOKED` 或 `SUPERSEDED`）与 Phase 2+ 双时态扩展字段 `tx_end = now`；（2）来源级 fail-closed 保护标记/决策状态，在 Phase 2+ 中具体实现为租户 `global_revocation_epoch` 单调递增与对应 `RevocationRegistry` 保护条目；（3）在源提交前基于最新已提交权威状态确定的持久化传播意图/工作记录，标识待处理的完整受影响 `Fact` 聚合集合（包含在本次撤回前已串行提交的新准入 `Fact`），在 Phase 2+ 中具体实现为事务 Outbox `RetractEvent` 工作记录；（4）记录请求身份、规范摘要与提交结果的持久化来源级幂等记录。来源保护不得（MUST NOT）依赖下游传播写入，且阶段一不得（MUST NOT）纳入下游 `EvidenceLink`、`Fact` 或 `Claim` 聚合记录、物理删除 `E`、在事务内执行下游派生图收缩或调用 LLM。

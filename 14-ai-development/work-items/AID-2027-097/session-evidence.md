@@ -60,7 +60,8 @@ Task prompt snapshot: `14-ai-development/work-items/AID-2027-097/prompt-v1.md` (
 
 ## Base and source revision reconciliation
 Initial `base_commit_sha`: `178efb98264ac864c4cb67746271d8e4dc770a16`. Intermediate PR bases: `3bb398e6f0df16377dda100061e5544ecfb274d5` (merged by `7576bdf2e76cc77d539459d27fb859987c20611b`) and `51bf4cfde34846cd09bcb1e5e3e5f18d9391f827` (merged by `ae4d2e27e720e6b27d55ccdcc2d39b52599680fd`). Current PR base: `release/2026-12-10` at `e479371c0e43739b67888350b859726e9da7cef6`, merged by `8269ff6c34927ee1138cbf35508d7db70fcec9b5`; the checked-out branch is 0 commits behind it.
-Latest Root protocol blob after the final Root edit: `813f601798b2216b53945c0718021b18ad45af84` (`git hash-object`); EN and ZH-CN `Source revision` / `源版本` are pinned to this exact blob.
+Latest Root protocol blob after the final Root edit: `b5fabe3fa641eea7c02c7eab421efa6e5cba8d75` (`git hash-object`); EN and ZH-CN `Source revision` / `源版本` are pinned to this exact blob.
+The Memory Brain overview remains `canonical_status: Candidate` pending Owner D acceptance; its `NO_AUTHORITATIVE_SOURCE` census result is therefore intentional and fail-closed, not a metadata-validation defect. Its EN/ZH-CN documents remain linked reading companions to that candidate root. No governance or anchor files are added, and the candidate is not promoted to `Canonical`.
 
 ## AI-visible output
 - Added and revised the `02-domain-model` protocol and EN/ZH-CN mirrors; current Root blob is recorded above. Added the Phase 2+ Memory Brain responsibility contract to `03-memory-brain/memory-brain-overview.md` and its EN/ZH-CN mirrors.
