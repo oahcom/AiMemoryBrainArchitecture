@@ -30,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: Candidate
     canonical_scope: "Phase 1 Forget/Tombstone persistence projection, crash recovery, Unknown preservation, and fail-closed disposition matrix"
     canonical_scope_id: "consistency-recovery/phase-1-forget-projection-and-recovery"
     canonical_scope_keywords:
@@ -59,6 +59,8 @@ document_metadata:
 ## 1. Forget Fence and Tombstone persistence projection
 
 Domain D remains the sole issuer of logical `ForgetFence` and `CanonicalCommitCursor` authority; Owner I remains the independent authorization and anti-rollback authority. Storage persists and validates their authoritative references and maintains local projections; Storage MUST NOT mint, advance, repair, or independently adjudicate D or I authority.
+
+The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its Forget/Tombstone projection and recovery obligations and MUST NOT be read as a second authority for the split itself.
 
 Persistence obligations:
 

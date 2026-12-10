@@ -21,9 +21,20 @@ document_metadata:
       last_verification_note: "Phase 1 纯逻辑 Forget/Tombstone 投影、崩溃恢复与 fail-closed 处置契约。"
     usage_status: Active
     modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Candidate
     canonical_scope: "Phase 1 Forget/Tombstone 持久化投影、崩溃恢复、Unknown 保持与 fail-closed 处置矩阵"
+    canonical_scope_id: "consistency-recovery/phase-1-forget-projection-and-recovery"
+    canonical_scope_keywords:
+      - forget-projection
+      - tombstone-precedence
+      - crash-recovery
+      - unknown-preservation
+      - fail-closed-matrix
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
@@ -33,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md)
-- Source revision: 1bbeea2589a1c6a4f6d01fc3e881770a110abc43
+- Source revision: 015c1a18684d8ce1ab3a6d6091a041f2931fdaa9
 
 # Phase 1 Forget 投影、崩溃恢复与 Fail-Closed 处置契约
 
@@ -47,6 +58,8 @@ document_metadata:
 ## 1. Forget Fence 与 Tombstone 持久化投影
 
 Domain D 仍是逻辑 `ForgetFence` 与 `CanonicalCommitCursor` 权威的唯一签发者；Owner I 仍是独立授权与防回滚权威。存储层仅持久化、校验其权威引用并维护本地投影；存储层不得签发、推进、修补或独立裁定 D 或 I 权威。
+
+界定本契约的 Phase 1 存储权威分工，由 `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md`（`STOR-AUTH-BOUNDARY-001`）定义。该文档是此分工的 `Candidate` 权威；本契约只细化其在 Forget/Tombstone 投影与恢复上的义务，不得被解读为该分工本身的第二权威。
 
 持久化义务：
 
