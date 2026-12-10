@@ -50,7 +50,7 @@ document_metadata:
 # 索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约（`SR18-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- 源文件版本：f456ccdea71a4a3851ac2165fc9b6bddfed0bd5d
+- 源版本：7d3f62cf9a6c74b8c64bf3d728ac046ef49bb2c4
 - 英文对应：[Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract](../../en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3440` / `SR18-02` 的 Stage-1 Pure-Arch 规范契约；补充 `03-memory-brain/commit-cursor-semantics.md` 并严格保留其 §2/§3/§4/§6/§7/§8 归属与类型化游标不变量，并与 `01-system-architecture/forget-fence-and-completion-contract.md` 的作用域 `ForgetFenceCursor` 谱系语义对齐，与 `#3411`、`#3374`、`#3254` 零重叠；严格绑定 `I-01`、`I-13`、`I-16`、`I-20`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，**严禁**新增 `traceability-invariant`）。
 
