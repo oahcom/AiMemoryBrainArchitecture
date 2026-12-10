@@ -48,6 +48,8 @@ document_metadata:
     en: "docs/en/03-memory-brain/commit-cursor-semantics.md"
     zh-CN: null
 ---
+
+> 源版本：`7d68cc66042a9bd1c28184ba4cd0350754c44471`
 # Canonical Commit 与 Cursor 语义
 
 - 文档 ID：D-CURSOR-001

@@ -47,6 +47,8 @@ document_metadata:
     zh-CN: null
 ---
 
+> 源版本：`ec2d457c11080ab003cdd5757417c8ae8c94423f`
+
 # Memory Brain — 阅读指南
 
 - 文档 ID：D-READING-GUIDE-001

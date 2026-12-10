@@ -47,6 +47,8 @@ document_metadata:
     zh-CN: "docs/zh-CN/03-memory-brain/README.md"
 ---
 
+> Source revision: `ec2d457c11080ab003cdd5757417c8ae8c94423f`
+
 # Memory Brain — Reading Guide
 
 - Document ID: D-READING-GUIDE-001
