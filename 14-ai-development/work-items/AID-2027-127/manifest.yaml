@@ -12,7 +12,7 @@ attribution: "AI-assisted architecture specification authoring and Work Item reg
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3481
 issue_number: 3410
 prompt_file: "14-ai-development/work-items/AID-2027-127/prompt-v1.md"
