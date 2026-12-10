@@ -22,7 +22,7 @@ document_metadata:
 
 # Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract (CM13-06)
 
-- **Scope & Non-Claims**: Candidate pure-architecture specification (`Draft`) for Issue `#3346` (`CM13-06` on `release/2026-12-10`). Covers cognitive memory evaluation benchmarks, dual-domain snapshot hash canonicalization, and top-level quality/authority closure rules. Runtime Rust/eval implementation in `crates/memory-context` is migrated out to `oahcom/AiMemoryBrain#25`; this specification MUST NOT modify `crates/**` or CI scripts, and does not claim Owner ratification.
+- **Scope & Non-Claims**: Candidate pure-architecture specification (`Draft`) for Issue `#3346` (`CM13-06` on `release/2026-12-10`). Covers cognitive memory evaluation benchmarks, dual-domain snapshot hash canonicalization, and top-level quality/authority closure rules. Runtime Rust/eval implementation is migrated out to `oahcom/AiMemoryBrain#25`; this specification MUST NOT modify runtime code crates or CI scripts, and does not claim Owner ratification.
 - **Authoritative Owners & Invariants**: Lead `Owner A` (System Architecture, quality attributes & governance), co-owners `Owner F` (six-dimension eval runner), `Owner G` (`AID-2027-067` V1 hash & draft archival), and `META_GOV` (bilingual & metadata). Anchors `I-05`, `I-06`, `I-08`, `I-14`, `I-15`, `I-19`, `I-20`, `I-22`, `I-23`, and `I-24`. Zero overlap with `PG1-06` (`#3328`) and `SR15-05` (`#3339`, cross-referenced for `QA-02` latency SLO); consumes `[CM13-04]` `AbstentionEnvelope` as the abstention evaluation target.
 
 ## 1. External Primary Benchmarks & Statistical Protocol
@@ -52,10 +52,10 @@ All six dimensions MUST be evaluated and signed with an `aimba-eval-snapshot/jcs
 ## 4. Top-Level Authority & Bilingual Parity Closure Rules
 
 To maintain zero file overlap with in-flight PRs in Stage 1, this contract fixes the authoritative reconciliation rules to be applied cleanly to existing root documents in conflict-free Stage 2 commits:
-- **`01-system-architecture/system-quality-attributes.md`**: L35–37 MUST resolve to `Canonical` + `Normative` (eliminating the `Non-Canonical` + `Normative` contradiction) with L24 reconciled and EN/zh-CN mirrors synchronized.
+- **`01-system-architecture/system-quality-attributes.md`**: metadata `authority` MUST resolve to `Canonical` + `Normative` (eliminating the `Non-Canonical` + `Normative` contradiction) with `normative_status` reconciled and EN/zh-CN mirrors synchronized.
 - **`01-system-architecture/system-overview.md`**: Duplicate trailing sections MUST be merged, `docs/en` §4.1 duplicate paragraph removed, and `docs/zh-CN` §2 `Owner D/I` division restored.
 - **`ARCHITECTURE_ROADMAP.md`**: Chinese section MUST include translated §1.4 `A1-1 Fail-closed authority rules (FC-1..FC-4)` matching English numbering 1-to-1.
-- **`00-governance/architecture-invariants.md` & `context-implementation-coverage.zh-CN.md`**: Reconcile L22 note vs `Approved`, resolve mirror-only `AID-2026-014` (L90–103), and restore non-null `bilingual_counterpart` pointers at L22–24.
+- **`00-governance/architecture-invariants.md` & `context-implementation-coverage.zh-CN.md`**: Reconcile metadata note vs `Approved`, resolve mirror-only `AID-2026-014` section, and restore non-null `bilingual_counterpart` pointers.
 
 ## 5. Falsifiable CI Gates
 

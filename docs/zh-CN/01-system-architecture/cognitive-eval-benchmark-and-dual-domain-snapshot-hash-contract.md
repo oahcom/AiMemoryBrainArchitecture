@@ -23,10 +23,10 @@ document_metadata:
 # 认知记忆六维评测基准门禁、双域快照哈希与质量权威规范收口契约（CM13-06）
 
 - 源规范：[规范性原文](../../../01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
-- Source revision: c08d6ecaaac45df778fb992b404d922bb44a98fa
+- Source revision: e84ec9890e8d2887f54863275a4ffe1d5450d6bf
 - 对应英文：[Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract](../../en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
 
-- **范围与非声明**：针对 Issue `#3346`（`CM13-06`，基线 `release/2026-12-10`）的候选纯架构规范（`Draft`）。覆盖认知记忆评测基准、双域快照哈希规范化及顶层质量/权威收口规则。原 `crates/memory-context` Rust 实现与评测代码已迁移至 `oahcom/AiMemoryBrain#25`；本规范不得（MUST NOT）修改 `crates/**` 或 CI 脚本，亦不宣称已获 Owner 批准。
+- **范围与非声明**：针对 Issue `#3346`（`CM13-06`，基线 `release/2026-12-10`）的候选纯架构规范（`Draft`）。覆盖认知记忆评测基准、双域快照哈希规范化及顶层质量/权威收口规则。原 Rust 实现与评测代码已迁移至 `oahcom/AiMemoryBrain#25`；本规范不得（MUST NOT）修改运行时代码目录或 CI 脚本，亦不宣称已获 Owner 批准。
 - **权威 Owner 与不变量**：主责 `Owner A`（系统架构、质量属性与治理），协责 `Owner F`（六维评测 Runner）、`Owner G`（`AID-2027-067` V1 哈希与草案归档）及 `META_GOV`（双语与元数据）。锚定 `I-05`、`I-06`、`I-08`、`I-14`、`I-15`、`I-19`、`I-20`、`I-22`、`I-23` 与 `I-24`。与 `PG1-06`（`#3328`）和 `SR15-05`（`#3339`，交叉引用 `QA-02` 延迟 SLO）零重叠；消费 `[CM13-04]` 的 `AbstentionEnvelope` 作为拒答评测目标。
 
 ## 1. 外部一手基准与统计协议
@@ -56,10 +56,10 @@ document_metadata:
 ## 4. 顶层权威与双语对等收口规则
 
 为在 Stage 1 保持与全部在途 PR 零文件重叠，本契约固化以下权威收口规则，于零冲突 Stage 2 提交中落地至对应根文档：
-- **`01-system-architecture/system-quality-attributes.md`**：L35–37 必须（MUST）收敛为 `Canonical` + `Normative`（消除 `Non-Canonical` + `Normative` 矛盾），同步修复 L24 备注并对齐 EN/zh-CN 镜像。
+- **`01-system-architecture/system-quality-attributes.md`**：元数据 `authority` 必须（MUST）收敛为 `Canonical` + `Normative`（消除 `Non-Canonical` + `Normative` 矛盾），同步修复 `normative_status` 备注并对齐 EN/zh-CN 镜像。
 - **`01-system-architecture/system-overview.md`**：必须（MUST）合并尾部重复章节、移除 `docs/en` §4.1 重复段落并补回 `docs/zh-CN` §2 `Owner D/I` 分工。
 - **`ARCHITECTURE_ROADMAP.md`**：中文部分必须（MUST）补齐 §1.4 `A1-1 Fail-closed authority rules (FC-1..FC-4)` 译文，与英文编号 1-to-1 对齐。
-- **`00-governance/architecture-invariants.md` 与 `context-implementation-coverage.zh-CN.md`**：收口 L22 备注与 `Approved` 冲突、处置仅镜像 `AID-2026-014`（L90–103）章节，并恢复 L22–24 非空 `bilingual_counterpart` 双向指针。
+- **`00-governance/architecture-invariants.md` 与 `context-implementation-coverage.zh-CN.md`**：收口元数据备注与 `Approved` 冲突、处置仅镜像 `AID-2026-014` 章节，并恢复非空 `bilingual_counterpart` 双向指针。
 
 ## 5. 可证伪 CI 门禁
 
