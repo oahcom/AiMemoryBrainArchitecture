@@ -56,8 +56,8 @@ document_metadata:
 
 ## 1. Float-Free `CanonicalSourceSpanWireProfile` & Forget Cascade Handoff
 
-- RFC 8785 JCS UTF-8 (`cm16-02.span.v1`), zero floats: `IMAGE` micro-units `[0, 1_000_000]`, `TEXT` NFC byte/codepoint offsets, `MEDIA` `(track_id, start_ms, end_ms, keyframe_index)`, `STREAM` `(seq_start, seq_end, chunk_digest_sha256)`, plus `root_source_digest`, `derived_artifact_refs[]`, `taint_class: "UNTRUSTED_MULTIMODAL_DERIVATIVE"` (`I-12`), and `span_digest_sha256`.
-- `forget_cascade_key = "fck:v1:" + root_source_digest`; pre-publication Owner D `registration_receipt_id` is mandatory, and tombstoned roots fail closed with `REJECTED_ALREADY_FORGOTTEN` (`I-20`).
+- All multimodal spans MUST serialize under RFC 8785 JCS UTF-8 (`cm16-02.span.v1`) with zero floats: `IMAGE` micro-units `[0, 1_000_000]`, `TEXT` NFC byte/codepoint offsets, `MEDIA` `(track_id, start_ms, end_ms, keyframe_index)`, `STREAM` `(seq_start, seq_end, chunk_digest_sha256)`, plus `root_source_digest`, `derived_artifact_refs[]`, `taint_class: "UNTRUSTED_MULTIMODAL_DERIVATIVE"` (`I-12`), and `span_digest_sha256`.
+- `forget_cascade_key = "fck:v1:" + root_source_digest`; Owner E MUST obtain pre-publication Owner D `registration_receipt_id`, and tombstoned roots MUST fail closed with `REJECTED_ALREADY_FORGOTTEN` (`I-20`).
 
 ## 2. GPU Degradation Hysteresis & Acceptance Gates (`GATE-CM16-02-01`..`06`)
 

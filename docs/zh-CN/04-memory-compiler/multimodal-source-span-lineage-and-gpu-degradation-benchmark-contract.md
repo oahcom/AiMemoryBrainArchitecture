@@ -56,8 +56,8 @@ document_metadata:
 
 ## 1. 无浮点 `CanonicalSourceSpanWireProfile` 与遗忘级联交接
 
-- 采用 RFC 8785 JCS UTF-8（`cm16-02.span.v1`）且零浮点字段：`IMAGE` 微单位 `[0, 1_000_000]`、`TEXT` NFC 字节/码点区间、`MEDIA` `(track_id, start_ms, end_ms, keyframe_index)`、`STREAM` `(seq_start, seq_end, chunk_digest_sha256)`，强制携带 `root_source_digest`、`derived_artifact_refs[]`、`taint_class: "UNTRUSTED_MULTIMODAL_DERIVATIVE"`（`I-12`）与 `span_digest_sha256`。
-- `forget_cascade_key = "fck:v1:" + root_source_digest`；发布前必须获取 Owner D `registration_receipt_id`，已墓碑化根源返回 `REJECTED_ALREADY_FORGOTTEN`（`I-20`）。
+- 所有多模态 Span MUST 采用 RFC 8785 JCS UTF-8（`cm16-02.span.v1`）序列化且零浮点字段：`IMAGE` 微单位 `[0, 1_000_000]`、`TEXT` NFC 字节/码点区间、`MEDIA` `(track_id, start_ms, end_ms, keyframe_index)`、`STREAM` `(seq_start, seq_end, chunk_digest_sha256)`，强制携带 `root_source_digest`、`derived_artifact_refs[]`、`taint_class: "UNTRUSTED_MULTIMODAL_DERIVATIVE"`（`I-12`）与 `span_digest_sha256`。
+- `forget_cascade_key = "fck:v1:" + root_source_digest`；发布前 Owner E MUST 获取 Owner D `registration_receipt_id`，已墓碑化根源 MUST Fail-Closed 返回 `REJECTED_ALREADY_FORGOTTEN`（`I-20`）。
 
 ## 2. 本地 GPU 降级迟滞与可证伪验收门禁（`GATE-CM16-02-01`..`06`）
 
