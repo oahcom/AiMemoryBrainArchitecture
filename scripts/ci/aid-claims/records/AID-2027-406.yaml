@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-406
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3484
+  pull_request_number: null
+  source_branch: feat/sec16-01-phase2-decision-cache-12d-lease-3484
+  created_at: "2026-12-10T09:28:33Z"
+  expires_at: "2026-12-24T09:28:33Z"
+  nonce: "9b5944189126d489506414ed710fe518"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-406/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-406
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
