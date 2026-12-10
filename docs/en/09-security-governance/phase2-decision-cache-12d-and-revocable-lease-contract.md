@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Candidate architecture contract only; Owner approval and implementation verification are pending."
+      last_verification_note: "Candidate contract only; Owner approval and runtime implementation verification remain pending. Mirror synchronized to root blob fb19673ebfcb048da64e2372038e3fafd9beb77c."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -51,7 +51,7 @@ document_metadata:
 > **Contract status:** Candidate / pending Owner ratification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`). This specification defines the Phase 2 Decision Cache and Revocable Decision Lease security contract for Issue #3484 (`SEC16-01`) under the Pure-Arch boundary. It asserts zero runtime implementation and strictly preserves the canonical invariant set `I-01`–`I-24`.
 
 - Source: [Normative source specification](../../../09-security-governance/phase2-decision-cache-12d-and-revocable-lease-contract.md)
-- Source revision: fa4db4526de53d027d75d8938bf320141c6eb2bf
+- Source revision: fb19673ebfcb048da64e2372038e3fafd9beb77c
 
 ## 1. Scope, Anchor Alignment, and Deduplication Boundary
 
@@ -74,7 +74,7 @@ Phase 1 remains strictly per-request stateless (`phase1-stateless-authorization-
 
 To prevent cross-tenant, cross-authority, and cross-policy cache confusion (as exemplified by CVE-2026-50202 where unisolated key dimensions caused cross-IdP key reuse), every cache key MUST be computed as:
 
-$$\text{key} = \text{SHA-256}\Big(\text{"AIMBA-DCK12-v2"} \parallel \bigoplus_{i=1}^{12} \big(\text{uint32\_be}(\text{len}(f_i)) \parallel f_i\big)\Big)$$
+$$\text{key} = \text{SHA-256}\Big(\text{"AIMBA-DCK12-v2"} \parallel \parallel_{i=1}^{12} \big(\text{uint32\_be}(\text{len}(f_i)) \parallel f_i\big)\Big)$$
 
 where the 12 ordered canonical fields $f_1 \dots f_{12}$ are:
 
@@ -125,6 +125,7 @@ When Phase 2 `PartitionedPermissionEpochKey` (`SEC16-05`) is active, field #9 (`
 | `N5` | System wall clock rolled backward beyond `max_lease_ttl_ms` | Monotonic clock (`CLOCK_MONOTONIC`) still expires lease on time -> `ERR_LEASE_EXPIRED_FAIL_CLOSED` |
 | `N6` | Caller attempts to reuse an expired `RevocableDecisionLease` offline | Fail-closed `ERR_LEASE_EXPIRED_FAIL_CLOSED`; zero allow |
 | `N7` | `i_permission_epoch`, `global_security_floor_epoch`, or `authoritative_forget_fence_generation` advances | Bound cache entries and leases invalidated at next check boundary |
+| `N7b` | The verifier's observed revocation watermark is behind the authoritative watermark, or the verifier cannot prove it has caught up | MUST fail closed immediately with `ERR_LEASE_EXPIRED_FAIL_CLOSED`; zero lease use and zero cached ALLOW |
 | `N8` | DSSE signature, PAE framing, or `Owner I` trust root verification fails | Reject lease fail-closed; zero cache insertion |
 
 ## 6. Falsifiable Red-Team Acceptance Gates (Pure-Arch Specification Level)
@@ -133,7 +134,7 @@ When Phase 2 `PartitionedPermissionEpochKey` (`SEC16-05`) is active, field #9 (`
 - **`GATE-SEC16-01-02` (12D Key Isolation):** Mutating any single field among the 12 dimensions (`tenant_id`, `audience`, `i_permission_epoch`, `authoritative_forget_fence_generation`, `delegation_chain_digest`, etc.) yields a distinct SHA-256 key with 0 cross-dimension hits.
 - **`GATE-SEC16-01-03` (High-Risk & Stacking Ban):** Attempting to cache `Forget`/`Write`/`Admin`/`Grant`/`Revoke` or responses bearing `X-AIMBA-Authz-Source: cache` is rejected 100%.
 - **`GATE-SEC16-01-04` (Monotonic Clock & Fail-Closed Expiry):** Rolling system wall clock backward past `max_lease_ttl_ms` still expires the lease on time via `CLOCK_MONOTONIC` and returns `ERR_LEASE_EXPIRED_FAIL_CLOSED`.
-- **`GATE-SEC16-01-05` (Immediate Revocation Invalidation):** Advancing `i_permission_epoch`, `global_security_floor_epoch`, or `authoritative_forget_fence_generation` invalidates bound leases and cache entries 100% at the next check boundary.
+- **`GATE-SEC16-01-05` (Revocation Watermark Lag & Epoch Invalidation):** If the verifier's observed revocation watermark is behind the authoritative watermark, or catch-up cannot be proven, every lease/cache use MUST fail closed immediately with `ERR_LEASE_EXPIRED_FAIL_CLOSED` and zero cached ALLOW; advancing `i_permission_epoch`, `global_security_floor_epoch`, or `authoritative_forget_fence_generation` MUST invalidate bound leases and cache entries 100% at the next check boundary.
 - **`GATE-SEC16-01-06` (`I-23`/`I-24` Parity & `I-22` Honesty):** EN/ZH mirrors match 100% in sections, error codes, and 12D field order, and all TTL/latency bounds remain explicitly tagged `TO_VALIDATE` until hardware baseline measurement.
 
 ## 7. Primary References

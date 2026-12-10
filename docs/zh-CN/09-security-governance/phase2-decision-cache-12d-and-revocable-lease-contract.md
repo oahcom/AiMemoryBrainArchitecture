@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "仅为候选架构契约；Owner 批准与实现核验尚待完成。"
+      last_verification_note: "仅为候选契约；Owner 批准与运行时实现核验仍待完成。本镜像同步至规范性原文 blob fb19673ebfcb048da64e2372038e3fafd9beb77c。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -51,7 +51,7 @@ document_metadata:
 > **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3484（`SEC16-01`）的 Phase 2 决策缓存与可撤销决策租约安全契约，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`。
 
 - 源规范：[规范性原文](../../../09-security-governance/phase2-decision-cache-12d-and-revocable-lease-contract.md)
-- 源版本: fa4db4526de53d027d75d8938bf320141c6eb2bf
+- 源版本: fb19673ebfcb048da64e2372038e3fafd9beb77c
 
 ## 1. 范围、锚点对齐与去重边界
 
@@ -74,7 +74,7 @@ Phase 1 保持严格逐请求无状态（`phase1-stateless-authorization-ruling-
 
 为防止跨租户、跨权威、跨策略缓存混淆（参见实战漏洞 CVE-2026-50202：缺失权威隔离维度与 TTL 导致跨 IdP 密钥串用与撤销后持续信任），每个缓存键 MUST 按以下方式计算：
 
-$$\text{key} = \text{SHA-256}\Big(\text{"AIMBA-DCK12-v2"} \parallel \bigoplus_{i=1}^{12} \big(\text{uint32\_be}(\text{len}(f_i)) \parallel f_i\big)\Big)$$
+$$\text{key} = \text{SHA-256}\Big(\text{"AIMBA-DCK12-v2"} \parallel \parallel_{i=1}^{12} \big(\text{uint32\_be}(\text{len}(f_i)) \parallel f_i\big)\Big)$$
 
 其中 12 个有序规范字段 $f_1 \dots f_{12}$ 为：
 
@@ -125,6 +125,7 @@ $$\text{key} = \text{SHA-256}\Big(\text{"AIMBA-DCK12-v2"} \parallel \bigoplus_{i
 | `N5` | 系统壁钟向后回拨超过 `max_lease_ttl_ms` | 单调时钟（`CLOCK_MONOTONIC`）仍准时过期 -> `ERR_LEASE_EXPIRED_FAIL_CLOSED` |
 | `N6` | 调用方在离线状态尝试续用已过期 `RevocableDecisionLease` | Fail-Closed 返回 `ERR_LEASE_EXPIRED_FAIL_CLOSED`；零放行 |
 | `N7` | `i_permission_epoch`、`global_security_floor_epoch` 或 `authoritative_forget_fence_generation` 抬升 | 关联租约与缓存项在下一校验边界 100% 失效 |
+| `N7b` | 验证器观测到的撤销水位落后于权威水位，或无法证明已追平权威水位 | MUST 立即 Fail-Closed 返回 `ERR_LEASE_EXPIRED_FAIL_CLOSED`；禁止使用租约且零缓存 ALLOW |
 | `N8` | DSSE 签名、PAE 封装或 `Owner I` 信任根校验失败 | Fail-Closed 拒绝租约；零缓存写入 |
 
 ## 6. 可证伪红队验收门禁（纯架构规范级）
@@ -133,7 +134,7 @@ $$\text{key} = \text{SHA-256}\Big(\text{"AIMBA-DCK12-v2"} \parallel \bigoplus_{i
 - **`GATE-SEC16-01-02`（12 维缓存键隔离）：** 变更 12 维中任一字段（如 `tenant_id`、`audience`、`i_permission_epoch`、`authoritative_forget_fence_generation`、`delegation_chain_digest`）必须产生不同 SHA-256 键且 0 跨维命中。
 - **`GATE-SEC16-01-03`（高危动作与多级缓存禁令）：** 对 `Forget`/`Write`/`Admin`/`Grant`/`Revoke` 请求或已带 `X-AIMBA-Authz-Source: cache` 的响应尝试写入缓存，100% 拒绝。
 - **`GATE-SEC16-01-04`（单调时钟抗回拨与 Fail-Closed 过期）：** 将系统壁钟回拨超过 `max_lease_ttl_ms` 后，租约仍按 `CLOCK_MONOTONIC` 准时过期并返回 `ERR_LEASE_EXPIRED_FAIL_CLOSED`。
-- **`GATE-SEC16-01-05`（推送撤销即时失效）：** 当 `i_permission_epoch`、`global_security_floor_epoch` 或 `authoritative_forget_fence_generation` 抬升时，关联租约与缓存项在下一校验边界 100% 失效。
+- **`GATE-SEC16-01-05`（撤销水位落后与纪元失效）：** 当验证器观测到的撤销水位落后于权威水位，或无法证明已追平时，每次租约/缓存使用 MUST 立即 Fail-Closed 返回 `ERR_LEASE_EXPIRED_FAIL_CLOSED` 且零缓存 ALLOW；当 `i_permission_epoch`、`global_security_floor_epoch` 或 `authoritative_forget_fence_generation` 抬升时，关联租约与缓存项 MUST 在下一校验边界 100% 失效。
 - **`GATE-SEC16-01-06`（`I-23`/`I-24` 双语对等与 `I-22` 诚实性）：** EN/ZH 双语镜像章节、错误码、12 维字段顺序 100% 对齐，所有延迟/TTL 数值显式标注 `TO_VALIDATE` 直到绑定硬件基线实测。
 
 ## 7. 一手参考资料

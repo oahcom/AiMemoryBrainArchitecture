@@ -54,7 +54,7 @@ AID-2027-419 — Stage 1 zero-collision Pure-Arch delivery for Issue #3484 (`SEC
 
 ## Session role / use case
 
-AI-assisted Pure-Arch specification authoring, 1:1 EN/ZH bilingual mirror alignment, work-item provenance registration, and local CI gate verification on branch `docs/sec16-01-phase2-decision-cache-3484` targeting `release/2026-12-10`.
+AI-assisted Pure-Arch specification authoring, 1:1 EN/ZH bilingual mirror alignment, work-item provenance registration, and local CI gate verification on branch `docs/sec16-01-phase2-decision-cache-3484` targeting `release/2026-12-11`.
 
 ## Session identity
 - Effective timestamp: 2026-12-10T13:06:21Z
