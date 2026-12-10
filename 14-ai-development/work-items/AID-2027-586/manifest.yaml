@@ -75,7 +75,7 @@ implementation:
 session_evidence:
   - role: "Worker session for PR #3635 convergence and AID-2027-586 1-to-1 Work Item registration."
     issue_refs:
-      - "#3451"
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-586/prompt-v1.md"
     executed_prompt_sha256: "a343cd233d3580640033e71ad3c2c231eb4c5bf194caacc58e4ffbcd0fcfe154"
