@@ -6,7 +6,7 @@ risk_rationale: >-
   Adds standalone normative architecture contract and 1:1 EN/ZH mirrors for Issue #3221
   with zero overlap against in-flight PRs and zero edits to crates/** or INDEX.md.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -14,6 +14,7 @@ attribution: "User-authorized pure-architecture contract delivery for Issue #322
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
+pull_request: 3650
 scope:
   objective: "Deliver standalone five-phase RESTORE_FENCED, dual-witness arbitration, and crash-injection verification matrix contract for Issue #3221."
   in_scope:
@@ -70,3 +71,15 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-189/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-189/prompt-v1.md"
 prompt_sha256: "c054229b2dca8681bba156661353d9f31841d9b753c82bc86eb185d9facc0f5f"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-189/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-189/prompt-v1.md"
+  blocker_reason: "Independent reviews, remote CI, and Owner approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
