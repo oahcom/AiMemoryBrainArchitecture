@@ -1,0 +1,83 @@
+work_item_id: AID-2027-154
+title: "Closed-world producer inventory, SPIFFE PoP ghost-writer defense, and late-derivative quarantine recovery contract (Issue #3409)"
+class: DOC
+risk: R1
+risk_rationale: "Stage 1 pure-architecture security spec for Issue #3409 (SEC14-06); strictly 6 new files, zero baseline or crates/** edits."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted Stage 1 architecture specification under explicit user authorization"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3564
+base_branch: release/2026-12-10
+base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
+prompt_file: "14-ai-development/work-items/AID-2027-154/prompt-v1.md"
+prompt_sha256: "aa0e5a76830e95ef51c6fd393e25ce2d8b14878ea7d672ea8f66feccffb10afb"
+prompt_bytes: 1537
+prompt_file_blob_sha: "4e066545a30bed23fa2ddf82b3e74e97d555c9a6"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+scope:
+  objective: "Deliver trilingual Stage 1 contract for Issue #3409 (GlobalProducerClassRegistry, SPIFFE PoP + ForgetFenceBinding, 5-state quarantine FSM, GATE-SEC-GHOST-01..06)."
+  in_scope:
+    - "09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    - "docs/en/09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    - "docs/zh-CN/09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    - "14-ai-development/work-items/AID-2027-154/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-154/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-154/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "All pre-existing baseline files"
+  acceptance_criteria:
+    - "Strictly 6 exclusive new files with net additions <= +495 lines."
+    - "Root, EN, and ZH-CN specs achieve 1:1:1 RFC 2119 verb and contract parity."
+    - "All local governance, bilingual, source-revision, and schema validators exit 0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-154/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-154/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-154/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    relationship: design
+    blob_sha: "6728c3fb840f750a7668842c4be5fa04585a042b"
+  - path: "docs/en/09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md"
+    relationship: reference
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-154/prompt-v1.md"
+    executed_prompt_sha256: "aa0e5a76830e95ef51c6fd393e25ce2d8b14878ea7d672ea8f66feccffb10afb"
+    executed_prompt_bytes: 1537
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-154/session-evidence.md"
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Stage 1 pure-architecture specification only; no runtime code or crates/** changes."
+  files_changed: []
+  tests:
+    - "Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-154/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-154/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
+  reviewed_head_sha: null
