@@ -35,14 +35,8 @@ scope:
     and register AID-2026-1018 session evidence.
   in_scope:
     - "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
-    - "09-security-governance/principal-actor-and-authorization-contract.md"
-    - "09-security-governance/scope-and-revocation-policy.md"
     - "docs/en/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
-    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
-    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
     - "docs/zh-CN/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
-    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
-    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     - "14-ai-development/work-items/AID-2026-1018/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-1018/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-1018/session-evidence.md"
@@ -64,21 +58,9 @@ evidence:
 documentation:
   - path: "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
     relationship: normative
-  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
-    relationship: normative
-  - path: "09-security-governance/scope-and-revocation-policy.md"
-    relationship: normative
   - path: "docs/en/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
     relationship: normative
-  - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
-    relationship: normative
-  - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
-    relationship: normative
   - path: "docs/zh-CN/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
-    relationship: normative
-  - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
-    relationship: normative
-  - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
   - path: "14-ai-development/work-items/AID-2026-1018/manifest.yaml"
     relationship: evidence
@@ -108,14 +90,8 @@ implementation:
     registered AID-2026-1018 work-item evidence.
   files_changed:
     - "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
-    - "09-security-governance/principal-actor-and-authorization-contract.md"
-    - "09-security-governance/scope-and-revocation-policy.md"
     - "docs/en/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
-    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
-    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
     - "docs/zh-CN/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
-    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
-    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     - "14-ai-development/work-items/AID-2026-1018/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-1018/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-1018/session-evidence.md"
