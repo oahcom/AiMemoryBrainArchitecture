@@ -11,7 +11,7 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized Stage 1 pure-architecture specification for Issue #3407 (SEC14-04) under umbrella #1872."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-10
+base_branch: release/2026-12-11
 base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 pull_request: 3579
 scope:
@@ -36,6 +36,7 @@ evidence:
 documentation:
   - path: "09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
     relationship: design
+    blob_sha: "094303c1b97474a9dd0f4273d6370b6e925a735a"
   - path: "docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
@@ -47,15 +48,12 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-158/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: NOT_APPLICABLE
   summary: "Stage 1 pure-architecture trilingual specification and work-item bundle for Issue #3407 (SEC14-04)."
-  files_changed:
-    - "09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
-    - "docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
-    - "docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+  files_changed: []
   tests:
     - "python3 scripts/check_bilingual_docs.py"
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/ci/check_work_item_manifest_schema.py"
 session_evidence:

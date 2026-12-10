@@ -47,13 +47,13 @@ document_metadata:
 ## Session Identity
 - implementing_ai_session: NOT_AVAILABLE
 - reason: Session executed via authenticated CLI worktree without an external session URI.
-- target_branch: release/2026-12-10
+- target_branch: release/2026-12-11
 - base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
 
 ## Authoring Scope and Verification Notes
 - Delivered 6 exclusive new files under `09-security-governance/`, `docs/en/09-security-governance/`, `docs/zh-CN/09-security-governance/`, and `14-ai-development/work-items/AID-2027-158/`.
 - Zero edits to `crates/**`, `14-ai-development/work-items/INDEX.md`, or any existing baseline specification.
-- Root blob SHA pinned in EN and ZH-CN mirrors: `5f0df3f116d334ef969b187c7fc8c71297d3766a`.
+- Root blob SHA pinned in EN and ZH-CN mirrors: `094303c1b97474a9dd0f4273d6370b6e925a735a`.
 
 ## Session role / use case
 Primary authoring and governance convergence session for Issue #3407 (SEC14-04, AID-2027-158).

@@ -51,7 +51,7 @@ document_metadata:
 # Partial-Scope Projection Digest, Stateless AEAD Cursor, and Side-Channel Defense Contract (SEC14-04)
 
 - Source: [Normative source specification](../../../09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md)
-- Source revision: 5f0df3f116d334ef969b187c7fc8c71297d3766a
+- Source revision: 094303c1b97474a9dd0f4273d6370b6e925a735a
 
 ## 1. Scope, Anchors, and Non-Goals
 
@@ -77,11 +77,11 @@ Before RFC 8785 JSON Canonicalization Scheme (JCS) serialization, the producer M
 
 Authorization filtering MUST execute prior to pagination and candidate emission; post-filtering after page slicing MUST NOT be used. Whenever additional authorized items remain after the current page, every non-terminal page MUST satisfy `len(items) == page_size` so that hidden records cannot induce short-page cardinality leaks.
 
-Pagination continuation MUST use a stateless, fixed-length padded AEAD ciphertext in `next_cursor` whose Associated Data (AAD) MUST bind `(tenant_id, principal_id, effective_scope_hash, query_fingerprint, key_epoch)`. Any tampered, expired-epoch, cross-scope, or cross-principal `next_cursor` MUST be rejected fail-closed with a single uniform error code and MUST NOT emit oracle error details.
+Pagination continuation MUST use a stateless, fixed-length padded AEAD ciphertext in `next_cursor` with a unique per-encryption nonce, authentication-tag verification before payload decode, explicit `expires_at` TTL, and bounded-grace `key_epoch` rotation (failing closed on expiry) whose Associated Data (AAD) MUST bind `(tenant_id, principal_id, effective_scope_hash, query_fingerprint, key_epoch)`. Within an active `key_epoch` and TTL, stateless same-principal idempotent pagination reuse MAY occur; deployments requiring strict one-time cursor consumption MUST maintain bounded server-side consumption state. Any tampered, expired, expired-epoch, cross-scope, or cross-principal `next_cursor` MUST be rejected fail-closed with a single uniform error code and MUST NOT emit oracle error details.
 
 ## 5. Uniform Response Shape, Quantitative Side-Channel Bounds, and State Machine
 
-Single-object unauthorized reads and non-existent object reads MUST return an identical `404` status, error code, and body schema, while unauthorized or empty list queries MUST return an empty `items: []` envelope (mitigating CWE-204). Execution paths for unauthorized versus non-existent resources MUST satisfy Welch's `|t| < 4.5` under DudeCT statistical evaluation (mitigating CWE-208). Context-budget truncation MUST operate solely on the pre-filtered authorized subset so that BudgetLeak Membership Inference Attack (MIA) red-team evaluators achieve ROC AUC `<= 0.52`.
+Single-object unauthorized reads and non-existent object reads MUST return an identical `404` status, error code, body schema, and equalized error-envelope byte length, while unauthorized or empty list queries MUST return an equalized-length empty `items: []` envelope and serialized responses MUST apply bounded response-length bucketing or padding so envelope size MUST NOT leak hidden cardinality or field lengths (mitigating CWE-204). Execution paths for unauthorized versus non-existent resources MUST satisfy Welch's `|t| < 4.5` under DudeCT statistical evaluation (mitigating CWE-208). Context-budget truncation MUST operate solely on the pre-filtered authorized subset so that BudgetLeak Membership Inference Attack (MIA) red-team evaluators achieve ROC AUC `<= 0.52`.
 
 | State | Entry Precondition | Normative Transition | Fail-Closed Exit |
 |---|---|---|---|

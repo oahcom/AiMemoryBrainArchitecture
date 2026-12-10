@@ -51,7 +51,7 @@ document_metadata:
 # Partial-Scope 投影域分离摘要、无状态 AEAD 游标与抗侧信道防御契约（SEC14-04）
 
 - 源规范：[规范性原文](../../../09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md)
-- 源版本: 5f0df3f116d334ef969b187c7fc8c71297d3766a
+- 源版本: 094303c1b97474a9dd0f4273d6370b6e925a735a
 
 ## 1. 范围、锚定基线与非目标
 
@@ -77,11 +77,11 @@ projection_digest = "sha256:" || hex(SHA256("aimba:scoped-proj:v1\n" || JCS(auth
 
 权限过滤必须（MUST）下推至分页与候选发射之前执行，严禁（MUST NOT）采用先分页切片再事后过滤的模式。只要当前页之后仍有剩余已授权条目，所有非尾页必须（MUST）严格满足 `len(items) == page_size`，杜绝隐藏记录引发短页基数泄露。
 
-分页续传必须（MUST）在 `next_cursor` 中使用无状态、定长填充的 AEAD 密文，其关联数据（AAD）必须（MUST）强制绑定 `(tenant_id, principal_id, effective_scope_hash, query_fingerprint, key_epoch)`。任何遭篡改、密钥纪元过期、跨作用域或跨主体提交的 `next_cursor` 必须（MUST）以单一统一错误码 Fail-Closed 拒绝，严禁（MUST NOT）输出差异化神谕错误细节。
+分页续传必须（MUST）在 `next_cursor` 中使用无状态、定长填充的 AEAD 密文，具备单次加密唯一 nonce、载荷解码前认证标签校验、显式 `expires_at` TTL 与有界宽限期 `key_epoch` 轮换（过期即 Fail-Closed），其关联数据（AAD）必须（MUST）强制绑定 `(tenant_id, principal_id, effective_scope_hash, query_fingerprint, key_epoch)`。在有效 `key_epoch` 与 TTL 内，无状态同主体幂等分页复用可以（MAY）发生；需要严格一次性游标消费的部署必须（MUST）维护有界服务端消费状态。任何遭篡改、过期、密钥纪元过期、跨作用域或跨主体提交的 `next_cursor` 必须（MUST）以单一统一错误码 Fail-Closed 拒绝，严禁（MUST NOT）输出差异化神谕错误细节。
 
 ## 5. 统一响应形状、量化侧信道边界与状态机
 
-未授权单对象读取与不存在对象读取必须（MUST）返回完全一致的 `404` 状态码、错误码与响应体模式，未授权或空列表查询必须（MUST）返回空 `items: []` 信封（消除 CWE-204 响应差异）。未授权路径与不存在路径的执行耗时在 DudeCT 统计检验下必须（MUST）满足 Welch's `|t| < 4.5`（防 CWE-208）。上下文预算截断必须（MUST）仅作用于预过滤后的已授权子集，使 BudgetLeak 成员推断攻击（MIA）红队评测的 ROC AUC `<= 0.52`。
+未授权单对象读取与不存在对象读取必须（MUST）返回完全一致的 `404` 状态码、错误码、响应体模式与等长错误信封字节长度，未授权或空列表查询必须（MUST）返回等长空 `items: []` 信封，且序列化响应必须（MUST）应用有界响应长度分桶或填充，使信封大小严禁（MUST NOT）泄露隐藏基数或字段长度（消除 CWE-204 响应差异）。未授权路径与不存在路径的执行耗时在 DudeCT 统计检验下必须（MUST）满足 Welch's `|t| < 4.5`（防 CWE-208）。上下文预算截断必须（MUST）仅作用于预过滤后的已授权子集，使 BudgetLeak 成员推断攻击（MIA）红队评测的 ROC AUC `<= 0.52`。
 
 | 状态 | 进入前置条件 | 规范性状态迁移 | Fail-Closed 退出 |
 |---|---|---|---|
