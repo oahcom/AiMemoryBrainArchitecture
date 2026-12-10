@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Records Stage 1 standalone architecture contract authoring and AID-2027-416 Work Item registration for Issue #3738; not Owner ratification."
+      last_verification_note: "Records Stage 1 standalone architecture contract authoring and AID-2027-416 Work Item registration for Issue #3738 (Parent Umbrella #1866); not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-416 — Issue `#3738` Stage 1 standalone Draft/Candidate architecture contract targeting `release/2026-12-10`.
+AID-2027-416 — Issue `#3738` (Parent Umbrella `#1866`) Stage 1 standalone Draft/Candidate architecture contract targeting `release/2026-12-10`.
 
 ## Session role / use case
 
@@ -56,9 +56,10 @@ AI-assisted architecture specification authoring, EN/ZH-CN bilingual mirror sync
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: f0c648e8-97e9-4f0d-b949-c6e9164c98d7
 
-- `session_reference_status`: `NOT_RECORDED`.
+- `session_reference_status`: `RECORDED`.
+- Traceability alignment: Parent Umbrella `#1866` (pre-`2026-12-01` umbrella reference in `issue_refs`) and Summary/Tracking Issue `#3738` (Wave SR24-02).
 
 ## Actual AI input
 
