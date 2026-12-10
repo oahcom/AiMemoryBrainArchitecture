@@ -56,7 +56,7 @@ session_evidence:
 prompt_file: "14-ai-development/work-items/AID-2027-332/prompt-v1.md"
 prompt_sha256: "be29e74d77fc4b376e1194a8fa29d547e959b53e6cb2d0475ea8f0a903b96fbf"
 prompt_bytes: 1310
-prompt_file_blob_sha: "a26ce68daaf7aeccfcc2335702707d187e2d574e"
+prompt_file_blob_sha: "3192d7ad8c366e98ec8ad18bd6f461ecb47ecdac"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
