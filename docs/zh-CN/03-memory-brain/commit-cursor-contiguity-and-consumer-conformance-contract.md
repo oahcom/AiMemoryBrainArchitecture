@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3737 的 Draft/Candidate 阶段 1 中文镜像规范；已锁定根规范 blob 688c64e17f5b50628c8390c61c0f7fb702938af2；Owner 验收与可执行验证仍待完成。"
+      last_verification_note: "Issue #3737 的 Draft/Candidate 阶段 1 中文镜像规范；已锁定根规范 blob 01f28a2b7057ebf88a7bd2f6a015866afbca129d；Owner 验收与可执行验证仍待完成。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -51,7 +51,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（拟议规范性架构契约；合入并通过 Owner D、E、F、G、H、I 验收前非最终 SSOT）
 - 源规范：[规范性原文](../../../03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md)
-- 源版本: f8394ce4e7b7b5f311bc6880cebac3ad0dd19412
+- 源版本: 01f28a2b7057ebf88a7bd2f6a015866afbca129d
 - 追踪 Issue：`#3737`（`Wave SR24-01`，Owner D；会签 E / F / G / H / I）
 - 阶段 1 零碰撞边界：仅新增本独立契约及其 EN/ZH-CN 双语镜像；阶段 2 对 `03-memory-brain/commit-cursor-semantics.md` 与 `13-engineering-decisions/decision-register.md`（`L168`，§5.1，`C-DEC-011`）的最小交叉引用更新滞后至后续小 PR 完成。与 `SR18-02`（`#3440`）、`SR20-02`（`#3469`）、`SR21-01`（`#3514`）正交无重叠。严禁修改 `crates/**`、`scripts/**`、`00-governance/**` 或 `14-ai-development/work-items/INDEX.md`。
 
@@ -93,9 +93,9 @@ document_metadata:
 
 ## 4. `consumer_cursor_conformance_state`（E/F/G 有界乱序暂存与独占续传）
 
-1. **分区绑定与空洞驻留规则**：消费者（E、F、G）MUST 将 `last_contiguous_applied_cursor`、暂存区、`authority_min_retained_cursor` 与快照续传游标独立绑定至 `partition_key` `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)`，且 MUST 仅在 `commit_sequence == last_contiguous_applied_cursor + 1` 时推进 `last_contiguous_applied_cursor`。
+1. **分区绑定与空洞驻留规则**：消费者（E、F、G）MUST 将 `last_contiguous_applied_cursor`、暂存区、`authority_min_retained_cursor` 与快照续传游标独立绑定至 `partition_key` `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)`，且 MUST 仅在 `commit_sequence == last_contiguous_applied_cursor + 1` 且该 `commit_sequence` 的完整事件批次全部到达并应用后推进 `last_contiguous_applied_cursor`。
 2. 收到 `commit_sequence > last_contiguous_applied_cursor + 1` 的事件 MUST 进入按分区隔离的有界乱序暂存区（`max_staged_events [TO_VALIDATE]`、`max_sequence_span [TO_VALIDATE]`、`max_staging_bytes [TO_VALIDATE]`、`max_gap_stall_duration_ms [TO_VALIDATE]`），MUST NOT 跨过未填补空洞跃迁连续水位。
-3. **重放幂等与冲突检测（`I-16`）**：多聚合提交 MAY 在同一 `commit_sequence` 下发出多个不同的 `event_id` 条目；与已应用或已暂存 `(partition_key, commit_sequence, event_id)` 匹配且载荷摘要一致的重复投递 MUST 作为幂等空操作处理，而同一 `(partition_key, commit_sequence, event_id)` 但载荷摘要冲突的投递 MUST fail-closed 返回 `ERR_MULTI_AGGREGATE_CURSOR_MISMATCH`。
+3. **同序号批完整性、重放幂等与冲突检测（`I-16`）**：多聚合提交 MAY 在同一 `commit_sequence` 下发出多个不同的 `event_id` 条目，且此类多事件提交 MUST 携带显式批完整性边界（每事务事件总数 `commit_event_count` 或带终结标记 `is_commit_terminal` 的连续批内序号）；在该 `commit_sequence` 全部事件齐备前，消费者 MUST NOT 推进 `last_contiguous_applied_cursor`，以杜绝迟到同序号事件静默丢失。与已应用或已暂存 `(partition_key, commit_sequence, event_id)` 匹配且载荷摘要一致的重复投递 MUST 作为幂等空操作处理，而同一 `(partition_key, commit_sequence, event_id)` 但载荷摘要冲突的投递 MUST fail-closed 返回 `ERR_MULTI_AGGREGATE_CURSOR_MISMATCH`。
 4. **权威 `ForgetFence` 重校验（`I-20`）**：在应用排空后的暂存事件、装载恢复快照或续传增量重放之前，消费者 MUST 重新校验当前权威 Owner D `ForgetFence` 边界，确保已遗忘目标被抑制且零复活。
 5. 暂存区超限 MUST 将该分区消费者转入 `STALLED_GAP_REPAIR_REQUIRED`（`ERR_CONSUMER_STAGING_BUFFER_OVERFLOW`）并触发有界对账修复。
 6. 当 `N + 1 < authority_min_retained_cursor` 时，增量重放 MUST 被阻断（`ERR_CURSOR_HISTORY_EXPIRED_SNAPSHOT_REQUIRED`），消费者 MUST 转入 `SNAPSHOT_BOOTSTRAP_REQUIRED`，装载携带单分区 `snapshot_base_cursor = S`（跨多分区时保留多分区快照身份、参与分片游标集合与共同切面证明）的一致快照，并严格按独占语义（`> S`）续传。
@@ -119,6 +119,6 @@ document_metadata:
 - `GATE-SR24-01-01`：并发 CAS 冲突与事务回滚压测（连续提交序列零空洞、中止零部分聚合/生命周期/Outbox 副作用、`VACUUM` 后逻辑游标零漂移）。
 - `GATE-SR24-01-02`：反 `AUTOINCREMENT`/`rowid` 权威注入测试（省略 D 显式游标或以 `rowid` 回填 MUST 返回 `ERR_CURSOR_AUTHORITY_VIOLATION`）。
 - `GATE-SR24-01-03`：单分区与跨分片多聚合 `as_of` 原子可见性、`commit_identity` 绑定、跨分片幂等重放（返回原始参与游标集合且无重复写入）、三态崩溃/超时结果（`Committed`、`Aborted/Failed`、`Unknown` 不得猜测）与命名空间隔离负向测试（跨空间混用 MUST 返回 `ERR_CURSOR_NAMESPACE_CONFLATION`）。
-- `GATE-SR24-01-04`：乱序投递（复现 `ticdc#5508` 模式）、重复/冲突重放与过期 `ForgetFence` 暂存排空门禁（迟到事件到达前水位零跃迁，空洞填补后经权威 `ForgetFence` 重校验连续排空且零复活）。
+- `GATE-SR24-01-04`：乱序投递（复现 `ticdc#5508` 模式）、同 `commit_sequence` 多事件批完整性屏障（在 `commit_event_count` / `is_commit_terminal` 标定的全部事件齐备前水位零推进，杜绝迟到同序号事件静默丢失）、重复/冲突重放与过期 `ForgetFence` 暂存排空门禁（迟到事件到达前水位零跃迁，空洞填补后经权威 `ForgetFence` 重校验连续排空且零复活）。
 - `GATE-SR24-01-05`：暂存区溢出与历史过期快照独占续传测试（超限进 `STALLED_GAP_REPAIR_REQUIRED`；多分区快照保留参与分片游标集合与共同切面证明；静默 `reset-to-latest` MUST 返回 `ERR_CONSUMER_SILENT_RESET_TO_LATEST_FORBIDDEN`）。
-- `GATE-SR24-01-06`：双语镜像一致与 `decision-register.md:L168 / §5.1`（`C-DEC-011`）交叉引用核验门禁（守 `I-22`/`I-23`/`I-24`）。
+- `GATE-SR24-01-06`：双语镜像一致与 `decision-register.md:L168 / §5.1`（`C-DEC-011`）交叉引用核验门禁（守 `I-23`/`I-24`）。
