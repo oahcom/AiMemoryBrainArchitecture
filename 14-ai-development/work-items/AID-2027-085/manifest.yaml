@@ -16,7 +16,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "7989c9405a6c6cbe37863dda5f9047b7b83750c9"
+base_commit_sha: "79a2b342a0b3c68616864d6a65d6aa088994d1f8"
 prompt_file: "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
 prompt_sha256: "db9781423218b876906376438146738359aa37741a83937dafe198db34e78d6c"
 prompt_bytes: 956
@@ -117,5 +117,5 @@ review:
     - "14-ai-development/work-items/AID-2027-085/prompt-v1.md"
   blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: "7989c9405a6c6cbe37863dda5f9047b7b83750c9"
+  reviewed_base_sha: "79a2b342a0b3c68616864d6a65d6aa088994d1f8"
   reviewed_head_sha: null

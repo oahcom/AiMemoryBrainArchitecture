@@ -66,7 +66,7 @@ implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 - Pull Request: `#3209`
 - Related Issue: `#3198` (Issue AI-assisted work: `YES`)
 - Original authoring base branch: `release/2026-12-09` (base SHA: `623e614410a6995f38c0100c528a1c03f0972445`)
-- Current target base branch: `release/2026-12-10` (base SHA: `7989c9405a6c6cbe37863dda5f9047b7b83750c9`)
+- Current target base branch: `release/2026-12-10` (base SHA: `79a2b342a0b3c68616864d6a65d6aa088994d1f8`)
 - Pre-evidence branch HEAD: `eaae98bfdabc92af187c6a168e830292c5e59678`
 
 ## Actual AI input
