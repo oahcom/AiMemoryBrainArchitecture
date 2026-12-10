@@ -54,4 +54,4 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-194/prompt-v1.md` (S
 ## AI-visible output
 - Base: `release/2026-12-10` @ `3f63f546a4313f268290abcd1398d328d57a6cdd`.
 - Claim: `AID-2027-194` on `refs/heads/aid-claims/AID-2027-194` for PR #3509 (umbrella `#1865` `LEGACY_UNDECLARED`).
-- Scope: 3 `AID-2027-194` provenance files only; zero edits to existing docs, `crates/**`, or `I-25`.
+- Scope: 3 `AID-2027-194` provenance files only; zero edits to existing docs or `crates/**`; strictly within `I-01`..`I-24`.

@@ -2,7 +2,7 @@ work_item_id: AID-2027-194
 title: "docs(arch): converge ADR-TEC-005/006 & add CM13-05 multimodal envelope/I-20 cascade-forget contract (#3345)"
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Pure-architecture PR #3509 Session Evidence registration (no crates/**, no I-25)."
+risk_rationale: "Pure-architecture PR #3509 Session Evidence registration (no crates/**, strictly within I-01..I-24)."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -28,7 +28,7 @@ scope:
     - "14-ai-development/work-items/AID-2027-194/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-194/session-evidence.md"
   out_of_scope:
-    - "Modifying crates/**, CI workflows, existing PR docs, or adding I-25."
+    - "Modifying crates/**, CI workflows, existing PR docs, or adding new invariants beyond I-01..I-24."
   acceptance_criteria:
     - "AID-2027-194 claimed and bound to PR #3509 (umbrella #1865); local validators PASS."
 evidence:
@@ -74,15 +74,15 @@ session_evidence:
       - "#1865"
     implementing_ai_session: "24e3dbd7-9280-4963-9606-6bf09ccc9fc5"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-194/prompt-v1.md"
-    executed_prompt_sha256: "78d90d50a90a55e2fcc867d7927aaa590845f6de340cf05cc8eac3b070e25f02"
-    executed_prompt_bytes: 669
+    executed_prompt_sha256: "8148a08034952d01456dd09e0724bba87338662352e92f73b931eabc8795f04f"
+    executed_prompt_bytes: 697
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-194/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-194/prompt-v1.md"
-prompt_sha256: "78d90d50a90a55e2fcc867d7927aaa590845f6de340cf05cc8eac3b070e25f02"
-prompt_bytes: 669
-prompt_file_blob_sha: "6a135acd5a00bbe7b62652f7b377918c8a002212"
+prompt_sha256: "8148a08034952d01456dd09e0724bba87338662352e92f73b931eabc8795f04f"
+prompt_bytes: 697
+prompt_file_blob_sha: "f13f191d8e9970a0d24869168a035fbd00a3cde5"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
