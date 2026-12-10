@@ -56,3 +56,8 @@ document_metadata:
 - Delivered 6 exclusive new files under `09-security-governance/`, `docs/en/09-security-governance/`, `docs/zh-CN/09-security-governance/`, and `14-ai-development/work-items/AID-2027-158/`.
 - Zero edits to `crates/**`, `14-ai-development/work-items/INDEX.md`, or any existing baseline specification.
 - Root blob SHA pinned in EN and ZH-CN mirrors: `5f0df3f116d334ef969b187c7fc8c71297d3766a`.
+
+## AI-visible output
+
+- Delivered standalone Stage 1 pure-architecture normative specification `09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md` with synchronized EN (`docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md`) and ZH-CN (`docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md`) mirrors for Issue `#3407` (`SEC14-04`).
+- Completed `AID-2027-158` 3-piece work-item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) with verified `archival_reason` / `archival_reference` metadata keys and zero edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
