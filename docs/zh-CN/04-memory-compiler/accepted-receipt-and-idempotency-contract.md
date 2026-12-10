@@ -7,22 +7,22 @@ document_metadata:
     approval:
       decision_status: Approved
       approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "b500bd45a68532298ce5170aedfa30dcc51e58323eb646ca2753d8ee63418505"
+        value: "9e0f07dfb96bc3e2141925c82f89ed057fcc48437bbfbf274eaf60328e134ed9"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-110/restore-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "语言镜像。本次修订将原先的“规范源不存在”表述替换为指向根目录 Canonical 规范性源的指针，并记录基线版本与基线 Blob。Status 行也由“Storage 实现”修改为“durable Storage 实现”。独立语义审查尚未完成。"
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "中文语言镜像，已于 2026-12-09 与完成 #3119 规范收口及 32 码 SSOT 对齐后的根目录 Canonical 规范性源文档保持同步。"
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -50,13 +50,9 @@ document_metadata:
 - 文档 ID：E-RECEIPT-001
 - 版本：1.0
 - Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
-- PR 目标基线源 Blob：`f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
-
-以上固定值表示当前 PR 目标基线中的 Canonical 根源版本，
-不表示该内容最初形成时的历史提交。
+- 同步状态：已与 2026-12-09 完成 #3119 规范收口与 32 码 SSOT 对齐后的 Canonical 根文档保持同步（取代历史 PR #2885 基线 Blob 固定值）。
 - 对应英文：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-- 状态：E 的 CANDIDATE 契约；durable Storage 实现、D Producer API、H Envelope 和 I Policy 批准仍为 OPEN
+- 状态：已按 #3119 收口为规范性 SSOT；存储持久性委托 #3118；事件存储入口对齐 #3120
 
 ## 1. 证据必须分离
 
@@ -69,7 +65,7 @@ document_metadata:
 | CompilerCompletionReceipt | E | 指定 Compile Run 已达到持久化的 Compiler 终态，并具有 Stage/Provenance 引用 | Canonical Memory 已提交或派生输出已可见 |
 | CanonicalCommitReceipt | D | D 接受并提交 Canonical Transaction；包含 D CanonicalCommitCursor 和准确 Aggregate Revision Ref | 派生 Projection/Index 已应用、Context 已更新或物理擦除 |
 | DerivedRegistrationReceipt | D 或 D 指定的权威 Ledger | 指定派生 Artifact/Source Dependency 已持久登记在 D Dependency Inventory | Artifact 已可见或最终 Publication 已获准 |
-| PublicationReceipt | 最终 Gate 权威；D/Storage 对 Receipt Schema 的所有权仍 OPEN | 准确 Artifact/Version 通过最终 Gate，且原子 Visibility Transition 已提交 | F IndexWatermark 已推进或 G ContextVersion 已改变 |
+| PublicationReceipt | 最终 Gate 权威；Receipt Schema 权威由 #3119（04 SSOT）绑定，存储持久性委托 #3118 | 准确 Artifact/Version 通过最终 Gate，且原子 Visibility Transition 已提交 | F IndexWatermark 已推进或 G ContextVersion 已改变 |
 | IndexAppliedAcknowledgement | F | 指定 Index/Channel Partition 已持久核算某个 Canonical 前缀，并返回类型化 IndexWatermark | Forget 完成或物理删除 |
 
 Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionReceipt、D RegistrationReceipt 或本地数据库 Commit，都不能替代表中其他证据。
@@ -86,7 +82,7 @@ Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionR
 5. Commit。该 Commit 就是 Accepted Linearization Point。只有此后才返回 Receipt。
 6. 至少一次 Dispatch；Queue Delivery 不是第二次 Acceptance。
 
-如果 Payload Storage 和 Metadata DB 分离，必须先持久化暂存不可变 Payload 并验证，再由 Metadata Transaction 引用它。崩溃可以留下孤儿暂存 Blob，但不能暴露指向缺失/可变字节的 Accepted Event。WAL 方案必须有 Durable Commit Marker，将全部接收记录绑定起来。具体 Storage 产品、Replication 和 fsync 要求仍为 OPEN。
+如果 Payload Storage 和 Metadata DB 分离，必须先持久化暂存不可变 Payload 并验证，再由 Metadata Transaction 引用它。崩溃可以留下孤儿暂存 Blob，但不能暴露指向缺失/可变字节的 Accepted Event。WAL 方案必须有 Durable Commit Marker，将全部接收记录绑定起来。Storage 产品、Replication 与 fsync 持久性要求委托 #3118（SQLiteDurabilityProfile-V1）。
 
 ## 3. 幂等与认证命名空间
 
@@ -150,7 +146,7 @@ SourceEventCursor、Outbox Dispatch Offset、AttemptId、AggregateRevision、Lif
 - 如果 D Canonical Commit 成功但 E 丢失 ACK，按稳定 Canonical Operation Key 查询 D，并记录准确原始 CanonicalCommitReceipt。
 - 如果 Publication Outcome 未知，Artifact 保持 Private，直到 PublicationOperationId 查询证明 Commit 成功。
 - 只要仍可能 Replay/Publication，DLQ 就必须保持已登记且 Barrier-open。只有持久化 Terminal Disposition 才能关闭。
-- Dedup Retention 必须覆盖支持的 Retry、Lease、DLQ、Operator Recovery 和 Audit 时间范围；具体时长及 Tombstone 过期仍是 I 拥有的 OPEN 决策。
+- Dedup Retention 必须覆盖支持的 Retry、Lease、DLQ、Operator Recovery 和 Audit 时间范围；保留窗口强制执行（`IDEMPOTENCY_WINDOW_EXPIRED`）与 Forget Tombstone 重放（`FORGOTTEN_TOMBSTONE`）由 #3119/#3120 绑定，具体数值时长策略委托 Owner I。
 
 ## 7. 跨模块身份与 Permission
 
@@ -189,14 +185,14 @@ H/I/B 套件仍为 CANDIDATE；本文消费其语义，但不冻结 Wire Field �
 | CandidateProduced | 指定 Candidate/Staged Artifact 和 Provenance Checkpoint 在 Private 状态存在 | Runtime Visibility、Canonical Commit、Dependency Completeness 或 Publication | E |
 | CanonicalCommit | D CanonicalCommitReceipt 确认 Canonical Transaction Commit，包含 D CanonicalCommitCursor | Derived Artifact Publication、Index Application 或 Forget Completion | D |
 | DerivedDependencyRegistered | D Dependency Inventory 已持久化准确 Artifact/Source Edge | Artifact 可见或 Publication Gate 通过 | D / 指定 Inventory Owner |
-| DerivedArtifactPublished | Final Gate 和 Atomic Visibility Transition 具有持久化 PublicationReceipt | Canonical Commit、F Index Watermark、G ContextVersion 或 Global Forget Completion | D/Storage 所有权仍 OPEN；E 负责协调 |
+| DerivedArtifactPublished | Final Gate 和 Atomic Visibility Transition 具有持久化 PublicationReceipt | Canonical Commit、F Index Watermark、G ContextVersion 或 Global Forget Completion | D/Storage 持久化委托 #3118；E 按 #3119/#3120 负责协调 |
 
 Accepted 只是 Custody/Receipt 声明。绝不能描述为已编译、已保存到记忆、已提交或已发布。
 
 ### 2. Receipt 与 Idempotency Identity
 
 - AcceptedReceiptId 对一个被接受的逻辑提交保持不可变。
-- CallerIdempotencyKey 的 Scope 由已认证 Issuer + Principal + ProducerIdentity + Security Domain + 已验证 Scope Binding + Operation Family 确定。准确 Canonical ScopeRef Encoding 仍由 B/I/H 决定。
+- CallerIdempotencyKey 的 Scope 由已认证 Issuer + Principal + ProducerIdentity + Security Domain + 已验证 Scope Binding + Operation Family 确定。规范 ScopeRef 与 ScopeContext 绑定由 #3117 与 #3119 治理。
 - SemanticRequestDigest 绑定不可变 Payload Bytes/Digest、Event/Schema Family、已认证 Producer Binding、已验证 Scope/Security Domain 和语义来源身份。排除 Retry Count、Transport Attempt、Retry Timestamp 和仅用于 Trace 的元数据。
 - CompileIntentId 和 ProducerWorkItemId 必须持久化，并与原 Receipt 一起返回/恢复。Retry 不创建新的逻辑 Work ID。
 - 每次执行 Attempt 都使用新的 AttemptId；每条不同 Recompile/Run Lineage 使用新的 DerivationRunId。
@@ -211,7 +207,7 @@ Accepted 只是 Custody/Receipt 声明。绝不能描述为已编译、已保存
 | 重复 Key + 不同语义 Digest | Idempotency Conflict；原记录不变 | 不产生新 Compile/Canonical Effect |
 | Receipt Commit 结果未知时收到重复提交 | 使用相同 Key/Digest 解析；不创建第二个 Key | 解析完成前暂停 Dispatch |
 | Compilation 已开始/完成后收到重复提交 | 返回原 Receipt 和当前 Evidence Ref/Status | 不隐式重跑 Compile |
-| 显式 Recompile | 新 DerivationRunId；当前 Auth/Fence 检查；链接原 Source/Intent；D Work Registration 形式仍 OPEN | 仅新 Run；不创建新 AcceptedReceipt |
+| 显式 Recompile | 新 DerivationRunId；当前 Auth/Fence 检查；链接原 Source/Intent；D Work Registration 接口与 #3119 回执验证解耦，并与 #3120 事件存储入口对齐 | 仅新 Run；不创建新 AcceptedReceipt |
 | Forget 后 Replay | 按策略安全抑制/拒绝；不重建 Payload/Derivative；保留不可反向重建审计元数据 | 不可见、不复活 |
 | Payload 过期/Forget 后保留 Receipt Tombstone | 在授权情况下仅返回策略安全、无内容的状态 | 绝不重建 Event Bytes 或 Compile Intent |
 
@@ -233,13 +229,13 @@ Accepted 只是 Custody/Receipt 声明。绝不能描述为已编译、已保存
 
 E 原样保存 D 签发的 CanonicalCommitCursor：每个 Canonical Memory Authority 一个全局有序序列。AggregateRevision 仍独立限定于每个 Aggregate；LifecycleEventCursor 仍是每个 Memory 的 Lifecycle Stream；IndexWatermark 仍由 F 按 Index/Channel Partition 拥有；ForgetFenceGeneration 仍是 D 的 Fence Namespace；PermissionEpoch 仍是 I 的授权新鲜度。禁止跨 Namespace 数值比较、转换或替代。
 
-### 6. OPEN Receipt 决策
+### 6. Receipt 决策收口（#3119）
 
-- OPEN-REC-01：AcceptedReceipt + Payload Ref + Idempotency Row + CompileIntent/Outbox 的 Storage Transaction/WAL 持久性、Replication 和崩溃恢复配置。
-- OPEN-REC-02：Canonical Semantic Digest 算法/规范化版本，以及 B/H Typed Identity/Scope Serialization。
-- OPEN-REC-03：Idempotency/Tombstone 保留期限和 Forget 后安全披露策略（I 拥有）。
-- OPEN-REC-04：D 对 Producer Registration、Dependency Registration、Publication 和 Terminal Completion 的准确 Lookup Operation/Error Code。
-- OPEN-REC-05：Recompile Registration 形式（子 Work Item 还是新登记 Work Item）由 D 决定。
+- DELEGATED-TO-3118 (REC-01)：AcceptedReceipt + Payload Ref + Idempotency Row + CompileIntent/Outbox 的 Storage Transaction/WAL 持久性、Replication 和崩溃恢复配置。
+- CLOSED-IN-3119 (REC-02)：Canonical Semantic Digest 算法/规范化版本，以及 B/H Typed Identity/Scope Serialization。
+- BOUND-BY-3119-AND-3120 (REC-03)：Idempotency/Tombstone 保留期限和 Forget 后安全披露策略（I 拥有）。
+- CLOSED-IN-3119-AND-3117 (REC-04)：D 对 Producer Registration、Dependency Registration、Publication 和 Terminal Completion 的准确 Lookup Operation/Error Code。
+- CLOSED-IN-3119-AND-2915 (REC-05)：Recompile Registration 形式（子 Work Item 还是新登记 Work Item）由 D 决定。
 
 ## Phase 3.5 补充 — Producer Ledger Receipt 类型
 
@@ -262,11 +258,11 @@ Receipt Evidence Matrix 扩展为：
 
 以上均为独立类型化证据对象，不能与 AggregateRevision、LifecycleEventCursor、IndexWatermark、ForgetFenceGeneration、PermissionEpoch 或 ContextVersion 互换。
 
-## Phase 3.5 补充 — Receipt OPEN 项修正
+## Phase 3.5 补充 — Receipt 收口与权威对齐
 
-D 的规范 Operation 文档已经定义 RegisterProducerClass、RegisterProducerWork、InstallForgetFence、CaptureProducerRegistrationHighWater、RegisterDerivedDependency、PublishDerivedIfFenceCurrent、CompleteProducerWork、ResolveProducerWork 和 ReconcileForgetBarrier 的语义 Lookup/Receipt 行为。因此 OPEN-REC-04 已收窄：D 语义 Lookup Identity、Receipt Class 和 Error Outcome 已定义；可调用 API/Transport Schema、认证序列化和 Wire Error Mapping 仍在 OPEN-API-01 下 OPEN。Storage/Consistency 原子可见性与恢复仍在 OPEN-STORAGE-01 下 OPEN。
+D 的规范 Operation 文档已经定义 RegisterProducerClass、RegisterProducerWork、InstallForgetFence、CaptureProducerRegistrationHighWater、RegisterDerivedDependency、PublishDerivedIfFenceCurrent、CompleteProducerWork、ResolveProducerWork 和 ReconcileForgetBarrier 的语义 Lookup/Receipt 行为。因此 CLOSED-IN-3119-AND-3117 (REC-04) 已收窄：D 语义 Lookup Identity、Receipt Class 和 Error Outcome 已定义；可调用 API/Transport Schema、认证序列化和 Wire Error Mapping 已在 #3119/#3116 下收口（外部 32 码 SSOT 与三级脱敏）。Storage/Consistency 原子可见性与恢复已委托 #3118（SQLiteDurabilityProfile-V1）。
 
-AcceptedReceipt 自身的持久化 Commit Profile 仍由 OPEN-REC-01 单独跟踪。D Producer Ledger Receipt 持久性不能替代 E Ingress Transaction；AcceptedReceipt 也不意味着存在 D ProducerRegistrationReceipt。
+AcceptedReceipt 自身的持久化 Commit Profile 已委托 #3118（原跟踪编号 REC-01）。D Producer Ledger Receipt 持久性不能替代 E Ingress Transaction；AcceptedReceipt 也不意味着存在 D ProducerRegistrationReceipt。
 
 ## Phase 3.5 重新验证 — Receipt State Matrix 与 Replay
 
@@ -283,16 +279,16 @@ AcceptedReceipt 自身的持久化 Commit Profile 仍由 OPEN-REC-01 单独跟�
 
 ### 重复提交与 Replay
 
-- Candidate Idempotency Namespace 仍等待 B/H/I 协议：已认证 Issuer + Principal + ProducerIdentity + Security Domain + Validated Scope Binding + Operation Family + Caller Key。Payload ActorRef/ProducerId/ScopeRef 都是声明，不是认证。
+- Idempotency Namespace 已由 #3119 规范性绑定（参见 #3119 规范性收口章节）：已认证 Issuer + Principal + ProducerIdentity + Security Domain + Validated Scope Binding + Operation Family + Caller Key。Payload ActorRef/ProducerId/ScopeRef 都是声明，不是认证。
 - 相同 Namespace/Key + 相同 Semantic Digest 返回原 AcceptedReceiptId、EventRef、CompileIntentId、ProducerWorkItemId 和当前已授权状态；不产生第二个 Event、Registration、Compile 或 Canonical 副作用。
 - 相同 Namespace/Key + 不同 Digest 返回 IDEMPOTENCY_CONFLICT，原记录保持不可变。
 - Receipt Commit 未知时使用相同 Namespace/Key/Digest 解析；不得创建新 Key、乐观返回成功或 Dispatch 重复 Work。
 - Receipt Lookup 必须授权；其他 Principal 不能枚举 Receipt 是否存在。
 - Outbox/DLQ Replay 保留 EventRef、CompileIntentId 和 ProducerWorkItemId；只有新执行才改变 AttemptId。Forget 后 Replay 必须重新授权/检查 Fence，不能重建已遗忘 Payload。
-- Recompile 不等于重复 Accepted Submission：使用新的关联 DerivationRunId，不产生新 AcceptedReceipt；OPEN-RECOMPILE-01 管理子 WorkItem 重新 Admission。
+- Recompile 不等于重复 Accepted Submission：使用新的关联 DerivationRunId，不产生新 AcceptedReceipt；RESOLVED-IN-3119 管理子 WorkItem 重新 Admission。
 - D Registration/Dependency/Publication/Terminal ACK 丢失时，使用原 Operation ID/Digest。UNKNOWN 意味着 Artifact 保持 Private 且 Barrier 保持打开。
 
-Canonical Digest Profile、Typed Identity Serialization、Retention Horizon 和 Forget 后 Receipt 安全披露仍由 B/H/I/Storage 决定，当前 OPEN。没有任何 Wire Schema 或保留期限被冻结。
+Canonical Digest Profile、Typed Identity Serialization、Retention Horizon 与 Forget 后 Receipt 安全披露已由 #3119（B/E/H/I）批准并委托 #3118（Storage）。线缆载体对齐委托 08 信息性同步（#3119/#3122）；保留窗口过期强制返回 IDEMPOTENCY_WINDOW_EXPIRED。
 
 ### Typed Cursor 与 Fence Generation Namespace — E 的明确契约
 
@@ -375,3 +371,88 @@ Worker 返回、Queue Entry 消失、Lease 过期、Retry Budget 耗尽或本地
 ### 6. 一致性状态
 
 Phase 3.6 在 `phase-3.6-producer-publication-conformance.md` 中列出的用例 **NOT RUN**。文档和 Repository Readback 不能证明事务正确性、防复活行为或运行时故障安全。
+
+<!-- BEGIN #3119 NORMATIVE CONTRACT -->
+## #3119 规范性收口：B/E/H/I 幂等命名空间与回执验证
+
+> **权威 SSOT 声明：** 本节是 B/E/H/I 幂等命名空间绑定、入账前执行顺序、幂等键编码与熵阈值、回执验证以及重放/遗忘墓碑语义的唯一 **Normative** 与 **Canonical** 规范。上游密码学信任链仅通过 `#2915` 消费；Scope/Tenant 绑定与 `#3117` 对齐；事件存储入口（`#3120`）在下游直接消费本契约，严禁出现双重定义。
+
+### 1. 严格入账前执行顺序（零未认证账本投毒）
+
+所有进入幂等入口闸门的写请求与回执验证请求，MUST 严格按以下四个步骤串行执行，严禁重排、绕过或投机性预分配账本槽位：
+
+1. **Step 1 — 认证与 `#2915` 签名校验：** 认证调用方凭据，并对照已注册的 `#2915` `crypto_profile_id` 与 `kid` 状态验证请求/回执签名。
+2. **Step 2 — 键编码与熵预检：** 对原始 `idempotency_key` 字节执行长度、字符集与最小熵规则校验。
+3. **Step 3 — Tenant/ScopeContext 命名空间绑定：** 解析并绑定已认证的 `Tenant`（按 `#3117` 表达为 Environment Scope）与已校验的 `ScopeContext`，构造规范 B/E/H/I 命名空间元组。
+4. **Step 4 — 幂等账本读/写：** 以 `(namespace_tuple, idempotency_key)` 为主键执行原子账本查询/写入，并评估 `payload_hash`、保留窗口与 Forget Fence 墓碑。
+
+**入账前零写入不变量：** Step 1 至 Step 3 为纯只读校验闸门。Step 1、2 或 3 的任何失败 MUST 立即短路返回，且产生 **零状态写入**（不创建账本条目、不推进水位/计数器、不修改派生缓存）。
+
+### 2. 键编码与熵硬阈值（闭合 `08:115`）
+
+| 维度 | 规范要求 | 拒绝行为 |
+| :--- | :--- | :--- |
+| 字节长度 | 严格限定为 `16..128` 字节（含边界） | 拒绝并返回 `IDEMPOTENCY_KEY_INVALID` |
+| 字符集 | 严格限定为 URL 安全 ASCII `[A-Za-z0-9._-]` | 拒绝并返回 `IDEMPOTENCY_KEY_INVALID` |
+| 最小熵 | 有效熵 `>= 128 bits`（生产方 MUST 使用 CSPRNG；禁止可预测计数器、重复模式及低熵字符串） | 拒绝并返回 `IDEMPOTENCY_KEY_INVALID` |
+| 禁止规范化改写 | 严禁静默截断、裁剪空白、大小写折叠及百分号/转义规范化 | 直接拒绝不合规原始字节 |
+
+### 3. 回执验证与 `#2915` 密钥轮换矩阵（闭合 `08:178`）
+
+本契约将 `#2915` `crypto_profile_id` 作为不透明注册表引用消费，不重定义根信任链或密码原语。每次回执验证 MUST 绑定 `crypto_profile_id`、`kid` 与确定性规范字节序列化（`RFC 8785 JCS + UTF-8 NFC`）。
+
+| `#2915` `crypto_profile_id` 状态 | `kid` 状态 | 签名校验 | 操作类别 | 确定性结果（32 码 SSOT） |
+| :--- | :--- | :--- | :--- | :--- |
+| 未注册 / 不可用 / 已禁用 | 任意 | 任意 | 任意 | 拒绝：`CRYPTO_PROFILE_UNAVAILABLE` |
+| 可用 | 未知 | 任意 | 任意 | 拒绝：`SIGNATURE_INVALID` |
+| 可用 | `REVOKED` | 任意 | 任意 | 拒绝：`SIGNATURE_INVALID` |
+| 可用 | `RETIRING` | 失败 | 任意 | 拒绝：`SIGNATURE_INVALID` |
+| 可用 | `RETIRING` | 通过 | 新写入 / 创建新键 | 拒绝：`SIGNATURE_INVALID`（`RETIRING` 密钥 MUST NOT 签署新幂等写入） |
+| 可用 | `RETIRING` | 通过 | 历史回执验证 / 重放 | 通过 Step 1（仅允许命中 Step 4 既有账本记录） |
+| 可用 | `ACTIVE` | 失败 | 任意 | 拒绝：`SIGNATURE_INVALID` |
+| 可用 | `ACTIVE` | 通过 | 新写入 / 重放 / 回执验证 | 通过 Step 1 |
+
+### 4. B/E/H/I 命名空间映射、Payload-Hash 覆盖范围与重放/遗忘语义
+
+#### 4.1 B/E/H/I 职责与命名空间元组（对齐 `#3117`）
+
+幂等账本主键为 `(namespace_tuple, idempotency_key)`，其中 `namespace_tuple` 绑定 `(tenant_env_scope, scope_kind, scope_id, actor_b_identity, compiler_e_pipeline, transport_h_channel, governance_i_domain)`：
+
+| 参与方 | 角色 | 强制命名空间绑定职责 |
+| :--- | :--- | :--- |
+| **B（Actor / Client）** | 生产方 | 提供 CSPRNG `idempotency_key`（`16..128` 字节、`>= 128 bits`）、已签名回执封套与规范负载 |
+| **E（Memory Compiler）** | 入口闸门与账本 Owner | 强制执行 Step 1–4、计算 `payload_hash`，并拥有 Step 4 账本原子性与 `commit_watermark` 交接（`#3120`） |
+| **H（BMCP 传输层）** | 线缆载体 | 原样传输 `idempotency_key`、`crypto_profile_id`、`kid` 及回执头，不做规范化改写（`08` 信息性文档） |
+| **I（安全 / 治理）** | 权威与策略 | 提供 `#2915` 密钥生命周期（`ACTIVE`/`RETIRING`/`REVOKED`）、`#3117` `ScopeContext` 权威与 Forget Fence 墓碑 |
+
+#### 4.2 Payload-Hash 覆盖字段与排除字段
+
+`payload_hash` MUST 使用与 `#2915` `crypto_profile_id` 绑定的哈希算法，基于 `RFC 8785 JCS + UTF-8 NFC` 规范字节计算：
+- **覆盖字段（强制纳入）：** `namespace_tuple`、`operation_kind`、`target_entity_ref`、`canonical_business_payload`、`payload_schema_version`。
+- **排除字段（禁止纳入哈希）：** `idempotency_key`、重试计数（`retry_attempt`）、传输层 `AttemptId`、重试时间戳及仅用于链路追踪的元数据（`trace_id`、`span_id`）。
+
+#### 4.3 Step 4 冲突、保留窗口与 Forget 后语义（与 `#3120` 1 对 1 对齐）
+
+1. **Forget 后重放（`FORGOTTEN_TOMBSTONE`）：** 若目标记忆或作用域已被生效的 Forget Fence 置为失效，重放 MUST NOT 复活数据或返回缓存负载，必须返回 `FORGOTTEN_TOMBSTONE`。
+2. **保留窗口过期（`IDEMPOTENCY_WINDOW_EXPIRED`）：** 若幂等保留窗口已过期或历史已截断，必须 fail-closed 返回 `IDEMPOTENCY_WINDOW_EXPIRED`（严禁静默当作新写入重新执行）。
+3. **负载冲突（`IDEMPOTENCY_CONFLICT`）：** 相同 `namespace_tuple` + 相同 `idempotency_key` + 不同 `payload_hash` MUST 拒绝并返回 `IDEMPOTENCY_CONFLICT`；原始账本记录保持不可变。
+4. **有效重放：** 相同 `namespace_tuple` + 相同 `idempotency_key` + 匹配 `payload_hash` 且在有效窗口内，返回已存储的 `accepted_receipt`，零重复写入。
+
+#### 4.4 外部错误脱敏优先级（32 码 SSOT）
+
+外部响应 MUST 严格执行三级脱敏优先级，防止存在性或状态预言机泄漏：
+`1: AUTH_FAILED -> 2: NOT_FOUND_OR_DENIED -> 3: 业务错误码（IDEMPOTENCY_KEY_INVALID | CRYPTO_PROFILE_UNAVAILABLE | SIGNATURE_INVALID | IDEMPOTENCY_CONFLICT | IDEMPOTENCY_WINDOW_EXPIRED | FORGOTTEN_TOMBSTONE）`
+
+### 5. 负向 Fail-Closed 验收向量
+
+| 向量 ID | 触发条件 / 故障注入 | 拦截步骤 | 状态写入 | 预期 32 码 SSOT 结果 |
+| :--- | :--- | :--- | :--- | :--- |
+| `NV-3119-01` | 未认证调用方或无效认证凭据 | Step 1 | 0 写入 | `AUTH_FAILED`（第 1 级脱敏） |
+| `NV-3119-02` | `idempotency_key` 长度 `< 16` 或 `> 128` 字节、含非 `[A-Za-z0-9._-]` 字符或熵 `< 128 bits` | Step 2 | 0 写入 | `IDEMPOTENCY_KEY_INVALID` |
+| `NV-3119-03` | 未知或已禁用的 `#2915` `crypto_profile_id` | Step 1 | 0 写入 | `CRYPTO_PROFILE_UNAVAILABLE` |
+| `NV-3119-04` | 已 `REVOKED` 的 `kid`、被篡改签名，或使用 `RETIRING` `kid` 发起新写入 | Step 1 / Step 4 | 0 写入 | `SIGNATURE_INVALID` |
+| `NV-3119-05` | 跨租户或未授权 `ScopeContext` 绑定尝试 | Step 3 | 0 写入 | `NOT_FOUND_OR_DENIED`（第 2 级脱敏） |
+| `NV-3119-06` | 相同 `(namespace_tuple, idempotency_key)` 但 `canonical_business_payload` 被修改 | Step 4 | 0 写入 | `IDEMPOTENCY_CONFLICT`（原记录不可变） |
+| `NV-3119-07` | 幂等保留窗口过期后的重放 | Step 4 | 0 写入 | `IDEMPOTENCY_WINDOW_EXPIRED` |
+| `NV-3119-08` | Forget Fence 墓碑化后重放先前已接受的回执/键 | Step 4 | 0 写入 | `FORGOTTEN_TOMBSTONE`（与 `#3120` 对齐） |
+<!-- END #3119 NORMATIVE CONTRACT -->

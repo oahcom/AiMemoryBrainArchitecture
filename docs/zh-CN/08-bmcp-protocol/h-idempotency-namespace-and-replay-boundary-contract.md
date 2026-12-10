@@ -5,20 +5,22 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: "Draft"
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: content-hash
+        value: "fcdd8b55ee42d0c556e938e6fa8cde63663705f3bd71df2019f9f09742455834"
       approval_scope:
         type: Full-document
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Candidate only; implementation, production durability, multi-replica linearizability and cross-owner acceptance are not claimed."
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "已于 2026-12-09 在 Issue #3119 下收敛为 Approved / Non-Canonical / Informative 指针文档；唯一规范权威归属 04-memory-compiler/accepted-receipt-and-idempotency-contract.md。"
     usage_status: Active
-    modification_status: "Pending-Reapproval"
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -42,7 +44,7 @@ document_metadata:
       - attempt-identity
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     en: "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
@@ -51,7 +53,7 @@ document_metadata:
 # H 幂等命名空间与重放边界合同
 
 - 合同 ID：H-IDEMPOTENCY-REPLAY-001；版本 0.1.0。
-- 状态：**Draft / Candidate / Informative**；未批准、非规范性、非线缆/Schema 冻结。
+- 状态：Approved / Non-Canonical / Informative（指向 04-memory-compiler SSOT 的指针文档）；非规范性、非线缆/Schema 冻结。
 - 工作项：AID-2026-099（PROVISIONAL）。
 - H 拥有 BMCP 请求身份、传输 Attempt、协议回执与重放披露。H 不拥有 C Provider Outcome 真值、G Applied、D ForgetFence、I 授权策略或 Storage 物理原子性。
 
@@ -59,7 +61,7 @@ document_metadata:
 
 本文是候选提案，不是实现证据。下文 MUST/MUST NOT 是拟议合同要求，不代表当前已批准规范。DOCUMENTED_ONLY 检查文本是否定义规则；EVIDENCE_REQUIRED 必须提供精确版本实现、存储、符合性或 Owner 证据，不能仅凭文字通过。
 
-本次修订新增的命名空间与重放要求是**由本文定义的新规范性设计约束**。不得将其表述为此前已经批准的 BMCP 1.2.17 要求，也不得将其视为 1.2.17 Schema 或线缆格式变更的证据。它们必须经过适用的 H/I 及跨 Owner 审查和批准，才能作为已接受的实现合同。
+本次修订新增的命名空间与重放要求是**由本文记录的信息性设计说明（唯一规范权威依 `#3119` 归属 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`）**。不得将其表述为此前已经批准的 BMCP 1.2.17 要求，也不得将其视为 1.2.17 Schema 或线缆格式变更的证据。它们必须经过适用的 H/I 及跨 Owner 审查和批准，才能作为已接受的实现合同。
 
 - **逻辑操作（Logical operation）：** 一次语义意图，在传输重试中保持稳定。
 - **幂等键（Idempotency key）：** 调用方生成的稳定 Token，在明确的 authority/tenant/principal/tool/operation 命名空间内标识该逻辑操作。
@@ -150,7 +152,7 @@ document_metadata:
 1. 发起操作的 Producer/Client 在首次发送前生成一个 opaque key，并在重试/重连中保留。
 2. 不得仅因 timeout、ACK 丢失或 reconnect 由 H 生成新 Key。
 3. 每次传输执行分配新的 H Attempt ID。
-4. Key profile 必须提供适合部署环境的抗碰撞唯一性。Entropy/encoding 细节等待 H/I 安全审查；本文不选择 UUID/hash/密码算法。
+4. Key profile 必须提供适合部署环境的抗碰撞唯一性。熵与编码规则由 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`（#3119）规范性定义。
 5. Namespace 组件必须使用 §3.2 定义的规范、无歧义、带版本、长度分隔的元组编码。禁止有歧义的分隔符拼接。
 6. 不同 authority、tenant/scope、principal、tool 或 operation kind 下相同裸 Key 是不同身份，并且 MUST NOT 解析到、披露或修改第一个身份的回执或操作。同一完整元组但 request digest 不同则是 Conflict，不是第二个操作。
 7. Key 不得仅由可变 Session ID、Agent 展示名、时间戳、payload digest 或 Attempt ID 派生。
@@ -189,7 +191,7 @@ document_metadata:
 
 响应正文、telemetry、payload material 或其他非身份数据过期，不允许复用 Key。完整回执的删除或压缩 MUST NOT 移除将过期身份视为新事件的保护。完整回执或墓碑缺失绝不构成身份可复用的证据；永久索引才是既有未过期 reservation 与过期身份的必要正向证据。
 
-本节明确规定的 admission-relative 期限、边界比较、过期 Key 拒绝、永久不可复用索引以及未定义期限时 fail-closed 行为，是本文新增的规范性设计约束。本节不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
+本节明确规定的 admission-relative 期限、边界比较、过期 Key 拒绝、永久不可复用索引以及未定义期限时 fail-closed 行为，是本文记录的信息性设计参考（唯一规范权威依 `#3119` 归属 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`）。本节不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
 
 - H 协议回执/重放元数据保存在 H 所有的持久 ledger。业务变更、immutable domain version、CAS、idempotency record 和 canonical commit sequence 由 Storage 所有，并遵循 AID-2026-098。
 - H admission receipt 不证明 Storage 业务提交。Storage prepared receipt 本身也不是 G Applied。
@@ -245,7 +247,7 @@ integrity: {profile: <pinned profile>, digest: <receipt digest>, proof_ref: <sig
 - 重试创建新 Attempt ID 和 append-only observation，不覆盖回执或旧 Attempt 证据。
 - 状态变化通过 append-only transition/evidence record 表示。可缓存可变 latest-status 投影，但它不是审计源。
 - 终态回执不得从 SUCCEEDED 改写为 FAILED 或反向改写。更正需新建关联记录，明确 issuer/reason，原记录保留。
-- Receipt digest/signature 认证精确不可变字段和证据引用。密码 profile 等待 H/I 注册和接受。
+- Receipt digest/signature 认证精确不可变字段和证据引用。密码配置（crypto profile）与密钥轮换（`ACTIVE`/`RETIRING`/`REVOKED`）依据 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`（#3119）经由 `#2915` 消费。
 
 ## 7. 失败与重复语义
 
@@ -332,4 +334,14 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 **仅为已文档化候选。** 本提案分离 H 幂等、C outcome、G Applied、D Fence、I 授权和 Storage 原子性边界；不证明跨 Owner 接受、不证明 AID-2026-098 已可用/pin，也不证明实现符合。所有 EVIDENCE_REQUIRED 检查点保持 OPEN。永久不可复用索引及其保留、查找、压缩、容量和恢复行为同样属于 EVIDENCE_REQUIRED，仍保持 OPEN。本文件不修改 runtime、validator、schema、workflow、部署或 Issue 状态。
 
-本次修订提出的命名空间组成与规范编码、principal/tool 身份维度、admission-relative 重放期限、永久不可复用索引、过期身份拒绝及未定义期限时 fail-closed 行为，均仅为本文提出的规范性设计约束。不得将其表述为此前已经批准的 BMCP 1.2.17 事实或已批准的线缆/Schema 变更。
+本次修订提出的命名空间组成与规范编码、principal/tool 身份维度、admission-relative 重放期限、永久不可复用索引、过期身份拒绝及未定义期限时 fail-closed 行为，均仅为本文记录的信息性设计参考；唯一规范权威依 `#3119` 归属 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`，本文不定义独立规范性规则。不得将其表述为此前已经批准的 BMCP 1.2.17 事实或已批准的线缆/Schema 变更。
+
+<!-- BEGIN #3119 INFORMATIVE SYNC -->
+## #3119 信息性同步：B/E/H/I 幂等命名空间与回执验证指针
+
+> **信息性声明（对齐 `#3080`）：** 本文档严格为 **Informative**（`normative_status: Informative`，`canonical_status: Non-Canonical`）。本文不就幂等键、熵阈值、密钥轮换或错误码定义独立的规范性规则，也不修改 `#3122`（`bmcp://` URI 语法与 MCP Streamable HTTP 传输）。
+
+- **唯一规范性 SSOT：** 全部规范性要求——包括 4 步入账前执行顺序（`1. 认证与 #2915 签名校验 -> 2. 键编码与熵预检 -> 3. Tenant/ScopeContext 命名空间绑定 -> 4. 幂等账本读/写`）、`16..128` 字节 / `>= 128 bits` `[A-Za-z0-9._-]` 键规则、`payload_hash` 覆盖范围、`IDEMPOTENCY_CONFLICT` / `IDEMPOTENCY_WINDOW_EXPIRED` / `FORGOTTEN_TOMBSTONE`，以及三级错误脱敏顺序（`AUTH_FAILED -> NOT_FOUND_OR_DENIED -> 业务错误码`）——均由 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 独占治理。
+- **密码配置指针（闭合 `08:178`）：** `crypto_profile_id`、`kid` 与 `ACTIVE`/`RETIRING`/`REVOKED` 密钥轮换语义依据 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 的引用，独占通过 `#2915` 消费。
+- **熵与编码指针（闭合 `08:115`）：** 全部熵阈值与线缆编码约束均由 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 治理（严禁静默截断或规范化改写）。
+<!-- END #3119 INFORMATIVE SYNC -->

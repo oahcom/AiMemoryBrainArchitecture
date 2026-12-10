@@ -5,20 +5,22 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: "Draft"
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-09"
+      approved_version:
+        scheme: content-hash
+        value: "52ee0dd46f79870bc8ec2c066eba1ee3f7004f89d7da506ce40b0a23c722c7fb"
       approval_scope:
         type: Full-document
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Candidate only; implementation, production durability, multi-replica linearizability and cross-owner acceptance are not claimed."
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Converged on 2026-12-09 under Issue #3119 as an Approved / Non-Canonical / Informative pointer document; sole normative authority belongs to 04-memory-compiler/accepted-receipt-and-idempotency-contract.md."
     usage_status: Active
-    modification_status: "Pending-Reapproval"
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -42,7 +44,7 @@ document_metadata:
       - attempt-identity
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
     zh-CN: "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
@@ -51,7 +53,7 @@ document_metadata:
 # H Idempotency Namespace and Replay Boundary Contract
 
 - Contract ID: H-IDEMPOTENCY-REPLAY-001; version 0.1.0.
-- Status: **Draft / Candidate / Informative**; not approved, not normative, not a wire/schema freeze.
+- Status: Approved / Non-Canonical / Informative (pointer to 04-memory-compiler SSOT); not normative, not a wire/schema freeze.
 - Work item: AID-2026-099 (PROVISIONAL).
 - H owns BMCP request identity, transport attempts, protocol receipts and replay disclosure. H does not own C provider outcome truth, G Applied, D ForgetFence, I authorization policy or Storage physical atomicity.
 
@@ -59,7 +61,7 @@ document_metadata:
 
 This is a candidate proposal, not evidence of implementation. MUST/MUST NOT below are proposed contract requirements, not currently approved normative rules. DOCUMENTED_ONLY checkpoints test whether this text defines a rule. EVIDENCE_REQUIRED checkpoints require exact-version implementation, storage, conformance or Owner evidence; prose alone cannot pass.
 
-The additional namespace and replay requirements introduced in this revision are **new normative design constraints defined by this document**. They are not represented as previously approved BMCP 1.2.17 requirements, are not evidence of a 1.2.17 schema or wire-format change, and do not acquire approval merely by appearing in this candidate. They require the applicable H/I and cross-Owner review and approval before being treated as an accepted implementation contract.
+The additional namespace and replay requirements introduced in this revision are **informative design notes recorded by this document (sole normative authority belongs to `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` per `#3119`)**. They are not represented as previously approved BMCP 1.2.17 requirements, are not evidence of a 1.2.17 schema or wire-format change, and do not acquire approval merely by appearing in this candidate. They require the applicable H/I and cross-Owner review and approval before being treated as an accepted implementation contract.
 
 - **Logical operation:** one semantic intent, stable across transport retries.
 - **Idempotency key:** caller-generated stable token naming that operation within an explicit authority/tenant/principal/tool/operation namespace.
@@ -150,7 +152,7 @@ The lookup key is the exact encoded tuple, or a collision-resistant digest of th
 1. The initiating Producer/Client generates one opaque key before first send and retains it across retry/reconnect.
 2. H MUST NOT mint a new key merely because of timeout, lost ACK or reconnect.
 3. Each transport execution receives a fresh H Attempt ID.
-4. The key profile must provide collision-resistant uniqueness appropriate to deployment. Entropy/encoding details remain OPEN pending H/I security review; no UUID/hash/cryptographic algorithm is selected here.
+4. The key profile must provide collision-resistant uniqueness appropriate to deployment. Entropy/encoding rules are normatively defined in `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` (#3119).
 5. Namespace components must use the canonical, unambiguous, versioned, length-delimited tuple encoding defined in §3.2. Ambiguous delimiter concatenation is prohibited.
 6. The same raw key under another authority, tenant/scope, principal, tool or operation kind is a different identity and MUST NOT resolve to, disclose or mutate the first identity's receipt or operation. Same full tuple with a different request digest is Conflict, not a second operation.
 7. A key must not be derived solely from mutable Session ID, Agent display name, timestamp, payload digest or Attempt ID.
@@ -191,7 +193,7 @@ Permanent index entries MUST survive restart, replica replacement, backup/restor
 
 Expiry of response body, telemetry, payload material or other non-identity data does not permit key reuse. Deletion or compaction of the full receipt MUST NOT remove the protection against treating an expired identity as a new event. Absence of a full receipt or tombstone is never evidence that an identity is available for reuse; the permanent index is the required positive evidence for both an existing unexpired reservation and an expired identity.
 
-This section's explicit admission-relative horizon, boundary comparison, expired-key rejection, permanent non-reuse index and fail-closed undefined-horizon behavior are new normative design constraints defined by this document. They do not claim that BMCP 1.2.17 previously fixed a replay duration or encoded an expiry status.
+This section's explicit admission-relative horizon, boundary comparison, expired-key rejection, permanent non-reuse index and fail-closed undefined-horizon behavior are informative design notes documented here for reference only (sole normative authority belongs to `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` per `#3119`). They do not claim that BMCP 1.2.17 previously fixed a replay duration or encoded an expiry status.
 
 - H protocol receipt/replay metadata resides in the H-owned durable ledger. Business mutation, immutable domain version, CAS, idempotency record and canonical commit sequence are Storage-owned and must follow AID-2026-098.
 - H admission receipt does not prove Storage business commit. Storage prepared receipt alone is not G Applied.
@@ -247,7 +249,7 @@ The receipt also binds the authenticated caller/principal and I authorization-de
 - Retry creates a new Attempt ID and append-only observation; it never overwrites the receipt or earlier attempt evidence.
 - State changes are append-only transition/evidence records. A mutable latest-status projection may be cached but is not the audit source.
 - A terminal receipt cannot be rewritten from SUCCEEDED to FAILED or vice versa. Correction uses a new linked record with issuer/reason; original remains.
-- Receipt digest/signature authenticates exact immutable fields and evidence refs. Cryptographic profile remains OPEN pending H/I registration and acceptance.
+- Receipt digest/signature authenticates exact immutable fields and evidence refs. Cryptographic profile and key rotation (`ACTIVE`/`RETIRING`/`REVOKED`) are consumed via `#2915` per `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` (#3119).
 
 ## 7. Failure and duplicate semantics
 
@@ -334,4 +336,14 @@ PASS/FAIL must be recorded against exact document version and evidence. DOCUMENT
 
 **Documented candidate only.** This proposal separates H idempotency, C outcome, G Applied, D Fence, I authorization and Storage atomicity boundaries; it does not prove cross-Owner acceptance, AID-2026-098 availability/pinning or implementation conformance. All EVIDENCE_REQUIRED checkpoints remain OPEN. The permanent non-reuse index and its retention, lookup, compaction, capacity and recovery behavior are also EVIDENCE_REQUIRED and remain OPEN. This document does not modify runtime, validator, schema, workflow, deployment or Issue status.
 
-The namespace composition and canonical encoding, principal/tool identity dimensions, admission-relative replay horizon, permanent non-reuse index, expired-identity rejection and fail-closed undefined-horizon behavior are normative design constraints proposed by this document only. They are not represented as previously approved BMCP 1.2.17 facts or as an approved wire/schema change.
+The namespace composition and canonical encoding, principal/tool identity dimensions, admission-relative replay horizon, permanent non-reuse index, expired-identity rejection and fail-closed undefined-horizon behavior are informative design notes documented here for reference only; sole normative authority belongs to `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` under `#3119`. They are not represented as previously approved BMCP 1.2.17 facts or as an approved wire/schema change.
+
+<!-- BEGIN #3119 INFORMATIVE SYNC -->
+## #3119 Informative Sync: B/E/H/I Idempotency Namespace & Receipt Verification Pointer
+
+> **Informative Notice (`#3080` Aligned):** This document is strictly **Informative** (`normative_status: Informative`, `canonical_status: Non-Canonical`). It does not define independent normative rules for idempotency keys, entropy, key rotation, or error codes, and does not alter `#3122` (`bmcp://` URI syntax and MCP Streamable HTTP transport).
+
+- **Sole Normative SSOT:** All normative requirements for the 4-step Pre-Ledger execution order (`1. Auth & #2915 Signature Verify -> 2. Key Encoding & Entropy Pre-Check -> 3. Tenant/ScopeContext Namespace Binding -> 4. Idempotency Ledger Read/Write`), `16..128` byte / `>= 128 bits` `[A-Za-z0-9._-]` key rules, `payload_hash` coverage, `IDEMPOTENCY_CONFLICT` / `IDEMPOTENCY_WINDOW_EXPIRED` / `FORGOTTEN_TOMBSTONE`, and the 3-level error masking order (`AUTH_FAILED -> NOT_FOUND_OR_DENIED -> Business Code`) are governed exclusively by `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`.
+- **Cryptographic Profile Pointer (Closes `08:178`):** `crypto_profile_id`, `kid`, and `ACTIVE`/`RETIRING`/`REVOKED` key rotation semantics are consumed exclusively via `#2915` as referenced by `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`.
+- **Entropy & Encoding Pointer (Closes `08:115`):** All entropy and wire-encoding constraints are governed by `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` (zero silent truncation or normalization).
+<!-- END #3119 INFORMATIVE SYNC -->

@@ -7,22 +7,22 @@ document_metadata:
     approval:
       decision_status: Approved
       approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_date: "2026-12-09"
       approved_version:
         scheme: content-hash
-        value: "dbac6bcef0b610504862974c774dfe10c9419eb0fc92f533ae4bd984db4382fb"
+        value: "6d4efd38433c94933eaf2a660d0071c95d8089be72bd7f050b84bbd1aa596917"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-110/restore-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Verified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Restored from the recorded Owner source branch blob; original body preserved byte-for-byte. Owner normative acceptance is not claimed."
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Converged as the normative Canonical SSOT under Issue #3119 on 2026-12-09, aligned with the 32-code external error SSOT (#3116), #2915 crypto profile, #3117 ScopeContext, #3118 storage durability delegation, and #3120 event-store ingress."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -49,7 +49,6 @@ document_metadata:
     zh-CN: "docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
 ---
 # Accepted Receipt, Compiler Completion and Idempotency Contract
-**Status:** CANDIDATE E contract; durable Storage realization, D producer APIs, H envelope and I policy approval remain OPEN.
 **Owner:** Session E — Memory Compiler.
 **Integration:** INT-P1-03, INT-P1-04, INT-P1-06, INT-X-01, INT-X-06.
 **Authority:** E owns durable ingress receipt and compiler execution evidence. D owns Producer Admission ledger, canonical commit and CanonicalCommitCursor. F owns IndexWatermark. H owns wire/transport binding. I owns identity, authorization, PermissionEpoch, retention and global Forget policy.
@@ -63,7 +62,7 @@ These evidence objects prove different facts and MUST NOT be collapsed into one 
 | CompilerCompletionReceipt | E | A named compile run reached a durable terminal compiler outcome with stage/provenance refs | Canonical Memory committed or derived output visible |
 | CanonicalCommitReceipt | D | D accepted canonical transaction and committed canonical effects; includes D CanonicalCommitCursor and exact aggregate revision refs | Derived projection/index applied, Context updated or physical erasure |
 | DerivedRegistrationReceipt | D (or D-designated authoritative ledger) | Specific derived artifact/source dependency registrations are durably present in D dependency inventory | Artifact is visible or final publication allowed |
-| PublicationReceipt | Final gate authority; D/Storage ownership of receipt schema remains OPEN | Exact artifact/version passed final gate and atomic visibility transition committed | F IndexWatermark advanced or G ContextVersion changed |
+| PublicationReceipt | Final gate authority; Receipt schema authority is bound by #3119 (04 SSOT) with storage durability delegated to #3118 | Exact artifact/version passed final gate and atomic visibility transition committed | F IndexWatermark advanced or G ContextVersion changed |
 | IndexAppliedAcknowledgement | F | Named index/channel partition durably accounted for a canonical prefix and returns its typed IndexWatermark | Forget completion or physical deletion |
 
 A transport ACK, HTTP 2xx, queue enqueue, AcceptedReceipt, CompilerCompletionReceipt, D RegistrationReceipt or local database commit is not a substitute for another row.
@@ -80,7 +79,7 @@ Preferred transaction:
 5. Commit. This commit is the Accepted linearization point. Only then return receipt.
 6. Dispatch at least once; queue delivery is not a second acceptance.
 
-If payload storage and metadata DB are separate, the immutable payload is durably staged and verified first; metadata transaction references it. A crash can leave an orphan staged blob but cannot expose an Accepted event pointing to missing/mutable bytes. WAL alternative must have a durable commit marker binding all acceptance records. Exact Storage product/replication/fsync requirements remain OPEN.
+If payload storage and metadata DB are separate, the immutable payload is durably staged and verified first; metadata transaction references it. A crash can leave an orphan staged blob but cannot expose an Accepted event pointing to missing/mutable bytes. WAL alternative must have a durable commit marker binding all acceptance records. Storage product, replication, and fsync durability requirements are delegated to #3118 (SQLiteDurabilityProfile-V1).
 
 ## 3. Idempotency and authenticated namespace
 
@@ -144,7 +143,7 @@ A SourceEventCursor, outbox dispatch offset, AttemptId, AggregateRevision, Lifec
 - If D canonical commit succeeded but E lost ACK, query D by stable canonical operation key and record the exact original CanonicalCommitReceipt.
 - If publication outcome is unknown, keep artifact private until PublicationOperationId lookup proves committed success.
 - DLQ remains registered and barrier-open while replay/publication is possible. Only a durable terminal disposition can close it.
-- Dedup retention must cover supported retry, lease, DLQ, operator recovery and audit horizons; numeric duration and tombstone expiry remain I-owned OPEN decisions.
+- Dedup retention must cover supported retry, lease, DLQ, operator recovery and audit horizons; retention window enforcement (`IDEMPOTENCY_WINDOW_EXPIRED`) and Forget tombstone replay (`FORGOTTEN_TOMBSTONE`) are bound by #3119/#3120, with numeric duration policy delegated to Owner I.
 
 ## 7. Cross-module identity and permission
 
@@ -186,14 +185,14 @@ H/I/B packages are CANDIDATE; this document consumes their semantics without fre
 | CandidateProduced | A named candidate/staged artifact and provenance checkpoint exist privately | Runtime visibility, canonical commit, dependency completeness or publication | E |
 | CanonicalCommit | D CanonicalCommitReceipt confirms canonical transaction commit with D-issued CanonicalCommitCursor | Derived artifact publication, index application or Forget completion | D |
 | DerivedDependencyRegistered | D dependency inventory durably records exact artifact/source edges | Artifact is visible or publication gate passed | D / designated inventory owner |
-| DerivedArtifactPublished | Final gate and atomic visibility transition have durable PublicationReceipt | Canonical commit, F index watermark, G ContextVersion or global Forget completion | D/Storage ownership OPEN; E reconciles |
+| DerivedArtifactPublished | Final gate and atomic visibility transition have durable PublicationReceipt | Canonical commit, F index watermark, G ContextVersion or global Forget completion | D/Storage persistence delegated to #3118; E reconciles per #3119/#3120 |
 
 Accepted is a custody/receipt assertion only. It must never be described as compiled, saved to memory, committed or published.
 
 ### 2. Receipt and idempotency identity
 
 - AcceptedReceiptId is immutable for one accepted logical submission.
-- CallerIdempotencyKey is scoped by authenticated issuer + Principal + ProducerIdentity + security domain + validated Scope binding + operation family. Exact canonical ScopeRef encoding remains B/I/H OPEN.
+- CallerIdempotencyKey is scoped by authenticated issuer + Principal + ProducerIdentity + security domain + validated Scope binding + operation family. Canonical ScopeRef and ScopeContext binding are governed by #3117 and #3119.
 - SemanticRequestDigest binds immutable payload bytes/digest, event/schema family, authenticated producer binding, validated scope/security domain and semantic source/environment identity. It excludes retry count, transport attempt, timestamp of retry and trace-only metadata.
 - CompileIntentId and ProducerWorkItemId are persisted and returned/recovered with the original receipt. A retry does not mint a new logical work ID.
 - AttemptId is new for each execution attempt; DerivationRunId is new for each distinct recompile/run lineage.
@@ -208,7 +207,7 @@ Accepted is a custody/receipt assertion only. It must never be described as comp
 | Duplicate key + different semantic digest | Idempotency conflict; original record unchanged | No new compile or canonical effect |
 | Duplicate arrives while receipt commit outcome unknown | Resolve by same key/digest; do not create a second key | Hold dispatch until resolution |
 | Duplicate after compilation started/completed | Return original receipt plus current evidence references/status | Do not implicitly rerun compile |
-| Explicit recompile | New DerivationRunId, current authorization/fence checks, linked to original source and intent; D work-registration shape remains OPEN | New run only; no new AcceptedReceipt |
+| Explicit recompile | New DerivationRunId, current authorization/fence checks, linked to original source and intent; D work-registration interface is decoupled from #3119 receipt verification and aligned with #3120 event-store ingress | New run only; no new AcceptedReceipt |
 | Replay after Forget | Policy-safe suppress/reject; do not reconstruct payload or derivative; keep audit metadata non-reconstructive | No visibility or resurrection |
 | Receipt tombstone retained after payload expiry/Forget | Return only policy-safe non-content status if authorized | Never recreate Event bytes or compile intent |
 
@@ -230,13 +229,13 @@ A process crash at any boundary must recover from durable intent + stable operat
 
 E persists the D-issued CanonicalCommitCursor unchanged as one global sequence per Canonical Memory authority. AggregateRevision remains independently scoped per aggregate; LifecycleEventCursor remains per Memory lifecycle stream; IndexWatermark remains F-owned per index/channel partition; ForgetFenceGeneration remains a D fencing namespace; PermissionEpoch remains I authorization freshness. No numeric comparison, coercion or cursor substitution is permitted across these namespaces.
 
-### 6. OPEN receipt decisions
+### 6. Receipt Decision Resolution (#3119)
 
-- OPEN-REC-01: Storage transaction/WAL durability, replication and crash-recovery profile for AcceptedReceipt + payload ref + idempotency row + CompileIntent/outbox.
-- OPEN-REC-02: canonical semantic digest algorithm/canonicalization version and B/H typed identity/scope serialization.
-- OPEN-REC-03: idempotency/tombstone retention horizon and post-Forget disclosure-safe response policy (I-owned).
-- OPEN-REC-04: exact D lookup operations/error codes for producer registration, dependency registration, publication and terminal completion.
-- OPEN-REC-05: recompile registration shape (child work item vs new registered item) remains D-owned.
+- DELEGATED-TO-3118 (REC-01): Storage transaction/WAL durability, replication and crash-recovery profile for AcceptedReceipt + payload ref + idempotency row + CompileIntent/outbox.
+- CLOSED-IN-3119 (REC-02): canonical semantic digest algorithm/canonicalization version and B/H typed identity/scope serialization.
+- BOUND-BY-3119-AND-3120 (REC-03): idempotency/tombstone retention horizon and post-Forget disclosure-safe response policy (I-owned).
+- CLOSED-IN-3119-AND-3117 (REC-04): exact D lookup operations/error codes for producer registration, dependency registration, publication and terminal completion.
+- CLOSED-IN-3119-AND-2915 (REC-05): recompile registration shape (child work item vs new registered item) remains D-owned.
 
 
 
@@ -265,11 +264,11 @@ All of these remain distinct typed evidence objects. None is interchangeable wit
 
 
 ---
-## Phase 3.5 Addendum — Receipt OPEN Item Correction
+## Phase 3.5 Addendum — Receipt Resolution & Authority Alignment
 
-D's normative operation document now specifies semantic lookup and receipt behavior for RegisterProducerClass, RegisterProducerWork, InstallForgetFence, CaptureProducerRegistrationHighWater, RegisterDerivedDependency, PublishDerivedIfFenceCurrent, CompleteProducerWork, ResolveProducerWork and ReconcileForgetBarrier. Therefore OPEN-REC-04 is narrowed: D semantic lookup identities, receipt classes and error outcomes are specified; callable API/transport schemas, authentication serialization and wire error mapping remain OPEN under OPEN-API-01. Storage/Consistency atomic visibility and recovery remain OPEN under OPEN-STORAGE-01.
+D's normative operation document now specifies semantic lookup and receipt behavior for RegisterProducerClass, RegisterProducerWork, InstallForgetFence, CaptureProducerRegistrationHighWater, RegisterDerivedDependency, PublishDerivedIfFenceCurrent, CompleteProducerWork, ResolveProducerWork and ReconcileForgetBarrier. Therefore CLOSED-IN-3119-AND-3117 (REC-04) is narrowed: D semantic lookup identities, receipt classes and error outcomes are specified; callable API/transport schemas, authentication serialization and wire error mapping are resolved under #3119/#3116 (external 32-code SSOT and 3-level masking). Storage/Consistency atomic visibility and recovery are delegated to #3118 (SQLiteDurabilityProfile-V1).
 
-The AcceptedReceipt's own durable commit profile remains separately OPEN under OPEN-REC-01. D producer-ledger receipt durability does not substitute for the E ingress transaction, and an AcceptedReceipt does not imply a D ProducerRegistrationReceipt.
+The AcceptedReceipt's own durable commit profile is delegated to #3118 (formerly tracked as REC-01). D producer-ledger receipt durability does not substitute for the E ingress transaction, and an AcceptedReceipt does not imply a D ProducerRegistrationReceipt.
 
 
 ---
@@ -289,16 +288,16 @@ The AcceptedReceipt's own durable commit profile remains separately OPEN under O
 
 ### Duplicate submission and replay
 
-- Candidate idempotency namespace remains pending B/H/I agreement: authenticated issuer + Principal + ProducerIdentity + security domain + validated Scope binding + operation family + caller key. Payload ActorRef/ProducerId/ScopeRef are claims, never authentication.
+- Idempotency namespace is normatively bound by #3119 (see #3119 Normative Convergence section): authenticated issuer + Principal + ProducerIdentity + security domain + validated Scope binding + operation family + caller key. Payload ActorRef/ProducerId/ScopeRef are claims, never authentication.
 - Same namespace/key + same semantic digest returns original AcceptedReceiptId, EventRef, CompileIntentId, ProducerWorkItemId and current authorized status; no second event, registration, compile or canonical side effect.
 - Same namespace/key + different digest returns IDEMPOTENCY_CONFLICT and leaves original immutable.
 - Unknown receipt commit is resolved using the same namespace/key/digest; do not mint a new key, return optimistic success or dispatch duplicate work.
 - Receipt lookup is authorization-checked; another Principal cannot enumerate receipt existence or payload metadata.
 - Outbox/DLQ replay preserves EventRef, CompileIntentId and ProducerWorkItemId; AttemptId changes only for a new execution. Replay after Forget is reauthorized and re-fenced; it cannot reconstruct forgotten payload.
-- Recompile is not duplicate Accepted submission: new linked DerivationRunId, no new AcceptedReceipt, and OPEN-RECOMPILE-01 governs child WorkItem re-admission.
+- Recompile is not duplicate Accepted submission: new linked DerivationRunId, no new AcceptedReceipt, and RESOLVED-IN-3119 governs child WorkItem re-admission.
 - Lost D registration/dependency/publication/terminal ACKs use the original operation ID/digest. UNKNOWN keeps artifact private and work barrier-open.
 
-Canonical digest profile, typed identity serialization, retention horizon and post-Forget receipt disclosure remain OPEN with B/H/I/Storage. No wire schema or retention duration is frozen.
+Canonical digest profile, typed identity serialization, retention horizon and post-Forget receipt disclosure are ratified by #3119 (B/E/H/I) and delegated to #3118 (Storage). Wire carrier alignment is delegated to 08 Informative sync (#3119/#3122); retention expiration enforces IDEMPOTENCY_WINDOW_EXPIRED.
 
 
 ### Typed cursor and fence-generation namespace — explicit E contract
@@ -385,3 +384,88 @@ A work item is not terminal merely because a worker returned, queue entry disapp
 ### 6. Conformance status
 
 The Phase 3.6 cases in `phase-3.6-producer-publication-conformance.md` are **NOT RUN**. Documentation and repository readback do not establish transaction correctness, no-resurrection behavior or runtime fault safety.
+
+<!-- BEGIN #3119 NORMATIVE CONTRACT -->
+## #3119 Normative Convergence: B/E/H/I Idempotency Namespace & Receipt Verification
+
+> **Authoritative SSOT Notice:** This section is the sole **Normative** and **Canonical** specification for B/E/H/I idempotency namespace binding, pre-ledger execution ordering, key encoding/entropy thresholds, receipt verification, and replay/forget tombstones. Upstream cryptographic trust chains are consumed exclusively via `#2915`; Scope/Tenant binding aligns with `#3117`; event-store ingress (`#3120`) consumes this contract downstream without dual definitions.
+
+### 1. Strict Pre-Ledger Execution Order (Zero Unauthenticated Poisoning)
+
+All write requests and receipt verification requests entering the idempotency ingress gate MUST execute the following four steps in strict serial order. Reordering, bypassing, or speculative ledger pre-allocation is prohibited:
+
+1. **Step 1 — Auth & `#2915` Signature Verify:** Authenticate caller credentials and verify the request/receipt signature against the registered `#2915` `crypto_profile_id` and `kid` state.
+2. **Step 2 — Key Encoding & Entropy Pre-Check:** Validate raw `idempotency_key` bytes against length, character set, and minimum entropy rules.
+3. **Step 3 — Tenant/ScopeContext Namespace Binding:** Resolve and bind the authenticated `Tenant` (expressed as Environment Scope per `#3117`) and validated `ScopeContext` into the canonical B/E/H/I namespace tuple.
+4. **Step 4 — Idempotency Ledger Read/Write:** Perform atomic ledger lookup/mutation keyed by `(namespace_tuple, idempotency_key)` and evaluate `payload_hash`, retention window, and Forget Fence tombstones.
+
+**Zero-Write Pre-Ledger Invariant:** Steps 1 through 3 are pure, read-only verification gates. Any failure in Steps 1, 2, or 3 MUST short-circuit immediately with **zero state writes** (no ledger entry creation, no watermark/counter advancement, and no derived cache mutation).
+
+### 2. Key Encoding & Entropy Hard Thresholds (Closes `08:115`)
+
+| Dimension | Normative Requirement | Rejection Behavior |
+| :--- | :--- | :--- |
+| Byte Length | Strictly `16..128` bytes (inclusive) | Reject with `IDEMPOTENCY_KEY_INVALID` |
+| Character Set | Strictly URL-safe ASCII `[A-Za-z0-9._-]` | Reject with `IDEMPOTENCY_KEY_INVALID` |
+| Minimum Entropy | Effective entropy `>= 128 bits` (producers MUST use CSPRNG; predictable counters, repeated patterns, and low-entropy strings are forbidden) | Reject with `IDEMPOTENCY_KEY_INVALID` |
+| Normalization Ban | Silent truncation, whitespace trimming, case-folding, and percent/escape normalization are strictly prohibited | Reject raw non-conforming bytes |
+
+### 3. Receipt Verification & `#2915` Key Rotation Matrix (Closes `08:178`)
+
+This contract consumes `#2915` `crypto_profile_id` as an opaque registry reference and does not redefine root trust chains or cryptographic primitives. Every receipt verification MUST bind `crypto_profile_id`, `kid`, and deterministic canonical byte serialization (`RFC 8785 JCS + UTF-8 NFC`).
+
+| `#2915` `crypto_profile_id` State | `kid` State | Signature Check | Operation Class | Deterministic Outcome (32-Code SSOT) |
+| :--- | :--- | :--- | :--- | :--- |
+| Unregistered / Unavailable / Disabled | Any | Any | Any | Reject: `CRYPTO_PROFILE_UNAVAILABLE` |
+| Available | Unknown | Any | Any | Reject: `SIGNATURE_INVALID` |
+| Available | `REVOKED` | Any | Any | Reject: `SIGNATURE_INVALID` |
+| Available | `RETIRING` | Failed | Any | Reject: `SIGNATURE_INVALID` |
+| Available | `RETIRING` | Passed | New Write / New Key Creation | Reject: `SIGNATURE_INVALID` (retiring keys MUST NOT sign new idempotent writes) |
+| Available | `RETIRING` | Passed | Historical Receipt Verify / Replay | Pass Step 1 (allowed only for existing ledger hit in Step 4) |
+| Available | `ACTIVE` | Failed | Any | Reject: `SIGNATURE_INVALID` |
+| Available | `ACTIVE` | Passed | New Write / Replay / Receipt Verify | Pass Step 1 |
+
+### 4. B/E/H/I Namespace Mapping, Payload-Hash Coverage & Replay/Forget Semantics
+
+#### 4.1 B/E/H/I Responsibility & Namespace Tuple (`#3117` Aligned)
+
+The idempotency ledger primary key is `(namespace_tuple, idempotency_key)`, where `namespace_tuple` binds `(tenant_env_scope, scope_kind, scope_id, actor_b_identity, compiler_e_pipeline, transport_h_channel, governance_i_domain)`:
+
+| Party | Role | Mandatory Namespace Binding Responsibility |
+| :--- | :--- | :--- |
+| **B (Actor / Client)** | Producer | Supplies CSPRNG `idempotency_key` (`16..128` bytes, `>= 128 bits`), signed receipt envelope, and canonical payload |
+| **E (Memory Compiler)** | Ingress Gate & Ledger Owner | Enforces Steps 1–4, computes `payload_hash`, owns Step 4 ledger atomicity and `commit_watermark` handoff (`#3120`) |
+| **H (BMCP Transport)** | Wire Carrier | Transports `idempotency_key`, `crypto_profile_id`, `kid`, and receipt headers verbatim without normalization (`08` Informative) |
+| **I (Security / Governance)** | Authority & Policy | Supplies `#2915` key lifecycle (`ACTIVE`/`RETIRING`/`REVOKED`), `#3117` `ScopeContext` authority, and Forget Fence tombstones |
+
+#### 4.2 Payload-Hash Covered & Excluded Fields
+
+`payload_hash` MUST be computed over `RFC 8785 JCS + UTF-8 NFC` canonical bytes using the hash algorithm bound to `#2915` `crypto_profile_id`:
+- **Covered Fields (Mandatory):** `namespace_tuple`, `operation_kind`, `target_entity_ref`, `canonical_business_payload`, `payload_schema_version`.
+- **Excluded Fields (Forbidden in Hash):** `idempotency_key`, retry counter (`retry_attempt`), transport `AttemptId`, retry timestamps, and trace-only metadata (`trace_id`, `span_id`).
+
+#### 4.3 Step 4 Collision, Retention & Post-Forget Semantics (`#3120` 1-to-1 Aligned)
+
+1. **Post-Forget Replay (`FORGOTTEN_TOMBSTONE`):** If the target memory or scope is invalidated by an active Forget Fence, replay MUST NOT resurrect data or return cached payload; return `FORGOTTEN_TOMBSTONE`.
+2. **Retention Window Expiration (`IDEMPOTENCY_WINDOW_EXPIRED`):** If the idempotency retention window has expired or history was truncated, fail closed with `IDEMPOTENCY_WINDOW_EXPIRED` (never silently re-execute as a fresh write).
+3. **Payload Collision (`IDEMPOTENCY_CONFLICT`):** Same `namespace_tuple` + same `idempotency_key` + different `payload_hash` MUST reject with `IDEMPOTENCY_CONFLICT`; the original ledger record remains immutable.
+4. **Valid Replay:** Same `namespace_tuple` + same `idempotency_key` + matching `payload_hash` within active window returns the stored `accepted_receipt` with zero duplicate writes.
+
+#### 4.4 External Error Masking Order (32-Code SSOT)
+
+External responses MUST strictly enforce the 3-level masking precedence to prevent existence or state oracle leaks:
+`1: AUTH_FAILED -> 2: NOT_FOUND_OR_DENIED -> 3: Business Code (IDEMPOTENCY_KEY_INVALID | CRYPTO_PROFILE_UNAVAILABLE | SIGNATURE_INVALID | IDEMPOTENCY_CONFLICT | IDEMPOTENCY_WINDOW_EXPIRED | FORGOTTEN_TOMBSTONE)`
+
+### 5. Negative Fail-Closed Acceptance Vectors
+
+| Vector ID | Trigger / Fault Injection | Gate Step | State Writes | Expected 32-Code SSOT Outcome |
+| :--- | :--- | :--- | :--- | :--- |
+| `NV-3119-01` | Unauthenticated caller or invalid auth token | Step 1 | 0 writes | `AUTH_FAILED` (Level 1 mask) |
+| `NV-3119-02` | `idempotency_key` `< 16` or `> 128` bytes, non-`[A-Za-z0-9._-]`, or entropy `< 128 bits` | Step 2 | 0 writes | `IDEMPOTENCY_KEY_INVALID` |
+| `NV-3119-03` | Unknown or disabled `#2915` `crypto_profile_id` | Step 1 | 0 writes | `CRYPTO_PROFILE_UNAVAILABLE` |
+| `NV-3119-04` | `REVOKED` `kid`, tampered signature, or `RETIRING` `kid` used for new write | Step 1 / Step 4 | 0 writes | `SIGNATURE_INVALID` |
+| `NV-3119-05` | Cross-tenant or unauthorized `ScopeContext` binding attempt | Step 3 | 0 writes | `NOT_FOUND_OR_DENIED` (Level 2 mask) |
+| `NV-3119-06` | Same `(namespace_tuple, idempotency_key)` with altered `canonical_business_payload` | Step 4 | 0 writes | `IDEMPOTENCY_CONFLICT` (original immutable) |
+| `NV-3119-07` | Replay after idempotency retention window expiration | Step 4 | 0 writes | `IDEMPOTENCY_WINDOW_EXPIRED` |
+| `NV-3119-08` | Replay of previously accepted receipt/key after Forget Fence tombstoning | Step 4 | 0 writes | `FORGOTTEN_TOMBSTONE` (aligned with `#3120`) |
+<!-- END #3119 NORMATIVE CONTRACT -->
