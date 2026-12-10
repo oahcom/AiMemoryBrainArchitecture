@@ -154,9 +154,12 @@ claim that the runtime controls or fault-injection tests have already shipped or
   state; do not reconstruct both sides from the same restored snapshot.
 - **Stale-restore fixture:** preserve the N snapshot and independently record N+1 before
   attempting restore; include a case where the whole local host image is rolled back.
-- **TTL fixture:** test equality, lower-than, missing, unbounded, zero and negative
-  backup-retention values, plus missing backup-directory evidence; every invalid
-  input must reject activation.
+- **TTL fixture:** test missing, unbounded, zero and negative backup-retention
+  values, plus missing backup-directory evidence (every such invalid input MUST
+  reject activation under the Owner I retention-evidence requirement); and — *once
+  jointly ratified by Owners D and I* (**Pending Joint D/I Ratification**) — test
+  equality and lower-than (`tombstone_retention_ttl <= max_backup_retention_ttl`)
+  cases rejecting activation.
 - **Evidence integrity:** retain immutable test inputs and outputs so a rerun can
   reproduce the same fixture, verifier decision and failure classification.
 - **Active-state oracle:** assert that no protected read, publication, indexing,
@@ -170,4 +173,4 @@ claim that the runtime controls or fault-injection tests have already shipped or
 - **Reproducibility:** reruns MUST use the recorded source revision and immutable fixture digests. Each execution MUST retain its own result and MUST NOT overwrite a prior failure record.
 
 - **Quarantine verification:** Before adjudication, candidate data MUST remain unavailable for serving; process restart, retry, or equality of local watermarks MUST NOT automatically release quarantine.
-- **Adjudication boundary:** Only after verified D-authoritative evidence and independent Witness evidence have been reconciled, and applicable TTL bounds have passed strict validation, may subsequent Active adjudication proceed.
+- **Adjudication boundary:** Only after verified D-authoritative evidence and independent Witness evidence have been reconciled, and finite, positive, evidenced backup-retention bounds are established (plus strict validation of `tombstone_retention_ttl > max_backup_retention_ttl` once jointly ratified by Owners D and I; **Pending Joint D/I Ratification**), may subsequent Active adjudication proceed.
