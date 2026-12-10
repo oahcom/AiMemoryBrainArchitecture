@@ -49,7 +49,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - 源规范：[00-governance/pre-release-owner-acknowledgement-contract.md](../../../00-governance/pre-release-owner-acknowledgement-contract.md)
-- 源版本：a81fb0b99faa6cc5501401a970fa18c9a762c5d0
+- 源版本：70aac7d7cb2bc5c608c82a4138f86befe9f03424
 
 # 发布前 Owner 承认与发布列车快车道契约
 
@@ -71,7 +71,7 @@ document_metadata:
 
 本契约不授权任何个人、worker、bot 或普通 GitHub 合入动作自合入；不替代必选 CI、分支保护、发布列车批准、独立冷启动审查、安全冻结控制或 GOV-DOC-002 / 关联 #3423 契约规定的人类批准规则。自由文本评论不构成证明凭证。
 
-Owner 到路径的规范权威来自仓库当前已批准的 Owner A–I 责任矩阵及治理 Owner 注册表。本文件刻意不臆造或复制该矩阵。解析器必须识别并固定本次决策所用的精确矩阵版本。若无法读取权威映射、映射已过期、存在矛盾，或某个变更路径未被分类，则必须拒绝快车道资格。
+Owner A–I 路径前缀分配的唯一规范权威是目标 release 分支基线中的 `scripts/ci/config/release-owners.json`。每次决策必须绑定精确的 base commit SHA 与该文件原始 UTF-8 字节的 SHA-256 摘要；本契约固定基线为 commit `88ec0983d2d39b085fe346dda07566c610d26a84`、Git blob `eae0b46a381549b10994f5dfdf0803dc393285df`、SHA-256 `697ab999028bac1b72aac96f5691848721443d78b83d4bf5153c09d69b3da87c`。文件缺失、base 不匹配、摘要不匹配、JSON 不可读或格式错误、前缀重复/冲突，或路径没有匹配前缀时，解析器必须拒绝。当前 `01-system-architecture/responsibility-matrix.md` 仅是能力到 Owner 的对照参考，其元数据状态为 `Under-Review` / `Pending-Reapproval`；不得将其用作路径前缀表，也不得替代 `release-owners.json`。
 
 ## 2. 术语与不可变输入
 
