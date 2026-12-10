@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-335
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3438
+  source_branch: docs/09-security-3149-zero-trust-write-retrieval
+  created_at: "2026-12-10T09:09:14Z"
+  expires_at: "2026-12-24T09:09:14Z"
+  nonce: "7dc06bbf7dafbc94b846dc8cb64fd98f"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-335/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-335
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
