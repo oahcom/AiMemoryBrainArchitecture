@@ -1,10 +1,44 @@
 ---
-title: "Extraction Modality Isolation and Deterministic Routing Contract (CM18-03)"
-domain: memory-compiler
-status: normative
-version: "1.0.0"
-owner: "Owner E"
-last_updated: "2026-12-10"
+document_metadata:
+  steward: "Owner E — Memory Compiler"
+  domain: memory-compiler
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    en: docs/en/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md
+    zh-CN: docs/zh-CN/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md
 ---
 
 # Extraction Modality Isolation and Deterministic Routing Contract (CM18-03)

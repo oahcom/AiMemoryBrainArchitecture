@@ -1,7 +1,49 @@
+---
+document_metadata:
+  steward: "Owner E — Memory Compiler"
+  domain: memory-compiler
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: 04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md
+---
+
 # Extraction Modality Isolation and Deterministic Routing Contract (CM18-03)
 
 - Source: [`04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md`](../../../04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md)
-- Source revision: a295c105fa13eff9d1f14f1b2560d668d7f6852e
+- Source revision: d2ec886ac15049524e58379f44ee38c7ad1ac670
 
 
 ## 1. Scope, Non-Overlap, and Invariants
