@@ -8,7 +8,7 @@ risk_rationale: >-
   modify crates/**, scripts/**, 00-governance/**, or INDEX.md. No human Owner
   risk assessment is recorded.
 status: IN_PROGRESS
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
@@ -19,6 +19,7 @@ attribution: >-
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
+pull_request: 3611
 
 scope:
   objective: >-

@@ -53,13 +53,13 @@ document_metadata:
 - **不变量与阶段二延后**：强制满足 `I-01`（单一权威事实源）与 `I-23`/`I-24`（双语一致性）；对热点主规范的物理合并与归档延后至在途 PR 合入后的阶段二执行以避免冲突。
 
 ## 2. 收敛与退役规则（`04`/`05`/`06`）
-1. **禁止以索引替代收敛**：仅新增目录索引（如 `#3068`）不得替代将有效规范条款并入各层主规范（`compiler-overview.md`、`context-architecture.md`、`context-versioning.md`）。
-2. **有效条款并入**：所有仍生效的 `phase-3.*` 规范不变量与字段契约必须携带明确来源标签并入所属层主规范。
-3. **历史过程文档退役**：历史阶段验收说明与被替代微型增补必须统一标记 `Superseded` 或移出活跃规范根目录，并禁止继续新增 `phase-3.x.y-*` 碎片补丁。
+1. **禁止以索引替代收敛**：仅新增目录索引（如 `#3068`）MUST NOT 替代将有效规范条款并入各层主规范（`compiler-overview.md`、`context-architecture.md`、`context-versioning.md`）。
+2. **有效条款并入**：所有仍生效的 `phase-3.*` 规范不变量与字段契约 MUST 携带明确来源标签并入所属层主规范。
+3. **历史过程文档退役**：历史阶段验收说明与被替代微型增补 MUST 统一标记 `Superseded` 或移出活跃规范根目录，并禁止继续新增 `phase-3.x.y-*` 碎片补丁。
 
 ## 3. `08-bmcp-protocol` 规范瘦身规则
-1. **审计台账解耦**：纯机器生成审计台账（`schema-nonempty-audit.md` 与 `.zh-CN.md`，`11,560` 行）必须从活跃协议规范根目录降级移至生成/归档台账存储。
-2. **巨型增补拆分**：`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`（`2,827` 行）必须拆分为可独立审查的最小契约条款或直接并入 BMCP 核心协议规范。
+1. **审计台账解耦**：纯机器生成审计台账（`schema-nonempty-audit.md` 与 `.zh-CN.md`，`11,560` 行）MUST 从活跃协议规范根目录降级移至生成/归档台账存储。
+2. **巨型增补拆分**：`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`（`2,827` 行）MUST 拆分为可独立审查的最小契约条款或直接并入 BMCP 核心协议规范。
 
 ## 4. 可证伪验证门禁（`GATE-ARCH-SLIM-01..04`）
 | 门禁编号 | 验证目标 | 通过判据 |
