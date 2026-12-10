@@ -38,12 +38,12 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md`](../../../04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md)
-- 源版本：d85dc540c0fd5d0cc7a2eac285d320cea6847691
+- 源版本：53842d5e84f8771903b57badb836bea4937fc4f1
 
 # 重编译子工作项身份、联合 E/I 入口回执保留与编译器结果处置契约（`CM16-03`）
 
 - **跟踪 Issue**：`#3492`（`CM16-03`，收口 `OPEN-D-RECOMPILE-01`）
-- **Stage 1 零冲突交付**：独立内存编译器契约文件，闭合 `04-memory-compiler/compiler-state-and-producer-admission.md` 与 `04-memory-compiler/compiler-overview.md` 中的重编译身份、联合 E/I 入口回执保留与编译器结果处置缺口（Stage 2 回链待重叠在途 PR 合入后执行）。
+- **阶段 1 零冲突交付（待 Owner D 权威对齐的拟议 Draft）**：独立的 `Draft`（`Non-Canonical`）记忆编译器契约，提出 `OPEN-D-RECOMPILE-01`、联合 E/I 入口回执保留及编译器结果处置缺口的拟议解决方案，对应 `04-memory-compiler/compiler-state-and-producer-admission.md` 与 `04-memory-compiler/compiler-overview.md`。在阶段 2 规范回链与 `Owner D` 显式批准落地前，`04-memory-compiler/compiler-state-and-producer-admission.md` 仍对 `OPEN-D-RECOMPILE-01` 保持权威性。
 - **不变量**：`I-05`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`。
 - **Owner 归属**：主责 `Owner E`；协审 `Owner D`、`Owner I`。
 

@@ -40,7 +40,7 @@ document_metadata:
 # Recompile Child-Work Identity, Joint E/I Ingress Receipt Retention & Compiler-Outcome Disposition Contract (`CM16-03`)
 
 - **Tracking Issue**: `#3492` (`CM16-03`, closes `OPEN-D-RECOMPILE-01`)
-- **Stage 1 Zero-Collision Delivery**: Standalone memory-compiler contract resolving recompilation identity, joint E/I ingress receipt retention, and compiler outcome disposition gaps in `04-memory-compiler/compiler-state-and-producer-admission.md` and `04-memory-compiler/compiler-overview.md` (Stage 2 back-links deferred until overlapping open PRs land).
+- **Stage 1 Zero-Collision Delivery (Proposed Draft Pending Owner D Reconciliation)**: Standalone `Draft` (`Non-Canonical`) memory-compiler contract proposing the resolution for `OPEN-D-RECOMPILE-01`, joint E/I ingress receipt retention, and compiler outcome disposition gaps in `04-memory-compiler/compiler-state-and-producer-admission.md` and `04-memory-compiler/compiler-overview.md`. Until Stage-2 canonical back-links and explicit `Owner D` ratification land, `04-memory-compiler/compiler-state-and-producer-admission.md` remains authoritative for `OPEN-D-RECOMPILE-01`.
 - **Invariants**: `I-05`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`.
 - **Owners**: Primary `Owner E`; Co-reviewers `Owner D`, `Owner I`.
 
@@ -53,7 +53,7 @@ document_metadata:
 ## 2. `IngressReceiptRetentionAndErasureContract`
 
 - **Zero-Plaintext `IngressIdempotencyReceipt`**: `tenant_scope_hash`, `idempotency_key_hash` (keyed HMAC under `Owner I` `K_receipt_tenant`), `request_digest_sha256`, `work_item_id`, `outcome_class`, `forget_fence_generation`, `created_at_utc`, `expires_at_utc`, `erasure_state` (`ACTIVE | TOMBSTONED_ERASED | CRYPTO_SHREDDED`). Plaintext or PII fields are strictly forbidden.
-- **Bounded Retention Horizon (`I-16`, `I-22`)**: Enforces `min_replay_window <= receipt_ttl <= max_compliance_retention` (initial candidates `24h / 7d / 30d [TO_VALIDATE]`). `IN_FLIGHT` receipts MUST NOT expire until the bound `ProducerWorkItemId` reaches a terminal state.
+- **Bounded Retention Horizon & Stalled-Work Watchdog (`I-16`, `I-22`)**: Enforces `min_replay_window <= receipt_ttl <= max_compliance_retention` (initial candidates `24h / 7d / 30d [TO_VALIDATE]`) and a strict watchdog bound `max_in_flight_work_duration < max_compliance_retention` (initial candidate `<= 24h [TO_VALIDATE]`). `IN_FLIGHT` receipts MUST NOT expire before the bound `ProducerWorkItemId` reaches a terminal state; any work item remaining `IN_FLIGHT` when `max_in_flight_work_duration` elapses MUST be forcibly transitioned by the admission watchdog to terminal `REJECTED (IN_FLIGHT_TIMEOUT)` with a monotonic lease-fence bump (rejecting any late worker commit fail-closed), guaranteeing receipt expiration strictly within `max_compliance_retention` without risking duplicate execution.
 - **Payload Mismatch & Erasure**: Replaying an active `idempotency_key_hash` with a differing `request_digest_sha256` MUST fail closed with `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH`. `ForgetFence` transitions matching receipts to `TOMBSTONED_ERASED`; scope/tenant erasure destroys `K_receipt_tenant` (`CRYPTO_SHREDDED`).
 
 ## 3. `CompilerOutcomeDispositionMatrix`
