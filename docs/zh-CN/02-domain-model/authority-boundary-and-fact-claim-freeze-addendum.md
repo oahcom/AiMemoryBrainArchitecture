@@ -44,7 +44,7 @@ document_metadata:
 - 状态：Draft（待 Owner B / Owner I / Owner E / Owner A 联合签批）
 - Owner：Memory Domain Model（Owner B）
 - 源规范：[02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md](../../../02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md)
-- 源版本：757f7e6fa92a31b640555d18023c02cd04194394
+- 源版本：8d2393e7e7f3af7bff7b49331d82a697f4b4611a
 - 关联追踪：#3103、伞单 #1866、前向回滚 #3085（回滚 #3041）、冲突 CF-006
 - 范围：纯逻辑领域语义与跨 Owner 口岸边界；不定义任何物理存储 DDL、Wire 编码，也不对下游实现状态作越权宣称。
 
@@ -55,8 +55,8 @@ PR #3041 因未取得 Owner B 与 Owner A 联合接受而被 #3085 前向回滚�
 ## 2. 口岸权威边界与作用域层级语义
 
 1. **Owner B（领域模型）权威边界**：拥有逻辑实体身份、领域模型不变量定义（`I-02`、`I-03`、`I-04`、`I-06`、`I-14`、`I-15`、`I-21`）、`Claim`/`Fact` 分离语义及 `ScopeRef` 结构分类；不越权批准物理存储 Schema 或运行时策略执行规则。
-2. **Owner I（访问与作用域治理）权威边界**：拥有权限判定、跨作用域授权、主体-执行者绑定与撤回审批门禁；任何跨作用域读取、升格或撤回，若未获 Owner I 策略契约显式放行，必须 fail-closed 拒绝。
-3. **Owner E（记忆编译器 / 摄入）权威边界**：拥有事件摄入、抽取编排及无缺口水位线移交；严禁直接篡改 `Fact` 认证状态，或绕过 `ClaimRevisionRef` 谱系合成未认证的 `Fact` 对象。
+2. **Owner I（访问与作用域治理）权威边界**：拥有权限判定、跨作用域授权、主体-执行者绑定与撤回审批门禁；任何跨作用域读取、升格或撤回，若未获 Owner I 策略契约显式放行，MUST fail-closed 拒绝。
+3. **Owner E（记忆编译器 / 摄入）权威边界**：拥有事件摄入、抽取编排及无缺口水位线移交；Owner E MUST NOT 直接篡改 `Fact` 认证状态，或绕过 `ClaimRevisionRef` 谱系合成未认证的 `Fact` 对象。
 4. **作用域层级不变量**：`ScopeRef` 构成严格无环包含层级（`Global > Tenant/Workspace > Project/Space > Session/Agent`）。子作用域强制继承祖先作用域的限制上限；跨兄弟或向上拓宽可见性必须具备记录在 `Provenance` 中的 Owner I 显式授权。
 
 ## 3. 可逐条核验的 B / I / E 联合验收矩阵
@@ -78,7 +78,7 @@ PR #3041 因未取得 Owner B 与 Owner A 联合接受而被 #3085 前向回滚�
 - **禁止证据直连旁路**：`FactRevision` 的证据支撑严格经由其引用的 `ClaimRevisionRef` 链继承，禁止 `FactRevision -> EvidenceRef` 直连旁路。
 
 ### 4.2 下游 Schema / DDL / API / Wire 冻结前置条件（尚未宣称实现）
-本增补仅冻结**逻辑领域语义**，明确**不宣称**下游物理 DDL、SQLite/存储适配器、API 载荷或 Wire 编解码已实现。下游各层仅在满足以下前置条件后方可冻结：
+本增补仅冻结**逻辑领域语义**，明确**不宣称**下游物理 DDL、物理存储适配器、API 载荷或 Wire 编解码已实现。下游各层仅在满足以下前置条件后方可冻结：
 1. Owner B、Owner I、Owner E 与 Owner A 各自仅就第 3 节指派给自身的门禁完成 `BIE-01` 至 `BIE-06` 联合签批。
 2. Owner D 在存储契约中将逻辑 `ClaimRevisionRef` 与 `FactRevision` 不可变性绑定至物理持久化约束。
 3. API/Wire 责任方定义显式版本化序列化 Schema，完整保留 `Claim` 与 `Fact` 独立类型，禁止有损合并折叠；Wire 序列化格式规范由 Owner H 承接。
