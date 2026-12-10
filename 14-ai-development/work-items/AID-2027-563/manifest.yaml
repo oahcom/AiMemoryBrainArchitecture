@@ -1,4 +1,5 @@
 work_item_id: AID-2027-563
+pull_request: 3685
 title: "Pure-architecture contract for Issue #3446 (SEC15-01 cryptographic erasure 3-tier key hierarchy)"
 class: DOC
 risk: UNASSESSED
@@ -14,6 +15,7 @@ attribution: "User-authorized 1-to-1 AID backfill for PR #3685 (Issue #3446)."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 scope:
   objective: "Deliver standalone pure-architecture contract and 1:1 bilingual mirrors for Issue #3446 (SEC15-01)."
   in_scope:
@@ -36,6 +38,7 @@ evidence:
 documentation:
   - path: "09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md"
     relationship: design
+    blob_sha: "01529cf7a20d97ad4c7d284c4f2e876592cd7c24"
   - path: "docs/en/09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md"
