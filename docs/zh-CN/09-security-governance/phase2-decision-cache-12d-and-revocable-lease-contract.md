@@ -50,6 +50,8 @@ document_metadata:
 
 > **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3484（`SEC16-01`）的 Phase 2 决策缓存与可撤销决策租约安全契约，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`。
 
+- 源版本: fa4db4526de53d027d75d8938bf320141c6eb2bf
+
 ## 1. 范围、锚点对齐与去重边界
 
 本契约收口 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`（§2.1 第 66–67 行、§2.2 第 80–83 行）中延期至 Phase 2 的候选构造，其中 `Decision Cache` 与 `Decision Lease / bounded-stale offline mode` 被标记为 `CANDIDATE (Phase 2)` 并在 Phase 1 严格禁止。

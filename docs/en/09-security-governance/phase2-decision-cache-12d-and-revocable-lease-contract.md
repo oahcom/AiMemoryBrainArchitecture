@@ -50,6 +50,8 @@ document_metadata:
 
 > **Contract status:** Candidate / pending Owner ratification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`). This specification defines the Phase 2 Decision Cache and Revocable Decision Lease security contract for Issue #3484 (`SEC16-01`) under the Pure-Arch boundary. It asserts zero runtime implementation and strictly preserves the canonical invariant set `I-01`–`I-24`.
 
+- Source revision: fa4db4526de53d027d75d8938bf320141c6eb2bf
+
 ## 1. Scope, Anchor Alignment, and Deduplication Boundary
 
 This contract closes the Phase 2 candidate items deferred in `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` (§2.1 lines 66–67 and §2.2 lines 80–83), where `Decision Cache` and `Decision Lease / bounded-stale offline mode` are marked `CANDIDATE (Phase 2)` and strictly forbidden in Phase 1.
