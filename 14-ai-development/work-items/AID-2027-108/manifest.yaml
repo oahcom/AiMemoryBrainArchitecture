@@ -9,10 +9,10 @@ sponsor: NOT_ASSIGNED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: "AI-assisted architecture specification authoring and work-item registration"
-date: "2026-12-09"
+date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-09
-base_commit_sha: "031ffbe8eef3fea8a19d94fbb8be7f249b9c6f13"
+base_branch: release/2026-12-10
+base_commit_sha: "e479371c0e43739b67888350b859726e9da7cef6"
 prompt_file: "14-ai-development/work-items/AID-2027-108/prompt-v1.md"
 prompt_sha256: "e9b12a01e2fff84a1c9667937a0a98bbcf09d593512de3a9ed3e206eabb9a280"
 prompt_file_blob_sha: "4809acc3d3040e05b86567838de0d5ce237c39f5"
@@ -30,7 +30,7 @@ scope:
     - "14-ai-development/work-items/INDEX.md, crates/**, scripts/**, .github/workflows/**"
 evidence:
   - type: live_work_item_claim
-    description: "AID-2027-108 claimed via refs/heads/aid-claims/AID-2027-108 (cd0c79e4b666b419c72f8ca4e051c9a6f0a171ae) and projected to work-item-claims; root blob f50720812cdd4b0a228ca1cc9563bb806c9c76b5 pinned in EN/zh-CN mirrors (29 matched RFC 2119 modals)."
+    description: "AID-2027-108 claimed via refs/heads/aid-claims/AID-2027-108 (cd0c79e4b666b419c72f8ca4e051c9a6f0a171ae) and projected to work-item-claims; root blob ea3855f3002cab30390cf2e9418aee64b68f9fe5 pinned in EN/zh-CN mirrors (51 matched RFC 2119 modals, 14 gates SE-01..SE-14)."
     verification_status: VERIFIED
 documentation:
   - path: "10-storage-consistency/storage-error-taxonomy-and-retry-budget-contract.md"
