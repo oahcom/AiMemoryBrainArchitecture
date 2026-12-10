@@ -8,6 +8,7 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
+      last_verification_note: "已锚定至 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md blob 0bca6b9d9d935734f4506f797cd6375e53abd03c（#3112）。"
     usage_status: Active
     modification_status: Modified
   authority:
@@ -16,7 +17,7 @@ document_metadata:
     normative_status: Normative
   bilingual_counterpart:
     source: "NO_AUTHORITATIVE_SOURCE"
-    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
+    source_absence_reason: "No 1:1 root-level copy exists: published as the docs/en and docs/zh-CN mirror pair; Layer-12 convergence root is 13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md."
     en: "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
     zh-CN: null
 ---
@@ -30,7 +31,8 @@ document_metadata:
 - 版本：1.0
 - 协调方：A — Principal Integration
 - 参与方：B/C/D/E/F/G/H/I、Storage/Consistency、Testing/QA、Engineering
-- 源规范：A Owner 分支中的 Phase 3 Cross-Module Conformance and Fault-Injection Plan
+- 源规范：[Layer-12 一致性收敛入口](../../../13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md)
+- 源版本: 0bca6b9d9d935734f4506f797cd6375e53abd03c
 - 对应英文：[Cross-Module Conformance & Fault-Injection Guide](../../en/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - 状态：TO_VALIDATE 测试设计；不声称任何测试已经执行或通过
 
@@ -133,3 +135,8 @@ PASS 必须具备：
 5. 正确性关键行为稳定后，再执行代表性性能/资源 Benchmark。
 
 详细测试目录见 [A Owner 分支 Conformance Plan](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-a-integration-2026-11-16/reviews/integration/cross-module-conformance-plan.md)。
+## 6. Layer-12 收敛索引与 `RT-01..RT-20` 追踪（`#3112`）
+
+- **受控收敛总索引**：`13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md`（源修订 `0bca6b9d9d935734f4506f797cd6375e53abd03c`）。
+- **统一裁决映射**：`TO_VALIDATE` / `NOT_RUN` → `UNVERIFIED`；`PASS`（部分套件）/ `BLOCKED` → `PARTIAL`；`PASS`（全量不变量闭合）→ `PROVEN`（对应 `scripts/ci/rt_contract.json` 中 `coverage_complete: true`）。
+- **四源验收索引**：统一关联本指南（`DOC-TEST-001`）、`13-engineering-decisions/rt-evidence-ledger.md`、`00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` 与 `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md`。

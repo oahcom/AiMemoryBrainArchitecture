@@ -80,3 +80,8 @@ document_metadata:
 1. **双注册表分工**：`check_rt_gates.py --run` 验证全部注册路径与 `case_names` 存在且执行（零静默跳测）；`check_rt_contract.py` 在真实证明补齐前将 19 项未完成门禁维持在 `coverage_complete: false`（`UNVERIFIED`，退出码 `2`）。
 2. **Rust 侧解冻闭合**：任一非 `PROVEN` 门禁升格前，必须在 `crates/**` 闭合对应 Rust 债务（重写 `RT-08` 接入真实 Stage 转换、接入 `RT-01` `AdmissionLedgerPort`、补齐 `RT-10` 混合污点差分等价、`RT-14` 跨进程崩溃擦除审计、`RT-18` `OutputTaintPolicy`/`EffectParity`、`RT-20` NT-10 基准及 `bmcp-server` `VerifiedReadAuthority` 读取）并在同 PR 重验通过，方可置为 `coverage_complete: true` 与 `PROVEN`。
 3. **双语对称**：`13-engineering-decisions/rt-evidence-ledger.md` 与 `13-engineering-decisions/rt-evidence-ledger.en.md` 必须在基线 SHA、判定计数、RT-01–RT-20 行项与 Umbrella 映射上保持严格镜像一致。
+## 5. Layer-12 收敛：裁决口径映射与 `I-01`–`I-24` 覆盖对齐（`#3112`）
+
+- **文档收敛基线**：`3f63f546a4313f268290abcd1398d328d57a6cdd`（Rust/RT 实测基线仍严格锚定 `5dd3778303cdde9f59add7840b835cb4f4d0170d`，不虚增任何运行态通过声明）。
+- **受控收敛总索引**：`13-engineering-decisions/layer-12-conformance-and-rt-traceability-convergence.md` 定义四源验收索引、`DOC-TEST-001` 五态（`TO_VALIDATE` / `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS`）与本台账 `UNVERIFIED` / `PARTIAL` / `PROVEN` 的唯一映射，以及 `I-01`–`I-24` 双向追踪矩阵。
+- **01–10 层核心收口优先级**：`RT-08`（重写同义反复伪测试）、`RT-03`/`RT-05`/`RT-06`/`RT-15`/`RT-16`/`RT-17`（`bmcp-server` 生产读接入 `VerifiedReadAuthority`）、`RT-14`（Forget 防回流跨进程崩溃擦除审计）与 `RT-07`（跨分区零代际/共同切面断言）。
