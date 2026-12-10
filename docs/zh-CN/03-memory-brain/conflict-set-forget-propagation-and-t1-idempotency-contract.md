@@ -6,7 +6,7 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: "Under-Review"
-      approver: "Architecture Governance"
+      approver: null
       decision_date: "2026-12-10"
       approved_version: null
       approval_scope:
@@ -22,8 +22,9 @@ document_metadata:
     usage_status: "Active"
     modification_status: "Modified"
   authority:
-    canonical_status: "Non-Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "ConflictSet 唯一状态枚举、TypedSupersedes 遗忘传播与 Forget T1 幂等重入等价性"
+    canonical_scope_id: "memory-brain/conflict-set-forget-propagation-and-t1-idempotency"
     canonical_conflict_status: "None"
     normative_status: "Normative"
   bilingual_counterpart:
@@ -33,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 317ca83c18299abe1b06c48f5d8fd20ddbf3b068
+- Source revision: 53c9deeecda8cfceb2f74403bfc2d6fced9f3e54
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -65,7 +66,7 @@ document_metadata:
 
 冲突结构与替代边携带受保护声明的派生引用，必须遵守与规范记忆记录同等的权威门控与线性化约束：
 
-1. 对 `ConflictSet` 或 `TypedSupersedes` 的每次读取、写入、裁决或投影，在返回或变更状态前必须强制校验活跃的 Domain D `ForgetFence`、Owner I `PermissionEpoch` 与 `RestoreFenced` 门控。
+1. 对 `ConflictSet` 或 `TypedSupersedes` 的每次读取、写入、裁决或投影，在返回或变更状态前必须强制校验活跃的 Owner D `ForgetFence`、Owner I `PermissionEpoch` 与 `RestoreFenced` 门控。
 2. 当 `ForgetFence`、`PermissionEpoch` 或恢复锚点权威缺失、过期或不可验证时，对受影响 `ConflictSet` 与 `TypedSupersedes` 记录的访问必须 fail-closed 阻断。
 3. 持久化层不得经由冲突聚合体或替代边暴露已遗忘成员的载荷、摘要、来源摘录或存在性元数据。
 4. **并发线性化与提交时重校验：** 每次 `ConflictSet` 裁决、状态变更与 `TypedSupersedes` 边变更均必须与权威 `ForgetFence` 安装过程串行化（或采用等价的原子围栏重校验协议），并在提交/可见性边界重新校验当前 `ForgetFence`、`PermissionEpoch` 与 `RestoreFenced` 权威。任何基于围栏前观测计算的在途裁决或变更均必须 fail-closed 拒绝或重试，不得在覆盖该成员的 `ForgetFence` 生效后提交。并发检索与谱系遍历必须观测到原子的 T1 后可见性边界，一旦 `ForgetFence` 生效即不得暴露陈旧冲突投影或已失效边。
@@ -85,7 +86,7 @@ document_metadata:
 
 Forget T1 定义单一完整的逻辑同步失效集合，必须在 T1 提交边界内原子执行：
 
-- （a）对覆盖目标执行遗忘生命周期投影；
+- （a）对覆盖目标执行遗忘生命周期投影；该投影仅建立逻辑不可见与围栏抑制，不得在 T1 阶段将规范 `Memory` 提前置为终态 `Forgotten`——终态转换须在 Owner I 全局完成标准达成后独立执行；
 - （b）同步清除主持久化制品与派生制品，包含 `ConflictSet` 成员/聚合擦除与 `TypedSupersedes` 边失效；
 - （c）同步失效覆盖遗忘目标的派生向量索引与检索索引条目；
 - （d）持久化入队异步下游清理意图。

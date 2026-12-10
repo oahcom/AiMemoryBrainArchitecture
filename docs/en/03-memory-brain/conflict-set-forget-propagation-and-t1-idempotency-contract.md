@@ -6,7 +6,7 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: "Under-Review"
-      approver: "Architecture Governance"
+      approver: null
       decision_date: "2026-12-10"
       approved_version: null
       approval_scope:
@@ -22,8 +22,9 @@ document_metadata:
     usage_status: "Active"
     modification_status: "Modified"
   authority:
-    canonical_status: "Non-Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "ConflictSet SSOT state enum, TypedSupersedes forget propagation, and Forget T1 idempotent re-entry parity"
+    canonical_scope_id: "memory-brain/conflict-set-forget-propagation-and-t1-idempotency"
     canonical_conflict_status: "None"
     normative_status: "Normative"
   bilingual_counterpart:
@@ -33,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 317ca83c18299abe1b06c48f5d8fd20ddbf3b068
+- Source revision: 53c9deeecda8cfceb2f74403bfc2d6fced9f3e54
 
 # ConflictSet/TypedSupersedes Forget Propagation and Forget T1 Idempotent Re-entry Contract
 
@@ -65,7 +66,7 @@ Across `02-domain-model` and `03-memory-brain`, the sole authoritative logical l
 
 Conflict structures and supersession edges carry derived references to protected claims and MUST obey the same authority and linearization gates as canonical memory records:
 
-1. Every read, write, adjudication, or projection over `ConflictSet` or `TypedSupersedes` MUST enforce active Domain D `ForgetFence`, Owner I `PermissionEpoch`, and `RestoreFenced` gates before returning or mutating state.
+1. Every read, write, adjudication, or projection over `ConflictSet` or `TypedSupersedes` MUST enforce active Owner D `ForgetFence`, Owner I `PermissionEpoch`, and `RestoreFenced` gates before returning or mutating state.
 2. When `ForgetFence`, `PermissionEpoch`, or restore-anchor authority is missing, stale, or unverifiable, access to affected `ConflictSet` and `TypedSupersedes` records MUST fail closed.
 3. Persistence layers MUST NOT expose a forgotten member's payload, summary, provenance excerpt, or existence metadata through conflict aggregates or supersession edges.
 4. **Concurrency linearization and commit-time revalidation:** Every `ConflictSet` adjudication, state mutation, and `TypedSupersedes` edge mutation MUST serialize against authoritative `ForgetFence` installation (or execute under an equivalent atomic fence-revalidation protocol) and revalidate current `ForgetFence`, `PermissionEpoch`, and `RestoreFenced` authority at the commit/visibility boundary. Any in-flight adjudication or mutation computed against a pre-fence observation MUST be rejected or retried fail-closed and MUST NOT commit after a covering `ForgetFence` becomes authoritative. Concurrent retrieval and lineage traversal MUST observe an atomic post-T1 visibility boundary and MUST NOT expose stale conflict projections or invalidated edges once a `ForgetFence` is authoritative.
@@ -85,7 +86,7 @@ When any `Claim`/`Memory` referenced by a `ConflictSet` or serving as an endpoin
 
 Forget T1 defines one complete logical synchronous invalidation set that MUST execute atomically within the T1 commit boundary:
 
-- (a) forgotten lifecycle projection for the covered target(s);
+- (a) forgotten lifecycle projection for the covered target(s); this projection establishes logical invisibility and fence suppression only and MUST NOT prematurely drive the canonical `Memory` into the terminal `Forgotten` state during T1 — the terminal transition is executed independently only after the Owner I global completion criteria are met;
 - (b) synchronous purge of primary and derived persistence artifacts, including `ConflictSet` member/aggregate erasure and `TypedSupersedes` edge invalidation;
 - (c) synchronous invalidation of derived vector and search index entries covering the forgotten target(s);
 - (d) durable enqueueing of asynchronous downstream cleanup intent.
