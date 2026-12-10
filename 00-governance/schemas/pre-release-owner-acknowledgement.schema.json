@@ -179,21 +179,7 @@
           }
         },
         "execution_worker": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "principal_id",
-            "session_uuid"
-          ],
-          "properties": {
-            "principal_id": {
-              "type": "string",
-              "minLength": 1
-            },
-            "session_uuid": {
-              "$ref": "#/$defs/Uuid"
-            }
-          }
+          "$ref": "#/$defs/Principal"
         },
         "issued_at": {
           "type": "string",
