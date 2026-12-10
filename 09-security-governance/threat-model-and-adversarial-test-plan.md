@@ -54,8 +54,8 @@ Closes the gap where `crates/memory-authorization` defines `TrustedKey` with onl
 | `public_key_material` | Explicit raw/SPKI public key bytes matching algorithm | Absent or malformed -> `DENY` |
 | `algorithm_allowlist` | Pinned allowlist: `Ed25519` (default), `ECDSA-P256-SHA256`; forbids `none`, MD5, SHA-1, RSA-PKCS1v15-SHA1, downgrade | Unlisted, mismatched, or downgraded -> `DENY` |
 | `not_before` / `not_after` | Explicit UTC validity window (`not_before < not_after`) | Outside window (beyond bounded skew) -> `DENY` |
-| `rotation_grace_window` | Finite overlap for verify-only during rotation; signing MUST use newest `ACTIVE` key | Expired grace or signing with `GRACE` key -> `DENY` |
-| `revocation_status` | `ACTIVE` \| `GRACE` \| `REVOKED` (with `revoked_at`, reason) | `REVOKED` -> immediate `DENY` regardless of `not_after` |
+| `rotation_grace_window` | Finite overlap for verify-only of live credentials during rotation; signing MUST use newest `ACTIVE` key; after grace expires, uncompromised key transitions to `RETIRED` (with `retired_at <= not_after`) | Expired grace (`RETIRED`) for live credentials or signing with `GRACE`/`RETIRED` key -> `DENY` |
+| `revocation_status` | `ACTIVE` \| `GRACE` \| `RETIRED` (normal post-grace retirement, with `retired_at`) \| `REVOKED` (compromise/emergency, with `revoked_at`, reason) | `REVOKED` -> immediate `DENY` regardless of `not_after`; `RETIRED` -> `DENY` for new signing and live credentials (historical audit verify-only per `audit-and-exception-governance.md` §1.1) |
 | Verifier Absence (`UNKNOWN`) | Unwired verifier (e.g., `envelope_auth_validator.py`) MUST return `UNKNOWN` | Mapping `UNKNOWN` to `ALLOW`/`VALID`/`CONFIRMED` is P0 |
 
 ## 4. RFC 8785 JCS UTF-16 Canonicalization Vector (`JCS-UTF16-01`)

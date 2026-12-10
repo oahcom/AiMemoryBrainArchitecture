@@ -54,8 +54,8 @@ document_metadata:
 | `public_key_material` | 与声明算法匹配的显式原始/SPKI 公钥字节 | 缺失或编码非法 -> `DENY` |
 | `algorithm_allowlist` | 固定白名单：`Ed25519`（默认）、`ECDSA-P256-SHA256`；禁用 `none`、MD5、SHA-1、RSA-PKCS1v15-SHA1 与降级 | 非白名单、不匹配或降级 -> `DENY` |
 | `not_before` / `not_after` | 显式 UTC 有效期窗口（`not_before < not_after`） | 超出有效期窗口（超出有界时钟偏差） -> `DENY` |
-| `rotation_grace_window` | 密钥轮换期间仅用于验签的有限重叠窗口；新签名必须（MUST）使用最新 `ACTIVE` 密钥 | 宽限期过期或使用 `GRACE` 密钥签名 -> `DENY` |
-| `revocation_status` | `ACTIVE` \| `GRACE` \| `REVOKED`（附 `revoked_at` 与原因） | `REVOKED` -> 立即 `DENY`（无视 `not_after`） |
+| `rotation_grace_window` | 密钥轮换期间仅用于实时凭据验签的有限重叠窗口；新签名必须（MUST）使用最新 `ACTIVE` 密钥；宽限期结束后未泄露密钥转为 `RETIRED`（附 `retired_at <= not_after`） | 宽限期过期（`RETIRED`）用于实时凭据或使用 `GRACE`/`RETIRED` 密钥签名 -> `DENY` |
+| `revocation_status` | `ACTIVE` \| `GRACE` \| `RETIRED`（正常轮换宽限期后退役，附 `retired_at`） \| `REVOKED`（泄露/紧急吊销，附 `revoked_at` 与原因） | `REVOKED` -> 立即 `DENY`（无视 `not_after`）；`RETIRED` -> 禁止新签名与实时凭据验签（仅限历史审计验签，见 `audit-and-exception-governance.md` §1.1） |
 | 验签器缺失（`UNKNOWN`） | 未接入验签器（如 `envelope_auth_validator.py`）必须（MUST）返回 `UNKNOWN` | 将 `UNKNOWN` 视为 `ALLOW`/`VALID`/`CONFIRMED` 属 P0 缺陷 |
 
 ## 4. RFC 8785 JCS UTF-16 规范化测试向量（`JCS-UTF16-01`）

@@ -42,7 +42,7 @@ document_metadata:
 ### 1.1 台账完整性连续性与独立防回滚检查点
 
 - **哈希链连续性与独立单调 Witness 检查点**：每条记录必须（MUST）绑定 `(sequence_number, previous_record_digest)` 构成连续哈希链（或等价 Merkle 仅追加日志）。周期性签名检查点必须（MUST）以 RFC 8785 JCS 规范化 `checkpoint_payload = {checkpoint_seq, ledger_root_digest, signed_at_utc, signer_key_id, signer_key_version}` 并附加 `checkpoint_signature = Sign(signer_key, JCS(checkpoint_payload))`（使用 `ACTIVE` Phase 1 `TrustedKey`，按 `threat-model-and-adversarial-test-plan.md` §3 校验 `algorithm_allowlist`、`key_version` 与 `revocation_status`），锚定于主可变审计存储之外的独立 Witness（如 WORM/外部见证者）。独立 Witness 必须（MUST）持久化严格单调递增的最高 `checkpoint_seq`，并拒绝任何非单调更新或同序号异根分叉（同一 `checkpoint_seq` 绑定不同 `ledger_root_digest`）。
-- **Fail-Closed 连续性与防回滚校验**：审计校验器必须（MUST）依据 Phase 1 `TrustedKey` 注册表（按 `threat-model-and-adversarial-test-plan.md` §3 校验 `algorithm_allowlist`、`key_version` 与 `revocation_status`）逐条校验每条记录的 `canonical_digest` 与 `record_signature`，并向独立 Witness 查询最新受信任检查点；对序号断层、记录删除、截断、重排、分叉/歧义、无效 `record_signature` 或 `checkpoint_signature`、未知/`REVOKED` 记录或检查点签名者、旧版有效签名检查点重放或根摘要不匹配，均必须（MUST）Fail-Closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`）。
+- **Fail-Closed 连续性与防回滚校验**：审计校验器必须（MUST）依据 Phase 1 `TrustedKey` 注册表（按 `threat-model-and-adversarial-test-plan.md` §3 校验 `algorithm_allowlist`、`key_version` 与 `revocation_status`）逐条校验每条记录的 `canonical_digest` 与 `record_signature`，并向独立 Witness 查询最新受信任检查点，同时严格区分正常轮换退役（`RETIRED`，未泄露）与安全吊销（`REVOKED`）：`RETIRED` 密钥仅对 `recorded_at_utc`/`signed_at_utc` 落于 `[not_before, retired_at]`（`retired_at <= not_after`）且锚定于连续 Witness 校验台账链中的历史记录与检查点保持验签有效，任何超出 `[not_before, retired_at]` 或用于新签名的 `RETIRED` 密钥签名均必须（MUST）拒绝。校验器必须（MUST）对序号断层、记录删除、截断、重排、分叉/歧义、无效 `record_signature` 或 `checkpoint_signature`、未知/`REVOKED` 记录或检查点签名者、超窗 `RETIRED` 签名者、旧版有效签名检查点重放或根摘要不匹配 Fail-Closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`）。
 
 ### 1.2 审计台账写入不可用（Fail-Closed 契约）
 
@@ -64,8 +64,8 @@ document_metadata:
 | 治理控制 | Phase 1 要求（`DECIDED` 边界） | Phase 2 边界（`CANDIDATE`） |
 |---|---|---|
 | 注册与算法固定 | 人工/配置管理 `TrustedKey` 注册表（`key_version`、`public_key_material`、`algorithm_allowlist`） | 自动化 KMS 与外部签发方联邦 |
-| 轮换与宽限窗口 | 新签名使用最新 `ACTIVE` 密钥；旧密钥进入有限 `GRACE`（仅验签）；状态转换写入审计事件 | 多区域零停机自动轮换 |
-| 密钥吊销 | 标记 `REVOKED` 后立即失效（无视 `not_after`）并写入审计台账 | 实时联邦 CRL/OCSP 分发 |
+| 轮换与宽限窗口 | 新签名使用最新 `ACTIVE` 密钥；旧密钥进入有限 `GRACE`（仅实时凭据验签），随后转为 `RETIRED`（`retired_at <= not_after`；仅限 `[not_before, retired_at]` 内历史审计验签，禁止新签名与实时凭据验签）；状态转换写入审计事件 | 多区域零停机自动轮换 |
+| 密钥吊销 | 标记 `REVOKED`（泄露/紧急吊销，附 `revoked_at` 与原因）后立即失效（无视 `not_after`）并写入审计台账 | 实时联邦 CRL/OCSP 分发 |
 | 紧急 Break-Glass | 有界 `expires_at`、双人审批、24 小时内事后审计；不得（MUST NOT）绕过 Forget 抑制或租户隔离 | 自动化 Break-Glass 工作流 |
 
 ## 4. 验收标准（`NOT RUN`）与责任 Owner
@@ -80,6 +80,6 @@ document_metadata:
 | `AUD-EXC-06` | 为 Forget / 吊销 / 拒绝产出审计记录 | 含 RFC 8785 JCS 摘要、`signer_key_id`、`key_version`，且零已遗忘明文/机密 | `NOT RUN` |
 | `AUD-EXC-07` | 保护态 `ALLOW`、特权写入（`TM-01`）或 `PolicyException` 激活期间审计台账不可用 | 在状态提交前以 `AUDIT_UNAVAILABLE` fail-closed 中止；有界重试按不可变 `(event_id, canonical_digest)` 幂等去重 | `NOT RUN` |
 | `AUD-EXC-08` | `DENY` 裁决期间审计台账不可用 | 裁决严格保持 `DENY`（不得（MUST NOT）转为 `ALLOW`），并 fail-closed 上报 `AUDIT_UNAVAILABLE` | `NOT RUN` |
-| `AUD-EXC-09` | 审计台账记录篡改（无效/未知/`REVOKED` 密钥的 `record_signature`）、记录删除、截断、重排、分叉、旧版有效签名检查点重放、无效/未知/`REVOKED` 密钥的 `checkpoint_signature`，或相同 `checkpoint_seq` 冲突根歧义 | 独立 Witness 与校验器检测逐记录 `TrustedKey`/`record_signature` 校验失败、哈希链/序号断裂、最新检查点防重放失败或根摘要不匹配，并 Fail-Closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`） | `NOT RUN` |
+| `AUD-EXC-09` | 正常轮换（`ACTIVE -> GRACE -> RETIRED`）后的历史审计验签对比篡改攻击（无效/未知/`REVOKED` 密钥或超 `retired_at` 的 `RETIRED` 密钥 `record_signature`/`checkpoint_signature`）、记录删除、截断、重排、分叉、旧版有效签名检查点重放或相同 `checkpoint_seq` 冲突根歧义 | 正常轮换 `RETIRED` 密钥在 `[not_before, retired_at]` 内签署且锚定于连续 Witness 校验链的历史记录/检查点通过校验；篡改、`REVOKED`/未知/超窗 `RETIRED` 签名者、哈希链/序号断裂、最新检查点防重放失败或根摘要不匹配均 Fail-Closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION`） | `NOT RUN` |
 
 **责任 Owner**：审计与 `PolicyException` 策略 -> Owner I / Architecture Owner（`PROPOSED` / `Draft`）；审计签名与密钥吊销执行 -> `CRATES/memory-authorization`（`OPEN`，阻塞 `MO-2`）；法律保留/留存审批 -> Legal / Privacy Officer 与 Risk Owner。
