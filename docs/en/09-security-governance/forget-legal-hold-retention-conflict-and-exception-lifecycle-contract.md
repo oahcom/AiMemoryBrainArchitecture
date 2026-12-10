@@ -1,28 +1,51 @@
 ---
-title: Forget & Legal Hold Dual-Track Split-State, Anti-Zombie Drain & Zero-PII Disclosure Contract
-status: Active
-owner: Owner I
-version: 1.0.0
-last_updated: 2026-12-10
-domain: security-governance
-role: normative-standard
-lifecycle:
-  archival:
-    archived_date: null
-    archival_reason: null
-    archival_reference: null
-authority:
-  canonical_status: Non-Canonical
-  canonical_conflict_status: None
-  normative_status: Normative
-bilingual_counterpart:
-  source: 09-security-governance/forget-legal-hold-retention-conflict-and-exception-lifecycle-contract.md
-  en: docs/en/09-security-governance/forget-legal-hold-retention-conflict-and-exception-lifecycle-contract.md
-  zh-CN: docs/zh-CN/09-security-governance/forget-legal-hold-retention-conflict-and-exception-lifecycle-contract.md
+document_metadata:
+  steward: "NOT_ASSIGNED"
+  domain: security-governance
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "09-security-governance/forget-legal-hold-retention-conflict-and-exception-lifecycle-contract.md"
+    en: null
+    zh-CN: "docs/zh-CN/09-security-governance/forget-legal-hold-retention-conflict-and-exception-lifecycle-contract.md"
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/forget-legal-hold-retention-conflict-and-exception-lifecycle-contract.md)
-- Source revision: 05afa730efb7ff8edd1ed6b9efb8f8e9d06f6bb4
+- Source revision: a82ec79e7e06a90ae3dda2b13e0a2e80736e7c54
 
 # Forget & Legal Hold Dual-Track Split-State, Anti-Zombie Drain & Zero-PII Disclosure Contract (SEC15-06)
 
