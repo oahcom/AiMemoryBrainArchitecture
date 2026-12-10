@@ -53,7 +53,7 @@ document_metadata:
 # Storage Physical Consistency Contract — Candidate
 
 - Source: [10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- Source revision: 03ba5c97f667115970d948444d12a7a48b13f718
+- Source revision: f1b1818677e464a2d88b94ba244c71163d3a27c0
 - Status: **Candidate / Normative; Pending Re-approval**
 - Authority note: this remains a Candidate contract pending re-approval. `SQLiteDurabilityProfile-V1` is a Phase 1 design freeze only; this document does not claim runtime implementation conformance, crash/power-loss evidence, or production durability.
 
@@ -604,12 +604,14 @@ After process crash, host restart or coordinator failover, the successor MUST re
 
 ### Phase 1 / Phase 2+ physical profile and assurance promotion
 
-| Dimension | Phase 1 Local-first | Phase 2+ server profile |
+| Dimension | Phase 1 Local-first | Phase 2+ server profile (PostgreSQL candidate boundary) |
 |---|---|---|
-| Persistence topology | One local single-node transactional store, durable commit log, and one serialized writer unit-of-work boundary. | A server-backed or multi-node engine is a candidate only; no engine is selected by this contract. |
-| Atomicity | One short local transaction per declared single-resource write set; persistent intent/lease records and later visibility flip where reconciliation is needed. | Must prove the selected engine's transaction scope, isolation, durability, failover and recovery semantics against the same Owner contracts. |
-| Forbidden assumption | No network/coordinator wait while a local write transaction is open; no cross-resource ACID claim. | No claim that adopting a server-backed engine alone supplies distributed consensus, cross-store atomicity or global authority. |
-| Promotion gate | Phase 1 profile remains the baseline design target; runtime conformance requires separate reproducible evidence. | Requires an explicit architecture decision, Owner D/E/I boundary review as applicable, migration/rollback plan, crash/failover evidence, and independent acceptance before production use. |
+| Persistence topology | One local single-node transactional store, durable commit log, and one serialized writer unit-of-work boundary. | A server-backed or multi-node engine—specifically the Phase 2+ PostgreSQL server profile—is a candidate boundary only; this contract defines candidate promotion gates only and does NOT constitute premature engine selection or approval. |
+| Atomicity | One short local transaction per declared single-resource write set; persistent intent/lease records and later visibility flip where reconciliation is needed. | Must prove the candidate engine's transaction scope, isolation, durability, failover and recovery semantics against the same Owner contracts. |
+| Forbidden assumption | No network/coordinator wait while a local write transaction is open; no cross-resource ACID claim. | No claim that adopting a PostgreSQL or other server-backed engine alone supplies distributed consensus, cross-store atomicity, global authority, or pre-approved engine selection. |
+| Promotion gate | Phase 1 profile remains the baseline design target; runtime conformance requires separate reproducible evidence. | Requires an explicit Owner-ratified architecture decision (ADR) for L4 promotion, Owner D/E/G/I boundary review as applicable, migration/rollback plan, crash/failover and SC-13 restore evidence, and independent acceptance before production use. |
+
+**Phase 2+ PostgreSQL server profile candidate boundary & L4 architecture promotion prerequisites (CF-014):** The Phase 2+ PostgreSQL server profile is explicitly bounded as an architecture candidate only; defining these candidate gates does NOT select, ratify, or approve PostgreSQL (or any other server-backed engine) in advance. Promoting any Phase 2+ PostgreSQL server profile to L4 architecture acceptance requires all of the following prerequisites: (1) an explicit Owner-ratified Architecture Decision Record (ADR) scoping deployment topology, tenant isolation, and non-goals; (2) Owner D, E, G, and I boundary review confirming zero transfer of domain authority or ForgetFence/PermissionEpoch issuance to Storage; (3) reproducible transactional isolation, WAL/commit-log durability, crash/failover, and SC-13 dual-anchor restore conformance evidence against the same Owner contracts; (4) a verified migration and rollback runbook preserving hidden-before-commit visibility; and (5) where L4 Media-Level Irrecoverability is claimed, a verified encryption and irreversible key-destruction design with independent evidence.
 
 Storage Forget assurance remains a separate ladder: L1 Logical Suppression, L2 Index Erasure, L3 Storage Artifact Purge, and L4 Media-Level Irrecoverability. Unencrypted storage artifacts MUST NOT claim L4. L4 requires a verified encryption design and evidence that all relevant keys have been irreversibly destroyed; deleting primary store, durable commit-log, auxiliary artifacts, backups or index files alone is insufficient. A profile or document declaration is not evidence that any assurance level has been achieved.
 

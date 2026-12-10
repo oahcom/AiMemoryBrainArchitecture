@@ -60,7 +60,7 @@ document_metadata:
 - 归属：user-authorized operator (delegated by account owner)；代理登记，非自然人 Owner 签署
 - Canonical 源文件：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
 - 源规范：[10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- 源版本： 03ba5c97f667115970d948444d12a7a48b13f718
+- 源版本： f1b1818677e464a2d88b94ba244c71163d3a27c0
 - English mirror：[EN](../../en/10-storage-consistency/storage-physical-consistency-contract.md)
 
 
@@ -605,12 +605,14 @@ Restore manifest、artifact digest、tenant/namespace、target scope、schema ge
 
 ### Phase 1 / Phase 2+ 物理配置与保证等级晋升
 
-| 维度 | Phase 1 Local-first | Phase 2+ 服务器配置 |
+| 维度 | Phase 1 Local-first | Phase 2+ 服务器配置（PostgreSQL 候选边界） |
 |---|---|---|
-| 持久化拓扑 | 单个本地单节点事务存储、持久化提交日志与单一串行写工作单元边界。 | 服务端或多节点引擎仅为候选；本文档不选择任何引擎。 |
-| 原子性 | 每个声明的单资源写集使用一个短本地事务；需要对账时使用持久 intent/lease 记录及后续 visibility flip。 | 必须针对相同 Owner 契约证明所选引擎的事务范围、隔离性、耐久性、故障转移和恢复语义。 |
-| 禁止假设 | 本地写事务打开期间不得等待网络/协调器；不得声称跨资源 ACID。 | 选择服务端引擎本身不代表具备分布式共识、跨存储原子性或全局权威。 |
-| 晋升门禁 | Phase 1 配置仍是基线设计目标；运行时符合性需要单独的可复现证据。 | 生产使用前必须具备明确架构决策、适用的 Owner D/E/I 边界评审、迁移/回滚计划、崩溃/故障转移证据及独立验收。 |
+| 持久化拓扑 | 单个本地单节点事务存储、持久化提交日志与单一串行写工作单元边界。 | 服务端或多节点引擎（特指 Phase 2+ PostgreSQL server profile）仅为候选边界；本文档仅定义候选晋升门禁，不构成提前选型或批准。 |
+| 原子性 | 每个声明的单资源写集使用一个短本地事务；需要对账时使用持久 intent/lease 记录及后续 visibility flip。 | 必须针对相同 Owner 契约证明候选引擎的事务范围、隔离性、耐久性、故障转移和恢复语义。 |
+| 禁止假设 | 本地写事务打开期间不得等待网络/协调器；不得声称跨资源 ACID。 | 采用 PostgreSQL 或其他服务端引擎本身不代表具备分布式共识、跨存储原子性、全局权威或提前选型批准。 |
+| 晋升门禁 | Phase 1 配置仍是基线设计目标；运行时符合性需要单独的可复现证据。 | 生产使用前必须具备经 Owner 批准的 L4 架构晋升决策（ADR）、适用的 Owner D/E/G/I 边界评审、迁移/回滚计划、崩溃/故障转移与 SC-13 Restore 证据及独立验收。 |
+
+**Phase 2+ PostgreSQL server profile 候选边界与 L4 架构晋升前置条件（CF-014）：** Phase 2+ PostgreSQL server profile 严格限定为架构候选边界；定义上述候选门禁不构成对 PostgreSQL 或任何其他服务端引擎的提前选型、背书或批准。将任一 Phase 2+ PostgreSQL server profile 晋升至 L4 架构验收必须同时满足以下前置条件：（1）由 Owner 正式批准的架构决策记录（ADR），明确部署拓扑、租户隔离与非目标边界；（2）Owner D、E、G、I 边界评审签核，确认不向 Storage 转移领域权威或 ForgetFence/PermissionEpoch 签发权；（3）针对相同 Owner 契约提供可复现的事务隔离性、WAL/提交日志耐久性、崩溃/故障转移与 SC-13 双锚点 Restore 符合性证据；（4）经验证的迁移与回滚手册，保证提交前隐藏（hidden-before-commit）可见性；（5）若宣称达到 L4 介质级不可恢复性（Media-Level Irrecoverability），必须提供经验证的加密与不可逆密钥销毁设计及独立证据。
 
 存储 Forget 保证是独立等级体系：L1 Logical Suppression、L2 Index Erasure、L3 Storage Artifact Purge、L4 Media-Level Irrecoverability。未加密存储制品 MUST NOT 声称达到 L4。L4 要求经过验证的加密设计，并证明所有相关密钥均已不可逆销毁；仅删除主存储、持久化提交日志、辅助制品、备份或索引文件并不足够。配置或文档声明不构成任何保证等级已实现的证据。
 
