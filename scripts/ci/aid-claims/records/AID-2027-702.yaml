@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-702
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3457
+  pull_request_number: 3656
+  source_branch: arch/e06-3457-working-set-cache-partitioning
+  created_at: "2026-12-10T13:28:39Z"
+  expires_at: "2026-12-24T13:28:39Z"
+  nonce: "5f7cc2fa55779918ca15277cad9be811"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-702/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-702
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
