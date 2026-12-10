@@ -23,16 +23,16 @@ document_metadata:
 # 全局遗忘清单完备性、影子消费者隔离与六域跨 Owner 符合性证据契约（SEC17-04）
 
 - 源规范：[规范性原文](../../../09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
-- 源版本：3066a71405f72612db6111918150279a228d51b9
+- 源版本：e3aa2815131537454c1141fe170be4a2783b61ac
 - 对应英文：[Global Forget Inventory Completeness, Shadow Consumer Isolation, and Six-Owner Conformance Evidence Contract](../../en/09-security-governance/global-forget-inventory-completeness-and-cross-owner-evidence-contract.md)
 
-- **范围与非声明**：针对 Issue `#3499`（`SEC17-04`，闭合 `INT-P0-03` 与 `L361–366` 证据缺口，基线 `release/2026-12-10`）的候选纯架构规范（`Draft`）。严格锚定既有不变量 `I-05`、`I-13`、`I-20`、`I-23` 与 `I-24`，不得（MUST NOT）引入新不变量编号（如 `I-25`）。本规范不修改 `crates/**` 或 CI 脚本，亦不宣称已获 Owner 批准或已部署运行期强制实现。
+- **范围与非声明**：针对 Issue `#3499`（`SEC17-04`，闭合 `INT-P0-03` 与六域 `Cross-Module Interface Mapping & Sign-off Matrix` 证据缺口，基线 `release/2026-12-10`）的候选纯架构规范（`Draft`）。严格锚定既有不变量 `I-05`、`I-13`、`I-20`、`I-23` 与 `I-24`，不得（MUST NOT）引入新不变量编号（如 `I-25`）。本规范不修改 `crates/**` 或 CI 脚本，亦不宣称已获 Owner 批准或已部署运行期强制实现。
 - **权威 Owner 边界（严格限定 A–I）**：主责 `Owner I`（Security Governance），联合签名 `Owner A`（System Architecture），协审 `Owner D`（Memory Brain）、`Owner E`（Memory Compiler）、`Owner F`（Memory Runtime）、`Owner G`（Storage/Context）与 `Owner H`（BMCP Protocol）。实现与治理记录不得（MUST NOT）虚构第 10 个 `Storage Owner`；`Storage` 层的持久化与清理证据由 `Owner G` + `Owner D` + `Owner I` 联合归属。
 - **零重叠边界**：不重复 `SR20-01`（`Owner D` 本地 10 态 `ProducerWork` DLQ）或 PR `#3465`（外层 7 域 DSSE 信封）。本契约定义 D/I 封闭世界清单对账、影子消费者准入隔离及填充在 DSSE 信封内的六域符合性证据载荷。
 
 ## 1. 标准对标与审计锚点
 
-- **审计锚点**：闭合 `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` 中的 `CANDIDATE` / `INT-P0-03 OPEN` 及 `L361–366`（`PENDING | REQUIRED`，同时勘误 `L364` `G` 与 `L366` `Storage` 的权威 Owner 归属漂移），并为 `03-memory-brain/forget-fence-operation-and-publication-gate.md`（`L125/L239/L287/L499`）的 `BLOCKED_REGISTRY_INCOMPLETE` 建立确定性集合对账公式。Stage 2 对上述两份既有文件的最小回链留待零冲突后续提交执行。
+- **审计锚点**：闭合 `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` 中的 `CANDIDATE` / `INT-P0-03 OPEN` 及 `Cross-Module Interface Mapping & Sign-off Matrix`（`PENDING | REQUIRED`，同时勘误 `G` 与 `Storage` 行的权威 Owner 归属漂移），并为 `03-memory-brain/forget-fence-operation-and-publication-gate.md`（§3.3 InstallForgetFence、§8 E / Storage / I interface mapping、§10 Decision status and unresolved owners、§7 D / E / Storage OPEN Decision Register）的 `BLOCKED_REGISTRY_INCOMPLETE` 建立确定性集合对账公式。Stage 2 对上述两份既有文件的最小回链留待零冲突后续提交执行。
 - **外部一手标准**：对齐 NIST Privacy Framework 1.1（`ID.IM-P1..P8` 数据生态全量清单、`GV.DE-P4` 可验证审计）、GDPR Art. 17(2) & Art. 19（CJEU C-129/21）与 UK ICO Right to Erasure（向下游接收方传播擦除并留存备份/派生证据）、NIST SP 800-88 Rev. 2（2025 年 9 月密码学擦除与验证）及 SLSA v1.0 Provenance / in-toto Attestation（封闭世界完备性与单调失败封闭解析）。
 
 ## 2. 封闭世界清单注册表（`GlobalProducerAndRecipientInventoryRegistry`）
