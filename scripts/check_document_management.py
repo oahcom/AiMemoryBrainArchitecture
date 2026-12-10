@@ -3217,10 +3217,15 @@ def _has_frontmatter(text: str) -> bool:
     return any(lines[i].strip() in ("---", "...") for i in range(1, len(lines)))
 
 
-def _frontmatter_preamble(text: str) -> list[str] | None:
-    """Return LF-normalized opening delimiter, all frontmatter lines preceding
-    `document_metadata:`, the `document_metadata:` line, and the closing
-    delimiter; or None if no valid single-block frontmatter exists."""
+def _frontmatter_envelope(text: str) -> tuple[list[str], list[str]] | None:
+    """Return LF-normalized `(preamble, postamble)` lines surrounding the
+    top-level `document_metadata:` block inside the YAML frontmatter, or None
+    if no valid single-block top-level `document_metadata:` frontmatter exists.
+
+    Checking both preamble (opening delimiter through `document_metadata:`) and
+    postamble (any top-level sibling keys/lines after `document_metadata:`
+    through the closing delimiter) prevents tampering with frontmatter fields
+    outside `document_metadata:` that `read_metadata()` ignores."""
     lines = _lf(text).split("\n")
     if not lines or lines[0].strip() != "---":
         return None
@@ -3238,7 +3243,17 @@ def _frontmatter_preamble(text: str) -> list[str] | None:
     if len(starts) != 1:
         return None
     start = starts[0]
-    return [lines[0], *block[:start + 1], lines[closing]]
+    base_indent = len(block[start]) - len(block[start].lstrip(" "))
+    if base_indent != 0:
+        return None
+    end = len(block)
+    for j in range(start + 1, len(block)):
+        if block[j].strip() and (len(block[j]) - len(block[j].lstrip(" "))) <= base_indent:
+            end = j
+            break
+    preamble = [lines[0], *block[:start + 1]]
+    postamble = [*block[end:], lines[closing]]
+    return preamble, postamble
 
 
 def _merge_base_regular_file(root: Path, merge_base: str, rel: str) -> bool | None:
@@ -3264,9 +3279,11 @@ def _is_invalid_bilingual_counterpart(
     """Return True only when `meta['bilingual_counterpart']` is a falsifiably
     invalid DM-12 declaration on `rel` at `merge_base`.
 
-    Used by `_is_frontmatter_metadata_repair` so a valid `bilingual_counterpart`
-    block can never be silently stripped while repairing another frontmatter
-    field (such as `archival.archived_reason`).
+    Phase 1 (fail-closed): any DM-01 or DM-02 structural, unknown-key, type, or
+    path-syntax error returns False so structural errors can never authorize
+    deleting a `bilingual_counterpart` block (even if a DM-12 error coexists).
+    Phase 2: only pure, locally falsifiable DM-12 relationship violations
+    return True.
     """
     if "bilingual_counterpart" not in meta:
         return False
@@ -3274,6 +3291,8 @@ def _is_invalid_bilingual_counterpart(
     if node is None:
         return False
     if not isinstance(node, dict):
+        return False
+    if unknown_keys(node, BILINGUAL_KEYS, "bilingual_counterpart"):
         return False
 
     lang_prefix = {
@@ -3285,22 +3304,49 @@ def _is_invalid_bilingual_counterpart(
 
     raw_source = node.get("source")
     absence_reason = node.get("source_absence_reason")
-    paths_to_verify: list[str] = []
+    if absence_reason is not None and not isinstance(absence_reason, str):
+        return False
+    mirrors = node.get("mirrors", [])
+    if not isinstance(mirrors, list):
+        return False
 
+    # Phase 1: parse and validate all path fields up front (fail-closed on DM-01).
+    source_rel: str | None = None
+    if raw_source is not None and raw_source != NO_AUTHORITATIVE_SOURCE:
+        source_rel = rel_path(
+            raw_source, f"{rel}: bilingual_counterpart.source", path_errors
+        )
+        if source_rel is None or path_errors:
+            return False
+
+    parsed_candidates: list[tuple[str, str, str | None]] = []
+    raw_candidates: list[tuple[str, object, str | None]] = [
+        (lang, node.get(lang), expected_prefix)
+        for lang, expected_prefix in lang_prefix.items()
+    ]
+    for index, value in enumerate(mirrors):
+        raw_candidates.append((f"mirrors[{index}]", value, None))
+    for field, value, expected_prefix in raw_candidates:
+        if value is None:
+            continue
+        target_rel = rel_path(
+            value, f"{rel}: bilingual_counterpart.{field}", path_errors
+        )
+        if target_rel is None or path_errors:
+            return False
+        parsed_candidates.append((field, target_rel, expected_prefix))
+
+    # Phase 2: pure locally falsifiable DM-12 relationship checks.
+    paths_to_verify: list[str] = []
     if raw_source == NO_AUTHORITATIVE_SOURCE:
-        if not isinstance(absence_reason, str) or not absence_reason.strip():
+        if absence_reason is None or not absence_reason.strip():
             return True
         if not rel.startswith(mirror_prefixes):
             return True
     else:
         if absence_reason is not None:
             return True
-        if raw_source is not None:
-            source_rel = rel_path(
-                raw_source, f"{rel}: bilingual_counterpart.source", path_errors
-            )
-            if source_rel is None or path_errors:
-                return False
+        if source_rel is not None:
             if source_rel == rel:
                 return True
             if source_rel.startswith(mirror_prefixes):
@@ -3309,26 +3355,8 @@ def _is_invalid_bilingual_counterpart(
                 return True
             paths_to_verify.append(source_rel)
 
-    mirrors = node.get("mirrors", [])
-    if not isinstance(mirrors, list):
-        return False
-
     seen: set[str] = set()
-    candidates: list[tuple[str, object, str | None]] = [
-        (lang, node.get(lang), expected_prefix)
-        for lang, expected_prefix in lang_prefix.items()
-    ]
-    for index, value in enumerate(mirrors):
-        candidates.append((f"mirrors[{index}]", value, None))
-
-    for field, value, expected_prefix in candidates:
-        if value is None:
-            continue
-        target_rel = rel_path(
-            value, f"{rel}: bilingual_counterpart.{field}", path_errors
-        )
-        if target_rel is None or path_errors:
-            return False
+    for _field, target_rel, expected_prefix in parsed_candidates:
         if target_rel == rel:
             return True
         if target_rel in seen:
@@ -3365,9 +3393,9 @@ def _is_frontmatter_metadata_repair(root: Path, merge_base: str, rel: str) -> bo
         return False
     if not _has_frontmatter(base_text) or not _has_frontmatter(head_text):
         return False
-    base_preamble = _frontmatter_preamble(base_text)
-    head_preamble = _frontmatter_preamble(head_text)
-    if base_preamble is None or base_preamble != head_preamble:
+    base_envelope = _frontmatter_envelope(base_text)
+    head_envelope = _frontmatter_envelope(head_text)
+    if base_envelope is None or base_envelope != head_envelope:
         return False
     if _lf(body_text(base_text)) != _lf(body_text(head_text)):
         return False
