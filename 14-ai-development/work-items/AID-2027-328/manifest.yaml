@@ -19,6 +19,7 @@ attribution: >-
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3714
+branch: "arch/issue-2621-v3-appendix-d-authority-convergence"
 base_branch: release/2026-12-10
 
 scope:
