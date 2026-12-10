@@ -46,3 +46,9 @@ evidence:
   record: "14-ai-development/work-items/AID-2027-422/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-422/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-422/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/ci-gates-and-ratchets.en.md"
+    relationship: reference
+  - path: "14-ai-development/ci-gates-and-ratchets.zh-CN.md"
+    relationship: reference
