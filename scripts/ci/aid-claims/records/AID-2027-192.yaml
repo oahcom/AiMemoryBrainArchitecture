@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-192
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3101
+  pull_request_number: null
+  source_branch: docs/p0-3101-permission-epoch-partial-scope-contract
+  created_at: "2026-12-10T08:19:41Z"
+  expires_at: "2026-12-24T08:19:41Z"
+  nonce: "663ddc361868d6832788277f70ff557d"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-192/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-192
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
