@@ -95,7 +95,7 @@ At the suppression linearization point:
 - Every read/write/derivation/dereference/delivery path checks the fence before disclosure or commit.
 - E/F/G/H stop exposing or applying affected content, including in-flight work that has not crossed its irreversible boundary.
 - New dependencies cannot be registered against a sealed target without being included in a reopened/reconciled inventory and barrier.
-- If any mandatory enforcement domain cannot confirm fence visibility, the global status is `SuppressionPending`, not successful suppression.
+- **Seal-first prerequisite for `SuppressionPending`:** I MUST sign and durably establish `InventorySealed` before entering `SuppressionPending`; missing or invalid inventory seal evidence MUST prevent entry into `SuppressionPending` (preserving I's seal-first sequence `Requested → InventorySealed → (SuppressionPending) → SuppressionEstablished` without altering D's independent fence-first order `Requested → FenceEstablished → InventoryOpen`). Once `InventorySealed` is signed, if D's `FenceEstablished` commit or any mandatory enforcement domain's fence-visibility confirmation remains outstanding, the global status stays non-terminal `SuppressionPending`, not successful suppression; `SuppressionEstablished` is entered only when both the signed `InventorySealed` and D's committed fence with all mandatory boundary confirmations are established.
 
 The target can be hidden before all replicas/indexes finish cleanup, but no caller may be told that cleanup or physical erasure is complete.
 

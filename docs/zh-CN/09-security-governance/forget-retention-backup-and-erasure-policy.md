@@ -107,7 +107,7 @@ At the suppression linearization point:
 - Every read/write/derivation/dereference/delivery path checks the fence before disclosure or commit.
 - E/F/G/H stop exposing or applying affected content, including in-flight work that has not crossed its irreversible boundary.
 - New dependencies cannot be registered against a sealed target without being included in a reopened/reconciled inventory and barrier.
-- If any mandatory enforcement domain cannot confirm fence visibility, the global status is `SuppressionPending`, not successful suppression.
+- **进入 `SuppressionPending` 的先封存前置条件（Seal-first prerequisite）：** I 域 MUST 先签署并持久化确立 `InventorySealed`，方可进入 `SuppressionPending`；缺失或无效的清单封存证据 MUST 阻断进入 `SuppressionPending`（维持 I 域 `Requested → InventorySealed → (SuppressionPending) → SuppressionEstablished` 的先封存顺序，同时不改变 D 域独立的先围栏顺序 `Requested → FenceEstablished → InventoryOpen`）。在 `InventorySealed` 签署后，若 D 域 `FenceEstablished` 提交或任一强制执行域的围栏可见性确认尚未就绪，全局状态维持非终态 `SuppressionPending` 而非抑制成功；仅当已签署的 `InventorySealed` 与 D 域已提交围栏及全部强制边界确认均达成后，方可进入 `SuppressionEstablished`。
 
 The target can be hidden before all replicas/indexes finish cleanup, but no caller may be told that cleanup or physical erasure is complete.
 

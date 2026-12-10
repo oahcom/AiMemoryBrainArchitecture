@@ -69,7 +69,7 @@ The structured task prompt for this Work Item is stored verbatim in `14-ai-devel
 
 ## AI-visible output
 
-- Rebased branch `docs/3230-forget-operation-two-layer-orthogonality` cleanly onto `origin/release/2026-12-10` (`02bf5297dc20f1aa3518d8e0979ee76b69497e4e`) with zero conflicts (`behind_by == 0`).
+- Rebased branch `docs/3230-forget-operation-two-layer-orthogonality` cleanly onto `origin/release/2026-12-10` (`88ec0983d2d39b085fe346dda07566c610d26a84`) with zero conflicts (`behind_by == 0`).
 - Atomically claimed `AID-2027-117` via `scripts/ci/claim_work_item.py` (A authority `refs/heads/aid-claims/AID-2027-117` and B projection `origin/work-item-claims`), bound to PR `#3371`.
 - Added only the three `AID-2027-117` evidence files (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), preserving all 9 architecture specification files and leaving `crates/**`, `*.rs`, `Cargo.*`, and `14-ai-development/work-items/INDEX.md` untouched.
 
