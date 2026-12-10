@@ -20,7 +20,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
 # Resolve local modular $defs into an in-memory validation view for this test suite.
-for _defs_path in sorted((ROOT / "schemas").glob("bmcp.recovery-join-defs-*.schema.json")):
+for _defs_path in sorted((ROOT / "schemas").glob("bmcp.recovery-join-1.0.2.defs-*.schema.json")):
     _defs_doc = json.loads(_defs_path.read_text(encoding="utf-8"))
     SCHEMA.setdefault("$defs", {}).update(_defs_doc["$defs"])
 
@@ -30,7 +30,7 @@ def _localize_refs(value):
     if isinstance(value, dict):
         result = {key: _localize_refs(item) for key, item in value.items()}
         ref = result.get("$ref")
-        if isinstance(ref, str) and ref.startswith("./bmcp.recovery-join-defs-"):
+        if isinstance(ref, str) and ref.startswith("./bmcp.recovery-join-1.0.2.defs-"):
             result["$ref"] = "#/$defs/" + ref.split("#/$defs/", 1)[1]
         return result
     return value
@@ -66,6 +66,39 @@ class RecoveryJoinSchemaArtifactTests(unittest.TestCase):
         self.assertIsNotNone(row, "protocol index must use the schema's exact message_type")
         self.assertIn("schemas/bmcp.recovery-join-1.0.2.schema.json", row)
         self.assertIn("tests/conformance/recovery_cutoff/test_recovery_join_schema_artifact.py", row)
+
+    def test_02_modular_refs_and_fence_issuer_fields_are_complete(self):
+        root_schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        sidecars = sorted((ROOT / "schemas").glob("bmcp.recovery-join-1.0.2.defs-*.schema.json"))
+        self.assertEqual(len(sidecars), 4)
+        for sidecar_path in sidecars:
+            sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+            Draft202012Validator.check_schema(sidecar)
+            self.assertTrue(sidecar.get("$defs"))
+            for definition in sidecar["$defs"].values():
+                for ref in self._refs(definition):
+                    target_name, pointer = ref[2:].split("#", 1)
+                    target_path = sidecar_path.parent / target_name
+                    self.assertTrue(target_path.is_file(), ref)
+                    target = json.loads(target_path.read_text(encoding="utf-8"))
+                    definition_name = pointer.removeprefix("/$defs/")
+                    self.assertIn(definition_name, target["$defs"], ref)
+        proof = SCHEMA["$defs"]["forgetFenceCurrentnessProof"]
+        self.assertTrue({"fence_state_version", "issuer_authority_id", "issuer_key_id"}.issubset(set(proof["required"])))
+        self.assertEqual(SCHEMA["$defs"]["counter"]["pattern"], "^(0|[1-9][0-9]*)$")
+
+    @staticmethod
+    def _refs(value):
+        found = []
+        if isinstance(value, dict):
+            if isinstance(value.get("$ref"), str) and value["$ref"].startswith("./"):
+                found.append(value["$ref"])
+            for child in value.values():
+                found.extend(RecoveryJoinSchemaArtifactTests._refs(child))
+        elif isinstance(value, list):
+            for child in value:
+                found.extend(RecoveryJoinSchemaArtifactTests._refs(child))
+        return found
 
     def test_02_valid_full_message_fixture_is_accepted(self):
         instance = json.loads((FIXTURES / "valid_recovery_join_1_0_2.json").read_text(encoding="utf-8"))
