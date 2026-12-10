@@ -51,7 +51,7 @@ document_metadata:
 ## 1. Minimum / Enhanced 剖面与 OTel GenAI / W3C 映射
 
 1. **Minimum 必选核心字段**：`event_id`（UUIDv7/ULID）、`traceparent`（W3C 55 字符）、`emitted_at_utc_ms`、`agent_id`/`agent_version`（`gen_ai.agent.*`）、`session_id`（Scope 内假名化，映射 `gen_ai.conversation.id`）、`scope_ref_digest`（`sha256:<hex>`）、`operation_kind ∈ {INVOKE_AGENT, MODEL_CALL, TOOL_CALL, MEMORY_RETRIEVAL, ACTION_SUBMIT}`、`epistemic_class`；条件必选：`tool_call_id`/`tool_name`、`outcome_status`/`verified_outcome_digest`。
-2. **Enhanced 扩展受限红线**：严禁透传任意未定型 Agent-native 对象；`extensions` 键必须匹配 `^x\.[a-z][a-z0-9_-]{1,23}\.[a-z][a-z0-9_.-]{1,63}$`，值仅限标量或单层同构标量数组，单事件扩展键 `<= 16`、嵌套深度 `<= 1`。
+2. **Enhanced 扩展受限红线**：不得（MUST NOT）透传任意未定型 Agent-native 对象；`extensions` 键必须（MUST）匹配 `^x\.[a-z][a-z0-9_-]{1,23}\.[a-z][a-z0-9_.-]{1,63}$`，值必须（MUST）仅限标量或单层同构标量数组，单事件扩展键 `<= 16`、嵌套深度 `<= 1`。
 
 ## 2. 分级运行限额、保留窗口与 Activation SLO（`I-20`、`I-22`）
 
@@ -61,16 +61,16 @@ document_metadata:
 | `T1_OPERATIONAL` | `OBSERVATION`、`TOOL_CALL`、`MEMORY_RETRIEVAL`、`MODEL_CALL` 摘要 | 按 TraceID 尾采样（错误/慢尾 100%，正常 `10%-100%`） | `4 KiB` / `16 KiB` | `<= 30d` | `P50 <= 500ms`、`P95 <= 2000ms`、`P99 <= 5000ms` |
 | `T2_DIAGNOSTIC` | 高频心跳、`PLAN` 草稿 | 限频或 `1%-10%`（单 Agent `<= 1 event / 5s`） | `2 KiB` / `4 KiB` | `<= 7d` | 背压优先丢弃并计 `dropped_t2_events_total`，严禁阻塞主路径 |
 
-- **批量与属性上限**：单次 OTLP 批次 `<= 2 MiB`（为 4 MiB gRPC 默认上限留 50% 余量）；属性数 `<= 32`（Min）/ `<= 64`（Enh）；超限截断必带 `payload_truncated=true` 与 `original_payload_sha256`。
-- **Forget 联动（`I-20`）**：触发 Forget 后必须在 `<= 24h` 内完成级联清除或等效假名盐值 Crypto-Shredding。
-- **度量诚实性（`I-22`）**：所有 `telemetry_to_activation_slo_ms` 声明必须绑定可复现硬件与负载基线。
+- **批量与属性上限**：单次 OTLP 批次 `<= 2 MiB`（为 4 MiB gRPC 默认上限留 50% 余量）；属性数 `<= 32`（Min）/ `<= 64`（Enh）；超限截断必须（MUST）携带 `payload_truncated=true` 与 `original_payload_sha256`。
+- **Forget 联动（`I-20`）**：触发 Forget 后必须（MUST）在 `<= 24h` 内完成级联清除或等效假名盐值 Crypto-Shredding。
+- **度量诚实性（`I-22`）**：所有 `telemetry_to_activation_slo_ms` 声明必须（MUST）绑定可复现硬件与负载基线。
 
 ## 3. `I-06` 认识论互斥与导出前 `Redaction Gate`
 
 1. **单一互斥枚举**：`epistemic_class ∈ {PLAN, PENDING_ACTION, OBSERVATION, CONFIRMED_OUTCOME}`：
-   - `PENDING_ACTION`：必须带 `submission_ack_id` 与 `action_intent_digest`，**严禁**携带 `verified_outcome_digest` 或 `VERIFIED_SUCCESS/FAILURE`，且不得因 OTel `SpanStatus=OK/UNSET` 隐式升格。
-   - `CONFIRMED_OUTCOME`：必须同时带 `verified_outcome_digest` 与非空 `verification_source`，缺失则强制降级为 `OBSERVATION` 并标注 `epistemic_downgraded_reason=MISSING_VERIFICATION_EVIDENCE`。
-2. **导出前零明文脱敏（`I-12`、`I-13`）**：默认禁止导出原始记忆明文、完整 `gen_ai.input/output.messages`、密钥与 PII；导出前 `Redaction Gate` 强制剔除跨 Scope 原始标识并置位 `redaction_applied=true` 与 `redaction_policy_version`，无法安全替换时 Fail-Closed 丢弃敏感字段。
+   - `PENDING_ACTION`：必须（MUST）携带 `submission_ack_id` 与 `action_intent_digest`，不得（MUST NOT）携带 `verified_outcome_digest` 或 `VERIFIED_SUCCESS/FAILURE`，且绝不得（MUST NEVER）因 OTel `SpanStatus=OK/UNSET` 隐式升格。
+   - `CONFIRMED_OUTCOME`：必须（MUST）同时携带 `verified_outcome_digest` 与非空 `verification_source`，缺失则强制降级为 `OBSERVATION` 并标注 `epistemic_downgraded_reason=MISSING_VERIFICATION_EVIDENCE`。
+2. **导出前零明文脱敏（`I-12`、`I-13`）**：默认禁止导出原始记忆明文、完整 `gen_ai.input/output.messages`、密钥与 PII；导出前 `Redaction Gate` 必须（MUST）剔除跨 Scope 原始标识并置位 `redaction_applied=true` 与 `redaction_policy_version`，无法安全替换时 Fail-Closed 丢弃敏感字段。
 
 ## 4. 可证伪验收门禁（`GATE-INT-TEL-01..06`）
 
