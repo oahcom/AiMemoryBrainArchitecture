@@ -47,6 +47,7 @@ document_metadata:
 # Session Evidence
 
 ## Work item
+- Legacy Session Evidence Parent Umbrella: `#1866` (`LEGACY_UNDECLARED | N/A`; Refs `#3762`)
 
 AID-2027-457 — Stage 1 pure-architecture specification for Issue `#3762` (`CM19-02`) targeting `release/2026-12-10` at base commit `acf223d174a5894b200f029751b61f0e90e15177`.
 
