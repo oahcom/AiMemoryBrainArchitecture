@@ -21,7 +21,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
-      last_verification_note: "The Chinese mirror contains a complete section-by-section semantic translation of the English source."
+      last_verification_note: "The Chinese mirror contains a complete section-by-section semantic translation of the English source; the English source is retained below for parity review."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -49,7 +49,8 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：a308219c6b50afd0bb228882564e844d0dc3595b
+- 源版本：51b15fe7abfa551e467e325177dee5433154e836
+- 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
 - ActorRef / ScopeRef 强类型及引用语义以已合入的 `crates/memory-domain`、`crates/memory-authorization` 实现为权威基准。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
 - **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限与撤销处理均为必需门禁。
@@ -90,7 +91,7 @@ ScopeRef 必须解析为权威、带版本的注册表条目，包含：
 - 每个展开的 Evidence/Provenance 引用；
 - 返回的任何派生聚合或摘要。
 
-Phase 1 必须防止通过图计数、排名影响、错误码或规范响应体结构泄露对象是否存在。F 必须在候选发出前完成过滤；事后过滤不充分。常数时间执行与时序侧信道防护延后至 Phase 2+，不属于 Phase 1 要求。
+调用方不得通过图计数、排名影响、错误详情或时间侧信道推断其无权访问的端点。F 必须在候选发出前完成过滤；事后过滤不充分。
 
 ### 2.2 Scope DAG 祖先 Deny 上限（Phase 1）
 
@@ -327,60 +328,7 @@ ActorRef / ScopeRef 强类型及 Epoch 单调性校验以已合入的 `crates/me
 
 Break-glass 是独立、短期的人类/管理员路径，不得视为隐式超级用户访问或 Fail-closed 要求的豁免。每次授权必须满足七项条件：自记录激活起最长 15 分钟；非空理由码；可验证审批证据；激活、使用、到期和终止记录可审计；明确限制操作、资源、所有权/适用性 Scope 和受众；激活时记录适用 PermissionEpoch 并在每次受保护操作检查其当前有效性；在最长时限或任何更早的凭据、策略、Session 或 Scope 到期时自动失效。
 
-Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不得绕过 Issuer 验证、身份绑定、Epoch 连续性、撤销检查、ForgetFence 检查或任何 Fail-closed 条件。策略权威不可用、高水位不确定或撤销状态无法验证时，必须阻断受保护 Break-glass 操作。Break-glass 不得隐式授予 `delegate`、验证下游委派或延长/恢复已撤销授予方权限；下游委派必须独立满足第 13 节。Break-glass 不得用于常规自动化、计划任务、后台重试、普通 Adapter 操作或周期性服务授权。自动化操作必须使用可独立验证的 Principal、Scope 和授权；过期 Break-glass 记录不得复用为长期权限。 Break-Glass Grant Schema、双审批人签名证明、审批人持续资质校验及校验序由 Issue #3247 独立管理。
-
-<a id="partial-scope-projection-and-anti-leakage"></a>
-#### 15.1 部分 Scope 投影与防侧漏
-
-本小节是 Issue #3123 下部分 Scope 读取与集合投影的唯一规范性权威源。它纳入 Owner 选择的 #1128 Option B（收敛路径 3），并记录 #1191 Option C 的依赖边界。独立 addendum 已被取代；历史追溯说明与负向测试向量由 Issue #3123 记录。
-
-**负向 Fail-closed 验证向量**
-
-| 验证向量 | Phase 1 必须满足的结果 |
-|---|---|
-| 未授权与不存在的 Entity 查询 | 均返回完全相同的 `NOT_FOUND_OR_DENIED` 错误码及规范响应体结构。 |
-| 混合 Scope 集合查询 | 未授权对象的计数、游标或排名泄露均为零。 |
-| 投影上下文无法验证 | 以 `SCOPE_DENIED` Fail-closed；不得扩大至 Tenant 或 Global Scope。 |
-| 严格模式（`allow_partial_projection = false`）存在与不存在隐藏成员的对照 | 判定严格取决于 Owner-I 完整子树 Scope 授权，绝不取决于隐藏成员是否存在；同一调用方若未获完整子树授权，无论隐藏项目是否存在，均收到完全相同的 `SCOPE_DENIED`。 |
-
-**单对象防侧漏。** 调用方按标识查询单个目标对象（Memory、MemoryVersion、Claim、Entity、Relation 或 Provenance 工件）时，边界必须在披露任何目标元数据前应用以下决策表：
-
-| 目标状态 | 调用方授权状态 | 必须返回的错误码 | 规范响应体结构 |
-|---|---|---|---|
-| 目标存在 | 已获授权访问目标及所有披露字段 | `OK` | 已授权负载（完整 Scope 访问时为规范对象；部分 Scope 访问时必须明确标记为非规范投影） |
-| 目标存在 | 未授权、Scope 拒绝、已撤销或被隐藏 | `NOT_FOUND_OR_DENIED` | 规范错误信封；资源元数据、Owner、Scope 与存在性提示均为零 |
-| 目标不存在 | 不适用 | `NOT_FOUND_OR_DENIED` | 与未授权情形逐字节结构相同的规范错误信封 |
-| 目标状态或投影上下文无法验证 | 无法验证或高水位不确定 | `SCOPE_DENIED` | Fail-closed 拒绝；绝不得扩大到 Tenant 或全局 Scope |
-
-Phase 1 中，单对象未授权查询与对象不存在查询必须返回相同错误码及完全相同的规范响应体结构。常数时间执行与时序侧信道防护明确不属于本阶段范围。
-
-**混合权限集合投影。** 对于跨越同时包含已授权与未授权子 Scope 或 Claim 的父 Scope 的集合、搜索、检索、变更馈送或 Context 组装，边界必须在序列化前应用以下规则：
-
-| 查询模式 | 序列化前必须执行的处理 | 元数据、计数、游标与摘要 | 裁决 |
-|---|---|---|---|
-| Phase 1 默认模式（清洗后的部分投影） | 在构造任何聚合引用、摘要、计数或游标前，先计算 Owner I 授权可见的 ClaimRevision 子集；静默排除未授权子 Scope 与隐藏 Claim。 | 清洗 `total_count`、`returned_count`、`has_more`、`next_cursor`、`truncated`、`entity_refs`、`relation_refs`、`source_refs`、`provenance_refs`、摘要及 `content_digest`，使每个字段仅反映授权子集。游标不得编码偏移量、序列 ID 或可揭示隐藏对象的间隙。 | `OK`；只要过滤了任何成员，就必须明确标记为非规范投影。 |
-| 严格模式（`allow_partial_projection = false`） | 要求 Owner-I 策略层证明整个请求父 Scope 策略边界内的完整子树授权覆盖，且该证明独立于当前存储中是否存在隐藏成员；无论当前是否存在未授权子 Scope 或隐藏 Claim，均无法证明完整子树授权时必须无条件 fail-closed。 | 不返回任何部分对象或存在性提示；无论是否存在隐藏成员，均返回相同的 `SCOPE_DENIED`。 | `SCOPE_DENIED`（未证明完整子树授权时）/ `OK`（仅在证明完整 Scope 授权后返回规范完整范围结果） |
-| 上下文不可验证（缺失/有歧义的 `ScopeSet`、高水位不确定或 Claim-to-target 绑定无法证明） | 在序列化前中止。 | 抑制引用或中止查询；无法证明授权绑定即为拒绝。 | `SCOPE_DENIED` |
-
-**Strict mode 下 Owner-I 完整子树证明。** 对于 `allow_partial_projection = false`，Owner I 必须（MUST）仅依据权威 Owner-I Scope DAG 拓扑及策略/撤销元数据判定完整子树覆盖；不得（MUST NOT）读取、探测、枚举或推断隐藏资源成员当前是否存在。证明必须覆盖请求父 Scope 边界本身及 DAG 中从该边界可达的每个后代 Scope 节点；对于多父 DAG，所有适用父路径均必须明确判定为 `Allow`；任一可达节点或路径存在显式 `Deny`、缺失 `Allow`、撤销或未决多父歧义，均必须无条件返回 `SCOPE_DENIED`。每次判定必须将同一可验证快照中的 `scope_registry_revision`、`policy_revision` 与 `PermissionEpoch` 原子绑定；任一版本/Epoch 偏移或快照无法验证，均必须 Fail-closed 返回 `SCOPE_DENIED`。可审计的 Owner-I 策略决策记录必须包含请求父 Scope 边界、布尔值 `full_subtree_coverage_proven`、`scope_registry_revision`、`policy_revision` 和 `permission_epoch`；不得包含任何隐藏子资源标识或存在性计数。
-
-**非规范 MemoryVersion 投影与 #1191 依赖。**
-
-- **Option B（收敛路径 3）：** 当读取者仅获准访问某个 `MemoryVersion` 中 Claim 的真子集时，必须返回明确标记为非规范且按 Scope 隔离的投影，其中包含 `is_canonical: false`、绑定到 `(authorized_scope_set, permission_epoch, visible_claim_revision_refs)` 的独立 `projection_id`，以及严格基于过滤后可见成员及其派生投影重新计算的 `projection_digest`。
-- **规范不可变性：** 规范 `MemoryVersion` 保持不可变。其规范 `memory_version_id`（可能成为规范摘要探针）及完整规范 `content_digest` 不得复制到投影、用作投影的 `projection_digest`，或披露给部分 Scope 读取者。
-- **#1191 Option C 依赖：** `claim_revision_refs` 是权威成员关系；`entity_refs`、`relation_refs`、`source_refs` 和 `provenance_refs` 是确定性派生投影。聚合引用只能从 Owner I 授权可见的 ClaimRevision 子集派生，绝不得从规范数组复制。本条记录依赖关系，不表示 #1191 已实现或关闭。
-- **派生目标独立授权：** ClaimRevision 可见不代表其引用目标自动获准披露。每个输出的 Entity、Relation、Source 或 Provenance 引用必须同时满足：与 Owner I 授权可见 ClaimRevision 的绑定可验证，且目标本身通过 Owner I 独立授权。任一检查失败时，必须抑制该引用，不得泄漏目标身份或元数据。绑定或目标授权无法验证（包括高水位不确定或 Provenance 不可验证）时，必须以 `SCOPE_DENIED` Fail-closed。
-- **选择器不是授权：** 调用方提供的 `ScopeSet` 仅是投影选择器。披露边界必须将其与 Owner I 授权结果求交并验证；它绝不得扩大访问权限。
-
-**Phase 1 领域模型冻结边界。** 本契约不得引入或暗示以下任何内容：
-
-| Phase 1 冻结非目标 | 必须遵守的边界 |
-|---|---|
-| Policy DSL | 不冻结 Policy DSL 或语法；使用固定类型契约与确定性错误码。 |
-| 分布式多域共识 | 不引入分布式共识；Phase 1 保持 Local-first，使用单节点单调递增的 `PermissionEpoch` 与本地控制高水位。 |
-| ID 算法、Wire Format 或物理存储模式 | `OpaqueId`、投影标识和 Nonce 保持算法无关的逻辑契约；不冻结 Wire Encoding 或物理存储模式。 |
-| 物理 Forget 语义 | 逻辑 `ForgetFence` 仍由 Owner D 负责；物理擦除与见证要求仍由 Owner I 既有契约负责。 |
-
+Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不得绕过 Issuer 验证、身份绑定、Epoch 连续性、撤销检查、ForgetFence 检查或任何 Fail-closed 条件。策略权威不可用、高水位不确定或撤销状态无法验证时，必须阻断受保护 Break-glass 操作。Break-glass 不得隐式授予 `delegate`、验证下游委派或延长/恢复已撤销授予方权限；下游委派必须独立满足第 13 节。Break-glass 不得用于常规自动化、计划任务、后台重试、普通 Adapter 操作或周期性服务授权。自动化操作必须使用可独立验证的 Principal、Scope 和授权；过期 Break-glass 记录不得复用为长期权限。
 
 <a id="credential-freshness-key-rollover-anti-replay"></a>
 ## 16. 凭据新鲜度、密钥轮换与防重放
@@ -412,3 +360,318 @@ Phase 1 中，单对象未授权查询与对象不存在查询必须返回相同
 与在途请求竞态的撤销事件，必须在请求自身的提交/披露线性化点重新检查。如果该点尚未越过，则当前 Epoch 拒绝时请求中止；如果已经越过，则不得声称能追溯回滚已披露字节，但必须停止所有后续受保护工作并审计该竞态。
 
 ---
+
+## 英文源正文（逐字保留）
+# Scope and Revocation Policy
+
+- Owner: Session I
+- Status: **DECIDED (Phase 1):** Revocation semantics, monotonic `PermissionEpoch` advancement and propagation, boundary-specific reauthorization matrix, and prohibition of silent reinstatement. External recipient proof and end-to-end enforcement evidence remain **OPEN**; these evidence gaps do not change or downgrade the DECIDED Phase 1 semantics.
+- Related: INT-P0-02, INT-P1-03, INT-X-03, INT-X-04.
+
+## 1. Scope is a domain boundary, not a grant
+
+B defines ScopeRef as a typed domain reference. I defines how Scope participates in authorization. Four independent dimensions must be evaluated:
+
+1. authenticated Principal / ActorRef;
+2. resource ownership Scope;
+3. resource applicability Scope;
+4. action-specific Permission and obligations.
+
+A match in any one dimension does not substitute for the others. No broadening by display name, Agent family, project label, environment name or inferred parent-child relationship is permitted.
+
+## 2. Scope resolution
+
+A ScopeRef resolves to an authoritative, versioned registry entry with:
+- opaque scope ID and registered kind;
+- owner/tenant boundary;
+- optional parent reference and explicit relationship type;
+- status (active, suspended, retired);
+- issuer/source of binding;
+- effective interval and registry version;
+- classification and applicable policy profile.
+
+The security binding tuple is tenant/user/project/Agent/Agent-instance/task/session/environment. Each operation class declares its required subset. The tuple is carried as authenticated, resolved context, not trusted from request text.
+
+### 2.1 Ownership and applicability
+
+Ownership Scope is singular for ordinary protected assets unless B explicitly defines a composite owner. Applicability Scope may be zero or more typed contexts. Applicability narrows semantic use; it does not make content readable. A share grant can authorize a recipient to access a resource without changing its owner.
+
+Cross-scope relation traversal requires independent authorization of:
+- the edge/relation;
+- each endpoint object;
+- every expanded evidence/provenance reference;
+- any derived aggregate or summary returned.
+
+A caller cannot infer an inaccessible endpoint from a graph count, ranking effect, error detail or timing side channel. F must filter before candidate emission; post-filtering is insufficient.
+
+### 2.2 Scope DAG Ancestor Deny Ceiling (Phase 1)
+
+Consistent with the structural DAG boundary and no-implicit-inheritance rule in `02-domain-model/scope-and-permission-model.md` (§17.1–§17.2), structural parent-child edges never implicitly cascade an ancestor `Allow` downward; ungranted operations fail closed with `SCOPE_DENIED`.
+
+**Explicit Ancestor Deny Ceiling:** Any explicit `Deny` on any ancestor Scope along any valid ancestor path in the Scope DAG — including multi-parent DAG diamonds — unconditionally takes precedence over any explicit `Allow` on a descendant or sibling Scope and MUST reject the operation fail-closed with `SCOPE_DENIED`.
+
+| Case ID | Scenario | Ancestor / DAG Input | Expected Outcome | Required Error Code |
+|---|---|---|---|---|
+| `DAG-TT-07` | Ancestor `Deny` ceiling over descendant explicit `Allow` (single-path and multi-parent DAG) | `Environment(Deny) -> Project(Allow) -> Task(Allow)` (and multi-parent DAGs where any valid ancestor path carries an explicit `Deny` while another ancestor or descendant carries an explicit `Allow`) | `REJECTED` | `SCOPE_DENIED` |
+
+## 3. Reauthorization matrix
+
+| Stage | Reauthorization required | Revocation effect |
+|---|---|---|
+| Ingress | Producer, `event.ingest`, source scope, retention class | Reject new ingress; queued work rechecked |
+| Compile start / each dereference | Actor, source/content, purpose, current scope | Cancel or quarantine work; no new derivation |
+| Derivative creation/publication | Current permission + Forget fence at commit/publication | Reject stale job output; register dependencies before visibility |
+| Canonical commit / lifecycle | Actor, action, owner scope, expected version, current epoch/fence | Commit rejected if stale at linearization point |
+| Retrieval candidate generation | Scope + action before candidate/count/fusion | Candidate never emitted to caller |
+| Retrieval finalization | Recheck every candidate and evidence reference | Drop or fail-closed if revocation raced |
+| Cache read/write | Principal, scopes, environment, permission epoch, Forget epoch and version | Cache invalidated/bypassed; no stale protected hit |
+| Evidence/Provenance dereference | Independent resource-level authorization | Deny even if parent Memory is visible |
+| Context plan/edit/reconcile | Entry's exact MemoryVersion, scope, permission, lifecycle, Forget | Tombstone/block invalid entries |
+| Context snapshot/delta delivery | Recipient, session/environment, target version, current epochs | Cancel/quarantine pending delivery |
+| Adapter apply / reconnect | Fresh policy/fence, capability epoch and snapshot version | Must clear/quarantine stale managed region before use |
+| Final inference request | Reauthorize exact managed region immediately before submission | Block request or omit/quarantine Memory region; never silently submit stale content |
+| Export / backup / restore | Destination and retention/Forget policy | Deny copy or restore under suppression fence |
+
+## 4. Revocation semantics
+
+Revocation is an authoritative policy event with a monotonically increasing PermissionEpoch. It can revoke:
+- Principal credentials and ProducerIdentity;
+- delegation grants and descendants;
+- resource/action grants;
+- external recipient permissions;
+- Adapter capability registration;
+- session/task/environment bindings.
+
+Revocation has two effects:
+
+- **Admission stop:** new operations under the revoked authority are denied.
+- **In-flight invalidation:** work not yet past its defined commit/disclosure linearization point must revalidate and abort if the new epoch denies it.
+
+No system can retract bytes already disclosed to a recipient. For already-disclosed copies, I starts the applicable external recipient/Forget workflow and records what can and cannot be confirmed.
+
+### 4.1 Epoch propagation
+
+Each policy domain publishes an ordered epoch/invalidation stream. Consumers store the highest contiguous applied epoch. A gap, missing event, unknown epoch, offline state or failed subscriber is not equivalent to current state. The consumer must:
+1. stop protected reads/writes/delivery requiring the affected `(policy_domain, issuer)` pair (multi-domain operations MUST stop if any required domain is uncertain; operations confined to independently healthy domains MAY continue);
+2. synchronously obtain authoritative current policy/epoch and affected fence state;
+3. invalidate local decision/cache/lease state bound to the affected `(policy_domain, issuer)` pair;
+4. resume only after successful reconciliation.
+
+**Bounded resynchronization.** Any transition into an uncertain epoch state (including a stream gap, missing event, unknown epoch, offline state, disconnection, or failed subscriber) starts one monotonic resynchronization deadline of **5 seconds** for the affected `(policy_domain, issuer)` pair. The consumer MAY make at most **3** authoritative resynchronization attempts within that single deadline, with exponential backoff capped at **1 second**; subsequent uncertain-state transitions, reconnects, and retries MUST NOT reset or extend the deadline. Each successful response MUST authenticate the same issuer and policy domain and prove a complete, contiguous event view through the returned authoritative high-water mark, including current policy and affected fence state. A response that is stale, incomplete, mismatched or unavailable does not restore freshness. No protected operation requiring that domain may execute while its resynchronization is pending. The deadline is a hard upper bound, not a target for unbounded retries.
+
+**Domain-isolated degradation and recovery.** Resynchronization state, retry budget, degradation and recovery MUST be keyed independently by `(policy_domain, issuer)`. Expiry of one domain's deadline MUST NOT open a global circuit breaker, invalidate healthy domains, or block operations whose required policy domains remain fresh. An operation that requires multiple domains MUST be rejected if any one of its required domains is degraded; unrelated operations confined to healthy domains MAY continue. A degraded domain returns to healthy only after its own authoritative response confirms a fresh epoch and a complete contiguous event view through the authoritative high-water mark, with the affected fence state reconciled. Recovery MUST NOT be inferred from another domain's epoch, reconnect signal, cache TTL or global health flag.
+
+A stale cache entry cannot be used just because its TTL has not expired. TTL is a maximum lifetime, not revocation proof.
+### 4.2 Leases
+
+A decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
+
+### 4.3 Reinstatement after revocation
+
+**DECIDED (Phase 1):**
+
+1. Silent reinstatement is prohibited. Once revocation takes effect, permissions or data availability MUST NOT be restored by rewriting the status of an existing object, reusing an old identifier, changing `revoked` or `closed` back to `active`, clearing revocation timestamps, or replaying an old decision, lease, or cache entry.
+
+2. Reinstatement has only one valid form: append a new Revision, Claim, or grant carrying new provenance and a new epoch. The new provenance MUST identify a new actor, timestamp, reason, approval evidence, and policy version. The old object MUST remain immutable as a historical fact; its status semantics may only point to its successor.
+
+3. History MUST be strictly append-only. Historical records MUST NOT be rewritten. Every successor created through reinstatement MUST be distinguishable from its revoked predecessor, and the audit record MUST allow both the historical revocation and the newly appended successor to be observed simultaneously.
+
+4. A new authorization grant after revocation is not reinstatement of the old authorization. The new grant MUST be an independent object with its own identifier, independent epoch, and independent validity period.
+
+5. If the validity of the reinstatement provenance cannot be established, the operation MUST result in DENY.
+
+## 5. Boundary-specific rules
+
+### E — Ingress and compile
+Payload `producer_id`, `actor_ref`, tenant, project and environment fields are claims only. E compares them with authenticated transport context. Source dereference, extraction, entity matching, consolidation, replay, DLQ and retry all reauthorize. A durable Accepted receipt is not a standing permission.
+
+### D — Canonical store and lifecycle
+D checks the current policy decision and Forget fence in the transaction's final commit path. A check performed before a long-running validation phase is insufficient. If policy or fence advances between check and commit, the commit aborts or restarts against current state.
+
+### F — Retrieval and caches
+F must scope-filter before lexical, ANN, structured, temporal, graph, evidence or provenance candidates can influence output. Canonical status and Forget fences override stale projections. Cache namespaces include principal, scope, environment, permission epoch, canonical version/watermark and Forget fence. Query-result counts and ranking features are also disclosure.
+
+### G/H/C — Context, delivery and inference
+G reauthorizes at Context mutation and reconciliation; H revalidates before Adapter application; C defines the protected final-request boundary. A stale/offline Adapter remains Pending/Unknown and must not reapply an old snapshot. Full Applied is not asserted unless H can observe the exact final request and current epochs. Applied does not prove model attention or behavioral compliance.
+
+## 6. Failure and degraded mode
+
+Fail closed for:
+- identity/issuer/credential ambiguity;
+- missing required Scope binding;
+- policy service unavailable for protected access;
+- unknown/stale PermissionEpoch or unresolved stream gap;
+- PermissionEpoch resynchronization deadline expired, authority unavailable, or authoritative state remained stale/incomplete;
+- missing or stale ForgetFence;
+- unverified delegation or external recipient;
+- Evidence/Provenance target not independently authorized;
+- Adapter offline when protected Memory would be applied;
+- backup restore unable to consult Forget ledger.
+
+A degraded mode must name the data class, permitted action, maximum staleness, expiry, owner and approval. “Best effort” is not a policy.
+
+### 6.1 Audit-Sink I/O Failure Handling Contract & Negative Fail-Closed Vectors
+
+Runtime audit-sink I/O failure handling for scoped authorization decisions is governed by a static, fail-closed rule with zero policy-language dependency:
+
+1. **`VALIDATED` Path Audit Rule:** Before entering `VALIDATED` or allowing any downstream protected operation, scope-filtered execution, or side effect to begin, the authorization boundary MUST durably complete the pre-execution authorization decision audit write. If that audit write fails, the request MUST transition to `REJECTED` and fail closed with `AUDIT_UNAVAILABLE` (zero silent allow, zero downstream execution).
+2. **`REJECTED` Path Audit Rule:** Deterministic rejection (`SCOPE_DENIED`, `SCOPE_INVALID`, or `SCOPE_CYCLE_DETECTED`) occurs strictly BEFORE audit write. If the subsequent audit write fails, the boundary MUST preserve and return the original rejection error code (never masked by an audit error) and MUST increment the mandatory `scope_audit_write_failure_total` alert/metric (never silently swallowed).
+
+After an authorized (`VALIDATED`) protected operation executes, the authorization boundary MUST durably write a separate post-execution outcome audit record that records the operation outcome. If this post-execution audit write fails after the protected operation has executed, the runtime MUST NOT retroactively convert the completed outcome into `AUDIT_UNAVAILABLE` or trigger a duplicate retry of the protected operation; it MUST preserve the operation outcome, MUST increment `scope_audit_write_failure_total`, and MUST durably enqueue the pending outcome audit record for subsequent reconciliation.
+
+| Vector ID | Fault / Negative Input | Expected Boundary Outcome | Required Error Code & Observable Effect |
+|---|---|---|---|
+| `SP-NEG-04` | Request passes scope and permission checks (`VALIDATED` path) but mandatory audit sink returns I/O error | `REJECTED` | `AUDIT_UNAVAILABLE`; fail-closed, zero silent allow, zero downstream execution. |
+| `SP-NEG-05` | Request fails with `SCOPE_DENIED` (`REJECTED` path) and subsequent audit sink returns I/O error | `REJECTED` | Preserves original `SCOPE_DENIED` code (not masked) AND increments mandatory `scope_audit_write_failure_total` alert/metric. |
+
+### 6.2 PermissionEpoch resynchronization failure and domain isolation
+
+If the §4.1 resynchronization deadline expires, the authority is unavailable, or the returned epoch/event view remains stale, incomplete, non-contiguous or issuer/domain-mismatched, the consumer MUST reject every protected operation requiring that policy domain before execution with the deterministic error code `PERMISSION_EPOCH_RESYNC_FAILED`. The rejection MUST NOT be converted to ALLOW, treated as a cache miss, deferred into an unbounded wait, or retried after the deadline. The rejection remains scoped to the affected `(policy_domain, issuer)`; independent healthy domains MUST remain usable as specified in §4.1.
+
+The boundary MUST emit an observable structured resynchronization-failure event/metric `permission_epoch_resync_failure_total`, recording the affected policy domain and issuer, failure cause (`timeout`, `authority_unavailable`, `stale_or_incomplete`, or `issuer_domain_mismatch`), elapsed time and observed/authoritative high-water marks when available. The event MUST NOT include protected payload content. The denial decision MUST follow §6.1's pre-execution audit ordering and error-preservation rules: an audit-sink failure MUST NOT mask `PERMISSION_EPOCH_RESYNC_FAILED`; the applicable audit-write failure metric MUST still be incremented. No protected side effect may begin before the required pre-execution audit write succeeds.
+
+Recovery is permitted only for the failed domain after its own authoritative fresh epoch, issuer/domain binding, contiguous high-water mark and affected fence state have been verified and local decisions, caches and leases bound to the prior epoch have been invalidated. Recovery in one domain MUST NOT clear or satisfy another domain's degraded state.
+
+| Vector ID | Fault / Negative Input | Expected Boundary Outcome | Required Error Code & Observable Effect |
+|---|---|---|---|
+| `SP-NEG-06` | A required policy-domain stream disconnects and three resynchronization attempts fail to establish a contiguous authoritative view before the 5-second deadline | `REJECTED` before protected execution | `PERMISSION_EPOCH_RESYNC_FAILED`; no protected side effect; emit `permission_epoch_resync_failure_total` with `timeout` cause; no unbounded wait or fail-open. |
+| `SP-NEG-07` | Domain A's resynchronization deadline expires while independent Domain B retains a fresh authoritative contiguous view | Reject only operations requiring Domain A; Domain B operations continue | `PERMISSION_EPOCH_RESYNC_FAILED` for Domain A; no global circuit-breaker transition or false-positive degradation of Domain B. |
+| `SP-NEG-08` | Domain A reconnects but its view is stale/incomplete, or Domain B is fresh while A remains stale; later A's own authoritative view becomes fresh and contiguous | Keep A rejected until A is verified; then recover A only | No recovery from reconnect or B's epoch; clear A's degradation only after A's authoritative epoch/high-water mark and fence are verified and A-bound cache/lease state is invalidated. |
+
+## 7. Adversarial cases
+
+- Forged tenant/user/Agent/environment field in payload.
+- Principal A reuses Principal B's idempotency key or cached response.
+- Revocation races with commit, evidence dereference, cache hit or final inference submission.
+- Parent Memory readable but attached Evidence restricted.
+- Graph edge visible but endpoint outside caller's Scope.
+- Stale adapter reconnects with older ContextVersion and permission epoch.
+- ANN global top-k leaks cross-scope candidate counts before filtering.
+- Permission event stream has a missing epoch or consumer is partitioned.
+
+## 8. Open dependencies
+
+- B must approve typed ScopeRef/ActorRef and explicit scope hierarchy semantics.
+- H must bind authenticated transport principal, audience, producer and capability epoch; no I wire fields are prescribed here.
+- C must expose the final inference boundary and distinguish managed-region inclusion from model behavior.
+- D/E/F/G must map local reauthorization to their transaction, worker, query, cache and delivery linearization points.
+- A must register common typed epochs/cursors without conflating PermissionEpoch, ForgetFence, canonical commit sequence, index watermark, ContextVersion or Adapter capability epoch.
+
+---
+
+## Phase 3 targeted remediation — permission epoch, revocation and boundary obligations
+
+**Status: DECIDED — Phase 1 scope、revocation、Epoch 与 authorization semantics.**
+
+ActorRef / ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。授权判定必须使用当前有效 Epoch；撤销状态及重新授权规则不得被本地缓存、过期授权或旧 Epoch 绕过。
+
+端到端 enforcement conformance 为 **TO_VALIDATE**，不因语义冻结而宣称实现验证通过。外部身份联邦、自动密钥轮换编排、跨域信任及高扇出传播细节为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
+
+### 7. PermissionEpoch contract
+
+PermissionEpoch is an opaque typed generation issued by I's policy authority for a named policy domain. Its domain identifier, issuer, generation, policy version, effective time and revocation-stream position are part of its verification context. The generation is monotonic only within that exact domain and issuer. No cross-domain arithmetic or ordering is valid.
+
+A policy-domain change affecting a Principal, delegation, grant, ProducerIdentity, AdapterIdentity, scope membership or protected resource increments the affected epoch(s) according to the authority's published fan-out map. A consumer may rely on an epoch only when it has a contiguous, authenticated view through the required point or has synchronously revalidated with the authority. Unknown partition mapping, gap, issuer mismatch, stale cache or offline revocation state fails closed.
+
+PermissionEpoch expiry is not a permission grant. A decision expires at the earliest of decision expiry, credential expiry, delegation expiry, session expiry, policy validity end or resource/Scope binding expiry. At expiry the consumer must reauthorize; it cannot extend the prior ALLOW locally.
+
+### 8. Forget concurrency
+
+Permission revocation and Forget are distinct concurrent workflows:
+- revocation denies future actions under the revoked authority and invalidates in-flight operations not past their declared commit/disclosure point;
+- Forget suppression remains governed by D's ForgetFence and I's global completion policy;
+- revoking the requester does not roll back a committed fence or convert pending targets to complete;
+- if the requester loses authority before the Forget authorization/fence commit, the operation must stop or be reauthorized by a currently authorized Principal;
+- cleanup after requester revocation may continue only under a registered service Principal with a scoped, auditable delegation/policy grant;
+- evidence binds both the applicable PermissionEpoch and D ForgetFence reference separately.
+
+### 9. Boundary reauthorization requirements
+
+| Boundary | Required identity/policy evidence | Fail-closed behavior |
+|---|---|---|
+| Ingress / producer registration | authenticated Principal, Issuer, ProducerIdentity, ActorRef claim match, ScopeRef and current PermissionEpoch | reject acceptance/registration |
+| Compiler execution / replay | producer + actor binding, source ScopeRef, purpose, delegation, current PermissionEpoch and D fence | cancel/quarantine work; no dereference/publication |
+| Canonical commit | actor/principal, action/resource, ownership ScopeRef, current permission decision and D fence at commit | abort/retry against current policy |
+| Runtime candidate/finalization | caller identity, requested ScopeRef, current epoch and target authorization | filter before emission; fail closed if final recheck unavailable |
+| Cache / Working Set | principal, scope, environment, PermissionEpoch, ForgetFence and version namespace | bypass/invalidate; never serve stale protected hit |
+| Context reconciliation/delivery | recipient Principal/AdapterIdentity, Context target, ScopeRef, PermissionEpoch and D fence | pending/unknown; no stale apply |
+| Adapter reconnect/final inference | authenticated AdapterIdentity, capability epoch, current PermissionEpoch, D fence and G target | quarantine managed region until reconciled |
+| External recipient/export | authenticated recipient identity, audience, purpose, ScopeRef, current epoch and retention policy | stop new export; revoke credentials and issue withdrawal |
+| Backup/restore | storage workload Principal, restore target scope, current permission and persistent Forget ledger | restore to quarantine; no serving before reconciliation |
+
+### 10. Revocation state and recovery
+
+**Status: DECIDED.** Revocation states are `Active | RevocationPending | Revoked | Expired | Unknown`. Only Active with a current, verified, monotonically valid Epoch may authorize. RevocationPending/Unknown blocks protected actions. Recovery requires authenticated resynchronization, current policy decision, invalidation of old decision/cache/lease state and audit record. A late invalidation cannot be ignored because a local cache is still within TTL.
+
+ActorRef / ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。
+
+**Reinstatement（撤销后恢复）— DECIDED:** Phase 1 禁止静默恢复；恢复必须以新 provenance 追加新 Revision / Claim（append-only），不得复活、重新激活或覆盖旧 Revision / Claim。恢复不得沿用旧实体的 provenance 作为新授权依据。
+
+### 11. Revocation handle and linearization
+
+A revocation handle MUST bind exactly one target type and target identifier, issuer, policy domain, PermissionEpoch and authoritative revocation event sequence number. The target pair MUST resolve to the revoked Principal, ProducerIdentity, delegation, grant, resource/action permission, external recipient permission, Adapter capability registration or session/task/environment binding; the issuer MUST identify the authoritative event issuer, the domain and epoch the affected authorization generation, and the sequence number that event in that issuer's ordered domain stream.
+
+Revocation becomes effective at the instant the authoritative event stream durably appends the event advancing the affected PermissionEpoch. This append is its effective linearization point; event creation, notification, subscriber receipt and TTL expiry are not. A consumer MUST treat the handle as applied only when its high-water mark for that exact policy domain+issuer is at least the handle epoch AND every event through that mark, including the identified sequence, is authenticated, complete and continuously applied without a gap. A numerically larger epoch from another issuer or domain MUST NOT satisfy this condition.
+
+Every in-flight protected operation MUST carry authorization context identifying its own commit/disclosure linearization point and MUST recheck current policy decision, affected PermissionEpoch, revocation state and required ForgetFence immediately before that point. If it has not crossed that point and the new epoch denies it, it MUST abort without commit or disclosure. If it has crossed that point, the system MUST NOT claim retroactive withdrawal of committed mutations or disclosed bytes; it MUST stop subsequent work and disclosure, prevent further use of the revoked authority and record the race, handle, epoch and operation outcome.
+
+### 12. Epoch high-water mark and mandatory recheck points
+
+Each consumer MUST maintain a separate maximum continuously applied PermissionEpoch high-water mark keyed by exact policy domain+issuer. It represents the greatest epoch for which every preceding required event is authenticated, complete and applied in order, NOT the greatest epoch merely observed or received. The consumer MUST recheck its applicable high-water mark and continuity at all eight points: admission before accepting or starting protected work; canonical commit immediately before commit linearization; disclosure/final inference immediately before protected content, evidence, provenance or managed Memory crosses its disclosure/final-request point; cache read/write before reading cached ALLOW or protected results and before publishing/updating protected entries; lease reuse before any protected reuse; Adapter apply/reconnect before applying a managed region and before resuming after reconnect; export before each protected export/delivery disclosure; backup/restore before restored content enters serving state or becomes accessible.
+
+A missing or incomplete event, sequence gap, issuer mismatch, unknown domain mapping or offline revocation state MUST put the affected domain+issuer high-water mark into `uncertain`. `uncertain` MUST block every protected operation regardless of cached decision, lease or credential age. While uncertain, consumers MUST stop protected reads, writes, commits, disclosure, export, delivery, cache reuse and Adapter application; obtain authoritative stream and policy state, authenticate and reconcile missing events, invalidate affected decisions/caches/leases and establish a continuous high-water mark before resuming. Timeout or an assumption that no revocation occurred MUST NOT clear uncertainty. Synchronous revalidation counts only when the authoritative issuer establishes the current decision and applicable epoch for the exact domain; inability to establish issuer identity or event completeness MUST fail closed. PermissionEpoch, ForgetFence and Adapter capability epoch MUST remain separate typed namespaces and MUST NOT be combined into a scalar, compared across namespaces or substituted for one another.
+
+### 13. Delegation revocation and chain validation
+
+Delegation MUST be deny-by-default and explicitly granted. A delegate MUST NOT exceed the intersection of the grantor's current authority, delegated actions, scopes, audience, purpose and time, and MUST NOT acquire ownership or data subject rights. Revoking a grantor's underlying authority MUST invalidate every directly or indirectly dependent delegation and descendant at the same affected PermissionEpoch. This cascade MUST occur through that epoch change, NOT through individually issued, received or applied descendant revocations; it is one epoch-wide invalidation. Further delegation MUST be denied unless `delegate` is explicitly granted. Delegation depth MUST have a finite configured maximum and cycles MUST be rejected.
+
+Before every protected operation relying on delegation, the complete chain MUST establish all eight conditions for every entry: valid signature and authenticated issuer; correct audience; matching purpose; validity time covering the authorization point; current grantor authority and applicable PermissionEpoch; current revocation state of the entry and all ancestors; compliance with delegated actions and Scope restrictions; and compliance with maximum depth and absence of cycles. Unknown issuer, invalid signature, issuer mismatch, wrong audience, purpose mismatch, expired/not-yet-valid entry, revoked entry, unavailable chain, uncertain epoch or unverifiable ancestor MUST block the operation. A previous ALLOW MUST NOT establish chain validity. Every dependent descendant MUST be denied at the resulting epoch even if its individual expiry has not passed and no individual revocation event was received.
+
+### 14. Decision cache and lease validity
+
+**Phase 1 Stateless Authorization Gate (DECIDED):** Phase 1 MUST NOT enable cross-request authorization decision caching or decision leases, regardless of revocation binding; every protected request MUST be evaluated statelessly against the authoritative current policy, `PermissionEpoch`, and `ForgetFence` state. Implicit caching, silent fallback, or silent degradation to cached decisions is prohibited. Cross-request authorization decision caching and decision leases are deferred to Phase 2; when introduced in Phase 2, they MUST satisfy all twelve-dimension binding, invalidation, and epoch-continuity invariants below.
+
+Every protected decision cache key MUST contain all twelve binding dimensions: authenticated Principal, authenticated ActorRef, action, resource identifier and class, ownership ScopeRef, applicability ScopeRef or complete applicable ScopeRef set, audience, purpose, environment, policy version, PermissionEpoch and ForgetFence version. Entries MUST NOT be shared across differing values; missing, ambiguous or unverified dimensions MUST prevent a protected hit.
+
+A cached decision or lease MUST become invalid at the earliest of these eight events: decision expiry, credential expiry, delegation expiry, session expiry, policy validity end, ownership/applicability Scope binding invalidation, advancement of the applicable PermissionEpoch, or receipt of an applicable revocation event. The same rule MUST govern lease reuse; a lease MUST NOT extend its decision or survive invalidation of a bound dimension. PermissionEpoch advancement MUST invalidate decisions and leases bound to the prior affected epoch; receipt of an applicable revocation MUST immediately invalidate matching decisions, leases and protected cache entries without waiting for TTL or periodic refresh.
+
+Cache reads MUST establish that the bound PermissionEpoch remains current and its high-water mark continuous; cache writes MUST establish the same before publication. Failure MUST cause bypass/invalidation and denial or synchronous reauthorization. TTL is only an upper lifetime bound, NOT proof of active authorization, absence of revocation or application of the current epoch. An unexpired TTL MUST NOT preserve a stale hit, compensate for uncertainty, extend an ALLOW or justify lease reuse.
+
+### 15. Capability propagation and Break-glass boundary
+
+Revocation MUST propagate through three independent paths: (1) Adapter capability registration revocation MUST advance H's applicable capability epoch and immediately quarantine the affected managed region; H MUST NOT apply/reapply snapshots under that capability, and reuse requires authenticated AdapterIdentity, current capability epoch, current PermissionEpoch, current ForgetFence and region reconciliation; an old capability epoch MUST NOT be accepted because a snapshot or lease remains available. (2) Authorization grant, revoke or policy change MUST advance the affected PermissionEpoch under its policy domain+issuer, invalidate decisions and leases bound to the prior epoch, and require reauthorization at each protected commit/disclosure point. (3) Cache entries MUST bind PermissionEpoch and ForgetFence version; an applicable revocation event or bound epoch advancement MUST immediately invalidate affected entries, and a protected hit MUST NOT continue because TTL remains. Capability epoch, PermissionEpoch and ForgetFence MUST remain independent; verification or advancement of one MUST NOT establish another's validity.
+
+Break-glass is a separate, short-lived human/admin path and MUST NOT be treated as implicit superuser access or exemption from fail-closed requirements. Each authorization MUST satisfy all seven conditions: maximum duration of 15 minutes from recorded activation; a non-empty reason code; verifiable approval evidence; auditable activation, use, expiry and termination records; explicit restrictions on actions, resources, ownership/applicability scopes and audience; recording of the applicable PermissionEpoch at activation and checking its current validity at every protected operation; and automatic expiry at the maximum duration or any earlier bound credential, policy, session or scope expiry.
+
+Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
+
+
+<a id="credential-freshness-key-rollover-anti-replay"></a>
+## 16. Credential freshness, key rollover and anti-replay
+
+Every cryptographically authenticated protected request MUST be evaluated against a bounded evidence window and a single-use replay identity. The verification context MUST bind the issuer, authenticated Principal, credential ID, registered key ID/version, supported algorithm/version, audience, action/resource/Scope, signed time, not-before/expiry bounds and a nonce or unique request ID. Payload identity fields remain claims and cannot supply any of these bindings.
+
+The canonical payload encoding, protected-header structure, signature envelope and exact signing-input byte construction are normative requirements defined by [the Principal/Actor authorization contract](principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope). This section consumes that contract and MUST NOT define an alternative serialization or signature format.
+
+- **Freshness:** Owner I MUST define a finite maximum evidence age and permitted clock-skew bound for each credential class. A request passes only when its signed time is not beyond the allowed future skew, its credential is currently within not-before/expiry bounds, and its evidence age does not exceed the configured maximum. Missing bounds, stale/expired evidence, invalid timestamps or time beyond the future-skew bound MUST be denied. Trusted time or freshness-policy unavailability MUST fail closed. No universal numeric window is implied by this policy.
+- **Key/algorithm version:** The verifier MUST accept only a registered key version and an explicitly supported algorithm version. Any overlap during rotation MUST have a registered start and end boundary. A retired key MAY be accepted only within that bounded overlap, only while not revoked, and only for credentials whose own validity window remains current. Unknown key versions, unsupported/deprecated algorithms, downgrade attempts and old-key credentials after the overlap end MUST be denied. Revocation takes precedence over overlap.
+- **Revocation:** The verifier MUST establish current issuer/domain revocation state and its continuous PermissionEpoch/event high-water mark. A revoked credential/key, stale snapshot, missing event, sequence gap or unavailable revocation authority MUST deny the request regardless of credential signature validity, local TTL or prior ALLOW.
+- **Anti-replay:** The nonce/request ID MUST be unique within its issuer/principal/audience/action binding and validity interval. First use MUST be atomically recorded before the protected action crosses its commit/disclosure point. Duplicate or expired values MUST be denied. Replay-state read/write failure or uncertain state MUST deny; it MUST NOT be treated as a cache miss or fresh request.
+- **Service failure and recovery:** Verification timeout, service unavailability, malformed response or indeterminate result MUST deny protected operations across all boundaries. After recovery, a boundary MUST authenticate the verifier, reconcile authoritative trust and revocation state through a continuous high-water mark, invalidate stale decisions/leases/caches and reauthorize before resuming. It MUST NOT replay an earlier ALLOW or require manual deletion of stale state.
+
+The contract freezes verification behavior and bounded old-key acceptance only. Automated key rotation, KMS scheduling/orchestration and transparent credential migration remain Phase 2 candidates.
+
+
+<a id="mandatory-adversarial-rejection-cases-a10-2"></a>
+### 17. Mandatory adversarial rejection cases (A10-2)
+
+| Attack/request condition | Required verdict | Governing check |
+|---|---|---|
+| Signature is valid but the Principal has no grant for the requested action/resource/Scope | DENY | Identity-to-Authorization Binding |
+| Credential or signing key is revoked | DENY | Current authoritative RevocationState / PermissionEpoch |
+| Signed evidence is stale, expired or outside the permitted future clock skew | DENY | Evidence Freshness Window |
+| A previously accepted nonce/request ID is replayed | DENY | Atomic Anti-Replay state |
+| Signature uses an unsupported or deprecated algorithm | DENY | Registered Key/Algorithm Version policy |
+| Credential uses a retired key after the registered overlap/grace boundary | DENY | Bounded legacy-key handling |
+
+A revocation event that races an in-flight request MUST be checked again at the request's own commit/disclosure linearization point. If that point has not passed, the request aborts when the current epoch denies it; if it has passed, no retroactive rollback of disclosed bytes is claimed, but all subsequent protected work is stopped and the race is audited.
