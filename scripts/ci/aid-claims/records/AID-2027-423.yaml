@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-423
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 3726
+  pull_request_number: null
+  source_branch: docs/issue-3726-pg7-03-equiv-validator
+  created_at: "2026-12-10T10:40:23Z"
+  expires_at: "2026-12-24T10:40:23Z"
+  nonce: "78b1de3a49bfcac513227c454393955a"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-423/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-423
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
