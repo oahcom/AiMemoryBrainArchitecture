@@ -22,8 +22,7 @@ document_metadata:
 # 上下文增量留存、快照哈希与断层回退契约（CM18-05）
 
 - 源规范：[`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- 源版本：09673cd27895dbabf4123e6af98306580a4e0fa8
-
+- 源版本： 835ae6ffeaf56be37fb989e9aaccd36a0de4ab50
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3660`（`CM18-05`、`DF-03`、`MG-OPEN-04`，Owner G）。
 - **Stage 1 范围**：定义上下文增量留存窗口、断层触发全量快照回退、规范快照哈希毕业标准（`aimba-ctx-snap-sha256-jcs-v1`）以及持久化应用审计台账的独立规范契约。
@@ -119,23 +118,61 @@ document_metadata:
     "applied_ledger_record_schema"
   ],
   "properties": {
-    "contract_version": { "const": "1.0.0" },
-    "algorithm_id": { "const": "aimba-ctx-snap-sha256-jcs-v1" },
-    "canonicalization_profile": { "const": "RFC7493-I-JSON+RFC8785-JCS" },
-    "hash_algorithm": { "const": "SHA-256" },
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "algorithm_id": {
+      "const": "aimba-ctx-snap-sha256-jcs-v1"
+    },
+    "canonicalization_profile": {
+      "const": "RFC7493-I-JSON+RFC8785-JCS"
+    },
+    "hash_algorithm": {
+      "const": "SHA-256"
+    },
     "snapshot_included_fields": {
-      "const": ["schema_version", "tenant_scope_id", "context_scope_id", "context_version", "forget_fence_epoch", "compiled_segments", "active_tombstone_refs", "policy_binding_digest"]
+      "const": [
+        "schema_version",
+        "tenant_scope_id",
+        "context_scope_id",
+        "context_version",
+        "forget_fence_epoch",
+        "compiled_segments",
+        "active_tombstone_refs",
+        "policy_binding_digest"
+      ]
     },
     "snapshot_excluded_fields": {
-      "const": ["generated_at_utc", "transport_trace_id", "request_correlation_id", "producer_node_id", "transport_encoding_hint", "local_cache_ttl_seconds"]
+      "const": [
+        "generated_at_utc",
+        "transport_trace_id",
+        "request_correlation_id",
+        "producer_node_id",
+        "transport_encoding_hint",
+        "local_cache_ttl_seconds"
+      ]
     },
     "canonical_rejections": {
-      "const": ["NaN", "Inf", "-0.0", "LONE_UTF16_SURROGATE", "UNSAFE_INTEGER_AS_NUMBER"]
+      "const": [
+        "NaN",
+        "Inf",
+        "-0.0",
+        "LONE_UTF16_SURROGATE",
+        "UNSAFE_INTEGER_AS_NUMBER"
+      ]
     },
-    "retention_policy": { "$ref": "#/$defs/retentionPolicy" },
-    "snapshot_projection_schema": { "$ref": "#/$defs/snapshotProjection" },
-    "graduation_policy": { "$ref": "#/$defs/graduationPolicy" },
-    "applied_ledger_record_schema": { "$ref": "#/$defs/appliedLedgerRecord" }
+    "retention_policy": {
+      "$ref": "#/$defs/retentionPolicy"
+    },
+    "snapshot_projection_schema": {
+      "$ref": "#/$defs/snapshotProjection"
+    },
+    "graduation_policy": {
+      "$ref": "#/$defs/graduationPolicy"
+    },
+    "applied_ledger_record_schema": {
+      "$ref": "#/$defs/appliedLedgerRecord"
+    }
   },
   "$defs": {
     "sha256": {
@@ -145,11 +182,24 @@ document_metadata:
     "forgetFenceEpoch": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["fence_scope_key", "generation", "target_set_digest"],
+      "required": [
+        "fence_scope_key",
+        "generation",
+        "target_set_digest"
+      ],
       "properties": {
-        "fence_scope_key": { "type": "string", "minLength": 1 },
-        "generation": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-        "target_set_digest": { "$ref": "#/$defs/sha256" }
+        "fence_scope_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "target_set_digest": {
+          "$ref": "#/$defs/sha256"
+        }
       }
     },
     "retentionPolicy": {
@@ -170,18 +220,50 @@ document_metadata:
         "calibration_status"
       ],
       "properties": {
-        "min_retained_delta_count": { "const": 64 },
-        "max_retained_delta_count": { "const": 1024 },
-        "min_retention_horizon_seconds": { "const": 900 },
-        "max_retention_horizon_seconds": { "const": 86400 },
-        "max_delta_chain_len_for_catchup": { "const": 128 },
-        "max_cumulative_delta_to_snapshot_bytes_ratio": { "const": 0.75 },
-        "max_fallback_retry_budget": { "const": 3 },
-        "bookmark_emit_interval_seconds": { "const": 60 },
-        "min_audit_retention_days": { "const": 30 },
-        "strict_contiguous_version_check": { "const": true },
-        "silent_applied_advance_on_gap": { "const": false },
-        "calibration_status": { "const": "TO_VALIDATE" }
+        "min_retained_delta_count": {
+          "const": 64,
+          "maximum": 9007199254740991
+        },
+        "max_retained_delta_count": {
+          "const": 1024,
+          "maximum": 9007199254740991
+        },
+        "min_retention_horizon_seconds": {
+          "const": 900,
+          "maximum": 9007199254740991
+        },
+        "max_retention_horizon_seconds": {
+          "const": 86400,
+          "maximum": 9007199254740991
+        },
+        "max_delta_chain_len_for_catchup": {
+          "const": 128,
+          "maximum": 9007199254740991
+        },
+        "max_cumulative_delta_to_snapshot_bytes_ratio": {
+          "const": 0.75
+        },
+        "max_fallback_retry_budget": {
+          "const": 3,
+          "maximum": 9007199254740991
+        },
+        "bookmark_emit_interval_seconds": {
+          "const": 60,
+          "maximum": 9007199254740991
+        },
+        "min_audit_retention_days": {
+          "const": 30,
+          "maximum": 9007199254740991
+        },
+        "strict_contiguous_version_check": {
+          "const": true
+        },
+        "silent_applied_advance_on_gap": {
+          "const": false
+        },
+        "calibration_status": {
+          "const": "TO_VALIDATE"
+        }
       }
     },
     "snapshotProjection": {
@@ -198,18 +280,45 @@ document_metadata:
         "policy_binding_digest"
       ],
       "properties": {
-        "schema_version": { "type": "integer", "minimum": 1 },
-        "tenant_scope_id": { "type": "string", "minLength": 1 },
-        "context_scope_id": { "type": "string", "minLength": 1 },
-        "context_version": { "type": "integer", "minimum": 0 },
-        "forget_fence_epoch": { "$ref": "#/$defs/forgetFenceEpoch" },
-        "compiled_segments": { "type": "array", "items": { "type": "object" } },
+        "schema_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "tenant_scope_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "context_scope_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "context_version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "forget_fence_epoch": {
+          "$ref": "#/$defs/forgetFenceEpoch"
+        },
+        "compiled_segments": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Every nested JSON value is recursively subject to RFC 7493 I-JSON validation before schema validation or canonicalization; reject unsafe integers, negative zero, non-finite numbers, and lone surrogates at any depth."
+        },
         "active_tombstone_refs": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
-        "policy_binding_digest": { "$ref": "#/$defs/sha256" }
+        "policy_binding_digest": {
+          "$ref": "#/$defs/sha256"
+        }
       }
     },
     "graduationPolicy": {
@@ -228,39 +337,114 @@ document_metadata:
         "graduated"
       ],
       "properties": {
-        "schema_frozen": { "type": "boolean" },
-        "golden_vector_count": { "type": "integer", "minimum": 0 },
-        "independent_runtime_count": { "type": "integer", "minimum": 0 },
-        "cross_runtime_byte_identical": { "type": "boolean" },
-        "fence_epoch_increment_changes_hash": { "type": "boolean" },
-        "excluded_fields_do_not_change_hash": { "type": "boolean" },
+        "schema_frozen": {
+          "type": "boolean"
+        },
+        "golden_vector_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "independent_runtime_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cross_runtime_byte_identical": {
+          "type": "boolean"
+        },
+        "fence_epoch_increment_changes_hash": {
+          "type": "boolean"
+        },
+        "excluded_fields_do_not_change_hash": {
+          "type": "boolean"
+        },
         "owner_signoffs": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["A", "B", "C", "D", "E", "F", "G", "H", "I"] }
+          "items": {
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G",
+              "H",
+              "I"
+            ]
+          }
         },
-        "schema_digest": { "$ref": "#/$defs/sha256" },
-        "vector_set_digest": { "$ref": "#/$defs/sha256" },
-        "graduated": { "type": "boolean" }
+        "schema_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "vector_set_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "graduated": {
+          "type": "boolean"
+        }
       },
       "allOf": [
         {
-          "if": { "properties": { "graduated": { "const": true } }, "required": ["graduated"] },
+          "if": {
+            "properties": {
+              "graduated": {
+                "const": true
+              }
+            },
+            "required": [
+              "graduated"
+            ]
+          },
           "then": {
             "properties": {
-              "schema_frozen": { "const": true },
-              "golden_vector_count": { "minimum": 24 },
-              "independent_runtime_count": { "minimum": 2 },
-              "cross_runtime_byte_identical": { "const": true },
-              "fence_epoch_increment_changes_hash": { "const": true },
-              "excluded_fields_do_not_change_hash": { "const": true },
+              "schema_frozen": {
+                "const": true
+              },
+              "golden_vector_count": {
+                "minimum": 24
+              },
+              "independent_runtime_count": {
+                "minimum": 2
+              },
+              "cross_runtime_byte_identical": {
+                "const": true
+              },
+              "fence_epoch_increment_changes_hash": {
+                "const": true
+              },
+              "excluded_fields_do_not_change_hash": {
+                "const": true
+              },
               "owner_signoffs": {
                 "allOf": [
-                  { "contains": { "const": "G" } },
-                  { "contains": { "const": "B" } },
-                  { "contains": { "const": "D" } },
-                  { "contains": { "const": "H" } },
-                  { "contains": { "const": "I" } }
+                  {
+                    "contains": {
+                      "const": "G"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "B"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "D"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "H"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "I"
+                    }
+                  }
                 ]
               }
             }
@@ -283,26 +467,119 @@ document_metadata:
         "applied_snapshot_hash",
         "forget_fence_epoch",
         "prev_record_digest",
-        "record_digest"
+        "record_digest",
+        "delivery_id",
+        "delivery_attempt_id",
+        "agent_context_session_id",
+        "inference_request_id",
+        "final_request_boundary_id",
+        "adapter_ack_id",
+        "adapter_ack_digest",
+        "apply_coverage",
+        "permission_capability_epoch",
+        "forget_fence_cursor",
+        "protected_zone_integrity_ref"
       ],
       "properties": {
-        "ledger_seq": { "type": "integer", "minimum": 1 },
-        "record_id": { "type": "string", "minLength": 1 },
-        "tenant_scope_id": { "type": "string", "minLength": 1 },
-        "context_scope_id": { "type": "string", "minLength": 1 },
-        "adapter_instance_id": { "type": "string", "minLength": 1 },
-        "previous_applied_version": { "type": "integer", "minimum": 0 },
-        "applied_version": { "type": "integer", "minimum": 1 },
-        "apply_mode": { "enum": ["DELTA_CHAIN", "FULL_SNAPSHOT_FALLBACK", "BOOKMARK_ADVANCE"] },
-        "applied_snapshot_hash": { "$ref": "#/$defs/sha256" },
-        "forget_fence_epoch": { "$ref": "#/$defs/forgetFenceEpoch" },
-        "prev_record_digest": {
-          "oneOf": [
-            { "$ref": "#/$defs/sha256" },
-            { "type": "null" }
+        "ledger_seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "record_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tenant_scope_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "context_scope_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adapter_instance_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "previous_applied_version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "applied_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "apply_mode": {
+          "enum": [
+            "DELTA_CHAIN",
+            "FULL_SNAPSHOT_FALLBACK",
+            "BOOKMARK_ADVANCE"
           ]
         },
-        "record_digest": { "$ref": "#/$defs/sha256" }
+        "applied_snapshot_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "forget_fence_epoch": {
+          "$ref": "#/$defs/forgetFenceEpoch"
+        },
+        "prev_record_digest": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "record_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "delivery_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "delivery_attempt_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_context_session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inference_request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "final_request_boundary_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adapter_ack_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protected_zone_integrity_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adapter_ack_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "apply_coverage": {
+          "const": "FULL"
+        },
+        "permission_capability_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "forget_fence_cursor": {
+          "$ref": "#/$defs/forgetFenceEpoch"
+        }
       }
     }
   }
