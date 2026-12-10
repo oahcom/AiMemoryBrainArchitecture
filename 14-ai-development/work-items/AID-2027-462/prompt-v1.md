@@ -1,0 +1,1 @@
+Author Stage 1 standalone Pure-Arch contract for Issue #3741 (Wave SR24-05, Owner G): 10-storage-consistency/storage-corruption-detection-quarantine-and-shadow-rebuild-contract.md with synchronized docs/en/ and docs/zh-CN/ mirrors, 1:1:1 RFC 2119 parity, [TO_VALIDATE] tags, and AID-2027-462 bundle. Zero modifications to crates/**, scripts/**, 00-governance/**, or INDEX.md.
