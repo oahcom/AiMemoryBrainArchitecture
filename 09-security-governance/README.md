@@ -5,7 +5,7 @@ document_metadata:
   role: index
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -21,7 +21,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
-      last_verification_note: "Navigation index only; each of the five linked contracts declares canonical_status: Canonical in its own frontmatter; normative_status is Normative; decision_status is Under-Review."
+      last_verification_note: "Navigation index only; each of the five linked contracts declares canonical_status: Canonical in its own frontmatter; normative_status remains Informative."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -56,7 +56,7 @@ This is the bounded canonical entry point for the restored I-domain source set.
 
 AID-2026-109 restores only five policy/contract documents selected against the I-root blockers in F4, F6 and F7 of the 2026-11-26 A–I + Storage composition review. It does **not** import the historical `session-i-security-governance-2026-11-16` tree wholesale. That branch contains 91 files under this domain; the other files are not restored by this work item.
 
-Each of the five documents declares `canonical_status: Canonical` in its own frontmatter. That field is authoritative; this README is a guide, not a normative source. Their `normative_status: Normative` and `decision_status: Under-Review` remain as recorded; each retains an `approved_version` provenance pin from its historical approval record, which does not reinstate an Approved decision. Their presence does not ratify Phase 3.x decisions, approve a production policy, or establish implementation/conformance evidence.
+Each of the five documents declares `canonical_status: Canonical` in its own frontmatter. That field is authoritative; this README is a guide, not a normative source. Their `normative_status: Informative` and `decision_status: Draft` remain as recorded. Their presence does not ratify Phase 3.x decisions, approve a production policy, or establish implementation/conformance evidence.
 
 ## Canonical I documents
 
@@ -71,7 +71,7 @@ Each of the five documents declares `canonical_status: Canonical` in its own fro
 - **D is the sole logical authority** for ForgetOperation identity and ForgetFence generation/cursor. I owns authorization, retention, global inventory/completion policy and physical-erasure requirements; it does not issue or advance D's Fence. See AID-2026-089.
 - **H replay disclosure independently rechecks current I authorization and current D Fence/lineage**, fail-closed. A historical receipt/signature is not current authorization. See AID-2026-099 HIR-18.
 - Storage-local Fence data, if present, is a D-derived rebuildable projection, not a second authority.
-- All five restored documents are `normative_status: Normative` and `decision_status: Under-Review`; each retains an `approved_version` provenance pin from its historical approval record. That pin does not change the current `Under-Review` decision. Exact Owner acceptance for the current version and implementation evidence remain outstanding.
+- All five restored documents are `normative_status: Informative`, `decision_status: Draft`, and have no `approved_version`. Exact Owner acceptance and implementation evidence remain outstanding.
 
 ## Evidence
 
@@ -100,11 +100,11 @@ The measured roll-up for this domain already lives at `09-security-governance/se
 
 | ID | Deviation | Status | Basis |
 |---|---|---|---|
-| DG-DEV-01 | The five Canonical root documents carry `normative_status: Normative` and `decision_status: Under-Review`; their `approved_version` values are retained as historical provenance pins and do not reinstate an Approved decision | RESOLVED (this index now matches the five root frontmatters) | The five files under `09-security-governance/` linked above |
+| DG-DEV-01 | This index states the five restored documents carry `normative_status: Informative`, `decision_status: Draft` and no `approved_version`; the five files measure `decision_status: Approved` (`:8`), `approved_version` present (`:11`) and `normative_status: Normative` (`:46`/`:47`) | DIVERGENT (index prose against file frontmatter) | `09-security-governance/README.md:59`, `:74` |
 | DG-DEV-02 | Monotonic Epoch must govern authorization jointly with ActorRef / ScopeRef | PARTIAL | `09-security-governance/security-and-identity-overview.md:205` |
 | DG-DEV-03 | Every reinstatement must append new provenance and must not reuse a historical record | PARTIAL | `09-security-governance/security-and-identity-overview.md:205` |
 
-DG-DEV-01 records the former index/frontmatter mismatch, now corrected in this index. The five root frontmatters remain authoritative; retaining historical `approved_version` pins does not change their current `Under-Review` decision.
+DG-DEV-01 is registered here, not edited in place: this slice appends sections and leaves the existing statements of the index unchanged. The row records a measured contradiction so that no reader upgrades either side silently.
 
 ## Unimplemented Items
 

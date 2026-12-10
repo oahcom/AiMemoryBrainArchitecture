@@ -14,7 +14,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "The previous Approved metadata stamp has no matching approval-record entry. This document is maintained as a non-canonical informative mirror and is not asserted to be approved; root primary retired to Under-Review under #3039."
+      last_verification_note: "The previous Approved metadata stamp has no matching approval-record entry. This document is maintained as a non-canonical informative mirror and is not asserted to be approved."
     usage_status: Active
     modification_status: Modified
     supersession:

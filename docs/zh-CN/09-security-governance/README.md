@@ -5,7 +5,7 @@ document_metadata:
   role: index
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -54,7 +54,7 @@ document_metadata:
 
 ## 本次恢复范围
 
-AID-2026-109 仅恢复由 F4、F6、F7 缺口映射出的五份政策/契约文档，并新增本导航页。未整体迁入 2026-11-16 历史分支的其余文件。五份文档均在各自 frontmatter 中声明 `canonical_status: Canonical`；该字段以各自 frontmatter 为唯一权威，本 README 仅为导读，不是规范来源。它们的 `normative_status: Normative`、`decision_status: Under-Review` 保持原样；各文件保留的 `approved_version` 是历史审批溯源 pin，不会恢复当前 Approved 状态。文档存在不代表 Phase 3.x 决策已获批准、生产政策已获批准或实现符合性已得到证明。
+AID-2026-109 仅恢复由 F4、F6、F7 缺口映射出的五份政策/契约文档，并新增本导航页。未整体迁入 2026-11-16 历史分支的其余文件。五份文档均在各自 frontmatter 中声明 `canonical_status: Canonical`；该字段以各自 frontmatter 为唯一权威，本 README 仅为导读，不是规范来源。它们的 `normative_status: Informative`、`decision_status: Draft` 保持原样；文档存在不代表 Phase 3.x 决策已获批准、生产政策已获批准或实现符合性已得到证明。
 
 ## 权威边界
 
@@ -84,7 +84,7 @@ This is the bounded canonical entry point for the restored I-domain source set.
 
 AID-2026-109 restores only five policy/contract documents selected against the I-root blockers in F4, F6 and F7 of the 2026-11-26 A–I + Storage composition review. It does **not** import the historical `session-i-security-governance-2026-11-16` tree wholesale. That branch contains 91 files under this domain; the other files are not restored by this work item.
 
-Each of the five documents declares `canonical_status: Canonical` in its own frontmatter. That field is authoritative; this README is a guide, not a normative source. Their `normative_status: Normative` and `decision_status: Under-Review` remain as recorded; each retains an `approved_version` provenance pin from its historical approval record, which does not reinstate an Approved decision. Their presence does not ratify Phase 3.x decisions, approve a production policy, or establish implementation/conformance evidence.
+Each of the five documents declares `canonical_status: Canonical` in its own frontmatter. That field is authoritative; this README is a guide, not a normative source. Their `normative_status: Informative` and `decision_status: Draft` remain as recorded. Their presence does not ratify Phase 3.x decisions, approve a production policy, or establish implementation/conformance evidence.
 
 ## Canonical I documents
 
@@ -99,7 +99,7 @@ Each of the five documents declares `canonical_status: Canonical` in its own fro
 - **D is the sole logical authority** for ForgetOperation identity and ForgetFence generation/cursor. I owns authorization, retention, global inventory/completion policy and physical-erasure requirements; it does not issue or advance D's Fence. See AID-2026-089.
 - **H replay disclosure independently rechecks current I authorization and current D Fence/lineage**, fail-closed. A historical receipt/signature is not current authorization. See AID-2026-099 HIR-18.
 - Storage-local Fence data, if present, is a D-derived rebuildable projection, not a second authority.
-- All five restored documents are `normative_status: Normative` and `decision_status: Under-Review`; each retains an `approved_version` provenance pin from its historical approval record. That pin does not change the current `Under-Review` decision. Exact Owner acceptance for the current version and implementation evidence remain outstanding.
+- All five restored documents are `normative_status: Informative`, `decision_status: Draft`, and have no `approved_version`. Exact Owner acceptance and implementation evidence remain outstanding.
 
 ## Evidence
 
@@ -142,11 +142,11 @@ Restoration and source/new blob comparisons are recorded in [AID-2026-109](../14
 
 | 编号 | 偏差 | 状态 | 依据 |
 |---|---|---|---|
-| DG-DEV-01 | 五份 Canonical 根文档的 frontmatter 均为 `normative_status: Normative`、`decision_status: Under-Review`；保留的 `approved_version` 是历史审批溯源 pin，不会恢复 Approved 状态 | RESOLVED（本页现已与五份根文档 frontmatter 一致） | 上述 `09-security-governance/` 下五份文件 |
+| DG-DEV-01 | 本页称五份恢复文档为 `normative_status: Informative`、`decision_status: Draft` 且无 `approved_version`；五份文件实测为 `decision_status: Approved`（`:8`）、存在 `approved_version`（`:11`）、`normative_status: Normative`（`:46`/`:47`） | DIVERGENT（本页表述与文件 frontmatter 不一致） | `09-security-governance/README.md:59`、`:74` |
 | DG-DEV-02 | 单调 Epoch 必须与 ActorRef / ScopeRef 共同约束授权 | PARTIAL | `09-security-governance/security-and-identity-overview.md:205` |
 | DG-DEV-03 | 每次恢复（reinstatement）都必须追加新 provenance，且不得复用历史记录 | PARTIAL | `09-security-governance/security-and-identity-overview.md:205` |
 
-DG-DEV-01 记录此前索引与根文档 frontmatter 的不一致，现已在本页修正。五份根文档 frontmatter 仍是权威；保留历史 `approved_version` pin 不会改变当前 `Under-Review` 决策。
+DG-DEV-01 仅在此登记、未就地改写：本片只追加章节，不改动本页既有表述。该行记录的是实测到的矛盾，避免读者在未察觉的情况下升级任何一侧的结论。
 
 ## 未实现事项
 

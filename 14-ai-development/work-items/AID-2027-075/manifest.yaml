@@ -51,45 +51,12 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-075/manifest.yaml"
     relationship: evidence
-  - path: "09-security-governance/README.md"
-    relationship: design
-  - path: "09-security-governance/forget-retention-backup-and-erasure-policy.md"
-    relationship: design
-  - path: "09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
-    relationship: design
-  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
-    relationship: design
-  - path: "09-security-governance/scope-and-revocation-policy.md"
-    relationship: design
   - path: "09-security-governance/security-and-identity-overview.md"
-    relationship: design
-  - path: "docs/en/09-security-governance/README.md"
-    relationship: design
-  - path: "docs/en/09-security-governance/forget-retention-backup-and-erasure-policy.md"
-    relationship: design
-  - path: "docs/en/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
-    relationship: design
-  - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
-    relationship: design
-  - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
     relationship: design
   - path: "docs/en/09-security-governance/security-and-identity-overview.md"
     relationship: design
-  - path: "docs/zh-CN/09-security-governance/README.md"
-    relationship: design
-  - path: "docs/zh-CN/09-security-governance/forget-retention-backup-and-erasure-policy.md"
-    relationship: design
-  - path: "docs/zh-CN/09-security-governance/global-forget-target-inventory-and-completion-evidence.md"
-    relationship: design
-  - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
-    relationship: design
-  - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
-    relationship: design
   - path: "docs/zh-CN/09-security-governance/security-and-identity-overview.md"
     relationship: design
-  - path: "scripts/test_check_document_management.py"
-    relationship: code
-
 implementation:
   status: NOT_APPLICABLE
   summary: >-
