@@ -24,7 +24,7 @@ document_metadata:
 
 - Source: [Normative source specification](../../../01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
 - Source revision: c08d6ecaaac45df778fb992b404d922bb44a98fa
-- Chinese counterpart: [认知记忆六维评测基准门禁、双域快照哈希与质量权威规范收口契约](../../zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
+- Chinese counterpart: [Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract](../../zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
 
 - **Scope & Non-Claims**: Candidate pure-architecture specification (`Draft`) for Issue `#3346` (`CM13-06` on `release/2026-12-10`). Covers cognitive memory evaluation benchmarks, dual-domain snapshot hash canonicalization, and top-level quality/authority closure rules. Runtime Rust/eval implementation in `crates/memory-context` is migrated out to `oahcom/AiMemoryBrain#25`; this specification MUST NOT modify `crates/**` or CI scripts, and does not claim Owner ratification.
 - **Authoritative Owners & Invariants**: Lead `Owner A` (System Architecture, quality attributes & governance), co-owners `Owner F` (six-dimension eval runner), `Owner G` (`AID-2027-067` V1 hash & draft archival), and `META_GOV` (bilingual & metadata). Anchors `I-05`, `I-06`, `I-08`, `I-14`, `I-15`, `I-19`, `I-20`, `I-22`, `I-23`, and `I-24`. Zero overlap with `PG1-06` (`#3328`) and `SR15-05` (`#3339`, cross-referenced for `QA-02` latency SLO); consumes `[CM13-04]` `AbstentionEnvelope` as the abstention evaluation target.
