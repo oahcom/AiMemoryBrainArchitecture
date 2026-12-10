@@ -1,0 +1,7 @@
+# Executed Prompt Snapshot (AID-2027-407 / Issue #3488)
+
+Deliver a zero-collision Stage 1 pure-architecture specification PR targeting `release/2026-12-10` for Issue `#3488` (`SEC16-05`, Domain `09-security-governance`, pre-policy parent umbrella `#1872`) with strictly 6 exclusive new files (zero edits to `crates/**`, zero `I-25`, strictly preserving `I-01`–`I-24`, zero edits to files touched by concurrent open PRs):
+
+1. Author `09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md` and synchronized `docs/en/09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md` + `docs/zh-CN/09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md` mirrors pinning the exact root blob SHA with 1:1:1 heading and RFC 2119 verb parity.
+2. Objective: Deliver zero-collision trilingual Stage 1 contract for Issue #3488 (SEC16-05): PartitionedPermissionEpochKey zero-downgrade migration, HighFanoutRevocationPropagationContract hybrid push/pull tree with 3-tier preemption, 4-state SplitBrainQuarantineAndRejoinFSM, and GATE-SEC16-05-01..06.
+3. Register atomically claimed `AID-2027-407` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), pass all local governance, bilingual, source-revision, work-item, prompt-commit-trace, and session-evidence validators with `EXIT=0`, push, and open PR targeting `release/2026-12-10` with `BILINGUAL-MANIFEST: COMPLETE`.
