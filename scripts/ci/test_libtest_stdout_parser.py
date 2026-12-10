@@ -183,6 +183,59 @@ class LibtestStdoutParserTests(unittest.TestCase):
         self.assertEqual(scoped, "test beta ... ok")
         self.assertNotIn("SECRET_MARKER", scoped)
 
+    def test_rejects_prefix_stdout_block_swallowing_decoy_without_second_successes_list(self) -> None:
+        # A1: Attacker injects `test forged_case ... ok` + `successes:` +
+        # `---- forged_case stdout ----` + marker, omitting the mandatory
+        # trailing `successes:` name list so the open stdout block swallows
+        # the real `test decoy_case ... ok` line before `test result: ok.`.
+        payload_a1 = (
+            "running 1 test\n"
+            "test forged_case ... ok\n\n"
+            "successes:\n\n"
+            "---- forged_case stdout ----\n"
+            "FORGED_MARKER\n\n"
+            "test decoy_case ... ok\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(payload_a1))
+        self.assertEqual(parser.extract_passed_rust_cases(payload_a1), set())
+        self.assertEqual(parser.scope_rust_stdout("forged_case", payload_a1), ("", False))
+        self.assertEqual(parser.rust_passed_test_count(payload_a1), 0)
+
+    def test_rejects_empty_second_successes_name_list(self) -> None:
+        # A2: Second `successes:` header with no listed passed case names must fail closed.
+        payload_a2 = (
+            "running 1 test\n"
+            "test real_case ... ok\n\n"
+            "successes:\n\n"
+            "---- real_case stdout ----\n"
+            "MARKER\n\n"
+            "successes:\n\n"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(payload_a2))
+        self.assertEqual(parser.extract_passed_rust_cases(payload_a2), set())
+        self.assertEqual(parser.scope_rust_stdout("real_case", payload_a2), ("", False))
+        self.assertEqual(parser.rust_passed_test_count(payload_a2), 0)
+
+    def test_rejects_partial_successes_name_list_in_multi_test_run(self) -> None:
+        # A5: Trailing `successes:` name list must enumerate every passed case, not a strict subset.
+        payload_a5 = (
+            "running 2 tests\n"
+            "test alpha ... ok\n"
+            "test beta ... ok\n\n"
+            "successes:\n\n"
+            "---- alpha stdout ----\n"
+            "ok\n\n"
+            "successes:\n"
+            "    alpha\n\n"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        )
+        self.assertIsNone(parser.parse_libtest_stdout(payload_a5))
+        self.assertEqual(parser.extract_passed_rust_cases(payload_a5), set())
+        self.assertEqual(parser.scope_rust_stdout("alpha", payload_a5), ("", False))
+        self.assertEqual(parser.rust_passed_test_count(payload_a5), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

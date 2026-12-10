@@ -277,6 +277,8 @@ class RtContractTests(unittest.TestCase):
                             "successes:\n\n"
                             "---- rt04_evidence_construction_rejected stdout ----\n"
                             "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+                            "successes:\n"
+                            "    rt04_evidence_construction_rejected\n\n"
                             "test result: ok. 1 passed; 0 failed\n"
                         ),
                         "stderr": "",
@@ -354,6 +356,8 @@ class RtContractTests(unittest.TestCase):
                             "successes:\n\n"
                             "---- rt04_evidence_construction_rejected stdout ----\n"
                             "RT04_EVIDENCE_CONSTRUCTION_REJECTED\n\n"
+                            "successes:\n"
+                            "    rt04_evidence_construction_rejected\n\n"
                             "test result: ok. 1 passed; 0 failed\n"
                         ),
                         "stderr": "",
@@ -704,6 +708,9 @@ class RtContractTests(unittest.TestCase):
             "successes:\n\n"
             f"---- {case_b} stdout ----\n"
             "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED\n\n"
+            "successes:\n"
+            f"    {case_a}\n"
+            f"    {case_b}\n\n"
             "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
         )
         self.assertTrue(_selector_passed_in_output("rt_15.rs", case_a, show_output))

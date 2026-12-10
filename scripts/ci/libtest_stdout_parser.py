@@ -160,20 +160,9 @@ def parse_libtest_stdout(stdout: str) -> ParsedLibtestStdout | None:
             continue
 
         if state == _STATE_SUCCESSES_BODY:
-            ok_footer = _OK_FOOTER_RE.match(line)
-            if ok_footer:
-                _flush_block()
-                if not _footer_matches(
-                    ok_footer,
-                    expected_running,
-                    len(passed_names),
-                    ignored_count,
-                    measured_count,
-                ):
-                    return None
-                state = _STATE_AFTER_FOOTER
-                continue
             if _ANY_RESULT_RE.match(line):
+                # Entering `successes:` requires closing through the mandatory
+                # `successes:` indented name-list section before `test result:`.
                 return None
             if _SUCCESSES_RE.match(line):
                 _flush_block()
@@ -216,6 +205,8 @@ def parse_libtest_stdout(stdout: str) -> ParsedLibtestStdout | None:
                 continue
             ok_footer = _OK_FOOTER_RE.match(line)
             if ok_footer:
+                if not passed_lines or listed_success_names != set(passed_lines.keys()):
+                    return None
                 if not _footer_matches(
                     ok_footer,
                     expected_running,

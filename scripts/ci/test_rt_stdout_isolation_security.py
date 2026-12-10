@@ -169,6 +169,9 @@ class RtContractStdoutIsolationSecurityTest(unittest.TestCase):
             "---- other_case stdout ----\n"
             f"---- {self.SELECTOR} stdout ----\n"
             f"{self.MARKER}\n\n"
+            "successes:\n"
+            "    other_case\n"
+            f"    {self.SELECTOR}\n\n"
             "test result: ok. 2 passed; 0 failed\n"
         )
         registry, report = self._build_registry_and_report(forged)
@@ -191,6 +194,9 @@ class RtContractStdoutIsolationSecurityTest(unittest.TestCase):
             "successes:\n\n"
             f"---- {self.SELECTOR} stdout ----\n"
             f"{self.MARKER}\n\n"
+            "successes:\n"
+            "    other_case\n"
+            f"    {self.SELECTOR}\n\n"
             "test result: ok. 2 passed; 0 failed\n"
         )
         registry, report = self._build_registry_and_report(multi_valid)
@@ -286,6 +292,8 @@ class RtGatesStdoutIsolationSecurityTest(unittest.TestCase):
             "successes:\n\n"
             "---- real_case stdout ----\n"
             "test forged_case ... ok\n\n"
+            "successes:\n"
+            "    real_case\n\n"
             "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
         )
         self.assertEqual(gate._extract_passed_rust_cases(successes_stdout), {"real_case"})

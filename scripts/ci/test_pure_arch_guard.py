@@ -279,6 +279,13 @@ class PureArchGuardTests(unittest.TestCase):
     @staticmethod
     def _extract_checkout_steps(workflow_text: str) -> list[dict[str, object]]:
         """Parse workflow YAML steps structurally and return all actions/checkout steps."""
+        def _parse_scalar(raw_val: str) -> str:
+            val = raw_val.strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+                return val[1:-1]
+            return val.split("#", 1)[0].strip()
+
+        block_indicators = frozenset({"|", ">", "|-", ">-", "|+", ">+"})
         lines = workflow_text.splitlines()
         checkout_steps: list[dict[str, object]] = []
         idx = 0
@@ -324,12 +331,22 @@ class PureArchGuardTests(unittest.TestCase):
                     uses_val = ""
                     with_map: dict[str, str] | None = None
                     s_idx = 0
+                    top_key_indent = step_indent + 2
                     while s_idx < len(step_lines):
                         key_indent, content = step_lines[s_idx]
+                        if key_indent != top_key_indent:
+                            s_idx += 1
+                            continue
                         if ":" in content:
                             k, v = content.split(":", 1)
                             k = k.strip()
-                            v = v.split("#", 1)[0].strip()
+                            v_stripped = v.split("#", 1)[0].strip()
+                            if v_stripped in block_indicators:
+                                s_idx += 1
+                                while s_idx < len(step_lines) and step_lines[s_idx][0] > key_indent:
+                                    s_idx += 1
+                                continue
+                            v = _parse_scalar(v)
                             if k == "uses":
                                 uses_val = v
                             elif k == "with":
@@ -339,7 +356,7 @@ class PureArchGuardTests(unittest.TestCase):
                                     w_content = step_lines[s_idx][1]
                                     if ":" in w_content:
                                         wk, wv = w_content.split(":", 1)
-                                        with_map[wk.strip()] = wv.split("#", 1)[0].strip()
+                                        with_map[wk.strip()] = _parse_scalar(wv)
                                     s_idx += 1
                                 continue
                         s_idx += 1
@@ -374,6 +391,30 @@ class PureArchGuardTests(unittest.TestCase):
                         "false",
                         f"{rel_path} checkout step {step_index} must set with.persist-credentials: false",
                     )
+
+    def test_extract_checkout_steps_ignores_run_block_scalar_and_unquotes_values(self):
+        synthetic_workflow = (
+            "jobs:\n"
+            "  demo:\n"
+            "    steps:\n"
+            "      - name: Script with fake checkout lines\n"
+            "        run: |\n"
+            "          echo 'not a checkout step'\n"
+            "          uses: actions/checkout@v4\n"
+            "          with:\n"
+            "            persist-credentials: true\n"
+            "      - name: Real double-quoted checkout\n"
+            "        uses: \"actions/checkout@v4\"\n"
+            "        with:\n"
+            "          persist-credentials: \"false\"\n"
+            "      - uses: 'actions/checkout@v4'\n"
+            "        with:\n"
+            "          persist-credentials: 'false'\n"
+        )
+        checkout_steps = self._extract_checkout_steps(synthetic_workflow)
+        self.assertEqual(len(checkout_steps), 2, f"unexpected checkout steps: {checkout_steps}")
+        for step in checkout_steps:
+            self.assertEqual(step["with"].get("persist-credentials"), "false")
 
 
 if __name__ == "__main__":
