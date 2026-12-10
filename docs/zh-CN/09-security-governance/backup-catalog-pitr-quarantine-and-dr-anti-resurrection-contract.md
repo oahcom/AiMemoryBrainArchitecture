@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -33,7 +33,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [规范源文档](../../../09-security-governance/backup-catalog-pitr-quarantine-and-dr-anti-resurrection-contract.md)
-- Source revision: eabf750403fdadfff67bba47eee34d2010fb513a
+- Source revision: a7f3d51c31e0012bdd9e48c8f5fa3f1969584a53
 
 # 备份编目、WORM 例外、PITR 隔离区与跨区 DR 防遗忘复活契约（SEC18-03）
 
