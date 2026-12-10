@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: "2026-11-27"
-      last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: Core semantics DECIDED). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 062a5e0aa80e854d86ac938c1b436301ea0beb42."
+      last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: Core semantics DECIDED). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: c9e352fcb3ca9914e7ed52bedfe6e475a60c306b."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:

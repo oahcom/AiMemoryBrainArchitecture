@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: "2026-11-27"
-      last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Status: Core semantics DECIDED）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：062a5e0aa80e854d86ac938c1b436301ea0beb42。"
+      last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Status: Core semantics DECIDED）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：3afe4718b82f5a95d55f4a21ed73c815bf54f78c。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
