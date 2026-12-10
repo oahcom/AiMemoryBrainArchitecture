@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-624
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3500
+  pull_request_number: 3646
+  source_branch: e09-3500-partial-scope-projection-security-contract
+  created_at: "2026-12-10T14:06:22Z"
+  expires_at: "2026-12-24T14:06:22Z"
+  nonce: "e59373bc00364899d4a1f4fe2dc42431"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-624/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-624
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
