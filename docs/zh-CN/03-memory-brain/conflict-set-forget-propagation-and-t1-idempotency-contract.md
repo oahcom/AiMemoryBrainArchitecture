@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 262ce2a6c3708cfe6932e968f7bee0cdcf04d24a
+- Source revision: d456d701eec2ebcef309aac1ad1bc38a56811397
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -103,7 +103,7 @@ Forget T1 定义单一完整的逻辑同步失效集合，其逻辑结果 `（a�
 
 T1 的原子保证仅覆盖三类结果：逻辑不可见、`ForgetFence`/`RestoreFenced` 读取抑制，以及持久的清理意图入队，外加 `（b）` 的原子结果——对每个受影响资源的读取抑制，以及已提交的按资源失效义务。它不覆盖这些失效记录本身的跨资源同步写入：第 4.2 节要求记录在线性化点之后写入，且持久、单调、幂等、可重放。它同样不主张对独立存储的跨库单事务提交：`10-storage-consistency/storage-physical-consistency-contract.md` 的 SC-17 仍将跨资源 GID/COC 协调协议记录为未冻结、未证明，本契约不得假定该协议或任何等价的隐式原子性。
 
-因此，`ConflictSet` 聚合载荷、`TypedSupersedes` 边、主记录以及向量/检索索引条目的物理删除，必须在显式的按资源事务边界下执行，并对每个受影响资源满足：参与者身份稳定、持久的 prepare 与终态记录、确定性重放，以及该资源单一已接受的终态裁决权威。该权威属于 Owner I：依据第 1 节与 `03-memory-brain/memory-lifecycle-manager.md` 第 10 节，Owner I 拥有权限、保留策略、物理擦除、备份与外部边界决策权，Owner D 拥有规范记忆生命周期执行、`ForgetFence` 与 Forget/Tombstone 传播职责。因此 Owner D 执行各资源的物理删除，并必须为其暴露可查询的 prepare/终态记录与目标状态；而将该终态记录接受为擦除完成，仍属 Owner I 的决策。每个不可逆的按资源删除在执行之前，必须获得可验证的 Owner I 擦除决定，或适用且绑定于覆盖该资源的 `ForgetFence` 与当前 `PermissionEpoch` 的 Owner I 保留/擦除策略授权；Owner I 之后对终态记录的接受是独立行为，不得成为 Owner I 在该资源擦除中的唯一参与。Owner D 记录的 `CanonicalSuppressionComplete` 不构成物理擦除证明，不等同于 Owner I 的接受，也不等于全局遗忘完成。仅当每个受影响资源都暴露经 Owner I 接受的终态记录时，Owner I 方可宣告全局遗忘完成；缺少该 Owner I 裁决时，不得将按资源执行聚合为全局完成声明。上述任一项缺失、不可验证，或资源不可达时，该资源必须保持逻辑抑制状态，并必须报告为未完成而非已完成。可验证完成意味着每个受影响资源都暴露经 Owner I 接受的、可查询的终态记录；部分执行不得表示为成功完成，与 Owner I 全局完成证据契约保持一致。
+因此，`ConflictSet` 聚合载荷、`TypedSupersedes` 边、主记录以及向量/检索索引条目的物理删除，必须在显式的按资源事务边界下执行，并对每个受影响资源满足：参与者身份稳定、持久的 prepare 与终态记录、确定性重放，以及该资源单一已接受的终态裁决权威。该权威属于 Owner I：依据第 1 节与 `03-memory-brain/memory-lifecycle-manager.md` 第 10 节，Owner I 拥有权限、保留策略、物理擦除、备份与外部边界决策权，Owner D 拥有规范记忆生命周期执行、`ForgetFence` 与 Forget/Tombstone 传播职责。本契约不将物理擦除的执行指派给任何 Owner。任何执行按资源删除的组件都必须为其暴露可查询的 prepare/终态记录与目标状态；Owner D 必须提供依赖图与逐目标状态（`03-memory-brain/memory-lifecycle-manager.md` 第 10 节）；上述职责均不转移 Owner I 的物理擦除权威。每个不可逆的按资源删除在执行之前，必须获得可验证的 Owner I 擦除决定，或适用且绑定于覆盖该资源的 `ForgetFence` 与当前 `PermissionEpoch` 的 Owner I 保留/擦除策略授权；Owner I 之后对终态记录的接受是独立行为，不得成为 Owner I 在该资源擦除中的唯一参与。Owner D 记录的 `CanonicalSuppressionComplete` 不构成物理擦除证明，不等同于 Owner I 的接受，也不等于全局遗忘完成。仅当每个受影响资源都暴露经 Owner I 接受的终态记录时，Owner I 方可宣告全局遗忘完成；缺少该 Owner I 裁决时，不得将按资源执行聚合为全局完成声明。上述任一项缺失、不可验证，或资源不可达时，该资源必须保持逻辑抑制状态，并必须报告为未完成而非已完成。可验证完成意味着每个受影响资源都暴露经 Owner I 接受的、可查询的终态记录；部分执行不得表示为成功完成，与 Owner I 全局完成证据契约保持一致。
 
 ### 4.2 T1 线性化点与崩溃恢复
 
