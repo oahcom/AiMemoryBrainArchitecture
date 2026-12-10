@@ -49,7 +49,7 @@ document_metadata:
 # 离线 Adapter 重连隔离与迟到 ACK 契约
 
 - 源规范：[规范性原文](../../../07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md)
-- 源文件版本：0071d512a399de9d60545bb7284ef85534e020b4
+- 源文件版本：4e19c078ccbf1b694714256906646f821514be07
 
 - 文档 ID：G-OFFLINE-RECONNECT-001；版本 0.1.0。
 - 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为待审查架构约束提案；不代表 Owner 批准、实现声明或 Wire Schema 冻结。
@@ -79,7 +79,7 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 | Active | 接受有效且当前的 H Reconciliation Attestation，最终 D CAS 通过。 | 仅在当前 D/I/G 权威约束内服务；断连或不确定性转入 Disconnected/Unknown。 |
 | Disconnected/Unknown | 传输断开、会话丢失、Delivery/ACK 结果不确定或无法建立连续性。 | 持久化断连 Epoch 与不确定性；重连必进隔离。 |
 | QuarantinedOnReconnect | 重连、重启恢复、Attestation 陈旧、D/I/G 拒绝或 CAS 失败。 | 对 Delivery、Application 和 Replay Disclosure 执行 Fence-out；仅从 VerifyingD 开始。 |
-| VerifyingD | 隔离重连开始。 | 解析并验证 D 所有的 Fence Proof、命名空间、目标适用性、代际和当前性；成功进入 I。 |
+| VerifyingD | 隔离重连开始。 | 解析并验证 D 所有的 Fence Proof、规范 `fence_scope_key`（来自 `ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`）、命名空间、目标适用性、代际和当前性；游标字段缺失或跨作用域不匹配一律拒绝；成功进入 I。 |
 | VerifyingI | D 验证成功。 | 获取当前 I 授权、Issuer/Key 状态和 PermissionEpoch；成功进入 G。 |
 | VerifyingG | I 验证成功。 | 验证 G Delivery 身份、精确 ContextVersion/DeliveryAttempt，以及声明 Applied 时的不可变 AppliedAttestation；成功进入对账。 |
 | Reconciling | D、I、G 检查成功。 | 对账待处理 Delivery 与 ACK 证据，不改变 Owner 真值；离开前执行一次权威 D 高水位预提交检查点读取（非 CAS；最终原子条件提交在 Attesting 执行）。 |
@@ -95,8 +95,8 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 
 1. 任何重连 Payload、重放 Delivery、迟到 ACK 或 Application 结果向消费者暴露之前，隔离必须已持久生效。
 2. 先检查 D 当前性，再检查 I 当前授权，最后检查 G Delivery/Applied 证据。顺序强制；缓存证据不得绕过阶段。
-3. Fence 代际必须从 D 权威当前性接口读取。owner_high_water、admission_high_water、时间戳、本地缓存版本和 ACK 序号均不得替代。
-4. 存在两个语义明确区分的 D 高水位边界：(i) Reconciling 结束时，在单次权威读取中执行权威 D 高水位预提交检查点读取，核验捕获的 `(fence_generation, fencing_token)` 仍等于 D 当前权威值（该边界仅为早失败检查点读取，不构成原子 CAS，也不构成阻断并发 D 推进的串行化屏障）；(ii) Attesting 持久提交时，执行唯一强制的原子条件提交 CAS 边界，D–H 条件提交必须严格委托并参与 `#3223` 唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`，见 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md:67-75`），以 `(fence_generation, fencing_token)` 为原子条件谓词并由该唯一串行权威提交确认（禁止以普通读取后写入或进程内锁宣称 CAS 成功）。任何代际推进、失配、`#3223` 权威不可用或提交结果不确定均须中止提交、不签发 Attestation，保持或退回 `QuarantinedOnReconnect`，严禁静默晋升为 `Ready` 或 `Active`。
+3. Fence 代际与规范 `fence_scope_key`（`ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`）必须从 D 权威当前性接口读取。`fence_generation` 仅在精确相同的 `fence_scope_key` 内单调递增；严禁跨 `fence_scope_key` 比较代际，`fence_namespace_ref`、`owner_high_water`、`admission_high_water`、时间戳、本地缓存版本和 ACK 序号均不得替代。
+4. 存在两个语义明确区分的 D 高水位边界：(i) Reconciling 结束时，在单次权威读取中执行权威 D 高水位预提交检查点读取，针对精确相同的规范 `fence_scope_key` 核验捕获的 `(fence_scope_key, fence_generation, fencing_token)` 仍等于 D 当前权威值（该边界仅为早失败检查点读取，不构成原子 CAS，也不构成阻断并发 D 推进的串行化屏障）；(ii) Attesting 持久提交时，执行唯一强制的原子条件提交 CAS 边界，D–H 条件提交必须严格委托并参与 `#3223` 唯一跨进程线性化权威（单调 `fencing_token` + 五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`，见 `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md:67-75`），以绑定精确规范 `fence_scope_key` 的 `(fence_scope_key, fence_generation, fencing_token)` 为原子条件谓词并由该唯一串行权威提交确认（禁止以普通读取后写入或进程内锁宣称 CAS 成功）。任何代际推进、失配、`#3223` 权威不可用或提交结果不确定均须中止提交、不签发 Attestation，保持或退回 `QuarantinedOnReconnect`，严禁静默晋升为 `Ready` 或 `Active`。
 5. CAS 失败或不可用时不得签发 Attestation。陈旧 Attestation 不得通过编辑修复；必须重新执行完整验证周期。
 6. G Applied 仍完全由 C/G Applied Evidence 契约决定。H Reconciliation Attestation 不是 Applied 回执、Delivery ACK、Forget 完成证明或物理擦除声明。
 
@@ -141,6 +141,7 @@ BLOCKED 是隔离终态，直到执行 §4 的显式管理员恢复。任何迁�
 | G11 | I 撤销事件缺失、序列断档、Issuer 不匹配或离线/不可用（Domain I §12 `uncertain` / §10 `Unknown`）。 | RejectedI（H 内部映射标签 `I_UNCERTAIN`）；使用 H §5 唯一映射。 |
 | G12 | G 能力降级或协议不兼容。 | RejectedG；使用 H §5 唯一映射。 |
 | G13 | G AppliedAttestation 伪造、格式错误或无效。 | RejectedG；使用 H §5 唯一映射。 |
+| G14 | D Proof 或高水位状态携带来自不同 `fence_scope_key` 的相等或更高 `fence_generation`，或缺失规范 `ForgetFenceCursor` 字段。 | Fail-Closed 进入 RejectedD（按 H §5 映射 `D_TARGET_INAPPLICABLE`）；严禁跨作用域代际比较；不持久化/签发 Attestation。 |
 
 ## 7. 一致性与非声明
 

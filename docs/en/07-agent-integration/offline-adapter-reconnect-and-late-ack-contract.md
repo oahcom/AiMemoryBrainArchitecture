@@ -49,7 +49,7 @@ document_metadata:
 # Offline Adapter Reconnect Isolation and Late-ACK Contract
 
 - Source: [Normative source specification](../../../07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md)
-- Source revision: 0071d512a399de9d60545bb7284ef85534e020b4
+- Source revision: 4e19c078ccbf1b694714256906646f821514be07
 
 - Document ID: G-OFFLINE-RECONNECT-001; version 0.1.0.
 - Status: **Draft / Candidate / Informative / Non-Canonical**. Proposed architecture constraints only; no Owner approval, implementation claim or wire-schema freeze is asserted.
@@ -79,7 +79,7 @@ BLOCKED is an isolation terminal state until the explicit administrative recover
 | Active | Valid current H Reconciliation Attestation accepted and final D CAS passed. | Serve only under current D/I/G authorities; disconnect or uncertainty moves to Disconnected/Unknown. |
 | Disconnected/Unknown | Transport disconnect, lost session, uncertain delivery/ACK outcome or continuity cannot be established. | Persist disconnect epoch and uncertainty; reconnect always enters quarantine. |
 | QuarantinedOnReconnect | Reconnect, restart recovery, stale attestation, D/I/G rejection or failed CAS. | Fence-out delivery, application and replay disclosure; begin at VerifyingD only. |
-| VerifyingD | Quarantined reconnect begins. | Resolve and validate D-owned Fence proof, namespace, target applicability, generation and currentness; success advances to I. |
+| VerifyingD | Quarantined reconnect begins. | Resolve and validate D-owned Fence proof, canonical `fence_scope_key` (from `ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`), namespace, target applicability, generation and currentness; reject missing cursor fields or cross-scope mismatch; success advances to I. |
 | VerifyingI | D verification succeeded. | Obtain current I authorization, issuer/key status and PermissionEpoch; success advances to G. |
 | VerifyingG | I verification succeeded. | Verify G delivery identity, exact ContextVersion/DeliveryAttempt and immutable AppliedAttestation when Applied is claimed; success advances to reconciliation. |
 | Reconciling | D, I and G checks succeeded. | Reconcile pending delivery and ACK evidence without changing owner truth; perform an authoritative D high-water pre-commit checkpoint read before exit (not a CAS; final atomic conditional commit occurs at Attesting). |
@@ -95,8 +95,8 @@ The three rejection states are distinct internal states, not Wire Codes. A failu
 
 1. Quarantine MUST be durable before any reconnect payload, replayed delivery, late ACK or application result is exposed.
 2. Check D currentness, then I current authorization, then G delivery/Applied evidence. The order is mandatory; cached evidence cannot bypass a stage.
-3. Read Fence generation from D's authoritative currentness interface. owner_high_water, admission_high_water, timestamps, local cache versions and ACK sequence numbers are not substitutes.
-4. Two distinct D high-water boundaries apply with different semantics: (i) at the end of Reconciling, perform an authoritative D high-water pre-commit checkpoint read verifying captured `(fence_generation, fencing_token)` against D's current authoritative state under one authoritative read (this is an early fail-fast checkpoint read, NOT an atomic CAS or serialization barrier against concurrent D advancement); and (ii) at Attesting durable commit, execute the sole mandatory atomic conditional-commit CAS boundary, where D–H conditional commit MUST delegate to and participate in the `#3223` sole cross-process linearization authority (monotonic `fencing_token` + five-domain lock order `D4 -> D1 -> D2 -> D3 -> D5`, `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md:67-75`) using the atomic conditional predicate `(fence_generation, fencing_token)`, confirmed by that sole serial authority (plain read-then-write or process-local locking MUST NOT be claimed as CAS). Any advance, mismatch, unavailable `#3223` authority, or uncertain commit outcome aborts commit without issuing an attestation, keeps/returns the Adapter in `QuarantinedOnReconnect`, and never silently promotes to `Ready` or `Active`.
+3. Read Fence generation and canonical `fence_scope_key` (`ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`) from D's authoritative currentness interface. `fence_generation` is monotonic only within its exact `fence_scope_key`; cross-scope generation comparison is prohibited, and `fence_namespace_ref`, `owner_high_water`, `admission_high_water`, timestamps, local cache versions and ACK sequence numbers are not substitutes.
+4. Two distinct D high-water boundaries apply with different semantics: (i) at the end of Reconciling, perform an authoritative D high-water pre-commit checkpoint read verifying captured `(fence_scope_key, fence_generation, fencing_token)` against D's current authoritative state for the exact canonical `fence_scope_key` under one authoritative read (this is an early fail-fast checkpoint read, NOT an atomic CAS or serialization barrier against concurrent D advancement); and (ii) at Attesting durable commit, execute the sole mandatory atomic conditional-commit CAS boundary, where D–H conditional commit MUST delegate to and participate in the `#3223` sole cross-process linearization authority (monotonic `fencing_token` + five-domain lock order `D4 -> D1 -> D2 -> D3 -> D5`, `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md:67-75`) using the atomic conditional predicate `(fence_scope_key, fence_generation, fencing_token)` bound to the exact canonical `fence_scope_key`, confirmed by that sole serial authority (plain read-then-write or process-local locking MUST NOT be claimed as CAS). Any advance, mismatch, unavailable `#3223` authority, or uncertain commit outcome aborts commit without issuing an attestation, keeps/returns the Adapter in `QuarantinedOnReconnect`, and never silently promotes to `Ready` or `Active`.
 5. No attestation may issue on failed/unavailable CAS. A stale attestation cannot be edited into validity; a new full verification cycle is required.
 6. G Applied remains exclusively determined by the C/G Applied Evidence contract. H Reconciliation Attestation is not an Applied receipt, delivery ACK, Forget completion proof or physical-erasure claim.
 
@@ -141,6 +141,7 @@ The total-order key is the numeric lexicographic tuple **(disconnect_epoch, fenc
 | G11 | I revocation event is missing, sequence has a gap, issuer mismatches or issuer is offline/unavailable (Domain I §12 `uncertain` / §10 `Unknown`). | RejectedI (H-internal mapping label `I_UNCERTAIN`); use the unique mapping in H §5. |
 | G12 | G capability is downgraded or incompatible. | RejectedG; use the unique mapping in H §5. |
 | G13 | G AppliedAttestation is forged, malformed or invalid. | RejectedG; use the unique mapping in H §5. |
+| G14 | D proof or high-water state carries an equal or higher `fence_generation` from a different `fence_scope_key`, or omits canonical `ForgetFenceCursor` fields. | Fail closed to RejectedD (`D_TARGET_INAPPLICABLE` via H §5); cross-scope generation comparison is prohibited; no attestation persisted/issued. |
 
 ## 7. Conformance and non-claims
 
