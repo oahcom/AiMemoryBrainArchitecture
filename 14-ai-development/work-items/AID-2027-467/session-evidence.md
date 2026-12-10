@@ -65,7 +65,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-467/prompt-v1.md` (S
 
 ## AI-visible output
 
-- Created `09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` (blob `0d598d19de85298f38456fee2b84e30ce12e1e68`) plus synchronized `docs/en/09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` and `docs/zh-CN/09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
+- Created `09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` (blob `9e11a8ebc49fbe680cdfb4141bad3d51b516d7c1`) plus synchronized `docs/en/09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` and `docs/zh-CN/09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md` mirrors with 1:1:1 heading and RFC 2119 verb parity.
 - Created `14-ai-development/work-items/AID-2027-467/manifest.yaml`, `14-ai-development/work-items/AID-2027-467/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-467/session-evidence.md` for atomically claimed `AID-2027-467` (strictly 6 exclusive new files; zero changes to existing files or `crates/**`).
 
 ## Verification boundary
@@ -84,4 +84,4 @@ Informative provenance record only; does not constitute Owner approval, independ
 
 - **Original Executed Prompt Snapshot**: `14-ai-development/work-items/AID-2027-467/prompt-v1.md` (Git blob SHA `d5347447ab9fb7a227ffd471fc099b09e8323f42`, SHA-256 `bf616a6e738e88d4c5f2b14e18ade1eb598e76f8873e84b27147d42299760688`, 1,270 bytes) is preserved immutably as originally captured on `2026-12-10` targeting `release/2026-12-10`.
 - **Daily Release-Train Rollover**: PR `#3827` was rolled forward onto the active daily release branch `release/2026-12-11` (`base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84`) with zero scope expansion; the immutable `prompt-v1.md` snapshot was intentionally left unmodified to preserve audit authenticity.
-- **Root Specification Canonical Blob SHA**: `0d598d19de85298f38456fee2b84e30ce12e1e68` (pinned verbatim in both EN and zh-CN `source_revision` headers and `manifest.yaml`).
+- **Root Specification Canonical Blob SHA**: `9e11a8ebc49fbe680cdfb4141bad3d51b516d7c1` (pinned verbatim in both EN and zh-CN `source_revision` headers and `manifest.yaml`).

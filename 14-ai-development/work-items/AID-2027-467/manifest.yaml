@@ -48,7 +48,7 @@ evidence:
 documentation:
   - path: "09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md"
     relationship: design
-    blob_sha: "0d598d19de85298f38456fee2b84e30ce12e1e68"
+    blob_sha: "9e11a8ebc49fbe680cdfb4141bad3d51b516d7c1"
   - path: "docs/en/09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md"
     relationship: reference
   - path: "docs/zh-CN/09-security-governance/scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md"
