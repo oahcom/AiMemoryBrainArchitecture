@@ -6,8 +6,8 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: NOT_RECORDED
-      decision_date: NOT_RECORDED
+      approver: null
+      decision_date: null
       approved_version: null
       approval_scope:
         type: Full-document
@@ -19,7 +19,7 @@ document_metadata:
     usage_status: Active
     modification_status: Unchanged
   authority:
-    canonical_status: Canonical
+    canonical_status: Candidate
     canonical_scope: "Memory Runtime normative contract: working-set-cache-partitioning-eviction-and-stampede-contract"
     canonical_scope_id: "memory-runtime/working-set-cache-partitioning-eviction-and-stampede-contract"
     canonical_scope_keywords:
@@ -56,7 +56,7 @@ Cache memory MUST be partitioned into four strictly isolated families so bursts 
 2. `forget_fence_gen` MUST consume the authoritative `authoritative_forget_fence_generation` from `SR19-02`.
 3. Bare keys (omitting tenant, scope, epoch, or forget fence generation) MUST suffer 100% admission rejection.
 4. `RESTRICTED` and `SECRET` classified objects MUST enforce `TTL = 0` (never cached across requests).
-5. TTL expiration MUST NEVER substitute for `PermissionEpoch` or `ForgetFence` invalidation.
+5. TTL expiration MUST NOT substitute for `PermissionEpoch` or `ForgetFence` invalidation.
 
 ## 4. Scan-Resistant Eviction, Singleflight, and Lock-Free Hot Path (`I-22`)
 
