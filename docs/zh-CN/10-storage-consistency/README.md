@@ -82,7 +82,8 @@ Storage Consistency 层描述维护存储操作一致性所需的物理义务，
 1. [Storage 物理一致性契约](storage-physical-consistency-contract.md)——关于事务边界、物理耐久性、可见性、恢复及权威分离的规范候选契约。其 Candidate / Pending-Reapproval 状态不代表实现符合性已获批准。
 2. [五域物理一致性与全局锁顺序](five-domain-physical-consistency-and-lock-order.md)——关于五个存储域、崩溃恢复边界和锁顺序的 Draft 规范架构说明。
 3. [统一 Forget、RESTORE_FENCED 与独立防回滚见证契约](unified-forget-restore-fenced-witness-contract.md)——关于 Forget/Restore 协调以及 D/I 独立防回滚证据的 Draft 规范架构目标。
-4. [本索引](README.md)——仅用于信息性清单与导航；不批准、取代或修改任何被索引的契约。
+4. [存储行所有权、物理原子性、SC-13 恢复与配置晋升契约](storage-ownership-atomicity-sc13-and-profile-promotion-contract.md)——收口 D/Storage 行所有权、物理原子性边界、SC-13 双锚点恢复/故障转移对齐以及 Phase 1 与 Phase 2+ L4 架构晋升门禁的 Draft 规范性配套契约（`CF-007`、`CF-014`、`#3102`）。
+5. [本索引](README.md)——仅用于信息性清单与导航；不批准、取代或修改任何被索引的契约。
 
 物理一致性根文档是其英文和中文镜像的源文件。每份配套规范也在其 front matter 中声明自己的镜像对。镜像文本 MUST 保留根源文件的语义，且 MUST NOT 创建第二个权威来源。
 
@@ -101,7 +102,7 @@ Phase 1 是一致性契约所述的单节点 Local-first 嵌入式配置。不�
 
 ## 历史材料与权威优先级
 
-维护中的根规范以外的 Issue 描述、PR 讨论、评审记录、归档研究和实现观察仅属于证据或背景材料。它们 MUST NOT 覆盖当前规范源、创建第二套状态机、转移 Owner 权威或证明实现符合性。历史材料只有经过仓库明确的治理流程和双语源文件更新流程，才可成为规范内容。
+维护中的根规范以外的历史评审目录（包括 `reviews/storage-consistency/` 及其他归档 `reviews/` 材料）、Issue 描述、PR 讨论、评审记录、归档研究和实现观察仅属于非规范性证据或背景材料。它们 MUST NOT 覆盖当前规范源、创建第二套状态机、转移 Owner 权威或证明实现符合性。历史材料只有经过仓库明确的治理流程和双语源文件更新流程，才可成为规范内容。
 
 ## 索引编制约定
 

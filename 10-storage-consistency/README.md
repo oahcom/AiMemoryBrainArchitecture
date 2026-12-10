@@ -82,7 +82,8 @@ This inventory contains only regular files present in the release baseline. Root
 1. [Storage physical consistency contract](storage-physical-consistency-contract.md) — normative candidate contract for transaction boundaries, physical durability, visibility, recovery and authority separation. Its Candidate / Pending-Reapproval status means its requirements are not an approved implementation-conformance claim.
 2. [Five-domain physical consistency and global lock order](five-domain-physical-consistency-and-lock-order.md) — Draft normative architecture specification for five storage domains, crash-recovery boundaries and lock ordering.
 3. [Unified Forget, RESTORE_FENCED and independent anti-rollback witness contract](unified-forget-restore-fenced-witness-contract.md) — Draft normative architecture target for Forget/restore coordination and independent D/I anti-rollback evidence.
-4. [This index](README.md) — informative inventory and navigation only; it does not approve, supersede or amend any indexed contract.
+4. [Storage row ownership, physical atomicity, SC-13 restore and profile promotion contract](storage-ownership-atomicity-sc13-and-profile-promotion-contract.md) — Draft normative companion contract converging D/Storage row ownership, physical atomicity boundaries, SC-13 dual-anchor restore/failover alignment, and Phase 1 vs. Phase 2+ L4 architecture promotion gates (`CF-007`, `CF-014`, `#3102`).
+5. [This index](README.md) — informative inventory and navigation only; it does not approve, supersede or amend any indexed contract.
 
 The root physical-consistency document is the source for its English and Chinese mirrors. Each companion specification likewise declares its own mirror pair in front matter. Mirror text MUST preserve the root source's meaning and MUST NOT create a second authority.
 
@@ -101,7 +102,7 @@ Phase 1 is the single-node Local-first embedded profile described by the consist
 
 ## Historical material and authority precedence
 
-Issue descriptions, PR discussions, review notes, archived research and implementation observations outside the maintained root specifications are evidence or context only. They MUST NOT override a current normative source, create a second state machine, transfer an Owner's authority, or establish implementation conformance. A historical artifact becomes normative only through the repository's explicit governance and bilingual source-update process.
+Historical review directories (including `reviews/storage-consistency/` and other archived `reviews/` materials), issue descriptions, PR discussions, review notes, archived research and implementation observations outside the maintained root specifications are non-normative evidence or context only. They MUST NOT override a current normative source, create a second state machine, transfer an Owner's authority, or establish implementation conformance. A historical artifact becomes normative only through the repository's explicit governance and bilingual source-update process.
 
 ## Indexing convention
 

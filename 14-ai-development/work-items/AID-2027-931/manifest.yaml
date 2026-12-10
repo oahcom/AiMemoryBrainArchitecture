@@ -10,7 +10,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized delivery for Issue #3102 (PR #3291) targeting release/2026-12-10."
+attribution: "User-authorized delivery for Issue #3102 (PR #3291) targeting release/2026-12-11."
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-11
@@ -19,8 +19,11 @@ scope:
   objective: "Deliver scoped change for Issue #3102 (PR #3291) bound 1-to-1 to AID-2027-931."
   in_scope:
     - "10-storage-consistency/README.md"
+    - "10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
     - "docs/en/10-storage-consistency/README.md"
+    - "docs/en/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
     - "docs/zh-CN/10-storage-consistency/README.md"
+    - "docs/zh-CN/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
     - "14-ai-development/work-items/AID-2027-931/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-931/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-931/session-evidence.md"
@@ -36,9 +39,15 @@ evidence:
 documentation:
   - path: "10-storage-consistency/README.md"
     relationship: design
+  - path: "10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
+    relationship: design
   - path: "docs/en/10-storage-consistency/README.md"
     relationship: reference
+  - path: "docs/en/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
+    relationship: reference
   - path: "docs/zh-CN/10-storage-consistency/README.md"
+    relationship: reference
+  - path: "docs/zh-CN/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-931/manifest.yaml"
     relationship: evidence
@@ -51,10 +60,13 @@ implementation:
   summary: "Scoped delivery for Issue #3102 (PR #3291) plus AID-2027-931 bundle."
   files_changed:
     - "10-storage-consistency/README.md"
+    - "10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
     - "docs/en/10-storage-consistency/README.md"
+    - "docs/en/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
     - "docs/zh-CN/10-storage-consistency/README.md"
+    - "docs/zh-CN/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md"
   tests:
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
     - "python3 scripts/check_source_revision_pointers.py"
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
@@ -62,7 +74,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Issue #3102 (PR #3291) and AID-2027-931 registration."
     issue_refs:
-      - "#1870"
+      - "#1867"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-931/prompt-v1.md"
     executed_prompt_sha256: "ba9f795449b97cdf3d6e9ed1463c48bb56cb5afb898023cdc7e1021b376d8593"

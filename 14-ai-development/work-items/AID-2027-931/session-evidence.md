@@ -48,7 +48,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-931 — Deliverable for Issue `#3102` (PR `#3291`) targeting `release/2026-12-10`.
+AID-2027-931 — Deliverable for Issue `#3102` (PR `#3291`) targeting `release/2026-12-11`.
 
 ## Session role / use case
 
@@ -69,11 +69,11 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-931/prompt-v1.md` (S
 
 - Delivered scoped files for Issue `#3102` (PR `#3291`):
   - `10-storage-consistency/README.md`
-  - `10-storage-consistency/storage-physical-consistency-contract.md`
+  - `10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md`
   - `docs/en/10-storage-consistency/README.md`
-  - `docs/en/10-storage-consistency/storage-physical-consistency-contract.md`
+  - `docs/en/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md`
   - `docs/zh-CN/10-storage-consistency/README.md`
-  - `docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md`
+  - `docs/zh-CN/10-storage-consistency/storage-ownership-atomicity-sc13-and-profile-promotion-contract.md`
 - Claimed `AID-2027-931` via `scripts/ci/claim_work_item.py` (`--pull-request 3291 --issue 3102`) and added the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), with zero edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary
