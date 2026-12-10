@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - Source: [owner-ack-guidance-v1.en.md](owner-ack-guidance-v1.en.md)
-- Source revision: 4279a7e3aa0ac9884f2fd9cd501ea7f44216bfca
+- Source revision: a77a50adb51f2dbbbc2500f9b0555ef4bee40abc
 
 # AIMBA 快车道 Owner 签认与 Agent 渐进引导规范（v1）
 
@@ -62,7 +62,7 @@ document_metadata:
 
 1. **目标分支**：`base_branch` 必须匹配 `release/*`（严禁用于 `main`）。
 2. **路径合规**：所有变更文件（含重命名时的 `previous_filename`）均未触碰 `crates/**`，且全部命中 AIMBA 权威目录映射矩阵。
-3. **Owner 完整解析**：每个变更文件、高危域联动规则及关联 Issue 的 `owner:*` 标签均可确定性解析为 `A`–`I` 的非空子集。
+3. **Owner 完整解析（`L-01`）**：关联 Issue 的 `owner:*` 标签与需求归属元数据声明、全部变更文件路径以及高危域联动规则取不可缩减并集，并确定性解析为非空合法 Owner 集合；关联 Issue 缺失/无效或需求归属元数据不可解析时一律 Fail-Closed。
 4. **全量有效签认**：每个必选 Owner 均具备绑定当前精确 `head_sha` 的有效 `AIMBA_OWNER_ACK` 评论或异账号原生 `APPROVED` Review，且不存在未解决的 `CHANGES_REQUESTED`。
 
 ### 强制 100% 回落老路场景
@@ -71,7 +71,7 @@ document_metadata:
 
 - `base_branch` 为 `main` 或任何非 `release/*` 分支。
 - 任一变更文件触碰 `crates/**`，或路径规范化/映射失败（`UnmappedPathError`）。
-- `changed_files` 为空，或 `SessionIdentityRatchetContext`（`worker_session_id` / `author_session_id`）缺失、不可解析。
+- `changed_files` 为空，关联 Issue 或需求归属元数据缺失/无效/不可解析，或 `SessionIdentityRatchetContext`（`worker_session_id` / `author_session_id`）缺失、不可解析。
 - 任一必选 Owner 缺少绑定当前精确 40 位 `head_sha` 的有效签认。
 - 存在任何未撤销的 `CHANGES_REQUESTED` Review。
 
@@ -94,16 +94,16 @@ document_metadata:
 4. **高危域联动叠加**：
    - 命中 `forget`、`fence`、`auth` 域路径时，强制叠加 `D` + `I`。
    - 命中 `fast[-_]?track`、`session[-_]identity`、`ratchet`、`receipt` 路径时，强制叠加 `I`。
-5. **Issue `owner:*` 标签并集**：关联 Issue 上的所有 `owner:<A..I>` 标签均并入 `required_owners`。
+5. **关联 Issue `owner:*` 标签与需求归属元数据并集（`L-01`）**：关联 Issue 上的所有 `owner:<A..I>` 标签以及需求归属元数据（含工作项归属声明）均并入 `required_owners`。若关联 Issue 缺失/无效或需求归属元数据无法确定性解析，解析器一律 Fail-Closed 并 100% 回落既有严格审查老路。
 
 ## 3. 签发 `AIMBA_OWNER_ACK`（共用 GitHub 账号 / AI Owner 会话）
 
-由于 Owner `A`–`I` 均以独立 AI 会话运行且在 GitHub 上常共用同一账号/App 发评论，同时 GitHub 禁止 PR 作者对自己的 PR 提交原生 `APPROVED` Review，Owner 必须在 **PR 评论**中（严禁写入 PR 正文）提交结构化 `AIMBA_OWNER_ACK` 签认块。
+由于 Owner `A`–`I` 均以独立 AI 会话运行且在 GitHub 上常共用同一账号/App 发评论，同时 GitHub 禁止 PR 作者对自己的 PR 提交原生 `APPROVED` Review，Owner 必须通过**经鉴权的 GitHub 真实授权身份或受控签认通道（`L-02`）**在 **PR 评论**中（严禁写入 PR 正文）提交结构化 `AIMBA_OWNER_ACK` 签认块。自由文本或未经鉴权的自声明承认一律无效并 Fail-Closed。
 
 ### 标准格式
 
 ```markdown
-<!-- AIMBA_OWNER_ACK {"repo":"oahcom/AiMemoryBrainArchitecture","pr_number":3861,"head_sha":"0123456789abcdef0123456789abcdef01234567","owner":"I","owner_role":"owner:I","owner_session_id":"550e8400-e29b-41d4-a716-446655440000","ack_timestamp":"2026-12-10T16:30:00Z","semantic_patch_hash":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"} -->
+<!-- AIMBA_OWNER_ACK {"repo":"oahcom/AiMemoryBrainArchitecture","pr_number":3873,"head_sha":"0123456789abcdef0123456789abcdef01234567","owner":"I","owner_id":"I","owner_role":"owner:I","owner_principal":"github-app:aimba-owner-channel","owner_session_id":"550e8400-e29b-41d4-a716-446655440000","verdict":"APPROVE","evidence_id":"rev-3873-owner-i-001","ack_timestamp":"2026-12-10T16:30:00Z","semantic_patch_hash":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"} -->
 ```
 
 ### 三重防伪校验规则（`L-02` / `L-03` / `L-04`）
@@ -111,13 +111,15 @@ document_metadata:
 1. **精确字段绑定**：
    - `repo` 与 `pr_number` 必须与目标仓库及 PR 编号一致。
    - `head_sha` 必须精确匹配当前 PR `HEAD` 的 40 位小写十六进制 SHA。
-   - `owner` 必须为 `A`–`I` 之一且属于 `required_owners`（亦接受 `owner:A`..`owner:I` 形式）。
+   - `owner` / `owner_id` 必须标识属于 `required_owners` 的合法 Owner（`A`–`I` 或按 Issue `#3856` 定义的 `META_GOV`，亦接受 `owner:A`..`owner:I` 形式）。
+   - `verdict` 必须为 `"APPROVE"`，且 `evidence_id` 必须引用支撑本次承认的审查证据 ID。
+   - `owner_principal` 与评论发表身份必须通过 GitHub 真实授权身份或受控签认通道校验（`L-02`）；未经授权通道发出的自声明 UUID 或自由文本一律拒收。
    - `owner_role`（或其别名 `role`）为必填且不得为生产者角色；该 Owner 若在 `allowed_roles_by_owner[<owner>]` 中配置了显式白名单，则必须命中该白名单，否则按默认 `{owner, architect, owner:<owner>}` 判定。
    - `owner_session_id` 必须为合法 UUID。
    - `ack_timestamp` 必须为 UTC ISO-8601 时间戳（`Z` 或 `+00:00`），不得早于 `head_commit_timestamp`，不得超前当前时间超过容忍时钟偏移（`<= now + 5m`），且须在 `ack_ttl_hours` 内。
    - `semantic_patch_hash`（64 位小写十六进制）在校验器计算 diff 哈希时（即 CI 路径读取 PR diff 时）为必填。
 2. **`SessionIdentityRatchetContext` 严格互异**：
-   - `owner_session_id` 必须严格不同于 PR 的 `worker_session_id`、`author_session_id` 及 `committer_session_id`。
+   - 经鉴权的 `owner_principal`（适用异账号场景时）与 `owner_session_id` 均必须满足防自批硬互斥约束（`Author/Worker != Owner Ack Principal/Session`）：`owner_session_id` 必须严格不同于 PR 的 `worker_session_id`、`author_session_id` 及 `committer_session_id`。
    - `owner_session_id` 不得出现在 `retired_session_ids` 中；声明的 `owner_role` 必须满足该 `owner` 的 `allowed_roles_by_owner` 或默认角色集。
    - 当存在多个必选 Owner 时，各 `owner` 的 `owner_session_id` 必须**两两互异**（单会话不得冒充多个 Owner）。
 3. **评论来源隔离**：

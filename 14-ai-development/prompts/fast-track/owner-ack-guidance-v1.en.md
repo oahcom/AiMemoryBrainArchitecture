@@ -59,7 +59,7 @@ A PR is eligible for fast-track self-merge into `release/*` and release-train re
 
 1. **Target Branch**: `base_branch` matches `release/*` (never `main`).
 2. **Allowed Paths**: No changed file (nor its `previous_filename` on rename) touches `crates/**` or any unmapped path outside the AIMBA Authoritative Directory Mapping Matrix.
-3. **Complete Owner Resolution**: Every changed file, high-risk domain overlay, and linked Issue `owner:*` label resolves deterministically to a non-empty subset of `A`–`I`.
+3. **Complete Owner Resolution (`L-01`)**: Every linked Issue `owner:*` label and requirement ownership metadata declaration, every changed file path, and every high-risk domain overlay resolves deterministically (as an irreducible union) to a non-empty valid Owner set; missing/invalid linked Issues or unparseable requirement ownership metadata fail closed.
 4. **Verified Owner ACKs**: Every required Owner has a valid, unrevoked, `head_sha`-bound `AIMBA_OWNER_ACK` comment or distinct-account native `APPROVED` review, with zero unresolved `CHANGES_REQUESTED` reviews.
 
 ### Mandatory 100% Fallback to Legacy Path
@@ -68,7 +68,7 @@ Fast-track **immediately fails closed** and falls back 100% to the standard lega
 
 - `base_branch` is `main` or any branch other than `release/*`.
 - Any changed file touches `crates/**` or fails path normalization / mapping (`UnmappedPathError`).
-- `changed_files` is empty or `SessionIdentityRatchetContext` (`worker_session_id` / `author_session_id`) is missing or unparseable.
+- `changed_files` is empty, the linked Issue or requirement ownership metadata is missing/invalid/unparseable, or `SessionIdentityRatchetContext` (`worker_session_id` / `author_session_id`) is missing or unparseable.
 - Any required Owner lacks a valid ACK bound to the exact current 40-character `head_sha`.
 - Any reviewer has an unresolved `CHANGES_REQUESTED` state.
 
@@ -91,16 +91,16 @@ Because this repository has no `CODEOWNERS` or `.github/CODEOWNERS` file, the pl
 4. **High-Risk Domain Overlays**:
    - Paths matching `forget`, `fence`, or `auth` domains overlay `D` + `I`.
    - Paths matching `fast[-_]?track`, `session[-_]identity`, `ratchet`, or `receipt` overlay `I`.
-5. **Issue `owner:*` Labels**: All `owner:<A..I>` labels on linked Issues are unioned into `required_owners`.
+5. **Linked Issue `owner:*` Labels & Requirement Ownership Metadata (`L-01`)**: All `owner:<A..I>` labels and declared requirement ownership metadata on linked Issues (and work-item ownership declarations) are unioned into `required_owners`. If a linked Issue is missing/invalid or its requirement ownership metadata cannot be deterministically parsed, resolution fails closed and falls back 100% to the legacy strict-review path.
 
 ## 3. Issuing `AIMBA_OWNER_ACK` (Shared GitHub Account / AI Owner Sessions)
 
-Since Owners `A`–`I` operate as independent AI sessions that often comment through a shared GitHub account or App—and GitHub blocks PR authors from submitting native `APPROVED` reviews on their own PRs—Owners must post a structured `AIMBA_OWNER_ACK` block in a **PR comment** (never in the PR body).
+Since Owners `A`–`I` operate as independent AI sessions that often comment through a shared GitHub account or App—and GitHub blocks PR authors from submitting native `APPROVED` reviews on their own PRs—Owners must post a structured `AIMBA_OWNER_ACK` block in a **PR comment** (never in the PR body) **through an authenticated GitHub authorized identity or a controlled signing channel (`L-02`)**. Free-text or unauthenticated self-asserted comments are never sufficient and fail closed.
 
 ### Required Format
 
 ```markdown
-<!-- AIMBA_OWNER_ACK {"repo":"oahcom/AiMemoryBrainArchitecture","pr_number":3861,"head_sha":"0123456789abcdef0123456789abcdef01234567","owner":"I","owner_role":"owner:I","owner_session_id":"550e8400-e29b-41d4-a716-446655440000","ack_timestamp":"2026-12-10T16:30:00Z","semantic_patch_hash":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"} -->
+<!-- AIMBA_OWNER_ACK {"repo":"oahcom/AiMemoryBrainArchitecture","pr_number":3873,"head_sha":"0123456789abcdef0123456789abcdef01234567","owner":"I","owner_id":"I","owner_role":"owner:I","owner_principal":"github-app:aimba-owner-channel","owner_session_id":"550e8400-e29b-41d4-a716-446655440000","verdict":"APPROVE","evidence_id":"rev-3873-owner-i-001","ack_timestamp":"2026-12-10T16:30:00Z","semantic_patch_hash":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"} -->
 ```
 
 ### Three-Layer Anti-Forgery Rules (`L-02` / `L-03` / `L-04`)
@@ -108,13 +108,15 @@ Since Owners `A`–`I` operate as independent AI sessions that often comment thr
 1. **Exact Binding**:
    - `repo` and `pr_number` must match the target repository and PR.
    - `head_sha` must be the exact 40-character lowercase hex SHA of the current PR `HEAD`.
-   - `owner` must be a single letter in `A`–`I` belonging to `required_owners` (the `owner:A`..`owner:I` form is accepted too).
+   - `owner` / `owner_id` must identify an Owner in `A`–`I` (or `META_GOV` per Issue `#3856`) belonging to `required_owners` (the `owner:A`..`owner:I` form is accepted too).
+   - `verdict` must be `"APPROVE"`, and `evidence_id` must reference the backing review evidence identifier.
+   - `owner_principal` and comment authorship must pass authenticated GitHub authorized-identity or controlled signing-channel verification (`L-02`); self-asserted UUIDs or free-text comments from unauthorized channels are rejected.
    - `owner_role` (or its alias `role`) is mandatory and must be a non-producer role; it is matched against `allowed_roles_by_owner[<owner>]` when that Owner has an explicit allow-list, otherwise against the default `{owner, architect, owner:<owner>}` set.
    - `owner_session_id` must be a valid UUID.
    - `ack_timestamp` must be UTC ISO-8601 (`Z` or `+00:00`), not earlier than `head_commit_timestamp`, within allowed clock skew (`<= now + 5m`), and within `ack_ttl_hours`.
    - `semantic_patch_hash` (64 lowercase hex) is mandatory whenever the validator computes the diff hash, i.e. when the CI path reads the PR diff.
 2. **`SessionIdentityRatchetContext` Mutual Exclusion**:
-   - `owner_session_id` must be strictly different from `worker_session_id`, `author_session_id`, and `committer_session_id` on the PR.
+   - Both the authenticated `owner_principal` (where distinct accounts apply) and `owner_session_id` must satisfy hard anti-self-approval mutual exclusion (`Author/Worker != Owner Ack Principal/Session`): `owner_session_id` must be strictly different from `worker_session_id`, `author_session_id`, and `committer_session_id` on the PR.
    - `owner_session_id` must not appear in `retired_session_ids`, and the declared `owner_role` must satisfy `allowed_roles_by_owner` / the default role set for that `owner`.
    - When multiple Owners are required, each `owner` must use a **distinct** `owner_session_id` (one AI session cannot sign for two Owners).
 3. **Comment Integrity**:
