@@ -42,7 +42,7 @@ document_metadata:
 
 ## 1. Scope, Authority Boundary & Stage-2 Follow-Up
 - **Scope**: Closes `#3274` (`SR11-03`) as a `Draft` / `Non-Canonical` incremental companion contract (`supersedes: []`) extending `04-memory-compiler/phase-1-event-store-contract.md` (§2.2, §5, §6) without mutating or superseding it in place. Covers five contract gaps: 5-tuple commit cursor handoff, additive `STORAGE_IO_FAILURE` FSM transition, versioned read-only schema upcasting with fail-closed incompatibility handling, Outbox Forget resurrection guard, late-arriving ambient event handling, and bilingual mirror parity requirements.
-- **Invariants & Stage-2 Boundary**: Enforces `I-01`, `I-05`, `I-15`, `I-16`, `I-20`, and `I-23`/`I-24`. Built atop merged baseline `#3510`; direct back-edits to `phase-1-event-store-contract.md`, full 151-line sync of `docs/{en,zh-CN}/04-memory-compiler/phase-1-event-store-contract.md` (which exceeds the `+460` single-PR net-line cap), and retirement of duplicate `*-zh-CN.md` mirrors are explicitly scoped to a Stage-2 follow-up PR.
+- **Invariants & Stage-2 Boundary**: Enforces `I-01`, `I-05`, `I-15`, `I-16`, `I-20`, and `I-23`/`I-24`. Built atop current `release/2026-12-10` baseline (`04-memory-compiler/phase-1-event-store-contract.md`); direct back-edits to `phase-1-event-store-contract.md`, full 151-line sync of `docs/{en,zh-CN}/04-memory-compiler/phase-1-event-store-contract.md` (which exceeds the `+460` single-PR net-line cap), and retirement of duplicate `*-zh-CN.md` mirrors are explicitly scoped to a Stage-2 follow-up PR.
 
 ## 2. Five-Tuple `CanonicalCommitCursor` Handoff
 - Handoff from Event Store to `05-memory-runtime` MUST emit the full 5-tuple `CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` aligned with `03-memory-brain/commit-cursor-semantics.md`.
@@ -60,7 +60,7 @@ document_metadata:
   - Fresh late-arriving ambient events (previously unseen key with valid fresh attestation) MUST be accepted and explicitly tagged with staleness using `event_time` vs `recorded_time` (aligning with `01-system-architecture/data-flows.md`).
 
 ## 4. Bilingual Mirror Parity Closure (`I-23`/`I-24`)
-- In Stage 2 on top of merged baseline `#3510`, redundant mirror duplicates (`docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md` and `docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md`) MUST be retired.
+- In Stage 2 on top of `release/2026-12-10`, redundant mirror duplicates (`docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md` and `docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md`) MUST be retired.
 - `docs/{en,zh-CN}/04-memory-compiler/phase-1-event-store-contract.md` MUST maintain `>= 0.85` line-ratio parity against the canonical root (`151+` lines) and match the root `Draft` lifecycle status (eliminating stale `Status: DECIDED semantics`).
 
 ## 5. Falsifiable CI Verification Gates

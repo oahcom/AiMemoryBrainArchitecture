@@ -39,13 +39,13 @@ document_metadata:
 ---
 
 - 源规范：[04-memory-compiler/event-store-cursor-io-failure-upcasting-and-parity-contract.md](../../../04-memory-compiler/event-store-cursor-io-failure-upcasting-and-parity-contract.md)
-- 源版本：4312c62eee3606391ff278cfe2b16a6f920399ab
+- 源版本：4723bfca95e4248d8ac460059c313b056535b244
 
 # Event Store 五元组 `CanonicalCommitCursor`、`STORAGE_IO_FAILURE`、Schema Upcasting 与双语一致性契约（SR11-03）
 
 ## 1. 范围、权威边界与阶段二跟进
 - **范围**：作为 `Draft` / `Non-Canonical` 增量补充契约（`supersedes: []`）收口 `#3274`（`SR11-03`），在不原地篡改或取代 `04-memory-compiler/phase-1-event-store-contract.md`（§2.2、§5、§6）的前提下补齐五项契约缺口：五元组提交游标移交、增量 `STORAGE_IO_FAILURE` 状态机转换、具备失败封闭不兼容处理的版本化只读 Schema Upcasting、Outbox 遗忘防复活护栏、晚到环境事件区分，以及双语镜像一致性规则。
-- **不变量与阶段二边界**：强制满足 `I-01`、`I-05`、`I-15`、`I-16`、`I-20` 及 `I-23`/`I-24`。本契约基于已合入基线 `#3510` 交付；对 `phase-1-event-store-contract.md` 的直接回写、对 `docs/{en,zh-CN}/04-memory-compiler/phase-1-event-store-contract.md` 的全量 151 行同步（超出单 PR `+460` 净行红线）及冗余 `*-zh-CN.md` 清理明确划归阶段二跟进 PR 执行。
+- **不变量与阶段二边界**：强制满足 `I-01`、`I-05`、`I-15`、`I-16`、`I-20` 及 `I-23`/`I-24`。本契约基于当前 `release/2026-12-10` 基线（`04-memory-compiler/phase-1-event-store-contract.md`）交付；对 `phase-1-event-store-contract.md` 的直接回写、对 `docs/{en,zh-CN}/04-memory-compiler/phase-1-event-store-contract.md` 的全量 151 行同步（超出单 PR `+460` 净行红线）及冗余 `*-zh-CN.md` 清理明确划归阶段二跟进 PR 执行。
 
 ## 2. 五元组 `CanonicalCommitCursor` 移交
 - Event Store 向 `05-memory-runtime` 移交的水位 MUST 采用完整五元组 `CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`，与 `03-memory-brain/commit-cursor-semantics.md` 严格对齐。
@@ -63,7 +63,7 @@ document_metadata:
   - 全新晚到环境事件（无历史幂等键且具备有效新鲜证明） MUST 接收，并依据 `event_time` 与 `recorded_time` 显式标记陈旧度（对齐 `01-system-architecture/data-flows.md`）。
 
 ## 4. 双语镜像一致性闭环（`I-23`/`I-24`）
-- 在基于已合入基线 `#3510` 的阶段二中，MUST 清理冗余副本 `docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md` 与 `docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md`。
+- 在基于 `release/2026-12-10` 的阶段二中，MUST 清理冗余副本 `docs/en/04-memory-compiler/phase-1-event-store-contract-zh-CN.md` 与 `docs/zh-CN/04-memory-compiler/phase-1-event-store-contract-zh-CN.md`。
 - `docs/{en,zh-CN}/04-memory-compiler/phase-1-event-store-contract.md` MUST 与根目录（`151+` 行）保持行数比 `>= 0.85`，并统一状态为 `Draft`（消除错误标注的 `Status: DECIDED semantics`）。
 
 ## 5. 可证伪 CI 验证门禁
