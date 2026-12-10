@@ -760,9 +760,9 @@ R01–R10 的治理裁定为 DECIDED，但实施状态全部为 `planned`；在�
 | R03 | `DeliveryRecord` | `06-memory-context/`（`memory-context`） | `07-agent-integration/` 投递证据改称 `DeliveryEvidenceRecord` | `CONVERGED` | `planned` |
 | R04 | `DeliveryState` | `06-memory-context/`（`memory-context`） | `07-agent-integration/` 投递状态改称 `DeliveryEvidenceState` | `CONVERGED` | `planned` |
 | R05 | `EvidenceKind` | `08-bmcp-protocol/`（`bmcp-protocol`） | `02-domain-model/` 领域来源类别改称 `EvidenceSourceKind` | `CONVERGED` | `planned` |
-| R06 | `ForgetFence` | `09-security-governance/`（`memory-authorization`） | `10-storage-consistency/` 持久化载体改称 `SqliteForgetFenceStore` | `CONVERGED` | `planned` |
-| R07 | `ForgetFenceError` | `09-security-governance/`（`memory-authorization`） | `10-storage-consistency/` 持久化错误改称 `SqliteForgetFenceStoreError` | `CONVERGED` | `planned` |
-| R08 | `IndexWatermark` | `05-memory-runtime/`（`memory-runtime`） | `10-storage-consistency/` 持久化 FTS5 水位改称 `Fts5PersistedIndexWatermark`；优先于 V3 §3.1 历史表记述 | `CONVERGED` | `planned` |
+| R06 | `ForgetFence` | `09-security-governance/`（`memory-authorization`） | `10-storage-consistency/` 持久化载体改称存储适配器围栏存储 | `CONVERGED` | `planned` |
+| R07 | `ForgetFenceError` | `09-security-governance/`（`memory-authorization`） | `10-storage-consistency/` 持久化错误改称存储适配器围栏存储错误 | `CONVERGED` | `planned` |
+| R08 | `IndexWatermark` | `05-memory-runtime/`（`memory-runtime`） | `10-storage-consistency/` 持久化全文索引水位改称 `PersistedIndexWatermark`；优先于 V3 §3.1 历史表记述 | `CONVERGED` | `planned` |
 | R09 | `PermissionEpoch` | `09-security-governance/`（`memory-authorization`） | `02-domain-model/`、`05-memory-runtime/` 仅引用/re-export，禁止另立 OWNER；优先于 V3 §3.1 历史表记述 | `CONVERGED` | `planned` |
 | R10 | `Provenance` | `02-domain-model/`（`memory-domain`） | `04-memory-compiler/` 编译阶段溯源改称 `CompilerStageProvenance` | `CONVERGED` | `planned` |
 
@@ -776,7 +776,7 @@ R01–R10 的治理裁定为 DECIDED，但实施状态全部为 `planned`；在�
 | `08-bmcp-protocol/version-lifecycle-state-machine.md` | BMCP 协议版本与信封兼容性生命周期（Phase 1 冻结 `1.2.17`） | H（BMCP Protocol） | 协议可见性、工具列表或客户端自报身份不得充当授权裁决；`1.3.0` 特性归属 Phase 2 |
 | `09-security-governance/scope-and-revocation-policy.md` | Scope 边界、授权撤销、`PermissionEpoch` 与 Global Forget 完成判定 | I（Security & Governance） | `PermissionEpoch` 仅由授权层单调递增；D 域局部 Fence 完成不等于全局 Forget 完成 |
 
-**Typed Watermark / Cursor 严格不可互换不变量：** `PermissionEpoch`（`09-security-governance/`）、`ForgetFenceCursor`（`03-memory-brain/`，D 唯一签发）、`CanonicalCommitCursor`（`03-memory-brain/`，D 唯一签发）、`LifecycleEventCursor`（`04-memory-compiler/`，E）、`IndexWatermark`（`05-memory-runtime/`，F）与 `Fts5PersistedIndexWatermark`（`10-storage-consistency/`）分属正交类型域，严禁跨类型数值比较、隐式转换、取 `max` 合成或以 Storage 本地 `rowid`/自增序列替代逻辑签发权威。
+**Typed Watermark / Cursor 严格不可互换不变量：** `PermissionEpoch`（`09-security-governance/`）、`ForgetFenceCursor`（`03-memory-brain/`，D 唯一签发）、`CanonicalCommitCursor`（`03-memory-brain/`，D 唯一签发）、`LifecycleEventCursor`（`04-memory-compiler/`，E）、`IndexWatermark`（`05-memory-runtime/`，F）与 `PersistedIndexWatermark`（`10-storage-consistency/`）分属正交类型域，严禁跨类型数值比较、隐式转换、取 `max` 合成或以 Storage 本地物理序号/自增序列替代逻辑签发权威。
 
 ### 18.3 跨文档硬性规范冲突统一裁决（`#3141` / `#3093`）
 
@@ -784,5 +784,5 @@ R01–R10 的治理裁定为 DECIDED，但实施状态全部为 `planned`；在�
 |---|---|---|
 | 纯架构 vs 14-Crate 冻结 | `crates/**` 零架构权威；`architecture-freeze-v3-contract.md` 与 `decision-register.md` `C-DEC-007`/`C-DEC-010` 仅约束 Phase 1 参考 Rust 工作区，不反向约束纯架构规范。 | `ARCHITECTURE_ROADMAP.md` 由 PR `#3051` 独立收敛；`check_module_doc_map.py` 1:1 校验由独立 CI 车道退役。 |
 | `R08` / `R09` 类型归属 | 以本表（§18.1）及 `TYPE_CONFLICT_FREEZE.md` 为唯一权威（`R08 -> memory-runtime`，`R09 -> memory-authorization`）；`architecture/type-ownership.yaml` 未落地前不作为活跃门禁。 | 独立 CI 车道补建 `architecture/type-ownership.yaml` 并接入白名单与校验。 |
-| Evidence 撤回事务原子性 | 采纳 `02-domain-model/core-entities.md` §8 非原子解耦原则：源 Evidence 自身状态+可见性变更原子提交，**禁止**将下游 `EvidenceLink`/Fact 重聚合绑定在同一原子事务中。 | `02-domain-model/phase-1-domain-model-freeze.md` L399 与 `core-entities.md`（PR `#3209` 占用）由 `02-domain-model` 车道同步收口。 |
+| Evidence 撤回事务原子性 | 采纳 `02-domain-model/core-entities.md` §8 非原子解耦原则：源 Evidence 自身状态+可见性变更原子提交，**禁止**将下游 `EvidenceLink`/Fact 重聚合绑定在同一原子事务中。 | `02-domain-model/phase-1-domain-model-freeze.md` §Bug-03 与 `core-entities.md`（PR `#3209` 占用）由 `02-domain-model` 车道同步收口。 |
 | H 幂等身份元组与 Owner 矩阵 | H 幂等身份统一采纳规范根的 **6 元组**（排除瞬态 Agent 身份以保证跨重启幂等）；`01-system-architecture/system-overview.md` §16 补全 Owner F；`forget-fence-and-completion-contract.md` 移除未授权独立 Storage Owner 登记，与 `responsibility-matrix.md` 一致。 | `docs/{en,zh-CN}/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` 8 元组漂移镜像由 `08-bmcp-protocol` 车道同步对齐。 |

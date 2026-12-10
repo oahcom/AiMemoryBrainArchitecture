@@ -178,7 +178,7 @@ In particular, an index generation or index watermark must never be used as a su
 | Crate / component | Layer | Frozen dependency and responsibility boundary |
 |---|---:|---|
 | `memory-domain` | L0 | No dependencies. Owns pure domain types and the frozen value objects. |
-| `memory-storage` | L1 | Depends on `memory-domain`. Historical V3 table note for the `IndexWatermark` abstraction; reconciled to `ARCH-TYPE-OWNERSHIP-001` `R08` (`IndexWatermark` logical owner = `05-memory-runtime/` / `memory-runtime`; persisted FTS5 watermark renamed to `Fts5PersistedIndexWatermark`). |
+| `memory-storage` | L1 | Depends on `memory-domain`. Historical V3 table note for the `IndexWatermark` abstraction; reconciled to `ARCH-TYPE-OWNERSHIP-001` `R08` (`IndexWatermark` logical owner = `05-memory-runtime/` / `memory-runtime`; persisted full-text index watermark renamed to `PersistedIndexWatermark`). |
 | `memory-event-store` | L1 | Depends on `memory-domain`. Defines the seven Ports split out of BR-07: `EventAcceptancePort`, `DAuthorityPort`, `CanonicalCommitPort`, `CompileOutboxPort`, `AdmissionLedgerPort`, `PublicationDecisionPort`, and `GidDecisionPort`. |
 | `memory-authorization` | L1 | Depends on `memory-domain`. Issues `AuthorizationEvidence`; has no D Fence persistence authority. |
 | `memory-context` | L1 | Depends on `memory-domain`. Owns context-domain responsibilities without direct SQLite access. |

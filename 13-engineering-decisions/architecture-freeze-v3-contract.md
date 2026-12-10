@@ -194,7 +194,7 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 | Crate / Workspace Member | Layer | Dependencies / Ownership |
 |---|---|---|
 | `memory-domain` | L0 | none |
-| `memory-storage` | L1 | `memory-domain`（历史 V3 表中曾登记 `IndexWatermark` 抽象；按 `ARCH-TYPE-OWNERSHIP-001` `R08` 唯一权威裁决，运行时 `IndexWatermark` 归属 `05-memory-runtime/` / `memory-runtime`，持久化 FTS5 水位改名为 `Fts5PersistedIndexWatermark`） |
+| `memory-storage` | L1 | `memory-domain`（历史 V3 表中曾登记 `IndexWatermark` 抽象；按 `ARCH-TYPE-OWNERSHIP-001` `R08` 唯一权威裁决，运行时 `IndexWatermark` 归属 `05-memory-runtime/` / `memory-runtime`，持久化全文索引水位改名为 `PersistedIndexWatermark`） |
 | `memory-event-store` | L1 | `memory-domain`；依据 `BR-07` 拆分为 7 个正交能力 Ports |
 | `memory-authorization` | L1 | `memory-domain`（签发 `AuthorizationEvidence`；不持有任何 D Fence 持久化权威） |
 | `memory-context` | — | `memory-domain` |
