@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 53c9deeecda8cfceb2f74403bfc2d6fced9f3e54
+- Source revision: 9728890547de248ae5f745fcff734b721ff4f485
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -62,6 +62,8 @@ document_metadata:
 - `Closed` 必须严格依据权威生命周期/裁决证据消歧：遗忘后或活跃成员不足两条的退场映射为已退场（排除出活跃 `ConflictSet` 状态）；具备权威胜出证据的已裁决记录映射为 `resolved`；存在歧义或缺少证据的 `Closed` 记录必须 fail-closed 拒绝。
 - 任何未识别状态标记均必须 fail-closed 拒绝。
 
+**低于法定成员数的退场不变量（通用）：** 任何 `ConflictSet`，只要其活跃且未遗忘的成员基数低于两条，即必须退场并排除出活跃的 `{open, resolved, accepted_coexistence}` 状态集合；无论成员减少源自权威 Forget/Tombstone（该情形由第 3.3 节规定）还是任何其他权威生命周期事件，均适用本不变量。退场过程不得泄露已遗忘或已退场成员的任何信息。
+
 ## 2. `ConflictSet` 与 `TypedSupersedes` 的 Fail-Closed 门控与并发线性化
 
 冲突结构与替代边携带受保护声明的派生引用，必须遵守与规范记忆记录同等的权威门控与线性化约束：
@@ -81,6 +83,8 @@ document_metadata:
    - **剩余活跃未遗忘成员不足两条**（无论原处于 `open`、`resolved` 或 `accepted_coexistence`，包括原处于 `open` 状态的两成员集合退化为单成员）：原裁决（若有）必须作废，该 `ConflictSet` 必须清理退场且不泄露已遗忘成员信息。
    - **仍剩余两条及以上活跃未遗忘成员，且原处于 `open`，或原处于 `resolved`/`accepted_coexistence` 且原裁决已作废**（被遗忘成员起决定性作用，或缺少明确证明原裁决继续有效的权威证据）：已作废裁决不得继续保留为 `resolved` 或 `accepted_coexistence`，该集合必须保持或迁移至 `open` 重新裁决。
    - **仍剩余两条及以上活跃未遗忘成员，且原处于 `resolved` 或 `accepted_coexistence` 并具备明确权威非决定性证据**：仅当权威裁决证据明确证明被遗忘成员非决定性且原裁决在清除全部已遗忘成员数据后仍有效时，方可保留原 `resolved` 或 `accepted_coexistence` 状态；证据缺失或存在歧义时必须 fail-closed 作废原裁决并迁移至 `open`。
+
+**非决定性证据的最低可验证条件：** 依前一分支保留原裁决时，必须存在已记录的权威裁决结果，且同时满足：(i) 明确点名被遗忘成员；(ii) 明确记录该成员对裁决结果不具决定性；(iii) 在清除被遗忘成员载荷之后仍可独立校验。留存记录缺少上述任一项，或证据在清除后无法重新校验的，一律视为存在歧义，必须作废原裁决并将集合迁移至 `open`（或按低于法定成员数的退场不变量清理退场）。
 
 ## 4. Forget T1 同步失效集合与幂等重入等价性
 

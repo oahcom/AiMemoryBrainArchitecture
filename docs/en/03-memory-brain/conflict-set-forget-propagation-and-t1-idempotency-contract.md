@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 53c9deeecda8cfceb2f74403bfc2d6fced9f3e54
+- Source revision: 9728890547de248ae5f745fcff734b721ff4f485
 
 # ConflictSet/TypedSupersedes Forget Propagation and Forget T1 Idempotent Re-entry Contract
 
@@ -62,6 +62,8 @@ Across `02-domain-model` and `03-memory-brain`, the sole authoritative logical l
 - `Closed` MUST be disambiguated strictly from authoritative lifecycle/adjudication evidence: post-forget or `< 2` active-member retirement maps to retired (excluded from active `ConflictSet` states); a completed winner ruling with authoritative evidence maps to `resolved`; ambiguous or unevidenced `Closed` records MUST fail closed.
 - Any unrecognized state token MUST fail closed.
 
+**Below-quorum retirement invariant (general):** Any `ConflictSet` whose active, non-forgotten member cardinality falls below 2 is retired and excluded from the active `{open, resolved, accepted_coexistence}` state set, regardless of whether the reduction was caused by an authoritative Forget/Tombstone (the case specified in §3.3) or by any other authoritative lifecycle event. Retirement never discloses a forgotten or retired member.
+
 ## 2. Fail-closed gating and concurrency linearization on `ConflictSet` and `TypedSupersedes`
 
 Conflict structures and supersession edges carry derived references to protected claims and MUST obey the same authority and linearization gates as canonical memory records:
@@ -82,6 +84,8 @@ When any `Claim`/`Memory` referenced by a `ConflictSet` or serving as an endpoin
    - **2+ active non-forgotten members remain and prior state was `open`, OR prior state was `resolved`/`accepted_coexistence` and the prior adjudication is invalidated** (because the forgotten member was decisive, or authoritative evidence does not explicitly establish continued validity): the invalidated adjudication MUST NOT be retained as `resolved` or `accepted_coexistence`, and the set MUST remain in or transition to `open` for fresh adjudication.
    - **2+ active non-forgotten members remain and prior state was `resolved` or `accepted_coexistence` with explicit authoritative non-decisiveness evidence**: the prior `resolved` or `accepted_coexistence` state MAY be retained solely when authoritative adjudication evidence explicitly establishes that the forgotten member was non-decisive and the ruling remains valid after purging all forgotten-member data; missing or ambiguous evidence MUST fail closed by invalidating the ruling and transitioning to `open`.
 
+**Minimum verifiable non-decisiveness evidence:** retaining a ruling under the previous branch requires a recorded authoritative adjudication outcome that (i) names the forgotten member, (ii) records that member as non-decisive to the outcome, and (iii) remains independently verifiable after the forgotten member's payload is purged. A ruling whose surviving record lacks any of the three, or whose evidence cannot be revalidated post-purge, is ambiguous and MUST be invalidated with the set transitioning to `open` (or retired under the below-quorum invariant).
+
 ## 4. Forget T1 synchronous invalidation and idempotent re-entry parity
 
 Forget T1 defines one complete logical synchronous invalidation set that MUST execute atomically within the T1 commit boundary:
@@ -101,7 +105,7 @@ Forget T1 defines one complete logical synchronous invalidation set that MUST ex
 - `CSFP-I04`: Any `TypedSupersedes` edge touching a forgotten endpoint is invalidated and excluded from traversal.
 - `CSFP-I05`: Forgetting a decisive member invalidates prior `resolved`/`accepted_coexistence` adjudications; any affected `ConflictSet` (whether `open`, `resolved`, or `accepted_coexistence`) with fewer than two remaining active non-forgotten members is retired without leakage.
 - `CSFP-I06`: Forget T1 idempotent re-entry executes the full synchronous invalidation set, including vector/derived index invalidation, with zero skipped steps.
-- `CSFP-I07`: Pre-fence in-flight adjudications or mutations cannot commit after an authoritative `ForgetFence` is installed, and concurrent reads observe an atomic post-T1 boundary.
+- `CSFP-I07`: Pre-fence in-flight adjudications or mutations MUST NOT commit after an authoritative `ForgetFence` is installed, and concurrent reads observe an atomic post-T1 boundary.
 
 | Vector | Input / fault | Required result |
 |---|---|---|
