@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-326
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3118
+  pull_request_number: null
+  source_branch: docs/purearch-3118-sqlite-intent-lease-fencing
+  created_at: "2026-12-10T08:45:52Z"
+  expires_at: "2026-12-24T08:45:52Z"
+  nonce: "be5dfd01d4c455dd84cd43c1ba329710"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-326/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-326
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
