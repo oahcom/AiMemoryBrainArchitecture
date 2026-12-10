@@ -59,7 +59,7 @@ document_metadata:
 ## 2. `OnwardErasureDispatchEnvelope` 与 `SignedErasureReceipt`
 
 - **6 态 `RecipientErasureState`**：`PENDING_DISPATCH | DISPATCHED_AWAITING_RECEIPT | VERIFIED_CONFIRMED | UNKNOWN | POLICY_EXCEPTION | REVOKED_UNVERIFIED`。
-- **严禁裸 HTTP `200 OK` 确认**：裸 HTTP `200 OK` 严禁推进至 `VERIFIED_CONFIRMED`；必须收到符合 RFC 9421 或 Standard Webhooks 规范的原始字节签名回执，满足：
+- **严禁裸 HTTP `200 OK` 确认**：裸 HTTP `200 OK` MUST NEVER 推进至 `VERIFIED_CONFIRMED`；必须收到符合 RFC 9421 或 Standard Webhooks 规范的原始字节签名回执，满足：
   - 算法命中显式白名单（未知 `auth_algo` 一律 Fail-Closed，防 `CVE-2026-73314`）。
   - 抗重放 `receipt_id` 与时钟偏移窗口校验。
   - `erased_selector_digests` 完整覆盖下发目标集合。
