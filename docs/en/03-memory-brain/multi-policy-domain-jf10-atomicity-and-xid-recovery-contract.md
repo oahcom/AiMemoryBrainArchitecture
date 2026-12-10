@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror of 03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md at blob bebf124e3ebdc58aed936bf491d542b0316d8b9a; gates GATE-SR-MPD-01..06 are SPECIFIED / NOT RUN."
+      last_verification_note: "English mirror of 03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md at blob bb2acedbdb281acfe3d78307d744146abaee7d30; gates GATE-SR-MPD-01..06 are SPECIFIED / NOT RUN."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -47,12 +47,12 @@ document_metadata:
     zh-CN: "docs/zh-CN/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
 ---
 - Source: [`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md)
-- Source revision: bebf124e3ebdc58aed936bf491d542b0316d8b9a
+- Source revision: bb2acedbdb281acfe3d78307d744146abaee7d30
 
 # Multi-PolicyDomain JF-10 Non-Blocking Atomicity and Storage Prepared-XID Crash Recovery Contract
 
 **Status**: Candidate (Stage 1 Pure Architecture Specification) | **Issue**: `#3410` (`SR17-01`) | **Work Item**: `AID-2027-127` | **Umbrella**: `#1867`
-**Invariants**: `I-13`, `I-16`, `I-20`, `I-23`, `I-24` (zero `I-25`) | **Owners**: Owner D (sole fence & barrier seal), Owner I (multi-PolicyDomain isolation), Owner A (cross-backend recovery); no tenth Owner outside Owners A-I.
+**Invariants**: `I-13`, `I-16`, `I-20`, `I-23`, `I-24` (strictly within the 24 canonical invariants `I-01`–`I-24`) | **Owners**: Owner D (sole fence & barrier seal), Owner I (multi-PolicyDomain isolation), Owner A (cross-backend recovery); no tenth Owner outside Owners A-I.
 
 ## 1. Scope and Authority Boundaries
 
@@ -68,7 +68,7 @@ Cross-domain `JF-10` execution MUST follow five monotonic phases:
 
 1. **`INTENT_REGISTERED`**: Owner D allocates monotonic `fence_epoch`, `global_op_id`, and canonical length-prefixed, domain-separated per-domain identifier `xid_i = SHA256("aimba:jf10:xid:v1" || u64_be(fence_epoch) || u32_be(len(policy_domain_id_i)) || utf8(policy_domain_id_i) || u32_be(len(intent_digest)) || ascii(intent_digest))[0..32]` (32 ASCII hex chars, `<= 64` bytes; eliminates concatenation prefix-collision ambiguity).
 2. **`DOMAIN_FENCED_PREPARED`**: Before accepting a domain's prepare intent, each participating `PolicyDomain` MUST validate caller `Scope` and permission authorization for that exact `policy_domain_id` against Owner I's authoritative `PermissionEpoch` (`I-13`); any unauthorized, cross-scope, or unverifiable prepare intent MUST be rejected fail-closed before persisting to the ledger or activating a logical fence. Upon passing per-domain `Scope` and permission validation, each participating `PolicyDomain` executes a local ACID short transaction that persists the intent row into `StoragePreparedXidRecoveryLedger` and activates its logical fence mask, then releases local physical DB locks immediately. Owner D MUST NOT hold physical database locks across domains.
-3. **`BARRIER_QUORUM_SEALED`**: Once all participating domains acknowledge `DOMAIN_FENCED_PREPARED`, sole Owner D atomically persists `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` as the logical atomicity point. Each `global_op_id` MUST have at most one immutable terminal decision (`SEALED_COMMIT` XOR `SEALED_ABORT`): in any race between the final participant ACK and lease expiry, the first atomically persisted Owner D sequencer decision wins exclusively; any domain rejection, validation error, or lease timeout prior to commit seal MUST cause Owner D to seal `SEALED_ABORT` before any physical erasure begins.
+3. **`BARRIER_QUORUM_SEALED`**: Once all participating domains acknowledge `DOMAIN_FENCED_PREPARED`, sole Owner D atomically persists `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` as the logical atomicity point. Each `global_op_id` MUST have at most one immutable terminal decision (`SEALED_COMMIT` XOR `SEALED_ABORT`): in any race between the final participant ACK and lease expiry, the first atomically persisted Owner D sequencer decision wins exclusively; any domain rejection, validation error, or lease timeout prior to commit seal MUST cause Owner D to seal `SEALED_ABORT` before any physical erasure begins. Aligned with Phase 3.6.2 multi-PolicyDomain coordinator authority boundaries, operations spanning multiple Owner I `PolicyDomain`s MUST remain prohibited until Owner I publishes and all owners consume a normative global all-or-none coordinator protocol; Owner D's `BarrierDecisionProof` MUST NOT supersede Owner I's cross-`PolicyDomain` restriction.
 4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`**: Each domain converges idempotently solely upon verifying `BarrierDecisionProof`, advancing state to `COMMITTED` or `ABORTED` and clearing residual backend handles. The cross-domain Owner D barrier MUST NOT close unless all three joint conditions hold: (a) Owner I Sequencer authoritative terminal-state proof (`SEALED_COMMIT` or `SEALED_ABORT`), (b) Storage commit/rollback resolution evidence for the exact same `xid_id` across all participating domains, and (c) all Owner D lineage obligations satisfied.
 5. **`IN_DOUBT_QUARANTINED`**: On `lock_lease_expires_at` expiry or Owner D outage without a verified `BarrierDecisionProof`, the domain MUST transition the entry to `IN_DOUBT_QUARANTINED` (fail-closed) and MUST NOT silently roll back or silently release the logical fence. If an isolated or quarantined domain later receives a verified `BarrierDecisionProof(SEALED_COMMIT)`, it MUST converge idempotently to `COMMITTED` without reverting the sealed decision.
 
