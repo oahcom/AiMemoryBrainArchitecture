@@ -1,8 +1,8 @@
 work_item_id: AID-2027-409
-title: "Layer-04 idempotency namespace & 4-stage serial gate + Layer-08 informative sync (PR #3350, Issue #3119 Split 2/3)"
+title: "Layer-04 idempotency namespace & 4-stage serial gate (PR #3350, Issue #3119 Split 2/3)"
 class: DOC
 risk: UNASSESSED
-risk_rationale: "Binds independent 1-to-1 Work Item AID-2027-409 to PR #3350 (Issue #3119 Split 2/3) covering 6 Layer-04/Layer-08 documentation files. Zero crates/** or INDEX.md changes."
+risk_rationale: "Binds independent 1-to-1 Work Item AID-2027-409 to PR #3350 (Issue #3119 Split 2/3) covering 3 Layer-04 documentation files and 3 Work Item files (6 files total). Zero Layer-08, crates/**, scripts/ci/**, .github/workflows/**, or INDEX.md changes."
 status: IN_PROGRESS
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -14,7 +14,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
 pull_request: 3350
 scope:
-  objective: "Deliver Layer-04 idempotency namespace closure companion and Layer-08 informative sync for Issue #3119 Split 2/3, bound 1-to-1 to AID-2027-409."
+  objective: "Deliver Layer-04 idempotency namespace closure companion (Draft Proposed Contract / Informative) and bilingual mirrors for Issue #3119 Split 2/3, bound 1-to-1 to AID-2027-409. Layer-08 informative sync is owned separately outside PR #3350 (PR #3597 / Layer-08 track)."
   in_scope:
     - "04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
     - "docs/en/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
@@ -23,10 +23,10 @@ scope:
     - "14-ai-development/work-items/AID-2027-409/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-409/session-evidence.md"
   out_of_scope:
-    - "Modifying crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
+    - "Modifying 08-bmcp-protocol/** (Layer-08 informative sync is owned separately by PR #3597 / Layer-08 track), crates/**, scripts/ci/**, .github/workflows/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
   acceptance_criteria:
     - "AID-2027-409 is claimed via scripts/ci/claim_work_item.py and bound 1-to-1 to PR #3350."
-    - "All 9 changed files pass local validators with 0 new violations."
+    - "All 6 changed files pass local validators with 0 new violations."
 evidence:
   record: "14-ai-development/work-items/AID-2027-409/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-409/prompt-v1.md"
@@ -41,21 +41,24 @@ documentation:
   - {path: "14-ai-development/work-items/AID-2027-409/session-evidence.md", relationship: evidence}
 implementation:
   status: IMPLEMENTED
-  summary: "Layer-04 idempotency closure companion, Layer-08 informative sync, bilingual mirrors, and AID-2027-409 Work Item bundle for PR #3350."
+  summary: "Layer-04 idempotency closure companion, bilingual mirrors, and AID-2027-409 Work Item bundle (6 files total; Layer-08 excluded and owned separately) for PR #3350."
   files_changed:
     - "04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
     - "docs/en/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
     - "docs/zh-CN/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
-  tests: ["python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD", "python3 scripts/check_bilingual_docs.py", "python3 scripts/check_source_revision_pointers.py"]
+    - "14-ai-development/work-items/AID-2027-409/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-409/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-409/session-evidence.md"
+  tests: ["python3 scripts/ci/check_document_management.py", "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD", "python3 scripts/check_bilingual_docs.py", "python3 scripts/check_source_revision_pointers.py"]
 session_evidence:
-  - role: "Worker session for AID-2027-409 registration and PR #3350 convergence."
+  - role: "Worker session for AID-2027-409 registration and PR #3350 Layer-04 convergence."
     issue_refs: ["#3119"]
-    implementing_ai_session: NOT_AVAILABLE
+    implementing_ai_session: "gemini-c_bbf754b3b063a782"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-409/prompt-v1.md"
     executed_prompt_sha256: "67864d6fe5ffe66cd254c1e4a048a9021ca1e915046e7d69f5d4cb80a6b5e864"
     executed_prompt_bytes: 562
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-409/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-409/prompt-v1.md"
 prompt_sha256: "67864d6fe5ffe66cd254c1e4a048a9021ca1e915046e7d69f5d4cb80a6b5e864"
@@ -68,7 +71,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: "gemini-c_bbf754b3b063a782"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-409/session-evidence.md"

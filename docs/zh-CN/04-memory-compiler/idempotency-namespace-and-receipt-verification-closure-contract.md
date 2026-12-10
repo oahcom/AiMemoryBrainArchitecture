@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Normative source; owner ratification and implementation conformance are separate evidence gates."
+      last_verification_note: "Draft proposed contract pending Owner E ratification and B/H/I co-sign; implementation conformance is a separate evidence gate."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -36,7 +36,7 @@ document_metadata:
       - "idempotency-namespace-and-receipt-verification-closure-contract"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
     en: "docs/en/04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md"
@@ -44,13 +44,13 @@ document_metadata:
 ---
 # 幂等命名空间与回执校验收敛契约
 - Source: [`04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md`](../../../04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md)
-- Source revision: 74739e50d84df0581f8b488708353885c3414b5a
+- Source revision: 36c3eacabab4fff86b0eb7000ca384e91d0f79b5
 
-- 契约 ID：`H-IDEMPOTENCY-SSOT-001`（v1.0.0）| 面向 Issue `#3119` 的 **Draft / Candidate** 收敛配套文档。在获得 Owner E 正式批准与 Owner B/H/I 会签、整合及批准确认前，不替代或覆盖 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。请求摘要 Profile `aimba:idempotency-request-digest:v1` 与 H/E 保留域对账见配套文档 `04-memory-compiler/idempotency-digest-and-retention-reconciliation-contract.md`（`H-IDEMPOTENCY-DIGEST-RETENTION-001`）。
+- 契约 ID：`H-IDEMPOTENCY-SSOT-001`（v1.0.0）| **草案提案契约 / 待批准确认（Draft Proposed Contract / Pending Ratification）**（面向 Issue `#3119` 的 Informative 收敛配套文档）。在获得 Owner E 正式批准与 Owner B/H/I 会签、整合及批准确认前，不替代或覆盖 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。请求摘要 Profile `aimba:idempotency-request-digest:v1` 的 JCS 规范细节与 H/E 保留域对账归属 Issue `#3119` 同系列 Split 3/3（并行 PR `#3351`，`H-IDEMPOTENCY-DIGEST-RETENTION-001`）。
 - 权责边界：H 负责协议层幂等身份与重放处置；E 负责编译器与已接收回执证据；B 负责带类型作用域语义；I 负责身份、授权、保留与全局 Forget；Storage 负责持久化原子性。
 
 ## 1. 权威、优先级与 Layer-09 `crypto_profile_id` 消费依赖边界
-在本草案保持 `decision_status: Draft` 且 `approver: null` 期间，`04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 仍是当前生效的 Layer-04 规范性 SSOT。下文全部 `MUST`/`MUST NOT` 仅为提案收敛条款；Layer-08（`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`）仅为 Informative 参考，MUST 将本文标注为 Draft 提案。
+在本 **草案提案契约 / 待批准确认（Draft Proposed Contract / Pending Ratification）** 保持 `decision_status: Draft`、`approver: null` 且 `normative_status: Informative` 期间，`04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 仍是当前唯一生效的 Layer-04 规范性 SSOT。下文全部 `MUST`/`MUST NOT` 仅为待 Owner E 批准及 Owner B/H/I 会签的提案收敛条款；Layer-08（`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`，在 PR `#3350` 之外独立同步）仅为 Informative 参考，MUST 将本文标注为 Draft 提案。
 **Layer-09 消费边界：** Layer-04 仅作为 `crypto_profile_id` 解析接口的消费者，要求返回密钥 ID/版本、算法 ID/版本、`kid` 与 Profile 绑定及密钥生命周期状态（`ACTIVE`/`RETIRING`/`REVOKED`）。未定义、未注册、不可解析或解析器不可用的 `crypto_profile_id` MUST 以 `CRYPTO_PROFILE_UNAVAILABLE` 执行 Fail-Closed 拒绝；`kid` 缺失/失配、生命周期未知或密钥撤销/不可用 MUST 以 `SIGNATURE_INVALID` 执行 Fail-Closed 拒绝。阶段 1 MUST NOT 打开 Ledger 执行任何写操作。Layer-04 不复制、不拥有也不选定 Layer-09 算法、信任根、轮换或 `RETIRING` 窗口；上游正式注册依赖 [Issue #2915](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2915)，在其关闭前消费者 MUST NOT 回退至本地 Profile 定义。
 
 ## 2. 唯一六元组身份
@@ -67,6 +67,8 @@ H 到 E 的交接 MUST 保留 Event Store 已定义的双字段唯一键 `(produ
 **带类型 `tool_ref`（HIR-01/HIR-03）：** `tool_ref` 是承载于 `authority_ref` 内部（非第七外层字段）的经认证、注册表签发的 `ToolRef`。其规范表示 MUST 已为 NFC UTF-8、1–256 字节、大小写敏感、非空、不含控制字符与首尾空白，且符合版本化 `ToolRef` 文法。精确规范字节 MUST 解析至绑定当前签发方与 `Principal` 的活跃已注册工具。空值、畸形、非 NFC、未知或未认证 `tool_ref` MUST 被拒绝；禁止静默归一化、别名替换或显示名替代。签名规范信封 MUST 覆盖 `tool_ref`，且阶段 3 MUST 在访问 Ledger 前校验注册表与 `Principal` 绑定。
 
 **Event Store 投影（兼容 Phase-1 六输入格式）：** H 到 E 的边界 MUST 将全部非 Actor 侧 H 命名空间维度（`protocol_domain`、已认证 `tool_ref`、`operation_family` 与 `key_profile`）投影进现有 Phase-1 `operation_family` 分量；MUST NOT 遗漏上述任一维度，也 MUST NOT 增加第七个输入。定义 Event Store 使用的值为 `event_store_operation_family = "h2e-op:v2:" + BASE64URL_NOPAD(UTF8(canonical_protocol_domain)) + ":" + BASE64URL_NOPAD(UTF8(canonical_tool_ref)) + ":" + BASE64URL_NOPAD(UTF8(canonical_operation_family)) + ":" + BASE64URL_NOPAD(UTF8(canonical_key_profile))`。`BASE64URL_NOPAD` 指省略 `=` 填充的 RFC 4648 URL-safe Base64，对精确输入字节具有单射性，且 `:` 不可能出现在 Base64url 输出中，因此该四段复合编码无歧义。`canonical_protocol_domain` 是固定已注册的 BMCP 协议区分符；`canonical_tool_ref` 是上文已认证且已完成注册表绑定的精确 NFC UTF-8 `ToolRef` 字节；`canonical_operation_family` 是精确、稳定且已注册的操作族标识；`canonical_key_profile` 是获批的 Key Profile ID/版本。四者 MUST 均非空。入口网关 MUST 将该派生值放入未改变的 Phase-1 六元素 JCS 输入的第六个位置：`[issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, event_store_operation_family]`，且 Event Store 提交证明 MUST 覆盖同一派生值。对于此 H 到 E Profile，MUST NOT 仅使用未绑定完整四维投影的原始 `operation_family`。该规则保留 Phase-1 六元素格式及 `(producer_actor_ref, idempotency_key)` 存储键，并确保 `protocol_domain`、`tool_ref`、`operation_family` 或 `key_profile` 中任一维度不同均产生不同哈希前像（因此在 SHA-256 抗碰撞假设下产生密码学上不同的 32 字节 Actor Key）。相同协议域、工具、操作与 Key Profile 的重试 MUST 复用完全相同的派生值。**`h2e-op:v2` 前历史命名空间过渡边界：** 已落盘的 `h2e-op:v2` 之前 Event Store 幂等记录（以原始 `operation_family` 为键）MUST 严格保持只读，仅用于审计、对账、到期清理与 Forget 墓碑执行；新 H 到 E 入口 MUST NOT 静默回退、跨版本查询、合并或重映射历史记录至 `h2e-op:v2:` 命名空间，切换至 `h2e-op:v2:` 的调用方 MUST 签发新幂等 Key，严禁跨命名空间版本边界复用过渡前 Key。
+
+**载荷摘要覆盖字段清单（`aimba:idempotency-request-digest:v1`）：** 阶段 4 绑定的不可变语义请求摘要 MUST 覆盖以下经规范化（RFC 8785 JCS / UTF-8-NFC）的语义字段：（1）`digest_profile_id`（`aimba:idempotency-request-digest:v1`）；（2）`protocol_domain`；（3）`operation_kind`（`operation_family`）；（4）经认证的规范 `tool_ref`；（5）`tenant_or_scope_ref`（经校验、去重与确定性排序的规范 `ScopeContext` 及租户绑定）；（6）`canonical_operation_payload`（全部语义效果字段：目标资源/记忆标识、变更/操作参数及声明式策略/保留参数）。以下易变或纯传输元数据字段 MUST 排除出摘要范围：网络/传输层头部、逐跳路由元数据、`trace_id`/`span_id`/`correlation_id`、重试计数（`attempt_id`/`retry_count`）、保留下界证明之外的瞬态客户端时钟/心跳、信封签名字节与 `kid`（由阶段 1 独立校验）及非语义调用方显示标签。**Fail-Closed 摘要错误映射：** 相同六元组 `HIdempotencyIdentity` 但语义载荷摘要不同 MUST 以 `IDEMPOTENCY_CONFLICT` 执行 Fail-Closed 拒绝（零 Ledger 写入，原记录不变；N-04）；缺失、未注册或不支持的摘要 Profile MUST 在访问 Ledger 前以 `DIGEST_PROFILE_UNSUPPORTED` 执行 Fail-Closed 拒绝（零 Ledger 访问；N-07）；跨版本摘要比对或持久化记录引用不可用摘要 Profile 版本 MUST 以 `DIGEST_PROFILE_MISMATCH` 只读 Fail-Closed 拒绝/隔离，严禁判等或重解释（零 Ledger 写入；N-08）。
 
 ## 3. Key 编码、熵 Profile 与历史 16–21 字节迁移边界
 1. 调用方 Key 长度 MUST 为 22–128 字节（含边界；65 字符集 `[A-Za-z0-9._-]` 承载 >=128 比特熵的数学下界为 $\lceil 128 / \log_2(65) \rceil = 22$ 字节；<=21 字节 MUST 拒绝）。
