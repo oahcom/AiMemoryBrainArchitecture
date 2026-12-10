@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/scope-and-revocation-policy.md"
 ---
-- Source revision: 157972e4293fdce45d5d31174835c5eb058dbcd4
+- Source revision: 0232e7da2f76a0e2d38a45f8fdf95861b55e0350
 
 # Scope and Revocation Policy
 
@@ -132,7 +132,7 @@ Each policy domain publishes an ordered epoch/invalidation stream. Consumers sto
 3. invalidate local decision/cache/lease state bound to the affected `(policy_domain, issuer)` pair;
 4. resume only after successful reconciliation.
 
-**Bounded resynchronization.** A stream gap or disconnection starts one monotonic resynchronization deadline of **5 seconds** for the affected `(policy_domain, issuer)` pair. The consumer MAY make at most **3** authoritative resynchronization attempts within that single deadline, with exponential backoff capped at **1 second**; reconnects and retries MUST NOT reset or extend the deadline. Each successful response MUST authenticate the same issuer and policy domain and prove a complete, contiguous event view through the returned authoritative high-water mark, including current policy and affected fence state. A response that is stale, incomplete, mismatched or unavailable does not restore freshness. No protected operation requiring that domain may execute while its resynchronization is pending. The deadline is a hard upper bound, not a target for unbounded retries.
+**Bounded resynchronization.** Any transition into an uncertain epoch state (including a stream gap, missing event, unknown epoch, offline state, disconnection, or failed subscriber) starts one monotonic resynchronization deadline of **5 seconds** for the affected `(policy_domain, issuer)` pair. The consumer MAY make at most **3** authoritative resynchronization attempts within that single deadline, with exponential backoff capped at **1 second**; subsequent uncertain-state transitions, reconnects, and retries MUST NOT reset or extend the deadline. Each successful response MUST authenticate the same issuer and policy domain and prove a complete, contiguous event view through the returned authoritative high-water mark, including current policy and affected fence state. A response that is stale, incomplete, mismatched or unavailable does not restore freshness. No protected operation requiring that domain may execute while its resynchronization is pending. The deadline is a hard upper bound, not a target for unbounded retries.
 
 **Domain-isolated degradation and recovery.** Resynchronization state, retry budget, degradation and recovery MUST be keyed independently by `(policy_domain, issuer)`. Expiry of one domain's deadline MUST NOT open a global circuit breaker, invalidate healthy domains, or block operations whose required policy domains remain fresh. An operation that requires multiple domains MUST be rejected if any one of its required domains is degraded; unrelated operations confined to healthy domains MAY continue. A degraded domain returns to healthy only after its own authoritative response confirms a fresh epoch and a complete contiguous event view through the authoritative high-water mark, with the affected fence state reconciled. Recovery MUST NOT be inferred from another domain's epoch, reconnect signal, cache TTL or global health flag.
 
