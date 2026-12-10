@@ -43,7 +43,7 @@ document_metadata:
     zh-CN: null
 ---
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 32562d3ef8366923294c8bb4945e55d7ebc036c6
+- Source revision: 23a1c734bdc1ed97a50c1eb7b61cdb0fb883e722
 
 三份语言文件的 frontmatter 均声明 `canonical_status: Non-Canonical`，这与 `bilingual_counterpart` 所列的 `08-bmcp-protocol` 同级契约遵循同一约定：该字段仅表示本文档未登记入仓库的 canonical 文档注册表，并不撤销其规范效力。根目录 `.md` 是 EN 与 zh-CN 镜像的双语源文件，下文契约的效力来源为 `normative_status: Normative`。
 
