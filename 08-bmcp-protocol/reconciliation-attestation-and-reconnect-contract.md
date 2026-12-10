@@ -117,9 +117,9 @@ A greater, lower, unknown or unavailable current `fence_generation` or `fencing_
 
 ## 5. Unique D/I/G rejection mapping — single source of truth
 
-This is the sole six-row mapping for Issue #3224. It aligns with #3223 D/I SSOT and uses only registered #3116 Wire Codes and the 13 Logical Errors at 09-security-governance/principal-actor-and-authorization-contract.md:258. Each outward field has exactly one value per row.
+This is the sole six-row candidate mapping for Issue #3224. It aligns with #3223 D/I SSOT and selects exclusively from the 27 candidate Wire Codes proposed in Issue #3116 (currently open and pending normative registration in 01-system-architecture/system-architecture-specification.md) and the 13 suggested Logical Errors listed at 09-security-governance/principal-actor-and-authorization-contract.md:258 (provisional candidates pending normative registry ratification). Each outward field has exactly one value per row.
 
-| Verification stage / rejection | Internal state or trigger | Registered #3116 Wire Code | Unique Logical Error | Fixed Structured Reason |
+| Verification stage / rejection | Internal state or trigger | Candidate #3116 Wire Code | Unique Suggested Logical Error | Fixed Structured Reason |
 |---|---|---|---|---|
 | VerifyingD → RejectedD | D Fence generation mismatch or advance | STALE_FENCE_ABORT | FORGET_FENCE_ACTIVE | FENCE_GENERATION_ADVANCED |
 | VerifyingD → RejectedD | D proof signature/format invalid (D_PROOF_INVALID) | SIGNATURE_INVALID | AUTHORIZATION_INDETERMINATE | D_PROOF_INVALID |
@@ -128,9 +128,9 @@ This is the sole six-row mapping for Issue #3224. It aligns with #3223 D/I SSOT 
 | VerifyingG → RejectedG | Adapter capability downgrade or protocol-version incompatibility (G_CAPABILITY_DOWNGRADE) | VERSION_DENIED | PERMISSION_DENIED | G_CAPABILITY_DOWNGRADE |
 | VerifyingG → RejectedG | G AppliedAttestation signature/proof invalid or forged (G_ATTESTATION_INVALID) | SIGNATURE_INVALID | AUTHORIZATION_INDETERMINATE | G_ATTESTATION_INVALID |
 
-G §2 `RejectedD` completeness closure (deterministic outward mapping for unavailable D authority and target-inapplicability; uses only registered #3116 Wire Codes and the 13 Logical Errors at 09-security-governance/principal-actor-and-authorization-contract.md:258, with zero alternatives):
+G §2 `RejectedD` completeness closure (deterministic outward candidate mapping for unavailable D authority and target-inapplicability; selects exclusively from the candidate #3116 Wire Codes and the 13 suggested Logical Errors at 09-security-governance/principal-actor-and-authorization-contract.md:258, pending normative registry ratification, with zero alternatives):
 
-| Verification stage / rejection | Internal state or trigger | Registered #3116 Wire Code | Unique Logical Error | Fixed Structured Reason |
+| Verification stage / rejection | Internal state or trigger | Candidate #3116 Wire Code | Unique Suggested Logical Error | Fixed Structured Reason |
 |---|---|---|---|---|
 | VerifyingD → RejectedD | D authority or currentness proof unavailable | WATERMARK_UNAVAILABLE | AUTHORIZATION_INDETERMINATE | D_AUTHORITY_UNAVAILABLE |
 | VerifyingD → RejectedD | D proof target-inapplicable (namespace / ForgetOperation / target_set_digest mismatch) | SCOPE_INVALID | SCOPE_MISMATCH | D_TARGET_INAPPLICABLE |
@@ -141,7 +141,7 @@ Classification constraints:
 - `I_UNCERTAIN` is an H-internal mapping label only (corresponding to Domain I's authoritative §12 `uncertain` state at `09-security-governance/scope-and-revocation-policy.md:281` and §10 `Unknown` value in the `Active | RevocationPending | Revoked | Expired | Unknown` revocation enum at `09-security-governance/scope-and-revocation-policy.md:263`); it is not an existing Domain I authoritative enum name, a top-level #3116 Wire Code, or a Structured Reason.
 - All eight Structured Reasons (the six core #3224 rows plus the two G §2 `RejectedD` closure rows) are fixed values, not free-form strings. No row may contain alternatives, slash-separated choices, "or", or a second logical/wire code.
 - Each failure remains isolated in its owning rejection state. Repeated failures follow the G companion contract's explicit retry policy and converge to BLOCKED; no failure advances to the next verification stage.
-- #3116 registers 27 Wire Codes; §5 selects only registered codes applicable to the six core #3224 failure classes and the two G §2 `RejectedD` closure classes. The 13-entry Logical Error registry is not expanded here.
+- Issue #3116 (currently open, pending normative ratification in 01-system-architecture/system-architecture-specification.md) proposes 27 candidate Wire Codes; §5 selects only candidate codes from that proposed set applicable to the six core #3224 failure classes and the two G §2 `RejectedD` closure classes, without asserting that the Wire Code registry is already normatively ratified. Likewise, the 13-entry suggested Logical Error list at 09-security-governance/principal-actor-and-authorization-contract.md:258 is not expanded here and remains provisional until normatively ratified.
 
 ## 6. Crash recovery and idempotency
 
@@ -172,6 +172,6 @@ Classification constraints:
 
 ## 8. Conformance and non-claims
 
-Machine-checkable acceptance requires the six core #3224 mapping rows plus the two G §2 `RejectedD` closure rows; exact membership in #3116 Wire Code and I Logical Error registries; exact fixed Structured Reasons; internal-only classification for the named internal state labels; zero ambiguous alternatives; both D high-water boundaries explicitly distinguished (the Reconciling authoritative pre-commit checkpoint read and the sole mandatory Attesting atomic conditional-commit CAS anchored to the `#3223` sole cross-process linearization authority with monotonic `fencing_token`, five-domain lock order `D4 -> D1 -> D2 -> D3 -> D5`, and atomic conditional predicate `(fence_generation, fencing_token)`); fail-closed crash/uncertain-commit recovery; immutable attestation identity; and the idempotency rules above.
+Machine-checkable acceptance requires the six core #3224 mapping rows plus the two G §2 `RejectedD` closure rows; exact membership in the candidate #3116 Wire Code set and the 13 suggested Domain I Logical Errors (explicitly marked provisional pending normative ratification); exact fixed Structured Reasons; internal-only classification for the named internal state labels; zero ambiguous alternatives; both D high-water boundaries explicitly distinguished (the Reconciling authoritative pre-commit checkpoint read and the sole mandatory Attesting atomic conditional-commit CAS anchored to the `#3223` sole cross-process linearization authority with monotonic `fencing_token`, five-domain lock order `D4 -> D1 -> D2 -> D3 -> D5`, and atomic conditional predicate `(fence_generation, fencing_token)`); fail-closed crash/uncertain-commit recovery; immutable attestation identity; and the idempotency rules above.
 
 Linearization boundary delegation and non-claims: H does not build a second storage lock; instead, H strictly delegates and depends on the `#3223` cross-process serialization domain and monotonic `fencing_token` (ordered under `D4 -> D1 -> D2 -> D3 -> D5`) for its D–H linearization boundary, and fails closed rejecting commit whenever that authority is unavailable or uncertain. Architecture documentation only: no implementation, cryptographic algorithm selection, deployed wire schema, exact-head CI success, Owner approval, production conformance or activation is claimed. Normative boundaries: #3223, #3116, 01-system-architecture/forget-fence-and-completion-contract.md, 07-agent-integration/applied-evidence-contract.md, 09-security-governance/principal-actor-and-authorization-contract.md, 09-security-governance/scope-and-revocation-policy.md, 08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md and 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md.

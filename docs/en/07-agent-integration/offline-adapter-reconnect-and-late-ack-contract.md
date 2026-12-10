@@ -49,12 +49,12 @@ document_metadata:
 # Offline Adapter Reconnect Isolation and Late-ACK Contract
 
 - Source: [Normative source specification](../../../07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md)
-- Source revision: edcdb49f5c02f5616593fd6df1a7fcf55691c182
+- Source revision: 0071d512a399de9d60545bb7284ef85534e020b4
 
 - Document ID: G-OFFLINE-RECONNECT-001; version 0.1.0.
 - Status: **Draft / Candidate / Informative / Non-Canonical**. Proposed architecture constraints only; no Owner approval, implementation claim or wire-schema freeze is asserted.
 - Ownership: G owns Context delivery/reconciliation projection; H owns Adapter protocol, transport attempts and offline reconnect; D owns ForgetOperation/Fence truth; I owns authorization and revocation truth.
-- Related: Issue #3224; #3223 (D/I currentness and error-mapping SSOT); #3116 (registered Wire Code set).
+- Related: Issue #3224; #3223 (D/I currentness and error-mapping SSOT); #3116 (candidate Wire Code set, pending normative ratification in Issue #3116).
 
 ## 1. Scope and authority
 

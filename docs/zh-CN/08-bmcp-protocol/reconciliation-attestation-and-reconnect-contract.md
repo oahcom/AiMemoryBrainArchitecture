@@ -49,7 +49,7 @@ document_metadata:
 # Reconciliation Attestation 与离线重连协议契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/reconciliation-attestation-and-reconnect-contract.md)
-- 源文件版本：7cece03d7d5c74fa164106ae3f81651af15d42d1
+- 源文件版本：007962888bda0d3f2366c9a14bd14077b92c0b6d
 
 - 文档 ID：H-RECONCILIATION-ATTESTATION-001；版本 0.1.0。
 - 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为 H 侧架构提案；不代表 Owner 批准、BMCP Wire Schema 已采纳、实现或生产符合性。
@@ -121,9 +121,9 @@ Attestation 必须不可变并绑定完整语义元组。不得包含已 Forget 
 
 ## 5. 唯一 D/I/G 拒绝映射——单一事实源
 
-本表是 Issue #3224 的唯一六行映射。它对齐 #3223 D/I SSOT，并且仅使用 #3116 注册 Wire Code 及 09-security-governance/principal-actor-and-authorization-contract.md:258 的 13 个 Logical Error。每行对外字段恰好只有一个值。
+本表是 Issue #3224 的唯一六行候选映射。它对齐 #3223 D/I SSOT，且仅从 Issue #3116 提议的 27 个候选 Wire Code（当前 Issue #3116 仍为 OPEN，待在 01-system-architecture/system-architecture-specification.md 正式规范确立）以及 09-security-governance/principal-actor-and-authorization-contract.md:258 列出的 13 个建议 Logical Error（待正式规范注册表确立的暂定候选）中选取。每行对外字段恰好只有一个值。
 
-| 验证阶段 / 拒绝 | 内部状态或触发条件 | #3116 注册 Wire Code | 唯一 Logical Error | 固定 Structured Reason |
+| 验证阶段 / 拒绝 | 内部状态或触发条件 | 候选 #3116 Wire Code | 唯一建议 Logical Error | 固定 Structured Reason |
 |---|---|---|---|---|
 | VerifyingD → RejectedD | D Fence 代际不匹配或推进 | STALE_FENCE_ABORT | FORGET_FENCE_ACTIVE | FENCE_GENERATION_ADVANCED |
 | VerifyingD → RejectedD | D Proof 签名/格式无效（D_PROOF_INVALID） | SIGNATURE_INVALID | AUTHORIZATION_INDETERMINATE | D_PROOF_INVALID |
@@ -132,9 +132,9 @@ Attestation 必须不可变并绑定完整语义元组。不得包含已 Forget 
 | VerifyingG → RejectedG | Adapter 能力降级或协议版本不兼容（G_CAPABILITY_DOWNGRADE） | VERSION_DENIED | PERMISSION_DENIED | G_CAPABILITY_DOWNGRADE |
 | VerifyingG → RejectedG | G AppliedAttestation 签名/证明无效或伪造（G_ATTESTATION_INVALID） | SIGNATURE_INVALID | AUTHORIZATION_INDETERMINATE | G_ATTESTATION_INVALID |
 
-G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不适用的确定对外映射；仅使用 #3116 注册 Wire Code 与 09-security-governance/principal-actor-and-authorization-contract.md:258 的 13 个 Logical Error，零备选歧义）：
+G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不适用的确定对外候选映射；仅从候选 #3116 Wire Code 与 09-security-governance/principal-actor-and-authorization-contract.md:258 的 13 个建议 Logical Error 中选取，待正式规范注册表确立，零备选歧义）：
 
-| 验证阶段 / 拒绝 | 内部状态或触发条件 | #3116 注册 Wire Code | 唯一 Logical Error | 固定 Structured Reason |
+| 验证阶段 / 拒绝 | 内部状态或触发条件 | 候选 #3116 Wire Code | 唯一建议 Logical Error | 固定 Structured Reason |
 |---|---|---|---|---|
 | VerifyingD → RejectedD | D 权威或当前性 Proof 不可用 | WATERMARK_UNAVAILABLE | AUTHORIZATION_INDETERMINATE | D_AUTHORITY_UNAVAILABLE |
 | VerifyingD → RejectedD | D Proof 目标不适用（命名空间 / ForgetOperation / target_set_digest 不匹配） | SCOPE_INVALID | SCOPE_MISMATCH | D_TARGET_INAPPLICABLE |
@@ -145,7 +145,7 @@ G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不�
 - `I_UNCERTAIN` 仅是 H 内部映射标签（对应 Domain I 权威的 §12 `uncertain` 状态，见 `09-security-governance/scope-and-revocation-policy.md:281`，以及 §10 `Active | RevocationPending | Revoked | Expired | Unknown` 撤销枚举中的 `Unknown` 值，见 `09-security-governance/scope-and-revocation-policy.md:263`）；它并非既有 Domain I 权威枚举名，既不是顶层 #3116 Wire Code，也不是 Structured Reason。
 - 全部八个 Structured Reason（六行核心 #3224 映射与两行 G §2 `RejectedD` 闭合映射）均为固定值，不是自由文本。任何行不得包含备选项、斜杠分隔选择、"or" 或第二个 Logical/Wire Code。
 - 每次失败都必须保持在所属拒绝状态。持续失败按 G 配套契约显式重试策略收敛至 BLOCKED；任何失败均不得推进到下一验证阶段。
-- #3116 注册表包含 27 个 Wire Code；§5 仅选取适用于六类核心 #3224 失败与两类 G §2 `RejectedD` 闭合失败的已注册代码。不扩展 13 项 Logical Error 注册表。
+- Issue #3116（当前仍为 OPEN，待在 01-system-architecture/system-architecture-specification.md 正式规范确立）提议了 27 个候选 Wire Code；§5 仅从中选取适用于六类核心 #3224 失败与两类 G §2 `RejectedD` 闭合失败的候选代码，不声称该 Wire Code 注册表已完成规范性确立。同样，09-security-governance/principal-actor-and-authorization-contract.md:258 的 13 项建议 Logical Error 列表在此不予扩展，在正式规范确立前保持暂定候选状态。
 
 ## 6. 崩溃恢复与幂等
 
@@ -176,6 +176,6 @@ G §2 `RejectedD` 完备性闭合映射（针对 D 权威不可用与目标不�
 
 ## 8. 一致性与非声明
 
-机检验收要求：六行核心 #3224 映射与两行 G §2 `RejectedD` 闭合映射完整；Wire Code 精确属于 #3116 注册表，Logical Error 精确属于 I 注册表；Structured Reason 精确固定；指定内部状态标识明确为内部专用；无歧义备选项；两个 D 高水位边界语义明确区分（Reconciling 权威预提交检查点读取，以及锚定 `#3223` 唯一跨进程线性化权威、单调 `fencing_token`、五域锁序 `D4 -> D1 -> D2 -> D3 -> D5` 与原子条件谓词 `(fence_generation, fencing_token)` 的唯一强制 Attesting 原子条件提交 CAS）；崩溃/提交不确定 Fail-Closed 恢复完整；Attestation 身份不可变；幂等规则完整。
+机检验收要求：六行核心 #3224 映射与两行 G §2 `RejectedD` 闭合映射完整；Wire Code 精确属于候选 #3116 集合，Logical Error 精确属于 Domain I 13 项建议列表（且明确标定在正式规范确立前为暂定候选）；Structured Reason 精确固定；指定内部状态标识明确为内部专用；无歧义备选项；两个 D 高水位边界语义明确区分（Reconciling 权威预提交检查点读取，以及锚定 `#3223` 唯一跨进程线性化权威、单调 `fencing_token`、五域锁序 `D4 -> D1 -> D2 -> D3 -> D5` 与原子条件谓词 `(fence_generation, fencing_token)` 的唯一强制 Attesting 原子条件提交 CAS）；崩溃/提交不确定 Fail-Closed 恢复完整；Attestation 身份不可变；幂等规则完整。
 
 线性化边界委托与非声明：H 不自建第二套存储锁，而是严格委托并依赖 `#3223` 的跨进程串行域与单调 `fencing_token`（遵循五域锁序 `D4 -> D1 -> D2 -> D3 -> D5`）实现 D–H 线性化边界；若该权威不可用或提交结果不确定，则 Fail-Closed 拒绝提交并维持 `QuarantinedOnReconnect`。仅为架构文档：不声称实现、密码算法选择、已部署 Wire Schema、精确 Head CI 成功、Owner 批准、生产符合性或激活。规范边界：#3223、#3116、01-system-architecture/forget-fence-and-completion-contract.md、07-agent-integration/applied-evidence-contract.md、09-security-governance/principal-actor-and-authorization-contract.md、09-security-governance/scope-and-revocation-policy.md、08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md 和 10-storage-consistency/five-domain-physical-consistency-and-lock-order.md。

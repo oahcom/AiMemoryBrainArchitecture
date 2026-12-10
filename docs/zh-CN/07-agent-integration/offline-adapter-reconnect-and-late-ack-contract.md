@@ -49,12 +49,12 @@ document_metadata:
 # 离线 Adapter 重连隔离与迟到 ACK 契约
 
 - 源规范：[规范性原文](../../../07-agent-integration/offline-adapter-reconnect-and-late-ack-contract.md)
-- 源文件版本：edcdb49f5c02f5616593fd6df1a7fcf55691c182
+- 源文件版本：0071d512a399de9d60545bb7284ef85534e020b4
 
 - 文档 ID：G-OFFLINE-RECONNECT-001；版本 0.1.0。
 - 状态：**Draft / Candidate / Informative / Non-Canonical**。仅为待审查架构约束提案；不代表 Owner 批准、实现声明或 Wire Schema 冻结。
 - 权威归属：G 拥有 Context Delivery/Reconciliation 投影；H 拥有 Adapter 协议、传输尝试和离线重连；D 拥有 ForgetOperation/Fence 真值；I 拥有授权与撤销真值。
-- 相关：Issue #3224；#3223（D/I 当前性与错误映射 SSOT）；#3116（注册 Wire Code 集合）。
+- 相关：Issue #3224；#3223（D/I 当前性与错误映射 SSOT）；#3116（候选 Wire Code 集合，待 Issue #3116 正式规范确立）。
 
 ## 1. 范围与权威
 
