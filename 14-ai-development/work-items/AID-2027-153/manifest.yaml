@@ -111,7 +111,7 @@ implementation:
 session_evidence:
   - role: "Worker session for Issue #3112 Layer-12 12-testing-and-acceptance AC-1/AC-3 landing and AID-2027-153 registration."
     issue_refs:
-      - "#3112"
+      - "#1865"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-153/prompt-v1.md"
     executed_prompt_sha256: "97836940094d7d6b937d8533b98800814322f65a7d829b598445b0bb1b496895"
