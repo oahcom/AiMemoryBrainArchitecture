@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-911
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3581
+  pull_request_number: 3733
+  source_branch: docs/issue-3581-sec19-01-multi-domain-forget-saga-security-contract
+  created_at: "2026-12-10T17:58:09Z"
+  expires_at: "2026-12-24T17:58:09Z"
+  nonce: "0d4a52105d0a708702fbcf8ec79e74cc"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-911/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-911
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
