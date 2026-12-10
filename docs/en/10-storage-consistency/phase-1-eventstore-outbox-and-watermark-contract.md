@@ -44,7 +44,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../10-storage-consistency/phase-1-eventstore-outbox-and-watermark-contract.md)
-- Source revision: 904c2946acad44dfc7c584bd41f49e15b7a2eab2
+- Source revision: 4d013b51b22cdc7b3423be580690c3c82abb9392
 
 # Phase 1 EventStore Durable Custody, Outbox Atomicity, and Watermark Handoff Contract
 
@@ -59,7 +59,7 @@ document_metadata:
 
 `04-memory-compiler/phase-1-event-store-contract.md` remains the sole authority for the EventStore ingress lifecycle and its nine logical outcomes (`Received`, `Dedup Checked`, `Durably Appended`, `Receipt Issued`, `Duplicate Replayed`, `Idempotency Conflict`, `Append Failed`, `Idempotency Window Expired`, and `Forgotten Tombstone`).
 
-The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its EventStore write-set obligations and MUST NOT be read as a second authority for the split itself. Where that document's §5 delegates a persistence mechanism to `10-storage-consistency`, this contract would state the EventStore write-set mechanism only on approval and only after a separate approved supersession decision; until then the existing documents control, a mechanism disagreement MUST fail closed to them, and this contract neither creates a second co-equal authority nor records anything in `lifecycle.supersession.supersedes`, which stays empty because no document is replaced or withdrawn. It does not supersede `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md`, and their approved decisions remain in force.
+The Phase 1 storage authority split that frames this contract is defined by `10-storage-consistency/phase-1-storage-authority-and-boundary-contract.md` (`STOR-AUTH-BOUNDARY-001`). That document is the `Candidate` authority for the split; this contract elaborates its EventStore write-set obligations and MUST NOT be read as a second authority for the split itself. Where that document's §5 delegates a persistence mechanism to `10-storage-consistency`, this contract would state the EventStore write-set mechanism only on approval and only after a separate approved supersession decision; until then the existing documents control, a mechanism disagreement MUST fail closed to them, and this contract neither creates a second co-equal authority nor records anything in `lifecycle.supersession.supersedes`, which stays empty because no document is replaced or withdrawn. It does not supersede `02-domain-model/phase-1-sqlite-adapter-contract.md` or `04-memory-compiler/phase-1-event-store-contract.md`: the approved `02` decision remains in force, and `04` keeps its existing normative content until it is separately approved or revised.
 
 On approval, this contract governs the durable realization of an accepted append. A successful new append MUST atomically persist, within one transactional commit unit:
 
