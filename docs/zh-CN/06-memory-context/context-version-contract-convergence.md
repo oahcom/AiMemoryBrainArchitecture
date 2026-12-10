@@ -581,7 +581,11 @@ Byte-constrained selection 和 hard-constraint admission 仍为 `IMPL-UNVERIFIED
 ### 4. 确定性三路对账、有界重试与状态转换表
 - **显式冲突偏序与互不相交资源集谓词**：
   - 令 `D_head = delta(caller_base_ver -> attempt_head_ver)` 表示不可变 `caller_base_ver` 至当前尝试 `attempt_head_ver` 之间权威已提交操作集，令 `D_req = original_ops` 表示调用方待提交操作集。
-  - 对任意操作 `op`，定义其冲突资源键集合 `R(op) ⊆ { (entry_id, field_or_pin_domain, structural_slot) }`，显式包含该操作触及的条目级生命周期变更、`pinned_set` 成员变更及预算关键结构槽位。
+  - 对任意操作 `op`，基于每个条目 `E` 的有限规范槽位全集 `Slots(E)`（含 `lifecycle`、全部可变字段 `field:<name>`、`pin_eviction:membership` 及 `structure:<slot>`），按以下强制展开规则定义其规范冲突资源集 `R(op) ⊆ { (entry_id, field_or_pin_domain, structural_slot) }`，确保精确集合交集 `R(h) ∩ R(q) = ∅` 对全部受支持操作类型严格可靠：
+    - **条目删除与生命周期转换**：针对 `E` 的任意删除、墓碑标记、遗忘或生命周期状态转换，必须展开为完整槽位集 `{ (E, d, s) | (d, s) ∈ Slots(E) }`（保证与 `E` 上的任意字段更新、Pin、驱逐或生命周期变更必然相交）。
+    - **字段变更**：更新 `E` 的可变字段 `f` 发射 `{ (E, field, f) }`，使 `E` 上互异字段变更可安全交换，同时与针对 `E` 的任何删除或生命周期转换严格相交。
+    - **Pin 成员与驱逐**：任意 `pin(E)`、`unpin(E)` 或 `evict(E)` 必须共同发射共享条目资源标识 `(E, pin_eviction, membership)`；任何 `pinned_set` 成员变更或预算包络变更还必须发射 `(global, budget, pinned_set)`，保证 Pin 与驱逐冲突及并发预算包络变更必然相交。
+    - **Fail-closed 兜底**：任意结构性或未建模操作必须展开为完整 `Slots(E)`（全局变更展开为 `(global, structure, all)`），确保精确集合交集永不出现假性互不相交误判。
   - 基于因果可见性定义偏序 `<=_c`（当且仅当 `D_head` 为从 `caller_base_ver` 到 `attempt_head_ver` 的完整无缺口已提交链时，`caller_base_ver <=_c attempt_head_ver` 成立）：
     - **互不相交且可交换（`D_head ⊥ D_req`）——可对账/具备重试资格**：当且仅当 `caller_base_ver <=_c attempt_head_ver`、`∀ h ∈ D_head, q ∈ D_req: R(h) ∩ R(q) = ∅`，且 `D_head` 与 `D_req` 互不改变对方的 `pinned_set` 成员关系或预算关键不变量，且 `D_req` 在 `attempt_fence_epoch` 下全部满足 `no_forgotten_ref`。
       - 首次观测到 `attempt_head_ver > caller_base_ver` 且满足 `D_head ⊥ D_req`、`r < max_retries` 时，触发 `RECONCILE_CONFLICT_RETRY`（`r := r + 1`），回环至 `BASE_SNAPSHOT_LOADED` 重载 `(attempt_head_ver, attempt_fence_epoch)` 并基于新头部重算预算与暂存。
