@@ -45,7 +45,7 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/break-glass-emergency-authorization-contract.md"
 ---
-- 源版本：243bd26f32f8946b051a117ed273c3b7a38ba77f
+- 源版本：d36d73f456831d6d737cacdee866feefb2198211
 - 源规范：[规范源文件](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
 
 # Break-Glass 紧急授权契约
@@ -93,11 +93,11 @@ Break-Glass grant 是短时、明确、仅适用于单次操作的人类/管理�
 
 `canonical_grant_digest = SHA-256(ASCII("aimba.break_glass.grant.v1") || 0x00 || JCS_UTF8(payload))`。
 
-每位审批人还必须独立签署 `ApproverAttestationSigningPayloadV1`，其字段严格为 `schema_version`、`canonical_grant_digest`、`approver_id`（与同一 `(tenant_id, policy_domain)` 下 `approvers` 中某一唯一条目精确一致的规范 `PrincipalRef` `(issuer_id, security_domain, principal_id)`）、`approver_key_id`、`algorithm_version`、`role_claim_ref` 和 `signed_at_secs`。Attestation 域字符串定义为精确的 ASCII 字节序列 `aimba.break_glass.attestation.v1`（不含 NUL 字节），其与 JCS UTF-8 证明载荷之间以且仅以一个 NUL 字节（octet `0x00`，1 byte，绝非 `\x00`）分隔：
+每位审批人还必须独立签署 `ApproverAttestationSigningPayloadV1`，其字段严格为 `schema_version`（固定值 `"ApproverAttestationSigningPayloadV1"`）、`canonical_grant_digest`、`approver_id`（与同一 `(tenant_id, policy_domain)` 下 `approvers` 中某一唯一条目精确一致的规范 `PrincipalRef` `(issuer_id, security_domain, principal_id)`）、`approver_key_id`、`algorithm_version`、`role_claim_ref` 和 `signed_at_secs`。Attestation 域字符串定义为精确的 ASCII 字节序列 `aimba.break_glass.attestation.v1`（不含 NUL 字节），其与 JCS UTF-8 证明载荷之间以且仅以一个 NUL 字节（octet `0x00`，1 byte，绝非 `\x00`）分隔：
 
 `attestation_digest = SHA-256(ASCII("aimba.break_glass.attestation.v1") || 0x00 || JCS_UTF8(attestation_payload))`。
 
-签名本身不得包含在自身载荷中。
+**签名输入与信封关系：** 本 Break-Glass 证明配置是专用的域分隔签名配置，区别于 [Principal, Actor, and Authorization Contract](../../../09-security-governance/principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope) 中的通用 `AIMBA-SIGNED-PAYLOAD` 受保护请求信封（证明载荷已绑定 `approver_key_id`、`algorithm_version`、`role_claim_ref` 和 `signed_at_secs`，且由 `aimba.break_glass.attestation.v1 || 0x00` 绑定域分隔）。审批人签名必须按 `algorithm_version` 对应的已注册规范签名输出编码，直接对精确的 32 字节原始 `attestation_digest` 计算（签名本身不得包含在自身载荷中；不得替换为通用 `AIMBA-SIGNED-PAYLOAD` 信封或重复封装）。验证器必须独立由 Grant 载荷重算 `canonical_grant_digest`，校验其与 `attestation_payload.canonical_grant_digest` 逐字节相等，独立重算 32 字节 `attestation_digest`，按已注册密钥策略校验 `approver_key_id`/`algorithm_version` 及规范签名编码，并直接针对该 32 字节 `attestation_digest` 验证原始签名。
 
 验证器必须在同一 `(tenant_id, policy_domain)` 内按规范 `PrincipalRef` 精确相等（`approver_id == (issuer_id, security_domain, principal_id)`）强制执行 `approvers` 与 `approver_attestations` 的严格一对一绑定，验证每个密钥属于该确切审批人及租户/策略域，并拒绝重复、缺失/未列出的证明、已撤销密钥、元数据替换或无效签名。
 
