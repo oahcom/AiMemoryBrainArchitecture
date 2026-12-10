@@ -1,0 +1,87 @@
+work_item_id: AID-2027-183
+title: "Converge 4x3 preflight matrix & Stage-0 transition gate (#3201 Part A)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-architecture documentation PR #3387 for Issue #3201; zero edits to crates/**, CI gates, INDEX.md, or baseline files."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized Track L 1-to-1 work-item backfill for PR #3387 (Issue #3201)."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: f57ed70c859b0d061adc09b797e630a065c19847
+pull_request: 3387
+scope:
+  objective: "Provide independent 1-to-1 AID work-item bundle for PR #3387 (Issue #3201 Part A: 4x3 preflight matrix and Stage-0 transition gate trilingual contract)."
+  in_scope:
+    - "05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    - "docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    - "docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    - "14-ai-development/work-items/AID-2027-183/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-183/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-183/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 14-ai-development/work-items/INDEX.md, or any existing baseline specification."
+  acceptance_criteria:
+    - "All 6 files pass GOV-DOC-002, bilingual pairing, work-item documentation links, and work-item manifest schema checks."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-183/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-183/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-183/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-183/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-183/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-183/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "Pure-architecture trilingual contract and independent 1-to-1 work-item bundle AID-2027-183 for PR #3387."
+  files_changed:
+    - "05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    - "docs/en/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+    - "docs/zh-CN/05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+session_evidence:
+  - role: "Track L work-item backfill session for PR #3387 / AID-2027-183."
+    issue_refs:
+      - "#3201"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-183/prompt-v1.md"
+    executed_prompt_sha256: "897a732a46f7a2f8e4be2de21e2accc69408d894b643da46330580a8f9c72e54"
+    executed_prompt_bytes: 1022
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-183/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-183/prompt-v1.md"
+prompt_sha256: "897a732a46f7a2f8e4be2de21e2accc69408d894b643da46330580a8f9c72e54"
+prompt_bytes: 1022
+prompt_file_blob_sha: "8135645e4fe98ec8012d9bc655f58157c6e02b83"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-183/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-183/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
