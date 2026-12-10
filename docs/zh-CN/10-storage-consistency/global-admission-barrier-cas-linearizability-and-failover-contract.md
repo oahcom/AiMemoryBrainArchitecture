@@ -50,14 +50,14 @@ document_metadata:
 # 全局准入屏障 CAS、线性一致性与故障切换契约（`SR20-06`）
 
 - 源规范：[根级完整规范文档](../../../10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
-- 源文件版本：2b6ca998b949f71643dd1bd4256a08bd57c050bd
+- 源文件版本：d4b214d99b9a523693cb67a4e8b181606e278eb3
 - 英文对应：[Global Admission Barrier CAS, Linearizability, and Failover Contract](../../en/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3473` / `SR20-06` 的 Stage-1 Pure-Arch 规范契约；绑定既有 `I-13`、`I-16`、`I-20`、`I-22` 与 `GOV-DOC-001`/`002`，严禁新增 `I-25`；严格区分 `barrier_epoch` ≠ `fencing_epoch` ≠ `authoritative_forget_fence_generation`）。
 
 ## 1. 线性一致延迟预算与遗忘/恢复无锁仲裁
 
-- 授权 `OPEN` MUST 使用线性一致读；本地缓存或弱 `serializable` 读 MUST NEVER 授权 `OPEN`。延迟预算（`I-22`）：Phase 1 `SqliteUnitOfWork` 零 RPC（`P99 <= 0.80 ms`），Phase 2+ 默认微批 Raft `ReadIndex`（微批 `<= 0.5 ms`、`P99 <= 4.50 ms`），可选有界时钟 `LeaseRead`（`P99 <= 2.00 ms`，时钟偏差 `> 80% * max_clock_offset` MUST 立即吊销租约并切入 `DEGRADED_FENCED`）。
-- Forget 通过 `barrier_epoch + 1` 抢占 `PRE_COMMIT` 阶段 Restore（`PREEMPTED_BY_FORGET`）；已越过 `COMMIT` 的 Restore（`COMMITTED_ROLLING_FORWARD`）MUST NEVER 回滚，Forget 写入 `pending_forget_op_id` 与 `barrier_lift_inhibited = true`，Restore 跳过 `OPEN` 抬升并在 `DENY` 下零毫秒幽灵窗口交接。
+- 授权 `OPEN` MUST 使用线性一致读；本地缓存或弱 `serializable` 读 MUST NOT 授权 `OPEN`。延迟预算（`I-22`）：Phase 1 `SqliteUnitOfWork` 零 RPC（`P99 <= 0.80 ms`），Phase 2+ 默认微批 Raft `ReadIndex`（微批 `<= 0.5 ms`、`P99 <= 4.50 ms`），可选有界时钟 `LeaseRead`（`P99 <= 2.00 ms`，时钟偏差 `> 80% * max_clock_offset` MUST 立即吊销租约并切入 `DEGRADED_FENCED`）。
+- Forget 通过 `barrier_epoch + 1` 抢占 `PRE_COMMIT` 阶段 Restore（`PREEMPTED_BY_FORGET`）；已越过 `COMMIT` 的 Restore（`COMMITTED_ROLLING_FORWARD`）MUST NOT 回滚，Forget 写入 `pending_forget_op_id` 与 `barrier_lift_inhibited = true`，Restore 跳过 `OPEN` 抬升并在 `DENY` 下零毫秒幽灵窗口交接。
 
 ## 2. 5 阶段 `barrier_transition_journal` 与 `DEGRADED_FENCED` 自动退出
 

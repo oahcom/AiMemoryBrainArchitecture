@@ -50,14 +50,14 @@ document_metadata:
 # Global Admission Barrier CAS, Linearizability, and Failover Contract (`SR20-06`)
 
 - Source: [Canonical root contract](../../../10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
-- Source revision: 2b6ca998b949f71643dd1bd4256a08bd57c050bd
+- Source revision: d4b214d99b9a523693cb67a4e8b181606e278eb3
 - Chinese counterpart: [全局准入屏障 CAS、线性一致性与故障切换契约](../../zh-CN/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3473` / `SR20-06`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `GOV-DOC-001`/`002`; does not introduce `I-25`; `barrier_epoch` ≠ `fencing_epoch` ≠ `authoritative_forget_fence_generation`).
 
 ## 1. Linearizability Budgets & Forget-vs-Restore Arbitration
 
-- Authorizing `OPEN` MUST use linearizable reads; local caches and weak `serializable` reads MUST NEVER authorize `OPEN`. Latency budgets (`I-22`): Phase 1 `SqliteUnitOfWork` (`P99 <= 0.80 ms`), Phase 2+ batched Raft `ReadIndex` (`<= 0.5 ms` batch, `P99 <= 4.50 ms`), optional `LeaseRead` (`P99 <= 2.00 ms`, skew `> 80% * max_clock_offset` MUST immediately revoke the lease -> `DEGRADED_FENCED`).
-- Forget preempts `PRE_COMMIT` Restore via `barrier_epoch + 1` (`PREEMPTED_BY_FORGET`); post-`COMMIT` Restore (`COMMITTED_ROLLING_FORWARD`) MUST NEVER roll back—Forget sets `pending_forget_op_id` + `barrier_lift_inhibited = true` so Restore skips `OPEN` and hands off under `DENY` (0 ms ghost window).
+- Authorizing `OPEN` MUST use linearizable reads; local caches and weak `serializable` reads MUST NOT authorize `OPEN`. Latency budgets (`I-22`): Phase 1 `SqliteUnitOfWork` (`P99 <= 0.80 ms`), Phase 2+ batched Raft `ReadIndex` (`<= 0.5 ms` batch, `P99 <= 4.50 ms`), optional `LeaseRead` (`P99 <= 2.00 ms`, skew `> 80% * max_clock_offset` MUST immediately revoke the lease -> `DEGRADED_FENCED`).
+- Forget preempts `PRE_COMMIT` Restore via `barrier_epoch + 1` (`PREEMPTED_BY_FORGET`); post-`COMMIT` Restore (`COMMITTED_ROLLING_FORWARD`) MUST NOT roll back—Forget sets `pending_forget_op_id` + `barrier_lift_inhibited = true` so Restore skips `OPEN` and hands off under `DENY` (0 ms ghost window).
 
 ## 2. 5-Stage `barrier_transition_journal` & `DEGRADED_FENCED` Auto-Exit
 

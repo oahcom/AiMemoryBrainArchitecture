@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records Track BP 1-to-1 Work Item AID-2027-603 registration and provenance backfill for PR #3638 (Issue #3473); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Unchanged
@@ -67,7 +67,7 @@ The exact Track BP task prompt is archived verbatim in `14-ai-development/work-i
 
 ## AI-visible output
 
-- Synced PR `#3638` branch with `origin/release/2026-12-10` (`acf223d174a5894b200f029751b61f0e90e15177`), preserving all 3 delivered path(s):
+- Synced PR `#3638` branch with `origin/release/2026-12-11` (`88ec0983d2d39b085fe346dda07566c610d26a84`), preserving all 3 delivered path(s):
 - `10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md`
 - `docs/en/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md`
 - `docs/zh-CN/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md`
@@ -87,6 +87,6 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 - Effective timestamp: 2026-12-10T13:02:00Z
 - Related issue(s): `#3473`
-- Disposition: IMPLEMENTED for PR `#3638` (Issue `#3473`) and `AID-2027-603` registration.
+- Disposition: IN_PROGRESS for PR `#3638` (Issue `#3473`) and `AID-2027-603` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
-- Owner approval: `NOT_RECORDED`.
+- Owner approval: `NOT_ASSIGNED`.

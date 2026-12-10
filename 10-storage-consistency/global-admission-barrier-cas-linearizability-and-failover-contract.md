@@ -54,7 +54,7 @@ document_metadata:
 
 ## 1. Linearizable Final-Boundary Check & `I-22` Latency Budgets
 
-Authorizing `barrier_state == OPEN` at the final admission boundary MUST use a linearizable read; local caches or weak `serializable` reads MUST NEVER authorize `OPEN` (`I-20`):
+Authorizing `barrier_state == OPEN` at the final admission boundary MUST use a linearizable read; local caches or weak `serializable` reads MUST NOT authorize `OPEN` (`I-20`):
 - **Phase 1 (`SqliteUnitOfWork`)**: Zero-RPC local linearizable transaction check; latency budget `P99 <= 0.80 ms`.
 - **Phase 2+ Default (Batched Raft `ReadIndex`)**: Micro-batch window `<= 0.5 ms` with leader term no-op confirmation; latency budget `P99 <= 4.50 ms`.
 - **Phase 2+ Optional (`LeaseRead` with Bounded Clock)**: Latency budget `P99 <= 2.00 ms`. If observed peer clock skew exceeds `80% * max_clock_offset`, the leader MUST immediately revoke the lease and transition admission to `DEGRADED_FENCED`.
@@ -62,7 +62,7 @@ Authorizing `barrier_state == OPEN` at the final admission boundary MUST use a l
 ## 2. Forget vs. Restore Lock-Free Arbitration (0 ms Ghost Window)
 
 - **Pre-Commit Preemption**: If a Forget request arrives while Restore is in `PRE_COMMIT`, Forget atomically advances `barrier_epoch + 1` via CAS, preempting Restore into `PREEMPTED_BY_FORGET`.
-- **Post-Commit Roll-Forward Handoff**: Once Restore crosses `COMMIT` (`COMMITTED_ROLLING_FORWARD`), it MUST NEVER roll back. A concurrent Forget records `pending_forget_op_id` and sets `barrier_lift_inhibited = true` via CAS; Restore completes gate release, skips the `OPEN` lift, and hands off directly under `DENY` with a **0 ms ghost admission window** (`I-20`).
+- **Post-Commit Roll-Forward Handoff**: Once Restore crosses `COMMIT` (`COMMITTED_ROLLING_FORWARD`), it MUST NOT roll back. A concurrent Forget records `pending_forget_op_id` and sets `barrier_lift_inhibited = true` via CAS; Restore completes gate release, skips the `OPEN` lift, and hands off directly under `DENY` with a **0 ms ghost admission window** (`I-20`).
 
 ## 3. 5-Stage `barrier_transition_journal` & Failover Replay
 
