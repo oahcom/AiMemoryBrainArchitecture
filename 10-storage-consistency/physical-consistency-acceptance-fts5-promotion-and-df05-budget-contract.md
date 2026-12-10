@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Candidate"
     canonical_scope: "Canonical Owner G+D+I mapping (retiring ghost Storage label), 5/5 commit-SHA sign-off, 3-condition FTS5 promotion gate, and DF-05 steady-vs-storm latency budget protocol"
     canonical_scope_id: "consistency-recovery/physical-consistency-acceptance-fts5-df05-budget"
     canonical_scope_keywords:

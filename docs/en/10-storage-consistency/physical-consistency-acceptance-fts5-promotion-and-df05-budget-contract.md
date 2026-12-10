@@ -50,7 +50,7 @@ document_metadata:
 # Physical Consistency Cross-Owner Acceptance, FTS5 Promotion Gate, and `DF-05` End-to-End Latency Budget Contract (`SR21-06`)
 
 - Source: [Canonical root contract](../../../10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md)
-- Source revision: 351b93686f71f0bd14fd5455fe6db1d68924e844
+- Source revision: 12437698e7e60197e31a3cc3478128479072929f
 - Chinese counterpart: [物理一致性跨 Owner 验收映射、FTS5 晋升三条件门禁与 DF-05 端到端延迟预算协议](../../zh-CN/10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3519` / `SR21-06`, closing `DF-05`; binds to `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no `I-25`).
 
