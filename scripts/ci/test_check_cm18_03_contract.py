@@ -24,9 +24,7 @@ from check_cm18_03_contract import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def validate_candidate(value, source_bytes=b"hello", authoritative_source_trust=None, **kwargs):
-    if authoritative_source_trust is None:
-        authoritative_source_trust = value.get("source_trust", "TRUSTED")
+def validate_candidate(value, source_bytes=b"hello", authoritative_source_trust="TRUSTED", **kwargs):
     return _validate_candidate(
         value,
         source_bytes=source_bytes,
