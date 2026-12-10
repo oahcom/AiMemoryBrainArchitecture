@@ -46,7 +46,7 @@ document_metadata:
 # BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- 源版本：10ddc414b7d10ac239c26229ec589fb60b327d18
+- 源版本：0ca0bb06854dfcf756292745e18bd590faf1a294
 - 英文镜像：[BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract](../../en/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **权威与范围：** 本文件为 `08-bmcp-protocol/` 下的纯架构规范性契约，收敛闭环 Issue `#3122`（L48 门禁对齐、`Informative` 6→4 投影、`legacy_compat_grant` 机检 Schema 加固与 `bmcp://` SSOT）、`#3104`（CF-009 协议基线锚定、CF-012 C/H/Storage 统一兼容 Bundle Manifest、CF-011 跨 Owner `AppliedAttestation` 闭环）及 `#3100`（`AppliedAttestation` 1:1 分片元数据降解、E/G/C/H 四层幂等元组投影、MCP `2026-07-28` 认证与 `-32020 HeaderMismatch` 判定序）。关联伞单：`#1873`。
@@ -95,7 +95,7 @@ document_metadata:
    - `approver_signature_ref`（`object`，独立 Owner H 与 Owner A 双方批准证明，引用活跃已注册信任根密钥 ID 与白名单签名算法、禁止降级且覆盖全部授权字段）；
    - `audit_warning_code`（`string`，固定常量 `BMCP_DEPRECATED_LEGACY_COMPAT_ADMITTED`）。
 5. **故障闭环校验：**
-   - **授权无效（`GRANT_INVALID`）：** 任何缺失/未知字段、类型错误、`expires_at` 过期或越界、TTL 超出 `policy_max_ttl`、`target_version` 或 `scope_ref` 不匹配、`revocation_epoch < current_epoch`（已撤销）、`revocation_epoch > current_epoch` 或任意纪元非法/不匹配、已撤销的 `grant_id` 或 `approver_signature_ref` 签名校验失败 MUST 以 `GRANT_INVALID` 故障闭环拒绝。
+   - **授权无效（`GRANT_INVALID`）：** 任何缺失/未知字段、类型错误、未来签发时间（`issued_at > now_utc`）、`expires_at` 过期或越界、三项时间不等式（`issued_at < expires_at`、`expires_at - issued_at <= policy_max_ttl`、`issued_at <= now_utc < expires_at`）任一不成立、TTL 超出 `policy_max_ttl`、`target_version` 或 `scope_ref` 不匹配、`revocation_epoch < current_epoch`（已撤销）、`revocation_epoch > current_epoch` 或任意纪元非法/不匹配、已撤销的 `grant_id` 或 `approver_signature_ref` 签名校验失败 MUST 以 `GRANT_INVALID` 故障闭环拒绝。
    - **撤销权威不可用（`GRANT_REVOCATION_UNAVAILABLE`）：** 当撤销纪元数据源不可达或权威撤销视图不可用/不确定（或签名密钥信任根状态无法解析）时，MUST 以 `GRANT_REVOCATION_UNAVAILABLE` 故障闭环拒绝。
 
 ## 3. 统一 C / H / Storage 兼容 Bundle Manifest（CF-012、`#3104`）
@@ -211,7 +211,7 @@ G 侧投递确认（`DeliveryId` / `AttemptId` / `ACK`）仅证明传输投递�
 |---|---|---|
 | `V-BMCP-01` | 请求指向 `Candidate`、`Superseded`、`Archived` 或 `Unknown` 版本（无论是否附带授权） | 以 `VERSION_DENIED` 拒绝 |
 | `V-BMCP-02` | 禁止迁移 `Phase 1 Baseline -> Superseded`、`Candidate -> Archived` 或 `Archived -> Candidate` | 以 `VERSION_TRANSITION_DENIED` 拒绝 |
-| `V-BMCP-03` | `Deprecated` 请求存在字段缺失、`approver_signature_ref` 无效、`expires_at` 过期、TTL 超出 `policy_max_ttl` 或 `target_version`/`scope_ref` 不匹配 | 以 `GRANT_INVALID` 拒绝 |
+| `V-BMCP-03` | `Deprecated` 请求存在字段缺失、`approver_signature_ref` 无效、未来签发时间 `issued_at > now_utc`（或 `issued_at <= now_utc < expires_at` 任一不成立）、`expires_at` 过期、TTL 超出 `policy_max_ttl` 或 `target_version`/`scope_ref` 不匹配 | 以 `GRANT_INVALID` 拒绝 |
 | `V-BMCP-04` | `Deprecated` 请求执行时撤销纪元数据源不可达、权威撤销视图不可用或签名密钥信任根状态无法解析 | 以 `GRANT_REVOCATION_UNAVAILABLE` 拒绝 |
 | `V-BMCP-05` | `CompatibilityBundleManifest` 中 `c_provider_outcome_profile_sha256`、`h_artifact_sha256` 或 `storage_recovery_contract_version` 或 `storage_recovery_contract_sha256` 不匹配 | 以 `BUNDLE_MANIFEST_INVALID` 拒绝 |
 | `V-BMCP-06` | `signature_verification_gate` 仍为 `NOT_IMPLEMENTED` 时发起生产 Bundle 晋升 | 以 `BUNDLE_SIGNATURE_UNVERIFIED` 拒绝 |

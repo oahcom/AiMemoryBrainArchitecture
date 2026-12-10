@@ -46,7 +46,7 @@ document_metadata:
 # BMCP Protocol Baseline, Compatibility Bundle Manifest, and Cross-Layer Convergence Contract
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
-- Source revision: 10ddc414b7d10ac239c26229ec589fb60b327d18
+- Source revision: 0ca0bb06854dfcf756292745e18bd590faf1a294
 - Chinese counterpart: [BMCP 协议基线、兼容 Bundle Manifest 与跨层收敛契约](../../zh-CN/08-bmcp-protocol/protocol-baseline-bundle-manifest-and-cross-layer-contract.md)
 
 **Authority & Scope:** Pure-architecture normative contract under `08-bmcp-protocol/` converging Issues `#3122` (L48 gate alignment, `Informative` 6→4 projection, `legacy_compat_grant` schema hardening, and `bmcp://` SSOT), `#3104` (CF-009 protocol baseline anchor, CF-012 C/H/Storage Compatibility Bundle Manifest, CF-011 cross-owner `AppliedAttestation` closure), and `#3100` (`AppliedAttestation` 1:1 fragment metadata degradation, E/G/C/H four-layer idempotency projection, and MCP `2026-07-28` authentication vs. `-32020 HeaderMismatch` evaluation order). Related umbrella: `#1873`.
@@ -95,7 +95,7 @@ document_metadata:
    - `approver_signature_ref` (`object`, dual-owner approval proof from distinct Owner H and Owner A referencing active registered trust-root key IDs and an allowlisted signature algorithm, no downgrade, covering all grant fields);
    - `audit_warning_code` (`string`, fixed constant `BMCP_DEPRECATED_LEGACY_COMPAT_ADMITTED`).
 5. **Fail-Closed Verification:**
-   - **Invalid Grant (`GRANT_INVALID`):** Any missing/unknown field, invalid type, expired/out-of-window `expires_at`, TTL exceeding `policy_max_ttl`, `target_version` or `scope_ref` mismatch, `revocation_epoch < current_epoch` (revoked), `revocation_epoch > current_epoch` or any invalid/mismatched epoch, revoked `grant_id`, or `approver_signature_ref` verification failure MUST fail closed with `GRANT_INVALID`.
+   - **Invalid Grant (`GRANT_INVALID`):** Any missing/unknown field, invalid type, future issuance timestamp (`issued_at > now_utc`), expired/out-of-window `expires_at`, violation of any time inequality (`issued_at < expires_at`, `expires_at - issued_at <= policy_max_ttl`, or `issued_at <= now_utc < expires_at`), TTL exceeding `policy_max_ttl`, `target_version` or `scope_ref` mismatch, `revocation_epoch < current_epoch` (revoked), `revocation_epoch > current_epoch` or any invalid/mismatched epoch, revoked `grant_id`, or `approver_signature_ref` verification failure MUST fail closed with `GRANT_INVALID`.
    - **Unavailable Revocation Authority (`GRANT_REVOCATION_UNAVAILABLE`):** Whenever the revocation epoch data source is unreachable or the authoritative revocation view is unavailable/indeterminate (or the signing key trust-root state cannot be resolved), verification MUST fail closed with `GRANT_REVOCATION_UNAVAILABLE`.
 
 ## 3. Unified C / H / Storage Compatibility Bundle Manifest (CF-012, `#3104`)
@@ -211,7 +211,7 @@ To prevent unauthenticated callers from probing protected tool or resource names
 |---|---|---|
 | `V-BMCP-01` | Request targets `Candidate`, `Superseded`, `Archived`, or `Unknown` version (with or without grant) | Reject with `VERSION_DENIED` |
 | `V-BMCP-02` | Forbidden transition `Phase 1 Baseline -> Superseded`, `Candidate -> Archived`, or `Archived -> Candidate` | Reject with `VERSION_TRANSITION_DENIED` |
-| `V-BMCP-03` | `Deprecated` request with missing field, invalid `approver_signature_ref`, expired `expires_at`, TTL > `policy_max_ttl`, or `target_version`/`scope_ref` mismatch | Reject with `GRANT_INVALID` |
+| `V-BMCP-03` | `Deprecated` request with missing field, invalid `approver_signature_ref`, future `issued_at > now_utc` (or any violation of `issued_at <= now_utc < expires_at`), expired `expires_at`, TTL > `policy_max_ttl`, or `target_version`/`scope_ref` mismatch | Reject with `GRANT_INVALID` |
 | `V-BMCP-04` | `Deprecated` request while revocation epoch data source is unreachable, authoritative revocation view is unavailable, or signing key trust-root state is unresolvable | Reject with `GRANT_REVOCATION_UNAVAILABLE` |
 | `V-BMCP-05` | `CompatibilityBundleManifest` with mismatched `c_provider_outcome_profile_sha256`, `h_artifact_sha256`, or `storage_recovery_contract_version` or `storage_recovery_contract_sha256` | Reject with `BUNDLE_MANIFEST_INVALID` |
 | `V-BMCP-06` | Production bundle promotion while `signature_verification_gate` is `NOT_IMPLEMENTED` | Reject with `BUNDLE_SIGNATURE_UNVERIFIED` |
