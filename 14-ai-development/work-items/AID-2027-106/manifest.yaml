@@ -44,6 +44,9 @@ evidence:
   - type: session_registry
     description: 'The session registry returned conversation 6b19694a-bc90-83e8-ab2a-bb29063bfe5f under account acct1 with created_at 2026-12-09T14:44:32Z. Transcript retrieval was attempted but returned a resource-limit error because the recorded session account was cooling down; no inaccessible transcript content is asserted.'
     verification_status: VERIFIED
+  - type: evidence_erratum
+    description: 'The prompt snapshot 14-ai-development/work-items/AID-2027-106/prompt-v1.md is preserved byte-identically to the text that was executed, so its recorded branch token `docs/3129-production-readpath` is retained as an abbreviated typo. The real head branch is `docs/3129-production-read-path-authority-gating`, and the same sentence instructs the operator to verify the branch against the live PR headRefName before acting. The snapshot is not rewritten because its digest is the evidence.'
+    verification_status: VERIFIED
 documentation:
   - path: 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     relationship: normative

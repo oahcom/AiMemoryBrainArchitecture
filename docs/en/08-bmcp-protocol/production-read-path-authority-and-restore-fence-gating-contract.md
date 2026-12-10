@@ -45,6 +45,8 @@ document_metadata:
 - Source: [Normative source specification](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
 - Source revision: 32562d3ef8366923294c8bb4945e55d7ebc036c6
 
+`canonical_status: Non-Canonical` in the frontmatter of all three language files follows the convention used by the sibling `08-bmcp-protocol` contracts named in `bilingual_counterpart`: it records that this document is not entered in the repository canonical-document register, and it does not withdraw normative force. This root `.md` is the bilingual source for the EN and zh-CN mirrors and `normative_status: Normative` is the authority in force for the contract below.
+
 # Production Read-Path Authority and Restore-Fence Gating Contract
 
 - Contract version: **1.0.0 (Draft)**
