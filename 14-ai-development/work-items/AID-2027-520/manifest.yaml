@@ -18,6 +18,7 @@ attribution: >-
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3641
 
 scope:
@@ -33,9 +34,7 @@ scope:
     - "docs/en/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md"
     - "docs/zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md"
     - "04-memory-compiler/decision-change-log.md"
-    - "04-memory-compiler/README.md"
-    - "docs/en/04-memory-compiler/README.md"
-    - "docs/zh-CN/04-memory-compiler/README.md"
+    - "04-memory-compiler/decision-change-log.zh-CN.md"
     - "04-memory-compiler/extraction-and-normalization.md"
     - "docs/en/04-memory-compiler/extraction-and-normalization.md"
     - "docs/zh-CN/04-memory-compiler/extraction-and-normalization.md"
@@ -94,9 +93,7 @@ implementation:
     - "docs/en/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md"
     - "docs/zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md"
     - "04-memory-compiler/decision-change-log.md"
-    - "04-memory-compiler/README.md"
-    - "docs/en/04-memory-compiler/README.md"
-    - "docs/zh-CN/04-memory-compiler/README.md"
+    - "04-memory-compiler/decision-change-log.zh-CN.md"
     - "04-memory-compiler/extraction-and-normalization.md"
     - "docs/en/04-memory-compiler/extraction-and-normalization.md"
     - "docs/zh-CN/04-memory-compiler/extraction-and-normalization.md"

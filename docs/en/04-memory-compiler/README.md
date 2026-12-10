@@ -44,9 +44,8 @@ document_metadata:
 
 - Document ID: E-READING-GUIDE-001
 - Version: 1.2
-- Stage A frozen-snapshot base: `c58878fce24528a0842b4f8887c93ddbf465b566`; source Blob: `509ea924217cde1bdd1b4241bc6e710ed7d6f371`.
-- Source: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md); source Blob: `87f0ad2499635b8860642719b5ed5cc3b508ba20`. This is its Non-Canonical English mirror.
-- Source revision: 509ea924217cde1bdd1b4241bc6e710ed7d6f371
+- Stage A frozen-snapshot base: `c58878fce24528a0842b4f8887c93ddbf465b566`; source Blob: `5f50d470bf26d46dfffad48ad23059fc7a36c489`.
+- Canonical (Normative) root reading-guide source: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md); source Blob: `87f0ad2499635b8860642719b5ed5cc3b508ba20`. This is its Non-Canonical English mirror.
 
 ## Available bilingual source specifications
 
@@ -115,7 +114,7 @@ All 32 `phase-3.*` files (16 EN `.md` + 16 `.zh-CN.md`) reside exclusively under
 | `docs/zh-CN/04-memory-compiler/README.md` | Non-Canonical / Normative Simplified Chinese language mirror of the root reading guide. | ASSET PRESENT |
 | `crates/memory-compiler/src/lib.rs` | Defines the compiler's core types and contracts, including `StageName`, `StageExecution`, `IngestedEvent`, `ExtractionIR`, `NormalizedIR`, `StagingInput`, `StagedDerivative`, `PublishedDerivative`, `PublicationDisposition`, `WorkerLease`, `PublicationProof`, `PublicationGate`, `MemoryCompiler`, `Provenance`, and `Identity`; also provides `canonical_subject_digest` and `accepted_event_from`. | ASSET PRESENT |
 | `crates/memory-compiler/src/admission.rs` | Implements the WorkItem / Attempt / Lease admission state machine and Retry / Replay decisions. | ASSET PRESENT |
-| `crates/memory-compiler/src/pipeline.rs` | Implements partition-scoped `deduplicate`, `invalidate_superseded`, `trim_to_budget`, and `run_minimal_pipeline` reference operations; bounded to `(tenant_id, policy_domain, scope_id)` (non-transitive, `required: true` + highest revision + auditable lineage before `trim_to_budget`, no global cross-partition dedup) per [`compiler-deduplication-ssot-and-partition-isolation-contract.md`](compiler-deduplication-ssot-and-partition-isolation-contract.md) and [`decision-change-log.md`](../../../04-memory-compiler/decision-change-log.md) §4. | ASSET PRESENT |
+| `crates/memory-compiler/src/pipeline.rs` | Implements `deduplicate`, `invalidate_superseded`, `trim_to_budget`, and `run_minimal_pipeline` as the reference pipeline operations. | ASSET PRESENT |
 | `crates/memory-compiler/src/producer_admission.rs` | Implements `decide_producer_admission` for producer-side admission decisions. | ASSET PRESENT |
 | `crates/memory-compiler/src/publication_authority.rs` | Implements `PublicationAuthority` and publication-gate checks. | ASSET PRESENT |
 | `crates/memory-compiler/src/authoritative_fence.rs` | Implements producer-side suppression by the authoritative Forget Fence. | ASSET PRESENT |

@@ -44,9 +44,8 @@ document_metadata:
 
 - 文档 ID：E-READING-GUIDE-001
 - 版本：1.2
-- Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`509ea924217cde1bdd1b4241bc6e710ed7d6f371`。
-- 源规范: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`87f0ad2499635b8860642719b5ed5cc3b508ba20`；本文为其 Non-Canonical 简体中文镜像。
-- 源版本: 509ea924217cde1bdd1b4241bc6e710ed7d6f371
+- Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`1ce0146bfd4acfccc7c2747a5b1eaf6440002725`。
+- Canonical（Normative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`87f0ad2499635b8860642719b5ed5cc3b508ba20`；本文为其 Non-Canonical 简体中文镜像。
 
 ## 已完成双语配对的源规范
 
@@ -91,7 +90,7 @@ CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/
 |---|---|---|---|---|
 | [`phase-3.6-producer-publication-conformance.md`](../../../04-memory-compiler/phase-3.6-producer-publication-conformance.md) | [`phase-3.6-producer-publication-conformance.zh-CN.md`](../../../04-memory-compiler/phase-3.6-producer-publication-conformance.zh-CN.md) | 有效候选协议（Active Candidate） | 设计契约完成 / 实现未验证（E 生产者工作、暂存、依赖注册、最终发布、收据与 F 交接） | EN = 唯一 Canonical 根目录源文件（规范归属位置待 Owner 接受）；ZH-CN = Non-Canonical 镜像 |
 | [`phase-3.6.2-jf10-cross-authority-recovery-protocol.md`](../../../04-memory-compiler/phase-3.6.2-jf10-cross-authority-recovery-protocol.md) | [`phase-3.6.2-jf10-cross-authority-recovery-protocol.zh-CN.md`](../../../04-memory-compiler/phase-3.6.2-jf10-cross-authority-recovery-protocol.zh-CN.md) | 有效候选协议（Active Candidate） | DE-S 工程提案 / 候选协议（JF-10 v2 单一 I 策略域；取代 JF-10 候选 v1 中的 Phase-B/Phase-C 拆分表述） | EN = 唯一 Canonical 根目录源文件（规范归属位置待 Owner 接受）；ZH-CN = Non-Canonical 镜像 |
-| [`phase-3.6.2-jf10-reference-model-consumption.md`](../../../04-memory-compiler/phase-3.6.2-jf10-reference-model-consumption.md) | [`phase-3.6.2-jf10-reference-model-consumption.zh-CN.md`](../../../04-memory-compiler/phase-3.6.2-jf10-reference-model-consumption.zh-CN.md) | 有效候选协议（Active Candidate） | 参考模型映射 / 需 Owner 审查（OWNER REVIEW REQUIRED；仅限逻辑稳定身份与重试语义，非 E 生产实现） | EN = 唯一 Canonical 根目录源文件（规范归属位置待 Owner 接受）；ZH-CN = Non-Canonical 镜像 |
+| [`phase-3.6.2-jf10-reference-model-consumption.md`](../../../04-memory-compiler/phase-3.6.2-jf10-reference-model-consumption.md) | [`phase-3.6.2-jf10-reference-model-consumption.zh-CN.md`](../../../04-memory-compiler/phase-3.6.2-jf10-reference-model-consumption.zh-CN.md) | 有效候选协议（Active Candidate） | 参考模型映射 / 需 Owner 审查（仅限逻辑稳定身份与重试语义，非 E 生产实现） | EN = 唯一 Canonical 根目录源文件（规范归属位置待 Owner 接受）；ZH-CN = Non-Canonical 镜像 |
 | [`phase-3.7-e-local-lifecycle-producer-derivative-queue-recall-context-restore.md`](../../../04-memory-compiler/phase-3.7-e-local-lifecycle-producer-derivative-queue-recall-context-restore.md) | [`phase-3.7-e-local-lifecycle-producer-derivative-queue-recall-context-restore.zh-CN.md`](../../../04-memory-compiler/phase-3.7-e-local-lifecycle-producer-derivative-queue-recall-context-restore.zh-CN.md) | 有效候选协议（Active Candidate） | E 本地语义提案（D/E/Storage 发布门与跨 Owner Schema 仍为 OPEN / 未验证；文内条款已以 D §3.2 取代早期 §3.7 仅 EventRef 入口表述） | EN = 唯一 Canonical 根目录源文件（规范归属位置待 Owner 接受）；ZH-CN = Non-Canonical 镜像 |
 | [`phase-3.8-e-publication-orchestration-retry-recovery-contract.md`](../../../04-memory-compiler/phase-3.8-e-publication-orchestration-retry-recovery-contract.md) | [`phase-3.8-e-publication-orchestration-retry-recovery-contract.zh-CN.md`](../../../04-memory-compiler/phase-3.8-e-publication-orchestration-retry-recovery-contract.zh-CN.md) | 有效候选协议（Active Candidate） | E 角色提案（D/I/Storage 精确 API 与独立 Owner 批准仍为 OPEN） | EN = 唯一 Canonical 根目录源文件（规范归属位置待 Owner 接受）；ZH-CN = Non-Canonical 镜像 |
 | [`phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.md`](../../../04-memory-compiler/phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.md) | [`phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.zh-CN.md`](../../../04-memory-compiler/phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.zh-CN.md) | 有效候选协议（Active Candidate） | 已批准（规范设计阶段）/ 未验证 / Non-Canonical 收敛契约，对齐 BMCP 1.2.17（不取代 `08-bmcp-protocol` 模块的规范权威） | EN 与 ZH-CN 均为 Non-Canonical 且 Unverified（`08-bmcp-protocol` 保留 BMCP Unified 1.2.17 的权威 DECIDED Phase 1 基线；canonical-current 仍为 NOT DECLARED）；EN = E 域主源文件，ZH-CN = Non-Canonical 镜像 |
@@ -115,7 +114,7 @@ CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/
 | `docs/zh-CN/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical / Normative 简体中文语言镜像。 | ASSET PRESENT |
 | `crates/memory-compiler/src/lib.rs` | 定义编译器核心类型与契约，包括 `StageName`、`StageExecution`、`IngestedEvent`、`ExtractionIR`、`NormalizedIR`、`StagingInput`、`StagedDerivative`、`PublishedDerivative`、`PublicationDisposition`、`WorkerLease`、`PublicationProof`、`PublicationGate`、`MemoryCompiler`、`Provenance` 和 `Identity`；同时提供 `canonical_subject_digest` 和 `accepted_event_from`。 | ASSET PRESENT |
 | `crates/memory-compiler/src/admission.rs` | 实现 WorkItem / Attempt / Lease 准入状态机以及 Retry / Replay 决策。 | ASSET PRESENT |
-| `crates/memory-compiler/src/pipeline.rs` | 实现分区限定的 `deduplicate`、`invalidate_superseded`、`trim_to_budget` 和 `run_minimal_pipeline` 参考流水线操作；严格限定在单一 `(tenant_id, policy_domain, scope_id)` 分区内（非传递合并、`required: true` 优先 + 最高修订 + `trim_to_budget` 前可审计谱系，禁止全局跨分区去重），依据 [`compiler-deduplication-ssot-and-partition-isolation-contract.md`](compiler-deduplication-ssot-and-partition-isolation-contract.md) 与 [`decision-change-log.md`](../../../04-memory-compiler/decision-change-log.md) §4。 | ASSET PRESENT |
+| `crates/memory-compiler/src/pipeline.rs` | 实现 `deduplicate`、`invalidate_superseded`、`trim_to_budget` 和 `run_minimal_pipeline` 等参考流水线操作。 | ASSET PRESENT |
 | `crates/memory-compiler/src/producer_admission.rs` | 实现 producer 侧准入决策 `decide_producer_admission`。 | ASSET PRESENT |
 | `crates/memory-compiler/src/publication_authority.rs` | 实现 `PublicationAuthority` 及发布门检查。 | ASSET PRESENT |
 | `crates/memory-compiler/src/authoritative_fence.rs` | 实现由权威 Forget Fence 执行的 producer 侧抑制。 | ASSET PRESENT |
@@ -183,4 +182,4 @@ CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/
 
 ## BMCP 协议版本生命周期兼容义务
 
-BMCP producer 准入与发布 MUST 遵循[生命周期状态机](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)及[机器登记簿](../../../08-bmcp-protocol/version-release-policy.yaml)。新请求只能使用 Phase 1 Baseline 或正式声明的 Canonical Current；当 Canonical Current 为 NOT_DECLARED 时，仍允许有效的 Phase 1 Baseline。当前针对 `Deprecated` 版本的所有新请求 MUST 严格 Fail-closed（拒绝）：目前尚无获批的 `legacy_compat_grant` schema、独立 validator 或运行时执行路径。只有在 grant schema、验证规则及运行时执行路径均获正式批准并启用后，方可在受控兼容窗口内按授权放行 `Deprecated` 新请求。Candidate、Superseded、Archived 及已正式废止的版本仍必须 fail-closed。不得依据版本号顺序推断替代关系。本段是文档义务，不代表实现已经完成。
+BMCP producer 准入与发布必须遵循[生命周期状态机](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)及[机器登记簿](../../../08-bmcp-protocol/version-release-policy.yaml)。新请求只能使用 Phase 1 Baseline 或正式声明的 Canonical Current；当 Canonical Current 为 NOT_DECLARED 时，仍允许有效的 Phase 1 Baseline。当前针对 `Deprecated` 版本的所有新请求 MUST 严格 Fail-closed（拒绝）：目前尚无获批的 `legacy_compat_grant` schema、独立 validator 或运行时执行路径。只有在 grant schema、验证规则及运行时执行路径均获正式批准并启用后，方可在受控兼容窗口内按授权放行 `Deprecated` 新请求。Candidate、Superseded、Archived 及已正式废止的版本仍必须 fail-closed。不得依据版本号顺序推断替代关系。本段是文档义务，不代表实现已经完成。
