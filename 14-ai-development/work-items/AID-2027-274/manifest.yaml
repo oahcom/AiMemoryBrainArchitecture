@@ -96,7 +96,6 @@ session_evidence:
   - role: "Worker session for AID-2027-274 P1 remediation and 3-file Work Item registration on PR #3363 (Issue #3125)."
     issue_refs:
       - "#1867"
-      - "#1867"
     implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-274/prompt-v1.md"
     executed_prompt_sha256: "6575bbb37d85d1e9578c3da0bca6348b2ac6fa5937c49c585435e5ab77de4194"
