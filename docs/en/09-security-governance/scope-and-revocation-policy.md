@@ -90,6 +90,79 @@ Cross-scope relation traversal requires independent authorization of:
 
 A caller cannot infer an inaccessible endpoint from a graph count, ranking effect, error detail or timing side channel. F must filter before candidate emission; post-filtering is insufficient.
 
+### 2.2 Partial-Scope Disclosure and Projection
+
+This subsection folds and supersedes `partial-scope-projection-addendum.md`, establishing `scope-and-revocation-policy.md` as the single source of truth (SSOT) for partial-scope visibility, anti-probing, collection sanitization, and pre-output fence enforcement. It consumes the 8-`ScopeKind` DAG, least-inheritance rules, and domain port boundaries defined by `#3117` in `02-domain-model` without restating domain topology axioms.
+
+#### 2.2.1 Disclosure baseline, Option B convergence, and #1191 metadata preservation
+
+When a caller holds authorization over only a strict subset of scopes referenced by a memory item or composite view, projection MUST restrict visible fields and provenance references strictly to the caller's authorized effective scope set.
+
+- **Sole selected convergence direction (Owner-selected Option B)**: Owner-selected Option B (convergence path (3)) is the sole selected normative direction for partial-scope projection; unselected alternatives (paths (1) and (2)) MUST NOT be adopted.
+- **Independent projection identity, recomputed digest, and selector-only caller scopes**: Every partial-scope projection MUST carry an independent projection identity and a recomputed projection digest, MUST NEVER expose the canonical `MemoryVersion` identity or canonical digest as projection metadata, and any caller-supplied scope set serves strictly as a projection selector and NEVER constitutes authorization.
+- **Preservation of `claim_revision_refs` and non-persisted warnings (`#1191`)**: Partial-scope projection MUST preserve `claim_revision_refs` for visible claims within the authorized projection and attach non-persisted (ephemeral) projection warning metadata whenever scope truncation occurs. Implementations MUST NOT fabricate persisted scope claims or silently strip revision lineage from visible entries.
+- **No parent-scope fallback**: If any required scope node or port binding in the 8-`ScopeKind` DAG fails to resolve during projection evaluation, the request MUST fail closed with `SCOPE_DENIED` rather than falling back to a broader parent scope.
+
+#### 2.2.2 Single-item three-stage validation and `NOT_FOUND_OR_DENIED` isomorphism
+
+Every single-item operation addressed by identifier (Read, Write/Update, Delete, and Exists/Head) MUST execute in the following strict three-stage order:
+
+1. **Stage 1 — Syntax and authentication**: Validate request structure and authenticate the caller principal.
+2. **Stage 2 — Four-state visibility gate**: Jointly evaluate whether the target item is (a) physically absent, (b) outside the caller's effective scope projection, (c) revoked for the caller, or (d) masked by an active `ForgetFence`. If any of these four states holds, execution MUST terminate immediately and collapse to `NOT_FOUND_OR_DENIED`.
+3. **Stage 3 — Entity-level validation**: Only after passing Stage 2 may the operation evaluate entity-level `ETag` preconditions, optimistic concurrency versions, or business-state transitions.
+
+- **Full-layer isomorphism**: Across all four Stage 2 outcomes, the external protocol status code, `NOT_FOUND_OR_DENIED` error code, response header set, and response body structure MUST be strictly isomorphic. Responses MUST NOT leak internal denial subcategories, target scope identifiers, or existence hints.
+- **Denial-path audit isolation (aligned with `#3117`)**: If internal audit logging fails while recording a `NOT_FOUND_OR_DENIED` rejection, the system MUST increment a failure counter and emit an internal alert only; it MUST NOT alter the external response to `AUDIT_UNAVAILABLE`.
+- **Phase 1 timing side-channel boundary**: Constant-time response padding and timing side-channel mitigation are explicitly excluded from Phase 1 scope. However, Stage 2 rejection branches MUST NOT perform extra deep entity reads, cache population, or state-mutating side effects.
+
+#### 2.2.3 Mixed-collection projection-before-aggregation and opaque cursor
+
+All multi-scope or partial-scope collection queries (List, Search, Scan) MUST enforce projection-before-aggregation: visibility filtering runs before sorting, counting, statistics, pagination, or cursor construction.
+
+- **Counts and post-projection statistics**:
+  - `count` MUST equal the exact number of visible items in the returned page. Responses MUST NOT expose `raw_total`, `filtered_out_count`, or any field revealing hidden-item cardinality.
+  - If `total` is included, it MUST equal the post-projection visible total under the active `SecuritySnapshot`; otherwise `total` MUST be omitted.
+  - Collection `ETag`, `facet` buckets, and `min`/`max` statistics MUST be computed strictly post-projection. Zero-count `facet` buckets caused by hidden items MUST be pruned and MUST NOT appear with `count: 0`.
+  - Any aggregation query that cannot be evaluated strictly over the projected visible subset MUST fail closed for the entire request with `SCOPE_DENIED`.
+- **Confidential and integrity-protected cursor**:
+  - Pagination cursors MUST be AEAD-encrypted tokens or server-side opaque handles providing both confidentiality and integrity. Clients MUST NOT be able to decode physical offsets, internal epochs, skipped-item counts, or unauthorized identifiers.
+  - Each cursor MUST bind the immutable 5-tuple `(principal_ref, effective_scope_digest, revocation_epoch, forget_fence_epoch, query_fingerprint)`.
+  - **Principal-scoped revocation invalidation**: `revocation_epoch` cursor invalidation MUST be evaluated solely on principal-level `effective_scope_digest` contraction (or principal-scoped revocation epoch advancement) and MUST NOT be triggered by whether a specific hidden item was revoked.
+  - **Unified cursor error code**: Cursor tampering, integrity failure, TTL expiration, cross-principal replay, and principal-level revocation invalidation MUST all return the single error code `CURSOR_INVALID_OR_EXPIRED`.
+- **Bounded scan budget and empty-page sanitization**:
+  - Each paginated request operates under a fixed bounded scan budget. When the scan budget is exhausted before filling the requested page size, the system MUST NOT fabricate `has_more: false`; it MUST return the visible items collected so far (which may be an empty array `items: []`), `has_more: true`, and an encrypted `next_cursor`.
+  - `has_more: false` MAY be returned only when the underlying scanned view is genuinely exhausted. The upper bound on client round-trips induced by bounded scanning is declared as a known Phase 1 residual boundary.
+
+#### 2.2.4 Reuse of `PermissionEpoch` / `ForgetFence`, pre-output re-check barrier, sovereignty split, and negative acceptance vectors
+
+Partial-scope projection reuses the `PermissionEpoch` and `ForgetFence` mechanisms specified in §4 and §8–§12 of this policy via an immutable request-scoped `SecuritySnapshot = (effective_scope_digest, revocation_epoch, forget_fence_epoch, snapshot_ttl)`:
+
+- **Monotonic tightening**: During `SecuritySnapshot` lifetime, permissions and fences may only tighten monotonically (never widen).
+- **Pre-output re-check barrier**: Immediately prior to response serialization, the system MUST re-verify that `forget_fence_epoch` has not advanced past the selected result set and that `SecuritySnapshot` monotonic tightening still holds. If breached, single-item operations MUST collapse to `NOT_FOUND_OR_DENIED`, and collection operations MUST abort with `STALE_FENCE`.
+- **Deterministic Fail-Closed error bindings**:
+
+| Condition | Deterministic Error Code | Mandatory Fail-Closed Behavior |
+| :--- | :--- | :--- |
+| Single-item 4-state gate hit or single-item pre-output fence breach | `NOT_FOUND_OR_DENIED` | Full-layer isomorphic response; denial-path audit failure alerts only |
+| Scope resolution/inheritance failure or non-projectable aggregation | `SCOPE_DENIED` | Reject entire request; never fall back to parent or broader scopes |
+| Snapshot TTL expired or collection pre-output fence/epoch breach | `STALE_FENCE` | Abort response and require fresh snapshot; never serve stale cache |
+| `revocation_epoch` or `forget_fence_epoch` watermark source unreachable | `WATERMARK_UNAVAILABLE` | Block read/write/pagination paths; never assume unrevoked or unfenced |
+| Cursor tampered, expired, replayed cross-principal, or principal-revoked | `CURSOR_INVALID_OR_EXPIRED` | Reject continuation and discard cursor; never fall back to full scan |
+
+- **Cross-layer sovereignty split (`02` / `09` / `08`)**:
+
+| Authority | Normative Ownership (Must Own) | Explicit Boundary (Must Not Own) |
+| :--- | :--- | :--- |
+| Owner B: `02-domain-model` (`#3117`) | 8-`ScopeKind` enum, DAG partial-order axioms, least-inheritance rules, and domain port boundaries | Must not define anti-probing collapse, cursor encryption, fence barriers, or error codes |
+| Owner I: `09-security-governance` (`#3123`) | Effective projection evaluation, 4-state single-item gate, post-projection aggregation, AEAD/opaque cursors, pre-output barrier, and `SCREAMING_SNAKE_CASE` error bindings | Must not inline or duplicate 02 DAG axioms; must not define 08 wire framing, HTTP/JSON-RPC status codes, or Rust implementation details |
+| Owner H: `08-bmcp-protocol` | Wire-protocol framing, 1-to-1 transport mapping of 09 error codes, opaque cursor transport, and ingress idempotency boundaries | Must not split `NOT_FOUND_OR_DENIED` or `CURSOR_INVALID_OR_EXPIRED`; must not leak internal audit reasons or bypass 09 projection |
+
+- **Negative acceptance vectors**:
+  1. **NAV-01 (Single-item probing via ETag/Write/Delete/Audit failure)**: Targeting an out-of-scope, revoked, or `ForgetFence`-masked ID with a mismatched `If-Match` ETag or during an internal audit write outage MUST return `NOT_FOUND_OR_DENIED` with status, headers, and body strictly isomorphic to a physically absent ID (never `PRECONDITION_FAILED`, `CONFLICT`, or `AUDIT_UNAVAILABLE`).
+  2. **NAV-02 (Mixed-collection cardinality and facet leakage)**: A mixed-scope collection query MUST NOT emit `raw_total`, `filtered_out_count`, or `count: 0` facet buckets for hidden items; any non-projectable global aggregation MUST fail closed with `SCOPE_DENIED`.
+  3. **NAV-03 (Cursor decode, replay, and hidden-item revocation probe)**: Decoding an opaque cursor MUST expose zero offsets, epochs, or IDs; tampering, TTL expiry, cross-principal replay, or principal-level `effective_scope_digest` contraction MUST uniformly return `CURSOR_INVALID_OR_EXPIRED`, whereas revoking an unrelated hidden item MUST NOT alter cursor validity.
+  4. **NAV-04 (Concurrent fence advance and watermark outage)**: Advancing `forget_fence_epoch` between scan and serialization MUST trip the pre-output re-check barrier (`NOT_FOUND_OR_DENIED` for single-item, `STALE_FENCE` for collection); an unreachable `revocation_epoch` or `forget_fence_epoch` watermark source MUST fail closed with `WATERMARK_UNAVAILABLE`.
+
 ## 3. Reauthorization matrix
 
 | Stage | Reauthorization required | Revocation effect |
