@@ -22,9 +22,6 @@ scope:
     - "03-memory-brain/canonical-memory-store.md"
     - "docs/en/03-memory-brain/canonical-memory-store.md"
     - "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
-    - "03-memory-brain/memory-lifecycle-manager.md"
-    - "docs/en/03-memory-brain/memory-lifecycle-manager.md"
-    - "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
     - "docs/en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
     - "docs/zh-CN/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
     - "14-ai-development/work-items/AID-2027-326/manifest.yaml"
@@ -52,12 +49,6 @@ documentation:
   - path: "docs/en/03-memory-brain/canonical-memory-store.md"
     relationship: reference
   - path: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
-    relationship: reference
-  - path: "03-memory-brain/memory-lifecycle-manager.md"
-    relationship: design
-  - path: "docs/en/03-memory-brain/memory-lifecycle-manager.md"
-    relationship: reference
-  - path: "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-326/manifest.yaml"
     relationship: evidence

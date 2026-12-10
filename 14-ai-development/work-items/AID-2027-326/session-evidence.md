@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Records standalone pure-architecture authoring and AID-2027-326 registration for Issue #3118."
     usage_status: Active
     modification_status: Modified
