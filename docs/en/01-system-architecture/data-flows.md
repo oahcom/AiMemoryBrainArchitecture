@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: SYS-DATA-FLOWS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/data-flows.md)
-- Source revision: 6a7d913a56de59efacb65499748f91ca49023483
+- Source revision: 999c69fc468d7d7bbd35f10766e04b024726c604
 - Chinese counterpart: [系统数据流](../../zh-CN/01-system-architecture/data-flows.md)
 - Status: DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets
 
