@@ -38,7 +38,7 @@ document_metadata:
 ---
 
 - Source: [源文档](../../../09-security-governance/signed-audit-ledger-witness-checkpoint-and-failclosed-recovery-contract.md)
-- Source revision: 0b5aaf92a03a00e4a6af7c62d7df13b7a67f0afb
+- Source revision: 5cb6956b5dfe750b661ef877303d42818e405cf6
 
 # 签名只追加审计账本、独立 Witness 检查点与 `AUDIT_UNAVAILABLE` 失败封闭恢复契约（SEC17-02）
 
@@ -84,10 +84,17 @@ document_metadata:
 ## 3. 独立 Witness 检查点契约（C2SP Signed Note）
 - **信任层级**：Phase 1（`DECIDED`）至少要求一个位于独立主机、KMS/HSM 与存储信任域的同步 Witness。Phase 2（`CANDIDATE`）可增加 M-of-N 仲裁及公开监控，但
   MUST NOT 削弱 Phase-1 保证。
-- **精确字段映射**：C2SP Signed Note 的 `origin` 是配置后不可变的日志来源标识；`tree_size` MUST 等于 `covered_ledger_sequence`；C2SP
-  `root_hash` 承载 `ledger_root_digest`（即 RFC 9162 的 `merkle_root_sha256`）；检查点扩展字段绑定单调递增的
-  `checkpoint_seq`、`signed_at_utc`、`witness_key_id` 与 `witness_key_version`。这些扩展名称和值均属于已签名 Note
-  正文，不是未签名传输元数据。Note 的 origin、tree size 和 root MUST 与请求的账本前缀精确匹配。
+- **精确字段映射与规范线格式**：C2SP Signed Note 第 1 行 `origin` 是配置后不可变的日志来源标识；第 2 行 `tree_size` MUST 等于
+  `covered_ledger_sequence`，且 MUST 使用无前导零的规范 ASCII 十进制整数（`0` 或 `[1-9][0-9]*`；前导零、正负号、空白或非 ASCII 数字 MUST 被拒绝）；第 3 行
+  `root_hash` 承载 32 字节 RFC 9162 `merkle_root_sha256`（即 `ledger_root_digest`）的规范 RFC 4648 标准 Base64 表示（含标准 `=`
+  填充，严格 44 个 ASCII 字符；非规范填充、非零尾比特、URL-safe 变体或空白 MUST 被拒绝）。Note 的 origin、tree size 和 root MUST 与请求的账本前缀精确匹配。
+- **算法无关的扩展字段签名保护与解析语法**：鉴于 C2SP 扩展行属于可选字段且并非所有签名算法都会签署（例如 C2SP `ML-DSA-44` 仅签署前三行并忽略扩展行，而 C2SP `Ed25519`
+  会将扩展行纳入签名输入）：
+  1. Phase 1（`DECIDED`）MUST 使用 C2SP `Ed25519` 检查点联签，覆盖包含全部扩展行在内的完整 Signed Note 正文。
+  2. Phase 2（`CANDIDATE`）若采用不签署 C2SP 扩展行的后量子或其他算法（如 `ML-DSA-44`），MUST NOT 依赖未签名的扩展行，而 MUST 将同等元数据置于与
+     `(origin, tree_size, root_hash)` 密码学绑定的独立 RFC 8785 JCS 规范签名伴随信封中由 Witness 联签。任何使防回滚或密钥版本元数据未受签名认证的方案 MUST 被拒绝。
+  3. 检查点扩展行 MUST 按严格固定顺序、以 LF 分隔、每行一个 `key=value` 且无尾随空白：`ext_version=1`、`checkpoint_seq=<[1-9][0-9]*>`、
+     `signed_at_utc=<RFC 3339 UTC Z 时间戳>`、`witness_key_id=<[A-Za-z0-9._:-]+>`、`witness_key_version=<[1-9][0-9]*>`。未知、重复、缺失、乱序或畸形扩展行 MUST 失败封闭拒绝。
 - **信任锚校验**：签名前，Witness MUST 使用独立配置的信任锚认证日志签名者与 Note 签名者；强制执行算法允许列表、精确密钥版本、有效期与吊销状态；校验规范 C2SP Note
   编码、全部条目签名，以及从其上一个可信检查点开始的 RFC 9162 包含/只追加一致性证明；拒绝 origin 替换、size 回退、root 不匹配、序列缺口或分叉。信任锚 MUST NOT
   仅从被见证的主可变账本获取。
@@ -153,7 +160,7 @@ SLO 均依据 `I-22` 保持 `TO_VALIDATE`。磁盘 `ENOSPC`、KMS/签名故障�
 | 门禁编号 | 可证伪验收条件 |
 |---|---|
 | `GATE-SEC17-02-01` | RFC 8785 测试向量与对抗序列化器变体仅产生唯一精确的 `entry_bytes`；叶子/内部节点哈希符合 RFC 9162；篡改、重排、删除和截断均被检出。 |
-| `GATE-SEC17-02-02` | C2SP Note 字段映射、信任锚校验、单调性、一致性证明和先持久后响应均通过；注入 fsync 前崩溃不得返回联签；回退/分叉保留签名证据并隔离。 |
+| `GATE-SEC17-02-02` | C2SP Note 字段映射、规范 RFC 4648 Base64 `root_hash`、无前导零规范 `tree_size`、Ed25519 扩展行签名覆盖（以及 `ML-DSA-44` 下无绑定 JCS 伴随签名时拒绝未签名扩展行）、信任锚校验、单调性、一致性证明和先持久后响应均通过；篡改扩展行、替换 `witness_key_version`、非规范 Base64 `root_hash` 与非规范 `tree_size` 100% 拒绝；注入 fsync 前崩溃不得返回联签；回退/分叉保留签名证据并隔离。 |
 | `GATE-SEC17-02-03` | 注入 `ENOSPC`、KMS/签名故障或 Witness 黑洞均返回 `AUDIT_UNAVAILABLE`；不得发生 Owner D/G 受保护状态变更或异步内存回退；DENY 与紧急吊销保持基线语义。 |
 | `GATE-SEC17-02-04` | Owner G 原子提交前后崩溃、重试、延迟写者、陈旧副本和不可判定查询测试证明线性一致对账；已提交路径零重复变更；未提交路径 fence 写者并记录 abort 墓碑；未知路径保持 `RECOVERING_RECONCILE`；键范围/保留遵循 §4.1。 |
 | `GATE-SEC17-02-05` | 清单包含每个主体 epoch 及全部受治理索引、派生记录、缓存、只读副本、备份、WORM 副本与 DR 快照；独立销毁证明覆盖全部副本；未知副本保持 `ERASURE_PENDING_VERIFICATION`；擦除后所有主体映射不可关联，同时每个历史 Merkle 根、签名和 Witness 检查点仍 100% 可验证。 |

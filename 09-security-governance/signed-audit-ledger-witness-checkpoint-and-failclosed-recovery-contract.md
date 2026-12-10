@@ -103,12 +103,29 @@ normal `RETIRED` / `REVOKED` rules in the baseline; a `REVOKED` or unknown key i
 - **Trust tiers**: Phase 1 (`DECIDED`) requires at least one synchronous Witness in an independent host,
   KMS/HSM, and storage trust domain. Phase 2 (`CANDIDATE`) may add an M-of-N quorum and public monitoring;
   it MUST NOT weaken Phase-1 guarantees.
-- **Exact field mapping**: The C2SP Signed Note `origin` is the configured immutable log-origin identifier;
-  `tree_size` MUST equal `covered_ledger_sequence`; C2SP `root_hash` carries `ledger_root_digest` (the RFC
-  9162 `merkle_root_sha256`); the checkpoint extension binds monotonically increasing `checkpoint_seq`,
-  `signed_at_utc`, `witness_key_id`, and `witness_key_version`. These extension names and values are part of
-  the signed note body, not unsigned transport metadata. The note's origin, tree size, and root MUST match
-  the requested ledger prefix exactly.
+- **Exact field mapping & canonical wire encoding**: The C2SP Signed Note `origin` (line 1) is the
+  configured immutable log-origin identifier. Line 2 `tree_size` MUST equal `covered_ledger_sequence` and
+  MUST be encoded as canonical ASCII decimal with no leading zeros (`0` or `[1-9][0-9]*`; leading zeros,
+  signs, whitespace, or non-ASCII digits MUST be rejected). Line 3 `root_hash` carries `ledger_root_digest`
+  (the 32-byte RFC 9162 `merkle_root_sha256`) encoded as canonical RFC 4648 standard Base64 with standard `=`
+  padding (strictly 44 ASCII characters); non-canonical padding, non-zero trailing bits, URL-safe variants,
+  or whitespace MUST be rejected. The note's origin, tree size, and root MUST match the requested ledger
+  prefix exactly.
+- **Algorithm-independent extension authentication & grammar**: Because C2SP extension lines are optional and
+  not signed by every algorithm (for example, C2SP `ML-DSA-44` signs only the first three lines and ignores
+  extension lines, whereas C2SP `Ed25519` signs the full body including extension lines):
+  1. Phase 1 (`DECIDED`) MUST use C2SP `Ed25519` checkpoint cosignatures covering the complete Signed Note
+     body including all extension lines.
+  2. Phase 2 (`CANDIDATE`) post-quantum or other algorithms that do not sign C2SP extension lines (such as
+     `ML-DSA-44`) MUST NOT rely on unsigned extension lines; they MUST authenticate the same metadata inside a
+     separate RFC 8785 JCS-canonicalized, Witness-signed companion metadata envelope cryptographically bound
+     to `(origin, tree_size, root_hash)`. Any signature scheme leaving anti-rollback or key-version metadata
+     unauthenticated MUST be rejected.
+  3. Checkpoint extension lines MUST appear in strict fixed order, LF-delimited, one `key=value` per line
+     with no trailing whitespace: `ext_version=1`, `checkpoint_seq=<[1-9][0-9]*>`,
+     `signed_at_utc=<RFC 3339 UTC Z timestamp>`, `witness_key_id=<[A-Za-z0-9._:-]+>`, and
+     `witness_key_version=<[1-9][0-9]*>`. Unknown, duplicated, missing, out-of-order, or malformed extension
+     lines MUST be rejected fail-closed.
 - **Trust-anchor verification**: Before signing, the Witness MUST authenticate the log signer and the note
   signer against independently provisioned trust anchors; enforce algorithm allowlists, exact key versions,
   validity windows, and revocation status; verify canonical C2SP note encoding; verify all entry signatures
@@ -220,7 +237,7 @@ tombstone required by the inherited baseline.
 | Gate ID | Falsifiable acceptance criterion |
 |---|---|
 | `GATE-SEC17-02-01` | RFC 8785 test vectors and adversarial serializer variants produce one exact `entry_bytes`; leaf/internal-node hashes match RFC 9162; tamper, reorder, delete, and truncate are detected. |
-| `GATE-SEC17-02-02` | C2SP note field mapping, trust-anchor validation, monotonicity, consistency proof, and durable-before-response behavior pass; injected crash before fsync returns no cosignature; rollback/fork preserves signed evidence and quarantines. |
+| `GATE-SEC17-02-02` | C2SP note field mapping, canonical RFC 4648 Base64 `root_hash`, canonical no-leading-zero `tree_size`, Ed25519 extension-line signature coverage (and rejection of unsigned extensions under `ML-DSA-44` without a bound JCS companion signature), trust-anchor validation, monotonicity, consistency proof, and durable-before-response behavior pass; tampered extension lines, substituted `witness_key_version`, non-canonical Base64 `root_hash`, and non-canonical `tree_size` are 100% rejected; injected crash before fsync returns no cosignature; rollback/fork preserves signed evidence and quarantines. |
 | `GATE-SEC17-02-03` | Injected `ENOSPC`, KMS/signing outage, or Witness blackhole returns `AUDIT_UNAVAILABLE`; no protected Owner D/G state mutation and no async in-memory fallback occur; DENY and emergency revocation baseline semantics remain intact. |
 | `GATE-SEC17-02-04` | Crash before/after Owner G atomic commit, retry, delayed writer, stale replica, and indeterminate query tests prove linearizable reconciliation; committed path has zero duplicate mutation; not-committed path fences writer and records abort tombstone; unknown path remains `RECOVERING_RECONCILE`; key scope/retention obey §4.1. |
 | `GATE-SEC17-02-05` | Inventory includes every subject epoch and all governed indexes, derived records, caches, read-only replicas, backups, WORM copies, and DR snapshots; independent destruction proofs cover every copy; unknown copy remains `ERASURE_PENDING_VERIFICATION`; after erasure all subject mappings are unlinkable while every historical Merkle root, signature, and Witness checkpoint still verifies 100%. |
