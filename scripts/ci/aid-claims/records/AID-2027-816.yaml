@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-816
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3584
+  pull_request_number: 3703
+  source_branch: arch/e01-3584-cedar-policy-bundle-signing-bounds
+  created_at: "2026-12-10T14:11:09Z"
+  expires_at: "2026-12-24T14:11:09Z"
+  nonce: "20ec94939c45803155e3ad67c4eb19c6"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-816/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-816
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
