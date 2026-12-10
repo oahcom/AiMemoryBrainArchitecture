@@ -1,0 +1,103 @@
+work_item_id: AID-2027-171
+title: "SEC12-01 + SEC13-01 forget fence and anti-rollback recovery contracts (#3329, #3380)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Draft/Candidate normative design contracts and falsifiable acceptance gates for Issues #3329 (SEC12-01) and #3380 (SEC13-01); zero Rust/CI changes and no human Owner risk assessment recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of Issues #3329 and #3380 pure-architecture specifications and AID-2027-171 provenance bundle."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "f57ed70c859b0d061adc09b797e630a065c19847"
+pull_request: 3461
+scope:
+  objective: "Converge SEC12-01 (#3329) and SEC13-01 (#3380) forget fence and anti-rollback recovery contracts in a zero-collision Pure-Arch PR."
+  in_scope:
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    - "docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    - "docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    - "14-ai-development/work-items/AID-2027-171/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-171/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-171/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, memory-lifecycle-manager.md, architecture-invariants.md, or 14-ai-development/work-items/INDEX.md; introducing invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "1:1:1 heading tree and RFC 2119 verb parity across root/EN/ZH mirrors covering RT-AR-01..08; AID-2027-171 bound to PR #3461; all local governance and session-evidence validators EXIT=0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-171/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-171/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-171/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+    blob_sha: "bc8d924168c136202dfd54d3178be9808dbd33e6"
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    relationship: design
+    blob_sha: "c2e09c64712696cd7fab5039d199a3e0300e356f"
+  - path: "docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    relationship: design
+  - path: "docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-171/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-171/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-171/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed."
+  files_changed: []
+  tests:
+    - "Local bilingual-docs, source-revision-pointers, and session-evidence validators."
+session_evidence:
+  - role: "Worker session for Issues #3329 (SEC12-01) and #3380 (SEC13-01) architecture specification convergence and AID-2027-171 provenance registration."
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: "7b3e9a1c-4d2f-4e8a-9c1b-5f6a7d8e9c01"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-171/prompt-v1.md"
+    executed_prompt_sha256: "b7d2c33244e71c1407b390560e7db186b514bae234a8a7ca4f763bc6c1871310"
+    executed_prompt_bytes: 786
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-171/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-171/prompt-v1.md"
+prompt_sha256: "b7d2c33244e71c1407b390560e7db186b514bae234a8a7ca4f763bc6c1871310"
+prompt_bytes: 786
+prompt_file_blob_sha: "7c90d70965ec5d5e2e9178d6add5fbaeacecdd9f"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "7b3e9a1c-4d2f-4e8a-9c1b-5f6a7d8e9c01"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-171/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-171/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews, remote CI completion, and Owner approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
