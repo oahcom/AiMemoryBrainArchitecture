@@ -755,6 +755,30 @@ class BaselineCanonicalSplitTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("PASS", result.stdout)
 
+    def test_importing_checker_does_not_mutate_sys_path(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        script_path = repo_root / "08-bmcp-protocol" / "scripts" / "check_version_release_policy.py"
+        scripts_dir = str(script_path.parent.resolve())
+        probe = (
+            "import importlib.util, sys; "
+            "before = list(sys.path); "
+            f"spec = importlib.util.spec_from_file_location('isolated_checker', {str(script_path)!r}); "
+            "mod = importlib.util.module_from_spec(spec); "
+            "spec.loader.exec_module(mod); "
+            "assert sys.path == before, (before, sys.path); "
+            f"assert {scripts_dir!r} not in sys.path, sys.path; "
+            "assert hasattr(mod, 'audit_repository')"
+        )
+        with tempfile.TemporaryDirectory() as external_cwd:
+            result = subprocess.run(
+                [sys.executable, "-c", probe],
+                cwd=external_cwd,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
