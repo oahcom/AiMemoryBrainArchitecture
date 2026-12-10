@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-970
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3427
+  pull_request_number: 3609
+  source_branch: e08-3427-portable-memory-bundle-contract
+  created_at: "2026-12-10T17:24:22Z"
+  expires_at: "2026-12-24T17:24:22Z"
+  nonce: "997e6e4efceb39686d7115d5c7b564b4"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-970/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-970
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
