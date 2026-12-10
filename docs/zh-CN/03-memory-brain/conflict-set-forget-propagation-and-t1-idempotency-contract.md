@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 9728890547de248ae5f745fcff734b721ff4f485
+- Source revision: e3bded5ff796aef7a90c6d55344b3486fd72aa2e
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -57,12 +57,12 @@ document_metadata:
 
 **确定性遗留标签映射：** 持久化层的分歧标签（如 `Open`、`Adjudicated` 或 `Closed`）不具权威性，不得引入独立语义状态。任何持久化适配器均必须执行下述确定性映射，并在缺少必需的消歧证据或证据存在歧义时必须 fail-closed 拒绝：
 
-- `Open` 映射为 `open`（受第 3.3 节活跃未遗忘成员基数 `>= 2` 约束；不足两条时退场）。
+- `Open` 映射为 `open`（受低于法定成员数的退场不变量约束；其遗忘触发情形见第 3 节第 3 项；不足两条时退场）。
 - `Adjudicated` 必须严格依据已记录的权威裁决结果证据消歧：胜出/替代裁决映射为 `resolved`；明确的受限共存裁决映射为 `accepted_coexistence`；缺少权威裁决结果证据的历史记录必须 fail-closed 拒绝，严禁猜测状态。
 - `Closed` 必须严格依据权威生命周期/裁决证据消歧：遗忘后或活跃成员不足两条的退场映射为已退场（排除出活跃 `ConflictSet` 状态）；具备权威胜出证据的已裁决记录映射为 `resolved`；存在歧义或缺少证据的 `Closed` 记录必须 fail-closed 拒绝。
 - 任何未识别状态标记均必须 fail-closed 拒绝。
 
-**低于法定成员数的退场不变量（通用）：** 任何 `ConflictSet`，只要其活跃且未遗忘的成员基数低于两条，即必须退场并排除出活跃的 `{open, resolved, accepted_coexistence}` 状态集合；无论成员减少源自权威 Forget/Tombstone（该情形由第 3.3 节规定）还是任何其他权威生命周期事件，均适用本不变量。退场过程不得泄露已遗忘或已退场成员的任何信息。
+**低于法定成员数的退场不变量（通用）：** 任何 `ConflictSet`，只要其活跃且未遗忘的成员基数低于两条，即必须退场并排除出活跃的 `{open, resolved, accepted_coexistence}` 状态集合；无论成员减少源自权威 Forget/Tombstone（该情形由第 3 节第 3 项规定）还是任何其他权威生命周期事件，均适用本不变量。退场过程不得泄露已遗忘或已退场成员的任何信息。
 
 ## 2. `ConflictSet` 与 `TypedSupersedes` 的 Fail-Closed 门控与并发线性化
 
@@ -90,7 +90,7 @@ document_metadata:
 
 Forget T1 定义单一完整的逻辑同步失效集合，必须在 T1 提交边界内原子执行：
 
-- （a）对覆盖目标执行遗忘生命周期投影；该投影仅建立逻辑不可见与围栏抑制，不得在 T1 阶段将规范 `Memory` 提前置为终态 `Forgotten`——终态转换须在 Owner I 全局完成标准达成后独立执行；
+- （a）对覆盖目标执行遗忘生命周期投影；该投影仅建立逻辑不可见与围栏抑制，不得在 T1 阶段将规范 `Memory` 提前置为终态 `Forgotten`——终态转换须在 Owner I 全局完成标准达成后独立执行（见 `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` 的全局完成证据向量）；
 - （b）同步清除主持久化制品与派生制品，包含 `ConflictSet` 成员/聚合擦除与 `TypedSupersedes` 边失效；
 - （c）同步失效覆盖遗忘目标的派生向量索引与检索索引条目；
 - （d）持久化入队异步下游清理意图。

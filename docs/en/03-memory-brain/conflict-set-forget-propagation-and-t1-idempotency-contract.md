@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 9728890547de248ae5f745fcff734b721ff4f485
+- Source revision: e3bded5ff796aef7a90c6d55344b3486fd72aa2e
 
 # ConflictSet/TypedSupersedes Forget Propagation and Forget T1 Idempotent Re-entry Contract
 
@@ -57,12 +57,12 @@ Across `02-domain-model` and `03-memory-brain`, the sole authoritative logical l
 
 **Deterministic legacy-label mapping:** Divergent persistence-layer labels (such as `Open`, `Adjudicated`, or `Closed`) are non-authoritative and MUST NOT introduce independent semantic states. Every persistence adapter MUST apply the following deterministic mapping and MUST fail closed whenever required disambiguation evidence is absent or ambiguous:
 
-- `Open` maps to `open` (subject to active non-forgotten member cardinality `>= 2`; otherwise retired under §3.3).
+- `Open` maps to `open` (subject to active non-forgotten member cardinality `>= 2`; otherwise retired under the below-quorum retirement invariant, whose Forget-triggered case is §3 item 3).
 - `Adjudicated` MUST be disambiguated strictly from recorded authoritative adjudication outcome evidence: a winner/supersession ruling maps to `resolved`; an explicit bounded-coexistence ruling maps to `accepted_coexistence`; records lacking authoritative outcome evidence MUST fail closed rather than guessing a state.
 - `Closed` MUST be disambiguated strictly from authoritative lifecycle/adjudication evidence: post-forget or `< 2` active-member retirement maps to retired (excluded from active `ConflictSet` states); a completed winner ruling with authoritative evidence maps to `resolved`; ambiguous or unevidenced `Closed` records MUST fail closed.
 - Any unrecognized state token MUST fail closed.
 
-**Below-quorum retirement invariant (general):** Any `ConflictSet` whose active, non-forgotten member cardinality falls below 2 is retired and excluded from the active `{open, resolved, accepted_coexistence}` state set, regardless of whether the reduction was caused by an authoritative Forget/Tombstone (the case specified in §3.3) or by any other authoritative lifecycle event. Retirement never discloses a forgotten or retired member.
+**Below-quorum retirement invariant (general):** Any `ConflictSet` whose active, non-forgotten member cardinality falls below 2 is retired and excluded from the active `{open, resolved, accepted_coexistence}` state set, regardless of whether the reduction was caused by an authoritative Forget/Tombstone (the case specified in §3 item 3) or by any other authoritative lifecycle event. Retirement never discloses a forgotten or retired member.
 
 ## 2. Fail-closed gating and concurrency linearization on `ConflictSet` and `TypedSupersedes`
 
@@ -90,7 +90,7 @@ When any `Claim`/`Memory` referenced by a `ConflictSet` or serving as an endpoin
 
 Forget T1 defines one complete logical synchronous invalidation set that MUST execute atomically within the T1 commit boundary:
 
-- (a) forgotten lifecycle projection for the covered target(s); this projection establishes logical invisibility and fence suppression only and MUST NOT prematurely drive the canonical `Memory` into the terminal `Forgotten` state during T1 — the terminal transition is executed independently only after the Owner I global completion criteria are met;
+- (a) forgotten lifecycle projection for the covered target(s); this projection establishes logical invisibility and fence suppression only and MUST NOT prematurely drive the canonical `Memory` into the terminal `Forgotten` state during T1 — the terminal transition is executed independently only after the Owner I global completion criteria are met (`09-security-governance/global-forget-target-inventory-and-completion-evidence.md`, global completion evidence vector);
 - (b) synchronous purge of primary and derived persistence artifacts, including `ConflictSet` member/aggregate erasure and `TypedSupersedes` edge invalidation;
 - (c) synchronous invalidation of derived vector and search index entries covering the forgotten target(s);
 - (d) durable enqueueing of asynchronous downstream cleanup intent.
