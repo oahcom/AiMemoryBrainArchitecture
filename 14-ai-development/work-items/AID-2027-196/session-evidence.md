@@ -20,7 +20,7 @@ document_metadata:
       last_verified_date: "2026-12-10"
       last_verification_note: "Records Track O independent 1-to-1 Work Item registration (AID-2027-196) for PR #3569 (Issue #3398); not Owner ratification or independent acceptance."
     usage_status: Active
-    modification_status: Created
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
