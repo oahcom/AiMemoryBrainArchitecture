@@ -48,8 +48,10 @@ document_metadata:
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏与权威边界契约
 
 - 源规范：[10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- 源版本：4a9974be220bb1e49773457acd98497528d5f5bf
+- 源版本：fe5d59d6dc7c13b98db2cff6eb1c7fb97b65915c
 - English mirror：[EN](../../en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
+- 状态：**Draft Proposed Contract / Informative（拟议草案契约 / 待 Owner D/E 批准）**
+- 权威说明：本文为待 Owner D/E 批准的**拟议草案契约**（`normative_status: Informative`）。正文第 1–4 节中的 RFC 2119 关键词（`MUST`、`MUST NOT`）仅表达**拟议**契约要求，仅在获得正式 Owner 批准并升格为 `Normative` 后生效；本文不宣称现行规范效力或 Tier 2 运行时符合性。
 
 
 ## 1. 权威边界与 CMS §17 冲突消解
@@ -80,7 +82,7 @@ Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的�
 
 | 门禁层级 | 范围 | 验证边界 |
 |---|---|---|
-| Tier 1（规范契约） | Phase 1 权威边界、Intent/Lease 状态机、短 `BEGIN IMMEDIATE` 不变量 | `10-storage-consistency` 纯架构契约批准；零 `crates/**` 修改。 |
+| Tier 1（拟议规范契约——待批准） | Phase 1 权威边界、Intent/Lease 状态机、短 `BEGIN IMMEDIATE` 不变量 | `10-storage-consistency` 中待 Owner D/E 批准的拟议纯架构契约；零 `crates/**` 修改。 |
 | Tier 2（运行时证据） | 崩溃、掉电与 `SQLITE_BUSY` 故障注入测试 | 下游运行时验证证据；本 Phase 1 设计契约不宣称已交付。 |
 
 负向 Fail-Closed 向量：（1）过期 `lease_epoch` 提交 MUST 返回 `LEASE_EPOCH_STALE`；（2）对 `COMMITTED` 意图的重复提交 MUST 返回 `ALREADY_COMMITTED`；（3）锁竞争 MUST 返回 `STORAGE_BUSY_RETRYABLE`；（4）任何禁止的事务内 I/O 或外部等待 MUST Fail-Closed 拒绝，零部分写入或幽灵状态。

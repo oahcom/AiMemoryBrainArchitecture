@@ -53,7 +53,9 @@ AID-2027-326 — Standalone pure-architecture contract and 1:1 bilingual mirrors
 AI-assisted pure-architecture authoring, 1:1 EN/ZH mirror synchronization (`Source revision: 4a9974be220bb1e49773457acd98497528d5f5bf`), `AID-2027-326` claim registration, and local 4-gate verification.
 
 ## Session identity
-implementing_ai_session: NOT_AVAILABLE (`session_reference_status: NOT_RECORDED`).
+implementing_ai_session: gemini-c_c6169f6cafdc10a1
+
+- `session_reference_status`: `RECORDED`.
 
 ## Actual AI input
 Archived verbatim in `14-ai-development/work-items/AID-2027-326/prompt-v1.md` (SHA-256 `53774da46fb0ea3d0c0d2ab3551820a1face87271e498d32b9fae32d68260341`, 676 bytes).

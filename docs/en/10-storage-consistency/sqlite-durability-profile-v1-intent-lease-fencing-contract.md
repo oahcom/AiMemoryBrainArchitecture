@@ -48,7 +48,9 @@ document_metadata:
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease Fencing and Authority Boundary Contract
 
 - Source: [10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- Source revision: 4a9974be220bb1e49773457acd98497528d5f5bf
+- Source revision: fe5d59d6dc7c13b98db2cff6eb1c7fb97b65915c
+- Status: **Draft Proposed Contract / Informative (Pending Owner D/E Ratification)**
+- Authority note: This document is a **Draft Proposed Contract** (`normative_status: Informative`) pending Owner D/E ratification. RFC 2119 keywords (`MUST`, `MUST NOT`) in §§1–4 express **proposed** contract requirements that become binding only upon formal Owner ratification and promotion to `Normative`; this document does not claim current normative authority or Tier 2 runtime conformance.
 
 
 ## 1. Authority Boundary and CMS §17 Conflict Resolution
@@ -79,7 +81,7 @@ Inside an open `BEGIN IMMEDIATE` transaction, implementations MUST perform bound
 
 | Gate Tier | Scope | Verification Boundary |
 |---|---|---|
-| Tier 1 (Normative Contract) | Phase 1 authority boundary, Intent/Lease state machine, short `BEGIN IMMEDIATE` invariant | Pure-architecture contract ratification in `10-storage-consistency`; zero `crates/**` edits. |
+| Tier 1 (Proposed Normative Contract — Pending Ratification) | Phase 1 authority boundary, Intent/Lease state machine, short `BEGIN IMMEDIATE` invariant | Proposed pure-architecture contract pending Owner D/E ratification in `10-storage-consistency`; zero `crates/**` edits. |
 | Tier 2 (Runtime Evidence) | Crash, power-loss, and `SQLITE_BUSY` fault-injection tests | Downstream runtime verification evidence; NOT claimed by this Phase 1 design contract. |
 
 Negative Fail-Closed vectors: (1) stale `lease_epoch` commit MUST fail with `LEASE_EPOCH_STALE`; (2) duplicate commit on a `COMMITTED` intent MUST return `ALREADY_COMMITTED`; (3) lock contention MUST surface `STORAGE_BUSY_RETRYABLE`; (4) any forbidden transaction-interior I/O or external wait MUST fail closed without partial writes or ghost states.

@@ -63,12 +63,12 @@ session_evidence:
   - role: "Worker session for Issue #3118 pure-architecture contract and AID-2027-326."
     issue_refs:
       - "#3118"
-    implementing_ai_session: NOT_AVAILABLE
+    implementing_ai_session: "gemini-c_c6169f6cafdc10a1"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-326/prompt-v1.md"
     executed_prompt_sha256: "53774da46fb0ea3d0c0d2ab3551820a1face87271e498d32b9fae32d68260341"
     executed_prompt_bytes: 676
     executed_prompt_provenance: VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-326/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-326/prompt-v1.md"
 prompt_sha256: "53774da46fb0ea3d0c0d2ab3551820a1face87271e498d32b9fae32d68260341"
@@ -81,7 +81,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: "gemini-c_c6169f6cafdc10a1"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-326/session-evidence.md"
