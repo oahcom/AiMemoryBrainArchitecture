@@ -8,6 +8,8 @@ risk_rationale: 'Documentation-only Pure-Arch normative contract (1 canonical do
   14-ai-development/work-items/INDEX.md, or main. No human Owner risk assessment is
   recorded.'
 status: CLAIMED
+pull_request: 3590
+branch: arch/issue-3277-sr11-06-adr-ssot-and-production-storage-guardrails
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
@@ -73,17 +75,6 @@ implementation:
   - python3 scripts/ci/check_work_item_placeholders.py
   - python3 scripts/ci/precheck_pr_body.py --body <pr_body> --work-item AID-2027-555
     --pull-request 3590 --base-ref origin/release/2026-12-10
-session_evidence:
-- role: 'Pre-governance Work Item backfill session for PR #3590 (Issue #3277).'
-  issue_refs:
-  - 1865
-  implementing_ai_session: d538fb3d-fc8b-4b66-86a7-c1a2a37f28bd
-  executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-555/prompt-v1.md
-  executed_prompt_sha256: db6452b39ebc6f886c07da6ac4cf860a721e363cabec44831e174ef89ced717e
-  executed_prompt_bytes: 1362
-  executed_prompt_provenance: VERIFIED
-  session_reference_status: NOT_RECORDED
-  session_evidence_ref: 14-ai-development/work-items/AID-2027-555/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-555/prompt-v1.md
 prompt_sha256: db6452b39ebc6f886c07da6ac4cf860a721e363cabec44831e174ef89ced717e
 prompt_bytes: 1362
@@ -105,5 +96,15 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
-pull_request: 3590
-branch: arch/issue-3277-sr11-06-adr-ssot-and-production-storage-guardrails
+
+session_evidence:
+  - role: implementing
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: d538fb3d-fc8b-4b66-86a7-c1a2a37f28bd
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-555/prompt-v1.md
+    executed_prompt_sha256: db6452b39ebc6f886c07da6ac4cf860a721e363cabec44831e174ef89ced717e
+    executed_prompt_bytes: 1362
+    executed_prompt_provenance: NOT_AVAILABLE
+    session_reference_status: NOT_AVAILABLE
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-555/session-evidence.md
