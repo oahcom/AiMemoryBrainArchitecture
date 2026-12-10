@@ -1,0 +1,101 @@
+work_item_id: AID-2027-923
+title: 'docs(governance): define pre-release owner acknowledgement contract (#3856)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-923 for PR #3866 (Issue #3856); zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Track CN2 1-to-1 Work Item registration for PR #3866 (Issue #3856) targeting release/2026-12-11.'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3866
+base_branch: release/2026-12-11
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+scope:
+  objective: 'Deliver PR #3866 (docs(governance): define pre-release owner acknowledgement contract (#3856)) with 1-to-1 Work Item AID-2027-923 traceability.'
+  in_scope:
+    - 00-governance/pre-release-owner-acknowledgement-contract.md
+    - 00-governance/schemas/pre-release-owner-acknowledgement.schema.json
+    - docs/en/00-governance/pre-release-owner-acknowledgement-contract.md
+    - docs/zh-CN/00-governance/pre-release-owner-acknowledgement-contract.md
+    - 14-ai-development/work-items/AID-2027-923/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-923/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-923/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-923 has a create-only A claim ref with native v2 PR_BOUND bound to PR #3866 and Issue #3856.'
+    - All PR paths are explicitly declared in manifest.yaml and pass all local validators and SE_LIVE with rc=0.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-923/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-923/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-923/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 00-governance/pre-release-owner-acknowledgement-contract.md
+    relationship: design
+  - path: 00-governance/schemas/pre-release-owner-acknowledgement.schema.json
+    relationship: reference
+  - path: docs/en/00-governance/pre-release-owner-acknowledgement-contract.md
+    relationship: reference
+  - path: docs/zh-CN/00-governance/pre-release-owner-acknowledgement-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-923/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-923/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-923/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'docs(governance): define pre-release owner acknowledgement contract (#3856) plus 1-to-1 AID-2027-923 Work Item bundle.'
+  files_changed:
+    - 00-governance/pre-release-owner-acknowledgement-contract.md
+    - 00-governance/schemas/pre-release-owner-acknowledgement.schema.json
+    - docs/en/00-governance/pre-release-owner-acknowledgement-contract.md
+    - docs/zh-CN/00-governance/pre-release-owner-acknowledgement-contract.md
+  tests:
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88ec0983d2d39b085fe346dda07566c610d26a84
+    - python3 scripts/ci/check_work_item_placeholders.py
+    - python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84 --head HEAD
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+session_evidence:
+  - role: 'Worker session for PR #3866 (Refs #3856, umbrella #1872) and AID-2027-923 registration.'
+    issue_refs:
+      - '#1872'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-923/prompt-v1.md
+    executed_prompt_sha256: 42ff6ec97fbf63deb361b68fcf9b735fdfb0764938ad899c5525d9824f5afaab
+    executed_prompt_bytes: 981
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-923/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-923/prompt-v1.md
+prompt_sha256: 42ff6ec97fbf63deb361b68fcf9b735fdfb0764938ad899c5525d9824f5afaab
+prompt_bytes: 981
+prompt_file_blob_sha: 64cd4f56d71ece06a67f7cd5b805eec44b78e31d
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-923/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-923/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+branch: docs/issue-3856-pre-release-owner-ack-contract
