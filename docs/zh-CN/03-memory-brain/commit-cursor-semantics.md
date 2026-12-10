@@ -53,7 +53,7 @@ document_metadata:
 - 文档 ID：D-CURSOR-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：978497f89f173d3adc7c910c8fc07cda1d398484
+- 源文件版本：1ade5d27690dae71b94c355468952cbcc23587eb
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[规范性原文](../../../03-memory-brain/commit-cursor-semantics.md)
 - 对应英文：[Canonical Commit and Cursor Semantics](../../en/03-memory-brain/commit-cursor-semantics.md)
@@ -87,7 +87,7 @@ Canonical Transaction 先校验 Scope/Domain 不变量和期望 Aggregate Head�
 
 ### 3.1 隔离边界、结构化并发/租约错误码与 HLC 分区限制
 
-1. **可串行化快照隔离（SSI）冲突边界（`I-01`、`I-03`）：** 朴素快照隔离（Snapshot Isolation）存在跨键写偏斜（Write Skew）异常。任何在分区内执行跨键因果读写的 Canonical Transaction，提交前 MUST 强制执行 SSI 冲突检测（通过 SIRead/rw-antidependency 追踪或等价的期望 Aggregate Head 可串行化 CAS 校验）。冲突事务 MUST 中止，且不得消耗 `CanonicalCommitCursor` 或 `AggregateRevision`。
+1. **可串行化快照隔离（SSI）冲突边界（`I-01`、`I-16`、`I-17`）：** 朴素快照隔离（Snapshot Isolation）存在跨键写偏斜（Write Skew）异常。任何在分区内执行跨键因果读写的 Canonical Transaction，提交前 MUST 强制执行 SSI 冲突检测（通过 SIRead/rw-antidependency 追踪或等价的期望 Aggregate Head 可串行化 CAS 校验）。冲突事务 MUST 中止，且不得消耗 `CanonicalCommitCursor` 或 `AggregateRevision`。
 2. **读快照 TTL 上限（`max_read_snapshot_ttl`）：** 为防止长期未结束的读事务钉死 WAL 检查点并导致 WAL 无限膨胀（与 SR15-06 WAL 保留边界对齐），所有读事务与组装后的读快照均受 `max_read_snapshot_ttl = 30s` 上限约束。读事务或快照超过 `30s` 时，权威方 MUST 立即作废该快照并以 `SNAPSHOT_EXPIRED` 拒绝后续读取；禁止静默降级至最新状态、隐式刷新游标或无界钉死 WAL。
 3. **结构化并发与租约错误枚举：**
 
@@ -107,8 +107,8 @@ Outbox Intent 与 Canonical Data 一起提交。发布可能延迟、重复或�
 
 ### 4.1 冷压缩水位线、游标单调性与防复活墓碑解耦
 
-1. **冷压缩水位线与游标禁归零契约（`I-01`、`I-03`）：** 冷压缩仅可对严格低于分区内显式 `compaction_watermark_seq` 的已提交历史记录执行快照条带（Snapshot Stripe）归并。冷压缩 MUST NEVER 将 `CanonicalCommitCursor.sequence` 归零、重置或回退——包括全历史压缩或节点重启恢复场景。压缩后的所有后续提交 MUST 在该分区历史最高已提交序列之上保持严格单调递增。
-2. **防复活权威遗忘墓碑解耦（`I-07`）：** 权威遗忘墓碑（Canonical Forget Tombstone，受 `#3329` / `#3333` 防复活不变量与 `ForgetFenceCursor` 约束）MUST 与冷压缩快照条带及派生 ANN/索引软删墓碑严格解耦。在法定/策略保留窗口及防复活屏障条件满足之前，冷压缩 MUST NOT 物理清除或丢弃受保护的权威遗忘墓碑；重放压缩快照条带与水位线之后的提交 MUST 保证已遗忘目标零复活。
+1. **冷压缩水位线与游标禁归零契约（`I-01`、`I-16`、`I-17`）：** 冷压缩仅可对严格低于分区内显式 `compaction_watermark_seq` 的已提交历史记录执行快照条带（Snapshot Stripe）归并。冷压缩 MUST NEVER 将 `CanonicalCommitCursor.sequence` 归零、重置或回退——包括全历史压缩或节点重启恢复场景。压缩后的所有后续提交 MUST 在该分区历史最高已提交序列之上保持严格单调递增。
+2. **防复活权威遗忘墓碑解耦（`I-20`）：** 权威遗忘墓碑（Canonical Forget Tombstone，受 `#3329` / `#3333` 防复活不变量与 `ForgetFenceCursor` 约束）MUST 与冷压缩快照条带及派生 ANN/索引软删墓碑严格解耦。在法定/策略保留窗口及防复活屏障条件满足之前，冷压缩 MUST NOT 物理清除或丢弃受保护的权威遗忘墓碑；重放压缩快照条带与水位线之后的提交 MUST 保证已遗忘目标零复活。
 
 ## 5. LifecycleEvent 语义
 

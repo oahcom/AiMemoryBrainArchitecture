@@ -53,7 +53,7 @@ document_metadata:
 - Document ID: D-CURSOR-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 978497f89f173d3adc7c910c8fc07cda1d398484
+- Source revision: 1ade5d27690dae71b94c355468952cbcc23587eb
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [Normative source specification](../../../03-memory-brain/commit-cursor-semantics.md)
 - Chinese counterpart: [Canonical Commit 与 Cursor 语义](../../zh-CN/03-memory-brain/commit-cursor-semantics.md)
@@ -87,7 +87,7 @@ A read at cursor N is scoped to the exact authority, epoch and tenant/shard part
 
 ### 3.1 Isolation boundary, structured concurrency/lease errors, and HLC partition limits
 
-1. **Serializable Snapshot Isolation (SSI) conflict boundary (`I-01`, `I-03`):** Plain Snapshot Isolation permits cross-key Write Skew anomalies. Any canonical transaction that performs causal multi-key reads and writes within a partition MUST enforce SSI conflict detection (via SIRead/rw-antidependency tracking or equivalent serializable CAS validation on expected aggregate heads) before committing. Conflicting transactions MUST abort without consuming a `CanonicalCommitCursor` or `AggregateRevision`.
+1. **Serializable Snapshot Isolation (SSI) conflict boundary (`I-01`, `I-16`, `I-17`):** Plain Snapshot Isolation permits cross-key Write Skew anomalies. Any canonical transaction that performs causal multi-key reads and writes within a partition MUST enforce SSI conflict detection (via SIRead/rw-antidependency tracking or equivalent serializable CAS validation on expected aggregate heads) before committing. Conflicting transactions MUST abort without consuming a `CanonicalCommitCursor` or `AggregateRevision`.
 2. **Read snapshot TTL bound (`max_read_snapshot_ttl`):** To prevent long-lived read transactions from pinning WAL checkpoints and causing unbounded WAL growth (aligned with SR15-06 WAL retention bounds), every read transaction and assembled read snapshot is bounded by `max_read_snapshot_ttl = 30s`. When a read transaction or snapshot exceeds `30s`, the authority MUST immediately invalidate the snapshot and reject further reads with `SNAPSHOT_EXPIRED`. Silent fallback to latest state, implicit cursor refresh, or unbounded WAL pinning is forbidden.
 3. **Structured concurrency and lease error enumeration:**
 
@@ -107,8 +107,8 @@ Outbox intent is committed with canonical data. Publication can be delayed, dupl
 
 ### 4.1 Cold compaction watermark, cursor monotonicity, and tombstone decoupling
 
-1. **Cold compaction watermark and no-cursor-reset contract (`I-01`, `I-03`):** Cold compaction MAY fold committed historical records into Snapshot Stripes only strictly below an explicit partition-local `compaction_watermark_seq`. Cold compaction MUST NEVER reset, zero, or decrement `CanonicalCommitCursor.sequence` — including across full-history compaction or node restart. All post-compaction commits MUST continue strictly monotonically above the highest previously committed sequence in that partition.
-2. **Anti-resurrection Canonical Forget Tombstone decoupling (`I-07`):** Canonical Forget Tombstones (governed by the `#3329` / `#3333` anti-resurrection invariants and `ForgetFenceCursor`) MUST remain strictly decoupled from cold-compaction Snapshot Stripes and derived ANN/index soft-delete tombstones. Cold compaction MUST NOT physically purge or drop a protected Canonical Forget Tombstone before its statutory/policy retention window and anti-resurrection barrier conditions are satisfied. Replaying compacted Snapshot Stripes together with post-watermark commits MUST guarantee zero resurrection of forgotten targets.
+1. **Cold compaction watermark and no-cursor-reset contract (`I-01`, `I-16`, `I-17`):** Cold compaction MAY fold committed historical records into Snapshot Stripes only strictly below an explicit partition-local `compaction_watermark_seq`. Cold compaction MUST NEVER reset, zero, or decrement `CanonicalCommitCursor.sequence` — including across full-history compaction or node restart. All post-compaction commits MUST continue strictly monotonically above the highest previously committed sequence in that partition.
+2. **Anti-resurrection Canonical Forget Tombstone decoupling (`I-20`):** Canonical Forget Tombstones (governed by the `#3329` / `#3333` anti-resurrection invariants and `ForgetFenceCursor`) MUST remain strictly decoupled from cold-compaction Snapshot Stripes and derived ANN/index soft-delete tombstones. Cold compaction MUST NOT physically purge or drop a protected Canonical Forget Tombstone before its statutory/policy retention window and anti-resurrection barrier conditions are satisfied. Replaying compacted Snapshot Stripes together with post-watermark commits MUST guarantee zero resurrection of forgotten targets.
 
 ## 5. LifecycleEvent semantics
 
