@@ -12,26 +12,16 @@ attribution: "User-authorized pure-architecture documentation delivery for Issue
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "02bf5297dc20f1aa3518d8e0979ee76b69497e4e"
-base_commit_sha_note: "Initial work-item base: 178efb98264ac864c4cb67746271d8e4dc770a16; intermediate PR bases: 3bb398e6f0df16377dda100061e5544ecfb274d5, 51bf4cfde34846cd09bcb1e5e3e5f18d9391f827, e479371c0e43739b67888350b859726e9da7cef6; current PR base after Release advancement: 02bf5297dc20f1aa3518d8e0979ee76b69497e4e. The branch rebased onto the current Release tip and is 0 commits behind."
+base_commit_sha: "7a301d4d15f9804f94898364c820860df6a7928f"
 root_protocol_blob_sha: "b2599dff95439325116f0fff3f22dab8a5b6de5f"
 scope:
   objective: "Deliver the Phase 2+ trilingual belief revision and evidence retraction protocol specification resolving Issue #3148."
   in_scope:
-    - "Add the 02-domain-model protocol and its EN/ZH-CN mirrors, including a tenant-scoped total-order epoch comparison domain."
-    - "Add the Phase 2+ Memory Brain responsibility contract to 03-memory-brain/memory-brain-overview.md and its EN/ZH-CN mirrors; Owner D confirmation remains pending."
-    - "Add the explicitly informative Phase 2+ discovery-precedence proposal clause to 02-domain-model/core-entities.md §8 and its EN/ZH-CN mirrors (no Phase 1 sentence replaced)."
-    - "Re-pin the EN/ZH-CN 03-memory-brain/memory-brain-guide.md source-revision pointers after the overview blob change."
-    - "Register AID-2027-097 manifest, prompt snapshot, and session-evidence bundle for PR #3235."
-  scope_amendment:
-    recorded_at: "2026-12-10"
-    reason: "The prompt-v1.md snapshot stays unmodified; the coordinator corrective instruction of 2026-12-10 extended the authorised surface to authority/metadata alignment plus the core-entities §8 Phase 2+ proposal clause and mirror source-revision re-pins. This block records that extension instead of rewriting the historical prompt."
-    authorised_paths_total: 14
+    - "Add trilingual 02-domain-model protocol, 03-memory-brain/memory-brain-overview.md §21 contract, informative core-entities.md §8 proposal clause, EN/ZH-CN memory-brain-guide.md source-revision re-pins, and AID-2027-097 bundle (14 paths total; scope_amendment 2026-12-10 without rewriting prompt-v1.md)."
   out_of_scope:
     - "INDEX.md, CI scripts, crates/**, and Phase 1 normative contracts."
   acceptance_criteria:
-    - "The 02-domain-model and 03-memory-brain contracts define the Phase 2+ protocol and cross-owner responsibilities; Root/EN/ZH-CN normative semantics and RFC 2119 tokens remain 1:1:1."
-    - "All 7 local governance/CI checks exit 0 and PR net additions stay <= 500 lines (coordinator ceiling 2026-12-10; contract-closure section added)."
+    - "Root/EN/ZH-CN normative semantics and RFC 2119 tokens remain 1:1:1; all local governance/CI checks exit 0 and PR net additions stay <= 500 lines."
 evidence:
   record: "14-ai-development/work-items/AID-2027-097/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-097/prompt-v1.md"
@@ -44,12 +34,22 @@ documentation:
     relationship: design
   - path: "docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md"
     relationship: design
+  - path: "02-domain-model/core-entities.md"
+    relationship: design
+  - path: "docs/en/02-domain-model/core-entities.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/core-entities.md"
+    relationship: reference
   - path: "03-memory-brain/memory-brain-overview.md"
     relationship: design
   - path: "docs/en/03-memory-brain/memory-brain-overview.md"
     relationship: design
   - path: "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
     relationship: design
+  - path: "docs/en/03-memory-brain/memory-brain-guide.md"
+    relationship: reference
+  - path: "docs/zh-CN/03-memory-brain/memory-brain-guide.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-097/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-097/prompt-v1.md"
@@ -58,8 +58,7 @@ implementation:
   status: NOT_APPLICABLE
   summary: "Pure-architecture trilingual specification for Issue #3148; no runtime or crate changes."
   files_changed: []
-  tests:
-    - "Local 7-gate governance and bilingual verification suite."
+  tests: []
 session_evidence:
   - role: "AI-assisted pure-architecture authoring and provenance registration for Issue #3148 (PR #3235); no independent approval."
     issue_refs:
