@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-10"
+      last_verified_date: null
       last_verification_note: "Worker-session provenance record for Issue #3378 / PR #3402; not Owner approval or remote CI verdict."
     usage_status: Active
     modification_status: Modified
@@ -52,7 +52,7 @@ implementing_ai_session: 4f8a2c1d-7b3e-4a91-9c52-8e1d6f3a0b47
 ## Actual AI input
 Captured verbatim in `14-ai-development/work-items/AID-2027-124/prompt-v1.md` (SHA-256 `a0167252985532bb4ed984c832ed8d0d5e6144beff80ceea1c66692257f4240e`, 1022 bytes, blob `28c0cbdbf8b072f8df186a515c72f5f5288d4967`).
 ## AI-visible output
-- Base: `release/2026-12-10` @ `base_commit_sha` `7989c9405a6c6cbe37863dda5f9047b7b83750c9`; root spec blob SHA `bd7e91a85d8f5378e4eea0be21d083c676a37824`.
+- Base: `release/2026-12-10` @ `base_commit_sha` `7989c9405a6c6cbe37863dda5f9047b7b83750c9`; root spec blob SHA `d82a7ca8afea55cbd030fa636905ea2be84099cf`.
 - Claim: `AID-2027-124` registered on A/B authorities for PR #3402 (`Tracks #3378.`, Session Evidence `issue_refs` mapped to `#3378` and `#1869`).
 - R1 P1 fixes: renamed sub-contracts to `MR-RC-01..03` (eliminating `MR-OPEN-02..04` numbering collision), resolved `GOV-DOC-002` `Canonical` / `Non-Canonical` scope authority, added `#3378` to `session_evidence[0].issue_refs`, and specified the trusted deterministic runtime validator boundary for `QueryRewriteProposal`.
 - Scope: 6 files only; zero `crates/**`, `INDEX.md`, or `#3046`/`#3245`/`#3357` edits; no remote CI pass or review approval claimed.

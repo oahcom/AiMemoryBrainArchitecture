@@ -52,7 +52,7 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（拟议规范性架构目标；合入并通过 Owner 批准前非最终 SSOT）
 - 源规范：[规范性原文](../../../05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md)
-- 源版本：bd7e91a85d8f5378e4eea0be21d083c676a37824
+- 源版本：d82a7ca8afea55cbd030fa636905ea2be84099cf
 - 范围：交付 Issue #3378 的规范性设计契约与可证伪验收门禁（作为 `MR-OPEN-02/03/04` 的设计前提，不宣称直接替代或关闭 `05-memory-runtime/README.md` 中的可执行验证测试闭环）；零 Rust/CI 改动、零新增 `I-25`、与 #3339 严格正交，且零触碰 #3046/#3245/#3357 锁定文件。
 
 ## 1. 权威边界与规范基线

@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of Issue #3378 architecture 
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "7989c9405a6c6cbe37863dda5f9047b7b83750c9"
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
 pull_request: 3402
 scope:
   objective: "Deliver standalone zero-collision Draft/Candidate normative design contract and 14 falsifiable acceptance gates for Issue #3378 (MR-OPEN-02/03/04 design prerequisites; not closing README executable tests)."
@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
     relationship: design
-    blob_sha: "bd7e91a85d8f5378e4eea0be21d083c676a37824"
+    blob_sha: "d82a7ca8afea55cbd030fa636905ea2be84099cf"
   - path: "docs/en/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
     relationship: design
   - path: "docs/zh-CN/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"

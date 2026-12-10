@@ -29,7 +29,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: Candidate
     canonical_scope: "Normative design contract and falsifiable acceptance gates for fence-aware retrieval completeness, RRF score-safe early stop, hedged fan-out, and untrusted query rewrite sandbox (Issue #3378; does not close README executable tests)"
     canonical_scope_id: "memory-runtime/retrieval-completeness-early-stop-untrusted-rewrite"
     canonical_scope_keywords:
