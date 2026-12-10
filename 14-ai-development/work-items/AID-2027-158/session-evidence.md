@@ -57,8 +57,16 @@ document_metadata:
 - Zero edits to `crates/**`, `14-ai-development/work-items/INDEX.md`, or any existing baseline specification.
 - Root blob SHA pinned in EN and ZH-CN mirrors: `5f0df3f116d334ef969b187c7fc8c71297d3766a`.
 
+## Session role / use case
+
+Primary authoring and governance convergence session for Issue #3407 (SEC14-04, AID-2027-158).
+
+## Actual AI input
+
+- Issue #3407 specification and acceptance criteria (`14-ai-development/work-items/AID-2027-158/prompt-v1.md`).
+- Baseline security governance docs under `09-security-governance/`.
+
 ## AI-visible output
 
 - Delivered standalone Stage 1 pure-architecture normative specification `09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md` with synchronized EN (`docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md`) and ZH-CN (`docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md`) mirrors for Issue `#3407` (`SEC14-04`).
 - Completed `AID-2027-158` 3-piece work-item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`) with verified `archival_reason` / `archival_reference` metadata keys and zero edits to `crates/**` or `14-ai-development/work-items/INDEX.md`.
-- Session role / use case: Primary implementation session for Issue #3407 (SEC14-04)
