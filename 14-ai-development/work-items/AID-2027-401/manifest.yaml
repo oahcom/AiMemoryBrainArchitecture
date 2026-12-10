@@ -7,7 +7,7 @@ risk_rationale: >-
   for PR #3611 (Issue #3092) targeting release/2026-12-10. Does not
   modify crates/**, scripts/**, 00-governance/**, or INDEX.md. No human Owner
   risk assessment is recorded.
-status: IN_PROGRESS
+status: CLAIMED
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
