@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-585
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 3154
+  source_branch: fix/1875-ac3-bilingual-workflow-steps
+  created_at: "2026-12-10T13:21:33Z"
+  expires_at: "2026-12-24T13:21:33Z"
+  nonce: "071f7e320699535ea055e06b9d813e6e"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-585/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-585
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
