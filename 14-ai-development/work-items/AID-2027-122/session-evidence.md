@@ -67,7 +67,7 @@ AI-assisted Session Evidence root-cause remediation, atomic AID-2027-122 claim r
 
 implementing_ai_session: NOT_AVAILABLE
 
-- `session_reference_status`: `NOT_AVAILABLE`.
+- `session_reference_status`: `NOT_RECORDED`.
 - Attribution boundary: no AI session UUID was recorded on the prior authoring commits or PR #3347 description, and none is fabricated here.
 
 ## Actual AI input
