@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-804
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3555
+  pull_request_number: 3674
+  source_branch: arch/issue-3555-sec18-02-external-issuer-federation-kms-rotation
+  created_at: "2026-12-10T14:28:09Z"
+  expires_at: "2026-12-24T14:28:09Z"
+  nonce: "a8c184ff95efa986eba4644115d2854f"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-804/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-804
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
