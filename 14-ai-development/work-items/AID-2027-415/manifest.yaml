@@ -49,6 +49,7 @@ evidence:
 documentation:
   - path: "03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
     relationship: design
+    blob_sha: "f8394ce4e7b7b5f311bc6880cebac3ad0dd19412"
   - path: "docs/en/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
     relationship: reference
   - path: "docs/zh-CN/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"

@@ -51,16 +51,19 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（拟议规范性架构契约；合入并通过 Owner D、E、F、G、H、I 验收前非最终 SSOT）
 - 源规范：[规范性原文](../../../03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md)
-- 源版本: 688c64e17f5b50628c8390c61c0f7fb702938af2
+- 源版本: f8394ce4e7b7b5f311bc6880cebac3ad0dd19412
 - 追踪 Issue：`#3737`（`Wave SR24-01`，Owner D；会签 E / F / G / H / I）
-- 阶段 1 零碰撞边界：仅新增本独立契约及其 EN/ZH-CN 双语镜像；阶段 2 对 `03-memory-brain/commit-cursor-semantics.md` 与 `13-engineering-decisions/decision-register.md`（`L168`，`C-DEC-011`）的最小交叉引用更新滞后至后续小 PR 完成。与 `SR18-02`（`#3440`）、`SR20-02`（`#3469`）、`SR21-01`（`#3514`）正交无重叠。严禁修改 `crates/**`、`scripts/**`、`00-governance/**` 或 `14-ai-development/work-items/INDEX.md`。
+- 阶段 1 零碰撞边界：仅新增本独立契约及其 EN/ZH-CN 双语镜像；阶段 2 对 `03-memory-brain/commit-cursor-semantics.md` 与 `13-engineering-decisions/decision-register.md`（`L168`，§5.1，`C-DEC-011`）的最小交叉引用更新滞后至后续小 PR 完成。与 `SR18-02`（`#3440`）、`SR20-02`（`#3469`）、`SR21-01`（`#3514`）正交无重叠。严禁修改 `crates/**`、`scripts/**`、`00-governance/**` 或 `14-ai-development/work-items/INDEX.md`。
 
 ## 1. 目标、不变量与权威边界
 
-本 Draft/Candidate 规范定义一套拟议规范性契约，用于回应 `03-memory-brain/commit-cursor-semantics.md`（`L55`、`L61-73`、`L77-85`、`L112-123`）中的 `OPEN` 存储引擎与 E/F/G 消费者一致性空白，并落实 `C-DEC-011`（`13-engineering-decisions/decision-register.md:L168`，引用 `storage-physical-consistency-contract.md §6.4 Entry 1 和 Entry 2`）：（a）带严格反 `AUTOINCREMENT`/反隐式 `rowid` 隔离的 `canonical_commit_allocation_record`；（b）绑定分区级多聚合修订与单 Memory `LifecycleEventCursor` 推进的 `AtomicMultiAggregateCommitEnvelope`；（c）按分区键隔离的 `consumer_cursor_conformance_state`（有界乱序暂存、`ForgetFence` 重校验与快照至增量独占续传；实现符合性与 Owner 验收仍保持 `OPEN`）。
+本 Draft/Candidate 规范定义一套拟议规范性契约，用于回应 `03-memory-brain/commit-cursor-semantics.md`（`L55`、`L61-73`、`L77-85`、`L112-123`）中的 `OPEN` 存储引擎与 E/F/G 消费者一致性空白，并落实 `C-DEC-011`（`13-engineering-decisions/decision-register.md:L168 / §5.1`，引用 `10-storage-consistency/storage-physical-consistency-contract.md §6.4 Entry 1 和 Entry 2`）：（a）带严格反 `AUTOINCREMENT`/反隐式 `rowid` 隔离的 `canonical_commit_allocation_record`；（b）绑定分区级多聚合修订与单 Memory `LifecycleEventCursor` 推进的 `AtomicMultiAggregateCommitEnvelope`；（c）按分区键隔离的 `consumer_cursor_conformance_state`（有界乱序暂存、`ForgetFence` 重校验与快照至增量独占续传；实现符合性与 Owner 验收仍保持 `OPEN`）。
 
 - **强制执行的不变量：**
   - `I-01`：Brain 是规范记忆资产与记忆上下文的逻辑权威；Owner D 是分区级 `CanonicalCommitCursor` 边界的唯一逻辑签发者。
+  - `I-04`：Event、Memory、Fact、Entity、Relation 与 Evidence 是彼此独立的领域概念。
+  - `I-05`：每个派生 Memory 均保留指向源 Evidence 的 provenance；若 provenance 不可用，则明确记录原因。
+  - `I-15`：Event time、recording time 与 validity time 不得混为一谈。
   - `I-16`：协议与恢复操作的重试及重放 MUST 在既定幂等域内保持幂等，强制快照独占续传（`sequence > snapshot_base_cursor`）并禁止静默 `reset-to-latest`。
   - `I-17`：上下文或分区序列拥有单一权威顺序；并发变更与多聚合写操作 MUST 通过显式并发控制与类型化游标命名空间隔离串行化。
   - `I-20`：遗忘与保留治理覆盖派生记录与二级表示；游标连续性、暂存排空、快照装载与增量重放 MUST 重新校验权威 `ForgetFence` 边界，杜绝复活。
@@ -118,4 +121,4 @@ document_metadata:
 - `GATE-SR24-01-03`：单分区与跨分片多聚合 `as_of` 原子可见性、`commit_identity` 绑定、跨分片幂等重放（返回原始参与游标集合且无重复写入）、三态崩溃/超时结果（`Committed`、`Aborted/Failed`、`Unknown` 不得猜测）与命名空间隔离负向测试（跨空间混用 MUST 返回 `ERR_CURSOR_NAMESPACE_CONFLATION`）。
 - `GATE-SR24-01-04`：乱序投递（复现 `ticdc#5508` 模式）、重复/冲突重放与过期 `ForgetFence` 暂存排空门禁（迟到事件到达前水位零跃迁，空洞填补后经权威 `ForgetFence` 重校验连续排空且零复活）。
 - `GATE-SR24-01-05`：暂存区溢出与历史过期快照独占续传测试（超限进 `STALLED_GAP_REPAIR_REQUIRED`；多分区快照保留参与分片游标集合与共同切面证明；静默 `reset-to-latest` MUST 返回 `ERR_CONSUMER_SILENT_RESET_TO_LATEST_FORBIDDEN`）。
-- `GATE-SR24-01-06`：双语镜像一致与 `decision-register.md:L168`（`C-DEC-011`）交叉引用核验门禁（守 `I-22`/`I-23`/`I-24`）。
+- `GATE-SR24-01-06`：双语镜像一致与 `decision-register.md:L168 / §5.1`（`C-DEC-011`）交叉引用核验门禁（守 `I-22`/`I-23`/`I-24`）。
